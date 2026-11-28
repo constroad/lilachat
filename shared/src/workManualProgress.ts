@@ -34,6 +34,12 @@ export const MANUAL_NOTE_MAX = 280;
 export const MANUAL_STEP_M = 10;
 /** Portal refuses an end past the street's length plus half a meter. */
 const END_TOLERANCE_M = 0.5;
+const CENTIMETERS = 100;
+/**
+ * Metres to the centimetre. The street end goes as Portal stores `lengthM` (275.94, never 276):
+ * Portal's `fitScopesToTrace` only follows a redrawn street with a stretch that ends exactly there.
+ */
+export const centimetersOf = (meters: number): number => Math.round(meters * CENTIMETERS) / CENTIMETERS;
 
 export const MANUAL_PICK_WORK = 'Elige qué trabajo avanzó.';
 export const MANUAL_NO_LENGTH = 'Indica hasta dónde avanzó.';
@@ -83,7 +89,7 @@ export function pickManualWork(map: WorkMap, streetId: string, draft: ManualProg
 
 /** «−10 m» and «+10 m»: never before the start, never past the street. */
 export const nudgeManualEnd = (draft: ManualProgressDraft, deltaM: number, lengthM: number): ManualProgressDraft =>
-  ({ ...draft, toM: Math.min(Math.floor(lengthM + END_TOLERANCE_M), Math.max(draft.fromM, draft.toM + deltaM)) });
+  ({ ...draft, toM: Math.min(lengthM, Math.max(draft.fromM, draft.toM + deltaM)) });
 
 export function manualProblem(draft: ManualProgressDraft, lengthM: number): string | null {
   if (!draft.workId) return MANUAL_PICK_WORK;
@@ -109,8 +115,8 @@ export function workManualProgressRequest(map: WorkMap, streetId: string, draft:
     kind: 'work_manual_progress',
     street_id: streetId,
     ...(partida ? { partida_id: workId } : { tag_id: workId }),
-    from_m: Math.round(draft.fromM),
-    to_m: Math.round(draft.toM),
+    from_m: centimetersOf(draft.fromM),
+    to_m: centimetersOf(draft.toM),
     entry_id: entryId,
     device_at: now.toISOString(),
     photo_ids: draft.photoIds.slice(0, MANUAL_PHOTOS_MAX),
@@ -151,7 +157,7 @@ export function manualEndFromGps(draft: ManualProgressDraft, line: WorkMapPoint[
   const projected = projectToLine(line, fix);
   if (!projected) return { problem: GPS_UNAVAILABLE };
   if (projected.distanceM > STREET_REACH_M) return { problem: GPS_OFF_STREET(projected.distanceM) };
-  const toM = Math.round(Math.min(projected.measureM, lengthM));
+  const toM = Math.min(lengthM, Math.round(projected.measureM));
   return toM > draft.fromM ? { draft: { ...draft, toM } } : { problem: GPS_BEHIND };
 }
 

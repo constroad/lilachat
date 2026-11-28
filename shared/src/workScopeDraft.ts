@@ -37,8 +37,8 @@ export const STAGE_FAILED = 'No se pudo crear la etapa. Revisa tu señal y vuelv
 export const TAG_CREATED = 'Trabajo creado.';
 export const TAG_FAILED = 'No se pudo crear el trabajo. Revisa tu señal y vuelve a intentarlo.';
 
-/** A new stretch starts as the whole street: the common case is «toda la calle». */
-export const scopeDraftFor = (lengthM: number): ScopeDraft => ({ fromM: 0, toM: Math.round(lengthM), workIds: [], stageId: null, widthM: null });
+/** A new stretch starts as the whole street, to its exact end: the common case is «toda la calle». */
+export const scopeDraftFor = (lengthM: number): ScopeDraft => ({ fromM: 0, toM: lengthM, workIds: [], stageId: null, widthM: null });
 
 export function scopeDraftProblem(draft: ScopeDraft, streetLengthM: number): string | null {
   if (draft.fromM === null || draft.toM === null) return SCOPE_NEEDS_ENDS;

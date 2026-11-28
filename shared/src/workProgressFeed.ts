@@ -1,6 +1,7 @@
 import { dayOf } from './serviceDetail.js';
 import { metersLabel, stationLabel, type WorkMap, type WorkMapProgress } from './workMap.js';
 import { undoableIds, type ByApproveList, type ByApproveProgress } from './workByApprove.js';
+import type { ViewableFile } from './fileViewer.js';
 
 /**
  * «Avances» (design ma05, José 28/11; Portal's approved prototype): every progress of the work in one
@@ -33,6 +34,9 @@ export type FeedCard = {
   /** Photos on it; «Agregar foto» only on a record Portal named that was not undone. */
   photos: number;
   photoable: boolean;
+  /** The lila thumbnails of its active photos (Portal `fotosUrl`); the first one replaces the camera icon. */
+  photoUrls: string[];
+  thumbnail: string | null;
 };
 export type FeedSummary = { meters: string; area: string | null; count: string };
 
@@ -63,7 +67,7 @@ export function feedWhen(date: string, today: string): string {
   return day === shiftDay(today, -1) ? 'Ayer' : dayOf(day);
 }
 
-type CardBase = { id: string; state: FeedState; date: string; streetId: string | null; workId: string | null; fromM: number | null; toM: number | null; quantity: number; author: string | null; rejectNote: string | null; photos: number };
+type CardBase = { id: string; state: FeedState; date: string; streetId: string | null; workId: string | null; fromM: number | null; toM: number | null; quantity: number; author: string | null; rejectNote: string | null; photos: number; photoUrls: string[] };
 
 function cardOf(map: Pick<WorkMap, 'streets' | 'works'>, base: CardBase, today: string, undoable: Set<string>): FeedCard {
   const street = map.streets.find((one) => one.id === base.streetId);
@@ -90,13 +94,15 @@ function cardOf(map: Pick<WorkMap, 'streets' | 'works'>, base: CardBase, today: 
     toM: base.toM,
     photos: base.photos,
     photoable: base.state !== 'rechazado' && !base.id.startsWith(UNNAMED_PREFIX),
+    photoUrls: base.photoUrls,
+    thumbnail: base.photoUrls[0] ?? null,
   };
 }
 
-const fromByApprove = (one: ByApproveProgress): CardBase => ({ id: one.id, state: one.state, date: one.date, streetId: one.streetId, workId: one.workId, fromM: one.fromM, toM: one.toM, quantity: one.quantity, author: one.author, rejectNote: one.rejectNote, photos: one.photos ?? 0 });
+const fromByApprove = (one: ByApproveProgress): CardBase => ({ id: one.id, state: one.state, date: one.date, streetId: one.streetId, workId: one.workId, fromM: one.fromM, toM: one.toM, quantity: one.quantity, author: one.author, rejectNote: one.rejectNote, photos: one.photos ?? 0, photoUrls: one.photoUrls ?? [] });
 /** A done record Portal sent without its id: listed, never undone. */
 const UNNAMED_PREFIX = 'aprobado-';
-const fromApproved = (one: WorkMapProgress, index: number): CardBase => ({ id: one.id ?? `${UNNAMED_PREFIX}${one.streetId}-${one.workId}-${index}`, state: 'aprobado', date: one.date, streetId: one.streetId, workId: one.workId, fromM: one.fromM, toM: one.toM, quantity: 0, author: null, rejectNote: null, photos: 0 });
+const fromApproved = (one: WorkMapProgress, index: number): CardBase => ({ id: one.id ?? `${UNNAMED_PREFIX}${one.streetId}-${one.workId}-${index}`, state: 'aprobado', date: one.date, streetId: one.streetId, workId: one.workId, fromM: one.fromM, toM: one.toM, quantity: 0, author: null, rejectNote: null, photos: 0, photoUrls: [] });
 
 /** What «Deshacer» may take back: the caller's own pending ones, and for an admin every record with an id that counts. */
 function undoableOf(bases: CardBase[], list: ByApproveList | null, admin: boolean): Set<string> {
@@ -112,9 +118,11 @@ const sameStretch = (record: WorkMapProgress, one: ByApproveProgress): boolean =
   one.fromM !== null && one.toM !== null && Math.abs(record.fromM - one.fromM) <= SAME_STRETCH_M && Math.abs(record.toM - one.toM) <= SAME_STRETCH_M;
 
 /**
- * The map's records the history does not already list. One with an id goes by its id; Portal's client
- * map sends the approved ones WITHOUT `_id` (QA 28/11: one submit listed twice, the copy with no author),
- * so an unnamed one is the history row with its street, work, day and stretch. Each row takes one copy.
+ * The map's records the history does not already list. Since Portal 1563c1ea each map record carries
+ * `_id` equal to the history's `avanceId`: it goes by that id first, and one the history lacks (older
+ * than 30 days) is still listed. A record can still come unnamed when Portal's counts do not match
+ * (QA 28/11: one submit listed twice); only then it is the history row, not claimed by an id, with its
+ * street, work, day and stretch. Each row takes one copy.
  */
 function unlistedOf(map: Pick<WorkMap, 'progress'>, list: ByApproveList | null): CardBase[] {
   const items = list?.items ?? [];
@@ -162,3 +170,8 @@ export function feedSummaryOf(cards: readonly FeedCard[]): FeedSummary {
 /** What the record shows: Portal's count, or the total the tool just answered when it is higher. */
 export const feedPhotoCount = (card: Pick<FeedCard, 'id' | 'photos'>, added: Readonly<Record<string, number>>): number =>
   Math.max(card.photos, added[card.id] ?? 0);
+
+const PHOTO_MIME = 'image/jpeg';
+/** What the viewer opens from the thumbnail: every photo of the record, in order. */
+export const feedPhotoFiles = (card: Pick<FeedCard, 'title' | 'photoUrls'>): ViewableFile[] =>
+  card.photoUrls.map((url, index) => ({ url, name: `${card.title} · foto ${index + 1}`, mime: PHOTO_MIME, thumbUrl: url }));

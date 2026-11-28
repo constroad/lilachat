@@ -25,8 +25,10 @@ export type ByApproveProgress = {
   author: string | null;
   own: boolean;
   rejectNote: string | null;
-  /** Photos Portal reports on it, when it does (José 28/11: «Agregar foto»). */
+  /** Photos Portal reports on it, when it does (José 28/11: «Agregar foto»); only active ones. */
   photos?: number;
+  /** The lila thumbnail of each active photo (Portal `fotosUrl`, 1563c1ea). */
+  photoUrls?: string[];
   /** Portal's `puedeDeshacer` (own, not undone, open work); null when the older list did not say. */
   canUndo?: boolean | null;
 };
@@ -50,6 +52,8 @@ const objectOf = (raw: unknown): Raw => (raw && typeof raw === 'object' ? (raw a
 const textOf = (raw: unknown): string => (typeof raw === 'string' ? raw.trim() : '');
 const meterOf = (raw: unknown): number | null => (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : null);
 const countOf = (raw: unknown): number => (typeof raw === 'number' && Number.isFinite(raw) ? raw : 0);
+const WEB_URL = /^https?:\/\//i;
+const photoUrlsOf = (raw: unknown): string[] => (Array.isArray(raw) ? raw.map(textOf).filter((url) => WEB_URL.test(url)) : []);
 const photosOf = (one: Raw): number => (Array.isArray(one.fotoIds) ? one.fotoIds.length : Math.max(0, countOf(one.fotos)));
 
 function progressOf(one: Raw): ByApproveProgress | null {
@@ -69,6 +73,7 @@ function progressOf(one: Raw): ByApproveProgress | null {
     own: one.propio === true,
     rejectNote: textOf(one.notaRechazo) || null,
     photos: photosOf(one),
+    photoUrls: photoUrlsOf(one.fotosUrl),
     canUndo: typeof one.puedeDeshacer === 'boolean' ? one.puedeDeshacer : null,
   };
 }

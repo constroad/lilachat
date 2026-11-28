@@ -100,7 +100,7 @@ describe('manual progress: what is sent', () => {
     // Act
     const request = workManualProgressRequest(mapOf(), 's1', { workId: 'base', fromM: 120, toM: 240.4, photoIds: [MEDIA], note: '' }, ENTRY, new Date('2026-11-07T15:00:00.000Z'));
     // Assert
-    expect(request).toEqual({ kind: 'work_manual_progress', street_id: 's1', tag_id: 'base', from_m: 120, to_m: 240, entry_id: ENTRY, device_at: '2026-11-07T15:00:00.000Z', photo_ids: [MEDIA], forms: FORMS_LEVEL });
+    expect(request).toEqual({ kind: 'work_manual_progress', street_id: 's1', tag_id: 'base', from_m: 120, to_m: 240.4, entry_id: ENTRY, device_at: '2026-11-07T15:00:00.000Z', photo_ids: [MEDIA], forms: FORMS_LEVEL });
   });
 
   it('a contracted item goes as partida_id', () => {
@@ -240,5 +240,19 @@ describe('manualStepOf (audit 08/11 item 19: o-06 shows the step the person is i
     expect(manualStepOf({ ...base, photoIds: [] })).toBe(3);
     expect(manualStepOf(base)).toBe(4);
     expect(MANUAL_STEPS).toEqual(['Trabajo', 'Hasta dónde', 'Foto', 'Enviar']);
+  });
+});
+
+describe('manual progress: the whole street sends its exact length (Portal 1563c1ea)', () => {
+  const LENGTH_M = 275.94;
+  const start = { workId: 'base', fromM: 200, toM: 200, photoIds: [], note: '' };
+
+  it('to_m keeps the centimetres of the street end; from_m too', () => {
+    const request = workManualProgressRequest(mapOf(), 's1', { ...start, fromM: 12.345, toM: LENGTH_M }, ENTRY, new Date());
+    expect(request).toMatchObject({ from_m: 12.35, to_m: LENGTH_M });
+  });
+
+  it('«+10 m» near the end stops at 275.94, never 276', () => {
+    expect(nudgeManualEnd({ ...start, toM: 270 }, 10, LENGTH_M).toM).toBe(LENGTH_M);
   });
 });

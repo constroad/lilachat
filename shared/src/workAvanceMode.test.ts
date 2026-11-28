@@ -200,3 +200,22 @@ describe('runAvanceSave', () => {
     expect(answer).toEqual({ ok: false, message: 'Sin señal.' });
   });
 });
+
+describe('Modo Avance: 100 % is the exact street length (Portal 1563c1ea)', () => {
+  const LENGTH_M = 275.94;
+  const odd: WorkMap = { ...MAP, streets: MAP.streets.map((one) => (one.id === 's1' ? { ...one, lengthM: LENGTH_M } : one)) };
+
+  it('the target keeps 275.94 and 100 % ends there; other percents stay whole metres', () => {
+    const target = avanceTargetOf(odd, 's1', 'imp')!;
+    expect(target.lengthM).toBe(LENGTH_M);
+    expect(avanceEndFor(target, 100)).toBe(LENGTH_M);
+    expect(avanceEndFor(target, 50)).toBe(138);
+  });
+
+  it('a 100 % save sends to_m 275.94', () => {
+    const target = avanceTargetOf(odd, 's1', 'imp')!;
+    const requests = avanceRequests(odd, target, avanceEndFor(target, 100), { scope: 'k1', progress: 'k2' }, new Date());
+    expect(requests.at(-1)).toMatchObject({ kind: 'work_manual_progress', to_m: LENGTH_M });
+    expect(avanceProblem(target, LENGTH_M)).toBeNull();
+  });
+});

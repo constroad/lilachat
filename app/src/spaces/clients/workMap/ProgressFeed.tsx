@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Camera, RotateCw, TriangleAlert } from 'lucide-react-native';
-import { FEED_EMPTY, FEED_FAILED, FEED_NOTHING, FEED_RANGES, FEED_RETRY, FEED_SUMMARY_KICKER, FEED_TITLE, feedCounts, feedInRange, feedSummaryOf, limaDayKey, progressFeedOf, type ByApproveList, type FeedCard, type FeedRange, type ProgressPhotoResult, type WorkMap } from '@lilachat/shared';
+import { FEED_EMPTY, FEED_FAILED, FEED_NOTHING, FEED_RANGES, FEED_RETRY, FEED_SUMMARY_KICKER, FEED_TITLE, feedCounts, feedInRange, feedPhotoFiles, feedSummaryOf, limaDayKey, progressFeedOf, type ByApproveList, type FeedCard, type FeedRange, type ProgressPhotoResult, type ViewableFile, type WorkMap } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
+import { FileThumb } from '../FileThumb';
 import { AddProgressPhoto } from './AddProgressPhoto';
 import { UndoProgress } from './PendingProgress';
 
@@ -38,15 +39,30 @@ function Summary(props: { cards: FeedCard[]; label: string }) {
   );
 }
 
+const THUMB_DP = 64;
+
+/** The record's first photo (Portal `fotosUrl`), or the camera icon without one; it opens the map's viewer. */
+function FeedThumb(props: { card: FeedCard; onOpen?: OpenPhotos }) {
+  const colors = useColores();
+  const files = feedPhotoFiles(props.card);
+  const first = files[0];
+  if (!first) return <View className="h-16 w-16 items-center justify-center rounded-xl bg-surface-variant"><Camera size={20} color={colors['on-surface-variant']} /></View>;
+  return (
+    <Pressable testID={`avance-miniatura-${props.card.id}`} accessibilityRole="imagebutton" accessibilityLabel={`Ver fotos de ${props.card.title}`} disabled={!props.onOpen} onPress={() => props.onOpen?.(first, files)} className="self-start overflow-hidden rounded-xl">
+      <FileThumb file={first} size={THUMB_DP} />
+    </Pressable>
+  );
+}
+
 /** One progress: its work and street, chainages, metres, when and who; only an undone one has a pill. */
-function FeedRow(props: { card: FeedCard; onUndo: (id: string) => Promise<string | null>; onAddPhoto?: AddPhoto }) {
+function FeedRow(props: { card: FeedCard; onUndo: (id: string) => Promise<string | null>; onAddPhoto?: AddPhoto; onOpenPhotos?: OpenPhotos }) {
   const colors = useColores();
   const { card } = props;
   const figures = [card.stretch, card.meters, card.area].filter(Boolean).join(' · ');
   return (
     <View testID={`avance-${card.id}`} className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3" style={card.color ? { borderLeftWidth: 4, borderLeftColor: card.color } : undefined}>
       <View className="flex-row gap-3">
-        <View className="h-16 w-16 items-center justify-center rounded-xl bg-surface-variant"><Camera size={20} color={colors['on-surface-variant']} /></View>
+        <FeedThumb card={card} onOpen={props.onOpenPhotos} />
         <View className="min-w-0 flex-1 gap-0.5">
           <View className="flex-row items-center gap-1.5">{card.color ? <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: card.color }} /> : null}<Text numberOfLines={1} className="flex-1 text-[16px] font-bold text-on-surface">{card.title}</Text></View>
           {figures ? <Text numberOfLines={1} className="font-mono text-[14px] text-on-surface">{figures}</Text> : null}
@@ -78,7 +94,9 @@ function FeedFailed(props: { onRetry?: () => void }) {
 
 /** «Agregar foto» on one record: the camera, the Drive upload, then Portal's tool; null when the camera was closed. */
 type AddPhoto = (id: string) => Promise<ProgressPhotoResult | null>;
-type FeedProps = { map: WorkMap; list: ByApproveList | null; /** The history could not come: says so with «Reintentar». */ failed?: boolean; onRetry?: () => void; /** An admin undoes any record; anyone else, their own. */ admin: boolean; onUndo: (id: string) => Promise<string | null>; onAddPhoto?: AddPhoto };
+/** The thumbnail tapped: the record's photos in the map's viewer. */
+type OpenPhotos = (first: ViewableFile, all: ViewableFile[]) => void;
+type FeedProps = { map: WorkMap; list: ByApproveList | null; /** The history could not come: says so with «Reintentar». */ failed?: boolean; onRetry?: () => void; /** An admin undoes any record; anyone else, their own. */ admin: boolean; onUndo: (id: string) => Promise<string | null>; onAddPhoto?: AddPhoto; onOpenPhotos?: OpenPhotos };
 
 /** «Avances» (design ma05, José 28/11): every record, by Hoy / Semana / Todo; none waits for approval. */
 export function ProgressFeed(props: FeedProps) {
@@ -101,7 +119,7 @@ export function ProgressFeed(props: FeedProps) {
       {failure}
       <RangeTabs range={range} counts={feedCounts(cards, today)} onRange={setRange} />
       <Summary cards={shown} label={FEED_RANGES.find((option) => option.id === range)?.label ?? ''} />
-      {shown.map((card) => <FeedRow key={card.id} card={card} onUndo={props.onUndo} onAddPhoto={props.onAddPhoto} />)}
+      {shown.map((card) => <FeedRow key={card.id} card={card} onUndo={props.onUndo} onAddPhoto={props.onAddPhoto} onOpenPhotos={props.onOpenPhotos} />)}
       {shown.length ? null : <Text className="text-[14px] text-on-surface-variant">{FEED_EMPTY}</Text>}
     </View>
   );

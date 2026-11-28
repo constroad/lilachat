@@ -213,3 +213,29 @@ describe('only the pressed button says «Enviando…» (emulator QA of OTA c327b
     expect(recordButtonLabels('gps', true)).toEqual({ main: 'Tomar foto y registrar', plain: 'Registrar sin foto' });
   });
 });
+
+describe('the whole street sends its exact length (Portal 1563c1ea: `fitScopesToTrace` follows only a stretch at `lengthM`)', () => {
+  const LENGTH_M = 275.94;
+  const street = { ...mapOf().streets[1]!, lengthM: LENGTH_M };
+  const open = mapOf();
+  const bare: WorkMap = { ...open, streets: open.streets.map((one) => (one.id === 's3' ? { ...one, lengthM: LENGTH_M } : one)) };
+  const start = { workId: 'imp', fromM: 0, toM: 0, photoIds: [], note: '' };
+
+  it('100 % is 275.94 exactly, never 275 nor 276', () => {
+    expect(chainageAtPercent(100, LENGTH_M)).toBe(LENGTH_M);
+    expect(recordAtPercent(start, LENGTH_M, 100).toM).toBe(LENGTH_M);
+  });
+
+  it('«Toda la calle» on a street without a stretch of the work ends at 275.94', () => {
+    expect(recordWholeStreet(bare, 's3', start, LENGTH_M).toM).toBe(LENGTH_M);
+  });
+
+  it('a stretch of the work that ends at the street end ends at 275.94 too', () => {
+    const scoped: WorkMap = { ...bare, scopes: [...bare.scopes, { id: 'c3', streetId: 's3', fromM: 0, toM: LENGTH_M, workIds: ['imp'] }] };
+    expect(recordWholeStreet(scoped, 's3', start, LENGTH_M).toM).toBe(LENGTH_M);
+  });
+
+  it('the ring dropped past the end stops at 275.94', () => {
+    expect(recordDropAt(start, street.line, LENGTH_M, along(lima, 1.2)).toM).toBe(LENGTH_M);
+  });
+});

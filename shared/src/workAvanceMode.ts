@@ -55,7 +55,7 @@ const carries = (map: Pick<WorkMap, 'scopes'>, streetId: string, workId: string)
 /** The map as it will be once the work is on the street: where its progress would start. */
 function withWorkOnStreet(map: WorkMap, streetId: string, workId: string, lengthM: number): WorkMap {
   const own = map.scopes.filter((scope) => scope.streetId === streetId);
-  if (!own.length) return { ...map, scopes: [...map.scopes, { id: 'planned', streetId, fromM: 0, toM: Math.round(lengthM), workIds: [workId] }] };
+  if (!own.length) return { ...map, scopes: [...map.scopes, { id: 'planned', streetId, fromM: 0, toM: lengthM, workIds: [workId] }] };
   return { ...map, scopes: map.scopes.map((scope) => (scope.streetId === streetId ? { ...scope, workIds: [...scope.workIds, workId] } : scope)) };
 }
 
@@ -71,11 +71,12 @@ export function avanceTargetOf(map: WorkMap, streetId: string, workId: string): 
   if (!street || !work) return null;
   const needsScope = !carries(map, streetId, workId);
   const planned = needsScope ? withWorkOnStreet(map, streetId, workId, street.lengthM) : map;
-  return { streetId, streetName: street.name, workId, workName: work.name, lengthM: Math.round(street.lengthM), doneM: approvedEnd(map, streetId, workId), fromM: manualStartOf(planned, streetId, workId), needsScope, pendingM: pendingEndOf(map, streetId, workId) };
+  return { streetId, streetName: street.name, workId, workName: work.name, lengthM: street.lengthM, doneM: approvedEnd(map, streetId, workId), fromM: manualStartOf(planned, streetId, workId), needsScope, pendingM: pendingEndOf(map, streetId, workId) };
 }
 
-/** «50 %» of the street: the chainage where the work arrives. */
-export const avanceEndFor = (target: Pick<AvanceTarget, 'lengthM'>, percent: number): number => Math.round((target.lengthM * percent) / FULL_PERCENT);
+/** «50 %» of the street: the chainage where the work arrives; 100 % is the street's exact end (275.94, not 276). */
+export const avanceEndFor = (target: Pick<AvanceTarget, 'lengthM'>, percent: number): number =>
+  (percent >= FULL_PERCENT ? target.lengthM : Math.min(target.lengthM, Math.round((target.lengthM * percent) / FULL_PERCENT)));
 
 /** The big button the street already stands at (José 28/11): 100 % done shows «100 %» as the current state. */
 export function avanceCurrentPercent(target: Pick<AvanceTarget, 'doneM' | 'lengthM'>): AvancePercent | null {

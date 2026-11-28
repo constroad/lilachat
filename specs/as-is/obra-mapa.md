@@ -676,6 +676,29 @@ Motores puros, con test, usados por web y APK:
 - **20/11** Rediseño aprobado `mapa-v2` (web y APK): cabecera de una fila en Mapa, mapa a pantalla,
   días y corte flotando, «Compartir avance» y «Pantalla completa» dentro de «Más», panel como hoja
   en el teléfono. Auditorías: `design/stitch/auditorias/mapa-v2-movil.md` y `mapa-v2-escritorio.md`.
+- **28/11** Lo que sumó Portal 1563c1ea (web y APK; sin cambio de descriptor):
+  - **`_id` en `workStreets.progress[]`**, igual al `avanceId` del historial. `progressFrom`
+    (`workMap.ts`) ya lo leía; `unlistedOf` (`workProgressFeed.ts`) descarta primero por id, y un registro
+    con id que el historial no trae (más de 30 días) se lista con ese id. El emparejamiento por calle,
+    trabajo, día y tramo queda solo para un registro sin `_id` (Portal lo omite cuando los conteos no
+    cuadran) y nunca toma una fila ya reclamada por id.
+  - **`fotosUrl: string[]`** en cada fila del historial: miniaturas de lila de las fotos activas (`fotos`
+    cuenta solo esas). `byApproveOf` las lee en `ByApproveProgress.photoUrls` (solo `http(s)`);
+    `FeedCard.photoUrls` y `thumbnail`. En «Avances» la primera miniatura reemplaza el ícono de cámara
+    (`FeedThumb` con `FileThumb`, APK y web) y al tocarla abre el visor del mapa con todas las fotos del
+    registro (`feedPhotoFiles`; APK `useFileViewer`, web `usePortalFileViewer`). Se abre la miniatura:
+    Portal no manda la URL grande. Tras un «Agregar foto» con éxito se recarga el historial
+    (`reloadAfterPhotoAdd` → `byApprove.reload`, la misma petición del panel, sin polling), porque
+    `agregar_foto_a_avance_de_obra` solo responde el total.
+  - **Toda la calle = `lengthM` exacto.** Antes 275.94 m salía como 276 (`Math.floor(lengthM + 0,5)` y
+    `Math.round` en el pedido), y `fitScopesToTrace` de Portal deja de seguir al redibujar un tramo que
+    no termina en `lengthM`. Ahora: `workManualProgressRequest` manda `from_m`/`to_m` al centímetro
+    (`centimetersOf`); «Toda la calle» (`recordWholeStreet`), el aro (`recordDropAt`), «+10 m»
+    (`nudgeManualEnd`) y «Hasta mi ubicación» (`manualEndFromGps`) topan en `lengthM`;
+    `chainageAtPercent`/`recordAtPercent` ya daban 275.94; «Modo Avance» guarda `lengthM` sin
+    redondear y su 100 % es `lengthM` (`avanceEndFor`); el tramo nuevo (`scopeDraftFor`) y el de la
+    brocha ya van a `lengthM`. Las etiquetas siguen en metros enteros (`metersLabel`). Verificado: tests
+    de shared y web, tsc del APK y la web; falta E2E en el dispositivo.
 
 ## 5. Diseños de Stitch relacionados
 
@@ -714,14 +737,11 @@ usa los filtros del mapa («Sale lo que ves»).
   unidad (propuesta: de `ingreso` a `vacia`). Si el avance del ingeniero entra `pending` o
   `approved` lo decidió José el 28/11: aprobado.
 - **Portal, del QA del OTA c327bc0f (28/11):**
-  - `src/server/work-streets/clientStreets.ts:107-115`: copiar `_id: String(record._id)` en cada avance;
-    Lilachat empareja por tramo mientras tanto.
   - `src/pages/api/work-streets/[id].ts:37-39`: al retrazar una calle se recalcula `lengthM` pero los
     tramos siguen con el largo viejo. Llevar al nuevo `lengthM` el `toM` de los tramos que terminaban en
     el largo anterior (así el tramo guarda el largo entero de la calle).
-  - `src/server/agentes/portalFieldProgressTool.ts:136-142` (`historyRowOf`, commit 176da142d de Portal) y la respuesta de
-    `agregar_foto_a_avance_de_obra`: mandar la miniatura (o los `fotoIds` con su URL) para que «Avances»
-    muestre la foto en vez del ícono.
+  - Hecho en Portal 1563c1ea: `_id` de cada avance del mapa y `fotosUrl` del historial (ver 28/11 arriba).
+    `agregar_foto_a_avance_de_obra` sigue respondiendo solo el total: Lilachat recarga el historial.
 - **Portal, sin aprobación (José 28/11):** el avance de un MIEMBRO sigue `pending` en Portal y no
   sale en el enlace del cliente hasta que Portal lo cree `approved`:
   - `src/server/agentes/portalManualWorkProgressTool.ts:86` y `portalWorkProgressTool.ts:178`:

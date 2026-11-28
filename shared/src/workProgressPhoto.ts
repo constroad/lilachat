@@ -88,3 +88,11 @@ export function afterPhotoAdd(added: ProgressPhotoResult | null, shown: number):
   if (!added) return { photos: shown, error: null };
   return added.ok ? { photos: added.photos ?? shown + 1, error: null } : { photos: shown, error: added.message };
 }
+
+/** After a photo is added, the history loads again (the same request as the panel): it brings the thumbnail. */
+export const reloadAfterPhotoAdd = <Args extends unknown[]>(add: (...args: Args) => Promise<ProgressPhotoResult | null>, reload: () => void) =>
+  async (...args: Args): Promise<ProgressPhotoResult | null> => {
+    const answer = await add(...args);
+    if (answer?.ok) reload();
+    return answer;
+  };

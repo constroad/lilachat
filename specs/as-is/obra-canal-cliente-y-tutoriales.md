@@ -131,7 +131,10 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   Portal (`historial_de_avances_de_obra`): aprobado, pendiente y deshecho de 30 días, con autor, fotos y
   «Deshacer» según `puedeDeshacer`; si no carga dice «No se pudo cargar el historial» con «Reintentar».
   La X de la hoja del mapa va en su propia barra y ya no tapa la insignia de estado. Cada registro sale
-  una vez aunque Portal mande el avance del mapa sin id (QA del OTA c327bc0f). El «· N %» de la cabecera
+  una vez aunque Portal mande el avance del mapa sin id (QA del OTA c327bc0f); desde Portal 1563c1ea va
+  primero por `_id`. Cada registro muestra su primera miniatura (`fotosUrl`) en vez del ícono y al tocarla
+  abre el visor; tras «Agregar foto» el historial se recarga. «Toda la calle» y el 100 % mandan el
+  `lengthM` exacto (275.94, no 276). El «· N %» de la cabecera
   del servicio es el avance de Portal por informes, no el del mapa.
 - **Mapa de la obra: dibujos y observaciones** (19/11). Lee `workMapMarks` y `workObservations`
   del detalle de Portal (`shared/src/workMapMarks.ts`, `workMapObservations.ts`: lista blanca,

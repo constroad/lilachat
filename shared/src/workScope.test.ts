@@ -83,6 +83,13 @@ describe('adding or editing a stretch', () => {
     expect(scopeDraftFor(320)).toEqual({ fromM: 0, toM: 320, workIds: [], stageId: null, widthM: null });
   });
 
+  it('the whole street ends at its exact length, 275.94 (Portal 1563c1ea: `fitScopesToTrace`)', () => {
+    const draft = scopeDraftFor(275.94);
+    expect(draft.toM).toBe(275.94);
+    expect(scopeDraftProblem(draft, 275.94)).toBeNull();
+    expect(workScopeRequest({ streets: [], scopes: [], progress: [], works: [], stages: [] }, 's1', draft, 'k')).toMatchObject({ from_m: 0, to_m: 275.94 });
+  });
+
   it('asks for both ends, the end after the start, and no further than the street (Portal\'s 0,5 m)', () => {
     expect(scopeDraftProblem({ ...scopeDraftFor(320), toM: null }, 320)).toBe(SCOPE_NEEDS_ENDS);
     expect(scopeDraftProblem({ ...scopeDraftFor(320), fromM: 200, toM: 100 }, 320)).toBe(SCOPE_ENDS_BEFORE);

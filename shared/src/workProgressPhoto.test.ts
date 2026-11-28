@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { addPhotoToProgress, afterPhotoAdd, PHOTO_ADD_FAILED, PHOTO_ADDED, PROGRESS_CHANGED, PROGRESS_PHOTOS_MAX, photosLabel, progressPhotoResultOf, recordedProgressIdOf, workProgressPhotoRequest } from './workProgressPhoto.js';
+import { addPhotoToProgress, afterPhotoAdd, reloadAfterPhotoAdd, PHOTO_ADD_FAILED, PHOTO_ADDED, PROGRESS_CHANGED, PROGRESS_PHOTOS_MAX, photosLabel, progressPhotoResultOf, recordedProgressIdOf, workProgressPhotoRequest } from './workProgressPhoto.js';
 import type { WorkProgressResult } from './workProgressSend.js';
 import type { MapEditSend } from './workScopeDraft.js';
 
@@ -104,5 +104,26 @@ describe('after one try', () => {
     expect(afterPhotoAdd({ ok: true, progressId: null, photos: null, message: PHOTO_ADDED }, 1)).toEqual({ photos: 2, error: null });
     expect(afterPhotoAdd({ ok: false, message: PHOTO_ADD_FAILED }, 1)).toEqual({ photos: 1, error: PHOTO_ADD_FAILED });
     expect(afterPhotoAdd(null, 2)).toEqual({ photos: 2, error: null });
+  });
+});
+
+describe('the history reloads after a photo is added (Portal 1563c1ea: the thumbnail comes with the history)', () => {
+  it('reloads once on success and hands the answer back unchanged', async () => {
+    // Arrange
+    const answer = { ok: true as const, progressId: 'p1', photos: 2, message: PHOTO_ADDED };
+    const reload = vi.fn();
+    const add = reloadAfterPhotoAdd(async (id: string) => (id === 'p1' ? answer : null), reload);
+    // Act
+    const got = await add('p1');
+    // Assert
+    expect(got).toBe(answer);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('never reloads on a refusal or when nothing was taken', async () => {
+    const reload = vi.fn();
+    await reloadAfterPhotoAdd(async () => ({ ok: false as const, message: PHOTO_ADD_FAILED }), reload)();
+    await reloadAfterPhotoAdd(async () => null, reload)();
+    expect(reload).not.toHaveBeenCalled();
   });
 });

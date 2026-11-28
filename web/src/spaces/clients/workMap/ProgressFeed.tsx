@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Camera, RotateCw, TriangleAlert } from 'lucide-react';
-import { FEED_EMPTY, FEED_FAILED, FEED_NOTHING, FEED_RANGES, FEED_RETRY, FEED_SUMMARY_KICKER, FEED_TITLE, feedCounts, feedInRange, feedSummaryOf, limaDayKey, progressFeedOf, type ByApproveList, type FeedCard, type FeedRange, type ProgressPhotoResult, type WorkMap } from '@lilachat/shared';
+import { FEED_EMPTY, FEED_FAILED, FEED_NOTHING, FEED_RANGES, FEED_RETRY, FEED_SUMMARY_KICKER, FEED_TITLE, feedCounts, feedInRange, feedPhotoFiles, feedSummaryOf, limaDayKey, progressFeedOf, type ByApproveList, type FeedCard, type FeedRange, type ProgressPhotoResult, type ViewableFile, type WorkMap } from '@lilachat/shared';
+import { FileThumb } from '../PortalFileViewer';
 import { AddProgressPhoto } from './AddProgressPhoto';
 import { UndoProgress } from './PendingProgress';
 
@@ -35,14 +36,28 @@ function Summary(props: { cards: FeedCard[]; label: string }) {
   );
 }
 
+const THUMB_PX = 64;
+
+/** The record's first photo (Portal `fotosUrl`), or the camera icon without one; it opens the map's viewer. */
+function FeedThumb(props: { card: FeedCard; onOpen?: OpenPhotos }) {
+  const files = feedPhotoFiles(props.card);
+  const first = files[0];
+  if (!first) return <span aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-surface-variant text-on-surface-variant"><Camera size={20} /></span>;
+  return (
+    <button type="button" data-testid={`avance-miniatura-${props.card.id}`} aria-label={`Ver fotos de ${props.card.title}`} disabled={!props.onOpen} onClick={() => props.onOpen?.(first, files)} className="shrink-0 self-start overflow-hidden rounded-xl">
+      <FileThumb file={first} size={THUMB_PX} />
+    </button>
+  );
+}
+
 /** One progress: its work and street, chainages, metres, when and who; only an undone one has a pill. */
-function FeedRow(props: { card: FeedCard; onUndo: (id: string) => Promise<string | null>; onAddPhoto?: AddPhoto }) {
+function FeedRow(props: { card: FeedCard; onUndo: (id: string) => Promise<string | null>; onAddPhoto?: AddPhoto; onOpenPhotos?: OpenPhotos }) {
   const { card } = props;
   const figures = [card.stretch, card.meters, card.area].filter(Boolean).join(' · ');
   return (
     <li data-testid={`avance-${card.id}`} className="space-y-2 rounded-2xl border border-outline/15 bg-surface p-3" style={card.color ? { borderLeftWidth: 4, borderLeftColor: card.color } : undefined}>
       <div className="flex gap-3">
-        <span aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-surface-variant text-on-surface-variant"><Camera size={20} /></span>
+        <FeedThumb card={card} onOpen={props.onOpenPhotos} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 truncate text-[16px] font-bold text-on-surface">{card.color ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: card.color }} /> : null}<span className="truncate">{card.title}</span></p>
           {figures ? <p className="truncate font-mono text-[14px] text-on-surface">{figures}</p> : null}
@@ -69,7 +84,9 @@ function FeedFailed(props: { onRetry?: () => void }) {
 
 /** «Agregar foto» on one record: the photo taken, uploaded to the Drive, then Portal's tool. */
 type AddPhoto = (id: string, file: File) => Promise<ProgressPhotoResult | null>;
-type FeedProps = { map: WorkMap; list: ByApproveList | null; /** The history could not come: says so with «Reintentar». */ failed?: boolean; onRetry?: () => void; /** An admin undoes any record; anyone else, their own. */ admin: boolean; onUndo: (id: string) => Promise<string | null>; onAddPhoto?: AddPhoto; /** Today in Lima; a test fixes it. */ today?: string };
+/** The thumbnail tapped: the record's photos in the map's viewer. */
+type OpenPhotos = (first: ViewableFile, all: ViewableFile[]) => void;
+type FeedProps = { map: WorkMap; list: ByApproveList | null; /** The history could not come: says so with «Reintentar». */ failed?: boolean; onRetry?: () => void; /** An admin undoes any record; anyone else, their own. */ admin: boolean; onUndo: (id: string) => Promise<string | null>; onAddPhoto?: AddPhoto; onOpenPhotos?: OpenPhotos; /** Today in Lima; a test fixes it. */ today?: string };
 
 /** «Avances» (design ma05, José 28/11): every record, by Hoy / Semana / Todo; none waits for approval. */
 export function ProgressFeed(props: FeedProps) {
@@ -92,7 +109,7 @@ export function ProgressFeed(props: FeedProps) {
       {failure}
       <RangeTabs range={range} counts={feedCounts(cards, today)} onRange={setRange} />
       <Summary cards={shown} label={FEED_RANGES.find((option) => option.id === range)?.label ?? ''} />
-      {shown.length ? <ul className="space-y-3">{shown.map((card) => <FeedRow key={card.id} card={card} onUndo={props.onUndo} onAddPhoto={props.onAddPhoto} />)}</ul> : <p className="text-[13px] text-on-surface-variant">{FEED_EMPTY}</p>}
+      {shown.length ? <ul className="space-y-3">{shown.map((card) => <FeedRow key={card.id} card={card} onUndo={props.onUndo} onAddPhoto={props.onAddPhoto} onOpenPhotos={props.onOpenPhotos} />)}</ul> : <p className="text-[13px] text-on-surface-variant">{FEED_EMPTY}</p>}
     </section>
   );
 }

@@ -41,8 +41,6 @@ export const recordHint = (workName: string) => `Arrastra el círculo hasta dond
 export const youAreOn = (located: Pick<GpsStreet, 'name' | 'accuracyM'>) => `Estás en ${located.name} · ±${Math.round(located.accuracyM)} m`;
 
 const FULL_PCT = 100;
-/** Portal refuses an end past the street's length plus half a meter. */
-const END_TOLERANCE_M = 0.5;
 
 const workedStreets = (map: Pick<WorkMap, 'streets' | 'scopes'>): WorkMapStreet[] => {
   const worked = new Set(map.scopes.filter((scope) => scope.workIds.length > 0).map((scope) => scope.streetId));
@@ -73,20 +71,18 @@ export function recordHandleOf(street: WorkMapStreet, toM: number, drop: number)
   return point ? { handle: 'end', point, label: stationLabel(toM), key: `avance-${street.id}-${Math.round(toM)}-${drop}` } : null;
 }
 
-const endLimit = (lengthM: number) => Math.floor(lengthM + END_TOLERANCE_M);
-
-/** The ring dropped anywhere: snapped onto the axis, never before the start nor past the street. */
+/** The ring dropped anywhere: snapped onto the axis, never before the start nor past the street (its exact end). */
 export function recordDropAt(draft: ManualProgressDraft, line: WorkMapPoint[], lengthM: number, point: WorkMapPoint): ManualProgressDraft {
   const foot = line.length >= 2 ? projectToLine(line, point) : null;
   if (!foot) return draft;
-  return { ...draft, toM: Math.min(endLimit(lengthM), Math.max(draft.fromM, Math.round(foot.measureM))) };
+  return { ...draft, toM: Math.min(lengthM, Math.max(draft.fromM, Math.round(foot.measureM))) };
 }
 
-/** «Toda la calle»: to the end of the work's stretch on the street, or the street's end without one. */
+/** «Toda la calle»: to the end of the work's stretch on the street, or the street's exact end without one. */
 export function recordWholeStreet(map: Pick<WorkMap, 'scopes'>, streetId: string, draft: ManualProgressDraft, lengthM: number): ManualProgressDraft {
   const ends = map.scopes.filter((scope) => scope.streetId === streetId && draft.workId !== null && scope.workIds.includes(draft.workId)).map((scope) => scope.toM);
   const endM = ends.length ? Math.min(Math.max(...ends), lengthM) : lengthM;
-  return { ...draft, toM: Math.max(draft.fromM, Math.min(endLimit(lengthM), Math.round(endM))) };
+  return { ...draft, toM: Math.max(draft.fromM, Math.min(lengthM, Math.round(endM))) };
 }
 
 /** «%» beside the ring (José 28/11: «permíteme agregar un slider o de manera manual el %»). */

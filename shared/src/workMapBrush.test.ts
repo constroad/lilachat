@@ -238,3 +238,10 @@ describe('brushProblem: a stretch keeps a work or its stage (Portal 08/11, after
     expect(calls).toBe(0);
   });
 });
+
+describe('brushRequests: the whole-street range is the exact street length (Portal 1563c1ea)', () => {
+  it('a street without stretches gets one from 0 to 275.94', () => {
+    const odd: WorkMap = { ...MAP, streets: MAP.streets.map((one) => (one.id === 's3' ? { ...one, lengthM: 275.94 } : one)) };
+    expect(brushRequests(odd, { kind: 'work', id: 'base' }, 's3', 'k')[0]).toMatchObject({ from_m: 0, to_m: 275.94 });
+  });
+});

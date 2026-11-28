@@ -135,3 +135,24 @@ describe('ProgressFeed history states', () => {
     expect(screen.getByTestId('deshacer-avance-h1')).toBeInTheDocument();
   });
 });
+
+describe('ProgressFeed: the record\'s thumbnail (Portal 1563c1ea: `fotosUrl`)', () => {
+  const thumb = 'https://lila.constroad.com/files/6747a1b2c3d4e5f6a7b8c9d0-thumb.jpg';
+  const withPhoto: ByApproveList = { total: 1, items: [{ ...list.items[0]!, photos: 1, photoUrls: [thumb] }] };
+
+  it('shows the first thumbnail instead of the camera icon and opens the viewer with every photo', () => {
+    // Arrange
+    const onOpenPhotos = vi.fn();
+    render(<ProgressFeed map={map} list={withPhoto} admin={false} onUndo={vi.fn()} onOpenPhotos={onOpenPhotos} today={TODAY} />);
+    // Act
+    fireEvent.click(screen.getByTestId('avance-miniatura-a2'));
+    // Assert
+    expect(screen.getByTestId('avance-miniatura-a2').querySelector('img')).toHaveAttribute('src', thumb);
+    expect(onOpenPhotos).toHaveBeenCalledWith(expect.objectContaining({ url: thumb, mime: 'image/jpeg' }), [expect.objectContaining({ url: thumb })]);
+  });
+
+  it('a record without thumbnails keeps the camera icon and nothing to open', () => {
+    render(<ProgressFeed map={map} list={list} admin={false} onUndo={vi.fn()} onOpenPhotos={vi.fn()} today={TODAY} />);
+    expect(screen.queryByTestId('avance-miniatura-a2')).toBeNull();
+  });
+});

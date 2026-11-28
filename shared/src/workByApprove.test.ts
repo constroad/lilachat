@@ -63,6 +63,17 @@ describe('byApproveOf', () => {
     expect(items.map((one) => one.photos)).toEqual([2, 3, 0]);
   });
 
+  it('reads the lila thumbnails of the active photos (Portal 1563c1ea: `fotosUrl`), skipping what is not a URL', () => {
+    // Arrange
+    const thumb = 'https://lila.constroad.com/files/6747a1b2c3d4e5f6a7b8c9d0-thumb.jpg';
+    const raw = { avances: [{ avanceId: 'a1', estado: 'aprobado', fotos: 1, fotosUrl: [` ${thumb} `, '', 7, 'no-url'] }, { avanceId: 'a2', estado: 'aprobado', fotos: 0 }, { avanceId: 'a3', estado: 'aprobado', fotosUrl: 'x' }] };
+    // Act
+    const items = byApproveOf(raw).items;
+    // Assert
+    expect(items.map((one) => one.photoUrls)).toEqual([[thumb], [], []]);
+    expect(items[0]?.photos).toBe(1);
+  });
+
   it('reads it wrapped as the door hands it over, and tolerates nothing or wrong fields', () => {
     // Arrange
     const wrong = { avances: [{ avanceId: 'a9', estado: 'pendiente', calleId: 7, desdeM: -3, hastaM: 'x', propio: 'si' }] };
@@ -254,7 +265,7 @@ describe('historial_de_avances_de_obra', () => {
     expect(list.total).toBe(3);
     expect(list.items[0]).toEqual({
       id: '6b0afed55d78e3fcaad02765', state: 'aprobado', date: '2026-11-28', streetId: '6a95e5f0f13e6c925dad5c8d', fromM: 0, toM: 52,
-      workId: '6a961d76f13e6c925dad6591', quantity: 208, author: 'J zamora', own: true, rejectNote: null, photos: 0, canUndo: true,
+      workId: '6a961d76f13e6c925dad6591', quantity: 208, author: 'J zamora', own: true, rejectNote: null, photos: 0, photoUrls: [], canUndo: true,
     });
   });
 

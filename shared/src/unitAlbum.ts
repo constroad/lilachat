@@ -120,3 +120,31 @@ export function albumViewOf(album: readonly AlbumPhoto[], url: string): { file: 
   const file = siblings.find((one) => one.url === url);
   return file ? { file, siblings } : null;
 }
+
+/**
+ * Agentes refuses a write whose value does not fit whole in its confirmation card (`MAX_PREVIEW_CHARS`,
+ * agentes core/hands/tools.ts). Portal's `fotos` has no photo or options mark, so the card shows its urls
+ * joined by «, »: three real lila urls passed the limit (28/11) and nothing went to the group.
+ */
+export const ALBUM_CARD_MAX_CHARS = 200;
+const CARD_LIST_SEPARATOR = ', ';
+
+/** How long the card draws a list of urls, as agentes measures it. */
+export const albumCardLength = (urls: readonly string[]): number => urls.join(CARD_LIST_SEPARATOR).length;
+
+/**
+ * The selection cut in sends that each fit the card, in the album's order. A url too long by itself still
+ * goes alone: Portal's refusal then says so instead of the whole album failing silently.
+ */
+export function albumBatches(urls: readonly string[]): string[][] {
+  const batches: string[][] = [];
+  for (const url of urls) {
+    const last = batches[batches.length - 1];
+    if (last && albumCardLength([...last, url]) <= ALBUM_CARD_MAX_CHARS) last.push(url);
+    else batches.push([url]);
+  }
+  return batches;
+}
+
+/** Some sends went and one did not: the person knows which part is already in the group. */
+export const albumPartlySent = (sent: number, total: number, reason: string): string => `Se enviaron ${sent} de ${total} fotos al grupo. ${reason}`;

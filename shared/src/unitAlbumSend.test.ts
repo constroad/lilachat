@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createReportQueue } from './reportQueue';
 import { fakePortal, fakeVault, NOW, ref, type Tramo } from './reportQueue.fixture';
 import { createReportScreen } from './reportScreen';
-import { ALBUM_SEND_FAILED, ALBUM_SENT } from './unitAlbum';
+import { ALBUM_CARD_MAX_CHARS, ALBUM_SEND_FAILED, ALBUM_SENT, albumCardLength } from './unitAlbum';
 
 /** «Terminar unidad» end to end in shared (José 19/11): the run, the empty form and Portal's text for the notice. */
 function screenWith(start: { id: string | null; tramos: Tramo[] }) {
@@ -86,5 +86,38 @@ describe('sending a unit’s album to the group', () => {
     expect([...made.portal.albums, ...unborn.portal.albums]).toEqual([]);
     made.stop();
     unborn.stop();
+  });
+
+  it('urls that overflow the card go in several sends, each one fitting, in order', async () => {
+    // Arrange
+    const test = screenWith({ id: 'r1', tramos: [{ id: 't1', photos: 3 }] });
+    await test.settled();
+    const long = ['ingreso', 'temperatura', 'escantillon'].map((name) => `https://lila.constroad.com/files/6747a1b2c3d4e5f6a7b8c9d0/field-reports/6912f0c1a2b3c4d5e6f70812/unidad-1-${name}.jpg`);
+    // Act
+    const sent = await test.screen.sendUnitAlbum('t1', long);
+    // Assert
+    expect(sent.ok).toBe(true);
+    expect(test.portal.albums.map((one) => one.split(':').slice(2).join(':'))).toEqual(long);
+    expect(long.every((url) => albumCardLength([url]) <= ALBUM_CARD_MAX_CHARS)).toBe(true);
+    test.stop();
+  });
+
+  it('a send that fails after another went says how many are already in the group', async () => {
+    // Arrange
+    const test = screenWith({ id: 'r1', tramos: [{ id: 't1', photos: 2 }] });
+    await test.settled();
+    const long = ['a', 'b'].map((name) => `https://lila.constroad.com/files/${'f'.repeat(120)}/${name}.jpg`);
+    const open = test.portal.wire.open;
+    let calls = 0;
+    test.portal.wire.open = async (...args) => {
+      calls += 1;
+      if (calls === 2) test.portal.state.offline = true;
+      return open(...args);
+    };
+    // Act
+    const sent = await test.screen.sendUnitAlbum('t1', long);
+    // Assert
+    expect(sent).toEqual({ ok: false, message: `Se enviaron 1 de 2 fotos al grupo. ${ALBUM_SEND_FAILED}` });
+    test.stop();
   });
 });

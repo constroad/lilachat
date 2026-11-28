@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fieldDocumentOf, type RepeatItem, type RepeatSection } from './fieldDocument';
 import { sectionPhotos } from './reportSaves';
-import { ALBUM_CTA, albumClosesUnit, albumCountLine, albumReviewTitle, albumSelection, albumSendLabel, albumSentNote, albumViewOf, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumCta, unitAlbumOf } from './unitAlbum';
+import { ALBUM_CARD_MAX_CHARS, ALBUM_CTA, albumBatches, albumCardLength, albumClosesUnit, albumCountLine, albumReviewTitle, albumSelection, albumSendLabel, albumSentNote, albumViewOf, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumCta, unitAlbumOf } from './unitAlbum';
 
 /** A control de pista unit as Portal lists it (19/11): the template is NOT in capture order on purpose. */
 const photoEntry = (kind: string, title = `Foto de ${kind}`) => ({ id: `foto-${kind}`, title, required: kind !== 'adicional', form: 'fotos', tool: kind === 'adicional' ? 'agregar_foto_adicional' : 'agregar_foto_de_informe', photoKind: kind });
@@ -169,5 +169,56 @@ describe('the label of an extra photo', () => {
   it('keeps what the person wrote', () => {
     const item = unitWith({ adicional: [shot('x1', { descripcion: 'Junta con la calzada' })] });
     expect(unitAlbumOf(item).map((one) => one.label)).toEqual(['Junta con la calzada']);
+  });
+});
+
+/** A lila url as Portal stores a field photo: company, report and a stamped file name. */
+const lilaUrl = (name: string) => `https://lila.constroad.com/files/6747a1b2c3d4e5f6a7b8c9d0/field-reports/6912f0c1a2b3c4d5e6f70812/unidad-1-${name}-2026-11-28.jpg`;
+const lilaShot = (name: string, hora: string, descripcion?: string) => ({ ...shot(name, { hora, ...(descripcion ? { descripcion } : {}) }), url: lilaUrl(name) });
+
+describe('the album fits the confirmation card (28/11, «Más de 200 caracteres»)', () => {
+  /** The unit of the report: three fixed photos picked, two long extras left out. */
+  const reported = () =>
+    unitWith({
+      ingreso: [lilaShot('ingreso', '09:03')],
+      temperatura: [lilaShot('temperatura', '09:57')],
+      escantillon: [lilaShot('escantillon', '09:34')],
+      adicional: [lilaShot('x1', '09:05', 'Adicional · Limpieza de parche 1 en Av. LIMA'), lilaShot('x2', '09:40', 'Adicional · Asfaltado colocación de …')],
+    });
+  /** What the server hands Portal's `enviar_fotos_de_unidad` for one send (unitAlbumForm.ts). */
+  const argsOf = (fotos: string[]) => ({ servicioId: '6747a1b2c3d4e5f6a7b8c9d1', informeId: '6912f0c1a2b3c4d5e6f70812', tramoId: '6912f0c1a2b3c4d5e6f70813', fotos });
+  const cardLength = (value: string | string[]) => (Array.isArray(value) ? albumCardLength(value) : value.length);
+
+  it('the three urls in one send overflow the card: that is what Agentes refused', () => {
+    // Arrange
+    const album = unitAlbumOf(reported());
+    const marks = { ...freshAlbumMarks(), unchecked: new Set([lilaUrl('x1'), lilaUrl('x2')]) };
+    // Act
+    const picked = albumSelection(album, marks);
+    // Assert
+    expect(album.map((one) => [one.label, one.hour])).toEqual([['Ingreso', '09:03'], ['Temperatura', '09:57'], ['Escantillon', '09:34'], ['Adicional · Limpieza de parche 1 en Av. LIMA', '09:05'], ['Adicional · Asfaltado colocación de …', '09:40']]);
+    expect(picked).toHaveLength(3);
+    expect(albumCardLength(picked)).toBeGreaterThan(ALBUM_CARD_MAX_CHARS);
+  });
+
+  it('cut in sends, every argument of every send fits, and no photo is lost or reordered', () => {
+    // Arrange
+    const album = unitAlbumOf(reported());
+    const picked = albumSelection(album, { ...freshAlbumMarks(), unchecked: new Set([lilaUrl('x1'), lilaUrl('x2')]) });
+    // Act
+    const batches = albumBatches(picked);
+    // Assert
+    expect(batches.flat()).toEqual(picked);
+    for (const batch of batches) for (const value of Object.values(argsOf(batch))) expect(cardLength(value)).toBeLessThanOrEqual(ALBUM_CARD_MAX_CHARS);
+  });
+
+  it('short urls share one send; a url too long alone still goes alone', () => {
+    // Arrange
+    const short = ['https://x/a.jpg', 'https://x/b.jpg', 'https://x/c.jpg'];
+    const huge = `https://x/${'h'.repeat(ALBUM_CARD_MAX_CHARS)}.jpg`;
+    // Act and assert
+    expect(albumBatches(short)).toEqual([short]);
+    expect(albumBatches([short[0]!, huge, short[1]!])).toEqual([[short[0]], [huge], [short[1]]]);
+    expect(albumBatches([])).toEqual([]);
   });
 });

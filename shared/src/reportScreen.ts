@@ -7,7 +7,7 @@ import type { EphemeralAnswer } from './botCommands.js';
 import { requiresLocation, type FieldDocument, type SectionPath } from './fieldDocument.js';
 import type { DevicePlace, ReportDraftResult } from './reportCreation.js';
 import { PHOTO_REMOVAL_FAILED, type AlbumSend, type OpenedReport, type PhotoRemoval, type ReportQueue } from './reportQueue.js';
-import { ALBUM_SEND_FAILED } from './unitAlbum.js';
+import { ALBUM_SEND_FAILED, albumBatches, albumPartlySent } from './unitAlbum.js';
 import { documentWithQueue, reportFormAnswer, reportSaveOf, samePath, savesOf, type QueuedPhoto, type ReportFormContext, type ReportRef, type ReportSave } from './reportSaves.js';
 import { exampleFillOf, exampleSectionsOf, type ExampleOutcome, type ExampleProgress } from './reportExamples.js';
 
@@ -281,6 +281,18 @@ function createFormSession<P>(deps: ReportScreenDeps<P>, ref: ReportRef, reportN
 const sameOrder = (left: readonly string[], right: readonly string[]): boolean => left.length === right.length && left.every((one, index) => one === right[index]);
 
 /** `startId`: the draft a row asked to continue; without it Portal decides which one opens. */
+/** Each send fits Agentes' confirmation card; the first one that fails stops the rest and says what already went. */
+async function sendInBatches(send: (batch: string[]) => Promise<AlbumSend>, urls: readonly string[]): Promise<AlbumSend> {
+  let sentCount = 0;
+  let last: AlbumSend = { ok: false, message: ALBUM_SEND_FAILED };
+  for (const batch of albumBatches(urls)) {
+    last = await send(batch);
+    if (!last.ok) return sentCount > 0 ? { ok: false, message: albumPartlySent(sentCount, urls.length, last.message) } : last;
+    sentCount += batch.length;
+  }
+  return last;
+}
+
 export function createReportScreen<P>(deps: ReportScreenDeps<P>, ref: ReportRef, startId?: string) {
   const listeners = new Set<() => void>();
   let stopListening: (() => void) | null = null;
@@ -352,7 +364,7 @@ export function createReportScreen<P>(deps: ReportScreenDeps<P>, ref: ReportRef,
     async sendUnitAlbum(tramoId: string, urls: readonly string[]): Promise<AlbumSend> {
       const reportId = reportNow().document?.id;
       if (!reportId || urls.length === 0) return { ok: false, message: ALBUM_SEND_FAILED };
-      const sent = await deps.queue.sendUnitAlbum(ref, reportId, tramoId, urls);
+      const sent = await sendInBatches((batch) => deps.queue.sendUnitAlbum(ref, reportId, tramoId, batch), urls);
       if (sent.ok) feed.reload();
       return sent;
     },

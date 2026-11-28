@@ -61,6 +61,8 @@ quien ve montos (admin del espacio).
 8. **Quitar una foto** ya enviada de un borrador (`remove_photo` → `quitar_foto_de_informe`).
 9. **Terminar unidad** (CTL-PIS, todos los miembros, borrador o publicado; José 19/11 noche): revisión de las fotos y envío al grupo
    (`unit_album` → `enviar_fotos_de_unidad`). Detalle en spec INFORMES-DESDE-LILACHAT §24.
+   Desde el 28/11 la selección sale en envíos que entran en la tarjeta de agentes (200 caracteres por valor; `albumBatches`):
+   tres urls juntas daban «Más de 200 caracteres». Pendiente Portal: `fotos` con `x-input: photo` y un `mensaje` editable.
 10. **Cola de descarga** (CTL-PIS, José 20/11, diseños pv2-01…pv2-04): la unidad que descarga en la tarjeta y la cola que
    ordena la persona («Siguiente ↑»; en la web también arrastrando). El orden lo guarda el server de Lilachat
    (`UnloadOrder`). «Terminar unidad» se bloquea si la anterior no tiene la foto de unidad vacía. La temperatura

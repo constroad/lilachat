@@ -1,6 +1,6 @@
 import { Image, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Camera, CheckCircle2, ChevronRight, Clock, Container, Plus, Ruler, Send, Thermometer, Truck } from 'lucide-react-native';
-import { ADD_EXTRA_PHOTO, ALBUM_CTA, dataRowLine, dataSectionOf, extraPhotosOf, extraPhotosTitle, nextSlotOf, photoSlotsOf, placementOf, QUEUE_BADGES, slotMeasureOf, takeLabelOf, unitAlbumCta, type PhotoToView, type QueuedUnit, type RepeatItem, type RepeatSection, type SectionPath, type UnitSlot } from '@lilachat/shared';
+import { ADD_EXTRA_PHOTO, ALBUM_CTA, dataRowLine, dataSectionOf, extraPhotosOf, extraPhotosTitle, nextSlotOf, photoSlotsOf, placementOf, queueBadgeOf, slotMeasureOf, takeLabelOf, unitAlbumCta, type PhotoToView, type QueuedUnit, type RepeatItem, type RepeatSection, type SectionPath, type UnitSlot } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { Pill, StateDot } from './ReportSections';
 
@@ -109,7 +109,7 @@ export function UnitCardView({ unit, section, onOpen, onView, onAlbum }: { unit:
           <Text className="text-[24px] font-bold text-on-surface" style={{ fontFamily: PLATE_FONT }} numberOfLines={1}>{unit.plate}</Text>
           <Text testID={`linea-${item.id}`} className="text-[13px] text-on-surface-variant" numberOfLines={1}>{[unit.line, placement].filter(Boolean).join(' · ')}</Text>
         </View>
-        <Pill badge={QUEUE_BADGES[unit.status]} testID={`estado-${item.id}`} />
+        <Pill badge={queueBadgeOf(unit)} testID={`estado-${item.id}`} />
       </View>
       <View className="flex-row justify-between">
         {photoSlotsOf(item).map((slot) => {

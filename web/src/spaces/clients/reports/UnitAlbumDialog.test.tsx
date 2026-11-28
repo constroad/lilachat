@@ -7,12 +7,12 @@ import { UnitAlbumDialog } from './UnitAlbumDialog';
 const photoEntry = (kind: string) => ({ id: `foto-${kind}`, title: `Foto de ${kind}`, required: true, form: 'fotos', tool: 'agregar_foto_de_informe', photoKind: kind });
 const shot = (name: string) => ({ id: name, url: `https://x/${name}.jpg`, hora: '08:10' });
 
-function unitOf(photos: Record<string, string[]>): RepeatItem {
+function unitOf(photos: Record<string, string[]>, summary: string[] = []): RepeatItem {
   const sections = Object.entries(photos).map(([kind, names]) => ({ id: `foto-${kind}`, state: names.length ? 'done' : 'empty', values: { fotos: names.map(shot) } }));
   const body = {
     id: 'r1', type: 'CTL-PIS', title: 'Control de pista', status: 'draft',
     forms: { fotos: { type: 'object', properties: { foto: { type: 'string', title: 'Foto', 'x-input': 'photo' } } } },
-    sections: [{ id: 'unidades', kind: 'repeat', title: 'Unidades', required: true, state: 'partial', summary: [], results: [], itemTitle: 'Unidad', addLabel: '', min: 1, template: ['ingreso', 'temperatura', 'vacia'].map(photoEntry), items: [{ id: 'd1', title: 'Unidad 2 · QAP-102', summary: [], results: [], sections }] }],
+    sections: [{ id: 'unidades', kind: 'repeat', title: 'Unidades', required: true, state: 'partial', summary: [], results: [], itemTitle: 'Unidad', addLabel: '', min: 1, template: ['ingreso', 'temperatura', 'vacia'].map(photoEntry), items: [{ id: 'd1', title: 'Unidad 2 · QAP-102', summary, results: [], sections }] }],
     publish: { label: 'Publicar informe', missing: [] },
   };
   return (fieldDocumentOf(body)!.sections[0] as RepeatSection).items[0]!;
@@ -37,8 +37,8 @@ describe('UnitAlbumDialog', () => {
     expect(screen.getByTestId('album-enviar')).toHaveTextContent('Enviar 2 fotos al grupo');
   });
 
-  it('a closed unit does not warn that it closes', () => {
-    renderDialog(unitOf({ ingreso: ['i'], temperatura: ['t'], vacia: ['v'] }));
+  it('a unit Portal closed («Terminó») does not warn that it closes', () => {
+    renderDialog(unitOf({ ingreso: ['i'], temperatura: ['t'], vacia: ['v'] }, ['Terminó 08:30']));
     expect(screen.queryByTestId('album-cierra')).toBeNull();
   });
 

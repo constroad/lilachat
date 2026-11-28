@@ -1,5 +1,5 @@
 import { Camera, CheckCircle2, ChevronRight, Clock, Container, Plus, Ruler, Send, Thermometer, Truck } from 'lucide-react';
-import { ADD_EXTRA_PHOTO, ALBUM_CTA, dataRowLine, dataSectionOf, extraPhotosOf, extraPhotosTitle, nextSlotOf, photoSlotsOf, placementOf, QUEUE_BADGES, slotMeasureOf, takeLabelOf, unitAlbumCta, type PhotoToView, type QueuedUnit, type RepeatItem, type RepeatSection, type SectionPath, type UnitSlot } from '@lilachat/shared';
+import { ADD_EXTRA_PHOTO, ALBUM_CTA, dataRowLine, dataSectionOf, extraPhotosOf, extraPhotosTitle, nextSlotOf, photoSlotsOf, placementOf, queueBadgeOf, slotMeasureOf, takeLabelOf, unitAlbumCta, type PhotoToView, type QueuedUnit, type RepeatItem, type RepeatSection, type SectionPath, type UnitSlot } from '@lilachat/shared';
 import { Pill, StateDot } from './ReportSectionsWeb';
 
 /** Designs pv2-01/pv2-04 (José 20/11): the unit on the card, its four photos with their measure, and one clear «Terminar unidad». */
@@ -87,7 +87,7 @@ export function UnitCardWeb({ unit, section, onOpen, onView, onAlbum }: { unit: 
           <p className="truncate font-mono text-[26px] font-bold leading-tight">{unit.plate}</p>
           <p data-testid={`linea-${item.id}`} className="truncate text-sm text-on-surface-variant">{[unit.line, placement].filter(Boolean).join(' · ')}</p>
         </div>
-        <Pill badge={QUEUE_BADGES[unit.status]} testId={`estado-${item.id}`} />
+        <Pill badge={queueBadgeOf(unit)} testId={`estado-${item.id}`} />
       </header>
       <div className="grid grid-cols-4 gap-2">
         {slots.map((slot) => {

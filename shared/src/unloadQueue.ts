@@ -73,6 +73,12 @@ export function arrivedAtOf(item: RepeatItem): string | null {
 }
 
 const finishedAtOf = (item: RepeatItem): string | null => item.summary.map((line) => FINISHED_LINE.exec(line)?.[1]).find(Boolean) ?? null;
+
+/** The pill of a unit: «Terminó 14:25» once Portal wrote it on a closed unit, else its status. */
+export function queueBadgeOf(unit: Pick<QueuedUnit, 'item' | 'status'>): StateBadge {
+  const finished = isClosedStatus(unit.status) ? finishedAtOf(unit.item) : null;
+  return finished ? { label: `Terminó ${finished}`, tone: 'ok' } : QUEUE_BADGES[unit.status];
+}
 const volumeText = (item: RepeatItem): string => (volumeOf(item) ? `${String(volumeOf(item)).replace('.', ',')} m³` : '');
 
 function lineOf(item: RepeatItem, status: QueueStatus): string {

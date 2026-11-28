@@ -101,12 +101,13 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   - Las fotos van a la herramienta de Portal `enviar_fotos_de_unidad`.
   - **Un solo mensaje, editable (28/11).** Portal 8f5f021d marcó `fotos` con `'x-input': 'photo'` (la tarjeta de agentes dice «N fotos») y agregó `mensaje` opcional de hasta 200 caracteres. Ya no se corta en envíos: todas las fotos marcadas van en UNA llamada (`reportScreen.sendUnitAlbum(tramoId, urls, message)`).
   - La revisión trae el campo «Mensaje para el grupo» sobre el botón de enviar (2–3 filas, tope 200, contador «182/200» desde 160 caracteres). Se precarga con `albumMessageOf` («Unidad 1 · BBE 942 · Colocación N° 1 · 3 fotos») y sigue al conteo de fotos marcadas hasta que la persona escribe (`albumMessageShown`). Vacío, no se manda y Portal pone su encabezado. En el APK la hoja sube con el teclado (`Sheet keyboard="avoid"`, el mismo `KeyboardAvoidingView` de RecordProgress).
-  - El botón dice «Enviar fotos al grupo» en una unidad cerrada y «Reenviar fotos» una vez enviadas.
+  - El botón dice «Enviar fotos al grupo» en una unidad cerrada y «Reenviar fotos» una vez enviadas, con «Enviadas al grupo el DD/MM a las HH:MM · N fotos».
+  - Una unidad está cerrada cuando Portal escribe «Terminó HH:MM» o manda `albumEnviadoAt` (E2E 28/11); ni las fotos ni el `state` del ítem la cierran.
   - Detalle en spec INFORMES-DESDE-LILACHAT §24.
 - **Cola de descarga** del control de pista (20/11, diseños pv2-01…pv2-04, spec §25).
   - Arriba va la unidad que descarga, en su tarjeta: 4 fotos con su dato, «Tomar …» y «Terminar unidad» de 40 px.
   - Debajo va la cola que ordena la persona: «Siguiente ↑» en web y APK; en la web también se arrastra.
-  - Estados: Enviada, Terminada, Descargando, En cola y En camino (con «Llegó»).
+  - Estados: Enviada, Terminada, Descargando, En cola y En camino (con «Llegó»). La tarjeta de una cerrada dice «Terminó HH:MM».
   - Desde 1024 px (web) o 900 dp (APK), la cola va a la izquierda y la unidad a la derecha.
   - El orden lo guarda el server de Lilachat y todos los teléfonos ven el mismo.
   - Si la unidad anterior no tiene la foto de unidad vacía, la revisión se bloquea con «Ir a PLACA».

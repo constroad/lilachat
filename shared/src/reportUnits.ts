@@ -24,7 +24,6 @@ export type UnitGroups = {
   finished: RepeatItem[];
 };
 
-const FINISHING_PHOTO = 'vacia';
 const TITLE_SEPARATOR = ' · ';
 /**
  * Over the units (José 18/11): the empty truck's photo closes a unit and gives it its placement number.
@@ -47,10 +46,16 @@ export const isUnitsRepeat = (section: RepeatSection): boolean => !section.canAd
 
 const sectionDone = (section: FormSection): boolean => section.state === 'done' || (Boolean(section.tool) && sectionPhotos(section).length > 0);
 
-/** The photo that ends the unit is done: finished. Anything written: working. Nothing: it left the plant and is not here yet. */
+/**
+ * E2E 28/11: Portal closes a unit, not its photos nor its item state (`done` only means every datum and
+ * the 4 fixed photos exist). Finished = its «Terminó HH:MM» line (the dispatch's finishedAt) or its sent album.
+ */
+export const isUnitFinished = (item: Pick<RepeatItem, 'summary' | 'albumSentAt'>): boolean => Boolean(item.albumSentAt) || item.summary.some((one) => FINISHED_LINE.test(one.trim()));
+
+/** Closed by Portal: finished. Anything written: working. Nothing: it left the plant and is not here yet. */
 export function unitStateOf(item: RepeatItem): UnitState {
+  if (isUnitFinished(item)) return 'finished';
   if (item.summary.some((one) => PLANT_LINE.test(one.trim()))) return 'atPlant';
-  if (item.sections.some((one) => one.photoKind === FINISHING_PHOTO && sectionDone(one))) return 'finished';
   return item.sections.some((one) => one.state !== 'empty' || sectionDone(one)) ? 'working' : 'waiting';
 }
 

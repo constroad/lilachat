@@ -68,6 +68,12 @@ quien ve montos (admin del espacio).
    (`UnloadOrder`). «Terminar unidad» se bloquea si la anterior no tiene la foto de unidad vacía. La temperatura
    y el escantillón se escriben bajo la vista previa de su foto. En tablet/escritorio la cola va a la izquierda
    con ancho fijo de 320 px y la unidad ocupa el resto. Detalle en spec §25.
+   **Unidad terminada (E2E 28/11):** la cierra Portal, no las fotos ni el `state` del ítem (`done` solo dice que
+   están todos los datos y las 4 fotos). Terminada = línea «Terminó HH:MM» del `summary` (el `fieldWork.finishedAt`
+   del despacho) o `albumEnviadoAt` (`isUnitFinished` en `reportUnits.ts`). Sale de «Descargando ahora» y de la cola
+   abierta; la píldora dice «Terminó HH:MM» (`queueBadgeOf`). Con `albumEnviadoAt` la tarjeta dice
+   «Enviadas al grupo el DD/MM a las HH:MM · N fotos» (`albumFotos` → `albumPhotoCount`) y «Reenviar fotos».
+   Tras un envío bueno, `sendUnitAlbum` recarga el documento: la tarjeta cambia al instante, sin polling.
 
 ### Bandejas del CTL-IMP: basta una (José 19/11)
 
@@ -280,6 +286,9 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
   Textos que se cortaban (390/1024 px) pasan a dos líneas: filas de la cola, etiquetas de foto,
   pies de foto de la revisión; «+ Agregar foto» fuera del scroll; banner de ejemplo con el botón
   abajo a todo el ancho. En el mapa del teléfono el pie sube para dejar ver la atribución.
+- **28/11 (E2E)** CTL-PIS: tras «Terminar unidad» la tarjeta seguía en «Descargando» y con «Terminar unidad»,
+  aun recargando. La unidad se daba por terminada solo con la foto de unidad vacía; Portal la cierra con
+  «Terminó HH:MM» o `albumEnviadoAt`. Ahora se lee de ahí, nunca del `state`, en web y APK (`shared`).
 - **28/11** «Terminar unidad» para todos, otra vez (José: «Debería estar para todos»). El código ya no lo
   restringía desde el 19/11 (2ba491e2); lo más probable es que Jeremy corriera código anterior. Se quitó la marca `admin` muerta del
   documento del informe y el test del server prueba que un miembro sin admin envía y un ajeno no.

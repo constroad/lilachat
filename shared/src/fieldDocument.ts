@@ -25,7 +25,7 @@ export type FormSection = PhotoMarks & { kind: 'form'; id: string; title: string
 export type SectionTemplate = PhotoMarks & { id: string; title: string; required: boolean; form: string; tool?: string };
 /** The window of items on screen when Portal pages them (50 units of a control de pista). */
 export type ItemsPage = { current: number; total: number };
-export type RepeatItem = { id: string; title: string; summary: string[]; results: SectionResult[]; sections: FormSection[]; /** When Portal sent the unit's album to the client's group (`albumEnviadoAt`, José 19/11); missing until then. */ albumSentAt?: string };
+export type RepeatItem = { id: string; title: string; summary: string[]; results: SectionResult[]; sections: FormSection[]; /** When Portal sent the unit's album to the client's group (`albumEnviadoAt`, José 19/11); missing until then. */ albumSentAt?: string; /** How many photos went with it (`albumFotos`). */ albumPhotoCount?: number };
 export type RepeatSection = { kind: 'repeat'; id: string; title: string; required: boolean; enabled: boolean; state: SectionState; summary: string[]; /** Over all the items (Portal's Carros, Volumen, Terminadas). */ results: SectionResult[]; itemTitle: string; addLabel: string; /** False when the items come from elsewhere (the dispatches of an order): no «Agregar». */ canAdd: boolean; page?: ItemsPage; min: number; template: SectionTemplate[]; items: RepeatItem[]; /** What a new item opens with (Portal d85a6e57: the end of the last tramo). */ nextValues?: FormValues };
 export type DocumentSection = FormSection | RepeatSection;
 /** `id` is null until the first section is saved: Portal creates nothing on a read. */
@@ -116,6 +116,9 @@ const isoOf = (value: unknown): string | null => {
   return at && !Number.isNaN(Date.parse(at)) ? at : null;
 };
 
+/** A count of photos Portal wrote, or nothing: only a whole number from zero. */
+const countOf = (value: unknown): number | null => (typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null);
+
 /** An item carries only state and values per section; titles and forms come from the template. */
 function itemOf(raw: Raw, template: SectionTemplate[], forms: Record<string, FormSchema>): RepeatItem | null {
   const id = text(raw.id, LIMITS.title);
@@ -128,7 +131,9 @@ function itemOf(raw: Raw, template: SectionTemplate[], forms: Record<string, For
     sections.push(section);
   }
   const albumSentAt = isoOf(raw.albumEnviadoAt);
-  return { id, title: withoutLooseSeparator(text(raw.title, LIMITS.title)) || id, summary: lines(raw.summary), results: resultsOf(raw.results), sections, ...(albumSentAt ? { albumSentAt } : {}) };
+  const albumPhotoCount = countOf(raw.albumFotos);
+  const album = { ...(albumSentAt ? { albumSentAt } : {}), ...(albumPhotoCount === null ? {} : { albumPhotoCount }) };
+  return { id, title: withoutLooseSeparator(text(raw.title, LIMITS.title)) || id, summary: lines(raw.summary), results: resultsOf(raw.results), sections, ...album };
 }
 
 /** `{ current, total }` from 1, or nothing: a page off its book is no page. */

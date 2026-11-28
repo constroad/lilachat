@@ -65,17 +65,18 @@ export function unitAlbumOf(item: RepeatItem): AlbumPhoto[] {
 
 let sentFormat: Intl.DateTimeFormat | null = null;
 
-/** «Enviadas al grupo el 19/11 a las 10:42», in Lima. */
-export function albumSentNote(iso: string): string {
+/** «Enviadas al grupo el 19/11 a las 10:42 · 3 fotos», in Lima; the count only when Portal gave it. */
+export function albumSentNote(iso: string, count?: number): string {
   const parts = (sentFormat ??= new Intl.DateTimeFormat('es-PE', { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })).formatToParts(new Date(iso));
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((one) => one.type === type)?.value ?? '';
-  return `Enviadas al grupo el ${part('day')}/${part('month')} a las ${part('hour')}:${part('minute')}`;
+  const when = `Enviadas al grupo el ${part('day')}/${part('month')} a las ${part('hour')}:${part('minute')}`;
+  return count ? `${when}${TITLE_SEPARATOR}${photosWord(count)}` : when;
 }
 
 /** The button of a unit, for every member (José 19/11: «que sea para todos»); only a unit with a photo has something to send. */
 export function unitAlbumCta(item: RepeatItem): AlbumCta | null {
   if (unitAlbumOf(item).length === 0) return null;
-  if (item.albumSentAt) return { label: ALBUM_CTA.resend, sentNote: albumSentNote(item.albumSentAt) };
+  if (item.albumSentAt) return { label: ALBUM_CTA.resend, sentNote: albumSentNote(item.albumSentAt, item.albumPhotoCount) };
   return { label: unitStateOf(item) === 'finished' ? ALBUM_CTA.send : ALBUM_CTA.finish };
 }
 

@@ -35,12 +35,12 @@ describe('the units of a control de pista', () => {
     expect(isUnitsRepeat({ ...units(), template: [units().template[0]!] })).toBe(false);
   });
 
-  it('a unit left the plant, is working, or finished with its «vacía» photo, even before Portal marks the section done', () => {
+  it('a unit left the plant, is working, or finished once Portal writes «Terminó»; the «vacía» photo alone does not close it (E2E 28/11)', () => {
     expect(unitStateOf(itemOf('d3'))).toBe('waiting');
     expect(unitStateOf(itemOf('d2'))).toBe('working');
     expect(unitStateOf(itemOf('d1'))).toBe('finished');
     const pending = { ...itemOf('d2'), sections: itemOf('d2').sections.map((one) => (one.id === 'foto-vacia' ? { ...one, values: { fotos: [photo('p')] } } : one)) };
-    expect(unitStateOf(pending)).toBe('finished');
+    expect(unitStateOf(pending)).toBe('working');
   });
 
   /** José 06/11, a pedido of 12: the arrival order depends on nothing, so the pending ones are only listed. */
@@ -62,7 +62,7 @@ describe('the units of a control de pista', () => {
     expect(unitStateOf({ ...itemOf('d3'), summary: ['Salió 07:10 · En planta nueva'] })).toBe('waiting');
   });
 
-  it('a unit ended by its «vacía» photo with another photo missing stays on site, where the person sees it', () => {
+  it('a unit Portal closed with another photo missing stays on site, where the person sees it', () => {
     // Arrange
     const missing = { ...itemOf('d1'), sections: itemOf('d1').sections.map((one) => (one.id === 'foto-escantillon' ? { ...one, state: 'empty' as const, values: {} } : one)) };
     // Act
@@ -86,7 +86,8 @@ describe('the units of a control de pista', () => {
     expect(unitBadgeOf(itemOf('d1'))).toEqual({ label: 'Terminó 09:12', tone: 'ok' });
     expect(unitBadgeOf(itemOf('d2'))).toEqual({ label: 'En pista', tone: 'warn' });
     expect(unitBadgeOf(itemOf('d3'))).toEqual({ label: 'Por llegar', tone: 'neutral' });
-    expect(unitBadgeOf({ ...itemOf('d1'), summary: [] })).toEqual({ label: 'Terminó', tone: 'ok' });
+    expect(unitBadgeOf({ ...itemOf('d1'), summary: [] })).toEqual({ label: 'En pista', tone: 'warn' });
+    expect(unitBadgeOf({ ...itemOf('d1'), summary: [], albumSentAt: '2026-11-28T19:25:16.640Z' })).toEqual({ label: 'Terminó', tone: 'ok' });
     expect(unitLineOf(itemOf('d1'))).toBe('Guía G1 · 15 m³');
   });
 

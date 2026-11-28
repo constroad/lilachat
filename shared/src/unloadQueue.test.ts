@@ -64,7 +64,7 @@ describe('the unloading queue (José 20/11)', () => {
   });
 
   it('tells a finished unit not sent yet from a sent one', () => {
-    const queue = unloadQueueOf(sectionOf([{ id: 'd1', plate: 'AAA-111', photos: KINDS }]));
+    const queue = unloadQueueOf(sectionOf([{ id: 'd1', plate: 'AAA-111', photos: KINDS, summary: ['Terminó 08:05'] }]));
     expect(queue[0]?.status).toBe('finished');
   });
 

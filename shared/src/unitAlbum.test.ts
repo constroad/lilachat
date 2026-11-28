@@ -63,8 +63,12 @@ describe('the button of a unit', () => {
     expect(unitAlbumCta(unitWith({ adicional: [shot('x1')] }))?.label).toBe(ALBUM_CTA.finish);
   });
 
-  it('sends the photos of a closed unit not sent yet', () => {
-    expect(unitAlbumCta(fullUnit())).toEqual({ label: ALBUM_CTA.send });
+  it('sends the photos of a unit Portal closed («Terminó») and not sent yet', () => {
+    expect(unitAlbumCta(fullUnit({ summary: ['Terminó 08:30'] }))).toEqual({ label: ALBUM_CTA.send });
+  });
+
+  it('still finishes a unit with every photo but no «Terminó»: the photos do not close it', () => {
+    expect(unitAlbumCta(fullUnit())).toEqual({ label: ALBUM_CTA.finish });
   });
 
   it('resends once Portal says it went, with when', () => {
@@ -76,7 +80,7 @@ describe('the button of a unit', () => {
   });
 
   it('ignores a sent date that is not a date', () => {
-    expect(unitAlbumCta(fullUnit({ albumEnviadoAt: 'ayer' }))).toEqual({ label: ALBUM_CTA.send });
+    expect(unitAlbumCta(fullUnit({ albumEnviadoAt: 'ayer' }))).toEqual({ label: ALBUM_CTA.finish });
   });
 });
 
@@ -135,7 +139,8 @@ describe('the review before sending', () => {
 
   it('warns that an open unit closes, and not a closed one', () => {
     expect(albumClosesUnit(unitWith({ ingreso: [shot('i')] }))).toBe(true);
-    expect(albumClosesUnit(fullUnit())).toBe(false);
+    expect(albumClosesUnit(fullUnit())).toBe(true);
+    expect(albumClosesUnit(fullUnit({ summary: ['Terminó 08:30'] }))).toBe(false);
   });
 
   it('writes the sent hour in Lima', () => {

@@ -220,12 +220,14 @@ describe('the space members desk', () => {
 
   it('tells the members\' inbox to read again when agentes, a seller or the first answer change a prospect', async () => {
     const members = [String(jose), String(ana), String(hidden)].sort();
+    // Only this space's notices count: under load a previous test's late notice can still land here.
+    const mine = () => announced.filter((one) => one.workspaceId === String(spaceId));
     const wait = async (count: number) => {
-      for (let tries = 0; tries < 40 && announced.length < count; tries += 1) await new Promise((resolve) => setTimeout(resolve, 25));
-      return announced.length;
+      for (let tries = 0; tries < 40 && mine().length < count; tries += 1) await new Promise((resolve) => setTimeout(resolve, 25));
+      return mine().length;
     };
     expect(await wait(1)).toBeGreaterThanOrEqual(1);
-    expect(announced[0]).toEqual({ userIds: members, workspaceId: String(spaceId) });
+    expect(mine()[0]).toEqual({ userIds: members, workspaceId: String(spaceId) });
     announced = [];
     await desk(ana).change({ version: 0, assignee: 'me' }).expect(200);
     expect(await wait(1)).toBe(1);

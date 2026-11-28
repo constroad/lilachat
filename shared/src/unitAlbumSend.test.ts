@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createReportQueue } from './reportQueue';
 import { fakePortal, fakeVault, NOW, ref, type Tramo } from './reportQueue.fixture';
 import { createReportScreen } from './reportScreen';
-import { ALBUM_CARD_MAX_CHARS, ALBUM_SEND_FAILED, ALBUM_SENT, albumCardLength } from './unitAlbum';
+import { ALBUM_SEND_FAILED, ALBUM_SENT } from './unitAlbum';
 
 /** «Terminar unidad» end to end in shared (José 19/11): the run, the empty form and Portal's text for the notice. */
 function screenWith(start: { id: string | null; tramos: Tramo[] }) {
@@ -88,36 +88,40 @@ describe('sending a unit’s album to the group', () => {
     unborn.stop();
   });
 
-  it('urls that overflow the card go in several sends, each one fitting, in order', async () => {
+  it('three real-length urls and the message go in ONE send (28/11: they used to be cut in three)', async () => {
     // Arrange
     const test = screenWith({ id: 'r1', tramos: [{ id: 't1', photos: 3 }] });
     await test.settled();
-    const long = ['ingreso', 'temperatura', 'escantillon'].map((name) => `https://lila.constroad.com/files/6747a1b2c3d4e5f6a7b8c9d0/field-reports/6912f0c1a2b3c4d5e6f70812/unidad-1-${name}.jpg`);
+    const long = ['ingreso', 'temperatura', 'escantillon'].map((name) => `https://lila.constroad.com/files/6747a1b2c3d4e5f6a7b8c9d0/field-reports/6912f0c1a2b3c4d5e6f70812/unidad-1-${name}-2026-11-28.jpg`);
     // Act
-    const sent = await test.screen.sendUnitAlbum('t1', long);
+    const sent = await test.screen.sendUnitAlbum('t1', long, '  Unidad 1 · BBE 942 · 3 fotos  ');
     // Assert
     expect(sent.ok).toBe(true);
-    expect(test.portal.albums.map((one) => one.split(':').slice(2).join(':'))).toEqual(long);
-    expect(long.every((url) => albumCardLength([url]) <= ALBUM_CARD_MAX_CHARS)).toBe(true);
+    expect(long.every((url) => url.length >= 120)).toBe(true);
+    expect(test.portal.albums).toEqual([`r1:t1:${long.join(',')}`]);
+    expect(test.portal.albumMessages).toEqual(['Unidad 1 · BBE 942 · 3 fotos']);
     test.stop();
   });
 
-  it('a send that fails after another went says how many are already in the group', async () => {
+  it('an empty message is left out, so Portal writes its own header', async () => {
     // Arrange
     const test = screenWith({ id: 'r1', tramos: [{ id: 't1', photos: 2 }] });
     await test.settled();
-    const long = ['a', 'b'].map((name) => `https://lila.constroad.com/files/${'f'.repeat(120)}/${name}.jpg`);
-    const open = test.portal.wire.open;
-    let calls = 0;
-    test.portal.wire.open = async (...args) => {
-      calls += 1;
-      if (calls === 2) test.portal.state.offline = true;
-      return open(...args);
-    };
     // Act
-    const sent = await test.screen.sendUnitAlbum('t1', long);
+    await test.screen.sendUnitAlbum('t1', URLS, '   ');
+    await test.screen.sendUnitAlbum('t1', URLS);
     // Assert
-    expect(sent).toEqual({ ok: false, message: `Se enviaron 1 de 2 fotos al grupo. ${ALBUM_SEND_FAILED}` });
+    expect(test.portal.albumMessages).toEqual([undefined, undefined]);
+    test.stop();
+  });
+
+  it('a failed send says only the reason: nothing went', async () => {
+    // Arrange
+    const test = screenWith({ id: 'r1', tramos: [{ id: 't1', photos: 2 }] });
+    await test.settled();
+    test.portal.state.offline = true;
+    // Act and assert
+    expect(await test.screen.sendUnitAlbum('t1', URLS, 'Hola')).toEqual({ ok: false, message: ALBUM_SEND_FAILED });
     test.stop();
   });
 });

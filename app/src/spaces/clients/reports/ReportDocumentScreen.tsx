@@ -211,7 +211,7 @@ export function ReportDocumentScreen(props: Props) {
         {notice ? <Text className="text-center text-[13px] text-error">{notice}</Text> : null}
       </ScrollView>
       {report && (!items || (items.kind === 'repeat' && isUnitsRepeat(items))) ? <ReportFooter report={report} blocker={publishFooterLine(report, blockers)} asking={pdf.asking} onPublish={() => screen.setPublishing(true)} onPdf={() => void pdf.ask(report.id ?? '', `${report.title} · PDF`)} onPreview={() => void pdf.ask(report.id ?? '', `${report.title} · vista previa`, true)} onDone={() => props.onClose(true)} /> : null}
-      <UnitAlbumSheet item={albumItem} onSend={(item, urls) => actions.sendUnitAlbum(item.id, urls)} onSent={albumSent} onClose={() => setAlbumId(null)} onView={viewAlbumPhoto} block={block} onGo={goTo} />
+      <UnitAlbumSheet item={albumItem} onSend={(item, urls, message) => actions.sendUnitAlbum(item.id, urls, message)} onSent={albumSent} onClose={() => setAlbumId(null)} onView={viewAlbumPhoto} block={block} onGo={goTo} />
       {files.viewer}
       {pdf.viewer}
       {report ? <PublishSheet document={report} blockers={blockers} visible={screen.publishing} onClose={() => screen.setPublishing(false)} onPublish={publish} onOpen={(path) => { screen.setPublishing(false); actions.openSection(path); }} /> : null}

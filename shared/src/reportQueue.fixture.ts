@@ -38,6 +38,8 @@ export function fakePortal(start: { id: string | null; tramos: Tramo[]; /** As P
   const removed: string[] = [];
   /** «Terminar unidad» as Portal heard it: `report:tramo:url,url`. */
   const albums: string[] = [];
+  /** The `mensaje` of each «Terminar unidad», in order; undefined when the request carried none. */
+  const albumMessages: (string | undefined)[] = [];
   const albumRuns = new Set<string>();
   let run = 0;
   const wire: ReportWire = {
@@ -51,6 +53,7 @@ export function fakePortal(start: { id: string | null; tramos: Tramo[]; /** As P
       run += 1;
       if (request.kind === 'unit_album') {
         albums.push(`${request.report_id}:${request.tramo_id}:${request.fotos.join(',')}`);
+        albumMessages.push(request.mensaje);
         albumRuns.add(`run-${run}`);
       }
       runs.set(`run-${run}`, request.kind === 'section' ? { item_id: request.item_id, key: request.key, ...(request.report_id ? { report_id: request.report_id } : {}) } : { item_id: null, key: request.kind, report_id: request.report_id, ...(request.kind === 'remove_photo' ? { removes: request.photo_id } : {}) });
@@ -89,7 +92,7 @@ export function fakePortal(start: { id: string | null; tramos: Tramo[]; /** As P
     },
     notice: async () => null,
   };
-  return { state, wire, removed, albums };
+  return { state, wire, removed, albums, albumMessages };
 }
 
 export function fakeVault(saves: ReportSave[] = []) {

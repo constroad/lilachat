@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2, Circle, ImageOff, ZoomIn } from 'lucide-react';
-import { ALBUM_BROKEN_PHOTO, ALBUM_CANCEL, ALBUM_CLOSES_UNIT, ALBUM_SENDING, albumClosesUnit, albumCountLine, albumReviewTitle, albumSelection, albumSendLabel, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumOf, type AlbumPhoto, type AlbumSend, type FinishBlock, type RepeatItem } from '@lilachat/shared';
+import { ALBUM_BROKEN_PHOTO, ALBUM_CANCEL, ALBUM_CLOSES_UNIT, ALBUM_MESSAGE_LABEL, ALBUM_MESSAGE_MAX, ALBUM_SENDING, albumClosesUnit, albumCountLine, albumMessageCounter, albumMessageShown, capAlbumMessage, albumReviewTitle, albumSelection, albumSendLabel, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumOf, type AlbumPhoto, type AlbumSend, type FinishBlock, type RepeatItem } from '@lilachat/shared';
 import { Overlay, PrimaryButton } from '../../../ui/Overlay';
 
-type Props = { item: RepeatItem; onSend: (urls: string[]) => Promise<AlbumSend>; /** Portal's text, for the notice once it went. */ onSent: (message: string) => void; onClose: () => void; onView: (url: string) => void; /** José 20/11: the unit before it in line has not left; nothing is sent. */ block?: FinishBlock | null; onGo?: (itemId: string) => void };
+type Props = { item: RepeatItem; onSend: (urls: string[], message: string) => Promise<AlbumSend>; /** Portal's text, for the notice once it went. */ onSent: (message: string) => void; onClose: () => void; onView: (url: string) => void; /** José 20/11: the unit before it in line has not left; nothing is sent. */ block?: FinishBlock | null; onGo?: (itemId: string) => void };
 
 /** «Primero termina la Unidad 1 · F2K-908…» with «Ir a F2K-908» (design pv2-03). */
 function BlockNotice({ block, onGo }: { block: FinishBlock; onGo?: (itemId: string) => void }) {
@@ -39,6 +39,17 @@ function AlbumTile({ photo, index, checked, broken, onToggle, onBroken, onView }
   );
 }
 
+/** «Mensaje para el grupo»: 2–3 compact rows, the counter only near the limit. */
+function MessageField({ value, onChange, disabled }: { value: string; onChange: (text: string) => void; disabled: boolean }) {
+  const counter = albumMessageCounter(value);
+  return (
+    <label className="flex flex-col gap-1 text-[13px] font-semibold">
+      <span className="flex items-center justify-between">{ALBUM_MESSAGE_LABEL}{counter ? <span data-testid="album-mensaje-contador" className="text-[12px] font-normal text-on-surface-variant">{counter}</span> : null}</span>
+      <textarea data-testid="album-mensaje" value={value} onChange={(event) => onChange(capAlbumMessage(event.target.value))} maxLength={ALBUM_MESSAGE_MAX} rows={2} disabled={disabled} className="max-h-24 min-h-14 resize-y rounded-xl border border-outline/25 bg-background px-3 py-2 text-sm font-normal text-on-surface" />
+    </label>
+  );
+}
+
 /**
  * «Terminar unidad» (José 19/11, spec INFORMES-DESDE-LILACHAT §24): before the unit's photos go to
  * the client's group, the person sees them all, unchecks what should not go, and confirms. A photo
@@ -49,11 +60,13 @@ export function UnitAlbumDialog({ item, onSend, onSent, onClose, onView, block, 
   const [marks, setMarks] = useState(freshAlbumMarks);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [edited, setEdited] = useState<string | null>(null);
   const selected = albumSelection(album, marks);
+  const message = albumMessageShown(edited, item, selected.length);
   const send = async () => {
     setSending(true);
     setError('');
-    const sent = await onSend(selected);
+    const sent = await onSend(selected, message);
     setSending(false);
     if (sent.ok) onSent(sent.message);
     else setError(sent.message);
@@ -62,6 +75,7 @@ export function UnitAlbumDialog({ item, onSend, onSent, onClose, onView, block, 
     <div className="flex flex-col gap-2">
       <p data-testid="album-conteo" className="text-center text-sm font-semibold">{albumCountLine(selected.length)}</p>
       {albumClosesUnit(item) ? <p data-testid="album-cierra" className="text-center text-[13px] text-on-surface-variant">{ALBUM_CLOSES_UNIT}</p> : null}
+      <MessageField value={message} onChange={setEdited} disabled={sending} />
       {block ? <BlockNotice block={block} onGo={onGo} /> : null}
       {error ? <p data-testid="album-error" role="alert" className="text-center text-[13px] text-error">{error}</p> : null}
       <PrimaryButton testId="album-enviar" onClick={() => void send()} disabled={selected.length === 0 || sending || Boolean(block)}>{sending ? ALBUM_SENDING : albumSendLabel(selected.length)}</PrimaryButton>

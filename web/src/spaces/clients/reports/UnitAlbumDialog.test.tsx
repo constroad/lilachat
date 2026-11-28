@@ -20,7 +20,7 @@ function unitOf(photos: Record<string, string[]>): RepeatItem {
 
 const open = unitOf({ ingreso: ['i'], temperatura: ['t'] });
 
-function renderDialog(item = open, onSend = vi.fn(async (_urls: string[]): Promise<AlbumSend> => ({ ok: true, message: 'Se enviaron 2 fotos al grupo.' }))) {
+function renderDialog(item = open, onSend = vi.fn(async (_urls: string[], _message: string): Promise<AlbumSend> => ({ ok: true, message: 'Se enviaron 2 fotos al grupo.' }))) {
   const handlers = { onSend, onSent: vi.fn(), onClose: vi.fn(), onView: vi.fn() };
   render(<UnitAlbumDialog item={item} {...handlers} />);
   return handlers;
@@ -82,18 +82,44 @@ describe('UnitAlbumDialog', () => {
     fireEvent.click(screen.getByTestId('album-enviar'));
     // Assert
     await waitFor(() => expect(handlers.onSent).toHaveBeenCalledWith('Se enviaron 2 fotos al grupo.'));
-    expect(handlers.onSend).toHaveBeenCalledWith(['https://x/i.jpg', 'https://x/t.jpg']);
+    expect(handlers.onSend).toHaveBeenCalledWith(['https://x/i.jpg', 'https://x/t.jpg'], 'Unidad 2 · QAP-102 · 2 fotos');
   });
 
   it('a refusal stays on the dialog so the person can try again', async () => {
     // Arrange
-    const handlers = renderDialog(open, vi.fn(async (_urls: string[]): Promise<AlbumSend> => ({ ok: false, message: 'Sin señal.' })));
+    const handlers = renderDialog(open, vi.fn(async (_urls: string[], _message: string): Promise<AlbumSend> => ({ ok: false, message: 'Sin señal.' })));
     // Act
     fireEvent.click(screen.getByTestId('album-enviar'));
     // Assert
     expect(await screen.findByTestId('album-error')).toHaveTextContent('Sin señal.');
     expect(handlers.onSent).not.toHaveBeenCalled();
     expect(screen.getByTestId('album-enviar')).not.toBeDisabled();
+  });
+
+  it('the message follows the selection until the person writes, then sends their text', async () => {
+    // Arrange
+    const handlers = renderDialog();
+    const field = screen.getByTestId('album-mensaje');
+    // Act
+    fireEvent.click(screen.getByTestId('album-foto-0'));
+    // Assert
+    expect(field).toHaveValue('Unidad 2 · QAP-102 · 1 foto');
+    fireEvent.change(field, { target: { value: 'Llegó la unidad 2' } });
+    fireEvent.click(screen.getByTestId('album-foto-0'));
+    expect(field).toHaveValue('Llegó la unidad 2');
+    fireEvent.click(screen.getByTestId('album-enviar'));
+    await waitFor(() => expect(handlers.onSend).toHaveBeenCalledWith(['https://x/i.jpg', 'https://x/t.jpg'], 'Llegó la unidad 2'));
+  });
+
+  it('the message never passes 200 characters, and the counter shows near the limit', () => {
+    // Arrange
+    renderDialog();
+    const field = screen.getByTestId('album-mensaje');
+    // Act
+    fireEvent.change(field, { target: { value: 'a'.repeat(250) } });
+    // Assert
+    expect(field).toHaveValue('a'.repeat(200));
+    expect(screen.getByTestId('album-mensaje-contador')).toHaveTextContent('200/200');
   });
 
   it('«Cancelar» closes without sending', () => {

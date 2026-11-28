@@ -189,7 +189,7 @@ export function ReportDocumentWeb(props: Props) {
       <EphemeralAnswers answers={forms.answers.answers} onDismiss={forms.answers.dismiss} onOpenForm={forms.answers.showForm} chatId={props.chatId} jwt={props.target.jwt} />
       {report && !items ? <ExampleBannerWeb report={report} serviceId={props.service.id} type={props.type} onFill={actions.fillExamples} /> : null}
       <ReportBody draft={document.draft} report={report} items={items} portalUrl={props.portalUrl} onOpen={actions.openSection} onOpenItems={page.setItemsOf} onRetry={actions.refresh} onView={viewPhoto} onAlbum={album.open} queue={queue} />
-      {album.item ? <UnitAlbumDialog key={album.item.id} item={album.item} onSend={(urls) => actions.sendUnitAlbum(album.item!.id, urls)} onSent={album.sent} onClose={album.close} onView={(url) => viewAlbumPhoto(album.item!, url)} block={block} onGo={goTo} /> : null}
+      {album.item ? <UnitAlbumDialog key={album.item.id} item={album.item} onSend={(urls, message) => actions.sendUnitAlbum(album.item!.id, urls, message)} onSent={album.sent} onClose={album.close} onView={(url) => viewAlbumPhoto(album.item!, url)} block={block} onGo={goTo} /> : null}
       {/* Over the review, the viewer goes to the end of the body like the Overlay, or it could sit under it. */}
       {album.item ? createPortal(files.viewer, window.document.body) : files.viewer}
       {confirm.dialog}

@@ -352,10 +352,10 @@ export function createReportQueue({ vault, wire, exclusive = (task) => task(), g
       });
       return removalOf(verdict);
     },
-    async sendUnitAlbum(ref: ReportRef, reportId: string, tramoId: string, urls: readonly string[]): Promise<AlbumSend> {
+    async sendUnitAlbum(ref: ReportRef, reportId: string, tramoId: string, urls: readonly string[], message?: string): Promise<AlbumSend> {
       let sent: AlbumSend = { ok: false, message: ALBUM_SEND_FAILED };
       await exclusive(async () => {
-        sent = await askAlbum(core, ref, unitAlbumRequest(reportId, tramoId, urls));
+        sent = await askAlbum(core, ref, unitAlbumRequest(reportId, tramoId, urls, message));
       });
       return sent;
     },

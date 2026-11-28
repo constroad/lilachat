@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { AlertTriangle, ArrowRight, CheckCircle2, Circle, ImageOff, ZoomIn } from 'lucide-react-native';
-import { ALBUM_BROKEN_PHOTO, ALBUM_CANCEL, ALBUM_CLOSES_UNIT, ALBUM_SENDING, albumClosesUnit, albumCountLine, albumReviewTitle, albumSelection, albumSendLabel, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumOf, type AlbumPhoto, type AlbumSend, type FinishBlock, type RepeatItem } from '@lilachat/shared';
+import { ALBUM_BROKEN_PHOTO, ALBUM_CANCEL, ALBUM_CLOSES_UNIT, ALBUM_MESSAGE_LABEL, ALBUM_MESSAGE_MAX, ALBUM_SENDING, albumClosesUnit, albumCountLine, albumMessageCounter, albumMessageShown, capAlbumMessage, albumReviewTitle, albumSelection, albumSendLabel, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumOf, type AlbumPhoto, type AlbumSend, type FinishBlock, type RepeatItem } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { Sheet } from '../../../ui/Sheet';
 
-type Props = { item: RepeatItem | null; onSend: (item: RepeatItem, urls: string[]) => Promise<AlbumSend>; /** Portal's text, for the notice once it went. */ onSent: (message: string) => void; onClose: () => void; onView: (item: RepeatItem, url: string) => void; /** José 20/11: the unit before it in line has not left; nothing is sent. */ block?: FinishBlock | null; onGo?: (itemId: string) => void };
+type Props = { item: RepeatItem | null; onSend: (item: RepeatItem, urls: string[], message: string) => Promise<AlbumSend>; /** Portal's text, for the notice once it went. */ onSent: (message: string) => void; onClose: () => void; onView: (item: RepeatItem, url: string) => void; /** José 20/11: the unit before it in line has not left; nothing is sent. */ block?: FinishBlock | null; onGo?: (itemId: string) => void };
 
 /** «Primero termina la Unidad 1 · F2K-908…» with «Ir a F2K-908» (design pv2-03). */
 function BlockNotice({ block, onGo }: { block: FinishBlock; onGo?: (itemId: string) => void }) {
@@ -66,6 +66,20 @@ function AlbumTile({ photo, index, size, checked, broken, onToggle, onBroken, on
   );
 }
 
+/** «Mensaje para el grupo»: 2–3 compact rows, the counter only near the limit. */
+function MessageField({ value, onChange, disabled }: { value: string; onChange: (text: string) => void; disabled: boolean }) {
+  const counter = albumMessageCounter(value);
+  return (
+    <View className="mt-3 gap-1">
+      <View className="flex-row items-center justify-between">
+        <Text className="text-[13px] font-semibold text-on-surface">{ALBUM_MESSAGE_LABEL}</Text>
+        {counter ? <Text testID="album-mensaje-contador" className="text-[12px] text-on-surface-variant">{counter}</Text> : null}
+      </View>
+      <TextInput testID="album-mensaje" accessibilityLabel={ALBUM_MESSAGE_LABEL} value={value} onChangeText={(text) => onChange(capAlbumMessage(text))} maxLength={ALBUM_MESSAGE_MAX} multiline numberOfLines={2} editable={!disabled} textAlignVertical="top" className="max-h-[84px] min-h-[56px] rounded-xl border border-outline/25 bg-background px-3 py-2 text-[14px] text-on-surface" />
+    </View>
+  );
+}
+
 /** The review of one unit; it mounts fresh for each unit, so every photo starts checked. */
 function AlbumReview({ item, onSend, onSent, onClose, onView, block, onGo }: Omit<Props, 'item'> & { item: RepeatItem }) {
   const { width } = useWindowDimensions();
@@ -73,13 +87,15 @@ function AlbumReview({ item, onSend, onSent, onClose, onView, block, onGo }: Omi
   const [marks, setMarks] = useState(freshAlbumMarks);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [edited, setEdited] = useState<string | null>(null);
   const selected = albumSelection(album, marks);
+  const message = albumMessageShown(edited, item, selected.length);
   const columns = columnsFor(width);
   const size = Math.floor((width - SIDE_PADDING - GAP * (columns - 1)) / columns);
   const send = async () => {
     setSending(true);
     setError('');
-    const sent = await onSend(item, selected);
+    const sent = await onSend(item, selected, message);
     setSending(false);
     if (sent.ok) onSent(sent.message);
     else setError(sent.message);
@@ -88,16 +104,17 @@ function AlbumReview({ item, onSend, onSent, onClose, onView, block, onGo }: Omi
   return (
     <>
       <Text className="text-[20px] font-bold text-on-surface">{albumReviewTitle(item)}</Text>
-      <ScrollView testID="album-revision" keyboardShouldPersistTaps="handled" className="mt-3" contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
+      <ScrollView testID="album-revision" keyboardShouldPersistTaps="handled" className="mt-3 shrink" contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
         {album.map((photo, index) => (
           <AlbumTile key={photo.url} photo={photo} index={index} size={size} checked={selected.includes(photo.url)} broken={marks.broken.has(photo.url)} onToggle={() => setMarks((now) => toggleAlbumPhoto(now, photo.url))} onBroken={() => setMarks((now) => markAlbumPhotoBroken(now, photo.url))} onView={() => onView(item, photo.url)} />
         ))}
       </ScrollView>
       <Text testID="album-conteo" className="mt-3 text-center text-[14px] font-semibold text-on-surface">{albumCountLine(selected.length)}</Text>
       {albumClosesUnit(item) ? <Text testID="album-cierra" className="mt-1 text-center text-[13px] text-on-surface-variant">{ALBUM_CLOSES_UNIT}</Text> : null}
+      <MessageField value={message} onChange={setEdited} disabled={sending} />
       {block ? <BlockNotice block={block} onGo={onGo} /> : null}
       {error ? <Text testID="album-error" accessibilityRole="alert" className="mt-1 text-center text-[13px] text-error">{error}</Text> : null}
-      <Pressable testID="album-enviar" disabled={off} onPress={() => void send()} className={`mt-3 min-h-[48px] items-center justify-center rounded-xl bg-primary ${off ? 'opacity-40' : ''}`}>
+      <Pressable testID="album-enviar" disabled={off} onPress={() => void send()} className={`mt-3 min-h-[44px] items-center justify-center rounded-xl bg-primary ${off ? 'opacity-40' : ''}`}>
         <Text className="text-[16px] font-bold text-on-primary">{sending ? ALBUM_SENDING : albumSendLabel(selected.length)}</Text>
       </Pressable>
       <Pressable testID="album-cancelar" onPress={onClose} className="mt-2 min-h-[44px] items-center justify-center rounded-xl border border-outline/20 bg-surface">
@@ -115,7 +132,7 @@ function AlbumReview({ item, onSend, onSent, onClose, onView, block, onGo }: Omi
 export function UnitAlbumSheet(props: Props) {
   const { item, ...rest } = props;
   return (
-    <Sheet visible={item !== null} onClose={props.onClose} testID="album-unidad" dragArea="handle" maxHeight="90%" className="px-4 pt-2">
+    <Sheet visible={item !== null} onClose={props.onClose} testID="album-unidad" dragArea="handle" keyboard="avoid" maxHeight="90%" className="px-4 pt-2">
       {item ? <AlbumReview key={item.id} item={item} {...rest} /> : null}
     </Sheet>
   );

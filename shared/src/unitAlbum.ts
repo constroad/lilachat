@@ -1,7 +1,7 @@
 import type { FormSection, RepeatItem } from './fieldDocument.js';
 import type { ViewableFile } from './fileViewer.js';
 import { sectionPhotos } from './reportSaves.js';
-import { EXTRA_PHOTO_KIND, unitStateOf, unitTitleOf } from './reportUnits.js';
+import { EXTRA_PHOTO_KIND, placementOf, unitStateOf, unitTitleOf } from './reportUnits.js';
 
 /**
  * «Terminar unidad» of a control de pista (José 19/11, spec INFORMES-DESDE-LILACHAT §24): the
@@ -122,29 +122,26 @@ export function albumViewOf(album: readonly AlbumPhoto[], url: string): { file: 
 }
 
 /**
- * Agentes refuses a write whose value does not fit whole in its confirmation card (`MAX_PREVIEW_CHARS`,
- * agentes core/hands/tools.ts). Portal's `fotos` has no photo or options mark, so the card shows its urls
- * joined by «, »: three real lila urls passed the limit (28/11) and nothing went to the group.
+ * The text that heads the photos in the client's group (José 28/11: «un mensaje consolidado» the person
+ * can edit). Portal's `mensaje` takes up to 200 characters; empty, Portal writes its own header.
  */
-export const ALBUM_CARD_MAX_CHARS = 200;
-const CARD_LIST_SEPARATOR = ', ';
+export const ALBUM_MESSAGE_MAX = 200;
+/** The counter shows from here: far from the limit it is noise. */
+export const ALBUM_MESSAGE_COUNTER_FROM = 160;
+export const ALBUM_MESSAGE_LABEL = 'Mensaje para el grupo';
 
-/** How long the card draws a list of urls, as agentes measures it. */
-export const albumCardLength = (urls: readonly string[]): number => urls.join(CARD_LIST_SEPARATOR).length;
+/** What the field keeps: never past Portal's limit. */
+export const capAlbumMessage = (text: string): string => text.slice(0, ALBUM_MESSAGE_MAX);
 
-/**
- * The selection cut in sends that each fit the card, in the album's order. A url too long by itself still
- * goes alone: Portal's refusal then says so instead of the whole album failing silently.
- */
-export function albumBatches(urls: readonly string[]): string[][] {
-  const batches: string[][] = [];
-  for (const url of urls) {
-    const last = batches[batches.length - 1];
-    if (last && albumCardLength([...last, url]) <= ALBUM_CARD_MAX_CHARS) last.push(url);
-    else batches.push([url]);
-  }
-  return batches;
+/** «Unidad 1 · BBE 942 · Colocación N° 1 · 3 fotos»: the unit, its plate, its placement once closed, and the count. */
+export function albumMessageOf(item: Pick<RepeatItem, 'title' | 'summary'>, count: number): string {
+  const { kicker, plate } = unitTitleOf(item);
+  const placement = placementOf(item)?.split(TITLE_SEPARATOR)[0];
+  return capAlbumMessage([kicker, plate, placement, photosWord(count)].filter(Boolean).join(TITLE_SEPARATOR));
 }
 
-/** Some sends went and one did not: the person knows which part is already in the group. */
-export const albumPartlySent = (sent: number, total: number, reason: string): string => `Se enviaron ${sent} de ${total} fotos al grupo. ${reason}`;
+/** The field shows the prefill until the person writes; then their text stays, whatever the selection. */
+export const albumMessageShown = (edited: string | null, item: Pick<RepeatItem, 'title' | 'summary'>, count: number): string => edited ?? albumMessageOf(item, count);
+
+/** «182/200» near the limit; nothing before. */
+export const albumMessageCounter = (text: string): string | null => (text.length >= ALBUM_MESSAGE_COUNTER_FROM ? `${text.length}/${ALBUM_MESSAGE_MAX}` : null);

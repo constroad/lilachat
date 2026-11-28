@@ -175,8 +175,8 @@ export const removePhotoRequest = (reportId: string, photoId: string): RemovePho
 
 /** All the reviewed photos in ONE send (Portal 8f5f021d: the card says «N fotos»), with the edited message when it has text. */
 export function unitAlbumRequest(reportId: string, tramoId: string, urls: readonly string[], message = ''): UnitAlbumRequest {
-  const mensaje = message.trim();
-  return { kind: 'unit_album', report_id: reportId, tramo_id: tramoId, fotos: [...urls], ...(mensaje ? { mensaje } : {}), forms: FORMS_LEVEL };
+  const header = message.trim();
+  return { kind: 'unit_album', report_id: reportId, tramo_id: tramoId, fotos: [...urls], ...(header ? { mensaje: header } : {}), forms: FORMS_LEVEL };
 }
 
 export const publishFormRequest = (document: FieldDocument): PublishFormRequest | null => (document.id ? { kind: 'publish', report_id: document.id, forms: FORMS_LEVEL } : null);

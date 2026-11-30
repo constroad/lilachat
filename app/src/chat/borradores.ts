@@ -21,18 +21,18 @@ export function conBorrador(mapa: ReadonlyMap<string, string>, chatId: string, t
   return nuevo;
 }
 
-function cargar(): Promise<void> {
-  carga ??= leerDelDisco();
+function loadOnce(): Promise<void> {
+  carga ??= readFromDisk();
   return carga;
 }
 
-async function leerDelDisco(): Promise<void> {
+async function readFromDisk(): Promise<void> {
   try {
     const claves = (await AsyncStorage.getAllKeys()).filter((clave) => clave.startsWith(PREFIJO));
     const pares = await AsyncStorage.multiGet(claves);
-    const delDisco = new Map(pares.filter(([, texto]) => Boolean(texto)).map(([clave, texto]) => [clave.slice(PREFIJO.length), texto ?? '']));
+    const onDisk = new Map(pares.filter(([, saved]) => Boolean(saved)).map(([key, saved]) => [key.slice(PREFIJO.length), saved ?? '']));
     // What was saved while the disk was being read is newer than the disk.
-    borradores = new Map([...delDisco, ...borradores]);
+    borradores = new Map([...onDisk, ...borradores]);
     oyentes.forEach((oyente) => oyente(borradores));
   } catch {
     // Sin disco no hay borradores: se escribe igual.
@@ -40,7 +40,7 @@ async function leerDelDisco(): Promise<void> {
 }
 
 export async function leerBorrador(chatId: string): Promise<string> {
-  await cargar();
+  await loadOnce();
   return borradores.get(chatId) ?? '';
 }
 
@@ -57,7 +57,7 @@ export function useBorradores(): ReadonlyMap<string, string> {
   const [mapa, setMapa] = useState(borradores);
   useEffect(() => {
     oyentes.add(setMapa);
-    void cargar().then(() => setMapa(borradores));
+    void loadOnce().then(() => setMapa(borradores));
     return () => {
       oyentes.delete(setMapa);
     };

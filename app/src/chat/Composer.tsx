@@ -391,11 +391,13 @@ export const Composer = memo(function Composer(props: {
         placeholder="Mensaje"
         placeholderTextColor={colores.outline}
         multiline
-        onChange={(evento) => {
-          // Android sends the caret with the text of the same keystroke: the two always describe one text.
-          const texto = evento.nativeEvent.text;
-          seleccion.current = fieldAfterChange(fieldNow(), texto, selectionOfChange(evento.nativeEvent)).selection;
+        // Android sends the caret with the text of the same keystroke: the two always describe one text.
+        // It runs right before `onChangeText`.
+        onChange={(event) => {
+          seleccion.current = fieldAfterChange(fieldNow(), event.nativeEvent.text, selectionOfChange(event.nativeEvent)).selection;
           typedSinceWrite.current = true;
+        }}
+        onChangeText={(texto) => {
           reflejar(texto);
           programarBorrador();
           setTextoConLink(PARECE_UN_LINK.test(texto) ? texto : '');

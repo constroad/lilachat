@@ -103,6 +103,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   - La revisión trae el campo «Mensaje para el grupo» sobre el botón de enviar (2–3 filas, tope 200, contador «182/200» desde 160 caracteres). Se precarga con `albumMessageOf` («Unidad 1 · BBE 942 · Colocación N° 1 · 3 fotos») y sigue al conteo de fotos marcadas hasta que la persona escribe (`albumMessageShown`). Vacío, no se manda y Portal pone su encabezado. En el APK la hoja sube con el teclado (`Sheet keyboard="avoid"`, el mismo `KeyboardAvoidingView` de RecordProgress).
   - El botón dice «Enviar fotos al grupo» en una unidad cerrada y «Reenviar fotos» una vez enviadas, con «Enviadas al grupo el DD/MM a las HH:MM · N fotos».
   - Una unidad está cerrada cuando Portal escribe «Terminó HH:MM» o manda `albumEnviadoAt` (E2E 28/11); ni las fotos ni el `state` del ítem la cierran.
+  - **En la web ancha (30/11).** Un CTL-PIS abre en el editor 2.0 de Portal; ahí «Unidades» (abajo a la izquierda) abre el panel con la cola, las tarjetas y este mismo envío, sin cerrar el editor. Detalle en `obra-informes.md`.
   - Detalle en spec INFORMES-DESDE-LILACHAT §24.
 - **Cola de descarga** del control de pista (20/11, diseños pv2-01…pv2-04, spec §25).
   - Arriba va la unidad que descarga, en su tarjeta: 4 fotos con su dato, «Tomar …» y «Terminar unidad» de 40 px.

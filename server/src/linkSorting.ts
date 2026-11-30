@@ -1,5 +1,5 @@
-import type { Types } from 'mongoose';
-import { CATEGORY_ACTION_DENIED, categoriesAllowedIn, categoryActionAllowed, MAX_LINK_CATEGORIES, primerEnlace, type LinkCard, type LinkCategory } from '@lilachat/shared';
+import { Types } from 'mongoose';
+import { CATEGORY_ACTION_DENIED, categoriesAllowedIn, categoryActionAllowed, cleanLinkUrl, linkPlatformOf, MAX_LINK_CATEGORIES, primerEnlace, type LinkCard, type LinkCategory } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from './chatModels.js';
 import { buildLinkClassifier, type LinkClassifier } from './linkClassifier.js';
 import { readLinkCard } from './linkReader.js';
@@ -124,36 +124,133 @@ export async function sortLinkMessage(chatId: string, seq: number, options: { fo
   if (!chat) return;
   const message = await MessageModel.findOne({ chatId, seq, deletedAt: { $exists: false } }).select('body link').lean<Pick<Message, 'body' | 'link'> | null>();
   const url = primerEnlace(message?.body);
-  // A retried send is announced twice: the first pass already stored its card.
-  if (!message || !url || (message.link && !options.force)) return;
+  // A retried send is announced twice: the first pass already stored its card. A `pending` one is still unread.
+  if (!message || !url || (message.link && message.link.status !== 'pending' && !options.force)) return;
   const card = await deps.readCard(url);
   const fresh = (await sortingChat(chatId)) ?? chat;
   await storeLink(fresh, seq, { ...card, ...(await placeLink(fresh, card, message.link)) });
 }
 
-/**
- * Switching it on sorts what the chat already has: read every card first, ask
- * Lila for categories when the chat has none (or take the ones given), then
- * place each link. One job, so the backfill does not flood the model.
- */
-async function backfill(chatId: string): Promise<void> {
-  const messages = await MessageModel.find({ chatId, deletedAt: { $exists: false }, body: /https?:\/\/|www\./ })
-    .sort({ seq: 1 })
+/** A message whose text has a link: plain text, a bare link drawn as a preview, a forward or a share. */
+const LINK_IN_BODY = /https?:\/\/|www\./;
+
+type LinkMessage = Pick<Message, 'seq' | 'body' | 'link'>;
+/** `all` re-sorts every link (switching it on); `pending` only those still unread (a backfill a restart cut). */
+type BackfillScope = 'all' | 'pending';
+
+/** The chat's newest link messages, as many as the view lists. */
+function linkMessagesOf(chatId: string): Promise<LinkMessage[]> {
+  return MessageModel.find({ chatId, deletedAt: { $exists: false }, body: LINK_IN_BODY })
+    .sort({ seq: -1 })
     .limit(BACKFILL_LIMIT)
     .select('seq body link')
-    .lean<Pick<Message, 'seq' | 'body' | 'link'>[]>();
-  const read: { seq: number; card: LinkCard; previous?: LinkCard }[] = [];
+    .lean<LinkMessage[]>()
+    .exec();
+}
+
+/** «Lila lo está leyendo…», «Sin categoría»: what the view shows before the network answers. */
+function pendingCardOf(url: string): LinkCard {
+  const clean = cleanLinkUrl(url);
+  return { url: clean, ...linkPlatformOf(clean), status: 'pending', categoryId: null };
+}
+
+/**
+ * Every link of the chat without a card gets a pending one, at once and without
+ * the network (José 30/11: the view stayed empty until the backfill had read
+ * them all). The person can already move them. Returns how many it stored.
+ */
+async function storePendingCards(chatId: string): Promise<number> {
+  const id = new Types.ObjectId(chatId);
+  const writes = (await linkMessagesOf(chatId)).flatMap((message) => {
+    const url = message.link ? null : primerEnlace(message.body);
+    return url ? [{ updateOne: { filter: { chatId: id, seq: message.seq, link: { $exists: false } }, update: { $set: { link: pendingCardOf(url) } } } }] : [];
+  });
+  if (writes.length > 0) await MessageModel.bulkWrite(writes, { ordered: false });
+  return writes.length;
+}
+
+/** The card as stored now: a person may have moved it while Lila was reading. */
+async function currentLinkOf(chatId: string, seq: number): Promise<LinkCard | undefined> {
+  return (await MessageModel.findOne({ chatId, seq }).select('link').lean<Pick<Message, 'link'> | null>())?.link;
+}
+
+/** The read card, in the category it already has (none, or a person's choice). */
+async function storeRead(chat: SortingChat, seq: number, card: LinkCard): Promise<void> {
+  const current = await currentLinkOf(String(chat._id), seq);
+  await storeLink(chat, seq, { ...card, categoryId: current?.categoryId ?? null, ...(current?.categoryBy ? { categoryBy: current.categoryBy } : {}) });
+}
+
+async function storePlaced(chat: SortingChat, seq: number, card: LinkCard): Promise<void> {
+  await storeLink(chat, seq, { ...card, ...(await placeLink(chat, card, await currentLinkOf(String(chat._id), seq))) });
+}
+
+type ReadLink = { seq: number; card: LinkCard };
+
+/**
+ * Reads each card and stores it as soon as it is read, newest first. With
+ * categories already there it places each one right away; without them it
+ * only stores the cards, which Lila needs all together to propose categories.
+ */
+async function readAndStore(chatId: string, scope: BackfillScope, placeNow: boolean): Promise<ReadLink[] | null> {
+  const messages = (await linkMessagesOf(chatId)).filter((message) => scope === 'all' || !message.link || message.link.status === 'pending');
+  const read: ReadLink[] = [];
   for (const message of messages) {
     const url = primerEnlace(message.body);
-    if (url) read.push({ seq: message.seq, card: await deps.readCard(url), previous: message.link });
+    if (!url) continue;
+    const card = await deps.readCard(url);
+    const chat = await sortingChat(chatId);
+    if (!chat) return null;
+    await (placeNow ? storePlaced(chat, message.seq, card) : storeRead(chat, message.seq, card));
+    read.push({ seq: message.seq, card });
   }
+  return read;
+}
+
+/**
+ * Switching it on sorts what the chat already has (up to `BACKFILL_LIMIT`).
+ * Every link is listed from the first second (`storePendingCards`); a link
+ * that cannot be classified (no Lila installation, the model fails) stays
+ * «Sin categoría», never hidden. One job, so the backfill does not flood the model.
+ */
+async function backfill(chatId: string, scope: BackfillScope): Promise<void> {
+  const start = await sortingChat(chatId);
+  if (!start) return;
+  const placeNow = categoriesOf(start).length > 0;
+  const read = await readAndStore(chatId, scope, placeNow);
+  if (!read || placeNow) return;
   let chat = await sortingChat(chatId);
   if (chat && categoriesOf(chat).length === 0) chat = await proposeCategories(chat, read.map((one) => one.card));
   for (const one of read) {
-    chat = (await sortingChat(chatId)) ?? null;
+    chat = await sortingChat(chatId);
     if (!chat) return;
-    await storeLink(chat, one.seq, { ...one.card, ...(await placeLink(chat, one.card, one.previous)) });
+    await storePlaced(chat, one.seq, one.card);
   }
+}
+
+/** Chats with a backfill waiting or running: opening the view twice does not read everything twice. */
+const backfilling = new Set<string>();
+
+function queueBackfill(chatId: string, scope: BackfillScope): void {
+  if (backfilling.has(chatId)) return;
+  backfilling.add(chatId);
+  enqueue(() => backfill(chatId, scope).finally(() => backfilling.delete(chatId)));
+}
+
+/** Chats already swept by this process: the sweep scans the chat's messages, so it runs once per chat after a start. */
+const swept = new Set<string>();
+
+/**
+ * Opening the view of a chat with the switch on: a link still without its card
+ * (a backfill a restart cut — the queue lives in memory — or a message the
+ * queue had not reached) is listed now, and the reading resumes. Once per chat
+ * per process: after that, new links come through `queueLinkSorting`. The
+ * caller already checked the member.
+ */
+export async function resumeLinkSorting(chatId: string): Promise<void> {
+  if (swept.has(chatId) || !(await sortingChat(chatId))) return;
+  swept.add(chatId);
+  await storePendingCards(chatId);
+  if (await MessageModel.exists({ chatId, 'link.status': 'pending', deletedAt: { $exists: false } })) queueBackfill(chatId, 'pending');
 }
 
 async function proposeCategories(chat: SortingChat, cards: LinkCard[]): Promise<SortingChat | null> {
@@ -181,6 +278,11 @@ export async function setLinkSorting(params: { chatId: string; userId: Types.Obj
   const seed = cleanSeed(params.seed);
   const categories = chat.linkSorting?.categories?.length ? chat.linkSorting.categories : seed.map((name) => ({ name, by: 'user' as const }));
   await ChatModel.updateOne({ _id: chat._id }, { $set: { linkSorting: { enabled: params.enabled, categories } } });
-  if (params.enabled) enqueue(() => backfill(params.chatId));
+  if (params.enabled) {
+    // Before answering: the route's `chat.links.changed` makes the screens read them already listed.
+    await storePendingCards(params.chatId);
+    swept.add(params.chatId);
+    queueBackfill(params.chatId, 'all');
+  }
   return { ok: true, members: membersOf(chat) };
 }

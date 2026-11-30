@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import type { LinkCard, LinkCategory } from '@lilachat/shared';
@@ -6,8 +6,9 @@ import { startTestMongo } from './testMongo.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
 import { sendMessage } from './chatService.js';
-import { configureLinkSorting, drainLinkSorting, queueLinkSorting, setLinkSorting } from './linkSorting.js';
-import type { ClassifyOutcome, LinkClassifier } from './linkClassifier.js';
+import { configureLinkSorting, drainLinkSorting, queueLinkSorting, setLinkSorting, sortLinkMessage } from './linkSorting.js';
+import { listLinks } from './linkCategories.js';
+import { buildLinkClassifier, type ClassifyOutcome, type LinkClassifier } from './linkClassifier.js';
 
 /** José 18/11: a notes chat of saved links, sorted by category by Lila. */
 let mongo: MongoMemoryServer;
@@ -129,5 +130,79 @@ describe('switching it on', () => {
     expect(await setLinkSorting({ chatId: String(group._id), userId: me, enabled: true })).toMatchObject({ ok: false, status: 409 });
     expect(await setLinkSorting({ chatId: String(secret._id), userId: me, enabled: true })).toMatchObject({ ok: false, status: 409 });
     expect(await setLinkSorting({ chatId: notesId, userId: other._id, enabled: true })).toMatchObject({ ok: false, status: 404 });
+  });
+});
+
+/**
+ * José 30/11, «Todavía no hay enlaces guardados» in his 1:1 with links: the view
+ * only lists messages with a stored card, and the backfill stored none until it
+ * had read every link over the network (and lost them all on a restart).
+ */
+describe('switching it on in a 1:1 that already has links', () => {
+  let directId: string;
+  const BODIES = ['mira https://www.instagram.com/reel/uno/', 'receta www.youtube.com/watch?v=dos', 'el local https://maps.app.goo.gl/tres y avisas', 'https://www.tiktok.com/@capi/video/4'];
+
+  beforeEach(async () => {
+    const other = await UserModel.create({ phone: '900000003', name: 'Aracely' });
+    directId = String((await ChatModel.create({ kind: 'direct', members: [{ userId: me }, { userId: other._id }], lastSeq: 0 }))._id);
+    for (const body of BODIES) await sendMessage({ chatId: directId, senderId: me, clientKey: `d${(keys += 1)}`, body });
+  });
+
+  afterEach(() => configureLinkSorting({ readCard, classifier }));
+
+  it('lists the 3 plain-text links and the bare link (its preview) at once, before the network answers', async () => {
+    let release: () => void = () => undefined;
+    const network = new Promise<void>((resolve) => (release = resolve));
+    configureLinkSorting({ readCard: async (url) => (await network, readCard(url)) });
+    await setLinkSorting({ chatId: directId, userId: me, enabled: true });
+    const listed = await listLinks(directId, me);
+    expect(listed.ok && listed.items.map((one) => one.link.status)).toEqual(['pending', 'pending', 'pending', 'pending']);
+    expect(listed.ok && listed.items.every((one) => one.link.categoryId === null)).toBe(true);
+    expect(listed.ok && listed.items.map((one) => one.link.url)).toContain('https://www.youtube.com/watch?v=dos');
+    release();
+    await drainLinkSorting();
+    const sorted = await listLinks(directId, me);
+    expect(sorted.ok && sorted.items.map((one) => one.link.status)).toEqual(['ready', 'ready', 'ready', 'ready']);
+  });
+
+  it('keeps every link «Sin categoría» when no space of theirs has Lila installed', async () => {
+    configureLinkSorting({ classifier: buildLinkClassifier() });
+    await setLinkSorting({ chatId: directId, userId: me, enabled: true });
+    await drainLinkSorting();
+    const listed = await listLinks(directId, me);
+    expect(listed.ok && listed.items).toHaveLength(4);
+    expect(listed.ok && listed.items.every((one) => one.link.status === 'ready' && one.link.categoryId === null)).toBe(true);
+    expect((await ChatModel.findById(directId).lean())!.linkSorting!.categories).toEqual([]);
+  });
+
+  it('keeps a link a person moved while Lila was still reading', async () => {
+    const recetas = new Types.ObjectId();
+    await ChatModel.updateOne({ _id: directId }, { $set: { linkSorting: { enabled: false, categories: [{ _id: recetas, name: 'Recetas', by: 'user' }] } } });
+    let release: () => void = () => undefined;
+    const network = new Promise<void>((resolve) => (release = resolve));
+    configureLinkSorting({ readCard: async (url) => (await network, readCard(url)) });
+    await setLinkSorting({ chatId: directId, userId: me, enabled: true });
+    await MessageModel.updateOne({ chatId: directId, seq: 2 }, { $set: { 'link.categoryId': String(recetas), 'link.categoryBy': 'user' } });
+    classifyAnswer = { ok: true, categoryId: null };
+    release();
+    await drainLinkSorting();
+    expect((await MessageModel.findOne({ chatId: directId, seq: 2 }).lean())?.link).toMatchObject({ status: 'ready', categoryId: String(recetas), categoryBy: 'user' });
+  });
+
+  it('a backfill cut by a restart resumes when the view is opened', async () => {
+    await ChatModel.updateOne({ _id: directId }, { $set: { linkSorting: { enabled: true, categories: [] } } });
+    const listed = await listLinks(directId, me);
+    expect(listed.ok && listed.items).toHaveLength(4);
+    await drainLinkSorting();
+    const sorted = await listLinks(directId, me);
+    expect(sorted.ok && sorted.items.every((one) => one.link.status === 'ready')).toBe(true);
+  });
+
+  it('a new message whose card is still pending is read, not skipped', async () => {
+    await setLinkSorting({ chatId: directId, userId: me, enabled: true });
+    await drainLinkSorting();
+    await MessageModel.updateOne({ chatId: directId, seq: 1 }, { $set: { 'link.status': 'pending' } });
+    await sortLinkMessage(directId, 1);
+    expect((await MessageModel.findOne({ chatId: directId, seq: 1 }).lean())?.link?.status).toBe('ready');
   });
 });

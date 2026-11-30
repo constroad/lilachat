@@ -70,6 +70,16 @@ describe('a 1:1', () => {
     expect((await call('admin', 'get', `/api/chats/${chatId}/detail`)).body.linksSorted).toBe(true);
   });
 
+  it('lists every link already in the chat as soon as it is switched on, plain text included (José 30/11)', async () => {
+    const chatId = await chatWithLink({ kind: 'direct' });
+    await MessageModel.create({ chatId, seq: 2, senderId: admin, clientKey: 'b', body: 'mira https://www.youtube.com/watch?v=x', at: new Date('2026-11-29T11:00:00Z') });
+    await MessageModel.create({ chatId, seq: 3, senderId: member, clientKey: 'c', body: 'www.tiktok.com/@capi/video/1', at: new Date('2026-11-29T12:00:00Z') });
+    expect((await call('admin', 'put', `/api/chats/${chatId}/link-sorting`, { enabled: true })).status).toBe(200);
+    expect((await call('member', 'get', `/api/chats/${chatId}/links`)).body.items.map((one: { seq: number }) => one.seq)).toEqual([3, 2, 1]);
+    await drainLinkSorting();
+    expect((await call('member', 'get', `/api/chats/${chatId}/links`)).body.items.map((one: { link: LinkCard }) => one.link.status)).toEqual(['ready', 'ready', 'ready']);
+  });
+
   it('is refused in a secret 1:1 and in a plain group', async () => {
     const secret = await chatWithLink({ kind: 'direct', encrypted: true });
     const group = await chatWithLink({ kind: 'group', name: 'Familia' });

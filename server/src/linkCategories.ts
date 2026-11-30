@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { CATEGORY_ACTION_DENIED, categoriesAllowedIn, categoryActionAllowed, MAX_CATEGORY_NAME, MAX_LINK_CATEGORIES, type CategoryAction, type LinkCard, type LinkCategory, type LinkNoteItem } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from './chatModels.js';
+import { resumeLinkSorting } from './linkSorting.js';
 
 /**
  * What a person does with the categories of a chat (José, 18/11: Lila picks,
@@ -44,6 +45,8 @@ export async function listLinks(chatId: string, userId: Types.ObjectId): Promise
   const access = await categoriesChatOf(chatId, userId);
   if (!access) return NOT_FOUND;
   const { chat } = access;
+  // Every link of the chat, even one Lila has not read yet (José 30/11: the 1:1 showed none).
+  if (chat.linkSorting?.enabled) await resumeLinkSorting(String(chat._id));
   const messages = await MessageModel.find({ chatId: chat._id, 'link.url': { $exists: true }, deletedAt: { $exists: false } })
     .sort({ seq: -1 })
     .limit(LIST_LIMIT)

@@ -52,7 +52,7 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
 - **Al llegar un mensaje con enlace** (`linkSorting.ts › queueLinkSorting`, colgado de `reparto.ts › avisarMensajeNuevo`):
   - Vale para cualquier puerta: socket, compartir, reenviar.
   - Corre en una cola de 2 a la vez, después del reparto, así que el chat no espera.
-  - Un reintento del mismo mensaje no se vuelve a leer.
+  - Un reintento del mismo mensaje no se vuelve a leer; una tarjeta `pending` sí.
 - **La tarjeta** (`linkReader.ts`) se guarda en `Message.link`: plataforma, formato, autor, texto, miniatura y estado `ready` o `unreadable`. Lo que da cada red a un robot, medido el 18/11:
   - **Instagram:** el reel trae solo «Nombre (@usuario) • Reel». El texto sale del embed público `/{p|reel}/{código}/embed/captioned/`, que va en el cuerpo de la página (`fetchPublicHtml`).
   - **Facebook:** `og:title` = «estadísticas | texto | página» y `og:description` = el texto.
@@ -68,7 +68,14 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
   - Topes: 12 categorías por chat y 300 clasificaciones por chat al día.
   - Si agentes contesta `off` (sin modelo) o falla, la tarjeta se guarda igual «Sin categoría».
   - Un enlace ilegible no se clasifica.
-- **Al encender:** se leen los enlaces que ya están en el chat. Si el chat no tiene categorías, Lila las propone (de 5 a 9) o se usan las que llegan en `seed`. Después se ubica cada enlace.
+- **Al encender** (`linkSorting.ts › setLinkSorting` → `backfill`), hasta los 1000 enlaces más nuevos:
+  - Antes de contestar, cada mensaje con un enlace en el texto recibe una tarjeta `pending` «Sin categoría» (`storePendingCards`): texto con enlace, enlace solo (vista previa), reenvío o compartir. La vista los lista al instante y ya se pueden mover.
+  - Después se lee cada tarjeta y se guarda al leerla, de la más nueva a la más vieja. Si el chat ya tiene categorías, se ubica en el mismo paso.
+  - Si no tiene, Lila las propone (de 5 a 9) con todas las tarjetas, o se usan las que llegan en `seed`. Después se ubica cada enlace.
+  - Lo que una persona movió mientras Lila leía se respeta (se relee la tarjeta antes de guardar).
+  - Sin instalación de Lila o si el modelo falla, el enlace queda «Sin categoría»; nunca desaparece.
+- **Al abrir la vista** (`GET /links` → `resumeLinkSorting`, 30/11): con el interruptor encendido, un enlace sin tarjeta recibe la `pending`, y si queda alguna `pending` se retoma la lectura. La cola vive en memoria: un reinicio la cortaba y el chat quedaba vacío para siempre.
+  - Bug del 30/11 (1:1 José–Aracely): la vista solo lista mensajes con `Message.link`, y el relleno no guardaba ninguna hasta haber leído todos los enlaces por la red (minutos), y los perdía en un reinicio.
 - **Lo que mueve una persona** queda `categoryBy: 'user'`, y Lila no lo vuelve a tocar.
 - **Rutas** (`linkSortingRoutes.ts`, bajo `/api/chats`):
   - `GET /:chatId/links`

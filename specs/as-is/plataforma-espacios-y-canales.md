@@ -51,6 +51,9 @@ contenido de los canales de cliente (cobranza, Drive, informes), Dali y el mapa 
   espacio» cae ahí. Un espacio viejo recibe su #general al primer vistazo.
 - **Canales** (`workspaceChannels.ts`): un grupo con `channel`. Público o privado.
   En un espacio solo se crean canales, no grupos (desde el 28/10).
+- **Categorías de un canal** (30/11): en Ajustes del canal, «Categorías» ordena sus enlaces como IA Links.
+  Los admins del canal la encienden, la apagan y crean, renombran o unen categorías; todo miembro ve, filtra y mueve.
+  Detalle en `chat-notas.md`.
 - **Canales compartidos** (`sharedChannels.ts`, `sharedChannelModel.ts`, desde el 11/11):
   como Slack Connect. Solo un admin comparte; no se comparten #general ni los canales
   de cliente. Si quien comparte también es admin del otro espacio, queda activo; si no,

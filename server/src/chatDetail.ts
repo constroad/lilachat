@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { memberPermissionsOf, muteStateOf, notificationLevel } from '@lilachat/shared';
+import { categoriesAllowedIn, categoriesOn, memberPermissionsOf, muteStateOf, notificationLevel } from '@lilachat/shared';
 import { ChatModel, type Chat } from './chatModels.js';
 import { spaceIdsWithAccess, viewingSpacesOf } from './sharedChannels.js';
 import { UserModel } from './models.js';
@@ -94,6 +94,8 @@ export async function chatDetail(chatId: string, userId: Types.ObjectId, viewing
     // Pending 8: what the members may do; the screen shows it to everyone and lets admins change it.
     ...(chat.kind === 'group' ? { memberPermissions: memberPermissionsOf(chat.memberPermissions) } : {}),
     birthdaysOn: chat.birthdaysOn === true,
+    // José 30/11: the «Categorías» switch of the settings (`chatCategories.ts` in shared).
+    ...(categoriesOn(chat.linkSorting) && categoriesAllowedIn(chat) ? { linksSorted: true } : {}),
     // Pending 9: only whoever blocked learns it; the other side sees a normal 1:1.
     ...routinesOf(chat.members.find((m) => String(m.userId) === String(userId))),
     ...(chat.kind === 'direct' ? { blockedByMe: (chat.blockedBy ?? []).some((id) => String(id) === String(userId)) } : {}),

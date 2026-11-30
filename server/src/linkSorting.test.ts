@@ -67,12 +67,14 @@ describe('saving a link in a notes chat', () => {
     expect(emitted.some((one) => one.event === 'msg.link')).toBe(true);
   });
 
-  it('ignores a message without a link and a chat that is not of notes', async () => {
+  it('ignores a message without a link and a chat without categories (José 30/11: a 1:1 sorts, a plain group does not)', async () => {
     await setLinkSorting({ chatId: notesId, userId: me, enabled: true, seed: ['Video'] });
     expect((await save('solo una nota'))?.link).toBeUndefined();
     const other = await UserModel.create({ phone: '900000002', name: 'Ana' });
+    const group = await ChatModel.create({ kind: 'group', name: 'Familia', members: [{ userId: me }, { userId: other._id }], lastSeq: 0, linkSorting: { enabled: true, categories: [] } });
+    expect((await save('https://www.instagram.com/reel/abc/', String(group._id)))?.link).toBeUndefined();
     const direct = await ChatModel.create({ kind: 'direct', members: [{ userId: me }, { userId: other._id }], lastSeq: 0, linkSorting: { enabled: true, categories: [] } });
-    expect((await save('https://www.instagram.com/reel/abc/', String(direct._id)))?.link).toBeUndefined();
+    expect((await save('https://www.instagram.com/reel/abc/', String(direct._id)))?.link).toMatchObject({ status: 'ready' });
   });
 
   it('creates the category Lila proposes when none fits', async () => {
@@ -120,10 +122,12 @@ describe('switching it on', () => {
     expect((await ChatModel.findById(notesId).lean())!.linkSorting!.categories.map((category) => category.name)).toEqual(['Video, voz e imagen', 'Publicidad y ventas']);
   });
 
-  it('refuses a chat that is not of notes, or of someone else', async () => {
+  it('refuses a chat without categories (a plain group, a secret 1:1), or of someone else', async () => {
     const other = await UserModel.create({ phone: '900000002', name: 'Ana' });
-    const direct = await ChatModel.create({ kind: 'direct', members: [{ userId: me }, { userId: other._id }], lastSeq: 0 });
-    expect(await setLinkSorting({ chatId: String(direct._id), userId: me, enabled: true })).toMatchObject({ ok: false, status: 409 });
+    const group = await ChatModel.create({ kind: 'group', name: 'Familia', members: [{ userId: me, role: 'admin' }, { userId: other._id }], lastSeq: 0 });
+    const secret = await ChatModel.create({ kind: 'direct', encrypted: true, members: [{ userId: me }, { userId: other._id }], lastSeq: 0 });
+    expect(await setLinkSorting({ chatId: String(group._id), userId: me, enabled: true })).toMatchObject({ ok: false, status: 409 });
+    expect(await setLinkSorting({ chatId: String(secret._id), userId: me, enabled: true })).toMatchObject({ ok: false, status: 409 });
     expect(await setLinkSorting({ chatId: notesId, userId: other._id, enabled: true })).toMatchObject({ ok: false, status: 404 });
   });
 });

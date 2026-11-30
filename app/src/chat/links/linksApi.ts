@@ -3,11 +3,12 @@ import { BASE_URL } from '../../api/client';
 import { jsonCall, type JsonResult } from '../../api/jsonCall';
 
 /**
- * A notes chat's links by category (José 18/11), the server's
- * `linkSortingRoutes.ts` under `/api/chats`. Never throws: a refusal brings
- * the server's message, no network says so.
+ * A chat's links by category (José 18/11; any notes chat, 1:1 or channel
+ * since 30/11), the server's `linkSortingRoutes.ts` under `/api/chats`. Never
+ * throws: a refusal brings the server's message, no network says so.
+ * `canEdit` false: a channel member, who only moves links.
  */
-export type ChatLinks = { enabled: boolean; categories: LinkCategory[]; items: LinkNoteItem[] };
+export type ChatLinks = { enabled: boolean; canEdit?: boolean; categories: LinkCategory[]; items: LinkNoteItem[] };
 type Done = { ok: true };
 
 const chatUrl = (chatId: string) => `${BASE_URL}/api/chats/${encodeURIComponent(chatId)}`;

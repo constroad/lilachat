@@ -1,4 +1,4 @@
-# As-is · Chat: chats de notas y enlaces por categoría
+# As-is · Chat: chats de notas y enlaces por categoría (en cualquier chat de a dos o canal desde el 30/11)
 
 ## 1. Qué es
 
@@ -10,7 +10,14 @@ Hay dos clases:
 José los usa para guardar enlaces de redes. Comparte un reel desde Instagram, elige Lilachat, elige el chat y lo envía.
 Desde el 18/11 un chat de notas puede ordenar esos enlaces por categoría. El interruptor es por chat y viene apagado.
 
-**Fecha de corte:** 18/11/2026.
+Desde el 30/11 (José: «quiero que se pueda para cualquier chat individual o para canales») lo mismo vale en
+cualquier chat de a dos y en cualquier canal de un espacio, con el ajuste «Categorías» del detalle del chat
+o del canal. No es otra función: son las mismas rutas, el mismo campo `Chat.linkSorting` y la misma vista.
+- **Dónde:** chat de notas, chat de a dos y canal. Nunca en un chat secreto (el server no lee sus enlaces) ni en un grupo común.
+- **Apagado** por defecto. IA Links sigue encendido: su interruptor guardado es el mismo campo, sin migración.
+- **Quién:** en un chat de notas o de a dos, la persona (cualquiera de los dos). En un canal, sus admins encienden, apagan, crean, renombran y unen; todo miembro ve, filtra y mueve un enlace. Es el patrón de «Cumpleaños» y «Diversión»: admin del chat (`members.role`).
+
+**Fecha de corte:** 30/11/2026.
 
 ## 2. Qué hace hoy
 
@@ -38,7 +45,10 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
 
 **Server** (`server/src/`)
 - **Interruptor:** `Chat.linkSorting` guarda `{ enabled, categories: [{ _id, name, by: 'lila' | 'user' }] }`.
-  - La lista de chats lo manda como `linksSorted: true` (`listaDeChats.ts`).
+  - La lista de chats (`listaDeChats.ts`) y el detalle (`chatDetail.ts`, desde el 30/11) lo mandan como `linksSorted: true`, solo donde hay categorías.
+  - `setLinkSorting`: 404 a quien no es miembro; 409 en un grupo común o un chat secreto; 403 a un miembro de un canal que no es admin.
+- **Permisos** (`linkCategories.ts › categoriesChatOf`, 30/11): solo un miembro, solo donde hay categorías. En un canal, crear, renombrar y unir piden admin (403); mover no.
+  `GET /links` responde también `canEdit`, para que la web y el APK escondan lo que ese miembro no puede.
 - **Al llegar un mensaje con enlace** (`linkSorting.ts › queueLinkSorting`, colgado de `reparto.ts › avisarMensajeNuevo`):
   - Vale para cualquier puerta: socket, compartir, reenviar.
   - Corre en una cola de 2 a la vez, después del reparto, así que el chat no espera.
@@ -70,6 +80,12 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
   - `POST /:chatId/messages/:seq/link-refresh`
 - **Socket:** `msg.link` `{ chatId, seq, link }` y `chat.links.changed` `{ chatId }`.
 
+**Shared** (`shared/src/chatCategories.ts`, 30/11)
+- `categoriesAllowedIn`: chat de notas, de a dos o canal, y nunca secreto.
+- `categoriesOn`: el interruptor guardado; apagado si no hay nada.
+- `categoryActionAllowed`: `toggle`, `edit` (crear, renombrar, unir) y `assign` (mover). En un canal, solo `assign` es de todos.
+- `CATEGORY_ACTION_DENIED`, `CATEGORIES_SETTING_TITLE` y `categoriesSettingHint`: los textos que usan el server, la web y el APK.
+
 **Shared** (`shared/src/linkNotes.ts`)
 - `buildCategoryView` arma la vista para la web y el APK:
   - un chip por categoría con su conteo, más «Sin categoría»;
@@ -79,7 +95,7 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
 - `platformLabel` arma «INSTAGRAM · REEL».
 
 **Web/PWA** (`web/src/chat/links/`, 18/11)
-- **Segmentado «Chat · Por categoría»** (`NotesViewSwitch.tsx`, `notesView.ts`): solo en un chat de notas con `linksSorted`.
+- **Segmentado «Chat · Por categoría»** (`NotesViewSwitch.tsx`, `notesView.ts › showsLinkSorting`): en cualquier chat con `linksSorted` donde hay categorías (notas, de a dos o canal; en un canal, también en las filas planas tipo Slack).
   - En pantalla ancha (≥ 1024 px) va en la cabecera; más angosta, a todo el ancho debajo.
   - La vista elegida se recuerda por chat en `localStorage`.
 - **Vista «Por categoría»** (`LinksByCategory.tsx`, `CategoryLayouts.tsx`, `LinksStates.tsx`): reemplaza los mensajes y el compositor.
@@ -97,10 +113,12 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
 - **Datos** (`linkNotesStore.ts`, `linkNotesApi.ts`): una sola lectura de `GET /links` por chat, compartida por la vista, las burbujas y la hoja.
   - `msg.link` actualiza la memoria y la base local (`applyLinkCard` en `local/mensajesLocales.ts`).
   - `chat.links.changed` vuelve a leer la vista.
-- **Interruptor:** «Ordenar enlaces por categoría» en Ajustes del detalle del chat (`info/LinkSortingRow.tsx`).
+- **Interruptor:** fila «Categorías» en Ajustes del detalle del chat o del canal (`info/LinkSortingRow.tsx`, desde `PanelDeInfo.tsx`). En un canal, a un miembro que no es admin le sale apagada para tocar: «Solo los admins del canal pueden cambiarlo».
+- **Miembro de un canal** (`canEdit: false`): sin «Renombrar» ni «Unir con…» en la cabecera de la categoría, ni «Nueva categoría» en «Mover a».
 
 **APK** (`app/src/chat/links/`, 18/11, sale por OTA: sin cambio nativo)
-- **Segmentado «Chat · Por categoría»** debajo de la cabecera, solo en un chat de notas con `linksSorted`; la vista elegida se recuerda por chat (`notesViewPref.ts`).
+- **Segmentado «Chat · Por categoría»** debajo de la cabecera, en cualquier chat con `linksSorted` (la lista solo lo manda donde hay categorías); la vista elegida se recuerda por chat (`notesViewPref.ts`).
+  - `useNotesLinks` sigue el `linksSorted` de la lista: lo que se cambia en Ajustes llega a la conversación abierta.
 - **Vista «Por categoría»** (`LinksByCategory.tsx`, `LinksParts.tsx`, `linkView.ts`): buscador, chips con conteo en una fila con scroll y secciones «NOMBRE · N».
   - Apaisada o tablet: columna «CATEGORÍAS» con conteos y «REVISIÓN» al costado de las tarjetas.
   - El «+» flotante vuelve al chat; la lista deja abajo el alto del botón.
@@ -111,14 +129,15 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
   - La pastilla de plataforma nunca se corta: se acorta el título.
 - **Hoja «Mover a»:** la fila elegida lleva el riel de acento de 3 dp, como Stitch.
 - **Datos** (`useChatLinks.ts`, `useNotesLinks.tsx`, `linksApi.ts`): una lectura de `GET /links` por chat; `msg.link` y `chat.links.changed` por socket.
-- **Interruptor:** «Ordenar enlaces por categoría» en el menú ⋮ de la conversación (`chatHeaderMenu.ts`).
+- **Interruptor:** tarjeta «Categorías» en Ajustes del detalle del chat o del canal (`CategoriesCard` en `GroupFunCard.tsx`, desde `ChatDetailScreen.tsx`). En un chat de notas sigue también en el menú ⋮ (`chatHeaderMenu.ts`).
+- **Miembro de un canal** (`canEdit: false`): mantener presionado un chip no abre «Renombrar / Unir», y «Mover a» no trae «Nueva categoría».
 - Radios: `rounded-card` (12) en tarjetas, chips, filas y botones; `rounded-thumb` (8) en miniaturas, como Stitch.
 
 ## 3. Diferencias APK vs web
 
 | Qué | APK | Web |
 | --- | --- | --- |
-| Interruptor | menú ⋮ de la conversación | Ajustes del detalle del chat (la cabecera web no tiene ⋮) |
+| Interruptor | tarjeta «Categorías» en Ajustes del detalle; en notas, también el ⋮ | fila «Categorías» en Ajustes del detalle (la cabecera web no tiene ⋮) |
 | Mover un enlace | mantener presionado la tarjeta | ⋮ de la tarjeta; en el teléfono también mantener presionado |
 | Pantalla ancha | apaisada o tablet: columna de categorías | ≥ 1024 px: columna, orden y grilla de 2–3 columnas |
 | Renombrar / unir | mantener presionado el chip | ⋮ de la categoría en la columna |
@@ -130,6 +149,9 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
   - Análisis previo de la sesión de Meta Ads: 8 categorías, transcripción y clasificación.
   - Diseño `nl-01` a `nl-03` y decisiones con José.
   - Server y shared hechos con tests.
+- **30/11:** José pidió categorías en cualquier chat de a dos y en los canales, configurables desde los ajustes.
+  - Se generalizó lo de IA Links (mismas rutas, mismo campo, misma vista). Reglas en `shared/src/chatCategories.ts`.
+  - En un canal, los admins configuran y los miembros usan.
 
 ## 5. Diseños de Stitch relacionados
 
@@ -141,6 +163,10 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
 
 ## 6. Pendientes y deuda conocida
 
+- **Color por categoría:** José lo nombró el 30/11, pero IA Links no tiene color. No se inventó: las categorías siguen sin color.
+- **Costo en chats de a dos y canales:** cada enlace se clasifica con la instalación de Lila de un espacio de algún miembro, como en notas. En un chat personal sin espacio con Lila, todo queda «Sin categoría».
+- **E2E 30/11 sin correr** en web ni en el APK (la tarea no permitía emulador). Probar: encender en un chat de a dos, un canal como admin y como miembro.
+
 - **Whisper en la mini**, para los videos sin texto: lo decidió José el 18/11 y queda para después.
   - Necesita `yt-dlp` y `whisper.cpp` (modelo base, ~0.4 GB de RAM, uno a la vez).
   - Hoy ninguno de los dos está instalado.
@@ -150,16 +176,18 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
 
 ## 7. Pruebas
 
-- **Shared:** `linkNotes.test.ts` (limpiar, plataforma, «comenta X», vista por categoría).
+- **Shared:** `linkNotes.test.ts` (limpiar, plataforma, «comenta X», vista por categoría) y `chatCategories.test.ts` (dónde, apagado por defecto, IA Links encendido, permisos).
 - **Server:**
   - `linkReader.test.ts`: embed de Instagram, título de Facebook, oEmbed e ilegible.
   - `linkClassifier.test.ts`: prompt, respuesta hostil, la tarea a agentes sin proveedor, `off` y error.
   - `agentesModel.test.ts`: la instalación de Lila que firma y la respuesta de agentes.
   - `linkSorting.test.ts`: cola, propuesta, tope e ilegible.
   - `linkSortingRoutes.test.ts`: listar, mover, crear, renombrar, unir, reintentar e interruptor.
+  - `chatCategoriesRoutes.test.ts` (30/11): chat de a dos, canal (admins configuran, miembros mueven), secreto y grupo común rechazados, quien no es miembro rechazado.
   - `borradores.test.ts`.
 - **APK:** `links/linkView.test.ts`. Flujo Maestro `app/.maestro/notes-by-category.yaml`.
   - E2E 18/11 en el emulador: 7 de 7 pasos (interruptor, 4 enlaces con tarjeta, mover, buscar, apaisada).
   - Sin verificar en el APK: «Reintentar» y renombrar / unir desde el chip.
 - **Web:** `links/linkNotesStore`, `links/NotesViewSwitch`, `links/LinksByCategory`, `links/MoveLinkSheet`,
   `links/StoredLinkInBubble`, `BurbujaDeMensaje.link`, `info/LinkSortingRow` y `applyLinkCard` en `local/mensajesLocales`.
+  - 30/11: el segmentado en un chat de a dos y un canal; un miembro de canal sin «Renombrar», «Unir» ni «Nueva categoría»; la fila «Categorías» bloqueada para él.

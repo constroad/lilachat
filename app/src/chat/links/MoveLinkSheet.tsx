@@ -18,7 +18,8 @@ type Props = {
   counts: ReadonlyMap<string, number>;
   onClose: () => void;
   onMove: (seq: number, categoryId: string | null) => LinkActionResult;
-  onCreate: (name: string) => Promise<LinkCategory | string>;
+  /** «Nueva categoría»; absent for a channel member (José 30/11). */
+  onCreate?: (name: string) => Promise<LinkCategory | string>;
 };
 
 /**
@@ -65,7 +66,7 @@ export function MoveLinkSheet({ item, categories, counts, onClose, onMove, onCre
       <ScrollView className="mt-2 border-t border-outline/10" contentContainerStyle={{ padding: 16, gap: 8 }} keyboardShouldPersistTaps="handled">
         {categories.map((category) => option(category.id, category.name))}
         {option(NONE, 'Sin categoría')}
-        <NewCategory categories={categories} onCreate={onCreate} onCreated={(category) => setSelected(category.id)} />
+        {onCreate ? <NewCategory categories={categories} onCreate={onCreate} onCreated={(category) => setSelected(category.id)} /> : null}
       </ScrollView>
       {problem ? <Text className="px-5 pb-1 text-[13px] text-error">{problem}</Text> : null}
       <Pressable
@@ -133,7 +134,7 @@ function CategoryOption({ id, name, count, current, selected, onPick }: OptionPr
 }
 
 /** «+ Nueva categoría»: an inline field; once created, it is the chosen one. */
-function NewCategory({ categories, onCreate, onCreated }: { categories: readonly LinkCategory[]; onCreate: Props['onCreate']; onCreated: (category: LinkCategory) => void }) {
+function NewCategory({ categories, onCreate, onCreated }: { categories: readonly LinkCategory[]; onCreate: NonNullable<Props['onCreate']>; onCreated: (category: LinkCategory) => void }) {
   const colors = useColores();
   const [name, setName] = useState<string | null>(null);
   const [problem, setProblem] = useState('');

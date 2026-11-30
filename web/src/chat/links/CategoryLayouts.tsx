@@ -86,14 +86,15 @@ function HeadingAction({ testId, icon, label, onClick }: { testId: string; icon:
   );
 }
 
-export function WideHeading({ heading, onRename, onMerge }: { heading: FilterHeading; onRename: () => void; onMerge: () => void }) {
+/** Without `onRename`/`onMerge` (a channel member) the category has no actions. */
+export function WideHeading({ heading, onRename, onMerge }: { heading: FilterHeading; onRename?: () => void; onMerge?: () => void }) {
   return (
     <div className="mt-6 flex flex-wrap items-end justify-between gap-3 border-b border-outline/15 pb-4">
       <div className="min-w-0">
         <p data-testid="titulo-filtro-kicker" className="mb-1 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">{heading.kicker}</p>
         <h2 data-testid="titulo-filtro" className="truncate text-[24px] font-extrabold leading-tight tracking-tight text-on-surface">{heading.title}</h2>
       </div>
-      {heading.category ? (
+      {heading.category && onRename && onMerge ? (
         <div className="flex items-center gap-2">
           <HeadingAction testId="btn-renombrar-categoria" icon={<Pencil size={14} aria-hidden />} label="Renombrar" onClick={onRename} />
           <HeadingAction testId="btn-unir-categoria-abrir" icon={<Merge size={14} aria-hidden />} label="Unir con…" onClick={onMerge} />

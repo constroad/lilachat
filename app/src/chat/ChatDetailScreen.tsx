@@ -12,7 +12,7 @@ import {
   type AccionDeMiembro,
   type NotificationLevel,
 } from '@lilachat/shared';
-import { chatDetailPath, chatDetailTabs, groupSubtitle, initialChatDetailTab, personOfMember, type ChatDetailTab, type ContactNote, type MemberPermissions, type QuietHours } from '@lilachat/shared';
+import { categoriesAllowedIn, chatDetailPath, chatDetailTabs, groupSubtitle, initialChatDetailTab, personOfMember, type ChatDetailTab, type ContactNote, type MemberPermissions, type QuietHours } from '@lilachat/shared';
 import { DetailTabBar, RoundAction } from './DetailTabBar';
 import { EditarNombreDeGrupo } from './EditarNombreDeGrupo';
 import { elegirFotoDeGrupo, subirFotoDeGrupo } from './fotoDeGrupo';
@@ -30,7 +30,7 @@ import { usePersonCard } from './personCard/usePersonCard';
 import { VisorDeFoto } from '../ui/VisorDeFoto';
 import { RecordatoriosDelGrupo } from './RecordatoriosDelGrupo';
 import { EditarDescripcion, TarjetaDeDescripcion } from './descripcion/DescripcionDelGrupo';
-import { BirthdaysCard, GroupFunCard, ChannelVisibilityCard } from './GroupFunCard';
+import { BirthdaysCard, CategoriesCard, GroupFunCard, ChannelVisibilityCard } from './GroupFunCard';
 import { GroupPermissionsCard } from './GroupPermissionsCard';
 import { BlockContactCard } from './BlockContactCard';
 import { RoutinesCard } from './RoutinesCard';
@@ -70,7 +70,7 @@ type Detalle = {
   /** Pending 9: in a 1:1, whether I blocked the other one. Pending 17: my own routines here. */
   blockedByMe?: boolean;
   routines?: { quietHours?: QuietHours; contactNote?: ContactNote };
-  birthdaysOn?: boolean;
+  birthdaysOn?: boolean; /** José 30/11: «Categorías» on. */ linksSorted?: boolean;
   /** A channel (pending 93): who finds it, and whether it is #general. */
   channel?: { visibility: 'public' | 'private'; general: boolean; /** José 11/11: shared with other spaces, and its owner space. */ shared?: boolean; workspaceId?: string };
   members: Miembro[];
@@ -499,6 +499,7 @@ export function ChatDetailScreen({
             {tab === 'settings' && !esBorrador ? <RoutinesCard chatId={chatId} jwt={credential.jwt} isDirect={detalle!.kind === 'direct'} name={nombreVisible} quietHours={detalle!.routines?.quietHours} contactNote={detalle!.routines?.contactNote} /> : null}
             {tab === 'settings' && detalle!.kind === 'direct' && detalle!.members.some((uno) => !uno.esYo) ? <BlockContactCard jwt={credential.jwt} personId={detalle!.members.find((uno) => !uno.esYo)!.id} name={nombreVisible} blockedByMe={detalle!.blockedByMe === true} /> : null}
             {tab === 'settings' && esGrupo ? <GroupFunCard chatId={chatId} jwt={credential.jwt} allowed={detalle!.funAllowed === true} isAdmin={detalle!.members.some((uno) => uno.esYo && uno.role === 'admin')} /> : null}
+            {tab === 'settings' && categoriesAllowedIn(detalle!) ? <CategoriesCard chatId={chatId} jwt={credential.jwt} on={detalle!.linksSorted === true} chat={detalle!} isAdmin={detalle!.members.some((uno) => uno.esYo && uno.role === 'admin')} /> : null}
             {tab === 'settings' && !esBorrador ? <BirthdaysCard chatId={chatId} jwt={credential.jwt} on={detalle!.birthdaysOn === true} isGroup={esGrupo} isAdmin={detalle!.members.some((uno) => uno.esYo && uno.role === 'admin')} /> : null}
             {/* 20/10: también en un 1:1 y en un borrador (ahí cualquiera los administra); no en un chat secreto. */}
             {tab === 'settings' && !detalle!.encrypted ? (

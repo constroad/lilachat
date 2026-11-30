@@ -1,19 +1,19 @@
 import { Folder, FolderX, Pencil, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 import { primerEnlace, type LinkCard, type LinkNoteItem } from '@lilachat/shared';
-import type { ChatMessage, ChatSummary } from '../types';
+import type { ChatMessage } from '../types';
 import { authorOf, dayMonthOf, LinkThumb, PlatformPill, summaryOf, useLinkPlayer } from './linkCardParts';
 import { refreshLinkCard } from './linkNotesApi';
 import { useLinkNotes } from './linkNotesStore';
 import { MoveLinkSheet } from './MoveLinkSheet';
-import { showsLinkSorting } from './notesView';
+import { showsLinkSorting, type SortableChat } from './notesView';
 
 /**
  * A link inside the bubble of a notes chat with its links sorted (design
  * nl-02): the card the server stored instead of the generic preview, and
  * under it the category with a pencil to move it.
  */
-export function storedLinkOf(message: Pick<ChatMessage, 'link' | 'deletedAt'>, chat: Pick<ChatSummary, 'kind' | 'linksSorted'>): LinkCard | null {
+export function storedLinkOf(message: Pick<ChatMessage, 'link' | 'deletedAt'>, chat: SortableChat): LinkCard | null {
   return message.link && !message.deletedAt && showsLinkSorting(chat) ? message.link : null;
 }
 

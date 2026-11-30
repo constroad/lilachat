@@ -84,4 +84,10 @@ describe('«Mover a · ¿En qué categoría va?» (nl-03)', () => {
     render(<MoveLinkSheet jwt="t" chatId="n1" item={{ ...item, link: { ...capi, categoryBy: 'user' } }} notes={notes} onClose={vi.fn()} />);
     expect(screen.getByTestId('quien-eligio')).toHaveTextContent('La elegiste tú.');
   });
+
+  it('a channel member (José 30/11) moves it but cannot create a category', () => {
+    render(<MoveLinkSheet jwt="t" chatId="c1" item={item} notes={{ ...notes, canEdit: false }} onClose={vi.fn()} />);
+    expect(screen.getByTestId('mover-a-ads')).toBeInTheDocument();
+    expect(screen.queryByTestId('btn-nueva-categoria')).toBeNull();
+  });
 });

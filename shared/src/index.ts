@@ -315,6 +315,7 @@ export * from './prospectFieldConfirm.js';
 export * from './prospectFieldGeo.js';
 export * from './pdfCard.js';
 export * from './linkNotes.js';
+export * from './chatCategories.js';
 export * from './reports.js';
 export * from './legalPages.js';
 export * from './accountDeletion.js';

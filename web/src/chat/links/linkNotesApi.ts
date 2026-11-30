@@ -2,10 +2,11 @@ import type { LinkCard, LinkCategory, LinkNoteItem } from '@lilachat/shared';
 import { api, type ApiResult } from '../../api';
 
 /**
- * The «Por categoría» calls of a notes chat (server `linkSortingRoutes.ts`),
- * all under `/api/chats/:chatId`.
+ * The «Por categoría» calls of a chat (server `linkSortingRoutes.ts`), all
+ * under `/api/chats/:chatId`. `canEdit` false: a channel member, who moves
+ * links but does not create, rename or merge (José 30/11).
  */
-export type LinkNotes = { enabled: boolean; categories: LinkCategory[]; items: LinkNoteItem[] };
+export type LinkNotes = { enabled: boolean; canEdit?: boolean; categories: LinkCategory[]; items: LinkNoteItem[] };
 type Done = { ok: true };
 
 const chatPath = (chatId: string) => `/chats/${encodeURIComponent(chatId)}`;

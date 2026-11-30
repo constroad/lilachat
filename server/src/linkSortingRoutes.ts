@@ -7,8 +7,9 @@ import { emitToMembers } from './reparto.js';
 import { avisarCambioDeChat } from './socket.js';
 
 /**
- * A notes chat's links by category (José, 18/11), under `/api/chats`:
- * - `GET  /:chatId/links`: the switch, the categories and every saved link.
+ * A chat's links by category (José, 18/11; any notes chat, 1:1 or channel
+ * since 30/11), under `/api/chats`:
+ * - `GET  /:chatId/links`: the switch, `canEdit`, the categories and every saved link.
  * - `PUT  /:chatId/link-sorting` `{enabled, seed?}`: the chat's switch.
  * - `POST /:chatId/link-categories` `{name}`, `PATCH …/:categoryId` `{name}`,
  *   `POST …/:categoryId/merge` `{into}` (`null` = «Sin categoría»).
@@ -33,7 +34,7 @@ export function buildLinkSortingRouter(): Router {
     asyncRoute(async (req, res) => {
       const result = await listLinks(req.params.chatId!, userOf(req));
       if (!result.ok) return res.status(result.status).json({ message: result.message });
-      return res.json({ enabled: result.enabled, categories: result.categories, items: result.items });
+      return res.json({ enabled: result.enabled, canEdit: result.canEdit, categories: result.categories, items: result.items });
     })
   );
 

@@ -168,4 +168,13 @@ describe('«Por categoría» on a computer (nl-01 desktop)', () => {
     fireEvent.click(screen.getByTestId('btn-unir-categoria'));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/chats/n1/link-categories/voice/merge', expect.objectContaining({ method: 'POST', body: JSON.stringify({ into: null }) })));
   });
+
+  it('a channel member (José 30/11) filters but does not see «Renombrar» nor «Unir con…»', async () => {
+    wideScreen(true);
+    await openView({ ...NOTES, canEdit: false });
+    fireEvent.click(await screen.findByTestId('categoria-voice'));
+    expect(screen.getByTestId('titulo-filtro')).toHaveTextContent('Video, voz e imagen');
+    expect(screen.queryByTestId('btn-renombrar-categoria')).toBeNull();
+    expect(screen.queryByTestId('btn-unir-categoria-abrir')).toBeNull();
+  });
 });

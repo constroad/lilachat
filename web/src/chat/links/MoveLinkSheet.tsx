@@ -137,7 +137,7 @@ export function MoveLinkSheet({ jwt, chatId, item, notes, onClose }: Props) {
           <ChoiceRow key={category.id} id={category.id} name={category.name} count={counts.get(category.id) ?? 0} current={current === category.id} selected={selected === category.id} onSelect={() => setSelected(category.id)} />
         ))}
         <ChoiceRow id={NO_CATEGORY} name="Sin categoría" count={counts.get(NO_CATEGORY)} current={current === NO_CATEGORY} selected={selected === NO_CATEGORY} onSelect={() => setSelected(NO_CATEGORY)} />
-        <NewCategoryRow full={categories.length >= MAX_LINK_CATEGORIES} busy={busy} onCreate={create} />
+        {notes.canEdit === false ? null : <NewCategoryRow full={categories.length >= MAX_LINK_CATEGORIES} busy={busy} onCreate={create} />}
       </div>
       <FieldError>{error}</FieldError>
     </Overlay>

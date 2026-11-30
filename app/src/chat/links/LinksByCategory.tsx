@@ -22,13 +22,14 @@ type Props = {
   state: ChatLinksState;
   onOpen: (item: LinkNoteItem) => void;
   onMore: (item: LinkNoteItem) => void;
-  onCategoryActions: (category: LinkCategory) => void;
+  /** Long-pressing a chip; absent for a channel member, who does not rename or merge. */
+  onCategoryActions?: (category: LinkCategory) => void;
   /** The «+»: back to «Chat» with the keyboard up. */
   onWrite: () => void;
 };
 
 /**
- * «Por categoría» of a notes chat (José 18/11, Stitch nl-01): the search, ONE
+ * «Por categoría» of a chat (José 18/11, Stitch nl-01): the search, ONE
  * row of chips with counts and the sections of cards. Landscape and tablet put
  * the categories in a column on the left and the cards in columns, as the
  * desktop design does.
@@ -44,7 +45,7 @@ export function LinksByCategory({ state, onOpen, onMore, onCategoryActions, onWr
   if (view && !chips.some((chip) => chip.id === picked)) setPicked('all');
   const holdChip = useCallback((id: string) => {
     const category = links?.categories.find((one) => one.id === id);
-    if (category) onCategoryActions(category);
+    if (category) onCategoryActions?.(category);
   }, [links, onCategoryActions]);
 
   if (state.status === 'error' && !links) return <LinksError onRetry={state.reload} />;

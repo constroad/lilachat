@@ -273,8 +273,8 @@ export function ChatScreen({
   // A match above the drawn rows opens its window (pending 44): scrolling alone did nothing (E2E, 22/10).
   const busqueda = useBuscarEnChat({ mensajes: visibleForSearch, irA: (seq) => saltarA(seq, 'No se pudo abrir ese mensaje.') });
   const menuKind = esBorrador ? 'notes' : chatName.startsWith('# ') ? 'channel' : esGrupoChat ? 'group' : 'direct';
-  // José 18/11: a notes chat's links by category, behind its own switch.
-  const notesLinks = useNotesLinks({ chatId, jwt: credential.jwt, isNotes: esBorrador, sorted: linksSorted, onWrite: () => requestAnimationFrame(() => composerRef.current?.focus()), onError: setMediaError });
+  // José 18/11: a chat's links by category, behind its own switch (any notes chat, 1:1 or channel since 30/11).
+  const notesLinks = useNotesLinks({ chatId, jwt: credential.jwt, sorted: linksSorted, onWrite: () => requestAnimationFrame(() => composerRef.current?.focus()), onError: setMediaError });
   const headerMenu = useChatHeaderMenu({ chatId, jwt: credential.jwt, kind: menuKind, onDetail: (section) => (setDetailSection(section ?? null), setVerDetalle(true)), onSearch: busqueda.abrir, onError: setMediaError, linksSorted: notesLinks.enabled, onLinkSorting: notesLinks.toggleSorting });
 
   useAtrasDelChat(

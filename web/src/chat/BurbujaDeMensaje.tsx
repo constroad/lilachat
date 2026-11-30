@@ -43,7 +43,7 @@ type Props = {
   ultimoDelGrupo: boolean;
   /** En un grupo, el primero del bloque de otra persona lleva su nombre. */
   conAutor: boolean;
-  chat: Pick<ChatSummary, 'othersReadSeq' | 'othersDeliveredSeq' | 'kind' | 'linksSorted'>;
+  chat: Pick<ChatSummary, 'othersReadSeq' | 'othersDeliveredSeq' | 'kind' | 'linksSorted' | 'channel' | 'encrypted'>;
   onReintentar: (clientKey: string) => void;
   onDescartar: (clientKey: string) => void;
   /** The Slack format (design `s-01`): a flat row instead of the bubble. */

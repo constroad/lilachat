@@ -4,7 +4,7 @@ import type { ChatSummary } from '../types';
 import { NotesViewBand, NotesViewSwitch } from './NotesViewSwitch';
 import { readNotesView, useNotesView } from './notesView';
 
-type SwitchChat = Pick<ChatSummary, 'id' | 'kind' | 'linksSorted'>;
+type SwitchChat = Pick<ChatSummary, 'id' | 'kind' | 'linksSorted' | 'channel' | 'encrypted'>;
 const notes: SwitchChat = { id: 'n1', kind: 'notas', linksSorted: true };
 
 afterEach(() => localStorage.clear());
@@ -17,9 +17,18 @@ describe('«Chat · Por categoría» (nl-01)', () => {
   });
 
   it.each<[string, SwitchChat]>([
+    ['a 1:1', { id: 'd1', kind: 'direct', linksSorted: true }],
+    ['a channel', { id: 'c1', kind: 'group', channel: { visibility: 'public' }, linksSorted: true }],
+  ])('appears in %s with categories on (José 30/11)', (_, chat) => {
+    render(<NotesViewSwitch chat={chat} view="chat" onView={vi.fn()} />);
+    expect(screen.getByTestId('vista-de-notas')).toBeInTheDocument();
+  });
+
+  it.each<[string, SwitchChat]>([
     ['a notes chat with the switch off', { id: 'n2', kind: 'notas' }],
-    ['a group', { id: 'g1', kind: 'group', linksSorted: true }],
-    ['a 1:1', { id: 'd1', kind: 'direct' }],
+    ['a plain group', { id: 'g1', kind: 'group', linksSorted: true }],
+    ['a 1:1 with the switch off', { id: 'd1', kind: 'direct' }],
+    ['a secret 1:1', { id: 'd2', kind: 'direct', encrypted: true, linksSorted: true }],
   ])('does not appear in %s', (_, chat) => {
     render(<><NotesViewSwitch chat={chat} view="chat" onView={vi.fn()} /><NotesViewBand chat={chat} view="chat" onView={vi.fn()} /></>);
     expect(screen.queryByTestId('vista-de-notas')).toBeNull();

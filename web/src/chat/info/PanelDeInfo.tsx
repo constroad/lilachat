@@ -1,5 +1,5 @@
 import { Bell, BellOff, LogOut, Trash2, X } from 'lucide-react';
-import { canManageMembers, memberMay, mutedUntilText, NOTIFICATION_LEVEL_TEXT, type NotificationLevel } from '@lilachat/shared';
+import { canManageMembers, categoriesAllowedIn, categoryActionAllowed, memberMay, mutedUntilText, NOTIFICATION_LEVEL_TEXT, type NotificationLevel } from '@lilachat/shared';
 import { chatDetailTabs, initialChatDetailTab, type ChatDetailTab } from '@lilachat/shared';
 import { useState, type ReactNode } from 'react';
 import type { BaseLocal } from '../../local/baseLocal';
@@ -66,6 +66,8 @@ export function PanelDeInfo(props: {
   const silenciado = Boolean(chat.muted ?? detalle?.silenciado);
   const otherMember = chat.kind === 'direct' && detalle ? [...detalle.miembros.values()].find((member) => !member.esYo) : undefined;
   const level: NotificationLevel = chat.avisos ?? (silenciado ? 'menciones' : 'todo');
+  // José 30/11: «Categorías» in any notes chat, 1:1 or channel; in a channel only its admins switch it.
+  const categoriesChat = { kind: chat.kind, channel: chat.channel ?? detalle?.channel, encrypted: chat.encrypted === true || detalle?.secreto === true };
   const [choosingLevel, setChoosingLevel] = useState(false);
   const [tab, setTab] = useState<ChatDetailTab>(() => initialChatDetailTab(chat.kind));
   const isChannel = Boolean(chat.channel || detalle?.channel);
@@ -133,7 +135,7 @@ export function PanelDeInfo(props: {
         {tab === 'settings' && chat.kind === 'group' ? <GroupPermissionsRow chatId={chat.id} jwt={props.jwt} permissions={detalle?.memberPermissions} isAdmin={Boolean(detalle?.soyAdmin)} onAviso={props.onAviso} /> : null}
         {tab === 'settings' && chat.kind === 'group' ? <GroupFunRow chatId={chat.id} jwt={props.jwt} allowed={Boolean(chat.funAllowed ?? detalle?.funAllowed)} isAdmin={Boolean(detalle?.soyAdmin)} onAviso={props.onAviso} /> : null}
         {tab === 'settings' && (chat.kind === 'group' || chat.kind === 'direct') && !chat.channel && !detalle?.channel && !detalle?.secreto ? <DisappearingRow chatId={chat.id} jwt={props.jwt} seconds={detalle?.disappearSeconds ?? 0} canChange={chat.kind === 'direct' || memberMay({ permission: 'editInfo', role: detalle?.soyAdmin ? 'admin' : 'member', permissions: detalle?.memberPermissions })} onAviso={props.onAviso} /> : null}
-        {tab === 'settings' && chat.kind === 'notas' && !chat.encrypted ? <LinkSortingRow chatId={chat.id} jwt={props.jwt} on={Boolean(chat.linksSorted)} onNotice={props.onAviso} /> : null}
+        {tab === 'settings' && categoriesAllowedIn(categoriesChat) ? <LinkSortingRow chatId={chat.id} jwt={props.jwt} on={Boolean(chat.linksSorted)} canChange={categoryActionAllowed({ chat: categoriesChat, role: detalle?.soyAdmin ? 'admin' : 'member', action: 'toggle' })} onNotice={props.onAviso} /> : null}
         {tab === 'settings' && !detalle?.secreto ? <ExportChatRow chatId={chat.id} jwt={props.jwt} onNotice={props.onAviso} /> : null}
         {tab === 'settings' && (chat.kind === 'group' || chat.kind === 'direct') ? <BirthdaysRow chatId={chat.id} jwt={props.jwt} on={Boolean(chat.birthdaysOn ?? detalle?.birthdaysOn)} canChange={chat.kind === 'direct' || Boolean(detalle?.soyAdmin)} isGroup={chat.kind === 'group'} onAviso={props.onAviso} /> : null}
         {choosingLevel ? (

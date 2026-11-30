@@ -1,6 +1,7 @@
 import { ShareChannelCard } from '../spaces/SharedChannelsApp';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { CATEGORIES_SETTING_TITLE, categoriesSettingHint, categoryActionAllowed, type CategoriesChat } from '@lilachat/shared';
 import { Interruptor } from '../ui/Interruptor';
 import { BASE_URL } from '../api/client';
 
@@ -57,6 +58,30 @@ export function BirthdaysCard(props: { chatId: string; jwt: string; on: boolean;
   );
 }
 
+/**
+ * «Categorías» in the chat info (José 30/11): IA Links' «Por categoría» in any
+ * notes chat, 1:1 or channel. Off by default; in a channel only its admins
+ * switch it, everyone moves links. The server checks it too (`PUT …/link-sorting`).
+ */
+export function CategoriesCard(props: { chatId: string; jwt: string; on: boolean; chat: CategoriesChat; isAdmin: boolean }) {
+  const canChange = categoryActionAllowed({ chat: props.chat, role: props.isAdmin ? 'admin' : 'member', action: 'toggle' });
+  return (
+    <ChatToggleCard
+      testID="tarjeta-categorias"
+      switchTestID="switch-categorias"
+      kicker={CATEGORIES_SETTING_TITLE}
+      title="Ordenar enlaces por categoría"
+      hint={categoriesSettingHint({ canChange, justTurnedOn: false })}
+      url={`${BASE_URL}/api/chats/${props.chatId}/link-sorting`}
+      method="PUT"
+      body={(next) => ({ enabled: next })}
+      jwt={props.jwt}
+      value={props.on}
+      canChange={canChange}
+    />
+  );
+}
+
 /** A chat-wide switch saved on the server, with its own reason when it is refused. */
 /**
  * «Canal privado» in a channel's info (pending 93; José, 23/10: a public channel
@@ -84,7 +109,7 @@ export function ChannelVisibilityCard(props: { chatId: string; jwt: string; isPr
   );
 }
 
-function ChatToggleCard(props: { testID: string; switchTestID: string; kicker: string; title: string; hint: string; url: string; body: (next: boolean) => object; jwt: string; value: boolean; canChange: boolean }) {
+function ChatToggleCard(props: { testID: string; switchTestID: string; kicker: string; title: string; hint: string; url: string; method?: 'PATCH' | 'PUT'; body: (next: boolean) => object; jwt: string; value: boolean; canChange: boolean }) {
   const [value, setValue] = useState(props.value);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -98,7 +123,7 @@ function ChatToggleCard(props: { testID: string; switchTestID: string; kicker: s
     setError('');
     try {
       const response = await fetch(props.url, {
-        method: 'PATCH',
+        method: props.method ?? 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${props.jwt}` },
         body: JSON.stringify(props.body(next)),
         signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),

@@ -62,9 +62,12 @@ describe('the stored link in a notes chat bubble (nl-02)', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/chats/n1/messages/3/link-refresh', expect.objectContaining({ method: 'POST' })));
   });
 
-  it('only a notes chat with links sorted uses the stored card', () => {
+  it('only a chat with categories on uses the stored card', () => {
     const message = { link: link() };
     expect(storedLinkOf(message, { kind: 'notas', linksSorted: true })).toEqual(link());
+    expect(storedLinkOf(message, { kind: 'direct', linksSorted: true })).toEqual(link());
+    expect(storedLinkOf(message, { kind: 'group', channel: { visibility: 'public' }, linksSorted: true })).toEqual(link());
+    expect(storedLinkOf(message, { kind: 'group', linksSorted: true })).toBeNull();
     expect(storedLinkOf(message, { kind: 'notas' })).toBeNull();
     expect(storedLinkOf({ ...message, deletedAt: 'x' }, { kind: 'notas', linksSorted: true })).toBeNull();
   });

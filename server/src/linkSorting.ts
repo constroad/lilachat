@@ -1,12 +1,13 @@
 import type { Types } from 'mongoose';
-import { MAX_LINK_CATEGORIES, primerEnlace, type LinkCard, type LinkCategory } from '@lilachat/shared';
+import { CATEGORY_ACTION_DENIED, categoriesAllowedIn, categoryActionAllowed, MAX_LINK_CATEGORIES, primerEnlace, type LinkCard, type LinkCategory } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from './chatModels.js';
 import { buildLinkClassifier, type LinkClassifier } from './linkClassifier.js';
 import { readLinkCard } from './linkReader.js';
 import { emitToMembers } from './reparto.js';
 
 /**
- * Links saved in a notes chat, sorted by category (José, 18/11). When the
+ * Links saved in a chat, sorted by category (José, 18/11; since 30/11 any
+ * notes chat, 1:1 or channel: `chatCategories.ts` in shared). When the
  * chat's switch is on, every message with a link gets a card (`linkReader`)
  * and Lila's category (`linkClassifier`), whatever door it came through: the
  * phone's «Compartir», a paste or a forward — José shares from the network,
@@ -74,7 +75,8 @@ const categoriesOf = (chat: SortingChat): LinkCategory[] => (chat.linkSorting?.c
 const membersOf = (chat: SortingChat) => chat.members.map((member) => String(member.userId));
 
 async function sortingChat(chatId: string): Promise<SortingChat | null> {
-  return ChatModel.findOne({ _id: chatId, kind: 'notas', 'linkSorting.enabled': true }).select('linkSorting members.userId').lean<SortingChat | null>();
+  const chat = await ChatModel.findOne({ _id: chatId, 'linkSorting.enabled': true }).select('kind channel encrypted linkSorting members.userId').lean<SortingChat & Pick<Chat, 'kind' | 'channel' | 'encrypted'> | null>();
+  return chat && categoriesAllowedIn(chat) ? chat : null;
 }
 
 const classifiedToday = new Map<string, { day: string; count: number }>();
@@ -167,13 +169,15 @@ async function proposeCategories(chat: SortingChat, cards: LinkCard[]): Promise<
 const cleanSeed = (seed: readonly string[] | undefined) =>
   [...new Set((seed ?? []).map((name) => String(name).replace(/\s+/g, ' ').trim()).filter((name) => name && name.length <= 40))].slice(0, MAX_LINK_CATEGORIES);
 
-export type SwitchResult = { ok: true; members: string[] } | { ok: false; status: 404 | 409; message: string };
+export type SwitchResult = { ok: true; members: string[] } | { ok: false; status: 403 | 404 | 409; message: string };
 
-/** The chat's switch (José's decision, 18/11: off by default, per chat). `seed`: the first categories. */
+/** The chat's switch (José's decision, 18/11: off by default, per chat; 30/11: in a channel, its admins). `seed`: the first categories. */
 export async function setLinkSorting(params: { chatId: string; userId: Types.ObjectId; enabled: boolean; seed?: readonly string[] }): Promise<SwitchResult> {
-  const chat = await ChatModel.findOne({ _id: params.chatId, 'members.userId': params.userId }).select('kind linkSorting members.userId').lean<Chat | null>();
+  const chat = await ChatModel.findOne({ _id: params.chatId, 'members.userId': params.userId }).select('kind channel encrypted linkSorting members.userId members.role').lean<Chat | null>();
   if (!chat) return { ok: false, status: 404, message: 'No encontramos ese chat.' };
-  if (chat.kind !== 'notas') return { ok: false, status: 409, message: 'Solo los chats de notas se ordenan por categoría.' };
+  if (!categoriesAllowedIn(chat)) return { ok: false, status: 409, message: 'Las categorías van en un chat de notas, un chat de a dos o un canal, y nunca en un chat secreto.' };
+  const role = chat.members.find((member) => String(member.userId) === String(params.userId))?.role;
+  if (!categoryActionAllowed({ chat, role, action: 'toggle' })) return { ok: false, status: 403, message: CATEGORY_ACTION_DENIED.toggle };
   const seed = cleanSeed(params.seed);
   const categories = chat.linkSorting?.categories?.length ? chat.linkSorting.categories : seed.map((name) => ({ name, by: 'user' as const }));
   await ChatModel.updateOne({ _id: chat._id }, { $set: { linkSorting: { enabled: params.enabled, categories } } });

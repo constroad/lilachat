@@ -143,7 +143,7 @@ Casi todo este grupo es anterior a la ventana de 6 semanas. Lo que entró en la 
 - **El modelo está fijo en el código** (`claude-opus-5`). Cambiarlo es un deploy. Verificado en código.
 - **`event-draft` sin consumidor.** La ruta existe y nadie la llama. Verificado en código.
 - **Disparador por ubicación y Legado Digital** sin hacer (§168).
-- **`app/src/chat/ChatScreen.tsx` pasa el tope: 603 líneas.** `ChatDetailScreen.tsx` va en 595.
+- **`app/src/chat/ChatScreen.tsx` pasa el tope: 603 líneas.** `ChatDetailScreen.tsx` va en 596 (30/11).
   §168 ya lo marcaba. Verificado en código.
 - **Una llave de release nueva** obliga a cambiar la huella de `appLinks.ts`, o los enlaces abren la web.
   Verificado en código (comentario del archivo).

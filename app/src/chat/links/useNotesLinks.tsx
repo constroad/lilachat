@@ -18,11 +18,12 @@ const VIEW_OPTIONS: readonly OpcionSegmentada<NotesView>[] = [
   { key: 'links', etiqueta: 'Por categoría', testID: 'segmento-por-categoria', Icono: FolderOpen },
 ];
 
-type Params = { chatId: string; jwt: string; isNotes: boolean; sorted?: boolean; onWrite: () => void; onError: (text: string) => void };
+/** `sorted`: the chat list's `linksSorted`, which the server only sends where categories exist. */
+type Params = { chatId: string; jwt: string; sorted?: boolean; onWrite: () => void; onError: (text: string) => void };
 
 export type NotesLinks = {
-  /** The switch, `undefined` outside a notes chat (the ⋮ does not offer it). */
-  enabled: boolean | undefined;
+  /** The switch; the ⋮ offers it only in a notes chat (`chatMenuOptions`), the settings in any chat with categories. */
+  enabled: boolean;
   toggleSorting: () => void;
   segment: ReactElement | null;
   overlay: ReactElement | null;
@@ -52,18 +53,25 @@ function countsOf(links: ChatLinksState['links']): Map<string, number> {
 }
 
 /**
- * A notes chat's links by category (José 18/11), all that the chat screen
- * mounts: the «Chat · Por categoría» control, the view over the conversation,
- * what the bubbles need and the sheets. Off by default, per chat.
+ * A chat's links by category (José 18/11; any notes chat, 1:1 or channel
+ * since 30/11), all that the chat screen mounts: the «Chat · Por categoría»
+ * control, the view over the conversation, what the bubbles need and the
+ * sheets. Off by default, per chat. A channel member (`canEdit` false) moves
+ * links but does not create, rename or merge.
  */
-export function useNotesLinks({ chatId, jwt, isNotes, sorted, onWrite, onError }: Params): NotesLinks {
+export function useNotesLinks({ chatId, jwt, sorted, onWrite, onError }: Params): NotesLinks {
   const [enabled, setEnabled] = useState(Boolean(sorted));
-  const active = isNotes && enabled;
+  const active = enabled;
   const state = useChatLinks({ chatId, jwt, active });
   const serverEnabled = state.links?.enabled;
   useEffect(() => {
     if (serverEnabled !== undefined) setEnabled(serverEnabled);
   }, [serverEnabled]);
+  // «Categorías» switched in the chat's settings: the list brings it back.
+  useEffect(() => {
+    setEnabled(Boolean(sorted));
+  }, [sorted]);
+  const canEdit = state.links?.canEdit !== false;
   const stored = useNotesView(chatId);
   const view: NotesView = active ? stored : 'chat';
   const opener = useLinkOpener();
@@ -114,17 +122,17 @@ export function useNotesLinks({ chatId, jwt, isNotes, sorted, onWrite, onError }
   ) : null;
   const overlay = view === 'links' ? (
     <View style={[StyleSheet.absoluteFill, styles.over]} className="bg-fondo-chat">
-      <LinksByCategory state={state} onOpen={openItem} onMore={moreOf} onCategoryActions={setActing} onWrite={writeNote} />
+      <LinksByCategory state={state} onOpen={openItem} onMore={moreOf} onCategoryActions={canEdit ? setActing : undefined} onWrite={writeNote} />
     </View>
   ) : null;
   const sheets = active ? (
     <>
-      <MoveLinkSheet item={movingItem} categories={links?.categories ?? []} counts={counts} onClose={() => setMovingSeq(null)} onMove={state.move} onCreate={state.create} />
+      <MoveLinkSheet item={movingItem} categories={links?.categories ?? []} counts={counts} onClose={() => setMovingSeq(null)} onMove={state.move} onCreate={canEdit ? state.create : undefined} />
       <CategoryActionsSheet category={acting} categories={links?.categories ?? []} onClose={() => setActing(null)} onRename={state.rename} onMerge={state.merge} />
       {opener.player}
     </>
   ) : null;
-  return { enabled: isNotes ? enabled : undefined, toggleSorting, segment, overlay, bubble, sheets };
+  return { enabled, toggleSorting, segment, overlay, bubble, sheets };
 }
 
 const styles = StyleSheet.create({ over: { zIndex: 5, elevation: 5 } });

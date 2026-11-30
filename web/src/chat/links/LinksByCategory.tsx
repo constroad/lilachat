@@ -13,7 +13,8 @@ import { MoveLinkSheet } from './MoveLinkSheet';
 import { useWideScreen } from './notesView';
 
 /**
- * «Por categoría» of a notes chat (design nl-01, José 18/11): the links Lila
+ * «Por categoría» of a chat (design nl-01, José 18/11; any notes chat, 1:1 or
+ * channel since 30/11): the links Lila
  * sorted, searchable, with what to review. It takes the place of the
  * messages and the composer; the «+» goes back to the chat to write.
  */
@@ -48,7 +49,7 @@ function WideLayout(props: { view: CategoryView; notes: LinkNotes; filters: Filt
           <div className="flex min-w-0 max-w-[420px] flex-1"><SearchField compact query={filters.query} onQuery={(query) => setFilters({ query })} /></div>
           <OrderSelect order={filters.order} onOrder={(order) => setFilters({ order })} />
         </div>
-        <WideHeading heading={filterHeading(filters.only, view, props.notes.categories)} onRename={() => props.onDialog('rename')} onMerge={() => props.onDialog('merge')} />
+        <WideHeading heading={filterHeading(filters.only, view, props.notes.categories)} {...(props.notes.canEdit === false ? {} : { onRename: () => props.onDialog('rename'), onMerge: () => props.onDialog('merge') })} />
         {sections.length ? <WideSections sections={sections} grouped={filters.only === 'all'} actions={props.actions} /> : <NoMatches query={filters.query} />}
       </div>
     </div>

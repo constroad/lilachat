@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { acuseDelGrupo, hasDisappeared, listThumbPath, memberPermissionsOf, muteStateOf, notificationLevel, TELEFONO_DE_LILA, unreadCount, type MemberPermissions, type NotificationLevel } from '@lilachat/shared';
+import { acuseDelGrupo, categoriesAllowedIn, categoriesOn, hasDisappeared, listThumbPath, memberPermissionsOf, muteStateOf, notificationLevel, TELEFONO_DE_LILA, unreadCount, type MemberPermissions, type NotificationLevel } from '@lilachat/shared';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel, ReceiptModel, type Message } from './chatModels.js';
 import { toAbsoluteMediaUrl } from './mediaClient.js';
@@ -75,7 +75,7 @@ export type ChatSummary = {
   prospect?: true;
   /** A WhatsApp group mirrored into Dali's Chats tab (fase 1, agentes 20/11): its own section there. */
   whatsapp?: true;
-  /** A notes chat whose links are sorted by category (José 18/11): the chat shows «Chat · Por categoría». */
+  /** A chat whose links are sorted by category (José 18/11; any notes chat, 1:1 or channel since 30/11): it shows «Chat · Por categoría». */
   linksSorted?: true;
   memberPermissions?: MemberPermissions;
   birthdaysOn?: boolean;
@@ -224,7 +224,7 @@ export async function listChats(userId: Types.ObjectId, workspaceId?: Types.Obje
       ...(chat.funAllowed ? { funAllowed: true } : {}),
       ...(chat.prospectId ? { prospect: true as const } : {}),
       ...(chat.whatsappId ? { whatsapp: true as const } : {}),
-      ...(chat.kind === 'notas' && chat.linkSorting?.enabled ? { linksSorted: true as const } : {}),
+      ...(categoriesOn(chat.linkSorting) && categoriesAllowedIn(chat) ? { linksSorted: true as const } : {}),
       // Pending 8: only when an admin changed them, so the composer knows who may write.
       ...(chat.memberPermissions ? { memberPermissions: memberPermissionsOf(chat.memberPermissions) } : {}),
       ...(chat.birthdaysOn ? { birthdaysOn: true } : {}),

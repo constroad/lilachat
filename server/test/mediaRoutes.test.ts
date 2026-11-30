@@ -9,6 +9,7 @@ import type { MediaUploader, UploadOutcome } from '../src/mediaClient.js';
 import { UserModel } from '../src/models.js';
 import { signSession } from '../src/sessions.js';
 import { toClientMessage } from '../src/messageView.js';
+import { LEGACY_MULTIPART_MAX_BYTES } from '../src/mediaRoutes.js';
 import { advanceChain, createMediaKey, decryptMessage, deriveSessionRoot, encryptMessage, generateIdentity, openMediaFile, parseMediaSecret, sealMediaFile, serializeMediaSecret, MEDIA_CHUNK } from '@lilachat/shared';
 
 /**
@@ -217,9 +218,10 @@ describe('POST /api/media', () => {
     expect(await MessageModel.countDocuments({})).toBe(0);
   });
 
-  it('un archivo enorme se rechaza con 413 y sin llamar a lila', async () => {
+  /** José 30/11: the ceiling is 1 GB now; an old app's whole-file request keeps its memory cap, said with a clear reason. */
+  it('un archivo sobre el tope del multipart viejo se rechaza con 413, con el motivo y sin llamar a lila', async () => {
     const { uploader, calls } = fakeUploader();
-    const huge = Buffer.alloc(26 * 1024 * 1024, 1);
+    const huge = Buffer.alloc(LEGACY_MULTIPART_MAX_BYTES + 1, 1);
     const response = await request(buildApp({ mediaUploader: uploader }))
       .post('/api/media')
       .set('Authorization', `Bearer ${token}`)
@@ -228,6 +230,7 @@ describe('POST /api/media', () => {
       .attach('file', huge, { filename: 'gigante.jpg', contentType: 'image/jpeg' });
 
     expect(response.status).toBe(413);
+    expect(response.body.message).toBe('Ese archivo pesa más de 100 MB. Actualiza Lilachat para enviar archivos de hasta 1 GB.');
     expect(calls).toHaveLength(0);
   });
 

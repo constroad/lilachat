@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { promisify } from 'node:util';
 import { buildMediaPath, buildStorageName } from '@lilachat/shared';
 import type { Disco } from './disco.js';
-import { buildLilaUploader, type MediaUploader, type UploadOutcome } from './mediaClient.js';
+import { buildLilaUploader, type MediaUploader, type UploadOutcome, type UploadTarget, type UploadedMedia } from './mediaClient.js';
 import { MEDIA_PREFIX, mediaDisk } from './mediaDisk.js';
 import { pdfThumbnail as pdfFirstPage, type PdfThumbnail } from './pdfThumbnail.js';
 
@@ -58,46 +59,61 @@ const nameWithHash = (storageName: string, hash: string): string => {
  * (before `medios:init` runs on the mini) uploads keep going to lila, so nobody
  * loses a photo during the move.
  */
-export function buildLocalUploader(deps: { disk: () => Disco | null; fallback: MediaUploader; videoThumbnail?: VideoThumbnailMaker; pdfThumbnail?: PdfThumbnailMaker; now?: () => Date }): MediaUploader {
-  const videoThumbnail = deps.videoThumbnail ?? ffmpegThumbnail;
-  const pdfThumbnail = deps.pdfThumbnail ?? pdfFirstPage;
-  /** Its picture, if it has one: a photo, a video's first frame, a PDF's first page (José 17/11) with its page count. */
-  const thumbnailOf = async (params: { kind: string; mimeType: string; fileName: string }, source: string, target: string): Promise<{ made: boolean; pages?: number }> => {
-    if (params.kind === 'image') return { made: await imageThumbnail(source, target) };
-    if (params.kind === 'video') return { made: await videoThumbnail(source, target) };
-    if (params.kind === 'file' && isPdf(params.mimeType, params.fileName)) return pdfThumbnail(source, target);
-    return { made: false };
-  };
+type LocalDeps = { disk: () => Disco | null; fallback: MediaUploader; videoThumbnail?: VideoThumbnailMaker; pdfThumbnail?: PdfThumbnailMaker; now?: () => Date };
+
+/** Its picture, if it has one: a photo, a video's first frame, a PDF's first page (José 17/11) with its page count. */
+async function thumbnailOf(deps: LocalDeps, params: UploadTarget, source: string, target: string): Promise<{ made: boolean; pages?: number }> {
+  if (params.kind === 'image') return { made: await imageThumbnail(source, target) };
+  if (params.kind === 'video') return { made: await (deps.videoThumbnail ?? ffmpegThumbnail)(source, target) };
+  if (params.kind === 'file' && isPdf(params.mimeType, params.fileName)) return (deps.pdfThumbnail ?? pdfFirstPage)(source, target);
+  return { made: false };
+}
+
+/** The bytes into the disk (hashed on the way), its thumbnail and the answer lila gave. */
+async function storeOnDisk(deps: LocalDeps, disk: Disco, params: UploadTarget, bytes: Readable): Promise<UploadOutcome> {
+  const received = await disk.recibir(bytes);
+  const name = nameWithHash(buildStorageName(params.fileName, params.kind, (deps.now ?? (() => new Date()))()), received.huella);
+  const relative = `${buildMediaPath(params.chatId)}/${name}`;
+  await disk.mover(received.temporal, relative);
+  const thumbRelative = `${THUMBS_FOLDER}/${received.huella}.jpg`;
+  await mkdir(path.join(disk.raiz, THUMBS_FOLDER), { recursive: true });
+  const thumbnail = await thumbnailOf(deps, params, path.join(disk.raiz, relative), path.join(disk.raiz, thumbRelative));
+  const shape = thumbnail.made ? await shapeOf(path.join(disk.raiz, thumbRelative)) : null;
+  return { ok: true, media: diskMedia({ url: `${MEDIA_PREFIX}${relative}`, thumbRelative, made: thumbnail.made, pages: thumbnail.pages, kind: params.kind, shape, sizeBytes: received.bytes, storageName: name }) };
+}
+
+/** Our disk when it answers; lila while it does not. */
+async function mountedDisk(deps: LocalDeps): Promise<Disco | null> {
+  const disk = deps.disk();
+  return disk && (await disk.estado()) === 'montado' ? disk : null;
+}
+
+export function buildLocalUploader(deps: LocalDeps): MediaUploader {
   return {
-    async upload(params): Promise<UploadOutcome> {
-      const disk = deps.disk();
-      if (!disk || (await disk.estado()) !== 'montado') return deps.fallback.upload(params);
-      const received = await disk.recibir(Readable.from(params.bytes));
-      const name = nameWithHash(buildStorageName(params.fileName, params.kind, (deps.now ?? (() => new Date()))()), received.huella);
-      const relative = `${buildMediaPath(params.chatId)}/${name}`;
-      await disk.mover(received.temporal, relative);
-      const thumbRelative = `${THUMBS_FOLDER}/${received.huella}.jpg`;
-      await mkdir(path.join(disk.raiz, THUMBS_FOLDER), { recursive: true });
-      const source = path.join(disk.raiz, relative);
-      const target = path.join(disk.raiz, thumbRelative);
-      const thumbnail = await thumbnailOf(params, source, target);
-      const made = thumbnail.made;
-      const shape = made ? await shapeOf(target) : null;
-      const url = `${MEDIA_PREFIX}${relative}`;
-      return {
-        ok: true,
-        media: {
-          url,
-          ...(made ? { thumbnailUrl: `${MEDIA_PREFIX}${thumbRelative}` } : {}),
-          thumbnailStatus: made ? 'ready' : 'unsupported',
-          ...(params.kind === 'video' ? { streamUrl: url } : {}),
-          ...(thumbnail.pages ? { pages: thumbnail.pages } : {}),
-          ...(shape ?? {}),
-          sizeBytes: received.bytes,
-          storageName: name,
-        },
-      };
+    async upload(params) {
+      const disk = await mountedDisk(deps);
+      return disk ? storeOnDisk(deps, disk, params, Readable.from(params.bytes)) : deps.fallback.upload(params);
     },
+    async uploadFile(params) {
+      const disk = await mountedDisk(deps);
+      if (disk) return storeOnDisk(deps, disk, params, createReadStream(params.filePath));
+      return deps.fallback.uploadFile ? deps.fallback.uploadFile(params) : deps.fallback.upload({ ...params, bytes: await readFile(params.filePath) });
+    },
+  };
+}
+
+type DiskMediaFacts = { url: string; thumbRelative: string; made: boolean; pages?: number; kind: string; shape: { width: number; height: number } | null; sizeBytes: number; storageName: string };
+
+function diskMedia(facts: DiskMediaFacts): UploadedMedia {
+  return {
+    url: facts.url,
+    ...(facts.made ? { thumbnailUrl: `${MEDIA_PREFIX}${facts.thumbRelative}` } : {}),
+    thumbnailStatus: facts.made ? 'ready' : 'unsupported',
+    ...(facts.kind === 'video' ? { streamUrl: facts.url } : {}),
+    ...(facts.pages ? { pages: facts.pages } : {}),
+    ...(facts.shape ?? {}),
+    sizeBytes: facts.sizeBytes,
+    storageName: facts.storageName,
   };
 }
 

@@ -4,7 +4,8 @@ import {
   dimensionValida,
   tamanoDeBurbuja,
   bubbleCropAnchor,
-  MAX_BYTES_BY_KIND,
+  MAX_UPLOAD_BYTES,
+  uploadSizeProblem,
   buildMediaPath,
   buildStorageName,
   formatBytes,
@@ -40,14 +41,47 @@ describe('validateMedia', () => {
   });
 
   it('pasado el techo se rechaza diciendo el límite', () => {
-    const result = validateMedia({ mimeType: 'image/jpeg', sizeBytes: MAX_BYTES_BY_KIND.image + 1 });
+    const result = validateMedia({ mimeType: 'image/jpeg', sizeBytes: MAX_UPLOAD_BYTES + 1 });
 
     expect(result.ok).toBe(false);
-    expect(result).toMatchObject({ reason: expect.stringContaining('MB') });
+    expect(result).toMatchObject({ reason: expect.stringContaining('GB') });
   });
 
   it('un archivo vacío se rechaza antes de subir nada', () => {
     expect(validateMedia({ mimeType: 'image/jpeg', sizeBytes: 0 }).ok).toBe(false);
+  });
+});
+
+/** José 30/11: Aracely's 90 MB video was refused in an individual chat. One ceiling, every kind. */
+describe('the upload ceiling', () => {
+  const MB = 1024 * 1024;
+
+  it('is at least 500 MB, the size José asked for', () => {
+    expect(MAX_UPLOAD_BYTES).toBeGreaterThanOrEqual(500 * MB);
+  });
+
+  it("lets Aracely's 90 MB video and a 500 MB file of any kind through", () => {
+    for (const mimeType of ['video/mp4', 'image/jpeg', 'audio/mpeg', 'application/pdf', 'application/zip']) {
+      expect(validateMedia({ mimeType, sizeBytes: 94_500_000 }).ok).toBe(true);
+      expect(validateMedia({ mimeType, sizeBytes: 500 * MB }).ok).toBe(true);
+    }
+  });
+
+  it('accepts exactly the ceiling and refuses one byte more, naming both sizes', () => {
+    expect(uploadSizeProblem(MAX_UPLOAD_BYTES)).toBeNull();
+    expect(uploadSizeProblem(MAX_UPLOAD_BYTES + 1)).toBe('Ese archivo pesa 1.0 GB y el máximo por archivo es 1.0 GB.');
+    expect(uploadSizeProblem(2 * MAX_UPLOAD_BYTES)).toBe('Ese archivo pesa 2.0 GB y el máximo por archivo es 1.0 GB.');
+  });
+
+  it('refuses an empty, negative or unreadable size', () => {
+    expect(uploadSizeProblem(0)).toBe('El archivo está vacío.');
+    expect(uploadSizeProblem(-5)).toBe('El archivo está vacío.');
+    expect(uploadSizeProblem(Number.NaN)).toBe('El archivo está vacío.');
+  });
+
+  it('takes another ceiling when one is given (a sealed file is a little bigger)', () => {
+    expect(uploadSizeProblem(150, 100)).toContain('el máximo por archivo es 100 B');
+    expect(uploadSizeProblem(100, 100)).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import { MAX_BYTES_BY_KIND, sealedMediaSize, type MediaKind } from '@lilachat/shared';
+import { MAX_UPLOAD_BYTES, sealedMediaSize, uploadSizeProblem } from '@lilachat/shared';
 import type { Message } from './chatModels.js';
 
 /**
@@ -33,7 +33,6 @@ export function parseSealedUpload(body: Record<string, unknown> | undefined): Se
 }
 
 /** The same limit as the plain file, plus the tag of each encrypted chunk. */
-export function sealedSizeProblem(sizeBytes: number, kind: MediaKind): string | null {
-  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) return 'El archivo está vacío.';
-  return sizeBytes > sealedMediaSize(MAX_BYTES_BY_KIND[kind]) ? 'Ese archivo pesa demasiado.' : null;
+export function sealedSizeProblem(sizeBytes: number): string | null {
+  return uploadSizeProblem(sizeBytes, sealedMediaSize(MAX_UPLOAD_BYTES));
 }

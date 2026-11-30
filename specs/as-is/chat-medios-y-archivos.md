@@ -20,7 +20,11 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Fotos elegidas esperan como miniaturas dentro del campo (13/11): `StagedStrip.tsx`.
 - Pegar una imagen copiada: `useClipboardImage.ts`, `PasteImageChip.tsx`.
 - Reintento (26/11): 401, 408, 429, 502, 503 y 504 vuelven a la cola (`isRetryableUploadStatus`); antes solo 503.
-- Subida con anillo de progreso: `mediaUpload.ts`, `subidaXhr.ts`, `AnilloDeSubida.tsx`, `progresoDeSubida.ts`, `colaDeArchivos.ts` + `colaDeArchivosMotor.ts`, `mensajeSubido.ts`.
+- Subida con anillo de progreso: `mediaUpload.ts`, `AnilloDeSubida.tsx`, `progresoDeSubida.ts`, `colaDeArchivos.ts` + `colaDeArchivosMotor.ts`, `mensajeSubido.ts`.
+- Subida reanudable por trozos (30/11, José: «si tenemos el paquete tus…»): `resumableUploads.ts` lee del disco un trozo de 4 MB por vez
+  (`File.open` + `readBytes`, nunca el video entero en memoria) y lo manda por XHR. La dirección de cada subida a medias queda en
+  AsyncStorage (`lilachat-subidas-reanudables`, por `clientKey`): un corte o cerrar la app sigue desde donde quedó.
+  Al descartar el archivo o cerrar sesión se olvida. El tamaño que se declara es el real del disco (`sizeOnDisk`).
 - La foto aparece al instante en la burbuja mientras sube (20/10).
 - Responder con foto o archivo a un mensaje citado (10/11): `useAdjuntosDelChat.ts` lleva `replyToSeq`.
 
@@ -87,6 +91,9 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Archivos en espera dentro del campo; el botón dice «Enviar» (13/11).
 - Pegar imagen: el texto escrito pasa como pie (`TypedCaption`, 11/11). Enter envía, Shift+Enter no.
 - Subida y compresión: `mediaUpload.ts`, `shrinkPhoto.ts`, `colaDeArchivos.ts`, `colaDeArchivosWeb.ts`, `progresoDeSubida.ts`, `AnilloDeSubida.tsx`.
+- Subida reanudable (30/11): el mismo motor que el APK, con trozos `Blob.slice` del archivo. La dirección vive en memoria
+  (`memoryResumeStore`): un corte se reanuda mientras la pestaña siga abierta; al recargar, el archivo pendiente se pierde
+  como antes. Un 502/504 se reintenta como en el APK (`isRetryableUploadStatus`).
 - Burbuja: `BurbujaDeMensaje.tsx`, estilo de foto `photoBubbleStyle.ts`; una foto vertical sale entera (04/11).
 - Álbum: `AlbumGridWeb.tsx`. Visor: `VisorDeFotos.tsx` (foto, video y PDF, sin negro).
 - PDF: tarjeta con la primera página `PdfCardWeb.tsx` («3 páginas · 255 KB · PDF», 17/11).
@@ -107,9 +114,25 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 ### Server (`server/src/`)
 
-- Subida: `POST /api/media` (`mediaRoutes.ts`). Lee `MessageTarget` para respuesta e hilo (10/11).
+- Subida por trozos (30/11): `@tus/server` 1.10 + `@tus/file-store` en `/api/media/tus` (`mediaTus.ts`), detrás de la sesión.
+  Antes de crear nada mira el tamaño declarado contra el techo y que la persona sea miembro del chat (413 o 403 con el motivo).
+  Cada subida queda a nombre de quien la creó: otra persona recibe 404 en HEAD y PATCH. `Location` relativa (detrás de Cloudflare).
+  Los trozos esperan en `CHAT_UPLOAD_TMP` o en la carpeta temporal del sistema (`lilachat-subidas`), NUNCA bajo `CHAT_STORAGE_ROOT`:
+  crear esa carpeta al arrancar escribiría en el disco de arranque sin el USB. Lo que nadie terminó se borra a las 24 h (revisión cada hora).
+- Mensaje de una subida terminada: `POST /api/media/complete` (JSON con `uploadId` y los mismos campos del multipart). El archivo pasa
+  del temporal al disco de medios por stream (`MediaUploader.uploadFile`), nunca entero en memoria; después se borran los trozos.
+  Si ya no están (vencieron, o el mensaje ya existe) responde el mensaje repetido (200) o 410 para que el cliente suba de nuevo.
+- Pipeline común (`mediaPublish.ts`): validación, reintento por `clientKey` ANTES de guardar, membresía y chat secreto, sello de la
+  cámara (solo hasta 200 MB: se lee entero), tipo real de la imagen por sus primeros bytes, guardado, mensaje, socket, hilo y apps.
+- Multipart viejo: `POST /api/media` (`mediaRoutes.ts`), para los APK de antes del 30/11. En memoria, tope 100 MB
+  (`LEGACY_MULTIPART_MAX_BYTES`): esas versiones ya cortan en 90 MB por su cuenta. Más que eso: 413 «Ese archivo pesa más de 100 MB. Actualiza Lilachat para enviar archivos de hasta 1 GB.» Lee `MessageTarget` para respuesta e hilo (10/11).
 - Tipo real por los bytes, no por la etiqueta del teléfono (14/11): `trueImageMime` de shared.
-- Límites (`shared/src/media.ts › MAX_BYTES_BY_KIND`): foto 25 MB, video 90 MB, audio 25 MB, archivo 90 MB.
+- Límite ÚNICO (30/11): `shared/src/media.ts › MAX_UPLOAD_BYTES` = **1 GB** por archivo, para foto, video, audio y documento, en chat
+  individual, grupo o canal. Lo leen el APK, la web y el server. El mensaje dice los dos tamaños: «Ese archivo pesa 1.2 GB y el
+  máximo por archivo es 1.0 GB.» (`uploadSizeProblem`). Un archivo sellado puede pesar sus etiquetas de más (`declaredSizeCeiling`).
+  Lilachat no tiene cuota de almacenamiento por persona ni por espacio: no hay otro límite que explicar.
+- Respaldo en lila (sin `CHAT_STORAGE_ROOT` o con el disco ausente): lila no recibe más de 100 MB fuera de `drive/`; un archivo
+  más grande se rechaza antes del viaje (`buildLilaUploader().uploadFile`).
 - Disco propio (pendiente 82): `mediaDisk.ts`, `localMediaUploader.ts`, `mediaInit.ts`, `discoInit.ts`. Raíz `CHAT_STORAGE_ROOT`.
 - Servir: `GET /media/*` (`mediaServeRoutes.ts`) con rangos (206); `?download=<nombre>` responde `attachment` (17/11).
 - Compresión de fotos con la escalera de Portal (28/10): `photoShrink.ts`.
@@ -128,13 +151,16 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 ### Shared (`shared/src/`)
 
-- Medios y límites: `media.ts`, `fileNames.ts` (`readableFileName`, `downloadUrlOf`), `pdfCard.ts` (`isPdfMedia`, `pdfCardLineOf`).
+- Medios y límite único: `media.ts` (`MAX_UPLOAD_BYTES`, `uploadSizeProblem`), `fileNames.ts` (`readableFileName`, `downloadUrlOf`), `pdfCard.ts` (`isPdfMedia`, `pdfCardLineOf`).
 - Fotos: `photoSizing.ts`, `photoViewer.ts`, `albums.ts`, `messageThumbs.ts`.
 - Sello: `timemarkStamp.ts`, `photoStamp.ts`, `videoClock.ts`.
 - Voz: `notaDeVoz.ts`, `voiceNote.ts`, `ondaDeVoz.ts`, `nowPlaying.ts`.
 - Video embebido: `videoEmbed.ts`. Visor de archivos: `fileViewer.ts`.
 - Biblioteca y pestañas: `mediaLibrary.ts`, `mediasDelChat.ts`. Almacenamiento: `storage.ts`.
 - Cifrado de medios: `mediaCrypto.ts`.
+- Subida reanudable (30/11): `resumableUpload.ts` (cliente tus 1.0.0 puro: crear, HEAD, PATCH por trozos de 4 MB, reanudar,
+  reenviar un trozo perdido hasta 3 veces con espera, `xhrTransport` común al APK y la web) y `chatUpload.ts` (campos del mensaje
+  `chatUploadFieldsOf`, `sendChatFile` = trozos + `POST /api/media/complete`).
 
 ## 3. Diferencias APK vs web
 
@@ -152,6 +178,13 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 | Adjuntar en un hilo | No | Sí (ver `chat-hilos.md`) |
 
 ## 4. Historia reciente
+
+- **30/11:** Aracely no pudo mandar un video de 90 MB en un chat individual. Causa: el techo por tipo de `shared/src/media.ts`
+  (`MAX_BYTES_BY_KIND.video` = 90 MiB = 94.371.840 bytes; un «90 MB» del teléfono suele pasarlo). El APK y la web lo cortaban antes de
+  subir con «Ese archivo pesa más de 90 MB.» (`validateMedia`), y el server tenía el mismo tope en multer, EN MEMORIA. No dependía del
+  tipo de chat: grupo y canal tenían el mismo techo. Lilachat no usaba tus: el paquete vive en lila-app y Portal, no acá. Ahora:
+  un solo techo de 1 GB, subida por trozos con tus (reanudable, con progreso) en el APK y la web, y el server guarda por stream.
+  La compresión de la cámara de la casa no cambió. El APK viejo sigue con 90 MB hasta que reciba la OTA.
 
 - **30/11:** el visor de PDF del APK ampliaba con un scroll rápido. El doble toque de `react-native-gesture-handler` no tenía tope de distancia (`maxDist` sin valor en Android), así que dos deslizamientos seguidos eran un doble toque. Ahora tiene tope, espera a que la lista se quede quieta, y un solo dedo no hace zoom (`PdfViewerScreen.tsx › usePdfPinch`). La web usa el visor del navegador y no tenía la falla.
 
@@ -200,6 +233,12 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
 
 ## 6. Pendientes y deuda conocida
 
+- **Subida reanudable sin E2E real (30/11).** Verificado con tests (shared, server con `@tus/server` real, web). Falta mandar un video
+  de más de 100 MB desde el APK y la web contra producción, cortar la red a la mitad y ver que sigue. Requiere deploy del server
+  (`npm ci` instala `@tus/*`) y la OTA del APK.
+- **Disco de los trozos:** sin `CHAT_UPLOAD_TMP`, esperan en el disco de arranque de la mini hasta 24 h. Si se llena, apuntarlo al USB.
+- **Nota de voz sin tope propio:** antes tenía 25 MB como defensa ante una grabación olvidada en el bolsillo; ahora rige 1 GB.
+
 - **Web sin recorte ni giro antes de enviar.** Verificado en código (`EnviarArchivos.tsx` no tiene recorte).
 - **PDF en la web sin zoom propio:** depende del visor del navegador. Verificado en código (`PdfViewer.tsx`).
 - **Backlog 67 / F12.3 dice que la media de chats secretos viaja en claro.** El código ya la cifra desde el 29/10 (`sealedUpload.ts`, `secretMedia.ts`). El backlog quedó sin tachar. Verificado en código.
@@ -211,11 +250,12 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
 
 ## 7. Pruebas
 
-- **Shared:** `media`, `fileNames`, `pdfCard`, `photoSizing`, `photoViewer`, `albums`, `messageThumbs`, `timemarkStamp`,
+- **Shared:** `media` (techo único), `resumableUpload`, `chatUpload`, `fileNames`, `pdfCard`, `photoSizing`, `photoViewer`, `albums`, `messageThumbs`, `timemarkStamp`,
   `photoStamp`, `videoClock`, `notaDeVoz`, `voiceNote`, `ondaDeVoz`, `nowPlaying`, `videoEmbed`, `fileViewer`,
   `mediaLibrary`, `mediasDelChat`, `mediaCrypto` (`shared/src/*.test.ts`).
 - **Server:** `pdfThumbnail`, `pdfThumbnailBackfill`, `chatMediaStamp`, `videoStamp`, `photoShrink`, `localMedia`,
-  `mediaTarget`, `fileView`, `mediaLibrary`, `disco`, `stampedForward` (`server/src/*.test.ts`).
+  `mediaTarget`, `fileView`, `mediaLibrary`, `disco`, `stampedForward`, `mediaTus` (crear con 90 MB, 600 MB y 1 GB; 413 con un byte
+  más; dueño de la subida; `complete` por stream, repetido y vencido) (`server/src/*.test.ts`).
 - **APK:** `archivoDescargado`, `clipboardImage`, `zoomFromBubble`, `photoOrigin`, `visor`, `attachSelection`,
   `envioDeFotos`, `colaDeArchivosMotor`, `progresoDeSubida`, `mensajeSubido`, `uploadedVideoSource`, `secretMedia`,
   `voicePlayer`, `useVoiceNoteQueue`, `recordingWakeLock`, `gestoDeVoz`, `opcionesDeGrabacion`, `notaDeVozMotor`,

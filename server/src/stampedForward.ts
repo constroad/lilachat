@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { Types } from 'mongoose';
-import { MAX_BYTES_BY_KIND, isPortalUploadTicket } from '@lilachat/shared';
+import { isPortalUploadTicket } from '@lilachat/shared';
 import { ChatModel } from './chatModels.js';
 import { requireSession } from './requireSession.js';
 import { stampAskedOf } from './bots/stampAsked.js';
@@ -61,7 +61,9 @@ export async function forwardStamped(input: ForwardInput, fetcher: ForwardFetch 
   return fetcher(body.target, form);
 }
 
-const upload = multer({ storage: multer.memoryStorage(), defParamCharset: 'utf8', limits: { fileSize: MAX_BYTES_BY_KIND.video } });
+/** A camera shot (60 s of video at most) in memory, for Portal's tickets of 50 MB: the old video ceiling covers it. */
+const FORWARD_MAX_BYTES = 90 * 1024 * 1024;
+const upload = multer({ storage: multer.memoryStorage(), defParamCharset: 'utf8', limits: { fileSize: FORWARD_MAX_BYTES } });
 
 /** `POST /api/stamped-forward`: the phone's one upload of a stamped shot bound for Portal. */
 export function buildStampedForwardRouter(): Router {

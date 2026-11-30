@@ -11,6 +11,8 @@ import { buildHttpAuthClient, type AuthClient } from './authClient.js';
 import { buildAuthRouter } from './authRoutes.js';
 import { buildChatRouter } from './chatRoutes.js';
 import { buildMediaRouter } from './mediaRoutes.js';
+import { buildResumableUploads } from './mediaTus.js';
+import { RESUMABLE_UPLOAD_PATH } from '@lilachat/shared';
 import { buildMediaLibraryRouter } from './mediaLibraryRoutes.js';
 import { buildEventRouter } from './eventRoutes.js';
 import { buildPendientesRouter } from './pendientesRoutes.js';
@@ -115,6 +117,8 @@ export type AppDeps = {
   /** The minimum app build (LilaStore): below it, 426 (`minimumVersion.ts`). Without it, nothing is checked. */
   minimumBuild?: MinimumSource;
   /** In tests: the GIF converter and the media reader of the animated stickers (`animatedStickerRoutes.ts`). */
+  /** Where the resumable pieces of chat files wait (`mediaTus.ts`); tests pass a folder of their own. */
+  uploadDirectory?: string;
   animatedStickers?: { convert?: GifConverter; fetchMedia?: MediaFetcher; fromVideo?: VideoStickerConverter; cutSound?: StickerSoundCutter; makeVideo?: StickerVideoMaker; readBytes?: (url: string) => Promise<Buffer | null>; speak?: StickerVoiceSpeaker };
 };
 
@@ -190,8 +194,11 @@ export function buildApp(deps: AppDeps = {}): Express {
   app.use('/api/chats', buildChatRouter(deps.mediaUploader));
   // José 12/11: the new camera's shots bound for a Portal ticket are stamped here first.
   app.use('/api/stamped-forward', buildStampedForwardRouter());
+  // Chat files in resumable pieces (José 30/11), before the other media routes.
+  const resumableUploads = buildResumableUploads({ directory: deps.uploadDirectory });
+  app.use(RESUMABLE_UPLOAD_PATH, resumableUploads.router);
   app.use('/api/media', buildMediaLibraryRouter());
-  app.use('/api/media', buildMediaRouter(deps.mediaUploader));
+  app.use('/api/media', buildMediaRouter(deps.mediaUploader, resumableUploads));
   app.use('/api/gifs', buildGifRouter({ apiKey: deps.giphy?.apiKey ?? process.env.GIPHY_API_KEY, fetchers: deps.giphy?.fetchers, uploader: deps.mediaUploader }));
   app.use('/api/agenda', buildRecordatoriosDeGrupoRouter(deps.mediaUploader));
   app.use('/api/agenda', buildPendientesRouter());

@@ -1,5 +1,5 @@
 import multer from 'multer';
-import { MAX_BYTES_BY_KIND, validateMedia } from '@lilachat/shared';
+import { validateMedia } from '@lilachat/shared';
 import type { MediaUploader } from './mediaClient.js';
 import { shrinkPhotoBuffer } from './photoShrink.js';
 
@@ -8,9 +8,12 @@ import { shrinkPhotoBuffer } from './photoShrink.js';
  * con techo propio: es una imagen, no un archivo cualquiera, y este server
  * puede correr en un release de solo lectura.
  */
+/** A round photo is shrunk before it is kept: anything bigger is not a profile photo. */
+const AVATAR_MAX_BYTES = 25 * 1024 * 1024;
+
 export const multerDeAvatar = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_BYTES_BY_KIND.image },
+  limits: { fileSize: AVATAR_MAX_BYTES },
 });
 
 export type FotoSubida = { ok: true; url: string; mediaId: string } | { ok: false; status: number; message: string };

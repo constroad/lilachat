@@ -9,20 +9,16 @@
 export type MediaKind = 'image' | 'video' | 'audio' | 'file';
 
 /**
- * Techos por tipo. El de imagen es alto A PROPÓSITO: la queja más repetida
- * contra WhatsApp es que recomprime las fotos, y acá se guarda el original.
- * lila igual tiene su propio techo (100 MB fuera de la raíz `drive`), así que
- * estos números son el contrato que el usuario ve, no la única defensa.
+ * The one ceiling per file a person sends in a chat — photo, video, voice note
+ * or document, in an individual chat, a group or a channel alike. App, web and
+ * server read THIS number (José 30/11: Aracely's 90 MB video was refused by the
+ * old per-kind ceilings, 90 MB for a video, while a picked file should go).
+ *
+ * The bytes travel in resumable pieces (`resumableUpload.ts`, tus 1.0.0 against
+ * `@tus/server`), so no single request comes near Cloudflare's 100 MB body limit;
+ * the ceiling is set by the phone's copy and the server's disk, not by HTTP.
  */
-export const MAX_BYTES_BY_KIND: Record<MediaKind, number> = {
-  image: 25 * 1024 * 1024,
-  video: 90 * 1024 * 1024,
-  // Una nota de voz es chica —minutos de m4a entran en pocos MB— y el techo
-  // bajo es una defensa: una grabación que se quedó corriendo en un bolsillo
-  // no puede convertirse en una subida de 90 MB.
-  audio: 25 * 1024 * 1024,
-  file: 90 * 1024 * 1024,
-};
+export const MAX_UPLOAD_BYTES = 1024 * 1024 * 1024;
 
 /**
  * Upload timeout ceiling (web, app, and the server→lila hop): one shared
@@ -52,17 +48,17 @@ export function resolveMediaKind(mimeType: string): MediaKind {
 
 export type MediaValidation = { ok: true; kind: MediaKind } | { ok: false; reason: string };
 
+/** Whether a file of this size may go up at all; the reason names both sizes. */
+export function uploadSizeProblem(sizeBytes: number, maxBytes: number = MAX_UPLOAD_BYTES): string | null {
+  const size = Number(sizeBytes);
+  if (!Number.isFinite(size) || size <= 0) return 'El archivo está vacío.';
+  if (size > maxBytes) return `Ese archivo pesa ${formatBytes(size)} y el máximo por archivo es ${formatBytes(maxBytes)}.`;
+  return null;
+}
+
 export function validateMedia(params: { mimeType: string; sizeBytes: number }): MediaValidation {
-  const size = Number(params.sizeBytes);
-  if (!Number.isFinite(size) || size <= 0) {
-    return { ok: false, reason: 'El archivo está vacío.' };
-  }
-  const kind = resolveMediaKind(params.mimeType);
-  const max = MAX_BYTES_BY_KIND[kind];
-  if (size > max) {
-    return { ok: false, reason: `Ese archivo pesa más de ${formatBytes(max)}.` };
-  }
-  return { ok: true, kind };
+  const problem = uploadSizeProblem(params.sizeBytes);
+  return problem ? { ok: false, reason: problem } : { ok: true, kind: resolveMediaKind(params.mimeType) };
 }
 
 export function formatBytes(bytes: number): string {

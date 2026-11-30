@@ -15,6 +15,7 @@ import type { ServerMessage } from './socketClient';
 import { alConectar } from './socketClient';
 import { valeAvisarProgreso } from './progresoDeSubida';
 import { shrinkPhotoFile } from './shrinkPhoto';
+import { forgetAllResumableUploads, phoneResumeStore } from './resumableUploads';
 
 /**
  * La cola de FOTOS, ARCHIVOS y NOTAS DE VOZ, persistida (FL8).
@@ -232,6 +233,8 @@ async function knownSize(uri: string, reported: number): Promise<number> {
 async function sacar(clientKey: string, opciones: { confirmado?: boolean } = {}): Promise<void> {
   const archivo = cola.find((uno) => uno.clientKey === clientKey);
   cola = cola.filter((uno) => uno.clientKey !== clientKey);
+  // Sent or discarded: the address of its unfinished upload is no use; the server lets the pieces expire.
+  await phoneResumeStore.forget(clientKey);
   // Lo que subió conserva su copia para la burbuja; lo descartado, no.
   if (archivo && opciones.confirmado && keepsLocalCopy(archivo)) copiasConfirmadas.set(clientKey, archivo.uri);
   else if (archivo && !archivo.preparando) await FileSystem.deleteAsync(archivo.uri, { idempotent: true }).catch(() => undefined);
@@ -345,5 +348,6 @@ export async function olvidarArchivos(): Promise<void> {
   reintento = null;
   avisar();
   await AsyncStorage.removeItem(CLAVE).catch(() => undefined);
+  await forgetAllResumableUploads();
   await FileSystem.deleteAsync(CARPETA, { idempotent: true }).catch(() => undefined);
 }

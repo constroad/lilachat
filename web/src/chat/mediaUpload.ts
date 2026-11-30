@@ -1,71 +1,46 @@
-import { messageTargetFields, stampFieldsOf, UPLOAD_TIMEOUT_MS, validateMedia } from '@lilachat/shared';
+import { isRetryableUploadStatus, memoryResumeStore, sendChatFile, UPLOAD_TIMEOUT_MS, validateMedia, xhrTransport, type XhrLike } from '@lilachat/shared';
 import { stampOfFile } from './camera/shotStamp';
 import type { DatosDeSubida, ResultadoDeSubida } from './colaDeArchivos';
 import type { ChatMessage } from './types';
 
 /**
- * Subir una foto o un archivo desde la web.
+ * A photo or a file from the web.
  *
- * **La MISMA validación que corre el server** (`validateMedia`, compartida): si
- * el navegador aceptara algo que el server rechaza, la persona espera a que
- * suban 20 MB para que muera al llegar. Se corta antes de tocar la red.
+ * **The SAME check the server runs** (`validateMedia`, shared): if the browser
+ * took something the server refuses, the person would wait for it to go up and
+ * see it die on arrival. It stops before touching the network.
  *
- * Por `XMLHttpRequest` y no `fetch` (auditoría 19/10): es lo único del
- * navegador que avisa el progreso de una SUBIDA, y la burbuja dibuja su anillo
- * con eso. La clave viene de la cola: una por archivo, así un reintento no
- * duplica el mensaje. El server responde con el mensaje confirmado.
+ * In resumable pieces (José 30/11, `shared/src/resumableUpload.ts`): a big
+ * video goes up as `Blob` slices, never read whole, with progress; a cut is
+ * resumed from where the server stopped. The key comes from the queue, one per
+ * file, so a retry neither duplicates the message nor starts from zero while
+ * the tab lives. The server answers the confirmed message.
  */
+const resumeStore = memoryResumeStore();
+
 export function subirArchivo(datos: DatosDeSubida & { jwt: string; mime: string }): Promise<ResultadoDeSubida> {
   const veredicto = validateMedia({ mimeType: datos.mime, sizeBytes: datos.archivo.size });
   if (!veredicto.ok) return Promise.resolve({ ok: false, message: veredicto.reason, reintentable: false });
-  return new Promise((resolver) => {
-    const pedido = new XMLHttpRequest();
-    pedido.open('POST', '/api/media');
-    pedido.timeout = UPLOAD_TIMEOUT_MS;
-    pedido.setRequestHeader('Authorization', `Bearer ${datos.jwt}`);
-    pedido.upload.onprogress = (evento) => evento.lengthComputable && datos.onProgreso(evento.loaded / evento.total);
-    pedido.onload = () => resolver(leerRespuesta(pedido.status, pedido.responseText));
-    // Sin red NO se dice «rechazado»: son cosas distintas.
-    pedido.onerror = () => resolver({ ok: false, message: 'Sin conexión. Revisa tu internet.', reintentable: true });
-    // José 20/11: without this, a large video on a slow network sat there
-    // showing neither a progress bar nor an error, because nothing cut the wait.
-    pedido.ontimeout = () => resolver({ ok: false, message: 'La subida tardó demasiado. Inténtalo de nuevo.', reintentable: true });
-    pedido.send(cuerpoDe(datos));
-  });
-}
-
-function cuerpoDe(datos: DatosDeSubida & { mime: string }): FormData {
-  const cuerpo = new FormData();
-  cuerpo.append('chatId', datos.chatId);
-  cuerpo.append('clientKey', datos.clientKey);
-  if (datos.caption) cuerpo.append('caption', datos.caption);
-  if (datos.width && datos.height) {
-    cuerpo.append('width', String(datos.width));
-    cuerpo.append('height', String(datos.height));
-  }
-  if (datos.durationMs) cuerpo.append('durationMs', String(datos.durationMs));
-  // Separada por comas: es lo que lee el server (`ondaValida`), igual que la app.
-  if (datos.onda?.length) cuerpo.append('onda', datos.onda.join(','));
-  if (datos.albumId) cuerpo.append('albumId', datos.albumId);
-  for (const [field, value] of messageTargetFields(datos.target ?? {})) cuerpo.append(field, value);
+  const transport = xhrTransport({ create: () => new XMLHttpRequest() as unknown as XhrLike, readChunk: (range) => datos.archivo.slice(range.start, range.end), timeoutMs: UPLOAD_TIMEOUT_MS });
   // A shot of Lilachat's camera carries its stamp (José 13/11): the server burns it once, as from the APK.
   const stamp = datos.archivo instanceof File ? stampOfFile(datos.archivo) : undefined;
-  for (const [field, value] of Object.entries(stampFieldsOf(stamp))) cuerpo.append(field, value);
-  cuerpo.append('file', new File([datos.archivo], datos.nombre, { type: datos.mime }));
-  return cuerpo;
+  const fields = { chatId: datos.chatId, clientKey: datos.clientKey, fileName: datos.nombre, mimeType: datos.mime, caption: datos.caption, width: datos.width, height: datos.height, durationMs: datos.durationMs, onda: datos.onda, albumId: datos.albumId, target: datos.target, stamp };
+  return sendChatFile({ origin: '', token: datos.jwt, transport, store: resumeStore }, { size: datos.archivo.size, fields }, datos.onProgreso).then((sent) =>
+    sent.kind === 'failed' ? { ok: false, message: sent.reason, reintentable: sent.retryable } : leerRespuesta(sent.status, sent.text)
+  );
 }
 
-/** El 503 es «no pude preguntar» y el 502 «me dijeron que no»: solo el primero se reintenta. */
+/** A cut or a busy server comes back later (503, 502, 504…); 413, 403 or 400 is this file. */
 export function leerRespuesta(status: number, texto: string): ResultadoDeSubida {
   let datos: Record<string, unknown> = {};
   try {
     datos = JSON.parse(texto) as Record<string, unknown>;
   } catch {
-    // Una respuesta sin JSON se trata por su status.
+    // An answer without JSON is read by its status.
   }
   if (status >= 200 && status < 300) {
     const mensaje = datos.message as ChatMessage | undefined;
     return { ok: true, mensaje: mensaje && typeof mensaje === 'object' && typeof mensaje.seq === 'number' ? mensaje : undefined };
   }
-  return { ok: false, message: typeof datos.message === 'string' ? datos.message : 'No se pudo subir el archivo.', reintentable: status === 503 || status === 0 };
+  return { ok: false, message: typeof datos.message === 'string' ? datos.message : 'No se pudo subir el archivo.', reintentable: isRetryableUploadStatus(status) || status === 0 };
 }

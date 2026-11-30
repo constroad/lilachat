@@ -12,67 +12,61 @@ describe('leerRespuesta', () => {
     expect(leerRespuesta(200, '{}')).toEqual({ ok: true, mensaje: undefined });
   });
 
-  it('503 se reintenta; 413 y 502 no; el motivo del server viaja', () => {
+  it('a busy server or a proxy is retried, like the app; 413 is not; the server reason travels', () => {
     expect(leerRespuesta(503, '{"message":"Ahora no"}')).toEqual({ ok: false, message: 'Ahora no', reintentable: true });
-    expect(leerRespuesta(413, '{"message":"Pesa más de 25 MB"}')).toEqual({ ok: false, message: 'Pesa más de 25 MB', reintentable: false });
-    expect(leerRespuesta(502, 'no json')).toEqual({ ok: false, message: 'No se pudo subir el archivo.', reintentable: false });
+    expect(leerRespuesta(413, '{"message":"Ese archivo pesa 2.0 GB y el máximo por archivo es 1.0 GB."}')).toEqual({ ok: false, message: 'Ese archivo pesa 2.0 GB y el máximo por archivo es 1.0 GB.', reintentable: false });
+    expect(leerRespuesta(502, 'no json')).toEqual({ ok: false, message: 'No se pudo subir el archivo.', reintentable: true });
   });
 });
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** Un XHR de mentira: guarda lo que se mandó y contesta 201. */
-function xhrFalso(enviados: FormData[], cabeceras: Record<string, string>) {
+type Sent = { method: string; url: string; headers: Record<string, string>; body: unknown; timeout: number };
+
+/** A fake XHR speaking tus and the complete step: it records what was sent and answers like the server. */
+function tusXhr(sent: Sent[], options: { hang?: boolean } = {}) {
+  let offset = 0;
   return class {
-    upload = { onprogress: null as null | ((evento: { lengthComputable: boolean; loaded: number; total: number }) => void) };
+    upload = { onprogress: null as null | ((event: { loaded: number }) => void) };
     status = 0;
     responseText = '';
     timeout = 0;
+    private call: Sent = { method: '', url: '', headers: {}, body: undefined, timeout: 0 };
+    private answer: Record<string, string> = {};
     onload: null | (() => void) = null;
     onerror: null | (() => void) = null;
     ontimeout: null | (() => void) = null;
-    open() {}
-    setRequestHeader(nombre: string, valor: string) {
-      cabeceras[nombre] = valor;
+    open(method: string, url: string) {
+      this.call = { method, url, headers: {}, body: undefined, timeout: 0 };
     }
-    send(cuerpo: FormData) {
-      enviados.push(cuerpo);
-      this.upload.onprogress?.({ lengthComputable: true, loaded: 5, total: 10 });
-      this.status = 201;
-      this.responseText = '{}';
+    setRequestHeader(name: string, value: string) {
+      this.call.headers[name] = value;
+    }
+    getResponseHeader(name: string) {
+      return this.answer[name.toLowerCase()] ?? null;
+    }
+    send(body: unknown) {
+      sent.push({ ...this.call, body, timeout: this.timeout });
+      if (options.hang) return this.ontimeout?.();
+      if (this.call.url.endsWith('/complete')) [this.status, this.responseText] = [201, '{"message":{"seq":9}}'];
+      else if (this.call.method === 'POST') [this.status, this.answer] = [201, { location: '/api/media/tus/up1' }];
+      else {
+        offset += (body as Blob).size;
+        this.upload.onprogress?.({ loaded: (body as Blob).size / 2 });
+        [this.status, this.answer] = [204, { 'upload-offset': String(offset) }];
+      }
       this.onload?.();
     }
   };
 }
 
-/** A fake XHR that never answers — only its `ontimeout` ever fires, like a stalled upload. */
-function xhrQueCuelga(enviados: FormData[], instancias: { timeout: number }[]) {
-  return class {
-    upload = { onprogress: null as null | ((evento: { lengthComputable: boolean; loaded: number; total: number }) => void) };
-    status = 0;
-    responseText = '';
-    timeout = 0;
-    onload: null | (() => void) = null;
-    onerror: null | (() => void) = null;
-    ontimeout: null | (() => void) = null;
-    constructor() {
-      instancias.push(this);
-    }
-    open() {}
-    setRequestHeader() {}
-    send(cuerpo: FormData) {
-      enviados.push(cuerpo);
-      this.ontimeout?.();
-    }
-  };
-}
+const bodyOf = (call: Sent) => JSON.parse(call.body as string) as Record<string, string>;
 
-/** Lo que manda la web tiene que ser lo que el server lee (`server/src/mediaRoutes.ts`). */
+/** What the web sends has to be what the server reads (`server/src/mediaPublish.ts`). */
 describe('subirArchivo', () => {
-  it('manda la clave de la cola, pie, medidas, duración y la onda separada por comas, y avisa el progreso', async () => {
-    const enviados: FormData[] = [];
-    const cabeceras: Record<string, string> = {};
-    vi.stubGlobal('XMLHttpRequest', xhrFalso(enviados, cabeceras));
+  it('sends the file in pieces, then the queue key, caption, shape, duration and the onda; reports the progress', async () => {
+    const sent: Sent[] = [];
+    vi.stubGlobal('XMLHttpRequest', tusXhr(sent));
     const progreso: number[] = [];
 
     const resultado = await subirArchivo({
@@ -80,7 +74,7 @@ describe('subirArchivo', () => {
       mime: 'audio/webm',
       chatId: 'c1',
       clientKey: 'clave-1',
-      archivo: new File(['abc'], 'nota.webm', { type: 'audio/webm' }),
+      archivo: new File(['abcd'], 'nota.webm', { type: 'audio/webm' }),
       nombre: 'nota.webm',
       caption: ' hola ',
       width: 800,
@@ -90,43 +84,31 @@ describe('subirArchivo', () => {
       onProgreso: (razon) => progreso.push(razon),
     });
 
-    expect(resultado).toEqual({ ok: true, mensaje: undefined });
-    const datos = enviados[0]!;
-    expect(datos.get('clientKey')).toBe('clave-1');
-    expect(datos.get('caption')).toBe(' hola ');
-    expect([datos.get('width'), datos.get('height'), datos.get('durationMs')]).toEqual(['800', '600', '4200']);
-    expect(datos.get('onda')).toBe('10,50,90');
-    expect(cabeceras.Authorization).toBe('Bearer j');
-    expect(progreso).toEqual([0.5]);
+    expect(resultado).toMatchObject({ ok: true, mensaje: { seq: 9 } });
+    expect(sent.map((call) => `${call.method} ${call.url}`)).toEqual(['POST /api/media/tus', 'PATCH /api/media/tus/up1', 'POST /api/media/complete']);
+    expect(sent[0]!.headers).toMatchObject({ Authorization: 'Bearer j', 'Upload-Length': '4' });
+    expect(bodyOf(sent[2]!)).toEqual({ chatId: 'c1', clientKey: 'clave-1', fileName: 'nota.webm', mimeType: 'audio/webm', caption: ' hola ', width: '800', height: '600', durationMs: '4200', onda: '10,50,90', uploadId: 'up1' });
+    expect(progreso).toEqual([0.5, 1, 1]);
   });
 
-  it('José 20/11: un video que se cuelga avisa en vez de quedarse sin decir nada', async () => {
-    const enviados: FormData[] = [];
-    const instancias: { timeout: number }[] = [];
-    vi.stubGlobal('XMLHttpRequest', xhrQueCuelga(enviados, instancias));
+  it('José 20/11: a stalled upload says so instead of staying silent, with the shared ceiling', async () => {
+    const sent: Sent[] = [];
+    vi.stubGlobal('XMLHttpRequest', tusXhr(sent, { hang: true }));
 
-    const result = await subirArchivo({
-      jwt: 'j',
-      mime: 'video/mp4',
-      chatId: 'c1',
-      clientKey: 'k',
-      archivo: new File(['abc'], 'video.mp4', { type: 'video/mp4' }),
-      nombre: 'video.mp4',
-      onProgreso: () => undefined,
-    });
+    const result = await subirArchivo({ jwt: 'j', mime: 'video/mp4', chatId: 'c1', clientKey: 'k', archivo: new File(['abc'], 'video.mp4', { type: 'video/mp4' }), nombre: 'video.mp4', onProgreso: () => undefined });
 
-    expect(result).toEqual({ ok: false, message: 'La subida tardó demasiado. Inténtalo de nuevo.', reintentable: true });
-    expect(instancias[0]!.timeout).toBe(UPLOAD_TIMEOUT_MS);
+    expect(result).toEqual({ ok: false, message: 'Sin conexión. Se reintenta solo.', reintentable: true });
+    expect(sent[0]!.timeout).toBe(UPLOAD_TIMEOUT_MS);
   });
 
   it('un archivo vacío no sale: lo corta la misma validación del server', async () => {
-    const enviados: FormData[] = [];
-    vi.stubGlobal('XMLHttpRequest', xhrFalso(enviados, {}));
+    const sent: Sent[] = [];
+    vi.stubGlobal('XMLHttpRequest', tusXhr(sent));
 
     const resultado = await subirArchivo({ jwt: 'j', mime: 'text/plain', chatId: 'c1', clientKey: 'k', archivo: new File([], 'vacio.txt', { type: 'text/plain' }), nombre: 'vacio.txt', onProgreso: () => undefined });
 
     expect(resultado).toMatchObject({ ok: false, reintentable: false });
-    expect(enviados).toHaveLength(0);
+    expect(sent).toHaveLength(0);
   });
 });
 
@@ -134,17 +116,18 @@ describe('subirArchivo', () => {
 describe('subirArchivo con el sello de la cámara', () => {
   it('a shot of the camera sends its stamp; a picked file sends none', async () => {
     const { withStamp } = await import('./camera/shotStamp');
-    const enviados: FormData[] = [];
-    vi.stubGlobal('XMLHttpRequest', xhrFalso(enviados, {}));
+    const sent: Sent[] = [];
+    vi.stubGlobal('XMLHttpRequest', tusXhr(sent));
     const base = { jwt: 'j', mime: 'image/jpeg', chatId: 'c1', nombre: 'foto.jpg', onProgreso: () => undefined };
     const shot = withStamp(new File(['abc'], 'foto.jpg', { type: 'image/jpeg' }), { timemark: true, point: null, logo: true, takenAt: '2026-11-13T15:00:00.000Z' });
 
     await subirArchivo({ ...base, clientKey: 'k1', archivo: shot });
     await subirArchivo({ ...base, clientKey: 'k2', archivo: new File(['abc'], 'foto.jpg', { type: 'image/jpeg' }) });
 
-    expect(enviados[0]!.get('stamp')).toBeTruthy();
-    expect(enviados[0]!.get('logo')).toBe('1');
-    expect(enviados[0]!.get('takenAt')).toBe('2026-11-13T15:00:00.000Z');
-    expect(enviados[1]!.get('stamp')).toBeNull();
+    const [stamped, plain] = sent.filter((call) => call.url.endsWith('/complete')).map(bodyOf);
+    expect(stamped!.stamp).toBeTruthy();
+    expect(stamped!.logo).toBe('1');
+    expect(stamped!.takenAt).toBe('2026-11-13T15:00:00.000Z');
+    expect(plain!.stamp).toBeUndefined();
   });
 });

@@ -1,3 +1,4 @@
+import { openAsBlob } from 'node:fs';
 import jwt from 'jsonwebtoken';
 import { buildMediaPath, buildStorageName, UPLOAD_TIMEOUT_MS, type MediaKind } from '@lilachat/shared';
 import { MEDIA_PREFIX, ownMediaBase, readOwnMedia } from './mediaDisk.js';
@@ -45,68 +46,56 @@ function credentials(): { base: string; secret: string } | null {
   return base && secret ? { base, secret } : null;
 }
 
+export type UploadTarget = { chatId: string; fileName: string; mimeType: string; kind: MediaKind };
+export type FileUpload = UploadTarget & { filePath: string; sizeBytes: number };
+
 export interface MediaUploader {
-  upload(params: {
-    chatId: string;
-    fileName: string;
-    mimeType: string;
-    kind: MediaKind;
-    bytes: Buffer;
-  }): Promise<UploadOutcome>;
+  upload(params: UploadTarget & { bytes: Buffer }): Promise<UploadOutcome>;
+  /** A file already on disk (a finished resumable upload), streamed: never read whole into memory. */
+  uploadFile?(params: FileUpload): Promise<UploadOutcome>;
+}
+
+/** lila keeps at most this per file outside its `drive` root (`tus-upload.service.ts`, MAX_ORDERS_BYTES). */
+const LILA_CHAT_MAX_BYTES = 100 * 1024 * 1024;
+
+async function sendToLila(params: UploadTarget, file: Blob): Promise<UploadOutcome> {
+  const creds = credentials();
+  if (!creds) return { ok: false, codigo: 'sin_configurar' };
+  const token = jwt.sign({ companyId: COMPANY_ID, userId: 'lilachat', role: 'admin' }, creds.secret, { expiresIn: '10m' });
+  const storageName = buildStorageName(params.fileName, params.kind, new Date());
+  const form = new FormData();
+  form.append('path', buildMediaPath(params.chatId));
+  form.append('file', file, storageName);
+  try {
+    const response = await fetch(`${creds.base}/api/drive/files`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form, signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS) });
+    const payload = (await response.json().catch(() => null)) as { data?: Record<string, unknown>; message?: string } | null;
+    if (!response.ok || !payload?.data) return { ok: false, codigo: 'rechazado', message: payload?.message };
+    return { ok: true, media: lilaMedia(payload.data, file.size, storageName) };
+  } catch {
+    // A timeout or the network is NOT a refusal of the file: the caller has to
+    // tell them apart, to retry instead of dropping the photo.
+    return { ok: false, codigo: 'sin_respuesta' };
+  }
+}
+
+function lilaMedia(data: Record<string, unknown>, sizeBytes: number, storageName: string): UploadedMedia {
+  return {
+    url: String(data.url ?? ''),
+    thumbnailUrl: typeof data.thumbnailUrl === 'string' ? data.thumbnailUrl : undefined,
+    thumbnailStatus: typeof data.thumbnailStatus === 'string' ? data.thumbnailStatus : undefined,
+    streamUrl: typeof data.streamUrl === 'string' ? data.streamUrl : undefined,
+    sizeBytes: Number(data.size ?? sizeBytes),
+    storageName,
+  };
 }
 
 export function buildLilaUploader(): MediaUploader {
   return {
-    async upload(params) {
-      const creds = credentials();
-      if (!creds) return { ok: false, codigo: 'sin_configurar' };
-
-      const token = jwt.sign({ companyId: COMPANY_ID, userId: 'lilachat', role: 'admin' }, creds.secret, {
-        expiresIn: '10m',
-      });
-      const storageName = buildStorageName(params.fileName, params.kind, new Date());
-
-      const form = new FormData();
-      form.append('path', buildMediaPath(params.chatId));
-      form.append(
-        'file',
-        new Blob([new Uint8Array(params.bytes)], { type: params.mimeType }),
-        storageName
-      );
-
-      try {
-        const response = await fetch(`${creds.base}/api/drive/files`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: form,
-          signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
-        });
-        const payload = (await response.json().catch(() => null)) as {
-          data?: Record<string, unknown>;
-          message?: string;
-        } | null;
-
-        if (!response.ok || !payload?.data) {
-          return { ok: false, codigo: 'rechazado', message: payload?.message };
-        }
-        const data = payload.data;
-        return {
-          ok: true,
-          media: {
-            url: String(data.url ?? ''),
-            thumbnailUrl: typeof data.thumbnailUrl === 'string' ? data.thumbnailUrl : undefined,
-            thumbnailStatus:
-              typeof data.thumbnailStatus === 'string' ? data.thumbnailStatus : undefined,
-            streamUrl: typeof data.streamUrl === 'string' ? data.streamUrl : undefined,
-            sizeBytes: Number(data.size ?? params.bytes.length),
-            storageName,
-          },
-        };
-      } catch {
-        // Timeout o red: NO es un rechazo del archivo. Quien llama tiene que
-        // poder distinguirlo para reintentar en vez de descartar la foto.
-        return { ok: false, codigo: 'sin_respuesta' };
-      }
+    upload: (params) => sendToLila(params, new Blob([new Uint8Array(params.bytes)], { type: params.mimeType })),
+    async uploadFile(params) {
+      // Only while our own disk is missing: lila refuses more than this, so it is said here and not after the trip.
+      if (params.sizeBytes > LILA_CHAT_MAX_BYTES) return { ok: false, codigo: 'rechazado', message: 'El almacenamiento de respaldo no recibe archivos tan grandes.' };
+      return sendToLila(params, await openAsBlob(params.filePath, { type: params.mimeType }));
     },
   };
 }

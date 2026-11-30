@@ -130,3 +130,28 @@ describe('own media storage (pending 82)', () => {
     expect(ownMediaRelative('https://lila.example.com/files/a.png')).toBeNull();
   });
 });
+
+/** José 30/11: a finished resumable upload goes from its file to the disk, never whole in memory. */
+describe('a file already on disk', () => {
+  it('is streamed into the media disk with the same answer as the bytes', async () => {
+    const bytes = await png();
+    const source = path.join(root, 'pieces.png');
+    await writeFile(source, bytes);
+
+    const outcome = await buildLocalUploader({ disk: () => disk, fallback }).uploadFile!({ chatId: CHAT, fileName: 'grande.png', mimeType: 'image/png', kind: 'image', filePath: source, sizeBytes: bytes.length });
+
+    expect(outcome).toMatchObject({ ok: true, media: { thumbnailStatus: 'ready', sizeBytes: bytes.length } });
+    if (!outcome.ok) return;
+    expect(await readFile(path.join(root, outcome.media.url.replace('/media/', '')))).toEqual(bytes);
+  });
+
+  it('without the disk it goes to the fallback, read whole only when the fallback cannot take a file', async () => {
+    const source = path.join(root, 'small.bin');
+    await writeFile(source, Buffer.from('abc'));
+    const absent = new Disco(path.join(root, 'nowhere'), { marca: MEDIA_MARKER });
+
+    await buildLocalUploader({ disk: () => absent, fallback }).uploadFile!({ chatId: CHAT, fileName: 'a.bin', mimeType: 'application/octet-stream', kind: 'file', filePath: source, sizeBytes: 3 });
+
+    expect(fallback.upload).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'a.bin', bytes: Buffer.from('abc') }));
+  });
+});

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { documentTypeOf, DRIVE_DOCUMENT_MIME_TYPES, DRIVE_PASTE_EMPTY, DRIVE_QUEUED, DRIVE_UPLOAD_DONE, driveJobLabel, newFieldJob, watchFieldRun, type FieldJob, type FieldJobFile, type FieldRunWatch, DRIVE_VIDEO_SECONDS, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, OBSERVATION_VIDEO_SECONDS, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type EvidenceFile, type ManualPhotoUpload, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps, type AreaCreateRequest, type AreaEditRequest, type AreaRemoveRequest, stampFieldsOf, type GeoPoint, type ShotLabel, type TimemarkStampAsked } from '@lilachat/shared';
+import { documentTypeOf, DRIVE_DOCUMENT_MIME_TYPES, DRIVE_PASTE_EMPTY, DRIVE_QUEUED, DRIVE_UPLOAD_DONE, driveJobLabel, newFieldJob, watchFieldRun, type FieldJob, type FieldJobFile, type FieldRunWatch, DRIVE_VIDEO_SECONDS, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, OBSERVATION_VIDEO_SECONDS, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type EvidenceFile, type ManualPhotoUpload, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps, type AreaCreateRequest, type AreaEditRequest, type AreaRemoveRequest, stampFieldsOf, type GeoPoint, type ShotLabel, type TimemarkStampAsked, UNIT_VIDEO_CAMERA_TITLE, UNIT_VIDEO_SECONDS, unitVideoLengthRefusal } from '@lilachat/shared';
 import * as FileSystem from 'expo-file-system/legacy';
 import { submitAppForm } from '../../chat/commands/commandsApi';
 import { openCamera, type CapturedShot } from '../../chat/camara/cameraRequests';
@@ -270,3 +270,31 @@ export const observationWriteDeps = (to: Omit<UploadTarget, 'onDone'>, request: 
   send: (upload, file, clientUploadId) => sendToDrive(upload, file, clientUploadId, () => undefined, { jwt: to.target.jwt, chatId: to.chatId }),
 });
 
+/** A unit's optional video as it leaves the screen: the file to keep, and the moment it was taken (Portal's `at`). */
+export type CapturedUnitVideo = { file: CapturedEvidence['file']; takenAt: string };
+const NOT_A_VIDEO = 'Elige un video.';
+
+/**
+ * A unit's optional video (José 30/11) from the new camera with its stamp, or from the gallery as it is
+ * (Portal stamps nothing on a video; the server burns the camera's). Up to 60 s. Null when the person cancels.
+ */
+export async function captureUnitVideo(from: 'camera' | 'gallery'): Promise<CapturedUnitVideo | { message: string } | null> {
+  const ready = from === 'camera' ? await recordedUnitVideo() : await pickedUnitVideo();
+  if (!ready || 'message' in ready) return ready;
+  if (!ready.facts.mime.startsWith('video/')) return { message: NOT_A_VIDEO };
+  const tooLong = unitVideoLengthRefusal(ready.facts.seconds);
+  if (tooLong) return { message: tooLong };
+  return { file: { key: Crypto.randomUUID(), ...ready }, takenAt: ready.source.stamp?.takenAt ?? new Date().toISOString() };
+}
+
+async function recordedUnitVideo(): Promise<{ source: DriveFile; facts: DriveFileFacts } | { message: string } | null> {
+  const shot = await openCamera({ title: UNIT_VIDEO_CAMERA_TITLE, video: { maxSeconds: UNIT_VIDEO_SECONDS, first: true } });
+  if (shot === 'denied') return { message: CAMERA_DENIED };
+  return shot ? preparedShot(shot) : null;
+}
+
+async function pickedUnitVideo(): Promise<{ source: DriveFile; facts: DriveFileFacts } | null> {
+  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], quality: 1 });
+  const asset = picked.canceled ? null : picked.assets[0];
+  return asset ? prepared(asset) : null;
+}

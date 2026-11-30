@@ -14,6 +14,7 @@ import { ReportUnitsWeb } from './ReportUnitsWeb';
 import { UnitAlbumDialog } from './UnitAlbumDialog';
 import type { useFieldDocument } from './useFieldDocument';
 import { useWorkStreets } from './useWorkStreets';
+import { useUnitVideosWeb, type UnitVideoTarget } from './useUnitVideosWeb';
 
 /**
  * What the report's page and the units panel beside Portal's editor (José 30/11) share: the unit
@@ -49,9 +50,10 @@ function useUnitAlbum(items: DocumentSection | undefined) {
 }
 
 /** The open section (`items`), the review of a unit over it, and the viewer above both. `sendUnitAlbum` reloads the document. */
-export function useUnitsFlow(report: FieldDocument | null, items: DocumentSection | undefined, actions: Actions) {
+export function useUnitsFlow(report: FieldDocument | null, items: DocumentSection | undefined, actions: Actions, to?: UnitVideoTarget) {
   const files = usePortalFileViewer();
   const confirm = useConfirm();
+  const videos = useUnitVideosWeb({ report, to, removePhoto: actions.removePhoto, reload: actions.reload, ask: confirm.ask, openFile: files.open });
   const album = useUnitAlbum(items);
   const queue = useUnitsQueue(actions.setUnloadOrder, album.tell);
   const block = album.item && items?.kind === 'repeat' ? finishBlockOf(unloadQueueOf(items, report?.unloadOrder), album.item.id) : null;
@@ -77,7 +79,7 @@ export function useUnitsFlow(report: FieldDocument | null, items: DocumentSectio
       <FloatingNotice text={album.notice} done testId="aviso-album" />
     </>
   );
-  return { viewPhoto, onAlbum: album.open, queue, layer };
+  return { viewPhoto, onAlbum: album.open, queue, layer, videos };
 }
 
 type UnitsFlow = ReturnType<typeof useUnitsFlow>;
@@ -86,7 +88,7 @@ type UnitsFlow = ReturnType<typeof useUnitsFlow>;
 export function ReportUnitsLive({ section, report, flow, onOpen }: { section: RepeatSection; report: FieldDocument; flow: UnitsFlow; onOpen: Actions['openSection'] }) {
   const { queue } = flow;
   const onReorder = report.status === 'published' || !report.id ? undefined : queue.reorder;
-  return <ReportUnitsWeb section={section} onOpen={onOpen} onView={flow.viewPhoto} onAlbum={flow.onAlbum} order={report.unloadOrder} onReorder={onReorder} selectedId={queue.selectedId} onSelect={queue.select} />;
+  return <ReportUnitsWeb section={section} onOpen={onOpen} onView={flow.viewPhoto} onAlbum={flow.onAlbum} order={report.unloadOrder} onReorder={onReorder} selectedId={queue.selectedId} onSelect={queue.select} videos={flow.videos} />;
 }
 
 /** A section's form of Portal's app, with the work map's streets and the place's conditions when it asks for them. */

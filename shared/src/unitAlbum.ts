@@ -2,6 +2,7 @@ import type { FormSection, RepeatItem } from './fieldDocument.js';
 import type { ViewableFile } from './fileViewer.js';
 import { sectionPhotos } from './reportSaves.js';
 import { EXTRA_PHOTO_KIND, placementOf, unitStateOf, unitTitleOf } from './reportUnits.js';
+import { UNIT_VIDEO_MIME, unitVideosOf, type UnitVideo } from './unitVideos.js';
 
 /**
  * «Terminar unidad» of a control de pista (José 19/11, spec INFORMES-DESDE-LILACHAT §24): the
@@ -9,7 +10,10 @@ import { EXTRA_PHOTO_KIND, placementOf, unitStateOf, unitTitleOf } from './repor
  * them. Portal's tool `enviar_fotos_de_unidad` takes the photo urls as the document gives them.
  * PURE: the APK and the web draw from here.
  */
-export type AlbumPhoto = { url: string; thumbUrl: string; label: string; hour: string };
+/** `video`: one of the unit's optional videos (José 30/11): it goes in the same send, unchecked until the person checks it. */
+export type AlbumPhoto = { url: string; thumbUrl: string; label: string; hour: string; video?: true };
+/** What the selection holds, said apart: «2 fotos y 1 video». */
+export type AlbumCount = { photos: number; videos: number };
 export type AlbumCta = { label: string; sentNote?: string };
 /** What the review sends: the album in its order, without what the person unchecked or what did not open. */
 export type AlbumMarks = { unchecked: ReadonlySet<string>; broken: ReadonlySet<string> };
@@ -47,20 +51,47 @@ const rankOf = (section: FormSection): number => {
   return at < 0 ? CAPTURE_ORDER.length : at;
 };
 
-/** The unit's photos Portal already has, in capture order; one still on the phone has no url Portal knows. */
+/** An optional shot and the moment it was taken, to place videos among the extra photos. */
+type Timed = { photo: AlbumPhoto; at: string };
+const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
+/** «2026-11-30T08:20»: Portal's date and hour of a shot, comparable as text. */
+const momentOf = (date: string, hour: string): string => `${date}T${hour}`;
+
+/** The day of each photo by its url, as Portal lists it (`fecha`). */
+function datesOf(section: FormSection): Map<string, string> {
+  const raw = section.values.fotos;
+  const entries = (Array.isArray(raw) ? raw : []).map((one) => (one && typeof one === 'object' ? (one as Record<string, unknown>) : {}));
+  return new Map(entries.map((one) => [textOf(one.url), textOf(one.fecha)]));
+}
+
+/** «Video adicional · Rodillo» → «Rodillo»; Portal's bare prefix says nothing the badge does not. */
+const VIDEO_PREFIX = /^video adicional(\s*·\s*)?/i;
+const VIDEO_LABEL = 'Video';
+const videoLabelOf = (caption: string): string => caption.replace(VIDEO_PREFIX, '').trim() || VIDEO_LABEL;
+const videoPhotoOf = (video: UnitVideo): Timed => ({ photo: { url: video.url, thumbUrl: video.thumbUrl, label: videoLabelOf(video.caption), hour: video.hour, video: true }, at: momentOf(video.date, video.hour) });
+
+/** The extras and the videos in capture order; a shot without its moment keeps its place (a stable sort). */
+const byMoment = (first: Timed, second: Timed): number => (first.at < second.at ? -1 : first.at > second.at ? 1 : 0);
+
+/** The unit's photos Portal already has, in capture order; one still on the phone has no url Portal knows. Videos go among the extras. */
 export function unitAlbumOf(item: RepeatItem): AlbumPhoto[] {
   const sections = item.sections.filter((one) => one.photoKind).sort((first, second) => rankOf(first) - rankOf(second));
   const seen = new Set<string>();
-  const album: AlbumPhoto[] = [];
+  const fixed: AlbumPhoto[] = [];
+  const optional: Timed[] = [];
   for (const section of sections) {
     const extra = section.photoKind === EXTRA_PHOTO_KIND;
+    const dates = extra ? datesOf(section) : null;
     for (const photo of sectionPhotos(section)) {
       if (photo.pending || seen.has(photo.url)) continue;
       seen.add(photo.url);
-      album.push({ url: photo.url, thumbUrl: photo.thumbUrl, label: extra ? extraLabelOf(photo.caption) : labelOf(section), hour: photo.hour });
+      const shot = { url: photo.url, thumbUrl: photo.thumbUrl, label: extra ? extraLabelOf(photo.caption) : labelOf(section), hour: photo.hour };
+      if (dates) optional.push({ photo: shot, at: momentOf(dates.get(photo.url) ?? '', photo.hour) });
+      else fixed.push(shot);
     }
   }
-  return album;
+  const videos = (unitVideosOf(item)?.videos ?? []).filter((one) => !seen.has(one.url)).map(videoPhotoOf);
+  return [...fixed, ...[...optional, ...videos].sort(byMoment).map((one) => one.photo)];
 }
 
 let sentFormat: Intl.DateTimeFormat | null = null;
@@ -90,12 +121,35 @@ export function albumReviewTitle(item: Pick<RepeatItem, 'title'>): string {
 }
 
 const photosWord = (count: number): string => (count === 1 ? '1 foto' : `${count} fotos`);
+const videosWord = (count: number): string => (count === 1 ? '1 video' : `${count} videos`);
+/** A bare number is photos only (the album before the videos, José 30/11). */
+const countOf = (count: number | AlbumCount): AlbumCount => (typeof count === 'number' ? { photos: count, videos: 0 } : count);
+const totalOf = ({ photos, videos }: AlbumCount): number => photos + videos;
 
-/** The counter over the button. */
-export const albumCountLine = (count: number): string => (count === 1 ? 'Se enviará 1 foto' : `Se enviarán ${count} fotos`);
+/** «2 fotos y 1 video», «1 video», «3 fotos»; nothing at all is «0 fotos». */
+function mediaWords({ photos, videos }: AlbumCount): string {
+  if (!videos) return photosWord(photos);
+  return photos ? `${photosWord(photos)} y ${videosWord(videos)}` : videosWord(videos);
+}
+
+/** How many photos and videos of the album are in the selection. */
+export function albumCountOf(album: readonly AlbumPhoto[], selected: readonly string[]): AlbumCount {
+  const chosen = album.filter((one) => selected.includes(one.url));
+  const videos = chosen.filter((one) => one.video).length;
+  return { photos: chosen.length - videos, videos };
+}
+
+/** The counter over the button: «Se enviarán 2 fotos y 1 video». */
+export function albumCountLine(count: number | AlbumCount): string {
+  const counted = countOf(count);
+  return `${totalOf(counted) === 1 ? 'Se enviará' : 'Se enviarán'} ${mediaWords(counted)}`;
+}
 
 /** The button: off at zero, so its words never promise nothing. */
-export const albumSendLabel = (count: number): string => (count ? `Enviar ${photosWord(count)} al grupo` : ALBUM_CTA.send);
+export function albumSendLabel(count: number | AlbumCount): string {
+  const counted = countOf(count);
+  return totalOf(counted) ? `Enviar ${mediaWords(counted)} al grupo` : ALBUM_CTA.send;
+}
 
 /** The urls to send, in the album's order. */
 export const albumSelection = (album: readonly AlbumPhoto[], marks: AlbumMarks): string[] => album.filter((one) => !marks.unchecked.has(one.url) && !marks.broken.has(one.url)).map((one) => one.url);
@@ -112,12 +166,12 @@ export function toggleAlbumPhoto(marks: AlbumMarks, url: string): AlbumMarks {
 /** A thumbnail that failed to load: shown broken and never sent. */
 export const markAlbumPhotoBroken = (marks: AlbumMarks, url: string): AlbumMarks => (marks.broken.has(url) ? marks : { ...marks, broken: new Set([...marks.broken, url]) });
 
-/** Everything checked when the review opens. */
-export const freshAlbumMarks = (): AlbumMarks => ({ unchecked: new Set(), broken: new Set() });
+/** When the review opens: every photo checked, every video unchecked (José 30/11: the engineer picks them). */
+export const freshAlbumMarks = (album: readonly AlbumPhoto[] = []): AlbumMarks => ({ unchecked: new Set(album.filter((one) => one.video).map((one) => one.url)), broken: new Set() });
 
 /** The magnifier of a thumbnail: the viewer opens on it, and a swipe goes through the rest of the album. */
 export function albumViewOf(album: readonly AlbumPhoto[], url: string): { file: ViewableFile; siblings: ViewableFile[] } | null {
-  const siblings = album.map((one) => ({ url: one.url, name: [one.label, one.hour].filter(Boolean).join(TITLE_SEPARATOR), mime: PHOTO_MIME, thumbUrl: one.thumbUrl }));
+  const siblings = album.map((one) => ({ url: one.url, name: [one.label, one.hour].filter(Boolean).join(TITLE_SEPARATOR), mime: one.video ? UNIT_VIDEO_MIME : PHOTO_MIME, thumbUrl: one.thumbUrl }));
   const file = siblings.find((one) => one.url === url);
   return file ? { file, siblings } : null;
 }
@@ -134,15 +188,15 @@ export const ALBUM_MESSAGE_LABEL = 'Mensaje para el grupo';
 /** What the field keeps: never past Portal's limit. */
 export const capAlbumMessage = (text: string): string => text.slice(0, ALBUM_MESSAGE_MAX);
 
-/** «Unidad 1 · BBE 942 · Colocación N° 1 · 3 fotos»: the unit, its plate, its placement once closed, and the count. */
-export function albumMessageOf(item: Pick<RepeatItem, 'title' | 'summary'>, count: number): string {
+/** «Unidad 1 · BBE 942 · Colocación N° 1 · 2 fotos y 1 video»: the unit, its plate, its placement once closed, and the count. */
+export function albumMessageOf(item: Pick<RepeatItem, 'title' | 'summary'>, count: number | AlbumCount): string {
   const { kicker, plate } = unitTitleOf(item);
   const placement = placementOf(item)?.split(TITLE_SEPARATOR)[0];
-  return capAlbumMessage([kicker, plate, placement, photosWord(count)].filter(Boolean).join(TITLE_SEPARATOR));
+  return capAlbumMessage([kicker, plate, placement, mediaWords(countOf(count))].filter(Boolean).join(TITLE_SEPARATOR));
 }
 
 /** The field shows the prefill until the person writes; then their text stays, whatever the selection. */
-export const albumMessageShown = (edited: string | null, item: Pick<RepeatItem, 'title' | 'summary'>, count: number): string => edited ?? albumMessageOf(item, count);
+export const albumMessageShown = (edited: string | null, item: Pick<RepeatItem, 'title' | 'summary'>, count: number | AlbumCount): string => edited ?? albumMessageOf(item, count);
 
 /** «182/200» near the limit; nothing before. */
 export const albumMessageCounter = (text: string): string | null => (text.length >= ALBUM_MESSAGE_COUNTER_FROM ? `${text.length}/${ALBUM_MESSAGE_MAX}` : null);

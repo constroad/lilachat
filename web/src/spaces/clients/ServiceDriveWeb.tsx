@@ -275,9 +275,9 @@ export const DrivePhotoInput = forwardRef<PickerHandle, { testId: string; onFile
  * A photo or a video of an observation (José 11/11): Lilachat's camera with its stamp on a phone (José 12/11),
  * a file on a computer. `fromLibrary` opens the photos already taken instead (the picture of Apple's «Medición»).
  */
-export const EvidenceInput = forwardRef<PickerHandle, { testId: string; kind: 'photo' | 'video'; title?: string; fromLibrary?: boolean; onFile: (file: File | undefined) => void }>(function EvidenceInput(props, ref) {
+export const EvidenceInput = forwardRef<PickerHandle, { testId: string; kind: 'photo' | 'video'; title?: string; fromLibrary?: boolean; /** A unit's video records up to 60 s (José 30/11); an observation's, 30. */ maxSeconds?: number; onFile: (file: File | undefined) => void }>(function EvidenceInput(props, ref) {
   const input = useRef<HTMLInputElement>(null);
-  const ask = { title: props.title ?? (props.kind === 'video' ? 'Video de la observación' : 'Foto de la observación'), ...(props.kind === 'video' ? { video: { maxSeconds: OBSERVATION_VIDEO_SECONDS, first: true } } : {}) };
+  const ask = { title: props.title ?? (props.kind === 'video' ? 'Video de la observación' : 'Foto de la observación'), ...(props.kind === 'video' ? { video: { maxSeconds: props.maxSeconds ?? OBSERVATION_VIDEO_SECONDS, first: true } } : {}) };
   useImperativeHandle(ref, () => ({ click: () => shootOrPick(ask, { gallery: props.fromLibrary }, () => input.current?.click(), props.onFile) }));
   return <input ref={input} data-testid={props.testId} type="file" accept={props.kind === 'video' ? 'video/*' : 'image/*'} {...(props.fromLibrary ? {} : { capture: 'environment' as const })} hidden onChange={(event) => { props.onFile(event.target.files?.[0]); event.target.value = ''; }} />;
 });

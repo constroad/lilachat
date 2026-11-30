@@ -112,6 +112,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Disco propio (pendiente 82): `mediaDisk.ts`, `localMediaUploader.ts`, `mediaInit.ts`, `discoInit.ts`. Raíz `CHAT_STORAGE_ROOT`.
 - Servir: `GET /media/*` (`mediaServeRoutes.ts`) con rangos (206); `?download=<nombre>` responde `attachment` (17/11).
 - Compresión de fotos con la escalera de Portal (28/10): `photoShrink.ts`.
+- Video de una unidad de control de pista (30/11): la misma cámara (60 s) o la galería, al Drive del servicio por
+  `subir_al_drive` con el sello que quema el server; luego se ata a la unidad. Ver `obra-informes.md`.
 - Sello de la cámara del chat, quemado una vez al comprimir: `chatMediaStamp.ts` (foto), `videoStamp.ts` (video con ffmpeg, AAC).
 - Primera página del PDF (17/11): `pdfThumbnail.ts` con `pdfjs-dist` y `@napi-rs/canvas`. Tope 15 s y 40 MB. Guarda `media.thumbUrl` y `media.pages`.
 - Relleno de PDF viejos: `pdfThumbnailBackfill.ts`. En la mini, desde la RAÍZ de la release: `node_modules/.bin/tsx server/src/pdfBackfillCli.ts` (sin `--apply` solo cuenta). `npm run pdf:miniaturas -w server` falla allí: corre en `server/` y `env.ts` no encuentra el `.env`, que Torre enlaza en la raíz.

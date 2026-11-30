@@ -1,6 +1,7 @@
 import { Camera, CheckCircle2, ChevronRight, Clock, Container, Plus, Ruler, Send, Thermometer, Truck } from 'lucide-react';
 import { ADD_EXTRA_PHOTO, ALBUM_CTA, dataRowLine, dataSectionOf, extraPhotosOf, extraPhotosTitle, nextSlotOf, photoSlotsOf, placementOf, queueBadgeOf, slotMeasureOf, takeLabelOf, unitAlbumCta, type PhotoToView, type QueuedUnit, type RepeatItem, type RepeatSection, type SectionPath, type UnitSlot } from '@lilachat/shared';
 import { Pill, StateDot } from './ReportSectionsWeb';
+import { UnitVideoStripWeb, type WebUnitVideos } from './UnitVideoStripWeb';
 
 /** Designs pv2-01/pv2-04 (José 20/11): the unit on the card, its four photos with their measure, and one clear «Terminar unidad». */
 const ICONS = { ingreso: Truck, temperatura: Thermometer, escantillon: Ruler, vacia: Container } as const;
@@ -73,7 +74,7 @@ function UnitActions({ item, section, onOpen, onAlbum }: { item: RepeatItem; sec
 }
 
 /** The unit on the card: number and plate, its status, the four photos, extras, its other data and the actions. */
-export function UnitCardWeb({ unit, section, onOpen, onView, onAlbum }: { unit: QueuedUnit; section: RepeatSection; onOpen: Open; onView: ViewPhoto; onAlbum?: (item: RepeatItem) => void }) {
+export function UnitCardWeb({ unit, section, onOpen, onView, onAlbum, videos }: { unit: QueuedUnit; section: RepeatSection; onOpen: Open; onView: ViewPhoto; onAlbum?: (item: RepeatItem) => void; videos?: WebUnitVideos }) {
   const { item } = unit;
   const data = dataSectionOf(item);
   const slots = photoSlotsOf(item);
@@ -96,6 +97,7 @@ export function UnitCardWeb({ unit, section, onOpen, onView, onAlbum }: { unit: 
         })}
       </div>
       <ExtraStrip item={item} section={section} onOpen={onOpen} onView={onView} />
+      {videos ? <UnitVideoStripWeb item={item} videos={videos} /> : null}
       {data ? (
         <button type="button" data-testid={`datos-${item.id}`} onClick={() => onOpen({ sectionId: section.id, itemId: item.id, key: data.id })} className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-1 text-left hover:bg-background/60">
           <StateDot state={data.state} small />

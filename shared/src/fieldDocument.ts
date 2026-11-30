@@ -34,6 +34,12 @@ export type FieldDocument = { id: string | null; type: string; title: string; st
 export type SectionPath = { sectionId: string; itemId: string | null; key: string };
 
 const LIMITS = { title: 80, line: 160, lines: 10, results: 8, sections: 30, items: 50 };
+/**
+ * Forms Portal names without a schema: the section is filled by its own tool, never by a form
+ * (José 30/11, Portal 44525ae4: a unit's optional videos, `agregar_video_adicional`).
+ */
+export const TOOL_ONLY_FORMS: readonly string[] = ['videos'];
+const isKnownForm = (form: string, forms: Record<string, FormSchema>): boolean => form in forms || TOOL_ONLY_FORMS.includes(form);
 const PENDING_TEXT = 'Hay cambios sin enviar.';
 const OFFLINE_TEXT = 'Publicar necesita señal.';
 
@@ -72,7 +78,7 @@ function formSectionOf(raw: Raw, forms: Record<string, FormSchema>, template?: S
   const id = template?.id ?? text(raw.id, LIMITS.title);
   const title = template?.title ?? text(raw.title, LIMITS.title);
   const form = template?.form ?? text(raw.form, LIMITS.title);
-  if (!id || !title || !(form in forms)) return null;
+  if (!id || !title || !isKnownForm(form, forms)) return null;
   const tool = template?.tool ?? text(raw.tool, LIMITS.title);
   const marks = template ? { ...(template.photoKind ? { photoKind: template.photoKind } : {}), ...(template.requireLocation ? { requireLocation: true as const } : {}) } : photoMarksOf(raw);
   return {
@@ -99,7 +105,7 @@ function templateOf(raw: unknown, forms: Record<string, FormSchema>): SectionTem
     const id = text(one.id, LIMITS.title);
     const title = text(one.title, LIMITS.title);
     const form = text(one.form, LIMITS.title);
-    if (!id || !title || !(form in forms)) return null;
+    if (!id || !title || !isKnownForm(form, forms)) return null;
     const tool = text(one.tool, LIMITS.title);
     template.push({ id, title, required: one.required === true, form, ...(tool ? { tool } : {}), ...photoMarksOf(one) });
   }

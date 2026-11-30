@@ -3,11 +3,12 @@ import { ArrowUp, ChevronDown, ChevronUp, GripVertical, Truck } from 'lucide-rea
 import { ARRIVED_LABEL, arrivalKeyOf, canMoveNext, FINISHED_TITLE, isClosedStatus, isOpenStatus, MOVE_NEXT_LABEL, moveNext, moveUnit, openOrderOf, pageLine, QUEUE_BADGES, QUEUE_HINT, QUEUE_TITLE, queueCountsLine, queueVolumeLine, selectedUnitOf, SELECTED_TITLE, UNITS_CLOSE_HINT, UNLOADING_TITLE, unloadQueueOf, type QueuedUnit, type UnitsQueueViewProps, type RepeatSection } from '@lilachat/shared';
 import { Pill, ResultsStrip } from './ReportSectionsWeb';
 import { UnitCardWeb, type Open } from './UnitCardWeb';
+import type { WebUnitVideos } from './UnitVideoStripWeb';
 
 const NO_UNITS = 'Todavía no salió ningún volquete de planta.';
 const DRAG_TYPE = 'text/plain';
 
-type Props = UnitsQueueViewProps;
+type Props = UnitsQueueViewProps & { /** José 30/11: the unit's optional videos. */ videos?: WebUnitVideos };
 
 type RowProps = { unit: QueuedUnit; section: RepeatSection; selected: boolean; onOpen: Open; onSelect: (itemId: string) => void; onNext?: () => void; drag?: { onStart: () => void; onDrop: () => void } };
 
@@ -96,7 +97,7 @@ function QueueList({ queue, section, selectedId, onOpen, onSelect, onReorder }: 
  * in the field. From 1024 px the queue goes left and the unit right. Nobody adds a unit; Portal
  * lists the order's dispatches.
  */
-export function ReportUnitsWeb({ section, onOpen, onView, onAlbum, order, onReorder, selectedId, onSelect }: Props) {
+export function ReportUnitsWeb({ section, onOpen, onView, onAlbum, order, onReorder, selectedId, onSelect, videos }: Props) {
   const queue = unloadQueueOf(section, order);
   const selected = selectedUnitOf(queue, selectedId);
   const head = [queueCountsLine(queue), queueVolumeLine(queue), pageLine(section)].filter(Boolean).join(' · ');
@@ -111,7 +112,7 @@ export function ReportUnitsWeb({ section, onOpen, onView, onAlbum, order, onReor
         {selected ? (
           <div className="flex flex-col gap-2 lg:order-2">
             <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant">{selected.status === 'unloading' ? UNLOADING_TITLE : SELECTED_TITLE}</h3>
-            <UnitCardWeb unit={selected} section={section} onOpen={onOpen} onView={onView} onAlbum={onAlbum} />
+            <UnitCardWeb unit={selected} section={section} onOpen={onOpen} onView={onView} onAlbum={onAlbum} videos={videos} />
           </div>
         ) : null}
         {queue.length ? <div className="lg:order-1"><QueueList queue={queue} section={section} selectedId={selected?.item.id ?? null} onOpen={onOpen} onSelect={onSelect} onReorder={onReorder} /></div> : null}

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fieldDocumentOf, type RepeatItem, type RepeatSection } from './fieldDocument';
 import { sectionPhotos } from './reportSaves';
-import { ALBUM_CTA, ALBUM_MESSAGE_COUNTER_FROM, ALBUM_MESSAGE_MAX, albumClosesUnit, albumMessageCounter, albumMessageOf, albumMessageShown, capAlbumMessage, albumCountLine, albumReviewTitle, albumSelection, albumSendLabel, albumSentNote, albumViewOf, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumCta, unitAlbumOf } from './unitAlbum';
+import { unitAlbumRequest } from './reportCreation';
+import { ALBUM_CTA, ALBUM_MESSAGE_COUNTER_FROM, ALBUM_MESSAGE_MAX, albumClosesUnit, albumCountOf, albumMessageCounter, albumMessageOf, albumMessageShown, capAlbumMessage, albumCountLine, albumReviewTitle, albumSelection, albumSendLabel, albumSentNote, albumViewOf, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumCta, unitAlbumOf } from './unitAlbum';
 
 /** A control de pista unit as Portal lists it (19/11): the template is NOT in capture order on purpose. */
 const photoEntry = (kind: string, title = `Foto de ${kind}`) => ({ id: `foto-${kind}`, title, required: kind !== 'adicional', form: 'fotos', tool: kind === 'adicional' ? 'agregar_foto_adicional' : 'agregar_foto_de_informe', photoKind: kind });
@@ -205,5 +206,80 @@ describe('the message for the group', () => {
   it('the counter shows only near the limit', () => {
     expect(albumMessageCounter('a'.repeat(ALBUM_MESSAGE_COUNTER_FROM - 1))).toBeNull();
     expect(albumMessageCounter('a'.repeat(182))).toBe('182/200');
+  });
+});
+
+/** José 30/11 (Portal 44525ae4): the unit's optional videos ride in the same review and the same send. */
+describe('the videos in the album of a unit', () => {
+  const videoEntry = { id: 'videos', title: 'Videos adicionales', required: false, form: 'videos', tool: 'agregar_video_adicional', max: 5 };
+  const clip = (name: string, hora: string, extra: Record<string, unknown> = {}) => ({ id: name, url: `https://x/${name}.mp4`, thumb_url: `https://x/${name}-t.jpg`, fecha: '2026-11-30', hora, descripcion: 'Video adicional', medio: 'video', ...extra });
+  function unitWithVideos(extras: unknown[], videos: unknown[]): RepeatItem {
+    const body = {
+      id: 'r1', type: 'CTL-PIS', title: 'Control de pista', status: 'draft',
+      forms: { unidad: { type: 'object', properties: { horaLlegada: { type: 'string', title: 'Hora' } } }, fotos: { type: 'object', properties: { foto: { type: 'string', title: 'Foto', 'x-input': 'photo' } } } },
+      sections: [{ id: 'unidades', kind: 'repeat', title: 'Unidades', required: true, state: 'partial', summary: [], results: [], itemTitle: 'Unidad', addLabel: '', min: 1, template: [...template, videoEntry], items: [{ id: 'd1', title: 'Unidad 1 · BBE 942', summary: ['Colocación N° 1 · 10:42'], results: [], sections: [{ id: 'foto-ingreso', state: 'done', values: { fotos: [shot('i', { fecha: '2026-11-30', hora: '08:00' })] } }, { id: 'foto-adicional', state: 'done', values: { fotos: extras } }, { id: 'videos', state: 'done', values: { videos } }] }] }],
+      publish: { label: 'Publicar informe', missing: [] },
+    };
+    return (fieldDocumentOf(body)!.sections[0] as RepeatSection).items[0]!;
+  }
+  const item = unitWithVideos([shot('x1', { fecha: '2026-11-30', hora: '08:20' }), shot('x2', { fecha: '2026-11-30', hora: '08:40' })], [clip('v1', '08:30', { descripcion: 'Video adicional · Rodillo' }), clip('v2', '08:50')]);
+
+  it('places each video in capture order among the extra photos', () => {
+    expect(unitAlbumOf(item).map((one) => one.url)).toEqual(['https://x/i.jpg', 'https://x/x1.jpg', 'https://x/v1.mp4', 'https://x/x2.jpg', 'https://x/v2.mp4']);
+  });
+
+  it('marks a video as one, labelled by its own words', () => {
+    const [, , first, , second] = unitAlbumOf(item);
+    expect(first).toEqual({ url: 'https://x/v1.mp4', thumbUrl: 'https://x/v1-t.jpg', label: 'Rodillo', hour: '08:30', video: true });
+    expect(second?.label).toBe('Video');
+  });
+
+  it('starts every video unchecked and every photo checked (videos are optional)', () => {
+    // Arrange
+    const album = unitAlbumOf(item);
+    // Act
+    const selected = albumSelection(album, freshAlbumMarks(album));
+    // Assert
+    expect(selected).toEqual(['https://x/i.jpg', 'https://x/x1.jpg', 'https://x/x2.jpg']);
+  });
+
+  it('a checked video goes in the same list, in its place among the extras: one send', () => {
+    // Arrange
+    const album = unitAlbumOf(item);
+    // Act
+    const selected = albumSelection(album, toggleAlbumPhoto(freshAlbumMarks(album), 'https://x/v1.mp4'));
+    const request = unitAlbumRequest('6aed0a1b2c3d4e5f60718293', 'd1', selected);
+    // Assert
+    expect(request.fotos).toEqual(['https://x/i.jpg', 'https://x/x1.jpg', 'https://x/v1.mp4', 'https://x/x2.jpg']);
+  });
+
+  it('counts photos and videos apart', () => {
+    const album = unitAlbumOf(item);
+    expect(albumCountOf(album, ['https://x/i.jpg', 'https://x/v1.mp4', 'https://x/x2.jpg'])).toEqual({ photos: 2, videos: 1 });
+  });
+
+  it('says both in the counter and the button, singular and plural', () => {
+    expect(albumCountLine({ photos: 2, videos: 1 })).toBe('Se enviarán 2 fotos y 1 video');
+    expect(albumCountLine({ photos: 1, videos: 2 })).toBe('Se enviarán 1 foto y 2 videos');
+    expect(albumCountLine({ photos: 0, videos: 1 })).toBe('Se enviará 1 video');
+    expect(albumCountLine({ photos: 3, videos: 0 })).toBe('Se enviarán 3 fotos');
+    expect(albumSendLabel({ photos: 2, videos: 1 })).toBe('Enviar 2 fotos y 1 video al grupo');
+    expect(albumSendLabel({ photos: 0, videos: 0 })).toBe('Enviar fotos al grupo');
+  });
+
+  it('prefills the message with both counts', () => {
+    expect(albumMessageOf(item, { photos: 2, videos: 1 })).toBe('Unidad 1 · BBE 942 · Colocación N° 1 · 2 fotos y 1 video');
+    expect(albumMessageOf(item, { photos: 2, videos: 2 })).toBe('Unidad 1 · BBE 942 · Colocación N° 1 · 2 fotos y 2 videos');
+    expect(albumMessageShown(null, item, { photos: 0, videos: 1 })).toBe('Unidad 1 · BBE 942 · Colocación N° 1 · 1 video');
+  });
+
+  it('opens a video in the viewer as a video', () => {
+    const view = albumViewOf(unitAlbumOf(item), 'https://x/v1.mp4');
+    expect(view?.file).toMatchObject({ url: 'https://x/v1.mp4', mime: 'video/mp4' });
+    expect(view?.siblings.find((one) => one.url === 'https://x/i.jpg')?.mime).toBe('image/jpeg');
+  });
+
+  it('gives the button to a unit that only has a video', () => {
+    expect(unitAlbumCta(unitWithVideos([], [clip('v1', '08:30')]))).not.toBeNull();
   });
 });

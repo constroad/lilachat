@@ -16,6 +16,7 @@ import '../spaces/visits/visitJobs';
 import '../chat/workPlan/evidenceUpload';
 import '../spaces/clients/fieldWriteJobs';
 import '../spaces/clients/workMap/manualProgressJobs';
+import '../spaces/clients/reports/unitVideoJobs';
 
 /**
  * The queues leave with the app CLOSED (José 26/11, a site without signal: he closed the app on the way back). The

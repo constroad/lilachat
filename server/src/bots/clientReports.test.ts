@@ -300,6 +300,29 @@ describe('the photo and «Publicar» as forms', () => {
   it('an album without urls is refused before the door', async () => {
     await openOf(jose, { ...album, fotos: [] }).expect(400);
   });
+
+  const clip = { kind: 'unit_video', report_id: '6aed0a1b2c3d4e5f60718293', tramo_id: '6aed0a1b2c3d4e5f607182aa', video_id: '6aed0a1b2c3d4e5f607182bb', at: '2026-11-30T14:10:00.000Z' };
+
+  it('a unit video is tied with exactly the args of agregar_video_adicional (José 30/11)', async () => {
+    // Arrange
+    answers['form.submitted'] = { status: 200, body: { response_type: 'ephemeral', text: 'Video agregado a la unidad.' } };
+    const opened = await openOf(ana, clip).expect(200);
+    // Act
+    const sent = await request(app).post(`/api/chats/${chatId}/commands/${opened.body.commandId}/form`).set(auth(ana)).send({ values: {} }).expect(200);
+    // Assert
+    expect(opened.body.response.form).toMatchObject({ id: 'agregar_video_adicional', schema: { properties: {} } });
+    expect(received.find((event) => event.type === 'form.submitted')?.data).toMatchObject({ form_id: 'agregar_video_adicional', service_id: 'srv-318', values: { servicioId: 'srv-318', informeId: clip.report_id, tramoId: clip.tramo_id, videoId: clip.video_id, at: clip.at } });
+    expect(sent.body.response.text).toBe('Video agregado a la unidad.');
+  });
+
+  it('nobody outside the channel ties a video, and nothing reaches Portal', async () => {
+    await openOf(outsider, clip).expect(404);
+    expect(received.some((event) => event.type === 'form.submitted')).toBe(false);
+  });
+
+  it('a unit video without its id is refused before the door', async () => {
+    await openOf(jose, { ...clip, video_id: '' }).expect(400);
+  });
 });
 
 describe('the progress of the work from the map (design o-07, agentes 07/11)', () => {

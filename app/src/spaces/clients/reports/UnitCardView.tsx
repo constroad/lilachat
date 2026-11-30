@@ -3,6 +3,7 @@ import { Camera, CheckCircle2, ChevronRight, Clock, Container, Plus, Ruler, Send
 import { ADD_EXTRA_PHOTO, ALBUM_CTA, dataRowLine, dataSectionOf, extraPhotosOf, extraPhotosTitle, nextSlotOf, photoSlotsOf, placementOf, queueBadgeOf, slotMeasureOf, takeLabelOf, unitAlbumCta, type PhotoToView, type QueuedUnit, type RepeatItem, type RepeatSection, type SectionPath, type UnitSlot } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { Pill, StateDot } from './ReportSections';
+import { UnitVideoStrip, type ApkUnitVideos } from './UnitVideoStrip';
 
 /** Designs pv2-01/pv2-04 (José 20/11): the unit on the card, its four photos with their measure, and one clear «Terminar unidad». */
 export const PLATE_FONT = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -95,7 +96,7 @@ function UnitActions({ item, section, onOpen, onAlbum }: { item: RepeatItem; sec
 }
 
 /** The unit on the card: number and plate, its status, the four photos, extras, its other data and the actions. */
-export function UnitCardView({ unit, section, onOpen, onView, onAlbum }: { unit: QueuedUnit; section: RepeatSection; onOpen: Open; onView: ViewPhoto; onAlbum?: (item: RepeatItem) => void }) {
+export function UnitCardView({ unit, section, onOpen, onView, onAlbum, videos }: { unit: QueuedUnit; section: RepeatSection; onOpen: Open; onView: ViewPhoto; onAlbum?: (item: RepeatItem) => void; videos?: ApkUnitVideos }) {
   const colors = useColores();
   const { item } = unit;
   const data = dataSectionOf(item);
@@ -118,6 +119,7 @@ export function UnitCardView({ unit, section, onOpen, onView, onAlbum }: { unit:
         })}
       </View>
       <ExtraStrip item={item} section={section} onOpen={onOpen} onView={onView} />
+      {videos ? <UnitVideoStrip item={item} videos={videos} /> : null}
       {data ? (
         <Pressable testID={`datos-${item.id}`} onPress={() => onOpen({ sectionId: section.id, itemId: item.id, key: data.id })} className="min-h-[40px] flex-row items-center gap-2">
           <StateDot state={data.state} small />

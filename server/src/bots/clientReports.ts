@@ -8,6 +8,7 @@ import { ClientChannelModel } from './botClients.js';
 import { workProgressInputOf, workProgressPrepared, type WorkProgressInput } from './workProgressForm.js';
 import { photoPhaseInputOf, photoPhasePrepared, type PhotoPhaseContext, type PhotoPhaseInput } from './photoPhaseForm.js';
 import { unitAlbumInputOf, unitAlbumPrepared, type UnitAlbumContext, type UnitAlbumInput } from './unitAlbumForm.js';
+import { unitVideoInputOf, unitVideoPrepared, type UnitVideoInput } from './unitVideoForm.js';
 import { workStreetDeleteInputOf, workStreetDeletePrepared, workStreetInputOf, workStreetPrepared, type StreetContext, type WorkStreetDeleteInput, type WorkStreetInput } from './workStreetForm.js';
 import { workManualProgressInputOf, workManualProgressPrepared, type WorkManualProgressInput } from './workManualProgressForm.js';
 import { isObservationFormKind, observationFormInputOf, observationFormPrepared, type ObservationFormInput } from './observationForms.js';
@@ -121,6 +122,7 @@ type OpenInput =
   | { kind: 'publish'; reportId: string }
   | { kind: 'remove_photo'; reportId: string; photoId: string }
   | UnitAlbumInput
+  | UnitVideoInput
   | { kind: 'drive_upload' }
   | { kind: 'service_link' }
   | WorkProgressInput
@@ -163,6 +165,7 @@ function openInputOf(input: unknown): OpenInput | null {
   if (raw.kind === 'work_street_delete') return workStreetDeleteInputOf(raw);
   if (raw.kind === 'photo_phase') return photoPhaseInputOf(raw);
   if (raw.kind === 'unit_album') return unitAlbumInputOf(raw);
+  if (raw.kind === 'unit_video') return unitVideoInputOf(raw);
   if (isWorkMapFormKind(raw.kind)) return workMapFormInputOf(raw);
   if (isObservationFormKind(raw.kind)) return observationFormInputOf(raw);
   if (isAreaFormKind(raw.kind)) return areaFormInputOf(raw);
@@ -223,6 +226,7 @@ function prepared(workspaceId: string, clientId: string, serviceId: string, user
   if (input.kind === 'work_street_delete') return workStreetDeletePrepared(serviceId, input);
   if (input.kind === 'photo_phase') return photoPhasePrepared(serviceId, input);
   if (input.kind === 'unit_album') return unitAlbumPrepared(serviceId, input);
+  if (input.kind === 'unit_video') return unitVideoPrepared(serviceId, input);
   if (isWorkMapFormInput(input)) return workMapFormPrepared(serviceId, input);
   if (input.kind === 'observation_register' || input.kind === 'observation_lift') return observationFormPrepared(serviceId, input);
   if (isAreaInput(input)) return areaFormPrepared(serviceId, input);

@@ -32,7 +32,7 @@ export function ReportUnitsPanelWeb({ target, chatId, service, type, reportId, l
   const { actions } = document;
   const { report } = reportViewOf(document.draft, null);
   const units = unitsSectionOf(report);
-  const flow = useUnitsFlow(report, units, actions);
+  const flow = useUnitsFlow(report, units, actions, { target, chatId, serviceId: service.id });
   return (
     <Overlay title={`${PANEL_TITLE} · ${report?.title ?? service.name}`} onClose={onClose} wide>
       <div data-testid="unidades-panel" className="flex flex-col gap-3">

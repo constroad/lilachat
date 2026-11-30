@@ -5,6 +5,7 @@ import { ARRIVED_LABEL, arrivalKeyOf, canMoveNext, FINISHED_TITLE, isClosedStatu
 import { useColores } from '../../../ui/tema';
 import { Pill, ResultsStrip } from './ReportSections';
 import { PLATE_FONT, UnitCardView, type Open } from './UnitCardView';
+import type { ApkUnitVideos } from './UnitVideoStrip';
 
 const NO_UNITS = 'Todavía no salió ningún volquete de planta.';
 /** From this width (a tablet) the queue goes left and the unit right, as design pv2-04. */
@@ -12,7 +13,7 @@ const SIDE_BY_SIDE_FROM = 900;
 /** The queue column (audit 20/11): wide enough for «Salió 07:25 · 15 m³» on one line. */
 const QUEUE_WIDTH = 320;
 
-type Props = UnitsQueueViewProps;
+type Props = UnitsQueueViewProps & { /** José 30/11: the unit's optional videos. */ videos?: ApkUnitVideos };
 
 type RowProps = { unit: QueuedUnit; section: RepeatSection; selected: boolean; last: boolean; onOpen: Open; onSelect: (itemId: string) => void; onNext?: () => void };
 
@@ -91,7 +92,7 @@ function QueueList({ queue, section, selectedId, onOpen, onSelect, onReorder }: 
  * the field. On a tablet the queue goes left and the unit right. Nobody adds a unit; Portal lists
  * the order's dispatches.
  */
-export function ReportUnitsView({ section, onOpen, onView, onAlbum, order, onReorder, selectedId, onSelect }: Props) {
+export function ReportUnitsView({ section, onOpen, onView, onAlbum, order, onReorder, selectedId, onSelect, videos }: Props) {
   const { width } = useWindowDimensions();
   const queue = unloadQueueOf(section, order);
   const selected = selectedUnitOf(queue, selectedId);
@@ -100,7 +101,7 @@ export function ReportUnitsView({ section, onOpen, onView, onAlbum, order, onReo
   const card = selected ? (
     <View className="gap-2" style={wide ? { flex: 1 } : undefined}>
       <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">{selected.status === 'unloading' ? UNLOADING_TITLE : SELECTED_TITLE}</Text>
-      <UnitCardView unit={selected} section={section} onOpen={onOpen} onView={onView} onAlbum={onAlbum} />
+      <UnitCardView unit={selected} section={section} onOpen={onOpen} onView={onView} onAlbum={onAlbum} videos={videos} />
     </View>
   ) : null;
   const list = queue.length ? <View style={wide ? { width: QUEUE_WIDTH } : undefined}><QueueList queue={queue} section={section} selectedId={selected?.item.id ?? null} onOpen={onOpen} onSelect={onSelect} onReorder={onReorder} /></View> : null;

@@ -167,6 +167,7 @@ export * from './reportCreation.js';
 export * from './reportSaves.js';
 export * from './reportUnits.js';
 export * from './unitAlbum.js';
+export * from './unitVideos.js';
 export * from './unloadQueue.js';
 export * from './unitMeasure.js';
 export * from './reportQueue.js';

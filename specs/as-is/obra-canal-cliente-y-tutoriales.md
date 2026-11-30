@@ -105,6 +105,9 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   - Una unidad está cerrada cuando Portal escribe «Terminó HH:MM» o manda `albumEnviadoAt` (E2E 28/11); ni las fotos ni el `state` del ítem la cierran.
   - **En la web ancha (30/11).** Un CTL-PIS abre en el editor 2.0 de Portal; ahí «Unidades» (abajo a la izquierda) abre el panel con la cola, las tarjetas y este mismo envío, sin cerrar el editor. Detalle en `obra-informes.md`.
   - Detalle en spec INFORMES-DESDE-LILACHAT §24.
+  - **Videos (30/11).** La tarjeta de la unidad suma «Videos adicionales» (hasta 5, 60 s): en el APK «Grabar» o
+    «Galería» por la cola de campo; en la web «Agregar video». En la revisión salen con insignia de play,
+    desmarcados, y los marcados van en el mismo envío. Detalle en `obra-informes.md`.
 - **Cola de descarga** del control de pista (20/11, diseños pv2-01…pv2-04, spec §25).
   - Arriba va la unidad que descarga, en su tarjeta: 4 fotos con su dato, «Tomar …» y «Terminar unidad» de 40 px.
   - Debajo va la cola que ordena la persona: «Siguiente ↑» en web y APK; en la web también se arrastra.
@@ -319,6 +322,7 @@ en la cabecera del Drive y las acciones del mapa en su barra, justo bajo la barr
 - **16/11** Hojas de bloques del editor 2.0 solo para quien ve montos.
 - **19/11** · «Mapa de la obra» dibuja los dibujos de Portal (gibas, buzones, bocacalles…: `workMapMarks` del detalle, `shared/src/workMapMarks.ts`), en web y APK. Con dibujos y sin calles ya no dice «Todavía no hay calles»: muestra el mapa encuadrado en ellos (José, El Almirante · parches Jr. Conchucos: 33 dibujos en Portal). Un dibujo «Otro» con nota se llama por su nota, como en Portal (`markName`).
 - **19/11** · Observaciones de Portal (`workObservations`) en el mapa, y la tarjeta de cada dibujo con su tamaño y las distancias a los más cercanos, calculadas de las coordenadas (`shared/src/workMapCards.ts`). Web: tarjeta al pasar el mouse o al hacer clic, y listas «Dibujos» y «Observaciones» en el panel. APK: tarjeta al tocar en el mapa completo y las mismas listas bajo el panel. Botón «Editar croquis» (editor de croquis del servicio de Portal) en web y APK.
+- **30/11** · Videos adicionales por unidad del control de pista, opcionales en el envío al grupo (web y APK, `shared/src/unitVideos.ts`, tool `agregar_video_adicional`).
 - **19/11** · «Terminar unidad» en el control de pista. Las fotos de la unidad salen al grupo solo después de revisarlas; cualquier miembro las envía (web y APK, `shared/src/unitAlbum.ts`, tool `enviar_fotos_de_unidad`; spec §24).
 - **19/11** · La tarjeta de un dibujo muestra las fotos de la observación en su mismo punto (≤ 3 m), con su línea «texto · estado»; un pin sobre un dibujo abre la tarjeta del dibujo (web y APK, `shared/src/workMapCards.ts` › `observationsAtMark`, `mapPickOnMap`). José, El Almirante · parches Jr. Conchucos: 30 observaciones «Bache o falla · Parche N» en los mismos puntos que los dibujos.
 - **19/11** · **Una sola gramática del canal y del servicio** (diseños cc-01…cc-06): pestañas del canal fijas

@@ -129,3 +129,47 @@ describe('UnitAlbumDialog', () => {
     expect(handlers.onSend).not.toHaveBeenCalled();
   });
 });
+
+/** José 30/11 (Portal 44525ae4): the unit's optional videos in the same review, unchecked until the engineer picks them. */
+describe('UnitAlbumDialog · the unit videos', () => {
+  const clip = (name: string, hora: string) => ({ id: name, url: `https://x/${name}.mp4`, thumb_url: `https://x/${name}-t.jpg`, fecha: '2026-11-30', hora, descripcion: 'Video adicional', medio: 'video' });
+  function unitWithVideo(): RepeatItem {
+    const template = [photoEntry('ingreso'), { id: 'foto-adicional', title: 'Foto adicional', required: false, form: 'fotos', tool: 'agregar_foto_adicional', photoKind: 'adicional' }, { id: 'videos', title: 'Videos adicionales', required: false, form: 'videos', tool: 'agregar_video_adicional', max: 5 }];
+    const sections = [
+      { id: 'foto-ingreso', state: 'done', values: { fotos: [{ ...shot('i'), fecha: '2026-11-30', hora: '08:00' }] } },
+      { id: 'foto-adicional', state: 'done', values: { fotos: [{ ...shot('x1'), fecha: '2026-11-30', hora: '08:20' }, { ...shot('x2'), fecha: '2026-11-30', hora: '08:40' }] } },
+      { id: 'videos', state: 'done', values: { videos: [clip('v1', '08:30')] } },
+    ];
+    const body = {
+      id: 'r1', type: 'CTL-PIS', title: 'Control de pista', status: 'draft',
+      forms: { fotos: { type: 'object', properties: { foto: { type: 'string', title: 'Foto', 'x-input': 'photo' } } } },
+      sections: [{ id: 'unidades', kind: 'repeat', title: 'Unidades', required: true, state: 'partial', summary: [], results: [], itemTitle: 'Unidad', addLabel: '', min: 1, template, items: [{ id: 'd1', title: 'Unidad 1 · BBE 942', summary: ['Colocación N° 1 · 10:42'], results: [], sections }] }],
+      publish: { label: 'Publicar informe', missing: [] },
+    };
+    return (fieldDocumentOf(body)!.sections[0] as RepeatSection).items[0]!;
+  }
+
+  it('lists the video among the extras with a play badge, unchecked', () => {
+    // Act
+    renderDialog(unitWithVideo());
+    // Assert
+    expect(screen.getByTestId('album-video-2')).toBeInTheDocument();
+    expect(screen.getByTestId('album-foto-2')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('album-conteo')).toHaveTextContent('Se enviarán 3 fotos');
+    expect(screen.getByTestId('album-mensaje')).toHaveValue('Unidad 1 · BBE 942 · Colocación N° 1 · 3 fotos');
+  });
+
+  it('a checked video counts apart and goes in its place, in ONE send', async () => {
+    // Arrange
+    const handlers = renderDialog(unitWithVideo());
+    // Act
+    fireEvent.click(screen.getByTestId('album-foto-2'));
+    fireEvent.click(screen.getByTestId('album-foto-0'));
+    fireEvent.click(screen.getByTestId('album-enviar'));
+    // Assert
+    expect(screen.getByTestId('album-conteo')).toHaveTextContent('Se enviarán 2 fotos y 1 video');
+    expect(screen.getByTestId('album-mensaje')).toHaveValue('Unidad 1 · BBE 942 · Colocación N° 1 · 2 fotos y 1 video');
+    await waitFor(() => expect(handlers.onSend).toHaveBeenCalledTimes(1));
+    expect(handlers.onSend).toHaveBeenCalledWith(['https://x/x1.jpg', 'https://x/v1.mp4', 'https://x/x2.jpg'], 'Unidad 1 · BBE 942 · Colocación N° 1 · 2 fotos y 1 video');
+  });
+});

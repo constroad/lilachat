@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { AlertTriangle, ArrowRight, CheckCircle2, Circle, ImageOff, ZoomIn } from 'lucide-react-native';
-import { ALBUM_BROKEN_PHOTO, ALBUM_CANCEL, ALBUM_CLOSES_UNIT, ALBUM_MESSAGE_LABEL, ALBUM_MESSAGE_MAX, ALBUM_SENDING, albumClosesUnit, albumCountLine, albumMessageCounter, albumMessageShown, capAlbumMessage, albumReviewTitle, albumSelection, albumSendLabel, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumOf, type AlbumPhoto, type AlbumSend, type FinishBlock, type RepeatItem } from '@lilachat/shared';
+import { AlertTriangle, ArrowRight, CheckCircle2, Circle, ImageOff, Play, ZoomIn } from 'lucide-react-native';
+import { ALBUM_BROKEN_PHOTO, ALBUM_CANCEL, ALBUM_CLOSES_UNIT, ALBUM_MESSAGE_LABEL, ALBUM_MESSAGE_MAX, ALBUM_SENDING, albumClosesUnit, albumCountLine, albumCountOf, albumMessageCounter, albumMessageShown, capAlbumMessage, albumReviewTitle, albumSelection, albumSendLabel, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumOf, type AlbumPhoto, type AlbumSend, type FinishBlock, type RepeatItem } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { Sheet } from '../../../ui/Sheet';
 
@@ -49,9 +49,10 @@ function AlbumTile({ photo, index, size, checked, broken, onToggle, onBroken, on
             <ImageOff size={22} color={colors['on-surface-variant']} />
             <Text className="text-center text-[11px] font-semibold text-on-surface-variant">{ALBUM_BROKEN_PHOTO}</Text>
           </View>
-        ) : (
+        ) : photo.thumbUrl ? (
           <Image source={{ uri: photo.thumbUrl }} onError={onBroken} style={{ width: '100%', height: '100%', opacity: checked ? 1 : 0.5 }} />
-        )}
+        ) : <View className="flex-1 bg-black/80" />}
+        {photo.video && !broken ? <View testID={`album-video-${index}`} pointerEvents="none" className="absolute inset-0 items-center justify-center"><View className="h-10 w-10 items-center justify-center rounded-full bg-black/60"><Play size={18} color="white" fill="white" /></View></View> : null}
         <View testID={`album-dato-${index}`} pointerEvents="none" className="absolute inset-x-0 top-0 bg-black/55 px-2 pb-1.5 pr-9 pt-1.5">
           <Text className="text-[12px] font-semibold leading-tight text-white">{photo.label}{photo.hour ? <Text className="font-normal text-white/80">{` · ${photo.hour}`}</Text> : null}</Text>
         </View>
@@ -80,16 +81,17 @@ function MessageField({ value, onChange, disabled }: { value: string; onChange: 
   );
 }
 
-/** The review of one unit; it mounts fresh for each unit, so every photo starts checked. */
+/** The review of one unit; it mounts fresh for each unit, so every photo starts checked and every video unchecked. */
 function AlbumReview({ item, onSend, onSent, onClose, onView, block, onGo }: Omit<Props, 'item'> & { item: RepeatItem }) {
   const { width } = useWindowDimensions();
   const album = useMemo(() => unitAlbumOf(item), [item]);
-  const [marks, setMarks] = useState(freshAlbumMarks);
+  const [marks, setMarks] = useState(() => freshAlbumMarks(album));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [edited, setEdited] = useState<string | null>(null);
   const selected = albumSelection(album, marks);
-  const message = albumMessageShown(edited, item, selected.length);
+  const count = albumCountOf(album, selected);
+  const message = albumMessageShown(edited, item, count);
   const columns = columnsFor(width);
   const size = Math.floor((width - SIDE_PADDING - GAP * (columns - 1)) / columns);
   const send = async () => {
@@ -109,13 +111,13 @@ function AlbumReview({ item, onSend, onSent, onClose, onView, block, onGo }: Omi
           <AlbumTile key={photo.url} photo={photo} index={index} size={size} checked={selected.includes(photo.url)} broken={marks.broken.has(photo.url)} onToggle={() => setMarks((now) => toggleAlbumPhoto(now, photo.url))} onBroken={() => setMarks((now) => markAlbumPhotoBroken(now, photo.url))} onView={() => onView(item, photo.url)} />
         ))}
       </ScrollView>
-      <Text testID="album-conteo" className="mt-3 text-center text-[14px] font-semibold text-on-surface">{albumCountLine(selected.length)}</Text>
+      <Text testID="album-conteo" className="mt-3 text-center text-[14px] font-semibold text-on-surface">{albumCountLine(count)}</Text>
       {albumClosesUnit(item) ? <Text testID="album-cierra" className="mt-1 text-center text-[13px] text-on-surface-variant">{ALBUM_CLOSES_UNIT}</Text> : null}
       <MessageField value={message} onChange={setEdited} disabled={sending} />
       {block ? <BlockNotice block={block} onGo={onGo} /> : null}
       {error ? <Text testID="album-error" accessibilityRole="alert" className="mt-1 text-center text-[13px] text-error">{error}</Text> : null}
       <Pressable testID="album-enviar" disabled={off} onPress={() => void send()} className={`mt-3 min-h-[44px] items-center justify-center rounded-xl bg-primary ${off ? 'opacity-40' : ''}`}>
-        <Text className="text-[16px] font-bold text-on-primary">{sending ? ALBUM_SENDING : albumSendLabel(selected.length)}</Text>
+        <Text className="text-[16px] font-bold text-on-primary">{sending ? ALBUM_SENDING : albumSendLabel(count)}</Text>
       </Pressable>
       <Pressable testID="album-cancelar" onPress={onClose} className="mt-2 min-h-[44px] items-center justify-center rounded-xl border border-outline/20 bg-surface">
         <Text className="text-[16px] font-semibold text-on-surface">{ALBUM_CANCEL}</Text>

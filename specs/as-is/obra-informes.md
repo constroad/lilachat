@@ -78,6 +78,39 @@ quien ve montos (admin del espacio).
    izquierda del editor. Abre un panel con la misma cola y tarjeta, por la misma puerta (`informe_de_campo`) y
    el mismo envío. El editor sigue abierto debajo. Ver «Web/PWA».
 
+### Videos adicionales de la unidad (CTL-PIS, José 30/11)
+
+José: «que también vayan los videos (opcional a selección del ingeniero)». Portal 44525ae4.
+
+- **Dónde.** Bajo «Adicionales» de la tarjeta de la unidad, una tira «Videos adicionales · opcional (N)»
+  (`UnitVideoStrip.tsx` en el APK, `UnitVideoStripWeb.tsx` en la web). Miniatura con insignia de play,
+  «Quitar» por video (solo en borrador: Portal conserva los medios de un publicado) y tope de 5.
+- **Documento.** Cada unidad trae la sección `videos` (`values.videos[]` con `medio: 'video'`). Su plantilla
+  `{ id: 'videos', form: 'videos', tool: 'agregar_video_adicional', max: 5 }` no tiene esquema en `forms`:
+  `fieldDocument.ts` la acepta por `TOOL_ONLY_FORMS` y no abre formulario. La lee `unitVideosOf`
+  (`shared/src/unitVideos.ts`). No es foto: `sectionPhotos` no la ve, ni el PDF.
+- **Subida, por la puerta de la casa.** Primero `subir_al_drive` (el ticket del Drive del servicio, hasta
+  60 s), con el sello de la cámara que quema el server (`/api/stamped-forward`). Después
+  `agregar_video_adicional { servicioId, informeId, tramoId, videoId, descripcion?, at? }` lo ata a la unidad
+  (`kind: 'unit_video'` del server, `server/src/bots/unitVideoForm.ts`). `at` es la hora de la captura.
+  - APK: «Grabar» abre la cámara propia (`captureUnitVideo` en `useDriveUpload.ts`, 60 s) y «Galería» el
+    selector de videos. Va por la **cola de campo** (`unit_video`, `unitVideoJobs.ts`): sale sola con señal,
+    el id del Drive queda en `done` y un reintento no vuelve a subir. «N videos en el teléfono» bajo la tira;
+    un rechazo sale en la tira de la cola de campo del informe con «Reintentar» y «Descartar».
+  - Web: «Agregar video» (`EvidenceInput` con 60 s): la cámara de Lilachat donde hay una, si no el selector de
+    archivos `video/*`. Sube directo, sin cola, como el Drive de la web; «Subiendo video…» mientras tanto.
+  - Un video de más de 60 s se rechaza en el teléfono. Un video repetido es éxito («Ese video ya estaba…»).
+  - Un rechazo de Portal sobre `videoId` (5 videos, archivo fuera del Drive) se muestra tal cual. Cualquier
+    otro fallo, como el 502 mientras José no apruebe la herramienta en Agentes, dice «No se pudo agregar el
+    video; inténtalo de nuevo.» (`attachUnitVideo`, nunca lanza).
+- **Quitar:** `quitar_foto_de_informe { fotoId: <videoId> }`, el mismo camino que una foto.
+- **Al grupo (revisión de «Terminar unidad»).** Los videos salen junto a las fotos, con insignia de play, en
+  su lugar entre las adicionales por fecha y hora (`unitAlbumOf`). Empiezan **desmarcados**
+  (`freshAlbumMarks(album)`); las fotos siguen marcadas. Los marcados van en el mismo `fotos[]` de
+  `enviar_fotos_de_unidad`, en UNA llamada. El conteo, el botón y el mensaje dicen ambos
+  (`albumCountOf`, `albumCountLine`, `albumMessageOf`): «Unidad 1 · BBE 942 · Colocación N° 1 · 2 fotos y 1 video»,
+  «Se enviarán 2 fotos y 1 video».
+
 ### Bandejas del CTL-IMP: basta una (José 19/11)
 
 «Obliga a llenar las 3 bandejas». `sectionFormOf` marca cada bandeja con `x-sample` (solo en
@@ -297,6 +330,8 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
   Textos que se cortaban (390/1024 px) pasan a dos líneas: filas de la cola, etiquetas de foto,
   pies de foto de la revisión; «+ Agregar foto» fuera del scroll; banner de ejemplo con el botón
   abajo a todo el ancho. En el mapa del teléfono el pie sube para dejar ver la atribución.
+- **30/11** CTL-PIS: videos adicionales por unidad (hasta 5, 60 s), opcionales en el envío al grupo
+  (Portal 44525ae4). APK con cola de campo; web directo.
 - **30/11** CTL-PIS en el editor 2.0 de la web ancha: «Unidades» sobre el editor para terminar,
   enviar y reenviar las fotos de cada unidad (José: «debería también poder hacerse desde la web»).
 - **28/11 (E2E)** CTL-PIS: tras «Terminar unidad» la tarjeta seguía en «Descargando» y con «Terminar unidad»,
@@ -339,6 +374,9 @@ El inventario marca j-01…j-06 «pendiente de la mirada de José».
 - **FRE-PAV (según as-is 0.1.170):** un documento nuevo marca «Datos de la jornada»
   como LISTA con valores por defecto; el clima no se llenó solo en el emulador (sin GPS).
 - **Galería y web:** suben sin el sello de Lilachat; sella y recomprime Portal.
+- **Videos de unidad (30/11):** sin E2E; José aún aprueba `agregar_video_adicional` en Agentes. La web no
+  tiene cola sin señal para los videos (tampoco la tiene su Drive). Sin E2E del envío con video al grupo
+  (pendiente del deploy de lila 8bede0b1).
 - **Sin verificar:** la cámara web en un celular real, la grabación de video en un
   teléfono real, cuánto tarda el sellado de un video de 3 min en la mini, fotos 3:4
   en un teléfono real (según spec §19).
@@ -349,16 +387,16 @@ El inventario marca j-01…j-06 «pendiente de la mirada de José».
 
 ## 7. Pruebas
 
-- **Shared:** `roleCards.test.ts`, `reportExamples.test.ts`, `formSamples.test.ts`, `reportScreenPlace.test.ts`, `fieldDocument.test.ts`, `reportCreation.test.ts`, `reportSaves.test.ts`,
+- **Shared:** `unitVideos.test.ts` (sección `videos` con la forma exacta de Portal, cola y atado), `roleCards.test.ts`, `reportExamples.test.ts`, `formSamples.test.ts`, `reportScreenPlace.test.ts`, `fieldDocument.test.ts`, `reportCreation.test.ts`, `reportSaves.test.ts`,
   `reportQueue.test.ts` (con `reportQueue.fixture.ts`), `reportScreen.test.ts`,
   `reportUnits.test.ts`, `unitAlbum.test.ts`, `unitAlbumSend.test.ts`, `reportPdf.test.ts`, `reportPhotoCaption.test.ts`,
   `fieldAutofill.test.ts`, `portalEmbed.test.ts`, `observations.test.ts`,
   `observationWrite.test.ts`, `photoStamp.test.ts`, `timemarkStamp.test.ts`.
-- **Server:** `bots/clientReports.test.ts`, `bots/unitAlbumForm.test.ts`, `bots/observationForms.test.ts`,
+- **Server:** `bots/clientReports.test.ts`, `bots/unitAlbumForm.test.ts`, `bots/unitVideoForm.test.ts`, `bots/observationForms.test.ts`,
   `bots/photoStamp.test.ts`, `bots/formPhotoPlaces.test.ts`, `bots/clientFiles.test.ts`,
   `videoStamp.test.ts`, `chatMediaStamp.test.ts`.
 - **Web:** `CreateReportDialog.test.tsx`, `ReportDocumentWeb.test.tsx`,
-  `PublishDialog.test.tsx`, `ExampleBannerWeb.test.tsx`, `appFormDialog.signers.test.tsx`, `UnitAlbumDialog.test.tsx`, `PortalEmbedWeb.test.tsx`, `ObservationsWeb.test.tsx`, `PlaceStatusWeb.test.tsx`.
+  `PublishDialog.test.tsx`, `UnitVideoStripWeb.test.tsx`, `ExampleBannerWeb.test.tsx`, `appFormDialog.signers.test.tsx`, `UnitAlbumDialog.test.tsx`, `PortalEmbedWeb.test.tsx`, `ObservationsWeb.test.tsx`, `PlaceStatusWeb.test.tsx`.
 - **APK:** `reports/apkReportTypes.test.ts`, `chat/camara/cameraRequests.test.ts`,
   `chat/camara/zoom.test.ts`. Sin tests de render de las pantallas de informe.
 - **Maestro:** no hay flujo de informes en `app/.maestro/` (verificado).

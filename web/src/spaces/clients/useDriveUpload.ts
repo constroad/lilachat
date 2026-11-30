@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { documentTypeOf, stampFieldsOf, type TimemarkStampAsked, DRIVE_UPLOAD_DONE, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type ManualPhotoUpload, type AreaCreateRequest, type AreaRemoveRequest, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps } from '@lilachat/shared';
+import { attachUnitVideo, unitVideoLengthRefusal, UNIT_VIDEO_FAILED, unitVideoRequest, type UnitVideoTie, documentTypeOf, stampFieldsOf, type TimemarkStampAsked, DRIVE_UPLOAD_DONE, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type ManualPhotoUpload, type AreaCreateRequest, type AreaRemoveRequest, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps } from '@lilachat/shared';
 import { submitAppForm } from '../../chat/commands/commandsApi';
 import { shrinkPhotoBlob } from '../../chat/shrinkPhoto';
 import { stampOfFile } from '../../chat/camera/shotStamp';
@@ -135,3 +135,29 @@ export const observationWriteDeps = (to: Omit<UploadTarget, 'onDone'>, request: 
   send: sendFor({ jwt: to.target.jwt, chatId: to.chatId }),
 });
 
+const NOT_A_VIDEO = 'Elige un video.';
+
+/** The moment of the capture: the camera's stamp, else the file's own date. */
+const takenAtOf = (file: File): string => stampOfFile(file)?.takenAt ?? new Date(file.lastModified || Date.now()).toISOString();
+
+/**
+ * A unit's optional video from the browser (José 30/11): the house path to the service's Drive (the
+ * camera's stamp burnt by the server), then `agregar_video_adicional` ties it to the unit. No queue
+ * here, as the Drive of the web: the person waits for the answer.
+ */
+export async function addUnitVideo(to: Omit<UploadTarget, 'onDone'>, file: File, tie: Omit<UnitVideoTie, 'videoId' | 'at'>): Promise<{ ok: true } | { ok: false; message: string }> {
+  const ready = await prepared(file);
+  if (!ready.facts.mime.startsWith('video/')) return { ok: false, message: NOT_A_VIDEO };
+  const tooLong = unitVideoLengthRefusal(ready.facts.seconds);
+  if (tooLong) return { ok: false, message: tooLong };
+  const uploaded = await uploadToDrive(depsOf(to), ready, crypto.randomUUID());
+  if (!uploaded.ok) return uploaded;
+  if (!uploaded.mediaId) return { ok: false, message: UNIT_VIDEO_FAILED };
+  const request = unitVideoRequest({ ...tie, videoId: uploaded.mediaId, at: takenAtOf(file) });
+  const attached = await attachUnitVideo({
+    open: () => openReportForm(to.target, to.serviceId, request),
+    submit: (commandId, values) => submitAppForm(to.target.jwt, { chatId: to.chatId }, commandId, values),
+    notice: (commandId) => noticeOf(currentSocket(), commandId),
+  });
+  return attached.ok ? attached : { ok: false, message: attached.message };
+}

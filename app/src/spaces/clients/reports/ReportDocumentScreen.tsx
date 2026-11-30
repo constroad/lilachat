@@ -23,6 +23,9 @@ import { useFieldDocument } from './useFieldDocument';
 import { useReportForms } from './useReportForms';
 import { PlaceStatus } from './PlaceStatus';
 import { UnitAlbumSheet } from './UnitAlbumSheet';
+import { FieldQueueStrip } from '../FieldQueueStrip';
+import { useUnitVideos } from './useUnitVideos';
+import type { ApkUnitVideos } from './UnitVideoStrip';
 
 type Props = { /** Who the person named before creating it (José 06/11). */ responsible?: string; target: ServiceAskTarget; chatId: string; service: SpaceClientService; type: string; /** The draft a row asked to continue. */ reportId?: string; portalUrl?: string; /** The channel's links: the work map's streets for a form that picks one. */ links?: ChannelLinks; onClose: (changed: boolean) => void };
 
@@ -115,10 +118,10 @@ function ReportFooter({ report, blocker, asking, onPublish, onPdf, onPreview, on
 }
 
 /** What the screen shows under the header: the loading block, the failure, the tramos or the hub. */
-function ReportBody({ draft, report, items, portalUrl, onOpen, onOpenItems, onRetry, onView, onAlbum, queue }: { /** «Terminar unidad» for every member of the channel (José 19/11, again 28/11): no admin flag reaches it. */ onAlbum: (item: RepeatItem) => void; queue: UnitsQueue; onRetry: () => void; onView: (photo: PhotoToView) => void; draft: ReportDraftResult | null; report: FieldDocument | null; items: DocumentSection | undefined; portalUrl?: string; onOpen: (path: SectionPath) => void; onOpenItems: (sectionId: string) => void }) {
+function ReportBody({ draft, report, items, portalUrl, onOpen, onOpenItems, onRetry, onView, onAlbum, queue, videos }: { /** «Terminar unidad» for every member of the channel (José 19/11, again 28/11): no admin flag reaches it. */ onAlbum: (item: RepeatItem) => void; queue: UnitsQueue; videos: ApkUnitVideos; onRetry: () => void; onView: (photo: PhotoToView) => void; draft: ReportDraftResult | null; report: FieldDocument | null; items: DocumentSection | undefined; portalUrl?: string; onOpen: (path: SectionPath) => void; onOpenItems: (sectionId: string) => void }) {
   if (draft === null) return <View testID="informe-cargando" className="h-40 rounded-2xl bg-surface-variant" />;
   if (!draft.ok || !report) return <DraftFailure message={draft.ok ? 'No se pudo abrir el informe' : draft.message} portalUrl={portalUrl} onRetry={onRetry} />;
-  if (items?.kind === 'repeat') return isUnitsRepeat(items) ? <ReportUnitsView section={items} onOpen={onOpen} onView={onView} onAlbum={onAlbum} order={report.unloadOrder} onReorder={report.status === 'published' || !report.id ? undefined : queue.reorder} selectedId={queue.selectedId} onSelect={queue.select} /> : <ReportItemsView section={items} onOpen={onOpen} onView={onView} />;
+  if (items?.kind === 'repeat') return isUnitsRepeat(items) ? <ReportUnitsView section={items} onOpen={onOpen} onView={onView} onAlbum={onAlbum} order={report.unloadOrder} onReorder={report.status === 'published' || !report.id ? undefined : queue.reorder} selectedId={queue.selectedId} onSelect={queue.select} videos={videos} /> : <ReportItemsView section={items} onOpen={onOpen} onView={onView} />;
   return (
     <>
       <ProgressCard document={report} />
@@ -200,6 +203,7 @@ export function ReportDocumentScreen(props: Props) {
     const view = photoViewOf(section, url);
     if (view) files.open(view.file, view.siblings, { label: TAKE_ANOTHER_PHOTO, onPress: () => actions.openSection(path) }, photoRemovalOf(report, section, actions.removePhoto));
   };
+  const videos = useUnitVideos({ scope: { spaceId: props.target.spaceId, clientId: props.target.clientId, serviceId: props.service.id, chatId: props.chatId }, report, removePhoto: actions.removePhoto, reload: actions.reload, openFile: files.open });
   return (
     <View className="flex-1">
       <ScrollView keyboardShouldPersistTaps="handled" testID="informe-documento" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 24 }}>
@@ -207,7 +211,8 @@ export function ReportDocumentScreen(props: Props) {
         <QueueCard saves={saves} offline={offline} onFix={(save) => actions.openSection(save.path)} onDiscard={(save) => void actions.discard(save.clientKey)} />
         <EphemeralAnswers answers={forms.answers.answers} onDismiss={forms.answers.dismiss} onOpenForm={forms.answers.showForm} chatId={props.chatId} jwt={props.target.jwt} embedded />
         {report && !items ? <ExampleBanner report={report} serviceId={props.service.id} type={props.type} onFill={actions.fillExamples} /> : null}
-        <ReportBody draft={document.draft} report={report} items={items} portalUrl={props.portalUrl} onOpen={actions.openSection} onOpenItems={screen.setItemsOf} onRetry={actions.refresh} onView={viewPhoto} onAlbum={(item) => setAlbumId(item.id)} queue={queue} />
+        <ReportBody draft={document.draft} report={report} items={items} portalUrl={props.portalUrl} onOpen={actions.openSection} onOpenItems={screen.setItemsOf} onRetry={actions.refresh} onView={viewPhoto} onAlbum={(item) => setAlbumId(item.id)} queue={queue} videos={videos} />
+        {items?.kind === 'repeat' && isUnitsRepeat(items) ? <FieldQueueStrip serviceId={props.service.id} /> : null}
         {notice ? <Text className="text-center text-[13px] text-error">{notice}</Text> : null}
       </ScrollView>
       {report && (!items || (items.kind === 'repeat' && isUnitsRepeat(items))) ? <ReportFooter report={report} blocker={publishFooterLine(report, blockers)} asking={pdf.asking} onPublish={() => screen.setPublishing(true)} onPdf={() => void pdf.ask(report.id ?? '', `${report.title} · PDF`)} onPreview={() => void pdf.ask(report.id ?? '', `${report.title} · vista previa`, true)} onDone={() => props.onClose(true)} /> : null}

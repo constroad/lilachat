@@ -128,7 +128,7 @@ export function ReportDocumentWeb(props: Props) {
   const pdf = useReportPdf(props.target, props.service.id);
   const kicker = report ? report.title : reportTypeLabel(props.type);
   const blockers = report ? publishBlockers(report, saves, offline) : [];
-  const units = useUnitsFlow(report, items, actions);
+  const units = useUnitsFlow(report, items, actions, { target: props.target, chatId: props.chatId, serviceId: props.service.id });
   return (
     <div data-testid="informe-documento" className={`mx-auto flex w-full flex-col gap-3 ${items?.kind === 'repeat' && isUnitsRepeat(items) ? 'max-w-6xl' : 'max-w-3xl'}`}>
       <ReportHeader kicker={items ? `${kicker} · ${items.title}` : kicker} title={props.service.name} report={report} onBack={page.back} />

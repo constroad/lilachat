@@ -44,6 +44,14 @@ const FINISHED_BADGE: StateBadge = { label: 'Terminó', tone: 'ok' };
 /** A repeat whose items are units: nobody adds one and its template takes photos by kind. */
 export const isUnitsRepeat = (section: RepeatSection): boolean => !section.canAdd && section.template.some((entry) => entry.photoKind);
 
+/** The types whose document lists units (José 30/11: the wide web offers them beside Portal's editor too). */
+const UNITS_REPORT_TYPES: readonly string[] = ['CTL-PIS'];
+export const isUnitsReportType = (code: string | null): boolean => code !== null && UNITS_REPORT_TYPES.includes(code);
+
+/** The document's units: its repeat whose items are units, if it has one. */
+export const unitsSectionOf = (document: FieldDocument | null): RepeatSection | undefined =>
+  document?.sections.find((section): section is RepeatSection => section.kind === 'repeat' && isUnitsRepeat(section));
+
 const sectionDone = (section: FormSection): boolean => section.state === 'done' || (Boolean(section.tool) && sectionPhotos(section).length > 0);
 
 /**

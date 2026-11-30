@@ -116,6 +116,9 @@ su ficha con el PDF y «Abrir en el Portal».
   «Salir igual» a los 45 s si el guardado se traba.
 - **«Editar croquis»** (16/11): Portal pide el mapa; Lilachat dibuja el mapa de obra
   encima del editor y al volver manda `croquis-changed`.
+- **«Unidades» (30/11):** sobre un CTL-PIS enmarcado, el panel de unidades de Lilachat lee el
+  documento por `informe_de_campo` y envía por `enviar_fotos_de_unidad` (`fotos[]` + `mensaje`),
+  igual que la vista de formulario. No pasa por el `postMessage` del editor.
 - **APK:** no tiene el editor de informes. Solo usa el puente en el WebView del croquis
   de la visita (`nativeEmbedEventOf`, `nativeEmbedCommand`).
 

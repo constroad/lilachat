@@ -1,8 +1,6 @@
-import { useCallback, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { readFieldConditions } from '../../../chat/commands/commandsApi';
+import { useState } from 'react';
 import { AlertTriangle, ChevronLeft, ExternalLink, FileText } from 'lucide-react';
-import { formKeyOf, isUnitsRepeat, PREVIEW_LABEL, itemsLine, pendingOf, photoViewOf, publishBlockers, publishFooterLine, reportTypeLabel, reportViewOf, sectionBadge, STATUS_BADGE, TAKE_ANOTHER_PHOTO, albumViewOf, finishBlockOf, unitAlbumOf, unloadQueueOf, type RepeatItem, type PhotoToView, type DocumentSection, type FieldDocument, type ReportDraftResult, type SectionPath, type SpaceClientService, type ChannelLinks, wantsWorkStreets, type GeoPoint } from '@lilachat/shared';
+import { formKeyOf, isUnitsRepeat, PREVIEW_LABEL, itemsLine, pendingOf, publishBlockers, publishFooterLine, reportTypeLabel, reportViewOf, sectionBadge, STATUS_BADGE, type PhotoToView, type DocumentSection, type FieldDocument, type ReportDraftResult, type SectionPath, type SpaceClientService, type ChannelLinks } from '@lilachat/shared';
 import { loadPerfil } from '../../../api';
 import { AppFormDialog } from '../../../chat/commands/AppFormDialog';
 import { EphemeralAnswers } from '../../../chat/commands/EphemeralAnswers';
@@ -10,19 +8,12 @@ import { useReportPdf } from '../useReportPdf';
 import type { ServiceAskTarget } from '../useServiceAsk';
 import { ExampleBannerWeb } from './ExampleBannerWeb';
 import { PublishDialog } from './PublishDialog';
-import { usePortalFileViewer } from '../PortalFileViewer';
 import { ReportItemsWeb } from './ReportItemsWeb';
-import { photoRemovalOf } from './photoRemoval';
-import { ReportUnitsWeb } from './ReportUnitsWeb';
 import { Pill, ProgressCard, QueueCard, SectionCard } from './ReportSectionsWeb';
 import { useFieldDocument } from './useFieldDocument';
 import { useReportForms } from './useReportForms';
-import { useWorkStreets } from './useWorkStreets';
-import { PlaceStatusWeb } from './PlaceStatusWeb';
-import { UnitAlbumDialog } from './UnitAlbumDialog';
+import { ReportSectionFormWeb, ReportUnitsLive, useUnitsFlow } from './useUnitsFlow';
 import { PdfLabel } from '../RecordSheetWeb';
-import { FloatingNotice, useFloatingNotice } from '../../../ui/FloatingNotice';
-import { useConfirm } from '../../../ui/useConfirm';
 
 type Props = { /** Who the person named before creating it (José 06/11). */ responsible?: string; target: ServiceAskTarget; chatId: string; service: SpaceClientService; type: string; /** The draft a row asked to continue. */ reportId?: string; portalUrl?: string; /** The channel's links: the work map's streets for a form that picks one. */ links?: ChannelLinks; onClose: (changed: boolean) => void };
 
@@ -40,7 +31,7 @@ function ReportHeader({ kicker, title, report, onBack }: { kicker: string; title
   );
 }
 
-function DraftFailure({ message, portalUrl, onRetry }: { message: string; portalUrl?: string; onRetry: () => void }) {
+export function DraftFailure({ message, portalUrl, onRetry }: { message: string; portalUrl?: string; onRetry: () => void }) {
   return (
     <div data-testid="informe-fallo" className="rounded-xl border border-outline/15 bg-surface p-4 text-sm">
       <p className="mb-2 font-semibold">{message}</p>
@@ -95,10 +86,10 @@ function ReportFooter({ report, blocker, pdf, onPublish, onDone }: { report: Fie
 }
 
 /** What the page shows under the header: the loading block, the failure, the tramos or the hub. */
-function ReportBody({ draft, report, items, portalUrl, onOpen, onOpenItems, onRetry, onView, onAlbum, queue }: { /** «Terminar unidad» for every member of the channel (José 19/11, again 28/11): no admin flag reaches it. */ onAlbum: (item: RepeatItem) => void; queue: UnitsQueue; onRetry: () => void; onView: (photo: PhotoToView) => void; draft: ReportDraftResult | null; report: FieldDocument | null; items: DocumentSection | undefined; portalUrl?: string; onOpen: (path: SectionPath) => void; onOpenItems: (sectionId: string) => void }) {
+function ReportBody({ draft, report, items, portalUrl, onOpen, onOpenItems, onRetry, onView, units }: { /** «Terminar unidad» for every member of the channel (José 19/11, again 28/11): no admin flag reaches it. */ units: ReturnType<typeof useUnitsFlow>; onRetry: () => void; onView: (photo: PhotoToView) => void; draft: ReportDraftResult | null; report: FieldDocument | null; items: DocumentSection | undefined; portalUrl?: string; onOpen: (path: SectionPath) => void; onOpenItems: (sectionId: string) => void }) {
   if (draft === null) return <div data-testid="informe-cargando" className="h-40 animate-pulse rounded-xl bg-surface" />;
   if (!draft.ok || !report) return <DraftFailure message={draft.ok ? 'No se pudo abrir el informe' : draft.message} portalUrl={portalUrl} onRetry={onRetry} />;
-  if (items?.kind === 'repeat') return isUnitsRepeat(items) ? <ReportUnitsWeb section={items} onOpen={onOpen} onView={onView} onAlbum={onAlbum} order={report.unloadOrder} onReorder={report.status === 'published' || !report.id ? undefined : queue.reorder} selectedId={queue.selectedId} onSelect={queue.select} /> : <ReportItemsWeb section={items} onOpen={onOpen} onView={onView} />;
+  if (items?.kind === 'repeat') return isUnitsRepeat(items) ? <ReportUnitsLive section={items} report={report} flow={units} onOpen={onOpen} /> : <ReportItemsWeb section={items} onOpen={onOpen} onView={onView} />;
   return (
     <>
       <ProgressCard report={report} />
@@ -124,32 +115,6 @@ function useReportPage(props: Props) {
   return { document, ...view, forms, publish, publishing, setPublishing, setItemsOf, back };
 }
 
-/** José 20/11: the unit on the card and the unloading order; a failed save says so in the notice. */
-type UnitsQueue = { selectedId: string | null; select: (itemId: string) => void; reorder: (order: string[]) => void };
-function useUnitsQueue(setOrder: (order: string[]) => Promise<{ ok: true } | { ok: false; message: string }>, tell: (message: string) => void): UnitsQueue {
-  const [selectedId, select] = useState<string | null>(null);
-  const reorder = (order: string[]) => void setOrder(order).then((saved) => (saved.ok ? undefined : tell(saved.message)));
-  return { selectedId, select, reorder };
-}
-
-/** The unit under review, read from the newest document; and Portal's words once its photos went. */
-function useUnitAlbum(items: DocumentSection | undefined) {
-  const [itemId, setItemId] = useState<string | null>(null);
-  const [notice, setNotice] = useFloatingNotice();
-  const item = itemId && items?.kind === 'repeat' ? items.items.find((one) => one.id === itemId) ?? null : null;
-  return {
-    item,
-    notice,
-    open: (unit: RepeatItem) => setItemId(unit.id),
-    close: () => setItemId(null),
-    sent: (message: string) => {
-      setItemId(null);
-      setNotice(message);
-    },
-    tell: setNotice,
-  };
-}
-
 /**
  * A field report filled from the client's channel (José 05/11, designs
  * j-02…j-04): the sections as cards with their state, the tramos in their
@@ -163,40 +128,18 @@ export function ReportDocumentWeb(props: Props) {
   const pdf = useReportPdf(props.target, props.service.id);
   const kicker = report ? report.title : reportTypeLabel(props.type);
   const blockers = report ? publishBlockers(report, saves, offline) : [];
-  const files = usePortalFileViewer();
-  const confirm = useConfirm();
-  const streets = useWorkStreets(props.target.jwt, props.links, props.target.clientId, props.service.id, wantsWorkStreets(document.form?.response?.form));
-  const conditionsOf = useCallback((point: GeoPoint) => readFieldConditions(props.target.jwt, point), [props.target.jwt]);
-  const album = useUnitAlbum(items);
-  const queue = useUnitsQueue(actions.setUnloadOrder, album.tell);
-  const block = album.item && items?.kind === 'repeat' ? finishBlockOf(unloadQueueOf(items, report?.unloadOrder), album.item.id) : null;
-  const goTo = (itemId: string) => {
-    album.close();
-    queue.select(itemId);
-  };
-  const viewAlbumPhoto = (item: RepeatItem, url: string) => {
-    const view = albumViewOf(unitAlbumOf(item), url);
-    if (view) files.open(view.file, view.siblings);
-  };
-  const viewPhoto = ({ section, url, path }: PhotoToView) => {
-    const view = photoViewOf(section, url);
-    if (view) files.open(view.file, view.siblings, { label: TAKE_ANOTHER_PHOTO, onPress: () => actions.openSection(path) }, photoRemovalOf(report, section, actions.removePhoto, confirm.ask));
-  };
+  const units = useUnitsFlow(report, items, actions);
   return (
     <div data-testid="informe-documento" className={`mx-auto flex w-full flex-col gap-3 ${items?.kind === 'repeat' && isUnitsRepeat(items) ? 'max-w-6xl' : 'max-w-3xl'}`}>
       <ReportHeader kicker={items ? `${kicker} · ${items.title}` : kicker} title={props.service.name} report={report} onBack={page.back} />
       <QueueCard saves={saves} offline={offline} onFix={(save) => actions.openSection(save.path)} onDiscard={(save) => void actions.discard(save.clientKey)} />
       <EphemeralAnswers answers={forms.answers.answers} onDismiss={forms.answers.dismiss} onOpenForm={forms.answers.showForm} chatId={props.chatId} jwt={props.target.jwt} />
       {report && !items ? <ExampleBannerWeb report={report} serviceId={props.service.id} type={props.type} onFill={actions.fillExamples} /> : null}
-      <ReportBody draft={document.draft} report={report} items={items} portalUrl={props.portalUrl} onOpen={actions.openSection} onOpenItems={page.setItemsOf} onRetry={actions.refresh} onView={viewPhoto} onAlbum={album.open} queue={queue} />
-      {album.item ? <UnitAlbumDialog key={album.item.id} item={album.item} onSend={(urls, message) => actions.sendUnitAlbum(album.item!.id, urls, message)} onSent={album.sent} onClose={album.close} onView={(url) => viewAlbumPhoto(album.item!, url)} block={block} onGo={goTo} /> : null}
-      {/* Over the review, the viewer goes to the end of the body like the Overlay, or it could sit under it. */}
-      {album.item ? createPortal(files.viewer, window.document.body) : files.viewer}
-      {confirm.dialog}
-      <FloatingNotice text={album.notice} done testId="aviso-album" />
+      <ReportBody draft={document.draft} report={report} items={items} portalUrl={props.portalUrl} onOpen={actions.openSection} onOpenItems={page.setItemsOf} onRetry={actions.refresh} onView={units.viewPhoto} units={units} />
+      {units.layer}
       {report && (!items || (items.kind === 'repeat' && isUnitsRepeat(items))) ? <ReportFooter report={report} blocker={publishFooterLine(report, blockers)} pdf={pdf} onPublish={() => page.setPublishing(true)} onDone={() => props.onClose(true)} /> : null}
       {report && page.publishing ? <PublishDialog report={report} blockers={blockers} onClose={() => page.setPublishing(false)} onPublish={page.publish} onOpen={(path) => { page.setPublishing(false); actions.openSection(path); }} /> : null}
-      {document.form ? <AppFormDialog key={formKeyOf(document.form)} answer={document.form} personName={loadPerfil()?.name} workStreets={streets} onConditions={conditionsOf} status={<PlaceStatusWeb reading={document.place} />} onSubmit={actions.submit} onUpload={actions.upload} onClose={actions.closeForm} /> : null}
+      <ReportSectionFormWeb document={document} target={props.target} serviceId={props.service.id} links={props.links} />
       {forms.answers.openForm ? (
         <AppFormDialog key={formKeyOf(forms.answers.openForm)} answer={forms.answers.openForm} personName={loadPerfil()?.name} onSubmit={(values) => forms.answers.submitForm(forms.answers.openForm!, values)} onUpload={(file, stamp) => forms.answers.uploadPhoto(forms.answers.openForm!.commandId, file, stamp)} onRefresh={(values) => forms.answers.refreshForm(forms.answers.openForm!, values)} onPreview={(values) => forms.answers.previewForm(forms.answers.openForm!, values)} onClose={() => forms.answers.dismiss(forms.answers.openForm!.commandId)} />
       ) : null}

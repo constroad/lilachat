@@ -100,12 +100,18 @@ export const needsMoneyToCreate = (code: string): boolean => {
   return !option || !offersReportType(option, false);
 };
 
+/** The code of a row's type when Lilachat has its document (opens here), read from Portal's label or title; null otherwise. */
+export function reportTypeCodeOf(report: Pick<ServiceDetail['reports'][number], 'title' | 'typeLabel'>): string | null {
+  const option = REPORT_TYPE_OPTIONS.find((one) => one.opensHere && (report.typeLabel === one.label || report.title.startsWith(one.label)));
+  return option?.code ?? null;
+}
+
 /** A draft of a type filled here reopens its document; its row used to offer only the PDF (José 06/11). Anything else keeps its sheet. */
 export function draftToContinue(detail: Pick<ServiceDetail, 'reports'>, id: string): { type: string; reportId: string } | null {
   const report = detail.reports.find((one) => one.id === id);
   if (!report || !isDraftStatus(report.status)) return null;
-  const option = REPORT_TYPE_OPTIONS.find((one) => one.opensHere && (report.typeLabel === one.label || report.title.startsWith(one.label)));
-  return option ? { type: option.code, reportId: report.id } : null;
+  const type = reportTypeCodeOf(report);
+  return type ? { type, reportId: report.id } : null;
 }
 
 /** Who keeps the report: the «está trabajando…» card names it before Portal answers. */

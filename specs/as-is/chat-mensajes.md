@@ -7,7 +7,7 @@ Cubre el compositor, las acciones del mensaje (responder, editar, borrar, reenvi
 fijar, destacar, info), los acuses, «escribiendo», los temporales, los programados,
 la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen su archivo.
 
-**Fecha de corte:** 17/11/2026 (último commit revisado: `42cdea72`).
+**Fecha de corte:** 30/11/2026.
 
 ## 2. Qué hace hoy
 
@@ -37,7 +37,8 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 
 **Compositor**
 - Barra: `Composer.tsx`, `ChatBottom.tsx`, `campoDeTexto.ts`, teclado sincronizado (`useScrollConTeclado.tsx`).
-- Borrador por chat: `borradores.ts` («Borrador: …» en la lista).
+- Borrador por chat: `borradores.ts` («Borrador: …» en la lista). Una sola lectura del disco compartida: antes, quien llegaba mientras otro leía recibía el mapa vacío.
+- Cursor del campo (30/11, José: al editar en medio del texto se borraba lo que no tocó). El campo no es controlado. El texto y el cursor salen del mismo evento `onChange` (Android manda `selection` junto con el texto). Cada escritura de la app (borrador, editar, emoji, mención, vaciar) deja el cursor donde puso el texto, nunca el del texto anterior. Un borrador que llega del disco después de las primeras teclas no pisa lo escrito. Motor `shared/src/composerField.ts`. El atajo «:hug» ya no redibuja la barra en cada tecla o movimiento del cursor.
 - Panel de emojis en el lugar del teclado: `PanelDeEmojis.tsx`, `EmojiToggle.tsx` (detalle en `chat-stickers-emojis-guinos.md`).
 - Atajos «:hug» con sugerencias: `emojiShortcode/useEmojiShortcode.ts`, `EmojiSuggestions.tsx`.
 - @menciones con sugerencias: `useMenciones.ts`, `useMentionCandidates.ts`, `SugerenciasDeMencion.tsx`.
@@ -142,7 +143,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Enlaces: `enlaces.ts`, `vistaPrevia.ts`. Mensaje largo: `mensajeLargo.ts`.
 - Ventana de mensajes y sincronía: `messageWindow.ts`, `sync.ts`, `conciliarMensajes.ts`, `almacenDeMensajes.ts`, `outbox.ts`.
 - Destino de un envío (respuesta, hilo, «también al chat»): `messageTarget.ts`.
-- Compositor: `textoDelComposer.ts`. Diseño plano: `flatLayout.ts`.
+- Compositor: `textoDelComposer.ts`, `composerField.ts` (cursor del campo del APK). Diseño plano: `flatLayout.ts`.
 
 - Confirmaciones en la web (27/11): eliminar una lista de chats y quitar un emoji del espacio preguntan con
   `ui/useConfirm` (diálogo propio), nunca con `window.confirm`, que congelaba la pestaña. Un test de fuente
@@ -164,7 +165,9 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, menciones,
 «:hug», temporales, exportar, acuses) existe en las dos con el mismo motor compartido.
 
-## 4. Historia reciente (16/10 → 19/11)
+## 4. Historia reciente (16/10 → 30/11)
+
+- **30/11:** José: al poner el cursor en medio del texto, la edición no se aplicaba y se borraba texto que no tocó. El panel de emojis, su ⌫, las menciones y «:hug» editan sobre `textoRef` en `seleccion`. `seleccion` no se movía cuando la app reescribía el campo (borrador, editar, vaciar), y llegaba por un evento aparte del texto. Además, un borrador leído tarde reemplazaba lo ya escrito. `Composer.tsx` usa `composerField.ts`. La web (`textarea` controlado, sin transformar el valor) no tenía la falla.
 
 - **27/11:** José cambia el criterio del 20/11: el nombre de la cabecera del
   chat va en UNA línea cortada con «…», como WhatsApp (chats individuales,
@@ -247,7 +250,7 @@ La banda «Ana respondió en un hilo · Ver» no tiene diseño de Stitch (decisi
 **Unitarias (shared):** `accionesDeMensaje`, `editarMensaje`, `eliminarMensaje`, `mensajesFijados`, `textoDelFijado`,
 `destacados`, `reenvio`, `menciones`, `mentionCandidates`, `emojiShortcode`, `acuses`, `escribiendo`, `disappearing`,
 `busquedaDeMensajes`, `chatExport`, `enlaces`, `vistaPrevia`, `mensajeLargo`, `messageWindow`, `sync`,
-`conciliarMensajes`, `almacenDeMensajes`, `outbox`, `messageTarget`, `textoDelComposer`, `reacciones`, `reports` (todos `shared/src/*.test.ts`).
+`conciliarMensajes`, `almacenDeMensajes`, `outbox`, `messageTarget`, `textoDelComposer`, `composerField`, `emojiRecents`, `reacciones`, `reports` (todos `shared/src/*.test.ts`).
 
 **Server:** `editarMensaje`, `hiddenMessages`, `readReceipts`, `acusesDelChat`, `readAll`, `destacados`, `deletePinned`,
 `deleteAppCard`, `reenvio`, `scheduledMessages`, `disappearingMessages`, `typingRelay`, `chatExportRoutes`,

@@ -9,7 +9,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const PREFIJO = 'lilachat.borrador.';
 
 let borradores: ReadonlyMap<string, string> = new Map();
-let cargados = false;
+/** The one disk read, shared: a second caller used to get the empty map while the first was still reading. */
+let carga: Promise<void> | null = null;
 const oyentes = new Set<(mapa: ReadonlyMap<string, string>) => void>();
 
 /** Puro: el mapa con el borrador de un chat (vacío = sin borrador). */
@@ -20,13 +21,18 @@ export function conBorrador(mapa: ReadonlyMap<string, string>, chatId: string, t
   return nuevo;
 }
 
-async function cargar(): Promise<void> {
-  if (cargados) return;
-  cargados = true;
+function cargar(): Promise<void> {
+  carga ??= leerDelDisco();
+  return carga;
+}
+
+async function leerDelDisco(): Promise<void> {
   try {
     const claves = (await AsyncStorage.getAllKeys()).filter((clave) => clave.startsWith(PREFIJO));
     const pares = await AsyncStorage.multiGet(claves);
-    borradores = new Map(pares.filter(([, texto]) => Boolean(texto)).map(([clave, texto]) => [clave.slice(PREFIJO.length), texto ?? '']));
+    const delDisco = new Map(pares.filter(([, texto]) => Boolean(texto)).map(([clave, texto]) => [clave.slice(PREFIJO.length), texto ?? '']));
+    // What was saved while the disk was being read is newer than the disk.
+    borradores = new Map([...delDisco, ...borradores]);
     oyentes.forEach((oyente) => oyente(borradores));
   } catch {
     // Sin disco no hay borradores: se escribe igual.

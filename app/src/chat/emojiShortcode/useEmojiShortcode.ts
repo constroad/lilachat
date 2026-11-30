@@ -13,8 +13,9 @@ export function useEmojiShortcode() {
   const options = code && table ? searchEmojis(table, code.query) : [];
   const onChange = (text: string, nextCaret: number) => {
     const next = shortcodeAt(text, nextCaret);
-    setCode(next);
-    setCaret(nextCaret);
+    // Only a «:word» re-renders the bar: every key and every caret move did (José 30/11, editing in the middle).
+    setCode((before) => (before?.start === next?.start && before?.query === next?.query ? before : next));
+    if (next) setCaret(nextCaret);
     if (next && !table) void loadEmojiNames().then(setTable);
   };
   const pick = (text: string, emoji: string) => {

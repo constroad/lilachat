@@ -7,7 +7,7 @@ import { Modal } from '../../ui/Modal';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
 import { abrirConOtraApp } from '../guardarYCompartir';
-import { listOffsetAfterZoom, nextZoom, pageAtOffset, pinchScaleBounds, sidewaysCenterAfterZoom, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_PAGE_GAP, PDF_SIDE_MARGIN, PDF_ZOOM_STEPS, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel } from './pdfLayout';
+import { doubleTapZoomAllowed, listOffsetAfterZoom, nextZoom, pageAtOffset, pinchScaleBounds, sidewaysCenterAfterZoom, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_DOUBLE_TAP_MAX_DISTANCE, PDF_PAGE_GAP, PDF_SIDE_MARGIN, PDF_ZOOM_STEPS, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel } from './pdfLayout';
 import { PDF_FAILURE_TEXT, type ChatPdf } from './pdfSource';
 import { PdfPageView } from './PdfPageView';
 import { usePdfDocument } from './usePdfDocument';
@@ -44,6 +44,8 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
   const sidewaysX = useRef(0);
   const pendingSidewaysX = useRef<number | null>(null);
   const listY = useRef(0);
+  /** When either scroll last moved (ms): a double tap during a scroll or a fling is not a zoom (José 30/11). */
+  const lastScrollAt = useRef<number | null>(null);
   const document = usePdfDocument(pdf, attempt);
   const pages = document.status === 'ready' ? document.pages : [];
   const width = pageDisplayWidth(screen.width, zoom);
@@ -51,10 +53,13 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
   const offsets = useMemo(() => pageOffsets(pages, width), [pages, width]);
   const indexes = useMemo(() => pages.map((_, index) => index), [pages]);
 
-  const pinch = usePdfPinch({ zoom, width: screen.width, height: listHeight, onPinchEnd: (scale, anchor) => applyZoom(zoomAfterPinch(zoom, scale), anchor), onDoubleTap: (anchor) => applyZoom(zoomAfterDoubleTap(zoom), anchor) });
+  const pinch = usePdfPinch({ zoom, width: screen.width, height: listHeight, onPinchEnd: (scale, anchor) => applyZoom(zoomAfterPinch(zoom, scale), anchor), onDoubleTap: (anchor) => {
+    if (doubleTapZoomAllowed(lastScrollAt.current, Date.now())) applyZoom(zoomAfterDoubleTap(zoom), anchor);
+  } });
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     listY.current = event.nativeEvent.contentOffset.y;
+    lastScrollAt.current = Date.now();
     const current = pageAtOffset(offsets, event.nativeEvent.contentOffset.y, listHeight);
     if (current !== page) setPage(current);
   };
@@ -146,6 +151,7 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
                         }}
                         onScroll={(event) => {
                           sidewaysX.current = event.nativeEvent.contentOffset.x;
+                          lastScrollAt.current = Date.now();
                         }}
                         scrollEventThrottle={64}
                         horizontal
@@ -286,6 +292,8 @@ function usePdfPinch(params: { zoom: number; width: number; height: number; onPi
         focalY.value = event.focalY;
       })
       .onUpdate((event) => {
+        // One finger never zooms: only a real two-finger pinch moves the scale.
+        if (event.numberOfPointers < 2) return;
         scale.value = Math.min(maxScale.value, Math.max(minScale.value, event.scale));
       })
       .onEnd((_event, success) => {
@@ -296,6 +304,8 @@ function usePdfPinch(params: { zoom: number; width: number; height: number; onPi
     const doubleTap = Gesture.Tap()
       .numberOfTaps(2)
       .maxDelay(DOUBLE_TAP_DELAY_MS)
+      // A flick is not a tap: without a distance limit two quick flicks zoomed in (José 30/11).
+      .maxDistance(PDF_DOUBLE_TAP_MAX_DISTANCE)
       .simultaneousWithExternalGesture(sideways, list)
       .onEnd((event, success) => {
         if (success) runOnJS(finishDoubleTap)(event.x, event.y);

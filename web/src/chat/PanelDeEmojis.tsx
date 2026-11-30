@@ -1,5 +1,6 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import EmojiPicker, { Categories, EmojiStyle, SuggestionMode, Theme } from 'emoji-picker-react';
+import { frozenSuggested } from './emojiPickerRecents';
 
 /** The picker's own spacing variables, smaller: more emojis per row. */
 const TIGHT = { '--epr-emoji-size': '24px', '--epr-emoji-padding': '4px', '--epr-category-label-height': '28px' } as CSSProperties;
@@ -23,6 +24,9 @@ const CATEGORIAS = [
  * mayoría de las visitas no lo usa.
  */
 export default function PanelDeEmojis({ onElegir }: { onElegir: (emoji: string) => void }) {
+  // The recents row stays still while the panel is open (José 30/11); the picks are stored on close.
+  const [recents] = useState(() => frozenSuggested(localStorage));
+  useEffect(() => () => recents.close(), [recents]);
   return (
     <EmojiPicker
       // The page's own theme (the `dark` class), not the system's: in dark mode it was a white box (José, 21/10).
@@ -38,7 +42,10 @@ export default function PanelDeEmojis({ onElegir }: { onElegir: (emoji: string) 
       height={360}
       // Tighter, like WhatsApp (José, 22/10: «el panel de la lista está muy separado»).
       style={TIGHT}
-      onEmojiClick={(dato) => onElegir(dato.emoji)}
+      onEmojiClick={(dato) => {
+        recents.pick(dato.unified);
+        onElegir(dato.emoji);
+      }}
     />
   );
 }

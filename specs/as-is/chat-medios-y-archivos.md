@@ -6,7 +6,7 @@ Todo lo que no es texto en un mensaje: fotos, videos, notas de voz, documentos y
 Incluye la cámara del chat con sello, el clip, el visor, el reproductor y la biblioteca «Medios».
 Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos siguen en lila.
 
-**Fecha de corte:** 17/11/2026.
+**Fecha de corte:** 30/11/2026.
 
 ## 2. Qué hace hoy
 
@@ -69,6 +69,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Visor de PDF en la app (pendiente 7): `pdf/PdfViewerScreen.tsx`, `PdfPageView.tsx`, `usePdfDocument.ts`, `usePdfViewer.tsx`, `pdfSource.ts`.
 - Zoom con dos dedos en el visor (17/11): `pdf/pdfLayout.ts`. Al soltar salta a 100, 125, 150, 200, 250 o 300 %.
 - Doble toque en el visor (18/11): de 100 % pasa a 200 % sobre el punto tocado; desde cualquier otro zoom vuelve a 100 % (`zoomAfterDoubleTap`).
+- Scroll y zoom separados (30/11, José: un scroll rápido también ampliaba). Un toque del doble toque falla si el dedo se mueve más de 12 dp (`PDF_DOUBLE_TAP_MAX_DISTANCE`). Antes dos deslizamientos rápidos contaban como doble toque. El doble toque tampoco amplía hasta 400 ms después del último scroll (`doubleTapZoomAllowed`), así frenar un deslizamiento no es zoom. Con un solo dedo el pellizco no cambia la escala. Zoom entre 100 % y 300 %.
 - Un enlace de una tarjeta a un PDF, foto o video abre el visor de Lilachat (14/11).
 
 **Del chat y del teléfono**
@@ -151,6 +152,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 | Adjuntar en un hilo | No | Sí (ver `chat-hilos.md`) |
 
 ## 4. Historia reciente
+
+- **30/11:** el visor de PDF del APK ampliaba con un scroll rápido. El doble toque de `react-native-gesture-handler` no tenía tope de distancia (`maxDist` sin valor en Android), así que dos deslizamientos seguidos eran un doble toque. Ahora tiene tope, espera a que la lista se quede quieta, y un solo dedo no hace zoom (`PdfViewerScreen.tsx › usePdfPinch`). La web usa el visor del navegador y no tenía la falla.
 
 - **17/10 (FL9b):** varias fotos con pie y notas de voz como WhatsApp.
 - **19–20/10:** fotos al instante, comprimidas, con «HD». Reenviar fotos y archivos.

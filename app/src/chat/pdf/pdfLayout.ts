@@ -85,6 +85,19 @@ export function zoomAfterDoubleTap(zoom: number): number {
   return base > MIN_ZOOM ? MIN_ZOOM : DOUBLE_TAP_ZOOM;
 }
 
+/**
+ * A tap of the double tap fails once the finger moves this far, in dp. Without
+ * it a flick counted as a tap, and two quick flicks zoomed in (José 30/11).
+ */
+export const PDF_DOUBLE_TAP_MAX_DISTANCE = 12;
+/** How long the list must be still before a double tap zooms, in ms: tapping to stop a fling is not a zoom. */
+export const PDF_SCROLL_SETTLE_MS = 400;
+
+/** Whether a double tap may zoom: only on a page that is not scrolling (`lastScrollAt`: the list's last movement, ms). */
+export function doubleTapZoomAllowed(lastScrollAt: number | null, now: number): boolean {
+  return lastScrollAt === null || now - lastScrollAt >= PDF_SCROLL_SETTLE_MS;
+}
+
 /** How far the live pinch preview may scale from a zoom without passing the first or last step. */
 export function pinchScaleBounds(zoom: number): { min: number; max: number } {
   const base = Number.isFinite(zoom) && zoom > 0 ? zoom : MIN_ZOOM;

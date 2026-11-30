@@ -5,7 +5,7 @@ import { beginInteraction, SEND_FRAME_WINDOW_MS, timed, useRenderCost } from '..
 import { Camera, Paperclip, Send, X } from 'lucide-react-native';
 import { duracionDeVoz, insertarEnTexto, type MencionEnMensaje, type Seleccion } from '@lilachat/shared';
 import type { MencionElegida } from '@lilachat/shared';
-import { deleteBeforeCursor, formKeyOf } from '@lilachat/shared';
+import { deleteBeforeCursor, draftToRestore, fieldAfterChange, fieldAfterSelection, fieldAfterWrite, formKeyOf, selectionOfChange } from '@lilachat/shared';
 import { useColores } from '../ui/tema';
 import { useChatFont } from '../ui/chatFont';
 import { precalentarPermisoDeVoz, useGrabadorDeVoz, type NotaGrabada } from './useGrabadorDeVoz';
@@ -147,8 +147,20 @@ export const Composer = memo(function Composer(props: {
     const nueva = formaDelTexto(texto);
     setForma((antes) => (antes.vacio === nueva.vacio && antes.conTexto === nueva.conTexto ? antes : nueva));
   };
+  /**
+   * The caret the app splices at (emoji, the panel's backspace, mentions),
+   * always measured on `textoRef`'s text: every write from the app moves it
+   * where the write left it (José 30/11: a caret left over from the text
+   * before deleted a range of the new one).
+   */
+  const seleccion = useRef<Seleccion | null>(null);
+  /** Something was typed since the field got its text from the app: a late draft must not replace it. */
+  const typedSinceWrite = useRef(false);
+  const fieldNow = () => ({ text: textoRef.current, selection: seleccion.current ?? fieldAfterWrite(textoRef.current).selection });
   const ponerTexto = (texto: string) => {
     reflejar(texto);
+    seleccion.current = fieldAfterWrite(texto).selection;
+    typedSinceWrite.current = false;
     setInicial((antes) => ({ texto, version: antes.version + 1 }));
   };
   /**
@@ -161,6 +173,8 @@ export const Composer = memo(function Composer(props: {
     const enfocar = inputRef.current?.isFocused() ?? false;
     inputRef.current?.clear();
     reflejar('');
+    seleccion.current = fieldAfterWrite('').selection;
+    typedSinceWrite.current = false;
     setTextoConLink('');
     setInicial((antes) => ({ texto: '', version: antes.version + 1, enfocar }));
   };
@@ -172,12 +186,11 @@ export const Composer = memo(function Composer(props: {
    * contadores del nativo y del JS; con el panel de emojis abierto el campo no
    * tiene el foco, y con el teclado abierto el campo nuevo lo retoma.
    */
-  const seleccion = useRef<Seleccion | null>(null);
   const escribir = (texto: string, cursor: number) => {
     reflejar(texto);
     programarBorrador();
     setTextoConLink(PARECE_UN_LINK.test(texto) ? texto : '');
-    seleccion.current = { start: cursor, end: cursor };
+    seleccion.current = fieldAfterWrite(texto, cursor).selection;
     const enfocar = inputRef.current?.isFocused() ?? false;
     setInicial((antes) => ({ texto, version: antes.version + 1, enfocar, cursor }));
   };
@@ -250,9 +263,12 @@ export const Composer = memo(function Composer(props: {
       return ponerTexto(textoAEditar);
     }
     let vigente = true;
+    typedSinceWrite.current = false;
     void leerBorrador(chatId).then((guardado) => {
       if (!vigente) return;
-      ponerTexto(guardado);
+      // Read from the disk, it may arrive after the first keys: what was typed stays (José 30/11).
+      const restore = draftToRestore(guardado, typedSinceWrite.current);
+      if (restore !== null) ponerTexto(restore);
       restaurado.current = true;
     });
     return () => {
@@ -356,7 +372,7 @@ export const Composer = memo(function Composer(props: {
         ref={inputRef}
         defaultValue={inicial.texto}
         onSelectionChange={(evento) => {
-          seleccion.current = evento.nativeEvent.selection;
+          seleccion.current = fieldAfterSelection(fieldNow(), evento.nativeEvent.selection).selection;
           menciones.alCambiar(textoRef.current, evento.nativeEvent.selection.end);
           emojis.onChange(textoRef.current, evento.nativeEvent.selection.end);
         }}
@@ -375,7 +391,11 @@ export const Composer = memo(function Composer(props: {
         placeholder="Mensaje"
         placeholderTextColor={colores.outline}
         multiline
-        onChangeText={(texto) => {
+        onChange={(evento) => {
+          // Android sends the caret with the text of the same keystroke: the two always describe one text.
+          const texto = evento.nativeEvent.text;
+          seleccion.current = fieldAfterChange(fieldNow(), texto, selectionOfChange(evento.nativeEvent)).selection;
+          typedSinceWrite.current = true;
           reflejar(texto);
           programarBorrador();
           setTextoConLink(PARECE_UN_LINK.test(texto) ? texto : '');

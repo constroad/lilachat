@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Clock3, Flag, Hand, Lightbulb, PawPrint, Pizza, Plane, Search, Shapes, Smile, Trophy } from 'lucide-react-native';
 import { emojisByCategory } from 'rn-emoji-keyboard';
-import { loadEmojiNames, searchEmojis, type EmojiName } from '@lilachat/shared';
+import { closeRecents, loadEmojiNames, openRecents, pickRecent, searchEmojis, type EmojiName, type RecentsSession } from '@lilachat/shared';
 import { useColores } from '../ui/tema';
 import { emojiLayout, recentEmojis, sectionAtOffset, type EmojiRow, type EmojiSection } from './emojiPanel/emojiLayout';
+import { isEmojiPanelOpen, subscribeEmojiPanel } from './emojiPanel';
 
 const RECENTS_KEY = 'lilachat.emojis.recientes';
 const RECENTS_LIMIT = 32;
@@ -31,20 +32,43 @@ const CATEGORIES: { key: string; title: string; Icon: typeof Smile }[] = [
 /** The catalog, read once: only the glyphs travel to the list. */
 const CATALOG = new Map(emojisByCategory.map((category) => [category.title as string, category.data.map((one) => one.emoji)]));
 
-/** Recents survive closing the app, like WhatsApp. Not secret: AsyncStorage is enough. */
+/**
+ * Recents survive closing the app, like WhatsApp. Not secret: AsyncStorage is enough.
+ * While the panel is open the row does not move (José 30/11: tapping the same
+ * emoji again hit another one, the row reordered under the finger); the picks
+ * are applied when the chat's panel closes or this panel unmounts.
+ */
 function useRecents() {
   const [recents, setRecents] = useState<string[]>([]);
+  const session = useRef<RecentsSession>(openRecents([]));
   useEffect(() => {
     AsyncStorage.getItem(RECENTS_KEY)
-      .then((stored) => setRecents(recentEmojis(stored ? JSON.parse(stored) : [], RECENTS_LIMIT)))
+      .then((stored) => {
+        const loaded = recentEmojis(stored ? JSON.parse(stored) : [], RECENTS_LIMIT);
+        session.current = { shown: loaded, picked: session.current.picked };
+        setRecents(loaded);
+      })
       .catch(() => setRecents([]));
   }, []);
-  const remember = useCallback((emoji: string) => {
-    setRecents((before) => {
-      const next = [emoji, ...before.filter((one) => one !== emoji)].slice(0, RECENTS_LIMIT);
-      AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(next)).catch(() => undefined);
-      return next;
+  const flush = useCallback((mounted: boolean) => {
+    if (!session.current.picked.length) return;
+    const next = closeRecents(session.current, RECENTS_LIMIT);
+    session.current = openRecents(next);
+    AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(next)).catch(() => undefined);
+    if (mounted) setRecents(next);
+  }, []);
+  useEffect(() => {
+    // The chat's panel stays mounted: its closing is the moment to reorder. The reactions sheet unmounts instead.
+    const unsubscribe = subscribeEmojiPanel(() => {
+      if (!isEmojiPanelOpen()) flush(true);
     });
+    return () => {
+      unsubscribe();
+      flush(false);
+    };
+  }, [flush]);
+  const remember = useCallback((emoji: string) => {
+    session.current = pickRecent(session.current, emoji);
   }, []);
   return { recents, remember };
 }

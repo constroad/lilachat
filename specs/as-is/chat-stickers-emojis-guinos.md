@@ -6,7 +6,7 @@ Lo expresivo del chat. Un panel con cuatro pestañas (`shared/src/panelTab.ts`):
 Además, el zumbido de Messenger, los emojis propios del espacio y los atajos «:hug».
 Tono adulto: nada chibi ni infantil (decisión de José, §74).
 
-**Fecha de corte:** 27/11/2026.
+**Fecha de corte:** 30/11/2026.
 
 ## 2. Qué hace hoy
 
@@ -16,6 +16,7 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 - Panel en el lugar del teclado, sin rebote: `PanelDeEmojis.tsx`, `EmojiToggle.tsx`, `EmojiStickerPanel.tsx`.
 - Recuerda su última pestaña (21/10). Solo el botón emoji/teclado escucha al panel (plan 1, F4).
 - Emojis: todas las categorías en una sola vista con barra que salta, «Recientes» primero (01/11): `emojiPanel.ts`, `emojiPanel/emojiLayout.ts`.
+- «Recientes» quieto mientras el panel está abierto (30/11, José: tocar el mismo emoji varias veces mandaba otros). Antes cada toque lo pasaba al frente y la grilla se corría bajo el dedo. Los toques se guardan y se aplican al cerrar el panel del chat o al desmontarse (hoja de reacciones). Motor `shared/src/emojiRecents.ts` (`openRecents`, `pickRecent`, `closeRecents`).
 - Atajos «:hug» con sugerencias en el chat (30/10) y en el hilo (17/11): `emojiShortcode/useEmojiShortcode.ts`, `EmojiSuggestions.tsx`.
 
 **Stickers** (`stickers/`)
@@ -71,6 +72,7 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 ### Web/PWA (`web/src/chat/`)
 
 - Panel: `PanelDeEmojis.tsx`, `stickers/EmojiStickerPanel.tsx`; cierra con clic afuera o Escape; colores en oscuro (21/10).
+- «Recientes» quieto mientras el panel está abierto (30/11), como en el APK. `emoji-picker-react` reordena su lista en `localStorage` (`epr_suggested`) en cada clic. `emojiPickerRecents.ts` la deja como estaba hasta cerrar y entonces guarda los toques en orden. Depende de la versión fijada 4.22.3.
 - Atajos «:hug»: `emojiShortcode/useEmojiShortcode.ts`, `EmojiSuggestions.tsx`.
 - Stickers: `stickers/StickerPanel.tsx`, `useStickers.ts`, `stickersApi.ts`, `StickerMessage.tsx`, `LottieSticker.tsx` + `lottiePlayer.ts` (diseño `s1-web-stickers`).
 - Crear sticker: `stickers/CreateStickerWeb.tsx`, recorte `cutoutWeb.ts` (MediaPipe, Apache 2.0), máscara `mask.ts`, composición `composeWeb.ts`.
@@ -139,6 +141,8 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido, ajuste del grupo) existe en las dos.
 
 ## 4. Historia reciente
+
+- **30/11:** José: tocar el mismo emoji varias veces seguidas no mandaba el mismo. La fila «Recientes» se reordenaba en cada toque, en el APK (`PanelDeEmojis.tsx › useRecents`) y en la web (`emoji-picker-react`). Ahora queda quieta mientras el panel está abierto.
 
 - **19/10 (0.1.97):** panel de emojis y @menciones.
 - **20/10 (0.1.111–0.1.113):** stickers como WhatsApp: recorte, editor, paquete «Lila», borrar y restaurar; stickers en el hilo.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listOffsetAfterZoom, nextZoom, pinchScaleBounds, sidewaysCenterAfterZoom, pageAtOffset, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_PAGE_GAP, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel } from './pdfLayout';
+import { listOffsetAfterZoom, nextZoom, pinchScaleBounds, sidewaysCenterAfterZoom, pageAtOffset, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_PAGE_GAP, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel, doubleTapZoomAllowed, PDF_SCROLL_SETTLE_MS, PDF_DOUBLE_TAP_MAX_DISTANCE } from './pdfLayout';
 
 const A4 = { width: 595, height: 842 };
 const LANDSCAPE = { width: 842, height: 595 };
@@ -144,5 +144,29 @@ describe('pdfLayout', () => {
     // Act / Assert
     expect(zoomAfterDoubleTap(Number.NaN)).toBe(2);
     expect(zoomAfterDoubleTap(0)).toBe(2);
+  });
+});
+
+/** José 30/11: a fast scroll also zoomed in. Two quick flicks read as a double tap. */
+describe('doubleTapZoomAllowed', () => {
+  it('a double tap on a still page zooms', () => {
+    // Arrange: the list last moved long before
+    const lastScrollAt = 1_000;
+    // Act / Assert
+    expect(doubleTapZoomAllowed(lastScrollAt, lastScrollAt + PDF_SCROLL_SETTLE_MS + 1)).toBe(true);
+  });
+
+  it('a double tap while the list still moves (flicks, a fling being stopped) does not zoom', () => {
+    expect(doubleTapZoomAllowed(1_000, 1_000)).toBe(false);
+    expect(doubleTapZoomAllowed(1_000, 1_000 + PDF_SCROLL_SETTLE_MS - 1)).toBe(false);
+  });
+
+  it('a list that never moved allows it', () => {
+    expect(doubleTapZoomAllowed(null, 5)).toBe(true);
+  });
+
+  it('a tap only counts while the finger stays put', () => {
+    expect(PDF_DOUBLE_TAP_MAX_DISTANCE).toBeGreaterThan(0);
+    expect(PDF_DOUBLE_TAP_MAX_DISTANCE).toBeLessThanOrEqual(20);
   });
 });

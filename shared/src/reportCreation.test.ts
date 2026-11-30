@@ -4,7 +4,7 @@ import { isFieldReport } from './clientAccess';
 import { fieldDocumentOf } from './fieldDocument';
 import { locationMapLink } from './sharedLocation';
 import { EMBED_CREATE_TYPES } from './portalEmbed';
-import { draftToContinue, reportTypeCodeOf, EDITOR_REPORT_TYPE_OPTIONS, fieldPickerReportTypes, needsMoneyToCreate, offersReportType, opensInApp, itemsLine, emptyItemsHint, pickerReportTypes, removePhotoRequest, pageLine, placeFieldValue, progressLine, progressPercent, publishFormRequest, readObservationDraft, readReportDraft, REPORT_TYPE_OPTIONS, reportDraftPath, reportDraftRequest, openPublishForm, reportFormsPath, reportTypeLabel, reportViewOf, sectionBadge, sectionFormRequest, staleAnswerIds, STATUS_BADGE, SERVICE_REPORT_OPTION, SERVICE_REPORT_PICK, withServiceReport, type ReportTypeOption, type TrackStart } from './reportCreation';
+import { draftToContinue, EDITOR_REPORT_TYPE_OPTIONS, fieldPickerReportTypes, needsMoneyToCreate, offersReportType, opensInApp, itemsLine, emptyItemsHint, pickerReportTypes, removePhotoRequest, pageLine, placeFieldValue, progressLine, progressPercent, publishFormRequest, readObservationDraft, readReportDraft, REPORT_TYPE_OPTIONS, reportDraftPath, reportDraftRequest, openPublishForm, reportFormsPath, reportTypeLabel, reportViewOf, sectionBadge, sectionFormRequest, staleAnswerIds, STATUS_BADGE, SERVICE_REPORT_OPTION, SERVICE_REPORT_PICK, withServiceReport, type ReportTypeOption, type TrackStart } from './reportCreation';
 
 /** A CTL-IMP as Portal answers it, with one tramo whose photos go through their own tool. */
 const form = (title: string) => ({ type: 'object', properties: { campo: { type: 'string', title } } });
@@ -321,19 +321,6 @@ describe('draftToContinue (José 06/11: a draft row opened «Ver el PDF» and no
   it('a type that lives in Portal keeps its sheet, and an unknown row opens nothing', () => {
     expect(draftToContinue({ reports: [{ ...draft, title: 'Acta de conformidad' }] }, 'r1')).toBeNull();
     expect(draftToContinue({ reports: [draft] }, 'r9')).toBeNull();
-  });
-});
-
-describe('reportTypeCodeOf (José 30/11: the framed editor offers «Unidades» by the row\'s type)', () => {
-  it('reads the code from the label or the title, draft or published', () => {
-    // Act / Assert
-    expect(reportTypeCodeOf({ title: 'Control de pista · 11 de noviembre' })).toBe('CTL-PIS');
-    expect(reportTypeCodeOf({ title: 'Tramo norte', typeLabel: 'Control de imprimación' })).toBe('CTL-IMP');
-  });
-
-  it('a type Lilachat has no document for, or an unknown one, gives null', () => {
-    expect(reportTypeCodeOf({ title: 'Acta de conformidad' })).toBeNull();
-    expect(reportTypeCodeOf({ title: 'Otra cosa' })).toBeNull();
   });
 });
 

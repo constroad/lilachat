@@ -74,9 +74,7 @@ quien ve montos (admin del espacio).
    abierta; la píldora dice «Terminó HH:MM» (`queueBadgeOf`). Con `albumEnviadoAt` la tarjeta dice
    «Enviadas al grupo el DD/MM a las HH:MM · N fotos» (`albumFotos` → `albumPhotoCount`) y «Reenviar fotos».
    Tras un envío bueno, `sendUnitAlbum` recarga el documento: la tarjeta cambia al instante, sin polling.
-   **Desde el editor 2.0 (web ancha, José 30/11):** un CTL-PIS enmarcado muestra «Unidades» flotando abajo a la
-   izquierda del editor. Abre un panel con la misma cola y tarjeta, por la misma puerta (`informe_de_campo`) y
-   el mismo envío. El editor sigue abierto debajo. Ver «Web/PWA».
+   **Editor 2.0 (web ancha):** 30/11: el botón flotante «Unidades» se retiró; la pestaña «Unidades» vive en el panel derecho del editor de Portal (f6b63f95d).
 
 ### Videos adicionales de la unidad (CTL-PIS, José 30/11)
 
@@ -221,7 +219,7 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
 - Carpeta: `web/src/spaces/clients/reports/` (`CreateReportDialog.tsx`,
   `ReportDocumentWeb.tsx`, `ReportSectionsWeb.tsx`, `ReportUnitsWeb.tsx`,
   `ReportItemsWeb.tsx`, `PublishDialog.tsx`, `reportQueueStore.ts`, `useReportDraftRead.ts`,
-  `ReportUnitsPanelWeb.tsx`, `useUnitsFlow.tsx`).
+  `useUnitsFlow.tsx`).
 - **Editor 2.0 de Portal embebido** (`PortalEmbedWeb.tsx`, desde 11/11). En la web
   ancha (≥ 1024 px, `EMBED_MIN_WIDTH_PX`) un informe con `editor: 'v2'` abre el lienzo
   de Portal en un `iframe`. Crear en el editor: `EMBED_CREATE_TYPES` (los 8 tipos de
@@ -233,13 +231,7 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
   - «Abriendo el editor del Portal…»; a los 15 s «Reintentar» (16/11). «Salir igual» a
     los 45 s si el guardado se traba.
   - «Editar croquis» abre el mapa de obra sobre el editor (ver `obra-mapa.md`).
-  - **«Unidades» (30/11):** si la fila es de un tipo con unidades (`reportTypeCodeOf` +
-    `isUnitsReportType`, hoy CTL-PIS) y ya tiene id, un botón compacto flota abajo a la izquierda
-    (la barra de Portal es la cabecera una vez lista). Abre `ReportUnitsPanelWeb`: el documento por
-    `useFieldDocument`, la sección por `unitsSectionOf` (`isUnitsRepeat`) y la cola, la tarjeta y la
-    revisión que comparte con `ReportDocumentWeb` (`useUnitsFlow.tsx`). Mientras el panel está
-    abierto el editor baja a `z-[29]`, bajo los `Overlay` (z-30), y sigue vivo. Escape cierra el
-    panel, no el editor. Un informe recién creado en el editor no lo muestra hasta reabrirlo.
+  - **«Unidades»:** 30/11: el botón flotante «Unidades» se retiró; la pestaña «Unidades» vive en el panel derecho del editor de Portal (f6b63f95d). El editor vuelve a `z-50` fijo; Escape solo cierra el mapa o el editor.
 - Web angosta (PWA del celular): el mismo formulario por secciones que el APK.
 
 ### APK
@@ -332,6 +324,7 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
   abajo a todo el ancho. En el mapa del teléfono el pie sube para dejar ver la atribución.
 - **30/11** CTL-PIS: videos adicionales por unidad (hasta 5, 60 s), opcionales en el envío al grupo
   (Portal 44525ae4). APK con cola de campo; web directo.
+- **30/11**: el botón flotante «Unidades» se retiró; la pestaña «Unidades» vive en el panel derecho del editor de Portal (f6b63f95d).
 - **30/11** CTL-PIS en el editor 2.0 de la web ancha: «Unidades» sobre el editor para terminar,
   enviar y reenviar las fotos de cada unidad (José: «debería también poder hacerse desde la web»).
 - **28/11 (E2E)** CTL-PIS: tras «Terminar unidad» la tarjeta seguía en «Descargando» y con «Terminar unidad»,

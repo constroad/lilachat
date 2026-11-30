@@ -103,7 +103,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   - La revisión trae el campo «Mensaje para el grupo» sobre el botón de enviar (2–3 filas, tope 200, contador «182/200» desde 160 caracteres). Se precarga con `albumMessageOf` («Unidad 1 · BBE 942 · Colocación N° 1 · 3 fotos») y sigue al conteo de fotos marcadas hasta que la persona escribe (`albumMessageShown`). Vacío, no se manda y Portal pone su encabezado. En el APK la hoja sube con el teclado (`Sheet keyboard="avoid"`, el mismo `KeyboardAvoidingView` de RecordProgress).
   - El botón dice «Enviar fotos al grupo» en una unidad cerrada y «Reenviar fotos» una vez enviadas, con «Enviadas al grupo el DD/MM a las HH:MM · N fotos».
   - Una unidad está cerrada cuando Portal escribe «Terminó HH:MM» o manda `albumEnviadoAt` (E2E 28/11); ni las fotos ni el `state` del ítem la cierran.
-  - **En la web ancha (30/11).** Un CTL-PIS abre en el editor 2.0 de Portal; ahí «Unidades» (abajo a la izquierda) abre el panel con la cola, las tarjetas y este mismo envío, sin cerrar el editor. Detalle en `obra-informes.md`.
+  - **En la web ancha.** 30/11: el botón flotante «Unidades» se retiró; la pestaña «Unidades» vive en el panel derecho del editor de Portal (f6b63f95d).
   - Detalle en spec INFORMES-DESDE-LILACHAT §24.
   - **Videos (30/11).** La tarjeta de la unidad suma «Videos adicionales» (hasta 5, 60 s): en el APK «Grabar» o
     «Galería» por la cola de campo; en la web «Agregar video». En la revisión salen con insignia de play,

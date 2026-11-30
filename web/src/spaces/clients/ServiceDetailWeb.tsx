@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, FilePlus } from 'lucide-react';
-import { LIFTING_TYPE, AREA_TYPE, createsInEmbed, isUnitsReportType, reportTypeCodeOf, draftToContinue, embedCreateRequest, opensEmbed, reportTypeLabel, isObservationType, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, type ChannelLinks, type DetailTabKey, type ServiceTabKey, type EmbedCreateRequest, type ServiceAskResult, type ServiceDetail, type ServiceReport, type ServiceTabItem, type SpaceClientService } from '@lilachat/shared';
+import { LIFTING_TYPE, AREA_TYPE, createsInEmbed, draftToContinue, embedCreateRequest, opensEmbed, reportTypeLabel, isObservationType, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, type ChannelLinks, type DetailTabKey, type ServiceTabKey, type EmbedCreateRequest, type ServiceAskResult, type ServiceDetail, type ServiceReport, type ServiceTabItem, type SpaceClientService } from '@lilachat/shared';
 import { usePortalFileViewer } from './PortalFileViewer';
 import { RecordSheetWeb } from './RecordSheetWeb';
 import { ServiceDriveWeb } from './ServiceDriveWeb';
@@ -15,8 +15,7 @@ import { useReportPdf } from './useReportPdf';
 import { useServiceAsk, type ServiceAskTarget } from './useServiceAsk';
 import { CreateReportDialog } from './reports/CreateReportDialog';
 import { ReportDocumentWeb } from './reports/ReportDocumentWeb';
-import { PortalEmbedWeb, type UnitsLayer } from './reports/PortalEmbedWeb';
-import { ReportUnitsPanelWeb } from './reports/ReportUnitsPanelWeb';
+import { PortalEmbedWeb } from './reports/PortalEmbedWeb';
 import { ObservationsWeb } from './observations/ObservationsWeb';
 import type { LiftRow } from './workMap/WorkMapItems';
 import { AreasWeb } from './areas/AreasWeb';
@@ -128,15 +127,7 @@ function ServiceDriveOnly(props: ServiceDetailProps & { compact: boolean }) {
 }
 
 type ReportOpen = { type: string; reportId?: string; responsible?: string; lift?: LiftRow };
-type Framed = Pick<ServiceReport, 'title'> & Partial<Pick<ServiceReport, 'id' | 'url' | 'typeLabel'>> & { create?: EmbedCreateRequest };
-
-/** José 30/11: a framed report with units (CTL-PIS) offers «Unidades», the same panel the form view shows, over the editor. */
-function unitsLayerOf(framed: Framed | null, props: ServiceDetailProps): UnitsLayer | undefined {
-  const type = framed ? reportTypeCodeOf(framed) : null;
-  const reportId = framed?.id;
-  if (!reportId || !type || !isUnitsReportType(type)) return undefined;
-  return (close) => <ReportUnitsPanelWeb target={props.target} chatId={props.chatId} service={props.service} type={type} reportId={reportId} links={props.links} onClose={close} />;
-}
+type Framed = Pick<ServiceReport, 'title'> & Partial<Pick<ServiceReport, 'id' | 'url'>> & { create?: EmbedCreateRequest };
 
 /** What is filled from here (José 05/11: not in Portal's public page): the report, Portal's editor framed, the picker. */
 function useReportFlows(askAgain: () => void, onClosed: () => void) {
@@ -186,7 +177,6 @@ function ServiceRecordsDetail(props: ServiceDetailProps & { compact: boolean }) 
   const share = useServiceLinkSheet(props);
   // «Editar croquis» in Portal's editor draws this same map over it; closing it redraws the croquis.
   const croquisMap = answer?.ok && channelLinks ? (done: () => void) => <MapWorkspace admin={props.seesMoney} crumbs={<BackToReport onBack={done} />} detail={answer.value} service={props.service} links={doorMapLinks(channelLinks, props.target, props.chatId, props.service.id)} target={props.target} chatId={props.chatId} /> : undefined;
-  const unitsLayer = unitsLayerOf(flows.framed, props);
   if (flows.report) return <ReportTakeover {...props} report={flows.report} portalUrl={portalUrl} onClose={flows.closeReport} />;
   const tabs = answer?.ok ? serviceTabs(answer.value, Boolean(props.seesDrive), Boolean(props.links)) : [];
   return (
@@ -194,7 +184,7 @@ function ServiceRecordsDetail(props: ServiceDetailProps & { compact: boolean }) 
       <ServiceBody {...props} answer={answer} tab={tab} mapOpen={mapOpen} startOrderId={startOrderId} startReportId={startReportId} askAgain={askAgain} flows={flows} reportPanel={serviceReport.panel} />
       {flows.picker ? <CreateReportDialog portalUrl={portalUrl} people={props.people ?? []} seesMoney={props.seesMoney} onServiceReport={props.seesMoney && serviceReport.offered ? () => { flows.setPicker(false); serviceReport.run(); } : undefined} inEditor={(code) => createsInEmbed(window.innerWidth, code)} onPick={(code, responsible) => { flows.setPicker(false); flows.pickNew(code, responsible); }} onClose={() => flows.setPicker(false)} /> : null}
       {share.sheet}
-      {flows.framed ? <PortalEmbedWeb target={props.target} serviceId={props.service.id} serviceName={props.service.name} report={flows.framed} onClose={flows.closeFramed} {...(croquisMap ? { workMap: croquisMap } : {})} {...(unitsLayer ? { units: unitsLayer } : {})} /> : null}
+      {flows.framed ? <PortalEmbedWeb target={props.target} serviceId={props.service.id} serviceName={props.service.name} report={flows.framed} onClose={flows.closeFramed} {...(croquisMap ? { workMap: croquisMap } : {})} /> : null}
     </ServiceShellWeb>
   );
 }

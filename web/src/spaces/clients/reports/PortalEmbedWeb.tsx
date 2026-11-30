@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ExternalLink, Send } from 'lucide-react';
+import { ChevronLeft, ExternalLink } from 'lucide-react';
 import { EMBED_FAILED, PORTAL_EMBED_ORIGINS, embedCloseRequest, embedCroquisChanged, embedErrorLine, embedEventOf, embedLinkOf, embedReportIdOf, embedTheme, reportEmbedCreatePath, reportEmbedPath, type EmbedBody, type EmbedCommand, type EmbedCreateRequest, type EmbedLink } from '@lilachat/shared';
 import { api } from '../../../api';
 import type { ServiceAskTarget } from '../useServiceAsk';
@@ -17,9 +17,7 @@ import type { ServiceAskTarget } from '../useServiceAsk';
 type EmbedReport = { id?: string; title: string; url?: string; create?: EmbedCreateRequest };
 /** The service's work map, drawn over the editor for «Editar croquis» (José 16/11); `done` goes back to the report. */
 export type WorkMapLayer = (done: () => void) => ReactNode;
-/** The report's units panel (José 30/11): opened from «Unidades» over the editor; `close` hides it, the editor stays. */
-export type UnitsLayer = (close: () => void) => ReactNode;
-type Props = { target: ServiceAskTarget; serviceId: string; serviceName: string; report: EmbedReport; onClose: (changed: boolean) => void; workMap?: WorkMapLayer; units?: UnitsLayer };
+type Props = { target: ServiceAskTarget; serviceId: string; serviceName: string; report: EmbedReport; onClose: (changed: boolean) => void; workMap?: WorkMapLayer };
 export type LinkState = { kind: 'asking' } | { kind: 'ready'; link: EmbedLink } | { kind: 'failed'; message: string };
 
 /** The dev web frames the local Portal too; the built one, production only (its CSP frames nothing else). */
@@ -156,7 +154,7 @@ function Failure({ message, url, onRetry }: { message: string; url?: string; onR
 /** A report in Portal's editor: its link asked by the service, then the shared frame. */
 export function PortalEmbedWeb(props: Props) {
   const { state, again } = useEmbedLink(props.target, props.serviceId, props.report);
-  return <PortalEmbedFrame state={state} again={again} kicker={props.serviceName} title={props.report.title} {...(props.report.url ? { fallbackUrl: props.report.url } : {})} onClose={props.onClose} {...(props.workMap ? { workMap: props.workMap } : {})} {...(props.units ? { units: props.units } : {})} />;
+  return <PortalEmbedFrame state={state} again={again} kicker={props.serviceName} title={props.report.title} {...(props.report.url ? { fallbackUrl: props.report.url } : {})} onClose={props.onClose} {...(props.workMap ? { workMap: props.workMap } : {})} />;
 }
 
 /** Lilachat's own bar, only while Portal's is not there (not ready, failed, or stuck saving). */
@@ -232,26 +230,7 @@ function EmbedBody(props: { failure: string | null; link: EmbedLink | null; read
   );
 }
 
-type FrameProps = { state: LinkState; again: () => void; kicker: string; title: string; fallbackUrl?: string; onClose: (changed: boolean) => void; workMap?: WorkMapLayer; units?: UnitsLayer };
-
-/**
- * While the units panel is open the editor steps under the web's dialogs (`Overlay` is z-30 at the end of
- * the body): it stays alive underneath, so nothing written in it is lost.
- */
-const UNDER_DIALOGS_LAYER = 'z-[29]';
-const OVER_PAGE_LAYER = 'z-50';
-
-/** «Unidades» floats over the editor: Portal's own bar is the header once it is ready, so Lilachat's is gone. */
-function UnitsButton({ onOpen }: { onOpen: () => void }) {
-  return (
-    <button type="button" data-testid="editor-portal-unidades" onClick={onOpen} className="absolute bottom-4 left-4 z-10 inline-flex h-9 items-center gap-1.5 rounded-lg border border-primary/30 bg-surface px-3 text-[13px] font-semibold text-primary shadow-md hover:bg-primary/10">
-      <Send size={14} /> Unidades
-    </button>
-  );
-}
-
-/** Escape closes the open layer first (the map, then the units); with none open, it asks Portal to close. */
-const escapeOf = (layers: readonly (false | (() => void))[]): (() => void) | undefined => layers.find((layer): layer is () => void => Boolean(layer));
+type FrameProps = { state: LinkState; again: () => void; kicker: string; title: string; fallbackUrl?: string; onClose: (changed: boolean) => void; workMap?: WorkMapLayer };
 
 /** Portal's editor over the whole window, whatever it edits (a report, a visit's croquis): one bar, Portal's. */
 export function PortalEmbedFrame(props: FrameProps) {
@@ -266,18 +245,14 @@ export function PortalEmbedFrame(props: FrameProps) {
     setMapOpen(false);
     post(embedCroquisChanged());
   }, [post]);
-  const [unitsOpen, setUnitsOpen] = useState(false);
-  const closeUnits = useCallback(() => setUnitsOpen(false), []);
   const stuck = useUnsavedTooLong(talk.dirty, talk.savedAt);
-  const { leave, requestClose } = useEmbedClose(talk, stuck, props.onClose, escapeOf([mapOpen && closeMap, unitsOpen && closeUnits]));
+  const { leave, requestClose } = useEmbedClose(talk, stuck, props.onClose, mapOpen ? closeMap : undefined);
   const failure = state.kind === 'failed' ? state.message : talk.error;
   const ownBar = !talk.ready || Boolean(failure) || stuck;
   return createPortal(
-    <div data-testid="editor-portal" role="dialog" aria-label={`Editor de ${props.title}`} className={`fixed inset-0 ${unitsOpen ? UNDER_DIALOGS_LAYER : OVER_PAGE_LAYER} flex flex-col bg-background text-on-surface`}>
+    <div data-testid="editor-portal" role="dialog" aria-label={`Editor de ${props.title}`} className="fixed inset-0 z-50 flex flex-col bg-background text-on-surface">
       {ownBar ? <EmbedBar kicker={props.kicker} title={props.title} onBack={requestClose} {...(stuck && !failure ? { onLeave: leave } : {})} /> : null}
       <EmbedBody failure={failure} link={link} ready={talk.ready} frame={frame} title={props.title} {...(props.fallbackUrl ? { fallbackUrl: props.fallbackUrl } : {})} onRetry={again} />
-      {props.units && !mapOpen ? <UnitsButton onOpen={() => setUnitsOpen(true)} /> : null}
-      {unitsOpen && props.units ? props.units(closeUnits) : null}
       {mapOpen && props.workMap ? <div data-testid="editor-portal-mapa" className="absolute inset-0 z-10 flex flex-col bg-background">{props.workMap(closeMap)}</div> : null}
     </div>,
     document.body

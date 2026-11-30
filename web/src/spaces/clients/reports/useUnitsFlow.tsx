@@ -16,11 +16,8 @@ import type { useFieldDocument } from './useFieldDocument';
 import { useWorkStreets } from './useWorkStreets';
 import { useUnitVideosWeb, type UnitVideoTarget } from './useUnitVideosWeb';
 
-/**
- * What the report's page and the units panel beside Portal's editor (José 30/11) share: the unit
- * under review and its send to the group, the unloading order, and the photos opened full size.
- */
-export type FieldDocumentState = ReturnType<typeof useFieldDocument>;
+/** The report page's units flow: the unit under review and its send to the group, the unloading order, and the photos opened full size. */
+type FieldDocumentState = ReturnType<typeof useFieldDocument>;
 type Actions = FieldDocumentState['actions'];
 
 /** José 20/11: the unit on the card and the unloading order; a failed save says so in the notice. */

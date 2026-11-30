@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fieldDocumentOf, type FieldDocument, type RepeatItem, type RepeatSection } from './fieldDocument';
 import { reportFormAnswer } from './reportSaves';
-import { waitingLayoutOf, ARRIVED_LABEL, arrivalHourOf, arrivalKeyOf, extraPhotosOf, EXTRA_PHOTOS_MAX, dataSectionOf, isUnitsRepeat, isUnitsReportType, unitsSectionOf, photoSlotsOf, placementOf, unitBadgeOf, unitCountsLine, unitGroupsOf, unitLineOf, unitStateOf, unitTitleOf } from './reportUnits';
+import { waitingLayoutOf, ARRIVED_LABEL, arrivalHourOf, arrivalKeyOf, extraPhotosOf, EXTRA_PHOTOS_MAX, dataSectionOf, isUnitsRepeat, photoSlotsOf, placementOf, unitBadgeOf, unitCountsLine, unitGroupsOf, unitLineOf, unitStateOf, unitTitleOf } from './reportUnits';
 
 /** The units of a control de pista as Portal lists them (06/11): rows by arrival, then the dispatches not here yet. */
 const form = (name: string) => ({ type: 'object', properties: { [name]: { type: 'string', title: name } } });
@@ -111,23 +111,6 @@ describe('the units of a control de pista', () => {
 
 /** E2E 06/11: «Llegó» tapped at 12:22 opened with 12:13, the hour of the last draft; with no signal it would be hours old. */
 /** José 07/11, asked by the engineer Jeremy: extra photos per unit, optional, besides the four fixed ones. */
-describe('which reports list units (José 30/11: «Unidades» beside Portal\'s editor)', () => {
-  it('only a control de pista; an unknown row does not', () => {
-    expect(isUnitsReportType('CTL-PIS')).toBe(true);
-    expect(isUnitsReportType('CTL-IMP')).toBe(false);
-    expect(isUnitsReportType(null)).toBe(false);
-  });
-
-  it('unitsSectionOf finds the units repeat, and nothing in a document without one', () => {
-    // Arrange
-    const document = fieldDocumentOf(body);
-    // Act / Assert
-    expect(unitsSectionOf(document)?.id).toBe('unidades');
-    expect(unitsSectionOf({ ...document!, sections: document!.sections.slice(0, 1) })).toBeUndefined();
-    expect(unitsSectionOf(null)).toBeUndefined();
-  });
-});
-
 describe('the extra photos of a unit', () => {
   const extraEntry = { ...photoEntry('adicional'), required: false, tool: 'agregar_foto_adicional' };
   const extraUnit = (count: number) => {

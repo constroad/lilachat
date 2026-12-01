@@ -44,12 +44,15 @@ export function streetLabelText(label: StreetLabel): string {
   return label.percentText ? `${measured} · ${label.percentText}` : measured;
 }
 
-/** What a label can shorten to, longest first: «AV. EL SOL (276 m) · 0 %», «AV. EL SOL · 276 m», «AV. EL SOL». */
+/**
+ * What a label can shorten to, longest first, all written by `streetLabelText` so they share one format
+ * (José 01/12): «AV. EL SOL (276 m) · 0 %», «AV. EL SOL (276 m)», «AV. EL SOL».
+ */
 export function streetLabelVariants(label: StreetLabel): string[] {
   const full = streetLabelText(label);
   if (!full) return [];
+  const measured = streetLabelText({ name: label.name, lengthM: label.lengthM });
   const name = streetLabelText({ name: label.name, lengthM: 0 });
-  const measured = Number.isFinite(label.lengthM) && label.lengthM > 0 ? `${name} · ${Math.round(label.lengthM)} m` : name;
   return [...new Set([full, measured, name])];
 }
 

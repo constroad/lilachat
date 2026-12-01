@@ -158,11 +158,16 @@ describe('ManualProgress (ma04)', () => {
     expect(await screen.findByTestId('avance-manual-error')).toHaveTextContent(GPS_UNAVAILABLE);
   });
 
-  it('without a street, the GPS picks it; «Cambiar» lets the person pick another', async () => {
+  it('without a street, the GPS picks it; the whole street chip lets the person pick another', async () => {
     gpsAt(along(0.5, lima));
     render(<ManualProgress map={mapOf()} streetId={null} send={vi.fn<MapEditSend>()} onDone={vi.fn()} />);
     expect(await screen.findByTestId('avance-calle-nombre')).toHaveTextContent('Jr. Lima');
-    fireEvent.click(screen.getByTestId('avance-cambiar-calle'));
+    // José 01/12: the chip itself changes the street, with an icon; no underlined «Cambiar» link inside it.
+    const chip = screen.getByRole('button', { name: 'Cambiar calle' });
+    expect(chip).toBe(screen.getByTestId('avance-cambiar-calle'));
+    expect(chip).toHaveTextContent('Jr. Lima');
+    expect(chip.textContent).not.toMatch(/Cambiar/);
+    fireEvent.click(chip);
     fireEvent.click(screen.getByTestId('avance-calle-s1'));
     expect(screen.getByTestId('avance-calle-nombre')).toHaveTextContent('Jr. Los Pinos');
     expect(screen.queryByTestId('avance-ubicado')).toBeNull();

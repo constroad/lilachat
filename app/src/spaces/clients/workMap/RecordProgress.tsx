@@ -2,7 +2,7 @@ import { useContext, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { Camera, CameraOff, Crosshair, Hand, Map as MapIcon, StickyNote, X } from 'lucide-react-native';
+import { ArrowLeftRight, Camera, CameraOff, Crosshair, Hand, Map as MapIcon, StickyNote, X } from 'lucide-react-native';
 import { GPS_UNAVAILABLE, MANUAL_NOTE_MAX, recordedProgressIdOf, RECORD_ADD_NOTE, RECORD_NOTE_PLACEHOLDER, layerDraftFor, manualEndFromGps, pickManualWork, progressPreviewOf, RECORD_CHANGE, RECORD_TO_ME, RECORD_WHOLE, recordAtPercent, recordButtonLabels, recordFrameOf, recordLeaveAsks, RECORD_LEAVE_QUESTION, RECORD_LEAVE_YES, RECORD_STAY, streetPercentOf, recordDropAt, recordHint, recordTitle, recordMapOf, recordProblem, recordSummary, recordWholeStreet, runManualProgress, youAreOn, type GpsStreet, type ManualPhotoUpload, type ManualProgressDraft, type MapEditSend, type RecordBusy, type StreetEnd, type WorkManualProgressRequest, type WorkMap, type WorkMapPoint, type WorkMapWork } from '@lilachat/shared';
 import type { CapturedShot } from '../../../chat/camara/cameraRequests';
 import { useColores } from '../../../ui/tema';
@@ -31,8 +31,9 @@ const PICKER_CHIP = 'h-11 max-w-full flex-row items-center gap-2 rounded-xl';
 export type RecordAnswer = { ok: true; message: string; progressId: string | null; withPhoto: boolean };
 export type RecordScreenProps = { map: WorkMap; streetId: string; send: MapEditSend; uploadPhoto?: ManualPhotoUpload<CapturedShot>; initial?: ManualProgressDraft; /** The layer picked on opening (ma01), when the street carries it. */ workId?: string | null; located: GpsStreet | null; onChangeStreet: () => void; onClose: () => void; onAnswer: (answer: RecordAnswer) => void };
 
-/** The work (one chip per work the street carries) and the street with «Cambiar» (design ma04). */
+/** The work (one chip per work the street carries) and the street, whose chip changes it (design ma04). */
 function Pickers(props: { works: WorkMapWork[]; workId: string | null; streetName: string; onWork: (workId: string) => void; onChangeStreet: () => void }) {
+  const colors = useColores();
   return (
     // Wrapped, not a horizontal scroll: a ScrollView grows by default and left the map 0 high (José 28/11).
     <View testID="avance-selectores" className="flex-row flex-wrap gap-2 px-3 py-2">
@@ -46,11 +47,12 @@ function Pickers(props: { works: WorkMapWork[]; workId: string | null; streetNam
           </Pressable>
         );
       })}
-      <View className={`${PICKER_CHIP} border border-outline/20 bg-surface-variant pl-3`}>
+      {/* The whole chip changes the street (José 01/12): a link inside it read as a stray word. */}
+      <Pressable testID="avance-cambiar-calle" accessibilityRole="button" accessibilityLabel={RECORD_CHANGE} onPress={props.onChangeStreet} className={`${PICKER_CHIP} border border-outline/20 bg-surface-variant px-3 active:opacity-70`}>
         <View className="h-2.5 w-2.5 rounded-full bg-en-linea" />
         <Text numberOfLines={1} testID="avance-calle-nombre" className="shrink text-[15px] font-semibold text-on-surface">{props.streetName}</Text>
-        <Pressable testID="avance-cambiar-calle" onPress={props.onChangeStreet} className="h-11 shrink-0 justify-center px-3"><Text className="text-[14px] font-bold text-primary underline">{RECORD_CHANGE}</Text></Pressable>
-      </View>
+        <ArrowLeftRight size={18} color={colors.primary} />
+      </Pressable>
     </View>
   );
 }

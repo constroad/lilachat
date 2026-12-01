@@ -62,9 +62,8 @@ describe('the dark base map', () => {
 describe('the dark base map reads like a navigation app', () => {
   const lightness = (hsl: string) => Number(/,\s*(\d+)%\)$/.exec(hsl)?.[1]);
   const hue = (hsl: string) => Number(/hsl\((\d+)/.exec(hsl)?.[1]);
-  it('roads are clearly lighter than the land, and avenues brighter than streets', () => {
+  it('roads are clearly lighter than the land', () => {
     expect(lightness(DARK_MAP_PALETTE.road) - lightness(DARK_MAP_PALETTE.ground)).toBeGreaterThanOrEqual(15);
-    expect(lightness(DARK_MAP_PALETTE.majorRoad)).toBeGreaterThan(lightness(DARK_MAP_PALETTE.road));
   });
   it('parks are green and every name is light on a dark halo', () => {
     expect(hue(DARK_MAP_PALETTE.park)).toBeGreaterThanOrEqual(120);
@@ -100,5 +99,52 @@ describe('the base map street names stay quiet', () => {
 
   it('keep room around them, so they give way near a work number or label (added later, placed first)', () => {
     expect(Number(streetName(WORK_MAP_STYLE)?.layout?.['text-padding'])).toBeGreaterThanOrEqual(4);
+  });
+});
+
+/**
+ * José 01/12, «todo lo relacionado a mapas»: every map gets ma02's quiet plan. Blocks barely there, avenues
+ * the colour of any street (the yellow one in light, the bright blue one in dark read louder than the work),
+ * parks kept but muted; the work's lines and names are the only strong colour.
+ */
+describe('the quiet plan of ma02 on every map', () => {
+  const parts = (hsl: string) => /hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/.exec(hsl)!.slice(1).map(Number) as [number, number, number];
+  const palettes = [LIGHT_MAP_PALETTE, DARK_MAP_PALETTE];
+  const paintOf = (style: typeof WORK_MAP_STYLE, id: string) => style.layers.find((layer) => layer.id === id)?.paint;
+
+  it('the light land, streets and their edges are the prototype\'s', () => {
+    expect(LIGHT_MAP_PALETTE.ground).toBe('hsl(90, 7%, 92%)');
+    expect(LIGHT_MAP_PALETTE.road).toBe('hsl(0, 0%, 100%)');
+    expect(LIGHT_MAP_PALETTE.roadEdge).toBe('hsl(97, 9%, 80%)');
+  });
+
+  it('avenues take the colour of the streets, in both themes', () => {
+    for (const palette of palettes) {
+      expect(palette.majorRoad).toBe(palette.road);
+      expect(palette.majorEdge).toBe(palette.roadEdge);
+    }
+    for (const [style, palette] of [[WORK_MAP_STYLE, LIGHT_MAP_PALETTE], [WORK_MAP_DARK_STYLE, DARK_MAP_PALETTE]] as const) {
+      expect(paintOf(style, 'avenue')?.['line-color']).toBe(palette.road);
+      expect(paintOf(style, 'avenue-edge')?.['line-color']).toBe(palette.roadEdge);
+    }
+  });
+
+  it('blocks are barely visible against the land', () => {
+    for (const palette of palettes) {
+      const ground = parts(palette.ground)[2];
+      expect(Math.abs(parts(palette.block)[2] - ground)).toBeLessThanOrEqual(2);
+      expect(Math.abs(parts(palette.blockEdge)[2] - ground)).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('parks stay green but muted, close to the land', () => {
+    for (const palette of palettes) {
+      const [hue, saturation, lightness] = parts(palette.park);
+      expect(hue).toBeGreaterThanOrEqual(90);
+      expect(hue).toBeLessThanOrEqual(160);
+      expect(saturation).toBeLessThanOrEqual(18);
+      expect(Math.abs(lightness - parts(palette.ground)[2])).toBeLessThanOrEqual(6);
+      expect(parts(palette.parkText)[1]).toBeLessThanOrEqual(18);
+    }
   });
 });

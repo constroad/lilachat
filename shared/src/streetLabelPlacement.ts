@@ -25,12 +25,18 @@ type Candidate = { points: WorkMapPoint[]; lengthM: number };
 const pointsOf = (line: WorkMapLine): WorkMapPoint[] => line.coordinates.map(([lng, lat]) => ({ lat, lng }));
 const coordinatesOf = (points: readonly WorkMapPoint[]): Array<[number, number]> => points.map((point) => [point.lng, point.lat]);
 
-/** The stretch the text covers at the middle of `candidate`, and how far its letters reach from it. */
+/**
+ * The stretch a label claims at the middle of `candidate`, and how far its letters reach from it. The stretch
+ * runs one reach past each end of the text: MapLibre Native's collision does (node harness 01/12, the APK's
+ * style and streets: «JR. LOS NARANJOS (373 m)» dropped for a «JR. COMERCIO» ending where they cross, both
+ * shown by gl-js on the web; with the text alone, or overlap allowed, it was there).
+ */
 function placedOn(candidate: Candidate, text: string, zoom: number): Placed {
   const meters = metersPerPixel(zoom, candidate.points[0]?.lat ?? 0);
-  const half = Math.min(candidate.lengthM, labelWidthPx(text, zoom) * meters) / 2;
+  const radiusM = (streetLabelSizeAt(zoom + 1) * LABEL_HALF_HEIGHT_EM + LABEL_PADDING_PX) * meters;
+  const half = Math.min(candidate.lengthM, labelWidthPx(text, zoom) * meters) / 2 + radiusM;
   const middle = candidate.lengthM / 2;
-  return { points: sliceLine(candidate.points, middle - half, middle + half), radiusM: (streetLabelSizeAt(zoom + 1) * LABEL_HALF_HEIGHT_EM + LABEL_PADDING_PX) * meters };
+  return { points: sliceLine(candidate.points, Math.max(0, middle - half), Math.min(candidate.lengthM, middle + half)), radiusM };
 }
 
 /** The shortest distance from the points sampled along `line` (every `stepM`) to `other`. */
@@ -95,7 +101,7 @@ function candidatesOf(line: WorkMapPoint[], others: WorkMapPoint[][]): Candidate
 type Choice = { candidate: number; text: string };
 
 /** One street at one zoom: the longest text, on the whole line or a piece, that fits and touches nothing placed. */
-function choose(candidates: Candidate[], variants: string[], zoom: number, placed: Placed[]): { choice: Choice; spot: Placed } | null {
+function choose(candidates: Candidate[], variants: string[], zoom: number, placed: Placed[]): Picked | null {
   for (const text of variants) {
     for (const [index, candidate] of candidates.entries()) {
       if (!labelFitsAt(text, candidate.lengthM, candidate.points[0]?.lat ?? 0, zoom)) continue;
@@ -106,25 +112,56 @@ function choose(candidates: Candidate[], variants: string[], zoom: number, place
   return null;
 }
 
+type Picked = { choice: Choice; spot: Placed };
+type Street = { candidates: Candidate[]; variants: string[] };
+
+/** One zoom, the streets in `order`: each takes the longest text and spot that touch nothing placed before it. */
+function placeInOrder(streets: Street[], order: number[], zoom: number): Map<number, Picked> {
+  const placed: Placed[] = [];
+  const picks = new Map<number, Picked>();
+  for (const index of order) {
+    const picked = choose(streets[index]!.candidates, streets[index]!.variants, zoom, placed);
+    if (!picked) continue;
+    placed.push(picked.spot);
+    picks.set(index, picked);
+  }
+  return picks;
+}
+
+/** A street with a text that fits somewhere at `zoom`: only a crossing name can have left it out. */
+const fitsAlone = (street: Street, zoom: number): boolean => choose(street.candidates, street.variants, zoom, []) !== null;
+
+/**
+ * One zoom: MapLibre's order first (worked streets before the area's). A street left out that would fit alone
+ * goes first and the rest are placed again; kept only when no street loses its name (APK 01/12: the selected
+ * «Jr. Lima» took its middle over «Jr. Los Pinos», which had no other spot; Lima has many).
+ */
+function placeZoom(streets: Street[], zoom: number): Map<number, Picked> {
+  let order = streets.map((_, index) => index);
+  let picks = placeInOrder(streets, order, zoom);
+  for (const missing of order.filter((index) => !picks.has(index) && fitsAlone(streets[index]!, zoom))) {
+    const retryOrder = [missing, ...order.filter((index) => index !== missing)];
+    const retry = placeInOrder(streets, retryOrder, zoom);
+    if (retry.has(missing) && [...picks.keys()].every((index) => retry.has(index))) [order, picks] = [retryOrder, retry];
+  }
+  return picks;
+}
+
 /** The names source: each named line, on the whole line or a piece, with the text each zoom shows there. */
 export function streetNameCollection(lines: WorkMapLine[]) {
   const named = lines.filter((line) => line.label && streetLabelVariants(line.label).length);
   const ordered = [...named.filter((line) => line.tone !== 'area'), ...named.filter((line) => line.tone === 'area')];
   const shapes = ordered.map(pointsOf);
-  const candidates = shapes.map((shape, index) => candidatesOf(shape, shapes.filter((_, other) => other !== index)));
+  const streets: Street[] = shapes.map((shape, index) => ({ candidates: candidatesOf(shape, shapes.filter((_, other) => other !== index)), variants: streetLabelVariants(ordered[index]!.label!) }));
   const chosen = ordered.map(() => new Map<number, Map<number, string>>());
   for (const zoom of STREET_LABEL_ZOOMS) {
-    const placed: Placed[] = [];
-    ordered.forEach((line, index) => {
-      const picked = choose(candidates[index]!, streetLabelVariants(line.label!), zoom, placed);
-      if (!picked) return;
-      placed.push(picked.spot);
-      const byZoom = chosen[index]!.get(picked.choice.candidate) ?? new Map<number, string>();
-      chosen[index]!.set(picked.choice.candidate, byZoom.set(zoom, picked.choice.text));
-    });
+    for (const [index, { choice }] of placeZoom(streets, zoom)) {
+      const byZoom = chosen[index]!.get(choice.candidate) ?? new Map<number, string>();
+      chosen[index]!.set(choice.candidate, byZoom.set(zoom, choice.text));
+    }
   }
   const features = ordered.flatMap((line, index) => [...chosen[index]!.entries()].map(([candidate, byZoom]) => {
-    const [feature] = workMapCollection([{ ...line, coordinates: coordinatesOf(candidates[index]![candidate]!.points) }]).features;
+    const [feature] = workMapCollection([{ ...line, coordinates: coordinatesOf(streets[index]!.candidates[candidate]!.points) }]).features;
     const texts = Object.fromEntries(STREET_LABEL_ZOOMS.map((zoom) => [`label${zoom}`, byZoom.get(zoom) ?? '']));
     return { ...feature!, properties: { ...feature!.properties, ...texts } };
   }));

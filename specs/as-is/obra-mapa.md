@@ -847,6 +847,30 @@ Motores puros, con test, usados por web y APK:
   - El panel del mapa mientras lee los datos de Portal (`ServiceMapPanel`) usa el mismo esqueleto `MapLoading`.
   - Verificado: tests de shared, web y APK, tsc de APK y web, el arnés gl-js y el dispositivo (ver el informe de
     la sesión).
+  - **Tercera vuelta tras el OTA de 2415cc7a, en el dispositivo:** Jr. Los Naranjos seguía sin nombre a zoom 16
+    en el APK y sí lo tenía en la web. Causa medida, no supuesta: con las calles reales del servicio (las que
+    devuelve `/api/service-work-map`) el arnés gl-js y la web lo dibujaban; un arnés con MapLibre Native
+    (`@maplibre/maplibre-gl-native`, el mismo estilo) lo perdía igual que el teléfono. Solo, con el texto corto o
+    con `text-allow-overlap` aparecía: lo tapaba el pedazo «JR. COMERCIO» que termina donde se cruzan. La
+    colisión de MapLibre Native llega más allá de las puntas del texto; la de gl-js no. No era el ángulo (con
+    `text-max-angle` 90 tampoco salía) ni la geometría (la línea de la etiqueta es recta, de 2 puntos).
+    - `streetNameCollection` reserva para cada etiqueta su tramo de texto más el alcance de sus letras en cada
+      punta (`placedOn`), como el nativo. Ahora a zoom 16 sale «JR. LOS NARANJOS (373 m)» y Jr. Comercio cede a
+      «JR. COMERCIO» en su pedazo; verificado en el arnés nativo a 16, 16,5 y 17.
+    - Una calle que se quedó sin nombre pero cabría sola se coloca primero y las demás se vuelven a colocar; se
+      acepta solo si ninguna pierde el suyo (`placeZoom`). Así «Jr. Lima» elegida en «Marcar calles» ya no le
+      quita el nombre a Jr. Los Pinos: Lima tiene otros pedazos donde ir.
+    - Un solo formato de etiqueta (José 01/12): «NOMBRE (261 m) · 0 %» → «NOMBRE (261 m)» → «NOMBRE», todos de
+      `streetLabelText` (antes el intermedio era «NOMBRE · 261 m»).
+  - **«Registrar avance»: el chip de la calle es el botón.** Todo el chip (punto, nombre e ícono de cambio
+    `ArrowLeftRight`) abre «¿En qué calle?»; sin el enlace subrayado «Cambiar». `testID`/`data-testid`
+    `avance-cambiar-calle`, etiqueta accesible «Cambiar calle» (`RECORD_CHANGE`). Web y APK.
+  - **Fondo quieto de ma02 en todos los mapas (José 01/12, «todo lo relacionado a mapas»):** las paletas de
+    `shared/src/workMapStyle.ts` (única fuente; web y APK, mapa principal, «Marcar calles» y «Registrar
+    avance») ponen las manzanas a 2 puntos de luz del suelo, las avenidas del mismo color que las calles (solo
+    algo más anchas), los parques en verde apagado y el suelo claro del prototipo (#EAECE8 → `hsl(90, 7%, 92%)`,
+    calles blancas con borde `hsl(97, 9%, 80%)`). El cambio de tema sigue repintando por `basemapOverrides`,
+    que lee la paleta. El panel de mapa de Portal usa su propio estilo (otro repositorio): no cambia aquí.
 
 ## 5. Diseños de Stitch relacionados
 

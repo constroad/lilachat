@@ -38,22 +38,32 @@ export type MapPalette = {
   road: string; roadEdge: string; majorRoad: string; majorEdge: string; label: string; placeLabel: string; halo: string;
 };
 
+/**
+ * José 01/12, «todo lo relacionado a mapas»: every map has ma02's quiet plan. Blocks barely there on the
+ * land, avenues the colour of any street (only a bit wider: `AVENUE_BLOCK_PX`), parks kept but muted, so the
+ * work's lines and names are the only strong colour. Light: the prototype's land (#EAECE8), white streets
+ * and their edge (#CBD0C8).
+ */
+const LIGHT_ROAD = 'hsl(0, 0%, 100%)';
+const LIGHT_ROAD_EDGE = 'hsl(97, 9%, 80%)';
 export const LIGHT_MAP_PALETTE: MapPalette = {
-  ground: 'hsl(222, 20%, 94%)', block: 'hsl(0, 0%, 100%)', blockEdge: 'hsl(222, 16%, 86%)',
-  park: 'hsl(142, 52%, 91%)', parkEdge: 'hsl(142, 40%, 76%)', parkText: 'hsl(142, 55%, 28%)', water: 'hsl(204, 70%, 87%)',
-  road: 'hsl(0, 0%, 100%)', roadEdge: 'hsl(222, 14%, 82%)', majorRoad: 'hsl(45, 90%, 88%)', majorEdge: 'hsl(40, 55%, 72%)',
+  ground: 'hsl(90, 7%, 92%)', block: 'hsl(90, 6%, 90%)', blockEdge: 'hsl(90, 6%, 88%)',
+  park: 'hsl(100, 16%, 87%)', parkEdge: 'hsl(100, 14%, 83%)', parkText: 'hsl(100, 12%, 42%)', water: 'hsl(204, 24%, 86%)',
+  road: LIGHT_ROAD, roadEdge: LIGHT_ROAD_EDGE, majorRoad: LIGHT_ROAD, majorEdge: LIGHT_ROAD_EDGE,
   label: 'hsl(222, 10%, 58%)', placeLabel: 'hsl(222, 14%, 30%)', halo: 'hsl(0, 0%, 100%)',
 };
 
 /**
- * Same tiles, same layers: only the paint turns dark, so the work's colors keep standing out. José 27/11: like Portal's
- * night map (Portal 9abf42a49, `DARK_WORK_MAP_COLORS`), a navigation app at night — navy land, roads as clearly lighter
- * slate lines (avenues brighter), green parks with green names, darker water and light names on a dark halo.
+ * Same tiles, same layers: only the paint turns dark. José 27/11: a navigation app at night (navy land, roads as
+ * clearly lighter slate lines); 01/12: quiet like ma02, so blocks a shade off the land, avenues as streets and
+ * parks a muted green.
  */
+const DARK_ROAD = 'hsl(216, 27%, 33%)';
+const DARK_ROAD_EDGE = 'hsl(218, 26%, 21%)';
 export const DARK_MAP_PALETTE: MapPalette = {
-  ground: 'hsl(218, 24%, 16%)', block: 'hsl(218, 20%, 20%)', blockEdge: 'hsl(218, 18%, 24%)',
-  park: 'hsl(148, 36%, 25%)', parkEdge: 'hsl(148, 34%, 31%)', parkText: 'hsl(146, 45%, 62%)', water: 'hsl(214, 42%, 11%)',
-  road: 'hsl(216, 27%, 33%)', roadEdge: 'hsl(218, 26%, 21%)', majorRoad: 'hsl(214, 30%, 45%)', majorEdge: 'hsl(216, 28%, 26%)',
+  ground: 'hsl(218, 24%, 16%)', block: 'hsl(218, 22%, 18%)', blockEdge: 'hsl(218, 20%, 19%)',
+  park: 'hsl(150, 16%, 20%)', parkEdge: 'hsl(150, 14%, 22%)', parkText: 'hsl(150, 16%, 52%)', water: 'hsl(214, 36%, 12%)',
+  road: DARK_ROAD, roadEdge: DARK_ROAD_EDGE, majorRoad: DARK_ROAD, majorEdge: DARK_ROAD_EDGE,
   label: 'hsl(216, 12%, 62%)', placeLabel: 'hsl(216, 14%, 70%)', halo: 'hsl(220, 30%, 10%)',
 };
 

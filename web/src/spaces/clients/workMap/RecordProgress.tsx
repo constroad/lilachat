@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, CameraOff, Crosshair, Hand, Map as MapIcon, StickyNote, X } from 'lucide-react';
+import { ArrowLeftRight, Camera, CameraOff, Crosshair, Hand, Map as MapIcon, StickyNote, X } from 'lucide-react';
 import { GPS_UNAVAILABLE, MANUAL_NOTE_MAX, recordedProgressIdOf, RECORD_ADD_NOTE, RECORD_NOTE_PLACEHOLDER, layerDraftFor, manualEndFromGps, pickManualWork, progressPreviewOf, RECORD_CHANGE, RECORD_TO_ME, RECORD_WHOLE, RECORD_PERCENT_LABEL, cleanDecimalText, decimalOf, decimalTextFollows, recordAtPercent, recordButtonLabels, recordFrameOf, recordLeaveAsks, RECORD_LEAVE_QUESTION, RECORD_LEAVE_YES, RECORD_STAY, streetPercentOf, recordDropAt, recordHint, recordMapOf, recordProblem, recordSummary, recordTitle, recordWholeStreet, runManualProgress, youAreOn, type GpsStreet, type ManualPhotoUpload, type ManualProgressDraft, type MapEditSend, type RecordBusy, type StreetEnd, type WorkMap, type WorkMapPoint, type WorkMapWork } from '@lilachat/shared';
 import { DrivePhotoInput } from '../ServiceDriveWeb';
 import type { PickerHandle } from '../../../chat/camera/cameraRequests';
@@ -13,13 +13,13 @@ const SECONDARY_BUTTON = 'flex h-14 w-full items-center justify-center gap-2 rou
 
 type Answer = { ok: boolean; message: string } | null;
 const STREET_ONLY = { workId: null, fromM: 0, toM: 0 };
-/** A chip of the pickers: 44 px, wrapped so «Cambiar» is never cut (José 28/11). */
+/** A chip of the pickers: 44 px, wrapped so a long street name is never cut (José 28/11). */
 const PICKER_CHIP = 'flex h-11 min-w-0 max-w-full items-center gap-2 rounded-xl';
 /** The record made: its id when Portal answered it, and whether a photo went with it (José 28/11: «Agregar foto» later). */
 export type RecordAnswer = { ok: true; message: string; progressId: string | null; withPhoto: boolean };
 export type RecordScreenProps = { map: WorkMap; streetId: string; send: MapEditSend; uploadPhoto?: ManualPhotoUpload<File>; initial?: ManualProgressDraft; /** The layer picked on opening (ma01), when the street carries it. */ workId?: string | null; located: GpsStreet | null; onChangeStreet: () => void; onClose: () => void; onAnswer: (answer: RecordAnswer) => void };
 
-/** The work (one chip per work the street carries) and the street with «Cambiar» (design ma04). */
+/** The work (one chip per work the street carries) and the street, whose chip changes it (design ma04). */
 function Pickers(props: { works: WorkMapWork[]; workId: string | null; streetName: string; onWork: (workId: string) => void; onChangeStreet: () => void }) {
   return (
     <div data-testid="avance-selectores" className="flex flex-wrap gap-2 px-3 py-2">
@@ -32,11 +32,12 @@ function Pickers(props: { works: WorkMapWork[]; workId: string | null; streetNam
           </button>
         );
       })}
-      <div className={`${PICKER_CHIP} border border-outline/20 bg-surface-variant pl-3`}>
+      {/* The whole chip changes the street (José 01/12): a link inside it read as a stray word. */}
+      <button type="button" data-testid="avance-cambiar-calle" aria-label={RECORD_CHANGE} onClick={props.onChangeStreet} className={`${PICKER_CHIP} border border-outline/20 bg-surface-variant px-3 hover:border-primary/40`}>
         <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-en-linea" />
         <span data-testid="avance-calle-nombre" className="truncate text-[15px] font-semibold text-on-surface">{props.streetName}</span>
-        <button type="button" data-testid="avance-cambiar-calle" onClick={props.onChangeStreet} className="h-11 shrink-0 px-3 text-[14px] font-bold text-primary underline">{RECORD_CHANGE}</button>
-      </div>
+        <ArrowLeftRight aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+      </button>
     </div>
   );
 }

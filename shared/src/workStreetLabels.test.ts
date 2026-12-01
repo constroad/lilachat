@@ -135,8 +135,10 @@ const lineOf = (lengthM: number): Array<[number, number]> => [[-76.86, LIMA_LAT]
 
 /** APK 01/12: «Psje. Las Flores» lost its label once the % joined it; the label must fit along its line or get shorter. */
 describe('a label that fits its line', () => {
-  it('has the full text, then name and length, then the name alone', () => {
-    expect(streetLabelVariants({ name: 'Av. El Sol', lengthM: 276, percentText: '0 %' })).toEqual(['AV. EL SOL (276 m) · 0 %', 'AV. EL SOL · 276 m', 'AV. EL SOL']);
+  // José 01/12: one format only; the shorter one read «JR. COMERCIO · 261 m» next to «JR. LOS PINOS (261 m) · 0 %».
+  it('has the full text, then name and length in the same format, then the name alone', () => {
+    expect(streetLabelVariants({ name: 'Av. El Sol', lengthM: 276, percentText: '0 %' })).toEqual(['AV. EL SOL (276 m) · 0 %', 'AV. EL SOL (276 m)', 'AV. EL SOL']);
+    expect(streetLabelVariants({ name: 'Jirón Comercio', lengthM: 260.8 })).toEqual(['JR. COMERCIO (261 m)', 'JR. COMERCIO']);
     expect(streetLabelVariants({ name: 'Av. El Sol', lengthM: 0 })).toEqual(['AV. EL SOL']);
     expect(streetLabelVariants({ name: ' ', lengthM: 10 })).toEqual([]);
   });

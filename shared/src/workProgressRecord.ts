@@ -23,7 +23,8 @@ export const RECORD_WITHOUT_PHOTO = 'Registrar sin foto';
 export const RECORD_SEND = 'Registrar avance';
 export const RECORD_TO_ME = 'Hasta mi ubicación';
 export const RECORD_WHOLE = 'Toda la calle';
-export const RECORD_CHANGE = 'Cambiar';
+/** What the street chip of «Registrar avance» does, read aloud (José 01/12: the chip, not a link inside it). */
+export const RECORD_CHANGE = 'Cambiar calle';
 export const RECORD_LOCATING = 'Buscando tu calle…';
 export const RECORD_WHICH_STREET = '¿En qué calle?';
 export const RECORD_ADD_NOTE = 'Agregar nota';

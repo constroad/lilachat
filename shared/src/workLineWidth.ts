@@ -17,6 +17,8 @@ export const WORK_LINE_COVER = 32 / 28;
 /** How much the written width can widen or narrow the line against the common street. */
 const WIDTH_SCALE_MIN = 0.75;
 const WIDTH_SCALE_MAX = 1.5;
+/** A street already in the area while marking is half as wide as a selected one (José 01/12). */
+const AREA_WIDTH_SHARE = 0.5;
 /** The light rim of a near-black line (`lineCasingPaint`): its stroke, on each side of the line. */
 export const LINE_CASING_WIDTH_PX = 1.5;
 export const LINE_CASING_PX = 2 * LINE_CASING_WIDTH_PX;
@@ -38,7 +40,8 @@ export const workLineWidthPx = (widthM: number, zoom: number, minPx: number): nu
 /** `line-width` reading each line's `widthM`: the base map's road curve and stops, so it matches between stops too. */
 export function streetWidthExpression(minPx: number): unknown[] {
   const scale = ['min', WIDTH_SCALE_MAX, ['max', WIDTH_SCALE_MIN, ['/', ['coalesce', ['get', 'widthM'], DEFAULT_STREET_WIDTH_M], DEFAULT_STREET_WIDTH_M]]];
-  const stops = ROAD_WIDTH_STOPS.flatMap(([zoom]) => [zoom, ['max', minPx, ['*', basemapStreetEdgePx(zoom) * WORK_LINE_COVER, scale]]]);
+  const share = ['case', ['==', ['get', 'tone'], 'area'], AREA_WIDTH_SHARE, 1];
+  const stops = ROAD_WIDTH_STOPS.flatMap(([zoom]) => [zoom, ['max', minPx, ['*', basemapStreetEdgePx(zoom) * WORK_LINE_COVER, scale, share]]]);
   return ['interpolate', ['exponential', ROAD_WIDTH_BASE], ['zoom'], ...stops];
 }
 
@@ -46,5 +49,8 @@ export function streetWidthExpression(minPx: number): unknown[] {
 export const firstSymbolLayerId = (style: { layers: ReadonlyArray<{ id: string; type: string }> }): string | undefined =>
   style.layers.find((layer) => layer.type === 'symbol')?.id;
 
-/** Our lines and fills go under this layer of the work map style (José 28/11: «el nombre de la calle siempre por encima»). */
-export const WORK_MAP_LABELS_LAYER = 'street-name';
+/**
+ * Our lines and fills go under this layer of the work map style: just above the base map's street names,
+ * so a name never paints over a work line (José 01/12). The work's own names ride inside its lines.
+ */
+export const WORK_MAP_LABELS_LAYER = 'park-name';

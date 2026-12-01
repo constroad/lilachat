@@ -140,6 +140,28 @@ export function recordMapOf(map: WorkMap, streetId: string, draft: ManualProgres
   return { view: preview.view, stretch: preview.stretch, pending, stations: preview.stations, handles: handle ? [handle] : [] };
 }
 
+/** Share of the street's span added on every side of its frame: its ends and their chainage tags sit clear of the corner zoom and locate buttons (José 01/12). */
+export const RECORD_CONTROLS_ROOM = 0.2;
+
+/** The street framed with room around it; a view with nothing to frame stays as it is. */
+export function recordFrameOf(view: WorkMapView): WorkMapView {
+  if (!view.bounds) return view;
+  const [[west, south], [east, north]] = view.bounds;
+  const roomLng = (east - west) * RECORD_CONTROLS_ROOM;
+  const roomLat = (north - south) * RECORD_CONTROLS_ROOM;
+  return { ...view, bounds: [[west - roomLng, south - roomLat], [east + roomLng, north + roomLat]] };
+}
+
+export const RECORD_LEAVE_QUESTION = '¿Salir sin guardar el avance?';
+export const RECORD_LEAVE_YES = 'Salir';
+export const RECORD_STAY = 'Seguir';
+
+/** Closing asks only when the person set something not sent yet: a progress, a note or a photo (José 01/12). */
+export function recordLeaveAsks(draft: ManualProgressDraft, opened: ManualProgressDraft): boolean {
+  const progress = draft.toM > draft.fromM && (draft.toM !== opened.toM || draft.fromM !== opened.fromM || draft.workId !== opened.workId);
+  return progress || draft.note.trim() !== opened.note.trim() || draft.photoIds.length > opened.photoIds.length;
+}
+
 /** The streets «¿En qué calle?» offers: those with work, as «Registrar avance» on the map counts them. */
 export function recordStreetChoices(map: Pick<WorkMap, 'streets' | 'scopes'>): Array<{ id: string; name: string }> {
   const target = progressTargetOf(map);

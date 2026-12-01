@@ -18,18 +18,6 @@ type ChipsProps = {
 
 const STRIP_PADDING = 12;
 
-/** The strip's right edge fades so it reads as scrollable (José 28/11): steps of the background, no gradient library. */
-const FADE_STEPS = [0.2, 0.45, 0.7] as const;
-const FADE_STEP_WIDTH = 8;
-
-function EdgeFade() {
-  return (
-    <View pointerEvents="none" testID="capas-desvanecido" className="absolute inset-y-0 right-0 flex-row">
-      {FADE_STEPS.map((opacity) => <View key={opacity} className="h-full bg-background" style={{ width: FADE_STEP_WIDTH, opacity }} />)}
-    </View>
-  );
-}
-
 /**
  * The strip of layers (designs av-01 and ma01): compact 40 dp chips (José 28/11: «está grandazo»)
  * with the colour dot, the name and the percent; the picked one raised with a small check. The
@@ -45,8 +33,8 @@ export function LayerChips(props: ChipsProps) {
       </View>
     ) : null;
   }
+  // No edge fade: the strip floats over the map, where a fade of the page background read as a stray dark box (José 01/12).
   return (
-    <View>
     <ScrollView horizontal style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingLeft: STRIP_PADDING, paddingRight: STRIP_PADDING + (props.endInset ?? 0) }}>
       {props.chips.map((chip) => (
         <Pressable key={chip.id} testID={`${props.testPrefix}-${chip.id}`} accessibilityRole="button" accessibilityLabel={chip.label} accessibilityState={{ selected: chip.selected }} onPress={() => props.onPick(chip.id)} className={`h-10 flex-row items-center gap-1.5 rounded-xl border px-3 ${chip.selected ? 'border-primary/60 bg-surface' : 'border-outline/15 bg-surface/90'}`} style={MAP_SHADOW}>
@@ -62,7 +50,5 @@ export function LayerChips(props: ChipsProps) {
         </Pressable>
       ) : null}
     </ScrollView>
-    <EdgeFade />
-    </View>
   );
 }

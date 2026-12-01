@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Crosshair, Hand, Map as MapIcon, X } from 'lucide-react';
-import { GPS_UNAVAILABLE, MANUAL_NOTE_MAX, recordedProgressIdOf, RECORD_ADD_NOTE, RECORD_NOTE_PLACEHOLDER, layerDraftFor, manualEndFromGps, pickManualWork, progressPreviewOf, RECORD_CHANGE, RECORD_TO_ME, RECORD_WHOLE, RECORD_PERCENT_LABEL, cleanDecimalText, decimalOf, decimalTextFollows, recordAtPercent, recordButtonLabels, streetPercentOf, recordDropAt, recordHint, recordMapOf, recordProblem, recordSummary, recordTitle, recordWholeStreet, runManualProgress, youAreOn, type GpsStreet, type ManualPhotoUpload, type ManualProgressDraft, type MapEditSend, type RecordBusy, type StreetEnd, type WorkMap, type WorkMapPoint, type WorkMapWork } from '@lilachat/shared';
+import { Camera, CameraOff, Crosshair, Hand, Map as MapIcon, StickyNote, X } from 'lucide-react';
+import { GPS_UNAVAILABLE, MANUAL_NOTE_MAX, recordedProgressIdOf, RECORD_ADD_NOTE, RECORD_NOTE_PLACEHOLDER, layerDraftFor, manualEndFromGps, pickManualWork, progressPreviewOf, RECORD_CHANGE, RECORD_TO_ME, RECORD_WHOLE, RECORD_PERCENT_LABEL, cleanDecimalText, decimalOf, decimalTextFollows, recordAtPercent, recordButtonLabels, recordFrameOf, recordLeaveAsks, RECORD_LEAVE_QUESTION, RECORD_LEAVE_YES, RECORD_STAY, streetPercentOf, recordDropAt, recordHint, recordMapOf, recordProblem, recordSummary, recordTitle, recordWholeStreet, runManualProgress, youAreOn, type GpsStreet, type ManualPhotoUpload, type ManualProgressDraft, type MapEditSend, type RecordBusy, type StreetEnd, type WorkMap, type WorkMapPoint, type WorkMapWork } from '@lilachat/shared';
 import { DrivePhotoInput } from '../ServiceDriveWeb';
 import type { PickerHandle } from '../../../chat/camera/cameraRequests';
 import { lazyChunk } from '../../../ui/lazyChunk';
@@ -8,6 +8,8 @@ import { readGpsOnce } from './useGpsWalk';
 
 const WorkMapCanvas = lazyChunk(() => import('./WorkMapCanvas'));
 const OUTLINE_BUTTON = 'flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-outline/25 bg-surface text-[15px] font-semibold text-on-surface disabled:opacity-60';
+/** A secondary action is a 56 px outlined button, never a text link (field rule, José 01/12). */
+const SECONDARY_BUTTON = 'flex h-14 w-full items-center justify-center gap-2 rounded-xl border border-outline/25 bg-surface text-[15px] font-semibold text-on-surface disabled:opacity-60';
 
 type Answer = { ok: boolean; message: string } | null;
 const STREET_ONLY = { workId: null, fromM: 0, toM: 0 };
@@ -91,6 +93,7 @@ function useRecord(props: RecordScreenProps) {
   const lengthM = street?.lengthM ?? 0;
   const start = useMemo(() => layerDraftFor(props.map, props.streetId, props.workId ?? null), [props.map, props.streetId, props.workId]);
   const [draft, setDraft] = useState<ManualProgressDraft>(props.initial ?? start.draft);
+  const [opened] = useState<ManualProgressDraft>(draft);
   const [drops, setDrops] = useState(0);
   const [entryId] = useState(() => crypto.randomUUID());
   const [answer, setAnswer] = useState<Answer>(null);
@@ -126,13 +129,13 @@ function useRecord(props: RecordScreenProps) {
     return setAnswer(uploaded);
   };
   const toPercent = (percent: number) => { setDrops((count) => count + 1); change(recordAtPercent(draft, lengthM, percent)); };
-  return { street, lengthM, works: start.works, draft, drops, answer, busy, change, drop, toPercent, toMe, problem, send, withPhoto };
+  return { street, lengthM, works: start.works, draft, opened, drops, answer, busy, change, drop, toPercent, toMe, problem, send, withPhoto };
 }
 
 /** «Agregar nota» (as o-06 had it): folded so it never pushes the main button down; dictation fits in it. */
 function NoteField(props: { note: string; onNote: (note: string) => void }) {
   const [open, setOpen] = useState(props.note.length > 0);
-  if (!open) return <button type="button" data-testid="avance-nota-abrir" onClick={() => setOpen(true)} className="h-9 text-[14px] font-semibold text-primary underline">{RECORD_ADD_NOTE}</button>;
+  if (!open) return <button type="button" data-testid="avance-nota-abrir" onClick={() => setOpen(true)} className={SECONDARY_BUTTON}><StickyNote size={18} className="text-primary" />{RECORD_ADD_NOTE}</button>;
   return <textarea data-testid="avance-manual-nota" autoFocus value={props.note} maxLength={MANUAL_NOTE_MAX} rows={2} placeholder={RECORD_NOTE_PLACEHOLDER} onChange={(event) => props.onNote(event.target.value)} className="w-full rounded-xl border border-outline/25 bg-background p-3 text-[15px] text-on-surface outline-none focus:border-primary" />;
 }
 
@@ -160,7 +163,20 @@ function RecordFoot(props: { record: ReturnType<typeof useRecord>; map: WorkMap;
       <button type="button" data-testid="avance-manual-enviar" disabled={record.busy !== null} onClick={primary} className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary text-[16px] font-bold text-on-primary disabled:opacity-60">
         {props.canPhoto ? <Camera size={20} /> : null}{labels.main}
       </button>
-      {props.canPhoto ? <button type="button" data-testid="avance-sin-foto" disabled={record.busy !== null} onClick={() => { if (!record.problem()) void record.send([], 'plain'); }} className="h-9 w-full text-[13px] font-semibold text-on-surface-variant underline">{labels.plain}</button> : null}
+      {props.canPhoto ? <button type="button" data-testid="avance-sin-foto" disabled={record.busy !== null} onClick={() => { if (!record.problem()) void record.send([], 'plain'); }} className={SECONDARY_BUTTON}><CameraOff size={18} className="text-on-surface-variant" />{labels.plain}</button> : null}
+    </div>
+  );
+}
+
+/** Leaving with a progress set and not sent asks first (José 01/12), as marking streets does. */
+function LeaveQuestion(props: { onAnswer: (leave: boolean) => void }) {
+  return (
+    <div data-testid="avance-salir-pregunta" role="alertdialog" className="space-y-2 border-b border-outline/15 bg-surface px-4 py-3">
+      <p className="text-[15px] font-semibold text-on-surface">{RECORD_LEAVE_QUESTION}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" data-testid="avance-salir-si" onClick={() => props.onAnswer(true)} className="h-12 rounded-xl border border-error bg-surface text-[15px] font-bold text-error">{RECORD_LEAVE_YES}</button>
+        <button type="button" data-testid="avance-salir-no" onClick={() => props.onAnswer(false)} className="h-12 rounded-xl bg-primary text-[15px] font-bold text-on-primary">{RECORD_STAY}</button>
+      </div>
     </div>
   );
 }
@@ -170,8 +186,11 @@ export function RecordScreen(props: RecordScreenProps) {
   const record = useRecord(props);
   const shown = useMemo(() => recordMapOf(props.map, props.streetId, record.draft, record.drops), [props.map, props.streetId, record.draft, record.drops]);
   // Framed once per street: the ring moving does not move the camera.
-  const view = useMemo(() => progressPreviewOf(props.map, props.streetId, STREET_ONLY).view, [props.map, props.streetId]);
+  // With room around the street, so its end and chainage tag stay clear of the zoom buttons.
+  const view = useMemo(() => recordFrameOf(progressPreviewOf(props.map, props.streetId, STREET_ONLY).view), [props.map, props.streetId]);
   const workName = record.works.find((work) => work.id === record.draft.workId)?.name;
+  const [asking, setAsking] = useState(false);
+  const close = () => (recordLeaveAsks(record.draft, record.opened) ? setAsking(true) : props.onClose());
   return (
     <div data-testid="avance-manual" className="flex min-h-0 flex-1 flex-col">
       {/* The hint lives in the top bar, on the surface token (José 28/11: no light banner on dark). */}
@@ -180,8 +199,9 @@ export function RecordScreen(props: RecordScreenProps) {
           <p data-testid="avance-titulo" className="truncate text-[18px] font-bold text-on-surface">{recordTitle(workName ?? null)}</p>
           {workName ? <p data-testid="avance-pista" className="flex items-center gap-1.5 text-[13px] text-on-surface-variant"><Hand size={14} className="shrink-0 text-warning" /><span className="truncate">{recordHint(workName)}</span></p> : null}
         </div>
-        <button type="button" data-testid="avance-cerrar" aria-label="Cerrar" onClick={props.onClose} className="flex h-11 w-11 items-center justify-center rounded-full text-on-surface"><X size={22} /></button>
+        <button type="button" data-testid="avance-cerrar" aria-label="Cerrar" onClick={close} className="flex h-11 w-11 items-center justify-center rounded-full text-on-surface"><X size={22} /></button>
       </div>
+      {asking ? <LeaveQuestion onAnswer={(leave) => (leave ? props.onClose() : setAsking(false))} /> : null}
       <Pickers works={record.works} workId={record.draft.workId} streetName={record.street?.name ?? ''} onWork={(workId) => record.change(pickManualWork(props.map, props.streetId, record.draft, workId))} onChangeStreet={props.onChangeStreet} />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="relative min-h-[240px] flex-1 overflow-hidden bg-surface-variant">

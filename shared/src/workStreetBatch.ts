@@ -3,6 +3,9 @@ import { metersLabel, type WorkMapLine, type WorkMapPoint, type WorkMapStreet } 
 import type { StationMark } from './workMapStations.js';
 import type { WorkProgressResult } from './workProgressSend.js';
 import { STREET_FAILED, streetDraftProblem, WORK_MAP_DRAFT_COLOR, workStreetRequest, type StreetDraft, type WorkStreetRequest } from './workStreetDraft.js';
+import { unfoldLine } from './lineUnfold.js';
+
+export { unfoldLine };
 
 /**
  * ma02 «Marcar calles del área» (José approved Portal's prototype 28/11): every road of the base map
@@ -18,6 +21,8 @@ export type BatchSaved = { ok: boolean; batch: StreetBatch; savedCount: number; 
 export const EMPTY_BATCH: StreetBatch = { streets: [] };
 export const BATCH_NO_STREET = 'Ahí no hay una calle del mapa. Toca sobre la vía, o usa «Trazar a mano».';
 export const BATCH_EMPTY = 'Toca en el mapa al menos una calle.';
+/** The foot of the list before the first street: a hint, never a greyed-out button (field rule). */
+export const BATCH_START_HINT = 'Toca una calle para empezar';
 const NO_NAME = 'Sin nombre';
 
 /** Two lines are the same street when three points along one lie this close to the other (half a lane plus GPS). */
@@ -56,19 +61,28 @@ function toggleOff(batch: StreetBatch, street: BatchStreet): BatchTap {
 const handStreetAt = (batch: StreetBatch, tap: WorkMapPoint): BatchStreet | undefined =>
   batch.streets.find((street) => street.source === 'hand' && (projectToLine(street.points, tap)?.distanceM ?? Infinity) <= SAME_STREET_M);
 
-/** One tap on the map: a new road joins the list, a listed one leaves it, a saved one is refused. */
+const inAreaMessage = (street: WorkMapStreet): string => `«${shownName(street.name)}» ya está en el área.`;
+
+/** The saved street a tap lands on: the picked road lies along it, or the finger is on its line with no road picked. */
+function areaStreetAt(saved: readonly WorkMapStreet[], tap: WorkMapPoint, axis: WorkMapPoint[] | null): WorkMapStreet | undefined {
+  if (axis) return saved.find((street) => sameStreetLine(street.line, axis));
+  return saved.find((street) => street.line.length >= 2 && (projectToLine(street.line, tap)?.distanceM ?? Infinity) <= SAME_STREET_M);
+}
+
+/** One tap on the map: a new road joins the list, a listed one leaves it, one already in the area is refused. */
 export function tapStreetBatch(batch: StreetBatch, at: TapFeatures, saved: readonly WorkMapStreet[], newKey: string): BatchTap {
   const road = streetAtTap(at);
   const pick = road ? pickStreet(road) : null;
-  if (!pick) {
+  const axis = pick ? unfoldLine(pick.axis.map(({ lat, lng }) => ({ lat, lng }))) : null;
+  const inArea = areaStreetAt(saved, at.tap, axis);
+  if (!pick || !axis) {
     const hand = handStreetAt(batch, at.tap);
-    return hand ? toggleOff(batch, hand) : { kind: 'problem', message: BATCH_NO_STREET };
+    if (hand) return toggleOff(batch, hand);
+    return { kind: 'problem', message: inArea ? inAreaMessage(inArea) : BATCH_NO_STREET };
   }
-  const axis = pick.axis.map(({ lat, lng }) => ({ lat, lng }));
   const listed = batch.streets.find((street) => sameStreetLine(street.points, axis));
   if (listed) return toggleOff(batch, listed);
-  const twin = saved.find((street) => sameStreetLine(street.line, axis));
-  if (twin) return { kind: 'problem', message: `«${shownName(twin.name)}» ya está en la obra.` };
+  if (inArea) return { kind: 'problem', message: inAreaMessage(inArea) };
   const street: BatchStreet = { key: newKey, name: pick.name, mapName: pick.name, points: axis, widthM: null, source: 'map' };
   return { kind: 'changed', batch: { streets: [...batch.streets, street] } };
 }
@@ -157,4 +171,15 @@ export async function saveStreetBatch(batch: StreetBatch, save: StreetSave, onPr
     }
   }
   return { ok: true, batch: EMPTY_BATCH, savedCount: total, message: doneMessage(total) };
+}
+
+/** Marks the lines of the streets already in the area (José 01/12): never counted, never listed. */
+export const AREA_STREET_TONE = 'area';
+/** Light map: a pale slate line, its name in a darker grey; dark map: a little lighter than the roads, its name in light grey. */
+const AREA_COLORS = { light: { line: 'hsl(215, 16%, 80%)', name: 'hsl(215, 14%, 38%)' }, dark: { line: 'hsl(216, 20%, 48%)', name: 'hsl(214, 18%, 80%)' } } as const;
+
+/** The streets already in the area while marking: thinner than a selected one, muted, their name in grey along the line. */
+export function batchAreaLines(saved: readonly WorkMapStreet[], dark: boolean): WorkMapLine[] {
+  const colors = dark ? AREA_COLORS.dark : AREA_COLORS.light;
+  return saved.filter((street) => street.line.length >= 2).map((street) => ({ streetId: street.id, color: colors.line, tone: AREA_STREET_TONE, labelColor: colors.name, coordinates: street.line.map((point) => [point.lng, point.lat] as [number, number]), label: { name: street.name, lengthM: street.lengthM } }));
 }

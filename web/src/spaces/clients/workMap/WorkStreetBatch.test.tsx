@@ -35,6 +35,8 @@ describe('WorkStreetBatch', () => {
     // Arrange
     const send = vi.fn<StreetSend>(async () => ({ ok: true, message: 'Calle guardada.' }));
     const handlers = renderBatch(send);
+    expect(screen.getByTestId('lote-empezar')).toHaveTextContent('Toca una calle para empezar');
+    expect(screen.queryByTestId('lote-listo')).toBeNull();
     // Act
     fireEvent.click(await screen.findByTestId('lienzo-pinos'));
     fireEvent.click(screen.getByTestId('lienzo-monje'));

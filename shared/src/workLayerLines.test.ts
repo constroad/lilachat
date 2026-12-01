@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { workMapView, type WorkMap } from './workMap.js';
-import { definedStreetIdsOf, LAYER_BASE_COLOR, LAYER_BASE_PAINT, LAYER_LEGEND, LAYER_PLANNED_PAINT, layerMapLinesOf, STATION_MIN_ZOOM, STREET_DEFINED_COLOR } from './workLayerLines.js';
+import { definedStreetIdsOf, LAYER_BASE_COLOR, LAYER_BASE_PAINT, LAYER_LEGEND, LAYER_PLANNED_PAINT, layerMapLinesOf, STATION_MIN_ZOOM, STREET_DEFINED_COLOR, WORK_MAP_STRETCH_PAINT } from './workLayerLines.js';
+import { WORK_MAP_DRAFT_COLOR } from './workStreetDraft.js';
 import { streetWidthExpression } from './workLineWidth.js';
 import { isShortSheet, collapseSheet, initialMapSheet, expandLayerSheet, sheetForLayerPick, toggleLayersSheet } from './workMapSheet.js';
 import { colorLuminance, lineHaloOf, LINE_HALO_COLOR, workMapCollection } from './workMap.js';
@@ -31,7 +32,8 @@ describe('the map by layer', () => {
     expect(lines.base.map((line) => [line.streetId, line.color])).toEqual([['a', LAYER_BASE_COLOR], ['b', LAYER_BASE_COLOR], ['c', STREET_DEFINED_COLOR]]);
     expect(lines.planned.map((line) => [line.streetId, line.color])).toEqual([['a', STREET_DEFINED_COLOR]]);
     expect(lines.done.map((line) => [line.streetId, line.workId, line.color])).toEqual([['a', 'imp', '#d97706']]);
-    expect(lines.labels).toEqual([expect.objectContaining({ streetId: 'a', label: '37 %' })]);
+    expect(lines.labels).toEqual([]);
+    expect(workMapCollection(lines.base).features[0]?.properties).toMatchObject({ label: 'JR. PROGRESO (109 m) · 37 %' });
   });
 
   it('a street without the layer is never drawn dashed and other layers stay off', () => {
@@ -63,6 +65,10 @@ describe('the map by layer', () => {
     expect(lines.planned[0]?.coordinates.at(-1)?.[0]).toBeLessThan(-76.999);
   });
 
+  it('the violet of the streets being marked is opaque, so the white name inside reads (José 01/12); other stretches stay see-through', () => {
+    expect(WORK_MAP_STRETCH_PAINT['line-opacity']).toEqual(['case', ['==', ['get', 'color'], WORK_MAP_DRAFT_COLOR], 1, 0.6]);
+  });
+
   it('what is still to build is opaque and as wide as the street, in light and dark', () => {
     expect(LAYER_PLANNED_PAINT['line-opacity']).toBe(1);
     expect(LAYER_PLANNED_PAINT['line-width']).toEqual(streetWidthExpression(4));
@@ -80,7 +86,7 @@ describe('the map by layer', () => {
     expect(lines.base.find((line) => line.streetId === 'c')?.color).toBe(STREET_DEFINED_COLOR);
     expect(STREET_DEFINED_COLOR).toBe('#FF6A00');
     expect(LAYER_BASE_PAINT['line-width']).toEqual(streetWidthExpression(2));
-    expect(LAYER_BASE_PAINT['line-opacity']).toEqual(['case', ['==', ['get', 'color'], STREET_DEFINED_COLOR], 1, 0.35]);
+    expect(LAYER_BASE_PAINT['line-opacity']).toEqual(['case', ['==', ['get', 'color'], STREET_DEFINED_COLOR], 1, ['==', ['get', 'tone'], 'area'], 1, 0.35]);
   });
 
   it('without streets nothing is defined', () => {
@@ -132,5 +138,13 @@ describe('a near-black layer on the dark map (José 28/11)', () => {
     expect(lineHaloOf('#2563eb')).not.toBe(LINE_HALO_COLOR);
     expect(lineHaloOf('rojo')).not.toBe(LINE_HALO_COLOR);
     expect(workMapCollection([{ streetId: 'a', color: '#000000', coordinates: [[0, 0], [1, 1]] }]).features[0]!.properties.halo).toBe(LINE_HALO_COLOR);
+  });
+});
+
+/** José 01/12 (Portal review): the loose black percent badge competed with the label and hid it on diagonal streets. */
+describe('the layer percent rides in the street label', () => {
+  it('only the streets with a row get it; the others keep name and length', () => {
+    const lines = layerMapLinesOf({ map: MAP, view, filter: {}, workId: 'imp', rows, hidden: false });
+    expect(lines.base.map((line) => line.label?.percentText)).toEqual(['37 %', undefined, undefined]);
   });
 });

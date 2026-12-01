@@ -69,7 +69,34 @@ describe('the dark base map reads like a navigation app', () => {
   it('parks are green and every name is light on a dark halo', () => {
     expect(hue(DARK_MAP_PALETTE.park)).toBeGreaterThanOrEqual(120);
     expect(hue(DARK_MAP_PALETTE.park)).toBeLessThanOrEqual(160);
-    for (const name of [DARK_MAP_PALETTE.label, DARK_MAP_PALETTE.placeLabel]) expect(lightness(name)).toBeGreaterThanOrEqual(85);
+    expect(lightness(DARK_MAP_PALETTE.placeLabel)).toBeGreaterThanOrEqual(85);
+    expect(lightness(DARK_MAP_PALETTE.label) - lightness(DARK_MAP_PALETTE.halo)).toBeGreaterThanOrEqual(45);
     expect(lightness(DARK_MAP_PALETTE.halo)).toBeLessThanOrEqual(12);
+  });
+});
+
+/** José 01/12: the base map's street names were too strong next to the work's own labels and numbers. */
+describe('the base map street names stay quiet', () => {
+  const lightness = (hsl: string) => Number(/,\s*(\d+)%\)$/.exec(hsl)?.[1]);
+  const saturation = (hsl: string) => Number(/,\s*(\d+)%,/.exec(hsl)?.[1]);
+  const streetName = (style: typeof WORK_MAP_STYLE) => style.layers.find((layer) => layer.id === 'street-name');
+
+  it('are regular weight, 9 px zoomed out to 11 px at block level, in both themes', () => {
+    for (const style of [WORK_MAP_STYLE, WORK_MAP_DARK_STYLE]) {
+      expect(streetName(style)?.layout?.['text-font']).toEqual(['Noto Sans Regular']);
+      expect(streetName(style)?.layout?.['text-size']).toEqual(['interpolate', ['linear'], ['zoom'], 14, 9, 18, 11]);
+    }
+  });
+
+  it('are a light grey on the light map and a muted slate on the dark one, quieter than place names', () => {
+    expect(LIGHT_MAP_PALETTE.label).toBe('hsl(222, 10%, 58%)');
+    expect(saturation(DARK_MAP_PALETTE.label)).toBeLessThanOrEqual(16);
+    expect(lightness(DARK_MAP_PALETTE.label)).toBeGreaterThanOrEqual(55);
+    expect(lightness(DARK_MAP_PALETTE.label)).toBeLessThan(lightness(DARK_MAP_PALETTE.placeLabel));
+    expect(streetName(WORK_MAP_DARK_STYLE)?.paint?.['text-color']).toBe(DARK_MAP_PALETTE.label);
+  });
+
+  it('keep room around them, so they give way near a work number or label (added later, placed first)', () => {
+    expect(Number(streetName(WORK_MAP_STYLE)?.layout?.['text-padding'])).toBeGreaterThanOrEqual(4);
   });
 });

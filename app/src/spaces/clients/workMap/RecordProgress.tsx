@@ -2,8 +2,8 @@ import { useContext, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { Camera, Crosshair, Hand, Map as MapIcon, X } from 'lucide-react-native';
-import { GPS_UNAVAILABLE, MANUAL_NOTE_MAX, recordedProgressIdOf, RECORD_ADD_NOTE, RECORD_NOTE_PLACEHOLDER, layerDraftFor, manualEndFromGps, pickManualWork, progressPreviewOf, RECORD_CHANGE, RECORD_TO_ME, RECORD_WHOLE, recordAtPercent, recordButtonLabels, streetPercentOf, recordDropAt, recordHint, recordTitle, recordMapOf, recordProblem, recordSummary, recordWholeStreet, runManualProgress, youAreOn, type GpsStreet, type ManualPhotoUpload, type ManualProgressDraft, type MapEditSend, type RecordBusy, type StreetEnd, type WorkManualProgressRequest, type WorkMap, type WorkMapPoint, type WorkMapWork } from '@lilachat/shared';
+import { Camera, CameraOff, Crosshair, Hand, Map as MapIcon, StickyNote, X } from 'lucide-react-native';
+import { GPS_UNAVAILABLE, MANUAL_NOTE_MAX, recordedProgressIdOf, RECORD_ADD_NOTE, RECORD_NOTE_PLACEHOLDER, layerDraftFor, manualEndFromGps, pickManualWork, progressPreviewOf, RECORD_CHANGE, RECORD_TO_ME, RECORD_WHOLE, recordAtPercent, recordButtonLabels, recordFrameOf, recordLeaveAsks, RECORD_LEAVE_QUESTION, RECORD_LEAVE_YES, RECORD_STAY, streetPercentOf, recordDropAt, recordHint, recordTitle, recordMapOf, recordProblem, recordSummary, recordWholeStreet, runManualProgress, youAreOn, type GpsStreet, type ManualPhotoUpload, type ManualProgressDraft, type MapEditSend, type RecordBusy, type StreetEnd, type WorkManualProgressRequest, type WorkMap, type WorkMapPoint, type WorkMapWork } from '@lilachat/shared';
 import type { CapturedShot } from '../../../chat/camara/cameraRequests';
 import { useColores } from '../../../ui/tema';
 import { useDisposicion } from '../../../ui/useDisposicion';
@@ -22,6 +22,8 @@ const SIDE_WIDTH = 380;
 /** On a phone the map keeps most of the height (José 28/11): the foot scrolls past this share. */
 const FOOT_MAX_SHARE = 0.4;
 const OUTLINE_BUTTON = 'h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-outline/25 bg-surface';
+/** A secondary action is a 56 dp outlined button, never a text link (field rule, José 01/12). */
+const SECONDARY_BUTTON = 'h-14 flex-row items-center justify-center gap-2 rounded-xl border border-outline/25 bg-surface';
 /** A chip of the pickers: 44 dp, as the field chips (José 28/11: «los botones son inmensos»). */
 const PICKER_CHIP = 'h-11 max-w-full flex-row items-center gap-2 rounded-xl';
 
@@ -108,6 +110,7 @@ function useRecord(props: RecordScreenProps) {
   const lengthM = street?.lengthM ?? 0;
   const start = useMemo(() => layerDraftFor(props.map, props.streetId, props.workId ?? null), [props.map, props.streetId, props.workId]);
   const [draft, setDraft] = useState<ManualProgressDraft>(props.initial ?? start.draft);
+  const [opened] = useState<ManualProgressDraft>(draft);
   const [drops, setDrops] = useState(0);
   const [entryId] = useState(() => randomUUID());
   const [answer, setAnswer] = useState<Answer>(null);
@@ -138,13 +141,14 @@ function useRecord(props: RecordScreenProps) {
     return setBusy(null);
   };
   const toPercent = (percent: number) => { setDrops((count) => count + 1); change(recordAtPercent(draft, lengthM, percent)); };
-  return { street, lengthM, works: start.works, draft, drops, answer, busy, canPhoto: Boolean(queued || props.uploadPhoto), change, drop, toPercent, toMe, submit };
+  return { street, lengthM, works: start.works, draft, opened, drops, answer, busy, canPhoto: Boolean(queued || props.uploadPhoto), change, drop, toPercent, toMe, submit };
 }
 
 /** «Agregar nota» (as o-06 had it): folded so it never pushes the main button down; dictation fits in it. */
 function NoteField(props: { note: string; onNote: (note: string) => void }) {
   const [open, setOpen] = useState(props.note.length > 0);
-  if (!open) return <Pressable testID="avance-nota-abrir" onPress={() => setOpen(true)} className="h-9 justify-center self-start"><Text className="text-[14px] font-semibold text-primary underline">{RECORD_ADD_NOTE}</Text></Pressable>;
+  const colors = useColores();
+  if (!open) return <Pressable testID="avance-nota-abrir" onPress={() => setOpen(true)} className={SECONDARY_BUTTON}><StickyNote size={18} color={colors.primary} /><Text className="text-[15px] font-semibold text-on-surface">{RECORD_ADD_NOTE}</Text></Pressable>;
   return <TextInput testID="avance-manual-nota" autoFocus value={props.note} maxLength={MANUAL_NOTE_MAX} multiline placeholder={RECORD_NOTE_PLACEHOLDER} onChangeText={props.onNote} className="min-h-[48px] rounded-xl border border-outline/25 bg-background px-3 py-2 text-[15px] text-on-surface" />;
 }
 
@@ -171,7 +175,24 @@ function RecordFoot(props: { record: ReturnType<typeof useRecord>; map: WorkMap;
         {record.canPhoto ? <Camera size={20} color={colors['on-primary']} /> : null}
         <Text className="text-[16px] font-bold text-on-primary">{labels.main}</Text>
       </Pressable>
-      {record.canPhoto ? <Pressable testID="avance-sin-foto" disabled={record.busy !== null} onPress={() => void record.submit(false, 'plain')} className="h-9 items-center justify-center"><Text className="text-[13px] font-semibold text-on-surface-variant underline">{labels.plain}</Text></Pressable> : null}
+      {record.canPhoto ? (
+        <Pressable testID="avance-sin-foto" disabled={record.busy !== null} onPress={() => void record.submit(false, 'plain')} className={`${SECONDARY_BUTTON} ${record.busy === 'plain' ? 'opacity-60' : ''}`}>
+          <CameraOff size={18} color={colors['on-surface-variant']} /><Text className="text-[15px] font-semibold text-on-surface">{labels.plain}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Leaving with a progress set and not sent asks first (José 01/12), as marking streets does. */
+function LeaveQuestion(props: { onAnswer: (leave: boolean) => void }) {
+  return (
+    <View testID="avance-salir-pregunta" accessibilityRole="alert" className="gap-2 border-b border-outline/15 bg-surface px-4 py-3">
+      <Text className="text-[15px] font-semibold text-on-surface">{RECORD_LEAVE_QUESTION}</Text>
+      <View className="flex-row gap-2">
+        <Pressable testID="avance-salir-si" onPress={() => props.onAnswer(true)} className="h-12 flex-1 items-center justify-center rounded-xl border border-error bg-surface"><Text className="text-[15px] font-bold text-error">{RECORD_LEAVE_YES}</Text></Pressable>
+        <Pressable testID="avance-salir-no" onPress={() => props.onAnswer(false)} className="h-12 flex-1 items-center justify-center rounded-xl bg-primary"><Text className="text-[15px] font-bold text-on-primary">{RECORD_STAY}</Text></Pressable>
+      </View>
     </View>
   );
 }
@@ -185,8 +206,11 @@ export function RecordScreen(props: RecordScreenProps) {
   const margins = useMargenes();
   const shown = useMemo(() => recordMapOf(props.map, props.streetId, record.draft, record.drops), [props.map, props.streetId, record.draft, record.drops]);
   // Framed once per street: the ring moving does not move the camera.
-  const view = useMemo(() => progressPreviewOf(props.map, props.streetId, STREET_ONLY).view, [props.map, props.streetId]);
+  // With room around the street, so its end and chainage tag stay clear of the zoom buttons.
+  const view = useMemo(() => recordFrameOf(progressPreviewOf(props.map, props.streetId, STREET_ONLY).view), [props.map, props.streetId]);
   const workName = record.works.find((work) => work.id === record.draft.workId)?.name;
+  const [asking, setAsking] = useState(false);
+  const close = () => (recordLeaveAsks(record.draft, record.opened) ? setAsking(true) : props.onClose());
   return (
     <View testID="avance-manual" className="flex-1">
       {/* The hint lives in the top bar, on the surface token (José 28/11: no light banner on dark). */}
@@ -195,8 +219,9 @@ export function RecordScreen(props: RecordScreenProps) {
           <Text testID="avance-titulo" numberOfLines={1} className="text-[18px] font-bold text-on-surface">{recordTitle(workName ?? null)}</Text>
           {workName ? <View className="flex-row items-center gap-1.5"><Hand size={14} color={colors.warning} /><Text testID="avance-pista" numberOfLines={1} className="shrink text-[13px] text-on-surface-variant">{recordHint(workName)}</Text></View> : null}
         </View>
-        <Pressable testID="avance-cerrar" accessibilityLabel="Cerrar" onPress={props.onClose} className="h-11 w-11 items-center justify-center rounded-full"><X size={22} color={colors['on-surface']} /></Pressable>
+        <Pressable testID="avance-cerrar" accessibilityLabel="Cerrar" onPress={close} className="h-11 w-11 items-center justify-center rounded-full"><X size={22} color={colors['on-surface']} /></Pressable>
       </View>
+      {asking ? <LeaveQuestion onAnswer={(leave) => (leave ? props.onClose() : setAsking(false))} /> : null}
       <Pickers works={record.works} workId={record.draft.workId} streetName={record.street?.name ?? ''} onWork={(workId) => record.change(pickManualWork(props.map, props.streetId, record.draft, workId))} onChangeStreet={props.onChangeStreet} />
       {/* `padding` on Android too: edge-to-edge does not shrink the window for the keyboard (as PantallaEnModal). The map gives way, the % field stays in sight. */}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>

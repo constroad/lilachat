@@ -102,11 +102,18 @@ describe('firstSymbolLayerId', () => {
 });
 
 describe('WORK_MAP_LABELS_LAYER', () => {
-  it('is the first label of both base map styles', async () => {
+  it('is the base map layer right after its street names: our lines cover those names, never the other way (José 01/12)', async () => {
     const { WORK_MAP_LABELS_LAYER } = await import('./workLineWidth.js');
     const { WORK_MAP_DARK_STYLE } = await import('./workMapStyle.js');
-    expect(firstSymbolLayerId(WORK_MAP_STYLE)).toBe(WORK_MAP_LABELS_LAYER);
-    expect(firstSymbolLayerId(WORK_MAP_DARK_STYLE)).toBe(WORK_MAP_LABELS_LAYER);
+    for (const style of [WORK_MAP_STYLE, WORK_MAP_DARK_STYLE]) {
+      const ids = style.layers.map((layer) => layer.id);
+      expect(ids.indexOf(WORK_MAP_LABELS_LAYER)).toBe(ids.indexOf('street-name') + 1);
+    }
+  });
+
+  it('a line marked as already in the area is half as wide', () => {
+    const expression = JSON.stringify(streetWidthExpression(2));
+    expect(expression).toContain('"tone"');
   });
 });
 

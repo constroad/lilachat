@@ -42,7 +42,7 @@ export const LIGHT_MAP_PALETTE: MapPalette = {
   ground: 'hsl(222, 20%, 94%)', block: 'hsl(0, 0%, 100%)', blockEdge: 'hsl(222, 16%, 86%)',
   park: 'hsl(142, 52%, 91%)', parkEdge: 'hsl(142, 40%, 76%)', parkText: 'hsl(142, 55%, 28%)', water: 'hsl(204, 70%, 87%)',
   road: 'hsl(0, 0%, 100%)', roadEdge: 'hsl(222, 14%, 82%)', majorRoad: 'hsl(45, 90%, 88%)', majorEdge: 'hsl(40, 55%, 72%)',
-  label: 'hsl(222, 12%, 38%)', placeLabel: 'hsl(222, 14%, 30%)', halo: 'hsl(0, 0%, 100%)',
+  label: 'hsl(222, 10%, 58%)', placeLabel: 'hsl(222, 14%, 30%)', halo: 'hsl(0, 0%, 100%)',
 };
 
 /**
@@ -54,8 +54,11 @@ export const DARK_MAP_PALETTE: MapPalette = {
   ground: 'hsl(218, 24%, 16%)', block: 'hsl(218, 20%, 20%)', blockEdge: 'hsl(218, 18%, 24%)',
   park: 'hsl(148, 36%, 25%)', parkEdge: 'hsl(148, 34%, 31%)', parkText: 'hsl(146, 45%, 62%)', water: 'hsl(214, 42%, 11%)',
   road: 'hsl(216, 27%, 33%)', roadEdge: 'hsl(218, 26%, 21%)', majorRoad: 'hsl(214, 30%, 45%)', majorEdge: 'hsl(216, 28%, 26%)',
-  label: 'hsl(214, 25%, 88%)', placeLabel: 'hsl(0, 0%, 96%)', halo: 'hsl(220, 30%, 10%)',
+  label: 'hsl(216, 12%, 62%)', placeLabel: 'hsl(0, 0%, 96%)', halo: 'hsl(220, 30%, 10%)',
 };
+
+/** Room kept around a base map street name: it gives way near the work's numbers and labels (José 01/12). */
+const STREET_NAME_PADDING_PX = 6;
 
 /** The local name, which in Peru is the Spanish one («Jirón Moquegua»), in capitals. */
 const SPANISH_NAME = ['upcase', ['coalesce', ['get', 'name'], ['get', 'name:latin']]];
@@ -112,7 +115,9 @@ const labelLayers = (c: MapPalette): MapStyleLayer[] => [
     source: TILES,
     'source-layer': 'transportation_name',
     minzoom: 14,
-    layout: { 'symbol-placement': 'line', 'text-field': SPANISH_NAME, 'text-font': FONT_BOLD, 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 10, 18, 13], 'text-letter-spacing': 0.12, 'text-max-angle': 30 },
+    // Quiet (José 01/12): regular weight, small and pale, so the work's own names and numbers lead.
+    // Our symbol layers sit above this one and are placed first: where they are, this name is dropped.
+    layout: { 'symbol-placement': 'line', 'text-field': SPANISH_NAME, 'text-font': FONT_REGULAR, 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 9, 18, 11], 'text-letter-spacing': 0.12, 'text-max-angle': 30, 'text-padding': STREET_NAME_PADDING_PX },
     paint: { 'text-color': c.label, 'text-halo-color': c.halo, 'text-halo-width': 1.6 },
   },
   {

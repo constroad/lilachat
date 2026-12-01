@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WORK_MAP_MIN_FRAME_DEG, workMapOf, type WorkMap } from './workMap.js';
 import { GPS_OFF_STREET, GPS_WEAK, progressPreviewOf } from './workManualProgress.js';
-import { gpsStreetOf, locateRecordStreet, recordStageOf, recordStreetChoices, recordDropAt, recordHandleOf, recordHint, recordMapOf, recordProblem, recordStreetOf, recordSummary, recordTitle, recordWholeStreet, youAreOn, chainageAtPercent, recordAtPercent, recordButtonLabels, streetPercentOf } from './workProgressRecord.js';
+import { gpsStreetOf, locateRecordStreet, recordStageOf, recordStreetChoices, recordDropAt, recordHandleOf, recordHint, recordMapOf, recordProblem, recordStreetOf, recordSummary, recordTitle, recordWholeStreet, youAreOn, chainageAtPercent, recordAtPercent, recordButtonLabels, streetPercentOf, recordFrameOf, recordLeaveAsks, RECORD_CONTROLS_ROOM, RECORD_LEAVE_QUESTION, RECORD_LEAVE_YES, RECORD_STAY } from './workProgressRecord.js';
 
 /** Design ma04 (José 28/11): the street by GPS, a ring dragged along its axis, a photo and send. */
 const progreso = [{ lat: -12, lng: -77 }, { lat: -12, lng: -76.997 }];
@@ -237,5 +237,51 @@ describe('the whole street sends its exact length (Portal 1563c1ea: `fitScopesTo
 
   it('the ring dropped past the end stops at 275.94', () => {
     expect(recordDropAt(start, street.line, LENGTH_M, along(lima, 1.2)).toM).toBe(LENGTH_M);
+  });
+});
+
+/** José 01/12 (device check): the chainage tag of the street's end hid behind the zoom buttons. */
+describe('recordFrameOf', () => {
+  it('widens the street frame on every side, so its ends sit clear of the corner controls', () => {
+    // Arrange
+    const view = { bounds: [[-77, -12.001], [-76.997, -12]] as [[number, number], [number, number]], planned: [], done: [] };
+    // Act
+    const framed = recordFrameOf(view);
+    // Assert
+    const [[west, south], [east, north]] = framed.bounds!;
+    expect(west).toBeCloseTo(-77 - 0.003 * RECORD_CONTROLS_ROOM, 9);
+    expect(east).toBeCloseTo(-76.997 + 0.003 * RECORD_CONTROLS_ROOM, 9);
+    expect(south).toBeCloseTo(-12.001 - 0.001 * RECORD_CONTROLS_ROOM, 9);
+    expect(north).toBeCloseTo(-12 + 0.001 * RECORD_CONTROLS_ROOM, 9);
+    expect(framed.planned).toBe(view.planned);
+  });
+
+  it('keeps a view with nothing to frame as it is', () => {
+    const view = { bounds: null, planned: [], done: [] };
+    expect(recordFrameOf(view)).toBe(view);
+  });
+});
+
+/** José 01/12 (device check): the X threw away a set progress of 276 m without asking. */
+describe('recordLeaveAsks', () => {
+  const opened = { workId: 'w1', fromM: 0, toM: 0, photoIds: [], note: '' };
+  it('closes at once when nothing was set', () => {
+    expect(recordLeaveAsks(opened, opened)).toBe(false);
+    expect(recordLeaveAsks({ ...opened, note: '  ' }, opened)).toBe(false);
+  });
+
+  it('asks when a progress, a note or a photo was set and not sent', () => {
+    expect(recordLeaveAsks({ ...opened, toM: 276 }, opened)).toBe(true);
+    expect(recordLeaveAsks({ ...opened, note: 'Falta la esquina' }, opened)).toBe(true);
+    expect(recordLeaveAsks({ ...opened, photoIds: ['p1'] }, opened)).toBe(true);
+  });
+
+  it('does not ask for a progress that came already set and was left as it was', () => {
+    const given = { ...opened, toM: 120 };
+    expect(recordLeaveAsks(given, given)).toBe(false);
+  });
+
+  it('asks in plain words with leave and stay', () => {
+    expect([RECORD_LEAVE_QUESTION, RECORD_LEAVE_YES, RECORD_STAY]).toEqual(['¿Salir sin guardar el avance?', 'Salir', 'Seguir']);
   });
 });

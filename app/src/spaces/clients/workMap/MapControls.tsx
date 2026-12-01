@@ -1,10 +1,11 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { LocateFixed, Minus, Plus } from 'lucide-react-native';
+import { LocateFixed, LocateOff, Minus, Plus } from 'lucide-react-native';
+import * as Location from 'expo-location';
 import type { CameraRef, MapRef } from '@maplibre/maplibre-react-native';
 import { useCurrentLocation } from '../../../chat/location/useCurrentLocation';
 import { useColores } from '../../../ui/tema';
-import type { LocatedPoint } from '@lilachat/shared';
+import { locateIconFor, type LocatedPoint, type LocatePermission } from '@lilachat/shared';
 
 /** Street level is enough to tell one side of the road from the other; past it the tiles run out. */
 const ZOOM_MIN = 3;
@@ -18,6 +19,26 @@ const LOCATE_CARD = 'absolute right-3 top-3 h-12 w-12 items-center justify-cente
 
 const zoomWithin = (zoom: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
 
+/** The location permission as the phone has it, read without asking; then what the last tap found (José 01/12). */
+function useLocatePermission(current: ReturnType<typeof useCurrentLocation>['current'], locating: boolean): LocatePermission {
+  const [permission, setPermission] = useState<LocatePermission>('unknown');
+  useEffect(() => {
+    let alive = true;
+    void Location.getForegroundPermissionsAsync().then((answer) => {
+      if (alive) setPermission(answer.status === 'granted' ? 'granted' : answer.status === 'denied' ? 'denied' : 'prompt');
+    }).catch((failure: Error) => console.warn('work map: location permission unread', failure.name));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!locating) return;
+    if (current.state === 'denied') setPermission('denied');
+    if (current.state === 'ready') setPermission('granted');
+  }, [locating, current]);
+  return permission;
+}
+
 /**
  * Design o-01 and o-02: zoom in, zoom out and «mi ubicación» over the map (side-by-side audit 07/11:
  * the APK had none). The location is asked only when the person taps it, and only while in use.
@@ -27,6 +48,7 @@ export function MapControls(props: { map: RefObject<MapRef | null>; camera: RefO
   const colors = useColores();
   const [locating, setLocating] = useState(false);
   const { current } = useCurrentLocation(locating);
+  const crossed = locateIconFor(useLocatePermission(current, locating)) === 'crossed';
   useEffect(() => {
     if (!locating || current.state === 'locating') return;
     if (current.state === 'ready') {
@@ -46,7 +68,7 @@ export function MapControls(props: { map: RefObject<MapRef | null>; camera: RefO
   };
   const locate = (
     <Pressable testID="mapa-ubicarme" accessibilityLabel="Mi ubicación" onPress={() => setLocating(true)} className={props.locateTop ? LOCATE_CARD : `${BUTTON} rounded-xl border border-outline/20`}>
-      {locating ? <Text className="text-[11px] text-on-surface-variant">…</Text> : <LocateFixed size={props.locateTop ? 22 : 18} color={props.locateTop ? colors['on-surface'] : colors.primary} />}
+      {locating ? <Text className="text-[11px] text-on-surface-variant">…</Text> : crossed ? <LocateOff size={props.locateTop ? 22 : 18} color={colors.error} /> : <LocateFixed size={props.locateTop ? 22 : 18} color={props.locateTop ? colors['on-surface'] : colors.primary} />}
     </Pressable>
   );
   return (

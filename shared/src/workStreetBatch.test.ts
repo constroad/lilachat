@@ -4,7 +4,7 @@ import type { WorkMapStreet } from './workMap.js';
 import type { WorkProgressResult } from './workProgressSend.js';
 import {
   addHandStreet, BATCH_EMPTY, BATCH_NO_STREET, batchCountLabel, batchDoneLabel, batchLines, batchNumbers, batchProblem, batchRequests, batchSaveLabel, batchTotals,
-  EMPTY_BATCH, editBatchStreet, removeBatchStreet, sameStreetLine, saveStreetBatch, tapStreetBatch, type StreetBatch,
+  AREA_STREET_TONE, BATCH_START_HINT, batchAreaLines, EMPTY_BATCH, editBatchStreet, removeBatchStreet, sameStreetLine, saveStreetBatch, tapStreetBatch, unfoldLine, type StreetBatch,
 } from './workStreetBatch.js';
 
 /** ma02 (José approved the prototype 28/11): tap the roads of the area, one list, one «Listo». */
@@ -51,7 +51,7 @@ describe('tapping roads of the base map', () => {
 
   it('a road already saved in the work is not added twice, even if saved as a stretch of it', () => {
     const saved: WorkMapStreet[] = [{ id: 's1', name: 'Los Pinos cuadra 2', line: [east(150), east(300)], lengthM: 150 }];
-    expect(tapStreetBatch(EMPTY_BATCH, onPinos(200), saved, 'k1')).toEqual({ kind: 'problem', message: '«Los Pinos cuadra 2» ya está en la obra.' });
+    expect(tapStreetBatch(EMPTY_BATCH, onPinos(200), saved, 'k1')).toEqual({ kind: 'problem', message: '«Los Pinos cuadra 2» ya está en el área.' });
   });
 
   it('a saved road that only crosses the tapped one does not block it', () => {
@@ -187,5 +187,76 @@ describe('saving one by one', () => {
     const batch = addHandStreet(EMPTY_BATCH, { ...EMPTY_STREET, mode: 'hand', name: 'Pasaje', points: [east(0), east(50)], widthM: null, stageId: 'e1' }, 'h1');
     await saveStreetBatch(batch, async (draft) => { drafts.push(draft); return ok; }, () => undefined);
     expect(drafts[0]).toMatchObject({ name: 'Pasaje', stageId: 'e1' });
+  });
+});
+
+/** José 01/12 («ok hazlo»): the streets already in the work are shown apart, never counted nor listed. */
+describe('a street already in the area', () => {
+  const saved: WorkMapStreet[] = [{ id: 's1', name: 'Jr. Comercio', line: [east(0), east(500)], lengthM: 500 }];
+
+  it('a tap on it does not select it and says so', () => {
+    // Arrange / Act
+    const tapped = tapStreetBatch(EMPTY_BATCH, onPinos(250), saved, 'k1');
+    // Assert
+    expect(tapped).toEqual({ kind: 'problem', message: '«Jr. Comercio» ya está en el área.' });
+  });
+
+  it('a tap on it where the base map has no road under the finger says the same', () => {
+    expect(tapStreetBatch(EMPTY_BATCH, { underFinger: [], nearby: [], tap: east(250, 5) }, saved, 'k1')).toEqual({ kind: 'problem', message: '«Jr. Comercio» ya está en el área.' });
+  });
+
+  it('a crossing road tapped next to it is still selected', () => {
+    expect(tapStreetBatch(EMPTY_BATCH, onMonje(5), saved, 'k1').kind).toBe('changed');
+  });
+
+  it('is drawn thin and muted with its name in grey, in the light and the dark map', () => {
+    const light = batchAreaLines(saved, false);
+    const dark = batchAreaLines(saved, true);
+    expect(light).toEqual([expect.objectContaining({ streetId: 's1', tone: AREA_STREET_TONE, label: { name: 'Jr. Comercio', lengthM: 500 } })]);
+    expect(light[0]?.color).not.toBe(dark[0]?.color);
+    expect(light[0]?.labelColor).toMatch(/^hsl\(/);
+    expect(dark[0]?.labelColor).toMatch(/^hsl\(/);
+  });
+});
+
+describe('the foot with no street yet', () => {
+  it('is a hint, not a greyed-out button (field rule)', () => {
+    expect(BATCH_START_HINT).toBe('Toca una calle para empezar');
+  });
+});
+
+/** The device (OTA ea097d78): the base map's pieces overlapped and the street folded back on itself. */
+describe('unfoldLine', () => {
+  const ne = east(300, 200);
+  const q = east(120, 80);
+  const sw = east(0, 0);
+  it('a street that goes out and comes back over itself keeps only its real run, from one end to the other', () => {
+    // Arrange: from the middle to one end, then back over it to the other end
+    const folded = [q, ne, sw];
+    // Act
+    const unfolded = unfoldLine(folded);
+    // Assert
+    expect(unfolded).toEqual([ne, sw]);
+  });
+
+  it('a small step back where two tile pieces overlap is dropped and the two runs join', () => {
+    const a = east(0);
+    const b = east(100);
+    const backStep = east(97);
+    const c = east(250);
+    expect(unfoldLine([a, b, backStep, c])).toEqual([a, backStep, c]);
+  });
+
+  it('a street that only bends stays as it is', () => {
+    const bent = [east(0), east(100), north(80)];
+    expect(unfoldLine(bent)).toEqual(bent);
+  });
+
+  it('a tapped street that came folded gets its number at a real end and its true length', () => {
+    const foldedRoad = { properties: { class: 'minor', name: 'Jr. Paraíso' }, geometry: { type: 'LineString', coordinates: [q, ne, sw].map((point) => [point.lng, point.lat]) } };
+    const tapped = tapStreetBatch(EMPTY_BATCH, { underFinger: [foldedRoad], nearby: [foldedRoad], tap: east(60, 40) }, [], 'k1');
+    const batch = tapped.kind === 'changed' ? tapped.batch : EMPTY_BATCH;
+    expect(batch.streets[0]?.points[0]).toEqual(ne);
+    expect(batchTotals(batch).lengthM).toBe(361);
   });
 });

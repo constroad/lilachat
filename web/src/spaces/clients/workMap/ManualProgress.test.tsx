@@ -61,6 +61,31 @@ describe('ManualProgress (ma04)', () => {
     expect(submit).toHaveBeenCalledWith('c1', { nota: 'Falta la esquina' });
   });
 
+  it('the X with a progress set asks before leaving; nothing set closes at once (José 01/12)', () => {
+    // Arrange
+    const onDone = vi.fn();
+    render(<ManualProgress map={mapOf()} streetId="s1" send={vi.fn<MapEditSend>()} onDone={onDone} />);
+    fireEvent.click(screen.getByTestId('avance-toda-la-calle'));
+    // Act
+    fireEvent.click(screen.getByTestId('avance-cerrar'));
+    // Assert
+    expect(screen.getByTestId('avance-salir-pregunta')).toHaveTextContent('¿Salir sin guardar el avance?');
+    fireEvent.click(screen.getByTestId('avance-salir-no'));
+    expect(screen.queryByTestId('avance-salir-pregunta')).toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('avance-cerrar'));
+    fireEvent.click(screen.getByTestId('avance-salir-si'));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('the X with nothing set closes without asking', () => {
+    const onDone = vi.fn();
+    render(<ManualProgress map={mapOf()} streetId="s1" send={vi.fn<MapEditSend>()} onDone={onDone} />);
+    fireEvent.click(screen.getByTestId('avance-cerrar'));
+    expect(screen.queryByTestId('avance-salir-pregunta')).toBeNull();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
   it('the typed % and the slider move the ring and the summary (José 28/11)', async () => {
     // Arrange
     render(<ManualProgress map={mapOf()} streetId="s1" send={vi.fn<MapEditSend>()} onDone={vi.fn()} />);

@@ -735,6 +735,62 @@ Motores puros, con test, usados por web y APK:
     web, tsc de APK y web, y la web a 390 px (claro y oscuro) en el panel del navegador con un arnés
     local. El APK (capas del estilo por id) queda para el smoke en el dispositivo.
 
+- **01/12 (segunda ronda)** Cinco arreglos aprobados por José («sí, que corrija esas 5») y lo que salió
+  del control en el dispositivo (OTA ea097d78) y de la revisión de Portal. Web y APK, estilo y reglas en shared.
+  - **Nombres del mapa base más suaves** (`street-name`): Noto Sans Regular, 9 → 11 px (zoom 14 → 18),
+    gris claro `hsl(222, 10%, 58%)` en claro y pizarra apagada `hsl(216, 12%, 62%)` en oscuro, con
+    `text-padding` 6. En todo el mapa de obra, no solo al marcar: no compite con nada y la vista general
+    se lee mejor.
+  - **Nuestras líneas sobre los nombres del mapa base**: `WORK_MAP_LABELS_LAYER` pasa de `street-name` a
+    `park-name` (la capa siguiente). Un nombre del mapa base ya no se pinta encima de una línea de obra
+    (antes «PASAJE SAN VALENTÍN» cruzaba la línea naranja). El nombre de nuestras calles va dentro de la
+    línea, en la capa propia de arriba, que se coloca primero en las colisiones.
+  - **Números**: `text-allow-overlap` sí y `text-ignore-placement` no, con `text-padding` 9: el número
+    reserva su círculo y ningún nombre se escribe encima.
+  - **Atribución compacta**: web `foldAttribution` cierra la «ⓘ» de MapLibre al cargar (MapLibre la abría
+    y solo la cerraba al primer arrastre); APK `attribution` con `attributionPosition` abajo a la izquierda
+    (sube con `controlsInset`). El texto de OpenStreetMap sigue a un toque.
+  - **Línea violeta opaca**: `WORK_MAP_STRETCH_PAINT` usa opacidad 1 para `WORK_MAP_DRAFT_COLOR` (calles
+    que se marcan o se trazan) y 0,6 para el resto.
+  - **Fila de la lista**: nombre a todo el ancho (web `textarea` con `batchNameRows`: 2 renglones pasados
+    26 caracteres; APK `TextInput` multilinea), largo debajo y «Ancho — m» como chip que abre el teclado
+    numérico. Un salto de línea escrito o pegado se vuelve espacio (`batchScreenEdit`). Mismos testIDs.
+  - **Mi ubicación**: regla `locateIconFor` (tachado solo con permiso denegado o sin ubicación). APK lee el
+    permiso sin pedirlo (`getForegroundPermissionsAsync`) y muestra `LocateOff` en rojo solo si está
+    denegado. Web: el control de MapLibre ya sigue la misma regla (tacha solo si el navegador dice
+    `denied`); el tachado de la captura anterior era el panel de pruebas, que niega la ubicación.
+  - **Etiqueta que faltaba (A)**: causa medida en la web con Jr. Paraíso a zoom 16: una línea corta tiene un
+    solo lugar para la etiqueta, su mitad, y ahí había un quiebre de 3 m entre dos vías de OSM; con
+    `text-max-angle` 30 no salía, con 80 sí. Ahora la etiqueta va sobre `labelLineOf` (sin pliegues y sin
+    quiebres menores de 8 m; la línea dibujada no cambia). Además el «0 %» suelto se quitó: el porcentaje
+    de la capa va dentro de la etiqueta, «AV. EL SOL (276 m) · 0 %» (`StreetLabel.percentText`), porque
+    en las calles diagonales el globo tapaba la mitad de la línea. Etiqueta blanca sin halo.
+  - **Número a un tercio y largo de más (B)**: en el APK la calle llegaba plegada (de la mitad a un extremo
+    y de vuelta al otro: piezas superpuestas del mapa base unidas al revés), por eso el número caía en la
+    mitad y 363 m superaba lo dibujado. `unfoldLine` (`shared/src/lineUnfold.ts`) corta donde la línea
+    vuelve sobre sí misma (giro > 150°), se queda con el tramo más largo y suma lo que los otros agregan.
+    Se aplica al tocar una calle. Las calles ya guardadas plegadas (datos de Portal anteriores) solo se
+    corrigen para la etiqueta; su línea y su largo guardados siguen igual hasta que se vuelvan a marcar.
+    Hallazgo: un tramo de Jr. Paraíso es `class: path` (peatonal) y el estilo no lo dibuja.
+  - **Calles ya en el área (José «ok hazlo»)**: al marcar no cuentan ni se listan. Se dibujan aparte
+    (`batchAreaLines`, `tone: 'area'`): la mitad de ancho, color apagado (claro `hsl(215, 16%, 80%)`,
+    oscuro `hsl(216, 20%, 48%)`) y el nombre en gris (`labelColor`). Tocarla no la elige:
+    «Jr. Comercio» ya está en el área. (`areaStreetAt`: la calle tocada va a lo largo de la guardada, o
+    sin calle bajo el dedo, el toque cae a 15 m de su línea). Sus etiquetas se colocan después que las de
+    las calles elegidas (`symbol-sort-key`).
+  - **Sin botón gris**: con 0 calles el pie muestra «Toca una calle para empezar» (`BATCH_START_HINT`,
+    testID `lote-empezar`), no «Listo · 0 calles» deshabilitado.
+  - **Registrar avance**: la X con un avance puesto y sin guardar pregunta «¿Salir sin guardar el avance?»
+    (`recordLeaveAsks`, Salir / Seguir; testIDs `avance-salir-*`). «Agregar nota» y «Registrar sin foto» son
+    botones de 56 dp con borde. El encuadre deja un 20 % de aire por lado (`recordFrameOf`) para que el
+    «0+276» no quede detrás del zoom. La barra amarilla ya usaba el token `bg-warning`.
+  - **Quitado** `EdgeFade` (`capas-desvanecido`) del APK: sobre el mapa oscuro se veía como una caja.
+  - **Mapa cargando**: APK y web muestran un fondo `surface-variant` hasta que el mapa termina de cargar
+    (APK con tope de 15 s por si nunca avisa).
+  - Verificado: tests de shared y web, tsc de APK y web, y la web a 390 px (claro y oscuro) en el panel del
+    navegador con un arnés local en Pachacámac (Jr. Paraíso, Jr. Lima y Jr. Comercio como calle ya en el
+    área). Falta el APK en el dispositivo y medir que el «0+276» quede libre en pantalla.
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |
@@ -747,7 +803,7 @@ Motores puros, con test, usados por web y APK:
 | o-06 registrar avance | Implementado | `ManualProgress.tsx` |
 | av-01 modo avance | Implementado web y APK (27/11) | `AvanceMode.tsx`, `AvancePanel.tsx`, `shared/src/workAvanceMode.ts` |
 | ma01 mapa por capas | Implementado web y APK (28/11); auditado 28/11 (`design/stitch/auditorias/ma01-mapa-capas.md`) | `LayerChips.tsx`, `LayerSheet.tsx`, `WorkMapBoard.tsx`, `BoardSheet.tsx` (APK), `shared/src/workLayerSummary.ts`, `shared/src/workLayerLines.ts`, `shared/src/workMapSheet.ts` |
-| ma02 marcar calles del área | Implementado web y APK (28/11); mapa como el prototipo el 01/12 (nombre en la línea, número al inicio, fondo quieto, escala) | `WorkStreetBatch.tsx` (web y APK), `WorkStreetBatchParts.tsx` (APK), `shared/src/workStreetBatch.ts`, `shared/src/workStreetBatchScreen.ts` |
+| ma02 marcar calles del área | Implementado web y APK (28/11); mapa como el prototipo el 01/12 (nombre en la línea, número al inicio, fondo quieto, escala); segunda ronda el 01/12 (calles ya en el área aparte, sin pliegues, fila sin cortes) | `WorkStreetBatch.tsx` (web y APK), `WorkStreetBatchParts.tsx` (APK), `shared/src/workStreetBatch.ts`, `shared/src/workStreetBatchScreen.ts` |
 | o-07 avance por unidades | Implementado; falta «Ancho útil» y botón fijo en APK (auditoría 08/11, no verificado si se cerró) | `WorkMapDischarges.tsx` |
 | o-08 avance parcial y enlace | Implementado | `ShareProgress.tsx`, `PdfAction.tsx` |
 | o-09 vista del cliente | **No es de Lilachat**: página pública de Portal; le falta «Línea de tiempo» y filtro por etapa (según spec) | sin referencia en código |

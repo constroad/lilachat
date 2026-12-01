@@ -14,8 +14,8 @@ const pineStreet = vi.hoisted(() => (named: boolean) => ({ properties: { class: 
 /** A tap on the fake map goes 100 m further east each time, as when a street is drawn (o-02). */
 const taps = vi.hoisted(() => ({ count: 0 }));
 vi.mock('./workMap/WorkMapCanvas', () => ({
-  default: (props: { view: WorkMapView; expanded: boolean; labels?: Array<{ label: string }>; bare?: Array<{ color: string }>; pins?: Array<{ id: string }>; stretches?: unknown[]; marks?: unknown[]; observations?: unknown[]; selected?: { kind: string; id: string } | null; focus?: { lat: number; lng: number } | null; onTap?: (point: { lat: number; lng: number }, roads: unknown) => void; onPin?: (id: string) => void }) => (
-    <div data-testid="mapa-lienzo" data-done={props.view.done.length} data-planned={props.view.planned.map((line) => line.color).join(' ')} data-labels={props.labels?.map((one) => one.label).join(' ') ?? ''} data-base={props.bare?.map((line) => line.color).join(' ') ?? ''} data-expanded={props.expanded} data-pins={props.pins?.length ?? 0} data-stretches={props.stretches?.length ?? 0} data-marks={props.marks?.length ?? 0} data-observations={props.observations?.length ?? 0} data-selected={props.selected ? `${props.selected.kind}:${props.selected.id}` : ''} data-focus={props.focus ? `${props.focus.lat},${props.focus.lng}` : ''}>
+  default: (props: { view: WorkMapView; expanded: boolean; labels?: Array<{ label: string }>; bare?: Array<{ color: string; label?: { percentText?: string } }>; pins?: Array<{ id: string }>; stretches?: unknown[]; marks?: unknown[]; observations?: unknown[]; selected?: { kind: string; id: string } | null; focus?: { lat: number; lng: number } | null; onTap?: (point: { lat: number; lng: number }, roads: unknown) => void; onPin?: (id: string) => void }) => (
+    <div data-testid="mapa-lienzo" data-done={props.view.done.length} data-planned={props.view.planned.map((line) => line.color).join(' ')} data-labels={props.labels?.map((one) => one.label).join(' ') ?? ''} data-base={props.bare?.map((line) => line.color).join(' ') ?? ''} data-percents={props.bare?.map((line) => line.label?.percentText ?? '').join(' ') ?? ''} data-expanded={props.expanded} data-pins={props.pins?.length ?? 0} data-stretches={props.stretches?.length ?? 0} data-marks={props.marks?.length ?? 0} data-observations={props.observations?.length ?? 0} data-selected={props.selected ? `${props.selected.kind}:${props.selected.id}` : ''} data-focus={props.focus ? `${props.focus.lat},${props.focus.lng}` : ''}>
       {props.onPin ? props.pins?.map((pin) => <button key={pin.id} type="button" data-testid={`lienzo-pin-${pin.id}`} onClick={() => props.onPin?.(pin.id)} />) : null}
       {props.onTap ? <button type="button" data-testid="mapa-tocar" onClick={() => { const point = { lat: -12, lng: -77 + (taps.count++ * 100) / 108_766 }; props.onTap?.(point, { underFinger: [pineStreet(false)], nearby: [pineStreet(true)], tap: point }); }} /> : null}
     </div>
@@ -220,7 +220,9 @@ describe('ServiceMapWeb', () => {
     expect(screen.getByTestId('capa-leyenda')).toHaveTextContent(/Hecho.*Pendiente de ejecución/);
     // The map: what the layer still has to build in the bright orange with its %, every street a neutral base, no grey dashes.
     expect(canvas.dataset.planned?.split(' ').every((color) => color === STREET_DEFINED_COLOR)).toBe(true);
-    expect(canvas.dataset.labels).toContain('%');
+    // …and the layer percent inside the street label, no loose badge (José 01/12)
+    expect(canvas.dataset.labels).toBe('');
+    expect(canvas.dataset.percents).toContain('%');
     expect(canvas.dataset.base).toContain('#64748b');
     // «Más» keeps what left the foot of the map
     fireEvent.click(screen.getByTestId('mapa-mas'));

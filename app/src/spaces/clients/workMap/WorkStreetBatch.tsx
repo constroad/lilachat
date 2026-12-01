@@ -2,8 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { Pointer } from 'lucide-react-native';
-import { BATCH_STAY, batchLines, batchNumbers, batchScreenActions, batchTotals, EMPTY_BATCH_SCREEN, workMapView, type BatchScreen, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
-import { useColores } from '../../../ui/tema';
+import { BATCH_STAY, batchAreaLines, batchLines, batchNumbers, batchScreenActions, batchTotals, EMPTY_BATCH_SCREEN, workMapView, type BatchScreen, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
+import { useColores, useTema } from '../../../ui/tema';
 import { useDisposicion } from '../../../ui/useDisposicion';
 import { useMargenes } from '../../../ui/useMargenes';
 import { WorkMapSurface } from './WorkMapSurface';
@@ -34,7 +34,10 @@ function useBatch(props: BatchProps) {
 export function WorkStreetBatch(props: BatchProps) {
   const state = useBatch(props);
   const [hand, setHand] = useState(false);
-  const view = useMemo(() => workMapView(props.map ?? NO_STREETS), [props.map]);
+  const { oscuro } = useTema();
+  // The streets already in the area are drawn apart, thin and muted (José 01/12): only the frame of the work is kept.
+  const view = useMemo(() => ({ ...workMapView(props.map ?? NO_STREETS), planned: [], done: [] }), [props.map]);
+  const area = useMemo(() => batchAreaLines(props.map?.streets ?? [], oscuro), [props.map, oscuro]);
   const margins = useMargenes();
   const { amplia } = useDisposicion();
   const { height } = useWindowDimensions();
@@ -67,7 +70,7 @@ export function WorkStreetBatch(props: BatchProps) {
   );
   const mapArea = (
     <View className="flex-1 overflow-hidden">
-      {props.open && !hand ? <WorkMapSurface view={view} moves marking numbers={batchNumbers(batch)} stretches={batchLines(batch)} onTap={state.onTap} near={props.start ?? null} /> : null}
+      {props.open && !hand ? <WorkMapSurface view={view} moves marking bare={area} numbers={batchNumbers(batch)} stretches={batchLines(batch)} onTap={state.onTap} near={props.start ?? null} /> : null}
     </View>
   );
   return (

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_STREET } from './workStreetDraft.js';
 import type { WorkProgressResult } from './workProgressSend.js';
 import { BATCH_EMPTY, BATCH_NO_STREET } from './workStreetBatch.js';
-import { batchScreenActions, batchScreenAddHand, batchScreenAnswer, batchScreenCancel, batchScreenEdit, batchScreenTap, EMPTY_BATCH_SCREEN, finishStreetBatch, type BatchScreen } from './workStreetBatchScreen.js';
+import { batchScreenActions, batchScreenAddHand, batchScreenAnswer, batchScreenCancel, batchScreenEdit, batchScreenTap, batchNameRows, EMPTY_BATCH_SCREEN, finishStreetBatch, type BatchScreen } from './workStreetBatchScreen.js';
 
 const M_PER_DEG_LNG = 111_195 * Math.cos((12 * Math.PI) / 180);
 const east = (meters: number) => ({ lat: -12, lng: -77 + meters / M_PER_DEG_LNG });
@@ -103,5 +103,21 @@ describe('the screen handlers', () => {
     expect(run.calls).toEqual(['close', 'close']);
     run.act().remove('k1');
     expect(run.screen().batch.streets).toEqual([]);
+  });
+});
+
+/** José 01/12: at 390 px a cycleway name was cut; the name gets the row's width and a second line if long. */
+describe('the name of a listed street', () => {
+  it('fits one line when normal and takes two when very long', () => {
+    expect(batchNameRows('Jr. Zamora')).toBe(1);
+    expect(batchNameRows('Avenida Alfonso Ugarte')).toBe(1);
+    expect(batchNameRows('Ciclovía Colca Malecón de la Reserva')).toBe(2);
+    expect(batchNameRows('')).toBe(1);
+  });
+
+  it('never keeps a line break: a pasted or typed one becomes a space', () => {
+    const one = batchScreenTap(EMPTY_BATCH_SCREEN, onPinos, [], 'k1');
+    const edited = batchScreenEdit(one, 'k1', { name: 'Jr. Los\nPinos\r\n' });
+    expect(edited.batch.streets[0]?.name).toBe('Jr. Los Pinos ');
   });
 });

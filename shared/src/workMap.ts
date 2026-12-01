@@ -31,7 +31,8 @@ export type WorkMapFilter = { stageId?: string; workId?: string; untilDay?: stri
 /** A done line also says its stations, so an export can name the stretch. */
 /** `widthM`: the street's (or stretch's) width on the ground; the map paints the line that wide. */
 /** `label`: the street's name and length, written inside the line (design ma02). */
-export type WorkMapLine = { streetId: string; workId?: string; color: string; coordinates: Array<[number, number]>; fromM?: number; toM?: number; widthM?: number; label?: StreetLabel };
+/** `tone: 'area'`: a street already in the area while marking (thin, muted); `labelColor`: its label's colour instead of white. */
+export type WorkMapLine = { streetId: string; workId?: string; color: string; coordinates: Array<[number, number]>; fromM?: number; toM?: number; widthM?: number; label?: StreetLabel; tone?: 'area'; labelColor?: string };
 export type WorkMapStreetRow = {
   id: string;
   name: string;
@@ -378,7 +379,7 @@ const labelOf = (line: WorkMapLine): { label?: string } => {
 /** The lines as MapLibre reads them, on the web and in the app. */
 export const workMapCollection = (lines: WorkMapLine[]) => ({
   type: 'FeatureCollection' as const,
-  features: lines.map((line) => ({ type: 'Feature' as const, properties: { color: line.color, halo: lineHaloOf(line.color), widthM: line.widthM ?? DEFAULT_STREET_WIDTH_M, ...labelOf(line) }, geometry: { type: 'LineString' as const, coordinates: line.coordinates } })),
+  features: lines.map((line) => ({ type: 'Feature' as const, properties: { color: line.color, halo: lineHaloOf(line.color), widthM: line.widthM ?? DEFAULT_STREET_WIDTH_M, ...labelOf(line), ...(line.tone ? { tone: line.tone } : {}), ...(line.labelColor ? { labelColor: line.labelColor } : {}) }, geometry: { type: 'LineString' as const, coordinates: line.coordinates } })),
 });
 
 /** A light rim for a near-black line (José 28/11: «Carpeta asfáltica» vanished on the dark map); none for the rest. MapLibre paints hex. */

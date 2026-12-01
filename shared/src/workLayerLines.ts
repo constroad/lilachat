@@ -2,6 +2,7 @@ import { sliceLine, widthOf, workMapView, type WorkMap, type WorkMapFilter, type
 import type { StationMark } from './workMapStations.js';
 import type { LayerStreetSummary } from './workLayerSummary.js';
 import { streetWidthExpression } from './workLineWidth.js';
+import { WORK_MAP_DRAFT_COLOR } from './workStreetDraft.js';
 
 /**
  * The map drawn by layer (design ma01, José 28/11: «¿por qué sigue mostrándose líneas punteadas?»).
@@ -17,12 +18,16 @@ export const LAYER_BASE_COLOR = '#64748b';
 /** Defined and not built yet, a whole street or a section (José 28/11): a bright orange that reads on the light and the dark basemap. */
 export const STREET_DEFINED_COLOR = '#FF6A00';
 const BASE_OPACITY = 0.35;
-/** The neutral base is faint; a defined street with no work is opaque, both as wide as the street. */
-export const LAYER_BASE_PAINT = { 'line-color': ['get', 'color'], 'line-width': streetWidthExpression(2), 'line-opacity': ['case', ['==', ['get', 'color'], STREET_DEFINED_COLOR], 1, BASE_OPACITY] };
+/** The neutral base is faint; a defined street with no work and a street already in the area (marking) are opaque. */
+export const LAYER_BASE_PAINT = { 'line-color': ['get', 'color'], 'line-width': streetWidthExpression(2), 'line-opacity': ['case', ['==', ['get', 'color'], STREET_DEFINED_COLOR], 1, ['==', ['get', 'tone'], 'area'], 1, BASE_OPACITY] };
 /** What is still to build: the orange, opaque, under what is done. */
 export const LAYER_PLANNED_PAINT = { 'line-color': ['get', 'color'], 'line-width': streetWidthExpression(4), 'line-opacity': 1 };
-/** The stretch being recorded or painted (Registrar avance, the brush): solid and as wide as the street. */
-export const WORK_MAP_STRETCH_PAINT = { 'line-color': ['get', 'color'], 'line-width': streetWidthExpression(6), 'line-opacity': 0.6 };
+const STRETCH_OPACITY = 0.6;
+/**
+ * The stretch being recorded or painted (Registrar avance, the brush): solid and as wide as the street.
+ * The violet of a street being marked or drawn is opaque, so its white name reads (José 01/12).
+ */
+export const WORK_MAP_STRETCH_PAINT = { 'line-color': ['get', 'color'], 'line-width': streetWidthExpression(6), 'line-opacity': ['case', ['==', ['get', 'color'], WORK_MAP_DRAFT_COLOR], 1, STRETCH_OPACITY] };
 /** What is done: the layer's color, opaque, over the planned band. */
 export const LAYER_DONE_PAINT = { 'line-color': ['get', 'color'], 'line-width': streetWidthExpression(5) };
 export const LAYER_LABEL_LAYOUT = { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, -1.3], 'text-anchor': 'bottom', 'text-allow-overlap': false };
@@ -56,6 +61,15 @@ export function layerLabelsOf(map: Pick<WorkMap, 'streets'>, rows: readonly Pick
   });
 }
 
+/** The layer's percent rides in each street's label (José 01/12): a loose badge competed with it and hid it on diagonal streets. */
+function withPercents(base: WorkMapLine[], rows: readonly Pick<LayerStreetSummary, 'streetId' | 'percentText'>[]): WorkMapLine[] {
+  const percents = new Map(rows.map((row) => [row.streetId, row.percentText]));
+  return base.map((line) => {
+    const percentText = percents.get(line.streetId);
+    return percentText && line.label ? { ...line, label: { ...line.label, percentText } } : line;
+  });
+}
+
 type LayerLinesInput = { map: WorkMap; view: WorkMapView; filter: WorkMapFilter; workId: string | null; rows: readonly Pick<LayerStreetSummary, 'streetId' | 'percentText'>[]; /** The layer's switch in «Ver» is off. */ hidden: boolean };
 
 const pendingOf = (lines: readonly WorkMapLine[], workId?: string): WorkMapLine[] => lines.map((line) => ({ ...line, color: STREET_DEFINED_COLOR, ...(workId ? { workId } : {}) }));
@@ -72,7 +86,7 @@ export function layerMapLinesOf(input: LayerLinesInput): LayerMapLines {
   if (!input.workId) return allWorksLinesOf(input, base);
   if (input.hidden) return { base, planned: [], done: [], labels: [] };
   const layer = workMapView(input.map, { ...input.filter, workId: input.workId });
-  return { base, planned: pendingOf(layer.planned, input.workId), done: layer.done, labels: layerLabelsOf(input.map, input.rows) };
+  return { base: withPercents(base, input.rows), planned: pendingOf(layer.planned, input.workId), done: layer.done, labels: [] };
 }
 
 /** The layer sheet's legend (design ma01): done in the work's colour, the rest in the map's orange. */

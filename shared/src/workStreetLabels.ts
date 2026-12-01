@@ -1,4 +1,5 @@
 import type { WorkMapLine } from './workMap.js';
+import { labelLineOf } from './lineUnfold.js';
 
 /**
  * The work's street names inside their lines (design ma02, José 01/12: «se ve horrible» next to the
@@ -7,7 +8,8 @@ import type { WorkMapLine } from './workMap.js';
  * line is always ours and always visible (José 28/11). PURE: the web and the APK paint what this returns.
  * MapLibre paint cannot read CSS variables, so the colors are HSL here, one place for both.
  */
-export type StreetLabel = { name: string; lengthM: number };
+/** `percentText`: the selected layer's progress on that street, written after the length. */
+export type StreetLabel = { name: string; lengthM: number; percentText?: string };
 
 /** The design's ink (#1F2A37) and white, as HSL. */
 export const MAP_INK = 'hsl(215, 28%, 17%)';
@@ -36,7 +38,8 @@ export function streetLabelText(label: StreetLabel): string {
   const { kind, rest } = splitKind(label.name);
   if (!rest) return '';
   const name = (kind ? `${kind[0]} ${rest}` : rest).toUpperCase();
-  return Number.isFinite(label.lengthM) && label.lengthM > 0 ? `${name} (${Math.round(label.lengthM)} m)` : name;
+  const measured = Number.isFinite(label.lengthM) && label.lengthM > 0 ? `${name} (${Math.round(label.lengthM)} m)` : name;
+  return label.percentText ? `${measured} · ${label.percentText}` : measured;
 }
 
 /** Every lowercase spelling of a name, so «Jr. Progreso» also hides the base map's «Jirón Progreso». */
@@ -67,19 +70,35 @@ export const STREET_LABEL_LAYOUT = {
   'text-max-angle': 30,
   'text-keep-upright': true,
   'text-allow-overlap': false,
+  // A short line has one label spot, its middle: where a muted street of the area crosses it there, the
+  // street being worked wins (José 01/12: a selected street lost its name to a crossing one). Lower goes first.
+  'symbol-sort-key': ['case', ['==', ['get', 'tone'], 'area'], 1, 0],
 };
-export const STREET_LABEL_PAINT = { 'text-color': MAP_WHITE, 'text-halo-color': ['get', 'color'], 'text-halo-width': 1 };
+/** Plain white bold with no halo: the line's own colour gives the contrast (José 01/12); a muted line asks for grey. */
+export const STREET_LABEL_PAINT = { 'text-color': ['coalesce', ['get', 'labelColor'], MAP_WHITE], 'text-halo-width': 0 };
 /** Only lines with a name get a label. */
 export const STREET_LABEL_FILTER = ['has', 'label'];
 
 /** The number of a selected street (ma02): a white circle with an ink ring and the number in ink. */
 export const STREET_NUMBER_CIRCLE_PAINT = { 'circle-radius': 11, 'circle-color': MAP_WHITE, 'circle-stroke-color': MAP_INK, 'circle-stroke-width': 2.5 } as const;
-export const STREET_NUMBER_TEXT_LAYOUT = { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true, 'text-ignore-placement': true };
+/**
+ * The number always shows (`text-allow-overlap`) and claims its circle in the collision grid (padding
+ * around the glyph), so the base map's names are not written over it (José 01/12).
+ */
+const NUMBER_COLLISION_PAD_PX = 9;
+export const STREET_NUMBER_TEXT_LAYOUT = { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true, 'text-ignore-placement': false, 'text-padding': NUMBER_COLLISION_PAD_PX };
 export const STREET_NUMBER_TEXT_PAINT = { 'text-color': MAP_INK } as const;
 
 /** The lines that carry a label, from every group a map draws (its base streets, a batch being marked). */
 export const labeledLinesOf = (...groups: ReadonlyArray<readonly WorkMapLine[] | undefined>): WorkMapLine[] =>
-  groups.flatMap((group) => (group ?? []).filter((line) => line.label));
+  groups.flatMap((group) => (group ?? []).filter((line) => line.label)).map(unfoldedForLabel);
+
+/** The label sits on the line unfolded (a street saved folded, Portal data before 01/12) and without its tiny jogs. */
+function unfoldedForLabel(line: WorkMapLine): WorkMapLine {
+  const points = line.coordinates.map(([lng, lat]) => ({ lat, lng }));
+  const smooth = labelLineOf(points);
+  return smooth.length === points.length ? line : { ...line, coordinates: smooth.map((point) => [point.lng, point.lat] as [number, number]) };
+}
 
 /** What a map labels (the lines with a name) and the base map names those labels replace. */
 export function streetNamesOf(...groups: ReadonlyArray<readonly WorkMapLine[] | undefined>): { lines: WorkMapLine[]; names: string[] } {

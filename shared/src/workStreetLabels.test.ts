@@ -4,9 +4,14 @@ import {
   labeledLinesOf, labeledStreetNames, streetLabelText, streetNamesOf, streetNameVariants, MAP_INK, MAP_WHITE,
 } from './workStreetLabels.js';
 import { workMapCollection } from './workMap.js';
+import { labelLineOf } from './lineUnfold.js';
 
 /** Design ma02 (José approved 01/12): the street's name inside its line, in white capitals with its length. */
 describe('streetLabelText', () => {
+  it('adds the layer percent after the length when there is one', () => {
+    expect(streetLabelText({ name: 'Av. El Sol', lengthM: 276, percentText: '0 %' })).toBe('AV. EL SOL (276 m) · 0 %');
+  });
+
   it('writes the name in capitals with the length in whole metres', () => {
     expect(streetLabelText({ name: 'Jr. Progreso', lengthM: 284.4 })).toBe('JR. PROGRESO (284 m)');
   });
@@ -92,11 +97,11 @@ describe('basemapNameFilter', () => {
 });
 
 describe('the street label on the line', () => {
-  it('runs along the line in white bold capitals, its halo in the line colour', () => {
+  it('runs along the line in plain white bold capitals with no halo (José 01/12), grey when the line says so', () => {
     expect(STREET_LABEL_LAYOUT['symbol-placement']).toBe('line');
     expect(STREET_LABEL_LAYOUT['text-font']).toEqual(['Noto Sans Bold']);
-    expect(STREET_LABEL_PAINT['text-color']).toBe(MAP_WHITE);
-    expect(STREET_LABEL_PAINT['text-halo-color']).toEqual(['get', 'color']);
+    expect(STREET_LABEL_PAINT['text-color']).toEqual(['coalesce', ['get', 'labelColor'], MAP_WHITE]);
+    expect(STREET_LABEL_PAINT['text-halo-width']).toBe(0);
   });
 
   it('carries the label text on the line feature only when the line has a name', () => {
@@ -116,8 +121,41 @@ describe('the number of a selected street (ma02)', () => {
     expect(STREET_NUMBER_TEXT_PAINT['text-color']).toBe(MAP_INK);
   });
 
+  it('a street being worked places its label before a muted street of the area', () => {
+    expect(STREET_LABEL_LAYOUT['symbol-sort-key']).toEqual(['case', ['==', ['get', 'tone'], 'area'], 1, 0]);
+  });
+
+  it('the number always shows and claims its circle, so no base map name is written over it (José 01/12)', () => {
+    expect(STREET_NUMBER_TEXT_LAYOUT['text-allow-overlap']).toBe(true);
+    expect(STREET_NUMBER_TEXT_LAYOUT['text-ignore-placement']).toBe(false);
+    const claimed = STREET_NUMBER_TEXT_LAYOUT['text-size'] / 2 + STREET_NUMBER_TEXT_LAYOUT['text-padding'];
+    expect(claimed).toBeGreaterThanOrEqual(STREET_NUMBER_CIRCLE_PAINT['circle-radius'] + STREET_NUMBER_CIRCLE_PAINT['circle-stroke-width'] / 2);
+  });
+
   it('paints in HSL, never a hex literal', () => {
     expect(MAP_INK).toMatch(/^hsl\(/);
     expect(MAP_WHITE).toMatch(/^hsl\(/);
+  });
+});
+
+/** Web harness 01/12: a 3 m jog where two ways meet sat at the middle of the line and the label was dropped. */
+describe('the line a label sits on', () => {
+  const NE = { lng: -76.85779809951782, lat: -12.228077989692707 };
+  const JOG = { lng: -76.85855984687805, lat: -12.228722842393069 };
+  const P = { lng: -76.85856521129608, lat: -12.228749055884194 };
+  const SW = { lng: -76.86037302017212, lat: -12.230295647260249 };
+  it('drops a jog of a few metres and keeps both ends', () => {
+    expect(labelLineOf([NE, JOG, P, SW])).toEqual([NE, JOG, SW]);
+  });
+
+  it('keeps a real bend', () => {
+    const bend = [{ lng: -77, lat: -12 }, { lng: -76.999, lat: -12 }, { lng: -76.999, lat: -11.999 }];
+    expect(labelLineOf(bend)).toEqual(bend);
+  });
+
+  it('the labeled lines carry that smooth line, the drawn line keeps every point', () => {
+    const line = { streetId: 'p', color: MAP_INK, coordinates: [NE, JOG, P, SW].map((point) => [point.lng, point.lat] as [number, number]), label: { name: 'Jr. Paraíso', lengthM: 374 } };
+    expect(labeledLinesOf([line])[0]?.coordinates).toHaveLength(3);
+    expect(line.coordinates).toHaveLength(4);
   });
 });

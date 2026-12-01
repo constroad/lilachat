@@ -25,7 +25,15 @@ export function batchScreenTap(screen: BatchScreen, at: TapFeatures, saved: read
   return { ...screen, problem: null, batch: tapped.batch };
 }
 
-export const batchScreenEdit = (screen: BatchScreen, key: string, change: Partial<Pick<BatchStreet, 'name' | 'widthM'>>): BatchScreen => ({ ...screen, problem: null, batch: editBatchStreet(screen.batch, key, change) });
+/** Characters of a street name that fit one line of the list at 390 px, with its number and the remove button. */
+const NAME_ONE_LINE_CHARS = 26;
+/** Lines the name field of a listed street takes: it is never cut, a very long name wraps (José 01/12). */
+export const batchNameRows = (name: string): 1 | 2 => (name.length > NAME_ONE_LINE_CHARS ? 2 : 1);
+/** A name is one line: a typed or pasted line break becomes a space. */
+const oneLine = (name: string): string => name.replace(/\r?\n|\r/g, ' ');
+
+export const batchScreenEdit = (screen: BatchScreen, key: string, change: Partial<Pick<BatchStreet, 'name' | 'widthM'>>): BatchScreen =>
+  ({ ...screen, problem: null, batch: editBatchStreet(screen.batch, key, change.name === undefined ? change : { ...change, name: oneLine(change.name) }) });
 export const batchScreenRemove = (screen: BatchScreen, key: string): BatchScreen => ({ ...screen, problem: null, batch: removeBatchStreet(screen.batch, key) });
 export const batchScreenAddHand = (screen: BatchScreen, draft: StreetDraft, key: string): BatchScreen => ({ ...screen, problem: null, batch: addHandStreet(screen.batch, draft, key) });
 

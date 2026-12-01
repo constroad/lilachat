@@ -34,8 +34,24 @@ const showMyLocation = (map: maplibregl.Map, lat: number, lng: number) =>
 /** «Mi ubicación» on every map (José 20/11, mapa-v2: the browser asks only when it is pressed); the dot is the shared one, and while marking the button sits alone at the top right (ma02). */
 export function addLocateControl(map: maplibregl.Map, marking: boolean) {
   const locate = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 17 }, showUserLocation: false });
+  // MapLibre crosses the icon out only when the browser says the location is denied (or after a denial);
+  // allowed or not asked yet it is the plain crosshair, the same rule as `locateIconFor` (José 01/12).
   locate.on('geolocate', (position: GeolocationPosition) => showMyLocation(map, position.coords.latitude, position.coords.longitude));
   map.addControl(locate, marking ? 'top-right' : 'bottom-right');
+}
+
+/**
+ * MapLibre opens its compact attribution at first and folds it only on the first drag, so the text
+ * covered the foot of the map (José 01/12). It starts folded as the info button; a tap still opens it.
+ */
+export function foldAttribution(map: maplibregl.Map) {
+  const fold = () => {
+    const box = map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact');
+    if (!box) return;
+    box.classList.remove('maplibregl-compact-show');
+    map.off('sourcedata', fold);
+  };
+  map.on('sourcedata', fold);
 }
 
 type SourceData = Parameters<maplibregl.GeoJSONSource['setData']>[0];

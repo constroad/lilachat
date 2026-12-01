@@ -26,6 +26,7 @@ const pickPress = (kind: MapPick['kind'], onPick?: (pick: MapPick) => void) => (
 } : undefined);
 /** Close enough to tell one side of the street from the other while drawing (o-02). */
 const DRAW_ZOOM = 17;
+const PLACEHOLDER_MAX_MS = 15_000;
 
 /**
  * The streets of the work over a literal map (José 06/11). `moves` is off inside the detail, whose
@@ -96,6 +97,13 @@ export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** T
   const camera = useRef<CameraRef>(null);
   const [me, setMe] = useState<LocatedPoint | null>(null);
   const scale = useScaleChip(Boolean(props.marking));
+  // The map takes seconds to draw on a slow phone (20-30 s on the emulator): a placeholder until then, never a blank panel.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    // Offline the map may never report it finished: the placeholder never stays longer than this.
+    const timer = setTimeout(() => setDrawn(true), PLACEHOLDER_MAX_MS);
+    return () => clearTimeout(timer);
+  }, []);
   useEffect(() => {
     if (props.focus) camera.current?.flyTo({ center: [props.focus.lng, props.focus.lat], zoom: PLACE_ZOOM, duration: 600 });
   }, [props.focus]);
@@ -110,7 +118,7 @@ export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** T
   const corners = view.bounds;
   return (
     <View style={{ flex: 1 }}>
-    <MapSurface ref={map} testID="mapa-lienzo" style={{ flex: 1 }} mapStyle={workMapStyleFor(oscuro) as unknown as StyleSpecification} androidView="texture" logo={false} compass={false} dragPan={moves} touchZoom={moves} doubleTapZoom={moves} doubleTapHoldZoom={moves} touchRotate={false} touchPitch={false} onPress={props.onTap ? (event) => void press(event.nativeEvent.lngLat as [number, number], event.nativeEvent.point as [number, number]) : undefined} onRegionDidChange={scale.onRegion}>
+    <MapSurface ref={map} testID="mapa-lienzo" style={{ flex: 1 }} mapStyle={workMapStyleFor(oscuro) as unknown as StyleSpecification} androidView="texture" logo={false} compass={false} attribution attributionPosition={{ bottom: 8 + (props.controlsInset ?? 0), left: 8 }} onDidFinishLoadingMap={() => setDrawn(true)} onDidFailLoadingMap={() => setDrawn(true)} dragPan={moves} touchZoom={moves} doubleTapZoom={moves} doubleTapHoldZoom={moves} touchRotate={false} touchPitch={false} onPress={props.onTap ? (event) => void press(event.nativeEvent.lngLat as [number, number], event.nativeEvent.point as [number, number]) : undefined} onRegionDidChange={scale.onRegion}>
       {props.startAt ? <Camera ref={camera} center={[props.startAt.lng, props.startAt.lat]} zoom={PLACE_ZOOM} duration={0} /> : corners ? <Camera ref={camera} bounds={[...corners[0], ...corners[1]]} padding={EDGE} duration={0} /> : props.near ? <Camera ref={camera} center={[props.near.lng, props.near.lat]} zoom={DRAW_ZOOM} duration={0} /> : <Camera ref={camera} />}
       {/* Portal's drawings (gibas, manholes…) under the streets' lines, in Portal's croquis colors (José 19/11). */}
       <GeoJSONSource id="work-map-marks" data={mapMarkCollection(props.marks ?? NO_MARKS)} onPress={pickPress('mark', props.onPick)}>
@@ -164,6 +172,7 @@ export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** T
       </GeoJSONSource>
       {(props.handles ?? NO_HANDLES).map((handle) => <EndHandle key={handle.key} handle={handle} onDrop={props.onHandleDrop} />)}
     </MapSurface>
+    {drawn ? null : <View testID="mapa-cargando" pointerEvents="none" className="absolute inset-0 bg-surface-variant" />}
     {scale.chip}
     <MapControls map={map} camera={camera} bottomInset={props.controlsInset} onLocated={setMe} locateTop={props.marking} />
     </View>

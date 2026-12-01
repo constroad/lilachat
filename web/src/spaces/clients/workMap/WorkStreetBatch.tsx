@@ -1,7 +1,8 @@
 import { Suspense, useMemo, useState } from 'react';
 import { Check, Pencil, Pointer, X } from 'lucide-react';
-import { BATCH_STAY, batchDoneLabel, batchLines, batchNumbers, batchScreenActions, batchStreetLengthM, batchTotals, EMPTY_BATCH_SCREEN, metersLabel, workMapView, type BatchQuestion, type BatchScreen, type BatchStreet, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
+import { BATCH_START_HINT, BATCH_STAY, batchAreaLines, batchDoneLabel, batchLines, batchNameRows, batchNumbers, batchScreenActions, batchStreetLengthM, batchTotals, EMPTY_BATCH_SCREEN, metersLabel, workMapView, type BatchQuestion, type BatchScreen, type BatchStreet, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
 import { lazyChunk } from '../../../ui/lazyChunk';
+import { useDarkClass } from '../../../ui/useDarkClass';
 import { KICKER } from './WorkMapPanel';
 import { WorkStreetEditor } from './WorkStreetEditor';
 import type { StreetSend } from './workProgressSender';
@@ -9,21 +10,30 @@ import type { StreetSend } from './workProgressSender';
 const WorkMapCanvas = lazyChunk(() => import('./WorkMapCanvas'));
 const NO_STREETS: WorkMap = { streets: [], scopes: [], progress: [], works: [], stages: [] };
 const HINT = 'Toca las calles donde vas a trabajar';
-const SMALL_FIELD = 'h-9 rounded-lg border border-outline/25 bg-background px-2 outline-none focus:border-primary';
+/** The width chip under the name (José 01/12): a tap anywhere on it opens the number keyboard. */
+const WIDTH_CHIP = 'flex h-8 cursor-text items-center gap-1 rounded-full border border-outline/25 bg-background px-2.5 text-[12px] font-semibold text-on-surface-variant';
 
 type BatchProps = { title: string; map: WorkMap | null; send: StreetSend; onClose: () => void; onSaved: (message: string) => void; /** Some were saved before a failure: the map reads them again, the list stays. */ onPartial: () => void; start?: WorkMapPoint };
 type Edit = (key: string, change: Partial<Pick<BatchStreet, 'name' | 'widthM'>>) => void;
 
-/** One street of the list: its number on the map, a name to fix, its length, an optional width and «Quitar». */
+/** One street of the list: its number on the map, its full name to fix with its length under it, an optional width chip and the remove button. */
 function BatchRow(props: { street: BatchStreet; number: number; onEdit: Edit; onRemove: () => void }) {
   const { street, number } = props;
   return (
     <li data-testid={`lote-calle-${number}`} className={`rounded-xl border bg-surface px-3 py-2 ${street.error ? 'border-error' : 'border-outline/20'}`}>
-      <div className="flex items-center gap-2">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-on-surface font-mono text-[14px] font-bold text-surface">{number}</span>
-        <input data-testid={`lote-nombre-${number}`} aria-label={`Nombre de la calle ${number}`} value={street.name} maxLength={80} placeholder="Nombre de la calle" onChange={(event) => props.onEdit(street.key, { name: event.target.value })} className="h-10 min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-on-surface outline-none" />
-        <span className="shrink-0 font-mono text-[13px] text-on-surface-variant">{metersLabel(batchStreetLengthM(street))}</span>
-        <input data-testid={`lote-ancho-${number}`} aria-label={`Ancho de la calle ${number} en metros`} type="number" inputMode="decimal" min={0.1} max={60} step={0.1} value={street.widthM ?? ''} placeholder="Ancho" onChange={(event) => props.onEdit(street.key, { widthM: event.target.value === '' ? null : Number(event.target.value) })} className={`${SMALL_FIELD} w-20 font-mono text-[13px]`} />
+      <div className="flex items-start gap-2">
+        <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-on-surface font-mono text-[14px] font-bold text-surface">{number}</span>
+        <div className="min-w-0 flex-1">
+          <textarea data-testid={`lote-nombre-${number}`} aria-label={`Nombre de la calle ${number}`} value={street.name} maxLength={80} rows={batchNameRows(street.name)} placeholder="Nombre de la calle" onChange={(event) => props.onEdit(street.key, { name: event.target.value })} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }} className="block w-full resize-none bg-transparent py-1.5 text-[15px] font-semibold leading-5 text-on-surface outline-none" />
+          <div className="flex items-center gap-2 pb-0.5">
+            <span className="font-mono text-[13px] text-on-surface-variant">{metersLabel(batchStreetLengthM(street))}</span>
+            <label className={`${WIDTH_CHIP} focus-within:border-primary`}>
+              Ancho
+              <input data-testid={`lote-ancho-${number}`} aria-label={`Ancho de la calle ${number} en metros`} type="number" inputMode="decimal" min={0.1} max={60} step={0.1} value={street.widthM ?? ''} placeholder="—" onChange={(event) => props.onEdit(street.key, { widthM: event.target.value === '' ? null : Number(event.target.value) })} className="w-11 bg-transparent font-mono text-[13px] text-on-surface outline-none" />
+              m
+            </label>
+          </div>
+        </div>
         <button type="button" data-testid={`lote-quitar-${number}`} aria-label={`Quitar ${street.name || 'la calle'}`} onClick={props.onRemove} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-on-surface-variant hover:bg-background"><X size={18} /></button>
       </div>
       {street.error ? <p data-testid={`lote-error-${number}`} className="mt-1 text-[12px] font-semibold text-error">{street.error}</p> : null}
@@ -60,7 +70,7 @@ function BatchPanel(props: { screen: BatchScreen; onEdit: Edit; onRemove: (key: 
       <ol className="space-y-2">{batch.streets.map((street, index) => <BatchRow key={street.key} street={street} number={index + 1} onEdit={props.onEdit} onRemove={() => props.onRemove(street.key)} />)}</ol>
       <button type="button" data-testid="lote-a-mano" disabled={busy} onClick={props.onHand} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-outline/25 text-[14px] font-semibold text-on-surface disabled:opacity-50"><Pencil size={16} className="text-primary" />Trazar a mano (si la calle no sale en el mapa)</button>
       {problem ? <p data-testid="lote-problema" role="alert" className="text-[13px] font-semibold text-error">{problem}</p> : null}
-      <button type="button" data-testid="lote-listo" disabled={busy || !batch.streets.length} onClick={props.onDone} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-[16px] font-bold text-on-primary disabled:opacity-60"><Check size={18} />{progress ?? batchDoneLabel(batch.streets.length)}</button>
+      {batch.streets.length ? <button type="button" data-testid="lote-listo" disabled={busy} onClick={props.onDone} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-[16px] font-bold text-on-primary disabled:opacity-60"><Check size={18} />{progress ?? batchDoneLabel(batch.streets.length)}</button> : <p data-testid="lote-empezar" className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary/10 text-[15px] font-semibold text-primary"><Pointer size={18} />{BATCH_START_HINT}</p>}
     </div>
   );
 }
@@ -73,7 +83,10 @@ function BatchPanel(props: { screen: BatchScreen; onEdit: Edit; onRemove: (key: 
 export function WorkStreetBatch(props: BatchProps) {
   const [screen, setScreen] = useState<BatchScreen>(EMPTY_BATCH_SCREEN);
   const [hand, setHand] = useState(false);
-  const view = useMemo(() => workMapView(props.map ?? NO_STREETS), [props.map]);
+  const dark = useDarkClass();
+  // The streets already in the area are drawn apart, thin and muted (José 01/12): only the frame of the work is kept.
+  const view = useMemo(() => ({ ...workMapView(props.map ?? NO_STREETS), planned: [], done: [] }), [props.map]);
+  const area = useMemo(() => batchAreaLines(props.map?.streets ?? [], dark), [props.map, dark]);
   const actions = batchScreenActions(screen, setScreen, { saved: props.map?.streets ?? [], newKey: () => crypto.randomUUID(), send: props.send, onClose: props.onClose, onSaved: props.onSaved, onPartial: props.onPartial });
   const onTap = (point: WorkMapPoint, roads?: TapFeatures) => actions.tap(roads ?? { underFinger: [], nearby: [], tap: point });
   if (hand) return <WorkStreetEditor title={props.title} map={props.map} send={actions.addHand} mode="hand" saveLabel="Agregar a la lista" start={props.start} onClose={() => setHand(false)} onSaved={() => setHand(false)} />;
@@ -94,7 +107,7 @@ export function WorkStreetBatch(props: BatchProps) {
           </div>
           <div className="relative min-h-[320px] flex-1 lg:min-h-0">
             <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-surface-variant" />}>
-              <WorkMapCanvas view={view} expanded={false} focus={view.bounds ? null : (props.start ?? null)} marking numbers={batchNumbers(screen.batch)} stretches={batchLines(screen.batch)} onTap={onTap} />
+              <WorkMapCanvas view={view} expanded={false} focus={view.bounds ? null : (props.start ?? null)} marking bare={area} numbers={batchNumbers(screen.batch)} stretches={batchLines(screen.batch)} onTap={onTap} />
             </Suspense>
           </div>
         </div>

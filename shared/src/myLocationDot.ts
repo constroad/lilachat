@@ -19,3 +19,10 @@ const LOCATION_RING = 'hsl(0, 0%, 100%)';
 /** The halo: a denser core of radius 8 and a faint ring out to 18, so it reads live on both maps. */
 export const MY_LOCATION_HALO_PAINT = { 'circle-color': LOCATION_BLUE, 'circle-opacity': 0.35, 'circle-radius': 8, 'circle-stroke-color': LOCATION_BLUE, 'circle-stroke-opacity': 0.18, 'circle-stroke-width': 10 } as const;
 export const MY_LOCATION_DOT_PAINT = { 'circle-color': LOCATION_BLUE, 'circle-radius': 4.5, 'circle-stroke-color': LOCATION_RING, 'circle-stroke-width': 1.8 } as const;
+
+/** What a map knows about the location permission: unknown until it was read. */
+export type LocatePermission = 'granted' | 'prompt' | 'denied' | 'unavailable' | 'unknown';
+export type LocateIcon = 'crosshair' | 'crossed';
+
+/** The locate button shows the plain crosshair (ma02); crossed out only once denied or with no location at all (José 01/12). */
+export const locateIconFor = (permission: LocatePermission): LocateIcon => (permission === 'denied' || permission === 'unavailable' ? 'crossed' : 'crosshair');

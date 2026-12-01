@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { basemapOverrides, QUIET_HIDDEN_LAYERS } from './workMapQuiet.js';
-import { DARK_MAP_PALETTE, LIGHT_MAP_PALETTE, WORK_MAP_STYLE } from './workMapStyle.js';
+import { DARK_MAP_PALETTE, LIGHT_MAP_PALETTE, WORK_MAP_DARK_STYLE, WORK_MAP_STYLE } from './workMapStyle.js';
 import { basemapNameFilter } from './workStreetLabels.js';
 
 const byId = (overrides: ReturnType<typeof basemapOverrides>, id: string) => overrides.find((override) => override.id === id);
@@ -41,4 +41,13 @@ describe('basemapOverrides', () => {
   it('only touches layers the base map style has, with their own type', () => {
     for (const override of basemapOverrides(DARK_MAP_PALETTE, { quiet: true, names: [] })) expect(styleLayer(override.id)?.type).toBe(override.type);
   });
+
+  // APK 01/12: a new style on a theme switch put the work's sources back in a random order (the faint base line
+  // landed over the orange) and dropped these overrides. The map keeps its first style; the theme is paint.
+  it('paints every layer of the style in the palette asked, so a theme switch needs no new style', () => {
+    const overrides = basemapOverrides(DARK_MAP_PALETTE, { quiet: false, names: [] });
+    expect(overrides.map((override) => override.id)).toEqual(WORK_MAP_DARK_STYLE.layers.map((layer) => layer.id));
+    for (const layer of WORK_MAP_DARK_STYLE.layers) expect(byId(overrides, layer.id)?.paint).toEqual(layer.paint);
+  });
 });
+

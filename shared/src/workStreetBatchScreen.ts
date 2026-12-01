@@ -2,7 +2,7 @@ import type { TapFeatures } from '@constroad/shared/obra';
 import type { WorkMapStreet } from './workMap.js';
 import type { WorkProgressResult } from './workProgressSend.js';
 import type { StreetDraft } from './workStreetDraft.js';
-import { addHandStreet, batchCountLabel, batchProblem, batchSaveLabel, EMPTY_BATCH, editBatchStreet, removeBatchStreet, saveStreetBatch, tapStreetBatch, type BatchSaved, type BatchStreet, type StreetBatch } from './workStreetBatch.js';
+import { addHandStreet, batchCountLabel, batchProblem, batchTapToleranceM, batchSaveLabel, EMPTY_BATCH, editBatchStreet, removeBatchStreet, saveStreetBatch, tapStreetBatch, type BatchSaved, type BatchStreet, type StreetBatch } from './workStreetBatch.js';
 
 /**
  * What the ma02 screen holds besides the list: the line under the map, the question on the band and
@@ -17,9 +17,9 @@ export const BATCH_LEAVE_YES = 'Salir';
 export const BATCH_STAY = 'Seguir aquí';
 
 /** A tap while it saves changes nothing: the list being sent stays as it is. */
-export function batchScreenTap(screen: BatchScreen, at: TapFeatures, saved: readonly WorkMapStreet[], newKey: string): BatchScreen {
+export function batchScreenTap(screen: BatchScreen, at: TapFeatures, saved: readonly WorkMapStreet[], newKey: string, toleranceM = 0): BatchScreen {
   if (screen.progress) return screen;
-  const tapped = tapStreetBatch(screen.batch, at, saved, newKey);
+  const tapped = tapStreetBatch(screen.batch, at, saved, newKey, toleranceM);
   if (tapped.kind === 'problem') return { ...screen, problem: tapped.message };
   if (tapped.kind === 'confirm') return { ...screen, problem: null, question: { text: tapped.question, yes: BATCH_REMOVE_YES, then: { kind: 'remove', key: tapped.key } } };
   return { ...screen, problem: null, batch: tapped.batch };
@@ -85,7 +85,8 @@ const ADDED_TO_LIST: WorkProgressResult = { ok: true, message: '' };
 export function batchScreenActions(screen: BatchScreen, set: ScreenUpdate, deps: BatchScreenDeps) {
   const leaveOr = (next: { screen: BatchScreen; leave: boolean }) => (next.leave ? deps.onClose() : set(next.screen));
   return {
-    tap: (at: TapFeatures) => { const key = deps.newKey(); set((before) => batchScreenTap(before, at, deps.saved, key)); },
+    /** `zoom`: the map's, so our streets win a tap within the finger's reach. */
+    tap: (at: TapFeatures, zoom?: number) => { const key = deps.newKey(); const toleranceM = batchTapToleranceM(zoom, at.tap.lat); set((before) => batchScreenTap(before, at, deps.saved, key, toleranceM)); },
     edit: (key: string, change: Partial<Pick<BatchStreet, 'name' | 'widthM'>>) => set((before) => batchScreenEdit(before, key, change)),
     remove: (key: string) => set((before) => batchScreenRemove(before, key)),
     /** The single-street editor's «Agregar a la lista»: it answers like a save so the editor closes. */

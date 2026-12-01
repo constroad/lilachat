@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   basemapNameFilter, STREET_LABEL_LAYOUT, STREET_LABEL_PAINT, STREET_NUMBER_CIRCLE_PAINT, STREET_NUMBER_TEXT_LAYOUT, STREET_NUMBER_TEXT_PAINT,
   labeledLinesOf, labeledStreetNames, streetLabelText, streetNamesOf, streetNameVariants, MAP_INK, MAP_WHITE,
+  STREET_LABEL_SOURCE_BUFFER, STREET_LABEL_ZOOMS, labelFitsAt, streetLabelSizeAt, streetLabelVariants, streetLabelsByZoom,
 } from './workStreetLabels.js';
 import { workMapCollection } from './workMap.js';
 import { labelLineOf } from './lineUnfold.js';
@@ -97,8 +98,10 @@ describe('basemapNameFilter', () => {
 });
 
 describe('the street label on the line', () => {
-  it('runs along the line in plain white bold capitals with no halo (José 01/12), grey when the line says so', () => {
-    expect(STREET_LABEL_LAYOUT['symbol-placement']).toBe('line');
+  it('sits at the middle of the whole line in plain white bold capitals with no halo (José 01/12), grey when the line says so', () => {
+    // 'line' cuts the line at every tile edge and needs the label to fit in one piece: a 261 m street split
+    // in the middle lost its label at zoom 16 (gl-js harness 01/12, same rule as the APK); 'line-center' does not cut it.
+    expect(STREET_LABEL_LAYOUT['symbol-placement']).toBe('line-center');
     expect(STREET_LABEL_LAYOUT['text-font']).toEqual(['Noto Sans Bold']);
     expect(STREET_LABEL_PAINT['text-color']).toEqual(['coalesce', ['get', 'labelColor'], MAP_WHITE]);
     expect(STREET_LABEL_PAINT['text-halo-width']).toBe(0);
@@ -111,6 +114,58 @@ describe('the street label on the line', () => {
     ]);
     expect(collection.features[0]?.properties).toMatchObject({ label: 'JR. PROGRESO (284 m)' });
     expect(collection.features[1]?.properties).not.toHaveProperty('label');
+  });
+
+  it('reads lines whole across tile edges, so each street has one middle', () => {
+    expect(STREET_LABEL_SOURCE_BUFFER).toBe(512);
+  });
+
+  it('carries the text each zoom shows and the layer reads it by zoom', () => {
+    const collection = workMapCollection([{ streetId: 'a', color: '#ff6a00', coordinates: lineOf(261), label: { name: 'Psje. Las Flores', lengthM: 261, percentText: '0 %' } }]);
+    const properties = collection.features[0]?.properties as Record<string, unknown>;
+    for (const zoom of STREET_LABEL_ZOOMS) expect(typeof properties[`label${zoom}`]).toBe('string');
+    expect(STREET_LABEL_LAYOUT['text-field']).toEqual(['step', ['zoom'], ['get', 'label14'], 15, ['get', 'label15'], 16, ['get', 'label16'], 17, ['get', 'label17'], 18, ['get', 'label18']]);
+  });
+});
+
+const LIMA_LAT = -12.23;
+const METERS_PER_DEGREE = 111_320;
+/** A straight east-west line of `lengthM` at Pachacámac's latitude. */
+const lineOf = (lengthM: number): Array<[number, number]> => [[-76.86, LIMA_LAT], [-76.86 + lengthM / (METERS_PER_DEGREE * Math.cos((LIMA_LAT * Math.PI) / 180)), LIMA_LAT]];
+
+/** APK 01/12: «Psje. Las Flores» lost its label once the % joined it; the label must fit along its line or get shorter. */
+describe('a label that fits its line', () => {
+  it('has the full text, then name and length, then the name alone', () => {
+    expect(streetLabelVariants({ name: 'Av. El Sol', lengthM: 276, percentText: '0 %' })).toEqual(['AV. EL SOL (276 m) · 0 %', 'AV. EL SOL · 276 m', 'AV. EL SOL']);
+    expect(streetLabelVariants({ name: 'Av. El Sol', lengthM: 0 })).toEqual(['AV. EL SOL']);
+    expect(streetLabelVariants({ name: ' ', lengthM: 10 })).toEqual([]);
+  });
+
+  it('grows its letters with the zoom as the layer does', () => {
+    expect(streetLabelSizeAt(14)).toBe(9);
+    expect(streetLabelSizeAt(18)).toBe(12);
+    expect(streetLabelSizeAt(20)).toBe(12);
+    expect(streetLabelSizeAt(16)).toBeCloseTo(10.5);
+  });
+
+  it('fits a short label on a long line and not a long label on a short line', () => {
+    expect(labelFitsAt('JR. LOS PINOS (261 m) · 0 %', 261, LIMA_LAT, 16)).toBe(true);
+    expect(labelFitsAt('JR. LOS PINOS (261 m) · 0 %', 261, LIMA_LAT, 15)).toBe(false);
+    expect(labelFitsAt('JR. LOS PINOS', 261, LIMA_LAT, 15)).toBe(true);
+  });
+
+  it('picks the longest text that fits at each zoom, and none where even the name does not', () => {
+    const byZoom = streetLabelsByZoom({ name: 'Psje. Las Flores', lengthM: 261, percentText: '0 %' }, lineOf(261));
+    expect(byZoom.label18).toBe('PSJE. LAS FLORES (261 m) · 0 %');
+    expect(byZoom.label15).toBe('PSJE. LAS FLORES');
+    expect(byZoom.label14).toBe('');
+    const tiny = streetLabelsByZoom({ name: 'Jr. Paraíso', lengthM: 30 }, lineOf(30));
+    expect(tiny.label14).toBe('');
+  });
+
+  it('measures the line it sits on, not the length written in the label', () => {
+    const piece = streetLabelsByZoom({ name: 'Av. Grau', lengthM: 1280 }, lineOf(100));
+    expect(piece.label16).toBe('AV. GRAU');
   });
 });
 

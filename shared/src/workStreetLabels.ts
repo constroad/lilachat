@@ -1,5 +1,7 @@
+import { lengthOfLine } from '@constroad/shared/obra';
 import type { WorkMapLine } from './workMap.js';
 import { labelLineOf } from './lineUnfold.js';
+import { metersPerPixel } from './workLineWidth.js';
 
 /**
  * The work's street names inside their lines (design ma02, José 01/12: «se ve horrible» next to the
@@ -42,6 +44,45 @@ export function streetLabelText(label: StreetLabel): string {
   return label.percentText ? `${measured} · ${label.percentText}` : measured;
 }
 
+/** What a label can shorten to, longest first: «AV. EL SOL (276 m) · 0 %», «AV. EL SOL · 276 m», «AV. EL SOL». */
+export function streetLabelVariants(label: StreetLabel): string[] {
+  const full = streetLabelText(label);
+  if (!full) return [];
+  const name = streetLabelText({ name: label.name, lengthM: 0 });
+  const measured = Number.isFinite(label.lengthM) && label.lengthM > 0 ? `${name} · ${Math.round(label.lengthM)} m` : name;
+  return [...new Set([full, measured, name])];
+}
+
+/** The zooms the label layer lays out at, from its minimum zoom to the source's last tile zoom. */
+export const STREET_LABEL_ZOOMS = [14, 15, 16, 17, 18] as const;
+const LABEL_SIZE_FROM: readonly [number, number] = [14, 9];
+const LABEL_SIZE_TO: readonly [number, number] = [18, 12];
+/** Advance of one bold capital with the layer's letter spacing, in ems (0.57 measured on the APK 01/12, kept with room). */
+const LABEL_EM_PER_CHAR = 0.6;
+/** Share of the line a label may take: MapLibre drops a label longer than its line, never shortens it. */
+const LABEL_FIT_SHARE = 0.92;
+
+/** The label's text size at `zoom`, as the layer interpolates it. */
+export function streetLabelSizeAt(zoom: number): number {
+  const [fromZoom, fromSize] = LABEL_SIZE_FROM;
+  const [toZoom, toSize] = LABEL_SIZE_TO;
+  const share = Math.min(1, Math.max(0, (zoom - fromZoom) / (toZoom - fromZoom)));
+  return fromSize + share * (toSize - fromSize);
+}
+
+/** MapLibre lays a tile's labels out at the tile's zoom, with the text size of the next zoom. */
+export const labelFitsAt = (text: string, lineLengthM: number, latitude: number, zoom: number): boolean =>
+  text.length * LABEL_EM_PER_CHAR * streetLabelSizeAt(zoom + 1) <= (LABEL_FIT_SHARE * lineLengthM) / metersPerPixel(zoom, latitude);
+
+/** `label14`…`label18`: the longest text that fits along the line at each zoom, or '' (no label there). */
+export function streetLabelsByZoom(label: StreetLabel, coordinates: ReadonlyArray<readonly [number, number]>): Record<string, string> {
+  const variants = streetLabelVariants(label);
+  const points = coordinates.map(([lng, lat]) => ({ lat, lng }));
+  const lengthM = points.length >= 2 ? lengthOfLine(points) : 0;
+  const latitude = points[0]?.lat ?? 0;
+  return Object.fromEntries(STREET_LABEL_ZOOMS.map((zoom) => [`label${zoom}`, variants.find((text) => labelFitsAt(text, lengthM, latitude, zoom)) ?? '']));
+}
+
 /** Every lowercase spelling of a name, so «Jr. Progreso» also hides the base map's «Jirón Progreso». */
 export function streetNameVariants(name: string): string[] {
   const { kind, rest } = splitKind(name);
@@ -59,13 +100,24 @@ const BASEMAP_NAME = ['downcase', ['to-string', ['coalesce', ['get', 'name'], ['
 /** The base map's street names except ours; the same shape when there are none, so it switches back. */
 export const basemapNameFilter = (names: readonly string[]): unknown[] => ['!', ['in', BASEMAP_NAME, ['literal', [...names]]]];
 
-/** Our label: along the line, white bold capitals, a thin halo in the line's own colour. */
-export const STREET_LABEL_MIN_ZOOM = 14;
+/**
+ * Our label: at the middle of the line and along it, white bold capitals. 'line-center', not 'line': 'line'
+ * cuts the line at every tile edge and wants the whole label inside one piece, so a street crossing a tile
+ * edge lost its name (APK 01/12; gl-js harness: a 261 m street split in the middle had none at zoom 16).
+ * The text is the one of the tile's zoom, already shortened to fit (`streetLabelsByZoom`).
+ */
+export const STREET_LABEL_MIN_ZOOM = STREET_LABEL_ZOOMS[0];
+/**
+ * The names source keeps a tile's worth of line beyond each tile edge: a line cut short in a tile has its
+ * own middle there, and a 373 m street got two labels side by side at zoom 17 (gl-js harness 01/12).
+ */
+export const STREET_LABEL_SOURCE_BUFFER = 512;
+const [FIRST_LABEL_ZOOM, ...NEXT_LABEL_ZOOMS] = STREET_LABEL_ZOOMS;
 export const STREET_LABEL_LAYOUT = {
-  'symbol-placement': 'line',
-  'text-field': ['get', 'label'],
+  'symbol-placement': 'line-center',
+  'text-field': ['step', ['zoom'], ['get', `label${FIRST_LABEL_ZOOM}`], ...NEXT_LABEL_ZOOMS.flatMap((zoom) => [zoom, ['get', `label${zoom}`]])],
   'text-font': ['Noto Sans Bold'],
-  'text-size': ['interpolate', ['linear'], ['zoom'], 14, 9, 18, 12],
+  'text-size': ['interpolate', ['linear'], ['zoom'], ...LABEL_SIZE_FROM, ...LABEL_SIZE_TO],
   'text-letter-spacing': 0.08,
   'text-max-angle': 30,
   'text-keep-upright': true,

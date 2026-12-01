@@ -4,7 +4,7 @@ import type { WorkMapStreet } from './workMap.js';
 import type { WorkProgressResult } from './workProgressSend.js';
 import {
   addHandStreet, BATCH_EMPTY, BATCH_NO_STREET, batchCountLabel, batchDoneLabel, batchLines, batchNumbers, batchProblem, batchRequests, batchSaveLabel, batchTotals,
-  AREA_STREET_TONE, BATCH_START_HINT, batchAreaLines, EMPTY_BATCH, editBatchStreet, removeBatchStreet, sameStreetLine, saveStreetBatch, tapStreetBatch, unfoldLine, type StreetBatch,
+  AREA_STREET_TONE, BATCH_START_HINT, batchAreaLines, batchTapToleranceM, EMPTY_BATCH, editBatchStreet, removeBatchStreet, sameStreetLine, saveStreetBatch, tapStreetBatch, unfoldLine, type StreetBatch,
 } from './workStreetBatch.js';
 
 /** ma02 (José approved the prototype 28/11): tap the roads of the area, one list, one «Listo». */
@@ -57,6 +57,18 @@ describe('tapping roads of the base map', () => {
   it('a saved road that only crosses the tapped one does not block it', () => {
     const saved: WorkMapStreet[] = [{ id: 's1', name: 'Jr. Monje', line: [north(-150), north(150)], lengthM: 300 }];
     expect(tapStreetBatch(EMPTY_BATCH, onPinos(100), saved, 'k1').kind).toBe('changed');
+  });
+
+  it('zoomed out, a tap on a listed road where another road crosses takes the listed one out', () => {
+    const listed = added(EMPTY_BATCH, onPinos(100), 'k1');
+    const tapped = tapStreetBatch(listed, onMonje(8), [], 'k2', batchTapToleranceM(16, -12));
+    expect(tapped).toEqual({ kind: 'changed', batch: EMPTY_BATCH });
+  });
+
+  it('the finger tolerance is 16 px in metres at the zoom, none without a zoom', () => {
+    expect(batchTapToleranceM(16, -12)).toBeCloseTo(18.7, 0);
+    expect(batchTapToleranceM(18, -12)).toBeCloseTo(4.7, 0);
+    expect(batchTapToleranceM(undefined, -12)).toBe(0);
   });
 
   it('a tap with no road under it says so and changes nothing', () => {
@@ -205,8 +217,23 @@ describe('a street already in the area', () => {
     expect(tapStreetBatch(EMPTY_BATCH, { underFinger: [], nearby: [], tap: east(250, 5) }, saved, 'k1')).toEqual({ kind: 'problem', message: '«Jr. Comercio» ya está en el área.' });
   });
 
-  it('a crossing road tapped next to it is still selected', () => {
-    expect(tapStreetBatch(EMPTY_BATCH, onMonje(5), saved, 'k1').kind).toBe('changed');
+  it('zoomed in, a crossing road tapped next to it is still selected', () => {
+    expect(tapStreetBatch(EMPTY_BATCH, onMonje(5), saved, 'k1', batchTapToleranceM(18, -12)).kind).toBe('changed');
+  });
+
+  // APK 01/12 at the default zoom: the finger on «Av. El Sol» picked the base map road crossing it there.
+  it('zoomed out, a tap within the finger tolerance of it answers for it, not for the road crossing there', () => {
+    // Arrange
+    const toleranceM = batchTapToleranceM(16, -12);
+    // Act
+    const tapped = tapStreetBatch(EMPTY_BATCH, onMonje(10), saved, 'k1', toleranceM);
+    // Assert
+    expect(toleranceM).toBeGreaterThan(10);
+    expect(tapped).toEqual({ kind: 'problem', message: '«Jr. Comercio» ya está en el área.' });
+  });
+
+  it('a tap farther than the tolerance picks the crossing road', () => {
+    expect(tapStreetBatch(EMPTY_BATCH, onMonje(60), saved, 'k1', batchTapToleranceM(16, -12)).kind).toBe('changed');
   });
 
   it('is drawn thin and muted with its name in grey, in the light and the dark map', () => {

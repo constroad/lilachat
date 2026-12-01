@@ -32,9 +32,15 @@ export const stationMarkCollection = (marks: StationMark[]) => ({
   features: marks.map((mark) => ({ type: 'Feature' as const, properties: { label: mark.label }, geometry: { type: 'Point' as const, coordinates: [mark.lng, mark.lat] as [number, number] } })),
 });
 
-/** How a station reads on the map, the same on the web and the APK; MapLibre paints hex, not tokens. */
-export const STATION_DOT_PAINT = { 'circle-color': '#ffffff', 'circle-radius': 3.5, 'circle-stroke-color': '#334155', 'circle-stroke-width': 1.5 };
-export const STATION_TEXT_LAYOUT = { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-allow-overlap': false };
+/**
+ * How a station reads on the map, the same on the web and the APK; MapLibre paints hex, not tokens.
+ * The dot is a glyph of the same symbol as «0+100» (APK 01/12: a circle layer has no collision box and sat
+ * on the street label). The station layers go under the street names, so a name is placed first and a
+ * station that would touch it is left out, dot and all.
+ */
+export const STATION_DOT_GLYPH = '\u25CF';
+const STATION_LINE_HEIGHT = 1.2;
+export const STATION_TEXT_LAYOUT = { 'text-field': ['format', STATION_DOT_GLYPH, {}, '\n', {}, ['get', 'label'], {}], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-line-height': STATION_LINE_HEIGHT, 'text-offset': [0, STATION_LINE_HEIGHT / 2], 'text-anchor': 'center', 'text-allow-overlap': false };
 export const STATION_TEXT_PAINT = { 'text-color': '#334155', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 };
 
 /** The marks of the streets the view shows (a stage or work filter hides the others). */

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Camera, GeoJSONSource, Images, Layer, Map as MapSurface, ViewAnnotation, type CameraRef, type MapRef, type StyleSpecification } from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Images, Layer, Map as MapSurface, VectorSource, ViewAnnotation, type CameraRef, type MapRef, type StyleSpecification, type VectorSourceRef } from '@maplibre/maplibre-react-native';
 import { MapControls } from './MapControls';
+import { MapLoading } from './MapFloating';
 import { useScaleChip, WorkStreetNames } from './WorkMapLabels';
 import { useTema } from '../../../ui/tema';
-import { OBSERVATION_PIN_PAINT, observationMapCollection, type MapPick, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_PAINT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, dischargePinCollection, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView , STATION_DOT_PAINT, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, type LocatedPoint } from '@lilachat/shared';
+import { OBSERVATION_PIN_PAINT, observationMapCollection, type MapPick, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_PAINT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, dischargePinCollection, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView , NAMED_ROAD_LAYER, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, type LocatedPoint } from '@lilachat/shared';
 
 const LINE_ENDS = { 'line-cap': 'round', 'line-join': 'round' } as const;
 /** Our lines under the street names (José 28/11: «el nombre de la calle siempre por encima»). */
@@ -36,16 +37,23 @@ const PLACEHOLDER_MAX_MS = 15_000;
 const isTileRoad = (feature: BasemapFeatureLike): boolean => typeof feature?.properties?.class === 'string';
 
 /**
- * The roads at a tap (audit 07/11): what is drawn under the finger, and the named roads in view.
- * The native map has no tiles to read, only what it draws, so the names come from the labels shown.
+ * The named roads of the loaded tiles, like the web (APK 01/12: «Jirón Lima» came in with no name).
+ * The labels drawn are only some of them: a name that gave way to another label, or drawn a few blocks
+ * from the tap, left the street nameless. The drawn labels stay as the fallback.
  */
-async function roadsAt(map: MapRef | null, point: [number, number], tap: WorkMapPoint): Promise<TapFeatures> {
+async function namedRoads(map: MapRef, tiles: VectorSourceRef | null): Promise<unknown[]> {
+  const fromTiles = await (tiles?.querySourceFeatures({ sourceLayer: NAMED_ROAD_LAYER }) ?? Promise.resolve([])).catch(() => []);
+  return fromTiles.length ? fromTiles : map.queryRenderedFeatures();
+}
+
+/** The roads at a tap (audit 07/11): what is drawn under the finger, and the named roads around it. */
+async function roadsAt(map: MapRef | null, tiles: VectorSourceRef | null, point: [number, number], tap: WorkMapPoint): Promise<TapFeatures> {
   if (!map) return { underFinger: [], nearby: [], tap };
 
   const [x, y] = point;
-  const [under, inView] = await Promise.all([map.queryRenderedFeatures(tapBox({ x, y }, tapTolerancePx(true))), map.queryRenderedFeatures()]);
+  const [under, named] = await Promise.all([map.queryRenderedFeatures(tapBox({ x, y }, tapTolerancePx(true))), namedRoads(map, tiles)]);
   const roads = (features: unknown[]) => (features as BasemapFeatureLike[]).filter(isTileRoad);
-  return { underFinger: roads(under), nearby: roads(inView).filter((feature) => typeof feature.properties?.name === 'string'), tap };
+  return { underFinger: roads(under), nearby: roads(named).filter((feature) => typeof feature.properties?.name === 'string'), tap };
 }
 
 const NO_HANDLES: StreetHandle[] = [];
@@ -63,12 +71,14 @@ function EndHandle(props: { handle: StreetHandle; onDrop?: (handle: StreetEnd, p
   );
 }
 
-/** «0+000» only zoomed in (José 28/11: they covered every street) and the layer's «42 %» beside each street (ma01). */
+/**
+ * «0+000» only zoomed in (José 28/11: they covered every street) and the layer's «42 %» beside each street (ma01).
+ * Mounted before the street names, so the names are placed first and a station never sits on one.
+ */
 function StationLayers(props: { stations?: StationMark[]; labels?: StationMark[] }) {
   return (
     <>
       <GeoJSONSource id="work-map-stations" data={stationMarkCollection(props.stations ?? NO_STATIONS)}>
-        <Layer id="work-map-station-dot" type="circle" minzoom={STATION_MIN_ZOOM} paint={STATION_DOT_PAINT} />
         <Layer id="work-map-station-text" type="symbol" minzoom={STATION_MIN_ZOOM} layout={STATION_TEXT_LAYOUT as never} paint={STATION_TEXT_PAINT} />
       </GeoJSONSource>
       <GeoJSONSource id="work-map-layer-labels" data={stationMarkCollection(props.labels ?? NO_STATIONS)}>
@@ -93,7 +103,12 @@ const iconPinCollection = (pins: DischargePin[]) => {
 export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** The selected layer's «42 %» beside each street (design ma01). */ labels?: StationMark[]; pins?: DischargePin[]; stretches?: WorkMapLine[]; /** «0+100» on the road (audit item 10). */ stations?: StationMark[]; /** The part of a street without a stretch (audit item 15). */ bare?: WorkMapLine[]; onTap?: (point: WorkMapPoint, roads: TapFeatures, zoom?: number) => void; near?: WorkMapPoint | null; /** Draggable ends of a picked street (José 08/11). */ handles?: StreetHandle[]; onHandleDrop?: (handle: StreetEnd, point: WorkMapPoint) => void; /** A tap on a pin (the «Fotos» layer, José 08/11). */ onPin?: (id: string) => void; /** A place found by the search: the map flies there (José 08/11). */ focus?: WorkMapPoint | null; /** A street just picked whole: the map shows both of its ends. */ frame?: MapFrame | null; /** Room for the system bar under a full-screen map. */ controlsInset?: number; /** Portal's drawings (José 19/11). */ marks?: readonly WorkMapMark[]; /** Portal's observations, as pins (José 19/11). */ observations?: readonly WorkMapObservation[]; /** A tap on a drawing or an observation: its card. */ onPick?: (pick: MapPick) => void; /** Where the map opens when a list item opened it. */ startAt?: WorkMapPoint | null; /** The number of each street being marked, at its start (ma02). */ numbers?: StationMark[]; /** «Marcar calles» (ma02): quiet base map, scale chip and «Mi ubicación» at the top right. */ marking?: boolean }) {
   const { view, moves } = props;
   const map = useRef<MapRef>(null);
+  const tiles = useRef<VectorSourceRef>(null);
   const { oscuro } = useTema();
+  // The style the map opened with stays: a new one on a theme switch put our sources back in a random
+  // order and dropped the base map changes (APK 01/12). The theme is repainted by `WorkStreetNames`.
+  const [style] = useState(() => workMapStyleFor(oscuro));
+  const [tilesId, tilesSource] = Object.entries(style.sources)[0] ?? [];
   const camera = useRef<CameraRef>(null);
   const [me, setMe] = useState<LocatedPoint | null>(null);
   const scale = useScaleChip(Boolean(props.marking));
@@ -112,13 +127,13 @@ export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** T
   }, [props.frame]);
   const press = async (lngLat: [number, number], point: [number, number]) => {
     const tap = { lat: lngLat[1], lng: lngLat[0] };
-    const [roads, zoom] = await Promise.all([roadsAt(map.current, point, tap).catch(() => ({ underFinger: [], nearby: [], tap })), map.current?.getZoom().catch(() => undefined)]);
+    const [roads, zoom] = await Promise.all([roadsAt(map.current, tiles.current, point, tap).catch(() => ({ underFinger: [], nearby: [], tap })), map.current?.getZoom().catch(() => undefined)]);
     props.onTap?.(tap, roads, zoom);
   };
   const corners = view.bounds;
   return (
     <View style={{ flex: 1 }}>
-    <MapSurface ref={map} testID="mapa-lienzo" style={{ flex: 1 }} mapStyle={workMapStyleFor(oscuro) as unknown as StyleSpecification} androidView="texture" logo={false} compass={false} attribution attributionPosition={{ bottom: 8 + (props.controlsInset ?? 0), left: 8 }} onDidFinishLoadingMap={() => setDrawn(true)} onDidFailLoadingMap={() => setDrawn(true)} dragPan={moves} touchZoom={moves} doubleTapZoom={moves} doubleTapHoldZoom={moves} touchRotate={false} touchPitch={false} onPress={props.onTap ? (event) => void press(event.nativeEvent.lngLat as [number, number], event.nativeEvent.point as [number, number]) : undefined} onRegionDidChange={scale.onRegion}>
+    <MapSurface ref={map} testID="mapa-lienzo" style={{ flex: 1 }} mapStyle={style as unknown as StyleSpecification} androidView="texture" logo={false} compass={false} attribution attributionPosition={{ bottom: 8 + (props.controlsInset ?? 0), left: 8 }} onDidFinishLoadingMap={() => setDrawn(true)} onDidFailLoadingMap={() => setDrawn(true)} dragPan={moves} touchZoom={moves} doubleTapZoom={moves} doubleTapHoldZoom={moves} touchRotate={false} touchPitch={false} onPress={props.onTap ? (event) => void press(event.nativeEvent.lngLat as [number, number], event.nativeEvent.point as [number, number]) : undefined} onRegionDidChange={scale.onRegion}>
       {props.startAt ? <Camera ref={camera} center={[props.startAt.lng, props.startAt.lat]} zoom={PLACE_ZOOM} duration={0} /> : corners ? <Camera ref={camera} bounds={[...corners[0], ...corners[1]]} padding={EDGE} duration={0} /> : props.near ? <Camera ref={camera} center={[props.near.lng, props.near.lat]} zoom={DRAW_ZOOM} duration={0} /> : <Camera ref={camera} />}
       {/* Portal's drawings (gibas, manholes…) under the streets' lines, in Portal's croquis colors (José 19/11). */}
       <GeoJSONSource id="work-map-marks" data={mapMarkCollection(props.marks ?? NO_MARKS)} onPress={pickPress('mark', props.onPick)}>
@@ -144,8 +159,9 @@ export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** T
         <Layer id="work-map-done-casing" type="line" beforeId={UNDER_NAMES} layout={LINE_ENDS} paint={lineCasingPaint(LAYER_DONE_PAINT['line-width']) as never} />
         <Layer id="work-map-done-line" type="line" beforeId={UNDER_NAMES} layout={LINE_ENDS} paint={LAYER_DONE_PAINT as never} />
       </GeoJSONSource>
-      <WorkStreetNames dark={oscuro} marking={Boolean(props.marking)} bare={props.bare} stretches={props.stretches} numbers={props.numbers} />
+      {tilesId && tilesSource ? <VectorSource ref={tiles} id={tilesId} url={tilesSource.url} /> : null}
       <StationLayers stations={props.stations} labels={props.labels} />
+      <WorkStreetNames dark={oscuro} marking={Boolean(props.marking)} bare={props.bare} stretches={props.stretches} numbers={props.numbers} />
       <GeoJSONSource id="work-map-observations" data={observationMapCollection(props.observations ?? NO_OBSERVATIONS)} onPress={pickPress('observation', props.onPick)}>
         <Layer id="work-map-observation-pin" type="circle" paint={OBSERVATION_PIN_PAINT as never} />
       </GeoJSONSource>
@@ -172,7 +188,7 @@ export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** T
       </GeoJSONSource>
       {(props.handles ?? NO_HANDLES).map((handle) => <EndHandle key={handle.key} handle={handle} onDrop={props.onHandleDrop} />)}
     </MapSurface>
-    {drawn ? null : <View testID="mapa-cargando" pointerEvents="none" className="absolute inset-0 bg-surface-variant" />}
+    {drawn ? null : <MapLoading />}
     {scale.chip}
     <MapControls map={map} camera={camera} bottomInset={props.controlsInset} onLocated={setMe} locateTop={props.marking} />
     </View>

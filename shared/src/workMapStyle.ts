@@ -54,8 +54,11 @@ export const DARK_MAP_PALETTE: MapPalette = {
   ground: 'hsl(218, 24%, 16%)', block: 'hsl(218, 20%, 20%)', blockEdge: 'hsl(218, 18%, 24%)',
   park: 'hsl(148, 36%, 25%)', parkEdge: 'hsl(148, 34%, 31%)', parkText: 'hsl(146, 45%, 62%)', water: 'hsl(214, 42%, 11%)',
   road: 'hsl(216, 27%, 33%)', roadEdge: 'hsl(218, 26%, 21%)', majorRoad: 'hsl(214, 30%, 45%)', majorEdge: 'hsl(216, 28%, 26%)',
-  label: 'hsl(216, 12%, 62%)', placeLabel: 'hsl(0, 0%, 96%)', halo: 'hsl(220, 30%, 10%)',
+  label: 'hsl(216, 12%, 62%)', placeLabel: 'hsl(216, 14%, 70%)', halo: 'hsl(220, 30%, 10%)',
 };
+
+/** Place names spaced like the street names (APK 01/12: «PACHACÁMAC» read bright and wide over the dark map). */
+const PLACE_NAME_SPACING_EM = 0.08;
 
 /** Room kept around a base map street name: it gives way near the work's numbers and labels (José 01/12). */
 const STREET_NAME_PADDING_PX = 6;
@@ -135,7 +138,7 @@ const labelLayers = (c: MapPalette): MapStyleLayer[] => [
     source: TILES,
     'source-layer': 'place',
     filter: ['match', ['get', 'class'], ['city', 'town', 'suburb', 'neighbourhood', 'quarter'], true, false],
-    layout: { 'text-field': SPANISH_NAME, 'text-font': FONT_REGULAR, 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 11, 16, 14], 'text-letter-spacing': 0.15, 'text-max-width': 9 },
+    layout: { 'text-field': SPANISH_NAME, 'text-font': FONT_REGULAR, 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 11, 16, 14], 'text-letter-spacing': PLACE_NAME_SPACING_EM, 'text-max-width': 9 },
     paint: { 'text-color': c.placeLabel, 'text-halo-color': c.halo, 'text-halo-width': 1.6 },
   },
 ];
@@ -153,6 +156,9 @@ export function workMapStyle(palette: MapPalette = LIGHT_MAP_PALETTE): MapStyle 
 
 export const WORK_MAP_STYLE: MapStyle = workMapStyle(LIGHT_MAP_PALETTE);
 export const WORK_MAP_DARK_STYLE: MapStyle = workMapStyle(DARK_MAP_PALETTE);
+
+/** Under the map's skeleton until it has drawn (APK and web: a pulse, never a spinner). */
+export const MAP_LOADING_TEXT = 'Cargando mapa…';
 
 /** The base map that matches the theme on screen (mapa-v2: dark map in dark mode). */
 export const workMapStyleFor = (dark: boolean): MapStyle => (dark ? WORK_MAP_DARK_STYLE : WORK_MAP_STYLE);

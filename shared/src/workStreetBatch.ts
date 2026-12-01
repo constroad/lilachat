@@ -1,4 +1,5 @@
-import { lengthOfLine, pickStreet, pointAtMeasure, projectToLine, streetAtTap, type TapFeatures } from '@constroad/shared/obra';
+import { lengthOfLine, pickStreet, pointAtMeasure, projectToLine, streetAtTap, TAP_TOLERANCE_TOUCH_PX, type TapFeatures } from '@constroad/shared/obra';
+import { metersPerPixel } from './workLineWidth.js';
 import { metersLabel, type WorkMapLine, type WorkMapPoint, type WorkMapStreet } from './workMap.js';
 import type { StationMark } from './workMapStations.js';
 import type { WorkProgressResult } from './workProgressSend.js';
@@ -69,8 +70,32 @@ function areaStreetAt(saved: readonly WorkMapStreet[], tap: WorkMapPoint, axis: 
   return saved.find((street) => street.line.length >= 2 && (projectToLine(street.line, tap)?.distanceM ?? Infinity) <= SAME_STREET_M);
 }
 
-/** One tap on the map: a new road joins the list, a listed one leaves it, one already in the area is refused. */
-export function tapStreetBatch(batch: StreetBatch, at: TapFeatures, saved: readonly WorkMapStreet[], newKey: string): BatchTap {
+/** The finger's reach in metres at `zoom` (16 px); without a zoom only the road under the finger decides. */
+export const batchTapToleranceM = (zoom: number | undefined, latitude: number): number =>
+  zoom === undefined || !Number.isFinite(zoom) ? 0 : TAP_TOLERANCE_TOUCH_PX * metersPerPixel(zoom, latitude);
+
+/** The closest of `items` whose line passes within `toleranceM` of the tap. */
+function closestWithin<T>(items: readonly T[], lineOf: (item: T) => WorkMapPoint[], tap: WorkMapPoint, toleranceM: number): T | undefined {
+  if (toleranceM <= 0) return undefined;
+  let best: { item: T; distanceM: number } | undefined;
+  for (const item of items) {
+    const line = lineOf(item);
+    const distanceM = line.length >= 2 ? projectToLine(line, tap)?.distanceM ?? Infinity : Infinity;
+    if (distanceM <= toleranceM && (!best || distanceM < best.distanceM)) best = { item, distanceM };
+  }
+  return best?.item;
+}
+
+/**
+ * One tap on the map: a new road joins the list, a listed one leaves it, one already in the area is refused.
+ * Our streets win within the finger's reach (APK 01/12: zoomed out, a tap on «Av. El Sol» picked the base
+ * map road crossing it); `toleranceM` is `batchTapToleranceM` of the map's zoom.
+ */
+export function tapStreetBatch(batch: StreetBatch, at: TapFeatures, saved: readonly WorkMapStreet[], newKey: string, toleranceM = 0): BatchTap {
+  const listedNear = closestWithin(batch.streets, (street) => street.points, at.tap, toleranceM);
+  if (listedNear) return toggleOff(batch, listedNear);
+  const savedNear = closestWithin(saved, (street) => street.line, at.tap, toleranceM);
+  if (savedNear) return { kind: 'problem', message: inAreaMessage(savedNear) };
   const road = streetAtTap(at);
   const pick = road ? pickStreet(road) : null;
   const axis = pick ? unfoldLine(pick.axis.map(({ lat, lng }) => ({ lat, lng }))) : null;

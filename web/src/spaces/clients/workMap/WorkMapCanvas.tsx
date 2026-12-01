@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { addObservationLayer, useMapCardPopup, useObservationData } from './MapCardPopup';
 import { useDarkClass } from '../../../ui/useDarkClass';
 import { addLocateControl, addMyLocationLayers, addStreetNameLayers, foldAttribution, useStreetLabels } from './workMapLabels';
-import { type MapPick, type ViewableFile, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_PAINT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, STATION_DOT_PAINT, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, NAMED_ROAD_LAYER, ROAD_SOURCE_LAYERS, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView } from '@lilachat/shared';
+import { type MapPick, type ViewableFile, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_PAINT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, NAMED_ROAD_LAYER, ROAD_SOURCE_LAYERS, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, MAP_LOADING_TEXT, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView } from '@lilachat/shared';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -50,12 +50,12 @@ function addWorkLayers(map: maplibregl.Map) {
   map.addLayer({ id: STRETCH, type: 'line', source: STRETCH, layout: LINE_ROUND, paint: WORK_MAP_STRETCH_PAINT as maplibregl.LineLayerSpecification['paint'] }, under);
   map.addLayer({ id: `${DONE}-casing`, type: 'line', source: DONE, layout: LINE_ROUND, paint: lineCasingPaint(LAYER_DONE_PAINT['line-width']) as maplibregl.LineLayerSpecification['paint'] }, under);
   map.addLayer({ id: DONE, type: 'line', source: DONE, layout: LINE_ROUND, paint: LAYER_DONE_PAINT as maplibregl.LineLayerSpecification['paint'] }, under);
+  map.addSource(STATIONS, { type: 'geojson', data: stationMarkCollection([]) });
+  // «0+000» only zoomed in (José 28/11: they covered every street); dot and chainage are one symbol, under the
+  // street names, so a name is placed first and a station never sits on it (APK 01/12).
+  map.addLayer({ id: `${STATIONS}-text`, type: 'symbol', source: STATIONS, minzoom: STATION_MIN_ZOOM, layout: STATION_TEXT_LAYOUT as maplibregl.SymbolLayerSpecification['layout'], paint: STATION_TEXT_PAINT });
   // Our street names inside the lines and the marked streets' numbers, above the lines and the base map's names (ma02).
   addStreetNameLayers(map);
-  map.addSource(STATIONS, { type: 'geojson', data: stationMarkCollection([]) });
-  // «0+000» only zoomed in (José 28/11: they covered every street).
-  map.addLayer({ id: `${STATIONS}-dot`, type: 'circle', source: STATIONS, minzoom: STATION_MIN_ZOOM, paint: STATION_DOT_PAINT });
-  map.addLayer({ id: `${STATIONS}-text`, type: 'symbol', source: STATIONS, minzoom: STATION_MIN_ZOOM, layout: STATION_TEXT_LAYOUT as maplibregl.SymbolLayerSpecification['layout'], paint: STATION_TEXT_PAINT });
   // The selected layer's «42 %» beside each street (design ma01).
   map.addSource(LABELS, { type: 'geojson', data: stationMarkCollection([]) });
   map.addLayer({ id: LABELS, type: 'symbol', source: LABELS, layout: LAYER_LABEL_LAYOUT as maplibregl.SymbolLayerSpecification['layout'], paint: LAYER_LABEL_PAINT });
@@ -282,7 +282,12 @@ export default function WorkMapCanvas(props: { view: WorkMapView; expanded: bool
   return (
     <div className="absolute inset-0">
       <div ref={holder} data-testid="mapa-lienzo" data-listo={ready} className={`h-full w-full ${props.marking ? 'work-map-marking' : ''}`} />
-      {ready ? null : <div data-testid="mapa-cargando" className="pointer-events-none absolute inset-0 animate-pulse bg-surface-variant" />}
+      {ready ? null : (
+        <div data-testid="mapa-cargando" className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface">
+          <div className="absolute inset-0 animate-pulse bg-surface-variant" />
+          <p className="relative text-[12px] text-on-surface-variant">{MAP_LOADING_TEXT}</p>
+        </div>
+      )}
       {props.marking && scale ? <p data-testid="mapa-escala" className="pointer-events-none absolute left-3 top-3 rounded-md border border-outline/25 bg-surface/95 px-2 py-1 font-mono text-[9px] text-on-surface-variant">{scale}</p> : null}
       {card}
     </div>

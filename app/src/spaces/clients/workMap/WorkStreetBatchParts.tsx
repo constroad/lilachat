@@ -31,12 +31,12 @@ export function BatchRow(props: RowProps) {
         <View className="mt-1 h-8 w-8 items-center justify-center rounded-lg bg-on-surface"><Text className="font-mono text-[14px] font-bold text-surface">{props.number}</Text></View>
         <View className="flex-1">
           {/* Multiline so a long name wraps instead of being cut (José 01/12); the return key only closes the keyboard. */}
-          <TextInput testID={`lote-nombre-${props.number}`} accessibilityLabel={`Nombre de la calle ${props.number}`} value={street.name} maxLength={80} placeholder="Nombre de la calle" onChangeText={props.onName} multiline submitBehavior="blurAndSubmit" className="min-h-10 py-1.5 text-[15px] font-semibold text-on-surface" />
+          <TextInput testID={`lote-nombre-${props.number}`} accessibilityLabel={`Nombre de la calle ${props.number}`} value={street.name} maxLength={80} placeholder="Nombre de la calle" placeholderTextColor={colors['on-surface-variant']} onChangeText={props.onName} multiline submitBehavior="blurAndSubmit" className="min-h-10 py-1.5 text-[15px] font-semibold text-on-surface" />
           <View className="flex-row items-center gap-2 pb-0.5">
             <Text className="font-mono text-[13px] text-on-surface-variant">{metersLabel(batchStreetLengthM(street))}</Text>
             <View className="h-8 flex-row items-center gap-1 rounded-full border border-outline/25 bg-background px-2.5">
               <Text className="text-[12px] font-semibold text-on-surface-variant">Ancho</Text>
-              <DecimalInput testID={`lote-ancho-${props.number}`} accessibilityLabel={`Ancho de la calle ${props.number} en metros`} value={street.widthM} placeholder="—" onValue={props.onWidth} className="h-8 w-11 p-0 font-mono text-[13px] text-on-surface" />
+              <DecimalInput testID={`lote-ancho-${props.number}`} accessibilityLabel={`Ancho de la calle ${props.number} en metros`} value={street.widthM} placeholder="—" placeholderTextColor={colors['on-surface-variant']} onValue={props.onWidth} className="h-8 w-11 p-0 font-mono text-[13px] text-on-surface" />
               <Text className="text-[12px] font-semibold text-on-surface-variant">m</Text>
             </View>
           </View>

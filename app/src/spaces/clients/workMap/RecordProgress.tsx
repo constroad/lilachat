@@ -230,9 +230,12 @@ export function RecordScreen(props: RecordScreenProps) {
           <WorkMapSurface view={view} moves stretches={shown.stretch} stations={shown.stations} handles={shown.handles} onHandleDrop={record.drop} />
           {props.located ? <View pointerEvents="none" className="absolute right-3 top-3 rounded-xl border border-outline/20 bg-surface px-3 py-2"><Text testID="avance-ubicado" className="text-[14px] text-on-surface">{youAreOn(props.located)}</Text></View> : null}
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" style={amplia ? { width: SIDE_WIDTH, flexGrow: 0 } : { flexGrow: 0, maxHeight: height * FOOT_MAX_SHARE }} className="rounded-t-3xl bg-surface" contentContainerStyle={{ padding: 12, paddingBottom: 12 + margins.pie }}>
-          <RecordFoot record={record} map={props.map} streetId={props.streetId} />
-        </ScrollView>
+        {/* The system bar's room is outside the scroll (APK 01/12: «Registrar sin foto» started behind the navigation bar). */}
+        <View className="rounded-t-3xl bg-surface" style={amplia ? { width: SIDE_WIDTH, paddingBottom: margins.pie } : { paddingBottom: margins.pie }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={amplia ? { flexGrow: 0 } : { flexGrow: 0, maxHeight: height * FOOT_MAX_SHARE }} contentContainerStyle={{ padding: 12 }}>
+            <RecordFoot record={record} map={props.map} streetId={props.streetId} />
+          </ScrollView>
+        </View>
       </View>
       </KeyboardAvoidingView>
     </View>

@@ -791,6 +791,48 @@ Motores puros, con test, usados por web y APK:
     navegador con un arnés local en Pachacámac (Jr. Paraíso, Jr. Lima y Jr. Comercio como calle ya en el
     área). Falta el APK en el dispositivo y medir que el «0+276» quede libre en pantalla.
 
+- **01/12 (tercera ronda)** Lo que encontró el control en el dispositivo del OTA c37902ae (3264f80e). Causas con
+  evidencia; web y APK con las mismas reglas de shared.
+  - **Nombres que faltaban (Jr. Los Naranjos, Psje. Las Flores, las calles violeta de «Marcar calles»).** Causa:
+    con `symbol-placement: line` MapLibre corta la línea en cada borde de tesela y exige que la etiqueta entera
+    quepa en UN pedazo. Arnés gl-js (mismo algoritmo que el APK): una calle de 261 m partida a la mitad por un
+    borde de tesela z16 no tenía etiqueta a zoom 16,1 ni con el texto corto; dentro de una tesela sí. El «· 0 %»
+    alargó la de Las Flores y la dejó fuera (regresión). Arreglo: `line-center` (la etiqueta va a la mitad de la
+    línea entera), la fuente de nombres con `buffer` 512 (`STREET_LABEL_SOURCE_BUFFER`: sin él una calle de 373 m
+    salía dos veces a zoom 17) y el texto por zoom: cada línea trae `label14`…`label18`, el más largo que cabe a lo
+    largo de su línea a ese zoom (`streetLabelsByZoom`, `labelFitsAt`: 0,6 em por letra, 92 % del largo medido de
+    la línea); se acorta a «AV. EL SOL · 276 m» y luego a «AV. EL SOL». El `text-field` es un `step` por zoom.
+    Arnés: a 16,1 salen los tres textos completos; a 15,4 salen acortados.
+  - **Punto de progresiva sobre el nombre.** Un `circle` no entra en las colisiones. Ahora el punto es el glifo ●
+    del mismo símbolo que «0+100» (`STATION_DOT_GLYPH`, dos renglones centrados en el punto) y las capas de
+    progresivas van debajo de los nombres: el nombre se coloca primero y la progresiva que lo tocaría no sale.
+    Ya no existe `STATION_DOT_PAINT`.
+  - **Fila sin nombre al tocar «Jirón Lima».** El APK tomaba los nombres solo de las etiquetas DIBUJADAS en
+    pantalla; la de esa calle estaba en otro tramo o había cedido ante otra etiqueta. Ahora lee la fuente
+    vectorial como la web (`VectorSource` con el id de la fuente del estilo, `querySourceFeatures` de
+    `transportation_name`); las etiquetas dibujadas quedan de respaldo.
+  - **Tocar una calle de la obra elegía la calle que la cruza** (zoom por defecto). `tapStreetBatch` recibe el
+    alcance del dedo en metros (`batchTapToleranceM`: 16 px al zoom del mapa, ~19 m a zoom 16, ~5 m a zoom 18):
+    una calle de la lista dentro de ese alcance se quita y una ya guardada responde «… ya está en el área»
+    antes de mirar la calle del mapa base. El APK y la web pasan el zoom del toque.
+  - **Líneas naranjas apagadas tras cambiar claro/oscuro.** Causa leída en `MLRNMapView.setReactMapStyle`: un
+    estilo nuevo vuelve a agregar las fuentes recorriendo un `HashMap` (orden al azar), así que la base gris al
+    35 % quedó encima del naranja (naranja + 35 % de pizarra = el marrón de la captura), y las capas de cambio
+    del mapa base (sin fuente) no se vuelven a aplicar. Arreglo: el APK conserva el estilo con el que abrió y
+    `basemapOverrides` trae la pintura de TODAS las capas en la paleta del tema (como ya hacía la web).
+  - **«Marcar calles» en oscuro:** el texto de ejemplo del nombre y el «—» del ancho usan `on-surface-variant`.
+    Iconos de la barra de estado claros sobre la banda (violeta u oscura): un `Modal` de Android copia el
+    aspecto de la barra de la actividad al aparecer, así que se pone `light` y el modal se muestra en el render
+    siguiente; al cerrar vuelve el del tema. La «ⓘ» sobre una etiqueta con la pregunta de salida abierta queda
+    pendiente (menor).
+  - **«Registrar sin foto» detrás de la barra de navegación:** el margen del sistema va fuera del `ScrollView`
+    del pie (antes era relleno del contenido y el borde visible quedaba bajo la barra).
+  - **Mapa cargando:** esqueleto que respira (APK `MapLoading` con `Animated`, web `animate-pulse`) con
+    «Cargando mapa…» en 12 px (`MAP_LOADING_TEXT`). Sin spinner.
+  - **«PACHACÁMAC» en oscuro:** `placeLabel` `hsl(216, 14%, 70%)` y espaciado 0,08 em, como los nombres de calle.
+  - Verificado: tests de shared, web y APK, tsc de APK y web, y el arnés gl-js. El dispositivo: ver la ronda
+    del OTA en el informe de la sesión.
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |

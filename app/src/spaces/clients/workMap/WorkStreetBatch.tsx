@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { Pointer } from 'lucide-react-native';
 import { BATCH_STAY, batchAreaLines, batchLines, batchNumbers, batchScreenActions, batchTotals, EMPTY_BATCH_SCREEN, workMapView, type BatchScreen, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
 import { useColores, useTema } from '../../../ui/tema';
@@ -23,7 +24,28 @@ type BatchProps = { open: boolean; title: string; map: WorkMap | null; send: Str
 function useBatch(props: BatchProps) {
   const [screen, setScreen] = useState<BatchScreen>(EMPTY_BATCH_SCREEN);
   const actions = batchScreenActions(screen, setScreen, { saved: props.map?.streets ?? [], newKey: randomUUID, send: props.send, onClose: props.onClose, onSaved: props.onSaved, onPartial: props.onPartial });
-  return { screen, ...actions, onTap: (_point: WorkMapPoint, roads: TapFeatures) => actions.tap(roads) };
+  return { screen, ...actions, onTap: (_point: WorkMapPoint, roads: TapFeatures, zoom?: number) => actions.tap(roads, zoom) };
+}
+
+/**
+ * Light status bar icons over the band, violet or dark (APK 01/12: dark icons on the dark band). An Android
+ * modal copies the activity's status bar look when it appears, so the look is set first and the modal
+ * shows on the next render; closing gives the app its theme's look back.
+ */
+function useLightStatusBar(open: boolean, dark: boolean): boolean {
+  const [lit, setLit] = useState(false);
+  useEffect(() => {
+    if (!open) {
+      setLit(false);
+      return undefined;
+    }
+    setStatusBarStyle('light');
+    setLit(true);
+    return () => {
+      setStatusBarStyle(dark ? 'light' : 'dark');
+    };
+  }, [open, dark]);
+  return lit;
 }
 
 /**
@@ -44,6 +66,7 @@ export function WorkStreetBatch(props: BatchProps) {
   const tone = useBandTone();
   const colors = useColores();
   const { batch, progress, problem, question } = state.screen;
+  const lit = useLightStatusBar(props.open, oscuro);
   const busy = progress !== null;
   const band = (
     <View className={`${tone.band} px-4 pb-3`} style={{ paddingTop: margins.cabecera + 4 }}>
@@ -75,7 +98,7 @@ export function WorkStreetBatch(props: BatchProps) {
   );
   return (
     <>
-      <Modal visible={props.open && !hand} animationType="slide" onRequestClose={state.cancel}>
+      <Modal visible={props.open && !hand && lit} animationType="slide" onRequestClose={state.cancel}>
         <KeyboardAvoidingView behavior="padding" className={`flex-1 bg-background ${amplia ? 'flex-row' : ''}`} testID="lote-calles">
           {amplia ? (
             <>

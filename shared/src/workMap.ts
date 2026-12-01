@@ -4,7 +4,7 @@ import type { ServiceMapResult } from './serviceMap.js';
 import { mapMarksBounds, workMapMarksOf, type WorkMapMark } from './workMapMarks.js';
 import { observationsBounds, workMapObservationsOf, type WorkMapObservation } from './workMapObservations.js';
 import { DEFAULT_STREET_WIDTH_M, LINE_CASING_WIDTH_PX } from './workLineWidth.js';
-import { streetLabelText, type StreetLabel } from './workStreetLabels.js';
+import { streetLabelsByZoom, streetLabelText, type StreetLabel } from './workStreetLabels.js';
 import { foldWorkName } from './workNames.js';
 
 /**
@@ -370,10 +370,10 @@ export function workMapView(map: WorkMap, filter: WorkMapFilter = {}): WorkMapVi
   };
 }
 
-/** A named line carries its label text; an empty one is left out, so no blank label is placed. */
-const labelOf = (line: WorkMapLine): { label?: string } => {
+/** A named line carries its label text and the text each zoom shows; an empty one is left out, so no blank label is placed. */
+const labelOf = (line: WorkMapLine): Record<string, string> => {
   const text = line.label ? streetLabelText(line.label) : '';
-  return text ? { label: text } : {};
+  return text && line.label ? { label: text, ...streetLabelsByZoom(line.label, line.coordinates) } : {};
 };
 
 /** The lines as MapLibre reads them, on the web and in the app. */

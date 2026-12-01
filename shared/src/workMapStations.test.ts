@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkMapStreet } from './workMap.js';
-import { BARE_COLOR, bareLinesOf, STATION_STEP_M, stationMarkCollection, stationMarksOf } from './workMapStations.js';
+import { BARE_COLOR, bareLinesOf, STATION_DOT_GLYPH, STATION_STEP_M, STATION_TEXT_LAYOUT, stationMarkCollection, stationMarksOf } from './workMapStations.js';
 
 /** Audit 08/11 item 10: the designs write the stations on the road (0+000, 0+100…), not only numbered pins. */
 const M_PER_DEG_LNG = 111_195 * Math.cos((12 * Math.PI) / 180);
@@ -42,5 +42,18 @@ describe('bareLinesOf: the part of a street no stretch covers (audit item 15)', 
 
   it('a street covered end to end leaves nothing', () => {
     expect(bareLinesOf({ ...map, streets: [street('a', 120)] })).toEqual([]);
+  });
+});
+
+/** APK 01/12: the «0+100» dot sat on a street label. The dot is now part of the symbol, so it gives way with its chainage. */
+describe('a station on the map', () => {
+  it('draws its dot and its chainage as one symbol that never overlaps a label', () => {
+    expect(STATION_TEXT_LAYOUT['text-field']).toEqual(['format', STATION_DOT_GLYPH, {}, '\n', {}, ['get', 'label'], {}]);
+    expect(STATION_TEXT_LAYOUT['text-allow-overlap']).toBe(false);
+    expect(STATION_TEXT_LAYOUT['text-anchor']).toBe('center');
+  });
+
+  it('keeps the dot on the point: the first of two lines, moved down by half the block', () => {
+    expect(STATION_TEXT_LAYOUT['text-offset']).toEqual([0, STATION_TEXT_LAYOUT['text-line-height'] / 2]);
   });
 });

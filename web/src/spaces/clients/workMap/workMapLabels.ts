@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import maplibregl from 'maplibre-gl/dist/maplibre-gl-csp';
-import { basemapOverrides, DARK_MAP_PALETTE, LIGHT_MAP_PALETTE, mapScaleLabel, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, STREET_LABEL_FILTER, STREET_LABEL_LAYOUT, STREET_LABEL_MIN_ZOOM, STREET_LABEL_PAINT, STREET_NUMBER_CIRCLE_PAINT, STREET_NUMBER_TEXT_LAYOUT, STREET_NUMBER_TEXT_PAINT, stationMarkCollection, streetNamesOf, workMapCollection, type StationMark, type WorkMapLine } from '@lilachat/shared';
+import { basemapOverrides, DARK_MAP_PALETTE, LIGHT_MAP_PALETTE, mapScaleLabel, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, STREET_LABEL_FILTER, STREET_LABEL_LAYOUT, STREET_LABEL_MIN_ZOOM, STREET_LABEL_PAINT, STREET_LABEL_SOURCE_BUFFER, STREET_NUMBER_CIRCLE_PAINT, STREET_NUMBER_TEXT_LAYOUT, STREET_NUMBER_TEXT_PAINT, stationMarkCollection, streetNamesOf, workMapCollection, type StationMark, type WorkMapLine } from '@lilachat/shared';
 
 export const NAMES = 'work-map-names';
 export const NUMBERS = 'work-map-numbers';
@@ -14,7 +14,7 @@ type CircleSpec = maplibregl.CircleLayerSpecification;
  * map's names (added on top, they win the collisions), and the number of each street being marked.
  */
 export function addStreetNameLayers(map: maplibregl.Map) {
-  map.addSource(NAMES, { type: 'geojson', data: workMapCollection([]) });
+  map.addSource(NAMES, { type: 'geojson', data: workMapCollection([]), buffer: STREET_LABEL_SOURCE_BUFFER });
   map.addLayer({ id: `${NAMES}-text`, type: 'symbol', source: NAMES, minzoom: STREET_LABEL_MIN_ZOOM, filter: STREET_LABEL_FILTER as SymbolSpec['filter'], layout: STREET_LABEL_LAYOUT as SymbolSpec['layout'], paint: STREET_LABEL_PAINT as SymbolSpec['paint'] });
   map.addSource(NUMBERS, { type: 'geojson', data: stationMarkCollection([]) });
   map.addLayer({ id: `${NUMBERS}-dot`, type: 'circle', source: NUMBERS, paint: STREET_NUMBER_CIRCLE_PAINT as CircleSpec['paint'] });

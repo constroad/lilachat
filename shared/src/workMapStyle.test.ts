@@ -69,7 +69,9 @@ describe('the dark base map reads like a navigation app', () => {
   it('parks are green and every name is light on a dark halo', () => {
     expect(hue(DARK_MAP_PALETTE.park)).toBeGreaterThanOrEqual(120);
     expect(hue(DARK_MAP_PALETTE.park)).toBeLessThanOrEqual(160);
-    expect(lightness(DARK_MAP_PALETTE.placeLabel)).toBeGreaterThanOrEqual(85);
+    // APK 01/12: «PACHACÁMAC» in near-white read louder than the work; a place name is a toned slate, a step above the street names.
+    expect(lightness(DARK_MAP_PALETTE.placeLabel)).toBeGreaterThanOrEqual(65);
+    expect(lightness(DARK_MAP_PALETTE.placeLabel)).toBeLessThanOrEqual(75);
     expect(lightness(DARK_MAP_PALETTE.label) - lightness(DARK_MAP_PALETTE.halo)).toBeGreaterThanOrEqual(45);
     expect(lightness(DARK_MAP_PALETTE.halo)).toBeLessThanOrEqual(12);
   });

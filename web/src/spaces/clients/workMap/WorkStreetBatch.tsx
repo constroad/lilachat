@@ -88,7 +88,7 @@ export function WorkStreetBatch(props: BatchProps) {
   const view = useMemo(() => ({ ...workMapView(props.map ?? NO_STREETS), planned: [], done: [] }), [props.map]);
   const area = useMemo(() => batchAreaLines(props.map?.streets ?? [], dark), [props.map, dark]);
   const actions = batchScreenActions(screen, setScreen, { saved: props.map?.streets ?? [], newKey: () => crypto.randomUUID(), send: props.send, onClose: props.onClose, onSaved: props.onSaved, onPartial: props.onPartial });
-  const onTap = (point: WorkMapPoint, roads?: TapFeatures) => actions.tap(roads ?? { underFinger: [], nearby: [], tap: point });
+  const onTap = (point: WorkMapPoint, roads?: TapFeatures, zoom?: number) => actions.tap(roads ?? { underFinger: [], nearby: [], tap: point }, zoom);
   if (hand) return <WorkStreetEditor title={props.title} map={props.map} send={actions.addHand} mode="hand" saveLabel="Agregar a la lista" start={props.start} onClose={() => setHand(false)} onSaved={() => setHand(false)} />;
   return (
     <div data-testid="lote-calles" className="flex min-h-0 flex-1 flex-col bg-background">

@@ -4,10 +4,10 @@ import type { WorkMapView } from '@lilachat/shared';
 import type { StreetSend } from './workProgressSender';
 import { WorkStreetBatch } from './WorkStreetBatch';
 
-type CanvasProps = { view: WorkMapView; pins?: Array<{ label: string }>; onTap?: (point: unknown, roads: unknown) => void };
+type CanvasProps = { view: WorkMapView; numbers?: Array<{ label: string }>; marking?: boolean; onTap?: (point: unknown, roads: unknown) => void };
 vi.mock('./WorkMapCanvas', () => ({
   default: (props: CanvasProps) => (
-    <div data-testid="mapa-lienzo" data-pins={(props.pins ?? []).map((pin) => pin.label).join(',')}>
+    <div data-testid="mapa-lienzo" data-numbers={(props.numbers ?? []).map((mark) => mark.label).join(',')} data-marking={String(Boolean(props.marking))}>
       <button type="button" data-testid="lienzo-pinos" onClick={() => props.onTap?.(east(100), roadsAt(pinos, east(100)))} />
       <button type="button" data-testid="lienzo-monje" onClick={() => props.onTap?.(north(40), roadsAt(monje, north(40)))} />
     </div>
@@ -41,7 +41,8 @@ describe('WorkStreetBatch', () => {
     fireEvent.change(screen.getByTestId('lote-ancho-1'), { target: { value: '6' } });
     // Assert
     expect(screen.getByTestId('lote-total')).toHaveTextContent('2 calles · 800 m');
-    expect(screen.getByTestId('mapa-lienzo')).toHaveAttribute('data-pins', '1,2');
+    expect(screen.getByTestId('mapa-lienzo')).toHaveAttribute('data-numbers', '1,2');
+    expect(screen.getByTestId('mapa-lienzo')).toHaveAttribute('data-marking', 'true');
     fireEvent.click(screen.getByTestId('lote-listo'));
     await waitFor(() => expect(handlers.onSaved).toHaveBeenCalledWith('2 calles guardadas. Ya aparecen en el mapa.'));
     expect(send.mock.calls.map(([draft]) => [draft.name, draft.widthM])).toEqual([['Jr. Los Pinos', 6], ['Jr. Monje', null]]);

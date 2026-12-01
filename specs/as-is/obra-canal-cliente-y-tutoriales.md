@@ -453,6 +453,7 @@ Un Control de imprimación con fotos ubicadas y dos días de avance aprobado (o-
 - **27/11** Largo escrito en el editor de calle, paleta de 16 colores y sección de trabajos siempre visible en «Capas» (detalle en `obra-mapa.md`).
 - **27/11** Selector de color libre de trabajos y «Capas» con todos los trabajos (detalle en `obra-mapa.md`).
 - **27/11** «A mano»: aros arrastrables en el inicio y el fin (detalle en `obra-mapa.md`).
+- **01/12** Mapa de obra como el prototipo ma02 (web y APK): nombre de la calle con su largo dentro de la línea (el gris del mapa base se oculta en esas calles), número al inicio de cada calle marcada, fondo quieto al marcar, líneas del ancho de la calle dibujada, chip «ESC. 1:N», punto GPS del diseño y «Mi ubicación» arriba a la derecha al marcar (detalle en `obra-mapa.md`).
 - **27/11** «Modo Avance» en el mapa: elegir trabajo, tocar calle, % y «Guardar avance» (detalle en `obra-mapa.md`).
 - **28/11** Mapa: lo por aprobar se dibuja punteado, no se registra dos veces, «Deshacer» lo propio y lo rechazado se ve (detalle en `obra-mapa.md`).
 - **28/11** Mapa: «Registrar avance» por GPS con aro arrastrable y foto (ma04) y lista «Avances» Hoy/Semana/Todo (ma05) (detalle en `obra-mapa.md`).

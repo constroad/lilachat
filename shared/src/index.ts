@@ -324,3 +324,7 @@ export * from './chatWallpaper.js';
 export * from './colorPick.js';
 export * from './workLineWidth.js';
 export * from './decimalText.js';
+export * from './workStreetLabels.js';
+export * from './workMapQuiet.js';
+export * from './mapScale.js';
+export * from './myLocationDot.js';

@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-csp-worker?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { addObservationLayer, useMapCardPopup, useObservationData } from './MapCardPopup';
 import { useDarkClass } from '../../../ui/useDarkClass';
+import { addLocateControl, addMyLocationLayers, addStreetNameLayers, useStreetLabels } from './workMapLabels';
 import { type MapPick, type ViewableFile, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_PAINT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, STATION_DOT_PAINT, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, NAMED_ROAD_LAYER, ROAD_SOURCE_LAYERS, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView } from '@lilachat/shared';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -49,6 +50,8 @@ function addWorkLayers(map: maplibregl.Map) {
   map.addLayer({ id: STRETCH, type: 'line', source: STRETCH, layout: LINE_ROUND, paint: WORK_MAP_STRETCH_PAINT as maplibregl.LineLayerSpecification['paint'] }, under);
   map.addLayer({ id: `${DONE}-casing`, type: 'line', source: DONE, layout: LINE_ROUND, paint: lineCasingPaint(LAYER_DONE_PAINT['line-width']) as maplibregl.LineLayerSpecification['paint'] }, under);
   map.addLayer({ id: DONE, type: 'line', source: DONE, layout: LINE_ROUND, paint: LAYER_DONE_PAINT as maplibregl.LineLayerSpecification['paint'] }, under);
+  // Our street names inside the lines and the marked streets' numbers, above the lines and the base map's names (ma02).
+  addStreetNameLayers(map);
   map.addSource(STATIONS, { type: 'geojson', data: stationMarkCollection([]) });
   // «0+000» only zoomed in (José 28/11: they covered every street).
   map.addLayer({ id: `${STATIONS}-dot`, type: 'circle', source: STATIONS, minzoom: STATION_MIN_ZOOM, paint: STATION_DOT_PAINT });
@@ -57,6 +60,7 @@ function addWorkLayers(map: maplibregl.Map) {
   map.addSource(LABELS, { type: 'geojson', data: stationMarkCollection([]) });
   map.addLayer({ id: LABELS, type: 'symbol', source: LABELS, layout: LAYER_LABEL_LAYOUT as maplibregl.SymbolLayerSpecification['layout'], paint: LAYER_LABEL_PAINT });
   addObservationLayer(map);
+  addMyLocationLayers(map);
 }
 
 /** Lucide's camera and film, inline: a marker is plain DOM, outside React. */
@@ -203,7 +207,7 @@ function useSourceData<T>(map: maplibregl.Map | null, ready: boolean, source: st
   }, [map, ready, source, input, build]);
 }
 
-export default function WorkMapCanvas(props: { view: WorkMapView; expanded: boolean; /** The phone's sheet height: the zoom and «Mi ubicación» rise above it (José 28/11). */ controlsInset?: number; /** The selected layer's «42 %» beside each street (design ma01). */ labels?: StationMark[]; pins?: DischargePin[]; stretches?: WorkMapLine[]; /** «0+100» on the road (audit item 10). */ stations?: StationMark[]; /** The part of a street without a stretch (audit item 15). */ bare?: WorkMapLine[]; onTap?: (point: WorkMapPoint, roads: TapFeatures, zoom?: number) => void; /** Draggable ends of a picked street (José 08/11). */ handles?: StreetHandle[]; onHandleDrop?: HandleDrop; /** A tap on a pin (the «Fotos» layer, José 08/11). */ onPin?: (id: string) => void; /** A place found by the search: the map flies there (José 08/11). */ focus?: WorkMapPoint | null; /** A street just picked whole: the map shows both of its ends. */ frame?: MapFrame | null; /** Portal's drawings (José 19/11). */ marks?: readonly WorkMapMark[]; /** Portal's observations, as pins (José 19/11). */ observations?: readonly WorkMapObservation[]; /** The drawing or observation whose card stays open. */ selected?: MapPick | null; onSelect?: (pick: MapPick | null) => void; /** A thumbnail of a card: the photo full size. */ onCardPhoto?: (photo: ViewableFile, all: ViewableFile[]) => void }) {
+export default function WorkMapCanvas(props: { view: WorkMapView; expanded: boolean; /** The phone's sheet height: the zoom and «Mi ubicación» rise above it (José 28/11). */ controlsInset?: number; /** The selected layer's «42 %» beside each street (design ma01). */ labels?: StationMark[]; pins?: DischargePin[]; stretches?: WorkMapLine[]; /** «0+100» on the road (audit item 10). */ stations?: StationMark[]; /** The part of a street without a stretch (audit item 15). */ bare?: WorkMapLine[]; onTap?: (point: WorkMapPoint, roads: TapFeatures, zoom?: number) => void; /** Draggable ends of a picked street (José 08/11). */ handles?: StreetHandle[]; onHandleDrop?: HandleDrop; /** A tap on a pin (the «Fotos» layer, José 08/11). */ onPin?: (id: string) => void; /** A place found by the search: the map flies there (José 08/11). */ focus?: WorkMapPoint | null; /** A street just picked whole: the map shows both of its ends. */ frame?: MapFrame | null; /** Portal's drawings (José 19/11). */ marks?: readonly WorkMapMark[]; /** Portal's observations, as pins (José 19/11). */ observations?: readonly WorkMapObservation[]; /** The drawing or observation whose card stays open. */ selected?: MapPick | null; onSelect?: (pick: MapPick | null) => void; /** A thumbnail of a card: the photo full size. */ onCardPhoto?: (photo: ViewableFile, all: ViewableFile[]) => void; /** The number of each street being marked, at its start (ma02). */ numbers?: StationMark[]; /** «Marcar calles» (ma02): quiet base map, scale chip and «Mi ubicación» at the top right. */ marking?: boolean }) {
   const { view, expanded } = props;
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -217,14 +221,14 @@ export default function WorkMapCanvas(props: { view: WorkMapView; expanded: bool
   onPin.current = props.onPin;
   const onHandleDrop = useRef(props.onHandleDrop);
   onHandleDrop.current = props.onHandleDrop;
+  const marking = useRef(Boolean(props.marking));
 
   useEffect(() => {
     if (!holder.current) return undefined;
     const bounds = firstBounds.current ?? undefined;
     const created = new maplibregl.Map({ container: holder.current, style: workMapStyleFor(firstDark.current) as unknown as maplibregl.StyleSpecification, bounds, fitBoundsOptions: FIT, attributionControl: { compact: true } });
     created.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-    // «Mi ubicación» on every map (José 20/11, design mapa-v2): the browser asks only when it is pressed.
-    created.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 17 } }), 'bottom-right');
+    addLocateControl(created, marking.current);
     created.on('click', (event) => onTap.current?.({ lat: event.lngLat.lat, lng: event.lngLat.lng }, roadsAt(created, event), created.getZoom()));
     created.on('load', () => {
       addWorkLayers(created);
@@ -247,6 +251,7 @@ export default function WorkMapCanvas(props: { view: WorkMapView; expanded: bool
     }
   }, [dark, ready]);
 
+  const scale = useStreetLabels(map.current, ready, { dark, marking: Boolean(props.marking), bare: props.bare, stretches: props.stretches, numbers: props.numbers });
   useEffect(() => {
     const current = map.current;
     if (!ready || !current) return;
@@ -275,7 +280,8 @@ export default function WorkMapCanvas(props: { view: WorkMapView; expanded: bool
   // MapLibre's stylesheet makes its container `relative`: on the holder itself `absolute` lost and the map measured 0 high.
   return (
     <div className="absolute inset-0">
-      <div ref={holder} data-testid="mapa-lienzo" data-listo={ready} className="h-full w-full" />
+      <div ref={holder} data-testid="mapa-lienzo" data-listo={ready} className={`h-full w-full ${props.marking ? 'work-map-marking' : ''}`} />
+      {props.marking && scale ? <p data-testid="mapa-escala" className="pointer-events-none absolute left-3 top-3 rounded-md border border-outline/25 bg-surface/95 px-2 py-1 font-mono text-[9px] text-on-surface-variant">{scale}</p> : null}
       {card}
     </div>
   );

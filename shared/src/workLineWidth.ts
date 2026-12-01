@@ -1,48 +1,45 @@
-import { basemapStreetWidthPx } from './workMapStyle.js';
+import { basemapStreetEdgePx, ROAD_WIDTH_BASE, ROAD_WIDTH_STOPS } from './workMapStyle.js';
 
 /**
- * The work's lines as wide as the street on the ground (José 28/11: «no ocupan el ancho de la calle»).
- * MapLibre paints `line-width` in screen pixels; with an exponential interpolation of base 2 over the
- * zoom, a width of N meters stays N meters at every zoom, never thinner than a readable minimum.
- * The meters math is right (512 px tiles, latitude of Lima), but the base map draws its streets
- * wider than their real width up to zoom 18 (a 6 m street: 17 px at 17.5 against 14.5 px of ground),
- * so the line also covers at least the drawn street (emulator QA 28/11: 13 px over 18-20 px).
+ * The work's lines as «the street painted» (José 28/11: «no ocupan el ancho de la calle»; 01/12, ma02:
+ * 32 px of line over a 28 px street). The eye reads the street the base map DRAWS, not its ground width:
+ * the base map holds its roads at their zoom 18 width past 18, while a ground width doubled every zoom
+ * and made the line twice the street (emulator, «horrible» next to the prototype). So the line follows
+ * the drawn street with its edge, by the design's ratio, on the base map's own zoom curve, scaled by
+ * the written width (a 12 m avenue reads wider, a 3 m passage narrower) within bounds.
  * PURE: the web and the APK paint what this returns.
  */
 
 /** A street with no width written: a two-lane urban street. */
 export const DEFAULT_STREET_WIDTH_M = 6;
-/** The works are in Peru (0° to 18° S): the width is computed at Lima, a few % off at the ends. */
-export const WORK_MAP_REFERENCE_LATITUDE = -12;
+/** Design ma02: the work line is 32 px over a 28 px drawn street. */
+export const WORK_LINE_COVER = 32 / 28;
+/** How much the written width can widen or narrow the line against the common street. */
+const WIDTH_SCALE_MIN = 0.75;
+const WIDTH_SCALE_MAX = 1.5;
+/** The light rim of a near-black line (`lineCasingPaint`): its stroke, on each side of the line. */
+export const LINE_CASING_WIDTH_PX = 1.5;
+export const LINE_CASING_PX = 2 * LINE_CASING_WIDTH_PX;
 /** Meters of one screen pixel at zoom 0 on the equator, with MapLibre's 512 px tiles. */
 const EQUATOR_METERS_PER_PIXEL = 78271.517;
 const DEGREES_TO_RADIANS = Math.PI / 180;
-const FIRST_STOP_ZOOM = 12;
-const LAST_STOP_ZOOM = 22;
 const ZOOM_BASE = 2;
 
 /** Meters covered by one screen pixel at `zoom` and `latitude`. */
 export const metersPerPixel = (zoom: number, latitude: number): number =>
   (EQUATOR_METERS_PER_PIXEL * Math.cos(latitude * DEGREES_TO_RADIANS)) / ZOOM_BASE ** zoom;
 
-/** Pixels a street of `widthM` takes on screen, never under `minPx` (zoomed out it would vanish). */
-export const groundWidthPx = (widthM: number, zoom: number, latitude: number, minPx: number): number =>
-  Math.max(minPx, widthM / metersPerPixel(zoom, latitude));
+const widthScale = (widthM: number): number => Math.min(WIDTH_SCALE_MAX, Math.max(WIDTH_SCALE_MIN, widthM / DEFAULT_STREET_WIDTH_M));
 
-/** What one line takes on screen: its ground width, never under the drawn street nor `minPx`. */
-export const workLineWidthPx = (widthM: number, zoom: number, latitude: number, minPx: number): number =>
-  Math.max(basemapStreetWidthPx(zoom), groundWidthPx(widthM, zoom, latitude, minPx));
+/** What one line takes on screen at `zoom`: the covered drawn street times its width scale, never under `minPx`. */
+export const workLineWidthPx = (widthM: number, zoom: number, minPx: number): number =>
+  Math.max(minPx, basemapStreetEdgePx(zoom) * WORK_LINE_COVER * widthScale(widthM));
 
-const stopZooms = (): number[] => Array.from({ length: LAST_STOP_ZOOM - FIRST_STOP_ZOOM + 1 }, (_, index) => FIRST_STOP_ZOOM + index);
-
-/**
- * `line-width` that reads each line's `widthM` property: one stop per zoom, each clamped to `minPx` and the drawn street,
- * joined by base-2 interpolation (exact between two unclamped stops). Under zoom 12 it holds the minimum.
- */
-export function streetWidthExpression(minPx: number, latitude: number = WORK_MAP_REFERENCE_LATITUDE): unknown[] {
-  const widthM = ['coalesce', ['get', 'widthM'], DEFAULT_STREET_WIDTH_M];
-  const stops = stopZooms().flatMap((zoom) => [zoom, ['max', Math.max(minPx, basemapStreetWidthPx(zoom)), ['*', widthM, 1 / metersPerPixel(zoom, latitude)]]]);
-  return ['interpolate', ['exponential', ZOOM_BASE], ['zoom'], ...stops];
+/** `line-width` reading each line's `widthM`: the base map's road curve and stops, so it matches between stops too. */
+export function streetWidthExpression(minPx: number): unknown[] {
+  const scale = ['min', WIDTH_SCALE_MAX, ['max', WIDTH_SCALE_MIN, ['/', ['coalesce', ['get', 'widthM'], DEFAULT_STREET_WIDTH_M], DEFAULT_STREET_WIDTH_M]]];
+  const stops = ROAD_WIDTH_STOPS.flatMap(([zoom]) => [zoom, ['max', minPx, ['*', basemapStreetEdgePx(zoom) * WORK_LINE_COVER, scale]]]);
+  return ['interpolate', ['exponential', ROAD_WIDTH_BASE], ['zoom'], ...stops];
 }
 
 /** The base map's first label layer: our lines go under it, so the street names read on top. */

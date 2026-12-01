@@ -3,7 +3,8 @@ import { dayMonthOf } from './appDirectory.js';
 import type { ServiceMapResult } from './serviceMap.js';
 import { mapMarksBounds, workMapMarksOf, type WorkMapMark } from './workMapMarks.js';
 import { observationsBounds, workMapObservationsOf, type WorkMapObservation } from './workMapObservations.js';
-import { DEFAULT_STREET_WIDTH_M } from './workLineWidth.js';
+import { DEFAULT_STREET_WIDTH_M, LINE_CASING_WIDTH_PX } from './workLineWidth.js';
+import { streetLabelText, type StreetLabel } from './workStreetLabels.js';
 import { foldWorkName } from './workNames.js';
 
 /**
@@ -29,7 +30,8 @@ export type WorkMap = { streets: WorkMapStreet[]; scopes: WorkMapScope[]; progre
 export type WorkMapFilter = { stageId?: string; workId?: string; untilDay?: string };
 /** A done line also says its stations, so an export can name the stretch. */
 /** `widthM`: the street's (or stretch's) width on the ground; the map paints the line that wide. */
-export type WorkMapLine = { streetId: string; workId?: string; color: string; coordinates: Array<[number, number]>; fromM?: number; toM?: number; widthM?: number };
+/** `label`: the street's name and length, written inside the line (design ma02). */
+export type WorkMapLine = { streetId: string; workId?: string; color: string; coordinates: Array<[number, number]>; fromM?: number; toM?: number; widthM?: number; label?: StreetLabel };
 export type WorkMapStreetRow = {
   id: string;
   name: string;
@@ -367,10 +369,16 @@ export function workMapView(map: WorkMap, filter: WorkMapFilter = {}): WorkMapVi
   };
 }
 
+/** A named line carries its label text; an empty one is left out, so no blank label is placed. */
+const labelOf = (line: WorkMapLine): { label?: string } => {
+  const text = line.label ? streetLabelText(line.label) : '';
+  return text ? { label: text } : {};
+};
+
 /** The lines as MapLibre reads them, on the web and in the app. */
 export const workMapCollection = (lines: WorkMapLine[]) => ({
   type: 'FeatureCollection' as const,
-  features: lines.map((line) => ({ type: 'Feature' as const, properties: { color: line.color, halo: lineHaloOf(line.color), widthM: line.widthM ?? DEFAULT_STREET_WIDTH_M }, geometry: { type: 'LineString' as const, coordinates: line.coordinates } })),
+  features: lines.map((line) => ({ type: 'Feature' as const, properties: { color: line.color, halo: lineHaloOf(line.color), widthM: line.widthM ?? DEFAULT_STREET_WIDTH_M, ...labelOf(line) }, geometry: { type: 'LineString' as const, coordinates: line.coordinates } })),
 });
 
 /** A light rim for a near-black line (José 28/11: «Carpeta asfáltica» vanished on the dark map); none for the rest. MapLibre paints hex. */
@@ -394,7 +402,7 @@ export function colorLuminance(color: string): number {
 export const lineHaloOf = (color: string): string => (colorLuminance(color) < DARK_LUMINANCE ? LINE_HALO_COLOR : NO_HALO);
 
 /** The rim drawn under a line of `widthPx` (MapLibre `line-gap-width`): it outlines the line on both sides. */
-export const lineCasingPaint = (widthPx: number | unknown[]) => ({ 'line-color': ['get', 'halo'], 'line-gap-width': widthPx, 'line-width': 1.5 });
+export const lineCasingPaint = (widthPx: number | unknown[]) => ({ 'line-color': ['get', 'halo'], 'line-gap-width': widthPx, 'line-width': LINE_CASING_WIDTH_PX });
 
 /** A stage may not have the chosen work: the filter drops it instead of showing an empty map. */
 type FilterChange = { stageId?: string | undefined; workId?: string | undefined; untilDay?: string | undefined };

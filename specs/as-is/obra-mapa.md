@@ -1,6 +1,6 @@
 # As-is · Mapa de obra (pestaña «Mapa» de un servicio)
 
-> Fecha de corte: **17/11/2026** (rediseño `mapa-v2` sumado el 20/11). Fuentes: código de `main`, `git log` desde el 06/10,
+> Fecha de corte: **17/11/2026** (mapa como ma02 el 01/12) (rediseño `mapa-v2` sumado el 20/11). Fuentes: código de `main`, `git log` desde el 06/10,
 > `specs/MAPA-OBRA.spec.md` (spec vivo, 1 383 líneas) y `design/stitch/INVENTARIO.md`.
 > Lo marcado «no verificado» no se confirmó en el código ni en un E2E.
 
@@ -471,8 +471,8 @@ Motores puros, con test, usados por web y APK:
   banda, mapa y lista abajo hasta 30 % de alto; girado o tablet: panel lateral de 380 dp), web
   `WorkStreetBatch.tsx` (lista al lado del mapa en pantalla ancha). Diferencias con el diseño: sin
   «Campo / Oficina», escala, «Configuración de trazado» ni «Paso 1 de 2» (no hay paso 2); el ancho va
-  en cada fila (no está en el prototipo); la etiqueta con el largo sobre cada línea no se dibuja
-  (solo el número).
+  en cada fila (no está en el prototipo); la etiqueta con el largo sobre cada línea se dibuja desde el
+  01/12 (ver abajo).
 - **28/11** «Registrar avance de <capa>» (ma04) con el mapa en blanco en el teléfono de José
   («No carga el mapa y encima los botones son inmensos»). **Causa, con evidencia** (emulador, build
   publicado 0.1.193, espacio Test, «Jr. Cárcamo» de 183 m): el volcado de `uiautomator` daba la fila
@@ -700,6 +700,41 @@ Motores puros, con test, usados por web y APK:
     brocha ya van a `lengthM`. Las etiquetas siguen en metros enteros (`metersLabel`). Verificado: tests
     de shared y web, tsc del APK y la web; falta E2E en el dispositivo.
 
+- **01/12** El mapa como el prototipo ma02 (José: «en el prototipo se ve genial y en el APK horrible»;
+  aprobó «mantén el naranja, dale con el 2 al 6»; web y APK, mismo estilo desde shared). El naranja de
+  calle definida (`STREET_DEFINED_COLOR`) se queda.
+  - **Nombre dentro de la línea:** capa propia `work-map-names` sobre nuestras líneas y sobre los nombres
+    del mapa base: blanco, Noto Sans Bold, mayúsculas con el largo en metros enteros, «JR. PROGRESO
+    (284 m)» (`streetLabelText`: abrevia Jirón/Avenida/Calle/Pasaje/Prolongación; sin separador de
+    miles por la fuente). Halo fino del color de la línea. La llevan las calles de la base del tablero
+    (`baseLinesOf` → `WorkMapLine.label` con `lengthM` guardado) y las de «Marcar calles» (`batchLines`,
+    largo medido). El nombre gris del mapa base de esas calles se filtra en `street-name` por nombre en
+    minúsculas con sus variantes («Jr. X» también oculta «Jirón X»; `streetNameVariants`,
+    `basemapNameFilter`). Efecto: esa calle pierde el nombre gris también fuera del tramo de obra.
+    Verificado en la web: `queryRenderedFeatures` de `street-name` ya no trae «Jirón Zamora» y la
+    nuestra sí.
+  - **Número al INICIO** de cada calle marcada (antes a la mitad): círculo blanco r 11, aro tinta 2,5,
+    número en tinta (`batchNumbers`, `STREET_NUMBER_*`); capa `work-map-numbers`, ya no son pines.
+  - **Fondo quieto al marcar** (`basemapOverrides`, `QUIET_HIDDEN_LAYERS`): ocultos `block`, `park`,
+    `green`, `place-name`, `park-name`; avenidas con la pintura de las calles (claro y oscuro). Se cambia
+    capa por capa, sin estilo nuevo: web `setLayoutProperty`/`setPaintProperty`/`setFilter`
+    (`useBasemapOverrides`, corre después del repintado de tema); APK `Layer` con el mismo id de la capa
+    del estilo (`BasemapOverrideLayers`), siempre montadas (desmontar una borraría la capa del estilo).
+  - **Ancho:** la línea sigue a la calle DIBUJADA con su borde × 32/28 (`WORK_LINE_COVER`), con la misma
+    curva y paradas del mapa base (`ROAD_WIDTH_STOPS`, base 1,6), escalada por el ancho escrito entre
+    0,75 y 1,5 (12 m = 1,5). Antes, pasado el zoom 18 mandaba el ancho real y la línea doblaba la calle
+    en cada zoom (el mapa base deja de crecer en 18). Línea + borde claro ≤ 1,35 × la calle desde zoom 17.
+  - **Detalles:** chip «ESC. 1:N» arriba a la izquierda en 9 px mono (`mapScaleLabel`, 2 cifras
+    significativas, px CSS de 1/96″); punto GPS azul r 4,5 con aro blanco 1,8 y halo suave r 8 → 18
+    (`shared/src/myLocationDot.ts`, ahora también en la web en lugar del punto de MapLibre); «Mi
+    ubicación» sola en tarjeta blanca de 48 arriba a la derecha (APK `MapControls locateTop`, web
+    `GeolocateControl` en `top-right` + CSS `.work-map-marking`); el zoom sigue abajo. Todo con la prop
+    `marking` de `WorkMapSurface`/`WorkMapCanvas`.
+  - Archivos: shared `workStreetLabels.ts`, `workMapQuiet.ts`, `mapScale.ts`, `myLocationDot.ts`,
+    `workLineWidth.ts`; APK `WorkMapLabels.tsx`; web `workMapLabels.ts`. Verificado: tests de shared y
+    web, tsc de APK y web, y la web a 390 px (claro y oscuro) en el panel del navegador con un arnés
+    local. El APK (capas del estilo por id) queda para el smoke en el dispositivo.
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |
@@ -712,7 +747,7 @@ Motores puros, con test, usados por web y APK:
 | o-06 registrar avance | Implementado | `ManualProgress.tsx` |
 | av-01 modo avance | Implementado web y APK (27/11) | `AvanceMode.tsx`, `AvancePanel.tsx`, `shared/src/workAvanceMode.ts` |
 | ma01 mapa por capas | Implementado web y APK (28/11); auditado 28/11 (`design/stitch/auditorias/ma01-mapa-capas.md`) | `LayerChips.tsx`, `LayerSheet.tsx`, `WorkMapBoard.tsx`, `BoardSheet.tsx` (APK), `shared/src/workLayerSummary.ts`, `shared/src/workLayerLines.ts`, `shared/src/workMapSheet.ts` |
-| ma02 marcar calles del área | Implementado web y APK (28/11) | `WorkStreetBatch.tsx` (web y APK), `WorkStreetBatchParts.tsx` (APK), `shared/src/workStreetBatch.ts`, `shared/src/workStreetBatchScreen.ts` |
+| ma02 marcar calles del área | Implementado web y APK (28/11); mapa como el prototipo el 01/12 (nombre en la línea, número al inicio, fondo quieto, escala) | `WorkStreetBatch.tsx` (web y APK), `WorkStreetBatchParts.tsx` (APK), `shared/src/workStreetBatch.ts`, `shared/src/workStreetBatchScreen.ts` |
 | o-07 avance por unidades | Implementado; falta «Ancho útil» y botón fijo en APK (auditoría 08/11, no verificado si se cerró) | `WorkMapDischarges.tsx` |
 | o-08 avance parcial y enlace | Implementado | `ShareProgress.tsx`, `PdfAction.tsx` |
 | o-09 vista del cliente | **No es de Lilachat**: página pública de Portal; le falta «Línea de tiempo» y filtro por etapa (según spec) | sin referencia en código |

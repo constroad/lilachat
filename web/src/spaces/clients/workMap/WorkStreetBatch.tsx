@@ -1,6 +1,6 @@
 import { Suspense, useMemo, useState } from 'react';
 import { Check, Pencil, Pointer, X } from 'lucide-react';
-import { BATCH_STAY, batchDoneLabel, batchLines, batchPins, batchScreenActions, batchStreetLengthM, batchTotals, EMPTY_BATCH_SCREEN, metersLabel, workMapView, type BatchQuestion, type BatchScreen, type BatchStreet, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
+import { BATCH_STAY, batchDoneLabel, batchLines, batchNumbers, batchScreenActions, batchStreetLengthM, batchTotals, EMPTY_BATCH_SCREEN, metersLabel, workMapView, type BatchQuestion, type BatchScreen, type BatchStreet, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
 import { lazyChunk } from '../../../ui/lazyChunk';
 import { KICKER } from './WorkMapPanel';
 import { WorkStreetEditor } from './WorkStreetEditor';
@@ -94,7 +94,7 @@ export function WorkStreetBatch(props: BatchProps) {
           </div>
           <div className="relative min-h-[320px] flex-1 lg:min-h-0">
             <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-surface-variant" />}>
-              <WorkMapCanvas view={view} expanded={false} focus={view.bounds ? null : (props.start ?? null)} pins={batchPins(screen.batch)} stretches={batchLines(screen.batch)} onTap={onTap} />
+              <WorkMapCanvas view={view} expanded={false} focus={view.bounds ? null : (props.start ?? null)} marking numbers={batchNumbers(screen.batch)} stretches={batchLines(screen.batch)} onTap={onTap} />
             </Suspense>
           </div>
         </div>

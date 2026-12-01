@@ -1,6 +1,6 @@
 import { lengthOfLine, pickStreet, pointAtMeasure, projectToLine, streetAtTap, type TapFeatures } from '@constroad/shared/obra';
 import { metersLabel, type WorkMapLine, type WorkMapPoint, type WorkMapStreet } from './workMap.js';
-import type { DischargePin } from './workMapProgress.js';
+import type { StationMark } from './workMapStations.js';
 import type { WorkProgressResult } from './workProgressSend.js';
 import { STREET_FAILED, streetDraftProblem, WORK_MAP_DRAFT_COLOR, workStreetRequest, type StreetDraft, type WorkStreetRequest } from './workStreetDraft.js';
 
@@ -117,16 +117,17 @@ export function batchProblem(batch: StreetBatch): string | null {
 
 export const batchRequests = (batch: StreetBatch): WorkStreetRequest[] => batch.streets.map((street) => workStreetRequest(batchStreetDraft(street), street.key));
 
-/** The number of each street at its middle, as the prototype draws it. */
-export function batchPins(batch: StreetBatch): DischargePin[] {
+/** The number of each street at its START, the same as its row in the list (design ma02). */
+export function batchNumbers(batch: StreetBatch): StationMark[] {
   return batch.streets.flatMap((street, index) => {
-    const middle = pointAtMeasure(street.points, lengthOfLine(street.points) / 2);
-    return middle ? [{ id: `lote-${street.key}`, label: String(index + 1), lat: middle.lat, lng: middle.lng, outside: false }] : [];
+    const start = street.points[0];
+    return start ? [{ streetId: `lote-${street.key}`, label: String(index + 1), lat: start.lat, lng: start.lng }] : [];
   });
 }
 
+/** The streets of the list, each with its name and measured length written inside the line. */
 export const batchLines = (batch: StreetBatch): WorkMapLine[] =>
-  batch.streets.filter((street) => street.points.length >= 2).map((street) => ({ streetId: `lote-${street.key}`, color: WORK_MAP_DRAFT_COLOR, coordinates: street.points.map((point) => [point.lng, point.lat] as [number, number]) }));
+  batch.streets.filter((street) => street.points.length >= 2).map((street) => ({ streetId: `lote-${street.key}`, color: WORK_MAP_DRAFT_COLOR, coordinates: street.points.map((point) => [point.lng, point.lat] as [number, number]), label: { name: street.name, lengthM: lengthOf(street) } }));
 
 type StreetSave = (draft: StreetDraft, entryId: string) => Promise<WorkProgressResult>;
 

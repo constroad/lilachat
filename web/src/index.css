@@ -105,3 +105,8 @@ html .EmojiPickerReact.EmojiPickerReact {
 @media (max-width: 767px) {
   .maplibregl-ctrl-group.maplibregl-ctrl-group button { width: 44px; height: 44px; }
 }
+
+/* Marking streets (design ma02): «my location» alone on a 48 px white card with round corners at
+   the top right of the map. The doubled class outweighs MapLibre's own rule without `!important`. */
+.work-map-marking .maplibregl-ctrl-top-right .maplibregl-ctrl-group.maplibregl-ctrl-group { border-radius: 12px; overflow: hidden; }
+.work-map-marking .maplibregl-ctrl-top-right .maplibregl-ctrl-group.maplibregl-ctrl-group button { width: 48px; height: 48px; }

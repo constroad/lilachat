@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_STREET_WIDTH_M, firstSymbolLayerId, groundWidthPx, metersPerPixel, streetWidthExpression, workLineWidthPx } from './workLineWidth.js';
-import { basemapStreetWidthPx, WORK_MAP_STYLE } from './workMapStyle.js';
+import { DEFAULT_STREET_WIDTH_M, firstSymbolLayerId, LINE_CASING_PX, metersPerPixel, streetWidthExpression, WORK_LINE_COVER, workLineWidthPx } from './workLineWidth.js';
+import { basemapStreetEdgePx, basemapStreetWidthPx, WORK_MAP_STYLE } from './workMapStyle.js';
 
 describe('metersPerPixel', () => {
   it('halves with each zoom step and shrinks away from the equator', () => {
@@ -10,17 +10,6 @@ describe('metersPerPixel', () => {
     expect(atSixteen).toBeCloseTo(1.194, 3);
     expect(metersPerPixel(17, 0)).toBeCloseTo(atSixteen / 2, 6);
     expect(metersPerPixel(16, -12)).toBeLessThan(atSixteen);
-  });
-});
-
-describe('groundWidthPx', () => {
-  it('covers the street width in meters when zoomed in', () => {
-    expect(groundWidthPx(8, 18, -12, 3)).toBeCloseTo(8 / metersPerPixel(18, -12), 6);
-  });
-
-  it('never goes under the minimum when zoomed out', () => {
-    expect(groundWidthPx(8, 10, -12, 3)).toBe(3);
-    expect(groundWidthPx(0, 18, -12, 2)).toBe(2);
   });
 });
 
@@ -40,40 +29,65 @@ describe('basemapStreetWidthPx', () => {
   });
 });
 
+describe('basemapStreetEdgePx', () => {
+  it('is the drawn street with its edge: 11 px times the same stops', () => {
+    expect(basemapStreetEdgePx(18)).toBeCloseTo(11 * 2.4, 6);
+    expect(basemapStreetEdgePx(17.5) / basemapStreetWidthPx(17.5)).toBeCloseTo(11 / 9, 6);
+  });
+});
+
+/** Design ma02: the work line reads as «the street painted», 32 px over a 28 px street (José 01/12). */
 describe('workLineWidthPx', () => {
-  it('covers the drawn street where the base map draws it wider than 6 m (emulator QA: 13 px over 18 px)', () => {
-    // Arrange: a common 6 m street at zoom 17.5 in Lima
-    const ground = groundWidthPx(DEFAULT_STREET_WIDTH_M, 17.5, -12, 5);
-    // Act
-    const line = workLineWidthPx(DEFAULT_STREET_WIDTH_M, 17.5, -12, 5);
-    // Assert
-    expect(ground).toBeLessThan(basemapStreetWidthPx(17.5));
-    expect(line).toBeCloseTo(basemapStreetWidthPx(17.5), 6);
+  it('covers the drawn street with its edge by the design ratio 32 / 28', () => {
+    expect(workLineWidthPx(DEFAULT_STREET_WIDTH_M, 18, 2) / basemapStreetEdgePx(18)).toBeCloseTo(WORK_LINE_COVER, 6);
+    expect(WORK_LINE_COVER).toBeCloseTo(32 / 28, 6);
   });
 
-  it('keeps the real width once it is wider than the drawn street', () => {
-    expect(workLineWidthPx(6, 20, -12, 5)).toBeCloseTo(groundWidthPx(6, 20, -12, 5), 6);
-    expect(workLineWidthPx(6, 20, -12, 5)).toBeGreaterThan(basemapStreetWidthPx(20));
+  it('is never much thicker than the drawn street, casing included (emulator: «horrible» thick lines)', () => {
+    for (const zoom of [16, 17, 17.5, 18, 19, 20, 21]) {
+      const line = workLineWidthPx(DEFAULT_STREET_WIDTH_M, zoom, 2);
+      const edge = basemapStreetEdgePx(zoom);
+      expect(line).toBeGreaterThanOrEqual(edge);
+      expect(line / edge).toBeLessThanOrEqual(1.15);
+      if (zoom >= 17) expect((line + LINE_CASING_PX) / edge).toBeLessThanOrEqual(1.35);
+    }
+  });
+
+  it('stops growing past zoom 18, like the base map street (it doubled every zoom before)', () => {
+    expect(workLineWidthPx(DEFAULT_STREET_WIDTH_M, 20, 2)).toBeCloseTo(workLineWidthPx(DEFAULT_STREET_WIDTH_M, 18, 2), 6);
+  });
+
+  it('scales with the written width between 0.75 and 1.5 times the common street', () => {
+    const common = workLineWidthPx(DEFAULT_STREET_WIDTH_M, 18, 2);
+    expect(workLineWidthPx(12, 18, 2) / common).toBeCloseTo(1.5, 6);
+    expect(workLineWidthPx(40, 18, 2) / common).toBeCloseTo(1.5, 6);
+    expect(workLineWidthPx(3, 18, 2) / common).toBeCloseTo(0.75, 6);
+    expect(workLineWidthPx(7.5, 18, 2) / common).toBeCloseTo(7.5 / 6, 6);
+  });
+
+  it('never goes under the minimum zoomed out', () => {
+    expect(workLineWidthPx(DEFAULT_STREET_WIDTH_M, 10, 4)).toBe(4);
   });
 });
 
 describe('streetWidthExpression', () => {
-  it('never paints a stop under the drawn street', () => {
-    const stops = streetWidthExpression(2, -12).slice(3);
-    const atSeventeen = stops[stops.indexOf(17) + 1] as unknown[];
-    expect(atSeventeen[1]).toBeCloseTo(basemapStreetWidthPx(17), 6);
+  it('follows the base map road curve: exponential 1.6 over its own stops', () => {
+    // Arrange / Act
+    const expression = streetWidthExpression(4);
+    // Assert
+    expect(expression.slice(0, 3)).toEqual(['interpolate', ['exponential', 1.6], ['zoom']]);
+    expect(expression.slice(3).filter((_, index) => index % 2 === 0)).toEqual([12, 15, 18]);
   });
 
-  it('interpolates base 2 over the zoom with one clamped stop per zoom from 12 to 22', () => {
-    // Arrange / Act
-    const expression = streetWidthExpression(4, 0);
-    // Assert
-    expect(expression.slice(0, 3)).toEqual(['interpolate', ['exponential', 2], ['zoom']]);
-    const stops = expression.slice(3);
-    expect(stops).toHaveLength(22);
-    expect(stops[0]).toBe(12);
-    expect(stops.at(-2)).toBe(22);
-    expect(stops[1]).toEqual(['max', 4, ['*', ['coalesce', ['get', 'widthM'], DEFAULT_STREET_WIDTH_M], 1 / metersPerPixel(12, 0)]]);
+  it('writes each stop as the covered drawn street times the width scale, never under the minimum', () => {
+    const stops = streetWidthExpression(4).slice(3);
+    const atEighteen = stops[stops.indexOf(18) + 1] as unknown[];
+    expect(atEighteen[0]).toBe('max');
+    expect(atEighteen[1]).toBe(4);
+    const product = atEighteen[2] as unknown[];
+    expect(product[0]).toBe('*');
+    expect(product[1]).toBeCloseTo(basemapStreetEdgePx(18) * WORK_LINE_COVER, 6);
+    expect(product[2]).toEqual(['min', 1.5, ['max', 0.75, ['/', ['coalesce', ['get', 'widthM'], DEFAULT_STREET_WIDTH_M], DEFAULT_STREET_WIDTH_M]]]);
   });
 });
 

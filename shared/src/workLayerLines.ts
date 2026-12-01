@@ -40,11 +40,11 @@ export function definedStreetIdsOf(map: Pick<WorkMap, 'streets' | 'scopes'>): Se
   return new Set(map.streets.filter((street) => !worked.has(street.id)).map((street) => street.id));
 }
 
-/** The streets the view shows, whole: neutral and faint under a work, orange when none is painted. */
+/** The streets the view shows, whole: neutral and faint under a work, orange when none is painted; each names itself (ma02). */
 export function baseLinesOf(map: Pick<WorkMap, 'streets' | 'scopes'>, view: Pick<WorkMapView, 'streets'>): WorkMapLine[] {
   const shown = new Set(view.streets.map((row) => row.id));
   const defined = definedStreetIdsOf(map);
-  return map.streets.filter((street) => shown.has(street.id) && street.line.length >= MIN_POINTS).map((street) => ({ streetId: street.id, color: defined.has(street.id) ? STREET_DEFINED_COLOR : LAYER_BASE_COLOR, coordinates: lngLat(street), ...widthOf(street.widthM) }));
+  return map.streets.filter((street) => shown.has(street.id) && street.line.length >= MIN_POINTS).map((street) => ({ streetId: street.id, color: defined.has(street.id) ? STREET_DEFINED_COLOR : LAYER_BASE_COLOR, coordinates: lngLat(street), ...widthOf(street.widthM), label: { name: street.name, lengthM: street.lengthM } }));
 }
 
 /** The street's % at the middle of its line, as the design writes «42 %» beside the stretch. */

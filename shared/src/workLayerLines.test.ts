@@ -18,6 +18,12 @@ const view = workMapView(MAP);
 const rows = [{ streetId: 'a', percentText: '37 %' }];
 
 describe('the map by layer', () => {
+  it('each street of the base carries its name and saved length for the label inside the line (ma02, José 01/12)', () => {
+    const lines = layerMapLinesOf({ map: MAP, view, filter: {}, workId: null, rows, hidden: false });
+    expect(lines.base.map((line) => line.label)).toEqual([{ name: 'Jr. Progreso', lengthM: 109 }, { name: 'Jr. Monje', lengthM: 109 }, { name: 'Pje. Sin trabajo', lengthM: 109 }]);
+    expect(workMapCollection(lines.base).features[0]?.properties).toMatchObject({ label: 'JR. PROGRESO (109 m)' });
+  });
+
   it('every street of the work is a thin neutral base, the layer still to build orange, done in ITS color with its %', () => {
     // Act
     const lines = layerMapLinesOf({ map: MAP, view, filter: {}, workId: 'imp', rows, hidden: false });

@@ -3,7 +3,7 @@ import { EMPTY_STREET, type StreetDraft } from './workStreetDraft.js';
 import type { WorkMapStreet } from './workMap.js';
 import type { WorkProgressResult } from './workProgressSend.js';
 import {
-  addHandStreet, BATCH_EMPTY, BATCH_NO_STREET, batchCountLabel, batchDoneLabel, batchLines, batchPins, batchProblem, batchRequests, batchSaveLabel, batchTotals,
+  addHandStreet, BATCH_EMPTY, BATCH_NO_STREET, batchCountLabel, batchDoneLabel, batchLines, batchNumbers, batchProblem, batchRequests, batchSaveLabel, batchTotals,
   EMPTY_BATCH, editBatchStreet, removeBatchStreet, sameStreetLine, saveStreetBatch, tapStreetBatch, type StreetBatch,
 } from './workStreetBatch.js';
 
@@ -29,7 +29,7 @@ describe('tapping roads of the base map', () => {
   it('a tap adds the road whole with its map name, numbered in the order tapped', () => {
     const batch = added(added(EMPTY_BATCH, onPinos(100), 'k1'), onMonje(40), 'k2');
     expect(batch.streets.map((street) => street.name)).toEqual(['Jr. Los Pinos', 'Jr. Monje']);
-    expect(batchPins(batch).map((pin) => pin.label)).toEqual(['1', '2']);
+    expect(batchNumbers(batch).map((mark) => mark.label)).toEqual(['1', '2']);
     expect(batchTotals(batch)).toEqual({ count: 2, lengthM: 800, label: '2 calles · 800 m' });
   });
 
@@ -39,7 +39,7 @@ describe('tapping roads of the base map', () => {
     expect(tapped).toMatchObject({ kind: 'changed' });
     if (tapped.kind !== 'changed') return;
     expect(tapped.batch.streets.map((street) => street.key)).toEqual(['k2']);
-    expect(batchPins(tapped.batch)[0]?.label).toBe('1');
+    expect(batchNumbers(tapped.batch)[0]?.label).toBe('1');
   });
 
   it('taking out a road with a new name or a width asks first', () => {
@@ -110,6 +110,24 @@ describe('the list', () => {
     const batch = added(EMPTY_BATCH, onPinos(100), 'k1');
     expect(batchLines(batch)).toHaveLength(1);
     expect(batchLines(batch)[0]?.streetId).toBe('lote-k1');
+  });
+
+  it('each line carries its name and measured length for the label inside it (ma02)', () => {
+    const batch = editBatchStreet(added(EMPTY_BATCH, onPinos(100), 'k1'), 'k1', { name: 'Jr. Progreso' });
+    expect(batchLines(batch)[0]?.label).toEqual({ name: 'Jr. Progreso', lengthM: 500 });
+  });
+
+  it('the number sits at the START of each street, as the design draws it', () => {
+    const batch = added(added(EMPTY_BATCH, onPinos(100), 'k1'), onMonje(40), 'k2');
+    const [first, second] = batchNumbers(batch);
+    expect(first).toMatchObject({ streetId: 'lote-k1', label: '1', lat: east(0).lat, lng: east(0).lng });
+    expect(second).toMatchObject({ streetId: 'lote-k2', label: '2' });
+    expect(second?.lat).toBeCloseTo(north(-150).lat, 9);
+  });
+
+  it('a street with no points has no number', () => {
+    const batch = { streets: [{ key: 'k1', name: 'X', mapName: 'X', points: [], widthM: null, source: 'hand' as const }] };
+    expect(batchNumbers(batch)).toEqual([]);
   });
 });
 

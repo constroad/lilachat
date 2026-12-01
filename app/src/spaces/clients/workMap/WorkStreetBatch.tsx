@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { Pointer } from 'lucide-react-native';
-import { BATCH_STAY, batchLines, batchPins, batchScreenActions, batchTotals, EMPTY_BATCH_SCREEN, workMapView, type BatchScreen, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
+import { BATCH_STAY, batchLines, batchNumbers, batchScreenActions, batchTotals, EMPTY_BATCH_SCREEN, workMapView, type BatchScreen, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { useDisposicion } from '../../../ui/useDisposicion';
 import { useMargenes } from '../../../ui/useMargenes';
@@ -67,7 +67,7 @@ export function WorkStreetBatch(props: BatchProps) {
   );
   const mapArea = (
     <View className="flex-1 overflow-hidden">
-      {props.open && !hand ? <WorkMapSurface view={view} moves pins={batchPins(batch)} stretches={batchLines(batch)} onTap={state.onTap} near={props.start ?? null} /> : null}
+      {props.open && !hand ? <WorkMapSurface view={view} moves marking numbers={batchNumbers(batch)} stretches={batchLines(batch)} onTap={state.onTap} near={props.start ?? null} /> : null}
     </View>
   );
   return (

@@ -4,7 +4,7 @@ import { LocateFixed, Minus, Plus } from 'lucide-react-native';
 import type { CameraRef, MapRef } from '@maplibre/maplibre-react-native';
 import { useCurrentLocation } from '../../../chat/location/useCurrentLocation';
 import { useColores } from '../../../ui/tema';
-import type { LocatedPoint } from './myLocationDot';
+import type { LocatedPoint } from '@lilachat/shared';
 
 /** Street level is enough to tell one side of the road from the other; past it the tiles run out. */
 const ZOOM_MIN = 3;
@@ -13,6 +13,8 @@ const ZOOM_STEP_MS = 200;
 const LOCATE_ZOOM = 17;
 const CONTROLS_BOTTOM = 16;
 const BUTTON = 'h-11 w-11 items-center justify-center bg-surface';
+/** Design ma02: «Mi ubicación» alone on a white card at the top right of the marking map. */
+const LOCATE_CARD = 'absolute right-3 top-3 h-12 w-12 items-center justify-center rounded-xl border border-outline/25 bg-surface shadow-sm';
 
 const zoomWithin = (zoom: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
 
@@ -21,7 +23,7 @@ const zoomWithin = (zoom: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom)
  * the APK had none). The location is asked only when the person taps it, and only while in use.
  */
 /** `bottomInset` lifts the buttons over the system bar on a full-screen map (APK brush map, 08/11). */
-export function MapControls(props: { map: RefObject<MapRef | null>; camera: RefObject<CameraRef | null>; bottomInset?: number; /** The surface draws the dot where the phone is. */ onLocated?: (point: LocatedPoint) => void }) {
+export function MapControls(props: { map: RefObject<MapRef | null>; camera: RefObject<CameraRef | null>; bottomInset?: number; /** The surface draws the dot where the phone is. */ onLocated?: (point: LocatedPoint) => void; /** ma02: «Mi ubicación» on its card at the top right, the zoom stays at the foot. */ locateTop?: boolean }) {
   const colors = useColores();
   const [locating, setLocating] = useState(false);
   const { current } = useCurrentLocation(locating);
@@ -42,15 +44,21 @@ export function MapControls(props: { map: RefObject<MapRef | null>; camera: RefO
     });
     if (view) props.camera.current?.easeTo({ center: view[0], zoom: zoomWithin(view[1] + step), duration: ZOOM_STEP_MS });
   };
+  const locate = (
+    <Pressable testID="mapa-ubicarme" accessibilityLabel="Mi ubicación" onPress={() => setLocating(true)} className={props.locateTop ? LOCATE_CARD : `${BUTTON} rounded-xl border border-outline/20`}>
+      {locating ? <Text className="text-[11px] text-on-surface-variant">…</Text> : <LocateFixed size={props.locateTop ? 22 : 18} color={props.locateTop ? colors['on-surface'] : colors.primary} />}
+    </Pressable>
+  );
   return (
-    <View pointerEvents="box-none" className="absolute right-3 gap-2" style={{ bottom: CONTROLS_BOTTOM + (props.bottomInset ?? 0) }}>
-      <View className="overflow-hidden rounded-xl border border-outline/20">
-        <Pressable testID="mapa-acercar" accessibilityLabel="Acercar" onPress={() => void zoomBy(1)} className={`${BUTTON} border-b border-outline/15`}><Plus size={18} color={colors['on-surface']} /></Pressable>
-        <Pressable testID="mapa-alejar" accessibilityLabel="Alejar" onPress={() => void zoomBy(-1)} className={BUTTON}><Minus size={18} color={colors['on-surface']} /></Pressable>
+    <>
+      <View pointerEvents="box-none" className="absolute right-3 gap-2" style={{ bottom: CONTROLS_BOTTOM + (props.bottomInset ?? 0) }}>
+        <View className="overflow-hidden rounded-xl border border-outline/20">
+          <Pressable testID="mapa-acercar" accessibilityLabel="Acercar" onPress={() => void zoomBy(1)} className={`${BUTTON} border-b border-outline/15`}><Plus size={18} color={colors['on-surface']} /></Pressable>
+          <Pressable testID="mapa-alejar" accessibilityLabel="Alejar" onPress={() => void zoomBy(-1)} className={BUTTON}><Minus size={18} color={colors['on-surface']} /></Pressable>
+        </View>
+        {props.locateTop ? null : locate}
       </View>
-      <Pressable testID="mapa-ubicarme" accessibilityLabel="Mi ubicación" onPress={() => setLocating(true)} className={`${BUTTON} rounded-xl border border-outline/20`}>
-        {locating ? <Text className="text-[11px] text-on-surface-variant">…</Text> : <LocateFixed size={18} color={colors.primary} />}
-      </Pressable>
-    </View>
+      {props.locateTop ? locate : null}
+    </>
   );
 }

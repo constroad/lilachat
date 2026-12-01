@@ -14,6 +14,7 @@ import { spaceStampLogo } from './spaceStampLogo.js';
 import { placeNameOf } from '../placeName.js';
 import { placeOfShot } from './stampAsked.js';
 import { signedFormFileUrl, verifyFileToken } from './botFiles.js';
+import { readMessageThumbnail } from './botFileThumbnails.js';
 import { photosAmong, placeOfStamp, signPhotoValues, type PhotoPlace, type PhotoSigner } from './formPhotoPlaces.js';
 
 /**
@@ -58,10 +59,11 @@ export function configureFormFiles(deps: { upload?: Upload; read?: (url: string)
   if (deps.read) read = deps.read;
 }
 
-/** The file behind a signed address (`botFiles.ts`): a form's photo or a chat file not deleted since; 404 for a bad one, 410 once it expired. */
+/** The file behind a signed address (`botFiles.ts`): a form's photo, a chat file not deleted since or a chat PDF's page 1; 404 for a bad one, 410 once it expired. */
 export async function readSignedFile(token: string): Promise<{ bytes: Buffer; mime: string } | { status: 404 | 410 }> {
   const signed = verifyFileToken(token);
   if ('status' in signed) return signed;
+  if (signed.kind === 'thumbnail') return (await readMessageThumbnail(signed.id, read)) ?? { status: 404 };
   const file = signed.kind === 'form'
     ? await FormFileModel.findById(signed.id).select('url mime').lean()
     : (await MessageModel.findOne({ _id: signed.id, deletedAt: { $exists: false } }).select('media').lean())?.media;

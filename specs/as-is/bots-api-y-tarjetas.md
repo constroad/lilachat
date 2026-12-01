@@ -113,6 +113,12 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
   si nadie escucha (28/10). La lista vive en `botLoopback.ts`.
 - Con `channels:history` la app oye todo el canal. Los archivos llegan en `message.files` con dirección
   firmada de 15 min (`botFiles.ts`).
+- Un PDF trae además `thumbnail_url` (01/12, José: Lila adjunta la página 1 como foto del gasto; Portal solo
+  acepta `image/*`). Misma firma, mismo vencimiento de 15 min y misma ruta `/api/bots/files/<token>`, con el
+  prefijo `t-` + id del mensaje. Sirve la página 1 en JPEG (`media.thumbUrl`). Si el PDF no la tiene, la dibuja
+  una vez con `pdfThumbnail` y la guarda en el mensaje (`bots/botFileThumbnails.ts`). Un PDF que no se dibuja,
+  un mensaje borrado o un no-PDF: 404, nunca los bytes del PDF. `/messages/:id/files` y
+  `/channels/:id/files` la renuevan igual que `url`.
 
 **Lectura** (`botRoutes.ts` líneas 175–204).
 - `GET /api/bots/me`, `/channels`, `/members`, `/messages/:id/files` y `/channels/:id/files?from=&to=`.
@@ -211,6 +217,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - **15/11** Borrar libera la clave de idempotencia (agentes mueve una tarjeta de canal con la misma clave).
 - **16/11** Destino `prospect` y `as_contact` (ver as-is de Dali).
 - **17/11** `POST /api/bots/files` y `files: [{ file_id }]`. Nombres en UTF-8 también en las subidas de miembros.
+- **01/12** `thumbnail_url` en los archivos PDF que oye una app: la página 1 en JPEG, firmada como `url`.
 - **27/11** José: el audio de «Portal» salía en 0:00 con la onda plana y sin velocidad. `duration_ms` y `waveform`
   en `files`, y `url` en una fila de `rows` (spec §c-tretricies).
 - **18/11** Una foto de formulario o de informe con sello Timemark acepta `place`: es la dirección del geocodificador del teléfono. El server la limpia y la quema (`placeOfShot`). Sin ella, la busca en Nominatim.

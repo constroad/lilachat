@@ -16,11 +16,15 @@ const PDF_WITHOUT_PICTURE = {
 };
 
 export type BackfillOutcome = { found: number; made: number; unreadable: number; failed: number };
-type BackfillDeps = { apply: boolean; root: string; read: (url: string) => Promise<Buffer | null>; make: PdfThumbnailMaker };
-type PdfMessage = { _id: Types.ObjectId; media: { url: string } };
+export type DrawDeps = { root: string; read: (url: string) => Promise<Buffer | null>; make: PdfThumbnailMaker };
+type BackfillDeps = DrawDeps & { apply: boolean };
+export type PdfMessage = { _id: Types.ObjectId; media: { url: string } };
 
-/** One PDF: read it, draw page 1 into `thumbs/<sha256>.jpg` (the upload's naming) and note it on the message. */
-async function drawOne(found: PdfMessage, deps: BackfillDeps): Promise<keyof Omit<BackfillOutcome, 'found'>> {
+/**
+ * One PDF: read it, draw page 1 into `thumbs/<sha256>.jpg` (the upload's naming) and note it on the message.
+ * Also the on-demand path of an app's page-1 address (`bots/botFileThumbnails.ts`, José 01/12).
+ */
+export async function drawPdfThumbnailOf(found: PdfMessage, deps: DrawDeps): Promise<keyof Omit<BackfillOutcome, 'found'>> {
   const bytes = await deps.read(found.media.url);
   if (!bytes) return 'unreadable';
   const hash = createHash('sha256').update(bytes).digest('hex');
@@ -46,6 +50,6 @@ export async function backfillPdfThumbnails(deps: BackfillDeps): Promise<Backfil
   const pending = await MessageModel.find(PDF_WITHOUT_PICTURE).select({ _id: 1, 'media.url': 1 }).lean<PdfMessage[]>();
   const outcome: BackfillOutcome = { found: pending.length, made: 0, unreadable: 0, failed: 0 };
   if (!deps.apply) return outcome;
-  for (const found of pending) outcome[await drawOne(found, deps)] += 1;
+  for (const found of pending) outcome[await drawPdfThumbnailOf(found, deps)] += 1;
   return outcome;
 }

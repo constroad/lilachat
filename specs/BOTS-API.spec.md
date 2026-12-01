@@ -656,6 +656,8 @@ Para el pedido conversacional (pendiente 87) y los vouchers (pendiente 90).
   texto también llega. La `url` es `https://lilachat.constroad.com/api/bots/files/<token>`,
   vale 15 minutos y responde 410 al vencer y 404 si el mensaje se borró. Bajarlo al llegar.
   Para pedirla de nuevo: `GET /api/bots/messages/:id/files` (§d).
+  Un PDF trae también `thumbnail_url` (01/12): su página 1 en `image/jpeg`, con la misma ruta, firma
+  y vencimiento. Responde 404 si el PDF no se puede dibujar.
 - Responder en el hilo del mensaje sigue igual: `thread_of` en `POST /api/bots/messages`.
 
 ## c-octodecies) Fotos: una sola regla, la de Portal (28/10/2026, servidor + OTA + web)

@@ -1,10 +1,10 @@
 import { Types } from 'mongoose';
 import { noteTeamReply } from './botProspects.js';
-import { toInternationalPhone } from '@lilachat/shared';
+import { isPdfMedia, toInternationalPhone } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from '../chatModels.js';
 import { UserModel } from '../models.js';
 import { sendBotEvent } from './botEvents.js';
-import { signedMessageFileUrl } from './botFiles.js';
+import { signedMessageFileUrl, signedMessageThumbnailUrl } from './botFiles.js';
 import type { BotInstallation } from './botModels.js';
 import { botOfUser, botsAmong, type BotOfUser } from './botRegistry.js';
 
@@ -53,11 +53,14 @@ export function botHears(params: { chatKind: Chat['kind']; named: boolean; scope
   return params.chatKind === 'direct' || params.named || params.scopes.includes(HISTORY_SCOPE);
 }
 
-/** The message's file as the app reads it: a signed address of 15 minutes (pending 90). */
-export function filesOf(message: Pick<Message, '_id' | 'kind' | 'media'>, now = Date.now()): { url: string; mime: string; name: string; size?: number }[] {
+export type HeardFile = { url: string; mime: string; name: string; size?: number; /** A PDF's page 1 as a JPEG, signed the same way (José 01/12: Portal takes only images as a voucher's photo). */ thumbnail_url?: string };
+
+/** The message's file as the app reads it: a signed address of 15 minutes (pending 90), plus its page 1 for a PDF. */
+export function filesOf(message: Pick<Message, '_id' | 'kind' | 'media'>, now = Date.now()): HeardFile[] {
   const media = message.media;
   if (!media?.url || !FILE_KINDS.has(message.kind)) return [];
-  return [{ url: signedMessageFileUrl(message._id, now), mime: media.mime ?? 'application/octet-stream', name: media.fileName ?? media.mediaId, ...(media.sizeBytes ? { size: media.sizeBytes } : {}) }];
+  const pdfPage = message.kind === 'file' && isPdfMedia(media) ? { thumbnail_url: signedMessageThumbnailUrl(message._id, now) } : {};
+  return [{ url: signedMessageFileUrl(message._id, now), mime: media.mime ?? 'application/octet-stream', name: media.fileName ?? media.mediaId, ...(media.sizeBytes ? { size: media.sizeBytes } : {}), ...pdfPage }];
 }
 
 /**

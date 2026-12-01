@@ -23,23 +23,25 @@ import {
 const sonando: CallState = { fase: 'sonando', desde: 1000, entrante: true };
 const activa: CallState = { fase: 'activa', desde: 1000, entrante: true, conectadaEn: 5000 };
 
-/** José, 04/11: «cuando hago video llamada se sigue bloqueando la pantalla y no deberia». */
+/**
+ * José, 04/11: «cuando hago video llamada se sigue bloqueando la pantalla».
+ * José, 01/12: a voice call dropped 15 s after the screen locked, the same as video did.
+ */
 describe('callHoldsScreen', () => {
   const dialing: CallState = { fase: 'llamando', desde: 1, entrante: false };
   const ringing: CallState = { fase: 'sonando', desde: 1, entrante: true };
   const active: CallState = { fase: 'activa', desde: 1, entrante: false, conectadaEn: 2 };
   const ended: CallState = { fase: 'terminada', desde: 1, entrante: false, conectadaEn: 2, terminadaEn: 3, motivo: 'colgada', porMi: true };
 
-  it('a video call holds it from the moment it dials until it ends', () => {
-    expect(callHoldsScreen(dialing, true)).toBe(true);
-    expect(callHoldsScreen(active, true)).toBe(true);
+  it('any call, voice or video, holds it from the moment it dials until it ends', () => {
+    expect(callHoldsScreen(dialing)).toBe(true);
+    expect(callHoldsScreen(active)).toBe(true);
   });
 
-  it('a voice call locks like any other, and so does a call that only rings or is over', () => {
-    expect(callHoldsScreen(active, false)).toBe(false);
-    expect(callHoldsScreen(ringing, true)).toBe(false);
-    expect(callHoldsScreen(ended, true)).toBe(false);
-    expect(callHoldsScreen(null, true)).toBe(false);
+  it('a call that only rings, is over or does not exist leaves the screen alone', () => {
+    expect(callHoldsScreen(ringing)).toBe(false);
+    expect(callHoldsScreen(ended)).toBe(false);
+    expect(callHoldsScreen(null)).toBe(false);
   });
 });
 

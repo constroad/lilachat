@@ -96,7 +96,13 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
 - **Ventana chica (PiP, APK 0.1.183):** una videollamada se achica al salir de la app
   (`pip.ts`, `Pip.kt`, plugin `withCallPictureInPicture`). Se dibuja `PipCallView`. El
   servicio «Llamada en curso» pasa a `microphone|camera` en video.
-- Web: la pantalla no se apaga en la llamada (`useScreenWakeLock.ts`).
+- **La pantalla no se apaga en ninguna llamada, de voz o de video (José 01/12).** «Mi teléfono
+  está a 15 segundos, se bloquea la pantalla y se cuelga la llamada». La videollamada ya la
+  sostenía desde el 04/11; la de voz no. `callHoldsScreen(state)` vale de «llamando» a
+  «terminada», sin mirar el video. Las grupales la sostienen mientras dure. APK con
+  `useCallScreenHold` (`expo-keep-awake`, etiqueta `call`), web con `useScreenWakeLock.ts`.
+  Sin sensor de proximidad: pegado a la oreja la pantalla sigue encendida. El arreglo de
+  fondo es el `PARTIAL_WAKE_LOCK` nativo (rama `feat/call-cpu-wake-lock`, próximo APK).
 
 ### Grupales
 
@@ -208,6 +214,7 @@ depende de Portal ni de Inframaq.
 - **19/11** Bloquear o cambiar de app ya no corta: reinicio de ICE en el APK (OTA) y en la
   web, relevo en el server; `PARTIAL_WAKE_LOCK` del servicio de llamada en una rama para el APK siguiente. Sin probar
   entre dos teléfonos.
+- **01/12** La llamada de voz también mantiene la pantalla encendida (OTA y web).
 
 ## 5. Diseños de Stitch relacionados
 

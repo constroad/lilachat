@@ -85,7 +85,7 @@ export function CallProvider(props: { jwt: string; me: string; connected: boolea
   }, [ended, error, close]);
   const group = useWebGroupCall({ jwt: props.jwt, me: props.me, connected: props.connected });
   const busy = Boolean(state && state.fase !== 'terminada') || group.call !== null;
-  useScreenWakeLock(callHoldsScreen(state, Boolean(session?.videoCall)) || Boolean(group.call?.video));
+  useScreenWakeLock(callHoldsScreen(state) || group.call !== null);
   const { join: joinGroup, rooms: groupRooms, refreshRoom: refreshGroupRoom } = group;
   const value = useMemo<Calls>(
     () => ({ call: (chatId, peerName, video) => void call(chatId, peerName, video), busy, callGroup: (chatId, chatName, video) => void joinGroup(chatId, chatName, video), groupRooms, refreshGroupRoom, me: props.me }),

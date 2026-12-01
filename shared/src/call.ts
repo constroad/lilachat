@@ -51,11 +51,11 @@ export type CallState =
     };
 
 /**
- * The screen stays on in a video call, from dialing to hanging up (José, 04/11:
- * «se sigue bloqueando la pantalla y no deberia»). A voice call locks like any
- * other, and a call that only rings already has its own full-screen notice.
+ * The screen stays on in any call, voice or video, from dialing to hanging up.
+ * José, 04/11 (video) and 01/12 (voice): with the screen locked the call
+ * dropped about 15 s later. A call that only rings has its own full-screen notice.
  */
-export const callHoldsScreen = (state: CallState | null, video: boolean): boolean => video && (state?.fase === 'llamando' || state?.fase === 'activa');
+export const callHoldsScreen = (state: CallState | null): boolean => state?.fase === 'llamando' || state?.fase === 'activa';
 
 export type CallEvent =
   | { tipo: 'contestada'; at: number }

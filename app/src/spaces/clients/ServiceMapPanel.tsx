@@ -9,6 +9,7 @@ import { jsonCall } from '../../api/jsonCall';
 import type { PhotoAsset } from './workMap/ManualProgress';
 import type { TraceFile } from './useDriveUpload';
 import { WorkMapBoard } from './workMap/WorkMapBoard';
+import { MapLoading } from './workMap/MapFloating';
 import type { ProgressSend } from './workMap/WorkMapDischarges';
 import { WorkMapFirst } from './workMap/WorkMapFirst';
 import { EMPTY_WORK_MAP } from '@lilachat/shared';
@@ -90,7 +91,7 @@ export function ServiceMapPanel(props: { jwt: string; links: ChannelLinks; targe
   const pageOf = (url: string) => serviceMapPage(url, props.target.serviceId);
   const deleteStreet = deleteThenReload(props.deleteStreet, () => ask(true));
   const editMap = editThenReload(props.editMap, () => ask(true));
-  if (state.kind === 'loading') return <View testID="mapa-cargando" className="flex-1 bg-surface-variant" />;
+  if (state.kind === 'loading') return <View className="flex-1"><MapLoading /></View>;
   if (state.kind === 'failed') {
     return (
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={BODY}>

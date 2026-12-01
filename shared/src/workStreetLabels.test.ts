@@ -203,9 +203,15 @@ describe('the line a label sits on', () => {
     expect(labelLineOf([NE, JOG, P, SW])).toEqual([NE, JOG, SW]);
   });
 
-  it('keeps a real bend', () => {
-    const bend = [{ lng: -77, lat: -12 }, { lng: -76.999, lat: -12 }, { lng: -76.999, lat: -11.999 }];
+  it('keeps a gentle bend', () => {
+    const bend = [{ lng: -77, lat: -12 }, { lng: -76.999, lat: -12 }, { lng: -76.998, lat: -11.9998 }];
     expect(labelLineOf(bend)).toEqual(bend);
+  });
+
+  // APK 01/12: a label at the middle of a sharp turn breaks MapLibre's angle limit and is dropped.
+  it('sits on the longest run between sharp turns', () => {
+    const corner = [{ lng: -77, lat: -12 }, { lng: -76.999, lat: -12 }, { lng: -76.999, lat: -11.998 }];
+    expect(labelLineOf(corner)).toEqual([{ lng: -76.999, lat: -12 }, { lng: -76.999, lat: -11.998 }]);
   });
 
   it('the labeled lines carry that smooth line, the drawn line keeps every point', () => {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import maplibregl from 'maplibre-gl/dist/maplibre-gl-csp';
-import { basemapOverrides, DARK_MAP_PALETTE, LIGHT_MAP_PALETTE, mapScaleLabel, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, STREET_LABEL_FILTER, STREET_LABEL_LAYOUT, STREET_LABEL_MIN_ZOOM, STREET_LABEL_PAINT, STREET_LABEL_SOURCE_BUFFER, STREET_NUMBER_CIRCLE_PAINT, STREET_NUMBER_TEXT_LAYOUT, STREET_NUMBER_TEXT_PAINT, stationMarkCollection, streetNamesOf, workMapCollection, type StationMark, type WorkMapLine } from '@lilachat/shared';
+import { basemapOverrides, DARK_MAP_PALETTE, LIGHT_MAP_PALETTE, mapScaleLabel, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, STREET_LABEL_FILTER, STREET_LABEL_LAYOUT, STREET_LABEL_MIN_ZOOM, STREET_LABEL_PAINT, STREET_LABEL_SOURCE_BUFFER, STREET_NUMBER_CIRCLE_PAINT, STREET_NUMBER_TEXT_LAYOUT, STREET_NUMBER_TEXT_PAINT, stationMarkCollection, streetNameCollection, streetNamesOf, workMapCollection, type StationMark, type WorkMapLine } from '@lilachat/shared';
 
 export const NAMES = 'work-map-names';
 export const NUMBERS = 'work-map-numbers';
@@ -65,7 +65,7 @@ export function useStreetLabels(map: maplibregl.Map | null, ready: boolean, inpu
   const { bare, stretches, numbers } = input;
   const named = useMemo(() => streetNamesOf(bare, stretches), [bare, stretches]);
   useEffect(() => {
-    if (ready && map) setSource(map, NAMES, workMapCollection(named.lines));
+    if (ready && map) setSource(map, NAMES, streetNameCollection(named.lines));
   }, [map, ready, named]);
   useEffect(() => {
     if (ready && map) setSource(map, NUMBERS, stationMarkCollection(numbers ?? []));

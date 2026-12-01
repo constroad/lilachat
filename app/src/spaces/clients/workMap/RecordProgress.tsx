@@ -20,7 +20,7 @@ const STREET_ONLY = { workId: null, fromM: 0, toM: 0 };
 /** The side panel beside the map on a tablet or a phone turned sideways. */
 const SIDE_WIDTH = 380;
 /** On a phone the map keeps most of the height (José 28/11): the foot scrolls past this share. */
-const FOOT_MAX_SHARE = 0.4;
+const FOOT_MAX_SHARE = 0.45;
 const OUTLINE_BUTTON = 'h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-outline/25 bg-surface';
 /** A secondary action is a 56 dp outlined button, never a text link (field rule, José 01/12). */
 const SECONDARY_BUTTON = 'h-14 flex-row items-center justify-center gap-2 rounded-xl border border-outline/25 bg-surface';

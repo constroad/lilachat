@@ -70,9 +70,12 @@ export function streetLabelSizeAt(zoom: number): number {
   return fromSize + share * (toSize - fromSize);
 }
 
-/** MapLibre lays a tile's labels out at the tile's zoom, with the text size of the next zoom. */
+/** Screen pixels the text takes along its line in a tile of `zoom`: MapLibre lays it out with the next zoom's size. */
+export const labelWidthPx = (text: string, zoom: number): number => text.length * LABEL_EM_PER_CHAR * streetLabelSizeAt(zoom + 1);
+
+/** The text fits along a line of `lineLengthM` in a tile of `zoom`. */
 export const labelFitsAt = (text: string, lineLengthM: number, latitude: number, zoom: number): boolean =>
-  text.length * LABEL_EM_PER_CHAR * streetLabelSizeAt(zoom + 1) <= (LABEL_FIT_SHARE * lineLengthM) / metersPerPixel(zoom, latitude);
+  labelWidthPx(text, zoom) <= (LABEL_FIT_SHARE * lineLengthM) / metersPerPixel(zoom, latitude);
 
 /** `label14`…`label18`: the longest text that fits along the line at each zoom, or '' (no label there). */
 export function streetLabelsByZoom(label: StreetLabel, coordinates: ReadonlyArray<readonly [number, number]>): Record<string, string> {

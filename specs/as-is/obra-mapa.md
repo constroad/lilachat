@@ -485,7 +485,7 @@ Motores puros, con test, usados por web y APK:
   15 px, «Cambiar» siempre entero; la pista pasa a la barra de arriba en `on-surface-variant` (sin
   franja clara en oscuro); botones de contorno 44 dp; «Tomar foto y registrar» 52 dp en
   `bg-primary` / `on-primary`; «Registrar sin foto» y la nota más chicos; el pie llega a 40 % del
-  alto en el teléfono y el resto es mapa; el punto de la capa lleva borde (un color casi negro como
+  alto en el teléfono (45 % desde el 01/12) y el resto es mapa; el punto de la capa lleva borde (un color casi negro como
   #111827 se ve en oscuro). Candado `app/src/test/scrollLeavesRoomForMap.test.ts`: todo ScrollView
   horizontal junto a un hermano `flex-1`, o raíz de un componente, declara `flexGrow: 0` (se añadió
   a `LayerChips`, `MapDays`, `ObservationParts` y `ReportItemsView`). Verificado en el emulador: la
@@ -830,8 +830,23 @@ Motores puros, con test, usados por web y APK:
   - **Mapa cargando:** esqueleto que respira (APK `MapLoading` con `Animated`, web `animate-pulse`) con
     «Cargando mapa…» en 12 px (`MAP_LOADING_TEXT`). Sin spinner.
   - **«PACHACÁMAC» en oscuro:** `placeLabel` `hsl(216, 14%, 70%)` y espaciado 0,08 em, como los nombres de calle.
-  - Verificado: tests de shared, web y APK, tsc de APK y web, y el arnés gl-js. El dispositivo: ver la ronda
-    del OTA en el informe de la sesión.
+  - **Segunda vuelta tras el OTA fcd06aa2 (b5026872), en el dispositivo:** Las Flores ya tenía nombre; Jr. Los
+    Naranjos (diagonal) seguía sin él y «Jr. Lima» elegida le quitaba el suyo a Jr. Los Pinos (se cruzan en sus
+    mitades). Dos arreglos en shared:
+    - `streetNameCollection` (`shared/src/streetLabelPlacement.ts`) arma la fuente de nombres: por cada zoom,
+      en el orden de MapLibre (calles de trabajo antes que las del área), cada calle toma el texto más largo
+      que cabe y no toca ningún nombre ya puesto (cada etiqueta es su tramo de texto más la mitad de su alto y
+      2 px de relleno), a la mitad de la línea o, si no, a la mitad del pedazo más largo entre sus cruces con
+      otras calles con nombre. Una calle puede salir en dos features (línea entera y un pedazo), cada uno con el
+      texto solo en los zooms en que lo lleva.
+    - `labelLineOf` deja la etiqueta en el tramo más largo sin giros de más de 25° (`LABEL_TURN_DEG`): un giro
+      fuerte a la mitad rompía el límite de ángulo de MapLibre (30°) y la etiqueta no salía. Una calle en L
+      lleva el nombre en su lado más largo.
+  - El pie de «Registrar avance» llega a 45 % del alto (antes 40 %): con el margen del sistema fuera del scroll,
+    «Registrar sin foto» quedaba cortado por el borde del scroll.
+  - El panel del mapa mientras lee los datos de Portal (`ServiceMapPanel`) usa el mismo esqueleto `MapLoading`.
+  - Verificado: tests de shared, web y APK, tsc de APK y web, el arnés gl-js y el dispositivo (ver el informe de
+    la sesión).
 
 ## 5. Diseños de Stitch relacionados
 

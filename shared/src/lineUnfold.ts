@@ -76,5 +76,22 @@ export function labelLineOf(points: readonly WorkMapPoint[]): WorkMapPoint[] {
   for (const point of unfolded.slice(1, -1)) if (lengthOfLine([kept.at(-1)!, point]) >= LABEL_JOG_M) kept.push(point);
   const last = unfolded.at(-1)!;
   if (kept.length > 1 && lengthOfLine([kept.at(-1)!, last]) < LABEL_JOG_M) kept.pop();
-  return [...kept, last];
+  return longestStraightRun([...kept, last]);
+}
+
+/** A turn sharper than this inside a label breaks MapLibre's angle limit (30 degrees) and drops it. */
+const LABEL_TURN_DEG = 25;
+
+/**
+ * The longest run of the line with no sharp turn (APK 01/12: a street saved folded at a softer angle, or
+ * an L-shaped one, had its sharp turn at the middle where the label goes, and had no name).
+ */
+function longestStraightRun(points: WorkMapPoint[]): WorkMapPoint[] {
+  const runs: WorkMapPoint[][] = [[points[0]!]];
+  points.slice(1).forEach((point, index) => {
+    runs.at(-1)!.push(point);
+    const next = points[index + 2];
+    if (next && turnAt(points[index]!, point, next) > LABEL_TURN_DEG) runs.push([point]);
+  });
+  return runs.reduce((best, run) => (lengthOfLine(run) > lengthOfLine(best) ? run : best));
 }

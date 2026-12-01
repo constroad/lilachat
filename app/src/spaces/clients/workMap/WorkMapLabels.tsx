@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { GeoJSONSource, Layer } from '@maplibre/maplibre-react-native';
-import { basemapOverrides, DARK_MAP_PALETTE, LIGHT_MAP_PALETTE, STREET_LABEL_FILTER, STREET_LABEL_LAYOUT, STREET_LABEL_MIN_ZOOM, STREET_LABEL_PAINT, STREET_LABEL_SOURCE_BUFFER, STREET_NUMBER_CIRCLE_PAINT, STREET_NUMBER_TEXT_LAYOUT, STREET_NUMBER_TEXT_PAINT, mapScaleLabel, stationMarkCollection, streetNamesOf, workMapCollection, type StationMark, type WorkMapLine } from '@lilachat/shared';
+import { basemapOverrides, DARK_MAP_PALETTE, LIGHT_MAP_PALETTE, STREET_LABEL_FILTER, STREET_LABEL_LAYOUT, STREET_LABEL_MIN_ZOOM, STREET_LABEL_PAINT, STREET_LABEL_SOURCE_BUFFER, STREET_NUMBER_CIRCLE_PAINT, STREET_NUMBER_TEXT_LAYOUT, STREET_NUMBER_TEXT_PAINT, mapScaleLabel, stationMarkCollection, streetNameCollection, streetNamesOf, type StationMark, type WorkMapLine } from '@lilachat/shared';
 import type { ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
 import type { NativeSyntheticEvent } from 'react-native';
 
@@ -13,9 +13,10 @@ const NO_MARKS: StationMark[] = [];
  * those streets is filtered out by `BasemapOverrideLayers`.
  */
 export function StreetNameLayers(props: { lines: WorkMapLine[]; numbers?: StationMark[] }) {
+  const names = useMemo(() => streetNameCollection(props.lines), [props.lines]);
   return (
     <>
-      <GeoJSONSource id="work-map-names" data={workMapCollection(props.lines)} buffer={STREET_LABEL_SOURCE_BUFFER}>
+      <GeoJSONSource id="work-map-names" data={names} buffer={STREET_LABEL_SOURCE_BUFFER}>
         <Layer id="work-map-street-name" type="symbol" minzoom={STREET_LABEL_MIN_ZOOM} filter={STREET_LABEL_FILTER as never} layout={STREET_LABEL_LAYOUT as never} paint={STREET_LABEL_PAINT as never} />
       </GeoJSONSource>
       <GeoJSONSource id="work-map-numbers" data={stationMarkCollection(props.numbers ?? NO_MARKS)}>

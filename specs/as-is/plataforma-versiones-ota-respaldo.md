@@ -62,8 +62,9 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 
 - **OTA silenciosa** (`app/src/updates/`): `SilentUpdateHost.tsx` +
   `useActualizacionSilenciosa.ts`. Revisa al abrir, al volver y cada 30 min (5 min entre
-  revisiones). **Aplica** solo al volver tras ≥ 10 min fuera, sin llamada y sin cola de
-  envío (`applyPolicy.ts`). Nunca recarga en fondo.
+  revisiones). **Aplica** solo al volver tras ≥ 2 min fuera, sin llamada y sin cola de
+  envío (`applyPolicy.ts`). Nunca recarga en fondo. Hasta el 01/12 eran 10 min: la gente
+  seguía días con el código viejo porque no salía tanto ni tocaba «Reiniciar» (José 01/12).
   - `UpdatePromptHost.tsx` + `updatePrompt.ts` (José 28/11): una píldora bajo la cabecera,
     sobre cualquier pantalla (canales de Espacios incluidos), montada en
     `NavegacionDeSesion`. Con una OTA ya bajada dice «Hay una actualización · Reiniciar»

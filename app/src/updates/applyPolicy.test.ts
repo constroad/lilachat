@@ -11,18 +11,26 @@ const idleReturn: ApplyContext = {
 };
 
 describe('shouldApplyUpdateNow (OTA applies only when nobody is using the app)', () => {
-  it('applies a downloaded update when the app comes back after at least 10 minutes away and nothing is in flight', () => {
+  it('applies a downloaded update when the app comes back after at least 2 minutes away and nothing is in flight', () => {
     // Act
     const decision = shouldApplyUpdateNow(idleReturn);
     // Assert
     expect(decision).toBe('apply');
   });
 
+  it('two minutes away is enough (José 01/12: people never restarted by hand, 10 minutes was too long)', () => {
+    // Arrange
+    const twoMinutes = 2 * 60_000;
+    // Act & Assert
+    expect(shouldApplyUpdateNow({ ...idleReturn, backgroundMs: twoMinutes })).toBe('apply');
+    expect(shouldApplyUpdateNow({ ...idleReturn, backgroundMs: twoMinutes - 1 })).toBe('short-absence');
+  });
+
   it('keeps waiting when there is no downloaded update', () => {
     expect(shouldApplyUpdateNow({ ...idleReturn, updatePending: false })).toBe('no-update');
   });
 
-  it('keeps waiting when the person was away less than 10 minutes (a quick glance at another app)', () => {
+  it('keeps waiting when the person was away less than 2 minutes (a quick glance at another app)', () => {
     expect(shouldApplyUpdateNow({ ...idleReturn, backgroundMs: MIN_BACKGROUND_BEFORE_APPLY_MS - 1 })).toBe('short-absence');
   });
 

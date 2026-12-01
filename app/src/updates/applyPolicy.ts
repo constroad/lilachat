@@ -4,7 +4,11 @@
  * it drops what is on screen. So it happens only when the app comes back to
  * the foreground after a real absence and nothing is in flight.
  */
-export const MIN_BACKGROUND_BEFORE_APPLY_MS = 10 * 60_000;
+/**
+ * Two minutes away (José 01/12): with 10, people kept old code for days because they never
+ * left the app that long nor tapped «Reiniciar». Two still spares a quick glance at another app.
+ */
+export const MIN_BACKGROUND_BEFORE_APPLY_MS = 2 * 60_000;
 /** How often the quiet check runs while the app is in use. */
 export const CHECK_EVERY_MS = 30 * 60_000;
 /** Coming back to the app checks too, but never twice within this gap. */

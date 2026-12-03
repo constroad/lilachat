@@ -97,8 +97,8 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
   useEffect(() => {
     if (fase !== 'activa' && fase !== 'llamando') setMinimized(false);
   }, [fase]);
-  // José 13/11: leaving the app in a video call shrinks it to Android's small window.
-  const pipWanted = wantsPip(llamada.state, llamada.video);
+  // José 13/11: leaving the app in a video call shrinks it to Android's small window; minimized, never (02/12).
+  const pipWanted = wantsPip(llamada.state, llamada.video, minimized);
   useEffect(() => {
     llamadaNativa.pipArm(pipWanted);
     return () => llamadaNativa.pipArm(false);

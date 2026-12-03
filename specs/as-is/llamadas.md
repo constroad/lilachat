@@ -96,6 +96,18 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
 - **Ventana chica (PiP, APK 0.1.183):** una videollamada se achica al salir de la app
   (`pip.ts`, `Pip.kt`, plugin `withCallPictureInPicture`). Se dibuja `PipCallView`. El
   servicio «Llamada en curso» pasa a `microphone|camera` en video.
+- **Minimizada, la videollamada no se achica (José 02/12).** «Cambio de pantalla para ver un
+  archivo para enviar o leer un mensaje y se corta la llamada». En el emulador (Android 15,
+  0.1.193) ninguna llamada de voz ni de video se cortó al minimizar, leer el chat, abrir el
+  selector de documentos o de fotos, ni al salir a otra app. Lo que sí se probó en video:
+  el selector que abre la propia app dispara `onUserLeaveHint`, Android achicaba TODA la app
+  (con el chat, no `PipCallView`) y al cerrar el selector la mandaba atrás (`TO_BACK`). La
+  llamada seguía, escondida: parecía cortada. Ahora `wantsPip(state, video, minimized)` solo
+  arma la ventana chica con la pantalla de la llamada al frente. Solo JS: va por OTA.
+  - **Sin reproducir en voz:** queda medir en el teléfono de José con `adb logcat`. En la
+    prueba, otro teléfono de la cuenta contestó, quedó mudo y no respondió al reinicio de
+    ICE; la web se rindió a los 60 s (`desconectada`). Apunta a un teléfono que congela la
+    app de fondo, sin prueba.
 - **La pantalla no se apaga en ninguna llamada, de voz o de video (José 01/12).** «Mi teléfono
   está a 15 segundos, se bloquea la pantalla y se cuelga la llamada». La videollamada ya la
   sostenía desde el 04/11; la de voz no. `callHoldsScreen(state)` vale de «llamando» a
@@ -215,6 +227,7 @@ depende de Portal ni de Inframaq.
   web, relevo en el server; `PARTIAL_WAKE_LOCK` del servicio de llamada en una rama para el APK siguiente. Sin probar
   entre dos teléfonos.
 - **01/12** La llamada de voz también mantiene la pantalla encendida (OTA y web).
+- **02/12** Minimizada, la videollamada ya no se achica al abrir un selector o un archivo (OTA).
 
 ## 5. Diseños de Stitch relacionados
 

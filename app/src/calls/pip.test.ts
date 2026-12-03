@@ -4,10 +4,15 @@ import { isPipWindow, wantsPip } from './pip';
 // José 13/11: «al cambiar de ventana se cuelga la videollamada; debería minimizarse como WhatsApp».
 describe('picture in picture of a call', () => {
   it('only an answered video call goes to the small window when the app is left', () => {
-    expect(wantsPip({ fase: 'activa', desde: 1, entrante: true, conectadaEn: 2 }, true)).toBe(true);
-    expect(wantsPip({ fase: 'activa', desde: 1, entrante: true, conectadaEn: 2 }, false)).toBe(false);
-    expect(wantsPip({ fase: 'llamando', desde: 1, entrante: false }, true)).toBe(false);
-    expect(wantsPip(null, true)).toBe(false);
+    expect(wantsPip({ fase: 'activa', desde: 1, entrante: true, conectadaEn: 2 }, true, false)).toBe(true);
+    expect(wantsPip({ fase: 'activa', desde: 1, entrante: true, conectadaEn: 2 }, false, false)).toBe(false);
+    expect(wantsPip({ fase: 'llamando', desde: 1, entrante: false }, true, false)).toBe(false);
+    expect(wantsPip(null, true, false)).toBe(false);
+  });
+
+  // José 02/12: a file picker opened from the call's chat shrank the app and hid the call.
+  it('a minimized call never goes to the small window, so a picker or viewer opened from a chat does not hide it', () => {
+    expect(wantsPip({ fase: 'activa', desde: 1, entrante: true, conectadaEn: 2 }, true, true)).toBe(false);
   });
 
   it('the small window is the one far narrower than a phone', () => {

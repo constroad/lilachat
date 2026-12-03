@@ -116,6 +116,11 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
   sigue en pantalla y el teléfono no la duerme; la de voz quedaba de fondo y en su teléfono se
   cortaba al abrir otra app. `wantsPip(state, minimized)`: toda llamada contestada con su
   pantalla al frente. `PipCallView` dibuja, en voz, el nombre y el reloj.
+- **La ventanita se ve entera (03/12).** En su teléfono la llamada aguantó al abrir otra app,
+  pero la ventanita mostraba un recorte de la app («Dispositivos», o la esquina de la pantalla de
+  llamada). `useWindowDimensions` no se achica en la ventanita: RN dibuja la vista chica pero sigue
+  informando el tamaño del teléfono, así que `PipCallView` nunca salía. Ahora el proveedor mide
+  su propia vista (`onLayout` de una capa invisible) y con eso decide `isPipWindow`.
 - **La pantalla no se apaga en ninguna llamada, de voz o de video (José 01/12).** «Mi teléfono
   está a 15 segundos, se bloquea la pantalla y se cuelga la llamada». La videollamada ya la
   sostenía desde el 04/11; la de voz no. `callHoldsScreen(state)` vale de «llamando» a

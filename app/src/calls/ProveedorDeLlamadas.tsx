@@ -15,7 +15,7 @@ import { createNoticeTapInbox } from './noticeTaps';
 import { llamadaNativa } from '../../modules/llamada-entrante/src';
 import { BASE_URL } from '../api/client';
 import { groupCallBanner, type GroupCallRoom } from '@lilachat/shared';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Users } from 'lucide-react-native';
 import { useColores } from '../ui/tema';
 import { useGroupCall } from './group/useGroupCall';
@@ -103,8 +103,14 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
     llamadaNativa.pipArm(pipWanted);
     return () => llamadaNativa.pipArm(false);
   }, [pipWanted]);
-  const screenSize = useWindowDimensions();
-  const inPip = pipWanted && isPipWindow(screenSize.width, screenSize.height);
+  // The app's own measured size, not useWindowDimensions: in the small window RN lays the view out
+  // small but keeps the phone's window size, so the small-window view never showed (José 03/12).
+  const [rootSize, setRootSize] = useState({ width: 0, height: 0 });
+  const onRootLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setRootSize((before) => (before.width === width && before.height === height ? before : { width, height }));
+  }, []);
+  const inPip = pipWanted && isPipWindow(rootSize.width, rootSize.height);
   const chatDeLaLlamada = llamada.chatId;
   const sendMessage = useMemo(
     () => (onOpenChat && chatDeLaLlamada ? () => { setMinimized(true); onOpenChat(chatDeLaLlamada); } : undefined),
@@ -125,6 +131,7 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
   return (
     <LlamadasContext.Provider value={valor}>
       {children}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={onRootLayout} />
       {group.ring && !llamada.state && !inGroupCall ? (
         <GroupRingCard ring={group.ring} chatName={ringChatName} onIgnore={group.ignoreRing} onJoin={() => void group.join(group.ring!.chatId, ringChatName || 'Grupo', group.ring!.video)} />
       ) : null}

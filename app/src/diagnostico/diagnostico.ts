@@ -2,7 +2,19 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
-import { agregar, entradaDeError, esEntrada, MAX_ENTRADAS, tocaEnviar, type EntradaDiagnostico } from './motor';
+import {
+  agregar,
+  backgroundMsAt,
+  enterBackground,
+  enterForeground,
+  entradaDeError,
+  esEntrada,
+  honestDuration,
+  ledgerAtStart,
+  MAX_ENTRADAS,
+  tocaEnviar,
+  type EntradaDiagnostico,
+} from './motor';
 
 /**
  * Diagnóstico a LilaStore (rn-app-loop §10; patrón de Lilafotos): errores y
@@ -160,7 +172,8 @@ export function instalarDetectorDeTrabas(): void {
     const ahora = Date.now();
     const atraso = ahora - esperado;
     esperado = ahora + TIC_MS;
-    if (atraso > TRABA_MS) {
+    // A tick hours late is a sleep the AppState did not report, not a stall (03/12).
+    if (atraso > TRABA_MS && honestDuration({ ms: atraso, backgroundMs: 0 }) !== null) {
       trabas += 1;
       peor = Math.max(peor, atraso);
     }
@@ -208,25 +221,47 @@ export function instalarEnvioAutomatico(): void {
 /** Cuándo arrancó el proceso: la base de «arranque hasta la lista». */
 export const inicioDelProceso = Date.now();
 
-const cronometros = new Map<string, number>();
+/** Background time since the process started: a stopwatch that spans it is not reported (03/12). */
+let background = ledgerAtStart(AppState.currentState ?? '', inicioDelProceso);
+AppState.addEventListener('change', (estado) => {
+  background = estado === 'active' ? enterForeground(background, Date.now()) : enterBackground(background, Date.now());
+});
+
+/** Reports `ms` only if it was spent in front and is plausible; says whether it did. */
+function registrarSiEsHonesto(op: string, ms: number, backgroundMs: number, extra?: Record<string, number>): boolean {
+  const honest = honestDuration({ ms, backgroundMs });
+  if (honest === null) return false;
+  void registrarPerf(op, honest, extra);
+  return true;
+}
+
+/** Time since the process started, if it was spent in front: `false` when it was not reported. */
+export function registrarDesdeElArranque(op: string, extra?: Record<string, number>): boolean {
+  const now = Date.now();
+  return registrarSiEsHonesto(op, now - inicioDelProceso, backgroundMsAt(background, now), extra);
+}
+
+const cronometros = new Map<string, { startedAt: number; backgroundAtStart: number }>();
 const medidasUnicas = new Set<string>();
 
 /** Arranca un cronómetro que termina en otra pantalla (tocar un chat → verlo). */
 export function iniciarCronometro(nombre: string): void {
-  cronometros.set(nombre, Date.now());
+  const now = Date.now();
+  cronometros.set(nombre, { startedAt: now, backgroundAtStart: backgroundMsAt(background, now) });
 }
 
-/** Lo cierra y anota el tiempo. Sin un inicio pendiente no anota nada. */
+/** Lo cierra y anota el tiempo. Sin un inicio pendiente, o con un viaje al fondo en medio, no anota nada. */
 export function terminarCronometro(nombre: string, extra?: Record<string, number>): void {
   const inicio = cronometros.get(nombre);
   if (inicio === undefined) return;
   cronometros.delete(nombre);
-  void registrarPerf(nombre, Date.now() - inicio, extra);
+  const now = Date.now();
+  registrarSiEsHonesto(nombre, now - inicio.startedAt, backgroundMsAt(background, now) - inicio.backgroundAtStart, extra);
 }
 
-/** Una medida que vale una sola vez por proceso (el arranque). */
-export function medirUnaVez(nombre: string, desde: number, extra?: Record<string, number>): void {
+/** Una medida desde el arranque que vale una sola vez por proceso. */
+export function medirUnaVez(nombre: string, extra?: Record<string, number>): void {
   if (medidasUnicas.has(nombre)) return;
   medidasUnicas.add(nombre);
-  void registrarPerf(nombre, Date.now() - desde, extra);
+  registrarDesdeElArranque(nombre, extra);
 }

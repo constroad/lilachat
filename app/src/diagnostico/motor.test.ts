@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { agregar, entradaDeError, esEntrada, MAX_ENTRADAS, tocaEnviar, type EntradaDiagnostico } from './motor';
+import {
+  agregar,
+  BACKGROUND_GRACE_MS,
+  backgroundMsAt,
+  enterBackground,
+  enterForeground,
+  entradaDeError,
+  esEntrada,
+  honestDuration,
+  ledgerAtStart,
+  MAX_ENTRADAS,
+  MAX_STOPWATCH_MS,
+  tocaEnviar,
+  type EntradaDiagnostico,
+} from './motor';
 
 const perf = (op: string, cuando = 1): EntradaDiagnostico => ({ tipo: 'perf', cuando, op, ms: 10 });
 
@@ -88,5 +102,81 @@ describe('tocaEnviar', () => {
 
   it('antes del minuto desde el último: no (alternar de app no spamea)', () => {
     expect(tocaEnviar({ ahora: 30_000, ultimoEnvio: 0, cantidad: 3 })).toBe(false);
+  });
+});
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * LilaStore, 03/12: `aviso-montado` up to ~18 h, `arranque-a-lista` ~16 h and `hilo-js` ~1 h, with sane
+ * medians. Those clocks ran across hours in the background (a process started by a push or kept
+ * alive by the service) or across a sleep: they are not how long anything took.
+ */
+describe('background ledger', () => {
+  it('a process started in front has no background time', () => {
+    // Arrange
+    const ledger = ledgerAtStart('active', 1_000);
+    // Act
+    const background = backgroundMsAt(ledger, 1_000 + HOUR_MS);
+    // Assert
+    expect(background).toBe(0);
+  });
+
+  it('a process started in the background counts from its start until it comes to the front', () => {
+    // Arrange
+    const ledger = ledgerAtStart('background', 1_000);
+    // Act
+    const inFront = enterForeground(ledger, 1_000 + HOUR_MS);
+    // Assert
+    expect(backgroundMsAt(ledger, 1_000 + 500)).toBe(500);
+    expect(backgroundMsAt(inFront, 1_000 + 2 * HOUR_MS)).toBe(HOUR_MS);
+  });
+
+  it('adds every trip to the background, the one under way included', () => {
+    // Arrange
+    let ledger = ledgerAtStart('active', 0);
+    // Act
+    ledger = enterBackground(ledger, 100);
+    ledger = enterForeground(ledger, 400);
+    ledger = enterBackground(ledger, 1_000);
+    // Assert
+    expect(backgroundMsAt(ledger, 1_200)).toBe(500);
+  });
+
+  it('a repeated event does not count twice nor reset the trip under way', () => {
+    // Arrange
+    let ledger = ledgerAtStart('active', 0);
+    // Act
+    ledger = enterBackground(ledger, 100);
+    ledger = enterBackground(ledger, 300);
+    ledger = enterForeground(ledger, 400);
+    ledger = enterForeground(ledger, 900);
+    // Assert
+    expect(backgroundMsAt(ledger, 1_000)).toBe(300);
+  });
+});
+
+describe('honestDuration', () => {
+  it('a measurement wholly in front is reported as it is', () => {
+    expect(honestDuration({ ms: 647, backgroundMs: 0 })).toBe(647);
+  });
+
+  it('one that spanned a trip to the background is discarded', () => {
+    expect(honestDuration({ ms: 65_921_194, backgroundMs: 65_900_000 })).toBeNull();
+    expect(honestDuration({ ms: 3_000, backgroundMs: BACKGROUND_GRACE_MS + 1 })).toBeNull();
+  });
+
+  it('the late first «active» of a cold start is tolerated', () => {
+    expect(honestDuration({ ms: 1_200, backgroundMs: 800 })).toBe(1_200);
+    expect(honestDuration({ ms: 4_000, backgroundMs: BACKGROUND_GRACE_MS })).toBe(4_000);
+  });
+
+  it('one past the cap is discarded even with no background seen (a sleep with no AppState change)', () => {
+    expect(honestDuration({ ms: 3_805_535, backgroundMs: 0 })).toBeNull();
+    expect(honestDuration({ ms: MAX_STOPWATCH_MS, backgroundMs: 0 })).toBe(MAX_STOPWATCH_MS);
+  });
+
+  it('a clock that went back is discarded', () => {
+    expect(honestDuration({ ms: -5, backgroundMs: 0 })).toBeNull();
   });
 });

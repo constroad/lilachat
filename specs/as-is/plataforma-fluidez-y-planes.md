@@ -25,6 +25,14 @@ Y la herramienta que los mide: Ajustes › Diagnóstico.
   caídos por interacción, en el hilo JS (rAF) y en el de UI (Reanimated). Ventanas:
   abrir chat, teclado abrir/cerrar, abrir foto, abrir hoja, enviar. Cada paso con nombre.
 - `diagnostico/ScreenMetricsLine.tsx` (13/11): mide la pantalla.
+- **Cronómetros honestos (03/12)** (`motor.ts › honestDuration` + `diagnostico.ts`): LilaStore
+  mostraba `aviso-montado` de hasta ~18 h, `arranque-a-lista` de ~16 h e `hilo-js` de ~1 h con
+  medianas sanas. Medían desde `inicioDelProceso`, y el proceso puede nacer en el fondo (push,
+  tarea de la cola, servicio) o vivir días ahí; `hilo-js` veía un tic tardío tras un sueño sin
+  cambio de AppState. Ahora un libro de tiempo en el fondo (`BackgroundLedger`) descarta la medida
+  que pasó más de 10 s en el fondo, y toda medida de más de 60 s (`MAX_STOPWATCH_MS`). Aplica a
+  `arranque-a-lista` (`medirUnaVez`), `abrir-chat` (cronómetro), `aviso-montado` e `hilo-js`.
+  `aviso-montado` descartado deja la marca `aviso-montado-tarde` con 0 ms: el remontaje sigue a la vista.
 - Corrección del 04/11: el medidor contaba cuadros normales como caídos. Las cifras de
   cuadros anteriores al 04/11 no valen; los milisegundos con nombre sí.
 

@@ -4,7 +4,7 @@ import type { ChatSummary } from '../api/client';
 import { buscarChat, lookupNoticeChat } from './buscarChat';
 import { noticeDestination, type EntryPoint, type NoticeDestination } from './destinoDeAviso';
 import { NoticeOpener, perfOfNoticeEvent } from './noticeOpener';
-import { inicioDelProceso, registrarPerf } from '../diagnostico/diagnostico';
+import { registrarDesdeElArranque, registrarPerf } from '../diagnostico/diagnostico';
 import { llamadaNativa } from '../../modules/llamada-entrante/src';
 import { subscribeOpenChatRequests } from './openChatRequest';
 import { setCurrentSpaceId } from '../spaces/currentSpace';
@@ -87,7 +87,8 @@ export function useAbrirDesdeAviso(params: {
     // conoce: el toque llega por el puente (en frío, como pendiente).
     // The extras of a tap (space, thread, message) are outside text: `noticeDestination` validates them.
     // Marks in Diagnostics (no ids): when this screen mounted (a second mark means it was torn down and rebuilt) and what it found waiting.
-    void registrarPerf('aviso-montado', Date.now() - inicioDelProceso);
+    // A mount the clock cannot time (after the background, or past the cap) is still a mark, with no duration (03/12).
+    if (!registrarDesdeElArranque('aviso-montado')) void registrarPerf('aviso-montado-tarde', 0);
     const coldStart = llamadaNativa.avisoPendiente();
     if (coldStart) {
       const destination = noticeDestination(coldStart);

@@ -22,7 +22,7 @@ import {
 import { conciliarCache } from './cacheDeChats';
 import { chatsEnMemoria, guardarChats, leerChatsGuardados } from './chatsGuardados';
 import { aplicarAcuseALista, aplicarBorradoALista, aplicarEdicionALista, aplicarMensajeALista, debeRecargarAlConectar, marcarLeido, puntoEnLinea, type AcuseEnVivo, type CambioDeMensaje, type CursoresEnVivo, type MensajeEnVivo } from '@lilachat/shared';
-import { inicioDelProceso, medirUnaVez } from '../diagnostico/diagnostico';
+import { medirUnaVez } from '../diagnostico/diagnostico';
 import { FlashList } from '@shopify/flash-list';
 import { useBorradores } from './borradores';
 import { FilaDeChat } from './FilaDeChat';
@@ -99,7 +99,7 @@ export function ChatListScreen({
   useEffect(() => {
     chatsRef.current = chats;
     // Línea base de FL0 (spec §45): del arranque del proceso a la lista con chats.
-    if (chats && chats.length > 0) medirUnaVez('arranque-a-lista', inicioDelProceso, { chats: chats.length });
+    if (chats && chats.length > 0) medirUnaVez('arranque-a-lista', { chats: chats.length });
   }, [chats]);
 
   useEffect(() => {

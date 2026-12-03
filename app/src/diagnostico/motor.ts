@@ -61,3 +61,39 @@ export function tocaEnviar(params: { ahora: number; ultimoEnvio: number; cantida
   if (params.cantidad === 0) return false;
   return params.ahora - params.ultimoEnvio >= MIN_ENTRE_ENVIOS_MS;
 }
+
+/**
+ * Longest a stopwatch can honestly run with the app in front. LilaStore, 03/12: `hilo-js` up to ~1 h
+ * and `arranque-a-lista` up to ~16 h, with sane medians. Past this the clock spanned a sleep or a
+ * process older than the screen, not a wait the person saw.
+ */
+export const MAX_STOPWATCH_MS = 60_000;
+/** Background time a measurement tolerates: a cold start may see its first «active» a moment late. */
+export const BACKGROUND_GRACE_MS = 10_000;
+
+/** Time this process spent in the background: what was added up, and since when it is there now. */
+export type BackgroundLedger = { totalMs: number; since: number | null };
+
+/** A process may start in the background (a push, the drain task, the service): that counts too. */
+export function ledgerAtStart(appState: string, startedAt: number): BackgroundLedger {
+  return { totalMs: 0, since: appState === 'active' ? null : startedAt };
+}
+
+export function enterBackground(ledger: BackgroundLedger, now: number): BackgroundLedger {
+  return ledger.since === null ? { ...ledger, since: now } : ledger;
+}
+
+export function enterForeground(ledger: BackgroundLedger, now: number): BackgroundLedger {
+  return ledger.since === null ? ledger : { totalMs: ledger.totalMs + Math.max(0, now - ledger.since), since: null };
+}
+
+/** All the background time up to `now`, the trip under way included. */
+export function backgroundMsAt(ledger: BackgroundLedger, now: number): number {
+  return ledger.totalMs + (ledger.since === null ? 0 : Math.max(0, now - ledger.since));
+}
+
+/** The duration worth reporting, or `null` when it spanned the background, passed the cap or went back in time. */
+export function honestDuration(params: { ms: number; backgroundMs: number }): number | null {
+  if (params.ms < 0 || params.ms > MAX_STOPWATCH_MS) return null;
+  return params.backgroundMs > BACKGROUND_GRACE_MS ? null : params.ms;
+}

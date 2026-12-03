@@ -111,6 +111,11 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
     desde el aviso) tampoco se cortó: servicio `microphone` en primer plano, proceso sin
     congelar. Si Android rechaza arrancar el servicio «Llamada en curso», el error ya no se
     traga: `llamadaNativa.enCurso` lo devuelve y sale como `call.service` en el diagnóstico.
+- **La llamada de voz también se achica a la ventana chica (José 02/12).** «Si lo corregiste en
+  video, ¿por qué no aplicas el mismo patrón?». Con la videollamada en la ventana chica la app
+  sigue en pantalla y el teléfono no la duerme; la de voz quedaba de fondo y en su teléfono se
+  cortaba al abrir otra app. `wantsPip(state, minimized)`: toda llamada contestada con su
+  pantalla al frente. `PipCallView` dibuja, en voz, el nombre y el reloj.
 - **La pantalla no se apaga en ninguna llamada, de voz o de video (José 01/12).** «Mi teléfono
   está a 15 segundos, se bloquea la pantalla y se cuelga la llamada». La videollamada ya la
   sostenía desde el 04/11; la de voz no. `callHoldsScreen(state)` vale de «llamando» a
@@ -231,6 +236,7 @@ depende de Portal ni de Inframaq.
   entre dos teléfonos.
 - **01/12** La llamada de voz también mantiene la pantalla encendida (OTA y web).
 - **02/12** Minimizada, la videollamada ya no se achica al abrir un selector o un archivo (OTA).
+- **02/12** La llamada de voz también pasa a la ventana chica al salir de la app (OTA).
 
 ## 5. Diseños de Stitch relacionados
 

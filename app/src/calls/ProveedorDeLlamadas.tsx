@@ -97,8 +97,8 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
   useEffect(() => {
     if (fase !== 'activa' && fase !== 'llamando') setMinimized(false);
   }, [fase]);
-  // José 13/11: leaving the app in a video call shrinks it to Android's small window; minimized, never (02/12).
-  const pipWanted = wantsPip(llamada.state, llamada.video, minimized);
+  // José 13/11: leaving the app in a call shrinks it to Android's small window; voice too and never minimized (02/12).
+  const pipWanted = wantsPip(llamada.state, minimized);
   useEffect(() => {
     llamadaNativa.pipArm(pipWanted);
     return () => llamadaNativa.pipArm(false);
@@ -130,7 +130,9 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
       ) : null}
       {inGroupCall && groupMinimized ? <GroupCallPill group={group} onRestore={() => setGroupMinimized(false)} /> : null}
       {inGroupCall && !groupMinimized ? <GroupCallScreen group={group} me={me} onMinimize={() => setGroupMinimized(true)} /> : null}
-      {inPip ? <PipCallView remote={llamada.remoteStream} local={llamada.localStream} /> : null}
+      {inPip && llamada.state ? (
+        <PipCallView video={llamada.video} remote={llamada.remoteStream} local={llamada.localStream} peerName={llamada.peerName} caption={<MinimizedCaption state={llamada.state} medios={llamada.medios} video={llamada.video} />} />
+      ) : null}
       {llamada.state && minimized && !inPip ? (
         <MinimizedCall state={llamada.state} medios={llamada.medios} video={llamada.video} peerName={llamada.peerName} onRestore={() => setMinimized(false)} />
       ) : null}
@@ -173,14 +175,23 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
   );
 }
 
-/** The pill of a minimized call, with its clock ticking (pending 106). */
-function MinimizedCall(props: { state: CallState; medios: EstadoDeMedios; video: boolean; peerName: string; onRestore: () => void }) {
+/** The call's caption with its clock ticking, once a second. */
+function useCallCaption(props: { state: CallState; medios: EstadoDeMedios; video: boolean }): string {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  return <CallPill peerName={props.peerName} caption={leyendaDeLlamada({ state: props.state, medios: props.medios, video: props.video, ahora: now })} onPress={props.onRestore} />;
+  return leyendaDeLlamada({ state: props.state, medios: props.medios, video: props.video, ahora: now });
+}
+
+function MinimizedCaption(props: { state: CallState; medios: EstadoDeMedios; video: boolean }) {
+  return <>{useCallCaption(props)}</>;
+}
+
+/** The pill of a minimized call, with its clock ticking (pending 106). */
+function MinimizedCall(props: { state: CallState; medios: EstadoDeMedios; video: boolean; peerName: string; onRestore: () => void }) {
+  return <CallPill peerName={props.peerName} caption={useCallCaption(props)} onPress={props.onRestore} />;
 }
 
 /** Over a group chat while its call goes on: who is in it, and «Unirse» (pending 56). */

@@ -5,7 +5,7 @@ import { avisarTarjeta, refrescarTodas } from '@lilachat/shared';
 import { io, type Socket } from 'socket.io-client';
 import { pausaDelSocket, queHacerConElSocket, type PausaDelSocket } from './servicioDeConexion';
 import { registrarError, registrarPerf } from '../diagnostico/diagnostico';
-import { rejectsSession } from '../auth/sessionRenewal';
+import { gateHandshake, OPEN_HANDSHAKE_GATE, rejectsSession, type HandshakeGate } from '../auth/sessionRenewal';
 import { createConnectErrorLog } from './connectErrorLog';
 import { answerAgendaRequest, answerFullAgendaRequest } from '../contacts/webAgendaRelay';
 import { listenPresence } from './presenceStore';
@@ -141,6 +141,22 @@ export function onSessionRejected(listener: () => void): () => void {
   return () => sessionRejectedListeners.delete(listener);
 }
 
+function notifySessionRejected(): void {
+  for (const listener of sessionRejectedListeners) listener();
+}
+
+/** The token the next handshake carries; an expired one waits for the renewal instead (03/12). */
+let currentToken = '';
+let handshakeGate: HandshakeGate = OPEN_HANDSHAKE_GATE;
+
+/** Opens the socket, unless its token is expired: then the renewal's `connectSocket` opens it. */
+function openWithCurrentToken(live: Socket): void {
+  const { decision, gate } = gateHandshake(handshakeGate, currentToken, Date.now());
+  handshakeGate = gate;
+  if (decision === 'connect') live.connect();
+  else if (decision === 'renew-first') notifySessionRejected();
+}
+
 const connectErrors = createConnectErrorLog((reason) => void registrarError(reason, 'socket'));
 
 /** The socket says its build too: `build` in its auth, read by the server's handshake check. */
@@ -150,6 +166,7 @@ function socketBuild(): { build?: string } {
 }
 
 export function connectSocket(token: string): Socket {
+  currentToken = token;
   const decision = queHacerConElSocket(socket);
   if (socket && decision !== 'crear') {
     // El arranque entra con el JWT guardado y el refresh trae uno nuevo: el
@@ -157,7 +174,7 @@ export function connectSocket(token: string): Socket {
     socket.auth = { token, ...socketBuild() };
     // Pausado: se reconecta el MISMO, con todos sus oyentes (FL8). Antes se
     // reemplazaba y las llamadas de la sesión quedaban escuchando el viejo.
-    if (decision === 'reconectar') socket.connect();
+    if (decision === 'reconectar') openWithCurrentToken(socket);
     return socket;
   }
   socket = io(BASE_URL, {
@@ -167,12 +184,14 @@ export function connectSocket(token: string): Socket {
     // que reconectar solo cuando vuelva.
     reconnection: true,
     reconnectionDelayMax: 30_000,
+    // Opened below, once the token is known to be alive.
+    autoConnect: false,
   });
   // Below LilaStore's minimum the server refuses the socket (backlog 32): the update hook checks at once.
   socket.on('connect_error', (error: Error) => {
     connectErrors.failed(error.message);
     if (error.message === 'update_required') reportStatus(UPDATE_REQUIRED_STATUS);
-    if (rejectsSession(error.message)) for (const listener of sessionRejectedListeners) listener();
+    if (rejectsSession(error.message)) notifySessionRejected();
   });
   socket.on('connect', () => {
     connectErrors.connected();
@@ -188,12 +207,15 @@ export function connectSocket(token: string): Socket {
   const current = socket;
   current.on('agenda.pedido', (request: { requestId?: unknown; phones?: unknown }) => void answerAgendaRequest(current, request));
   current.on('agenda.pedidoTodo', (request: { requestId?: unknown }) => void answerFullAgendaRequest(current, request));
+  openWithCurrentToken(current);
   return socket;
 }
 
 export function disconnectSocket(): void {
   socket?.disconnect();
   socket = null;
+  currentToken = '';
+  handshakeGate = OPEN_HANDSHAKE_GATE;
 }
 
 /**
@@ -215,7 +237,7 @@ export function pauseSocket(): void {
 
 export function resumeSocket(): void {
   aplicarPausa('reanudar');
-  if (socket && !socket.connected) socket.connect();
+  if (socket && !socket.connected) openWithCurrentToken(socket);
 }
 
 /**
@@ -227,7 +249,7 @@ export function resumeSocket(): void {
 export function reconnectNow(): void {
   if (!socket || socket.connected) return;
   socket.disconnect();
-  socket.connect();
+  openWithCurrentToken(socket);
 }
 
 /** En plena llamada la pausa espera (FL11): por el socket llega que el otro colgó. */

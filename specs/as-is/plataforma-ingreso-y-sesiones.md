@@ -75,6 +75,14 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
   - Renueva al volver a primer plano si pasaron 12 h.
   - Renueva al instante si el socket es rechazado (`unauthorized`).
   - Reintenta cada 30 s, nunca en bucle. Un 401 borra la sesión.
+  - **El socket no abre con un JWT vencido** (03/12, `gateHandshake` +
+    `socketClient.ts › openWithCurrentToken`). Antes el arranque con el JWT guardado y la
+    vuelta del fondo tras más de 24 h abrían el socket antes de que la renovación
+    respondiera: el server decía `unauthorized` (284 de ~1.000 errores de socket en
+    LilaStore, versionCode 181–194). Se curaba solo al llegar el JWT nuevo (mediana
+    1,6 s). Ahora el socket pide la renovación y espera; abre con el token nuevo.
+    Si el token renovado también parece vencido, el reloj del teléfono está adelantado:
+    desde ahí decide el server, como antes. Un token ilegible también lo decide el server.
 - **Dispositivos vinculados:** Ajustes › `DispositivosVinculadosAjuste.tsx` lista y
   revoca. `EscanerDeVinculacion.tsx` + `useEscanerDeVinculacion.ts` leen el QR de la web.
   Motor: `settings/vinculos.ts`. Máximo 4 vinculados (`MAXIMO_DE_VINCULADOS`).

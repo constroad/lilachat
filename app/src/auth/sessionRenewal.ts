@@ -40,6 +40,43 @@ export function rejectsSession(reason: string): boolean {
   return reason === SESSION_REJECTED;
 }
 
+const MS_PER_SECOND = 1000;
+const BASE64_BLOCK = 4;
+
+/** When the JWT expires, in ms (`exp` is in seconds); `null` when it cannot be read, and then the server decides. */
+export function tokenExpiresAt(token: string): number | null {
+  const payload = token.split('.')[1];
+  if (!payload) return null;
+  const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64.padEnd(Math.ceil(base64.length / BASE64_BLOCK) * BASE64_BLOCK, '=');
+  try {
+    const exp = (JSON.parse(atob(padded)) as { exp?: unknown }).exp;
+    return typeof exp === 'number' ? exp * MS_PER_SECOND : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The expired token already waiting for its renewal, and whether this phone's clock can judge expiry. */
+export type HandshakeGate = { held: string | null; clockTrusted: boolean };
+export const OPEN_HANDSHAKE_GATE: HandshakeGate = { held: null, clockTrusted: true };
+export type HandshakeDecision = 'connect' | 'renew-first' | 'wait-renewal';
+
+/**
+ * Whether the socket may open with `token` now. An expired token only earns «unauthorized» from the
+ * handshake (284 of ~1,000 socket errors, 03/12): the app opened with the stored JWT, or came back
+ * from the background, before the renewal answered. It now asks for the renewal and waits for it.
+ * A renewed token that also looks expired means the clock is ahead: from then on the server decides.
+ */
+export function gateHandshake(gate: HandshakeGate, token: string, now: number): { decision: HandshakeDecision; gate: HandshakeGate } {
+  if (!gate.clockTrusted) return { decision: 'connect', gate };
+  const expiresAt = tokenExpiresAt(token);
+  if (expiresAt === null || expiresAt > now) return { decision: 'connect', gate: OPEN_HANDSHAKE_GATE };
+  if (gate.held === token) return { decision: 'wait-renewal', gate };
+  if (gate.held !== null) return { decision: 'connect', gate: { held: null, clockTrusted: false } };
+  return { decision: 'renew-first', gate: { held: token, clockTrusted: true } };
+}
+
 function createRetryTimer({ setTimer, clearTimer }: Pick<RenewerOptions<unknown>, 'setTimer' | 'clearTimer'>) {
   let timer: Timer | null = null;
   const cancel = () => {

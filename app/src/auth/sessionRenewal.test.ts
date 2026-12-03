@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSessionRenewer, rejectsSession, RENEW_AFTER_MS, RENEW_RETRY_MS, renewalDue, type RenewalResult } from './sessionRenewal';
+import { createSessionRenewer, gateHandshake, OPEN_HANDSHAKE_GATE, rejectsSession, RENEW_AFTER_MS, RENEW_RETRY_MS, renewalDue, tokenExpiresAt, type RenewalResult } from './sessionRenewal';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -270,5 +270,89 @@ describe('createSessionRenewer', () => {
     await advance(RENEW_RETRY_MS);
     // Assert
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** A token shaped like the server's: only `exp` matters here, in seconds like `jsonwebtoken` writes it. */
+function tokenExpiringAt(expMs: number, salt = ''): string {
+  const payload = btoa(JSON.stringify({ userId: `u1${salt}`, exp: Math.floor(expMs / 1000) }))
+    .replace(/=+$/, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+  return `eyJhbGciOiJIUzI1NiJ9.${payload}.sig`;
+}
+
+describe('tokenExpiresAt', () => {
+  it('reads `exp` from an unpadded base64url payload, in ms', () => {
+    // Arrange
+    const token = tokenExpiringAt(1_800_000_000_000);
+    // Act
+    const expiresAt = tokenExpiresAt(token);
+    // Assert
+    expect(expiresAt).toBe(1_800_000_000_000);
+  });
+
+  it('a token it cannot read has no expiry: the server decides, as before', () => {
+    expect(tokenExpiresAt('')).toBeNull();
+    expect(tokenExpiresAt('not-a-jwt')).toBeNull();
+    expect(tokenExpiresAt('a.%%%.c')).toBeNull();
+    expect(tokenExpiresAt(`a.${btoa(JSON.stringify({ userId: 'u1' }))}.c`)).toBeNull();
+  });
+});
+
+describe('gateHandshake', () => {
+  const NOW = 1_800_000_000_000;
+
+  it('a live token opens the socket', () => {
+    // Arrange
+    const token = tokenExpiringAt(NOW + HOUR_MS);
+    // Act
+    const { decision } = gateHandshake(OPEN_HANDSHAKE_GATE, token, NOW);
+    // Assert
+    expect(decision).toBe('connect');
+  });
+
+  it('an expired token asks for the renewal instead of a handshake the server refuses («unauthorized», 03/12)', () => {
+    // Arrange
+    const expired = tokenExpiringAt(NOW - HOUR_MS);
+    // Act
+    const { decision } = gateHandshake(OPEN_HANDSHAKE_GATE, expired, NOW);
+    // Assert
+    expect(decision).toBe('renew-first');
+  });
+
+  it('the same expired token asks once: later opens wait for the renewal', () => {
+    // Arrange
+    const expired = tokenExpiringAt(NOW - HOUR_MS);
+    const first = gateHandshake(OPEN_HANDSHAKE_GATE, expired, NOW);
+    // Act
+    const second = gateHandshake(first.gate, expired, NOW + 1);
+    // Assert
+    expect(second.decision).toBe('wait-renewal');
+  });
+
+  it('the renewed token opens the socket and clears the wait', () => {
+    // Arrange
+    const held = gateHandshake(OPEN_HANDSHAKE_GATE, tokenExpiringAt(NOW - HOUR_MS), NOW);
+    // Act
+    const renewed = gateHandshake(held.gate, tokenExpiringAt(NOW + 24 * HOUR_MS), NOW);
+    // Assert
+    expect(renewed.decision).toBe('connect');
+    expect(renewed.gate).toEqual(OPEN_HANDSHAKE_GATE);
+  });
+
+  it('a token it cannot read opens the socket: the server decides', () => {
+    expect(gateHandshake(OPEN_HANDSHAKE_GATE, 'not-a-jwt', NOW).decision).toBe('connect');
+  });
+
+  it('a second token that also looks expired means a clock ahead: it opens, and the server decides from then on', () => {
+    // Arrange
+    const held = gateHandshake(OPEN_HANDSHAKE_GATE, tokenExpiringAt(NOW - 2 * HOUR_MS, 'a'), NOW);
+    // Act
+    const renewed = gateHandshake(held.gate, tokenExpiringAt(NOW - HOUR_MS, 'b'), NOW);
+    const later = gateHandshake(renewed.gate, tokenExpiringAt(NOW - HOUR_MS, 'c'), NOW);
+    // Assert
+    expect(renewed.decision).toBe('connect');
+    expect(later.decision).toBe('connect');
   });
 });

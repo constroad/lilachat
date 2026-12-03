@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backupNeedsEmail, birthdayDraftOf, birthdayFieldError, birthdayFromFields, birthdayLabel, canFinishProfile, profileGateAfter, profileGateNow, profileCompleteKey, normalizeEmail, profileMissing, validateBirthday } from './profile.js';
+import { backupNeedsEmail, birthdayDraftOf, birthdayFieldError, birthdayFromFields, birthdayLabel, canFinishProfile, profileGateAfter, profileGateNow, profileAnswerOnNewToken, profileCompleteKey, normalizeEmail, profileMissing, validateBirthday } from './profile.js';
 
 const NOW = new Date('2026-10-21T15:00:00Z');
 
@@ -86,6 +86,20 @@ describe('profile gate', () => {
     expect(profileGateAfter({ ok: true, profile: { ...profile, missing: [] } })).toEqual({ status: 'open' });
     expect(profileGateAfter({ ok: true })).toEqual({ status: 'open' });
     expect(profileGateAfter({ ok: false })).toEqual({ status: 'open' });
+  });
+
+  it('a renewed token keeps the same person\'s answer: re-asking never covers the app again (a call died under it, 02/12)', () => {
+    const open = { status: 'open' as const };
+    expect(profileAnswerOnNewToken({ answeredFor: 'u1', answer: open }, 'u1')).toEqual(open);
+    expect(profileAnswerOnNewToken({ answeredFor: 'u1', answer: { status: 'blocked', profile } }, 'u1')).toEqual({ status: 'blocked', profile });
+  });
+
+  it('another person, a sign-out or no answer yet starts from zero', () => {
+    const open = { status: 'open' as const };
+    expect(profileAnswerOnNewToken({ answeredFor: 'u1', answer: open }, 'u2')).toBeNull();
+    expect(profileAnswerOnNewToken({ answeredFor: 'u1', answer: open }, null)).toBeNull();
+    expect(profileAnswerOnNewToken({ answeredFor: null, answer: open }, 'u1')).toBeNull();
+    expect(profileAnswerOnNewToken({ answeredFor: 'u1', answer: null }, 'u1')).toBeNull();
   });
 
   it('remembered per person, not per device', () => {

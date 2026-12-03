@@ -106,6 +106,16 @@ export function profileGateNow(input: { answer: ProfileGateState | null; knownCo
   return input.knownComplete || input.offline || input.gaveUp ? { status: 'open' } : { status: 'checking' };
 }
 
+/**
+ * What the gate keeps when the session's token changes (José 02/12: an answered call dropped 2 s
+ * later). Renewing the token re-asks the server; for the SAME person the last answer stays until
+ * the new one arrives. Resetting it to «checking» covered the whole app with the loading screen and
+ * unmounted everything under it, the call included. Another person, or none, starts from zero. PURE.
+ */
+export function profileAnswerOnNewToken(previous: { answeredFor: string | null; answer: ProfileGateState | null }, userId: string | null): ProfileGateState | null {
+  return userId !== null && previous.answeredFor === userId ? previous.answer : null;
+}
+
 /** Only a server that says something is missing blocks; no answer, or an older server without `profile`, opens. */
 export function profileGateAfter(answer: { ok: true; profile?: MyProfile } | { ok: false }): ProfileGateState {
   return answer.ok && answer.profile?.missing?.length ? { status: 'blocked', profile: answer.profile } : { status: 'open' };

@@ -128,6 +128,18 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
   `useCallScreenHold` (`expo-keep-awake`, etiqueta `call`), web con `useScreenWakeLock.ts`.
   Sin sensor de proximidad: pegado a la oreja la pantalla sigue encendida. El arreglo de
   fondo es el `PARTIAL_WAKE_LOCK` nativo (rama `feat/call-cpu-wake-lock`, próximo APK).
+- **Renovar la sesión ya no corta una llamada contestada (03/12).** En el emulador (build de
+  desarrollo, sesión recién iniciada) contestar con «Contestar» del aviso cortó la llamada a los
+  2 s: el peer se cerró sin `call.end` y el otro quedó en «Reconectando…». Volver adelante renueva
+  el token (`renewIfDue`; tras arrancar, la primera vez siempre). Con el token nuevo,
+  `useProfileGate` volvía a «checking» si el teléfono no recordaba el perfil completo en memoria
+  (pasa en la primera sesión tras ingresar). `App.tsx` tapaba entonces todo con la pantalla de
+  carga y desmontaba la sesión, con `ProveedorDeLlamadas` adentro: su limpieza cerraba el peer.
+  Ahora un token renovado de la MISMA persona conserva la última respuesta del perfil mientras se
+  vuelve a preguntar (`profileAnswerOnNewToken`, `shared/src/profile.ts`). Solo JS: va por OTA.
+  Evidencia: tres registros de push en 11 s tras contestar (montaje de nuevo), no se reprodujo
+  con el perfil ya recordado. Un colgado de video que no llegó al otro (02/12) no se reprodujo
+  el 03/12 (tres colgados llegaron); sigue abierto.
 
 ### Grupales
 

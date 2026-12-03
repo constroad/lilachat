@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { PROFILE_CHECK_LIMIT_MS, profileCompleteKey, profileGateAfter, profileGateNow, type MyProfile, type ProfileGateState } from '@lilachat/shared';
+import { PROFILE_CHECK_LIMIT_MS, profileAnswerOnNewToken, profileCompleteKey, profileGateAfter, profileGateNow, type MyProfile, type ProfileGateState } from '@lilachat/shared';
 import { getProfile } from '../api/profileApi';
 
 function rememberComplete(userId: string, complete: boolean): void {
@@ -18,6 +18,8 @@ export function useProfileGate(jwt: string | null, userId: string | null): { che
   const [answer, setAnswer] = useState<ProfileGateState | null>(null);
   const [knownComplete, setKnownComplete] = useState<boolean | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
+  /** Whose the current answer is: a renewed token of the same person keeps it (02/12). */
+  const answeredFor = useRef<string | null>(null);
   useEffect(() => {
     setKnownComplete(null);
     if (!userId) return;
@@ -30,7 +32,7 @@ export function useProfileGate(jwt: string | null, userId: string | null): { che
     };
   }, [userId]);
   useEffect(() => {
-    setAnswer(null);
+    setAnswer((previous) => profileAnswerOnNewToken({ answeredFor: answeredFor.current, answer: previous }, userId));
     setGaveUp(false);
     if (!jwt || !userId) return;
     let alive = true;
@@ -38,6 +40,7 @@ export function useProfileGate(jwt: string | null, userId: string | null): { che
       if (!alive) return;
       // An answer without a profile (an older server) blocks nothing; a failure says nothing about the profile.
       const next = profileGateAfter(result.ok ? { ok: true, profile: result.data?.profile } : { ok: false });
+      answeredFor.current = userId;
       setAnswer(next);
       if (result.ok) rememberComplete(userId, next.status === 'open');
     });
@@ -48,6 +51,7 @@ export function useProfileGate(jwt: string | null, userId: string | null): { che
     };
   }, [jwt, userId]);
   const done = useCallback(() => {
+    answeredFor.current = userId;
     setAnswer({ status: 'open' });
     if (userId) rememberComplete(userId, true);
   }, [userId]);

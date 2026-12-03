@@ -1,19 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  agregar,
-  BACKGROUND_GRACE_MS,
-  backgroundMsAt,
-  enterBackground,
-  enterForeground,
-  entradaDeError,
-  esEntrada,
-  honestDuration,
-  ledgerAtStart,
-  MAX_ENTRADAS,
-  MAX_STOPWATCH_MS,
-  tocaEnviar,
-  type EntradaDiagnostico,
-} from './motor';
+import { agregar, entradaDeError, esEntrada, MAX_ENTRADAS, tocaEnviar, type EntradaDiagnostico } from './motor';
+import { BACKGROUND_GRACE_MS, backgroundMsAt, enterBackground, enterForeground, honestDuration, ledgerAtStart, MAX_STOPWATCH_MS } from './motor';
 
 const perf = (op: string, cuando = 1): EntradaDiagnostico => ({ tipo: 'perf', cuando, op, ms: 10 });
 

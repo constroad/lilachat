@@ -49,6 +49,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Fotos, videos y archivos salen por la subida reanudable (30/11): trozos de 4 MB, hasta 1 GB por archivo, con progreso y retomando tras un corte (`mediaUpload.ts`, `resumableUploads.ts`; detalle en `chat-medios-y-archivos.md`).
 - Cola de salida sin red: `outboxStore.ts` + motor `shared/src/outbox.ts`; reintento `useMensajeFallido.ts`.
 - Sin señal (26/11, `plataforma-sin-senal.md`): la lista pinta la copia del disco aunque la red falle antes que el disco (antes quedaba «Sin conversaciones»); `TabsShell` también la usa; la vuelta de la red reconecta el socket en el acto (`networkReturn.ts`, `reconnectNow`) y el hidratador corre otra vez al reconectar, como mucho cada 10 min.
+- El socket abre solo con un token vivo (03/12, `socketClient.ts` `openWithCurrentToken`, motor `gateHandshake` en `auth/sessionRenewal.ts`): con el JWT vencido pide la renovación y abre con el nuevo, en vez de un apretón de manos que el server rechaza con «unauthorized» (284 de ~1.000 errores en LilaStore). Si el token renovado también parece vencido, el reloj del teléfono está adelantado y decide el server. `ChatListScreen` mide `arranque-a-lista` con `measureOnceSinceBoot` (ver `plataforma-fluidez-y-planes.md`).
 - Programar mensaje (mantener presionado «Enviar»): `ProgramarMensajeModal.tsx`, `useProgramados.ts`, `ProgramadosDelChat.tsx`, `programados.ts`.
 
 **Acciones sobre un mensaje**

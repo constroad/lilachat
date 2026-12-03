@@ -2,19 +2,8 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
-import {
-  agregar,
-  backgroundMsAt,
-  enterBackground,
-  enterForeground,
-  entradaDeError,
-  esEntrada,
-  honestDuration,
-  ledgerAtStart,
-  MAX_ENTRADAS,
-  tocaEnviar,
-  type EntradaDiagnostico,
-} from './motor';
+import { agregar, entradaDeError, esEntrada, MAX_ENTRADAS, tocaEnviar, type EntradaDiagnostico } from './motor';
+import { backgroundMsAt, enterBackground, enterForeground, honestDuration, ledgerAtStart } from './motor';
 
 /**
  * Diagnóstico a LilaStore (rn-app-loop §10; patrón de Lilafotos): errores y
@@ -228,7 +217,7 @@ AppState.addEventListener('change', (estado) => {
 });
 
 /** Reports `ms` only if it was spent in front and is plausible; says whether it did. */
-function registrarSiEsHonesto(op: string, ms: number, backgroundMs: number, extra?: Record<string, number>): boolean {
+function recordIfHonest(op: string, ms: number, backgroundMs: number, extra?: Record<string, number>): boolean {
   const honest = honestDuration({ ms, backgroundMs });
   if (honest === null) return false;
   void registrarPerf(op, honest, extra);
@@ -236,9 +225,9 @@ function registrarSiEsHonesto(op: string, ms: number, backgroundMs: number, extr
 }
 
 /** Time since the process started, if it was spent in front: `false` when it was not reported. */
-export function registrarDesdeElArranque(op: string, extra?: Record<string, number>): boolean {
+export function recordSinceBoot(op: string, extra?: Record<string, number>): boolean {
   const now = Date.now();
-  return registrarSiEsHonesto(op, now - inicioDelProceso, backgroundMsAt(background, now), extra);
+  return recordIfHonest(op, now - inicioDelProceso, backgroundMsAt(background, now), extra);
 }
 
 const cronometros = new Map<string, { startedAt: number; backgroundAtStart: number }>();
@@ -250,18 +239,18 @@ export function iniciarCronometro(nombre: string): void {
   cronometros.set(nombre, { startedAt: now, backgroundAtStart: backgroundMsAt(background, now) });
 }
 
-/** Lo cierra y anota el tiempo. Sin un inicio pendiente, o con un viaje al fondo en medio, no anota nada. */
+/** Stops it and records the time; with no pending start, or a trip to the background in between, records nothing. */
 export function terminarCronometro(nombre: string, extra?: Record<string, number>): void {
   const inicio = cronometros.get(nombre);
   if (inicio === undefined) return;
   cronometros.delete(nombre);
   const now = Date.now();
-  registrarSiEsHonesto(nombre, now - inicio.startedAt, backgroundMsAt(background, now) - inicio.backgroundAtStart, extra);
+  recordIfHonest(nombre, now - inicio.startedAt, backgroundMsAt(background, now) - inicio.backgroundAtStart, extra);
 }
 
-/** Una medida desde el arranque que vale una sola vez por proceso. */
-export function medirUnaVez(nombre: string, extra?: Record<string, number>): void {
+/** A measurement since boot that counts once per process. */
+export function measureOnceSinceBoot(nombre: string, extra?: Record<string, number>): void {
   if (medidasUnicas.has(nombre)) return;
   medidasUnicas.add(nombre);
-  registrarDesdeElArranque(nombre, extra);
+  recordSinceBoot(nombre, extra);
 }

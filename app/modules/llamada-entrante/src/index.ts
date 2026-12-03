@@ -104,8 +104,19 @@ export const llamadaNativa = {
    * El servicio «Llamada en curso» (FL11): sin él Android congela la app de
    * fondo y el audio se corta. En una build sin la función, no hace nada.
    */
-  enCurso: (chatId: string, nombre: string, video: boolean, desdeMs: number): void =>
-    seguro(() => nativo?.enCurso(chatId, nombre, video, desdeMs), undefined),
+  /**
+   * The «Llamada en curso» service keeps the app alive in the background. Its failure is
+   * returned, not swallowed (José 02/12: a call dropped on his phone on switching apps and
+   * nothing said why); the call goes on either way.
+   */
+  enCurso: (chatId: string, nombre: string, video: boolean, desdeMs: number): unknown => {
+    try {
+      nativo?.enCurso(chatId, nombre, video, desdeMs);
+      return null;
+    } catch (error) {
+      return error;
+    }
+  },
   finDeEnCurso: (): void => seguro(() => nativo?.finDeEnCurso(), undefined),
   /** Arms the small window of an answered video call (José 13/11); older builds do nothing. */
   pipArm: (on: boolean): void => seguro(() => nativo?.pipArm?.(on), undefined),

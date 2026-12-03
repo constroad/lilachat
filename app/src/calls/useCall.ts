@@ -249,7 +249,9 @@ export function useCall(params: { jwt: string; nombreDe: (chatId: string, autor?
   }, [sostener]);
   useEffect(() => {
     // Llamando, sin cronómetro; contestada, con el reloj desde que conectó.
-    if (sostener && chatIdRef.current) llamadaNativa.enCurso(chatIdRef.current, nombreRef.current, conVideoRef.current, conectadaEn);
+    if (!sostener || !chatIdRef.current) return;
+    const failure = llamadaNativa.enCurso(chatIdRef.current, nombreRef.current, conVideoRef.current, conectadaEn);
+    if (failure) reportarError('call.service', failure);
   }, [sostener, conectadaEn]);
   useEffect(() => {
     if (!enCurso) return;

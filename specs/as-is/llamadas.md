@@ -107,7 +107,10 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
   - **Sin reproducir en voz:** queda medir en el teléfono de José con `adb logcat`. En la
     prueba, otro teléfono de la cuenta contestó, quedó mudo y no respondió al reinicio de
     ICE; la web se rindió a los 60 s (`desconectada`). Apunta a un teléfono que congela la
-    app de fondo, sin prueba.
+    app de fondo, sin prueba. La misma tarde, contestando en el emulador (voz, video y
+    desde el aviso) tampoco se cortó: servicio `microphone` en primer plano, proceso sin
+    congelar. Si Android rechaza arrancar el servicio «Llamada en curso», el error ya no se
+    traga: `llamadaNativa.enCurso` lo devuelve y sale como `call.service` en el diagnóstico.
 - **La pantalla no se apaga en ninguna llamada, de voz o de video (José 01/12).** «Mi teléfono
   está a 15 segundos, se bloquea la pantalla y se cuelga la llamada». La videollamada ya la
   sostenía desde el 04/11; la de voz no. `callHoldsScreen(state)` vale de «llamando» a

@@ -7,7 +7,7 @@ Cubre el compositor, las acciones del mensaje (responder, editar, borrar, reenvi
 fijar, destacar, info), los acuses, «escribiendo», los temporales, los programados,
 la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen su archivo.
 
-**Fecha de corte:** 30/11/2026.
+**Fecha de corte:** 03/12/2026.
 
 ## 2. Qué hace hoy
 
@@ -63,6 +63,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Editar: solo lo propio, solo texto, 15 minutos (`shared/src/editarMensaje.ts`, `editedMessage.ts`).
 - Eliminar para todos: solo el autor; un admin borra la tarjeta de una app (13/11). Motor `shared/src/eliminarMensaje.ts`.
 - Lo borrado se vacía de verdad: texto, sobre y archivo (`camposDeLapida`).
+- La vista previa de la lista dice «Se eliminó este mensaje» (`TEXTO_ELIMINADO`, en cursiva) en vivo, al que borró y al otro. Lista personal: `ChatListScreen.tsx` con `aplicarBorradoALista`. Lista de un espacio y bandeja de Dali: `spaces/useSpaceChatsLive.ts` escucha `msg.deleted` desde el 03/12 y aplica `applyLiveChatEvent` (`shared/src/listaEnVivo.ts`).
 - Eliminar para mí: se oculta en todos mis dispositivos (13/11): `ocultos.ts`, `hiddenRows.ts`.
 - Reenviar: `reenviar/ForwardScreen.tsx` (frecuentes, recientes y elegidos), `frecuenciasDeEnvio.ts`.
 - Compartir hacia Lilachat desde otra app: `reenviar/IncomingShareHost.tsx`, `incomingShare.ts`.
@@ -105,6 +106,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Enlace al escribir: `VistaPreviaAlEscribir.tsx`, `useVistaPrevia.ts`; en la burbuja `TarjetaDeEnlace.tsx`.
 - En un chat con «Categorías» encendido (de notas; desde el 30/11 también de a dos o un canal, en la fila plana tipo Slack), la burbuja de un enlace muestra la tarjeta que guardó el server (`links/StoredLinkInBubble.tsx`) y su columna toma toda la fila, con las acciones al pasar el mouse (reaccionar, hilo, ⋮) apiladas en una sola columna a su lado; el resto de las burbujas mide hasta el 68 %. «Solo pide comentar» va bajo el autor de la tarjeta. Detalle en `chat-notas.md`.
 - Menú del mensaje (flecha al pasar el mouse): `MenuDelMensaje.tsx`; diálogos `DialogosDelMensaje.tsx` (eliminar, info).
+- Borrado en la lista lateral: la lista personal lo aplica en la base local (`sync/useSincronizacion.ts` `onBorrado` → `aplicarBorradoALista`). La de un espacio lo recibe desde el 03/12: `Shell.tsx` reenvía `msg.deleted` como `{ type: 'deleted' }` a `spaces/useSpacesWeb.tsx` `onChatEvent`, que aplica `applyLiveChatEvent`. Un borrado de un chat que no está en la lista no pide nada al server.
 - «Denunciar» en ese menú (19/11): mismo criterio que el APK; abre `web/src/reports/ReportDialog.tsx` desde el propio menú.
 - Acciones: `useAccionesSobreMensajes.ts`, copiar `copiarTexto.ts`.
 - Fijar: `FranjaDeFijados.tsx`, `DialogoFijar.tsx`, `useFijarEnLaWeb.ts`, `fijados/ListaDeFijados.tsx`.
@@ -143,6 +145,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Acuses: `acuses.ts`. Escribiendo: `escribiendo.ts`. Temporales: `disappearing.ts`.
 - Búsqueda: `busquedaDeMensajes.ts` (subcadena, regex escapado). Exportar: `chatExport.ts`.
 - Enlaces: `enlaces.ts`, `vistaPrevia.ts`. Mensaje largo: `mensajeLargo.ts`.
+- Lista en vivo: `listaEnVivo.ts` (personal: `aplicarMensajeALista`, `aplicarBorradoALista`…; lista de un espacio: `applyLiveChatEvent`, mensaje + mi acuse + borrado, usado por la web y el APK).
 - Ventana de mensajes y sincronía: `messageWindow.ts`, `sync.ts`, `conciliarMensajes.ts`, `almacenDeMensajes.ts`, `outbox.ts`.
 - Destino de un envío (respuesta, hilo, «también al chat»): `messageTarget.ts`.
 - Compositor: `textoDelComposer.ts`, `composerField.ts` (cursor del campo del APK). Diseño plano: `flatLayout.ts`.
@@ -167,7 +170,9 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, menciones,
 «:hug», temporales, exportar, acuses) existe en las dos con el mismo motor compartido.
 
-## 4. Historia reciente (16/10 → 30/11)
+## 4. Historia reciente (16/10 → 03/12)
+
+- **03/12:** web de producción, jose.test borró «QA web 9526154c» con «Eliminar para todos». La burbuja cambió en los dos lados, pero la lista lateral siguió con el texto hasta recargar. Causa: la lista de un ESPACIO no escuchaba `msg.deleted`. Web: `Shell.tsx` solo pasaba mensajes, acuses y cambios a `useSpacesWeb` (`SpaceChatEvent` no tenía borrado). APK: `useSpaceChatsLive.ts` solo escuchaba `msg.new`, `receipt` y `chat.changed`. Afectaba a quien borró y a quien recibió, en web y APK. La lista personal ya lo aplicaba. Arreglo: `applyLiveChatEvent` en `shared/src/listaEnVivo.ts`, usado por las dos. Sin cambio en el server.
 
 - **30/11:** José: al poner el cursor en medio del texto, la edición no se aplicaba y se borraba texto que no tocó. El panel de emojis, su ⌫, las menciones y «:hug» editan sobre `textoRef` en `seleccion`. `seleccion` no se movía cuando la app reescribía el campo (borrador, editar, vaciar), y llegaba por un evento aparte del texto. Además, un borrador leído tarde reemplazaba lo ya escrito. `Composer.tsx` usa `composerField.ts`. La web (`textarea` controlado, sin transformar el valor) no tenía la falla.
 
@@ -246,10 +251,12 @@ La banda «Ana respondió en un hilo · Ver» no tiene diseño de Stitch (decisi
 - **Aviso con datos lentos sin verificar** en el teléfono de José (APK 0.1.189). Según spec.
 - **«:hug» no se prueba con Metro:** el `import()` diferido de la tabla no resuelve en el monorepo; el bundle de producción sí. Según spec (17/11).
 - **Punto del riel en dos espacios sin E2E de navegador** (11/11). Según spec.
+- **Editar el último mensaje en un chat de espacio:** la lista del espacio tampoco escucha `msg.edited` (web y APK). La vista previa queda con el texto viejo hasta recargar. Verificado en código (03/12), sin arreglar.
+- **Borrado en la lista de un espacio sin E2E** (03/12): el server de desarrollo usa la base de producción. Probado con unitarias de `applyLiveChatEvent` y tipos de web y APK.
 
 ## 7. Pruebas
 
-**Unitarias (shared):** `accionesDeMensaje`, `editarMensaje`, `eliminarMensaje`, `mensajesFijados`, `textoDelFijado`,
+**Unitarias (shared):** `listaEnVivo` (incluye `applyLiveChatEvent`, 03/12), `accionesDeMensaje`, `editarMensaje`, `eliminarMensaje`, `mensajesFijados`, `textoDelFijado`,
 `destacados`, `reenvio`, `menciones`, `mentionCandidates`, `emojiShortcode`, `acuses`, `escribiendo`, `disappearing`,
 `busquedaDeMensajes`, `chatExport`, `enlaces`, `vistaPrevia`, `mensajeLargo`, `messageWindow`, `sync`,
 `conciliarMensajes`, `almacenDeMensajes`, `outbox`, `messageTarget`, `textoDelComposer`, `composerField`, `emojiRecents`, `reacciones`, `reports` (todos `shared/src/*.test.ts`).

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { aplicarAcuseALista, aplicarBorradoALista, aplicarEdicionALista, aplicarMensajeALista, applyMyReads, debeRecargarAlConectar, marcarLeido, puntoEnLinea, type ResumenEnVivo } from './listaEnVivo.js';
+import { aplicarAcuseALista, aplicarBorradoALista, aplicarEdicionALista, aplicarMensajeALista, applyLiveChatEvent, applyMyReads, debeRecargarAlConectar, marcarLeido, puntoEnLinea, type ResumenEnVivo } from './listaEnVivo.js';
+import { resolveChatPreview } from './chatDisplay.js';
+import { TEXTO_ELIMINADO } from './eliminarMensaje.js';
 
 type ChatSummary = ResumenEnVivo & { name?: string; pinned?: boolean };
 
@@ -389,5 +391,48 @@ describe('applyMyReads (a load that left before my receipt, 23/10)', () => {
     const upToDate = [chat({ lastSeq: 5, unread: 0, readSeq: 5 })];
     expect(applyMyReads(upToDate, new Map([[CHAT, 5]]))).toBe(upToDate);
     expect(applyMyReads(newer, new Map())).toBe(newer);
+  });
+});
+
+/**
+ * A space's chat list (José 03/12, production web): «Eliminar para todos» turned the bubble into the
+ * tombstone, but the sidebar of a space kept the deleted text until a reload. The space list only
+ * heard messages and receipts; `msg.deleted` never reached it, on the web nor in the app.
+ */
+describe('applyLiveChatEvent (a space list, live)', () => {
+  const context = { me: YO, openChatId: CHAT, now: '2026-12-03T15:00:00.000Z' };
+  const mine = chat({ lastMessage: { seq: 4, body: 'QA web 9526154c', kind: 'text', senderId: YO, at: '2026-12-03T14:59:00.000Z' } });
+
+  it('my deleted last message reads like the bubble, without its text', () => {
+    // Act
+    const [row] = applyLiveChatEvent([mine], { type: 'deleted', chatId: CHAT, seq: 4 }, context);
+    // Assert
+    expect(row?.lastMessage).toMatchObject({ deletedAt: context.now, body: undefined });
+    const preview = resolveChatPreview({ typing: false, lastBody: row?.lastMessage?.body, lastKind: row?.lastMessage?.kind, eliminado: Boolean(row?.lastMessage?.deletedAt) });
+    expect(preview).toEqual({ text: TEXTO_ELIMINADO, style: 'eliminado' });
+  });
+
+  it('the other side sees the same when the sender deletes it', () => {
+    const theirs = [chat()];
+    const [row] = applyLiveChatEvent(theirs, { type: 'deleted', chatId: CHAT, seq: 4 }, { ...context, me: OTRO });
+    expect(row?.lastMessage?.deletedAt).toBe(context.now);
+  });
+
+  it('deleting an older message, or one of another chat, keeps the same list', () => {
+    const chats = [mine];
+    expect(applyLiveChatEvent(chats, { type: 'deleted', chatId: CHAT, seq: 3 }, context)).toBe(chats);
+    expect(applyLiveChatEvent(chats, { type: 'deleted', chatId: 'another', seq: 4 }, context)).toBe(chats);
+  });
+
+  it('a message moves the row as before, and one of an unknown chat changes nothing', () => {
+    const chats = [chat()];
+    expect(applyLiveChatEvent(chats, { type: 'message', message: mensaje() }, { ...context, openChatId: null })[0]).toMatchObject({ lastSeq: 5, unread: 1 });
+    expect(applyLiveChatEvent(chats, { type: 'message', message: mensaje({ chatId: 'another' }) }, context)).toBe(chats);
+  });
+
+  it('only MY receipt clears the count', () => {
+    const chats = [chat({ unread: 2 })];
+    expect(applyLiveChatEvent(chats, { type: 'receipt', chatId: CHAT, userId: OTRO }, context)).toBe(chats);
+    expect(applyLiveChatEvent(chats, { type: 'receipt', chatId: CHAT, userId: YO }, context)[0]?.unread).toBe(0);
   });
 });

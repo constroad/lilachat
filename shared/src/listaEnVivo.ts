@@ -224,3 +224,20 @@ export function aplicarBorradoALista<C extends ResumenEnVivo>(chats: C[], cambio
   const lastMessage = { ...withoutPicture(actual.lastMessage), body: undefined, deletedAt: ahora };
   return chats.map((chat, i) => (i === indice ? { ...actual, lastMessage } : chat));
 }
+
+/** A socket event on a chat of a space list, as both clients route it (José 03/12: deletes were missing). */
+export type LiveChatEvent =
+  | { type: 'message'; message: MensajeEnVivo }
+  | { type: 'receipt'; chatId: string; userId?: string }
+  | { type: 'deleted'; chatId: string; seq: number };
+
+/**
+ * One live event applied to a space's list, same rules as the personal list. A message moves its row,
+ * MY receipt clears its count, a delete for everyone turns the preview into the tombstone (before, the
+ * space list never heard `msg.deleted` and kept the text until a reload). Unchanged = same reference.
+ */
+export function applyLiveChatEvent<C extends ResumenEnVivo>(chats: C[], event: LiveChatEvent, context: { me: string; openChatId: string | null; now: string }): C[] {
+  if (event.type === 'message') return aplicarMensajeALista(chats, event.message, context.me, context.openChatId) ?? chats;
+  if (event.type === 'deleted') return aplicarBorradoALista(chats, event, context.now);
+  return event.userId === context.me ? marcarLeido(chats, event.chatId) : chats;
+}

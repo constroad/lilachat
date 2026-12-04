@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { aplicarMensajeALista, marcarLeido, newlyAddedSpaces, railSpaces, welcomeGate, withLiveUnread, type ActivityType, type ClientChannel, type ClientWorkspace, type ClientWorkspaceMember, type DirectoryApp } from '@lilachat/shared';
+import { applyLiveChatEvent, marcarLeido, newlyAddedSpaces, railSpaces, welcomeGate, withLiveUnread, type ActivityType, type ClientChannel, type ClientWorkspace, type ClientWorkspaceMember, type DirectoryApp } from '@lilachat/shared';
 import { api } from '../api';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 import { forgetMySpaces, keepLiveUnread, setCurrentSpaceId, useCurrentSpaceId, useMySpaces } from './currentSpace';
@@ -19,7 +19,7 @@ import { useSpaceApps } from './apps/useSpaceApps';
 import { AppDirectory } from './apps/AppDirectory';
 
 /** What a socket event of a space chat says (22/10). */
-export type SpaceChatEvent = { type: 'message'; chatId: string; message: ChatMessage } | { type: 'receipt'; chatId: string; userId?: string; readSeq?: number } | { type: 'changed'; chatId: string };
+export type SpaceChatEvent = { type: 'message'; chatId: string; message: ChatMessage } | { type: 'receipt'; chatId: string; userId?: string; readSeq?: number } | { type: 'deleted'; chatId: string; seq: number } | { type: 'changed'; chatId: string };
 const NO_ACTIVITY = { mentions: 0, threads: 0 };
 
 /** Several messages in a row reload the space's list once. */
@@ -150,14 +150,16 @@ export function useSpacesWeb(params: { jwt: string; myUserId: string; /** The se
     // A shared channel lists in several spaces: the others are asked again when shown.
     if (event.type === 'changed') chatChangedElsewhere((spaces ?? []).map((space) => space.id).filter((id) => id !== spaceId));
     if (!inList) {
+      // A delete changes no count: a chat not shown has nothing to redraw.
+      if (event.type === 'deleted') return;
       if (spaceId && !isSpaceChat(event.chatId)) reloadChatsSoon();
       reloadRailSoon();
       return;
     }
     if (event.type === 'changed') return reloadChatsSoon();
     spaceChatsCache.patch(key!, (current) => {
-      const changed = event.type === 'message' ? aplicarMensajeALista(current.chats, event.message, myUserId, params.selectedChatId) : event.userId === myUserId ? marcarLeido(current.chats, event.chatId) : current.chats;
-      return changed && changed !== current.chats ? { ...current, chats: changed } : current;
+      const changed = applyLiveChatEvent(current.chats, event, { me: myUserId, openChatId: params.selectedChatId, now: new Date().toISOString() });
+      return changed !== current.chats ? { ...current, chats: changed } : current;
     });
     // A mention or a thread may have arrived: the chips are read with the next quiet refresh.
     if (event.type === 'message' && (event.message.hiloDe !== undefined || event.message.body?.includes('@'))) reloadChatsSoon();

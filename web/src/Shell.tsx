@@ -127,6 +127,8 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     },
     onBorrado: (dato) => {
       eventos.current.onBorrado?.(dato);
+      // A chat of a space has its own list: without this its preview kept the deleted text (José 03/12).
+      eventoDeEspacio.current({ type: 'deleted', chatId: dato.chatId, seq: dato.seq });
       // A deleted card may have been something waiting for me (22/10).
       void refreshPendingInChats(credential.jwt);
     },

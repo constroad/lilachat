@@ -30,7 +30,7 @@ import { TarjetaDelChat } from './TarjetaDelChat';
 import { MessageMedia } from './MessageMedia';
 import { useThreadPhotoViewer } from './useThreadPhotoViewer';
 import { TextoConEnlaces } from './TextoConEnlaces';
-import { VistaPreviaDeEnlace } from './VistaPreviaDeEnlace';
+import { LinkPreviewCard } from './LinkPreviewCard';
 import type { ChatMessage, PendingMessage } from './useChat';
 import type { RespuestaDeReaccion } from './useCambiosDeMensajes';
 import { BarraDeReacciones } from './reacciones/BarraDeReacciones';
@@ -578,7 +578,7 @@ function BurbujaDelHilo(props: { mensaje: Respuesta; mia: boolean; autor: string
   return (
     <Pressable testID={`respuesta-${mensaje.clientKey}`} onLongPress={props.onLongPress} delayLongPress={350} className={`max-w-[85%] overflow-hidden rounded-2xl ${mia ? 'self-end bg-burbuja-propia' : 'self-start bg-burbuja-ajena'}`}>
       {!mia && props.conAutor ? <Text className="px-3 pt-1.5 text-[13px] font-semibold" style={{ color: colorAutor }}>{props.autor}</Text> : null}
-      {enlace ? <VistaPreviaDeEnlace url={enlace} jwt={props.jwt} mia={mia} chatId={esPendiente(props.mensaje) ? undefined : props.mensaje.chatId} /> : null}
+      {enlace ? <LinkPreviewCard url={enlace} jwt={props.jwt} mine={mia} chatId={esPendiente(props.mensaje) ? undefined : props.mensaje.chatId} /> : null}
       {pendiente && mensaje.mediaUri && !mensaje.sticker ? <MessageMedia item={mensaje} mine /> : null}
       {eliminado ? (
         <Text className={`px-3 py-1.5 text-[15px] italic ${mia ? 'text-on-burbuja-propia-suave' : 'text-on-surface-variant'}`}>Se eliminó este mensaje</Text>

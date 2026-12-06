@@ -5,7 +5,7 @@ import { Bell, Send, Trash2, X } from 'lucide-react-native';
 import { type Recurrence, type RepeatRule, anchorRepeatRule, aQuienSuena, DEFAULT_ADVANCE, MAX_LOCATION_LENGTH, primerEnlace, crearRecordatorio, editarRecordatorio, valorInicial } from '@lilachat/shared';
 import { AdvanceField } from './AdvanceField';
 import { RepeatPicker } from './RepeatPicker';
-import { VistaPreviaAlEscribir } from '../chat/VistaPreviaAlEscribir';
+import { LinkPreviewWhileTyping } from '../chat/LinkPreviewWhileTyping';
 import type { Credential } from '../auth/credentialStore';
 import { agendaDelete, agendaPatch, agendaPost, publicarRecordatorio, quitarImagenDeRecordatorio, subirImagenDeRecordatorio, type AgendaReminder } from './agendaApi';
 import { ImagenDeRecordatorio } from './ImagenDeRecordatorio';
@@ -187,7 +187,7 @@ export function CreateReminderScreen({
           {primerEnlace(note) ? (
             // The link's preview, like the chat's (pending 65a, design `r150-repetir`).
             <View testID="vista-previa-formulario" className="mt-2 overflow-hidden rounded-xl border border-outline/15">
-              <VistaPreviaAlEscribir texto={note} jwt={credential.jwt} />
+              <LinkPreviewWhileTyping text={note} jwt={credential.jwt} />
             </View>
           ) : null}
           {grupo ? (

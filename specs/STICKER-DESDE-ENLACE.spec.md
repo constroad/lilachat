@@ -55,7 +55,7 @@ leído el 06/12.
 | Abrir el editor desde fuera del panel | `stickers/chatGifEditor.ts:47-51` (`openGiphyGifInEditor`: baja con `Authorization` a la caché) y `stickers/GifStickerEditorHost.tsx:6` | Mismo camino para el clip cortado |
 | Subida | `stickers/stickersApi.ts:64` (`createStickerFromVideo`, 180 s en `:8`) | Sin cambios |
 | Hoja de sonido | `stickers/StickerSoundSheet.tsx` | Sin cambios; arranca en «Sonido original» |
-| Vista previa del enlace | `VistaPreviaDeEnlace.tsx:25` | Base de la tira del enlace pegado con «Hacer sticker» (`sl-02`) |
+| Vista previa del enlace | `LinkPreviewCard.tsx` (antes `VistaPreviaDeEnlace.tsx`) | Base de la tira del enlace pegado con «Hacer sticker» (`sl-02`) |
 | Reproductor del video con «Descargar» | `VideoEmbedPlayer.tsx:19`, `:67` (`btn-descargar-video`) | Al lado va «Hacer sticker» |
 
 ### Web (`web/src/chat/stickers/`)

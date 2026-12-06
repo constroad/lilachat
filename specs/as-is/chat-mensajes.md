@@ -44,7 +44,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - @menciones con sugerencias: `useMenciones.ts`, `useMentionCandidates.ts`, `SugerenciasDeMencion.tsx`.
 - `@todos` y `@aquí` en grupos (`shared/src/menciones.ts`).
 - «X no está en el canal, ¿agregarlo?»: `useOutsideMentions.tsx` (25/10).
-- Tarjeta del enlace mientras se escribe: `VistaPreviaAlEscribir.tsx`, `useVistaPrevia.ts`.
+- Tarjeta del enlace mientras se escribe: `LinkPreviewWhileTyping.tsx` (`text`, `jwt`, `chatId`), `useVistaPrevia.ts`. La tira espera 600 ms sin tipear, muestra miniatura, título y descripción, y una X que la quita para ese enlace. Si el enlace es un video de YouTube/Shorts, TikTok, Instagram, Facebook o X (`stickerLinkSourceOf`) y hay un chat abierto, suma la pastilla «Hacer sticker» (`btn-hacer-sticker-enlace`, diseño `sl-02`) y la tira aparece aunque la tarjeta no haya llegado: en ese caso muestra el enlace en monoespaciado. La pastilla abre el flujo del sticker (`stickers/stickerLinkStore.ts`; detalle en `chat-stickers-emojis-guinos.md`). En la agenda (`CreateReminderScreen`, `CreateEventScreen`) se usa sin `chatId`: sin pastilla.
 - Pegar una imagen copiada: `useClipboardImage.ts`, `PasteImageChip.tsx`.
 - Fotos, videos y archivos salen por la subida reanudable (30/11): trozos de 4 MB, hasta 1 GB por archivo, con progreso y retomando tras un corte (`mediaUpload.ts`, `resumableUploads.ts`; detalle en `chat-medios-y-archivos.md`).
 - Cola de salida sin red: `outboxStore.ts` + motor `shared/src/outbox.ts`; reintento `useMensajeFallido.ts`. La línea «No se envió · Toca para reintentar» es `FailedSendNotice.tsx`, la misma en la fila del chat y en la respuesta de un hilo (06/12; ver `chat-hilos.md`).
@@ -86,7 +86,8 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Búsqueda global de mensajes desde la lista: `ChatListScreen.tsx` → `GET /api/chats/search`.
 - Mensajes temporales (24 h, 7 días, 90 días): `DisappearingRow.tsx`, `disappearSetting.ts`, `useWithoutDisappeared.ts`.
 - Exportar chat en `.txt`: `ExportChatRow.tsx`, `exportChat.ts`.
-- Tarjetas de enlace en la burbuja: `VistaPreviaDeEnlace.tsx`, `linkPreviewCache.ts`, `TextoConEnlaces.tsx`.
+- Tarjetas de enlace en la burbuja: `LinkPreviewCard.tsx` (`url`, `jwt`, `mine`, `chatId`), `linkPreviewCache.ts`, `TextoConEnlaces.tsx`. La usan la fila del chat (`MessageRow` vía `links/NoteLinkBubble.tsx`, `FlatMessageRow.tsx`), la respuesta de un hilo (`HiloScreen.tsx`) y los recordatorios (sin `chatId`). Mientras viaja reserva su lugar; una foto ancha va arriba y un ícono cuadrado chico al costado (se recuerda para la próxima). Tocar un video lo reproduce dentro de la app (`VideoEmbedPlayer.tsx`); lo demás abre el navegador.
+- Reproductor de videos (`VideoEmbedPlayer.tsx`): el reproductor propio de la red en una página sellada, «Abrir en <red>» y, abajo, «Descargar» (guía para guardarlo en la app de la red) y «Hacer sticker» (`btn-hacer-sticker-video`) cuando la tarjeta conoce su chat y el enlace es de las cinco redes: cierra el video y abre el flujo del sticker.
 - Aviso destacado en el chat (recordatorio que suena, evento que empieza): `HighlightedNotice.tsx`.
 
 ### Web/PWA (`web/src/chat/`)
@@ -104,7 +105,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Compositor: `Composer.tsx`, `composerInsert.ts`, borrador por chat `chatDrafts.ts` (28/10).
 - Atajos «:hug»: `emojiShortcode/useEmojiShortcode.ts`.
 - Menciones: `useMencionesDelCampo.ts`, `useMentionCandidatesWeb.ts`, `SugerenciasDeMencion.tsx`, `OutsideMentionNotice.tsx`.
-- Enlace al escribir: `VistaPreviaAlEscribir.tsx`, `useVistaPrevia.ts`; en la burbuja `TarjetaDeEnlace.tsx`.
+- Enlace al escribir: `VistaPreviaAlEscribir.tsx`, `useVistaPrevia.ts`; en la burbuja `TarjetaDeEnlace.tsx`. Un video de las cinco redes suma «Hacer sticker» en esa tira (`btn-hacer-sticker-enlace`, también sin tarjeta) y en el reproductor `VideoEmbedOverlay.tsx` (`btn-hacer-sticker-video`). Los dos lo piden por `stickers/stickerLinkAsk.ts`; la conversación abierta (`ConversacionConAcciones.tsx`) lo atiende con `LinkStickerDialog.tsx` (carga diferida; no en un chat secreto) y lo olvida al cerrarse.
 - En un chat con «Categorías» encendido (de notas; desde el 30/11 también de a dos o un canal, en la fila plana tipo Slack), la burbuja de un enlace muestra la tarjeta que guardó el server (`links/StoredLinkInBubble.tsx`) y su columna toma toda la fila, con las acciones al pasar el mouse (reaccionar, hilo, ⋮) apiladas en una sola columna a su lado; el resto de las burbujas mide hasta el 68 %. «Solo pide comentar» va bajo el autor de la tarjeta. Detalle en `chat-notas.md`.
 - Menú del mensaje (flecha al pasar el mouse): `MenuDelMensaje.tsx`; diálogos `DialogosDelMensaje.tsx` (eliminar, info).
 - Borrado en la lista lateral: la lista personal lo aplica en la base local (`sync/useSincronizacion.ts` `onBorrado` → `aplicarBorradoALista`). La de un espacio lo recibe desde el 03/12: `Shell.tsx` reenvía `msg.deleted` como `{ type: 'deleted' }` a `spaces/useSpacesWeb.tsx` `onChatEvent`, que aplica `applyLiveChatEvent`. Un borrado de un chat que no está en la lista no pide nada al server.

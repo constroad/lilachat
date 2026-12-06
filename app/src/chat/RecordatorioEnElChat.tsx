@@ -9,7 +9,7 @@ import { useColores } from '../ui/tema';
 import { useTarjetaViva } from './useTarjetaViva';
 import { useAccionesDeTarjeta } from './accionesDeTarjeta';
 import { TextoConEnlaces } from './TextoConEnlaces';
-import { VistaPreviaDeEnlace } from './VistaPreviaDeEnlace';
+import { LinkPreviewCard } from './LinkPreviewCard';
 import { ReminderDetailScreen } from '../agenda/ReminderDetailScreen';
 
 /** Lo último que se vio de cada recordatorio, para que la celda reciclada no parpadee. `null` = ya no está. */
@@ -93,7 +93,7 @@ export function RecordatorioEnElChat({ reminderId, jwt, onLongPress }: { reminde
             <TextoConEnlaces texto={recordatorio.note} />
           </Text>
         ) : null}
-        {recordatorio.note && primerEnlace(recordatorio.note) ? <VistaPreviaDeEnlace url={primerEnlace(recordatorio.note)!} jwt={jwt} mia={false} /> : null}
+        {recordatorio.note && primerEnlace(recordatorio.note) ? <LinkPreviewCard url={primerEnlace(recordatorio.note)!} jwt={jwt} mine={false} /> : null}
       </View>
       {detailOpen ? (
         <ReminderDetailScreen

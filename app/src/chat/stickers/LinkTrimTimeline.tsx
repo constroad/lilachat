@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { PanResponder, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { VideoPlayer } from 'expo-video';
 import { filmstripTimes, formatVideoLength, fullBarRatio, stickerLinkFrameUrl, trimAtBarTap, trimOnStrip, zoomMarks, type LinkTrim, type StickerLinkPreview } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
 import { resizeTrim, slideTrim } from './videoStickerTrim';
+import { trimPanHandlers } from './trimPan';
 import { usePlayheadMs } from './useLinkPreview';
 
 const STRIP_HEIGHT = 56;
@@ -18,30 +19,18 @@ type Latest = { trim: LinkTrim; zoom: LinkTrim; width: number; videoMs: number; 
 
 /** A finger on the trim (slides it) or on a handle (stretches it), measured against the filmstrip's 20 s. */
 function useStripDrag(kind: Drag, latest: MutableRefObject<Latest>) {
-  return useMemo(() => {
-    let origin: LinkTrim | null = null;
-    const moved = (dx: number): LinkTrim => {
-      const { width, videoMs, trim, zoom } = latest.current;
-      const from = origin ?? trim;
-      const delta = width > 0 ? (dx / width) * (zoom.endMs - zoom.startMs) : 0;
-      return kind === 'move' ? slideTrim(from, delta, videoMs) : resizeTrim(from, kind, delta, videoMs);
-    };
-    const finish = (dx: number) => {
-      latest.current.onCommit(moved(dx));
-      origin = null;
-    };
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => {
-        origin = latest.current.trim;
-      },
-      onPanResponderMove: (_event, gesture) => latest.current.onChange(moved(gesture.dx)),
-      onPanResponderRelease: (_event, gesture) => finish(gesture.dx),
-      onPanResponderTerminate: (_event, gesture) => finish(gesture.dx),
-    }).panHandlers;
-  }, [kind, latest]);
+  return useMemo(
+    () =>
+      trimPanHandlers(
+        () => latest.current,
+        (from, dx) => {
+          const { width, videoMs, zoom } = latest.current;
+          const delta = width > 0 ? (dx / width) * (zoom.endMs - zoom.startMs) : 0;
+          return kind === 'move' ? slideTrim(from, delta, videoMs) : resizeTrim(from, kind, delta, videoMs);
+        },
+      ),
+    [kind, latest],
+  );
 }
 
 /**

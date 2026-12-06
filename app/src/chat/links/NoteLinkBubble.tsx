@@ -5,7 +5,7 @@ import { primerEnlace, type LinkCard } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { MetaDeMensaje } from '../MetaDeMensaje';
 import { isPending, type Row } from '../rowKinds';
-import { VistaPreviaDeEnlace } from '../VistaPreviaDeEnlace';
+import { LinkPreviewCard } from '../LinkPreviewCard';
 import { LinkThumb, PlatformPill, ReviewPill } from './LinkCardParts';
 import { cardLinesOf, dayMonthOf, isLinkOnlyBody } from './linkView';
 
@@ -71,7 +71,7 @@ export function LinkAwareBody({ item, jwt, mine, withPreview, meta, children }: 
   const url = withPreview && jwt && !isPending(item) && !item.media ? primerEnlace(item.body) : null;
   return (
     <>
-      {url && jwt ? <VistaPreviaDeEnlace url={url} jwt={jwt} mia={mine} chatId={isPending(item) ? undefined : item.chatId} /> : null}
+      {url && jwt ? <LinkPreviewCard url={url} jwt={jwt} mine={mine} chatId={isPending(item) ? undefined : item.chatId} /> : null}
       {children}
     </>
   );

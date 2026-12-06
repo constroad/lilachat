@@ -32,6 +32,7 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 - Encuesta: `EncuestaEnElChat.tsx`, `agenda/TarjetaDeEncuesta.tsx`; votar, cerrar y borrar con `agenda/useAccionesDeEncuesta.ts`.
 - Evento: `EventoEnElChat.tsx` con `agenda/BotonesDeRsvp.tsx` (Voy · Tal vez · No voy); detalle `agenda/DetalleDeEvento.tsx`.
 - Recordatorio: `RecordatorioEnElChat.tsx`; abre su detalle `agenda/ReminderDetailScreen.tsx` y sus enlaces se tocan.
+- Enlaces en la agenda: la nota de un recordatorio o la descripción de un evento muestra la tarjeta del enlace al escribir (`chat/LinkPreviewWhileTyping.tsx` en `CreateReminderScreen` y `CreateEventScreen`, sin «Hacer sticker»: no hay chat), y el detalle y la tarjeta del recordatorio la dibujan con `chat/LinkPreviewCard.tsx`.
 - Checklist: `ChecklistEnElChat.tsx` (diseño `k-01`): progreso, quién marcó, «Agregar tarea».
   - Opciones (editar, eliminar): `ChecklistOptionsSheet.tsx`.
   - Tarea con responsable y fecha: `TaskSheet.tsx`, `TaskMeta.tsx` (diseño `k-03`).

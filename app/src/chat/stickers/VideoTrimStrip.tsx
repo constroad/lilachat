@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { PanResponder, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { VideoThumbnail } from 'expo-video';
+import { trimPanHandlers } from './trimPan';
 import { msOfDistance, resizeTrim, slideTrim, trimFrame, trimSummary, type TrimEdge, type TrimWindow } from './videoStickerTrim';
 
 const STRIP_HEIGHT = 56;
@@ -14,32 +15,20 @@ const CHIP_MIN_WIDTH = 48;
 type Drag = 'move' | TrimEdge;
 type Latest = { trim: TrimWindow; width: number; videoMs: number; onChange: (trim: TrimWindow) => void; onCommit: (trim: TrimWindow) => void };
 
-/** One finger on the window (to slide it) or on a handle (to stretch it); the scroll behind does not steal it. */
+/** One finger on the window (to slide it) or on a handle (to stretch it). */
 function useTrimDrag(kind: Drag, latest: MutableRefObject<Latest>) {
-  return useMemo(() => {
-    let origin: TrimWindow | null = null;
-    const moved = (dx: number): TrimWindow => {
-      const { width, videoMs, trim } = latest.current;
-      const from = origin ?? trim;
-      const delta = msOfDistance(dx, width, videoMs);
-      return kind === 'move' ? slideTrim(from, delta, videoMs) : resizeTrim(from, kind, delta, videoMs);
-    };
-    const finish = (dx: number) => {
-      latest.current.onCommit(moved(dx));
-      origin = null;
-    };
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => {
-        origin = latest.current.trim;
-      },
-      onPanResponderMove: (_event, gesture) => latest.current.onChange(moved(gesture.dx)),
-      onPanResponderRelease: (_event, gesture) => finish(gesture.dx),
-      onPanResponderTerminate: (_event, gesture) => finish(gesture.dx),
-    }).panHandlers;
-  }, [kind, latest]);
+  return useMemo(
+    () =>
+      trimPanHandlers(
+        () => latest.current,
+        (from, dx) => {
+          const { width, videoMs } = latest.current;
+          const delta = msOfDistance(dx, width, videoMs);
+          return kind === 'move' ? slideTrim(from, delta, videoMs) : resizeTrim(from, kind, delta, videoMs);
+        },
+      ),
+    [kind, latest],
+  );
 }
 
 /**

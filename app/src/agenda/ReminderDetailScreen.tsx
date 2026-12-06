@@ -6,7 +6,7 @@ import { advanceSummary, primerEnlace, whenItRings } from '@lilachat/shared';
 import { askMapsOrWaze } from './openPlace';
 import { agendaGet, type AgendaReminder } from './agendaApi';
 import { TextoConEnlaces } from '../chat/TextoConEnlaces';
-import { VistaPreviaDeEnlace } from '../chat/VistaPreviaDeEnlace';
+import { LinkPreviewCard } from '../chat/LinkPreviewCard';
 import { PantallaEnModal } from '../ui/PantallaEnModal';
 import { useColores } from '../ui/tema';
 
@@ -63,7 +63,7 @@ export function ReminderDetailScreen(props: { reminderId: string | null; jwt: st
                   <TextoConEnlaces texto={reminder.note} />
                 </Text>
               ) : null}
-              {link ? <VistaPreviaDeEnlace url={link} jwt={props.jwt} mia={false} /> : null}
+              {link ? <LinkPreviewCard url={link} jwt={props.jwt} mine={false} /> : null}
             </View>
           </View>
         ) : null}

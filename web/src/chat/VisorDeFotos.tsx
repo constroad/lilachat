@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronLeft, ChevronRight, Download, Forward, PictureInPicture2, Sticker, Trash2, X } from 'lucide-react';
 import { formatClock, formatDayLabel } from '@lilachat/shared';
 import type { MensajeEnPantalla } from './types';
@@ -47,27 +47,7 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
             Convertir en sticker animado
           </button>
         ) : null}
-        {foto.media.mime?.startsWith('video/') ? (
-          // The mini player (pending 14): it keeps playing from here after the viewer closes.
-          <button
-            type="button"
-            data-testid="visor-mini-reproductor"
-            aria-label="Mini reproductor"
-            title="Mini reproductor"
-            onClick={() => {
-              openMiniPlayer({ url: foto.media!.url!, poster: foto.media!.thumbUrl, startAt: video.current?.currentTime ?? 0, title: foto.body || 'Video' });
-              onCerrar();
-            }}
-            className={boton}
-          >
-            <PictureInPicture2 size={20} />
-          </button>
-        ) : null}
-        {props.onForward ? (
-          <button type="button" data-testid="visor-reenviar" aria-label="Reenviar" title="Reenviar" onClick={() => props.onForward?.(foto)} className={boton}>
-            <Forward size={20} />
-          </button>
-        ) : null}
+        <ViewerMediaActions foto={foto} video={video} onForward={props.onForward} onCerrar={onCerrar} className={boton} />
         <a href={foto.media.url} download target="_blank" rel="noopener noreferrer" aria-label="Descargar" className={boton}>
           <Download size={20} />
         </a>
@@ -99,6 +79,39 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
       {props.footer}
       {props.action ? <ViewerAction action={props.action} /> : null}
     </div>
+  );
+}
+
+
+/** The mini player for a video (pending 14) and «Reenviar» (José 06/12), next to the download. */
+function ViewerMediaActions(props: { foto: MensajeEnPantalla; video: RefObject<HTMLVideoElement>; onForward?: (foto: MensajeEnPantalla) => void; onCerrar: () => void; className: string }) {
+  const { foto, video, onCerrar } = props;
+  const boton = props.className;
+  if (!foto.media?.url) return null;
+  return (
+    <>
+      {foto.media.mime?.startsWith('video/') ? (
+        // The mini player (pending 14): it keeps playing from here after the viewer closes.
+        <button
+          type="button"
+          data-testid="visor-mini-reproductor"
+          aria-label="Mini reproductor"
+          title="Mini reproductor"
+          onClick={() => {
+            openMiniPlayer({ url: foto.media!.url!, poster: foto.media!.thumbUrl, startAt: video.current?.currentTime ?? 0, title: foto.body || 'Video' });
+            onCerrar();
+          }}
+          className={boton}
+        >
+          <PictureInPicture2 size={20} />
+        </button>
+      ) : null}
+      {props.onForward ? (
+        <button type="button" data-testid="visor-reenviar" aria-label="Reenviar" title="Reenviar" onClick={() => props.onForward?.(foto)} className={boton}>
+          <Forward size={20} />
+        </button>
+      ) : null}
+    </>
   );
 }
 

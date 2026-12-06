@@ -1,6 +1,9 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Alert } from 'react-native';
-import { viewerForwardSteps, type PasoDeReenvio } from '@lilachat/shared';
+import { viewerForwardSteps } from '@lilachat/shared';
+
+/** What the viewer forwards: the steps the long press would send. */
+type ForwardSteps = NonNullable<ReturnType<typeof viewerForwardSteps>>;
 import { ForwardScreen } from './reenviar/ForwardScreen';
 import { abrirConOtraApp, compartirFoto, guardarEnGaleria } from './guardarYCompartir';
 import { VisorDeImagen } from './VisorDeImagen';
@@ -46,7 +49,7 @@ export function VisorDelChat(props: {
   /** El resultado de descargar/compartir, que se pinta DENTRO del visor. */
   const [avisoVisor, setAvisoVisor] = useState('');
   /** What «Reenviar a…» sends: the photo on screen, by reference, like the long press. */
-  const [forwarding, setForwarding] = useState<PasoDeReenvio[] | null>(null);
+  const [forwarding, setForwarding] = useState<ForwardSteps | null>(null);
   const say = (text: string) => {
     setAvisoVisor(text);
     setTimeout(() => setAvisoVisor(''), 3000);

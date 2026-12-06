@@ -532,7 +532,7 @@ export function ChatScreen({
         nombres={nombresDelGrupo}
         fotos={fotosDelGrupo} roles={grupo.roles} workspaceId={workspaceId}
         respuestas={hilos.respuestas}
-        pendientes={hilos.pendientesDelHilo}
+        pendientes={hilos.threadPending}
         leidoHasta={leidoHasta}
         entregadoHasta={entregadoHasta}
         mencionables={mencionables} onOutsideMentions={outsideMentions.notify} notice={outsideMentions.banner}

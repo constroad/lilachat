@@ -68,7 +68,7 @@ export function useHilosEnElChat(params: {
     return [...porSeq.values()].sort((a, b) => a.seq - b.seq);
   }, [abierto, remotas, messages]);
   const confirmadas = useMemo(() => new Set(respuestas.map((mensaje) => mensaje.clientKey)), [respuestas]);
-  const pendientesDelHilo = useMemo(() => {
+  const threadPending = useMemo(() => {
     const files: PendingMessage[] = (queued ?? []).map(({ archivo, progreso }) => filaDeArchivoEnCola(archivo, progreso));
     return pendingOfThread([...pending, ...files], abierto, confirmadas);
   }, [pending, queued, abierto, confirmadas]);
@@ -101,6 +101,6 @@ export function useHilosEnElChat(params: {
     cerrar: useCallback(() => setAbierto(null), []),
     raiz: abierto === null ? null : (messages.find((mensaje) => mensaje.seq === abierto) ?? (raizRemota?.seq === abierto ? raizRemota : null)),
     respuestas,
-    pendientesDelHilo,
+    threadPending,
   };
 }

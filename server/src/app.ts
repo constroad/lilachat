@@ -58,6 +58,7 @@ import { buildPlaceRouter } from './placeSearch.js';
 import { buildFieldConditionsRouter } from './fieldConditions.js';
 import { buildTaskEvidenceRouter } from './taskEvidenceRoutes.js';
 import { buildStickersRouter } from './stickersRoutes.js';
+import { buildStickerLinkRouter, type StickerLinkRouterDeps } from './stickerLinkRoutes.js';
 import type { StickerVoiceSpeaker } from './stickerVoice.js';
 import { buildReenvioRouter } from './reenvioRoutes.js';
 import { buildHilosRouter } from './hilosRoutes.js';
@@ -120,6 +121,8 @@ export type AppDeps = {
   /** Where the resumable pieces of chat files wait (`mediaTus.ts`); tests pass a folder of their own. */
   uploadDirectory?: string;
   animatedStickers?: { convert?: GifConverter; fetchMedia?: MediaFetcher; fromVideo?: VideoStickerConverter; cutSound?: StickerSoundCutter; makeVideo?: StickerVideoMaker; readBytes?: (url: string) => Promise<Buffer | null>; speak?: StickerVoiceSpeaker };
+  /** In tests: a fake yt-dlp/ffmpeg runner and a folder of their own (`stickerLinkRoutes.ts`). */
+  stickerLinks?: StickerLinkRouterDeps;
 };
 
 /**
@@ -181,6 +184,7 @@ export function buildApp(deps: AppDeps = {}): Express {
   app.use('/api', buildGroupPermissionsRouter());
   app.use('/api', buildRoutinesRouter());
   app.use('/api', buildStickersRouter(deps.mediaUploader, deps.animatedStickers));
+  app.use('/api', buildStickerLinkRouter(deps.stickerLinks));
   app.use('/api/chats', buildFileViewRouter());
   app.use('/api/chats', buildFijadosRouter());
   app.use('/api/chats', buildHiddenMessagesRouter());

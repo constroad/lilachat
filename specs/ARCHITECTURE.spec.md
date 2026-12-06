@@ -5367,6 +5367,14 @@ ofrecí dos caminos:
 Eligió el 1: «no queremos que alguna red nos bloquee». **Nuestro servidor no descarga
 nada.**
 
+> **Cambió el 06/12/2026 (José).** Para el sticker desde un enlace
+> (`specs/STICKER-DESDE-ENLACE.spec.md`) José aceptó que la mini baje videos de
+> YouTube/Shorts, TikTok, Instagram, Facebook y X con yt-dlp, y aceptó el riesgo
+> de términos de uso y derechos de autor. Solo una vista previa liviana (360p,
+> tope 40 MB) para cortar 0,5–6 s; solo esas cinco redes (lista cerrada en
+> `shared/src/stickerLinks.ts`, antes de llamar a yt-dlp). «Descargar» del
+> reproductor sigue igual: guarda en la app de la red.
+
 **Qué entra (git 343bada + b86fd3f, OTA `86358f32`, runtime `62ff8b1c`).**
 
 - `videoSaveHint(provider)` en `shared/src/videoEmbed.ts` (3 tests). Da los pasos por

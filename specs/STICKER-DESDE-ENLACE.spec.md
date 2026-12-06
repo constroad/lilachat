@@ -5,8 +5,10 @@ cualquier red (ejemplo `https://youtu.be/q69xmwAffro`). Se abre un editor donde
 se corta exactamente el fragmento que se quiere, y el sticker sale con el sonido
 de ese fragmento. «Pídele a Stitch el diseño para esto, analízalo e impleméntalo».
 
-**Estado:** FASE 1 (diseño, análisis y plan). No hay código de producto.
-Flujo mínimo decidido por José el 06/12 (§2).
+**Estado:** FASE 2 (06/12). José aprobó el plan: todos lo usan, 0,5–6 s, el server
+baja de las redes (cambia ARCHITECTURE §187), acepta el riesgo de términos de uso,
+videos de más de 10 min traen 1 min desde el `t=`, las cinco redes. Implementado:
+shared + server (§3.1–3.3), APK y web (§4). Flujo mínimo decidido por José el 06/12 (§2).
 
 **Decidido por José (06/12):**
 - **Lo usa todo el mundo**, no solo los admins (la «Voz» sí es solo para admins).

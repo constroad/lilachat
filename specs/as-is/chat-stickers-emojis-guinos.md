@@ -113,6 +113,15 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 - Voz como sonido (27/11, José: «voces… las de latino español»; «solo admins, y deja solo Valeria y Daniel»): `shared/src/stickerVoice.ts` (`STICKER_VOICES`, `canUseStickerVoice`, `voiceTextOf` ≤ 120, `stickerVoiceFileName` → `sticker-voz-<voz>.m4a`). La etiqueta «Voz de Valeria» sale del campo `soundVoiceId` del sticker (`stickerModel`, `toClientSticker`, `LibrarySticker`): el servidor de medios renombra los archivos, así que el nombre no sirve (E2E 27/11 decía «Sonido propio»). Otro sonido lo borra. El sonido `voice:<voz>` llega con `voiceText` y `spaceId`; `server/src/stickerVoice.ts › spokenSoundOf` revisa la frase y que sea owner/admin activo del espacio ANTES de pedir el audio (403/400), y traduce lo de agentes a 503 «La voz no está disponible ahora», 429 tope del espacio. Sirve para un sticker guardado (`stickerSoundRoutes`), uno hecho de video (`videoStickerRoutes`) y «Escuchar» (`POST /stickers/voice/preview`). El audio sale de agentes, `POST /v1/voice/speech` (agentes 871d7c9; Voice Studio en la MacBook de José): `server/src/agentesVoice.ts › speakWithAgentes` firma como los eventos (`x-lilachat-installation/-timestamp/-signature`, HMAC con el `signingSecret` de una instalación viva, EN ESE ESPACIO, de cualquier app alojada en agentes (`agentesDoorFor`: el host del webhook de la app de desarrollador Lila; en producción Lila no tenía instalaciones y Dali, Portal e Inframaq sí, 27/11) en el host de esa app; espera 20 s. Un 503 se pide una vez más (José 27/11: el primer intento fallaba con Voice Studio frío y el segundo andaba); un 429, un 400 o un timeout no se repiten. La APK espera hasta 45 s el «Escuchar». Medido 27/11: 12 KB en 12,6 s con Voice Studio frío. Agentes corta a 6 s, cachea 90 días y pone tope de 5/min y 30/24 h por espacio. Web (diseño `sv-01`): «Voz» con la etiqueta «Solo admins» en «Sonido del sticker» (`SpokenVoiceOption.tsx`, la tarjeta común en `SoundOption.tsx`), frase con contador n/120, Valeria o Daniel y «Escuchar» (`previewStickerVoice`); aparece solo si `useStickerVoiceDoor` da puerta: `stickerVoiceSpaceOf` (shared) toma el espacio abierto si lo administro y, si no (Personal, un chat directo, un espacio donde soy miembro), el primero que administro (José 27/11: «aún no veo el generar voz»); quien no administra ninguno no la ve. Viaja como `SoundPick` `spoken` → `voice:<voz>` + `voiceText` + `spaceId` (`appendSoundParts`). APK: la misma opción en la hoja «Sonido del sticker» (`SpokenVoiceOption.tsx`; la tarjeta común pasó a `SoundOptionCard.tsx`), para un sticker guardado y uno hecho de video; `SoundChoice` `spoken` (`spokenVoice.ts`: campos `voiceText`/`spaceId`, resumen «Voz de Daniel»). «Escuchar» guarda el audio en la caché (`audioBase64Of` + `btoa`, uno solo a la vez) y lo toca con `previewClip`; la puerta (`useStickerVoiceDoor`) cuelga de `useStickers`.
 - Exportar (27/11): `GET /stickers/:id/export.mp4` (`stickerExportRoutes.ts`, `stickerVideo.ts`): sharp saca cada cuadro sobre blanco y ffmpeg arma el MP4 con su sonido (libx264, si no h264_videotoolbox, si no mpeg4). Solo si se mueve o suena (`stickerExportOf`). Si el sticker tiene sonido y no se puede leer, responde 503: nunca un video mudo (E2E 27/11). Un sticker animado con sonido repite su dibujo (`-stream_loop -1`) y el video dura lo más largo entre una vuelta y el sonido (ffprobe), hasta 6 s: antes se cortaba a una vuelta y la voz quedaba a medias. Verificado en producción: H.264 + AAC, 512 × 512.
 - `GET /api/gifs/:gifId/file` (`gifRoutes.ts`): el GIF de 200 px de GIPHY para el editor, sin mandarlo.
+- Sticker desde un enlace (06/12, `specs/STICKER-DESDE-ENLACE.spec.md`), `stickerLinkRoutes.ts` en `/api`:
+  - `POST /sticker-links` `{ url }` → 202 `{ job }`. La lista cerrada de `stickerLinkSourceOf` corre ANTES de yt-dlp (400 «Esta red no está soportada»: SSRF). Sin yt-dlp, 503 «El servidor todavía no puede bajar videos» y una línea en el log.
+  - El progreso va a la sala `user:<id>` (`sticker-link:progress`, `{ job }`) y `GET /sticker-links/:jobId` lo repite. `DELETE` cancela. El trabajo de otra persona da 404.
+  - `stickerLinkJobs.ts`: una descarga a la vez y 3 en cola (más → 503 «Hay muchos pedidos»); un trabajo por persona (el mismo enlace devuelve el mismo); 10 por hora y 30 por día (429). Tope de 90 s por trabajo. La vista previa se cachea 30 min por `extractor-id` + tramo y se comparte; el caché queda bajo 2 GB, sale lo más viejo. En memoria: un reinicio vacía la carpeta (`$TMPDIR/lilachat-sticker-links`).
+  - `stickerLinkWork.ts`: sondeo `--dump-single-json`, plan (`linkFetchPlanOf`: hasta 10 min entero; de 10 min a 3 h, 1 min desde el `t=`; en vivo o más de 3 h, rechazo), vista previa 360p video+audio unidos en MP4 (en la mini no hay formato 18), ffprobe, y un cuadro por segundo para la tira. Una falla borra su carpeta.
+  - `stickerLinkFetch.ts`: argumentos de yt-dlp y ffmpeg en arreglo (`spawn` sin shell, `--use-extractors` de las cinco redes, el enlace después de `--`), `classifyYtDlpError` (privado, sesión, «no eres un bot»/403 → bloqueado, país, en vivo, red, sin video, pesado). Cada falla registra la versión de yt-dlp.
+  - Archivos firmados 30 min (`?t=`, HMAC aparte del de bots): `preview.mp4` (Range 200/206), `frames/<n>.jpg`, `clips/<id>.mp4`. Firma falsa 404, vencida o sin vista previa 410.
+  - `POST /sticker-links/:jobId/clip` `{ startMs, endMs, frame: square|full, cropX }` → 201 `{ url, durationMs }`. ffmpeg corta exacto (re-codifica), «Cuadrado» recorta antes de escalar a 512. Uno a la vez, 20 s, 30 por 10 min por persona. El clip sube después por `POST /stickers/from-video` sin cambios.
+  - Binarios: `YTDLP_BIN` o `yt-dlp` del PATH; `FFMPEG_BIN`/`FFPROBE_BIN` igual.
 
 ### Shared (`shared/src/`)
 
@@ -127,6 +136,7 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 - Reacciones: `reacciones.ts`.
 
 - `soundStickers.ts` (27/11): `stickerOptionsOf` (las opciones de un sticker guardado), `stickerExportOf`, `stickerSoundLabelOf`, `soundPresetIdOf`.
+- `stickerLinks.ts` (06/12): `stickerLinkSourceOf` (cinco redes, X incluida, `t=`), `linkFetchPlanOf`, `nudgeTrim` (±0,1 s), `zoomWindowOf` (20 s), `formatClipTenths` («0:12,4»), `squareCropOf`, `stickerLinkClipOf`, `stickerLinkRefusalText`, `initialLinkTrim`, `clipLengthChip`, `stickerLinkFrameUrl`, tipos del trabajo. `videoEmbed.ts` sigue sin X: X no tiene reproductor embebido.
 
 ## 3. Diferencias APK vs web
 
@@ -160,6 +170,7 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
 - **11/11 (0.1.182):** el paquete animado se reproduce como Lottie, también en canales e hilos. URL versionada para los Lottie.
 - **17/11:** «:hug» en el hilo.
 - **26/11:** stickers animados con sonido desde un video, como los de WhatsApp del 25/11 (José aprobó `ss-01…ss-04`).
+- **06/12:** sticker desde un enlace de YouTube, Shorts, TikTok, Instagram, Facebook o X (`sl-02`, `sl-04`, `sl-07`). El server baja una vista previa con yt-dlp (cambia §187).
 
 ## 5. Diseños de Stitch relacionados
 
@@ -193,13 +204,14 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
 - **«:hug» no se prueba con Metro** (el `import()` diferido de la tabla de nombres no resuelve en el monorepo). Según spec (17/11).
 - **«Quién puede mandarlos» en la tarjeta Diversión:** no existe; el ajuste es encendido o apagado para todo el grupo. Según INVENTARIO y verificado en código (`funRoutes.ts`).
 - **GIF depende de `GIPHY_API_KEY`:** sin llave, `GET /api/gifs` dice que no está disponible. Verificado en código.
+- **Sticker desde un enlace depende de yt-dlp en la mini** (y de `deno` para el desafío de YouTube). yt-dlp se desactualiza: hace falta `brew upgrade yt-dlp` periódico. Solo YouTube se probó de verdad (06/12, MacBook: 23 s, 0,9 MB, 6,7 s de punta a punta); TikTok, Instagram, Facebook y X, no.
 
 ## 7. Pruebas
 
-- **Shared:** `soundStickers`, `stickers`, `stickerEditor`, `stickerMask`, `stickerRows`, `animatedStickers`, `winks`, `winkArt`,
+- **Shared:** `soundStickers`, `stickerLinks`, `stickers`, `stickerEditor`, `stickerMask`, `stickerRows`, `animatedStickers`, `winks`, `winkArt`,
   `winkDances`, `winkTimeline`, `winkSeasons`, `winkSketches`, `winkSketchesAttack`, `funLedger`, `nudge`, `gifs`,
   `customEmojis`, `emojiShortcode`, `reacciones`, `lottie/svgToLottie`, `lottie/rigToLottie` (`shared/src/**/*.test.ts`).
-- **Server:** `stickers` (incluye `from-video`), `soundSticker` (ffmpeg real), `animatedSticker`, `zumbido` (`server/src/*.test.ts`).
+- **Server:** `stickers` (incluye `from-video`), `soundSticker` (ffmpeg real), `animatedSticker`, `zumbido`, `stickerLinkFetch` (ffmpeg real: tira y clip cuadrado con sonido), `stickerLinkRoutes` (yt-dlp falso, sin red) (`server/src/*.test.ts`).
 - **APK:** `stickers/stickerSource`, `stickers/chatGifEditor`, `stickers/videoStickerTrim`, `videoStickerSound`, `stickerSoundController`, `emojiPanel`, `emojiPanel/emojiLayout`, `winkPlay`, `funSeen`, `funAvailable`, `stickers/stickersApi`,
   `stickers/stickerRenderers`, `gifs/gifsInFlight`, `gifs/gifOptions`.
 - **Web:** `stickers/videoSticker`, `stickerSoundLoop`, `CreateStickerFromVideo`, `stickers/StickerPanel`, `StickerMessage`, `LottieSticker`, `lottieFiles`, `stickersApi`, `mask`,

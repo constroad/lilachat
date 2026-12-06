@@ -11,6 +11,11 @@ const KEY_STEP_MS = 250;
 const KEY_STEP_LONG_MS = 1_000;
 
 type Props = { videoMs: number; trim: TrimWindow; disabled: boolean; onChange: (trim: TrimWindow) => void };
+/**
+ * A link's trim (José 06/12, sl-07) shows only ~20 s of a longer video: `offsetMs` makes every time the whole
+ * video's, and `frameAt` puts that moment's picture behind each tile.
+ */
+type StripLook = { offsetMs?: number; frameAt?: (ms: number) => string };
 
 /**
  * «Recorte del video» (José 26/11, design ss-04): the strip of the whole video
@@ -67,8 +72,9 @@ function useTrimDrag({ videoMs, trim, disabled, onChange }: Props) {
  * with the window the sticker keeps. The window drags; its handles stretch it
  * between half a second and 6 s (the limits live in `videoSticker.ts`).
  */
-export function VideoTrimStrip(props: Props) {
+export function VideoTrimStrip(props: Props & StripLook) {
   const { videoMs, trim, disabled } = props;
+  const time = (ms: number) => clipTime(ms + (props.offsetMs ?? 0));
   const { strip, press, pressStrip, moveTo, release, nudge } = useTrimDrag(props);
   const percent = (ms: number) => `${(ms / videoMs) * 100}%`;
   const tiles = stripTicks(videoMs, STRIP_TILES + 1).slice(0, STRIP_TILES);
@@ -84,7 +90,9 @@ export function VideoTrimStrip(props: Props) {
         className={`relative flex h-14 touch-none select-none overflow-hidden rounded-xl border border-outline/20 bg-background ${disabled ? 'opacity-60' : 'cursor-pointer'}`}
       >
         {tiles.map((tick) => (
-          <span key={tick} className="flex flex-1 items-center justify-center border-r border-outline/10 font-mono text-[11px] text-on-surface-variant last:border-r-0">{clipTime(tick)}</span>
+          <span key={tick} className="flex flex-1 items-center justify-center border-r border-outline/10 bg-cover bg-center font-mono text-[11px] text-on-surface-variant last:border-r-0" style={props.frameAt ? { backgroundImage: `url("${props.frameAt(tick + videoMs / STRIP_TILES / 2)}")` } : undefined}>
+            {props.frameAt ? null : time(tick)}
+          </span>
         ))}
         <div
           role="slider"
@@ -93,7 +101,7 @@ export function VideoTrimStrip(props: Props) {
           aria-valuemin={0}
           aria-valuemax={videoMs}
           aria-valuenow={trim.startMs}
-          aria-valuetext={`${clipTime(trim.startMs)} a ${clipTime(trim.endMs)}`}
+          aria-valuetext={`${time(trim.startMs)} a ${time(trim.endMs)}`}
           onPointerDown={press('move')}
           onKeyDown={nudge('move')}
           className="absolute inset-y-0 cursor-grab rounded-lg border-2 border-primary bg-primary/10 outline-none focus-visible:ring-2 focus-visible:ring-primary/50 active:cursor-grabbing"
@@ -106,7 +114,7 @@ export function VideoTrimStrip(props: Props) {
       </div>
       <p className="mt-2 flex items-center justify-between gap-2 text-[13px] text-on-surface-variant">
         <span>Elige hasta 6 segundos</span>
-        <span data-testid="sticker-video-tiempos" className="font-mono font-semibold text-on-surface">{clipTime(trim.startMs)} – {clipTime(trim.endMs)}</span>
+        <span data-testid="sticker-video-tiempos" className="font-mono font-semibold text-on-surface">{time(trim.startMs)} – {time(trim.endMs)}</span>
       </p>
     </div>
   );

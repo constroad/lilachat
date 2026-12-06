@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stickerLinkSourceOf, type StickerLinkJobView } from '@lilachat/shared';
-import { formatMinutes, IDLE, linkCardLine, linkFlowReducer, preparingSteps, type LinkFlowAsk, type LinkFlowState } from './stickerLinkFlow';
+import { IDLE, linkFlowReducer, type LinkFlowAsk, type LinkFlowState } from './stickerLinkFlow';
 
 /** José 06/12: paste a link, «Hacer sticker», preparing, trim, the editor. */
 const ask: LinkFlowAsk = { jwt: 'jwt', chatId: '6b10c56ad91a50091af8707d', source: stickerLinkSourceOf('https://youtu.be/q69xmwAffro')! };
@@ -50,35 +50,5 @@ describe('linkFlowReducer', () => {
   it('nothing happens while idle', () => {
     expect(linkFlowReducer(IDLE, { type: 'job', job: job({ stage: 'ready', preview }) })).toBe(IDLE);
     expect(linkFlowReducer(IDLE, { type: 'hide' })).toBe(IDLE);
-  });
-});
-
-describe('preparingSteps', () => {
-  it('before the server answers: reading is the step running', () => {
-    expect(preparingSteps(null).map((step) => step.status)).toEqual(['active', 'pending', 'pending']);
-  });
-
-  it('fetching: reading done, the preview with its % (design sl-04)', () => {
-    const steps = preparingSteps(job({ stage: 'fetching', percent: 62 }));
-    expect(steps.map((step) => step.status)).toEqual(['done', 'active', 'pending']);
-    expect(steps[1]).toMatchObject({ label: 'Traer una vista previa liviana', percent: 62 });
-  });
-
-  it('the filmstrip, then all done', () => {
-    expect(preparingSteps(job({ stage: 'thumbs', percent: 100 })).map((step) => step.status)).toEqual(['done', 'done', 'active']);
-    expect(preparingSteps(job({ stage: 'ready', percent: 100 })).map((step) => step.status)).toEqual(['done', 'done', 'done']);
-  });
-});
-
-describe('linkCardLine / formatMinutes', () => {
-  it('«Obras Lima · 2:47»; without the author, the site', () => {
-    expect(linkCardLine(job({ author: 'Obras Lima', totalMs: 167_000 }), 'YouTube')).toBe('Obras Lima · 2:47');
-    expect(linkCardLine(job(), 'YouTube')).toBe('YouTube');
-    expect(linkCardLine(null, 'TikTok')).toBe('TikTok');
-  });
-
-  it('hours when there are', () => {
-    expect(formatMinutes(3_725_000)).toBe('1:02:05');
-    expect(formatMinutes(0)).toBe('0:00');
   });
 });

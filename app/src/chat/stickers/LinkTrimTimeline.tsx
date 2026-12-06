@@ -2,10 +2,8 @@ import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { PanResponder, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { VideoPlayer } from 'expo-video';
-import { stickerLinkFrameUrl, type LinkTrim, type StickerLinkPreview } from '@lilachat/shared';
+import { filmstripTimes, formatVideoLength, fullBarRatio, stickerLinkFrameUrl, trimAtBarTap, trimOnStrip, zoomMarks, type LinkTrim, type StickerLinkPreview } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
-import { formatMinutes } from './stickerLinkFlow';
-import { filmstripTimes, fullBarRatio, trimAtBarTap, trimOnStrip, zoomMarks } from './linkTrimLayout';
 import { resizeTrim, slideTrim } from './videoStickerTrim';
 import { usePlayheadMs } from './useLinkPreview';
 
@@ -86,7 +84,7 @@ function FullBar(props: { preview: StickerLinkPreview; trim: LinkTrim; onCommit:
           <View className="absolute bottom-0 top-0 w-2.5 rounded-full bg-primary" style={{ left: Math.max(0, ratio * width - 5) }} />
         </View>
       </Pressable>
-      <Text className="text-[13px] font-bold text-on-surface-variant" style={{ fontVariant: ['tabular-nums'] }}>{formatMinutes(props.preview.totalMs)}</Text>
+      <Text className="text-[13px] font-bold text-on-surface-variant" style={{ fontVariant: ['tabular-nums'] }}>{formatVideoLength(props.preview.totalMs)}</Text>
     </View>
   );
 }

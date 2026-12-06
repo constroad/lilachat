@@ -1,10 +1,9 @@
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { AlertCircle, Check, Link2 } from 'lucide-react-native';
-import type { StickerLinkJobView } from '@lilachat/shared';
 import { Sheet } from '../../ui/Sheet';
 import { useColores } from '../../ui/tema';
-import { formatMinutes, linkCardLine, preparingSteps, type PreparingStep } from './stickerLinkFlow';
+import { formatVideoLength, linkCardLine, preparingSteps, type PreparingStep, type StickerLinkJobView } from '@lilachat/shared';
 
 const THUMB = { width: 112, height: 64 };
 
@@ -53,7 +52,7 @@ function LinkCard(props: { job: StickerLinkJobView | null; label: string }) {
         {job?.thumbnail ? <Image source={{ uri: job.thumbnail }} style={THUMB} contentFit="cover" recyclingKey={job.thumbnail} /> : <View className="flex-1 items-center justify-center"><Link2 size={22} color={colors.primary} /></View>}
         {job?.totalMs ? (
           <View className="absolute bottom-1 right-1 rounded-md bg-black/75 px-1.5 py-0.5">
-            <Text className="text-[12px] font-semibold text-white" style={{ fontVariant: ['tabular-nums'] }}>{formatMinutes(job.totalMs)}</Text>
+            <Text className="text-[12px] font-semibold text-white" style={{ fontVariant: ['tabular-nums'] }}>{formatVideoLength(job.totalMs)}</Text>
           </View>
         ) : null}
       </View>

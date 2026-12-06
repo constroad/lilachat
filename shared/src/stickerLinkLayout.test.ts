@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteTenths, cropXAfterDrag, filmstripTimes, fullBarRatio, pictureRect, squareOnScreen, trimAtBarTap, trimOnStrip, zoomMarks } from './linkTrimLayout';
+import type { StickerLinkJobView } from './stickerLinks.js';
+import { absoluteTenths, formatVideoLength, linkCardLine, preparingSteps, cropXAfterDrag, filmstripTimes, fullBarRatio, pictureRect, squareOnScreen, trimAtBarTap, trimOnStrip, zoomMarks } from './stickerLinkLayout.js';
 
 /** José 06/12, design sl-07: «Recortar». */
 describe('pictureRect / squareOnScreen', () => {
@@ -72,5 +73,40 @@ describe('filmstrip', () => {
   it('INICIO and FIN in the whole video\'s time', () => {
     expect(absoluteTenths(12_400, 0)).toBe('0:12,4');
     expect(absoluteTenths(400, 750_000)).toBe('12:30,4');
+  });
+});
+
+describe('formatVideoLength', () => {
+  it('minutes, and hours when there are', () => {
+    expect(formatVideoLength(167_000)).toBe('2:47');
+    expect(formatVideoLength(3_725_000)).toBe('1:02:05');
+    expect(formatVideoLength(0)).toBe('0:00');
+  });
+});
+
+const job = (over: Partial<StickerLinkJobView> = {}): StickerLinkJobView => ({ id: 'a1b2c3d4e5f6a1b2c3d4e5f6', stage: 'probing', percent: 0, site: 'youtube', title: null, author: null, thumbnail: null, totalMs: null, error: null, preview: null, ...over });
+
+describe('preparingSteps', () => {
+  it('before the server answers: reading is the step running', () => {
+    expect(preparingSteps(null).map((step) => step.status)).toEqual(['active', 'pending', 'pending']);
+  });
+
+  it('fetching: reading done, the preview with its % (design sl-04)', () => {
+    const steps = preparingSteps(job({ stage: 'fetching', percent: 62 }));
+    expect(steps.map((step) => step.status)).toEqual(['done', 'active', 'pending']);
+    expect(steps[1]).toMatchObject({ label: 'Traer una vista previa liviana', percent: 62 });
+  });
+
+  it('the filmstrip, then all done', () => {
+    expect(preparingSteps(job({ stage: 'thumbs', percent: 100 })).map((step) => step.status)).toEqual(['done', 'done', 'active']);
+    expect(preparingSteps(job({ stage: 'ready', percent: 100 })).map((step) => step.status)).toEqual(['done', 'done', 'done']);
+  });
+});
+
+describe('linkCardLine', () => {
+  it('«Obras Lima · 2:47»; without the author, the site', () => {
+    expect(linkCardLine(job({ author: 'Obras Lima', totalMs: 167_000 }), 'YouTube')).toBe('Obras Lima · 2:47');
+    expect(linkCardLine(job(), 'YouTube')).toBe('YouTube');
+    expect(linkCardLine(null, 'TikTok')).toBe('TikTok');
   });
 });

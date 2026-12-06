@@ -1,4 +1,4 @@
-import { STICKER_SIZE, stickerSoundField, type LibrarySticker, type StickerSound } from '@lilachat/shared';
+import { STICKER_SIZE, stickerSoundField, type LibrarySticker, type StickerLinkFrame, type StickerLinkJobView, type StickerSound } from '@lilachat/shared';
 import { api, type ApiResult } from '../../api';
 import { withMediaType, type SpokenFields, type TrimWindow } from './videoSticker';
 import type { StickerVoiceId } from '@lilachat/shared';
@@ -150,5 +150,23 @@ async function postStickerForm(jwt: string, path: string, form: FormData): Promi
     return { ok: true, data: { sticker: payload.sticker } };
   } catch {
     return { ok: false, status: 0, message: 'Sin conexión. Revisa tu internet.' };
+  }
+}
+
+/** A sticker from a link (José 06/12): the server reads it and brings a light preview (202, then progress). */
+export const startStickerLink = (jwt: string, url: string) => api<{ job: StickerLinkJobView }>('/sticker-links', { jwt, body: { url } });
+export const readStickerLink = (jwt: string, jobId: string) => api<{ job: StickerLinkJobView }>(`/sticker-links/${jobId}`, { jwt });
+export const cancelStickerLink = (jwt: string, jobId: string) => api<undefined>(`/sticker-links/${jobId}`, { jwt, method: 'DELETE' });
+/** The 0.5–6 s clip cut by the server, as a file for the clip editor. */
+export async function cutStickerLinkClip(jwt: string, jobId: string, clip: { startMs: number; endMs: number; frame: StickerLinkFrame; cropX: number }): Promise<{ ok: true; file: File } | { ok: false; message: string }> {
+  const cut = await api<{ url: string; durationMs: number }>(`/sticker-links/${jobId}/clip`, { jwt, body: clip });
+  if (!cut.ok) return { ok: false, message: cut.message };
+  try {
+    const response = await fetch(cut.data.url);
+    if (!response.ok) return { ok: false, message: 'No se pudo traer el fragmento. Inténtalo de nuevo.' };
+    return { ok: true, file: new File([await response.arrayBuffer()], 'sticker-enlace.mp4', { type: 'video/mp4' }) };
+  } catch (error) {
+    console.warn('[stickers] link clip could not be fetched:', error instanceof Error ? error.message : error);
+    return { ok: false, message: 'Sin conexión para traer el fragmento.' };
   }
 }

@@ -47,33 +47,3 @@ export function linkFlowReducer(state: LinkFlowState, event: LinkFlowEvent): Lin
       return IDLE;
   }
 }
-
-export type PreparingStep = { key: 'leer' | 'traer' | 'miniaturas'; label: string; status: 'done' | 'active' | 'pending'; percent: number | null };
-
-const ORDER = ['probing', 'fetching', 'thumbs', 'ready'] as const;
-
-/** The three rows of sl-04: done, the one running (with its %), and the ones still pending. */
-export function preparingSteps(job: StickerLinkJobView | null): PreparingStep[] {
-  const at = job ? ORDER.indexOf(job.stage === 'failed' ? 'probing' : job.stage) : 0;
-  const status = (index: number): PreparingStep['status'] => (index < at ? 'done' : index === at ? 'active' : 'pending');
-  return [
-    { key: 'leer', label: 'Leer el enlace', status: status(0), percent: null },
-    { key: 'traer', label: 'Traer una vista previa liviana', status: status(1), percent: at === 1 ? (job?.percent ?? 0) : null },
-    { key: 'miniaturas', label: 'Preparar las miniaturas', status: status(2), percent: null },
-  ];
-}
-
-/** «Obras Lima · 2:47» under the title of the link card in sl-04. */
-export function linkCardLine(job: StickerLinkJobView | null, label: string): string {
-  const total = job?.totalMs ? formatMinutes(job.totalMs) : null;
-  return [job?.author ?? label, total].filter(Boolean).join(' · ');
-}
-
-/** «2:47» or «1:02:05». */
-export function formatMinutes(ms: number): string {
-  const seconds = Math.floor(Math.max(0, ms) / 1000);
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor(seconds / 60) % 60;
-  const rest = String(seconds % 60).padStart(2, '0');
-  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
-}

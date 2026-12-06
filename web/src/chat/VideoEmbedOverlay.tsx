@@ -1,7 +1,8 @@
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, Scissors, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { fitVideo, type VideoEmbed } from '@lilachat/shared';
+import { fitVideo, stickerLinkSourceOf, type VideoEmbed } from '@lilachat/shared';
+import { askStickerLink } from './stickers/stickerLinkAsk';
 
 /** Room for the bar on top and a margin around the video (px). */
 const CHROME = { width: 48, height: 120 };
@@ -14,6 +15,7 @@ const roomFor = () => ({ width: window.innerWidth - CHROME.width, height: window
  * closes it; «Abrir en …» goes to the site in a new tab.
  */
 export function VideoEmbedOverlay({ video, link, onClose }: { video: VideoEmbed; link: string; onClose: () => void }) {
+  const canSticker = stickerLinkSourceOf(link) !== null;
   const [room, setRoom] = useState(roomFor);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
@@ -33,6 +35,11 @@ export function VideoEmbedOverlay({ video, link, onClose }: { video: VideoEmbed;
           <X size={22} />
         </button>
         <span className="flex-1 text-[15px] font-semibold">{video.label}</span>
+        {canSticker ? (
+          <button type="button" data-testid="btn-hacer-sticker-video" onClick={() => { onClose(); askStickerLink(link); }} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold hover:bg-white/10">
+            <Scissors size={16} /> Hacer sticker
+          </button>
+        ) : null}
         <a data-testid="btn-abrir-video-afuera" href={link} target="_blank" rel="noopener noreferrer" className="flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold hover:bg-white/10">
           <ExternalLink size={16} /> Abrir en {video.label}
         </a>

@@ -2,13 +2,12 @@ import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, PanResponder, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { VideoView } from 'expo-video';
 import { ArrowLeft, Pause, Play, Repeat, Volume2, VolumeX } from 'lucide-react-native';
-import { clipLengthChip, initialLinkTrim, nudgeTrim, STICKER_LINK_NUDGE_MS, zoomWindowOf, type LinkTrim, type StickerLinkFrame, type StickerLinkPreview } from '@lilachat/shared';
+import { absoluteTenths, clipLengthChip, cropXAfterDrag, initialLinkTrim, pictureRect, squareOnScreen, type ScreenRect, nudgeTrim, STICKER_LINK_NUDGE_MS, zoomWindowOf, type LinkTrim, type StickerLinkFrame, type StickerLinkPreview } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
 import { Modal } from '../../ui/Modal';
 import { Segmentado } from '../../ui/Segmentado';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
-import { absoluteTenths, cropXAfterDrag, pictureRect, squareOnScreen, type Rect } from './linkTrimLayout';
 import { LinkTrimTimeline } from './LinkTrimTimeline';
 import { useLinkPreview, type LinkPreview } from './useLinkPreview';
 
@@ -139,7 +138,7 @@ function PreviewBox(props: { box: { width: number; height: number }; preview: St
   );
 }
 
-function useSquareDrag(cropX: number, picture: Rect, onCropX: (cropX: number) => void) {
+function useSquareDrag(cropX: number, picture: ScreenRect, onCropX: (cropX: number) => void) {
   const latest = useRef({ cropX, picture, onCropX });
   latest.current = { cropX, picture, onCropX };
   return useMemo(() => {
@@ -157,7 +156,7 @@ function useSquareDrag(cropX: number, picture: Rect, onCropX: (cropX: number) =>
 }
 
 /** Outside the square, half dark; the square has a white frame with marked corners (design sl-07). */
-function SquareOverlay(props: { box: { width: number; height: number }; square: Rect; handlers: ReturnType<typeof useSquareDrag> }) {
+function SquareOverlay(props: { box: { width: number; height: number }; square: ScreenRect; handlers: ReturnType<typeof useSquareDrag> }) {
   const { square, box } = props;
   return (
     <View className="absolute inset-0">

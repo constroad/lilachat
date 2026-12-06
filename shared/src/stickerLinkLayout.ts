@@ -1,17 +1,25 @@
-import { formatClipTenths, type LinkTrim, type StickerLinkPreview } from '@lilachat/shared';
-import { formatMinutes } from './stickerLinkFlow';
+import { formatClipTenths, type LinkTrim, type StickerLinkJobView, type StickerLinkPreview } from './stickerLinks.js';
 
 /**
  * Where things go on «Recortar» (José 06/12, design sl-07): the square over the
  * preview, the full-video bar, the marks over the filmstrip and its pictures.
- * PURE: the screen only draws these. Times on screen are of the WHOLE video
+ * PURE: the APK and the web only draw these. Times on screen are of the WHOLE video
  * (a long one brought only its minute: `offsetMs`).
  */
-export type Box = { width: number; height: number };
-export type Rect = { left: number; top: number; width: number; height: number };
+export type ScreenBox = { width: number; height: number };
+export type ScreenRect = { left: number; top: number; width: number; height: number };
+
+/** «2:47» or «1:02:05»: a video's length or a moment of it. */
+export function formatVideoLength(ms: number): string {
+  const seconds = Math.floor(Math.max(0, ms) / 1000);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const rest = String(seconds % 60).padStart(2, '0');
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
+}
 
 /** The picture inside the preview box, kept whole (contain). */
-export function pictureRect(box: Box, video: Box): Rect {
+export function pictureRect(box: ScreenBox, video: ScreenBox): ScreenRect {
   if (box.width <= 0 || box.height <= 0 || video.width <= 0 || video.height <= 0) return { left: 0, top: 0, width: 0, height: 0 };
   const scale = Math.min(box.width / video.width, box.height / video.height);
   const width = video.width * scale;
@@ -20,7 +28,7 @@ export function pictureRect(box: Box, video: Box): Rect {
 }
 
 /** «Cuadrado» on screen: the square the sticker keeps, its center at `cropX` along a wide picture (a tall one: centered). */
-export function squareOnScreen(picture: Rect, cropX: number): Rect {
+export function squareOnScreen(picture: ScreenRect, cropX: number): ScreenRect {
   const side = Math.min(picture.width, picture.height);
   const center = Math.min(Math.max(cropX, 0), 1) * picture.width;
   const left = picture.left + Math.min(Math.max(center - side / 2, 0), picture.width - side);
@@ -28,7 +36,7 @@ export function squareOnScreen(picture: Rect, cropX: number): Rect {
 }
 
 /** The finger moved the square `dx` px from where it was: its new center, 0 … 1. */
-export function cropXAfterDrag(fromCropX: number, dx: number, picture: Rect): number {
+export function cropXAfterDrag(fromCropX: number, dx: number, picture: ScreenRect): number {
   if (picture.width <= 0) return fromCropX;
   const side = Math.min(picture.width, picture.height);
   const half = side / 2 / picture.width;
@@ -54,7 +62,7 @@ export function trimAtBarTap(ratio: number, trim: LinkTrim, preview: Pick<Sticke
 export function zoomMarks(zoom: LinkTrim, offsetMs: number, count = 5): string[] {
   if (count < 2) return [];
   const step = (zoom.endMs - zoom.startMs) / (count - 1);
-  return Array.from({ length: count }, (_, index) => formatMinutes(offsetMs + zoom.startMs + step * index));
+  return Array.from({ length: count }, (_, index) => formatVideoLength(offsetMs + zoom.startMs + step * index));
 }
 
 /** The moments of the filmstrip's pictures: the middle of each of `count` equal parts of the zoom. */
@@ -73,4 +81,25 @@ export function trimOnStrip(trim: LinkTrim, zoom: LinkTrim, width: number): { le
   const left = ((Math.max(trim.startMs, zoom.startMs) - zoom.startMs) / span) * width;
   const right = ((Math.min(trim.endMs, zoom.endMs) - zoom.startMs) / span) * width;
   return { left, width: Math.max(0, right - left) };
+}
+
+export type PreparingStep = { key: 'leer' | 'traer' | 'miniaturas'; label: string; status: 'done' | 'active' | 'pending'; percent: number | null };
+
+const ORDER = ['probing', 'fetching', 'thumbs', 'ready'] as const;
+
+/** The three rows of sl-04: done, the one running (with its %), and the ones still pending. */
+export function preparingSteps(job: StickerLinkJobView | null): PreparingStep[] {
+  const at = job ? ORDER.indexOf(job.stage === 'failed' ? 'probing' : job.stage) : 0;
+  const status = (index: number): PreparingStep['status'] => (index < at ? 'done' : index === at ? 'active' : 'pending');
+  return [
+    { key: 'leer', label: 'Leer el enlace', status: status(0), percent: null },
+    { key: 'traer', label: 'Traer una vista previa liviana', status: status(1), percent: at === 1 ? (job?.percent ?? 0) : null },
+    { key: 'miniaturas', label: 'Preparar las miniaturas', status: status(2), percent: null },
+  ];
+}
+
+/** «Obras Lima · 2:47» under the title of the link card in sl-04. */
+export function linkCardLine(job: StickerLinkJobView | null, label: string): string {
+  const total = job?.totalMs ? formatVideoLength(job.totalMs) : null;
+  return [job?.author ?? label, total].filter(Boolean).join(' · ');
 }

@@ -59,11 +59,13 @@ import { useMessageWindow } from './useMessageWindow';
 import { windowOnScreen } from './windowOnScreen';
 import { BirthdayCardWeb } from './birthdays/BirthdayCardWeb';
 import { insertIntoComposer } from './composerInsert';
+import { clearStickerLinkAsk, useStickerLinkAsk } from './stickers/stickerLinkAsk';
 
 type PropsDeConversacion = ComponentProps<typeof Conversation>;
 
 /** The clip editor for a chat's GIF, loaded when the message menu asks for it. */
 const GifStickerDialog = lazyChunk(() => import('./stickers/GifStickerDialog'));
+const LinkStickerDialog = lazyChunk(() => import('./stickers/LinkStickerDialog'));
 
 /**
  * La conversación con todo lo que se hace sobre sus mensajes (W2): el menú de
@@ -192,6 +194,9 @@ export function ConversacionConAcciones(
   const calls = useCalls();
   // A chat's GIF opens the clip editor with it, so a sound can go with it (José 26/11, design sc-01a).
   const [gifSticker, setGifSticker] = useState<File | null>(null);
+  // «Hacer sticker» on a pasted link or in the video player (José 06/12): this chat's dialog answers it.
+  const linkSticker = useStickerLinkAsk();
+  useEffect(() => clearStickerLinkAsk, []);
   const onStickerAction = useCallback(
     (mensaje: MensajeEnPantalla, action: StickerAction) => {
       if (action !== 'gif') return void keepReceived(chat.id, mensaje.seq, action === 'favorite').then(onAviso);
@@ -406,6 +411,11 @@ export function ConversacionConAcciones(
       {gifSticker ? (
         <Suspense fallback={null}>
           <GifStickerDialog jwt={props.jwt} me={yo} chatId={chat.id} chatName={chat.name ?? chat.phone ?? ''} gif={gifSticker} onClose={() => setGifSticker(null)} />
+        </Suspense>
+      ) : null}
+      {linkSticker && !chat.encrypted ? (
+        <Suspense fallback={null}>
+          <LinkStickerDialog key={linkSticker} jwt={props.jwt} me={yo} chatId={chat.id} chatName={chat.name ?? chat.phone ?? ''} url={linkSticker} onClose={clearStickerLinkAsk} />
         </Suspense>
       ) : null}
       {pdfAbierto?.media?.url ? <PdfViewer jwt={props.jwt} chatId={chat.id} seq={pdfAbierto.seq} fileName={pdfAbierto.media.fileName ?? 'Documento PDF'} downloadUrl={pdfAbierto.media.url} subtitle={`${formatDayLabel(pdfAbierto.at)}, ${formatClock(pdfAbierto.at)}`} onClose={() => setPdfAbierto(null)} /> : null}

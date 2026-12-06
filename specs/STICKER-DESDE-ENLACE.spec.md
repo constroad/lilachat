@@ -277,3 +277,34 @@ runtime no cambió (`scripts/ota-publish.mts` lo rechaza solo).
 
 El server y la web salen por el deploy de siempre, después de instalar yt-dlp
 en la mini.
+
+## 4. Implementado (06/12)
+
+Commits locales en `feat/ctl-pis-lilachat`: shared + server, APK, web. Detalle en
+`specs/as-is/chat-stickers-emojis-guinos.md` (Server, Shared, APK, Web).
+
+- **Decisiones al implementar:**
+  - X no entra a `videoEmbed.ts`: no tiene reproductor embebido. Se reconoce solo en
+    `stickerLinks.ts` (la tira del enlace pegado ofrece «Hacer sticker»).
+  - En la mini no hay formato 18: la vista previa une video 360p y audio en MP4
+    (`bv*[height<=360][vcodec^=avc1]+ba[ext=m4a]/…`, `--merge-output-format mp4`).
+  - yt-dlp corre con `--use-extractors` de las cinco redes, además de la lista cerrada:
+    un enlace que se cuele nunca cae al extractor genérico.
+  - La tira de cuadros: un JPEG por segundo de la vista previa (`frames/<n>.jpg`), no
+    una sola imagen: Android no dibuja bien una imagen de miles de px de ancho.
+  - El clip se pide con `POST …/clip` y se baja por GET firmado (`FileSystem.downloadAsync`
+    solo hace GET).
+  - El segmentado «Cuadrado / Completo» es el tonal de la casa (`Segmentado`, §48), no
+    el sólido de Stitch.
+  - La web no sigue el socket en este diálogo: GET cada 1,5 s mientras corre. Cerrar la
+    ventana cancela el trabajo; en el APK, atrás solo esconde la hoja.
+- **Probado de verdad (MacBook, 06/12):** `preparePreview` con yt-dlp 2026.11.23 sobre
+  `https://youtu.be/q69xmwAffro`: 23 s, 640×360 con sonido, 0,9 MB, 23 cuadros, 6,7 s de
+  punta a punta; el clip cuadrado salió bien. TikTok, Instagram, Facebook y X: sin probar.
+- **Sin E2E en el emulador:** el server local usa la base de producción (`lilachat_db` por
+  el túnel de bóveda, ARCHITECTURE §45.11), así que solo se probaron las capas puras,
+  las rutas con supertest (yt-dlp falso, ffmpeg real) y la web con Testing Library.
+- **La mini necesita:** yt-dlp (está en `/opt/homebrew/bin`, 2026.10.26, conviene
+  actualizarlo) y `deno` para el desafío de YouTube; `YTDLP_BIN` es opcional (el PATH del
+  plist ya trae `/opt/homebrew/bin`). Sin yt-dlp la ruta responde 503 y lo registra.
+- **APK:** solo OTA (sin módulo nativo).

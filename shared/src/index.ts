@@ -330,3 +330,4 @@ export * from './workMapQuiet.js';
 export * from './mapScale.js';
 export * from './myLocationDot.js';
 export * from './stickerLinks.js';
+export * from './stickerLinkLayout.js';

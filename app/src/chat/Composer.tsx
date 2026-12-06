@@ -468,7 +468,7 @@ export const Composer = memo(function Composer(props: {
           if (completado) escribir(completado.texto, completado.cursor);
         }}
       />
-      {props.conVistaPrevia && textoConLink ? <VistaPreviaAlEscribir texto={textoConLink} jwt={props.jwt} /> : null}
+      {props.conVistaPrevia && textoConLink ? <VistaPreviaAlEscribir texto={textoConLink} jwt={props.jwt} chatId={props.chatId} /> : null}
       {props.editando ? (
         <View testID="barra-edicion" className="flex-row items-center gap-2 border-t border-outline/10 bg-surface px-3 pt-2">
           <View className="w-1 self-stretch rounded-full bg-primary" />

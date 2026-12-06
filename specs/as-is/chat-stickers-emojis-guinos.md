@@ -28,6 +28,11 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 - Sticker recibido sin burbuja, con la hora debajo y reacciones: `StickerMessage.tsx`.
 - Guardar el sticker de otro y marcarlo favorito. Responder con sticker (21/10).
 - Dos stickers seguidos de la misma persona van en una fila (01/11).
+- Sticker desde un enlace (06/12, diseños `sl-02`, `sl-04`, `sl-07`): un enlace de YouTube, Shorts, TikTok, Instagram, Facebook o X pegado en la barra de escribir ofrece «Hacer sticker» en la tira del enlace (`VistaPreviaAlEscribir.tsx`, `btn-hacer-sticker-enlace`; aparece aunque la tarjeta del enlace no haya llegado). En el reproductor de videos va al lado de «Descargar» (`VideoEmbedPlayer.tsx`, `btn-hacer-sticker-video`; la burbuja no suma botones).
+  - `stickerLinkStore.ts` (un flujo a la vez, montado en `App.tsx` como `StickerLinkHost`): el progreso llega por el socket (`sticker-link:progress`); solo con el socket caído, un GET cada 3 s hasta 100 s. Motor puro `stickerLinkFlow.ts`.
+  - «Preparando» (`LinkPreparingSheet.tsx`, sl-04): tarjeta del video, «Leer el enlace», «Traer una vista previa liviana» con %, «Preparar las miniaturas». Un error es UNA línea en la misma hoja. Atrás la esconde y el trabajo sigue: «Recortar» se abre solo al estar listo.
+  - «Recortar» (`LinkTrimScreen.tsx`, `LinkTrimTimeline.tsx`, `useLinkPreview.ts`, motor `linkTrimLayout.ts`; sl-07): vista previa por streaming (expo-video, URL firmada) con reproducir, bucle y sonido; «Encuadre: Cuadrado» (el cuadro se arrastra a los lados) o «Completo» (`Segmentado` de la casa, tonal); barra del video entero (un toque mueve el tramo); 20 s de tira con un cuadro por segundo del server, dos asas y la línea de reproducción; INICIO y FIN con ±0,1 s; «4,5 s · máx. 6 s». Los tiempos son del video entero (un video largo trajo solo su minuto).
+  - «Siguiente» pide el clip al server, lo baja a la caché y abre `CreateVideoSticker` con «Sonido original» y sin tira (`clipReady`, `openLinkClipInEditor` en `chatGifEditor.ts`). Guarda y envía por las rutas de siempre.
 - Un solo mosaico «Crear» con «Foto, video o GIF» (26/11, diseño `sc-01a`): abre la galería con fotos y videos (`pickStickerSource.ts`); `stickerSource.ts › stickerSourceKind` decide el editor. Una foto va al recorte (`CreateSticker.tsx`, recibe la foto por `StickerPhotoContext`, ya no abre la galería); un video o un GIF, al editor con sonido. Ya no hay «Desde un video» ni «Desde un GIF».
 - «Convertir en sticker animado» de un GIF del chat (barra del mensaje, toque en el GIF y visor) abre el mismo editor con ese GIF, para ponerle sonido (26/11): se baja a la cache (`chatGifEditor.ts`) y lo dibuja `GifStickerEditorHost.tsx`, montado en `App.tsx`. «Enviar» lo manda al chat del GIF. Un GIF de chat secreto no se convierte.
 - Sticker con sonido desde un video o un GIF (26/11, diseños `ss-01`, `ss-02`, `ss-03`): `CreateVideoSticker.tsx` con tramo de hasta 6 s (`VideoTrimStrip.tsx`, `videoStickerTrim.ts`, vista en bucle `useClipPreview.ts`) y hoja de sonido `StickerSoundSheet.tsx` (original, grabar `VoiceClipRecorder.tsx`, elegir un audio del teléfono, sonidos de Lilachat, sin sonido; `videoStickerSound.ts`).
@@ -197,6 +202,9 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
 | `ss-04-web-sticker-sonido` | Implementado | `web/src/chat/stickers/CreateStickerFromVideo.tsx` |
 | `sc-01a-crear-sticker-uno` | Implementado (APK), sin la nota con flecha | `app/src/chat/stickers/StickerPanel.tsx` (`btn-crear-sticker`) |
 | `multimedia-emojis` | Implementado (referencia) | §48.2 del spec |
+| `sl-02-compositor-enlace-pegado` | Implementado: «Hacer sticker» en la tira del enlace y en el reproductor, no en la burbuja (José 06/12) | `VistaPreviaAlEscribir.tsx`, `VideoEmbedPlayer.tsx` |
+| `sl-04-preparando-video` | Implementado, error en línea | `stickers/LinkPreparingSheet.tsx` (APK), `web/.../LinkStickerDialog.tsx` |
+| `sl-07-recortar-fragmento` | Implementado; el segmentado es el tonal de la casa (§48), no el sólido de Stitch | `stickers/LinkTrimScreen.tsx` (APK), `web/.../LinkTrimPanel.tsx` |
 
 ## 6. Pendientes y deuda conocida
 
@@ -212,7 +220,7 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
   `winkDances`, `winkTimeline`, `winkSeasons`, `winkSketches`, `winkSketchesAttack`, `funLedger`, `nudge`, `gifs`,
   `customEmojis`, `emojiShortcode`, `reacciones`, `lottie/svgToLottie`, `lottie/rigToLottie` (`shared/src/**/*.test.ts`).
 - **Server:** `stickers` (incluye `from-video`), `soundSticker` (ffmpeg real), `animatedSticker`, `zumbido`, `stickerLinkFetch` (ffmpeg real: tira y clip cuadrado con sonido), `stickerLinkRoutes` (yt-dlp falso, sin red) (`server/src/*.test.ts`).
-- **APK:** `stickers/stickerSource`, `stickers/chatGifEditor`, `stickers/videoStickerTrim`, `videoStickerSound`, `stickerSoundController`, `emojiPanel`, `emojiPanel/emojiLayout`, `winkPlay`, `funSeen`, `funAvailable`, `stickers/stickersApi`,
+- **APK:** `stickers/stickerLinkFlow`, `stickers/linkTrimLayout`, `stickers/stickerSource`, `stickers/chatGifEditor`, `stickers/videoStickerTrim`, `videoStickerSound`, `stickerSoundController`, `emojiPanel`, `emojiPanel/emojiLayout`, `winkPlay`, `funSeen`, `funAvailable`, `stickers/stickersApi`,
   `stickers/stickerRenderers`, `gifs/gifsInFlight`, `gifs/gifOptions`.
 - **Web:** `stickers/videoSticker`, `stickerSoundLoop`, `CreateStickerFromVideo`, `stickers/StickerPanel`, `StickerMessage`, `LottieSticker`, `lottieFiles`, `stickersApi`, `mask`,
   `gifs/GifPanel`, `gifs/gifsInFlight`, `nudge`, `funPlayback`, `funSeen`, `sketchFrames`, `reacciones/customEmojis`.

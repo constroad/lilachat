@@ -3,7 +3,8 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Play } from 'lucide-react-native';
 import { esMiniaturaCompacta } from '@lilachat/shared';
-import { videoEmbedFor, type VideoEmbed } from '@lilachat/shared';
+import { stickerLinkSourceOf, videoEmbedFor, type VideoEmbed } from '@lilachat/shared';
+import { openStickerLink } from './stickers/stickerLinkStore';
 import { VideoEmbedPlayer } from './VideoEmbedPlayer';
 import { useVistaPrevia } from './useVistaPrevia';
 
@@ -22,7 +23,7 @@ const cuadradas = new Set<string>();
  * it travels its place is reserved; if the page has none, nothing is drawn and
  * the usual tappable link stays.
  */
-export function VistaPreviaDeEnlace({ url, jwt, mia }: { url: string; jwt: string; mia: boolean }) {
+export function VistaPreviaDeEnlace({ url, jwt, mia, chatId }: { url: string; jwt: string; mia: boolean; /** The chat a sticker made from the video is sent to (José 06/12). */ chatId?: string }) {
   const vista = useVistaPrevia(url, jwt);
   const [cuadrada, setCuadrada] = useState(false);
   // Una imagen que no carga (un `og:image` roto) no deja un hueco: la tarjeta sigue sin ella (20/10).
@@ -90,7 +91,14 @@ export function VistaPreviaDeEnlace({ url, jwt, mia }: { url: string; jwt: strin
         </Text>
       </View>
       </View>
-      {playing ? <VideoEmbedPlayer video={playing} link={vista.url} onClose={() => setPlaying(null)} /> : null}
+      {playing ? (
+        <VideoEmbedPlayer
+          video={playing}
+          link={vista.url}
+          onClose={() => setPlaying(null)}
+          onMakeSticker={chatId && stickerLinkSourceOf(vista.url) ? () => { setPlaying(null); void openStickerLink({ jwt, chatId, url: vista.url }); } : undefined}
+        />
+      ) : null}
     </Pressable>
   );
 }

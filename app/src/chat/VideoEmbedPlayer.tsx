@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
-import { Download, ExternalLink, X } from 'lucide-react-native';
+import { Download, ExternalLink, Scissors, X } from 'lucide-react-native';
 import { fitVideo, VIDEO_PLAYER_ORIGIN, videoPlayerHtml, videoSaveHint, type VideoEmbed } from '@lilachat/shared';
 import { Modal } from '../ui/Modal';
 import { useColores } from '../ui/tema';
@@ -16,7 +16,7 @@ const CHROME_HEIGHT = 204;
  * any navigation out of it (the logo, «watch on YouTube») goes to the
  * browser, never inside this WebView.
  */
-export function VideoEmbedPlayer(props: { video: VideoEmbed | null; link: string; onClose: () => void }) {
+export function VideoEmbedPlayer(props: { video: VideoEmbed | null; link: string; onClose: () => void; /** «Hacer sticker» (José 06/12, sl-02): next to «Descargar». */ onMakeSticker?: () => void }) {
   const screen = useWindowDimensions();
   const margins = useMargenes();
   const video = props.video;
@@ -63,11 +63,17 @@ export function VideoEmbedPlayer(props: { video: VideoEmbed | null; link: string
           ) : null}
         </View>
         {video ? (
-          <View className="items-center px-4 pt-2" style={{ paddingBottom: margins.pie + 12 }}>
+          <View className="flex-row justify-center gap-3 px-4 pt-2" style={{ paddingBottom: margins.pie + 12 }}>
             <Pressable testID="btn-descargar-video" onPress={() => setSaving(true)} className="h-11 flex-row items-center gap-2 rounded-full bg-white/15 px-5">
               <Download size={18} color="white" />
               <Text className="text-[14px] font-semibold text-white">Descargar</Text>
             </Pressable>
+            {props.onMakeSticker ? (
+              <Pressable testID="btn-hacer-sticker-video" onPress={props.onMakeSticker} className="h-11 flex-row items-center gap-2 rounded-full bg-white/15 px-5">
+                <Scissors size={18} color="white" />
+                <Text className="text-[14px] font-semibold text-white">Hacer sticker</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
         {video && saving ? <SaveGuide video={video} link={props.link} bottom={margins.pie} onClose={() => setSaving(false)} /> : null}

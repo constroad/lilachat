@@ -71,7 +71,7 @@ export function LinkAwareBody({ item, jwt, mine, withPreview, meta, children }: 
   const url = withPreview && jwt && !isPending(item) && !item.media ? primerEnlace(item.body) : null;
   return (
     <>
-      {url && jwt ? <VistaPreviaDeEnlace url={url} jwt={jwt} mia={mine} /> : null}
+      {url && jwt ? <VistaPreviaDeEnlace url={url} jwt={jwt} mia={mine} chatId={isPending(item) ? undefined : item.chatId} /> : null}
       {children}
     </>
   );

@@ -12,7 +12,7 @@ import type { StickerVoiceDoor } from './stickerVoiceDoor';
 import { VideoTrimStrip } from './VideoTrimStrip';
 import { useClipPreview } from './useClipPreview';
 import { previewPreset, stopSoundPreview, toggleClipPreview, useClipPreviewPlaying } from './soundPreview';
-import { formatClipClock, initialTrim, trimSummary, type TrimWindow } from './videoStickerTrim';
+import { formatClipClock, formatClipLength, initialTrim, trimSummary, type TrimWindow } from './videoStickerTrim';
 import { audioClipOf, savedVideoStickerNotice, soundSummary, videoStickerBlocker, videoStickerUploadOf, type PickedVideo, type SoundChoice } from './videoStickerSound';
 import { initialSoundOf, initialTrimOf, isGifClip } from './stickerSource';
 import type { ApiOutcome, VideoStickerUpload } from './stickersApi';
@@ -31,6 +31,8 @@ type Props = {
   onSend: (sticker: LibrarySticker) => Promise<boolean>;
   /** «Voz» for an admin of the open space (José 27/11). */
   voiceDoor?: StickerVoiceDoor | null;
+  /** A link's clip already cut in «Recortar» (José 06/12, sl-07): no second trim. */
+  clipReady?: boolean;
 };
 
 /**
@@ -106,7 +108,7 @@ export function CreateVideoSticker(props: Props) {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
           <ClipPreview side={side} gifUri={gif ? props.video.uri : null} player={preview.player} />
           <SoundRow choice={choice} clipLength={formatClipClock(trim ? trim.endMs - trim.startMs : 0)} listening={choice.kind === 'original' ? preview.listening : clipPlaying} onOpen={() => setSoundOpen(true)} onListen={listen} disabled={busy} />
-          {gif ? <GifWindowNote /> : <TrimCard videoMs={videoMs} trim={trim} frames={preview.frames} onChange={setTrim} onCommit={(next) => { setTrim(next); preview.restart(next); }} />}
+          {props.clipReady ? <ClipReadyNote length={formatClipLength(trim ? trim.endMs - trim.startMs : 0)} /> : gif ? <GifWindowNote /> : <TrimCard videoMs={videoMs} trim={trim} frames={preview.frames} onChange={setTrim} onCommit={(next) => { setTrim(next); preview.restart(next); }} />}
           {notice ? <Text testID="aviso-sticker-video" className="rounded-xl bg-error/10 px-3 py-2 text-[13px] text-error">{notice}</Text> : null}
         </ScrollView>
         <Footer phase={phase} source={gif ? 'el GIF' : 'el video'} ready={Boolean(trim)} onSave={() => void finish(false)} onSend={() => void finish(true)} />
@@ -136,6 +138,16 @@ function GifWindowNote() {
     <View testID="sticker-gif-entero" className="gap-1 rounded-2xl border border-outline/15 bg-surface px-3 py-3">
       <Text className="text-[12px] font-bold uppercase tracking-wider text-primary">GIF completo</Text>
       <Text className="text-[13px] text-on-surface-variant">Se usa desde el inicio, hasta 6 segundos. Un GIF no trae sonido: elige uno si quieres.</Text>
+    </View>
+  );
+}
+
+/** A link's clip was trimmed in «Recortar»: it goes whole, with its own sound. */
+function ClipReadyNote(props: { length: string }) {
+  return (
+    <View testID="sticker-enlace-recortado" className="gap-1 rounded-2xl border border-outline/15 bg-surface px-3 py-3">
+      <Text className="text-[12px] font-bold uppercase tracking-wider text-primary">Fragmento del enlace · {props.length}</Text>
+      <Text className="text-[13px] text-on-surface-variant">Ya está recortado. Si quieres otro tramo, vuelve y pega el enlace de nuevo.</Text>
     </View>
   );
 }

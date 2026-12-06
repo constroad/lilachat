@@ -169,7 +169,7 @@ function FlatRow(props: {
             <ContactCard contact={sharedContactOf(item)!} mine={false} jwt={props.jwt} myUserId={props.myUserId} />
           ) : item.body ? (
             <>
-              {props.linkPreview && props.jwt && !isPending(item) && !item.media && primerEnlace(item.body) ? <VistaPreviaDeEnlace url={primerEnlace(item.body)!} jwt={props.jwt} mia={false} /> : null}
+              {props.linkPreview && props.jwt && !isPending(item) && !item.media && primerEnlace(item.body) ? <VistaPreviaDeEnlace url={primerEnlace(item.body)!} jwt={props.jwt} mia={false} chatId={item.chatId} /> : null}
               <Text className="text-on-surface" style={{ fontSize: font.size, lineHeight: font.line }}>
                 <TextoDelMensaje texto={item.body} menciones={isPending(item) ? undefined : item.menciones} nombres={props.names} yo={props.myUserId} enBurbujaPropia={false} id={isPending(item) ? item.clientKey : `${item.chatId}:${item.seq}`} />
               </Text>

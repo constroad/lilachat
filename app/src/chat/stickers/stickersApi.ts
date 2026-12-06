@@ -1,4 +1,4 @@
-import type { LibrarySticker } from '@lilachat/shared';
+import type { LibrarySticker, StickerLinkFrame, StickerLinkJobView } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
 import { subirPorXhr } from '../subidaXhr';
 
@@ -6,16 +6,18 @@ const TIMEOUT_MS = 15_000;
 const UPLOAD_TIMEOUT_MS = 60_000;
 /** A video of up to 60 MB goes up whole and the server converts it: more room than a photo. */
 const VIDEO_UPLOAD_TIMEOUT_MS = 180_000;
+/** The server cuts the clip in up to 20 s, after any other cut waiting. */
+const CLIP_TIMEOUT_MS = 45_000;
 
 export type ApiOutcome<T> = { ok: true; data: T } | { ok: false; reason: string };
 
-async function call<T>(path: string, jwt: string, init: { method?: string; body?: unknown } = {}): Promise<ApiOutcome<T>> {
+async function call<T>(path: string, jwt: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<ApiOutcome<T>> {
   try {
     const response = await fetch(`${BASE_URL}/api${path}`, {
       method: init.method ?? (init.body ? 'POST' : 'GET'),
       headers: { Authorization: `Bearer ${jwt}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
       body: init.body ? JSON.stringify(init.body) : undefined,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS),
     });
     const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (!response.ok) return { ok: false, reason: typeof payload.message === 'string' ? payload.message : 'No se pudo completar.' };
@@ -88,3 +90,11 @@ async function postStickerForm(jwt: string, path: string, form: FormData, option
   }
   return { ok: true, data: response.payload.sticker as LibrarySticker };
 }
+
+/** A sticker from a link (José 06/12): the server reads the link and brings a light preview (202 + progress). */
+export const startStickerLink = (jwt: string, url: string) => call<{ job: StickerLinkJobView }>('/sticker-links', jwt, { body: { url } });
+export const readStickerLink = (jwt: string, jobId: string) => call<{ job: StickerLinkJobView }>(`/sticker-links/${jobId}`, jwt);
+export const cancelStickerLink = (jwt: string, jobId: string) => call<Record<string, never>>(`/sticker-links/${jobId}`, jwt, { method: 'DELETE' });
+/** The 0.5–6 s clip cut by the server: a signed address to download it. */
+export const cutStickerLinkClip = (jwt: string, jobId: string, clip: { startMs: number; endMs: number; frame: StickerLinkFrame; cropX: number }) =>
+  call<{ url: string; durationMs: number }>(`/sticker-links/${jobId}/clip`, jwt, { body: clip, timeoutMs: CLIP_TIMEOUT_MS });

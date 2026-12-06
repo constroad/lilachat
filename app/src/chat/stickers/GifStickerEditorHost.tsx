@@ -9,9 +9,9 @@ export function GifStickerEditorHost() {
   return <ChatGifStickerEditor key={ask.gif.uri} ask={ask} />;
 }
 
-/** The same editor as «Crear» with a GIF: «Guardar» keeps it, «Enviar» also sends it to that chat. */
+/** The same editor as «Crear» with a GIF or a link's clip: «Guardar» keeps it, «Enviar» also sends it to that chat. */
 function ChatGifStickerEditor(props: { ask: GifStickerAsk }) {
-  const { jwt, chatId, gif } = props.ask;
+  const { jwt, chatId, gif, clipReady } = props.ask;
   const stickers = useStickers(jwt);
-  return <CreateVideoSticker visible video={gif} onClose={closeGifStickerEditor} onSave={stickers.saveFromVideo} voiceDoor={stickers.voiceDoor} onSend={(sticker) => stickers.send(chatId, sticker)} />;
+  return <CreateVideoSticker visible video={gif} clipReady={clipReady} onClose={closeGifStickerEditor} onSave={stickers.saveFromVideo} voiceDoor={stickers.voiceDoor} onSend={(sticker) => stickers.send(chatId, sticker)} />;
 }

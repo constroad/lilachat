@@ -5,8 +5,8 @@ import { BASE_URL } from '../../api/client';
 import { chatGifCacheName, chatGifClip, chatGifRefusal } from './stickerSource';
 import type { PickedVideo } from './videoStickerSound';
 
-/** The GIF of a chat the sticker editor is open with, and where «Enviar» sends the sticker. */
-export type GifStickerAsk = { jwt: string; chatId: string; gif: PickedVideo };
+/** The GIF of a chat (or a clip cut from a link) the sticker editor is open with, and where «Enviar» sends the sticker. */
+export type GifStickerAsk = { jwt: string; chatId: string; gif: PickedVideo & { durationMs?: number }; clipReady?: boolean };
 
 let pending: GifStickerAsk | null = null;
 const listeners = new Set<() => void>();
@@ -56,6 +56,24 @@ export async function openGiphyGifInEditor(params: { jwt: string; chatId: string
   } catch (error) {
     reportarError('openGiphyGifInEditor', error);
     return 'Sin conexión para traer el GIF.';
+  }
+}
+
+/**
+ * «Siguiente» of «Recortar» (José 06/12, design sl-07): the clip of a link, already cut by the server, opens the
+ * same editor with its own sound chosen and no trim strip. Null when the editor opened.
+ */
+export async function openLinkClipInEditor(params: { jwt: string; chatId: string; url: string; durationMs: number; name: string }): Promise<string | null> {
+  try {
+    const target = `${FileSystem.cacheDirectory}${params.name}`;
+    const { status, uri } = await FileSystem.downloadAsync(`${BASE_URL}${params.url}`, target);
+    if (status < HTTP_OK_MIN || status > HTTP_OK_MAX) return 'No se pudo traer el fragmento. Inténtalo de nuevo.';
+    pending = { jwt: params.jwt, chatId: params.chatId, gif: { uri, name: 'sticker-enlace.mp4', mime: 'video/mp4', durationMs: params.durationMs }, clipReady: true };
+    tell();
+    return null;
+  } catch (error) {
+    reportarError('openLinkClipInEditor', error);
+    return 'Sin conexión para traer el fragmento.';
   }
 }
 

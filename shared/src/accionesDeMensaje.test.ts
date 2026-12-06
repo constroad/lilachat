@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accionesDeMensaje, planDeReenvio, accionesDeVarios, textoParaCopiar } from './accionesDeMensaje.js';
+import { accionesDeMensaje, planDeReenvio, accionesDeVarios, textoParaCopiar, viewerForwardSteps } from './accionesDeMensaje.js';
 
 /**
  * La pulsación larga (FL9, auditoría §46.2: solo había «Eliminar», de a uno,
@@ -191,5 +191,21 @@ describe('accionesDeMensaje: an app card for a space admin (José 13/11)', () =>
   });
   it('a deleted card offers only «para mí»', () => {
     expect(accionesDeMensaje({ ...card, eliminado: true, appMessageByAdmin: true }).eliminarParaTodos).toBe(false);
+  });
+});
+
+/** José 06/12: «cuando abro una imagen en un chat o canal no puedo reenviarla a otro chat o canal». */
+describe('viewerForwardSteps', () => {
+  it('the photo, video, GIF or file on screen goes by reference, like the long press', () => {
+    expect(viewerForwardSteps({ chatId: 'c', seq: 9, secret: false })).toEqual([{ tipo: 'mensaje', chatId: 'c', seq: 9 }]);
+  });
+
+  it('from a secret chat the viewer offers no forward, the same rule as the long press', () => {
+    expect(viewerForwardSteps({ chatId: 'c', seq: 9, secret: true })).toBeNull();
+  });
+
+  it('a photo deleted for everyone, or one still without its number, is not forwarded', () => {
+    expect(viewerForwardSteps({ chatId: 'c', seq: 9, secret: false, deleted: true })).toBeNull();
+    expect(viewerForwardSteps({ chatId: 'c', seq: 0, secret: false })).toBeNull();
   });
 });

@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { uploadedVideoSource } from './uploadedVideoSource';
 import { FlatList, GestureHandlerRootView } from 'react-native-gesture-handler';
-import { Download, FileText, Play, Share2, Sticker, Trash2, X } from 'lucide-react-native';
+import { Download, FileText, Forward, Play, Share2, Sticker, Trash2, X } from 'lucide-react-native';
 import { useMargenes } from '../ui/useMargenes';
 import { nombreLimpio } from './archivoDescargado';
 import { copiaLocalDe } from './colaDeArchivos';
@@ -140,6 +140,8 @@ type VisorProps = {
   onCambiar?: (foto: FotoDelVisor) => void;
   onDescargar?: (foto: FotoDelVisor) => void;
   onCompartir?: (foto: FotoDelVisor) => void;
+  /** To another Lilachat chat or channel (José 06/12); absent where the long press would not offer it either. */
+  onReenviar?: (foto: FotoDelVisor) => void;
   onEliminar?: (foto: FotoDelVisor) => void;
   /** Abrir un PDF —o lo que sea— con la app del teléfono que sepa hacerlo. */
   onAbrirArchivo?: (foto: FotoDelVisor) => void;
@@ -187,6 +189,7 @@ function ViewerBody({
   onCambiar,
   onDescargar,
   onCompartir,
+  onReenviar,
   onEliminar,
   onAbrirArchivo,
   onMakeSticker,
@@ -254,7 +257,7 @@ function ViewerBody({
             extraData={index}
           />
           {bars ? (
-            <ViewerHeader photo={foto} position={photos.length > 1 ? `${index + 1} de ${photos.length} · ` : ''} top={margins.cabecera} onClose={close} actions={{ onMakeSticker, onDescargar, onCompartir, onEliminar }} />
+            <ViewerHeader photo={foto} position={photos.length > 1 ? `${index + 1} de ${photos.length} · ` : ''} top={margins.cabecera} onClose={close} actions={{ onMakeSticker, onDescargar, onCompartir, onReenviar, onEliminar }} />
           ) : null}
           <ViewerFooter photo={foto} photos={bars ? photos : []} bottom={margins.pie} notice={aviso} action={action} extra={footer} onPick={onCambiar} />
         </View>
@@ -287,7 +290,7 @@ function usePagerSync(index: number, onPick: ((photo: FotoDelVisor) => void) | u
   return { pager, onPageChange };
 }
 
-type HeaderActions = Pick<VisorProps, 'onMakeSticker' | 'onDescargar' | 'onCompartir' | 'onEliminar'>;
+type HeaderActions = Pick<VisorProps, 'onMakeSticker' | 'onDescargar' | 'onCompartir' | 'onReenviar' | 'onEliminar'>;
 
 /** Floating header. Close never shrinks and is 44 px: a viewer with no visible way out leaves only the hardware button. */
 function ViewerHeader(props: { photo: FotoDelVisor; position: string; top: number; onClose: () => void; actions: HeaderActions }) {
@@ -309,6 +312,7 @@ function ViewerHeader(props: { photo: FotoDelVisor; position: string; top: numbe
       {actions.onMakeSticker && photo.mime === 'image/gif' ? <HeaderButton testID="btn-gif-a-sticker" label="Convertir en sticker animado" onPress={() => actions.onMakeSticker?.(photo)} icon={<Sticker size={21} color="#ffffff" />} /> : null}
       {actions.onDescargar ? <HeaderButton testID="btn-descargar-foto" label="Descargar" onPress={() => actions.onDescargar?.(photo)} icon={<Download size={21} color="#ffffff" />} /> : null}
       {actions.onCompartir ? <HeaderButton testID="btn-compartir-foto" label="Compartir" onPress={() => actions.onCompartir?.(photo)} icon={<Share2 size={20} color="#ffffff" />} /> : null}
+      {actions.onReenviar ? <HeaderButton testID="btn-reenviar-foto" label="Reenviar" onPress={() => actions.onReenviar?.(photo)} icon={<Forward size={21} color="#ffffff" />} /> : null}
       {/* Delete ONLY when it is mine: the server refuses to delete someone else's. */}
       {photo.mia && actions.onEliminar ? <HeaderButton testID="btn-eliminar-foto" label="Eliminar" onPress={() => actions.onEliminar?.(photo)} icon={<Trash2 size={20} color="#ff6b6b" />} /> : null}
     </Animated.View>

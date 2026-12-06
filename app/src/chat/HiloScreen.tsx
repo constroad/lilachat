@@ -102,7 +102,7 @@ export function HiloScreen(props: {
   runLine?: AccionesDeTarjeta['runLine'];
 }) {
   const tarjetas = useMemo(() => ({ runLine: props.runLine }), [props.runLine]);
-  const photoViewer = useThreadPhotoViewer({ root: props.raiz, replies: props.respuestas, me: props.yo, isGroup: props.esGrupo, names: props.nombres, chatName: props.chatName, onDelete: props.onDelete });
+  const photoViewer = useThreadPhotoViewer({ root: props.raiz, replies: props.respuestas, me: props.yo, isGroup: props.esGrupo, names: props.nombres, chatName: props.chatName, onDelete: props.onDelete, forward: { chatId: props.chatId, jwt: props.jwt } });
   const colores = useColores();
   const margenes = useMargenes();
   // El teclado tapa el margen de la barra de navegación: la barra de escribir sube eso menos (20/10:

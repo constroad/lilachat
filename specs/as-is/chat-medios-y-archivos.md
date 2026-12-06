@@ -6,7 +6,7 @@ Todo lo que no es texto en un mensaje: fotos, videos, notas de voz, documentos y
 Incluye la cámara del chat con sello, el clip, el visor, el reproductor y la biblioteca «Medios».
 Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos siguen en lila.
 
-**Fecha de corte:** 30/11/2026.
+**Fecha de corte:** 06/12/2026.
 
 ## 2. Qué hace hoy
 
@@ -52,6 +52,12 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Visor de fotos y videos: `VisorDelChat.tsx`, `VisorDeImagen.tsx`, `PaginaDelVisor.tsx`, `visor.ts`.
 - La foto crece desde su burbuja y vuelve al cerrar (02/11, como Telegram): `ViewerTransition.tsx`, `zoomFromBubble.ts`, `photoOrigin.ts`.
 - El visor pregunta antes de borrar para todos (13/11).
+- **«Reenviar» en el visor (06/12):** botón `btn-reenviar-foto` en la cabecera de `VisorDeImagen.tsx`, para foto, video, GIF o archivo.
+  - Abre la misma `ForwardScreen` de la pulsación larga y manda por referencia (`POST /api/chats/:id/reenviar`).
+  - La pantalla va en la capa de la ventana (`fullWindow`), como el visor; en la capa del chat quedaba debajo.
+  - La regla es la de la pulsación larga: `shared/src/accionesDeMensaje.ts › viewerForwardSteps`. En un chat secreto no aparece.
+  - El aviso «Reenviado a …» sale dentro del visor. Lo pasan el chat (`ChatScreen`) y el hilo (`useThreadPhotoViewer`).
+  - Los archivos del Drive de un servicio (`spaces/clients/useFileViewer.tsx`) usan el mismo visor sin «Reenviar»: no son mensajes.
 - Video subido: `expo-video`, sigue sonando con la pantalla apagada (pendiente 74): `uploadedVideoSource.ts`.
 - Video de YouTube, Instagram, Facebook o TikTok dentro de la app: `VideoEmbedPlayer.tsx` (sin mini reproductor flotante).
 - Guardar y compartir: `guardarYCompartir.ts`. «Descargar» de un video guía a guardarlo en la app de la red (01/11).
@@ -96,6 +102,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   como antes. Un 502/504 se reintenta como en el APK (`isRetryableUploadStatus`).
 - Burbuja: `BurbujaDeMensaje.tsx`, estilo de foto `photoBubbleStyle.ts`; una foto vertical sale entera (04/11).
 - Álbum: `AlbumGridWeb.tsx`. Visor: `VisorDeFotos.tsx` (foto, video y PDF, sin negro).
+- «Reenviar» en el visor (06/12): botón `visor-reenviar`. Cierra el visor y abre `DialogoReenviar`: el diálogo (`Overlay`, z-30) quedaría debajo del visor (z-40).
+  Misma regla (`viewerForwardSteps`); nada que siga subiendo (`estado`) ni de un chat secreto.
 - PDF: tarjeta con la primera página `PdfCardWeb.tsx` («3 páginas · 255 KB · PDF», 17/11).
 - PDF dentro de la web: `PdfViewer.tsx`, con el visor propio del navegador a pantalla completa (`media/FullscreenFileViewer.tsx`, 25/11), servido por `GET /api/chats/:id/files/:seq`.
 - Descargar con su nombre: enlace con `download` y `downloadUrlOf` (17/11).
@@ -186,6 +194,11 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   un solo techo de 1 GB, subida por trozos con tus (reanudable, con progreso) en el APK y la web, y el server guarda por stream.
   La compresión de la cámara de la casa no cambió. El APK viejo sigue con 90 MB hasta que reciba la OTA.
 
+- **06/12:** José: «cuando abro una imagen en un chat o canal no puedo reenviarla a otro chat o canal». Causa: el visor
+  solo ofrecía sticker de GIF, descargar, compartir con otra app y eliminar (`VisorDeImagen.tsx › ViewerHeader`; web
+  `VisorDeFotos.tsx`, cabecera sin reenviar). «Reenviar» solo vivía en la pulsación larga. Ahora el visor lo ofrece con la
+  misma pantalla y la misma regla. APK por OTA; web por deploy.
+
 - **30/11:** el visor de PDF del APK ampliaba con un scroll rápido. El doble toque de `react-native-gesture-handler` no tenía tope de distancia (`maxDist` sin valor en Android), así que dos deslizamientos seguidos eran un doble toque. Ahora tiene tope, espera a que la lista se quede quieta, y un solo dedo no hace zoom (`PdfViewerScreen.tsx › usePdfPinch`). La web usa el visor del navegador y no tenía la falla.
 
 - **17/10 (FL9b):** varias fotos con pie y notas de voz como WhatsApp.
@@ -250,7 +263,7 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
 
 ## 7. Pruebas
 
-- **Shared:** `media` (techo único), `resumableUpload`, `chatUpload`, `fileNames`, `pdfCard`, `photoSizing`, `photoViewer`, `albums`, `messageThumbs`, `timemarkStamp`,
+- **Shared:** `accionesDeMensaje` (`viewerForwardSteps`, 06/12), `media` (techo único), `resumableUpload`, `chatUpload`, `fileNames`, `pdfCard`, `photoSizing`, `photoViewer`, `albums`, `messageThumbs`, `timemarkStamp`,
   `photoStamp`, `videoClock`, `notaDeVoz`, `voiceNote`, `ondaDeVoz`, `nowPlaying`, `videoEmbed`, `fileViewer`,
   `mediaLibrary`, `mediasDelChat`, `mediaCrypto` (`shared/src/*.test.ts`).
 - **Server:** `pdfThumbnail`, `pdfThumbnailBackfill`, `chatMediaStamp`, `videoStamp`, `photoShrink`, `localMedia`,
@@ -261,7 +274,7 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
   `voicePlayer`, `useVoiceNoteQueue`, `recordingWakeLock`, `gestoDeVoz`, `opcionesDeGrabacion`, `notaDeVozMotor`,
   `voiceNoteName`, `releasePlayer`, `audioMode`, `camara/cameraRequests`, `camara/zoom`, `crop/cropMath`,
   `pdf/pdfLayout`, `pdf/pdfSource` (`app/src/chat/**`).
-- **Web:** `BurbujaDeMensaje.file`, `VisorDeFotos`, `AlbumGridWeb`, `photoBubbleStyle`, `EnviarArchivos`, `stagedFiles`,
+- **Web:** `BurbujaDeMensaje.file`, `VisorDeFotos` (incluye «Reenviar», 06/12), `AlbumGridWeb`, `photoBubbleStyle`, `EnviarArchivos`, `stagedFiles`,
   `mediaUpload`, `shrinkPhoto`, `colaDeArchivos`, `progresoDeSubida`, `NotaDeVoz`, `voicePlayer`, `nivelDeAudio`,
   `useVoiceNoteQueue`, `NowPlayingBar`, `camera/shotStamp`, `camera/cameraControls`, `camera/cameraRequests`,
   `media/MiniVideoPlayer`, `media/miniPlayer`, `media/media`, `storage/StorageChoice`.

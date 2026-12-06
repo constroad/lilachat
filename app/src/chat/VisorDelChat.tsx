@@ -1,5 +1,7 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Alert } from 'react-native';
+import { viewerForwardSteps, type PasoDeReenvio } from '@lilachat/shared';
+import { ForwardScreen } from './reenviar/ForwardScreen';
 import { abrirConOtraApp, compartirFoto, guardarEnGaleria } from './guardarYCompartir';
 import { VisorDeImagen } from './VisorDeImagen';
 import { openChatGifInEditor } from './stickers/chatGifEditor';
@@ -37,11 +39,22 @@ export function VisorDelChat(props: {
   action?: { label: string; onPress: () => void };
   /** What the opener adds under the photo: «Antes / Después» in a service's Drive. */
   footer?: ReactNode;
+  /** «Reenviar» to another chat or channel (José 06/12): the chat's messages only, never a Drive file. */
+  forward?: { chatId: string; jwt: string; secret: boolean };
 }) {
-  const { gifSticker } = props;
+  const { gifSticker, forward } = props;
   /** El resultado de descargar/compartir, que se pinta DENTRO del visor. */
   const [avisoVisor, setAvisoVisor] = useState('');
+  /** What «Reenviar a…» sends: the photo on screen, by reference, like the long press. */
+  const [forwarding, setForwarding] = useState<PasoDeReenvio[] | null>(null);
+  const say = (text: string) => {
+    setAvisoVisor(text);
+    setTimeout(() => setAvisoVisor(''), 3000);
+  };
+  const forwardStepsOf = (seq: number) => (forward ? viewerForwardSteps({ chatId: forward.chatId, seq, secret: forward.secret }) : null);
+  const shown = props.fotos.find((foto) => foto.seq === props.viendoSeq);
   return (
+  <>
   <VisorDeImagen
     foto={props.fotos.find((foto) => foto.seq === props.viendoSeq) ?? null}
     otras={props.fotos}
@@ -65,6 +78,7 @@ export function VisorDelChat(props: {
         setTimeout(() => setAvisoVisor(''), 3000);
       }
     }}
+    onReenviar={shown && forwardStepsOf(shown.seq) ? (f) => setForwarding(forwardStepsOf(f.seq)) : undefined}
     onEliminar={(f) => confirmDeleteForEveryone(async () => {
       props.onCambiar(null);
       const r = await props.onEliminar(f.seq);
@@ -92,5 +106,20 @@ export function VisorDelChat(props: {
       if (!r.ok) setTimeout(() => setAvisoVisor(''), 4000);
     }}
   />
+  {forward ? (
+    <ForwardScreen
+      fullWindow
+      visible={forwarding !== null}
+      steps={forwarding ?? []}
+      token={forward.jwt}
+      onError={say}
+      onClose={() => setForwarding(null)}
+      onSent={(names) => {
+        setForwarding(null);
+        say(`Reenviado a ${names.join(', ')}`);
+      }}
+    />
+  ) : null}
+  </>
   );
 }

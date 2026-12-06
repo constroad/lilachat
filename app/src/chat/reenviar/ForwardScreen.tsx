@@ -38,6 +38,8 @@ export type ForwardScreenProps = {
   onClose: () => void;
   onSent: (names: string[], ids: string[]) => void;
   onError: (text: string) => void;
+  /** Over the photo viewer, which lives in the window's layer (José 06/12): the chat's layer would stay under it. */
+  fullWindow?: boolean;
 };
 
 type SendParams = Pick<ForwardScreenProps, 'steps' | 'files' | 'token' | 'onError'> & { chosen: readonly string[]; note: string };
@@ -63,7 +65,7 @@ export function ForwardScreen(props: ForwardScreenProps) {
   };
 
   return (
-    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
+    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose} fullWindow={props.fullWindow}>
       <View className="flex-1 bg-background" testID="pantalla-reenviar">
         <PickerHeader title={props.title ?? 'Reenviar a'} summary={props.summary} chosenCount={picker.chosen.length} topInset={insets.cabecera} onClose={props.onClose} />
         <View className="mx-4 my-3 flex-row items-center gap-2 rounded-full bg-surface-variant/60 px-4">

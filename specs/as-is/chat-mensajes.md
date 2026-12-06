@@ -7,7 +7,7 @@ Cubre el compositor, las acciones del mensaje (responder, editar, borrar, reenvi
 fijar, destacar, info), los acuses, «escribiendo», los temporales, los programados,
 la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen su archivo.
 
-**Fecha de corte:** 03/12/2026.
+**Fecha de corte:** 06/12/2026.
 
 ## 2. Qué hace hoy
 
@@ -66,6 +66,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - La vista previa de la lista dice «Se eliminó este mensaje» (`TEXTO_ELIMINADO`, en cursiva) en vivo, al que borró y al otro. Lista personal: `ChatListScreen.tsx` con `aplicarBorradoALista`. Lista de un espacio y bandeja de Dali: `spaces/useSpaceChatsLive.ts` escucha `msg.deleted` desde el 03/12 y aplica `applyLiveChatEvent` (`shared/src/listaEnVivo.ts`).
 - Eliminar para mí: se oculta en todos mis dispositivos (13/11): `ocultos.ts`, `hiddenRows.ts`.
 - Reenviar: `reenviar/ForwardScreen.tsx` (frecuentes, recientes y elegidos), `frecuenciasDeEnvio.ts`.
+  También desde el visor de fotos y videos (06/12): ver `chat-medios-y-archivos.md`.
 - Compartir hacia Lilachat desde otra app: `reenviar/IncomingShareHost.tsx`, `incomingShare.ts`.
 - Fijar: franja «1 de N» `FranjaDeFijados.tsx`, hoja de duración `HojaDeFijarMensaje.tsx`, lista `fijados/ListaDeFijados.tsx`, tarjeta en la info `fijados/TarjetaDeFijados.tsx`.
 - Fijados: hasta 50; 24 h, 7 días, 30 días o sin vencimiento; en un grupo solo admins (`shared/src/mensajesFijados.ts`).
@@ -111,7 +112,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Acciones: `useAccionesSobreMensajes.ts`, copiar `copiarTexto.ts`.
 - Fijar: `FranjaDeFijados.tsx`, `DialogoFijar.tsx`, `useFijarEnLaWeb.ts`, `fijados/ListaDeFijados.tsx`.
 - Destacados: `destacados/ListaDeDestacados.tsx`, `useDestacadosWeb.ts`.
-- Reenviar: `reenviar/DialogoReenviar.tsx` con frecuentes.
+- Reenviar: `reenviar/DialogoReenviar.tsx` con frecuentes. También desde el visor (06/12).
 - Reacciones al pasar el mouse: `reacciones/BotonDeReaccionar.tsx`, `PastillaDeReacciones.tsx`.
 - Acuse de leído: `acuseDeLeido.ts` (hasta lo último visible y al volver a la pestaña).
 - Privacidad de lectura: `web/src/privacy/ReadReceiptsChoice.tsx`.
@@ -219,6 +220,8 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
   progreso) o con `files` (álbum «N fotos y M video») se dibuja con `BotCardView` / `BotFilesAlbum`,
   como en el chat principal (`threadBotContentOf` en `app/src/chat/threadReply.ts`). Desde el 25/11
   (3d0af72a) la burbuja del hilo solo pintaba el texto de resumen. La web no tenía la falla.
+- **06/12:** «Reenviar» desde el visor de fotos y videos, en el APK y la web (José: abría una imagen y no podía
+  reenviarla). Misma regla que la pulsación larga: `viewerForwardSteps` en `shared/src/accionesDeMensaje.ts`.
 
 ## 5. Diseños de Stitch relacionados
 

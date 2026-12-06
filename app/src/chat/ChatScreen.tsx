@@ -559,7 +559,7 @@ export function ChatScreen({
         onCambiar={setViendoSeq}
         onEliminar={eliminar}
         onError={setMediaError} onOpenPdf={openPdf}
-        gifSticker={encrypted ? undefined : { jwt: credential.jwt, chatId }}
+        gifSticker={encrypted ? undefined : { jwt: credential.jwt, chatId }} forward={{ chatId, jwt: credential.jwt, secret: Boolean(encrypted) }}
       />
       {pdfViewer}
       {personCard.element}

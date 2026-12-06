@@ -23,4 +23,17 @@ describe('VisorDeFotos', () => {
     render(<PhotoViewer fotos={[photo('image/gif')]} indice={0} onCambiar={vi.fn()} onCerrar={vi.fn()} />);
     expect(screen.queryByTestId('visor-gif-a-sticker')).toBeNull();
   });
+
+  it('José 06/12: «Reenviar» hands the photo on screen to the forward dialog; without a handler it is not offered', () => {
+    // Arrange
+    const onForward = vi.fn();
+    render(<PhotoViewer fotos={[photo('image/jpeg')]} indice={0} onCambiar={vi.fn()} onCerrar={vi.fn()} onForward={onForward} />);
+    // Act
+    fireEvent.click(screen.getByTestId('visor-reenviar'));
+    // Assert
+    expect(onForward).toHaveBeenCalledWith(expect.objectContaining({ seq: 9 }));
+    cleanup();
+    render(<PhotoViewer fotos={[photo('video/mp4')]} indice={0} onCambiar={vi.fn()} onCerrar={vi.fn()} />);
+    expect(screen.queryByTestId('visor-reenviar')).toBeNull();
+  });
 });

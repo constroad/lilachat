@@ -134,3 +134,14 @@ export function planDeReenvio(mensajes: readonly { chatId: string; seq: number; 
     });
 }
 
+
+/**
+ * «Reenviar» from the full-screen viewer (José 06/12: he could not forward a photo he had opened). The same
+ * guard as the long press (`accionesDeMensaje` for a media message: never from a secret chat nor once deleted)
+ * and the same plan (by reference). `null` = the viewer does not offer it.
+ */
+export function viewerForwardSteps(params: { chatId: string; seq: number; secret: boolean; deleted?: boolean }): PasoDeReenvio[] | null {
+  if (!(params.seq > 0)) return null;
+  const allowed = accionesDeMensaje({ mio: false, eliminado: Boolean(params.deleted), conTexto: false, esMedia: true, chatSecreto: params.secret, editable: false }).reenviar;
+  return allowed ? planDeReenvio([{ chatId: params.chatId, seq: params.seq, media: true }], { secret: params.secret }) : null;
+}

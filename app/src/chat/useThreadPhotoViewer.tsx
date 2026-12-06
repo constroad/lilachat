@@ -20,8 +20,10 @@ export function useThreadPhotoViewer(params: {
   names: ReadonlyMap<string, string>;
   chatName: string;
   onDelete?: (seq: number) => void;
+  /** «Reenviar» from the viewer (José 06/12); a thread never lives in a secret chat. */
+  forward?: { chatId: string; jwt: string };
 }): { open: (seq: number) => void; viewer: ReactNode } {
-  const { root, replies, me, isGroup, names, chatName, onDelete } = params;
+  const { root, replies, me, isGroup, names, chatName, onDelete, forward } = params;
   const [viewingSeq, setViewingSeq] = useState<number | null>(null);
   const photos = useMemo(() => fotosDelChat(threadPhotoMessages<ChatMessage, PendingMessage>(root, replies), { yo: me, esGrupo: isGroup, nombres: names, nombreDelChat: chatName }), [root, replies, me, isGroup, names, chatName]);
   const remove = async (seq: number) => {
@@ -29,7 +31,7 @@ export function useThreadPhotoViewer(params: {
     onDelete(seq);
     return { ok: true };
   };
-  const viewer = <VisorDelChat fotos={photos} viendoSeq={viewingSeq} onCambiar={setViewingSeq} onEliminar={remove} onError={(text) => Alert.alert('Foto', text)} />;
+  const viewer = <VisorDelChat fotos={photos} viendoSeq={viewingSeq} onCambiar={setViewingSeq} onEliminar={remove} onError={(text) => Alert.alert('Foto', text)} forward={forward ? { ...forward, secret: false } : undefined} />;
   // A file in a thread (José 17/11) is not a photo: it offers «Abrir» or «Descargar», as in the chat.
   const open = (seq: number) => {
     const file = [root, ...replies].find((message): message is ChatMessage => Boolean(message && 'seq' in message && message.seq === seq && !('pending' in message && message.pending)));

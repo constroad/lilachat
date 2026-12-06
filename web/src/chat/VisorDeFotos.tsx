@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Download, PictureInPicture2, Sticker, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Forward, PictureInPicture2, Sticker, Trash2, X } from 'lucide-react';
 import { formatClock, formatDayLabel } from '@lilachat/shared';
 import type { MensajeEnPantalla } from './types';
 import { openMiniPlayer } from '../media/miniPlayer';
@@ -17,7 +17,7 @@ function ViewerAction({ action }: { action: { label: string; onPress: () => void
  * las del teclado) para pasar a la anterior o la siguiente, Escape para salir y
  * un botón para bajarla. Antes la foto se abría en otra pestaña.
  */
-export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number; onCambiar: (indice: number) => void; onCerrar: () => void; /** Takes the photo on screen out, where the opener allows it. */ onRemove?: () => void; /** A GIF of the chat becomes my animated sticker (pending 37); absent in a secret chat. */ onMakeSticker?: (foto: MensajeEnPantalla) => void; /** A form's option seen in the viewer: «Elegir esta lectura» (design h-03). */ action?: { label: string; onPress: () => void }; /** What the opener adds under the photo on screen: «Antes / Después» in a service's Drive. */ footer?: ReactNode }) {
+export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number; onCambiar: (indice: number) => void; onCerrar: () => void; /** Takes the photo on screen out, where the opener allows it. */ onRemove?: () => void; /** A GIF of the chat becomes my animated sticker (pending 37); absent in a secret chat. */ onMakeSticker?: (foto: MensajeEnPantalla) => void; /** «Reenviar» to another chat or channel (José 06/12); absent where the message menu would not offer it. */ onForward?: (foto: MensajeEnPantalla) => void; /** A form's option seen in the viewer: «Elegir esta lectura» (design h-03). */ action?: { label: string; onPress: () => void }; /** What the opener adds under the photo on screen: «Antes / Después» in a service's Drive. */ footer?: ReactNode }) {
   const { fotos, indice, onCambiar, onCerrar } = props;
   const foto = fotos[indice];
   const video = useRef<HTMLVideoElement>(null);
@@ -61,6 +61,11 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
             className={boton}
           >
             <PictureInPicture2 size={20} />
+          </button>
+        ) : null}
+        {props.onForward ? (
+          <button type="button" data-testid="visor-reenviar" aria-label="Reenviar" title="Reenviar" onClick={() => props.onForward?.(foto)} className={boton}>
+            <Forward size={20} />
           </button>
         ) : null}
         <a href={foto.media.url} download target="_blank" rel="noopener noreferrer" aria-label="Descargar" className={boton}>

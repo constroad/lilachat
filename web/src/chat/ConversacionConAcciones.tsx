@@ -1,6 +1,6 @@
 import { ContactNoteBannerWeb } from '../routines/ContactNoteBannerWeb';
 import type { MessageTarget, NotificationLevel, WinkId } from '@lilachat/shared';
-import { alreadyGreeted, newAlbumId, peopleNamesOf } from '@lilachat/shared';
+import { alreadyGreeted, newAlbumId, peopleNamesOf, viewerForwardSteps } from '@lilachat/shared';
 import { Suspense, useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { PanelDeInfo } from './info/PanelDeInfo';
 import { RemindersCard } from './tarjetas/RemindersCard';
@@ -131,6 +131,10 @@ export function ConversacionConAcciones(
   // Photos, GIFs and videos; never a sticker (José, 22/10: they showed up while swiping).
   const viewerPhotos = useMemo(() => (mensajes ?? []).filter(opensInPhotoViewer), [mensajes]);
   const openPhoto = useCallback((mensaje: MensajeEnPantalla) => setFotoAbierta(Math.max(0, viewerPhotos.findIndex((uno) => uno.clientKey === mensaje.clientKey))), [viewerPhotos]);
+  // «Reenviar» from the viewer (José 06/12) with the message menu's guard; the viewer gives way to the dialog, drawn under it.
+  const shownPhoto = fotoAbierta === null ? undefined : viewerPhotos[fotoAbierta];
+  const canForwardShown = Boolean(shownPhoto && !shownPhoto.estado && viewerForwardSteps({ chatId: chat.id, seq: shownPhoto.seq, secret: Boolean(chat.encrypted), deleted: Boolean(shownPhoto.deletedAt) }));
+  const forwardFromViewer = canForwardShown ? (foto: MensajeEnPantalla) => (setFotoAbierta(null), acciones.onAccion(foto, 'reenviar')) : undefined;
   const [pdfAbierto, setPdfAbierto] = useState<MensajeEnPantalla | null>(null);
   const greet = useCallback(() => void sync.enviarTexto(chat.id, '👋'), [sync, chat.id]);
   const canGreet = useCallback((noticeSeq: number) => !alreadyGreeted((mensajes ?? []).map((one) => ({ seq: one.seq, senderId: one.senderId, pending: Boolean(one.estado) })), noticeSeq, yo), [mensajes, yo]);
@@ -397,7 +401,7 @@ export function ConversacionConAcciones(
         />
       ) : null}
       {archivos ? <SendFilesDialog archivos={archivos.files} initialCaption={archivos.typed?.text} onCerrar={() => setArchivos(null)} onEnviar={subir} /> : null}
-      {fotoAbierta !== null ? <PhotoViewer fotos={viewerPhotos} indice={fotoAbierta} onCambiar={setFotoAbierta} onCerrar={() => setFotoAbierta(null)} onMakeSticker={chat.encrypted ? undefined : (foto) => void saveGif({ chatId: chat.id, seq: foto.seq }).then(onAviso)} /> : null}
+      {fotoAbierta !== null ? <PhotoViewer fotos={viewerPhotos} indice={fotoAbierta} onCambiar={setFotoAbierta} onCerrar={() => setFotoAbierta(null)} onMakeSticker={chat.encrypted ? undefined : (foto) => void saveGif({ chatId: chat.id, seq: foto.seq }).then(onAviso)} onForward={forwardFromViewer} /> : null}
       {personCard.element}
       {gifSticker ? (
         <Suspense fallback={null}>

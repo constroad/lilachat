@@ -54,3 +54,8 @@ export function pendingOfThread<Pending extends { clientKey: string; hiloDe?: nu
 export function failedReplyOf(row: { clientKey: string; pending?: boolean; fallo?: string }): { clientKey: string; reason: string } | null {
   return row.pending === true && row.fallo ? { clientKey: row.clientKey, reason: row.fallo } : null;
 }
+
+/** The chat's «Pegar la imagen copiada» in a thread (José 06/12): only in the reply field of an open thread, never while editing. */
+export function threadCanPaste(state: { focused: boolean; editing: boolean; open: boolean }): boolean {
+  return state.open && state.focused && !state.editing;
+}

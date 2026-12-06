@@ -36,7 +36,7 @@ import type { RespuestaDeReaccion } from './useCambiosDeMensajes';
 import { BarraDeReacciones } from './reacciones/BarraDeReacciones';
 import { PastillaDeReacciones } from './reacciones/PastillaDeReacciones';
 import { useReaccionesEnPantalla } from './reacciones/useReaccionesEnPantalla';
-import { failedReplyOf, isThreadMediaReply, replyRowOf, threadBotContentOf } from './threadReply';
+import { failedReplyOf, isThreadMediaReply, replyRowOf, threadBotContentOf, threadCanPaste } from './threadReply';
 import { FailedSendNotice } from './FailedSendNotice';
 import { BotCardView } from './BotCardView';
 import { BotFilesAlbum } from './BotFilesAlbum';
@@ -122,8 +122,9 @@ export function HiloScreen(props: {
   /** A checklist inside the thread (backlog 30): its card stays among the replies. */
   const [creatingChecklist, setCreatingChecklist] = useState(false);
   const input = useRef<TextInput>(null);
-  // Photos, videos and files into the thread (José 06/12), with the chat's own clip, camera and queue.
-  const attach = useThreadAttachments({ chatId: props.chatId, chatName: props.chatName, root: props.raiz?.seq ?? null, alsoInChat: enElChat, onSpent: () => setEnElChat(false), onError: setNotice });
+  const [focused, setFocused] = useState(false);
+  // Photos, videos and files into the thread (José 06/12), with the chat's own clip, camera, paste and queue.
+  const attach = useThreadAttachments({ chatId: props.chatId, chatName: props.chatName, root: props.raiz?.seq ?? null, alsoInChat: enElChat, canPaste: threadCanPaste({ focused, editing: Boolean(editing), open: props.raiz !== null }), onSpent: () => setEnElChat(false), onError: setNotice });
   const mentions = useMenciones(props.mencionables);
   /** The text the selection handler sees: the state of the render before has not arrived when it fires. */
   const latestText = useRef('');
@@ -349,6 +350,7 @@ export function HiloScreen(props: {
           />
         ) : null}
         <KeyboardStickyView offset={{ closed: 0, opened: margenes.pie }}>
+        {attach.pasteChip}
         {props.notice}
         <SugerenciasDeMencion
           sugerencias={editing ? [] : mentions.sugerencias}
@@ -381,6 +383,8 @@ export function HiloScreen(props: {
               ref={input}
               testID="input-hilo"
               value={texto}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
               onSelectionChange={(evento) => {
                 mentions.alCambiar(latestText.current, evento.nativeEvent.selection.end);
                 emojis.onChange(latestText.current, evento.nativeEvent.selection.end);

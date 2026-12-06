@@ -29,6 +29,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
     - Va por la misma cola persistida (`encolarArchivo`, subida reanudable incluida) con destino `threadUploadTarget` (`hiloDe` y, si se marcó, `enElChat`). La casilla se desmarca después de enviar, como con un texto.
     - Lo escrito pasa como pie de las fotos en espera. Abrir otro hilo descarta las fotos en espera.
     - Mientras sube, la foto se ve en el hilo (`pendingOfThread` + `filaDeArchivoEnCola` con `hiloDe`) y el chat la oculta (`useChatWindow` filtra con `visibleEnElChat`), salvo «También enviar al chat».
+  - **Pegar la imagen copiada (06/12):** la misma pastilla del chat (`PasteImageChip` + `useClipboardImage`) sobre el campo del hilo. Sale con el teclado en el campo, el hilo abierto y sin editar (`threadCanPaste`). La imagen pegada espera con las otras fotos y se manda con lo escrito como pie.
   - **Respuesta rechazada para siempre (06/12):** debajo sale «No se envió · Toca para reintentar» (`FailedSendNotice.tsx`, la misma línea del chat). Tocarla abre la elección del chat, `useMensajeFallido`: «Borrar», «Cancelar» o «Reintentar», para un archivo o un texto. En el formato Slack la fila entera responde (`FlatMessageRow › onFailed`). Decide `threadReply.ts › failedReplyOf`.
   - Checklist dentro del hilo: `ChecklistEnElChat.tsx` + `agenda/CreateChecklistScreen.tsx` (botón `btn-checklist-hilo`).
   - Reacciones en el hilo: `reacciones/BarraDeReacciones.tsx`, `useReaccionesEnPantalla.tsx`.
@@ -84,7 +85,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 
 | Función | APK | Web |
 | --- | --- | --- |
-| Adjuntar foto, video o archivo en el hilo | Sí desde el 06/12: clip, cámara y galería (`useThreadAttachments.tsx`); sin pegar imagen | Sí (`btn-adjuntar-hilo` y pegar); sin botón de cámara propio (el selector del celular la ofrece) |
+| Adjuntar foto, video o archivo en el hilo | Sí desde el 06/12: clip, cámara, galería y pegar imagen (`useThreadAttachments.tsx`) | Sí (`btn-adjuntar-hilo` y pegar); sin botón de cámara propio (el selector del celular la ofrece) |
 | Nota de voz dentro del hilo | No | No (el panel no tiene micrófono) |
 | GIF o guiño dentro del hilo | No (`ThreadPicker` ofrece emojis y stickers) | No verificado (usa `EmojiStickerPanel`) |
 | Ver una respuesta con foto, voz o archivo | Sí (`ThreadMediaReply.tsx`) | Sí (`BurbujaDeMensaje`) |
@@ -110,6 +111,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 - **13/11:** la raíz muestra la foto y abre el visor. Las respuestas con foto, voz o archivo se dibujan como en el chat (APK).
 - **16/11:** cada hilo tiene su marca de lectura. Banda «respondió en un hilo». El chip cambia de color al leer. José: «el punto morado no indica nada».
 - **17/11:** «:hug» en el hilo (APK y web).
+- **06/12** · APK: pegar una imagen copiada en el hilo, como en el chat. Causa: el campo de `HiloScreen.tsx` es un `TextInput` propio; la pastilla «Pegar la imagen copiada» solo la montaba `Composer.tsx` (`useClipboardImage` y `PasteImageChip`). El campo de texto de React Native no recibe imágenes del teclado. Llega por OTA.
 - **06/12** · APK: una respuesta del hilo rechazada para siempre mostraba la marca y no ofrecía nada. Causa: `HiloScreen.tsx` no recibía el `useMensajeFallido` del chat, y su burbuja no tenía la línea «No se envió». Ahora sale la misma línea y la misma elección del chat («Borrar» o «Reintentar»). Llega por OTA.
 - **06/12** · APK: José, «en un hilo no puedo adjuntar fotos, videos ni archivos». Causa: el campo de `HiloScreen.tsx` solo tenía emojis, texto y enviar; el clip y la cámara vivían en `Composer.tsx`, que el hilo no usa. Además, la fila pendiente de un archivo (`filaDeArchivoEnCola`) no llevaba `hiloDe`: se habría dibujado en el chat y no en el hilo. El server ya aceptaba `hiloDe` en las dos rutas de medios (`mediaPublish.ts › messageTargetOf`, también la de tus). Llega por OTA.
 - **19/11** · Web: el chip «Hilos» ya no queda en 1 con todo leído. «Menciones y actividad» copia sus conteos al chip (`syncActivityChips`), y abrir un hilo o ver una respuesta pide la lista del espacio otra vez (`ACTIVITY_READ_EVENT`). La causa de fondo estaba en el server: el conteo del chip (`activityCounts`) no traía `seq` y no encontraba el cursor propio del hilo; ahora sí, y cuenta igual que el diálogo.
@@ -127,7 +129,6 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 
 ## 6. Pendientes y deuda conocida
 
-- **APK: pegar una imagen en el hilo** sigue sin estar (el chat la ofrece con `PasteImageChip`). Verificado en código.
 - **Banda con una respuesta real de otra persona sin verificar.** En el emulador hay una cuenta. Según spec (16/11).
 - **Teclado abierto en el hilo** (reporte de José): no se reprodujo; se pidió captura. Según spec (16/11).
 - **Respuesta con foto en la APK después del OTA sin verificar en pantalla.** Según spec (as-is 13/11).
@@ -139,6 +140,6 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 
 - Shared: `shared/src/hilos.test.ts`, `messageTarget.test.ts`, `flatLayout.test.ts`.
 - Server: `server/src/threadReads.test.ts`, `server/src/bots/botThreadReply.test.ts`.
-- APK: `app/src/chat/hilosVistos.test.ts`, `threadReply.test.ts` (`threadUploadTarget`, `pendingOfThread`, `failedReplyOf`, 06/12), `filasDelChat.test.ts` (`filaDeArchivoEnCola` con `hiloDe`).
+- APK: `app/src/chat/hilosVistos.test.ts`, `threadReply.test.ts` (`threadUploadTarget`, `pendingOfThread`, `failedReplyOf`, `threadCanPaste`, 06/12), `filasDelChat.test.ts` (`filaDeArchivoEnCola` con `hiloDe`).
 - Web: `web/src/chat/hilos/PanelDeHilo.test.tsx`, `hilos/ChipDeHilo.test.tsx`, `BotonDeHilo.test.tsx`, `ThreadQuote.test.tsx`, `activity/activity.test.tsx`.
 - Maestro: ninguno.

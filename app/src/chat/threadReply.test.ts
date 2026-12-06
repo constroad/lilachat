@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { failedReplyOf, isThreadMediaReply, pendingOfThread, replyRowOf, threadBotContentOf, threadPhotoMessages, threadUploadTarget } from './threadReply';
+import { failedReplyOf, isThreadMediaReply, threadCanPaste, pendingOfThread, replyRowOf, threadBotContentOf, threadPhotoMessages, threadUploadTarget } from './threadReply';
 import type { ChatMessage } from './useChat';
 
 const sent = (seq: number) => ({ seq });
@@ -148,5 +148,18 @@ describe('failedReplyOf', () => {
     expect(failedReplyOf({ clientKey: 'photo-1', pending: true })).toBeNull();
     const sentReply = { clientKey: 'photo-1', pending: false, seq: 30 };
     expect(failedReplyOf(sentReply)).toBeNull();
+  });
+});
+
+/** José 06/12: the thread could not paste a copied image; the chat's field offers «Pegar la imagen copiada». */
+describe('threadCanPaste', () => {
+  it('the reply field of an open thread, with the keyboard, offers the paste', () => {
+    expect(threadCanPaste({ focused: true, editing: false, open: true })).toBe(true);
+  });
+
+  it('not while editing a reply (an edit is text only), without the keyboard, or with the thread closed', () => {
+    expect(threadCanPaste({ focused: true, editing: true, open: true })).toBe(false);
+    expect(threadCanPaste({ focused: false, editing: false, open: true })).toBe(false);
+    expect(threadCanPaste({ focused: true, editing: false, open: false })).toBe(false);
   });
 });

@@ -86,7 +86,6 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
 /** The mini player for a video (pending 14) and «Reenviar» (José 06/12), next to the download. */
 function ViewerMediaActions(props: { foto: MensajeEnPantalla; video: RefObject<HTMLVideoElement>; onForward?: (foto: MensajeEnPantalla) => void; onCerrar: () => void; className: string }) {
   const { foto, video, onCerrar } = props;
-  const boton = props.className;
   if (!foto.media?.url) return null;
   return (
     <>
@@ -101,13 +100,13 @@ function ViewerMediaActions(props: { foto: MensajeEnPantalla; video: RefObject<H
             openMiniPlayer({ url: foto.media!.url!, poster: foto.media!.thumbUrl, startAt: video.current?.currentTime ?? 0, title: foto.body || 'Video' });
             onCerrar();
           }}
-          className={boton}
+          className={props.className}
         >
           <PictureInPicture2 size={20} />
         </button>
       ) : null}
       {props.onForward ? (
-        <button type="button" data-testid="visor-reenviar" aria-label="Reenviar" title="Reenviar" onClick={() => props.onForward?.(foto)} className={boton}>
+        <button type="button" data-testid="visor-reenviar" aria-label="Reenviar" title="Reenviar" onClick={() => props.onForward?.(foto)} className={props.className}>
           <Forward size={20} />
         </button>
       ) : null}

@@ -36,7 +36,8 @@ import type { RespuestaDeReaccion } from './useCambiosDeMensajes';
 import { BarraDeReacciones } from './reacciones/BarraDeReacciones';
 import { PastillaDeReacciones } from './reacciones/PastillaDeReacciones';
 import { useReaccionesEnPantalla } from './reacciones/useReaccionesEnPantalla';
-import { isThreadMediaReply, replyRowOf, threadBotContentOf } from './threadReply';
+import { failedReplyOf, isThreadMediaReply, replyRowOf, threadBotContentOf } from './threadReply';
+import { FailedSendNotice } from './FailedSendNotice';
 import { BotCardView } from './BotCardView';
 import { BotFilesAlbum } from './BotFilesAlbum';
 import { useThreadAttachments } from './useThreadAttachments';
@@ -100,6 +101,8 @@ export function HiloScreen(props: {
   onCerrar: () => void;
   /** A row or a button of a card in the thread runs its line (José, 05/11: the card of a voucher lives here). */
   runLine?: AccionesDeTarjeta['runLine'];
+  /** A reply refused for good (José 06/12): the chat's own «No se envió» choice, retry or discard. */
+  onFailed?: (clientKey: string, reason: string) => void;
 }) {
   const tarjetas = useMemo(() => ({ runLine: props.runLine }), [props.runLine]);
   const photoViewer = useThreadPhotoViewer({ root: props.raiz, replies: props.respuestas, me: props.yo, isGroup: props.esGrupo, names: props.nombres, chatName: props.chatName, onDelete: props.onDelete, forward: { chatId: props.chatId, jwt: props.jwt } });
@@ -297,7 +300,7 @@ export function HiloScreen(props: {
                       authorPhoto={props.fotos.get(senderId)}
                       badge={badgeOf(senderId)}
                       onSelect={toggleBar}
-                      onOpenMedia={photoViewer.open}
+                      onOpenMedia={photoViewer.open} onFailed={props.onFailed}
                     />
                     {confirmada?.reacciones?.length && !confirmada.deletedAt ? (
                       <PastillaDeReacciones id={`hilo-${confirmada.seq}`} reacciones={confirmada.reacciones} yo={props.yo} mia={mia} conAvatar={false} indent={FLAT_INDENT} seq={confirmada.seq} onTocar={reacciones.verReacciones} />
@@ -336,6 +339,7 @@ export function HiloScreen(props: {
                     onLongPress={confirmada && puedeReaccionar({ seq: confirmada.seq, deletedAt: confirmada.deletedAt, kind: confirmada.kind }) ? () => setBarraEn((antes) => (antes === confirmada.seq ? null : confirmada.seq)) : undefined}
                   />
                   )}
+                  {failedReplyOf(item) ? <FailedSendNotice testID={`fallo-${item.clientKey}`} className="self-end" onPress={() => props.onFailed?.(item.clientKey, failedReplyOf(item)!.reason)} /> : null}
                   {confirmada?.reacciones?.length && !confirmada.deletedAt ? (
                     <PastillaDeReacciones id={`hilo-${confirmada.seq}`} reacciones={confirmada.reacciones} yo={props.yo} mia={mia} conAvatar={false} seq={confirmada.seq} onTocar={reacciones.verReacciones} />
                   ) : null}

@@ -46,3 +46,11 @@ export function pendingOfThread<Pending extends { clientKey: string; hiloDe?: nu
   if (root === null) return [];
   return rows.filter((row) => row.hiloDe === root && !confirmed.has(row.clientKey));
 }
+
+/**
+ * A thread reply the server refused for good (José 06/12: the mark showed and a tap offered nothing): its key and
+ * reason, for the chat's own «No se envió» choice (`useMensajeFallido`). Anything else: null.
+ */
+export function failedReplyOf(row: { clientKey: string; pending?: boolean; fallo?: string }): { clientKey: string; reason: string } | null {
+  return row.pending === true && row.fallo ? { clientKey: row.clientKey, reason: row.fallo } : null;
+}

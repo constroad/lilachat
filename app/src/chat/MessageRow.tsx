@@ -2,7 +2,7 @@ import { BotFilesAlbum } from './BotFilesAlbum';
 import { Pressable, Text, View } from 'react-native';
 import { memo } from 'react';
 import * as Haptics from 'expo-haptics';
-import { CircleAlert } from 'lucide-react-native';
+import { FailedSendNotice } from './FailedSendNotice';
 import { ForwardedLabel } from './ForwardedLabel';
 import { AVATAR_DE_AUTOR, colorDeAutor, dondeVaLaHora, mostrarAutor, radiosDeBurbuja } from './burbuja';
 import { DeslizarParaResponder } from './DeslizarParaResponder';
@@ -396,14 +396,7 @@ function FilaDeMensaje({
         </Pressable>
 
         {fallo ? (
-          <Pressable
-            testID={`fallo-${idDeFila}`}
-            onPress={() => isPending(item) && onFallido?.(item.clientKey, fallo)}
-            className="mt-1 min-h-[28px] flex-row items-center gap-1"
-          >
-            <CircleAlert size={13} color={colores.error} />
-            <Text className="text-[11px] text-error">No se envió · Toca para reintentar</Text>
-          </Pressable>
+          <FailedSendNotice testID={`fallo-${idDeFila}`} onPress={() => isPending(item) && onFallido?.(item.clientKey, fallo)} />
         ) : null}
       </BubbleColumn>
     </View>

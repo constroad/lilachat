@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isThreadMediaReply, pendingOfThread, replyRowOf, threadBotContentOf, threadPhotoMessages, threadUploadTarget } from './threadReply';
+import { failedReplyOf, isThreadMediaReply, pendingOfThread, replyRowOf, threadBotContentOf, threadPhotoMessages, threadUploadTarget } from './threadReply';
 import type { ChatMessage } from './useChat';
 
 const sent = (seq: number) => ({ seq });
@@ -135,5 +135,18 @@ describe('pendingOfThread', () => {
 
   it('with no thread open there is nothing pending to show', () => {
     expect(pendingOfThread([text, photo], null, new Set())).toEqual([]);
+  });
+});
+
+/** José 06/12: a file that failed for good in a thread showed the mark and offered nothing. */
+describe('failedReplyOf', () => {
+  it('a reply the server refused for good offers the chat\'s retry or discard, with its reason', () => {
+    expect(failedReplyOf({ clientKey: 'photo-1', pending: true, fallo: 'Ese archivo pesa 1.2 GB.' })).toEqual({ clientKey: 'photo-1', reason: 'Ese archivo pesa 1.2 GB.' });
+  });
+
+  it('a reply still on its way, or one already sent, offers nothing', () => {
+    expect(failedReplyOf({ clientKey: 'photo-1', pending: true })).toBeNull();
+    const sentReply = { clientKey: 'photo-1', pending: false, seq: 30 };
+    expect(failedReplyOf(sentReply)).toBeNull();
   });
 });

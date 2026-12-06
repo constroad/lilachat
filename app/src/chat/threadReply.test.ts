@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isThreadMediaReply, replyRowOf, threadBotContentOf, threadPhotoMessages } from './threadReply';
+import { isThreadMediaReply, pendingOfThread, replyRowOf, threadBotContentOf, threadPhotoMessages, threadUploadTarget } from './threadReply';
 import type { ChatMessage } from './useChat';
 
 const sent = (seq: number) => ({ seq });
@@ -102,5 +102,38 @@ describe('threadBotContentOf', () => {
     expect(threadBotContentOf({ seq: 43, kind: 'text', body: 'hola' } as unknown as ChatMessage)).toBeNull();
     expect(threadBotContentOf({ ...progressReply, deletedAt: '2026-11-28T09:02:00Z' } as unknown as ChatMessage)).toBeNull();
     expect(threadBotContentOf({ clientKey: 'k', pending: true, body: 'x' } as unknown as ChatMessage)).toBeNull();
+  });
+});
+
+/** José 06/12: «en un hilo no puedo adjuntar fotos, videos ni archivos». A file from the thread answers the thread. */
+describe('threadUploadTarget', () => {
+  it('a file attached in a thread goes to that thread only', () => {
+    expect(threadUploadTarget(40, false)).toEqual({ hiloDe: 40 });
+  });
+
+  it('with «También enviar al chat» it also shows in the chat', () => {
+    expect(threadUploadTarget(40, true)).toEqual({ hiloDe: 40, enElChat: true });
+  });
+});
+
+describe('pendingOfThread', () => {
+  const text = { clientKey: 'text-1', hiloDe: 40 };
+  const photo = { clientKey: 'photo-1', hiloDe: 40, mediaUri: 'file:///cola/a.jpg' };
+  const otherThread = { clientKey: 'photo-2', hiloDe: 41, mediaUri: 'file:///cola/b.jpg' };
+  const chatOnly = { clientKey: 'photo-3', mediaUri: 'file:///cola/c.jpg' };
+
+  it('the open thread shows its pending text and its files on their way, nothing from the chat or other threads', () => {
+    // Act
+    const rows = pendingOfThread([text, photo, otherThread, chatOnly], 40, new Set());
+    // Assert
+    expect(rows.map((row) => row.clientKey)).toEqual(['text-1', 'photo-1']);
+  });
+
+  it('a file the server already confirmed is not drawn twice', () => {
+    expect(pendingOfThread([text, photo], 40, new Set(['photo-1'])).map((row) => row.clientKey)).toEqual(['text-1']);
+  });
+
+  it('with no thread open there is nothing pending to show', () => {
+    expect(pendingOfThread([text, photo], null, new Set())).toEqual([]);
   });
 });

@@ -39,6 +39,7 @@ import { useReaccionesEnPantalla } from './reacciones/useReaccionesEnPantalla';
 import { isThreadMediaReply, replyRowOf, threadBotContentOf } from './threadReply';
 import { BotCardView } from './BotCardView';
 import { BotFilesAlbum } from './BotFilesAlbum';
+import { useThreadAttachments } from './useThreadAttachments';
 
 /** Side of a sticker reply in the thread (dp). */
 const STICKER_IN_THREAD = 120;
@@ -118,6 +119,8 @@ export function HiloScreen(props: {
   /** A checklist inside the thread (backlog 30): its card stays among the replies. */
   const [creatingChecklist, setCreatingChecklist] = useState(false);
   const input = useRef<TextInput>(null);
+  // Photos, videos and files into the thread (José 06/12), with the chat's own clip, camera and queue.
+  const attach = useThreadAttachments({ chatId: props.chatId, chatName: props.chatName, root: props.raiz?.seq ?? null, alsoInChat: enElChat, onSpent: () => setEnElChat(false), onError: setNotice });
   const mentions = useMenciones(props.mencionables);
   /** The text the selection handler sees: the state of the render before has not arrived when it fires. */
   const latestText = useRef('');
@@ -217,9 +220,11 @@ export function HiloScreen(props: {
   const enviar = async () => {
     if (editing) return saveEdit(editing);
     const limpio = texto.trim();
-    if (!limpio) return;
+    if (!limpio && !attach.hasStaged) return;
     setTexto('');
     borradores.delete(clave);
+    // The waiting photos go with what was typed as their caption, as in the chat.
+    if (attach.hasStaged) return void attach.sendStaged(limpio);
     // Como en Slack: «También enviar al chat» vale para una respuesta, no para las que siguen.
     setEnElChat(false);
     const ranges = mentions.rangos();
@@ -362,10 +367,12 @@ export function HiloScreen(props: {
             </View>
           ) : null}
           {notice ? <Text testID="aviso-hilo" className="mb-1 text-[12px] text-error">{notice}</Text> : null}
+          {editing ? null : attach.strip}
           <View className="flex-row items-end gap-2">
             <Pressable testID="btn-emojis-hilo" accessibilityLabel="Emojis y stickers" onPress={() => { Keyboard.dismiss(); setPicking(true); }} className="h-11 w-9 items-center justify-center">
               <Smile size={22} color={colores['on-surface-variant']} />
             </Pressable>
+            {editing ? null : attach.buttons(!texto && !attach.hasStaged)}
             <TextInput
               ref={input}
               testID="input-hilo"
@@ -427,6 +434,7 @@ export function HiloScreen(props: {
         />
       ) : null}
       {photoViewer.viewer}
+      {attach.overlays}
     </Modal>
     </AccionesDeTarjetaContext.Provider>
   );
@@ -563,6 +571,7 @@ function BurbujaDelHilo(props: { mensaje: Respuesta; mia: boolean; autor: string
     <Pressable testID={`respuesta-${mensaje.clientKey}`} onLongPress={props.onLongPress} delayLongPress={350} className={`max-w-[85%] overflow-hidden rounded-2xl ${mia ? 'self-end bg-burbuja-propia' : 'self-start bg-burbuja-ajena'}`}>
       {!mia && props.conAutor ? <Text className="px-3 pt-1.5 text-[13px] font-semibold" style={{ color: colorAutor }}>{props.autor}</Text> : null}
       {enlace ? <VistaPreviaDeEnlace url={enlace} jwt={props.jwt} mia={mia} /> : null}
+      {pendiente && mensaje.mediaUri && !mensaje.sticker ? <MessageMedia item={mensaje} mine /> : null}
       {eliminado ? (
         <Text className={`px-3 py-1.5 text-[15px] italic ${mia ? 'text-on-burbuja-propia-suave' : 'text-on-surface-variant'}`}>Se eliminó este mensaje</Text>
       ) : (

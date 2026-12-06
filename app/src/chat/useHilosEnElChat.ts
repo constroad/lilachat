@@ -5,6 +5,9 @@ import { threadsWithNewReplies } from '@lilachat/shared';
 import { hiloCompleto, markThreadSeen } from '../api/client';
 import { marcarHiloVisto, seenThreadsOf, suscribirHilosVistos, threadSummariesOf, vistoHasta } from './hilosVistos';
 import type { ChatMessage, PendingMessage } from './useChat';
+import { filaDeArchivoEnCola } from './filasDelChat';
+import { pendingOfThread } from './threadReply';
+import type { useArchivosDelChat } from './useArchivosDelChat';
 
 /**
  * Los hilos dentro de la conversación (E3, 20/10): qué se ve en el chat (las
@@ -18,11 +21,13 @@ export function useHilosEnElChat(params: {
   jwt: string;
   messages: readonly ChatMessage[];
   pending: readonly PendingMessage[];
+  /** The chat's file queue: what was attached in a thread is drawn there while it goes up (José 06/12). */
+  queued?: ReturnType<typeof useArchivosDelChat>;
   /** Open this thread (root) on arrival: tapping a reply's notice. `requestedAt` asks again with the chat already open. */
   openThread?: number;
   requestedAt?: number;
 }) {
-  const { chatId, yo, jwt, messages, pending, openThread, requestedAt } = params;
+  const { chatId, yo, jwt, messages, pending, queued, openThread, requestedAt } = params;
   const [abierto, setAbierto] = useState<number | null>(null);
   /** Opened by «Responder» (pending 110): the reply field takes the keyboard. */
   const [typing, setTyping] = useState(false);
@@ -63,7 +68,10 @@ export function useHilosEnElChat(params: {
     return [...porSeq.values()].sort((a, b) => a.seq - b.seq);
   }, [abierto, remotas, messages]);
   const confirmadas = useMemo(() => new Set(respuestas.map((mensaje) => mensaje.clientKey)), [respuestas]);
-  const pendientesDelHilo = useMemo(() => pending.filter((uno) => uno.hiloDe === abierto && !confirmadas.has(uno.clientKey)), [pending, abierto, confirmadas]);
+  const pendientesDelHilo = useMemo(() => {
+    const files: PendingMessage[] = (queued ?? []).map(({ archivo, progreso }) => filaDeArchivoEnCola(archivo, progreso));
+    return pendingOfThread([...pending, ...files], abierto, confirmadas);
+  }, [pending, queued, abierto, confirmadas]);
 
   // Lo que se ve, queda visto (el punto de «nuevas» se apaga).
   const ultima = respuestas[respuestas.length - 1]?.seq;

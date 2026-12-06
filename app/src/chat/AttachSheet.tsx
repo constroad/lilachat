@@ -74,8 +74,9 @@ export function AttachSheet(props: {
   onShareContact?: () => void;
   /** Pending 11: the current location; absent in a secret chat. */
   onShareLocation?: () => void;
-  onCreateEvent: () => void;
-  onCreatePoll: () => void;
+  /** Absent in a thread (José 06/12): there the clip only shares photos, videos and files. */
+  onCreateEvent?: () => void;
+  onCreatePoll?: () => void;
   /** A checklist like Telegram's (backlog 8); not in a secret chat. */
   onCreateChecklist?: () => void;
   /** The reminder that lives in the chat: in a group, its admins (19/10); in a 1:1 or a draft, anyone (20/10). */
@@ -149,8 +150,8 @@ export function AttachSheet(props: {
     {
       title: 'Organizar',
       options: [
-        { key: 'event', label: 'Evento', Icon: CalendarDays, action: props.onCreateEvent, testID: 'attach-evento' },
-        { key: 'poll', label: 'Encuesta', Icon: BarChart3, action: props.onCreatePoll, testID: 'attach-encuesta' },
+        ...(props.onCreateEvent ? [{ key: 'event', label: 'Evento', Icon: CalendarDays, action: props.onCreateEvent, testID: 'attach-evento' }] : []),
+        ...(props.onCreatePoll ? [{ key: 'poll', label: 'Encuesta', Icon: BarChart3, action: props.onCreatePoll, testID: 'attach-encuesta' }] : []),
         ...(props.onCreateChecklist ? [{ key: 'checklist', label: 'Checklist', Icon: ClipboardCheck, action: props.onCreateChecklist, testID: 'attach-checklist' }] : []),
         ...(props.onCreateReminder ? [{ key: 'reminder', label: 'Recordatorio', Icon: Bell, action: props.onCreateReminder, testID: 'attach-recordatorio' }] : []),
       ],

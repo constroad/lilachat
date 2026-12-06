@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { FlashListRef } from '@shopify/flash-list';
-import { extendWindow, nextWindowPage, targetStatus, windowFromPage, type MessageWindow, type WindowSide } from '@lilachat/shared';
+import { extendWindow, nextWindowPage, targetStatus, visibleEnElChat, windowFromPage, type MessageWindow, type WindowSide } from '@lilachat/shared';
 import { messageWindowPage } from '../api/client';
 import { windowRows } from './messageWindowRows';
 import { filaDeArchivoEnCola, pendientesEnOrden, sinPendientesConfirmados } from './filasDelChat';
@@ -47,7 +47,8 @@ export function useChatWindow(p: {
       // without the filter the bubble showed twice (files share their `clientKey`).
       ...pendientesEnOrden(
         sinPendientesConfirmados(pendientesDelChat, liveMessages),
-        sinPendientesConfirmados(archivosEnCola.map(({ archivo, progreso }) => filaDeArchivoEnCola(archivo, progreso)), liveMessages)
+        // A file sent from a thread waits in the thread, not here (José 06/12), unless it goes to the chat too.
+        sinPendientesConfirmados(archivosEnCola.map(({ archivo, progreso }) => filaDeArchivoEnCola(archivo, progreso)).filter(visibleEnElChat), liveMessages)
       ),
     ],
     [liveMessages, ocultos, archivosEnCola, chatRows, pendientesDelChat]

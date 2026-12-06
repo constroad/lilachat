@@ -183,6 +183,11 @@ describe('filaDeArchivoEnCola', () => {
     const queued = { clientKey: '3f2b8c1e-6a4d-4e2f-9b7a-1c2d3e4f5a6c', chatId: '6a90cf9012ab34cd56ef7890', uri: 'file:///cola/foto.jpg', fileName: 'foto.jpg', mimeType: 'image/jpeg', sizeBytes: 1000, target: { replyToSeq: 87 }, queuedAt: '2026-11-10T10:00:00.000Z', intentos: 0 };
     expect(filaDeArchivoEnCola(queued).replyToSeq).toBe(87);
   });
+
+  it('José 06/12: a file sent from a thread keeps its thread, so the chat hides it and the thread draws it', () => {
+    const queued = { clientKey: '3f2b8c1e-6a4d-4e2f-9b7a-1c2d3e4f5a6d', chatId: '6a90cf9012ab34cd56ef7890', uri: 'file:///cola/foto.jpg', fileName: 'foto.jpg', mimeType: 'image/jpeg', sizeBytes: 1000, target: { hiloDe: 40, enElChat: true }, queuedAt: '2026-12-06T10:00:00.000Z', intentos: 0 };
+    expect(filaDeArchivoEnCola(queued)).toMatchObject({ hiloDe: 40, enElChat: true });
+  });
 });
 
 /**

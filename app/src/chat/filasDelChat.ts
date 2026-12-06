@@ -199,6 +199,9 @@ export function filaDeArchivoEnCola(archivo: ArchivoEnCola, progreso?: number) {
     sticker: archivo.sticker,
     // The quote shows while it goes up (José 10/11).
     replyToSeq: archivo.target?.replyToSeq,
+    // A file sent from a thread (José 06/12): the chat hides it unless it goes there too; the thread draws it.
+    hiloDe: archivo.target?.hiloDe,
+    enElChat: archivo.target?.enElChat,
   };
 }
 

@@ -15,7 +15,7 @@ type AttachmentParams = {
   onError: (message: string) => void;
   /** The message being answered when the file goes (José 10/11), read at that moment. */
   target?: () => MessageTarget;
-  /** The answer was used: the quote strip closes, like after a text. */
+  /** The answer was used: the quote strip closes, like after a text; in a thread, «También enviar al chat» unticks. */
   onTargetSpent?: () => void;
 };
 type QueuedFile = Omit<Parameters<typeof encolarArchivo>[0], 'chatId' | 'target'>;
@@ -30,7 +30,8 @@ async function uploadToQueue(params: AttachmentParams, file: QueuedFile): Promis
   const target = params.target?.() ?? {};
   try {
     await encolarArchivo({ chatId: params.chatId, ...file, ...(target.replyToSeq || target.hiloDe ? { target } : {}) });
-    if (target.replyToSeq) params.onTargetSpent?.();
+    // A quoted answer or a thread's «También enviar al chat» counts for one send (José 06/12).
+    if (target.replyToSeq || target.hiloDe) params.onTargetSpent?.();
   } catch (error) {
     reportarError('encolarArchivo', error);
     params.onError('No se pudo preparar el archivo para enviarlo.');
@@ -141,8 +142,10 @@ export function useChatAttachments(params: AttachmentParams) {
     }),
     [staged]
   );
+  /** A thread's waiting photos are dropped when another thread opens (José 06/12). */
+  const clearStaged = useCallback(() => setStaged([]), []);
   /** A pasted image (21/10), stable for the memoized bar. */
   const pastePhoto = useCallback((photo: FotoElegida) => pickMedia([photo]), [pickMedia]);
   const camara = { abierta: camaraAbierta, enviar: alEnviarFotos, cerrar: () => setCamaraAbierta(false), aLaGaleria: () => { setCamaraAbierta(false); void pickFromGallery(); } };
-  return { staged: waiting, fotosElegidas, cerrarFotos, alEnviarFotos, alCamara, alNotaDeVoz, pickFromCamera, pickFromGallery, pickMedia, pastePhoto, pickFile, camara };
+  return { staged: waiting, clearStaged, fotosElegidas, cerrarFotos, alEnviarFotos, alCamara, alNotaDeVoz, pickFromCamera, pickFromGallery, pickMedia, pastePhoto, pickFile, camara };
 }

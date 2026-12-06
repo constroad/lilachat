@@ -1,3 +1,4 @@
+import type { MessageTarget } from '@lilachat/shared';
 import { isPending, type Row } from './rowKinds';
 import type { ChatMessage } from './useChat';
 
@@ -30,4 +31,18 @@ export function threadBotContentOf(row: Row): ThreadBotContent | null {
   if (row.card) return { kind: 'card', card: row.card };
   if (row.files?.length) return { kind: 'album', files: row.files };
   return null;
+}
+
+/** Where a photo, video or file attached in a thread goes (José 06/12): the thread, and the chat only if asked. */
+export function threadUploadTarget(root: number, alsoInChat: boolean): MessageTarget {
+  return alsoInChat ? { hiloDe: root, enElChat: true } : { hiloDe: root };
+}
+
+/**
+ * What the open thread draws as «on its way»: its pending texts and its files in the upload queue (José 06/12),
+ * minus what the server already confirmed (the echo can arrive before the queue lets go of the file).
+ */
+export function pendingOfThread<Pending extends { clientKey: string; hiloDe?: number }>(rows: readonly Pending[], root: number | null, confirmed: ReadonlySet<string>): Pending[] {
+  if (root === null) return [];
+  return rows.filter((row) => row.hiloDe === root && !confirmed.has(row.clientKey));
 }

@@ -6,7 +6,7 @@ Lo expresivo del chat. Un panel con cuatro pestañas (`shared/src/panelTab.ts`):
 Además, el zumbido de Messenger, los emojis propios del espacio y los atajos «:hug».
 Tono adulto: nada chibi ni infantil (decisión de José, §74).
 
-**Fecha de corte:** 30/11/2026.
+**Fecha de corte:** 07/12/2026.
 
 ## 2. Qué hace hoy
 
@@ -41,6 +41,9 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
   - Sin texto sobre el sticker: el «Aa Texto» del diseño no está.
   - Si las miniaturas del tramo fallan (expo-video no lee la cantidad de cuadros de algunos archivos), la tira queda lisa con un aviso en consola.
   - En el chat, hilo y canal llega silenciado con el parlante `stickerSound.tsx`; al tocarlo suena 3 veces (`stickerSoundController.ts`) y la animación sigue mientras suena.
+  - El parlante no queda «sonando» sin sonido (07/12, José: «desde el 2.º o 3.º parece que se reproduce y no suena»). `stickerSoundStatus.ts` lee cada estado del reproductor: si el archivo no se puede reproducir (`error`) o algo más lo pausa (expo-audio pausa todo al perder el foco de audio o al ir a segundo plano), el parlante vuelve a «Escuchar», el reproductor se suelta y queda el reporte `stickerSound.load` o `stickerSound.interrupted`. Antes solo se oía `didJustFinish`: sin red quedaba en «Detener» para siempre (reproducido en emulador).
+  - Soltar un sonido corto = `pause()` + `remove()` + `release()` (`disposeSoundPlayer.ts`, también en `winkSounds.ts`). `release()` solo dejaba cada reproductor en la lista nativa de expo-audio (uno por toque) y sin pausa el foco de audio quedaba tomado.
+  - Abierto (07/12): la causa en el teléfono de José NO está confirmada. En el emulador, con red, A → B → C, repetir y cambiar a mitad sonaron siempre. Mirar esos dos reportes en el log del server la próxima vez que pase.
 
 **GIF** (`gifs/`)
 - Pestaña GIF con GIPHY: `GifPanel.tsx`, `GifGrid.tsx`, búsqueda a pantalla completa `GifSearchScreen.tsx`, `gifsApi.ts`, `gifOptions.ts`.
@@ -224,7 +227,7 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
   `winkDances`, `winkTimeline`, `winkSeasons`, `winkSketches`, `winkSketchesAttack`, `funLedger`, `nudge`, `gifs`,
   `customEmojis`, `emojiShortcode`, `reacciones`, `lottie/svgToLottie`, `lottie/rigToLottie` (`shared/src/**/*.test.ts`).
 - **Server:** `stickers` (incluye `from-video`), `soundSticker` (ffmpeg real), `animatedSticker`, `zumbido`, `stickerLinkFetch` (ffmpeg real: tira y clip cuadrado con sonido), `stickerLinkRoutes` (yt-dlp falso, sin red) (`server/src/*.test.ts`).
-- **APK:** `stickers/stickerLinkFlow`, `stickers/stickerSource`, `stickers/chatGifEditor`, `stickers/videoStickerTrim`, `videoStickerSound`, `stickerSoundController`, `emojiPanel`, `emojiPanel/emojiLayout`, `winkPlay`, `funSeen`, `funAvailable`, `stickers/stickersApi`,
+- **APK:** `stickers/stickerLinkFlow`, `stickers/stickerSource`, `stickers/chatGifEditor`, `stickers/videoStickerTrim`, `videoStickerSound`, `stickerSoundController`, `stickers/stickerSoundStatus`, `disposeSoundPlayer`, `emojiPanel`, `emojiPanel/emojiLayout`, `winkPlay`, `funSeen`, `funAvailable`, `stickers/stickersApi`,
   `stickers/stickerRenderers`, `gifs/gifsInFlight`, `gifs/gifOptions`.
 - **Web:** `stickers/LinkStickerDialog` (hoja, error en línea, ±0,1 s, vista previa firmada, «Siguiente»), `stickers/videoSticker`, `stickerSoundLoop`, `CreateStickerFromVideo`, `stickers/StickerPanel`, `StickerMessage`, `LottieSticker`, `lottieFiles`, `stickersApi`, `mask`,
   `gifs/GifPanel`, `gifs/gifsInFlight`, `nudge`, `funPlayback`, `funSeen`, `sketchFrames`, `reacciones/customEmojis`.

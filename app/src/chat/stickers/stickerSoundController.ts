@@ -1,11 +1,14 @@
 import { shouldReplaySound } from '@lilachat/shared';
+import type { SoundOutcome } from './stickerSoundStatus';
 
 /**
  * The sound of a sticker in the chat (José 26/11, design ss-03): it never
  * plays by itself; a tap on its speaker plays it `STICKER_SOUND_PLAYS` times
  * in a row, a second tap stops it, and only one sticker sounds at a time.
  * The player is created on the tap and released when it ends: players kept
- * alive made the app slow (`winkSounds.ts`, 21/10). Pure: the player comes in.
+ * alive made the app slow (`winkSounds.ts`, 21/10). A sound that fails or that
+ * something else pauses stops showing as playing (José 07/12). Pure: the
+ * player comes in.
  */
 export type LoopPlayer = {
   play: () => void;
@@ -14,7 +17,7 @@ export type LoopPlayer = {
   release: () => void;
 };
 
-export type CreateLoopPlayer = (url: string, onFinished: () => void) => LoopPlayer;
+export type CreateLoopPlayer = (url: string, onOutcome: (outcome: SoundOutcome) => void) => LoopPlayer;
 
 /** `replay` says whether another play follows the ones done; a sheet's listen plays once (José 27/11). */
 export type SoundControllerOptions = { replay?: (playsDone: number) => boolean };
@@ -44,24 +47,34 @@ export function createStickerSoundController(createPlayer: CreateLoopPlayer, rep
     announce();
   };
 
-  const finished = (id: string) => {
-    if (current?.id !== id) return;
-    current.playsDone += 1;
-    if (!replay(current.playsDone)) return stop(id);
+  const finished = (playing: Current) => {
+    playing.playsDone += 1;
+    if (!replay(playing.playsDone)) return stop(playing.id);
     try {
-      current.player.rewind();
-      current.player.play();
+      playing.player.rewind();
+      playing.player.play();
     } catch (error) {
       report('stickerSound.replay', error);
-      stop(id);
+      stop(playing.id);
     }
+  };
+
+  /** What a player says counts only while it is the one sounding. */
+  const settle = (playing: Current | null, outcome: SoundOutcome) => {
+    if (!playing || current !== playing) return;
+    if (outcome.kind === 'finished') return finished(playing);
+    if (outcome.kind === 'failed') report('stickerSound.load', new Error(outcome.reason));
+    else report('stickerSound.interrupted', new Error('paused by something else'));
+    stop(playing.id);
   };
 
   const start = (id: string, url: string) => {
     stop();
     try {
-      const player = createPlayer(url, () => finished(id));
-      current = { id, player, playsDone: 0 };
+      let started: Current | null = null;
+      const player = createPlayer(url, (outcome) => settle(started, outcome));
+      started = { id, player, playsDone: 0 };
+      current = started;
       player.play();
     } catch (error) {
       report('stickerSound.play', error);

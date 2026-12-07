@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { STICKER_SOUND_PLAYS } from '@lilachat/shared';
 import { createStickerSoundController, type LoopPlayer } from './stickerSoundController';
 
-type FakePlayer = LoopPlayer & { url: string; finish: () => void; plays: number; rewinds: number; released: boolean };
+type FakePlayer = LoopPlayer & { url: string; finish: () => void; fail: (reason: string) => void; interrupt: () => void; plays: number; rewinds: number; released: boolean };
 
 function setup(options: { failOn?: 'create' | 'rewind'; replay?: (playsDone: number) => boolean } = {}) {
   const players: FakePlayer[] = [];
   const report = vi.fn();
-  const controller = createStickerSoundController((url, onFinished) => {
+  const controller = createStickerSoundController((url, onOutcome) => {
     if (options.failOn === 'create') throw new Error('no player');
     const player: FakePlayer = {
       url,
@@ -20,7 +20,9 @@ function setup(options: { failOn?: 'create' | 'rewind'; replay?: (playsDone: num
         player.rewinds += 1;
       },
       release: () => void (player.released = true),
-      finish: onFinished,
+      finish: () => onOutcome({ kind: 'finished' }),
+      fail: (reason) => onOutcome({ kind: 'failed', reason }),
+      interrupt: () => onOutcome({ kind: 'interrupted' }),
     };
     players.push(player);
     return player;
@@ -94,6 +96,45 @@ describe('createStickerSoundController', () => {
     broken.players[0]!.finish();
     expect(broken.controller.playingId()).toBeNull();
     expect(broken.players[0]!.released).toBe(true);
+  });
+});
+
+/** José 07/12: «from the 2nd or 3rd on it looks like it is playing but no sound comes out». */
+describe('createStickerSoundController when the sound is not really sounding', () => {
+  it.each([
+    ['stickerSound.load', (player: FakePlayer) => player.fail('Source error')],
+    ['stickerSound.interrupted', (player: FakePlayer) => player.interrupt()],
+  ])('stops showing it as playing and reports %s', (where, breakSound) => {
+    const { controller, players, report } = setup();
+    const listener = vi.fn();
+    controller.toggle('m1', 'https://x/a.m4a');
+    controller.subscribe(listener);
+
+    breakSound(players[0]!);
+
+    expect(controller.playingId()).toBeNull();
+    expect(players[0]!.released).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(where, expect.any(Error));
+  });
+
+  it('plays it again with a new player on the next tap', () => {
+    const { controller, players } = setup();
+    controller.toggle('m1', 'https://x/a.m4a');
+    players[0]!.fail('Source error');
+    controller.toggle('m1', 'https://x/a.m4a');
+    expect(players).toHaveLength(2);
+    expect(players[1]!.plays).toBe(1);
+    expect(controller.playingId()).toBe('m1');
+  });
+
+  it('ignores what an old player says after the same sticker started again', () => {
+    const { controller, players } = setup();
+    controller.play('m1', 'https://x/a.m4a');
+    controller.play('m1', 'https://x/a.m4a');
+    players[0]!.interrupt();
+    expect(controller.playingId()).toBe('m1');
+    expect(players[1]!.released).toBe(false);
   });
 });
 

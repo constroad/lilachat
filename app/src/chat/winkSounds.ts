@@ -1,6 +1,7 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import type { WinkSound } from '@lilachat/shared';
 import { reportarError } from '../ui/reportarError';
+import { disposeSoundPlayer } from './disposeSoundPlayer';
 
 const WINK_VOLUME = 0.7;
 
@@ -39,11 +40,7 @@ const playing = new Set<AudioPlayer>();
 
 function release(player: AudioPlayer): void {
   playing.delete(player);
-  try {
-    player.release();
-  } catch (error) {
-    reportarError('releaseWinkSound', error);
-  }
+  disposeSoundPlayer(player, (error) => reportarError('releaseWinkSound', error));
 }
 
 /** Never throws: a sound that fails cannot break the chat. */

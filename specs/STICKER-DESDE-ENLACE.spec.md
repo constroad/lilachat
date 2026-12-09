@@ -193,7 +193,7 @@ red y anotar el resultado aquí.
 
 ### 3.3 Abuso y costo
 
-- **Por persona:** 1 trabajo a la vez; 10 enlaces por hora; 30 por día (en
+- **Por persona:** 1 trabajo a la vez; 30 descargas reales por hora; 100 por día (José 09/12: el caché, los fallos y los cancelados no cuentan) (en
   memoria, como `crearLimiteDeIntentos`). Más → 429.
 - **Caché por video** (`extractor:id`, no por texto del enlace): la vista previa
   dura 30 min y la comparten todos (dos personas con el mismo Short → una

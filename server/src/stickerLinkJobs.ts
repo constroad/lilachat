@@ -2,27 +2,26 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { stickerLinkRefusalText, type StickerLinkClip, type StickerLinkErrorCode, type StickerLinkJobView, type StickerLinkSource, type StickerLinkStage } from '@lilachat/shared';
-import { crearLimiteDeIntentos } from './limiteDeIntentos.js';
+import { DownloadQuota } from './stickerLinkQuota.js';
 import { cutLinkClip, preparePreview, type PreparedPreview, type WorkOutcome, type WorkStep } from './stickerLinkWork.js';
 import { ytDlpVersion, type ToolRunner } from './stickerLinkTools.js';
 
 /**
  * The jobs of a sticker from a link (spec §3.1 and §3.3). One download at a
  * time on the mini and three waiting; more is «busy». One job per person at a
- * time, 10 per hour and 30 per day. A preview is cached by video and range for
+ * time, 30 real downloads per hour and 100 per day (a cached video, a failure or a
+ * cancel does not count, José 09/12). A preview is cached by video and range for
  * 30 minutes and shared; the whole cache stays under 2 GB, oldest out first.
  * In memory: the server is one process, and a restart only forgets previews.
  */
 const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
 export const STICKER_LINK_JOB_BUDGET_MS = 90_000;
 const JOB_TTL_MS = 30 * MINUTE_MS;
 const PREVIEW_TTL_MS = 30 * MINUTE_MS;
 const CACHE_CAP_BYTES = 2 * 1024 * 1024 * 1024;
 const MAX_WAITING = 3;
-const PER_HOUR = 10;
-const PER_DAY = 30;
+const PER_HOUR = 30;
+const PER_DAY = 100;
 const CLIP_TIMEOUT_MS = 20_000;
 /** A progress event every 5 points is enough for the bar; more would flood the socket. */
 const PROGRESS_STEP = 5;
@@ -43,6 +42,8 @@ type Job = {
   error: StickerLinkErrorCode | null;
   previewKey: string | null;
   abort: AbortController;
+  /** Served from the cache: no download, so it does not use the person's quota. */
+  fromCache: boolean;
 };
 type Entry = PreparedPreview & { lastUsed: number; clips: Map<string, string> };
 
@@ -65,8 +66,7 @@ export class StickerLinkJobs {
   private readonly entries = new Map<string, Entry>();
   private readonly waiting: Job[] = [];
   private running: Job | null = null;
-  private readonly perHour: ReturnType<typeof crearLimiteDeIntentos>;
-  private readonly perDay: ReturnType<typeof crearLimiteDeIntentos>;
+  private readonly quota = new DownloadQuota({ perHour: PER_HOUR, perDay: PER_DAY });
   private toolChecked: { at: number; version: string } | null = null;
   private rootReady: Promise<void> | null = null;
   private clipTail: Promise<unknown> = Promise.resolve();
@@ -74,8 +74,6 @@ export class StickerLinkJobs {
   constructor(private readonly deps: StickerLinkJobsDeps) {
     this.now = deps.now ?? Date.now;
     this.log = deps.log ?? ((line: string) => console.log(line));
-    this.perHour = crearLimiteDeIntentos({ maximo: PER_HOUR, ventanaMs: HOUR_MS, ahora: this.now });
-    this.perDay = crearLimiteDeIntentos({ maximo: PER_DAY, ventanaMs: DAY_MS, ahora: this.now });
   }
 
   /** A new job for a link, or why not. The same link asked again while it runs gets the same job. */
@@ -86,8 +84,8 @@ export class StickerLinkJobs {
     if (active) return { ok: false, status: 429, code: 'busy' };
     if (!(await this.toolInstalled())) return { ok: false, status: 503, code: 'tool-missing' };
     if (this.waiting.length >= MAX_WAITING) return { ok: false, status: 503, code: 'busy' };
-    if (!this.perHour.permitir(userId) || !this.perDay.permitir(userId)) return { ok: false, status: 429, code: 'rate' };
-    const job: Job = { id: randomBytes(12).toString('hex'), userId, source, stage: 'probing', percent: 0, createdAt: this.now(), title: null, author: null, thumbnail: null, totalMs: null, error: null, previewKey: null, abort: new AbortController() };
+    if (!this.quota.allows(userId, this.now())) return { ok: false, status: 429, code: 'rate' };
+    const job: Job = { id: randomBytes(12).toString('hex'), userId, source, stage: 'probing', percent: 0, createdAt: this.now(), title: null, author: null, thumbnail: null, totalMs: null, error: null, previewKey: null, abort: new AbortController(), fromCache: false };
     this.jobs.set(job.id, job);
     this.waiting.push(job);
     void this.runNext();
@@ -217,8 +215,13 @@ export class StickerLinkJobs {
       const outcome = await preparePreview(job.source, {
         run: this.deps.run, root: this.deps.root, now: this.now, deadline: startedAt + STICKER_LINK_JOB_BUDGET_MS, signal: job.abort.signal,
         onStep: (step) => this.applyStep(job, step),
-        cached: (key) => this.entries.get(key) ?? null,
+        cached: (key) => {
+          const hit = this.entries.get(key) ?? null;
+          job.fromCache = hit !== null;
+          return hit;
+        },
       }).catch((error: unknown): WorkOutcome => ({ ok: false, code: 'failed', detail: error instanceof Error ? error.message : String(error) }));
+      if (outcome.ok && !job.fromCache) this.quota.record(job.userId, this.now());
       await this.finish(job, outcome, startedAt);
     } finally {
       clearTimeout(timer);

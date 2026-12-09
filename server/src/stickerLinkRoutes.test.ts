@@ -178,17 +178,29 @@ describe('limits', () => {
     for (const [index, res] of answersOf.slice(0, 4).entries()) await readyJob(res.body.job.id, people[index]);
   });
 
-  it('10 links per hour per person, then 429', async () => {
+  it('30 real downloads per hour per person, then 429', async () => {
     const someone = new Types.ObjectId();
     const statuses: number[] = [];
-    for (let index = 0; index < 11; index += 1) {
+    for (let index = 0; index < 31; index += 1) {
       const id = `rate${String(index).padStart(7, '0')}`;
+      answers[`https://youtu.be/${id}`] = { probe: { ...PROBE, id } };
       const res = await start(`https://youtu.be/${id}`, someone);
       statuses.push(res.status);
       if (res.status === 202) await readyJob(res.body.job.id, someone);
     }
-    expect(statuses.slice(0, 10).every((status) => status === 202)).toBe(true);
-    expect(statuses[10]).toBe(429);
+    expect(statuses.slice(0, 30).every((status) => status === 202)).toBe(true);
+    expect(statuses[30]).toBe(429);
+  });
+
+  it('the same video again comes from the cache and does not use the quota', async () => {
+    const someone = new Types.ObjectId();
+    const url = 'https://youtu.be/repeatrepe';
+    answers[url] = { probe: { ...PROBE, id: 'repeatrepe' } };
+    for (let index = 0; index < 35; index += 1) {
+      const res = await start(url, someone);
+      expect(res.status).toBe(202);
+      await readyJob(res.body.job.id, someone);
+    }
   });
 
   it('two people with the same video share one download (cache by video id)', async () => {

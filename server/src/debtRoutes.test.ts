@@ -178,6 +178,16 @@ describe('PATCH /api/debts/:id and who sees it', () => {
     expect(chats.find((one) => one.id === debt.chatId)?.debtId).toBe(debt.id);
   });
 
+  it('the pencil of its chat renames the person everywhere (José 10/12: «Deuda con Deuda carin»)', async () => {
+    const debt = await create();
+    await DebtModel.updateOne({ _id: debt.id }, { $set: { person: 'Deuda carin' } });
+    const response = await call('patch', `/api/chats/${debt.chatId}`, { name: 'Deuda con Carin' });
+    expect(response.body).toMatchObject({ ok: true, name: 'Deuda con Carin' });
+    expect((await call('get', `/api/debts/${debt.id}`)).body.debt.person).toBe('Carin');
+    expect((await ChatModel.findById(debt.chatId).lean())!.name).toBe('Deuda con Carin');
+    expect(await ReminderModel.findOne({ chatId: debt.chatId }).lean()).toMatchObject({ title: 'Pagar S/ 600.00 a Carin' });
+  });
+
   it('deleting its chat deletes it: out of the list, its reminder stops and nothing else is touched', async () => {
     const debt = await create();
     const other = await create({ clientKey: 'k2', person: 'Ana' });

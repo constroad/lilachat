@@ -197,7 +197,7 @@ describe('texts', () => {
 });
 
 describe('debtPersonName', () => {
-  it.each([['Deuda carin', 'carin'], ['deuda con  Luis (hermano)', 'Luis (hermano)'], ['Deudas de Ana', 'Ana'], ['  Luis ', 'Luis'], ['Deuda', 'Deuda'], ['Deudora SAC', 'Deudora SAC'], ['Deuda Deyvis', 'Deyvis']])('«%s» is with «%s»', (typed, person) => {
+  it.each([['Deuda carin', 'carin'], ['deuda con  Luis (hermano)', 'Luis (hermano)'], ['Deudas de Ana', 'Ana'], ['  Luis ', 'Luis'], ['Deuda', 'Deuda'], ['Deudora SAC', 'Deudora SAC'], ['Deuda Deyvis', 'Deyvis'], ['Deuda con Deuda Carin', 'Carin'], ['Me debe Ana', 'Ana']])('«%s» is with «%s»', (typed, person) => {
     expect(debtPersonName(typed)).toBe(person);
   });
 });

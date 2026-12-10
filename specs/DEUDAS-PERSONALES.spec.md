@@ -63,6 +63,7 @@ El chat se llama «Deuda con Luis» o «Me debe Luis», nunca «Luis» a secas, 
 - Un chat de deuda no sale en «Borradores» (`chatKindFlags`, `shared/src/filtrosDeChats.ts`). El «+» dice «+ Lista».
 - «Deudas» y «Nueva deuda» en el ⋮ de la web; en la APK, «Deudas» en el ⋮ y «Nueva deuda» junto a «Nuevo borrador».
 - En un archivo del chat de una deuda, «Registrar como pago» (lo manda como `proofSeqs`).
+- El lápiz del detalle del chat cambia a la persona de la deuda (`renameDebtOfChat`): el chat, las tarjetas y el recordatorio dicen lo mismo.
 - El nombre se limpia al guardar (`debtPersonName`): «Deuda Carin» queda «Carin», y el chat, «Deuda con Carin».
 
 ## 5. Límites conocidos

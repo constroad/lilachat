@@ -34,6 +34,8 @@ export function reportarError(pantalla: string, error: unknown): void {
  * Stored first and sent after: if the app dies on the way, the next start sends it.
  */
 export function reportToServer(screen: string, error: unknown): void {
+  // A development build is someone testing: its failures are not José's alerts (10/12, an emulator test reached his Telegram).
+  if (typeof __DEV__ !== 'undefined' && __DEV__) return console.error(`[crash] ${screen} —`, error);
   const reporte = armarReporte({
     app: 'lilachat',
     version: Constants.expoConfig?.version ?? '',

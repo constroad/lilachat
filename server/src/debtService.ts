@@ -118,6 +118,12 @@ export async function updateDebt(userId: Types.ObjectId, id: string, change: { p
   return settle(userId, debt._id);
 }
 
+/** The pencil of a debt's chat renames who the debt is with, so its cards, its reminder and the chat say the same. */
+export async function renameDebtOfChat(userId: Types.ObjectId, id: string, typed: string): Promise<{ ok: true; name: string } | { ok: false; message: string }> {
+  const result = await updateDebt(userId, id, { person: typed });
+  return result.ok ? { ok: true, name: debtChatName(result.debt) } : { ok: false, message: result.message };
+}
+
 /**
  * Read, check, write only if the movements are still the ones that were read
  * (`__v`): two payments at once can never pay more than what is left.

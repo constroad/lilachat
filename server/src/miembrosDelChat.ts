@@ -1,5 +1,6 @@
 import { activeInAny, spaceIdsWithAccess } from './sharedChannels.js';
 import { deleteDebtOfChat } from './debtClosing.js';
+import { renameDebtOfChat } from './debtService.js';
 import { Types } from 'mongoose';
 import {
   decidirSalida,
@@ -309,6 +310,12 @@ export async function editarInfoDeGrupo(params: {
     if (!validado.ok) return { ok: false, motivo: validado.motivo };
     nombreNuevo = validado.nombre;
     cambios.name = validado.nombre;
+  }
+  if (chat.debtId && nombreNuevo !== undefined) {
+    const renamed = await renameDebtOfChat(params.quien, String(chat.debtId), nombreNuevo);
+    if (!renamed.ok) return { ok: false, motivo: renamed.message };
+    nombreNuevo = renamed.name;
+    cambios.name = renamed.name;
   }
   let visibilidad: ChannelVisibility | undefined;
   if (params.visibility !== undefined) {

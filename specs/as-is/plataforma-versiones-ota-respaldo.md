@@ -98,6 +98,7 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   - Ajustes: `RespaldoAjuste.tsx`, `BackupScreen.tsx` (`backupApi.ts`). «Respaldo del
     servidor» solo para operadores.
   - `missingKeyReport.ts`: reporta una clave que falta.
+- **Una app de desarrollo no reporta al server** (`__DEV__` en `reportToServer`, 10/12): una prueba del emulador llegaba al Telegram de José como si fuera un teléfono.
 - **Reporte de errores:** `ui/ErrorBoundary.tsx` + `ui/reportarError.ts`; cola de
   pendientes (`shared/crashReport.ts`, hasta 10).
 

@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { NativeSyntheticEvent, TextInput, TextInputSelectionChangeEventData } from 'react-native';
 import { fieldAfterBackspace, fieldAfterChange, fieldAfterInsert, fieldAfterSelection, fieldAfterWrite, selectionOfChange, type ComposerField } from '@lilachat/shared';
 
+/**
+ * When the caret is placed after a remount. The first pass is enough for a field
+ * without focus; one that takes it on mounting sends the caret to the end a moment
+ * later, and needs the second (emulator, 10/12).
+ */
+const CARET_PASSES_MS = [0, 150];
+
 type Mount = { text: string; version: number; focus: boolean; caret?: number };
 
 /**
@@ -35,8 +42,13 @@ export function useThreadField(onText: (text: string) => void) {
   useEffect(() => {
     const { caret } = mount;
     if (caret === undefined) return;
-    const timer = setTimeout(() => input.current?.setSelection(caret, caret), 0);
-    return () => clearTimeout(timer);
+    const written = mount.text;
+    const place = () => {
+      // Typing already began: the caret is the person's.
+      if (field.current.text === written) input.current?.setSelection(caret, caret);
+    };
+    const timers = CARET_PASSES_MS.map((delay) => setTimeout(place, delay));
+    return () => timers.forEach(clearTimeout);
   }, [mount]);
 
   return {

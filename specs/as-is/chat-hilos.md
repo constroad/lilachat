@@ -25,6 +25,8 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
   - Campo con @menciones, atajos «:hug» (17/11), editar lo propio y borrar mi respuesta («Eliminar para todos»).
   - «También enviar al chat».
   - **El campo (10/12):** `useThreadField.ts`, con las reglas del compositor del chat (`shared/src/composerField.ts`). Lo que se escribe es del teléfono; la app lo remonta solo para escribir (borrador, editar, emoji, mención). El emoji y el ⌫ del panel actúan en el cursor, no al final.
+  - **Foco y cursor del campo (10/12):** abrir o cambiar de hilo escribe el borrador SIN foco: si el campo había quedado enfocado detrás de «Atrás», el teclado se abría solo y lo escrito iba al compositor del chat. Tras una mención o «:hug» el cursor se ubica dos veces (0 y 150 ms), porque el campo que nace con foco lo manda al final.
+  - **La lista (10/12):** `threadListEnd.ts` y `useThreadListEnd.ts`. Abre al final y lo sigue hasta que la persona la mueve; vuelve a seguirlo si regresa al final o envía algo. Antes, cualquier cambio de alto bajaba al final.
   - **Adjuntar foto, video o archivo (06/12):** clip `btn-clip-hilo` y cámara `btn-camara-hilo` (solo con el campo vacío) en `useThreadAttachments.tsx`.
     - Reusa las piezas del chat: `AttachSheet` (galería, fotos recientes y «Documento»; sin evento ni encuesta), `ChatCamera`, `StagedStrip`, `EnviarFotos` y `useChatAttachments`.
     - Va por la misma cola persistida (`encolarArchivo`, subida reanudable incluida) con destino `threadUploadTarget` (`hiloDe` y, si se marcó, `enElChat`). La casilla se desmarca después de enviar, como con un texto.

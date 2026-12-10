@@ -42,6 +42,7 @@ import { BotCardView } from './BotCardView';
 import { BotFilesAlbum } from './BotFilesAlbum';
 import { useThreadAttachments } from './useThreadAttachments';
 import { useThreadField } from './useThreadField';
+import { useThreadListEnd } from './useThreadListEnd';
 
 /** Side of a sticker reply in the thread (dp). */
 const STICKER_IN_THREAD = 120;
@@ -115,6 +116,7 @@ export function HiloScreen(props: {
   const clave = `${props.chatId}:${props.raiz?.seq ?? ''}`;
   const [enElChat, setEnElChat] = useState(false);
   const lista = useRef<FlatList<Respuesta>>(null);
+  const listEnd = useThreadListEnd(lista);
   const [barraEn, setBarraEn] = useState<number | null>(null);
   const [editing, setEditing] = useState<{ seq: number; original: string } | null>(null);
   const [picking, setPicking] = useState(false);
@@ -132,7 +134,9 @@ export function HiloScreen(props: {
   const emojis = useEmojiShortcode();
   useEffect(() => {
     mentions.limpiar();
-    field.write(borradores.get(clave) ?? '');
+    // Never with focus: a field left focused behind Back reopened the keyboard, and the text went to the chat's composer (10/12).
+    field.write(borradores.get(clave) ?? '', false);
+    listEnd.stick();
     setEnElChat(false);
     setBarraEn(null);
     setEditing(null);
@@ -217,6 +221,7 @@ export function HiloScreen(props: {
     const limpio = texto.trim();
     if (!limpio && !attach.hasStaged) return;
     field.write('');
+    listEnd.stick();
     borradores.delete(clave);
     // The waiting photos go with what was typed as their caption, as in the chat.
     if (attach.hasStaged) return void attach.sendStaged(limpio);
@@ -230,7 +235,7 @@ export function HiloScreen(props: {
       field.write(limpio);
       setEnElChat(enElChat);
     } else if (outside.length > 0) props.onOutsideMentions?.(outside);
-    setTimeout(() => lista.current?.scrollToEnd({ animated: true }), 100);
+    listEnd.goToEnd(100);
   };
 
   return (
@@ -260,8 +265,9 @@ export function HiloScreen(props: {
             keyExtractor={(fila) => fila.clientKey}
             contentContainerStyle={{ padding: 12, gap: 8 }}
             onContentSizeChange={() => {
-              if (jumpedKey.current === null) lista.current?.scrollToEnd({ animated: false });
+              if (jumpedKey.current === null) listEnd.follow();
             }}
+            {...listEnd.gestures}
             onScrollToIndexFailed={(fallo) => setTimeout(() => lista.current?.scrollToOffset({ offset: fallo.averageItemLength * fallo.index, animated: false }), 100)}
             ListHeaderComponent={flat ? (
               <FlatThreadRoot root={props.raiz} name={props.nombres.get(String(props.raiz.senderId)) ?? nombreDe(String(props.raiz.senderId))} photo={props.fotos.get(String(props.raiz.senderId))} badge={badgeOf(String(props.raiz.senderId))} count={props.respuestas.length} myUserId={props.yo} names={props.nombres} jwt={props.jwt} onOpenPhoto={photoViewer.open} />
@@ -403,7 +409,7 @@ export function HiloScreen(props: {
       {props.raiz ? (
         <CreateChecklistScreen visible={creatingChecklist} jwt={props.jwt} chat={{ id: props.chatId, name: props.chatName }} threadOf={props.raiz.seq} onClose={() => {
           setCreatingChecklist(false);
-          setTimeout(() => lista.current?.scrollToEnd({ animated: true }), 300);
+          listEnd.goToEnd(300);
         }} />
       ) : null}
       {props.raiz ? (
@@ -423,7 +429,7 @@ export function HiloScreen(props: {
             setPicking(false);
             // Like a text reply: «También enviar al chat» counts for one.
             setEnElChat(false);
-            setTimeout(() => lista.current?.scrollToEnd({ animated: true }), 300);
+            listEnd.goToEnd(300);
           }}
           onClose={() => setPicking(false)}
         />

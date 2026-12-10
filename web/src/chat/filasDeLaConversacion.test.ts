@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estaCercaDelFinal, filasDeLaConversacion, sigueEnElFinal } from './filasDeLaConversacion';
+import { estaCercaDelFinal, filasDeLaConversacion } from './filasDeLaConversacion';
 import type { MensajeEnPantalla } from './types';
 
 const m = (seq: number, senderId: string, at: string): MensajeEnPantalla => ({
@@ -77,23 +77,5 @@ describe('estaCercaDelFinal', () => {
 
   it('leyendo arriba no', () => {
     expect(estaCercaDelFinal({ scrollTop: 200, clientHeight: 600, scrollHeight: 1600 })).toBe(false);
-  });
-});
-
-describe('sigueEnElFinal', () => {
-  it('llegar abajo pega siempre', () => {
-    expect(sigueEnElFinal({ cerca: true, pegadoAntes: false, msDesdeElGesto: 99_999 })).toBe(true);
-  });
-
-  it('alejarse con la rueda o el dedo despega', () => {
-    expect(sigueEnElFinal({ cerca: false, pegadoAntes: true, msDesdeElGesto: 50 })).toBe(false);
-  });
-
-  it('alejarse sin gesto (una foto que cargó) NO despega (E2E, 19/10)', () => {
-    expect(sigueEnElFinal({ cerca: false, pegadoAntes: true, msDesdeElGesto: 5000 })).toBe(true);
-  });
-
-  it('leyendo arriba, sin gesto, sigue despegada', () => {
-    expect(sigueEnElFinal({ cerca: false, pegadoAntes: false, msDesdeElGesto: 5000 })).toBe(false);
   });
 });

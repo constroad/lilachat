@@ -37,17 +37,3 @@ export function filasDeLaConversacion(mensajes: MensajeEnPantalla[]): FilaDeLaCo
 
 export const estaCercaDelFinal = (medidas: { scrollTop: number; clientHeight: number; scrollHeight: number }): boolean =>
   medidas.scrollHeight - (medidas.scrollTop + medidas.clientHeight) < MARGEN_DEL_FINAL_PX;
-
-/** Tras un gesto de la persona (rueda, toque, tecla), cuánto vale como «fue ella». */
-export const VENTANA_DEL_GESTO_MS = 1000;
-
-/**
- * ¿Sigue pegada al final después de este scroll? (W2, la misma regla que la
- * app). Llegar abajo siempre pega; alejarse solo despega si fue la persona.
- * El navegador mueve el scroll solo al crecer una fila (una foto que carga) y
- * eso no puede contar como «subió a leer».
- */
-export function sigueEnElFinal(params: { cerca: boolean; pegadoAntes: boolean; msDesdeElGesto: number }): boolean {
-  if (params.cerca) return true;
-  return params.msDesdeElGesto < VENTANA_DEL_GESTO_MS ? false : params.pegadoAntes;
-}

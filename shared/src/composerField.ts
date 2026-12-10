@@ -1,4 +1,4 @@
-import type { Seleccion } from './textoDelComposer.js';
+import { deleteBeforeCursor, insertarEnTexto, type Seleccion } from './textoDelComposer.js';
 
 /**
  * What the APK composer knows of its field, which is not controlled (FL12):
@@ -41,6 +41,18 @@ export function fieldAfterSelection(field: ComposerField, selection: Seleccion):
 /** The app wrote the field (draft, message to edit, emoji, empty after sending): the caret is where it was put, at the end by default. */
 export function fieldAfterWrite(text: string, caret = text.length): ComposerField {
   return { text, selection: selectionWithin(text, caretAt(caret)) };
+}
+
+/** The emoji panel puts one where the caret is (or over what is selected), never at the end (José 10/12: the middle of a thread reply). */
+export function fieldAfterInsert(field: ComposerField, fragment: string): ComposerField {
+  const { texto, cursor } = insertarEnTexto(field.text, selectionWithin(field.text, field.selection), fragment);
+  return fieldAfterWrite(texto, cursor);
+}
+
+/** The panel's backspace: what is selected, or the character before the caret. */
+export function fieldAfterBackspace(field: ComposerField): ComposerField {
+  const { texto, cursor } = deleteBeforeCursor(field.text, selectionWithin(field.text, field.selection));
+  return fieldAfterWrite(texto, cursor);
 }
 
 /** The saved draft only fills a field nobody typed in since it opened: arriving late, it never replaces what was written. */

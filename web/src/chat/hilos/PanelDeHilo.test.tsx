@@ -10,6 +10,10 @@ const raiz = { chatId: 'c1', seq: 1, senderId: 'w', clientKey: 'r1', kind: 'text
 const respuesta = { ...raiz, seq: 2, clientKey: 'r2', body: 'Te respondo', hiloDe: 1, senderId: 'yo' } as MensajeEnPantalla;
 const conversation: ContextoDeLaConversacion = { yo: 'yo', jwt: '', chat, detalle: null, nombres: new Map(), citado: () => undefined, onAccion: vi.fn(), onVerFoto: vi.fn(), puedeFijar: false, fijados: new Set() };
 
+
+vi.mock('../stickers/EmojiStickerPanel', () => ({
+  default: (props: { onPickEmoji: (emoji: string) => void }) => <button type="button" data-testid="fake-emoji" onClick={() => props.onPickEmoji('👍')}>👍</button>,
+}));
 /**
  * Backlog 4 (José, 20/10: closing a thread left the web white). In recent
  * Chrome `scrollIntoView` returns a Promise; the panel's effect returned it,
@@ -247,6 +251,23 @@ describe('PanelDeHilo', () => {
       expect(field().value).toBe(':hug');
     });
   });
+  it('an emoji from the panel goes where the cursor is, not at the end (José 10/12)', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConversacionContext.Provider value={conversation}>
+        <PanelDeHilo chat={{ ...chat, id: 'emoji-middle' } as ChatSummary} raiz={raiz} respuestas={[]} yo="yo" nombres={new Map()} onEnviar={vi.fn()} onReintentar={vi.fn()} onDescartar={vi.fn()} onEdit={vi.fn()} onCerrar={vi.fn()} />
+      </ConversacionContext.Provider>
+    );
+    const field = screen.getByTestId('input-hilo') as HTMLTextAreaElement;
+    await user.type(field, 'Hola mundo');
+    field.setSelectionRange(4, 4);
+    await user.click(screen.getByTestId('btn-emojis-hilo'));
+    await user.click(await screen.findByTestId('fake-emoji'));
+    expect(field.value).toBe('Hola👍 mundo');
+    expect(field.selectionStart).toBe(6);
+  });
+
   // José 28/11 (APK): a bot's album and progress card in a thread read as «4 fotos y 1 video» / «Avance del pedido».
   it('a bot album and a progress card among the replies show as the album and the card, not their summary', () => {
     Element.prototype.scrollIntoView = vi.fn();

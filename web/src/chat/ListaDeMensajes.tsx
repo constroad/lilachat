@@ -5,7 +5,8 @@ import { albumLayout, followsMyNewRow, formatDayLabel, unreadBelow, wallpaperCss
 import { useDarkClass } from '../ui/useDarkClass';
 import { BurbujaDeMensaje } from './BurbujaDeMensaje';
 import { seqParaAcusar } from './acuseDeLeido';
-import { estaCercaDelFinal, filasDeLaConversacion, sigueEnElFinal } from './filasDeLaConversacion';
+import { estaCercaDelFinal, filasDeLaConversacion } from './filasDeLaConversacion';
+import { followsTheEnd, keyDirection, ScrollIntent, wheelDirection } from './listFollow';
 import type { ChatSummary, MensajeEnPantalla } from './types';
 import { ConversacionContext } from './contextoDeLaConversacion';
 
@@ -46,11 +47,7 @@ export function ListaDeMensajes(props: Props) {
   const oscuro = useDarkClass();
   // In a window the list does not follow the end: its end is not the conversation's.
   const pegado = useRef(!props.ventana);
-  /** Cuándo fue el último gesto de la persona sobre la lista (rueda, toque, tecla). */
-  const ultimoGesto = useRef(0);
-  const anotarGesto = () => {
-    ultimoGesto.current = Date.now();
-  };
+  const [intent] = useState(() => new ScrollIntent());
   const [lejos, setLejos] = useState(Boolean(props.ventana));
   const filas = useMemo(() => filasDeLaConversacion(mensajes), [mensajes]);
   // Photos sent together (pending 12): the first draws the album, the others nothing.
@@ -79,8 +76,8 @@ export function ListaDeMensajes(props: Props) {
   const newBelow = lejos && awaySince !== null ? unreadBelow(mensajes, yo, awaySince) : 0;
   const lastMessage = mensajes.at(-1);
   const lastMineKey = !lastMessage ? undefined : lastMessage.senderId === yo ? lastMessage.clientKey || `seq-${lastMessage.seq}` : null;
-  useFollowTheEnd({ pegado, bajar, alto: virtualizador.getTotalSize(), cantidad: filas.length, chatId: chat.id, lastMineKey });
-  useSeguirAlAchicarse(contenedor, pegado, bajar);
+  useFollowTheEnd({ pegado, intent, bajar, alto: virtualizador.getTotalSize(), cantidad: filas.length, chatId: chat.id, lastMineKey });
+  useFollowOnShrink(contenedor, pegado, intent, bajar);
   useAcuseDeLeido({ mensajes, pegado, lejos, onLeido: props.onLeido });
   const resaltado = useSaltoAMensaje({ salto: props.salto, filas, pegado, setLejos, scrollToIndex: (indice) => virtualizador.scrollToIndex(indice, { align: 'center' }), onNoEsta: props.onNoEsta });
 
@@ -96,7 +93,7 @@ export function ListaDeMensajes(props: Props) {
     const elemento = contenedor.current;
     if (!elemento) return;
     const cerca = estaCercaDelFinal(elemento);
-    pegado.current = props.ventana ? false : sigueEnElFinal({ cerca, pegadoAntes: pegado.current, msDesdeElGesto: Date.now() - ultimoGesto.current });
+    pegado.current = props.ventana ? false : followsTheEnd({ gap: elemento.scrollHeight - (elemento.scrollTop + elemento.clientHeight), following: pegado.current, intent: intent.current() });
     setLejos(!pegado.current);
     if (elemento.scrollTop < UMBRAL_DE_ANTERIORES_PX && props.hayAnteriores) props.onCargarAnteriores();
     if (props.ventana?.hasNewer && cerca) props.ventana.onCargarSiguientes();
@@ -108,10 +105,12 @@ export function ListaDeMensajes(props: Props) {
       <div
         ref={contenedor}
         onScroll={alScrollear}
-        onWheel={anotarGesto}
-        onTouchMove={anotarGesto}
-        onKeyDown={anotarGesto}
-        onPointerDown={anotarGesto}
+        onWheel={(event) => intent.note(wheelDirection(event))}
+        onTouchStart={(event) => intent.touchStart(event.touches[0]?.clientY ?? 0)}
+        onTouchMove={(event) => intent.touchMove(event.touches[0]?.clientY ?? 0)}
+        onKeyDown={(event) => intent.note(keyDirection(event))}
+        // Only the scrollbar is the list itself; a click on a message is not a scroll.
+        onPointerDown={(event) => { if (event.pointerType === 'mouse' && event.target === event.currentTarget) intent.note('drag'); }}
         data-testid="lista-mensajes"
         className="h-full overflow-y-auto px-4 py-4"
       >
@@ -181,8 +180,8 @@ function Escribiendo() {
 }
 
 /** Pegada: bajar cuando llega algo o el contenido crece (fotos, tarjetas). Al cambiar de chat, abre abajo. */
-function useFollowTheEnd(p: { pegado: React.MutableRefObject<boolean>; bajar: () => void; alto: number; cantidad: number; chatId: string; lastMineKey: string | null | undefined }) {
-  const { pegado, bajar, alto, cantidad, chatId, lastMineKey } = p;
+function useFollowTheEnd(p: { pegado: React.MutableRefObject<boolean>; intent: ScrollIntent; bajar: () => void; alto: number; cantidad: number; chatId: string; lastMineKey: string | null | undefined }) {
+  const { pegado, intent, bajar, alto, cantidad, chatId, lastMineKey } = p;
   const lastMineSeen = useRef<string | null | undefined>(undefined);
   useLayoutEffect(() => {
     pegado.current = true;
@@ -197,8 +196,9 @@ function useFollowTheEnd(p: { pegado: React.MutableRefObject<boolean>; bajar: ()
     bajar();
   }, [lastMineKey, pegado, bajar]);
   useLayoutEffect(() => {
-    if (pegado.current) bajar();
-  }, [alto, cantidad, pegado, bajar]);
+    // Rows get measured before the scroll is handled: someone going up is not brought back (José 10/12).
+    if (pegado.current && intent.current() !== 'up') bajar();
+  }, [alto, cantidad, pegado, intent, bajar]);
 }
 
 /**
@@ -206,16 +206,16 @@ function useFollowTheEnd(p: { pegado: React.MutableRefObject<boolean>; bajar: ()
  * responder, la vista previa de un enlace): sigue mostrando el último mensaje,
  * como WhatsApp. Sin esto el último quedaba tapado (E2E, 19/10).
  */
-function useSeguirAlAchicarse(contenedor: React.RefObject<HTMLDivElement>, pegado: React.MutableRefObject<boolean>, bajar: () => void) {
+function useFollowOnShrink(container: React.RefObject<HTMLDivElement>, pinned: React.MutableRefObject<boolean>, intent: ScrollIntent, goToEnd: () => void) {
   useEffect(() => {
-    const elemento = contenedor.current;
-    if (!elemento || typeof ResizeObserver === 'undefined') return;
-    const observador = new ResizeObserver(() => {
-      if (pegado.current) bajar();
+    const element = container.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (pinned.current && intent.current() !== 'up') goToEnd();
     });
-    observador.observe(elemento);
-    return () => observador.disconnect();
-  }, [contenedor, pegado, bajar]);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [container, pinned, intent, goToEnd]);
 }
 
 /** Al sumar mensajes ARRIBA (los anteriores), la vista no salta: se corre lo que creció. */

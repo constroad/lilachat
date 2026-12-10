@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, ClipboardCheck, Paperclip, SendHorizontal, Smile, X } from 'lucide-react';
-import { formatClock } from '@lilachat/shared';
+import { formatClock, insertarEnTexto } from '@lilachat/shared';
 import type { MencionElegida, MencionEnMensaje } from '@lilachat/shared';
 import { ConversacionContext, useConversacion, type ContextoDeLaConversacion } from '../contextoDeLaConversacion';
 import type { StickerChat } from '../stickers/EmojiStickerPanel';
@@ -87,6 +87,12 @@ export function PanelDeHilo(props: {
   const pickEmoji = (emoji: string) => {
     const done = emojis.pick(texto, input.current?.selectionStart ?? texto.length, emoji);
     if (done) writeCompleted(done.text, done.caret);
+  };
+  /** The emoji goes where the cursor was, not at the end (José 10/12: correcting the middle of a reply). */
+  const insertEmoji = (emoji: string) => {
+    const field = input.current;
+    const inserted = insertarEnTexto(texto, field ? { start: field.selectionStart, end: field.selectionEnd } : null, emoji);
+    writeCompleted(inserted.texto, inserted.cursor);
   };
   // The bubbles here: «Editar» edits in THIS input, and they do not repeat «Respondió en un hilo».
   const parent = useConversacion();
@@ -218,9 +224,8 @@ export function PanelDeHilo(props: {
             <Suspense fallback={<div className="h-[360px] animate-pulse rounded-lg bg-background" />}>
               <EmojiStickerPanel
                 onPickEmoji={(emoji) => {
-                  setTexto((before) => before + emoji);
+                  insertEmoji(emoji);
                   setPicking(false);
-                  input.current?.focus();
                 }}
                 chat={props.stickers ? { ...props.stickers, thread: { hiloDe: props.raiz.seq, enElChat }, onSent: () => { setPicking(false); setEnElChat(false); } } : undefined}
               />

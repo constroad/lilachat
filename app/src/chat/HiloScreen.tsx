@@ -9,7 +9,7 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useScrollConTeclado } from './useScrollConTeclado';
 import { ChatKeyboardArea } from './ChatBottom';
 import { ArrowLeft, Check, ClipboardCheck, Send, Smile, Square, SquareCheck, X } from 'lucide-react-native';
-import { checklistMembers, deleteBeforeCursor, formatClock, memberBadge, drawsAsList, miReaccion, primerEnlace, puedeEditar, puedeReaccionar, resolveDeliveryState, type DeliveryState, type MemberPill } from '@lilachat/shared';
+import { checklistMembers, formatClock, memberBadge, drawsAsList, miReaccion, primerEnlace, puedeEditar, puedeReaccionar, resolveDeliveryState, type DeliveryState, type MemberPill } from '@lilachat/shared';
 import type { MencionElegida, MencionEnMensaje } from '@lilachat/shared';
 import { useMenciones, type MentionableMember } from './useMenciones';
 import { SugerenciasDeMencion } from './SugerenciasDeMencion';
@@ -41,6 +41,7 @@ import { FailedSendNotice } from './FailedSendNotice';
 import { BotCardView } from './BotCardView';
 import { BotFilesAlbum } from './BotFilesAlbum';
 import { useThreadAttachments } from './useThreadAttachments';
+import { useThreadField } from './useThreadField';
 
 /** Side of a sticker reply in the thread (dp). */
 const STICKER_IN_THREAD = 120;
@@ -112,7 +113,6 @@ export function HiloScreen(props: {
   // la franja vacía bajo «También enviar al chat»), y la lista sigue al teclado como el chat.
   const ScrollConTeclado = useScrollConTeclado(margenes.pie);
   const clave = `${props.chatId}:${props.raiz?.seq ?? ''}`;
-  const [texto, setTexto] = useState('');
   const [enElChat, setEnElChat] = useState(false);
   const lista = useRef<FlatList<Respuesta>>(null);
   const [barraEn, setBarraEn] = useState<number | null>(null);
@@ -121,26 +121,18 @@ export function HiloScreen(props: {
   const [notice, setNotice] = useState('');
   /** A checklist inside the thread (backlog 30): its card stays among the replies. */
   const [creatingChecklist, setCreatingChecklist] = useState(false);
-  const input = useRef<TextInput>(null);
+  // While editing, the draft of a new reply is kept as it was (it comes back after saving).
+  const field = useThreadField((value) => { if (!editing) borradores.set(clave, value); });
+  const { input, text: texto } = field;
   const [focused, setFocused] = useState(false);
   // Photos, videos and files into the thread (José 06/12), with the chat's own clip, camera, paste and queue.
   const attach = useThreadAttachments({ chatId: props.chatId, chatName: props.chatName, root: props.raiz?.seq ?? null, alsoInChat: enElChat, canPaste: threadCanPaste({ focused, editing: Boolean(editing), open: props.raiz !== null }), onSpent: () => setEnElChat(false), onError: setNotice });
   const mentions = useMenciones(props.mencionables);
-  /** The text the selection handler sees: the state of the render before has not arrived when it fires. */
-  const latestText = useRef('');
   // «:hug» offers the emojis by name, as in the chat composer (José 17/11).
   const emojis = useEmojiShortcode();
-  /** A completed mention or emoji: the text, its draft, and the cursor after what was put. */
-  const writeCompleted = (completed: string, caret: number) => {
-    latestText.current = completed;
-    setTexto(completed);
-    // While editing, the draft of a new reply is kept as it was (as in `onChangeText`).
-    if (!editing) borradores.set(clave, completed);
-    setTimeout(() => input.current?.setSelection(caret, caret), 0);
-  };
   useEffect(() => {
     mentions.limpiar();
-    setTexto(borradores.get(clave) ?? '');
+    field.write(borradores.get(clave) ?? '');
     setEnElChat(false);
     setBarraEn(null);
     setEditing(null);
@@ -195,13 +187,12 @@ export function HiloScreen(props: {
     if (!reply?.body) return;
     setBarraEn(null);
     setEditing({ seq, original: reply.body });
-    setTexto(reply.body);
+    field.write(reply.body, true);
     setNotice('');
-    input.current?.focus();
   };
   const stopEditing = () => {
     setEditing(null);
-    setTexto(borradores.get(clave) ?? '');
+    field.write(borradores.get(clave) ?? '');
   };
   const saveEdit = async (edit: { seq: number; original: string }) => {
     const limpio = texto.trim();
@@ -225,7 +216,7 @@ export function HiloScreen(props: {
     if (editing) return saveEdit(editing);
     const limpio = texto.trim();
     if (!limpio && !attach.hasStaged) return;
-    setTexto('');
+    field.write('');
     borradores.delete(clave);
     // The waiting photos go with what was typed as their caption, as in the chat.
     if (attach.hasStaged) return void attach.sendStaged(limpio);
@@ -236,7 +227,7 @@ export function HiloScreen(props: {
     mentions.limpiar();
     const r = await props.onEnviar(limpio, enElChat, ranges);
     if (!r.ok) {
-      setTexto(limpio);
+      field.write(limpio);
       setEnElChat(enElChat);
     } else if (outside.length > 0) props.onOutsideMentions?.(outside);
     setTimeout(() => lista.current?.scrollToEnd({ animated: true }), 100);
@@ -355,13 +346,13 @@ export function HiloScreen(props: {
         <SugerenciasDeMencion
           sugerencias={editing ? [] : mentions.sugerencias}
           onElegir={(member) => {
-            const completed = mentions.choose(latestText.current, member);
-            if (completed) writeCompleted(completed.texto, completed.cursor);
+            const completed = mentions.choose(field.latest(), member);
+            if (completed) field.complete(completed.texto, completed.cursor);
           }}
         />
         <EmojiSuggestions options={emojis.options} onPick={(emoji) => {
-          const done = emojis.pick(latestText.current, emoji);
-          if (done) writeCompleted(done.text, done.caret);
+          const done = emojis.pick(field.latest(), emoji);
+          if (done) field.complete(done.text, done.caret);
         }} />
         <View className="border-t border-outline/10 bg-surface px-3 pt-2" style={{ paddingBottom: margenes.pie + 4 }}>
           {editing ? (
@@ -380,20 +371,16 @@ export function HiloScreen(props: {
             </Pressable>
             {editing ? null : attach.buttons(!texto && !attach.hasStaged)}
             <TextInput
+              key={field.version}
               ref={input}
               testID="input-hilo"
-              value={texto}
+              {...field.props}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
               onSelectionChange={(evento) => {
-                mentions.alCambiar(latestText.current, evento.nativeEvent.selection.end);
-                emojis.onChange(latestText.current, evento.nativeEvent.selection.end);
-              }}
-              onChangeText={(nuevo) => {
-                latestText.current = nuevo;
-                setTexto(nuevo);
-                // While editing, the draft of a new reply is kept as it was (it comes back after saving).
-                if (!editing) borradores.set(clave, nuevo);
+                field.moveCaret(evento);
+                mentions.alCambiar(field.latest(), evento.nativeEvent.selection.end);
+                emojis.onChange(field.latest(), evento.nativeEvent.selection.end);
               }}
               placeholder="Responder en el hilo…"
               placeholderTextColor={colores['on-surface-variant']}
@@ -428,10 +415,10 @@ export function HiloScreen(props: {
           root={props.raiz.seq}
           alsoInChat={enElChat}
           onEmoji={(emoji) => {
-            setTexto((before) => before + emoji);
+            field.insert(emoji);
             setPicking(false);
           }}
-          onBackspace={() => setTexto((before) => deleteBeforeCursor(before, { start: before.length, end: before.length }).texto)}
+          onBackspace={field.backspace}
           onStickerSent={() => {
             setPicking(false);
             // Like a text reply: «También enviar al chat» counts for one.

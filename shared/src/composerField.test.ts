@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftToRestore, fieldAfterChange, fieldAfterSelection, fieldAfterWrite, selectionOfChange, selectionWithin } from './composerField.js';
+import { draftToRestore, fieldAfterBackspace, fieldAfterChange, fieldAfterInsert, fieldAfterSelection, fieldAfterWrite, selectionOfChange, selectionWithin } from './composerField.js';
 import { deleteBeforeCursor, insertarEnTexto } from './textoDelComposer.js';
 
 /** José 30/11: placing the caret in the middle to edit erased text he did not touch. */
@@ -69,5 +69,26 @@ describe('draftToRestore', () => {
 
   it('arriving after the person typed, it never replaces what was written', () => {
     expect(draftToRestore('borrador viejo', true)).toBeNull();
+  });
+});
+
+describe('the emoji panel in the middle of a text (thread replies, José 10/12)', () => {
+  const middle = fieldAfterSelection({ text: 'Hola mundo', selection: { start: 10, end: 10 } }, { start: 4, end: 4 });
+
+  it('puts the emoji at the caret and leaves the caret after it', () => {
+    expect(fieldAfterInsert(middle, '👍')).toEqual({ text: 'Hola👍 mundo', selection: { start: 6, end: 6 } });
+  });
+
+  it('two in a row stay together, in order', () => {
+    expect(fieldAfterInsert(fieldAfterInsert(middle, 'a'), 'b').text).toBe('Holaab mundo');
+  });
+
+  it('replaces what is selected', () => {
+    expect(fieldAfterInsert({ text: 'Hola mundo', selection: { start: 5, end: 10 } }, '🌎').text).toBe('Hola 🌎');
+  });
+
+  it('the backspace deletes before the caret, not the end', () => {
+    expect(fieldAfterBackspace(middle)).toEqual({ text: 'Hol mundo', selection: { start: 3, end: 3 } });
+    expect(fieldAfterBackspace({ text: 'Hola', selection: { start: 0, end: 0 } }).text).toBe('Hola');
   });
 });

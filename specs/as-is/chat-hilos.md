@@ -24,6 +24,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
   - Visor de fotos que recorre la raíz y las respuestas: `useThreadPhotoViewer.tsx`, `threadReply.ts › threadPhotoMessages`.
   - Campo con @menciones, atajos «:hug» (17/11), editar lo propio y borrar mi respuesta («Eliminar para todos»).
   - «También enviar al chat».
+  - **El campo (10/12):** `useThreadField.ts`, con las reglas del compositor del chat (`shared/src/composerField.ts`). Lo que se escribe es del teléfono; la app lo remonta solo para escribir (borrador, editar, emoji, mención). El emoji y el ⌫ del panel actúan en el cursor, no al final.
   - **Adjuntar foto, video o archivo (06/12):** clip `btn-clip-hilo` y cámara `btn-camara-hilo` (solo con el campo vacío) en `useThreadAttachments.tsx`.
     - Reusa las piezas del chat: `AttachSheet` (galería, fotos recientes y «Documento»; sin evento ni encuesta), `ChatCamera`, `StagedStrip`, `EnviarFotos` y `useChatAttachments`.
     - Va por la misma cola persistida (`encolarArchivo`, subida reanudable incluida) con destino `threadUploadTarget` (`hiloDe` y, si se marcó, `enElChat`). La casilla se desmarca después de enviar, como con un texto.
@@ -51,6 +52,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 - Botón de hilo al pasar el mouse: `BotonDeHilo.tsx`.
 - Cita de respuesta en el chat: `ThreadQuote` dentro de `BurbujaDeMensaje.tsx`.
 - En el panel: clip para adjuntar (`btn-adjuntar-hilo`) y pegar imagen con el texto escrito como pie (10/11 y 11/11).
+- En el panel, el emoji va donde está el cursor o sobre lo seleccionado (10/12, `insertEmoji`).
 - En el panel: menciones, «:hug» (17/11), emojis y stickers, checklist (`agenda/CreateChecklistOverlay.tsx`).
 - Marca de lectura en estado; aplica `visto` de `GET /hilos` y hace `POST /visto` con el hilo abierto (16/11).
 - Pestaña «Hilos» de Actividad: `web/src/activity/ActivityDialog.tsx`.
@@ -96,6 +98,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 
 ## 4. Historia reciente
 
+- **10/12** · APK y web: José, al corregir el medio de una respuesta en un hilo fallaba, como en el chat el 30/11. Causa: el campo del hilo es propio y no recibió aquel arreglo. El emoji y el ⌫ del panel iban siempre al final. En el APK, la mención y «:hug» partían de un texto guardado aparte que no se actualizaba al abrir un borrador, editar o enviar, y el campo era controlado por una pantalla que se redibuja con cada tecla.
 - **16/10:** deslizar para responder en el hilo nativo (FL2b).
 - **20/10 (E3a, 0.1.104):** primera versión. Server con `hiloDe` y resumen. APK con chip, pantalla y «También enviar al chat». Web en panel.
 - **20/10:** tarjetas que abren hilo y «Responder en hilo» bajo los emojis (0.1.107). Stickers y editar en el hilo (0.1.113).

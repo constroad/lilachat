@@ -175,6 +175,8 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 
 ## 4. Historia reciente (16/10 → 03/12)
 
+- **10/12:** José (grabación, web): al subir despacio desde el final, la lista volvía sola abajo, en chats, grupos y canales. Causa: `sigueEnElFinal` daba por «pegada al final» toda posición a menos de 160 px, y al medirse las filas que entran por arriba cambiaba el alto y `useFollowTheEnd` bajaba. Ahora decide el gesto (`web/src/chat/listFollow.ts`): subir suelta la lista en el acto; bajar cerca del final o llegar a él la pega. `ListaDeMensajes.test.tsx` repite la grabación.
+
 - **03/12:** web de producción, jose.test borró «QA web 9526154c» con «Eliminar para todos». La burbuja cambió en los dos lados, pero la lista lateral siguió con el texto hasta recargar. Causa: la lista de un ESPACIO no escuchaba `msg.deleted`. Web: `Shell.tsx` solo pasaba mensajes, acuses y cambios a `useSpacesWeb` (`SpaceChatEvent` no tenía borrado). APK: `useSpaceChatsLive.ts` solo escuchaba `msg.new`, `receipt` y `chat.changed`. Afectaba a quien borró y a quien recibió, en web y APK. La lista personal ya lo aplicaba. Arreglo: `applyLiveChatEvent` en `shared/src/listaEnVivo.ts`, usado por las dos. Sin cambio en el server.
 
 - **30/11:** José: al poner el cursor en medio del texto, la edición no se aplicaba y se borraba texto que no tocó. El panel de emojis, su ⌫, las menciones y «:hug» editan sobre `textoRef` en `seleccion`. `seleccion` no se movía cuando la app reescribía el campo (borrador, editar, vaciar), y llegaba por un evento aparte del texto. Además, un borrador leído tarde reemplazaba lo ya escrito. `Composer.tsx` usa `composerField.ts`. La web (`textarea` controlado, sin transformar el valor) no tenía la falla.

@@ -20,9 +20,15 @@ export function useThreadListEnd<Row>(list: RefObject<FlatList<Row> | null>) {
       end.stick();
       setTimeout(() => list.current?.scrollToEnd({ animated: true }), delayMs);
     },
-    /** The content changed its height. */
+    /**
+     * The content changed its height. One frame later, as in the chat: in the
+     * same event the list does not have the new height yet, and the thread
+     * opened at its top (emulator, 10/12).
+     */
     follow: () => {
-      if (end.follows()) list.current?.scrollToEnd({ animated: false });
+      requestAnimationFrame(() => {
+        if (end.follows()) list.current?.scrollToEnd({ animated: false });
+      });
     },
     gestures: {
       onScrollBeginDrag: () => end.startDrag(),

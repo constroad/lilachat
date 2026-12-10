@@ -3,9 +3,9 @@ import type { NativeSyntheticEvent, TextInput, TextInputSelectionChangeEventData
 import { fieldAfterBackspace, fieldAfterChange, fieldAfterInsert, fieldAfterSelection, fieldAfterWrite, selectionOfChange, type ComposerField } from '@lilachat/shared';
 
 /**
- * When the caret is placed after a remount. The first pass is enough for a field
- * without focus; one that takes it on mounting sends the caret to the end a moment
- * later, and needs the second (emulator, 10/12).
+ * When the caret is placed after a remount. A field that takes focus on mounting
+ * sends the caret to the end when it gets it, sometimes later than the last pass
+ * (3 of 8 in the emulator, 10/12): `placeOnFocus` covers that one.
  */
 const CARET_PASSES_MS = [0, 150];
 
@@ -23,10 +23,13 @@ export function useThreadField(onText: (text: string) => void) {
   const input = useRef<TextInput>(null);
   const field = useRef<ComposerField>(fieldAfterWrite(''));
   const [text, setText] = useState('');
+  /** Where the caret goes once the field just mounted gets its focus. */
+  const caretOnFocus = useRef<number | null>(null);
   const [mount, setMount] = useState<Mount>({ text: '', version: 0, focus: false });
 
   const show = (next: ComposerField, options: { focus: boolean; caret?: number }) => {
     field.current = next;
+    caretOnFocus.current = options.focus ? (options.caret ?? null) : null;
     setText(next.text);
     setMount((before) => ({ text: next.text, version: before.version + 1, ...options }));
   };
@@ -60,6 +63,12 @@ export function useThreadField(onText: (text: string) => void) {
     complete: (value: string, caret: number) => edit(fieldAfterWrite(value, caret)),
     insert: (fragment: string) => edit(fieldAfterInsert(field.current, fragment)),
     backspace: () => edit(fieldAfterBackspace(field.current)),
+    /** The field got its focus: once per remount, so a later tap keeps its own place. */
+    placeOnFocus: () => {
+      const caret = caretOnFocus.current;
+      caretOnFocus.current = null;
+      if (caret !== null) setTimeout(() => input.current?.setSelection(caret, caret), 0);
+    },
     /** The `key` goes apart: React does not take it from a spread. */
     version: mount.version,
     props: {
@@ -67,6 +76,7 @@ export function useThreadField(onText: (text: string) => void) {
       autoFocus: mount.focus,
       // Android sends the caret with the text of the same key; it runs right before `onChangeText`.
       onChange: (event: { nativeEvent: { text: string } }) => {
+        caretOnFocus.current = null;
         field.current = fieldAfterChange(field.current, event.nativeEvent.text, selectionOfChange(event.nativeEvent));
       },
       onChangeText: (value: string) => {

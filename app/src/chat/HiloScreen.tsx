@@ -381,7 +381,10 @@ export function HiloScreen(props: {
               ref={input}
               testID="input-hilo"
               {...field.props}
-              onFocus={() => setFocused(true)}
+              onFocus={() => {
+                setFocused(true);
+                field.placeOnFocus();
+              }}
               onBlur={() => setFocused(false)}
               onSelectionChange={(evento) => {
                 field.moveCaret(evento);

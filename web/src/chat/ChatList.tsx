@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCheck, ChevronDown, ListTodo, MessageSquarePlus, MoreVertical, NotebookPen, PanelLeftClose, Search, Settings, SquarePen, Star, Users } from 'lucide-react';
+import { CheckCheck, ChevronDown, HandCoins, ListTodo, MessageSquarePlus, MoreVertical, NotebookPen, PanelLeftClose, Search, Settings, SquarePen, Star, Users, WalletCards } from 'lucide-react';
 import { anyChatUnread, type FiltroDeChats } from '@lilachat/shared';
 import { Avatar } from '../ui/Avatar';
 import { Logo } from '../ui/Logo';
@@ -43,6 +43,8 @@ export function ChatList({
   onAgenda,
   onDestacados,
   onNewBorrador,
+  onNewDebt,
+  onDebts,
   onAccion,
   yo,
   width,
@@ -69,6 +71,9 @@ export function ChatList({
   /** Los mensajes que destaqué, de todos los chats (20/10). */
   onDestacados?: () => void;
   onNewBorrador: () => void;
+  /** José 10/12: a personal debt is a notes chat of its own (`debts/`). */
+  onNewDebt?: () => void;
+  onDebts?: () => void;
   onAccion: (chat: ChatSummary, accion: ChatAction) => void;
   /** Mi id: los avisos de la vista previa en segunda persona («Fijaste…»). */
   yo?: string;
@@ -127,7 +132,9 @@ export function ChatList({
     { id: 'nuevo-chat', label: 'Nuevo chat', icon: MessageSquarePlus, run: onNewChat },
     { id: 'nuevo-grupo', label: 'Nuevo grupo', icon: Users, run: onNewGroup },
     { id: 'nuevo-borrador', label: 'Nuevo borrador', icon: NotebookPen, run: onNewBorrador },
+    ...(onNewDebt ? [{ id: 'nueva-deuda', label: 'Nueva deuda', icon: HandCoins, run: onNewDebt }] : []),
     { id: 'agenda', label: 'Pendientes y encuestas', icon: ListTodo, run: onAgenda },
+    ...(onDebts ? [{ id: 'deudas', label: 'Deudas', icon: WalletCards, run: onDebts }] : []),
     ...(onDestacados ? [{ id: 'destacados', label: 'Mensajes destacados', icon: Star, run: onDestacados }] : []),
     ...(anyChatUnread(chats) ? [{ id: 'leer-todo', label: 'Leer todo', icon: CheckCheck, run: () => void readAll() }] : []),
   ];

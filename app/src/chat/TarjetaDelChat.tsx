@@ -6,6 +6,7 @@ import { EncuestaEnElChat } from './EncuestaEnElChat';
 import { EventoEnElChat } from './EventoEnElChat';
 import { RecordatorioEnElChat } from './RecordatorioEnElChat';
 import { ChecklistEnElChat } from './ChecklistEnElChat';
+import { DebtMovementCard, useCardOnMySide } from './debts/DebtMovementCard';
 import { AVATAR_DE_AUTOR, colorDeAutor } from './burbuja';
 import { DeslizarParaResponder } from './DeslizarParaResponder';
 import { Avatar } from '../ui/Avatar';
@@ -45,15 +46,17 @@ export function TarjetaDelChat(props: {
 }) {
   const { item, mia } = props;
   const colores = useColores();
+  // A debt's movement is always my message; its card goes on the side of whoever gave the money.
+  const onMySide = useCardOnMySide(item, props.jwt, mia);
   const autor = mia ? undefined : props.autor;
   const colorAutor = colores[`autor-${colorDeAutor(String(item.senderId))}` as keyof typeof colores] as string;
   return (
     <DeslizarParaResponder habilitado={!props.enSeleccion && Boolean(props.onResponder)} onResponder={() => props.onResponder?.(item.seq, item.body ?? 'Tarjeta', mia)}>
-    <View className={`-mx-3 px-3 pt-3 ${mia ? 'items-end' : 'items-start'} ${props.seleccionado ? 'bg-primary/15' : ''}`} testID={`tarjeta-${item.ref!.tipo}-${item.seq}`}>
+    <View className={`-mx-3 px-3 pt-3 ${onMySide ? 'items-end' : 'items-start'} ${props.seleccionado ? 'bg-primary/15' : ''}`} testID={`tarjeta-${item.ref!.tipo}-${item.seq}`}>
       {/* El avatar va al pie de la TARJETA, como en las burbujas; la hora, debajo de la fila. */}
-      <View className={`flex-row items-end gap-2 ${mia ? 'justify-end' : ''}`}>
+      <View className={`flex-row items-end gap-2 ${onMySide ? 'justify-end' : ''}`}>
         {autor ? <Avatar nombre={autor.nombre} foto={autor.foto} tamano={AVATAR_DE_AUTOR} /> : null}
-        <View className={`max-w-[88%] ${mia ? 'items-end' : 'items-start'}`} style={{ width: ANCHO_DE_TARJETA }}>
+        <View className={`max-w-[88%] ${onMySide ? 'items-end' : 'items-start'}`} style={{ width: ANCHO_DE_TARJETA }}>
           {autor?.nombre ? (
             <Text className="mb-1 px-1 text-[13px] font-semibold" style={{ color: colorAutor }} numberOfLines={1}>
               {autor.nombre}
@@ -72,7 +75,7 @@ export function TarjetaDelChat(props: {
 }
 
 /**
- * What a card shows (a poll, checklist, reminder or event), with its long
+ * What a card shows (a poll, checklist, reminder, event or movement of a debt), with its long
  * press to select; with messages selected, a tap selects instead of voting or
  * ticking. Shared by the bubble layout and the flat row (Slack format).
  */
@@ -90,6 +93,8 @@ export function CardBody(props: { item: ChatMessage; jwt: string; yo: string; ev
         <ChecklistEnElChat checklistId={item.ref!.id} jwt={props.jwt} yo={props.yo} nameOf={(userId) => props.everyName?.get(userId) ?? 'Alguien'} members={checklistMembers(props.everyName, props.yo)} />
       ) : item.ref!.tipo === 'recordatorio' ? (
         <RecordatorioEnElChat reminderId={item.ref!.id} jwt={props.jwt} onLongPress={select} />
+      ) : item.ref!.tipo === 'deuda' ? (
+        <DebtMovementCard debtId={item.ref!.id} seq={item.seq} jwt={props.jwt} onLongPress={select} />
       ) : (
         <EventoEnElChat eventId={item.ref!.id} jwt={props.jwt} />
       )}

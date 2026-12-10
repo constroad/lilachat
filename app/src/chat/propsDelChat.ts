@@ -38,6 +38,8 @@ export type PropsDelChat = {
   esBorrador?: boolean;
   /** A notes chat whose links are sorted by category (José 18/11): «Chat · Por categoría». */
   linksSorted?: boolean;
+  /** A notes chat that is a personal debt (José 10/12): its summary, its payments and its movement cards. */
+  debtId?: string;
   /** A chat of a company space (E1): its groups and channels always read in the Slack format. */
   workspaceId?: string;
   /** A 1:1 with an app (design e-26): the head is the app's. */

@@ -48,6 +48,10 @@
   select {
     font-size: 16px !important;
   }
+  /* The amount of a debt's form is the figure of its screen: it keeps its own size, always over 16 px. */
+  input.figure-field {
+    font-size: inherit !important;
+  }
   /* At 16 px the composer's hint no longer fits one line, and the second one was cut in half. */
   textarea::placeholder {
     overflow: hidden;
@@ -65,6 +69,11 @@
     pointer-events: auto;
   }
 }
+
+/* A debt's summary (design du-03) folds to one row while the phone's keyboard is open, whatever the person chose. */
+.debt-summary-row-typing { display: none; }
+html[data-keyboard] .debt-summary-row-typing { display: block; }
+html[data-keyboard] .debt-summary-chosen { display: none; }
 
 /* The MSN nudge (backlog 3): the open chat shakes for 600 ms. */
 /* A wink in the chat list: the row pops twice. */

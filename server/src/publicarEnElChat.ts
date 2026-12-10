@@ -12,7 +12,7 @@ import { publicarMensaje } from './socket.js';
  * El `clientKey` sale del id: si el pedido se reintenta, el mensaje no se
  * duplica (el duplicado ya se repartió cuando se creó).
  */
-const KIND_DE_TARJETA = { encuesta: 'poll', evento: 'event', recordatorio: 'reminder', checklist: 'checklist' } as const;
+const KIND_DE_TARJETA = { encuesta: 'poll', evento: 'event', recordatorio: 'reminder', checklist: 'checklist', deuda: 'text' } as const;
 
 export async function publicarEnElChat(params: {
   chatId: string;
@@ -21,11 +21,13 @@ export async function publicarEnElChat(params: {
   texto: string;
   /** Inside a thread (backlog 30: a checklist in a thread). */
   hiloDe?: number;
+  /** When one thing publishes several cards (each movement of a debt): what tells this one apart. */
+  clave?: string;
 }): Promise<number> {
   const resultado = await sendMessage({
     chatId: params.chatId,
     senderId: params.autor,
-    clientKey: `${params.ref.tipo}-${params.ref.id}`,
+    clientKey: `${params.ref.tipo}-${params.clave ?? params.ref.id}`,
     kind: KIND_DE_TARJETA[params.ref.tipo],
     body: params.texto,
     ref: params.ref,

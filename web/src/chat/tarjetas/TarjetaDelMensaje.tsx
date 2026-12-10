@@ -5,6 +5,7 @@ import { EncuestaEnElChat } from './EncuestaEnElChat';
 import { EventoEnElChat } from './EventoEnElChat';
 import { RecordatorioEnElChat } from './RecordatorioEnElChat';
 import { ChecklistEnElChat } from './ChecklistEnElChat';
+import { DebtMovementCard } from '../debts/DebtMovementCard';
 
 /** Las clases de color de autor, escritas enteras para que Tailwind las genere. */
 const COLOR_DE_AUTOR = ['', 'text-autor-1', 'text-autor-2', 'text-autor-3', 'text-autor-4', 'text-autor-5', 'text-autor-6'];
@@ -17,6 +18,8 @@ const COLOR_DE_AUTOR = ['', 'text-autor-1', 'text-autor-2', 'text-autor-3', 'tex
 export function TarjetaDelMensaje({ mensaje, mio, conAutor }: { mensaje: MensajeEnPantalla; mio: boolean; conAutor: boolean }) {
   const { nombres } = useConversacion();
   const ref = mensaje.ref!;
+  // A debt's movement is its own card, with its frame and its day (José 10/12).
+  if (ref.tipo === 'deuda') return <DebtMovementCard message={mensaje} />;
   return (
     <div data-testid={`tarjeta-${ref.tipo}-${mensaje.seq}`} className={`w-[380px] max-w-full rounded-xl border p-4 text-on-surface shadow-sm ${mio ? 'border-primary/25 bg-primary/5' : 'border-outline/15 bg-surface'}`}>
       <div className="mb-2 flex items-center gap-2 empty:hidden">

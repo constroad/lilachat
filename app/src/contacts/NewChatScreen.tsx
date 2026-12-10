@@ -3,11 +3,14 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Modal } from '../ui/Modal';
 import { Interruptor } from '../ui/Interruptor';
-import { ArrowLeft, Camera, Check, Lock, NotebookPen, Plus, UserRound, Users, X } from 'lucide-react-native';
-import { MAX_NOMBRE_DE_GRUPO, type Contact } from '@lilachat/shared';
+import { ArrowLeft, Camera, Check, HandCoins, Lock, NotebookPen, Plus, UserRound, Users, X } from 'lucide-react-native';
+import { MAX_NOMBRE_DE_GRUPO, type Contact, type Debt } from '@lilachat/shared';
 import type { Credential } from '../auth/credentialStore';
 import { ContactPicker } from './ContactPicker';
 import { createChat } from './contactsApi';
+import type { NewChat } from './freshChat';
+import { NewDebtScreen } from '../chat/debts/NewDebtScreen';
+import { chatOfDebt } from '../chat/debts/debtLabels';
 import { useMargenes } from '../ui/useMargenes';
 import { useColores } from '../ui/tema';
 import { Avatar } from '../ui/Avatar';
@@ -49,17 +52,7 @@ export function NewChatScreen({
    * en la lista cargada, y sin el nombre la conversación abría con el título
    * genérico «Conversación» — recién al recargar aparecía el real.
    */
-  onOpenChat: (chat: {
-    id: string;
-    name?: string;
-    kind: 'direct' | 'group' | 'notas';
-    /** Sin esto la conversación abre SIN candado hasta la primera recarga. */
-    encrypted?: boolean;
-    /** Yo incluido. Sin esto un 1:1 recién creado se trataba como grupo (FL8). */
-    memberIds: string[];
-    /** The photo chosen while creating the group (pending 7). */
-    avatarUrl?: string;
-  }) => void;
+  onOpenChat: (chat: NewChat) => void;
 }) {
   const colores = useColores();
   const margenes = useMargenes();
@@ -72,6 +65,7 @@ export function NewChatScreen({
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [groupPhoto, setGroupPhoto] = useState<PickedPhoto | null>(null);
+  const [writingDebt, setWritingDebt] = useState(false);
 
   const volverAContactos = () => {
     setPaso('contactos');
@@ -86,8 +80,15 @@ export function NewChatScreen({
     setNombre('');
     setSecreto(false);
     setGroupPhoto(null);
+    setWritingDebt(false);
     setError('');
     onClose();
+  };
+
+  /** José 10/12: a debt is a chat of its own, only mine; saved, that chat opens. */
+  const openDebt = (debt: Debt) => {
+    onOpenChat(chatOfDebt(debt, credential.userId));
+    cerrar();
   };
 
   const abrirDirecto = async (contact: Contact) => {
@@ -254,6 +255,7 @@ export function NewChatScreen({
                         setPaso('info');
                       }}
                     />
+                    <FilaDeAjuste testID="btn-nueva-deuda" icono={HandCoins} titulo="Nueva deuda" onPress={() => setWritingDebt(true)} />
                     {/* El chat secreto se elige ANTES de tocar a la persona: al
                         tocarla se abre la conversación, así que después ya es
                         tarde. */}
@@ -377,6 +379,7 @@ export function NewChatScreen({
           </View>
         ) : null}
       </View>
+      {writingDebt ? <NewDebtScreen jwt={credential.jwt} onCreated={openDebt} onClose={() => setWritingDebt(false)} /> : null}
     </Modal>
   );
 }

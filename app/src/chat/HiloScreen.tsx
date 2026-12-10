@@ -214,7 +214,7 @@ export function HiloScreen(props: {
   };
   const canDelete = (reply: ChatMessage) => Boolean(props.onDelete) && String(reply.senderId) === props.yo && !reply.deletedAt;
   const canEdit = (reply: ChatMessage) =>
-    puedeEditar({ yo: props.yo, autor: String(reply.senderId), kind: reply.kind, eliminado: Boolean(reply.deletedAt), secreto: false, enviadoEn: reply.at, ahora: Date.now() }).permitido;
+    !reply.ref && puedeEditar({ yo: props.yo, autor: String(reply.senderId), kind: reply.kind, eliminado: Boolean(reply.deletedAt), secreto: false, enviadoEn: reply.at, ahora: Date.now() }).permitido;
 
   const enviar = async () => {
     if (editing) return saveEdit(editing);

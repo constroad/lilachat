@@ -17,7 +17,7 @@ o del canal. No es otra función: son las mismas rutas, el mismo campo `Chat.lin
 - **Apagado** por defecto. IA Links sigue encendido: su interruptor guardado es el mismo campo, sin migración.
 - **Quién:** en un chat de notas o de a dos, la persona (cualquiera de los dos). En un canal, sus admins encienden, apagan, crean, renombran y unen; todo miembro ve, filtra y mueve un enlace. Es el patrón de «Cumpleaños» y «Diversión»: admin del chat (`members.role`).
 
-**Fecha de corte:** 30/11/2026.
+**Fecha de corte:** 10/12/2026.
 
 ## 2. Qué hace hoy
 
@@ -140,6 +140,15 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
 - **Miembro de un canal** (`canEdit: false`): mantener presionado un chip no abre «Renombrar / Unir», y «Mover a» no trae «Nueva categoría».
 - Radios: `rounded-card` (12) en tarjetas, chips, filas y botones; `rounded-thumb` (8) en miniaturas, como Stitch.
 
+### Deudas personales (José 10/12)
+
+Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de notas con `Chat.debtId`.
+
+- **Shared:** `shared/src/debts.ts` (saldo, próxima cuota, vencida, línea de tiempo, textos y validación; céntimos enteros).
+- **Server:** `debtRoutes.ts` (`/api/debts`), `debtService.ts`, `debtModel.ts`, `debtView.ts`, `debtProofs.ts` (comprobantes = archivos que responden a la tarjeta, o elegidos del chat) y `debtReminder.ts` (el recordatorio mensual sigue a los pagos).
+- **APK:** `app/src/chat/debts/`. **Web:** `web/src/chat/debts/`.
+- La lista de chats y el detalle mandan `debtId`. Cada movimiento es un mensaje de texto con `ref: {tipo: 'deuda', id}`; su movimiento es el de ese `seq`.
+
 ## 3. Diferencias APK vs web
 
 | Qué | APK | Web |
@@ -159,6 +168,8 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
 - **30/11:** José pidió categorías en cualquier chat de a dos y en los canales, configurables desde los ajustes.
   - Se generalizó lo de IA Links (mismas rutas, mismo campo, misma vista). Reglas en `shared/src/chatCategories.ts`.
   - En un canal, los admins configuran y los miembros usan.
+
+- **10/12:** deudas personales en un chat de notas: cuánto falta, pagos con comprobante y recordatorio.
 
 ## 5. Diseños de Stitch relacionados
 
@@ -183,6 +194,7 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
 
 ## 7. Pruebas
 
+- **Deudas:** `shared/src/debts.test.ts` (43) y `server/src/debtRoutes.test.ts` (20: crear, reintento, dos pagos a la vez, corregir, borrar, comprobantes, recordatorio, ajeno).
 - **Shared:** `linkNotes.test.ts` (limpiar, plataforma, «comenta X», vista por categoría) y `chatCategories.test.ts` (dónde, apagado por defecto, IA Links encendido, permisos).
 - **Server:**
   - `linkReader.test.ts`: embed de Instagram, título de Facebook, oEmbed e ilegible.

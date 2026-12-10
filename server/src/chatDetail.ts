@@ -96,6 +96,7 @@ export async function chatDetail(chatId: string, userId: Types.ObjectId, viewing
     birthdaysOn: chat.birthdaysOn === true,
     // José 30/11: the «Categorías» switch of the settings (`chatCategories.ts` in shared).
     ...(categoriesOn(chat.linkSorting) && categoriesAllowedIn(chat) ? { linksSorted: true } : {}),
+    ...(chat.debtId ? { debtId: String(chat.debtId) } : {}),
     // Pending 9: only whoever blocked learns it; the other side sees a normal 1:1.
     ...routinesOf(chat.members.find((m) => String(m.userId) === String(userId))),
     ...(chat.kind === 'direct' ? { blockedByMe: (chat.blockedBy ?? []).some((id) => String(id) === String(userId)) } : {}),

@@ -34,6 +34,8 @@ export function EncabezadoDelChat(props: {
   secreto: boolean;
   /** Un borrador (chat contigo mismo): la libreta, como en la lista. */
   borrador?: boolean;
+  /** A debt's chat (José 10/12): the initials of that person instead of the notebook. */
+  debtPerson?: string;
   conectado: boolean;
   subtitulo: string;
   /** A group or channel: its subtitle is cut with «…», never shrunk to fit. */
@@ -82,10 +84,10 @@ export function EncabezadoDelChat(props: {
       >
       {props.prospectHeader ? props.prospectHeader.avatar : (
       <Avatar
-        nombre={shownName}
+        nombre={props.debtPerson ?? shownName}
         foto={fotoVisible}
         tamano={AVATAR_DE_CABECERA}
-        icono={props.borrador ? <NotebookPen size={20} color={colores.primary} /> : props.cliente ? <Building2 size={20} color={colores['on-surface-variant']} /> : undefined}
+        icono={props.debtPerson ? undefined : props.borrador ? <NotebookPen size={20} color={colores.primary} /> : props.cliente ? <Building2 size={20} color={colores['on-surface-variant']} /> : undefined}
       />
       )}
       <View className="min-w-0 flex-1">

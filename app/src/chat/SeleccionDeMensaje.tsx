@@ -79,7 +79,8 @@ export function SeleccionDeMensaje(params: {
         selfChat: params.selfChat,
         appMessageByAdmin: params.appCardsIDelete?.has(uno.senderId),
         esRespuestaDeHilo: uno.hiloDe !== undefined,
-        editable: puedeEditar({
+        // A card (a debt's movement travels as text) is corrected in its own sheet: its words are not mine to rewrite.
+        editable: !uno.ref && puedeEditar({
           yo: params.yo,
           autor: uno.senderId,
           kind: uno.kind,

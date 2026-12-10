@@ -114,6 +114,7 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 - Detalle de la app: `AppCommandsPanel.tsx`, `AppItemEditor.tsx`, `AppItemsSection.tsx`,
   `AppSchedulesSection.tsx`, `ScheduleSheet.tsx`, `AppSettingsSections.tsx`.
 
+- `tarjetas/TarjetaDelMensaje.tsx` dibuja también el movimiento de una deuda personal (`ref.tipo: 'deuda'`, 10/12): `web/src/chat/debts/DebtMovementCard.tsx`, ver `chat-notas.md`.
 - `web/src/chat/tarjetas/` también guarda tarjetas de la info del chat que no son de un bot:
   `ChecklistsCard.tsx` y `RemindersCard.tsx` (27/11). Están documentadas en `chat-agenda-encuestas-checklists.md`.
 

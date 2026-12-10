@@ -50,6 +50,7 @@ import type { StickerAction } from './contextoDeLaConversacion';
 import { drawsAsList, memberBadge, opensInPhotoViewer, replyOpensThread, usesFlatLayout } from '@lilachat/shared';
 import { useGroupsAsList } from '../ui/groupsAsList';
 import { GroupCallStripFor, useCalls } from '../calls/CallProvider';
+import { useDebtChat } from './debts/useDebtChat';
 import { useVisitDoor } from '../spaces/visits/useVisitDoor';
 import { useVisitCardActions } from '../spaces/visits/VisitCardActions';
 import { VisitActionContext } from '../spaces/visits/visitActionContext';
@@ -165,6 +166,8 @@ export function ConversacionConAcciones(
   const seqsFijados = useMemo(() => new Set(fijados.map((uno) => uno.seq)), [fijados]);
   // José 13/11: the technical visit, from its channel or the 1:1 with the app (off until he turns it on).
   const visitDoor = useVisitDoor({ jwt: props.jwt, spaceId: chat.workspaceId, chatId: chat.id });
+  // José 10/12: a notes chat that is a debt: its summary on top, its payments and «Registrar como pago».
+  const debtChat = useDebtChat({ chat, jwt: props.jwt, onNotice: onAviso });
   const visitPlace = useMemo(() => (chat.workspaceId ? { jwt: props.jwt, spaceId: chat.workspaceId, chatId: chat.id } : null), [props.jwt, chat.workspaceId, chat.id]);
   const visitCard = useVisitCardActions(visitPlace);
   const fijar = useFijarEnLaWeb({ chatId: chat.id, jwt: props.jwt, onAviso, onCambio: props.onRecargarChats });
@@ -239,8 +242,8 @@ export function ConversacionConAcciones(
   const funAllowed = chat.kind === 'direct' ? !chat.propio : chat.kind === 'group' && chat.funAllowed === true;
   const sendWink = useCallback((wink: WinkId) => void sync.sendWink(chat.id, wink).then((result) => result.ok || onAviso(result.motivo)), [sync, chat.id, onAviso]);
   const contexto = useMemo<ContextoDeLaConversacion>(
-    () => ({ yo, jwt: props.jwt, chat, detalle, nombres, photos, citado, onAccion, onVerFoto: openPhoto, onViewPerson: showPerson, onVerPdf: setPdfAbierto, onGreet: greet, canGreet, puedeFijar, fijados: seqsFijados, onAbrirHilo: chat.encrypted ? undefined : abrirHilo, hiloConNuevas: hilos.hiloConNuevas, onReaccionar: chat.encrypted ? undefined : onReaccionar, onEditarRecordatorio: editReminder, destacados: destacados.seqs, onStickerAction: chat.encrypted ? undefined : onStickerAction, flat: listLook, badgeOf, isAppOf, onReturnWink: funAllowed ? sendWink : undefined }),
-    [yo, props.jwt, chat, detalle, nombres, photos, citado, onAccion, openPhoto, showPerson, greet, canGreet, puedeFijar, seqsFijados, abrirHilo, hilos.hiloConNuevas, onReaccionar, editReminder, destacados.seqs, onStickerAction, listLook, badgeOf, isAppOf, funAllowed, sendWink]
+    () => ({ yo, jwt: props.jwt, chat, detalle, nombres, photos, citado, onAccion, onVerFoto: openPhoto, onViewPerson: showPerson, onVerPdf: setPdfAbierto, onGreet: greet, canGreet, puedeFijar, fijados: seqsFijados, onAbrirHilo: chat.encrypted ? undefined : abrirHilo, hiloConNuevas: hilos.hiloConNuevas, onReaccionar: chat.encrypted ? undefined : onReaccionar, onEditarRecordatorio: editReminder, destacados: destacados.seqs, onStickerAction: chat.encrypted ? undefined : onStickerAction, flat: listLook, badgeOf, isAppOf, onReturnWink: funAllowed ? sendWink : undefined, onRegisterPayment: debtChat.onRegisterPayment }),
+    [yo, props.jwt, chat, detalle, nombres, photos, citado, onAccion, openPhoto, showPerson, greet, canGreet, puedeFijar, seqsFijados, abrirHilo, hilos.hiloConNuevas, onReaccionar, editReminder, destacados.seqs, onStickerAction, listLook, badgeOf, isAppOf, funAllowed, sendWink, debtChat.onRegisterPayment]
   );
 
   // Calls: a 1:1 with a person, never with yourself or an installed app (a bot does not answer).
@@ -295,6 +298,7 @@ export function ConversacionConAcciones(
         }}
         franja={
           <>
+          {debtChat.summary}
           {props.prospectStrip}
           {visitDoor.strip}
           {chat.kind === 'direct' ? <ContactNoteBannerWeb chatId={chat.id} jwt={props.jwt} note={detalle?.routines?.contactNote} /> : null}
@@ -375,6 +379,7 @@ export function ConversacionConAcciones(
       {verFijados ? (
         <ListaDeFijados fijados={fijados} nombreDe={nombreDe} textoLocal={textoLocal} puedeDesfijar={puedeFijar} onIr={(seq) => setSalto({ seq, vez: Date.now() })} onDesfijar={(seq) => void fijar.desfijar(seq)} onCerrar={() => setVerFijados(false)} />
       ) : null}
+      {debtChat.dialogs}
       {visitDoor.screen}
       {visitCard.overlay}
       {fijar.pidiendo !== null ? <DialogoFijar onFijar={(duracion) => void fijar.fijar(duracion)} onCerrar={fijar.cancelar} /> : null}

@@ -286,6 +286,8 @@ export type ChatSummary = {
   fijados?: FijadoEnLista[];
   /** A notes chat whose links are sorted by category (José 18/11): the chat offers «Por categoría». */
   linksSorted?: true;
+  /** This notes chat is a personal debt (José 10/12): the conversation shows its account on top. */
+  debtId?: string;
 };
 
 /** Un fijado como lo manda la lista: con su vista previa (sin texto en un chat secreto). */

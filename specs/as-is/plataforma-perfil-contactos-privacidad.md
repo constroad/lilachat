@@ -59,6 +59,7 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §93, §106, §165, §
     `NoticePreviewSetting.tsx`, `BlockedContactsSetting.tsx` (`blockedApi.ts`).
   - `AutoRespuestaAjuste.tsx`: respuesta automática.
   - «Invitar a alguien».
+- **Nueva deuda** (10/12): fila «Nueva deuda» junto a «Nuevo borrador» en `NewChatScreen.tsx`; al guardar abre su chat (`freshChat.ts` arma el chat recién creado). Ver `chat-notas.md`.
 - **Contactos** (`app/src/contacts/`): `NewChatScreen.tsx`, `ContactPicker.tsx`,
   `InviteScreen.tsx` + `CabeceraDeInvitar.tsx`, agenda en memoria (`agendaEnMemoria.ts`,
   `aplanarAgenda.ts`, `busqueda.ts`, `estadoAgenda.ts`), invitar (`invitar.ts`,

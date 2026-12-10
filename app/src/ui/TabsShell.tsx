@@ -22,6 +22,9 @@ import { AgendaScreen } from '../agenda/AgendaScreen';
 import { PollsScreen } from '../agenda/PollsScreen';
 import { InviteScreen } from '../contacts/InviteScreen';
 import { NewChatScreen } from '../contacts/NewChatScreen';
+import { freshChat, type NewChat } from '../contacts/freshChat';
+import { ChatListMenu } from '../chat/debts/ChatListMenu';
+import { chatOfDebt } from '../chat/debts/debtLabels';
 import { publishPublicKey } from '../crypto/deviceKeys';
 import { BackupScreen } from '../settings/BackupScreen';
 import { BandaDeActualizacion } from '../settings/BandaDeActualizacion';
@@ -363,6 +366,15 @@ export function TabsShell({
     void loadChats();
   }, [loadChats]);
 
+  /** One made just now is not in the loaded list yet: it is read again, and the chat opens with the minimum it needs (`freshChat`). */
+  const openNewChat = (chat: NewChat) => {
+    const listed = chats.find((one) => one.id === chat.id);
+    // The copy saved on the phone may be older than the debt it belongs to.
+    if (listed) return onOpenChat(chat.debtId ? { ...listed, debtId: chat.debtId } : listed);
+    void loadChats();
+    onOpenChat(freshChat(chat));
+  };
+
   /**
    * La clave pública se publica al entrar, no al abrir el primer chat secreto.
    *
@@ -381,6 +393,7 @@ export function TabsShell({
         {tab === 'chats' ? (
           <>
             {espacios.current?.prospects ? <DaliKnowledgeButton spaceId={espacios.current.id} /> : null}
+            {espacios.current ? null : <ChatListMenu jwt={credential.jwt} onOpenDebt={(debt) => openNewChat(chatOfDebt(debt, credential.userId))} />}
             {/* La cámara apagada que había acá se fue (FL3): un botón que no
                 hace nada enseña que la app no responde. La cámara vive en la
                 píldora de cada chat. */}
@@ -524,27 +537,7 @@ export function TabsShell({
         visible={newChat}
         credential={credential}
         onClose={() => setNewChat(false)}
-        onOpenChat={(nuevo) => {
-          const abierto = chats.find((chat) => chat.id === nuevo.id);
-          if (abierto) return onOpenChat(abierto);
-          // Recién creado: todavía no está en la lista cargada, así que se
-          // recarga y se abre con lo mínimo que la conversación necesita —
-          // incluido el NOMBRE, o el header diría «Conversación».
-          void loadChats();
-          onOpenChat({
-            id: nuevo.id,
-            name: nuevo.name,
-            kind: nuevo.kind,
-            encrypted: nuevo.encrypted,
-            memberIds: nuevo.memberIds,
-            avatarUrl: nuevo.avatarUrl,
-            lastSeq: 0,
-            unread: 0,
-            lastMessage: null,
-            othersReadSeq: 0,
-            othersDeliveredSeq: 0,
-          });
-        }}
+        onOpenChat={openNewChat}
       />
 
       <InviteScreen

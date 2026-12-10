@@ -78,12 +78,14 @@ export type ChatSummary = {
   typingName?: string | null;
   /** A notes chat with «Ordenar enlaces por categoría» on (José 18/11): «Chat · Por categoría». */
   linksSorted?: true;
+  /** José 10/12: this notes chat is a personal debt; its summary and its payments (`debts/`). */
+  debtId?: string;
 };
 
 /** Un fijado como lo manda la lista (`server/src/mensajesFijados.ts`). */
 export type FijadoEnLista = { seq: number; por: string; en: string; hasta: string; vista: VistaDelFijado };
 
-export type MessageRef = { tipo: 'encuesta' | 'evento' | 'recordatorio' | 'checklist'; id: string };
+export type MessageRef = { tipo: 'encuesta' | 'evento' | 'recordatorio' | 'checklist' | 'deuda'; id: string };
 
 export type ChatMessage = {
   _id?: string;

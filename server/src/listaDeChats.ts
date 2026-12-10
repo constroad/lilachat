@@ -77,6 +77,8 @@ export type ChatSummary = {
   whatsapp?: true;
   /** A chat whose links are sorted by category (José 18/11; any notes chat, 1:1 or channel since 30/11): it shows «Chat · Por categoría». */
   linksSorted?: true;
+  /** José 10/12: this notes chat is a personal debt. */
+  debtId?: string;
   memberPermissions?: MemberPermissions;
   birthdaysOn?: boolean;
   /** Silenciado por MÍ: la lista lo marca y no me llega push de acá. */
@@ -225,6 +227,7 @@ export async function listChats(userId: Types.ObjectId, workspaceId?: Types.Obje
       ...(chat.prospectId ? { prospect: true as const } : {}),
       ...(chat.whatsappId ? { whatsapp: true as const } : {}),
       ...(categoriesOn(chat.linkSorting) && categoriesAllowedIn(chat) ? { linksSorted: true as const } : {}),
+      ...(chat.debtId ? { debtId: String(chat.debtId) } : {}),
       // Pending 8: only when an admin changed them, so the composer knows who may write.
       ...(chat.memberPermissions ? { memberPermissions: memberPermissionsOf(chat.memberPermissions) } : {}),
       ...(chat.birthdaysOn ? { birthdaysOn: true } : {}),

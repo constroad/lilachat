@@ -43,13 +43,13 @@ async function uploadToQueue(params: AttachmentParams, file: QueuedFile): Promis
  * when preparing it, except «HD» (José 19/10). Several at once, previewed with
  * their captions before going (FL9b).
  */
-async function pickGalleryMedia(): Promise<FotoElegida[]> {
+export async function pickGalleryMedia(): Promise<FotoElegida[]> {
   const picked = await ImagePicker.launchImageLibraryAsync({ quality: 1, mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, selectionLimit: MAXIMO_DE_FOTOS, orderedSelection: true });
   return picked.canceled ? [] : (picked.assets ?? []);
 }
 
 /** Several documents at once (pending 112); each goes untouched, in the order chosen (the queue keeps it). */
-async function pickDocuments(): Promise<QueuedFile[]> {
+export async function pickDocuments(): Promise<QueuedFile[]> {
   const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: true });
   return picked.canceled ? [] : documentsToSend(picked.assets);
 }

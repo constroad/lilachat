@@ -22,6 +22,7 @@ import { TextoDelMensaje } from './TextoDelMensaje';
 import { ContactCardWeb } from './ContactCardWeb';
 import { LocationCardWeb } from './LocationCardWeb';
 import { TarjetaDelMensaje } from './tarjetas/TarjetaDelMensaje';
+import { DebtMovementRow } from './debts/DebtMovementRow';
 import { NudgeLine, WinkLine } from './nudge';
 import { StickerMessage } from './stickers/StickerMessage';
 import { ConversacionContext, useConversacion } from './contextoDeLaConversacion';
@@ -68,6 +69,7 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
   // Their menu deletes them like in the app (José, 02/11).
   if (mensaje.kind === 'zumbido' && !mensaje.deletedAt) return <NudgeFromContext seq={mensaje.seq} mine={mio} senderId={mensaje.senderId} at={mensaje.at} menu={<MenuDelMensaje mensaje={mensaje} mio={mio} />} />;
   if (mensaje.kind === 'guino' && !mensaje.deletedAt) return <WinkFromContext seq={mensaje.seq} wink={mensaje.wink} mine={mio} senderId={mensaje.senderId} at={mensaje.at} menu={<MenuDelMensaje mensaje={mensaje} mio={mio} />} />;
+  if (mensaje.ref?.tipo === 'deuda' && !mensaje.deletedAt) return <DebtMovementRow message={mensaje} grouped={agrupado} />;
   if (props.flat) return <FlatMessage {...props} />;
   const wideLink = storedLinkOf(mensaje, props.chat) !== null;
   // A photo, video or album fills its bubble and, without a caption, carries the time over it (José 26/11).

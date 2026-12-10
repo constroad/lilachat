@@ -23,6 +23,8 @@ import { ChatList } from './chat/ChatList';
 import { ConversacionConAcciones } from './chat/ConversacionConAcciones';
 import { EmptyState } from './chat/EmptyState';
 import { NuevoBorrador } from './chat/NuevoBorrador';
+import { DebtsDialog } from './chat/debts/DebtsDialog';
+import { NewDebtDialog } from './chat/debts/NewDebtDialog';
 import { ordenarParaLaLista } from './chat/listaDeChats';
 import { chatsSinLeer, tituloDeLaPestana } from './chat/tituloDeLaPestana';
 import type { ChatMessage, ChatSummary } from './chat/types';
@@ -66,7 +68,7 @@ const DURACION_DEL_AVISO_MS = 3000;
 type Creando =
   | null
   | { tipo: 'chat'; kind: 'direct' | 'group' }
-  | { tipo: 'borrador' | 'destacados' | 'medios' | 'llamadas' }
+  | { tipo: 'borrador' | 'destacados' | 'medios' | 'llamadas' | 'deudas' | 'nuevaDeuda' }
   | { tipo: 'agenda'; pestana?: 'encuestas' }
   | { tipo: 'evento'; chat: ChatDestino | null }
   | { tipo: 'encuesta'; chat: ChatDestino | null }
@@ -388,6 +390,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
           onAgenda={() => setCreando({ tipo: 'agenda' })}
           onDestacados={() => setCreando({ tipo: 'destacados' })}
           onNewBorrador={() => setCreando({ tipo: 'borrador' })}
+          onNewDebt={() => setCreando({ tipo: 'nuevaDeuda' })} onDebts={() => setCreando({ tipo: 'deudas' })}
           yo={yo} jwt={credential.jwt} onNotice={setAviso}
           onAccion={(chat, accion) => void accionesSobreChats.aplicar(chat, accion)}
           width={panel === 'both' ? listLayout.width : undefined}
@@ -420,6 +423,8 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       ) : null}
       {creando?.tipo === 'llamadas' ? <CallsHistory jwt={credential.jwt} chats={[...chats, ...(spaceChatsShown ?? [])]} onOpen={(chatId) => (setCreando(null), abrirChat(chatId))} onClose={() => setCreando(null)} /> : null}
       {creando?.tipo === 'borrador' ? <NuevoBorrador jwt={credential.jwt} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
+      {creando?.tipo === 'nuevaDeuda' ? <NewDebtDialog jwt={credential.jwt} onClose={() => setCreando(null)} onCreated={alCrear} onNotice={setAviso} /> : null}
+      {creando?.tipo === 'deudas' ? <DebtsDialog jwt={credential.jwt} onClose={() => setCreando(null)} onNew={() => setCreando({ tipo: 'nuevaDeuda' })} onOpenChat={alCrear} /> : null}
       {creando?.tipo === 'chat' ? <NewChatOverlay jwt={credential.jwt} kind={creando.kind} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
       {creando?.tipo === 'agenda' ? (
         <AgendaOverlay

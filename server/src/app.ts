@@ -51,6 +51,7 @@ import { buildActivityRouter } from './activityRoutes.js';
 import { buildFunRouter } from './funRoutes.js';
 import { buildGroupPermissionsRouter } from './groupPermissionsRoutes.js';
 import { buildRoutinesRouter } from './routinesRoutes.js';
+import { buildDebtRouter } from './debtRoutes.js';
 import { buildChecklistRouter } from './checklistRoutes.js';
 import { buildWorkStageRouter } from './workStageRoutes.js';
 import { buildWorkMapRouter } from './workMapRoutes.js';
@@ -214,6 +215,7 @@ export function buildApp(deps: AppDeps = {}): Express {
   app.use('/api/field-conditions', buildFieldConditionsRouter());
   app.use('/api/agenda', buildTaskEvidenceRouter());
   app.use('/api/agenda', buildChecklistRouter());
+  app.use('/api/debts', buildDebtRouter());
   app.use('/api/push', buildPushRouter());
   app.use('/api/backup', buildBackupRouter());
   app.use('/api/assistant', buildAssistantRouter());

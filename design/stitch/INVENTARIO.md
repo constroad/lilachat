@@ -614,3 +614,17 @@ Prototipo: https://claude.ai/artifact/QjVeZdtBxYsPfCxWsFLwbe (`.stitch-work/prot
 | `sl-01-panel-enlace-copiado` | Tarjeta «Enlace copiado» en el panel de stickers | PERDIDO: Stitch no respondió en 30 min (timeout de lectura); puede existir en el proyecto sin id. Descartado por José 06/12 |
 | `sl-06-video-largo-elegir-minuto` | Video largo: elegir el minuto | CORTADO en curso al reducir el alcance (José 06/12); puede existir en el proyecto sin id. No se pide |
 | `sl-08`, escritorio de sl-03/07/08 | Editor con el sonido del clip; versiones web | NO generados: descartados por José 06/12 |
+
+## Deudas personales (José 10/12: «cuánto me prestó y mes a mes ir descontando… Pídele a Stitch un flujo bonito… Públicalo de una vez»)
+
+Proyecto 15540754270713720465. Cada deuda es un chat de notas privado con su resumen, pagos, comprobantes y recordatorio. Prompts en `.stitch-work/screens_deudas.py`; capturas en `.stitch-work/out_du/`. Spec: `specs/DEUDAS-PERSONALES.spec.md`. José 10/12 pidió diseñar, implementar y publicar en el mismo mensaje; el prototipo queda para sus correcciones.
+
+Prototipo: https://claude.ai/artifact/BwkBDBRNneQmoiCt3K1hcA
+
+| Archivo | Pantalla | Estado |
+| --- | --- | --- |
+| `du-05-movimientos-movil.png` | Movimientos (`c8fcdf650c424f4b90a98079ea08ad5f`) | generado 10/12; implementado (`app/src/chat/debts/DebtMovementsScreen.tsx`, `web/src/chat/debts/MovementsDialog.tsx`) |
+| `du-03-chat-de-la-deuda-movil.png` | Chat de la deuda (`dcc37c156c5142c78cff0c360618567a`) | generado 10/12; implementado (`app/src/chat/debts/DebtSummaryCard.tsx`, `app/src/chat/debts/DebtMovementCard.tsx`, `web/src/chat/debts/DebtSummaryCard.tsx`, `web/src/chat/debts/DebtMovementCard.tsx`) |
+| `du-04-registrar-pago-movil.png` | Registrar pago (`244f2e6fed4941b99b9995b47da5c517`) | generado 10/12; implementado (`app/src/chat/debts/MovementSheet.tsx`, `web/src/chat/debts/PaymentDialog.tsx`) |
+| `du-01-mis-deudas-movil.png` | Deudas (`8049172ad91246d991a17d2ac7e8a80c`) | generado 10/12; implementado (`app/src/chat/debts/DebtsScreen.tsx`, `web/src/chat/debts/DebtsDialog.tsx`) |
+| `du-03-chat-de-la-deuda-escritorio.png` | Chat de la deuda (`e8cb10a90e454cf1a2b7c4d363a30aae`) | generado 10/12; implementado (`app/src/chat/debts/DebtSummaryCard.tsx`, `app/src/chat/debts/DebtMovementCard.tsx`, `web/src/chat/debts/DebtSummaryCard.tsx`, `web/src/chat/debts/DebtMovementCard.tsx`) |

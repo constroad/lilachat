@@ -3,6 +3,7 @@ import type { Server as SocketServer } from 'socket.io';
 import type { Message } from './chatModels.js';
 import { chatMemberIds, entregarAlConectar, markDelivered, marcarPropioLeido } from './chatService.js';
 import { toClientMessage } from './messageView.js';
+import { announceDebtProof } from './debtProofs.js';
 import { queueLinkSorting } from './linkSorting.js';
 import { isOnline } from './presence.js';
 import { notifyOffline } from './pushService.js';
@@ -139,6 +140,8 @@ export async function avisarMensajeNuevo(
   const members = conocidos ?? (await chatMemberIds(message.chatId));
   // A link saved in a notes chat sorted by category gets its card and Lila's category (José 18/11).
   queueLinkSorting(message);
+  // A file that answers a payment's card is its proof (José 10/12): the debt is read again.
+  void announceDebtProof(message);
   if (!ioVivo) return members;
 
   const remitente = String((message as { senderId?: unknown }).senderId ?? '');

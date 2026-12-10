@@ -81,6 +81,7 @@ import { offerCallLink } from './scheduledCall/callLinks';
 import { BirthdayCard } from './birthdays/BirthdayCard';
 import { NoteLinksContext } from './links/NoteLinkBubble';
 import { useNotesLinks } from './links/useNotesLinks';
+import { useDebtChat } from './debts/useDebtChat';
 
 /** El pie del composer con el teclado abierto (dp). */
 const MARGEN_CON_TECLADO = 8;
@@ -104,8 +105,7 @@ export function ChatScreen({
   irASeq, openThread, highlightReply, requestedAt,
   encrypted,
   otherUserId,
-  esBorrador = false, linksSorted, workspaceId, appId, prospect,
-  onBack,
+  esBorrador = false, linksSorted, debtId, workspaceId, appId, prospect, onBack,
 }: PropsDelChat) {
   useRenderCost('chat');
   const colores = useColores();
@@ -167,6 +167,7 @@ export function ChatScreen({
   const hilos = useHilosEnElChat({ chatId, yo: credential.userId, jwt: credential.jwt, messages, pending, queued: archivosEnCola, openThread, requestedAt });
   /** Los mensajes elegidos con pulsación larga (FL9: uno o varios). */
   const seleccion = useSeleccionDeMensajes(messages);
+  const debtChat = useDebtChat({ debtId, jwt: credential.jwt, selected: seleccion.mensajes, clearSelection: seleccion.soltar });
   const destacados = useDestacadosDelChat({ chatId, jwt: credential.jwt, secreto: Boolean(encrypted) });
   const { ocultos, ocultar } = useOcultos(chatId, credential.jwt);
   const commands = useChatCommandsWithActions({ jwt: credential.jwt, chatId, workspaceId, shareable: !esBorrador && !otherUserId, actionPlace: !esBorrador && chatHasActionPlace({ workspaceId, isGroup: !otherUserId, appId }) });
@@ -415,7 +416,7 @@ export function ChatScreen({
           nombre={nombreVisible}
           foto={fotoVisible}
           secreto={Boolean(encrypted)}
-          borrador={esBorrador}
+          borrador={esBorrador} debtPerson={debtChat.person}
           conectado={connected}
           subtitulo={channelWork.client ? clientHeaderSubtitle(grupo.members.length) : subtitulo} grupo={esGrupoChat} cliente={Boolean(channelWork.client)}
           otroEscribe={otroEscribe}
@@ -428,7 +429,7 @@ export function ChatScreen({
         />
       )}
 
-      {notesLinks.segment}{prospectDoor.strip}{fijar.franja}{esGrupoChat ? <GroupCallStrip chatId={chatId} chatName={nombreVisible} me={credential.userId} /> : null}{channelWork.tabs}{visitDoor.strip}<ContactNoteBanner chatId={chatId} jwt={credential.jwt} note={grupo.contactNote} />
+      {debtChat.card}{notesLinks.segment}{prospectDoor.strip}{fijar.franja}{esGrupoChat ? <GroupCallStrip chatId={chatId} chatName={nombreVisible} me={credential.userId} /> : null}{channelWork.tabs}{visitDoor.strip}<ContactNoteBanner chatId={chatId} jwt={credential.jwt} note={grupo.contactNote} />
       </View>
       <ChatKeyboardArea style={{ flex: 1, zIndex: 1 }}>
       {fijar.hoja}{channelWork.panel}
@@ -592,7 +593,7 @@ export function ChatScreen({
       />
       ) : null}
     {notesLinks.overlay}</ChatKeyboardArea>
-    {visitDoor.screen}{notesLinks.sheets}{prospectDoor.screen}
+    {visitDoor.screen}{notesLinks.sheets}{prospectDoor.screen}{debtChat.screens}
     </View></OverlayHost></SpaceEmojisProvider>
   );
 }

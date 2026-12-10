@@ -104,6 +104,8 @@ export interface Chat {
   /** Mensajes fijados arriba del chat (19/10): hasta 3, cada uno con su vencimiento. */
   fijados?: { seq: number; por: Types.ObjectId; en: Date; hasta: Date }[];
   /** A notes chat's saved links sorted by category (José 18/11, `linkSorting.ts`); off unless switched on. */
+  /** José 10/12: this notes chat is a personal debt (`debtModel.ts`): the chat shows what is left and its payments. */
+  debtId?: Types.ObjectId;
   linkSorting?: { enabled: boolean; categories: { _id: Types.ObjectId; name: string; by: 'lila' | 'user' }[] };
 }
 
@@ -303,6 +305,7 @@ const chatSchema = new Schema<Chat>(
       type: [{ seq: { type: Number, required: true }, por: { type: Schema.Types.ObjectId, required: true }, en: { type: Date, required: true }, hasta: { type: Date, required: true }, _id: false }],
       default: undefined,
     },
+    debtId: { type: Schema.Types.ObjectId, default: undefined },
     linkSorting: {
       type: { enabled: { type: Boolean, default: false }, categories: [{ name: { type: String, required: true }, by: { type: String, enum: ['lila', 'user'] } }], _id: false },
       default: undefined,
@@ -334,7 +337,7 @@ const messageSchema = new Schema<Message>(
     location: { type: new Schema({ lat: { type: Number, required: true }, lng: { type: Number, required: true }, accuracy: { type: Number }, name: { type: String }, address: { type: String }, liveUntil: { type: Date }, endedAt: { type: Date }, updatedAt: { type: Date } }, { _id: false }) },
     wink: { type: String },
     ref: {
-      type: new Schema({ tipo: { type: String, enum: ['encuesta', 'evento', 'recordatorio', 'checklist'], required: true }, id: { type: String, required: true } }, { _id: false }),
+      type: new Schema({ tipo: { type: String, enum: ['encuesta', 'evento', 'recordatorio', 'checklist', 'deuda'], required: true }, id: { type: String, required: true } }, { _id: false }),
     },
     // Validated by `validateBotCard` (shared) before it gets here.
     card: { type: Schema.Types.Mixed },

@@ -1,9 +1,10 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Bookmark, ChevronDown, Copy, CornerUpLeft, Flag, Forward, Heart, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Sticker, Trash2 } from 'lucide-react';
+import { Bookmark, ChevronDown, Copy, CornerUpLeft, Flag, Forward, HandCoins, Heart, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Sticker, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { REPORT_ACTION_LABEL, accionesDeMensaje, actsAsMessage, canReportMessage, puedeEditar } from '@lilachat/shared';
 import { ReportDialog } from '../reports/ReportDialog';
 import { useConversacion, type AccionSobreMensaje } from './contextoDeLaConversacion';
+import { proofOf } from './debts/proofOf';
 import type { StickerAction } from './contextoDeLaConversacion';
 import type { MensajeEnPantalla } from './types';
 
@@ -14,7 +15,7 @@ import type { MensajeEnPantalla } from './types';
  * Lo pendiente o fallido no tiene menú: todavía no existe en el server.
  */
 export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; mio: boolean }) {
-  const { chat, yo, jwt, nombres, detalle, isAppOf, onAccion, puedeFijar, fijados, onAbrirHilo, destacados, onStickerAction } = useConversacion();
+  const { chat, yo, jwt, nombres, detalle, isAppOf, onAccion, puedeFijar, fijados, onAbrirHilo, destacados, onStickerAction, onRegisterPayment } = useConversacion();
   // «Denunciar» (Google Play, José 19/11): someone else's live message, not an app's card.
   const [reporting, setReporting] = useState(false);
   if (mensaje.estado) return null;
@@ -26,7 +27,8 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
     conTexto: Boolean(mensaje.body),
     esMedia: Boolean(mensaje.media),
     chatSecreto: secreto,
-    editable: puedeEditar({ yo, autor: mensaje.senderId, kind: mensaje.kind, eliminado: Boolean(mensaje.deletedAt), secreto, enviadoEn: mensaje.at, ahora: Date.now() }).permitido,
+    // A debt's card says what its movement says: the amount is corrected in «Movimientos», not in the text.
+    editable: mensaje.ref?.tipo !== 'deuda' && puedeEditar({ yo, autor: mensaje.senderId, kind: mensaje.kind, eliminado: Boolean(mensaje.deletedAt), secreto, enviadoEn: mensaje.at, ahora: Date.now() }).permitido,
     puedeFijar,
     fijado: fijados.has(mensaje.seq),
     esRespuestaDeHilo: mensaje.hiloDe !== undefined,
@@ -39,6 +41,7 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
   const isSticker = mensaje.kind === 'sticker' && Boolean(mensaje.media?.url) && !mensaje.deletedAt && Boolean(onStickerAction);
   // A GIF of the chat, mine or someone's, becomes my animated sticker (José, 22/10).
   const isGif = mensaje.media?.mime === 'image/gif' && !mensaje.deletedAt && Boolean(onStickerAction);
+  const canBePayment = Boolean(onRegisterPayment) && proofOf(mensaje) !== null;
   const stickerItem = (action: StickerAction, icon: ReactNode, label: string) => (
     <DropdownMenu.Item
       data-testid={`accion-sticker-${action}`}
@@ -89,6 +92,12 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
             {isSticker ? stickerItem('keep', <Bookmark size={16} />, 'Guardar en Mis stickers') : null}
             {isSticker ? stickerItem('favorite', <Heart size={16} />, 'Agregar a favoritos') : null}
             {isGif ? stickerItem('gif', <Sticker size={16} />, 'Convertir en sticker animado') : null}
+            {canBePayment ? (
+              <DropdownMenu.Item data-testid="accion-registrar-pago" onSelect={() => onRegisterPayment?.(mensaje)} className="flex min-h-[40px] cursor-pointer select-none items-center gap-3 rounded-lg px-3 text-sm outline-none data-[highlighted]:bg-background">
+                <HandCoins size={16} />
+                Registrar como pago
+              </DropdownMenu.Item>
+            ) : null}
             {acciones.reenviar ? item('reenviar', <Forward size={16} />, 'Reenviar') : null}
             {acciones.destacar === 'destacar' && actsAsMessage(mensaje) ? item('destacar', <Star size={16} />, 'Destacar') : null}
             {acciones.destacar === 'quitar' ? item('quitarDestacado', <StarOff size={16} />, 'Quitar destacado') : null}

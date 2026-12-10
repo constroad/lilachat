@@ -5,9 +5,9 @@
  * pedir. Al reconectar se refrescan todas: lo que pasó con el socket pausado
  * (app en el fondo) no se pierde.
  */
-export type CardType = 'encuesta' | 'evento' | 'recordatorio' | 'checklist';
+export type CardType = 'encuesta' | 'evento' | 'recordatorio' | 'checklist' | 'deuda';
 
-const CARD_TYPES: ReadonlySet<string> = new Set<CardType>(['encuesta', 'evento', 'recordatorio', 'checklist']);
+const CARD_TYPES: ReadonlySet<string> = new Set<CardType>(['encuesta', 'evento', 'recordatorio', 'checklist', 'deuda']);
 const oyentes = new Map<string, Set<() => void>>();
 const cardKey = (tipo: CardType, id: string) => `${tipo}:${id}`;
 

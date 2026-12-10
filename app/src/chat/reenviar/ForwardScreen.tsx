@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, ToastAndroid, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '../../ui/Modal';
 import * as Crypto from 'expo-crypto';
 import { ArrowLeft, Check, NotebookPen, Search, Send, Users } from 'lucide-react-native';
@@ -66,13 +67,16 @@ export function ForwardScreen(props: ForwardScreenProps) {
 
   return (
     <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose} fullWindow={props.fullWindow}>
-      <View className="flex-1 bg-background" testID="pantalla-reenviar">
+      {/* Edge to edge the window does not shrink with the keyboard: without this it covered «Añadir un mensaje…» (José 10/12). */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }} testID="pantalla-reenviar">
         <PickerHeader title={props.title ?? 'Reenviar a'} summary={props.summary} chosenCount={picker.chosen.length} topInset={insets.cabecera} onClose={props.onClose} />
         <View className="mx-4 my-3 flex-row items-center gap-2 rounded-full bg-surface-variant/60 px-4">
           <Search size={18} color={colors['on-surface-variant']} />
           <TextInput testID="input-buscar-reenviar" value={picker.query} onChangeText={picker.setQuery} placeholder="Buscar chats o contactos" placeholderTextColor={colors['on-surface-variant']} className="min-h-[44px] flex-1 text-[15px] text-on-surface" />
         </View>
         <FlatList
+          // It gives up its height to the bar when the keyboard opens.
+          style={{ flex: 1 }}
           data={picker.rows}
           keyExtractor={(row, index) => (row.kind === 'chat' ? row.chat.id : `rotulo-${index}`)}
           keyboardShouldPersistTaps="handled"
@@ -88,7 +92,7 @@ export function ForwardScreen(props: ForwardScreenProps) {
           ListFooterComponent={picker.loading ? <TargetRowsLoading /> : null}
         />
         {picker.chosen.length ? <SendBar names={picker.names} note={picker.note} onNote={picker.setNote} sending={sending} bottomInset={insets.pie} onSend={() => void send()} /> : null}
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

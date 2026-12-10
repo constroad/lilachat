@@ -58,6 +58,8 @@ export type ContextoDeLaConversacion = {
   onEditarRecordatorio?: (recordatorio: AgendaReminder) => void;
   /** «Devolver» on an attack wink (José, 02/11): send it straight back. Without it (winks off here), the card does not offer it. */
   onReturnWink?: (wink: WinkId) => void;
+  /** «Registrar como pago» on a file of a debt's chat (José 10/12). Without it (another chat, a debt already paid), the menu does not offer it. */
+  onRegisterPayment?: (mensaje: MensajeEnPantalla) => void;
 };
 
 export const ConversacionContext = createContext<ContextoDeLaConversacion | null>(null);

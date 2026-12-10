@@ -69,6 +69,8 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Reenviar: `reenviar/ForwardScreen.tsx` (frecuentes, recientes y elegidos), `frecuenciasDeEnvio.ts`.
   También desde el visor de fotos y videos (06/12): ver `chat-medios-y-archivos.md`.
 - Compartir hacia Lilachat desde otra app: `reenviar/IncomingShareHost.tsx`, `incomingShare.ts`.
+  - 10/12 (José: «me abre el teclado pero ya no veo el input»): la barra «Añadir un mensaje…» de «Compartir en» y «Reenviar a» sube con el teclado (`KeyboardAvoidingView` en `ForwardScreen.tsx`). De borde a borde la ventana no se encoge sola, y era la única pantalla con campo al pie sin él.
+  - El orden del menú de compartir no es nuestro. Instagram dibuja su propia primera fila con apps fijas; Lilachat sale recién en «Más», el menú de Android. Ahí Android ordena por uso y deja fijar una app. Lo que falta de nuestro lado es publicar los chats frecuentes como accesos directos (Direct Share): pide un APK nuevo.
 - Fijar: franja «1 de N» `FranjaDeFijados.tsx`, hoja de duración `HojaDeFijarMensaje.tsx`, lista `fijados/ListaDeFijados.tsx`, tarjeta en la info `fijados/TarjetaDeFijados.tsx`.
 - Fijados: hasta 50; 24 h, 7 días, 30 días o sin vencimiento; en un grupo solo admins (`shared/src/mensajesFijados.ts`).
 - Destacados (estrella personal): `destacados/ListaDeDestacados.tsx`, `TarjetaDeDestacados.tsx`, `useDestacadosDelChat.ts`.

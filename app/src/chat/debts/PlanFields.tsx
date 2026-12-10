@@ -4,6 +4,7 @@ import { useColores } from '../../ui/tema';
 import { typedAmount } from './debtForm';
 import { ErrorText, FIELD_BOX, SwitchRow, TABULAR } from './DebtFields';
 import { planLine, reminderHint } from './debtLabels';
+import { useOverwrite } from './useOverwrite';
 import type { PlanForm } from './usePlanForm';
 
 const MAX_DAY_DIGITS = 2;
@@ -39,12 +40,13 @@ type SmallFieldProps = { className: string; testID: string; label: string; prefi
 
 function SmallField(props: SmallFieldProps) {
   const colors = useColores();
+  const overwrite = useOverwrite(props.value, props.onFocus);
   return (
     <View className={`min-h-[60px] px-3 pt-2 ${FIELD_BOX} ${props.className}`}>
       <Text className="text-[13px] text-on-surface-variant">{props.label}</Text>
       <View className="flex-row items-center">
         {props.prefix ? <Text className="mr-1 text-[16px] font-semibold text-on-surface">{props.prefix}</Text> : null}
-        <TextInput testID={props.testID} accessibilityLabel={props.label} value={props.value} onChangeText={props.onChange} onFocus={props.onFocus} onBlur={props.onBlur} placeholder={props.placeholder} placeholderTextColor={colors.outline} keyboardType={props.keyboardType} selectTextOnFocus style={TABULAR} className="min-h-[36px] min-w-0 flex-1 p-0 text-[16px] font-semibold text-on-surface" />
+        <TextInput testID={props.testID} accessibilityLabel={props.label} value={props.value} onChangeText={props.onChange} {...overwrite} onBlur={props.onBlur} placeholder={props.placeholder} placeholderTextColor={colors.outline} keyboardType={props.keyboardType} style={TABULAR} className="min-h-[36px] min-w-0 flex-1 p-0 text-[16px] font-semibold text-on-surface" />
       </View>
     </View>
   );

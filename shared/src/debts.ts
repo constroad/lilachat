@@ -115,14 +115,42 @@ export function debtSummary(debt: Pick<Debt, 'movements' | 'plan'>, today: strin
   };
 }
 
+/**
+ * By day and, within a day, as they were written. Only a payment bigger than
+ * what was owed at that moment waits for the next loan of its day: it was
+ * written before the loan it pays.
+ */
+function inOrder(movements: readonly DebtMovement[]): DebtMovement[] {
+  const ordered: DebtMovement[] = [];
+  let waiting: DebtMovement[] = [];
+  let left = 0;
+  const place = (movement: DebtMovement) => {
+    ordered.push(movement);
+    left += movement.kind === 'loan' ? movement.cents : -movement.cents;
+  };
+  const placeWaiting = (fits: (movement: DebtMovement) => boolean) => {
+    const pending = waiting;
+    waiting = [];
+    for (const movement of pending) {
+      if (fits(movement)) place(movement);
+      else waiting.push(movement);
+    }
+  };
+  for (const movement of [...movements].sort((a, b) => compareDebtDays(a.day, b.day))) {
+    if (waiting[0] && waiting[0].day !== movement.day) placeWaiting(() => true);
+    if (movement.kind === 'payment' && movement.cents > left) waiting.push(movement);
+    else place(movement);
+    if (movement.kind === 'loan') placeWaiting((one) => one.cents <= left);
+  }
+  placeWaiting(() => true);
+  return ordered;
+}
+
 /** The movements newest first, each with what was left after it. */
 export function debtTimeline(movements: readonly DebtMovement[]): DebtTimelineRow[] {
   let left = 0;
-  return movements
-    .map((movement, index) => ({ movement, index }))
-    // Same day: the loan comes before its payments, then in the order they were written.
-    .sort((a, b) => compareDebtDays(a.movement.day, b.movement.day) || Number(a.movement.kind === 'payment') - Number(b.movement.kind === 'payment') || a.index - b.index)
-    .map(({ movement }) => {
+  return inOrder(movements)
+    .map((movement) => {
       left += movement.kind === 'loan' ? movement.cents : -movement.cents;
       return { ...movement, leftAfterCents: Math.max(0, left) };
     })

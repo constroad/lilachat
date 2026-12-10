@@ -21,6 +21,8 @@ El chat se llama «Deuda con Luis» o «Me debe Luis», nunca «Luis» a secas, 
 - Plan opcional: cuota y día del mes (31 cae en el último día). Lo pagado cubre primero las cuotas más viejas: pagar antes
   mueve la próxima cuota, y pagar la mitad deja la otra mitad. «Venció» = la próxima cuota es de un día que ya pasó.
 - Dos sentidos: `owe` («Debo») y `owed` («Me deben»). Soles y dólares nunca se suman entre sí.
+- Dentro de un mismo día los movimientos van como se escribieron. Solo un pago mayor que lo que se debía en ese momento espera al préstamo de ese día.
+- Al enfocar un monto se selecciona todo UNA vez (`useOverwrite`). Con `selectTextOnFocus`, Android vuelve a seleccionar tras la primera tecla y el segundo dígito borra al primero (10/12, emulador: 1000.50 quedó en 0.50).
 - El único préstamo no se borra: se corrige. Los montos que se escriben se leen con `parseDebtMoney` («1,200», «1200.5», «1.200,50»).
 
 ## 3. Server (`/api/debts`)

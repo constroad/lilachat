@@ -94,6 +94,16 @@ describe('debtTimeline', () => {
     const rows = debtTimeline([payment(10_00, '2026-09-15', 'p'), loan(50_00)]);
     expect(rows.map((row) => [row.id, row.leftAfterCents])).toEqual([['p', 40_00], ['l1', 50_00]]);
   });
+
+  it('a second loan of the same day says what was owed when it was written, not before the payment', () => {
+    const rows = debtTimeline([loan(6000_00), payment(650_00, '2026-09-15', 'p'), loan(50, '2026-09-15', 'l2')]);
+    expect(rows.map((row) => [row.id, row.leftAfterCents])).toEqual([['l2', 5350_50], ['p', 5350_00], ['l1', 6000_00]]);
+  });
+
+  it('a payment that does not fit yet waits for the loan of its day, and the ones that fit do not', () => {
+    const rows = debtTimeline([loan(100_00), payment(40_00, '2026-09-15', 'fits'), payment(90_00, '2026-09-15', 'waits'), loan(50_00, '2026-09-15', 'l2')]);
+    expect(rows.map((row) => [row.id, row.leftAfterCents])).toEqual([['waits', 20_00], ['l2', 110_00], ['fits', 60_00], ['l1', 100_00]]);
+  });
 });
 
 describe('checks', () => {

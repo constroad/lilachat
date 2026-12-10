@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Calendar } from 'lucide-react-native';
@@ -6,6 +6,7 @@ import { MAX_DEBT_NOTE, parseDebtMoney, type DebtCurrency } from '@lilachat/shar
 import { Interruptor } from '../../ui/Interruptor';
 import { useColores } from '../../ui/tema';
 import { amountFontSize, amountText, dateOfDay, dayChoiceLabel, dayOfDate, typedAmount } from './debtForm';
+import { useOverwrite } from './useOverwrite';
 
 /** The fields the debt screens share (designs du-02, du-04): each in its outlined box, 48 dp or more. */
 export const FIELD_BOX = 'rounded-card border border-outline/25 bg-surface';
@@ -22,7 +23,7 @@ export function ErrorText(props: { text?: string | null; testID?: string }) {
 /** The big amount, written over itself: the first digit replaces what came prefilled. An unseen copy of the text gives the field its width. */
 export function AmountField(props: { value: string; currency: DebtCurrency; testID: string; centered?: boolean; onChange: (text: string) => void; onFocus?: () => void }) {
   const colors = useColores();
-  const input = useRef<TextInput>(null);
+  const { ref: input, onFocus } = useOverwrite(props.value, props.onFocus);
   const font = { fontSize: amountFontSize(props.value), fontWeight: '800' as const, ...TABULAR };
   const settle = () => {
     const cents = parseDebtMoney(props.value);
@@ -39,12 +40,11 @@ export function AmountField(props: { value: string; currency: DebtCurrency; test
           accessibilityLabel="Monto"
           value={props.value}
           onChangeText={(text) => props.onChange(typedAmount(text))}
-          onFocus={props.onFocus}
+          onFocus={onFocus}
           onBlur={settle}
           placeholder="0.00"
           placeholderTextColor={colors.outline}
           keyboardType="decimal-pad"
-          selectTextOnFocus
           allowFontScaling={false}
           className="absolute inset-0 p-0 text-on-surface"
           style={font}

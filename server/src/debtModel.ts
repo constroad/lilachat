@@ -33,6 +33,8 @@ export interface DebtRecord {
   /** The chat's reminder that rings on the due day (`debtReminder.ts`). */
   reminderId?: Types.ObjectId;
   movements: DebtMovementEntry[];
+  /** Deleted with its chat (`debtClosing.ts`): on no screen, and it never rings. */
+  deletedAt?: Date;
 }
 
 const debtSchema = new Schema<DebtRecord>(
@@ -46,6 +48,7 @@ const debtSchema = new Schema<DebtRecord>(
     plan: { type: new Schema({ monthlyCents: { type: Number, required: true }, dueDay: { type: Number, required: true } }, { _id: false }), default: undefined },
     remind: { type: Boolean, default: false },
     reminderId: { type: Schema.Types.ObjectId },
+    deletedAt: { type: Date },
     movements: [
       {
         kind: { type: String, enum: ['loan', 'payment'], required: true },

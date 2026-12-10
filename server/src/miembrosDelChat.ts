@@ -1,4 +1,5 @@
 import { activeInAny, spaceIdsWithAccess } from './sharedChannels.js';
+import { deleteDebtOfChat } from './debtClosing.js';
 import { Types } from 'mongoose';
 import {
   decidirSalida,
@@ -424,8 +425,8 @@ export async function borrarChatParaMi(params: {
 }): Promise<{ ok: true } | { ok: false; motivo: string }> {
   if (!Types.ObjectId.isValid(params.chatId)) return { ok: false, motivo: 'No encontramos esa conversación.' };
   const chat = await ChatModel.findOne({ _id: params.chatId, 'members.userId': params.quien })
-    .select('lastSeq')
-    .lean<{ _id: Types.ObjectId; lastSeq?: number } | null>();
+    .select('lastSeq debtId')
+    .lean<{ _id: Types.ObjectId; lastSeq?: number; debtId?: Types.ObjectId } | null>();
   if (!chat) return { ok: false, motivo: 'No estás en esa conversación.' };
   const hasta = chat.lastSeq ?? 0;
   await Promise.all([
@@ -438,6 +439,7 @@ export async function borrarChatParaMi(params: {
       { $max: { readSeq: hasta, deliveredSeq: hasta } },
       { upsert: true }
     ),
+    ...(chat.debtId ? [deleteDebtOfChat(chat._id, params.quien)] : []),
   ]);
   return { ok: true };
 }

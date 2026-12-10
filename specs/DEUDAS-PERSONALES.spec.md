@@ -23,6 +23,7 @@ El chat se llama «Deuda con Luis» o «Me debe Luis», nunca «Luis» a secas, 
 - Dos sentidos: `owe` («Debo») y `owed` («Me deben»). Soles y dólares nunca se suman entre sí.
 - Dentro de un mismo día los movimientos van como se escribieron. Solo un pago mayor que lo que se debía en ese momento espera al préstamo de ese día.
 - Al enfocar un monto se selecciona todo UNA vez (`useOverwrite`). Con `selectTextOnFocus`, Android vuelve a seleccionar tras la primera tecla y el segundo dígito borra al primero (10/12, emulador: 1000.50 quedó en 0.50).
+- «Eliminar chat» borra la deuda (`server/src/debtClosing.ts`): sale de «Deudas», su recordatorio se apaga y el chat queda como notas comunes. El registro conserva `deletedAt`. El aviso lo dice antes en la APK (`deleteChatsPrompt.ts`) y en la web (`MenuDeChat.tsx`).
 - El único préstamo no se borra: se corrige. Los montos que se escriben se leen con `parseDebtMoney` («1,200», «1200.5», «1.200,50»).
 
 ## 3. Server (`/api/debts`)

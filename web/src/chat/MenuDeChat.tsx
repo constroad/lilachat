@@ -1,6 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Archive, ArchiveRestore, Bell, BellOff, ChevronDown, ListPlus, LogOut, MessageCircle, MessageSquareDot, Pin, PinOff, Trash2, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import { DEBT_DELETE_WARNING } from '@lilachat/shared';
 import { Overlay } from '../ui/Overlay';
 import { chatMenuOptions, type ChatAction } from './menuDelChat';
 import type { ChatSummary } from './types';
@@ -81,14 +82,21 @@ export function MenuDeChat({ chat, onAccion }: { chat: ChatSummary; onAccion: (c
   );
 }
 
+/** What is deleted, in the words of each chat: a debt, my own notes or a conversation. */
+function deleteWords(chat: ChatSummary, name: string): { title: string; text: string } {
+  if (chat.debtId) return { title: `¿Eliminar «${name}»?`, text: DEBT_DELETE_WARNING };
+  if (chat.kind === 'notas') return { title: `¿Eliminar el borrador ${name}?`, text: 'Sale de tu lista en este navegador y en tu teléfono, con lo que guardaste en él.' };
+  return { title: `¿Eliminar el chat con ${name}?`, text: 'Sale de tu lista en este navegador y en tu teléfono. A la otra persona no le cambia nada; si vuelve a escribir, el chat reaparece.' };
+}
+
 /** Lo que no se deshace, dicho antes: qué pasa y qué no. */
 export function ConfirmChatAction(props: { chat: ChatSummary; accion: ChatAction; onConfirmar: () => void; onCerrar: () => void }) {
   const nombre = props.chat.name ?? props.chat.phone ?? 'esta conversación';
   const salir = props.accion === 'salir';
-  const borrador = props.chat.kind === 'notas';
+  const words = salir ? { title: `¿Salir de ${nombre}?`, text: 'Dejas de recibir sus mensajes. El chat queda en tu lista y lo puedes eliminar después.' } : deleteWords(props.chat, nombre);
   return (
     <Overlay
-      title={salir ? `¿Salir de ${nombre}?` : borrador ? `¿Eliminar el borrador ${nombre}?` : `¿Eliminar el chat con ${nombre}?`}
+      title={words.title}
       onClose={props.onCerrar}
       footer={
         <div className="flex gap-2">
@@ -102,11 +110,7 @@ export function ConfirmChatAction(props: { chat: ChatSummary; accion: ChatAction
       }
     >
       <p className="text-sm leading-6 text-on-surface-variant">
-        {salir
-          ? 'Dejas de recibir sus mensajes. El chat queda en tu lista y lo puedes eliminar después.'
-          : borrador
-            ? 'Sale de tu lista en este navegador y en tu teléfono, con lo que guardaste en él.'
-            : 'Sale de tu lista en este navegador y en tu teléfono. A la otra persona no le cambia nada; si vuelve a escribir, el chat reaparece.'}
+        {words.text}
       </p>
     </Overlay>
   );

@@ -244,3 +244,6 @@ export function debtTotals(debts: readonly Debt[], direction: DebtDirection, tod
     })
     .filter((total) => total.count > 0);
 }
+
+/** What deleting a debt's chat takes with it, said before doing it: on the phone and on the web. */
+export const DEBT_DELETE_WARNING = 'Se borra la deuda con sus pagos y comprobantes, y su recordatorio deja de sonar. No se puede deshacer.';

@@ -191,6 +191,14 @@ describe('ChatList — confirmar un borrador', () => {
     const dialogo = screen.getByRole('dialog', { name: '¿Eliminar el borrador Ideas?' });
     expect(dialogo).not.toHaveTextContent('otra persona');
   });
+
+  it('deleting a debt says its payments and its reminder go too', async () => {
+    render(<ChatList {...base} chats={[chat({ id: 'd1', name: 'Deuda con Luis', kind: 'notas', debtId: 'x1' })]} />);
+    screen.getByTestId('menu-chat-d1').focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByTestId('accion-chat-eliminar'));
+    expect(screen.getByRole('dialog', { name: '¿Eliminar «Deuda con Luis»?' })).toHaveTextContent('su recordatorio deja de sonar');
+  });
 });
 
 describe('ChatList — vista previa de avisos (W3b)', () => {

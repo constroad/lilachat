@@ -169,6 +169,7 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
   - Se generalizó lo de IA Links (mismas rutas, mismo campo, misma vista). Reglas en `shared/src/chatCategories.ts`.
   - En un canal, los admins configuran y los miembros usan.
 
+- **10/12:** eliminar el chat de una deuda la borra de «Deudas» y apaga su recordatorio; antes quedaba viva y seguía sonando.
 - **10/12:** deudas: el monto ya no pierde el primer dígito al escribir rápido, y lo que queda sigue el orden en que se anotó cada movimiento del día.
 - **10/12:** deudas personales en un chat de notas: cuánto falta, pagos con comprobante y recordatorio.
 
@@ -195,7 +196,7 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
 
 ## 7. Pruebas
 
-- **Deudas:** `shared/src/debts.test.ts` (45) y `server/src/debtRoutes.test.ts` (20: crear, reintento, dos pagos a la vez, corregir, borrar, comprobantes, recordatorio, ajeno).
+- **Deudas:** `shared/src/debts.test.ts` (45) y `server/src/debtRoutes.test.ts` (21: crear, reintento, dos pagos a la vez, corregir, borrar, comprobantes, recordatorio, ajeno).
 - **Shared:** `linkNotes.test.ts` (limpiar, plataforma, «comenta X», vista por categoría) y `chatCategories.test.ts` (dónde, apagado por defecto, IA Links encendido, permisos).
 - **Server:**
   - `linkReader.test.ts`: embed de Instagram, título de Facebook, oEmbed e ilegible.

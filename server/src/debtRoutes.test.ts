@@ -178,6 +178,19 @@ describe('PATCH /api/debts/:id and who sees it', () => {
     expect(chats.find((one) => one.id === debt.chatId)?.debtId).toBe(debt.id);
   });
 
+  it('deleting its chat deletes it: out of the list, its reminder stops and nothing else is touched', async () => {
+    const debt = await create();
+    const other = await create({ clientKey: 'k2', person: 'Ana' });
+    expect((await call('post', `/api/chats/${debt.chatId}/borrar-para-mi`)).status).toBe(200);
+
+    expect((await call('get', '/api/debts')).body.debts.map((one: Debt) => one.id)).toEqual([other.id]);
+    expect((await call('get', `/api/debts/${debt.id}`)).status).toBe(404);
+    expect((await pay(debt.id, 600_00)).status).toBe(404);
+    expect(await ReminderModel.findOne({ chatId: debt.chatId }).lean()).toMatchObject({ active: false });
+    expect(await ReminderModel.findOne({ chatId: other.chatId }).lean()).toMatchObject({ active: true });
+    expect((await ChatModel.findById(debt.chatId).lean())!.debtId).toBeUndefined();
+  });
+
   it('is not there for anyone else, nor once its chat is gone', async () => {
     const debt = await create();
     expect((await call('get', '/api/debts', undefined, strangerJwt)).body.debts).toEqual([]);

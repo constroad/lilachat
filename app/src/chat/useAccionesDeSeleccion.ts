@@ -4,6 +4,7 @@ import { borrarChatParaMi, cambiarAjustesDeChat, leaveChat, type AjustesDeChat, 
 import { getSocket } from './socketClient';
 import { olvidarMensajesDelChat } from './mensajesGuardados';
 import { guardarBorrador } from './borradores';
+import { deleteChatsPrompt } from './deleteChatsPrompt';
 
 /** El acuse por socket no tiene respuesta: se recarga tras este respiro. */
 const ESPERA_TRAS_ACUSE_MS = 400;
@@ -65,10 +66,10 @@ export function useAccionesDeSeleccion(params: {
    * y su borrador se van de este teléfono. Al otro no le cambia nada.
    */
   const eliminarChats = useCallback(() => {
-    const cantidad = seleccionados.length;
+    const { title, message } = deleteChatsPrompt(seleccionados);
     Alert.alert(
-      cantidad === 1 ? '¿Eliminar este chat?' : `¿Eliminar ${cantidad} chats?`,
-      'Se borran los mensajes de este teléfono. La otra persona los sigue teniendo.',
+      title,
+      message,
       [
         { text: 'Cancelar', style: 'cancel' },
         {

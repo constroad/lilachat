@@ -25,14 +25,14 @@ const cleanPerson = (value: string) => value.replace(/\s+/g, ' ').trim();
 
 /** My debt, only while its chat is still mine: deleting the notes chat deletes the debt from every screen. */
 async function mine(userId: Types.ObjectId, filter: Record<string, unknown>): Promise<DebtRecord | null> {
-  const debt = await DebtModel.findOne({ ...filter, ownerId: userId }).lean<DebtRecord | null>();
+  const debt = await DebtModel.findOne({ ...filter, ownerId: userId, deletedAt: null }).lean<DebtRecord | null>();
   return debt && (await ChatModel.exists({ _id: debt.chatId, 'members.userId': userId })) ? debt : null;
 }
 
 const byId = (userId: Types.ObjectId, id: string) => (Types.ObjectId.isValid(id) ? mine(userId, { _id: id }) : Promise.resolve(null));
 
 export async function listDebts(userId: Types.ObjectId): Promise<Debt[]> {
-  const debts = await DebtModel.find({ ownerId: userId }).sort({ createdAt: -1 }).lean<DebtRecord[]>();
+  const debts = await DebtModel.find({ ownerId: userId, deletedAt: null }).sort({ createdAt: -1 }).lean<DebtRecord[]>();
   const open = await ChatModel.find({ _id: { $in: debts.map((debt) => debt.chatId) }, 'members.userId': userId }).select('_id').lean();
   const alive = new Set(open.map((chat) => String(chat._id)));
   return debts.filter((debt) => alive.has(String(debt.chatId))).map(debtRowOf);

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FiltrosDeLaLista } from './FiltrosDeLaLista';
 
-const built = { visibles: [], cuentas: { 'no-leidos': 0, grupos: 0, borradores: 0 }, archivados: { total: 0, sinLeer: 0 } };
+const built = { visibles: [], cuentas: { 'no-leidos': 0, grupos: 0, deudas: 0, borradores: 0 }, archivados: { total: 0, sinLeer: 0 } };
 const family = { id: 'l1', name: 'Familia', chatIds: ['c1'] };
 
 describe('FiltrosDeLaLista with lists of my own (pending 45)', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkDebtMovement, checkDebtPlan, checkDebtRemoval, debtChatName, debtDayLabel, debtMoney, debtMovementText, debtReminderTitle, debtRingAt, debtStatement, debtSummary, debtTimeline, debtTotals, isDebtDay, parseDebtMoney, type Debt, type DebtMovement } from './debts.js';
+import { checkDebtMovement, checkDebtPlan, checkDebtRemoval, debtChatName, debtDayLabel, debtPersonName, debtMoney, debtMovementText, debtReminderTitle, debtRingAt, debtStatement, debtSummary, debtTimeline, debtTotals, isDebtDay, parseDebtMoney, type Debt, type DebtMovement } from './debts.js';
 
 const TODAY = '2026-12-10';
 const loan = (cents: number, day = '2026-09-15', id = 'l1'): DebtMovement => ({ id, kind: 'loan', cents, day });
@@ -193,5 +193,11 @@ describe('texts', () => {
     const paid = luis({ id: 'd4', movements: [loan(10_00), payment(10_00, TODAY)] });
     expect(debtTotals([luis(), carla, dollars, paid], 'owe', TODAY)).toEqual([{ currency: 'PEN', leftCents: 5050_00, count: 2 }, { currency: 'USD', leftCents: 50_00, count: 1 }]);
     expect(debtTotals([luis()], 'owed', TODAY)).toEqual([]);
+  });
+});
+
+describe('debtPersonName', () => {
+  it.each([['Deuda carin', 'carin'], ['deuda con  Luis (hermano)', 'Luis (hermano)'], ['Deudas de Ana', 'Ana'], ['  Luis ', 'Luis'], ['Deuda', 'Deuda'], ['Deudora SAC', 'Deudora SAC'], ['Deuda Deyvis', 'Deyvis']])('«%s» is with «%s»', (typed, person) => {
+    expect(debtPersonName(typed)).toBe(person);
   });
 });

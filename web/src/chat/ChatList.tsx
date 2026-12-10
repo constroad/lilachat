@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCheck, ChevronDown, HandCoins, ListTodo, MessageSquarePlus, MoreVertical, NotebookPen, PanelLeftClose, Search, Settings, SquarePen, Star, Users, WalletCards } from 'lucide-react';
-import { anyChatUnread, type FiltroDeChats } from '@lilachat/shared';
+import { anyChatUnread, debtChatsOf, type FiltroDeChats } from '@lilachat/shared';
 import { Avatar } from '../ui/Avatar';
 import { Logo } from '../ui/Logo';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { ChatRow } from './FilaDeChat';
 import { FiltrosDeLaLista } from './FiltrosDeLaLista';
 import { buildChatList } from './listaDeChats';
+import { DebtsPanel } from './debts/DebtsPanel';
 import { useChatListsPanel } from './chatLists/useChatListsPanel';
 import type { ChatAction } from './menuDelChat';
 import type { ChatSummary } from './types';
@@ -44,7 +45,6 @@ export function ChatList({
   onDestacados,
   onNewBorrador,
   onNewDebt,
-  onDebts,
   onAccion,
   yo,
   width,
@@ -73,7 +73,6 @@ export function ChatList({
   onNewBorrador: () => void;
   /** José 10/12: a personal debt is a notes chat of its own (`debts/`). */
   onNewDebt?: () => void;
-  onDebts?: () => void;
   onAccion: (chat: ChatSummary, accion: ChatAction) => void;
   /** Mi id: los avisos de la vista previa en segunda persona («Fijaste…»). */
   yo?: string;
@@ -97,6 +96,7 @@ export function ChatList({
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [filtro, setFiltro] = useState<FiltroDeChats>('todos');
   const [verArchivados, setVerArchivados] = useState(false);
+  const debtsShown = filtro === 'deudas' && !query.trim() && !verArchivados && onNewDebt;
   const myLists = useChatListsPanel({ jwt, chats, filter: filtro, onFilter: setFiltro });
   const shown = useMemo(() => buildChatList({ chats, filtro, texto: query, verArchivados, lista: myLists.activeChatIds }), [chats, filtro, query, verArchivados, myLists.activeChatIds]);
   const onRowAction = (chat: ChatSummary, accion: ChatAction) => (accion === 'lista' ? myLists.openAddTo(chat) : onAccion(chat, accion));
@@ -124,6 +124,11 @@ export function ChatList({
     };
   }, [menuAbierto]);
 
+  const openDebt = (chatId: string) => {
+    const chat = chats.find((one) => one.id === chatId);
+    if (chat) onSelect(chat);
+  };
+
   const readAll = async () => {
     if (!(await readAllChats(jwt, scopeOf(chats)))) onNotice?.('No se pudo marcar todo como leído. Revisa tu conexión.');
   };
@@ -134,7 +139,7 @@ export function ChatList({
     { id: 'nuevo-borrador', label: 'Nuevo borrador', icon: NotebookPen, run: onNewBorrador },
     ...(onNewDebt ? [{ id: 'nueva-deuda', label: 'Nueva deuda', icon: HandCoins, run: onNewDebt }] : []),
     { id: 'agenda', label: 'Pendientes y encuestas', icon: ListTodo, run: onAgenda },
-    ...(onDebts ? [{ id: 'deudas', label: 'Deudas', icon: WalletCards, run: onDebts }] : []),
+    ...(onNewDebt ? [{ id: 'deudas', label: 'Deudas', icon: WalletCards, run: () => setFiltro('deudas') }] : []),
     ...(onDestacados ? [{ id: 'destacados', label: 'Mensajes destacados', icon: Star, run: onDestacados }] : []),
     ...(anyChatUnread(chats) ? [{ id: 'leer-todo', label: 'Leer todo', icon: CheckCheck, run: () => void readAll() }] : []),
   ];
@@ -234,7 +239,9 @@ export function ChatList({
       {myLists.dialogs}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {loading ? (
+        {debtsShown ? (
+          <DebtsPanel jwt={jwt} version={debtChatsOf(chats)} onNew={debtsShown} onOpenChat={openDebt} />
+        ) : loading ? (
           // Skeleton con la geometría real de la fila: sin esto la lista salta
           // cuando llegan los datos.
           <div className="px-3 pt-1" data-testid="lista-cargando">
@@ -283,6 +290,7 @@ const VACIO_DEL_FILTRO: Record<FiltroDeChats, string> = {
   todos: 'Todavía no tienes conversaciones.',
   'no-leidos': 'No tienes chats sin leer.',
   grupos: 'Todavía no estás en ningún grupo.',
+  deudas: 'Ninguna deuda en esta lista.',
   borradores: 'No tienes borradores. Créalos desde el menú: son chats contigo, con nombre.',
 };
 

@@ -2,7 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { colaDeArchivosWeb } from '../colaDeArchivosWeb';
-import { DebtsDialog } from './DebtsDialog';
+import { avisarTarjeta } from '@lilachat/shared';
+import { DebtsPanel } from './DebtsPanel';
 import { forgetDebts } from './debtStore';
 import { debtOf, jsonResponse, settledDebt } from './debtsTestKit';
 import { NewDebtDialog } from './NewDebtDialog';
@@ -23,9 +24,9 @@ const serve = (...responses: (() => Response)[]) => {
 
 describe('«Deudas»', () => {
   const open = () => {
-    const handlers = { onClose: vi.fn(), onNew: vi.fn(), onOpenChat: vi.fn() };
-    render(<DebtsDialog jwt="t" {...handlers} />);
-    return handlers;
+    const handlers = { onNew: vi.fn(), onOpenChat: vi.fn() };
+    const view = render(<DebtsPanel jwt="t" version="n1" {...handlers} />);
+    return { ...handlers, ...view };
   };
 
   it('totals what I owe by currency and opens the chat of a debt', async () => {
@@ -49,6 +50,20 @@ describe('«Deudas»', () => {
     const { onNew } = open();
     expect(screen.getByTestId('deudas-cargando')).toBeInTheDocument();
     await userEvent.click(await screen.findByTestId('btn-nueva-deuda-vacio'));
+    expect(onNew).toHaveBeenCalled();
+  });
+
+  it('a payment made elsewhere and a new debt arrive without a skeleton', async () => {
+    const paid = debtOf({ movements: [...debtOf().movements, { id: 'p9', kind: 'payment', cents: 60_000, day: '2026-12-10' }] });
+    serve(() => jsonResponse({ debts: [debtOf()] }), () => jsonResponse({ debts: [paid] }), () => jsonResponse({ debts: [paid, debtOf({ id: 'd5', person: 'Ana' })] }));
+    const { rerender, onNew, onOpenChat } = open();
+    expect(await screen.findByTestId('deuda-d1')).toHaveTextContent('S/ 4,800.00');
+    avisarTarjeta({ tipo: 'deuda', id: 'd1' });
+    await waitFor(() => expect(screen.getByTestId('deuda-d1')).toHaveTextContent('S/ 4,200.00'));
+    rerender(<DebtsPanel jwt="t" version="n1 n5" onNew={onNew} onOpenChat={onOpenChat} />);
+    expect(screen.queryByTestId('deudas-cargando')).toBeNull();
+    expect(await screen.findByTestId('deuda-d5')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('btn-nueva-deuda-panel'));
     expect(onNew).toHaveBeenCalled();
   });
 

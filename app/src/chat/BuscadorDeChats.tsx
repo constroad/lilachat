@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Pencil, Plus, Search, X } from 'lucide-react-native';
-import { listFilter, listIdOf, type ChatList, type FiltroDeChats } from '@lilachat/shared';
+import { listFilter, listIdOf, type ChatList, type CountedFilter, type FiltroDeChats } from '@lilachat/shared';
 import { useColores } from '../ui/tema';
 
 /**
@@ -12,7 +12,7 @@ export function BuscadorDeChats(props: {
   onBuscar: (texto: string) => void;
   filtro: FiltroDeChats;
   onFiltrar: (filtro: FiltroDeChats) => void;
-  cuentas: Record<'no-leidos' | 'grupos' | 'borradores', number>;
+  cuentas: Record<CountedFilter, number>;
   /** Lists of my own (pending 45): a chip each after the fixed ones; a long press edits it. */
   listas?: readonly ChatList[];
   onNuevaLista?: () => void;
@@ -71,6 +71,7 @@ export function BuscadorDeChats(props: {
           { id: 'todos', etiqueta: 'Todos', cuenta: 0 },
           { id: 'no-leidos', etiqueta: 'No leídos', cuenta: cuentas['no-leidos'] },
           { id: 'grupos', etiqueta: 'Grupos', cuenta: cuentas.grupos },
+          { id: 'deudas', etiqueta: 'Deudas', cuenta: cuentas.deudas },
           // Los chats contigo mismo (José, 19/10).
           { id: 'borradores', etiqueta: 'Borradores', cuenta: cuentas.borradores },
           ...(props.listas ?? []).map((lista) => ({ id: listFilter(lista.id), etiqueta: lista.name, cuenta: 0, listId: lista.id })),
@@ -128,9 +129,10 @@ export function BuscadorDeChats(props: {
           accessibilityLabel="Nueva lista"
           onPress={props.onNuevaLista}
           hitSlop={{ top: 4, bottom: 4 }}
-          className="min-h-[36px] w-11 items-center justify-center rounded-full border border-transparent bg-surface-variant"
+          className="min-h-[36px] flex-row items-center gap-1 rounded-full border border-transparent bg-surface-variant px-4"
         >
-          <Plus size={16} color={colores['on-surface']} />
+          <Plus size={14} color={colores['on-surface']} />
+          <Text className="text-[13px] font-medium text-on-surface">Lista</Text>
         </Pressable>
       ) : null}
     </ScrollView>

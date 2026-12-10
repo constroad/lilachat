@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bell, ChevronDown, ChevronRight, Plus } from 'lucide-react';
-import { debtDayLabel, debtMoney, debtSummary, debtTotals, type Debt, type DebtDirection } from '@lilachat/shared';
+import { debtDayLabel, debtMoney, debtSummary, debtTotals, suscribirTarjeta, type Debt, type DebtDirection } from '@lilachat/shared';
 import { todayKey } from './debtFormat';
-import { CARD, DebtAvatar, DebtDialog, DebtProgress, KICKER, TwoWay } from './DebtParts';
+import { CARD, DebtAvatar, DebtProgress, KICKER, PRIMARY_BUTTON, TwoWay } from './DebtParts';
 import { fetchDebts } from './debtsApi';
 
 type ListState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; debts: readonly Debt[] };
@@ -10,16 +10,23 @@ type ListState = { status: 'loading' } | { status: 'error'; message: string } | 
 const DIRECTIONS = [{ value: 'owe', label: 'Debo' }, { value: 'owed', label: 'Me deben' }] as const;
 const countLabel = (count: number) => (count === 1 ? '1 deuda' : `${count} deudas`);
 
-function useDebtsList(jwt: string) {
+/** My debts, live: a payment made anywhere reads them again, and what was on screen stays until the new ones arrive. */
+function useDebtsList(jwt: string, version: string) {
   const [state, setState] = useState<ListState>({ status: 'loading' });
   const load = useCallback(async () => {
-    setState({ status: 'loading' });
+    setState((shown) => (shown.status === 'ready' ? shown : { status: 'loading' }));
     const response = await fetchDebts(jwt);
-    setState(response.ok ? { status: 'ready', debts: response.data.debts } : { status: 'error', message: response.message });
+    if (response.ok) return setState({ status: 'ready', debts: response.data.debts });
+    setState((shown) => (shown.status === 'ready' ? shown : { status: 'error', message: response.message }));
   }, [jwt]);
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, version]);
+  const ids = state.status === 'ready' ? state.debts.map((debt) => debt.id).join(' ') : '';
+  useEffect(() => {
+    const stops = ids.split(' ').filter(Boolean).map((id) => suscribirTarjeta('deuda', id, () => void load()));
+    return () => stops.forEach((stop) => stop());
+  }, [ids, load]);
   return { state, load };
 }
 
@@ -115,31 +122,44 @@ function ListSkeleton() {
 
 const WIDE_PRIMARY = 'mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-card bg-primary px-5 text-[14px] font-semibold text-on-primary';
 
-/** «Deudas» (design du-01): what I owe and what they owe me. Each one opens its chat. */
-export function DebtsDialog({ jwt, onClose, onNew, onOpenChat }: { jwt: string; onClose: () => void; onNew: () => void; onOpenChat: (chatId: string) => void }) {
-  const { state, load } = useDebtsList(jwt);
-  const empty = state.status === 'ready' && state.debts.length === 0;
-  const create = (
-    <button type="button" data-testid="btn-nueva-deuda-lista" onClick={onNew} className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[12px] font-semibold text-on-primary">
-      <Plus size={18} /> Nueva
-    </button>
-  );
+function DebtsBody({ state, load, onNew, onOpenChat }: { state: ListState; load: () => Promise<void>; onNew: () => void; onOpenChat: (chatId: string) => void }) {
+  if (state.status === 'loading') return <ListSkeleton />;
+  if (state.status === 'error') {
+    return (
+      <div role="alert" data-testid="deudas-con-fallo" className="py-8 text-center">
+        <p className="text-[14px] text-on-surface-variant">{state.message}</p>
+        <button type="button" data-testid="btn-reintentar-deudas" onClick={() => void load()} className={WIDE_PRIMARY}>Reintentar</button>
+      </div>
+    );
+  }
+  if (state.debts.length === 0) {
+    return (
+      <div data-testid="deudas-vacio" className="py-8 text-center">
+        <p className="text-[14px] text-on-surface-variant">Todavía no tienes deudas anotadas.</p>
+        <button type="button" data-testid="btn-nueva-deuda-vacio" onClick={onNew} className={WIDE_PRIMARY}><Plus size={18} /> Nueva deuda</button>
+      </div>
+    );
+  }
+  return <DebtsList debts={state.debts} onOpen={(debt) => onOpenChat(debt.chatId)} />;
+}
+
+const hasDebts = (state: ListState) => state.status === 'ready' && state.debts.length > 0;
+
+/**
+ * «Deudas» (design du-01): what I owe and what they owe me, in the chat list
+ * under its chip (José 10/12: the menu that hid it «no fue nada intuitivo»).
+ * `version` changes when a debt appears or goes away; payments arrive live.
+ */
+export function DebtsPanel({ jwt, version, onNew, onOpenChat }: { jwt: string; version: string; onNew: () => void; onOpenChat: (chatId: string) => void }) {
+  const { state, load } = useDebtsList(jwt, version);
   return (
-    <DebtDialog title="Deudas" action={empty ? undefined : create} onClose={onClose}>
-      {state.status === 'loading' ? <ListSkeleton /> : null}
-      {state.status === 'error' ? (
-        <div role="alert" data-testid="deudas-con-fallo" className="py-8 text-center">
-          <p className="text-[14px] text-on-surface-variant">{state.message}</p>
-          <button type="button" data-testid="btn-reintentar-deudas" onClick={() => void load()} className={WIDE_PRIMARY}>Reintentar</button>
-        </div>
+    <section data-testid="panel-deudas" aria-label="Deudas" className="px-3 pb-6 pt-2">
+      {hasDebts(state) ? (
+        <button type="button" data-testid="btn-nueva-deuda-panel" onClick={onNew} className={`${PRIMARY_BUTTON} mb-4 gap-2`}>
+          <Plus size={18} /> Nueva deuda
+        </button>
       ) : null}
-      {empty ? (
-        <div data-testid="deudas-vacio" className="py-8 text-center">
-          <p className="text-[14px] text-on-surface-variant">Todavía no tienes deudas anotadas.</p>
-          <button type="button" data-testid="btn-nueva-deuda-vacio" onClick={onNew} className={WIDE_PRIMARY}><Plus size={18} /> Nueva deuda</button>
-        </div>
-      ) : null}
-      {state.status === 'ready' && !empty ? <DebtsList debts={state.debts} onOpen={(debt) => onOpenChat(debt.chatId)} /> : null}
-    </DebtDialog>
+      <DebtsBody state={state} load={load} onNew={onNew} onOpenChat={onOpenChat} />
+    </section>
   );
 }

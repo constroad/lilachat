@@ -1,4 +1,4 @@
-import { contarChats, filtrarChats, ordenarChats, separarArchivados, type FiltroDeChats } from '@lilachat/shared';
+import { chatKindFlags, countChats, filtrarChats, ordenarChats, separarArchivados, type FiltroDeChats } from '@lilachat/shared';
 import type { ChatSummary } from './types';
 
 /**
@@ -21,7 +21,7 @@ export function ordenarParaLaLista(chats: readonly ChatSummary[]): ChatSummary[]
 
 export type ListaArmada = {
   visibles: ChatSummary[];
-  cuentas: ReturnType<typeof contarChats>;
+  cuentas: ReturnType<typeof countChats>;
   /** La fila «Archivados»: cuántos hay y cuántos con algo sin leer. */
   archivados: { total: number; sinLeer: number };
 };
@@ -31,18 +31,17 @@ const filtrable = (chat: ChatSummary) => ({
   id: chat.id,
   titulo: chat.name ?? chat.phone ?? '',
   ultimo: chat.lastMessage?.body,
-  esGrupo: chat.kind === 'group',
-  esBorrador: chat.kind === 'notas',
+  ...chatKindFlags(chat),
   sinLeer: chat.unread,
   marcadoNoLeido: chat.markedUnread,
   archivado: chat.archived,
 });
 
 /**
- * Lo que muestra la lista (W3a): la principal o «Archivados», filtrada por el
- * chip y el buscador con los motores de la app (`filtrarChats`, `contarChats`).
- * Las cuentas de los chips son de la principal, sin la búsqueda: dicen cuántos
- * hay, no cuántos coinciden.
+ * What the list shows (W3a): the main one or «Archivados», through the chip and
+ * the search with the app's engines (`filtrarChats`, `countChats`). The counts
+ * of the chips are of the main list without the search: how many there are,
+ * not how many match.
  */
 export function buildChatList(params: { chats: readonly ChatSummary[]; filtro: FiltroDeChats; texto: string; verArchivados: boolean; lista?: ReadonlySet<string> }): ListaArmada {
   const { principales, archivados } = separarArchivados(params.chats.map(filtrable));
@@ -55,7 +54,7 @@ export function buildChatList(params: { chats: readonly ChatSummary[]; filtro: F
   const filtradas = filtrarChats({ chats: ordenar(fuente), filtro: params.verArchivados ? 'todos' : params.filtro, texto: params.texto, lista: params.lista });
   return {
     visibles: filtradas.map((fila) => fila.chat),
-    cuentas: contarChats(principales),
+    cuentas: countChats(principales),
     archivados: { total: archivados.length, sinLeer: archivados.filter((fila) => fila.sinLeer > 0 || fila.marcadoNoLeido).length },
   };
 }

@@ -10,7 +10,7 @@ export const CHAT_LIST_NAME_MAX = 24;
 export const CHAT_LIST_CHATS_MAX = 500;
 
 /** The fixed chips: a list cannot take their names. */
-const FIXED_CHIPS = ['todos', 'no leidos', 'grupos', 'borradores'];
+const FIXED_CHIPS = ['todos', 'no leidos', 'grupos', 'deudas', 'borradores'];
 
 const key = (text: string): string =>
   text

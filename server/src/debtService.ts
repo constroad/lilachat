@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { checkDebtMovement, checkDebtPlan, checkDebtRemoval, debtChatName, debtMovementText, MAX_DEBT_PERSON, MAX_DEBT_PROOFS, normalizarNombreDeGrupo, type Debt, type DebtCurrency, type DebtDirection, type DebtMovementKind, type DebtPlan } from '@lilachat/shared';
+import { checkDebtMovement, checkDebtPlan, checkDebtRemoval, debtChatName, debtMovementText, debtPersonName, MAX_DEBT_PERSON, MAX_DEBT_PROOFS, normalizarNombreDeGrupo, type Debt, type DebtCurrency, type DebtDirection, type DebtMovementKind, type DebtPlan } from '@lilachat/shared';
 import { ChatModel } from './chatModels.js';
 import { DebtModel, type DebtMovementEntry, type DebtRecord } from './debtModel.js';
 import { filesAmong } from './debtProofs.js';
@@ -20,8 +20,6 @@ const WRITE_TRIES = 4;
 
 export type MovementInput = { clientKey: string; kind: DebtMovementKind; cents: number; day: string; note?: string; proofSeqs?: number[] };
 export type DebtInput = { clientKey: string; person: string; direction: DebtDirection; currency: DebtCurrency; cents: number; day: string; note?: string; plan?: DebtPlan; remind: boolean };
-
-const cleanPerson = (value: string) => value.replace(/\s+/g, ' ').trim();
 
 /** My debt, only while its chat is still mine: deleting the notes chat deletes the debt from every screen. */
 async function mine(userId: Types.ObjectId, filter: Record<string, unknown>): Promise<DebtRecord | null> {
@@ -70,7 +68,7 @@ function personProblem(person: string): string | null {
 }
 
 export async function createDebt(userId: Types.ObjectId, input: DebtInput): Promise<DebtResult> {
-  const person = cleanPerson(input.person);
+  const person = debtPersonName(input.person);
   const problem = personProblem(person);
   if (problem) return bad(problem);
   const loan = checkDebtMovement({ movements: [], currency: input.currency, next: { kind: 'loan', cents: input.cents, day: input.day, note: input.note } });
@@ -104,7 +102,7 @@ export async function createDebt(userId: Types.ObjectId, input: DebtInput): Prom
 export async function updateDebt(userId: Types.ObjectId, id: string, change: { person?: string; plan?: DebtPlan | null; remind?: boolean }): Promise<DebtResult> {
   const debt = await byId(userId, id);
   if (!debt) return GONE;
-  const person = change.person === undefined ? debt.person : cleanPerson(change.person);
+  const person = change.person === undefined ? debt.person : debtPersonName(change.person);
   const problem = personProblem(person);
   if (problem) return bad(problem);
   const plan = change.plan === undefined ? debt.plan : (change.plan ?? undefined);

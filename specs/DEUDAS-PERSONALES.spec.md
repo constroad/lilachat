@@ -57,8 +57,13 @@ El chat se llama «Deuda con Luis» o «Me debe Luis», nunca «Luis» a secas, 
 4. **du-04 Registrar pago:** monto grande (parte con lo que falta de la cuota), «Cuota» / «Todo», fecha, comprobante, nota y «Después de este pago te faltan…».
 5. **du-05 Movimientos:** tres cifras, lista con saldo, corregir o borrar, «Me prestó más», «Copiar resumen», compartir y el recordatorio.
 
-**Entradas:** «Nueva deuda» junto a «Nuevo borrador»; «Deudas» en el menú de la lista de chats personales; y en un archivo del
-chat de una deuda, «Registrar como pago» (lo manda como `proofSeqs`).
+**Entradas:**
+- El chip **«Deudas»** de la lista personal, antes de «Borradores»: en vez de filas muestra du-01 (`DebtsPanel`) con lo que falta en cada
+  una y «Nueva deuda». José, 10/12: «no fue nada intuitivo». Solo estaba en el ⋮, y el «+» de los chips crea otra cosa (una lista).
+- Un chat de deuda no sale en «Borradores» (`chatKindFlags`, `shared/src/filtrosDeChats.ts`). El «+» dice «+ Lista».
+- «Deudas» y «Nueva deuda» en el ⋮ de la web; en la APK, «Deudas» en el ⋮ y «Nueva deuda» junto a «Nuevo borrador».
+- En un archivo del chat de una deuda, «Registrar como pago» (lo manda como `proofSeqs`).
+- El nombre se limpia al guardar (`debtPersonName`): «Deuda Carin» queda «Carin», y el chat, «Deuda con Carin».
 
 ## 5. Límites conocidos
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import type { Debt } from '@lilachat/shared';
+import { suscribirTarjeta, type Debt } from '@lilachat/shared';
 import { listDebts, readDebt } from './debtsApi';
 import { debtEntry, keepListedDebts, listedDebts, reloadDebt, watchDebt, type DebtEntry } from './debtStore';
 
@@ -17,8 +17,8 @@ export function useDebt(debtId: string | undefined, jwt: string): DebtEntry & { 
   return { ...entry, retry };
 }
 
-/** My debts, read on opening «Deudas»; the last ones seen show at once. */
-export function useDebts(jwt: string): { debts: readonly Debt[] | null; failed: boolean; refreshing: boolean; reload: () => Promise<void> } {
+/** My debts, live: read on opening «Deudas», when one appears or goes away (`version`) and with every payment. The last ones seen show at once. */
+export function useDebts(jwt: string, version = ''): { debts: readonly Debt[] | null; failed: boolean; refreshing: boolean; reload: () => Promise<void> } {
   const [debts, setDebts] = useState(listedDebts);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -33,6 +33,11 @@ export function useDebts(jwt: string): { debts: readonly Debt[] | null; failed: 
   }, [jwt]);
   useEffect(() => {
     void reload();
-  }, [reload]);
+  }, [reload, version]);
+  const ids = (debts ?? []).map((debt) => debt.id).join(' ');
+  useEffect(() => {
+    const stops = ids.split(' ').filter(Boolean).map((id) => suscribirTarjeta('deuda', id, () => void reload()));
+    return () => stops.forEach((stop) => stop());
+  }, [ids, reload]);
   return { debts, failed, refreshing, reload };
 }

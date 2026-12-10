@@ -56,7 +56,7 @@ describe('buildChatList (W3)', () => {
     const listed = buildChatList({ chats, filtro: 'todos', texto: '', verArchivados: false });
     expect(listed.visibles.map((chat) => chat.id)[0]).toBe('Familia');
     expect(listed.visibles.map((chat) => chat.id)).not.toContain('Viejo');
-    expect(listed.cuentas).toEqual({ 'no-leidos': 2, grupos: 1, borradores: 1 });
+    expect(listed.cuentas).toEqual({ 'no-leidos': 2, grupos: 1, deudas: 0, borradores: 1 });
     expect(listed.archivados).toEqual({ total: 1, sinLeer: 1 });
   });
 

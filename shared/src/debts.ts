@@ -202,6 +202,13 @@ export function debtRingAt(debt: Pick<Debt, 'movements' | 'plan' | 'remind'>, no
   return null;
 }
 
+/**
+ * Who the debt is with, as it is kept. Writing «Deuda Carin» where the name goes
+ * is natural, and left a chat called «Deuda con Deuda Carin» (José 10/12).
+ */
+export const debtPersonName = (typed: string): string =>
+  typed.replace(/\s+/g, ' ').trim().replace(/^deudas? (?:con |de |a )?(?=\S)/i, '');
+
 /** The name of its chat: never the bare person, who may have a chat of their own. */
 export const debtChatName = (debt: Pick<Debt, 'person' | 'direction'>): string => (debt.direction === 'owe' ? `Deuda con ${debt.person}` : `Me debe ${debt.person}`);
 

@@ -10,6 +10,7 @@ const CHIPS: { filtro: FiltroDeChats; etiqueta: string; cuenta?: keyof ListaArma
   { filtro: 'todos', etiqueta: 'Todos' },
   { filtro: 'no-leidos', etiqueta: 'No leídos', cuenta: 'no-leidos' },
   { filtro: 'grupos', etiqueta: 'Grupos', cuenta: 'grupos' },
+  { filtro: 'deudas', etiqueta: 'Deudas', cuenta: 'deudas' },
   { filtro: 'borradores', etiqueta: 'Borradores', cuenta: 'borradores' },
 ];
 
@@ -68,8 +69,8 @@ export function FiltrosDeLaLista(props: {
           </button>
         ) : null}
         {props.onNuevaLista ? (
-          <button type="button" data-testid="filtro-nueva-lista" aria-label="Nueva lista" title="Nueva lista" onClick={props.onNuevaLista} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-background text-on-surface hover:bg-primary/5">
-            <Plus size={16} />
+          <button type="button" data-testid="filtro-nueva-lista" aria-label="Nueva lista" title="Nueva lista" onClick={props.onNuevaLista} className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-background px-3 text-[13px] text-on-surface hover:bg-primary/5">
+            <Plus size={14} /> Lista
           </button>
         ) : null}
       </div>

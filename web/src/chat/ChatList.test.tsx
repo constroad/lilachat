@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ChatList } from './ChatList';
+import { debtOf, jsonResponse } from './debts/debtsTestKit';
 import type { ChatSummary } from './types';
 
 /**
@@ -241,6 +242,24 @@ describe('ChatList — «Leer todo» (R31/10-B9)', () => {
     await userEvent.click(screen.getByTestId('btn-leer-todo'));
     // Assert
     await vi.waitFor(() => expect(onNotice).toHaveBeenCalledWith('No se pudo marcar todo como leído. Revisa tu conexión.'));
+    vi.unstubAllGlobals();
+  });
+});
+
+/** José 10/12: the debt was not in «Borradores», and the way to make one was hidden in a menu. */
+describe('ChatList — «Deudas»', () => {
+  it('its chip shows the debts with what is left, and «Nueva deuda»', async () => {
+    const onNewDebt = vi.fn();
+    const onSelect = vi.fn();
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ debts: [debtOf()] })));
+    render(<ChatList {...base} onSelect={onSelect} onNewDebt={onNewDebt} chats={[chat({ id: 'n1', name: 'Deuda con Luis', kind: 'notas', debtId: 'd1' }), chat({ id: 'n2', name: 'Ideas', kind: 'notas' })]} />);
+    expect(screen.getByTestId('filtro-borradores')).toHaveTextContent('Borradores1');
+    await userEvent.click(screen.getByTestId('filtro-deudas'));
+    expect(await screen.findByTestId('deuda-d1')).toHaveTextContent('S/ 4,800.00');
+    await userEvent.click(screen.getByTestId('btn-nueva-deuda-panel'));
+    expect(onNewDebt).toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId('deuda-d1'));
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }));
     vi.unstubAllGlobals();
   });
 });

@@ -20,12 +20,34 @@ const SIDES: readonly OpcionSegmentada<DebtDirection>[] = [
   { key: 'owed', etiqueta: 'Me deben', testID: 'deudas-me-deben' },
 ];
 
-/** «Deudas» (design du-01): what I owe and what I am owed, by currency, and each debt with its progress. A tap opens its chat. */
+type DebtsBodyProps = { mine: ReturnType<typeof useDebts>; paddingBottom: number; onNew: () => void; onOpenDebt: (debt: Debt) => void };
+
+/** What I owe and what I am owed, by currency, and each debt with its progress. A tap opens its chat. */
+function DebtsBody({ mine, paddingBottom, onNew, onOpenDebt }: DebtsBodyProps) {
+  const { debts, failed, refreshing, reload } = mine;
+  const [side, setSide] = useState<DebtDirection>('owe');
+  return (
+    <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom }} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing && debts !== null} onRefresh={() => void reload()} />}>
+      {debts === null ? (
+        failed ? <LoadFailed onRetry={() => void reload()} /> : <Loading />
+      ) : debts.length === 0 ? (
+        <NoDebts onNew={onNew} />
+      ) : (
+        <>
+          <Segmentado opciones={SIDES} valor={side} onCambiar={setSide} />
+          {failed ? <Text testID="deudas-sin-conexion" className="mt-3 text-[14px] text-on-surface-variant">Sin conexión: es lo último que se cargó.</Text> : null}
+          <DebtsOfSide debts={debts} side={side} onOpenDebt={onOpenDebt} />
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+/** «Deudas» (design du-01) as a screen, from the ⋮ of the chat list. */
 export function DebtsScreen(props: { jwt: string; onOpenDebt: (debt: Debt) => void; onClose: () => void }) {
-  const { debts, failed, refreshing, reload } = useDebts(props.jwt);
+  const mine = useDebts(props.jwt);
   const margins = useMargenes();
   const colors = useColores();
-  const [side, setSide] = useState<DebtDirection>('owe');
   const [creating, setCreating] = useState(false);
   const addButton = (
     <Pressable testID="deudas-nueva" accessibilityRole="button" accessibilityLabel="Nueva deuda" onPress={() => setCreating(true)} className="mr-2 min-h-[48px] flex-row items-center gap-2 rounded-card bg-primary px-4">
@@ -35,21 +57,35 @@ export function DebtsScreen(props: { jwt: string; onOpenDebt: (debt: Debt) => vo
   );
   return (
     <DebtScreen title="Deudas" testID="pantalla-deudas" right={addButton} onBack={props.onClose}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: margins.pie + 24 }} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing && debts !== null} onRefresh={() => void reload()} />}>
-        {debts === null ? (
-          failed ? <LoadFailed onRetry={() => void reload()} /> : <Loading />
-        ) : debts.length === 0 ? (
-          <NoDebts onNew={() => setCreating(true)} />
-        ) : (
-          <>
-            <Segmentado opciones={SIDES} valor={side} onCambiar={setSide} />
-            {failed ? <Text testID="deudas-sin-conexion" className="mt-3 text-[14px] text-on-surface-variant">Sin conexión: es lo último que se cargó.</Text> : null}
-            <DebtsOfSide debts={debts} side={side} onOpenDebt={props.onOpenDebt} />
-          </>
-        )}
-      </ScrollView>
+      <DebtsBody mine={mine} paddingBottom={margins.pie + 24} onNew={() => setCreating(true)} onOpenDebt={props.onOpenDebt} />
       {creating ? <NewDebtScreen jwt={props.jwt} onCreated={props.onOpenDebt} onClose={() => setCreating(false)} /> : null}
     </DebtScreen>
+  );
+}
+
+/** Under «Nueva deuda», which floats over the end of the list (dp). */
+const ROOM_FOR_BUTTON = 96;
+
+/**
+ * The same debts in the chat list, under the chip «Deudas» (José 10/12: the
+ * menu that hid them «no fue nada intuitivo»). `version` changes when a debt
+ * appears or goes away; payments arrive live.
+ */
+export function DebtsPanel(props: { jwt: string; version: string; onOpenDebt: (debt: Debt) => void }) {
+  const mine = useDebts(props.jwt, props.version);
+  const colors = useColores();
+  const [creating, setCreating] = useState(false);
+  return (
+    <View testID="panel-deudas" className="flex-1">
+      <DebtsBody mine={mine} paddingBottom={ROOM_FOR_BUTTON} onNew={() => setCreating(true)} onOpenDebt={props.onOpenDebt} />
+      {mine.debts?.length ? (
+        <Pressable testID="deudas-nueva-panel" accessibilityRole="button" accessibilityLabel="Nueva deuda" onPress={() => setCreating(true)} className="absolute bottom-5 right-5 h-14 flex-row items-center gap-2 rounded-xl bg-primary px-5 shadow-lg">
+          <Plus size={20} color={colors['on-primary']} />
+          <Text className="text-[15px] font-semibold text-on-primary">Nueva deuda</Text>
+        </Pressable>
+      ) : null}
+      {creating ? <NewDebtScreen jwt={props.jwt} onCreated={(debt) => { setCreating(false); props.onOpenDebt(debt); }} onClose={() => setCreating(false)} /> : null}
+    </View>
   );
 }
 

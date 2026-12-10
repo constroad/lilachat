@@ -147,6 +147,7 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
 - **Shared:** `shared/src/debts.ts` (saldo, próxima cuota, vencida, línea de tiempo, textos y validación; céntimos enteros).
 - **Server:** `debtRoutes.ts` (`/api/debts`), `debtService.ts`, `debtModel.ts`, `debtView.ts`, `debtProofs.ts` (comprobantes = archivos que responden a la tarjeta, o elegidos del chat) y `debtReminder.ts` (el recordatorio mensual sigue a los pagos).
 - **APK:** `app/src/chat/debts/`. **Web:** `web/src/chat/debts/`.
+- **Chip «Deudas»** en la lista personal (APK `BuscadorDeChats.tsx` + `DebtsPanel` de `DebtsScreen.tsx`; web `FiltrosDeLaLista.tsx` + `DebtsPanel.tsx`): deudas con su saldo y «Nueva deuda». No cuentan en «Borradores». Se refresca con cada pago (`suscribirTarjeta`) y al crear o borrar una (`debtChatsOf`).
 - La lista de chats y el detalle mandan `debtId`. Cada movimiento es un mensaje de texto con `ref: {tipo: 'deuda', id}`; su movimiento es el de ese `seq`.
 
 ## 3. Diferencias APK vs web
@@ -169,6 +170,7 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
   - Se generalizó lo de IA Links (mismas rutas, mismo campo, misma vista). Reglas en `shared/src/chatCategories.ts`.
   - En un canal, los admins configuran y los miembros usan.
 
+- **10/12:** chip «Deudas» a la vista; las deudas salen de «Borradores» y el «+» de los chips dice «+ Lista». José creó una lista creyendo que era la deuda.
 - **10/12:** eliminar el chat de una deuda la borra de «Deudas» y apaga su recordatorio; antes quedaba viva y seguía sonando.
 - **10/12:** deudas: el monto ya no pierde el primer dígito al escribir rápido, y lo que queda sigue el orden en que se anotó cada movimiento del día.
 - **10/12:** deudas personales en un chat de notas: cuánto falta, pagos con comprobante y recordatorio.

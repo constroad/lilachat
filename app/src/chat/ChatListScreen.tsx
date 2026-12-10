@@ -2,13 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { BackHandler, Pressable, RefreshControl, Text, View } from 'react-native';
 import { MessageCircle, PenSquare } from 'lucide-react-native';
 import {
-  contarChats,
+  countChats,
+  chatKindFlags,
+  debtChatsOf,
   filtrarChats,
   listIdOf,
   nombreDeContacto,
   ordenarChats,
   separarArchivados,
   busquedaValida,
+  type Debt,
   type FiltroDeChats,
 } from '@lilachat/shared';
 import type { Credential } from '../auth/credentialStore';
@@ -39,6 +42,9 @@ import { agendaPorTelefono, suscribirAgenda } from '../contacts/agendaEnMemoria'
 import { isSpaceChat } from '../spaces/spaceCache';
 import { ReadAllRow } from './ReadAllRow';
 import { askMuteDuration } from './askMuteDuration';
+import { DebtsPanel } from './debts/DebtsScreen';
+import { chatOfDebt } from './debts/debtLabels';
+import { freshChat } from '../contacts/freshChat';
 import { useRenderCost } from '../diagnostico/frameMonitor';
 
 /**
@@ -310,8 +316,7 @@ export function ChatListScreen({
           chat,
           id: chat.id,
           titulo: '',
-          esGrupo: chat.kind === 'group',
-          esBorrador: chat.kind === 'notas',
+          ...chatKindFlags(chat),
           sinLeer: chat.unread,
           marcadoNoLeido: chat.markedUnread === true,
           archivado: chat.archived === true,
@@ -332,8 +337,8 @@ export function ChatListScreen({
     // lista se quedaría con los nombres viejos al llegar la agenda.
   }, [principales, archivados, verArchivados, agenda, filtro, busqueda, myLists.activeChatIds]);
 
-  const cuentas = useMemo(() => contarChats(principales), [principales]);
-  const archivadosSinLeer = useMemo(() => contarChats(archivados)['no-leidos'], [archivados]);
+  const counts = useMemo(() => countChats(principales), [principales]);
+  const unreadArchived = useMemo(() => countChats(archivados)['no-leidos'], [archivados]);
 
   // Sin archivados no hay nada que mirar: se vuelve solo a la principal.
   useEffect(() => {
@@ -341,6 +346,13 @@ export function ChatListScreen({
   }, [verArchivados, archivados.length]);
 
   const hayChats = (chats?.length ?? 0) > 0;
+  const debtsShown = filtro === 'deudas' && !busqueda.trim() && !verArchivados && !selection.selecting;
+  /** One made just now is not in the list yet: it is read again, and the chat opens with the minimum it needs. */
+  const openDebt = (debt: Debt) => {
+    const listed = chats?.find((chat) => chat.id === debt.chatId);
+    if (!listed) void load();
+    onOpenChat(listed ? { ...listed, debtId: debt.id } : freshChat(chatOfDebt(debt, credential.userId)));
+  };
 
   // Atrás deshace lo último, como WhatsApp: la selección, la búsqueda,
   // «Archivados»; recién después sale (lo decide `App`).
@@ -414,10 +426,10 @@ export function ChatListScreen({
       ) : verArchivados ? (
         <CabeceraDeArchivados onVolver={() => setVerArchivados(false)} />
       ) : hayChats ? (
-        <BuscadorDeChats busqueda={busqueda} onBuscar={setBusqueda} filtro={filtro} onFiltrar={setFiltro} cuentas={cuentas} listas={myLists.lists} onNuevaLista={myLists.openNew} onEditarLista={myLists.openEdit} />
+        <BuscadorDeChats busqueda={busqueda} onBuscar={setBusqueda} filtro={filtro} onFiltrar={setFiltro} cuentas={counts} listas={myLists.lists} onNuevaLista={myLists.openNew} onEditarLista={myLists.openEdit} />
       ) : null}
       {/* B9: «Leer todo» over the unread ones, like WhatsApp; the personal list (a space has its own screen). */}
-      {hayChats && !verArchivados && filtro === 'no-leidos' && cuentas['no-leidos'] > 0 ? <ReadAllRow jwt={credential.jwt} workspaceId={null} onDone={() => void load()} /> : null}
+      {hayChats && !verArchivados && filtro === 'no-leidos' && counts['no-leidos'] > 0 ? <ReadAllRow jwt={credential.jwt} workspaceId={null} onDone={() => void load()} /> : null}
 
       {chats === null ? (
         <View className="px-5 pt-4" testID="chats-cargando">
@@ -441,6 +453,8 @@ export function ChatListScreen({
             Cuando alguien te escriba, la conversación aparece aquí.
           </Text>
         </View>
+      ) : debtsShown ? (
+        <DebtsPanel jwt={credential.jwt} version={debtChatsOf(chats)} onOpenDebt={openDebt} />
       ) : (
         <FlashList
           data={ordenados}
@@ -463,6 +477,8 @@ export function ChatListScreen({
                     ? 'No te queda nada sin leer.'
                     : listIdOf(filtro)
                     ? 'Esta lista no tiene chats. Mantén presionado su nombre para agregarlos.'
+                    : filtro === 'borradores'
+                    ? 'No tienes borradores: son chats contigo, con nombre.'
                     : 'Todavía no tienes grupos.'}
               </Text>
             </View>
@@ -472,7 +488,7 @@ export function ChatListScreen({
           ListHeaderComponent={
             !verArchivados && !busqueda.trim() && archivados.length > 0 ? (
               <FilaDeArchivados
-                sinLeer={archivadosSinLeer}
+                sinLeer={unreadArchived}
                 onAbrir={() => {
                   selection.clear();
                   setVerArchivados(true);
@@ -524,7 +540,7 @@ export function ChatListScreen({
 
       {/* FAB de conversación nueva: se esconde en modo selección — ahí el pulgar
           está en la barra de acciones, no creando un chat. */}
-      {selection.selecting ? null : (
+      {selection.selecting || debtsShown ? null : (
       <Pressable
         testID="btn-nuevo-chat"
         onPress={onNewChat}

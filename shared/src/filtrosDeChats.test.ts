@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anyChatUnread, contarChats, filtrarChats, separarArchivados, type ChatFiltrable } from './filtrosDeChats.js';
+import { anyChatUnread, chatKindFlags, countChats, filtrarChats, separarArchivados, type ChatFiltrable } from './filtrosDeChats.js';
 
 const chat = (parcial: Partial<ChatFiltrable> & { titulo: string }): ChatFiltrable => ({
   ultimo: '',
@@ -91,13 +91,13 @@ describe('filtrarChats', () => {
   });
 });
 
-describe('contarChats', () => {
+describe('countChats', () => {
   it('cuenta lo que cada chip muestra al lado', () => {
-    expect(contarChats(chats)).toEqual({ 'no-leidos': 2, grupos: 2, borradores: 0 });
+    expect(countChats(chats)).toEqual({ 'no-leidos': 2, grupos: 2, deudas: 0, borradores: 0 });
   });
 
   it('sin chats, todo en cero', () => {
-    expect(contarChats([])).toEqual({ 'no-leidos': 0, grupos: 0, borradores: 0 });
+    expect(countChats([])).toEqual({ 'no-leidos': 0, grupos: 0, deudas: 0, borradores: 0 });
   });
 });
 
@@ -117,7 +117,19 @@ describe('borradores', () => {
   });
 
   it('se cuentan aparte', () => {
-    expect(contarChats(conBorradores).borradores).toBe(2);
+    expect(countChats(conBorradores).borradores).toBe(2);
+  });
+});
+
+/** José 10/12: «por qué dentro de borradores no aparece…»: a debt has its own chip. */
+describe('deudas', () => {
+  const debt = { ...chat({ titulo: 'Deuda con Carin' }), ...chatKindFlags({ kind: 'notas', debtId: 'd1' }) };
+  const notes = { ...chat({ titulo: 'Ideas' }), ...chatKindFlags({ kind: 'notas' }) };
+
+  it('a debt shows in «Deudas» and not in «Borradores»', () => {
+    expect(titulos(filtrarChats({ chats: [debt, notes], filtro: 'deudas', texto: '' }))).toEqual(['Deuda con Carin']);
+    expect(titulos(filtrarChats({ chats: [debt, notes], filtro: 'borradores', texto: '' }))).toEqual(['Ideas']);
+    expect(countChats([debt, notes])).toMatchObject({ deudas: 1, borradores: 1 });
   });
 });
 
@@ -146,7 +158,7 @@ describe('archivados y marcados como no leídos', () => {
     const chats = [{ ...base, titulo: 'marcado', marcadoNoLeido: true }, { ...base, titulo: 'leido' }];
 
     expect(filtrarChats({ chats, filtro: 'no-leidos', texto: '' }).map((chat) => chat.titulo)).toEqual(['marcado']);
-    expect(contarChats(chats)['no-leidos']).toBe(1);
+    expect(countChats(chats)['no-leidos']).toBe(1);
   });
 });
 

@@ -177,6 +177,7 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 
 ## 4. Historia reciente (16/10 → 03/12)
 
+- **10/12:** la lista personal tiene el chip «Deudas» antes de «Borradores», y el botón de listas dice «+ Lista». Detalle en `chat-notas.md`.
 - **10/12:** los montos y la cuota de una deuda se seleccionan una sola vez al enfocar (`app/src/chat/debts/useOverwrite.ts`); ningún dígito se pierde al escribir rápido. Eliminar un chat dice qué se borra según sea deuda, notas o conversación (`deleteChatsPrompt.ts`, `MenuDeChat.tsx`). Detalle en `chat-notas.md`.
 - **10/12:** José (grabación, web): al subir despacio desde el final, la lista volvía sola abajo, en chats, grupos y canales. Causa: `sigueEnElFinal` daba por «pegada al final» toda posición a menos de 160 px, y al medirse las filas que entran por arriba cambiaba el alto y `useFollowTheEnd` bajaba. Ahora decide el gesto (`web/src/chat/listFollow.ts`): subir suelta la lista en el acto; bajar cerca del final o llegar a él la pega. `ListaDeMensajes.test.tsx` repite la grabación.
 - **10/12 (APK):** la lista principal no rebota al subir (medido en el emulador: 0 px en 13 arrastres). La del hilo sí bajaba al final con cualquier cambio de alto: ahora usa su propia regla, `threadListEnd.ts` (ver `chat-hilos.md`). Abrir un hilo ya no deja el foco en el compositor del chat.

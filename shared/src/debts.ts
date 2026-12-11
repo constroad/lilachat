@@ -11,8 +11,12 @@ export type DebtMovementKind = 'loan' | 'payment';
 /** A file of the chat that proves a movement: a message of the debt's chat, by seq. */
 export type DebtProof = { seq: number; kind: 'image' | 'video' | 'file'; name: string; url: string; thumbUrl?: string };
 export type DebtMovement = { id: string; kind: DebtMovementKind; cents: number; day: string; note?: string; /** Its card in the chat. */ seq?: number; proofs?: DebtProof[] };
-/** How it is given back: a monthly amount on a day of the month (1–31, the last one in short months). */
-export type DebtPlan = { monthlyCents: number; dueDay: number };
+/**
+ * How it is given back: a monthly amount on a day of the month (1–31, the last
+ * one in short months). `firstMonth` («2027-01») is the month of the first
+ * instalment when the person chose it; without it, the month after the loan.
+ */
+export type DebtPlan = { monthlyCents: number; dueDay: number; firstMonth?: string };
 export type Debt = { id: string; chatId: string; person: string; direction: DebtDirection; currency: DebtCurrency; plan?: DebtPlan; /** It rings on the due day. */ remind: boolean; movements: DebtMovement[] };
 export type DebtDue = { day: string; cents: number; overdue: boolean };
 export type DebtSummary = { lentCents: number; paidCents: number; leftCents: number; percent: number; settled: boolean; nextDue?: DebtDue; /** The day of the last instalment at this pace. */ endsOn?: string };
@@ -27,9 +31,12 @@ export const MAX_DEBT_MOVEMENTS = 600;
 export const MAX_DEBT_PROOFS = 10;
 /** Every reminder of a debt rings at 9:00 in Lima. */
 const RING_UTC_HOUR = 14;
+/** A hundred years late is still found. */
+const MAX_RING_MONTHS = 1200;
 const SYMBOL: Record<DebtCurrency, string> = { PEN: 'S/', USD: 'US$' };
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
 const DAY_SHAPE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MONTH_LETTERS = 'YYYY-MM'.length;
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
@@ -77,18 +84,24 @@ export const compareDebtDays = (a: string, b: string): number => (a < b ? -1 : a
 /** «jul 2027». */
 export const debtMonthLabel = (day: string): string => `${MONTHS[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 
-/** The plan's n-th instalment day: the first due day strictly after the loan is n = 1. */
-function dueDayAt(start: string, dueDay: number, n: number): string {
-  const [year, month, date] = start.split('-').map(Number) as [number, number, number];
-  const inMonth = (offset: number) => {
-    const total = year * 12 + (month - 1) + offset;
-    const y = Math.floor(total / 12);
-    const m = total % 12;
-    return { y, m, d: Math.min(dueDay, daysIn(y, m)) };
-  };
-  const first = inMonth(0).d > date ? 0 : 1;
-  const { y, m, d } = inMonth(first + n - 1);
-  return `${y}-${twoDigits(m + 1)}-${twoDigits(d)}`;
+/** The due day `months` after the month of `day` (a day or «YYYY-MM»). */
+function dueDayIn(day: string, dueDay: number, months: number): string {
+  const total = Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1 + months;
+  const [year, month] = [Math.floor(total / 12), total % 12];
+  return `${year}-${twoDigits(month + 1)}-${twoDigits(Math.min(dueDay, daysIn(year, month)))}`;
+}
+
+/** «2027-01-05» → «2027-01». */
+export const debtMonthOf = (day: string): string => day.slice(0, MONTH_LETTERS);
+
+/**
+ * The day of the first instalment: in the chosen month, or in the one after the
+ * loan. José 11/12: a loan of 3 Dec paid each 5th was «overdue» two days later.
+ * A chosen month that ends up before the loan no longer counts.
+ */
+export function debtFirstDue(plan: Pick<DebtPlan, 'dueDay' | 'firstMonth'>, loanDay: string): string {
+  const chosen = plan.firstMonth ? dueDayIn(plan.firstMonth, plan.dueDay, 0) : '';
+  return chosen >= loanDay ? chosen : dueDayIn(loanDay, plan.dueDay, 1);
 }
 
 const sumOf = (movements: readonly DebtMovement[], kind: DebtMovementKind) => movements.reduce((sum, one) => (one.kind === kind ? sum + one.cents : sum), 0);
@@ -107,11 +120,12 @@ export function debtSummary(debt: Pick<Debt, 'movements' | 'plan'>, today: strin
   const { monthlyCents, dueDay } = debt.plan;
   // What was paid covers the oldest instalments first: paying early moves the next one, paying half leaves the other half.
   const covered = Math.floor(paidCents / monthlyCents);
-  const day = dueDayAt(start, dueDay, covered + 1);
+  const first = debtFirstDue(debt.plan, start);
+  const day = dueDayIn(first, dueDay, covered);
   return {
     ...base,
     nextDue: { day, cents: Math.min(leftCents, monthlyCents - (paidCents % monthlyCents)), overdue: day < today },
-    endsOn: dueDayAt(start, dueDay, Math.ceil(lentCents / monthlyCents)),
+    endsOn: dueDayIn(first, dueDay, Math.ceil(lentCents / monthlyCents) - 1),
   };
 }
 
@@ -186,18 +200,18 @@ export function checkDebtRemoval(movements: readonly DebtMovement[], id: string)
 export function checkDebtPlan(plan: DebtPlan): DebtCheck {
   if (!Number.isSafeInteger(plan.monthlyCents) || plan.monthlyCents <= 0 || plan.monthlyCents > MAX_DEBT_CENTS) return { ok: false, message: 'Escribe la cuota de cada mes.' };
   if (!Number.isInteger(plan.dueDay) || plan.dueDay < 1 || plan.dueDay > 31) return { ok: false, message: 'Elige un día del 1 al 31.' };
+  if (plan.firstMonth !== undefined && !isDebtDay(`${plan.firstMonth}-01`)) return { ok: false, message: 'Elige la fecha de la primera cuota.' };
   return { ok: true };
 }
 
 /** When the reminder rings next: the pending instalment, or the plan's next day when that one already passed. `null`: it does not ring. */
 export function debtRingAt(debt: Pick<Debt, 'movements' | 'plan' | 'remind'>, now: Date, today: string): Date | null {
-  const start = firstLoanDay(debt.movements);
   const next = debtSummary(debt, today).nextDue;
-  if (!debt.remind || !debt.plan || !next || !start) return null;
+  if (!debt.remind || !debt.plan || !next) return null;
   const ringOf = (day: string) => new Date(`${day}T${twoDigits(RING_UTC_HOUR)}:00:00.000Z`);
-  for (let day = next.day, tries = 0; tries <= 1200; tries += 1) {
-    if (ringOf(day) > now) return ringOf(day);
-    day = dueDayAt(day, debt.plan.dueDay, 1);
+  for (let months = 0; months <= MAX_RING_MONTHS; months += 1) {
+    const ring = ringOf(dueDayIn(next.day, debt.plan.dueDay, months));
+    if (ring > now) return ring;
   }
   return null;
 }

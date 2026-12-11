@@ -12,7 +12,7 @@ export const debtRowOf = (debt: DebtRecord): Debt => ({
   person: debt.person,
   direction: debt.direction,
   currency: debt.currency,
-  ...(debt.plan ? { plan: { monthlyCents: debt.plan.monthlyCents, dueDay: debt.plan.dueDay } } : {}),
+  ...(debt.plan ? { plan: { monthlyCents: debt.plan.monthlyCents, dueDay: debt.plan.dueDay, ...(debt.plan.firstMonth ? { firstMonth: debt.plan.firstMonth } : {}) } } : {}),
   remind: debt.remind,
   movements: movementsOf(debt),
 });

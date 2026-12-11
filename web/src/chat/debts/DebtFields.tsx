@@ -44,8 +44,8 @@ export function AmountField(props: { label: string; value: string; currency: Deb
   );
 }
 
-/** «Fecha … Hoy, 10 dic»: the browser's own calendar behind the row. */
-export function DayField(props: { label: string; value: string; today: string; onChange: (day: string) => void }) {
+/** «Fecha … Hoy, 10 dic»: the browser's own calendar behind the row, from `min` on (a typed day before it is not taken). */
+export function DayField(props: { label: string; value: string; today: string; min?: string; testId?: string; onChange: (day: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const open = () => {
     try {
@@ -60,7 +60,7 @@ export function DayField(props: { label: string; value: string; today: string; o
       <span className="flex-1 font-medium text-on-surface-variant">{props.label}</span>
       <span className="font-semibold">{dayFieldLabel(props.value, props.today)}</span>
       <CalendarDays size={18} className="shrink-0 text-on-surface-variant" />
-      <input ref={input} type="date" data-testid="fecha-deuda" aria-label={props.label} value={props.value} onClick={open} onChange={(event) => props.onChange(event.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+      <input ref={input} type="date" data-testid={props.testId ?? 'fecha-deuda'} aria-label={props.label} value={props.value} min={props.min} onClick={open} onChange={(event) => (props.min === undefined || event.target.value >= props.min) && props.onChange(event.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
     </div>
   );
 }

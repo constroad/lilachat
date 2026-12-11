@@ -53,7 +53,7 @@ export function dateOfDay(day: string): Date {
   return new Date(year, month - 1, date, NOON);
 }
 export const dayOfDate = (date: Date): string => `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
-export const dayChoiceLabel = (day: string, today: string): string => (day === today ? `Hoy, ${debtDayLabel(day, today)}` : debtDayLabel(day, today));
+export const dayChoiceLabel = (day: string, today: string): string => (!day ? 'Elige la fecha' : day === today ? `Hoy, ${debtDayLabel(day, today)}` : debtDayLabel(day, today));
 
 /** Of the debt a write answered, the movement this sheet wrote: its card's `seq` is where the proofs go. */
 export const createdMovement = (debt: Pick<Debt, 'movements'>, known: ReadonlySet<string>, draft: MovementDraft): DebtMovement | undefined =>

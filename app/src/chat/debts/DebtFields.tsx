@@ -54,8 +54,8 @@ export function AmountField(props: { value: string; currency: DebtCurrency; test
   );
 }
 
-/** «Fecha · Hoy, 10 dic»: opens the phone's own calendar. */
-export function DayRow(props: { label: string; day: string; today: string; testID: string; onChange: (day: string) => void }) {
+/** «Fecha · Hoy, 10 dic»: opens the phone's own calendar, from `min` on. */
+export function DayRow(props: { label: string; day: string; today: string; min?: string; testID: string; onChange: (day: string) => void }) {
   const colors = useColores();
   const [picking, setPicking] = useState(false);
   const onPicked = (event: DateTimePickerEvent, chosen?: Date) => {
@@ -69,7 +69,7 @@ export function DayRow(props: { label: string; day: string; today: string; testI
         <Text className="min-w-0 flex-1 text-right text-[15px] font-semibold text-on-surface" numberOfLines={1}>{dayChoiceLabel(props.day, props.today)}</Text>
         <Calendar size={20} color={colors['on-surface-variant']} />
       </Pressable>
-      {picking ? <DateTimePicker value={dateOfDay(props.day)} mode="date" onChange={onPicked} /> : null}
+      {picking ? <DateTimePicker value={dateOfDay(props.day || props.today)} minimumDate={props.min ? dateOfDay(props.min) : undefined} mode="date" onChange={onPicked} /> : null}
     </>
   );
 }

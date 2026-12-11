@@ -7,9 +7,10 @@ import { receiveDebt } from './debtStore';
 import { updateDebt } from './debtsApi';
 import { checkDraft, draftOf, PlanFields, planOf } from './PlanFields';
 
-/** «Cambiar» in «Movimientos»: the instalment, its day and whether it rings. */
+/** The instalment, its day, the first one and whether it rings: from the next payment of the summary, or «Cambiar» in «Movimientos». */
 export function PlanDialog({ debt, jwt, onClose, onSaved }: { debt: Debt; jwt: string; onClose: () => void; onSaved: () => void }) {
-  const [draft, setDraft] = useState(() => draftOf(debt.plan, debt.remind, debt.movements[0]?.day ?? todayKey()));
+  const loanDay = debt.movements.filter((one) => one.kind === 'loan').map((one) => one.day).sort()[0] ?? todayKey();
+  const [draft, setDraft] = useState(() => draftOf(debt.plan, debt.remind, loanDay));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const save = async () => {
@@ -32,9 +33,9 @@ export function PlanDialog({ debt, jwt, onClose, onSaved }: { debt: Debt; jwt: s
     </>
   );
   return (
-    <DebtDialog title="Recordatorio" subtitle={debt.person} onClose={onClose} footer={footer}>
+    <DebtDialog title="Cuota y recordatorio" subtitle={debt.person} onClose={onClose} footer={footer}>
       <form data-testid="form-cuota" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-        <PlanFields draft={draft} currency={debt.currency} direction={debt.direction} movements={debt.movements} onChange={(next) => { setDraft(next); setError(''); }} />
+        <PlanFields draft={draft} currency={debt.currency} direction={debt.direction} movements={debt.movements} loanDay={loanDay} onChange={(next) => { setDraft(next); setError(''); }} />
         <button type="submit" hidden tabIndex={-1} aria-hidden />
       </form>
     </DebtDialog>

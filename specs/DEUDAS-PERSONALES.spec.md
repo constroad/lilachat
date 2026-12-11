@@ -18,6 +18,9 @@ El chat se llama «Deuda con Luis» o «Me debe Luis», nunca «Luis» a secas, 
 
 - Dinero en céntimos enteros. Días «AAAA-MM-DD», nunca `Date`. «Hoy» es el día de Lima (`limaDayKey`).
 - Movimientos: `loan` (me prestó, o me prestó más) y `payment`. Falta = préstamos − pagos. Un pago no puede pasar de lo que falta.
+- **Primera cuota** (`debtFirstDue`): el mes siguiente al préstamo, o el que la persona elija (`plan.firstMonth`, «2027-01»). José, 11/12:
+  un préstamo del 3 dic con cuota los días 5 salía «Venció el 5 dic» y no había dónde cambiarlo. Elegir la fecha cambia también el día de
+  cada mes. Un mes elegido que queda antes del préstamo no cuenta. Una app anterior manda el plan sin `firstMonth`: se conserva el guardado.
 - Plan opcional: cuota y día del mes (31 cae en el último día). Lo pagado cubre primero las cuotas más viejas: pagar antes
   mueve la próxima cuota, y pagar la mitad deja la otra mitad. «Venció» = la próxima cuota es de un día que ya pasó.
 - Dos sentidos: `owe` («Debo») y `owed` («Me deben»). Soles y dólares nunca se suman entre sí.
@@ -32,7 +35,7 @@ El chat se llama «Deuda con Luis» o «Me debe Luis», nunca «Luis» a secas, 
 | --- | --- |
 | `GET /` | Mis deudas, sin archivos. Solo las que conservan su chat. |
 | `GET /:id` | Una, con los comprobantes de cada movimiento. |
-| `POST /` `{clientKey, person, direction, currency, cents, day, note?, plan?: {monthlyCents, dueDay}, remind}` | Crea el chat, la deuda, la tarjeta del préstamo y el recordatorio. |
+| `POST /` `{clientKey, person, direction, currency, cents, day, note?, plan?: {monthlyCents, dueDay, firstMonth?}, remind}` | Crea el chat, la deuda, la tarjeta del préstamo y el recordatorio. |
 | `PATCH /:id` `{person?, plan? (null lo quita), remind?}` | Cambia el nombre (y el del chat), el plan o el recordatorio. |
 | `POST /:id/movements` `{clientKey, kind, cents, day, note?, proofSeqs?}` | Escribe un movimiento y publica su tarjeta. |
 | `PATCH` y `DELETE /:id/movements/:movementId` | Corrige `{cents, day, note}` o borra. |
@@ -42,6 +45,7 @@ El chat se llama «Deuda con Luis» o «Me debe Luis», nunca «Luis» a secas, 
 - La lista de chats y el detalle traen `debtId` en el chat de una deuda.
 - **Tarjeta en el chat:** un mensaje `kind: 'text'` con `ref: {tipo: 'deuda', id: debtId}`; su movimiento es el que tiene
   `seq` igual al del mensaje. Si no hay ninguno, el movimiento se borró.
+- El texto de las tarjetas ya enviadas se reescribe al renombrar o corregir un monto (`refreshCardTexts`): lo muestran las citas, la lista y la búsqueda.
 - **Comprobantes:** los archivos que RESPONDEN a la tarjeta (`replyToSeq`), más los elegidos del chat (`proofSeqs`). La foto
   sale por la cola de archivos de siempre, así que aguanta sin señal.
 - **En vivo:** `ref.changed {tipo: 'deuda', id}` con cada cambio y con cada comprobante nuevo.
@@ -51,8 +55,9 @@ El chat se llama «Deuda con Luis» o «Me debe Luis», nunca «Luis» a secas, 
 ## 4. Pantallas (Stitch `du-01` a `du-05`, ver `design/stitch/INVENTARIO.md`)
 
 1. **du-01 Deudas:** «Debo / Me deben», total por moneda, una tarjeta por deuda con su avance y próxima cuota o «Venció», y «Pagadas».
-2. **du-02 Nueva deuda:** me prestaron / yo presté, quién, cuánto, cuándo, cuota y día, recordatorio, comprobante. Nota «Solo tú ves esta deuda».
-3. **du-03 Chat de la deuda:** tarjeta fija con lo que falta, avance, próxima cuota, «Registrar pago» y «Ver movimientos». Se pliega a una
+2. **du-02 Nueva deuda:** me prestaron / yo presté, quién, cuánto, cuándo, cuota, día y primera cuota, recordatorio, comprobante. Nota «Solo tú ves esta deuda».
+3. **du-03 Chat de la deuda:** tarjeta fija con lo que falta, avance, próxima cuota, «Registrar pago» y «Ver movimientos». Tocar la próxima cuota (lápiz)
+   abre «Cuota y recordatorio», con «Primera cuota». Se pliega a una
    fila con el teclado abierto o con su flecha. Debajo, el chat de siempre con una tarjeta por movimiento.
 4. **du-04 Registrar pago:** monto grande (parte con lo que falta de la cuota), «Cuota» / «Todo», fecha, comprobante, nota y «Después de este pago te faltan…».
 5. **du-05 Movimientos:** tres cifras, lista con saldo, corregir o borrar, «Me prestó más», «Copiar resumen», compartir y el recordatorio.

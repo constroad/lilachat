@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { Bell, CheckCircle2, ChevronDown, ChevronUp, TriangleAlert } from 'lucide-react';
+import { Bell, CheckCircle2, ChevronDown, ChevronUp, Pencil, TriangleAlert } from 'lucide-react';
 import { debtDayLabel, debtLeftLabel, debtMoney, debtSummary, type Debt, type DebtSummary } from '@lilachat/shared';
 import { useCardFold } from './debtCardFold';
 import type { DebtState } from './debtStore';
 import { todayKey } from './debtFormat';
 import { CARD, DebtProgress, KICKER, PRIMARY_BUTTON, THIN_BUTTON } from './DebtParts';
 
-type Actions = { onPay: () => void; onMovements: () => void };
+type Actions = { onPay: () => void; onMovements: () => void; /** The next payment was touched: its amount and its dates are changed there. */ onPlan: () => void };
 
 /** One row: what is left (or that it is paid) and the chevron that opens the card. */
 function FoldedRow({ debt, summary, testId, onOpen }: { debt: Debt; summary: DebtSummary; testId: string; onOpen: () => void }) {
@@ -36,20 +36,21 @@ function Headline({ debt, summary }: { debt: Debt; summary: DebtSummary }) {
   );
 }
 
-function NextDue({ debt, summary }: { debt: Debt; summary: DebtSummary }) {
+function NextDue({ debt, summary, onPlan }: { debt: Debt; summary: DebtSummary; onPlan: () => void }) {
   const due = summary.nextDue;
   if (!due) return null;
   const day = debtDayLabel(due.day, todayKey());
   const Icon = due.overdue ? TriangleAlert : Bell;
   return (
-    <p data-testid="deuda-proximo" className={`flex items-center gap-2 border-t border-outline/20 py-2.5 text-[14px] font-medium tabular-nums lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mr-9 lg:self-start lg:rounded-lg lg:border-0 lg:bg-background lg:px-3 lg:py-1.5 lg:text-[12px] ${due.overdue ? 'text-warning' : ''}`}>
+    <button type="button" data-testid="deuda-proximo" title="Cambiar la cuota y sus fechas" onClick={onPlan} className={`flex min-h-[44px] w-full items-center gap-2 border-t border-outline/20 py-2.5 text-left text-[14px] hover:text-primary lg:w-auto font-medium tabular-nums lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mr-9 lg:self-start lg:rounded-lg lg:border-0 lg:bg-background lg:px-3 lg:py-1.5 lg:text-[12px] ${due.overdue ? 'text-warning' : ''}`}>
       <Icon size={18} className={`shrink-0 ${due.overdue ? '' : 'text-on-surface-variant'}`} />
       {due.overdue ? `Venció el ${day}` : `Próximo: ${day}`} · {debtMoney(due.cents, debt.currency)}
-    </p>
+      <Pencil size={16} className="ml-auto shrink-0 text-primary" />
+    </button>
   );
 }
 
-function OpenCard({ debt, summary, onFold, onPay, onMovements }: Actions & { debt: Debt; summary: DebtSummary; onFold: () => void }) {
+function OpenCard({ debt, summary, onFold, onPay, onMovements, onPlan }: Actions & { debt: Debt; summary: DebtSummary; onFold: () => void }) {
   return (
     <div data-testid="tarjeta-resumen-deuda" className={`${CARD} relative p-4 shadow-sm`}>
       {/* The whole corner folds the card: a finger does not have to hit the arrow. */}
@@ -64,7 +65,7 @@ function OpenCard({ debt, summary, onFold, onPay, onMovements }: Actions & { deb
           <DebtProgress percent={summary.percent} />
           <p className="text-[12px] font-semibold tabular-nums text-primary">{summary.percent} % pagado</p>
         </div>
-        <NextDue debt={debt} summary={summary} />
+        <NextDue debt={debt} summary={summary} onPlan={onPlan} />
         <div className={`grid gap-2.5 lg:col-span-2 lg:mt-1 lg:flex lg:[&>button]:w-auto lg:[&>button]:px-6 ${summary.settled ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {summary.settled ? null : <button type="button" data-testid="btn-registrar-pago" onClick={onPay} className={PRIMARY_BUTTON}>Registrar pago</button>}
           <button type="button" data-testid="btn-ver-movimientos" onClick={onMovements} className={THIN_BUTTON}>Ver movimientos</button>
@@ -79,7 +80,7 @@ function OpenCard({ debt, summary, onFold, onPay, onMovements }: Actions & { deb
  * It folds to one row with its chevron, remembered per chat, and on its own
  * while the phone's keyboard is open (`index.css`).
  */
-export function DebtSummaryCard({ chatId, state, onRetry, onPay, onMovements }: Actions & { chatId: string; state: DebtState; onRetry: () => void }) {
+export function DebtSummaryCard({ chatId, state, onRetry, onPay, onMovements, onPlan }: Actions & { chatId: string; state: DebtState; onRetry: () => void }) {
   const [folded, setFolded] = useCardFold(chatId);
   const { debt } = state;
   if (state.status === 'gone') return null;
@@ -103,7 +104,7 @@ export function DebtSummaryCard({ chatId, state, onRetry, onPay, onMovements }: 
   const stopWriting = () => document.activeElement instanceof HTMLElement && document.activeElement.blur();
   return (
     <Band>
-      <div className="debt-summary-chosen"><OpenCard debt={debt} summary={summary} onFold={() => setFolded(true)} onPay={onPay} onMovements={onMovements} /></div>
+      <div className="debt-summary-chosen"><OpenCard debt={debt} summary={summary} onFold={() => setFolded(true)} onPay={onPay} onMovements={onMovements} onPlan={onPlan} /></div>
       <div className="debt-summary-row-typing"><FoldedRow debt={debt} summary={summary} testId="deuda-fila-al-escribir" onOpen={stopWriting} /></div>
     </Band>
   );

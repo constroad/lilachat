@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { checkDebtPlan, parseDebtMoney, type DebtPlan } from '@lilachat/shared';
+import { checkDebtPlan, debtMonthOf, parseDebtMoney, type DebtPlan } from '@lilachat/shared';
 import { amountText } from './debtForm';
 import { planOfDraft, type PlanDraft } from './debtLabels';
 
@@ -10,8 +10,14 @@ export function usePlanForm(initial: { plan?: DebtPlan; remind: boolean; monthly
   const [monthly, setMonthly] = useState(initial.monthly);
   const [amount, setAmount] = useState(initial.plan ? amountText(initial.plan.monthlyCents) : '');
   const [dueDay, setDueDay] = useState(String(initial.plan?.dueDay ?? DEFAULT_DUE_DAY));
+  const [firstMonth, setFirstMonth] = useState(initial.plan?.firstMonth);
   const [remind, setRemind] = useState(initial.remind);
-  const draft: PlanDraft = { monthlyCents: parseDebtMoney(amount), dueDay: dueDay ? Number(dueDay) : null };
+  const draft: PlanDraft = { monthlyCents: parseDebtMoney(amount), dueDay: dueDay ? Number(dueDay) : null, ...(firstMonth ? { firstMonth } : {}) };
+  /** The first instalment, chosen in the calendar: its day is the one of every month. */
+  const setFirstDay = (day: string) => {
+    setDueDay(String(Number(day.slice(-2))));
+    setFirstMonth(debtMonthOf(day));
+  };
   const settleAmount = () => {
     if (draft.monthlyCents) setAmount(amountText(draft.monthlyCents));
   };
@@ -22,7 +28,7 @@ export function usePlanForm(initial: { plan?: DebtPlan; remind: boolean; monthly
     const checked = checkDebtPlan(plan);
     return checked.ok ? { plan } : { problem: checked.message };
   };
-  return { monthly, setMonthly, amount, setAmount, settleAmount, dueDay, setDueDay, remind, setRemind, draft, check };
+  return { monthly, setMonthly, amount, setAmount, settleAmount, dueDay, setDueDay, setFirstDay, remind, setRemind, draft, check };
 }
 
 export type PlanForm = ReturnType<typeof usePlanForm>;

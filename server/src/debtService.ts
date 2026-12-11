@@ -1,13 +1,13 @@
 import { Types } from 'mongoose';
 import { checkDebtMovement, checkDebtPlan, checkDebtRemoval, debtChatName, debtMovementText, debtPersonName, MAX_DEBT_PERSON, MAX_DEBT_PROOFS, normalizarNombreDeGrupo, type Debt, type DebtCurrency, type DebtDirection, type DebtMovementKind, type DebtPlan } from '@lilachat/shared';
-import { ChatModel } from './chatModels.js';
+import { ChatModel, MessageModel } from './chatModels.js';
 import { DebtModel, type DebtMovementEntry, type DebtRecord } from './debtModel.js';
 import { filesAmong } from './debtProofs.js';
 import { syncDebtReminder } from './debtReminder.js';
 import { debtRowOf, debtViewOf, movementsOf } from './debtView.js';
 import { publicarEnElChat } from './publicarEnElChat.js';
 import { avisarCambioDeTarjeta } from './avisoDeTarjeta.js';
-import { avisarCambioDeChat } from './socket.js';
+import { avisarCambioDeChat, notifyEdited } from './reparto.js';
 
 /** A debt is mine alone: someone else's is simply not there (404). */
 export type DebtResult = { ok: true; debt: Debt } | { ok: false; status: 400 | 404 | 409; message: string };
@@ -47,6 +47,20 @@ async function ensureCard(debt: DebtRecord, movement: DebtMovementEntry): Promis
   await DebtModel.updateOne({ _id: debt._id, 'movements._id': movement._id }, { $set: { 'movements.$.seq': seq } });
 }
 
+/**
+ * The text of the cards already sent, after a rename or a corrected amount: a
+ * quote, the chat list and the search show it (José 11/12: the chat said «Carin»
+ * and the quote of the receipt still «Deuda carin te prestó»).
+ */
+async function refreshCardTexts(debt: DebtRecord): Promise<void> {
+  const textBySeq = new Map(debt.movements.flatMap((one) => (one.seq ? [[one.seq, debtMovementText(debt, one)] as const] : [])));
+  const cards = await MessageModel.find({ chatId: debt.chatId, seq: { $in: [...textBySeq.keys()] }, deletedAt: null }).select('seq body').lean();
+  const stale = cards.filter((card) => card.body !== textBySeq.get(card.seq));
+  if (!stale.length) return;
+  await MessageModel.bulkWrite(stale.map((card) => ({ updateOne: { filter: { _id: card._id }, update: { $set: { body: textBySeq.get(card.seq) } } } })));
+  for (const card of stale) notifyEdited([String(debt.ownerId)], { chatId: String(debt.chatId), seq: card.seq, body: textBySeq.get(card.seq) });
+}
+
 /** After a change: its card, its reminder and my other devices. What fails is logged; the movement is already saved. */
 async function settle(userId: Types.ObjectId, id: Types.ObjectId): Promise<DebtResult> {
   const debt = await DebtModel.findById(id).lean<DebtRecord | null>();
@@ -54,6 +68,7 @@ async function settle(userId: Types.ObjectId, id: Types.ObjectId): Promise<DebtR
   try {
     // One at a time on purpose: the cards go in the chat in order, and only the new movement still lacks its own.
     for (const movement of debt.movements.filter((one) => !one.seq)) await ensureCard(debt, movement); // gates-allow: n+1 at most one movement has no card yet
+    await refreshCardTexts(debt);
     await syncDebtReminder(debt);
   } catch (error) {
     console.error('[debts] saved, but its card or reminder failed:', error instanceof Error ? error.message : error);
@@ -105,7 +120,8 @@ export async function updateDebt(userId: Types.ObjectId, id: string, change: { p
   const person = change.person === undefined ? debt.person : debtPersonName(change.person);
   const problem = personProblem(person);
   if (problem) return bad(problem);
-  const plan = change.plan === undefined ? debt.plan : (change.plan ?? undefined);
+  // An app from before the chosen month sends a plan without it: what was chosen stays.
+  const plan = change.plan ? { ...(debt.plan?.firstMonth ? { firstMonth: debt.plan.firstMonth } : {}), ...change.plan } : change.plan === undefined ? debt.plan : undefined;
   const checked = plan ? checkDebtPlan(plan) : null;
   if (checked && !checked.ok) return bad(checked.message);
   const remind = Boolean(plan) && (change.remind ?? debt.remind);

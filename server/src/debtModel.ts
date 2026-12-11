@@ -45,7 +45,7 @@ const debtSchema = new Schema<DebtRecord>(
     person: { type: String, required: true, trim: true },
     direction: { type: String, enum: ['owe', 'owed'], required: true },
     currency: { type: String, enum: ['PEN', 'USD'], required: true },
-    plan: { type: new Schema({ monthlyCents: { type: Number, required: true }, dueDay: { type: Number, required: true } }, { _id: false }), default: undefined },
+    plan: { type: new Schema({ monthlyCents: { type: Number, required: true }, dueDay: { type: Number, required: true }, firstMonth: { type: String } }, { _id: false }), default: undefined },
     remind: { type: Boolean, default: false },
     reminderId: { type: Schema.Types.ObjectId },
     deletedAt: { type: Date },

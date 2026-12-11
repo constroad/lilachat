@@ -197,6 +197,23 @@ describe('its dialogs', () => {
     await waitFor(() => expect(calls.at(-1)).toMatchObject({ url: '/api/debts/d1', method: 'PATCH', body: { plan: { monthlyCents: 60_000, dueDay: 15 }, remind: false } }));
   });
 
+  it('the next payment of the summary opens its dates: the first instalment moves the day of every month (José 11/12)', async () => {
+    served = debtOf({ plan: { monthlyCents: 60_000, dueDay: 5 }, movements: [{ id: 'm1', kind: 'loan', cents: 600_000, day: '2026-12-03', seq: 1 }] });
+    render(<DebtChat />);
+    expect(await screen.findByTestId('deuda-proximo')).toHaveTextContent('Próximo: 5 ene 2027');
+    await userEvent.click(screen.getByTestId('deuda-proximo'));
+    const first = screen.getByTestId('primera-cuota');
+    expect(first).toHaveValue('2027-01-05');
+    fireEvent.change(first, { target: { value: '2026-12-01' } });
+    expect(first).toHaveValue('2027-01-05');
+    fireEvent.change(first, { target: { value: '2027-02-10' } });
+    expect(screen.getByTestId('dia-cuota')).toHaveValue('10');
+    await userEvent.click(screen.getByTestId('btn-guardar-cuota'));
+    await waitFor(() => expect(calls.at(-1)).toMatchObject({ method: 'PATCH', body: { plan: { monthlyCents: 60_000, dueDay: 10, firstMonth: '2027-02' }, remind: true } }));
+    await waitFor(() => expect(screen.queryByTestId('form-cuota')).toBeNull());
+    expect(screen.queryByTestId('lista-movimientos')).toBeNull();
+  });
+
   it('«Me prestó más» writes a loan, and the summary is copied as text', async () => {
     render(<DebtChat />);
     await userEvent.click(await screen.findByTestId('btn-ver-movimientos'));

@@ -7,6 +7,7 @@ import { DebtMovementsScreen } from './DebtMovementsScreen';
 import { DebtSummaryCard } from './DebtSummaryCard';
 import { MovementSheet } from './MovementSheet';
 import type { PickedMessage } from './ProofField';
+import { ReminderSheet } from './ReminderSheet';
 import { useDebt } from './useDebt';
 
 type Params = { debtId?: string; jwt: string; /** The messages chosen with a long press. */ selected: readonly ChatMessage[]; clearSelection: () => void };
@@ -36,7 +37,7 @@ function SummaryPending({ failed, onRetry }: { failed: boolean; onRetry: () => v
  */
 export function useDebtChat({ debtId, jwt, selected, clearSelection }: Params): DebtChat {
   const { debt, failed, retry } = useDebt(debtId, jwt);
-  const [open, setOpen] = useState<{ picked: readonly PickedMessage[] } | 'movements' | null>(null);
+  const [open, setOpen] = useState<{ picked: readonly PickedMessage[] } | 'movements' | 'plan' | null>(null);
   if (!debt) return { card: debtId && debt === undefined ? <SummaryPending failed={failed} onRetry={retry} /> : null, screens: null };
   const asPayment = selected.length > 0 && selected.every(canBeProof);
   const pay = () => {
@@ -46,7 +47,7 @@ export function useDebtChat({ debtId, jwt, selected, clearSelection }: Params): 
   const close = () => setOpen(null);
   return {
     person: debt.person,
-    card: <DebtSummaryCard debt={debt} asPayment={asPayment} onPay={pay} onMovements={() => setOpen('movements')} />,
-    screens: open === 'movements' ? <DebtMovementsScreen debt={debt} jwt={jwt} onClose={close} /> : open ? <MovementSheet debt={debt} jwt={jwt} request={{ kind: 'payment', picked: open.picked }} onClose={close} /> : null,
+    card: <DebtSummaryCard debt={debt} asPayment={asPayment} onPay={pay} onMovements={() => setOpen('movements')} onPlan={() => setOpen('plan')} />,
+    screens: open === 'movements' ? <DebtMovementsScreen debt={debt} jwt={jwt} onClose={close} /> : open === 'plan' ? <ReminderSheet debt={debt} jwt={jwt} onClose={close} /> : open ? <MovementSheet debt={debt} jwt={jwt} request={{ kind: 'payment', picked: open.picked }} onClose={close} /> : null,
   };
 }

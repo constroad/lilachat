@@ -2,15 +2,16 @@ import { Text, TextInput, View } from 'react-native';
 import type { DebtCurrency, DebtDirection } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { typedAmount } from './debtForm';
-import { ErrorText, FIELD_BOX, SwitchRow, TABULAR } from './DebtFields';
-import { planLine, reminderHint } from './debtLabels';
+import { DayRow, ErrorText, FIELD_BOX, SwitchRow, TABULAR } from './DebtFields';
+import { firstDueOf, planLine, reminderHint } from './debtLabels';
 import { useOverwrite } from './useOverwrite';
 import type { PlanForm } from './usePlanForm';
 
 const MAX_DAY_DIGITS = 2;
 
 /**
- * «Pagar cada mes» with its amount and day, and «Recordármelo» (design du-02):
+ * «Pagar cada mes» with its amount, its day and the first instalment, and
+ * «Recordármelo» (design du-02; the first instalment, José 11/12):
  * the same block in «Nueva deuda» and in the reminder of «Movimientos».
  */
 export function PlanFields(props: { form: PlanForm; direction: DebtDirection; currency: DebtCurrency; loan: { cents: number | null; day: string }; today: string; error?: string | null; onFocus?: () => void }) {
@@ -24,6 +25,9 @@ export function PlanFields(props: { form: PlanForm; direction: DebtDirection; cu
           <View className="flex-row gap-2">
             <SmallField className="flex-[2]" testID="deuda-cuota" label="Cuota" prefix={props.currency === 'USD' ? 'US$' : 'S/'} value={form.amount} placeholder="0.00" keyboardType="decimal-pad" onChange={(text) => form.setAmount(typedAmount(text))} onFocus={props.onFocus} onBlur={form.settleAmount} />
             <SmallField className="flex-1" testID="deuda-dia" label="Día" value={form.dueDay} placeholder="15" keyboardType="number-pad" onChange={(text) => form.setDueDay(text.replace(/\D/g, '').slice(0, MAX_DAY_DIGITS))} onFocus={props.onFocus} />
+          </View>
+          <View className="mt-2">
+            <DayRow label="Primera cuota" testID="deuda-primera-cuota" day={firstDueOf(form.draft, props.loan.day)} today={props.today} min={props.loan.day} onChange={form.setFirstDay} />
           </View>
           {ends ? <Text testID="deuda-termina" className="mt-1 text-[14px] text-on-surface-variant">{ends}</Text> : null}
           <ErrorText testID="deuda-error-plan" text={props.error} />

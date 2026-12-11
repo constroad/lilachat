@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkDebtMovement, checkDebtPlan, checkDebtRemoval, debtChatName, debtDayLabel, debtPersonName, debtMoney, debtMovementText, debtReminderTitle, debtRingAt, debtStatement, debtSummary, debtTimeline, debtTotals, isDebtDay, parseDebtMoney, type Debt, type DebtMovement } from './debts.js';
+import { checkDebtMovement, checkDebtPlan, checkDebtRemoval, debtChatName, debtDayLabel, debtFirstDue, debtPersonName, debtMoney, debtMovementText, debtReminderTitle, debtRingAt, debtStatement, debtSummary, debtTimeline, debtTotals, isDebtDay, parseDebtMoney, type Debt, type DebtMovement } from './debts.js';
 
 const TODAY = '2026-12-10';
 const loan = (cents: number, day = '2026-09-15', id = 'l1'): DebtMovement => ({ id, kind: 'loan', cents, day });
@@ -66,9 +66,21 @@ describe('debtSummary', () => {
     expect(debtSummary(debt, '2027-02-01').nextDue?.day).toBe('2027-02-28');
   });
 
-  it('a loan made before the due day of its month is due that same month', () => {
-    const debt = luis({ movements: [loan(6000_00, '2026-12-01')] });
-    expect(debtSummary(debt, TODAY).nextDue?.day).toBe('2026-12-15');
+  it('the first instalment is the month after the loan, never days after it (José 11/12: lent 3 Dec, overdue 5 Dec)', () => {
+    const debt = luis({ plan: { monthlyCents: 3500_00, dueDay: 5 }, movements: [loan(21452_00, '2026-12-03')] });
+    expect(debtSummary(debt, '2026-12-11')).toMatchObject({ nextDue: { day: '2027-01-05', cents: 3500_00, overdue: false }, endsOn: '2027-07-05' });
+  });
+
+  it('starts in the month that was chosen, and the rest follow it', () => {
+    const plan = { monthlyCents: 600_00, dueDay: 15, firstMonth: '2027-03' };
+    const debt = luis({ plan, movements: [loan(1800_00, '2026-12-01'), payment(600_00, TODAY)] });
+    expect(debtSummary(debt, TODAY)).toMatchObject({ nextDue: { day: '2027-04-15' }, endsOn: '2027-05-15' });
+    expect(debtFirstDue({ dueDay: 15, firstMonth: '2026-12' }, '2026-12-01')).toBe('2026-12-15');
+    expect(debtFirstDue({ dueDay: 31, firstMonth: '2027-02' }, '2026-12-01')).toBe('2027-02-28');
+  });
+
+  it('a chosen month left behind by a corrected loan does not count', () => {
+    expect(debtFirstDue({ dueDay: 5, firstMonth: '2026-12' }, '2026-12-20')).toBe('2027-01-05');
   });
 
   it('paid in full: no next instalment; one cent left is never 100 %', () => {
@@ -140,6 +152,8 @@ describe('checks', () => {
     expect(checkDebtPlan({ monthlyCents: 600_00, dueDay: 31 })).toEqual({ ok: true });
     expect(checkDebtPlan({ monthlyCents: 0, dueDay: 15 }).ok).toBe(false);
     expect(checkDebtPlan({ monthlyCents: 600_00, dueDay: 32 }).ok).toBe(false);
+    expect(checkDebtPlan({ monthlyCents: 600_00, dueDay: 5, firstMonth: '2027-01' }).ok).toBe(true);
+    expect(checkDebtPlan({ monthlyCents: 600_00, dueDay: 5, firstMonth: '2027-13' })).toEqual({ ok: false, message: 'Elige la fecha de la primera cuota.' });
   });
 });
 

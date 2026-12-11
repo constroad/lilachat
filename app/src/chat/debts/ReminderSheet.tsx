@@ -10,7 +10,7 @@ import { PlanFields } from './PlanFields';
 import { problemOf } from './useMovementForm';
 import { usePlanForm } from './usePlanForm';
 
-/** «Cambiar» of the reminder in «Movimientos»: the instalment, its day and whether it rings. */
+/** The instalment, its day, the first one and whether it rings: from the next payment of the summary, or «Cambiar» in «Movimientos». */
 export function ReminderSheet(props: { debt: Debt; jwt: string; onClose: () => void }) {
   const { debt, onClose } = props;
   const today = limaDayKey(new Date());
@@ -35,7 +35,7 @@ export function ReminderSheet(props: { debt: Debt; jwt: string; onClose: () => v
   return (
     <Sheet visible onClose={onClose} keyboard="avoid" dragArea="handle" testID="hoja-recordatorio-deuda">
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={[COLUMN, { paddingHorizontal: 16, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" className="mb-2 text-[20px] font-extrabold text-on-surface">Recordatorio</Text>
+        <Text accessibilityRole="header" className="mb-2 text-[20px] font-extrabold text-on-surface">Cuota y recordatorio</Text>
         <PlanFields form={form} direction={debt.direction} currency={debt.currency} loan={loan} today={today} />
       </ScrollView>
       <View style={COLUMN} className="px-4">

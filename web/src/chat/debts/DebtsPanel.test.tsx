@@ -34,7 +34,7 @@ describe('«Deudas»', () => {
     serve(() => jsonResponse({ debts: [debtOf(), carla, { ...settledDebt(), id: 'd3' }, debtOf({ id: 'd4', direction: 'owed', person: 'Ana' })] }));
     const { onOpenChat } = open();
     expect(await screen.findByTestId('total-deudas')).toHaveTextContent('Debo en totalS/ 4,800.001 deudaUS$ 1,000.001 deuda');
-    expect(screen.getByTestId('deuda-d2')).toHaveTextContent('Venció el 5 nov');
+    expect(screen.getByTestId('deuda-d2')).toHaveTextContent('Venció el 5 dic');
     expect(screen.queryByTestId('deuda-d3')).toBeNull();
     await userEvent.click(screen.getByTestId('btn-pagadas'));
     expect(screen.getByTestId('deuda-d3')).toBeInTheDocument();

@@ -126,7 +126,7 @@ export function NewDebtDialog({ jwt, onClose, onCreated, onNotice }: Omit<SavePa
         <DayField label="¿Cuándo?" value={draft.day} today={todayKey()} onChange={(day) => form.change({ day })} />
         <section>
           <h3 className={KICKER}>{draft.direction === 'owe' ? 'Cómo lo devuelvo' : 'Cómo me lo devuelve'}</h3>
-          <PlanFields draft={plan} currency={draft.currency} direction={draft.direction} movements={loan.cents > 0 ? [{ id: '', ...loan }] : []} onChange={form.changePlan} />
+          <PlanFields draft={plan} currency={draft.currency} direction={draft.direction} movements={loan.cents > 0 ? [{ id: '', ...loan }] : []} loanDay={draft.day || todayKey()} onChange={form.changePlan} />
         </section>
         <ProofPicker proofs={proofs} asRow />
         <p className="flex items-center gap-2 text-[13px] text-on-surface-variant"><Lock size={14} className="shrink-0" /> Solo tú ves esta deuda.</p>

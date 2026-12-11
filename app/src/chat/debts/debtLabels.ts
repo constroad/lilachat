@@ -1,4 +1,4 @@
-import { checkDebtPlan, compareDebtDays, debtChatName, debtDayLabel, debtMoney, debtMonthLabel, debtSummary, debtTimeline, type Debt, type DebtCurrency, type DebtDirection, type DebtDue, type DebtPlan, type DebtProof, type DebtSummary, type DebtTimelineRow, type ViewableFile } from '@lilachat/shared';
+import { checkDebtPlan, compareDebtDays, debtChatName, debtDayLabel, debtFirstDue, debtMoney, debtMonthLabel, debtSummary, debtTimeline, type Debt, type DebtCurrency, type DebtDirection, type DebtDue, type DebtPlan, type DebtProof, type DebtSummary, type DebtTimelineRow, type ViewableFile } from '@lilachat/shared';
 import type { NewChat } from '../../contacts/freshChat';
 
 /** What the debt screens write around the engine's numbers (`shared/src/debts.ts`). PURE. */
@@ -35,9 +35,12 @@ export const reminderLine = (debt: Pick<Debt, 'plan' | 'remind'>): string => (de
 export const reminderHint = (dueDay: number | null): string => (dueDay ? `El día ${dueDay}, a las ${REMINDER_HOUR}` : `A las ${REMINDER_HOUR}`);
 
 /** A plan still being written: either number may be missing. */
-export type PlanDraft = { monthlyCents: number | null; dueDay: number | null };
+export type PlanDraft = { monthlyCents: number | null; dueDay: number | null; /** Only once the person chose it. */ firstMonth?: string };
 
-export const planOfDraft = (draft: PlanDraft): DebtPlan => ({ monthlyCents: draft.monthlyCents ?? 0, dueDay: draft.dueDay ?? 0 });
+export const planOfDraft = (draft: PlanDraft): DebtPlan => ({ monthlyCents: draft.monthlyCents ?? 0, dueDay: draft.dueDay ?? 0, ...(draft.firstMonth ? { firstMonth: draft.firstMonth } : {}) });
+
+/** «Primera cuota» as the engine counts it; empty while the day is not one. */
+export const firstDueOf = (draft: PlanDraft, loanDay: string): string => (checkDebtPlan({ ...planOfDraft(draft), monthlyCents: 1 }).ok ? debtFirstDue(planOfDraft(draft), loanDay) : '');
 
 /** «Terminas en jul 2027»; `null` while a number is missing. */
 export function planLine(params: { direction: DebtDirection; loan: { cents: number | null; day: string }; plan: PlanDraft; today: string }): string | null {

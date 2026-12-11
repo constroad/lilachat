@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { Bell, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Bell, ChevronDown, ChevronUp, Pencil } from 'lucide-react-native';
 import { debtLeftLabel, debtMoney, debtSummary, limaDayKey, type Debt, type DebtSummary } from '@lilachat/shared';
 import { useOverlayLevel } from '../../ui/Modal';
 import { coveredAbove } from '../../ui/overlays';
@@ -34,6 +34,8 @@ type CardProps = {
   asPayment: boolean;
   onPay: () => void;
   onMovements: () => void;
+  /** The next payment was touched: its amount and its dates are changed there. */
+  onPlan: () => void;
 };
 type ViewProps = CardProps & { summary: DebtSummary; due: string | null; onToggle: () => void };
 
@@ -108,10 +110,11 @@ function OpenCard(props: ViewProps) {
       <View className="mt-2"><ProgressBar percent={summary.percent} /></View>
       <Text className="mt-1 text-[13px] font-semibold text-primary">{`${summary.percent} % pagado`}</Text>
       {due ? (
-        <View className="mt-2 flex-row items-center gap-2 border-t border-outline/20 pt-2">
+        <Pressable testID="deuda-cambiar-cuota" accessibilityRole="button" accessibilityLabel={`${due}. Cambiar la cuota y sus fechas`} onPress={props.onPlan} className="-mb-2 mt-2 min-h-[48px] flex-row items-center gap-2 border-t border-outline/20">
           <Bell size={18} color={overdue ? colors.warning : colors['on-surface-variant']} />
           <Text testID="deuda-proximo" style={TABULAR} className={`min-w-0 flex-1 text-[15px] ${overdue ? 'font-semibold text-warning' : 'text-on-surface'}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{due}</Text>
-        </View>
+          <Pencil size={18} color={colors.primary} />
+        </Pressable>
       ) : null}
       <View className="mt-3 flex-row gap-2">
         {summary.settled ? null : <View className="flex-1">{payButton(props)}</View>}

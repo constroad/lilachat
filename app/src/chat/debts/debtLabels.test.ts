@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Debt, DebtMovement } from '@lilachat/shared';
-import { countLabel, debtFigures, debtProofFile, dueLine, movementOfCard, openDebtsFirstDue, planLine, reminderLine, settledDebtsOf } from './debtLabels';
+import { countLabel, debtFigures, debtProofFile, dueLine, firstDueOf, movementOfCard, openDebtsFirstDue, planLine, reminderLine, settledDebtsOf } from './debtLabels';
 
 const TODAY = '2026-12-10';
 const loan = (cents: number, day = '2026-09-15'): DebtMovement => ({ id: 'l1', kind: 'loan', cents, day, seq: 1 });
@@ -67,6 +67,9 @@ describe('reminder and plan lines', () => {
   it('says when it ends at that pace, and nothing while the numbers are missing', () => {
     expect(planLine({ direction: 'owe', loan: { cents: 600_000, day: '2026-09-15' }, plan: { monthlyCents: 60_000, dueDay: 15 }, today: TODAY })).toBe('Terminas en jul 2027');
     expect(planLine({ direction: 'owed', loan: { cents: 600_000, day: '2026-09-15' }, plan: { monthlyCents: 60_000, dueDay: 15 }, today: TODAY })).toBe('Termina en jul 2027');
+    expect(firstDueOf({ monthlyCents: null, dueDay: 5 }, '2026-12-03')).toBe('2027-01-05');
+    expect(firstDueOf({ monthlyCents: null, dueDay: 5, firstMonth: '2027-03' }, '2026-12-03')).toBe('2027-03-05');
+    expect(firstDueOf({ monthlyCents: null, dueDay: null }, '2026-12-03')).toBe('');
     expect(planLine({ direction: 'owe', loan: { cents: null, day: '2026-09-15' }, plan: { monthlyCents: 60_000, dueDay: 15 }, today: TODAY })).toBeNull();
     expect(planLine({ direction: 'owe', loan: { cents: 600_000, day: '2026-09-15' }, plan: { monthlyCents: 60_000, dueDay: 40 }, today: TODAY })).toBeNull();
   });

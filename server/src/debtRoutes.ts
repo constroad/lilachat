@@ -10,7 +10,8 @@ import { addMovement, createDebt, editMovement, listDebts, readDebt, removeMovem
  * never adds up on its own.
  * - `GET /`: mine, without files. `GET /:id`: one, with each movement's proofs.
  * - `POST /` `{clientKey, person, direction, currency, cents, day, note?, plan?, remind}`.
- * - `PATCH /:id` `{person?, plan? (null removes it), remind?}`.
+ * - `PATCH /:id` `{person?, plan? (null removes it), remind?}`. A plan is
+ *   `{monthlyCents, dueDay, firstMonth?}` (`debts.ts`).
  * - `POST /:id/movements` `{clientKey, kind, cents, day, note?, proofSeqs?}`;
  *   `PATCH` and `DELETE /:id/movements/:movementId`.
  */
@@ -22,7 +23,7 @@ const MAX_KEY = 80;
 const planOf = (value: unknown): DebtPlan | undefined => {
   if (!value || typeof value !== 'object') return undefined;
   const plan = value as Record<string, unknown>;
-  return { monthlyCents: numberOf(plan.monthlyCents), dueDay: numberOf(plan.dueDay) };
+  return { monthlyCents: numberOf(plan.monthlyCents), dueDay: numberOf(plan.dueDay), ...(plan.firstMonth === undefined ? {} : { firstMonth: textOf(plan.firstMonth) }) };
 };
 
 function answer(res: Response, result: DebtResult, created = false): Response {

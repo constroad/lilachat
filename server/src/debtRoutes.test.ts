@@ -171,6 +171,24 @@ describe('PATCH /api/debts/:id and who sees it', () => {
     expect((await ReminderModel.findOne({}).lean())!.active).toBe(false);
   });
 
+  it('the first instalment can be moved, its reminder goes with it, and an older app does not lose it (José 11/12)', async () => {
+    const debt = await create();
+    const plan = { monthlyCents: 600_00, dueDay: 5, firstMonth: '2099-01' };
+    expect((await call('patch', `/api/debts/${debt.id}`, { plan })).body.debt.plan).toEqual(plan);
+    expect((await ReminderModel.findOne({}).lean())!.startsAt.toISOString()).toBe('2099-01-05T14:00:00.000Z');
+    const older = await call('patch', `/api/debts/${debt.id}`, { plan: { monthlyCents: 700_00, dueDay: 6 } });
+    expect(older.body.debt.plan).toEqual({ monthlyCents: 700_00, dueDay: 6, firstMonth: '2099-01' });
+    expect((await call('patch', `/api/debts/${debt.id}`, { plan: { ...plan, firstMonth: 'enero' } })).body.message).toBe('Elige la fecha de la primera cuota.');
+  });
+
+  it('a rename or a corrected amount also reaches the text of its cards, which quotes and the list show', async () => {
+    const debt = await create();
+    await call('patch', `/api/debts/${debt.id}`, { person: 'Lucho' });
+    expect((await MessageModel.findOne({ chatId: debt.chatId, seq: 1 }).lean())!.body).toBe('Lucho te prestó S/ 6,000.00');
+    await call('patch', `/api/debts/${debt.id}/movements/${debt.movements[0]!.id}`, { cents: 7000_00, day: '2026-09-15' });
+    expect((await MessageModel.findOne({ chatId: debt.chatId, seq: 1 }).lean())!.body).toBe('Lucho te prestó S/ 7,000.00');
+  });
+
   it('lists mine and tells the chat list which chat it is', async () => {
     const debt = await create();
     expect((await call('get', '/api/debts')).body.debts.map((one: Debt) => one.id)).toEqual([debt.id]);

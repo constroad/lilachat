@@ -177,6 +177,7 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 
 ## 4. Historia reciente (16/10 → 03/12)
 
+- **11/12:** en el chat de una deuda, la línea de la próxima cuota se toca y abre su cuota y sus fechas; la cita de una tarjeta de deuda sigue el nombre y el monto de hoy. Detalle en `chat-notas.md`.
 - **10/12:** la lista personal tiene el chip «Deudas» antes de «Borradores», y el botón de listas dice «+ Lista». Detalle en `chat-notas.md`.
 - **10/12:** los montos y la cuota de una deuda se seleccionan una sola vez al enfocar (`app/src/chat/debts/useOverwrite.ts`); ningún dígito se pierde al escribir rápido. Eliminar un chat dice qué se borra según sea deuda, notas o conversación (`deleteChatsPrompt.ts`, `MenuDeChat.tsx`). Detalle en `chat-notas.md`.
 - **10/12:** José (grabación, web): al subir despacio desde el final, la lista volvía sola abajo, en chats, grupos y canales. Causa: `sigueEnElFinal` daba por «pegada al final» toda posición a menos de 160 px, y al medirse las filas que entran por arriba cambiaba el alto y `useFollowTheEnd` bajaba. Ahora decide el gesto (`web/src/chat/listFollow.ts`): subir suelta la lista en el acto; bajar cerca del final o llegar a él la pega. `ListaDeMensajes.test.tsx` repite la grabación.

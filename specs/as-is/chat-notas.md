@@ -148,6 +148,7 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
 - **Server:** `debtRoutes.ts` (`/api/debts`), `debtService.ts`, `debtModel.ts`, `debtView.ts`, `debtProofs.ts` (comprobantes = archivos que responden a la tarjeta, o elegidos del chat) y `debtReminder.ts` (el recordatorio mensual sigue a los pagos).
 - **APK:** `app/src/chat/debts/`. **Web:** `web/src/chat/debts/`.
 - **Chip «Deudas»** en la lista personal (APK `BuscadorDeChats.tsx` + `DebtsPanel` de `DebtsScreen.tsx`; web `FiltrosDeLaLista.tsx` + `DebtsPanel.tsx`): deudas con su saldo y «Nueva deuda». No cuentan en «Borradores». Se refresca con cada pago (`suscribirTarjeta`) y al crear o borrar una (`debtChatsOf`).
+- **Próxima cuota** del resumen: se toca (lápiz) y abre «Cuota y recordatorio» (APK `ReminderSheet.tsx`, web `PlanDialog.tsx`), con «Primera cuota». Sin elegirla, es el mes siguiente al préstamo (`debtFirstDue`).
 - La lista de chats y el detalle mandan `debtId`. Cada movimiento es un mensaje de texto con `ref: {tipo: 'deuda', id}`; su movimiento es el de ese `seq`.
 
 ## 3. Diferencias APK vs web
@@ -170,6 +171,7 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
   - Se generalizó lo de IA Links (mismas rutas, mismo campo, misma vista). Reglas en `shared/src/chatCategories.ts`.
   - En un canal, los admins configuran y los miembros usan.
 
+- **11/12:** deudas: la primera cuota ya no vence días después del préstamo (3 dic → 5 dic) y se puede elegir; el texto de las tarjetas enviadas sigue al nombre y al monto (`refreshCardTexts`).
 - **10/12:** renombrar el chat de una deuda renombra a la persona (`renameDebtOfChat`).
 - **10/12:** chip «Deudas» a la vista; las deudas salen de «Borradores» y el «+» de los chips dice «+ Lista». José creó una lista creyendo que era la deuda.
 - **10/12:** eliminar el chat de una deuda la borra de «Deudas» y apaga su recordatorio; antes quedaba viva y seguía sonando.
@@ -199,7 +201,7 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
 
 ## 7. Pruebas
 
-- **Deudas:** `shared/src/debts.test.ts` (54) y `server/src/debtRoutes.test.ts` (22: crear, reintento, dos pagos a la vez, corregir, borrar, comprobantes, recordatorio, ajeno).
+- **Deudas:** `shared/src/debts.test.ts` (56) y `server/src/debtRoutes.test.ts` (24: crear, reintento, dos pagos a la vez, corregir, borrar, comprobantes, recordatorio, ajeno).
 - **Shared:** `linkNotes.test.ts` (limpiar, plataforma, «comenta X», vista por categoría) y `chatCategories.test.ts` (dónde, apagado por defecto, IA Links encendido, permisos).
 - **Server:**
   - `linkReader.test.ts`: embed de Instagram, título de Facebook, oEmbed e ilegible.

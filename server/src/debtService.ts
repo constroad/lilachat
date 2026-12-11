@@ -114,14 +114,20 @@ export async function createDebt(userId: Types.ObjectId, input: DebtInput): Prom
   return result;
 }
 
+/** `null` removes the plan. An app from before the chosen month sends a plan without it: what was chosen stays. */
+function planAfter(current: DebtPlan | undefined, next: DebtPlan | null | undefined): DebtPlan | undefined {
+  if (next === undefined) return current;
+  if (next === null) return undefined;
+  return current?.firstMonth ? { firstMonth: current.firstMonth, ...next } : next;
+}
+
 export async function updateDebt(userId: Types.ObjectId, id: string, change: { person?: string; plan?: DebtPlan | null; remind?: boolean }): Promise<DebtResult> {
   const debt = await byId(userId, id);
   if (!debt) return GONE;
   const person = change.person === undefined ? debt.person : debtPersonName(change.person);
   const problem = personProblem(person);
   if (problem) return bad(problem);
-  // An app from before the chosen month sends a plan without it: what was chosen stays.
-  const plan = change.plan ? { ...(debt.plan?.firstMonth ? { firstMonth: debt.plan.firstMonth } : {}), ...change.plan } : change.plan === undefined ? debt.plan : undefined;
+  const plan = planAfter(debt.plan, change.plan);
   const checked = plan ? checkDebtPlan(plan) : null;
   if (checked && !checked.ok) return bad(checked.message);
   const remind = Boolean(plan) && (change.remind ?? debt.remind);

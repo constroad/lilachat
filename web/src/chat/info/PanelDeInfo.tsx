@@ -7,7 +7,7 @@ import { ConfirmChatAction } from '../MenuDeChat';
 import type { ChatAction } from '../menuDelChat';
 import type { DetalleDelChat } from '../useDetalleDelChat';
 import type { ChatSummary, MensajeEnPantalla } from '../types';
-import { ArchivosDelChat } from './ArchivosDelChat';
+import { ChatSharedSection } from './ChatSharedSection';
 import { DetailTabBar } from './DetailTabBar';
 import { IdentidadDelChat } from './IdentidadDelChat';
 import { DescripcionDelChat } from './DescripcionDelChat';
@@ -120,7 +120,7 @@ export function PanelDeInfo(props: {
             onViewPerson={props.onViewPerson}
           />
         ) : null}
-        {tab === 'media' ? <ArchivosDelChat base={props.base} chatId={chat.id} onVerFoto={props.onVerFoto} /> : null}
+        {tab === 'media' ? <ChatSharedSection jwt={props.jwt} base={props.base} chatId={chat.id} secret={categoriesChat.encrypted} onVerFoto={props.onVerFoto} /> : null}
         {tab === 'settings' && chat.kind === 'group' ? (
           <button type="button" data-testid="btn-avisos" onClick={() => setChoosingLevel(true)} className="mt-2 flex min-h-[56px] w-full items-center gap-4 bg-surface px-6 text-left hover:bg-background">
             {level === 'todo' ? <Bell size={18} className="text-on-surface-variant" /> : <BellOff size={18} className="text-on-surface-variant" />}

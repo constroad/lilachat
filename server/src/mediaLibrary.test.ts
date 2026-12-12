@@ -145,6 +145,16 @@ describe('GET /api/media/chat/:chatId', () => {
     expect(page.counts?.media).toBe(1);
   });
 
+  it('an app album (Inframaq in #planta) shows each of its photos and videos, and counts them one by one', async () => {
+    await MessageModel.create(message(directChat, 'text', '2026-10-22T10:00:00Z', { body: '2 fotos', files: [{ url: 'https://lila.constroad.com/u3-salida.jpg', mime: 'image/jpeg' }, { url: 'https://lila.constroad.com/u3-carga.mp4', thumbUrl: 'https://lila.constroad.com/u3-carga.jpg', mime: 'video/mp4', name: 'Carga' }] }));
+    const page = await shared(directChat, 'tab=media');
+    expect(page.items.slice(0, 2)).toMatchObject([
+      { kind: 'image', fileIndex: 0, media: { url: 'https://lila.constroad.com/u3-salida.jpg', mime: 'image/jpeg' } },
+      { kind: 'video', fileIndex: 1, media: { url: 'https://lila.constroad.com/u3-carga.mp4', thumbUrl: 'https://lila.constroad.com/u3-carga.jpg', mime: 'video/mp4', fileName: 'Carga' } },
+    ]);
+    expect(page.counts).toEqual({ media: 5, docs: 1, links: 1 });
+  });
+
   it('a chat I am not in is refused; a secret chat has nothing the server can show', async () => {
     await request(app).get(`/api/media/chat/${foreign}?tab=media`).set(auth(me)).expect(403);
     await request(app).get('/api/media/chat/not-an-id?tab=media').set(auth(me)).expect(403);

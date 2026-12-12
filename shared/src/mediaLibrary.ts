@@ -47,6 +47,8 @@ export type MediaLibraryItem = {
   kind: 'image' | 'video' | 'file' | 'text';
   chat: { kind: 'direct' | 'group'; name?: string; phone?: string };
   media?: { url?: string; thumbUrl?: string; mime?: string; fileName?: string; sizeBytes?: number; width?: number; height?: number; durationMs?: number };
+  /** Which file of an app's album (Inframaq's dispatch photos, 12/12): one item per photo or video. */
+  fileIndex?: number;
   /** The first link of a text message (tab «Enlaces»). */
   link?: string;
   body?: string;

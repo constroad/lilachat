@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { MediaLibraryItem } from '@lilachat/shared';
-import { appendSharedPage, isNearEnd, NEAR_END_PX, sharedItemAsMessage, sharedLinks, withSharedMessages } from './sharedInChat';
+import type { MediaLibraryItem } from './mediaLibrary.js';
+import { albumFilesOf, appendSharedPage, isNearEnd, NEAR_END_PX, sharedItemAsMessage, sharedItemKey, sharedLinks, withSharedMessages } from './chatShared.js';
 
 /**
  * José 12/12: the Media tab of a chat or channel showed only some photos and videos, not all of them like
@@ -30,6 +30,18 @@ describe('appendSharedPage', () => {
 
   it('a photo that arrived twice (a page asked again) is drawn once', () => {
     expect(appendSharedPage([item(9), item(8)], [item(8), item(7)]).map((one) => one.seq)).toEqual([9, 8, 7]);
+  });
+});
+
+describe('albums of an app (Inframaq, 12/12)', () => {
+  it('each photo of an album is its own tile: same message, another file', () => {
+    expect(appendSharedPage([item(9, { fileIndex: 0 })], [item(9, { fileIndex: 1 }), item(9, { fileIndex: 0 })]).map(sharedItemKey)).toEqual(['9:0', '9:1']);
+  });
+
+  it('opens in the file viewer, with the album photos of the tab around it; a person\'s photo stays for the chat viewer', () => {
+    const video = item(9, { fileIndex: 1, kind: 'video', media: { url: 'https://lila.constroad.com/u3.mp4', mime: 'video/mp4', fileName: 'Carga' } });
+    expect(albumFilesOf([item(10), item(9, { fileIndex: 0 }), video]).map((file) => file.url)).toEqual([item(9).media!.url, 'https://lila.constroad.com/u3.mp4']);
+    expect(albumFilesOf([video])[0]).toMatchObject({ mime: 'video/mp4', name: 'Carga' });
   });
 });
 

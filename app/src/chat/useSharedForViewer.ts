@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { withSharedMessages, type SharedMessage } from './sharedInChat';
+import { withSharedMessages, type SharedMessage } from '@lilachat/shared';
 
 /**
  * A photo or document of «Compartido en el chat» that the conversation had not loaded (José 12/12):

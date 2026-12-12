@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { clasificarMedias, type ChatSharedTab, type MediaLibraryItem } from '@lilachat/shared';
+import { albumFilesOf, clasificarMedias, isAlbumItem, type ChatSharedTab, type MediaLibraryItem, type ViewableFile } from '@lilachat/shared';
 import { chatShared } from '../spaces/spacesApi';
 import type { ServerMessage } from './socketClient';
-import { appendSharedPage, isNearEnd, sharedItemAsMessage, sharedLinks, type SharedMessage } from './sharedInChat';
+import { appendSharedPage, isNearEnd, sharedItemAsMessage, sharedLinks, type SharedMessage } from '@lilachat/shared';
 
 type TabPages = { items: MediaLibraryItem[] | null; hasMore: boolean };
 type Counts = Record<ChatSharedTab, number>;
-type SharedTile = { seq: number; media?: { url?: string; thumbUrl?: string; mime?: string; fileName?: string } };
+type SharedTile = { seq: number; fileIndex?: number; media?: { url?: string; thumbUrl?: string; mime?: string; fileName?: string } };
 export type SharedSection = { medias: SharedTile[]; docs: SharedTile[]; links: { seq: number; url: string }[] };
 
 const NO_PAGES: Record<ChatSharedTab, TabPages> = { media: { items: null, hasMore: false }, docs: { items: null, hasMore: false }, links: { items: null, hasMore: false } };
@@ -56,10 +56,12 @@ export function useChatShared(params: { jwt: string; chatId: string; secret: boo
   const section: SharedSection = fromServer ? { medias: pages.media.items ?? [], docs: pages.docs.items ?? [], links: sharedLinks(pages.links.items ?? []) } : local;
   const counts: Counts = fromServer && server.counts ? server.counts : { media: section.medias.length, docs: section.docs.length, links: section.links.length };
   /** What the viewer may swipe through: the tab's photos, videos and documents, loaded or not in the chat. */
-  const viewable = useMemo<SharedMessage[]>(() => [...(pages.media.items ?? []), ...(pages.docs.items ?? [])].map(sharedItemAsMessage), [pages.media.items, pages.docs.items]);
+  const viewable = useMemo<SharedMessage[]>(() => [...(pages.media.items ?? []), ...(pages.docs.items ?? [])].filter((one) => !isAlbumItem(one)).map(sharedItemAsMessage), [pages.media.items, pages.docs.items]);
+  /** An app album's photos and videos (Inframaq in #planta): they open in the file viewer, among each other. */
+  const albumFiles = useMemo<ViewableFile[]>(() => albumFilesOf(pages.media.items ?? []), [pages.media.items]);
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
     if (fromServer && isNearEnd({ offsetY: contentOffset.y, viewHeight: layoutMeasurement.height, contentHeight: contentSize.height })) void load(tab, true);
   }, [fromServer, load, tab]);
-  return { tab, setTab, section, counts, loading: fromServer && pages[tab].items === null, error: server.error, viewable: fromServer ? viewable : undefined, onScroll };
+  return { tab, setTab, section, counts, loading: fromServer && pages[tab].items === null, error: server.error, viewable: fromServer ? viewable : undefined, albumFiles, onScroll };
 }

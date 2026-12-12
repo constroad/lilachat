@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, within, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aDetalle } from '../useDetalleDelChat';
@@ -54,7 +54,8 @@ describe('PanelDeInfo (W3b)', () => {
   it('a 1:1 has no Miembros tab and opens on Media', () => {
     const direct: ChatSummary = { ...chat, kind: 'direct', name: 'Mamá', memberIds: ['yo', 'mama'] };
     render(<PanelDeInfo chat={direct} detalle={detalle(false)} yo="yo" jwt="jwt" base={null} onCerrar={vi.fn()} onAviso={vi.fn()} onCambio={vi.fn()} onAccionDeChat={vi.fn()} onLevel={vi.fn()} onVerFoto={vi.fn()} />);
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Media', 'Ajustes']);
+    // The panel's own tabs: Media now has Media · Docs · Links inside (12/12).
+    expect(within(screen.getByTestId('pestanas-detalle')).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Media', 'Ajustes']);
     expect(screen.getByTestId('pestana-detalle-media')).toHaveAttribute('aria-selected', 'true');
   });
 

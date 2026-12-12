@@ -92,6 +92,9 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   Mientras llega, una grilla de 9 placeholders. Un chat secreto sigue con la copia del teléfono
   (`clasificarMedias`): el server no ve sus archivos. Una foto o un documento que la conversación no
   tenía se suma a la lista del visor (`useSharedForViewer.ts` + `withSharedMessages`) y se abre ahí.
+  **Álbumes de una app (12/12):** las fotos y videos que Inframaq manda en `files` (los despachos de #planta) salen uno
+  por uno en Media (`fileIndex`) y cuentan uno por uno; se abren en el visor de archivos, entre ellos. La lógica pura
+  la comparten el APK y la web: `shared/src/chatShared.ts`.
 - «Medios» de todos mis chats por mes, con «Todo» y búsqueda: `app/src/media/MediaScreen.tsx` (diseño `busqueda-archivos`).
   Toque largo en una foto, video o documento: la misma hoja que un archivo del Drive (`DriveFileSheet`, José 19/11,
   diseño cc-05) con «Ver en el chat», Copiar enlace, Copiar archivo, Compartir y Descargar (`mediaItemAsFile`).
@@ -123,7 +126,12 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Sin `durationMs` en el mensaje (el audio de un bot sin `duration_ms`), la web lee la duración del archivo
   (`loadedmetadata`/`durationchange`, `useKnownDurationMs`) en vez de mostrar 0:00; sin onda dibuja barras neutras.
 - Videos: `VideoEmbedOverlay.tsx` (YouTube y otros), mini reproductor `web/src/media/MiniVideoPlayer.tsx`, `miniPlayer.ts`.
-- «Medios»: `web/src/media/MediaDialog.tsx`. Archivos del chat en la info: `info/ArchivosDelChat.tsx`.
+- «Medios»: `web/src/media/MediaDialog.tsx`.
+- «Compartido en el chat» en la info (12/12): `info/ChatSharedSection.tsx` + `info/useChatShared.ts`. Antes eran 3 miniaturas
+  de lo que ese navegador ya había bajado (`ArchivosDelChat.tsx`, borrado). Ahora es lo mismo que el APK: Media · Docs · Links del
+  chat entero desde `GET /api/media/chat/:chatId`, la página siguiente al acercarse al final (IntersectionObserver), la cuenta
+  real en cada pestaña, y un chat secreto con la copia local. Una foto de una persona que el navegador tiene abre el visor del
+  chat; lo demás, el visor de archivos (`usePortalFileViewer`). Un enlace abre en otra pestaña.
   Cada foto, video o documento lleva el «⋮» del Drive (`DriveFileMenu`): hoja inferior en el celular, menú flotante
   en la computadora (José 19/11). «Enlace copiado» sale como aviso flotante con check (`ui/FloatingNotice.tsx`).
 - Almacenamiento del navegador: `web/src/storage/StorageChoice.tsx`.
@@ -264,9 +272,6 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
 - **Disco de los trozos:** sin `CHAT_UPLOAD_TMP`, esperan en el disco de arranque de la mini hasta 24 h. Si se llena, apuntarlo al USB.
 - **Nota de voz sin tope propio:** antes tenía 25 MB como defensa ante una grabación olvidada en el bolsillo; ahora rige 1 GB.
 
-- **Web: «Archivos, enlaces y documentos» sigue leyendo la base local (12/12).** `info/ArchivosDelChat.tsx`
-  muestra 3 miniaturas y la cuenta de lo que ese navegador ya bajó, no del chat entero. El APK ya pide
-  `GET /api/media/chat/:chatId`; falta llevar la web a lo mismo. Verificado en código.
 - **Web sin recorte ni giro antes de enviar.** Verificado en código (`EnviarArchivos.tsx` no tiene recorte).
 - **PDF en la web sin zoom propio:** depende del visor del navegador. Verificado en código (`PdfViewer.tsx`).
 - **Backlog 67 / F12.3 dice que la media de chats secretos viaja en claro.** El código ya la cifra desde el 29/10 (`sealedUpload.ts`, `secretMedia.ts`). El backlog quedó sin tachar. Verificado en código.

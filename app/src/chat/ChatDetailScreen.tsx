@@ -35,7 +35,7 @@ import { BlockContactCard } from './BlockContactCard';
 import { RoutinesCard } from './RoutinesCard';
 import { SeccionCompartido } from './CompartidoEnElChat';
 import { useChatShared } from './useChatShared';
-import type { SharedMessage } from './sharedInChat';
+import type { SharedMessage } from '@lilachat/shared';
 import { useMargenes } from '../ui/useMargenes';
 import type { ServerMessage } from './socketClient';
 
@@ -466,6 +466,7 @@ export function ChatDetailScreen({
             {tab === 'media' ? (
               <SeccionCompartido
                 clasificado={compartido.section}
+                albumFiles={compartido.albumFiles}
                 counts={compartido.counts}
                 loading={compartido.loading}
                 error={compartido.error}

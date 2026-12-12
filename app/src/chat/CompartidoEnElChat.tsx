@@ -5,7 +5,8 @@ import { nombreLimpio } from './archivoDescargado';
 import { useColores } from '../ui/tema';
 import { Rotulo } from '../ui/Rotulo';
 import { Segmentado } from '../ui/Segmentado';
-import type { ChatSharedTab } from '@lilachat/shared';
+import { sharedItemKey, type ChatSharedTab, type ViewableFile } from '@lilachat/shared';
+import { useFileViewer } from '../spaces/clients/useFileViewer';
 import type { SharedSection } from './useChatShared';
 import { miniaturaDe } from './filasDelChat';
 
@@ -23,6 +24,7 @@ type Tile = SharedSection['medias'][number];
 
 export function SeccionCompartido({
   clasificado,
+  albumFiles,
   counts,
   loading,
   error,
@@ -31,6 +33,8 @@ export function SeccionCompartido({
   onVerMedia,
 }: {
   clasificado: SharedSection;
+  /** An app album's files (Inframaq, 12/12): they open in the file viewer, not the chat's. */
+  albumFiles: readonly ViewableFile[];
   /** The whole chat's, from the server: the tabs say how many there are, not how many are loaded. */
   counts: Record<ChatSharedTab, number>;
   loading: boolean;
@@ -40,6 +44,11 @@ export function SeccionCompartido({
   onVerMedia: (m: Tile) => void;
 }) {
   const colores = useColores();
+  const fileViewer = useFileViewer();
+  const open = (m: Tile) => {
+    const file = m.fileIndex === undefined ? undefined : albumFiles.find((one) => one.url === m.media?.url);
+    return file ? fileViewer.open(file, albumFiles) : onVerMedia(m);
+  };
   const tabs = [
     { id: 'media' as const, etiqueta: 'Media', n: counts.media },
     { id: 'docs' as const, etiqueta: 'Docs', n: counts.docs },
@@ -69,18 +78,18 @@ export function SeccionCompartido({
           <View className="flex-row flex-wrap gap-1 px-4">
             {clasificado.medias.map((m) => (
               <Pressable
-                key={m.seq}
-                testID={`detalle-media-${m.seq}`}
-                onPress={() => onVerMedia(m)}
+                key={sharedItemKey(m)}
+                testID={m.fileIndex === undefined ? `detalle-media-${m.seq}` : `detalle-media-${m.seq}-${m.fileIndex}`}
+                onPress={() => open(m)}
                 className="overflow-hidden rounded-md"
                 style={{ width: '32.5%', aspectRatio: 1 }}
               >
                 <Image
-                  source={{ uri: miniaturaDe(m.media!) }}
+                  source={{ uri: m.media ? miniaturaDe(m.media) : undefined }}
                   style={{ width: '100%', height: '100%' }}
                   contentFit="cover"
                 />
-                {(m.media!.mime ?? '').startsWith('video/') ? (
+                {(m.media?.mime ?? '').startsWith('video/') ? (
                   <View className="absolute inset-0 items-center justify-center">
                     <View className="h-8 w-8 items-center justify-center rounded-full bg-black/50">
                       <Video size={16} color="#ffffff" />
@@ -140,6 +149,7 @@ export function SeccionCompartido({
           </View>
         )
       ) : null}
+      {fileViewer.viewer}
     </>
   );
 }

@@ -7,7 +7,6 @@ import {
   accionesDeMiembro,
   nombreDeContacto,
   puedeEditarInfo,
-  clasificarMedias,
   formatPhoneDisplay,
   type AccionDeMiembro,
   type NotificationLevel,
@@ -35,6 +34,8 @@ import { GroupPermissionsCard } from './GroupPermissionsCard';
 import { BlockContactCard } from './BlockContactCard';
 import { RoutinesCard } from './RoutinesCard';
 import { SeccionCompartido } from './CompartidoEnElChat';
+import { useChatShared } from './useChatShared';
+import type { SharedMessage } from './sharedInChat';
 import { useMargenes } from '../ui/useMargenes';
 import type { ServerMessage } from './socketClient';
 
@@ -121,8 +122,8 @@ export function ChatDetailScreen({
    */
   onSalio?: () => void;
   onLlamar?: (video: boolean) => void;
-  /** Por `seq`: así un documento sin miniatura también se abre (FL8). */
-  onVerImagen?: (seq: number) => void;
+  /** By `seq`, so a document without a thumbnail opens too (FL8); `shared`: what the tab brought that the chat had not loaded (12/12). */
+  onVerImagen?: (seq: number, shared?: readonly SharedMessage[]) => void;
   /** Buscar dentro del chat (FL9): cierra el detalle y abre la barra. */
   onBuscar?: () => void;
   /**
@@ -233,20 +234,6 @@ export function ChatDetailScreen({
     if (openAt === 'media') scrollToShared();
   }, [visible, openAt]);
 
-  /**
-   * Media, documentos y links del chat, agrupados como en WhatsApp. Sale de los
-   * mensajes que la pantalla anterior YA tiene cargados: no se pide nada al
-   * server para un vistazo.
-   */
-  const clasificado = useMemo(() => {
-    const c = clasificarMedias(mensajes.filter((m) => !m.deletedAt));
-    return {
-      medias: [...c.medias].reverse(),
-      docs: [...c.docs].reverse(),
-      links: [...c.links].reverse(),
-    };
-  }, [mensajes]);
-  const [pestana, setPestana] = useState<'media' | 'docs' | 'links'>('media');
 
   const agenda = agendaPorTelefono();
   const nombreDe = (miembro: Miembro) =>
@@ -256,6 +243,8 @@ export function ChatDetailScreen({
         'Sin nombre';
 
   const detalle = estado.fase === 'listo' ? estado.detalle : null;
+  // Media, docs y links of the WHOLE chat, from the server (José 12/12); a secret chat, from the phone.
+  const compartido = useChatShared({ jwt: credential.jwt, chatId, secret: detalle?.encrypted === true, visible: visible && detalle !== null && tab === 'media', messages: mensajes });
   const esGrupo = detalle?.kind === 'group';
   const detailKind = detalle?.kind;
   // Pending 69: each opening starts on the first tab, or on the one the ⋮ asked for; a reload after an edit keeps the tab.
@@ -424,7 +413,7 @@ export function ChatDetailScreen({
             </Pressable>
           </View>
         ) : (
-          <ScrollView ref={scrollRef} onScrollBeginDrag={() => (followShared.current = false)} contentContainerStyle={{ paddingBottom: margenes.pie + 24 }}>
+          <ScrollView ref={scrollRef} onScrollBeginDrag={() => (followShared.current = false)} onScroll={tab === 'media' ? compartido.onScroll : undefined} scrollEventThrottle={250} contentContainerStyle={{ paddingBottom: margenes.pie + 24 }}>
             <IdentidadDelChat
               nombre={nombreVisible}
               avatarUrl={detalle!.avatarUrl}
@@ -476,10 +465,13 @@ export function ChatDetailScreen({
 
             {tab === 'media' ? (
               <SeccionCompartido
-                clasificado={clasificado}
-                pestana={pestana}
-                onPestana={setPestana}
-                onVerMedia={(m) => onVerImagen?.(m.seq)}
+                clasificado={compartido.section}
+                counts={compartido.counts}
+                loading={compartido.loading}
+                error={compartido.error}
+                pestana={compartido.tab}
+                onPestana={compartido.setTab}
+                onVerMedia={(m) => onVerImagen?.(m.seq, compartido.viewable)}
               />
             ) : null}
 

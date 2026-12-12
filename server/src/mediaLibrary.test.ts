@@ -107,3 +107,47 @@ describe('GET /api/media/library', () => {
   });
 });
 
+
+type SharedPage = { items: Record<string, unknown>[]; hasMore: boolean; counts?: { media: number; docs: number; links: number } };
+const shared = async (chatId: Types.ObjectId, query: string, as = me) => (await request(app).get(`/api/media/chat/${chatId}?${query}`).set(auth(as)).expect(200)).body as SharedPage;
+const fileOf = (item: Record<string, unknown>) => (item.media as { url: string }).url.split('/').pop();
+
+/**
+ * José 12/12: the Media tab of a chat showed only what the open conversation had loaded, and
+ * the rest appeared after scrolling it. Like WhatsApp and Telegram, it is the whole chat, from the server.
+ */
+describe('GET /api/media/chat/:chatId', () => {
+  it('the photos and videos of THAT chat, newest first, with the real count of each tab; never a deleted one or a voice note', async () => {
+    const page = await shared(directChat, 'tab=media');
+    expect(page.items.map(fileOf)).toEqual(['b.jpg', 'a.jpg', 'v.mp4']);
+    expect(page.items[0]).toMatchObject({ chatId: String(directChat), kind: 'image' });
+    expect(page.counts).toEqual({ media: 3, docs: 1, links: 1 });
+  });
+
+  it('documents and links in their tabs', async () => {
+    expect((await shared(directChat, 'tab=docs')).items.map((item) => (item.media as { fileName?: string }).fileName)).toEqual(['Informe.pdf']);
+    expect((await shared(directChat, 'tab=links')).items).toMatchObject([{ kind: 'text', link: 'https://constroad.com/obra' }]);
+  });
+
+  it('pages back with «before», and only the first page brings the counts', async () => {
+    const first = await shared(directChat, 'tab=media&limit=2');
+    expect(first).toMatchObject({ hasMore: true });
+    const second = await shared(directChat, `tab=media&limit=2&before=${encodeURIComponent(String(first.items[1]!.at))}`);
+    expect(second.items.map(fileOf)).toEqual(['v.mp4']);
+    expect(second).toMatchObject({ hasMore: false });
+    expect(second.counts).toBeUndefined();
+  });
+
+  it('what I cleared from the chat stays cleared here too', async () => {
+    await ChatModel.updateOne({ _id: directChat, 'members.userId': me }, { $set: { 'members.$.borradoHasta': 2 } });
+    const page = await shared(directChat, 'tab=media');
+    expect(page.items.map(fileOf)).toEqual(['v.mp4']);
+    expect(page.counts?.media).toBe(1);
+  });
+
+  it('a chat I am not in is refused; a secret chat has nothing the server can show', async () => {
+    await request(app).get(`/api/media/chat/${foreign}?tab=media`).set(auth(me)).expect(403);
+    await request(app).get('/api/media/chat/not-an-id?tab=media').set(auth(me)).expect(403);
+    expect(await shared(secret, 'tab=media')).toEqual({ items: [], hasMore: false, counts: { media: 0, docs: 0, links: 0 } });
+  });
+});

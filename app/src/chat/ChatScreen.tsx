@@ -38,6 +38,7 @@ import { useSeleccionDeMensajes } from './useSeleccionDeMensajes';
 import { useProgramados } from './useProgramados';
 import { VisorDelChat } from './VisorDelChat';
 import { usePdfViewer } from './pdf/usePdfViewer';
+import { useSharedForViewer } from './useSharedForViewer';
 import { EncabezadoDelChat } from './EncabezadoDelChat';
 import { EnviarFotos } from './EnviarFotos';
 import { useChatAttachments } from './useAdjuntosDelChat';
@@ -247,11 +248,12 @@ export function ChatScreen({
   const ventana = useChatWindow({ jwt: credential.jwt, chatId, encrypted: Boolean(encrypted), messages, hilos, ocultos, archivosEnCola, listaRef, onNoEsta: setMediaError, onThread: hilos.abrir });
   const rows = ventana.rows;
   /** The chat's photos for the viewer: the full file and the resolved author. */
+  const openRef = useRef<(seq: number) => void>(() => undefined), viewable = useSharedForViewer(ventana.messages, openRef);
   const chatPhotos = useMemo(
-    () => fotosDelChat(ventana.messages, { yo: credential.userId, esGrupo: esGrupoChat, nombres: nombresDelGrupo, nombreDelChat: chatName }),
-    [ventana.messages, credential.userId, esGrupoChat, nombresDelGrupo, chatName]
+    () => fotosDelChat(viewable.messages, { yo: credential.userId, esGrupo: esGrupoChat, nombres: nombresDelGrupo, nombreDelChat: chatName }),
+    [viewable.messages, credential.userId, esGrupoChat, nombresDelGrupo, chatName]
   );
-  const { open: openPdf, viewer: pdfViewer } = usePdfViewer(ventana.messages);
+  const { open: openPdf, viewer: pdfViewer } = usePdfViewer(viewable.messages);
 
   const { divisorSeq, noLeidos: noLeidosAlAbrir, irAlInicio, placedLate } = useDivisorNoLeidos({ rows, yo: credential.userId, noLeidos: unread, leidoHasta: readSeq, listaRef });
 
@@ -311,10 +313,11 @@ export function ChatScreen({
   const alVerImagen = useCallback((seq: number) => {
     if (openPdf(seq)) return;
     if (chatPhotosRef.current.some((foto) => foto.seq === seq)) return setViendoSeq(seq);
-    const mensaje = mensajesRef.current.find((m) => m.seq === seq);
-    if (!mensaje?.media?.url) return;
-    offerFileActions({ url: mensaje.media.url, cuando: new Date(mensaje.at), mime: mensaje.media.mime, seq, nombre: mensaje.media.fileName }, setMediaError);
-  }, [openPdf]);
+    const message = mensajesRef.current.find((m) => m.seq === seq) ?? viewable.find(seq);
+    if (!message?.media?.url) return;
+    offerFileActions({ url: message.media.url, cuando: new Date(message.at), mime: message.media.mime, seq, nombre: message.media.fileName }, setMediaError);
+  }, [openPdf, viewable.find]);
+  openRef.current = alVerImagen;
   const { alResponder } = respuesta;
   const alFallido = useMensajeFallido(archivosEnCola);
 
@@ -581,10 +584,7 @@ export function ChatScreen({
           onBack();
         }}
         onLlamar={otherUserId ? (video) => llamar(chatId, chatName, video) : undefined}
-        onVerImagen={(seq) => {
-          setVerDetalle(false);
-          alVerImagen(seq);
-        }}
+        onVerImagen={(seq, shared) => (setVerDetalle(false), shared ? viewable.show(seq, shared) : alVerImagen(seq))}
         onBuscar={() => {
           setVerDetalle(false);
           busqueda.abrir();

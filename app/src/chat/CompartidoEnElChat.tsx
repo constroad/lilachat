@@ -5,7 +5,8 @@ import { nombreLimpio } from './archivoDescargado';
 import { useColores } from '../ui/tema';
 import { Rotulo } from '../ui/Rotulo';
 import { Segmentado } from '../ui/Segmentado';
-import type { ServerMessage } from './socketClient';
+import type { ChatSharedTab } from '@lilachat/shared';
+import type { SharedSection } from './useChatShared';
 import { miniaturaDe } from './filasDelChat';
 
 /**
@@ -15,26 +16,34 @@ import { miniaturaDe } from './filasDelChat';
  * distintas para encontrar la que se busca. Cada pestaña muestra lo suyo; la que
  * está vacía lo dice, en vez de desaparecer y dejar dudando si hubo algo.
  */
+/** Placeholder tiles while the first page comes: a grid already in its place, never a jump (José 12/12). */
+const LOADING_TILES = 9;
+
+type Tile = SharedSection['medias'][number];
+
 export function SeccionCompartido({
   clasificado,
+  counts,
+  loading,
+  error,
   pestana,
   onPestana,
   onVerMedia,
 }: {
-  clasificado: {
-    medias: ServerMessage[];
-    docs: ServerMessage[];
-    links: { seq: number; url: string }[];
-  };
-  pestana: 'media' | 'docs' | 'links';
-  onPestana: (p: 'media' | 'docs' | 'links') => void;
-  onVerMedia: (m: ServerMessage) => void;
+  clasificado: SharedSection;
+  /** The whole chat's, from the server: the tabs say how many there are, not how many are loaded. */
+  counts: Record<ChatSharedTab, number>;
+  loading: boolean;
+  error: string;
+  pestana: ChatSharedTab;
+  onPestana: (p: ChatSharedTab) => void;
+  onVerMedia: (m: Tile) => void;
 }) {
   const colores = useColores();
   const tabs = [
-    { id: 'media' as const, etiqueta: 'Media', n: clasificado.medias.length },
-    { id: 'docs' as const, etiqueta: 'Docs', n: clasificado.docs.length },
-    { id: 'links' as const, etiqueta: 'Links', n: clasificado.links.length },
+    { id: 'media' as const, etiqueta: 'Media', n: counts.media },
+    { id: 'docs' as const, etiqueta: 'Docs', n: counts.docs },
+    { id: 'links' as const, etiqueta: 'Links', n: counts.links },
   ];
 
   return (
@@ -48,7 +57,10 @@ export function SeccionCompartido({
         />
       </View>
 
-      {pestana === 'media' ? (
+      {error ? <Text className="px-4 pb-2 text-sm text-error">{error}</Text> : null}
+      {loading ? <LoadingGrid /> : null}
+
+      {pestana === 'media' && !loading ? (
         clasificado.medias.length === 0 ? (
           <Vacio texto="Todavía no compartieron fotos ni videos." />
         ) : (
@@ -81,7 +93,7 @@ export function SeccionCompartido({
         )
       ) : null}
 
-      {pestana === 'docs' ? (
+      {pestana === 'docs' && !loading ? (
         clasificado.docs.length === 0 ? (
           <Vacio texto="Todavía no compartieron documentos." />
         ) : (
@@ -105,7 +117,7 @@ export function SeccionCompartido({
         )
       ) : null}
 
-      {pestana === 'links' ? (
+      {pestana === 'links' && !loading ? (
         clasificado.links.length === 0 ? (
           <Vacio texto="Todavía no compartieron enlaces." />
         ) : (
@@ -129,6 +141,14 @@ export function SeccionCompartido({
         )
       ) : null}
     </>
+  );
+}
+
+function LoadingGrid() {
+  return (
+    <View testID="compartido-cargando" className="flex-row flex-wrap gap-1 px-4">
+      {Array.from({ length: LOADING_TILES }, (_, index) => <View key={index} className="rounded-md bg-surface-variant" style={{ width: '32.5%', aspectRatio: 1 }} />)}
+    </View>
   );
 }
 

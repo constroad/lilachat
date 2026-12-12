@@ -1,5 +1,6 @@
 import type { AppLink, ChannelPerson, ChannelShare, ShareInvite, SpaceEmailInvite } from '@lilachat/shared';
 import type { ActivityItem, ActivityType, ClientChannel, ClientWorkspace, ClientWorkspaceMember, JoinPolicy, SpaceInvitation, MediaLibraryItem, MediaLibraryType, SpaceApp, AvailableApp, SpaceAppDirectory, TopicRoute, AppChannel, AppItemRow, AppItemSetting, AppSchedules, ScheduleRow, WorkspaceMemberStatus, WorkspacePreview, WorkspaceRole } from '@lilachat/shared';
+import type { ChatSharedPage, ChatSharedTab } from '@lilachat/shared';
 import { BASE_URL, type ChatSummary } from '../api/client';
 import { jsonCall } from '../api/jsonCall';
 import { subirFotoRedonda } from '../chat/fotoDeGrupo';
@@ -68,6 +69,12 @@ export const createSpaceChat = (jwt: string, spaceId: string, body: { kind: 'dir
 export function mediaLibrary(jwt: string, params: { type: MediaLibraryType; spaceId?: string | null; before?: string; q?: string | null }) {
   const query = new URLSearchParams({ type: params.type, ...(params.spaceId ? { workspace: params.spaceId } : {}), ...(params.before ? { before: params.before } : {}), ...(params.q ? { q: params.q } : {}) });
   return jsonCall<{ items: MediaLibraryItem[]; hasMore: boolean }>(`${BASE_URL}/api/media/library?${query}`, jwt);
+}
+
+/** «Compartido en el chat» (José 12/12): one tab of one chat, paged from the server. */
+export function chatShared(jwt: string, chatId: string, params: { tab: ChatSharedTab; before?: string }) {
+  const query = new URLSearchParams({ tab: params.tab, ...(params.before ? { before: params.before } : {}) });
+  return jsonCall<ChatSharedPage>(`${BASE_URL}/api/media/chat/${encodeURIComponent(chatId)}?${query}`, jwt);
 }
 
 /** A chat of the space by its id, to open it from outside its list (a link in «Medios»). */

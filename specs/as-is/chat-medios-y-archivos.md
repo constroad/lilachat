@@ -84,6 +84,14 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 **Del chat y del teléfono**
 - «Compartido en el chat» con pestañas Media · Docs · Links: `CompartidoEnElChat.tsx`.
+  **Todo el chat desde el server (12/12)**. José: «solo se muestran algunas fotos y videos, no todos
+  como en WhatsApp o Telegram; si hago scroll a la conversación recién allí se muestran». La pestaña
+  armaba la lista con los mensajes que la conversación tenía cargados. Ahora `useChatShared.ts` pide
+  `GET /api/media/chat/:chatId` por pestaña: la primera página al abrir, la siguiente a 600 px del
+  final (`sharedInChat.ts › isNearEnd`), y las cifras de cada pestaña son las del chat entero.
+  Mientras llega, una grilla de 9 placeholders. Un chat secreto sigue con la copia del teléfono
+  (`clasificarMedias`): el server no ve sus archivos. Una foto o un documento que la conversación no
+  tenía se suma a la lista del visor (`useSharedForViewer.ts` + `withSharedMessages`) y se abre ahí.
 - «Medios» de todos mis chats por mes, con «Todo» y búsqueda: `app/src/media/MediaScreen.tsx` (diseño `busqueda-archivos`).
   Toque largo en una foto, video o documento: la misma hoja que un archivo del Drive (`DriveFileSheet`, José 19/11,
   diseño cc-05) con «Ver en el chat», Copiar enlace, Copiar archivo, Compartir y Descargar (`mediaItemAsFile`).
@@ -152,6 +160,10 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - PDF por Lilachat con chequeo de membresía: `GET /api/chats/:chatId/files/:seq` (`fileViewRoutes.ts`).
 - Medios cifrados de chats secretos: `sealedUpload.ts` (el server solo ve la forma).
 - Biblioteca «Medios»: `GET /api/media/library` (`mediaLibraryRoutes.ts`).
+- «Compartido en el chat» (12/12): `GET /api/media/chat/:chatId?tab=media|docs|links&before=` en el
+  mismo router. «Media» = fotos y videos juntos. Solo para miembros (403 si no), desde lo que vació
+  (`memberChatFloor`), sin borrados ni sobres cifrados. Páginas de 60 por fecha; la primera trae
+  `counts` de las tres pestañas (`countDocuments` por el índice `{chatId, kind, at}`).
 - Almacenamiento: `GET /api/me/storage`, `GET /api/me/storage/chats/:chatId/files` (`storageRoutes.ts`).
 - Reenviar foto o archivo: copia la referencia, no el archivo (`reenvio.ts`).
 - Onda de la nota de voz: `ondaDeVoz.ts`. Miniatura en el push: `pushPreview.ts`.
@@ -252,6 +264,9 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
 - **Disco de los trozos:** sin `CHAT_UPLOAD_TMP`, esperan en el disco de arranque de la mini hasta 24 h. Si se llena, apuntarlo al USB.
 - **Nota de voz sin tope propio:** antes tenía 25 MB como defensa ante una grabación olvidada en el bolsillo; ahora rige 1 GB.
 
+- **Web: «Archivos, enlaces y documentos» sigue leyendo la base local (12/12).** `info/ArchivosDelChat.tsx`
+  muestra 3 miniaturas y la cuenta de lo que ese navegador ya bajó, no del chat entero. El APK ya pide
+  `GET /api/media/chat/:chatId`; falta llevar la web a lo mismo. Verificado en código.
 - **Web sin recorte ni giro antes de enviar.** Verificado en código (`EnviarArchivos.tsx` no tiene recorte).
 - **PDF en la web sin zoom propio:** depende del visor del navegador. Verificado en código (`PdfViewer.tsx`).
 - **Backlog 67 / F12.3 dice que la media de chats secretos viaja en claro.** El código ya la cifra desde el 29/10 (`sealedUpload.ts`, `secretMedia.ts`). El backlog quedó sin tachar. Verificado en código.

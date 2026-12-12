@@ -73,3 +73,11 @@ export function mediaMonthSections<T extends { at: string }>(items: readonly T[]
   }
   return sections.map(({ title, items: grouped }) => ({ title, items: grouped }));
 }
+
+/** The tabs of «Compartido en el chat» (José 12/12): the whole chat, from the server, like WhatsApp. */
+export type ChatSharedTab = 'media' | 'docs' | 'links';
+export const CHAT_SHARED_TABS: readonly ChatSharedTab[] = ['media', 'docs', 'links'];
+export const chatSharedTab = (value: unknown): ChatSharedTab => CHAT_SHARED_TABS.find((tab) => tab === value) ?? 'media';
+
+/** A page of `GET /api/media/chat/:chatId`; the first one (no `before`) also counts each tab. */
+export type ChatSharedPage = { items: MediaLibraryItem[]; hasMore: boolean; counts?: Record<ChatSharedTab, number> };

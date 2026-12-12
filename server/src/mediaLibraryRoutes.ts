@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { Types, type QueryFilter } from 'mongoose';
 import { escaparRegex, mediaLibraryType, mediaSearchTerm, primerEnlace, type MediaLibraryItem, type MediaLibraryType } from '@lilachat/shared';
+import { chatSharedTab, CHAT_SHARED_TABS, type ChatSharedPage, type ChatSharedTab } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Message } from './chatModels.js';
 import { chatVisible, infoDeChats, personasPorId } from './contextoDeChats.js';
 import { toClientMessage } from './messageView.js';
 import { allActiveIn } from './workspaceChats.js';
 import { asyncRoute, requireSession } from './requireSession.js';
+import { ForbiddenChatError, memberChatFloor } from './chatService.js';
 
 /** A page of the library: a screen of thumbnails, and «before» asks for the next one. */
 const PAGE_DEFAULT = 60;
@@ -40,6 +42,35 @@ function searchFilter(term: string | null): QueryFilter<Message> {
   if (!term) return {};
   const pattern = new RegExp(escaparRegex(term), 'i');
   return { $and: [{ $or: [{ 'media.fileName': pattern }, { body: pattern }] }] };
+}
+
+/** The tabs of one chat: «Media» is photos and videos together, like WhatsApp. */
+const SHARED_TYPES: Record<ChatSharedTab, MediaLibraryType> = { media: 'photos', docs: 'files', links: 'links' };
+function sharedFilter(tab: ChatSharedTab): QueryFilter<Message> {
+  return tab === 'media' ? { kind: { $in: ['image', 'video'] } } : kindFilter(SHARED_TYPES[tab]);
+}
+
+/** What a member may see of the chat: past what they cleared, never deleted, never sealed. */
+async function visibleOfChat(chatId: string, me: Types.ObjectId): Promise<QueryFilter<Message>> {
+  const { chatId: id, floor } = await memberChatFloor(chatId, me);
+  return { chatId: id, seq: { $gt: floor }, deletedAt: { $exists: false }, envelope: { $exists: false } };
+}
+
+async function sharedCounts(visible: QueryFilter<Message>): Promise<Record<ChatSharedTab, number>> {
+  const counts = await Promise.all(CHAT_SHARED_TABS.map((tab) => MessageModel.countDocuments({ ...visible, ...sharedFilter(tab) })));
+  return { media: counts[0]!, docs: counts[1]!, links: counts[2]! };
+}
+
+async function chatSharedPage(chatId: string, me: Types.ObjectId, query: Record<string, unknown>): Promise<ChatSharedPage> {
+  const visible = await visibleOfChat(chatId, me);
+  const tab = chatSharedTab(query.tab);
+  const limit = pageSize(query.limit);
+  const before = validDate(query.before);
+  const [found, counts] = await Promise.all([
+    MessageModel.find({ ...visible, ...sharedFilter(tab), ...(before ? { at: { $lt: before } } : {}) }).select('chatId seq senderId kind body media at').sort({ at: -1, _id: -1 }).limit(limit + 1).lean<Message[]>(),
+    before ? Promise.resolve(undefined) : sharedCounts(visible),
+  ]);
+  return { items: await toItems(found.slice(0, limit), String(me)), hasMore: found.length > limit, ...(counts ? { counts } : {}) };
 }
 
 async function toItems(messages: Message[], me: string): Promise<MediaLibraryItem[]> {
@@ -91,6 +122,15 @@ export function buildMediaLibraryRouter(): Router {
     };
     const found = await MessageModel.find(filter).select('chatId seq senderId kind body media at').sort({ at: -1, _id: -1 }).limit(limit + 1).lean<Message[]>();
     res.json({ items: await toItems(found.slice(0, limit), String(me)), hasMore: found.length > limit });
+  }));
+  // «Compartido en el chat» (José 12/12): every photo, video, document and link of one chat, paged.
+  router.get('/chat/:chatId', requireSession, asyncRoute(async (req, res) => {
+    try {
+      res.json(await chatSharedPage(String(req.params.chatId), new Types.ObjectId(req.session!.userId), req.query));
+    } catch (error) {
+      if (error instanceof ForbiddenChatError) return res.status(403).json({ message: error.message });
+      throw error;
+    }
   }));
   return router;
 }

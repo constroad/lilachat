@@ -98,6 +98,8 @@ Carpeta `app/src/spaces/`:
   Ajustes), `IntegrationsSection`, `customEmojis.tsx`, `DeleteSpaceScreen`.
 - Avisos de estado: `AddedToSpaceScreen` (e-13), `AccessRemovedScreen` (e-14).
 - Entrada en espera: `heldEntry.ts` (un enlace de invitación que espera la sesión).
+- Cliente HTTP de espacios y medios: `spacesApi.ts`. `mediaLibrary` lee «Medios» y, desde el 12/12,
+  `chatShared` lee «Compartido en el chat» de un chat (`GET /api/media/chat/:chatId`).
 
 ### Web/PWA
 

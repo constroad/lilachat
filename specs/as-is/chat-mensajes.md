@@ -93,6 +93,9 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Tarjetas de enlace en la burbuja: `LinkPreviewCard.tsx` (`url`, `jwt`, `mine`, `chatId`), `linkPreviewCache.ts`, `TextoConEnlaces.tsx`. La usan la fila del chat (`MessageRow` vía `links/NoteLinkBubble.tsx`, `FlatMessageRow.tsx`), la respuesta de un hilo (`HiloScreen.tsx`) y los recordatorios (sin `chatId`). Mientras viaja reserva su lugar; una foto ancha va arriba y un ícono cuadrado chico al costado (se recuerda para la próxima). Tocar un video lo reproduce dentro de la app (`VideoEmbedPlayer.tsx`); lo demás abre el navegador.
 - Reproductor de videos (`VideoEmbedPlayer.tsx`): el reproductor propio de la red en una página sellada, «Abrir en <red>» y, abajo, «Descargar» (guía para guardarlo en la app de la red) y «Hacer sticker» (`btn-hacer-sticker-video`) cuando la tarjeta conoce su chat y el enlace es de las cinco redes: cierra el video y abre el flujo del sticker.
 - Aviso destacado en el chat (recordatorio que suena, evento que empieza): `HighlightedNotice.tsx`.
+- Detalle del chat › «Compartido en el chat» (12/12): `ChatDetailScreen.tsx` usa `useChatShared.ts`, que pide al
+  server los medios del chat entero por pestaña. El visor de `ChatScreen.tsx` abre también lo que la
+  conversación no tenía cargado (`useSharedForViewer.ts`). Detalle en `chat-medios-y-archivos.md`.
 
 ### Web/PWA (`web/src/chat/`)
 
@@ -232,6 +235,8 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
   progreso) o con `files` (álbum «N fotos y M video») se dibuja con `BotCardView` / `BotFilesAlbum`,
   como en el chat principal (`threadBotContentOf` en `app/src/chat/threadReply.ts`). Desde el 25/11
   (3d0af72a) la burbuja del hilo solo pintaba el texto de resumen. La web no tenía la falla.
+- **12/12:** la pestaña Media del detalle muestra todo el chat desde el server, no solo lo cargado en la
+  conversación (José: «solo se muestran algunas fotos y videos»). Ver `chat-medios-y-archivos.md`.
 - **06/12:** «Reenviar» desde el visor de fotos y videos, en el APK y la web (José: abría una imagen y no podía
   reenviarla). Misma regla que la pulsación larga: `viewerForwardSteps` en `shared/src/accionesDeMensaje.ts`.
 

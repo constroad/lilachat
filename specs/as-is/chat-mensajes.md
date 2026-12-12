@@ -18,6 +18,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Lista de mensajes: `ListaDeMensajes.tsx`, filas `MessageRow.tsx` / `FlatMessageRow.tsx` (modo Slack), celdas `messageCells.ts`, `useDibujarFila.tsx`.
 - Ventana y paginación: `useChatWindow.ts`, `messageWindowRows.ts`, `paginacion.ts`, `storedRows.ts`.
 - El chat frío nace pintado desde el disco (plan 1, F5a, 02/11).
+- Al abrir, la lista espera oculta a estar medida y la muestra UNA vez, ya ubicada (`revealWhenSettled.ts`): cuenta 120 ms sin cambios de alto desde su primer armado (`onLoad`), con un tope de 700 ms desde ese armado y de 1,5 s si el armado no llega. Ya mostrada, nada la vuelve a ubicar (`shown`).
 - Historial local cifrado con SQLCipher (`mensajesGuardados.ts`, plan 1 F5b, 02/11).
 - Divisor de no leídos y botón «bajar» con contador: `divisorNoLeidos.ts`, `useDivisorNoLeidos.tsx`, `finalDeLaConversacion.ts`.
 - Saltar a un mensaje (búsqueda, aviso, cita): `useIrAMensaje.ts`, `anchorAfterJump.ts`, `scrollSafely.ts`.
@@ -177,6 +178,7 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 
 ## 4. Historia reciente (16/10 → 03/12)
 
+- **12/12:** abrir un canal con tarjetas ya no las muestra en un lugar y salta a otro (José, #planta). Se mostraba con las alturas estimadas: el reposo de 120 ms contaba desde antes del primer armado, y el tope de 0,9 s desde la apertura (un armado lento se mostraba sin medir). Además, después de mostrarse, cada medición tardía volvía a llamar a la ubicación inicial.
 - **11/12:** en el chat de una deuda, la línea de la próxima cuota se toca y abre su cuota y sus fechas; la cita de una tarjeta de deuda sigue el nombre y el monto de hoy. Detalle en `chat-notas.md`.
 - **10/12:** la lista personal tiene el chip «Deudas» antes de «Borradores», y el botón de listas dice «+ Lista». Detalle en `chat-notas.md`.
 - **10/12:** los montos y la cuota de una deuda se seleccionan una sola vez al enfocar (`app/src/chat/debts/useOverwrite.ts`); ningún dígito se pierde al escribir rápido. Eliminar un chat dice qué se borra según sea deuda, notas o conversación (`deleteChatsPrompt.ts`, `MenuDeChat.tsx`). Detalle en `chat-notas.md`.

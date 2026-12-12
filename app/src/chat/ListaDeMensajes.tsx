@@ -37,10 +37,13 @@ function useRevealWhenPlaced(hasRows: boolean, onPlaced: () => OpeningPlace, onA
   };
   const tryReveal = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
-    if (settle.current.check(Date.now()) === 'wait') {
+    const verdict = settle.current.check(Date.now());
+    if (verdict === 'done') return;
+    if (verdict === 'wait') {
       timer.current = setTimeout(tryReveal, SETTLE_MS);
       return;
     }
+    settle.current.shown();
     place.current();
     requestAnimationFrame(() => requestAnimationFrame(() => setRevealed(true)));
   }, []);
@@ -56,12 +59,12 @@ function useRevealWhenPlaced(hasRows: boolean, onPlaced: () => OpeningPlace, onA
     // A new view (a window opened or closed, pending 44) hides and places itself again.
   }, [hasRows, tryReveal, viewId]);
   const onLoad = () => {
+    if (settle.current.check(Date.now()) === 'done') return;
     place.current();
     settle.current.load(Date.now());
     tryReveal();
   };
   const onSize = (height: number) => {
-    if (revealed) return;
     settle.current.size(height, Date.now());
     tryReveal();
   };

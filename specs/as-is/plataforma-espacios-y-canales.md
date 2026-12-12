@@ -100,6 +100,7 @@ Carpeta `app/src/spaces/`:
 - Entrada en espera: `heldEntry.ts` (un enlace de invitación que espera la sesión).
 - Cliente HTTP de espacios y medios: `spacesApi.ts`. `mediaLibrary` lee «Medios» y, desde el 12/12,
   `chatShared` lee «Compartido en el chat» de un chat (`GET /api/media/chat/:chatId`).
+  La web tiene el mismo cliente en `web/src/spaces/spacesApi.ts › chatShared`.
 
 ### Web/PWA
 

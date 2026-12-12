@@ -96,6 +96,8 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Detalle del chat › «Compartido en el chat» (12/12): `ChatDetailScreen.tsx` usa `useChatShared.ts`, que pide al
   server los medios del chat entero por pestaña. El visor de `ChatScreen.tsx` abre también lo que la
   conversación no tenía cargado (`useSharedForViewer.ts`). Detalle en `chat-medios-y-archivos.md`.
+  La web hace lo mismo en la info del chat (`web/src/chat/info/ChatSharedSection.tsx`); los álbumes de una app
+  (Inframaq) salen foto por foto. Lógica pura común: `shared/src/chatShared.ts`.
 
 ### Web/PWA (`web/src/chat/`)
 

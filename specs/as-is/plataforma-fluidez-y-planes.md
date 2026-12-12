@@ -21,6 +21,12 @@ Y la herramienta que los mide: Ajustes › Diagnóstico.
   uso (OTA o APK, runtime), los errores por origen (`socket`, `sesion-renovada`…) y el
   bloque «Fluidez».
 - `diagnostico/diagnostico.ts` y `motor.ts`: el registro, que sube a LilaStore.
+- **Cada entrada sube una sola vez (12/12)**: el registro entero subía en cada paso al
+  fondo y LilaStore guardaba cada copia. Un «unauthorized» de un teléfono llegó 15 veces
+  y los conteos de `phone_errors` salían inflados. Ahora hay una cola aparte
+  (`lilachat.diagnostico.pendientes`) y `motor.ts › withoutSent` saca lo que LilaStore
+  aceptó. El registro local sigue entero para Ajustes › Diagnóstico. Lo enviado antes de
+  esta versión no se vuelve a subir.
 - `diagnostico/frames.ts` (puro) + `frameMonitor.ts` + `FrameMonitorHost.tsx`: cuadros
   caídos por interacción, en el hilo JS (rAF) y en el de UI (Reanimated). Ventanas:
   abrir chat, teclado abrir/cerrar, abrir foto, abrir hoja, enviar. Cada paso con nombre.
@@ -99,6 +105,7 @@ Quedan en `Modal` a propósito: `AppFormSheet`, `CallControls` y `CallReactions`
   bajo el chat. 17 hojas más. El teclado sobre una hoja (`keyboard: dismiss|avoid|keep`).
 - **05/11** · P1 y P2 de la PWA.
 - **13/11** · El diagnóstico mide la pantalla (`ScreenMetricsLine`).
+- **12/12** · Cada entrada del diagnóstico sube a LilaStore una sola vez.
 
 ## 5. Diseños de Stitch
 

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { agregar, entradaDeError, esEntrada, MAX_ENTRADAS, tocaEnviar, type EntradaDiagnostico } from './motor';
+import { withoutSent } from './motor';
 import { backgroundMsAt, enterBackground, enterForeground, honestDuration, ledgerAtStart } from './motor';
 
 /**
@@ -15,6 +16,8 @@ import { backgroundMsAt, enterBackground, enterForeground, honestDuration, ledge
  */
 const CLAVE = 'lilachat.diagnostico';
 const CLAVE_INSTALL = 'lilachat.diagnostico.install';
+/** What the store has not accepted yet (12/12): the log stays whole on the phone, but each entry goes up once. */
+const PENDING_KEY = 'lilachat.diagnostico.pendientes';
 const TIENDA = 'https://lilastore.constroad.com';
 /** El slug de la app en LilaStore = el de `app.json`. */
 const SLUG = 'lilachat';
@@ -22,6 +25,7 @@ const PAUSA_DE_GUARDADO_MS = 400;
 const PLAZO_DE_ENVIO_MS = 12_000;
 
 let buffer: EntradaDiagnostico[] = [];
+let pending: EntradaDiagnostico[] = [];
 let cargado = false;
 
 async function asegurarCargado(): Promise<void> {
@@ -31,6 +35,8 @@ async function asegurarCargado(): Promise<void> {
     const crudo = await AsyncStorage.getItem(CLAVE);
     const leido: unknown = crudo ? JSON.parse(crudo) : null;
     if (Array.isArray(leido)) buffer = leido.filter(esEntrada).slice(-MAX_ENTRADAS);
+    const stored: unknown = JSON.parse((await AsyncStorage.getItem(PENDING_KEY)) ?? '[]');
+    if (Array.isArray(stored)) pending = stored.filter(esEntrada).slice(-MAX_ENTRADAS);
   } catch {
     // Un log corrupto no puede tumbar la app: arranca vacío.
   }
@@ -43,20 +49,25 @@ function persistir(): void {
   guardando = (async () => {
     await new Promise((resolver) => setTimeout(resolver, PAUSA_DE_GUARDADO_MS));
     const copia = buffer;
+    const queued = pending;
     guardando = null;
-    await AsyncStorage.setItem(CLAVE, JSON.stringify(copia)).catch(() => undefined);
+    await AsyncStorage.multiSet([[CLAVE, JSON.stringify(copia)], [PENDING_KEY, JSON.stringify(queued)]]).catch(() => undefined);
   })();
 }
 
 export async function registrarError(valor: unknown, origen?: string): Promise<void> {
   await asegurarCargado();
-  buffer = agregar(buffer, entradaDeError(valor, origen));
-  persistir();
+  record(entradaDeError(valor, origen));
 }
 
 export async function registrarPerf(op: string, ms: number, extra?: Record<string, number>): Promise<void> {
   await asegurarCargado();
-  buffer = agregar(buffer, { tipo: 'perf', cuando: Date.now(), op, ms: Math.round(ms), ...(extra ? { extra } : {}) });
+  record({ tipo: 'perf', cuando: Date.now(), op, ms: Math.round(ms), ...(extra ? { extra } : {}) });
+}
+
+function record(entry: EntradaDiagnostico): void {
+  buffer = agregar(buffer, entry);
+  pending = agregar(pending, entry);
   persistir();
 }
 
@@ -97,7 +108,8 @@ export async function leerDiagnostico(): Promise<EntradaDiagnostico[]> {
 
 export async function limpiarDiagnostico(): Promise<void> {
   buffer = [];
-  await AsyncStorage.removeItem(CLAVE).catch(() => undefined);
+  pending = [];
+  await AsyncStorage.multiRemove([CLAVE, PENDING_KEY]).catch(() => undefined);
 }
 
 /** Id de instalación ANÓNIMO: agrupa los reportes de este teléfono, no identifica a nadie. */
@@ -115,17 +127,18 @@ async function idDeInstalacion(): Promise<string> {
 
 export type EnvioDiagnostico = { ok: true } | { ok: false; motivo: 'vacio' | 'sin_red' | 'rechazado' };
 
-/** Manda el buffer a LilaStore. No borra nada local: se puede reintentar. */
+/** Sends to LilaStore what it has not accepted yet; the local log stays whole, and a failed send is retried. */
 export async function enviarDiagnostico(): Promise<EnvioDiagnostico> {
-  const entradas = await leerDiagnostico();
-  if (entradas.length === 0) return { ok: false, motivo: 'vacio' };
+  await asegurarCargado();
+  const batch = pending;
+  if (batch.length === 0) return { ok: false, motivo: 'vacio' };
   const cuerpo = {
     slug: SLUG,
     installId: await idDeInstalacion(),
     version: Constants.expoConfig?.version ?? '',
     versionCode: Constants.expoConfig?.android?.versionCode ?? 0,
     plataforma: 'android',
-    entradas,
+    entradas: batch,
   };
   try {
     const respuesta = await fetch(`${TIENDA}/api/v1/report`, {
@@ -134,7 +147,10 @@ export async function enviarDiagnostico(): Promise<EnvioDiagnostico> {
       body: JSON.stringify(cuerpo),
       signal: AbortSignal.timeout(PLAZO_DE_ENVIO_MS),
     });
-    return respuesta.ok ? { ok: true } : { ok: false, motivo: 'rechazado' };
+    if (!respuesta.ok) return { ok: false, motivo: 'rechazado' };
+    pending = withoutSent(pending, batch);
+    persistir();
+    return { ok: true };
   } catch {
     return { ok: false, motivo: 'sin_red' };
   }
@@ -189,9 +205,9 @@ export function instalarDetectorDeTrabas(): void {
 let ultimoEnvio = 0;
 
 async function enviarSiCorresponde(): Promise<void> {
-  const entradas = await leerDiagnostico();
+  await asegurarCargado();
   const ahora = Date.now();
-  if (!tocaEnviar({ ahora, ultimoEnvio, cantidad: entradas.length })) return;
+  if (!tocaEnviar({ ahora, ultimoEnvio, cantidad: pending.length })) return;
   ultimoEnvio = ahora;
   await enviarDiagnostico().catch(() => undefined);
 }

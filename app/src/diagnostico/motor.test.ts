@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { agregar, entradaDeError, esEntrada, MAX_ENTRADAS, tocaEnviar, type EntradaDiagnostico } from './motor';
+import { withoutSent } from './motor';
 import { BACKGROUND_GRACE_MS, backgroundMsAt, enterBackground, enterForeground, honestDuration, ledgerAtStart, MAX_STOPWATCH_MS } from './motor';
 
 const perf = (op: string, cuando = 1): EntradaDiagnostico => ({ tipo: 'perf', cuando, op, ms: 10 });
@@ -89,6 +90,31 @@ describe('tocaEnviar', () => {
 
   it('antes del minuto desde el último: no (alternar de app no spamea)', () => {
     expect(tocaEnviar({ ahora: 30_000, ultimoEnvio: 0, cantidad: 3 })).toBe(false);
+  });
+});
+
+/**
+ * LilaStore, 12/12: the whole log went up on every trip to the background and the store kept
+ * each copy — one «unauthorized» of a phone arrived 15 times. Only what was not sent goes.
+ */
+describe('withoutSent', () => {
+  const perf = (cuando: number): EntradaDiagnostico => ({ tipo: 'perf', cuando, op: 'x', ms: 1 });
+
+  it('drops what the store accepted and keeps what came in during the send', () => {
+    const [a, b, c] = [perf(1), perf(2), perf(3)];
+    expect(withoutSent([a, b, c], [a, b])).toEqual([c]);
+  });
+
+  it('two entries with the same time are two entries: only the sent one leaves', () => {
+    const [first, twin] = [perf(5), perf(5)];
+    const left = withoutSent([first, twin], [first]);
+    expect(left).toHaveLength(1);
+    expect(left[0]).toBe(twin);
+  });
+
+  it('nothing sent leaves the queue as it was', () => {
+    const pending = [perf(1), perf(2)];
+    expect(withoutSent(pending, [])).toEqual(pending);
   });
 });
 

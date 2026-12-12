@@ -56,6 +56,12 @@ export function esEntrada(valor: unknown): valor is EntradaDiagnostico {
   return tipo === 'error' || tipo === 'perf';
 }
 
+/** The queue after a send the store accepted: by identity, so two entries of the same millisecond stay two. */
+export function withoutSent(pending: readonly EntradaDiagnostico[], sent: readonly EntradaDiagnostico[]): EntradaDiagnostico[] {
+  const gone = new Set(sent);
+  return pending.filter((entry) => !gone.has(entry));
+}
+
 /** Si el envío automático corresponde: hay algo y pasó el piso desde el último. */
 export function tocaEnviar(params: { ahora: number; ultimoEnvio: number; cantidad: number }): boolean {
   if (params.cantidad === 0) return false;

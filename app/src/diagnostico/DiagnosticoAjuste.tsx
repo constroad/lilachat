@@ -20,7 +20,7 @@ const RUNNING_CODE = describeRunningCode({ updateId: Updates.updateId, runtimeVe
 
 const FRASE_DE_ENVIO = {
   ok: 'Enviado. Ya se puede mirar en LilaStore.',
-  vacio: 'Todavía no hay nada para enviar.',
+  vacio: 'Ya está todo en LilaStore: no hay nada nuevo para enviar.',
   sin_red: 'Sin conexión. Prueba de nuevo con wifi.',
   rechazado: 'No se pudo enviar. Prueba más tarde.',
 } as const;

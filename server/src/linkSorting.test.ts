@@ -97,6 +97,8 @@ describe('saving a link in a notes chat', () => {
 
   it('does not classify an unreadable link, and marks it', async () => {
     await setLinkSorting({ chatId: notesId, userId: me, enabled: true, seed: ['Video'] });
+    // The switch queues a backfill; under load it could read the new link first and take the mocked card.
+    await drainLinkSorting();
     readCard.mockResolvedValueOnce({ url: 'https://www.instagram.com/p/x/', platform: 'instagram', format: 'post', status: 'unreadable' });
     const saved = await save('https://www.instagram.com/p/x/');
     expect(saved?.link).toMatchObject({ status: 'unreadable', categoryId: null });

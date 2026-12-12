@@ -19,7 +19,9 @@ function useServerPages(jwt: string, chatId: string) {
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
   const asking = useRef(new Set<ChatSharedTab>());
-  useEffect(() => setPages(NO_PAGES), [chatId]);
+  useEffect(() => {
+    setPages(NO_PAGES);
+  }, [chatId]);
   const load = useCallback(async (tab: ChatSharedTab, more: boolean) => {
     const shown = pagesRef.current[tab];
     if (asking.current.has(tab) || (more && !shown.hasMore)) return;

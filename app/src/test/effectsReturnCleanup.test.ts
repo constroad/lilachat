@@ -41,8 +41,11 @@ function expressionEffects(path: string): string[] {
   return found;
 }
 
+/** It parses every source file: about 4 s alone, past the 5 s default with the shared Mac loaded (12/12, load 31). */
+const SCAN_TIMEOUT_MS = 60_000;
+
 describe('effects return only cleanups', () => {
   it('no effect returns the value of an arbitrary call', () => {
     expect(sourceFiles(SOURCE).flatMap(expressionEffects)).toEqual([]);
-  });
+  }, SCAN_TIMEOUT_MS);
 });

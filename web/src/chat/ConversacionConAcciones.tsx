@@ -36,6 +36,7 @@ import { DialogoEliminar, DialogoInfo } from './DialogosDelMensaje';
 import { DialogoReenviar, TU_NUEVO } from './reenviar/DialogoReenviar';
 import { useAccionesSobreMensajes, type AccionesDeSync } from './useAccionesSobreMensajes';
 import { useDetalleDelChat } from './useDetalleDelChat';
+import { loadedLastSeqOf, useRevealHold, waitsForNewest } from './openReveal';
 import { cardPersonOf } from './personCard/cardPersonOf';
 import { usePersonCardWeb } from './personCard/usePersonCardWeb';
 import type { ChatSummary } from './types';
@@ -74,7 +75,9 @@ const LinkStickerDialog = lazyChunk(() => import('./stickers/LinkStickerDialog')
  * de los miembros para autores y menciones. Así `Shell` no crece.
  */
 export function ConversacionConAcciones(
-  props: Omit<PropsDeConversacion, 'contexto' | 'onCancelarContexto' | 'onSend' | 'mencionables' | 'onOutsideMentions' | 'avisoDeMencion' | 'jwtParaEnlaces' | 'onElegirArchivos' | 'onNotaDeVoz' | 'onEscribiendo' | 'franja' | 'queue' | 'salto' | 'onNoEsta' | 'ventana' | 'viewId'> & {
+  props: Omit<PropsDeConversacion, 'contexto' | 'onCancelarContexto' | 'onSend' | 'mencionables' | 'onOutsideMentions' | 'avisoDeMencion' | 'jwtParaEnlaces' | 'onElegirArchivos' | 'onNotaDeVoz' | 'onEscribiendo' | 'franja' | 'queue' | 'salto' | 'onNoEsta' | 'ventana' | 'viewId' | 'revealHeld'> & {
+    /** The open's newest page answered (José 12/12): a chat behind stops waiting for it. */
+    openSettled?: boolean;
     jwt: string;
     base: BaseLocal | null;
     sync: AccionesDeSync;
@@ -106,6 +109,11 @@ export function ConversacionConAcciones(
   // lista), o tras editar algo desde «Info.» (W3b).
   const [versionDelDetalle, setVersionDelDetalle] = useState(0);
   const detalle = useDetalleDelChat(chat.id, props.jwt, props.base, `${versionDelDetalle}|${chat.memberIds.join(',')}|${chat.name ?? ''}|${chat.avatarUrl ?? ''}`);
+  // José 12/12: shown once, complete — its newest messages and its members, or the cap.
+  const revealHeld = useRevealHold(chat.id, {
+    messages: waitsForNewest({ chatLastSeq: chat.lastSeq, loadedLastSeq: loadedLastSeqOf(props.mensajes), pageSettled: Boolean(props.openSettled) }),
+    detail: detalle === null,
+  });
   const [infoAbierta, setInfoAbierta] = useState(false);
   const [cardCommand, setCardCommand] = useState<CardCommand | null>(null);
   const shareCardCommand = useCallback((run: CardCommand | null) => setCardCommand(() => run), []);
@@ -257,6 +265,7 @@ export function ConversacionConAcciones(
       <VisitActionContext.Provider value={visitCard.open}>
       <Conversation
         {...props}
+        revealHeld={revealHeld}
         onCardCommand={shareCardCommand}
         onCreateReminder={!chat.encrypted && canManage ? props.onCreateReminder : undefined}
         sendLock={sendLock}

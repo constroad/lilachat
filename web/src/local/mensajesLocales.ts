@@ -91,8 +91,13 @@ export async function mensajesDelChat(base: BaseLocal, chatId: string, limite: n
  */
 export async function cursoresLocales(base: BaseLocal): Promise<Cursors> {
   const ids = (await base.chats.toCollection().primaryKeys()) as string[];
+  return localLastSeqs(base, ids);
+}
+
+/** The newest saved `seq` of each of these chats; a chat with nothing saved is left out. */
+export async function localLastSeqs(base: BaseLocal, chatIds: readonly string[]): Promise<Cursors> {
   const cursores: Cursors = {};
-  for (const id of ids) {
+  for (const id of chatIds) {
     const [inicio, fin] = rangoDelChat(id);
     const ultimo = await base.mensajes.where('[chatId+seq]').between(inicio, fin, true, true).last();
     if (ultimo) cursores[id] = ultimo.seq;

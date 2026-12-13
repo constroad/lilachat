@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Cursors } from '@lilachat/shared';
 import { BaseLocal } from '../local/baseLocal';
-import { guardarChats, guardarPagina, mensajesDelChat } from '../local/mensajesLocales';
+import { guardarChats, guardarPagina, localLastSeqs, mensajesDelChat } from '../local/mensajesLocales';
 import { sincronizar } from './sincronizar';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 
@@ -41,19 +41,40 @@ describe('sincronizar', () => {
     nuevaBase();
     await guardarChats(base, [chat('c1')]);
     await guardarPagina(base, 'c1', [mensaje(1), mensaje(2)]);
-    let pedido: Cursors = {};
+    let requested: Cursors = {};
 
     const resultado = await sincronizar({
       base,
       pedir: async (cursores) => {
-        pedido = cursores;
+        requested = cursores;
         return [{ chatId: 'c1', messages: [mensaje(3), mensaje(4)] }];
       },
     });
 
-    expect(pedido).toEqual({ c1: 2 });
+    expect(requested).toEqual({ c1: 2 });
     expect(resultado).toEqual({ recibidos: 2 });
     expect((await mensajesDelChat(base, 'c1', 10)).map((m) => m.seq)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('the list prefetch asks only for the chats it names, even one outside the personal list (a space chat, 12/12)', async () => {
+    // Arrange
+    nuevaBase();
+    await guardarChats(base, [chat('c1')]);
+    await guardarPagina(base, 'c1', [mensaje(1)]);
+    await guardarPagina(base, 'space', [mensaje(5, 'space')]);
+    let requested: Cursors = {};
+    // Act
+    await sincronizar({
+      base,
+      cursores: await localLastSeqs(base, ['space', 'nothing-saved']),
+      pedir: async (cursores) => {
+        requested = cursores;
+        return [{ chatId: 'space', messages: [mensaje(6, 'space')] }];
+      },
+    });
+    // Assert
+    expect(requested).toEqual({ space: 5 });
+    expect((await mensajesDelChat(base, 'space', 10)).map((m) => m.seq)).toEqual([5, 6]);
   });
 
   it('sin respuesta del server no toca nada y lo dice', async () => {

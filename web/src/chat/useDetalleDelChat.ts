@@ -115,6 +115,31 @@ export function detailWithAgenda(detail: DetalleDelChat, agenda: ReadonlyMap<str
   return changed ? { ...detail, miembros: members } : detail;
 }
 
+const seenKeyOf = (chatId: string, viewing: string | null) => `${chatId}@${viewing ?? ''}`;
+/** One request per chat at a time: a warm-up (hover, unread in the list) and the open share it. */
+const inFlight = new Map<string, Promise<DetalleDelChat | null>>();
+
+/** Whether this chat's members, as seen from `viewing`, are already in memory. */
+export const hasCachedDetail = (chatId: string, viewing: string | null): boolean => vistos.has(seenKeyOf(chatId, viewing));
+
+/** Asks the server for the chat's members and keeps them (memory and local base). */
+export function fetchChatDetail(chatId: string, viewing: string | null, jwt: string, base: BaseLocal | null): Promise<DetalleDelChat | null> {
+  const seenKey = seenKeyOf(chatId, viewing);
+  const pending = inFlight.get(seenKey);
+  if (pending) return pending;
+  const request = api<Respuesta>(chatDetailPath(chatId, viewing), { jwt })
+    .then((respuesta) => {
+      if (!respuesta.ok) return null;
+      const detail = aDetalle(respuesta.data);
+      vistos.set(seenKey, detail);
+      void base?.meta.put({ clave: claveGuardada(chatId), valor: respuesta.data });
+      return detail;
+    })
+    .finally(() => inFlight.delete(seenKey));
+  inFlight.set(seenKey, request);
+  return request;
+}
+
 /**
  * Los miembros del chat abierto (W2): de acá salen el nombre y el color del
  * autor en los grupos, las menciones y la «Info». Se guardan en la base local
@@ -123,24 +148,22 @@ export function detailWithAgenda(detail: DetalleDelChat, agenda: ReadonlyMap<str
 export function useDetalleDelChat(chatId: string | null, jwt: string, base: BaseLocal | null, version: number | string = 0): DetalleDelChat | null {
   // A shared channel's roles and pills depend on the space it is looked from (local E2E 11/11).
   const viewing = useCurrentSpaceId();
-  const seenKey = chatId ? `${chatId}@${viewing ?? ''}` : null;
-  const [detalle, setDetalle] = useState<DetalleDelChat | null>(() => (seenKey ? vistos.get(seenKey) ?? null : null));
+  const seenKey = chatId ? seenKeyOf(chatId, viewing) : null;
+  // Tagged with its chat: right after a switch the previous chat's members are never returned (12/12).
+  const [state, setState] = useState<{ key: string | null; detalle: DetalleDelChat | null }>(() => ({ key: seenKey, detalle: seenKey ? vistos.get(seenKey) ?? null : null }));
+  const detalle = state.key === seenKey ? state.detalle : seenKey ? vistos.get(seenKey) ?? null : null;
 
   useEffect(() => {
-    setDetalle(seenKey ? vistos.get(seenKey) ?? null : null);
+    setState({ key: seenKey, detalle: seenKey ? vistos.get(seenKey) ?? null : null });
     if (!chatId || !seenKey) return;
     let vigente = true;
     // Lo guardado primero (sin red es lo único que hay); la red, después.
     void base?.meta.get(claveGuardada(chatId)).then((fila) => {
-      if (vigente && fila?.valor && !vistos.has(seenKey)) setDetalle(aDetalle(fila.valor as Respuesta));
+      if (vigente && fila?.valor && !vistos.has(seenKey)) setState({ key: seenKey, detalle: aDetalle(fila.valor as Respuesta) });
     });
     if (!jwt) return;
-    void api<Respuesta>(chatDetailPath(chatId, viewing), { jwt }).then((respuesta) => {
-      if (!respuesta.ok || !vigente) return;
-      const nuevo = aDetalle(respuesta.data);
-      vistos.set(seenKey, nuevo);
-      setDetalle(nuevo);
-      void base?.meta.put({ clave: claveGuardada(chatId), valor: respuesta.data });
+    void fetchChatDetail(chatId, viewing, jwt, base).then((nuevo) => {
+      if (nuevo && vigente) setState({ key: seenKey, detalle: nuevo });
     });
     return () => {
       vigente = false;

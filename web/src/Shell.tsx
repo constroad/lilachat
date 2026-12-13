@@ -31,6 +31,8 @@ import { useChatDeLaUrl } from './chat/useChatDeLaUrl';
 import { useOpenChatWhenReady } from './chat/useOpenChatWhenReady';
 import { clampListWidth, LIST_DEFAULT_WIDTH, resolveVisiblePanel } from './layout';
 import { useBaseLocal, useChatsLocales, useMensajesEnPantalla } from './local/useBaseLocal';
+import { useOpenPageSettled } from './chat/openReveal';
+import { useChatOpenWarmup } from './sync/useChatOpenWarmup';
 import { disablePush, enablePush, pushState } from './push';
 import { puedeAbrirSocket } from './sesionLista';
 import { useAccionesSobreChats } from './sync/accionesSobreChats';
@@ -170,7 +172,8 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   useTituloConPendientes(chatsGuardados);
 
   // When the chat changes, and once the token is there (a reload on `/c/<chat>` mounts before it comes back).
-  useOpenChatWhenReady({ chatId: selectedId, ready: Boolean(credential.jwt), open: (chatId) => void sync.abrirChat(chatId).then((pagina) => historial.alAbrir(pagina?.hayMas ?? true)) });
+  const [openSettled, markOpenSettled] = useOpenPageSettled(selectedId);
+  useOpenChatWhenReady({ chatId: selectedId, ready: Boolean(credential.jwt), open: (chatId) => void sync.abrirChat(chatId).then((pagina) => historial.alAbrir(pagina?.hayMas ?? true)).finally(() => markOpenSettled(chatId)) });
 
   const cargarAnteriores = useCallback(() => {
     const primero = mensajes?.find((uno) => !uno.estado)?.seq;
@@ -228,8 +231,10 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [espacios.spaces, currentSpaceId]);
   const spaceChatsShown = useMemo(() => espacios.chats?.map(withPresence) ?? null, [espacios.chats, withPresence]);
+  const openableChats = useMemo(() => [...chats, ...(spaceChatsShown ?? [])], [chats, spaceChatsShown]);
+  useChatOpenWarmup({ base, jwt: credential.jwt, socket: socket.socket, connected: socket.connected, chats: openableChats, traerPagina: sync.traerPagina });
   // Who calls: the chat as the list names it (the agenda's name), else what the offer brings.
-  const callerOf = useCallback((offer: IncomingOffer) => callerName({ chatName: [...chats, ...(spaceChatsShown ?? [])].find((chat) => chat.id === offer.chatId)?.name, fromName: offer.fromName, fromPhone: offer.fromPhone }), [chats, spaceChatsShown]);
+  const callerOf = useCallback((offer: IncomingOffer) => callerName({ chatName: openableChats.find((chat) => chat.id === offer.chatId)?.name, fromName: offer.fromName, fromPhone: offer.fromPhone }), [chats, spaceChatsShown]);
   const personales = useMemo(() => new Set(chats.map((chat) => chat.id)), [chats]);
   eventoDeEspacio.current = (event) => !personales.has(event.chatId) && espacios.onChatEvent(event);
   espaciosCambiaron.current = espacios.reloadSpaces;
@@ -284,6 +289,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     <ConversacionConAcciones
       chat={selected}
       mensajes={mensajes}
+      openSettled={openSettled}
       yo={yo}
       jwt={credential.jwt}
       base={base}

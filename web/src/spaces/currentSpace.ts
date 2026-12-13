@@ -25,6 +25,8 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useCurrentSpaceId = () => useSyncExternalStore(subscribe, () => currentId);
+/** The same, outside React (a warm-up started from a list row). */
+export const getCurrentSpaceId = (): string | null => currentId;
 
 /** The open space's logo for the camera stamp (José 13/11): its camera logo, else its logo (José 27/11). */
 export function useCurrentSpaceLogo(): string | null {

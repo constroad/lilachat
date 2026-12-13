@@ -27,6 +27,8 @@ type Props = {
   onNoEsta?: () => void;
   /** A window around an old message (pending 44): it pages down too, and «Ir al último» leaves it. */
   ventana?: { hasNewer: boolean; onCargarSiguientes: () => void; onIrAlUltimo: () => void };
+  /** Opening (José 12/12): laid out and kept at the end, but not shown until it is complete. */
+  hidden?: boolean;
 };
 
 /** Cuánto queda resaltado el mensaje al que se saltó. */
@@ -112,7 +114,8 @@ export function ListaDeMensajes(props: Props) {
         // Only the scrollbar is the list itself; a click on a message is not a scroll.
         onPointerDown={(event) => { if (event.pointerType === 'mouse' && event.target === event.currentTarget) intent.note('drag'); }}
         data-testid="lista-mensajes"
-        className="h-full overflow-y-auto px-4 py-4"
+        aria-busy={props.hidden || undefined}
+        className={`h-full overflow-y-auto px-4 py-4 ${props.hidden ? 'invisible' : ''}`}
       >
         {!props.hayAnteriores && filas.length > 0 ? (
           <p className="pb-2 text-center text-[11px] text-on-surface-variant">Este es el principio de la conversación</p>
@@ -157,6 +160,12 @@ export function ListaDeMensajes(props: Props) {
       ) : null}
     </div>
   );
+}
+
+/** The chat's wallpaper alone, while an opening chat waits for its messages: never a blank panel. */
+export function ChatBackdrop() {
+  const oscuro = useDarkClass();
+  return <div data-testid="conversacion-preparando" aria-busy className="chat-fondo relative min-h-0 flex-1" style={{ backgroundImage: wallpaperCssUrl(oscuro ? 'dark' : 'light') }} />;
 }
 
 function ChipDeDia({ at }: { at: string }) {

@@ -16,9 +16,11 @@ export type LoteDeSincronizacion = { chatId: string; messages: ChatMessage[] };
 export async function sincronizar(params: {
   base: BaseLocal;
   pedir: (cursores: Cursors) => Promise<LoteDeSincronizacion[] | null>;
+  /** Only these chats (the list's prefetch, 12/12); without it, every saved chat. */
+  cursores?: Cursors;
 }): Promise<{ recibidos: number } | null> {
   const { base } = params;
-  const cursores = await cursoresLocales(base);
+  const cursores = params.cursores ?? (await cursoresLocales(base));
   if (Object.keys(cursores).length === 0) return { recibidos: 0 };
   const lotes = await params.pedir(cursores);
   if (!lotes) return null;

@@ -18,7 +18,7 @@ import type { SpaceApps } from '../spaces/apps/useSpaceApps';
 import type { Mencionable } from './SugerenciasDeMencion';
 import type { TypedCaption } from './EnviarArchivos';
 import type { NotaDeVozGrabada } from './useGrabadoraDeVoz';
-import { ListaDeMensajes } from './ListaDeMensajes';
+import { ChatBackdrop, ListaDeMensajes } from './ListaDeMensajes';
 import { useWithoutDisappeared } from './useWithoutDisappeared';
 import { useWorkPlanWeb, WorkPlanWeb } from './workPlan/WorkPlanWeb';
 import { mapDepsOf } from '../spaces/clients/ServiceMapWeb';
@@ -113,6 +113,8 @@ export function Conversation(props: {
   /** Ir a un mensaje (desde la franja). */
   salto?: { seq: number; vez: number } | null;
   onNoEsta?: () => void;
+  /** Opening, still waiting for its newest messages or members (`openReveal.ts`): only the wallpaper shows. */
+  revealHeld?: boolean;
   /** A window around an old message (pending 44); `viewId` remounts the list when it opens or closes. */
   ventana?: { hasNewer: boolean; onCargarSiguientes: () => void; onIrAlUltimo: () => void };
   viewId?: number;
@@ -269,7 +271,9 @@ export function Conversation(props: {
       <>
       <BannerWithSession />
       {props.franja}
-      {visibleMessages === null ? (
+      {props.revealHeld && !visibleMessages?.length ? (
+        <ChatBackdrop />
+      ) : visibleMessages === null ? (
         <EsqueletoDeMensajes />
       ) : visibleMessages.length === 0 ? (
         <p className="min-h-0 flex-1 pt-10 text-center text-sm text-on-surface-variant">Todavía no hay mensajes. Escribe el primero.</p>
@@ -288,6 +292,7 @@ export function Conversation(props: {
           salto={props.salto}
           onNoEsta={props.onNoEsta}
           ventana={props.ventana}
+          hidden={props.revealHeld}
         />
       )}
       {serviceFull ? null : chat.encrypted ? (

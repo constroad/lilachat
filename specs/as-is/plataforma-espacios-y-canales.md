@@ -86,6 +86,7 @@ Carpeta `app/src/spaces/`:
 
 - Entrar y crear: `WelcomeScreen` (e-01), `JoinSpaceScreen` (e-02), `RequestCard`
   (e-03), `CreateSpaceScreen` (e-04), `YourSpacesScreen` (i-03).
+- Lista del espacio (12/12): trae los no leídos de sus canales antes de abrirlos (`usePrefetchUnread`) y, al apoyar el dedo en un canal, lee su primera página y pide sus miembros (`warmBeforeOpen`). Detalle en `chat-mensajes.md`.
 - Moverse: `SpaceSwitcherSheet` (e-06), `SpaceChatsScreen` (e-07, con secciones),
   `currentSpace.ts`, `seenSpaces.ts`, `spaceCache.ts`, `useSpaceChatsLive.ts`.
 - Lista del espacio en vivo (03/12): mensaje nuevo, mi leído y «Eliminar para todos» se aplican con `applyLiveChatEvent` (`shared/src/listaEnVivo.ts`), igual en la app (`useSpaceChatsLive.ts`) y en la web (`useSpacesWeb.tsx`). Un borrado deja «Se eliminó este mensaje» sin recargar. Una edición todavía no actualiza la vista previa.

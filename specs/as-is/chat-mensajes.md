@@ -104,6 +104,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 
 ### Web/PWA (`web/src/chat/`)
 
+- Abrir sin saltos (12/12, igual que el APK): la web abre siempre al final y no tiene divisor. Mientras la lista se ve, un `sync.pull` trae lo que falta de hasta 20 chats atrasados ya guardados en la base local, personales y de espacios, primero los de no leídos (`sync/prefetchBehind.ts`, `useChatOpenWarmup.ts`), y pide los miembros de hasta 5 con no leídos. Apretar una fila o dejar el puntero 150 ms encima pide su página más nueva (si está atrasada) y sus miembros (`chat/chatWarmup.ts`). Al abrir, la conversación queda oculta, con el fondo visible, hasta tener el último mensaje o la respuesta de la página, y los miembros, con tope de 1,2 s (`chat/openReveal.ts`); se muestra una vez, al final. `useDetalleDelChat` da los miembros guardados del chat nuevo desde el primer render y comparte el pedido.
 - Conversación: `Conversation.tsx`, `ConversacionConAcciones.tsx`, `contextoDeLaConversacion.tsx`.
   La info del chat (`PanelDeInfo`) recibe sus tarjetas de `ConversacionConAcciones`: checklists, recordatorios
   (`tarjetas/RemindersCard.tsx`, 27/11; editar = quien puede crear recordatorios), fijados y destacados.

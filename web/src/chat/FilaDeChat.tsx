@@ -4,6 +4,7 @@ import { Avatar } from '../ui/Avatar';
 import { MenuDeChat } from './MenuDeChat';
 import { useFunInRow } from './nudge';
 import { PendingMarker } from './queue/PendingMarker';
+import { cancelHoverWarm, warmChat, warmChatOnHover } from './chatWarmup';
 import type { ChatAction } from './menuDelChat';
 import type { ChatSummary } from './types';
 
@@ -24,6 +25,10 @@ export function ChatRow(props: { chat: ChatSummary; yo?: string; seleccionado: b
         data-testid={`chat-${chat.id}`}
         aria-current={props.seleccionado}
         onClick={props.onSelect}
+        // José 12/12: its newest messages and members start coming before the click, so it opens complete.
+        onPointerEnter={(event) => event.pointerType === 'mouse' && warmChatOnHover(chat)}
+        onPointerLeave={cancelHoverWarm}
+        onPointerDown={() => warmChat(chat)}
         className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${props.seleccionado ? 'bg-surface shadow-sm dark:bg-primary/10 dark:shadow-none' : 'hover:bg-background'}`}
       >
         {/* El chat contigo («Tú») va como una persona, no con la libreta del borrador. */}

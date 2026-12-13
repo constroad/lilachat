@@ -20,6 +20,7 @@ import { anotarEnvio } from '../chat/reenviar/frecuenciasDeEnvio';
 import { debeSonarEnLaWeb, sonarMensaje } from '../sonidos/sonidoDeMensaje';
 import { isSpaceChat } from '../spaces/spaceCache';
 import { subscribeMessageLink } from '../chat/links/linkNotesStore';
+import { newestPageOnce } from '../chat/chatWarmup';
 
 /** Una página del historial: lo que entra en pantalla y algo más. */
 export const TAMANO_DE_PAGINA = 50;
@@ -153,7 +154,8 @@ function useAccionesDelChat(params: {
   /** Al abrir: la última página y el acuse de leído (por socket, el check azul sale al instante). */
   const abrirChat = useCallback(
     async (chatId: string) => {
-      const pagina = await traerPagina(chatId);
+      // A row pointed at may have started it already (`chatWarmup.ts`): the same request is shared.
+      const pagina = await newestPageOnce(chatId, () => traerPagina(chatId));
       if (pagina?.ultimo) marcarLeido(socket.current, chatId, pagina.ultimo.seq);
       void cargarChats();
       return pagina;

@@ -86,12 +86,18 @@ function sealedMedia(stored: { storageName: string; url: string }, sizeBytes: nu
   return { mediaId: stored.storageName, fileName: SEALED_NAME, sizeBytes, url: stored.url, mime: SEALED_MIME };
 }
 
+/** A video kept as its mp4 copy is an mp4, whatever the phone called the original. */
+export function storedMime(storageName: string, sentMime: string): string {
+  return sentMime.startsWith('video/') && /\.mp4$/i.test(storageName) ? 'video/mp4' : sentMime;
+}
+
 function plainMedia(uploaded: Extract<UploadOutcome, { ok: true }>['media'], content: Stored, body: Record<string, unknown>) {
   return {
     mediaId: uploaded.storageName,
     // The name the person sees on their phone, not the storage one.
     fileName: content.fileName,
-    sizeBytes: content.sizeBytes,
+    // What was stored: a heavy video is kept as its light copy (`videoCompact.ts`, José 12/12).
+    sizeBytes: uploaded.sizeBytes || content.sizeBytes,
     // A voice note's real length: the remote m4a misreports it until it loads whole.
     durationMs: Number(body.durationMs) || undefined,
     // The photo's or video's shape (FL9): the bubble keeps it. Anything not a sane integer is ignored.
@@ -104,7 +110,7 @@ function plainMedia(uploaded: Extract<UploadOutcome, { ok: true }>['media'], con
     thumbUrl: uploaded.thumbnailUrl,
     url: uploaded.url,
     pages: uploaded.pages,
-    mime: content.mimeType,
+    mime: storedMime(uploaded.storageName, content.mimeType),
     // The bubble crops a stamped shot from the bottom, where the stamp is (José 13/11).
     stamped: content.stamped ? true : undefined,
   };

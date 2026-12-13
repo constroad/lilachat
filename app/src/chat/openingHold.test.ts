@@ -29,6 +29,10 @@ describe('holdOpening', () => {
     expect(holdOpening({ ...base, unread: 2, newestSeq: 1, lastSeqAtOpen: undefined })).toBe(false);
   });
 
+  it('never waits without network: nothing missing can arrive', () => {
+    expect(holdOpening({ ...base, detailReady: false, unread: 3, newestSeq: 1, lastSeqAtOpen: 9, offline: true })).toBe(false);
+  });
+
   it('never waits past the cap, whatever is missing', () => {
     expect(holdOpening({ ...base, detailReady: false, unread: 3, newestSeq: 1, lastSeqAtOpen: 9, elapsedMs: OPENING_HOLD_MS })).toBe(false);
   });

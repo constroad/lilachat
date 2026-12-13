@@ -19,7 +19,7 @@ import { AccionesDeTarjetaContext } from './accionesDeTarjeta';
 import type { AgendaReminder } from '../agenda/agendaApi';
 import { CatchUpBanner } from './CatchUpBanner';
 import { ThreadRepliesBanner } from './ThreadRepliesBanner';
-import { useOpeningHold } from './openingHold';
+import { useOpeningHold } from './useOpeningHold';
 import { cuantosParaPonerAlDia } from './ponerAlDia';
 import { SecretChatBanner } from '../crypto/SecretChatBanner';
 import { useSecretChat } from '../crypto/useSecretChat';

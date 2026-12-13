@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OPENING_HOLD_MS } from './openingHold';
-import { threadMayShow } from './threadReveal';
+import { OPENING_HOLD_MS, threadMayShow } from './openingHold';
 
 describe('threadMayShow', () => {
   it('waits for the server replies', () => {
@@ -10,6 +9,10 @@ describe('threadMayShow', () => {
 
   it('shows once they are here', () => {
     expect(threadMayShow(true, 0)).toBe(true);
+  });
+
+  it('does not wait without network', () => {
+    expect(threadMayShow(false, 0, true)).toBe(true);
   });
 
   it('never waits past the cap, even without an answer', () => {

@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { OPENING_HOLD_MS } from './openingHold';
+import { threadMayShow } from './openingHold';
+import { useIsOffline } from './useOpeningHold';
 import { MAX_HIDDEN_MS, RevealWhenSettled, SETTLE_MS } from './revealWhenSettled';
-
-/**
- * Whether an opening thread may show: once the server answered with its
- * replies, or past the cap (José 12/12: it showed the replies on the phone,
- * then the server's arrived and it jumped to the end). Pure.
- */
-export function threadMayShow(repliesReady: boolean, elapsedMs: number): boolean {
-  return repliesReady || elapsedMs >= OPENING_HOLD_MS;
-}
 
 /**
  * The thread's list stays hidden until its replies are here and its height
@@ -24,13 +16,15 @@ export function useThreadReveal(threadKey: string | null, repliesReady: boolean)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const readyRef = useRef(repliesReady);
   readyRef.current = repliesReady;
+  const offlineRef = useRef(false);
+  offlineRef.current = useIsOffline();
 
   const tryReveal = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     const now = Date.now();
     const verdict = settle.current.check(now);
     if (verdict === 'done') return;
-    if (verdict === 'wait' || !threadMayShow(readyRef.current, now - openedAt.current)) {
+    if (verdict === 'wait' || !threadMayShow(readyRef.current, now - openedAt.current, offlineRef.current)) {
       timer.current = setTimeout(tryReveal, SETTLE_MS);
       return;
     }

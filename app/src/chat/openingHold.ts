@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react';
-
 /** The longest a chat stays hidden waiting for what it knows is coming. Never the network beyond this. */
 export const OPENING_HOLD_MS = 1200;
 
@@ -13,6 +11,8 @@ export type OpeningState = {
   newestSeq: number;
   lastSeqAtOpen?: number;
   elapsedMs: number;
+  /** No network: nothing that is missing can arrive, so nothing is waited for (José 12/12). */
+  offline?: boolean;
 };
 
 /**
@@ -22,18 +22,17 @@ export type OpeningState = {
  * It waits for both, with a cap. Pure.
  */
 export function holdOpening(state: OpeningState): boolean {
-  if (state.elapsedMs >= OPENING_HOLD_MS) return false;
+  if (state.offline || state.elapsedMs >= OPENING_HOLD_MS) return false;
   if (!state.detailReady) return true;
   const knowsMissingUnread = state.unread > 0 && typeof state.readSeq === 'number' && typeof state.lastSeqAtOpen === 'number';
   return knowsMissingUnread && state.newestSeq < (state.lastSeqAtOpen ?? 0);
 }
 
-/** `holdOpening` over the time since this chat opened. */
-export function useOpeningHold(state: Omit<OpeningState, 'elapsedMs'>): boolean {
-  const [expired, setExpired] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setExpired(true), OPENING_HOLD_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  return holdOpening({ ...state, elapsedMs: expired ? OPENING_HOLD_MS : 0 });
+/**
+ * Whether an opening thread may show: once the server answered with its
+ * replies, without network, or past the cap (José 12/12: it showed the replies
+ * on the phone, then the server's arrived and it jumped to the end). Pure.
+ */
+export function threadMayShow(repliesReady: boolean, elapsedMs: number, offline = false): boolean {
+  return repliesReady || offline || elapsedMs >= OPENING_HOLD_MS;
 }

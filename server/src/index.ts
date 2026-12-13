@@ -1,6 +1,7 @@
 // PRIMERO DE TODO: carga el `.env` antes de que cualquier módulo lea una
 // variable al importarse. El orden de estos imports es significativo.
 import './env.js';
+import { startVideoBackfill } from './videoBackfill.js';
 import { realpathSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { buildApp } from './app.js';
@@ -110,6 +111,8 @@ export function startServer(): void {
       // «Borrar mi cuenta»: the closed accounts stay closed after a restart, then the daily purge.
       void loadClosedAccounts().catch((error) => console.error('[cuentas] no se cargaron las cerradas:', error instanceof Error ? error.message : error));
       startAccountPurgeCron();
+      // José 13/12: the light copy of the videos already sent in a chat, once, when VIDEO_BACKFILL_CHAT is set.
+      startVideoBackfill();
       // The bots' events left pending at the last shutdown get their retry timers back.
       void resumeBotDeliveries().catch((error) => console.error('[bots] no se pudieron retomar los eventos:', error instanceof Error ? error.message : error));
     })

@@ -53,11 +53,11 @@ export function compactArgs(source: string, target: string, encoder: Encoder): s
   ];
 }
 
-/** The copy with the machine's ffmpeg (`FFMPEG_BIN` or PATH); false when no encoder could make it. */
-export const ffmpegCompactor: VideoCompactor = async (source, target) => {
+/** The copy with the machine's ffmpeg (`FFMPEG_BIN` or PATH) within `timeoutMs`; false when no encoder could make it. */
+export const ffmpegCompactorWithin = (timeoutMs: number): VideoCompactor => async (source, target) => {
   for (const encoder of ENCODERS) {
     try {
-      await run(process.env.FFMPEG_BIN || 'ffmpeg', compactArgs(source, target, encoder), { timeout: COMPACT_TIMEOUT_MS });
+      await run(process.env.FFMPEG_BIN || 'ffmpeg', compactArgs(source, target, encoder), { timeout: timeoutMs });
       if ((await stat(target)).size > 0) return true;
     } catch (error) {
       console.warn(`[video] ${encoder} could not compact:`, error instanceof Error ? error.message.slice(0, 160) : error);
@@ -66,3 +66,6 @@ export const ffmpegCompactor: VideoCompactor = async (source, target) => {
   }
   return false;
 };
+
+/** What an upload waits for. */
+export const ffmpegCompactor: VideoCompactor = ffmpegCompactorWithin(COMPACT_TIMEOUT_MS);

@@ -136,7 +136,7 @@ export function ChatScreen({
     markRead,
     cargandoAnteriores,
     hayAnteriores,
-    cargarAnteriores,
+    cargarAnteriores, serverPageReady,
   } = useChat({
     chatId,
     token: credential.jwt,
@@ -257,7 +257,7 @@ export function ChatScreen({
   const { open: openPdf, viewer: pdfViewer } = usePdfViewer(viewable.messages);
 
   const { divisorSeq, noLeidos: noLeidosAlAbrir, irAlInicio, placedLate } = useDivisorNoLeidos({ rows, yo: credential.userId, noLeidos: unread, leidoHasta: readSeq, listaRef });
-  const openingHold = useOpeningHold({ detailReady: !esGrupoChat || grupo.detailReady, unread, readSeq, newestSeq: messages.at(-1)?.seq ?? 0, lastSeqAtOpen: lastSeqInicial });
+  const openingHold = useOpeningHold({ detailReady: !esGrupoChat || grupo.detailReady, unread, readSeq, newestSeq: messages.at(-1)?.seq ?? 0, lastSeqAtOpen: lastSeqInicial, serverPageReady });
 
   const releaseRef = useRef<() => void>(() => undefined);
   const { alTocarCita, alAbrir, saltarA, resaltado, anchor } = useIrAMensaje({ rows, listaRef, irASeq, requestedAt, irAlInicio, onNoEsta: ventana.alNoEstar, releaseFromEnd: () => releaseRef.current() });

@@ -11,6 +11,8 @@ export type OpeningState = {
   newestSeq: number;
   lastSeqAtOpen?: number;
   elapsedMs: number;
+  /** The server's last page answered: read messages the phone lacked land above the divider (José 13/12). */
+  serverPageReady?: boolean;
   /** No network: nothing that is missing can arrive, so nothing is waited for (José 12/12). */
   offline?: boolean;
 };
@@ -24,6 +26,7 @@ export type OpeningState = {
 export function holdOpening(state: OpeningState): boolean {
   if (state.offline || state.elapsedMs >= OPENING_HOLD_MS) return false;
   if (!state.detailReady) return true;
+  if (state.unread > 0 && state.serverPageReady === false) return true;
   const knowsMissingUnread = state.unread > 0 && typeof state.readSeq === 'number' && typeof state.lastSeqAtOpen === 'number';
   return knowsMissingUnread && state.newestSeq < (state.lastSeqAtOpen ?? 0);
 }

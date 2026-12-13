@@ -213,16 +213,20 @@ export function useChat(params: {
     let vigente = true;
     let relleno: number | null = null;
     let demora: ReturnType<typeof setTimeout> | null = null;
+    setServerPageReady(false);
     void (async () => {
       const ultimo = await ultimoSeqGuardado(params.chatId);
-      if (!vigente || ultimo === null) return;
+      if (!vigente) return;
+      if (ultimo === null) return setServerPageReady(true);
 
       const respuesta = await listOlderMessages(
         { chatId: params.chatId, limit: PAGINA_DE_SANEO },
         params.token
       );
-      if (!vigente || !respuesta.ok) return;
-      aplicarPaginaDelServer(respuesta.data.messages as ChatMessage[], respuesta.data.lastSeq);
+      if (!vigente) return;
+      if (respuesta.ok) aplicarPaginaDelServer(respuesta.data.messages as ChatMessage[], respuesta.data.lastSeq);
+      setServerPageReady(true);
+      if (!respuesta.ok) return;
 
       // FL5: el cursor del `sync.pull` es el MAYOR seq guardado y no ve huecos
       // del medio. Se rellenan de fondo; el scroll los lee del disco. NO apenas
@@ -246,6 +250,8 @@ export function useChat(params: {
     };
   }, [params.chatId, params.token, aplicarPaginaDelServer]);
 
+  /** The server's last page answered (José 13/12: read messages missing on the phone filled in above the divider after it showed). */
+  const [serverPageReady, setServerPageReady] = useState(false);
   const cargandoRef = useRef(false);
   const hayMasRef = useRef(true);
 
@@ -575,5 +581,6 @@ export function useChat(params: {
     cargandoAnteriores,
     hayAnteriores,
     cargarAnteriores,
+    serverPageReady,
   };
 }

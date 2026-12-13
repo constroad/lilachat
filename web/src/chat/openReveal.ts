@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type RefObject } from 'react';
 
 /**
  * Opening a chat shows it ONCE, already complete (José 12/12, APK recording):
@@ -53,4 +53,40 @@ export function useOpenPageSettled(selectedId: string | null): [boolean, (chatId
   if (state.chatId !== selectedId) setState({ chatId: selectedId, settled: false });
   const markSettled = useCallback((chatId: string) => setState((previous) => (previous.chatId === chatId ? { chatId, settled: true } : previous)), []);
   return [state.chatId === selectedId && state.settled, markSettled];
+}
+
+/** Frames in a row with the same content height before the list shows. */
+export const SETTLE_FRAMES = 2;
+/** Never hidden longer than this for its own layout. */
+export const SETTLE_CAP_MS = 400;
+
+/**
+ * Whether the list finished laying itself out (José 12/12, measured on the web:
+ * a cached chat showed 198 px above the end and dropped to it one frame later,
+ * when the rest of the rows were drawn). Pure.
+ */
+export function layoutSettled(params: { stableFrames: number; elapsedMs: number }): boolean {
+  return params.stableFrames >= SETTLE_FRAMES || params.elapsedMs >= SETTLE_CAP_MS;
+}
+
+/** After the hold, the list stays invisible until its height stops changing; then it shows once. */
+export function useShowWhenSettled(list: RefObject<HTMLElement | null>, held: boolean): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (held || settled) return;
+    const startedAt = performance.now();
+    let lastHeight = -1;
+    let stableFrames = 0;
+    let frame = 0;
+    const check = () => {
+      const height = list.current?.scrollHeight ?? 0;
+      stableFrames = height === lastHeight ? stableFrames + 1 : 0;
+      lastHeight = height;
+      if (layoutSettled({ stableFrames, elapsedMs: performance.now() - startedAt })) return setSettled(true);
+      frame = requestAnimationFrame(check);
+    };
+    frame = requestAnimationFrame(check);
+    return () => cancelAnimationFrame(frame);
+  }, [held, settled, list]);
+  return settled;
 }

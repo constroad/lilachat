@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { holdsReveal, loadedLastSeqOf, REVEAL_CAP_MS, useOpenPageSettled, useRevealHold, waitsForNewest } from './openReveal';
+import { holdsReveal, layoutSettled, loadedLastSeqOf, REVEAL_CAP_MS, SETTLE_CAP_MS, SETTLE_FRAMES, useOpenPageSettled, useRevealHold, waitsForNewest } from './openReveal';
 
 describe('loadedLastSeqOf', () => {
   it('takes the highest confirmed seq and ignores what is still sending', () => {
@@ -92,5 +92,20 @@ describe('useOpenPageSettled', () => {
     rerender({ selected: 'c1' });
     // Assert
     expect(result.current[0]).toBe(false);
+  });
+});
+
+describe('layoutSettled', () => {
+  it('waits while the height still changes', () => {
+    expect(layoutSettled({ stableFrames: 0, elapsedMs: 16 })).toBe(false);
+    expect(layoutSettled({ stableFrames: SETTLE_FRAMES - 1, elapsedMs: 50 })).toBe(false);
+  });
+
+  it('shows once the height held still for the frames it needs', () => {
+    expect(layoutSettled({ stableFrames: SETTLE_FRAMES, elapsedMs: 50 })).toBe(true);
+  });
+
+  it('never stays hidden past the cap', () => {
+    expect(layoutSettled({ stableFrames: 0, elapsedMs: SETTLE_CAP_MS })).toBe(true);
   });
 });

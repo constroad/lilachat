@@ -1,4 +1,5 @@
 import { useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useShowWhenSettled } from './openReveal';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown } from 'lucide-react';
 import { albumLayout, followsMyNewRow, formatDayLabel, unreadBelow, wallpaperCssUrl } from '@lilachat/shared';
@@ -46,6 +47,8 @@ export function ListaDeMensajes(props: Props) {
   const { mensajes, yo, chat } = props;
   const flat = useContext(ConversacionContext)?.flat ?? false;
   const contenedor = useRef<HTMLDivElement>(null);
+  // Shown once, after the hold and after its own layout settles (José 12/12).
+  const shown = useShowWhenSettled(contenedor, Boolean(props.hidden));
   const oscuro = useDarkClass();
   // In a window the list does not follow the end: its end is not the conversation's.
   const pegado = useRef(!props.ventana);
@@ -114,8 +117,8 @@ export function ListaDeMensajes(props: Props) {
         // Only the scrollbar is the list itself; a click on a message is not a scroll.
         onPointerDown={(event) => { if (event.pointerType === 'mouse' && event.target === event.currentTarget) intent.note('drag'); }}
         data-testid="lista-mensajes"
-        aria-busy={props.hidden || undefined}
-        className={`h-full overflow-y-auto px-4 py-4 ${props.hidden ? 'invisible' : ''}`}
+        aria-busy={!shown || undefined}
+        className={`h-full overflow-y-auto px-4 py-4 ${shown ? '' : 'invisible'}`}
       >
         {!props.hayAnteriores && filas.length > 0 ? (
           <p className="pb-2 text-center text-[11px] text-on-surface-variant">Este es el principio de la conversación</p>

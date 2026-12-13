@@ -58,7 +58,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   - La regla es la de la pulsación larga: `shared/src/accionesDeMensaje.ts › viewerForwardSteps`. En un chat secreto no aparece.
   - El aviso «Reenviado a …» sale dentro del visor. Lo pasan el chat (`ChatScreen`) y el hilo (`useThreadPhotoViewer`).
   - Los archivos del Drive de un servicio (`spaces/clients/useFileViewer.tsx`) usan el mismo visor sin «Reenviar»: no son mensajes.
-- Video subido: `expo-video`, sigue sonando con la pantalla apagada (pendiente 74): `uploadedVideoSource.ts`.
+- Video subido: `expo-video`, sigue sonando con la pantalla apagada (pendiente 74): `uploadedVideoSource.ts`. Un video de la red se guarda en el teléfono al verlo (`useCaching`, caché de `expo-video` de 1 GB, sale lo menos usado): volver a verlo no lo baja de nuevo (José 12/12).
 - Video de YouTube, Instagram, Facebook o TikTok dentro de la app: `VideoEmbedPlayer.tsx` (sin mini reproductor flotante).
 - Guardar y compartir: `guardarYCompartir.ts`. «Descargar» de un video guía a guardarlo en la app de la red (01/11).
 
@@ -163,6 +163,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Video de una unidad de control de pista (30/11): la misma cámara (60 s) o la galería, al Drive del servicio por
   `subir_al_drive` con el sello que quema el server; luego se ata a la unidad. Ver `obra-informes.md`.
 - Sello de la cámara del chat, quemado una vez al comprimir: `chatMediaStamp.ts` (foto), `videoStamp.ts` (video con ffmpeg, AAC).
+- Video liviano al llegar (12/12, `videoCompact.ts`): un video de 4 MB o más se guarda como copia mp4 H.264 con el lado largo ≤ 1280, ~2 Mbps, AAC 96k y el índice al principio (`faststart`), como WhatsApp, para que empiece mientras baja. Codificador de hardware de la Mac (`h264_videotoolbox`), `libx264` si no está, tope de 90 s. Si falla o no ahorra al menos 20 %, queda el original. La subida espera la copia. Cubre lo que sube el APK y la web; los videos ya enviados siguen como estaban.
 - Primera página del PDF (17/11): `pdfThumbnail.ts` con `pdfjs-dist` y `@napi-rs/canvas`. Tope 15 s y 40 MB. Guarda `media.thumbUrl` y `media.pages`.
 - Relleno de PDF viejos: `pdfThumbnailBackfill.ts`. En la mini, desde la RAÍZ de la release: `node_modules/.bin/tsx server/src/pdfBackfillCli.ts` (sin `--apply` solo cuenta). `npm run pdf:miniaturas -w server` falla allí: corre en `server/` y `env.ts` no encuentra el `.env`, que Torre enlaza en la raíz.
 - PDF por Lilachat con chequeo de membresía: `GET /api/chats/:chatId/files/:seq` (`fileViewRoutes.ts`).
@@ -207,6 +208,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 ## 4. Historia reciente
 
+- **12/12:** José, en un grupo con videos pesados: tardaban mucho en empezar y volver a verlos los bajaba otra vez. Causa: los videos de la galería se subían tal cual (17–50 Mbps) y el reproductor del APK no guardaba nada. Ahora el server guarda una copia liviana con el índice al principio y el APK guarda lo visto.
 - **30/11:** Aracely no pudo mandar un video de 90 MB en un chat individual. Causa: el techo por tipo de `shared/src/media.ts`
   (`MAX_BYTES_BY_KIND.video` = 90 MiB = 94.371.840 bytes; un «90 MB» del teléfono suele pasarlo). El APK y la web lo cortaban antes de
   subir con «Ese archivo pesa más de 90 MB.» (`validateMedia`), y el server tenía el mismo tope en multer, EN MEMORIA. No dependía del

@@ -61,6 +61,31 @@ describe('own media storage (pending 82)', () => {
     expect(outcome).toMatchObject({ ok: true, media: { thumbnailStatus: 'ready', width: 640, height: 360 } });
   });
 
+  it('a heavy video is stored as its light mp4 copy, with the copy\'s size (José 12/12: it took ages to play)', async () => {
+    // Arrange: 5 MB «.mov» and an encoder that writes a 1 MB copy.
+    const heavy = Buffer.alloc(5 * 1024 * 1024, 1);
+    const uploader = buildLocalUploader({ disk: () => disk, fallback, videoThumbnail: async () => false, videoCompactor: async (_source, target) => { await writeFile(target, Buffer.alloc(1024 * 1024, 2)); return true; } });
+    // Act
+    const outcome = await uploader.upload({ chatId: CHAT, fileName: 'clip.mov', mimeType: 'video/quicktime', kind: 'video', bytes: heavy });
+    // Assert
+    if (!outcome.ok) throw new Error('upload failed');
+    expect(outcome.media.url).toMatch(/\.mp4$/);
+    expect(outcome.media.sizeBytes).toBe(1024 * 1024);
+    expect((await readFile(path.join(root, ownMediaRelative(outcome.media.url)!))).length).toBe(1024 * 1024);
+  });
+
+  it('when the copy fails or is not lighter, the original stays as it came', async () => {
+    const heavy = Buffer.alloc(5 * 1024 * 1024, 1);
+    const failing = buildLocalUploader({ disk: () => disk, fallback, videoThumbnail: async () => false, videoCompactor: async () => false });
+    const notLighter = buildLocalUploader({ disk: () => disk, fallback, videoThumbnail: async () => false, videoCompactor: async (_source, target) => { await writeFile(target, heavy); return true; } });
+    for (const uploader of [failing, notLighter]) {
+      const outcome = await uploader.upload({ chatId: CHAT, fileName: 'clip.mov', mimeType: 'video/quicktime', kind: 'video', bytes: heavy });
+      if (!outcome.ok) throw new Error('upload failed');
+      expect(outcome.media.url).toMatch(/\.mov$/);
+      expect(outcome.media.sizeBytes).toBe(heavy.length);
+    }
+  });
+
   it('without a thumbnail there is no shape to read: no width or height, not a false square', async () => {
     const uploader = buildLocalUploader({ disk: () => disk, fallback, videoThumbnail: async () => false });
     const outcome = await uploader.upload({ chatId: CHAT, fileName: 'v.mp4', mimeType: 'video/mp4', kind: 'video', bytes: Buffer.from('not really a video') });

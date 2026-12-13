@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createReadStream } from 'node:fs';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { promisify } from 'node:util';
@@ -9,6 +9,7 @@ import type { Disco } from './disco.js';
 import { buildLilaUploader, type MediaUploader, type UploadOutcome, type UploadTarget, type UploadedMedia } from './mediaClient.js';
 import { MEDIA_PREFIX, mediaDisk } from './mediaDisk.js';
 import { pdfThumbnail as pdfFirstPage, type PdfThumbnail } from './pdfThumbnail.js';
+import { ffmpegCompactor, keepCompacted, shouldCompact, type VideoCompactor } from './videoCompact.js';
 
 const run = promisify(execFile);
 const THUMB_SIDE = 640;
@@ -59,7 +60,7 @@ const nameWithHash = (storageName: string, hash: string): string => {
  * (before `medios:init` runs on the mini) uploads keep going to lila, so nobody
  * loses a photo during the move.
  */
-type LocalDeps = { disk: () => Disco | null; fallback: MediaUploader; videoThumbnail?: VideoThumbnailMaker; pdfThumbnail?: PdfThumbnailMaker; now?: () => Date };
+type LocalDeps = { disk: () => Disco | null; fallback: MediaUploader; videoThumbnail?: VideoThumbnailMaker; pdfThumbnail?: PdfThumbnailMaker; videoCompactor?: VideoCompactor; now?: () => Date };
 
 /** Its picture, if it has one: a photo, a video's first frame, a PDF's first page (José 17/11) with its page count. */
 async function thumbnailOf(deps: LocalDeps, params: UploadTarget, source: string, target: string): Promise<{ made: boolean; pages?: number }> {
@@ -69,17 +70,37 @@ async function thumbnailOf(deps: LocalDeps, params: UploadTarget, source: string
   return { made: false };
 }
 
+const asMp4 = (name: string): string => `${name.replace(/\.[^./]+$/, '')}.mp4`;
+
+type Kept = { file: string; bytes: number; name: string };
+
+/** A heavy video becomes its light mp4 copy (`videoCompact.ts`, José 12/12); anything else, or a copy not worth it, stays as received. */
+async function lightVersion(deps: LocalDeps, kind: string, received: { temporal: string; bytes: number }, name: string): Promise<Kept> {
+  const original = { file: received.temporal, bytes: received.bytes, name };
+  if (!shouldCompact(kind, received.bytes)) return original;
+  const copy = `${received.temporal}.mp4`;
+  const made = await (deps.videoCompactor ?? ffmpegCompactor)(received.temporal, copy);
+  const copyBytes = made ? (await stat(copy).catch(() => ({ size: 0 }))).size : 0;
+  if (!keepCompacted(received.bytes, copyBytes)) {
+    await rm(copy, { force: true });
+    return original;
+  }
+  await rm(received.temporal, { force: true });
+  return { file: copy, bytes: copyBytes, name: asMp4(name) };
+}
+
 /** The bytes into the disk (hashed on the way), its thumbnail and the answer lila gave. */
 async function storeOnDisk(deps: LocalDeps, disk: Disco, params: UploadTarget, bytes: Readable): Promise<UploadOutcome> {
   const received = await disk.recibir(bytes);
-  const name = nameWithHash(buildStorageName(params.fileName, params.kind, (deps.now ?? (() => new Date()))()), received.huella);
+  const kept = await lightVersion(deps, params.kind, received, nameWithHash(buildStorageName(params.fileName, params.kind, (deps.now ?? (() => new Date()))()), received.huella));
+  const name = kept.name;
   const relative = `${buildMediaPath(params.chatId)}/${name}`;
-  await disk.mover(received.temporal, relative);
+  await disk.mover(kept.file, relative);
   const thumbRelative = `${THUMBS_FOLDER}/${received.huella}.jpg`;
   await mkdir(path.join(disk.raiz, THUMBS_FOLDER), { recursive: true });
   const thumbnail = await thumbnailOf(deps, params, path.join(disk.raiz, relative), path.join(disk.raiz, thumbRelative));
   const shape = thumbnail.made ? await shapeOf(path.join(disk.raiz, thumbRelative)) : null;
-  return { ok: true, media: diskMedia({ url: `${MEDIA_PREFIX}${relative}`, thumbRelative, made: thumbnail.made, pages: thumbnail.pages, kind: params.kind, shape, sizeBytes: received.bytes, storageName: name }) };
+  return { ok: true, media: diskMedia({ url: `${MEDIA_PREFIX}${relative}`, thumbRelative, made: thumbnail.made, pages: thumbnail.pages, kind: params.kind, shape, sizeBytes: kept.bytes, storageName: name }) };
 }
 
 /** Our disk when it answers; lila while it does not. */

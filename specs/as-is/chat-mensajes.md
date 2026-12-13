@@ -23,6 +23,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Los no leídos se traen ANTES de abrir (`prefetchUnread.ts`, plan puro en `prefetchPlan.ts`): la lista personal y la de un espacio piden por `sync.pull` lo que falta de hasta 12 chats con no leídos ya guardados en el teléfono (un pedido, 400 ms después del último cambio de la lista) y lo guardan en el disco y en la memoria. Al apoyar el dedo en una fila (`warmBeforeOpen`) se lee su primera página del disco y se pide su detalle de miembros (`warmChatDetail` en `useGrupo.ts`, un solo pedido por chat aunque lo pidan la fila y la pantalla).
 - Las bandas «Ponme al día» y «Respuestas nuevas en N hilos» flotan sobre el borde de arriba de la lista, con fondo opaco: al llegar tarde ya no empujan la conversación. La del chat secreto sigue en su lugar, porque lo reserva desde el principio.
 - Historial local cifrado con SQLCipher (`mensajesGuardados.ts`, plan 1 F5b, 02/11).
+- El video de un mensaje se guarda en el teléfono al verlo (`uploadedVideoSource.ts › useCaching`, 12/12); detalle en `chat-medios-y-archivos.md`.
 - Divisor de no leídos y botón «bajar» con contador: `divisorNoLeidos.ts`, `useDivisorNoLeidos.tsx`, `finalDeLaConversacion.ts`.
 - Saltar a un mensaje (búsqueda, aviso, cita): `useIrAMensaje.ts`, `anchorAfterJump.ts`, `scrollSafely.ts`.
 - Mensaje largo colapsado con «Leer más»: motor `shared/src/mensajeLargo.ts` (700 caracteres o 15 líneas).

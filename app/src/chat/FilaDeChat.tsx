@@ -14,7 +14,7 @@ import {
 } from '@lilachat/shared';
 import type { ChatSummary } from '../api/client';
 import { agendaPorTelefono } from '../contacts/agendaEnMemoria';
-import { precargarChat } from './mensajesGuardados';
+import { warmBeforeOpen } from './prefetchUnread';
 import { usePendingInChat } from './pendingInChats';
 import { useFunInRow } from './nudge';
 import { Avatar } from '../ui/Avatar';
@@ -72,8 +72,8 @@ export const FilaDeChat = memo(function FilaDeChat(props: {
       // En modo selección el toque marca/desmarca; fuera de él, abre.
       // Mantener presionado SIEMPRE entra al modo y marca esta fila.
       onPress={() => props.onTocar(chat)}
-      // Al apoyar el dedo, ~100 ms antes del toque: el chat abre ya pintado (FL12).
-      onPressIn={() => precargarChat(chat.id)}
+      // On touching the row, ~100 ms before the tap: the chat opens painted and with its names (FL12, José 12/12).
+      onPressIn={() => warmBeforeOpen(chat.id)}
       onLongPress={() => props.onMantener(chat.id)}
       delayLongPress={250}
       // El ripple de Material al tocar (FL3): sin respuesta visual, la

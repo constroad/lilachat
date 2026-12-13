@@ -38,6 +38,8 @@ export function useHilosEnElChat(params: {
     if (openThread !== undefined) setAbierto(openThread);
   }, [openThread, requestedAt]);
   const [, setVersion] = useState(0);
+  /** The server answered for the open thread (José 12/12: its replies arrived after it showed and it jumped). */
+  const [remoteLoaded, setRemoteLoaded] = useState(false);
   useEffect(() => suscribirHilosVistos(() => setVersion((v) => v + 1)), []);
 
   const delChat = useMemo(() => messages.filter(visibleEnElChat), [messages]);
@@ -50,9 +52,11 @@ export function useHilosEnElChat(params: {
   useEffect(() => {
     setRemotas([]);
     setRaizRemota(null);
+    setRemoteLoaded(false);
     if (abierto === null) return;
     let vivo = true;
     void hiloCompleto(jwt, chatId, abierto).then((respuesta) => {
+      if (vivo) setRemoteLoaded(true);
       if (!vivo || !respuesta.ok) return;
       const remoto = remoteThreadOf<ChatMessage>(respuesta.data);
       setRemotas(remoto.respuestas);
@@ -101,6 +105,7 @@ export function useHilosEnElChat(params: {
     cerrar: useCallback(() => setAbierto(null), []),
     raiz: abierto === null ? null : (messages.find((mensaje) => mensaje.seq === abierto) ?? (raizRemota?.seq === abierto ? raizRemota : null)),
     respuestas,
+    remoteLoaded,
     threadPending,
   };
 }

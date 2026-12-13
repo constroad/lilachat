@@ -62,7 +62,9 @@ export function CatchUpBanner({
   };
 
   return (
-    <View className="mx-3 mt-3 rounded-xl bg-primary/[0.07] p-3" testID="banda-ponme-al-dia">
+    // An opaque base: the band floats over the messages (José 12/12).
+    <View className="mx-3 mt-3 rounded-xl bg-surface shadow-sm">
+    <View className="rounded-xl bg-primary/[0.07] p-3" testID="banda-ponme-al-dia">
       <View className="flex-row items-center gap-2">
         <View className="h-8 w-8 items-center justify-center rounded-full bg-primary">
           <Sparkles size={16} color={colores["on-primary"]} />
@@ -104,6 +106,7 @@ export function CatchUpBanner({
           </Text>
         </Pressable>
       )}
+    </View>
     </View>
   );
 }

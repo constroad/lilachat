@@ -27,18 +27,21 @@ const EMOJI_PANEL_ROOM = { held: roomHeld, lift: contentLift, drop: contentDrop,
  * 1761 → 3157 px), places itself again with the final sizes, and only then
  * shows. Never for the network, and at most `MAX_HIDDEN_MS`.
  */
-function useRevealWhenPlaced(hasRows: boolean, onPlaced: () => OpeningPlace, onAway: () => void, viewId = 0) {
+function useRevealWhenPlaced(hasRows: boolean, onPlaced: () => OpeningPlace, onAway: () => void, viewId = 0, hold = false) {
   const [revealed, setRevealed] = useState(!hasRows);
   const settle = useRef(new RevealWhenSettled(Date.now()));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const place = useRef(() => undefined as void);
+  const holdRef = useRef(hold);
+  holdRef.current = hold;
   place.current = () => {
     if (onPlaced() === 'away') onAway();
   };
   const tryReveal = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     const verdict = settle.current.check(Date.now());
-    if (verdict === 'done') return;
+    // Waiting for what the chat knows is coming (`openingHold`): it tries again when the hold ends.
+    if (verdict === 'done' || holdRef.current) return;
     if (verdict === 'wait') {
       timer.current = setTimeout(tryReveal, SETTLE_MS);
       return;
@@ -58,7 +61,18 @@ function useRevealWhenPlaced(hasRows: boolean, onPlaced: () => OpeningPlace, onA
     };
     // A new view (a window opened or closed, pending 44) hides and places itself again.
   }, [hasRows, tryReveal, viewId]);
+  const wasHeld = useRef(hold);
+  const laidOut = useRef(false);
+  useEffect(() => {
+    const released = wasHeld.current && !hold;
+    wasHeld.current = hold;
+    if (!released || settle.current.check(Date.now()) === 'done') return;
+    // What arrived during the hold is measured from now on; before the first layout, that layout still starts it.
+    if (laidOut.current) settle.current.load(Date.now());
+    tryReveal();
+  }, [hold, tryReveal]);
   const onLoad = () => {
+    laidOut.current = true;
     if (settle.current.check(Date.now()) === 'done') return;
     place.current();
     settle.current.load(Date.now());
@@ -103,6 +117,8 @@ export function ListaDeMensajes(props: {
   ventana?: { viewId: number; inWindow: boolean; onCargarSiguientes: () => void; onIrAlUltimo: () => void };
   /** Searching or a message highlighted: nothing pulls the list to the end (a jump was undone, E2E 22/10). */
   holdPosition?: boolean;
+  /** Stay hidden: the unread or the member detail are on their way (`openingHold`, capped). */
+  hold?: boolean;
   /** Filled with this list's «stop following the end», for a jump to call before it scrolls. */
   releaseRef?: MutableRefObject<() => void>;
   /** A jump's hold on its message (`useIrAMensaje`): kept when the content changes size, dropped by a finger. */
@@ -131,7 +147,7 @@ export function ListaDeMensajes(props: {
   // El scroll sigue al teclado como Telegram (ver `useScrollConTeclado`).
   const { sinSubir } = props;
   const scrollDelChat = useScrollConTeclado(sinSubir);
-  const { revealed, onLoad, onSize } = useRevealWhenPlaced(rows.length > 0, props.onListo, releaseFromEnd, props.ventana?.viewId);
+  const { revealed, onLoad, onSize } = useRevealWhenPlaced(rows.length > 0, props.onListo, releaseFromEnd, props.ventana?.viewId, props.hold);
   const inWindow = props.ventana?.inWindow === true;
   // A placement away from the end, a search or a highlighted message: the list stops following the
   // end. Without it, the row measured while jumping «grew the end» and pulled it back (E2E, 22/10).

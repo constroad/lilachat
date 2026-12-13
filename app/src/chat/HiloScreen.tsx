@@ -1,4 +1,5 @@
 import { scrollFlatListTo } from './scrollSafely';
+import { useThreadReveal } from './threadReveal';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccionesDeTarjetaContext, type AccionesDeTarjeta } from './accionesDeTarjeta';
 import { Alert, FlatList, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
@@ -84,6 +85,8 @@ export function HiloScreen(props: {
   /** A chat of a company space: always the Slack format. */
   workspaceId?: string;
   respuestas: readonly ChatMessage[];
+  /** The server answered with this thread's replies: until then (capped) the list stays hidden (`threadReveal`). */
+  repliesReady?: boolean;
   pendientes: readonly PendingMessage[];
   leidoHasta: number;
   entregadoHasta: number;
@@ -117,6 +120,7 @@ export function HiloScreen(props: {
   const [enElChat, setEnElChat] = useState(false);
   const lista = useRef<FlatList<Respuesta>>(null);
   const listEnd = useThreadListEnd(lista);
+  const reveal = useThreadReveal(props.raiz ? `${props.chatId}:${props.raiz.seq}` : null, props.repliesReady !== false);
   const [barraEn, setBarraEn] = useState<number | null>(null);
   const [editing, setEditing] = useState<{ seq: number; original: string } | null>(null);
   const [picking, setPicking] = useState(false);
@@ -264,8 +268,11 @@ export function HiloScreen(props: {
             data={filas}
             keyExtractor={(fila) => fila.clientKey}
             contentContainerStyle={{ padding: 12, gap: 8 }}
-            onContentSizeChange={() => {
+            // Shown once, already at the end, with the server's replies in (José 12/12).
+            style={{ opacity: reveal.revealed ? 1 : 0 }}
+            onContentSizeChange={(_width, height) => {
               if (jumpedKey.current === null) listEnd.follow();
+              reveal.onContentSize(height);
             }}
             {...listEnd.gestures}
             onScrollToIndexFailed={(fallo) => setTimeout(() => lista.current?.scrollToOffset({ offset: fallo.averageItemLength * fallo.index, animated: false }), 100)}

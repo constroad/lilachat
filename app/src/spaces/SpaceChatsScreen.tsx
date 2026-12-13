@@ -14,6 +14,7 @@ import { useAlVolver } from '../ui/useAlVolver';
 import { useColores } from '../ui/tema';
 import { fetchSpaceChats, spaceChatsCache, useCached } from './spaceCache';
 import { useSpaceChatsLive } from './useSpaceChatsLive';
+import { usePrefetchUnread, warmBeforeOpen } from '../chat/prefetchUnread';
 import { AppsSection } from './apps/AppsSection';
 import type { SpaceApps } from './apps/useSpaceApps';
 import { useSpaceClients } from './clients/useSpaceClients';
@@ -63,6 +64,8 @@ export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; m
   }, [chats, onChats]);
   useAlVolver(props.active, () => refresh());
   useSpaceChatsLive(key, myUserId, load);
+  // A channel with unread opens with them already on the phone, at the divider (José 12/12).
+  usePrefetchUnread(chats, props.openChatId, jwt);
 
   // Holding a group or a 1:1 selects it, like the personal list: archive, pin, mute, read, leave.
   const selection = useChatSelection(chats);
@@ -228,7 +231,7 @@ function ChannelRow(props: { chat: ChatSummary; open: boolean; onOpen: () => voi
   const Icon = chat.channel?.visibility === 'private' ? Lock : Hash;
   const linked = !props.nested && (chat.channel?.shared || chat.sharedFrom);
   return (
-    <Pressable testID={`canal-fila-${chat.id}`} onPress={props.onOpen} android_ripple={{ color: colors.outline }} className={`min-h-[48px] flex-row items-center gap-3 ${props.nested ? 'pl-8 pr-4' : 'px-4'} ${props.open ? 'bg-surface' : ''}`}>
+    <Pressable testID={`canal-fila-${chat.id}`} onPress={props.onOpen} onPressIn={() => warmBeforeOpen(chat.id)} android_ripple={{ color: colors.outline }} className={`min-h-[48px] flex-row items-center gap-3 ${props.nested ? 'pl-8 pr-4' : 'px-4'} ${props.open ? 'bg-surface' : ''}`}>
       <Icon size={18} color={unread ? colors.primary : colors['on-surface-variant']} />
       <Text numberOfLines={1} className={`flex-1 text-[16px] ${unread ? 'font-bold text-on-surface' : 'text-on-surface'}`}>{chat.name}</Text>
       {linked ? <Link2 size={14} color={colors['on-surface-variant']} accessibilityLabel="Compartido con otros espacios" /> : null}

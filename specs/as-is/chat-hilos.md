@@ -26,6 +26,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
   - «También enviar al chat».
   - **El campo (10/12):** `useThreadField.ts`, con las reglas del compositor del chat (`shared/src/composerField.ts`). Lo que se escribe es del teléfono; la app lo remonta solo para escribir (borrador, editar, emoji, mención). El emoji y el ⌫ del panel actúan en el cursor, no al final.
   - **Foco y cursor del campo (10/12):** abrir o cambiar de hilo escribe el borrador SIN foco: si el campo había quedado enfocado detrás de «Atrás», el teclado se abría solo y lo escrito iba al compositor del chat. Tras una mención o «:hug» el cursor se ubica a los 0 y 150 ms y otra vez al recibir el foco (`placeOnFocus`), porque el campo que nace con foco lo manda al final.
+  - **Al abrir (12/12):** la lista queda oculta hasta que el server contesta con las respuestas del hilo (`remoteLoaded` de `useHilosEnElChat`) y su alto deja de cambiar, con tope de 1,2 s (`threadReveal.ts`, misma regla `RevealWhenSettled` del chat). Se muestra UNA vez, ya al final. Antes pintaba las respuestas del teléfono y saltaba al llegar las del server.
   - **La lista (10/12):** `threadListEnd.ts` y `useThreadListEnd.ts`. Abre al final y lo sigue hasta que la persona la mueve; vuelve a seguirlo si regresa al final o envía algo. Baja un cuadro después de medir, como el chat: en el mismo evento el hilo largo abría arriba. Antes, cualquier cambio de alto bajaba al final.
   - **Adjuntar foto, video o archivo (06/12):** clip `btn-clip-hilo` y cámara `btn-camara-hilo` (solo con el campo vacío) en `useThreadAttachments.tsx`.
     - Reusa las piezas del chat: `AttachSheet` (galería, fotos recientes y «Documento»; sin evento ni encuesta), `ChatCamera`, `StagedStrip`, `EnviarFotos` y `useChatAttachments`.
@@ -100,6 +101,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 
 ## 4. Historia reciente
 
+- **12/12** · APK: abrir un hilo ya no muestra las respuestas del teléfono y salta cuando llegan las del server: espera oculto (tope 1,2 s) y aparece una vez, al final (`threadReveal.ts`).
 - **10/12** · APK y web: José, al corregir el medio de una respuesta en un hilo fallaba, como en el chat el 30/11. Causa: el campo del hilo es propio y no recibió aquel arreglo. El emoji y el ⌫ del panel iban siempre al final. En el APK, la mención y «:hug» partían de un texto guardado aparte que no se actualizaba al abrir un borrador, editar o enviar, y el campo era controlado por una pantalla que se redibuja con cada tecla.
 - **16/10:** deslizar para responder en el hilo nativo (FL2b).
 - **20/10 (E3a, 0.1.104):** primera versión. Server con `hiloDe` y resumen. APK con chip, pantalla y «También enviar al chat». Web en panel.

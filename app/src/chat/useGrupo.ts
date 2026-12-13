@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { agendaPorTelefono, suscribirAgenda } from '../contacts/agendaEnMemoria';
 import { getSocket } from './socketClient';
-import { useCurrentSpaceId } from '../spaces/currentSpace';
+import { getCurrentSpaceId, useCurrentSpaceId } from '../spaces/currentSpace';
 import type { MentionableMember } from './useMenciones';
 import { fotosPorMiembro, membresiaPorRespuesta, nombresPorMiembro, type MiembroConNombre } from './nombresDelGrupo';
 import type { SpaceMemberFields } from './nombresDelGrupo';
@@ -25,6 +25,53 @@ const blockedCache = new Map<string, boolean>();
 const incognitoCache = new Map<string, boolean>();
 /** Pending 17: my note for the next time I talk to this person. */
 const noteCache = new Map<string, ContactNote | undefined>();
+
+type ChatDetail = { members?: Member[]; funAllowed?: boolean; memberPermissions?: unknown; blockedByMe?: boolean; incognito?: boolean; routines?: { contactNote?: ContactNote } };
+type DetailAnswer = { status: number | null; detail: ChatDetail | null };
+/** One request per chat and space at a time: the warm-up and the open chat share it. */
+const detailInFlight = new Map<string, Promise<DetailAnswer>>();
+
+function storeDetail(chatId: string, membersKey: string, detail: ChatDetail): void {
+  cache.set(membersKey, detail.members ?? []);
+  funCache.set(chatId, detail.funAllowed === true);
+  permissionsCache.set(chatId, detail.memberPermissions);
+  blockedCache.set(chatId, detail.blockedByMe === true);
+  incognitoCache.set(chatId, detail.incognito === true);
+  noteCache.set(chatId, detail.routines?.contactNote);
+}
+
+/** Asks `/detail` and fills the caches; `status` null without signal. */
+function loadChatDetail(chatId: string, jwt: string, viewing: string | null | undefined): Promise<DetailAnswer> {
+  const membersKey = `${chatId}@${viewing ?? ''}`;
+  const pending = detailInFlight.get(membersKey);
+  if (pending) return pending;
+  const request = (async (): Promise<DetailAnswer> => {
+    try {
+      const response = await fetch(`${BASE_URL}/api${chatDetailPath(chatId, viewing ?? undefined)}`, { headers: { Authorization: `Bearer ${jwt}` }, signal: AbortSignal.timeout(PLAZO_MS) });
+      if (!response.ok) return { status: response.status, detail: null };
+      const detail = (await response.json()) as ChatDetail;
+      storeDetail(chatId, membersKey, detail);
+      return { status: response.status, detail };
+    } catch {
+      // No signal: bubbles go without names and the membership stays as it was.
+      return { status: null, detail: null };
+    } finally {
+      detailInFlight.delete(membersKey);
+    }
+  })();
+  detailInFlight.set(membersKey, request);
+  return request;
+}
+
+/**
+ * The detail before the chat opens (José 12/12): the names, faces and the app
+ * label above a bot's card arrived ~300 ms after the chat and moved every card.
+ */
+export function warmChatDetail(chatId: string, jwt: string): void {
+  const viewing = getCurrentSpaceId();
+  if (cache.has(`${chatId}@${viewing ?? ''}`)) return;
+  void loadChatDetail(chatId, jwt, viewing);
+}
 
 /**
  * What the conversation needs from its members (FL3, FL9d): each member's
@@ -60,6 +107,8 @@ export function useGrupo(
   sendLock: (yo: string) => string | null;
   /** Pending 17: my note for the next time I talk to this person, shown when the 1:1 opens. */
   contactNote: ContactNote | undefined;
+  /** False while the first detail of this chat is on its way. */
+  detailReady: boolean;
 } {
   const agenda = useSyncExternalStore(suscribirAgenda, agendaPorTelefono, agendaPorTelefono);
   // A shared channel's roles and pills depend on the space it is looked from (local E2E 11/11).
@@ -73,6 +122,8 @@ export function useGrupo(
   const [contactNote, setContactNote] = useState<ContactNote | undefined>(() => noteCache.get(chatId));
   const [soyMiembro, setSoyMiembro] = useState<boolean | null>(null);
   const [version, setVersion] = useState(0);
+  /** The detail is here (cached or answered, even with an error): the chat may show without it moving later. */
+  const [detailReady, setDetailReady] = useState(() => cache.has(membersKey));
 
   // El server avisa cambios del chat: se vuelve a preguntar.
   useEffect(() => {
@@ -94,37 +145,22 @@ export function useGrupo(
   }, [chatId]);
 
   useEffect(() => {
-    if (cache.has(membersKey)) return;
+    if (cache.has(membersKey)) return setDetailReady(true);
     let vigente = true;
-    void (async () => {
-      try {
-        const respuesta = await fetch(`${BASE_URL}/api${chatDetailPath(chatId, viewing)}`, {
-          headers: { Authorization: `Bearer ${jwt}` },
-          signal: AbortSignal.timeout(PLAZO_MS),
-        });
-        const membresia = membresiaPorRespuesta(respuesta.status);
-        if (vigente && esGrupo && membresia !== null) setSoyMiembro(membresia);
-        if (!respuesta.ok) return;
-        const detail = (await respuesta.json()) as { members?: Member[]; funAllowed?: boolean; memberPermissions?: unknown; blockedByMe?: boolean; incognito?: boolean; routines?: { contactNote?: ContactNote } };
-        const loaded = detail.members ?? [];
-        cache.set(membersKey, loaded);
-        funCache.set(chatId, detail.funAllowed === true);
-        permissionsCache.set(chatId, detail.memberPermissions);
-        blockedCache.set(chatId, detail.blockedByMe === true);
-        incognitoCache.set(chatId, detail.incognito === true);
-        noteCache.set(chatId, detail.routines?.contactNote);
-        if (vigente) {
-          setMiembros(loaded);
-          setFunAllowed(detail.funAllowed === true);
-          setPermissions(detail.memberPermissions);
-          setBlockedByMe(detail.blockedByMe === true);
-          setIncognito(detail.incognito === true);
-          setContactNote(detail.routines?.contactNote);
-        }
-      } catch {
-        // Sin red: las burbujas van sin nombre y la membresía queda como estaba.
-      }
-    })();
+    setDetailReady(false);
+    void loadChatDetail(chatId, jwt, viewing).then(({ status, detail }) => {
+      if (!vigente) return;
+      setDetailReady(true);
+      const membresia = status === null ? null : membresiaPorRespuesta(status);
+      if (esGrupo && membresia !== null) setSoyMiembro(membresia);
+      if (!detail) return;
+      setMiembros(detail.members ?? []);
+      setFunAllowed(detail.funAllowed === true);
+      setPermissions(detail.memberPermissions);
+      setBlockedByMe(detail.blockedByMe === true);
+      setIncognito(detail.incognito === true);
+      setContactNote(detail.routines?.contactNote);
+    });
     return () => {
       vigente = false;
     };
@@ -142,5 +178,5 @@ export function useGrupo(
   const may = useCallback((yo: string, permission: MemberPermission) => !esGrupo || memberMay({ permission, role: soyAdmin(yo) ? 'admin' : 'member', permissions }), [esGrupo, soyAdmin, permissions]);
   // Only once the members arrived: an admin must not see the lock flash while the detail loads.
   const sendLock = useCallback((yo: string) => (incognito ? INCOGNITO_COMPOSER : blockedByMe ? BLOCKED_BY_ME_COMPOSER : miembros.length && !may(yo, 'sendMessages') ? memberPermissionDenied('sendMessages') : null), [incognito, blockedByMe, miembros.length, may]);
-  return { nombres, fotos, soyMiembro, mencionables, soyAdmin, roles: roleById, funAllowed, members: miembros, appIds, may, sendLock, contactNote };
+  return { nombres, fotos, soyMiembro, mencionables, soyAdmin, roles: roleById, funAllowed, members: miembros, appIds, may, sendLock, contactNote, detailReady };
 }

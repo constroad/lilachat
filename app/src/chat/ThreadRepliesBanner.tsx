@@ -27,10 +27,12 @@ export function ThreadRepliesBanner({
   const quote = threads.length === 1 ? rootText(newest.root) : undefined;
 
   return (
+    // An opaque base: the band floats over the messages (José 12/12: arriving late, it pushed them down).
+    <View className="mx-3 mt-2 rounded-xl bg-surface shadow-sm">
     <Pressable
       testID="banda-hilo-nuevo"
       onPress={() => onOpen(newest.root)}
-      className="mx-3 mt-2 min-h-[44px] flex-row items-center gap-2 rounded-xl border border-primary/30 bg-primary/[0.07] px-3 py-2"
+      className="min-h-[44px] flex-row items-center gap-2 rounded-xl border border-primary/30 bg-primary/[0.07] px-3 py-2"
     >
       <MessagesSquare size={16} color={colores.primary} />
       <View className="min-w-0 flex-1">
@@ -45,5 +47,6 @@ export function ThreadRepliesBanner({
       </View>
       <Text className="text-[13px] font-bold text-primary">Ver</Text>
     </Pressable>
+    </View>
   );
 }

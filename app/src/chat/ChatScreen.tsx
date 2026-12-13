@@ -19,6 +19,7 @@ import { AccionesDeTarjetaContext } from './accionesDeTarjeta';
 import type { AgendaReminder } from '../agenda/agendaApi';
 import { CatchUpBanner } from './CatchUpBanner';
 import { ThreadRepliesBanner } from './ThreadRepliesBanner';
+import { useOpeningHold } from './openingHold';
 import { cuantosParaPonerAlDia } from './ponerAlDia';
 import { SecretChatBanner } from '../crypto/SecretChatBanner';
 import { useSecretChat } from '../crypto/useSecretChat';
@@ -256,6 +257,7 @@ export function ChatScreen({
   const { open: openPdf, viewer: pdfViewer } = usePdfViewer(viewable.messages);
 
   const { divisorSeq, noLeidos: noLeidosAlAbrir, irAlInicio, placedLate } = useDivisorNoLeidos({ rows, yo: credential.userId, noLeidos: unread, leidoHasta: readSeq, listaRef });
+  const openingHold = useOpeningHold({ detailReady: !esGrupoChat || grupo.detailReady, unread, readSeq, newestSeq: messages.at(-1)?.seq ?? 0, lastSeqAtOpen: lastSeqInicial });
 
   const releaseRef = useRef<() => void>(() => undefined);
   const { alTocarCita, alAbrir, saltarA, resaltado, anchor } = useIrAMensaje({ rows, listaRef, irASeq, requestedAt, irAlInicio, onNoEsta: ventana.alNoEstar, releaseFromEnd: () => releaseRef.current() });
@@ -461,16 +463,15 @@ export function ChatScreen({
         </Text>
       ) : null}
 
-      {/* En un chat cifrado NO hay «ponme al día»: Lila no puede leerlo. */}
-      {encrypted ? (
-        <SecretChatBanner session={secreto} />
-      ) : (
-        <CatchUpBanner chatId={chatId} credential={credential} unread={paraPonerAlDia} leido={leyoHastaElFinal} />
-      )}
+      {/* En un chat cifrado NO hay «ponme al día»: Lila no puede leerlo. Its band reserves its place from the start. */}
+      {encrypted ? <SecretChatBanner session={secreto} /> : null}
+      {/* The other bands float over the top of the list (José 12/12): arriving late, they pushed the conversation down. */}
+      <View className="flex-1"><View pointerEvents="box-none" className="absolute left-0 right-0 top-0 z-10">
+      {encrypted ? null : <CatchUpBanner chatId={chatId} credential={credential} unread={paraPonerAlDia} leido={leyoHastaElFinal} />}
       {encrypted || hilos.abierto !== null ? null : (
         <ThreadRepliesBanner threads={hilos.withNewReplies} rootText={(root) => messages.find((one) => one.seq === root)?.body} nameOf={(id) => nombresDeReacciones.get(id)} onOpen={hilos.abrir} />
       )}
-
+      </View>
       <AccionesDeTarjetaContext.Provider value={accionesDeTarjeta}><NoteLinksContext.Provider value={notesLinks.bubble}>
         <ListaDeMensajes
           listaRef={listaRef}
@@ -482,9 +483,9 @@ export function ChatScreen({
           cargandoAnteriores={cargandoAnteriores}
           hayAnteriores={ventana.inWindow ? ventana.hasOlder : hayAnteriores}
           onLlegoAlFinal={() => setLeyoHastaElFinal(true)}
-          sinSubir={sinSubir}
+          sinSubir={sinSubir} hold={openingHold}
         />
-      </NoteLinksContext.Provider></AccionesDeTarjetaContext.Provider>
+      </NoteLinksContext.Provider></AccionesDeTarjetaContext.Provider></View>
 
       <ChatBottom coveredMargin={sinSubir} composerRef={composerRef} chat={{ jwt: credential.jwt, id: chatId, name: nombreVisible, withStickers: !encrypted, onWink: fun.onWink, onNudge: fun.onNudge }}>
       {mediaError ? (
@@ -535,7 +536,7 @@ export function ChatScreen({
         esGrupo={esGrupoChat}
         nombres={nombresDelGrupo}
         fotos={fotosDelGrupo} roles={grupo.roles} workspaceId={workspaceId}
-        respuestas={hilos.respuestas}
+        respuestas={hilos.respuestas} repliesReady={hilos.remoteLoaded}
         pendientes={hilos.threadPending}
         leidoHasta={leidoHasta}
         entregadoHasta={entregadoHasta}

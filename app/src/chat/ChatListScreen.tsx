@@ -36,6 +36,7 @@ import { ResultadosDeMensajes } from './ResultadosDeMensajes';
 import { BarraDeSeleccionDeChats } from './BarraDeSeleccionDeChats';
 import { useChatListsUi } from './chatLists/useChatListsUi';
 import { lastMessageMs, useChatSelection } from './useChatSelection';
+import { usePrefetchUnread } from './prefetchUnread';
 import { useColores } from '../ui/tema';
 import { decidirAtras } from '../ui/botonAtras';
 import { agendaPorTelefono, suscribirAgenda } from '../contacts/agendaEnMemoria';
@@ -274,6 +275,8 @@ export function ChatListScreen({
   /** Mirando «Archivados» (FL9) en vez de la lista principal. */
   const [verArchivados, setVerArchivados] = useState(false);
 
+  // A chat with unread opens with them already on the phone, at the divider (José 12/12).
+  usePrefetchUnread(chats, chatAbierto, credential.jwt);
   // Selecting several chats, like WhatsApp: the mode IS «something selected» (`useChatSelection`).
   const selection = useChatSelection(chats);
   const chatsForLists = useMemo(() => (chats ?? []).map((chat) => ({ id: chat.id, title: title(chat), photo: chat.avatarUrl })), [chats, agenda]);

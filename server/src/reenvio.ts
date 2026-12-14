@@ -10,11 +10,11 @@ type ResultadoDeReenvio =
 const NO_EXISTE = { ok: false as const, status: 404 as const, motivo: 'Ese mensaje ya no existe.' };
 
 /**
- * Reenviar un mensaje (auditoría 19/10; tarjetas, ubicaciones y contactos
- * 13/12): se copia la REFERENCIA —el mismo `mediaId`, la misma tarjeta—
- * según `forwardedCopyOf`, como mensaje de quien reenvía. Solo desde un chat del que soy miembro, nada
- * borrado ni cifrado; el destino lo valida `sendMessage` (miembro y no
- * secreto). Idempotente por `clientKey`.
+ * Forward a message (audit 19/10; cards, locations and contacts 13/12): the
+ * REFERENCE is copied —the same `mediaId`, the same card— as `forwardedCopyOf`
+ * says, as a message of whoever forwards. Only from a chat I am a member of,
+ * nothing deleted or encrypted; `sendMessage` checks the target (member, not
+ * secret). Idempotent by `clientKey`.
  */
 export async function reenviarMensaje(params: { quien: Types.ObjectId; desde: string; seq: number; hacia: string; clientKey: string }): Promise<ResultadoDeReenvio> {
   if (!Types.ObjectId.isValid(params.desde) || !Number.isInteger(params.seq) || !params.clientKey) {

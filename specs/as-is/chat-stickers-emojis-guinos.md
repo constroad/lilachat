@@ -164,6 +164,7 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
 
 ## 4. Historia reciente
 
+- **14/12:** un sticker reenviado dice «Reenviado» arriba, como WhatsApp (`StickerMessage.tsx` del APK y la web). Se reenvía por referencia: mismo archivo, sin volver a subir. Ver `chat-mensajes.md`.
 - **30/11:** José: tocar el mismo emoji varias veces seguidas no mandaba el mismo. La fila «Recientes» se reordenaba en cada toque, en el APK (`PanelDeEmojis.tsx › useRecents`) y en la web (`emoji-picker-react`). Ahora queda quieta mientras el panel está abierto.
 
 - **19/10 (0.1.97):** panel de emojis y @menciones.

@@ -121,16 +121,15 @@ export function textoParaCopiar(mensajes: readonly { seq: number; body?: string 
 export type PasoDeReenvio = { tipo: 'texto'; texto: string } | { tipo: 'mensaje'; chatId: string; seq: number };
 
 /** A message as the forward plan reads it: its content decides whether it goes by reference. */
-export type MensajeParaReenviar = Omit<Partial<ForwardSource>, 'media'> & { chatId: string; seq: number; media?: unknown };
+export type ForwardableMessage = Omit<Partial<ForwardSource>, 'media'> & { chatId: string; seq: number; media?: unknown };
 
 /**
- * Qué se manda al reenviar varios mensajes, en orden (auditoría 19/10): todo
- * lo que tiene contenido va por referencia —el server copia el texto, el
- * archivo, la tarjeta o la ubicación y marca «Reenviado» (`POST
- * /api/chats/:id/reenviar`, `forwardedCopyOf`)—. Lo vacío no sale. Desde un
- * secreto, solo el texto que existe en este teléfono.
+ * What forwarding several messages sends, in order (audit 19/10): anything with
+ * content goes by reference —the server copies the text, file, card or location
+ * and marks it «Reenviado» (`POST /api/chats/:id/reenviar`, `forwardedCopyOf`)—.
+ * Nothing empty goes. From a secret chat, only the text that exists on this phone.
  */
-export function planDeReenvio(mensajes: readonly MensajeParaReenviar[], options: { secret?: boolean } = {}): PasoDeReenvio[] {
+export function planDeReenvio(mensajes: readonly ForwardableMessage[], options: { secret?: boolean } = {}): PasoDeReenvio[] {
   return [...mensajes]
     .sort((a, b) => a.seq - b.seq)
     .flatMap((mensaje): PasoDeReenvio[] => {
@@ -141,7 +140,7 @@ export function planDeReenvio(mensajes: readonly MensajeParaReenviar[], options:
 }
 
 /** José 13/12: a card, location or contact forwards too, not only text and files. */
-export function forwardsByReference(mensaje: Omit<MensajeParaReenviar, 'chatId' | 'seq'>): boolean {
+export function forwardsByReference(mensaje: Omit<ForwardableMessage, 'chatId' | 'seq'>): boolean {
   const media = mensaje.media ? { mediaId: '' } : undefined;
   return isForwardable({ ...mensaje, kind: mensaje.kind ?? 'text', media });
 }

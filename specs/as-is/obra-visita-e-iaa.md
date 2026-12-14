@@ -21,6 +21,8 @@ Dos flujos de campo que nacen en Portal y se llenan desde Lilachat:
 
 ### 2.1 Visita técnica
 
+En el APK, la pregunta por la puerta de visita al abrir un chat espera 300 ms a que el chat termine de entrar (`useVisitDoor.tsx` con `afterChatOpening`, 14/12).
+
 **Puerta.** La enciende el admin del espacio: ítem `shortcut:visita_tecnica` de la app
 Portal, en Detalle de la app → Comandos (1:1, canales y quién). Sin tocar, apagada
 (todo nace apagado desde el 28/10). `visitDoorOf` usa `itemSettingOf` + `availableTo`.

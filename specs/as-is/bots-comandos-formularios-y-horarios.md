@@ -107,6 +107,7 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 
 ### APK (`app/src/chat/commands/`, `app/src/spaces/apps/`)
 
+- Al abrir un chat, las acciones de las apps (`loadActions`) se piden 300 ms después, cuando el chat terminó de entrar (`chat/chatOpening.ts`, 14/12): no compiten con la página de mensajes.
 - Mismos papeles: `useChatCommands.ts`, `CommandPanel.tsx`, `EphemeralAnswers.tsx`, `ChatQuickActions.tsx`,
   `QuickActionsSheet.tsx`, `AppActionRows.tsx`, `app/src/spaces/apps/SpaceQuickActions.tsx`.
 - Formulario como hoja: `AppFormSheet.tsx`, con `DateField.tsx`, `ListField.tsx`, `PhotoListField.tsx`,

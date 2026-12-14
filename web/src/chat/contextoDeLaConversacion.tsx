@@ -1,10 +1,11 @@
 import { createContext, useContext } from 'react';
 import type { AgendaReminder, WinkId } from '@lilachat/shared';
 import type { DetalleDelChat } from './useDetalleDelChat';
+import type { MessageSelectionController } from './seleccion/useMessageSelection';
 import type { ChatSummary, MensajeEnPantalla } from './types';
 
 /** Lo que se puede pedir sobre un mensaje desde su menú (W2). */
-export type AccionSobreMensaje = 'responder' | 'hilo' | 'copiar' | 'reenviar' | 'editar' | 'info' | 'eliminar' | 'fijar' | 'desfijar' | 'destacar' | 'quitarDestacado';
+export type AccionSobreMensaje = 'responder' | 'hilo' | 'copiar' | 'reenviar' | 'seleccionar' | 'editar' | 'info' | 'eliminar' | 'fijar' | 'desfijar' | 'destacar' | 'quitarDestacado';
 /** What the menu of a sticker offers (20/10): keep it in «Mis stickers» or as a favorite. */
 /** `gif`: a GIF of the chat becomes my animated sticker (pending 37, José 22/10). */
 export type StickerAction = 'keep' | 'favorite' | 'gif';
@@ -60,6 +61,8 @@ export type ContextoDeLaConversacion = {
   onReturnWink?: (wink: WinkId) => void;
   /** «Registrar como pago» on a file of a debt's chat (José 10/12). Without it (another chat, a debt already paid), the menu does not offer it. */
   onRegisterPayment?: (mensaje: MensajeEnPantalla) => void;
+  /** Choosing several messages to forward (José 14/12). Without it (a thread panel), rows are never checkable. */
+  selection?: MessageSelectionController;
 };
 
 export const ConversacionContext = createContext<ContextoDeLaConversacion | null>(null);

@@ -4,6 +4,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown } from 'lucide-react';
 import { albumLayout, followsMyNewRow, formatDayLabel, unreadBelow, wallpaperCssUrl } from '@lilachat/shared';
 import { useDarkClass } from '../ui/useDarkClass';
+import { SelectableRow } from './seleccion/SelectableRow';
 import { BurbujaDeMensaje } from './BurbujaDeMensaje';
 import { seqParaAcusar } from './acuseDeLeido';
 import { estaCercaDelFinal, filasDeLaConversacion } from './filasDeLaConversacion';
@@ -137,18 +138,23 @@ export function ListaDeMensajes(props: Props) {
                 style={{ transform: `translateY(${item.start}px)` }}
               >
                 {fila.nuevoDia && albumRole?.role !== 'member' ? <ChipDeDia at={fila.mensaje.at} /> : null}
-                {albumRole?.role === 'member' ? null : <BurbujaDeMensaje
-                  mensaje={fila.mensaje}
-                  mio={fila.mensaje.senderId === yo}
-                  agrupado={fila.agrupado}
-                  ultimoDelGrupo={fila.ultimoDelGrupo}
-                  conAutor={chat.kind === 'group' && !fila.agrupado && fila.mensaje.senderId !== yo}
-                  chat={chat}
-                  flat={flat}
-                  onReintentar={props.onReintentar}
-                  onDescartar={props.onDescartar}
-                  album={albumRole?.role === 'head' ? albumRole.seqs.map((seq) => albums.bySeq.get(seq)).filter((one): one is MensajeEnPantalla => Boolean(one)) : undefined}
-                />}
+                {albumRole?.role === 'member' ? null : (
+                  // José 14/12: choosing several to forward; an album goes whole.
+                  <SelectableRow message={fila.mensaje} group={albumRole?.role === 'head' ? albumRole.seqs : undefined}>
+                    <BurbujaDeMensaje
+                      mensaje={fila.mensaje}
+                      mio={fila.mensaje.senderId === yo}
+                      agrupado={fila.agrupado}
+                      ultimoDelGrupo={fila.ultimoDelGrupo}
+                      conAutor={chat.kind === 'group' && !fila.agrupado && fila.mensaje.senderId !== yo}
+                      chat={chat}
+                      flat={flat}
+                      onReintentar={props.onReintentar}
+                      onDescartar={props.onDescartar}
+                      album={albumRole?.role === 'head' ? albumRole.seqs.map((seq) => albums.bySeq.get(seq)).filter((one): one is MensajeEnPantalla => Boolean(one)) : undefined}
+                    />
+                  </SelectableRow>
+                )}
               </div>
             );
           })}

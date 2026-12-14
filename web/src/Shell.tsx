@@ -239,6 +239,8 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   eventoDeEspacio.current = (event) => !personales.has(event.chatId) && espacios.onChatEvent(event);
   espaciosCambiaron.current = espacios.reloadSpaces;
   const chatsParaReenviar = useMemo(() => ordenarParaLaLista(chats), [chats]);
+  // José 14/12: «Reenviar» also offers my spaces' channels and DMs; a hidden (incognito) space only reads.
+  const forwardSpaces = useMemo(() => (espacios.spaces ?? []).filter((space) => space.status === 'active' && !space.incognito).map((space) => ({ id: space.id, name: space.name })), [espacios.spaces]);
   const accionesSobreChats = useAccionesSobreChats({
     base,
     jwt: credential.jwt,
@@ -295,6 +297,8 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       base={base}
       sync={sync}
       chats={chatsParaReenviar}
+      forwardSpaces={forwardSpaces}
+      currentSpaceId={espacios.current?.id ?? null}
       onAviso={setAviso}
       onRecargarChats={() => void sync.cargarChats()}
       onOpenChat={(chatId, known) => (known ? espacios.openChat(known) : abrirChat(chatId))}

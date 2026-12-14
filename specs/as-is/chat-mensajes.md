@@ -131,6 +131,18 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Fijar: `FranjaDeFijados.tsx`, `DialogoFijar.tsx`, `useFijarEnLaWeb.ts`, `fijados/ListaDeFijados.tsx`.
 - Destacados: `destacados/ListaDeDestacados.tsx`, `useDestacadosWeb.ts`.
 - Reenviar: `reenviar/DialogoReenviar.tsx` con frecuentes. También desde el visor (06/12).
+  - Destinos (14/12): el espacio abierto, «Chats personales» y los otros espacios activos (no los de incógnito),
+    agrupados y con un solo buscador; «Chats frecuentes» arriba, de todos. Un canal compartido sale una vez.
+    Motor puro `reenviar/forwardTargetGroups.ts`; los canales y DMs de cada espacio salen de `spaceChatsCache`
+    (`reenviar/useSpaceTargets.ts`, el mismo pedido que la lista del espacio). `Shell.tsx` pasa `forwardSpaces`.
+  - Varios a la vez (14/12): «Seleccionar» en el menú del mensaje (no en un hilo ni en un chat secreto). Cada
+    fila lleva su casilla y la fila entera es un botón; shift-clic toma el rango; un álbum entra entero; Esc o la
+    X cierran. La barra flotante (`seleccion/SelectionBar.tsx`) dice cuántos y abre «Reenviar N mensajes».
+    Motor puro `seleccion/messageSelection.ts` (`isSelectable`, `orderedBatch`); estado fuera de React
+    (`seleccion/useMessageSelection.ts`): elegir uno redibuja solo esa fila (`seleccion/SelectableRow.tsx`,
+    puesto en `ListaDeMensajes.tsx`).
+  - Envío: `reenviar/forwardTo.ts`, a cada destino cada mensaje por referencia, del más viejo al más nuevo, y
+    al final la nota.
 - Reacciones al pasar el mouse: `reacciones/BotonDeReaccionar.tsx`, `PastillaDeReacciones.tsx`.
 - Acuse de leído: `acuseDeLeido.ts` (hasta lo último visible y al volver a la pestaña).
 - Privacidad de lectura: `web/src/privacy/ReadReceiptsChoice.tsx`.
@@ -266,12 +278,19 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
     responder («Se vota en el chat donde se creó.»).
   - No se reenvían: zumbido, guiño, aviso del grupo, mensaje secreto, borrado o vacío.
   - Clientes: la pulsación larga ofrece «Reenviar» con `forwardsByReference` (tarjeta, ubicación y contacto sin
-    texto también). El APK manda varios elegidos de a uno y en orden (`ForwardScreen.sendTo`). La web reenvía de
-    a uno: no tiene selección múltiple.
+    texto también). El APK manda varios elegidos de a uno y en orden (`ForwardScreen.sendTo`). La web también
+    desde el 14/12 (ver abajo).
   - «Reenviado» también en stickers (APK y web) y notas de voz (web); burbujas, tarjetas, ubicación y contacto
     ya lo tenían.
   - Tests: `shared/src/forwardedCopy.test.ts` (cada tipo), `accionesDeMensaje.test.ts` (plan en orden),
     `server/src/reenvio.test.ts` (tarjeta, ubicación, contacto, encuesta, sticker y zumbido).
+- **14/12 (web):** José aprobó cerrar los dos huecos que dejó el arreglo del reenvío. «Reenviar» solo listaba los
+  chats personales: no se podía pasar una tarjeta de un canal a otro. Ahora lista el espacio abierto, los personales y
+  los otros espacios, agrupados y con buscador. Y hay selección múltiple («Seleccionar» en el menú, shift-clic para un
+  rango) que manda varios juntos y en orden, como el APK. Solo `web/`.
+  - Tests: `reenviar/forwardTargetGroups.test.ts` (grupos, orden, búsqueda sin tildes, frecuentes, canal compartido
+    una vez, secretos fuera), `seleccion/messageSelection.test.ts` (clic, rango, álbum, lote ordenado, qué se elige),
+    `reenviar/forwardTo.test.ts` (orden por destino, «Tú» nuevo, corte en el primer rechazo).
 - **06/12:** «Reenviar» desde el visor de fotos y videos, en el APK y la web (José: abría una imagen y no podía
   reenviarla). Misma regla que la pulsación larga: `viewerForwardSteps` en `shared/src/accionesDeMensaje.ts`.
 

@@ -100,6 +100,8 @@ export function PanelDeHilo(props: {
     () => ({
       ...parent,
       inThread: true,
+      // Choosing several is the main conversation's: a reply here is never checkable.
+      selection: undefined,
       onAccion: (mensaje: MensajeEnPantalla, accion: Parameters<ContextoDeLaConversacion['onAccion']>[1]) => {
         // «Responder» here answers in THIS thread, never in the main chat (pending 110).
         if (accion === 'responder') return input.current?.focus();

@@ -29,11 +29,16 @@ import { OutsideMentionNotice } from './OutsideMentionNotice';
 import { useMentionCandidatesWeb } from './useMentionCandidatesWeb';
 import { useOutsideMentionsWeb } from './useOutsideMentionsWeb';
 import { PanelBoundary } from '../ui/ErrorBoundary';
-import { api } from '../api';
 import { Conversation } from './Conversation';
 import { ConversacionContext, type ContextoDeLaConversacion } from './contextoDeLaConversacion';
 import { DialogoEliminar, DialogoInfo } from './DialogosDelMensaje';
-import { DialogoReenviar, TU_NUEVO } from './reenviar/DialogoReenviar';
+import { DialogoReenviar } from './reenviar/DialogoReenviar';
+import { NEW_SELF_TARGET } from './reenviar/forwardTargetGroups';
+import { forwardedNotice, forwardTo } from './reenviar/forwardTo';
+import type { ForwardSpace } from './reenviar/useSpaceTargets';
+import { orderedBatch } from './seleccion/messageSelection';
+import { SelectionBar } from './seleccion/SelectionBar';
+import { useMessageSelection } from './seleccion/useMessageSelection';
 import { useAccionesSobreMensajes, type AccionesDeSync } from './useAccionesSobreMensajes';
 import { useDetalleDelChat } from './useDetalleDelChat';
 import { loadedLastSeqOf, useRevealHold, waitsForNewest } from './openReveal';
@@ -82,6 +87,9 @@ export function ConversacionConAcciones(
     base: BaseLocal | null;
     sync: AccionesDeSync;
     chats: ChatSummary[];
+    /** José 14/12: «Reenviar» also lists the channels and DMs of my spaces. */
+    forwardSpaces?: readonly ForwardSpace[];
+    currentSpaceId?: string | null;
     onAviso: (texto: string) => void;
     /** Los fijados viajan con la lista: tras fijar o desfijar se relee. */
     onRecargarChats: () => void;
@@ -130,6 +138,7 @@ export function ConversacionConAcciones(
   /** Who has a photo, for the thread chip and root (backlog 18). */
   const photos = useMemo(() => new Map([...(detalle?.miembros.values() ?? [])].flatMap((member) => (member.foto ? [[member.id, member.foto] as const] : []))), [detalle]);
   const acciones = useAccionesSobreMensajes({ chatId: chat.id, sync, nombres, onAviso });
+  const selecting = useMessageSelection(chat.id, mensajes);
   // Solo en grupos se menciona; a uno mismo, no. In a space `@` lists the whole space, and whoever is not in the channel is offered to be added (José 25/10).
   const mencionables = useMentionCandidatesWeb({ jwt: props.jwt, workspaceId: chat.workspaceId, isGroup: chat.kind === 'group', detail: detalle, myUserId: yo });
   const people = useMemo(() => peopleNamesOf(mencionables ?? [], detalle?.appIds ?? new Set<string>()), [mencionables, detalle]);
@@ -224,6 +233,7 @@ export function ConversacionConAcciones(
   const onAccion = useCallback(
     (mensaje: MensajeEnPantalla, accion: AccionSobreMensaje) => {
       if (accion === 'fijar') return fijar.pedir(mensaje.seq);
+      if (accion === 'seleccionar') return selecting.controller.start(mensaje.seq);
       if (accion === 'hilo') return abrirHilo(mensaje.seq);
       // In the Slack layout «Responder» answers in the thread, as in Slack (pending 110).
       if (accion === 'responder' && !chat.encrypted && replyOpensThread({ flat, message: mensaje })) return abrirHilo(mensaje.seq);
@@ -231,7 +241,7 @@ export function ConversacionConAcciones(
       if (accion === 'destacar' || accion === 'quitarDestacado') return void destacados.alternar(mensaje.seq).then((r) => !r.ok && onAviso('No se pudo destacar. Revisa tu conexión.'));
       acciones.onAccion(mensaje, accion);
     },
-    [fijar, acciones, abrirHilo, destacados, onAviso, chat.encrypted, flat]
+    [fijar, acciones, abrirHilo, destacados, onAviso, chat.encrypted, flat, selecting.controller]
   );
   const onReaccionar = useCallback(
     (seq: number, emoji: string | null) => void sync.reaccionar(chat.id, seq, emoji).then((r) => !r.ok && r.motivo && onAviso(r.motivo)),
@@ -250,8 +260,8 @@ export function ConversacionConAcciones(
   const funAllowed = chat.kind === 'direct' ? !chat.propio : chat.kind === 'group' && chat.funAllowed === true;
   const sendWink = useCallback((wink: WinkId) => void sync.sendWink(chat.id, wink).then((result) => result.ok || onAviso(result.motivo)), [sync, chat.id, onAviso]);
   const contexto = useMemo<ContextoDeLaConversacion>(
-    () => ({ yo, jwt: props.jwt, chat, detalle, nombres, photos, citado, onAccion, onVerFoto: openPhoto, onViewPerson: showPerson, onVerPdf: setPdfAbierto, onGreet: greet, canGreet, puedeFijar, fijados: seqsFijados, onAbrirHilo: chat.encrypted ? undefined : abrirHilo, hiloConNuevas: hilos.hiloConNuevas, onReaccionar: chat.encrypted ? undefined : onReaccionar, onEditarRecordatorio: editReminder, destacados: destacados.seqs, onStickerAction: chat.encrypted ? undefined : onStickerAction, flat: listLook, badgeOf, isAppOf, onReturnWink: funAllowed ? sendWink : undefined, onRegisterPayment: debtChat.onRegisterPayment }),
-    [yo, props.jwt, chat, detalle, nombres, photos, citado, onAccion, openPhoto, showPerson, greet, canGreet, puedeFijar, seqsFijados, abrirHilo, hilos.hiloConNuevas, onReaccionar, editReminder, destacados.seqs, onStickerAction, listLook, badgeOf, isAppOf, funAllowed, sendWink, debtChat.onRegisterPayment]
+    () => ({ yo, jwt: props.jwt, chat, detalle, nombres, photos, citado, onAccion, onVerFoto: openPhoto, onViewPerson: showPerson, onVerPdf: setPdfAbierto, onGreet: greet, canGreet, puedeFijar, fijados: seqsFijados, onAbrirHilo: chat.encrypted ? undefined : abrirHilo, hiloConNuevas: hilos.hiloConNuevas, onReaccionar: chat.encrypted ? undefined : onReaccionar, onEditarRecordatorio: editReminder, destacados: destacados.seqs, onStickerAction: chat.encrypted ? undefined : onStickerAction, flat: listLook, badgeOf, isAppOf, onReturnWink: funAllowed ? sendWink : undefined, onRegisterPayment: debtChat.onRegisterPayment, selection: chat.encrypted ? undefined : selecting.controller }),
+    [yo, props.jwt, chat, detalle, nombres, photos, citado, onAccion, openPhoto, showPerson, greet, canGreet, puedeFijar, seqsFijados, abrirHilo, hilos.hiloConNuevas, onReaccionar, editReminder, destacados.seqs, onStickerAction, listLook, badgeOf, isAppOf, funAllowed, sendWink, debtChat.onRegisterPayment, selecting.controller]
   );
 
   // Calls: a 1:1 with a person, never with yourself or an installed app (a bot does not answer).
@@ -403,18 +413,24 @@ export function ConversacionConAcciones(
           onAviso={onAviso}
         />
       ) : null}
+      {selecting.selection.active ? <SelectionBar count={selecting.selection.seqs.size} onClose={selecting.controller.clear} onForward={() => acciones.reenviarVarios(orderedBatch(mensajes ?? [], selecting.selection.seqs))} /> : null}
       {acciones.reenviando ? (
         <DialogoReenviar
+          jwt={props.jwt}
           chats={props.chats}
+          spaces={props.forwardSpaces}
+          currentSpaceId={props.currentSpaceId}
+          count={acciones.reenviando.length}
           onAviso={onAviso}
           onCerrar={acciones.cerrarReenviar}
           onReenviar={(destinos, mensaje) => {
-            const original = acciones.reenviando!;
+            const originals = acciones.reenviando!;
             acciones.cerrarReenviar();
-            void reenviarA({ jwt: props.jwt, destinos, original, mensaje, sync }).then((motivo) => {
-              onAviso(motivo ?? (destinos.length === 1 ? 'Reenviado' : `Reenviado a ${destinos.length} chats`));
+            selecting.controller.clear();
+            void forwardTo({ jwt: props.jwt, targets: destinos, originals, note: mensaje, sync }).then((motivo) => {
+              onAviso(motivo ?? forwardedNotice(originals.length, destinos.length));
               // Un «Tú» recién creado tiene que aparecer en la lista.
-              if (destinos.includes(TU_NUEVO)) props.onRecargarChats();
+              if (destinos.includes(NEW_SELF_TARGET)) props.onRecargarChats();
             });
           }}
         />
@@ -464,25 +480,3 @@ function useConArchivosPendientes(mensajes: MensajeEnPantalla[] | null, chatId: 
   }, [mensajes, pendientes, gifsOnTheirWay, yo]);
 }
 
-/** Reenvía una foto o un archivo a cada chat; devuelve el motivo del primer rechazo. */
-/**
- * Reenviar a cada destino (20/10): el «Tú» que no existe se crea primero; una
- * foto o un archivo va por referencia (el server copia el archivo y su pie);
- * el texto, por la cola. Después, el mensaje que se agregó. Devuelve el motivo
- * si algo falló.
- */
-async function reenviarA(params: { jwt: string; destinos: string[]; original: MensajeEnPantalla; mensaje: string; sync: AccionesDeSync }): Promise<string | null> {
-  for (const destino of params.destinos) {
-    let chatId = destino;
-    if (destino === TU_NUEVO) {
-      const creado = await api<{ chatId: string }>('/chats', { jwt: params.jwt, body: { kind: 'yo' } });
-      if (!creado.ok) return creado.message;
-      chatId = creado.data.chatId;
-    }
-    // José 13/11: text too goes by reference, so the server marks the copy «Reenviado».
-    const respuesta = await api(`/chats/${chatId}/reenviar`, { jwt: params.jwt, body: { desde: params.original.chatId, seq: params.original.seq, clientKey: crypto.randomUUID() } });
-    if (!respuesta.ok) return respuesta.message;
-    if (params.mensaje) await params.sync.enviarTexto(chatId, params.mensaje);
-  }
-  return null;
-}

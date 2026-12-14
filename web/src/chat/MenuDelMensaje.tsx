@@ -1,5 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Bookmark, ChevronDown, Copy, CornerUpLeft, Flag, Forward, HandCoins, Heart, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Sticker, Trash2 } from 'lucide-react';
+import { Bookmark, CheckSquare, ChevronDown, Copy, CornerUpLeft, Flag, Forward, HandCoins, Heart, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Sticker, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { REPORT_ACTION_LABEL, accionesDeMensaje, actsAsMessage, canReportMessage, forwardsByReference, puedeEditar } from '@lilachat/shared';
 import { ReportDialog } from '../reports/ReportDialog';
@@ -15,7 +15,7 @@ import type { MensajeEnPantalla } from './types';
  * Lo pendiente o fallido no tiene menú: todavía no existe en el server.
  */
 export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; mio: boolean }) {
-  const { chat, yo, jwt, nombres, detalle, isAppOf, onAccion, puedeFijar, fijados, onAbrirHilo, destacados, onStickerAction, onRegisterPayment } = useConversacion();
+  const { chat, yo, jwt, nombres, detalle, isAppOf, onAccion, puedeFijar, fijados, onAbrirHilo, destacados, onStickerAction, onRegisterPayment, selection } = useConversacion();
   // «Denunciar» (Google Play, José 19/11): someone else's live message, not an app's card.
   const [reporting, setReporting] = useState(false);
   if (mensaje.estado) return null;
@@ -100,6 +100,8 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
               </DropdownMenu.Item>
             ) : null}
             {acciones.reenviar ? item('reenviar', <Forward size={16} />, 'Reenviar') : null}
+            {/* José 14/12: several at once, like the APK; only where rows can be checked (not a thread panel). */}
+            {acciones.reenviar && selection && mensaje.seq > 0 ? item('seleccionar', <CheckSquare size={16} />, 'Seleccionar') : null}
             {acciones.destacar === 'destacar' && actsAsMessage(mensaje) ? item('destacar', <Star size={16} />, 'Destacar') : null}
             {acciones.destacar === 'quitar' ? item('quitarDestacado', <StarOff size={16} />, 'Quitar destacado') : null}
             {acciones.fijar === 'fijar' ? item('fijar', <Pin size={16} />, 'Fijar') : null}

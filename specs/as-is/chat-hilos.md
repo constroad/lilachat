@@ -49,6 +49,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 ### Web/PWA (`web/src/chat/`)
 
 - Panel del hilo como tercera columna a la derecha: `hilos/PanelDeHilo.tsx` (diseño `e3-web-hilo`).
+- En el panel no se eligen varios mensajes (14/12): el panel quita `selection` del contexto, así «Seleccionar» no sale y las respuestas nunca muestran casilla. Reenviar una respuesta sigue siendo de a una desde su menú.
   - En el teléfono, un modal abre encima del hilo (12/11).
   - Envuelto en `ErrorBoundary`: si falla, «No se pudo mostrar el hilo.» y el chat sigue (pendiente 4).
 - Chip con nuevas: `hilos/ChipDeHilo.tsx`. Datos: `hilos/useHilosWeb.ts`.

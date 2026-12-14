@@ -1,0 +1,22 @@
+import { Forward, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+
+/**
+ * While choosing messages (José 14/12): how many, «Reenviar» and close. It
+ * floats over the composer, like WhatsApp Web; Esc also closes it.
+ */
+export function SelectionBar(props: { count: number; onForward: () => void; onClose: () => void }) {
+  const label = props.count === 1 ? '1 seleccionado' : `${props.count} seleccionados`;
+  return createPortal(
+    <div role="toolbar" aria-label="Mensajes seleccionados" data-testid="barra-seleccion" className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-outline/15 bg-surface px-2 py-1.5 shadow-lg">
+      <button type="button" data-testid="cerrar-seleccion" onClick={props.onClose} aria-label="Cancelar selección" className="flex h-10 w-10 items-center justify-center rounded-xl text-on-surface-variant hover:bg-background">
+        <X size={18} />
+      </button>
+      <span className="min-w-[110px] text-sm font-medium">{label}</span>
+      <button type="button" data-testid="reenviar-seleccion" disabled={props.count === 0} onClick={props.onForward} className="flex min-h-[40px] items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50">
+        <Forward size={16} /> Reenviar
+      </button>
+    </div>,
+    document.body
+  );
+}

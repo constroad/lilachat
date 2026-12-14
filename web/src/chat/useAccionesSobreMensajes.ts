@@ -35,7 +35,8 @@ export function useAccionesSobreMensajes(params: {
   const [respondiendo, setRespondiendo] = useState<MensajeEnPantalla | null>(null);
   const [editando, setEditando] = useState<MensajeEnPantalla | null>(null);
   const [eliminando, setEliminando] = useState<MensajeEnPantalla | null>(null);
-  const [reenviando, setReenviando] = useState<MensajeEnPantalla | null>(null);
+  /** What «Reenviar» sends: one message from its menu, or several chosen (José 14/12), oldest first. */
+  const [reenviando, setReenviando] = useState<MensajeEnPantalla[] | null>(null);
   const [viendoInfo, setViendoInfo] = useState<MensajeEnPantalla | null>(null);
 
   useEffect(() => {
@@ -56,7 +57,7 @@ export function useAccionesSobreMensajes(params: {
       } else if (accion === 'editar') {
         setRespondiendo(null);
         setEditando(mensaje);
-      } else if (accion === 'reenviar') setReenviando(mensaje);
+      } else if (accion === 'reenviar') setReenviando([mensaje]);
       else if (accion === 'info') setViendoInfo(mensaje);
       else setEliminando(mensaje);
     },
@@ -98,6 +99,7 @@ export function useAccionesSobreMensajes(params: {
     eliminando,
     cerrarEliminar: () => setEliminando(null),
     reenviando,
+    reenviarVarios: (mensajes: MensajeEnPantalla[]) => mensajes.length > 0 && setReenviando(mensajes),
     cerrarReenviar: () => setReenviando(null),
     viendoInfo,
     cerrarInfo: () => setViendoInfo(null),

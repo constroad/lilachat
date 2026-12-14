@@ -26,12 +26,8 @@ import { measureWork } from '../diagnostico/frameMonitor';
  * El almacén de mensajes del teléfono (F12.0): SQLite, una fila por mensaje,
  * CIFRADA en reposo. Es la copia completa, no una caché.
  *
- * Hasta el 15/09/2026 era un blob por chat en AsyncStorage con los últimos 60
- * mensajes. Con el cifrado por defecto (F12.3) el server deja de poder leer las
- * conversaciones, así que el historial entero tiene que vivir acá — y de acá
- * sale el respaldo (F12.1). SQLite y no un JSON por el mismo motivo que el
- * libro de Lilafotos: son miles de filas que cambian de a una, y reescribir un
- * archivo entero por cada mensaje anda bien con 60 y mal con 20 000.
+ * With encryption by default (F12.3) the whole history lives here (and the
+ * backup reads it, F12.1). SQLite, not a JSON: thousands of rows changing one by one.
  *
  * **Solo `chatId` y `seq` van en claro** —lo mínimo para ordenar, paginar y
  * encontrar huecos—; el mensaje entero viaja dentro del sobre. Guardar autor o
@@ -70,11 +66,7 @@ let opening: Promise<SQLite.SQLiteDatabase> | null = null;
 /** The background move from version 1 waits for the start to settle. */
 const MOVE_DELAY_MS = 3000;
 
-/**
- * Toda escritura pasa por UNA cola: SQLite admite una transacción por conexión,
- * y dos a la vez (hidratador + `msg.new`) terminaban con el `ROLLBACK` de la
- * segunda deshaciendo a la primera (`colaSerial.ts`).
- */
+/** ONE write queue: two transactions at once undid each other with a `ROLLBACK` (`colaSerial.ts`). */
 const enCola = crearColaSerial();
 
 /**
@@ -310,6 +302,11 @@ export function readLastPageSync(chatId: string, limit: number): ChatMessage[] |
   } catch {
     return null;
   }
+}
+
+/** The encrypted base (version 2) once open, for small sync reads beside the messages (`chatDetailCopy.ts`). */
+export function encryptedBaseInHand(): SQLite.SQLiteDatabase | null {
+  return keyInHand && migrated && plainRows ? base : null;
 }
 
 /** At session start (plan 1, F5a): the key and the base are in hand before the first chat opens. */
@@ -559,6 +556,7 @@ export async function olvidarMensajes(): Promise<void> {
   try {
     const abierta = await currentBase();
     await enCola(() => abierta.runAsync('DELETE FROM mensajes'));
+    if (plainRows) await enCola(() => abierta.runAsync('DELETE FROM chat_detail'));
     if (plainRows) await forgetLegacyRows();
     const viejas = (await AsyncStorage.getAllKeys()).filter((clave) => clave.startsWith(PREFIJO_CACHE_VIEJA));
     if (viejas.length > 0) await AsyncStorage.multiRemove(viejas);

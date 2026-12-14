@@ -36,6 +36,11 @@ const SCHEMA_V2 = `
     body TEXT,
     PRIMARY KEY (chatId, seq)
   );
+  CREATE TABLE IF NOT EXISTS chat_detail (
+    detailKey TEXT PRIMARY KEY NOT NULL,
+    json TEXT NOT NULL,
+    savedAt INTEGER NOT NULL
+  );
 `;
 
 type LegacyRow = { seq: number; sobre: string };

@@ -334,3 +334,4 @@ export * from './myLocationDot.js';
 export * from './stickerLinks.js';
 export * from './stickerLinkLayout.js';
 export * from './debts.js';
+export * from './chatDetailCopy.js';

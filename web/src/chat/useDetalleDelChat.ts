@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { api } from '../api';
 import { agendaNameFor, getAgendaNames, requestAgendaNames, subscribeAgendaNames } from '../contacts/phoneAgenda';
-import { chatDetailPath, otherSpaceName, type ContactNote, type MemberPill, type QuietHours } from '@lilachat/shared';
+import { chatDetailNeedsFetch, chatDetailPath, otherSpaceName, type ContactNote, type MemberPill, type QuietHours } from '@lilachat/shared';
 import { useCurrentSpaceId } from '../spaces/currentSpace';
 import type { BaseLocal } from '../local/baseLocal';
 
@@ -118,6 +118,9 @@ export function detailWithAgenda(detail: DetalleDelChat, agenda: ReadonlyMap<str
 const seenKeyOf = (chatId: string, viewing: string | null) => `${chatId}@${viewing ?? ''}`;
 /** One request per chat at a time: a warm-up (hover, unread in the list) and the open share it. */
 const inFlight = new Map<string, Promise<DetalleDelChat | null>>();
+/** When this session last got each detail, and the `version` the open chat asked it with (`chatDetailNeedsFetch`). */
+const fetchedAt = new Map<string, number>();
+const versionAsked = new Map<string, number | string>();
 
 /** Whether this chat's members, as seen from `viewing`, are already in memory. */
 export const hasCachedDetail = (chatId: string, viewing: string | null): boolean => vistos.has(seenKeyOf(chatId, viewing));
@@ -132,12 +135,22 @@ export function fetchChatDetail(chatId: string, viewing: string | null, jwt: str
       if (!respuesta.ok) return null;
       const detail = aDetalle(respuesta.data);
       vistos.set(seenKey, detail);
+      fetchedAt.set(seenKey, Date.now());
       void base?.meta.put({ clave: claveGuardada(chatId), valor: respuesta.data });
       return detail;
     })
     .finally(() => inFlight.delete(seenKey));
   inFlight.set(seenKey, request);
   return request;
+}
+
+/** Whether the open chat asks `/detail` again: not while this session's copy is fresh and nothing changed (José 14/12). */
+function detailIsDue(seenKey: string, version: number | string): boolean {
+  const at = fetchedAt.get(seenKey);
+  // A warm-up asked without the open chat's version: it counts as asked with it.
+  const last = at === undefined ? undefined : { fetchedAt: at, fetchedVersion: versionAsked.get(seenKey) ?? version };
+  versionAsked.set(seenKey, version);
+  return chatDetailNeedsFetch(last, { now: Date.now(), version });
 }
 
 /**
@@ -161,7 +174,7 @@ export function useDetalleDelChat(chatId: string | null, jwt: string, base: Base
     void base?.meta.get(claveGuardada(chatId)).then((fila) => {
       if (vigente && fila?.valor && !vistos.has(seenKey)) setState({ key: seenKey, detalle: aDetalle(fila.valor as Respuesta) });
     });
-    if (!jwt) return;
+    if (!jwt || !detailIsDue(seenKey, version)) return;
     void fetchChatDetail(chatId, viewing, jwt, base).then((nuevo) => {
       if (nuevo && vigente) setState({ key: seenKey, detalle: nuevo });
     });

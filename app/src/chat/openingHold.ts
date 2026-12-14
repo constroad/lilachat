@@ -1,5 +1,7 @@
 /** The longest a chat stays hidden waiting for what it knows is coming. Never the network beyond this. */
 export const OPENING_HOLD_MS = 1200;
+/** Read messages above the divider that the opening screen shows: a hole here would fill in after the reveal. */
+export const READ_CONTEXT_ABOVE_DIVIDER = 20;
 
 export type OpeningState = {
   /** The member detail is here (names, faces, the app label above a bot's card). */
@@ -13,6 +15,8 @@ export type OpeningState = {
   elapsedMs: number;
   /** The server's last page answered: read messages the phone lacked land above the divider (José 13/12). */
   serverPageReady?: boolean;
+  /** The page on the phone misses a seq near the divider (`gapBeforeDivider`): only then the server page is awaited (José 14/12). */
+  gapBeforeDivider?: boolean;
   /** No network: nothing that is missing can arrive, so nothing is waited for (José 12/12). */
   offline?: boolean;
 };
@@ -26,7 +30,7 @@ export type OpeningState = {
 export function holdOpening(state: OpeningState): boolean {
   if (state.offline || state.elapsedMs >= OPENING_HOLD_MS) return false;
   if (!state.detailReady) return true;
-  if (state.unread > 0 && state.serverPageReady === false) return true;
+  if (state.unread > 0 && state.gapBeforeDivider && state.serverPageReady === false) return true;
   const knowsMissingUnread = state.unread > 0 && typeof state.readSeq === 'number' && typeof state.lastSeqAtOpen === 'number';
   return knowsMissingUnread && state.newestSeq < (state.lastSeqAtOpen ?? 0);
 }
@@ -38,4 +42,19 @@ export function holdOpening(state: OpeningState): boolean {
  */
 export function threadMayShow(repliesReady: boolean, elapsedMs: number, offline = false): boolean {
   return repliesReady || offline || elapsedMs >= OPENING_HOLD_MS;
+}
+
+/**
+ * Whether the page on the phone misses a message around the divider: from
+ * `READ_CONTEXT_ABOVE_DIVIDER` read ones above it up to the chat's last seq.
+ * Without a hole the unread already stored by the prefetch show at once and
+ * the server page reconciles afterwards (José 14/12: it waited for the HTTP
+ * page with everything on the phone). Pure.
+ */
+export function gapBeforeDivider(seqs: readonly number[], readSeq: number | undefined, lastSeqAtOpen: number | undefined): boolean {
+  if (seqs.length === 0 || typeof readSeq !== 'number' || typeof lastSeqAtOpen !== 'number') return false;
+  const present = new Set(seqs);
+  const from = Math.max(1, readSeq - READ_CONTEXT_ABOVE_DIVIDER + 1);
+  for (let seq = from; seq <= lastSeqAtOpen; seq += 1) if (!present.has(seq)) return true;
+  return false;
 }

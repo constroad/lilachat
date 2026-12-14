@@ -8,6 +8,7 @@ import type { SpaceMemberFields } from './nombresDelGrupo';
 import { pillOf } from './nombresDelGrupo';
 import { BLOCKED_BY_ME_COMPOSER, chatDetailPath, memberMay, type ContactNote, memberPermissionDenied, type MemberPermission, type MemberPill } from '@lilachat/shared';
 import { INCOGNITO_COMPOSER } from '@lilachat/shared';
+import { readDetailCopySync, saveDetailCopy } from './chatDetailCopy';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
 const PLAZO_MS = 10_000;
@@ -30,6 +31,16 @@ type ChatDetail = { members?: Member[]; funAllowed?: boolean; memberPermissions?
 type DetailAnswer = { status: number | null; detail: ChatDetail | null };
 /** One request per chat and space at a time: the warm-up and the open chat share it. */
 const detailInFlight = new Map<string, Promise<DetailAnswer>>();
+/** Details the server answered in this session; the rest of the cache may be the copy on the phone. */
+const answered = new Set<string>();
+
+/** Fills the caches from the copy on the phone when this session has nothing (José 14/12). True when the detail is in hand. */
+function seedFromCopy(chatId: string, membersKey: string): boolean {
+  if (cache.has(membersKey)) return true;
+  const copy = readDetailCopySync<ChatDetail>(membersKey);
+  if (copy) storeDetail(chatId, membersKey, copy);
+  return copy !== null;
+}
 
 function storeDetail(chatId: string, membersKey: string, detail: ChatDetail): void {
   cache.set(membersKey, detail.members ?? []);
@@ -51,6 +62,8 @@ function loadChatDetail(chatId: string, jwt: string, viewing: string | null | un
       if (!response.ok) return { status: response.status, detail: null };
       const detail = (await response.json()) as ChatDetail;
       storeDetail(chatId, membersKey, detail);
+      answered.add(membersKey);
+      saveDetailCopy(membersKey, detail);
       return { status: response.status, detail };
     } catch {
       // No signal: bubbles go without names and the membership stays as it was.
@@ -69,7 +82,7 @@ function loadChatDetail(chatId: string, jwt: string, viewing: string | null | un
  */
 export function warmChatDetail(chatId: string, jwt: string): void {
   const viewing = getCurrentSpaceId();
-  if (cache.has(`${chatId}@${viewing ?? ''}`)) return;
+  if (answered.has(`${chatId}@${viewing ?? ''}`)) return;
   void loadChatDetail(chatId, jwt, viewing);
 }
 
@@ -114,6 +127,8 @@ export function useGrupo(
   // A shared channel's roles and pills depend on the space it is looked from (local E2E 11/11).
   const viewing = useCurrentSpaceId();
   const membersKey = `${chatId}@${viewing ?? ''}`;
+  // The copy on the phone seeds every cache below before they are read.
+  const [seeded] = useState(() => seedFromCopy(chatId, membersKey));
   const [miembros, setMiembros] = useState<Member[]>(() => cache.get(membersKey) ?? []);
   const [funAllowed, setFunAllowed] = useState<boolean | undefined>(() => funCache.get(chatId));
   const [permissions, setPermissions] = useState<unknown>(() => permissionsCache.get(chatId));
@@ -123,7 +138,7 @@ export function useGrupo(
   const [soyMiembro, setSoyMiembro] = useState<boolean | null>(null);
   const [version, setVersion] = useState(0);
   /** The detail is here (cached or answered, even with an error): the chat may show without it moving later. */
-  const [detailReady, setDetailReady] = useState(() => cache.has(membersKey));
+  const [detailReady, setDetailReady] = useState(seeded);
 
   // El server avisa cambios del chat: se vuelve a preguntar.
   useEffect(() => {
@@ -131,6 +146,7 @@ export function useGrupo(
     const alCambiar = (frame: { chatId?: string }) => {
       if (frame?.chatId !== chatId) return;
       for (const key of [...cache.keys()]) if (key.startsWith(`${chatId}@`)) cache.delete(key);
+      for (const key of [...answered]) if (key.startsWith(`${chatId}@`)) answered.delete(key);
       funCache.delete(chatId);
       permissionsCache.delete(chatId);
       blockedCache.delete(chatId);
@@ -145,9 +161,10 @@ export function useGrupo(
   }, [chatId]);
 
   useEffect(() => {
-    if (cache.has(membersKey)) return setDetailReady(true);
+    if (answered.has(membersKey)) return setDetailReady(true);
     let vigente = true;
-    setDetailReady(false);
+    // A copy on the phone shows at once; the server refreshes it behind.
+    setDetailReady(seedFromCopy(chatId, membersKey));
     void loadChatDetail(chatId, jwt, viewing).then(({ status, detail }) => {
       if (!vigente) return;
       setDetailReady(true);

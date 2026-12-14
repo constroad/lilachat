@@ -106,6 +106,20 @@ Quedan en `Modal` a propósito: `AppFormSheet`, `CallControls` y `CallReactions`
 - **05/11** · P1 y P2 de la PWA.
 - **13/11** · El diagnóstico mide la pantalla (`ScreenMetricsLine`).
 - **12/12** · Cada entrada del diagnóstico sube a LilaStore una sola vez.
+- **14/12** · Abrir y tocar chats sin espera ni saltos (José: «no se siente premium»). Medido
+  en el emulador con el cliente de desarrollo (Metro, más lento que el APK) en Test · #general,
+  con `adb screenrecord` (marca de tiempo de cada cuadro):
+  - Abrir #general tras arrancar en frío: de la cabecera al contenido **1,37 s** sin la copia
+    de miembros guardada (lo que pasaba en cada arranque en frío antes: tope de 1,2 s + fundido)
+    → **0,37 s** con la copia en el teléfono, sin movimiento después.
+  - Pulsación larga: la barra de emojis dentro de la lista movía la conversación ≈60 dp (+44 por
+    opción) al abrir y al cerrar (auditoría) → **0 px**: los cuadros de la grabación no mueven
+    ninguna fila; el menú aparece ≈0,1 s después del tinte de selección. Elegir un segundo
+    mensaje cierra el menú sin mover nada.
+  - Web: abrir #general y el MD alternando 3 veces pedía `/detail` **6 de 6** veces → una vez
+    por chat mientras la copia de la sesión tenga menos de 5 min (después del deploy).
+  - No medido: el «antes» del APK en la misma build (habría que servir el código viejo) y el
+    tiempo en un teléfono real.
 
 ## 5. Diseños de Stitch
 

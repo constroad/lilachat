@@ -598,6 +598,7 @@ Proyecto 15540754270713720465. 3 opciones en claro y oscuro para elegir; los tex
 | `dp-01a-cabecera-prospecto-ficha-escritorio.png` | Chat del prospecto con la ficha abierta: cabecera en UNA fila (nombre, lupa, «Marcar resultado»), sin franja; atiende, «Dali en pausa · Devolver a Dali» y «Recordarme» solo en la ficha (`screens/4d68b15c12324f5b97d8c17a4323503b`) | generado 27/11; José 27/11 «haz las dos opciones»: IMPLEMENTADO como estado A (ficha en su columna), `ProspectChat.tsx`. Llamar se queda en la fila (dl-01 v4). Inventado, no va: la barra de arriba (Nueva Venta, buscador), «Expediente comercial», los textos y datos |
 | `dp-01b-cabecera-prospecto-sin-ficha-escritorio.png` | Chat del prospecto con la ficha cerrada: todo en una fila con la píldora «Atiende J. Zamora · Dali en pausa · Devolver a Dali», «Recordarme», «Marcar resultado», lupa y «Ficha ›» (`screens/ce62adaea66845af9eee83baeb3bcc5b`) | generado 27/11; José 27/11 «haz las dos opciones»: IMPLEMENTADO como estado B (ficha cerrada o plegada). El nombre se corta con «…»; Llamar va como ícono (no está en la captura). Inventado, no va: barra de arriba, «148 leads», «José Zamora tomó la conversación» |
 
+
 ## Sticker desde un enlace (José 06/12: «pídele a Stitch el diseño para esto, analízalo e impleméntalo»)
 
 Proyecto 15540754270713720465. Pegar el enlace de un video (YouTube, Shorts, TikTok, Instagram, Facebook, X), cortar el fragmento (0,5 a 6 s, ±0,1 s) y que el sticker salga con su sonido. Para todos (José 06/12), tope de 6 s (`VIDEO_STICKER_MAX_MS`). **Flujo mínimo** (José 06/12: «es solo copiar link y pegarlo para que lo genere»): sl-02 → sl-04 → sl-07 → el editor que ya existe. Plan: `specs/STICKER-DESDE-ENLACE.spec.md`. Prompts en `.stitch-work/screens_sticker_link.py`; capturas en `.stitch-work/out_sl/mobile/`. Cada id se anotó en `registro.jsonl` y aquí al responder Stitch (§4-bis).
@@ -628,3 +629,16 @@ Prototipo: https://claude.ai/artifact/BwkBDBRNneQmoiCt3K1hcA
 | `du-04-registrar-pago-movil.png` | Registrar pago (`244f2e6fed4941b99b9995b47da5c517`) | generado 10/12; implementado (`app/src/chat/debts/MovementSheet.tsx`, `web/src/chat/debts/PaymentDialog.tsx`) |
 | `du-01-mis-deudas-movil.png` | Deudas (`8049172ad91246d991a17d2ac7e8a80c`) | generado 10/12; implementado (`app/src/chat/debts/DebtsScreen.tsx`, `web/src/chat/debts/DebtsDialog.tsx`) |
 | `du-03-chat-de-la-deuda-escritorio.png` | Chat de la deuda (`e8cb10a90e454cf1a2b7c4d363a30aae`) | generado 10/12; implementado (`app/src/chat/debts/DebtSummaryCard.tsx`, `app/src/chat/debts/DebtMovementCard.tsx`, `web/src/chat/debts/DebtSummaryCard.tsx`, `web/src/chat/debts/DebtMovementCard.tsx`) |
+| `o9-02-chats-oscuro-movil.png` | Chats · One UI 9 oscuro (`48aa57fef47c42e2b827d27bc93d4cc3`) | generado 13/12; PROPUESTA para José |
+| `o9-01-chats-v2-movil.png` | Chats · One UI 9 (`97b37284f16244e19a32918e43035b5e`) | generado 13/12; PROPUESTA para José |
+
+## One UI 9 (13/12) — PROPUESTA, no implementar hasta que José elija
+
+Pedido: «cómo se vería la APK (chats, grupos y canales) con el estilo One UI 9 de Samsung; solo prototipo». José aprobó la forma y la distribución de `o9-02`; pidió otro color: «guinda o lila, pero moderno y luxury».
+Prototipo: https://claude.ai/artifact/9amEjCwtY9zQyusT66SZmd (guinda y lila, oscuro y claro; Chats → Canal → Info del canal).
+- `o9-02-chats-oscuro` y `o9-01-chats-v2` salieron de Stitch. `o9-01`, `o9-03`, `o9-04`, `o9-05` y los `-v2` de canal e info se cortaron a los 30 min sin id: pueden estar en el lienzo, NO valen.
+- Canal e Info del canal se armaron a mano con las piezas de `o9-02` (`.stitch-work/out_o9/*-body.html`). Los colores salen de `.stitch-work/recolor_oneui.py luxury`.
+- Falta: que José elija guinda o lila y el modo por defecto. Implementado: nada.
+- 14/12, propuesta 2 (en código, sin Stitch): https://claude.ai/artifact/HkxwdAtnKYhCG7e3Djo9Ht. José rechazó azul, coral, verde, guinda y lila; pidió medios de borde a borde como WhatsApp, barra flotante de One UI reciente, tablet y escritorio, logo y un nombre más profesional. Opciones de nombre: Faena, Frente, Nexo y Cuadrilla. Colores: grafito, petróleo y cobalto. Fuente: `.stitch-work/out_o9/v2/index.html`. Falta que José elija. Implementado: nada.
+
+- 14/12 propuesta 5 (HTML a mano, sin Stitch): lista, cards y ⚡ copiados del código actual (SpaceChatsScreen, bots.ts). Prototipo: https://claude.ai/artifact/HkxwdAtnKYhCG7e3Djo9Ht

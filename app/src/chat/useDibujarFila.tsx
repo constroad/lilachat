@@ -6,7 +6,8 @@ import { useGroupsAsList } from '../ui/groupsAsList';
 import { useKeptValues } from './keptValues';
 import { measureWork } from '../diagnostico/frameMonitor';
 import { buildMessageCells, keepCells, type MessageCell } from './messageCells';
-import { drawMessageCell, type CellDrawContext } from './drawMessageCell';
+import { MessageCellView, type CellDrawContext } from './drawMessageCell';
+import type { SelectionStore } from './selectionStore';
 import { useVoiceNoteQueue } from './useVoiceNoteQueue';
 
 export type { MessageCell };
@@ -36,8 +37,8 @@ export function useDibujarFila(p: {
   divisorSeq: number | null;
   noLeidosAlAbrir: number;
   citados: ReadonlyMap<number, NonNullable<PropsDeFila['citado']>>;
-  elegidos: ReadonlySet<number>;
-  enSeleccion: boolean;
+  /** The long-press selection: each cell reads its own state from it (José 14/12). */
+  seleccion: SelectionStore;
   resaltado: number | null;
   seqBuscado: number | null | undefined;
   onVerImagen: PropsDeFila['onVerImagen'];
@@ -67,7 +68,7 @@ export function useDibujarFila(p: {
   const groupsAsList = useGroupsAsList();
   const flat = usesFlatLayout({ kind: esGrupo ? 'group' : 'direct', workspaceId: p.workspaceId }, { groupsAsList });
   const listLook = drawsAsList({ kind: esGrupo ? 'group' : 'direct' }, { groupsAsList });
-  const { elegidos, enSeleccion, resaltado, seqBuscado, onVerImagen, onSeleccionar, onResponder, onFallido, onTocarCita, onAbrirHilo, hiloConNuevas } = p;
+  const { seleccion, resaltado, seqBuscado, onVerImagen, onSeleccionar, onResponder, onFallido, onTocarCita, onAbrirHilo, hiloConNuevas } = p;
   // A new message rebuilt every quote: the unchanged ones keep their object and their row bails out (F4, 02/11).
   const citados = useKeptValues(p.citados);
   const { onReaccionar, onMasEmojis, onVerReacciones, destacados } = p;
@@ -94,16 +95,16 @@ export function useDibujarFila(p: {
     [encrypted, flat, onResponder, onResponderEnHilo]
   );
   const chat = useMemo<CellDrawContext>(
-    () => ({ myUserId: yo, jwt, encrypted, isGroup: esGrupo, flat: listLook, names: nombres, photos: fotos, roles, chosen: elegidos, selecting: enSeleccion, highlighted: resaltado, searched: seqBuscado, starred: destacados, onOpenMedia: onVerImagen, onSelect: onSeleccionar, onReply: reply, onFailed: onFallido, onGoToQuote: onTocarCita, onOpenThread: onAbrirHilo, onReact: onReaccionar, onMoreEmojis: onMasEmojis, onShowReactions: onVerReacciones, onGreet, onShowPerson: p.onShowPerson }),
-    [yo, jwt, encrypted, esGrupo, listLook, nombres, fotos, roles, elegidos, enSeleccion, resaltado, seqBuscado, destacados, onVerImagen, onSeleccionar, reply, onFallido, onTocarCita, onAbrirHilo, onReaccionar, onMasEmojis, onVerReacciones, onGreet, p.onShowPerson]
+    () => ({ chatId: p.chatId, myUserId: yo, jwt, encrypted, isGroup: esGrupo, flat: listLook, names: nombres, photos: fotos, roles, selection: seleccion, highlighted: resaltado, searched: seqBuscado, starred: destacados, onOpenMedia: onVerImagen, onSelect: onSeleccionar, onReply: reply, onFailed: onFallido, onGoToQuote: onTocarCita, onOpenThread: onAbrirHilo, onReact: onReaccionar, onMoreEmojis: onMasEmojis, onShowReactions: onVerReacciones, onGreet, onShowPerson: p.onShowPerson }),
+    [p.chatId, yo, jwt, encrypted, esGrupo, listLook, nombres, fotos, roles, seleccion, resaltado, seqBuscado, destacados, onVerImagen, onSeleccionar, reply, onFallido, onTocarCita, onAbrirHilo, onReaccionar, onMasEmojis, onVerReacciones, onGreet, p.onShowPerson]
   );
   const drawRow = useCallback(
     ({ item }: { item: MessageCell }) => {
       // How many cells FlashList draws in a send: its own re-renders are not in «Chat» (§5.8).
       measureWork('celda', 0);
-      return drawMessageCell(item, chat);
+      return <MessageCellView cell={item} chat={chat} />;
     },
     [chat]
   );
-  return { dibujarFila: drawRow, cells, reply };
+  return { dibujarFila: drawRow, cells, reply, flat: listLook };
 }

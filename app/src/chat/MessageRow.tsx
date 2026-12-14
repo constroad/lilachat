@@ -1,7 +1,10 @@
 import { BotFilesAlbum } from './BotFilesAlbum';
 import { Pressable, Text, View } from 'react-native';
 import { memo } from 'react';
+import Animated from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { PRESS_DELAY_MS, useBubblePress } from './bubblePress';
+import { anchorKey, useAnchorRef } from './messageAnchors';
 import { FailedSendNotice } from './FailedSendNotice';
 import { ForwardedLabel } from './ForwardedLabel';
 import { AVATAR_DE_AUTOR, colorDeAutor, dondeVaLaHora, mostrarAutor, radiosDeBurbuja } from './burbuja';
@@ -142,6 +145,9 @@ function FilaDeMensaje({
 }) {
   useRenderCount('fila');
   const colores = useColores();
+  // The long-press menu floats over this bubble (`MessageMenuOverlay`); a touch dims it (José 14/12).
+  const press = useBubblePress();
+  const bubbleRef = useAnchorRef('bubble', isPending(item) ? null : anchorKey(item.chatId, item.seq));
   // Which photo of an album is showing: on the first one, swiping right replies (pending 70).
 
   // Los avisos del grupo no son burbujas de nadie: van centrados, chiquitos y
@@ -273,7 +279,12 @@ function FilaDeMensaje({
       <BubbleColumn item={item} mine={mine}>
         {/* La pulsación LARGA selecciona, como en WhatsApp. Un toque corto no
             hace nada acá: se reserva para abrir la foto. */}
+        <Animated.View ref={bubbleRef} collapsable={false} style={press.style}>
         <Pressable
+          onPressIn={press.onPressIn}
+          onPressOut={press.onPressOut}
+          // A flick that starts on a bubble scrolls: it must not flash it.
+          unstable_pressDelay={PRESS_DELAY_MS}
           // Un mensaje que no se envió se toca para decidir qué hacer con él;
           // con mensajes elegidos, el toque suma o saca este (FL9).
           onPress={
@@ -287,8 +298,8 @@ function FilaDeMensaje({
           }
           onLongPress={() => {
             if (isPending(item)) return;
-            // El tick de «quedó seleccionado», como WhatsApp.
-            void Haptics.selectionAsync();
+            // Opening the menu is a medium knock (José 14/12); adding to a selection, the light tick.
+            void (enSeleccion ? Haptics.selectionAsync() : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
             onSeleccionar?.(item.seq);
           }}
           delayLongPress={350}
@@ -394,6 +405,7 @@ function FilaDeMensaje({
             </View>
           ) : null}
         </Pressable>
+        </Animated.View>
 
         {fallo ? (
           <FailedSendNotice testID={`fallo-${idDeFila}`} onPress={() => isPending(item) && onFallido?.(item.clientKey, fallo)} />

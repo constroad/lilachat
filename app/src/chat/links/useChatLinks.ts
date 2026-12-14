@@ -3,6 +3,7 @@ import type { LinkCard, LinkCategory } from '@lilachat/shared';
 import { getSocket } from '../socketClient';
 import { applyLinkUpdate } from './linkView';
 import { fetchChatLinks, mergeLinkCategory, patchLinkCategory, postLinkCategory, postLinkRefresh, putLinkCategoryOf, type ChatLinks } from './linksApi';
+import { afterChatOpening } from '../chatOpening';
 
 /** A burst of cards (turning the switch on sorts 60 links) costs one reload, not sixty. */
 const RELOAD_DEBOUNCE_MS = 1500;
@@ -57,7 +58,9 @@ export function useChatLinks(params: { chatId: string; jwt: string; active: bool
 
   const reload = useCallback(() => {
     if (!linksRef.current) setStatus('loading');
-    void fetchChatLinks(jwt, chatId).then((answer) => {
+    void afterChatOpening()
+      .then(() => fetchChatLinks(jwt, chatId))
+      .then((answer) => {
       if (answer.ok) {
         setLinks(answer.data);
         setStatus('ready');

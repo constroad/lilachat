@@ -4,6 +4,7 @@ import { BASE_URL } from '../api/client';
 import { jsonCall } from '../api/jsonCall';
 import { getSocket } from './socketClient';
 import { mergeHidden } from './hiddenRows';
+import { afterChatOpening } from './chatOpening';
 
 /**
  * «Eliminar para mí» (FL9): the message hides on this phone at once and the
@@ -45,6 +46,7 @@ export function useOcultos(chatId: string, jwt: string): { ocultos: ReadonlySet<
     void readLocal(chatId).then(async (local) => {
       if (!alive) return;
       setOcultos(local);
+      await afterChatOpening();
       const server = await jsonCall<{ seqs: number[] }>(hiddenUrl(chatId), jwt);
       if (alive && server.ok) absorb(server.data.seqs);
     });

@@ -8,6 +8,7 @@ import { FranjaDeFijados } from './FranjaDeFijados';
 import { HojaDeFijarMensaje } from './HojaDeFijarMensaje';
 import { ListaDeFijados } from './fijados/ListaDeFijados';
 import { getSocket } from './socketClient';
+import { afterChatOpening } from './chatOpening';
 
 const fijadosDe = (chats: { id: string; fijados?: FijadoEnLista[] }[] | null, chatId: string): FijadoEnLista[] =>
   fijadosVigentes(chats?.find((chat) => chat.id === chatId)?.fijados, Date.now());
@@ -37,6 +38,7 @@ export function useFijarMensajes(params: {
   const [verLista, setVerLista] = useState(false);
 
   const recargar = useCallback(async () => {
+    await afterChatOpening();
     const respuesta = await chatListFor(jwt, workspaceId);
     if (respuesta.ok) setFijados(fijadosDe(respuesta.data.chats, chatId));
   }, [jwt, chatId, workspaceId]);

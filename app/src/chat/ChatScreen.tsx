@@ -84,6 +84,8 @@ import { BirthdayCard } from './birthdays/BirthdayCard';
 import { NoteLinksContext } from './links/NoteLinkBubble';
 import { useNotesLinks } from './links/useNotesLinks';
 import { useDebtChat } from './debts/useDebtChat';
+import { useChatOpeningGate, useFirstUse } from './chatMountHelpers';
+import { useMessageMenu } from './useMessageMenu';
 
 /** El pie del composer con el teclado abierto (dp). */
 const MARGEN_CON_TECLADO = 8;
@@ -110,6 +112,7 @@ export function ChatScreen({
   esBorrador = false, linksSorted, debtId, workspaceId, appId, prospect, onBack,
 }: PropsDelChat) {
   useRenderCost('chat');
+  useChatOpeningGate(chatId); // Side requests wait for the slide-in (José 14/12).
   const colores = useColores();
   const margenes = useMargenes();
   const secreto = useSecretChat({
@@ -175,9 +178,6 @@ export function ChatScreen({
   const commands = useChatCommandsWithActions({ jwt: credential.jwt, chatId, workspaceId, shareable: !esBorrador && !otherUserId, actionPlace: !esBorrador && chatHasActionPlace({ workspaceId, isGroup: !otherUserId, appId }) });
   const [verDetalle, setVerDetalle] = useState(false);
   const [detailSection, setDetailSection] = useState<DetailSection | null>(null);
-  // The detail mounts the FIRST time it opens and stays (FL12, §49 #13): it is rarely opened, and staying keeps the animation.
-  const [detalleUsado, setDetalleUsado] = useState(false);
-  if (verDetalle && !detalleUsado) setDetalleUsado(true);
   /**
    * Lo que se cambió en el detalle, para pintarlo YA en esta cabecera.
    *
@@ -333,7 +333,7 @@ export function ChatScreen({
       personCard.show(personOfMember({ member: grupo.members.find((one) => one.id === userId) ?? { id: userId }, displayName: nombresDelGrupo.get(userId), pill: grupo.roles.get(userId), isMe: userId === credential.userId })),
     [personCard.show, grupo.members, grupo.roles, nombresDelGrupo, credential.userId]
   );
-  const { dibujarFila, cells, reply: responder } = useDibujarFila({
+  const { dibujarFila, cells, reply: responder, flat } = useDibujarFila({
     chatId, rows,
     yo: credential.userId,
     jwt: credential.jwt,
@@ -346,8 +346,7 @@ export function ChatScreen({
     divisorSeq,
     noLeidosAlAbrir,
     citados,
-    elegidos: seleccion.elegidos,
-    enSeleccion: seleccion.enSeleccion,
+    seleccion: seleccion.store,
     resaltado,
     seqBuscado: busqueda.seqActual,
     onVerImagen: alVerImagen,
@@ -364,6 +363,9 @@ export function ChatScreen({
     onShowPerson: showPerson,
   });
 
+  const messageMenu = useMessageMenu({ chatId, chosen: seleccion.mensajes, flat, myUserId: credential.userId, jwt: credential.jwt, encrypted: Boolean(encrypted), onReact: reacciones.elegir, onMore: reacciones.masEmojis, openThread: hilos.abrir, clearSelection: seleccion.soltar });
+  // The detail, the thread, the viewer, the sheets and the modals mount the FIRST time they open and stay (FL12, §49 #13; José 14/12).
+  const used = useFirstUse({ detalle: verDetalle, hilo: hilos.abierto !== null, visor: viendoSeq !== null, adjuntar: attachOpen, fotos: fotosElegidas.length > 0, camara: camara.abierta, programar: programados.visible, crear: creando !== null });
   // Lo que la barra sube MENOS que el teclado: su margen de navegación queda tapado (20/10, sin salto de layout).
   const sinSubir = margenes.pie - MARGEN_CON_TECLADO;
 
@@ -440,18 +442,8 @@ export function ChatScreen({
       {fijar.hoja}{channelWork.panel}
 
       {encrypted || esBorrador ? null : <BirthdayCard chatId={chatId} chatName={chatName} isGroup={esGrupoChat} me={credential.userId} messages={messages} names={nombresDelGrupo} photos={fotosDelGrupo} onReact={(emoji) => void send(emoji)} onGreet={(text) => composerRef.current?.insertEmoji(text)} />}
-      <CrearDesdeElChat
-        creando={creando}
-        credential={credential}
-        chat={{ id: chatId, name: chatName, kind: esBorrador ? 'notas' : esGrupoChat ? 'group' : 'direct' }}
-        onCerrar={() => setCreando(null)}
-      />
-      <ProgramarMensajeModal
-        visible={programados.visible}
-        texto={programados.texto}
-        onProgramar={programados.programar}
-        onCerrar={programados.cerrar}
-      />
+      {used.crear ? <CrearDesdeElChat creando={creando} credential={credential} chat={{ id: chatId, name: chatName, kind: esBorrador ? 'notas' : esGrupoChat ? 'group' : 'direct' }} onCerrar={() => setCreando(null)} /> : null}
+      {used.programar ? <ProgramarMensajeModal visible={programados.visible} texto={programados.texto} onProgramar={programados.programar} onCerrar={programados.cerrar} /> : null}
       {programados.aviso ? (
         <View className="mx-4 mb-1 rounded-lg bg-primary/[0.10] px-3 py-2" testID="aviso-programado">
           <Text className="text-[12px] text-primary">🗓️ Programado. {programados.aviso}.</Text>
@@ -526,9 +518,9 @@ export function ChatScreen({
 
       </ChatBottom>
 
-      <ChatCamera visible={camara.abierta} nombreDelChat={nombreVisible} onEnviar={(lista, opciones) => void camara.enviar(lista, opciones)} onGaleria={camara.aLaGaleria} onCerrar={camara.cerrar} />
-      <EnviarFotos fotos={fotosElegidas} onCancelar={cerrarFotos} onEnviar={(lista, opciones) => void alEnviarFotos(lista, opciones)} />
-      <HiloScreen
+      {used.camara ? <ChatCamera visible={camara.abierta} nombreDelChat={nombreVisible} onEnviar={(lista, opciones) => void camara.enviar(lista, opciones)} onGaleria={camara.aLaGaleria} onCerrar={camara.cerrar} /> : null}
+      {used.fotos ? <EnviarFotos fotos={fotosElegidas} onCancelar={cerrarFotos} onEnviar={(lista, opciones) => void alEnviarFotos(lista, opciones)} /> : null}
+      {used.hilo ? (<HiloScreen
         raiz={hilos.raiz} highlightReply={highlightReply} focusInput={hilos.focusInput}
         chatId={chatId}
         chatName={chatName}
@@ -544,10 +536,9 @@ export function ChatScreen({
         onEnviar={(texto, enElChat, menciones) => send(texto, undefined, menciones, { de: hilos.abierto!, enElChat })}
         reaccionar={reaccionar} editar={editar} onDelete={eliminar}
         onCerrar={hilos.cerrar} runLine={runLine} onFailed={alFallido}
-      />
-      {reacciones.hojas}
-
-      <AttachSheet
+      />) : null}
+      {reacciones.hojas}{messageMenu}
+      {used.adjuntar ? (<AttachSheet
         visible={attachOpen} onClose={() => setAttachOpen(false)}
         onPickMedia={pickMedia}
         onPickGallery={() => void pickFromGallery()}
@@ -556,19 +547,14 @@ export function ChatScreen({
         // 20/10: también en un 1:1 y en un borrador; en un grupo, sus admins. No en un chat secreto.
         onCreateReminder={!encrypted && (!esGrupoChat || soyAdminDelGrupo) ? () => setCreando('reminder') : undefined}
         onPickFile={() => void pickFile()} onShareContact={clipSharing.onShareContact} onShareLocation={clipSharing.onShareLocation}
-      />
+      />) : null}
       {clipSharing.sheet}
-      <VisorDelChat
-        fotos={chatPhotos}
-        viendoSeq={viendoSeq}
-        onCambiar={setViendoSeq}
-        onEliminar={eliminar}
-        onError={setMediaError} onOpenPdf={openPdf}
+      {used.visor ? (<VisorDelChat fotos={chatPhotos} viendoSeq={viendoSeq} onCambiar={setViendoSeq} onEliminar={eliminar} onError={setMediaError} onOpenPdf={openPdf}
         gifSticker={encrypted ? undefined : { jwt: credential.jwt, chatId }} forward={{ chatId, jwt: credential.jwt, secret: Boolean(encrypted) }}
-      />
+      />) : null}
       {pdfViewer}
       {personCard.element}
-      {detalleUsado ? (
+      {used.detalle ? (
       <ChatDetailScreen
         visible={verDetalle}
         openAt={detailSection}

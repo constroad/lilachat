@@ -7,6 +7,7 @@ import { useAppAnswers } from './useAppAnswers';
 import { spaceDiskKey } from '../../spaces/spaceCache';
 import { prefetchVisitTemplate } from '../../spaces/visits/visitCopies';
 import { askVisitDraft } from '../../spaces/visits/visitsApi';
+import { afterChatOpening } from '../chatOpening';
 
 export type ChatCommands = ReturnType<typeof useChatCommands>;
 
@@ -173,7 +174,7 @@ export function useChatCommandsWithActions(params: Parameters<typeof useChatComm
   const commands = useChatCommands(params);
   const { loadActions } = commands;
   useEffect(() => {
-    if (params.actionPlace) void loadActions();
+    if (params.actionPlace) void afterChatOpening().then(loadActions);
   }, [params.actionPlace, loadActions]);
   return commands;
 }

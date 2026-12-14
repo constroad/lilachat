@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { alternarDestacado } from '@lilachat/shared';
 import { destacarMensaje, leerDestacadosDelChat, quitarDestacado } from '../../api/client';
+import { afterChatOpening } from '../chatOpening';
 
 export type DestacadosDelChat = {
   seqs: ReadonlySet<number>;
@@ -20,7 +21,9 @@ export function useDestacadosDelChat(params: { chatId: string; jwt: string; secr
     setSeqs([]);
     if (secreto) return;
     let vigente = true;
-    void leerDestacadosDelChat(jwt, chatId).then((respuesta) => {
+    void afterChatOpening()
+      .then(() => leerDestacadosDelChat(jwt, chatId))
+      .then((respuesta) => {
       if (vigente && respuesta.ok) setSeqs(respuesta.data.seqs);
     });
     return () => {

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -43,6 +43,11 @@ export function DeslizarParaResponder({
 }) {
   const colores = useColores();
   const dx = useSharedValue(0);
+  // Read inside the gesture (José 14/12): as a dependency, entering the selection rebuilt the pan of every visible row.
+  const enabled = useSharedValue(habilitado);
+  useEffect(() => {
+    enabled.value = habilitado;
+  }, [habilitado, enabled]);
 
   // El tick al CRUZAR el umbral (no al soltar): avisa que ya alcanza.
   useAnimatedReaction(
@@ -61,19 +66,18 @@ export function DeslizarParaResponder({
   const gesto = useMemo(
     () =>
       Gesture.Pan()
-        .enabled(habilitado)
         .activeOffsetX(ARRANQUE_HORIZONTAL)
         .failOffsetY([-TOLERANCIA_VERTICAL, TOLERANCIA_VERTICAL])
         .onUpdate((evento) => {
-          dx.value = desplazamientoVisible(evento.translationX);
+          if (enabled.value) dx.value = desplazamientoVisible(evento.translationX);
         })
         .onEnd((evento) => {
-          if (cruzoElUmbral(evento.translationX)) runOnJS(llamarResponder)();
+          if (enabled.value && cruzoElUmbral(evento.translationX)) runOnJS(llamarResponder)();
         })
         .onFinalize(() => {
           dx.value = withSpring(0, { damping: 18, stiffness: 220 });
         }),
-    [habilitado, dx, llamarResponder]
+    [enabled, dx, llamarResponder]
   );
 
   const estiloBurbuja = useAnimatedStyle(() => ({ transform: [{ translateX: dx.value }] }));

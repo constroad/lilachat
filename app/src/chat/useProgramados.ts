@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { cancelarProgramado, listarProgramados, programarMensaje, type Programado } from '../api/client';
 import { programadosDelChat } from './programados';
+import { afterChatOpening } from './chatOpening';
 
 /**
  * Mensajes programados desde la conversación (F11; salió de `ChatScreen`):
@@ -19,6 +20,7 @@ export function useProgramados(params: { jwt: string; chatId: string; alPrograma
   const { jwt, chatId } = params;
 
   const recargar = useCallback(async () => {
+    await afterChatOpening();
     const respuesta = await listarProgramados(jwt);
     if (respuesta.ok) setPendientes(programadosDelChat(respuesta.data.programados, chatId));
   }, [jwt, chatId]);

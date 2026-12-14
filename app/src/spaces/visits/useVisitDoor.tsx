@@ -5,6 +5,7 @@ import { watchVisitDoor, type VisitCardAction } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { VisitScreen } from './VisitScreen';
 import { askVisitDoor, type VisitPlaceRef } from './visitsApi';
+import { afterChatOpening } from '../../chat/chatOpening';
 
 /**
  * «Visitas técnicas» in the chat that is their door: the `visitas` channel or the 1:1 with the app
@@ -31,7 +32,7 @@ export function useVisitDoor(params: { jwt: string; spaceId?: string; chatId: st
   useEffect(() => {
     setOpen(false);
     setShowing(false);
-    return place ? watchVisitDoor(() => askVisitDoor(place), setOpen) : undefined;
+    return place ? watchVisitDoor(() => afterChatOpening().then(() => askVisitDoor(place)), setOpen) : undefined;
   }, [place]);
   if (!open || !place) return { strip: null, screen: fromCard.screen, openVisit: fromCard.openVisit, startVisit: fromCard.startVisit };
   const strip = (

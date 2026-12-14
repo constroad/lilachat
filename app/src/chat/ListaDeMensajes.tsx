@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement, type RefObject, type MutableRefObject } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { BottomRoom, useScrollConTeclado } from './useScrollConTeclado';
 import { useBottomLiftStyle } from './ChatBottom';
 import { contentAtEnd, contentDrop, contentLift, roomHeld } from './emojiPanel';
@@ -17,6 +17,19 @@ import type { OpeningPlace } from './useDivisorNoLeidos';
 import { MAX_HIDDEN_MS, RevealWhenSettled, SETTLE_MS } from './revealWhenSettled';
 import { useFunPlayback } from './nudge';
 import { timed } from '../diagnostico/frameMonitor';
+import { notifyListDrag, useAnchorRef } from './messageAnchors';
+
+/** The conversation fades in once placed (José 14/12): from 0 to 1 in one frame read as a jump. */
+const REVEAL_FADE_MS = 120;
+
+function useRevealFade(revealed: boolean) {
+  const opacity = useSharedValue(revealed ? 1 : 0);
+  useEffect(() => {
+    // Hidden again (another window of the chat): at once, so nothing half-placed shows.
+    opacity.value = revealed ? withTiming(1, { duration: REVEAL_FADE_MS, easing: Easing.out(Easing.quad) }) : 0;
+  }, [revealed, opacity]);
+  return useAnimatedStyle(() => ({ opacity: opacity.value }));
+}
 
 /** The emoji panel's room under the conversation (`emojiPanel`). */
 const EMOJI_PANEL_ROOM = { held: roomHeld, lift: contentLift, drop: contentDrop, atEnd: contentAtEnd };
@@ -157,10 +170,13 @@ export function ListaDeMensajes(props: {
   if (props.releaseRef) props.releaseRef.current = releaseFromEnd;
   const liftStyle = useBottomLiftStyle(sinSubir);
   useFunPlayback({ messages: props.mensajes, me: props.yo, chatId: props.chatId, afterSeq: props.readSeqAtOpen });
+  // The long-press menu dims this area, not the header (`MessageMenuOverlay`).
+  const listRef = useAnchorRef('list', props.chatId);
+  const revealStyle = useRevealFade(revealed);
   return (
-    <Animated.View style={{ flex: 1 }}>
+    <Animated.View ref={listRef} collapsable={false} style={{ flex: 1 }}>
       <FondoDelChat />
-      <View className="flex-1" style={{ opacity: revealed ? 1 : 0 }}>
+      <Animated.View className="flex-1" style={revealStyle}>
       <BottomRoom.Provider value={EMOJI_PANEL_ROOM}>
       <FlashList
         /**
@@ -197,6 +213,7 @@ export function ListaDeMensajes(props: {
         maintainVisibleContentPosition={inWindow ? { startRenderingFromBottom: false } : { startRenderingFromBottom: true, ...(props.holdPosition ? {} : { autoscrollToBottomThreshold: 0.2 }) }}
         onScroll={(event) => timed('scroll', () => alScrollear(event))}
         onScrollBeginDrag={() => {
+          notifyListDrag();
           props.anchor?.drop();
           alEmpezarArrastre();
         }}
@@ -230,7 +247,7 @@ export function ListaDeMensajes(props: {
         getItemType={cellType}
       />
       </BottomRoom.Provider>
-      </View>
+      </Animated.View>
       {abajoLejos || inWindow ? (
         // «Bajar al final» con los que llegaron mientras se leía arriba, como
         // WhatsApp. Aparece solo lejos del final: abajo no hace falta. Sube con el teclado.

@@ -1,21 +1,23 @@
-import type { ComponentProps, ReactElement } from 'react';
-import { canOpenThread, isAnimatedImage, memberBadge, miReaccion, prospectAuthorView, puedeReaccionar, type MemberPill } from '@lilachat/shared';
+import { memo, useCallback, useMemo, useSyncExternalStore, type ComponentProps, type ReactElement } from 'react';
+import { View } from 'react-native';
+import { memberBadge, prospectAuthorView, type MemberPill } from '@lilachat/shared';
 import { DivisorNoLeidos } from './useDivisorNoLeidos';
 import { DaySeparator, isPending, MessageRow, type Row } from './MessageRow';
 import { ChipDeHilo } from './ChipDeHilo';
-import { BarraDeReacciones } from './reacciones/BarraDeReacciones';
 import { PastillaDeReacciones } from './reacciones/PastillaDeReacciones';
 import type { ChatMessage } from './useChat';
 import { FLAT_INDENT, FlatMessageRow } from './FlatMessageRow';
 import { drawsAsFlatRow } from './rowKinds';
-import { convertGifToSticker } from './gifs/gifOptions';
 import { StickerPair } from './stickers/StickerMessage';
 import type { MessageCell } from './messageCells';
+import { chosenAmong, type SelectionStore } from './selectionStore';
+import { anchorKey, useAnchorRef } from './messageAnchors';
 
 type RowProps = ComponentProps<typeof MessageRow>;
 
 /** What every cell reads from the chat: one object until one of these changes, so a send does not ask for every cell again (F4, 03/11). */
 export type CellDrawContext = {
+  chatId: string;
   myUserId: string;
   jwt: string;
   encrypted: boolean;
@@ -26,8 +28,8 @@ export type CellDrawContext = {
   photos: ReadonlyMap<string, string>;
   /** Each member's role: the pill next to the name in the Slack format. */
   roles: ReadonlyMap<string, MemberPill>;
-  chosen: ReadonlySet<number>;
-  selecting: boolean;
+  /** The long-press selection, read per cell (José 14/12): choosing one message no longer redraws every row. */
+  selection: SelectionStore;
   highlighted: number | null;
   searched: number | null | undefined;
   starred: ReadonlySet<number>;
@@ -46,21 +48,40 @@ export type CellDrawContext = {
 
 type Placement = { centered: boolean; flatRow: boolean; indent: number | undefined; senderId: string };
 
-/** One cell of the conversation: the day chip, the unread divider, the bubble (or pair, or flat row) and what hangs below it. */
-export function drawMessageCell(cell: MessageCell, chat: CellDrawContext): ReactElement {
+/** What a cell draws from the selection: only its own messages' state. */
+type DrawnCell = CellDrawContext & { chosen: ReadonlySet<number>; selecting: boolean };
+
+const seqsOfCell = (cell: MessageCell): number[] => (cell.pair ? cell.pair.map((one) => one.seq) : isPending(cell.row) ? [] : [cell.row.seq]);
+
+/**
+ * One cell of the conversation: the day chip, the unread divider, the bubble
+ * (or pair, or flat row) and what hangs below it. A component and not a plain
+ * function since 14/12: it subscribes to the selection itself, so a cell
+ * redraws only when its own messages are chosen or the selection mode turns
+ * on or off. The emoji bar is no longer here: it floats (`MessageMenuOverlay`).
+ */
+export const MessageCellView = memo(function MessageCellView({ cell, chat }: { cell: MessageCell; chat: CellDrawContext }) {
+  const seqs = useMemo(() => seqsOfCell(cell), [cell]);
+  const { subscribe, get } = chat.selection;
+  const selecting = useSyncExternalStore(subscribe, () => get().size > 0);
+  const chosenKey = useSyncExternalStore(subscribe, () => chosenAmong(get(), seqs));
+  const chosen = useMemo(() => new Set(chosenKey ? chosenKey.split(',').map(Number) : []), [chosenKey]);
+  const firstRef = useAnchorRef('cell', seqs[0] === undefined ? null : anchorKey(chat.chatId, seqs[0]));
+  const secondRef = useAnchorRef('cell', seqs[1] === undefined ? null : anchorKey(chat.chatId, seqs[1]));
+  const cellRef = useCallback((view: View | null) => (firstRef(view), secondRef(view)), [firstRef, secondRef]);
   // The rest of an album or a pair is in its first cell; a notice deleted for everyone is not drawn.
   if (cell.hidden) return <></>;
-  const placement = placementOf(cell.row, chat);
+  const drawn: DrawnCell = { ...chat, chosen, selecting };
+  const placement = placementOf(cell.row, drawn);
   return (
-    <>
+    <View ref={cellRef} collapsable={false}>
       {cell.dayLabel ? <DaySeparator label={cell.dayLabel} /> : null}
       {cell.unreadCount !== undefined ? <DivisorNoLeidos cantidad={cell.unreadCount} /> : null}
-      {drawReactionBar(cell, chat, placement)}
-      {drawBody(cell, chat, placement)}
-      {drawBelow(cell, chat, placement)}
-    </>
+      {drawBody(cell, drawn, placement)}
+      {drawBelow(cell, drawn, placement)}
+    </View>
   );
-}
+});
 
 function placementOf(row: Row, chat: CellDrawContext): Placement {
   // A highlighted notice sits in the middle: so do its bar, reactions and thread chip (21/10).
@@ -69,35 +90,14 @@ function placementOf(row: Row, chat: CellDrawContext): Placement {
   return { centered, flatRow, indent: flatRow ? FLAT_INDENT : undefined, senderId: isPending(row) ? chat.myUserId : String(row.senderId) };
 }
 
-const isChosen = (seq: number, chat: CellDrawContext): boolean => chat.chosen.has(seq) || seq === chat.highlighted || seq === chat.searched;
+const isChosen = (seq: number, chat: DrawnCell): boolean => chat.chosen.has(seq) || seq === chat.highlighted || seq === chat.searched;
 
-/** The emoji bar over the one chosen message (of the pair, the chosen sticker). */
-function drawReactionBar(cell: MessageCell, chat: CellDrawContext, placement: Placement): ReactElement | null {
-  const target: Row = cell.pair?.find((one) => chat.chosen.size === 1 && chat.chosen.has(one.seq)) ?? cell.row;
-  if (isPending(target) || chat.chosen.size !== 1 || !chat.chosen.has(target.seq)) return null;
-  const facts = { seq: target.seq, deletedAt: target.deletedAt, kind: target.kind, system: target.system, cifrado: chat.encrypted };
-  if (!puedeReaccionar(facts)) return null;
-  // «Responder en hilo» under the emojis: drops the selection and opens the thread.
-  const withThread = canOpenThread({ ...facts, hiloDe: target.hiloDe });
-  // A GIF (José, 22/10): «Convertir en sticker animado» under the emojis; not in a secret chat, where it is encrypted.
-  const withGifSticker = !chat.encrypted && !target.deletedAt && isAnimatedImage(target.media?.mime);
-  const openThread = (seq: number) => {
-    chat.onSelect?.(seq);
-    chat.onOpenThread(seq);
-  };
-  const toSticker = (seq: number) => {
-    chat.onSelect?.(seq);
-    void convertGifToSticker({ jwt: chat.jwt, chatId: target.chatId, seq, url: target.media?.url ?? '' });
-  };
-  return <BarraDeReacciones seq={target.seq} mia={cell.mine} conAvatar={false} centered={placement.centered} indent={placement.indent} miEmoji={miReaccion(target.reacciones, chat.myUserId)} onElegir={chat.onReact} onMas={chat.onMoreEmojis} onHilo={withThread ? openThread : undefined} onGifSticker={withGifSticker ? toSticker : undefined} />;
-}
-
-function drawBody(cell: MessageCell, chat: CellDrawContext, placement: Placement): ReactElement {
+function drawBody(cell: MessageCell, chat: DrawnCell, placement: Placement): ReactElement {
   if (cell.pair) return drawPair(cell, cell.pair, chat, placement);
   return placement.flatRow ? drawFlatRow(cell, chat, placement) : drawBubble(cell, chat);
 }
 
-function drawPair(cell: MessageCell, pair: readonly [ChatMessage, ChatMessage], chat: CellDrawContext, placement: Placement): ReactElement {
+function drawPair(cell: MessageCell, pair: readonly [ChatMessage, ChatMessage], chat: DrawnCell, placement: Placement): ReactElement {
   const { senderId } = placement;
   return (
     <StickerPair
@@ -114,7 +114,7 @@ function drawPair(cell: MessageCell, pair: readonly [ChatMessage, ChatMessage], 
   );
 }
 
-function drawFlatRow(cell: MessageCell, chat: CellDrawContext, placement: Placement): ReactElement {
+function drawFlatRow(cell: MessageCell, chat: DrawnCell, placement: Placement): ReactElement {
   const { row } = cell;
   const { senderId } = placement;
   // A Dali prospect (16/11): their name and the WhatsApp pill, not the bot that delivered their words.
@@ -148,7 +148,7 @@ function drawFlatRow(cell: MessageCell, chat: CellDrawContext, placement: Placem
   );
 }
 
-function drawBubble(cell: MessageCell, chat: CellDrawContext): ReactElement {
+function drawBubble(cell: MessageCell, chat: DrawnCell): ReactElement {
   const { row } = cell;
   const author = isPending(row) ? undefined : String(row.senderId);
   const prospect = isPending(row) ? null : prospectAuthorView(row);
@@ -185,7 +185,7 @@ function drawBubble(cell: MessageCell, chat: CellDrawContext): ReactElement {
 }
 
 /** The reactions pill and the thread chip, under a confirmed message that was not deleted. */
-function drawBelow(cell: MessageCell, chat: CellDrawContext, placement: Placement): ReactElement | null {
+function drawBelow(cell: MessageCell, chat: DrawnCell, placement: Placement): ReactElement | null {
   const { row } = cell;
   if (isPending(row) || row.deletedAt) return null;
   const withAvatar = chat.isGroup && !cell.mine;

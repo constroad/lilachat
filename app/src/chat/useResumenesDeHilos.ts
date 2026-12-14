@@ -5,6 +5,7 @@ import { marcarHiloVisto, rememberThreadSummary } from './hilosVistos';
 import { guardarMensajes } from './mensajesGuardados';
 import { getSocket } from './socketClient';
 import type { ChatMessage } from './useChat';
+import { afterChatOpening } from './chatOpening';
 
 /**
  * El chip de cada raíz al día (E3, 20/10): «4 respuestas · última 10:42». En
@@ -31,7 +32,9 @@ export function useResumenesDeHilos(params: { chatId: string; token: string; set
       if (vivo && frame.chatId === chatId && typeof frame.raiz === 'number' && frame.hilo) applySummary(frame.raiz, frame.hilo);
     };
     const alConectar = () =>
-      void hilosDelChat(token, chatId).then((respuesta) => {
+      void afterChatOpening()
+        .then(() => hilosDelChat(token, chatId))
+        .then((respuesta) => {
         if (!respuesta.ok || !vivo) return;
         (respuesta.data?.hilos ?? []).forEach(({ raiz, hilo, visto }) => {
           // Read on another device: the dot goes off here too.

@@ -16,9 +16,12 @@ export function useFirstUse<K extends string>(open: Record<K, boolean>): Record<
 /** Holds the chat's side requests while it opens (`chatOpening.ts`); started in the first render, before any effect. */
 export function useChatOpeningGate(chatId: string): void {
   const [opening] = useState(() => ({ chatId, end: beginChatOpening() }));
-  useEffect(() => opening.end, [opening]);
+  useEffect(() => {
+    return () => opening.end();
+  }, [opening]);
   useEffect(() => {
     if (chatId === opening.chatId) return;
-    return beginChatOpening();
+    const end = beginChatOpening();
+    return () => end();
   }, [chatId, opening]);
 }

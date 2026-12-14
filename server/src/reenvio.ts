@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { forwardedCopyOf } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Message } from './chatModels.js';
 import { ForbiddenChatError, sendMessage } from './chatService.js';
 
@@ -9,9 +10,9 @@ type ResultadoDeReenvio =
 const NO_EXISTE = { ok: false as const, status: 404 as const, motivo: 'Ese mensaje ya no existe.' };
 
 /**
- * Reenviar una foto o un archivo (auditoría 19/10): se copia la REFERENCIA al
- * archivo —el mismo `mediaId` en el storage— y su pie a otro chat, como
- * mensaje de quien reenvía. Solo desde un chat del que soy miembro, nada
+ * Reenviar un mensaje (auditoría 19/10; tarjetas, ubicaciones y contactos
+ * 13/12): se copia la REFERENCIA —el mismo `mediaId`, la misma tarjeta—
+ * según `forwardedCopyOf`, como mensaje de quien reenvía. Solo desde un chat del que soy miembro, nada
  * borrado ni cifrado; el destino lo valida `sendMessage` (miembro y no
  * secreto). Idempotente por `clientKey`.
  */
@@ -21,10 +22,12 @@ export async function reenviarMensaje(params: { quien: Types.ObjectId; desde: st
   }
   const desde = new Types.ObjectId(params.desde);
   if (!(await ChatModel.exists({ _id: desde, 'members.userId': params.quien, encrypted: { $ne: true } }))) return NO_EXISTE;
-  const original = await MessageModel.findOne({ chatId: desde, seq: params.seq, deletedAt: null }).select('kind body media envelope').lean<Message | null>();
-  if (!original || original.envelope || (!original.media && !original.body)) return NO_EXISTE;
+  const original = await MessageModel.findOne({ chatId: desde, seq: params.seq, deletedAt: null }).select('kind body media envelope card files ref location contact wink').lean<Message | null>();
+  // José 13/12: the whole content (card, album, location, contact, sticker), not only the text.
+  const copy = original ? forwardedCopyOf(original) : null;
+  if (!copy) return NO_EXISTE;
   try {
-    const result = await sendMessage({ chatId: params.hacia, senderId: params.quien, clientKey: params.clientKey, kind: original.kind, body: original.body, media: original.media, forwarded: true });
+    const result = await sendMessage({ chatId: params.hacia, senderId: params.quien, clientKey: params.clientKey, ...copy, forwarded: true });
     return { ok: true, ...result, duplicate: Boolean(result.duplicate) };
   } catch (error) {
     if (error instanceof ForbiddenChatError) return { ok: false, status: 403, motivo: 'No puedes escribir en ese chat.' };

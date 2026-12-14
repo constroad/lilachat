@@ -11,6 +11,7 @@ import { DeslizarParaResponder } from '../DeslizarParaResponder';
 import { MetaDeMensaje } from '../MetaDeMensaje';
 import { keepReceivedSticker } from './useStickers';
 import { StickerSoundOverlay, useStickerSound } from './stickerSound';
+import { ForwardedLabel } from '../ForwardedLabel';
 
 /** Side of a sticker in the chat (dp), like WhatsApp. */
 const SIDE = 160;
@@ -49,6 +50,8 @@ export function StickerMessage(props: StickerProps) {
         <View>
           {props.author?.name ? <Text className="mb-0.5 px-1 text-[13px] font-semibold text-on-surface-variant" numberOfLines={1}>{props.author.name}</Text> : null}
           {props.quote ? <View className="mb-1 rounded-xl border border-outline/15 bg-surface px-2 pb-1 pt-2" style={{ maxWidth: SIDE + QUOTE_EXTRA_WIDTH }}>{props.quote}</View> : null}
+          {/* José 13/12: a forwarded sticker says so too, like WhatsApp. */}
+          {item.forwarded ? <ForwardedLabel testID={`reenviado-${item.seq}`} className="mb-0.5 px-1" /> : null}
           <StickerCell item={item} mine={mine} jwt={props.jwt} delivery={props.delivery} starred={props.starred} side={SIDE} selecting={props.selecting} onSelect={props.onSelect} />
         </View>
       </View>

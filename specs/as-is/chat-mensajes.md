@@ -150,13 +150,14 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Temporales: `disappearingMessages.ts` (barrido que vacía como «Eliminar para todos»).
 - Acuses y privacidad: `acusesDelChat.ts`, `entregaPorAviso.ts`, `readPrivacy.ts` (en 1:1; grupos y canales siempre).
 - «Escribiendo»: `typingRelay.ts` (miembros en caché unos segundos).
-- Info: `infoDeMensaje.ts`. Fijados: `mensajesFijados.ts`. Reenvío: `reenvio.ts` (copia la referencia del archivo; nada borrado ni cifrado).
+- Info: `infoDeMensaje.ts`. Fijados: `mensajesFijados.ts`. Reenvío: `reenvio.ts` (copia por referencia lo que dice `forwardedCopyOf`; nada borrado ni cifrado).
 - Avisos push del mensaje: `pushService.ts`, `pushPreview.ts`, `repartoDePush.ts` (de otros módulos; aquí solo se usan).
 
 ### Shared (`shared/src/`, motores puros)
 
 - Acciones: `accionesDeMensaje.ts`. Editar: `editarMensaje.ts`. Borrar: `eliminarMensaje.ts`.
 - Fijados: `mensajesFijados.ts`, `textoDelFijado`. Destacados: `destacados.ts`. Reenvío: `reenvio.ts`.
+- Qué lleva una copia reenviada: `forwardedCopy.ts` (`forwardedCopyOf`, `isForwardable`). Plan de varios: `planDeReenvio` y `forwardsByReference` en `accionesDeMensaje.ts`.
 - Menciones: `menciones.ts`, `mentionCandidates.ts`. Atajos de emoji: `emojiShortcode.ts` + `emojiNamesData.ts` (carga diferida).
 - Acuses: `acuses.ts`. Escribiendo: `escribiendo.ts`. Temporales: `disappearing.ts`.
 - Búsqueda: `busquedaDeMensajes.ts` (subcadena, regex escapado). Exportar: `chatExport.ts`.
@@ -245,6 +246,29 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
   (3d0af72a) la burbuja del hilo solo pintaba el texto de resumen. La web no tenía la falla.
 - **12/12:** la pestaña Media del detalle muestra todo el chat desde el server, no solo lo cargado en la
   conversación (José: «solo se muestran algunas fotos y videos»). Ver `chat-medios-y-archivos.md`.
+- **14/12:** reenviar copia el mensaje entero, no solo el texto (José 13/12: «reenvío alguna tarjeta a otro canal
+  y no se reenvía, solo texto, y ni siquiera dice reenviado»). Causa: `reenvio.ts` copiaba solo `kind`, `body` y
+  `media`; una tarjeta de app llegaba como su resumen y una encuesta, como una tarjeta sin datos. Ahora
+  `forwardedCopyOf` (`shared/src/forwardedCopy.ts`, motor puro) decide la copia y el server la guarda con
+  «Reenviado»:
+  - Texto, foto, video, audio, archivo, PDF y sticker: el mismo `media` (mismo `mediaId`, sin volver a subir).
+    Un álbum conserva su id: varias fotos reenviadas juntas se agrupan otra vez.
+  - Tarjeta de app (`card`) y su álbum (`files`): la misma tarjeta, sin `actions` ni `command` en sus filas.
+    Esos botones llaman a la app del chat original (un informe abre con los permisos de su espacio). La copia
+    agrega la línea «Sus botones funcionan solo en el chat original.». `clientRef`, `sharedBy` y `prospect` no
+    viajan.
+  - Ubicación: el punto, nombre y dirección; nunca el seguimiento en vivo del original.
+  - Contacto: el mismo contacto.
+  - Encuesta, evento, recordatorio, lista y deuda viven en su chat: llegan como texto con su resumen y dónde
+    responder («Se vota en el chat donde se creó.»).
+  - No se reenvían: zumbido, guiño, aviso del grupo, mensaje secreto, borrado o vacío.
+  - Clientes: la pulsación larga ofrece «Reenviar» con `forwardsByReference` (tarjeta, ubicación y contacto sin
+    texto también). El APK manda varios elegidos de a uno y en orden (`ForwardScreen.sendTo`). La web reenvía de
+    a uno: no tiene selección múltiple.
+  - «Reenviado» también en stickers (APK y web) y notas de voz (web); burbujas, tarjetas, ubicación y contacto
+    ya lo tenían.
+  - Tests: `shared/src/forwardedCopy.test.ts` (cada tipo), `accionesDeMensaje.test.ts` (plan en orden),
+    `server/src/reenvio.test.ts` (tarjeta, ubicación, contacto, encuesta, sticker y zumbido).
 - **06/12:** «Reenviar» desde el visor de fotos y videos, en el APK y la web (José: abría una imagen y no podía
   reenviarla). Misma regla que la pulsación larga: `viewerForwardSteps` en `shared/src/accionesDeMensaje.ts`.
 

@@ -1,3 +1,5 @@
+import { isForwardable, type ForwardSource } from './forwardedCopy.js';
+
 /**
  * Qué se puede hacer con un mensaje en la pulsación larga (FL9). Motor PURO.
  *
@@ -118,22 +120,31 @@ export function textoParaCopiar(mensajes: readonly { seq: number; body?: string 
 
 export type PasoDeReenvio = { tipo: 'texto'; texto: string } | { tipo: 'mensaje'; chatId: string; seq: number };
 
+/** A message as the forward plan reads it: its content decides whether it goes by reference. */
+export type MensajeParaReenviar = Omit<Partial<ForwardSource>, 'media'> & { chatId: string; seq: number; media?: unknown };
+
 /**
- * Qué se manda al reenviar varios mensajes, en orden (auditoría 19/10): el
- * texto como texto; una foto o un archivo, por referencia —el server copia el
- * archivo y su pie (`POST /api/chats/:id/reenviar`)—. Lo vacío no sale.
+ * Qué se manda al reenviar varios mensajes, en orden (auditoría 19/10): todo
+ * lo que tiene contenido va por referencia —el server copia el texto, el
+ * archivo, la tarjeta o la ubicación y marca «Reenviado» (`POST
+ * /api/chats/:id/reenviar`, `forwardedCopyOf`)—. Lo vacío no sale. Desde un
+ * secreto, solo el texto que existe en este teléfono.
  */
-export function planDeReenvio(mensajes: readonly { chatId: string; seq: number; body?: string; media?: unknown }[], options: { secret?: boolean } = {}): PasoDeReenvio[] {
+export function planDeReenvio(mensajes: readonly MensajeParaReenviar[], options: { secret?: boolean } = {}): PasoDeReenvio[] {
   return [...mensajes]
     .sort((a, b) => a.seq - b.seq)
     .flatMap((mensaje): PasoDeReenvio[] => {
       const texto = mensaje.body?.trim();
-      // José 13/11: by reference, the server marks the copy «Reenviado». A secret chat's text only exists here.
-      if (mensaje.media || (texto && !options.secret)) return [{ tipo: 'mensaje', chatId: mensaje.chatId, seq: mensaje.seq }];
+      if (!options.secret && forwardsByReference(mensaje)) return [{ tipo: 'mensaje', chatId: mensaje.chatId, seq: mensaje.seq }];
       return texto ? [{ tipo: 'texto', texto }] : [];
     });
 }
 
+/** José 13/12: a card, location or contact forwards too, not only text and files. */
+export function forwardsByReference(mensaje: Omit<MensajeParaReenviar, 'chatId' | 'seq'>): boolean {
+  const media = mensaje.media ? { mediaId: '' } : undefined;
+  return isForwardable({ ...mensaje, kind: mensaje.kind ?? 'text', media });
+}
 
 /**
  * «Reenviar» from the full-screen viewer (José 06/12: he could not forward a photo he had opened). The same

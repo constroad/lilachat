@@ -114,6 +114,21 @@ describe('accionesDeMensaje — destacar', () => {
 
 /** Auditoría (19/10): reenviar fotos y archivos, no solo texto. */
 describe('planDeReenvio', () => {
+  it('José 13/12: a card, a location, a contact and a poll go by reference, in order', () => {
+    // Arrange
+    const mensajes = [
+      { chatId: 'c', seq: 4, kind: 'poll' as const, body: 'Encuesta: x', ref: { tipo: 'encuesta' as const, id: 'p' } },
+      { chatId: 'c', seq: 1, kind: 'text' as const, card: { title: 'Despacho', fields: [] } },
+      { chatId: 'c', seq: 3, kind: 'contact' as const, contact: { name: 'Ana', phone: '+51999' } },
+      { chatId: 'c', seq: 2, kind: 'location' as const, location: { lat: 1, lng: 2 } },
+      { chatId: 'c', seq: 5, kind: 'zumbido' as const },
+    ];
+    // Act
+    const pasos = planDeReenvio(mensajes);
+    // Assert
+    expect(pasos).toEqual([1, 2, 3, 4].map((seq) => ({ tipo: 'mensaje', chatId: 'c', seq })));
+  });
+
   it('en orden, todo por referencia (con su pie); lo vacío no sale', () => {
     const plan = planDeReenvio([
       { chatId: 'c', seq: 5, body: 'mira esto', media: { url: 'x' } },

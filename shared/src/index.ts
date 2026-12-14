@@ -66,6 +66,7 @@ export * from './mentionCandidates.js';
 export * from './placeLinks.js';
 export * from './reminderAdvance.js';
 export * from './accionesDeMensaje.js';
+export * from './forwardedCopy.js';
 export * from './mensajeLargo.js';
 export * from './colorDeAutor.js';
 export * from './textoDelComposer.js';

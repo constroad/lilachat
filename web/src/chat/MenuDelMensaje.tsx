@@ -1,7 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Bookmark, ChevronDown, Copy, CornerUpLeft, Flag, Forward, HandCoins, Heart, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Sticker, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { REPORT_ACTION_LABEL, accionesDeMensaje, actsAsMessage, canReportMessage, puedeEditar } from '@lilachat/shared';
+import { REPORT_ACTION_LABEL, accionesDeMensaje, actsAsMessage, canReportMessage, forwardsByReference, puedeEditar } from '@lilachat/shared';
 import { ReportDialog } from '../reports/ReportDialog';
 import { useConversacion, type AccionSobreMensaje } from './contextoDeLaConversacion';
 import { proofOf } from './debts/proofOf';
@@ -25,7 +25,8 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
     mio,
     eliminado: Boolean(mensaje.deletedAt),
     conTexto: Boolean(mensaje.body),
-    esMedia: Boolean(mensaje.media),
+    // José 13/12: a card, location or contact forwards whole, like a photo.
+    esMedia: Boolean(mensaje.media) || forwardsByReference(mensaje),
     chatSecreto: secreto,
     // A debt's card says what its movement says: the amount is corrected in «Movimientos», not in the text.
     editable: mensaje.ref?.tipo !== 'deuda' && puedeEditar({ yo, autor: mensaje.senderId, kind: mensaje.kind, eliminado: Boolean(mensaje.deletedAt), secreto, enviadoEn: mensaje.at, ahora: Date.now() }).permitido,

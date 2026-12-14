@@ -175,7 +175,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   (`memberChatFloor`), sin borrados ni sobres cifrados. Páginas de 60 por fecha; la primera trae
   `counts` de las tres pestañas (`countDocuments` por el índice `{chatId, kind, at}`).
 - Almacenamiento: `GET /api/me/storage`, `GET /api/me/storage/chats/:chatId/files` (`storageRoutes.ts`).
-- Reenviar foto o archivo: copia la referencia, no el archivo (`reenvio.ts`).
+- Reenviar foto o archivo: copia la referencia, no el archivo (`reenvio.ts`, `forwardedCopyOf`). Tarjetas, ubicaciones y contactos también desde el 14/12: ver `chat-mensajes.md`.
 - Onda de la nota de voz: `ondaDeVoz.ts`. Miniatura en el push: `pushPreview.ts`.
 - Una foto de la cámara hacia un boleto de subida de Portal: `stampedForward.ts` (`/api/stamped-forward`).
 

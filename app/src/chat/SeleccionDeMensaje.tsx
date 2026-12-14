@@ -4,7 +4,7 @@ import { Modal } from '../ui/Modal';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, CornerUpLeft, EllipsisVertical, Flag, Forward, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Trash2, X } from 'lucide-react-native';
 import { REPORT_ACTION_LABEL, canReportMessage, puedeEditar } from '@lilachat/shared';
-import { accionesDeMensaje, accionesDeVarios, planDeReenvio, textoParaCopiar } from '@lilachat/shared';
+import { accionesDeMensaje, accionesDeVarios, forwardsByReference, planDeReenvio, textoParaCopiar } from '@lilachat/shared';
 import { ForwardScreen } from './reenviar/ForwardScreen';
 import { useMargenes } from '../ui/useMargenes';
 import { useColores } from '../ui/tema';
@@ -74,7 +74,8 @@ export function SeleccionDeMensaje(params: {
         mio: uno.senderId === params.yo && uno.kind !== 'system',
         eliminado: Boolean(uno.deletedAt),
         conTexto: Boolean(uno.body?.trim()),
-        esMedia: Boolean(uno.media),
+        // José 13/12: a card, location or contact forwards whole, like a photo.
+        esMedia: Boolean(uno.media) || forwardsByReference(uno),
         chatSecreto: params.chatSecreto,
         selfChat: params.selfChat,
         appMessageByAdmin: params.appCardsIDelete?.has(uno.senderId),

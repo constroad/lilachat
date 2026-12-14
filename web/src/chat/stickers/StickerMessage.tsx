@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Forward, Volume2, VolumeX } from 'lucide-react';
 import { ANIMATED_STICKER_PLAY_MS, lottieUrlOf, stickerHasSound, stickerIsAnimated } from '@lilachat/shared';
 import { LottieSticker } from './LottieSticker';
 import { startStickerSound, type SoundLoop } from './stickerSoundLoop';
@@ -21,6 +21,8 @@ export function StickerMessage({ message, url, author, quote }: { message: Mensa
     <div className={message.estado === 'fallido' ? 'opacity-70' : ''}>
       {author}
       {/* A sticker sent as a reply shows what it answers above it, as WhatsApp does (20/10). */}
+      {/* José 13/12: a forwarded sticker says so too, like WhatsApp. */}
+      {message.forwarded ? <p data-testid={`reenviado-${message.seq}`} className="mb-1 flex items-center gap-1 text-[12px] italic text-on-surface-variant"><Forward size={12} aria-hidden />Reenviado</p> : null}
       {quote ? <div className="mb-1 max-w-[260px] rounded-xl border border-outline/15 bg-surface p-1.5 text-on-surface empty:hidden">{quote}</div> : null}
       <div className="relative" style={{ width: SIDE_IN_CHAT, height: SIDE_IN_CHAT }}>
         {lottieUrlOf(url) ? (

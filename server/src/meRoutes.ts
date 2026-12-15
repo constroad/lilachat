@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { isPresenceMode, validarNombreDePerfil, type PresenceMode } from '@lilachat/shared';
+import { isChatBackgroundId, isPresenceMode, resolveChatBackground, validarNombreDePerfil, type PresenceMode } from '@lilachat/shared';
 import { requireSession } from './requireSession.js';
 import { DeviceModel, UserModel } from './models.js';
 import { announceJoin } from './joinNotice.js';
@@ -126,6 +126,19 @@ export function buildMeRouter(uploader: MediaUploader = defaultMediaUploader()):
   ownSwitch(router, '/read-receipts', 'readReceiptsOff', 'Elige si se envían o no.');
   // R31/10-B8: the notices' preview.
   ownSwitch(router, '/notification-preview', 'pushPreviewOff', 'Elige si se muestra o no.');
+
+  // «Fondo del chat» (José 15/12): one per person, the same on the APK and the web; an id that left the catalog reads as the default.
+  router.get('/chat-background', async (req, res) => {
+    const user = await UserModel.findById(req.session!.userId).select('chatBackground').lean();
+    res.json({ id: resolveChatBackground(user?.chatBackground).id });
+  });
+
+  router.put('/chat-background', async (req, res) => {
+    const id: unknown = req.body?.id;
+    if (!isChatBackgroundId(id)) return res.status(400).json({ message: 'Elige un fondo de la galería.' });
+    await UserModel.updateOne({ _id: req.session!.userId }, { $set: { chatBackground: id } });
+    return res.json({ id });
+  });
 
   return router;
 }

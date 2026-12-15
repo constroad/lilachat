@@ -92,6 +92,26 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   (`navigator.storage.estimate`).
 - **Manifest** (`web/public/manifest.json`) `standalone` con íconos.
 
+### Fondo del chat (15/12)
+
+José 15/12: los dibujos de obra se veían mal y rompían lo premium; cada persona elige su
+fondo, «como un market».
+
+- **Catálogo** (`shared/src/chatBackgroundCatalog.ts`, puro): 23 fondos en 5 grupos —
+  Básicos (Degradado, por defecto; Puntos; Liso), Degradados (Lila, Grafito, Arena,
+  Verde salvia, Azul niebla, Aurora), Texturas (Puntos finos, Líneas diagonales,
+  Cuadrícula, Topográfico), Colores (Lavanda, Cielo, Menta, Pistacho, Marfil, Durazno,
+  Rosa, Coral, Gris perla) y Dibujos de obra. Cada uno con receta clara y oscura: color
+  base, luces suaves desde las esquinas y como mucho una textura fina. Es el ÚNICO lugar
+  con hex de fondos.
+- **Dibujo** (`shared/src/chatBackgrounds.ts`): `chatBackgroundCss` (web, capas CSS) y
+  `chatBackgroundSvg` (APK, un solo SVG a pantalla completa). Las texturas son una baldosa
+  SVG (`chatBackgroundTextures.ts`); el topográfico se calcula una vez (curvas de nivel de
+  un relieve periódico, sin costura). Un id desconocido dibuja el por defecto.
+- **Server:** `GET/PUT /api/me/chat-background` (`meRoutes.ts`) → `{ id }`. Se guarda en
+  `User.chatBackground`; sin elegir, o con un id que salió del catálogo, responde
+  `degradado`. Un id fuera del catálogo da 400. Se borra con la cuenta (`accountPurge`).
+
 ### Shared
 
 - `tema.ts` (paleta de los dos modos, `variablesDeTema`), `tokens.ts`, `chatFont.ts`,
@@ -167,9 +187,9 @@ oferta de instalar, toque sostenido, deslizar, evento de instalar, franja,
 `visualViewport`, rutas del SW, iPhone), `web/src/storage/StorageChoice.test.tsx`.
 
 **Unit (shared):** `tema.test.ts`, `chatFont.test.ts`, `flatLayout.test.ts`,
-`storage.test.ts`, `panelTab.test.ts`.
+`storage.test.ts`, `panelTab.test.ts`, `chatBackgrounds.test.ts`.
 
-**Unit (server):** `server/test/storageReport.test.ts`.
+**Unit (server):** `server/test/storageReport.test.ts`, `server/src/chatBackgroundRoute.test.ts`.
 
 **Maestro:** ninguno de esta área.
 

@@ -43,6 +43,8 @@ export interface User {
   readReceiptsOff?: boolean;
   /** R31/10-B8: the notices say who wrote, not what. */
   pushPreviewOff?: boolean;
+  /** «Fondo del chat» (José 15/12): an id of `shared/chatBackgrounds`; unset = the default «Degradado». */
+  chatBackground?: string;
   /** Lists of chats of my own, in my order (pending 45). */
   chatLists?: { _id: Types.ObjectId; name: string; chatIds: string[] }[];
   /** «últ. vez» (FL10): cuándo se cerró su último socket. */
@@ -122,6 +124,7 @@ const userSchema = new Schema<User>(
     blockedUsers: { type: [Schema.Types.ObjectId], default: undefined },
     readReceiptsOff: { type: Boolean },
     pushPreviewOff: { type: Boolean },
+    chatBackground: { type: String },
     chatLists: { type: [{ name: { type: String, required: true }, chatIds: { type: [String], default: [] } }], default: undefined },
   },
   { timestamps: true }

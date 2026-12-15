@@ -35,7 +35,7 @@ const asAny = (model: unknown) => model as AnyModel;
 const OWN_ROWS_BY_USER: AnyModel[] = [DeviceModel, ReceiptModel, DestacadoModel, HiddenMessagesModel, StickerModel, ReminderModel, AutoReplyStateModel, RespaldoModel].map(asAny);
 
 /** The fields that say who the person was; the record keeps only its id, the dates and the new name. */
-const IDENTITY_FIELDS = ['email', 'avatarUrl', 'avatarMediaId', 'autoReply', 'presenceMode', 'lastSeenHidden', 'blockedUsers', 'readReceiptsOff', 'pushPreviewOff', 'chatLists', 'lastSeenAt', 'joinPending', 'birthday', 'birthdayVisible', 'emailVerifiedAt'] as const;
+const IDENTITY_FIELDS = ['email', 'avatarUrl', 'avatarMediaId', 'autoReply', 'presenceMode', 'lastSeenHidden', 'blockedUsers', 'readReceiptsOff', 'pushPreviewOff', 'chatBackground', 'chatLists', 'lastSeenAt', 'joinPending', 'birthday', 'birthdayVisible', 'emailVerifiedAt'] as const;
 
 /** A space alone goes with the account; one that gained people during the grace passes to the longest there. */
 async function settleSpacesInCharge(userId: Types.ObjectId): Promise<void> {

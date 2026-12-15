@@ -40,7 +40,8 @@ function placements(): Placed[] {
 }
 
 const SCALE = (GLYPH_SIZE / ICON_BOX).toFixed(3);
-const TILE_BODY = placements()
+/** The 64 drawings of one tile, without ink: `chatBackgrounds` inks them for «Dibujos de obra». */
+export const WALLPAPER_TILE_BODY = placements()
   .map(({ glyph, x, y, turn }) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn} ${GLYPH_SIZE / 2} ${GLYPH_SIZE / 2}) scale(${SCALE})">${glyph}</g>`)
   .join('');
 
@@ -51,7 +52,7 @@ const strokeOf = (mode: WallpaperMode) => {
 
 /** One tile as an SVG document: the web repeats it as `background-image`. */
 export function wallpaperTileSvg(mode: WallpaperMode): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WALLPAPER_TILE}" height="${WALLPAPER_TILE}" viewBox="0 0 ${WALLPAPER_TILE} ${WALLPAPER_TILE}"><g ${strokeOf(mode)}>${TILE_BODY}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WALLPAPER_TILE}" height="${WALLPAPER_TILE}" viewBox="0 0 ${WALLPAPER_TILE} ${WALLPAPER_TILE}"><g ${strokeOf(mode)}>${WALLPAPER_TILE_BODY}</g></svg>`;
 }
 
 /** The tile as a CSS `url(...)` value (the `#` of the colors escaped). */
@@ -59,5 +60,5 @@ export const wallpaperCssUrl = (mode: WallpaperMode): string => `url("data:image
 
 /** A full-size SVG that repeats the tile over the chat's own color: what the APK draws behind the messages. */
 export function wallpaperPatternSvg(mode: WallpaperMode, background: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><defs><pattern id="obra" width="${WALLPAPER_TILE}" height="${WALLPAPER_TILE}" patternUnits="userSpaceOnUse"><g ${strokeOf(mode)}>${TILE_BODY}</g></pattern></defs><rect width="100%" height="100%" fill="${background}"/><rect width="100%" height="100%" fill="url(#obra)"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><defs><pattern id="obra" width="${WALLPAPER_TILE}" height="${WALLPAPER_TILE}" patternUnits="userSpaceOnUse"><g ${strokeOf(mode)}>${WALLPAPER_TILE_BODY}</g></pattern></defs><rect width="100%" height="100%" fill="${background}"/><rect width="100%" height="100%" fill="url(#obra)"/></svg>`;
 }

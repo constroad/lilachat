@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 const api = vi.hoisted(() => vi.fn());
 vi.mock('../../api', () => ({ api }));
 
+import { CHAT_BACKGROUNDS } from '@lilachat/shared';
 import { ChatBackgroundGallery } from './ChatBackgroundGallery';
 import { ChatHeaderMoreMenu } from './ChatHeaderMoreMenu';
 
@@ -14,13 +15,13 @@ describe('ChatBackgroundGallery', () => {
     api.mockReset().mockResolvedValue({ ok: true, data: { id: 'degradado' } });
   });
 
-  it('shows the five groups with a mini chat on every tile and «Degradado» checked', () => {
+  it('shows the six groups with a mini chat on every tile and «Degradado» checked', () => {
     // Act
     render(<ChatBackgroundGallery jwt="jwt" onClose={() => undefined} />);
     // Assert
-    for (const name of ['Básicos', 'Degradados', 'Texturas', 'Colores', 'Dibujos de obra']) expect(screen.getByRole('heading', { name })).toBeTruthy();
+    for (const name of ['Básicos', 'Degradados', 'Auroras', 'Texturas', 'Colores', 'Dibujos de obra']) expect(screen.getByRole('heading', { name })).toBeTruthy();
     expect(screen.getByTestId('fondo-degradado').getAttribute('aria-checked')).toBe('true');
-    expect(screen.getAllByText('¿Ya salió el mixer?').length).toBe(23);
+    expect(screen.getAllByText('¿Ya salió el mixer?').length).toBe(CHAT_BACKGROUNDS.length);
   });
 
   it('a tap applies the background at once and saves it', () => {

@@ -7,8 +7,9 @@ import { paletaDe } from './tema.js';
  * A look is a base color, soft elliptic glows from the corners (`x`, `y`, `width`, `height` as shares of the chat,
  * like CSS `radial-gradient(W H at X Y)`) and at most one fine texture. «Básicos» come from prototype o9 v5.
  */
-export type ChatBackgroundGroup = 'basicos' | 'degradados' | 'texturas' | 'colores' | 'dibujos';
-export type ChatBackgroundGlow = { x: number; y: number; width: number; height: number; color: string; opacity: number };
+export type ChatBackgroundGroup = 'basicos' | 'degradados' | 'auroras' | 'texturas' | 'colores' | 'dibujos';
+/** `fade`: where the color is gone, as a share of the radius (0.6 by default, like the prototype; 1 for the auroras). */
+export type ChatBackgroundGlow = { x: number; y: number; width: number; height: number; color: string; opacity: number; fade?: number };
 export type ChatBackgroundTexture = { kind: TextureKind; ink: string; opacity: number };
 export type ChatBackgroundLook = { base: string; glows: readonly ChatBackgroundGlow[]; texture?: ChatBackgroundTexture };
 export type ChatBackground = { id: string; name: string; group: ChatBackgroundGroup; light: ChatBackgroundLook; dark: ChatBackgroundLook };
@@ -16,6 +17,7 @@ export type ChatBackground = { id: string; name: string; group: ChatBackgroundGr
 export const CHAT_BACKGROUND_GROUPS: readonly { id: ChatBackgroundGroup; name: string }[] = [
   { id: 'basicos', name: 'Básicos' },
   { id: 'degradados', name: 'Degradados' },
+  { id: 'auroras', name: 'Auroras' },
   { id: 'texturas', name: 'Texturas' },
   { id: 'colores', name: 'Colores' },
   { id: 'dibujos', name: 'Dibujos de obra' },
@@ -75,7 +77,34 @@ const GRADIENTS: ChatBackground[] = [
   gradient('arena', 'Arena', ['#f7f3ec', ['#d4a373', 0.2], ['#b08968', 0.08]], ['#16130f', ['#d4a373', 0.1], ['#7f5539', 0.1]]),
   gradient('salvia', 'Verde salvia', ['#f1f5f1', ['#84a98c', 0.22], ['#52796f', 0.08]], ['#0f1512', ['#84a98c', 0.1], ['#354f52', 0.12]]),
   gradient('niebla', 'Azul niebla', ['#f0f4f8', ['#7da0c4', 0.2], ['#4a6fa5', 0.07]], ['#0e1420', ['#7da0c4', 0.1], ['#4a6fa5', 0.1]]),
-  gradient('aurora', 'Aurora', [CHAT_LIGHT, ['#8b5cf6', 0.12], ['#38bdf8', 0.1]], [CHAT_DARK, ['#8b5cf6', 0.12], ['#22d3ee', 0.07]]),
+  gradient('aurora', 'Lila y cielo', [CHAT_LIGHT, ['#8b5cf6', 0.12], ['#38bdf8', 0.1]], [CHAT_DARK, ['#8b5cf6', 0.12], ['#22d3ee', 0.07]]),
+];
+
+/** Where the four colors of an aurora sit: two upper corners, two lower ones, each a wide ellipse. */
+const AURORA_SPOTS = [
+  { x: 0, y: 0, width: 1.1, height: 0.75 },
+  { x: 1, y: 0.15, width: 1, height: 0.8 },
+  { x: 1, y: 1, width: 1.1, height: 0.75 },
+  { x: 0, y: 0.85, width: 1, height: 0.7 },
+] as const;
+type AuroraInk = [string, number];
+
+/** A phone-wallpaper look (José 15/12: «imágenes premium»), drawn: four soft colors melting over a tinted base. */
+const aurora = (id: string, name: string, light: [string, ...AuroraInk[]], dark: [string, ...AuroraInk[]]): ChatBackground => {
+  const look = ([base, ...inks]: [string, ...AuroraInk[]]): ChatBackgroundLook => ({
+    base,
+    glows: inks.map(([color, opacity], index) => ({ ...AURORA_SPOTS[index % AURORA_SPOTS.length]!, color, opacity, fade: 1 })),
+  });
+  return { id, name, group: 'auroras', light: look(light), dark: look(dark) };
+};
+
+const AURORAS: ChatBackground[] = [
+  aurora('atardecer', 'Atardecer', ['#fff4ee', ['#fb923c', 0.3], ['#f472b6', 0.28], ['#a78bfa', 0.3], ['#fde68a', 0.35]], ['#1a0f14', ['#fb923c', 0.22], ['#f472b6', 0.2], ['#a78bfa', 0.24], ['#fde68a', 0.14]]),
+  aurora('oceano', 'Océano', ['#eef6fb', ['#38bdf8', 0.28], ['#2dd4bf', 0.24], ['#6366f1', 0.22], ['#a5f3fc', 0.3]], ['#07131f', ['#0ea5e9', 0.22], ['#14b8a6', 0.18], ['#6366f1', 0.24], ['#0891b2', 0.14]]),
+  aurora('nebulosa', 'Nebulosa', ['#f6f1fd', ['#c084fc', 0.3], ['#f9a8d4', 0.28], ['#93c5fd', 0.26], ['#ddd6fe', 0.35]], ['#120c22', ['#a855f7', 0.24], ['#ec4899', 0.16], ['#3b82f6', 0.2], ['#7c3aed', 0.18]]),
+  aurora('bosque', 'Bosque', ['#f1f7f2', ['#86efac', 0.26], ['#5eead4', 0.22], ['#bef264', 0.24], ['#a7f3d0', 0.3]], ['#08140f', ['#22c55e', 0.14], ['#14b8a6', 0.16], ['#65a30d', 0.12], ['#10b981', 0.12]]),
+  aurora('desierto', 'Desierto', ['#fbf5ec', ['#fbbf24', 0.26], ['#fb7185', 0.2], ['#fdba74', 0.3], ['#fde68a', 0.3]], ['#1a130b', ['#f59e0b', 0.16], ['#e11d48', 0.12], ['#ea580c', 0.14], ['#ca8a04', 0.12]]),
+  aurora('medianoche', 'Medianoche', ['#eef0fb', ['#818cf8', 0.3], ['#c4b5fd', 0.28], ['#60a5fa', 0.22], ['#e0e7ff', 0.4]], ['#0a0c1d', ['#4f46e5', 0.3], ['#7c3aed', 0.24], ['#2563eb', 0.22], ['#1e1b4b', 0.4]]),
 ];
 
 const TEXTURES: ChatBackground[] = [
@@ -106,4 +135,4 @@ const DOODLES: ChatBackground = {
   dark: { base: CHAT_DARK, glows: [], texture: { kind: 'doodles', ink: WALLPAPER_INK.dark.stroke, opacity: WALLPAPER_INK.dark.opacity } },
 };
 
-export const CHAT_BACKGROUND_CATALOG: readonly ChatBackground[] = [...BASICS, ...GRADIENTS, ...TEXTURES, ...COLORS, DOODLES];
+export const CHAT_BACKGROUND_CATALOG: readonly ChatBackground[] = [...BASICS, ...GRADIENTS, ...AURORAS, ...TEXTURES, ...COLORS, DOODLES];

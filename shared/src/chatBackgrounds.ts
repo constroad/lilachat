@@ -50,7 +50,7 @@ export function chatBackgroundCss(id: unknown, mode: ChatBackgroundMode): ChatBa
   }
   for (const glow of look.glows) {
     const shape = `${percent(glow.width)} ${percent(glow.height)} at ${percent(glow.x)} ${percent(glow.y)}`;
-    images.push(`radial-gradient(${shape}, ${rgba(glow.color, glow.opacity)}, ${rgba(glow.color, 0)} ${percent(GLOW_FADE)})`);
+    images.push(`radial-gradient(${shape}, ${rgba(glow.color, glow.opacity)}, ${rgba(glow.color, 0)} ${percent(glow.fade ?? GLOW_FADE)})`);
     sizes.push('auto');
   }
   return { backgroundColor: look.base, backgroundImage: images.join(', ') || 'none', backgroundSize: sizes.join(', ') || 'auto', backgroundRepeat: 'repeat' };
@@ -60,7 +60,7 @@ export function chatBackgroundCss(id: unknown, mode: ChatBackgroundMode): ChatBa
 function glowGradient(glow: ChatBackgroundLook['glows'][number], index: number): string {
   const transform = `translate(${glow.x} ${glow.y}) scale(${glow.width} ${glow.height})`;
   const stop = (offset: number, opacity: number) => `<stop offset="${offset}" stop-color="${glow.color}" stop-opacity="${opacity}"/>`;
-  return `<radialGradient id="g${index}" cx="0" cy="0" r="1" gradientTransform="${transform}">${stop(0, glow.opacity)}${stop(GLOW_FADE, 0)}</radialGradient>`;
+  return `<radialGradient id="g${index}" cx="0" cy="0" r="1" gradientTransform="${transform}">${stop(0, glow.opacity)}${stop(glow.fade ?? GLOW_FADE, 0)}</radialGradient>`;
 }
 
 const FULL = 'width="100%" height="100%"';

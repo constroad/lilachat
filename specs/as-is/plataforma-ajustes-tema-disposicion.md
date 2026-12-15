@@ -97,9 +97,11 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
 José 15/12: los dibujos de obra se veían mal y rompían lo premium; cada persona elige su
 fondo, «como un market».
 
-- **Catálogo** (`shared/src/chatBackgroundCatalog.ts`, puro): 23 fondos en 5 grupos —
+- **Catálogo** (`shared/src/chatBackgroundCatalog.ts`, puro): 29 fondos en 6 grupos —
   Básicos (Degradado, por defecto; Puntos; Liso), Degradados (Lila, Grafito, Arena,
-  Verde salvia, Azul niebla, Aurora), Texturas (Puntos finos, Líneas diagonales,
+  Verde salvia, Azul niebla, Lila y cielo), Auroras (Atardecer, Océano, Nebulosa, Bosque,
+  Desierto, Medianoche: cuatro colores que se funden sobre una base teñida, como un fondo
+  de pantalla de teléfono, sin archivo de imagen; José 15/12 pidió «imágenes premium»), Texturas (Puntos finos, Líneas diagonales,
   Cuadrícula, Topográfico), Colores (Lavanda, Cielo, Menta, Pistacho, Marfil, Durazno,
   Rosa, Coral, Gris perla) y Dibujos de obra. Cada uno con receta clara y oscura: color
   base, luces suaves desde las esquinas y como mucho una textura fina. Es el ÚNICO lugar

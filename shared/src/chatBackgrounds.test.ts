@@ -29,13 +29,14 @@ describe('the chat background catalog (José 15/12: each person picks, «como un
     expect(basics.backgrounds.map((background) => background.name)).toEqual(['Degradado', 'Puntos', 'Liso']);
   });
 
-  it('lays the gallery in its five groups, each with the agreed amount', () => {
+  it('lays the gallery in its six groups, each with the agreed amount', () => {
     // Arrange
     const sizes = Object.fromEntries(chatBackgroundsByGroup().map((group) => [group.id, group.backgrounds.length]));
     // Act
     const names = CHAT_BACKGROUND_GROUPS.map((group) => group.name);
     // Assert
-    expect(names).toEqual(['Básicos', 'Degradados', 'Texturas', 'Colores', 'Dibujos de obra']);
+    expect(names).toEqual(['Básicos', 'Degradados', 'Auroras', 'Texturas', 'Colores', 'Dibujos de obra']);
+    expect(sizes.auroras).toBe(6);
     expect(sizes.degradados).toBeGreaterThanOrEqual(4);
     expect(sizes.degradados).toBeLessThanOrEqual(6);
     expect(sizes.texturas).toBeGreaterThanOrEqual(4);
@@ -51,7 +52,7 @@ describe('the chat background catalog (José 15/12: each person picks, «como un
         expect(look.base, `${background.id} ${mode}`).toMatch(HEX);
         for (const glow of look.glows) {
           expect(glow.color).toMatch(HEX);
-          expect(glow.opacity).toBeLessThanOrEqual(0.25);
+          expect(glow.opacity).toBeLessThanOrEqual(background.group === 'auroras' ? 0.5 : 0.25);
         }
         if (look.texture) expect(look.texture.opacity).toBeLessThanOrEqual(0.13);
         if (look.texture?.kind === 'doodles') expect(background.group).toBe('dibujos');
@@ -66,6 +67,28 @@ describe('the chat background catalog (José 15/12: each person picks, «como un
     const onChatColor = CHAT_BACKGROUNDS.filter((background) => ['basicos', 'texturas', 'dibujos'].includes(background.group));
     // Assert
     for (const background of onChatColor) for (const mode of MODES) expect(background[mode].base).toBe(chatColor[mode]);
+  });
+});
+
+describe('«Auroras» (José 15/12: premium wallpapers, like a phone\'s, without an image file)', () => {
+  it('mixes at least three soft colors over a tinted base, in both modes', () => {
+    const auroras = CHAT_BACKGROUNDS.filter((background) => background.group === 'auroras');
+    for (const aurora of auroras) {
+      for (const mode of MODES) {
+        const colors = new Set(aurora[mode].glows.map((glow) => glow.color));
+        expect(colors.size, `${aurora.id} ${mode}`).toBeGreaterThanOrEqual(3);
+        expect(aurora[mode].texture).toBeUndefined();
+      }
+    }
+  });
+
+  it('fades each color all the way out, so no blob has an edge', () => {
+    // Act
+    const css = chatBackgroundCss('atardecer', 'light');
+    const svg = chatBackgroundSvg('atardecer', 'light');
+    // Assert
+    expect(css.backgroundImage).toContain(', 0) 100%)');
+    expect(svg).toContain('<stop offset="1" stop-color=');
   });
 });
 

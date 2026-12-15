@@ -57,7 +57,7 @@ Las rutas son relativas a la raíz del repo y los números de línea son del 15/
    - Google Fonts.
    - La región de MongoDB Atlas (`:72`).
 2. **Qué recibe la IA.** El texto dice «lo que escribes a Lila». En realidad se envían hasta 40 mensajes recientes del chat, de cualquier miembro (`shared/src/assistant.ts:18`, `server/src/assistantService.ts:144`). Tampoco figura la voz de los stickers (`server/src/agentesVoice.ts`).
-3. **Derechos ARCO.** Falta el plazo de respuesta (la ley fija 10 días hábiles para el acceso y 5 para rectificar o cancelar) y el derecho a reclamar ante la Autoridad Nacional de Protección de Datos Personales.
+3. **Derechos ARCO.** Falta el plazo de respuesta, citado del reglamento vigente (DS 016-2024-JUS, vigente desde el 30/03/2025; falta confirmar el artículo), y el derecho a reclamar ante la Autoridad Nacional de Protección de Datos Personales.
 4. **Fecha.** El texto es del 19/11/2026 y no menciona funciones posteriores, como la voz de los stickers o el avance por GPS en el mapa de obra.
 
 **No lo corregí.** Es un texto legal que compromete a ConstRoad y José tiene que aprobarlo.

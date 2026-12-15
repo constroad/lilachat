@@ -105,7 +105,9 @@ export function NewChatRoundButton(props: { onPress: () => void; /** On the rail
 /** The folded state of the Chats header, fed by the list's scroll; it opens again on every new space. */
 export function useCompactHeader(resetKey: string) {
   const [compact, setCompact] = useState(false);
-  useEffect(() => setCompact(false), [resetKey]);
+  useEffect(() => {
+    setCompact(false);
+  }, [resetKey]);
   const onListScroll = useCallback((offsetY: number) => setCompact((before) => nextCompactHeader(before, offsetY)), []);
   return { compact, onListScroll };
 }

@@ -18,8 +18,8 @@ export function ReadAllRow(props: { jwt: string; workspaceId: string | null; onD
     if (answer.ok) props.onDone();
   };
   return (
-    <Pressable testID="btn-leer-todo" accessibilityRole="button" disabled={busy} onPress={() => void readAll()} className="self-end px-5 py-2">
-      <Text className={`text-[14px] font-semibold ${busy ? 'text-on-surface-variant' : failed ? 'text-error' : 'text-primary'}`}>{busy ? 'Marcando…' : failed ? 'No se pudo marcar. Reintenta' : 'Marcar todo como leído'}</Text>
+    <Pressable testID="btn-leer-todo" accessibilityRole="button" disabled={busy} onPress={() => void readAll()} className="self-end px-5 pb-2 pt-1.5">
+      <Text className={`text-[13px] font-bold ${busy ? 'text-on-surface-variant' : failed ? 'text-error' : 'text-primary'}`}>{busy ? 'Marcando…' : failed ? 'No se pudo marcar. Reintenta' : 'Marcar todo como leído'}</Text>
     </Pressable>
   );
 }

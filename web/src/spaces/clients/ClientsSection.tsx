@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Archive, Building2, ChevronDown, ChevronRight } from 'lucide-react';
+import { Archive, ChevronDown, ChevronRight } from 'lucide-react';
 import { CLIENTS_PAGE, CLIENTS_PREVIEW, clientRowSubtitle, formatChatTimestamp, pageLiveClients, type ClientEntry } from '@lilachat/shared';
 import type { ChatSummary } from '../../chat/types';
 import { ClientPickerWeb } from './ClientPickerWeb';
+import { ClientTile } from '../../ui/ChannelTile';
 
 type Entry = ClientEntry<ChatSummary>;
 
@@ -14,7 +15,7 @@ type Entry = ClientEntry<ChatSummary>;
  * four (José 29/10) and «Ver más» opens ten more. On top, the picker searches
  * all of them and creates a client (José 30/10).
  */
-export function ClientsSection(props: { jwt?: string; spaceId: string; live: Entry[]; query: string; archived: Entry[]; archivedUnread: number; folded: boolean; onToggle: () => void; selectedChatId: string | null; onOpen: (chat: ChatSummary) => void; onArchived: () => void; now?: Date }) {
+export function ClientsSection(props: { jwt?: string; spaceId: string; live: Entry[]; query: string; archived: Entry[]; archivedUnread: number; folded: boolean; onToggle: () => void; selectedChatId: string | null; onOpen: (chat: ChatSummary) => void; onArchived: () => void; now?: Date; /** Its rows in a card (the phone list, José 15/12). */ cardClass?: string }) {
   const [shown, setShown] = useState(CLIENTS_PREVIEW);
   if (props.live.length === 0 && props.archived.length === 0) return null;
   const now = props.now ?? new Date();
@@ -27,7 +28,7 @@ export function ClientsSection(props: { jwt?: string; spaceId: string; live: Ent
         <span className="text-[11px] text-on-surface-variant">{props.live.length}</span>
       </button>
       {props.folded ? null : (
-        <>
+        <div className={props.cardClass}>
           {props.query ? null : <ClientPickerWeb jwt={props.jwt} spaceId={props.spaceId} live={props.live} archived={props.archived} onOpen={props.onOpen} onArchived={props.onArchived} now={props.now} />}
           {page.entries.map((entry) => <ClientRow key={entry.client.id} entry={entry} now={now} open={entry.client.chat_id === props.selectedChatId} onOpen={props.onOpen} />)}
           {props.query && page.entries.length === 0 ? <p className="px-4 py-1.5 text-[12px] text-on-surface-variant">Ningún cliente con ese nombre.</p> : null}
@@ -42,13 +43,13 @@ export function ClientsSection(props: { jwt?: string; spaceId: string; live: Ent
               <ChevronRight size={16} className="text-on-surface-variant" />
             </button>
           ) : null}
-        </>
+        </div>
       )}
     </section>
   );
 }
 
-/** A client: the building, its name (bold with something new), the services line and its time or count. */
+/** A client: its ink tile with the building (José 15/12), its name (bold with something new), the services line and its time or count. */
 export function ClientRow(props: { entry: Entry; now: Date; open: boolean; onOpen: (chat: ChatSummary) => void }) {
   const { client, chat } = props.entry;
   const unread = (chat?.unread ?? 0) > 0;
@@ -59,11 +60,9 @@ export function ClientRow(props: { entry: Entry; now: Date; open: boolean; onOpe
       aria-current={props.open}
       disabled={!chat}
       onClick={() => chat && props.onOpen(chat)}
-      className={`flex w-full items-center gap-3 px-4 py-2 text-left ${props.open ? 'bg-primary/10' : 'hover:bg-background'}`}
+      className={`flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5 text-left ${props.open ? 'bg-primary/10' : 'hover:bg-background'}`}
     >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-outline/15 bg-background">
-        <Building2 size={17} className={unread || props.open ? 'text-primary' : 'text-on-surface-variant'} />
-      </span>
+      <ClientTile />
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-sm ${unread ? 'font-bold' : 'font-medium'} ${props.open ? 'text-primary' : ''}`}>{client.name}</span>
         <span className="block truncate text-[12px] text-on-surface-variant">{clientRowSubtitle(client, props.now)}</span>

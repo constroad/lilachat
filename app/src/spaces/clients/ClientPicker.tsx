@@ -36,9 +36,9 @@ export function ClientPicker(props: { jwt: string; spaceId: string; live: Entry[
   };
   return (
     <>
-      <Pressable testID="selector-clientes" onPress={() => setOpen(true)} className="mx-4 mb-1 h-10 flex-row items-center gap-2 rounded-xl bg-surface px-3">
-        <Search size={16} color={colors['on-surface-variant']} />
-        <Text numberOfLines={1} className="flex-1 text-[14px] text-on-surface-variant">Buscar o crear cliente…</Text>
+      <Pressable testID="selector-clientes" onPress={() => setOpen(true)} className="min-h-[52px] flex-row items-center gap-3 px-4">
+        <Search size={20} color={colors['on-surface-variant']} />
+        <Text numberOfLines={1} className="flex-1 text-[15px] text-on-surface-variant">Buscar o crear cliente…</Text>
       </Pressable>
       <PantallaEnModal visible={open && !answers.openForm} titulo="Clientes" onCerrar={close} testIDCerrar="cerrar-selector-clientes">
         <EphemeralAnswers answers={answers.answers} onDismiss={answers.dismiss} onOpenForm={answers.showForm} chatId="" jwt={props.jwt} embedded />

@@ -1,7 +1,7 @@
-import { memo, useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { BackHandler, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { Archive, AtSign, ChevronDown, ChevronRight, Hash, Inbox, Link2, Lock, MessagesSquare, Plus, Search, UserPlus } from 'lucide-react-native';
-import { anyChatUnread, canManageMembers, clientChatIds, formatChatTimestamp, nombreDeContacto, spaceListReady, spaceSections, splitArchived, splitClients, type ActivityType, type ClientWorkspace, type SpaceSectionKey } from '@lilachat/shared';
+import { anyChatUnread, canManageMembers, channelToneOf, clientChatIds, formatChatTimestamp, nombreDeContacto, resolveChatPreview, spaceListReady, spaceSections, splitArchived, splitClients, type ActivityType, type ClientWorkspace, type SpaceSection as SpaceSectionOf, type SpaceSectionKey } from '@lilachat/shared';
 import type { ChatSummary } from '../api/client';
 import { BarraDeSeleccionDeChats } from '../chat/BarraDeSeleccionDeChats';
 import { FilaDeChat, PendingMarker } from '../chat/FilaDeChat';
@@ -24,6 +24,10 @@ import { SharedSectionTitle, ShareInvitesCard } from './SharedChannelsApp';
 import { askMuteDuration } from '../chat/askMuteDuration';
 import { useRenderCost } from '../diagnostico/frameMonitor';
 import { useDisposicion } from '../ui/useDisposicion';
+import { AVATAR_TONE_CLASS } from '../ui/Avatar';
+import { SCROLL_EVENT_THROTTLE_MS } from '../ui/compactHeader';
+import { useListScroll } from '../ui/ChatsHeader';
+import { CARD_CLASS, SECTION_CLASS, SECTION_HEADER_CLASS, SECTION_LABEL_CLASS } from '../ui/oneUi';
 
 const NO_ACTIVITY = { mentions: 0, threads: 0 };
 
@@ -38,6 +42,7 @@ export type WorkspaceLink = 'directory' | 'members' | 'requests' | 'settings';
 
 export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; myUserId: string; active: boolean; openChatId: string | null; reloadKey?: number; onOpenChat: (chat: ChatSummary) => void; onChannels: () => void; onInvite: () => void; onWorkspace: (link: WorkspaceLink) => void; onNewDirect: () => void; onChats?: (chats: ChatSummary[]) => void; onRefresh?: () => void; onActivity: (tab: ActivityType) => void; apps?: SpaceApps; onExploreApps?: () => void }) {
   useRenderCost('lista-espacio');
+  const onListScroll = useListScroll();
   const colors = useColores();
   const { space, jwt, myUserId, onOpenChat } = props;
   const [refreshing, setRefreshing] = useState(false);
@@ -119,7 +124,7 @@ export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; m
     ) : null;
 
   return (
-    <ScrollView testID="lista-del-espacio" contentContainerStyle={{ paddingBottom: 96 }} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); props.onRefresh?.(); void load().finally(() => setRefreshing(false)); }} />}>
+    <ScrollView testID="lista-del-espacio" contentContainerStyle={{ paddingBottom: 96 }} keyboardShouldPersistTaps="handled" onScroll={onListScroll ? (event) => onListScroll(event.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={SCROLL_EVENT_THROTTLE_MS} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); props.onRefresh?.(); void load().finally(() => setRefreshing(false)); }} />}>
       {selection.selecting ? (
         <BarraDeSeleccionDeChats
           cantidad={selection.selected.size}
@@ -133,17 +138,14 @@ export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; m
           onEliminar={batch.eliminarChats}
         />
       ) : (
-        <View className="mx-4 mb-2 min-h-[48px] flex-row items-center gap-2 rounded-xl border border-outline/20 bg-surface px-3">
-          <Search size={18} color={colors['on-surface-variant']} />
+        <View className="mx-3 mb-2.5 h-[46px] flex-row items-center gap-2.5 rounded-full bg-surface px-4">
+          <Search size={20} color={colors['on-surface-variant']} />
           <TextInput testID="buscar-en-espacio" value={query} onChangeText={setQuery} placeholder={`Buscar en ${space.name}`} placeholderTextColor={colors['on-surface-variant']} className="flex-1 text-[15px] text-on-surface" />
         </View>
       )}
-      {/* «Hilos» and «Menciones» (design s-03), with what is new: they open «Menciones y actividad» (e-19). */}
-      <View className="mx-4 mb-2 flex-row gap-2">
-        <ActivityChip testID="chip-hilos" Icon={MessagesSquare} label="Hilos" count={activity.threads} onPress={() => props.onActivity('threads')} />
-        <ActivityChip testID="chip-menciones" Icon={AtSign} label="Menciones" count={activity.mentions} onPress={() => props.onActivity('mentions')} />
-      </View>
-      {ready && chats && anyChatUnread(chats) ? <ReadAllRow jwt={props.jwt} workspaceId={space.id} onDone={() => void load()} /> : null}
+      {/* «Hilos» and «Menciones» as one card of two halves (One UI, 15/12), with what is new: they open «Menciones y actividad» (e-19). */}
+      <ActivityCard activity={activity} onActivity={props.onActivity} />
+      {ready && chats && anyChatUnread(chats) ? <ReadAllRow jwt={props.jwt} workspaceId={space.id} onDone={() => void load()} /> : <View className="h-3" />}
       <PendingRequestsRow space={space} onOpen={props.onWorkspace} />
       {failed && chats === null ? (
         <Pressable onPress={() => void load()} className="mx-4 mt-3 rounded-xl bg-error/10 px-4 py-3"><Text className="text-[13px] text-error">No se pudo cargar el espacio. Toca para reintentar.</Text></Pressable>
@@ -167,40 +169,21 @@ export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; m
         ? sections.map((section) => section.key === 'apps' ? (
             appsSection(section.chats)
           ) : (
-            // José 19/11, like Slack's «External connections»: a shared block keeps its full-width line above, the next section's line closes it, and its channels sit indented under the owner.
-            <View key={section.key} testID={`seccion-${section.key}`} className={`border-t pt-1 ${section.space ? 'border-outline/15 pb-1' : 'border-outline/10'}`}>
-              <Pressable testID={`plegar-${section.key}`} onPress={() => toggle(section.key)} className="min-h-[44px] flex-row items-center px-4">
-                {section.space ? <SharedSectionTitle space={section.space} count={section.chats.length} /> : <Text className="flex-1 text-[12px] font-bold uppercase tracking-widest text-on-surface-variant">{section.title}</Text>}
-                {/* A space creates channels, not groups (pending 109, José 28/10): only direct messages have a «+» here. */}
-                {section.key === 'directs' ? (
-                  <Pressable testID="nuevo-directs" onPress={props.onNewDirect} accessibilityLabel="Nuevo mensaje directo" hitSlop={8} className="mr-2 h-9 w-9 items-center justify-center">
-                    <Plus size={18} color={colors['on-surface-variant']} />
-                  </Pressable>
-                ) : null}
-                {folded.has(section.key) ? <ChevronRight size={18} color={colors['on-surface-variant']} /> : <ChevronDown size={18} color={colors['on-surface-variant']} />}
-              </Pressable>
-              {folded.has(section.key)
-                ? null
-                : section.chats.map((chat) =>
-                    section.key === 'channels' || section.space ? (
-                      <ChannelRow key={chat.id} chat={chat} nested={Boolean(section.space)} open={chat.id === props.openChatId} onOpen={() => props.onOpenChat(chat)} />
-                    ) : (
-                      <FilaDeChat key={chat.id} chat={chat} titulo={title(chat)} miUserId={props.myUserId} marcado={selection.selected.has(chat.id)} enLinea={false} escribiendo={false} onTocar={tapRow} onMantener={selection.toggle} open={chat.id === props.openChatId} />
-                    )
-                  )}
-              {section.key === 'channels' && !folded.has('channels') ? (
-                <Pressable testID="agregar-canal" onPress={props.onChannels} className="min-h-[44px] flex-row items-center gap-3 px-4">
-                  <Plus size={18} color={colors['on-surface-variant']} />
-                  <Text className="text-[15px] text-on-surface-variant">Agregar canal</Text>
-                </Pressable>
-              ) : null}
-            </View>
+            <SectionCard key={section.key} section={section} folded={folded.has(section.key)} onToggle={() => toggle(section.key)} onNewDirect={props.onNewDirect} onChannels={props.onChannels}>
+              {section.chats.map((chat) =>
+                section.key === 'channels' || section.space ? (
+                  <ChannelRow key={chat.id} chat={chat} nested={Boolean(section.space)} open={chat.id === props.openChatId} onOpen={() => props.onOpenChat(chat)} />
+                ) : (
+                  <FilaDeChat key={chat.id} chat={chat} titulo={title(chat)} miUserId={props.myUserId} marcado={selection.selected.has(chat.id)} enLinea={false} escribiendo={false} onTocar={tapRow} onMantener={selection.toggle} open={chat.id === props.openChatId} />
+                )
+              )}
+            </SectionCard>
           ))
         : null}
       {split.archived > 0 ? (
-        <Pressable testID="espacio-archivados" onPress={() => setOpenArchived((open) => !open)} className="min-h-[48px] flex-row items-center gap-3 border-t border-outline/10 px-4">
-          <Archive size={18} color={colors['on-surface-variant']} />
-          <Text className="flex-1 text-[15px] text-on-surface-variant">{openArchived ? 'Volver a los chats del espacio' : `Archivados (${split.archived})`}</Text>
+        <Pressable testID="espacio-archivados" onPress={() => setOpenArchived((open) => !open)} className="min-h-[44px] flex-row items-center justify-center gap-2 self-center px-4">
+          <Archive size={16} color={colors['on-surface-variant']} />
+          <Text className="text-[13px] font-bold text-on-surface-variant">{openArchived ? 'Volver a los chats del espacio' : `Archivados (${split.archived})`}</Text>
         </Pressable>
       ) : null}
     </ScrollView>
@@ -220,27 +203,92 @@ export const CoverableSpaceChats = memo(
   (_previous, next) => next.covered
 );
 
+/** «Hilos» and «Menciones» as one card of two halves (One UI, 15/12). */
+function ActivityCard(props: { activity: { threads: number; mentions: number }; onActivity: (tab: ActivityType) => void }) {
+  return (
+    <View className="mx-3 flex-row rounded-[26px] bg-surface p-1.5">
+      <ActivityChip testID="chip-hilos" Icon={MessagesSquare} label="Hilos" count={props.activity.threads} onPress={() => props.onActivity('threads')} />
+      <ActivityChip testID="chip-menciones" Icon={AtSign} label="Menciones" count={props.activity.mentions} onPress={() => props.onActivity('mentions')} />
+    </View>
+  );
+}
+
+/** A section of the space's list: its label row (fold, «+» for directs) and its rows in one card (One UI, 15/12). */
+function SectionCard(props: { section: SpaceSectionOf<ChatSummary>; folded: boolean; onToggle: () => void; onNewDirect: () => void; onChannels: () => void; children: ReactNode }) {
+  const colors = useColores();
+  const { section } = props;
+  return (
+    <View testID={`seccion-${section.key}`} className={SECTION_CLASS}>
+      <Pressable testID={`plegar-${section.key}`} onPress={props.onToggle} className={SECTION_HEADER_CLASS}>
+        {section.space ? <SharedSectionTitle space={section.space} count={section.chats.length} /> : <Text className={`flex-1 ${SECTION_LABEL_CLASS}`}>{section.title}</Text>}
+        {/* A space creates channels, not groups (pending 109, José 28/10): only direct messages have a «+» here. */}
+        {section.key === 'directs' ? (
+          <Pressable testID="nuevo-directs" onPress={props.onNewDirect} accessibilityLabel="Nuevo mensaje directo" hitSlop={8} className="mr-2 h-9 w-9 items-center justify-center">
+            <Plus size={20} color={colors.primary} />
+          </Pressable>
+        ) : null}
+        {props.folded ? <ChevronRight size={18} color={colors['on-surface-variant']} /> : <ChevronDown size={18} color={colors['on-surface-variant']} />}
+      </Pressable>
+      {props.folded ? null : (
+        <View className={CARD_CLASS}>
+          {props.children}
+          {section.key === 'channels' ? (
+            <Pressable testID="agregar-canal" onPress={props.onChannels} className="min-h-[50px] flex-row items-center gap-3 px-4">
+              <Plus size={20} color={colors.primary} />
+              <Text className="text-[15px] font-bold text-primary">Agregar canal</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** A channel's tile: # (or the lock) on a tone fixed by its name, from the people's palette (One UI, 15/12). */
+const CHANNEL_TILE_DP = 44;
+function ChannelTile(props: { name: string | null | undefined; isPrivate: boolean }) {
+  const colors = useColores();
+  const Icon = props.isPrivate ? Lock : Hash;
+  return (
+    <View testID="canal-mosaico" style={{ width: CHANNEL_TILE_DP, height: CHANNEL_TILE_DP }} className={`items-center justify-center rounded-[15px] ${AVATAR_TONE_CLASS[channelToneOf(props.name)]}`}>
+      <Icon size={20} color={colors.primary} />
+    </View>
+  );
+}
+
 /**
- * A channel as a short row (design `s-03`): «# name», bold with something new, and its time, count or dot.
- * `nested`: inside a shared block, indented under its header and without the link mark the header already shows.
+ * A channel's row (design `s-03`, One UI 15/12): its tile, «name», the last
+ * message, and its time, count or dot; bold with something new.
+ * `nested`: inside a shared block, without the link mark the header already shows.
  */
 function ChannelRow(props: { chat: ChatSummary; open: boolean; onOpen: () => void; nested?: boolean }) {
   const colors = useColores();
   const { chat } = props;
   const unread = chat.unread > 0;
-  const Icon = chat.channel?.visibility === 'private' ? Lock : Hash;
   const linked = !props.nested && (chat.channel?.shared || chat.sharedFrom);
+  const last = chat.lastMessage;
+  const preview = last ? resolveChatPreview({ typing: false, lastBody: last.body, lastKind: last.kind, lastMime: last.mime, eliminado: Boolean(last.deletedAt), enHilo: last.hiloDe !== undefined }) : null;
   return (
-    <Pressable testID={`canal-fila-${chat.id}`} onPress={props.onOpen} onPressIn={() => warmBeforeOpen(chat.id)} android_ripple={{ color: colors.outline }} className={`min-h-[48px] flex-row items-center gap-3 ${props.nested ? 'pl-8 pr-4' : 'px-4'} ${props.open ? 'bg-surface' : ''}`}>
-      <Icon size={18} color={unread ? colors.primary : colors['on-surface-variant']} />
-      <Text numberOfLines={1} className={`flex-1 text-[16px] ${unread ? 'font-bold text-on-surface' : 'text-on-surface'}`}>{chat.name}</Text>
-      {linked ? <Link2 size={14} color={colors['on-surface-variant']} accessibilityLabel="Compartido con otros espacios" /> : null}
-      <PendingMarker chatId={chat.id} />
-      {unread ? (
-        <View className="h-6 min-w-[24px] items-center justify-center rounded-full bg-primary px-1.5"><Text className="text-[12px] font-bold text-on-primary">{chat.unread}</Text></View>
-      ) : chat.lastMessage ? (
-        <Text className="text-[13px] text-on-surface-variant">{formatChatTimestamp(chat.lastMessage.at)}</Text>
-      ) : null}
+    <Pressable testID={`canal-fila-${chat.id}`} onPress={props.onOpen} onPressIn={() => warmBeforeOpen(chat.id)} android_ripple={{ color: colors.outline }} className={`min-h-[66px] flex-row items-center gap-3 px-4 py-2.5 ${props.open ? 'bg-primary/10' : ''}`}>
+      <ChannelTile name={chat.name} isPrivate={chat.channel?.visibility === 'private'} />
+      <View className="min-w-0 flex-1">
+        <View className="flex-row items-center gap-2">
+          <Text numberOfLines={1} className={`min-w-0 flex-shrink text-[16px] text-on-surface ${unread ? 'font-bold' : 'font-semibold'}`}>{chat.name}</Text>
+          {linked ? <Link2 size={14} color={colors['on-surface-variant']} accessibilityLabel="Compartido con otros espacios" /> : null}
+          <View className="flex-1" />
+          {last ? <Text className={`text-[12px] ${unread ? 'font-bold text-primary' : 'text-on-surface-variant'}`}>{formatChatTimestamp(last.at)}</Text> : null}
+        </View>
+        <View className="mt-0.5 flex-row items-center gap-2">
+          <Text numberOfLines={1} className="min-w-0 flex-1 text-[14px] text-on-surface-variant">
+            {preview?.etiqueta ? <Text className="font-semibold text-primary">{`${preview.etiqueta}${preview.text ? ' ' : ''}`}</Text> : null}
+            {preview?.text ?? ''}
+          </Text>
+          <PendingMarker chatId={chat.id} />
+          {unread ? (
+            <View className="h-[22px] min-w-[22px] items-center justify-center rounded-full bg-primary px-1.5"><Text className="text-[12px] font-bold text-on-primary">{chat.unread}</Text></View>
+          ) : null}
+        </View>
+      </View>
     </Pressable>
   );
 }
@@ -255,7 +303,7 @@ function PendingRequestsRow(props: { space: ClientWorkspace; onOpen: (link: Work
   const pending = canManageMembers(props.space.role) ? props.space.pendingRequests ?? 0 : 0;
   if (pending === 0) return null;
   return (
-    <Pressable testID="espacio-requests" onPress={() => props.onOpen('requests')} className="mx-4 mb-2 min-h-[44px] flex-row items-center gap-3 rounded-xl bg-primary/10 px-4">
+    <Pressable testID="espacio-requests" onPress={() => props.onOpen('requests')} className="mx-3 mb-3 min-h-[46px] flex-row items-center gap-3 rounded-[23px] bg-primary/10 px-4">
       <Inbox size={18} color={colors.primary} />
       <Text className="flex-1 text-[15px] font-bold text-on-surface">Solicitudes</Text>
       <Text className="h-6 min-w-[24px] rounded-full bg-primary px-1.5 text-center text-[12px] font-bold leading-6 text-on-primary">{String(pending)}</Text>
@@ -263,13 +311,14 @@ function PendingRequestsRow(props: { space: ClientWorkspace; onOpen: (link: Work
   );
 }
 
+/** One half of the «Hilos | Menciones» card: icon, label and what is new. */
 function ActivityChip(props: { testID: string; Icon: typeof AtSign; label: string; count: number; onPress: () => void }) {
   const colors = useColores();
   return (
-    <Pressable testID={props.testID} onPress={props.onPress} className="min-h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-outline/20 bg-surface">
-      <props.Icon size={17} color={colors.primary} />
-      <Text className="text-[15px] font-semibold text-on-surface">{props.label}</Text>
-      {props.count > 0 ? <Text className="h-6 min-w-[24px] rounded-full bg-primary px-1.5 text-center text-[12px] font-bold leading-6 text-on-primary">{props.count}</Text> : null}
+    <Pressable testID={props.testID} onPress={props.onPress} android_ripple={{ color: colors.outline }} className="min-h-[46px] flex-1 flex-row items-center justify-center gap-2.5 rounded-[20px]">
+      <props.Icon size={20} color={colors['on-surface']} />
+      <Text className="text-[15px] font-bold text-on-surface">{props.label}</Text>
+      {props.count > 0 ? <Text className="h-[22px] min-w-[22px] rounded-full bg-primary px-1.5 text-center text-[12px] font-extrabold leading-[22px] text-on-primary">{props.count}</Text> : null}
     </Pressable>
   );
 }

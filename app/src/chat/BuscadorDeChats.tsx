@@ -22,16 +22,16 @@ export function BuscadorDeChats(props: {
   const { busqueda, filtro, cuentas } = props;
   return (
     <>
-    <View className="px-4 pb-2 pt-1">
-      <View className="flex-row items-center gap-2 rounded-full bg-primary/[0.07] px-4">
-        <Search size={18} color={colores.primary} />
+    <View className="px-3 pb-2.5">
+      <View className="flex-row items-center gap-2.5 rounded-full bg-surface px-4">
+        <Search size={20} color={colores['on-surface-variant']} />
         <TextInput
           testID="buscar-chats"
           value={busqueda}
           onChangeText={props.onBuscar}
           placeholder="Buscar"
           placeholderTextColor={colores['on-surface-variant']}
-          className="min-h-[44px] min-w-0 flex-1 text-[15px] text-on-surface"
+          className="min-h-[46px] min-w-0 flex-1 text-[15px] text-on-surface"
         />
         {busqueda ? (
           <Pressable
@@ -60,9 +60,10 @@ export function BuscadorDeChats(props: {
       // estira a los hijos a TODA su altura y los chips salen como
       // píldoras gigantes. Visto en el emulador.
       contentContainerStyle={{
-        paddingHorizontal: 16,
+        // Lined up with the search pill and the cards (One UI, 15/12).
+        paddingHorizontal: 12,
         gap: 8,
-        paddingBottom: 8,
+        paddingBottom: 12,
         alignItems: 'center',
       }}
     >
@@ -88,20 +89,19 @@ export function BuscadorDeChats(props: {
             onPress={() => props.onFiltrar(chip.id)}
             onLongPress={listId && props.onEditarLista ? () => props.onEditarLista?.(listId) : undefined}
             hitSlop={{ top: 4, bottom: 4 }}
-            className={`min-h-[36px] flex-row items-center gap-1.5 rounded-full border px-4 ${
-              // Como FL6: el apagado es gris neutro y lleno, no otro lavanda
-              // con borde. El borde transparente evita el salto al activarlo.
-              activo ? 'border-primary/50 bg-primary/[0.08]' : 'border-transparent bg-surface-variant'
+            className={`min-h-[34px] flex-row items-center gap-1.5 rounded-full border px-[13px] ${
+              // One UI (15/12): outlined chips; the active one filled with the theme's ink.
+              activo ? 'border-on-surface bg-on-surface' : 'border-outline/25'
             }`}
           >
             <Text
-              className={`text-[13px] font-medium ${activo ? 'text-primary' : 'text-on-surface'}`}
+              className={`text-[13px] font-bold ${activo ? 'text-background' : 'text-on-surface'}`}
             >
               {chip.etiqueta}
             </Text>
             {chip.cuenta > 0 ? (
               <Text
-                className={`shrink-0 text-[13px] font-medium ${activo ? 'text-primary' : 'text-on-surface'}`}
+                className={`shrink-0 text-[12px] font-extrabold ${activo ? 'text-background' : 'text-primary'}`}
               >
                 {chip.cuenta}
               </Text>

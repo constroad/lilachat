@@ -87,6 +87,26 @@ Carpeta `app/src/spaces/`:
 - Entrar y crear: `WelcomeScreen` (e-01), `JoinSpaceScreen` (e-02), `RequestCard`
   (e-03), `CreateSpaceScreen` (e-04), `YourSpacesScreen` (i-03).
 - Lista del espacio (12/12): trae los no leídos de sus canales antes de abrirlos (`usePrefetchUnread`) y, al apoyar el dedo en un canal, lee su primera página y pide sus miembros (`warmBeforeOpen`). Detalle en `chat-mensajes.md`.
+- Lista de chats con el rediseño One UI (15/12, lote 1, prototipo `out_o9/v5`, variante
+  «Elegir espacio: arriba a la izquierda»):
+  - Cabecera (`ui/ChatsHeader.tsx`, `ui/BottomNav.tsx › AppHeader`): arriba a la izquierda
+    el selector (`SpaceSwitcherButton`): logo del espacio de 34 dp con el de Lilachat en
+    su esquina, nombre (18 dp, 800) y ▾; en Personal, logo y «Lilachat» (nunca
+    «Personal»). Conserva el número de otros espacios; el subtítulo de miembros se fue.
+    A la derecha el ⚡ (`SpaceQuickActions`, ícono liso sin fondo ni relleno), el ⋮ de
+    Deudas en Personal, y el avatar (abre Ajustes).
+  - Debajo, «Chats» (32 dp, 800) y «N sin leer» (`unreadChatCount`; «Todo leído» con
+    cero; Dali solo el título), sobre el aviso de cumpleaños. Al bajar la lista el título
+    se pliega y la barra dice «Chats» (`ui/compactHeader.ts`, dos umbrales para no
+    parpadear; la lista personal y la del espacio informan su scroll).
+  - Buscador en píldora; Hilos y Menciones en una tarjeta de dos mitades y, debajo,
+    «Marcar todo como leído» como enlace chico (`ReadAllRow`).
+  - Secciones (`ui/oneUi.ts`): rótulo de 13 dp en gris y las filas en una tarjeta de
+    radio 26 (Clientes, Canales, compartidos, Directos, Apps). Cada canal lleva un cuadro
+    de 44 dp con # o candado en el tono de su nombre (`channelToneOf` de shared, la misma
+    paleta `avatar-1…5` de las personas) y su último mensaje; cada cliente, un cuadro en
+    tinta (`bg-on-surface`, negro en claro y claro en oscuro). La lista personal: chips
+    con borde (el activo relleno de tinta), «Archivados» en su tarjeta y las filas en una.
 - Moverse: `SpaceSwitcherSheet` (e-06), `SpaceChatsScreen` (e-07, con secciones),
   `currentSpace.ts`, `seenSpaces.ts`, `spaceCache.ts`, `useSpaceChatsLive.ts`.
 - Lista del espacio en vivo (03/12): mensaje nuevo, mi leído y «Eliminar para todos» se aplican con `applyLiveChatEvent` (`shared/src/listaEnVivo.ts`), igual en la app (`useSpaceChatsLive.ts`) y en la web (`useSpacesWeb.tsx`). Un borrado deja «Se eliminó este mensaje» sin recargar. Una edición todavía no actualiza la vista previa.
@@ -115,8 +135,27 @@ Carpeta `web/src/spaces/`:
 - Lista y navegación: `SpaceChatList.tsx`, `SpaceSwitcher.tsx`, `SpaceTitleMenu.tsx`,
   `SpacesLayer.tsx`, `useSpacesWeb.tsx`, `linkedChatSpace.ts` (un `/c/<chat>` de otro
   espacio abre en ese espacio), `pendingJoin.ts`, `openedChat.ts`.
-- En el teléfono: `SpacePhoneLinks.tsx` en Ajustes y la barra de abajo
-  (Chats · Directorio · Menciones · Ajustes).
+- En el teléfono: `SpacePhoneLinks.tsx` en Ajustes y la barra flotante
+  (Chats · Llamadas · Directorio · Menciones; Ajustes lo abre el avatar, 15/12).
+- Lista del espacio con el rediseño One UI (15/12, lote 1, prototipo `out_o9/v5`):
+  - Teléfono (bajo 900 px): arriba a la izquierda el logo del espacio (34 px, esquinas de
+    11 px) con el logo de Lilachat de 16 px en su esquina, anillado con el fondo, el
+    nombre (18 px) y la flecha: abre el selector de espacios; conserva el punto de
+    solicitudes y el número de otros espacios. Arriba a la derecha el ⚡ (`SpaceQuickActions`,
+    ahora ícono liso sin fondo ni relleno, también en el escritorio) y mi avatar de 32 px
+    (abre Ajustes). Debajo «Chats» (32 px) y «N sin leer» (`unreadChatCount`). La marca y
+    el título se desplazan con la lista; al salir, aparece una barra compacta con «Chats»
+    (`chat/phoneList/PhoneListHeader.tsx`, umbral en `phoneListLayout.ts`). El ⚡ y el
+    avatar se dibujan una sola vez, fijos arriba a la derecha. El buscador es una píldora y
+    las filas de cada sección (clientes, canales, grupos, directos, apps) van en tarjetas
+    redondeadas. Sin código del espacio al pie (sigue en Ajustes).
+  - En todo ancho: Hilos y Menciones son una sola tarjeta partida en dos, con su número, y
+    debajo el enlace «Marcar todo como leído» mientras haya algo sin leer
+    (`POST /api/chats/read-all` con el espacio; si falla, lo avisa). Cada canal lleva un
+    cuadro redondeado de 44 px con # (o candado si es privado) en el tono de su nombre
+    (`channelToneOf` → `bg-avatar-1…5`, tinta `text-primary`, `ui/ChannelTile.tsx`), y la
+    fila muestra el último mensaje (`spaces/ChannelRow.tsx`). Un cliente lleva el mismo
+    cuadro en tinta (`bg-on-surface`, edificio en el color de la superficie).
 - `YourSpacesPage.tsx` (i-03) después del código.
 
 ### Shared
@@ -142,7 +181,7 @@ Carpeta `web/src/spaces/`:
 | Cambiar de espacio | Hoja `SpaceSwitcherSheet` | Riel a la izquierda; selector en el teléfono |
 | Pantallas | Pantallas y hojas a pantalla completa | Diálogos sobre la lista |
 | Ajustes del espacio | Arriba de la pestaña Ajustes (e-34) | `SpaceSettingsDialog`; en el teléfono, `SpacePhoneLinks` |
-| Riel en el teléfono | No hay riel | Bajo 900 px no hay riel; barra de abajo como el APK (06/11) |
+| Riel en el teléfono | No hay riel | Bajo 900 px no hay riel; barra flotante One UI (15/12) |
 
 Las reglas de permisos son las mismas: vienen de `shared` y el server las aplica.
 
@@ -173,6 +212,12 @@ Las reglas de permisos son las mismas: vienen de `shared` y el server las aplica
 - **19/11** · Los canales compartidos de otro espacio forman su bloque entre divisores, con sangría y sin 🔗 por fila (web y APK; José eligió el divisor estilo Slack sobre la tarjeta de color).
 - **19/11** · El superadmin comparte un canal también con los espacios donde está incógnito (`shareTargets` + `GET /admin/incognito`, web y APK; José: «sistemas» de Inframaq con Globofast). El server ya lo aceptaba.
 - **25/11** · `scripts/space-channels.ts` suma los `--join` a un canal que ya existe (antes lo saltaba); en un canal privado los agrega `--by` con `addMember`. Usado para Nikole, Leopoldo Campos, Cielo y Pachas en #oficina de Globofast. `scripts/topic-channel.ts` mueve un tema de avisos de una app a un canal, por `setTopicChannels`: el tema `informes` de agentes (las visitas técnicas) pasó de #general a #admin en Constroad y a #oficina en Globofast.
+- **15/12** · APK: lista de chats con el rediseño One UI (lote 1): selector de espacio
+  arriba a la izquierda, ⚡ liso y avatar, «Chats» con «N sin leer» que se pliega, tarjetas
+  por sección, canales con cuadro de color y clientes en tinta.
+- **15/12** · Web: lista del espacio con el rediseño One UI (lote 1): cabecera del
+  teléfono con el espacio arriba a la izquierda, tarjeta de Hilos y Menciones con
+  «Marcar todo como leído», canales con cuadro de color y clientes en tinta.
 
 ## 5. Diseños de Stitch
 

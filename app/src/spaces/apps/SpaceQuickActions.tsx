@@ -67,8 +67,9 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
   const run = (row: ShortcutRow) => void (runVisitShortcut(row, { jwt, spaceId }, answers.track) ?? answers.runAction(row));
   return (
     <>
-      <Pressable testID="btn-acciones-espacio" accessibilityLabel="Acciones rápidas" onPress={show} className="h-11 w-11 items-center justify-center rounded-full bg-warning/10">
-        <Zap size={20} color={colors.warning} fill={colors.warning} />
+      <Pressable testID="btn-acciones-espacio" accessibilityLabel="Acciones rápidas" onPress={show} android_ripple={{ color: colors.outline, borderless: true, radius: 22 }} className="h-11 w-11 items-center justify-center">
+        {/* A plain icon like the others in the bar (One UI, José 15/12): no colored disc, no fill. */}
+        <Zap size={22} color={colors['on-surface']} />
       </Pressable>
       <QuickActionsSheet
         visible={open && !answers.openForm}

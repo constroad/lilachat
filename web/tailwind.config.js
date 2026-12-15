@@ -48,6 +48,12 @@ const PALETTE = {
   'autor-4': 'author4',
   'autor-5': 'author5',
   'autor-6': 'author6',
+  // The tones of an avatar without a photo, the APK's (FL13); a channel wears one too (José 15/12).
+  'avatar-1': 'avatar1',
+  'avatar-2': 'avatar2',
+  'avatar-3': 'avatar3',
+  'avatar-4': 'avatar4',
+  'avatar-5': 'avatar5',
 };
 
 const channels = (hex) => {

@@ -20,9 +20,9 @@ export function SharedSectionTitle(props: { space: { name: string; logoUrl?: str
   return (
     <View className="flex-1 flex-row items-center gap-2 pr-2">
       <SpaceLogo space={props.space} size={20} />
-      <Text numberOfLines={1} className="shrink text-[12px] font-bold uppercase tracking-widest text-on-surface-variant">{props.space.name}</Text>
+      <Text numberOfLines={1} className="shrink text-[13px] font-bold text-on-surface-variant">{props.space.name}</Text>
       <Link2 size={13} color={colors['on-surface-variant']} accessibilityLabel="Compartidos" />
-      <Text className="ml-auto text-[12px] text-on-surface-variant">{props.count}</Text>
+      <Text className="ml-auto text-[13px] font-bold text-on-surface-variant">{props.count}</Text>
     </View>
   );
 }

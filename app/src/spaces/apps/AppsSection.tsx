@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { ChevronDown, ChevronRight, LayoutGrid, Plus } from 'lucide-react-native';
 import { installedWithoutChat, type DirectoryApp } from '@lilachat/shared';
 import type { ChatSummary } from '../../api/client';
+import { CARD_CLASS, SECTION_CLASS, SECTION_HEADER_CLASS, SECTION_LABEL_CLASS } from '../../ui/oneUi';
 import { useColores } from '../../ui/tema';
 import { AppBadge, AppLogo } from './AppLogo';
 import type { SpaceApps } from './useSpaceApps';
@@ -24,23 +25,23 @@ export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; fold
   if (props.chats.length === 0 && withoutChat.length === 0 && !canInstall) return null;
   const empty = props.chats.length === 0 && withoutChat.length === 0;
   return (
-    <View testID="seccion-apps" className="border-t border-outline/10 pt-1">
-      <View className="min-h-[44px] flex-row items-center pl-4 pr-2">
-        <Pressable testID="plegar-apps" onPress={props.onToggle} className="min-h-[44px] flex-1 justify-center">
-          <Text className="text-[12px] font-bold uppercase tracking-widest text-on-surface-variant">Apps</Text>
+    <View testID="seccion-apps" className={SECTION_CLASS}>
+      <View className={SECTION_HEADER_CLASS}>
+        <Pressable testID="plegar-apps" onPress={props.onToggle} className="min-h-[40px] flex-1 justify-center">
+          <Text className={SECTION_LABEL_CLASS}>Apps</Text>
         </Pressable>
         <Pressable testID="explorar-apps" onPress={props.onExplore} accessibilityLabel="Explorar apps" hitSlop={8} className="h-9 w-9 items-center justify-center">
-          <LayoutGrid size={17} color={colors['on-surface-variant']} />
+          <LayoutGrid size={19} color={colors.primary} />
         </Pressable>
         <Pressable testID="nuevo-apps" onPress={props.onExplore} accessibilityLabel="Agregar apps" hitSlop={8} className="mr-1 h-9 w-9 items-center justify-center">
-          <Plus size={18} color={colors['on-surface-variant']} />
+          <Plus size={20} color={colors.primary} />
         </Pressable>
         <Pressable onPress={props.onToggle} accessibilityLabel={props.folded ? 'Mostrar las apps' : 'Ocultar las apps'} className="h-9 w-7 items-center justify-center">
           {props.folded ? <ChevronRight size={18} color={colors['on-surface-variant']} /> : <ChevronDown size={18} color={colors['on-surface-variant']} />}
         </Pressable>
       </View>
       {props.folded ? null : (
-        <>
+        <View className={CARD_CLASS}>
           {props.chats.map((chat) => props.renderChat(chat, all.find((app) => app.appId === chat.appId)))}
           {withoutChat.map((app) => (
             <InstalledAppRow key={app.appId} app={app} open={Boolean(props.openChatId) && apps.openedChats[app.appId] === props.openChatId} onOpen={() => apps.message(app)} />
@@ -51,7 +52,7 @@ export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; fold
               <Text className="text-[15px] text-on-surface-variant">Agregar apps</Text>
             </Pressable>
           ) : null}
-        </>
+        </View>
       )}
     </View>
   );

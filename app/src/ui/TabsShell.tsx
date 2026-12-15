@@ -51,14 +51,11 @@ import { usePendientesDeAgenda } from '../agenda/usePendientesDeAgenda';
 import { useIsFocused } from '@react-navigation/native';
 import { listCovered } from './rutas';
 import { decidirAtras } from './botonAtras';
-import { aplicarAcuseALista, debeRecargarAlConectar, nombreDeContacto, type AcuseEnVivo } from '@lilachat/shared';
+import { aplicarAcuseALista, debeRecargarAlConectar, nombreDeContacto, unreadChatCount, type AcuseEnVivo } from '@lilachat/shared';
 import { agendaPorTelefono } from '../contacts/agendaEnMemoria';
 import { useColores } from './tema';
 import { buscarChat } from './buscarChat';
-import { Avatar } from './Avatar';
-
-/** Tu avatar en la cabecera (dp): 36 de dibujo dentro de 44 de toque. */
-const AVATAR_PROPIO = 36;
+import { ChatsLargeTitle, ListScrollContext, NewChatRoundButton, OwnAvatarButton, useCompactHeader } from './ChatsHeader';
 
 /**
  * El contenedor de las pestañas: header y barra inferior viven ACÁ y las
@@ -135,6 +132,10 @@ export function TabsShell({
   }, [onOpenChat]);
   const espacios = useSpacesUi({ jwt: credential.jwt, myUserId: credential.userId, me: { name: perfilPropio.name?.trim() || 'Tú', phone: credential.phone }, personalUnread: chats.filter((chat) => chat.unread > 0).length, personalChats: chatsLoaded ? chats.length : null, onOpenChat: openFromSpace });
   const inSpace = Boolean(espacios.current);
+  const header = useCompactHeader(espacios.current?.id ?? 'personal');
+  const listUnread = espacios.current ? (espacios.current.prospects ? null : espacios.unread) : unreadChatCount(chats);
+  const ownAvatar = <OwnAvatarButton name={perfilPropio.name?.trim() ?? ''} photo={perfilPropio.avatarUrl} onPress={() => setTab('ajustes')} />;
+  const [createHidden, setCreateHidden] = useState(false);
   /**
    * The title's «elsewhere» counter stays live (José, 22/10): a message from someone else in a
    * personal chat I am not reading counts it; one in a chat of a space reads the spaces again.
@@ -191,6 +192,8 @@ export function TabsShell({
   const updateUsage = useMemo(() => (espacios.inSpaces === null ? null : { spaces: espacios.inSpaces, personal: !espacios.inSpaces || chats.length > 0 }), [espacios.inSpaces, chats.length]);
   const actualizaciones = useActualizacionesDeLaApp(updateUsage);
   const [newChat, setNewChat] = useState(false);
+  // The personal list's «new chat»: round beside the bar, or under the rail's tabs; hidden while selecting or in Deudas.
+  const newChatButton = tab === 'chats' && !inSpace && !createHidden ? <NewChatRoundButton small={amplia} onPress={() => setNewChat(true)} /> : null;
 
   /**
    * El botón ATRÁS de Android: cierra lo que esté abierto encima, si no vuelve a
@@ -389,51 +392,17 @@ export function TabsShell({
 
   return (
     <View className="flex-1 bg-background" style={{ paddingLeft: insets.left, paddingRight: insets.right }}>
-      <AppHeader tab={tab} chatsTitle={espacios.title}>
+      <AppHeader tab={tab} chatsTitle={espacios.title} compact={header.compact}>
         {tab === 'chats' ? (
           <>
             {espacios.current?.prospects ? <DaliKnowledgeButton spaceId={espacios.current.id} /> : null}
             {espacios.current ? null : <ChatListMenu jwt={credential.jwt} onOpenDebt={(debt) => openNewChat(chatOfDebt(debt, credential.userId))} />}
-            {/* La cámara apagada que había acá se fue (FL3): un botón que no
-                hace nada enseña que la app no responde. La cámara vive en la
-                píldora de cada chat. */}
-            {/* La lupa de la cabecera se fue: el buscador vive AHORA en la
-                lista, siempre visible. Dejar además un ícono apagado al lado de
-                un buscador que funciona es enseñar que hay botones que no
-                responden. */}
+            {espacios.titleActions}
+            {/* No camera and no magnifier up here (FL3): the search lives in the list, always visible. */}
           </>
         ) : null}
-        {/**
-         * El avatar LLEVA A AJUSTES; no cierra la sesión.
-         *
-         * Hasta el 27/08/2026 este círculo hacía `onLogout` directo. José: «hay
-         * un círculo con un número, no me dice qué es ni para qué sirve». Tenía
-         * más razón de la que sabía — era un botón sin etiqueta que **cerraba la
-         * sesión de un toque y sin preguntar**, y el número era el primer dígito
-         * de su teléfono porque no tiene nombre puesto.
-         *
-         * Cerrar sesión ya vive en Ajustes, escrito y en su sección. Dos formas
-         * de hacer lo mismo, una de ellas muda, no es una comodidad: es una
-         * trampa.
-         */}
-        {/* En Ajustes no va: llevaría a la pantalla donde ya estás. */}
-        {tab === 'ajustes' ? null : (
-          <Pressable
-            testID="btn-perfil"
-            accessibilityLabel="Tu perfil y ajustes"
-            onPress={() => setTab('ajustes')}
-            className="ml-1 h-11 w-11 items-center justify-center"
-          >
-            {/* Sin nombre va el ícono y no la inicial del teléfono: un «9» suelto
-                no significa nada para nadie. */}
-            <Avatar
-              testID="saludo-usuario"
-              nombre={perfilPropio.name?.trim() ?? ''}
-              foto={perfilPropio.avatarUrl}
-              tamano={AVATAR_PROPIO}
-            />
-          </Pressable>
-        )}
+        {/* In Ajustes it would lead where you are; on the rail it sits at its foot (One UI, 15/12). */}
+        {tab === 'ajustes' || amplia ? null : ownAvatar}
       </AppHeader>
 
       {/* Las pestañas quedan MONTADAS después de la primera visita y solo se
@@ -441,7 +410,7 @@ export function TabsShell({
           cambio. Al crear algo, la lista vuelve a pedir por la prop `recarga`,
           sin remontarse ni volver al esqueleto. */}
       <View className={amplia ? 'flex-1 flex-row' : 'flex-1'}>
-      {amplia ? <BottomNav vertical active={tab} onChange={onTab} cuentas={cuentasDeLaBarra} inSpace={inSpace} /> : null}
+      {amplia ? <BottomNav vertical active={tab} onChange={onTab} cuentas={cuentasDeLaBarra} inSpace={inSpace} trailing={newChatButton} footer={tab === 'ajustes' ? null : ownAvatar} /> : null}
       <View className="flex-1">
         {visitadas.has('chats') ? (
           <View style={[panel('chats'), dosPaneles ? { flexDirection: 'row' } : centrado]}>
@@ -457,9 +426,12 @@ export function TabsShell({
             onAbrirTienda={actualizaciones.abrirTienda}
             onDescartar={actualizaciones.descartarAviso}
           />
+          {/* «Chats» and «N sin leer» (One UI, 15/12): above the birthday banner, folded once the list scrolls. */}
+          {header.compact ? null : <ChatsLargeTitle unread={listUnread} />}
           {/* José, 14/11: the people invited by email never wrote their birthday. */}
           <BirthdayReminderBanner credential={credential} />
           <ErrorBoundary pantalla="lista">
+          <ListScrollContext.Provider value={header.onListScroll}>
           {espacios.current?.prospects ? (
             <CoverableDaliSpace key={espacios.current.id} covered={listCovered({ chatOpen: chatAbierto !== null, focused: enFoco, twoPanes: dosPaneles })} space={espacios.current} jwt={credential.jwt} myUserId={credential.userId} active={tab === 'chats'} openChatId={chatAbierto} onOpenChat={onOpenChat} />
           ) : espacios.current ? (
@@ -469,9 +441,11 @@ export function TabsShell({
             credential={credential}
             chatAbierto={chatAbierto}
             onOpenChat={onOpenChat}
-            onNewChat={() => setNewChat(true)}
+            onCreateHidden={setCreateHidden}
+            onScrollY={header.onListScroll}
           />
           )}
+          </ListScrollContext.Provider>
           </ErrorBoundary>
           </View>
           {dosPaneles ? <View className="flex-1">{tab === 'chats' && panelDeChat ? panelDeChat : <SinChatElegido />}</View> : null}
@@ -529,7 +503,7 @@ export function TabsShell({
       </View>
       </View>
 
-      {amplia ? null : <BottomNav active={tab} onChange={onTab} cuentas={cuentasDeLaBarra} inSpace={inSpace} />}
+      {amplia ? null : <BottomNav active={tab} onChange={onTab} cuentas={cuentasDeLaBarra} inSpace={inSpace} trailing={newChatButton} />}
 
       {/* El lápiz de la lista, que no hacía nada. */}
       {espacios.layer}

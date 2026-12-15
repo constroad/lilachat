@@ -43,8 +43,16 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   - Chat al lado de la lista en tablet: `ui/PanelDeChat.tsx`.
   - Márgenes del sistema: `ui/margenes.ts`, `ui/useMargenes.ts`.
 - **Navegación:** `ui/TabsShell.tsx`, `ui/BottomNav.tsx`, `ui/bottomTabs.ts`.
-  Personal: Chats · Pendientes · Encuestas · Ajustes. En un espacio: Chats · Directorio ·
-  Menciones · Ajustes. Nunca cinco.
+  Personal: Chats · Pendientes · Encuestas. En un espacio: Chats · Directorio · Menciones.
+  Desde el 15/12 (rediseño One UI, lote 1, prototipo `out_o9/v5`): **Ajustes salió de la
+  barra** y lo abre solo el avatar de arriba a la derecha (`OwnAvatarButton` en
+  `ui/ChatsHeader.tsx`); la pestaña `ajustes` sigue existiendo y sobrevive al cambiar de
+  espacio. La barra es una cápsula flotante de 62 dp sobre el fondo, con la pestaña
+  activa en una píldora `bg-primary/10`; vive en su propia franja (no tapa las
+  pantallas). El lápiz de la lista personal es el botón redondo de 62 dp junto a la barra
+  (`NewChatRoundButton`; se esconde al seleccionar o en Deudas). No hay Llamadas: el APK
+  no tiene pantalla de historial. Girado o en tablet, el riel lleva las mismas pestañas
+  y al pie el lápiz (48 dp) y el avatar.
 - **Capas en la misma ventana** (plan de fluidez F1): `ui/overlay/*`, `ui/Sheet.tsx`
   con arrastre para cerrar. `ui/Modal.tsx` usa el host más cercano.
 - **Almacenamiento** (`settings/storage/StorageScreen.tsx`, `StorageFilesScreen.tsx`,
@@ -69,9 +77,26 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   - Ancho de la lista arrastrable (280–560 px, 380 por defecto); la conversación nunca
     baja de 420 px. La lista se pliega.
 - **Riel** (`web/src/rail/AppRail.tsx`): Chats, Llamadas, Pendientes, Destacados, los
-  espacios, Medios, Ajustes y el avatar. Como WhatsApp Web.
-- **Teléfono** (`rail/MobileNav.tsx`, `mobileTabs.ts`): bajo 900 px no hay riel; barra
-  de abajo como la del APK (06/11).
+  espacios, Medios, Ajustes y el avatar. Como WhatsApp Web. Desde 900 px el escritorio
+  no imita One UI: el riel y la cabecera de la lista siguen como estaban (15/12).
+- **Teléfono** (`rail/MobileNav.tsx`, `mobileTabs.ts`, `rail/ListColumn.tsx`): bajo 900 px
+  no hay riel. Desde el 15/12 (rediseño One UI, lote 1, prototipo `out_o9/v5`) la barra
+  flota sobre la lista: cápsula traslúcida con desenfoque (14 px a los lados, 18 px +
+  zona segura abajo, 62 px de alto), la pestaña activa en una píldora teñida del acento.
+  Pestañas: personal Chats · Llamadas · Pendientes · Encuestas; en un espacio Chats ·
+  Llamadas · Directorio · Menciones (cuatro como máximo). Llamadas abre el historial del
+  riel (`CallsHistory`). **Ajustes salió de la barra**: lo abre el avatar de arriba a la
+  derecha de la lista, y en el teléfono el panel se abre arriba a la derecha, bajo el
+  avatar. El lápiz de la lista personal es el botón redondo de 62 px junto a la barra
+  (en un espacio no hay). Las listas se rellenan abajo para que la barra no tape la
+  última fila; la columna de Dali reserva ese alto (`reserveBar`). El aviso del pie
+  sube sobre la barra.
+- **Cabecera de la lista en el teléfono** (15/12, `chat/phoneList/`): la marca y un
+  «Chats» de 32 px con «N sin leer» se desplazan con la lista; al salir aparece una barra
+  compacta con «Chats». Personal: logo de Lilachat + «Lilachat» + flecha (abre el
+  selector de espacios; nunca «Personal»); a la derecha el ⋮ de siempre (`ChatListMenu.tsx`)
+  y el avatar. Un espacio: ver `plataforma-espacios-y-canales.md`. Sin el botón de tema
+  (está en Ajustes › Apariencia) ni el lápiz (pasó a la barra).
 - **Shell móvil** (solo con `pointer: coarse`, 05/11):
   - `pwa/visualViewport.ts`: `--app-height` y `data-keyboard` para el teclado de Safari.
   - `viewport-fit=cover` y safe areas; campos a 16 px (Safari no hace zoom).
@@ -104,7 +129,7 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
 | Ajustes | Pantalla completa por grupos | Panel flotante, más corto |
 | Ajustes que solo tiene el APK | Perfil, vinculados, conexión permanente, respaldo, respuesta automática, diagnóstico, buscar actualizaciones | — |
 | Ajustes que solo tiene la web | — | Instalar, activar avisos del navegador |
-| Ancho | Riel solo girado o en tablet | Riel desde 900 px; barra abajo en el teléfono |
+| Ancho | Riel solo girado o en tablet | Riel desde 900 px; barra flotante en el teléfono (15/12) |
 | Dos paneles | Tablet con ancho | Desde 900 px |
 | Modo claro «opción A» | **No verificado** en el APK (el commit es solo web) | Sí |
 | Almacenamiento | Teléfono + reporte del server | Solo la cuota del navegador |
@@ -124,6 +149,11 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
 - **13/11** · Las iniciales de Personal usan la tinta del riel en modo claro.
 - **17/11** · La ficha de miembro web ya no se desborda a 390 px.
 - **19/11** · «Borrar mi cuenta» al final de Ajustes en el APK y en la web (Google Play).
+- **15/12** · APK con el rediseño One UI (lote 1): barra flotante sin Ajustes, lápiz
+  redondo al lado, avatar que abre Ajustes (al pie del riel si está girado).
+- **15/12** · Web del teléfono con el rediseño One UI (lote 1): barra flotante con
+  Llamadas y sin Ajustes, botón redondo de nuevo chat, cabecera con el espacio arriba a
+  la izquierda y el avatar que abre Ajustes. El escritorio conserva su riel.
 
 ## 5. Diseños de Stitch
 
@@ -160,8 +190,13 @@ de Portal (PLANES §3.5).
 `botonAtras.test.ts`, `screenHold.test.ts`, `avatarMotor.test.ts`,
 `app/src/settings/storage/localBuckets.test.ts`.
 
+**Unit (APK, 15/12):** `app/src/ui/bottomTabs.test.ts` (sin Ajustes en la barra),
+`app/src/ui/compactHeader.test.ts` (plegado de «Chats» y «N sin leer»),
+`shared/src/channelTone.test.ts`.
+
 **Unit (web):** `web/src/layout.test.ts`, `web/src/rail/AppRail.test.tsx`,
-`MobileNav.test.tsx`, `mobileTabs.test.ts`, `web/src/ui/tema.test.ts`, `chatFont.test.ts`,
+`MobileNav.test.tsx`, `mobileTabs.test.ts`, `chat/phoneList/phoneListLayout.test.ts`,
+`chat/ChatListPhone.test.tsx`, `spaces/SpaceChatListPhone.test.tsx` (15/12), `web/src/ui/tema.test.ts`, `chatFont.test.ts`,
 `useDismiss.test.tsx`, `Overlay.test.tsx`, `web/src/pwa/*.test.ts*` (9: conexión,
 oferta de instalar, toque sostenido, deslizar, evento de instalar, franja,
 `visualViewport`, rutas del SW, iPhone), `web/src/storage/StorageChoice.test.tsx`.

@@ -3,7 +3,7 @@ import { AtSign, BarChart3, ListTodo, MessageCircle, Settings, Users } from 'luc
 import { tabsFor, type Tab } from './bottomTabs';
 import { useMargenes } from './useMargenes';
 import { useColores } from './tema';
-import { Logo } from './Logo';
+import { CompactChatsTitle } from './ChatsHeader';
 
 /**
  * La barra inferior.
@@ -39,6 +39,8 @@ export function BottomNav({
   vertical = false,
   cuentas,
   inSpace = false,
+  trailing,
+  footer,
 }: {
   active: Tab;
   onChange: (tab: Tab) => void;
@@ -46,71 +48,93 @@ export function BottomNav({
   cuentas?: Partial<Record<Tab, number>>;
   /** Riel a la izquierda (FL10): girado o en tablet, la altura no alcanza para la barra abajo. */
   vertical?: boolean;
-  /** In a company space the bar is Chats · Directorio · Menciones · Ajustes (design `e-07`). */
+  /** In a company space the bar is Chats · Directorio · Menciones (design `e-07`). */
   inSpace?: boolean;
+  /** The round button beside the floating bar (the list's «new chat», prototype `.round`). */
+  trailing?: React.ReactNode;
+  /** At the foot of the rail: the avatar that opens Ajustes (One UI, José 15/12). */
+  footer?: React.ReactNode;
 }) {
-  const colores = useColores();
   const margenes = useMargenes();
+  const tabs = tabsFor(inSpace).map((key) => <TabButton key={key} tab={key} selected={key === active} vertical={vertical} count={cuentas?.[key]} onPress={() => onChange(key)} />);
+  if (vertical) {
+    return (
+      <View testID="riel-de-pestanas" className="w-20 border-r border-outline/10 bg-surface pt-3" style={{ paddingBottom: margenes.pie + RAIL_FOOT_GAP }}>
+        <View className="flex-1 gap-1">{tabs}</View>
+        {/* At the foot, kept apart from the tabs: turned, the rail is short and they would overlap. */}
+        <View className="items-center gap-3">
+          {trailing}
+          {footer}
+        </View>
+      </View>
+    );
+  }
+  // One UI (José 15/12): a floating rounded bar over the background, the active tab in a tinted pill.
+  // It sits in its own strip and does not cover the screens: none of them has to make room for it.
   return (
-    <View
-      testID={vertical ? 'riel-de-pestanas' : 'barra-de-pestanas'}
-      className={vertical ? 'w-20 gap-1 border-r border-outline/10 bg-surface pt-3' : 'flex-row border-t border-outline/10 bg-surface pt-2'}
-      style={{ paddingBottom: margenes.pie }}
-    >
-      {tabsFor(inSpace).map((key) => {
-        const { label, Icon } = TAB_INFO[key];
-        const selected = key === active;
-        return (
-          <Pressable
-            key={key}
-            testID={`tab-${key}`}
-            onPress={() => onChange(key)}
-            android_ripple={{ color: colores.outline, borderless: true }}
-            className={vertical ? 'min-h-[64px] items-center justify-center gap-0.5' : 'min-h-[44px] flex-1 items-center justify-center gap-0.5'}
-          >
-            <View>
-              <Icon size={20} color={selected ? colores.primary : colores.outline} />
-              {cuentas?.[key] ? (
-                <View
-                  testID={`contador-${key}`}
-                  className="absolute -right-3 -top-1.5 h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-surface bg-primary px-1"
-                >
-                  <Text className="text-[10px] font-bold text-on-primary" allowFontScaling={false}>
-                    {cuentas[key]! > TOPE_DEL_CONTADOR ? `${TOPE_DEL_CONTADOR}+` : cuentas[key]}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <Text
-              className={`text-[10px] ${
-                selected ? 'font-semibold text-primary' : 'text-on-surface-variant'
-              }`}
-            >
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
+    <View className="flex-row items-center gap-2.5 bg-background px-3.5 pt-2" style={{ paddingBottom: margenes.pie + FLOATING_BAR_GAP }}>
+      <View testID="barra-de-pestanas" className="h-[62px] flex-1 flex-row items-center justify-around rounded-full border border-outline/10 bg-surface px-1.5 shadow-lg">
+        {tabs}
+      </View>
+      {trailing}
     </View>
   );
 }
 
+/** Gap under the floating bar and at the foot of the rail (dp). */
+const FLOATING_BAR_GAP = 10;
+const RAIL_FOOT_GAP = 8;
+
+function TabButton(props: { tab: Tab; selected: boolean; vertical: boolean; count?: number; onPress: () => void }) {
+  const colores = useColores();
+  const { label, Icon } = TAB_INFO[props.tab];
+  const { selected, count } = props;
+  return (
+    <Pressable
+      testID={`tab-${props.tab}`}
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      onPress={props.onPress}
+      android_ripple={{ color: colores.outline, borderless: true }}
+      className={`items-center justify-center gap-0.5 rounded-full ${props.vertical ? 'mx-2 min-h-[54px]' : 'h-[50px] w-[84px]'} ${selected ? 'bg-primary/10' : ''}`}
+    >
+      <View>
+        <Icon size={20} color={selected ? colores.primary : colores['on-surface-variant']} />
+        {count ? (
+          <View
+            testID={`contador-${props.tab}`}
+            className="absolute -right-3 -top-1.5 h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-surface bg-primary px-1"
+          >
+            <Text className="text-[10px] font-bold text-on-primary" allowFontScaling={false}>
+              {count > TOPE_DEL_CONTADOR ? `${TOPE_DEL_CONTADOR}+` : count}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      <Text className={`text-[11px] font-bold ${selected ? 'text-primary' : 'text-on-surface-variant'}`}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /**
- * La cabecera que comparten las pantallas de pestaña. En Chats, la marca como
- * FL6; en las demás, el nombre de la pestaña (auditoría §48: las cuatro decían
- * «Lilachat» y nada ubicaba dónde estabas). Sin línea abajo: el diseño no la tiene.
+ * The header the tab screens share. In Chats, the space switcher top left (One
+ * UI, José 15/12); once the list scrolls, the folded bar says «Chats». In the
+ * others, the tab's name (audit §48: all four said «Lilachat» and nothing told
+ * you where you were).
  */
-export function AppHeader({ tab, children, chatsTitle }: { tab: Tab; children?: React.ReactNode; /** The Chats title with its space switcher (E1), instead of the bare logo. */ chatsTitle?: React.ReactNode }) {
+export function AppHeader({ tab, children, chatsTitle, compact = false }: {
+  tab: Tab;
+  children?: React.ReactNode;
+  /** The space switcher (E1), top left. */
+  chatsTitle?: React.ReactNode;
+  /** The list scrolled past «Chats»: the bar says it instead of the switcher. */
+  compact?: boolean;
+}) {
   const margenes = useMargenes();
   return (
-    <View className="min-h-[56px] flex-row items-center gap-2 bg-background px-4 pb-2" style={{ paddingTop: margenes.cabecera }}>
-      {tab === 'chats' && chatsTitle ? (
-        chatsTitle
-      ) : tab === 'chats' ? (
-        <>
-          <Logo tamano={32} />
-          <Text className="flex-1 text-[22px] font-bold text-primary">Lilachat</Text>
-        </>
+    <View className="min-h-[56px] flex-row items-center gap-1 bg-background pb-2 pl-4 pr-2" style={{ paddingTop: margenes.cabecera }}>
+      {tab === 'chats' ? (
+        compact ? <CompactChatsTitle /> : chatsTitle
       ) : (
         <Text testID="titulo-pestana" accessibilityRole="header" className="flex-1 text-[22px] font-bold text-on-surface">
           {TAB_INFO[tab].label}

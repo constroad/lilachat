@@ -17,6 +17,7 @@ import { useSocketTurn } from '../../socketTurn';
  * not only to a channel): the actions of every installed app, without entering a
  * channel, like Slack's global shortcuts. What is registered lands in the
  * channel the admin picked for its topic; the answer only I see shows here.
+ * A plain header icon, like its neighbours (One UI redesign, José 15/12).
  */
 export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceName: string }) {
   const { jwt, spaceId } = props;
@@ -68,8 +69,8 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
   const run = (row: ShortcutRow) => void (runVisitShortcut(row, { jwt, spaceId }, answers.track) ?? answers.runAction(row));
   return (
     <>
-      <button type="button" data-testid="btn-acciones-espacio" aria-label="Acciones rápidas" title="Acciones rápidas" onClick={show} className="grid h-9 w-9 place-items-center rounded-full bg-warning/10 text-warning hover:bg-warning/20">
-        <Zap size={18} fill="currentColor" />
+      <button type="button" data-testid="btn-acciones-espacio" aria-label="Acciones rápidas" title="Acciones rápidas" onClick={show} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+        <Zap size={18} />
       </button>
       {open ? (
         <Overlay title="Acciones rápidas" onClose={() => setOpen(false)} footer={<p className="text-center text-[12px] text-on-surface-variant">También con <kbd className="rounded border border-outline/25 px-1">/</kbd> en cualquier canal</p>}>

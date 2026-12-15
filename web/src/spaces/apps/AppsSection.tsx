@@ -9,7 +9,7 @@ import type { SpaceApps } from './useSpaceApps';
  * as compact as the direct messages, plus the installed apps not talked to
  * yet. «Explorar apps» and «+» open the directory.
  */
-export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; folded: boolean; onToggle: () => void; selectedChatId: string | null; onOpenChat: (chat: ChatSummary) => void }) {
+export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; folded: boolean; onToggle: () => void; selectedChatId: string | null; onOpenChat: (chat: ChatSummary) => void; /** Its rows in a card (the phone list, José 15/12). */ cardClass?: string }) {
   const installed = (props.apps.directory?.apps ?? []).filter((app) => app.installation);
   const appOf = (appId?: string) => installed.find((app) => app.appId === appId) ?? props.apps.directory?.apps.find((app) => app.appId === appId);
   const withoutChat = installedWithoutChat(installed, props.chats);
@@ -39,10 +39,10 @@ export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; fold
         <button type="button" data-testid="nuevo-apps" aria-label="Agregar apps" title="Agregar apps" onClick={() => props.apps.openDirectory()} className="grid h-8 w-8 place-items-center rounded-full text-on-surface-variant hover:bg-background"><Plus size={16} /></button>
       </div>
       {props.folded ? null : (
-        <>
+        <div className={props.cardClass}>
           {props.chats.map((chat) => row(chat.id, appOf(chat.appId), chat.name ?? 'App', () => props.onOpenChat(chat), chat))}
           {withoutChat.map((app) => row(app.appId, app, app.name, () => props.apps.message(app)))}
-        </>
+        </div>
       )}
     </section>
   );

@@ -13,14 +13,13 @@ export function FilaDeArchivados(props: { sinLeer: number; onAbrir: () => void }
       testID="fila-archivados"
       onPress={props.onAbrir}
       android_ripple={{ color: colores.outline }}
-      className="min-h-[56px] flex-row items-center gap-3 px-4"
+      // One UI (15/12): its own small card above the chats' card.
+      className="mx-3 mb-3 min-h-[48px] flex-row items-center gap-3 overflow-hidden rounded-[26px] bg-surface px-4"
     >
-      <View className="w-[52px] items-center">
-        <Archive size={20} color={colores['on-surface-variant']} />
-      </View>
-      <Text className="flex-1 text-base font-semibold text-on-surface">Archivados</Text>
+      <Archive size={20} color={colores['on-surface']} />
+      <Text className="flex-1 text-[15px] font-bold text-on-surface">Archivados</Text>
       {props.sinLeer > 0 ? (
-        <Text testID="archivados-sin-leer" className="text-[12px] font-semibold text-primary">
+        <Text testID="archivados-sin-leer" className="text-[13px] font-bold text-primary">
           {props.sinLeer}
         </Text>
       ) : null}

@@ -3,8 +3,10 @@
  * el diseño FL6 de Stitch: dos iniciales sobre un tono por persona. Un número
  * de teléfono no tiene iniciales: va el ícono de persona, como WhatsApp.
  */
-export const TONOS_DE_AVATAR = ['avatar-1', 'avatar-2', 'avatar-3', 'avatar-4', 'avatar-5'] as const;
-export type TonoDeAvatar = (typeof TONOS_DE_AVATAR)[number];
+import { AVATAR_TONES, avatarToneOf, type AvatarTone } from '@lilachat/shared';
+
+export const TONOS_DE_AVATAR = AVATAR_TONES;
+export type TonoDeAvatar = AvatarTone;
 
 const primeraLetra = (palabra: string): string => [...palabra].find((caracter) => /\p{L}/u.test(caracter)) ?? '';
 
@@ -18,8 +20,5 @@ export function inicialesDe(nombre: string): string | null {
   return (primeraLetra(palabras[0]!) + primeraLetra(palabras[1]!)).toUpperCase();
 }
 
-export function tonoDeAvatar(clave: string): TonoDeAvatar {
-  let suma = 0;
-  for (const caracter of clave) suma = (suma * 31 + caracter.charCodeAt(0)) >>> 0;
-  return TONOS_DE_AVATAR[suma % TONOS_DE_AVATAR.length]!;
-}
+/** The hash lives in shared since 15/12: channels take their tone from it too. */
+export const tonoDeAvatar = (clave: string): TonoDeAvatar => avatarToneOf(clave);

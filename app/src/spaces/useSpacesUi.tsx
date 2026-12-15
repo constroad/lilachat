@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SpaceQuickActions } from './apps/SpaceQuickActions';
-import { Linking, Pressable, Text, View } from 'react-native';
-import { ChevronDown } from 'lucide-react-native';
-import { appReturnFromLink, joinCodeFromLink, newlyAddedSpaces, spaceSubtitle, unreadElsewhere, welcomeGate, type ActivityItem, type ActivityType, type ClientChannel, type ClientWorkspace, type ClientWorkspaceMember, type DirectoryApp, type AppDetailTab } from '@lilachat/shared';
+import { Linking } from 'react-native';
+import { appReturnFromLink, joinCodeFromLink, newlyAddedSpaces, unreadChatCount, unreadElsewhere, welcomeGate, type ActivityItem, type ActivityType, type ClientChannel, type ClientWorkspace, type ClientWorkspaceMember, type DirectoryApp, type AppDetailTab } from '@lilachat/shared';
 import type { ChatSummary } from '../api/client';
 import { createChat } from '../contacts/contactsApi';
 import { getSocket } from '../chat/socketClient';
 import { useAlVolver } from '../ui/useAlVolver';
-import { Logo } from '../ui/Logo';
-import { useColores } from '../ui/tema';
+import { SpaceSwitcherButton } from '../ui/ChatsHeader';
 import { setCurrentSpaceId, useCurrentSpaceId, useMySpaces } from './currentSpace';
 import { forgetSpace, membersChanged, prefetchSpace } from './spaceCache';
-import { SpaceLogo, SpaceSwitcherSheet } from './SpaceSwitcherSheet';
+import { SpaceSwitcherSheet } from './SpaceSwitcherSheet';
 import { JoinSpaceScreen } from './JoinSpaceScreen';
 import { CreateSpaceScreen } from './CreateSpaceScreen';
 import { InviteToSpaceScreen } from './InviteToSpaceScreen';
@@ -62,7 +60,6 @@ const ELSEWHERE_RELOAD_MS = 1500;
  */
 export function useSpacesUi(params: { jwt: string; myUserId: string; me: { name: string; phone: string }; personalUnread: number; /** `null` while the personal list loads (the welcome waits for it). */ personalChats: number | null; onOpenChat: (chat: ChatSummary, seq?: number, openThread?: number) => void }) {
   const { jwt, myUserId, onOpenChat } = params;
-  const colors = useColores();
   const currentId = useCurrentSpaceId();
   const { spaces, reload } = useMySpaces(jwt, myUserId);
   // Stable: the switcher asks again on each new `onOpen`, and an inline one asked 4–5 times a second while open (01/11).
@@ -226,28 +223,9 @@ export function useSpacesUi(params: { jwt: string; myUserId: string; me: { name:
   useEffect(() => () => {
     if (reloadTimer.current) clearTimeout(reloadTimer.current);
   }, []);
-  const title: ReactNode = (
-    <>
-    <Pressable testID="titulo-espacio" accessibilityLabel="Cambiar de espacio" onPress={() => setSheet('switcher')} className="min-h-[44px] flex-1 flex-row items-center gap-2.5">
-      {current ? <SpaceLogo space={current} size={36} /> : <Logo tamano={32} />}
-      <View className="min-w-0 flex-shrink">
-        {/* A long name shrinks with «…»: «Constructora Andes» ran under the ⚡ (29/10). */}
-        <View className="min-w-0 flex-row items-center gap-1">
-          <Text numberOfLines={1} className={`flex-shrink text-[22px] font-bold ${current ? 'text-on-surface' : 'text-primary'}`}>{current ? current.name : 'Lilachat'}</Text>
-          <ChevronDown size={18} color={colors['on-surface-variant']} />
-          {elsewhere > 0 ? (
-            <View testID="badge-otros-espacios" accessibilityLabel={`${elsewhere} ${elsewhere === 1 ? 'chat' : 'chats'} con algo nuevo en otro espacio`} className="ml-0.5 h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5">
-              <Text className="text-[11px] font-bold text-on-primary">{elsewhere > 99 ? '99+' : elsewhere}</Text>
-            </View>
-          ) : null}
-        </View>
-        {current ? <Text className="-mt-0.5 text-[12px] text-on-surface-variant">{spaceSubtitle(current, { membersFirst: true })}</Text> : null}
-      </View>
-    </Pressable>
-    {/* The space's ⚡ (design e-30): the apps' actions without entering a channel. */}
-    {current ? <SpaceQuickActions jwt={jwt} spaceId={current.id} spaceName={current.name} myName={params.me?.name ?? undefined} /> : null}
-    </>
-  );
+  const title: ReactNode = <SpaceSwitcherButton space={current ?? null} elsewhere={elsewhere} onPress={() => setSheet('switcher')} />;
+  /** The space's ⚡ (design e-30): the apps' actions without entering a channel. It stays in the folded bar too. */
+  const titleActions: ReactNode = current ? <SpaceQuickActions jwt={jwt} spaceId={current.id} spaceName={current.name} myName={params.me?.name ?? undefined} /> : null;
 
   const commonChannels = profile?.userId ? listChats.filter((chat) => chat.channel && chat.memberIds.includes(profile.userId!)).map((chat) => chat.name ?? '') : [];
   const layer: ReactNode = (
@@ -299,6 +277,9 @@ export function useSpacesUi(params: { jwt: string; myUserId: string; me: { name:
     /** Am I in any company space? `null` while it loads (who an update is for, José 24/10). */
     inSpaces: spaces === null ? null : spaces.some((space) => space.status === 'active'),
     title,
+    titleActions,
+    /** The «N sin leer» under «Chats» in a space: what its list last showed. */
+    unread: unreadChatCount(listChats),
     layer,
     directoryTab,
     mentionsTab,

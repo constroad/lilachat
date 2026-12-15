@@ -50,6 +50,10 @@ export const debtChatsOf = (chats: readonly { id: string; debtId?: string }[]): 
 const estaSinLeer = (chat: ChatFiltrable): boolean => chat.sinLeer > 0 || chat.marcadoNoLeido === true;
 
 /** The chats as the server lists them: «Leer todo» only shows with something to read. */
+/** How many chats wait to be read: the «N sin leer» under the Chats title (One UI, 15/12). */
+export const unreadChatCount = (chats: readonly { unread: number; markedUnread?: boolean | undefined }[] | null | undefined): number =>
+  (chats ?? []).filter((chat) => chat.unread > 0 || chat.markedUnread === true).length;
+
 export const anyChatUnread = (chats: readonly { unread: number; markedUnread?: boolean | undefined }[]): boolean =>
   chats.some((chat) => chat.unread > 0 || chat.markedUnread === true);
 

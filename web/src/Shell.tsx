@@ -10,7 +10,6 @@ import { Bell, BellOff, LogOut, WifiOff, X } from 'lucide-react';
 import { useDismiss } from './ui/useDismiss';
 import { useSinConexion } from './pwa/conexion';
 import { InstallRow } from './pwa/IphoneInstallGuide';
-import { PullToRefresh } from './pwa/pullToRefresh';
 import { SpacePhoneLinks } from './spaces/SpacePhoneLinks';
 import { SuperadminSettings } from './spaces/SuperadminSettings';
 import type { Credential } from './api';
@@ -48,6 +47,7 @@ import { chatNameWithAgenda } from './contacts/phoneAgenda';
 import { useAgendaRelay } from './contacts/useAgendaRelay';
 import { AppRail } from './rail/AppRail';
 import { MobileNav } from './rail/MobileNav';
+import { ListColumn } from './rail/ListColumn';
 import { activeMobileTab, type MobileTab } from './rail/mobileTabs';
 import { MediaDialog } from './media/MediaDialog';
 import { SpaceChatList } from './spaces/SpaceChatList';
@@ -271,10 +271,11 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   const panel = resolveVisiblePanel({ width, selectedChatId: selectedId });
   const elsewhere = unreadElsewhere({ spaces: espacios.spaces, currentId: espacios.current?.id ?? null, personalUnread: chatsSinLeer(chats) });
   const listLayout = useListLayout(width);
-  /** The phone's bar (the APK's tabs, José 06/11): each tab opens what the rail opened, Chats closes it. */
+  /** The phone's floating bar (José 15/12): each tab opens what the rail opened, Chats closes it; Ajustes is my avatar's. */
   const pickMobileTab = (tab: MobileTab) => {
-    setAviso(tab === 'ajustes' ? 'ajustes' : '');
-    if (tab === 'chats' || tab === 'ajustes') return setCreando(null);
+    setAviso('');
+    if (tab === 'chats') return setCreando(null);
+    if (tab === 'calls') return setCreando({ tipo: 'llamadas' });
     if (tab === 'agenda') return setCreando({ tipo: 'agenda' });
     if (tab === 'encuestas') return setCreando({ tipo: 'agenda', pestana: 'encuestas' });
     setCreando(null);
@@ -362,7 +363,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       {daliDesk ? daliSpace(false) : panel === 'conversation' ? null : panel === 'both' && listLayout.collapsed ? (
         <ChatRail chats={espacios.current ? (spaceChatsShown ?? []) : chats} selectedChatId={selectedId} onSelect={(chat) => abrirChat(chat.id)} onExpand={() => listLayout.setCollapsed(false)} />
       ) : (
-        <ListColumn phone={panel === 'list'} nav={panel === 'list' ? <MobileNav inSpace={Boolean(espacios.current)} active={activeMobileTab({ settingsOpen: aviso === 'ajustes', overlay: creando?.tipo === 'agenda' ? (creando.pestana ?? 'agenda') : espacios.overlay })} counts={{ mentions: espacios.activity?.mentions ?? 0 }} onPick={pickMobileTab} /> : null}>
+        <ListColumn phone={panel === 'list'} reserveBar={Boolean(dali)} nav={panel === 'list' ? <MobileNav inSpace={Boolean(espacios.current)} active={activeMobileTab({ creating: creando, spaceOverlay: espacios.overlay })} counts={{ mentions: espacios.activity?.mentions ?? 0 }} onPick={pickMobileTab} onCompose={espacios.current ? undefined : () => setCreando({ tipo: 'chat', kind: 'direct' })} /> : null}>
         {dali ? daliSpace(true) : espacios.current ? (
           <SpaceChatList
             space={espacios.current}
@@ -383,7 +384,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
             onActivity={espacios.openActivity}
             width={panel === 'both' ? listLayout.width : undefined}
             onCollapse={panel === 'both' ? () => listLayout.setCollapsed(true) : undefined}
-            phone={panel === 'list'} elsewhere={elsewhere} onProfile={() => setAviso(aviso === 'ajustes' ? '' : 'ajustes')}
+            phone={panel === 'list'} elsewhere={elsewhere} onProfile={() => setAviso(aviso === 'ajustes' ? '' : 'ajustes')} onNotice={setAviso}
           />
         ) : (
         <ChatList
@@ -405,6 +406,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
           width={panel === 'both' ? listLayout.width : undefined}
           onCollapse={panel === 'both' ? () => listLayout.setCollapsed(true) : undefined}
           onSpaces={espacios.openSwitcher} phone={panel === 'list'} elsewhere={elsewhere}
+          me={panel === 'list' ? { name: credential.name, phone: credential.phone } : undefined} onProfile={() => setAviso(aviso === 'ajustes' ? '' : 'ajustes')}
         />
         )}
         {panel === 'both' ? <ListResizeHandle width={listLayout.width} onResize={listLayout.setWidth} onReset={listLayout.reset} /> : null}
@@ -474,7 +476,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       {creando?.tipo === 'recordatorio' ? <CrearRecordatorio jwt={credential.jwt} chat={creando.chat} editando={creando.editando} onClose={() => setCreando(null)} onGuardado={() => setCreando(null)} /> : null}
 
       {aviso === 'ajustes' ? <PanelDeAjustes jwt={credential.jwt} userId={credential.userId} onAviso={setAviso} onSalir={logout} onCerrar={() => setAviso('')} spaceLinks={panel === 'list' && espacios.current ? <SpacePhoneLinks space={espacios.current} onOpen={espacios.openWorkspace} onInvite={espacios.openInvite} /> : null} superadmin={superadmin} onEnterIncognito={(spaceId) => { setAviso(''); espacios.enter(spaceId); }} /> : aviso ? (
-        <p data-testid="aviso" role="status" className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-on-surface px-4 py-2 text-sm text-surface">
+        <p data-testid="aviso" role="status" className={`absolute left-1/2 z-20 -translate-x-1/2 ${panel === 'list' ? 'bottom-[calc(96px+env(safe-area-inset-bottom))]' : 'bottom-4'} rounded-lg bg-on-surface px-4 py-2 text-sm text-surface`}>
           {aviso}
         </p>
       ) : null}
@@ -523,7 +525,7 @@ function PanelDeAjustes(props: {
     if (!resultado.ok) onAviso(resultado.message ?? 'No se pudieron activar.');
   };
   return (
-    <div ref={panel} data-testid="panel-ajustes" className="absolute bottom-16 left-4 z-10 max-h-[calc(100dvh-5rem)] w-72 overflow-y-auto rounded-xl border border-outline/15 bg-surface p-2 shadow-lg">
+    <div ref={panel} data-testid="panel-ajustes" className="absolute bottom-16 left-4 z-10 max-h-[calc(100dvh-5rem)] max-[899px]:bottom-auto max-[899px]:left-auto max-[899px]:right-2 max-[899px]:top-14 w-72 overflow-y-auto rounded-xl border border-outline/15 bg-surface p-2 shadow-lg">
       <button type="button" data-testid="cerrar-ajustes" aria-label="Cerrar ajustes" title="Cerrar" onClick={onCerrar} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-on-surface-variant hover:bg-background">
         <X size={16} />
       </button>
@@ -664,15 +666,4 @@ function useListLayout(windowWidth: number) {
   }, []);
   const reset = useCallback(() => setWidth(LIST_DEFAULT_WIDTH), [setWidth]);
   return { width: clampListWidth(width, windowWidth), collapsed, setWidth, setCollapsed, reset };
-}
-
-/** On a phone the list takes the column and the bar sits under it; on a computer the list keeps its place in the row. */
-function ListColumn({ phone, nav, children }: { phone: boolean; nav: ReactNode; children: ReactNode }) {
-  if (!phone) return <>{children}</>;
-  return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1"><PullToRefresh onRefresh={() => window.location.reload()}>{children}</PullToRefresh></div>
-      {nav}
-    </div>
-  );
 }

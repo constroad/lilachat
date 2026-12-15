@@ -14,6 +14,9 @@ const FONDO_DEL_TONO: Record<TonoDeAvatar, string> = {
   'avatar-5': 'bg-avatar-5',
 };
 
+/** The tone classes, for anything else that wears a person's tone (a channel's tile, 15/12). */
+export const AVATAR_TONE_CLASS: Readonly<Record<TonoDeAvatar, string>> = FONDO_DEL_TONO;
+
 /** Las iniciales y el ícono, en proporción al círculo (FL6): 52 dp → 19 / 24. */
 const ESCALA_DE_INICIALES = 0.36;
 const ESCALA_DEL_ICONO = 0.46;

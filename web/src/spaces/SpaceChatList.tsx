@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Archive, AtSign, ChevronDown, ChevronRight, Copy, Hash, Link2, Lock, MessagesSquare, PanelLeftClose, Plus, Search, Settings, UserPlus, type LucideIcon } from 'lucide-react';
+import { Archive, AtSign, ChevronDown, ChevronRight, Copy, Hash, MessagesSquare, PanelLeftClose, Plus, Search, Settings, UserPlus, type LucideIcon } from 'lucide-react';
 import { SharedSectionTitle, ShareInvitesCard } from './SharedChannelsWeb';
-import { clientChatIds, formatChatTimestamp, spaceListReady, spaceSections, splitArchived, splitClients, type ActivityType, type ClientWorkspace, type SpaceSectionKey } from '@lilachat/shared';
+import { anyChatUnread, canManageMembers, clientChatIds, spaceListReady, spaceSections, splitArchived, splitClients, unreadChatCount, type ActivityType, type ClientWorkspace, type SpaceSectionKey } from '@lilachat/shared';
 import { Avatar } from '../ui/Avatar';
 import { ChatRow } from '../chat/FilaDeChat';
 import { copiarTexto } from '../chat/copiarTexto';
 import type { ChatAction } from '../chat/menuDelChat';
 import type { ChatSummary } from '../chat/types';
 import { SpaceTitleMenu, type WorkspaceLink } from './SpaceTitleMenu';
-import { PendingMarker } from '../chat/queue/PendingMarker';
 import { AppsSection } from './apps/AppsSection';
 import { SpaceQuickActions } from './apps/SpaceQuickActions';
 import { InstallStrip } from '../pwa/InstallStrip';
@@ -17,6 +16,10 @@ import type { SpaceApps } from './apps/useSpaceApps';
 import { useSpaceClients } from './clients/useSpaceClients';
 import { ClientsSection } from './clients/ClientsSection';
 import { ArchivedClients } from './clients/ArchivedClients';
+import { ChannelRow } from './ChannelRow';
+import { readAllChats } from '../chat/readAllChats';
+import { PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton, SpaceBrandPicture } from '../chat/phoneList/PhoneListHeader';
+import { PHONE_LIST_CARD } from '../chat/phoneList/phoneListLayout';
 
 export type { WorkspaceLink } from './SpaceTitleMenu';
 
@@ -52,6 +55,8 @@ type Props = {
   /** Chats with something new elsewhere: a phone has no rail to show them. */
   elsewhere?: number;
   onProfile?: () => void;
+  /** Says what failed («Marcar todo como leído»). */
+  onNotice?: (text: string) => void;
 };
 
 /**
@@ -59,7 +64,9 @@ type Props = {
  * `s-03-lista-con-secciones`): the space's name opens the switcher, CANALES as
  * short rows with «Agregar canal», GRUPOS and MENSAJES DIRECTOS as in the
  * personal list, each section folded with its arrow, and the code to copy at
- * the foot. The design's Hilos and Menciones chips come with the mentions tab.
+ * the foot. Hilos and Menciones share one card, with the read-all link
+ * under it (One UI redesign, José 15/12). On a phone the brand row and a big
+ * «Chats» scroll with the list, and the ⚡ and my avatar stay pinned on top.
  */
 export function SpaceChatList(props: Props) {
   const { space, chats } = props;
@@ -92,39 +99,24 @@ export function SpaceChatList(props: Props) {
     if (space.joinCode && (await copiarTexto(space.joinCode))) setCopied(true);
   };
 
-  return (
-    <aside data-testid="panel-espacio" className={`flex h-full w-full min-w-0 flex-col bg-list ${props.width ? 'shrink-0' : 'border-r border-outline/15 md:w-[340px] md:shrink-0 lg:w-[400px]'}`} style={props.width ? { width: props.width } : undefined}>
-      <header className="flex items-center gap-2 px-4 py-3">
-        <SpaceTitleMenu space={space} onOpen={props.onWorkspace} onSwitch={props.onSwitch} phone={props.phone} elsewhere={props.elsewhere} />
-        {props.jwt ? <SpaceQuickActions jwt={props.jwt} spaceId={space.id} spaceName={space.name} /> : null}
-        {props.phone ? (
-          <button type="button" data-testid="btn-perfil" aria-label="Tu perfil y ajustes" onClick={props.onProfile} className="grid h-11 w-11 shrink-0 place-items-center rounded-full"><Avatar name={props.me.name ?? props.me.phone} size={36} /></button>
-        ) : (
-          <button type="button" data-testid="btn-invitar-espacio" aria-label="Invitar personas" title="Invitar personas" onClick={props.onInvite} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
-            <UserPlus size={18} />
-          </button>
-        )}
-        {props.onCollapse ? (
-          <button type="button" aria-label="Plegar la lista" title="Plegar la lista" onClick={props.onCollapse} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
-            <PanelLeftClose size={18} />
-          </button>
-        ) : null}
-      </header>
+  const phone = Boolean(props.phone);
+  const card = phone ? PHONE_LIST_CARD : undefined;
+  const readAll = props.jwt && anyChatUnread(chats ?? []) ? async () => {
+    if (!(await readAllChats(props.jwt ?? '', space.id))) props.onNotice?.('No se pudo marcar todo como leído. Revisa tu conexión.');
+  } : undefined;
+  const quickActions = props.jwt ? <SpaceQuickActions jwt={props.jwt} spaceId={space.id} spaceName={space.name} /> : null;
+  const body = (
+    <>
       {props.jwt ? <InstallStrip jwt={props.jwt} /> : null}
       <BirthdayReminderStrip jwt={props.jwt} userId={props.yo} />
       <div className="px-3 pb-2">
-        <label className="flex items-center gap-2 rounded-full bg-background px-3 py-2">
-          <Search size={16} className="shrink-0 text-on-surface-variant" />
+        <label className={`flex items-center gap-2 rounded-full ${phone ? 'h-11 bg-surface px-4' : 'bg-background px-3 py-2'}`}>
+          <Search size={phone ? 18 : 16} className="shrink-0 text-on-surface-variant" />
           <input data-testid="buscar-en-espacio" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Buscar en ${space.name}`} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant" />
         </label>
       </div>
-      {props.onActivity ? (
-        <div className="flex gap-2 px-3 pb-2">
-          <ActivityChip testId="chip-hilos" Icon={MessagesSquare} label="Hilos" count={props.activity?.threads ?? 0} onClick={() => props.onActivity?.('threads')} />
-          <ActivityChip testId="chip-menciones" Icon={AtSign} label="Menciones" count={props.activity?.mentions ?? 0} onClick={() => props.onActivity?.('mentions')} />
-        </div>
-      ) : null}
-      <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+      {props.onActivity ? <ActivityCard activity={props.activity} onActivity={props.onActivity} onReadAll={readAll ? () => void readAll() : undefined} /> : null}
+      <div className={phone ? 'pb-2' : 'min-h-0 flex-1 overflow-y-auto pb-2'}>
         {props.failed && chats === null ? (
           <button type="button" onClick={props.onRetry} className="mx-3 mt-2 w-[calc(100%-24px)] rounded-xl bg-error/10 px-4 py-3 text-left text-[13px] text-error">No se pudo cargar el espacio. Toca para reintentar.</button>
         ) : null}
@@ -140,12 +132,12 @@ export function SpaceChatList(props: Props) {
           </div>
         ) : null}
         {ready ? (
-          <ClientsSection jwt={props.jwt} spaceId={space.id} live={clientSplit.live} query={query} archived={clientSplit.archived} archivedUnread={clientSplit.archivedUnread} folded={foldedClients} onToggle={() => setFoldedClients((before) => !before)} selectedChatId={props.selectedChatId} onOpen={props.onOpenChat} onArchived={() => setOpenArchivedClients(true)} />
+          <ClientsSection jwt={props.jwt} spaceId={space.id} live={clientSplit.live} query={query} archived={clientSplit.archived} archivedUnread={clientSplit.archivedUnread} folded={foldedClients} onToggle={() => setFoldedClients((before) => !before)} selectedChatId={props.selectedChatId} onOpen={props.onOpenChat} onArchived={() => setOpenArchivedClients(true)} cardClass={card} />
         ) : null}
         {props.jwt ? <ShareInvitesCard jwt={props.jwt} space={space} onAnswered={props.onRetry} /> : null}
         {ready && (chats?.length || query)
           ? sections.map((section, index) => section.key === 'apps' ? (
-              props.apps ? <AppsSection key="apps" chats={section.chats} apps={props.apps} folded={folded.has('apps')} onToggle={() => toggle('apps')} selectedChatId={props.selectedChatId} onOpenChat={props.onOpenChat} /> : null
+              props.apps ? <AppsSection key="apps" chats={section.chats} apps={props.apps} folded={folded.has('apps')} onToggle={() => toggle('apps')} selectedChatId={props.selectedChatId} onOpenChat={props.onOpenChat} cardClass={card} /> : null
             ) : (
               <section key={section.key} data-testid={`seccion-${section.key}`} className={section.space ? sharedBlockClass(!sections[index + 1]?.space) : 'pt-1'}>
                 <div className="flex items-center pr-2">
@@ -158,18 +150,20 @@ export function SpaceChatList(props: Props) {
                     <button type="button" data-testid={`nuevo-${section.key}`} aria-label={newInSection(section.key)} title={newInSection(section.key)} onClick={section.key === 'channels' ? props.onChannels : props.onNewDirect} className="grid h-8 w-8 place-items-center rounded-full text-on-surface-variant hover:bg-background"><Plus size={16} /></button>
                   )}
                 </div>
-                {folded.has(section.key)
-                  ? null
-                  : section.chats.map((chat) =>
+                {folded.has(section.key) ? null : (
+                  <div className={card}>
+                    {section.chats.map((chat) =>
                       section.key === 'channels' || section.space ? (
                         <ChannelRow key={chat.id} chat={chat} nested={Boolean(section.space)} open={chat.id === props.selectedChatId} onOpen={() => props.onOpenChat(chat)} />
                       ) : (
                         <ChatRow key={chat.id} chat={chat} yo={props.yo} seleccionado={chat.id === props.selectedChatId} onSelect={() => props.onOpenChat(chat)} onAccion={props.onAccion} />
                       )
                     )}
-                {section.key === 'channels' && !folded.has('channels') ? (
-                  <button type="button" data-testid="agregar-canal" onClick={props.onChannels} className="flex h-10 w-full items-center gap-3 px-4 text-sm text-on-surface-variant hover:bg-background"><Plus size={16} /> Agregar canal</button>
-                ) : null}
+                    {section.key === 'channels' ? (
+                      <button type="button" data-testid="agregar-canal" onClick={props.onChannels} className="flex h-11 w-full items-center gap-3 px-4 text-sm font-semibold text-primary hover:bg-background"><Plus size={16} /> Agregar canal</button>
+                    ) : null}
+                  </div>
+                )}
               </section>
             ))
           : null}
@@ -180,6 +174,33 @@ export function SpaceChatList(props: Props) {
           </button>
         ) : null}
       </div>
+    </>
+  );
+
+  return (
+    <aside data-testid="panel-espacio" className={`flex h-full w-full min-w-0 flex-col bg-list ${props.width ? 'shrink-0' : 'border-r border-outline/15 md:w-[340px] md:shrink-0 lg:w-[400px]'}`} style={props.width ? { width: props.width } : undefined}>
+      {phone ? (
+        <PhoneListFrame actions={<>{quickActions}<ProfileButton me={props.me} onClick={props.onProfile} /></>}>
+          <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="titulo-espacio" picture={<SpaceBrandPicture space={space} />} name={space.name} elsewhere={props.elsewhere} pending={canManageMembers(space.role) && (space.pendingRequests ?? 0) > 0} onClick={props.onSwitch} />} />
+          {body}
+        </PhoneListFrame>
+      ) : (
+        <>
+          <header className="flex items-center gap-2 px-4 py-3">
+            <SpaceTitleMenu space={space} onOpen={props.onWorkspace} onSwitch={props.onSwitch} />
+            {quickActions}
+            <button type="button" data-testid="btn-invitar-espacio" aria-label="Invitar personas" title="Invitar personas" onClick={props.onInvite} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+              <UserPlus size={18} />
+            </button>
+            {props.onCollapse ? (
+              <button type="button" aria-label="Plegar la lista" title="Plegar la lista" onClick={props.onCollapse} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+                <PanelLeftClose size={18} />
+              </button>
+            ) : null}
+          </header>
+          {body}
+        </>
+      )}
       {openArchivedClients ? (
         <ArchivedClients
           archived={clientSplit.archived}
@@ -190,14 +211,14 @@ export function SpaceChatList(props: Props) {
           }}
         />
       ) : null}
-      {space.joinCode && !props.phone ? (
+      {space.joinCode && !phone ? (
         <div className="flex items-center gap-2 border-t border-outline/15 px-4 py-2">
           <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant">Código</span>
           <span data-testid="codigo-del-espacio" className="rounded-md border border-outline/20 px-2 py-0.5 font-mono text-[13px] font-semibold text-primary">{space.joinCode}</span>
           <button type="button" data-testid="copiar-codigo-del-espacio" onClick={() => void copyCode()} className="ml-auto flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-primary hover:bg-background"><Copy size={14} /> {copied ? 'Copiado' : 'Copiar'}</button>
         </div>
       ) : null}
-      {props.onSettings ? (
+      {props.onSettings && !phone ? (
       <footer className="flex items-center gap-3 border-t border-outline/15 bg-primary/5 px-4 py-3">
         <Avatar name={props.me.name ?? props.me.phone} size={36} />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{props.me.name ?? props.me.phone}</p>
@@ -208,12 +229,31 @@ export function SpaceChatList(props: Props) {
   );
 }
 
-function ActivityChip(props: { testId: string; Icon: LucideIcon; label: string; count: number; onClick: () => void }) {
+/**
+ * Hilos and Menciones (One UI redesign, José 15/12, prototype `listChats`):
+ * one card split in two halves, each with its count, and the read-all link
+ * under it while something is unread.
+ */
+function ActivityCard(props: { activity?: { mentions: number; threads: number }; onActivity: (tab: ActivityType) => void; onReadAll?: () => void }) {
   return (
-    <button type="button" data-testid={props.testId} onClick={props.onClick} className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-outline/20 text-sm font-semibold hover:bg-background">
-      <props.Icon size={15} className="text-primary" />
+    <div className="px-3 pb-1">
+      <div data-testid="tarjeta-actividad" className="grid grid-cols-2 rounded-[26px] bg-surface p-1.5">
+        <ActivityHalf testId="chip-hilos" Icon={MessagesSquare} label="Hilos" count={props.activity?.threads ?? 0} onClick={() => props.onActivity('threads')} />
+        <ActivityHalf testId="chip-menciones" Icon={AtSign} label="Menciones" count={props.activity?.mentions ?? 0} onClick={() => props.onActivity('mentions')} />
+      </div>
+      <div className="flex min-h-[8px] justify-end px-1">
+        {props.onReadAll ? <button type="button" data-testid="marcar-todo-leido" onClick={props.onReadAll} className="py-1.5 text-[13px] font-bold text-primary">Marcar todo como leído</button> : null}
+      </div>
+    </div>
+  );
+}
+
+function ActivityHalf(props: { testId: string; Icon: LucideIcon; label: string; count: number; onClick: () => void }) {
+  return (
+    <button type="button" data-testid={props.testId} onClick={props.onClick} className="flex min-h-[46px] items-center justify-center gap-2 rounded-[20px] text-sm font-bold hover:bg-background">
+      <props.Icon size={18} className="text-primary" />
       {props.label}
-      {props.count > 0 ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary">{props.count}</span> : null}
+      {props.count > 0 ? <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-primary px-1.5 text-[12px] font-extrabold text-on-primary">{props.count}</span> : null}
     </button>
   );
 }
@@ -228,27 +268,3 @@ const newInSection = (key: SpaceSectionKey): string => (key === 'channels' || ke
  * the last, so the group never mixes with the own channels. No tinted card.
  */
 const sharedBlockClass = (last: boolean): string => `mt-1 border-t border-outline/15 py-1 ${last ? 'mb-1 border-b' : ''}`;
-
-/**
- * A channel as a short row (design `s-03`): «# name», bold with something new, and its count or time.
- * `nested`: inside a shared block, indented under its header and without the link mark the header already shows.
- */
-function ChannelRow(props: { chat: ChatSummary; open: boolean; onOpen: () => void; nested?: boolean }) {
-  const { chat } = props;
-  const unread = chat.unread > 0;
-  const Icon = chat.channel?.visibility === 'private' ? Lock : Hash;
-  const linked = !props.nested && (chat.channel?.shared || chat.sharedFrom);
-  return (
-    <button type="button" data-testid={`canal-fila-${chat.id}`} aria-current={props.open} onClick={props.onOpen} className={`flex h-10 w-full items-center gap-2.5 text-left ${props.nested ? 'pl-8 pr-4' : 'px-4'} ${props.open ? 'bg-surface shadow-sm dark:bg-primary/10 dark:shadow-none text-primary' : 'hover:bg-background'}`}>
-      <Icon size={16} className={unread || props.open ? 'text-primary' : 'text-on-surface-variant'} />
-      <span className={`min-w-0 flex-1 truncate text-sm ${unread ? 'font-bold' : ''}`}>{chat.name}</span>
-      {linked ? <Link2 size={13} aria-label="Compartido con otros espacios" className="shrink-0 text-on-surface-variant" /> : null}
-      <PendingMarker chatId={chat.id} />
-      {unread ? (
-        <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary">{chat.unread}</span>
-      ) : chat.lastMessage ? (
-        <span className="text-[11px] text-on-surface-variant">{formatChatTimestamp(chat.lastMessage.at)}</span>
-      ) : null}
-    </button>
-  );
-}

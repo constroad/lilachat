@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { BackHandler, Pressable, RefreshControl, Text, View } from 'react-native';
-import { MessageCircle, PenSquare } from 'lucide-react-native';
+import { BackHandler, RefreshControl, Text, View } from 'react-native';
+import { MessageCircle } from 'lucide-react-native';
+import { SCROLL_EVENT_THROTTLE_MS } from '../ui/compactHeader';
 import {
   countChats,
   chatKindFlags,
@@ -59,13 +60,17 @@ import { useRenderCost } from '../diagnostico/frameMonitor';
 export function ChatListScreen({
   credential,
   onOpenChat,
-  onNewChat,
+  onCreateHidden,
+  onScrollY,
   chatAbierto = null,
 }: {
   credential: Credential;
   /** `irASeq`: abrir en ese mensaje (un resultado de la búsqueda, FL9d). */
   onOpenChat: (chat: ChatSummary, irASeq?: number) => void;
-  onNewChat: () => void;
+  /** The «new chat» lives beside the bottom bar (One UI, 15/12): it hides while selecting or in Deudas. */
+  onCreateHidden?: (hidden: boolean) => void;
+  /** The list's scroll, so the header folds «Chats» away (One UI, 15/12). */
+  onScrollY?: (offsetY: number) => void;
   /** El chat abierto encima (FL1): sus mensajes se leen al llegar. */
   chatAbierto?: string | null;
 }) {
@@ -350,6 +355,11 @@ export function ChatListScreen({
 
   const hayChats = (chats?.length ?? 0) > 0;
   const debtsShown = filtro === 'deudas' && !busqueda.trim() && !verArchivados && !selection.selecting;
+  // The thumb is on the action bar while selecting, not creating a chat.
+  const createHidden = selection.selecting || debtsShown;
+  useEffect(() => {
+    onCreateHidden?.(createHidden);
+  }, [createHidden, onCreateHidden]);
   /** One made just now is not in the list yet: it is read again, and the chat opens with the minimum it needs. */
   const openDebt = (debt: Debt) => {
     const listed = chats?.find((chat) => chat.id === debt.chatId);
@@ -462,6 +472,8 @@ export function ChatListScreen({
         <FlashList
           data={ordenados}
           keyExtractor={(chat) => chat.id}
+          onScroll={onScrollY ? (event) => onScrollY(event.nativeEvent.contentOffset.y) : undefined}
+          scrollEventThrottle={SCROLL_EVENT_THROTTLE_MS}
           // Con el teclado abierto (buscando), el toque en un resultado ABRE el
           // chat. Sin esto el primer toque solo cerraba el teclado y había que
           // tocar dos veces (visto en el E2E de FL1).
@@ -514,7 +526,9 @@ export function ChatListScreen({
           }
           // Virtualizada: un ScrollView monta TODAS las filas de una y la
           // lista tarda en aparecer en cuanto hay unas cuantas conversaciones.
-          renderItem={({ item: chat }) => (
+          // One UI (15/12): the rows sit in one rounded card; each row rounds its own corner at the ends.
+          renderItem={({ item: chat, index }) => (
+            <View className={`mx-3 overflow-hidden bg-surface ${index === 0 ? 'rounded-t-[26px]' : ''} ${index === ordenados.length - 1 ? 'mb-3 rounded-b-[26px]' : ''}`}>
             <FilaDeChat
               chat={chat}
               titulo={title(chat)}
@@ -528,6 +542,7 @@ export function ChatListScreen({
               onMantener={selection.toggle}
               open={chat.id === chatAbierto}
             />
+            </View>
           )}
           refreshControl={
             <RefreshControl
@@ -541,17 +556,6 @@ export function ChatListScreen({
         />
       )}
 
-      {/* FAB de conversación nueva: se esconde en modo selección — ahí el pulgar
-          está en la barra de acciones, no creando un chat. */}
-      {selection.selecting || debtsShown ? null : (
-      <Pressable
-        testID="btn-nuevo-chat"
-        onPress={onNewChat}
-        className="absolute bottom-5 right-5 h-14 w-14 items-center justify-center rounded-xl bg-primary shadow-lg"
-      >
-        <PenSquare size={22} color={colores["on-primary"]} />
-      </Pressable>
-      )}
       {myLists.sheets}
     </View>
   );

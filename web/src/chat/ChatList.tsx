@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCheck, ChevronDown, HandCoins, ListTodo, MessageSquarePlus, MoreVertical, NotebookPen, PanelLeftClose, Search, Settings, SquarePen, Star, Users, WalletCards } from 'lucide-react';
-import { anyChatUnread, debtChatsOf, type FiltroDeChats } from '@lilachat/shared';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { CheckCheck, ChevronDown, HandCoins, ListTodo, MessageSquarePlus, NotebookPen, PanelLeftClose, Search, Settings, SquarePen, Star, Users, WalletCards } from 'lucide-react';
+import { anyChatUnread, debtChatsOf, unreadChatCount, type FiltroDeChats } from '@lilachat/shared';
 import { Avatar } from '../ui/Avatar';
 import { Logo } from '../ui/Logo';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -16,8 +16,9 @@ import { InstallStrip } from '../pwa/InstallStrip';
 import { BirthdayReminderStrip } from '../profile/BirthdayReminderStrip';
 import { NowPlayingBar } from './NowPlayingBar';
 import { readAllChats, scopeOf } from './readAllChats';
-
-const BADGE_MAX = 99;
+import { ChatListMenu, type ChatListMenuAction } from './ChatListMenu';
+import { LilachatBrandPicture, PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton } from './phoneList/PhoneListHeader';
+import { PHONE_LIST_CARD } from './phoneList/phoneListLayout';
 
 /**
  * El panel izquierdo del diseño web (W3a: `w3-web-lista.png`).
@@ -29,6 +30,10 @@ const BADGE_MAX = 99;
  * ancho completo, la lista, y AL PIE una banda fija con mi propio perfil y el
  * engranaje. El pie es parte del panel, no de la lista: si scrolleara con los
  * chats, salir de la cuenta desaparecería en cuanto hubiera diez conversaciones.
+ *
+ * On a phone (One UI redesign, José 15/12) the brand row and a big «Chats»
+ * scroll with the list (`phoneList/`), the ⋮ and my avatar stay pinned at the
+ * top right, and the pencil becomes the round button beside the floating bar.
  */
 export function ChatList({
   chats,
@@ -55,6 +60,7 @@ export function ChatList({
   elsewhere = 0,
   jwt,
   onNotice,
+  onProfile,
 }: {
   chats: ChatSummary[];
   selectedChatId: string | null;
@@ -92,8 +98,9 @@ export function ChatList({
   jwt: string;
   /** Says what failed («Leer todo»). */
   onNotice?: (text: string) => void;
+  /** Phone: my avatar at the top right opens Ajustes (José 15/12: Ajustes left the bottom bar). */
+  onProfile?: () => void;
 }) {
-  const [menuAbierto, setMenuAbierto] = useState(false);
   const [filtro, setFiltro] = useState<FiltroDeChats>('todos');
   const [verArchivados, setVerArchivados] = useState(false);
   const debtsShown = filtro === 'deudas' && !query.trim() && !verArchivados && onNewDebt;
@@ -104,26 +111,6 @@ export function ChatList({
   useEffect(() => {
     if (verArchivados && shown.archivados.total === 0) setVerArchivados(false);
   }, [verArchivados, shown.archivados.total]);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // Un menú que solo se cierra con su propio botón queda abierto encima de la
-  // lista mientras la persona intenta tocar un chat.
-  useEffect(() => {
-    if (!menuAbierto) return;
-    const alTocarAfuera = (evento: MouseEvent) => {
-      if (!menuRef.current?.contains(evento.target as Node)) setMenuAbierto(false);
-    };
-    const alTeclear = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') setMenuAbierto(false);
-    };
-    window.addEventListener('mousedown', alTocarAfuera);
-    window.addEventListener('keydown', alTeclear);
-    return () => {
-      window.removeEventListener('mousedown', alTocarAfuera);
-      window.removeEventListener('keydown', alTeclear);
-    };
-  }, [menuAbierto]);
-
   const openDebt = (chatId: string) => {
     const chat = chats.find((one) => one.id === chatId);
     if (chat) onSelect(chat);
@@ -133,7 +120,7 @@ export function ChatList({
     if (!(await readAllChats(jwt, scopeOf(chats)))) onNotice?.('No se pudo marcar todo como leído. Revisa tu conexión.');
   };
 
-  const acciones = [
+  const acciones: ChatListMenuAction[] = [
     { id: 'nuevo-chat', label: 'Nuevo chat', icon: MessageSquarePlus, run: onNewChat },
     { id: 'nuevo-grupo', label: 'Nuevo grupo', icon: Users, run: onNewGroup },
     { id: 'nuevo-borrador', label: 'Nuevo borrador', icon: NotebookPen, run: onNewBorrador },
@@ -144,127 +131,66 @@ export function ChatList({
     ...(anyChatUnread(chats) ? [{ id: 'leer-todo', label: 'Leer todo', icon: CheckCheck, run: () => void readAll() }] : []),
   ];
 
+  const rows = shown.visibles.map((chat) => (
+    <ChatRow key={chat.id} chat={chat} yo={yo} seleccionado={chat.id === selectedChatId} onSelect={() => onSelect(chat)} onAccion={onRowAction} />
+  ));
+  const body = (
+    <>
+      <NewVersionBand />
+      <InstallStrip jwt={jwt} />
+      <BirthdayReminderStrip jwt={jwt} userId={yo} />
+      <SearchField phone={phone} value={query} onChange={onQueryChange} />
+      <FiltrosDeLaLista lista={shown} filtro={filtro} onFiltro={setFiltro} verArchivados={verArchivados} onArchivados={setVerArchivados} listas={myLists.lists} onNuevaLista={myLists.openNew} onEditarLista={myLists.openEdit} />
+      {myLists.dialogs}
+      <div className={phone ? '' : 'min-h-0 flex-1 overflow-y-auto'}>
+        {debtsShown ? (
+          <DebtsPanel jwt={jwt} version={debtChatsOf(chats)} onNew={debtsShown} onOpenChat={openDebt} />
+        ) : loading ? (
+          <ListSkeleton />
+        ) : shown.visibles.length === 0 ? (
+          <ListaVacia query={query} filtro={filtro} verArchivados={verArchivados} hayChats={chats.length > 0} onNewChat={onNewChat} />
+        ) : phone ? (
+          <div data-testid="tarjeta-de-chats" className={PHONE_LIST_CARD}>{rows}</div>
+        ) : (
+          rows
+        )}
+      </div>
+    </>
+  );
+  const nowPlaying = (
+    // A voice note that keeps playing in another chat (backlog 34).
+    <NowPlayingBar
+      openChatId={selectedChatId}
+      onOpen={(chatId) => {
+        const chat = chats.find((one) => one.id === chatId);
+        if (chat) onSelect(chat);
+      }}
+    />
+  );
+
   return (
     <aside
       data-testid="panel-lista"
       className={`flex h-full w-full min-w-0 flex-col bg-list ${width ? 'shrink-0' : 'border-r border-outline/15 md:w-[340px] md:shrink-0 lg:w-[400px]'}`}
       style={width ? { width } : undefined}
     >
-      <header className="flex items-center gap-2 px-4 py-3">
-        {/* The logo goes home: the chat list with nothing open, like WhatsApp Web (José, 21/10). */}
-        <a href="/" data-testid="logo-inicio" aria-label="Ir al inicio" onClick={(event) => { const go = phone ? onSpaces : onHome; if (!go) return; event.preventDefault(); go(); }} className={`flex items-center gap-2 rounded-lg ${onSpaces ? '' : 'flex-1'}`}>
-          <Logo size={30} />
-          <h1 className="text-lg font-extrabold tracking-tight">Lilachat</h1>
-        </a>
-        {onSpaces ? (
-          <span className="-ml-2 mr-auto flex items-center gap-0.5">
-            <button type="button" data-testid="btn-espacios" aria-label="Cambiar de espacio" title="Cambiar de espacio" onClick={onSpaces} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
-              <ChevronDown size={18} />
-            </button>
-            {phone && elsewhere > 0 ? <span data-testid="badge-otros-espacios" aria-label={`${elsewhere} ${elsewhere === 1 ? 'chat' : 'chats'} con algo nuevo en otro espacio`} className="grid h-5 min-w-[20px] place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-on-primary">{elsewhere > BADGE_MAX ? `${BADGE_MAX}+` : elsewhere}</span> : null}
-          </span>
-        ) : null}
-        <ThemeToggle />
-        <button type="button" data-testid="btn-lapiz-nuevo-chat" aria-label="Nuevo chat" title="Nuevo chat" onClick={onNewChat} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
-          <SquarePen size={18} />
-        </button>
-        {onCollapse ? (
-          <button type="button" data-testid="btn-plegar-lista" aria-label="Plegar la lista" title="Plegar la lista" onClick={onCollapse} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
-            <PanelLeftClose size={18} />
-          </button>
-        ) : null}
-        <div className="relative" ref={menuRef}>
-          <button
-            type="button"
-            data-testid="btn-menu"
-            aria-label="Menú"
-            aria-expanded={menuAbierto}
-            onClick={() => setMenuAbierto((abierto) => !abierto)}
-            className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background"
-          >
-            <MoreVertical size={18} />
-          </button>
+      {phone ? (
+        <>
+          {nowPlaying}
+          <PhoneListFrame actions={<><ChatListMenu actions={acciones} />{me ? <ProfileButton me={me} onClick={onProfile} /> : null}</>}>
+            <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="btn-espacios" picture={<LilachatBrandPicture />} name="Lilachat" elsewhere={elsewhere} onClick={onSpaces} />} />
+            {body}
+          </PhoneListFrame>
+        </>
+      ) : (
+        <>
+          <DeskHeader onHome={onHome} onSpaces={onSpaces} onNewChat={onNewChat} onCollapse={onCollapse} menu={<ChatListMenu actions={acciones} />} />
+          {nowPlaying}
+          {body}
+        </>
+      )}
 
-          {menuAbierto ? (
-            <div
-              data-testid="menu-crear"
-              className="absolute right-0 top-10 z-20 w-56 rounded-xl border border-outline/15 bg-surface p-1.5 shadow-lg"
-            >
-              {acciones.map((accion) => (
-                <button
-                  key={accion.id}
-                  type="button"
-                  data-testid={`btn-${accion.id}`}
-                  onClick={() => {
-                    setMenuAbierto(false);
-                    accion.run();
-                  }}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm hover:bg-background"
-                >
-                  <accion.icon size={16} className="shrink-0 text-on-surface-variant" />
-                  {accion.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </header>
-
-      {/* A voice note that keeps playing in another chat (backlog 34). */}
-      <NowPlayingBar
-        openChatId={selectedChatId}
-        onOpen={(chatId) => {
-          const chat = chats.find((one) => one.id === chatId);
-          if (chat) onSelect(chat);
-        }}
-      />
-      <NewVersionBand />
-      <InstallStrip jwt={jwt} />
-      <BirthdayReminderStrip jwt={jwt} userId={yo} />
-
-      <div className="px-3 pb-2">
-        <div className="flex items-center gap-2 rounded-full bg-background px-3 py-2">
-          <Search size={16} className="shrink-0 text-on-surface-variant" />
-          <input
-            data-testid="buscar-chats"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Buscar chats"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant"
-          />
-        </div>
-      </div>
-
-      <FiltrosDeLaLista lista={shown} filtro={filtro} onFiltro={setFiltro} verArchivados={verArchivados} onArchivados={setVerArchivados} listas={myLists.lists} onNuevaLista={myLists.openNew} onEditarLista={myLists.openEdit} />
-      {myLists.dialogs}
-
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {debtsShown ? (
-          <DebtsPanel jwt={jwt} version={debtChatsOf(chats)} onNew={debtsShown} onOpenChat={openDebt} />
-        ) : loading ? (
-          // Skeleton con la geometría real de la fila: sin esto la lista salta
-          // cuando llegan los datos.
-          <div className="px-3 pt-1" data-testid="lista-cargando">
-            {[0, 1, 2].map((index) => (
-              <div key={index} className="mb-1 flex items-center gap-3 px-1 py-2.5">
-                <div className="h-10 w-10 animate-pulse rounded-full bg-background" />
-                <div className="min-w-0 flex-1">
-                  <div className="h-3 w-1/2 animate-pulse rounded bg-background" />
-                  <div className="mt-2 h-3 w-3/4 animate-pulse rounded bg-background" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : shown.visibles.length === 0 ? (
-          <ListaVacia query={query} filtro={filtro} verArchivados={verArchivados} hayChats={chats.length > 0} onNewChat={onNewChat} />
-        ) : (
-          shown.visibles.map((chat) => (
-            <ChatRow key={chat.id} chat={chat} yo={yo} seleccionado={chat.id === selectedChatId} onSelect={() => onSelect(chat)} onAccion={onRowAction} />
-          ))
-        )}
-      </div>
-
-      {me && onSettings ? (
+      {me && onSettings && !phone ? (
       <footer className="flex items-center gap-3 border-t border-outline/15 bg-primary/5 px-4 py-3">
         <Avatar name={me.name ?? me.phone} size={36} />
         <div className="min-w-0 flex-1">
@@ -283,6 +209,71 @@ export function ChatList({
       </footer>
       ) : null}
     </aside>
+  );
+}
+
+/** The desk's header: the logo goes home, the arrow switches space, theme, pencil, fold and ⋮. */
+function DeskHeader(props: { onHome?: () => void; onSpaces?: () => void; onNewChat: () => void; onCollapse?: () => void; menu: ReactNode }) {
+  return (
+    <header className="flex items-center gap-2 px-4 py-3">
+      {/* The logo goes home: the chat list with nothing open, like WhatsApp Web (José, 21/10). */}
+      <a href="/" data-testid="logo-inicio" aria-label="Ir al inicio" onClick={(event) => { if (!props.onHome) return; event.preventDefault(); props.onHome(); }} className={`flex items-center gap-2 rounded-lg ${props.onSpaces ? '' : 'flex-1'}`}>
+        <Logo size={30} />
+        <h1 className="text-lg font-extrabold tracking-tight">Lilachat</h1>
+      </a>
+      {props.onSpaces ? (
+        <span className="-ml-2 mr-auto flex items-center gap-0.5">
+          <button type="button" data-testid="btn-espacios" aria-label="Cambiar de espacio" title="Cambiar de espacio" onClick={props.onSpaces} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+            <ChevronDown size={18} />
+          </button>
+        </span>
+      ) : null}
+      <ThemeToggle />
+      <button type="button" data-testid="btn-lapiz-nuevo-chat" aria-label="Nuevo chat" title="Nuevo chat" onClick={props.onNewChat} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+        <SquarePen size={18} />
+      </button>
+      {props.onCollapse ? (
+        <button type="button" data-testid="btn-plegar-lista" aria-label="Plegar la lista" title="Plegar la lista" onClick={props.onCollapse} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+          <PanelLeftClose size={18} />
+        </button>
+      ) : null}
+      {props.menu}
+    </header>
+  );
+}
+
+/** The search: a full-width field at the desk, a rounded pill card on a phone (One UI, José 15/12). */
+function SearchField(props: { phone?: boolean; value: string; onChange: (next: string) => void }) {
+  return (
+    <div className="px-3 pb-2">
+      <div className={`flex items-center gap-2 rounded-full ${props.phone ? 'h-11 bg-surface px-4' : 'bg-background px-3 py-2'}`}>
+        <Search size={props.phone ? 18 : 16} className="shrink-0 text-on-surface-variant" />
+        <input
+          data-testid="buscar-chats"
+          value={props.value}
+          onChange={(event) => props.onChange(event.target.value)}
+          placeholder="Buscar chats"
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant"
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Skeleton with the row's real geometry: without it the list jumps when the data arrives. */
+function ListSkeleton() {
+  return (
+    <div className="px-3 pt-1" data-testid="lista-cargando">
+      {[0, 1, 2].map((index) => (
+        <div key={index} className="mb-1 flex items-center gap-3 px-1 py-2.5">
+          <div className="h-10 w-10 animate-pulse rounded-full bg-background" />
+          <div className="min-w-0 flex-1">
+            <div className="h-3 w-1/2 animate-pulse rounded bg-background" />
+            <div className="mt-2 h-3 w-3/4 animate-pulse rounded bg-background" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 

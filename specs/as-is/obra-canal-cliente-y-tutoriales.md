@@ -355,6 +355,9 @@ en la cabecera del Drive y las acciones del mapa en su barra, justo bajo la barr
 - **20/11** · cc-04: «Avance de la obra» cierra el panel del mapa, bajo las listas (mapa-v2-escritorio);
   filas del panel de 10 px; zoom y «mi ubicación» de 44 px en el teléfono (web).
 - **19/11** · Los dibujos del mapa toman los colores del croquis de Portal (antes, todos puntos naranjas): ficha blanca con aro y punto del color de su tipo, etiqueta desde el zoom 16 (`shared/src/workMapMarks.ts` › `markColor`, `MARK_CHIP_PAINT`, `MARK_GLYPH_PAINT`), en web y APK.
+- **15/12** · Rediseño One UI (lote 1, APK y web): la sección CLIENTES es un rótulo «Clientes · N» con edificio y
+  una tarjeta redondeada; «Buscar o crear cliente…» es su primera fila; cada cliente lleva un cuadro de 44 px en la
+  tinta del tema (`bg-on-surface`: negro en claro, claro en oscuro). Ver más y Archivados no cambian.
 
 ## 5. Diseños de Stitch relacionados
 

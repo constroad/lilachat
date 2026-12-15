@@ -257,6 +257,9 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - **28/11** `workMapForms.ts`: `work_by_approve` ahora abre `historial_de_avances_de_obra` (antes
   `avances_por_aprobar_de_obra`), con solo `{ servicioId }`: lectura de miembro con todo lo pendiente y
   lo resuelto en 30 días, incluido `puedeDeshacer`. Aprobada por José en Agentes.
+- **15/12** · Rediseño One UI de la lista (lote 1, APK y web): el ⚡ del espacio (`SpaceQuickActions`) es un
+  ícono liso, sin disco ámbar ni relleno; «Apps» es un rótulo gris de 13 px con su tarjeta redondeada. Las
+  acciones rápidas no cambian. Detalle en `plataforma-espacios-y-canales.md`.
 
 ## 5. Diseños de Stitch relacionados
 

@@ -293,6 +293,10 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
     `reenviar/forwardTo.test.ts` (orden por destino, «Tú» nuevo, corte en el primer rechazo).
 - **06/12:** «Reenviar» desde el visor de fotos y videos, en el APK y la web (José: abría una imagen y no podía
   reenviarla). Misma regla que la pulsación larga: `viewerForwardSteps` en `shared/src/accionesDeMensaje.ts`.
+- **15/12:** Rediseño One UI de la lista de chats (lote 1, APK y web). Personal: buscador en píldora, chips con
+  borde (el activo relleno de tinta), «Archivados» en su tarjeta, las filas en una tarjeta redondeada y «Marcar todo
+  como leído» de 13 px. El lápiz pasó a ser el botón redondo junto a la barra de abajo (`NewChatRoundButton`). La
+  lista informa su scroll para plegar «Chats». Detalle en `plataforma-espacios-y-canales.md`.
 
 ## 5. Diseños de Stitch relacionados
 

@@ -35,9 +35,9 @@ export function useSesion() {
   const [refrescoResuelto, setRefrescoResuelto] = useState(false);
   const refrescoIntentado = useRef<string | null>(null);
 
-  const logout = useCallback(() => {
+  /** Forget the session in THIS browser only. The server is not told: nothing gets unlinked. */
+  const olvidarAqui = useCallback(() => {
     const userId = perfil?.userId;
-    void salirDelServer();
     clearPerfil();
     olvidarCache({ alSalir: true });
     forgetDrafts();
@@ -45,6 +45,16 @@ export function useSesion() {
     setPerfil(null);
     setJwt(null);
   }, [perfil?.userId]);
+
+  /**
+   * «Cerrar sesión» tapped by the person: the server deletes this browser's link too.
+   * ONLY this explicit action unlinks (15/12: an automatic 401 used to call it and a linked web
+   * ended up unlinked by itself — José: «escaneo el QR y me cierra la otra sesión»).
+   */
+  const logout = useCallback(() => {
+    void salirDelServer();
+    olvidarAqui();
+  }, [olvidarAqui]);
 
   /**
    * Renueva con la cookie: el JWT nuevo, o `null`; un 401 real cierra la sesión.
@@ -57,7 +67,8 @@ export function useSesion() {
       const secretoViejo = leerSecretoViejo();
       const renovado = await refreshSession(secretoViejo);
       if (!renovado.ok) {
-        if (renovado.revocado) logout();
+        // The server already refused this browser (and cleared its cookie): forget it here, unlink nothing.
+        if (renovado.revocado) olvidarAqui();
         return null;
       }
       if (secretoViejo) borrarCredencialVieja();
@@ -74,7 +85,7 @@ export function useSesion() {
     });
     renovacionEnCurso.current = promesa;
     return promesa;
-  }, [logout]);
+  }, [olvidarAqui]);
 
   // La caché vieja de localStorage (historial en claro) ya no se usa: se va.
   useEffect(() => {
@@ -116,10 +127,12 @@ export function useSesion() {
    */
   const manejar401 = useCallback(async (): Promise<string | null> => {
     if (!jwt) return renovar();
-    if (refrescoIntentado.current === jwt) return (logout(), null);
+    // A second 401 with the same token only stops this request: whether the session is really over is
+    // decided by `/auth/session` (a 401 there forgets it here). It never unlinks the device.
+    if (refrescoIntentado.current === jwt) return null;
     refrescoIntentado.current = jwt;
     return renovar();
-  }, [jwt, logout, renovar]);
+  }, [jwt, renovar]);
 
   /** El canje del código acaba de crear el token y la cookie: no hay nada que renovar. */
   const entrar = useCallback((siguiente: Credential) => {

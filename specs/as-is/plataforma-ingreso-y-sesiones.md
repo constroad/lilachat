@@ -106,6 +106,15 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
 - **Sesión:** `web/src/sesion/useSesion.ts`; perfil y JWT en `localStorage`
   (`web/src/api.ts`), secreto del dispositivo en la cookie. Se recupera sola si el
   socket cae (`useSocket.ts`).
+  - **Solo «Cerrar sesión» desvincula** (15/12, José: «escaneo el QR y me cierra la otra
+    sesión»). `logout` llama a `/auth/salir`, que borra el dispositivo vinculado.
+    Un 401 automático nunca lo llama: si `/auth/session` responde 401, la sesión se olvida
+    solo en ese navegador (`olvidarAqui`). Un segundo 401 con el mismo token corta ese
+    pedido y nada más. Antes, un doble 401 pasajero desvinculaba la web para siempre.
+  - **Varias webs a la vez:** vincular otra no toca las demás (test «vincular una segunda
+    web NO cierra la primera»). Una sesión temporal (sin «Mantener la sesión») que lleva
+    más de 24 h sin uso se borra al contar el tope de 4 (`contarVinculados`): su cookie ya
+    murió con el navegador y ocupaba un lugar.
 
 ### Shared
 

@@ -43,8 +43,18 @@ export async function crearDispositivoVinculado(params: {
   return { deviceId, secreto };
 }
 
-export const contarVinculados = (userId: Types.ObjectId | string): Promise<number> =>
-  DeviceModel.countDocuments({ userId, vinculadoPor: { $exists: true } });
+/** A «no mantener la sesión» link whose browser was closed: its cookie died with the browser. */
+const ABANDONED_TEMPORARY_LINK_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Linked webs that count toward the cap. Abandoned temporary links are removed first: they can never
+ * be used again, and they used to fill the 4 slots until the phone could not link a new web (15/12).
+ */
+export async function contarVinculados(userId: Types.ObjectId | string): Promise<number> {
+  const cutoff = new Date(Date.now() - ABANDONED_TEMPORARY_LINK_MS);
+  await DeviceModel.deleteMany({ userId, vinculadoPor: { $exists: true }, sesionTemporal: true, lastSeenAt: { $lt: cutoff } });
+  return DeviceModel.countDocuments({ userId, vinculadoPor: { $exists: true } });
+}
 
 /** El dueño de una vinculada si el secreto coincide; `null` si no existe o no coincide. */
 export async function validarVinculado(deviceId: string, secreto: string): Promise<{ userId: Types.ObjectId; temporal: boolean } | null> {

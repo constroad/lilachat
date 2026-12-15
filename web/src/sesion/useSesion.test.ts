@@ -50,7 +50,7 @@ describe('useSesion: los 401 del arranque', () => {
     expect(localStorage.getItem('lilachat.perfil')).not.toBeNull();
   });
 
-  it('con token: un 401 renueva; otro con el MISMO token sí cierra (revocado de verdad)', async () => {
+  it('con token: un 401 renueva; otro con el MISMO token solo corta ese pedido, sin desvincular', async () => {
     const { result } = renderHook(() => useSesion());
     await waitFor(() => expect(result.current.credential?.jwt).toBe('jwt-1'));
     const conElTokenUno = result.current.manejar401;
@@ -60,7 +60,26 @@ describe('useSesion: los 401 del arranque', () => {
     await act(async () => {
       expect(await conElTokenUno()).toBeNull();
     });
-    expect(salidas).toBe(1);
+    expect(salidas).toBe(0);
+    expect(localStorage.getItem('lilachat.perfil')).not.toBeNull();
+  });
+
+  it('la renovación rechazada (401) olvida la sesión en este navegador SIN pedir al server que la desvincule', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('/auth/salir')) {
+          salidas += 1;
+          return new Response(null, { status: 204 });
+        }
+        if (String(url).includes('/auth/session')) return new Response(JSON.stringify({ message: 'x' }), { status: 401 });
+        return new Response('{}', { status: 200 });
+      })
+    );
+    const { result } = renderHook(() => useSesion());
+    await waitFor(() => expect(result.current.credential).toBeNull());
+    expect(salidas).toBe(0);
+    expect(localStorage.getItem('lilachat.perfil')).toBeNull();
   });
 });
 
@@ -72,5 +91,12 @@ describe('useSesion: cerrar sesión', () => {
     act(() => result.current.logout());
     expect(localStorage.getItem('lilachat.draft.general')).toBeNull();
     expect(localStorage.getItem('lilachat.perfil')).toBeNull();
+  });
+
+  it('«Cerrar sesión» sí le pide al server desvincular este navegador', async () => {
+    const { result } = renderHook(() => useSesion());
+    await waitFor(() => expect(result.current.credential?.jwt).toBe('jwt-1'));
+    act(() => result.current.logout());
+    await waitFor(() => expect(salidas).toBe(1));
   });
 });

@@ -187,6 +187,24 @@ describe('vincular por QR', () => {
     expect(quinto.body.message).toMatch(/4/);
   });
 
+  it('vincular una segunda web NO cierra la primera: las dos renuevan y siguen en la lista (José 15/12)', async () => {
+    const first = await vincular();
+    const second = await vincular();
+    const refresh = (cookie: string) => api().post('/api/auth/session').set('Cookie', cookie.split(';')[0]!).send({ cliente: 'web' });
+    expect((await refresh(first.cookie)).status).toBe(200);
+    expect((await refresh(second.cookie)).status).toBe(200);
+    expect((await api().get('/api/chats').set('Authorization', `Bearer ${first.canje.body.jwt}`)).status).toBe(200);
+    expect(await DeviceModel.countDocuments({ deviceId: /^vinculado-/ })).toBe(2);
+  });
+
+  it('una sesión temporal abandonada (más de 24 h sin uso) no ocupa uno de los 4 lugares', async () => {
+    for (let index = 0; index < 4; index += 1) expect((await vincular()).canje.status).toBe(200);
+    const oneOfFour = await DeviceModel.findOne({ deviceId: /^vinculado-/ });
+    await DeviceModel.updateOne({ _id: oneOfFour!._id }, { $set: { sesionTemporal: true, lastSeenAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) } });
+    expect((await vincular()).canje.status).toBe(200);
+    expect(await DeviceModel.countDocuments({ deviceId: /^vinculado-/ })).toBe(4);
+  });
+
   it('la lista muestra nombre y último uso, nunca el hash', async () => {
     await vincular();
     const lista = await api().get('/api/vinculos').set('Authorization', `Bearer ${jwtDelTelefono}`);

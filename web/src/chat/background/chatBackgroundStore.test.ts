@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock('../../api', () => ({ api }));
+// Only the catalog: each test re-imports the store, and the whole shared barrel is slow under load.
+vi.mock('@lilachat/shared', () => import('../../../../shared/src/chatBackgrounds'));
 
 /** «Fondo del chat» on the web (José 15/12): the server keeps it, the browser remembers it for the first paint. */
 async function freshStore() {

@@ -4,6 +4,8 @@ const storage = vi.hoisted(() => ({ getItem: vi.fn(), setItem: vi.fn() }));
 const api = vi.hoisted(() => ({ readChatBackground: vi.fn(), saveChatBackground: vi.fn() }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: storage }));
 vi.mock('../api/client', () => api);
+// Only the catalog: each test re-imports the store, and the whole shared barrel made that take seconds under load.
+vi.mock('@lilachat/shared', () => import('../../../shared/src/chatBackgrounds'));
 
 /** «Fondo del chat» (José 15/12): kept on the server, remembered on the phone so the chat opens with it. */
 async function freshModule() {

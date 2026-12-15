@@ -83,14 +83,6 @@ html[data-keyboard] .debt-summary-chosen { display: none; }
 }
 .wink-pop { animation: wink-pop 480ms ease-in-out; }
 
-/* The conversation's background, like the app's (`FondoDelChat`): the road works doodles of
-   `shared/chatWallpaper` (José 26/11), set inline by mode over the chat tone; it does not scroll. */
-.chat-fondo {
-  background-color: rgb(var(--c-chat-bg));
-  background-repeat: repeat;
-  background-size: 256px 256px;
-}
-
 /* The emoji picker on our tokens (José, 21/10: in dark mode it was a white box).
    More specific than the library's own theme classes, which it injects later. */
 html .EmojiPickerReact.EmojiPickerReact {

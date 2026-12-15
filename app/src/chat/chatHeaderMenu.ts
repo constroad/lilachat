@@ -4,7 +4,7 @@
  * camera with its arrow for the calls. PURE: the screen only draws them.
  */
 export type ChatMenuKind = 'group' | 'channel' | 'direct' | 'notes';
-export type ChatMenuId = 'add-members' | 'info' | 'media' | 'search' | 'mute' | 'unmute' | 'link-sorting';
+export type ChatMenuId = 'add-members' | 'info' | 'media' | 'search' | 'mute' | 'unmute' | 'link-sorting' | 'background';
 export type ChatMenuOption = { id: ChatMenuId; label: string };
 export type CallMenuId = 'voice' | 'video' | 'schedule' | 'link';
 
@@ -22,6 +22,8 @@ export function chatMenuOptions(params: { kind: ChatMenuKind; muted: boolean; li
     { id: 'search', label: 'Buscar' },
     ...(kind === 'notes' ? [] : [params.muted ? { id: 'unmute' as const, label: 'Activar notificaciones' } : { id: 'mute' as const, label: 'Silenciar notificaciones' }]),
     ...(kind === 'notes' && params.linksSorted !== undefined ? [{ id: 'link-sorting' as const, label: params.linksSorted ? 'Dejar de ordenar enlaces' : 'Ordenar enlaces por categoría' }] : []),
+    // José 15/12: each person's own background, also from the chat (prototype o9 v5).
+    { id: 'background', label: 'Fondo del chat' },
   ];
 }
 

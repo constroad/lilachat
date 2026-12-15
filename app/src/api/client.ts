@@ -145,6 +145,11 @@ export const readReadReceipts = (token: string) => get<{ on: boolean }>('/api/me
 
 export const saveReadReceipts = (token: string, on: boolean) => authed<{ on: boolean }>('PUT', '/api/me/read-receipts', token, { on });
 
+/** «Fondo del chat» (José 15/12): an id of the shared catalog. */
+export const readChatBackground = (token: string) => get<{ id: string }>('/api/me/chat-background', token);
+
+export const saveChatBackground = (token: string, id: string) => authed<{ id: string }>('PUT', '/api/me/chat-background', token, { id });
+
 /** «Vista previa en los avisos» (R31/10-B8): off, a notice says who wrote but not what. */
 export const readNoticePreview = (token: string) => get<{ on: boolean }>('/api/me/notification-preview', token);
 

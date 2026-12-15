@@ -111,6 +111,23 @@ fondo, «como un market».
 - **Server:** `GET/PUT /api/me/chat-background` (`meRoutes.ts`) → `{ id }`. Se guarda en
   `User.chatBackground`; sin elegir, o con un id que salió del catálogo, responde
   `degradado`. Un id fuera del catálogo da 400. Se borra con la cuenta (`accountPurge`).
+- **APK:** `ui/chatBackground.ts` recuerda la elección en el teléfono (abre el chat sin
+  esperar) y la trae del server al iniciar y al volver a primer plano
+  (`settings/chatBackground/ChatBackgroundHost.tsx`, montado en `NavegacionDeSesion`).
+  Elegir aplica al instante y guarda; si el server lo rechaza, vuelve al anterior (salvo
+  que ya haya otra elección más nueva). `chat/FondoDelChat.tsx` dibuja un solo `SvgXml`
+  detrás de la lista, quieto al hacer scroll. Ajustes → «Fondo del chat» (debajo de
+  Apariencia) y el ⋮ del chat («Fondo del chat», último) abren la MISMA galería
+  (`ChatBackgroundGallery.tsx`): grupos, baldosas con forma de teléfono y un mini chat de
+  dos burbujas, ✓ en la elegida; 3 por fila en el teléfono y 5 en tablet
+  (`galleryLayout.ts`).
+- **Web:** `chat/background/chatBackgroundStore.ts` (recuerdo en `localStorage`, consulta
+  al server como mucho una vez por minuto: al abrir un chat, al volver a la pestaña y al
+  abrir Ajustes). `ListaDeMensajes` pinta `chatBackgroundCss` en el contenedor que no
+  hace scroll (se fue la regla `.chat-fondo` de `index.css`). Ajustes → «Fondo del chat»
+  (`ChatBackgroundChoice`) y el nuevo ⋮ de la cabecera del chat (`ChatHeaderMoreMenu`,
+  hoy con una sola opción) abren la galería en un `Overlay` ancho (3 por fila en el
+  teléfono, 5 desde `sm`).
 
 ### Shared
 
@@ -174,13 +191,13 @@ de Portal (PLANES §3.5).
 
 ## 7. Pruebas
 
-**Unit (APK):** `app/src/ui/disposicion.test.ts`, `bottomTabs.test.ts`,
+**Unit (APK):** `app/src/ui/chatBackground.test.ts`, `app/src/settings/chatBackground/galleryLayout.test.ts`, `app/src/ui/disposicion.test.ts`, `bottomTabs.test.ts`,
 `margenes.test.ts`, `pestanas.test.ts`, `overlays.test.ts`, `layers.test.ts`,
 `sheetGesture.test.ts`, `sheetFrame.test.ts`, `prefStore.test.ts`, `rutas.test.ts`,
 `botonAtras.test.ts`, `screenHold.test.ts`, `avatarMotor.test.ts`,
 `app/src/settings/storage/localBuckets.test.ts`.
 
-**Unit (web):** `web/src/layout.test.ts`, `web/src/rail/AppRail.test.tsx`,
+**Unit (web):** `web/src/chat/background/*.test.ts*`, `web/src/layout.test.ts`, `web/src/rail/AppRail.test.tsx`,
 `MobileNav.test.tsx`, `mobileTabs.test.ts`, `web/src/ui/tema.test.ts`, `chatFont.test.ts`,
 `useDismiss.test.tsx`, `Overlay.test.tsx`, `web/src/pwa/*.test.ts*` (9: conexión,
 oferta de instalar, toque sostenido, deslizar, evento de instalar, franja,

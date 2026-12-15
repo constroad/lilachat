@@ -2,3 +2,4 @@
 export { ChatFontChoice } from './ChatFontChoice';
 export { GroupsAsListChoice } from './GroupsAsListChoice';
 export { PresenceChoice } from '../presence/PresenceChoice';
+export { ChatBackgroundChoice } from '../chat/background/ChatBackgroundChoice';

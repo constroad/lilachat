@@ -2,7 +2,8 @@ import { useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, u
 import { useShowWhenSettled } from './openReveal';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown } from 'lucide-react';
-import { albumLayout, followsMyNewRow, formatDayLabel, unreadBelow, wallpaperCssUrl } from '@lilachat/shared';
+import { albumLayout, chatBackgroundCss, followsMyNewRow, formatDayLabel, unreadBelow } from '@lilachat/shared';
+import { useChatBackground } from './background/chatBackgroundStore';
 import { useDarkClass } from '../ui/useDarkClass';
 import { SelectableRow } from './seleccion/SelectableRow';
 import { BurbujaDeMensaje } from './BurbujaDeMensaje';
@@ -50,7 +51,7 @@ export function ListaDeMensajes(props: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   // Shown once, after the hold and after its own layout settles (José 12/12).
   const shown = useShowWhenSettled(contenedor, Boolean(props.hidden));
-  const oscuro = useDarkClass();
+  const fondo = useChatBackgroundStyle();
   // In a window the list does not follow the end: its end is not the conversation's.
   const pegado = useRef(!props.ventana);
   const [intent] = useState(() => new ScrollIntent());
@@ -106,8 +107,8 @@ export function ListaDeMensajes(props: Props) {
   };
 
   return (
-    // The wallpaper stays put behind the scroll, as in WhatsApp (José 26/11: road works doodles).
-    <div className="chat-fondo relative min-h-0 flex-1" style={{ backgroundImage: wallpaperCssUrl(oscuro ? 'dark' : 'light') }}>
+    // The person's background stays put behind the scroll, as in WhatsApp (José 15/12: each one picks it).
+    <div className="relative min-h-0 flex-1" style={fondo}>
       <div
         ref={contenedor}
         onScroll={alScrollear}
@@ -173,8 +174,14 @@ export function ListaDeMensajes(props: Props) {
 
 /** The chat's wallpaper alone, while an opening chat waits for its messages: never a blank panel. */
 export function ChatBackdrop() {
+  return <div data-testid="conversacion-preparando" aria-busy className="relative min-h-0 flex-1" style={useChatBackgroundStyle()} />;
+}
+
+/** The chosen background in the mode on screen (`shared/chatBackgrounds`): CSS layers, no image to decode. */
+function useChatBackgroundStyle() {
   const oscuro = useDarkClass();
-  return <div data-testid="conversacion-preparando" aria-busy className="chat-fondo relative min-h-0 flex-1" style={{ backgroundImage: wallpaperCssUrl(oscuro ? 'dark' : 'light') }} />;
+  const id = useChatBackground();
+  return useMemo(() => chatBackgroundCss(id, oscuro ? 'dark' : 'light'), [id, oscuro]);
 }
 
 function ChipDeDia({ at }: { at: string }) {

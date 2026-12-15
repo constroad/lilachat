@@ -38,7 +38,7 @@ import { puedeAbrirSocket } from './sesionLista';
 import { useAccionesSobreChats } from './sync/accionesSobreChats';
 import { TAMANO_DE_PAGINA, useSincronizacion } from './sync/useSincronizacion';
 import { useSocket } from './useSocket';
-import { ChatFontChoice, GroupsAsListChoice, PresenceChoice } from './ui/settingsChoices';
+import { ChatBackgroundChoice, ChatFontChoice, GroupsAsListChoice, PresenceChoice } from './ui/settingsChoices';
 import { PrivacyChoices } from './privacy/PrivacyChoices';
 import { DeleteAccountChoice } from './account/DeleteAccountChoice';
 import { useDeletionCancelledNotice } from './account/deletionCancelledNotice';
@@ -530,7 +530,7 @@ function PanelDeAjustes(props: {
       {props.spaceLinks}
       <PresenceChoice jwt={jwt} />
       <AppearanceChoice />
-      <ChatFontChoice />
+      <ChatFontChoice /><ChatBackgroundChoice jwt={jwt} />
       <GroupsAsListChoice />
       <StorageChoice userId={props.userId} />
       <PrivacyChoices jwt={jwt} userId={props.userId} onNotice={onAviso} />

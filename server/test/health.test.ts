@@ -23,6 +23,13 @@ describe('GET /api/health', () => {
     expect(response.body.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
+  it('does not announce the framework (no X-Powered-By, audit 15/12/2026)', async () => {
+    // Act
+    const response = await request(buildApp()).get('/api/health');
+    // Assert
+    expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+
   it('una ruta desconocida da 404 JSON, no un stack', async () => {
     const response = await request(buildApp()).get('/api/no-existe');
 

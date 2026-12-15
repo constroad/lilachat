@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import jwt from 'jsonwebtoken';
 import { resolveJwtSecret, signSession, verifySession } from './sessions.js';
 
 /**
@@ -50,6 +51,15 @@ describe('resolveJwtSecret', () => {
 describe('signSession / verifySession', () => {
   beforeEach(() => {
     process.env.JWT_SECRET = 'secreto-de-prueba';
+  });
+
+  it('a token signed with another algorithm, even with the same secret, is refused (audit 15/12/2026)', () => {
+    // Arrange
+    const foreign = jwt.sign({ userId: 'u1', deviceId: 'd1', email: '902049935' }, 'secreto-de-prueba', { algorithm: 'HS512' });
+    // Act
+    const claims = verifySession(foreign);
+    // Assert
+    expect(claims).toBeNull();
   });
 
   it('lo que se firma se puede leer de vuelta', () => {

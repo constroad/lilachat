@@ -159,6 +159,11 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   más grande se rechaza antes del viaje (`buildLilaUploader().uploadFile`).
 - Disco propio (pendiente 82): `mediaDisk.ts`, `localMediaUploader.ts`, `mediaInit.ts`, `discoInit.ts`. Raíz `CHAT_STORAGE_ROOT`.
 - Servir: `GET /media/*` (`mediaServeRoutes.ts`) con rangos (206); `?download=<nombre>` responde `attachment` (17/11).
+- Servir sin ejecutar (auditoría 15/12/2026): todo `/media` lleva `X-Content-Type-Options: nosniff`. Un `.html`,
+  `.svg`, `.xml` o `.js` subido se sirve con `Content-Security-Policy: sandbox` y como descarga: abierto por su enlace
+  ya no corre en el origen de Lilachat ni pide la sesión. Fotos, videos, audio y PDF no cambian. `/media/ota/*` da 404:
+  los teléfonos leen el OTA por `/api/ota`. `/media` sigue sin sesión (URL con 64 bits del hash); la propuesta de
+  URL firmadas está en `specs/AUDITORIA-LEGAL-SEGURIDAD-2026-12.md`.
 - Compresión de fotos con la escalera de Portal (28/10): `photoShrink.ts`.
 - Video de una unidad de control de pista (30/11): la misma cámara (60 s) o la galería, al Drive del servicio por
   `subir_al_drive` con el sello que quema el server; luego se ata a la unidad. Ver `obra-informes.md`.

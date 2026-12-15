@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import express from 'express';
@@ -129,6 +129,18 @@ describe('own media storage (pending 82)', () => {
     await request(appWith(disk)).get(`/media/apps/lilachat/${CHAT}/no-existe.png`).expect(404);
   });
 
+  it('the OTA store on the same disk is not served as media, and a broken escape is a 404 (audit 15/12/2026)', async () => {
+    // Arrange
+    await mkdir(path.join(root, 'ota'), { recursive: true });
+    await writeFile(path.join(root, 'ota', 'no-update.json'), '{}');
+    // Act
+    const ota = await request(appWith(disk)).get('/media/ota/no-update.json');
+    const broken = await request(appWith(disk)).get('/media/%E0%A4%A');
+    // Assert
+    expect(ota.status).toBe(404);
+    expect([400, 404]).toContain(broken.status);
+  });
+
   it('?download=<name> hands the file as a download with the name it was sent with (José 17/11: a KML)', async () => {
     // Arrange
     const outcome = await buildLocalUploader({ disk: () => disk, fallback }).upload({ chatId: CHAT, fileName: 'f.png', mimeType: 'image/png', kind: 'image', bytes: await png() });
@@ -139,6 +151,33 @@ describe('own media storage (pending 82)', () => {
     // Assert
     expect(named.headers['content-disposition']).toBe('attachment; filename="METRADOS 161126.kml"');
     expect(plain.headers['content-disposition']).toBeUndefined();
+  });
+
+  /**
+   * Audit 15/12/2026: a chat file is served from the app's own origin, so an uploaded `.html` or `.svg`
+   * opened by its link ran script next to the session cookie. Active types are now sandboxed and downloaded;
+   * photos, videos and PDFs keep opening in place.
+   */
+  it('an uploaded html or svg never runs on our origin: sandboxed, downloaded and nosniff', async () => {
+    // Arrange
+    const uploader = buildLocalUploader({ disk: () => disk, fallback });
+    const html = await uploader.upload({ chatId: CHAT, fileName: 'trap.html', mimeType: 'text/html', kind: 'file', bytes: Buffer.from('<script>alert(1)</script>') });
+    const svg = await uploader.upload({ chatId: CHAT, fileName: 'trap.svg', mimeType: 'image/svg+xml', kind: 'file', bytes: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>') });
+    const photo = await uploader.upload({ chatId: CHAT, fileName: 'f.png', mimeType: 'image/png', kind: 'image', bytes: await png() });
+    if (!html.ok || !svg.ok || !photo.ok) throw new Error('upload failed');
+    // Act
+    const servedHtml = await request(appWith(disk)).get(html.media.url).expect(200);
+    const servedSvg = await request(appWith(disk)).get(svg.media.url).expect(200);
+    const servedPhoto = await request(appWith(disk)).get(photo.media.url).expect(200);
+    // Assert
+    for (const active of [servedHtml, servedSvg]) {
+      expect(active.headers['content-security-policy']).toContain('sandbox');
+      expect(active.headers['content-disposition']).toMatch(/^attachment/);
+      expect(active.headers['x-content-type-options']).toBe('nosniff');
+    }
+    expect(servedPhoto.headers['x-content-type-options']).toBe('nosniff');
+    expect(servedPhoto.headers['content-security-policy']).toBeUndefined();
+    expect(servedPhoto.headers['content-disposition']).toBeUndefined();
   });
 
   it('without the disk a read answers 503 with Retry-After, never 404: the photo comes back by itself', async () => {

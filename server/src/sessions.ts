@@ -7,6 +7,7 @@ import jwt from 'jsonwebtoken';
  * revocación pega como mucho en 24 h, o al instante en el próximo refresh.
  */
 const SESSION_TTL = '24h';
+const SESSION_ALGORITHM = 'HS256';
 /** Solo fuera de producción. En prod, sin secreto no se arranca (fail-closed). */
 const DEV_FALLBACK_SECRET = 'lilachat-dev-only-secret';
 
@@ -22,12 +23,13 @@ export function resolveJwtSecret(): string {
 export type SessionClaims = { userId: string; deviceId: string; email: string };
 
 export function signSession(claims: SessionClaims): string {
-  return jwt.sign(claims, resolveJwtSecret(), { expiresIn: SESSION_TTL });
+  return jwt.sign(claims, resolveJwtSecret(), { expiresIn: SESSION_TTL, algorithm: SESSION_ALGORITHM });
 }
 
 export function verifySession(token: string): SessionClaims | null {
   try {
-    return jwt.verify(token, resolveJwtSecret()) as SessionClaims;
+    // Pinned to what `signSession` uses: a token in any other algorithm is not ours (audit 15/12/2026).
+    return jwt.verify(token, resolveJwtSecret(), { algorithms: [SESSION_ALGORITHM] }) as SessionClaims;
   } catch {
     return null;
   }

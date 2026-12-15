@@ -35,7 +35,10 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
 - **Invitaciones al entrar:** `claimPhoneInvites` reclama las de teléfono al verificar.
   Las de correo esperan a «Unirme» (`GET /api/workspaces/invitations`,
   `POST …/invitations/:id/accept`).
-- **Sesión:** JWT propio de 24 h (`server/src/sessions.ts`, `SESSION_TTL`).
+- **Sesión:** JWT propio de 24 h, HS256 fijo al verificar (`server/src/sessions.ts`, `SESSION_TTL`).
+- **Un límite no revoca** (auditoría 15/12/2026): si constroad-auth contesta `demasiadas_peticiones` (su
+  límite por IP, y Lilachat le llama desde una sola) o un 5xx sin JSON (`error`), `/session` y la
+  verificación del código responden 503 y reintentan. Solo un rechazo real (`credencial_invalida`) da 401.
   `identidadDeSesion.ts` resuelve el usuario por el dispositivo, no por el texto de identidad.
 - **Web en cookie:** el secreto del dispositivo web viaja en cookie `HttpOnly`,
   `SameSite=Strict`, `Path=/api/auth`, 400 días (`cookieDeDispositivo.ts`).
@@ -103,8 +106,8 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
   `?d=` sin código abre «Entrar con mi correo» con el correo escrito (`emailHintOf`).
 - **QR escaneado con la cámara:** abre `CodigoParaLaApp.tsx`, que explica dónde escanearlo.
 - **Después del código:** `YourSpacesPage.tsx` (i-03) y `CreateUserPage.tsx` (i-04).
-- **Sesión:** `web/src/sesion/useSesion.ts`; perfil y JWT en `localStorage`
-  (`web/src/api.ts`), secreto del dispositivo en la cookie. Se recupera sola si el
+- **Sesión:** `web/src/sesion/useSesion.ts`; perfil en `localStorage`, JWT solo en
+  memoria (`web/src/api.ts`), secreto del dispositivo en la cookie. Se recupera sola si el
   socket cae (`useSocket.ts`).
   - **Solo «Cerrar sesión» desvincula** (15/12, José: «escaneo el QR y me cierra la otra
     sesión»). `logout` llama a `/auth/salir`, que borra el dispositivo vinculado.

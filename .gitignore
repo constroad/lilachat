@@ -2,7 +2,12 @@ node_modules/
 dist/
 # El wasm de MediaPipe: lo copia `web/scripts/copy-mediapipe.mjs` antes de dev y build.
 web/public/mediapipe/
+# Any env file, wherever it is and whatever it is called (audit 15/12/2026: `app/.env.production` got in once).
 .env
+.env.*
+!.env.example
+**/.env.*
+!**/.env.example
 *.log
 .DS_Store
 

@@ -208,6 +208,34 @@ describe('POST /api/auth/session', () => {
 
     expect(response.status).toBe(503);
   });
+
+  /**
+   * Audit 15/12/2026: constroad-auth limits by IP and Lilachat calls it from ONE IP, so a flood of anonymous
+   * code requests could make it answer 429 to every renewal. A rate limit (or a 5xx without its JSON) is
+   * not a revocation: it retries, and nobody is signed out.
+   */
+  it.each(['demasiadas_peticiones', 'error'])('the service answered «%s»: 503, never 401', async (codigo) => {
+    // Arrange
+    const limited = fakeAuthClient({ validateDevice: () => Promise.resolve({ ok: false, codigo }) });
+    // Act
+    const response = await request(buildApp({ authClient: limited.client }))
+      .post('/api/auth/session')
+      .send({ deviceId: 'dev-1', deviceSecret: 'x', cliente: 'web' });
+    // Assert
+    expect(response.status).toBe(503);
+    expect(response.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('a rate-limited code check retries (503), it does not say the code was wrong', async () => {
+    // Arrange
+    const limited = fakeAuthClient({ verifyCode: () => Promise.resolve({ ok: false, codigo: 'demasiadas_peticiones' }) });
+    // Act
+    const response = await request(buildApp({ authClient: limited.client }))
+      .post('/api/auth/otp/verify')
+      .send({ phone: '902049935', code: '123456', deviceId: 'dev-1' });
+    // Assert
+    expect(response.status).toBe(503);
+  });
 });
 
 describe('POST /api/auth/session — reparación de credenciales viejas', () => {

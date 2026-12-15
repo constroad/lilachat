@@ -151,6 +151,8 @@ function jsonWithoutCache(req: express.Request, res: express.Response, next: exp
 
 export function buildApp(deps: AppDeps = {}): Express {
   const app = express();
+  // The framework is nobody's business (audit 15/12/2026).
+  app.disable('x-powered-by');
   // No ETag on the API's JSON: see `jsonWithoutCache`.
   app.set('etag', false);
   // OTA updates (agentes 25/10/2026): BEFORE the global JSON parser, because an asset can arrive as `application/json`

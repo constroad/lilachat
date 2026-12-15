@@ -41,9 +41,15 @@ import { avisarCambioDeVinculos, desconectarDispositivo } from './socket.js';
  */
 const REGISTRO_ABIERTO = true;
 
+/**
+ * Answers from constroad-auth that are NOT a refusal: no answer, no config, its per-IP rate limit (Lilachat
+ * calls from one IP, so an anonymous flood would hit everyone) and a 5xx without its JSON. They retry (503).
+ */
+const RETRYABLE_AUTH_CODES = new Set(['sin_respuesta', 'sin_configurar', 'demasiadas_peticiones', 'error']);
+
 /** The service did not refuse the code: it did not answer, and that is a retry. */
 function refuseCode(res: Response, codigo: string) {
-  if (codigo === 'sin_respuesta' || codigo === 'sin_configurar') {
+  if (RETRYABLE_AUTH_CODES.has(codigo)) {
     return res.status(503).json({ message: 'No se pudo verificar. Inténtalo de nuevo.' });
   }
   return res.status(401).json(GENERIC_VERIFY_ERROR);
@@ -96,7 +102,7 @@ async function linkedSession(req: Request, res: Response, deviceId: string, devi
 
 /** THE RULE: no answer does NOT revoke. A network down is a retryable 503; only a REAL refusal is a 401. */
 function refusedSession(req: Request, res: Response, deviceId: string, code: string) {
-  if (code === 'sin_respuesta' || code === 'sin_configurar') return res.status(503).json({ message: 'No se pudo validar. Inténtalo de nuevo.' });
+  if (RETRYABLE_AUTH_CODES.has(code)) return res.status(503).json({ message: 'No se pudo validar. Inténtalo de nuevo.' });
   if (req.body?.cliente === 'web') res.setHeader('Set-Cookie', cookieBorrada(pedidoSeguro(req)));
   // It is SAID why: a 401 here signs the phone out, and without this line the symptom is «my session closed by itself».
   console.error(`[auth] sesión rechazada por el servicio (${code}) device=${deviceId}`);

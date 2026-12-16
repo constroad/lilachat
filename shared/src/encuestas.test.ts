@@ -21,18 +21,18 @@ describe('origenDeEncuesta', () => {
       agenda,
     });
 
-    expect(origen).toBe('Familia · preguntó Wilson Zamora');
+    expect(origen).toBe('Familia · Wilson Zamora');
   });
 
-  it('la propia: «preguntaste tú»', () => {
+  it('la propia: «Tú»', () => {
     expect(origenDeEncuesta({ chat: { kind: 'group', name: 'Familia' }, autor: { id: YO, phone: '902049935' }, yo: YO, agenda })).toBe(
-      'Familia · preguntaste tú'
+      'Familia · Tú'
     );
   });
 
   it('en un 1:1 propia: el chat es el otro', () => {
     expect(origenDeEncuesta({ chat: { kind: 'direct', phone: '960397018' }, autor: { id: YO, phone: '902049935' }, yo: YO, agenda })).toBe(
-      'Wilson Zamora · preguntaste tú'
+      'Wilson Zamora · Tú'
     );
   });
 

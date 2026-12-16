@@ -1,58 +1,57 @@
-import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
-import { Trash2, X } from 'lucide-react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Alert } from 'react-native';
+import { ListPlus, SquareCheckBig } from 'lucide-react-native';
 import { CHECKLIST_LIMITS, type AgendaChecklist } from '@lilachat/shared';
+import { Cta, TextLink } from '../ui/form/FormActions';
+import { FormCard, FormSwitch, FormText } from '../ui/form/FormCard';
 import { Sheet } from '../ui/Sheet';
-import { FilledField, SectionLabel, ToggleRow } from '../agenda/createUi';
-import { useColores } from '../ui/tema';
+import { SheetTitle } from '../ui/SheetMenu';
 
 export type ChecklistEdit = { title: string; othersCanMark: boolean; othersCanAdd: boolean };
+type Props = { checklist: AgendaChecklist | null; onSave: (edit: ChecklistEdit) => void; onDelete: () => void; onClose: () => void };
 
 /**
  * The checklist's own options, for whoever made it (José, 21/10: how to edit
  * or delete a checklist): its title, who ticks and adds, and deleting it,
  * confirmed first because it cannot be undone.
  */
-export function ChecklistOptionsSheet(props: { checklist: AgendaChecklist | null; onSave: (edit: ChecklistEdit) => void; onDelete: () => void; onClose: () => void }) {
-  const colors = useColores();
-  const { checklist } = props;
-  const [title, setTitle] = useState('');
-  const [othersCanMark, setOthersCanMark] = useState(true);
-  const [othersCanAdd, setOthersCanAdd] = useState(true);
-  // The sheet lives mounted: it starts from the checklist each time it opens.
-  useEffect(() => {
-    if (!checklist) return;
-    setTitle(checklist.title);
-    setOthersCanMark(checklist.othersCanMark);
-    setOthersCanAdd(checklist.othersCanAdd);
-  }, [checklist]);
-  const confirmDelete = () =>
+export function ChecklistOptionsSheet(props: Props) {
+  return (
+    <Sheet visible={props.checklist !== null} onClose={props.onClose} testID="hoja-opciones-checklist" className="px-3" dragArea="handle" keyboard="avoid" tone="background">
+      <SheetTitle onClose={props.onClose} closeTestID="opciones-checklist-cerrar">Editar checklist</SheetTitle>
+      {props.checklist ? <OptionsForm {...props} checklist={props.checklist} /> : null}
+    </Sheet>
+  );
+}
+
+/** Mounted on every opening: it starts from the checklist as it is then. */
+function OptionsForm({ checklist, onSave, onDelete, onClose }: Props & { checklist: AgendaChecklist }) {
+  const [title, setTitle] = useState(checklist.title);
+  const [othersCanMark, setOthersCanMark] = useState(checklist.othersCanMark);
+  const [othersCanAdd, setOthersCanAdd] = useState(checklist.othersCanAdd);
+  const save = () => {
+    onSave({ title: title.trim(), othersCanMark, othersCanAdd });
+    onClose();
+  };
+  const askToDelete = () =>
     Alert.alert('¿Eliminar el checklist?', 'Se borra para todos los del chat, con sus tareas. No se puede deshacer.', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => { props.onDelete(); props.onClose(); } },
+      { text: 'Eliminar', style: 'destructive', onPress: () => { onDelete(); onClose(); } },
     ]);
-
   return (
-    <Sheet visible={checklist !== null} onClose={props.onClose} testID="hoja-opciones-checklist" className="px-5" dragArea="handle" bottomRoom={8} keyboard="avoid">
-      <View className="flex-row items-center">
-        <Text className="flex-1 text-[11px] font-bold uppercase tracking-wider text-primary">Editar checklist</Text>
-        <Pressable testID="opciones-checklist-cerrar" onPress={props.onClose} accessibilityLabel="Cerrar" className="h-11 w-11 items-center justify-center">
-          <X size={20} color={colors['on-surface-variant']} />
-        </Pressable>
+    <View className="gap-3">
+      <FormCard>
+        <FormText big testID="opciones-checklist-titulo" placeholder="Título del checklist" value={title} onChangeText={setTitle} maxLength={CHECKLIST_LIMITS.title} />
+      </FormCard>
+      <FormCard>
+        <FormSwitch testID="opciones-switch-marcar" Icon={SquareCheckBig} title="Los demás pueden marcar" detail="Si lo apagas, solo tú las marcas" value={othersCanMark} onChange={setOthersCanMark} />
+        <FormSwitch testID="opciones-switch-agregar" Icon={ListPlus} title="Los demás pueden agregar y editar" detail="Responsables, fechas y tareas nuevas" value={othersCanAdd} onChange={setOthersCanAdd} />
+      </FormCard>
+      <View>
+        <Cta testID="opciones-checklist-guardar" label="Guardar cambios" disabled={!title.trim()} onPress={save} />
+        <TextLink testID="opciones-checklist-eliminar" label="Eliminar el checklist" tone="danger" onPress={askToDelete} />
       </View>
-      <SectionLabel>Título</SectionLabel>
-      <FilledField testID="opciones-checklist-titulo" value={title} onChangeText={setTitle} maxLength={CHECKLIST_LIMITS.title} />
-      <ToggleRow testID="opciones-switch-marcar" label="Los demás pueden marcar tareas" hint="Si lo apagas, solo tú las marcas" value={othersCanMark} onChange={setOthersCanMark} />
-      <ToggleRow testID="opciones-switch-agregar" label="Los demás pueden agregar y editar tareas" hint="Responsables, fechas y tareas nuevas" value={othersCanAdd} onChange={setOthersCanAdd} />
-      <View className="mt-3 gap-2.5 border-t border-outline/15 pt-3">
-        <Pressable testID="opciones-checklist-guardar" disabled={!title.trim()} onPress={() => { props.onSave({ title: title.trim(), othersCanMark, othersCanAdd }); props.onClose(); }} className="min-h-[48px] items-center justify-center rounded-xl bg-primary">
-          <Text className="text-[15px] font-bold text-on-primary">Guardar cambios</Text>
-        </Pressable>
-        <Pressable testID="opciones-checklist-eliminar" onPress={confirmDelete} className="min-h-[48px] flex-row items-center justify-center gap-2 rounded-xl border border-error/40 bg-error/[0.06]">
-          <Trash2 size={18} color={colors.error} />
-          <Text className="text-[15px] font-semibold text-error">Eliminar el checklist</Text>
-        </Pressable>
-      </View>
-    </Sheet>
+    </View>
   );
 }

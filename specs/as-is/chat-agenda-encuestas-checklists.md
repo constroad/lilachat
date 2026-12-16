@@ -19,23 +19,25 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 
 **Crear desde el chat**
 - Menú «+» del chat: `CrearDesdeElChat.tsx` (el chat ya está elegido).
-- Encuesta: `agenda/CreatePollScreen.tsx` con «Varias respuestas» y «Resultados anónimos».
-- Evento: `agenda/CreateEventScreen.tsx`.
-  - Día, hora de inicio y de fin, lugar, repetición.
-  - Invitar a contactos (con un chat en común), no a conversaciones.
+- Encuesta: `agenda/CreatePollScreen.tsx` (lógica en `useNewPoll.ts`): pregunta, opciones numeradas que se agregan y se quitan (mínimo 2), «Permitir varias respuestas», «Resultados anónimos» y «Se envía a» (desde un chat, ese chat; desde la pestaña, contactos). Salir con algo escrito pregunta (16/12).
+- **Formularios del prototipo v9 (16/12):** evento, recordatorio y checklist son páginas con título grande, filas en tarjetas y un botón al pie, apagado hasta que haya lo mínimo. Salir con algo escrito pregunta (`agenda/askToDiscard.ts`). Piezas: `ui/form/*`, `agenda/WhenRow.tsx` (la fila muestra la fecha; al tocarla salen los atajos, el día y la hora del selector nativo), `PlaceRow.tsx`, `NoteField.tsx`.
+- Evento: `agenda/CreateEventScreen.tsx` (lógica en `useEventForm.ts`; reglas y cuerpo en `shared/src/eventForm.ts`).
+  - Nombre, descripción, inicio, lugar o videollamada y «Agregar hora de fin», que aparece solo si se agrega.
+  - Invitar a contactos (con un chat en común), no a conversaciones: fila con caras y hoja, `GuestsRow.tsx`.
   - Editar y cancelar («desaparece de la agenda de todos los invitados»).
-- Recordatorio: `agenda/CreateReminderScreen.tsx` (también edita, con `editando`).
-  - Para quién (`aQuienSuena`), día y hora exactos, repetición (`RepeatPicker.tsx`).
+- Recordatorio: `agenda/CreateReminderScreen.tsx` (lógica en `useReminderForm.ts` y `shared/src/reminderForm.ts`; también edita, con `editando`).
+  - Para quién (`aQuienSuena`, bajo el título), día y hora exactos, repetición (`RepeatPicker.tsx`, reglas en `shared/src/repeatForm.ts`: con «Semanal» salen los días).
   - Avisos previos (`AdvanceField.tsx`): hasta 5, de 1 minuto a 7 días; por defecto 15 min.
-  - Nota, ubicación e imagen (`ImagenDeRecordatorio.tsx`).
-- Checklist: `agenda/CreateChecklistScreen.tsx` (título, tareas y ajustes; diseño `k-02`).
+  - Nota, ubicación e imagen (`ImagenDeRecordatorio.tsx`, solo desde un chat).
+- Checklist: `agenda/CreateChecklistScreen.tsx` (título, tareas y ajustes). Escribir en la última tarea abre otra (`shared/src/checklistDraft.ts`).
 
 **Tarjetas en el chat**
-- Encuesta: `EncuestaEnElChat.tsx`, `agenda/TarjetaDeEncuesta.tsx`; votar, cerrar y borrar con `agenda/useAccionesDeEncuesta.ts`.
-- Evento: `EventoEnElChat.tsx` con `agenda/BotonesDeRsvp.tsx` (Voy · Tal vez · No voy); detalle `agenda/DetalleDeEvento.tsx`.
+- **Una sola tarjeta base** para las cuatro (16/12, prototipo `echat`): `chat/cards/ChatCard.tsx`, con su carga y su error. Superficie de la tarjeta también en las propias, radio 22, 290 de ancho, ícono violeta con su rótulo, título, líneas y acciones. Se piden y se actualizan con `chat/cards/useChatCard.ts`; lo que dicen sale de `shared/src/chatCards.ts`.
+- Encuesta: `EncuestaEnElChat.tsx`. Las opciones y el pie son `agenda/PollBallot.tsx`, la misma pieza que la pestaña Encuestas: se vota tocando la opción, la barra se mueve al instante, el voto propio lleva check y debajo va quién votó (en una anónima, cuántos). Votar, cerrar y borrar con `agenda/useAccionesDeEncuesta.ts`. El rótulo nombra al autor («Encuesta de Ana Torres»).
+- Evento: `EventoEnElChat.tsx` con `agenda/BotonesDeRsvp.tsx` (Voy · Tal vez · No voy); la respuesta se marca al instante y vuelve si el server la rechaza (16/12). «8 van, 2 tal vez» abre el detalle `agenda/DetalleDeEvento.tsx`.
 - Recordatorio: `RecordatorioEnElChat.tsx`; abre su detalle `agenda/ReminderDetailScreen.tsx` y sus enlaces se tocan.
 - Enlaces en la agenda: la nota de un recordatorio o la descripción de un evento muestra la tarjeta del enlace al escribir (`chat/LinkPreviewWhileTyping.tsx` en `CreateReminderScreen` y `CreateEventScreen`, sin «Hacer sticker»: no hay chat), y el detalle y la tarjeta del recordatorio la dibujan con `chat/LinkPreviewCard.tsx`.
-- Checklist: `ChecklistEnElChat.tsx` (diseño `k-01`): progreso, quién marcó, «Agregar tarea».
+- Checklist: `ChecklistEnElChat.tsx` (tareas en `cards/ChecklistTask.tsx`, cambios en `cards/useChecklistCard.ts`): el progreso va en el rótulo («Checklist, 2 de 3»), quién marcó, «Agregar tarea».
   - Opciones (editar, eliminar): `ChecklistOptionsSheet.tsx`.
   - Tarea con responsable y fecha: `TaskSheet.tsx`, `TaskMeta.tsx` (diseño `k-03`).
   - La tarea ajena se ve tenue y avisa de quién es (21/10).
@@ -47,31 +49,33 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 - Checklists del chat: `ChecklistsCard.tsx` (diseño `k-05`: «N activos» o «Completos»).
 
 **Agenda y alarma**
-- «Pendientes» con el botón de crear: `agenda/AgendaScreen.tsx`, `PendientesScreen.tsx`, `FilasDePendientes.tsx`, `usePendientes.ts`.
-- Lista de encuestas: `agenda/PollsScreen.tsx`.
-- Mis tareas: `agenda/MyTasksView.tsx` (diseño `k-04`).
-- Pendientes y Mis tareas (16/12, prototipo `pendientes`, APK y web): una tarjeta por día con rótulo gris y, en cada fila, un cuadro de color según el tipo (recordatorio, checklist, evento, llamada). En la web es una página de la barra.
+- «Pendientes» (16/12, prototipo `plista`): `agenda/AgendaScreen.tsx`, `PendientesScreen.tsx`, `FilasDePendientes.tsx`, `usePendientes.ts`. El título y el «+» los pone `ui/TabsShell.tsx`; el «+» abre la hoja «¿Qué quieres crear?», también en «Mis tareas». Cada sección (Vencidos, Hoy, Mañana, Esta semana, Más adelante, Apagados) lleva su número y sus filas en una tarjeta; la hora, la respuesta y el lugar van en una línea (`shared/src/pendingRows.ts`). Los estados vacío, cargando y sin conexión son `listStates.tsx`.
+- Tocar un evento abre su hoja `agenda/DetalleDeEvento.tsx`: la respuesta arriba, el lugar con «Cómo llegar» (una videollamada abre su enlace), el chat y quién lo creó, «Van N», «Ver todas las respuestas», Invitar y Editar. Tocar un recordatorio abre su detalle `ReminderDetailScreen.tsx`, con el lápiz para editarlo y «Ver cómo suena», que muestra la alarma sin sonar. «Posponer» va directo al formulario.
+- Lista de encuestas: `agenda/PollsScreen.tsx` (16/12, prototipo `elista`): una tarjeta por encuesta con «#canal · Persona», votantes, y Cerrar y Eliminar solo para quien la creó, con confirmación. El «+» va en la cabecera de la pestaña.
+- Mis tareas: `agenda/MyTasksView.tsx`: Atrasadas, Hoy, Próximas y Sin fecha; lo atrasado en rojo, nada en ámbar (16/12). La cuenta va en el segmento.
 - Recordatorio a pantalla completa con el teléfono bloqueado: `agenda/AlarmScreen.tsx`, `ReminderAlarmHost.tsx`, `alarmView.ts`.
-  - Diseños `a-01-recordatorio-sonando` y `a-02-evento-por-empezar` (fuera del INVENTARIO; en `design/stitch/`).
+  - Prototipo `palarma` (16/12; antes `a-01` y `a-02` de Stitch): siempre oscura, con el degradado de las llamadas (`calls/CallStage.tsx › CallBackdrop`). La campana se mueve tres veces y para; con movimiento reducido no se mueve. Girado, lo que suena va a la izquierda y los botones a la derecha.
   - Posponer N minutos nativo desde el APK 0.1.175.
 - El recordatorio que suena deja un aviso destacado en el chat (`HighlightedNotice.tsx`) que acepta reacciones e hilos.
-- Abrir el lugar del evento o recordatorio: `agenda/openPlace.ts`.
+- Abrir el lugar del evento o recordatorio: `agenda/openPlace.ts` (Maps o Waze; un enlace que no es de Google Maps se abre tal cual).
 
 ### Web/PWA (`web/src/agenda/`, `web/src/chat/tarjetas/`)
 
-- Crear encuesta: `agenda/CreatePanels.tsx › CreatePollOverlay` (pregunta, opciones, «Varias respuestas»).
-- Crear evento: `agenda/CreatePanels.tsx › CreateEventOverlay` (título, lugar, fecha).
-- Crear y editar recordatorio: `agenda/CrearRecordatorio.tsx`, `formularioDeRecordatorio.ts`, `RepeatPickerWeb.tsx`, `AdvanceFieldWeb.tsx` (diseño `w3c-web-recordatorio`).
+- Crear encuesta: `agenda/CreatePollPanel.tsx › CreatePollOverlay` (lógica en `useNewPoll.ts`): lo mismo y con el mismo cuerpo que el APK, también «Resultados anónimos»; hasta 10 opciones; salir con algo escrito pregunta (16/12).
+- Encuestas: `agenda/PollsPage.tsx` (`PollsPage` es la página; `PollList`, solo la lista), con `PollBallot.tsx` y `usePollActions.ts` (votar, cerrar, eliminar), que también usa la tarjeta del chat.
+- Formularios (16/12, los mismos del APK y con el mismo cuerpo): página común `agenda/AgendaFormPage.tsx` con `useAskToClose.tsx` (salir con algo escrito pregunta) y `useTopEscape.ts` (Escape cierra solo lo de encima). Piezas: `WhenRowWeb.tsx`, `PlaceRowWeb.tsx`, `NoteFieldWeb.tsx`, `GuestsCard.tsx`.
+- Crear, editar y cancelar un evento: `agenda/CreateEventPanel.tsx › CreateEventOverlay` (lógica en `useEventFormWeb.ts`): nombre, descripción, inicio, hora de fin, lugar, invitados, «Avisar 1 hora antes» y «Pueden invitar a otros».
+- Crear y editar recordatorio: `agenda/CrearRecordatorio.tsx` (lógica en `useReminderFormWeb.ts`), `formularioDeRecordatorio.ts`, `RepeatPickerWeb.tsx`, `AdvanceFieldWeb.tsx`.
 - Crear checklist: `agenda/CreateChecklistOverlay.tsx`.
-- Tarjetas en el chat: `tarjetas/TarjetaDelMensaje.tsx`, `EncuestaEnElChat.tsx`, `EventoEnElChat.tsx`, `RecordatorioEnElChat.tsx`, `ChecklistEnElChat.tsx`, `EstadosDeTarjeta.tsx`, `useTarjeta.ts` (diseño `w3c-web-tarjetas`).
-- Checklist: opciones `tarjetas/ChecklistOptionsDialog.tsx`, tarea `tarjetas/TaskDialog.tsx`, tarjeta de la info `tarjetas/ChecklistsCard.tsx`.
+- Tarjetas en el chat: base `tarjetas/ChatCard.tsx` (16/12, la misma del APK; la hora va al pie), `tarjetas/TarjetaDelMensaje.tsx`, `EncuestaEnElChat.tsx`, `EventoEnElChat.tsx`, `RecordatorioEnElChat.tsx`, `ChecklistEnElChat.tsx`, `EstadosDeTarjeta.tsx`, `useTarjeta.ts` (diseño `w3c-web-tarjetas`).
+- Checklist: `tarjetas/ChecklistTask.tsx` y `useChecklistCard.ts`; opciones `tarjetas/ChecklistOptionsDialog.tsx`, tarea `tarjetas/TaskDialog.tsx`, tarjeta de la info `tarjetas/ChecklistsCard.tsx`.
 - Recordatorios del chat en la info (27/11, José: el detalle del canal no los listaba en la web): `tarjetas/RemindersCard.tsx`,
   como `RecordatoriosDelGrupo` del APK. Lee `GET /reminders/del-chat/:chatId`; quien puede administrarlos los abre para editar.
   En cualquier chat no secreto (canal, grupo, 1:1). Test `RemindersCard.test.tsx` (5).
 - Eliminar un recordatorio en la web (27/11) pregunta con `ui/ConfirmDialog.tsx`, no con `window.confirm`:
   el del navegador congelaba la pestaña. El texto dice a quién deja de sonarle (`deleteReminderText`).
-- Agenda: `agenda/AgendaOverlay.tsx`, `LineaDePendientes.tsx`, detalle `EventDetailPane.tsx` con Van · Tal vez · No van al lado (29/10; diseño `w3c-web-agenda`).
-- Mis tareas: `agenda/MisTareas.tsx`. Lugares: `agenda/PlaceLinksWeb.tsx`.
+- Agenda: `agenda/AgendaOverlay.tsx` (Agenda, Mis tareas y Encuestas; el «+» de la cabecera pregunta qué crear), `LineaDePendientes.tsx` con `usePending.ts`. El evento se abre en una hoja, `EventDetailPane.tsx › EventDetailSheet`, la misma que abre la tarjeta del chat: responder, llegar, ver las respuestas, invitar y editar (16/12).
+- Mis tareas: `agenda/MisTareas.tsx` con `useMyTasks.ts`. Lugares en las tarjetas del chat: `agenda/PlaceLinksWeb.tsx`.
 - El recordatorio que suena llega como línea del chat con acciones de mensaje (`LineaDeSistema.test.tsx`).
 
 ### Server (`server/src/`, montado en `/api/agenda`)
@@ -94,10 +98,10 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 
 ### Shared (`shared/src/`)
 
-- Encuestas: `polls.ts` (`tallyPoll`, `applyVote`, `validatePoll`; `allowMultiple`, `anonymous`), `encuestas.ts`.
-- Eventos: `events.ts` (`Recurrence` once/daily/weekly/monthly, `summarizeRsvp`), `eventos.ts` (`cuandoDelEvento`, `resumenDeRsvp`).
-- Recordatorios: `recordatorios.ts`, `repeatRule.ts` (cada N, días de la semana, día del mes), `reminderAdvance.ts`, `guardarRecordatorio.ts`, `cuando.ts`.
-- Checklists: `checklists.ts` (`CHECKLIST_LIMITS`: título 120, tarea 200, 30 tareas, 300 por etapa; `canToggleTask`, `checklistPermissions`).
+- Encuestas: `polls.ts` (`tallyPoll`, `applyVote`, `validatePoll`, `isPollReady`; `allowMultiple`, `anonymous`), `encuestas.ts`. La encuesta mientras se escribe y lo que se envía: `pollDraft.ts`. Textos de las cuatro tarjetas: `chatCards.ts`.
+- Eventos: `events.ts` (`Recurrence` once/daily/weekly/monthly, `summarizeRsvp`), `eventos.ts` (`cuandoDelEvento`, `eventOrigin`, `resumenDeRsvp`), `eventForm.ts` (borrador, validación y cuerpo), `pendingRows.ts` (textos de las filas y del detalle).
+- Recordatorios: `recordatorios.ts`, `repeatRule.ts` (cada N, días de la semana, día del mes), `repeatForm.ts`, `reminderForm.ts`, `reminderAdvance.ts`, `guardarRecordatorio.ts`, `cuando.ts`.
+- Checklists: `checklists.ts` (`CHECKLIST_LIMITS`: título 120, tarea 200, 30 tareas, 300 por etapa; `canToggleTask`, `checklistPermissions`). Al escribir uno nuevo: `checklistDraft.ts`.
 - Tarjetas vivas: `tarjetasVivas.ts`. Agenda: `agenda.ts`, `agendaEdicion.ts`, `agendaLocal.ts`, `tiposDeAgenda.ts`.
 - Tareas y avisos: `taskReminders.ts`, `pendientes.ts`, `chatQueue.ts`, `clientTasks.ts` (canal de cliente).
 
@@ -105,12 +109,13 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 
 | Función | APK | Web |
 | --- | --- | --- |
-| «Resultados anónimos» al crear encuesta | Sí | No: el cuerpo solo manda `allowMultiple` |
-| Cerrar o borrar una encuesta | Sí (`useAccionesDeEncuesta.ts`) | No hay llamada a `/close` ni `DELETE /polls` |
-| Lista de encuestas | `PollsScreen.tsx` | Dentro de `AgendaOverlay.tsx` |
-| Hora de fin del evento | Sí | No: `CreateEventOverlay` no envía `endsAt` |
-| Editar o cancelar un evento | Sí | No hay `PATCH`/`DELETE /events` |
-| Invitar contactos a un evento | Sí (`DetalleDeEvento.tsx`) | No hay `POST /invitar` |
+| «Resultados anónimos» al crear encuesta | Sí | Sí (16/12) |
+| Cerrar o borrar una encuesta | Sí (`useAccionesDeEncuesta.ts`) | Sí (`usePollActions.ts`, 16/12) |
+| Lista de encuestas | `PollsScreen.tsx` | `PollsPage.tsx` |
+| Hora de fin, descripción y opciones del evento | Sí | Sí (16/12) |
+| Editar o cancelar un evento | Sí | Sí (16/12) |
+| Invitar contactos a un evento | Sí (`DetalleDeEvento.tsx`) | Sí (`EventDetailPane.tsx`, 16/12) |
+| Detalle de un recordatorio | Sí (`ReminderDetailScreen.tsx`) | No: la fila abre el formulario |
 | Recordatorio a pantalla completa | Sí (`AlarmScreen.tsx`) | No; línea en el chat |
 | Editar recordatorio | Sí | Sí |
 | Checklist, tareas, «Mis tareas» | Sí | Sí |
@@ -152,34 +157,33 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 
 | Diseño | Estado | Evidencia |
 | --- | --- | --- |
-| `crear-encuesta` | Implementado | `web/src/agenda/CreatePanels.tsx`; APK `CreatePollScreen.tsx` |
-| `crear-evento` | Implementado | `web/src/agenda/CreatePanels.tsx`; APK `CreateEventScreen.tsx` |
+| `crear-encuesta` | Reemplazado el 16/12 por el prototipo v9 (`enueva`) | `web/src/agenda/CreatePollPanel.tsx`; APK `CreatePollScreen.tsx` |
+| `crear-evento` | Reemplazado el 16/12 por el prototipo v9 (`pevento`) | `web/src/agenda/CreateEventPanel.tsx`; APK `CreateEventScreen.tsx` |
 | `recordatorios` | Implementado | Tarjeta tintada con ícono (§48.2); `RecordatoriosDelGrupo.tsx` |
 | `fl6-editar-recordatorio` | Implementado | `CreateReminderScreen.tsx` con `editando`; web `CrearRecordatorio.tsx` |
 | `w3c-web-tarjetas` | Implementado | `web/src/chat/tarjetas/TarjetaDelMensaje.tsx`, `EncuestaEnElChat.tsx`, `EventoEnElChat.tsx` |
-| `w3c-web-agenda` | Implementado | `web/src/agenda/EventDetailPane.tsx`, `LineaDePendientes.tsx` |
-| `w3c-web-recordatorio` | Implementado | `web/src/agenda/CrearRecordatorio.tsx` |
+| `w3c-web-agenda` | Reemplazado el 16/12 por el prototipo v9 (`plista`, hoja `evento`) | `web/src/agenda/EventDetailPane.tsx`, `LineaDePendientes.tsx` |
+| `w3c-web-recordatorio` | Reemplazado el 16/12 por el prototipo v9 (`precord`) | `web/src/agenda/CrearRecordatorio.tsx` |
 | `k-01-checklist-en-el-chat` | Implementado, sin notas por tarea (inventadas) | `ChecklistEnElChat.tsx` (app y web) |
-| `k-02-crear-checklist` | Implementado, sin «Reordenar» | `CreateChecklistScreen.tsx`, `CreateChecklistOverlay.tsx` |
+| `k-02-crear-checklist` | Reemplazado el 16/12 por el prototipo v9 (`pcheck`) | `CreateChecklistScreen.tsx`, `CreateChecklistOverlay.tsx` |
 | `k-04`, `k-05` (fuera del INVENTARIO) | Implementado | `MyTasksView.tsx`, `MisTareas.tsx`, `ChecklistsCard.tsx` (§ del spec) |
 
 ## 6. Pendientes y deuda conocida
 
-- **Web: encuesta sin «Resultados anónimos», sin cerrar y sin borrar.** Verificado en código (`CreatePanels.tsx`, sin `/close`).
-- **Web: evento sin hora de fin, sin editar, sin cancelar y sin invitar.** Verificado en código.
+- **Editar una tarea del checklist** (`TaskSheet.tsx`, `tarjetas/TaskDialog.tsx`) sigue con el diseño `k-03`: el prototipo del 16/12 no la dibuja.
 - **Web: sin alarma a pantalla completa.** Verificado en código (no hay pantalla equivalente a `AlarmScreen`).
 - **Tarjetas de la info sin rótulo** (Fijados, Media), como pide `k-05`. «Queda para cuando se revisen». Según spec.
 - **Índices de checklist** `{chatId, createdAt}` e `{'items.assignee'}`: se crean en producción solo con OK de José. No verificado si ya se crearon.
 
 ## 7. Pruebas
 
-- **Shared:** `polls`, `encuestas`, `events`, `eventos`, `recordatorios`, `repeatRule`, `reminderAdvance`,
+- **Shared:** `polls`, `encuestas`, `chatCards`, `pollDraft`, `events`, `eventos`, `recordatorios`, `repeatRule`, `reminderAdvance`,
   `guardarRecordatorio`, `cuando`, `checklists`, `tarjetasVivas`, `agenda`, `agendaEdicion`, `agendaLocal`,
-  `taskReminders`, `pendientes`, `chatQueue`, `clientTasks`, `birthdayReminder` (`shared/src/*.test.ts`).
+  `taskReminders`, `pendientes`, `pendingRows`, `eventForm`, `reminderForm`, `repeatForm`, `checklistDraft`, `chatQueue`, `clientTasks`, `birthdayReminder` (`shared/src/*.test.ts`).
 - **Server:** `eventRoutes`, `votoDeEncuesta`, `recordatoriosDeGrupo`, `checklistRoutes`, `taskReminders`,
   `avisoDeTarjeta`, `pendientes`, `highlightedNotice` (`server/src/*.test.ts`); `bots/botClientTasks.test.ts`.
 - **APK:** `agenda/alarmView.test.ts`, `agenda/openPlace.test.ts`.
-- **Web:** `agenda/CreatePanels`, `agenda/CrearRecordatorio`, `agenda/RepeatPickerWeb`, `agenda/LineaDePendientes`,
+- **Web:** `agenda/CreatePanels`, `agenda/PollsPage`, `agenda/EventForm`, `agenda/AgendaOverlay`, `agenda/CreateChecklist`, `agenda/CrearRecordatorio`, `agenda/RepeatPickerWeb`, `agenda/LineaDePendientes`,
   `chat/tarjetas/TaskDialog`, `chat/tarjetas/TarjetaDelMensaje`, `chat/LineaDeSistema`.
 - **Maestro:** ninguno.
 

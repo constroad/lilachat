@@ -1,108 +1,73 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text } from 'react-native';
 import { Image } from 'expo-image';
-import { Bell, MapPin } from 'lucide-react-native';
-import { agendaGet, type AgendaReminder } from '../agenda/agendaApi';
-import { advanceSummary, whenItRings, primerEnlace } from '@lilachat/shared';
+import { AlarmClock, MapPin } from 'lucide-react-native';
+import { advanceSummary, primerEnlace, reminderCardLine } from '@lilachat/shared';
+import type { AgendaReminder } from '../agenda/agendaApi';
 import { askMapsOrWaze } from '../agenda/openPlace';
-import { useColores } from '../ui/tema';
-import { useTarjetaViva } from './useTarjetaViva';
-import { useAccionesDeTarjeta } from './accionesDeTarjeta';
-import { TextoConEnlaces } from './TextoConEnlaces';
-import { LinkPreviewCard } from './LinkPreviewCard';
 import { ReminderDetailScreen } from '../agenda/ReminderDetailScreen';
+import { useColores } from '../ui/tema';
+import { useAccionesDeTarjeta } from './accionesDeTarjeta';
+import { ChatCard, ChatCardGone, ChatCardPending } from './cards/ChatCard';
+import { useChatCard } from './cards/useChatCard';
+import { LinkPreviewCard } from './LinkPreviewCard';
+import { TextoConEnlaces } from './TextoConEnlaces';
 
-/** Lo último que se vio de cada recordatorio, para que la celda reciclada no parpadee. `null` = ya no está. */
-const recordatoriosVistos = new Map<string, AgendaReminder | null>();
+type Props = { reminderId: string; jwt: string; onLongPress?: () => void };
 
 /**
- * El recordatorio del GRUPO dentro del chat (José, 19/10): qué, cuándo suena,
- * la descripción y la imagen. Vive en el grupo y le suena a todos; lo editan
- * sus admins desde el detalle del grupo. Los links de la descripción se tocan
- * y el primero trae su tarjeta (José, 20/10: «quedaba como texto»).
+ * The chat's reminder inside it (José, 19/10): it rings for everyone in the chat. A tap opens it to read
+ * it (pending 76); editing is a button there, for whoever may. Its place and the links of its note are
+ * touched right here, and the first link brings its card (José, 20/10).
  */
-export function RecordatorioEnElChat({ reminderId, jwt, onLongPress }: { reminderId: string; jwt: string; onLongPress?: () => void }) {
-  const colores = useColores();
-  const [recordatorio, setRecordatorio] = useState<AgendaReminder | null | undefined>(() => recordatoriosVistos.get(reminderId));
-  const [fallo, setFallo] = useState(false);
+export function RecordatorioEnElChat({ reminderId, jwt, onLongPress }: Props) {
+  const { value: reminder, failed, load } = useChatCard<AgendaReminder>({ type: 'recordatorio', id: reminderId, route: `/reminders/${reminderId}`, field: 'reminder', jwt });
   const { editarRecordatorio } = useAccionesDeTarjeta();
-  // Pending 76: a tap opens the reminder to read it; editing is a button there, for whoever may edit.
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const cargar = useCallback(async () => {
-    const respuesta = await agendaGet<{ reminder: AgendaReminder }>(`/reminders/${reminderId}`, jwt);
-    if (respuesta.ok) {
-      recordatoriosVistos.set(reminderId, respuesta.data.reminder);
-      setRecordatorio(respuesta.data.reminder);
-      setFallo(false);
-    } else if (respuesta.status === 404) {
-      recordatoriosVistos.set(reminderId, null);
-      setRecordatorio(null);
-    } else setFallo(true);
-  }, [reminderId, jwt]);
-
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
-  useTarjetaViva('recordatorio', reminderId, cargar);
-
-  if (recordatorio === null) {
-    return <Text className="px-1 text-[13px] italic text-on-surface-variant">Este recordatorio ya no está.</Text>;
-  }
-  if (recordatorio === undefined) {
-    return fallo ? (
-      <Pressable testID={`recordatorio-reintentar-${reminderId}`} onPress={() => void cargar()} className="min-h-[44px] justify-center rounded-xl border border-outline/10 bg-surface px-4">
-        <Text className="text-[13px] text-on-surface-variant">No se pudo cargar el recordatorio. Toca para reintentar.</Text>
-      </Pressable>
-    ) : (
-      <View className="h-28 rounded-xl bg-surface-variant" />
-    );
-  }
+  if (reminder === null) return <ChatCardGone text="Este recordatorio ya no está." />;
+  if (reminder === undefined) return <ChatCardPending failed={failed} failedText="No se pudo cargar el recordatorio." testID={`recordatorio-reintentar-${reminderId}`} onRetry={() => void load()} />;
+  const link = reminder.note ? primerEnlace(reminder.note) : null;
+  const photo = reminder.imageUrl;
   return (
-    <Pressable
-      testID={`recordatorio-en-chat-${reminderId}`}
-      onPress={() => setDetailOpen(true)}
-      onLongPress={onLongPress}
-      delayLongPress={350}
-      accessibilityLabel={`Abrir el recordatorio ${recordatorio.title}`}
-      className="overflow-hidden rounded-xl border border-outline/10 bg-surface"
-    >
-      {recordatorio.imageUrl ? (
-        <Image recyclingKey={recordatorio.imageUrl} source={{ uri: recordatorio.imageUrl }} style={{ width: '100%', aspectRatio: 16 / 9 }} contentFit="cover" transition={120} />
-      ) : null}
-      <View className="gap-1 p-4">
-        <View className="flex-row items-start gap-3">
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-            <Bell size={20} color={colores.primary} />
-          </View>
-          <View className="min-w-0 flex-1 gap-0.5">
-            <Text className="text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">Recordatorio</Text>
-            <Text className="text-[15px] font-semibold text-on-surface">{recordatorio.title}</Text>
-            <Text className="text-[13px] text-on-surface-variant">{whenItRings(recordatorio)}</Text>
-            {recordatorio.advance?.length ? <Text testID={`recordatorio-avisos-${reminderId}`} className="text-[12px] text-on-surface-variant">{advanceSummary(recordatorio.advance)}</Text> : null}
-          </View>
-        </View>
-        {recordatorio.location ? (
-          <Pressable testID={`recordatorio-ubicacion-${reminderId}`} accessibilityRole="button" accessibilityLabel={`Cómo llegar a ${recordatorio.location}`} onPress={() => askMapsOrWaze(recordatorio.location)} className="min-h-[44px] flex-row items-center gap-2">
-            <MapPin size={16} color={colores.primary} />
-            <Text className="min-w-0 flex-1 text-[14px] text-primary" numberOfLines={2}>{recordatorio.location}</Text>
-          </Pressable>
-        ) : null}
-        {recordatorio.note ? (
-          <Text className="mt-1 text-[14px] leading-5 text-on-surface">
-            <TextoConEnlaces texto={recordatorio.note} />
+    <>
+      <ChatCard
+        testID={`recordatorio-en-chat-${reminderId}`}
+        Icon={AlarmClock}
+        label="Recordatorio"
+        title={reminder.title}
+        lines={[{ text: reminderCardLine(reminder) }, { text: advanceSummary(reminder.advance), testID: `recordatorio-avisos-${reminderId}` }]}
+        media={photo ? <Image recyclingKey={photo} source={{ uri: photo }} style={{ width: '100%', aspectRatio: 16 / 9 }} contentFit="cover" transition={120} /> : null}
+        accessibilityLabel={`Abrir el recordatorio ${reminder.title}`}
+        onPress={() => setDetailOpen(true)}
+        onLongPress={onLongPress}
+      >
+        {reminder.location ? <PlaceLine reminderId={reminderId} place={reminder.location} /> : null}
+        {reminder.note ? (
+          <Text className="mt-1.5 text-[14px] leading-5 text-on-surface">
+            <TextoConEnlaces texto={reminder.note} />
           </Text>
         ) : null}
-        {recordatorio.note && primerEnlace(recordatorio.note) ? <LinkPreviewCard url={primerEnlace(recordatorio.note)!} jwt={jwt} mine={false} /> : null}
-      </View>
+        {link ? <LinkPreviewCard url={link} jwt={jwt} mine={false} /> : null}
+      </ChatCard>
       {detailOpen ? (
         <ReminderDetailScreen
           reminderId={reminderId}
           jwt={jwt}
           onClose={() => setDetailOpen(false)}
-          onEdit={editarRecordatorio ? (reminder) => (setDetailOpen(false), editarRecordatorio(reminder)) : undefined}
+          onEdit={editarRecordatorio ? (edited) => (setDetailOpen(false), editarRecordatorio(edited)) : undefined}
         />
       ) : null}
+    </>
+  );
+}
+
+function PlaceLine({ reminderId, place }: { reminderId: string; place: string }) {
+  const colors = useColores();
+  return (
+    <Pressable testID={`recordatorio-ubicacion-${reminderId}`} accessibilityRole="button" accessibilityLabel={`Cómo llegar a ${place}`} onPress={() => askMapsOrWaze(place)} className="min-h-[44px] flex-row items-center gap-2">
+      <MapPin size={18} color={colors.primary} />
+      <Text className="min-w-0 flex-1 text-[14px] font-bold text-primary" numberOfLines={2}>{place}</Text>
     </Pressable>
   );
 }

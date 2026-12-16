@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { CalendarDays, Clock } from 'lucide-react-native';
@@ -10,6 +10,16 @@ export const COMPACT_MIN_SCALE = 0.8;
 
 const DIA = new Intl.DateTimeFormat('es-PE', { weekday: 'short', day: 'numeric', month: 'short' });
 const TIME = new Intl.DateTimeFormat('es-PE', { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' });
+
+/** The system's picker, a mode at a time (Android opens it so): the day keeps the hour, the hour keeps the day. */
+export function useNativeDatePicker(value: Date, onChange: (date: Date) => void): { pick: (mode: 'date' | 'time') => void; picker: ReactNode } {
+  const [mode, setMode] = useState<'date' | 'time' | null>(null);
+  const onPicked = (_event: DateTimePickerEvent, picked?: Date) => {
+    setMode(null);
+    if (picked && mode) onChange(combinarFecha(value, picked, mode));
+  };
+  return { pick: setMode, picker: mode ? <DateTimePicker value={value} mode={mode} onChange={onPicked} minimumDate={mode === 'date' ? new Date() : undefined} /> : null };
+}
 
 /**
  * Elegir día y hora EXACTOS (17/10/2026), para avisos, eventos y mensajes
@@ -36,17 +46,11 @@ export function SelectorDeCuando({
   conAtajos?: boolean;
 }) {
   const colores = useColores();
-  const [picker, setPicker] = useState<'date' | 'time' | null>(null);
+  const { pick, picker } = useNativeDatePicker(valor, onCambiar);
   // Los atajos se calculan al abrir, no en cada render: si no, «En 1 hora»
   // cambiaría de valor mientras uno mira la pantalla.
   const atajos = useMemo(() => opcionesRapidas(new Date()), []);
   const enElPasado = valor.getTime() < Date.now();
-
-  const alElegir = (_evento: DateTimePickerEvent, elegido?: Date) => {
-    const modo = picker;
-    setPicker(null);
-    if (elegido && modo) onCambiar(combinarFecha(valor, elegido, modo));
-  };
 
   return (
     <View>
@@ -74,14 +78,14 @@ export function SelectorDeCuando({
           icono={<CalendarDays size={18} color={colores.primary} />}
           rotulo="Día"
           valor={DIA.format(valor).replace('.', '')}
-          onPress={() => setPicker('date')}
+          onPress={() => pick('date')}
         />
         <Casilla
           testID={`${prefijo}-hora`}
           icono={<Clock size={18} color={colores.primary} />}
           rotulo="Hora"
           valor={TIME.format(valor)}
-          onPress={() => setPicker('time')}
+          onPress={() => pick('time')}
         />
       </View>
 
@@ -91,9 +95,7 @@ export function SelectorDeCuando({
         </Text>
       ) : null}
 
-      {picker ? (
-        <DateTimePicker value={valor} mode={picker} onChange={alElegir} minimumDate={picker === 'date' ? new Date() : undefined} />
-      ) : null}
+      {picker}
     </View>
   );
 }

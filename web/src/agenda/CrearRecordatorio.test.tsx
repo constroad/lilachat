@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CrearRecordatorio, aValorLocal, validarRecordatorio } from './CrearRecordatorio';
 import { deleteReminderText } from './formularioDeRecordatorio';
@@ -21,6 +21,12 @@ beforeEach(() => {
     })
   );
 });
+
+/** The shortcuts come out when the row is opened (16/12). */
+const pickTomorrow = async () => {
+  await userEvent.click(screen.getByTestId('fila-cuando'));
+  await userEvent.click(screen.getByTestId('atajo-manana'));
+};
 
 describe('validarRecordatorio', () => {
   const ahora = new Date('2026-10-20T15:00:00Z');
@@ -50,7 +56,8 @@ describe('CrearRecordatorio', () => {
     expect(screen.getByText('Con «Wilson»: les suena a los dos.')).toBeTruthy();
     await userEvent.type(screen.getByTestId('titulo-recordatorio'), 'Hacer ejercicios');
     await userEvent.type(screen.getByTestId('nota-recordatorio'), 'Rutina: https://youtu.be/x');
-    await userEvent.click(screen.getByTestId('atajo-manana'));
+    await pickTomorrow();
+    await userEvent.click(screen.getByTestId('fila-repetir'));
     await userEvent.click(screen.getByTestId('repetir-daily'));
     await userEvent.click(screen.getByTestId('btn-guardar-recordatorio'));
     await waitFor(() => expect(alGuardar).toHaveBeenCalled());
@@ -59,10 +66,14 @@ describe('CrearRecordatorio', () => {
     expect(new Date(String(cuerpo.startsAt)).getHours()).toBe(9);
   });
 
-  it('sin nombre no manda nada y lo dice en el campo', async () => {
+  it('sin nombre el botón está apagado y no manda nada; una hora que ya pasó se dice', async () => {
     render(<CrearRecordatorio jwt="j" chat={{ id: 'c1', name: 'Obra', kind: 'group' }} onClose={() => {}} onGuardado={() => {}} />);
+    expect(screen.getByTestId('btn-guardar-recordatorio')).toBeDisabled();
+    await userEvent.type(screen.getByTestId('titulo-recordatorio'), 'Pagar');
+    await userEvent.click(screen.getByTestId('fila-cuando'));
+    fireEvent.change(screen.getByTestId('fecha-recordatorio'), { target: { value: '2020-01-01T10:00' } });
     await userEvent.click(screen.getByTestId('btn-guardar-recordatorio'));
-    expect(await screen.findByText('Ponle un nombre al recordatorio.')).toBeTruthy();
+    expect(screen.getByTestId('error-formulario')).toHaveTextContent('Esa hora ya pasó. Elige una que venga.');
     expect(llamadas.filter((l) => l.method === 'POST')).toHaveLength(0);
   });
 
@@ -113,7 +124,7 @@ describe('CrearRecordatorio: avisos previos y ubicación', () => {
     const onSaved = vi.fn();
     openForm(onSaved);
     await userEvent.type(screen.getByTestId('titulo-recordatorio'), 'Reunión');
-    await userEvent.click(screen.getByTestId('atajo-manana'));
+    await pickTomorrow();
     await userEvent.click(screen.getByTestId('aviso-60'));
     await userEvent.click(screen.getByTestId('aviso-5'));
     await userEvent.click(screen.getByTestId('btn-guardar-recordatorio'));
@@ -125,7 +136,7 @@ describe('CrearRecordatorio: avisos previos y ubicación', () => {
     const onSaved = vi.fn();
     openForm(onSaved);
     await userEvent.type(screen.getByTestId('titulo-recordatorio'), 'Reunión');
-    await userEvent.click(screen.getByTestId('atajo-manana'));
+    await pickTomorrow();
     await userEvent.click(screen.getByTestId('aviso-15'));
     await userEvent.click(screen.getByTestId('btn-guardar-recordatorio'));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -136,7 +147,7 @@ describe('CrearRecordatorio: avisos previos y ubicación', () => {
     const onSaved = vi.fn();
     openForm(onSaved);
     await userEvent.type(screen.getByTestId('titulo-recordatorio'), 'Reunión');
-    await userEvent.click(screen.getByTestId('atajo-manana'));
+    await pickTomorrow();
     await userEvent.click(screen.getByTestId('aviso-otro'));
     await userEvent.type(screen.getByTestId('aviso-otro-cantidad'), '2');
     await userEvent.selectOptions(screen.getByTestId('aviso-otro-unidad'), 'h');
@@ -159,7 +170,8 @@ describe('CrearRecordatorio: avisos previos y ubicación', () => {
     const onSaved = vi.fn();
     openForm(onSaved);
     await userEvent.type(screen.getByTestId('titulo-recordatorio'), 'Reunión');
-    await userEvent.click(screen.getByTestId('atajo-manana'));
+    await pickTomorrow();
+    await userEvent.click(screen.getByTestId('fila-ubicacion'));
     await userEvent.type(screen.getByTestId('ubicacion-recordatorio'), '  Av. Javier Prado 123 ');
     await userEvent.click(screen.getByTestId('btn-guardar-recordatorio'));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -178,7 +190,30 @@ describe('CrearRecordatorio: avisos previos y ubicación', () => {
     );
     expect(screen.getByTestId('aviso-60').getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByTestId('aviso-15').getAttribute('aria-pressed')).toBe('false');
-    expect((screen.getByTestId('ubicacion-recordatorio') as HTMLInputElement).value).toBe('Planta Lurín');
+    expect(screen.getByTestId('fila-ubicacion')).toHaveTextContent('Planta Lurín');
+  });
+});
+
+describe('CrearRecordatorio: salir', () => {
+  it('con algo escrito, la X y Escape preguntan antes; «Cancelar» deja el formulario', async () => {
+    const onClose = vi.fn();
+    render(<CrearRecordatorio jwt="j" chat={null} onClose={onClose} onGuardado={() => {}} />);
+    await userEvent.type(screen.getByTestId('titulo-recordatorio'), 'Pagar');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('¿Descartar lo que escribiste?');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId('btn-cerrar-overlay'));
+    await userEvent.click(screen.getByTestId('btn-confirmar'));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('sin nada escrito, cierra de una', async () => {
+    const onClose = vi.fn();
+    render(<CrearRecordatorio jwt="j" chat={null} onClose={onClose} onGuardado={() => {}} />);
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 

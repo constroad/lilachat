@@ -1,37 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ClipboardCheck } from 'lucide-react';
-import { myTasks, taskCountLabel, taskDueLabel, type AgendaChecklist, type MyTask, type MyTaskGroup } from '@lilachat/shared';
+import { useState } from 'react';
+import { Check, ChevronRight, ClipboardCheck } from 'lucide-react';
+import { myTasks, taskDueLabel, type MyTask, type MyTaskGroup } from '@lilachat/shared';
 import { api } from '../api';
-import { LIST_ROW, ListCard, ListSkeleton, ROW_LINE, ROW_TITLE, SectionLabel } from '../ui/ListCard';
+import { FormCard, FormLabel } from '../ui/form/FormCard';
+import { ListSkeleton } from '../ui/ListCard';
+import { RetryLine } from './RetryLine';
+import type { useMyTasks } from './useMyTasks';
 
 const GROUP_TITLE: Record<MyTaskGroup['state'], string> = { overdue: 'Atrasadas', today: 'Hoy', upcoming: 'Próximas', none: 'Sin fecha' };
-/** Each group's tone in the design (`k-04-mis-tareas`): late in red, today in amber, the rest neutral. */
-const TONE: Record<MyTaskGroup['state'], { label: string; ring: string; pill: string }> = {
-  overdue: { label: 'text-error', ring: 'border-error', pill: 'bg-error/10 text-error' },
-  today: { label: 'text-warning', ring: 'border-warning', pill: 'bg-warning/10 text-warning' },
-  upcoming: { label: '', ring: 'border-outline/40', pill: 'bg-surface-variant text-on-surface-variant' },
-  none: { label: '', ring: 'border-outline/40', pill: '' },
-};
+
+type Props = { jwt: string; me: string; tasks: ReturnType<typeof useMyTasks>; chatNameOf: (chatId: string) => string; onOpen: (chatId: string, seq?: number) => void };
 
 /**
- * «Mis tareas» on the web, like the app (backlog 30; design `k-04-mis-tareas`):
- * what was assigned to me, overdue first; ticked from here, and a click opens
- * the chat on its checklist.
+ * «Mis tareas» on the web, like the app (backlog 30; prototype `plista`, 16/12): what was assigned to
+ * me, overdue first; ticked from here, and a click opens the chat on its checklist.
  */
-export function MisTareas(props: { jwt: string; me: string; chatNameOf: (chatId: string) => string; onOpen: (chatId: string, seq?: number) => void }) {
-  const [checklists, setChecklists] = useState<AgendaChecklist[] | null>(null);
-  const [failed, setFailed] = useState(false);
+export function MisTareas(props: Props) {
+  const { checklists, failed, load } = props.tasks;
   const [ticking, setTicking] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    const response = await api<{ checklists: AgendaChecklist[] }>('/agenda/checklists/mine', { jwt: props.jwt });
-    if (response.ok) {
-      setChecklists(response.data.checklists);
-      setFailed(false);
-    } else setFailed(true);
-  }, [props.jwt]);
-  useEffect(() => {
-    void load();
-  }, [load]);
   const tick = async (task: MyTask) => {
     setTicking(task.item.id);
     await api(`/agenda/checklists/${task.checklistId}/items/${task.item.id}/toggle`, { method: 'POST', jwt: props.jwt });
@@ -39,41 +25,52 @@ export function MisTareas(props: { jwt: string; me: string; chatNameOf: (chatId:
     setTicking(null);
   };
 
-  if (checklists === null) return failed ? <button type="button" onClick={() => void load()} className="text-[13px] text-error underline">No se pudieron cargar tus tareas. Reintentar</button> : <ListSkeleton rows={2} />;
+  if (checklists === null) return failed ? <RetryLine text="No se pudieron cargar tus tareas. Reintentar" onClick={() => void load()} /> : <ListSkeleton rows={2} />;
   const groups = myTasks(checklists, props.me, new Date());
   if (groups.length === 0) {
     return (
-      <div data-testid="mis-tareas-vacio" className="flex flex-col items-center py-8 text-center">
-        <span className="grid h-14 w-14 place-items-center rounded-full bg-primary/10 text-primary"><ClipboardCheck size={24} /></span>
-        <p className="mt-3 font-semibold">No tienes tareas</p>
-        <p className="mt-1 text-sm text-on-surface-variant">Cuando alguien te ponga a cargo de una tarea de un checklist, aparece aquí.</p>
+      <div data-testid="mis-tareas-vacio" className="flex flex-col items-center px-6 py-10 text-center">
+        <span className="grid h-16 w-16 place-items-center rounded-full bg-primary/10 text-primary"><ClipboardCheck size={28} /></span>
+        <p className="mt-4 text-xl font-extrabold">No tienes tareas</p>
+        <p className="mt-1 text-[15px] text-on-surface-variant">Cuando alguien te ponga a cargo de una tarea de un checklist, aparece aquí.</p>
       </div>
     );
   }
   return (
-    <div data-testid="mis-tareas" className="space-y-3">
+    <div data-testid="mis-tareas" className="flex flex-col gap-3">
       {groups.map((group) => (
-        <section key={group.state} data-testid={`tareas-${group.state}`}>
-          <SectionLabel tone={TONE[group.state].label} aside={<span className={TONE[group.state].label}>{taskCountLabel(group.tasks.length)}</span>}>{GROUP_TITLE[group.state]}</SectionLabel>
-          <ListCard>
-            {group.tasks.map((task) => {
-              const seq = checklists.find((checklist) => checklist._id === task.checklistId)?.cardSeq;
-              return (
-                <div key={`${task.checklistId}-${task.item.id}`} className={LIST_ROW}>
-                  <button type="button" data-testid={`marcar-tarea-${task.item.id}`} aria-label={`Marcar «${task.item.text}» como hecha`} disabled={ticking !== null} onClick={() => void tick(task)} className="group grid h-11 w-11 shrink-0 place-items-center">
-                    <span className={`h-6 w-6 rounded-full ${ticking === task.item.id ? 'bg-badge' : `border-2 ${TONE[group.state].ring} group-hover:border-primary`}`} />
-                  </button>
-                  <button type="button" data-testid={`mi-tarea-${task.item.id}`} onClick={() => props.onOpen(task.chatId, seq)} className="min-h-[44px] min-w-0 flex-1 text-left">
-                    <span className={`block truncate ${ROW_TITLE}`}>{task.item.text}</span>
-                    <span className={`block truncate ${ROW_LINE}`}>{`${task.checklistTitle} · ${props.chatNameOf(task.chatId)}`}</span>
-                  </button>
-                  {task.item.dueAt ? <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${TONE[group.state].pill}`}>{taskDueLabel(task.item.dueAt, new Date())}</span> : null}
-                </div>
-              );
-            })}
-          </ListCard>
+        <section key={group.state} data-testid={`tareas-${group.state}`} className="flex flex-col gap-2">
+          <FormLabel count={group.tasks.length}>{GROUP_TITLE[group.state]}</FormLabel>
+          <FormCard>
+            {group.tasks.map((task) => <TaskRow key={`${task.checklistId}-${task.item.id}`} view={props} task={task} late={group.state === 'overdue'} ticking={ticking} onTick={tick} />)}
+          </FormCard>
         </section>
       ))}
+    </div>
+  );
+}
+
+function TaskRow(props: { view: Props; task: MyTask; late: boolean; ticking: string | null; onTick: (task: MyTask) => Promise<void> }) {
+  const { view, task } = props;
+  const { item, checklistTitle } = task;
+  const seq = view.tasks.checklists?.find((checklist) => checklist._id === task.checklistId)?.cardSeq;
+  const done = props.ticking === item.id;
+  const due = item.dueAt ? taskDueLabel(item.dueAt, new Date()) : '';
+  return (
+    <div className="flex items-center gap-2 pl-3 pr-4 hover:bg-background/60">
+      <button type="button" data-testid={`marcar-tarea-${item.id}`} aria-label={`Marcar «${item.text}» como hecha`} disabled={props.ticking !== null} onClick={() => void props.onTick(task)} className="group grid h-11 w-11 shrink-0 place-items-center">
+        <span className={`grid h-[26px] w-[26px] place-items-center rounded-full ${done ? 'bg-badge text-on-badge' : `border-2 group-hover:border-primary ${props.late ? 'border-error' : 'border-on-surface-variant'}`}`}>{done ? <Check size={15} strokeWidth={3} /> : null}</span>
+      </button>
+      <button type="button" data-testid={`mi-tarea-${item.id}`} onClick={() => view.onOpen(task.chatId, seq)} className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-2 text-left">
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-base font-semibold leading-snug">{item.text}</span>
+          <span className="block text-[13px] leading-[18px] text-on-surface-variant">
+            {due ? <><span className={props.late ? 'font-bold text-error' : ''}>{due}</span> · </> : null}
+            {`${checklistTitle} · ${view.chatNameOf(task.chatId)}`}
+          </span>
+        </span>
+        <ChevronRight size={20} className="shrink-0 text-on-surface-variant" />
+      </button>
     </div>
   );
 }

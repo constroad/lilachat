@@ -2,9 +2,9 @@ import type { InputHTMLAttributes, ReactNode, Ref, TextareaHTMLAttributes } from
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { SETTINGS_SWITCH } from '../SettingsRow';
 
-/** Between rows: from where the text starts, or inset at both sides over a `flush` row (a text field, a row without an icon). */
+/** Between rows: from where the text starts, or inset at both sides beside a `flush` row (a text field, a row without an icon). */
 const LINES =
-  "[&>*+*]:relative [&>*+*]:before:pointer-events-none [&>*+*]:before:absolute [&>*+*]:before:left-16 [&>*+*]:before:right-0 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-outline/15 [&>*+*]:before:content-[''] [&>*+[data-flush]]:before:left-5 [&>*+[data-flush]]:before:right-5";
+  "[&>*+*]:relative [&>*+*]:before:pointer-events-none [&>*+*]:before:absolute [&>*+*]:before:left-16 [&>*+*]:before:right-0 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-outline/15 [&>*+*]:before:content-[''] [&>*+[data-flush]]:before:left-5 [&>*+[data-flush]]:before:right-5 [&>[data-flush]+*]:before:left-5 [&>[data-flush]+*]:before:right-5";
 
 /** The rows of a form in one card (José 16/12, prototype `out_o9/v9`; the APK's are in `app/src/ui/form`). */
 export function FormCard({ children, testId, className = '' }: { children: ReactNode; testId?: string; className?: string }) {
@@ -57,10 +57,10 @@ export function FormRow(props: FormRowProps) {
       {props.chevron ? <ChevronRight size={20} className="shrink-0 text-on-surface-variant" /> : null}
     </>
   );
-  const flush = props.flush ? '' : undefined;
-  const look = `${ROW} ${rowSide(props.flush)}`;
+  const flush = props.flush || !(props.Icon || props.leading);
+  const look = `${ROW} ${rowSide(flush)}`;
   return (
-    <div data-flush={flush}>
+    <div data-flush={flush ? '' : undefined}>
       {props.onClick ? (
         <button type="button" data-testid={props.testId} aria-label={props.label} aria-expanded={props.expanded} disabled={props.disabled} onClick={props.onClick} className={`${look} hover:bg-background/60 disabled:opacity-50`}>
           {line}
@@ -75,8 +75,9 @@ export function FormRow(props: FormRowProps) {
 
 /** A row that is on or off, all of it the control. */
 export function FormSwitch(props: { testId: string; Icon?: LucideIcon; title: string; detail?: ReactNode; value: boolean; disabled?: boolean; flush?: boolean; onChange: (value: boolean) => void }) {
+  const flush = props.flush || !props.Icon;
   return (
-    <label data-flush={props.flush ? '' : undefined} className={`${ROW} ${rowSide(props.flush)} ${props.disabled ? 'opacity-50' : 'cursor-pointer hover:bg-background/60'}`}>
+    <label data-flush={flush ? '' : undefined} className={`${ROW} ${rowSide(flush)} ${props.disabled ? 'opacity-50' : 'cursor-pointer hover:bg-background/60'}`}>
       {props.Icon ? <RowCircle Icon={props.Icon} /> : null}
       <span className="min-w-0 flex-1">
         <span className="block text-base font-semibold leading-snug">{props.title}</span>

@@ -8,7 +8,7 @@ const STILL: MarkAnswer = {};
 /** A screen of the way in (José 16/12, prototype `out_o9/v9`): one narrow column in the middle, cards 12 apart. */
 export function EntryPage(props: { testId?: string; onBack?: () => void; backTestId?: string; children: ReactNode }) {
   return (
-    <main className="relative grid min-h-full place-items-center px-4 py-16" data-testid={props.testId}>
+    <main className="relative grid min-h-full grow place-items-center px-4 py-16" data-testid={props.testId}>
       {props.onBack ? (
         <button type="button" data-testid={props.backTestId} aria-label="Volver" onClick={props.onBack} className="absolute left-2 top-2 grid h-12 w-12 place-items-center rounded-full hover:bg-surface-variant">
           <ArrowLeft size={24} />

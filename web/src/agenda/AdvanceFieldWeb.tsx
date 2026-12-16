@@ -1,65 +1,72 @@
 import { useState } from 'react';
 import { advanceChips, advanceShort, advanceToMinutes, ADVANCE_FULL_TEXT, ADVANCE_INVALID_TEXT, MAX_ADVANCES, toggleAdvance, type AdvanceUnit } from '@lilachat/shared';
+import { ChoicePills, TextLink } from '../ui/form/FormActions';
 
 const UNITS: { value: AdvanceUnit; label: string }[] = [
   { value: 'min', label: 'minutos' },
   { value: 'h', label: 'horas' },
   { value: 'dia', label: 'días' },
 ];
-const CHIP = 'min-h-[36px] rounded-full border px-3 text-[13px] font-medium';
+/** «Otro» among the minutes: no advance is worth it. */
+const OTHER = -1;
+const FIELD = 'h-11 rounded-full bg-background px-4 text-base font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary';
+
+type AdvanceProps = { value: number[]; onChange: (next: number[]) => void; /** A task only rings before: its field does not promise the hour. */ ringsAtHour?: boolean };
 
 /**
- * «Avisar antes» of a reminder (José 25/10): the usual advances as chips — several can be on at once —
- * and «Otro» for a custom amount. The same as the app's (`AdvanceField`).
+ * «Avisar antes» of a reminder (José 25/10; prototype `.pills`, 16/12): the usual advances — several
+ * can be on at once — and «Otro» for a custom amount. The same as the app's (`AdvanceField`).
  */
-export function AdvanceFieldWeb(props: { value: number[]; onChange: (next: number[]) => void; /** A task only rings before: its field does not promise the hour. */ ringsAtHour?: boolean }) {
+export function AdvanceFieldWeb(props: AdvanceProps) {
+  const { value, onChange } = props;
   const [custom, setCustom] = useState(false);
+  return (
+    <div className="flex flex-col gap-3">
+      <ChoicePills
+        label="Avisar antes"
+        choices={[...advanceChips(value).map((minutes) => ({ key: minutes, label: advanceShort(minutes), testId: `aviso-${minutes}` })), { key: OTHER, label: 'Otro', testId: 'aviso-otro' }]}
+        selected={custom ? [...value, OTHER] : value}
+        onPress={(minutes) => (minutes === OTHER ? setCustom((before) => !before) : onChange(toggleAdvance(value, minutes)))}
+      />
+      {custom ? <CustomAdvance value={value} onChange={onChange} onDone={() => setCustom(false)} /> : null}
+      {props.ringsAtHour === false ? null : <p className="text-[13px] text-on-surface-variant">{value.length === 0 ? 'Sin aviso previo: solo suena a la hora.' : 'Suena antes y también a la hora.'}</p>}
+    </div>
+  );
+}
+
+function CustomAdvance({ value, onChange, onDone }: AdvanceProps & { onDone: () => void }) {
   const [amount, setAmount] = useState('');
   const [unit, setUnit] = useState<AdvanceUnit>('min');
   const [error, setError] = useState('');
-
-  const addCustom = () => {
+  const add = () => {
     const minutes = advanceToMinutes(Number(amount), unit);
     if (minutes === null || amount.trim() === '') return setError(ADVANCE_INVALID_TEXT);
-    if (props.value.length >= MAX_ADVANCES && !props.value.includes(minutes)) return setError(ADVANCE_FULL_TEXT);
-    setError('');
-    if (!props.value.includes(minutes)) props.onChange(toggleAdvance(props.value, minutes));
-    setAmount('');
-    setCustom(false);
+    if (value.length >= MAX_ADVANCES && !value.includes(minutes)) return setError(ADVANCE_FULL_TEXT);
+    if (!value.includes(minutes)) onChange(toggleAdvance(value, minutes));
+    onDone();
   };
-
   return (
     <div>
-      <div className="mt-1 flex flex-wrap gap-1.5">
-        {advanceChips(props.value).map((minutes) => {
-          const on = props.value.includes(minutes);
-          return (
-            <button key={minutes} type="button" data-testid={`aviso-${minutes}`} aria-pressed={on} onClick={() => props.onChange(toggleAdvance(props.value, minutes))} className={`${CHIP} ${on ? 'border-primary bg-primary/10 text-primary' : 'border-outline/25 bg-background text-on-surface-variant'}`}>
-              {advanceShort(minutes)}
-            </button>
-          );
-        })}
-        <button type="button" data-testid="aviso-otro" aria-expanded={custom} onClick={() => setCustom((before) => !before)} className={`${CHIP} border-dashed border-outline/40 bg-background text-primary`}>
-          Otro…
-        </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          data-testid="aviso-otro-cantidad"
+          autoFocus
+          inputMode="numeric"
+          value={amount}
+          onChange={(event) => {
+            setAmount(event.target.value.replace(/\D/g, ''));
+            setError('');
+          }}
+          placeholder="30"
+          aria-label="Cantidad de tiempo antes"
+          className={`w-20 text-center ${FIELD}`}
+        />
+        <select data-testid="aviso-otro-unidad" value={unit} onChange={(event) => setUnit(event.target.value as AdvanceUnit)} aria-label="Unidad" className={FIELD}>
+          {UNITS.map((one) => <option key={one.value} value={one.value}>{one.label}</option>)}
+        </select>
+        <TextLink testId="aviso-otro-agregar" tone="accent" onClick={add}>Agregar</TextLink>
       </div>
-      {custom ? (
-        <div className="mt-2 flex items-center gap-2">
-          <input data-testid="aviso-otro-cantidad" inputMode="numeric" value={amount} onChange={(event) => { setAmount(event.target.value.replace(/\D/g, '')); setError(''); }} placeholder="30" aria-label="Cantidad de tiempo antes" className="h-10 w-20 rounded-xl border border-outline/25 bg-background px-3 text-sm outline-none focus:border-primary" />
-          <select data-testid="aviso-otro-unidad" value={unit} onChange={(event) => setUnit(event.target.value as AdvanceUnit)} aria-label="Unidad" className="h-10 rounded-xl border border-outline/25 bg-background px-2 text-sm">
-            {UNITS.map((one) => (
-              <option key={one.value} value={one.value}>
-                {one.label}
-              </option>
-            ))}
-          </select>
-          <button type="button" data-testid="aviso-otro-agregar" onClick={addCustom} className="h-10 rounded-xl bg-primary px-3 text-[13px] font-semibold text-on-primary">
-            Agregar
-          </button>
-        </div>
-      ) : null}
-      {error ? <p role="alert" className="mt-1 text-[12px] text-error">{error}</p> : null}
-      {props.ringsAtHour === false ? null : <p className="mt-1 text-[12px] text-on-surface-variant">{props.value.length === 0 ? 'Sin aviso previo: solo suena a la hora.' : 'Suena antes y también a la hora.'}</p>}
+      {error ? <p role="alert" className="mt-1 text-[13px] font-bold text-error">{error}</p> : null}
     </div>
   );
 }

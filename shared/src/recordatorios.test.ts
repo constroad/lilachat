@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aQuienSuena, whenItRings, ETIQUETA_DE_REPETICION } from './recordatorios.js';
+import { aQuienSuena, whenItRings, whoHearsIt, ETIQUETA_DE_REPETICION } from './recordatorios.js';
 
 /** Cómo se lee cuándo suena un recordatorio: la tarjeta del chat y la lista del grupo (19/10). */
 describe('whenItRings', () => {
@@ -29,5 +29,13 @@ describe('aQuienSuena', () => {
     expect(aQuienSuena('group', 'Obra')).toBe('Para «Obra»: le suena a todo el grupo.');
     expect(aQuienSuena('direct', 'Ana')).toBe('Con «Ana»: les suena a los dos.');
     expect(aQuienSuena('notas', 'Tú')).toBe('Solo para ti: te suena a ti.');
+  });
+});
+
+describe('whoHearsIt', () => {
+  it('everyone in the group, both in a 1:1, or only me', () => {
+    expect(whoHearsIt('group')).toBe('Suena para todos los del grupo');
+    expect(whoHearsIt('direct')).toBe('Les suena a los dos');
+    expect(whoHearsIt(undefined)).toBe('Solo te suena a ti');
   });
 });

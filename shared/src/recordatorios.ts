@@ -29,3 +29,9 @@ export function aQuienSuena(kind: ClaseDeChat, nombre: string): string {
   if (kind === 'direct') return `Con «${nombre}»: les suena a los dos.`;
   return 'Solo para ti: te suena a ti.';
 }
+
+/** Who hears it, under the chat's name in its detail. Without a chat it is only mine. */
+export function whoHearsIt(kind: 'direct' | 'group' | undefined): string {
+  if (kind === 'group') return 'Suena para todos los del grupo';
+  return kind === 'direct' ? 'Les suena a los dos' : 'Solo te suena a ti';
+}

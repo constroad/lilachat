@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyVote, tallyPoll, validatePoll, type Poll } from './polls.js';
+import { applyVote, isPollReady, isPollStarted, tallyPoll, validatePoll, type Poll } from './polls.js';
 
 const poll = (overrides: Partial<Poll> = {}): Poll => ({
   question: '¿Qué hacemos el finde?',
@@ -117,5 +117,18 @@ describe('validatePoll', () => {
 
   it('una encuesta válida no da error', () => {
     expect(validatePoll({ question: '¿Qué hacemos?', options: ['Playa', 'Cine'] })).toBeNull();
+  });
+});
+
+describe('the poll form', () => {
+  it('is ready with a question and two options', () => {
+    expect(isPollReady({ question: '¿?', options: ['a', ' '] })).toBe(false);
+    expect(isPollReady({ question: ' ', options: ['a', 'b'] })).toBe(false);
+    expect(isPollReady({ question: '¿?', options: ['a', '', 'b'] })).toBe(true);
+  });
+
+  it('asks before leaving only when something was written', () => {
+    expect(isPollStarted({ question: ' ', options: ['', ''] })).toBe(false);
+    expect(isPollStarted({ question: '', options: ['', 'b'] })).toBe(true);
   });
 });

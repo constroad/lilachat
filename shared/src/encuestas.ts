@@ -14,7 +14,7 @@ const NOMBRES_VISIBLES = 3;
 const nombrar = (persona: PersonaDeEncuesta | undefined, agenda: Agenda) =>
   persona ? nombreDeContacto({ delServidor: persona.name, telefono: persona.phone, agenda }) || 'Alguien' : 'Alguien';
 
-/** «Familia · preguntó Wilson», «Wilson · preguntaste tú» o, en un 1:1, «Wilson te preguntó». */
+/** «Familia · Wilson», «Wilson · Tú» o, en un 1:1, «Wilson te preguntó». */
 export function origenDeEncuesta(params: {
   chat?: { kind: 'direct' | 'group'; name?: string; phone?: string };
   autor?: { id: string } & PersonaDeEncuesta;
@@ -26,10 +26,9 @@ export function origenDeEncuesta(params: {
   if (params.chat.kind === 'direct') {
     if (!mia) return `${nombrar(params.autor, params.agenda)} te preguntó`;
     const otro = nombreDeContacto({ delServidor: params.chat.name, telefono: params.chat.phone, agenda: params.agenda });
-    return otro ? `${otro} · preguntaste tú` : 'preguntaste tú';
+    return otro ? `${otro} · Tú` : 'Tú';
   }
-  const quien = mia ? 'preguntaste tú' : `preguntó ${nombrar(params.autor, params.agenda)}`;
-  return `${params.chat.name ?? 'Grupo'} · ${quien}`;
+  return `${params.chat.name ?? 'Grupo'} · ${mia ? 'Tú' : nombrar(params.autor, params.agenda)}`;
 }
 
 /** Quiénes eligieron una opción: «Tú, Wilson, María y 2 más». */

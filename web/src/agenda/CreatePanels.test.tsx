@@ -140,6 +140,8 @@ describe('CreateEventOverlay', () => {
     render(<CreateEventOverlay jwt="j" onClose={() => {}} onCreated={() => {}} />);
 
     await userEvent.type(screen.getByTestId('titulo-evento'), 'Almuerzo');
+    expect(screen.getByTestId('btn-crear-evento')).toBeDisabled();
+    await userEvent.click(screen.getByTestId('fila-invitados'));
     await userEvent.click(await screen.findByTestId('contacto-u2'));
     await userEvent.click(screen.getByTestId('btn-crear-evento'));
 
@@ -174,9 +176,7 @@ describe('CreateEventOverlay', () => {
   it('sin título no se manda nada', async () => {
     render(<CreateEventOverlay jwt="j" chat={{ id: 'c1' }} onClose={() => {}} onCreated={() => {}} />);
 
-    await userEvent.click(screen.getByTestId('btn-crear-evento'));
-
-    expect(screen.getByTestId('error-formulario')).toHaveTextContent('nombre');
+    expect(screen.getByTestId('btn-crear-evento')).toBeDisabled();
     expect(cuerpoDe('/agenda/events')).toBeUndefined();
   });
 });
@@ -197,8 +197,36 @@ describe('CreatePollOverlay', () => {
         chatId: 'c1',
         question: '¿Dónde comemos?',
         options: ['Casa', 'Afuera'],
+        allowMultiple: false,
+        anonymous: false,
       })
     );
+  });
+
+  it('sends «varias respuestas» and «resultados anónimos», and a removed option does not go', async () => {
+    render(<CreatePollOverlay jwt="j" chat={{ id: 'c1' }} onClose={() => {}} onCreated={() => {}} />);
+    await userEvent.type(screen.getByTestId('pregunta-encuesta'), '¿Cuándo?');
+    await userEvent.type(screen.getByTestId('opcion-0'), 'Lunes');
+    await userEvent.type(screen.getByTestId('opcion-1'), 'Martes');
+    expect(screen.queryByLabelText('Quitar opción 1')).toBeNull();
+    await userEvent.click(screen.getByTestId('agregar-opcion'));
+    expect(screen.getByTestId('opcion-2')).toHaveFocus();
+    await userEvent.type(screen.getByTestId('opcion-2'), 'Jueves');
+    await userEvent.click(screen.getByLabelText('Quitar opción 2'));
+    await userEvent.click(screen.getByTestId('varias-respuestas'));
+    await userEvent.click(screen.getByTestId('resultados-anonimos'));
+    await userEvent.click(screen.getByTestId('btn-crear-encuesta'));
+    await waitFor(() => expect(cuerpoDe('/agenda/polls')).toMatchObject({ options: ['Lunes', 'Jueves'], allowMultiple: true, anonymous: true }));
+  });
+
+  it('leaving with something written asks first', async () => {
+    const onClose = vi.fn();
+    render(<CreatePollOverlay jwt="j" chat={{ id: 'c1' }} onClose={onClose} onCreated={() => {}} />);
+    await userEvent.type(screen.getByTestId('pregunta-encuesta'), '¿Cuándo?');
+    await userEvent.click(screen.getByTestId('btn-cerrar-overlay'));
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId('btn-confirmar'));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
   /** La validación es la MISMA que corre el server (`validatePoll`). */
@@ -209,9 +237,11 @@ describe('CreatePollOverlay', () => {
 
     await userEvent.type(screen.getByTestId('pregunta-encuesta'), '¿Dónde?');
     await userEvent.type(screen.getByTestId('opcion-0'), 'Casa');
+    expect(screen.getByTestId('btn-crear-encuesta')).toBeDisabled();
+    await userEvent.type(screen.getByTestId('opcion-1'), 'Casa');
     await userEvent.click(screen.getByTestId('btn-crear-encuesta'));
 
-    expect(screen.getByTestId('error-formulario')).toBeInTheDocument();
+    expect(screen.getByTestId('error-formulario')).toHaveTextContent('repetidas');
     expect(cuerpoDe('/agenda/polls')).toBeUndefined();
   });
 });

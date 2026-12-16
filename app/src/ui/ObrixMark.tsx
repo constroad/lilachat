@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -70,8 +70,11 @@ function beatFrame(at: readonly [number, number], scale: number) {
   return { x: at[0] + offset, y: at[1] + offset, width: side, height: side };
 }
 
-/** One plain block: its outline traced, then its fill. */
-function DrawnBlock({ at, color, outline, motion, beat }: { at: readonly [number, number]; color: string; outline: BlockOutline; motion: BlockMotion; beat: BlockBeat }) {
+/**
+ * One plain block: its outline traced, then its fill. `memo`, and at rest by its own props: the code's
+ * countdown renders the mark every second, and a render landing on a hop left the block unpainted.
+ */
+const DrawnBlock = memo(function DrawnBlock({ at, color, outline, motion, beat }: { at: readonly [number, number]; color: string; outline: BlockOutline; motion: BlockMotion; beat: BlockBeat }) {
   const traced = useSharedValue(0);
   const filled = useSharedValue(0);
   useEffect(() => {
@@ -84,13 +87,13 @@ function DrawnBlock({ at, color, outline, motion, beat }: { at: readonly [number
   return (
     <>
       <AnimatedPath d={outline.d} fill="none" stroke={color} strokeWidth={MARK_STROKE} strokeDasharray={[outline.length, outline.length]} animatedProps={traceProps} />
-      <AnimatedRect fill={color} animatedProps={fillProps} />
+      <AnimatedRect x={at[0]} y={at[1]} width={SIDE} height={SIDE} fill={color} animatedProps={fillProps} />
     </>
   );
-}
+});
 
 /** The accent block grows from `fromScale` around its centre while it fades in. */
-function DrawnAccent({ color, accent, beat }: { color: string; accent: MarkTimeline['accent']; beat: BlockBeat }) {
+const DrawnAccent = memo(function DrawnAccent({ color, accent, beat }: { color: string; accent: MarkTimeline['accent']; beat: BlockBeat }) {
   const shown = useSharedValue(0);
   useEffect(() => {
     shown.value = withDelay(accent.delay, withTiming(1, { duration: accent.ms, easing: OUT }));
@@ -99,8 +102,8 @@ function DrawnAccent({ color, accent, beat }: { color: string; accent: MarkTimel
     opacity: shown.value * beat.opacity.value,
     ...beatFrame(LOGO.accentBlock, (accent.fromScale + (1 - accent.fromScale) * shown.value) * beat.scale.value),
   }));
-  return <AnimatedRect fill={color} animatedProps={props} />;
-}
+  return <AnimatedRect x={LOGO.accentBlock[0]} y={LOGO.accentBlock[1]} width={SIDE} height={SIDE} fill={color} animatedProps={props} />;
+});
 
 /** The tile: square-cornered as the app's tile, or rounding from the splash's circle. */
 function Tile({ color, fromSplash, reducedMotion }: { color: string; fromSplash: boolean; reducedMotion: boolean }) {
@@ -123,7 +126,8 @@ export function ObrixMark({ tamano, motion: asked = 'none', pulse = false, answe
   // Android's splash always shows the graphite icon, also in dark mode: the start keeps it, or it would jump.
   const tones = oscuro && motion !== 'fromSplash' ? LOGO.tonos.oscuro : LOGO.tonos.claro;
   const reducedMotion = useReducedMotion();
-  const timeline = markTimeline({ reducedMotion: reducedMotion || motion === 'none' });
+  const still = reducedMotion || motion === 'none';
+  const timeline = useMemo(() => markTimeline({ reducedMotion: still }), [still]);
   const feedback = useMemo(() => markFeedback({ reducedMotion }), [reducedMotion]);
   const opacity = usePulse(timeline, pulse);
   const shift = useShake(feedback, answer.failed);

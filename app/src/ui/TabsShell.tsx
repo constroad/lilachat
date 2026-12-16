@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, BackHandler, Pressable, Text, ToastAndroid, View } from 'react-native';
 import { Modal } from './Modal';
-import { ArrowLeft, UserPlus } from 'lucide-react-native';
+import { ArrowLeft, Plus, UserPlus } from 'lucide-react-native';
 import type { Credential } from '../auth/credentialStore';
 import { listChats, type ChatSummary } from '../api/client';
 import { connectSocket } from '../chat/socketClient';
@@ -38,6 +38,7 @@ import { SettingsScreen } from '../settings/SettingsScreen';
 import { usePerfilPropio } from '../settings/perfilPropio';
 import { useEsOperador } from '../settings/useEsOperador';
 import { useActualizacionesDeLaApp } from '../settings/useActualizacionesDeLaApp';
+import { HeaderAction } from './form/FormPage';
 import { AppHeader, BottomNav, type Tab } from './BottomNav';
 import { barPlaceOf, tabAfterModeChange } from './bottomTabs';
 import { useMargenes } from './useMargenes';
@@ -124,6 +125,7 @@ export function TabsShell({
     if (pestanaPedida) setTab(pestanaPedida.tab);
   }, [pestanaPedida]);
   const [creating, setCreating] = useState<'poll' | null>(null);
+  const [choosingAgenda, setChoosingAgenda] = useState(false);
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [chatsLoaded, setChatsLoaded] = useState(false);
   // The company spaces (E1/E2): the Chats title switches between personal and each space.
@@ -425,6 +427,9 @@ export function TabsShell({
             <UserPlus size={22} color={colores['on-surface']} />
           </Pressable>
         ) : null}
+        {/* «+» at the top right, the same in Deudas, Pendientes and Encuestas (José 16/12): it covers no row. */}
+        {tab === 'encuestas' ? <HeaderAction testID="btn-nueva-encuesta" label="Nueva encuesta" Icon={Plus} onPress={() => setCreating('poll')} /> : null}
+        {tab === 'agenda' ? <HeaderAction testID="btn-crear-agenda" label="Crear evento o recordatorio" Icon={Plus} onPress={() => setChoosingAgenda(true)} /> : null}
         {/* In Ajustes it would lead where you are; on the rail it sits at its foot (One UI, 15/12). */}
         {tab === 'ajustes' || amplia ? null : ownAvatar}
       </AppHeader>
@@ -492,18 +497,18 @@ export function TabsShell({
         {visitadas.has('encuestas') ? (
           <View style={[panel('encuestas'), centrado]}>
             <ErrorBoundary pantalla="encuestas">
-              <PollsScreen recarga={reloadKey} credential={credential} onCreate={() => setCreating('poll')} onCambio={() => void refrescarPendientes()} />
+              <PollsScreen recarga={reloadKey} credential={credential} onCambio={() => void refrescarPendientes()} />
             </ErrorBoundary>
           </View>
         ) : null}
         {visitadas.has('agenda') ? (
           <View style={[panel('agenda'), centrado]}>
-            {/* Eventos y avisos en una sola pestaña: el botón de crear ofrece
-                los dos tipos en vez de adivinar por el filtro activo. */}
             <ErrorBoundary pantalla="agenda">
               <AgendaScreen
                 credential={credential}
                 activa={tab === 'agenda'}
+                choosing={choosingAgenda}
+                onChoosing={setChoosingAgenda}
                 grupos={grupos}
                 onCambio={() => void refrescarPendientes()}
                 chatNameOf={(chatId) => {

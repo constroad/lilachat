@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { LOGO, hopBlockOf, type MarkFeedback, type MarkWave } from '@lilachat/shared';
 
@@ -54,7 +54,7 @@ export function useBlockBeat(index: number, feedback: MarkFeedback, { digits = 0
     };
   }, [busy, index, opacity, run, scale]);
 
-  return { scale, opacity };
+  return useMemo(() => ({ scale, opacity }), [scale, opacity]);
 }
 
 /** Side to side once when a code is refused. */

@@ -1,5 +1,5 @@
 import { Alert, Linking } from 'react-native';
-import { placeLinks } from '@lilachat/shared';
+import { callLinkOf, placeLinks } from '@lilachat/shared';
 
 /**
  * Tapping the location of a reminder asks «¿Cómo quieres llegar?» (José 25/10): Google Maps or Waze.
@@ -17,3 +17,12 @@ export function askMapsOrWaze(location: string | undefined): void {
     { text: 'Cancelar', style: 'cancel' },
   ]);
 }
+
+/** The place of an event or a reminder: a video call's link opens; anything else asks which map. */
+export function openPlace(location: string | undefined): void {
+  const link = callLinkOf(location);
+  if (!link) return askMapsOrWaze(location);
+  void Linking.openURL(link).catch(() => Alert.alert('No se pudo abrir el enlace', link));
+}
+
+export const placeHint = (location: string): string => (callLinkOf(location) ? 'Abrir el enlace' : 'Cómo llegar');

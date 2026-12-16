@@ -53,7 +53,7 @@ export function AccessScreens({ onReady, emailLink, emailHint }: { onReady: (cre
     return <IphoneInstallGuide onSkip={skip} />;
   }
   return (
-    <>
+    <div className="flex min-h-full flex-col">
       {invited ? <JoinLinkBanner /> : null}
       {calledIn ? (
         <p data-testid="aviso-enlace-de-llamada" className="mx-auto mt-4 w-[calc(100%-32px)] max-w-md rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm">
@@ -65,7 +65,7 @@ export function AccessScreens({ onReady, emailLink, emailHint }: { onReady: (cre
       {door === 'phone' || door === 'personal' ? <PhoneSignIn onReady={fromPhone} onUseQr={() => setDoor('qr')} onUseEmail={() => setDoor('email')} emailTestId="btn-atras-telefono" /> : null}
       {/* Google Play: the privacy policy and the child-safety standards, one tap from signing in. */}
       <LegalFooter />
-    </>
+    </div>
   );
 }
 

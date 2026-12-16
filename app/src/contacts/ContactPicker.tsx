@@ -59,7 +59,7 @@ export function ContactPicker({
   spaceId,
   sharedChatId,
 }: {
-  credential: Credential;
+  credential: Pick<Credential, 'jwt'>;
   selected: string[];
   onToggle: (contact: Contact) => void;
   multiple: boolean;

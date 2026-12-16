@@ -53,3 +53,9 @@ export function placeLinks(location: string | undefined): PlaceLinks | null {
   }
   return { maps: mapsSearch(text), waze: wazeSearch(text) };
 }
+
+/** A place that is a link to somewhere else than Google Maps (a video call): it is opened, not searched on a map. */
+export function callLinkOf(location: string | undefined): string | null {
+  const text = location?.trim() ?? '';
+  return /^https?:\/\/\S+$/i.test(text) && !googleMapsUrl(text) ? text : null;
+}

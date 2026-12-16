@@ -1,90 +1,99 @@
-import { Minus, Plus } from 'lucide-react';
-import { describeRepeat, ETIQUETA_DE_REPETICION, formatClock, limaMonthDay, limaWeekday, type Recurrence, type RepeatRule } from '@lilachat/shared';
+import { useState } from 'react';
+import { Repeat, Minus, Plus, type LucideIcon } from 'lucide-react';
+import { chooseRecurrence, describeRepeat, ETIQUETA_DE_REPETICION, formatClock, limaMonthDay, RECURRENCES, REPEAT_UNIT, REPEAT_WEEK, toggleRepeatDay, withEvery, type Recurrence, type RepeatRule } from '@lilachat/shared';
+import { ChoicePills } from '../ui/form/FormActions';
+import { FormRow } from '../ui/form/FormCard';
 
-const OPTIONS: Recurrence[] = ['once', 'daily', 'weekly', 'monthly'];
-/** Monday first, as the week is read in Peru; the value is `Date.getDay`. */
-const WEEK = [
-  { day: 1, letter: 'L', name: 'lunes' },
-  { day: 2, letter: 'M', name: 'martes' },
-  { day: 3, letter: 'M', name: 'miércoles' },
-  { day: 4, letter: 'J', name: 'jueves' },
-  { day: 5, letter: 'V', name: 'viernes' },
-  { day: 6, letter: 'S', name: 'sábado' },
-  { day: 0, letter: 'D', name: 'domingo' },
-] as const;
-const UNIT: Partial<Record<Recurrence, [string, string]>> = { daily: ['día', 'días'], weekly: ['semana', 'semanas'], monthly: ['mes', 'meses'] };
-const MAX_EVERY = 99;
+type RepeatProps = { recurrence: Recurrence; rule: RepeatRule | undefined; startsAt: Date; onChange: (recurrence: Recurrence, rule: RepeatRule | undefined) => void };
 
 /**
- * «Repetir» on the web, the same as the app's (pending 65; design
- * `r150-repetir`): weekdays, the month's day or last day, every N, and the
- * sentence that says it.
+ * «Repetir» on the web, a row like the app's (pending 65; prototype `precord`, 16/12): once, daily,
+ * weekly on its days, monthly on its day or the last one, every N, and the sentence that says it.
  */
-export function RepeatPickerWeb(props: { recurrence: Recurrence; rule: RepeatRule | undefined; startsAt: Date; onChange: (recurrence: Recurrence, rule: RepeatRule | undefined) => void }) {
-  const { recurrence, rule, startsAt } = props;
-  const valid = !Number.isNaN(startsAt.getTime());
-  const every = rule?.every ?? 1;
+export function RepeatPickerWeb(props: RepeatProps) {
+  const { recurrence, rule, startsAt, onChange } = props;
+  const [open, setOpen] = useState(false);
   const choose = (next: Recurrence) => {
-    if (next === 'weekly') return props.onChange(next, { weekdays: rule?.weekdays?.length ? rule.weekdays : valid ? [limaWeekday(startsAt)] : [1] });
-    if (next === 'monthly') return props.onChange(next, { monthDay: rule?.monthDay ?? 'same', ...(valid ? { day: limaMonthDay(startsAt) } : {}) });
-    props.onChange(next, undefined);
+    setOpen(false);
+    onChange(next, chooseRecurrence(next, rule, startsAt));
   };
-  const toggleDay = (day: number) => {
-    const days = rule?.weekdays ?? [];
-    const next = days.includes(day) ? days.filter((one) => one !== day) : [...days, day];
-    // At least one day: an empty week would never ring.
-    if (next.length) props.onChange('weekly', { ...rule, weekdays: next });
-  };
-  const setEvery = (value: number) => props.onChange(recurrence, { ...rule, every: Math.min(MAX_EVERY, Math.max(1, value)) });
-  const summary = valid ? describeRepeat(recurrence, rule, formatClock(startsAt), limaMonthDay(startsAt)) : '';
-  const unit = UNIT[recurrence];
-  const monthDayLabel = valid ? `El día ${limaMonthDay(startsAt)} de cada mes` : 'El mismo día de cada mes';
-
   return (
-    <div>
-      <div role="tablist" className="mt-1 grid grid-cols-4 gap-1 rounded-xl bg-background p-1">
-        {OPTIONS.map((option) => (
-          <button key={option} type="button" role="tab" data-testid={`repetir-${option}`} aria-selected={recurrence === option} onClick={() => choose(option)} className={`min-h-[40px] rounded-lg text-[13px] font-medium ${recurrence === option ? 'bg-surface text-primary shadow-sm' : 'text-on-surface-variant'}`}>
-            {ETIQUETA_DE_REPETICION[option]}
+    <FormRow testId="fila-repetir" Icon={Repeat} title="Repetir" value={ETIQUETA_DE_REPETICION[recurrence]} expanded={open} onClick={() => setOpen((before) => !before)}>
+      {open ? (
+        <div className="px-4 pb-3.5">
+          <ChoicePills label="Repetir" choices={RECURRENCES.map((key) => ({ key, label: ETIQUETA_DE_REPETICION[key], testId: `repetir-${key}` }))} selected={[recurrence]} onPress={choose} />
+        </div>
+      ) : null}
+      {recurrence === 'weekly' ? <WeekDays rule={rule} onChange={(next) => onChange('weekly', next)} /> : null}
+      {recurrence === 'monthly' ? <MonthDay rule={rule} startsAt={startsAt} onChange={(next) => onChange('monthly', next)} /> : null}
+      <Every {...props} />
+    </FormRow>
+  );
+}
+
+function WeekDays({ rule, onChange }: { rule: RepeatRule | undefined; onChange: (rule: RepeatRule) => void }) {
+  return (
+    <div role="group" aria-label="Días de la semana" className="flex justify-between px-3 pb-2">
+      {REPEAT_WEEK.map(({ day, letter, name }) => {
+        const on = Boolean(rule?.weekdays?.includes(day));
+        const toggle = () => {
+          const next = toggleRepeatDay(rule, day);
+          if (next) onChange(next);
+        };
+        return (
+          <button key={day} type="button" data-testid={`dia-${day}`} aria-label={name} aria-pressed={on} onClick={toggle} className="group grid h-11 flex-1 place-items-center">
+            <span className={`grid h-10 w-10 place-items-center rounded-full text-sm font-bold ${on ? 'bg-on-surface text-surface' : 'text-on-surface-variant group-hover:bg-background'}`}>{letter}</span>
           </button>
-        ))}
-      </div>
-      {recurrence === 'weekly' ? (
-        <div className="mt-2 rounded-xl border border-outline/15 p-3">
-          <p className="text-[12px] text-on-surface-variant">Días de la semana:</p>
-          <div className="mt-2 flex justify-between gap-1">
-            {WEEK.map(({ day, letter, name }) => {
-              const on = Boolean(rule?.weekdays?.includes(day));
-              return (
-                <button key={day} type="button" data-testid={`dia-${day}`} aria-label={name} aria-pressed={on} onClick={() => toggleDay(day)} className={`grid h-9 w-9 place-items-center rounded-full border text-[13px] font-semibold ${on ? 'border-primary bg-primary text-on-primary' : 'border-outline/30 text-on-surface hover:bg-background'}`}>
-                  {letter}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
-      {recurrence === 'monthly' ? (
-        <div role="radiogroup" className="mt-2 rounded-xl border border-outline/15 p-1">
-          {([['same', monthDayLabel], ['last', 'El último día del mes (28, 29, 30 o 31)']] as const).map(([value, label]) => (
-            <label key={value} className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg px-2 text-[13px] hover:bg-background">
-              <input type="radio" name="mensual" data-testid={`mensual-${value}`} checked={(rule?.monthDay ?? 'same') === value} onChange={() => props.onChange('monthly', { ...rule, monthDay: value, ...(valid ? { day: limaMonthDay(startsAt) } : {}) })} className="accent-primary" />
-              {label}
-            </label>
-          ))}
-          <p className="px-2 pb-1 text-[11px] text-on-surface-variant">El último día es también «el día antes del 1 del mes siguiente».</p>
-        </div>
-      ) : null}
-      {unit ? (
-        <div className="mt-2 flex items-center gap-2 text-[13px]">
-          Cada
-          <button type="button" data-testid="cada-menos" aria-label="Menos" onClick={() => setEvery(every - 1)} className="grid h-8 w-8 place-items-center rounded-full bg-background hover:bg-primary/10"><Minus size={14} /></button>
-          <span data-testid="cada-valor" className="min-w-[20px] text-center font-semibold">{every}</span>
-          <button type="button" data-testid="cada-mas" aria-label="Más" onClick={() => setEvery(every + 1)} className="grid h-8 w-8 place-items-center rounded-full bg-background hover:bg-primary/10"><Plus size={14} /></button>
-          {every === 1 ? unit[0] : unit[1]}
-        </div>
-      ) : null}
-      {summary ? <p data-testid="resumen-repetir" className="mt-2 text-[12px] text-on-surface-variant">{summary}</p> : null}
+        );
+      })}
     </div>
+  );
+}
+
+function MonthDay({ rule, startsAt, onChange }: { rule: RepeatRule | undefined; startsAt: Date; onChange: (rule: RepeatRule) => void }) {
+  const valid = !Number.isNaN(startsAt.getTime());
+  const day = valid ? { day: limaMonthDay(startsAt) } : {};
+  const choices = [
+    { value: 'same', label: valid ? `El día ${limaMonthDay(startsAt)} de cada mes` : 'El mismo día de cada mes' },
+    { value: 'last', label: 'El último día del mes (28, 29, 30 o 31)' },
+  ] as const;
+  return (
+    <div role="radiogroup" aria-label="Día del mes" className="pb-1">
+      {choices.map(({ value, label }) => (
+        <label key={value} className="flex min-h-[44px] cursor-pointer items-center gap-3 px-4 text-[15px] hover:bg-background/60">
+          <span className="grid w-9 shrink-0 place-items-center">
+            <input type="radio" name="mensual" data-testid={`mensual-${value}`} checked={(rule?.monthDay ?? 'same') === value} onChange={() => onChange({ ...rule, monthDay: value, ...day })} className="h-5 w-5 accent-primary" />
+          </span>
+          {label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** «Cada 2 semanas», and the whole rule in a sentence. */
+function Every({ recurrence, rule, startsAt, onChange }: RepeatProps) {
+  const unit = REPEAT_UNIT[recurrence];
+  if (!unit) return null;
+  const every = rule?.every ?? 1;
+  const summary = Number.isNaN(startsAt.getTime()) ? '' : describeRepeat(recurrence, rule, formatClock(startsAt), limaMonthDay(startsAt));
+  return (
+    <div className="px-4 pb-3.5">
+      <div className="flex items-center gap-1 text-[15px]">
+        <span className="min-w-0 flex-1">{every === 1 ? `Cada ${unit[0]}` : `Cada ${every} ${unit[1]}`}</span>
+        <Step testId="cada-menos" label="Menos" Icon={Minus} onClick={() => onChange(recurrence, withEvery(rule, every - 1))} />
+        <span data-testid="cada-valor" className="min-w-7 text-center text-base font-bold tabular-nums">{every}</span>
+        <Step testId="cada-mas" label="Más" Icon={Plus} onClick={() => onChange(recurrence, withEvery(rule, every + 1))} />
+      </div>
+      {summary ? <p data-testid="resumen-repetir" className="mt-1 text-[13px] leading-[18px] text-on-surface-variant">{summary}</p> : null}
+    </div>
+  );
+}
+
+function Step({ testId, label, Icon, onClick }: { testId: string; label: string; Icon: LucideIcon; onClick: () => void }) {
+  return (
+    <button type="button" data-testid={testId} aria-label={label} onClick={onClick} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-background hover:bg-surface-variant">
+      <Icon size={18} />
+    </button>
   );
 }

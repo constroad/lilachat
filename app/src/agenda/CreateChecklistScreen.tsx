@@ -1,89 +1,126 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Circle, CirclePlus, Send, X } from 'lucide-react-native';
-import { CHECKLIST_LIMITS, validateChecklist } from '@lilachat/shared';
+import { useRef, useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
+import { Circle, CircleCheck, ListPlus, Pin, Plus } from 'lucide-react-native';
+import { CHECKLIST_LIMITS, draftTaskHint, editDraftTask, NEW_CHECKLIST_TASKS, removeDraftTask, validateChecklist } from '@lilachat/shared';
+import { Cta } from '../ui/form/FormActions';
+import { FormCard, FormError, FormHint, FormLabel, FormSwitch, FormText } from '../ui/form/FormCard';
+import { FormPage } from '../ui/form/FormPage';
+import { useTellFocus } from '../ui/form/useFocusedField';
 import { Modal } from '../ui/Modal';
-import { agendaPost } from './agendaApi';
-import { FilledField, PrimaryAction, SectionLabel, ToggleRow } from './createUi';
-import { useMargenes } from '../ui/useMargenes';
 import { useColores } from '../ui/tema';
+import { agendaPost } from './agendaApi';
+import { askToDiscard } from './askToDiscard';
+import { RemoveButton } from './WhenRow';
 
-/**
- * A new checklist in the chat, like Telegram's (backlog 8, José 21/10; design
- * `k-02-crear-checklist`): title, tasks and whether the others tick and add.
- * Always from a chat: a checklist belongs to the people who work on it. It
- * goes pinned by default so it is not lost in the messages (backlog 30); from
- * a thread (`threadOf`) it stays in the thread and is not pinned.
- */
-export function CreateChecklistScreen(props: { visible: boolean; jwt: string; chat: { id: string; name: string }; threadOf?: number; onClose: () => void }) {
-  const colors = useColores();
-  const margins = useMargenes();
+type Props = { visible: boolean; jwt: string; chat: { id: string; name: string }; threadOf?: number; onClose: () => void };
+
+/** What the checklist being written holds and how it goes out. */
+function useChecklistForm(props: Props) {
   const [title, setTitle] = useState('');
-  const [items, setItems] = useState(['', '', '']);
+  const [tasks, setTasks] = useState<string[]>([...NEW_CHECKLIST_TASKS]);
   const [othersCanMark, setOthersCanMark] = useState(true);
   const [othersCanAdd, setOthersCanAdd] = useState(true);
   const [pin, setPin] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const written = Boolean(title.trim() || items.some((item) => item.trim()));
+  const count = tasks.filter((task) => task.trim()).length;
 
   const submit = async () => {
     if (saving) return;
-    const valid = validateChecklist({ title, items });
+    const valid = validateChecklist({ title, items: tasks });
     if (!valid.ok) return setError(valid.message);
     setSaving(true);
-    const result = await agendaPost('/checklists', props.jwt, { chatId: props.chat.id, title: valid.title, items: valid.items, othersCanMark, othersCanAdd, ...(props.threadOf === undefined ? { pin } : { hiloDe: props.threadOf }) });
+    const place = props.threadOf === undefined ? { pin } : { hiloDe: props.threadOf };
+    const result = await agendaPost('/checklists', props.jwt, { chatId: props.chat.id, title: valid.title, items: valid.items, othersCanMark, othersCanAdd, ...place });
     setSaving(false);
     if (!result.ok) return setError(result.message ?? 'No se pudo enviar el checklist.');
     setTitle('');
-    setItems(['', '', '']);
+    setTasks([...NEW_CHECKLIST_TASKS]);
     setError('');
     props.onClose();
   };
+  const clearing = <T,>(set: (value: T) => void) => (value: T) => {
+    set(value);
+    setError('');
+  };
+  return { title, setTitle: clearing(setTitle), tasks, setTasks: clearing(setTasks), count, othersCanMark, setOthersCanMark, othersCanAdd, setOthersCanAdd, pin, setPin, error, saving, submit };
+}
 
+/**
+ * A new checklist in the chat (backlog 8, José 21/10; prototype `pcheck`, 16/12): title, tasks and
+ * whether the others tick and add. Always from a chat: a checklist belongs to the people who work on
+ * it. It goes pinned by default (backlog 30); from a thread (`threadOf`) it stays there, unpinned.
+ */
+export function CreateChecklistScreen(props: Props) {
+  const form = useChecklistForm(props);
+  const titled = Boolean(form.title.trim());
+  const ready = titled && form.count > 0;
+  const leave = () => askToDiscard({ changed: titled || form.count > 0, saving: form.saving }, props.onClose);
   return (
-    // Back closes only with nothing written: it also fires when the keyboard closes (`CreatePollScreen`).
-    <Modal visible={props.visible} animationType="slide" onRequestClose={() => !written && props.onClose()}>
-      <View className="flex-1 bg-background" testID="crear-checklist">
-        <View className="flex-row items-center gap-2 px-4 pb-2" style={{ paddingTop: margins.cabecera }}>
-          <Pressable onPress={props.onClose} testID="btn-cerrar-checklist" className="h-11 w-11 items-center justify-center">
-            <X size={22} color={colors['on-surface']} />
-          </Pressable>
-          <Text className="flex-1 text-lg font-bold text-on-surface">Nuevo checklist</Text>
-        </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-          <SectionLabel>Título del checklist</SectionLabel>
-          <FilledField testID="input-checklist-titulo" placeholder="Vaciado de losa · jueves" value={title} maxLength={CHECKLIST_LIMITS.title} onChangeText={(text) => { setTitle(text); setError(''); }} />
-          <SectionLabel>{`Tareas (${items.filter((item) => item.trim()).length} de ${CHECKLIST_LIMITS.items})`}</SectionLabel>
-          {items.map((item, index) => (
-            <View key={index} className="mb-2 flex-row items-center gap-2">
-              <Circle size={22} color={colors.outline} />
-              <View className="flex-1">
-                <FilledField testID={`input-tarea-${index}`} placeholder={index === items.length - 1 ? 'Agregar tarea' : `Tarea ${index + 1}`} value={item} maxLength={CHECKLIST_LIMITS.item} onChangeText={(text) => { setItems((current) => current.map((one, position) => (position === index ? text : one))); setError(''); }} />
-              </View>
-              {items.length > 1 ? (
-                <Pressable testID={`quitar-tarea-${index}`} accessibilityLabel="Quitar la tarea" hitSlop={8} onPress={() => setItems((current) => current.filter((_, position) => position !== index))} className="h-11 w-9 items-center justify-center">
-                  <X size={18} color={colors['on-surface-variant']} />
-                </Pressable>
-              ) : null}
-            </View>
-          ))}
-          {items.length < CHECKLIST_LIMITS.items ? (
-            <Pressable testID="btn-agregar-tarea" onPress={() => setItems((current) => [...current, ''])} className="min-h-[44px] flex-row items-center gap-2">
-              <CirclePlus size={18} color={colors.primary} />
-              <Text className="text-[15px] font-semibold text-primary">Agregar otra tarea</Text>
-            </Pressable>
-          ) : null}
-          <SectionLabel>Ajustes</SectionLabel>
-          <ToggleRow testID="switch-marcar" label="Los demás pueden marcar tareas" hint="Si lo apagas, solo tú las marcas" value={othersCanMark} onChange={setOthersCanMark} />
-          <ToggleRow testID="switch-agregar" label="Los demás pueden agregar tareas" hint="Para sumar lo que falte sobre la marcha" value={othersCanAdd} onChange={setOthersCanAdd} />
-          {props.threadOf === undefined ? <ToggleRow testID="switch-fijar" label="Fijar en el chat" hint="Queda arriba de la conversación, a un toque" value={pin} onChange={setPin} /> : null}
-          {error ? <Text className="mt-3 text-sm text-error" testID="error-checklist">{error}</Text> : null}
-        </ScrollView>
-        <View className="px-4 pt-2" style={{ paddingBottom: margins.pie }}>
-          <PrimaryAction testID="btn-enviar-checklist" disabled={saving} onPress={() => void submit()} icon={<Send size={17} color={colors['on-primary']} />} label={saving ? 'Enviando…' : 'Enviar checklist'} />
-        </View>
-      </View>
+    <Modal visible={props.visible} animationType="slide" onRequestClose={leave}>
+      <FormPage
+        testID="crear-checklist"
+        onBack={leave}
+        backTestID="btn-cerrar-checklist"
+        title="Nuevo checklist"
+        footer={
+          <>
+            <FormError testID="error-checklist" text={form.error} centered />
+            <Cta testID="btn-enviar-checklist" label={form.saving ? 'Enviando…' : 'Enviar checklist'} disabled={!ready} busy={form.saving} onPress={() => void form.submit()} />
+          </>
+        }
+      >
+        <FormCard>
+          <FormText testID="input-checklist-titulo" big placeholder="Título del checklist" value={form.title} maxLength={CHECKLIST_LIMITS.title} onChangeText={form.setTitle} />
+        </FormCard>
+        <FormLabel title="Tareas" count={form.count || undefined} />
+        <Tasks tasks={form.tasks} onChange={form.setTasks} />
+        {form.count >= CHECKLIST_LIMITS.items ? <FormHint text={`Un checklist lleva hasta ${CHECKLIST_LIMITS.items} tareas`} /> : null}
+        <FormCard>
+          <FormSwitch testID="switch-marcar" Icon={CircleCheck} title="Los demás pueden marcar" detail="Si lo apagas, solo tú las marcas" value={form.othersCanMark} onChange={form.setOthersCanMark} />
+          <FormSwitch testID="switch-agregar" Icon={ListPlus} title="Los demás pueden agregar" detail="Para sumar lo que falte" value={form.othersCanAdd} onChange={form.setOthersCanAdd} />
+          {props.threadOf === undefined ? <FormSwitch testID="switch-fijar" Icon={Pin} title="Fijar en el chat" detail="Queda arriba de la conversación" value={form.pin} onChange={form.setPin} /> : null}
+        </FormCard>
+      </FormPage>
     </Modal>
+  );
+}
+
+/** The tasks, one per row; writing in the last one opens another, and «Siguiente» goes to it. */
+function Tasks({ tasks, onChange }: { tasks: string[]; onChange: (tasks: string[]) => void }) {
+  const colors = useColores();
+  const tellFocus = useTellFocus();
+  const fields = useRef<(TextInput | null)[]>([]);
+  return (
+    <FormCard>
+      {tasks.map((task, index) => {
+        const written = Boolean(task.trim());
+        const last = index === tasks.length - 1;
+        const Mark = written ? Circle : Plus;
+        return (
+          <View key={index} className="min-h-[60px] flex-row items-center gap-1 pl-2 pr-4">
+            <Pressable testID={last ? 'btn-agregar-tarea' : undefined} accessibilityLabel={last ? 'Agregar tarea' : `Escribir la tarea ${index + 1}`} onPress={() => fields.current[index]?.focus()} className="h-11 w-11 items-center justify-center">
+              <Mark size={24} color={colors['on-surface-variant']} />
+            </Pressable>
+            <TextInput
+              ref={(field) => void (fields.current[index] = field)}
+              testID={`input-tarea-${index}`}
+              accessibilityLabel={`Tarea ${index + 1}`}
+              placeholder={draftTaskHint(index, tasks.length)}
+              placeholderTextColor={colors['on-surface-variant']}
+              value={task}
+              maxLength={CHECKLIST_LIMITS.item}
+              onChangeText={(text) => onChange(editDraftTask(tasks, index, text, CHECKLIST_LIMITS.items))}
+              onFocus={tellFocus}
+              returnKeyType={last ? 'done' : 'next'}
+              submitBehavior={last ? 'blurAndSubmit' : 'submit'}
+              onSubmitEditing={() => fields.current[index + 1]?.focus()}
+              className="min-h-[56px] min-w-0 flex-1 text-[16px] font-semibold text-on-surface"
+            />
+            {written ? <RemoveButton testID={`quitar-tarea-${index}`} label="Quitar la tarea" onPress={() => onChange(removeDraftTask(tasks, index))} /> : null}
+          </View>
+        );
+      })}
+    </FormCard>
   );
 }

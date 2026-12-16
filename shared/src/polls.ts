@@ -87,11 +87,21 @@ export function applyVote(params: {
   return { ok: true, options };
 }
 
-/** Lo mínimo para que una encuesta tenga sentido. */
+/** A poll asks between at least this many. */
+export const MIN_POLL_OPTIONS = 2;
+
 export function validatePoll(params: { question: string; options: string[] }): string | null {
   if (!params.question.trim()) return 'Escribe la pregunta.';
   const filled = params.options.map((option) => option.trim()).filter(Boolean);
-  if (filled.length < 2) return 'Pon al menos dos opciones.';
+  if (filled.length < MIN_POLL_OPTIONS) return 'Pon al menos dos opciones.';
   if (new Set(filled).size !== filled.length) return 'Hay opciones repetidas.';
   return null;
 }
+
+const filledOptions = (options: readonly string[]): number => options.filter((option) => option.trim()).length;
+
+/** The form can be sent: a question and two options. What else is wrong, `validatePoll` says when it is tried. */
+export const isPollReady = (params: { question: string; options: readonly string[] }): boolean => Boolean(params.question.trim()) && filledOptions(params.options) >= MIN_POLL_OPTIONS;
+
+/** Something was written: leaving asks first. */
+export const isPollStarted = (params: { question: string; options: readonly string[] }): boolean => Boolean(params.question.trim()) || filledOptions(params.options) > 0;

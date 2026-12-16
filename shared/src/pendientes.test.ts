@@ -49,8 +49,8 @@ describe('origenDelRecordatorio', () => {
   const agenda = new Map([['902049935', 'Wilson Zamora']]);
   it('dice de dónde viene: mío, de un grupo o de un 1:1 (con el nombre de MI agenda)', () => {
     expect(origenDelRecordatorio({ agenda })).toBe('Solo para ti');
-    expect(origenDelRecordatorio({ chat: { kind: 'group', name: 'Obra' }, agenda })).toBe('En «Obra»');
-    expect(origenDelRecordatorio({ chat: { kind: 'direct', name: 'Wil', phone: '902049935' }, agenda })).toBe('Con Wilson Zamora');
+    expect(origenDelRecordatorio({ chat: { kind: 'group', name: 'Obra' }, agenda })).toBe('Obra');
+    expect(origenDelRecordatorio({ chat: { kind: 'direct', name: 'Wil', phone: '902049935' }, agenda })).toBe('Wilson Zamora');
   });
 });
 

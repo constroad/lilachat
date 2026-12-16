@@ -1,173 +1,81 @@
-import { useState } from 'react';
-import { api } from '../api';
-import { ContactPicker } from '../contacts/ContactPicker';
-import { FieldError, Overlay, PrimaryButton } from '../ui/Overlay';
-import { resolveTargetChat, useContacts, usePickedContacts, type TargetChat } from './targetChat';
+import { Bell, MessagesSquare, Plus, UserPlus } from 'lucide-react';
+import { terminaPorDefecto, type AgendaEvent } from '@lilachat/shared';
+import { TextLink } from '../ui/form/FormActions';
+import { FormCard, FormRow, FormSwitch, FormText } from '../ui/form/FormCard';
+import { useConfirm } from '../ui/useConfirm';
+import { AgendaFormPage } from './AgendaFormPage';
+import { GuestsCard } from './GuestsCard';
+import { NoteFieldWeb } from './NoteFieldWeb';
+import { PlaceRowWeb } from './PlaceRowWeb';
+import type { TargetChat } from './targetChat';
+import { useEventFormWeb } from './useEventFormWeb';
+import { WhenRowWeb } from './WhenRowWeb';
 
-/** Cuándo es el evento, en pasos que la gente usa de verdad. */
-const CUANDO = [
-  { label: 'En 1 hora', horas: 1 },
-  { label: 'Esta tarde', horas: 6 },
-  { label: 'Mañana', horas: 24 },
-  { label: 'El fin de semana', horas: 72 },
-];
-
-export function CreateEventOverlay({
-  jwt,
-  chat,
-  onClose,
-  onCreated,
-}: {
+type Props = {
   jwt: string;
-  /** Si viene, el evento cuelga de ESE chat y no se piden invitados. */
+  /** Opened from a chat, the event lives in THAT chat and nobody is asked for. */
   chat?: TargetChat | null;
+  /** With an event of mine the page edits it, and can cancel it. */
+  editing?: AgendaEvent;
   onClose: () => void;
   onCreated: (chatId: string) => void;
-}) {
-  const groups = useContacts(jwt, !chat);
-  const { selected, toggle } = usePickedContacts(true);
-  const [title, setTitle] = useState('');
-  const [location, setLocation] = useState('');
-  const [horas, setHoras] = useState(24);
-  const [cuandoExacto, setCuandoExacto] = useState('');
-  const [error, setError] = useState('');
-  const [guardando, setGuardando] = useState(false);
+};
 
-  const crear = async () => {
-    if (guardando) return;
-    if (!title.trim()) return setError('Ponle un nombre al evento.');
-
-    setGuardando(true);
-    setError('');
-    const destino = await resolveTargetChat({
-      jwt,
-      fixedChatId: chat?.id,
-      guests: selected,
-      groupName: title,
-    });
-    if (!destino.ok) {
-      setGuardando(false);
-      return setError(destino.message);
-    }
-
-    // La fecha exacta gana sobre el atajo: quien se tomó el trabajo de escribir
-    // el día y la hora no quiere «en 24 horas».
-    const startsAt = cuandoExacto
-      ? new Date(cuandoExacto)
-      : new Date(Date.now() + horas * 3_600_000);
-
-    const resultado = await api<{ id: string }>('/agenda/events', {
-      jwt,
-      body: {
-        chatId: destino.chatId,
-        title: title.trim(),
-        location: location.trim() || undefined,
-        startsAt: startsAt.toISOString(),
-      },
-    });
-    setGuardando(false);
-
-    if (!resultado.ok) return setError(resultado.message);
-    onCreated(destino.chatId);
+/** A new event on the web, or one of mine being edited: the app's form (prototype `pevento`, José 16/12). */
+export function CreateEventOverlay({ jwt, chat, editing, onClose, onCreated }: Props) {
+  const form = useEventFormWeb({ jwt, fixedChatId: chat?.id, editing, onDone: onCreated });
+  const { draft, change, saving } = form;
+  const { ask, dialog } = useConfirm();
+  const cancel = async () => {
+    const sure = await ask({ title: '¿Cancelar el evento?', text: `«${editing?.title}» desaparece de la agenda de todos los invitados.`, confirmLabel: 'Cancelar evento' });
+    if (sure) await form.cancelEvent();
   };
-
+  const label = editing ? 'Guardar cambios' : 'Crear e invitar';
   return (
-    <Overlay
-      title="Nuevo evento"
+    <AgendaFormPage
+      title={editing ? 'Editar evento' : 'Nuevo evento'}
+      changed={form.changed}
+      saving={saving}
+      error={form.error}
+      action={{ testId: 'btn-crear-evento', label: saving ? 'Guardando…' : label, ready: form.ready, onClick: () => void form.submit() }}
       onClose={onClose}
-      footer={
-        <>
-          <PrimaryButton testId="btn-crear-evento" onClick={() => void crear()} disabled={guardando}>
-            Crear evento
-          </PrimaryButton>
-          <FieldError>{error}</FieldError>
-        </>
-      }
     >
-      <label className="block">
-        <span className="text-[12px] font-semibold text-on-surface-variant">
-          ¿Qué es? <span className="text-error">*</span>
-        </span>
-        <input
-          data-testid="titulo-evento"
-          value={title}
-          onChange={(evento) => {
-            setTitle(evento.target.value);
-            setError('');
-          }}
-          placeholder="Almuerzo del domingo"
-          aria-invalid={Boolean(error) && !title.trim()}
-          className="mt-1 h-11 w-full rounded-xl border border-outline/25 bg-background px-3 text-sm outline-none focus:border-primary aria-[invalid=true]:border-error"
-        />
-      </label>
-
-      <label className="mt-3 block">
-        <span className="text-[12px] font-semibold text-on-surface-variant">¿Dónde?</span>
-        <input
-          data-testid="lugar-evento"
-          value={location}
-          onChange={(evento) => setLocation(evento.target.value)}
-          placeholder="Casa de la abuela"
-          className="mt-1 h-11 w-full rounded-xl border border-outline/25 bg-background px-3 text-sm outline-none focus:border-primary"
-        />
-      </label>
-
-      <fieldset className="mt-4">
-        <legend className="text-[12px] font-semibold text-on-surface-variant">¿Cuándo?</legend>
-        {/* Rejilla y no una fila: en una sola línea «El fin de semana» se elide,
-            y un atajo que no se lee entero no es un atajo. */}
-        <div className="mt-1 grid grid-cols-2 gap-1.5">
-          {CUANDO.map((opcion) => (
-            <button
-              key={opcion.horas}
-              type="button"
-              aria-pressed={!cuandoExacto && horas === opcion.horas}
-              onClick={() => {
-                setHoras(opcion.horas);
-                setCuandoExacto('');
-              }}
-              className={`min-h-[44px] min-w-0 rounded-xl px-2 text-[12px] font-medium transition-colors ${
-                !cuandoExacto && horas === opcion.horas
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-background text-on-surface-variant hover:bg-primary/10'
-              }`}
-            >
-              <span className="block truncate">{opcion.label}</span>
-            </button>
-          ))}
-        </div>
-        <input
-          type="datetime-local"
-          data-testid="fecha-evento"
-          value={cuandoExacto}
-          onChange={(evento) => setCuandoExacto(evento.target.value)}
-          className="mt-2 h-11 w-full rounded-xl border border-outline/25 bg-background px-3 text-sm outline-none focus:border-primary"
-        />
-      </fieldset>
-
-      {chat ? (
-        <p className="mt-4 rounded-xl bg-background px-3 py-2.5 text-[12px] leading-4 text-on-surface-variant">
-          Se avisa en <strong className="font-semibold">{chat.name ?? 'esta conversación'}</strong>.
-        </p>
+      <EventFields form={form} jwt={jwt} />
+      {editing ? null : chat ? (
+        <FormCard>
+          <FormRow Icon={MessagesSquare} title={chat.name ?? 'Esta conversación'} detail="Invitas a todos los de este chat" />
+        </FormCard>
       ) : (
-        <div className="mt-4">
-          <p className="text-[12px] font-semibold text-on-surface-variant">
-            ¿A quién invitas? <span className="text-error">*</span>
-          </p>
-          <div className="mt-1">
-            <ContactPicker
-              groups={groups ?? []}
-              selected={selected}
-              onToggle={(contacto) => {
-                toggle(contacto);
-                setError('');
-              }}
-              loading={groups === null}
-              multiple
-            />
-          </div>
-        </div>
+        <GuestsCard jwt={jwt} guests={form.guests} onToggle={form.toggleGuest} />
       )}
-    </Overlay>
+      <FormCard>
+        <FormSwitch testId="evento-recordar" Icon={Bell} title="Avisar 1 hora antes" detail="Les llega un recordatorio a todos" value={draft.remindGuests} onChange={(remindGuests) => change({ remindGuests })} />
+        {editing ? null : <FormSwitch testId="evento-invitar" Icon={UserPlus} title="Pueden invitar a otros" detail="Los invitados suman a sus contactos" value={draft.guestsCanInvite} onChange={(guestsCanInvite) => change({ guestsCanInvite })} />}
+      </FormCard>
+      {editing ? <TextLink testId="btn-cancelar-evento" tone="danger" disabled={saving} onClick={() => void cancel()}>Cancelar evento</TextLink> : null}
+      {dialog}
+    </AgendaFormPage>
+  );
+}
+
+/** What it is, when and where. */
+function EventFields({ form, jwt }: { form: ReturnType<typeof useEventFormWeb>; jwt: string }) {
+  const { draft, change } = form;
+  return (
+    <>
+      <FormCard>
+        <FormText testId="titulo-evento" big autoFocus placeholder="Nombre del evento" value={draft.title} onChange={(event) => change({ title: event.target.value })} />
+        <NoteFieldWeb testId="descripcion-evento" placeholder="¿De qué se trata?" value={draft.description} onChange={(description) => change({ description })} jwt={jwt} />
+      </FormCard>
+      <FormCard>
+        <WhenRowWeb title="Empieza" rowTestId="fila-empieza" inputTestId="fecha-evento" value={draft.startsAt} onChange={(startsAt) => change({ startsAt })} />
+        {draft.endsAt ? (
+          <WhenRowWeb title="Termina" rowTestId="fila-termina" inputTestId="fin-evento" value={draft.endsAt} endOf={draft.startsAt} onChange={(endsAt) => change({ endsAt })} onRemove={() => change({ endsAt: null })} />
+        ) : (
+          <FormRow testId="fila-fin" Icon={Plus} title="Agregar hora de fin" onClick={() => change({ endsAt: terminaPorDefecto(draft.startsAt) })} />
+        )}
+        <PlaceRowWeb rowTestId="fila-donde" inputTestId="lugar-evento" hint="O un enlace de videollamada" placeholder="Dirección o enlace" value={draft.location} onChange={(location) => change({ location })} />
+      </FormCard>
+    </>
   );
 }

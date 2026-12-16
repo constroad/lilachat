@@ -1,79 +1,137 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Bell, MapPin, Navigation, Pencil } from 'lucide-react-native';
-import { advanceSummary, primerEnlace, whenItRings } from '@lilachat/shared';
-import { askMapsOrWaze } from './openPlace';
-import { agendaGet, type AgendaReminder } from './agendaApi';
-import { TextoConEnlaces } from '../chat/TextoConEnlaces';
+import { Bell, MapPin, MessagesSquare, Navigation, Pencil, Play } from 'lucide-react-native';
+import { advanceSummary, nextOccurrence, origenDelRecordatorio, primerEnlace, whenItRings, whoHearsIt } from '@lilachat/shared';
 import { LinkPreviewCard } from '../chat/LinkPreviewCard';
-import { PantallaEnModal } from '../ui/PantallaEnModal';
+import { TextoConEnlaces } from '../chat/TextoConEnlaces';
+import { agendaPorTelefono } from '../contacts/agendaEnMemoria';
+import { Cta } from '../ui/form/FormActions';
+import { FormCard, FormError, FormRow } from '../ui/form/FormCard';
+import { FormPage, HeaderAction, PageHeading } from '../ui/form/FormPage';
+import { Modal } from '../ui/Modal';
 import { useColores } from '../ui/tema';
+import { AlarmScreen } from './AlarmScreen';
+import { agendaGet, type AgendaReminder } from './agendaApi';
+import { openPlace, placeHint } from './openPlace';
 
-/**
- * A reminder opened to read it (pending 76, José 23/10): from the notice that
- * rang in the chat, from its card or from the full-screen alarm. The note's
- * links are tapped right here and the first one brings its card (a YouTube
- * video plays inside the app); no need to open the form and copy the link.
- */
-export function ReminderDetailScreen(props: { reminderId: string | null; jwt: string; onClose: () => void; onEdit?: (reminder: AgendaReminder) => void }) {
-  const colors = useColores();
+/** `undefined`: on its way; `null`: it is not there any more. */
+function useReminder(reminderId: string | null, jwt: string): { reminder: AgendaReminder | null | undefined; error: string } {
   const [reminder, setReminder] = useState<AgendaReminder | null | undefined>(undefined);
   const [error, setError] = useState('');
   useEffect(() => {
     setReminder(undefined);
     setError('');
-    if (!props.reminderId) return;
-    void agendaGet<{ reminder: AgendaReminder }>(`/reminders/${props.reminderId}`, props.jwt).then((response) => {
+    if (!reminderId) return undefined;
+    let current = true;
+    void agendaGet<{ reminder: AgendaReminder }>(`/reminders/${reminderId}`, jwt).then((response) => {
+      if (!current) return;
       if (response.ok) setReminder(response.data.reminder);
       else if (response.status === 404) setReminder(null);
       else setError(response.message ?? 'No se pudo abrir el recordatorio. Revisa la conexión.');
     });
-  }, [props.reminderId, props.jwt]);
-  const link = reminder?.note ? primerEnlace(reminder.note) : null;
+    return () => {
+      current = false;
+    };
+  }, [reminderId, jwt]);
+  return { reminder, error };
+}
 
+/**
+ * A reminder opened to read it (pending 76, José 23/10; prototype `prdet`, 16/12): from its row in
+ * «Pendientes», its card, the notice that rang in the chat or the full-screen alarm. The note's links
+ * are tapped right here, and «Ver cómo suena» shows the alarm without ringing.
+ */
+export function ReminderDetailScreen(props: { reminderId: string | null; jwt: string; onClose: () => void; onEdit?: (reminder: AgendaReminder) => void }) {
+  const { reminder, error } = useReminder(props.reminderId, props.jwt);
+  const [trying, setTrying] = useState(false);
   return (
-    <PantallaEnModal visible={props.reminderId !== null} titulo="Recordatorio" onCerrar={props.onClose} testIDCerrar="detalle-recordatorio-volver">
-      <View testID="detalle-recordatorio">
-        {error ? <Text className="text-[14px] text-error">{error}</Text> : null}
-        {reminder === undefined && !error ? <ActivityIndicator className="mt-8" color={colors.primary} /> : null}
-        {reminder === null ? <Text className="mt-8 text-center text-[14px] text-on-surface-variant">Este recordatorio ya no está.</Text> : null}
-        {reminder ? (
-          <View className="overflow-hidden rounded-2xl border border-outline/15 bg-surface">
-            {reminder.imageUrl ? <Image source={{ uri: reminder.imageUrl }} style={{ width: '100%', aspectRatio: 4 / 3 }} contentFit="cover" transition={120} /> : null}
-            <View className="gap-2 p-4">
-              <View className="flex-row items-start gap-3">
-                <View className="h-11 w-11 items-center justify-center rounded-full bg-primary/10"><Bell size={22} color={colors.primary} /></View>
-                <View className="min-w-0 flex-1">
-                  <Text testID="detalle-recordatorio-titulo" className="text-[20px] font-bold text-on-surface">{reminder.title}</Text>
-                  <Text className="mt-0.5 text-[14px] text-on-surface-variant">{whenItRings(reminder)}</Text>
-                  {reminder.chat?.name ? <Text className="text-[13px] text-on-surface-variant">{reminder.chat.name}</Text> : null}
-                  {reminder.advance?.length ? <Text testID="detalle-recordatorio-avisos" className="text-[13px] text-on-surface-variant">{advanceSummary(reminder.advance)}</Text> : null}
-                </View>
-              </View>
-              {reminder.location ? (
-                <Pressable testID="detalle-recordatorio-ubicacion" accessibilityRole="button" accessibilityLabel={`Cómo llegar a ${reminder.location}`} onPress={() => askMapsOrWaze(reminder.location)} className="min-h-[48px] flex-row items-center gap-3 rounded-xl bg-primary/[0.07] px-3">
-                  <MapPin size={18} color={colors.primary} />
-                  <Text className="min-w-0 flex-1 text-[15px] text-on-surface">{reminder.location}</Text>
-                  <Navigation size={18} color={colors.primary} />
-                </Pressable>
-              ) : null}
-              {reminder.note ? (
-                <Text testID="detalle-recordatorio-nota" selectable className="mt-1 text-[16px] leading-6 text-on-surface">
-                  <TextoConEnlaces texto={reminder.note} />
-                </Text>
-              ) : null}
-              {link ? <LinkPreviewCard url={link} jwt={props.jwt} mine={false} /> : null}
-            </View>
-          </View>
-        ) : null}
-        {reminder && props.onEdit ? (
-          <Pressable testID="detalle-recordatorio-editar" onPress={() => props.onEdit?.(reminder)} className="mt-4 h-12 flex-row items-center justify-center gap-2 rounded-xl border border-primary/30">
-            <Pencil size={16} color={colors.primary} />
-            <Text className="text-[15px] font-semibold text-primary">Editar</Text>
-          </Pressable>
-        ) : null}
+    <Modal visible={props.reminderId !== null} animationType="slide" onRequestClose={props.onClose}>
+      <FormPage
+        testID="detalle-recordatorio"
+        onBack={props.onClose}
+        actions={reminder && props.onEdit ? <HeaderAction testID="detalle-recordatorio-editar" label="Editar" Icon={Pencil} onPress={() => props.onEdit?.(reminder)} /> : null}
+        footer={reminder ? <Cta testID="btn-ver-como-suena" tone="card" label="Ver cómo suena" Icon={Play} onPress={() => setTrying(true)} /> : null}
+      >
+        <FormError text={error} centered />
+        {reminder === undefined && !error ? <Loading /> : null}
+        {reminder === null ? <Text className="mt-8 text-center text-[15px] text-on-surface-variant">Este recordatorio ya no está.</Text> : null}
+        {reminder ? <ReminderBody reminder={reminder} jwt={props.jwt} /> : null}
+      </FormPage>
+      {reminder ? <AlarmTrial reminder={reminder} visible={trying} onClose={() => setTrying(false)} /> : null}
+    </Modal>
+  );
+}
+
+const chatNameOf = (reminder: AgendaReminder) => origenDelRecordatorio({ chat: reminder.chat, agenda: agendaPorTelefono() });
+
+function ReminderBody({ reminder, jwt }: { reminder: AgendaReminder; jwt: string }) {
+  const colors = useColores();
+  const { location, note } = reminder;
+  const link = note ? primerEnlace(note) : null;
+  return (
+    <>
+      <View testID="detalle-recordatorio-titulo">
+        <PageHeading title={reminder.title} subtitle={whenItRings(reminder)} />
       </View>
-    </PantallaEnModal>
+      {reminder.imageUrl ? (
+        <View className="overflow-hidden rounded-[26px]">
+          <Image source={{ uri: reminder.imageUrl }} style={{ width: '100%', aspectRatio: 4 / 3 }} contentFit="cover" transition={120} />
+        </View>
+      ) : null}
+      <FormCard>
+        <FormRow Icon={MessagesSquare} title={chatNameOf(reminder)} detail={reminder.chat ? whoHearsIt(reminder.chat.kind) : undefined} />
+        {reminder.advance?.length ? <FormRow testID="detalle-recordatorio-avisos" Icon={Bell} title={advanceSummary(reminder.advance)} /> : null}
+      </FormCard>
+      {location ? (
+        <FormCard>
+          <FormRow testID="detalle-recordatorio-ubicacion" Icon={MapPin} title={location} detail={placeHint(location)} accessibilityLabel={`${placeHint(location)}: ${location}`} right={<Navigation size={22} color={colors.primary} />} onPress={() => openPlace(location)} />
+        </FormCard>
+      ) : null}
+      {note ? (
+        <FormCard>
+          <View className="gap-3 px-5 py-4">
+            <Text testID="detalle-recordatorio-nota" selectable className="text-[16px] leading-6 text-on-surface">
+              <TextoConEnlaces texto={note} />
+            </Text>
+            {link ? <LinkPreviewCard url={link} jwt={jwt} mine={false} /> : null}
+          </View>
+        </FormCard>
+      ) : null}
+    </>
+  );
+}
+
+/** The alarm as it will look; from here its buttons only close it. */
+function AlarmTrial({ reminder, visible, onClose }: { reminder: AgendaReminder; visible: boolean; onClose: () => void }) {
+  // One that repeats says the next time, not the day it began.
+  const next = nextOccurrence({ startsAt: new Date(reminder.startsAt), recurrence: reminder.recurrence, rule: reminder.repeat, from: new Date() });
+  return (
+    <Modal visible={visible} animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <AlarmScreen
+        title={reminder.title}
+        note={reminder.note ?? ''}
+        chat={reminder.chat ? chatNameOf(reminder) : ''}
+        startsAt={next?.toISOString() ?? reminder.startsAt}
+        place={reminder.location}
+        canRead
+        canChooseSnooze
+        onPlace={() => openPlace(reminder.location)}
+        onRead={onClose}
+        onDismiss={onClose}
+        onSnooze={onClose}
+      />
+    </Modal>
+  );
+}
+
+/** The title and two cards, in their place. */
+function Loading() {
+  return (
+    <View testID="detalle-recordatorio-cargando" accessibilityLabel="Cargando" className="gap-3">
+      <View className="mx-2 mb-4 mt-2 h-8 w-3/4 rounded-full bg-surface-variant" />
+      <View className="h-32 rounded-[26px] bg-surface" />
+      <View className="h-16 rounded-[26px] bg-surface" />
+    </View>
   );
 }

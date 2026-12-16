@@ -24,7 +24,7 @@ export function PantallaDeVincular({ onReady, onUsarTelefono }: { onReady: (cred
   const [mantener, setMantener] = useState(true);
   const { estado, generar } = useVinculacionPorQr({ onReady, mantener });
   return (
-    <main className="grid min-h-full place-items-center px-4 py-8">
+    <main className="grid min-h-full grow place-items-center px-4 py-8">
       <div className="w-full max-w-[960px] overflow-hidden rounded-[30px] bg-surface md:grid md:grid-cols-[3fr_2fr]">
         <section className="flex flex-col p-8 md:p-12">
           <div className="flex items-center gap-3">

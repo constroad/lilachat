@@ -37,7 +37,8 @@ describe('LineaDePendientes', () => {
     expect(await screen.findByText('Almuerzo de obra')).toBeTruthy();
     expect(screen.getByTestId('seccion-vencidos').textContent).toContain('Llamar al proveedor');
     expect(screen.getByTestId('seccion-despues').textContent).toContain('Pagar la luz');
-    expect(screen.getByText('En «Obra»')).toBeTruthy();
+    expect(screen.getByTestId('pendiente-recordatorio-r1').textContent).toMatch(/· Obra$/);
+    expect(screen.getByTestId('pendiente-recordatorio-r2').textContent).toContain('Sonó');
     expect(screen.getByText('Sin responder')).toBeTruthy();
   });
 
@@ -55,12 +56,14 @@ describe('LineaDePendientes', () => {
     render(<LineaDePendientes jwt="j" me="yo" onEditarRecordatorio={() => {}} />);
     await userEvent.click(await screen.findByTestId('pendiente-evento-e1'));
     const detail = screen.getByTestId('detalle-evento-e1');
-    expect(detail.textContent).toContain('Almuerzo de obra');
-    expect(screen.getByTestId('asistentes-yes').textContent).toContain('Van (1)');
+    expect(screen.getByRole('dialog', { name: 'Almuerzo de obra' })).toContainElement(detail);
+    expect(screen.getByTestId('origen-evento').textContent).toContain('Obra');
+    expect(screen.getByTestId('asistentes-yes').textContent).toContain('Van1');
     expect(screen.getByTestId('asistentes-yes').textContent).toContain('Ana');
+    await userEvent.click(screen.getByTestId('btn-ver-respuestas'));
     expect(screen.getByTestId('asistentes-no').textContent).toContain('Ningún participante rechazó la invitación.');
     expect(screen.getByTestId('asistentes-pending').textContent).toContain('Tú');
-    await userEvent.click(screen.getByTestId('volver-a-pendientes'));
+    await userEvent.click(screen.getByTestId('btn-cerrar-overlay'));
     expect(screen.queryByTestId('detalle-evento-e1')).toBeNull();
   });
 

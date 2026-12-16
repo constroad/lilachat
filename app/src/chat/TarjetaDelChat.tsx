@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { checklistMembers, formatClock } from '@lilachat/shared';
+import { checklistMembers, formatClock, type CardAuthor } from '@lilachat/shared';
 import type { ChatMessage } from './useChat';
 import { EncuestaEnElChat } from './EncuestaEnElChat';
 import { EventoEnElChat } from './EventoEnElChat';
@@ -12,8 +12,9 @@ import { DeslizarParaResponder } from './DeslizarParaResponder';
 import { Avatar } from '../ui/Avatar';
 import { useColores } from '../ui/tema';
 
-/** El ancho de la tarjeta de encuesta o evento en el chat (dp). */
-const ANCHO_DE_TARJETA = 320;
+/** Prototype `.bc`. A movement of a debt keeps the width of its own design (du-03). */
+const CARD_WIDTH = 290;
+const DEBT_CARD_WIDTH = 320;
 /** El `gap-2` entre el avatar y la tarjeta (dp): la hora arranca donde la tarjeta. */
 const SEPARACION_DEL_AVATAR = 8;
 
@@ -49,6 +50,8 @@ export function TarjetaDelChat(props: {
   // A debt's movement is always my message; its card goes on the side of whoever gave the money.
   const onMySide = useCardOnMySide(item, props.jwt, mia);
   const autor = mia ? undefined : props.autor;
+  // A poll's own label says who asked: the name over it would say it twice.
+  const nameOver = item.ref!.tipo === 'encuesta' ? undefined : autor?.nombre;
   const colorAutor = colores[`autor-${colorDeAutor(String(item.senderId))}` as keyof typeof colores] as string;
   return (
     <DeslizarParaResponder habilitado={!props.enSeleccion && Boolean(props.onResponder)} onResponder={() => props.onResponder?.(item.seq, item.body ?? 'Tarjeta', mia)}>
@@ -56,13 +59,13 @@ export function TarjetaDelChat(props: {
       {/* El avatar va al pie de la TARJETA, como en las burbujas; la hora, debajo de la fila. */}
       <View className={`flex-row items-end gap-2 ${onMySide ? 'justify-end' : ''}`}>
         {autor ? <Avatar nombre={autor.nombre} foto={autor.foto} tamano={AVATAR_DE_AUTOR} /> : null}
-        <View className={`max-w-[88%] ${onMySide ? 'items-end' : 'items-start'}`} style={{ width: ANCHO_DE_TARJETA }}>
-          {autor?.nombre ? (
+        <View className={`max-w-[88%] ${onMySide ? 'items-end' : 'items-start'}`} style={{ width: item.ref!.tipo === 'deuda' ? DEBT_CARD_WIDTH : CARD_WIDTH }}>
+          {nameOver ? (
             <Text className="mb-1 px-1 text-[13px] font-semibold" style={{ color: colorAutor }} numberOfLines={1}>
-              {autor.nombre}
+              {nameOver}
             </Text>
           ) : null}
-          <CardBody item={item} jwt={props.jwt} yo={props.yo} everyName={props.everyName} selecting={props.enSeleccion} onSelect={props.onSeleccionar} />
+          <CardBody item={item} jwt={props.jwt} yo={props.yo} everyName={props.everyName} author={mia ? { mine: true } : autor ? { mine: false, name: autor.nombre } : undefined} selecting={props.enSeleccion} onSelect={props.onSeleccionar} />
         </View>
       </View>
       {/* Con reacciones, aire bajo la hora: la pastilla sube sobre lo de arriba y la tapaba. */}
@@ -79,24 +82,26 @@ export function TarjetaDelChat(props: {
  * press to select; with messages selected, a tap selects instead of voting or
  * ticking. Shared by the bubble layout and the flat row (Slack format).
  */
-export function CardBody(props: { item: ChatMessage; jwt: string; yo: string; everyName?: ReadonlyMap<string, string>; selecting?: boolean; onSelect?: (seq: number) => void }) {
+export function CardBody(props: { item: ChatMessage; jwt: string; yo: string; everyName?: ReadonlyMap<string, string>; /** The poll's label names who asked: nothing over the card does. */ author?: CardAuthor; selecting?: boolean; onSelect?: (seq: number) => void }) {
   const { item } = props;
   const select = () => {
     void Haptics.selectionAsync();
     props.onSelect?.(item.seq);
   };
+  const { id } = item.ref!;
   return (
+    // Each card by its id: a recycled cell must not keep what was being typed, nor slide its bars from another poll's.
     <Pressable testID={`mantener-tarjeta-${item.seq}`} onLongPress={select} delayLongPress={350} className="w-full">
       {item.ref!.tipo === 'encuesta' ? (
-        <EncuestaEnElChat pollId={item.ref!.id} jwt={props.jwt} yo={props.yo} />
+        <EncuestaEnElChat key={id} pollId={id} jwt={props.jwt} yo={props.yo} author={props.author} onLongPress={select} />
       ) : item.ref!.tipo === 'checklist' ? (
-        <ChecklistEnElChat checklistId={item.ref!.id} jwt={props.jwt} yo={props.yo} nameOf={(userId) => props.everyName?.get(userId) ?? 'Alguien'} members={checklistMembers(props.everyName, props.yo)} />
+        <ChecklistEnElChat key={id} checklistId={id} jwt={props.jwt} yo={props.yo} nameOf={(userId) => props.everyName?.get(userId) ?? 'Alguien'} members={checklistMembers(props.everyName, props.yo)} />
       ) : item.ref!.tipo === 'recordatorio' ? (
-        <RecordatorioEnElChat reminderId={item.ref!.id} jwt={props.jwt} onLongPress={select} />
+        <RecordatorioEnElChat key={id} reminderId={id} jwt={props.jwt} onLongPress={select} />
       ) : item.ref!.tipo === 'deuda' ? (
-        <DebtMovementCard debtId={item.ref!.id} seq={item.seq} jwt={props.jwt} onLongPress={select} />
+        <DebtMovementCard debtId={id} seq={item.seq} jwt={props.jwt} onLongPress={select} />
       ) : (
-        <EventoEnElChat eventId={item.ref!.id} jwt={props.jwt} />
+        <EventoEnElChat key={id} eventId={id} jwt={props.jwt} yo={props.yo} />
       )}
       {props.selecting ? <Pressable testID={`elegir-tarjeta-${item.seq}`} onPress={() => props.onSelect?.(item.seq)} className="absolute inset-0" /> : null}
     </Pressable>

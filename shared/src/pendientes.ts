@@ -74,8 +74,8 @@ export function lineaDePendientes(params: { eventos: readonly AgendaEvent[]; rec
 /** De dónde viene un recordatorio de la línea: mío, de un grupo o de un 1:1 (con el nombre de MI agenda). */
 export function origenDelRecordatorio(params: { chat?: ChatDeOrigen; agenda: ReadonlyMap<string, string> }): string {
   if (!params.chat) return 'Solo para ti';
-  if (params.chat.kind === 'group') return `En «${params.chat.name ?? 'Grupo'}»`;
-  return `Con ${nombreDeContacto({ delServidor: params.chat.name, telefono: params.chat.phone, agenda: params.agenda })}`;
+  if (params.chat.kind === 'group') return params.chat.name ?? 'Grupo';
+  return nombreDeContacto({ delServidor: params.chat.name, telefono: params.chat.phone, agenda: params.agenda });
 }
 
 export type TonoDelEstado = 'propio' | 'pendiente' | 'ok' | 'neutro';

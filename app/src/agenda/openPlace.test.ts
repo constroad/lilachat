@@ -4,7 +4,7 @@ const alert = vi.fn();
 const openURL = vi.fn(async (_url: string) => true);
 vi.mock('react-native', () => ({ Alert: { alert }, Linking: { openURL } }));
 
-const { askMapsOrWaze } = await import('./openPlace');
+const { askMapsOrWaze, openPlace, placeHint } = await import('./openPlace');
 type Button = { text: string; style?: string; onPress?: () => void };
 const buttons = () => alert.mock.calls[0]![2] as Button[];
 
@@ -44,5 +44,20 @@ describe('askMapsOrWaze', () => {
     buttons()[1]!.onPress!();
     await vi.waitFor(() => expect(alert).toHaveBeenCalledTimes(2));
     expect(alert.mock.calls[1]![0]).toBe('No se pudo abrir la ubicación');
+  });
+});
+
+describe('openPlace', () => {
+  it('a video call opens its link, without asking for a map', () => {
+    openPlace('https://meet.google.com/abc');
+    expect(openURL).toHaveBeenCalledWith('https://meet.google.com/abc');
+    expect(alert).not.toHaveBeenCalled();
+    expect(placeHint('https://meet.google.com/abc')).toBe('Abrir el enlace');
+  });
+
+  it('an address asks Maps or Waze', () => {
+    openPlace('Av. Larco 345');
+    expect(alert.mock.calls[0]![0]).toBe('¿Cómo quieres llegar?');
+    expect(placeHint('Av. Larco 345')).toBe('Cómo llegar');
   });
 });

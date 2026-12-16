@@ -34,23 +34,19 @@ export function terminaPorDefecto(inicio: Date): Date {
   return new Date(inicio.getTime() + DURACION_POR_DEFECTO_MS);
 }
 
-/** «Familia · lo creó Wilson», «Familia · lo creaste tú» o, invitado de afuera, «Wilson te invitó». */
-export function origenDelEvento(params: {
+/** Where an event lives and who made it, in two lines: «Familia» and «Lo creó Wilson»; invited from outside, only «Wilson te invitó». */
+export function eventOrigin(params: {
   chat?: { kind: 'direct' | 'group'; name?: string; phone?: string };
-  creadorId: string;
-  invitadoPor?: string;
-  personas: Readonly<Record<string, Persona>>;
-  yo: string;
+  creatorId: string;
+  invitedBy?: string;
+  people: Readonly<Record<string, Persona>>;
+  me: string;
   agenda: Agenda;
-}): string {
-  const { personas, yo, agenda } = params;
-  if (!params.chat) return params.invitadoPor ? `${nombrar(params.invitadoPor, personas, yo, agenda)} te invitó` : '';
-  const chat =
-    params.chat.kind === 'direct'
-      ? nombreDeContacto({ delServidor: params.chat.name, telefono: params.chat.phone, agenda })
-      : (params.chat.name ?? 'Grupo');
-  const quien = params.creadorId === yo ? 'lo creaste tú' : `lo creó ${nombrar(params.creadorId, personas, yo, agenda)}`;
-  return `${chat} · ${quien}`;
+}): { chat: string; by: string } {
+  const { chat, people, me, agenda } = params;
+  if (!chat) return { chat: '', by: params.invitedBy ? `${nombrar(params.invitedBy, people, me, agenda)} te invitó` : '' };
+  const name = chat.kind === 'direct' ? nombreDeContacto({ delServidor: chat.name, telefono: chat.phone, agenda }) : (chat.name ?? 'Grupo');
+  return { chat: name ?? '', by: params.creatorId === me ? 'Lo creaste tú' : `Lo creó ${nombrar(params.creatorId, people, me, agenda)}` };
 }
 
 const GRUPOS: { clave: Rsvp | 'pending'; titulo: string }[] = [
@@ -80,10 +76,15 @@ export function asistentesPorRespuesta(params: {
 }
 
 /**
- * Quién va, en una línea: el MISMO texto en la Agenda y en la tarjeta del chat
- * (FL13d; la Agenda decía «1 van»).
+ * Who goes, in one line (José 16/12: «8 van, 2 tal vez»), the same on the app and the web. What is zero
+ * is left out: the event's detail lists every answer.
  */
-export function resumenDeRsvp(resumen: AttendeeSummary): string {
-  const van = resumen.yes === 1 ? '1 va' : `${resumen.yes} van`;
-  return `${van} · ${resumen.maybe} tal vez · ${resumen.pending} sin responder`;
+export function resumenDeRsvp(summary: AttendeeSummary): string {
+  const parts = [
+    summary.yes > 0 ? (summary.yes === 1 ? '1 va' : `${summary.yes} van`) : '',
+    summary.maybe > 0 ? `${summary.maybe} tal vez` : '',
+    summary.no > 0 ? `${summary.no} no ${summary.no === 1 ? 'va' : 'van'}` : '',
+  ].filter(Boolean);
+  if (parts.length > 0) return parts.join(', ');
+  return summary.pending > 0 ? `${summary.pending} sin responder` : 'Nadie respondió todavía';
 }

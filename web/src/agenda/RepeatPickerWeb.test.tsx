@@ -22,6 +22,7 @@ describe('RepeatPickerWeb (pending 65)', () => {
     const onSave = vi.fn();
     render(<Harness onSave={onSave} />);
     // Act
+    fireEvent.click(screen.getByTestId('fila-repetir'));
     fireEvent.click(screen.getByTestId('repetir-weekly'));
     fireEvent.click(screen.getByTestId('dia-4'));
     // Assert
@@ -33,6 +34,7 @@ describe('RepeatPickerWeb (pending 65)', () => {
     // Arrange
     const onSave = vi.fn();
     render(<Harness onSave={onSave} />);
+    fireEvent.click(screen.getByTestId('fila-repetir'));
     fireEvent.click(screen.getByTestId('repetir-weekly'));
     // Act: unselect the only day
     fireEvent.click(screen.getByTestId('dia-2'));
@@ -46,6 +48,7 @@ describe('RepeatPickerWeb (pending 65)', () => {
     const onSave = vi.fn();
     render(<Harness onSave={onSave} />);
     // Act
+    fireEvent.click(screen.getByTestId('fila-repetir'));
     fireEvent.click(screen.getByTestId('repetir-monthly'));
     fireEvent.click(screen.getByTestId('mensual-last'));
     fireEvent.click(screen.getByTestId('cada-mas'));

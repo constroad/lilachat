@@ -1,6 +1,6 @@
-/** Lo que se ve mientras la tarjeta carga, si falló o si ya no está (W3c). */
+/** What shows while the card loads, if it failed or if it is gone (W3c). */
 export function TarjetaCargando() {
-  return <div className="h-32 animate-pulse rounded-xl bg-background" />;
+  return <div className="h-32 animate-pulse rounded-2xl bg-background motion-reduce:animate-none" />;
 }
 
 export function TarjetaQueNoEsta({ texto }: { texto: string }) {
@@ -9,7 +9,7 @@ export function TarjetaQueNoEsta({ texto }: { texto: string }) {
 
 export function TarjetaConFallo({ texto, onReintentar }: { texto: string; onReintentar: () => void }) {
   return (
-    <button type="button" onClick={onReintentar} className="min-h-[44px] w-full rounded-xl border border-outline/15 bg-surface px-4 text-left text-[13px] text-on-surface-variant">
+    <button type="button" onClick={onReintentar} className="min-h-[44px] w-full text-left text-[13px] leading-[18px] text-on-surface-variant hover:underline">
       {texto} Clic para reintentar.
     </button>
   );

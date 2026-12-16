@@ -12,14 +12,15 @@ const LINE_INSET = 20;
 
 /**
  * The rows of a form in one card (prototype `.card`, `out_o9/v9`), a fine line between them: from where
- * the text starts, or inset at both sides over a `flush` row (a text field, a row without an icon).
+ * the text starts, or inset at both sides beside a `flush` row (a text field, a row without an icon).
  * A child that draws nothing would leave a line: what is conditional is decided by the caller.
  */
 export function FormCard({ children, testID }: { children: ReactNode; testID?: string }) {
+  const rows = Children.toArray(children);
   return (
     <View testID={testID} className={CARD_CLASS}>
-      {Children.toArray(children).map((row, index) => {
-        const flush = isValidElement<{ flush?: boolean }>(row) && (row.props.flush === true || row.type === FormText);
+      {rows.map((row, index) => {
+        const flush = isFlush(row) || isFlush(rows[index - 1]);
         return (
           // By the row's own key: taking one out must not remount the ones after it.
           <Fragment key={isValidElement(row) ? row.key : index}>
@@ -30,6 +31,13 @@ export function FormCard({ children, testID }: { children: ReactNode; testID?: s
       })}
     </View>
   );
+}
+
+/** Its text starts at the edge: a text field or a row with nothing at its left. */
+function isFlush(row: ReactNode): boolean {
+  if (!isValidElement<{ flush?: boolean; Icon?: LucideIcon; leading?: ReactNode }>(row)) return false;
+  const bare = (row.type === FormText || row.type === FormRow || row.type === FormSwitch) && !row.props.Icon && !row.props.leading;
+  return row.props.flush === true || bare;
 }
 
 /** The tinted circle of a row's icon. */
@@ -75,7 +83,7 @@ export type FormRowProps = {
 export function FormRow(props: FormRowProps) {
   const colors = useColores();
   const line = (
-    <View className={`min-h-[64px] flex-row items-center gap-3 py-2 ${props.flush ? 'px-5' : 'px-4'} ${props.disabled ? 'opacity-50' : ''} ${props.active ? 'rounded-[20px] border-2 border-primary' : ''}`}>
+    <View className={`min-h-[64px] flex-row items-center gap-3 py-2 ${props.flush || !(props.Icon || props.leading) ? 'px-5' : 'px-4'} ${props.disabled ? 'opacity-50' : ''} ${props.active ? 'rounded-[20px] border-2 border-primary' : ''}`}>
       {props.leading ?? (props.Icon ? <RowCircle Icon={props.Icon} /> : null)}
       <View className="min-w-0 flex-1">
         <Text className={`text-[16px] ${props.titleTone === 'accent' ? 'font-bold text-primary' : 'font-semibold text-on-surface'}`} numberOfLines={props.titleLines ?? 2}>{props.title}</Text>

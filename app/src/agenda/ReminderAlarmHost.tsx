@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { ReminderDetailScreen } from './ReminderDetailScreen';
 import { agendaGet, type AgendaReminder } from './agendaApi';
-import { askMapsOrWaze } from './openPlace';
+import { openPlace } from './openPlace';
 import { llamadaNativa, type ReminderAlarm } from '../../modules/llamada-entrante/src';
 import { Modal } from '../ui/Modal';
 import { AlarmScreen } from './AlarmScreen';
@@ -10,7 +10,7 @@ import { AlarmScreen } from './AlarmScreen';
 /**
  * The reminder big, over the lock screen, like Google Calendar (pending 63,
  * José 22/10). The native full-screen notice opens the app with it; here it is
- * shown in the dark-lila-to-black design (Stitch alert set, 25/10) with «Descartar»
+ * shown always dark, on the calls' gradient (prototype `palarma`, 16/12), with «Descartar»
  * and «Posponer N min», and the lock is released after.
  */
 export function ReminderAlarmHost(props: { jwt: string }) {
@@ -73,7 +73,7 @@ export function ReminderAlarmHost(props: { jwt: string }) {
         place={place}
         canRead={Boolean(alarm.reminder.id)}
         canChooseSnooze={llamadaNativa.canSnoozeMinutes()}
-        onPlace={() => place && askMapsOrWaze(place)}
+        onPlace={() => openPlace(place)}
         onRead={() => (setReading(alarm.reminder.id), close(false))}
         onDismiss={() => close(false)}
         onSnooze={(minutes) => close(minutes)}

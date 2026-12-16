@@ -1,93 +1,101 @@
-import { useState } from 'react';
-import { Circle, Plus, X } from 'lucide-react';
-import { CHECKLIST_LIMITS, validateChecklist } from '@lilachat/shared';
+import { useRef, useState } from 'react';
+import { Circle, CircleCheck, ListPlus, Pin, Plus } from 'lucide-react';
+import { CHECKLIST_LIMITS, draftTaskHint, editDraftTask, NEW_CHECKLIST_TASKS, removeDraftTask, validateChecklist } from '@lilachat/shared';
 import { api } from '../api';
-import { FieldError, Overlay, PrimaryButton } from '../ui/Overlay';
+import { FormCard, FormHint, FormLabel, FormSwitch, FormText } from '../ui/form/FormCard';
+import { AgendaFormPage } from './AgendaFormPage';
+import { RemoveButton } from './WhenRowWeb';
 
-const FIELD = 'h-11 w-full rounded-xl border border-outline/25 bg-background px-3 text-sm outline-none focus:border-primary';
+type Props = { jwt: string; chatId: string; threadOf?: number; onClose: () => void };
 
-/**
- * A new checklist in the open chat, on the web (backlog 8, José 21/10; design
- * `k-02-crear-checklist`): title, tasks and whether the others tick and add.
- * Pinned by default (backlog 30); from a thread (`threadOf`) it stays there, unpinned.
- */
-export function CreateChecklistOverlay({ jwt, chatId, threadOf, onClose }: { jwt: string; chatId: string; threadOf?: number; onClose: () => void }) {
+/** What the checklist being written holds and how it goes out. */
+function useChecklistForm({ jwt, chatId, threadOf, onClose }: Props) {
   const [title, setTitle] = useState('');
-  const [items, setItems] = useState(['', '', '']);
+  const [tasks, setTasks] = useState<string[]>([...NEW_CHECKLIST_TASKS]);
   const [othersCanMark, setOthersCanMark] = useState(true);
   const [othersCanAdd, setOthersCanAdd] = useState(true);
   const [pin, setPin] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-
   const send = async () => {
     if (saving) return;
-    const valid = validateChecklist({ title, items });
+    const valid = validateChecklist({ title, items: tasks });
     if (!valid.ok) return setError(valid.message);
     setSaving(true);
-    const result = await api<{ id: string }>('/agenda/checklists', { jwt, body: { chatId, title: valid.title, items: valid.items, othersCanMark, othersCanAdd, ...(threadOf === undefined ? { pin } : { hiloDe: threadOf }) } });
+    const place = threadOf === undefined ? { pin } : { hiloDe: threadOf };
+    const result = await api<{ id: string }>('/agenda/checklists', { jwt, body: { chatId, title: valid.title, items: valid.items, othersCanMark, othersCanAdd, ...place } });
     setSaving(false);
     if (!result.ok) return setError(result.message ?? 'No se pudo enviar el checklist.');
     onClose();
   };
-  const setItem = (index: number, text: string) => {
-    setItems((current) => current.map((one, position) => (position === index ? text : one)));
+  const clearing = <T,>(set: (value: T) => void) => (value: T) => {
+    set(value);
     setError('');
   };
+  return { title, setTitle: clearing(setTitle), tasks, setTasks: clearing(setTasks), count: tasks.filter((task) => task.trim()).length, othersCanMark, setOthersCanMark, othersCanAdd, setOthersCanAdd, pin, setPin, error, saving, send };
+}
 
+/**
+ * A new checklist in the open chat, on the web (backlog 8, José 21/10; prototype `pcheck`, 16/12): title,
+ * tasks and whether the others tick and add. Pinned by default (backlog 30); from a thread
+ * (`threadOf`) it stays there, unpinned.
+ */
+export function CreateChecklistOverlay(props: Props) {
+  const form = useChecklistForm(props);
+  const titled = Boolean(form.title.trim());
   return (
-    <Overlay
+    <AgendaFormPage
       title="Nuevo checklist"
-      onClose={onClose}
-      footer={
-        <>
-          <PrimaryButton testId="btn-enviar-checklist" onClick={() => void send()} disabled={saving}>
-            {saving ? 'Enviando…' : 'Enviar checklist'}
-          </PrimaryButton>
-          <FieldError>{error}</FieldError>
-        </>
-      }
+      changed={titled || form.count > 0}
+      saving={form.saving}
+      error={form.error}
+      action={{ testId: 'btn-enviar-checklist', label: form.saving ? 'Enviando…' : 'Enviar checklist', ready: titled && form.count > 0, onClick: () => void form.send() }}
+      onClose={props.onClose}
     >
-      <label className="block">
-        <span className="text-[12px] font-semibold text-on-surface-variant">Título del checklist</span>
-        <input data-testid="checklist-titulo" value={title} maxLength={CHECKLIST_LIMITS.title} onChange={(event) => { setTitle(event.target.value); setError(''); }} placeholder="Vaciado de losa · jueves" className={`mt-1 ${FIELD}`} />
-      </label>
-      <fieldset className="mt-4">
-        <legend className="text-[12px] font-semibold text-on-surface-variant">{`Tareas (${items.filter((item) => item.trim()).length} de ${CHECKLIST_LIMITS.items})`}</legend>
-        {items.map((item, index) => (
-          <div key={index} className="mt-1.5 flex items-center gap-2">
-            <Circle size={18} className="shrink-0 text-outline" />
-            <input data-testid={`checklist-tarea-input-${index}`} value={item} maxLength={CHECKLIST_LIMITS.item} onChange={(event) => setItem(index, event.target.value)} placeholder={index === items.length - 1 ? 'Agregar tarea' : `Tarea ${index + 1}`} className={`min-w-0 flex-1 ${FIELD}`} />
-            {items.length > 1 ? (
-              <button type="button" aria-label={`Quitar la tarea ${index + 1}`} onClick={() => setItems((current) => current.filter((_, position) => position !== index))} className="grid h-11 w-9 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-background">
-                <X size={16} />
-              </button>
-            ) : null}
-          </div>
-        ))}
-        {items.length < CHECKLIST_LIMITS.items ? (
-          <button type="button" data-testid="checklist-otra-tarea" onClick={() => setItems((current) => [...current, ''])} className="mt-2 flex h-10 items-center gap-2 text-sm font-semibold text-primary">
-            <Plus size={16} /> Agregar otra tarea
-          </button>
-        ) : null}
-      </fieldset>
-      <fieldset className="mt-4 space-y-2">
-        <legend className="text-[12px] font-semibold text-on-surface-variant">Ajustes</legend>
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-outline/15 p-3">
-          <input type="checkbox" checked={othersCanMark} onChange={(event) => setOthersCanMark(event.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" />
-          <span><span className="block text-sm font-semibold">Los demás pueden marcar tareas</span><span className="block text-[12px] text-on-surface-variant">Si lo apagas, solo tú las marcas</span></span>
-        </label>
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-outline/15 p-3">
-          <input type="checkbox" checked={othersCanAdd} onChange={(event) => setOthersCanAdd(event.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" />
-          <span><span className="block text-sm font-semibold">Los demás pueden agregar tareas</span><span className="block text-[12px] text-on-surface-variant">Para sumar lo que falte sobre la marcha</span></span>
-        </label>
-        {threadOf === undefined ? (
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-outline/15 p-3">
-            <input type="checkbox" data-testid="checklist-fijar" checked={pin} onChange={(event) => setPin(event.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" />
-            <span><span className="block text-sm font-semibold">Fijar en el chat</span><span className="block text-[12px] text-on-surface-variant">Queda arriba de la conversación, a un clic</span></span>
+      <FormCard>
+        <FormText testId="checklist-titulo" big autoFocus placeholder="Título del checklist" value={form.title} maxLength={CHECKLIST_LIMITS.title} onChange={(event) => form.setTitle(event.target.value)} />
+      </FormCard>
+      <FormLabel count={form.count || undefined}>Tareas</FormLabel>
+      <Tasks tasks={form.tasks} onChange={form.setTasks} />
+      {form.count >= CHECKLIST_LIMITS.items ? <FormHint>{`Un checklist lleva hasta ${CHECKLIST_LIMITS.items} tareas`}</FormHint> : null}
+      <FormCard>
+        <FormSwitch testId="checklist-marcar" Icon={CircleCheck} title="Los demás pueden marcar" detail="Si lo apagas, solo tú las marcas" value={form.othersCanMark} onChange={form.setOthersCanMark} />
+        <FormSwitch testId="checklist-agregar" Icon={ListPlus} title="Los demás pueden agregar" detail="Para sumar lo que falte" value={form.othersCanAdd} onChange={form.setOthersCanAdd} />
+        {props.threadOf === undefined ? <FormSwitch testId="checklist-fijar" Icon={Pin} title="Fijar en el chat" detail="Queda arriba de la conversación" value={form.pin} onChange={form.setPin} /> : null}
+      </FormCard>
+    </AgendaFormPage>
+  );
+}
+
+/** The tasks, one per row; writing in the last one opens another, and Enter goes to it. */
+function Tasks({ tasks, onChange }: { tasks: string[]; onChange: (tasks: string[]) => void }) {
+  const fields = useRef<(HTMLInputElement | null)[]>([]);
+  return (
+    <FormCard>
+      {tasks.map((task, index) => {
+        const written = Boolean(task.trim());
+        const last = index === tasks.length - 1;
+        const Mark = written ? Circle : Plus;
+        return (
+          <label key={index} data-testid={last ? 'checklist-otra-tarea' : undefined} className="flex min-h-[60px] cursor-text items-center gap-3 px-4 focus-within:bg-primary/[0.03]">
+            <span className="grid w-9 shrink-0 place-items-center text-on-surface-variant"><Mark size={24} aria-hidden /></span>
+            <input
+              ref={(field) => void (fields.current[index] = field)}
+              data-testid={`checklist-tarea-input-${index}`}
+              aria-label={`Tarea ${index + 1}`}
+              value={task}
+              maxLength={CHECKLIST_LIMITS.item}
+              placeholder={draftTaskHint(index, tasks.length)}
+              onChange={(event) => onChange(editDraftTask(tasks, index, event.target.value, CHECKLIST_LIMITS.items))}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') fields.current[index + 1]?.focus();
+              }}
+              className="min-h-[56px] min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-medium placeholder:text-on-surface-variant"
+            />
+            {written ? <RemoveButton label={`Quitar la tarea ${index + 1}`} onClick={() => onChange(removeDraftTask(tasks, index))} className="-mr-2" /> : null}
           </label>
-        ) : null}
-      </fieldset>
-    </Overlay>
+        );
+      })}
+    </FormCard>
   );
 }

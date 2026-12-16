@@ -1,176 +1,112 @@
-import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
-import { validatePoll } from '@lilachat/shared';
-import { api } from '../api';
+import { useCallback, useRef } from 'react';
+import { CheckCheck, EyeOff, MessagesSquare, Plus, X } from 'lucide-react';
+import { MIN_POLL_OPTIONS, pollPeopleLabel } from '@lilachat/shared';
 import { ContactPicker } from '../contacts/ContactPicker';
-import { FieldError, Overlay, PrimaryButton } from '../ui/Overlay';
-import { resolveTargetChat, useContacts, usePickedContacts, type TargetChat } from './targetChat';
+import { Cta } from '../ui/form/FormActions';
+import { FormCard, FormError, FormLabel, FormRow, FormStack, FormSwitch, FormText, RowCircle } from '../ui/form/FormCard';
+import { Overlay } from '../ui/Overlay';
+import { useConfirm } from '../ui/useConfirm';
+import { useContacts, type TargetChat } from './targetChat';
+import { useNewPoll, type NewPoll } from './useNewPoll';
 
-export function CreatePollOverlay({
-  jwt,
-  chat,
-  onClose,
-  onCreated,
-}: {
+const MAX_OPTIONS = 10;
+
+type Props = {
   jwt: string;
+  /** Opened from a chat: that is where it goes, and it is not asked. */
   chat?: TargetChat | null;
   onClose: () => void;
   onCreated: (chatId: string) => void;
-}) {
-  const groups = useContacts(jwt, !chat);
-  const { selected, toggle } = usePickedContacts(true);
-  const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState(['', '']);
-  const [allowMultiple, setAllowMultiple] = useState(false);
-  const [error, setError] = useState('');
-  const [guardando, setGuardando] = useState(false);
+};
 
-  const cambiarOpcion = (indice: number, valor: string) => {
-    setOptions((actual) => actual.map((texto, i) => (i === indice ? valor : texto)));
-    setError('');
-  };
-
-  const crear = async () => {
-    if (guardando) return;
-    // La MISMA validación que corre el server: si acá pasara algo que allá se
-    // rechaza, el formulario se llena para morir al enviar.
-    const invalido = validatePoll({ question, options });
-    if (invalido) return setError(invalido);
-
-    setGuardando(true);
-    setError('');
-    const destino = await resolveTargetChat({
-      jwt,
-      fixedChatId: chat?.id,
-      guests: selected,
-      groupName: question,
-    });
-    if (!destino.ok) {
-      setGuardando(false);
-      return setError(destino.message);
-    }
-
-    const resultado = await api<{ id: string }>('/agenda/polls', {
-      jwt,
-      body: {
-        chatId: destino.chatId,
-        question: question.trim(),
-        options: options.map((texto) => texto.trim()).filter(Boolean),
-        allowMultiple,
-      },
-    });
-    setGuardando(false);
-
-    if (!resultado.ok) return setError(resultado.message);
-    onCreated(destino.chatId);
-  };
-
+/** «Nueva encuesta» on the web (José 16/12, prototype `enueva`): the question, its options and who it goes to. */
+export function CreatePollOverlay({ jwt, chat, onClose, onCreated }: Props) {
+  const poll = useNewPoll({ jwt, fixedChatId: chat?.id, onCreated });
+  const { draft } = poll;
+  const { askToClose, dialog } = useAskToClose(poll, onClose);
+  const footer = (
+    <div className="flex flex-col gap-2">
+      <FormError testId="error-formulario" text={poll.error} centered />
+      <Cta testId="btn-crear-encuesta" disabled={!poll.ready} busy={poll.saving} onClick={() => void poll.submit()}>{poll.saving ? 'Creando…' : 'Crear encuesta'}</Cta>
+    </div>
+  );
   return (
-    <Overlay
-      title="Nueva encuesta"
-      onClose={onClose}
-      footer={
-        <>
-          <PrimaryButton
-            testId="btn-crear-encuesta"
-            onClick={() => void crear()}
-            disabled={guardando}
-          >
-            Crear encuesta
-          </PrimaryButton>
-          <FieldError>{error}</FieldError>
-        </>
-      }
-    >
-      <label className="block">
-        <span className="text-[12px] font-semibold text-on-surface-variant">
-          Pregunta <span className="text-error">*</span>
-        </span>
-        <input
-          data-testid="pregunta-encuesta"
-          value={question}
-          onChange={(evento) => {
-            setQuestion(evento.target.value);
-            setError('');
-          }}
-          placeholder="¿Dónde almorzamos el domingo?"
-          aria-invalid={Boolean(error) && !question.trim()}
-          className="mt-1 h-11 w-full rounded-xl border border-outline/25 bg-background px-3 text-sm outline-none focus:border-primary aria-[invalid=true]:border-error"
-        />
-      </label>
-
-      <fieldset className="mt-4">
-        <legend className="text-[12px] font-semibold text-on-surface-variant">
-          Opciones <span className="text-error">*</span>
-        </legend>
-        {options.map((texto, indice) => (
-          <div key={indice} className="mt-1.5 flex items-center gap-2">
-            <input
-              data-testid={`opcion-${indice}`}
-              value={texto}
-              onChange={(evento) => cambiarOpcion(indice, evento.target.value)}
-              placeholder={`Opción ${indice + 1}`}
-              className="h-11 min-w-0 flex-1 rounded-xl border border-outline/25 bg-background px-3 text-sm outline-none focus:border-primary"
-            />
-            {options.length > 2 ? (
-              <button
-                type="button"
-                aria-label={`Quitar opción ${indice + 1}`}
-                onClick={() => setOptions((actual) => actual.filter((_, i) => i !== indice))}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-background"
-              >
-                <Trash2 size={16} />
-              </button>
-            ) : null}
-          </div>
-        ))}
-        {options.length < 10 ? (
-          <button
-            type="button"
-            data-testid="agregar-opcion"
-            onClick={() => setOptions((actual) => [...actual, ''])}
-            className="mt-2 text-[13px] font-semibold text-primary"
-          >
-            + Agregar opción
-          </button>
-        ) : null}
-      </fieldset>
-
-      <label className="mt-4 flex items-center gap-3">
-        <input
-          type="checkbox"
-          data-testid="varias-respuestas"
-          checked={allowMultiple}
-          onChange={(evento) => setAllowMultiple(evento.target.checked)}
-          className="h-4 w-4 accent-[currentColor] text-primary"
-        />
-        <span className="text-sm">Se puede votar por varias</span>
-      </label>
-
-      {chat ? (
-        <p className="mt-4 rounded-xl bg-background px-3 py-2.5 text-[12px] leading-4 text-on-surface-variant">
-          Se pregunta en{' '}
-          <strong className="font-semibold">{chat.name ?? 'esta conversación'}</strong>.
-        </p>
-      ) : (
-        <div className="mt-4">
-          <p className="text-[12px] font-semibold text-on-surface-variant">
-            ¿A quién le preguntas? <span className="text-error">*</span>
-          </p>
-          <div className="mt-1">
-            <ContactPicker
-              groups={groups ?? []}
-              selected={selected}
-              onToggle={(contacto) => {
-                toggle(contacto);
-                setError('');
-              }}
-              loading={groups === null}
-              multiple
-            />
-          </div>
-        </div>
-      )}
+    <Overlay look="page" title="Nueva encuesta" onClose={askToClose} footer={footer}>
+      <FormStack>
+        <FormCard>
+          <FormText big testId="pregunta-encuesta" placeholder="¿Qué quieres preguntar?" value={draft.question} onChange={(event) => poll.change({ set: 'question', text: event.target.value })} />
+        </FormCard>
+        <FormLabel>Opciones</FormLabel>
+        <OptionsCard poll={poll} />
+        <FormCard>
+          <FormSwitch testId="varias-respuestas" Icon={CheckCheck} title="Permitir varias respuestas" detail="Cada persona puede elegir más de una" value={draft.allowMultiple} onChange={(on) => poll.change({ set: 'allowMultiple', on })} />
+          <FormSwitch testId="resultados-anonimos" Icon={EyeOff} title="Resultados anónimos" detail="No se muestra quién votó" value={draft.anonymous} onChange={(on) => poll.change({ set: 'anonymous', on })} />
+        </FormCard>
+        {chat ? (
+          <FormCard>
+            <FormRow testId="encuesta-destino" Icon={MessagesSquare} title="Se envía a" value={chat.name ?? 'Esta conversación'} valueTone="muted" />
+          </FormCard>
+        ) : (
+          <PeopleCard jwt={jwt} poll={poll} />
+        )}
+      </FormStack>
+      {dialog}
     </Overlay>
+  );
+}
+
+/** Leaving with something written asks first. Stable: `Overlay` listens to Escape with it. */
+function useAskToClose(poll: NewPoll, onClose: () => void) {
+  const { ask, dialog } = useConfirm();
+  const now = useRef({ poll, onClose });
+  now.current = { poll, onClose };
+  const askToClose = useCallback(() => {
+    if (now.current.poll.saving) return;
+    if (!now.current.poll.started) return now.current.onClose();
+    void ask({ title: '¿Descartar la encuesta?', text: 'Lo que escribiste se pierde.', confirmLabel: 'Descartar' }).then((sure) => sure && now.current.onClose());
+  }, [ask]);
+  return { askToClose, dialog };
+}
+
+function OptionsCard({ poll }: { poll: NewPoll }) {
+  const { options } = poll.draft;
+  const canRemove = options.length > MIN_POLL_OPTIONS;
+  return (
+    <FormCard>
+      {options.map((option, index) => (
+        <FormText
+          key={option.key}
+          testId={`opcion-${index}`}
+          autoFocus={option.key >= MIN_POLL_OPTIONS}
+          leading={<RowCircle>{index + 1}</RowCircle>}
+          placeholder={`Opción ${index + 1}`}
+          value={option.text}
+          onChange={(event) => poll.change({ set: 'option', key: option.key, text: event.target.value })}
+          right={
+            canRemove ? (
+              <button type="button" aria-label={`Quitar opción ${index + 1}`} onClick={() => poll.change({ remove: 'option', key: option.key })} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+                <X size={20} />
+              </button>
+            ) : undefined
+          }
+        />
+      ))}
+      {options.length < MAX_OPTIONS ? <FormRow testId="agregar-opcion" Icon={Plus} title="Agregar opción" titleTone="accent" onClick={() => poll.change({ add: 'option' })} /> : null}
+    </FormCard>
+  );
+}
+
+/** One person is their chat; several are a group named after the question. */
+function PeopleCard({ jwt, poll }: { jwt: string; poll: NewPoll }) {
+  const groups = useContacts(jwt, true);
+  const { people } = poll.draft;
+  const names = pollPeopleLabel(people);
+  return (
+    <FormCard>
+      <FormRow testId="encuesta-destino" Icon={MessagesSquare} title="Se envía a" value={names || 'Elige a quién'} valueTone={names ? 'accent' : 'muted'} />
+      <div data-flush="" className="p-4">
+        <ContactPicker groups={groups ?? []} selected={[...people]} onToggle={(person) => poll.change({ toggle: person })} loading={groups === null} multiple />
+      </div>
+    </FormCard>
   );
 }

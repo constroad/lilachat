@@ -1,166 +1,113 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlarmClock, ChevronRight, MapPin } from 'lucide-react';
-import {
-  cuandoDelEvento,
-  estadoDelEvento,
-  ETIQUETA_DE_REPETICION,
-  repeatLabel,
-  formatEventWhen,
-  lineaDePendientes,
-  origenDelRecordatorio,
-  type AgendaEvent,
-  type AgendaReminder,
-  type Rsvp,
-  type TonoDelEstado,
-} from '@lilachat/shared';
-import { api } from '../api';
-import { EmptyLine, LIST_ROW, ListCard, ListSkeleton, ROW_LINE, ROW_TITLE, RowTile, SectionLabel } from '../ui/ListCard';
+import { useState, type ReactNode } from 'react';
+import { AlarmClock, AlarmClockOff, CalendarDays, ChevronRight, ListTodo } from 'lucide-react';
+import { estadoDelEvento, eventHours, origenDelRecordatorio, reminderMoment, type AgendaEvent, type AgendaReminder, type PendingSection } from '@lilachat/shared';
+import { FormCard, FormLabel, FormRow, RowCircle } from '../ui/form/FormCard';
+import { ListSkeleton } from '../ui/ListCard';
 import { SETTINGS_SWITCH } from '../ui/SettingsRow';
-import { EventDetailPane } from './EventDetailPane';
-
-type Linea = { recordatorios: AgendaReminder[]; vencidos: AgendaReminder[]; apagados: AgendaReminder[] };
-
-const TONO: Record<TonoDelEstado, string> = {
-  propio: 'font-semibold text-primary',
-  pendiente: 'font-semibold text-warning',
-  ok: 'font-semibold text-primary',
-  neutro: '',
-};
-/** La web no tiene la agenda del teléfono: los nombres vienen del server. */
-const SIN_AGENDA: ReadonlyMap<string, string> = new Map();
-const DIA = new Intl.DateTimeFormat('es-PE', { weekday: 'short' });
+import { CreateEventOverlay } from './CreateEventPanel';
+import { EventDetailSheet } from './EventDetailPane';
+import { RetryLine } from './RetryLine';
+import { usePending } from './usePending';
+import { usePhoneNames } from './usePhoneNames';
 
 /**
- * «Pendientes» en la web (José aprobó el 20/10), como la app: eventos y
- * recordatorios en UNA línea —Vencidos, Hoy, Mañana, Esta semana, Más
- * adelante— y al final los míos apagados, para prenderlos.
+ * The line of «Pendientes» on the web (José 20/10; prototype `plista`, 16/12), as the app's: events and
+ * reminders by when they are due and, at the end, mine that are turned off. An event opens in a sheet.
  */
-export function LineaDePendientes({ jwt, me, onEditarRecordatorio }: { jwt: string; me: string; onEditarRecordatorio: (recordatorio: AgendaReminder) => void }) {
-  const [eventos, setEventos] = useState<AgendaEvent[] | null>(null);
-  // Pending 10 (design w3c-web-agenda): the event opened at the right; on a phone it takes the whole panel.
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = eventos?.find((evento) => evento.id === selectedId) ?? null;
-  const [linea, setLinea] = useState<Linea | null>(null);
-  const [fallo, setFallo] = useState('');
+export function LineaDePendientes({ jwt, me, onEditarRecordatorio }: { jwt: string; me: string; onEditarRecordatorio: (reminder: AgendaReminder) => void }) {
+  const pending = usePending(jwt);
+  const { sections, turnedOff, failure, load } = pending;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<AgendaEvent | null>(null);
+  const open = pending.events.find((event) => event.id === openId);
 
-  const cargar = useCallback(async () => {
-    const [conEventos, conLinea] = await Promise.all([api<{ events: AgendaEvent[] }>('/agenda/events', { jwt }), api<Partial<Linea>>('/agenda/linea', { jwt })]);
-    if (conEventos.ok) setEventos(conEventos.data.events);
-    if (conLinea.ok) setLinea({ recordatorios: conLinea.data.recordatorios ?? [], vencidos: conLinea.data.vencidos ?? [], apagados: conLinea.data.apagados ?? [] });
-    setFallo(!conEventos.ok ? conEventos.message : !conLinea.ok ? conLinea.message : '');
-  }, [jwt]);
-
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
-
-  const secciones = useMemo(() => (eventos && linea ? lineaDePendientes({ eventos, recordatorios: linea.recordatorios, vencidos: linea.vencidos, ahora: new Date() }) : null), [eventos, linea]);
-
-  const responder = async (evento: AgendaEvent, rsvp: Rsvp) => {
-    setEventos((antes) => antes?.map((uno) => (uno.id === evento.id ? { ...uno, myRsvp: rsvp } : uno)) ?? antes);
-    const respuesta = await api(`/agenda/events/${evento.id}/rsvp`, { jwt, body: { rsvp } });
-    if (!respuesta.ok) setFallo(respuesta.message);
-    void cargar();
-  };
-  const prender = async (recordatorio: AgendaReminder) => {
-    const respuesta = await api(`/agenda/reminders/${recordatorio._id}/toggle`, { jwt, body: { active: !recordatorio.active } });
-    if (!respuesta.ok) setFallo(respuesta.message);
-    void cargar();
-  };
-
-  if (secciones === null) {
-    return fallo ? <p role="alert" className="py-4 text-center text-sm text-error">{fallo}</p> : <ListSkeleton testId="pendientes-cargando" />;
-  }
-  if (secciones.length === 0 && !linea?.apagados.length) {
-    return <EmptyLine testId="pendientes-vacio">Nada pendiente. Los eventos y recordatorios de tus chats aparecen aquí, por cuándo tocan.</EmptyLine>;
-  }
+  const retry = failure ? <RetryLine testId="pendientes-error" text={failure} onClick={() => void load()} /> : null;
+  if (sections === null) return retry ?? <ListSkeleton testId="pendientes-cargando" />;
+  const reminder = (one: AgendaReminder, when: Date, section: PendingSection) => (
+    <ReminderRow key={`r-${one._id}`} reminder={one} when={when} section={section} onOpen={() => onEditarRecordatorio(one)} onToggle={() => void pending.toggle(one)} />
+  );
   return (
-    <div className={selected ? 'md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-3' : ''}>
-    <div className={`space-y-3 ${selected ? 'hidden md:block' : ''}`}>
-      {fallo ? <p role="alert" className="px-2.5 text-[13px] text-error">{fallo}</p> : null}
-      {secciones.map((seccion) => (
-        <section key={seccion.clave} data-testid={`seccion-${seccion.clave}`}>
-          <SectionLabel>{seccion.titulo} · {seccion.items.length}</SectionLabel>
-          <ListCard>
-            {seccion.items.map((item) =>
-              item.tipo === 'evento' ? (
-                <EventRow key={`e-${item.id}`} evento={item.evento} selected={item.evento.id === selectedId} onOpen={() => setSelectedId(item.evento.id)} />
-              ) : (
-                <FilaDeRecordatorio key={`r-${item.id}`} recordatorio={item.recordatorio} cuando={item.cuando} vencido={seccion.clave === 'vencidos'} onEditar={() => onEditarRecordatorio(item.recordatorio)} />
-              )
-            )}
-          </ListCard>
-        </section>
+    <div className="flex flex-col gap-3">
+      {retry}
+      {sections.length === 0 && turnedOff.length === 0 ? <NothingPending /> : null}
+      {sections.map(({ clave, titulo, items }) => (
+        <RowsSection key={clave} name={clave} title={titulo} count={items.length}>
+          {items.map((item) => (item.tipo === 'evento' ? <EventRow key={`e-${item.id}`} event={item.evento} section={clave} onOpen={() => setOpenId(item.id)} /> : reminder(item.recordatorio, item.cuando, clave)))}
+        </RowsSection>
       ))}
-      {linea?.apagados.length ? (
-        <section data-testid="seccion-apagados">
-          <SectionLabel>Apagados · {linea.apagados.length}</SectionLabel>
-          <ListCard>
-            {linea.apagados.map((recordatorio) => (
-              <FilaDeRecordatorio key={recordatorio._id} recordatorio={recordatorio} cuando={new Date(recordatorio.startsAt)} onEditar={() => onEditarRecordatorio(recordatorio)} onPrender={() => void prender(recordatorio)} />
-            ))}
-          </ListCard>
-        </section>
+      {turnedOff.length > 0 ? (
+        <RowsSection name="apagados" title="Apagados" count={turnedOff.length}>
+          {turnedOff.map((one) => reminder(one, new Date(one.startsAt), 'apagados'))}
+        </RowsSection>
       ) : null}
-    </div>
-    {selected ? (
-      <div className="self-start rounded-[26px] bg-surface p-4">
-        <EventDetailPane event={selected} me={me} onAnswer={(rsvp) => void responder(selected, rsvp)} onBack={() => setSelectedId(null)} />
-      </div>
-    ) : null}
+      {open ? <EventDetailSheet event={open} me={me} jwt={jwt} onAnswer={(rsvp) => void pending.answer(open, rsvp)} onClose={() => setOpenId(null)} onInvited={() => void load()} onEdit={() => (setOpenId(null), setEditing(open))} /> : null}
+      {editing ? <CreateEventOverlay jwt={jwt} editing={editing} onClose={() => setEditing(null)} onCreated={() => (setEditing(null), void load())} /> : null}
     </div>
   );
 }
 
-function EventRow({ evento, selected, onOpen }: { evento: AgendaEvent; selected: boolean; onOpen: () => void }) {
-  const inicio = new Date(evento.startsAt);
-  const estado = estadoDelEvento(evento);
+function RowsSection(props: { name: PendingSection; title: string; count: number; children: ReactNode }) {
   return (
-    <button type="button" data-testid={`pendiente-evento-${evento.id}`} aria-pressed={selected} onClick={onOpen} className={`${LIST_ROW} ${selected ? 'bg-primary/10' : 'hover:bg-background'}`}>
-      <RowTile tone="event">
-        <span className="grid place-items-center leading-none">
-          <span className="text-[10px] font-bold">{DIA.format(inicio).replace('.', '')}</span>
-          <span className="mt-0.5 text-base font-extrabold tabular-nums">{inicio.getDate()}</span>
-        </span>
-      </RowTile>
-      <span className="min-w-0 flex-1">
-        <span className={`block truncate ${ROW_TITLE}`}>{evento.title}</span>
-        <span className={`block ${ROW_LINE}`}>{cuandoDelEvento(evento.startsAt, evento.endsAt)} · <span className={TONO[estado.tono]}>{estado.texto}</span></span>
-        {evento.location ? <span className={`flex items-center gap-1 ${ROW_LINE}`}><MapPin size={13} className="shrink-0" /> <span className="truncate">{evento.location}</span></span> : null}
-      </span>
-      <ChevronRight size={20} className="shrink-0" />
-    </button>
+    <section data-testid={`seccion-${props.name}`} className="flex flex-col gap-2">
+      <FormLabel count={props.count}>{props.title}</FormLabel>
+      <FormCard>{props.children}</FormCard>
+    </section>
   );
 }
 
-/** When it rings (or rang), with how often it repeats. */
-function cuandoSuena(recordatorio: AgendaReminder, cuando: Date, vencido?: boolean): string {
-  const moment = formatEventWhen(cuando);
-  if (vencido) return `Sonó ${moment.toLowerCase()}`;
-  return recordatorio.recurrence === 'once' ? moment : `${repeatLabel(recordatorio.recurrence, recordatorio.repeat, ETIQUETA_DE_REPETICION[recordatorio.recurrence])} · ${moment}`;
+/** What, and in one line when, my answer and where. */
+function EventRow({ event, section, onOpen }: { event: AgendaEvent; section: PendingSection; onOpen: () => void }) {
+  const state = estadoDelEvento(event);
+  return (
+    <FormRow
+      testId={`pendiente-evento-${event.id}`}
+      Icon={CalendarDays}
+      title={event.title}
+      detail={
+        <>
+          {eventHours(event, { now: new Date(), dayless: section === 'hoy' || section === 'manana' })} · <span className={state.tono === 'pendiente' ? 'font-bold text-primary' : ''}>{state.texto}</span>
+          {event.location ? ` · ${event.location}` : ''}
+        </>
+      }
+      chevron
+      onClick={onOpen}
+    />
+  );
 }
 
-function FilaDeRecordatorio(props: { recordatorio: AgendaReminder; cuando: Date; vencido?: boolean; onEditar: () => void; onPrender?: () => void }) {
-  const { recordatorio } = props;
+/** Overdue it is put off; turned off, it has its switch. Both are controls of their own beside the row's button. */
+function ReminderRow(props: { reminder: AgendaReminder; when: Date; section: PendingSection; onOpen: () => void; onToggle: () => void }) {
+  const { reminder, section } = props;
+  const agenda = usePhoneNames();
+  const own =
+    section === 'vencidos' ? (
+      <button type="button" data-testid={`posponer-${reminder._id}`} aria-label={`Posponer «${reminder.title}»`} onClick={props.onOpen} className="min-h-[44px] shrink-0 rounded-full border border-outline/25 px-4 text-sm font-bold hover:bg-background">Posponer</button>
+    ) : section === 'apagados' ? (
+      <label className="grid h-11 shrink-0 cursor-pointer place-items-center">
+        <input type="checkbox" role="switch" aria-label={`Prender «${reminder.title}»`} data-testid={`prender-${reminder._id}`} checked={reminder.active} onChange={props.onToggle} className={SETTINGS_SWITCH} />
+      </label>
+    ) : null;
   return (
-    <div data-testid={`pendiente-recordatorio-${recordatorio._id}`} className={`flex items-center gap-2 pr-4 hover:bg-background ${props.onPrender && !recordatorio.active ? 'opacity-70' : ''}`}>
-      <button type="button" onClick={props.onEditar} className="flex min-h-[66px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left">
-        <RowTile tone="reminder" Icon={AlarmClock} />
+    <div data-testid={`pendiente-recordatorio-${reminder._id}`} className="flex items-center gap-2 pr-4 hover:bg-background/60">
+      <button type="button" onClick={props.onOpen} className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left">
+        <RowCircle Icon={section === 'apagados' ? AlarmClockOff : AlarmClock} />
         <span className="min-w-0 flex-1">
-          <span className={`block truncate ${ROW_TITLE}`}>{recordatorio.title}</span>
-          <span className={`block ${ROW_LINE}`}>
-            <span>{cuandoSuena(recordatorio, props.cuando, props.vencido)}</span> · <span>{origenDelRecordatorio({ chat: recordatorio.chat, agenda: SIN_AGENDA })}</span>
-          </span>
+          <span className="block break-words text-base font-semibold leading-snug">{reminder.title}</span>
+          <span className="block text-[13px] leading-[18px] text-on-surface-variant">{`${reminderMoment(reminder, props.when, section, new Date())} · ${origenDelRecordatorio({ chat: reminder.chat, agenda })}`}</span>
         </span>
-        {props.vencido || props.onPrender ? null : <ChevronRight size={20} className="shrink-0" />}
+        {own ? null : <ChevronRight size={20} className="shrink-0 text-on-surface-variant" />}
       </button>
-      {props.vencido ? (
-        <button type="button" data-testid={`posponer-${recordatorio._id}`} onClick={props.onEditar} className="h-11 shrink-0 rounded-full bg-primary/10 px-4 text-[13px] font-bold text-primary">Posponer</button>
-      ) : props.onPrender ? (
-        <label className="grid h-11 shrink-0 cursor-pointer place-items-center">
-          <input type="checkbox" role="switch" aria-label={`Prender «${recordatorio.title}»`} data-testid={`prender-${recordatorio._id}`} checked={recordatorio.active} onChange={props.onPrender} className={SETTINGS_SWITCH} />
-        </label>
-      ) : null}
+      {own}
+    </div>
+  );
+}
+
+function NothingPending() {
+  return (
+    <div data-testid="pendientes-vacio" className="flex flex-col items-center px-6 py-10 text-center">
+      <span className="grid h-16 w-16 place-items-center rounded-full bg-primary/10 text-primary"><ListTodo size={28} /></span>
+      <p className="mt-4 text-xl font-extrabold">Nada pendiente</p>
+      <p className="mt-1 text-[15px] text-on-surface-variant">Los eventos y recordatorios de tus chats aparecen aquí, por cuándo tocan.</p>
     </div>
   );
 }

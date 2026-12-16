@@ -1,149 +1,159 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Sheet } from '../ui/Sheet';
-import { CalendarDays, MapPin, Pencil, UserPlus, X } from 'lucide-react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { MapPin, MessagesSquare, Navigation, Pencil, UserPlus } from 'lucide-react-native';
+import { asistentesPorRespuesta, attendeesView, eventHours, eventOrigin, invitedText, type Rsvp } from '@lilachat/shared';
 import type { Credential } from '../auth/credentialStore';
-import { ContactPicker } from '../contacts/ContactPicker';
 import { agendaPorTelefono } from '../contacts/agendaEnMemoria';
-import { agendaPost, type AgendaEvent } from './agendaApi';
-import { asistentesPorRespuesta, cuandoDelEvento, origenDelEvento } from '@lilachat/shared';
+import { ContactPicker } from '../contacts/ContactPicker';
+import { Avatar } from '../ui/Avatar';
+import { Cta } from '../ui/form/FormActions';
+import { FormCard, FormError, FormLabel, FormRow } from '../ui/form/FormCard';
+import { Sheet } from '../ui/Sheet';
+import { SheetTitle } from '../ui/SheetMenu';
 import { useColores } from '../ui/tema';
+import { agendaPost, type AgendaEvent } from './agendaApi';
+import { BotonesDeRsvp } from './BotonesDeRsvp';
+import { openPlace, placeHint } from './openPlace';
+
+const FACE = 36;
+
+type Props = {
+  evento: AgendaEvent | null;
+  credential: Pick<Credential, 'jwt' | 'userId'>;
+  onCerrar: () => void;
+  /** Without it «Editar» is not offered. */
+  onEditar?: (evento: AgendaEvent) => void;
+  onResponder: (rsvp: Rsvp) => void;
+  enviando?: Rsvp | null;
+  /** Someone was added: the list is asked for again. */
+  onInvitados: () => void;
+};
 
 /**
- * El detalle de un evento, para TODOS (FL10, auditoría §46.3: quien no lo
- * creó no veía quiénes van ni en qué chat). Quien lo creó lo edita desde acá;
- * con «Pueden invitar a otros», cualquiera de los invitados suma gente.
+ * An event, for EVERYONE in it (prototype `SHEETS.evento`, José 16/12): my answer first, where it is,
+ * who goes, and the rest of the answers one tap away. Whoever made it edits it; with «Pueden invitar a
+ * otros», any guest adds people.
  */
-export function DetalleDeEvento(props: {
-  evento: AgendaEvent | null;
-  credential: Credential;
-  onCerrar: () => void;
-  onEditar: (evento: AgendaEvent) => void;
-  /** Se sumó gente: la lista se vuelve a pedir. */
-  onInvitados: () => void;
-}) {
-  const colores = useColores();
-  const { evento, credential } = props;
-  const [invitando, setInvitando] = useState(false);
-  const [elegidos, setElegidos] = useState<string[]>([]);
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState('');
-
-  // La hoja vive montada: al abrir otro evento, lo del anterior se limpia.
-  useEffect(() => {
-    setInvitando(false);
-    setElegidos([]);
-    setError('');
-  }, [evento?.id]);
-
+export function DetalleDeEvento(props: Props) {
+  const { evento } = props;
+  const [inviting, setInviting] = useState(false);
+  // The sheet stays mounted: another event starts from its detail.
+  useEffect(() => setInviting(false), [evento?.id]);
   if (!evento) return null;
-  const agenda = agendaPorTelefono();
-  const yo = credential.userId;
-  const personas = evento.personas ?? {};
-  const asistentes = evento.attendees ?? [];
-  const origen = origenDelEvento({
-    chat: evento.chat,
-    creadorId: evento.createdBy ?? '',
-    invitadoPor: asistentes.find((a) => a.userId === yo)?.invitedBy,
-    personas,
-    yo,
-    agenda,
-  });
-
-  const invitar = async () => {
-    if (elegidos.length === 0 || enviando) return;
-    setEnviando(true);
-    const respuesta = await agendaPost<{ agregados: number }>(`/events/${evento.id}/invitar`, credential.jwt, { userIds: elegidos });
-    setEnviando(false);
-    if (!respuesta.ok) return setError(respuesta.message ?? 'No se pudo invitar. Inténtalo de nuevo.');
-    setInvitando(false);
-    setElegidos([]);
-    props.onInvitados();
-  };
-
+  const back = () => setInviting(false);
   return (
-    <Sheet visible onClose={props.onCerrar} onBack={invitando ? () => setInvitando(false) : props.onCerrar} testID="hoja-detalle-evento" className="max-h-[85%] px-5" dragArea="handle" bottomRoom={8}>
-      <View className="mb-1 flex-row items-center">
-        <Text className="min-w-0 flex-1 text-lg font-bold text-on-surface" numberOfLines={2}>
-          {invitando ? 'Invitar a alguien' : evento.title}
-        </Text>
-        <Pressable testID="btn-cerrar-detalle-evento" accessibilityLabel="Cerrar" onPress={invitando ? () => setInvitando(false) : props.onCerrar} className="h-11 w-11 items-center justify-center">
-          <X size={20} color={colores['on-surface-variant']} />
-        </Pressable>
-      </View>
-
-      {invitando ? (
-        <>
-          <View className="h-80">
-            <ContactPicker
-              credential={credential}
-              multiple
-              selected={elegidos}
-              excluidos={asistentes.map((a) => a.userId)}
-              vacio="Todos tus contactos ya están invitados."
-              onToggle={(contacto) =>
-                setElegidos((antes) => (antes.includes(contacto.id) ? antes.filter((id) => id !== contacto.id) : [...antes, contacto.id]))
-              }
-            />
-          </View>
-          {error ? <Text className="mt-2 text-sm text-error">{error}</Text> : null}
-          <Pressable
-            testID="btn-confirmar-invitar"
-            disabled={elegidos.length === 0 || enviando}
-            onPress={() => void invitar()}
-            className={`mt-3 min-h-[48px] items-center justify-center rounded-lg ${elegidos.length === 0 || enviando ? 'bg-primary/40' : 'bg-primary'}`}
-          >
-            <Text className="text-[15px] font-bold text-on-primary">
-              {enviando ? 'Invitando…' : elegidos.length > 0 ? `Invitar (${elegidos.length})` : 'Elige a quién'}
-            </Text>
-          </Pressable>
-        </>
+    <Sheet visible onClose={props.onCerrar} onBack={inviting ? back : props.onCerrar} testID="hoja-detalle-evento" className="max-h-[85%] px-3" dragArea="handle" tone="background" bottomRoom={12} keyboard={inviting ? 'keep' : 'dismiss'}>
+      <SheetTitle onClose={inviting ? back : props.onCerrar} closeTestID="btn-cerrar-detalle-evento">
+        <Text className="text-[22px] leading-7 tracking-tight">{inviting ? 'Invitar a alguien' : evento.title}</Text>
+      </SheetTitle>
+      {inviting ? (
+        <InviteMore event={evento} credential={props.credential} onDone={() => (back(), props.onInvitados())} />
       ) : (
-        <ScrollView>
-          {origen ? <Text className="text-[12px] text-on-surface-variant" testID="origen-evento">{origen}</Text> : null}
-          <View className="mt-3 flex-row items-center gap-2">
-            <CalendarDays size={16} color={colores.outline} />
-            <Text className="min-w-0 flex-1 text-[15px] text-on-surface" testID="cuando-evento">
-              {cuandoDelEvento(evento.startsAt, evento.endsAt)}
-            </Text>
-          </View>
-          {evento.location ? (
-            <View className="mt-2 flex-row items-center gap-2">
-              <MapPin size={16} color={colores.outline} />
-              <Text className="min-w-0 flex-1 text-[15px] text-on-surface">{evento.location}</Text>
-            </View>
-          ) : null}
-          {evento.description ? <Text className="mt-3 text-[14px] leading-5 text-on-surface-variant">{evento.description}</Text> : null}
-
-          {asistentesPorRespuesta({ asistentes, personas, yo, agenda }).map((grupo) => (
-            <View key={grupo.clave} className="mt-4" testID={`asistentes-${grupo.clave}`}>
-              <Text className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-                {grupo.titulo} · {grupo.nombres.length}
-              </Text>
-              {grupo.nombres.map((nombre, indice) => (
-                <Text key={`${grupo.clave}-${indice}`} className="min-h-[36px] py-2 text-[15px] text-on-surface">
-                  {nombre}
-                </Text>
-              ))}
-            </View>
-          ))}
-
-          <View className="mt-4 flex-row gap-2">
-            {evento.puedoInvitar ? (
-              <Pressable testID="btn-invitar-evento" onPress={() => setInvitando(true)} className="min-h-[48px] flex-1 flex-row items-center justify-center gap-2 rounded-lg bg-primary/10">
-                <UserPlus size={17} color={colores.primary} />
-                <Text className="text-[14px] font-semibold text-primary">Invitar</Text>
-              </Pressable>
-            ) : null}
-            {evento.mio ? (
-              <Pressable testID="btn-editar-evento" onPress={() => props.onEditar(evento)} className="min-h-[48px] flex-1 flex-row items-center justify-center gap-2 rounded-lg bg-surface-variant">
-                <Pencil size={16} color={colores['on-surface-variant']} />
-                <Text className="text-[14px] font-semibold text-on-surface">Editar</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </ScrollView>
+        <EventBody {...props} evento={evento} onInvite={() => setInviting(true)} />
       )}
     </Sheet>
+  );
+}
+
+function EventBody(props: Props & { evento: AgendaEvent; onInvite: () => void }) {
+  const { evento } = props;
+  const editable = evento.mio && props.onEditar;
+  return (
+    <ScrollView contentContainerStyle={{ gap: 12 }} style={{ flexShrink: 1 }}>
+      <Text testID="cuando-evento" className="-mt-1.5 px-2 text-[15px] text-on-surface-variant">{eventHours(evento, { now: new Date() })}</Text>
+      {/* Whoever made it goes: it is not asked. */}
+      {evento.mio ? null : <BotonesDeRsvp on="ground" eventId={evento.id} elegido={evento.myRsvp} enviando={props.enviando} onResponder={props.onResponder} />}
+      <PlaceAndChat event={evento} me={props.credential.userId} />
+      {evento.description ? (
+        <FormCard>
+          <Text selectable className="px-5 py-4 text-[16px] leading-6 text-on-surface">{evento.description}</Text>
+        </FormCard>
+      ) : null}
+      <Attendees key={evento.id} event={evento} me={props.credential.userId} />
+      {evento.puedoInvitar || editable ? (
+        <View className="flex-row gap-2.5">
+          {evento.puedoInvitar ? <Cta testID="btn-invitar-evento" tone="card" className="flex-1" label="Invitar" Icon={UserPlus} onPress={props.onInvite} /> : null}
+          {editable ? <Cta testID="btn-editar-evento" tone="card" className="flex-1" label="Editar" Icon={Pencil} onPress={() => props.onEditar?.(evento)} /> : null}
+        </View>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+function PlaceAndChat({ event, me }: { event: AgendaEvent; me: string }) {
+  const colors = useColores();
+  const { location } = event;
+  const origin = eventOrigin({
+    chat: event.chat,
+    creatorId: event.createdBy ?? '',
+    invitedBy: event.attendees?.find((one) => one.userId === me)?.invitedBy,
+    people: event.personas ?? {},
+    me,
+    agenda: agendaPorTelefono(),
+  });
+  if (!location && !origin.chat && !origin.by) return null;
+  return (
+    <FormCard>
+      {location ? <FormRow testID="ubicacion-evento" Icon={MapPin} title={location} detail={placeHint(location)} accessibilityLabel={`${placeHint(location)}: ${location}`} right={<Navigation size={22} color={colors.primary} />} onPress={() => openPlace(location)} /> : null}
+      {origin.chat || origin.by ? <FormRow testID="origen-evento" Icon={MessagesSquare} title={origin.chat || origin.by} detail={origin.chat ? origin.by : undefined} /> : null}
+    </FormCard>
+  );
+}
+
+/** «Van 8» with the first ones; all the answers, by answer, behind one tap. */
+function Attendees({ event, me }: { event: AgendaEvent; me: string }) {
+  const [all, setAll] = useState(false);
+  const groups = asistentesPorRespuesta({ asistentes: event.attendees ?? [], personas: event.personas ?? {}, yo: me, agenda: agendaPorTelefono() });
+  const view = attendeesView(groups);
+  if (view.invited === 0) return null;
+  if (all) {
+    return groups.map((group) => (
+      <View key={group.clave} testID={`asistentes-${group.clave}`} className="gap-2">
+        <FormLabel title={group.titulo} count={group.nombres.length} />
+        <FormCard>{group.nombres.map((name, index) => <Person key={`${name}-${index}`} name={name} />)}</FormCard>
+      </View>
+    ));
+  }
+  return (
+    <View testID="asistentes-yes" className="gap-2">
+      <FormLabel title="Van" count={view.going} />
+      <FormCard>
+        {view.shown.map((name, index) => <Person key={`${name}-${index}`} name={name} />)}
+        {view.hasMore ? <FormRow flush testID="btn-ver-respuestas" title="Ver todas las respuestas" value={invitedText(view.invited)} valueTone="muted" onPress={() => setAll(true)} /> : null}
+      </FormCard>
+    </View>
+  );
+}
+
+const Person = ({ name }: { name: string }) => <FormRow leading={<Avatar nombre={name} tamano={FACE} />} title={name} titleLines={1} />;
+
+/** My contacts who are not invited yet. */
+function InviteMore({ event, credential, onDone }: { event: AgendaEvent; credential: Props['credential']; onDone: () => void }) {
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const invite = async () => {
+    if (chosen.length === 0 || sending) return;
+    setSending(true);
+    const response = await agendaPost<{ agregados: number }>(`/events/${event.id}/invitar`, credential.jwt, { userIds: chosen });
+    setSending(false);
+    if (!response.ok) return setError(response.message ?? 'No se pudo invitar. Inténtalo de nuevo.');
+    onDone();
+  };
+  return (
+    <View className="gap-3">
+      <View className="h-80 overflow-hidden rounded-[26px] bg-surface pt-3">
+        <ContactPicker
+          credential={credential}
+          multiple
+          selected={chosen}
+          excluidos={(event.attendees ?? []).map((one) => one.userId)}
+          vacio="Todos tus contactos ya están invitados."
+          onToggle={(contact) => setChosen((before) => (before.includes(contact.id) ? before.filter((id) => id !== contact.id) : [...before, contact.id]))}
+        />
+      </View>
+      <FormError text={error} centered />
+      <Cta testID="btn-confirmar-invitar" disabled={chosen.length === 0} busy={sending} label={sending ? 'Invitando…' : chosen.length > 0 ? `Invitar (${chosen.length})` : 'Elige a quién'} onPress={() => void invite()} />
+    </View>
   );
 }

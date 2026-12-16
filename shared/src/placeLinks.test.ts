@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeLinks } from './placeLinks.js';
+import { callLinkOf, placeLinks } from './placeLinks.js';
 
 /** José 25/10: tapping the location of a reminder asks «Maps o Waze». */
 describe('placeLinks', () => {
@@ -47,5 +47,16 @@ describe('placeLinks', () => {
     expect(placeLinks('')).toBeNull();
     expect(placeLinks('   ')).toBeNull();
     expect(placeLinks(undefined)).toBeNull();
+  });
+});
+
+describe('callLinkOf', () => {
+  it('a link that is not Google Maps is opened as it is', () => {
+    expect(callLinkOf(' https://meet.google.com/abc-defg-hij ')).toBe('https://meet.google.com/abc-defg-hij');
+  });
+  it('an address, a map link or nothing is not one', () => {
+    expect(callLinkOf('Av. Larco 345')).toBeNull();
+    expect(callLinkOf('https://maps.app.goo.gl/abc')).toBeNull();
+    expect(callLinkOf(undefined)).toBeNull();
   });
 });

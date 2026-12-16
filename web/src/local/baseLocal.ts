@@ -1,4 +1,4 @@
-import Dexie, { type Table } from 'dexie';
+import Dexie, { type DexieOptions, type Table } from 'dexie';
 import type { OutboxItem } from '@lilachat/shared';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 
@@ -28,8 +28,8 @@ export class BaseLocal extends Dexie {
   cola!: Table<OutboxItem, string>;
   meta!: Table<ValorMeta, string>;
 
-  constructor(nombre: string) {
-    super(nombre);
+  constructor(nombre: string, options?: DexieOptions) {
+    super(nombre, options);
     this.version(1).stores({
       chats: 'id',
       mensajes: '[chatId+seq], chatId, clientKey',
@@ -52,6 +52,37 @@ export function baseDe(userId: string): BaseLocal {
     abiertas.set(nombre, base);
   }
   return base;
+}
+
+/** A phone opens its base in well under a second; past this the browser is not going to answer. */
+export const BASE_OPEN_WAIT_MS = 4000;
+
+/**
+ * The base to work with: this one or, when the browser does not open it, one in
+ * memory that the server fills again. The screen only reads from here, so on
+ * José's phone a base that never opened left his chats empty and said nothing,
+ * also after closing the app (16/12): Chrome stays alive behind it.
+ */
+export async function usableBase(base: BaseLocal, waitMs = BASE_OPEN_WAIT_MS): Promise<BaseLocal> {
+  let wait: ReturnType<typeof setTimeout> | undefined;
+  const stuck = new Promise<never>((_, refuse) => {
+    wait = setTimeout(() => refuse(new Error('the browser did not answer')), waitMs);
+  });
+  try {
+    // Opened is not enough: a base can open and never answer a read.
+    await Promise.race([base.open().then(() => base.meta.count()), stuck]);
+    return base;
+  } catch (error) {
+    // Signing out closes it on purpose: there is nothing to replace.
+    if (abiertas.get(base.name) !== base) return base;
+    console.warn('[base] the local base did not open, the chats stay in memory:', error instanceof Error ? error.message : error);
+    const { IDBFactory, IDBKeyRange } = await import('fake-indexeddb');
+    const inMemory = new BaseLocal(base.name, { indexedDB: new IDBFactory(), IDBKeyRange });
+    abiertas.set(base.name, inMemory);
+    return inMemory;
+  } finally {
+    clearTimeout(wait);
+  }
 }
 
 /**

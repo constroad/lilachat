@@ -4,6 +4,7 @@ import { Check, Minus, Plus, Search, UserPlus } from 'lucide-react-native';
 import { emergencyPlate, finishRows, licenseLine, matchDrivers, matchTrucks, TEMPERATURE_START, temperatureIsValid, temperatureStep, typedTemperature, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Sheet } from '../../ui/Sheet';
 import { SheetTitle } from '../../ui/SheetMenu';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 import { useColores } from '../../ui/tema';
 import { CARD, CompanyMark, DIVIDER, InfoRow, MainButton, MUTED, SoftButton } from './dispatchPieces';
 
@@ -37,9 +38,14 @@ export const TruckBadge = ({ m3, measured }: { m3: number | null; measured: bool
   <View className={`rounded-full px-3 py-1 ${measured ? 'bg-primary/10' : 'bg-warning/15'}`}><Text className={`text-[13px] font-bold ${measured ? 'text-primary' : 'text-warning'}`}>{measured && m3 !== null ? `${m3} m³` : 'Sin cubicaje'}</Text></View>
 );
 
+/** The status bar, the sheet's title and its search, which the keyboard must not push out of the screen. */
+const ABOVE_THE_LIST = 250;
+const LIST_LEAST = 120;
 export function Scroller({ children }: { children: ReactNode }) {
   const { height } = useWindowDimensions();
-  return <ScrollView style={{ maxHeight: height * LIST_SHARE, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>{children}</ScrollView>;
+  const keyboard = useKeyboardState((state) => (state.isVisible ? state.height : 0));
+  const room = Math.max(LIST_LEAST, height - keyboard - ABOVE_THE_LIST);
+  return <ScrollView style={{ maxHeight: Math.min(height * LIST_SHARE, room), flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>{children}</ScrollView>;
 }
 
 /** Every sheet that writes closes only when Portal took it: refused, it stays with what was typed. */

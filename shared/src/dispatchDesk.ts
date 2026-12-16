@@ -34,6 +34,7 @@ export type KeptUpload = { id: string; dispatchId: string; asked: UploadAsked };
 
 const NO_ACCESS = new Set(['dispatch_access_required', 'not_found']);
 const KEEP_WAIT_MS = 2_000;
+const UPLOAD_WAITS = 'Sin conexión con Portal. Queda guardada aquí para subirla después.';
 const UPLOAD_FAILED = 'No se pudo subir. Toca para intentarlo de nuevo.';
 
 export class DispatchDesk {
@@ -217,7 +218,7 @@ export class DispatchDesk {
     const pending = this.state.uploads.find((one) => one.id === id);
     if (!asked || !pending) return false;
     const ticket = await askUpload(this.port, pending.dispatchId, pending.thermometer);
-    const sent = ticket.ok ? await asked.send(ticket.upload, id, (ratio) => this.change(id, { ratio })) : { ok: false, message: ticket.message };
+    const sent = ticket.ok ? await asked.send(ticket.upload, id, (ratio) => this.change(id, { ratio })) : { ok: false, message: ticket.next === 'same' ? UPLOAD_WAITS : ticket.message };
     if (!sent.ok) {
       this.change(id, { failed: sent.message ?? UPLOAD_FAILED });
       return false;

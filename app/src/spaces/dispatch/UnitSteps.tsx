@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Check, ChevronDown, Info, Search } from 'lucide-react-native';
 import { canOpenStep, newDriverProblem, recentTrucks, stepIsDone, UNIT_STEPS, type DeskState, type DispatchDesk, type DispatchOptions, type PlantDispatch, type UnitStep } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
@@ -73,7 +73,7 @@ export function DriverStep({ desk, state, dispatch, options, adding, setAdding, 
         <View className="gap-2">
           <View className="flex-row">{field('name', 'Nombre del conductor', { autoCapitalize: 'words' })}</View>
           <View className="flex-row gap-2">{field('license', 'Licencia', { autoCapitalize: 'characters' })}{field('phone', 'Teléfono', { keyboardType: 'phone-pad' })}</View>
-          <SoftButton testID="guardar-conductor" label="Registrar conductor" disabled={newDriverProblem(draft) !== null || Boolean(state.busy)} onPress={() => void desk.newDriver(draft).then((done) => { if (done) { setAdding(false); setDraft(NO_DRIVER); } })} />
+          <SoftButton testID="guardar-conductor" label="Registrar conductor" disabled={newDriverProblem(draft) !== null || Boolean(state.busy)} onPress={() => void desk.newDriver(draft).then((done) => { if (done) { Keyboard.dismiss(); setAdding(false); setDraft(NO_DRIVER); } })} />
         </View>
       ) : <Pressable testID="conductor-nuevo-paso" onPress={() => setAdding(true)} className="min-h-[48px] justify-center px-2"><Text className="text-[15px] font-bold text-primary">Registrar un conductor nuevo</Text></Pressable>}
       <Hint>Si no aparece, escribe nombre, licencia y teléfono.</Hint>

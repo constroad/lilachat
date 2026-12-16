@@ -47,6 +47,14 @@ describe('the dispatches\' desk', () => {
     expect([first, second, count('terminar_despacho'), desk.unit?.state]).toEqual([{ last: true }, null, 1, 'dispatched']);
   });
 
+  it('without signal the photo says it waits here, not that it may be saved', async () => {
+    const { desk, answers, opened } = plant();
+    await opened();
+    answers.subir_evidencia_de_despacho = () => null;
+    expect(await desk.upload({ kind: 'photo', thermometer: false, preview: 'a', send: async () => ({ ok: true }) })).toBe(false);
+    expect(desk.state.uploads[0]?.failed).toBe('Sin conexión con Portal. Queda guardada aquí para subirla después.');
+  });
+
   it('what was left on the device goes by itself with its same key, once, and a full disk stops no photo', async () => {
     const { desk, opened } = plant();
     await opened();

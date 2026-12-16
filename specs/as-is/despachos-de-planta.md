@@ -14,7 +14,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   y el cierre. Decide si puede salir lo que dice Portal (`falta`), no el teléfono.
 - `plantExtras.ts`: laboratorio, tanques y la hora de Lima.
 - `dispatchTools.ts`: las herramientas permitidas y qué hacer con cada respuesta (`next`): `same` repite el mismo
-  `request_id`, `new` corrige y usa uno nuevo, `read` relee la cola, `stop` no repite. Un envío sin respuesta dice
+  `request_id`, `new` corrige y usa uno nuevo, `read` relee la cola, `stop` no repite. Solo una respuesta con `data` es un sí: un `{ ok: true }` se vuelve a pedir. Un envío sin respuesta dice
   «Todavía no sabemos si se guardó». `repeated` llega sin la fila: se relee.
 
 - `dispatchCalls.ts`: las llamadas, iguales en la app y la web. Reintenta con el mismo `request_id`, relee la unidad cuando
@@ -41,15 +41,20 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   `EvidenceGrid`, `PlantMenu`. Se abre desde el ⚡ del espacio y el de un chat.
 - La empresa se ve en la fila, en una franja fija durante toda la unidad y en la hoja de salida (José 16/12). Con una
   sola empresa no se dibuja. Con `puedeEscribir: false` no hay acciones.
+- App, `app/src/spaces/dispatch/`: las mismas piezas, más `UnitSteps` y `EvidenceViewer`. `DispatchScreenHost` vive en
+  `NavegacionDeSesion` y el aviso en su propia capa (`ABOVE_OVERLAYS`), encima de una hoja abierta. En un teléfono
+  girado el pie va al final del scroll; en tablet el contenido mide 720 como máximo.
 - Una foto se ve mientras sube; si falla, «Reintentar» usa la misma clave. Quitar ofrece «Deshacer».
+- **Fotos sin señal** (`dispatchShelf.ts`): cada foto se copia en el aparato hasta que sube o se descarta. La app la
+  guarda en `documentDirectory/dispatch-uploads/`; la web, en la base local de la persona. Al volver a abrir Despachos
+  suben solas, con su misma clave. La cola dice «Queda 1 foto por subir». Duran 7 días y se borran al cerrar sesión.
+  No suben con la pantalla cerrada.
 - Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` trae una planta de mentira (`scripts/e2eDispatch.ts`):
-  «MAL001» se rechaza y «LEN001» pierde la respuesta.
+  «MAL001» se rechaza y «LEN001» pierde la respuesta. En la app, `app/.maestro/dispatch.yaml`.
 
 ## 4. Pendiente
 
-- La pantalla de la app.
 - La lectura de la foto del termómetro (`photo.read.requested`): por ahora el número se escribe.
 - Segunda tanda de Portal: laboratorio, comenzar y terminar la producción, tanques y cierre del informe. Los motores
   están; los botones no se dibujan.
-- Las fotos que no subieron se pierden al cerrar la pantalla en la web.
 - Las herramientas no responden en producción hasta que José las apruebe en agentes. Sin el atajo publicado no se ve nada.

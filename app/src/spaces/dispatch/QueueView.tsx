@@ -65,13 +65,13 @@ function Progress({ queue, companyId }: { queue: PlantQueue; companyId: string |
 function InProgress({ dispatch, company, onOpen }: { dispatch: PlantDispatch; company: ReactNode; onOpen: () => void }) {
   const colors = useColores();
   return (
-    <View testID="despacho-en-curso" className={`${CARD} p-[18px]`}>
+    <Pressable testID="despacho-en-curso" onPress={onOpen} className={`${CARD} p-[18px]`}>
       <View className="flex-row items-center justify-between"><Text className="text-[13px] font-bold text-primary">En curso, paso {currentStep(dispatch)} de 3</Text>{company}</View>
       <Text className="mt-2 text-[30px] font-bold text-on-surface">{dispatch.truck?.plate ?? PLATE_PENDING}</Text>
       <Text className="text-[15px] font-bold text-primary">{loadOf(dispatch)}</Text>
       <Text numberOfLines={1} className={`mb-3.5 mt-1 text-[14px] ${MUTED}`}>{[dispatch.client, dispatch.site].filter(Boolean).join(' · ')}</Text>
       <View className="flex-row"><MainButton testID={`despacho-${dispatch.id}`} label="Continuar despacho" icon={<ArrowRight size={20} color={colors['on-primary']} />} onPress={onOpen} /></View>
-    </View>
+    </Pressable>
   );
 }
 

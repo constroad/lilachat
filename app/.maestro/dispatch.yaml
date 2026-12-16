@@ -1,0 +1,199 @@
+# «Despachos» (José 16/12, prototype `out_o9/v13`): one queue with two companies, a unit by its three steps with the
+# company always in sight, a plate refused, one whose answer is lost, a photo removed and back, and leaving.
+# The plant is made up (`scripts/e2eDispatch.ts`) and lives in memory: every run needs a fresh harness.
+#
+#   E2E_QUICK_ACTIONS=1 E2E_API_PORT=4053 E2E_HOOK_PORT=4063 E2E_OUT_DIR=<tmp>/e2e npx tsx scripts/e2e-dali.ts
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/dispatch.yaml
+appId: com.lilachat.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "btn-entrar-telefono"
+    timeout: 180000
+- tapOn:
+    id: "btn-entrar-telefono"
+- tapOn:
+    id: "input-telefono"
+- inputText: "900000099"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Escribe el código"
+    timeout: 30000
+- inputText: "424242"
+- extendedWaitUntil:
+    visible: "Dali · Constroad QA"
+    timeout: 30000
+- tapOn: "Dali · Constroad QA"
+- extendedWaitUntil:
+    visible:
+      id: "btn-acciones-espacio"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Entendido"
+    commands:
+      - tapOn: "Entendido"
+- tapOn:
+    id: "btn-acciones-espacio"
+- extendedWaitUntil:
+    visible:
+      id: "accion-espacio-cola_de_despachos"
+    timeout: 15000
+- tapOn:
+    id: "accion-espacio-cola_de_despachos"
+- extendedWaitUntil:
+    visible:
+      id: "cola-de-despachos"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: d1-cola
+
+# A plate Portal refuses: the sheet stays with what was typed.
+- tapOn:
+    text: "Placa por asignar"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "comenzar-despacho"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: d2-por-comenzar
+- tapOn:
+    id: "comenzar-despacho"
+- extendedWaitUntil:
+    visible:
+      id: "elegir-placa"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: d3-transporte
+- tapOn:
+    id: "elegir-placa"
+- waitForAnimationToEnd
+- tapOn:
+    id: "buscar-placa"
+- inputText: "MAL001"
+- waitForAnimationToEnd
+- takeScreenshot: d4-emergencia
+- tapOn:
+    id: "placa-de-emergencia"
+- extendedWaitUntil:
+    visible:
+      id: "aviso-despachos"
+    timeout: 15000
+- takeScreenshot: d5-rechazada
+
+# Its answer is lost and the same request brings it: registered once.
+- tapOn:
+    id: "buscar-placa"
+- eraseText: 10
+- inputText: "LEN001"
+- tapOn:
+    id: "placa-de-emergencia"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-placa"
+    timeout: 40000
+- waitForAnimationToEnd
+- takeScreenshot: e1-placa
+- tapOn:
+    id: "siguiente-paso"
+- waitForAnimationToEnd
+- tapOn:
+    id: "conductor-nuevo-paso"
+- tapOn:
+    id: "conductor-name"
+- inputText: "Juan Ejemplo"
+- tapOn:
+    id: "conductor-license"
+- inputText: "Q12345678"
+- tapOn:
+    id: "conductor-phone"
+- inputText: "900111222"
+- waitForAnimationToEnd
+- takeScreenshot: e2-conductor
+- tapOn:
+    id: "guardar-conductor"
+- extendedWaitUntil:
+    notVisible:
+      id: "guardar-conductor"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: e3-conductor-listo
+- tapOn:
+    id: "siguiente-paso"
+- waitForAnimationToEnd
+- takeScreenshot: e4-evidencias
+- tapOn:
+    id: "temperatura-a-mano"
+- waitForAnimationToEnd
+- takeScreenshot: e5-temperatura
+
+# The photo, with Obrix's camera.
+- tapOn:
+    id: "temperatura-mas"
+- tapOn:
+    id: "guardar-temperatura"
+- extendedWaitUntil:
+    visible:
+      id: "corregir-temperatura"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: f1-temperatura
+- scrollUntilVisible:
+    element:
+      id: "tomar-foto"
+    visibilityPercentage: 40
+- tapOn:
+    id: "tomar-foto"
+- waitForAnimationToEnd
+- takeScreenshot: f2-camara
+- extendedWaitUntil:
+    visible:
+      id: "btn-disparar"
+    timeout: 30000
+- tapOn:
+    id: "btn-disparar"
+- extendedWaitUntil:
+    visible:
+      id: "btn-usar-foto"
+    timeout: 60000
+- takeScreenshot: f3-foto
+- tapOn:
+    id: "btn-usar-foto"
+- extendedWaitUntil:
+    visible:
+      id: "evidencia-1"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: f4-subida
+
+# Removed, and back.
+- tapOn:
+    id: "quitar-1"
+- extendedWaitUntil:
+    visible:
+      id: "deshacer"
+    timeout: 15000
+- tapOn:
+    id: "deshacer"
+- extendedWaitUntil:
+    visible:
+      id: "evidencia-1"
+    timeout: 15000
+
+# Leaving, with the company on the sheet.
+- tapOn:
+    id: "terminar-despacho"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-de-salida"
+    timeout: 10000
+- assertVisible: "Empresa A"
+- tapOn:
+    id: "confirmar-salida"
+- extendedWaitUntil:
+    visible:
+      id: "ya-despachado"
+    timeout: 20000

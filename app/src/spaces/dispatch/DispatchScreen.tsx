@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react-native';
 import { closeDispatches, loadOf, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch } from '@lilachat/shared';
 import { Modal } from '../../ui/Modal';
+import { ABOVE_OVERLAYS } from '../../ui/overlay/OverlayHost';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
 import { CompanyBand } from './dispatchPieces';
@@ -23,7 +24,7 @@ function Notice({ desk, notice }: { desk: DispatchDesk; notice: DeskNotice }) {
     return () => clearTimeout(timer);
   }, [desk, notice]);
   return (
-    <View accessibilityRole="alert" accessibilityLiveRegion="polite" testID="aviso-despachos" style={{ top: margins.cabecera + 8 }} className="absolute inset-x-4 min-h-[56px] flex-row items-center gap-3 rounded-[22px] bg-on-surface px-5 py-2">
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" testID="aviso-despachos" style={[ABOVE_OVERLAYS, { top: margins.cabecera + 8 }]} className="absolute inset-x-4 min-h-[56px] flex-row items-center gap-3 rounded-[22px] bg-on-surface px-5 py-2">
       <Text className="min-w-0 flex-1 text-[15px] font-semibold text-background">{notice.message}</Text>
       {notice.undo ? <Pressable testID="deshacer" onPress={() => void desk.undoRemove(notice.undo!)} className="min-h-[48px] justify-center"><Text className="text-[15px] font-extrabold text-background underline">Deshacer</Text></Pressable> : null}
     </View>

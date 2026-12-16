@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Image } from 'expo-image';
 import { ArrowLeft, Camera, CheckCircle2, Factory, Pencil, Thermometer } from 'lucide-react-native';
@@ -16,6 +16,7 @@ type SheetName = 'plate' | 'driver' | 'temperature' | 'finish';
 type Props = { desk: DispatchDesk; state: DeskState; place: DispatchPlace; queue: PlantQueue; dispatch: PlantDispatch; canWrite: boolean; showCompany: boolean; bottom: number };
 
 const MARK_TONE = { out: 'bg-primary', this: 'bg-primary/40', waiting: 'bg-outline/20' } as const;
+const SHORT_WINDOW = 500;
 const PICTURE = { width: 80, height: 80, borderRadius: 18 };
 const SOURCE = { photo: 'Leída de la foto', manual: 'Escrita a mano' } as const;
 
@@ -68,11 +69,17 @@ const Scroll = ({ children, bottom = 0 }: { children: ReactNode; bottom?: number
 type StepsProps = Props & { options: DispatchOptions | undefined; recent: string[]; open: (sheet: SheetName) => void; adding: boolean; setAdding: (adding: boolean) => void };
 function Steps(props: StepsProps) {
   const { desk, state, dispatch, place, open, bottom } = props;
-  const [chosen, setChosen] = useState<UnitStep>(() => currentStep(dispatch));
+  const [chosen, setStep] = useState<UnitStep>(() => currentStep(dispatch));
+  const setChosen = (next: UnitStep) => (Keyboard.dismiss(), setStep(next));
   const step = canOpenStep(dispatch, chosen) ? chosen : currentStep(dispatch);
   const uploading = state.uploads.some((one) => one.dispatchId === dispatch.id && !one.failed);
   const ready = canFinish(dispatch);
   const note = uploading ? 'Espera a que suban las fotos' : ready ? 'Se genera el vale y se avisa al grupo' : missingLine(dispatch.missing);
+  // On a turned phone a fixed foot would leave no room for the step itself: it goes at its end.
+  const short = useWindowDimensions().height < SHORT_WINDOW;
+  const foot = step === 3
+    ? <Foot testID="terminar-despacho" label="Terminar despacho" disabled={!ready || uploading || Boolean(state.busy)} note={note} bottom={bottom} onBack={() => setChosen(2)} onPress={() => open('finish')} />
+    : <Foot testID="siguiente-paso" label="Continuar" disabled={!stepIsDone(dispatch, step) || Boolean(state.busy)} bottom={bottom} {...(step === 2 ? { onBack: () => setChosen(1) } : {})} onPress={() => setChosen(step === 1 ? 2 : 3)} />;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Scroll>
@@ -81,10 +88,9 @@ function Steps(props: StepsProps) {
         {step === 1 ? <TruckStep {...props} onSearch={() => open('plate')} /> : null}
         {step === 2 ? <DriverStep {...props} onSearch={() => open('driver')} /> : null}
         {step === 3 ? <><TemperatureBox desk={desk} place={place} dispatch={dispatch} canWrite onEdit={() => open('temperature')} /><EvidenceGrid desk={desk} place={place} dispatch={dispatch} canWrite /><Checks dispatch={dispatch} /></> : null}
+        {short ? foot : null}
       </Scroll>
-      {step === 3
-        ? <Foot testID="terminar-despacho" label="Terminar despacho" disabled={!ready || uploading || Boolean(state.busy)} note={note} bottom={bottom} onBack={() => setChosen(2)} onPress={() => open('finish')} />
-        : <Foot testID="siguiente-paso" label="Continuar" disabled={!stepIsDone(dispatch, step) || Boolean(state.busy)} bottom={bottom} {...(step === 2 ? { onBack: () => setChosen(1) } : {})} onPress={() => setChosen(step === 1 ? 2 : 3)} />}
+      {short ? null : foot}
     </KeyboardAvoidingView>
   );
 }
@@ -116,7 +122,9 @@ function Out({ desk, place, queue, dispatch, canWrite, bottom, onTemperature }: 
 /** One unit: waiting, in its three steps, or already out (prototype `unidad`). */
 export function UnitView(props: Props) {
   const { desk, state, dispatch, canWrite, showCompany } = props;
-  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [sheet, setShown] = useState<SheetName | null>(null);
+  // Android leaves the keyboard up when the field it was writing in goes away (emulator, 16/12).
+  const setSheet = (next: SheetName | null) => (Keyboard.dismiss(), setShown(next));
   const [adding, setAdding] = useState(false);
   const { recent, remember } = useRecentTrucks(dispatch.company.id);
   const options = state.options[dispatch.company.id];

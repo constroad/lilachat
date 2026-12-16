@@ -3,10 +3,12 @@ import { ChevronLeft, ChevronRight, Download, Forward, PictureInPicture2, Sticke
 import { formatClock, formatDayLabel } from '@lilachat/shared';
 import type { MensajeEnPantalla } from './types';
 import { openMiniPlayer } from '../media/miniPlayer';
+import { viewerPosition } from './viewerChrome';
+import { VIEWER_BUTTON, ViewerVideo } from './ViewerVideo';
 
 function ViewerAction({ action }: { action: { label: string; onPress: () => void } }) {
   return (
-    <button type="button" data-testid="visor-accion" onClick={action.onPress} className="mx-auto mb-6 flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-black hover:bg-white/90">
+    <button type="button" data-testid="visor-accion" onClick={action.onPress} className="mx-auto mb-6 flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-black transition-transform hover:bg-white/90 active:scale-95">
       {action.label}
     </button>
   );
@@ -16,6 +18,11 @@ function ViewerAction({ action }: { action: { label: string; onPress: () => void
  * Las fotos del chat a pantalla completa (W2), como WhatsApp Web: flechas (y
  * las del teclado) para pasar a la anterior o la siguiente, Escape para salir y
  * un botón para bajarla. Antes la foto se abría en otra pestaña.
+ *
+ * One UI (José 15/12, prototype `out_o9/v5` `viewer()`): black, the bar on top
+ * fades from black to clear with round 40 buttons (close on the left), the
+ * strip of 44 px thumbnails with the one in sight ringed, and it grows in
+ * from 94 % when it opens (`oneui-viewer-in`).
  */
 export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number; onCambiar: (indice: number) => void; onCerrar: () => void; /** Takes the photo on screen out, where the opener allows it. */ onRemove?: () => void; /** A GIF of the chat becomes my animated sticker (pending 37); absent in a secret chat. */ onMakeSticker?: (foto: MensajeEnPantalla) => void; /** «Reenviar» to another chat or channel (José 06/12); absent where the message menu would not offer it. */ onForward?: (foto: MensajeEnPantalla) => void; /** A form's option seen in the viewer: «Elegir esta lectura» (design h-03). */ action?: { label: string; onPress: () => void }; /** What the opener adds under the photo on screen: «Antes / Después» in a service's Drive. */ footer?: ReactNode }) {
   const { fotos, indice, onCambiar, onCerrar } = props;
@@ -31,40 +38,45 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
     return () => window.removeEventListener('keydown', alTeclear);
   }, [indice, fotos.length, onCambiar, onCerrar]);
   if (!foto?.media?.url) return null;
-  const boton = 'grid h-11 w-11 place-items-center rounded-full text-white hover:bg-white/10';
+  const boton = VIEWER_BUTTON;
+  const isVideo = Boolean(foto.media.mime?.startsWith('video/'));
+  const position = viewerPosition({ index: indice, total: fotos.length, video: isVideo });
   return (
-    <div data-testid="visor-fotos" role="dialog" aria-label="Foto" className="fixed inset-0 z-40 flex flex-col bg-black">
-      <header className="flex items-center gap-2 px-4 py-3 text-white">
-        <p className="min-w-0 flex-1 truncate text-sm">{`${formatDayLabel(foto.at)}, ${formatClock(foto.at)}`}</p>
-        {props.onRemove ? (
-          <button type="button" data-testid="visor-eliminar" aria-label="Eliminar" onClick={props.onRemove} className={boton}>
-            <Trash2 size={20} />
-          </button>
-        ) : null}
+    <div data-testid="visor-fotos" role="dialog" aria-label="Foto" className="oneui-viewer-in fixed inset-0 z-40 flex flex-col bg-black">
+      <header className="flex items-center gap-1.5 bg-gradient-to-b from-black/80 to-transparent px-2 pb-2.5 pt-3 text-white">
+        <button type="button" aria-label="Cerrar" title="Cerrar" onClick={onCerrar} className={boton}>
+          <X size={22} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <p data-testid="visor-fecha" className="truncate text-[15px] font-bold">{`${formatDayLabel(foto.at)}, ${formatClock(foto.at)}`}</p>
+          {position ? <p data-testid="visor-posicion" className="truncate text-[12px] text-white/75">{position}</p> : null}
+        </div>
         {props.onMakeSticker && foto.media.mime === 'image/gif' ? (
-          <button type="button" data-testid="visor-gif-a-sticker" onClick={() => props.onMakeSticker?.(foto)} className="flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/10">
+          <button type="button" data-testid="visor-gif-a-sticker" onClick={() => props.onMakeSticker?.(foto)} className="flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-bold text-white transition-transform hover:bg-white/10 active:scale-95">
             <Sticker size={18} />
             Convertir en sticker animado
           </button>
         ) : null}
-        <ViewerMediaActions foto={foto} video={video} onForward={props.onForward} onCerrar={onCerrar} className={boton} />
-        <a href={foto.media.url} download target="_blank" rel="noopener noreferrer" aria-label="Descargar" className={boton}>
+        <a href={foto.media.url} download target="_blank" rel="noopener noreferrer" aria-label="Descargar" title="Descargar" className={boton}>
           <Download size={20} />
         </a>
-        <button type="button" aria-label="Cerrar" onClick={onCerrar} className={boton}>
-          <X size={22} />
-        </button>
+        <ViewerMediaActions foto={foto} video={video} onForward={props.onForward} onCerrar={onCerrar} className={boton} />
+        {props.onRemove ? (
+          <button type="button" data-testid="visor-eliminar" aria-label="Eliminar" title="Eliminar" onClick={props.onRemove} className={boton}>
+            <Trash2 size={20} />
+          </button>
+        ) : null}
       </header>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-14 pb-6">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-14 pb-2">
         {indice > 0 ? (
           <button type="button" aria-label="Foto anterior" onClick={() => onCambiar(indice - 1)} className={`${boton} absolute left-2`}>
             <ChevronLeft size={26} />
           </button>
         ) : null}
-        <div className="absolute inset-y-0 left-14 right-14 bottom-6">
-          {foto.media.mime?.startsWith('video/') ? (
-            // Videos too (José, 21/10: the viewer drew them as a broken image).
-            <video ref={video} key={foto.clientKey} data-testid="visor-video" src={foto.media.url} poster={foto.media.thumbUrl} controls autoPlay className="h-full w-full object-contain" />
+        <div className="absolute inset-y-0 bottom-2 left-14 right-14">
+          {isVideo ? (
+            // Videos too (José, 21/10: the viewer drew them as a broken image); One UI controls since 15/12.
+            <ViewerVideo key={foto.clientKey} videoRef={video} src={foto.media.url} poster={foto.media.thumbUrl} />
           ) : (
             <FullPhoto key={foto.clientKey} url={foto.media.url} thumb={foto.media.thumbUrl} alt={foto.body ?? 'Foto'} />
           )}
@@ -75,7 +87,8 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
           </button>
         ) : null}
       </div>
-      {foto.body ? <p className="px-6 pb-6 text-center text-sm text-white">{foto.body}</p> : null}
+      {foto.body ? <p className="px-6 pb-2 text-center text-sm text-white">{foto.body}</p> : null}
+      {fotos.length > 1 ? <ThumbStrip fotos={fotos} indice={indice} onCambiar={onCambiar} /> : null}
       {props.footer}
       {props.action ? <ViewerAction action={props.action} /> : null}
     </div>
@@ -111,6 +124,38 @@ function ViewerMediaActions(props: { foto: MensajeEnPantalla; video: RefObject<H
         </button>
       ) : null}
     </>
+  );
+}
+
+/** Prototype `.vthumbs`: 44 × 44, radius 12; the one in sight bright with a white ring, the rest at .55. */
+function ThumbStrip(props: { fotos: MensajeEnPantalla[]; indice: number; onCambiar: (indice: number) => void }) {
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    current.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [props.indice]);
+  return (
+    <div data-testid="visor-tira" className="shrink-0 overflow-x-auto px-2.5 py-2.5 [scrollbar-width:none]">
+      {/* Centred while it fits; once wider than the screen it scrolls from the first one (justify-center would cut the start). */}
+      <div className="mx-auto flex w-max gap-1.5">
+      {props.fotos.map((foto, index) => {
+        const on = index === props.indice;
+        return (
+          <button
+            key={foto.clientKey}
+            ref={on ? current : undefined}
+            type="button"
+            data-testid={`visor-tira-${foto.seq}`}
+            aria-label={`Ver ${index + 1} de ${props.fotos.length}`}
+            aria-current={on}
+            onClick={() => props.onCambiar(index)}
+            className={`h-11 w-11 shrink-0 overflow-hidden rounded-[12px] bg-white/10 transition-opacity ${on ? 'opacity-100 ring-2 ring-white' : 'opacity-[0.55] hover:opacity-80'}`}
+          >
+            {foto.media?.thumbUrl || !foto.media?.mime?.startsWith('video/') ? <img src={foto.media?.thumbUrl ?? foto.media?.url} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
+          </button>
+        );
+      })}
+      </div>
+    </div>
   );
 }
 

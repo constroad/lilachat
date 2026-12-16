@@ -214,6 +214,25 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 ## 4. Historia reciente
 
+- **15/12 (One UI, lote 2): visores de imagen, video y PDF con el diseño del prototipo (`out_o9/v5`, `viewer()`).**
+  - **Imagen y video, APK** (`VisorDeImagen.tsx`, `ui/viewerStyle.ts`):
+    - Fondo negro, con la barra de arriba en degradado de negro a transparente y botones redondos de 40.
+    - Arriba a la izquierda cerrar; al lado el autor en 15 bold y debajo «2 de 5 · hoy 7:52» (`viewerSubtitle` en `chat/viewerChrome.ts`, puro con test). A la derecha, las acciones que ya existían.
+    - Una tira de miniaturas de 44 con radio 12: la actual con anillo blanco, las demás a 0,55.
+    - Una pista que nombra solo los gestos que existen (`viewerHint`).
+  - **Video, APK** (`ViewerVideoControls.tsx`): deja los controles nativos. Lleva el botón central de vidrio de 72, una barra de 4 px con perilla (tocar o arrastrar para saltar), el tiempo actual y el total, silenciar, la velocidad 1×/1,5×/2× y la pantalla completa.
+  - **Entrada:** el vuelo desde la burbuja sigue igual. Sin vuelo, el visor crece de 0,94 a 1 con un fundido en 260 ms (`ViewerTransition.tsx`, `ui/useViewerEntrance.ts`, que también usa la foto de perfil). Con movimiento reducido no hay animación.
+  - **PDF, APK** (`pdf/PdfViewerScreen.tsx`):
+    - Barra clara con flecha atrás, el nombre en 15 bold y debajo **«Abriendo el PDF…»** mientras se descarga o Portal responde 202, o «N páginas» (`pdfViewerSubtitle` en `pdfLayout.ts`, con test).
+    - El zoom en una píldora «− 100 % +» y «Abrir con otra app».
+    - Las páginas blancas con sombra sobre `fondo-chat`. Mientras carga, una página esqueleto estática con un indicador en primary.
+    - La píldora «‹ 1 / 3 ›» y «Compartido en el chat», con la abierta en anillo primary.
+  - **Web:** `VisorDeFotos.tsx` tiene la misma barra, la tira de miniaturas y el video con los mismos controles (`ViewerVideo.tsx`). El PDF del chat (`PdfViewer.tsx` → `FullscreenFileViewer` con `tone="light"`) muestra la barra clara, «Abriendo el PDF…» y el esqueleto. Las animaciones están en `index.css` (`oneui-viewer-in`), solo con `prefers-reduced-motion: no-preference`.
+  - **Diferencias con el prototipo:**
+    - La web usa el visor de PDF del navegador: no tiene píldora de zoom, ni paginado propio, ni «Compartido en el chat».
+    - La web muestra la fecha en lugar del autor.
+    - El PDF del APK no tiene tope de ancho de 520, porque en un teléfono no se alcanza.
+    - Las cuentas del video están repetidas en `app/` y `web/` (`viewerChrome.ts`); queda pendiente pasarlas a `shared/`.
 - **12/12:** José, en un grupo con videos pesados: tardaban mucho en empezar y volver a verlos los bajaba otra vez. Causa: los videos de la galería se subían tal cual (17–50 Mbps) y el reproductor del APK no guardaba nada. Ahora el server guarda una copia liviana con el índice al principio y el APK guarda lo visto.
 - **30/11:** Aracely no pudo mandar un video de 90 MB en un chat individual. Causa: el techo por tipo de `shared/src/media.ts`
   (`MAX_BYTES_BY_KIND.video` = 90 MiB = 94.371.840 bytes; un «90 MB» del teléfono suele pasarlo). El APK y la web lo cortaban antes de

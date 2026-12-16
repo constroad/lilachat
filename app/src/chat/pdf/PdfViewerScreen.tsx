@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, PixelRatio, Pressable, ScrollView, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, FlatList, PixelRatio, Pressable, ScrollView, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, FileText, ZoomIn, ZoomOut } from 'lucide-react-native';
+import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, FileText, Minus, Plus } from 'lucide-react-native';
 import { Modal } from '../../ui/Modal';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
 import { abrirConOtraApp } from '../guardarYCompartir';
-import { doubleTapZoomAllowed, listOffsetAfterZoom, nextZoom, pageAtOffset, pinchScaleBounds, sidewaysCenterAfterZoom, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_DOUBLE_TAP_MAX_DISTANCE, PDF_PAGE_GAP, PDF_SIDE_MARGIN, PDF_ZOOM_STEPS, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel } from './pdfLayout';
+import { useViewerEntrance } from '../../ui/useViewerEntrance';
+import { VIEWER_LIGHT_BUTTON_CLASS } from '../../ui/viewerStyle';
+import { pdfViewerSubtitle, doubleTapZoomAllowed, listOffsetAfterZoom, nextZoom, pageAtOffset, pinchScaleBounds, sidewaysCenterAfterZoom, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_DOUBLE_TAP_MAX_DISTANCE, PDF_PAGE_GAP, PDF_SIDE_MARGIN, PDF_ZOOM_STEPS, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel } from './pdfLayout';
 import { PDF_FAILURE_TEXT, type ChatPdf } from './pdfSource';
 import { PdfPageView } from './PdfPageView';
 import { usePdfDocument } from './usePdfDocument';
@@ -52,6 +54,10 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
   const renderWidth = pageRenderWidth(width, PixelRatio.get());
   const offsets = useMemo(() => pageOffsets(pages, width), [pages, width]);
   const indexes = useMemo(() => pages.map((_, index) => index), [pages]);
+  const subtitle = pdfViewerSubtitle(document.status === 'ready' ? { status: 'ready', pages: pages.length } : document);
+  const entrance = useViewerEntrance(Boolean(pdf));
+  const atMinZoom = zoom === PDF_ZOOM_STEPS[0];
+  const atMaxZoom = zoom === PDF_ZOOM_STEPS[PDF_ZOOM_STEPS.length - 1];
 
   const pinch = usePdfPinch({ zoom, width: screen.width, height: listHeight, onPinchEnd: (scale, anchor) => applyZoom(zoomAfterPinch(zoom, scale), anchor), onDoubleTap: (anchor) => {
     if (doubleTapZoomAllowed(lastScrollAt.current, Date.now())) applyZoom(zoomAfterDoubleTap(zoom), anchor);
@@ -111,26 +117,30 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
   const getItemLayout = useCallback((_: ArrayLike<number> | null | undefined, index: number) => ({ length: pageDisplayHeight(pages[index] ?? { width: 1, height: 1 }, width) + PDF_PAGE_GAP, offset: (offsets[index] ?? PDF_PAGE_GAP) - PDF_PAGE_GAP, index }), [offsets, pages, width]);
 
   return (
-    <Modal visible={Boolean(pdf)} animationType="slide" onRequestClose={close}>
+    <Modal visible={Boolean(pdf)} animationType="none" onRequestClose={close}>
       {/* Its own root: if the modal falls back to a native window, the app's root does not reach it (nested, it is a plain view). */}
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <View testID="visor-pdf" className="flex-1 bg-background">
-          <View className="flex-row items-center gap-1 border-b border-outline/10 bg-surface px-1" style={{ paddingTop: margins.cabecera }}>
-            <Pressable testID="btn-cerrar-pdf" accessibilityLabel="Volver al chat" onPress={close} className="h-12 w-12 items-center justify-center">
+        {/* One UI (José 15/12, prototype `.pdfv`): grows from 94 % as it fades in, once. */}
+        <Animated.View testID="visor-pdf" className="flex-1 bg-fondo-chat" style={entrance}>
+          <View className="flex-row items-center gap-1.5 border-b border-outline/15 bg-background px-2 pb-2.5" style={{ paddingTop: margins.cabecera + 4 }}>
+            <Pressable testID="btn-cerrar-pdf" accessibilityLabel="Volver al chat" onPress={close} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
               <ArrowLeft size={22} color={colors['on-surface']} />
             </Pressable>
-            <View className="flex-1">
-              <Text testID="pdf-nombre" numberOfLines={1} className="text-[16px] font-semibold text-on-surface">{pdf?.name ?? ''}</Text>
-              {pages.length > 0 ? <Text className="text-[12px] text-on-surface-variant">{pages.length === 1 ? '1 página' : `${pages.length} páginas`}</Text> : null}
+            <View className="min-w-0 flex-1">
+              <Text testID="pdf-nombre" numberOfLines={1} ellipsizeMode="tail" className="text-[15px] font-bold text-on-surface">{pdf?.name ?? ''}</Text>
+              {subtitle ? <Text testID="pdf-subtitulo" numberOfLines={1} className="text-[12px] text-on-surface-variant">{subtitle}</Text> : null}
             </View>
-            <Pressable testID="btn-pdf-reducir" accessibilityLabel="Reducir" disabled={zoom === PDF_ZOOM_STEPS[0]} onPress={() => changeZoom(-1)} className={`h-12 w-10 items-center justify-center ${zoom === PDF_ZOOM_STEPS[0] ? 'opacity-40' : ''}`}>
-              <ZoomOut size={20} color={colors['on-surface']} />
-            </Pressable>
-            <Text testID="pdf-zoom" className="w-12 text-center text-[13px] font-medium text-on-surface">{zoomLabel(zoom)}</Text>
-            <Pressable testID="btn-pdf-ampliar" accessibilityLabel="Ampliar" disabled={zoom === PDF_ZOOM_STEPS[PDF_ZOOM_STEPS.length - 1]} onPress={() => changeZoom(1)} className="h-12 w-10 items-center justify-center">
-              <ZoomIn size={20} color={colors['on-surface']} />
-            </Pressable>
-            <Pressable testID="btn-pdf-otra-app" accessibilityLabel="Abrir con otra app" onPress={() => void openOutside()} className="h-12 w-12 items-center justify-center">
+            {/* Prototype `.zoom`: «− 100 % +» in one pill. */}
+            <View className="flex-row items-center rounded-full bg-surface px-1">
+              <Pressable testID="btn-pdf-reducir" accessibilityLabel="Reducir" disabled={atMinZoom} onPress={() => changeZoom(-1)} hitSlop={4} className={`h-8 w-8 items-center justify-center rounded-full active:scale-90 ${atMinZoom ? 'opacity-40' : ''}`}>
+                <Minus size={18} color={colors['on-surface']} />
+              </Pressable>
+              <Text testID="pdf-zoom" className="min-w-[42px] text-center text-[12px] font-bold text-on-surface">{zoomLabel(zoom)}</Text>
+              <Pressable testID="btn-pdf-ampliar" accessibilityLabel="Ampliar" disabled={atMaxZoom} onPress={() => changeZoom(1)} hitSlop={4} className={`h-8 w-8 items-center justify-center rounded-full active:scale-90 ${atMaxZoom ? 'opacity-40' : ''}`}>
+                <Plus size={18} color={colors['on-surface']} />
+              </Pressable>
+            </View>
+            <Pressable testID="btn-pdf-otra-app" accessibilityLabel="Abrir con otra app" onPress={() => void openOutside()} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
               <ExternalLink size={20} color={colors['on-surface']} />
             </Pressable>
           </View>
@@ -185,15 +195,16 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
                 </View>
               </GestureDetector>
               {pages.length > 1 ? (
-                <View pointerEvents="box-none" className="absolute inset-x-0 bottom-4 items-center">
-                  <View className="flex-row items-center rounded-full bg-black/75 px-1">
-                    <Pressable testID="btn-pdf-anterior" accessibilityLabel="Página anterior" onPress={() => goTo(page - 1)} className="h-11 w-11 items-center justify-center">
+                // Prototype `.pill-pg`: dark glass, «‹ 1 / 3 ›», floating over the pages.
+                <View pointerEvents="box-none" className="absolute inset-x-0 bottom-5 items-center">
+                  <View className="flex-row items-center gap-1.5 rounded-full bg-black/80 px-1.5 py-1">
+                    <Pressable testID="btn-pdf-anterior" accessibilityLabel="Página anterior" onPress={() => goTo(page - 1)} hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full active:scale-90 active:bg-white/10">
                       <ChevronLeft size={20} color="white" />
                     </Pressable>
-                    <Text testID="pdf-contador" accessibilityLabel={pageCounterLabel(page, pages.length)} className="min-w-[56px] text-center text-[14px] font-semibold text-white">
+                    <Text testID="pdf-contador" accessibilityLabel={pageCounterLabel(page, pages.length)} className="min-w-[48px] text-center text-[14px] font-bold text-white">
                       {page + 1} / {pages.length}
                     </Text>
-                    <Pressable testID="btn-pdf-siguiente" accessibilityLabel="Página siguiente" onPress={() => goTo(page + 1)} className="h-11 w-11 items-center justify-center">
+                    <Pressable testID="btn-pdf-siguiente" accessibilityLabel="Página siguiente" onPress={() => goTo(page + 1)} hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full active:scale-90 active:bg-white/10">
                       <ChevronRight size={20} color="white" />
                     </Pressable>
                   </View>
@@ -202,33 +213,38 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
             </View>
           ) : document.status === 'failed' ? (
             <View testID="pdf-error" className="flex-1 items-center justify-center px-8">
-              <View className="h-16 w-16 items-center justify-center rounded-2xl bg-surface">
+              <View className="h-16 w-16 items-center justify-center rounded-[20px] bg-surface">
                 <FileText size={30} color={colors['on-surface-variant']} />
               </View>
               <Text className="mt-4 text-center text-[15px] text-on-surface">{PDF_FAILURE_TEXT[document.failure]}</Text>
               <View className="mt-6 flex-row gap-3">
                 {document.failure === 'download' || document.failure === 'generating' ? (
-                  <Pressable testID="btn-pdf-reintentar" onPress={() => setAttempt((count) => count + 1)} className="min-h-[48px] items-center justify-center rounded-full border border-primary px-6">
+                  <Pressable testID="btn-pdf-reintentar" onPress={() => setAttempt((count) => count + 1)} className="min-h-[48px] items-center justify-center rounded-full border border-primary px-6 active:scale-95">
                     <Text className="text-sm font-semibold text-primary">Reintentar</Text>
                   </Pressable>
                 ) : null}
-                <Pressable testID="btn-pdf-abrir-afuera" onPress={() => void openOutside()} className="min-h-[48px] items-center justify-center rounded-full bg-primary px-6">
+                <Pressable testID="btn-pdf-abrir-afuera" onPress={() => void openOutside()} className="min-h-[48px] items-center justify-center rounded-full bg-primary px-6 active:scale-95">
                   <Text className="text-sm font-semibold text-on-primary">Abrir con otra app</Text>
                 </Pressable>
               </View>
             </View>
           ) : (
             <View testID="pdf-cargando" className="flex-1 items-center px-3 pt-3">
-              <View style={{ width: pageDisplayWidth(screen.width, 1), height: pageDisplayWidth(screen.width, 1) * 1.3 }} className="items-center justify-center rounded-md bg-surface">
-                <Text className="text-[13px] text-on-surface-variant">{document.status === 'ready' ? 'El PDF no tiene páginas.' : 'Abriendo el PDF…'}</Text>
-              </View>
+              {document.status === 'ready' ? (
+                <View style={{ width: pageDisplayWidth(screen.width, 1), height: pageDisplayWidth(screen.width, 1) * 1.3 }} className="items-center justify-center rounded-md bg-surface">
+                  <Text className="text-[13px] text-on-surface-variant">El PDF no tiene páginas.</Text>
+                </View>
+              ) : (
+                <PageSkeleton width={pageDisplayWidth(screen.width, 1)} spinner={colors.primary} />
+              )}
             </View>
           )}
 
           {props.others.length > 1 ? (
-            <View className="border-t border-outline/10 bg-surface pt-2" style={{ paddingBottom: margins.pie }}>
-              <Text className="px-4 text-[11px] font-semibold uppercase tracking-[1.5px] text-on-surface-variant">Compartido en el chat</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8, gap: 8 }}>
+            // Prototype `.shared`: «Compartido en el chat» with the chat's PDFs as pills, the open one ringed.
+            <View className="border-t border-outline/15 bg-background pt-2.5" style={{ paddingBottom: margins.pie + 10 }}>
+              <Text className="px-3.5 text-[12px] font-bold text-on-surface-variant">Compartido en el chat</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 8, gap: 8 }}>
                 {props.others.map((other) => {
                   const active = other.seq === pdf?.seq;
                   return (
@@ -241,19 +257,41 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
                         setPage(0);
                         props.onPick(other.seq);
                       }}
-                      className={`w-[112px] items-center rounded-xl border px-2 py-2 ${active ? 'border-primary bg-primary/10' : 'border-outline/15 bg-background'}`}
+                      accessibilityState={{ selected: active }}
+                      className={`max-w-[200px] flex-row items-center gap-1.5 rounded-[12px] border-2 bg-surface py-1 pl-1 pr-2.5 active:scale-95 ${active ? 'border-primary' : 'border-transparent'}`}
                     >
-                      <FileText size={22} color={active ? colors.primary : colors['on-surface-variant']} />
-                      <Text numberOfLines={1} className={`mt-1 text-[12px] ${active ? 'font-semibold text-primary' : 'text-on-surface'}`}>{other.name}</Text>
+                      <View className="h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-error">
+                        <Text className="text-[8px] font-extrabold text-on-primary">PDF</Text>
+                      </View>
+                      <Text numberOfLines={1} className="shrink text-[12px] font-bold text-on-surface">{other.name}</Text>
                     </Pressable>
                   );
                 })}
               </ScrollView>
             </View>
           ) : null}
-        </View>
+        </Animated.View>
       </GestureHandlerRootView>
     </Modal>
+  );
+}
+
+/**
+ * Prototype `.pg.sk`: a blank page with grey lines while Portal answers 202
+ * and the download retries. The lines stand still (no endless loop on the
+ * phone); the native spinner in primary says it is working.
+ */
+const SKELETON_LINES = [40, 100, 100, 92, 100, 86, 100, 100, 74, 100, 60];
+function PageSkeleton(props: { width: number; spinner: string }) {
+  return (
+    <View testID="pdf-esqueleto" style={{ width: props.width, maxWidth: 520, aspectRatio: 1 / 1.3, elevation: 3, shadowColor: 'black', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 2 } }} className="rounded-md bg-white p-[18px]">
+      {SKELETON_LINES.map((width, index) => (
+        <View key={index} className="my-[9px] h-[7px] rounded bg-outline/15" style={{ width: `${width}%` }} />
+      ))}
+      <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+        <ActivityIndicator size="large" color={props.spinner} />
+      </View>
+    </View>
   );
 }
 

@@ -24,11 +24,11 @@ export function MiniVideoPlayer() {
       <div className="flex items-center gap-1 px-3 py-1.5 text-white">
         <p className="min-w-0 flex-1 truncate text-[13px]">{video.title}</p>
         {canFloatOutside() ? (
-          <button type="button" data-testid="btn-flotar-video" aria-label="Flotar fuera de la pestaña" title="Flotar fuera de la pestaña" onClick={floatOutside} className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10">
+          <button type="button" data-testid="btn-flotar-video" aria-label="Flotar fuera de la pestaña" title="Flotar fuera de la pestaña" onClick={floatOutside} className="grid h-9 w-9 place-items-center rounded-full transition-transform hover:bg-white/10 active:scale-90">
             <PictureInPicture2 size={18} />
           </button>
         ) : null}
-        <button type="button" data-testid="btn-cerrar-mini-reproductor" aria-label="Cerrar el mini reproductor" onClick={closeMiniPlayer} className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10">
+        <button type="button" data-testid="btn-cerrar-mini-reproductor" aria-label="Cerrar el mini reproductor" onClick={closeMiniPlayer} className="grid h-9 w-9 place-items-center rounded-full transition-transform hover:bg-white/10 active:scale-90">
           <X size={18} />
         </button>
       </div>

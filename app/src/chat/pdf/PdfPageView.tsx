@@ -3,6 +3,9 @@ import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { pdfPages } from '../../../modules/pdf-pages/src';
 
+/** Prototype `.pg`: `0 2px 12px rgba(0,0,0,.12)`. */
+const PAGE_SHADOW = { elevation: 3, shadowColor: 'black', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 2 } } as const;
+
 /**
  * One page of the PDF viewer (pending 7): a white sheet of the page's size
  * that asks the native renderer for its image only while the list keeps it
@@ -28,7 +31,8 @@ export const PdfPageView = memo(function PdfPageView(props: { documentId: string
   }, [documentId, index, renderWidth, attempt]);
 
   return (
-    <View testID={`pdf-pagina-${index + 1}`} style={{ width: props.width, height: props.height }} className="overflow-hidden rounded-md bg-white">
+    // One UI (José 15/12, prototype `.pg`): a white sheet with a soft shadow over the chat's background.
+    <View testID={`pdf-pagina-${index + 1}`} style={{ width: props.width, height: props.height, ...PAGE_SHADOW }} className="overflow-hidden rounded-md bg-white">
       {uri ? <Image source={{ uri }} recyclingKey={uri} contentFit="contain" transition={120} style={{ width: props.width, height: props.height }} /> : null}
       {!uri && !failed ? (
         <View className="absolute inset-0 items-center justify-center">

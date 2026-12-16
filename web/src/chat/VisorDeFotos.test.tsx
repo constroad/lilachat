@@ -36,4 +36,26 @@ describe('VisorDeFotos', () => {
     render(<PhotoViewer fotos={[photo('video/mp4')]} indice={0} onCambiar={vi.fn()} onCerrar={vi.fn()} />);
     expect(screen.queryByTestId('visor-reenviar')).toBeNull();
   });
+  it('One UI (José 15/12): «2 de 3» under the date, the strip rings the one in sight and a thumbnail jumps to it', () => {
+    // Arrange
+    const onCambiar = vi.fn();
+    const fotos = [7, 8, 9].map((seq) => ({ ...photo('image/jpeg'), seq, clientKey: `k${seq}` }) as MensajeEnPantalla);
+    render(<PhotoViewer fotos={fotos} indice={1} onCambiar={onCambiar} onCerrar={vi.fn()} />);
+    // Act
+    fireEvent.click(screen.getByTestId('visor-tira-9'));
+    // Assert
+    expect(screen.getByTestId('visor-posicion')).toHaveTextContent('2 de 3');
+    expect(screen.getByTestId('visor-tira-8')).toHaveAttribute('aria-current', 'true');
+    expect(onCambiar).toHaveBeenCalledWith(2);
+  });
+
+  it('a lone photo has no strip; a video brings the One UI controls instead of the browser\'s', () => {
+    // Arrange / Act
+    render(<PhotoViewer fotos={[photo('video/mp4')]} indice={0} onCambiar={vi.fn()} onCerrar={vi.fn()} />);
+    // Assert
+    expect(screen.queryByTestId('visor-tira')).toBeNull();
+    expect(screen.getByTestId('visor-video')).not.toHaveAttribute('controls');
+    expect(screen.getByTestId('visor-video-velocidad')).toHaveTextContent('1×');
+    expect(screen.getByTestId('visor-posicion')).toHaveTextContent('Video');
+  });
 });

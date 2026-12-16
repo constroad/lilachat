@@ -7,6 +7,9 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { uploadedVideoSource } from './uploadedVideoSource';
 import { FlatList, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Download, FileText, Forward, Play, Share2, Sticker, Trash2, X } from 'lucide-react-native';
+import { ViewerVideoControls } from './ViewerVideoControls';
+import { viewerHint, viewerSubtitle } from './viewerChrome';
+import { BOTTOM_SCRIM, THUMB_SIZE, TOP_SCRIM, VIEWER_BUTTON_CLASS } from '../ui/viewerStyle';
 import { useMargenes } from '../ui/useMargenes';
 import { nombreLimpio } from './archivoDescargado';
 import { copiaLocalDe } from './colaDeArchivos';
@@ -101,7 +104,8 @@ const esArchivoSuelto = (mime?: string): boolean => {
  * plays at once): half a second of buffer instead of the two Android waits
  * for, and meanwhile the cover with a spinner, not a black screen.
  */
-function Reproductor({ url, poster, author }: { url: string; poster?: string; author?: string }) {
+function Reproductor({ url, poster, author, chrome, bottom, onTap }: { url: string; poster?: string; author?: string; chrome: boolean; bottom: number; onTap: () => void }) {
+  const view = useRef<VideoView>(null);
   const player = useVideoPlayer(uploadedVideoSource({ url, poster, chatTitle: author }), (reproductor) => {
     reproductor.loop = false;
     // Pending 74: it keeps playing with the screen off or in another app, with its control in the notification; closing the viewer stops it.
@@ -116,18 +120,26 @@ function Reproductor({ url, poster, author }: { url: string; poster?: string; au
   return (
     <View style={{ flex: 1 }}>
     {loading && poster ? <Image source={{ uri: poster }} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} contentFit="contain" /> : null}
-    {loading ? <View pointerEvents="none" className="absolute inset-0 items-center justify-center"><ActivityIndicator size="large" color="#ffffff" /></View> : null}
     <VideoView
+      ref={view}
       testID="visor-video"
       style={{ flex: 1 }}
       player={player}
-      nativeControls
+      // The One UI controls (José 15/12) draw over it: `ViewerVideoControls`.
+      nativeControls={false}
       fullscreenOptions={{ enable: true }}
       // Sin esto, salir del visor con el video andando deja el audio sonando
       // por detrás de la conversación.
       allowsPictureInPicture={false}
       contentFit="contain"
     />
+    {loading ? (
+      <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+        <ActivityIndicator size="large" color="white" />
+      </View>
+    ) : (
+      <ViewerVideoControls player={player} view={view} shown={chrome} bottom={bottom} onTap={onTap} />
+    )}
     </View>
   );
 }
@@ -204,6 +216,8 @@ function ViewerBody({
   const height = screenHeight - margins.pie;
   const [zoomed, setZoomed] = useState(false);
   const [barsShown, setBarsShown] = useState(true);
+  /** How tall the foot (strip, hint, notice) stands over the pages: a video's controls sit above it. */
+  const [footHeight, setFootHeight] = useState(0);
   const photos = otras && otras.length > 0 ? otras : [foto];
   const index = indiceDeFoto(photos, foto.seq);
   const { pager, onPageChange } = usePagerSync(index, onCambiar);
@@ -214,6 +228,9 @@ function ViewerBody({
   closeRef.current = close;
   useEffect(() => () => void (closeRef.current = null), [closeRef]);
 
+  const inFlight = transition.flight !== null;
+  const bars = barsShown && !inFlight;
+  const overFoot = Math.max(0, footHeight - margins.pie);
   const renderPage = useCallback(
     ({ item, index: at }: { item: FotoDelVisor; index: number }) => (
       <Pagina
@@ -226,16 +243,16 @@ function ViewerBody({
         onToque={() => setBarsShown((shown) => !shown)}
         onAbrirArchivo={onAbrirArchivo}
         drag={at === index ? drag : undefined}
+        barras={bars}
+        sobreElPie={overFoot}
       />
     ),
-    [index, width, height, close, onAbrirArchivo, drag]
+    [index, width, height, close, onAbrirArchivo, drag, bars, overFoot]
   );
 
-  const inFlight = transition.flight !== null;
-  const bars = barsShown && !inFlight;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <Animated.View pointerEvents="none" style={[FILL, { backgroundColor: '#000000' }, transition.backdropStyle]} />
+      <Animated.View pointerEvents="none" className="bg-black" style={[FILL, transition.backdropStyle]} />
       <Animated.View style={[{ flex: 1 }, transition.fadeStyle]}>
         {/* While the copy flies the real pager waits underneath, already loading the full photo. */}
         <View style={{ flex: 1, opacity: inFlight ? 0 : 1 }}>
@@ -254,12 +271,23 @@ function ViewerBody({
             getItemLayout={(_, at) => ({ length: width, offset: width * at, index: at })}
             onViewableItemsChanged={onPageChange}
             viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
-            extraData={index}
+            // The page in sight, and whether a video shows its controls (and above what): all redraw the pages.
+            extraData={`${index}:${bars}:${overFoot}`}
           />
           {bars ? (
-            <ViewerHeader photo={foto} position={photos.length > 1 ? `${index + 1} de ${photos.length} · ` : ''} top={margins.cabecera} onClose={close} actions={{ onMakeSticker, onDescargar, onCompartir, onReenviar, onEliminar }} />
+            <ViewerHeader photo={foto} subtitle={viewerSubtitle({ index, total: photos.length, when: foto.cuando, video: esVideo(foto.mime) })} top={margins.cabecera} onClose={close} actions={{ onMakeSticker, onDescargar, onCompartir, onReenviar, onEliminar }} />
           ) : null}
-          <ViewerFooter photo={foto} photos={bars ? photos : []} bottom={margins.pie} notice={aviso} action={action} extra={footer} onPick={onCambiar} />
+          <ViewerFooter
+            photo={foto}
+            photos={bars ? photos : []}
+            hint={bars ? viewerHint({ photo: !esVideo(foto.mime) && !esArchivoSuelto(foto.mime), total: photos.length }) : null}
+            bottom={margins.pie}
+            notice={aviso}
+            action={action}
+            extra={footer}
+            onPick={onCambiar}
+            onHeight={setFootHeight}
+          />
         </View>
       </Animated.View>
       {transition.flight ? <FlyingPhoto flight={transition.flight} progress={transition.progress} /> : null}
@@ -292,49 +320,58 @@ function usePagerSync(index: number, onPick: ((photo: FotoDelVisor) => void) | u
 
 type HeaderActions = Pick<VisorProps, 'onMakeSticker' | 'onDescargar' | 'onCompartir' | 'onReenviar' | 'onEliminar'>;
 
-/** Floating header. Close never shrinks and is 44 px: a viewer with no visible way out leaves only the hardware button. */
-function ViewerHeader(props: { photo: FotoDelVisor; position: string; top: number; onClose: () => void; actions: HeaderActions }) {
+/** Close and the actions reach 44 px with their slop: a viewer with no visible way out leaves only the hardware button. */
+const HIT_SLOP = 4;
+
+/**
+ * Floating header, One UI (José 15/12, prototype `.vtop`): black fading to
+ * clear, round 40 buttons, the author in 15 bold and «2 de 5 · hoy 7:52» under it.
+ */
+function ViewerHeader(props: { photo: FotoDelVisor; subtitle: string; top: number; onClose: () => void; actions: HeaderActions }) {
   const { photo, actions } = props;
   return (
-    <Animated.View entering={FadeIn.duration(BARS_FADE_MS)} exiting={FadeOut.duration(BARS_FADE_MS)} style={{ paddingTop: props.top, backgroundColor: 'rgba(0,0,0,0.45)' }} className="absolute left-0 right-0 top-0 flex-row items-center gap-2 px-2 pb-2">
-      <Pressable testID="btn-cerrar-visor" accessibilityLabel="Cerrar la imagen" onPress={props.onClose} className="h-11 w-11 shrink-0 items-center justify-center">
-        <X size={24} color="#ffffff" />
+    <Animated.View entering={FadeIn.duration(BARS_FADE_MS)} exiting={FadeOut.duration(BARS_FADE_MS)} style={{ paddingTop: props.top + 4, experimental_backgroundImage: TOP_SCRIM }} className="absolute left-0 right-0 top-0 flex-row items-center gap-1.5 px-2 pb-2.5">
+      <Pressable testID="btn-cerrar-visor" accessibilityLabel="Cerrar la imagen" onPress={props.onClose} hitSlop={HIT_SLOP} className={VIEWER_BUTTON_CLASS}>
+        <X size={24} color="white" />
       </Pressable>
       <View className="min-w-0 flex-1">
-        <Text numberOfLines={1} style={{ color: '#ffffff' }} className="text-base font-semibold" testID="visor-autor">
+        <Text numberOfLines={1} className="text-[15px] font-bold text-white" testID="visor-autor">
           {photo.autor}
         </Text>
-        <Text style={{ color: '#c9c9c9' }} className="text-[11px]">
-          {props.position}
-          {photo.cuando}
+        <Text numberOfLines={1} className="text-[12px] text-white/75" testID="visor-subtitulo">
+          {props.subtitle}
         </Text>
       </View>
-      {actions.onMakeSticker && photo.mime === 'image/gif' ? <HeaderButton testID="btn-gif-a-sticker" label="Convertir en sticker animado" onPress={() => actions.onMakeSticker?.(photo)} icon={<Sticker size={21} color="#ffffff" />} /> : null}
-      {actions.onDescargar ? <HeaderButton testID="btn-descargar-foto" label="Descargar" onPress={() => actions.onDescargar?.(photo)} icon={<Download size={21} color="#ffffff" />} /> : null}
-      {actions.onCompartir ? <HeaderButton testID="btn-compartir-foto" label="Compartir" onPress={() => actions.onCompartir?.(photo)} icon={<Share2 size={20} color="#ffffff" />} /> : null}
-      {actions.onReenviar ? <HeaderButton testID="btn-reenviar-foto" label="Reenviar" onPress={() => actions.onReenviar?.(photo)} icon={<Forward size={21} color="#ffffff" />} /> : null}
+      {actions.onMakeSticker && photo.mime === 'image/gif' ? <HeaderButton testID="btn-gif-a-sticker" label="Convertir en sticker animado" onPress={() => actions.onMakeSticker?.(photo)} icon={<Sticker size={21} color="white" />} /> : null}
+      {actions.onDescargar ? <HeaderButton testID="btn-descargar-foto" label="Descargar" onPress={() => actions.onDescargar?.(photo)} icon={<Download size={21} color="white" />} /> : null}
+      {actions.onCompartir ? <HeaderButton testID="btn-compartir-foto" label="Compartir" onPress={() => actions.onCompartir?.(photo)} icon={<Share2 size={20} color="white" />} /> : null}
+      {actions.onReenviar ? <HeaderButton testID="btn-reenviar-foto" label="Reenviar" onPress={() => actions.onReenviar?.(photo)} icon={<Forward size={21} color="white" />} /> : null}
       {/* Delete ONLY when it is mine: the server refuses to delete someone else's. */}
-      {photo.mia && actions.onEliminar ? <HeaderButton testID="btn-eliminar-foto" label="Eliminar" onPress={() => actions.onEliminar?.(photo)} icon={<Trash2 size={20} color="#ff6b6b" />} /> : null}
+      {photo.mia && actions.onEliminar ? <HeaderButton testID="btn-eliminar-foto" label="Eliminar" onPress={() => actions.onEliminar?.(photo)} icon={<Trash2 size={20} color="white" />} /> : null}
     </Animated.View>
   );
 }
 
 function HeaderButton(props: { testID: string; label: string; onPress: () => void; icon: ReactNode }) {
   return (
-    <Pressable testID={props.testID} accessibilityLabel={props.label} onPress={props.onPress} className="h-11 w-11 shrink-0 items-center justify-center">
+    <Pressable testID={props.testID} accessibilityLabel={props.label} onPress={props.onPress} hitSlop={HIT_SLOP} className={VIEWER_BUTTON_CLASS}>
       {props.icon}
     </Pressable>
   );
 }
 
-/** The notice, the form's option and «shared in the chat» (jump between photos without closing). `photos` empty = no strip. */
-function ViewerFooter(props: { photo: FotoDelVisor; photos: FotoDelVisor[]; bottom: number; notice?: string; action?: VisorProps['action']; extra?: ReactNode; onPick?: (photo: FotoDelVisor) => void }) {
+/**
+ * The notice, the form's option, the strip (jump between photos without
+ * closing) and the gesture hint (One UI `.vthumbs` `.vhint`). `photos` empty = no strip.
+ */
+function ViewerFooter(props: { photo: FotoDelVisor; photos: FotoDelVisor[]; hint: string | null; bottom: number; notice?: string; action?: VisorProps['action']; extra?: ReactNode; onPick?: (photo: FotoDelVisor) => void; onHeight: (height: number) => void }) {
   const { photo, action } = props;
+  const strip = props.photos.length > 1;
   return (
-    <View className="absolute bottom-0 left-0 right-0" style={{ paddingBottom: props.bottom }}>
+    <View pointerEvents="box-none" className="absolute bottom-0 left-0 right-0" style={{ paddingBottom: props.bottom }} onLayout={(event) => props.onHeight(event.nativeEvent.layout.height)}>
       {props.notice ? (
         <View className="items-center px-4 pb-2">
-          <Text testID="aviso-visor" style={{ color: '#ffffff' }} className="rounded-full bg-black/70 px-4 py-2 text-sm">
+          <Text testID="aviso-visor" className="rounded-full bg-black/70 px-4 py-2 text-sm text-white">
             {props.notice}
           </Text>
         </View>
@@ -342,29 +379,45 @@ function ViewerFooter(props: { photo: FotoDelVisor; photos: FotoDelVisor[]; bott
       {props.extra}
       {action ? (
         <View className="items-center px-4 pb-3">
-          <Pressable testID="visor-accion" onPress={action.onPress} className="h-12 items-center justify-center rounded-full bg-white px-6">
-            <Text style={{ color: '#000000' }} className="text-[15px] font-semibold">{action.label}</Text>
+          <Pressable testID="visor-accion" onPress={action.onPress} className="h-12 items-center justify-center rounded-full bg-white px-6 active:scale-95">
+            <Text className="text-[15px] font-semibold text-black">{action.label}</Text>
           </Pressable>
         </View>
       ) : null}
-      {props.photos.length > 1 ? (
-        <Animated.View entering={FadeIn.duration(BARS_FADE_MS)} exiting={FadeOut.duration(BARS_FADE_MS)} style={{ backgroundColor: 'rgba(0,0,0,0.45)' }} className="pt-2">
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-3 pb-2">
-            {props.photos.map((other) => (
-              <Pressable key={other.seq} testID={`visor-tira-${other.seq}`} onPress={() => props.onPick?.(other)} className="mr-2 overflow-hidden rounded" style={{ opacity: other.seq === photo.seq ? 1 : 0.5 }}>
-                {other.miniatura ? (
-                  <Image source={{ uri: other.miniatura }} style={{ width: 52, height: 52 }} contentFit="cover" recyclingKey={String(other.seq)} />
-                ) : (
-                  <View style={{ width: 52, height: 52 }} className="items-center justify-center bg-white/10">
-                    <FileText size={20} color="#ffffff" />
-                  </View>
-                )}
-              </Pressable>
-            ))}
-          </ScrollView>
+      {strip || props.hint ? (
+        <Animated.View entering={FadeIn.duration(BARS_FADE_MS)} exiting={FadeOut.duration(BARS_FADE_MS)} style={{ experimental_backgroundImage: BOTTOM_SCRIM }} className="pt-4">
+          {strip ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 10 }}>
+              {props.photos.map((other) => (
+                <Thumb key={other.seq} photo={other} current={other.seq === photo.seq} onPress={() => props.onPick?.(other)} />
+              ))}
+            </ScrollView>
+          ) : null}
+          {props.hint ? (
+            <Text testID="visor-pista" className="px-5 pb-3 text-center text-[11px] text-white opacity-[0.55]">
+              {props.hint}
+            </Text>
+          ) : null}
         </Animated.View>
       ) : null}
     </View>
+  );
+}
+
+/** Prototype `.vthumbs span`: 44 × 44, radius 12; the one in sight bright with a white ring, the rest at .55. */
+function Thumb(props: { photo: FotoDelVisor; current: boolean; onPress: () => void }) {
+  const { photo } = props;
+  return (
+    <Pressable testID={`visor-tira-${photo.seq}`} accessibilityState={{ selected: props.current }} onPress={props.onPress} className="overflow-hidden rounded-[12px]" style={{ width: THUMB_SIZE, height: THUMB_SIZE, opacity: props.current ? 1 : 0.55 }}>
+      {photo.miniatura ? (
+        <Image source={{ uri: photo.miniatura }} style={{ width: THUMB_SIZE, height: THUMB_SIZE }} contentFit="cover" recyclingKey={String(photo.seq)} />
+      ) : (
+        <View style={{ width: THUMB_SIZE, height: THUMB_SIZE }} className="items-center justify-center bg-white/10">
+          <FileText size={20} color="white" />
+        </View>
+      )}
+      {props.current ? <View pointerEvents="none" className="absolute inset-0 rounded-[12px] border-2 border-white" /> : null}
+    </Pressable>
   );
 }
 
@@ -380,6 +433,10 @@ function Pagina(props: {
   onAbrirArchivo?: (foto: FotoDelVisor) => void;
   /** The viewer's drag, on the page in sight only: the black behind follows it. */
   drag?: SharedValue<number>;
+  /** The bars are on screen: a video shows its controls with them. */
+  barras: boolean;
+  /** How much of the page's foot the viewer's foot covers: a video's controls go above it. */
+  sobreElPie: number;
 }) {
   const { foto, ancho, alto } = props;
   if (esArchivoSuelto(foto.mime)) {
@@ -388,16 +445,16 @@ function Pagina(props: {
     return (
       <View style={{ width: ancho, height: alto }} className="items-center justify-center px-8">
         <View className="h-20 w-20 items-center justify-center rounded-2xl bg-white/10">
-          <FileText size={36} color="#ffffff" />
+          <FileText size={36} color="white" />
         </View>
-        <Text testID="visor-nombre-archivo" style={{ color: '#ffffff' }} className="mt-4 text-center text-base font-semibold" numberOfLines={3}>
+        <Text testID="visor-nombre-archivo" className="mt-4 text-center text-[15px] font-bold text-white" numberOfLines={3}>
           {foto.nombre ? nombreLimpio(foto.nombre) : 'Archivo'}
         </Text>
-        <Text style={{ color: '#c9c9c9' }} className="mt-1 text-center text-[12px]">
+        <Text className="mt-1 text-center text-[12px] text-white/75">
           Se abre con otra app del teléfono
         </Text>
         {props.onAbrirArchivo ? (
-          <Pressable testID="btn-abrir-archivo" onPress={() => props.onAbrirArchivo?.(foto)} className="mt-6 min-h-[48px] items-center justify-center rounded-xl bg-white px-8">
+          <Pressable testID="btn-abrir-archivo" onPress={() => props.onAbrirArchivo?.(foto)} className="mt-6 min-h-[48px] items-center justify-center rounded-full bg-white px-8 active:scale-95">
             <Text className="text-[15px] font-bold text-black">Abrir</Text>
           </Pressable>
         ) : null}
@@ -410,12 +467,12 @@ function Pagina(props: {
     return (
       <View style={{ width: ancho, height: alto }} className="justify-center">
         {props.activa ? (
-          <Reproductor key={foto.url} url={foto.url} poster={foto.miniatura} author={foto.autor} />
+          <Reproductor key={foto.url} url={foto.url} poster={foto.miniatura} author={foto.autor} chrome={props.barras} bottom={props.sobreElPie} onTap={props.onToque} />
         ) : (
           <View className="flex-1 items-center justify-center">
             {foto.miniatura ? <Image source={{ uri: foto.miniatura }} style={{ position: 'absolute', width: ancho, height: alto }} contentFit="contain" /> : null}
-            <View className="h-16 w-16 items-center justify-center rounded-full bg-black/50">
-              <Play size={28} color="#ffffff" />
+            <View className="h-[72px] w-[72px] items-center justify-center rounded-full bg-white/20">
+              <Play size={36} color="white" fill="white" />
             </View>
           </View>
         )}

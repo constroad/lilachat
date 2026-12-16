@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listOffsetAfterZoom, nextZoom, pinchScaleBounds, sidewaysCenterAfterZoom, pageAtOffset, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_PAGE_GAP, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel, doubleTapZoomAllowed, PDF_SCROLL_SETTLE_MS, PDF_DOUBLE_TAP_MAX_DISTANCE } from './pdfLayout';
+import { listOffsetAfterZoom, pdfViewerSubtitle, nextZoom, pinchScaleBounds, sidewaysCenterAfterZoom, pageAtOffset, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_PAGE_GAP, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel, doubleTapZoomAllowed, PDF_SCROLL_SETTLE_MS, PDF_DOUBLE_TAP_MAX_DISTANCE } from './pdfLayout';
 
 const A4 = { width: 595, height: 842 };
 const LANDSCAPE = { width: 842, height: 595 };
@@ -168,5 +168,25 @@ describe('doubleTapZoomAllowed', () => {
   it('a tap only counts while the finger stays put', () => {
     expect(PDF_DOUBLE_TAP_MAX_DISTANCE).toBeGreaterThan(0);
     expect(PDF_DOUBLE_TAP_MAX_DISTANCE).toBeLessThanOrEqual(20);
+  });
+});
+
+/** José 15/12 (One UI): the bar says what the viewer is doing while Portal answers 202 and the download retries. */
+describe('pdfViewerSubtitle', () => {
+  it('says «Abriendo el PDF…» while it downloads or opens', () => {
+    // Act / Assert
+    expect(pdfViewerSubtitle({ status: 'loading' })).toBe('Abriendo el PDF…');
+  });
+
+  it('counts the pages once it is open', () => {
+    // Act / Assert
+    expect(pdfViewerSubtitle({ status: 'ready', pages: 3 })).toBe('3 páginas');
+    expect(pdfViewerSubtitle({ status: 'ready', pages: 1 })).toBe('1 página');
+  });
+
+  it('says nothing under the name when it failed or has no pages: the body says why', () => {
+    // Act / Assert
+    expect(pdfViewerSubtitle({ status: 'failed' })).toBeNull();
+    expect(pdfViewerSubtitle({ status: 'ready', pages: 0 })).toBeNull();
   });
 });

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { endInteraction } from '../diagnostico/frameMonitor';
 import { copiaLocalDe } from './colaDeArchivos';
 import { photoOriginOf } from './photoOrigin';
+import { VIEWER_IN_EASE, VIEWER_IN_MS, viewerScaleAt } from '../ui/useViewerEntrance';
 import { fittedBox, frameTransform, interpolateRect, openingProgress, type Rect, type Size } from './zoomFromBubble';
 
 /**
@@ -12,7 +13,8 @@ import { fittedBox, frameTransform, interpolateRect, openingProgress, type Rect,
  * fades, and a vertical drag shows the chat behind. A photo with no place in
  * sight (reached by swiping, a video, a file) just fades.
  */
-const OPEN_MS = 250;
+/** The way in is the One UI viewer's (José 15/12, prototype `zin`): 260 ms, fast out, soft on landing. */
+const OPEN_MS = VIEWER_IN_MS;
 const CLOSE_MS = 220;
 /** Decelerating, like a thrown card: fast out of the bubble, soft on landing. */
 const EASE = Easing.bezier(0.2, 0, 0, 1);
@@ -39,9 +41,11 @@ function flightFor(photo: ZoomablePhoto, screen: Size, dragY = 0): Flight | null
  * the flight (a zoomed photo would jump back to its full size first).
  */
 export function useViewerTransition(args: { photo: ZoomablePhoto; screen: Size; onClosed: () => void }) {
+  // Reduced motion: no flight and no fade, the viewer is simply there and simply goes.
+  const reducedMotion = useReducedMotion();
   const progress = useSharedValue(0);
   const drag = useSharedValue(0);
-  const [flight, setFlight] = useState<Flight | null>(() => flightFor(args.photo, args.screen));
+  const [flight, setFlight] = useState<Flight | null>(() => (reducedMotion ? null : flightFor(args.photo, args.screen)));
   const closing = useRef(false);
   const latest = useRef(args);
   latest.current = args;
@@ -51,7 +55,8 @@ export function useViewerTransition(args: { photo: ZoomablePhoto; screen: Size; 
       endInteraction(VIEWER_FRAME_WINDOW);
       if (!closing.current) setFlight(null);
     };
-    progress.value = withTiming(1, { duration: OPEN_MS, easing: EASE }, () => runOnJS(landed)());
+    progress.value = withTiming(1, { duration: reducedMotion ? 0 : OPEN_MS, easing: VIEWER_IN_EASE }, () => runOnJS(landed)());
+    // Only on mount: the way in plays once, when the viewer appears.
   }, [progress]);
 
   const close = useCallback(
@@ -59,15 +64,16 @@ export function useViewerTransition(args: { photo: ZoomablePhoto; screen: Size; 
       if (closing.current) return;
       closing.current = true;
       const { photo, screen, onClosed } = latest.current;
-      setFlight(options?.fade ? null : flightFor(photo, screen, drag.value));
-      progress.value = withTiming(0, { duration: CLOSE_MS, easing: EASE }, () => runOnJS(onClosed)());
+      setFlight(options?.fade || reducedMotion ? null : flightFor(photo, screen, drag.value));
+      progress.value = withTiming(0, { duration: reducedMotion ? 0 : CLOSE_MS, easing: EASE }, () => runOnJS(onClosed)());
     },
-    [progress, drag]
+    [progress, drag, reducedMotion]
   );
 
   const height = args.screen.height;
   const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.value * openingProgress(drag.value, height) }));
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  // With no photo flying (a video, a swiped photo, a file) the viewer grows from 94 % as it fades in (One UI `zin`).
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ scale: viewerScaleAt(progress.value) }] }));
   return { flight, progress, drag, close, backdropStyle, fadeStyle };
 }
 

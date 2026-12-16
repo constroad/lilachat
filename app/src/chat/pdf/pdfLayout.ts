@@ -131,3 +131,13 @@ export function listOffsetAfterZoom(args: { before: readonly number[]; after: re
   const intoPage = Math.max(0, spot - before[index]!) * ratio;
   return Math.max(0, Math.round((after[index] ?? 0) + intoPage - anchorY));
 }
+
+/** What the bar says under the PDF's name while Portal answers 202 and the download retries (José 15/12). */
+export const PDF_OPENING_TEXT = 'Abriendo el PDF…';
+
+/** The line under the name: opening, or «N páginas»; null when the body already says what went wrong. */
+export function pdfViewerSubtitle(state: { status: 'loading' } | { status: 'ready'; pages: number } | { status: 'failed' }): string | null {
+  if (state.status === 'loading') return PDF_OPENING_TEXT;
+  if (state.status === 'failed' || state.pages <= 0) return null;
+  return state.pages === 1 ? '1 página' : `${state.pages} páginas`;
+}

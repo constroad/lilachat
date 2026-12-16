@@ -102,6 +102,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 
 ## 4. Historia reciente
 
+- **15/12** · One UI, lote 2: debajo de una burbuja, el chip de hilo es un enlace en el acento (13 bold, ícono de hilo, cantidad de respuestas y hora de la última), con la píldora «Nuevo» si hay respuestas sin leer. En el formato plano conserva la caja con avatares. Archivos: `app/src/chat/ChipDeHilo.tsx` y `web/src/chat/hilos/ChipDeHilo.tsx`. Con esto el APK deja de igualar el chip al ancho de la burbuja (se borra `bubbleWidths.ts`).
 - **12/12** · APK: abrir un hilo ya no muestra las respuestas del teléfono y salta cuando llegan las del server: espera oculto (tope 1,2 s) y aparece una vez, al final (`threadReveal.ts`).
 - **10/12** · APK y web: José, al corregir el medio de una respuesta en un hilo fallaba, como en el chat el 30/11. Causa: el campo del hilo es propio y no recibió aquel arreglo. El emoji y el ⌫ del panel iban siempre al final. En el APK, la mención y «:hug» partían de un texto guardado aparte que no se actualizaba al abrir un borrador, editar o enviar, y el campo era controlado por una pantalla que se redibuja con cada tecla.
 - **16/10:** deslizar para responder en el hilo nativo (FL2b).

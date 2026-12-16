@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { colorDeAutor, dondeVaLaHora, mostrarAutor, radiosDeBurbuja, CANTIDAD_DE_COLORES_DE_AUTOR } from './burbuja';
 
 /**
- * One UI (José 15/12, prototipo `out_o9/v5`): radio 20, las consecutivas del mismo
- * autor se agrupan con esquinas internas de 6 y solo la ÚLTIMA lleva la cola (6).
+ * One UI (José 15/12, prototype `out_o9/v5`): radius 20, a run of the same author
+ * groups with inner corners of 6 and only the LAST one carries the tail (6).
  */
 describe('radiosDeBurbuja', () => {
   it('suelta (sin vecinos del mismo autor): redonda con la cola abajo del lado del autor', () => {

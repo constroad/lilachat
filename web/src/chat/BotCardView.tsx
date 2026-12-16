@@ -54,24 +54,40 @@ function VisitKicker({ kicker }: { kicker: string }) {
   );
 }
 
+function CardHeadRow({ card, visit }: { card: BotCard; visit: boolean }) {
+  return (
+    <div data-testid="tarjeta-cabecera" className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {visit ? <VisitKicker kicker={card.kicker ?? ''} /> : <p className="min-w-0 flex-auto break-words text-[11px] font-extrabold uppercase tracking-[0.04em] text-on-surface-variant">{card.kicker}</p>}
+      {card.updatedAt && !visit ? <span data-testid="tarjeta-actualizada" className="shrink-0 text-[11px] text-on-surface-variant">Actualizado {formatClock(card.updatedAt)}</span> : null}
+      {card.status ? <span data-testid="tarjeta-estado" className={`max-w-[60%] uppercase ${visit ? `rounded-md border px-2 py-0.5 text-[10px] font-bold ${TONE.neutral}` : `rounded-full px-2 py-0.5 text-[11px] font-extrabold ${STATUS_PILL[card.status.tone]}`}`}>{card.status.label}</span> : null}
+    </div>
+  );
+}
+
+function CardTitle({ card, visit, head, onOpen }: { card: BotCard; visit: boolean; head: boolean; onOpen: OpenAddress }) {
+  const { url } = card;
+  if (!url) return <p className={`break-words ${visit ? 'text-[18px] font-bold leading-6' : `text-[16px] font-extrabold leading-[21px] ${head ? '!mt-1' : ''}`}`}>{card.title}</p>;
+  const openHere = (event: { preventDefault: () => void }) => {
+    if (!viewableLinkOf({ label: card.title, url })) return;
+    event.preventDefault();
+    onOpen({ label: card.title, url });
+  };
+  return <a data-testid="tarjeta-titulo" href={url} target="_blank" rel="noopener noreferrer" onClick={openHere} className={`block break-words text-[16px] font-extrabold leading-[21px] hover:underline ${head ? '!mt-1' : ''}`}>{card.title}</a>;
+}
+
+function CardSubtitle({ card, visit }: { card: BotCard; visit: boolean }) {
+  if (!card.subtitle) return null;
+  if (visit) return <p data-testid="tarjeta-subtitulo" className="-mt-1 flex items-start gap-1.5 text-[13px] text-on-surface-variant"><MapPin size={15} className="mt-0.5 shrink-0 text-primary" aria-hidden /><span data-testid="visita-direccion" className="min-w-0 truncate">{card.subtitle}</span></p>;
+  return <p data-testid="tarjeta-subtitulo" className="!mt-0 break-words text-[13px] text-on-surface-variant">{card.subtitle}</p>;
+}
+
 function CardHead({ card, visit, onOpen }: { card: BotCard; visit: boolean; onOpen: OpenAddress }) {
   const head = Boolean(card.kicker || card.updatedAt || card.status);
-  const { url } = card;
   return (
     <>
-      {head ? (
-        <div data-testid="tarjeta-cabecera" className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {visit ? <VisitKicker kicker={card.kicker ?? ''} /> : <p className="min-w-0 flex-auto break-words text-[11px] font-extrabold uppercase tracking-[0.04em] text-on-surface-variant">{card.kicker}</p>}
-          {card.updatedAt && !visit ? <span data-testid="tarjeta-actualizada" className="shrink-0 text-[11px] text-on-surface-variant">Actualizado {formatClock(card.updatedAt)}</span> : null}
-          {card.status ? <span data-testid="tarjeta-estado" className={`max-w-[60%] uppercase ${visit ? `rounded-md border px-2 py-0.5 text-[10px] font-bold ${TONE.neutral}` : `rounded-full px-2 py-0.5 text-[11px] font-extrabold ${STATUS_PILL[card.status.tone]}`}`}>{card.status.label}</span> : null}
-        </div>
-      ) : null}
-      {url ? (
-        <a data-testid="tarjeta-titulo" href={url} target="_blank" rel="noopener noreferrer" onClick={(event) => { if (viewableLinkOf({ label: card.title, url })) { event.preventDefault(); onOpen({ label: card.title, url }); } }} className={`block break-words text-[16px] font-extrabold leading-[21px] hover:underline ${head ? '!mt-1' : ''}`}>{card.title}</a>
-      ) : <p className={`break-words ${visit ? 'text-[18px] font-bold leading-6' : `text-[16px] font-extrabold leading-[21px] ${head ? '!mt-1' : ''}`}`}>{card.title}</p>}
-      {card.subtitle && visit ? (
-        <p data-testid="tarjeta-subtitulo" className="-mt-1 flex items-start gap-1.5 text-[13px] text-on-surface-variant"><MapPin size={15} className="mt-0.5 shrink-0 text-primary" aria-hidden /><span data-testid="visita-direccion" className="min-w-0 truncate">{card.subtitle}</span></p>
-      ) : card.subtitle ? <p data-testid="tarjeta-subtitulo" className="!mt-0 break-words text-[13px] text-on-surface-variant">{card.subtitle}</p> : null}
+      {head ? <CardHeadRow card={card} visit={visit} /> : null}
+      <CardTitle card={card} visit={visit} head={head} onOpen={onOpen} />
+      <CardSubtitle card={card} visit={visit} />
     </>
   );
 }

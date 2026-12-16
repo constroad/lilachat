@@ -38,13 +38,12 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
     return () => window.removeEventListener('keydown', alTeclear);
   }, [indice, fotos.length, onCambiar, onCerrar]);
   if (!foto?.media?.url) return null;
-  const boton = VIEWER_BUTTON;
   const isVideo = Boolean(foto.media.mime?.startsWith('video/'));
   const position = viewerPosition({ index: indice, total: fotos.length, video: isVideo });
   return (
     <div data-testid="visor-fotos" role="dialog" aria-label="Foto" className="oneui-viewer-in fixed inset-0 z-40 flex flex-col bg-black">
       <header className="flex items-center gap-1.5 bg-gradient-to-b from-black/80 to-transparent px-2 pb-2.5 pt-3 text-white">
-        <button type="button" aria-label="Cerrar" title="Cerrar" onClick={onCerrar} className={boton}>
+        <button type="button" aria-label="Cerrar" title="Cerrar" onClick={onCerrar} className={VIEWER_BUTTON}>
           <X size={22} />
         </button>
         <div className="min-w-0 flex-1">
@@ -57,19 +56,19 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
             Convertir en sticker animado
           </button>
         ) : null}
-        <a href={foto.media.url} download target="_blank" rel="noopener noreferrer" aria-label="Descargar" title="Descargar" className={boton}>
+        <a href={foto.media.url} download target="_blank" rel="noopener noreferrer" aria-label="Descargar" title="Descargar" className={VIEWER_BUTTON}>
           <Download size={20} />
         </a>
-        <ViewerMediaActions foto={foto} video={video} onForward={props.onForward} onCerrar={onCerrar} className={boton} />
+        <ViewerMediaActions foto={foto} video={video} onForward={props.onForward} onCerrar={onCerrar} className={VIEWER_BUTTON} />
         {props.onRemove ? (
-          <button type="button" data-testid="visor-eliminar" aria-label="Eliminar" title="Eliminar" onClick={props.onRemove} className={boton}>
+          <button type="button" data-testid="visor-eliminar" aria-label="Eliminar" title="Eliminar" onClick={props.onRemove} className={VIEWER_BUTTON}>
             <Trash2 size={20} />
           </button>
         ) : null}
       </header>
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-14 pb-2">
         {indice > 0 ? (
-          <button type="button" aria-label="Foto anterior" onClick={() => onCambiar(indice - 1)} className={`${boton} absolute left-2`}>
+          <button type="button" aria-label="Foto anterior" onClick={() => onCambiar(indice - 1)} className={`${VIEWER_BUTTON} absolute left-2`}>
             <ChevronLeft size={26} />
           </button>
         ) : null}
@@ -82,7 +81,7 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
           )}
         </div>
         {indice < fotos.length - 1 ? (
-          <button type="button" aria-label="Foto siguiente" onClick={() => onCambiar(indice + 1)} className={`${boton} absolute right-2`}>
+          <button type="button" aria-label="Foto siguiente" onClick={() => onCambiar(indice + 1)} className={`${VIEWER_BUTTON} absolute right-2`}>
             <ChevronRight size={26} />
           </button>
         ) : null}

@@ -1,6 +1,6 @@
 /**
- * Las reglas de forma de una burbuja (FL3, spec §45; One UI 15/12, prototipo
- * `out_o9/v5`). Puras: la burbuja solo las dibuja.
+ * A bubble's shape rules (FL3, spec §45; One UI 15/12, prototype
+ * `out_o9/v5`). Pure: the bubble only draws them.
  */
 const RADIO = 20;
 const RADIO_INTERNO = 6;
@@ -11,10 +11,10 @@ const RADIO_MEDIA = 18;
 export type Radios = { arribaIzq: number; arribaDer: number; abajoIzq: number; abajoDer: number };
 
 /**
- * Radio 20; dentro de un bloque del mismo autor, las esquinas de SU lado que
- * tocan a la vecina bajan a 6; la última del bloque lleva la cola (6) abajo
- * del lado del autor. Así se lee un bloque como una sola voz, como WhatsApp.
- * Una foto o un video solos (`soloMedia`): 18 y sin cola.
+ * Radius 20; inside a run of the same author, the corners on THEIR side that
+ * touch the neighbour drop to 6; the last of the run carries the tail (6) at
+ * the bottom on the author's side, so a run reads as one voice, like WhatsApp.
+ * A photo or a video alone (`soloMedia`): 18 and no tail.
  */
 export function radiosDeBurbuja(params: { mia: boolean; conAnterior: boolean; conSiguiente: boolean; soloMedia?: boolean }): Radios {
   const radio = params.soloMedia ? RADIO_MEDIA : RADIO;

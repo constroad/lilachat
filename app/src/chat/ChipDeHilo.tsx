@@ -23,8 +23,8 @@ function chipRowLayout(placement: { mia: boolean; conAvatar: boolean; centered?:
 
 /**
  * Under a thread's root (E3, 20/10). Under a bubble it is the One UI link
- * (José 15/12, prototype `.thr`): the thread icon and «N respuestas · última
- * HH:MM» in the accent, 13 bold, with a «Nuevo» pill when there are unread
+ * (José 15/12, prototype `.thr`): the thread icon, the reply count and the
+ * time of the last one in the accent, 13 bold, with a «Nuevo» pill when there are unread
  * replies (José 16/11). In a flat row (Slack format), who answered last, the
  * count and the arrow in a box. Tapping it opens the thread.
  */

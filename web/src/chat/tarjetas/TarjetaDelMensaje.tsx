@@ -14,7 +14,7 @@ const COLOR_DE_AUTOR = ['', 'text-autor-1', 'text-autor-2', 'text-autor-3', 'tex
  * Una encuesta, un evento o un recordatorio publicados en el chat, en la web
  * (W3c, 20/10; diseño `w3c-web-tarjetas`): la tarjeta en vez de la burbuja,
  * con quién la publicó y la hora arriba. Antes la web mostraba solo su texto.
- * One UI (José 15/12, prototipo `botCard`): superficie de radio 20, 286 de ancho, padding 12/14.
+ * One UI (José 15/12, prototype `botCard`): a surface of radius 20, 286 wide, padding 12/14.
  */
 export function TarjetaDelMensaje({ mensaje, mio, conAutor }: { mensaje: MensajeEnPantalla; mio: boolean; conAutor: boolean }) {
   const { nombres } = useConversacion();

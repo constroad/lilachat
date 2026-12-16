@@ -74,8 +74,8 @@ export function ListaDeMensajes(props: Props) {
   }, []);
 
   // One UI (José 15/12): the first screen's messages rise once, when the chat shows; never a new one or a page above.
-  const filasRef = useRef<HTMLDivElement>(null);
-  const risePlan = useOpeningRise(shown, contenedor, filasRef, () => virtualizador.getVirtualItems());
+  const rowsRef = useRef<HTMLDivElement>(null);
+  const risePlan = useOpeningRise(shown, contenedor, rowsRef, () => virtualizador.getVirtualItems());
   useConservarAlCargarAnteriores(contenedor, filas[0]?.mensaje.clientKey, virtualizador.getTotalSize());
   // What arrived while reading further up (José, 22/10): the «bajar» button says how many, like WhatsApp.
   const [awaySince, setAwaySince] = useState<number | null>(null);
@@ -128,7 +128,7 @@ export function ListaDeMensajes(props: Props) {
         {!props.hayAnteriores && filas.length > 0 ? (
           <p className="pb-2 text-center text-[11px] text-on-surface-variant">Este es el principio de la conversación</p>
         ) : null}
-        <div ref={filasRef} className="relative w-full" style={{ height: virtualizador.getTotalSize() }}>
+        <div ref={rowsRef} className="relative w-full" style={{ height: virtualizador.getTotalSize() }}>
           {virtualizador.getVirtualItems().map((item) => {
             const fila = filas[item.index]!;
             const albumRole = flat ? undefined : albums.roles.get(fila.mensaje.seq);

@@ -144,6 +144,8 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 - **27/11:** «Servicios» ya no repite las tareas abiertas arriba (José: «no tiene sentido si tenemos un tab de checklist»): `ChannelWorkTabs.tsx` dejó de pasarle `pending` y el layout perdió `onPending`.
 - **19/11:** en el celular (< 768 px) «Checklist» lleva el segmentado «Pendientes · Plan» y Pendientes deja de ser pestaña para quien tiene Checklist (diseño cc-06; web `chat/workPlan/ChecklistSegmentsWeb.tsx`, APK `chat/workPlan/ChannelWorkTabs.tsx`; regla en `shared/src/serviceShell.ts`).
 
+- **15/12 (One UI, lote 2):** en el canal del cliente, la barra de pestañas (`ChannelWorkTabs.tsx`, en la web `spaces/clients/ChannelTabsWeb.tsx`) es una fila de píldoras de 34 con ícono. Checklist (`WorkPlanPanel.tsx`, `ChecklistSegments.tsx`) y Pendientes (`WorkListsPanels.tsx`, en la web `WorkPlanWeb.tsx`, `ChecklistSegmentsWeb.tsx` y `WorkListsWeb.tsx`) van en tarjetas de radio 26 con filas de 66. El segmentado «Pendientes · Plan» pasa a chips. La baldosa `bg-primary/10` de cada pendiente es su casilla, y la píldora dice «Etapa N». Las filas suben 35 ms una tras otra al abrir la pestaña. La lógica no cambia. El detalle está en `obra-canal-cliente-y-tutoriales.md`.
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |

@@ -177,6 +177,8 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 - **27/11** Una fila con `url` se abre al tocarla (José: abrir cada video o canal desde la tarjeta). Con `command`
   gana `command`. Tests: `botBlocks.test.ts` («a row with a link») y `BotBlocks.test.tsx`.
 
+- **15/12** (One UI, lote 2, web): las tarjetas de encuesta, evento, recordatorio y checklist (`web/src/chat/tarjetas/*`) usan el marco de `botCard()`: superficie de radio 20, 286 de ancho, kicker de 11 extrabold, título de 16 y pie sin separador. Las respuestas del evento (Voy / Tal vez / No voy) son píldoras `.fc`. La lógica no cambia. El detalle está en `bots-api-y-tarjetas.md`.
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |

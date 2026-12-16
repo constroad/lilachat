@@ -198,6 +198,8 @@ fondo, «como un market».
   Llamadas y sin Ajustes, botón redondo de nuevo chat, cabecera con el espacio arriba a
   la izquierda y el avatar que abre Ajustes. El escritorio conserva su riel.
 
+- **15/12** · One UI, lote 2 (web): en el teléfono, la lista vuelve de un chat con la animación `oneui-chat-back` (`rail/ListColumn.tsx`, decidida por `listEntersBack` en `chat/conversationMotion.ts` con la hora de `chat/lastChatClosed.ts`). No corre en la primera carga ni con `prefers-reduced-motion: reduce`.
+
 ## 5. Diseños de Stitch
 
 | Diseño | Estado | Evidencia |

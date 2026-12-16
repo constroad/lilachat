@@ -38,15 +38,15 @@ describe('VisorDeFotos', () => {
   });
   it('One UI (José 15/12): «2 de 3» under the date, the strip rings the one in sight and a thumbnail jumps to it', () => {
     // Arrange
-    const onCambiar = vi.fn();
-    const fotos = [7, 8, 9].map((seq) => ({ ...photo('image/jpeg'), seq, clientKey: `k${seq}` }) as MensajeEnPantalla);
-    render(<PhotoViewer fotos={fotos} indice={1} onCambiar={onCambiar} onCerrar={vi.fn()} />);
+    const onMove = vi.fn();
+    const photos = [7, 8, 9].map((seq) => ({ ...photo('image/jpeg'), seq, clientKey: `k${seq}` }) as MensajeEnPantalla);
+    render(<PhotoViewer fotos={photos} indice={1} onCambiar={onMove} onCerrar={vi.fn()} />);
     // Act
     fireEvent.click(screen.getByTestId('visor-tira-9'));
     // Assert
     expect(screen.getByTestId('visor-posicion')).toHaveTextContent('2 de 3');
     expect(screen.getByTestId('visor-tira-8')).toHaveAttribute('aria-current', 'true');
-    expect(onCambiar).toHaveBeenCalledWith(2);
+    expect(onMove).toHaveBeenCalledWith(2);
   });
 
   it('a lone photo has no strip; a video brings the One UI controls instead of the browser\'s', () => {

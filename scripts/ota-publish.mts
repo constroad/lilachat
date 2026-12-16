@@ -21,7 +21,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NO_UPDATE_DIRECTIVE, assertBundleBakedUrl, assertRuntimeMatches, buildEnvOf, buildManifest, countDevHosts, readServed, rollbackDirective, type ExportMetadata, type FileDigest, type RuntimeSnapshot } from '../shared/src/otaPublish.ts';
+import { NO_UPDATE_DIRECTIVE, assertBundleBakedUrl, assertRuntimeMatches, runtimeOfApk, buildEnvOf, buildManifest, countDevHosts, readServed, rollbackDirective, type ExportMetadata, type FileDigest, type RuntimeSnapshot } from '../shared/src/otaPublish.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = path.join(ROOT, 'app');
@@ -150,9 +150,17 @@ function recordApkSnapshot(apkPath: string): void {
   if (devHosts['10.0.2.2']) fail('El bundle del APK trae 10.0.2.2: tiene URL de desarrollo horneada, no lo publiques');
   assertNoLocalUrlsIn(bundle, 'El bundle del APK');
   const versionCode = (JSON.parse(readFileSync(path.join(APP, 'app.json'), 'utf8')) as { expo: { android: { versionCode: number } } }).expo.android.versionCode;
-  const snapshot: RuntimeSnapshot = { versionCode, runtimeVersion: resolveRuntime(), devHosts };
+  // José 15/12: the runtime phones ask for is the one INSIDE the APK; the checkout's only guards native changes.
+  let runtimeVersion: string;
+  try {
+    runtimeVersion = runtimeOfApk(execFileSync('unzip', ['-p', apk, 'assets/fingerprint'], { encoding: 'utf8' }));
+  } catch (error) {
+    fail((error as Error).message);
+  }
+  const checkoutRuntime = resolveRuntime();
+  const snapshot: RuntimeSnapshot = { versionCode, runtimeVersion, checkoutRuntime, devHosts };
   writeFileSync(path.join(APP, 'ota-runtime.json'), `${JSON.stringify(snapshot, null, 2)}\n`);
-  console.log(`✓ Anotado el APK ${versionCode}: runtime ${snapshot.runtimeVersion.slice(0, 8)}, hosts de desarrollo ${JSON.stringify(devHosts)}`);
+  console.log(`✓ Anotado el APK ${versionCode}: runtime ${runtimeVersion.slice(0, 8)} (del APK), el checkout resuelve ${checkoutRuntime.slice(0, 8)}, hosts de desarrollo ${JSON.stringify(devHosts)}`);
 }
 
 async function api(token: string, method: string, route: string, init: { body?: BodyInit; headers?: Record<string, string> } = {}) {
@@ -204,13 +212,15 @@ async function publishEmbeddedRollback(token: string, privateKey: string): Promi
 }
 
 async function publishUpdate(token: string, privateKey: string, gitSha: string): Promise<void> {
-  const runtimeVersion = resolveRuntime();
   const snapshot = readSnapshot();
   try {
-    assertRuntimeMatches(runtimeVersion, snapshot);
+    assertRuntimeMatches(resolveRuntime(), snapshot);
   } catch (error) {
     fail((error as Error).message);
   }
+  // The runtime of the APK out there, as recorded from its assets/fingerprint (José 15/12), never the checkout's.
+  const runtimeVersion = snapshot.runtimeVersion;
+  console.log(`Runtime del OTA: ${runtimeVersion.slice(0, 8)} (el del APK ${snapshot.versionCode})`);
   if (!snapshot.devHosts) fail('Falta devHosts en app/ota-runtime.json (la línea base del bundle del APK): corre --record-apk=app/dist/<apk>');
   const env = exportEnv();
   const apiUrl = env.EXPO_PUBLIC_API_URL!;

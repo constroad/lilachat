@@ -13,8 +13,8 @@ Cómo llega código nuevo a cada equipo y cómo se protegen los datos:
 - Respaldo nocturno del server y respaldo cifrado de cada teléfono.
 - Reportes de errores de la app.
 
-**Fecha de corte:** 17/11/2026. APK en el repo: **0.1.189 (versionCode 190)**,
-runtime `c3b00b2f…` (`app/ota-runtime.json`).
+**Fecha de corte:** 15/12/2026. APK en el repo: **0.1.194 (versionCode 195)**, runtime
+`20a385af…` leído del APK (`app/ota-runtime.json`, con `checkoutRuntime` `361abfb1…`).
 Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 `specs/ARCHITECTURE.spec.md` §37, §44, §97, §106, §119, §137, y `docs/RESPALDOS-RUNBOOK.md`.
 
@@ -162,6 +162,16 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   sale «Novedades · Obrix 0.1.194»; `rn-smoke` 3/3. Mínima en LilaStore **195** el mismo día: todo
   teléfono con un APK anterior ve su pantalla que bloquea (con el texto viejo, «Actualiza Lilachat») y el server
   le responde 426, así que se actualiza desde la app. OTA `eee7e90a` al runtime nuevo `361abfb1`.
+- **15/12 (noche)** · **Ningún teléfono con 0.1.194 recibía los OTA.** El APK publicado (LilaStore
+  6b21fa85, sha256 `dd536eb4…`) trae `assets/fingerprint` = `20a385af…`; `--record-apk` había anotado
+  en `app/ota-runtime.json` el runtime que resolvía el checkout (`361abfb1`), y los OTA `eee7e90a`,
+  `af55daad` y `85462f2f` fueron a ese runtime. En el log de Torre los teléfonos pedían
+  `runtime=20a385af current=8e7c7564 -> noUpdateAvailable` (8e7c7564 = el bundle de fábrica);
+  reproducido en el emulador con el mismo APK. El checkout principal y el que compiló el APK
+  resuelven los dos `361abfb1`: la diferencia nace en el build (probablemente por el entorno del
+  release; no verificado). Arreglo: `--record-apk` lee el runtime del APK (`runtimeOfApk`) y guarda
+  aparte el que resuelve el checkout (`checkoutRuntime`); el OTA va al runtime del APK, y la guarda
+  de «cambió algo nativo» compara el checkout contra `checkoutRuntime`.
 - **28/11** · El aviso de versión y el «Reiniciar» de una OTA bajada salen sobre cualquier
   pantalla. Antes la banda vivía solo arriba de la lista de Chats: quien trabaja dentro de
   un canal no la veía, y una OTA bajada esperaba 10 min fuera de la app sin envíos.

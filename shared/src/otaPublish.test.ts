@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { NO_UPDATE_DIRECTIVE, SERVED_ATTEMPTS, assertBundleBakedUrl, assertRuntimeMatches, buildEnvOf, buildManifest, contentTypeOfExtension, countDevHosts, readServed, rollbackDirective, type ExportMetadata } from './otaPublish';
+import { NO_UPDATE_DIRECTIVE, SERVED_ATTEMPTS, assertBundleBakedUrl, assertRuntimeMatches, runtimeOfApk, buildEnvOf, buildManifest, contentTypeOfExtension, countDevHosts, readServed, rollbackDirective, type ExportMetadata } from './otaPublish';
 
 /**
  * What José's machine builds before publishing an OTA update (agentes 25/10/2026). Pure: the script reads files and
@@ -108,6 +108,33 @@ describe('assertRuntimeMatches (an OTA update never carries native changes)', ()
 
   it('stops with the reason in plain words when something native changed since that APK', () => {
     expect(() => assertRuntimeMatches('e2af444e1bb1c7a30f71749d7c47598e7dc25f33', snapshot)).toThrow('Cambió algo nativo desde el APK 172: esto va en un APK, no por OTA');
+  });
+});
+
+/**
+ * José 15/12: no phone on 0.1.194 got three OTA updates. The APK carried `assets/fingerprint` 20a385af while
+ * `--record-apk` had written the runtime the checkout resolved, 361abfb1; phones asked for 20a385af and heard
+ * «no update». The runtime of an OTA is the one inside the APK; the checkout's only says whether native changed.
+ */
+describe('the runtime comes from the APK, not from the checkout (15/12)', () => {
+  const fromApk = '20a385aff1510914b92527fc429c32ad9ad8b157';
+  const fromCheckout = '361abfb14a5c59924783255686b288873cd43fad';
+
+  it('reads the APK\'s assets/fingerprint, trimmed', () => {
+    expect(runtimeOfApk(`${fromApk}\n`)).toBe(fromApk);
+  });
+
+  it('refuses an APK without a fingerprint, or with anything else in it', () => {
+    expect(() => runtimeOfApk('')).toThrow('El APK no trae assets/fingerprint');
+    expect(() => runtimeOfApk('file:fingerprint')).toThrow('El APK no trae assets/fingerprint');
+  });
+
+  it('with the checkout\'s runtime recorded beside it, the same checkout passes and native changes still stop', () => {
+    // Arrange: today's case, recorded the new way.
+    const snapshot = { versionCode: 195, runtimeVersion: fromApk, checkoutRuntime: fromCheckout };
+    // Act + Assert
+    expect(() => assertRuntimeMatches(fromCheckout, snapshot)).not.toThrow();
+    expect(() => assertRuntimeMatches('e2af444e1bb1c7a30f71749d7c47598e7dc25f33', snapshot)).toThrow('Cambió algo nativo desde el APK 195');
   });
 });
 

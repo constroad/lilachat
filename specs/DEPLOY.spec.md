@@ -294,6 +294,11 @@ Lee el bundle del APK (`assets/index.android.bundle`), se niega si no trae
 `https://lilachat.constroad.com`, si trae `10.0.2.2` o si el gate `urls-locales.sh` encuentra otra
 dirección local (4-bis.2, paso 4), y escribe `app/ota-runtime.json`
 (`versionCode`, `runtimeVersion` y cuántas veces aparecen `10.0.2.2`, `127.0.0.1` y `localhost`).
+Desde el 15/12/2026 `runtimeVersion` sale del APK (`assets/fingerprint`), que es lo que piden los
+teléfonos, y `checkoutRuntime` guarda lo que resuelve el checkout; los dos pueden diferir (0.1.194:
+`20a385af` en el APK, `361abfb1` en el checkout) y el OTA va SIEMPRE al del APK. Para confirmar a
+qué runtime llega un OTA: `unzip -p <apk> assets/fingerprint` y, en el log de Torre, la línea
+`[ota] manifest runtime=<ese> current=… -> manifest <id>`.
 Se commitea con el release. Comprobación cruzada, una vez por cambio de versión de Expo: el
 runtime que lleva el APK (`aapt dump xmltree <apk> AndroidManifest.xml | grep -A2
 EXPO_RUNTIME_VERSION`) debe ser ese mismo.

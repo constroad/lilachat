@@ -90,11 +90,25 @@ export type DevHostCounts = Record<string, number>;
 /**
  * What `app/ota-runtime.json` remembers of the APK that is out there: its build, the runtime it was built with and
  * how many development hosts its own bundle carries (the baseline an OTA bundle must not exceed).
+ *
+ * `runtimeVersion` is read from the APK itself (`assets/fingerprint`): it is what phones ask the server for.
+ * `checkoutRuntime` is what this checkout resolved when the APK was recorded. José 15/12: the two differed
+ * (20a385af in the APK, 361abfb1 in the checkout) and three OTA updates went to a runtime no phone has.
  */
-export type RuntimeSnapshot = { versionCode: number; runtimeVersion: string; devHosts?: DevHostCounts };
+export type RuntimeSnapshot = { versionCode: number; runtimeVersion: string; checkoutRuntime?: string; devHosts?: DevHostCounts };
 
+const FINGERPRINT = /^[0-9a-f]{40}$/;
+
+/** The runtime inside an APK, from its `assets/fingerprint`; anything else stops the recording. */
+export function runtimeOfApk(fingerprintFile: string): string {
+  const runtime = fingerprintFile.trim();
+  if (!FINGERPRINT.test(runtime)) throw new Error('El APK no trae assets/fingerprint con un runtime válido: no se puede anotar');
+  return runtime;
+}
+
+/** Native changes since the APK: the checkout must still resolve what it resolved when the APK was recorded. */
 export function assertRuntimeMatches(currentRuntime: string, snapshot: RuntimeSnapshot): void {
-  if (currentRuntime !== snapshot.runtimeVersion) {
+  if (currentRuntime !== (snapshot.checkoutRuntime ?? snapshot.runtimeVersion)) {
     throw new Error(`Cambió algo nativo desde el APK ${snapshot.versionCode}: esto va en un APK, no por OTA`);
   }
 }

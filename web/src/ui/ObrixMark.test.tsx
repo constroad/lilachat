@@ -44,3 +44,16 @@ describe('ObrixMark (José 15/12/2026: the logo draws itself, like Kasalia)', ()
     expect(mark.getAttribute('style')).not.toContain('infinite');
   });
 });
+
+describe('ObrixMark in the header (José 15/12: «¿por qué no veo la animación cuando recargo?»)', () => {
+  it('draws on the first header of the page load and is static on every later one', async () => {
+    reducedMotion(false);
+    const { resetOpeningDrawForTests } = await import('@lilachat/shared');
+    resetOpeningDrawForTests();
+    const first = render(<ObrixMark size={30} draw="opening" />);
+    expect(first.container.querySelectorAll('path')).toHaveLength(LOGO.blocks.length);
+    first.unmount();
+    const again = render(<ObrixMark size={30} draw="opening" />);
+    expect(again.container.querySelectorAll('path')).toHaveLength(0);
+  });
+});

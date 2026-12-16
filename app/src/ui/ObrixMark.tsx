@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -12,7 +12,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { LOGO, MARK_STROKE, blockOutlines, markTimeline, splashMorph, type BlockMotion, type BlockOutline, type MarkTimeline } from '@lilachat/shared';
+import { LOGO, MARK_STROKE, blockOutlines, claimOpeningDraw, markTimeline, splashMorph, type BlockMotion, type BlockOutline, type MarkTimeline } from '@lilachat/shared';
 import { useTema } from './tema';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -32,8 +32,9 @@ export const SPLASH_MARK_DP = 160;
  * - `draw`: the blocks are traced, filled, and the accent appears (sign-in).
  * - `fromSplash`: starts as Android's round splash icon and rounds into the tile, so the static
  *   icon becomes this one without a jump (the app's start).
+ * - `opening`: `draw` on the first header of this app start, static on every later one.
  */
-export type MarkMotion = 'none' | 'draw' | 'fromSplash';
+export type MarkMotion = 'none' | 'draw' | 'fromSplash' | 'opening';
 
 type Props = {
   tamano: number;
@@ -103,7 +104,8 @@ function Tile({ color, fromSplash, reducedMotion }: { color: string; fromSplash:
  * The Obrix mark (José 15/12/2026), the SAME geometry as the icon (`shared/marca.ts`) and the
  * same timeline as the web (`shared/markMotion.ts`). Static, it is what `<Logo>` draws.
  */
-export function ObrixMark({ tamano, motion = 'none', pulse = false, testID }: Props) {
+export function ObrixMark({ tamano, motion: asked = 'none', pulse = false, testID }: Props) {
+  const [motion] = useState<MarkMotion>(() => (asked === 'opening' ? (claimOpeningDraw() ? 'draw' : 'none') : asked));
   const { oscuro } = useTema();
   // Android's splash always shows the graphite icon, also in dark mode: the start keeps it, or it would jump.
   const tones = oscuro && motion !== 'fromSplash' ? LOGO.tonos.oscuro : LOGO.tonos.claro;

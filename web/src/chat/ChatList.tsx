@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CheckCheck, ChevronDown, HandCoins, ListTodo, MessageSquarePlus, NotebookPen, PanelLeftClose, Search, Settings, SquarePen, Star, Users, WalletCards } from 'lucide-react';
 import { anyChatUnread, debtChatsOf, unreadChatCount, type FiltroDeChats } from '@lilachat/shared';
 import { Avatar } from '../ui/Avatar';
-import { Logo } from '../ui/Logo';
+import { ObrixMark } from '../ui/ObrixMark';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { ChatRow } from './FilaDeChat';
 import { FiltrosDeLaLista } from './FiltrosDeLaLista';
@@ -222,7 +222,7 @@ function DeskHeader(props: { onHome?: () => void; onSpaces?: () => void; onNewCh
     <header className="flex items-center gap-2 px-4 py-3">
       {/* The logo goes home: the chat list with nothing open, like WhatsApp Web (José, 21/10). */}
       <a href="/" data-testid="logo-inicio" aria-label="Ir al inicio" onClick={(event) => { if (!props.onHome) return; event.preventDefault(); props.onHome(); }} className={`flex items-center gap-2 rounded-lg ${props.onSpaces ? '' : 'flex-1'}`}>
-        <Logo size={30} />
+        <ObrixMark size={30} draw="opening" />
         <h1 className="text-lg font-extrabold tracking-tight">Obrix</h1>
       </a>
       {props.onSpaces ? (

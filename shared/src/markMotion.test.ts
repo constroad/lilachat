@@ -70,3 +70,13 @@ describe('splashMorph', () => {
     expect(splashMorph({ reducedMotion: true }).ms).toBe(0);
   });
 });
+
+describe('claimOpeningDraw', () => {
+  it('the header mark draws once per page load or app start; every later header is static', async () => {
+    const { claimOpeningDraw, resetOpeningDrawForTests } = await import('./markMotion.js');
+    resetOpeningDrawForTests();
+    expect(claimOpeningDraw()).toBe(true);
+    expect(claimOpeningDraw()).toBe(false);
+    expect(claimOpeningDraw()).toBe(false);
+  });
+});

@@ -1,6 +1,6 @@
 import { PanelLeftOpen } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
-import { Logo } from '../ui/Logo';
+import { ObrixMark } from '../ui/ObrixMark';
 import type { ChatSummary } from './types';
 
 /** How many chats the folded list shows. */
@@ -14,7 +14,7 @@ const RAIL_CHATS = 12;
 export function ChatRail(props: { chats: readonly ChatSummary[]; selectedChatId: string | null; onSelect: (chat: ChatSummary) => void; onExpand: () => void }) {
   return (
     <nav data-testid="riel-de-chats" aria-label="Chats" className="flex h-full w-[72px] shrink-0 flex-col items-center gap-2 border-r border-outline/15 bg-surface py-3">
-      <Logo size={32} />
+      <ObrixMark size={32} draw="opening" />
       <div className="my-1 h-px w-8 bg-outline/15" />
       <ul className="flex min-h-0 flex-1 flex-col items-center gap-2 overflow-y-auto">
         {props.chats.slice(0, RAIL_CHATS).map((chat) => {

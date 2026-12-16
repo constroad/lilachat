@@ -3,6 +3,7 @@ import { ChevronDown, PanelLeftClose } from 'lucide-react';
 import type { ClientWorkspace } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
 import { Logo } from '../../ui/Logo';
+import { ObrixMark } from '../../ui/ObrixMark';
 import { SpaceLogo } from '../../spaces/SpaceLogo';
 import { compactBarOpacity, compactHeaderShown, unreadLine } from './phoneListLayout';
 
@@ -75,7 +76,7 @@ export function PhoneBrandButton(props: { testId: string; picture: ReactNode; na
 }
 
 /** Own account: the Lilachat logo alone (never «Personal» next to a logo). */
-export const LilachatBrandPicture = () => <Logo size={BRAND_PICTURE_PX} />;
+export const LilachatBrandPicture = () => <ObrixMark size={BRAND_PICTURE_PX} draw="opening" />;
 
 /** A space: its logo with the Lilachat logo in its corner, ringed by the list's background. */
 export function SpaceBrandPicture({ space }: { space: Pick<ClientWorkspace, 'name' | 'logoUrl'> }) {

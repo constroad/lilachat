@@ -85,3 +85,20 @@ export function markTimeline(options: { reducedMotion: boolean }): MarkTimeline 
 export function splashMorph(options: { reducedMotion: boolean }): { fromRadius: number; toRadius: number; ms: number } {
   return { fromRadius: LOGO.viewBox / 2, toRadius: LOGO.tileRadius, ms: options.reducedMotion ? 0 : MOTION.splashMorphMs };
 }
+
+/**
+ * The header mark draws itself once per page load or app start (José 15/12/2026: he reloaded
+ * and saw no animation), never again on that run: a header that mounts again
+ * (another tab, a space switch) shows the finished logo.
+ */
+let openingDrawClaimed = false;
+
+export function claimOpeningDraw(): boolean {
+  if (openingDrawClaimed) return false;
+  openingDrawClaimed = true;
+  return true;
+}
+
+export function resetOpeningDrawForTests(): void {
+  openingDrawClaimed = false;
+}

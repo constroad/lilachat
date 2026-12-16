@@ -1,11 +1,11 @@
-import type { CSSProperties } from 'react';
-import { LOGO, blockOutlines, markTimeline, MARK_STROKE, type BlockMotion, type BlockOutline } from '@lilachat/shared';
+import { useState, type CSSProperties } from 'react';
+import { LOGO, blockOutlines, claimOpeningDraw, markTimeline, MARK_STROKE, type BlockMotion, type BlockOutline } from '@lilachat/shared';
 import { useDarkClass } from './useDarkClass';
 
 type Props = {
   size: number;
-  /** Trace the blocks and show the accent (sign-in, loading). Static otherwise. */
-  draw?: boolean;
+  /** Trace the blocks and show the accent (sign-in, loading). `opening`: only the first header of this page load. Static otherwise. */
+  draw?: boolean | 'opening';
   /** After drawing, a short pulse that stops by itself (the loading splash). */
   pulse?: boolean;
   label?: string;
@@ -43,13 +43,14 @@ function Block({ x, y, color, outline, motion }: { x: number; y: number; color: 
  */
 export function ObrixMark({ size, draw = false, pulse = false, label = 'Obrix' }: Props) {
   const tones = useDarkClass() ? LOGO.tonos.oscuro : LOGO.tonos.claro;
-  const timeline = draw ? markTimeline({ reducedMotion: prefersReducedMotion() }) : null;
+  const [drawing] = useState(() => (draw === 'opening' ? claimOpeningDraw() : draw));
+  const timeline = drawing ? markTimeline({ reducedMotion: prefersReducedMotion() }) : null;
   const pulseStyle: CSSProperties | undefined =
     timeline && pulse && timeline.pulse.cycles > 0
       ? { animation: `obrix-pulse ${ms(timeline.pulse.ms)} ease-in-out ${ms(timeline.pulse.delay)} ${timeline.pulse.cycles}`, ['--obrix-pulse-min' as string]: timeline.pulse.minOpacity }
       : undefined;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${LOGO.viewBox} ${LOGO.viewBox}`} role="img" aria-label={label} data-testid={draw ? 'obrix-mark-animada' : undefined} style={pulseStyle}>
+    <svg width={size} height={size} viewBox={`0 0 ${LOGO.viewBox} ${LOGO.viewBox}`} role="img" aria-label={label} data-testid={drawing ? 'obrix-mark-animada' : undefined} style={pulseStyle}>
       <rect width={LOGO.viewBox} height={LOGO.viewBox} rx={LOGO.tileRadius} fill={tones.tile} />
       {LOGO.blocks.map(([x, y], index) => (
         <Block key={`${x}-${y}`} x={x} y={y} color={tones.block} outline={OUTLINES[index]} motion={timeline?.blocks[index]} />

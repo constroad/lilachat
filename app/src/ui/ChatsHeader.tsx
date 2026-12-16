@@ -4,7 +4,7 @@ import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAn
 import { ChevronDown, PenSquare } from 'lucide-react-native';
 import type { ClientWorkspace } from '@lilachat/shared';
 import { SpaceLogo } from '../spaces/SpaceSwitcherSheet';
-import { Logo } from './Logo';
+import { ObrixMark } from './ObrixMark';
 import { useColores } from './tema';
 import { BAR_TITLE_RISE_DP, barTitleOpacity, collapseProgress, LARGE_TITLE_FALLBACK_DP, largeTitleLook, SWITCHER_TAPPABLE_BELOW, switcherOpacity, unreadLine } from './compactHeader';
 import { Avatar } from './Avatar';
@@ -34,11 +34,11 @@ export function SpaceSwitcherButton(props: { space: Pick<ClientWorkspace, 'name'
         <View>
           <SpaceLogo space={space} size={SWITCHER_LOGO_DP} />
           <View testID="insignia-de-la-app" style={{ width: SWITCHER_BADGE_DP, height: SWITCHER_BADGE_DP }} className="absolute -bottom-1.5 -right-1.5 items-center justify-center rounded-[6px] border-2 border-background bg-surface">
-            <Logo tamano={SWITCHER_BADGE_LOGO_DP} />
+            <ObrixMark tamano={SWITCHER_BADGE_LOGO_DP} motion="opening" />
           </View>
         </View>
       ) : (
-        <Logo tamano={SWITCHER_LOGO_DP} />
+        <ObrixMark tamano={SWITCHER_LOGO_DP} motion="opening" />
       )}
       {/* A long name shrinks with «…»: «Constructora Andes» ran under the ⚡ (29/10). */}
       <View className="min-w-0 flex-shrink flex-row items-center gap-0.5">

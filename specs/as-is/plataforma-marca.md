@@ -47,6 +47,12 @@ El nombre visible y el logo de la app de chat de ConstRoad. Desde el **15/12/202
   pulsa 3 veces. Medido en el emulador (15/12): splash nativo → ~2 s de ventana gris mientras carga el
   JS (ya pasaba antes) → la marca → la lista.
 
+- **Cabecera (José 15/12: «¿por qué no veo la animación cuando recargo?»):** el logo de la lista de
+  chats se dibuja **una vez por carga de página o arranque de la app** (`claimOpeningDraw` en
+  `shared/src/markMotion.ts`; `draw="opening"` en `ChatList.tsx`, `PhoneListHeader.tsx` y
+  `ChatRail.tsx` de la web, `motion="opening"` en `ChatsHeader.tsx` del APK). Una cabecera que se
+  vuelve a montar en la misma corrida (otra pestaña, otro espacio) muestra el logo quieto.
+
 ### Nombre visible
 
 - «Obrix» en todo lo que lee una persona: `app.json › name` (el nombre bajo el ícono) y los textos de

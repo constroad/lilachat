@@ -172,8 +172,8 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
   const shareable = params.shareable;
   // Stable while nothing changes, like `useAppAnswers`: the memoized bar receives it (F4, 02/11).
   return useMemo(
-    () => ({ enabled: Boolean(workspaceId), suggestions, prompt, onType, runIfCommand, runCardLine, runAnswerLine, answers: appAnswers.answers, dismiss: appAnswers.dismiss, appAnswers, actions, buttons, loadActions: load, share: shareable ? share : undefined }),
-    [workspaceId, suggestions, prompt, onType, runIfCommand, runCardLine, runAnswerLine, appAnswers, actions, buttons, load, shareable, share]
+    () => ({ enabled: Boolean(workspaceId), jwt, chatId, spaceId: workspaceId ?? null, suggestions, prompt, onType, runIfCommand, runCardLine, runAnswerLine, answers: appAnswers.answers, dismiss: appAnswers.dismiss, appAnswers, actions, buttons, loadActions: load, share: shareable ? share : undefined }),
+    [workspaceId, jwt, chatId, suggestions, prompt, onType, runIfCommand, runCardLine, runAnswerLine, appAnswers, actions, buttons, load, shareable, share]
   );
 }
 

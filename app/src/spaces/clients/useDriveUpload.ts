@@ -16,7 +16,7 @@ import { clipboardImage } from './drivePaste';
 import { enqueueFieldWork, keepFieldFile, onFieldJobDone, registerFieldHandler } from './fieldQueueStore';
 
 export type DriveFile = { uri: string; name: string; mime: string; /** A shot of the new camera: our server burns it and forwards it (José 12/11). */ stamp?: TimemarkStampAsked };
-type Sender = { jwt: string; chatId: string };
+type Sender = { jwt: string; chatId: string; /** With no chat: the space whose ⚡ opened the screen. */ spaceId?: string };
 /** What a send needs of a Portal ticket: Drive's and the visit's (José 14/11) alike. */
 type TicketTarget = Pick<DriveUpload, 'url' | 'fields' | 'fileField'>;
 type UploadState = { sending: boolean; progress: number; message: string; failed: boolean };
@@ -59,13 +59,14 @@ function sendStamped(upload: TicketTarget, file: DriveFile, clientUploadId: stri
   form.append('fields', JSON.stringify(upload.fields));
   form.append('clientUploadId', clientUploadId);
   form.append('chatId', sender.chatId);
+  if (!sender.chatId && sender.spaceId) form.append('spaceId', sender.spaceId);
   Object.entries(stampFieldsOf(file.stamp)).forEach(([name, value]) => form.append(name, value));
   form.append('file', { uri: file.uri, name: file.name, type: file.mime } as unknown as Blob);
   return subirPorXhr({ url: `${BASE_URL}/api/stamped-forward`, token: sender.jwt, form, timeoutMs: UPLOAD_TIMEOUT_MS, onProgress });
 }
 
 /** A shot of the new camera: whole (the server shrinks it once), with its length for the ticket's limit. */
-async function preparedShot(shot: CapturedShot): Promise<{ source: DriveFile; facts: DriveFileFacts }> {
+export async function preparedShot(shot: CapturedShot): Promise<{ source: DriveFile; facts: DriveFileFacts }> {
   const info = await FileSystem.getInfoAsync(shot.uri).catch(() => null);
   const sizeBytes = info?.exists && typeof info.size === 'number' ? info.size : undefined;
   const name = `${shot.mime.startsWith('video/') ? 'video' : 'foto'}-${Date.now()}.${shot.mime.split('/')[1]}`;
@@ -73,7 +74,7 @@ async function preparedShot(shot: CapturedShot): Promise<{ source: DriveFile; fa
 }
 
 /** A photo leaves at Portal's size; a video goes as it is, with its length for the ticket's limit. */
-async function prepared(asset: ImagePicker.ImagePickerAsset): Promise<{ source: DriveFile; facts: DriveFileFacts }> {
+export async function prepared(asset: ImagePicker.ImagePickerAsset): Promise<{ source: DriveFile; facts: DriveFileFacts }> {
   const isVideo = asset.type === 'video';
   const mime = asset.mimeType ?? (isVideo ? 'video/mp4' : 'image/jpeg');
   const name = asset.fileName ?? `archivo.${mime.split('/')[1]}`;

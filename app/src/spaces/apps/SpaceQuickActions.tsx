@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable } from 'react-native';
 import { Zap } from 'lucide-react-native';
-import { formKeyOf, quickActionRows, type CommandGroup, type ShortcutRow } from '@lilachat/shared';
+import { formKeyOf, opensDispatches, quickActionRows, type CommandGroup, type ShortcutRow } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { getSocket } from '../../chat/socketClient';
 import { QuickActionsSheet } from '../../chat/commands/QuickActionsSheet';
@@ -9,6 +9,7 @@ import { AppFormSheet } from '../../chat/commands/AppFormSheet';
 import { EphemeralAnswers } from '../../chat/commands/EphemeralAnswers';
 import { spaceCommands } from '../../chat/commands/commandsApi';
 import { useAppAnswers } from '../../chat/commands/useAppAnswers';
+import { openDesk } from '../dispatch/dispatchApi';
 import { runVisitShortcut } from '../visits/visitShortcut';
 
 /**
@@ -64,7 +65,10 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
     if (!groups) void load();
   };
   // «Visita técnica» opens the new visit's «Datos» here, never Portal's shortcut (José 20/11).
-  const run = (row: ShortcutRow) => void (runVisitShortcut(row, { jwt, spaceId }, answers.track) ?? answers.runAction(row));
+  const run = (row: ShortcutRow) => {
+    if (opensDispatches(row, { jwt, spaceId }, openDesk)) return setOpen(false);
+    void (runVisitShortcut(row, { jwt, spaceId }, answers.track) ?? answers.runAction(row));
+  };
   return (
     <>
       <Pressable testID="btn-acciones-espacio" accessibilityLabel="Acciones rápidas" onPress={show} android_ripple={{ color: colors.outline, borderless: true, radius: 22 }} className="h-11 w-11 items-center justify-center">

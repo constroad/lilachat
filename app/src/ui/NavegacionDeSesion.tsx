@@ -17,6 +17,7 @@ import { warmUpStore } from '../chat/mensajesGuardados';
 import { ProveedorDeLlamadas } from '../calls/ProveedorDeLlamadas';
 import { agendaPorTelefono } from '../contacts/agendaEnMemoria';
 import { iniciarCronometro } from '../diagnostico/diagnostico';
+import { DispatchNoticeHost, DispatchScreenHost } from '../spaces/dispatch/DispatchScreen';
 import { OverlayHost } from './overlay/OverlayHost';
 import { beginInteraction, OPEN_CHAT_FRAME_WINDOW_MS } from '../diagnostico/frameMonitor';
 import { TabsShell } from './TabsShell';
@@ -254,12 +255,14 @@ export function NavegacionDeSesion(props: {
       </Stack.Navigator>
     </NavigationContainer>
     {/* José 28/11: the update prompt over any screen, Spaces channels included. */}
+    <DispatchScreenHost />
     <UpdatePromptHost bandOnScreen={tabOnScreen === 'chats' && (dosPaneles || props.chatAbierto === null)} onGoToList={goToList} />
     {/* Pending 9: the app lock covers the chats; the call screens above stay reachable. */}
     <AppLockGate />
     <FullScreenCallsPrompt />
     <CallLinkOpener jwt={props.credential.jwt} />
     </OverlayHost>
+    <DispatchNoticeHost />
     </ProveedorDeLlamadas>
   );
 }

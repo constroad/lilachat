@@ -95,7 +95,7 @@ describe('a dispatch tool', () => {
     expect((await run(finish).expect(200)).body).toEqual({ data: null, repeated: true });
   });
 
-  it.each([[500, {}], [200, {}], [200, { data: [] }]])('silence is never an empty queue (%i)', async (status, body) => {
+  it.each([[500, {}], [200, {}], [200, { data: [] }], [200, { ok: true }], [200, { repeated: true }], [200, { data: null }]])('silence is never an empty queue (%i)', async (status, body) => {
     answer = { status, body };
     expect((await run(queue).expect(200)).body).toMatchObject({ error: 'no_answer' });
   });

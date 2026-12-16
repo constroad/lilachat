@@ -101,6 +101,12 @@ export class DispatchDesk {
     else if (!answer.ok) this.set({ notice: { message: answer.message, failed: true } });
   }
 
+  /** Every company's fleet, to look a plate up without opening a unit. */
+  async loadEveryOptions(): Promise<void> {
+    const { queue } = this.state;
+    await Promise.all((queue?.companies ?? []).flatMap((company) => queue?.dispatches.find((row) => row.company.id === company.id) ?? []).map((row) => this.loadOptions(row.id)));
+  }
+
   private async write(busy: DeskBusy, tool: DispatchTool, args: Record<string, unknown> = {}): Promise<DispatchWriteAnswer | null> {
     const id = this.state.unitId;
     if (!id || this.state.busy) return null;

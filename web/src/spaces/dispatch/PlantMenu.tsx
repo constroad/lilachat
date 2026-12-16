@@ -12,12 +12,7 @@ type Props = { desk: DispatchDesk; state: DeskState; dispatch: PlantDispatch | n
 function Cubication({ desk, state, onClose }: Pick<Props, 'desk' | 'state' | 'onClose'>) {
   const [typed, setTyped] = useState('');
   const { queue } = state;
-  useEffect(() => {
-    for (const company of queue?.companies ?? []) {
-      const any = queue?.dispatches.find((row) => row.company.id === company.id);
-      if (any) void desk.loadOptions(any.id);
-    }
-  }, [desk, queue]);
+  useEffect(() => void desk.loadEveryOptions(), [desk]);
   const groups = (queue?.companies ?? []).map((company) => ({ company, trucks: matchTrucks(state.options[company.id]?.trucks ?? [], typed) })).filter((group) => group.trucks.length);
   return (
     <Overlay look="sheet" title="Consultar cubicaje" onClose={onClose}>

@@ -55,8 +55,10 @@ function replyOf({ status, body }: WebhookReply): DispatchReply {
     const kept = Object.fromEntries(REFUSAL_KEYS.flatMap((key) => (answer[key] === undefined ? [] : [[key, answer[key]]])));
     return { error: answer.error, message: typeof answer.message === 'string' ? answer.message : '', ...kept };
   }
-  if (status === HTTP_OK && answer.repeated === true) return { data: null, repeated: true };
-  if (status !== HTTP_OK || !isRecord(answer.data)) return NO_ANSWER;
+  // Only `data` is a yes: a bare `{ ok: true }` is how a product answers what it does not know, and it is asked again.
+  if (status !== HTTP_OK || !('data' in answer)) return NO_ANSWER;
+  if (answer.repeated === true && !isRecord(answer.data)) return { data: null, repeated: true };
+  if (!isRecord(answer.data)) return NO_ANSWER;
   return { data: answer.data, ...(typeof answer.code === 'string' ? { code: answer.code } : {}) };
 }
 

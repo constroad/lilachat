@@ -37,7 +37,7 @@ export const RoundSelfie = forwardRef<LiveSelfieHandle, { testId: string }>(func
   return (
     <div data-testid={testId} className="relative h-[232px] w-[232px] shrink-0 overflow-hidden rounded-full bg-surface-variant [@media(max-height:480px)]:h-[180px] [@media(max-height:480px)]:w-[180px]">
       <video ref={video} autoPlay playsInline muted className="h-full w-full -scale-x-100 object-cover" />
-      <span className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-black/70 px-3.5 py-1.5 text-[15px] font-bold text-white"><span className="h-2.5 w-2.5 rounded-full bg-badge" />Mira a la cámara</span>
+      <span className="absolute bottom-[16%] left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-black/70 px-3.5 py-1.5 text-[15px] font-bold text-white"><span className="h-2.5 w-2.5 rounded-full bg-badge" />Mira a la cámara</span>
     </div>
   );
 });

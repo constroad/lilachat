@@ -72,8 +72,8 @@ function SignPage(props: PageProps) {
     </View>
   );
   return (
-    <StepPage testID={props.testID} title={props.title} onBack={busy ? () => undefined : leavePerson} onClose={props.onClose} footer={footer}>
-      {low ? <View className="flex-row gap-4"><View>{camera}</View><View className="min-w-0 flex-1 gap-3">{marks}{others}</View></View> : <>{marks}{camera}{others}</>}
+    <StepPage testID={props.testID} title={props.title} onBack={busy ? () => undefined : leavePerson} onClose={props.onClose} footer={low ? undefined : footer}>
+      {low ? <View className="flex-row gap-4"><View>{camera}</View><View className="min-w-0 flex-1 gap-3">{marks}{others}{footer}</View></View> : <>{marks}{camera}{others}</>}
     </StepPage>
   );
 }

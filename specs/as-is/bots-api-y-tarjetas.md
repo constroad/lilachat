@@ -263,6 +263,18 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
   ícono liso, sin disco ámbar ni relleno; «Apps» es un rótulo gris de 13 px con su tarjeta redondeada. Las
   acciones rápidas no cambian. Detalle en `plataforma-espacios-y-canales.md`.
 
+- **15/12** (One UI, lote 2): **una cotización se abre en un solo toque**, en la app y en la web.
+  - Antes, `mimeOf` (`shared/src/fileViewer.ts`) solo reconocía un PDF por la extensión. El enlace de la cotización (`/api/public/quote-pdf/<id>?token=…`) no la tiene, así que se abría en el navegador, que recibía el 202 de Portal mientras generaba el archivo, y había que tocar otra vez.
+  - Ahora también cuentan como PDF la ruta `quote-pdf/<id>` y toda ruta cuyo último segmento es `pdf`. Una extensión distinta gana, y la palabra «PDF» en la etiqueta sola no basta.
+  - `viewableLinkOf` manda el enlace al visor de Lilachat, que reintenta el 202 y dice «Abriendo el PDF…» mientras espera: `usePdfDocument.ts` en la app, `usePdfFromMemory` de `PortalFileViewer.tsx` en la web.
+  - Cada tarjeta tiene un solo visor; por él se abren el enlace, el título y el toque en el cuerpo cuando `card.url` es un archivo.
+  - Las tarjetas siguen el `botCard()` del prototipo:
+    - Superficie de 286 de ancho, radio 20, sin borde, con barra de acento de 4 px.
+    - Kicker de 11 extrabold y el estado como píldora con su tono al 13 %.
+    - Título de 16 extrabold, campos en dos columnas y pie de 12 sin separador.
+    - Botones como píldoras de 34 con borde: la principal en tinta (`bg-on-surface`), la de peligro en `text-error`.
+  - La tarjeta de visita (lv01) conserva su diseño. En la web, encuesta, evento, recordatorio y checklist usan el mismo marco; en la app esas cuatro (`TarjetaDelChat.tsx`) quedan pendientes.
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |

@@ -1,5 +1,5 @@
 import { useContext, useState, type ReactNode } from 'react';
-import { Camera, Check, ChevronRight, CircleCheck, Copy, ExternalLink, FileText, ImagePlus, ListChecks, Map as MapIcon, MapPin, type LucideIcon } from 'lucide-react';
+import { Camera, Check, ChevronRight, CircleCheck, Copy, FileText, ImagePlus, ListChecks, Map as MapIcon, MapPin, type LucideIcon } from 'lucide-react';
 import { cardActionLayout, cardContextOf, visitBlocksOf, visitCardActionOf, visitKickerParts, formatClock, isOrderCard, reportCardTargetOf, viewableLinkOf, type BotCard, type CardAccent, type CardAction, type CardActionStyle, type CardTone, type VisitCardAction } from '@lilachat/shared';
 import { BotBlocksView } from './botBlocks/BotBlocksView';
 import { BotCardDetail } from './botBlocks/BotCardDetail';
@@ -19,13 +19,25 @@ export const TONE: Record<CardTone, string> = {
   info: 'border-primary/30 bg-primary/10 text-primary',
   neutral: 'border-outline/30 bg-background text-on-surface-variant',
 };
+/** The card's status (One UI `.st`): no border, the tone's fill at 13 % and its text strong. */
+const STATUS_PILL: Record<CardTone, string> = {
+  ok: 'bg-en-linea/[0.13] text-en-linea',
+  warn: 'bg-warning/[0.13] text-warning',
+  error: 'bg-error/[0.13] text-error',
+  info: 'bg-primary/[0.13] text-primary',
+  neutral: 'bg-on-surface-variant/[0.13] text-on-surface-variant',
+};
 /** The bar on top (Stitch a10): the space's brand or a tone; never a color of the message. */
 const ACCENT_BAR = (accent: CardAccent): string => (accent === 'brand' ? 'bg-primary-brand' : BLOCK_TONE[accent].bar);
+/** One UI's pill button (`.fc`: 34 tall, radius 17, outline); the primary is filled with ink (`.fc.on`). */
+const PILL = 'inline-flex h-[34px] items-center justify-center gap-1 whitespace-nowrap rounded-[17px] border px-[13px] text-[13px] font-bold transition-transform active:scale-[0.975] motion-reduce:transition-none motion-reduce:active:scale-100';
 const ACTION: Record<CardActionStyle, string> = {
-  primary: 'bg-primary text-on-primary',
-  secondary: 'border border-outline/25 text-on-surface hover:bg-background',
-  danger: 'border border-error/30 text-error hover:bg-error/5',
+  primary: 'border-on-surface bg-on-surface text-background hover:opacity-90',
+  secondary: 'border-outline/25 text-on-surface hover:bg-background',
+  danger: 'border-outline/25 text-error hover:bg-error/5',
 };
+/** A card's address: a file (a quote's PDF) opens in Lilachat's viewer in one tap (José 13/11 and 15/12); a page, in a new tab. */
+type OpenAddress = (address: { label: string; url: string; mime?: string }) => void;
 
 /**
  * Kicker, status, title (a link when the whole card is one) and subtitle; every text wraps, none is
@@ -42,37 +54,32 @@ function VisitKicker({ kicker }: { kicker: string }) {
   );
 }
 
-function CardHead({ card, visit }: { card: BotCard; visit: boolean }) {
+function CardHead({ card, visit, onOpen }: { card: BotCard; visit: boolean; onOpen: OpenAddress }) {
+  const head = Boolean(card.kicker || card.updatedAt || card.status);
+  const { url } = card;
   return (
     <>
-      {card.kicker || card.updatedAt || card.status ? (
+      {head ? (
         <div data-testid="tarjeta-cabecera" className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {visit ? <VisitKicker kicker={card.kicker ?? ''} /> : <p className="min-w-0 flex-auto break-words text-[10px] font-bold uppercase tracking-[0.18em] text-on-surface-variant">{card.kicker}</p>}
-          {card.updatedAt && !visit ? <span data-testid="tarjeta-actualizada" className="shrink-0 text-[10px] text-on-surface-variant">Actualizado {formatClock(card.updatedAt)}</span> : null}
-          {card.status ? <span data-testid="tarjeta-estado" className={`max-w-[60%] border px-2 py-0.5 text-[10px] font-bold uppercase ${visit ? `rounded-md ${TONE.neutral}` : `rounded-full ${TONE[card.status.tone]}`}`}>{card.status.label}</span> : null}
+          {visit ? <VisitKicker kicker={card.kicker ?? ''} /> : <p className="min-w-0 flex-auto break-words text-[11px] font-extrabold uppercase tracking-[0.04em] text-on-surface-variant">{card.kicker}</p>}
+          {card.updatedAt && !visit ? <span data-testid="tarjeta-actualizada" className="shrink-0 text-[11px] text-on-surface-variant">Actualizado {formatClock(card.updatedAt)}</span> : null}
+          {card.status ? <span data-testid="tarjeta-estado" className={`max-w-[60%] uppercase ${visit ? `rounded-md border px-2 py-0.5 text-[10px] font-bold ${TONE.neutral}` : `rounded-full px-2 py-0.5 text-[11px] font-extrabold ${STATUS_PILL[card.status.tone]}`}`}>{card.status.label}</span> : null}
         </div>
       ) : null}
-      {card.url ? (
-        <a data-testid="tarjeta-titulo" href={card.url} target="_blank" rel="noopener noreferrer" className="break-words text-[15px] font-bold leading-5 hover:underline">{card.title}</a>
-      ) : <p className={`break-words font-bold ${visit ? 'text-[18px] leading-6' : 'text-[15px] leading-5'}`}>{card.title}</p>}
+      {url ? (
+        <a data-testid="tarjeta-titulo" href={url} target="_blank" rel="noopener noreferrer" onClick={(event) => { if (viewableLinkOf({ label: card.title, url })) { event.preventDefault(); onOpen({ label: card.title, url }); } }} className={`block break-words text-[16px] font-extrabold leading-[21px] hover:underline ${head ? '!mt-1' : ''}`}>{card.title}</a>
+      ) : <p className={`break-words ${visit ? 'text-[18px] font-bold leading-6' : `text-[16px] font-extrabold leading-[21px] ${head ? '!mt-1' : ''}`}`}>{card.title}</p>}
       {card.subtitle && visit ? (
         <p data-testid="tarjeta-subtitulo" className="-mt-1 flex items-start gap-1.5 text-[13px] text-on-surface-variant"><MapPin size={15} className="mt-0.5 shrink-0 text-primary" aria-hidden /><span data-testid="visita-direccion" className="min-w-0 truncate">{card.subtitle}</span></p>
-      ) : card.subtitle ? <p data-testid="tarjeta-subtitulo" className="-mt-1 break-words text-[13px] text-on-surface-variant">{card.subtitle}</p> : null}
+      ) : card.subtitle ? <p data-testid="tarjeta-subtitulo" className="!mt-0 break-words text-[13px] text-on-surface-variant">{card.subtitle}</p> : null}
     </>
   );
 }
 
-/** A card's link: a file (a quote's PDF) opens in Lilachat's viewer (José 13/11); a page, in a new tab. */
-function LinkOut(props: { link: NonNullable<BotCard['link']>; className: string; children: ReactNode }) {
-  const viewer = usePortalFileViewer();
-  const file = viewableLinkOf(props.link);
-  if (!file) return <a href={props.link.url} target="_blank" rel="noopener noreferrer" className={props.className}>{props.children}</a>;
-  return (
-    <>
-      <button type="button" data-testid="tarjeta-archivo" onClick={() => viewer.open(file)} className={props.className}>{props.children}</button>
-      {viewer.viewer}
-    </>
-  );
+/** A card's link: a file (a quote's PDF) opens in Lilachat's viewer at the first tap (José 13/11, 15/12); a page, in a new tab. */
+function LinkOut(props: { link: NonNullable<BotCard['link']>; onOpen: OpenAddress; className: string; children: ReactNode }) {
+  if (!viewableLinkOf(props.link)) return <a href={props.link.url} target="_blank" rel="noopener noreferrer" className={props.className}>{props.children}</a>;
+  return <button type="button" data-testid="tarjeta-archivo" onClick={() => props.onOpen(props.link)} className={props.className}>{props.children}</button>;
 }
 
 /** «Copiar enlace» beside a card's link (José 20/11): the same clipboard the chat uses elsewhere. */
@@ -82,38 +89,33 @@ function CopyLinkButton({ url }: { url: string }) {
     if (await copiarTexto(url)) { setCopied(true); setTimeout(() => setCopied(false), 2000); }
   };
   return (
-    <button type="button" data-testid="tarjeta-copiar-enlace" onClick={() => void copy()} aria-label={copied ? 'Enlace copiado' : 'Copiar enlace'} title={copied ? 'Enlace copiado' : 'Copiar enlace'} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-outline/25 text-on-surface-variant hover:bg-background">
+    <button type="button" data-testid="tarjeta-copiar-enlace" onClick={() => void copy()} aria-label={copied ? 'Enlace copiado' : 'Copiar enlace'} title={copied ? 'Enlace copiado' : 'Copiar enlace'} className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-outline/25 text-on-surface-variant hover:bg-background">
       {copied ? <Check size={15} /> : <Copy size={15} />}
     </button>
   );
 }
 
-/** The link as text, or (Stitch a10) the footer line with the solid button on its right. */
-function CardLink({ card }: { card: BotCard }) {
+/**
+ * The link and the footer (One UI `botCard`): a solid link is the ink pill (`.fc.on`), a plain one the
+ * accent's «Ver … ›»; the footer is the muted line under the content, beside the link when both come.
+ */
+function CardLink({ card, onOpen }: { card: BotCard; onOpen: OpenAddress }) {
   const { link, footer } = card;
-  if (link?.style === 'button' || (footer && link)) {
-    return (
-      <div data-testid="tarjeta-pie" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-outline/10 pt-2.5">
-        {footer ? <p className="min-w-0 flex-1 break-words text-[12px] text-on-surface-variant">{footer}</p> : <span />}
-        {link ? (
-          <div className="flex items-center gap-2">
-            <LinkOut link={link} className={link.style === 'button' ? 'inline-flex min-h-9 items-center gap-1 rounded-lg bg-primary px-3.5 text-[13px] font-semibold text-on-primary hover:opacity-90' : 'inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline'}>
-              {link.label} {link.style === 'button' ? <ChevronRight size={15} /> : <ExternalLink size={13} />}
-            </LinkOut>
-            <CopyLinkButton url={link.url} />
-          </div>
-        ) : null}
-      </div>
-    );
-  }
-  if (footer) return <p data-testid="tarjeta-pie" className="break-words border-t border-outline/10 pt-2.5 text-[12px] text-on-surface-variant">{footer}</p>;
-  if (!link) return null;
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <LinkOut link={link} className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline">
-        {link.label} <ExternalLink size={13} />
+  if (!link) return footer ? <p data-testid="tarjeta-pie" className="!mt-2.5 break-words text-[12px] text-on-surface-variant">{footer}</p> : null;
+  const solid = link.style === 'button';
+  const button = (
+    <div className="flex items-center gap-1.5">
+      <LinkOut link={link} onOpen={onOpen} className={solid ? `${PILL} ${ACTION.primary}` : 'inline-flex min-h-[34px] items-center gap-0.5 text-[13px] font-bold text-primary hover:underline'}>
+        {link.label} <ChevronRight size={15} aria-hidden />
       </LinkOut>
       <CopyLinkButton url={link.url} />
+    </div>
+  );
+  if (!solid && !footer) return <div className="flex items-center justify-between gap-2">{button}</div>;
+  return (
+    <div data-testid="tarjeta-pie" className="!mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      {footer ? <p className="min-w-0 flex-1 break-words text-[12px] text-on-surface-variant">{footer}</p> : <span />}
+      {button}
     </div>
   );
 }
@@ -164,12 +166,9 @@ function CardButtons(props: { actions: CardAction[]; sent: SentAction; onPress: 
   const layout = props.grid ? 'grid' : cardActionLayout(actions);
   if (layout === 'grid') return <GridButtons {...props} />;
   const stacked = layout === 'stacked';
-  const classOf = (action: CardAction) => {
-    if (!stacked) return `min-h-9 flex-auto whitespace-nowrap rounded-full px-3 text-[13px] font-semibold ${ACTION[action.style]}`;
-    return action.style === 'primary' ? 'h-11 w-full rounded-xl bg-primary px-4 text-[15px] font-bold text-on-primary hover:opacity-90' : 'min-h-9 w-full rounded-lg px-4 py-1.5 text-[13px] font-semibold leading-snug text-on-surface-variant hover:bg-background';
-  };
+  const classOf = (action: CardAction) => `${PILL} ${ACTION[action.style]} ${stacked ? 'w-full' : ''}`;
   return (
-    <div data-testid={stacked ? 'tarjeta-acciones-apiladas' : undefined} className={`border-t border-outline/10 px-3.5 ${stacked ? 'flex flex-col gap-1 pb-1.5 pt-3' : 'flex flex-wrap gap-2 py-2.5'}`}>
+    <div data-testid={stacked ? 'tarjeta-acciones-apiladas' : undefined} className={`px-3.5 pb-3 ${stacked ? 'grid gap-1.5' : 'flex flex-wrap gap-1.5'}`}>
       {actions.map((action) => (
         <button key={action.id} type="button" data-testid={`accion-tarjeta-${action.id}`} disabled={sent !== null} onClick={() => props.onPress(action)} className={`disabled:opacity-60 ${classOf(action)}`}>
           {sent?.id === action.id ? (sent.state === 'sending' ? 'Enviando…' : 'Enviado ✓') : action.label}
@@ -179,10 +178,10 @@ function CardButtons(props: { actions: CardAction[]; sent: SentAction; onPress: 
   );
 }
 
-/** A tap on the body of a card with `url` opens it; a button, a link or a command row keeps its own tap. */
-function openCardUrl(url: string | undefined, target: EventTarget) {
-  if (!url || (target instanceof Element && target.closest('a, button, [role="button"], input, textarea'))) return;
-  window.open(url, '_blank', 'noopener,noreferrer');
+/** A tap on the body of a card with `url` opens it (a PDF in the viewer); a button, a link or a command row keeps its own tap. */
+function openCardUrl(card: BotCard, target: EventTarget, onOpen: OpenAddress) {
+  if (!card.url || (target instanceof Element && target.closest('a, button, [role="button"], input, textarea'))) return;
+  onOpen({ label: card.title, url: card.url });
 }
 
 /**
@@ -221,33 +220,33 @@ function pressOf(action: CardAction, deps: PressDeps): void {
 }
 
 /** The card's own content: fields, blocks, the detail and order buttons, its link line. */
-function CardBody(props: { card: BotCard; seq: number; visitId?: string; openOrder: ((seq: number) => void) | null; onShowDetail: () => void }) {
+function CardBody(props: { card: BotCard; seq: number; visitId?: string; openOrder: ((seq: number) => void) | null; onShowDetail: () => void; onOpen: OpenAddress }) {
   const { card } = props;
   return (
     <div className="space-y-2 px-3.5 py-3">
-      <CardHead card={card} visit={Boolean(props.visitId)} />
+      <CardHead card={card} visit={Boolean(props.visitId)} onOpen={props.onOpen} />
       {card.fields.length ? (
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
+        <dl className="!mt-2.5 grid grid-cols-2 gap-x-2.5 gap-y-2">
           {card.fields.map((field) => (
             <div key={`${field.label}-${field.value}`} className="min-w-0">
               <dt className="text-[11px] text-on-surface-variant">{field.label}</dt>
-              <dd className="break-words font-semibold">{field.value}</dd>
+              <dd className="break-words text-[14px] font-bold">{field.value}</dd>
             </div>
           ))}
         </dl>
       ) : null}
       {card.blocks ? <InVisitCardContext.Provider value={Boolean(props.visitId)}><BotBlocksView blocks={props.visitId ? visitBlocksOf(card.blocks).body : card.blocks} /></InVisitCardContext.Provider> : null}
       {card.detail ? (
-        <button type="button" data-testid="tarjeta-ver-detalle" onClick={props.onShowDetail} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-outline/20 px-3 text-[13px] font-semibold hover:bg-background">
-          Ver detalle <ChevronRight size={14} className="text-on-surface-variant" />
+        <button type="button" data-testid="tarjeta-ver-detalle" onClick={props.onShowDetail} className="inline-flex min-h-8 items-center gap-0.5 text-[13px] font-bold text-on-surface-variant hover:text-on-surface">
+          Ver detalle <ChevronRight size={14} aria-hidden />
         </button>
       ) : null}
       {props.openOrder && props.seq && isOrderCard(card) ? (
-        <button type="button" data-testid="tarjeta-ver-pedido" onClick={() => props.openOrder!(props.seq)} className="inline-flex min-h-9 items-center gap-1 self-start rounded-full border border-outline/20 px-3 text-[13px] font-semibold text-on-surface hover:bg-background">
+        <button type="button" data-testid="tarjeta-ver-pedido" onClick={() => props.openOrder!(props.seq)} className={`${PILL} ${ACTION.secondary}`}>
           Ver despachos y fotos <ChevronRight size={14} className="text-on-surface-variant" />
         </button>
       ) : null}
-      <CardLink card={props.visitId ? withUpdateInFooter(card) : card} />
+      <CardLink card={props.visitId ? withUpdateInFooter(card) : card} onOpen={props.onOpen} />
     </div>
   );
 }
@@ -268,9 +267,9 @@ function CardOverlays(props: { card: BotCard; visitId?: string; error: string; d
 /** «Abrir informe» under an «INFORME» card: the report itself, over the service's Informes (José 25/11). */
 function OpenReportButton({ onPress }: { onPress: () => void }) {
   return (
-    <div className="border-t border-outline/10 p-2">
-      <button type="button" data-testid="tarjeta-abrir-informe" onClick={(event) => { event.stopPropagation(); onPress(); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary text-[14px] font-semibold text-on-primary hover:bg-primary/90">
-        <FileText size={16} /> Abrir informe
+    <div className="px-3.5 pb-3">
+      <button type="button" data-testid="tarjeta-abrir-informe" onClick={(event) => { event.stopPropagation(); onPress(); }} className={`${PILL} gap-1.5 ${ACTION.primary}`}>
+        <FileText size={15} aria-hidden /> Abrir informe
       </button>
     </div>
   );
@@ -290,15 +289,24 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
   const press = (action: CardAction) => pressOf(action, { openService, openQuoteEmbed: setQuoteEmbedId, openVisit, visitId: props.visitId, runRow, tap: (id) => void tap(id) });
   const reportTarget = reportCardTargetOf(card, props.clientRef, useContext(SeesMoneyContext));
   const actions = card.actions?.filter((action) => (!action.command || runRow) && (!action.open || action.open.route === 'quote-embed' || openService)) ?? [];
+  // One viewer per card: the link, the title and the body's address open a file in it at the first tap.
+  const files = usePortalFileViewer();
+  const openAddress: OpenAddress = (address) => {
+    const file = viewableLinkOf(address);
+    if (file) return files.open(file);
+    window.open(address.url, '_blank', 'noopener,noreferrer');
+  };
+  const visit = Boolean(props.visitId);
   return (
     <CardCommandContext.Provider value={runRow}>
-    <div data-testid="tarjeta-bot" onClick={(event) => openCardUrl(card.url, event.target)} className={`mb-1 w-[calc(100%-0.5rem)] max-w-sm overflow-hidden border border-outline/15 bg-surface text-on-surface ${props.visitId ? 'rounded-[10px]' : 'rounded-xl'} ${card.url ? 'cursor-pointer' : ''}`}>
-      {card.accent ? <div data-testid="tarjeta-acento" aria-hidden className={`h-[3px] ${ACCENT_BAR(card.accent)}`} /> : null}
-      <CardBody card={card} seq={props.seq} visitId={props.visitId} openOrder={openOrder} onShowDetail={() => setDetailOpen(true)} />
+    <div data-testid="tarjeta-bot" onClick={(event) => openCardUrl(card, event.target, openAddress)} className={`mb-1 w-[calc(100%-0.5rem)] overflow-hidden bg-surface text-on-surface ${visit ? 'max-w-sm rounded-[10px] border border-outline/15' : `rounded-[20px] ${card.blocks ? 'max-w-sm' : 'max-w-[286px]'}`} ${card.url ? 'cursor-pointer' : ''}`}>
+      {card.accent ? <div data-testid="tarjeta-acento" aria-hidden className={`h-1 ${ACCENT_BAR(card.accent)}`} /> : null}
+      <CardBody card={card} seq={props.seq} visitId={props.visitId} openOrder={openOrder} onShowDetail={() => setDetailOpen(true)} onOpen={openAddress} />
       {actions.length ? <CardButtons actions={actions} sent={sent} onPress={press} grid={Boolean(props.visitId)} /> : null}
       {reportTarget && openService ? <OpenReportButton onPress={() => openService(reportTarget.serviceId, reportTarget.reportId)} /> : null}
       <CardOverlays card={card} visitId={props.visitId} error={error} detailOpen={detailOpen} onCloseDetail={() => setDetailOpen(false)} quoteEmbedId={quoteEmbedId} onCloseQuoteEmbed={() => setQuoteEmbedId(null)} workspaceId={props.workspaceId} chatId={props.chatId} jwt={props.jwt} />
     </div>
+    {files.viewer}
     </CardCommandContext.Provider>
   );
 }

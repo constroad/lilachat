@@ -23,15 +23,32 @@ const EXTENSION_MIMES: Record<string, string> = {
   pdf: 'application/pdf',
 };
 
-const extensionOf = (url: string) => /\.([a-z0-9]+)$/i.exec(url.split(/[?#]/)[0] ?? '')?.[1]?.toLowerCase();
+const PDF_MIME = 'application/pdf';
+const addressOf = (url: string) => url.split(/[?#]/)[0] ?? '';
+const extensionOf = (address: string) => /\.([a-z0-9]+)$/i.exec(address)?.[1]?.toLowerCase();
+/**
+ * Portal's PDF routes carry no «.pdf» (José 15/12: a quote's «Ver PDF» fell to the browser, which got
+ * the 202 while Portal generated it, and needed a second tap): the quote's `/api/public/quote-pdf/<id>`
+ * and every route whose last segment is `pdf` (reports, valorizations). Matched on the path only, after
+ * the host: a bare `https://host/pdf` is no file.
+ */
+const PDF_ROUTES = [/\/api\/public\/quote-pdf\/[^/]+\/?$/i, /^\/.+\/pdf\/?$/i];
+const pathOf = (address: string) => address.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '');
 
-/** The file's mime, or the one its link's extension says when Portal sent none. */
+/** The file's mime, or the one its link says when Portal sent none: its extension, then a known PDF route. */
 export function mimeOf(file: ViewableFile): string {
   if (file.mime && file.mime !== UNKNOWN_MIME) return file.mime;
-  return EXTENSION_MIMES[extensionOf(file.url) ?? ''] ?? UNKNOWN_MIME;
+  const address = addressOf(file.url);
+  const byExtension = EXTENSION_MIMES[extensionOf(address) ?? ''];
+  if (byExtension) return byExtension;
+  const path = pathOf(address);
+  return PDF_ROUTES.some((route) => route.test(path)) ? PDF_MIME : UNKNOWN_MIME;
 }
 
-/** A card's link that is a file the viewer shows (José 13/11: a quote's «Ver PDF» opened the browser); a page is null. */
+/**
+ * A card's link that is a file the viewer shows (José 13/11: a quote's «Ver PDF» opened the browser); a page
+ * is null. «PDF» in the label is no proof: a print page labelled «Ver PDF» would break in the PDF viewer.
+ */
 export function viewableLinkOf(link: { label: string; url: string; mime?: string } | undefined): ViewableFile | null {
   if (!link) return null;
   const file: ViewableFile = { url: link.url, name: link.label, ...(link.mime ? { mime: link.mime } : {}) };
@@ -40,7 +57,7 @@ export function viewableLinkOf(link: { label: string; url: string; mime?: string
 
 export function openingOf(mime: string): FileOpening {
   if (mime.startsWith('image/') || mime.startsWith('video/')) return 'gallery';
-  return mime === 'application/pdf' ? 'pdf' : 'other';
+  return mime === PDF_MIME ? 'pdf' : 'other';
 }
 
 /** What swipes in the gallery: the photos and videos among the files, in their order. */

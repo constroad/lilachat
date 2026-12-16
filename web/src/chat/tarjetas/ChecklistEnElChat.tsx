@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ClipboardCheck, EllipsisVertical, Pencil, Plus } from 'lucide-react';
+import { Check, EllipsisVertical, Pencil, Plus } from 'lucide-react';
 import { CHECKLIST_LIMITS, canToggleTask, checklistMembers, withoutApps, checklistPermissions, checklistProgress, formatClock, taskDueLabel, taskDueState, toggleChecklistItem, validateChecklistItem, type AgendaChecklist, type ChecklistItem } from '@lilachat/shared';
 import { api } from '../../api';
 import { useConversacion } from '../contextoDeLaConversacion';
@@ -101,10 +101,10 @@ export function ChecklistEnElChat({ id, onOpenTask }: { id: string; /** A job's 
     <div data-testid={`checklist-${id}`}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary"><ClipboardCheck size={14} />Checklist</p>
-          <p className="mt-0.5 text-[16px] font-bold">{checklist.title}</p>
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-on-surface-variant">Checklist</p>
+          <p className="mt-1 text-[16px] font-extrabold leading-[21px]">{checklist.title}</p>
         </div>
-        <span className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[12px] font-bold text-primary">{`${progress.done} de ${progress.total} listas`}</span>
+        <span className="shrink-0 rounded-full bg-primary/[0.13] px-2 py-0.5 text-[11px] font-extrabold text-primary">{`${progress.done} de ${progress.total} listas`}</span>
         {checklist.createdBy === yo ? (
           <button type="button" data-testid="checklist-opciones" aria-label="Editar o eliminar el checklist" onClick={() => setOptions(checklist)} className="-mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-background">
             <EllipsisVertical size={16} />

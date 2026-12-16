@@ -128,3 +128,37 @@ describe('viewableLinkOf', () => {
     expect(viewableLinkOf(undefined)).toBeNull();
   });
 });
+
+/** José 15/12: a quote's «Ver PDF» took two taps; Portal's PDF routes carry no «.pdf» and fell to the browser, which got the 202. */
+describe('Portal PDF routes without an extension', () => {
+  const QUOTE_ID = '6754a1b2c3d4e5f6a7b8c9d0';
+  const TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzY29wZSI6InNlcnZpY2UtcXVvdGUtcGRmIiwiY29tcGFueUlkIjoiNjVmMDAwMDAwMDAwMDAwMDAwMDAwMGExIiwicXVvdGVJZCI6IjY3NTRhMWIyYzNkNGU1ZjZhN2I4YzlkMCIsImV4cCI6MTc5NjAwMDAwMH0.Qm9ndXNTaWduYXR1cmVfLUFCQ2RlZjEyMw';
+  const QUOTE_URL = `https://portal.constroad.com/api/public/quote-pdf/${QUOTE_ID}?token=${encodeURIComponent(TOKEN)}`;
+
+  it('a quote\'s link is a PDF by its route, without a mime from the card', () => {
+    // Act / Assert
+    expect(mimeOf({ url: QUOTE_URL, name: 'Ver PDF' })).toBe('application/pdf');
+    expect(viewableLinkOf({ label: 'Ver PDF', url: QUOTE_URL })).toEqual({ url: QUOTE_URL, name: 'Ver PDF' });
+    expect(mimeOf({ url: QUOTE_URL, name: 'x', mime: 'application/octet-stream' })).toBe('application/pdf');
+  });
+
+  it('a route that ends in /pdf is a PDF: Portal\'s reports and valorizations', () => {
+    // Arrange
+    const report = `https://portal.constroad.com/api/public/client-report/${TOKEN}/${QUOTE_ID}/pdf`;
+    const valorization = `https://portal.constroad.com/api/public/client-portal/services/${QUOTE_ID}/valorizations/6754a1b2c3d4e5f6a7b8c9d1/pdf?token=${TOKEN}`;
+    // Act / Assert
+    expect(viewableLinkOf({ label: 'Informe', url: report })).toEqual({ url: report, name: 'Informe' });
+    expect(mimeOf({ url: valorization, name: 'Valorización' })).toBe('application/pdf');
+  });
+
+  it('an extension that says something else wins, and a bare /pdf on a host is no file', () => {
+    expect(mimeOf({ url: 'https://lila.constroad.com/files/pdf/obra.jpg', name: 'Foto' })).toBe('image/jpeg');
+    expect(viewableLinkOf({ label: 'Herramienta', url: 'https://tools.example.com/pdf' })).toBeNull();
+    expect(viewableLinkOf({ label: 'Cotizar', url: 'https://portal.constroad.com/quote-pdf-tools' })).toBeNull();
+  });
+
+  it('«PDF» in the label alone does not make a page a file: it keeps opening outside', () => {
+    expect(viewableLinkOf({ label: 'Ver PDF', url: 'https://portal.constroad.com/cotizaciones/318/imprimir.html' })).toBeNull();
+    expect(viewableLinkOf({ label: 'Ver PDF', url: 'https://inframaq.constroad.com/cubicaje?t=abc' })).toBeNull();
+  });
+});

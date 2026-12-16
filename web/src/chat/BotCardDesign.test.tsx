@@ -44,7 +44,9 @@ describe('the consumption card of Stitch a10 on the web', () => {
     expect(within(footer).getByText('Registró Wilson Zamora · 9:28')).toBeTruthy();
     const button = within(footer).getByRole('link', { name: /Ver consumo/ });
     expect(button.getAttribute('href')).toBe(URL_OF_CONSUMPTION);
-    expect(button.className).toContain('bg-primary');
+    // One UI (José 15/12): the solid link is the ink pill `.fc.on`.
+    expect(button.className).toContain('bg-on-surface');
+    expect(button.className).toContain('rounded-[17px]');
   });
 
   it('a corrected card carries the warn bar', () => {
@@ -93,5 +95,45 @@ describe('the consumption card of Stitch a10 on the web', () => {
     expect(screen.queryByTestId('tarjeta-acento')).toBeNull();
     expect(screen.queryByTestId('tarjeta-pie')).toBeNull();
     expect(screen.getByRole('link', { name: /Ver en Portal/ }).className).not.toContain('bg-primary');
+  });
+});
+
+/** One UI (José 15/12, prototype `out_o9/v5` `botCard`): the card's frame, head, fields and pills. */
+describe('the bot card in One UI', () => {
+  const quote: BotCard = {
+    kicker: 'Portal · Pedidos',
+    title: '¿Confirmas el pedido 1024?',
+    status: { label: 'Por confirmar', tone: 'warn' },
+    fields: [{ label: 'Cliente', value: 'Obra Miraflores' }],
+    actions: [{ id: 'confirm', label: 'Confirmar', style: 'primary', value: 'p' }, { id: 'cancel', label: 'Cancelar', style: 'danger', value: 'p' }],
+  };
+
+  it('is a surface of radius 20, 286 wide, with a 4 px bar on top', () => {
+    draw({ ...quote, accent: 'brand' });
+    const card = screen.getByTestId('tarjeta-bot');
+    expect(card.className).toContain('rounded-[20px]');
+    expect(card.className).toContain('max-w-[286px]');
+    expect(card.className).toContain('bg-surface');
+    expect(screen.getByTestId('tarjeta-acento').className).toContain('h-1');
+  });
+
+  it('the status is a borderless pill of its tone at 13 %, and the title reads 16 extrabold', () => {
+    draw(quote);
+    const status = screen.getByTestId('tarjeta-estado');
+    expect(status.className).toContain('bg-warning/[0.13]');
+    expect(status.className).toContain('text-warning');
+    expect(status.className).not.toMatch(/\bborder\b/);
+    expect(screen.getByText('¿Confirmas el pedido 1024?').className).toContain('text-[16px] font-extrabold');
+    expect(screen.getByText('Obra Miraflores').className).toContain('text-[14px] font-bold');
+  });
+
+  it('the actions are 34 px pills: the primary in ink, the danger one in error', () => {
+    draw(quote);
+    const confirm = screen.getByTestId('accion-tarjeta-confirm');
+    const cancel = screen.getByTestId('accion-tarjeta-cancel');
+    expect(confirm.className).toContain('h-[34px]');
+    expect(confirm.className).toContain('bg-on-surface text-background');
+    expect(cancel.className).toContain('text-error');
+    expect(cancel.className).toContain('border-outline/25');
   });
 });

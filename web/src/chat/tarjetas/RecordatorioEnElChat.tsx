@@ -22,15 +22,15 @@ export function RecordatorioEnElChat({ id }: { id: string }) {
 
   return (
     <div data-testid={`recordatorio-en-chat-${id}`}>
-      {recordatorio.imageUrl ? <img src={recordatorio.imageUrl} alt="" loading="lazy" className="-mx-4 -mt-4 mb-3 aspect-video w-[calc(100%+2rem)] max-w-none rounded-t-xl object-cover" /> : null}
+      {recordatorio.imageUrl ? <img src={recordatorio.imageUrl} alt="" loading="lazy" className="-mx-3.5 -mt-3 mb-3 aspect-video w-[calc(100%+1.75rem)] max-w-none object-cover" /> : null}
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
           <Bell size={18} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Recordatorio</p>
-          <p className="text-[15px] font-semibold">{recordatorio.title}</p>
-          <p className="text-[12px] text-on-surface-variant">{whenItRings(recordatorio)}</p>
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-on-surface-variant">Recordatorio</p>
+          <p className="mt-1 text-[16px] font-extrabold leading-[21px]">{recordatorio.title}</p>
+          <p className="text-[13px] text-on-surface-variant">{whenItRings(recordatorio)}</p>
           {recordatorio.advance?.length ? <p className="text-[12px] text-on-surface-variant">{advanceSummary(recordatorio.advance)}</p> : null}
         </div>
         {onEditarRecordatorio ? (

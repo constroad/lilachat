@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ClipboardList } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { applyVote, resumenDeEncuesta, tallyPoll, type AgendaPoll } from '@lilachat/shared';
 import { api } from '../../api';
 import { useConversacion } from '../contextoDeLaConversacion';
@@ -38,11 +38,9 @@ export function EncuestaEnElChat({ id }: { id: string }) {
 
   return (
     <div data-testid={`encuesta-en-chat-${id}`}>
-      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-primary">
-        <ClipboardList size={14} /> Encuesta
-      </p>
-      <p className="mt-1 text-[15px] font-semibold">{poll.question}</p>
-      <p className="text-[12px] text-on-surface-variant">{cerrada ? 'Cerrada' : poll.allowMultiple ? 'Elige una o más' : 'Elige una'}</p>
+      <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-on-surface-variant">Encuesta</p>
+      <p className="mt-1 text-[16px] font-extrabold leading-[21px]">{poll.question}</p>
+      <p className="text-[13px] text-on-surface-variant">{cerrada ? 'Cerrada' : poll.allowMultiple ? 'Elige una o más' : 'Elige una'}</p>
       <div className="mt-3 space-y-2.5">
         {conteo.map((opcion) => (
           <button key={opcion.optionIndex} type="button" data-testid={`votar-${id}-${opcion.optionIndex}`} aria-pressed={opcion.votedByMe} disabled={cerrada} onClick={() => void vote(opcion.optionIndex)} className="block w-full text-left disabled:cursor-default">
@@ -57,7 +55,7 @@ export function EncuestaEnElChat({ id }: { id: string }) {
           </button>
         ))}
       </div>
-      <p className="mt-3 border-t border-outline/10 pt-2 text-[12px] text-on-surface-variant">
+      <p className="mt-2.5 text-[12px] text-on-surface-variant">
         {resumenDeEncuesta({ opciones: poll.options, cerrada })}
         {conteo.some((opcion) => opcion.votedByMe) ? ' · Votaste' : ''}
       </p>

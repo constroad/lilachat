@@ -217,6 +217,35 @@ describe('a card link that is a file', () => {
     await waitFor(() => expect(screen.queryByTestId('pdf-visor') ?? screen.queryByTestId('pdf-preparando')).toBeTruthy());
     expect(opened).not.toHaveBeenCalled();
   });
+  // José 15/12: the card came without `mime` and the quote's route has no «.pdf»: the browser got the 202 and asked for a second tap.
+  const QUOTE_URL = 'https://portal.constroad.com/api/public/quote-pdf/6754a1b2c3d4e5f6a7b8c9d0?token=eyJhbGciOiJIUzI1NiJ9.eyJzY29wZSI6InNlcnZpY2UtcXVvdGUtcGRmIn0.c2lnbmF0dXJlLUFCQy0xMjM';
+  it('a quote\'s «Ver PDF» without a mime opens the viewer at the first tap, waiting while Portal generates it', async () => {
+    // Arrange
+    const answers = [new Response(null, { status: 202, headers: { 'Retry-After': '1' } }), new Response(new Blob(['%PDF-1.7']), { status: 200, headers: { 'Content-Type': 'application/pdf' } })];
+    const fetchMock = vi.fn(async () => answers.shift()!);
+    vi.stubGlobal('fetch', fetchMock);
+    Object.assign(URL, { createObjectURL: () => 'blob:pdf', revokeObjectURL: () => undefined });
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    const quote = { kicker: 'COTIZACIÓN NUEVA', title: 'Cotización COT - 0000318', fields: [], link: { label: 'Ver PDF', url: QUOTE_URL, style: 'button' as const } };
+    render(<BotCardView card={quote} chatId="c1" seq={9} jwt="jwt" />);
+    // Act
+    fireEvent.click(screen.getByTestId('tarjeta-archivo'));
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('pdf-visor')).toBeTruthy(), { timeout: 3000 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(opened).not.toHaveBeenCalled();
+  });
+  it('a card whose own address is the quote\'s PDF opens the viewer from its body, not a new tab', async () => {
+    // Arrange
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 202 })));
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<BotCardView card={{ kicker: 'COTIZACIÓN NUEVA', title: 'Cotización COT - 0000318', fields: [{ label: 'Total', value: 'S/ 18 000.00' }], url: QUOTE_URL }} chatId="c1" seq={9} jwt="jwt" />);
+    // Act
+    fireEvent.click(screen.getByText('S/ 18 000.00'));
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('pdf-preparando')).toBeTruthy());
+    expect(opened).not.toHaveBeenCalled();
+  });
   it('a page keeps opening in a new tab', () => {
     render(<BotCardView card={{ title: 'Cubicaje', fields: [], link: { label: 'Abrir cubicaje', url: 'https://inframaq.example.com/cubicaje?t=1' } }} chatId="c1" seq={10} jwt="jwt" />);
     expect(screen.getByRole('link', { name: /Abrir cubicaje/ }).getAttribute('target')).toBe('_blank');

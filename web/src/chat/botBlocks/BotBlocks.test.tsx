@@ -294,3 +294,25 @@ describe('a row with a link (José 27/11: «quiero abrir cada uno»)', () => {
     expect(screen.getByTestId('fila-enlace-0')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=abc');
   });
 });
+
+/** José 16/12: «La Molina» came one letter per line beside «1,9 mm · 1 de 5 modelos». The widths are measured in the browser (scripts/e2e-dali.ts, `/card`). */
+describe('a card on a narrow phone', () => {
+  const narrow = validateBotCard({
+    title: 'Clima',
+    fields: [{ label: 'Correo', value: 'administracion@inversionesportales.com' }, { label: 'Fecha', value: '17 dic' }],
+    blocks: [
+      { type: 'rows', rows: [{ label: 'La Molina', value: '1,9 mm · 1 de 5 modelos', tone: 'warn' }] },
+      { type: 'chips', items: ['Jue', 'Vie', 'Sáb', 'Dom', 'Lun', 'Mar'].map((label) => ({ label, tone: 'ok' })) },
+    ],
+  });
+
+  it('a row keeps room for its name and wraps its value; the chips wrap; an address takes the whole row', () => {
+    if (!narrow.ok) throw new Error(narrow.message);
+    render(<BotCardView card={narrow.card} chatId="c" seq={1} jwt="j" />);
+    expect(screen.getByTestId('fila-textos')).toHaveClass('flex-wrap');
+    expect(screen.getByText('La Molina')).toHaveClass('basis-[42%]');
+    expect(screen.getByTestId('bloque-chips')).toHaveClass('flex-wrap');
+    expect(screen.getByText('administracion@inversionesportales.com').parentElement).toHaveClass('col-span-2');
+    expect(screen.getByText('17 dic').parentElement).not.toHaveClass('col-span-2');
+  });
+});

@@ -21,12 +21,13 @@ export function BlockWeather({ block }: { block: WeatherBlock }) {
   const curve = weatherCurve(day.hours, series, CURVE.width, CURVE.height, CURVE.pad);
   return (
     <div data-testid="bloque-clima" aria-label={block.place ? `Clima en ${block.place}` : undefined} className="space-y-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
+      {/* On a phone the facts go under the figure: beside it they came a word per line (José 16/12). */}
+      <div className="flex items-start justify-between gap-3 max-sm:flex-col max-sm:gap-1">
+        <div className="flex shrink-0 items-center gap-2">
           <Icon size={40} strokeWidth={1.5} className="shrink-0 text-on-surface-variant" />
-          {temperature !== undefined ? <span data-testid="clima-temperatura" className="text-4xl font-bold tabular-nums tracking-tight">{Math.round(temperature)} °C</span> : null}
+          {temperature !== undefined ? <span data-testid="clima-temperatura" className="whitespace-nowrap text-4xl font-bold max-sm:text-3xl tabular-nums tracking-tight">{Math.round(temperature)} °C</span> : null}
         </div>
-        <div className="min-w-0 text-right">
+        <div className="min-w-0 sm:text-right">
           {day.summary ? <p className="text-[14px] font-semibold">{day.summary}</p> : null}
           {weatherFacts(day).map((fact) => <p key={fact.label} className="text-[12px] text-on-surface-variant">{fact.label} <span className="font-semibold tabular-nums text-on-surface">{fact.value}</span></p>)}
         </div>
@@ -35,9 +36,9 @@ export function BlockWeather({ block }: { block: WeatherBlock }) {
       {day.note ? <p className="text-[11px] text-on-surface-variant">{day.note}</p> : null}
       {day.hours.length ? (
         <div>
-          <div role="tablist" className="flex gap-4 border-b border-outline/15">
+          <div role="tablist" className="flex gap-4 overflow-x-auto border-b border-outline/15">
             {TABS.map((tab) => (
-              <button key={tab.key} type="button" role="tab" aria-selected={series === tab.key} data-testid={`clima-pestana-${tab.key}`} onClick={() => setSeries(tab.key)} className={`-mb-px border-b-2 pb-1.5 text-[13px] font-semibold ${series === tab.key ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant'}`}>{tab.label}</button>
+              <button key={tab.key} type="button" role="tab" aria-selected={series === tab.key} data-testid={`clima-pestana-${tab.key}`} onClick={() => setSeries(tab.key)} className={`shrink-0 border-b-2 pb-1.5 text-[13px] font-semibold ${series === tab.key ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant'}`}>{tab.label}</button>
             ))}
           </div>
           {curve.points.length ? (

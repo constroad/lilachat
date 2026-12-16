@@ -93,23 +93,29 @@ function PeopleList({ block }: { block: PeopleBlock }) {
 
 type RowsBlock = Extract<BotBlock, { type: 'rows' }>;
 
+/** A third of the row or more: with a value that does not fit beside it, the value wraps. */
+const LABEL_ROOM = { flexGrow: 1, flexShrink: 1, flexBasis: '42%' } as const;
+
 function RowBody({ row, tappable }: { row: RowsBlock['rows'][number]; tappable: boolean }) {
   const colors = useColores();
   return (
     <>
-      <View className="flex-row items-center gap-3">
-        <Text className="min-w-0 flex-1 text-[14px] text-on-surface">{row.label}</Text>
+      <View className="flex-row items-center gap-2">
+        {/* José 16/12 («La Molina» came one letter per line on the web): beside a long value the name keeps its room, and what does not fit goes under it, whole. */}
+        <View className="min-w-0 flex-1 flex-row flex-wrap items-center" style={{ columnGap: 12, rowGap: 2 }}>
+        <Text className="text-[14px] text-on-surface" style={LABEL_ROOM}>{row.label}</Text>
         {row.mid ? <Text testID="fila-medio" className="text-[13px] text-on-surface-variant" style={{ fontVariant: ['tabular-nums'] }}>{row.mid}</Text> : null}
         {row.bar !== undefined ? (
           <View className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-variant">
             <View className="h-full rounded-full" style={{ width: `${Math.round(row.bar * 100)}%`, backgroundColor: colors[TONE_COLOR[row.tone]] }} />
           </View>
         ) : null}
-        <Text className={`text-[13px] font-semibold ${row.tone === 'neutral' ? 'text-on-surface' : TONE_CLASS[row.tone].text}`} style={{ fontVariant: ['tabular-nums'] }}>
+        <Text className={`max-w-full text-[13px] font-semibold ${row.tone === 'neutral' ? 'text-on-surface' : TONE_CLASS[row.tone].text}`} style={{ fontVariant: ['tabular-nums'] }}>
           {row.before ? <Text testID="fila-antes" className="font-normal text-on-surface-variant" style={{ textDecorationLine: 'line-through' }}>{row.before}</Text> : null}
           {row.before ? ' → ' : null}
           {row.value}
         </Text>
+        </View>
         {tappable ? <ChevronRight size={16} color={colors['on-surface-variant']} /> : null}
       </View>
       {row.sub ? <Text className="mt-0.5 text-[12px] text-on-surface-variant">{row.sub}</Text> : null}
@@ -137,6 +143,9 @@ function Rows({ rows }: { rows: RowsBlock['rows'] }) {
   );
 }
 
+/** Three or four fit in a row; a week wraps instead of leaving the card. */
+const CHIP_ROOM = { flexGrow: 1, flexShrink: 1, flexBasis: 72 } as const;
+
 function Block({ block }: { block: BotBlock }) {
   const colors = useColores();
   switch (block.type) {
@@ -149,9 +158,9 @@ function Block({ block }: { block: BotBlock }) {
       );
     case 'chips':
       return (
-        <View testID="bloque-chips" className="flex-row" style={{ gap: 6 }}>
+        <View testID="bloque-chips" className="flex-row flex-wrap" style={{ gap: 6 }}>
           {block.items.map((chip) => (
-            <View key={chip.label} className={`flex-1 items-center rounded-lg border px-1 py-1.5 ${TONE_CLASS[chip.tone].soft}`}>
+            <View key={chip.label} className={`items-center rounded-lg border px-1 py-1.5 ${TONE_CLASS[chip.tone].soft}`} style={CHIP_ROOM}>
               <Text className={`text-[12px] font-semibold ${TONE_CLASS[chip.tone].text}`}>{chip.label}</Text>
               {chip.sub ? <Text className={`text-center text-[11px] ${TONE_CLASS[chip.tone].text}`}>{chip.sub}</Text> : null}
             </View>
@@ -163,9 +172,9 @@ function Block({ block }: { block: BotBlock }) {
     case 'progress':
       return (
         <View testID="bloque-progreso">
-          <View className="flex-row items-baseline justify-between">
+          <View className="flex-row items-baseline justify-between gap-2">
             {/* Without a label the card's title is the headline (design r155): only the share is left above the bar. */}
-            {block.label ? <Text className="text-[15px] font-semibold text-on-surface">{block.label}: <Text className="text-primary">{block.value}</Text> de {block.max}</Text> : <View />}
+            {block.label ? <Text className="shrink text-[15px] font-semibold text-on-surface">{block.label}: <Text className="text-primary">{block.value}</Text> de {block.max}</Text> : <View />}
             <Text className="text-[12px] text-on-surface-variant">{Math.round((block.value / block.max) * 100)} %</Text>
           </View>
           <View className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-variant">

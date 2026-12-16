@@ -81,14 +81,17 @@ type RowsBlock = Extract<BotBlock, { type: 'rows' }>;
 function RowBody({ row, tappable }: { row: RowsBlock['rows'][number]; tappable: boolean }) {
   return (
     <>
-      <div className="flex items-center gap-3 text-[14px]">
-        <span className="min-w-0 flex-1 break-words">{row.label}</span>
-        {row.mid ? <span data-testid="fila-medio" className="text-[13px] tabular-nums text-on-surface-variant">{row.mid}</span> : null}
-        {row.bar !== undefined ? <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-variant"><span className={`block h-full rounded-full ${TONE[row.tone].bar}`} style={{ width: `${Math.round(row.bar * 100)}%` }} /></span> : null}
-        <span className={`text-right text-[13px] font-semibold tabular-nums ${row.tone === 'neutral' ? '' : TONE[row.tone].text}`}>
-          {row.before ? <><s data-testid="fila-antes" className="font-normal text-on-surface-variant">{row.before}</s>{' → '}</> : null}
-          {row.value}
-        </span>
+      <div className="flex items-center gap-2 text-[14px]">
+        {/* José 16/12 («La Molina» came one letter per line): beside a long value the name keeps its room, and what does not fit goes under it, whole. */}
+        <div data-testid="fila-textos" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
+          <span className="min-w-0 flex-1 basis-[42%] break-words">{row.label}</span>
+          {row.mid ? <span data-testid="fila-medio" className="max-w-full text-[13px] tabular-nums text-on-surface-variant">{row.mid}</span> : null}
+          {row.bar !== undefined ? <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-variant"><span className={`block h-full rounded-full ${TONE[row.tone].bar}`} style={{ width: `${Math.round(row.bar * 100)}%` }} /></span> : null}
+          <span className={`max-w-full break-words text-[13px] font-semibold tabular-nums ${row.tone === 'neutral' ? '' : TONE[row.tone].text}`}>
+            {row.before ? <><s data-testid="fila-antes" className="font-normal text-on-surface-variant">{row.before}</s>{' → '}</> : null}
+            {row.value}
+          </span>
+        </div>
         {tappable ? <ChevronRight size={16} className="shrink-0 text-on-surface-variant" /> : null}
       </div>
       {row.sub ? <span className="mt-0.5 text-[12px] text-on-surface-variant">{row.sub}</span> : null}
@@ -126,9 +129,9 @@ function Block({ block }: { block: BotBlock }) {
       );
     case 'chips':
       return (
-        <div data-testid="bloque-chips" className="flex gap-1.5">
+        <div data-testid="bloque-chips" className="flex flex-wrap gap-1.5">
           {block.items.map((chip) => (
-            <div key={chip.label} className={`flex flex-1 flex-col items-center rounded-lg border px-1 py-1.5 ${TONE[chip.tone].soft}`}>
+            <div key={chip.label} className={`flex min-w-0 flex-1 basis-[72px] flex-col items-center rounded-lg border px-1 py-1.5 ${TONE[chip.tone].soft}`}>
               <span className={`text-[12px] font-semibold ${TONE[chip.tone].text}`}>{chip.label}</span>
               {chip.sub ? <span className={`break-words text-center text-[11px] ${TONE[chip.tone].text}`}>{chip.sub}</span> : null}
             </div>
@@ -142,7 +145,7 @@ function Block({ block }: { block: BotBlock }) {
       return (
         <div data-testid="bloque-progreso">
           {/* Without a label the card's title is the headline (design r155): only the share is left above the bar. */}
-          <div className="flex items-baseline justify-between">{block.label ? <span className="text-[15px] font-semibold">{block.label}: <span className="text-primary">{block.value}</span> de {block.max}</span> : <span />}<span className="text-[12px] text-on-surface-variant">{percent} %</span></div>
+          <div className="flex items-baseline justify-between gap-2">{block.label ? <span className="min-w-0 break-words text-[15px] font-semibold">{block.label}: <span className="text-primary">{block.value}</span> de {block.max}</span> : <span />}<span className="shrink-0 whitespace-nowrap text-[12px] text-on-surface-variant">{percent} %</span></div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-variant"><div className={`h-full rounded-full ${TONE[block.tone === 'neutral' ? 'info' : block.tone].bar}`} style={{ width: `${percent}%` }} /></div>
         </div>
       );

@@ -31,7 +31,7 @@ function TankDelta({ delta, big }: { delta: string; big: boolean }) {
   const trend = tankDeltaTrend(delta);
   const Arrow = trend === 'up' ? ArrowUp : ArrowDown;
   return (
-    <span data-testid="tanque-delta" className={`mt-1.5 inline-flex max-w-full items-center gap-1 rounded-lg border px-2 py-1 font-bold tabular-nums ${big ? 'text-[16px]' : 'text-[13px]'} ${TONE.info.soft} ${TONE.info.text}`}>
+    <span data-testid="tanque-delta" className={`inline-flex max-w-full items-center gap-1 rounded-lg border px-2 py-1 font-bold tabular-nums ${big ? 'text-[16px]' : 'text-[13px]'} ${TONE.info.soft} ${TONE.info.text}`}>
       {trend ? <Arrow size={big ? 17 : 14} strokeWidth={2.5} aria-hidden /> : null}
       {delta}
     </span>
@@ -45,8 +45,10 @@ function TankFacts({ tank, big }: { tank: TankItem; big: boolean }) {
       <p className={`${big ? 'text-[26px]' : 'text-[15px]'} font-bold tabular-nums ${tank.tone === 'error' ? 'text-error' : ''}`}>{tank.value}</p>
       {/* The fill and the verdict, like design r155 and Portal's WhatsApp report (José, 24/10). */}
       <p className="break-words text-[12px] tabular-nums text-on-surface-variant">{tank.sub ? `${tank.sub} · ${tankPercent(tank.level)}` : tankPercent(tank.level)}</p>
-      {tank.status ? <span data-testid="tanque-estado" className={`mt-1 inline-block rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${TONE[tank.tone].soft} ${TONE[tank.tone].text}`}>{tank.status}</span> : null}
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden">
+      {tank.status ? <span data-testid="tanque-estado" className={`inline-block rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${TONE[tank.tone].soft} ${TONE[tank.tone].text}`}>{tank.status}</span> : null}
       {tank.delta ? <TankDelta delta={tank.delta} big={big} /> : null}
+      </div>
     </div>
   );
 }
@@ -70,7 +72,7 @@ export function BlockTank({ items }: { items: TankItem[] }) {
     );
   }
   return (
-    <div data-testid="bloque-tanques" className="grid grid-cols-2 gap-2">
+    <div data-testid="bloque-tanques" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,124px),1fr))] gap-2">
       {items.map((tank) => (
         <button type="button" key={tank.name} data-testid={`tanque-${tank.name}`} disabled={!tank.detail} onClick={() => setOpen(tank)} className={`flex items-center gap-2 rounded-xl border px-2 py-2 text-left enabled:hover:bg-background ${tank.tone === 'error' ? TONE.error.soft : 'border-outline/15'}`}>
           <TankDrawing tank={tank} scale={0.6} />

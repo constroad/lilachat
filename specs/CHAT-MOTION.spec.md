@@ -146,16 +146,40 @@ sesión «ui-lote-2», que rediseña esa pantalla al mismo tiempo.
 
 ## 5. Antes y después
 
-Se mide en el emulador del teléfono y una vez en el AVD de gama baja: la grabación
-de cada transición (`adb shell screenrecord`), sus tiras y los cuadros caídos del
-monitor de fluidez (Ajustes › Diagnóstico, ventanas «abrir-chat» y «enviar»). Las
-cifras van al as-is con su fecha.
+Medido el 15-16/12/2026 en el emulador `lilafotos-qa` (Pixel 6, 2 núcleos), con la
+Mac cargada (carga 16-28): los toques llegan tarde y los tiempos del emulador no
+valen como cifra de un teléfono. Sirve para ver qué se mueve y cómo.
+
+- **Antes:** el código del APK 0.1.194 (ningún OTA llegaba por el runtime cambiado).
+- **Después:** OTA `a6f9f6af` (git 6b54852, runtime 20a385af), comprobado en
+  Ajustes › Diagnóstico («Código en uso: Actualización a6f9f6af»).
+- Video lado a lado: `design/capturas/chat-motion/antes-vs-despues.mp4` (fuera del
+  repo, en la carpeta de capturas). Seis clips: abrir, historial, volver, adjuntar,
+  quitar y enviar, en el chat «QA-PC3 Cliente B» del espacio Test.
+- Lo que se ve: antes, el texto enviado desaparece y la burbuja aparece de golpe;
+  después, la burbuja sube desde el compositor. Las miniaturas crecen al adjuntar
+  y se achican al quitarlas, y el compositor cambia de alto sin salto.
+- `gfxinfo` del recorrido «antes» (sin la carga del arranque): 1145 cuadros, 32 %
+  lentos, p90 61 ms. El «después» no se comparó con la misma cifra: el recorrido
+  cambió al repetir el envío.
+- **Error encontrado y corregido:** el OTA `38d7e793` dejó la cabecera del chat sin
+  nombre (el `Text` con `flex-1` dentro de `FoldingTitle` quedó con alto 0). Lo
+  corrigió `a6f9f6af`.
+- **Hallazgo ajeno a este spec:** al entrar a un chat, el PSS pasa de 228 MB a
+  520 MB. El panel de emojis se monta oculto (`PREMOUNT_MS` en `ChatBottom`) y en
+  esta cuenta abre en Stickers, que decodifica los stickers animados
+  (`penfeizhou` APNG/WebP). Con la Mac cargada eso dio un ANR: el hilo principal
+  quedó esperando a `FrameDecoderExecutor`. Va al dueño del panel.
+- Pendiente: la corrida en el AVD de gama baja.
+- Data QA en cero: cada mensaje de prueba se borró con «Eliminar para todos»
+  desde la app. Quedan sus avisos «Se eliminó este mensaje».
 
 ## 6. Estado
 
 | Lote | Estado | Dónde |
 | --- | --- | --- |
 | Motor | Hecho, con test (15/12) | `shared/src/chatMotion.ts` |
+| Publicado | OTA `a6f9f6af` (16/12, runtime 20a385af, git 6b54852) | |
 | a) Lista ↔ chat | APK hecho: stack con `fade` (150 ms) y el contenido sube 12 dp en 280 ms (`ChatOpeningMotion`). Web: queda el `oneui-chat-push` de «ui-lote-2» (300 ms) | `NavegacionDeSesion.tsx`, `chatMotion.ts` de la app |
 | b) Cabecera del chat | APK hecho | `HeaderFold.tsx`, `EncabezadoDelChat.tsx` |
 | c) Miniaturas | APK y web hechos | `StagedStrip.tsx`, `StagedFilesWeb.tsx` |

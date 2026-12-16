@@ -108,7 +108,9 @@ export function ListaDeMensajes(props: Props) {
   useFollowOnShrink(contenedor, pegado, intent, bajar, showArrow);
   // What is below can come or go without a scroll event (José 16/12): after following the end, the arrow is looked at again.
   const altoTotal = virtualizador.getTotalSize();
-  useLayoutEffect(() => showArrow(), [showArrow, filas.length, altoTotal]);
+  useLayoutEffect(() => {
+    showArrow();
+  }, [showArrow, filas.length, altoTotal]);
   useAcuseDeLeido({ mensajes, pegado, lejos, onLeido: props.onLeido });
   const goToRow = (index: number) => {
     const list = contenedor.current;

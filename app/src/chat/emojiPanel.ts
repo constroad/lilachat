@@ -30,12 +30,17 @@ const EASING = Easing.out(Easing.cubic);
 const DEFAULT_PANEL_HEIGHT = 340;
 /** A shorter «keyboard» is a toolbar (stylus, physical or floating keyboard): it does not size the panel (emulator, 20/10: 60 dp). */
 const MIN_KEYBOARD_HEIGHT = 200;
+/** What the panel leaves over it: the status bar and the header, the writing bar and a line of the conversation (dp). */
+const ROOM_ABOVE = 190;
+/** A split window may leave less than that: the tabs and a row of cells always fit. */
+const MIN_PANEL_HEIGHT = 180;
 
 type Listener = () => void;
 let open = false;
 let keyboardHeight = 0;
 /** What the bar's bottom margin lets the keyboard cover (`sinSubir`): the room is the panel minus that. */
 let coveredMargin = 0;
+let ceiling = Number.POSITIVE_INFINITY;
 const listeners = new Set<Listener>();
 const notify = () => listeners.forEach((listener) => listener());
 
@@ -50,12 +55,26 @@ export const contentDrop = makeMutable(0);
 export const contentAtEnd = makeMutable(true);
 
 /** The panel is as tall as the last keyboard: switching between them moves nothing. */
-export const panelHeight = () => (keyboardHeight >= MIN_KEYBOARD_HEIGHT ? keyboardHeight : DEFAULT_PANEL_HEIGHT);
+const usualHeight = () => (keyboardHeight >= MIN_KEYBOARD_HEIGHT ? keyboardHeight : DEFAULT_PANEL_HEIGHT);
+const ceilingIn = (windowHeight: number) => Math.max(MIN_PANEL_HEIGHT, windowHeight - ROOM_ABOVE);
+export const panelHeight = () => Math.min(ceiling, usualHeight());
+/** The same for a window, known while rendering: the effect that tells `fitPanelTo` runs after. */
+export const panelHeightIn = (windowHeight: number) => Math.min(ceilingIn(windowHeight), usualHeight());
 export function rememberKeyboard(height: number, margin: number) {
   if (height > 0) keyboardHeight = height;
   coveredMargin = margin;
 }
 const room = () => Math.max(0, panelHeight() - coveredMargin);
+
+/** The window's height (dp): sideways the panel is lower, so the writing bar stays in sight. Turned while open, it adjusts at once. */
+export function fitPanelTo(windowHeight: number) {
+  const next = ceilingIn(windowHeight);
+  if (next === ceiling) return;
+  ceiling = next;
+  if (!open) return;
+  panelShown.value = panelHeight();
+  roomHeld.value = room();
+}
 
 function setOpen(next: boolean) {
   if (open === next) return;

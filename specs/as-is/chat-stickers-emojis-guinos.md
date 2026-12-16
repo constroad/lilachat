@@ -16,6 +16,14 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 
 **Panel**
 - Panel en el lugar del teclado, sin rebote: `PanelDeEmojis.tsx`, `EmojiToggle.tsx`, `EmojiStickerPanel.tsx`.
+- **Flota sobre el chat** (16/12, José, opción B; `ChatBottom.tsx`): 10 dp a los lados, 8 bajo la barra de escribir y 10 abajo
+  (o el margen del sistema, si es mayor), radio 30, sombra y color `sheet` (#f3f3f5 en claro, #1c1c1f en oscuro). Alrededor se ve el
+  fondo del chat. La zona conserva el alto del teclado: al pasar del teclado al panel la barra no se mueve. Las celdas miden
+  con el ancho de la hoja (`MeasuredWidth`), no con el de la pantalla, en dp enteros.
+- Con el teléfono de lado el panel baja para que la barra de escribir siga a la vista (`fitPanelTo`, tope = alto de la ventana
+  menos 190, mínimo 180). Antes medía 340 y la tapaba. Al girar el teléfono el panel se cierra: el chat cambia de lugar.
+- Pendiente: con las animaciones de Android apagadas, la conversación no sube cuando el panel se abre sin teclado (el último mensaje
+  queda detrás). `contentLift` llega a su valor y vuelve a 0 en el mismo cuadro.
 - **La grilla existe solo con el panel en pantalla** (16/12). Al entrar al chat se arma oculto el marco (pestañas y editores), no la
   grilla: esta se monta un cuadro después de abrir y se suelta cuando el panel terminó de bajar (`emojiPanel/panelBody.ts`,
   `usePanelBodyMounted`). Antes quedaba montada detrás del chat, con sus stickers animándose.
@@ -90,7 +98,7 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 - Sticker desde un enlace (06/12): «Hacer sticker» en la tira del enlace que se escribe (`VistaPreviaAlEscribir.tsx`, `btn-hacer-sticker-enlace`) y en el reproductor (`VideoEmbedOverlay.tsx`, `btn-hacer-sticker-video`). Lo pide `stickers/stickerLinkAsk.ts` y lo atiende la conversación abierta (`ConversacionConAcciones.tsx`, carga diferida de `LinkStickerDialog.tsx`; un chat secreto no lo abre). Sin diseño de escritorio: la composición móvil de sl-04 y sl-07 en el `Overlay` de siempre.
   - «Preparando» pregunta por GET cada 1,5 s solo mientras corre (hasta 100 s); cerrar la ventana cancela el trabajo. Un error es una línea en la misma ventana.
   - «Recortar» (`LinkTrimPanel.tsx`): `<video>` con la URL firmada, reproducir, bucle y sonido; cuadrado arrastrable o completo; barra del video entero; la MISMA tira del editor (`VideoTrimStrip.tsx`, ahora con `offsetMs` para que los tiempos sean del video entero y `frameAt` para los cuadros del server) sobre 20 s que solo se mueven cuando el tramo sale de ellos; INICIO/FIN ±0,1 s; «4,5 s · máx. 6 s». «Siguiente» baja el clip como archivo y abre `CreateStickerFromVideo` con él (ahí la tira vuelve a aparecer sobre el clip ya corto: es el editor de siempre).
-- Panel: `PanelDeEmojis.tsx`, `stickers/EmojiStickerPanel.tsx`; cierra con clic afuera o Escape; colores en oscuro (21/10).
+- Panel: `PanelDeEmojis.tsx`, `stickers/EmojiStickerPanel.tsx`; cierra con clic afuera o Escape; colores en oscuro (21/10). Es una hoja `sheet` de radio 30, suelta sobre la barra, fuera de la tarjeta `sobre-la-barra` (16/12), con 440 px de ancho como máximo en escritorio.
 - «Recientes» quieto mientras el panel está abierto (30/11), como en el APK. `emoji-picker-react` reordena su lista en `localStorage` (`epr_suggested`) en cada clic. `emojiPickerRecents.ts` la deja como estaba hasta cerrar y entonces guarda los toques en orden. Depende de la versión fijada 4.22.3.
 - Atajos «:hug»: `emojiShortcode/useEmojiShortcode.ts`, `EmojiSuggestions.tsx`.
 - Stickers: `stickers/StickerPanel.tsx`, `useStickers.ts`, `stickersApi.ts`, `StickerMessage.tsx`, `LottieSticker.tsx` + `lottiePlayer.ts` (diseño `s1-web-stickers`).
@@ -171,6 +179,8 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
 
 ## 4. Historia reciente
 
+- **16/12 (panel flotante, José eligió la opción B):** medido en el emulador: chat 276 MB, panel con stickers abierto 344, cerrado 333 y
+  274 a los 30 s. Igual que antes del cambio de forma.
 - **16/12 (memoria del panel del APK, José):** abrir un chat cargaba el panel de stickers oculto y cerrarlo no lo soltaba. Medido en el
   emulador (Android 35, PSS, la biblioteca de José, pestaña Stickers, mismo chat), 0.1.195 → arreglo: chat abierto 515 → 298 MB;
   panel abierto 515 → 365; cerrado 515 → 358, y 300 a los 30 s; otro chat 346 → 320. Seis aperturas seguidas no acumulan. Al abrir,

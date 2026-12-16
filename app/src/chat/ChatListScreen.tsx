@@ -31,6 +31,7 @@ import { FlashList } from '@shopify/flash-list';
 import Animated from 'react-native-reanimated';
 import { useChatsListScroll, useChatsListTop } from '../ui/ChatsHeader';
 import { useBorradores } from './borradores';
+import { ROW_LINE_CLASS } from '../ui/oneUi';
 import { FilaDeChat } from './FilaDeChat';
 import { useAccionesDeSeleccion } from './useAccionesDeSeleccion';
 import { CabeceraDeArchivados, FilaDeArchivados } from './Archivados';
@@ -548,6 +549,7 @@ export function ChatListScreen({
           // One UI (15/12): the rows sit in one rounded card; each row rounds its own corner at the ends.
           renderItem={({ item: chat, index }) => (
             <View className={`mx-3 overflow-hidden bg-surface ${index === 0 ? 'rounded-t-[26px]' : ''} ${index === ordenados.length - 1 ? 'mb-3 rounded-b-[26px]' : ''}`}>
+            {index > 0 ? <View className={ROW_LINE_CLASS} /> : null}
             <FilaDeChat
               chat={chat}
               titulo={title(chat)}

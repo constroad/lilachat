@@ -252,6 +252,15 @@ function ComposerField({
 
   return (
     <div className="px-2.5 pb-3 pt-1.5">
+      {/* The panel is its own floating sheet, not a card inside another (José 16/12, option B). On a computer it keeps a phone's width: across the whole chat a sticker cell measured 180 px. */}
+      {conEmojis ? (
+        <div ref={emojiPanel} data-testid="panel-emojis" className="mb-2 md:max-w-[440px]">
+          <Suspense fallback={<div className="h-[360px] animate-pulse rounded-[30px] bg-sheet" />}>
+            {/* Sending a sticker closes the panel, like WhatsApp (José, 21/10). */}
+            <EmojiStickerPanel onPickEmoji={ponerEmoji} chat={stickers ? { ...stickers, onSent: () => { stickers.onSent?.(); setConEmojis(false); } } : undefined} winks={onWink ? { recipient: recipient ?? 'el chat', onNudge, onSend: (wink) => { onWink(wink); setConEmojis(false); } } : undefined} />
+          </Suspense>
+        </div>
+      ) : null}
       {/* What sits over the bar goes on one card: the bar floats on the wallpaper, and these were drawn for a surface. Empty, it is not drawn. */}
       <div data-testid="sobre-la-barra" className="mb-2 rounded-[22px] bg-surface p-2 shadow-md empty:hidden [&>*:last-child]:mb-0">
       {avisoDeMencion}
@@ -259,14 +268,6 @@ function ComposerField({
       {commands ? <EphemeralAnswers answers={commands.answers} onDismiss={commands.dismiss} onShare={commands.share} onOpenForm={commands.appAnswers.showForm} onRunAnswerLine={(commandId, line) => void commands.runAnswerLine(commandId, line)} chatId={commands.chatId} jwt={commands.jwt} /> : null}
       {commands ? <CommandPanel groups={commands.suggestions} active={commands.activeCommand} onPick={pickCommand} /> : null}
       {jwtParaEnlaces && contexto?.tipo !== 'edicion' ? <VistaPreviaAlEscribir texto={text} jwt={jwtParaEnlaces} /> : null}
-      {conEmojis ? (
-        <div ref={emojiPanel} data-testid="panel-emojis" className="mb-2">
-          <Suspense fallback={<div className="h-[360px] animate-pulse rounded-lg bg-background" />}>
-            {/* Sending a sticker closes the panel, like WhatsApp (José, 21/10). */}
-            <EmojiStickerPanel onPickEmoji={ponerEmoji} chat={stickers ? { ...stickers, onSent: () => { stickers.onSent?.(); setConEmojis(false); } } : undefined} winks={onWink ? { recipient: recipient ?? 'el chat', onNudge, onSend: (wink) => { onWink(wink); setConEmojis(false); } } : undefined} />
-          </Suspense>
-        </div>
-      ) : null}
       {voz.estado.fase === 'error' ? (
         <p role="alert" className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-error/5 px-3 py-2 text-[13px] text-error">
           {voz.estado.motivo}

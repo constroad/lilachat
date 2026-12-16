@@ -177,6 +177,12 @@ html .EmojiPickerReact.EmojiPickerReact.EmojiPickerReact {
   --epr-highlight-color: rgb(var(--c-primary));
   --epr-category-icon-active-color: rgb(var(--c-primary));
 }
+/* In the chat the picker sits on the floating sheet; in the reactions popover, on the background. */
+html .oneui-stk-sheet .EmojiPickerReact.EmojiPickerReact.EmojiPickerReact {
+  --epr-bg-color: rgb(var(--c-sheet));
+  --epr-category-label-bg-color: rgb(var(--c-sheet));
+}
+html .EmojiPickerReact input.epr-search { font-family: inherit; }
 html .EmojiPickerReact .epr-emoji-category-label {
   font-size: 12px;
   font-weight: 800;

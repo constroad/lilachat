@@ -109,7 +109,9 @@ Carpeta `app/src/spaces/`:
   - Buscador en píldora; Hilos y Menciones en una tarjeta de dos mitades y, debajo,
     «Marcar todo como leído» como enlace chico (`ReadAllRow`).
   - Secciones (`ui/oneUi.ts`): rótulo de 13 dp en gris y las filas en una tarjeta de
-    radio 26 (Clientes, Canales, compartidos, Directos, Apps). Cada canal lleva un cuadro
+    radio 26 (Clientes, Canales, compartidos, Directos, Apps), con una línea fina entre
+    filas desde donde empieza el texto (`ui/CardRows.tsx`, `ROW_LINE_CLASS`, José 16/12).
+    Nombres en negrita de 16 y avatares de 48. Cada canal lleva un cuadro
     de 44 dp con # o candado en el tono de su nombre (`channelToneOf` de shared, la misma
     paleta `avatar-1…5` de las personas) y su último mensaje; cada cliente, un cuadro en
     tinta (`bg-on-surface`, negro en claro y claro en oscuro). La lista personal: chips
@@ -157,7 +159,8 @@ Carpeta `web/src/spaces/`:
     tocar) (`chat/phoneList/PhoneListHeader.tsx`). El ⚡ y el
     avatar se dibujan una sola vez, fijos arriba a la derecha. El buscador es una píldora y
     las filas de cada sección (clientes, canales, grupos, directos, apps) van en tarjetas
-    redondeadas. Sin código del espacio al pie (sigue en Ajustes).
+    redondeadas con la línea fina entre filas (`ROW_LINES` en `phoneListLayout.ts`, 16/12).
+    Sin código del espacio al pie (sigue en Ajustes).
   - En todo ancho: Hilos y Menciones son una sola tarjeta partida en dos, con su número, y
     debajo el enlace «Marcar todo como leído» mientras haya algo sin leer
     (`POST /api/chats/read-all` con el espacio; si falla, lo avisa). Cada canal lleva un

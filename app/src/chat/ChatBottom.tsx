@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useState, type ReactNode, type RefObject } from 'react';
-import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { runOnJS, useAnimatedStyle } from 'react-native-reanimated';
 import { KeyboardGestureArea, useKeyboardHandler, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import type { WinkId } from '@lilachat/shared';
 import type { ComposerHandle } from './Composer';
 import { EmojiStickerPanel } from './stickers/EmojiStickerPanel';
-import { closeEmojiPanel, isEmojiPanelOpen, panelHeight, panelShown, rememberKeyboard, resetEmojiPanel, useEmojiPanelOpen, usePanelBodyMounted } from './emojiPanel';
+import { closeEmojiPanel, fitPanelTo, isEmojiPanelOpen, panelHeightIn, panelShown, rememberKeyboard, resetEmojiPanel, useEmojiPanelOpen, usePanelBodyMounted } from './emojiPanel';
+import { MeasuredWidth } from '../ui/availableWidth';
 import { useMargenes } from '../ui/useMargenes';
 import { useOverlayLevel } from '../ui/Modal';
 import { coveredAbove } from '../ui/overlays';
 
 /** After entering a chat, when the hidden panel's frame (tabs and editors, no grid) is built: the chat is already on screen. */
 const PREMOUNT_MS = 1200;
+/** The panel floats over the chat's own background, 10 from the edges and 8 under the bar (José 16/12, option B; prototype `.pan.flo`). */
+const PANEL_SIDE_GAP = 10;
+const PANEL_TOP_GAP = 8;
 /** The writing bar over the keyboard (48 dp pill and its padding): a finger that reaches it starts moving the keyboard. */
 const WRITING_BAR_DP = 60;
 
@@ -78,7 +82,9 @@ export function ChatBottom(props: {
   const replyTo = useCallback(() => composerRef.current?.replyingTo(), [composerRef]);
   const stickerSent = useCallback(() => composerRef.current?.replyDone(), [composerRef]);
   const barStyle = useBottomLiftStyle(coveredMargin);
-  const height = panelHeight();
+  const { height: windowHeight } = useWindowDimensions();
+  useEffect(() => fitPanelTo(windowHeight), [windowHeight]);
+  const height = panelHeightIn(windowHeight);
   const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: height - panelShown.value }] }), [height]);
 
   const level = useOverlayLevel();
@@ -104,20 +110,24 @@ export function ChatBottom(props: {
     <>
       <Animated.View style={barStyle}>{props.children}</Animated.View>
       {used ? (
-        <Animated.View testID="zona-panel-emojis" pointerEvents={open ? 'auto' : 'none'} className="absolute bottom-0 left-0 right-0 bg-fondo-chat" style={[{ height, paddingBottom: margins.pie }, panelStyle]}>
-          <EmojiStickerPanel
-            jwt={props.chat.jwt}
-            chatId={props.chat.id}
-            chatName={props.chat.name}
-            withStickers={props.chat.withStickers}
-            bodyMounted={bodyMounted}
-            onPickEmoji={pickEmoji}
-            onBackspace={backspace}
-            replyTo={replyTo}
-            onStickerSent={stickerSent}
-            onWink={props.chat.onWink}
-            onNudge={props.chat.onNudge}
-          />
+        <Animated.View testID="zona-panel-emojis" pointerEvents={open ? 'auto' : 'none'} className="absolute bottom-0 left-0 right-0" style={[{ height, paddingHorizontal: PANEL_SIDE_GAP, paddingTop: PANEL_TOP_GAP, paddingBottom: Math.max(PANEL_SIDE_GAP, margins.pie) }, panelStyle]}>
+          <View className="flex-1 overflow-hidden rounded-[30px] bg-sheet shadow-lg">
+            <MeasuredWidth>
+              <EmojiStickerPanel
+                jwt={props.chat.jwt}
+                chatId={props.chat.id}
+                chatName={props.chat.name}
+                withStickers={props.chat.withStickers}
+                bodyMounted={bodyMounted}
+                onPickEmoji={pickEmoji}
+                onBackspace={backspace}
+                replyTo={replyTo}
+                onStickerSent={stickerSent}
+                onWink={props.chat.onWink}
+                onNudge={props.chat.onNudge}
+              />
+            </MeasuredWidth>
+          </View>
         </Animated.View>
       ) : null}
     </>

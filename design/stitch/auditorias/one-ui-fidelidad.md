@@ -37,7 +37,10 @@ las capturas.
 | Letra (APK) | Manrope | Roboto del sistema | falta: hay que embeberla en un APK nuevo, con sus pesos |
 | Lista de la web · claro | #f3f3f5 | #f3f3f5 (antes #f3effc lila) | igual |
 | Lista de la web · oscuro | #000000 | #000000 (antes #161618, el mismo gris de sus tarjetas; la primera versión de esta auditoría lo omitió) | igual |
-| Panel de stickers | hoja flotante con velo, márgenes 10 px, radio 30 px | panel a todo el ancho en lugar del teclado | falta: cambia el manejo del teclado, va en un lote propio |
+| Panel de stickers | hoja flotante, márgenes 10 px, radio 30 px, gris propio (v7, opción B) | hoja flotante, márgenes 10 px, radio 30 px, token `sheet` | igual desde el 16/12 (José eligió B) |
+| Línea entre filas de una tarjeta | 1 px desde los 72 px | 1 px desde los 72 px (antes ninguna) | igual desde el 16/12 |
+| Fila de lista · nombre y foto | 16 px en 700, foto de 48 px | 16 px en 700, foto de 48 px | igual desde el 16/12 |
+| Canal en la cabecera (web) | nombre sin «#» | nombre sin «#» (antes «#planta») | igual desde el 16/12 |
 | Ajustes · orden | perfil primero, el espacio con cuatro accesos, valor a la derecha (v7, opción B) | perfil primero, el espacio con cuatro accesos, valor a la derecha | igual desde el 16/12 (José eligió B) |
 | ⚡ en la barra de escribir | gris, sin relleno (v7, opción B) | gris, sin relleno | igual desde el 16/12 (José eligió B) |
 | Color de personas y canales | seis tonos sólidos con blanco (`AV`) | pasteles en claro, apagados en oscuro, letras violetas: no se detectó en la primera auditoría; lo señaló José | igual desde el 16/12 |

@@ -48,6 +48,7 @@
     --color-avatar-5: 74 111 165;
     --color-avatar-6: 156 79 122;
     --color-on-avatar: 255 255 255;
+    --color-sheet: 243 243 245;
     --color-badge: 106 69 217;
     --color-on-badge: 255 255 255;
   }
@@ -92,6 +93,7 @@
     --color-avatar-5: 74 111 165;
     --color-avatar-6: 156 79 122;
     --color-on-avatar: 255 255 255;
+    --color-sheet: 28 28 31;
     --color-badge: 139 108 240;
     --color-on-badge: 255 255 255;
   }

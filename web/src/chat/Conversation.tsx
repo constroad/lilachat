@@ -366,17 +366,16 @@ function statusLineOf(props: { chat: ChatSummary; typingName: string | null; isC
   return props.lastSeen ? formatUltimaVez(props.lastSeen) : ' ';
 }
 
-type HeaderProps = { chat: ChatSummary; /** A client's channel (design f-03): the building and «Cliente · N miembros», not «#». */ isClient?: boolean; /** Its own avatar, line and actions, and no «#» either. */ own?: OwnHeader; typingName: string | null; showBack: boolean; onBack: () => void; onAbrirInfo?: () => void; /** The other's «últ. vez» in a 1:1, like the app. */ lastSeen?: string; /** «Ausente» or «Ocupado» (pending 15). */ status?: PresenceStatus; onCall?: (video: boolean) => void; callExtras?: ReactNode; /** «Chat · Por categoría» of a notes chat on a computer (nl-01). */ center?: ReactNode; /** The ⋮ with «Fondo del chat» (José 15/12). */ jwt?: string };
+type HeaderProps = { chat: ChatSummary; /** A client's channel (design f-03): the building and «Cliente · N miembros». */ isClient?: boolean; /** Its own avatar, line and actions. */ own?: OwnHeader; typingName: string | null; showBack: boolean; onBack: () => void; onAbrirInfo?: () => void; /** The other's «últ. vez» in a 1:1, like the app. */ lastSeen?: string; /** «Ausente» or «Ocupado» (pending 15). */ status?: PresenceStatus; onCall?: (video: boolean) => void; callExtras?: ReactNode; /** «Chat · Por categoría» of a notes chat on a computer (nl-01). */ center?: ReactNode; /** The ⋮ with «Fondo del chat» (José 15/12). */ jwt?: string };
 
-/** A channel of a space reads as Slack's («#planta-web»); a client's channel or a chat with its own header, without «#». */
-function headerTitleOf(chat: ChatSummary, plain: boolean): string {
-  if (chat.channel && !plain) return `#${chat.name ?? ''}`;
+/** The name alone: a channel's «#» is on its tile, as in the list and in the app (prototype `chatHeader`, José 16/12). */
+function headerTitleOf(chat: ChatSummary): string {
   return chat.name ?? chat.phone ?? 'Conversación';
 }
 
-function CabeceraDeLaConversacion(props: HeaderProps) {
+export function CabeceraDeLaConversacion(props: HeaderProps) {
   const { chat, typingName } = props;
-  const title = headerTitleOf(chat, Boolean(props.isClient || props.own));
+  const title = headerTitleOf(chat);
   // One UI (José 15/12, prototype `chatHeader`): 62 tall, round 42 buttons, the 40 picture, the name at 17 and its line at 12.
   return (
     <header className="relative z-10 flex h-[62px] shrink-0 items-center gap-2 bg-background px-2 md:px-3">

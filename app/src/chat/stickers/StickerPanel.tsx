@@ -45,7 +45,7 @@ export function StickerPanel(props: { stickers: StickersState; onSend: (sticker:
   const [filter, setFilter] = useState<Filter>('all');
   const [allMine, setAllMine] = useState(false);
   const { library, recents, packs } = props.stickers;
-  const side = (width - SIDE_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS;
+  const side = Math.floor((width - SIDE_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
   const sections = stickerSections({ library: library ?? [], recents, packs });
   const visible = filter === 'all' ? sections : sections.filter((section) => section.key === filter);
   const rows = stickerPanelRows(visible, { columns: COLUMNS, collapsedMine: COLLAPSED_MINE, allMine, filtered: filter !== 'all' });

@@ -228,10 +228,10 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
     - El stack nativo cruza las pantallas con un fundido de 150 ms (`animation: 'fade'`, `NavegacionDeSesion.tsx`), al entrar y al volver. Antes era `ios_from_right`.
     - **Movimiento medido de Claude Code** (José 15/12, `specs/CHAT-MOTION.spec.md`, motor `shared/src/chatMotion.ts`, puro con test): las miniaturas del compositor crecen al llegar y se achican al quitarlas, y la franja abre su alto (`StagedStrip.tsx`, `StagedFilesWeb.tsx`). El anillo de subida anima su arco y aclara un velo (`AnilloDeSubida.tsx`, APK y web). La cabecera del chat se pliega al subir por el historial (`HeaderFold.tsx`, lote b): en 40 dp el subtítulo se apaga y sube 6 dp, el nombre se achica un 6 % y aparece una línea bajo la barra; la barra no cambia de alto. La lista avisa su scroll cada 100 ms y cada aviso se desliza en el hilo de UI. Si alguien escribe, el subtítulo vuelve aunque esté plegado, y «escribiendo…» y la presencia se funden (160 ms). Lote e (`liveArrivals.ts`, puro con test, y `ArriveLive.tsx`, que envuelve cada celda): una fila que llega en vivo al final (≤ 3, con el chat ya abierto y al final) entra una vez; la de otro sube 8 dp y entra 6 dp desde su lado (220 ms), y la propia vuela desde donde estaba el texto en el compositor hasta su lugar (240 ms; el compositor mide su campo al enviar). Sin esa medida, solo sube. El compositor deja montada la franja de miniaturas aunque esté vacía, a alto 0. Ver el estado de cada lote en el spec.
   - **Web** (mismo día):
-    - **Cabecera** (`Conversation.tsx`): 62 px sin borde, «Volver» redondo de 42 en el teléfono y foto de 40 (`Avatar` con `tone`, `ChannelTile size="header"`, `ClientTile`). Llamar, video y ⋮ redondos de 42.
+    - **Cabecera** (`Conversation.tsx`): 62 px sin borde, «Volver» redondo de 42 en el teléfono y foto de 40 (`Avatar` con `tone`, `ChannelTile size="header"`, `ClientTile`). Un canal va sin «#» en el nombre: ya está en su cuadro, como en el APK (16/12). Llamar, video y ⋮ redondos de 42.
     - **Fondo:** el fondo del chat lo pinta el contenedor de la conversación (`fondo-de-la-conversacion`), detrás de la lista y de la barra.
     - **Burbujas** (`BurbujaDeMensaje.tsx`, `TextoDelMensaje.tsx`): radio 20 con cola de 6 en la última de cada racha, máximo 80 % y la hora flotando en la última línea (`flow-root`). En grupos, la foto de 28 de la persona va en su primer mensaje. Reacciones en píldora sobre el borde y chip de hilo en el acento.
-    - **Compositor** (`Composer.tsx`, `BarraDeGrabacion.tsx`): flota. «+» de vidrio de 50, la píldora `bg-surface/85` con `backdrop-blur` y el micrófono o enviar redondo de 50. Lo que va sobre la barra se agrupa en la tarjeta `sobre-la-barra`. El ⚡ de los chats con acciones va dentro de la píldora, gris y sin relleno junto a la cámara, y se esconde al escribir, como en el APK (José 16/12).
+    - **Compositor** (`Composer.tsx`, `BarraDeGrabacion.tsx`): flota. «+» de vidrio de 50, la píldora `bg-surface/85` con `backdrop-blur` y el micrófono o enviar redondo de 50. Lo que va sobre la barra se agrupa en la tarjeta `sobre-la-barra`; el panel de emojis y stickers es una hoja propia, encima (16/12). El ⚡ de los chats con acciones va dentro de la píldora, gris y sin relleno junto a la cámara, y se esconde al escribir, como en el APK (José 16/12).
     - **Animaciones** (`index.css`, solo con `prefers-reduced-motion: no-preference`; `conversationMotion.ts`, puro con test):
       - `oneui-chat-push` al abrir la conversación.
       - `oneui-chat-back` cuando la lista del teléfono vuelve de un chat (`rail/ListColumn.tsx`, `lastChatClosed.ts`).
@@ -346,6 +346,9 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
   (`#6a45d9` en claro, `#8b6cf0` con blanco en oscuro), no `primary`: en oscuro el acento es un lila claro para texto.
   En la web, los chips de filtro de la lista personal (`FiltrosDeLaLista`) son los `.fc` del prototipo, como los del APK:
   el activo relleno de tinta, los demás con borde; la cuenta en el acento.
+- **16/12 (líneas y tamaños, José):** las filas de la lista llevan la línea fina del prototipo entre una y otra, desde donde empieza el
+  texto (`ROW_LINE_CLASS` en el APK, `ROW_LINES` en la web), el nombre en negrita de 16, la foto de 48 y, en la web, la vista
+  previa de 14, la hora de 12 y el contador de 22 (`FilaDeChat.tsx`, `ChatListScreen.tsx`, `phoneListLayout.ts`).
 
 ## 5. Diseños de Stitch relacionados
 

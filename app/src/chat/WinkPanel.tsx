@@ -31,7 +31,8 @@ export function WinkPanel(props: { recipient: string; onSend: (wink: WinkId) => 
   const width = useAvailableWidth();
   const [selected, setSelected] = useState<WinkId | null>(null);
   const groups = useMemo(() => winkPanelGroups(new Date()), []);
-  const tile = (width - SIDE_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS;
+  // Whole dp: with fractions the four tiles rounded up to a pixel more than the sheet and the fourth wrapped (16/12).
+  const tile = Math.floor((width - SIDE_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
   const pick = (wink: WinkId) => {
     setSelected(wink);
     replayWink(PREVIEW_SEED, wink);

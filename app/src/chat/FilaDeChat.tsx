@@ -22,8 +22,8 @@ import { AppBadge, AppLogo } from '../spaces/apps/AppLogo';
 import { winkTileSource } from './winkTiles';
 import { useColores } from '../ui/tema';
 
-/** List avatar size (dp): 50, so the row stays compact (José, 23/10: no wasted space between chats). */
-const LIST_AVATAR_SIZE = 50;
+/** List avatar size (dp), the prototype's: the row stays compact (José, 23/10: no wasted space between chats). */
+const LIST_AVATAR_SIZE = 48;
 
 /** El ícono de la vista previa de una media (FL3): vectorial, no emoji. */
 const ICONO_DE_MEDIA: Record<MediaDePreview, LucideIcon> = {
@@ -79,7 +79,7 @@ export const FilaDeChat = memo(function FilaDeChat(props: {
       // El ripple de Material al tocar (FL3): sin respuesta visual, la
       // fila parecía no haber recibido el toque.
       android_ripple={{ color: colores.outline }}
-      // Sin línea entre filas, como WhatsApp: el aire las separa.
+      // The line between rows is the card's (`ChatListScreen`, prototype `.card>.row+.row`).
       className={`min-h-[68px] flex-row items-center gap-3 px-4 py-2 ${props.marcado ? 'bg-primary/10' : ''}`}
     >
       <View style={{ width: LIST_AVATAR_SIZE, height: LIST_AVATAR_SIZE }} className="shrink-0">
@@ -120,7 +120,7 @@ export const FilaDeChat = memo(function FilaDeChat(props: {
           {/* Candado pegado al nombre: quién es y cómo se le habla se
               leen de una sola mirada. */}
           {chat.encrypted ? <Lock size={13} color={colores.primary} /> : null}
-          <Text className={`min-w-0 text-base font-semibold text-on-surface ${props.app ? 'shrink' : 'flex-1'}`} numberOfLines={1}>
+          <Text className={`min-w-0 text-base font-bold text-on-surface ${props.app ? 'shrink' : 'flex-1'}`} numberOfLines={1}>
             {props.titulo}
           </Text>
           {props.app ? <AppBadge /> : null}

@@ -65,12 +65,12 @@ export function ClientRow(props: { entry: Entry; now: Date; open: boolean; onOpe
     >
       <ClientTile />
       <span className="min-w-0 flex-1">
-        <span className={`block truncate text-sm ${unread ? 'font-bold' : 'font-medium'} ${props.open ? 'text-primary' : ''}`}>{client.name}</span>
-        <span className="block truncate text-[12px] text-on-surface-variant">{clientRowSubtitle(client, props.now)}</span>
+        <span className={`block truncate text-base font-bold leading-6 ${props.open ? 'text-primary' : ''}`}>{client.name}</span>
+        <span className="block truncate text-sm text-on-surface-variant">{clientRowSubtitle(client, props.now)}</span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
-        {chat?.lastMessage ? <span className={`text-[11px] ${unread ? 'font-semibold text-primary' : 'text-on-surface-variant'}`}>{formatChatTimestamp(chat.lastMessage.at)}</span> : null}
-        {unread ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-on-badge">{chat?.unread}</span> : null}
+        {chat?.lastMessage ? <span className={`text-xs ${unread ? 'font-bold text-primary' : 'text-on-surface-variant'}`}>{formatChatTimestamp(chat.lastMessage.at)}</span> : null}
+        {unread ? <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-badge px-1.5 text-xs font-bold text-on-badge">{chat?.unread}</span> : null}
       </span>
     </button>
   );

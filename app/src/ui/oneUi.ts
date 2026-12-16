@@ -10,3 +10,5 @@ export const SECTION_HEADER_CLASS = 'min-h-[40px] flex-row items-center px-2.5';
 export const SECTION_LABEL_CLASS = 'text-[13px] font-bold text-on-surface-variant';
 /** The card that holds the rows (prototype `.card`: radius 26, surface). */
 export const CARD_CLASS = 'overflow-hidden rounded-[26px] bg-surface';
+/** The line between two rows of a card (prototype `.card>.row+.row`): it starts where the text does, 72 from the edge. */
+export const ROW_LINE_CLASS = 'ml-[72px] h-px bg-outline/15';

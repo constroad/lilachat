@@ -3,7 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 import { Archive, Building2, ChevronDown, ChevronRight } from 'lucide-react-native';
 import { CLIENTS_PAGE, CLIENTS_PREVIEW, clientRowSubtitle, formatChatTimestamp, pageLiveClients, type ClientEntry } from '@lilachat/shared';
 import type { ChatSummary } from '../../api/client';
-import { CARD_CLASS, SECTION_CLASS, SECTION_HEADER_CLASS, SECTION_LABEL_CLASS } from '../../ui/oneUi';
+import { SECTION_CLASS, SECTION_HEADER_CLASS, SECTION_LABEL_CLASS } from '../../ui/oneUi';
+import { CardRows } from '../../ui/CardRows';
 import { useColores } from '../../ui/tema';
 import { ClientPicker } from './ClientPicker';
 
@@ -30,7 +31,7 @@ export function ClientsSection(props: { jwt: string; spaceId: string; live: Entr
         {props.folded ? <ChevronRight size={18} color={colors['on-surface-variant']} /> : <ChevronDown size={18} color={colors['on-surface-variant']} />}
       </Pressable>
       {props.folded ? null : (
-        <View className={CARD_CLASS}>
+        <CardRows>
           {props.query ? null : <ClientPicker jwt={props.jwt} spaceId={props.spaceId} live={props.live} archived={props.archived} onOpen={props.onOpen} onArchived={props.onArchived} />}
           {page.entries.map((entry) => <ClientRow key={entry.client.id} entry={entry} now={now} open={entry.client.chat_id === props.openChatId} onOpen={props.onOpen} />)}
           {props.query && page.entries.length === 0 ? <Text className="px-4 py-2 text-[13px] text-on-surface-variant">Ningún cliente con ese nombre.</Text> : null}
@@ -47,7 +48,7 @@ export function ClientsSection(props: { jwt: string; spaceId: string; live: Entr
               <ChevronRight size={18} color={colors['on-surface-variant']} />
             </Pressable>
           ) : null}
-        </View>
+        </CardRows>
       )}
     </View>
   );
@@ -64,8 +65,8 @@ export function ClientRow(props: { entry: Entry; now: Date; open: boolean; onOpe
         <Building2 size={20} color={colors.surface} />
       </View>
       <View className="min-w-0 flex-1">
-        <Text numberOfLines={1} className={`text-[16px] text-on-surface ${unread ? 'font-bold' : 'font-semibold'}`}>{client.name}</Text>
-        <Text numberOfLines={1} className="text-[13px] text-on-surface-variant">{clientRowSubtitle(client, props.now)}</Text>
+        <Text numberOfLines={1} className="text-[16px] font-bold text-on-surface">{client.name}</Text>
+        <Text numberOfLines={1} className="text-[14px] text-on-surface-variant">{clientRowSubtitle(client, props.now)}</Text>
       </View>
       <View className="items-end gap-1">
         {chat?.lastMessage ? <Text className={`text-[12px] ${unread ? 'font-semibold text-primary' : 'text-on-surface-variant'}`}>{formatChatTimestamp(chat.lastMessage.at)}</Text> : null}

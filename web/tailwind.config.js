@@ -56,6 +56,8 @@ const PALETTE = {
   'avatar-5': 'avatar5',
   'avatar-6': 'avatar6',
   'on-avatar': 'onAvatar',
+  // A panel that floats over a chat (stickers).
+  sheet: 'sheet',
   // The prototype's `--badge` (One UI, 16/12): filled round buttons and unread counts.
   badge: 'badge',
   'on-badge': 'onBadge',

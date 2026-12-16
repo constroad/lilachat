@@ -28,7 +28,8 @@ import { ChannelTile } from '../ui/ChannelTile';
 import { SCROLL_EVENT_THROTTLE_MS } from '../ui/compactHeader';
 import { useChatsListScroll, useChatsListTop } from '../ui/ChatsHeader';
 import Animated from 'react-native-reanimated';
-import { CARD_CLASS, SECTION_CLASS, SECTION_HEADER_CLASS, SECTION_LABEL_CLASS } from '../ui/oneUi';
+import { SECTION_CLASS, SECTION_HEADER_CLASS, SECTION_LABEL_CLASS } from '../ui/oneUi';
+import { CardRows } from '../ui/CardRows';
 
 /** A channel's tile in the list (dp). */
 const CHANNEL_TILE_DP = 44;
@@ -237,7 +238,7 @@ function SectionCard(props: { section: SpaceSectionOf<ChatSummary>; folded: bool
         {props.folded ? <ChevronRight size={18} color={colors['on-surface-variant']} /> : <ChevronDown size={18} color={colors['on-surface-variant']} />}
       </Pressable>
       {props.folded ? null : (
-        <View className={CARD_CLASS}>
+        <CardRows>
           {props.children}
           {section.key === 'channels' ? (
             <Pressable testID="agregar-canal" onPress={props.onChannels} className="min-h-[50px] flex-row items-center gap-3 px-4">
@@ -245,7 +246,7 @@ function SectionCard(props: { section: SpaceSectionOf<ChatSummary>; folded: bool
               <Text className="text-[15px] font-bold text-primary">Agregar canal</Text>
             </Pressable>
           ) : null}
-        </View>
+        </CardRows>
       )}
     </View>
   );
@@ -268,7 +269,7 @@ function ChannelRow(props: { chat: ChatSummary; open: boolean; onOpen: () => voi
       <ChannelTile name={chat.name} isPrivate={chat.channel?.visibility === 'private'} size={CHANNEL_TILE_DP} />
       <View className="min-w-0 flex-1">
         <View className="flex-row items-center gap-2">
-          <Text numberOfLines={1} className={`min-w-0 flex-shrink text-[16px] text-on-surface ${unread ? 'font-bold' : 'font-semibold'}`}>{chat.name}</Text>
+          <Text numberOfLines={1} className="min-w-0 flex-shrink text-[16px] font-bold text-on-surface">{chat.name}</Text>
           {linked ? <Link2 size={14} color={colors['on-surface-variant']} accessibilityLabel="Compartido con otros espacios" /> : null}
           <View className="flex-1" />
           {last ? <Text className={`text-[12px] ${unread ? 'font-bold text-primary' : 'text-on-surface-variant'}`}>{formatChatTimestamp(last.at)}</Text> : null}

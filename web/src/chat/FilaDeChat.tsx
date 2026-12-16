@@ -35,11 +35,11 @@ export function ChatRow(props: { chat: ChatSummary; yo?: string; seleccionado: b
         <Avatar name={chat.name ?? chat.phone} kind={chat.propio ? 'direct' : chat.kind} online={chat.propio ? undefined : chat.online} foto={chat.avatarUrl} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{chat.name ?? chat.phone ?? 'Conversación'}</span>
+            <span className="min-w-0 flex-1 truncate text-base font-bold leading-6">{chat.name ?? chat.phone ?? 'Conversación'}</span>
             {chat.pinned ? <Pin data-testid={`fijado-${chat.id}`} size={12} className="shrink-0 self-center text-on-surface-variant" /> : null}
             {chat.lastMessage ? (
               // El lugar de la flecha del menú: con el mouse o el foco encima, la hora le cede el espacio.
-              <span className={`shrink-0 text-[11px] transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 ${chat.unread > 0 ? 'font-semibold text-primary' : 'text-on-surface-variant'}`}>
+              <span className={`shrink-0 text-xs transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 ${chat.unread > 0 ? 'font-semibold text-primary' : 'text-on-surface-variant'}`}>
                 {formatChatTimestamp(chat.lastMessage.at)}
               </span>
             ) : null}
@@ -47,7 +47,7 @@ export function ChatRow(props: { chat: ChatSummary; yo?: string; seleccionado: b
           <span className="mt-0.5 flex items-center gap-2">
             <ChecksDeLaFila chat={chat} yo={props.yo} visible={preview.style === 'normal'} />
             <ListThumb chat={chat} visible={preview.style === 'normal'} />
-            <span className={`min-w-0 flex-1 truncate text-[13px] ${preview.style === 'typing' ? 'italic text-primary' : preview.style === 'eliminado' ? 'italic text-on-surface-variant' : 'text-on-surface-variant'}`}>{preview.text}</span>
+            <span className={`min-w-0 flex-1 truncate text-sm ${preview.style === 'typing' ? 'italic text-primary' : preview.style === 'eliminado' ? 'italic text-on-surface-variant' : 'text-on-surface-variant'}`}>{preview.text}</span>
             {chat.muted ? <BellOff data-testid={`silenciado-${chat.id}`} size={14} className="shrink-0 text-on-surface-variant" /> : null}
             <PendingMarker chatId={chat.id} />
             <MarcaDeSinLeer chat={chat} />
@@ -65,7 +65,7 @@ export function ChatRow(props: { chat: ChatSummary; yo?: string; seleccionado: b
 function MarcaDeSinLeer({ chat }: { chat: ChatSummary }) {
   if (chat.unread > 0) {
     return (
-      <span className={`grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full px-1.5 text-[11px] font-bold text-on-badge ${chat.muted ? 'bg-outline' : 'bg-badge'}`}>
+      <span className={`grid h-[22px] min-w-[22px] shrink-0 place-items-center rounded-full px-1.5 text-xs font-bold text-on-badge ${chat.muted ? 'bg-outline' : 'bg-badge'}`}>
         {chat.unread}
       </span>
     );

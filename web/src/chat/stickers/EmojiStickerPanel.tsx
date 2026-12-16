@@ -38,7 +38,7 @@ export default function EmojiStickerPanel({ onPickEmoji, chat, winks }: { onPick
     storeTab(next);
   };
   return (
-    <div data-testid="hoja-panel-stickers" className="oneui-stk-sheet rounded-[30px] border border-outline/15 bg-background px-3 pb-3.5 pt-2.5 shadow-lg">
+    <div data-testid="hoja-panel-stickers" className="oneui-stk-sheet rounded-[30px] bg-sheet px-3 pb-3.5 pt-2.5 shadow-lg">
       <div aria-hidden className="mx-auto mb-3 h-1 w-9 rounded-full bg-outline/25" />
       {tabs.length > 1 ? (
         // One UI pills (prototype `.ptabs`): the current one filled with the own bubble's color.

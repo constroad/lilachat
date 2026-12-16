@@ -3,7 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 import { ChevronDown, ChevronRight, LayoutGrid, Plus } from 'lucide-react-native';
 import { installedWithoutChat, type DirectoryApp } from '@lilachat/shared';
 import type { ChatSummary } from '../../api/client';
-import { CARD_CLASS, SECTION_CLASS, SECTION_HEADER_CLASS, SECTION_LABEL_CLASS } from '../../ui/oneUi';
+import { SECTION_CLASS, SECTION_HEADER_CLASS, SECTION_LABEL_CLASS } from '../../ui/oneUi';
+import { CardRows } from '../../ui/CardRows';
 import { useColores } from '../../ui/tema';
 import { AppBadge, AppLogo } from './AppLogo';
 import type { SpaceApps } from './useSpaceApps';
@@ -41,7 +42,7 @@ export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; fold
         </Pressable>
       </View>
       {props.folded ? null : (
-        <View className={CARD_CLASS}>
+        <CardRows>
           {props.chats.map((chat) => props.renderChat(chat, all.find((app) => app.appId === chat.appId)))}
           {withoutChat.map((app) => (
             <InstalledAppRow key={app.appId} app={app} open={Boolean(props.openChatId) && apps.openedChats[app.appId] === props.openChatId} onOpen={() => apps.message(app)} />
@@ -52,7 +53,7 @@ export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; fold
               <Text className="text-[15px] text-on-surface-variant">Agregar apps</Text>
             </Pressable>
           ) : null}
-        </View>
+        </CardRows>
       )}
     </View>
   );

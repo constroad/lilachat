@@ -95,6 +95,8 @@ export const vividPulse = {
        * The prototype's `--badge`: the filled round buttons (new chat, mic, send) and the unread
        * counts. In light it is the accent; in dark a deeper violet than the accent text, with white on it.
        */
+      /** A sheet or a panel that floats over a chat (`--sheet` of the prototype): in dark, one step over the cards. */
+      sheet: '#f3f3f5',
       badge: '#6a45d9',
       onBadge: '#ffffff',
     },
@@ -189,6 +191,7 @@ export const vividPulse = {
       avatar5: '#4a6fa5',
       avatar6: '#9c4f7a',
       onAvatar: '#ffffff',
+      sheet: '#1c1c1f',
       badge: '#8b6cf0',
       onBadge: '#ffffff',
     },

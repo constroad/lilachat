@@ -114,7 +114,7 @@ export const EmojiStickerPanel = memo(function EmojiStickerPanel(props: {
     if (bodyMounted && tab === 'stickers') prefetchCutoutModel();
   }, [bodyMounted, tab]);
   return (
-    <View testID="hoja-panel-stickers" className="flex-1 rounded-t-[30px] bg-background pt-2.5">
+    <View testID="hoja-panel-stickers" className="flex-1 rounded-t-[30px] bg-sheet pt-2.5">
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="mb-3 h-1 w-9 self-center rounded-full bg-outline/25" />
       <PanelTabBar
         tabs={tabs}

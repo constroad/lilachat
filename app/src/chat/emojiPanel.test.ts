@@ -8,7 +8,7 @@ vi.mock('react-native-reanimated', () => ({
 
 vi.stubGlobal('requestAnimationFrame', (run: () => void) => setTimeout(run, 0));
 
-const { closeEmojiPanel, isEmojiPanelOpen, openEmojiPanel, resetEmojiPanel, subscribeEmojiPanel } = await import('./emojiPanel');
+const { closeEmojiPanel, fitPanelTo, isEmojiPanelOpen, openEmojiPanel, panelHeight, panelHeightIn, panelShown, rememberKeyboard, resetEmojiPanel, roomHeld, subscribeEmojiPanel } = await import('./emojiPanel');
 
 /**
  * Plan 1, F4 (02/11): the sticker recents and the «follow the end» of the list
@@ -43,5 +43,32 @@ describe('subscribeEmojiPanel', () => {
     openEmojiPanel(true);
     closeEmojiPanel(true);
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+/** 16/12: turned sideways, the 340 dp panel covered the writing bar. It leaves room for the header, the bar and a line. */
+describe('fitPanelTo', () => {
+  it('keeps the usual height upright and lowers it sideways', () => {
+    fitPanelTo(914);
+    expect(panelHeight()).toBe(340);
+    fitPanelTo(411);
+    expect([panelHeight(), panelHeightIn(411), panelHeightIn(914)]).toEqual([221, 221, 340]);
+  });
+
+  it('turning with the panel open moves the bar and the room of the list with it', () => {
+    rememberKeyboard(300, 24);
+    fitPanelTo(914);
+    openEmojiPanel(true);
+    fitPanelTo(411);
+    expect([panelShown.value, roomHeld.value]).toEqual([221, 197]);
+    fitPanelTo(914);
+    expect([panelShown.value, roomHeld.value]).toEqual([300, 276]);
+    resetEmojiPanel();
+  });
+
+  it('never goes under a usable panel, and closed it only remembers', () => {
+    fitPanelTo(300);
+    expect([panelHeight(), panelShown.value]).toEqual([180, 0]);
+    fitPanelTo(914);
   });
 });

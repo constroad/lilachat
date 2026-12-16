@@ -40,7 +40,7 @@ export function ProspectBoard(props: BoardProps) {
   const settle = useSettle(props);
   const take = async (prospect: ProspectView) => settle('take', prospect, await sendChange(props.jwt, props.spaceId, prospect, { assignee: 'me' }));
   return (
-    <div data-testid="tablero-dali" className={`flex items-start gap-2.5 ${props.wide ? 'overflow-x-auto px-4 pb-8 pt-1' : 'snap-x snap-mandatory overflow-x-auto px-3 pb-6 [scrollbar-width:none]'}`}>
+    <div data-testid="tablero-dali" className={`flex items-start gap-2.5 ${props.wide ? 'overflow-x-auto px-4 pb-8 pt-1' : 'snap-x snap-mandatory scroll-pl-3 overflow-x-auto px-3 pb-6 [scrollbar-width:none]'}`}>
       {columns.map((column) => {
         const Icon = COLUMN_ICON[column.key];
         return (
@@ -119,7 +119,7 @@ function BoardCard(props: { prospect: ProspectView; unread: number; now: Date; o
         </span>
       </button>
       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-        <span title={status.full ?? status.text} className="flex min-w-0 flex-[1_1_120px]"><Pill shrink tone={status.tone}>{status.text}</Pill></span>
+        <span title={status.full ?? status.text} className="flex min-w-0 max-w-full"><Pill shrink tone={status.tone}>{status.text}</Pill></span>
         {action ? (
           <button type="button" data-testid={`accion-${prospect.id}`} onClick={() => props.onAction(action)} className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-on-surface px-3.5 text-[13px] font-extrabold text-surface active:scale-95">
             {action === 'take' ? <Hand size={15} /> : <Flag size={15} />}

@@ -157,6 +157,13 @@ function startHook() {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(session);
         return;
       }
+      // Dali writes in #cotizaciones-qa now: what arrives live with the chat open (José 16/12). `/say?text=…`
+      if (req.url?.startsWith('/say?')) {
+        const { quotesChatId } = JSON.parse(session) as { quotesChatId: string };
+        const text = new URL(req.url, 'http://stub').searchParams.get('text') ?? '';
+        void call('/bots/messages', { body: { channel_id: quotesChatId, text, idempotency_key: `qa-live-${Date.now()}` }, auth: TOKEN }).then(() => res.writeHead(204).end(), () => res.writeHead(502).end());
+        return;
+      }
       // Our media as the real server serves it: `?download=<name>` makes it a download of that name.
       const asked = new URL(req.url ?? '/', 'http://stub');
       if (req.method === 'GET' && asked.pathname === KML_PATH) {

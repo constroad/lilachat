@@ -4,7 +4,7 @@
 #   E2E_API_PORT=4033 E2E_HOOK_PORT=4043 E2E_OUT_DIR=<tmp>/e2e npx tsx scripts/e2e-dali.ts
 #   maestro --device "$ANDROID_SERIAL" test app/.maestro/down-arrow.yaml
 #
-# Chats of `scripts/e2eLinks.ts`: «Aracely…» has one unread, «IA links» none of it read, «Wilson» all read.
+# Chats of `scripts/e2eLinks.ts`: «Nelly Ramos» has more unread than a screen, «Aracely…» one, «IA links» none of it read, «Wilson» all read.
 appId: com.lilachat.app
 ---
 - launchApp:
@@ -34,6 +34,18 @@ appId: com.lilachat.app
       visible: "Entendido"
     commands:
       - tapOn: "Entendido"
+
+# 0. More unread than a screen: it opens at the divider (FlashList took it to the end) and the arrow says how many.
+- tapOn: "Nelly Ramos"
+- extendedWaitUntil:
+    visible:
+      id: "divisor-no-leidos"
+    timeout: 30000
+- waitForAnimationToEnd
+- assertVisible:
+    id: "nuevos-abajo"
+- takeScreenshot: arrow-0-many-unread
+- back
 
 # 1. One unread at the very end: the divider fits on the last screen, nothing is left below.
 - tapOn: "Aracely.*"

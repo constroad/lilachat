@@ -31,7 +31,12 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
   La flecha sale solo si queda algo debajo de la pantalla (`awayFromEnd`, 16/12), que no es lo mismo que «no seguir el
   final»: al abrir en un divisor que cabe en la última pantalla, la lista queda soltada y a la vez al final, y la flecha
   se quedaba tapando la hora del último mensaje. Se mira con cada scroll, con cada cambio de alto y al mostrarse la lista
-  (nunca antes, mientras se ubica); tocarla la quita al instante. En la web la misma regla (`listFollow.ts › awayFromEnd`)
+  (250 ms después, nunca mientras se ubica); tocarla la quita al instante. Android avisa con los mismos eventos el envión del dedo
+  y un scroll animado de la app: solo cuenta como dedo el que sigue a un arrastre (`startFling`/`endFling`); antes la
+  flecha parpadeaba al tocarla y podía quedarse en un chat que bajaba solo al abrir. El autobajado de FlashList
+  (`autoscrollToBottomThreshold`) se enciende recién al terminar de abrir: a medio armar, la lista creía estar al final y
+  un chat con muchos no leídos acababa abajo en vez de en su divisor. Si el divisor cabe en la última pantalla, al terminar
+  de abrir el chat sigue el final (`settle`). En la web la misma regla (`listFollow.ts › awayFromEnd`)
   corre también al ir a un mensaje fijado de la última pantalla, al cambiar el alto del contenido y el de la lista; con 16 px o
   menos por debajo (el margen de la lista) el último mensaje ya se ve entero y no hay flecha.
 - Saltar a un mensaje (búsqueda, aviso, cita): `useIrAMensaje.ts`, `anchorAfterJump.ts`, `scrollSafely.ts`.

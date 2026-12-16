@@ -53,6 +53,8 @@ const WILSON: SeedChat = {
   ],
 };
 const LONG_NAME: SeedChat = { ...WILSON, name: 'Aracely Fernández de Córdova Villavicencio', categories: ['Casa'], links: WILSON.links.map((link) => ({ ...link, category: link.category ? 'Casa' : null, fromOther: true as const })), unread: 1 };
+/** More unread than a screen: it opens at the divider, near the top. */
+const MANY_UNREAD: SeedChat = { ...LONG_NAME, name: 'Nelly Ramos', unread: 14 };
 const CHANNEL: SeedChat = { ...WILSON, name: 'equipos-y-repuestos' };
 
 async function drawCovers(mediaRoot: string): Promise<void> {
@@ -83,10 +85,11 @@ async function fillChat(seed: SeedChat, members: Types.ObjectId[], mediaUrl: str
 export async function seedLinkChats(ids: { jose: { _id: Types.ObjectId }; space: { _id: Types.ObjectId } }, where: { mediaRoot: string; mediaUrl: string }): Promise<void> {
   await drawCovers(where.mediaRoot);
   const me = ids.jose._id;
-  const [wilson, aracely] = await UserModel.create([{ phone: '900000021', name: WILSON.name }, { phone: '900000022', name: LONG_NAME.name }]);
+  const [wilson, aracely, nelly] = await UserModel.create([{ phone: '900000021', name: WILSON.name }, { phone: '900000022', name: LONG_NAME.name }, { phone: '900000023', name: MANY_UNREAD.name }]);
   await WorkspaceMemberModel.create({ workspaceId: ids.space._id, userId: wilson!._id, phone: '900000021', role: 'member', status: 'active' });
   await fillChat(IA, [me], where.mediaUrl, { kind: 'notas', name: IA.name });
   await fillChat(WILSON, [me, wilson!._id], where.mediaUrl, { kind: 'direct' });
   await fillChat(LONG_NAME, [me, aracely!._id], where.mediaUrl, { kind: 'direct' });
+  await fillChat(MANY_UNREAD, [me, nelly!._id], where.mediaUrl, { kind: 'direct' });
   await fillChat(CHANNEL, [me, wilson!._id], where.mediaUrl, { kind: 'group', name: CHANNEL.name, workspaceId: ids.space._id, channel: { visibility: 'private' } });
 }

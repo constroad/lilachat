@@ -104,7 +104,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 ### Web/PWA (`web/src/chat/`, `web/src/media/`)
 
 - Clip: `AttachMenu.tsx` (diseño `m-01`).
-- Diálogo de envío con pie, «HD» y quitar: `EnviarArchivos.tsx` (`SendFilesDialog`), `stagedFiles.ts`, `StagedFilesWeb.tsx`.
+- Diálogo de envío con pie, «HD» y quitar: `EnviarArchivos.tsx` (`SendFilesDialog`), `stagedFiles.ts`, `StagedFilesWeb.tsx`. Desde el 15/12 (CHAT-MOTION c) las miniaturas de `StagedFilesWeb` crecen al llegar (30 ms entre una y otra), la que se quita se achica 140 ms antes de irse y la franja abre su alto; cada archivo tiene una clave estable, así quitar uno no reanima los siguientes. El anillo web (`AnilloDeSubida.tsx`) anima su arco y aclara un velo mientras sube (lote d). Keyframes `motion-*` en `index.css`, tiempos de `shared/src/chatMotion.ts`.
 - Archivos en espera dentro del campo; el botón dice «Enviar» (13/11).
 - Pegar imagen: el texto escrito pasa como pie (`TypedCaption`, 11/11). Enter envía, Shift+Enter no.
 - Subida y compresión: `mediaUpload.ts`, `shrinkPhoto.ts`, `colaDeArchivos.ts`, `colaDeArchivosWeb.ts`, `progresoDeSubida.ts`, `AnilloDeSubida.tsx`.

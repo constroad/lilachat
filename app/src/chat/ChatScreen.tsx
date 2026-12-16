@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SpaceEmojisProvider } from '../spaces/customEmojis';
 import { OverlayHost } from '../ui/overlay/OverlayHost';
 import { useChannelWork } from './workPlan/ChannelWorkTabs';
@@ -78,6 +78,7 @@ import { HiloScreen } from './HiloScreen';
 import type { PropsDelChat } from './propsDelChat';
 import { useReaccionesEnPantalla } from './reacciones/useReaccionesEnPantalla';
 import { ChatInfoCards } from './ChatInfoCards';
+import { subscribeComposerInserts } from './composerInsert';
 import { ChatCamera } from './camara/CamaraDelChat';
 import { useChatWindow } from './useChatWindow';
 import { useClipSharing } from './useClipSharing';
@@ -155,6 +156,8 @@ export function ChatScreen({
   });
   // El borrador vive en el Composer (FL2): una tecla ya no re-renderiza esto.
   const composerRef = useRef<ComposerHandle>(null);
+  // Dali's quick replies (IA link 346) write into the field from the composer's note.
+  useEffect(() => subscribeComposerInserts((text) => composerRef.current?.insertEmoji(text)), []);
   const [mediaError, setMediaError] = useState('');
   /** Respondiendo (deslizando sobre un mensaje) o editando uno propio. */
   const respuesta = useRespuestaYEdicion({ editar, onError: setMediaError });

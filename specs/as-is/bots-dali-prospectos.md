@@ -138,8 +138,12 @@ remitentes posibles, así que cada mensaje trae el suyo.
     `boardActionOf`: «Tomar» si nadie lo tiene, «Resultado» si alguien lo tiene, nada si está cerrado.
     `undoPatchOf` deshace con cambios que ya existían: tomar → `assignee` de antes (o `null`); resultado →
     `result: null`. «Devolver a Dali» NO se deshace: ya le avisó a agentes (`prospect.handback`).
-  - `daliQuickReplies.ts` (`quickRepliesOf`, `fillDraft`): un chip por FAQ de «Lo que Dali sabe»; tocarlo llena el
-    borrador y nunca envía. `unreadDivider.ts` (`unreadDividerOf`): dónde va «N mensajes sin leer» al abrir un chat.
+  - `daliQuickReplies.ts` (`quickRepliesOf`, `quickRepliesOnce`): un chip ⚡ por FAQ con respuesta de «Lo que Dali sabe» (hasta 6, la
+    pregunta corta y sin «¿?»). Tocarlo escribe la respuesta en el campo, donde está el cursor, y nunca envía: la web
+    usa `insertIntoComposer` (el canal de «Saludar» del cumpleaños) y el APK el mismo canal nuevo
+    (`app/src/chat/composerInsert.ts`, al que `ChatScreen` se suscribe con `insertEmoji`). Los chips van en el aviso
+    «Se envía al cliente por WhatsApp» (`WhatsAppHint` / `WhatsAppNote`); «Lo que Dali sabe» se pide UNA vez por
+    espacio mientras vive la página o la app (cuesta un viaje a agentes) y, si falla, no hay chips. `unreadDivider.ts` (`unreadDividerOf`): dónde va «N mensajes sin leer» al abrir un chat.
   - Web: «Lista · Tablero» bajo las cifras (`useInboxLayout`, recordado en el navegador). En el teléfono el tablero
     reemplaza la lista (columnas de 272 px que se deslizan) y sigue la búsqueda; en la computadora ocupa el lugar de la
     conversación y al abrir una tarjeta vuelve a Lista con su chat. `UndoToastView`: aviso oscuro con «Deshacer», 5 s.

@@ -306,7 +306,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       onOpenChat={(chatId, known) => (known ? espacios.openChat(known) : abrirChat(chatId))}
       prospectStrip={prospectParts?.strip}
       ownHeader={prospectParts?.ownHeader}
-      composerHint={selected.prospect ? <WhatsAppHint /> : undefined}
+      composerHint={selected.prospect ? <WhatsAppHint jwt={credential.jwt} spaceId={espacios.current?.id ?? null} /> : undefined}
       onAccionDeChat={(chat, accion) => void accionesSobreChats.aplicar(chat, accion)}
       onChannelDeleted={(chat) => void accionesSobreChats.removeFromList(chat).then(espacios.reloadChats)}
       onLevel={(chat, level) => void accionesSobreChats.setLevel(chat, level)}

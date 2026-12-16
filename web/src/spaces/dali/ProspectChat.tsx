@@ -6,6 +6,7 @@ import type { OwnHeader } from '../../chat/Conversation';
 import { OriginPill, OutlineButton, Pill, ProspectAvatar, SheetInColumn, ShowSheetColumn, SolidButton, TextButton } from './daliParts';
 import { NextActionDialog } from './NextActionDialog';
 import { ProspectSheet } from './ProspectSheet';
+import { QuickReplies } from './QuickReplies';
 import { ResultDialog } from './ResultDialog';
 import { sendChange, sendHandBack, useProspectOfChat, type ChangeOutcome } from './sellerDesk';
 
@@ -176,11 +177,14 @@ function Who({ prospect, phone, compact }: { prospect: ProspectView; phone?: boo
   );
 }
 
-/** Over the composer of a prospect's channel: what is written there leaves Lilachat. */
-export function WhatsAppHint() {
+/** Over the composer of a prospect's channel: the quick replies (IA link 346), and that what is written leaves Lilachat. */
+export function WhatsAppHint(props: { jwt?: string; spaceId?: string | null }) {
   return (
-    <p data-testid="aviso-whatsapp" className="flex items-center gap-1.5 px-1 pb-1 text-[12px] text-on-surface-variant">
-      <MessageCircle size={14} className="shrink-0" /> Se envía al cliente por WhatsApp
-    </p>
+    <>
+      {props.jwt && props.spaceId ? <QuickReplies jwt={props.jwt} spaceId={props.spaceId} /> : null}
+      <p data-testid="aviso-whatsapp" className="flex items-center gap-1.5 px-1 pb-1 text-[12px] text-on-surface-variant">
+        <MessageCircle size={14} className="shrink-0" /> Se envía al cliente por WhatsApp
+      </p>
+    </>
   );
 }

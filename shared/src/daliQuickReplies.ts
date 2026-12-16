@@ -2,7 +2,8 @@ import type { DaliKnowledge } from './daliKnowledge.js';
 
 /**
  * The quick replies over a prospect's composer (IA link 346, José 15/12; prototype out_o9/v6): a chip per answer Dali
- * already knows (its FAQs), and a tap FILLS the draft — it never sends. PURE.
+ * already knows (its FAQs); a tap writes the answer into the field, where the cursor is (the birthday's «Saludar» way),
+ * and never sends. PURE.
  */
 
 export type QuickReply = { id: string; label: string; text: string };
@@ -25,8 +26,21 @@ export function quickRepliesOf(knowledge: Pick<DaliKnowledge, 'faqs'> | null): Q
     .map((faq) => ({ id: faq.id, label: shorten(faq.question), text: faq.answer.trim() }));
 }
 
-/** The draft after a chip: the answer alone, or after what was already written. */
-export function fillDraft(draft: string, text: string): string {
-  const before = draft.trimEnd();
-  return before ? `${before} ${text}` : text;
+type KnowledgeAnswer = { ok: true; data: { knowledge: Pick<DaliKnowledge, 'faqs'> } } | { ok: false };
+const asked = new Map<string, Promise<QuickReply[]>>();
+
+/**
+ * The quick replies of a space, asked ONCE while the page or the app lives (what Dali knows costs agentes a round
+ * trip); a failure is forgotten, so the next chat asks again. `ask` is each platform's `fetchKnowledge`.
+ */
+export function quickRepliesOnce(spaceId: string, ask: () => Promise<KnowledgeAnswer>): Promise<QuickReply[]> {
+  const cached = asked.get(spaceId);
+  if (cached) return cached;
+  const reading = ask().then((answer) => {
+    if (answer.ok) return quickRepliesOf(answer.data.knowledge);
+    asked.delete(spaceId);
+    return [];
+  });
+  asked.set(spaceId, reading);
+  return reading;
 }

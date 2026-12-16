@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProspectView } from './prospectBoard.js';
 import { boardActionOf, boardOf, undoPatchOf, undoToastTextOf } from './prospectBoardView.js';
-import { fillDraft, quickRepliesOf } from './daliQuickReplies.js';
+import { quickRepliesOf } from './daliQuickReplies.js';
 import { unreadDividerOf } from './unreadDivider.js';
 
 /** IA link 346 for Dali (prototype out_o9/v6): the board, the undo, the quick replies and the unread line. */
@@ -62,7 +62,7 @@ describe('undo (the toast with «Deshacer»)', () => {
   });
 });
 
-describe('quick replies (fill the draft, never send)', () => {
+describe('quick replies (a chip per FAQ with an answer)', () => {
   const knowledge = { faqs: [
     { id: 'f1', question: '¿Cuánto cuesta el m² de asfalto en caliente?', answer: ' Desde S/ 45 por m², con imprimación. ' },
     { id: 'f2', question: 'Horario de visita', answer: 'De lunes a sábado, de 8:00 a 16:00.' },
@@ -75,11 +75,6 @@ describe('quick replies (fill the draft, never send)', () => {
       { id: 'f2', label: 'Horario de visita', text: 'De lunes a sábado, de 8:00 a 16:00.' },
     ]);
     expect(quickRepliesOf(null)).toEqual([]);
-  });
-
-  it('fills an empty draft, or goes after what was written', () => {
-    expect(fillDraft('', 'Hola')).toBe('Hola');
-    expect(fillDraft('Buenas tardes,  ', 'Hola')).toBe('Buenas tardes, Hola');
   });
 });
 

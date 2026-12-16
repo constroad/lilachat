@@ -8,6 +8,7 @@ import { useColores } from '../../ui/tema';
 import { OriginPill, Pill, TextButton, useNow } from './daliParts';
 import { callProspect } from './prospectSheetBlocks';
 import { NextActionSheet } from './NextActionSheet';
+import { QuickReplies } from './QuickReplies';
 import { applyOutcome, ProspectSheetScreen, useOneChangeAtATime } from './ProspectSheetScreen';
 import { sendChange, sendHandBack, useProspectOfChat } from './sellerDesk';
 
@@ -39,7 +40,7 @@ export function useProspectDoor(params: DoorParams): ProspectDoor {
     setPlanning(false);
   }, [chatId]);
   if (!params.enabled || !spaceId) return NO_DOOR;
-  const composerNote = <WhatsAppNote />;
+  const composerNote = <WhatsAppNote jwt={jwt} spaceId={spaceId} />;
   if (!prospect) return { header: { avatar: <Avatar nombre={params.name.replace(/^# /, '')} tamano={HEADER_AVATAR} />, subtitle: <View className="h-6" />, actions: null }, strip: null, screen: null, composerNote };
   const close = () => setSheetOpen(false);
   const settlePlan = (outcome: ChangeOutcome) => {
@@ -146,13 +147,16 @@ function ChatNextActionSheet(props: { prospect: ProspectView; jwt: string; space
   return <NextActionSheet visible {...props} now={now} />;
 }
 
-/** Over the composer of a prospect's channel: what is written there leaves Lilachat. */
-function WhatsAppNote() {
+/** Over the composer of a prospect's channel: the quick replies (IA link 346), and that what is written leaves Lilachat. */
+function WhatsAppNote(props: { jwt: string; spaceId: string }) {
   const colors = useColores();
   return (
-    <View testID="aviso-whatsapp" className="flex-row items-center gap-1.5 border-t border-outline/10 bg-surface px-4 pt-2">
-      <MessageCircle size={14} color={colors['on-surface-variant']} />
-      <Text className="text-[12px] text-on-surface-variant">Se envía al cliente por WhatsApp</Text>
+    <View className="border-t border-outline/10 bg-surface pt-2">
+      <QuickReplies jwt={props.jwt} spaceId={props.spaceId} />
+      <View testID="aviso-whatsapp" className="flex-row items-center gap-1.5 px-4">
+        <MessageCircle size={14} color={colors['on-surface-variant']} />
+        <Text className="text-[12px] text-on-surface-variant">Se envía al cliente por WhatsApp</Text>
+      </View>
     </View>
   );
 }

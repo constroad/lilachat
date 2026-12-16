@@ -233,6 +233,20 @@ fondo, «como un market».
 - **15/12** · One UI, lote 3 (web): escritorio de dos paneles con riel como el prototipo (riel
   sin espacios, cabecera de la lista del teléfono, migas sobre el chat, ancho máximo 1600).
   E2E headless con la API simulada a 1920, 1440, 1024 y 390.
+- **16/12** · Paleta del prototipo One UI (`out_o9/v5`, «Grafito + lila»), en `shared/src/tokens.ts`
+  y por eso en el APK y en la web a la vez. Motivo: José, «en el modo oscuro no veo que se
+  parezca, en el modo claro tampoco»; la auditoría lado a lado
+  (https://claude.ai/artifact/NJVruBpHqyxjKXHJrmqUod) mostró que la app seguía con Vivid Pulse.
+  Oscuro: fondo `#000000`, tarjetas `#161618`, variante `#232326`, tinta `#f4f4f5`, gris
+  `#a0a0a8`, chat `#0b0b0c`, burbuja ajena `#161618`, acento `#b39dff` con tinta encima; el
+  riel y la lista de la web, neutros. Claro: fondo `#f3f3f5` bajo tarjetas blancas, tinta
+  `#111113`, gris `#6c6c74`, chat `#eeeef1`, acento `#6a45d9`. Token nuevo `badge`/`on-badge`
+  (`#6a45d9` / `#8b6cf0` con blanco): lápiz redondo, micrófono y enviar, contadores de no
+  leídos y de la barra. La pestaña activa del panel de emojis y stickers va rellena de tinta,
+  como sus chips. Los títulos de las pestañas del APK pasan a 30, 800, como «Chats». La web
+  dibuja con Manrope (`typography.fontFamily`); el APK sigue con la fuente del sistema.
+  Se respetan: la burbuja propia violeta (José 18/10 y 25/11), el fundido del chat
+  (CHAT-MOTION) y los fondos sin dibujos.
 - **15/12** · One UI, lote 2 (web): en el teléfono, la lista vuelve de un chat con la animación `oneui-chat-back` (`rail/ListColumn.tsx`, decidida por `listEntersBack` en `chat/conversationMotion.ts` con la hora de `chat/lastChatClosed.ts`). No corre en la primera carga ni con `prefers-reduced-motion: reduce`.
 
 ## 5. Diseños de Stitch
@@ -240,7 +254,7 @@ fondo, «como un market».
 | Diseño | Estado | Evidencia |
 | --- | --- | --- |
 | `e-34` Ajustes con el espacio y «Tu cuenta» | Implementado | `PantallaDeAjustes.tsx`, `SpaceSettingsSection.tsx` |
-| `chats-claro`, `chats-oscuro`, `web-claro` | Base del tema (agosto) | `shared/src/tema.ts`; fidelidad actual no auditada |
+| `chats-claro`, `chats-oscuro`, `web-claro` | Reemplazado el 16/12 por la paleta del prototipo One UI | `shared/src/tokens.ts`; auditoría lado a lado del 16/12 |
 | `r152-almacenamiento` | Implementado (22/10) | `StorageScreen.tsx` lo cita; PNG no está en INVENTARIO |
 | `la-11-pwa-mide-en-apk` y otros `la-*` de la PWA | Fuera de este grupo (IAA) | INVENTARIO |
 

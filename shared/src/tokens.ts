@@ -12,7 +12,8 @@
 export const vividPulse = {
   colors: {
     light: {
-      primary: '#6b38d4',
+      /** The One UI prototype's accent (José 15/12, `out_o9/v5`, «Grafito + lila»). */
+      primary: '#6a45d9',
       primaryContainer: '#8455ef',
       /** Base de marca del design system (overridePrimaryColor). */
       brandPrimary: '#8b5cf6',
@@ -21,16 +22,21 @@ export const vividPulse = {
       tertiary: '#a12e70',
       brandTertiary: '#f472b6',
       neutral: '#64748b',
-      background: '#f8f9ff',
+      /**
+       * One UI (José 15/12, prototype `out_o9/v5`): a NEUTRAL grey ground under white cards.
+       * The bluish `#f8f9ff` of Vivid Pulse made the white cards vanish into it.
+       */
+      background: '#f3f3f5',
       surfaceContainerLowest: '#ffffff',
       /**
        * Neutro, apenas violeta (FL13, 18/10). Stitch lo había sacado del azul
        * secundario (`#d3e4fe`) y salía celeste en «Cerrar sesión», campos y chips.
        */
-      surfaceVariant: '#eeecf3',
-      onSurface: '#0b1c30',
-      onSurfaceVariant: '#494454',
-      outline: '#7b7486',
+      surfaceVariant: '#ececf0',
+      /** The prototype's ink and muted grey: graphite, not the navy of Vivid Pulse. */
+      onSurface: '#111113',
+      onSurfaceVariant: '#6c6c74',
+      outline: '#77777f',
       error: '#ba1a1a',
       onPrimary: '#ffffff',
       /**
@@ -38,7 +44,7 @@ export const vividPulse = {
        * ajenas blancas, propias lavanda clara con texto oscuro, sobre un fondo
        * apenas violeta que separa el chat de la lista.
        */
-      chatBackground: '#f3f1fb',
+      chatBackground: '#eeeef1',
       /**
        * Light mode option A (José 12/11: «muy triste, muy blanco»): the rail in violet ink with
        * light icons and the active one in a white square; the list on a light lilac.
@@ -55,14 +61,14 @@ export const vividPulse = {
        * La propia es violeta SÓLIDO con texto blanco (FL13; diseño FL6 de
        * Stitch). La lavanda clara con texto oscuro era el diseño viejo de FL3.
        */
-      bubbleOwn: '#6b38d4',
+      bubbleOwn: '#6a45d9',
       onBubbleOwn: '#ffffff',
       /** La hora y los íconos sobre la propia: el gris de siempre no se lee en violeta. */
       onBubbleOwnMuted: '#ddd2fb',
       /** El check de leído sobre la propia: celeste, como en el diseño. */
       readTickOwn: '#7dd3fc',
       bubbleOther: '#ffffff',
-      onBubbleOther: '#0b1c30',
+      onBubbleOther: '#111113',
       /** El doble check de leído: el azul de marca, como en WhatsApp. */
       readTick: '#3b82f6',
       /** El nombre de cada persona en un grupo (`colorDeAutor`): legibles sobre blanco. */
@@ -82,6 +88,12 @@ export const vividPulse = {
       avatar3: '#e3e7fb',
       avatar4: '#e7eefb',
       avatar5: '#f3e8ff',
+      /**
+       * The prototype's `--badge`: the filled round buttons (new chat, mic, send) and the unread
+       * counts. In light it is the accent; in dark a deeper violet than the accent text, with white on it.
+       */
+      badge: '#6a45d9',
+      onBadge: '#ffffff',
     },
     /**
      * El modo oscuro (27/08/2026). Hasta acá tenía DOS colores —`background` e
@@ -100,9 +112,9 @@ export const vividPulse = {
        * claro ahí no se lee. Es el `inversePrimary` de Material, que existe
        * exactamente para esto — y por eso deja de estar como clave suelta.
        */
-      primary: '#d0bcff',
-      /** Y su contrapartida: lo que va ENCIMA de `bg-primary` pasa a ser oscuro. */
-      onPrimary: '#381e72',
+      primary: '#b39dff',
+      /** What goes ON `bg-primary` turns dark: the prototype's ink. */
+      onPrimary: '#111113',
       primaryContainer: '#4f378b',
       brandPrimary: '#a78bfa',
       secondary: '#9ecaff',
@@ -110,8 +122,11 @@ export const vividPulse = {
       tertiary: '#ffb1c8',
       brandTertiary: '#f9a8d4',
       neutral: '#94a3b8',
-      /** Navy, nunca negro puro: el glass necesita profundidad (spec §2.1). */
-      background: '#0f172a',
+      /**
+       * One UI black (José 15/12, prototype `out_o9/v5`). It was navy (`#0f172a`, Vivid Pulse §2.1)
+       * and José: «en el modo oscuro no veo que se parezca». Depth comes from the cards, not a blue ground.
+       */
+      background: '#000000',
       /**
        * Las tarjetas van MÁS CLARAS que el fondo, no más oscuras.
        *
@@ -119,29 +134,29 @@ export const vividPulse = {
        * elevación se lee como «más cerca de la luz». Una tarjeta más oscura que
        * su fondo parece un agujero.
        */
-      surfaceContainerLowest: '#1a2337',
-      surfaceVariant: '#253048',
-      /** Casi blanco, no blanco puro: el blanco puro sobre navy vibra. */
-      onSurface: '#e7e9f3',
-      onSurfaceVariant: '#a8b0c6',
+      surfaceContainerLowest: '#161618',
+      surfaceVariant: '#232326',
+      /** Casi blanco, no blanco puro (the prototype's ink). */
+      onSurface: '#f4f4f5',
+      onSurfaceVariant: '#a0a0a8',
       /**
        * Más claro que el del modo claro, y no es un descuido: los bordes de la
        * app se dibujan con `border-outline/10`. El gris del modo claro a un 10 %
        * sobre navy es literalmente invisible.
        */
-      outline: '#8b95ad',
+      outline: '#8a8a92',
       error: '#ffb4ab',
       /** En oscuro la propia es violeta PROFUNDO: una lavanda clara deslumbra. */
-      chatBackground: '#0b1222',
-      /** Dark keeps its look: the rail a bit deeper than the background, the list the usual surface. */
-      rail: '#0b1222',
-      onRail: '#a8b0c6',
-      railActive: '#253048',
-      onRailActive: '#e7e9f3',
+      chatBackground: '#0b0b0c',
+      /** The rail a bit off the black ground, the list the usual surface (neutral since 16/12, One UI). */
+      rail: '#0b0b0c',
+      onRail: '#a0a0a8',
+      railActive: '#232326',
+      onRailActive: '#f4f4f5',
       /** Dark variant of the Obrix mark: light tile, near-black blocks. */
       logoTile: '#f4f4f5',
       onLogoTile: '#111113',
-      listBackground: '#1a2337',
+      listBackground: '#161618',
       /**
        * José 25/11 (WhatsApp green, Telegram violet): the deep violet read as a black block. A full
        * violet, like Telegram's, still holds white text (6:1) and its muted line (4.6:1).
@@ -150,9 +165,9 @@ export const vividPulse = {
       onBubbleOwn: '#f6f3ff',
       onBubbleOwnMuted: '#d6ccff',
       readTickOwn: '#7dd3fc',
-      /** A step above the chat's navy, so the bubble reads as a bubble and not as a hole. */
-      bubbleOther: '#232f47',
-      onBubbleOther: '#e7e9f3',
+      /** The prototype's card on the chat's near-black: the bubble reads as a bubble, not a hole. */
+      bubbleOther: '#161618',
+      onBubbleOther: '#f4f4f5',
       readTick: '#60a5fa',
       /** Los mismos tonos, claros: legibles sobre la burbuja ajena oscura. */
       author1: '#f9a8d4',
@@ -168,11 +183,16 @@ export const vividPulse = {
       avatar3: '#232c4f',
       avatar4: '#1f3045',
       avatar5: '#33244f',
+      badge: '#8b6cf0',
+      onBadge: '#ffffff',
     },
   },
   typography: {
-    /** Inter única — el design system no usa Plus Jakarta Sans. */
-    fontFamily: 'Inter',
+    /**
+     * Manrope, the One UI prototype's face (José 15/12, `out_o9/v5`): the web loads it from
+     * `web/index.html`. The APK still draws with the system font (Roboto) until it embeds one.
+     */
+    fontFamily: 'Manrope',
     display: { size: 48, weight: '700', lineHeight: 56, letterSpacing: -0.02 },
     headlineLg: { size: 32, weight: '600', lineHeight: 40, letterSpacing: -0.01 },
     headlineLgMobile: { size: 24, weight: '600', lineHeight: 32 },

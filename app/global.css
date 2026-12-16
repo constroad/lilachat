@@ -9,7 +9,7 @@
    NativeWind pone la clase `dark` en la raíz según `colorScheme`. */
 @layer base {
   :root {
-    --color-primary: 107 56 212;
+    --color-primary: 106 69 217;
     --color-primary-container: 132 85 239;
     --color-primary-brand: 139 92 246;
     --color-secondary: 0 88 190;
@@ -17,21 +17,21 @@
     --color-tertiary: 161 46 112;
     --color-tertiary-brand: 244 114 182;
     --color-neutral: 100 116 139;
-    --color-background: 248 249 255;
+    --color-background: 243 243 245;
     --color-surface: 255 255 255;
-    --color-surface-variant: 238 236 243;
-    --color-on-surface: 11 28 48;
-    --color-on-surface-variant: 73 68 84;
-    --color-outline: 123 116 134;
+    --color-surface-variant: 236 236 240;
+    --color-on-surface: 17 17 19;
+    --color-on-surface-variant: 108 108 116;
+    --color-outline: 119 119 127;
     --color-error: 186 26 26;
     --color-on-primary: 255 255 255;
-    --color-fondo-chat: 243 241 251;
-    --color-burbuja-propia: 107 56 212;
+    --color-fondo-chat: 238 238 241;
+    --color-burbuja-propia: 106 69 217;
     --color-on-burbuja-propia: 255 255 255;
     --color-on-burbuja-propia-suave: 221 210 251;
     --color-check-leido-propio: 125 211 252;
     --color-burbuja-ajena: 255 255 255;
-    --color-on-burbuja-ajena: 11 28 48;
+    --color-on-burbuja-ajena: 17 17 19;
     --color-check-leido: 59 130 246;
     --color-autor-1: 192 38 109;
     --color-autor-2: 29 111 216;
@@ -46,10 +46,12 @@
     --color-avatar-3: 227 231 251;
     --color-avatar-4: 231 238 251;
     --color-avatar-5: 243 232 255;
+    --color-badge: 106 69 217;
+    --color-on-badge: 255 255 255;
   }
 
   .dark:root {
-    --color-primary: 208 188 255;
+    --color-primary: 179 157 255;
     --color-primary-container: 79 55 139;
     --color-primary-brand: 167 139 250;
     --color-secondary: 158 202 255;
@@ -57,21 +59,21 @@
     --color-tertiary: 255 177 200;
     --color-tertiary-brand: 249 168 212;
     --color-neutral: 148 163 184;
-    --color-background: 15 23 42;
-    --color-surface: 26 35 55;
-    --color-surface-variant: 37 48 72;
-    --color-on-surface: 231 233 243;
-    --color-on-surface-variant: 168 176 198;
-    --color-outline: 139 149 173;
+    --color-background: 0 0 0;
+    --color-surface: 22 22 24;
+    --color-surface-variant: 35 35 38;
+    --color-on-surface: 244 244 245;
+    --color-on-surface-variant: 160 160 168;
+    --color-outline: 138 138 146;
     --color-error: 255 180 171;
-    --color-on-primary: 56 30 114;
-    --color-fondo-chat: 11 18 34;
+    --color-on-primary: 17 17 19;
+    --color-fondo-chat: 11 11 12;
     --color-burbuja-propia: 91 63 196;
     --color-on-burbuja-propia: 246 243 255;
     --color-on-burbuja-propia-suave: 214 204 255;
     --color-check-leido-propio: 125 211 252;
-    --color-burbuja-ajena: 35 47 71;
-    --color-on-burbuja-ajena: 231 233 243;
+    --color-burbuja-ajena: 22 22 24;
+    --color-on-burbuja-ajena: 244 244 245;
     --color-check-leido: 96 165 250;
     --color-autor-1: 249 168 212;
     --color-autor-2: 147 197 253;
@@ -86,5 +88,7 @@
     --color-avatar-3: 35 44 79;
     --color-avatar-4: 31 48 69;
     --color-avatar-5: 51 36 79;
+    --color-badge: 139 108 240;
+    --color-on-badge: 255 255 255;
   }
 }

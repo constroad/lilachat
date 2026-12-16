@@ -57,6 +57,8 @@ export const NOMBRES_DE_COLOR = {
   'avatar-3': 'avatar3',
   'avatar-4': 'avatar4',
   'avatar-5': 'avatar5',
+  badge: 'badge',
+  'on-badge': 'onBadge',
 } as const;
 
 export type NombreDeColor = keyof typeof NOMBRES_DE_COLOR;

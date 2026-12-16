@@ -61,12 +61,40 @@ describe('paletaDe', () => {
   });
 
   /**
-   * El fondo oscuro es navy, nunca negro puro (spec §2.1): el diseño apoya el
-   * glass sobre profundidad y el negro plano lo aplasta.
+   * One UI (José 15/12, prototype `out_o9/v5`): the dark ground is the prototype's black and the
+   * cards and text are neutral graphite. It was navy (Vivid Pulse §2.1) and José did not recognise
+   * the approved design in it (16/12).
    */
-  it('el fondo oscuro no es negro puro', () => {
-    expect(paletaDe('dark').background).toBe(vividPulse.colors.dark.background);
-    expect(paletaDe('dark').background).not.toMatch(/^#000/);
+  it('el oscuro es el negro neutro del prototipo, sin el navy de antes', () => {
+    const oscuro = paletaDe('dark');
+    expect(oscuro.background).toBe(vividPulse.colors.dark.background);
+    expect(oscuro.background).toBe('#000000');
+    for (const clase of ['surface', 'surface-variant', 'on-surface', 'on-surface-variant', 'fondo-chat', 'burbuja-ajena'] as const) {
+      const [r, g, b] = hexARgb(oscuro[clase]).split(' ').map(Number);
+      expect(Math.max(r, g, b) - Math.min(r, g, b), clase).toBeLessThan(12);
+    }
+  });
+
+  it('el claro es gris neutro debajo de tarjetas blancas (One UI)', () => {
+    const claro = paletaDe('light');
+    expect(claro.surface).toBe('#ffffff');
+    for (const clase of ['background', 'on-surface', 'on-surface-variant', 'fondo-chat'] as const) {
+      const [r, g, b] = hexARgb(claro[clase]).split(' ').map(Number);
+      expect(Math.max(r, g, b) - Math.min(r, g, b), clase).toBeLessThan(12);
+    }
+  });
+
+  it('el botón lleno (badge) lleva blanco encima y se distingue del fondo en los dos modos', () => {
+    const luminancia = (hex: string) => {
+      const [r, g, b] = hexARgb(hex).split(' ').map(Number);
+      return 0.299 * r + 0.587 * g + 0.114 * b;
+    };
+    for (const esquema of ['light', 'dark'] as const) {
+      const paleta = paletaDe(esquema);
+      expect(paleta['on-badge'], esquema).toBe('#ffffff');
+      expect(luminancia(paleta['on-badge']) - luminancia(paleta.badge), esquema).toBeGreaterThan(100);
+      expect(Math.abs(luminancia(paleta.badge) - luminancia(paleta.background)), esquema).toBeGreaterThan(60);
+    }
   });
 
   /**
@@ -86,7 +114,7 @@ describe('paletaDe', () => {
 
 describe('variablesDeTema', () => {
   it('nombra las variables como las espera el tailwind.config', () => {
-    expect(variablesDeTema('light')['--color-primary']).toBe('107 56 212');
+    expect(variablesDeTema('light')['--color-primary']).toBe('106 69 217');
     expect(variablesDeTema('light')['--color-on-primary']).toBe('255 255 255');
   });
 

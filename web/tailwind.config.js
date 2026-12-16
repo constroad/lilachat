@@ -9,7 +9,7 @@
 import { createRequire } from 'node:module';
 import plugin from 'tailwindcss/plugin';
 const require = createRequire(import.meta.url);
-const { colors, radius } = require('../shared/tokens.json');
+const { colors, radius, typography } = require('../shared/tokens.json');
 
 /** Tailwind name → token name. */
 const PALETTE = {
@@ -54,6 +54,9 @@ const PALETTE = {
   'avatar-3': 'avatar3',
   'avatar-4': 'avatar4',
   'avatar-5': 'avatar5',
+  // The prototype's `--badge` (One UI, 16/12): filled round buttons and unread counts.
+  badge: 'badge',
+  'on-badge': 'onBadge',
 };
 
 const channels = (hex) => {
@@ -78,7 +81,7 @@ export default {
         ...Object.fromEntries(Object.keys(PALETTE).filter((name) => !name.startsWith('primary') && !name.startsWith('secondary')).map((name) => [name, color(name)])),
       },
       borderRadius: { lg: `${radius.lg}px`, xl: `${radius.xl}px`, card: `${radius.card}px`, thumb: `${radius.thumb}px` },
-      fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+      fontFamily: { sans: [typography.fontFamily, 'system-ui', '-apple-system', 'sans-serif'] },
       // La barra del QR (W5): se vacía hasta el próximo token.
       keyframes: { vaciar: { from: { transform: 'scaleX(1)' }, to: { transform: 'scaleX(0)' } } },
     },

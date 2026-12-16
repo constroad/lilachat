@@ -1,7 +1,7 @@
 {
-  "versionCode": 195,
-  "runtimeVersion": "20a385aff1510914b92527fc429c32ad9ad8b157",
-  "checkoutRuntime": "361abfb14a5c59924783255686b288873cd43fad",
+  "versionCode": 196,
+  "runtimeVersion": "bb94955832cac265f07ffb396b53c8d8aa838624",
+  "checkoutRuntime": "bb94955832cac265f07ffb396b53c8d8aa838624",
   "devHosts": {
     "10.0.2.2": 0,
     "127.0.0.1": 0,

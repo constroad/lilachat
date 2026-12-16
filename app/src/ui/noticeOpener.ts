@@ -58,6 +58,7 @@ export class NoticeOpener {
       /** Whether the navigation took the chat: `false` while it is not ready, so the tap is not lost. */
       open: (plan: OpenPlan) => boolean;
       openAgenda: () => void;
+      openRequests: (workspaceId: string) => void;
       now: () => number;
       sleep: (ms: number) => Promise<void>;
       report: (event: NoticeEvent) => void;
@@ -75,6 +76,7 @@ export class NoticeOpener {
   async handle(destination: NoticeDestination): Promise<void> {
     if (!this.alive) return;
     if (destination.tipo === 'agenda') return this.deps.openAgenda();
+    if (destination.tipo === 'requests') return this.deps.openRequests(destination.workspaceId);
     const startedAt = this.deps.now();
     this.inFlight = { startedAt };
     try {

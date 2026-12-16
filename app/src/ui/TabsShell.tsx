@@ -93,7 +93,7 @@ export function TabsShell({
   /** El chat abierto encima (FL1): la lista sigue montada debajo. */
   chatAbierto: string | null;
   /** Una notificación de la agenda pide esta pestaña (FL8). */
-  pestanaPedida?: { tab: 'agenda'; n: number } | null;
+  pestanaPedida?: { tab: 'agenda' | 'chats'; n: number } | null;
   /** Tablet (FL10): el chat abierto, al lado de la lista. */
   panelDeChat?: ReactNode;
   /** La pestaña a la vista: con dos paneles decide si el chat del panel se está viendo. */
@@ -470,7 +470,7 @@ export function TabsShell({
           <ErrorBoundary pantalla="lista">
           <ChatsListTopContext.Provider value={listTop}>
           {espacios.current?.prospects ? (
-            <CoverableDaliSpace key={espacios.current.id} covered={listCovered({ chatOpen: chatAbierto !== null, focused: enFoco, twoPanes: dosPaneles })} space={espacios.current} jwt={credential.jwt} myUserId={credential.userId} active={tab === 'chats'} openChatId={chatAbierto} onOpenChat={onOpenChat} />
+            <CoverableDaliSpace key={espacios.current.id} covered={listCovered({ chatOpen: chatAbierto !== null, focused: enFoco, twoPanes: dosPaneles })} space={espacios.current} jwt={credential.jwt} myUserId={credential.userId} active={tab === 'chats'} openChatId={chatAbierto} onOpenChat={onOpenChat} onRequests={espacios.openRequests} />
           ) : espacios.current ? (
             <CoverableSpaceChats key={espacios.current.id} covered={listCovered({ chatOpen: chatAbierto !== null, focused: enFoco, twoPanes: dosPaneles })} space={espacios.current} jwt={credential.jwt} myUserId={credential.userId} active={tab === 'chats'} openChatId={chatAbierto} onOpenChat={onOpenChat} onChannels={espacios.openChannels} onInvite={espacios.openInvite} {...espacios.listProps} />
           ) : (

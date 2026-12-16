@@ -5,6 +5,7 @@ import type { ChatSummary } from '../api/client';
  * notice— decides the screen.
  *
  * - `tipo: 'agenda'` (reminder or event) → the Agenda tab.
+ * - `tipo: 'solicitud'` → who waits to come into that space (José 16/12).
  * - a valid `chatId` → that chat and, when the notice carries them, the message (`seq`), the thread
  *   it belongs to (`hiloDe`, the `seq` of its root) and the space (`workspaceId`).
  *
@@ -14,7 +15,8 @@ import type { ChatSummary } from '../api/client';
  */
 export type NoticeDestination =
   | { tipo: 'chat'; chatId: string; seq?: number; hiloDe?: number; workspaceId?: string; daliTab?: DaliTab }
-  | { tipo: 'agenda' };
+  | { tipo: 'agenda' }
+  | { tipo: 'requests'; workspaceId: string };
 
 /** Which tab of a Dali space the chat opens on (José 20/11, via agentes): empty outside a prospect channel. */
 export type DaliTab = 'inbox' | 'chats';
@@ -33,6 +35,7 @@ export function noticeDestination(data: unknown): NoticeDestination | null {
   if (!data || typeof data !== 'object') return null;
   const { chatId, tipo, seq, hiloDe, workspaceId, daliTab } = data as Record<string, unknown>;
   if (tipo === 'agenda') return { tipo: 'agenda' };
+  if (tipo === 'solicitud') return typeof workspaceId === 'string' && MONGO_ID.test(workspaceId) ? { tipo: 'requests', workspaceId } : null;
   if (typeof chatId !== 'string' || !MONGO_ID.test(chatId)) return null;
   const messageSeq = positiveInteger(seq);
   const rootSeq = positiveInteger(hiloDe);

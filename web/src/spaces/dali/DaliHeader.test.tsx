@@ -35,6 +35,13 @@ describe('DaliHeader', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(5);
   });
 
+  it.each([true, false])('an admin sees who waits to come in (phone: %s) and opens it (José 16/12)', (phone) => {
+    const onWorkspace = vi.fn();
+    render(<DaliHeader space={{ ...SPACE, pendingRequests: 2 }} phone={phone} tab="inbox" unread={{ inbox: 0, chats: 0 }} onTab={vi.fn()} onKnowledge={vi.fn()} onSwitch={vi.fn()} onWorkspace={onWorkspace} />);
+    fireEvent.click(screen.getByTestId('espacio-requests'));
+    expect(onWorkspace).toHaveBeenCalledWith('requests');
+  });
+
   it('a tab says which one is open and changes it', () => {
     const { onTab } = renderHeader(false);
     expect(screen.getByTestId('pestana-inbox').getAttribute('aria-selected')).toBe('true');

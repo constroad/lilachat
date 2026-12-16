@@ -89,7 +89,8 @@ self.addEventListener('push', (evento) => {
       body: payload.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: payload.data?.chatId || 'lilachat',
+      // Requests to come in: one per space, and not mixed with the chats' (José 16/12).
+      tag: payload.data?.tipo === 'solicitud' ? `solicitud:${payload.data.workspaceId}` : payload.data?.chatId || 'lilachat',
       data: payload.data || {},
     })
   );
@@ -100,7 +101,8 @@ self.addEventListener('notificationclick', (evento) => {
   // An incoming call only brings the tab forward: navigating would reload it and drop the call.
   const isCall = evento.notification.data?.call === true;
   const chatId = evento.notification.data?.chatId;
-  const url = chatId ? `/c/${chatId}` : '/';
+  const { tipo, workspaceId } = evento.notification.data || {};
+  const url = tipo === 'solicitud' ? `/solicitudes/${workspaceId}` : chatId ? `/c/${chatId}` : '/';
   evento.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
       const abierta = ventanas.find((ventana) => ventana.url.startsWith(self.location.origin));

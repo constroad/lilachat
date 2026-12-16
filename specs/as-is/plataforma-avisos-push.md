@@ -51,6 +51,17 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   - `POST|DELETE /subscribe`: suscripción Web Push.
   - El token FCM se registra en `POST /api/chats/push-token`.
 - **Aviso sin chat** (`pushPlainNotice`, 19/11): FCM y Web Push a unas personas, sin mirar presencia ni nivel del chat, con `chatId` vacío (tocarlo solo abre la app). Lo usan las denuncias (`reports.ts`).
+- **«Ana quiere unirse»** (`joinRequestPush.ts`, 16/12): una solicitud pendiente avisa a los dueños y admins
+  activos del espacio, en sus teléfonos y navegadores, con la app abierta o no. Título: el espacio; sin
+  teléfono ni correo; sin nombre, «Alguien quiere unirse»; con la vista previa apagada, «Solicitud nueva».
+  No va a miembros, a ocultos ni a quien la pide. Una por persona y espacio cada 24 h
+  (`REQUEST_NOTICE_GAP_S`): la colección `joinrequestnotices` usa `_id` `<espacio>:<persona>`, sin índice propio.
+  Un fallo del push no toca la solicitud. `tipo: 'solicitud'` + `workspaceId`: al tocarla, la app
+  (`spaces/requestsNotice.ts`) y la web (`/solicitudes/<espacio>`, `spaces/pendingRequests.ts`) abren las
+  solicitudes de ese espacio. Lleva un `tag` por espacio: la nueva reemplaza a la anterior, y cuando ya no
+  queda ninguna pendiente la app y la web la retiran si están abiertas o al volver a ellas. Con la app
+  cerrada queda en la barra: quitarla exigiría código nativo. No hay un «no molestar» general que respetar:
+  el silencio y el horario son de cada chat.
 - **Miniatura y avatares** en el push: foto del grupo o contacto, y del autor (§111, §113).
 
 ### APK

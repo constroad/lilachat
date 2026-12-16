@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { channelToneOf, type ClientWorkspace } from '@lilachat/shared';
 import type { ChatSummary } from '../chat/types';
 import { SpaceChatList } from './SpaceChatList';
+import { SpaceSwitcher } from './SpaceSwitcher';
 
 /** The space list after the One UI redesign (batch 1, José 15/12, prototype `out_o9/v5`). */
 let calls: { url: string; body: unknown }[] = [];
@@ -24,6 +25,33 @@ const chat = (id: string, extra: Partial<ChatSummary>): ChatSummary => ({ id, ki
 const list = (chats: ChatSummary[] | null, extra: Partial<Parameters<typeof SpaceChatList>[0]> = {}) => (
   <SpaceChatList space={space()} chats={chats} failed={false} onRetry={() => undefined} yo="u1" me={{ name: 'José', phone: '902049935' }} selectedChatId={null} onOpenChat={() => undefined} onAccion={() => undefined} onSwitch={() => undefined} onChannels={() => undefined} onInvite={() => undefined} onWorkspace={() => undefined} onNewDirect={() => undefined} jwt="jwt" {...extra} />
 );
+
+/** José 16/12: «las solicitudes de unirse a un espacio solo llegan al apk no llegaron a la web». */
+describe('requests to come in, on top of the list', () => {
+  it.each([['a phone', { phone: true }], ['the desk with its rail', { desk: true }], ['the desk', {}]])('on %s an admin sees how many wait and opens them; they go when answered', async (_where, place) => {
+    const onWorkspace = vi.fn();
+    const { rerender } = render(list([], { ...place, space: space({ role: 'admin', pendingRequests: 0 }), onWorkspace }));
+    expect(screen.queryByTestId('espacio-requests')).toBeNull();
+    rerender(list([], { ...place, space: space({ role: 'admin', pendingRequests: 2 }), onWorkspace }));
+    expect(screen.getByTestId('espacio-requests')).toHaveTextContent('Solicitudes2');
+    await userEvent.click(screen.getByTestId('espacio-requests'));
+    expect(onWorkspace).toHaveBeenCalledWith('requests');
+    rerender(list([], { ...place, space: space({ role: 'admin', pendingRequests: 0 }), onWorkspace }));
+    expect(screen.queryByTestId('espacio-requests')).toBeNull();
+  });
+
+  it('a member sees nothing', () => {
+    render(list([], { space: space({ role: 'member', pendingRequests: 2 }) }));
+    expect(screen.queryByTestId('espacio-requests')).toBeNull();
+  });
+
+  it('the switcher says which other space has them', () => {
+    const others = [space({ id: 'w1', role: 'admin', pendingRequests: 1 }), space({ id: 'w2', name: 'Planta', role: 'member', pendingRequests: 3 })];
+    render(<SpaceSwitcher spaces={others} currentId={null} me={{ phone: '902049935' }} personalUnread={0} onPick={() => undefined} onJoin={() => undefined} onCreate={() => undefined} onClose={() => undefined} onOpen={() => undefined} />);
+    expect(screen.getByTestId('solicitudes-w1')).toHaveTextContent('1 solicitud');
+    expect(screen.queryByTestId('solicitudes-w2')).toBeNull();
+  });
+});
 
 describe('SpaceChatList on a phone (One UI header)', () => {
   it('top left the space with the Lilachat badge opens the switcher; «Chats» says how many are unread', async () => {

@@ -46,10 +46,18 @@ export function verifyDelivery(token: string): Entrega | null {
  * lila-2 16/11: José's photos in #planta never showed and nothing said whether
  * the phone even acknowledged them. One line per ack, with the delay since sending.
  */
-export function deliveryAckLine(entrega: Entrega, now: number): string {
+export function deliveryAckLine(entrega: Entrega, now: number, fcm?: string): string {
   const head = `[push] aviso acusado chat=${entrega.chatId} seq=${entrega.seq} user=${entrega.userId}`;
-  if (entrega.sentAt === undefined) return `${head} sin hora de envío`;
-  return `${head} a ${((now - entrega.sentAt) / MS_PER_S).toFixed(1)} s del envío`;
+  // José 15/12 (a notice an hour late): how FCM handed it over, «delivered/original» priority. A HIGH
+  // push delivered as normal was held by Android (Doze or a demoted app); both high means it was not.
+  const how = fcm ? ` fcm=${fcm}` : '';
+  if (entrega.sentAt === undefined) return `${head} sin hora de envío${how}`;
+  return `${head} a ${((now - entrega.sentAt) / MS_PER_S).toFixed(1)} s del envío${how}`;
+}
+
+/** The phone's «delivered/original» FCM priority, only in the shape the APK sends; anything else is dropped. */
+export function fcmPriorityOf(raw: unknown): string | undefined {
+  return typeof raw === 'string' && /^(high|normal|unknown)\/(high|normal|unknown)$/.test(raw) ? raw : undefined;
 }
 
 /** Cómo se reparte el acuse por el socket; lo cablea `socket.ts`. */
@@ -63,10 +71,10 @@ export function configurarEntrega(emitir: (userId: string, frame: object) => voi
  * Marca entregado y avisa a los del chat. `markDelivered` exige membresía y
  * usa `$max`: un push viejo que llega tarde no baja el acuse.
  */
-export async function confirmarEntregaDesdeAviso(token: string): Promise<boolean> {
+export async function confirmDeliveryFromNotice(token: string, fcm?: string): Promise<boolean> {
   const entrega = verifyDelivery(token);
   if (!entrega || !Types.ObjectId.isValid(entrega.chatId) || !Types.ObjectId.isValid(entrega.userId)) return false;
-  registro.info(deliveryAckLine(entrega, Date.now()));
+  registro.info(deliveryAckLine(entrega, Date.now(), fcmPriorityOf(fcm)));
   try {
     await markDelivered({ chatId: entrega.chatId, userId: new Types.ObjectId(entrega.userId), seq: entrega.seq });
   } catch {

@@ -7,7 +7,7 @@ import { buildApp } from './app.js';
 import { ChatModel, ReceiptModel } from './chatModels.js';
 import { UserModel } from './models.js';
 import { verifySession } from './sessions.js';
-import { configurarEntrega, confirmarEntregaDesdeAviso, deliveryAckLine, firmarEntrega, verifyDelivery } from './entregaPorAviso.js';
+import { configurarEntrega, confirmDeliveryFromNotice, deliveryAckLine, fcmPriorityOf, firmarEntrega, verifyDelivery } from './entregaPorAviso.js';
 
 /**
  * El teléfono confirma la entrega desde el servicio de push, con la app
@@ -49,9 +49,9 @@ describe('token de entrega', () => {
   });
 });
 
-describe('confirmarEntregaDesdeAviso', () => {
+describe('confirmDeliveryFromNotice', () => {
   it('marca entregado y le avisa a todos los del chat (el doble check gris)', async () => {
-    expect(await confirmarEntregaDesdeAviso(firmarEntrega({ chatId, userId: String(wilson), seq: 5 }))).toBe(true);
+    expect(await confirmDeliveryFromNotice(firmarEntrega({ chatId, userId: String(wilson), seq: 5 }))).toBe(true);
 
     const acuse = await ReceiptModel.findOne({ chatId, userId: wilson }).lean();
     expect(acuse?.deliveredSeq).toBe(5);
@@ -63,7 +63,7 @@ describe('confirmarEntregaDesdeAviso', () => {
   it('un push viejo que llega tarde no baja el acuse', async () => {
     await ReceiptModel.create({ chatId, userId: wilson, deliveredSeq: 9, readSeq: 0 });
 
-    await confirmarEntregaDesdeAviso(firmarEntrega({ chatId, userId: String(wilson), seq: 5 }));
+    await confirmDeliveryFromNotice(firmarEntrega({ chatId, userId: String(wilson), seq: 5 }));
 
     expect((await ReceiptModel.findOne({ chatId, userId: wilson }).lean())?.deliveredSeq).toBe(9);
   });
@@ -71,7 +71,7 @@ describe('confirmarEntregaDesdeAviso', () => {
   it('de alguien que ya no es del chat: no hace nada', async () => {
     const extraño = String(new Types.ObjectId());
 
-    expect(await confirmarEntregaDesdeAviso(firmarEntrega({ chatId, userId: extraño, seq: 5 }))).toBe(false);
+    expect(await confirmDeliveryFromNotice(firmarEntrega({ chatId, userId: extraño, seq: 5 }))).toBe(false);
     expect(emitidos).toHaveLength(0);
   });
 });
@@ -90,6 +90,17 @@ describe('deliveryAckLine', () => {
   it('names the chat, seq and person, and how long after sending the phone acknowledged', () => {
     const line = deliveryAckLine({ chatId: 'c1', userId: 'u1', seq: 772, sentAt: 1_000 }, 13_500);
     expect(line).toBe('[push] aviso acusado chat=c1 seq=772 user=u1 a 12.5 s del envío');
+  });
+
+  it('says how FCM handed the push over, so a held HIGH push shows in the log (José 15/12)', () => {
+    const line = deliveryAckLine({ chatId: 'c1', userId: 'u1', seq: 9, sentAt: 0 }, 3_780_000, fcmPriorityOf('normal/high'));
+    expect(line).toBe('[push] aviso acusado chat=c1 seq=9 user=u1 a 3780.0 s del envío fcm=normal/high');
+  });
+
+  it('drops a priority that is not in the APK\'s shape', () => {
+    expect(fcmPriorityOf('high/high')).toBe('high/high');
+    expect(fcmPriorityOf('high/high\n[push] fake')).toBeUndefined();
+    expect(fcmPriorityOf(42)).toBeUndefined();
   });
 
   it('a token without its sending time still logs, saying so', () => {

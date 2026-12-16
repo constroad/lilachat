@@ -42,7 +42,10 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   - `GET /key`: la clave pública VAPID.
   - `POST /entregado`: el teléfono confirma la entrega con un token corto del mensaje
     (`entregaPorAviso.ts`, `tokenDeRespuesta.ts`). Da el doble check sin abrir la app.
-    Desde el 16/11 cada confirmación deja una línea con la demora desde el envío.
+    Desde el 16/11 cada confirmación deja una línea con la demora desde el envío. Desde el
+    APK siguiente al 0.1.193 la línea suma `fcm=<entregada>/<original>`: la prioridad con
+    la que FCM entregó el push y la pedida. Un `normal/high` es un push alto que Android
+    retuvo (Doze o app degradada); `high/high` con demora grande apunta a otra cosa.
   - `POST /responder` y `/leido`: responder y marcar leído desde el aviso
     (`respuestaDesdeAviso.ts`).
   - `POST|DELETE /subscribe`: suscripción Web Push.

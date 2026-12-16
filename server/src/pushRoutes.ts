@@ -4,7 +4,7 @@ import { parseWebSubscription } from './pushTargets.js';
 import { asyncRoute, requireSession } from './requireSession.js';
 import { readChatsAmongNotices } from './readNotices.js';
 import { vapidPublicKey } from './webPushSender.js';
-import { confirmarEntregaDesdeAviso } from './entregaPorAviso.js';
+import { confirmDeliveryFromNotice } from './entregaPorAviso.js';
 import { leidoDesdeAviso, responderDesdeAviso } from './respuestaDesdeAviso.js';
 
 /**
@@ -42,7 +42,7 @@ export function buildPushRouter(): Router {
    */
   router.post('/entregado', asyncRoute(async (req, res) => {
     const token = typeof req.body?.token === 'string' ? req.body.token : '';
-    if (!(await confirmarEntregaDesdeAviso(token))) {
+    if (!(await confirmDeliveryFromNotice(token, req.body?.fcm))) {
       res.status(400).json({ message: 'No se pudo confirmar la entrega.' });
       return;
     }

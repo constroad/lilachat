@@ -39,7 +39,7 @@ las capturas.
 | Lista de la web · oscuro | #000000 | #000000 (antes #161618, el mismo gris de sus tarjetas; la primera versión de esta auditoría lo omitió) | igual |
 | Panel de stickers | hoja flotante con velo, márgenes 10 px, radio 30 px | panel a todo el ancho en lugar del teclado | falta: cambia el manejo del teclado, va en un lote propio |
 | Ajustes · orden | perfil primero, valor a la derecha | espacio primero, subtítulo debajo | falta: cambia la navegación de Ajustes, va en un lote propio |
-| ⚡ en la barra de escribir | no está | ⚡ ámbar | falta: lo decide José |
+| ⚡ en la barra de escribir | gris, sin relleno (v7, opción B) | gris, sin relleno | igual desde el 16/12 (José eligió B) |
 
 No se compararon en el APK el selector de espacio, ⚡, Personal y el canal de cliente: la cabecera de Chats no respondía
 al toque con los OTA 38d7e793 y a6f9f6af (lo arregla la sesión «fix-push-badge-header»). Visores y editor de sticker

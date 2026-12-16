@@ -391,8 +391,8 @@ function ComposerField({
           placeholder={commands?.enabled ? "Escribe un mensaje o / para comandos" : "Escribe un mensaje..."}
           className="block min-h-[40px] max-h-[40vh] min-w-0 flex-1 resize-none overflow-y-auto [field-sizing:content] bg-transparent px-1.5 py-2.5 text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)] outline-none placeholder:text-on-surface-variant"
         />
-        {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). */}
-        {commands ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} /> : null}
+        {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). It steps aside while something is written, as in the app (16/12). */}
+        {commands && !text ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} /> : null}
         <ComposerCameraButton onShot={(file) => onElegirArchivos([file])} />
         </div>
         </div>

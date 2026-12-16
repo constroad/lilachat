@@ -10,7 +10,8 @@ import type { ChatCommands } from './useChatCommands';
  * The ⚡ of a chat (R31/10, like Slack's shortcuts button): the apps' actions and
  * commands in one list (José 06/11: the ⚡ and a «/» beside it showed different
  * things and took the field's room). It only shows when this chat has one. A
- * command that needs its text goes to the field; the rest run from here.
+ * command that needs its text goes to the field; the rest run from here. Grey and
+ * hollow like the camera beside it, no amber (José 16/12, option B of the prototype).
  */
 /** `onStartVisit`: «Visita técnica» opens the visit's screen here (José 14/11), never the app's shortcut. */
 export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand: (text: string) => void; onStartVisit?: () => void }) {
@@ -21,7 +22,7 @@ export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand
   return (
     <>
       <Pressable testID="btn-acciones-chat" accessibilityLabel="Acciones y comandos" onPress={() => setOpen(true)} android_ripple={{ color: colors.outline, borderless: true, radius: 20 }} className="h-11 w-11 items-center justify-center">
-        <Zap size={20} color={colors.warning} fill={colors.warning} />
+        <Zap size={21} color={colors['on-surface-variant']} />
       </Pressable>
       <QuickActionsSheet
         visible={open}

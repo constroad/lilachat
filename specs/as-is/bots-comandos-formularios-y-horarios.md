@@ -97,7 +97,9 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 
 - Compositor «/» y panel: `useChatCommands.ts`, `CommandPanel.tsx`, `commandsApi.ts`.
 - Respuestas: `EphemeralAnswers.tsx`, `useAppAnswers.ts`, `useAnsweredSince.ts`.
-- ⚡ del chat: `ChatQuickActions.tsx`. «+» del canal: `AppActionList.tsx`. ⚡ del espacio:
+- ⚡ del chat: `ChatQuickActions.tsx`, dentro de la barra de escribir, al lado de la cámara: gris y sin
+  relleno como ella (José 16/12, opción B de `out_o9/v7`; antes ámbar). Sale solo si el chat tiene
+  acciones y se esconde al escribir, igual que en el APK. «+» del canal: `AppActionList.tsx`. ⚡ del espacio:
   `web/src/spaces/apps/SpaceQuickActions.tsx`.
 - Formulario: `AppFormDialog.tsx` con `AppFormFields.tsx`, `ListField.tsx`, `PhotoListField.tsx`,
   `RichChoiceFields.tsx` (incluye las tarjetas con dibujo), `SearchableChoice.tsx`, `SignerPicker.tsx`,
@@ -227,10 +229,10 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
   `appForms.test.ts`, `appFormRows.test.ts`, `appFormSplit.test.ts`, `appFormOptions.test.ts`,
   `appFormLive.test.ts`, `appFormSections.test.ts`, `appFormSteps.test.ts`, `appFormSubmits.test.ts`,
   `appFormKnown.test.ts`, `appFormLists.test.ts`, `appFormPicks.test.ts`, `ephemeralStack.test.ts`.
-- Web: `commands.test.tsx` (15), `AppFormDialog.test.tsx` (13), `appFormDialog.review.test.tsx` (19),
+- Web: `commands.test.tsx` (16), `AppFormDialog.test.tsx` (13), `appFormDialog.review.test.tsx` (19),
   `appFormDialog.expense.test.tsx` (12), `appFormDialog.lists.test.tsx` (10),
   `appFormDialog.consumption|cards|email|workPlace.test.tsx`, `appFormFields.dates|place|searchable.test.tsx`,
-  `ChatQuickActions.test.tsx` (4), `useChatCommands.test.tsx` (4), `useAppAnswers.test.tsx` (5),
+  `ChatQuickActions.test.tsx` (5), `useChatCommands.test.tsx` (4), `useAppAnswers.test.tsx` (5),
   `FormSummary.test.tsx` (1), `photoListField.test.tsx` (2), `usePlaceName.test.tsx` (5),
   `spaces/apps/appCommands.test.tsx` (6), `AppCommandsPanel.test.tsx` (2), `appSettings.test.tsx` (8).
 - Maestro: no hay un flujo propio de comandos ni formularios en `app/.maestro/`. Verificado.

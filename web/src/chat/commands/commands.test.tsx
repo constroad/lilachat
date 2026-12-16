@@ -192,6 +192,19 @@ describe('Composer with commands', () => {
     expect(commands.onType).toHaveBeenCalledWith('/clima ');
     expect(screen.queryByTestId('btn-comandos')).toBeNull();
   });
+
+  it('the ⚡ steps aside while something is written and comes back with the field empty (José 16/12)', () => {
+    // Arrange
+    localStorage.clear();
+    composer(stubCommands({ actions: [{ kind: 'shortcut' as const, appId: 'a1', appName: 'Inframaq', key: 'marcar', name: 'Marcar asistencia' }] }));
+    const field = screen.getByTestId('input-mensaje');
+    expect(screen.getByTestId('btn-acciones-chat')).toBeInTheDocument();
+    // Act / Assert
+    fireEvent.change(field, { target: { value: 'Ya salió' } });
+    expect(screen.queryByTestId('btn-acciones-chat')).toBeNull();
+    fireEvent.change(field, { target: { value: '' } });
+    expect(screen.getByTestId('btn-acciones-chat')).toBeInTheDocument();
+  });
 });
 
 describe('the apps\' actions live in the ⚡, not in the «+» (pending 111, José 28/10)', () => {

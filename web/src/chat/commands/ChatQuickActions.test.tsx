@@ -16,6 +16,16 @@ describe('ChatQuickActions', () => {
     expect(screen.queryByTestId('btn-acciones-chat')).not.toBeInTheDocument();
   });
 
+  it('the ⚡ is a plain grey icon like the camera beside it, never amber (José 16/12)', () => {
+    // Arrange / Act
+    render(<ChatQuickActions commands={commandsWith([consumo])} onWriteCommand={vi.fn()} />);
+    // Assert
+    const button = screen.getByTestId('btn-acciones-chat');
+    expect(button).toHaveClass('text-on-surface-variant');
+    expect(button).not.toHaveClass('text-warning');
+    expect(button.querySelector('svg')).toHaveAttribute('fill', 'none');
+  });
+
   it('picking an action closes the list and runs it in the chat', () => {
     // Arrange
     const runAction = vi.fn();

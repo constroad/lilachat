@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { ACCOUNT_DELETION_TEXTS } from '@lilachat/shared';
 import { Overlay } from '../ui/Overlay';
+import { SettingsRow } from '../ui/SettingsRow';
 import { DeleteAccountConfirm } from './DeleteAccountConfirm';
 import { rememberDeletionDeadline } from './deletionCancelledNotice';
 
@@ -19,10 +20,7 @@ export function DeleteAccountChoice(props: { jwt: string; onSignOut: () => void;
   };
   return (
     <>
-      <button type="button" data-testid="btn-borrar-cuenta" onClick={() => setOpen(true)} className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-error hover:bg-error/5">
-        <Trash2 size={16} />
-        {ACCOUNT_DELETION_TEXTS.title}
-      </button>
+      <SettingsRow testId="btn-borrar-cuenta" Icon={Trash2} title={ACCOUNT_DELETION_TEXTS.title} danger onClick={() => setOpen(true)} />
       {open ? (
         <Overlay title={ACCOUNT_DELETION_TEXTS.title} onClose={() => setOpen(false)}>
           <DeleteAccountConfirm jwt={props.jwt} onDeleted={deleted} />

@@ -16,7 +16,7 @@ describe('StorageChoice (pending 13, the browser)', () => {
     vi.stubGlobal('navigator', { ...navigator, storage: { estimate: async () => ({ usage: 12 * 1024 * 1024, quota: 2 * 1024 * 1024 * 1024 }) } });
     const reload = vi.fn();
     render(<StorageChoice userId="u1" reload={reload} />);
-    expect(await screen.findByText('12 MB en este navegador')).toBeInTheDocument();
+    expect(await screen.findByText('12 MB')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('btn-almacenamiento'));
     await userEvent.click(screen.getByTestId('btn-borrar-copia-local'));
     // José 27/11: the app's own question, never the browser's.

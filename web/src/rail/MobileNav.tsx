@@ -19,7 +19,7 @@ const COUNT_MAX = 99;
  * tinted pill, and the list's pencil as the round button beside it. The
  * spaces switch from the list's own header; Ajustes, from my avatar.
  */
-export function MobileNav(props: { inSpace: boolean; active: MobileTab; counts?: Partial<Record<MobileTab, number>>; onPick: (tab: MobileTab) => void; onCompose?: () => void }) {
+export function MobileNav(props: { inSpace: boolean; active: MobileTab | null; counts?: Partial<Record<MobileTab, number>>; onPick: (tab: MobileTab) => void; onCompose?: () => void }) {
   return (
     <div className="pointer-events-none absolute inset-x-[14px] bottom-[calc(18px+env(safe-area-inset-bottom))] z-10 flex items-center gap-2.5">
       <nav data-testid="barra-de-pestanas" aria-label="Secciones" className="pointer-events-auto flex h-[62px] flex-1 items-center justify-around rounded-[31px] bg-surface/80 px-1.5 shadow-lg ring-1 ring-outline/10 backdrop-blur-xl">

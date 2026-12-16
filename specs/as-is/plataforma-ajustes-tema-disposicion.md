@@ -16,23 +16,37 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
 
 ### APK
 
-- **Ajustes** (`app/src/settings/PantallaDeAjustes.tsx`, 191 líneas), de arriba abajo:
-  1. El espacio abierto (`SpaceSettingsSection`, diseño e-34).
-  2. Perfil (`PerfilAjuste`) y presencia (`PresenceSetting`).
-  3. Apariencia (`AparienciaAjuste`: Sistema · Claro · Oscuro) y fuente del chat
-     (`ChatFontSetting`).
-  4. Privacidad: bloqueo con huella, confirmaciones de lectura, vista previa de avisos,
-     bloqueados.
-  5. Conexión permanente (servicio en primer plano).
-  6. Dispositivos vinculados.
-  7. Grupos como lista, Medios, Almacenamiento, Destacados, Respaldo, respuesta
-     automática, «Respaldo del servidor» (operador).
-  8. Diagnóstico y «Buscar actualizaciones». La misma consulta (`useActualizacionesDeLaApp`)
-     publica el aviso de versión para la píldora que sale sobre cualquier pantalla (28/11,
-     `plataforma-versiones-ota-respaldo.md`).
-  9. Superadmin (solo el creador) e «Invitar a alguien».
-  10. Cuenta: «Cerrar sesión» y, al final, «Borrar mi cuenta» (`DeleteAccountSetting.tsx`,
-      19/11; detalle en `plataforma-perfil-contactos-privacidad.md`).
+- **Ajustes** (`app/src/settings/SettingsScreen.tsx`). Desde el 16/12, la **opción B** que
+  eligió José (prototipo `out_o9/v7`); reemplaza su «espacio primero» del 24/10. Debajo del título,
+  «Cuenta, avisos y apariencia», y de arriba abajo:
+  1. **Perfil** (`ProfileCard`): foto, nombre y teléfono. Al tocarla, la página «Perfil»: foto y
+     nombre (`PerfilAjuste`) y estado (`PresenceSetting`).
+  2. **El espacio abierto** (`spaces/SpaceCard.tsx`): «Dueño · 48 miembros» y cuatro accesos
+     (Miembros, Canales, Apps, Invitar; este solo con código). Al tocar el nombre, la página del
+     espacio: ajustes, miembros y roles (con las solicitudes), canales, apps, invitar con su
+     código, medios y cambiar de espacio. Filas y accesos salen de `shared/src/spaceSections.ts`
+     (`spaceSettingsRows`, `spaceShortcuts`, `spaceCardLine`).
+  3. Notificaciones · Apariencia · Fondo del chat · Tamaño de letra, cada una con su valor a la
+     derecha.
+  4. Privacidad y seguridad · Dispositivos vinculados (cuántos) · Almacenamiento (cuánto ocupa) ·
+     Copia de seguridad (hace cuánto; si algo falla, lo dice debajo).
+  5. Chats · Mensajes destacados · Ayuda y versión (la instalada, o «Nueva 0.1.x»).
+  6. Cerrar sesión y Borrar mi cuenta, en rojo. Al pie, el logo.
+- **Páginas de Ajustes** (`settings/SettingsPage.tsx`, sobre `PantallaEnModal`; solo se montan
+  al abrirlas): *Notificaciones* (vista previa, conexión permanente y, si Android apagó los
+  avisos, «Activar los avisos», que abre sus ajustes), *Privacidad y seguridad* (bloqueo con
+  huella, confirmaciones de lectura, bloqueados), *Chats* (grupos como lista, respuesta
+  automática y Medios, que dentro de un espacio está en la página del espacio), *Ayuda y
+  versión* (buscar actualizaciones, diagnóstico, invitar a alguien y «Solo tú»:
+  `OnlyYouSection`, «Ver incógnitos» del superadmin y «Respaldo del servidor» del operador).
+  - Un enlace del espacio cierra la página antes de abrir lo suyo: puede terminar en un chat y
+    la página se dibuja sobre toda la ventana.
+  - La respuesta automática se guarda también si se sale con Atrás sin dejar el campo.
+  - El tamaño de Almacenamiento se mide 0,8 s después de ver Ajustes la primera vez y al volver
+    de su pantalla (`storage/useStorageTotal.ts`). Los destacados no muestran cuántos son: habría
+    que pedirlos al server cada vez.
+  - La misma consulta de versión (`useActualizacionesDeLaApp`) publica el aviso para la píldora
+    que sale sobre cualquier pantalla (28/11, `plataforma-versiones-ota-respaldo.md`).
 - **Filas y controles:** `ui/FilaDeAjuste.tsx`, `ui/Interruptor.tsx`, `ui/Segmentado.tsx`,
   `ui/Rotulo.tsx`, `settings/OwnSwitchSetting.tsx`, `settings/preferencias.ts`,
   `ui/prefStore.ts`.
@@ -85,11 +99,17 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
 
 ### Web/PWA
 
-- **Ajustes** (`PanelDeAjustes` en `web/src/Shell.tsx`): un panel flotante con enlaces
-  del espacio (en el teléfono), presencia, Apariencia (Claro · Oscuro · Sistema),
-  fuente, grupos como lista, almacenamiento del navegador, privacidad, activar avisos,
-  instalar, Superadmin, cerrar sesión, «Borrar mi cuenta» (`account/DeleteAccountChoice.tsx`,
-  19/11) y la versión. Se cierra con clic afuera o Escape.
+- **Ajustes** (`web/src/settings/SettingsPanel.tsx`): la misma opción B del APK (José 16/12):
+  perfil, tarjeta del espacio con sus accesos, grupos con el valor a la derecha y páginas con
+  flecha. En la computadora ocupa el lugar de la lista (antes flotaba en una esquina); en el
+  teléfono, toda la ventana con la barra de pestañas encima, sin ninguna encendida. Se cierra con
+  la X, con un clic afuera o con Escape (en una página, Escape vuelve a la lista); un chat que se
+  abre desde un aviso también lo cierra. Las filas son `ui/SettingsRow.tsx`.
+  - Propio de la web: activar los avisos de este navegador, bloqueo de pantalla, «Solicitudes» en
+    la página del espacio, instalar y la versión en «Ayuda y versión», «Usuarios de Obrix» en
+    «Solo tú». Medios y Mensajes destacados salen solo en la computadora.
+  - No tiene dispositivos vinculados, copia de seguridad, respuesta automática ni editar el
+    nombre y la foto: son del APK.
 - **Tema** (`web/src/ui/tema.ts`, `ThemeToggle.tsx`, `public/tema-inicial.js` para no
   parpadear al cargar). Modo claro «opción A» desde el 12/11: riel en tinta violeta
   y cabecera del chat sólida. Las listas van sobre el fondo del prototipo One UI (`#f3f3f5` y
@@ -116,7 +136,7 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   selector de arriba a la izquierda de la lista. Conserva sus colores (`bg-rail`, tinta violeta
   en claro). Medios y Mensajes destacados pasaron a Ajustes (como en el APK) y Destacados
   sigue en el ⋮ de la lista; los enlaces del espacio (invitar, miembros, ajustes del espacio)
-  también están en Ajustes en el escritorio. El panel de Ajustes sale al lado del riel.
+  también están en Ajustes en el escritorio, que ocupa el lugar de la lista (16/12).
 - **Teléfono** (`rail/MobileNav.tsx`, `mobileTabs.ts`, `rail/ListColumn.tsx`): bajo 900 px
   no hay riel. Desde el 15/12 (rediseño One UI, lote 1, prototipo `out_o9/v5`) la barra
   flota sobre la lista: cápsula traslúcida con desenfoque (14 px a los lados, 18 px +
@@ -124,8 +144,7 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   Pestañas: personal Chats · Llamadas · Pendientes · Encuestas; en un espacio Chats ·
   Llamadas · Directorio · Menciones (cuatro como máximo). Llamadas abre el historial del
   riel (`CallsHistory`). **Ajustes salió de la barra**: lo abre el avatar de arriba a la
-  derecha de la lista, y en el teléfono el panel se abre arriba a la derecha, bajo el
-  avatar. El lápiz de la lista personal es el botón redondo de 62 px junto a la barra
+  derecha de la lista, y en el teléfono ocupa toda la ventana, con la barra encima (16/12). El lápiz de la lista personal es el botón redondo de 62 px junto a la barra
   (en un espacio no hay). Las listas se rellenan abajo para que la barra no tape la
   última fila; la columna de Dali reserva ese alto (`reserveBar`). El aviso del pie
   sube sobre la barra.
@@ -259,7 +278,7 @@ fondo, «como un market».
 
 | Diseño | Estado | Evidencia |
 | --- | --- | --- |
-| `e-34` Ajustes con el espacio y «Tu cuenta» | Implementado | `PantallaDeAjustes.tsx`, `SpaceSettingsSection.tsx` |
+| `e-34` Ajustes con el espacio y «Tu cuenta» | Reemplazado el 16/12 por la opción B de `out_o9/v7` | `SettingsScreen.tsx`, `SpaceCard.tsx`, web `settings/SettingsPanel.tsx` |
 | `chats-claro`, `chats-oscuro`, `web-claro` | Reemplazado el 16/12 por la paleta del prototipo One UI | `shared/src/tokens.ts`; auditoría lado a lado del 16/12 |
 | `r152-almacenamiento` | Implementado (22/10) | `StorageScreen.tsx` lo cita; PNG no está en INVENTARIO |
 | `la-11-pwa-mide-en-apk` y otros `la-*` de la PWA | Fuera de este grupo (IAA) | INVENTARIO |
@@ -276,7 +295,6 @@ de Portal (PLANES §3.5).
 - Emojis de la web como en la app: pendiente. **Según spec** (PLANES §3.5).
 - PLANES §3.5 aún lista «el riel resta 64 px en el teléfono» como pendiente; ya se
   cerró el 06/11 (bajo 900 px no hay riel). El spec quedó viejo. **Verificado en código**.
-- `PanelDeAjustes` de la web se declara «Ajustes mínimos… W3 trae los completos».
   **Verificado en código** (`Shell.tsx:482`).
 - `Shell.tsx` tiene 659 líneas: por encima del tope de 600 del estándar.
   **Verificado en código** (`wc -l`).

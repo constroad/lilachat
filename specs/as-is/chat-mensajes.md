@@ -231,7 +231,7 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
     - **Cabecera** (`Conversation.tsx`): 62 px sin borde, «Volver» redondo de 42 en el teléfono y foto de 40 (`Avatar` con `tone`, `ChannelTile size="header"`, `ClientTile`). Llamar, video y ⋮ redondos de 42.
     - **Fondo:** el fondo del chat lo pinta el contenedor de la conversación (`fondo-de-la-conversacion`), detrás de la lista y de la barra.
     - **Burbujas** (`BurbujaDeMensaje.tsx`, `TextoDelMensaje.tsx`): radio 20 con cola de 6 en la última de cada racha, máximo 80 % y la hora flotando en la última línea (`flow-root`). En grupos, la foto de 28 de la persona va en su primer mensaje. Reacciones en píldora sobre el borde y chip de hilo en el acento.
-    - **Compositor** (`Composer.tsx`, `BarraDeGrabacion.tsx`): flota. «+» de vidrio de 50, la píldora `bg-surface/85` con `backdrop-blur` y el micrófono o enviar redondo de 50. Lo que va sobre la barra se agrupa en la tarjeta `sobre-la-barra`.
+    - **Compositor** (`Composer.tsx`, `BarraDeGrabacion.tsx`): flota. «+» de vidrio de 50, la píldora `bg-surface/85` con `backdrop-blur` y el micrófono o enviar redondo de 50. Lo que va sobre la barra se agrupa en la tarjeta `sobre-la-barra`. El ⚡ de los chats con acciones va dentro de la píldora, gris y sin relleno junto a la cámara, y se esconde al escribir, como en el APK (José 16/12).
     - **Animaciones** (`index.css`, solo con `prefers-reduced-motion: no-preference`; `conversationMotion.ts`, puro con test):
       - `oneui-chat-push` al abrir la conversación.
       - `oneui-chat-back` cuando la lista del teléfono vuelve de un chat (`rail/ListColumn.tsx`, `lastChatClosed.ts`).

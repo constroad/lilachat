@@ -17,12 +17,12 @@ describe('SuperadminSettings', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the users link and «Ver incógnitos» under «Superadmin», with the list closed', () => {
+  it('shows the users link and «Ver incógnitos» under «Solo tú», with the list closed', () => {
     vi.stubGlobal('fetch', answer([]));
 
     render(<SuperadminSettings jwt="t" onEnter={vi.fn()} />);
 
-    expect(screen.getByText('Superadmin')).toBeTruthy();
+    expect(screen.getByText('Solo tú')).toBeTruthy();
     expect(screen.getByTestId('btn-usuarios-lilachat').getAttribute('href')).toBe('/admin');
     expect(screen.getByTestId('btn-incognitos').getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByTestId('lista-incognitos')).toBeNull();

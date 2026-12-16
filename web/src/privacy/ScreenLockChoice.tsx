@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { LockKeyhole } from 'lucide-react';
+import { SettingsRow } from '../ui/SettingsRow';
 import { createLock, LOCK_AFTER_LABEL, LOCK_AFTER_MINUTES, LOCK_NOW_EVENT, newPasswordError, passwordMatches, readLock, saveLock, type LockAfter } from './screenLock';
 
 const FIELD = 'h-10 w-full rounded-lg border border-outline/25 bg-background px-2 text-sm';
@@ -15,12 +16,8 @@ export function ScreenLockChoice(props: { userId: string }) {
   };
   return (
     <div>
-      <button type="button" data-testid="btn-bloqueo-pantalla" aria-expanded={open} onClick={() => setOpen((before) => !before)} className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background">
-        <LockKeyhole size={16} />
-        <span className="min-w-0 flex-1">Bloqueo de pantalla</span>
-        <span className="text-xs text-on-surface-variant">{lock ? `Tras ${LOCK_AFTER_LABEL[lock.afterMinutes]}` : 'Desactivado'}</span>
-      </button>
-      {open ? <div className="mb-1 ml-9 mr-2 space-y-2 py-1">{lock ? <LockOn lock={lock} onChange={store} /> : <LockOff onCreate={store} />}</div> : null}
+      <SettingsRow testId="btn-bloqueo-pantalla" Icon={LockKeyhole} title="Bloqueo de pantalla" value={lock ? `Tras ${LOCK_AFTER_LABEL[lock.afterMinutes]}` : 'Desactivado'} expanded={open} onClick={() => setOpen((before) => !before)} />
+      {open ? <div className="mb-2 ml-16 mr-4 space-y-2 py-1">{lock ? <LockOn lock={lock} onChange={store} /> : <LockOff onCreate={store} />}</div> : null}
     </div>
   );
 }

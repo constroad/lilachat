@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filterChannels, railSpaces, unreadElsewhere, splitArchived, SPACE_RUBROS, emailInviteBadge, spaceInitials, spaceInviteMessage, spaceJoinLink, joinCodeFromLink, spaceSections, spaceSubtitle } from './spaceSections.js';
-import { spaceRoleBadge, spaceSettingsRows, withLiveUnread } from './spaceSections.js';
+import { spaceCardLine, spaceSettingsRows, spaceShortcuts, withLiveUnread } from './spaceSections.js';
 
 /** The chats of a company space by sections, like Slack (designs `s-03-lista-con-secciones` and `e1-07-chats-del-espacio`). */
 describe('spaceSections', () => {
@@ -191,27 +191,37 @@ describe('unreadElsewhere', () => {
   });
 });
 
-describe('the space in the «Ajustes» tab (José, 24/10; design e-34)', () => {
-  it('an admin gets settings, members with requests, channels, apps, invite and media', () => {
+describe('the space in the «Ajustes» tab (José 16/12, option B of `out_o9/v7`)', () => {
+  it('an admin gets settings, members with requests, channels, apps, invite and media, each with its value', () => {
     // Act
     const rows = spaceSettingsRows({ role: 'admin', members: 12, pendingRequests: 2, joinCode: 'TEST-8355' }, ['Inframaq', 'Portal']);
     // Assert
-    expect(rows.map((row) => [row.key, row.title, row.detail])).toEqual([
-      ['settings', 'Ajustes del espacio', 'Nombre, logo, rubro y código de ingreso'],
-      ['members', 'Miembros y roles', '12 miembros · 2 solicitudes'],
-      ['channels', 'Canales', 'Explorar y unirte'],
-      ['apps', 'Apps', 'Inframaq, Portal'],
-      ['invite', 'Invitar al espacio', 'Código TEST-8355'],
-      ['media', 'Medios del espacio', 'Fotos, videos y documentos de sus canales'],
+    expect(rows).toEqual([
+      { key: 'settings', title: 'Ajustes del espacio' },
+      { key: 'members', title: 'Miembros y roles', value: '12', detail: '2 solicitudes' },
+      { key: 'channels', title: 'Canales' },
+      { key: 'apps', title: 'Apps', value: '2' },
+      { key: 'invite', title: 'Invitar al espacio', value: 'TEST-8355' },
+      { key: 'media', title: 'Medios del espacio' },
     ]);
-    expect([spaceRoleBadge('owner'), spaceRoleBadge('admin'), spaceRoleBadge('member')]).toEqual(['Dueño', 'Admin', null]);
   });
 
   it('a member sees no settings, no requests and no invite without a code', () => {
     const rows = spaceSettingsRows({ role: 'member', members: 1, pendingRequests: 3 }, []);
     expect(rows.map((row) => row.key)).toEqual(['members', 'channels', 'apps', 'media']);
-    expect(rows[0]).toMatchObject({ title: 'Miembros', detail: '1 miembro' });
-    expect(rows[2]!.detail).toBe('Ninguna instalada todavía');
+    expect(rows[0]).toEqual({ key: 'members', title: 'Miembros', value: '1' });
+    expect(rows[2]).toEqual({ key: 'apps', title: 'Apps', value: 'Ninguna' });
+  });
+
+  it('the card says my role and how many we are; a member has no role to say', () => {
+    expect(spaceCardLine({ role: 'owner', members: 48 })).toBe('Dueño · 48 miembros');
+    expect(spaceCardLine({ role: 'admin', members: 1 })).toBe('Admin · 1 miembro');
+    expect(spaceCardLine({ role: 'member', members: 48 })).toBe('48 miembros');
+  });
+
+  it('four shortcuts on the card; inviting only with a code', () => {
+    expect(spaceShortcuts({ joinCode: 'TEST-8355' }).map((one) => one.title)).toEqual(['Miembros', 'Canales', 'Apps', 'Invitar']);
+    expect(spaceShortcuts({}).map((one) => one.key)).toEqual(['members', 'channels', 'apps']);
   });
 });
 

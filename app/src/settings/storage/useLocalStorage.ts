@@ -19,7 +19,7 @@ function bytesOf(entry: Directory | File): number {
 
 const cacheEntries = () => new Directory(Paths.cache).list().map((entry) => ({ entry, bucket: localBucketOf(entry.name, entry instanceof Directory) }));
 
-async function measure(): Promise<LocalStorage> {
+export async function measure(): Promise<LocalStorage> {
   const entries = cacheEntries().map(({ entry, bucket }) => ({ bucket, bytes: bucket ? bytesOf(entry) : 0 }));
   const database = new Directory(Paths.document, DATABASE_FOLDER);
   const messages = database.exists ? bytesOf(database) : 0;

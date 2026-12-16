@@ -53,7 +53,7 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §93, §106, §165, §
   mes obligatorios.
 - **Recordatorio del cumpleaños** (`BirthdayReminderBanner.tsx`,
   `useBirthdayReminder.ts`): «Agrega tu cumpleaños» en la lista; «Ahora no» lo duerme 7 días.
-- **Ajustes** (`app/src/settings/PantallaDeAjustes.tsx`):
+- **Ajustes** (`app/src/settings/SettingsScreen.tsx`):
   - `PerfilAjuste.tsx` (nombre y foto; `perfilPropio.ts`, `perfilVisible.ts`).
   - `presence/PresenceSetting.tsx` (modo y «últ. vez»).
   - Privacidad: `AppLockSetting.tsx` + `AppLockGate.tsx` (bloqueo con huella,
@@ -74,9 +74,9 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §93, §106, §165, §
 - **Puerta de perfil** (`web/src/profile/useProfileGate.ts`, `CompleteProfileScreen.tsx`,
   `BirthdayFields.tsx`) y `CreateUserPage.tsx` (i-04, con foto).
 - **Recordatorio** (`BirthdayReminderStrip.tsx`, `useBirthdayReminder.ts`).
-- **Ajustes** (panel en `web/src/Shell.tsx`, `PanelDeAjustes`):
+- **Ajustes** (`web/src/settings/SettingsPanel.tsx`, páginas «Privacidad y seguridad» y «Notificaciones»):
   - `presence/PresenceChoice.tsx` (modo; `presenceStatus.ts`).
-  - `privacy/PrivacyChoices.tsx`: `ScreenLockChoice` + `ScreenLockGate` (contraseña
+  - `ScreenLockChoice` + `ScreenLockGate` (contraseña
     local con PBKDF2, `screenLock.ts`), `ReadReceiptsChoice`, `NoticePreviewChoice`,
     `BlockedContactsChoice` (`blockedApi.ts`, `BlockContactRow.tsx`).
   - No hay fila para editar nombre o foto (ver §6).
@@ -146,7 +146,7 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §93, §106, §165, §
   El usuario queda con `name: 'Cuenta eliminada'`, `phone: deleted:<id>` y `deletedAt`: así
   cada pantalla que resuelve un autor dice «Cuenta eliminada» sin cambiar los clientes.
   Idempotente: `deletedAt` se marca al final y un borrado ya hecho no se toca.
-- **APK:** fila «Borrar mi cuenta» al final de Ajustes › Cuenta (`DeleteAccountSetting.tsx`,
+- **APK:** fila «Borrar mi cuenta» al final de Ajustes (`DeleteAccountSetting.tsx`,
   `api/accountDeletionApi.ts`). Explica, pide escribir BORRAR, y al terminar sale de la
   sesión con un aviso nativo con la fecha. `onboarding/deletionCancelledNotice.ts` avisa la
   cancelación.

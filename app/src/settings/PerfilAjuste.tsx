@@ -13,10 +13,10 @@ import { VisorDeFoto } from '../ui/VisorDeFoto';
 const AVATAR = 64;
 
 /**
- * Mi perfil, arriba de Ajustes (FL9; auditoría §46.2): la foto y el nombre que
- * ven los que no te tienen agendado, como WhatsApp. Tocar la foto la cambia
- * (cámara o galería, recortada en cuadrado); el lápiz edita el nombre. El error
- * va debajo del campo, no en un toast que el teclado tapa.
+ * In «Perfil», a page of «Ajustes», since 16/12 (FL9; audit §46.2): the photo and the
+ * name that people without me in their contacts see, as WhatsApp. Touching the photo
+ * changes it (camera or gallery, cropped square); the pencil edits the name. The error
+ * goes under the field, not in a toast the keyboard covers.
  */
 export function PerfilAjuste({ credential }: { credential: Credential }) {
   const colores = useColores();
@@ -78,7 +78,7 @@ export function PerfilAjuste({ credential }: { credential: Credential }) {
     ]);
 
   return (
-    <View className="flex-row items-center gap-4 rounded-2xl border border-outline/10 bg-surface p-4" testID="ajuste-perfil">
+    <View className="flex-row items-center gap-4 rounded-[26px] bg-surface p-4" testID="ajuste-perfil">
       <View style={{ width: AVATAR, height: AVATAR }}>
         {/* Tocar la foto la MUESTRA, como WhatsApp (José, 18/10); sin foto, elige una. */}
         <Pressable

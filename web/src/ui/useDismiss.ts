@@ -8,9 +8,9 @@ const ALWAYS_IGNORED = '[role="dialog"], [data-radix-popper-content-wrapper]';
  * «muchas ventanas se abren pero no se cierran»). `ignore` is a selector for
  * what toggles it, so that click does not close it and open it again.
  */
-export function useDismiss(open: boolean, ref: RefObject<HTMLElement | null>, onClose: () => void, options: { ignore?: string } = {}): void {
-  const latest = useRef({ onClose, ignore: options.ignore });
-  latest.current = { onClose, ignore: options.ignore };
+export function useDismiss(open: boolean, ref: RefObject<HTMLElement | null>, onClose: () => void, options: { ignore?: string; /** Escape goes one step back instead of closing (a page inside the panel). */ onEscape?: () => void } = {}): void {
+  const latest = useRef({ onClose, ignore: options.ignore, onEscape: options.onEscape });
+  latest.current = { onClose, ignore: options.ignore, onEscape: options.onEscape };
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: MouseEvent) => {
@@ -23,7 +23,7 @@ export function useDismiss(open: boolean, ref: RefObject<HTMLElement | null>, on
       latest.current.onClose();
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') latest.current.onClose();
+      if (event.key === 'Escape') (latest.current.onEscape ?? latest.current.onClose)();
     };
     window.addEventListener('mousedown', onPointer);
     window.addEventListener('keydown', onKey);

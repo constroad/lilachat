@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { RowIcon, RowText, SETTINGS_ROW, SETTINGS_SWITCH } from '../ui/SettingsRow';
 
 const headersOf = (jwt: string) => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` });
 
@@ -24,11 +25,10 @@ export function OwnSwitchChoice(props: { jwt: string; route: string; icon: Lucid
     setOn(!next);
     props.onNotice('No se pudo guardar. Revisa tu conexión.');
   };
-  const Icon = props.icon;
   return (
-    <label className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background" title={props.hint}>
-      <Icon size={16} />
-      <span className="min-w-0 flex-1">{props.title}</span>
+    <label className={`${SETTINGS_ROW} cursor-pointer`}>
+      <RowIcon Icon={props.icon} />
+      <RowText title={props.title} detail={props.hint} />
       <input
         type="checkbox"
         role="switch"
@@ -36,7 +36,7 @@ export function OwnSwitchChoice(props: { jwt: string; route: string; icon: Lucid
         checked={on ?? true}
         disabled={on === null}
         onChange={() => void change()}
-        className="h-5 w-9 cursor-pointer appearance-none rounded-full bg-outline/30 transition-colors before:block before:h-4 before:w-4 before:translate-x-0.5 before:rounded-full before:bg-white before:transition-transform checked:bg-primary checked:before:translate-x-[18px] disabled:opacity-50"
+        className={SETTINGS_SWITCH}
       />
     </label>
   );

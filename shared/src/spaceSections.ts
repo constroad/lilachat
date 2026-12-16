@@ -170,25 +170,40 @@ export function unreadElsewhere(params: { spaces: readonly { id: string; status:
   return inSpaces + (params.currentId ? params.personalUnread : 0);
 }
 
-export type SpaceSettingsRow = { key: 'settings' | 'members' | 'channels' | 'apps' | 'invite' | 'media'; title: string; detail: string };
+export type SpaceSettingsRow = { key: 'settings' | 'members' | 'channels' | 'apps' | 'invite' | 'media'; title: string; /** At the right, before the arrow. */ value?: string; /** Under the title: only what asks for attention. */ detail?: string };
 
 /**
- * The space's part of the «Ajustes» tab (José, 24/10: the space's settings belong in the
- * bottom tab; design e-34): what each one can do
- * there. Settings only for owners and admins; inviting only with a code.
+ * The space's page in «Ajustes» (José 16/12, option B of `out_o9/v7`; until then these
+ * rows opened the tab, 24/10): what each one can do there, with its value at the right.
+ * Settings only for owners and admins; inviting only with a code.
  */
 export function spaceSettingsRows(space: { role: string; members: number; pendingRequests?: number; joinCode?: string }, apps: readonly string[]): SpaceSettingsRow[] {
   const admin = space.role === 'owner' || space.role === 'admin';
-  const requests = space.pendingRequests ? ` · ${space.pendingRequests} ${space.pendingRequests === 1 ? 'solicitud' : 'solicitudes'}` : '';
+  const requests = admin ? space.pendingRequests ?? 0 : 0;
   return [
-    ...(admin ? [{ key: 'settings' as const, title: 'Ajustes del espacio', detail: 'Nombre, logo, rubro y código de ingreso' }] : []),
-    { key: 'members', title: admin ? 'Miembros y roles' : 'Miembros', detail: `${membersLabel(space.members)}${admin ? requests : ''}` },
-    { key: 'channels', title: 'Canales', detail: 'Explorar y unirte' },
-    { key: 'apps', title: 'Apps', detail: apps.length ? apps.join(', ') : 'Ninguna instalada todavía' },
-    ...(space.joinCode ? [{ key: 'invite' as const, title: 'Invitar al espacio', detail: `Código ${space.joinCode}` }] : []),
-    { key: 'media', title: 'Medios del espacio', detail: 'Fotos, videos y documentos de sus canales' },
+    ...(admin ? [{ key: 'settings' as const, title: 'Ajustes del espacio' }] : []),
+    { key: 'members', title: admin ? 'Miembros y roles' : 'Miembros', value: String(space.members), ...(requests ? { detail: `${requests} ${requests === 1 ? 'solicitud' : 'solicitudes'}` } : {}) },
+    { key: 'channels', title: 'Canales' },
+    { key: 'apps', title: 'Apps', value: apps.length ? String(apps.length) : 'Ninguna' },
+    ...(space.joinCode ? [{ key: 'invite' as const, title: 'Invitar al espacio', value: space.joinCode }] : []),
+    { key: 'media', title: 'Medios del espacio' },
   ];
 }
 
-/** The badge next to the space's name: only for who runs it. */
-export const spaceRoleBadge = (role: string): string | null => (role === 'owner' ? 'Dueño' : role === 'admin' ? 'Admin' : null);
+export type SpaceShortcut = { key: 'members' | 'channels' | 'apps' | 'invite'; title: string };
+
+/** The shortcuts on the space's card in «Ajustes»: four, or three without a code to invite with. */
+export function spaceShortcuts(space: { joinCode?: string }): SpaceShortcut[] {
+  return [
+    { key: 'members', title: 'Miembros' },
+    { key: 'channels', title: 'Canales' },
+    { key: 'apps', title: 'Apps' },
+    ...(space.joinCode ? [{ key: 'invite' as const, title: 'Invitar' }] : []),
+  ];
+}
+
+/** Under the space's name on that card: «Dueño · 48 miembros»; a member has no role to say. */
+export function spaceCardLine(space: { role: string; members: number }): string {
+  const role = space.role === 'owner' ? 'Dueño' : space.role === 'admin' ? 'Admin' : null;
+  return [role, membersLabel(space.members)].filter(Boolean).join(' · ');
+}

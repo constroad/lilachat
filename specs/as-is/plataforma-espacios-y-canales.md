@@ -122,7 +122,7 @@ Carpeta `app/src/spaces/`:
   (e-10, pestaña Invitados), `MemberActionsSheet`, `memberUi.tsx`.
 - Invitar: `InviteToSpaceScreen` (e-05): correo primero, luego WhatsApp.
 - Canales: `ChannelsScreen` (e-15), `CreateChannelSheet` (e-16), `SharedChannelsApp`.
-- Ajustes: `SpaceSettingsScreen` (e-12), `SpaceSettingsSection` (e-34, arriba de
+- Ajustes: `SpaceSettingsScreen` (e-12), `SpaceCard` (16/12: tarjeta con cuatro accesos y página del espacio, debajo del perfil en
   Ajustes), `IntegrationsSection`, `customEmojis.tsx`, `DeleteSpaceScreen`.
 - Avisos de estado: `AddedToSpaceScreen` (e-13), `AccessRemovedScreen` (e-14).
 - Entrada en espera: `heldEntry.ts` (un enlace de invitación que espera la sesión).
@@ -142,7 +142,7 @@ Carpeta `web/src/spaces/`:
 - Lista y navegación: `SpaceChatList.tsx`, `SpaceSwitcher.tsx`, `SpaceTitleMenu.tsx`,
   `SpacesLayer.tsx`, `useSpacesWeb.tsx`, `linkedChatSpace.ts` (un `/c/<chat>` de otro
   espacio abre en ese espacio), `pendingJoin.ts`, `openedChat.ts`.
-- En el teléfono: `SpacePhoneLinks.tsx` en Ajustes y la barra flotante
+- En el teléfono: `settings/SpaceCard.tsx` en Ajustes y la barra flotante
   (Chats · Llamadas · Directorio · Menciones; Ajustes lo abre el avatar, 15/12).
 - Lista del espacio con el rediseño One UI (15/12, lote 1, prototipo `out_o9/v5`):
   - Teléfono (bajo 900 px): arriba a la izquierda el logo del espacio (34 px, esquinas de
@@ -189,7 +189,7 @@ Carpeta `web/src/spaces/`:
 | --- | --- | --- |
 | Cambiar de espacio | Hoja `SpaceSwitcherSheet` | Riel a la izquierda; selector en el teléfono |
 | Pantallas | Pantallas y hojas a pantalla completa | Diálogos sobre la lista |
-| Ajustes del espacio | Arriba de la pestaña Ajustes (e-34) | `SpaceSettingsDialog`; en el teléfono, `SpacePhoneLinks` |
+| Ajustes del espacio | Tarjeta del espacio en Ajustes, debajo del perfil (16/12) | `SpaceSettingsDialog`, desde la misma tarjeta de Ajustes |
 | Riel en el teléfono | No hay riel | Bajo 900 px no hay riel; barra flotante One UI (15/12) |
 
 Las reglas de permisos son las mismas: vienen de `shared` y el server las aplica.
@@ -256,7 +256,7 @@ Las reglas de permisos son las mismas: vienen de `shared` y el server las aplica
 | `e-14` Ya no tienes acceso | Implementado | `AccessRemovedScreen.tsx`, `AccessRemovedDialog.tsx` |
 | `e-15` Explorar canales | Implementado | `ChannelsScreen.tsx`, `ChannelsDialog.tsx` |
 | `e-16` Crear canal | Implementado | `CreateChannelSheet.tsx`, `CreateChannelDialog.tsx` |
-| `e-34` Ajustes con el espacio arriba | Implementado (24/10) | `SpaceSettingsSection.tsx`; spec §131 |
+| `e-34` Ajustes con el espacio arriba | Reemplazado el 16/12: el perfil va primero (opción B de `out_o9/v7`) | `SpaceCard.tsx`; spec §131 |
 | `inc-02` Selector con «Ver incógnitos» | **No implementado, a propósito** | Sustituido el 13/11: va en Ajustes › Superadmin |
 | `f-07` Canal que nace con la cotización | **Descartado** por José (29/10) | INVENTARIO |
 

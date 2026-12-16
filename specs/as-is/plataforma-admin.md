@@ -52,7 +52,7 @@ Fuentes: código, `git log`, `specs/INGRESO-POR-ESPACIO.spec.md` §10,
 
 ### APK
 
-- `app/src/settings/SuperadminSetting.tsx`: en Ajustes, solo para el superadmin
+- `app/src/settings/OnlyYouSection.tsx` («Solo tú», al pie de Ajustes › Ayuda y versión desde el 16/12): solo para el superadmin
   (`useIsSuperadmin.ts`). Una fila: «Ver incógnitos».
 - `app/src/settings/IncognitoScreen.tsx`: lista los espacios donde está oculto y entra.
   Al abrir otro espacio, el oculto sale de la lista (`withoutClosedIncognito`).
@@ -62,7 +62,7 @@ Fuentes: código, `git log`, `specs/INGRESO-POR-ESPACIO.spec.md` §10,
 
 ### Web/PWA
 
-- `web/src/spaces/SuperadminSettings.tsx`: sección «Superadmin» al pie de Ajustes con
+- `web/src/spaces/SuperadminSettings.tsx`: sección «Solo tú» al pie de Ajustes › Ayuda y versión (16/12) con
   «Usuarios de Obrix» (enlace a `/admin`) y «Ver incógnitos».
 - `/admin` (`web/src/App.tsx:58`) abre `web/src/admin/AdminUsersScreen.tsx`.
   - Segmentado «Por espacio · Todas las personas» (`AdminSpacesView.tsx`, 14/11).
@@ -93,7 +93,7 @@ Fuentes: código, `git log`, `specs/INGRESO-POR-ESPACIO.spec.md` §10,
 | Tema | APK | Web/PWA |
 | --- | --- | --- |
 | Panel de personas y espacios | No existe | `/admin` |
-| «Ver incógnitos» | Ajustes › Superadmin | Ajustes › Superadmin |
+| «Ver incógnitos» | Ajustes › Ayuda y versión › Solo tú | Ajustes › Ayuda y versión › Solo tú |
 | Respaldo del servidor (operador) | Fila en Ajustes | No hay fila |
 | Cola de denuncias | No existe (solo el aviso) | `/admin?vista=denuncias` |
 

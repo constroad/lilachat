@@ -1,5 +1,4 @@
 import { Moon, Sun, SunMoon } from 'lucide-react-native';
-import { Rotulo } from '../ui/Rotulo';
 import { useTema } from '../ui/tema';
 import { Segmentado } from '../ui/Segmentado';
 
@@ -8,6 +7,9 @@ const OPCIONES = [
   { key: 'claro', etiqueta: 'Claro', Icono: Sun, testID: 'tema-claro' },
   { key: 'oscuro', etiqueta: 'Oscuro', Icono: Moon, testID: 'tema-oscuro' },
 ] as const;
+
+/** The mode chosen, as the row of «Ajustes» says it. */
+export const themeModeLabel = (mode: (typeof OPCIONES)[number]['key']): string => OPCIONES.find((one) => one.key === mode)?.etiqueta ?? '';
 
 /**
  * Claro, oscuro o el del sistema (José, 27/08/2026: «lilachat no tiene
@@ -19,10 +21,5 @@ const OPCIONES = [
  */
 export function AparienciaAjuste() {
   const { modo, setModo } = useTema();
-  return (
-    <>
-      <Rotulo>Apariencia</Rotulo>
-      <Segmentado opciones={OPCIONES} valor={modo} onCambiar={setModo} />
-    </>
-  );
+  return <Segmentado opciones={OPCIONES} valor={modo} onCambiar={setModo} />;
 }

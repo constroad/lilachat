@@ -33,7 +33,7 @@ import { NovedadesDeLaVersion } from '../settings/NovedadesDeLaVersion';
 import { UpdateLockScreen } from '../settings/UpdateLockScreen';
 import { NowPlayingBar } from '../chat/NowPlayingBar';
 import { versionActual } from '../settings/versionApi';
-import { PantallaDeAjustes } from '../settings/PantallaDeAjustes';
+import { SettingsScreen } from '../settings/SettingsScreen';
 import { usePerfilPropio } from '../settings/perfilPropio';
 import { useEsOperador } from '../settings/useEsOperador';
 import { useActualizacionesDeLaApp } from '../settings/useActualizacionesDeLaApp';
@@ -495,7 +495,7 @@ export function TabsShell({
         {visitadas.has('ajustes') ? (
           <View style={[panel('ajustes'), centrado]}>
           <ErrorBoundary pantalla="ajustes">
-          <PantallaDeAjustes
+          <SettingsScreen
             credential={credential}
             visible={tab === 'ajustes'}
             esOperador={esOperador}

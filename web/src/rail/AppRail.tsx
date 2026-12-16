@@ -15,7 +15,7 @@ const RAIL_AVATAR_PX = 38;
  */
 export function AppRail(props: {
   inSpace: boolean;
-  active: MobileTab;
+  active: MobileTab | null;
   counts?: Partial<Record<MobileTab, number>>;
   me: { name?: string | null; phone: string };
   onPick: (tab: MobileTab) => void;

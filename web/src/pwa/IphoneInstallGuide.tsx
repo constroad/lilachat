@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Download, Share, Smartphone, SquarePlus } from 'lucide-react';
 import { ENLACE_DE_DESCARGA } from '@lilachat/shared';
 import { Overlay } from '../ui/Overlay';
+import { RowIcon, SETTINGS_ROW } from '../ui/SettingsRow';
 import { installOfferFor } from './installOffer';
 import { useInstallPrompt } from './installPrompt';
 import { isOutsideSafari, needsIosInstall } from './iosInstall';
@@ -45,8 +46,6 @@ export function IphoneInstallGuide({ onSkip }: { onSkip: () => void }) {
   );
 }
 
-const ROW = 'flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background';
-
 /** Ajustes, always there when the strip is gone: the browser's own prompt where it exists; on iPhone, the guide; an Android phone without it, the APK. */
 export function InstallRow({ jwt, onDone }: { jwt: string; onDone: () => void }): ReactNode {
   const { canInstall, install } = useInstallPrompt();
@@ -55,14 +54,14 @@ export function InstallRow({ jwt, onDone }: { jwt: string; onDone: () => void })
   if (needsIosInstall()) {
     return (
       <>
-        <button type="button" data-testid="btn-instalar-iphone" onClick={() => setGuide(true)} className={ROW}><Download size={16} />Instalar en tu iPhone</button>
+        <button type="button" data-testid="btn-instalar-iphone" onClick={() => setGuide(true)} className={SETTINGS_ROW}><RowIcon Icon={Download} />Instalar en tu iPhone</button>
         {guide ? <Overlay title="Instalar en tu iPhone" onClose={() => setGuide(false)}><IphoneInstallSteps /></Overlay> : null}
       </>
     );
   }
   if (installOfferFor(navigator, hasAndroidApp, canInstall) === 'android') {
-    return <a data-testid="btn-descargar-apk" href={ENLACE_DE_DESCARGA} target="_blank" rel="noreferrer" onClick={onDone} className={ROW}><Download size={16} />Descargar la app de Obrix</a>;
+    return <a data-testid="btn-descargar-apk" href={ENLACE_DE_DESCARGA} target="_blank" rel="noreferrer" onClick={onDone} className={SETTINGS_ROW}><RowIcon Icon={Download} />Descargar la app de Obrix</a>;
   }
   if (!canInstall) return null;
-  return <button type="button" data-testid="btn-instalar" onClick={() => void install().then(onDone)} className={ROW}><Download size={16} />Instalar Obrix en este dispositivo</button>;
+  return <button type="button" data-testid="btn-instalar" onClick={() => void install().then(onDone)} className={SETTINGS_ROW}><RowIcon Icon={Download} />Instalar Obrix en este dispositivo</button>;
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CircleDot } from 'lucide-react';
+import { ChevronRight, CircleDot } from 'lucide-react';
 import { PRESENCE_MODES, type PresenceMode } from '@lilachat/shared';
 import { api } from '../api';
+import { RowIcon, RowText, SETTINGS_ROW } from '../ui/SettingsRow';
 
 type Prefs = { mode: PresenceMode; lastSeenHidden: boolean };
 
@@ -34,17 +35,18 @@ export function PresenceChoice({ jwt }: { jwt: string }) {
   const current = PRESENCE_MODES.find((one) => one.mode === prefs.mode);
 
   return (
-    <div className="border-b border-outline/10 pb-1">
-      <button type="button" data-testid="btn-estado" aria-expanded={open} onClick={() => setOpen((was) => !was)} className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background">
-        <CircleDot size={16} />
-        <span className="min-w-0 flex-1">Estado</span>
-        <span className="flex items-center gap-1.5 text-[12px] text-on-surface-variant">
+    <div>
+      <button type="button" data-testid="btn-estado" aria-expanded={open} onClick={() => setOpen((was) => !was)} className={SETTINGS_ROW}>
+        <RowIcon Icon={CircleDot} />
+        <RowText title="Estado" />
+        <span className="flex items-center gap-1.5 text-sm font-normal text-on-surface-variant">
           <span className={`h-2.5 w-2.5 rounded-full ${DOT[prefs.mode]}`} />
           {current?.label}
         </span>
+        <ChevronRight size={20} className={`shrink-0 text-on-surface-variant transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
       {open ? (
-        <div className="px-1 pb-1">
+        <div className="px-3 pb-3">
           {PRESENCE_MODES.map((option) => (
             <button key={option.mode} type="button" role="radio" aria-checked={prefs.mode === option.mode} data-testid={`estado-${option.mode}`} onClick={() => change({ ...prefs, mode: option.mode })} className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-background">
               <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${DOT[option.mode]}`} />

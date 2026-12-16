@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
-import { ShieldCheck } from 'lucide-react-native';
+import { CloudUpload, ShieldCheck } from 'lucide-react-native';
 import { backupNeedsEmail, haceCuanto, passphraseValida } from '@lilachat/shared';
 import { estadoDeRespaldos, type EstadoDeRespaldos } from '../api/client';
 import type { Credential } from '../auth/credentialStore';
@@ -18,6 +18,7 @@ import { registrarTareaDeFondo } from '../respaldo/tareaDeFondo';
 import { useColores } from '../ui/tema';
 import { FilaDeAjuste } from '../ui/FilaDeAjuste';
 import { PantallaEnModal } from '../ui/PantallaEnModal';
+import { backupValue } from './rowValues';
 import { useEsOperador } from './useEsOperador';
 import { RestaurarRespaldo } from './RestaurarRespaldo';
 import { getProfile } from '../api/profileApi';
@@ -84,20 +85,19 @@ export function RespaldoAjuste({ credential }: { credential: Credential }) {
     if (enServer.ok) setEnMini(enServer.data);
   }, [credential.jwt, credential.phone]);
 
-  // La fila se dibuja SIEMPRE (va en un grupo con líneas): mientras lee, «Revisando…».
-  const frase =
-    hayPassphrase === null
-      ? null
-      : fraseDeEstado(hayPassphrase ? estado : { ...estado, decision: 'sin_passphrase' }, Date.now());
+  // The row is ALWAYS drawn (it sits in a group with lines): what is wrong goes under the title, when there is something.
+  const shown: EstadoDeRespaldo = hayPassphrase ? estado : { ...estado, decision: 'sin_passphrase' };
+  const frase = hayPassphrase === null ? null : fraseDeEstado(shown, Date.now());
 
   return (
     <>
       <FilaDeAjuste
         testID="ajuste-respaldo"
-        icono={ShieldCheck}
+        icono={CloudUpload}
         tono={frase?.alerta ? 'alerta' : 'normal'}
         titulo="Copia de seguridad"
-        detalle={frase ? `${frase.titulo} · ${frase.detalle}` : 'Revisando…'}
+        valor={frase ? backupValue(shown, Date.now()) : undefined}
+        detalle={frase?.alerta ? frase.detalle : undefined}
         detalleTestID="respaldo-titulo"
         onPress={() => setAbierto(true)}
         deshabilitada={frase === null}

@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Fingerprint } from 'lucide-react-native';
 import { APP_LOCK_DELAYS, DEFAULT_APP_LOCK_DELAY_MS } from '@lilachat/shared';
-import { FilaDeAjuste, SANGRIA_DEL_TEXTO } from '../ui/FilaDeAjuste';
+import { FilaDeAjuste, TEXT_INDENT } from '../ui/FilaDeAjuste';
 import { Interruptor } from '../ui/Interruptor';
 import { setAppLockPref, useAppLockPref } from './appLock';
 import { confirmarQueEresTu } from './desbloqueo';
@@ -38,7 +38,7 @@ export function AppLockSetting() {
       derecha={<Interruptor testID="sw-bloqueo-app" value={enabled} onValueChange={(next) => void toggle(next)} disabled={phoneHasLock !== true} />}
     >
       {enabled ? (
-        <View className="flex-row flex-wrap gap-2 pb-3" style={{ paddingLeft: SANGRIA_DEL_TEXTO }}>
+        <View className="flex-row flex-wrap gap-2 pb-3" style={{ paddingLeft: TEXT_INDENT }}>
           {APP_LOCK_DELAYS.map((delay) => (
             <Pressable
               key={delay.ms}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Ban } from 'lucide-react';
 import { blockedListEmptyText, formatPhoneDisplay } from '@lilachat/shared';
+import { SettingsRow } from '../ui/SettingsRow';
 import { listBlockedPeople, unblockPerson, type BlockedPerson } from './blockedApi';
 
 /** «Contactos bloqueados» in the settings panel (pending 9): opens in place, read when opened. */
@@ -20,12 +21,9 @@ export function BlockedContactsChoice(props: { jwt: string; onNotice: (text: str
   };
   return (
     <div>
-      <button type="button" data-testid="btn-contactos-bloqueados" aria-expanded={open} onClick={() => void toggle()} className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background">
-        <Ban size={16} />
-        <span className="min-w-0 flex-1">Contactos bloqueados</span>
-      </button>
+      <SettingsRow testId="btn-contactos-bloqueados" Icon={Ban} title="Contactos bloqueados" expanded={open} onClick={() => void toggle()} />
       {open ? (
-        <div data-testid="lista-bloqueados" className="mb-1 ml-9 mr-2">
+        <div data-testid="lista-bloqueados" className="mb-2 ml-16 mr-4">
           {people === undefined ? <p className="py-2 text-xs text-on-surface-variant">Cargando…</p> : null}
           {people === null ? <p className="py-2 text-xs text-error">No se pudo cargar.</p> : null}
           {people?.length === 0 ? <p className="py-2 text-xs text-on-surface-variant">{blockedListEmptyText}</p> : null}

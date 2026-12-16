@@ -2,6 +2,7 @@ import { HardDrive } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatBytes } from '@lilachat/shared';
 import { borrarBaseDe } from '../local/baseLocal';
+import { SettingsRow } from '../ui/SettingsRow';
 import { useConfirm } from '../ui/useConfirm';
 
 /**
@@ -24,15 +25,9 @@ export function StorageChoice({ userId, reload = () => window.location.reload() 
   return (
     <div>
       {confirm.dialog}
-      <button type="button" data-testid="btn-almacenamiento" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background">
-        <HardDrive size={16} />
-        <span className="min-w-0 flex-1">
-          Almacenamiento
-          {usage !== null ? <span className="block text-[12px] text-on-surface-variant">{formatBytes(usage)} en este navegador</span> : null}
-        </span>
-      </button>
+      <SettingsRow testId="btn-almacenamiento" Icon={HardDrive} title="Almacenamiento" value={usage !== null ? formatBytes(usage) : undefined} detail={open ? 'En este navegador' : undefined} expanded={open} onClick={() => setOpen(!open)} />
       {open ? (
-        <button type="button" data-testid="btn-borrar-copia-local" onClick={() => void deleteCopy()} className="mb-1 ml-9 rounded-lg border border-error/30 px-3 py-1.5 text-[12px] font-semibold text-error hover:bg-error/5">
+        <button type="button" data-testid="btn-borrar-copia-local" onClick={() => void deleteCopy()} className="mb-3 ml-16 rounded-lg border border-error/30 px-3 py-1.5 text-[12px] font-semibold text-error hover:bg-error/5">
           Borrar la copia de este navegador
         </button>
       ) : null}

@@ -1,17 +1,13 @@
 import { useReportQueueStart } from './spaces/clients/reports/reportQueueStore';
 import { WebCameraHost } from './chat/camera/WebCamera';
 import { CreateChecklistOverlay } from './agenda/CreateChecklistOverlay';
-import { WEB_BUILD, webVersionLabel } from './ui/webVersion';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChatRail } from './chat/ChatRail';
 import { ListResizeHandle } from './chat/ListResizeHandle';
-import { readThemeChoice, saveThemeChoice, type ThemeChoice } from './ui/tema';
-import { Bell, BellOff, Images, LogOut, Star, WifiOff, X, type LucideIcon } from 'lucide-react';
-import { useDismiss } from './ui/useDismiss';
+import { WifiOff } from 'lucide-react';
 import { useSinConexion } from './pwa/conexion';
-import { InstallRow } from './pwa/IphoneInstallGuide';
-import { SpacePhoneLinks } from './spaces/SpacePhoneLinks';
-import { SuperadminSettings } from './spaces/SuperadminSettings';
+import { SettingsPanel } from './settings/SettingsPanel';
+import { settingsSpaceOf } from './settings/settingsSpace';
 import type { Credential } from './api';
 import { AgendaOverlay } from './agenda/AgendaOverlay';
 import { CreateEventOverlay, CreatePollOverlay, NewChatOverlay, type ChatDestino } from './agenda/CreatePanels';
@@ -32,16 +28,11 @@ import { clampListWidth, DESK_MAX_WIDTH, LIST_DEFAULT_WIDTH, resolveVisiblePanel
 import { useBaseLocal, useChatsLocales, useMensajesEnPantalla } from './local/useBaseLocal';
 import { useOpenPageSettled } from './chat/openReveal';
 import { useChatOpenWarmup } from './sync/useChatOpenWarmup';
-import { disablePush, enablePush, pushState } from './push';
 import { puedeAbrirSocket } from './sesionLista';
 import { useAccionesSobreChats } from './sync/accionesSobreChats';
 import { TAMANO_DE_PAGINA, useSincronizacion } from './sync/useSincronizacion';
 import { useSocket } from './useSocket';
-import { ChatBackgroundChoice, ChatFontChoice, GroupsAsListChoice, PresenceChoice } from './ui/settingsChoices';
-import { PrivacyChoices } from './privacy/PrivacyChoices';
-import { DeleteAccountChoice } from './account/DeleteAccountChoice';
 import { useDeletionCancelledNotice } from './account/deletionCancelledNotice';
-import { StorageChoice } from './storage/StorageChoice';
 import { WhatsNewDialog } from './ui/WhatsNewDialog';
 import { chatNameWithAgenda } from './contacts/phoneAgenda';
 import { useAgendaRelay } from './contacts/useAgendaRelay';
@@ -270,6 +261,10 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     },
   });
   const panel = resolveVisiblePanel({ width, selectedChatId: selectedId });
+  // On a phone a chat opened from elsewhere (a notice) would sit under «Ajustes», which covers the window.
+  useEffect(() => {
+    if (panel === 'conversation') setAviso((shown) => (shown === 'ajustes' ? '' : shown));
+  }, [panel]);
   const elsewhere = unreadElsewhere({ spaces: espacios.spaces, currentId: espacios.current?.id ?? null, personalUnread: chatsSinLeer(chats) });
   const listLayout = useListLayout(width);
   /** The phone's floating bar (José 15/12): each tab opens what the rail opened, Chats closes it; Ajustes is my avatar's. */
@@ -329,6 +324,8 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   const conversation = selected?.prospect && espacios.current ? (
     <ProspectChat jwt={credential.jwt} spaceId={espacios.current.id} chatId={selected.id} chatName={selected.name} me={credential.userId} phone={panel === 'conversation'} onNotice={setAviso}>{conversationOf}</ProspectChat>
   ) : conversationOf();
+  // «Ajustes» is nobody's tab: with it open the bar lights none (prototype `out_o9/v7`).
+  const litTab = aviso === 'ajustes' ? null : activeMobileTab({ creating: creando, spaceOverlay: espacios.overlay });
   // A Dali space (BOTS-API fase 2): its inbox, funnel, panel and review take the list and the conversation's place.
   const dali = espacios.current?.prospects ? espacios.current : null;
   const daliDesk = dali !== null && panel === 'both';
@@ -346,7 +343,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       {panel === 'both' ? (
         <AppRail
           inSpace={Boolean(espacios.current)}
-          active={activeMobileTab({ creating: creando, spaceOverlay: espacios.overlay })}
+          active={litTab}
           counts={{ mentions: espacios.activity?.mentions ?? 0 }}
           me={{ name: credential.name, phone: credential.phone }}
           onPick={(tab) => {
@@ -363,7 +360,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       {daliDesk ? daliSpace(false) : panel === 'conversation' ? null : panel === 'both' && listLayout.collapsed ? (
         <ChatRail chats={espacios.current ? (spaceChatsShown ?? []) : chats} selectedChatId={selectedId} onSelect={(chat) => abrirChat(chat.id)} onExpand={() => listLayout.setCollapsed(false)} />
       ) : (
-        <ListColumn phone={panel === 'list'} reserveBar={Boolean(dali)} nav={panel === 'list' ? <MobileNav inSpace={Boolean(espacios.current)} active={activeMobileTab({ creating: creando, spaceOverlay: espacios.overlay })} counts={{ mentions: espacios.activity?.mentions ?? 0 }} onPick={pickMobileTab} onCompose={espacios.current ? undefined : () => setCreando({ tipo: 'chat', kind: 'direct' })} /> : null}>
+        <ListColumn phone={panel === 'list'} reserveBar={Boolean(dali)} nav={panel === 'list' ? <MobileNav inSpace={Boolean(espacios.current)} active={litTab} counts={{ mentions: espacios.activity?.mentions ?? 0 }} onPick={pickMobileTab} onCompose={espacios.current ? undefined : () => setCreando({ tipo: 'chat', kind: 'direct' })} /> : null}>
         {dali ? daliSpace(true) : espacios.current ? (
           <SpaceChatList
             space={espacios.current}
@@ -481,7 +478,23 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       ) : null}
       {creando?.tipo === 'recordatorio' ? <CrearRecordatorio jwt={credential.jwt} chat={creando.chat} editando={creando.editando} onClose={() => setCreando(null)} onGuardado={() => setCreando(null)} /> : null}
 
-      {aviso === 'ajustes' ? <PanelDeAjustes jwt={credential.jwt} userId={credential.userId} onAviso={setAviso} onSalir={logout} onCerrar={() => setAviso('')} onMedia={panel === 'both' ? () => { setAviso(''); setCreando({ tipo: 'medios' }); } : undefined} onStarred={panel === 'both' ? () => { setAviso(''); setCreando({ tipo: 'destacados' }); } : undefined} spaceLinks={espacios.current ? <SpacePhoneLinks space={espacios.current} onOpen={espacios.openWorkspace} onInvite={espacios.openInvite} /> : null} superadmin={superadmin} onEnterIncognito={(spaceId) => { setAviso(''); espacios.enter(spaceId); }} /> : aviso ? (
+      {aviso === 'ajustes' ? (
+        <SettingsPanel
+          jwt={credential.jwt}
+          userId={credential.userId}
+          me={{ name: credential.name, phone: credential.phone }}
+          phone={panel !== 'both'}
+          width={listLayout.width}
+          space={settingsSpaceOf(espacios, () => setAviso(''))}
+          superadmin={superadmin}
+          onNotice={setAviso}
+          onSignOut={logout}
+          onClose={() => setAviso('')}
+          onEnterIncognito={(spaceId) => { setAviso(''); espacios.enter(spaceId); }}
+          onMedia={panel === 'both' ? () => { setAviso(''); setCreando({ tipo: 'medios' }); } : undefined}
+          onStarred={panel === 'both' ? () => { setAviso(''); setCreando({ tipo: 'destacados' }); } : undefined}
+        />
+      ) : aviso ? (
         <p data-testid="aviso" role="status" className={`absolute left-1/2 z-20 -translate-x-1/2 ${panel === 'list' ? 'bottom-[calc(96px+env(safe-area-inset-bottom))]' : 'bottom-4'} rounded-lg bg-on-surface px-4 py-2 text-sm text-surface`}>
           {aviso}
         </p>
@@ -502,74 +515,6 @@ function WebNotices({ sinConexion }: { sinConexion: boolean }) {
         </p>
       ) : null}
     </div>
-  );
-}
-
-/** Ajustes mínimos: notificaciones, instalar y salir. W3 trae los completos. */
-function PanelDeAjustes(props: {
-  jwt: string;
-  userId: string;
-  onAviso: (texto: string) => void;
-  onSalir: () => void;
-  onCerrar: () => void;
-  superadmin: boolean;
-  onEnterIncognito: (spaceId: string) => void;
-  spaceLinks?: ReactNode;
-  /** The desk's rail left Medios and Destacados to Ajustes, as the APK has them (One UI batch 3). */
-  onMedia?: () => void;
-  onStarred?: () => void;
-}) {
-  const { jwt, onAviso, onSalir, onCerrar, superadmin } = props;
-  const [push, setPush] = useState(pushState);
-  // It had no way out but its own button (José, 21/10): a click outside, Escape or the X close it.
-  const panel = useRef<HTMLDivElement>(null);
-  useDismiss(true, panel, onCerrar, { ignore: '[data-testid="btn-ajustes"], [data-testid="riel-perfil"], [data-testid="btn-perfil"]' });
-  const alternar = async () => {
-    if (push === 'encendido') {
-      await disablePush(jwt);
-      return setPush('apagado');
-    }
-    const resultado = await enablePush(jwt);
-    setPush(pushState());
-    if (!resultado.ok) onAviso(resultado.message ?? 'No se pudieron activar.');
-  };
-  return (
-    <div ref={panel} data-testid="panel-ajustes" className="absolute bottom-4 left-20 z-10 max-h-[calc(100dvh-2rem)] max-[899px]:bottom-auto max-[899px]:left-auto max-[899px]:right-2 max-[899px]:top-14 w-72 overflow-y-auto rounded-xl border border-outline/15 bg-surface p-2 shadow-lg">
-      <button type="button" data-testid="cerrar-ajustes" aria-label="Cerrar ajustes" title="Cerrar" onClick={onCerrar} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-on-surface-variant hover:bg-background">
-        <X size={16} />
-      </button>
-      {props.spaceLinks}
-      <PresenceChoice jwt={jwt} />
-      <AppearanceChoice />
-      <ChatFontChoice /><ChatBackgroundChoice jwt={jwt} />
-      <GroupsAsListChoice />
-      {props.onMedia ? <SettingsLink testId="ajustes-medios" Icon={Images} label="Medios" onClick={props.onMedia} /> : null}
-      {props.onStarred ? <SettingsLink testId="ajustes-destacados" Icon={Star} label="Mensajes destacados" onClick={props.onStarred} /> : null}
-      <StorageChoice userId={props.userId} />
-      <PrivacyChoices jwt={jwt} userId={props.userId} onNotice={onAviso} />
-      <button type="button" data-testid="btn-notificaciones" onClick={() => void alternar()} className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background">
-        {push === 'encendido' ? <BellOff size={16} /> : <Bell size={16} />}
-        <span className="min-w-0 flex-1">{push === 'encendido' ? 'Desactivar notificaciones' : 'Activar notificaciones'}</span>
-      </button>
-      <InstallRow jwt={jwt} onDone={onCerrar} />
-      {superadmin ? <SuperadminSettings jwt={jwt} onEnter={props.onEnterIncognito} /> : null}
-      <button type="button" data-testid="btn-salir" onClick={onSalir} className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-error hover:bg-error/5">
-        <LogOut size={16} />
-        Cerrar sesión
-      </button>
-      <DeleteAccountChoice jwt={jwt} onSignOut={onSalir} />
-      <p data-testid="version-web" className="border-t border-outline/10 px-3 pb-1 pt-2 text-[11px] text-on-surface-variant">{webVersionLabel(WEB_BUILD)}</p>
-    </div>
-  );
-}
-
-/** A row of Ajustes that opens a screen of its own. */
-function SettingsLink(props: { testId: string; Icon: LucideIcon; label: string; onClick: () => void }) {
-  return (
-    <button type="button" data-testid={props.testId} onClick={props.onClick} className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background">
-      <props.Icon size={16} />
-      <span className="min-w-0 flex-1">{props.label}</span>
-    </button>
   );
 }
 
@@ -619,39 +564,6 @@ function useHistorialDelChat(chatId: string | null) {
   }, []);
 
   return useMemo(() => ({ limite, hayAnteriores, cargar, alAbrir: setHayAnteriores }), [limite, hayAnteriores, cargar]);
-}
-
-/** «Apariencia: Claro · Oscuro · Sistema» (design `n-01-web-oscuro-lista`; José, 21/10). */
-function AppearanceChoice() {
-  const [choice, setChoice] = useState<ThemeChoice>(readThemeChoice);
-  const options: { value: ThemeChoice; label: string }[] = [
-    { value: 'light', label: 'Claro' },
-    { value: 'dark', label: 'Oscuro' },
-    { value: 'system', label: 'Sistema' },
-  ];
-  return (
-    <div className="mb-1 border-b border-outline/15 px-2 pb-3 pt-1">
-      <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">Apariencia</p>
-      <div role="radiogroup" aria-label="Apariencia" className="grid grid-cols-3 gap-1 rounded-lg border border-outline/15 p-1">
-        {options.map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={choice === value}
-            data-testid={`tema-${value}`}
-            onClick={() => {
-              setChoice(value);
-              saveThemeChoice(value);
-            }}
-            className={`min-h-[36px] rounded-md text-[13px] font-semibold ${choice === value ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-background'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 const LIST_WIDTH_KEY = 'lilachat.anchoLista';

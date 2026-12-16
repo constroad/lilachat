@@ -15,11 +15,12 @@ import { puedeVincularOtro, textoDeUltimoUso } from './vinculos';
  * Lilachat en la computadora escaneando el QR de Lilachat Web, ver qué
  * navegadores tienen tu cuenta y cerrarles la sesión.
  */
-export function DispositivosVinculadosAjuste({ jwt }: { jwt: string }) {
+/** `visible`: «Ajustes» is on screen, so the row can say how many there are. */
+export function DispositivosVinculadosAjuste({ jwt, visible }: { jwt: string; visible: boolean }) {
   const colores = useColores();
   const [abierto, setAbierto] = useState(false);
   const [escaneando, setEscaneando] = useState(false);
-  const { estado, recargar, cerrar } = useDispositivosVinculados(jwt, abierto);
+  const { estado, recargar, cerrar } = useDispositivosVinculados(jwt, visible || abierto);
   const cantidad = estado.fase === 'listo' ? estado.dispositivos.length : 0;
 
   // La fila nueva llega con `vinculos.changed`, cuando la web termina de entrar.
@@ -40,7 +41,7 @@ export function DispositivosVinculadosAjuste({ jwt }: { jwt: string }) {
         testID="btn-dispositivos-vinculados"
         icono={MonitorSmartphone}
         titulo="Dispositivos vinculados"
-        detalle="Usa Obrix en tu computadora"
+        valor={cantidad ? String(cantidad) : undefined}
         onPress={() => setAbierto(true)}
       />
       <PantallaEnModal visible={abierto} titulo="Dispositivos vinculados" onCerrar={() => setAbierto(false)} testIDCerrar="btn-cerrar-vinculados">

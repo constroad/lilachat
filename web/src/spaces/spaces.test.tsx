@@ -7,7 +7,6 @@ import { JoinSpaceDialog } from './JoinSpaceDialog';
 import { CreateSpaceDialog } from './CreateSpaceDialog';
 import { SpacesRail } from './SpacesRail';
 import { SpaceChatList } from './SpaceChatList';
-import { SpacePhoneLinks } from './SpacePhoneLinks';
 import { ChannelsDialog } from './ChannelsDialog';
 import { InviteToSpaceDialog } from './InviteToSpaceDialog';
 import { spaceChats } from './spacesApi';
@@ -251,25 +250,6 @@ describe('SpaceChatList', () => {
     expect(screen.getByTestId('codigo-del-espacio')).toHaveTextContent('CONS-9M59');
     expect(screen.getByTestId('btn-invitar-espacio')).toBeInTheDocument();
     expect(screen.queryByTestId('btn-perfil')).toBeNull();
-  });
-
-  it('on a phone Ajustes holds what the title menu held: the admin\'s links, and nothing for a member', async () => {
-    // Arrange
-    const onOpen = vi.fn();
-    const onInvite = vi.fn();
-    const { unmount } = render(<SpacePhoneLinks space={space({ role: 'admin', pendingRequests: 2 })} onOpen={onOpen} onInvite={onInvite} />);
-    // Act
-    await userEvent.click(screen.getByTestId('ajustes-espacio-requests'));
-    await userEvent.click(screen.getByTestId('ajustes-espacio-settings'));
-    await userEvent.click(screen.getByTestId('ajustes-espacio-invitar'));
-    // Assert
-    expect(onOpen.mock.calls.map(([link]) => link)).toEqual(['requests', 'settings']);
-    expect(onInvite).toHaveBeenCalled();
-    expect(screen.getByTestId('ajustes-espacio-members')).toBeInTheDocument();
-    unmount();
-    render(<SpacePhoneLinks space={space({ role: 'member' })} onOpen={onOpen} onInvite={onInvite} />);
-    expect(screen.queryByTestId('ajustes-espacio-members')).toBeNull();
-    expect(screen.queryByTestId('ajustes-espacio-invitar')).toBeNull();
   });
 
   it('a member only sees the directory and switching in the title menu', async () => {

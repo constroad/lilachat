@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { EyeOff, UsersRound } from 'lucide-react';
 import { memberCountLabel, workspacesOf, type ClientWorkspace } from '@lilachat/shared';
+import { RowIcon, RowText, SETTINGS_ROW, SettingsCard, SettingsRow } from '../ui/SettingsRow';
 import { incognitoSpaces } from './spacesApi';
-
-const ROW = 'flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background';
 
 type Listing = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; spaces: ClientWorkspace[] };
 
@@ -58,24 +57,25 @@ function IncognitoList(props: { listing: Listing; onRetry: () => void; onEnter: 
 }
 
 /**
- * Ajustes → Superadmin (José 13/11): the users panel, and «Ver incógnitos», the spaces where he is
+ * «Solo tú», at the foot of the help page of the settings (José 13/11; its place, 16/12): the users panel, and «Ver incógnitos», the spaces where he is
  * hidden. The space switcher does not list those: he enters them from here, and only reads there.
  */
 export function SuperadminSettings(props: { jwt: string; onEnter: (spaceId: string) => void }) {
   const [open, setOpen] = useState(false);
   const { listing, retry } = useIncognitoList(props.jwt, open);
   return (
-    <div data-testid="ajustes-superadmin" className="mt-1 border-t border-outline/10 pt-1">
-      <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-on-surface-variant">Superadmin</p>
-      <a href="/admin" data-testid="btn-usuarios-lilachat" className={ROW}>
-        <UsersRound size={16} />
-        Usuarios de Obrix
-      </a>
-      <button type="button" data-testid="btn-incognitos" aria-expanded={open} onClick={() => setOpen((was) => !was)} className={ROW}>
-        <EyeOff size={16} />
-        <span className="min-w-0 flex-1">Ver incógnitos</span>
-      </button>
-      {open ? <IncognitoList listing={listing} onRetry={retry} onEnter={props.onEnter} /> : null}
-    </div>
+    <section data-testid="ajustes-superadmin">
+      <h3 className="px-2.5 pb-2 pt-1 text-[13px] font-bold text-on-surface-variant">Solo tú</h3>
+      <SettingsCard>
+        <a href="/admin" data-testid="btn-usuarios-lilachat" className={SETTINGS_ROW}>
+          <RowIcon Icon={UsersRound} />
+          <RowText title="Usuarios de Obrix" />
+        </a>
+        <div>
+          <SettingsRow testId="btn-incognitos" Icon={EyeOff} title="Ver incógnitos" expanded={open} onClick={() => setOpen((was) => !was)} />
+          {open ? <IncognitoList listing={listing} onRetry={retry} onEnter={props.onEnter} /> : null}
+        </div>
+      </SettingsCard>
+    </section>
   );
 }

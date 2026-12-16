@@ -38,7 +38,7 @@ las capturas.
 | Lista de la web · claro | #f3f3f5 | #f3f3f5 (antes #f3effc lila) | igual |
 | Lista de la web · oscuro | #000000 | #000000 (antes #161618, el mismo gris de sus tarjetas; la primera versión de esta auditoría lo omitió) | igual |
 | Panel de stickers | hoja flotante con velo, márgenes 10 px, radio 30 px | panel a todo el ancho en lugar del teclado | falta: cambia el manejo del teclado, va en un lote propio |
-| Ajustes · orden | perfil primero, valor a la derecha | espacio primero, subtítulo debajo | falta: cambia la navegación de Ajustes, va en un lote propio |
+| Ajustes · orden | perfil primero, el espacio con cuatro accesos, valor a la derecha (v7, opción B) | perfil primero, el espacio con cuatro accesos, valor a la derecha | igual desde el 16/12 (José eligió B) |
 | ⚡ en la barra de escribir | gris, sin relleno (v7, opción B) | gris, sin relleno | igual desde el 16/12 (José eligió B) |
 
 No se compararon en el APK el selector de espacio, ⚡, Personal y el canal de cliente: la cabecera de Chats no respondía

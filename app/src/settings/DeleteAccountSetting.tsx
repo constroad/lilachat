@@ -22,7 +22,7 @@ export function DeleteAccountSetting(props: { jwt: string; onSignOut: () => void
   };
   return (
     <>
-      <FilaDeAjuste testID="btn-borrar-cuenta" icono={Trash2} tono="peligro" titulo={ACCOUNT_DELETION_TEXTS.title} derecha={false} onPress={() => setOpen(true)} />
+      <FilaDeAjuste testID="btn-borrar-cuenta" icono={Trash2} tono="peligro" titulo={ACCOUNT_DELETION_TEXTS.title} onPress={() => setOpen(true)} />
       <PantallaEnModal visible={open} titulo={ACCOUNT_DELETION_TEXTS.title} onCerrar={() => setOpen(false)} testIDCerrar="btn-cerrar-borrar-cuenta">
         <ConfirmDeletion jwt={props.jwt} onDeleted={deleted} />
       </PantallaEnModal>

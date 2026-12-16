@@ -13,8 +13,8 @@ Cómo llega código nuevo a cada equipo y cómo se protegen los datos:
 - Respaldo nocturno del server y respaldo cifrado de cada teléfono.
 - Reportes de errores de la app.
 
-**Fecha de corte:** 15/12/2026. APK en el repo: **0.1.194 (versionCode 195)**, runtime
-`20a385af…` leído del APK (`app/ota-runtime.json`, con `checkoutRuntime` `361abfb1…`).
+**Fecha de corte:** 16/12/2026. APK en el repo: **0.1.195 (versionCode 196)**, runtime
+`bb949558…` leído del APK (`app/ota-runtime.json`; el checkout resuelve el mismo).
 Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 `specs/ARCHITECTURE.spec.md` §37, §44, §97, §106, §119, §137, y `docs/RESPALDOS-RUNBOOK.md`.
 
@@ -33,7 +33,7 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 - **Versión mínima** (`minimumVersion.ts`): lee el mínimo de LilaStore
   (`/api/v1/apps/lilachat/min-version`), lo recuerda 10 min y responde **426** a una app
   que manda `x-lilachat-build` menor. Sin respuesta de LilaStore no bloquea a nadie.
-  `/crash` y `/health` quedan abiertos. Desde el 15/12/2026 el mínimo es **195** (0.1.194, Obrix).
+  `/crash` y `/health` quedan abiertos. Desde el 16/12/2026 el mínimo es **196** (0.1.195, Obrix).
 - **¿Tiene el APK?** `GET /api/me/android-app` lo responde con el token de push
   (`androidApp.test.ts`). Lo usa la franja de instalar de la web.
 - **Service worker de la web** (`serviceWorker.ts`): `/service-worker` (y `/sw.js`) con
@@ -162,6 +162,10 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   sale «Novedades · Obrix 0.1.194»; `rn-smoke` 3/3. Mínima en LilaStore **195** el mismo día: todo
   teléfono con un APK anterior ve su pantalla que bloquea (con el texto viejo, «Actualiza Lilachat») y el server
   le responde 426, así que se actualiza desde la app. OTA `eee7e90a` al runtime nuevo `361abfb1`.
+- **16/12** · **0.1.195 (196): la API y la OTA del APK pasan a `obrix.constroad.com`.** LilaStore
+  `6b22751f`, sha256 `3404ca62…`, igual al de la descarga. Instalada encima de la 0.1.194: la sesión
+  sigue, `rn-smoke` 3/3. Mínima **196** el mismo día: con `x-lilachat-build: 195` las dos direcciones
+  responden 426. Un OTA nuevo solo llega a quien tiene la 0.1.195.
 - **16/12** · **Tres subidas de OTA cortadas por un 502** (chat-motion dos veces y la de la flecha):
   el publicador subía apenas se empujaba, y Torre desplegaba ese push 2-10 min después y reiniciaba
   el server en medio de la subida. El candado `app-probada` cuenta cada intento, así que cada corte

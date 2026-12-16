@@ -146,8 +146,17 @@ consumo, cubicaje) siguen en su hoja.
 - **«El último que usaste»** se guarda en el aparato (`lilachat:form-recents`): transportista, cantera y placas.
 
 **Leer una foto** (`server/src/bots/botPhotoRead.ts`): `POST …/commands/:commandId/read { fileId }` manda a agentes
-`photo.read.requested { kind: 'voucher' | 'dipstick', file, user }`, espera 8 s y devuelve una propuesta limpia o `null`.
-Solo la foto de ese formulario, solo si el formulario la lee, hasta 10 por minuto. Sin lectura, se escribe a mano.
+`photo.read.requested { kind: 'voucher' | 'tape', file, user: { id } }`, espera 8 s y devuelve una propuesta limpia o
+`null`. Solo la foto de ese formulario, solo si el formulario la lee, hasta 10 por minuto. `askPhotoRead` es la función
+base, sin comando: la usa cualquier otra pantalla (`thermometer`).
+- Es siempre una propuesta con la foto a la vista. Lo que la persona escribe no se pisa con una lectura que llega tarde.
+- «Leyendo…» sale solo si tarda más de 1,2 s. Apagada (`unavailable`), contesta enseguida y se pasa a escribir a mano,
+  sin error. En el tanque, el número queda enfocado.
+- Un voucher en dólares no llena el monto en soles: queda vacío y se dice.
+
+**Estado del día** (`shared/src/dayStatus.ts`): con `x-status`, cada nombre dice cómo va («Entró a las 7:02») y la marca
+que toca sale elegida; es la única abierta, porque Inframaq rechaza las demás. Si la app rechaza la marca, se abren las
+cuatro. Sin `x-status` (canales, grupos, invitados) hay solo nombres.
 
 **Claves nuevas que Obrix entiende** (todas opcionales; sin ellas no se muestra la opción):
 
@@ -155,11 +164,10 @@ Solo la foto de ese formulario, solo si el formulario la lee, hasta 10 por minut
 | --- | --- | --- |
 | `x-start`, `x-end` | opción de `oneOf` | Fechas de un servicio o proyecto. `null` = «Sin fechas». Ordena del más reciente al más antiguo |
 | `x-level` | opción de `oneOf` | Cuán lleno está un tanque, de 0 a 1 |
-| `x-marks` | campo `accion` | Lo ya firmado en el día: `[{ value, time, date }]` |
+| `x-status` | campo de la persona | `{ <id>: { marcas, siguiente, firmaRefrigerio, turnosCerradosHoy, turnoAbierto } }` |
 | `x-accept: ["image","pdf"]` | campo de foto | El voucher también en PDF. El server comprueba que sea un PDF |
 
-Al 16/12 ningún producto las manda todavía. El dictado del prototipo no está: la app no tiene reconocimiento de voz
-propio y se usa el micrófono del teclado.
+El dictado del prototipo no está: la app no tiene reconocimiento de voz propio y se usa el micrófono del teclado.
 
 Tests: `shared/src/step*.test.ts`, `optionDates`, `photoReadings`, `heldForms`; `server/src/bots/botPhotoRead.test.ts`;
 `web/src/chat/commands/steps/StepFormDialog.test.tsx`. E2E local: `E2E_FORMS=today|next npx tsx scripts/e2e-dali.ts`.

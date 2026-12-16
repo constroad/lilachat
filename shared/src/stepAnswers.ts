@@ -1,7 +1,6 @@
 import type { AppForm, FormField, FormValues } from './appForms.js';
 import { isBlankAnswer } from './appFormSections.js';
 import { formatFormDate, parseFormDate } from './formDates.js';
-import type { SignedMark } from './formExtras.js';
 import { moneyOf } from './serviceBilling.js';
 import { chipLabelOf } from './signingForm.js';
 import { reviewFieldsOf, type FormStep } from './stepForms.js';
@@ -67,10 +66,11 @@ export function stepLabel(step: FormStep, values: FormValues): string {
 }
 
 /** How far the reading of this step's photo is; `null`: it was not read, so everything is typed. */
-export type ReadingPhase = 'reading' | 'read' | null;
+/** `waiting`: going up, or a quick answer on its way; only a reading that takes its time says «Leyendo…». */
+export type ReadingPhase = 'waiting' | 'reading' | 'read' | null;
 
 export function stepQuestion(step: FormStep, values: FormValues, phase: ReadingPhase): string {
-  if (step.look === 'voucher') return phase === 'reading' ? 'Leyendo el voucher…' : step.question;
+  if (step.look === 'voucher') return phase === 'reading' ? 'Leyendo el voucher…' : phase === 'waiting' ? 'Guardando el voucher…' : step.question;
   if (step.look === 'card') return phase === 'read' ? 'Revisa lo que leímos' : step.question;
   if (step.look !== 'gauge') return step.question;
   if (phase === 'reading') return 'Leyendo la wincha…';
@@ -121,8 +121,8 @@ export type SigningChoice = { value: string; label: string; state: 'picked' | 'o
  */
 export function signingChoices(field: ChoiceField, picked: unknown): SigningChoice[] {
   const open = field.options.filter((option) => !option.disabled);
-  const signed = (field.marks ?? []).filter((mark) => !open.some((option) => option.value === mark.value));
-  const last = new Map<string, SignedMark>(signed.map((mark) => [mark.value, mark]));
+  const signed = (field.signed ?? []).filter((mark) => !open.some((option) => option.value === mark.value));
+  const last = new Map(signed.map((mark) => [mark.value, mark]));
   const labelFor = (value: string) => chipLabelOf({ value, label: field.options.find((option) => option.value === value)?.label ?? `${value.charAt(0).toUpperCase()}${value.slice(1)}` });
   const choices: SigningChoice[] = [
     ...[...last.values()].map((mark): SigningChoice => ({ value: mark.value, label: labelFor(mark.value), state: 'signed', time: mark.time })),

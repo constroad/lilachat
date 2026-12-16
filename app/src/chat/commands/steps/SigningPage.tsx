@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Camera, Check, MapPin } from 'lucide-react-native';
-import { fieldText, filterChoiceOptions, geoPointOf, liveSelfieFieldOf, SEARCHABLE_FROM, signerFieldOf, signingChoices, signingPlaceLine, signingView, type FormField, type GeoPoint, type StepSession, type StepSessionState } from '@lilachat/shared';
+import { fieldText, filterChoiceOptions, geoPointOf, liveSelfieFieldOf, pickSigner, SEARCHABLE_FROM, signerFieldOf, signerLine, signingChoices, signingPlaceLine, signingView, type FormField, type GeoPoint, type StepSession, type StepSessionState } from '@lilachat/shared';
 import { Avatar } from '../../../ui/Avatar';
 import { useColores } from '../../../ui/tema';
 import { useCurrentLocation } from '../../location/useCurrentLocation';
@@ -40,7 +40,7 @@ function WhoPage(props: PageProps & { signer: ChoiceField }) {
       <Question>¿Quién firma?</Question>
       {signer.options.length >= SEARCHABLE_FROM ? <SearchBox value={query} placeholder="Busca tu nombre" onChange={setQuery} /> : null}
       <View testID="quien-firma" className="gap-3">
-        {shown.map((option) => <BigOption key={option.value} testID={`firmante-${option.value}`} title={option.label} lines={option.sub ? [option.sub] : []} lead={<Avatar nombre={option.label} tamano={AVATAR} />} disabled={option.disabled} onPress={() => props.session.type({ [signer.name]: option.value })} />)}
+        {shown.map((option) => <BigOption key={option.value} testID={`firmante-${option.value}`} title={option.label} lines={[signerLine(signer, option)].filter(Boolean)} lead={<Avatar nombre={option.label} tamano={AVATAR} />} disabled={option.disabled} onPress={() => pickSigner(props.session, option.value)} />)}
       </View>
       {shown.length ? null : <Hint>{query ? `Nadie se llama «${query}»` : 'No hay nadie en la lista.'}</Hint>}
     </StepPage>
@@ -54,13 +54,13 @@ function SignPage(props: PageProps) {
   const selfie = useRef<LiveSelfieHandle>(null);
   const [live, location] = useMemo(() => [liveSelfieFieldOf(session.fields)!, session.fields.find((field) => field.kind === 'location')!], [session.fields]);
   const signing = useLiveSigning({ live, locationName: location.name, selfie, upload: props.onUpload });
-  const { mark, person, rest, looking, busy, label, disabled, errors, cleared } = signingView(session, state, { waiting: props.waiting, phase: signing.phaseLabel });
+  const { mark, note, person, rest, looking, busy, label, disabled, errors, cleared } = signingView(session, state, { waiting: props.waiting, phase: signing.phaseLabel });
   const leavePerson = () => (cleared ? session.type(cleared) : props.onClose());
   const camera = <View className="items-center gap-2"><RoundSelfie ref={selfie} testID={`campo-${live.name}`} size={low ? SELFIE_LOW : SELFIE} /><ClockAndPlace onPlace={props.onPlace} /></View>;
   const marks = (
     <>
       {person ? <SignerRow name={person.label} disabled={busy} onChange={leavePerson} /> : null}
-      {props.note ? <View testID="aviso-de-la-firma" className="rounded-[26px] bg-surface px-[18px] py-4"><Text className="text-[17px] font-bold text-on-surface">{props.note}</Text></View> : null}
+      {props.note || note ? <View testID="aviso-de-la-firma" className="rounded-[26px] bg-surface px-[18px] py-4"><Text className="text-[17px] font-bold text-on-surface">{props.note || note}</Text></View> : null}
       {mark ? <Marks field={mark} value={state.values[mark.name]} looking={looking} disabled={busy} onPick={(value) => session.type({ [mark.name]: value })} /> : null}
     </>
   );

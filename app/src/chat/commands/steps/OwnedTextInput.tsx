@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type Ref } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
 import { ownedText, receivedText, typedText } from './ownedText';
 
@@ -10,7 +10,7 @@ const NO_INSET = { paddingHorizontal: 0 };
  * went to the start: correcting «112» to «400» left «00412» (E2E 16/12). What changes from outside (a reading, «+»,
  * a quick answer) mounts it again with the new text.
  */
-export function OwnedTextInput({ value, onChangeText, style, ...input }: Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & { value: string; onChangeText: (text: string) => void }) {
+export function OwnedTextInput({ value, onChangeText, style, inputRef, ...input }: Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & { inputRef?: Ref<TextInput>; value: string; onChangeText: (text: string) => void }) {
   const owned = useRef(ownedText(value));
   const turn = useRef(0);
   const received = receivedText(owned.current, value);
@@ -19,6 +19,7 @@ export function OwnedTextInput({ value, onChangeText, style, ...input }: Omit<Te
   return (
     <TextInput
       key={turn.current}
+      ref={inputRef}
       defaultValue={value}
       onChangeText={(text) => {
         owned.current = typedText(owned.current, text);

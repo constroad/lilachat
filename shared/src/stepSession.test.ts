@@ -20,7 +20,7 @@ function gate<T>() {
   return { promise, open };
 }
 
-describe('the photo of the dipstick', () => {
+describe('the photo of the tape', () => {
   const atPhoto = () => {
     const session = new StepSession(tank);
     answer(session, { tanqueId: ID(1) });
@@ -29,7 +29,7 @@ describe('the photo of the dipstick', () => {
   };
   it('is read and proposes the centimeters; the person confirms them', async () => {
     const session = atPhoto();
-    await session.addShot('fotos', shot(), uploaded(), async () => ({ kind: 'dipstick', levelCm: 112 }));
+    await session.addShot('fotos', shot(), uploaded(), async () => ({ kind: 'tape', levelCm: 112 }));
     expect(session.state).toMatchObject({ reading: 'read', values: { fotos: ['f1'], nivelCm: '112' } });
     expect(step(session)).toBe('fotos');
     session.confirm(session.current()!);
@@ -45,28 +45,28 @@ describe('the photo of the dipstick', () => {
   });
   it('whoever is in a hurry writes it, and the late reading does not touch it', async () => {
     const session = atPhoto();
-    const reading = gate<{ kind: 'dipstick'; levelCm: number }>();
+    const reading = gate<{ kind: 'tape'; levelCm: number }>();
     const adding = session.addShot('fotos', shot(), uploaded(), () => reading.promise);
     await vi.waitFor(() => expect(session.state.values.fotos).toEqual(['f1']));
-    expect(session.state.reading).toBe('reading');
-    session.skipReading();
+    expect(session.state.reading).toBe('waiting');
     session.type({ nivelCm: '90' });
-    reading.open({ kind: 'dipstick', levelCm: 112 });
+    expect(session.state.reading).toBeNull();
+    reading.open({ kind: 'tape', levelCm: 112 });
     await adding;
     expect(session.state.values.nivelCm).toBe('90');
   });
   it('a second photo is evidence: it does not change the number', async () => {
     const session = atPhoto();
-    await session.addShot('fotos', shot(), uploaded(), async () => ({ kind: 'dipstick', levelCm: 112 }));
+    await session.addShot('fotos', shot(), uploaded(), async () => ({ kind: 'tape', levelCm: 112 }));
     session.type({ nivelCm: '113' });
-    const read = vi.fn(async () => ({ kind: 'dipstick' as const, levelCm: 5 }));
+    const read = vi.fn(async () => ({ kind: 'tape' as const, levelCm: 5 }));
     await session.addShot('fotos', shot('file://b.jpg'), uploaded('f2'), read);
     expect(read).not.toHaveBeenCalled();
     expect(session.state.values).toMatchObject({ fotos: ['f1', 'f2'], nivelCm: '113' });
   });
   it('without the photo its number goes too', async () => {
     const session = atPhoto();
-    await session.addShot('fotos', shot(), uploaded(), async () => ({ kind: 'dipstick', levelCm: 112 }));
+    await session.addShot('fotos', shot(), uploaded(), async () => ({ kind: 'tape', levelCm: 112 }));
     session.removeShot('fotos', session.state.shots.fotos![0]!.key);
     expect(session.state.values.fotos).toBeUndefined();
     expect(session.state.values.nivelCm).toBeUndefined();

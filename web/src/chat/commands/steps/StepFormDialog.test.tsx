@@ -55,7 +55,7 @@ describe('medir tanque', () => {
     takePhoto('archivo-fotos');
   };
   it('from the tank to «Medida guardada», with the centimeters read from the photo', async () => {
-    const { submit, show } = open(tank, { read: { kind: 'dipstick', levelCm: 112 } });
+    const { submit, show } = open(tank, { read: { kind: 'tape', levelCm: 112 } });
     expect(question()).toBe('¿Qué tanque mediste?');
     toPhoto();
     await waitFor(() => expect(question()).toBe('¿La wincha marca 112 cm?'));
@@ -98,7 +98,7 @@ describe('medir tanque', () => {
   });
 
   it('the screen mounted again (the phone turned) finds everything', async () => {
-    const { view, draw } = open(tank, { read: { kind: 'dipstick', levelCm: 112 } });
+    const { view, draw } = open(tank, { read: { kind: 'tape', levelCm: 112 } });
     toPhoto();
     await waitFor(() => expect(question()).toBe('¿La wincha marca 112 cm?'));
     view.unmount();
@@ -252,10 +252,12 @@ describe('firmar asistencia', () => {
     await waitFor(() => expect(repeat).toHaveBeenCalled());
   });
 
-  it('with the state of the day: the next mark is ready and the signed ones show their hour', async () => {
-    open(signing({ 'x-refresh': true }), { refresh: (draft) => signing({ 'x-refresh': true, default: draft.empleadoId }, { enum: ['salida'], default: 'salida', 'x-marks': [{ value: 'ingreso', time: '06:55' }] }) });
+  it('with the state of the day: the line under each name, the next mark ready and the signed ones with their hour', () => {
+    const working = { marcas: { ingreso: '06:55' }, siguiente: 'salida', firmaRefrigerio: false, turnosCerradosHoy: 0, turnoAbierto: { desde: '06:55', fecha: '2026-12-16', deAyer: false } };
+    open(signing({ 'x-status': Object.fromEntries([1, 2, 3].map((n) => [ID(n), working])) }));
+    expect(screen.getAllByText('Entró a las 6:55').length).toBeGreaterThan(0);
     pick('Carlos Soto');
-    await waitFor(() => expect(screen.getByTestId('btn-enviar-formulario').textContent).toBe('Firmar salida'));
+    expect(screen.getByTestId('btn-enviar-formulario').textContent).toBe('Firmar salida');
     expect(screen.getByTestId('opcion-accion-ingreso').textContent).toBe('Ingreso6:55');
     expect((screen.getByTestId('opcion-accion-ingreso') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('campo-actividades')).toBeTruthy();

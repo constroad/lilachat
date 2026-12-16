@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Building2, FileText, HardHat, Loader2, Minus, Pencil, Plus } from 'lucide-react';
-import { centimetersStep, filterChoiceOptions, isBlankAnswer, newestFirst, optionDatesLine, SEARCHABLE_FROM, showsDates, type ChoiceOption, type FormField, type FormStep, type StepSession, type StepSessionState } from '@lilachat/shared';
+import { cardLabel, centimetersStep, filterChoiceOptions, isBlankAnswer, newestFirst, optionDatesLine, SEARCHABLE_FROM, showsDates, type ChoiceOption, type FormField, type FormStep, type StepSession, type StepSessionState } from '@lilachat/shared';
 import { BigPhoto, PhotosStep, SnapButton, useStepPhotos, VoucherStep, type StepPhotoDeps } from './PhotoStep';
 import { BigInput, BigOption, Hint, IconSquare, optionIcon, QuickAnswers, SearchBox, StepError, TankLevel, TextLink } from './stepPieces';
 
@@ -21,7 +21,7 @@ export function StepBody(props: BodyProps) {
   if (step.waiting || (step.arrivesLater && state.lists !== 'ready')) return <ListsComing failed={state.lists !== 'loading'} onRetry={props.onRetryLists} />;
   if (step.look === 'voucher') {
     const shot = state.shots[step.key]?.[0];
-    return <><VoucherStep field={photoOf(step)!} deps={props.deps} shot={shot} reading={state.reading === 'reading' || shot?.fileId === null} /><StepError text={state.errors[step.key]} /></>;
+    return <><VoucherStep field={photoOf(step)!} deps={props.deps} shot={shot} reading={state.reading === 'waiting' || state.reading === 'reading' || shot?.fileId === null} scanning={state.reading === 'reading'} /><StepError text={state.errors[step.key]} /></>;
   }
   if (step.look === 'card') return <CardStep {...props} />;
   if (step.look === 'target') return <TargetStep step={step} session={session} state={state} />;
@@ -101,19 +101,27 @@ function GaugeStep({ step, session, state, deps }: BodyProps) {
   const shots = state.shots[photo.name] ?? [];
   const reading = state.reading === 'reading';
   const error = <StepError text={state.errors[photo.name] ?? (level ? state.errors[level.name] : undefined)} />;
-  if (!shots.length) return <><SnapButton field={photo} photos={photos} />{error}{photos.inputs}</>;
   const value = level ? state.values[level.name] : undefined;
   const move = (delta: number) => level && session.type({ [level.name]: centimetersStep(value, delta, level) });
+  // Nothing was read: the number is what comes next, with the photo in sight.
+  const input = useRef<HTMLInputElement>(null);
+  const asked = useRef(false);
+  const blank = isBlankAnswer(value);
+  useEffect(() => {
+    if (asked.current && state.reading === null && blank) input.current?.focus();
+    asked.current = state.reading === 'waiting' || state.reading === 'reading';
+  }, [state.reading, blank]);
+  if (!shots.length) return <><SnapButton field={photo} photos={photos} />{error}{photos.inputs}</>;
   const round = 'grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full bg-surface';
   return (
     <>
       <BigPhoto uri={shots[0]!.uri} scanning={reading} label="Foto de la wincha" onRemove={() => session.removeShot(photo.name, shots[0]!.key)} />
-      {reading ? <TextLink testId="btn-escribir-yo" label="Escribirlo yo" onClick={() => session.skipReading()} /> : level ? (
+      {level ? (
         <>
           <div className="flex items-center justify-between gap-2 px-1 pt-1">
             <button type="button" data-testid="btn-menos" aria-label="Bajar un centímetro" onClick={() => move(-1)} className={round}><Minus size={32} /></button>
             <label className="flex min-w-0 items-baseline justify-center gap-1.5">
-              <input data-testid={`campo-${level.name}`} aria-label="Nivel en centímetros" onFocus={(event) => event.target.select()} inputMode="decimal" maxLength={6} value={String(value ?? '')} placeholder="0" onChange={(event) => session.type({ [level.name]: event.target.value || undefined })} onKeyDown={(event) => event.key === 'Enter' && session.confirm(step)} className="w-[150px] min-w-0 bg-transparent text-center text-[56px] font-extrabold tabular-nums tracking-[-0.04em] border-b-4 border-transparent outline-none placeholder:text-outline focus:border-primary" />
+              <input ref={input} data-testid={`campo-${level.name}`} aria-label="Nivel en centímetros" onFocus={(event) => event.target.select()} inputMode="decimal" maxLength={6} value={String(value ?? '')} placeholder="0" onChange={(event) => session.type({ [level.name]: event.target.value || undefined })} onKeyDown={(event) => event.key === 'Enter' && session.confirm(step)} className="w-[150px] min-w-0 bg-transparent text-center text-[56px] font-extrabold tabular-nums tracking-[-0.04em] border-b-4 border-transparent outline-none placeholder:text-outline focus:border-primary" />
               <span className="text-[22px] font-bold text-on-surface-variant">{level.unit ?? ''}</span>
             </label>
             <button type="button" data-testid="btn-mas" aria-label="Subir un centímetro" onClick={() => move(1)} className={round}><Plus size={32} /></button>
@@ -155,7 +163,7 @@ function CardStep({ step, session, state }: BodyProps) {
           const money = field.kind === 'number';
           return (
             <label key={field.name} className={`block min-h-[78px] px-[18px] py-3 ${index ? 'border-t border-outline/15' : ''}`}>
-              <span className={`block text-[15px] ${missed ? 'font-bold text-warning' : 'text-on-surface-variant'}`}>{missed ? `${label} · no se leyó` : label}</span>
+              <span className={`block text-[15px] ${missed ? 'font-bold text-warning' : 'text-on-surface-variant'}`}>{cardLabel(label, field.name, state)}</span>
               {field.kind === 'date' ? <StepDateInput field={field} value={value} onChange={(picked) => session.type({ [field.name]: picked })} /> : (
                 <span className={`flex items-center gap-2 ${money ? 'text-[25px] font-extrabold tracking-tight' : 'text-[19px] font-semibold'}`}>
                   {money ? <span>S/</span> : null}

@@ -7,7 +7,7 @@ import { answerStep, currentStep, goBack, openStep, openStepOfErrors, STEPS_STAR
 
 /** A photo or a file of the form; `fileId` is null while it goes up. */
 export type StepShot = { key: string; uri: string; mime: string; name?: string; fileId: string | null };
-export type PhotoProposal = { kind: 'voucher'; voucher: VoucherReading } | { kind: 'dipstick'; levelCm: number } | null;
+export type PhotoProposal = { kind: 'voucher'; voucher: VoucherReading } | { kind: 'tape'; levelCm: number } | null;
 type PhotoField = Extract<FormField, { kind: 'photo' }>;
 type UploadReply = { ok: true; fileId: string } | { ok: false; message: string };
 type Prepared = { values: FormValues } | { errors: Record<string, string> };
@@ -21,10 +21,16 @@ export type StepSessionState = StepState & {
   reading: ReadingPhase;
   /** The fields a reading left blank: «no se leyó». */
   missed: readonly string[];
+  /** The voucher read is not in soles. */
+  dollars: boolean;
+  /** How the day goes is believed until the app refuses a mark: the person may have signed somewhere else. */
+  trustsDay: boolean;
   /** The lists that depend on another answer. */
   lists: 'ready' | 'loading' | 'failed';
 };
 
+/** Uploading and a quick answer are not «Leyendo…». */
+export const READING_SHOWN_AFTER_MS = 1200;
 const SEND_FAILED = 'No se pudo enviar. Inténtalo de nuevo.';
 const omit = <T>(record: Readonly<Record<string, T>>, names: readonly string[]): Record<string, T> => Object.fromEntries(Object.entries(record).filter(([name]) => !names.includes(name)));
 
@@ -47,7 +53,7 @@ export class StepSession {
     this.fields = formFields(form);
     this.steps = this.stepsNow();
     this.offered = initialValues(this.fields, now());
-    this.state = { ...STEPS_START, values: { ...this.offered, ...values }, errors: {}, message: '', sending: false, shots: {}, reading: null, missed: [], lists: 'ready' };
+    this.state = { ...STEPS_START, values: { ...this.offered, ...values }, errors: {}, message: '', sending: false, shots: {}, reading: null, missed: [], dollars: false, trustsDay: true, lists: 'ready' };
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -77,12 +83,13 @@ export class StepSession {
     this.fields = formFields(form);
     this.steps = this.stepsNow();
     this.offered = initialValues(this.fields, this.now());
-    this.update({ values: { ...this.offered, ...keptAfterRefresh(this.fields, this.state.values, before) }, lists: 'ready' });
+    this.update({ values: { ...this.offered, ...keptAfterRefresh(this.fields, this.state.values, before) }, lists: 'ready', trustsDay: true });
   }
 
   /** What is typed: nothing moves until it is confirmed. */
   type(values: FormValues): void {
     const names = Object.keys(values);
+    this.stopReadingOf(names);
     this.update({ values: { ...this.state.values, ...values }, errors: omit(this.state.errors, names), missed: this.state.missed.filter((name) => !names.includes(name)), message: '' });
   }
 
@@ -142,8 +149,22 @@ export class StepSession {
     if (turn === this.readingTurn) this.propose(step, proposal);
   }
   private startReading(): number {
-    this.update({ reading: 'reading', missed: [] });
-    return (this.readingTurn += 1);
+    const turn = (this.readingTurn += 1);
+    this.update({ reading: 'waiting', missed: [], dollars: false });
+    // A reading that is off answers at once: nothing is announced for it.
+    setTimeout(() => {
+      if (turn === this.readingTurn && this.state.reading === 'waiting') this.update({ reading: 'reading' });
+    }, READING_SHOWN_AFTER_MS);
+    return turn;
+  }
+  /** What the person writes while the photo is read stays: the late reading no longer counts. */
+  private stopReadingOf(names: readonly string[]): void {
+    const { reading } = this.state;
+    if (reading !== 'waiting' && reading !== 'reading') return;
+    const step = this.steps.find((one) => one.look === 'gauge' && one.fields.some((field) => field.kind === 'number' && names.includes(field.name)));
+    if (!step) return;
+    this.readingTurn += 1;
+    this.state = { ...this.state, reading: null };
   }
   /** The photo that went up gets its id; the one that did not leaves and says why. `null`: there is nothing to read. */
   private settleShot(field: PhotoField, key: string, reply: UploadReply): string | null {
@@ -164,12 +185,12 @@ export class StepSession {
   private propose(step: FormStep, proposal: PhotoProposal): void {
     if (step.look === 'gauge') {
       const level = step.fields.find((field) => field.kind === 'number');
-      const read = proposal?.kind === 'dipstick' && level;
+      const read = proposal?.kind === 'tape' && level;
       return this.update({ reading: read ? 'read' : null, ...(read ? { values: { ...this.state.values, [level.name]: String(proposal.levelCm) } } : {}) });
     }
     const card = this.steps.find((one) => one.look === 'card');
     const filled = card && proposal?.kind === 'voucher' ? withReading(card, proposal.voucher) : null;
-    this.update({ reading: filled ? 'read' : null, missed: filled?.missed ?? [], ...(filled ? { values: { ...this.state.values, ...filled.values } } : {}) });
+    this.update({ reading: filled ? 'read' : null, missed: filled?.missed ?? [], dollars: filled !== null && proposal?.kind === 'voucher' && proposal.voucher.dollars === true, ...(filled ? { values: { ...this.state.values, ...filled.values } } : {}) });
     this.answer(step, Object.fromEntries(step.fields.map((field) => [field.name, this.state.values[field.name]])));
     // What was just read is looked at, even when it had been confirmed with another voucher.
     if (card && filled) this.open(card.key);
@@ -206,7 +227,7 @@ export class StepSession {
 
   /** What the app refused, here or later by the socket. */
   refuse(errors: Record<string, string>, message = ''): void {
-    this.update({ ...openStepOfErrors(this.steps, this.state, errors), errors: omit(errors, ['_']), message: errors._ ?? message });
+    this.update({ ...openStepOfErrors(this.steps, this.state, errors), errors: omit(errors, ['_']), message: errors._ ?? message, trustsDay: false });
   }
 
   async send(deps: { submit: (values: FormValues) => Promise<FormSubmitOutcome>; placeholders?: (values: FormValues) => FormValues; prepare?: (values: FormValues) => Promise<Prepared> }): Promise<boolean> {

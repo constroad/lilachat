@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Check, Loader2, MapPin } from 'lucide-react';
-import { filterChoiceOptions, geoPointOf, liveSelfieFieldOf, SEARCHABLE_FROM, signerFieldOf, signingChoices, signingPlaceLine, signingView, type FormField, type GeoPoint, type StepSession, type StepSessionState } from '@lilachat/shared';
+import { filterChoiceOptions, geoPointOf, liveSelfieFieldOf, pickSigner, SEARCHABLE_FROM, signerFieldOf, signerLine, signingChoices, signingPlaceLine, signingView, type FormField, type GeoPoint, type StepSession, type StepSessionState } from '@lilachat/shared';
 import { Avatar } from '../../../ui/Avatar';
 import type { LiveSelfieHandle } from '../LiveSelfie';
 import { useLiveSigning } from '../useLiveSigning';
@@ -35,7 +35,7 @@ function WhoPage(props: SigningProps & { signer: ChoiceField }) {
       <Question>¿Quién firma?</Question>
       {signer.options.length >= SEARCHABLE_FROM ? <SearchBox value={query} placeholder="Busca tu nombre" onChange={setQuery} /> : null}
       <div data-testid="quien-firma" className="flex flex-col gap-3">
-        {shown.map((option) => <BigOption key={option.value} testId={`firmante-${option.value}`} title={option.label} lines={option.sub ? [option.sub] : []} lead={<Avatar name={option.label} size={AVATAR} />} disabled={option.disabled} onClick={() => props.session.type({ [signer.name]: option.value })} />)}
+        {shown.map((option) => <BigOption key={option.value} testId={`firmante-${option.value}`} title={option.label} lines={[signerLine(signer, option)].filter(Boolean)} lead={<Avatar name={option.label} size={AVATAR} />} disabled={option.disabled} onClick={() => pickSigner(props.session, option.value)} />)}
       </div>
       {shown.length ? null : <Hint>{query ? `Nadie se llama «${query}»` : 'No hay nadie en la lista.'}</Hint>}
     </StepPage>
@@ -47,7 +47,7 @@ function SignPage(props: SigningProps) {
   const selfie = useRef<LiveSelfieHandle>(null);
   const [live, location] = useMemo(() => [liveSelfieFieldOf(session.fields)!, session.fields.find((field) => field.kind === 'location')!], [session.fields]);
   const signing = useLiveSigning({ live, locationName: location.name, selfie, upload: props.onUpload });
-  const { mark, person, rest, looking, busy, label, disabled, errors, cleared } = signingView(session, state, { waiting: props.waiting, phase: signing.phaseLabel });
+  const { mark, note, person, rest, looking, busy, label, disabled, errors, cleared } = signingView(session, state, { waiting: props.waiting, phase: signing.phaseLabel });
   const leavePerson = () => (cleared ? session.type(cleared) : props.onClose());
   const footer = (
     <div className="space-y-2">
@@ -64,7 +64,7 @@ function SignPage(props: SigningProps) {
           <button type="button" data-testid="cambiar-firmante" disabled={busy} onClick={leavePerson} className="min-h-[56px] shrink-0 px-3 text-[16px] font-bold text-primary">Cambiar</button>
         </div>
       ) : null}
-      {props.note ? <p data-testid="aviso-de-la-firma" className="rounded-[26px] bg-surface px-[18px] py-4 text-[17px] font-bold">{props.note}</p> : null}
+      {props.note || note ? <p data-testid="aviso-de-la-firma" className="rounded-[26px] bg-surface px-[18px] py-4 text-[17px] font-bold">{props.note || note}</p> : null}
       {mark ? <Marks field={mark} value={state.values[mark.name]} looking={looking} disabled={busy} onPick={(value) => session.type({ [mark.name]: value })} /> : null}
       <div className="flex flex-col items-center gap-2"><RoundSelfie ref={selfie} testId={`campo-${live.name}`} /><ClockAndPlace onPlace={props.onPlace} /></div>
       {rest.map((field) => <SigningField key={field.name} field={field} session={session} state={state} />)}

@@ -20,25 +20,21 @@ const photos = (title: string) => ({ type: 'array', items: { type: 'string', for
 const form = (key: string, title: string, properties: Values, required: string[], text?: string) => ({ response_type: 'form', ...(text ? { text } : {}), form: { id: key, title, submit_label: title, schema: { type: 'object', properties, required } }, shareable: false });
 
 const PEOPLE = ['Andrés Quispe', 'Beto Ramos', 'Carlos Soto', 'Diego Paredes', 'Elena Flores', 'Fredy Huamán', 'Gloria Mena', 'Hugo Salcedo', 'Iván Torres'];
-const DAY = ['Sin firmar hoy', 'Entró a las 7:02', 'Entró a las 6:55', 'Ayer no firmó su salida', 'Sin firmar hoy', 'Salió a las 17:30', 'Firma en el kiosco, con su PIN', 'Sin firmar hoy', 'Sin firmar hoy'];
-const KIOSK = 6;
-const NIGHT_SHIFT = 3;
+const day = (marcas: Values, siguiente: string, more: Values = {}) => ({ marcas, siguiente, firmaRefrigerio: !('refrigerio' in marcas), turnosCerradosHoy: 0, ...more });
+const since = (desde: string, deAyer = false) => ({ turnoAbierto: { desde, fecha: deAyer ? '2026-12-15' : '2026-12-16', deAyer } });
+/** As agentes sends it beside the options, from Inframaq's `estado_para_marcar`. The last one comes without it. */
+const STATUS = [day({}, 'ingreso'), day({ ingreso: '07:02' }, 'refrigerio', since('07:02')), day({ ingreso: '06:55', refrigerio: '12:30', retorno: '13:15' }, 'salida', since('06:55')), day({ ingreso: '19:00' }, 'salida', since('19:00', true)), day({}, 'ingreso'), day({ ingreso: '07:00', salida: '17:30' }, 'ingreso', { turnosCerradosHoy: 1 }), day({ ingreso: '07:10', refrigerio: '12:40' }, 'retorno', since('07:10')), day({}, 'ingreso')];
 const ACTIONS = { ingreso: 'Ingreso', refrigerio: 'Salida a refrigerio', retorno: 'Retorno de refrigerio', salida: 'Salida' };
-const MARKS: Record<number, { value: string; time: string }[]> = { 1: [{ value: 'ingreso', time: '07:02' }], 2: [{ value: 'ingreso', time: '06:55' }, { value: 'refrigerio', time: '12:30' }, { value: 'retorno', time: '13:15' }] };
 
-function attendance(values: Values) {
-  const who = PEOPLE.findIndex((_, index) => id(100 + index) === values.empleadoId);
-  const knows = mode === 'next';
-  const marks = MARKS[who] ?? [];
-  const next = who === NIGHT_SHIFT ? 'salida' : (Object.keys(ACTIONS)[marks.length] ?? 'ingreso');
-  const people = rows(100, PEOPLE).map((row, index) => (knows ? { ...row, description: DAY[index], ...(index === KIOSK ? { 'x-disabled': true } : {}) } : row));
+function attendance() {
+  const status = Object.fromEntries(STATUS.map((value, index) => [id(100 + index), value]));
   return form('registrar_asistencia', 'Marcar asistencia', {
-    empleadoId: { type: 'string', title: 'Tu nombre', oneOf: people, ...(knows ? { 'x-refresh': true } : {}), ...(who >= 0 ? { default: values.empleadoId } : {}) },
-    accion: { type: 'string', enum: knows && who >= 0 ? [next] : Object.keys(ACTIONS), 'x-labels': ACTIONS, title: 'Marca', ...(knows && who >= 0 ? { default: next, 'x-marks': marks } : {}) },
+    empleadoId: { type: 'string', title: 'Tu nombre', oneOf: rows(100, PEOPLE), ...(mode === 'next' ? { 'x-status': status } : {}) },
+    accion: { type: 'string', enum: Object.keys(ACTIONS), 'x-labels': ACTIONS, title: 'Marca' },
     ubicacion: { type: 'object', title: 'Ubicación', 'x-input': 'location' },
     foto: { type: 'string', format: 'uri', title: 'Foto', 'x-input': 'photo' },
     actividades: { type: 'string', maxLength: 300, title: 'Actividades', 'x-visible-if': { accion: ['salida'] } },
-  }, ['empleadoId', 'accion', 'ubicacion', 'foto'], knows && who === NIGHT_SHIFT ? 'Primero firma la salida de ayer: entraste a las 19:00.' : undefined);
+  }, ['empleadoId', 'accion', 'ubicacion', 'foto']);
 }
 
 const MATERIALS = [['Arena zarandeada', 'Piedra chancada 1/2"', 'Confitillo', 'Filler'], ['Arena chancada', 'Piedra chancada 3/4"']];
@@ -100,12 +96,12 @@ export function formsAnswer(type: string | undefined, data: EventData | undefine
   if (!mode || !data) return null;
   if (type === 'shortcut.invoked') return FORMS[data.shortcut ?? '']?.(data.values ?? {}) ?? null;
   if (type === 'photo.read.requested') {
-    if (mode === 'today') return data.kind === 'voucher' ? { amount: null, reason: 'unavailable' } : { level_cm: null, reason: 'unavailable' };
-    return data.kind === 'voucher' ? { amount: 4500, date: '2026-12-16', method: 'Transferencia', reference: null, reason: null } : { level_cm: 112, reason: null };
+    if (mode === 'today') return data.kind === 'voucher' ? { amount: null, currency: null, date: null, method: null, operation: null, reason: 'unavailable' } : { level_cm: null, reason: 'unavailable' };
+    return data.kind === 'voucher' ? { amount: 4500, currency: 'PEN', date: '2026-12-16', method: 'transferencia', operation: null, reason: null } : { level_cm: 112, reason: null };
   }
   if (type !== 'form.submitted' || !FORMS[data.form_id ?? '']) return null;
   if (Number(data.values?.nivelCm) > MAX_CM) return { errors: { nivelCm: `Pasa del alto del tanque: ${MAX_CM} cm.` } };
   return { response_type: 'ephemeral', text: 'Guardado en la prueba local.', shareable: false };
 }
 /** How long the product takes: long enough to see each wait. */
-export const formsDelayMs = (raw: string): number => (!mode ? 0 : raw.includes('photo.read.requested') ? 1800 : raw.includes('shortcut.invoked') ? 700 : 0);
+export const formsDelayMs = (raw: string): number => (!mode ? 0 : raw.includes('photo.read.requested') ? (mode === 'next' ? 2500 : 0) : raw.includes('shortcut.invoked') ? 700 : 0);

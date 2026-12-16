@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, Text, View, type TextInput } from 'react-native';
 import { Building2, FileText, HardHat, Minus, Pencil, Plus } from 'lucide-react-native';
-import { centimetersStep, filterChoiceOptions, isBlankAnswer, newestFirst, optionDatesLine, SEARCHABLE_FROM, showsDates, type ChoiceOption, type FormField, type FormStep, type StepSession, type StepSessionState } from '@lilachat/shared';
+import { cardLabel, centimetersStep, filterChoiceOptions, isBlankAnswer, newestFirst, optionDatesLine, SEARCHABLE_FROM, showsDates, type ChoiceOption, type FormField, type FormStep, type StepSession, type StepSessionState } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { BigPhoto, PhotosStep, SnapButton, useStepPhotos, VoucherStep, type StepPhotoDeps } from './PhotoStep';
 import { BigInput, BigOption, Hint, IconSquare, optionIcon, QuickAnswers, SearchBox, StepError, TankLevel, TextLink } from './stepPieces';
@@ -21,8 +21,8 @@ export function StepBody(props: BodyProps) {
   if (step.waiting || (step.arrivesLater && state.lists !== 'ready')) return <ListsComing failed={state.lists !== 'loading'} onRetry={props.onRetryLists} />;
   if (step.look === 'voucher') {
     const shot = state.shots[step.key]?.[0];
-    const busy = state.reading === 'reading' || shot?.fileId === null;
-    return <><VoucherStep field={photoOf(step)!} deps={props.deps} shot={shot} reading={busy} /><StepError text={state.errors[step.key]} /></>;
+    const busy = state.reading === 'waiting' || state.reading === 'reading' || shot?.fileId === null;
+    return <><VoucherStep field={photoOf(step)!} deps={props.deps} shot={shot} reading={busy} scanning={state.reading === 'reading'} /><StepError text={state.errors[step.key]} /></>;
   }
   if (step.look === 'card') return <CardStep {...props} />;
   if (step.look === 'target') return <TargetStep step={step} session={session} state={state} />;
@@ -104,19 +104,27 @@ function GaugeStep({ step, session, state, deps }: BodyProps) {
   const shots = state.shots[photo.name] ?? [];
   const reading = state.reading === 'reading';
   const error = <StepError text={state.errors[photo.name] ?? (level ? state.errors[level.name] : undefined) ?? photos.problem} />;
-  if (!shots.length) return <><SnapButton field={photo} photos={photos} />{error}{photos.camera}</>;
   const value = level ? state.values[level.name] : undefined;
   const move = (delta: number) => level && session.type({ [level.name]: centimetersStep(value, delta, level) });
+  // Nothing was read: the number is what comes next, with the photo in sight.
+  const input = useRef<TextInput>(null);
+  const asked = useRef(false);
+  const blank = isBlankAnswer(value);
+  useEffect(() => {
+    if (asked.current && state.reading === null && blank) input.current?.focus();
+    asked.current = state.reading === 'waiting' || state.reading === 'reading';
+  }, [state.reading, blank]);
+  if (!shots.length) return <><SnapButton field={photo} photos={photos} />{error}{photos.camera}</>;
   const round = 'h-[76px] w-[76px] items-center justify-center rounded-full bg-surface';
   return (
     <>
       <BigPhoto uri={shots[0]!.uri} scanning={reading} label="Foto de la wincha" onRemove={() => session.removeShot(photo.name, shots[0]!.key)} />
-      {reading ? <TextLink testID="btn-escribir-yo" label="Escribirlo yo" onPress={() => session.skipReading()} /> : level ? (
+      {level ? (
         <>
           <View className="flex-row items-center justify-between px-1 pt-1">
             <Pressable testID="btn-menos" accessibilityRole="button" accessibilityLabel="Bajar un centímetro" onPress={() => move(-1)} className={round}><Minus size={32} color={colors['on-surface']} /></Pressable>
             <View className="min-w-0 flex-1 flex-row items-center justify-center gap-1.5">
-              <OwnedTextInput testID={`campo-${level.name}`} accessibilityLabel="Nivel en centímetros" selectTextOnFocus value={String(value ?? '')} onChangeText={(text) => session.type({ [level.name]: text === '' ? undefined : text })} placeholder="0" placeholderTextColor={colors.outline} keyboardType="decimal-pad" maxLength={6} maxFontSizeMultiplier={1.2} className="min-w-[96px] text-center text-[56px] font-extrabold text-on-surface" style={{ fontVariant: ['tabular-nums'], padding: 0 }} />
+              <OwnedTextInput inputRef={input} testID={`campo-${level.name}`} accessibilityLabel="Nivel en centímetros" selectTextOnFocus value={String(value ?? '')} onChangeText={(text) => session.type({ [level.name]: text === '' ? undefined : text })} placeholder="0" placeholderTextColor={colors.outline} keyboardType="decimal-pad" maxLength={6} maxFontSizeMultiplier={1.2} className="min-w-[96px] text-center text-[56px] font-extrabold text-on-surface" style={{ fontVariant: ['tabular-nums'], padding: 0 }} />
               <Text maxFontSizeMultiplier={1.3} className="text-[22px] font-bold text-on-surface-variant">{level.unit ?? ''}</Text>
             </View>
             <Pressable testID="btn-mas" accessibilityRole="button" accessibilityLabel="Subir un centímetro" onPress={() => move(1)} className={round}><Plus size={32} color={colors['on-surface']} /></Pressable>
@@ -158,7 +166,7 @@ function CardStep({ step, session, state }: BodyProps) {
           const value = state.values[field.name];
           return (
             <View key={field.name} className={`min-h-[78px] justify-center px-[18px] py-2 ${index ? 'border-t border-outline/15' : ''}`}>
-              <Text className={`text-[15px] ${missed ? 'font-bold text-warning' : 'text-on-surface-variant'}`}>{missed ? `${label} · no se leyó` : label}</Text>
+              <Text className={`text-[15px] ${missed ? 'font-bold text-warning' : 'text-on-surface-variant'}`}>{cardLabel(label, field.name, state)}</Text>
               {field.kind === 'date' ? <StepDate field={field} value={value} plain onChange={(picked) => session.type({ [field.name]: picked })} /> : (
                 <View className="flex-row items-center gap-2">
                   {field.kind === 'number' ? <Text className="text-[25px] font-extrabold text-on-surface">S/</Text> : null}

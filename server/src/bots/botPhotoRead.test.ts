@@ -12,7 +12,7 @@ import { signSession } from '../sessions.js';
 import { BotAppModel, BotCommandRunModel, BotInstallationModel } from './botModels.js';
 import { configureFormFiles, FormFileModel } from './botForms.js';
 
-/** The photo of a voucher or a dipstick, read by agentes and confirmed by the person (José 16/12). */
+/** The photo of a voucher or a tape, read by agentes and confirmed by the person (José 16/12). */
 let mongo: MongoMemoryServer;
 let hook: Server;
 let hookUrl = '';
@@ -78,10 +78,10 @@ describe('reading the photo of a form', () => {
   it('a voucher goes to agentes as a signed file and comes back as a clean proposal', async () => {
     const commandId = await open(payment());
     const { fileId } = (await send(commandId).expect(201)).body;
-    reply = { status: 200, body: { amount: 4500, date: '2026-12-16', method: 'Yape', reference: null, secret: 'no' } };
+    reply = { status: 200, body: { amount: 4500, date: '2026-12-16', method: 'Yape', operation: null, secret: 'no' } };
     const answer = await read(commandId, fileId).expect(200);
     expect(answer.body).toEqual({ reading: { kind: 'voucher', voucher: { amount: 4500, date: '2026-12-16', method: 'Yape' } } });
-    expect(received[0]).toMatchObject({ type: 'photo.read.requested', data: { kind: 'voucher', command_id: commandId, file: { mime: 'image/jpeg' }, user: { name: 'Ana' } } });
+    expect(received[0]).toMatchObject({ type: 'photo.read.requested', data: { kind: 'voucher', file: { mime: 'image/jpeg' }, user: { id: String(ana) } } });
     const file = new URL(String((received[0]!.data.file as { url: string }).url));
     await request(app).get(file.pathname).expect(200);
   });
@@ -90,7 +90,7 @@ describe('reading the photo of a form', () => {
     const commandId = await open(tank);
     const { fileId } = (await send(commandId)).body;
     reply = { status: 200, body: { level_cm: 112, reason: null } };
-    expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'dipstick', levelCm: 112 } });
+    expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'tape', levelCm: 112 } });
     reply = { status: 200, body: { level_cm: 900 } };
     expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: null });
   });

@@ -95,18 +95,6 @@ describe('the marks of the day', () => {
   it('without the state of the day: the four, none decided for the person', () => {
     expect(signingChoices(action({}), undefined).map((one) => [one.label, one.state])).toEqual([['Ingreso', 'open'], ['Refrigerio', 'open'], ['Retorno', 'open'], ['Salida', 'open']]);
   });
-  it('signed ones show their hour and cannot be signed again; the next one is ready', () => {
-    const field = action({ enum: ['salida'], default: 'salida', 'x-marks': [{ value: 'ingreso', time: '06:55' }, { value: 'refrigerio', time: '12:30' }] });
-    expect(signingChoices(field, 'salida')).toEqual([
-      { value: 'ingreso', label: 'Ingreso', state: 'signed', time: '6:55' },
-      { value: 'refrigerio', label: 'Refrigerio', state: 'signed', time: '12:30' },
-      { value: 'salida', label: 'Salida', state: 'picked' },
-    ]);
-  });
-  it('a second shift can enter again: what is still allowed wins over what was signed', () => {
-    const field = action({ enum: ['ingreso'], 'x-marks': [{ value: 'ingreso', time: '06:55' }, { value: 'salida', time: '12:00' }] });
-    expect(signingChoices(field, 'ingreso')).toEqual([{ value: 'ingreso', label: 'Ingreso', state: 'picked' }, { value: 'salida', label: 'Salida', state: 'signed', time: '12:00' }]);
-  });
 });
 
 describe('lists of another owner', () => {

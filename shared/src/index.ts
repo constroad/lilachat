@@ -207,6 +207,7 @@ export * from './photoReadings.js';
 export * from './heldForms.js';
 export * from './stepSession.js';
 export * from './stepView.js';
+export * from './dayStatus.js';
 export * from './appAnswerSteps.js';
 export * from './appFormRows.js';
 export * from './appFormSplit.js';

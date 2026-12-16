@@ -118,12 +118,12 @@ export function BigPhoto(props: { uri: string | null; height?: number; scanning:
 }
 
 /** «Primero, el voucher»: the camera, a picture, and a PDF only when the app takes one. */
-export function VoucherStep({ field, deps, shot, reading }: { field: PhotoDefinition; deps: StepPhotoDeps; shot?: StepShot; reading: boolean }) {
+export function VoucherStep({ field, deps, shot, reading, scanning }: { field: PhotoDefinition; deps: StepPhotoDeps; shot?: StepShot; reading: boolean; /** Only a reading that takes its time is drawn. */ scanning: boolean }) {
   const photos = useStepPhotos(field, deps);
   if (reading) {
     return (
       <>
-        <BigPhoto uri={shot?.mime === PDF ? null : (shot?.uri ?? null)} height={300} scanning label="Voucher" />
+        <BigPhoto uri={shot?.mime === PDF ? null : (shot?.uri ?? null)} height={300} scanning={scanning} label="Voucher" />
         {shot?.fileId ? <TextLink testID="btn-escribir-yo" label="Escribirlo yo" onPress={() => deps.session.skipReading()} /> : null}
       </>
     );

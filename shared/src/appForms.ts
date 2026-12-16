@@ -3,7 +3,8 @@ import { splitErrorOf, splitFieldOf, type SplitHint } from './appFormSplit.js';
 import { isBlankAnswer, sectionOf, type FieldSection } from './appFormSections.js';
 import { sampleOf, withSampleRule } from './formSamples.js';
 import { textChipsOf } from './compactReportForms.js';
-import { marksOf, takesPdf, type SignedMark } from './formExtras.js';
+import { dayStatusesOf, type DayStatus } from './dayStatus.js';
+import { takesPdf } from './formExtras.js';
 import { submitsOf, type FormSubmit } from './appFormSubmits.js';
 import { normalizeFormDate, startingMoment, type DateMode } from './formDates.js';
 import { choiceOptions, previewToolOf, refusalOf, type ChoiceOption } from './appFormOptions.js';
@@ -63,7 +64,7 @@ export type FormSchemaProperty = {
   /** José 13/11 (design pla-02, the dump body's shape): the options as picture cards; 2 to 6 options, all with `x-thumb`. */
   'x-cards'?: boolean;
   /** What a file field takes besides a picture: `["image", "pdf"]`. */ 'x-accept'?: unknown;
-  /** The marks already signed in the day, `{ value, time, date }`. */ 'x-marks'?: unknown;
+  /** How the day of each person goes, by option (`dayStatus.ts`). */ 'x-status'?: unknown;
   /** A numbered sample (CTL-IMP's trays): one complete is enough (`formSamples.ts`). */ 'x-sample'?: number;
   /** A text picked from a few chips (the CTL-IMP's lane, design imp-01): it still saves the chip's text. */ 'x-chips'?: string[];
 };
@@ -74,7 +75,7 @@ export type AppForm = { id: string; title: string; submitLabel?: string; /** The
 
 type Base = { name: string; label: string; help?: string; required: boolean; /** `x-input: shift | weather | place-street | temperature | clock`: the phone fills it when empty. */ condition?: 'shift' | 'weather' | 'street' | 'temperature' | 'clock'; /** The app's `x-width`. */ width?: FieldWidth; /** Shown only when these fields have one of these answers. */ visibleIf?: Record<string, string[]>; /** The schema's `default`, the field's starting value. */ initial?: string | number | true; /** `x-refresh`: changing it asks the app for the form again. */ refresh?: true; /** Other fields show by its answer: the form's step, alone in its row (José 13/11). */ step?: true; /** `x-section`: the header it sits under, folded or not (agentes 13/11). */ section?: FieldSection; /** `x-sample`: its sample's index (`formSamples.ts`). */ sample?: number };
 export type FormField =
-  | (Base & { kind: 'choice'; options: ChoiceOption[]; segmented: boolean; /** A few short options in two columns (José 12/11: two controls per line, not a list to open). */ columns?: 2; /** A long list (the company's people, agentes 24/10): a field that opens a sheet with a search. */ searchable: boolean; /** `x-avatar: initials`: each option with its initials. */ initials?: true; /** `x-cards`: picture cards picked with one tap; the picked one's first photo shows big below. */ cards?: true; /** `x-marks`: what is already signed today. */ marks?: SignedMark[] })
+  | (Base & { kind: 'choice'; options: ChoiceOption[]; segmented: boolean; /** A few short options in two columns (José 12/11: two controls per line, not a list to open). */ columns?: 2; /** A long list (the company's people, agentes 24/10): a field that opens a sheet with a search. */ searchable: boolean; /** `x-avatar: initials`: each option with its initials. */ initials?: true; /** `x-cards`: picture cards picked with one tap; the picked one's first photo shows big below. */ cards?: true; /** `x-status`: the day of each person of a signing. */ status?: Record<string, DayStatus>; /** The marks of the person picked, with their hour. */ signed?: { value: string; time: string }[] })
   | (Base & { kind: 'text'; multiline: boolean; maxLength?: number; /** A one-time code of this many digits (connecting an account). */ digits?: number; /** `x-input: pin`: digits typed hidden, never prefilled nor kept (Portal's employee PIN). */ secret?: true; /** `x-input: place`: a text with the button that writes where the device is. */ place?: true; /** `x-input: work-street`: a street of the service's work map, picked (Portal's CON-CAP, 12/11). */ street?: true; /** `x-input: work-station`: the station on that street, computed from the reading and editable. */ station?: true; /** `x-keyboard: email` (a list with commas too) or `format: email`: one line with the email keyboard (Portal 17/11). */ email?: true; /** `x-chips`: picked from these, the text being the chip's. */ chips?: string[] })
   | (Base & { kind: 'number'; unit?: string; min?: number; max?: number; /** The limit itself is out: «Mayor que 0». */ minExclusive?: true; maxExclusive?: true; integer: boolean; /** `x-input: gps`: written by the device's reading, never typed (Portal's CON-CAP point). */ gps?: GpsRole })
   | (Base & { kind: 'date'; /** `format: date | time | date-time`: a picker for the day, the hour or both (José, 24/10). */ mode: DateMode })
@@ -296,7 +297,7 @@ const drawsCards = (property: FormSchemaProperty, options: readonly ChoiceOption
 function choiceField(base: Base, property: FormSchemaProperty, options: ChoiceOption[]): FormField {
   const initial = options.some((option) => option.value === String(property.default)) ? { initial: String(property.default) } : {};
   const initials = property['x-avatar'] === 'initials' ? { initials: true as const } : {};
-  return { ...base, ...initial, kind: 'choice', options, ...choiceLayout(options), ...initials, ...(drawsCards(property, options) ? { cards: true as const } : {}), ...marksOf(property['x-marks']) };
+  return { ...base, ...initial, kind: 'choice', options, ...choiceLayout(options), ...initials, ...(drawsCards(property, options) ? { cards: true as const } : {}), ...dayStatusesOf(property['x-status']) };
 }
 
 /** How a choice is drawn: side by side while it fits, a dropdown for records, long labels and long lists, else a list of rows. */

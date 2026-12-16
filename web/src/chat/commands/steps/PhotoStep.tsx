@@ -80,9 +80,9 @@ export function BigPhoto(props: { uri: string | null; tall?: boolean; scanning: 
 }
 
 /** «Primero, el voucher»: the camera, a picture, and a PDF only when the app takes one. */
-export function VoucherStep({ field, deps, shot, reading }: { field: PhotoDefinition; deps: StepPhotoDeps; shot?: StepShot; reading: boolean }) {
+export function VoucherStep({ field, deps, shot, reading, scanning }: { field: PhotoDefinition; deps: StepPhotoDeps; shot?: StepShot; reading: boolean; /** Only a reading that takes its time is drawn. */ scanning: boolean }) {
   const photos = useStepPhotos(field, deps);
-  if (reading) return <><BigPhoto uri={shot?.mime === PDF ? null : (shot?.uri ?? null)} tall scanning label="Voucher" />{shot?.fileId ? <TextLink testId="btn-escribir-yo" label="Escribirlo yo" onClick={() => deps.session.skipReading()} /> : null}</>;
+  if (reading) return <><BigPhoto uri={shot?.mime === PDF ? null : (shot?.uri ?? null)} tall scanning={scanning} label="Voucher" />{shot?.fileId ? <TextLink testId="btn-escribir-yo" label="Escribirlo yo" onClick={() => deps.session.skipReading()} /> : null}</>;
   return (
     <>
       <BigOption testId={`campo-${field.name}`} title="Tomar foto" lines={['Con la cámara']} lead={<IconSquare icon={Camera} />} onClick={photos.shoot} />

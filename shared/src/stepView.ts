@@ -2,6 +2,7 @@ import { liveSelfieFieldOf, visibleFields, type FormField } from './appForms.js'
 import { isBlankAnswer } from './appFormSections.js';
 import { chipLabelOf, signerFieldOf } from './signingForm.js';
 import type { ChoiceOption } from './appFormOptions.js';
+import { dayLine, openShiftNote, dayStatusFor, withDayStatus } from './dayStatus.js';
 import { formKeyOf, type EphemeralAnswer } from './botCommands.js';
 import { createHold } from './heldForms.js';
 import { answerText } from './stepAnswers.js';
@@ -40,7 +41,22 @@ function continueLabel(step: FormStep, state: StepSessionState): string {
   return level ? `Sí, ${level}` : 'Continuar';
 }
 
-export type SigningView = { live: FormField; location: FormField; mark?: ChoiceField; person?: ChoiceOption; /** What else the app asks: the activities, a PIN. */ rest: FormField[]; /** The state of the day is on its way: nothing is offered that could be refused. */ looking: boolean; busy: boolean; label: string; disabled: boolean; errors: string[]; /** The values that give the place to another person. */ cleared: Record<string, unknown> | null };
+export type SigningView = { live: FormField; location: FormField; mark?: ChoiceField; /** A shift open since yesterday, told before signing. */ note: string; person?: ChoiceOption; /** What else the app asks: the activities, a PIN. */ rest: FormField[]; /** The state of the day is on its way: nothing is offered that could be refused. */ looking: boolean; busy: boolean; label: string; disabled: boolean; errors: string[]; /** The values that give the place to another person. */ cleared: Record<string, unknown> | null };
+
+const markFieldOf = (fields: readonly FormField[], signer: ChoiceField | null): ChoiceField | undefined =>
+  fields.find((field): field is ChoiceField => field.kind === 'choice' && field.name !== signer?.name);
+
+/** A name picked: what they sign next comes picked too, when the app says how their day goes. */
+export function pickSigner(session: StepSession, person: string): void {
+  const signer = signerFieldOf(session.fields);
+  if (!signer) return;
+  const mark = markFieldOf(session.fields, signer);
+  const next = mark && withDayStatus(mark, dayStatusFor(signer, person)).initial;
+  session.type({ [signer.name]: person, ...(mark && next !== undefined ? { [mark.name]: next } : {}) });
+}
+
+/** What goes under a name in the list: the app's own line, or how their day goes. */
+export const signerLine = (signer: ChoiceField, option: ChoiceOption): string => option.sub ?? dayLine(dayStatusFor(signer, option.value));
 
 /** The page of a signing: who, which mark, and what its one button says. */
 export function signingView(session: StepSession, state: StepSessionState, on: { waiting: boolean; phase: string }): SigningView {
@@ -48,20 +64,23 @@ export function signingView(session: StepSession, state: StepSessionState, on: {
   const signer = signerFieldOf(fields);
   const live = liveSelfieFieldOf(fields)!;
   const location = fields.find((field) => field.kind === 'location')!;
-  const mark = fields.find((field): field is ChoiceField => field.kind === 'choice' && field.name !== signer?.name);
+  const own = markFieldOf(fields, signer);
+  const status = signer && state.trustsDay ? dayStatusFor(signer, state.values[signer.name]) : undefined;
+  const mark = own && withDayStatus(own, status);
   const picked = mark?.options.find((option) => option.value === state.values[mark.name]);
-  const placed = new Set<FormField | null | undefined>([signer, mark, live, location]);
+  const placed = new Set<FormField | null | undefined>([signer, own, live, location]);
   const looking = state.lists === 'loading';
   const busy = state.sending || on.waiting;
   const refused = [live, location, mark, signer].map((field) => field && state.errors[field.name]);
   return {
     live, location, mark, looking, busy,
+    note: openShiftNote(status),
     person: signer?.options.find((option) => option.value === state.values[signer.name]),
     rest: visibleFields([...fields], state.values).filter((field) => !placed.has(field)),
     label: busy ? (on.waiting ? 'Enviando…' : on.phase) : signLabel(mark, picked),
     disabled: looking || (mark !== undefined && !picked),
     errors: [...refused, state.message].filter((error): error is string => Boolean(error)),
-    cleared: signer ? { [signer.name]: undefined, ...(mark ? { [mark.name]: mark.initial } : {}) } : null,
+    cleared: signer ? { [signer.name]: undefined, ...(mark ? { [mark.name]: own?.initial } : {}) } : null,
   };
 }
 

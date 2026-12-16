@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Bell, ChevronDown, ChevronRight, Plus } from 'lucide-react';
-import { debtDayLabel, debtMoney, debtSummary, debtTotals, suscribirTarjeta, type Debt, type DebtDirection } from '@lilachat/shared';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { debtDueLine, debtMoney, debtSummary, debtTotals, suscribirTarjeta, type Debt, type DebtDirection } from '@lilachat/shared';
+import { Avatar } from '../../ui/Avatar';
+import { Cta, FillSegments, type Choice } from '../../ui/form/FormActions';
+import { FormCard, FormRow } from '../../ui/form/FormCard';
 import { todayKey } from './debtFormat';
-import { CARD, DebtAvatar, DebtProgress, KICKER, PRIMARY_BUTTON, TwoWay } from './DebtParts';
+import { DebtProgress } from './DebtParts';
 import { fetchDebts } from './debtsApi';
 
 type ListState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; debts: readonly Debt[] };
 
-const DIRECTIONS = [{ value: 'owe', label: 'Debo' }, { value: 'owed', label: 'Me deben' }] as const;
+const DIRECTIONS: readonly Choice<DebtDirection>[] = [{ key: 'owe', label: 'Debo', testId: 'deudas-owe' }, { key: 'owed', label: 'Me deben', testId: 'deudas-owed' }];
+const AVATAR = 48;
 const countLabel = (count: number) => (count === 1 ? '1 deuda' : `${count} deudas`);
 
 /** My debts, live: a payment made anywhere reads them again, and what was on screen stays until the new ones arrive. */
@@ -33,133 +37,117 @@ function useDebtsList(jwt: string, version: string) {
 /** «Debo en total», a figure by currency: soles and dollars are never added up. */
 function Totals({ debts, direction }: { debts: readonly Debt[]; direction: DebtDirection }) {
   const totals = debtTotals(debts, direction, todayKey());
-  if (totals.length === 0) return null;
+  const owe = direction === 'owe';
+  if (totals.length === 0) return <p data-testid="deudas-lado-vacio" className="rounded-[26px] bg-surface px-5 py-6 text-base text-on-surface-variant">{owe ? 'No debes nada.' : 'Nadie te debe.'}</p>;
   return (
-    <section data-testid="total-deudas" className="px-1">
-      <h3 className={KICKER}>{direction === 'owe' ? 'Debo en total' : 'Me deben en total'}</h3>
-      {totals.map((total) => (
-        <div key={total.currency} className="mt-1">
-          <p className="text-[32px] font-extrabold leading-[38px] tabular-nums tracking-tight">{debtMoney(total.leftCents, total.currency)}</p>
-          <p className="text-[14px] text-on-surface-variant">{countLabel(total.count)}</p>
+    <section data-testid="total-deudas" className="rounded-[26px] bg-surface px-5 py-[18px] text-on-surface-variant">
+      <h3 className="text-base">{owe ? 'Debo en total' : 'Me deben en total'}</h3>
+      {totals.map((total, index) => (
+        <div key={total.currency} className={index ? 'mt-3' : ''}>
+          <p className="break-words text-4xl font-extrabold leading-[42px] tabular-nums tracking-[-0.03em] text-on-surface">{debtMoney(total.leftCents, total.currency)}</p>
+          <p className="text-sm">{countLabel(total.count)}</p>
         </div>
       ))}
     </section>
   );
 }
 
-function DebtCard({ debt, onOpen }: { debt: Debt; onOpen: () => void }) {
+/** Someone's debt: what is left of it, how much is paid and what comes next. */
+function PersonRow({ debt, onOpen }: { debt: Debt; onOpen: () => void }) {
   const summary = debtSummary(debt, todayKey());
   const due = summary.nextDue;
-  const day = due ? debtDayLabel(due.day, todayKey()) : '';
   return (
-    <button type="button" data-testid={`deuda-${debt.id}`} onClick={onOpen} className={`${CARD} flex w-full flex-col gap-3 p-4 text-left shadow-sm hover:border-primary/40`}>
-      <span className="flex w-full items-center gap-3">
-        <DebtAvatar person={debt.person} />
-        <span className="min-w-0 flex-1 truncate text-[16px] font-bold">{debt.person}</span>
-        <span className="shrink-0 text-right tabular-nums">
-          <span className="block text-[18px] font-extrabold leading-6">{debtMoney(summary.leftCents, debt.currency)}</span>
-          <span className="block text-[12px] text-on-surface-variant">de {debtMoney(summary.lentCents, debt.currency)}</span>
+    <button type="button" data-testid={`deuda-${debt.id}`} onClick={onOpen} className="flex w-full gap-3 px-4 py-3.5 text-left hover:bg-background/60">
+      <Avatar name={debt.person} size={AVATAR} />
+      <span className="min-w-0 flex-1">
+        <span className="flex min-h-[48px] items-center gap-3">
+          <span className="min-w-0 flex-1 truncate text-base font-semibold">{debt.person}</span>
+          <span className="shrink-0 text-right tabular-nums">
+            <span className="block text-base font-extrabold">{debtMoney(summary.leftCents, debt.currency)}</span>
+            <span className="block text-[13px] text-on-surface-variant">de {debtMoney(summary.lentCents, debt.currency)}</span>
+          </span>
         </span>
+        <span className="mt-2 block"><DebtProgress percent={summary.percent} slim /></span>
+        {due ? <span className={`mt-1.5 block text-[13px] leading-[18px] tabular-nums ${due.overdue ? 'font-bold text-error' : 'text-on-surface-variant'}`}>{debtDueLine(due, debt.currency, todayKey())}</span> : null}
       </span>
-      <DebtProgress percent={summary.percent} slim />
-      {due?.overdue ? (
-        <span className="self-start rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1 text-[12px] font-bold uppercase tracking-wide text-warning">Venció el {day}</span>
-      ) : due ? (
-        <span className="flex items-center gap-2 text-[12px] tabular-nums text-on-surface-variant"><Bell size={16} className="shrink-0" /> Próximo pago: {day} · {debtMoney(due.cents, debt.currency)}</span>
-      ) : null}
     </button>
   );
 }
 
-function SettledRow({ debts, onOpen }: { debts: readonly Debt[]; onOpen: (debt: Debt) => void }) {
+function SettledCard({ debts, onOpen }: { debts: readonly Debt[]; onOpen: (debt: Debt) => void }) {
   const [unfolded, setUnfolded] = useState(false);
   if (debts.length === 0) return null;
-  const Arrow = unfolded ? ChevronDown : ChevronRight;
+  const Arrow = unfolded ? ChevronUp : ChevronDown;
   return (
-    <div className={`${CARD} overflow-hidden shadow-sm`}>
-      <button type="button" data-testid="btn-pagadas" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)} className="flex min-h-[48px] w-full items-center px-4 text-left text-[14px] font-semibold hover:bg-background">
-        <span className="flex-1">Pagadas · {debts.length}</span>
-        <Arrow size={20} className="text-on-surface-variant" />
-      </button>
-      {unfolded ? debts.map((debt) => (
-        <button key={debt.id} type="button" data-testid={`deuda-${debt.id}`} onClick={() => onOpen(debt)} className="flex min-h-[52px] w-full items-center gap-3 border-t border-outline/20 px-4 text-left text-[14px] hover:bg-background">
-          <span className="min-w-0 flex-1 truncate">{debt.person}</span>
-          <span className="shrink-0 tabular-nums text-on-surface-variant">{debtMoney(debtSummary(debt, todayKey()).lentCents, debt.currency)}</span>
-        </button>
-      )) : null}
-    </div>
+    <FormCard>
+      <FormRow flush testId="btn-pagadas" title="Pagadas" value={debts.length} valueTone="muted" right={<Arrow size={20} className="shrink-0 text-on-surface-variant" />} expanded={unfolded} onClick={() => setUnfolded(!unfolded)} />
+      {unfolded ? debts.map((debt) => <FormRow key={debt.id} flush testId={`deuda-${debt.id}`} title={debt.person} detail="Deuda pagada" value={debtMoney(debtSummary(debt, todayKey()).lentCents, debt.currency)} valueTone="muted" onClick={() => onOpen(debt)} />) : null}
+    </FormCard>
   );
 }
 
 const isSettled = (debt: Debt) => debtSummary(debt, todayKey()).settled;
 
-function DebtsList({ debts, onOpen }: { debts: readonly Debt[]; onOpen: (debt: Debt) => void }) {
+function DebtsList({ debts, onNew, onOpen }: { debts: readonly Debt[]; onNew: () => void; onOpen: (debt: Debt) => void }) {
   // Whoever only lends starts on «Me deben».
   const [direction, setDirection] = useState<DebtDirection>(() => (debts.some((debt) => debt.direction === 'owe') ? 'owe' : 'owed'));
   const mine = debts.filter((debt) => debt.direction === direction);
-  const open = mine.filter((debt) => !isSettled(debt));
   return (
-    <div className="flex flex-col gap-4">
-      <TwoWay label="Tipo de deuda" testId="deudas" value={direction} options={DIRECTIONS} onChange={setDirection} />
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1"><FillSegments choices={DIRECTIONS} value={direction} onChange={setDirection} /></div>
+        <button type="button" data-testid="btn-nueva-deuda-panel" aria-label="Nueva deuda" title="Nueva deuda" onClick={onNew} className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-on-surface text-surface hover:opacity-90"><Plus size={24} /></button>
+      </div>
       <Totals debts={mine} direction={direction} />
-      {open.map((debt) => <DebtCard key={debt.id} debt={debt} onOpen={() => onOpen(debt)} />)}
-      {open.length === 0 ? <p data-testid="deudas-lado-vacio" className="py-6 text-center text-[14px] text-on-surface-variant">{direction === 'owe' ? 'No debes nada.' : 'Nadie te debe.'}</p> : null}
-      <SettledRow debts={mine.filter(isSettled)} onOpen={onOpen} />
+      <div className="overflow-hidden rounded-[26px] bg-surface empty:hidden">
+        {mine.filter((debt) => !isSettled(debt)).map((debt, index) => (
+          <Fragment key={debt.id}>
+            {index ? <span aria-hidden className="ml-[76px] mr-4 block h-px bg-outline/15" /> : null}
+            <PersonRow debt={debt} onOpen={() => onOpen(debt)} />
+          </Fragment>
+        ))}
+      </div>
+      <SettledCard debts={mine.filter(isSettled)} onOpen={onOpen} />
     </div>
   );
 }
 
 function ListSkeleton() {
   return (
-    <div data-testid="deudas-cargando" className="flex animate-pulse flex-col gap-4">
-      <div className="h-[54px] rounded-card bg-background" />
-      <div className="h-[76px] w-1/2 rounded-card bg-background" />
-      <div className="h-[118px] rounded-card bg-background" />
-      <div className="h-[118px] rounded-card bg-background" />
+    <div data-testid="deudas-cargando" className="flex animate-pulse flex-col gap-3 motion-reduce:animate-none">
+      <div className="h-[52px] rounded-3xl bg-surface" />
+      <div className="h-[120px] rounded-[26px] bg-surface" />
+      <div className="h-[232px] rounded-[26px] bg-surface" />
     </div>
   );
 }
 
-const WIDE_PRIMARY = 'mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-card bg-primary px-5 text-[14px] font-semibold text-on-primary';
-
-function DebtsBody({ state, load, onNew, onOpenChat }: { state: ListState; load: () => Promise<void>; onNew: () => void; onOpenChat: (chatId: string) => void }) {
-  if (state.status === 'loading') return <ListSkeleton />;
-  if (state.status === 'error') {
-    return (
-      <div role="alert" data-testid="deudas-con-fallo" className="py-8 text-center">
-        <p className="text-[14px] text-on-surface-variant">{state.message}</p>
-        <button type="button" data-testid="btn-reintentar-deudas" onClick={() => void load()} className={WIDE_PRIMARY}>Reintentar</button>
-      </div>
-    );
-  }
-  if (state.debts.length === 0) {
-    return (
-      <div data-testid="deudas-vacio" className="py-8 text-center">
-        <p className="text-[14px] text-on-surface-variant">Todavía no tienes deudas anotadas.</p>
-        <button type="button" data-testid="btn-nueva-deuda-vacio" onClick={onNew} className={WIDE_PRIMARY}><Plus size={18} /> Nueva deuda</button>
-      </div>
-    );
-  }
-  return <DebtsList debts={state.debts} onOpen={(debt) => onOpenChat(debt.chatId)} />;
-}
-
-const hasDebts = (state: ListState) => state.status === 'ready' && state.debts.length > 0;
-
 /**
- * «Deudas» (design du-01): what I owe and what they owe me, in the chat list
- * under its chip (José 10/12: the menu that hid it «no fue nada intuitivo»).
- * `version` changes when a debt appears or goes away; payments arrive live.
+ * «Deudas» (prototype `dlista`): what I owe and what they owe me, in the chat
+ * list under its chip (José 10/12: the menu that hid it «no fue nada
+ * intuitivo»). `version` changes when a debt appears or goes away; payments
+ * arrive live.
  */
 export function DebtsPanel({ jwt, version, onNew, onOpenChat }: { jwt: string; version: string; onNew: () => void; onOpenChat: (chatId: string) => void }) {
   const { state, load } = useDebtsList(jwt, version);
   return (
     <section data-testid="panel-deudas" aria-label="Deudas" className="px-3 pb-6 pt-2">
-      {hasDebts(state) ? (
-        <button type="button" data-testid="btn-nueva-deuda-panel" onClick={onNew} className={`${PRIMARY_BUTTON} mb-4 gap-2`}>
-          <Plus size={18} /> Nueva deuda
-        </button>
-      ) : null}
-      <DebtsBody state={state} load={load} onNew={onNew} onOpenChat={onOpenChat} />
+      {state.status === 'loading' ? <ListSkeleton /> : state.status === 'error' ? (
+        <Message testId="deudas-con-fallo" alert text={state.message}><Cta testId="btn-reintentar-deudas" onClick={() => void load()}>Reintentar</Cta></Message>
+      ) : state.debts.length === 0 ? (
+        <Message testId="deudas-vacio" text="Todavía no tienes deudas anotadas."><Cta testId="btn-nueva-deuda-vacio" Icon={Plus} onClick={onNew}>Nueva deuda</Cta></Message>
+      ) : (
+        <DebtsList debts={state.debts} onNew={onNew} onOpen={(debt) => onOpenChat(debt.chatId)} />
+      )}
     </section>
+  );
+}
+
+function Message(props: { testId: string; alert?: boolean; text: string; children: ReactNode }) {
+  return (
+    <div role={props.alert ? 'alert' : undefined} data-testid={props.testId} className="mx-auto flex max-w-[220px] flex-col gap-5 py-10 text-center">
+      <p className="text-[15px] leading-6 text-on-surface-variant">{props.text}</p>
+      {props.children}
+    </div>
   );
 }

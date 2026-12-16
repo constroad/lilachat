@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkDebtMovement, checkDebtPlan, checkDebtRemoval, debtChatName, debtDayLabel, debtFirstDue, debtPersonName, debtMoney, debtMovementText, debtReminderTitle, debtRingAt, debtStatement, debtSummary, debtTimeline, debtTotals, isDebtDay, parseDebtMoney, type Debt, type DebtMovement } from './debts.js';
+import { checkDebtMovement, checkDebtPlan, checkDebtRemoval, debtAfterLine, debtChatName, debtDayChoice, debtDayLabel, debtDueLine, debtFirstDue, debtFormSubtitle, debtLongDay, debtPersonName, debtPlanLine, debtMoney, debtMovementText, debtReminderHint, debtReminderTitle, debtRingAt, debtStatement, debtSummary, debtTimeline, debtTotals, isDebtDay, parseDebtMoney, type Debt, type DebtMovement } from './debts.js';
 
 const TODAY = '2026-12-10';
 const loan = (cents: number, day = '2026-09-15', id = 'l1'): DebtMovement => ({ id, kind: 'loan', cents, day });
@@ -195,6 +195,37 @@ describe('texts', () => {
   it('shows the year only when it is another one', () => {
     expect(debtDayLabel('2026-12-05', TODAY)).toBe('5 dic');
     expect(debtDayLabel('2027-01-15', TODAY)).toBe('15 ene 2027');
+  });
+
+  it('a form and the list say the day in words', () => {
+    expect([debtLongDay('2026-12-05', TODAY), debtLongDay('2027-01-15', TODAY)]).toEqual(['5 de diciembre', '15 de enero de 2027']);
+    expect([debtDayChoice(TODAY, TODAY), debtDayChoice('2026-11-15', TODAY), debtDayChoice('', TODAY)]).toEqual(['Hoy', '15 de noviembre', 'Elige la fecha']);
+    expect(debtDueLine({ day: '2026-12-30', cents: 350_00, overdue: false }, 'PEN', TODAY)).toBe('Próximo pago: 30 de diciembre, S/ 350.00');
+    expect(debtDueLine({ day: '2026-12-05', cents: 350_00, overdue: true }, 'PEN', TODAY)).toBe('Venció el 5 de diciembre');
+  });
+
+  it('a plan says how many instalments and when it ends, or what is missing', () => {
+    const plan = { monthlyCents: 600_00, dueDay: 15 };
+    const lent = [loan(6000_00)];
+    expect(debtPlanLine(lent, plan, TODAY)).toBe('10 cuotas. Termina el 15 de julio de 2027.');
+    expect(debtPlanLine([...lent, payment(600_00, TODAY)], plan, TODAY)).toBe('10 cuotas. Termina el 15 de julio de 2027.');
+    expect(debtPlanLine(lent, { ...plan, monthlyCents: 6000_00 }, TODAY)).toBe('1 cuota. Termina el 15 de octubre.');
+    expect(debtPlanLine([], { ...plan, monthlyCents: 0 }, TODAY)).toBe('Escribe el monto y la cuota para ver cuándo termina.');
+    expect(debtPlanLine(lent, { ...plan, monthlyCents: 0 }, TODAY)).toBe('Escribe la cuota para ver cuándo termina.');
+    expect(debtPlanLine([], plan, TODAY)).toBe('Escribe el monto para ver cuándo termina.');
+    expect(debtPlanLine(lent, { ...plan, dueDay: 40 }, TODAY)).toBe('Elige el día de pago para ver cuándo termina.');
+  });
+
+  it('a movement being written says who it is with and what it will leave', () => {
+    const owed = luis({ direction: 'owed' });
+    expect(debtFormSubtitle(luis(), 'payment')).toBe('A Luis · me falta S/ 4,200.00');
+    expect(debtFormSubtitle(luis(), 'loan')).toBe('De Luis · me falta S/ 4,200.00');
+    expect(debtFormSubtitle(owed, 'payment')).toBe('De Luis · le falta S/ 4,200.00');
+    expect(debtAfterLine(luis(), 'payment', 3600_00)).toBe('Después de este pago te faltarán S/ 3,600.00');
+    expect(debtAfterLine(luis(), 'payment', 0)).toBe('Con este pago terminas la deuda');
+    expect(debtAfterLine(owed, 'payment', 0)).toBe('Con este pago termina la deuda');
+    expect(debtAfterLine(owed, 'loan', 5200_00)).toBe('Con esto le faltarán S/ 5,200.00');
+    expect([debtReminderHint(15), debtReminderHint(null)]).toEqual(['Un aviso el día 15 de cada mes, 9:00 a. m.', 'Un aviso cada mes, 9:00 a. m.']);
   });
 
   it('the copied statement adds up', () => {

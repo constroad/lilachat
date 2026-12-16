@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FileText, Play } from 'lucide-react';
 import { downloadUrlOf, isPdfMedia, readableFileName, type DebtProof } from '@lilachat/shared';
+import { RowCircle } from '../../ui/form/FormCard';
 import { useConversacion } from '../contextoDeLaConversacion';
 import { PdfViewer } from '../PdfViewer';
 import type { MensajeEnPantalla } from '../types';
@@ -18,7 +19,7 @@ const isPdf = (proof: DebtProof) => isPdfMedia({ fileName: proof.name });
 function Thumb({ proof, big, onOpen }: { proof: DebtProof; big?: boolean; onOpen: () => void }) {
   const picture = proof.thumbUrl ?? (proof.kind === 'image' ? proof.url : undefined);
   return (
-    <button type="button" data-testid={`comprobante-${proof.seq}`} aria-label={proof.kind === 'video' ? 'Ver el video del comprobante' : 'Ver el comprobante'} onClick={onOpen} className={`relative grid shrink-0 place-items-center overflow-hidden rounded-thumb border border-outline/20 bg-primary/10 ${big ? 'h-14 w-14' : 'h-12 w-12'}`}>
+    <button type="button" data-testid={`comprobante-${proof.seq}`} aria-label={proof.kind === 'video' ? 'Ver el video del comprobante' : 'Ver el comprobante'} onClick={onOpen} className={`relative grid shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary/10 ${big ? 'h-14 w-14' : 'h-12 w-12'}`}>
       {picture ? <img src={picture} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
       {proof.kind === 'video' ? <span className="absolute inset-0 grid place-items-center bg-black/30 text-white"><Play size={18} fill="currentColor" /></span> : null}
     </button>
@@ -27,10 +28,10 @@ function Thumb({ proof, big, onOpen }: { proof: DebtProof; big?: boolean; onOpen
 
 function FileRow({ proof, onOpen }: { proof: DebtProof; onOpen: () => void }) {
   const name = readableFileName(proof.name) || 'Archivo';
-  const frame = 'flex min-h-[56px] w-full items-center gap-2.5 rounded-lg border border-outline/20 bg-background p-2.5 text-left hover:border-primary/40';
+  const frame = 'flex min-h-[56px] w-full items-center gap-2.5 rounded-2xl bg-background p-2.5 text-left hover:bg-surface-variant';
   const body = (
     <>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-outline/20 bg-surface text-primary"><FileText size={20} /></span>
+      <RowCircle Icon={FileText} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-semibold">{name}</span>
         {isPdf(proof) ? <span className="block text-[12px] text-on-surface-variant">Documento PDF</span> : null}

@@ -1,27 +1,31 @@
-import { useRef, type ReactNode } from 'react';
-import { CalendarDays } from 'lucide-react';
-import { MAX_DEBT_NOTE, parseDebtMoney, type DebtCurrency } from '@lilachat/shared';
-import { amountText, currencySymbol, dayFieldLabel } from './debtFormat';
-import { FIELD } from './DebtParts';
+import { useRef } from 'react';
+import { NotebookText, type LucideIcon } from 'lucide-react';
+import { debtDayChoice, MAX_DEBT_NOTE, parseDebtMoney, type DebtCurrency } from '@lilachat/shared';
+import { FormError, FormRow, FormText } from '../../ui/form/FormCard';
+import { amountText, currencySymbol, todayKey } from './debtFormat';
 import { startsOnField } from './useReturnFocus';
 
 /** From this length the big figure steps down, so «125,000.00» fits a phone. */
 const LONG_AMOUNT = 9;
 const VERY_LONG_AMOUNT = 12;
-const SIZES = { alone: ['text-[40px] leading-[48px]', 'text-[34px] leading-[42px]', 'text-[26px] leading-[34px]'], besideSomething: ['text-[34px] leading-[42px]', 'text-[26px] leading-[34px]', 'text-[20px] leading-[28px]'] } as const;
-const sizeOf = (length: number, beside: boolean): string => SIZES[beside ? 'besideSomething' : 'alone'][length > VERY_LONG_AMOUNT ? 2 : length > LONG_AMOUNT ? 1 : 0];
+const sizeOf = (length: number): string => (length > VERY_LONG_AMOUNT ? 'text-[28px]' : length > LONG_AMOUNT ? 'text-[38px]' : 'text-[46px]');
+/** The room of the cursor, in letters. */
+const CURSOR_ROOM = 0.5;
+const widthFor = (value: string, placeholder: string) => ({ width: `${Math.max(value.length, placeholder.length) + CURSOR_ROOM}ch` });
+/** A row whose field has the focus (prototype `.srow.act`). */
+const ACTIVE_ROW = 'rounded-[20px] ring-inset focus-within:ring-2 focus-within:ring-primary';
 
-/** The figure of the form, edited in place: the symbol and the number read as one. */
-export function AmountField(props: { label: string; value: string; currency: DebtCurrency; invalid: boolean; errorId?: string; autoFocus?: boolean; onChange: (value: string) => void; children?: ReactNode }) {
+/** The figure of the form, big and alone, edited in place. */
+export function AmountField(props: { label: string; value: string; currency: DebtCurrency; invalid: boolean; errorId?: string; autoFocus?: boolean; onChange: (value: string) => void }) {
   const { value, onChange } = props;
   const format = () => {
     const cents = parseDebtMoney(value);
     if (cents) onChange(amountText(cents));
   };
   return (
-    <div className={`flex items-center gap-3 ${props.children ? 'justify-between' : 'justify-center'}`}>
-      <label className={`flex min-w-0 cursor-text items-baseline gap-2 rounded-lg font-extrabold tabular-nums tracking-tight ${sizeOf(value.length, Boolean(props.children))}`}>
-        <span className="shrink-0">{currencySymbol(props.currency)}</span>
+    <label className="flex min-h-[64px] max-w-full cursor-text items-center justify-center gap-2 font-extrabold tabular-nums">
+      <span className="shrink-0 text-2xl text-on-surface-variant">{currencySymbol(props.currency)}</span>
+      <span className={`min-w-0 leading-none tracking-[-0.03em] ${sizeOf(value.length)}`}>
         <input
           data-testid="monto-deuda"
           aria-label={props.label}
@@ -34,19 +38,34 @@ export function AmountField(props: { label: string; value: string; currency: Deb
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onBlur={format}
-          placeholder="0.00"
-          style={{ width: `${Math.max(value.length, 4) + 0.5}ch` }}
-          className="figure-field min-w-0 max-w-full border-b-2 border-transparent bg-transparent text-on-surface caret-primary outline-none placeholder:text-on-surface-variant/40 focus:border-primary/40 aria-[invalid=true]:text-error"
+          placeholder="0"
+          style={widthFor(value, '0')}
+          className="figure-field max-w-full bg-transparent py-1 caret-primary outline-none placeholder:text-on-surface-variant/60 aria-[invalid=true]:text-error"
         />
-      </label>
-      {props.children}
-    </div>
+      </span>
+    </label>
   );
 }
 
-/** «Fecha … Hoy, 10 dic»: the browser's own calendar behind the row, from `min` on (a typed day before it is not taken). */
-export function DayField(props: { label: string; value: string; today: string; min?: string; testId?: string; onChange: (day: string) => void }) {
+type FieldRowProps = { testId: string; title: string; prefix?: string; value: string; placeholder: string; inputMode: 'decimal' | 'numeric'; maxLength?: number; onChange: (value: string) => void };
+
+/** A number written at the right of its row; a tap anywhere on the row starts it. */
+export function FieldRow(props: FieldRowProps) {
+  return (
+    <label data-flush="" className={`relative flex min-h-[64px] cursor-text items-center gap-3 px-5 py-2 ${ACTIVE_ROW}`}>
+      <span className="min-w-0 flex-1 text-base font-semibold">{props.title}</span>
+      <span className="flex shrink-0 items-center gap-1 text-[15px] font-bold tabular-nums text-primary">
+        {props.prefix ? <span>{props.prefix}</span> : null}
+        <input data-testid={props.testId} aria-label={props.title} inputMode={props.inputMode} autoComplete="off" maxLength={props.maxLength} placeholder={props.placeholder} value={props.value} onFocus={(event) => event.currentTarget.select()} onChange={(event) => props.onChange(event.target.value)} style={widthFor(props.value, props.placeholder)} className="min-h-[44px] bg-transparent text-right caret-primary outline-none placeholder:text-on-surface-variant" />
+      </span>
+    </label>
+  );
+}
+
+/** «Fecha … Hoy»: the browser's own calendar behind the row, from `min` on (a typed day before it is not taken). */
+export function DayField(props: { label: string; value: string; min?: string; testId?: string; Icon?: LucideIcon; onChange: (day: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const flush = !props.Icon;
   const open = () => {
     try {
       input.current?.showPicker?.();
@@ -56,24 +75,18 @@ export function DayField(props: { label: string; value: string; today: string; m
     }
   };
   return (
-    <div className={`${FIELD} relative flex min-h-[48px] items-center gap-2 px-3.5 focus-within:border-primary`}>
-      <span className="flex-1 font-medium text-on-surface-variant">{props.label}</span>
-      <span className="font-semibold">{dayFieldLabel(props.value, props.today)}</span>
-      <CalendarDays size={18} className="shrink-0 text-on-surface-variant" />
+    <div data-flush={flush ? '' : undefined} className={`relative ${ACTIVE_ROW}`}>
+      <FormRow Icon={props.Icon} flush={flush} title={props.label} value={debtDayChoice(props.value, todayKey())} />
       <input ref={input} type="date" data-testid={props.testId ?? 'fecha-deuda'} aria-label={props.label} value={props.value} min={props.min} onClick={open} onChange={(event) => (props.min === undefined || event.target.value >= props.min) && props.onChange(event.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
     </div>
   );
 }
 
 export function NoteField(props: { value: string; onChange: (note: string) => void }) {
-  return <input data-testid="nota-deuda" aria-label="Nota (opcional)" placeholder="Nota (opcional)" maxLength={MAX_DEBT_NOTE} value={props.value} onChange={(event) => props.onChange(event.target.value)} className={`${FIELD} h-12 px-3.5`} />;
+  return <FormText Icon={NotebookText} testId="nota-deuda" placeholder="Nota (opcional)" maxLength={MAX_DEBT_NOTE} value={props.value} onChange={(event) => props.onChange(event.target.value)} />;
 }
 
 /** The one line that says what is wrong, next to the button. */
 export function FormProblem({ id, children }: { id?: string; children: string }) {
-  return children ? (
-    <p id={id} role="alert" data-testid="error-deuda" className="mb-2 text-[13px] leading-5 text-error">
-      {children}
-    </p>
-  ) : null;
+  return children ? <div id={id} className="mb-2"><FormError centered testId="error-deuda" text={children} /></div> : null;
 }

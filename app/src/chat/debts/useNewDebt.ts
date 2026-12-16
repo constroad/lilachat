@@ -11,7 +11,7 @@ import { problemOf } from './useMovementForm';
 import { usePlanForm } from './usePlanForm';
 
 /** As they are on the screen. */
-const FIELD_ORDER = ['person', 'amount', 'day', 'plan'] as const;
+const FIELD_ORDER = ['amount', 'person', 'day', 'plan'] as const;
 
 /** What is being written in «Nueva deuda». One key per opening: a retry after a lost answer does not create a second debt. */
 export function useNewDebt(params: { jwt: string; onCreated: (debt: Debt) => void }) {
@@ -57,7 +57,9 @@ export function useNewDebt(params: { jwt: string; onCreated: (debt: Debt) => voi
     set(value);
   };
   const dirty = Boolean(person.trim() || amount || files.length);
-  return { today: opened.today, direction, setDirection, currency, setCurrency, person, setPerson: clearing('person', setPerson), amount, setAmount: clearing('amount', setAmount), cents, day, setDay: clearing('day', setDay), files, setFiles, plan, errors, problem, saving, save, dirty };
+  /** «Guardar deuda» stays off; anything else that is wrong is said on its field. */
+  const incomplete = !person.trim() || !amount.trim();
+  return { incomplete, today: opened.today, direction, setDirection, currency, setCurrency, person, setPerson: clearing('person', setPerson), amount, setAmount: clearing('amount', setAmount), cents, day, setDay: clearing('day', setDay), files, setFiles, plan, errors, problem, saving, save, dirty };
 }
 
 export type NewDebtForm = ReturnType<typeof useNewDebt>;

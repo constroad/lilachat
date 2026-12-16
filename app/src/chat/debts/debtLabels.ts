@@ -1,18 +1,22 @@
-import { checkDebtPlan, compareDebtDays, debtChatName, debtDayLabel, debtFirstDue, debtMoney, debtMonthLabel, debtSummary, debtTimeline, type Debt, type DebtCurrency, type DebtDirection, type DebtDue, type DebtPlan, type DebtProof, type DebtSummary, type DebtTimelineRow, type ViewableFile } from '@lilachat/shared';
+import { checkDebtPlan, compareDebtDays, debtChatName, debtDayLabel, debtFirstDue, debtMoney, debtPlanLine, debtSummary, debtTimeline, type Debt, type DebtCurrency, type DebtDirection, type DebtDue, type DebtPlan, type DebtProof, type DebtSummary, type DebtTimelineRow, type ViewableFile } from '@lilachat/shared';
 import type { NewChat } from '../../contacts/freshChat';
 
 /** What the debt screens write around the engine's numbers (`shared/src/debts.ts`). PURE. */
 export type DebtRow = { debt: Debt; summary: DebtSummary };
 
+export const SETTLED_LABEL = 'Deuda pagada';
 const REMINDER_HOUR = '9:00 a. m.';
 const LAST_DAY = '9999-12-31';
 
-/** «Próximo: 15 ene · S/ 600.00», or «Venció el 5 dic · S/ 600.00». */
+/** For the folded summary: «Próximo: 15 ene · S/ 600.00», or «Venció el 5 dic · S/ 600.00». */
 export const dueLine = (due: DebtDue, currency: DebtCurrency, today: string): string =>
   `${due.overdue ? 'Venció el' : 'Próximo:'} ${debtDayLabel(due.day, today)} · ${debtMoney(due.cents, currency)}`;
 
 export const debtFigures = (direction: DebtDirection): { lent: string; paid: string; left: string } =>
   direction === 'owe' ? { lent: 'Me prestó', paid: 'Pagué', left: 'Me falta' } : { lent: 'Le presté', paid: 'Me pagó', left: 'Falta' };
+
+/** «Me prestó más», or «Le presté más» when they owe me. */
+export const lendMoreLabel = (direction: DebtDirection): string => (direction === 'owe' ? 'Me prestó más' : 'Le presté más');
 
 export const countLabel = (count: number): string => `${count} ${count === 1 ? 'deuda' : 'deudas'}`;
 
@@ -32,8 +36,6 @@ export const movementOfCard = (debt: Pick<Debt, 'movements'>, seq: number): Debt
 
 export const reminderLine = (debt: Pick<Debt, 'plan' | 'remind'>): string => (debt.plan && debt.remind ? `Recordatorio: cada día ${debt.plan.dueDay}, ${REMINDER_HOUR}` : 'Recordatorio apagado');
 
-export const reminderHint = (dueDay: number | null): string => (dueDay ? `El día ${dueDay}, a las ${REMINDER_HOUR}` : `A las ${REMINDER_HOUR}`);
-
 /** A plan still being written: either number may be missing. */
 export type PlanDraft = { monthlyCents: number | null; dueDay: number | null; /** Only once the person chose it. */ firstMonth?: string };
 
@@ -42,13 +44,9 @@ export const planOfDraft = (draft: PlanDraft): DebtPlan => ({ monthlyCents: draf
 /** «Primera cuota» as the engine counts it; empty while the day is not one. */
 export const firstDueOf = (draft: PlanDraft, loanDay: string): string => (checkDebtPlan({ ...planOfDraft(draft), monthlyCents: 1 }).ok ? debtFirstDue(planOfDraft(draft), loanDay) : '');
 
-/** «Terminas en jul 2027»; `null` while a number is missing. */
-export function planLine(params: { direction: DebtDirection; loan: { cents: number | null; day: string }; plan: PlanDraft; today: string }): string | null {
-  const plan = planOfDraft(params.plan);
-  if (!params.loan.cents || !checkDebtPlan(plan).ok) return null;
-  const { endsOn } = debtSummary({ movements: [{ id: '', kind: 'loan', cents: params.loan.cents, day: params.loan.day }], plan }, params.today);
-  return endsOn ? `${params.direction === 'owe' ? 'Terminas' : 'Termina'} en ${debtMonthLabel(endsOn)}` : null;
-}
+/** What the plan comes to for a loan still being written. */
+export const planLine = (params: { loan: { cents: number | null; day: string }; plan: PlanDraft; today: string }): string =>
+  debtPlanLine(params.loan.cents ? [{ id: '', kind: 'loan', cents: params.loan.cents, day: params.loan.day }] : [], planOfDraft(params.plan), params.today);
 
 const MIME_OF_KIND: Partial<Record<DebtProof['kind'], string>> = { image: 'image/jpeg', video: 'video/mp4' };
 const isPdfName = (name: string) => /\.pdf$/i.test(name.trim());

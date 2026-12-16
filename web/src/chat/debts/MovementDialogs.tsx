@@ -1,30 +1,22 @@
 import { useId, useState } from 'react';
-import { Trash2 } from 'lucide-react';
-import { checkDebtRemoval, debtDayLabel, debtMoney, type Debt, type DebtMovement } from '@lilachat/shared';
+import { checkDebtRemoval, debtAfterLine, debtFormSubtitle, debtLongDay, debtMoney, type Debt, type DebtMovement } from '@lilachat/shared';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { Cta, TextLink } from '../../ui/form/FormActions';
+import { FormHint } from '../../ui/form/FormCard';
 import { todayKey } from './debtFormat';
-import { AmountField, DayField, FormProblem, NoteField } from './DebtFields';
-import { DebtDialog, PRIMARY_BUTTON } from './DebtParts';
+import { FormProblem } from './DebtFields';
+import { DebtDialog } from './DebtParts';
 import { receiveDebt } from './debtStore';
 import { deleteMovement } from './debtsApi';
+import { MovementFields } from './MovementFields';
 import { ProofPicker } from './ProofPicker';
-import { useMovementForm, type MovementForm } from './useMovementForm';
+import { useMovementForm } from './useMovementForm';
 import { useProofFiles } from './useProofFiles';
 
 type Common = { debt: Debt; jwt: string; onClose: () => void; onSaved: () => void; onNotice: (text: string) => void };
 
 /** «Me prestó más», or «Le presté más» when they owe me. */
 export const lendMoreLabel = (debt: Pick<Debt, 'direction'>): string => (debt.direction === 'owe' ? 'Me prestó más' : 'Le presté más');
-
-function MovementFields({ debt, form, problemId, label }: { debt: Debt; form: MovementForm; problemId: string; label: string }) {
-  return (
-    <>
-      <AmountField label={label} value={form.amount} currency={debt.currency} invalid={Boolean(form.problem)} errorId={form.problem ? problemId : undefined} autoFocus onChange={form.setAmount} />
-      <DayField label="Fecha" value={form.day} today={todayKey()} onChange={form.setDay} />
-      <NoteField value={form.note} onChange={form.setNote} />
-    </>
-  );
-}
 
 /** Another loan on the same debt. */
 export function LendMoreDialog({ debt, jwt, onClose, onSaved, onNotice }: Common) {
@@ -34,18 +26,13 @@ export function LendMoreDialog({ debt, jwt, onClose, onSaved, onNotice }: Common
   const footer = (
     <>
       <FormProblem id={problemId}>{form.problem}</FormProblem>
-      <button type="button" data-testid="btn-guardar-prestamo" disabled={form.saving} onClick={() => void form.save()} className={PRIMARY_BUTTON}>
-        {form.saving ? 'Guardando…' : 'Guardar préstamo'}
-      </button>
+      {form.leftAfter === null ? null : <div role="status" className="mb-1.5"><FormHint testId="despues-del-prestamo">{debtAfterLine(debt, 'loan', form.leftAfter)}</FormHint></div>}
+      <Cta testId="btn-guardar-prestamo" busy={form.saving} onClick={() => void form.save()}>{form.saving ? 'Guardando…' : 'Guardar préstamo'}</Cta>
     </>
   );
   return (
-    <DebtDialog title={lendMoreLabel(debt)} subtitle={debt.person} onClose={onClose} footer={footer}>
-      <form data-testid="form-prestamo" className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void form.save(); }}>
-        <MovementFields debt={debt} form={form} problemId={problemId} label="Monto del préstamo" />
-        <ProofPicker proofs={proofs} />
-        <button type="submit" hidden tabIndex={-1} aria-hidden />
-      </form>
+    <DebtDialog title={lendMoreLabel(debt)} subtitle={debtFormSubtitle(debt, 'loan')} onClose={onClose} footer={footer}>
+      <MovementFields testId="form-prestamo" debt={debt} form={form} problemId={problemId} label="Monto del préstamo" proofs={<ProofPicker look="row" proofs={proofs} />} />
     </DebtDialog>
   );
 }
@@ -82,24 +69,15 @@ export function EditMovementDialog(props: Common & { movement: DebtMovement }) {
   const footer = (
     <>
       <FormProblem id={problemId}>{form.problem}</FormProblem>
-      <div className="flex items-center gap-2">
-        <button type="button" data-testid="btn-borrar-movimiento" aria-label={`Borrar el ${what}`} title="Borrar" onClick={removal.ask} className="grid h-12 w-12 shrink-0 place-items-center rounded-card text-error hover:bg-error/10">
-          <Trash2 size={18} />
-        </button>
-        <button type="button" data-testid="btn-guardar-movimiento" disabled={form.saving} onClick={() => void form.save()} className={PRIMARY_BUTTON}>
-          {form.saving ? 'Guardando…' : 'Guardar cambios'}
-        </button>
-      </div>
+      <Cta testId="btn-guardar-movimiento" busy={form.saving} onClick={() => void form.save()}>{form.saving ? 'Guardando…' : 'Guardar cambios'}</Cta>
+      <TextLink testId="btn-borrar-movimiento" tone="danger" disabled={form.saving} onClick={removal.ask} className="mt-1 w-full">{`Borrar ${what}`}</TextLink>
     </>
   );
   return (
-    <DebtDialog title={`Corregir ${what}`} subtitle={debt.person} onClose={onClose} footer={footer}>
-      <form data-testid="form-movimiento" className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void form.save(); }}>
-        <MovementFields debt={debt} form={form} problemId={problemId} label={`Monto del ${what}`} />
-        <button type="submit" hidden tabIndex={-1} aria-hidden />
-      </form>
+    <DebtDialog title={`Corregir ${what}`} subtitle={debtFormSubtitle(debt, movement.kind)} onClose={onClose} footer={footer}>
+      <MovementFields testId="form-movimiento" debt={debt} form={form} problemId={problemId} label={`Monto del ${what}`} />
       {removal.asking ? (
-        <ConfirmDialog title={`¿Borrar este ${what}?`} text={`${debtMoney(movement.cents, debt.currency)} del ${debtDayLabel(movement.day, todayKey())}. Lo que falta se vuelve a calcular. No se puede deshacer.`} confirmLabel="Borrar" busy={removal.busy} onConfirm={() => void removal.confirm()} onCancel={removal.cancel} />
+        <ConfirmDialog title={`¿Borrar este ${what}?`} text={`${debtMoney(movement.cents, debt.currency)} del ${debtLongDay(movement.day, todayKey())}. Lo que falta se vuelve a calcular. No se puede deshacer.`} confirmLabel="Borrar" busy={removal.busy} onConfirm={() => void removal.confirm()} onCancel={removal.cancel} />
       ) : null}
     </DebtDialog>
   );

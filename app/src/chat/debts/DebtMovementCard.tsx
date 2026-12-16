@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
-import { CircleCheck } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
 import { debtDayLabel, debtMoney, debtMovementTitle, limaDayKey, type Debt, type DebtTimelineRow, type MessageRef } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { TABULAR } from './DebtFields';
@@ -27,11 +27,11 @@ export function DebtMovementCard(props: { debtId: string; seq: number; jwt: stri
   const { debt, failed, retry } = useDebt(props.debtId, props.jwt);
   if (debt === undefined) {
     return failed ? (
-      <Pressable testID={`deuda-reintentar-${props.seq}`} onPress={retry} onLongPress={props.onLongPress} className="min-h-[48px] justify-center rounded-card border border-outline/20 bg-surface px-4">
+      <Pressable testID={`deuda-reintentar-${props.seq}`} onPress={retry} onLongPress={props.onLongPress} className="min-h-[48px] justify-center rounded-[22px] bg-surface px-4">
         <Text className="text-[14px] text-on-surface-variant">No se pudo cargar el movimiento. Toca para reintentar.</Text>
       </Pressable>
     ) : (
-      <View className="h-28 rounded-card bg-surface-variant" />
+      <View className="h-28 rounded-[22px] bg-surface-variant" />
     );
   }
   const movement = debt ? movementOfCard(debt, props.seq) : null;
@@ -43,20 +43,21 @@ function MovementCard({ debt, movement, onLongPress }: { debt: Debt; movement: D
   const colors = useColores();
   const day = debtDayLabel(movement.day, limaDayKey(new Date()));
   const { note } = movement;
+  const Direction = movement.kind === 'payment' ? ArrowDownLeft : ArrowUpRight;
   const besideDay = note && note.length <= SHORT_NOTE ? ` · ${note}` : '';
   const isFirstLoan = movement.kind === 'loan' && movement.leftAfterCents === movement.cents;
   return (
-    <View testID={`deuda-movimiento-${movement.seq}`} className="gap-2 rounded-card border border-outline/20 bg-surface p-3.5">
+    <View testID={`deuda-movimiento-${movement.seq}`} className="gap-1.5 rounded-[22px] bg-surface p-3.5">
       <View className="flex-row items-center gap-2">
-        {movement.kind === 'payment' ? <CircleCheck size={18} color={colors['en-linea']} /> : null}
-        <Text className="min-w-0 flex-1 text-[12px] font-bold uppercase tracking-wide text-on-surface-variant" numberOfLines={2}>{debtMovementTitle(debt, movement.kind)}</Text>
+        <Direction size={18} color={colors.primary} />
+        <Text className="min-w-0 flex-1 text-[13px] font-semibold text-on-surface-variant" numberOfLines={2}>{debtMovementTitle(debt, movement.kind)}</Text>
         <Text className="text-[13px] text-on-surface-variant">{`${day}${besideDay}`}</Text>
       </View>
-      <Text style={TABULAR} className="text-[24px] font-extrabold text-on-surface" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{debtMoney(movement.cents, debt.currency)}</Text>
+      <Text style={TABULAR} className="text-[26px] font-extrabold tracking-tight text-on-surface" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{debtMoney(movement.cents, debt.currency)}</Text>
       {note && !besideDay ? <Text className="text-[14px] leading-5 text-on-surface">{note}</Text> : null}
       <DebtProofs proofs={movement.proofs ?? []} when={day} onLongPress={onLongPress} />
       {isFirstLoan ? null : (
-        <View className="border-t border-outline/20 pt-2">
+        <View className="mt-1 border-t border-outline/15 pt-2">
           <Text testID={`deuda-queda-${movement.seq}`} style={TABULAR} className="text-[14px] text-on-surface-variant">{`Queda ${debtMoney(movement.leftAfterCents, debt.currency)}`}</Text>
         </View>
       )}

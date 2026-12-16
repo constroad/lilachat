@@ -54,12 +54,14 @@ El chat se llama «Deuda con Luis» o «Me debe Luis», nunca «Luis» a secas, 
 
 ## 4. Pantallas (Stitch `du-01` a `du-05`, ver `design/stitch/INVENTARIO.md`)
 
+Desde el 16/12 la forma la manda el prototipo aprobado por José (`out_o9/v9`); los `du-` quedan como registro. Cómo se ven hoy: `specs/as-is/chat-notas.md`.
+
 1. **du-01 Deudas:** «Debo / Me deben», total por moneda, una tarjeta por deuda con su avance y próxima cuota o «Venció», y «Pagadas».
 2. **du-02 Nueva deuda:** me prestaron / yo presté, quién, cuánto, cuándo, cuota, día y primera cuota, recordatorio, comprobante. Nota «Solo tú ves esta deuda».
-3. **du-03 Chat de la deuda:** tarjeta fija con lo que falta, avance, próxima cuota, «Registrar pago» y «Ver movimientos». Tocar la próxima cuota (lápiz)
+3. **du-03 Chat de la deuda:** tarjeta fija con lo que falta, avance, próxima cuota, «Registrar pago», «Me prestó más» y «Movimientos». Tocar la próxima cuota (lápiz)
    abre «Cuota y recordatorio», con «Primera cuota». Se pliega a una
    fila con el teclado abierto o con su flecha. Debajo, el chat de siempre con una tarjeta por movimiento.
-4. **du-04 Registrar pago:** monto grande (parte con lo que falta de la cuota), «Cuota» / «Todo», fecha, comprobante, nota y «Después de este pago te faltan…».
+4. **du-04 Registrar pago:** monto grande (parte con lo que falta de la cuota), «Cuota» / «Todo», fecha, comprobante, nota y «Después de este pago te faltarán…».
 5. **du-05 Movimientos:** tres cifras, lista con saldo, corregir o borrar, «Me prestó más», «Copiar resumen», compartir y el recordatorio.
 
 **Entradas:**

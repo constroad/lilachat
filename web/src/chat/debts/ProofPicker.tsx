@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Camera, FileText, Image as ImageIcon, Paperclip, X, type LucideIcon } from 'lucide-react';
 import { MAX_VIDEO_SECONDS, type DebtProof } from '@lilachat/shared';
+import { FormCard, FormError, FormRow, RowCircle } from '../../ui/form/FormCard';
 import { openWebCamera } from '../camera/cameraRequests';
 import { cameraEnvironment, liveCameraFits } from '../camera/shotStamp';
 import type { ProofFiles } from './useProofFiles';
@@ -18,17 +19,12 @@ function useFilePreview(file: File): string | null {
 }
 
 function ChosenRow(props: { name: string; thumb?: string | null; testId: string; onRemove?: () => void }) {
-  return (
-    <li data-testid={props.testId} className="flex min-h-[48px] items-center gap-2.5 rounded-lg border border-outline/20 bg-background p-1.5">
-      {props.thumb ? <img src={props.thumb} alt="" className="h-9 w-9 shrink-0 rounded-thumb object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-thumb bg-surface text-primary"><FileText size={18} /></span>}
-      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{props.name}</span>
-      {props.onRemove ? (
-        <button type="button" aria-label={`Quitar ${props.name}`} onClick={props.onRemove} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-surface">
-          <X size={16} />
-        </button>
-      ) : null}
-    </li>
-  );
+  const remove = props.onRemove ? (
+    <button type="button" aria-label={`Quitar ${props.name}`} onClick={props.onRemove} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+      <X size={20} />
+    </button>
+  ) : null;
+  return <FormRow testId={props.testId} leading={props.thumb ? <img src={props.thumb} alt="" className="h-9 w-9 shrink-0 rounded-[10px] object-cover" /> : <RowCircle Icon={FileText} />} title={<span className="block truncate">{props.name}</span>} right={remove} />;
 }
 
 function ChosenFile({ file, onRemove }: { file: File; onRemove: () => void }) {
@@ -37,8 +33,8 @@ function ChosenFile({ file, onRemove }: { file: File; onRemove: () => void }) {
 
 function PickButton(props: { Icon: LucideIcon; label: string; testId: string; onClick: () => void }) {
   return (
-    <button type="button" data-testid={props.testId} onClick={props.onClick} className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-card border border-outline/25 bg-surface text-[12px] font-medium hover:bg-background">
-      <props.Icon size={18} className="text-on-surface-variant" />
+    <button type="button" data-testid={props.testId} onClick={props.onClick} className="flex min-h-[72px] flex-1 flex-col items-center justify-center gap-1.5 rounded-2xl text-[13px] font-bold hover:bg-background">
+      <RowCircle Icon={props.Icon} />
       {props.label}
     </button>
   );
@@ -54,55 +50,51 @@ function HiddenInput(props: { inputRef: RefObject<HTMLInputElement>; accept?: st
   );
 }
 
-/** One row for a form where the proof is secondary (design du-02): the phone's own picker offers the camera too. */
-function AttachRow({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" data-testid="btn-adjuntar-comprobante" onClick={onClick} className="flex min-h-[56px] w-full items-center gap-3 rounded-card border border-outline/25 bg-surface px-3.5 text-left hover:bg-background">
-      <Paperclip size={18} className="shrink-0 text-on-surface-variant" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-semibold">Adjuntar comprobante</span>
-        <span className="block text-[12px] text-on-surface-variant">Foto, PDF o video · opcional</span>
-      </span>
-    </button>
-  );
-}
-
 /**
  * «Comprobante»: camera (Lilachat's own, on a phone), gallery or any file; a
- * screenshot can also be pasted or dropped on the form. `fromChat` is a file
- * already in the chat («Registrar como pago»).
+ * screenshot can also be pasted or dropped on the form. `card`: the sources in
+ * a card of their own; `row`: one row of the sheet, which opens them.
+ * `fromChat` is a file already in the chat («Registrar como pago»).
  */
-export function ProofPicker({ proofs, fromChat, asRow }: { proofs: ProofFiles; fromChat?: DebtProof; asRow?: boolean }) {
+export function ProofPicker({ look, proofs, fromChat }: { look: 'card' | 'row'; proofs: ProofFiles; fromChat?: DebtProof }) {
   const gallery = useRef<HTMLInputElement>(null);
   const anyFile = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const hasCamera = liveCameraFits(cameraEnvironment(), {});
+  const add = (files: readonly File[]) => {
+    proofs.add(files);
+    setOpen(false);
+  };
   const shoot = async () => {
     const shot = await openWebCamera({ title: 'Cámara', video: { maxSeconds: MAX_VIDEO_SECONDS } });
-    if (shot) proofs.add([shot]);
+    if (shot) add([shot]);
   };
+  const sources = (
+    <div className="flex px-1 py-2">
+      {hasCamera ? <PickButton Icon={Camera} label="Cámara" testId="btn-comprobante-camara" onClick={() => void shoot()} /> : null}
+      <PickButton Icon={ImageIcon} label="Galería" testId="btn-comprobante-galeria" onClick={() => gallery.current?.click()} />
+      <PickButton Icon={FileText} label="Archivo" testId="btn-comprobante-archivo" onClick={() => anyFile.current?.click()} />
+    </div>
+  );
+  const chosen = (
+    <>
+      {fromChat ? <ChosenRow name={fromChat.name} thumb={fromChat.thumbUrl ?? (fromChat.kind === 'image' ? fromChat.url : null)} testId="comprobante-del-chat" /> : null}
+      {proofs.files.map((file, index) => <ChosenFile key={`${index}-${file.name}-${file.lastModified}`} file={file} onRemove={() => proofs.remove(file)} />)}
+    </>
+  );
+  const count = proofs.files.length + (fromChat ? 1 : 0);
+  const value = count === 0 ? 'Agregar' : count === 1 ? '1 archivo' : `${count} archivos`;
   return (
-    <section data-testid="comprobantes" className={`rounded-card ${proofs.dragging ? 'outline-dashed outline-2 outline-offset-4 outline-primary' : ''}`}>
-      {asRow ? <AttachRow onClick={() => anyFile.current?.click()} /> : (
-        <>
-          <h3 className="mb-2 text-[12px] font-semibold text-on-surface-variant">Comprobante</h3>
-          <div className={`grid gap-2.5 ${hasCamera ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            {hasCamera ? <PickButton Icon={Camera} label="Cámara" testId="btn-comprobante-camara" onClick={() => void shoot()} /> : null}
-            <PickButton Icon={ImageIcon} label="Galería" testId="btn-comprobante-galeria" onClick={() => gallery.current?.click()} />
-            <PickButton Icon={FileText} label="Archivo" testId="btn-comprobante-archivo" onClick={() => anyFile.current?.click()} />
-          </div>
-        </>
+    <section data-testid="comprobantes" className={proofs.dragging ? 'rounded-[26px] outline-dashed outline-2 -outline-offset-2 outline-primary' : ''}>
+      {look === 'card' ? <FormCard>{sources}{chosen}</FormCard> : (
+        <FormRow testId="btn-comprobante" Icon={Paperclip} title="Comprobante" value={value} expanded={open} onClick={() => setOpen(!open)}>
+          {open ? sources : null}
+          {chosen}
+        </FormRow>
       )}
-      <HiddenInput inputRef={gallery} accept="image/*,video/*" testId="input-comprobante-galeria" onFiles={proofs.add} />
-      <HiddenInput inputRef={anyFile} testId="input-comprobante-archivo" onFiles={proofs.add} />
-      {fromChat || proofs.files.length > 0 ? (
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {fromChat ? <ChosenRow name={fromChat.name} thumb={fromChat.thumbUrl ?? (fromChat.kind === 'image' ? fromChat.url : null)} testId="comprobante-del-chat" /> : null}
-          {proofs.files.map((file, index) => (
-            <ChosenFile key={`${index}-${file.name}-${file.lastModified}`} file={file} onRemove={() => proofs.remove(file)} />
-          ))}
-        </ul>
-      ) : null}
-      {proofs.problem ? <p role="alert" data-testid="error-comprobante" className="mt-1 text-[12px] text-error">{proofs.problem}</p> : null}
+      <HiddenInput inputRef={gallery} accept="image/*,video/*" testId="input-comprobante-galeria" onFiles={add} />
+      <HiddenInput inputRef={anyFile} testId="input-comprobante-archivo" onFiles={add} />
+      {proofs.problem ? <div className="px-3 py-1.5"><FormError testId="error-comprobante" text={proofs.problem} /></div> : null}
     </section>
   );
 }

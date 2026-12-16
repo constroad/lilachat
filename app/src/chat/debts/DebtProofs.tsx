@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { FileText, ImageIcon, Play } from 'lucide-react-native';
 import type { DebtProof } from '@lilachat/shared';
 import { useFileViewer } from '../../spaces/clients/useFileViewer';
+import { RowCircle } from '../../ui/form/FormCard';
 import { useColores } from '../../ui/tema';
 import { debtProofFile, isPdfProof } from './debtLabels';
 
@@ -54,18 +55,17 @@ function ProofThumb({ proof, onPress, onLongPress }: ProofProps) {
   const colors = useColores();
   const source = proof.thumbUrl ?? (proof.kind === 'image' ? proof.url : undefined);
   return (
-    <Pressable testID={`comprobante-${proof.seq}`} accessibilityRole="button" accessibilityLabel={`Abrir ${proof.name}`} onPress={onPress} onLongPress={onLongPress} delayLongPress={350} style={{ width: THUMB, height: THUMB }} className="items-center justify-center overflow-hidden rounded-thumb border border-outline/25 bg-primary/10">
+    <Pressable testID={`comprobante-${proof.seq}`} accessibilityRole="button" accessibilityLabel={`Abrir ${proof.name}`} onPress={onPress} onLongPress={onLongPress} delayLongPress={350} style={{ width: THUMB, height: THUMB }} className="items-center justify-center overflow-hidden rounded-2xl bg-primary/10">
       {source ? <Image source={{ uri: source }} recyclingKey={source} style={{ width: THUMB, height: THUMB }} contentFit="cover" /> : <ImageIcon size={22} color={colors.primary} />}
-      {proof.kind === 'video' ? <View className="absolute h-7 w-7 items-center justify-center rounded-full bg-primary"><Play size={14} color={colors['on-primary']} /></View> : null}
+      {proof.kind === 'video' ? <View className="absolute h-7 w-7 items-center justify-center rounded-full bg-on-surface"><Play size={14} color={colors.surface} /></View> : null}
     </Pressable>
   );
 }
 
 function ProofDocument({ proof, onPress, onLongPress }: ProofProps) {
-  const colors = useColores();
   return (
-    <Pressable testID={`comprobante-${proof.seq}`} accessibilityRole="button" accessibilityLabel={`Abrir ${proof.name}`} onPress={onPress} onLongPress={onLongPress} delayLongPress={350} className="min-h-[56px] flex-row items-center gap-3 rounded-card border border-outline/20 bg-primary/[0.06] px-3 py-2">
-      <View className="h-9 w-9 items-center justify-center rounded-thumb border border-outline/20 bg-surface"><FileText size={18} color={colors.primary} /></View>
+    <Pressable testID={`comprobante-${proof.seq}`} accessibilityRole="button" accessibilityLabel={`Abrir ${proof.name}`} onPress={onPress} onLongPress={onLongPress} delayLongPress={350} className="min-h-[56px] flex-row items-center gap-3 rounded-2xl bg-background px-3 py-2">
+      <RowCircle Icon={FileText} />
       <View className="min-w-0 flex-1">
         <Text className="text-[15px] font-semibold text-on-surface" numberOfLines={1} ellipsizeMode="middle">{proof.name}</Text>
         <Text className="text-[13px] text-on-surface-variant">{isPdfProof(proof) ? 'Documento PDF' : 'Archivo'}</Text>

@@ -34,7 +34,7 @@ describe('«Deudas»', () => {
     serve(() => jsonResponse({ debts: [debtOf(), carla, { ...settledDebt(), id: 'd3' }, debtOf({ id: 'd4', direction: 'owed', person: 'Ana' })] }));
     const { onOpenChat } = open();
     expect(await screen.findByTestId('total-deudas')).toHaveTextContent('Debo en totalS/ 4,800.001 deudaUS$ 1,000.001 deuda');
-    expect(screen.getByTestId('deuda-d2')).toHaveTextContent('Venció el 5 dic');
+    expect(screen.getByTestId('deuda-d2')).toHaveTextContent('Venció el 5 de diciembre');
     expect(screen.queryByTestId('deuda-d3')).toBeNull();
     await userEvent.click(screen.getByTestId('btn-pagadas'));
     expect(screen.getByTestId('deuda-d3')).toBeInTheDocument();
@@ -84,18 +84,29 @@ describe('«Nueva deuda»', () => {
   };
   const save = () => userEvent.click(screen.getByTestId('btn-guardar-deuda'));
 
-  it('asks for what is missing in the order of the form', async () => {
+  it('waits for how much and with whom, and then says what is missing', async () => {
     const fetchMock = serve(() => jsonResponse({ debt: debtOf() }));
     open();
-    await save();
+    expect(screen.getByTestId('btn-guardar-deuda')).toBeDisabled();
+    await userEvent.type(screen.getByTestId('monto-deuda'), '6000');
+    expect(screen.getByTestId('btn-guardar-deuda')).toBeDisabled();
+    await userEvent.type(screen.getByTestId('monto-deuda'), '{Enter}');
     expect(screen.getByTestId('error-deuda')).toHaveTextContent('Escribe con quién es la deuda.');
     await userEvent.type(screen.getByTestId('persona-deuda'), 'Luis');
-    await save();
-    expect(screen.getByTestId('error-deuda')).toHaveTextContent('Escribe cuánto.');
-    await userEvent.type(screen.getByTestId('monto-deuda'), '6000');
+    expect(screen.getByTestId('termina-en')).toHaveTextContent('Escribe la cuota para ver cuándo termina.');
     await save();
     expect(screen.getByTestId('error-deuda')).toHaveTextContent('Escribe la cuota de cada mes.');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('an amount that is not one keeps the button on and says it', async () => {
+    serve(() => jsonResponse({ debt: debtOf() }));
+    open();
+    await userEvent.type(screen.getByTestId('monto-deuda'), '999999999999');
+    await userEvent.type(screen.getByTestId('persona-deuda'), 'Luis');
+    await save();
+    expect(screen.getByTestId('error-deuda')).toHaveTextContent('Escribe cuánto.');
+    expect(screen.getByTestId('monto-deuda')).toBeInvalid();
   });
 
   it('creates it, sends its proof as an answer to the loan and opens its chat; a retry keeps the key', async () => {
@@ -106,7 +117,7 @@ describe('«Nueva deuda»', () => {
     await userEvent.type(screen.getByTestId('persona-deuda'), 'Luis (hermano)');
     await userEvent.type(screen.getByTestId('monto-deuda'), '6000');
     await userEvent.type(screen.getByTestId('cuota-mensual'), '600');
-    expect(screen.getByTestId('termina-en')).toHaveTextContent('Terminas en oct 2027');
+    expect(screen.getByTestId('termina-en')).toHaveTextContent('10 cuotas. Termina el 10 de octubre de 2027.');
     await userEvent.upload(screen.getByTestId('input-comprobante-archivo'), voucher);
     await save();
     expect(await screen.findByTestId('error-deuda')).toHaveTextContent('Se cayó.');

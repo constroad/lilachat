@@ -1,57 +1,35 @@
-import { Text, TextInput, View } from 'react-native';
-import type { DebtCurrency, DebtDirection } from '@lilachat/shared';
-import { useColores } from '../../ui/tema';
+import { View } from 'react-native';
+import { Bell, CalendarClock } from 'lucide-react-native';
+import { debtReminderHint, type DebtCurrency, type DebtDirection } from '@lilachat/shared';
+import { FormCard, FormError, FormHint, FormSwitch } from '../../ui/form/FormCard';
 import { typedAmount } from './debtForm';
-import { DayRow, ErrorText, FIELD_BOX, SwitchRow, TABULAR } from './DebtFields';
-import { firstDueOf, planLine, reminderHint } from './debtLabels';
-import { useOverwrite } from './useOverwrite';
+import { CURRENCY_SIGN, DayRow, FieldRow } from './DebtFields';
+import { firstDueOf, planLine } from './debtLabels';
 import type { PlanForm } from './usePlanForm';
 
 const MAX_DAY_DIGITS = 2;
 
 /**
- * «Pagar cada mes» with its amount, its day and the first instalment, and
- * «Recordármelo» (design du-02; the first instalment, José 11/12):
- * the same block in «Nueva deuda» and in the reminder of «Movimientos».
+ * «Pagar cada mes» with its amount, its day and the first instalment, and «Recordármelo», one row
+ * each, and under them when it ends: the same card in «Nueva deuda» and in «Cuota y recordatorio».
  */
-export function PlanFields(props: { form: PlanForm; direction: DebtDirection; currency: DebtCurrency; loan: { cents: number | null; day: string }; today: string; error?: string | null; onFocus?: () => void }) {
+export function PlanFields(props: { form: PlanForm; direction: DebtDirection; currency: DebtCurrency; loan: { cents: number | null; day: string }; today: string; error?: string | null }) {
   const { form } = props;
-  const ends = form.monthly ? planLine({ direction: props.direction, loan: props.loan, plan: form.draft, today: props.today }) : null;
+  const typeDay = (text: string) => form.setDueDay(text.replace(/\D/g, '').slice(0, MAX_DAY_DIGITS));
+  const rows = [
+    <FieldRow key="amount" flush testID="deuda-cuota" title="Cuota" prefix={CURRENCY_SIGN[props.currency]} value={form.amount} placeholder="0.00" keyboardType="decimal-pad" onChange={(text) => form.setAmount(typedAmount(text))} onBlur={form.settleAmount} />,
+    <FieldRow key="day" flush testID="deuda-dia" title="Día de pago" value={form.dueDay} placeholder="15" keyboardType="number-pad" onChange={typeDay} />,
+    <DayRow key="first" flush label="Primera cuota" testID="deuda-primera-cuota" day={firstDueOf(form.draft, props.loan.day)} today={props.today} min={props.loan.day} onChange={form.setFirstDay} />,
+    <FormSwitch key="remind" testID="deuda-recordar" Icon={Bell} title="Recordármelo" detail={debtReminderHint(form.draft.dueDay)} value={form.remind} onChange={form.setRemind} />,
+  ];
   return (
-    <View className="gap-1">
-      <SwitchRow testID="deuda-mensual" title={props.direction === 'owe' ? 'Pagar cada mes' : 'Me paga cada mes'} value={form.monthly} onChange={form.setMonthly} />
-      {form.monthly ? (
-        <>
-          <View className="flex-row gap-2">
-            <SmallField className="flex-[2]" testID="deuda-cuota" label="Cuota" prefix={props.currency === 'USD' ? 'US$' : 'S/'} value={form.amount} placeholder="0.00" keyboardType="decimal-pad" onChange={(text) => form.setAmount(typedAmount(text))} onFocus={props.onFocus} onBlur={form.settleAmount} />
-            <SmallField className="flex-1" testID="deuda-dia" label="Día" value={form.dueDay} placeholder="15" keyboardType="number-pad" onChange={(text) => form.setDueDay(text.replace(/\D/g, '').slice(0, MAX_DAY_DIGITS))} onFocus={props.onFocus} />
-          </View>
-          <View className="mt-2">
-            <DayRow label="Primera cuota" testID="deuda-primera-cuota" day={firstDueOf(form.draft, props.loan.day)} today={props.today} min={props.loan.day} onChange={form.setFirstDay} />
-          </View>
-          {ends ? <Text testID="deuda-termina" className="mt-1 text-[14px] text-on-surface-variant">{ends}</Text> : null}
-          <ErrorText testID="deuda-error-plan" text={props.error} />
-          <View className="mt-2 border-t border-outline/20 pt-2">
-            <SwitchRow testID="deuda-recordar" title="Recordármelo" detail={reminderHint(form.draft.dueDay)} value={form.remind} onChange={form.setRemind} />
-          </View>
-        </>
-      ) : null}
-    </View>
-  );
-}
-
-type SmallFieldProps = { className: string; testID: string; label: string; prefix?: string; value: string; placeholder: string; keyboardType: 'decimal-pad' | 'number-pad'; onChange: (text: string) => void; onFocus?: () => void; onBlur?: () => void };
-
-function SmallField(props: SmallFieldProps) {
-  const colors = useColores();
-  const overwrite = useOverwrite(props.value, props.onFocus);
-  return (
-    <View className={`min-h-[60px] px-3 pt-2 ${FIELD_BOX} ${props.className}`}>
-      <Text className="text-[13px] text-on-surface-variant">{props.label}</Text>
-      <View className="flex-row items-center">
-        {props.prefix ? <Text className="mr-1 text-[16px] font-semibold text-on-surface">{props.prefix}</Text> : null}
-        <TextInput testID={props.testID} accessibilityLabel={props.label} value={props.value} onChangeText={props.onChange} {...overwrite} onBlur={props.onBlur} placeholder={props.placeholder} placeholderTextColor={colors.outline} keyboardType={props.keyboardType} style={TABULAR} className="min-h-[36px] min-w-0 flex-1 p-0 text-[16px] font-semibold text-on-surface" />
-      </View>
+    <View className="gap-1.5">
+      <FormCard>
+        <FormSwitch testID="deuda-mensual" Icon={CalendarClock} title={props.direction === 'owe' ? 'Pagar cada mes' : 'Me paga cada mes'} value={form.monthly} onChange={form.setMonthly} />
+        {form.monthly ? rows : null}
+      </FormCard>
+      {form.monthly ? <FormHint testID="deuda-termina" align="left" text={planLine({ loan: props.loan, plan: form.draft, today: props.today })} /> : null}
+      <FormError testID="deuda-error-plan" text={props.error} />
     </View>
   );
 }

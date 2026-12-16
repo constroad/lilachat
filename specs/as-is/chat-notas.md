@@ -151,8 +151,15 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
 - **Shared:** `shared/src/debts.ts` (saldo, próxima cuota, vencida, línea de tiempo, textos y validación; céntimos enteros).
 - **Server:** `debtRoutes.ts` (`/api/debts`), `debtService.ts`, `debtModel.ts`, `debtView.ts`, `debtProofs.ts` (comprobantes = archivos que responden a la tarjeta, o elegidos del chat) y `debtReminder.ts` (el recordatorio mensual sigue a los pagos).
 - **APK:** `app/src/chat/debts/`. **Web:** `web/src/chat/debts/`.
-- **Chip «Deudas»** en la lista personal (APK `BuscadorDeChats.tsx` + `DebtsPanel` de `DebtsScreen.tsx`; web `FiltrosDeLaLista.tsx` + `DebtsPanel.tsx`): deudas con su saldo y «Nueva deuda». No cuentan en «Borradores». Se refresca con cada pago (`suscribirTarjeta`) y al crear o borrar una (`debtChatsOf`).
+- **Chip «Deudas»** en la lista personal (APK `BuscadorDeChats.tsx` + `DebtsPanel` de `DebtsScreen.tsx`; web `FiltrosDeLaLista.tsx` + `DebtsPanel.tsx`): deudas con su saldo y un «+» junto a «Debo / Me deben». No cuentan en «Borradores». Se refresca con cada pago (`suscribirTarjeta`) y al crear o borrar una (`debtChatsOf`).
 - **Próxima cuota** del resumen: se toca (lápiz) y abre «Cuota y recordatorio» (APK `ReminderSheet.tsx`, web `PlanDialog.tsx`), con «Primera cuota». Sin elegirla, es el mes siguiente al préstamo (`debtFirstDue`).
+- **Pantallas (16/12, prototipo `out_o9/v9`)**, con las piezas de `ui/form` en las dos puntas:
+  - **Lista** (`DebtsScreen.tsx`, `DebtsPanel.tsx`): total por moneda en una tarjeta, las personas como filas de otra (saldo, «de S/ …», avance, próximo pago o «Venció el…» en rojo) y «Pagadas» plegable. La pantalla del ⋮ (APK) lleva el «+» en la cabecera.
+  - **Nueva deuda** (`NewDebtScreen.tsx`, `NewDebtDialog.tsx`): el monto primero y grande; persona y fecha en filas; el plan en filas con su valor a la derecha (`PlanFields.tsx`). «Guardar deuda» espera el monto y la persona; lo demás se dice en su campo (APK: `useGoToField.ts` lleva hasta él).
+  - **Pago, «Me prestó más» y corregir** (`MovementSheet.tsx`; web `MovementFields.tsx`, `PaymentDialog.tsx`, `MovementDialogs.tsx`): una hoja centrada; «Comprobante» es una fila que abre cámara, galería y archivo (`ProofField.tsx`, `ProofPicker.tsx`).
+  - **Resumen del chat** (`DebtSummaryCard.tsx`): «Registrar pago» y «Me prestó más» a un toque, y «Movimientos» arriba a la derecha. Se pliega con su flecha, con el teclado o en una ventana baja.
+  - **Movimientos** (`DebtMovementsScreen.tsx`, `MovementsDialog.tsx`): página aparte, porque el chat conserva sus mensajes. Listas largas del APK: `DebtListPage.tsx`.
+  - **Textos** comunes en `shared/src/debts.ts`: `debtPlanLine` («10 cuotas. Termina el 15 de julio de 2027.»), `debtAfterLine`, `debtDueLine`, `debtFormSubtitle`, `debtLongDay`.
 - La lista de chats y el detalle mandan `debtId`. Cada movimiento es un mensaje de texto con `ref: {tipo: 'deuda', id}`; su movimiento es el de ese `seq`.
 
 ## 3. Diferencias APK vs web
@@ -168,6 +175,7 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
 
 ## 4. Historia reciente
 
+- **16/12:** deudas con el diseño One UI (José, prototipo v9), en el APK y la web. El server, los datos y las reglas no cambiaron.
 - **16/12:** chat limpio y página «Enlaces» (José, opción B del prototipo v8). Salen el segmentado, la vista recordada, la etiqueta negra «INSTAGRAM · REEL», el «+» flotante y la fecha de cada fila. El server no cambió.
 - **19/10:** borradores (chats `notas`) y el «Tú».
 - **18/11:** José pidió ver «IA links» por categoría.
@@ -207,7 +215,7 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
 
 ## 7. Pruebas
 
-- **Deudas:** `shared/src/debts.test.ts` (56) y `server/src/debtRoutes.test.ts` (24: crear, reintento, dos pagos a la vez, corregir, borrar, comprobantes, recordatorio, ajeno).
+- **Deudas:** `shared/src/debts.test.ts` (59) y `server/src/debtRoutes.test.ts` (24: crear, reintento, dos pagos a la vez, corregir, borrar, comprobantes, recordatorio, ajeno).
 - **Shared:** `linkNotes.test.ts` (limpiar, plataforma, «comenta X», vista por categoría) y `chatCategories.test.ts` (dónde, apagado por defecto, IA Links encendido, permisos).
 - **Server:**
   - `linkReader.test.ts`: embed de Instagram, título de Facebook, oEmbed e ilegible.

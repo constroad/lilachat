@@ -35,6 +35,7 @@ const RING_UTC_HOUR = 14;
 const MAX_RING_MONTHS = 1200;
 const SYMBOL: Record<DebtCurrency, string> = { PEN: 'S/', USD: 'US$' };
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
+const LONG_MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] as const;
 const DAY_SHAPE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MONTH_LETTERS = 'YYYY-MM'.length;
 
@@ -81,8 +82,15 @@ export function debtDayLabel(day: string, today: string): string {
 /** Earliest first. «YYYY-MM-DD» sorts as plain text, without a collator per call. */
 export const compareDebtDays = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** «jul 2027». */
-export const debtMonthLabel = (day: string): string => `${MONTHS[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+/** «15 de enero», with its year when it is not this one. */
+export function debtLongDay(day: string, today: string): string {
+  const [year, month, date] = day.split('-');
+  const label = `${Number(date)} de ${LONG_MONTHS[Number(month) - 1]}`;
+  return year === today.slice(0, 4) ? label : `${label} de ${year}`;
+}
+
+/** The day of a form's row: «Hoy», or the day in words. */
+export const debtDayChoice = (day: string, today: string): string => (!day ? 'Elige la fecha' : day === today ? 'Hoy' : debtLongDay(day, today));
 
 /** The due day `months` after the month of `day` (a day or «YYYY-MM»). */
 function dueDayIn(day: string, dueDay: number, months: number): string {
@@ -204,6 +212,18 @@ export function checkDebtPlan(plan: DebtPlan): DebtCheck {
   return { ok: true };
 }
 
+/** Under a plan being written: «10 cuotas. Termina el 15 de julio de 2027.», or what is missing to say it. */
+export function debtPlanLine(movements: readonly DebtMovement[], plan: DebtPlan, today: string): string {
+  const lentCents = sumOf(movements, 'loan');
+  const { endsOn } = plan.monthlyCents > 0 && checkDebtPlan(plan).ok ? debtSummary({ movements: movements.filter((one) => one.kind === 'loan'), plan }, today) : { endsOn: undefined };
+  if (endsOn) {
+    const count = Math.ceil(lentCents / plan.monthlyCents);
+    return `${count} ${count === 1 ? 'cuota' : 'cuotas'}. Termina el ${debtLongDay(endsOn, today)}.`;
+  }
+  if (plan.monthlyCents > 0 && lentCents > 0) return 'Elige el día de pago para ver cuándo termina.';
+  return `Escribe ${[lentCents > 0 ? '' : 'el monto', plan.monthlyCents > 0 ? '' : 'la cuota'].filter(Boolean).join(' y ')} para ver cuándo termina.`;
+}
+
 /** When the reminder rings next: the pending instalment, or the plan's next day when that one already passed. `null`: it does not ring. */
 export function debtRingAt(debt: Pick<Debt, 'movements' | 'plan' | 'remind'>, now: Date, today: string): Date | null {
   const next = debtSummary(debt, today).nextDue;
@@ -233,6 +253,27 @@ export function debtMovementTitle(debt: Pick<Debt, 'person' | 'direction'>, kind
 }
 
 export const debtLeftLabel = (direction: DebtDirection): string => (direction === 'owe' ? 'Me falta pagar' : 'Me falta cobrar');
+
+/** A debt's line in the list: «Próximo pago: 30 de diciembre, S/ 350.00», or «Venció el 10 de diciembre». */
+export const debtDueLine = (due: DebtDue, currency: DebtCurrency, today: string): string =>
+  due.overdue ? `Venció el ${debtLongDay(due.day, today)}` : `Próximo pago: ${debtLongDay(due.day, today)}, ${debtMoney(due.cents, currency)}`;
+
+/** Under the title of a movement's form: which way the money goes and what is left. «A Luis · me falta S/ 4,200.00». */
+export function debtFormSubtitle(debt: Debt, kind: DebtMovementKind): string {
+  const owe = debt.direction === 'owe';
+  const toThem = owe === (kind === 'payment');
+  return `${toThem ? 'A' : 'De'} ${debt.person} · ${owe ? 'me' : 'le'} falta ${debtMoney(debtSummary(debt, '').leftCents, debt.currency)}`;
+}
+
+/** What the movement being written will leave: «Después de este pago te faltarán S/ 3,600.00». */
+export function debtAfterLine(debt: Pick<Debt, 'direction' | 'currency'>, kind: DebtMovementKind, leftCents: number): string {
+  const owe = debt.direction === 'owe';
+  if (kind === 'payment' && leftCents === 0) return `Con este pago ${owe ? 'terminas' : 'termina'} la deuda`;
+  return `${kind === 'loan' ? 'Con esto' : 'Después de este pago'} ${owe ? 'te' : 'le'} faltarán ${debtMoney(leftCents, debt.currency)}`;
+}
+
+/** Under «Recordármelo»: when it rings. */
+export const debtReminderHint = (dueDay: number | null): string => (dueDay ? `Un aviso el día ${dueDay} de cada mes, 9:00 a. m.` : 'Un aviso cada mes, 9:00 a. m.');
 
 /** The card's message as plain text: the chat list, the search and an app that does not draw the card yet. */
 export const debtMovementText = (debt: Pick<Debt, 'person' | 'direction' | 'currency'>, movement: Pick<DebtMovement, 'kind' | 'cents'>): string =>

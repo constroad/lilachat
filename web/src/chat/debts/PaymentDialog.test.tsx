@@ -53,9 +53,9 @@ describe('registering a payment', () => {
   it('starts on what the instalment asks for and says what would be left', () => {
     open();
     expect(amount().value).toBe('600.00');
-    expect(screen.getByTestId('deuda-subtitulo')).toHaveTextContent('A Luis (hermano) · te faltan S/ 4,800.00');
-    expect(screen.getByTestId('despues-del-pago')).toHaveTextContent('Después de este pago te faltan S/ 4,200.00');
-    expect(screen.getByText('Hoy, 10 dic')).toBeInTheDocument();
+    expect(screen.getByTestId('deuda-subtitulo')).toHaveTextContent('A Luis (hermano) · me falta S/ 4,800.00');
+    expect(screen.getByTestId('despues-del-pago')).toHaveTextContent('Después de este pago te faltarán S/ 4,200.00');
+    expect(screen.getByText('Hoy')).toBeInTheDocument();
   });
 
   it('without a plan it starts on all that is left', () => {
@@ -68,7 +68,7 @@ describe('registering a payment', () => {
     open();
     await userEvent.click(screen.getByTestId('chip-todo'));
     expect(amount().value).toBe('4,800.00');
-    expect(screen.getByTestId('despues-del-pago')).toHaveTextContent('S/ 0.00');
+    expect(screen.getByTestId('despues-del-pago')).toHaveTextContent('Con este pago terminas la deuda');
   });
 
   it('more than what is left is said while it is typed, and is not sent', async () => {
@@ -111,6 +111,17 @@ describe('registering a payment', () => {
     expect(screen.getAllByTestId('comprobante-elegido')).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Quitar captura.png' }));
     expect(screen.getByTestId('comprobante-elegido')).toHaveTextContent('otra.png');
+  });
+
+  it('«Comprobante» opens its sources and says how many are waiting', async () => {
+    open();
+    expect(screen.getByTestId('btn-comprobante')).toHaveTextContent('Agregar');
+    expect(screen.queryByTestId('btn-comprobante-galeria')).toBeNull();
+    await userEvent.click(screen.getByTestId('btn-comprobante'));
+    expect(screen.getByTestId('btn-comprobante-galeria')).toBeInTheDocument();
+    await userEvent.upload(screen.getByTestId('input-comprobante-galeria'), screenshot());
+    expect(screen.getByTestId('btn-comprobante')).toHaveTextContent('1 archivo');
+    expect(screen.queryByTestId('btn-comprobante-galeria')).toBeNull();
   });
 
   it('a failure keeps everything typed, and the retry uses the same key', async () => {
@@ -166,7 +177,7 @@ describe('registering a payment', () => {
 
   it('when they owe me, it speaks of them', () => {
     open({ debt: debtOf({ direction: 'owed' }) });
-    expect(screen.getByTestId('deuda-subtitulo')).toHaveTextContent('De Luis (hermano) · le faltan S/ 4,800.00');
-    expect(screen.getByTestId('despues-del-pago')).toHaveTextContent('Después de este pago le faltan S/ 4,200.00');
+    expect(screen.getByTestId('deuda-subtitulo')).toHaveTextContent('De Luis (hermano) · le falta S/ 4,800.00');
+    expect(screen.getByTestId('despues-del-pago')).toHaveTextContent('Después de este pago le faltarán S/ 4,200.00');
   });
 });

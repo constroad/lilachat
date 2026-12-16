@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Keyboard, ScrollView, Text, View } from 'react-native';
+import { Keyboard } from 'react-native';
 import { limaDayKey, type Debt } from '@lilachat/shared';
-import { Sheet } from '../../ui/Sheet';
-import { DebtButton, ErrorText } from './DebtFields';
-import { COLUMN } from './DebtScreen';
+import { Cta } from '../../ui/form/FormActions';
+import { FormError } from '../../ui/form/FormCard';
 import { updateDebt } from './debtsApi';
+import { DebtSheet } from './DebtSheet';
 import { keepDebt } from './debtStore';
 import { PlanFields } from './PlanFields';
 import { problemOf } from './useMovementForm';
@@ -32,16 +32,15 @@ export function ReminderSheet(props: { debt: Debt; jwt: string; onClose: () => v
     keepDebt(reply.data.debt);
     onClose();
   };
+  const footer = (
+    <>
+      <FormError centered testID="deuda-error-recordatorio" text={problem} />
+      <Cta testID="deuda-guardar-recordatorio" label={saving ? 'Guardando…' : 'Guardar cambios'} busy={saving} onPress={() => void save()} />
+    </>
+  );
   return (
-    <Sheet visible onClose={onClose} keyboard="avoid" dragArea="handle" testID="hoja-recordatorio-deuda">
-      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={[COLUMN, { paddingHorizontal: 16, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" className="mb-2 text-[20px] font-extrabold text-on-surface">Cuota y recordatorio</Text>
-        <PlanFields form={form} direction={debt.direction} currency={debt.currency} loan={loan} today={today} />
-      </ScrollView>
-      <View style={COLUMN} className="px-4">
-        <ErrorText testID="deuda-error-recordatorio" text={problem} />
-        <View className="pt-2"><DebtButton tall testID="deuda-guardar-recordatorio" label={saving ? 'Guardando…' : 'Guardar cambios'} busy={saving} onPress={() => void save()} /></View>
-      </View>
-    </Sheet>
+    <DebtSheet testID="hoja-recordatorio-deuda" title="Cuota y recordatorio" subtitle={debt.person} footer={footer} onClose={onClose}>
+      <PlanFields form={form} direction={debt.direction} currency={debt.currency} loan={loan} today={today} />
+    </DebtSheet>
   );
 }

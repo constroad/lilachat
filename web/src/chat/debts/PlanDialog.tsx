@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { Debt } from '@lilachat/shared';
+import { Cta } from '../../ui/form/FormActions';
 import { todayKey } from './debtFormat';
 import { FormProblem } from './DebtFields';
-import { DebtDialog, PRIMARY_BUTTON } from './DebtParts';
+import { DebtDialog, SubmitOnEnter } from './DebtParts';
 import { receiveDebt } from './debtStore';
 import { updateDebt } from './debtsApi';
 import { checkDraft, draftOf, PlanFields, planOf } from './PlanFields';
@@ -27,16 +28,14 @@ export function PlanDialog({ debt, jwt, onClose, onSaved }: { debt: Debt; jwt: s
   const footer = (
     <>
       <FormProblem>{error}</FormProblem>
-      <button type="button" data-testid="btn-guardar-cuota" disabled={saving} onClick={() => void save()} className={PRIMARY_BUTTON}>
-        {saving ? 'Guardando…' : 'Guardar cambios'}
-      </button>
+      <Cta testId="btn-guardar-cuota" busy={saving} onClick={() => void save()}>{saving ? 'Guardando…' : 'Guardar cambios'}</Cta>
     </>
   );
   return (
     <DebtDialog title="Cuota y recordatorio" subtitle={debt.person} onClose={onClose} footer={footer}>
       <form data-testid="form-cuota" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <PlanFields draft={draft} currency={debt.currency} direction={debt.direction} movements={debt.movements} loanDay={loanDay} onChange={(next) => { setDraft(next); setError(''); }} />
-        <button type="submit" hidden tabIndex={-1} aria-hidden />
+        <SubmitOnEnter />
       </form>
     </DebtDialog>
   );

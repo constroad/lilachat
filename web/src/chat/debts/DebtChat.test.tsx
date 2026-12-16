@@ -61,13 +61,13 @@ describe('the fixed summary', () => {
     expect(card).toHaveTextContent('Me falta pagar');
     expect(screen.getByTestId('deuda-falta')).toHaveTextContent('S/ 4,800.00');
     expect(card).toHaveTextContent('20 % pagado');
-    expect(screen.getByTestId('deuda-proximo')).toHaveTextContent('Próximo: 15 dic · S/ 600.00');
+    expect(screen.getByTestId('deuda-proximo')).toHaveTextContent('Próximo pago15 de diciembreS/ 600.00');
   });
 
   it('an instalment that went by says «Venció»', async () => {
     vi.setSystemTime(new Date('2026-12-20T15:00:00.000Z'));
     render(<DebtChat />);
-    expect(await screen.findByTestId('deuda-proximo')).toHaveTextContent('Venció el 15 dic · S/ 600.00');
+    expect(await screen.findByTestId('deuda-proximo')).toHaveTextContent('Venció el 15 de diciembreS/ 600.00');
   });
 
   it('folds to one row and the chat remembers it', async () => {
@@ -200,7 +200,7 @@ describe('its dialogs', () => {
   it('the next payment of the summary opens its dates: the first instalment moves the day of every month (José 11/12)', async () => {
     served = debtOf({ plan: { monthlyCents: 60_000, dueDay: 5 }, movements: [{ id: 'm1', kind: 'loan', cents: 600_000, day: '2026-12-03', seq: 1 }] });
     render(<DebtChat />);
-    expect(await screen.findByTestId('deuda-proximo')).toHaveTextContent('Próximo: 5 ene 2027');
+    expect(await screen.findByTestId('deuda-proximo')).toHaveTextContent('5 de enero de 2027');
     await userEvent.click(screen.getByTestId('deuda-proximo'));
     const first = screen.getByTestId('primera-cuota');
     expect(first).toHaveValue('2027-01-05');
@@ -211,6 +211,17 @@ describe('its dialogs', () => {
     await userEvent.click(screen.getByTestId('btn-guardar-cuota'));
     await waitFor(() => expect(calls.at(-1)).toMatchObject({ method: 'PATCH', body: { plan: { monthlyCents: 60_000, dueDay: 10, firstMonth: '2027-02' }, remind: true } }));
     await waitFor(() => expect(screen.queryByTestId('form-cuota')).toBeNull());
+    expect(screen.queryByTestId('lista-movimientos')).toBeNull();
+  });
+
+  it('«Me prestó más» is one tap from the chat and closes back to it', async () => {
+    render(<DebtChat />);
+    await userEvent.click(await screen.findByTestId('btn-resumen-presto-mas'));
+    await userEvent.type(screen.getByTestId('monto-deuda'), '200');
+    expect(screen.getByTestId('despues-del-prestamo')).toHaveTextContent('Con esto te faltarán S/ 5,000.00');
+    await userEvent.click(screen.getByTestId('btn-guardar-prestamo'));
+    await waitFor(() => expect(calls.at(-1)).toMatchObject({ method: 'POST', body: { kind: 'loan', cents: 20_000 } }));
+    await waitFor(() => expect(screen.queryByTestId('form-prestamo')).toBeNull());
     expect(screen.queryByTestId('lista-movimientos')).toBeNull();
   });
 

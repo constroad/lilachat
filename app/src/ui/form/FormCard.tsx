@@ -21,7 +21,8 @@ export function FormCard({ children, testID }: { children: ReactNode; testID?: s
       {Children.toArray(children).map((row, index) => {
         const flush = isValidElement<{ flush?: boolean }>(row) && (row.props.flush === true || row.type === FormText);
         return (
-          <Fragment key={index}>
+          // By the row's own key: taking one out must not remount the ones after it.
+          <Fragment key={isValidElement(row) ? row.key : index}>
             {index > 0 ? <View className="h-px bg-outline/15" style={{ marginLeft: flush ? LINE_INSET : LINE_AT_TEXT, marginRight: flush ? LINE_INSET : 0 }} /> : null}
             {row}
           </Fragment>
@@ -46,7 +47,8 @@ export type FormRowProps = {
   titleLines?: number;
   /** A row that adds one more («Agregar opción»). */
   titleTone?: 'accent';
-  detail?: string;
+  /** The line under it; a part of it may carry its own tone. */
+  detail?: ReactNode;
   detailTone?: 'muted' | 'error';
   detailLines?: number;
   /** At the right: what it is set to. `accent`: it can be changed here. */

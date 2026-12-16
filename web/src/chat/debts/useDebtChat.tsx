@@ -11,17 +11,16 @@ import { PaymentDialog } from './PaymentDialog';
 import { PlanDialog } from './PlanDialog';
 
 /** One dialog at a time; what opens from «Movimientos» goes back to it. */
-type DebtScreen = { name: 'payment'; proof?: DebtProof } | { name: 'movements'; focusId?: string } | { name: 'lend' } | { name: 'plan'; /** Opened from the summary, so it closes to the chat. */ fromSummary?: boolean } | { name: 'edit'; movementId: string };
+type DebtScreen = { name: 'payment'; proof?: DebtProof } | { name: 'movements'; focusId?: string } | { name: 'lend'; fromSummary?: boolean } | { name: 'plan'; /** Opened from the summary, so it closes to the chat. */ fromSummary?: boolean } | { name: 'edit'; movementId: string };
 
 function DebtScreens(props: { debt: Debt; jwt: string; screen: DebtScreen; go: (screen: DebtScreen | null) => void; onNotice: (text: string) => void }) {
   const { debt, jwt, screen, go, onNotice } = props;
   const back = () => go({ name: 'movements' });
   const common = { debt, jwt, onNotice, onClose: back, onSaved: back };
   if (screen.name === 'payment') return <PaymentDialog debt={debt} jwt={jwt} proof={screen.proof} onNotice={onNotice} onClose={() => go(null)} onSaved={() => go(null)} />;
-  if (screen.name === 'lend') return <LendMoreDialog {...common} />;
-  if (screen.name === 'plan') {
+  if (screen.name === 'lend' || screen.name === 'plan') {
     const leave = () => (screen.fromSummary ? go(null) : back());
-    return <PlanDialog debt={debt} jwt={jwt} onClose={leave} onSaved={leave} />;
+    return screen.name === 'lend' ? <LendMoreDialog {...common} onClose={leave} onSaved={leave} /> : <PlanDialog debt={debt} jwt={jwt} onClose={leave} onSaved={leave} />;
   }
   const movement = screen.name === 'edit' ? debt.movements.find((one) => one.id === screen.movementId) : undefined;
   if (movement) {
@@ -53,7 +52,7 @@ export function useDebtChat(params: { chat: ChatSummary; jwt: string; onNotice: 
   const { debt } = state;
   const open = debt !== null && !debtSummary(debt, todayKey()).settled;
   return {
-    summary: <DebtSummaryCard chatId={chat.id} state={state} onRetry={reload} onPay={() => setScreen({ name: 'payment' })} onMovements={() => setScreen({ name: 'movements' })} onPlan={() => setScreen({ name: 'plan', fromSummary: true })} />,
+    summary: <DebtSummaryCard chatId={chat.id} state={state} onRetry={reload} onPay={() => setScreen({ name: 'payment' })} onLend={() => setScreen({ name: 'lend', fromSummary: true })} onMovements={() => setScreen({ name: 'movements' })} onPlan={() => setScreen({ name: 'plan', fromSummary: true })} />,
     dialogs: debt && screen ? <DebtScreens debt={debt} jwt={jwt} screen={screen} go={setScreen} onNotice={onNotice} /> : null,
     onRegisterPayment: open ? registerPayment : undefined,
   };

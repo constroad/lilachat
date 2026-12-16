@@ -64,14 +64,17 @@ describe('reminder and plan lines', () => {
     expect(reminderLine({ remind: true })).toBe('Recordatorio apagado');
   });
 
-  it('says when it ends at that pace, and nothing while the numbers are missing', () => {
-    expect(planLine({ direction: 'owe', loan: { cents: 600_000, day: '2026-09-15' }, plan: { monthlyCents: 60_000, dueDay: 15 }, today: TODAY })).toBe('Terminas en jul 2027');
-    expect(planLine({ direction: 'owed', loan: { cents: 600_000, day: '2026-09-15' }, plan: { monthlyCents: 60_000, dueDay: 15 }, today: TODAY })).toBe('Termina en jul 2027');
+  it('says when it ends at that pace, and what is missing while a number is', () => {
+    const plan = { monthlyCents: 60_000, dueDay: 15 };
+    expect(planLine({ loan: { cents: 600_000, day: '2026-09-15' }, plan, today: TODAY })).toBe('10 cuotas. Termina el 15 de julio de 2027.');
+    expect(planLine({ loan: { cents: null, day: '2026-09-15' }, plan, today: TODAY })).toBe('Escribe el monto para ver cuándo termina.');
+    expect(planLine({ loan: { cents: 600_000, day: '2026-09-15' }, plan: { ...plan, monthlyCents: null }, today: TODAY })).toBe('Escribe la cuota para ver cuándo termina.');
+  });
+
+  it('counts the first instalment as the engine does', () => {
     expect(firstDueOf({ monthlyCents: null, dueDay: 5 }, '2026-12-03')).toBe('2027-01-05');
     expect(firstDueOf({ monthlyCents: null, dueDay: 5, firstMonth: '2027-03' }, '2026-12-03')).toBe('2027-03-05');
     expect(firstDueOf({ monthlyCents: null, dueDay: null }, '2026-12-03')).toBe('');
-    expect(planLine({ direction: 'owe', loan: { cents: null, day: '2026-09-15' }, plan: { monthlyCents: 60_000, dueDay: 15 }, today: TODAY })).toBeNull();
-    expect(planLine({ direction: 'owe', loan: { cents: 600_000, day: '2026-09-15' }, plan: { monthlyCents: 60_000, dueDay: 40 }, today: TODAY })).toBeNull();
   });
 });
 

@@ -20,11 +20,11 @@ function SummaryPending({ failed, onRetry }: { failed: boolean; onRetry: () => v
   return (
     <View className="bg-fondo-chat px-3 py-2">
       {failed ? (
-        <Pressable testID="deuda-resumen-reintentar" accessibilityRole="button" onPress={onRetry} className="min-h-[56px] justify-center rounded-card border border-outline/20 bg-surface px-4">
+        <Pressable testID="deuda-resumen-reintentar" accessibilityRole="button" onPress={onRetry} className="min-h-[64px] justify-center rounded-[26px] bg-surface px-5">
           <Text className="text-[14px] text-on-surface-variant">No se pudo cargar la deuda. Toca para reintentar.</Text>
         </Pressable>
       ) : (
-        <View testID="deuda-resumen-cargando" className="h-[232px] rounded-card bg-surface-variant" />
+        <View testID="deuda-resumen-cargando" className="h-[278px] rounded-[26px] bg-surface-variant" />
       )}
     </View>
   );
@@ -32,12 +32,12 @@ function SummaryPending({ failed, onRetry }: { failed: boolean; onRetry: () => v
 
 /**
  * All that a debt's chat adds to the conversation (spec DEUDAS-PERSONALES §4):
- * the fixed summary, «Registrar pago» and «Movimientos». With files of the chat
+ * the fixed summary, «Registrar pago», «Me prestó más» and «Movimientos». With files of the chat
  * selected, the main button registers them as a payment.
  */
 export function useDebtChat({ debtId, jwt, selected, clearSelection }: Params): DebtChat {
   const { debt, failed, retry } = useDebt(debtId, jwt);
-  const [open, setOpen] = useState<{ picked: readonly PickedMessage[] } | 'movements' | 'plan' | null>(null);
+  const [open, setOpen] = useState<{ picked: readonly PickedMessage[] } | 'loan' | 'movements' | 'plan' | null>(null);
   if (!debt) return { card: debtId && debt === undefined ? <SummaryPending failed={failed} onRetry={retry} /> : null, screens: null };
   const asPayment = selected.length > 0 && selected.every(canBeProof);
   const pay = () => {
@@ -45,9 +45,14 @@ export function useDebtChat({ debtId, jwt, selected, clearSelection }: Params): 
     if (asPayment) clearSelection();
   };
   const close = () => setOpen(null);
+  const screenOf = (shown: NonNullable<typeof open>) => {
+    if (shown === 'movements') return <DebtMovementsScreen debt={debt} jwt={jwt} onClose={close} />;
+    if (shown === 'plan') return <ReminderSheet debt={debt} jwt={jwt} onClose={close} />;
+    return <MovementSheet debt={debt} jwt={jwt} request={shown === 'loan' ? { kind: 'loan' } : { kind: 'payment', picked: shown.picked }} onClose={close} />;
+  };
   return {
     person: debt.person,
-    card: <DebtSummaryCard debt={debt} asPayment={asPayment} onPay={pay} onMovements={() => setOpen('movements')} onPlan={() => setOpen('plan')} />,
-    screens: open === 'movements' ? <DebtMovementsScreen debt={debt} jwt={jwt} onClose={close} /> : open === 'plan' ? <ReminderSheet debt={debt} jwt={jwt} onClose={close} /> : open ? <MovementSheet debt={debt} jwt={jwt} request={{ kind: 'payment', picked: open.picked }} onClose={close} /> : null,
+    card: <DebtSummaryCard debt={debt} asPayment={asPayment} onPay={pay} onLoan={() => setOpen('loan')} onMovements={() => setOpen('movements')} onPlan={() => setOpen('plan')} />,
+    screens: open ? screenOf(open) : null,
   };
 }

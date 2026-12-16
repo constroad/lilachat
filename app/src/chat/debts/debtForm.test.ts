@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Debt, DebtMovement } from '@lilachat/shared';
-import { addProofFiles, afterMovementLine, amountFontSize, amountText, canBeProof, checkNewDebt, createdMovement, dateOfDay, dayChoiceLabel, dayOfDate, quickAmounts, sheetTexts, startingCents, typedAmount } from './debtForm';
+import { addProofFiles, afterMovementLine, amountFontSize, amountText, canBeProof, checkNewDebt, createdMovement, dateOfDay, dayOfDate, filesLabel, quickAmounts, sheetTexts, startingCents, typedAmount } from './debtForm';
 
 const loan: DebtMovement = { id: 'l1', kind: 'loan', cents: 600_000, day: '2026-09-15', seq: 1 };
 const paid: DebtMovement = { id: 'p1', kind: 'payment', cents: 180_000, day: '2026-10-15', seq: 2 };
@@ -17,8 +17,8 @@ describe('the amount being typed', () => {
   });
 
   it('shrinks a long amount so it fits in a 360 dp phone', () => {
-    expect(amountFontSize('600.00')).toBe(40);
-    expect(amountFontSize('125,000.00')).toBeLessThan(40);
+    expect(amountFontSize('600.00')).toBe(46);
+    expect(amountFontSize('125,000.00')).toBeLessThan(46);
     expect(amountFontSize('100,000,000.00')).toBeGreaterThanOrEqual(22);
   });
 });
@@ -27,7 +27,7 @@ describe('quick amounts', () => {
   it('offers the instalment and everything', () => {
     expect(quickAmounts(debt, '2026-12-10')).toEqual([
       { id: 'instalment', label: 'Cuota S/ 600.00', cents: 60_000 },
-      { id: 'all', label: 'Todo S/ 4,200.00', cents: 420_000 },
+      { id: 'all', label: 'Todo', cents: 420_000 },
     ]);
     expect(startingCents(debt, '2026-12-10')).toBe(60_000);
   });
@@ -42,9 +42,9 @@ describe('quick amounts', () => {
 
 describe('afterMovementLine', () => {
   it('says what is left after the payment', () => {
-    expect(afterMovementLine(debt, { kind: 'payment', cents: 60_000 })).toBe('Después de este pago te faltan S/ 3,600.00');
-    expect(afterMovementLine({ ...debt, direction: 'owed' }, { kind: 'payment', cents: 420_000 })).toBe('Después de este pago le faltan S/ 0.00');
-    expect(afterMovementLine(debt, { kind: 'loan', cents: 100_000 })).toBe('Después de este préstamo te faltan S/ 5,200.00');
+    expect(afterMovementLine(debt, { kind: 'payment', cents: 60_000 })).toBe('Después de este pago te faltarán S/ 3,600.00');
+    expect(afterMovementLine({ ...debt, direction: 'owed' }, { kind: 'payment', cents: 420_000 })).toBe('Con este pago termina la deuda');
+    expect(afterMovementLine(debt, { kind: 'loan', cents: 100_000 })).toBe('Con esto te faltarán S/ 5,200.00');
   });
 
   it('says nothing for an amount that is missing or too big', () => {
@@ -56,11 +56,6 @@ describe('afterMovementLine', () => {
 describe('days', () => {
   it('goes to a local date and back without moving a day', () => {
     for (const day of ['2026-01-01', '2026-12-31', '2028-02-29']) expect(dayOfDate(dateOfDay(day))).toBe(day);
-  });
-
-  it('says «Hoy» only for today', () => {
-    expect(dayChoiceLabel('2026-12-10', '2026-12-10')).toBe('Hoy, 10 dic');
-    expect(dayChoiceLabel('2026-11-15', '2026-12-10')).toBe('15 nov');
   });
 });
 
@@ -89,6 +84,10 @@ describe('proofs', () => {
     expect(addProofFiles([], [file('a'), file('b'), file('c')], 8)).toHaveLength(2);
   });
 
+  it('says how many are waiting', () => {
+    expect([filesLabel(0), filesLabel(1), filesLabel(3)]).toEqual(['', '1 archivo', '3 archivos']);
+  });
+
   it('a message can be a proof only when it is a file already in the chat', () => {
     const media = { url: 'https://x/a' };
     expect(canBeProof({ kind: 'image', media })).toBe(true);
@@ -102,8 +101,8 @@ describe('proofs', () => {
 
 describe('sheetTexts', () => {
   it('speaks from my side', () => {
-    expect(sheetTexts(debt, 'payment', false)).toEqual({ title: 'Registrar pago', subtitle: 'A Luis (hermano) · te faltan S/ 4,200.00', save: 'Guardar pago' });
-    expect(sheetTexts({ ...debt, direction: 'owed' }, 'payment', false).subtitle).toBe('De Luis (hermano) · le faltan S/ 4,200.00');
+    expect(sheetTexts(debt, 'payment', false)).toEqual({ title: 'Registrar pago', subtitle: 'A Luis (hermano) · me falta S/ 4,200.00', save: 'Guardar pago' });
+    expect(sheetTexts({ ...debt, direction: 'owed' }, 'payment', false).subtitle).toBe('De Luis (hermano) · le falta S/ 4,200.00');
     expect(sheetTexts(debt, 'loan', false)).toMatchObject({ title: 'Me prestó más', save: 'Guardar préstamo' });
     expect(sheetTexts({ ...debt, direction: 'owed' }, 'loan', false).title).toBe('Le presté más');
     expect(sheetTexts(debt, 'loan', true)).toMatchObject({ title: 'Corregir préstamo', save: 'Guardar cambios' });

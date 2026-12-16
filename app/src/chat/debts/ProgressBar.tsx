@@ -1,10 +1,12 @@
 import { View } from 'react-native';
 
-/** How much is paid, 0–100. */
-export function ProgressBar({ percent }: { percent: number }) {
+const HEIGHT = { row: 'h-[5px]', card: 'h-2' } as const;
+
+/** How much is paid, 0–100: thin in a row of the list, thicker in the summary. */
+export function ProgressBar({ percent, size = 'card' }: { percent: number; size?: keyof typeof HEIGHT }) {
   return (
-    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }} className="h-2 overflow-hidden rounded-full bg-primary/15">
-      <View className="h-2 rounded-full bg-primary" style={{ width: `${percent}%` }} />
+    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }} className={`${HEIGHT[size]} overflow-hidden rounded-full bg-outline/15`}>
+      <View className="h-full rounded-full bg-badge" style={{ width: `${percent}%` }} />
     </View>
   );
 }

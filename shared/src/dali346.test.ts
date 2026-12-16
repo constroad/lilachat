@@ -78,7 +78,7 @@ describe('quick replies (a chip per FAQ with an answer)', () => {
   });
 });
 
-describe('unreadDividerOf («N mensajes sin leer»)', () => {
+describe('unreadDividerOf («N mensajes no leídos»)', () => {
   const messages = [
     { id: 'm1', mine: false },
     { id: 'm2', mine: true },
@@ -87,14 +87,14 @@ describe('unreadDividerOf («N mensajes sin leer»)', () => {
   ];
 
   it('goes before the oldest of the last unread messages that are not mine', () => {
-    expect(unreadDividerOf(messages, 2)).toEqual({ beforeId: 'm3', label: '2 mensajes sin leer' });
-    expect(unreadDividerOf(messages, 3)).toEqual({ beforeId: 'm1', label: '3 mensajes sin leer' });
-    expect(unreadDividerOf(messages, 1)).toEqual({ beforeId: 'm4', label: '1 mensaje sin leer' });
+    expect(unreadDividerOf(messages, 2)).toEqual({ beforeId: 'm3', label: '2 mensajes no leídos' });
+    expect(unreadDividerOf(messages, 3)).toEqual({ beforeId: 'm1', label: '3 mensajes no leídos' });
+    expect(unreadDividerOf(messages, 1)).toEqual({ beforeId: 'm4', label: '1 mensaje no leído' });
   });
 
   it('none with nothing unread; counts only what is on screen', () => {
     expect(unreadDividerOf(messages, 0)).toBeNull();
-    expect(unreadDividerOf(messages, 9)).toEqual({ beforeId: 'm1', label: '3 mensajes sin leer' });
+    expect(unreadDividerOf(messages, 9)).toEqual({ beforeId: 'm1', label: '3 mensajes no leídos' });
     expect(unreadDividerOf([{ id: 'x', mine: true }], 2)).toBeNull();
   });
 });

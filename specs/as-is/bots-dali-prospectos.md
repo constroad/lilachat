@@ -143,7 +143,12 @@ remitentes posibles, así que cada mensaje trae el suyo.
     usa `insertIntoComposer` (el canal de «Saludar» del cumpleaños) y el APK el mismo canal nuevo
     (`app/src/chat/composerInsert.ts`, al que `ChatScreen` se suscribe con `insertEmoji`). Los chips van en el aviso
     «Se envía al cliente por WhatsApp» (`WhatsAppHint` / `WhatsAppNote`); «Lo que Dali sabe» se pide UNA vez por
-    espacio mientras vive la página o la app (cuesta un viaje a agentes) y, si falla, no hay chips. `unreadDivider.ts` (`unreadDividerOf`): dónde va «N mensajes sin leer» al abrir un chat.
+    espacio mientras vive la página o la app (cuesta un viaje a agentes) y, si falla, no hay chips. `unreadDivider.ts` (`unreadDividerOf`): dónde va «N mensajes no leídos» al abrir un chat.
+  - Separador de no leídos en la web (`web/src/chat/unreadDividerView.tsx`, en `ListaDeMensajes`): el APK ya lo
+    dibujaba en todos los chats (`useDivisorNoLeidos`); la web lo toma con la MISMA frase y la misma pastilla. Como al
+    montar la lista el resumen del chat ya dice 0 (abrirlo lo lee), la fila que lo abre anota los no leídos antes
+    (`rememberUnreadAtOpen`, válido 10 s): hoy lo anotan la bandeja y el tablero de Dali; otro chat de la web solo lo
+    muestra si su resumen llega con no leídos.
   - Web: «Lista · Tablero» bajo las cifras (`useInboxLayout`, recordado en el navegador). En el teléfono el tablero
     reemplaza la lista (columnas de 272 px que se deslizan) y sigue la búsqueda; en la computadora ocupa el lugar de la
     conversación y al abrir una tarjeta vuelve a Lista con su chat. `UndoToastView`: aviso oscuro con «Deshacer», 5 s.

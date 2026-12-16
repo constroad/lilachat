@@ -1,7 +1,7 @@
 /**
- * «2 mensajes sin leer» (IA link 346, José 15/12; prototype out_o9/v6): where the line goes when a chat opens with
- * something unread — before the oldest of the last N messages that are not mine. Taken once, when the chat opens:
- * it does not move while the person reads. PURE.
+ * «2 mensajes no leídos» on the web (IA link 346, José 15/12; prototype out_o9/v6), with the APK's words
+ * (`app/src/chat/useDivisorNoLeidos.tsx` already draws it): where it goes when a chat opens with something unread —
+ * before the oldest of the last N messages that are not mine. Taken once, when the chat opens. PURE.
  */
 
 export type UnreadDivider = { beforeId: string; label: string };
@@ -17,5 +17,5 @@ export function unreadDividerOf(messages: readonly { id: string; mine: boolean }
     beforeId = message.id;
   }
   if (!beforeId) return null;
-  return { beforeId, label: `${counted} ${counted === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}` };
+  return { beforeId, label: `${counted} ${counted === 1 ? 'mensaje no leído' : 'mensajes no leídos'}` };
 }

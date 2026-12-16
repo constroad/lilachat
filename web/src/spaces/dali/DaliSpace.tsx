@@ -4,6 +4,7 @@ import { BookOpen, MessagesSquare } from 'lucide-react';
 import { daliChatSections, daliTabUnread, unreadFirst, type ClientWorkspace, type DaliTabUnread, type ProspectView } from '@lilachat/shared';
 import type { ChatAction } from '../../chat/menuDelChat';
 import type { ChatSummary } from '../../chat/types';
+import { rememberUnreadAtOpen } from '../../chat/unreadDividerView';
 import { NewVersionBand } from '../../ui/NewVersionBand';
 import { SpaceTitleMenu, type WorkspaceLink } from '../SpaceTitleMenu';
 import { DaliChats } from './DaliChats';
@@ -196,6 +197,7 @@ function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSumm
   const unreadOf = useCallback((chatId: string) => unreadById.get(chatId) ?? 0, [unreadById]);
   // IA link 346: on a computer opening a card goes back to the list, where its conversation opens beside it.
   const openFromBoard = (prospect: ProspectView) => {
+    rememberUnreadAtOpen(prospect.chatId, unreadOf(prospect.chatId));
     if (!props.phone) setLayout('list');
     props.onOpenChat(prospect.chatId);
   };
@@ -217,7 +219,10 @@ function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSumm
         onService={props.onService}
         now={props.now}
         phone={props.phone}
-        onOpenProspect={(prospect) => props.onOpenChat(prospect.chatId)}
+        onOpenProspect={(prospect) => {
+          rememberUnreadAtOpen(prospect.chatId, unreadOf(prospect.chatId));
+          props.onOpenChat(prospect.chatId);
+        }}
         onOpenChat={(chat) => props.onOpenChat(chat.id)}
         onChatAction={props.onChatAction}
         onFollowUps={props.onFollowUps}

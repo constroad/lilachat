@@ -13,6 +13,7 @@ import { followsTheEnd, keyDirection, ScrollIntent, wheelDirection } from './lis
 import type { ChatSummary, MensajeEnPantalla } from './types';
 import { ConversacionContext } from './contextoDeLaConversacion';
 import { openingRisePlan, riseDelayOf, RISE_WINDOW_MS, type RisePlan } from './conversationMotion';
+import { UnreadDividerPill, useUnreadDivider } from './unreadDividerView';
 
 type Props = {
   chat: ChatSummary;
@@ -57,6 +58,7 @@ export function ListaDeMensajes(props: Props) {
   const [intent] = useState(() => new ScrollIntent());
   const [lejos, setLejos] = useState(Boolean(props.ventana));
   const filas = useMemo(() => filasDeLaConversacion(mensajes), [mensajes]);
+  const divider = useUnreadDivider(chat.id, mensajes, yo, chat.unread);
   // Photos sent together (pending 12): the first draws the album, the others nothing.
   const albums = useMemo(() => ({ roles: albumLayout(mensajes), bySeq: new Map(mensajes.map((message) => [message.seq, message])) }), [mensajes]);
 
@@ -143,6 +145,7 @@ export function ListaDeMensajes(props: Props) {
                 style={{ transform: `translateY(${item.start}px)`, ...(riseDelay ? { animationDelay: `${riseDelay}ms` } : {}) }}
               >
                 {fila.nuevoDia && albumRole?.role !== 'member' ? <ChipDeDia at={fila.mensaje.at} /> : null}
+                {divider?.beforeId === String(fila.mensaje.seq) && albumRole?.role !== 'member' ? <UnreadDividerPill label={divider.label} /> : null}
                 {albumRole?.role === 'member' ? null : (
                   // José 14/12: choosing several to forward; an album goes whole.
                   <SelectableRow message={fila.mensaje} group={albumRole?.role === 'head' ? albumRole.seqs : undefined}>

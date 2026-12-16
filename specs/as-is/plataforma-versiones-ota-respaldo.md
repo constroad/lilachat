@@ -33,7 +33,7 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 - **Versión mínima** (`minimumVersion.ts`): lee el mínimo de LilaStore
   (`/api/v1/apps/lilachat/min-version`), lo recuerda 10 min y responde **426** a una app
   que manda `x-lilachat-build` menor. Sin respuesta de LilaStore no bloquea a nadie.
-  `/crash` y `/health` quedan abiertos. Hoy el mínimo es 0 (**según spec**, DEPLOY §1.7).
+  `/crash` y `/health` quedan abiertos. Desde el 15/12/2026 el mínimo es **195** (0.1.194, Obrix).
 - **¿Tiene el APK?** `GET /api/me/android-app` lo responde con el token de push
   (`androidApp.test.ts`). Lo usa la franja de instalar de la web.
 - **Service worker de la web** (`serviceWorker.ts`): `/service-worker` (y `/sw.js`) con
@@ -157,6 +157,11 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 - **13/11** · 0.1.183: videollamada en ventana chica.
 - **15/11** · 0.1.184 a 0.1.188: medición AR del IAA.
 - **16/11** · 0.1.189: el aviso se dibuja antes de cualquier red.
+- **15/12** · **0.1.194 (195): Lilachat pasa a llamarse Obrix** (nombre, ícono, splash y logo animado;
+  `plataforma-marca.md`). Probada encima de la 0.1.193 en el emulador: la sesión y los chats siguen,
+  sale «Novedades · Obrix 0.1.194»; `rn-smoke` 3/3. Mínima en LilaStore **195** el mismo día: todo
+  teléfono con un APK anterior ve su pantalla que bloquea (con el texto viejo, «Actualiza Lilachat») y el server
+  le responde 426, así que se actualiza desde la app. OTA `eee7e90a` al runtime nuevo `361abfb1`.
 - **28/11** · El aviso de versión y el «Reiniciar» de una OTA bajada salen sobre cualquier
   pantalla. Antes la banda vivía solo arriba de la lista de Chats: quien trabaja dentro de
   un canal no la veía, y una OTA bajada esperaba 10 min fuera de la app sin envíos.

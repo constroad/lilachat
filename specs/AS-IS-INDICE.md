@@ -36,6 +36,7 @@ técnica, el IAA con AR, el Drive de cada servicio, los gastos y las llamadas.
 - [Versiones, OTA y respaldo](as-is/plataforma-versiones-ota-respaldo.md).
 - [Ajustes, tema y disposición](as-is/plataforma-ajustes-tema-disposicion.md): riel, celular, tablet, PWA.
 - [Fluidez y planes](as-is/plataforma-fluidez-y-planes.md): Diagnóstico, fases F0–F6, iPhone, PWA.
+- [Marca: Obrix](as-is/plataforma-marca.md): nombre visible, logo, íconos y lo que no cambió con el nombre (15/12/2026).
 - [Deploy](as-is/plataforma-deploy.md): mini, Torre, APK en LilaStore, OTA.
 - [Sin señal](as-is/plataforma-sin-senal.md): qué se ve y qué se encola sin red en el APK, y lo que todavía la necesita.
 

@@ -1,27 +1,19 @@
-import { useId } from 'react';
 import { useDarkClass } from './useDarkClass';
 import { LOGO } from '@lilachat/shared';
 
-
 /**
- * The two Lilachat bubbles (José, 21/10: «la web no tiene el logo de la app»):
- * the SAME geometry as the app icon and the app's `<Logo>` (`shared/marca.ts`),
- * with the dark variant's tones in dark mode.
+ * The Obrix mark (15/12/2026): the SAME geometry as the app icon and the app's
+ * `<Logo>` (`shared/marca.ts`), with the dark variant's tones in dark mode.
  */
 export function Logo({ size = 28 }: { size?: number }) {
   const tones = useDarkClass() ? LOGO.tonos.oscuro : LOGO.tonos.claro;
-  // One id per instance: two logos on screen do not share the mask.
-  const cut = `logo-cut-${useId().replace(/:/g, '')}`;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${LOGO.viewBox} ${LOGO.viewBox}`} role="img" aria-label="Lilachat">
-      <defs>
-        <mask id={cut}>
-          <rect x={0} y={0} width={LOGO.viewBox} height={LOGO.viewBox} fill="#fff" />
-          <path d={LOGO.chica} fill="#000" stroke="#000" strokeWidth={LOGO.corte} strokeLinejoin="round" />
-        </mask>
-      </defs>
-      <path d={LOGO.grande} fill={tones.grande} mask={`url(#${cut})`} />
-      <path d={LOGO.chica} fill={tones.chica} />
+    <svg width={size} height={size} viewBox={`0 0 ${LOGO.viewBox} ${LOGO.viewBox}`} role="img" aria-label="Obrix">
+      <rect width={LOGO.viewBox} height={LOGO.viewBox} rx={LOGO.tileRadius} fill={tones.tile} />
+      {LOGO.blocks.map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={LOGO.block} height={LOGO.block} fill={tones.block} />
+      ))}
+      <rect x={LOGO.accentBlock[0]} y={LOGO.accentBlock[1]} width={LOGO.block} height={LOGO.block} fill={tones.accent} />
     </svg>
   );
 }

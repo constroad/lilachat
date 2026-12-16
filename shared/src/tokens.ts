@@ -47,6 +47,9 @@ export const vividPulse = {
       onRail: '#cbc2e8',
       railActive: '#ffffff',
       onRailActive: '#6b38d4',
+      /** The Obrix mark (15/12/2026): graphite tile, white blocks, one block in the accent. */
+      logoTile: '#141416',
+      onLogoTile: '#ffffff',
       listBackground: '#f3effc',
       /**
        * La propia es violeta SÓLIDO con texto blanco (FL13; diseño FL6 de
@@ -135,6 +138,9 @@ export const vividPulse = {
       onRail: '#a8b0c6',
       railActive: '#253048',
       onRailActive: '#e7e9f3',
+      /** Dark variant of the Obrix mark: light tile, near-black blocks. */
+      logoTile: '#f4f4f5',
+      onLogoTile: '#111113',
       listBackground: '#1a2337',
       /**
        * José 25/11 (WhatsApp green, Telegram violet): the deep violet read as a black block. A full

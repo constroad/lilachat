@@ -1,68 +1,92 @@
 /**
- * Los íconos de Lilachat, generados desde la geometría de `shared/src/marca.ts`
- * —la misma que dibuja `<Logo>` en la app—. Los PNG no se editan a mano.
+ * The Obrix icons, generated from the geometry in `shared/src/marca.ts`, the
+ * same one `<Logo>` draws in the app and the web. The PNGs are never edited by
+ * hand.
  *
  *   npx tsx scripts/iconos-de-la-app.mts
  *
- * Existe porque hasta el 25/08/2026 la app salió con el ícono de la plantilla
- * de Expo, y porque un ícono dibujado aparte en cada tamaño se desincroniza al
- * primer retoque. Desde FL6 (17/10/2026) el dibujo vive en `shared` y acá solo
- * se exporta.
+ * It exists because until 25/08/2026 the app shipped with Expo's template icon,
+ * and because an icon drawn separately at each size drifts at the first touch.
+ * Since 15/12/2026 it also writes the web's favicon, PWA icons and share card.
  *
- * El ícono adaptativo de Android recorta la capa de frente con la máscara del
- * fabricante (círculo, squircle…): **el dibujo va dentro del 66 % central**.
- * Llenar el lienzo es lo que produce íconos con las puntas comidas.
+ * Android's adaptive icon crops the foreground with the vendor mask (circle,
+ * squircle...): **the drawing lives inside the central 66 %**. Filling the
+ * canvas is what produces icons with chewed corners.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LOGO, svgDelLogo } from '../shared/src/marca.ts';
+import { vividPulse } from '../shared/src/tokens.ts';
 
-// `sharp` es nativa y pesada, y esto corre una vez cada muchos meses: se toma
-// prestada la del workspace de Portal en vez de sumarla a la app.
+// `sharp` is native and heavy, and this runs once every many months: Portal's
+// copy is borrowed instead of adding it to the app.
 const require = createRequire(import.meta.url);
 const sharp = require('/Users/josezamora/projects/Portal/node_modules/sharp') as typeof import('sharp');
 
-const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'assets');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ASSETS = join(ROOT, 'app', 'assets');
+const WEB_ICONS = join(ROOT, 'web', 'public', 'icons');
 const ZONA_SEGURA = 0.66;
 const LIENZO = 1024;
 
-const fondoPlano = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LIENZO} ${LIENZO}"><rect width="${LIENZO}" height="${LIENZO}" fill="${LOGO.tonos.claro.fondo}"/></svg>`;
+const fondoPlano = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LIENZO} ${LIENZO}"><rect width="${LIENZO}" height="${LIENZO}" fill="${LOGO.tonos.claro.tile}"/></svg>`;
+
+/** The notification silhouette: the blocks span 44 % of the canvas, x1.8 takes them to ~80 %. */
+const NOTIFICATION_SCALE = 1.8;
 
 const SALIDAS = [
-  { archivo: 'icon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 1024 },
-  { archivo: 'android-icon-foreground.png', svg: svgDelLogo({ tamano: LIENZO, escala: ZONA_SEGURA }), lado: 1024 },
-  { archivo: 'android-icon-background.png', svg: fondoPlano, lado: 1024 },
-  // Android 13+ tiñe la silueta entera: va blanca, con el corte entre burbujas.
-  { archivo: 'android-icon-monochrome.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'mono', escala: ZONA_SEGURA }), lado: 1024 },
-  { archivo: 'splash-icon.png', svg: svgDelLogo({ tamano: LIENZO, escala: 0.8 }), lado: 512 },
-  { archivo: 'favicon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 96 },
-  // El de la tienda: 512 px, que es lo que sube `lila app icon`.
-  { archivo: 'store-icon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 512 },
+  { carpeta: ASSETS, archivo: 'icon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 1024 },
+  { carpeta: ASSETS, archivo: 'android-icon-foreground.png', svg: svgDelLogo({ tamano: LIENZO, escala: ZONA_SEGURA }), lado: 1024 },
+  { carpeta: ASSETS, archivo: 'android-icon-background.png', svg: fondoPlano, lado: 1024 },
+  // Android 13+ tints the whole silhouette: white blocks.
+  { carpeta: ASSETS, archivo: 'android-icon-monochrome.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'mono', escala: ZONA_SEGURA }), lado: 1024 },
+  { carpeta: ASSETS, archivo: 'splash-icon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 512 },
+  { carpeta: ASSETS, archivo: 'favicon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 96 },
+  // The store one: 512 px, which is what `lila app icon` uploads.
+  { carpeta: ASSETS, archivo: 'store-icon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 512 },
+  { carpeta: ASSETS, archivo: 'notification-icon.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'mono', escala: NOTIFICATION_SCALE }), lado: 96 },
+  // Web (manifest.json, index.html). iOS rounds the apple-touch one itself: full bleed.
+  { carpeta: WEB_ICONS, archivo: 'icon-192.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 192 },
+  { carpeta: WEB_ICONS, archivo: 'icon-512.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 512 },
+  { carpeta: WEB_ICONS, archivo: 'maskable-512.png', svg: svgDelLogo({ tamano: LIENZO, fondoCompleto: true }), lado: 512 },
+  { carpeta: WEB_ICONS, archivo: 'apple-touch-icon.png', svg: svgDelLogo({ tamano: LIENZO, fondoCompleto: true }), lado: 180 },
 ];
 
-mkdirSync(ASSETS, { recursive: true });
 for (const salida of SALIDAS) {
+  mkdirSync(salida.carpeta, { recursive: true });
   const png = await sharp(Buffer.from(salida.svg)).resize(salida.lado, salida.lado).png({ compressionLevel: 9 }).toBuffer();
-  writeFileSync(join(ASSETS, salida.archivo), png);
+  writeFileSync(join(salida.carpeta, salida.archivo), png);
   console.log(`✓ ${salida.archivo} · ${salida.lado}px · ${(png.length / 1024).toFixed(1)} KB`);
 }
 
+/** The card WhatsApp and the like show for a link (og:image, 1200x630): the tile and the name. */
+const { light } = vividPulse.colors;
+const OG_TILE = 300;
+const ogCard =
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">` +
+  `<rect width="1200" height="630" fill="${light.surfaceContainerLowest}"/>` +
+  `<g transform="translate(150 165) scale(${OG_TILE / LOGO.viewBox})">${svgDelLogo({ tamano: LOGO.viewBox, conFondo: true }).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>` +
+  `<text x="520" y="330" font-family="Inter, Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="140" fill="${light.logoTile}">Obrix</text>` +
+  `<text x="524" y="410" font-family="Inter, Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="500" font-size="40" fill="${light.onSurfaceVariant}">Chats, grupos, agenda y llamadas</text>` +
+  `</svg>`;
+const og = await sharp(Buffer.from(ogCard)).png({ compressionLevel: 9 }).toBuffer();
+writeFileSync(join(WEB_ICONS, 'og-1200x630.png'), og);
+console.log(`✓ og-1200x630.png · ${(og.length / 1024).toFixed(1)} KB`);
+
 /**
- * El ícono chico de las notificaciones (FL13, auditoría §48). Android lo pinta
- * por su silueta: con el ícono de la app de color salía un círculo gris sin
- * forma. Va blanco sobre transparente, 24 dp, en cada densidad;
- * el módulo nativo lo busca por nombre (`AvisoDeLlamada.iconoChico`).
+ * The small notification icon (FL13, audit §48). Android paints it by its
+ * silhouette: with the coloured app icon it showed a shapeless grey circle.
+ * White on transparent, 24 dp, at each density; the native module looks it up
+ * by name (`AvisoDeLlamada.iconoChico`).
  */
-const RES_DEL_AVISO = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'modules', 'llamada-entrante', 'android', 'src', 'main', 'res');
+const RES_DEL_AVISO = join(ROOT, 'app', 'modules', 'llamada-entrante', 'android', 'src', 'main', 'res');
 const DENSIDADES = { mdpi: 24, hdpi: 36, xhdpi: 48, xxhdpi: 72, xxxhdpi: 96 } as const;
-/** El logo ocupa ~70 % de su lienzo: ×1.15 lo lleva a ~19 dp de los 24. */
-const ESCALA_DEL_AVISO = 1.15;
 for (const [densidad, lado] of Object.entries(DENSIDADES)) {
   const carpeta = join(RES_DEL_AVISO, `drawable-${densidad}`);
   mkdirSync(carpeta, { recursive: true });
-  const svg = svgDelLogo({ tamano: LIENZO, tono: 'mono', escala: ESCALA_DEL_AVISO });
+  const svg = svgDelLogo({ tamano: LIENZO, tono: 'mono', escala: NOTIFICATION_SCALE });
   const png = await sharp(Buffer.from(svg)).resize(lado, lado).png({ compressionLevel: 9 }).toBuffer();
   writeFileSync(join(carpeta, 'notification_icon.png'), png);
   console.log(`✓ notification_icon · ${densidad} · ${lado}px`);

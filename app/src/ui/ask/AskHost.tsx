@@ -11,6 +11,7 @@ const RISE_PX = 48;
 const RISE_MS = 220;
 const FLOAT_GAP = 10;
 const CARD_RADIUS = 30;
+const CARD_PADDING = { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 16 };
 /** A long message (a pinned text read whole) scrolls instead of pushing the buttons out. */
 const MESSAGE_MAX_SHARE = 0.45;
 
@@ -49,22 +50,25 @@ function AskCard(props: { question: AskedQuestion; onOutside: () => void }) {
   return (
     <View className="flex-1 justify-end">
       <Pressable testID="ask-backdrop" accessibilityLabel="Cerrar" onPress={props.onOutside} style={StyleSheet.absoluteFill} className="bg-black/50" />
-      <Animated.View testID="ask-card" accessibilityViewIsModal className="self-center bg-surface px-5 pb-4 pt-6" style={[riseStyle, { width: sheetWidthIn(width), marginBottom: margins.pie + FLOAT_GAP, borderRadius: CARD_RADIUS }]}>
-        <Text testID="ask-title" accessibilityRole="header" className="text-[18px] font-extrabold text-on-surface">
-          {question.title}
-        </Text>
-        {question.message ? (
-          <ScrollView className="mt-2" style={{ maxHeight: height * MESSAGE_MAX_SHARE, flexGrow: 0 }}>
-            <Text testID="ask-message" className="text-[15px] leading-[21px] text-on-surface-variant">
-              {question.message}
-            </Text>
-          </ScrollView>
-        ) : null}
-        <View className={`mt-5 gap-2 ${stacked ? '' : 'flex-row'}`}>
-          {buttons.map((button, index) => (
-            <AskButton key={index} button={button} filled={button.style !== 'cancel' && choices === 1} grows={!stacked} onPress={() => questions.answer(question.id, button)} />
-          ))}
-        </View>
+      <Animated.View testID="ask-card" accessibilityViewIsModal className="self-center overflow-hidden bg-surface" style={[riseStyle, { width: sheetWidthIn(width), maxHeight: height - margins.cabecera - margins.pie - FLOAT_GAP * 2, marginBottom: margins.pie + FLOAT_GAP, borderRadius: CARD_RADIUS }]}>
+        {/* Turned, a phone does not fit a title and five options: the card scrolls instead of losing its first ones. */}
+        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={CARD_PADDING} bounces={false}>
+          <Text testID="ask-title" accessibilityRole="header" className="text-[18px] font-extrabold text-on-surface">
+            {question.title}
+          </Text>
+          {question.message ? (
+            <ScrollView nestedScrollEnabled className="mt-2" style={{ maxHeight: height * MESSAGE_MAX_SHARE, flexGrow: 0 }}>
+              <Text testID="ask-message" className="text-[15px] leading-[21px] text-on-surface-variant">
+                {question.message}
+              </Text>
+            </ScrollView>
+          ) : null}
+          <View className={`mt-5 gap-2 ${stacked ? '' : 'flex-row'}`}>
+            {buttons.map((button, index) => (
+              <AskButton key={index} button={button} filled={button.style !== 'cancel' && choices === 1} grows={!stacked} onPress={() => questions.answer(question.id, button)} />
+            ))}
+          </View>
+        </ScrollView>
       </Animated.View>
     </View>
   );

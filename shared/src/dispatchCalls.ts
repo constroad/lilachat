@@ -1,5 +1,6 @@
 import { dispatchAnswerOf, dispatchUploadOf, isDispatchWrite, resendWaitMs, writtenDispatchOf, type DispatchAnswer, type DispatchFailure, type DispatchTool } from './dispatchTools.js';
 import type { DriveUpload } from './driveUpload.js';
+import { labOrdersOf } from './plantExtras.js';
 import { plantQueueOf, type PlantDispatch, type PlantQueue } from './plantDispatch.js';
 
 /**
@@ -58,11 +59,14 @@ export async function writeDispatch(port: DispatchPort, tool: DispatchTool, id: 
   return stands.ok ? { ...answer, dispatch: stands.dispatch } : answer;
 }
 
-/** The permission for one photo or video. A repeated one does not bring it again, so a new one is asked (agentes 16/12). */
+/** The permission for one photo or video, of a unit or of the laboratory (`labTarget`). A repeated one does not bring it again, so a new one is asked (agentes 16/12). */
 export async function askUpload(port: DispatchPort, id: string, thermometer: boolean): Promise<{ ok: true; upload: DriveUpload } | DispatchFailure> {
-  const args = { despachoId: id, clase: thermometer ? 'termometro' : 'evidencia' };
-  const first = await callDispatch(port, 'subir_evidencia_de_despacho', args, dispatchUploadOf);
-  const answer = first.ok && 'repeated' in first ? await callDispatch(port, 'subir_evidencia_de_despacho', args, dispatchUploadOf) : first;
+  const orders = labOrdersOf(id);
+  const ask = () => orders
+    ? callDispatch(port, 'subir_foto_de_laboratorio', { pedidoIds: orders }, dispatchUploadOf)
+    : callDispatch(port, 'subir_evidencia_de_despacho', { despachoId: id, clase: thermometer ? 'termometro' : 'evidencia' }, dispatchUploadOf);
+  const first = await ask();
+  const answer = first.ok && 'repeated' in first ? await ask() : first;
   if (!answer.ok) return answer;
   return 'value' in answer ? { ok: true, upload: answer.value } : NEVER_REPEATED;
 }

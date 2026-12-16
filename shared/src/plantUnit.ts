@@ -79,6 +79,25 @@ const READING_FAILED: Record<string, string> = {
   unavailable: 'Escribe el número que marca el termómetro.',
 };
 
+/**
+ * What the temperature's sheet holds. A reading can be wrong (1 of 22 with real photos, agentes 16/12): it only
+ * fills what nobody wrote, and nothing is saved until the person says so.
+ */
+export type TemperatureDraft = { typed: string; read: number | null; touched: boolean };
+/** By hand it starts at a mix's usual; beside a photo it starts empty, so nobody confirms a number it does not show. */
+export const temperatureDraft = (saved: number | null, beside: 'photo' | 'nothing'): TemperatureDraft => ({ typed: beside === 'photo' ? '' : String(saved ?? TEMPERATURE_START), read: null, touched: false });
+export const temperatureTyped = (draft: TemperatureDraft, typed: string): TemperatureDraft => ({ ...draft, typed, touched: true });
+export const temperatureStepped = (draft: TemperatureDraft, by: 1 | -1): TemperatureDraft => {
+  const value = typedTemperature(draft.typed);
+  return temperatureTyped(draft, String(value === null ? TEMPERATURE_START : temperatureStep(value, by)));
+};
+/** It came late and somebody already wrote: what was written stays. */
+export const temperatureRead = (draft: TemperatureDraft, read: number): TemperatureDraft => (draft.touched ? draft : { typed: String(read), read, touched: false });
+export function temperatureToSave(draft: TemperatureDraft): { value: number; source: 'photo' | 'manual' } | null {
+  const value = typedTemperature(draft.typed);
+  return value === null ? null : { value, source: value === draft.read ? 'photo' : 'manual' };
+}
+
 /* Truck and driver */
 export const plateKey = (text: string): string => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
 const PLATE_LENGTH = 6;
@@ -121,4 +140,6 @@ export const canRemoveFile = (dispatch: PlantDispatch, files: readonly DispatchF
 export type ClosingDraft = { responsible: string; hadNotes: boolean | null; notes: string };
 /** Responsible: who operates in Obrix (José 16/12), and it can be changed. */
 export const closingFor = (operator: string): ClosingDraft => ({ responsible: operator, hadNotes: null, notes: '' });
+/** What Portal gets: without a name it keeps who operates, and without notes it writes «Sin observaciones». */
+export const closingArgs = (draft: ClosingDraft, operator: string): { responsable?: string; observaciones?: string } => ({ ...(draft.responsible.trim() === operator.trim() ? {} : { responsable: draft.responsible.trim() }), ...(draft.hadNotes ? { observaciones: draft.notes.trim() } : {}) });
 export const closingIsReady = (draft: ClosingDraft): boolean => draft.responsible.trim() !== '' && draft.hadNotes !== null && (!draft.hadNotes || draft.notes.trim() !== '');

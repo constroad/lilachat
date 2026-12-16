@@ -1,7 +1,8 @@
 import { askUpload, callDispatch, readDispatch, readQueue, writeDispatch, type DispatchPort, type DispatchWriteAnswer } from './dispatchCalls.js';
-import { changedFileOf, type DispatchFailure, type DispatchTool } from './dispatchTools.js';
+import { changedFileOf, isDispatchWrite, type DispatchAnswer, type DispatchFailure, type DispatchTool } from './dispatchTools.js';
 import type { DriveUpload } from './driveUpload.js';
 import { dispatchOptionsOf, type DispatchFile, type DispatchOptions, type PlantDispatch, type PlantQueue } from './plantDispatch.js';
+import { labDayOf, labOrdersOf, tanksOf, type LabDay, type Tank } from './plantExtras.js';
 import { withDispatch } from './plantQueueView.js';
 import type { NewDriver } from './plantUnit.js';
 
@@ -10,7 +11,7 @@ import type { NewDriver } from './plantUnit.js';
  * time, so a double tap acts once; what Portal answers is the only truth, never what the phone supposes. PURE: the
  * network and the files come from outside.
  */
-export type DeskBusy = 'start' | 'save' | 'finish' | 'cancel' | 'file';
+export type DeskBusy = 'start' | 'save' | 'finish' | 'cancel' | 'file' | 'plant';
 export type DeskNotice = { message: string; failed?: true; /** The file just removed, which «Deshacer» brings back. */ undo?: string };
 export type PendingUpload = { id: string; dispatchId: string; kind: DispatchFile['kind']; thermometer: boolean; /** The phone's own copy, drawn while it goes. */ preview: string; ratio: number; failed?: string };
 export type DeskState = {
@@ -27,6 +28,9 @@ export type DeskState = {
   busy: DeskBusy | null;
   notice: DeskNotice | null;
   uploads: PendingUpload[];
+  lab: LabDay | null;
+  /** By company; asked each time the screen opens. */
+  tanks: Record<string, Tank[]>;
 };
 
 export type UploadAsked = { kind: DispatchFile['kind']; thermometer: boolean; preview: string; /** Straight to Portal with its permission. */ send(upload: DriveUpload, clientUploadId: string, onProgress: (ratio: number) => void): Promise<{ ok: boolean; message?: string }>; /** On the device until it lands or is discarded: closing the screen or the app loses no photo. */ keep?(id: string, dispatchId: string): Promise<void>; forget?(id: string): Promise<void> };
@@ -43,7 +47,7 @@ export class DispatchDesk {
   private asked = new Map<string, UploadAsked>();
 
   constructor(private readonly port: DispatchPort, day: string) {
-    this.state = { day, queue: null, loading: false, failed: null, closed: null, unitId: null, options: {}, busy: null, notice: null, uploads: [] };
+    this.state = { day, queue: null, loading: false, failed: null, closed: null, unitId: null, options: {}, busy: null, notice: null, uploads: [], lab: null, tanks: {} };
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -65,7 +69,7 @@ export class DispatchDesk {
 
   /** Reads the day. What was on screen stays while it comes, unless the day changed. */
   async load(day = this.state.day): Promise<void> {
-    this.set({ day, loading: true, failed: null, ...(day === this.state.day ? {} : { queue: null, unitId: null }) });
+    this.set({ day, loading: true, failed: null, ...(day === this.state.day ? {} : { queue: null, unitId: null, lab: null }) });
     const answer = await readQueue(this.port, day);
     if (this.state.day !== day) return; // another day was asked meanwhile
     if (answer.ok) return this.set({ loading: false, queue: keepFiles(answer.queue, this.state.queue) });
@@ -108,6 +112,26 @@ export class DispatchDesk {
   async loadEveryOptions(): Promise<void> {
     const { queue } = this.state;
     await Promise.all((queue?.companies ?? []).flatMap((company) => queue?.dispatches.find((row) => row.company.id === company.id) ?? []).map((row) => this.loadOptions(row.id)));
+  }
+
+  /** A call that is not about the open unit: the laboratory, the production, the tanks, the closing. */
+  async ask<T>(tool: DispatchTool, args: Record<string, unknown>, read: (data: unknown) => T | null): Promise<DispatchAnswer<T> | null> {
+    const writes = isDispatchWrite(tool);
+    if (writes && this.state.busy) return null;
+    this.set({ notice: null, ...(writes ? { busy: 'plant' as const } : {}) });
+    const answer = await callDispatch(this.port, tool, args, read);
+    this.set({ ...(writes ? { busy: null } : {}), ...(answer.ok ? {} : { notice: { message: answer.message, failed: true as const } }) });
+    if (!answer.ok) this.closeIfRefused(answer);
+    return answer;
+  }
+  async loadLab(): Promise<void> {
+    const { day } = this.state;
+    const answer = await this.ask('fotos_de_laboratorio', { fecha: day }, labDayOf);
+    if (answer?.ok && 'value' in answer && this.state.day === day) this.set({ lab: answer.value });
+  }
+  async loadTanks(companyId: string): Promise<void> {
+    const answer = await this.ask('aditivo_de_tanque', { empresaId: companyId }, tanksOf);
+    if (answer?.ok && 'value' in answer) this.set({ tanks: { ...this.state.tanks, [companyId]: answer.value } });
   }
 
   private async write(busy: DeskBusy, tool: DispatchTool, args: Record<string, unknown> = {}): Promise<DispatchWriteAnswer | null> {
@@ -159,11 +183,11 @@ export class DispatchDesk {
 
   private async changeFile(fileId: string, action: 'quitar' | 'restaurar' | 'renombrar', name?: string): Promise<boolean> {
     const id = this.state.unitId;
-    if (!id || this.state.busy) return false;
+    if (this.state.busy) return false;
     this.set({ busy: 'file', notice: null });
     const answer = await callDispatch(this.port, 'cambiar_archivo_de_despacho', { archivoId: fileId, accion: action, ...(name ? { nombre: name } : {}) }, (data) => changedFileOf(data) ?? (data && typeof data === 'object' ? true : null));
     // Its count and what is missing to leave change with it: the unit is read as it stands.
-    await this.refreshUnit(id);
+    await (id ? this.refreshUnit(id) : this.loadLab());
     this.set({ busy: null, ...(answer.ok ? {} : { notice: { message: answer.message, failed: true as const } }) });
     if (!answer.ok) this.closeIfRefused(answer);
     return answer.ok;
@@ -176,9 +200,9 @@ export class DispatchDesk {
   undoRemove = (fileId: string): Promise<boolean> => this.changeFile(fileId, 'restaurar');
   renameFile = (fileId: string, name: string): Promise<boolean> => this.changeFile(fileId, 'renombrar', name.trim());
 
-  /** A photo or a video of the open unit. It is drawn at once; Portal's own takes its place when it lands. */
-  async upload(asked: UploadAsked): Promise<boolean> {
-    const dispatchId = this.state.unitId;
+  /** A photo or a video of the open unit, or of the laboratory's orders (`labTarget`). It is drawn at once; Portal's own takes its place when it lands. */
+  async upload(asked: UploadAsked, target: string | null = this.state.unitId): Promise<boolean> {
+    const dispatchId = target;
     if (!dispatchId) return false;
     const id = this.port.newId();
     this.draw({ id, dispatchId, asked });
@@ -223,7 +247,7 @@ export class DispatchDesk {
       this.change(id, { failed: sent.message ?? UPLOAD_FAILED });
       return false;
     }
-    await this.refreshUnit(pending.dispatchId);
+    await (labOrdersOf(pending.dispatchId) ? this.loadLab() : this.refreshUnit(pending.dispatchId));
     this.discardUpload(id);
     return true;
   }

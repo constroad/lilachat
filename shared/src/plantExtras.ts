@@ -85,3 +85,14 @@ export function queueDays(now: number, count: number): { day: string; label: str
     return { day, label: back === 0 ? 'Hoy' : back === 1 ? 'Ayer' : `${date}/${month}` };
   });
 }
+
+/* A laboratory photo travels and waits like any other, but for several orders at once instead of for a unit. */
+const LAB_TARGET = 'lab:';
+export const labTarget = (orderIds: readonly string[]): string => `${LAB_TARGET}${orderIds.join(',')}`;
+export const labOrdersOf = (target: string): string[] | null => (target.startsWith(LAB_TARGET) ? target.slice(LAB_TARGET.length).split(',').filter(Boolean) : null);
+
+/* Production */
+const PRODUCTION_REPEATED: Record<string, string> = { ya_iniciado: 'La producción ya estaba iniciada. No se avisó otra vez.', ya_terminado: 'La producción ya estaba terminada. No se avisó otra vez.' };
+export const productionNotice = (code: string | undefined): string => (code && PRODUCTION_REPEATED[code]) || 'Aviso enviado al grupo de planta.';
+export const additiveNotice = (code: string | undefined): string => (code === 'ya_avisado' ? 'Ya se había avisado este nivel.' : 'Aviso enviado al grupo de planta.');
+export const additiveLine = ({ gallons, additiveKg }: TankAdditive): string => `${gallonsLine(gallons)} · ${additiveKg} kg de aditivo`;

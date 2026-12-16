@@ -720,6 +720,23 @@ dibuja la lista con miniaturas de siempre (el consumo de combustible no cambia).
 `shared/src/appForms.ts` (`cards: true`), con test en `appFormOptions.test.ts`; web y APK
 lo dibujan con `PictureChoiceField`.
 
+**Fechas, nivel, marcas y PDF** (16/12, formularios por pasos; todas opcionales y sin subir
+`forms`: un Obrix anterior las ignora):
+- `x-start`, `x-end` en una opción (`AAAA-MM-DD`): se ven bajo el título. `x-end: null` es
+  «Desde…» y las dos en `null`, «Sin fechas». Sin las claves no se dice nada. La lista sale de la más
+  reciente a la más antigua.
+- `x-level` en una opción (0 a 1): cuán lleno está un tanque.
+- `x-status` en el campo de la persona que firma: `{ <id>: { marcas: { ingreso: "07:02" }, siguiente,
+  firmaRefrigerio, turnosCerradosHoy, turnoAbierto?: { desde, fecha, deAyer } } }`. Nunca en canales, grupos ni
+  para invitados.
+- `x-accept: ["image","pdf"]` en un campo `x-input: photo`: también recibe un PDF. Sin la clave,
+  el servidor rechaza un PDF; con ella, comprueba que el archivo lo sea.
+
+**Leer una foto** (16/12): el evento `photo.read.requested` lleva
+`{ kind: "voucher" | "tape" | "thermometer", file: { url, mime }, user: { id } }`. `voucher` responde
+`{ amount, currency, date, method, operation, reason }` y `tape` `{ level_cm, reason }`; cada dato o `null`.
+Obrix espera 8 s; sin respuesta, la persona escribe el dato. Detalle en `as-is/bots-comandos-formularios-y-horarios.md`.
+
 **Varias opciones**: `type: array` con `items.oneOf` (o `items.enum`) es un multi-select
 de filas con casilla. `minItems` es el mínimo («Elige al menos una.»); el máximo, todas.
 

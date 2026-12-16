@@ -1,4 +1,6 @@
 import { validateFormSpec, type AppForm } from './appForms.js';
+import type { ShortcutRow } from './appActions.js';
+import { isStepForm } from './stepForms.js';
 import { validateBotCard, type BotCard, type CardContext } from './bots.js';
 import { driveUploadOf, type DriveUpload } from './driveUpload.js';
 
@@ -232,6 +234,10 @@ export type EphemeralAnswer = {
   context?: CardContext;
   /** The card's button or row I just tapped (José 16/12): an answer that is only a file opens in the viewer (`tappedFile`). `at` names the tap. */
   fileTap?: FileTap;
+  /** The action of the ⚡ it came from: the closing screen asks for it again («Firma otra persona»). */
+  row?: ShortcutRow;
+  /** A form by steps the app already took: its page stays with «Asistencia firmada» until the person leaves it (José 16/12). */
+  finished?: { text?: string };
 };
 export type FileTap = { at: number; /** The button said it opens a PDF: the viewer opens before the answer. */ promised: boolean; /** An action of the ⚡: an answer that is only a page opens it (`pageAnswer`, José 16/12). */ page?: true };
 export const EPHEMERAL_KEPT = 3;
@@ -277,10 +283,22 @@ export function replaceAnswer(list: readonly EphemeralAnswer[], placeholderId: s
 /** A form's sheet is keyed by this: the next form of the same command (account code after destination) mounts fresh. */
 export const formKeyOf = (answer: Pick<EphemeralAnswer, 'commandId' | 'response'>): string => `${answer.commandId}:${answer.response?.form?.id ?? ''}`;
 
+/** Whether what the app answered fits the closing screen: a card or another form is shown as always. */
+export const closesOnItsPage = (form: Pick<EphemeralAnswer, 'state' | 'response'>, reply: CommandResponse | undefined): boolean => form.state === 'form' && isStepForm(form.response?.form) && !reply?.card && !reply?.form;
+
+/** The app took the form: its page says so, with the app's line. */
+export const finishForm = (list: readonly EphemeralAnswer[], commandId: string, reply: CommandResponse | undefined): EphemeralAnswer[] =>
+  list.map((entry) => {
+    if (entry.commandId !== commandId) return entry;
+    const { waiting: _waiting, errors: _errors, ...form } = entry;
+    return { ...form, finished: reply?.text ? { text: reply.text } : {} };
+  });
+
 /** A notice from the socket: it answers its pending command, or arrives on its own if that one was dismissed. */
 export function withNotice(list: readonly EphemeralAnswer[], notice: CommandNotice): EphemeralAnswer[] {
-  if (notice.posted) return list.filter((entry) => entry.commandId !== notice.commandId);
+  if (notice.posted && !list.some((entry) => entry.commandId === notice.commandId && entry.waiting && isStepForm(entry.response?.form))) return list.filter((entry) => entry.commandId !== notice.commandId);
   const known = list.find((entry) => entry.commandId === notice.commandId);
+  if (known?.waiting && closesOnItsPage(known, notice.response) && !notice.errors) return finishForm(list, known.commandId, notice.response);
   return withAnswer(list, { commandId: notice.commandId, appName: notice.appName, command: known?.command ?? '', ...(known?.action ? { action: known.action } : {}), ...(known?.avatarUrl ? { avatarUrl: known.avatarUrl } : {}), ...(known?.fileTap ? { fileTap: known.fileTap } : {}), state: notice.response.form ? 'form' : 'answered', response: notice.response, ...(notice.errors ? { errors: notice.errors } : {}) });
 }
 

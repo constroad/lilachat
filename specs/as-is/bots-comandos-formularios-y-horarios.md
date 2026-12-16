@@ -124,6 +124,54 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 - `web/src/chat/tarjetas/` también guarda tarjetas de la info del chat que no son de un bot:
   `ChecklistsCard.tsx` y `RemindersCard.tsx` (27/11). Están documentadas en `chat-agenda-encuestas-checklists.md`.
 
+### Formularios por pasos (16/12, prototipo v13 aprobado por José)
+
+Cuatro formularios se llenan con una pregunta por pantalla: asistencia, ingreso de material, registrar un pago y medir
+tanque. José: «los operarios son gente vieja y que no sabe mucho de tecnología». Los demás (informes, gasto, horómetro,
+consumo, cubicaje) siguen en su hoja.
+
+- **Cuáles:** lista corta por `form.id` en `shared/src/stepFormPresets.ts`. Ahí van solo palabras (pregunta, rótulo,
+  botón); los campos, las opciones y la validación salen del esquema. `stepFormOf` devuelve `null` si el formulario pide
+  algo que no cabe en una pantalla (una lista de filas): entonces sale la hoja de siempre.
+- **Motor:** `stepForms.ts` (orden, volver, qué se vuelve a pedir), `stepAnswers.ts` (textos, revisión, marcas del día),
+  `optionDates.ts` (fechas) y `photoReadings.ts`. Un campo obligatorio que la lista no conoce se pregunta antes de la revisión.
+- **Sesión:** `stepSession.ts` guarda valores, fotos, lectura y errores fuera de la pantalla. Al girar, el chat pasa del
+  stack al panel y se monta de nuevo: `useHeldAnswers` recupera el formulario y `stepView.ts` (shared) su sesión.
+- **Cambiar una respuesta** conserva las demás. Otra empresa borra solo el material; el transportista y la cantera se
+  quedan si la nueva lista los ofrece. Mientras llega la lista nueva, la anterior no se muestra.
+- **Listas que llegan después** (`x-refresh`): el paso espera y, si fallan, ofrece «Intentar de nuevo».
+- **Cierre:** la respuesta de la app se ve en la misma página («Asistencia firmada»), con «Firma otra persona» o
+  «Registrar otro» (`EphemeralAnswer.finished` y `row`). Una respuesta con tarjeta u otro formulario sale como antes.
+- **Pantallas:** `commands/steps/*` en el APK y en la web, con los mismos nombres. `AppForm.tsx` elige entre estas y la hoja de siempre.
+- **«El último que usaste»** se guarda en el aparato (`lilachat:form-recents`): transportista, cantera y placas.
+
+**Leer una foto** (`server/src/bots/botPhotoRead.ts`): `POST …/commands/:commandId/read { fileId }` manda a agentes
+`photo.read.requested { kind: 'voucher' | 'tape', file, user: { id } }`, espera 8 s y devuelve una propuesta limpia o
+`null`. Solo la foto de ese formulario, solo si el formulario la lee, hasta 10 por minuto. `askPhotoRead` es la función
+base, sin comando: la usa cualquier otra pantalla (`thermometer`).
+- Es siempre una propuesta con la foto a la vista. Lo que la persona escribe no se pisa con una lectura que llega tarde.
+- «Leyendo…» sale solo si tarda más de 1,2 s. Apagada (`unavailable`), contesta enseguida y se pasa a escribir a mano,
+  sin error. En el tanque, el número queda enfocado.
+- Un voucher en dólares no llena el monto en soles: queda vacío y se dice.
+
+**Estado del día** (`shared/src/dayStatus.ts`): con `x-status`, cada nombre dice cómo va («Entró a las 7:02») y la marca
+que toca sale elegida; es la única abierta, porque Inframaq rechaza las demás. Si la app rechaza la marca, se abren las
+cuatro. Sin `x-status` (canales, grupos, invitados) hay solo nombres.
+
+**Claves nuevas que Obrix entiende** (todas opcionales; sin ellas no se muestra la opción):
+
+| Clave | Dónde | Para qué |
+| --- | --- | --- |
+| `x-start`, `x-end` | opción de `oneOf` | Fechas de un servicio o proyecto. `null` = «Sin fechas». Ordena del más reciente al más antiguo |
+| `x-level` | opción de `oneOf` | Cuán lleno está un tanque, de 0 a 1 |
+| `x-status` | campo de la persona | `{ <id>: { marcas, siguiente, firmaRefrigerio, turnosCerradosHoy, turnoAbierto } }` |
+| `x-accept: ["image","pdf"]` | campo de foto | El voucher también en PDF. El server comprueba que sea un PDF |
+
+El dictado del prototipo no está: la app no tiene reconocimiento de voz propio y se usa el micrófono del teclado.
+
+Tests: `shared/src/step*.test.ts`, `optionDates`, `photoReadings`, `heldForms`; `server/src/bots/botPhotoRead.test.ts`;
+`web/src/chat/commands/steps/StepFormDialog.test.tsx`. E2E local: `E2E_FORMS=today|next npx tsx scripts/e2e-dali.ts`.
+
 ### El ⚡ en un toque, el panel «/» y «Solo tú lo ves» (José 16/12, lote 7; prototipo `out_o9/v12`, `rayo` y `comandos`)
 
 - **Un toque.** Una acción cuya respuesta es solo una página de la app (`x-link` de agentes: «Cubicar») la abre sola y

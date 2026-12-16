@@ -3,7 +3,7 @@ import { Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Image } from 'expo-image';
 import { ArrowLeft, Camera, CheckCircle2, Factory, Pencil, Thermometer } from 'lucide-react-native';
-import { canFinish, canOpenStep, currentStep, limaTime, loadOf, missingLine, stepIsDone, unitMarks, type DeskState, type DispatchDesk, type DispatchOptions, type DispatchPlace, type PlantDispatch, type PlantQueue, type UnitStep } from '@lilachat/shared';
+import { canFinish, canOpenStep, unitStepNow, limaTime, loadOf, missingLine, stepIsDone, unitMarks, type DeskState, type DispatchDesk, type DispatchOptions, type DispatchPlace, type PlantDispatch, type PlantQueue, type UnitStep } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { shootEvidence } from './dispatchApi';
 import { CARD, Checks, InfoRow, MainButton, MUTED, SiteLine, SoftButton } from './dispatchPieces';
@@ -77,9 +77,9 @@ function StepFoot({ state, dispatch, open, bottom, step, onStep }: StepsProps & 
 
 function Steps(props: StepsProps) {
   const { desk, dispatch, place, open } = props;
-  const [chosen, setStep] = useState<UnitStep>(() => currentStep(dispatch));
+  const [chosen, setStep] = useState<UnitStep>(() => unitStepNow(dispatch));
   const setChosen = (next: UnitStep) => (Keyboard.dismiss(), setStep(next));
-  const step = canOpenStep(dispatch, chosen) ? chosen : currentStep(dispatch);
+  const step = canOpenStep(dispatch, chosen) ? chosen : unitStepNow(dispatch);
   // On a turned phone a fixed foot would leave no room for the step itself: it goes at its end.
   const short = useWindowDimensions().height < SHORT_WINDOW;
   const foot = <StepFoot {...props} step={step} onStep={setChosen} />;

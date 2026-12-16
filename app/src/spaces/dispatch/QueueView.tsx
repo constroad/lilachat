@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { ArrowRight, Check, Factory, Play, Truck } from 'lucide-react-native';
-import { companyChips, currentStep, leftToSendLine, limaDay, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DeskState, type DispatchDesk, type PlantDispatch, type PlantQueue, type QueueCompany, type QueueSegment } from '@lilachat/shared';
+import { companyChips, unitStepNow, leftToSendLine, limaDay, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DeskState, type DispatchDesk, type PlantDispatch, type PlantQueue, type QueueCompany, type QueueSegment } from '@lilachat/shared';
 import { Segmentado } from '../../ui/Segmentado';
 import { Sheet } from '../../ui/Sheet';
 import { SheetTitle } from '../../ui/SheetMenu';
@@ -66,7 +66,7 @@ function InProgress({ dispatch, company, onOpen }: { dispatch: PlantDispatch; co
   const colors = useColores();
   return (
     <Pressable testID="despacho-en-curso" onPress={onOpen} className={`${CARD} p-[18px]`}>
-      <View className="flex-row items-center justify-between"><Text className="text-[13px] font-bold text-primary">En curso, paso {currentStep(dispatch)} de 3</Text>{company}</View>
+      <View className="flex-row items-center justify-between"><Text className="text-[13px] font-bold text-primary">En curso, paso {unitStepNow(dispatch)} de 3</Text>{company}</View>
       <Text className="mt-2 text-[30px] font-bold text-on-surface">{dispatch.truck?.plate ?? PLATE_PENDING}</Text>
       <Text className="text-[15px] font-bold text-primary">{loadOf(dispatch)}</Text>
       <Text numberOfLines={1} className={`mb-3.5 mt-1 text-[14px] ${MUTED}`}>{[dispatch.client, dispatch.site].filter(Boolean).join(' · ')}</Text>

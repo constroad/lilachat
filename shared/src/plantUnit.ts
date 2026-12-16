@@ -14,7 +14,7 @@ export const loadOf = (dispatch: Pick<PlantDispatch, 'm3' | 'mix'>): string => [
 const hasDriver = (dispatch: PlantDispatch) => dispatch.driver?.complete === true;
 
 /** Where the person left it: opening it again goes to what is missing. */
-export function currentStep(dispatch: PlantDispatch): UnitStep {
+export function unitStepNow(dispatch: PlantDispatch): UnitStep {
   if (!dispatch.truck) return 1;
   return hasDriver(dispatch) ? 3 : 2;
 }
@@ -25,7 +25,7 @@ export const canFinish = (dispatch: PlantDispatch): boolean => dispatch.state ==
 export const stepIsDone = (dispatch: PlantDispatch, step: UnitStep): boolean => (step === 1 ? Boolean(dispatch.truck) : step === 2 ? hasDriver(dispatch) : canFinish(dispatch));
 
 /** A step opens once the ones before it are done. */
-export const canOpenStep = (dispatch: PlantDispatch, step: UnitStep): boolean => step <= currentStep(dispatch);
+export const canOpenStep = (dispatch: PlantDispatch, step: UnitStep): boolean => step <= unitStepNow(dispatch);
 
 export type CheckRow = { label: string; value: string; done: boolean };
 const files = (count: number) => `${count} ${count === 1 ? 'archivo' : 'archivos'}`;

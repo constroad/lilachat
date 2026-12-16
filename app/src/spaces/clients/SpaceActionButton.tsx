@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { formKeyOf, type ShortcutValues } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
-import { AppFormSheet } from '../../chat/commands/AppFormSheet';
+import { AppForm } from '../../chat/commands/AppForm';
 import { EphemeralAnswers } from '../../chat/commands/EphemeralAnswers';
 import { useAnsweredSince } from '../../chat/commands/useAnsweredSince';
 import { useSpaceAction } from './useSpaceAction';
@@ -25,7 +25,7 @@ export function useSpaceActionRun(props: SpaceActionProps & { wanted: boolean })
     <>
       <EphemeralAnswers answers={answers.answers} onDismiss={answers.dismiss} onOpenForm={answers.showForm} chatId="" jwt={props.jwt} embedded />
       {answers.openForm ? (
-        <AppFormSheet key={formKeyOf(answers.openForm)} answer={answers.openForm} onSubmit={(values) => answers.submitForm(answers.openForm!, values)} onUpload={(photo, stamp) => answers.uploadPhoto(answers.openForm!.commandId, photo, stamp)} onRefresh={(draft) => answers.refreshForm(answers.openForm!, draft)} onPreview={(draft) => answers.previewForm(answers.openForm!, draft)} onClose={() => answers.dismiss(answers.openForm!.commandId)} />
+        <AppForm key={formKeyOf(answers.openForm)} answer={answers.openForm} onReadPhoto={(fileId) => answers.readPhoto(answers.openForm!.commandId, fileId)} onSubmit={(values) => answers.submitForm(answers.openForm!, values)} onUpload={(photo, stamp) => answers.uploadPhoto(answers.openForm!.commandId, photo, stamp)} onRefresh={(draft) => answers.refreshForm(answers.openForm!, draft)} onPreview={(draft) => answers.previewForm(answers.openForm!, draft)} onClose={() => answers.dismiss(answers.openForm!.commandId)} />
       ) : null}
     </>
   ) : null;

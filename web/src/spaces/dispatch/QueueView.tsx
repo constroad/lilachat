@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, Check, Factory, Play, Truck } from 'lucide-react';
-import { companyChips, leftToSendLine, currentStep, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DispatchDesk, type DeskState, type PlantDispatch, type PlantQueue, type QueueCompany, type QueueSegment } from '@lilachat/shared';
+import { companyChips, leftToSendLine, unitStepNow, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DispatchDesk, type DeskState, type PlantDispatch, type PlantQueue, type QueueCompany, type QueueSegment } from '@lilachat/shared';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { ListSkeleton } from '../../ui/ListCard';
 import { Overlay } from '../../ui/Overlay';
@@ -61,7 +61,7 @@ const PLATE_PENDING = 'Placa por asignar';
 function InProgress({ dispatch, company, onOpen }: { dispatch: PlantDispatch; company: ReactNode; onOpen: () => void }) {
   return (
     <div data-testid="despacho-en-curso" className={`${CARD} p-[18px]`}>
-      <span className="flex items-center justify-between gap-2 text-[13px] font-bold text-primary">En curso, paso {currentStep(dispatch)} de 3 <span className="text-on-surface">{company}</span></span>
+      <span className="flex items-center justify-between gap-2 text-[13px] font-bold text-primary">En curso, paso {unitStepNow(dispatch)} de 3 <span className="text-on-surface">{company}</span></span>
       <b className="mt-2 block text-[30px] leading-9 tracking-tight">{dispatch.truck?.plate ?? PLATE_PENDING}</b>
       <span className="text-[15px] font-bold text-primary">{loadOf(dispatch)}</span>
       <span className="mb-3.5 mt-1 block truncate text-sm text-on-surface-variant">{[dispatch.client, dispatch.site].filter(Boolean).join(' · ')}</span>

@@ -56,6 +56,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Línea «Reenviado» (`ForwardedLabel.tsx`, 13/11).
 
 **Compositor**
+- **Formularios del ⚡ de un chat (16/12):** el `Composer` los abre con `AppForm`. Si es uno por pasos, girar el teléfono no pierde lo escrito (`bots-comandos-formularios-y-horarios.md`).
 - **Una sola barra de escribir (José 16/12):** chat, canales, hilos y pie de las fotos usan las piezas de `app/src/chat/writingBar/`: `useWritingField.ts` (el campo: texto, cursor, borrador, vaciar, emoji, mención), `WritingField.tsx` y `WritingBar.tsx` (barra, píldora, «+», enviar). Un arreglo ahí vale para las cuatro. La web hace lo mismo con `web/src/chat/writingBar/` (`useWritingField.ts`, `WritingBar.tsx`, `EmojiPanel.tsx`). Cada pantalla solo aporta lo suyo: el chat, voz, ⚡ y comandos; el hilo, «También enviar al chat»; las fotos, HD y recorte.
 - Barra: `Composer.tsx`, `ChatBottom.tsx`, `campoDeTexto.ts`, teclado sincronizado (`useScrollConTeclado.tsx`). Otra parte de la app escribe en el campo, sin enviar, con `composerInsert.ts` (16/12: los chips de respuesta rápida de Dali).
 - Borrador por chat: `borradores.ts` («Borrador: …» en la lista). Una sola lectura del disco compartida: antes, quien llegaba mientras otro leía recibía el mapa vacío.

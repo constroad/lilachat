@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { formKeyOf, type ShortcutValues } from '@lilachat/shared';
 import { loadPerfil } from '../../api';
-import { AppFormDialog } from '../../chat/commands/AppFormDialog';
+import { AppForm } from '../../chat/commands/AppForm';
 import { EphemeralAnswers } from '../../chat/commands/EphemeralAnswers';
 import { useAnsweredSince } from '../../chat/commands/useAnsweredSince';
 import { useSpaceAction } from './useSpaceAction';
@@ -24,7 +24,7 @@ export function useSpaceActionRunWeb(props: SpaceActionProps & { wanted: boolean
     <>
       <EphemeralAnswers answers={answers.answers} onDismiss={answers.dismiss} onOpenForm={answers.showForm} chatId="" jwt={props.jwt} />
       {answers.openForm ? (
-        <AppFormDialog key={formKeyOf(answers.openForm)} answer={answers.openForm} personName={loadPerfil()?.name} onSubmit={(values) => answers.submitForm(answers.openForm!, values)} onUpload={(file, stamp) => answers.uploadPhoto(answers.openForm!.commandId, file, stamp)} onRefresh={(draft) => answers.refreshForm(answers.openForm!, draft)} onPreview={(draft) => answers.previewForm(answers.openForm!, draft)} onClose={() => answers.dismiss(answers.openForm!.commandId)} />
+        <AppForm key={formKeyOf(answers.openForm)} answer={answers.openForm} personName={loadPerfil()?.name} onReadPhoto={(fileId) => answers.readPhoto(answers.openForm!.commandId, fileId)} onSubmit={(values) => answers.submitForm(answers.openForm!, values)} onUpload={(file, stamp) => answers.uploadPhoto(answers.openForm!.commandId, file, stamp)} onRefresh={(draft) => answers.refreshForm(answers.openForm!, draft)} onPreview={(draft) => answers.previewForm(answers.openForm!, draft)} onClose={() => answers.dismiss(answers.openForm!.commandId)} />
       ) : null}
     </>
   ) : null;

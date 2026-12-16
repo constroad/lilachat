@@ -8,6 +8,17 @@ const JPEG_QUALITY = 0.8;
 
 export type LiveSelfieHandle = { capture: () => Promise<File | null> };
 
+/** What the camera sees now, as a file; `null` while it gives no picture. */
+export async function frameOf(element: HTMLVideoElement | null): Promise<File | null> {
+  if (!element?.videoWidth) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = element.videoWidth;
+  canvas.height = element.videoHeight;
+  canvas.getContext('2d')?.drawImage(element, 0, 0);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
+  return blob ? new File([blob], 'selfie.jpg', { type: 'image/jpeg' }) : null;
+}
+
 /** «vie 24/10/2026 · 07:12», as the server will burn it (its own clock decides the real one). */
 function stampDateLine(now: Date): string {
   const two = (value: number) => String(value).padStart(2, '0');
@@ -45,16 +56,7 @@ export const LiveSelfie = forwardRef<LiveSelfieHandle, { label: string; location
     };
   }, []);
   useImperativeHandle(ref, () => ({
-    capture: async () => {
-      const element = video.current;
-      if (!element || state !== 'live' || !element.videoWidth) return null;
-      const canvas = document.createElement('canvas');
-      canvas.width = element.videoWidth;
-      canvas.height = element.videoHeight;
-      canvas.getContext('2d')?.drawImage(element, 0, 0);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
-      return blob ? new File([blob], 'selfie.jpg', { type: 'image/jpeg' }) : null;
-    },
+    capture: async () => (state === 'live' ? frameOf(video.current) : null),
   }), [state]);
   const place = signingPlaceLine(props.location, placeName);
   return (

@@ -1,4 +1,4 @@
-import { FORMS_LEVEL, type FieldConditions, commandScopePath, formSubmitFailure, stampFieldsOf, phoneShrinksPhoto, FORM_PHOTO_MAX_BYTES, type CommandGroup, type CommandOutcome, type CommandScope, type FormPhotoStamp, type FormPhotoUpload, type FormSubmitReply, type FormValues, type GeoPoint, type CommandsPlace, type PreviewReply, type ShortcutValues } from '@lilachat/shared';
+import { FORMS_LEVEL, type FieldConditions, commandScopePath, formSubmitFailure, stampFieldsOf, phoneShrinksPhoto, FORM_PHOTO_MAX_BYTES, type CommandGroup, type CommandOutcome, type CommandScope, type FormPhotoStamp, type FormPhotoUpload, type FormSubmitReply, type FormValues, type GeoPoint, type CommandsPlace, type PhotoProposal, type PreviewReply, type ShortcutValues } from '@lilachat/shared';
 import { api } from '../../api';
 import { shrinkPhotoBlob } from '../shrinkPhoto';
 
@@ -72,6 +72,22 @@ export async function uploadFormPhoto(jwt: string, scope: CommandScope, commandI
     return response.ok && data.fileId ? { ok: true, fileId: data.fileId } : { ok: false, status: response.status, message: data.message ?? 'No se pudo subir la foto.' };
   } catch {
     return { ok: false, message: 'Sin conexión. Revisa tu internet.' };
+  }
+}
+
+/** A little over what the server waits for agentes. */
+const PHOTO_READ_WAIT_MS = 12_000;
+/** What agentes reads from a photo of the form, as a proposal (José 16/12); `null` for anything else: the person types it. */
+export async function readPhotoOfForm(jwt: string, scope: CommandScope, commandId: string, fileId: string): Promise<PhotoProposal> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), PHOTO_READ_WAIT_MS);
+  try {
+    const response = await fetch(`${commandScopePath(scope)}/commands/${commandId}/read`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ fileId }), signal: abort.signal });
+    return response.ok ? (((await response.json()) as { reading?: PhotoProposal }).reading ?? null) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

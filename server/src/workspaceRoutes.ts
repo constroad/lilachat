@@ -33,6 +33,8 @@ import { clientReportDraft, openReportForm } from './bots/clientReports.js';
 import { saveUnloadOrder } from './bots/unloadOrder.js';
 import { openVisitForm, siteVisitDraft, visitDoorOf } from './bots/siteVisitDoor.js';
 import { dispatchDoorOf, runDispatchTool } from './bots/dispatchDoor.js';
+import { FORM_PHOTO_MAX_BYTES } from './bots/botForms.js';
+import { keepDispatchPhoto, readThermometer } from './bots/dispatchPhotos.js';
 import { liftRestrictionsOfAdmin, listBillingViewers, listClientAccess, setBillingViewer, setClientAccess } from './bots/clientBillingViewers.js';
 
 /** Tries of a code per person and minute: enough to fix a typo, not to guess codes. */
@@ -192,6 +194,18 @@ export function buildWorkspaceRouter(uploader: MediaUploader = defaultMediaUploa
     const reply = await runDispatchTool(req.params.id!, me(req), req.body);
     if ('status' in reply) return res.status(reply.status).json({ error: reply.error, message: reply.message });
     res.set('Cache-Control', 'no-store').json(reply);
+  }));
+  // A photo that is not a unit's evidence: the one that starts the production, or the thermometer's to be read.
+  const dispatchPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: FORM_PHOTO_MAX_BYTES } });
+  router.post('/:id/dispatch/photo', dispatchPhoto.single('file'), handled(async (req, res) => {
+    if (!req.file) return res.status(400).json({ message: 'Falta la foto.' });
+    const reply = await keepDispatchPhoto(req.params.id!, me(req), req.body, req.file);
+    if ('status' in reply) return res.status(reply.status).json({ error: reply.error, message: reply.message });
+    res.status(201).json(reply);
+  }));
+  // What the thermometer says: only a proposal, which the person confirms (agentes 16/12: 1 of 22 came wrong).
+  router.post('/:id/dispatch/thermometer', handled(async (req, res) => {
+    res.set('Cache-Control', 'no-store').json(await readThermometer(req.params.id!, me(req), req.body));
   }));
   // José 30/10 (design f-08): all the client's quotes and its orders on credit; a failure is a 200 with the message.
   router.get('/:id/clients/:clientId/account', handled(async (req, res) => {

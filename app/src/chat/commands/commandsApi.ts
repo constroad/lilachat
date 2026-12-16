@@ -1,4 +1,4 @@
-import { FORMS_LEVEL, type FieldConditions, commandScopePath, formSubmitFailure, stampFieldsOf, phoneShrinksPhoto, FORM_PHOTO_MAX_BYTES, type CommandGroup, type CommandOutcome, type CommandScope, type FormPhotoStamp, type FormPhotoUpload, type FormSubmitReply, type FormValues, type GeoPoint, type CommandsPlace, type PreviewReply, type ShortcutValues } from '@lilachat/shared';
+import { FORMS_LEVEL, type FieldConditions, commandScopePath, formSubmitFailure, stampFieldsOf, phoneShrinksPhoto, FORM_PHOTO_MAX_BYTES, type CommandGroup, type CommandOutcome, type CommandScope, type FormPhotoStamp, type FormPhotoUpload, type FormSubmitReply, type FormValues, type GeoPoint, type CommandsPlace, type PhotoProposal, type PreviewReply, type ShortcutValues } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
 import { jsonCall } from '../../api/jsonCall';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -93,6 +93,22 @@ export async function readFormPlace(jwt: string, scope: CommandScope, commandId:
     return response.ok ? ((await response.json()) as { place?: string | null }).place ?? null : null;
   } catch {
     return null;
+  }
+}
+
+/** A little over what the server waits for agentes. */
+const PHOTO_READ_WAIT_MS = 12_000;
+/** What agentes reads from a photo of the form, as a proposal (José 16/12); `null` for anything else: the person types it. */
+export async function readPhotoOfForm(jwt: string, scope: CommandScope, commandId: string, fileId: string): Promise<PhotoProposal> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), PHOTO_READ_WAIT_MS);
+  try {
+    const response = await fetch(`${BASE_URL}${commandScopePath(scope)}/commands/${commandId}/read`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ fileId }), signal: abort.signal });
+    return response.ok ? (((await response.json()) as { reading?: PhotoProposal }).reading ?? null) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

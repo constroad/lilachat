@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Camera, Check, CheckCircle2, ChevronDown, Factory, Info, Pencil, Search, Thermometer } from 'lucide-react';
-import { canFinish, canOpenStep, currentStep, limaTime, loadOf, missingLine, newDriverProblem, recentTrucks, stepIsDone, unitMarks, UNIT_STEPS, withRecentTruck, type DeskState, type DispatchDesk, type DispatchPlace, type DispatchOptions, type PlantDispatch, type PlantQueue, type UnitStep } from '@lilachat/shared';
+import { canFinish, canOpenStep, unitStepNow, limaTime, loadOf, missingLine, newDriverProblem, recentTrucks, stepIsDone, unitMarks, UNIT_STEPS, withRecentTruck, type DeskState, type DispatchDesk, type DispatchPlace, type DispatchOptions, type PlantDispatch, type PlantQueue, type UnitStep } from '@lilachat/shared';
 import { CARD, Checks, FIELD, InfoRow, MAIN_BUTTON, SiteLine, SOFT_BUTTON } from './dispatchPieces';
 import { EvidenceGrid, shootEvidence } from './EvidenceGrid';
 import { DriverSheet, FinishSheet, PlateSheet, TemperatureSheet, TruckBadge } from './UnitSheets';
@@ -115,8 +115,8 @@ const Scroll = ({ children }: { children: ReactNode }) => <div className="min-h-
 
 function Steps(props: StepProps) {
   const { desk, state, dispatch, place, open } = props;
-  const [chosen, setChosen] = useState<UnitStep>(() => currentStep(dispatch));
-  const step = canOpenStep(dispatch, chosen) ? chosen : currentStep(dispatch);
+  const [chosen, setChosen] = useState<UnitStep>(() => unitStepNow(dispatch));
+  const step = canOpenStep(dispatch, chosen) ? chosen : unitStepNow(dispatch);
   const ready = canFinish(dispatch);
   const uploading = state.uploads.some((one) => one.dispatchId === dispatch.id && !one.failed);
   return (

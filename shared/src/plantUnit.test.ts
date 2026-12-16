@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { plantDispatchOf, type PlantDispatch } from './plantDispatch.js';
 import { rawDispatch } from './plantDispatch.fixture.js';
-import { canFinish, canOpenStep, canRemoveFile, closingFor, closingIsReady, currentStep, emergencyPlate, finishRows, licenseLine, loadOf, matchDrivers, matchTrucks, missingLine, newDriverProblem, recentTrucks, stepIsDone, temperatureReading, temperatureStep, typedTemperature, unitChecks, withRecentTruck } from './plantUnit.js';
+import { canFinish, canOpenStep, canRemoveFile, closingFor, closingIsReady, unitStepNow, emergencyPlate, finishRows, licenseLine, loadOf, matchDrivers, matchTrucks, missingLine, newDriverProblem, recentTrucks, stepIsDone, temperatureReading, temperatureStep, typedTemperature, unitChecks, withRecentTruck } from './plantUnit.js';
 
 const unit = (over: Record<string, unknown> = {}): PlantDispatch => plantDispatchOf(rawDispatch(over))!;
 const ready = () => unit({ temperatura: 146, temperaturaOrigen: 'foto', evidencias: 3, falta: [] });
@@ -9,7 +9,7 @@ const truck = (id: string, plate: string) => ({ id, plate, m3: 15, measured: tru
 
 describe('the three steps', () => {
   it('opens on what is missing, and a step opens only after the ones before it', () => {
-    expect([unit({ volquete: null }), unit({ chofer: null }), unit({ chofer: { nombre: 'X', completo: false } }), unit()].map(currentStep)).toEqual([1, 2, 2, 3]);
+    expect([unit({ volquete: null }), unit({ chofer: null }), unit({ chofer: { nombre: 'X', completo: false } }), unit()].map(unitStepNow)).toEqual([1, 2, 2, 3]);
     expect([1, 2, 3].map((step) => canOpenStep(unit({ chofer: null }), step as 1))).toEqual([true, true, false]);
   });
 

@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { answerOfOutcome, noticeIsFor, replaceAnswer, withAnswer, withNotice, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type EphemeralAnswer, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { useCallback, useEffect, useRef } from 'react';
+import { answerOfOutcome, noticeIsFor, replaceAnswer, withAnswer, withNotice, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import type { ApiResult } from '../../api';
 import { currentSocket } from '../../useSocket';
 import { runShortcut } from './commandsApi';
 import { useSocketTurn } from '../../socketTurn';
 import { useAnswerTimeouts } from './useAnswerTimeouts';
 import { useAppFormCalls } from './useAppFormCalls';
+import { useHeldAnswers } from './useHeldAnswers';
 import { preparePage } from './openPage';
 import { usePageOpener } from './usePageOpener';
 
@@ -18,11 +19,10 @@ const scopeKey = (scope: CommandScope) => ('chatId' in scope ? `c:${scope.chatId
  * the «está trabajando…» card at once, the answer in its place, late ones
  * from the socket, and the app's form opened on its own (R160, design e-28).
  */
-export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null; /** An action's page opened in its own tab: the ⚡ that asked for it has nothing left to show. */ onPageOpened?: () => void }) {
+export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null; /** Keeps its open form by steps while the screen is mounted again (the phone turned): one name per place that draws it. */ hold?: 'chat' | 'space'; /** An action's page opened in its own tab: the ⚡ that asked for it has nothing left to show. */ onPageOpened?: () => void }) {
   const { jwt, scope } = params;
   const key = scope ? scopeKey(scope) : '';
-  const [answers, setAnswers] = useState<EphemeralAnswer[]>([]);
-  const [openFormId, setOpenFormId] = useState<string | null>(null);
+  const { answers, setAnswers, openForm, setOpenFormId } = useHeldAnswers(key, params.hold);
   // Its owner builds the scope on every render; the socket listener follows its key.
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
@@ -30,18 +30,14 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
   const answersRef = useRef(answers);
   answersRef.current = answers;
 
-  useEffect(() => {
-    setAnswers([]);
-    setOpenFormId(null);
-  }, [key]);
   const pages = usePageOpener(key, params.onPageOpened);
 
   /** The card while the app thinks (José, 23/10: no sign it was thinking), swapped for what the server said. */
-  const track = useCallback(async (start: { appName: string; command: string; action?: string; avatarUrl?: string; /** The card whose button started it (design gst-02). */ context?: CardContext; /** A card's button or row: an answer that is only a file opens in the viewer (José 16/12). */ fileTap?: FileTap }, call: () => Promise<ApiResult<CommandOutcome>>): Promise<boolean> => {
+  const track = useCallback(async (start: { appName: string; command: string; action?: string; avatarUrl?: string; /** The action touched, to run it again. */ row?: ShortcutRow; /** The card whose button started it (design gst-02). */ context?: CardContext; /** A card's button or row: an answer that is only a file opens in the viewer (José 16/12). */ fileTap?: FileTap }, call: () => Promise<ApiResult<CommandOutcome>>): Promise<boolean> => {
     const placeholderId = `sending-${Date.now()}`;
     const label = start.action ? { action: start.action } : {};
     const logo = start.avatarUrl ? { avatarUrl: start.avatarUrl } : {};
-    const card = start.context ? { context: start.context } : {};
+    const card = { ...(start.context ? { context: start.context } : {}), ...(start.row ? { row: start.row } : {}) };
     setAnswers((list) => withAnswer(list, { commandId: placeholderId, appName: start.appName, command: start.command, ...label, ...logo, ...(start.fileTap ? { fileTap: start.fileTap } : {}), state: 'pending' }));
     const askedFrom = pages.place;
     const result = await call();
@@ -64,7 +60,7 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
     if (!jwt || !scope) return Promise.resolve(false);
     if (row.link && !values) pages.prepare(preparePage());
     const named = row.kind === 'command' ? { command: row.key } : { command: '', action: row.name };
-    const start = { appName: row.appName, ...named, ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}), ...(values ? {} : { fileTap: { at: Date.now(), promised: false, page: true as const } }) };
+    const start = { appName: row.appName, ...named, ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}), ...(values ? {} : { row, fileTap: { at: Date.now(), promised: false, page: true as const } }) };
     return track(start, () => runShortcut(jwt, scope, row, values));
   }, [jwt, scope, track, pages]);
 
@@ -94,6 +90,5 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
   /** A line from Lilachat itself on top of the composer (pending 102: «/kardex no es un comando de este chat»). */
   const say = useCallback((command: string, message: string) => setAnswers((list) => withAnswer(list, { commandId: `local-${Date.now()}`, appName: 'Obrix', command, state: 'failed', message })), []);
   useAnswerTimeouts(answers, setAnswers);
-  const openForm = answers.find((entry) => entry.commandId === openFormId && entry.state === 'form') ?? null;
   return { answers, track, runAction, ...forms, dismiss, removeAnswer, say, openForm, showForm: setOpenFormId };
 }

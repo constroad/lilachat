@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerOfOutcome, answerTextShown, COMMAND_LIMITS, formKeyOf, unknownCommandMessage, giveUpPending, giveUpWaiting, isAckBody, markWaiting, commandOf, matchCommands, noticeIsFor, replaceAnswer, sharedByLine, validateFormReply, parseSlashInput, slashQuery, validateBotCommands, validateCommandResponse, withAnswer, withNotice, type CommandGroup } from './botCommands.js';
+import { answerOfOutcome, answerTextShown, COMMAND_LIMITS, formKeyOf, unknownCommandMessage, giveUpPending, giveUpWaiting, isAckBody, markWaiting, commandOf, matchCommands, noticeIsFor, replaceAnswer, sharedByLine, validateFormReply, parseSlashInput, slashQuery, validateBotCommands, validateCommandResponse, withAnswer, withNotice, type CommandGroup, type CommandNotice, type EphemeralAnswer } from './botCommands.js';
 
 /** The slash commands contract, `specs/BOTS-API.spec.md` §c. */
 describe('command registry', () => {
@@ -309,5 +309,28 @@ describe('answers that open a form or must not be shared (R160)', () => {
     expect(validateFormReply({ errors: { _: 'x' }, code: 'otro' })).toEqual({ ok: true, errors: { _: 'x' } });
     expect(validateFormReply({ errors: { peso: 'Falta' }, code: 'other', retry_after_s: 3 })).toEqual({ ok: true, errors: { peso: 'Falta' } });
     expect(validateFormReply({}).ok).toBe(false);
+  });
+});
+
+describe('a form by steps ends on its own page (José 16/12)', () => {
+  const photos = { type: 'array', 'x-input': 'photo' } as const;
+  const tank = { id: 'registrar_medida_tanque', title: 'Medir tanque', schema: { type: 'object', properties: { nivelCm: { type: 'number' }, fotos: photos }, required: ['nivelCm', 'fotos'] } };
+  const sheet = { ...tank, id: 'registrar_consumo' };
+  const open = (form: typeof tank): EphemeralAnswer => ({ commandId: 'c1', appName: 'Inframaq', command: '', action: 'Medir tanque', state: 'form', waiting: true, response: { responseType: 'form', form } });
+  const notice = (extra: Partial<CommandNotice> = {}): CommandNotice => ({ workspaceId: 'w1', commandId: 'c1', appId: 'a1', appName: 'Inframaq', response: { responseType: 'ephemeral', text: 'Medida guardada: 112 cm.' }, ...extra });
+
+  it('a late answer closes it there, with the app\'s line', () => {
+    const [entry] = withNotice([open(tank)], notice());
+    expect(entry).toMatchObject({ commandId: 'c1', state: 'form', finished: { text: 'Medida guardada: 112 cm.' } });
+    expect(entry!.waiting).toBeUndefined();
+  });
+  it('so does one that went to the channel', () => {
+    expect(withNotice([open(tank)], notice({ posted: true }))[0]).toMatchObject({ state: 'form', finished: {} });
+  });
+  it('any other form, a card, or what it refuses, as before', () => {
+    expect(withNotice([open(sheet)], notice())[0]).toMatchObject({ state: 'answered' });
+    expect(withNotice([open(sheet)], notice({ posted: true }))).toEqual([]);
+    expect(withNotice([open(tank)], notice({ response: { responseType: 'ephemeral', card: { title: 'Listo' } } }))[0]).toMatchObject({ state: 'answered' });
+    expect(withNotice([open(tank)], notice({ response: { responseType: 'form', form: tank }, errors: { nivelCm: 'Pasa del alto.' } }))[0]).toMatchObject({ state: 'form', errors: { nivelCm: 'Pasa del alto.' } });
   });
 });

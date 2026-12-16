@@ -11,6 +11,7 @@ import { UserModel } from '../models.js';
 import { ChatModel } from '../chatModels.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
 import { signSession } from '../sessions.js';
+import { configureFormFiles, FormFileModel } from './botForms.js';
 import { BotAppModel, BotInstallationModel } from './botModels.js';
 
 /** The plant's dispatches (José 16/12; contract: Portal `DISPATCH-OBRIX.spec.md` §3). */
@@ -145,5 +146,46 @@ describe('who gets in', () => {
   it.each([{ tool: 'borrar_pedido' }, { tool: 'cola_de_despachos', args: [] }, { tool: 'cola_de_despachos', args: { x: 'a'.repeat(5_000) } }, { ...queue, request_id: 'x' }])('what is not one of the tools, or has no key, does not go out', async (body) => {
     await run(body as Record<string, unknown>).expect(400);
     expect(received).toHaveLength(0);
+  });
+});
+
+describe('a photo that is not evidence', () => {
+  const photo = (who = ana) => request(app).post(`/api/workspaces/${spaceId}/dispatch/photo`).set(auth(who)).attach('file', Buffer.from('not-a-real-jpeg'), { filename: 'a.jpg', contentType: 'image/jpeg' });
+  const read = (photoId: string, who = ana) => request(app).post(`/api/workspaces/${spaceId}/dispatch/thermometer`).set(auth(who)).send({ photo_id: photoId });
+  const start = (args: Record<string, unknown>) => run({ tool: 'produccion_de_planta', args: { empresaId: 'a', accion: 'comenzar', ...args } });
+  beforeEach(() => configureFormFiles({ upload: async () => ({ ok: true, media: { url: 'https://s3.constroad.com/media/a.jpg' } }) as never }));
+
+  it('starts the production with our signed address, the same on a resend, and never with one the phone wrote', async () => {
+    const { fileId } = (await photo().expect(201)).body as { fileId: string };
+    answer = { status: 200, body: { data: { produccion: {} } } };
+    await start({ fotoId: fileId, fotoUrl: 'https://evil.example.com/x.jpg' }).expect(200);
+    await start({ fotoId: fileId }).expect(200);
+    const [first, second] = received.map((one) => one.data?.args as Record<string, string>);
+    expect(first!.fotoUrl).toMatch(/\/api\/bots\/files\/[\w-]+\.[\w-]+$/);
+    expect(first).toEqual({ empresaId: 'a', accion: 'comenzar', fotoUrl: first!.fotoUrl });
+    expect(second).toEqual(first);
+  });
+
+  it('somebody else\'s photo, an old one or an odd id asks for another, without calling agentes', async () => {
+    const { fileId } = (await photo()).body as { fileId: string };
+    await FormFileModel.collection.updateOne({ _id: new Types.ObjectId(fileId) }, { $set: { createdAt: new Date(Date.now() - 15 * 60_000) } });
+    await start({ fotoId: fileId }).expect(400);
+    await FormFileModel.collection.updateOne({ _id: new Types.ObjectId(fileId) }, { $set: { createdAt: new Date(), userId: new Types.ObjectId() } });
+    await start({ fotoId: fileId }).expect(400);
+    await start({ fotoId: { $ne: null } }).expect(400);
+    expect(received).toEqual([]);
+  });
+
+  it('the thermometer is read for who may, and anything but a reading is «write it»', async () => {
+    const { fileId } = (await photo()).body as { fileId: string };
+    answer = { status: 200, body: { temperature_c: 146, reason: null } };
+    expect((await read(fileId).expect(200)).body).toEqual({ temperature_c: 146, reason: null });
+    expect(received[0]).toMatchObject({ type: 'photo.read.requested', data: { kind: 'thermometer', user: { id: String(ana) }, file: { mime: 'image/jpeg' } } });
+    answer = { status: 500, body: {} };
+    expect((await read(fileId)).body).toEqual({ temperature_c: null, reason: 'unavailable' });
+    const stranger = (await UserModel.create({ phone: '51933333333', name: 'X' }))._id as Types.ObjectId;
+    expect((await read(fileId, stranger)).body).toEqual({ temperature_c: null, reason: 'unavailable' });
+    await photo(stranger).expect(404);
+    expect(received).toHaveLength(2);
   });
 });

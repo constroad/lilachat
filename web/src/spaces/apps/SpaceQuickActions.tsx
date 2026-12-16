@@ -6,7 +6,7 @@ import { currentSocket } from '../../useSocket';
 import { ListSkeleton } from '../../ui/ListCard';
 import { Overlay } from '../../ui/Overlay';
 import { AppActionList } from '../../chat/commands/AppActionList';
-import { AppFormDialog } from '../../chat/commands/AppFormDialog';
+import { AppForm } from '../../chat/commands/AppForm';
 import { EphemeralAnswers } from '../../chat/commands/EphemeralAnswers';
 import { spaceCommands } from '../../chat/commands/commandsApi';
 import { runVisitShortcut } from '../visits/visitShortcut';
@@ -27,7 +27,7 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
   const [groups, setGroups] = useState<CommandGroup[] | null>(null);
   const [failed, setFailed] = useState(false);
   const scope = useMemo(() => ({ workspaceId: spaceId }), [spaceId]);
-  const answers = useAppAnswers({ jwt, scope, onPageOpened: () => setOpen(false) });
+  const answers = useAppAnswers({ jwt, scope, hold: 'space', onPageOpened: () => setOpen(false) });
   const rows = useMemo(() => quickActionRows(groups ?? []), [groups]);
 
   const load = useCallback(async () => {
@@ -89,7 +89,7 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
         </Overlay>
       ) : null}
       {answers.openForm ? (
-        <AppFormDialog key={formKeyOf(answers.openForm)} answer={answers.openForm} personName={loadPerfil()?.name} onSubmit={(values) => answers.submitForm(answers.openForm!, values)} onUpload={(file, stamp) => answers.uploadPhoto(answers.openForm!.commandId, file, stamp)} onPlace={(point) => answers.placeOf(answers.openForm!.commandId, point)} onRefresh={(draft) => answers.refreshForm(answers.openForm!, draft)} onPreview={(draft) => answers.previewForm(answers.openForm!, draft)} onClose={() => { setOpen(false); answers.dismiss(answers.openForm!.commandId); }} />
+        <AppForm key={formKeyOf(answers.openForm)} answer={answers.openForm} personName={loadPerfil()?.name} onReadPhoto={(fileId) => answers.readPhoto(answers.openForm!.commandId, fileId)} {...(answers.openForm.row ? { onRepeat: () => answers.runAction(answers.openForm!.row!) } : {})} onSubmit={(values) => answers.submitForm(answers.openForm!, values)} onUpload={(file, stamp) => answers.uploadPhoto(answers.openForm!.commandId, file, stamp)} onPlace={(point) => answers.placeOf(answers.openForm!.commandId, point)} onRefresh={(draft) => answers.refreshForm(answers.openForm!, draft)} onPreview={(draft) => answers.previewForm(answers.openForm!, draft)} onClose={() => { setOpen(false); answers.dismiss(answers.openForm!.commandId); }} />
       ) : null}
     </>
   );

@@ -2,7 +2,7 @@ import { forwardRef, useImperativeHandle } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EphemeralAnswer, FormSubmitOutcome } from '@lilachat/shared';
-import { AppFormDialog } from './AppFormDialog';
+import { AppForm } from './AppForm';
 
 // The live camera is the browser's: here it hands over a frame when the button asks (pending 94).
 const frame = new File(['x'], 'selfie.jpg', { type: 'image/jpeg' });
@@ -10,6 +10,12 @@ vi.mock('./LiveSelfie', () => ({
   LiveSelfie: forwardRef(function FakeSelfie(props: { testId?: string; error?: string }, ref) {
     useImperativeHandle(ref, () => ({ capture: async () => frame }));
     return <div data-testid={props.testId}>{props.error}</div>;
+  }),
+}));
+vi.mock('./steps/RoundSelfie', () => ({
+  RoundSelfie: forwardRef(function FakeSelfie(props: { testId: string }, ref) {
+    useImperativeHandle(ref, () => ({ capture: async () => frame }));
+    return <div data-testid={props.testId} />;
   }),
 }));
 
@@ -49,7 +55,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const draw = (onSubmit = vi.fn(async (): Promise<FormSubmitOutcome> => ({ done: true, answer: null }))) => {
   const onUpload = vi.fn(async () => ({ ok: true as const, fileId: 'f1' }));
-  render(<AppFormDialog answer={answer} personName="Darío Paredes" onSubmit={onSubmit} onUpload={onUpload} onClose={() => undefined} />);
+  render(<AppForm answer={answer} personName="Darío Paredes" onSubmit={onSubmit} onUpload={onUpload} onClose={() => undefined} />);
   return { onSubmit, onUpload };
 };
 
@@ -64,7 +70,7 @@ describe('«Completar datos de ejemplo» (José 19/11, like Portal\'s public pag
   it('fills only the empty fields and keeps what was measured; «Guardar» sends both', async () => {
     // Arrange
     const onSubmit = vi.fn(async (): Promise<FormSubmitOutcome> => ({ done: true, answer: null }));
-    render(<AppFormDialog answer={trays} onSubmit={onSubmit} onUpload={vi.fn(async () => ({ ok: true as const, fileId: 'f1' }))} onClose={() => undefined} />);
+    render(<AppForm answer={trays} onSubmit={onSubmit} onUpload={vi.fn(async () => ({ ok: true as const, fileId: 'f1' }))} onClose={() => undefined} />);
     // Act
     fireEvent.click(screen.getByTestId('datos-de-ejemplo'));
     fireEvent.click(screen.getByTestId('btn-enviar-formulario'));
@@ -81,7 +87,7 @@ describe('«Completar datos de ejemplo» (José 19/11, like Portal\'s public pag
 describe('«Marcar todo» (x-check-all, the checklist of a control de pista)', () => {
   it('one click answers every choice with its first option, and «Enviar» sends them', async () => {
     const onSubmit = vi.fn(async (): Promise<FormSubmitOutcome> => ({ done: true, answer: null }));
-    render(<AppFormDialog answer={checklist} onSubmit={onSubmit} onUpload={vi.fn(async () => ({ ok: true as const, fileId: 'f1' }))} onClose={() => undefined} />);
+    render(<AppForm answer={checklist} onSubmit={onSubmit} onUpload={vi.fn(async () => ({ ok: true as const, fileId: 'f1' }))} onClose={() => undefined} />);
 
     fireEvent.click(screen.getByTestId('marcar-todo'));
     fireEvent.click(screen.getByTestId('btn-enviar-formulario'));
@@ -149,8 +155,11 @@ describe('AppFormDialog (design e-28)', () => {
 /** Portal's `registrar_asistencia`: who signs, what they sign, the selfie and the place. */
 const ANA = '6ad95d52d225a79c08002e24';
 const LUIS = '6ad95d52d225a79c08002e25';
+let signings = 0;
+/** Each one its own command: an open signing is kept while its screen is mounted again (José 16/12). */
 const peopleForm = (people: { const: string; title: string }[]): EphemeralAnswer => ({
   ...answer,
+  commandId: `signing-${(signings += 1)}`,
   action: 'Registrar asistencia',
   response: {
     responseType: 'form',
@@ -175,7 +184,7 @@ const crew = [{ const: ANA, title: 'Ana Torres' }, { const: LUIS, title: 'Luis R
 const drawPeople = (people = crew) => {
   const onSubmit = vi.fn(async (): Promise<FormSubmitOutcome> => ({ done: true, answer: null }));
   const onUpload = vi.fn(async () => ({ ok: true as const, fileId: 'f1' }));
-  render(<AppFormDialog answer={peopleForm(people)} onSubmit={onSubmit} onUpload={onUpload} onClose={() => undefined} />);
+  render(<AppForm answer={peopleForm(people)} onSubmit={onSubmit} onUpload={onUpload} onClose={() => undefined} />);
   return { onSubmit, onUpload };
 };
 
@@ -184,7 +193,7 @@ describe('a signing opens on who signs (José 06/11: like Portal, the camera com
     // Arrange / Act
     drawPeople();
     // Assert
-    expect(screen.getByTestId('quien-firma')).toHaveTextContent('¿Quién firma?');
+    expect(screen.getByTestId('pregunta')).toHaveTextContent('¿Quién firma?');
     expect(screen.getByTestId(`firmante-${ANA}`)).toHaveTextContent('Ana Torres');
     expect(screen.queryByTestId('campo-fotoUrl')).toBeNull();
     expect(screen.queryByTestId('btn-enviar-formulario')).toBeNull();
@@ -232,7 +241,7 @@ describe('a signing opens on who signs (José 06/11: like Portal, the camera com
     const many = Array.from({ length: 12 }, (_, index) => ({ const: `6ad95d52d225a79c08002e${String(30 + index)}`, title: index === 7 ? 'Wilson Huamán' : `Persona ${index}` }));
     drawPeople(many);
     // Act
-    fireEvent.change(screen.getByTestId('buscar-quien-firma'), { target: { value: 'wilson' } });
+    fireEvent.change(screen.getByTestId('buscar-opcion'), { target: { value: 'wilson' } });
     // Assert
     expect(screen.getAllByTestId(/^firmante-/)).toHaveLength(1);
     expect(screen.getByText('Wilson Huamán')).toBeInTheDocument();
@@ -243,9 +252,9 @@ describe('a signing opens on who signs (José 06/11: like Portal, the camera com
     const many = Array.from({ length: 12 }, (_, index) => ({ const: `6ad95d52d225a79c08002e${String(30 + index)}`, title: `Persona ${index}` }));
     drawPeople(many);
     // Act
-    fireEvent.change(screen.getByTestId('buscar-quien-firma'), { target: { value: 'zzz' } });
+    fireEvent.change(screen.getByTestId('buscar-opcion'), { target: { value: 'zzz' } });
     // Assert
-    expect(screen.getByTestId('quien-firma-vacio')).toHaveTextContent('zzz');
+    expect(screen.getByText('Nadie se llama «zzz»')).toBeInTheDocument();
   });
 
   it('a form without people is untouched: the camera is there from the start', () => {

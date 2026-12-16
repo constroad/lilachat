@@ -1,6 +1,6 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { answersAfterSubmit, formSubmitOutcome, openedFormAfter, refreshedForm, replaceAnswer, type CommandScope, type EphemeralAnswer, type FormPhotoStamp, type FormSubmitOutcome, type FormValues, type GeoPoint, type PreviewReply } from '@lilachat/shared';
-import { previewAppForm, readFormPlace, refreshAppForm, submitAppForm, uploadFormPhoto } from './commandsApi';
+import { previewAppForm, readFormPlace, readPhotoOfForm, refreshAppForm, submitAppForm, uploadFormPhoto } from './commandsApi';
 
 type Place = { jwt?: string; scope: MutableRefObject<CommandScope | null>; setAnswers: Dispatch<SetStateAction<EphemeralAnswer[]>>; setOpenFormId: Dispatch<SetStateAction<string | null>> };
 
@@ -21,7 +21,7 @@ export function useAppFormCalls({ jwt, scope, setAnswers, setOpenFormId }: Place
       if (!jwt || !scope.current) return { done: false, errors: {}, message: 'Sin sesión.' };
       const outcome = formSubmitOutcome(await submitAppForm(jwt, scope.current, answer.commandId, values), answer.command);
       setAnswers((list) => answersAfterSubmit(list, answer, outcome));
-      if (outcome.done) setOpenFormId(openedFormAfter(outcome));
+      if (outcome.done) setOpenFormId(openedFormAfter(outcome, answer));
       return outcome;
     },
     [jwt, scope, setAnswers, setOpenFormId]
@@ -38,6 +38,9 @@ export function useAppFormCalls({ jwt, scope, setAnswers, setOpenFormId }: Place
     [jwt, scope, setAnswers]
   );
 
+  /** A proposal for what the photo says; nothing when it cannot be read. */
+  const readPhoto = useCallback((commandId: string, fileId: string) => (jwt && scope.current ? readPhotoOfForm(jwt, scope.current, commandId, fileId) : Promise.resolve(null)), [jwt, scope]);
+
   const previewForm = useCallback(
     async (answer: EphemeralAnswer, values: FormValues): Promise<PreviewReply> => {
       const result = jwt && scope.current ? await previewAppForm(jwt, scope.current, answer.commandId, values) : null;
@@ -45,5 +48,5 @@ export function useAppFormCalls({ jwt, scope, setAnswers, setOpenFormId }: Place
     },
     [jwt, scope]
   );
-  return { placeOf, uploadPhoto, submitForm, refreshForm, previewForm };
+  return { placeOf, uploadPhoto, readPhoto, submitForm, refreshForm, previewForm };
 }

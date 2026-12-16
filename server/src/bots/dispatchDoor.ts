@@ -4,6 +4,7 @@ import { UserModel } from '../models.js';
 import { WorkspaceMemberModel } from '../workspaceModels.js';
 import type { CommandError } from './botCommands.js';
 import { callBotWebhook, recordLastDelivery, type BotEventType, type WebhookReply } from './botEvents.js';
+import { withProductionPhoto } from './dispatchPhotos.js';
 import { itemDoorOf, type ItemDoor } from './itemDoor.js';
 
 /**
@@ -72,13 +73,15 @@ export async function runDispatchTool(workspaceId: string, userId: Types.ObjectI
   const door = await dispatchDoorOf(workspaceId, body.chat_id, userId);
   if (!door) return notFound();
   if (isDispatchWrite(asked.tool) && !(await mayWrite(workspaceId, userId))) return fail(403, 'incognito', INCOGNITO_COMPOSER);
+  const args = await withProductionPhoto(asked, door, userId);
+  if ('status' in args) return args as CommandError;
   const user = await UserModel.findById(userId).select('name phone').lean();
   const channel = door.chatId ? { channel_id: String(door.chatId), channel: { id: String(door.chatId), kind: door.chatKind } } : {};
   const reply = await callBotWebhook(
     { ...door.installation, webhookUrl: door.app.webhookUrl },
     DISPATCH_EVENT,
     {
-      tool: asked.tool, args: asked.args, request_id: asked.requestId, access: accessOf(door, userId), place: door.place, ...channel,
+      tool: asked.tool, args, request_id: asked.requestId, access: accessOf(door, userId), place: door.place, ...channel,
       user: { id: String(userId), ...(user?.name ? { name: user.name } : {}), ...(user?.phone ? { phone: user.phone } : {}) },
     },
     ASK_TIMEOUT_MS

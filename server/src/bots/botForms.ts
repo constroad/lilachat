@@ -1,5 +1,5 @@
 import mongoose, { Types, type Model } from 'mongoose';
-import { ACTION_KEY, FORM_PHOTO_MAX_BYTES, formFields, isAckBody, isDraftSubmit, photoHourLines, photoStampLines, submitChosen, timemarkOf, trueImageMime, validateFormReply, validateFormValues, type CommandOutcome, type CommandResponse, type CommandScope, type FormField, type FormValues, type GeoPoint, type ShotLabel } from '@lilachat/shared';
+import { ACTION_KEY, FORM_PHOTO_MAX_BYTES, formFields, isAckBody, isDraftSubmit, photoHourLines, photoStampLines, submitChosen, timemarkOf, trueImageMime, validateFormReply, validateFormValues, type AppForm, type CommandOutcome, type CommandResponse, type CommandScope, type FormField, type FormValues, type GeoPoint, type ShotLabel } from '@lilachat/shared';
 import { ChatModel, MessageModel } from '../chatModels.js';
 import { readMediaBytes, type UploadOutcome } from '../mediaClient.js';
 import { defaultMediaUploader } from '../localMediaUploader.js';
@@ -46,11 +46,16 @@ export const FormFileModel: Model<FormFile> = (mongoose.models.FormFile as Model
 /** The photos a form takes (agentes: JPEG, PNG, WEBP or HEIC, up to 10 MB). */
 export const FORM_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
 export { FORM_PHOTO_MAX_BYTES };
+const PDF_TYPE = 'application/pdf';
+const PDF_HEAD = '%PDF-';
+/** A PDF only where the form says it takes one (`x-accept`: a payment's voucher), and only when its bytes are one. */
+const isFormPdf = (form: AppForm, file: { mimetype: string; buffer: Buffer }): boolean =>
+  file.mimetype === PDF_TYPE && file.buffer.subarray(0, PDF_HEAD.length).toString('latin1') === PDF_HEAD && formFields(form).some((field) => field.kind === 'photo' && field.pdf);
 const isId = (value: unknown): value is string => typeof value === 'string' && Types.ObjectId.isValid(value);
 const fail = (status: CommandError['status'] | 422, error: string, message: string) => ({ status, error, message });
 
 type Upload = (params: { chatId: string; fileName: string; mimeType: string; bytes: Buffer }) => Promise<UploadOutcome>;
-let upload: Upload = (params) => defaultMediaUploader().upload({ ...params, kind: 'image' });
+let upload: Upload = (params) => defaultMediaUploader().upload({ ...params, kind: params.mimeType === PDF_TYPE ? 'file' : 'image' });
 let read: (url: string) => Promise<Buffer | null> = readMediaBytes;
 
 /** Tests keep the photos in memory. */
@@ -149,17 +154,23 @@ export function portalStampsIt(context: Record<string, unknown> | undefined, sta
   return Boolean(stamp?.timemark && context?.informeId && context.selloLilachat !== true);
 }
 
-export async function storeFormPhoto(userId: Types.ObjectId, scope: CommandScope, commandId: string, file: { originalname: string; mimetype: string; size: number; buffer: Buffer }, stamp?: PhotoStampAsked): Promise<{ fileId: string } | ReturnType<typeof fail>> {
+type PhotoFile = { originalname: string; mimetype: string; size: number; buffer: Buffer };
+/** A photo an app reads by its signed address: a form's, or another screen's (`owner`: what it belongs to; `folder`: the chat or the space). */
+export async function keepSignedPhoto(userId: Types.ObjectId, place: { owner: Types.ObjectId; folder: string; spaceOf: SpaceOfRun }, file: PhotoFile, stamps: { burn?: PhotoStampAsked; taken?: PhotoStampAsked }): Promise<{ fileId: string } | ReturnType<typeof fail>> {
+  if (!FORM_PHOTO_TYPES.includes(file.mimetype) || file.size > FORM_PHOTO_MAX_BYTES) return fail(400, 'invalid_photo', 'La foto va en JPEG, PNG, WEBP o HEIC, hasta 10 MB.');
+  const photo = stamps.burn ? await stamped(file, stamps.burn, place.spaceOf) : await shrunk(file);
+  const uploaded = await upload({ chatId: place.folder, ...photo });
+  if (!uploaded.ok) return fail(409, 'upload_failed', 'No se pudo guardar la foto. Inténtalo de nuevo.');
+  const stored = await FormFileModel.create({ runId: place.owner, userId, url: uploaded.media.url, mime: photo.mimeType, size: photo.bytes.length, ...placeOfStamp(stamps.taken) });
+  return { fileId: String(stored._id) };
+}
+
+export async function storeFormPhoto(userId: Types.ObjectId, scope: CommandScope, commandId: string, file: PhotoFile, stamp?: PhotoStampAsked): Promise<{ fileId: string } | ReturnType<typeof fail>> {
   const run = await openRun(userId, scope, commandId);
   if ('error' in run) return run;
-  if (!FORM_PHOTO_TYPES.includes(file.mimetype) || file.size > FORM_PHOTO_MAX_BYTES) return fail(400, 'invalid_photo', 'La foto va en JPEG, PNG, WEBP o HEIC, hasta 10 MB.');
   const burn = portalStampsIt(run.context, stamp) ? undefined : stamp;
-  const photo = burn ? await stamped(file, burn, spaceOfRun(run)) : await shrunk(file);
   // The media folder is the chat's, or the space's for the ⚡.
-  const uploaded = await upload({ chatId: String(run.chatId ?? run.workspaceId), ...photo });
-  if (!uploaded.ok) return fail(409, 'upload_failed', 'No se pudo guardar la foto. Inténtalo de nuevo.');
-  const stored = await FormFileModel.create({ runId: run._id, userId, url: uploaded.media.url, mime: photo.mimeType, size: photo.bytes.length, ...placeOfStamp(stamp) });
-  return { fileId: String(stored._id) };
+  return keepSignedPhoto(userId, { owner: run._id, folder: String(run.chatId ?? run.workspaceId), spaceOf: spaceOfRun(run) }, file, { ...(burn ? { burn } : {}), ...(stamp ? { taken: stamp } : {}) });
 }
 
 /**

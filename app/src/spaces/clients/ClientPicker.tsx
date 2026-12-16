@@ -5,7 +5,7 @@ import { CREATE_CLIENT_ACTION, formKeyOf, pageLiveClients, type ClientEntry } fr
 import type { ChatSummary } from '../../api/client';
 import { PantallaEnModal } from '../../ui/PantallaEnModal';
 import { useColores } from '../../ui/tema';
-import { AppFormSheet } from '../../chat/commands/AppFormSheet';
+import { AppForm } from '../../chat/commands/AppForm';
 import { EphemeralAnswers } from '../../chat/commands/EphemeralAnswers';
 import { ClientRow } from './ClientsSection';
 import { useSpaceAction } from './useSpaceAction';
@@ -66,7 +66,7 @@ export function ClientPicker(props: { jwt: string; spaceId: string; live: Entry[
         <Text className="mt-3 text-[12px] text-on-surface-variant">Un cliente nuevo tiene canal desde su primer pedido o servicio.</Text>
       </PantallaEnModal>
       {answers.openForm ? (
-        <AppFormSheet key={formKeyOf(answers.openForm)} answer={answers.openForm} onSubmit={(values) => answers.submitForm(answers.openForm!, values)} onUpload={(photo, stamp) => answers.uploadPhoto(answers.openForm!.commandId, photo, stamp)} onRefresh={(draft) => answers.refreshForm(answers.openForm!, draft)} onPreview={(draft) => answers.previewForm(answers.openForm!, draft)} onClose={() => answers.dismiss(answers.openForm!.commandId)} />
+        <AppForm key={formKeyOf(answers.openForm)} answer={answers.openForm} onReadPhoto={(fileId) => answers.readPhoto(answers.openForm!.commandId, fileId)} onSubmit={(values) => answers.submitForm(answers.openForm!, values)} onUpload={(photo, stamp) => answers.uploadPhoto(answers.openForm!.commandId, photo, stamp)} onRefresh={(draft) => answers.refreshForm(answers.openForm!, draft)} onPreview={(draft) => answers.previewForm(answers.openForm!, draft)} onClose={() => answers.dismiss(answers.openForm!.commandId)} />
       ) : null}
     </>
   );

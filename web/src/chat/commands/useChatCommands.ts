@@ -21,7 +21,7 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
   /** The command already chosen, while its text is written: the card over the bar. */
   const [written, setWritten] = useState<string | null>(null);
   const scope = useMemo(() => ({ chatId }), [chatId]);
-  const appAnswers = useAppAnswers({ jwt, scope: workspaceId ? scope : null });
+  const appAnswers = useAppAnswers({ jwt, scope: workspaceId ? scope : null, hold: 'chat' });
   // José 05/11: `appAnswers` is a new object on every render, its functions are not. `runCardLine` goes up to the
   // conversation in an effect: depending on the object looped the render forever in every space's chat.
   const { track, say, removeAnswer } = appAnswers;

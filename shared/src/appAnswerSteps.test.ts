@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommandOutcome, EphemeralAnswer } from './botCommands.js';
 import { PENDING_GIVE_UP_MS, WRITE_GIVE_UP_MS } from './botCommands.js';
-import { answersAfterSubmit, clearAnswerTimers, openedFormAfter, refreshedForm, syncAnswerTimers, type AnswerTimers } from './appAnswerSteps.js';
+import { answersAfterSubmit, changePlace, clearAnswerTimers, heldForm, holdForm, openedFormAfter, openFormOf, refreshedForm, startOfPlace, syncAnswerTimers, type AnswerTimers } from './appAnswerSteps.js';
 
 const form = { responseType: 'form', form: { id: 'f2', title: 'Código', schema: { type: 'object', properties: {} } } } as unknown as NonNullable<EphemeralAnswer['response']>;
 const asked: EphemeralAnswer = { commandId: 'c1', appName: 'Portal', command: '', action: 'Registrar pago', avatarUrl: 'logo.png', context: { title: 'Voucher', fields: [] }, state: 'form', response: form };
@@ -63,5 +63,33 @@ describe('syncAnswerTimers: «working…» never stays forever (pending 103)', (
     clearAnswerTimers(timers);
     vi.advanceTimersByTime(WRITE_GIVE_UP_MS);
     expect(state.list[0]!.state).toBe('form');
+  });
+});
+
+describe('a form by steps (José 16/12)', () => {
+  const steps = { ...asked, commandId: 's1', response: { responseType: 'form', form: { id: 'registrar_medida_tanque', title: 'Medir', schema: { type: 'object', properties: { tanqueId: { type: 'string', title: 'Tanque', oneOf: [{ const: 't1', title: 'Tanque 1' }] } }, required: ['tanqueId'] } } } } as unknown as EphemeralAnswer;
+  const saved = { done: true as const, answer: { ...asked, commandId: 's1', state: 'answered' as const, response: { responseType: 'ephemeral', text: 'Guardado.' } } } as Extract<Parameters<typeof openedFormAfter>[0], { done: true }>;
+
+  it('stays open to say it was done, with the line of the app', () => {
+    expect(answersAfterSubmit([steps], steps, saved)).toMatchObject([{ state: 'form', finished: { text: 'Guardado.' } }]);
+    expect(openedFormAfter(saved, steps)).toBe('s1');
+    expect(openedFormAfter(saved, asked)).toBeNull();
+  });
+
+  it('is kept for its place while it is open; any other form is not', () => {
+    holdForm('chat:1', steps);
+    expect(heldForm('chat:1')?.commandId).toBe('s1');
+    expect(startOfPlace('chat:1')).toEqual({ answers: [steps], openFormId: 's1' });
+    expect(startOfPlace('')).toEqual({ answers: [], openFormId: null });
+    const seen: unknown[] = [];
+    changePlace('chat:1', (list) => seen.push(list), (id) => seen.push(id));
+    changePlace('chat:other', (list) => seen.push(list), (id) => seen.push(id));
+    expect(seen).toEqual([[steps], 's1', [], null]);
+    expect(openFormOf([steps], 's1')).toBe(steps);
+    expect(openFormOf([{ ...steps, state: 'answered' }], 's1')).toBeNull();
+    holdForm('chat:1', asked);
+    expect(heldForm('chat:1')).toBeUndefined();
+    holdForm('', steps);
+    expect(heldForm('')).toBeUndefined();
   });
 });

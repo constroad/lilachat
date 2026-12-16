@@ -85,6 +85,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   videos; sin medios dice «Sin fotos». Tocar la fila abre la ficha del despacho con la grilla de
   fotos y videos (`RecordSheet`); tocar una miniatura abre el visor, no la ficha. «Cubicaje» abre
   la ficha del pedido.
+- «Registrar pago» de Cobranza abre el formulario por pasos (16/12): primero el voucher, con el servicio ya puesto. Detalle en `bots-comandos-formularios-y-horarios.md`.
 - Sin acción «Foto» en el despacho: Lilachat no tiene camino para subir fotos a un despacho.
 - El bloque «Etapas · N de 5» sigue arriba (solo admins): siempre trae las líneas de cada etapa.
 - **Miniaturas del despacho** (José 20/11). Caben 3 en el celular (< 768 px) y 5 en tablet y

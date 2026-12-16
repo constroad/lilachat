@@ -14,7 +14,7 @@ function BarsH({ chart }: { chart: Chart }) {
         <div key={`${point.label}-${index}`}>
           <div className="flex items-baseline justify-between gap-2 text-[12px]">
             <span className="min-w-0 break-words">{point.label}{point.note ? <span className={`ml-2 text-[11px] font-bold ${TONE[point.tone].text}`}>{point.note}</span> : null}</span>
-            <span className={`font-semibold tabular-nums ${point.tone === 'error' ? 'text-error' : ''}`}>{shown(point, chart.unit)}</span>
+            <span className={`shrink-0 whitespace-nowrap font-semibold tabular-nums ${point.tone === 'error' ? 'text-error' : ''}`}>{shown(point, chart.unit)}</span>
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-variant">
             <div className={`h-full rounded-full ${TONE[point.tone].bar}`} style={{ width: `${Math.round(fractions[index]! * 100)}%` }} />
@@ -27,6 +27,8 @@ function BarsH({ chart }: { chart: Chart }) {
 
 function BarsV({ chart }: { chart: Chart }) {
   const fractions = barFractions(chart.points, chart.max);
+  // With a note under one bar, the others keep its line: all stand on the same floor.
+  const noted = chart.points.some((point) => point.note);
   // A week shares the card's width; past BAR_V_MIN_COLUMN each (a month) it scrolls sideways (José, 23/10).
   return (
     <div data-testid="bloque-grafico-barras-v" className="overflow-x-auto">
@@ -38,7 +40,7 @@ function BarsV({ chart }: { chart: Chart }) {
               <div className={`w-3/5 max-w-8 rounded-t-md ${TONE[point.tone].bar}`} style={{ height: Math.max(3, Math.round(fractions[index]! * BAR_V_HEIGHT)) }} />
             </div>
             <span className="mt-1 max-w-full break-words text-center text-[12px] font-semibold">{point.label}</span>
-            {point.note ? <span className="max-w-full break-words text-center text-[11px] text-on-surface-variant">{point.note}</span> : null}
+            {noted ? <span className="max-w-full break-words text-center text-[11px] text-on-surface-variant">{point.note ?? '\u00a0'}</span> : null}
           </div>
         ))}
       </div>

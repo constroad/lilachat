@@ -130,7 +130,7 @@ function CardLink({ card, onOpen }: { card: BotCard; onOpen: OpenAddress }) {
   if (!solid && !footer) return <div className="flex items-center justify-between gap-2">{button}</div>;
   return (
     <div data-testid="tarjeta-pie" className="!mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-      {footer ? <p className="min-w-0 flex-1 break-words text-[12px] text-on-surface-variant">{footer}</p> : <span />}
+      {footer ? <p className="min-w-0 flex-1 basis-[45%] break-words text-[12px] text-on-surface-variant">{footer}</p> : <span />}
       {button}
     </div>
   );
@@ -235,6 +235,9 @@ function pressOf(action: CardAction, deps: PressDeps): void {
   return action.command ? deps.runRow?.(action.command, undefined, undefined, action.label) : deps.tap(action.id);
 }
 
+/** An address or a code that half the card would break in pieces takes the whole row. */
+const LONG_WORD = /\S{18,}/;
+
 /** The card's own content: fields, blocks, the detail and order buttons, its link line. */
 function CardBody(props: { card: BotCard; seq: number; visitId?: string; openOrder: ((seq: number) => void) | null; onShowDetail: () => void; onOpen: OpenAddress }) {
   const { card } = props;
@@ -244,7 +247,7 @@ function CardBody(props: { card: BotCard; seq: number; visitId?: string; openOrd
       {card.fields.length ? (
         <dl className="!mt-2.5 grid grid-cols-2 gap-x-2.5 gap-y-2">
           {card.fields.map((field) => (
-            <div key={`${field.label}-${field.value}`} className="min-w-0">
+            <div key={`${field.label}-${field.value}`} className={`min-w-0 ${LONG_WORD.test(field.value) ? 'col-span-2' : ''}`}>
               <dt className="text-[11px] text-on-surface-variant">{field.label}</dt>
               <dd className="break-words text-[14px] font-bold">{field.value}</dd>
             </div>

@@ -315,6 +315,16 @@ describe('an app answers a command with a form', () => {
     expect(pending.body.outcome).toBe('pending');
   });
 
+  it('the same form sent twice at once reaches the app with the same command_id (Portal 16/12: it saves once per key)', async () => {
+    const commandId = await openForm();
+    const { fileId } = (await uploadPhoto(commandId).expect(201)).body;
+    answer = (_event, res) => void setTimeout(() => json({ text: 'Ingreso marcado' })(_event, res), 60);
+    const values = { accion: 'ingreso', ubicacion: here, foto: fileId };
+    await Promise.all([submit(commandId, values), submit(commandId, values)]);
+    const sent = received.filter((event) => event.type === 'form.submitted');
+    expect(sent.map((event) => event.data.command_id)).toEqual([commandId, commandId]);
+  });
+
   it('only who asked, with a photo of this form, while it lasts', async () => {
     const commandId = await openForm();
     await uploadPhoto(commandId, asJose).expect(404);

@@ -65,13 +65,13 @@ export function ChatRow(props: { chat: ChatSummary; yo?: string; seleccionado: b
 function MarcaDeSinLeer({ chat }: { chat: ChatSummary }) {
   if (chat.unread > 0) {
     return (
-      <span className={`grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full px-1.5 text-[11px] font-bold text-on-primary ${chat.muted ? 'bg-outline' : 'bg-primary'}`}>
+      <span className={`grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full px-1.5 text-[11px] font-bold text-on-badge ${chat.muted ? 'bg-outline' : 'bg-badge'}`}>
         {chat.unread}
       </span>
     );
   }
   if (!chat.markedUnread) return null;
-  return <span data-testid={`marca-no-leido-${chat.id}`} aria-label="Marcado como no leído" className="h-3 w-3 shrink-0 rounded-full bg-primary" />;
+  return <span data-testid={`marca-no-leido-${chat.id}`} aria-label="Marcado como no leído" className="h-3 w-3 shrink-0 rounded-full bg-badge" />;
 }
 
 /**

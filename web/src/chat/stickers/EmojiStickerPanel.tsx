@@ -44,7 +44,7 @@ export default function EmojiStickerPanel({ onPickEmoji, chat, winks }: { onPick
         // One UI pills (prototype `.ptabs`): the current one filled with the own bubble's color.
         <div role="tablist" className="mb-3 flex items-center gap-1">
           {tabs.map(({ key, label }) => (
-            <button key={key} type="button" role="tab" aria-label={label} data-testid={`pestana-panel-${key}`} aria-selected={tab === key} onClick={() => setTab(key)} className={`h-[34px] rounded-full px-3.5 text-[14px] font-bold transition-colors ${tab === key ? 'bg-burbuja-propia text-on-burbuja-propia' : 'text-on-surface-variant hover:bg-surface'}`}>
+            <button key={key} type="button" role="tab" aria-label={label} data-testid={`pestana-panel-${key}`} aria-selected={tab === key} onClick={() => setTab(key)} className={`h-[34px] rounded-full px-3.5 text-[14px] font-bold transition-colors ${tab === key ? 'bg-on-surface text-background' : 'text-on-surface-variant hover:bg-surface'}`}>
               {label}
             </button>
           ))}

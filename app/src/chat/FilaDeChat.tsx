@@ -234,19 +234,19 @@ export const FilaDeChat = memo(function FilaDeChat(props: {
             // Marcado a mano como no leído (FL9): el punto sin número de WhatsApp.
             <View
               testID={`marcado-no-leido-${chat.id}`}
-              className={`h-3 w-3 shrink-0 rounded-full ${chat.muted ? 'bg-on-surface-variant/40' : 'bg-primary'}`}
+              className={`h-3 w-3 shrink-0 rounded-full ${chat.muted ? 'bg-on-surface-variant/40' : 'bg-badge'}`}
             />
           ) : null}
           {chat.unread > 0 ? (
             <View
               className={`h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 ${
-                chat.muted ? 'bg-on-surface-variant/40' : 'bg-primary'
+                chat.muted ? 'bg-on-surface-variant/40' : 'bg-badge'
               }`}
               testID={`no-leidos-${chat.id}`}
             >
               <Text
                 className={`text-[11px] font-bold ${
-                  chat.muted ? 'text-on-surface' : 'text-on-primary'
+                  chat.muted ? 'text-on-surface' : 'text-on-badge'
                 }`}
               >
                 {chat.unread}

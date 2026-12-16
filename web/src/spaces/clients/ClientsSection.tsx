@@ -70,7 +70,7 @@ export function ClientRow(props: { entry: Entry; now: Date; open: boolean; onOpe
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
         {chat?.lastMessage ? <span className={`text-[11px] ${unread ? 'font-semibold text-primary' : 'text-on-surface-variant'}`}>{formatChatTimestamp(chat.lastMessage.at)}</span> : null}
-        {unread ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary">{chat?.unread}</span> : null}
+        {unread ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-on-badge">{chat?.unread}</span> : null}
       </span>
     </button>
   );

@@ -105,7 +105,7 @@ function ClientName(props: { entry: Entry }) {
     <span className="flex min-w-0 items-center gap-3">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-outline/15 bg-background"><Building2 size={17} className="text-on-surface-variant" /></span>
       <span className="min-w-0">
-        <span className="flex items-center gap-1.5"><span className={`truncate ${unread > 0 ? 'font-bold' : 'font-semibold'}`}>{client.name}</span>{unread > 0 ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary">{unread}</span> : null}</span>
+        <span className="flex items-center gap-1.5"><span className={`truncate ${unread > 0 ? 'font-bold' : 'font-semibold'}`}>{client.name}</span>{unread > 0 ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-on-badge">{unread}</span> : null}</span>
         {client.ruc ? <span className="block font-mono text-[12px] text-on-surface-variant">{`RUC ${client.ruc}`}</span> : null}
       </span>
     </span>

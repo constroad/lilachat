@@ -25,7 +25,7 @@ export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; fold
         <span className={`min-w-0 truncate text-sm ${unread > 0 ? 'font-bold' : ''}`}>{name}</span>
         <AppBadge />
         <span className="flex-1" />
-        {unread > 0 ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary">{unread}</span> : null}
+        {unread > 0 ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-on-badge">{unread}</span> : null}
       </button>
     );
   };

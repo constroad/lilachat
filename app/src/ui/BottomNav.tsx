@@ -135,8 +135,8 @@ function RailTabButton(props: { tab: Tab; selected: boolean; count?: number; onP
 function TabCount({ tab, count }: { tab: Tab; count?: number }) {
   if (!count) return null;
   return (
-    <View testID={`contador-${tab}`} className="absolute -right-3 -top-1.5 h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-surface bg-primary px-1">
-      <Text className="text-[10px] font-bold text-on-primary" allowFontScaling={false}>
+    <View testID={`contador-${tab}`} className="absolute -right-3 -top-1.5 h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-surface bg-badge px-1">
+      <Text className="text-[10px] font-bold text-on-badge" allowFontScaling={false}>
         {count > TOPE_DEL_CONTADOR ? `${TOPE_DEL_CONTADOR}+` : count}
       </Text>
     </View>
@@ -161,7 +161,8 @@ export function AppHeader({ tab, children, chatsTitle }: {
       {tab === 'chats' ? (
         chatsTitle
       ) : (
-        <Text testID="titulo-pestana" accessibilityRole="header" className="flex-1 text-[22px] font-bold text-on-surface">
+        // The prototype's large title on every tab (`big()` in `out_o9/v5`: 30, 800, tight), like «Chats».
+        <Text testID="titulo-pestana" accessibilityRole="header" numberOfLines={1} className="flex-1 text-[30px] font-extrabold leading-[34px] tracking-tight text-on-surface">
           {TAB_INFO[tab].label}
         </Text>
       )}

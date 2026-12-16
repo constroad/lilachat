@@ -28,7 +28,7 @@ export function MobileNav(props: { inSpace: boolean; active: MobileTab; counts?:
         ))}
       </nav>
       {props.onCompose ? (
-        <button type="button" data-testid="btn-lapiz-nuevo-chat" aria-label="Nuevo chat" title="Nuevo chat" onClick={props.onCompose} className="pointer-events-auto grid h-[62px] w-[62px] shrink-0 place-items-center rounded-full bg-primary text-on-primary shadow-lg">
+        <button type="button" data-testid="btn-lapiz-nuevo-chat" aria-label="Nuevo chat" title="Nuevo chat" onClick={props.onCompose} className="pointer-events-auto grid h-[62px] w-[62px] shrink-0 place-items-center rounded-full bg-badge text-on-badge shadow-lg">
           <SquarePen size={24} />
         </button>
       ) : null}
@@ -41,7 +41,7 @@ function TabButton(props: { tab: MobileTab; selected: boolean; count: number; on
   return (
     <button type="button" data-testid={`tab-${props.tab}`} aria-label={label} aria-current={props.selected || undefined} onClick={() => props.onPick(props.tab)} className={`relative flex h-[50px] min-w-0 flex-1 flex-col items-center justify-center gap-px rounded-[25px] text-[11px] font-bold ${props.selected ? 'bg-primary/15 text-primary' : 'text-on-surface-variant'}`}>
       <Icon size={21} />
-      {props.count > 0 ? <span data-testid={`contador-${props.tab}`} className="absolute left-1/2 top-1 ml-1.5 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-bold leading-[18px] text-on-primary">{props.count > COUNT_MAX ? `${COUNT_MAX}+` : props.count}</span> : null}
+      {props.count > 0 ? <span data-testid={`contador-${props.tab}`} className="absolute left-1/2 top-1 ml-1.5 min-w-[18px] rounded-full bg-badge px-1 text-center text-[10px] font-bold leading-[18px] text-on-badge">{props.count > COUNT_MAX ? `${COUNT_MAX}+` : props.count}</span> : null}
       {label}
     </button>
   );

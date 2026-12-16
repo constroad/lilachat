@@ -34,7 +34,7 @@ export function ChannelRow(props: { chat: ChatSummary; open: boolean; onOpen: ()
         <span className="mt-0.5 flex items-center gap-2">
           <span className={`min-w-0 flex-1 truncate text-[13px] ${chat.typingName ? 'italic text-primary' : 'text-on-surface-variant'}`}>{preview}</span>
           <PendingMarker chatId={chat.id} />
-          {unread ? <span className="grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary">{chat.unread}</span> : null}
+          {unread ? <span className="grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-on-badge">{chat.unread}</span> : null}
         </span>
       </span>
     </button>

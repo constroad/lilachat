@@ -42,7 +42,7 @@ import type { TypedCaption } from './EnviarArchivos';
 /** The floating bar's glass (One UI, prototype `.cb`/`.pill`): the surface a bit see-through, blurred, with a soft shadow. */
 const GLASS = 'bg-surface/85 shadow-md backdrop-blur-xl';
 /** Mic or send: round 50 in the accent. */
-const SEND_BUTTON = 'grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-primary text-on-primary shadow-md transition-[transform,opacity] active:scale-90';
+const SEND_BUTTON = 'grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-badge text-on-badge shadow-md transition-[transform,opacity] active:scale-90';
 
 /** Responder o editar (W2): la franja de arriba del campo, como WhatsApp Web. */
 export type ContextoDelComposer = { tipo: 'respuesta' | 'edicion'; titulo: string; texto: string; clave: string };

@@ -543,9 +543,9 @@ export const Composer = memo(function Composer(props: {
                 testID="btn-enviar-voz"
                 accessibilityLabel="Enviar la nota de voz"
                 onPress={() => void mandarVoz()}
-                className={`${ROUND} bg-primary`}
+                className={`${ROUND} bg-badge`}
               >
-                <Send size={21} color={colores['on-primary']} />
+                <Send size={21} color={colores['on-badge']} />
               </Pressable>
             ) : modoVoz === 'normal' && (forma.conTexto || sealedMode || hasStaged) ? (
               <Pressable
@@ -554,9 +554,9 @@ export const Composer = memo(function Composer(props: {
                 disabled={!forma.conTexto && !hasStaged}
                 onLongPress={sealedMode ? undefined : () => props.onProgramar(textoRef.current.trim())}
                 onPress={sendTimed}
-                className={`${ROUND} bg-primary ${forma.conTexto || hasStaged ? '' : 'opacity-40'}`}
+                className={`${ROUND} bg-badge ${forma.conTexto || hasStaged ? '' : 'opacity-40'}`}
               >
-                <Send size={21} color={colores['on-primary']} />
+                <Send size={21} color={colores['on-badge']} />
               </Pressable>
             ) : (
               <BotonDeVoz

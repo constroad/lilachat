@@ -255,7 +255,7 @@ function ActivityHalf(props: { testId: string; Icon: LucideIcon; label: string; 
     <button type="button" data-testid={props.testId} onClick={props.onClick} className="flex min-h-[46px] items-center justify-center gap-2 rounded-[20px] text-sm font-bold hover:bg-background">
       <props.Icon size={18} className="text-primary" />
       {props.label}
-      {props.count > 0 ? <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-primary px-1.5 text-[12px] font-extrabold text-on-primary">{props.count}</span> : null}
+      {props.count > 0 ? <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-badge px-1.5 text-[12px] font-extrabold text-on-badge">{props.count}</span> : null}
     </button>
   );
 }

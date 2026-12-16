@@ -43,8 +43,8 @@ function PanelTabBar(props: { tabs: readonly PanelTabItem[]; active: PanelTab; o
         {props.tabs.map(({ key, label }) => {
           const active = props.active === key;
           return (
-            <Pressable key={key} testID={`pestana-panel-${key}`} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={() => props.onTab(key)} className={`h-[34px] items-center justify-center rounded-full px-3 ${active ? 'bg-burbuja-propia' : ''}`}>
-              <Text numberOfLines={1} className={`text-[14px] font-bold ${active ? 'text-on-burbuja-propia' : 'text-on-surface-variant'}`}>{label}</Text>
+            <Pressable key={key} testID={`pestana-panel-${key}`} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={() => props.onTab(key)} className={`h-[34px] items-center justify-center rounded-full px-3 ${active ? 'bg-on-surface' : ''}`}>
+              <Text numberOfLines={1} className={`text-[14px] font-bold ${active ? 'text-background' : 'text-on-surface-variant'}`}>{label}</Text>
             </Pressable>
           );
         })}

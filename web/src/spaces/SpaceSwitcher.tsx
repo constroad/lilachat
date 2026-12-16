@@ -21,7 +21,7 @@ export function SpaceSwitcher(props: { spaces: readonly ClientWorkspace[] | null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const badge = (count: number) => (count > 0 ? <span className="grid h-6 min-w-[24px] place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary">{count}</span> : null);
+  const badge = (count: number) => (count > 0 ? <span className="grid h-6 min-w-[24px] place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-on-badge">{count}</span> : null);
   const row = (key: string, active: boolean, disabled: boolean, onPick: () => void, body: ReactNode) => (
     <button key={key} type="button" data-testid={`selector-${key}`} disabled={disabled} aria-current={active} onClick={onPick} className={`flex min-h-[64px] w-full items-center gap-3 rounded-xl border px-3 text-left ${active ? 'border-primary bg-primary/5' : 'border-transparent hover:bg-background'} ${disabled ? 'opacity-60' : ''}`}>
       {body}

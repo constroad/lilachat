@@ -403,8 +403,8 @@ export function HiloScreen(props: {
               multiline
               className="min-h-[44px] flex-1 rounded-3xl bg-background px-4 py-2.5 text-[15px] text-on-surface"
             />
-            <Pressable testID="btn-enviar-hilo" accessibilityLabel={editing ? 'Guardar la edición' : 'Enviar al hilo'} onPress={() => void enviar()} className="h-11 w-11 items-center justify-center rounded-full bg-primary">
-              {editing ? <Check size={20} color={colores['on-primary']} /> : <Send size={18} color={colores['on-primary']} />}
+            <Pressable testID="btn-enviar-hilo" accessibilityLabel={editing ? 'Guardar la edición' : 'Enviar al hilo'} onPress={() => void enviar()} className="h-11 w-11 items-center justify-center rounded-full bg-badge">
+              {editing ? <Check size={20} color={colores['on-badge']} /> : <Send size={18} color={colores['on-badge']} />}
             </Pressable>
           </View>
           <Pressable testID="casilla-tambien-al-chat" accessibilityRole="checkbox" accessibilityState={{ checked: enElChat }} onPress={() => setEnElChat((antes) => !antes)} className="min-h-[40px] flex-row items-center gap-2 px-1">

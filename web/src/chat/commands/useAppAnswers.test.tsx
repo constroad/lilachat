@@ -99,6 +99,28 @@ describe('an action of the ⚡ that is only a page (agentes\' `x-link`, José 16
     open.mockRestore();
   });
 
+  it('declared as a page, its tab is taken on the tap, before the answer; a text instead of a page closes it', async () => {
+    // Arrange
+    const tab = { ...newTab(), closed: false, document: { title: '' }, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    const hook = renderHook(() => useAppAnswers({ jwt: 'jwt', scope: space }));
+    let arrive: (result: unknown) => void = () => undefined;
+    runShortcut.mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)));
+    // Act
+    let done: Promise<boolean> = Promise.resolve(false);
+    act(() => void (done = hook.result.current.runAction({ ...cubicar, link: true })));
+    const takenBefore = open.mock.calls.length;
+    await act(async () => (arrive({ ok: true, data: pageOutcome }), void (await done)));
+    // Assert
+    expect([takenBefore, tab.location.href, tab.close.mock.calls.length]).toEqual([1, url, 0]);
+    // Act: no access
+    runShortcut.mockResolvedValueOnce({ ok: true, data: { ...pageOutcome, response: { responseType: 'ephemeral', text: 'No tienes acceso.' } } });
+    await act(async () => void (await hook.result.current.runAction({ ...cubicar, link: true })));
+    expect(tab.close).toHaveBeenCalledOnce();
+    expect(hook.result.current.answers).toMatchObject([{ response: { text: 'No tienes acceso.' } }]);
+    open.mockRestore();
+  });
+
   it('a browser that refuses the tab keeps the card with its link', async () => {
     // Arrange
     const open = vi.spyOn(window, 'open').mockReturnValue(null);

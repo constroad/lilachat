@@ -4,7 +4,7 @@
  */
 const shortcut = (key: string, name: string) => ({ key, name, description: name });
 export const QA_SHORTCUTS = [
-  shortcut('cubicar_volquete', 'Cubicar volquete'),
+  { ...shortcut('cubicar_volquete', 'Cubicar volquete'), link: true },
   shortcut('registrar_asistencia', 'Asistencia'),
   shortcut('registrar_medida_tanque', 'Medir tanque'),
   shortcut('registrar_recepcion_material', 'Ingreso de material'),
@@ -30,7 +30,7 @@ type Invoked = { shortcut?: string; command?: string };
 /** Null when the event is not one of these. */
 export function quickActionAnswer(type: string | undefined, data: Invoked | undefined): Record<string, unknown> | null {
   const own = (reply: Record<string, unknown>) => ({ response_type: 'ephemeral', ...reply });
-  if (type === 'shortcut.invoked' && data?.shortcut === 'cubicar_volquete') return own({ card: { kicker: 'Portal', title: 'Cubicar volquete', fields: [], link: { label: 'Abrir', url: PAGE } }, shareable: false });
+  if (type === 'shortcut.invoked' && data?.shortcut === 'cubicar_volquete') return own({ card: { kicker: 'Portal', title: 'Cubicar volquete', fields: [], link: { label: 'Abrir', url: PAGE } }, open: { url: PAGE, expires_at: null }, shareable: false });
   if (type === 'shortcut.invoked' && data?.shortcut === 'registrar_medida_tanque') return { response_type: 'form', form: TANK_FORM };
   if (type === 'shortcut.invoked') return own({ text: 'Esta acción es de prueba.' });
   if (type !== 'command.invoked') return null;

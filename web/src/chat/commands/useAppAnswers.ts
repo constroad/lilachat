@@ -6,6 +6,7 @@ import { runShortcut } from './commandsApi';
 import { useSocketTurn } from '../../socketTurn';
 import { useAnswerTimeouts } from './useAnswerTimeouts';
 import { useAppFormCalls } from './useAppFormCalls';
+import { preparePage } from './openPage';
 import { usePageOpener } from './usePageOpener';
 
 export type AppAnswers = ReturnType<typeof useAppAnswers>;
@@ -45,6 +46,7 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
     const askedFrom = pages.place;
     const result = await call();
     if (!result.ok) {
+      pages.giveUp();
       setAnswers((list) => replaceAnswer(list, placeholderId, { commandId: `local-${Date.now()}`, appName: 'Obrix', command: start.command, ...label, state: 'failed', message: result.message }));
       return false;
     }
@@ -58,10 +60,13 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
     return true;
   }, [pages]);
 
-  const runAction = useCallback(
-    (row: ShortcutRow, values?: ShortcutValues) => (jwt && scope ? track({ ...(row.kind === 'command' ? { appName: row.appName, command: row.key } : { appName: row.appName, command: '', action: row.name }), ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}), ...(values ? {} : { fileTap: { at: Date.now(), promised: false, page: true as const } }) }, () => runShortcut(jwt, scope, row, values)) : Promise.resolve(false)),
-    [jwt, scope, track]
-  );
+  const runAction = useCallback((row: ShortcutRow, values?: ShortcutValues) => {
+    if (!jwt || !scope) return Promise.resolve(false);
+    if (row.link && !values) pages.prepare(preparePage());
+    const named = row.kind === 'command' ? { command: row.key } : { command: '', action: row.name };
+    const start = { appName: row.appName, ...named, ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}), ...(values ? {} : { fileTap: { at: Date.now(), promised: false, page: true as const } }) };
+    return track(start, () => runShortcut(jwt, scope, row, values));
+  }, [jwt, scope, track, pages]);
 
   const forms = useAppFormCalls({ jwt, scope: scopeRef, setAnswers, setOpenFormId });
   const removeAnswer = useCallback((commandId: string) => setAnswers((list) => list.filter((entry) => entry.commandId !== commandId)), []);

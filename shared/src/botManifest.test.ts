@@ -75,6 +75,8 @@ describe('app manifest', () => {
     const accepted = validateAppManifest({ ...manifest, shortcuts: [{ key: 'marcar', name: 'Marcar', audience: 'everyone' }, { key: 'medir', name: 'Medir' }] });
     expect(accepted.ok && accepted.manifest.shortcuts).toEqual([{ key: 'marcar', name: 'Marcar', audience: 'everyone' }, { key: 'medir', name: 'Medir' }]);
     expect(validateAppManifest({ ...manifest, shortcuts: [{ key: 'medir', name: 'Medir', audience: 'nadie' }] }).ok).toBe(false);
+    const kinds = validateAppManifest({ ...manifest, shortcuts: [{ key: 'cubicar', name: 'Cubicar', kind: 'link' }, { key: 'medir', name: 'Medir', kind: 'form' }] });
+    expect(kinds.ok && kinds.manifest.shortcuts).toEqual([{ key: 'cubicar', name: 'Cubicar', link: true }, { key: 'medir', name: 'Medir' }]);
   });
 
   it('shortcuts for the «+» menu: cut to 40 and 80, up to 30 (José 16/12: the dispatches of Portal); none (or no key) means none, so a retired tool takes its shortcut away', () => {

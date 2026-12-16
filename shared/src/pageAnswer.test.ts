@@ -25,6 +25,16 @@ describe('pageOnlyOf: an answer that is nothing but a page (José 16/12: the ⚡
   });
 });
 
+describe('`open` (agentes 16/12): the answer says which page, whatever its card tells', () => {
+  const page = 'https://portal.example/x';
+  const card = { title: 'Cubicar', subtitle: 'Léeme', fields: [], link: { label: 'Abrir', url } };
+  it('opens that one; expired, or with a form to fill, it does not', () => {
+    expect(pageOnlyOf({ responseType: 'ephemeral', card, open: { url: page } })).toBe(page);
+    expect(pageOnlyOf({ responseType: 'ephemeral', card, open: { url: page, expiresAt: '2026-12-16T10:00:00Z' } }, Date.parse('2026-12-16T10:00:01Z'))).toBeNull();
+    expect(pageOnlyOf({ ...linkAnswer, open: { url: page }, form: { id: 'f' } } as unknown as CommandResponse)).toBeNull();
+  });
+});
+
 describe('pageToOpen', () => {
   const answer = (state: EphemeralAnswer['state']): Pick<EphemeralAnswer, 'state' | 'response'> => ({ state, response: linkAnswer });
 
@@ -67,5 +77,32 @@ describe('PageOpener', () => {
     const refused = at('c:1', false);
     expect(await refused.opener.follow(answered, tap())).toBe(false);
     expect(refused.opener.onOpened).not.toHaveBeenCalled();
+  });
+
+  it('a tab prepared on the tap gets the address; closed by the person, the card stays', async () => {
+    const { open, opener } = at('c:1');
+    const tab = { go: vi.fn(() => true), close: vi.fn() };
+    opener.prepare(tab);
+    expect(await opener.follow({ state: 'pending' }, tap())).toBe(false);
+    expect(await opener.follow(answered, tap())).toBe(true);
+    expect(tab.go).toHaveBeenCalledWith(url);
+    expect([open, tab.close].map((fn) => fn.mock.calls.length)).toEqual([0, 0]);
+    opener.prepare({ go: () => false, close: vi.fn() });
+    expect(await opener.follow(answered, tap())).toBe(false);
+  });
+
+  it('an empty tab never stays: another answer, a failure, another tap or no answer in time close it', async () => {
+    vi.useFakeTimers();
+    const { opener } = at('c:1');
+    const tabs = Array.from({ length: 4 }, () => ({ go: vi.fn(() => true), close: vi.fn() }));
+    opener.prepare(tabs[0]!);
+    await opener.follow({ state: 'answered', response: { responseType: 'ephemeral', text: 'Sin permiso' } }, tap());
+    opener.prepare(tabs[1]!);
+    opener.giveUp();
+    opener.prepare(tabs[2]!);
+    opener.prepare(tabs[3]!);
+    vi.advanceTimersByTime(PAGE_TAP_FRESH_MS);
+    vi.useRealTimers();
+    expect(tabs.map((tab) => tab.close.mock.calls.length)).toEqual([1, 1, 1, 1]);
   });
 });

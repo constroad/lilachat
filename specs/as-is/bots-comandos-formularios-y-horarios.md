@@ -131,6 +131,10 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
   más que leer o tocar, pedida desde el ⚡ (`fileTap.page`), hasta 15 s después del toque y sin haber cambiado de lugar.
   Un PDF va al visor (`tappedFile.ts`); un enlace de cliente o de servicio trae su vigencia y queda como tarjeta.
   Si el navegador no deja abrir la pestaña (se pide después de la respuesta), queda la tarjeta con su enlace.
+- **`kind: 'link'` y `open`** (acordado con agentes, 16/12; `BOTS-API.spec.md` §c): una acción declarada así llega como
+  `link: true` y la web toma su pestaña en el mismo toque (`openPage.ts`, `preparePage`); se cierra si llega otra cosa,
+  si falla o a los 15 s. Con `open: { url, expires_at }` en la respuesta se abre esa dirección mientras no venza, sin
+  deducirlo de la tarjeta. Sin estos campos sigue la regla anterior.
 - **La hoja del ⚡** (espacio y chat): título «Acciones rápidas», las cuatro más usadas en este dispositivo en grande y el
   resto con los comandos en filas (`quickActionLayout.ts`; cuenta en `lilachat:action-uses`, no sale del dispositivo).
   Cada una con su dibujo (`actionIconOf`); la app solo se nombra si dos ofrecen lo mismo.

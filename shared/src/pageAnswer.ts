@@ -1,4 +1,4 @@
-import type { CommandResponse, EphemeralAnswer, FileTap } from './botCommands.js';
+import type { CommandResponse, EphemeralAnswer, FileTap, OpenPage } from './botCommands.js';
 import { viewableLinkOf } from './fileViewer.js';
 
 /**
@@ -10,8 +10,14 @@ import { viewableLinkOf } from './fileViewer.js';
 /** Later than this after the tap the person is doing something else: the answer stays as a card. */
 export const PAGE_TAP_FRESH_MS = 15_000;
 
-/** The page an answer is, when there is nothing else in it to read or touch; a file is the viewer's (`tappedFile`). */
-export function pageOnlyOf(response: CommandResponse | undefined): string | null {
+const stillOpens = (page: OpenPage, now: number): boolean => !page.expiresAt || Date.parse(page.expiresAt) > now;
+
+/**
+ * The page an answer is: the one it says (`open`, still valid), or the link of a card with nothing
+ * else in it to read or touch; a file is the viewer's (`tappedFile`).
+ */
+export function pageOnlyOf(response: CommandResponse | undefined, now = Date.now()): string | null {
+  if (response?.open && !response.form) return stillOpens(response.open, now) ? response.open.url : null;
   const card = response?.card;
   if (!card?.link || response?.text || response?.form) return null;
   if (card.subtitle || card.detail || card.footer || card.fields?.length || card.blocks?.length || card.actions?.length) return null;
@@ -20,8 +26,11 @@ export function pageOnlyOf(response: CommandResponse | undefined): string | null
 
 export function pageToOpen(answer: Pick<EphemeralAnswer, 'state' | 'response'>, tap: FileTap | undefined, now: number): string | null {
   if (!tap?.page || answer.state !== 'answered' || now - tap.at > PAGE_TAP_FRESH_MS) return null;
-  return pageOnlyOf(answer.response);
+  return pageOnlyOf(answer.response, now);
 }
+
+/** A browser's tab opened on the tap itself, empty until the address comes: later, the browser would refuse it. `go`: false when the person closed it. */
+export type PreparedPage = { go(url: string): boolean; close(): void };
 
 /**
  * Opens the page of an action, never over another place than the one it was
@@ -31,11 +40,32 @@ export function pageToOpen(answer: Pick<EphemeralAnswer, 'state' | 'response'>, 
 export class PageOpener {
   place = '';
   onOpened: (() => void) | undefined;
+  private prepared: PreparedPage | null = null;
   constructor(private readonly open: (url: string) => boolean | Promise<boolean>) {}
+
+  /** For the action just tapped; an earlier one that was still waiting is closed. */
+  prepare(page: PreparedPage | null): void {
+    this.giveUp();
+    this.prepared = page;
+    if (page) setTimeout(() => this.prepared === page && this.giveUp(), PAGE_TAP_FRESH_MS);
+  }
+
+  /** Nothing came to open: its empty tab does not stay. */
+  giveUp(): void {
+    this.prepared?.close();
+    this.prepared = null;
+  }
+
+  private go(url: string): boolean | Promise<boolean> {
+    const page = this.prepared;
+    this.prepared = null;
+    return page ? page.go(url) : this.open(url);
+  }
 
   async follow(answer: Pick<EphemeralAnswer, 'state' | 'response'> | null, tap: FileTap | undefined, askedFrom = this.place): Promise<boolean> {
     const page = answer && this.place && askedFrom === this.place ? pageToOpen(answer, tap, Date.now()) : null;
-    if (!page || !(await this.open(page))) return false;
+    if (!page && answer?.state !== 'pending') this.giveUp();
+    if (!page || !(await this.go(page))) return false;
     this.onOpened?.();
     return true;
   }

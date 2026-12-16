@@ -12,7 +12,7 @@ import { MAP_LINK_FAILED, serviceMapUrl, type ServiceMapDeps, type ServiceMapRes
  * screen. PURE: the app and the web draw with it.
  */
 /** `command`: a slash command the admin made global, run from the ⚡ with no text. */
-export type ShortcutRow = { kind: 'shortcut' | 'command'; appId: string; appName: string; avatarUrl?: string; key: string; name: string; description?: string; /** A command that asks for text after it. */ usageHint?: string };
+export type ShortcutRow = { kind: 'shortcut' | 'command'; appId: string; appName: string; avatarUrl?: string; key: string; name: string; description?: string; /** A command that asks for text after it. */ usageHint?: string; /** An action that answers a page. */ link?: true };
 
 const appOf = (group: CommandGroup) => ({ appId: group.appId, appName: group.appName, ...(group.avatarUrl ? { avatarUrl: group.avatarUrl } : {}) });
 

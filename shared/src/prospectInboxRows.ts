@@ -17,9 +17,12 @@ export type InboxRow<Chat> =
   | { kind: 'failed'; key: 'failed' }
   | { kind: 'empty'; key: 'empty'; title: string; hint: string }
   | { kind: 'kicker'; key: string; section: InboxSection; label: string }
-  | { kind: 'prospect'; key: string; prospect: ProspectView; place: FoldPlace }
+  | { kind: 'prospect'; key: string; prospect: ProspectView; place: FoldPlace; card?: CardPlace }
   | { kind: 'fold'; key: string; fold: InboxFold; title: string; hint: string; open: boolean }
   | { kind: 'chat'; key: string; chat: Chat; place: FoldPlace };
+
+/** Where a row sits in its section's card (One UI `.card`): the first and the last round its corners. */
+export type CardPlace = 'only' | 'first' | 'middle' | 'last';
 
 export type InboxAttendant = { kind: 'seller'; name: string } | { kind: 'unassigned' } | { kind: 'dali' };
 
@@ -41,12 +44,19 @@ function stateRows(list: { prospects: readonly ProspectView[] } | null, failed: 
   return [{ kind: 'empty', key: 'empty', title: 'Todavía no hay prospectos.', hint: 'Cuando alguien escriba por WhatsApp, Dali le contesta primero y aparece aquí.' }];
 }
 
-const prospectRow = (prospect: ProspectView, place: FoldPlace): InboxRow<never> => ({ kind: 'prospect', key: `prospect:${prospect.id}`, prospect, place });
+const prospectRow = (prospect: ProspectView, place: FoldPlace, card?: CardPlace): InboxRow<never> => ({ kind: 'prospect', key: `prospect:${prospect.id}`, prospect, place, ...(card ? { card } : {}) });
+
+/** One UI (José 15/12): a section's rows sit in one card; each row says where, so the list rounds the ends. */
+const sectionCardPlace = (index: number, count: number): CardPlace => {
+  if (count <= 1) return 'only';
+  if (index === 0) return 'first';
+  return index === count - 1 ? 'last' : 'middle';
+};
 
 function sectionRows(inbox: ProspectInbox): InboxRow<never>[] {
   return inbox.sections.flatMap((section) => [
     { kind: 'kicker' as const, key: `kicker:${section.key}`, section: section.key, label: `${section.label} · ${section.items.length}` },
-    ...section.items.map((prospect) => prospectRow(prospect, 'none')),
+    ...section.items.map((prospect, index) => prospectRow(prospect, 'none', sectionCardPlace(index, section.items.length))),
   ]);
 }
 

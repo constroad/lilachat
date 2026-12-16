@@ -91,7 +91,7 @@ describe('inboxRowsOf', () => {
     // Assert
     expect(rows.slice(0, 2)).toEqual([
       { kind: 'kicker', key: 'kicker:now', section: 'now', label: 'Atender ahora · 1' },
-      { kind: 'prospect', key: `prospect:${hot.id}`, prospect: hot, place: 'none' },
+      { kind: 'prospect', key: `prospect:${hot.id}`, prospect: hot, place: 'none', card: 'only' },
     ]);
     expect(rows[2]).toEqual({ kind: 'kicker', key: 'kicker:following', section: 'following', label: 'En seguimiento · 1' });
   });

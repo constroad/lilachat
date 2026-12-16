@@ -1,9 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { CalendarClock, ChevronDown, ChevronRight, FolderOpen } from 'lucide-react';
-import { arrivedThisMonth, followUpsOf, inboxOf, inboxUnreadByView, type InboxView, type ProspectView } from '@lilachat/shared';
+import { ChevronDown, FolderOpen, Search, X } from 'lucide-react';
+import { inboxFiguresOf, inboxOf, inboxUnreadByView, searchProspects, type InboxFigure, type InboxView, type ProspectView } from '@lilachat/shared';
 import type { ChatAction } from '../../chat/menuDelChat';
 import type { ChatSummary } from '../../chat/types';
-import { EmptyNote, Kicker, Segmented, SkeletonRows, TextButton } from './daliParts';
+import { EmptyNote, Segmented, SkeletonRows, TextButton } from './daliParts';
 import { ProspectRow } from './ProspectRow';
 import type { ProspectList } from './prospectsApi';
 
@@ -25,27 +25,34 @@ type Props = {
   onFollowUps: () => void;
 };
 
+/** One UI (prototype out_o9/v5, José 15/12): a section is a sentence-case label over a rounded card. */
+const CARD = 'overflow-hidden rounded-[26px] bg-surface dark:bg-surface-variant';
+const SECTION_LABEL = 'px-2.5 pb-2 pt-1 text-[13px] font-bold text-on-surface-variant';
+
 /**
- * The inbox of a Dali space (dl-01 v3): on a phone, how many arrived this month (the header has no subtitle there); Míos · Sin asignar · Todos, the service filter (José 16/11), «Seguimientos de
- * hoy», the three sections, and «Solo consultas» folded (the team's own chats live in the Chats tab, promoted
- * there 20/11).
+ * The inbox of a Dali space, One UI (prototype out_o9/v5, `daliInbox()`): the search, the three figures (late, due
+ * today, new; the follow-up ones open today's follow-ups), the three views, the service filter (José 16/11), the
+ * three sections each in one card, and the plain questions folded.
  */
 export function DaliInbox(props: Props) {
   const { list, now } = props;
   const [chosen, setChosen] = useState<InboxView | null>(null);
-  const prospects = useMemo(() => list?.prospects ?? [], [list]);
+  const [query, setQuery] = useState('');
+  const all = useMemo(() => list?.prospects ?? [], [list]);
+  const prospects = useMemo(() => searchProspects(all, query), [all, query]);
   const me = list?.me ?? props.yo;
   const unreadOf = useMemo(() => new Map((props.chats ?? []).map((chat) => [chat.id, chat.unread])), [props.chats]);
   const view: InboxView = chosen ?? (inboxOf(prospects, { me, view: 'mine', service: props.service }, now).counts.mine > 0 ? 'mine' : 'all');
   // Unread first, then late, then the most recent (José 26/11).
   const inbox = useMemo(() => inboxOf(prospects, { me, view, service: props.service, unreadOf: (chatId) => unreadOf.get(chatId) ?? 0 }, now), [prospects, me, view, props.service, now, unreadOf]);
-  const followUps = useMemo(() => followUpsOf(prospects, me, now), [prospects, me, now]);
+  const figures = useMemo(() => inboxFiguresOf(all, me, now), [all, me, now]);
   const unreadByView = useMemo(() => inboxUnreadByView(prospects, (chatId) => unreadOf.get(chatId) ?? 0, { me, service: props.service }), [prospects, unreadOf, me, props.service]);
-  const row = (prospect: ProspectView) => <ProspectRow key={prospect.id} prospect={prospect} unread={unreadOf.get(prospect.chatId)} selected={prospect.chatId === props.selectedChatId} phone={props.phone} now={now} onOpen={() => props.onOpenProspect(prospect)} />;
+  const row = (prospect: ProspectView) => <ProspectRow key={prospect.id} prospect={prospect} unread={unreadOf.get(prospect.chatId)} selected={prospect.chatId === props.selectedChatId} now={now} onOpen={() => props.onOpenProspect(prospect)} />;
 
   return (
-    <div data-testid="bandeja-dali" className="space-y-4 px-4 py-4">
-      {props.phone && list ? <p data-testid="llegados-mes" className="text-[13px] text-on-surface-variant">{`${arrivedThisMonth(prospects, now)} este mes · Dali contesta primero y te pasa los listos`}</p> : null}
+    <div data-testid="bandeja-dali" className="space-y-3 px-3 py-3">
+      <SearchBox value={query} onChange={setQuery} />
+      {list ? <Figures figures={figures} onFollowUps={props.onFollowUps} /> : null}
       <Segmented
         testId="vista-bandeja"
         value={view}
@@ -57,28 +64,76 @@ export function DaliInbox(props: Props) {
         ]}
       />
       <ServiceFilter services={inbox.services} value={props.service} onChange={props.onService} />
-      {followUps.items.length > 0 ? <FollowUpsCard count={followUps.items.length} late={followUps.overdue} onOpen={props.onFollowUps} /> : null}
-      <InboxBody {...props} inbox={inbox} row={row} />
+      <InboxBody {...props} searching={query.trim() !== ''} inbox={inbox} row={row} />
     </div>
   );
 }
 
-function InboxBody(props: Props & { inbox: ReturnType<typeof inboxOf>; row: (prospect: ProspectView) => ReactNode }) {
+/** «Buscar prospecto» (prototype `.card` 46 px, radius 23): name, phone, service or what Dali understood. */
+function SearchBox(props: { value: string; onChange: (next: string) => void }) {
+  return (
+    <div className={`flex h-[46px] items-center gap-2.5 rounded-full px-4 ${CARD}`}>
+      <Search size={20} className="shrink-0 text-on-surface-variant" />
+      <input
+        data-testid="buscar-prospecto"
+        type="search"
+        value={props.value}
+        onChange={(event) => props.onChange(event.target.value)}
+        placeholder="Buscar prospecto"
+        aria-label="Buscar prospecto"
+        className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-on-surface-variant [&::-webkit-search-cancel-button]:hidden"
+      />
+      {props.value ? (
+        <button type="button" data-testid="limpiar-busqueda-prospecto" aria-label="Limpiar la búsqueda" onClick={() => props.onChange('')} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-on-surface/5">
+          <X size={16} />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Prototype `.kpi`: one card, three figures; a figure with follow-ups behind it opens «Seguimientos de hoy». */
+function Figures(props: { figures: readonly InboxFigure[]; onFollowUps: () => void }) {
+  return (
+    <div data-testid="seguimientos-de-hoy" className={`grid grid-cols-3 py-3.5 ${CARD}`}>
+      {props.figures.map((figure) => {
+        const content = (
+          <>
+            <b className={`block text-[20px] font-extrabold tabular-nums ${figure.key === 'late' && figure.value > 0 ? 'text-error' : 'text-on-surface'}`}>{figure.value}</b>
+            <span className="block text-[12px] text-on-surface-variant">{figure.label}</span>
+          </>
+        );
+        return figure.opensFollowUps ? (
+          <button key={figure.key} type="button" data-testid={`cifra-${figure.key}`} aria-label={figure.spoken} onClick={props.onFollowUps} className="mx-1 rounded-2xl text-center hover:bg-on-surface/5">
+            {content}
+          </button>
+        ) : (
+          <div key={figure.key} data-testid={`cifra-${figure.key}`} aria-label={figure.spoken} role="group" className="text-center">
+            {content}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function InboxBody(props: Props & { searching: boolean; inbox: ReturnType<typeof inboxOf>; row: (prospect: ProspectView) => ReactNode }) {
   const { list, inbox } = props;
   if (!list && props.failed) return <EmptyNote title="No se pudo cargar la bandeja." action={<TextButton testId="reintentar-bandeja" onClick={props.onRetry}>Reintentar</TextButton>} />;
   if (!list) return <SkeletonRows />;
   if (inbox.sections.length === 0 && inbox.consults.length === 0) {
+    if (props.searching) return <EmptyNote title="Nadie con ese nombre, número o servicio.">Prueba con «Todos» o con menos palabras.</EmptyNote>;
     return <EmptyNote title={list.prospects.length ? 'Nada en esta vista.' : 'Todavía no hay prospectos.'}>{list.prospects.length ? 'Prueba con «Todos» o con otro servicio.' : 'Cuando alguien escriba por WhatsApp, Dali le contesta primero y aparece aquí.'}</EmptyNote>;
   }
   return (
     <>
       {inbox.sections.map((section) => (
-        <section key={section.key} data-testid={`seccion-${section.key}`} className="space-y-2.5">
-          <Kicker>{`${section.label} · ${section.items.length}`}</Kicker>
-          {section.items.map(props.row)}
+        <section key={section.key} data-testid={`seccion-${section.key}`}>
+          <p className={SECTION_LABEL}>{`${section.label} · ${section.items.length}`}</p>
+          <div className={`divide-y divide-outline/10 ${CARD}`}>{section.items.map(props.row)}</div>
         </section>
       ))}
-      <Folded testId="solo-consultas" icon={<FolderOpen size={20} />} title={`Solo consultas · ${inbox.consults.length}`} hint="Dali las atiende solo y no ocupan al equipo" hidden={inbox.consults.length === 0}>
+      <Folded testId="solo-consultas" title={`Solo consultas · ${inbox.consults.length}`} hint="Dali las atiende solo y no ocupan al equipo" hidden={inbox.consults.length === 0}>
         {inbox.consults.map(props.row)}
       </Folded>
     </>
@@ -88,9 +143,9 @@ function InboxBody(props: Props & { inbox: ReturnType<typeof inboxOf>; row: (pro
 function ServiceFilter(props: { services: { key: string; name: string; count: number }[]; value?: string; onChange: (key: string | undefined) => void }) {
   if (props.services.length < 2 && !props.value) return null;
   return (
-    <label className="flex items-center gap-2 text-[13px] text-on-surface-variant">
+    <label className="flex items-center gap-2 px-1 text-[13px] text-on-surface-variant">
       <span className="shrink-0">Servicio</span>
-      <select data-testid="filtro-servicio" value={props.value ?? ''} onChange={(event) => props.onChange(event.target.value || undefined)} className="h-9 min-w-0 flex-1 rounded-lg border border-outline/30 bg-surface px-2 text-[13px] text-on-surface">
+      <select data-testid="filtro-servicio" value={props.value ?? ''} onChange={(event) => props.onChange(event.target.value || undefined)} className={`h-9 min-w-0 flex-1 rounded-full px-3 text-[13px] text-on-surface ${CARD}`}>
         <option value="">Todos los servicios</option>
         {props.services.map((service) => (
           <option key={service.key} value={service.key}>{`${service.name} · ${service.count}`}</option>
@@ -100,37 +155,21 @@ function ServiceFilter(props: { services: { key: string; name: string; count: nu
   );
 }
 
-/** «Seguimientos de hoy» (dl-01 → dl-05): «atrasados» are follow-ups past their hour («vencido» is the funnel's). */
-function FollowUpsCard({ count, late, onOpen }: { count: number; late: number; onOpen: () => void }) {
-  return (
-    <button type="button" data-testid="seguimientos-de-hoy" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl border border-outline/15 bg-surface px-4 py-3 text-left shadow-[inset_0_3px_0_rgb(var(--c-primary))] hover:border-outline/30">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><CalendarClock size={20} /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-bold">Seguimientos de hoy</span>
-        <span className="block text-[13px] text-on-surface-variant">
-          {`${count} para hoy`}
-          {late > 0 ? <span className="font-semibold text-error">{` · ${late} ${late === 1 ? 'atrasado' : 'atrasados'}`}</span> : null}
-        </span>
-      </span>
-      <ChevronRight size={18} className="shrink-0 text-on-surface-variant" />
-    </button>
-  );
-}
-
-function Folded(props: { testId: string; icon: ReactNode; title: string; hint?: string; hidden?: boolean; children: ReactNode }) {
+/** «Solo consultas»: a card that opens; its rows continue it. */
+function Folded(props: { testId: string; title: string; hint?: string; hidden?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   if (props.hidden) return null;
   return (
-    <section className="rounded-xl border border-outline/15 bg-surface-variant/30">
-      <button type="button" data-testid={props.testId} aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
-        <span className="shrink-0 text-on-surface-variant">{props.icon}</span>
+    <section className={CARD}>
+      <button type="button" data-testid={props.testId} aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><FolderOpen size={20} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-bold">{props.title}</span>
           {props.hint ? <span className="block text-[13px] text-on-surface-variant">{props.hint}</span> : null}
         </span>
         <ChevronDown size={18} className={`shrink-0 text-on-surface-variant transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open ? <div className="space-y-2.5 px-3 pb-3">{props.children}</div> : null}
+      {open ? <div className="divide-y divide-outline/10 border-t border-outline/10">{props.children}</div> : null}
     </section>
   );
 }

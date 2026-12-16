@@ -115,6 +115,21 @@ remitentes posibles, así que cada mensaje trae el suyo.
   APK), ordenamiento estable — conserva la recencia que ya traía la lista dentro de cada grupo. Nunca toca
   el orden de Bandeja, que no pasa por `daliChatSections`.
 - Conflictos: `prospectChange.ts` (409 → «Alguien lo cambió antes que tú…»).
+- **Bandeja One UI (lote 4, 16/12/2026, prototipo `out_o9/v5`, `daliInbox()`)**: `prospectInboxView.ts`, una sola
+  fuente para web y APK.
+  - `inboxFiguresOf`: las tres cifras sobre la lista. «Atrasados» = mis seguimientos de hoy ya pasados de hora;
+    «Para hoy» = los que faltan hoy (los mismos que contaba «Seguimientos de hoy», partidos en dos); «Nuevos» = los
+    nacidos este mes en Lima (reemplaza la línea «148 este mes»). «Para hoy» abre «Seguimientos de hoy» si hay alguno
+    (los atrasados también están ahí); «Atrasados», solo si hay alguno. Cada cifra trae su frase para el lector de
+    pantalla («1 seguimiento atrasado»).
+  - `prospectMatches` / `searchProspects`: «Buscar prospecto» por nombre, servicio o lo que entendió Dali, sin tildes
+    ni mayúsculas y con todas las palabras; por teléfono desde 3 dígitos (con espacios o el +51). Filtra antes de
+    `inboxOf`, así que las vistas y sus cuentas siguen la búsqueda.
+  - `rowStatusOf`, `rowAskLineOf`, `rowScoreOf` (vinieron de `web/…/prospectRowStatus.ts`) y `rowLinesOf`: la fila
+    dice lo pedido bajo el nombre y, junto a la pastilla, «servicio · origen · quién atiende» (sin resumen, el servicio
+    es lo pedido y no se repite).
+  - `inboxRowsOf` marca `card: 'only' | 'first' | 'middle' | 'last'` en las filas de cada sección: el APK dibuja la
+    sección como UNA tarjeta dentro de la lista virtualizada.
 - Dali: `daliKnowledge.ts` (`knowledgeViewOf` quita precios a quien no es admin, `questionsOf`),
   `daliTeach.ts` (Enseñarle a Dali, hasta 1000 letras).
 
@@ -125,8 +140,12 @@ remitentes posibles, así que cada mensaje trae el suyo.
   Bandeja) ficha desde 1280 px. Un punto en Bandeja/Chats (20/11, vía agentes: «ninguna marca cuando llegan
   mensajes nuevos») cuando esa pestaña tiene algo sin leer — `daliTabUnread` (`prospectBoard.ts`), mismo
   corte que `daliChatSections` pero sumando `chat.unread`; sin nada sin leer, ningún punto (igual en el APK).
-- `DaliInbox.tsx` + `ProspectRow.tsx`: Míos · Sin asignar · Todos, filtro por servicio, «Seguimientos de hoy»,
-  tres secciones (Atender ahora, En seguimiento, Dali conversando) y «Solo consultas».
+- `DaliInbox.tsx` + `ProspectRow.tsx` (One UI, lote 4, 16/12): «Buscar prospecto», la tarjeta de tres cifras
+  (`seguimientos-de-hoy`, cada una `cifra-late|today|fresh`; reemplaza la tarjeta «Seguimientos de hoy» y la línea del
+  mes), Míos · Sin asignar · Todos, filtro por servicio, las tres secciones (Atender ahora, En seguimiento, Dali
+  conversando) cada una con su rótulo en minúsculas sobre UNA tarjeta de radio 26 con líneas entre filas, y «Solo
+  consultas» como tarjeta plegable. La fila: círculo de 48 en el tono de la persona, nombre y hora, lo pedido, la
+  pastilla y «servicio · origen · quién», y a la derecha el puntaje y los no leídos.
 - `DaliChats.tsx` (20/11, pedido vía agentes): la pestaña Chats — los chats del equipo y un prospecto que
   agentes marcó `listing: 'chat'` (no es una venta). `daliChatSections` (`shared/src/prospectBoard.ts`) es la
   única fuente de verdad del corte; `DaliSpace.tsx` le pasa `chats` del espacio y `list.prospects`.
@@ -157,7 +176,9 @@ remitentes posibles, así que cada mensaje trae el suyo.
 - `DaliSpace.tsx`: la pestaña Chats del shell pasa a ser la barra del espacio —
   **Bandeja · Chats · Embudo · Panel · Revisión**. «Lo que Dali sabe» es el libro de la cabecera. Teléfono
   girado y tablet: bandeja a la izquierda y conversación al lado.
-- `DaliInbox.tsx` + `ProspectRow.tsx`, `useProspectDoor.tsx` (la conversación: cabecera, franja y
+- `DaliInbox.tsx` + `ProspectRow.tsx` (One UI, lote 4, 16/12: lo mismo que la web — buscador, tres cifras, secciones
+  en tarjeta; las filas de una sección llevan `card` de `inboxRowsOf` para redondear los extremos en la `FlatList`),
+  `useProspectDoor.tsx` (la conversación: cabecera, franja y
   «Se envía al cliente por WhatsApp»), `ProspectSheetScreen.tsx` (ficha a pantalla completa).
 - `DaliChats.tsx` (20/11): la pestaña Chats, pantalla completa (sin columnas) — misma fuente que la web
   (`daliChatSections`), `SectionList` con `FilaDeChat` (grupos de WhatsApp en su propia sección, 20/11
@@ -175,6 +196,8 @@ remitentes posibles, así que cada mensaje trae el suyo.
 
 - En la web «Marcar resultado» está en la cabecera de la conversación. En el teléfono vive en la ficha.
 - En la web la ficha puede ir en una tercera columna. En el APK siempre va a pantalla completa.
+- Desde el lote 4 (16/12) la fila es la misma en web y APK (prototipo `out_o9/v5`); lo que sigue de la v4 vale para la
+  pastilla y el orden.
 - Web v4 (José 26/11 aprobó `dl-01-bandeja-v4-escritorio`): la fila tiene alto fijo de 3 líneas (nombre, hora y no
   leídos · servicio y lo pedido en una línea · UNA pastilla de qué hacer —«Vencido · …», «Falta: …», «Solo consulta» o
   la etapa— con el puntaje y su punto de color y quién atiende); el origen salió de la fila. El vencido va corto

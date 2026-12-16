@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, View, type ListRenderItemInfo } from 'react-native';
-import { CalendarClock, Check, ChevronDown, ChevronRight, ChevronUp, FolderOpen, MessagesSquare } from 'lucide-react-native';
-import { arrivedThisMonth, followUpsLineOf, followUpsOf, inboxRowsOf, inboxUnreadByView, nombreDeContacto, shownInboxOf, type FoldPlace, type InboxFold, type InboxRow, type InboxView, type ProspectInbox, type ProspectView } from '@lilachat/shared';
+import { FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View, type ListRenderItemInfo } from 'react-native';
+import { Check, ChevronDown, ChevronUp, FolderOpen, MessagesSquare, Search, X } from 'lucide-react-native';
+import { inboxFiguresOf, inboxRowsOf, inboxUnreadByView, nombreDeContacto, searchProspects, shownInboxOf, type CardPlace, type FoldPlace, type InboxFigure, type InboxFold, type InboxRow, type InboxView, type ProspectInbox, type ProspectView } from '@lilachat/shared';
 import type { ChatSummary } from '../../api/client';
 import { FilaDeChat } from '../../chat/FilaDeChat';
 import { agendaPorTelefono } from '../../contacts/agendaEnMemoria';
-import { Rotulo } from '../../ui/Rotulo';
+import { CARD_CLASS, SECTION_LABEL_CLASS } from '../../ui/oneUi';
 import { Segmentado } from '../../ui/Segmentado';
 import { Sheet } from '../../ui/Sheet';
 import { useColores } from '../../ui/tema';
@@ -33,7 +33,7 @@ type Row = InboxRow<ChatSummary>;
 type Service = { key: string; name: string; count: number };
 type RowContext = { unreadOf: ReadonlyMap<string, number>; openChatId: string | null; now: Date; myUserId: string; onOpenProspect: (prospect: ProspectView) => void; onOpenChat: (chat: ChatSummary) => void; onRetry: () => void; onToggle: (fold: InboxFold) => void };
 
-const SIDE_ROOM = 16;
+const SIDE_ROOM = 12;
 const LIST_BOTTOM_ROOM = 24;
 /** The pull's spinner never spins longer than this: `onRefresh` does not say when it is done. */
 const REFRESH_LIMIT_MS = 8000;
@@ -50,15 +50,17 @@ const VIEWS: readonly { key: InboxView; etiqueta: string }[] = [
 const ALL_SERVICES = 'Todos los servicios';
 const FOLD_TEST_ID: Record<InboxFold, string> = { consults: 'solo-consultas', team: 'chats-del-equipo' };
 /** NativeWind only sees literal classes: a row inside an open fold continues its card, and the last one closes it. */
-const PROSPECT_SLOT: Record<FoldPlace, string> = {
-  none: 'mb-2.5',
-  inside: 'border-x border-outline/15 bg-surface-variant/30 px-3 pb-2.5',
-  last: 'mb-2.5 rounded-b-xl border-x border-b border-outline/15 bg-surface-variant/30 px-3 pb-3',
+const FOLD_SLOT: Record<FoldPlace, string> = {
+  none: 'mb-3',
+  inside: 'bg-surface',
+  last: 'mb-3 overflow-hidden rounded-b-[26px] bg-surface',
 };
-const CHAT_SLOT: Record<FoldPlace, string> = {
-  none: 'mb-2.5',
-  inside: 'border-x border-outline/15 bg-surface',
-  last: 'mb-2.5 overflow-hidden rounded-b-xl border-x border-b border-outline/15 bg-surface',
+/** One UI (prototype out_o9/v5): a section's rows are one card; the first and the last round its corners. */
+const CARD_SLOT: Record<CardPlace, string> = {
+  only: 'mb-3 overflow-hidden rounded-[26px] bg-surface',
+  first: 'overflow-hidden rounded-t-[26px] bg-surface',
+  middle: 'bg-surface',
+  last: 'mb-3 overflow-hidden rounded-b-[26px] bg-surface',
 };
 /** The inbox has no selection mode: holding a team chat does nothing (the space's own list archives and mutes). */
 const NO_SELECTION = (_chatId: string): void => undefined;
@@ -67,26 +69,30 @@ const NO_TEAM_CHATS: readonly ChatSummary[] = [];
 const keyOf = (row: Row): string => row.key;
 
 /**
- * The inbox of a Dali space on the APK (dl-01 v3): how many arrived this month, Míos · Sin asignar · Todos, the
- * service filter (José 16/11), «Seguimientos de hoy», the three sections, and «Solo consultas» folded (the team's
- * own chats live in the Chats tab, promoted there 20/11). One virtualized list: a month can bring 150 prospects.
+ * The inbox of a Dali space on the APK, One UI (prototype out_o9/v5, `daliInbox()`): the search, the three figures
+ * (late, due today, new), the three views, the service filter (José 16/11), the sections each in one card, and the
+ * plain questions folded (the team's own chats live in the Chats tab, promoted there 20/11). One virtualized list: a
+ * month can bring 150 prospects.
  */
 export function DaliInbox(props: Props) {
   const colors = useColores();
   const { list, now } = props;
   const [chosen, setChosen] = useState<InboxView | null>(null);
   const [open, setOpen] = useState(CLOSED);
-  const prospects = useMemo(() => list?.prospects ?? [], [list]);
+  const [query, setQuery] = useState('');
+  const all = useMemo(() => list?.prospects ?? [], [list]);
+  const prospects = useMemo(() => searchProspects(all, query), [all, query]);
   const me = list?.me ?? props.myUserId;
   const onToggle = useCallback((fold: InboxFold) => setOpen((before) => ({ ...before, [fold]: !before[fold] })), []);
   const context = useRowContext(props, me, onToggle);
   // Unread first, then late, then the most recent (José 26/11).
   const { view, inbox } = useMemo(() => shownInboxOf(prospects, { me, chosen, service: props.service, unreadOf: (chatId) => context.unreadOf.get(chatId) ?? 0 }, now), [prospects, me, chosen, props.service, now, context.unreadOf]);
-  const rows = useMemo(() => inboxRowsOf({ list, failed: props.failed, inbox, teamChats: NO_TEAM_CHATS, open }), [list, props.failed, inbox, open]);
+  const rows = useMemo(() => searchedRowsOf(inboxRowsOf({ list, failed: props.failed, inbox, teamChats: NO_TEAM_CHATS, open }), query), [list, props.failed, inbox, open, query]);
   const renderRow = useCallback(({ item: row }: ListRenderItemInfo<Row>) => <InboxRowView row={row} context={context} />, [context]);
   const refresh = usePullToRefresh(list, props.failed, props.onRefresh);
   const unreadByView = useMemo(() => inboxUnreadByView(prospects, (chatId) => context.unreadOf.get(chatId) ?? 0, { me, service: props.service }), [prospects, context.unreadOf, me, props.service]);
-  const header = <InboxHeader list={list} prospects={prospects} me={me} now={now} view={view} inbox={inbox} unreadByView={unreadByView} onView={setChosen} service={props.service} onService={props.onService} onFollowUps={props.onFollowUps} />;
+  const figures = useMemo(() => inboxFiguresOf(all, me, now), [all, me, now]);
+  const header = <InboxHeader list={list} figures={figures} query={query} onQuery={setQuery} view={view} inbox={inbox} unreadByView={unreadByView} onView={setChosen} service={props.service} onService={props.onService} onFollowUps={props.onFollowUps} />;
   return (
     <FlatList
       testID="bandeja-dali"
@@ -128,19 +134,75 @@ function usePullToRefresh(list: ProspectList | null, failed: boolean, onRefresh:
   return { refreshing, start };
 }
 
-type HeaderProps = { list: ProspectList | null; prospects: readonly ProspectView[]; me: string; now: Date; view: InboxView; inbox: ProspectInbox; unreadByView: Record<InboxView, number>; onView: (view: InboxView) => void; service?: string; onService: (key: string | undefined) => void; onFollowUps: () => void };
+type HeaderProps = { list: ProspectList | null; figures: readonly InboxFigure[]; query: string; onQuery: (query: string) => void; view: InboxView; inbox: ProspectInbox; unreadByView: Record<InboxView, number>; onView: (view: InboxView) => void; service?: string; onService: (key: string | undefined) => void; onFollowUps: () => void };
 
-/** Over the rows: the month's arrivals (the shell's header has no subtitle), the views, the filter and today's follow-ups. */
+/** A search with no match says so instead of «Nada en esta vista». */
+function searchedRowsOf(rows: Row[], query: string): Row[] {
+  if (!query.trim() || rows.length !== 1 || rows[0]?.kind !== 'empty') return rows;
+  return [{ kind: 'empty', key: 'empty', title: 'Nadie con ese nombre, número o servicio.', hint: 'Prueba con «Todos» o con menos palabras.' }];
+}
+
+/** Over the rows (prototype out_o9/v5): the search, the three figures, the views and the service filter. */
 function InboxHeader(props: HeaderProps) {
-  const { list, inbox, now } = props;
-  const followUps = useMemo(() => followUpsOf(props.prospects, props.me, now), [props.prospects, props.me, now]);
+  const { inbox } = props;
   const views = VIEWS.map((one) => ({ ...one, testID: `vista-bandeja-${one.key}`, cuenta: inbox.counts[one.key], sinLeer: props.unreadByView[one.key] }));
   return (
-    <View className="gap-3 pt-3">
-      {list ? <Text testID="llegados-mes" className="text-[13px] text-on-surface-variant">{`${arrivedThisMonth(list.prospects, now)} este mes · Dali contesta primero y te pasa los listos`}</Text> : null}
+    <View className="gap-3 pb-1 pt-1">
+      <SearchBox value={props.query} onChange={props.onQuery} />
+      {props.list ? <Figures figures={props.figures} onFollowUps={props.onFollowUps} /> : null}
       <Segmentado opciones={views} valor={props.view} onCambiar={props.onView} />
       <ServiceFilter testID="filtro-servicio" services={inbox.services} value={props.service} onChange={props.onService} />
-      {followUps.items.length > 0 ? <FollowUpsCard followUps={followUps} onOpen={props.onFollowUps} /> : null}
+    </View>
+  );
+}
+
+/** «Buscar prospecto» (prototype `.card`, 46 dp, fully round): name, phone, service or what Dali understood. */
+function SearchBox(props: { value: string; onChange: (value: string) => void }) {
+  const colors = useColores();
+  return (
+    <View className="flex-row items-center gap-2.5 rounded-full bg-surface px-4">
+      <Search size={ICON} color={colors['on-surface-variant']} />
+      <TextInput
+        testID="buscar-prospecto"
+        value={props.value}
+        onChangeText={props.onChange}
+        placeholder="Buscar prospecto"
+        placeholderTextColor={colors['on-surface-variant']}
+        returnKeyType="search"
+        className="min-h-[46px] min-w-0 flex-1 text-[15px] text-on-surface"
+      />
+      {props.value ? (
+        <Pressable testID="limpiar-busqueda-prospecto" accessibilityLabel="Limpiar la búsqueda" onPress={() => props.onChange('')} className="h-11 w-11 items-center justify-center">
+          <X size={16} color={colors['on-surface-variant']} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Prototype `.kpi`: one card, three figures; a figure with follow-ups behind it opens «Seguimientos de hoy». */
+function Figures(props: { figures: readonly InboxFigure[]; onFollowUps: () => void }) {
+  const colors = useColores();
+  return (
+    <View testID="seguimientos-de-hoy" className={`flex-row py-3.5 ${CARD_CLASS}`}>
+      {props.figures.map((figure) => (
+        <Pressable
+          key={figure.key}
+          testID={`cifra-${figure.key}`}
+          accessible
+          accessibilityRole={figure.opensFollowUps ? 'button' : 'text'}
+          accessibilityLabel={figure.spoken}
+          disabled={!figure.opensFollowUps}
+          onPress={props.onFollowUps}
+          android_ripple={figure.opensFollowUps ? { color: colors.outline, borderless: true } : undefined}
+          className="flex-1 items-center"
+        >
+          <Text className={`text-[20px] font-extrabold ${figure.key === 'late' && figure.value > 0 ? 'text-error' : 'text-on-surface'}`} style={{ fontVariant: ['tabular-nums'] }}>
+            {String(figure.value)}
+          </Text>
+          <Text className="text-[12px] text-on-surface-variant">{figure.label}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -168,21 +230,21 @@ function InboxRowView({ row, context }: { row: Row; context: RowContext }) {
       );
     case 'kicker':
       return (
-        <View testID={`seccion-${row.section}`}>
-          <Rotulo>{row.label}</Rotulo>
+        <View testID={`seccion-${row.section}`} className="min-h-[36px] justify-end px-2.5 pb-2">
+          <Text className={SECTION_LABEL_CLASS}>{row.label}</Text>
         </View>
       );
     case 'fold':
       return <FoldHeader fold={row.fold} title={row.title} hint={row.hint} open={row.open} onToggle={context.onToggle} />;
     case 'prospect':
       return (
-        <View className={PROSPECT_SLOT[row.place]}>
-          <ProspectRow prospect={row.prospect} unread={context.unreadOf.get(row.prospect.chatId)} selected={row.prospect.chatId === context.openChatId} now={context.now} onOpen={context.onOpenProspect} />
+        <View className={row.card ? CARD_SLOT[row.card] : FOLD_SLOT[row.place]}>
+          <ProspectRow prospect={row.prospect} unread={context.unreadOf.get(row.prospect.chatId)} selected={row.prospect.chatId === context.openChatId} now={context.now} divider={row.card === 'middle' || row.card === 'last' || row.place === 'inside' || row.place === 'last'} onOpen={context.onOpenProspect} />
         </View>
       );
     case 'chat':
       return (
-        <View className={CHAT_SLOT[row.place]}>
+        <View className={FOLD_SLOT[row.place]}>
           <TeamChatRow chat={row.chat} context={context} />
         </View>
       );
@@ -206,36 +268,16 @@ function FoldHeader(props: { fold: InboxFold; title: string; hint: string; open:
       accessibilityRole="button"
       accessibilityState={{ expanded: props.open }}
       onPress={() => props.onToggle(props.fold)}
-      className={`mt-4 min-h-[56px] flex-row items-center gap-3 border-outline/15 bg-surface-variant/30 px-4 ${props.open ? 'rounded-t-xl border-x border-t pb-2 pt-3' : 'mb-2.5 rounded-xl border py-3'}`}
+      className={`mt-1 min-h-[64px] flex-row items-center gap-3 bg-surface px-4 py-3 ${props.open ? 'rounded-t-[26px]' : 'mb-3 rounded-[26px]'}`}
     >
-      <Icon size={ICON} color={colors['on-surface-variant']} />
+      <View className="h-11 w-11 items-center justify-center rounded-full bg-primary/10">
+        <Icon size={ICON} color={colors.primary} />
+      </View>
       <View className="min-w-0 flex-1">
         <Text numberOfLines={1} className="text-[15px] font-bold text-on-surface">{props.title}</Text>
         <Text numberOfLines={2} className="text-[13px] text-on-surface-variant">{props.hint}</Text>
       </View>
       <Arrow size={SMALL_ICON} color={colors['on-surface-variant']} />
-    </Pressable>
-  );
-}
-
-/** «Seguimientos de hoy» (dl-01 → dl-05), only when there is one: how many, and the late ones in red. */
-function FollowUpsCard({ followUps, onOpen }: { followUps: ReturnType<typeof followUpsOf>; onOpen: () => void }) {
-  const colors = useColores();
-  const line = followUpsLineOf(followUps);
-  return (
-    <Pressable testID="seguimientos-de-hoy" accessibilityRole="button" onPress={onOpen} android_ripple={{ color: colors.outline }} className="min-h-[64px] flex-row items-center gap-3 overflow-hidden rounded-xl border border-outline/15 bg-surface px-4 py-3">
-      <View className="absolute left-0 right-0 top-0 h-[3px] bg-primary" />
-      <View className="h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-        <CalendarClock size={ICON} color={colors.primary} />
-      </View>
-      <View className="min-w-0 flex-1">
-        <Text className="text-[15px] font-bold text-on-surface">Seguimientos de hoy</Text>
-        <Text className="text-[13px] text-on-surface-variant">
-          {line.today}
-          {line.late ? <Text className="font-semibold text-error">{line.late}</Text> : null}
-        </Text>
-      </View>
-      <ChevronRight size={SMALL_ICON} color={colors['on-surface-variant']} />
     </Pressable>
   );
 }
@@ -258,7 +300,7 @@ export function ServiceFilter(props: { testID: string; services: readonly Servic
   };
   return (
     <>
-      <Pressable testID={props.testID} accessibilityRole="button" accessibilityLabel={`Servicio: ${shown}`} onPress={() => setOpen(true)} className="min-h-[44px] flex-row items-center gap-2 rounded-xl border border-outline/30 bg-surface px-3">
+      <Pressable testID={props.testID} accessibilityRole="button" accessibilityLabel={`Servicio: ${shown}`} onPress={() => setOpen(true)} className="min-h-[44px] flex-row items-center gap-2 rounded-full bg-surface px-4">
         <Text className="text-[13px] text-on-surface-variant">Servicio</Text>
         <Text numberOfLines={1} className="min-w-0 flex-1 text-[14px] font-semibold text-on-surface">{shown}</Text>
         <ChevronDown size={SMALL_ICON} color={colors['on-surface-variant']} />

@@ -132,6 +132,7 @@ export * from './prospectReview.js';
 export * from './prospectChange.js';
 export * from './prospectSheet.js';
 export * from './prospectInboxRows.js';
+export * from './prospectInboxView.js';
 export * from './prospectFollowUpCards.js';
 export * from './prospectFunnelView.js';
 export * from './profile.js';

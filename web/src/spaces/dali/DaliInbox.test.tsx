@@ -70,14 +70,43 @@ describe('DaliInbox (dl-01 v3)', () => {
     expect(row.querySelector('svg')).toBeTruthy();
   });
 
-  it('says on a phone how many arrived this month (the header has no subtitle there)', () => {
-    renderInbox({ phone: true });
-    expect(screen.getByTestId('llegados-mes').textContent).toBe('3 este mes · Dali contesta primero y te pasa los listos');
+  it('shows the three figures, and «Para hoy» opens today\'s follow-ups while one is due (prototype v5)', () => {
+    // Arrange
+    const due = prospectOf({ id: 'p-due', chatId: 'c-due', name: 'Paola Ríos', assignee: { id: ME, name: 'José' }, nextAction: { kind: 'call', at: minutesAgo(-60), assigneeId: ME } });
+    const { onFollowUps } = renderInbox({ list: listOf([...BOARD, due]) });
+    // Act
+    fireEvent.click(screen.getByTestId('cifra-today'));
+    // Assert
+    expect(screen.getByTestId('cifra-late').textContent).toBe('0Atrasados');
+    expect(screen.getByTestId('cifra-today').textContent).toBe('1Para hoy');
+    expect(screen.getByTestId('cifra-fresh').textContent).toBe('4Nuevos');
+    expect(screen.getByTestId('cifra-fresh').tagName).toBe('DIV');
+    expect(onFollowUps).toHaveBeenCalledTimes(1);
   });
 
-  it('has no month line on a computer', () => {
+  it('finds a prospect by name or number, and says when nobody matches', () => {
+    // Arrange
     renderInbox();
-    expect(screen.queryByTestId('llegados-mes')).toBeNull();
+    // Act
+    fireEvent.change(screen.getByTestId('buscar-prospecto'), { target: { value: 'ricardo' } });
+    // Assert
+    expect(screen.getByText('Ricardo Huamán')).toBeTruthy();
+    expect(screen.queryByText('Elena Rojas')).toBeNull();
+    fireEvent.change(screen.getByTestId('buscar-prospecto'), { target: { value: 'nadie así' } });
+    expect(screen.getByText('Nadie con ese nombre, número o servicio.')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('limpiar-busqueda-prospecto'));
+    expect(screen.getByText('Elena Rojas')).toBeTruthy();
+  });
+
+  it('draws the row as the prototype: what was asked, the pill and «service · origin · who»', () => {
+    // Arrange / Act
+    renderInbox();
+    fireEvent.click(screen.getByTestId('vista-bandeja-all'));
+    const row = screen.getByTestId('fila-prospecto-p-hot');
+    // Assert
+    expect(row.querySelector('[data-testid="pedido-prospecto"]')?.textContent).toBe('Mezcla 18 m³');
+    expect(row.querySelector('[data-testid="meta-prospecto"]')?.textContent).toBe('Venta de mezcla · Directo · Sin asignar');
+    expect(row.querySelector('[data-testid="puntaje-prospecto"]')?.textContent).toBe('81');
   });
 
   it('filters by service once the space has two', () => {

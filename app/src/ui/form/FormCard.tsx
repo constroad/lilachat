@@ -80,15 +80,22 @@ export type FormRowProps = {
   children?: ReactNode;
 };
 
+/** What the row is and the line under it. */
+function RowText(props: Pick<FormRowProps, 'title' | 'titleLines' | 'titleTone' | 'detail' | 'detailTone' | 'detailLines'>) {
+  return (
+    <View className="min-w-0 flex-1">
+      <Text className={`text-[16px] ${props.titleTone === 'accent' ? 'font-bold text-primary' : 'font-semibold text-on-surface'}`} numberOfLines={props.titleLines ?? 2}>{props.title}</Text>
+      {props.detail ? <Text numberOfLines={props.detailLines} className={`text-[13px] leading-[18px] ${props.detailTone === 'error' ? 'font-bold text-error' : 'text-on-surface-variant'}`}>{props.detail}</Text> : null}
+    </View>
+  );
+}
+
 export function FormRow(props: FormRowProps) {
   const colors = useColores();
   const line = (
     <View className={`min-h-[64px] flex-row items-center gap-3 py-2 ${props.flush || !(props.Icon || props.leading) ? 'px-5' : 'px-4'} ${props.disabled ? 'opacity-50' : ''} ${props.active ? 'rounded-[20px] border-2 border-primary' : ''}`}>
       {props.leading ?? (props.Icon ? <RowCircle Icon={props.Icon} /> : null)}
-      <View className="min-w-0 flex-1">
-        <Text className={`text-[16px] ${props.titleTone === 'accent' ? 'font-bold text-primary' : 'font-semibold text-on-surface'}`} numberOfLines={props.titleLines ?? 2}>{props.title}</Text>
-        {props.detail ? <Text numberOfLines={props.detailLines} className={`text-[13px] leading-[18px] ${props.detailTone === 'error' ? 'font-bold text-error' : 'text-on-surface-variant'}`}>{props.detail}</Text> : null}
-      </View>
+      <RowText {...props} />
       {props.value ? <Text testID={props.valueTestID} numberOfLines={1} className={`max-w-[58%] shrink-0 text-right text-[15px] ${props.valueTone === 'muted' ? 'text-on-surface-variant' : 'font-bold text-primary'}`}>{props.value}</Text> : null}
       {props.right}
       {props.chevron ? <ChevronRight size={20} color={colors['on-surface-variant']} /> : null}

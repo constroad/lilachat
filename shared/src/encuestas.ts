@@ -14,7 +14,7 @@ const NOMBRES_VISIBLES = 3;
 const nombrar = (persona: PersonaDeEncuesta | undefined, agenda: Agenda) =>
   persona ? nombreDeContacto({ delServidor: persona.name, telefono: persona.phone, agenda }) || 'Alguien' : 'Alguien';
 
-/** «Familia · Wilson», «Wilson · Tú» o, en un 1:1, «Wilson te preguntó». */
+/** «Familia · Wilson», «Wilson · Tú» or, in a 1:1, «Wilson te preguntó». */
 export function origenDeEncuesta(params: {
   chat?: { kind: 'direct' | 'group'; name?: string; phone?: string };
   autor?: { id: string } & PersonaDeEncuesta;

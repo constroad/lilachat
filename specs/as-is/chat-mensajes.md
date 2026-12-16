@@ -341,6 +341,9 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 - **15/12 (noche):** al volver a la app y al reconectar, los avisos nativos de chats ya leídos en otro lado se quitan
   (`chat/noticeSync.ts`, `reconcileNotices`), y tras limpiar un aviso el resumen del grupo se reconstruye cuando
   Android ya aplicó la cancelación (`settleNoticeSummary`). Detalle y cadena de causa en `plataforma-avisos-push.md`.
+- **16/12:** paleta del prototipo One UI en los dos modos (detalle en `plataforma-ajustes-tema-disposicion.md`). El lápiz
+  redondo, el micrófono, «Enviar» (chat e hilo) y los contadores y puntos de no leídos usan el token `badge`/`on-badge`
+  (`#6a45d9` en claro, `#8b6cf0` con blanco en oscuro), no `primary`: en oscuro el acento es un lila claro para texto.
 
 ## 5. Diseños de Stitch relacionados
 

@@ -168,6 +168,8 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
 
 - **15/12 (One UI, lote 3):** el panel de stickers (`StickerPanel.tsx`), el sticker en el chat (`StickerMessage.tsx`), el de emojis (`PanelDeEmojis.tsx`) y el de guiños (`WinkPanel.tsx`) reparten sus celdas con el ancho medido de su columna (`useAvailableWidth`), no con el de la ventana: en tablet el chat va al lado de la lista.
 - **15/12 (One UI, lote 2): panel Emoji · Stickers · GIF · Guiños, editor y hoja «Sonido del sticker» según el prototipo (`out_o9/v5`).**
+  - **16/12:** la pestaña activa del panel va rellena de tinta (`bg-on-surface`, texto `background`), como los chips y el
+    `.fc.on` del prototipo; antes usaba el color de la burbuja propia, que es violeta por decisión de José.
   - **Panel** (`EmojiStickerPanel.tsx` del APK y de la web): hoja `background` de radio 30 con una agarradera de 36×4. Las pestañas son píldoras de 34 y la activa va rellena. «Borrar» está a la derecha, solo en el APK.
   - **Emoji:** buscador redondo de 44, etiquetas de 12 extrabold en mayúsculas, celdas de radio 12 y categorías abajo con la actual en primary (`PanelDeEmojis.tsx`).
   - **Stickers:** chips `.fc`, grilla de 4 con celdas de radio 18 sobre `surface`. La primera celda es «Crear · Foto, video o GIF», punteada (`StickerPanel.tsx`).

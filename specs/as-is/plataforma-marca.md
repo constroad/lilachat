@@ -63,6 +63,9 @@ El nombre visible y el logo de la app de chat de ConstRoad. Desde el **15/12/202
   `User-Agent` de los mosaicos de mapa, campos como `selloLilachat` o `enLilachat` y los comentarios.
 - Las notas de versiones viejas ya publicadas en LilaStore conservan su texto; las nuevas salen con
   «Obrix <versión>» (`releaseNotesText`).
+- **Paleta y letra (16/12):** la del prototipo One UI («Grafito + lila», `out_o9/v5`) en `shared/src/tokens.ts`:
+  grafito y negro neutros con el lila como acento (`#6a45d9` / `#b39dff`). La web dibuja con Manrope
+  (`typography.fontFamily`, cargada en `web/index.html`); el APK, con la fuente del sistema hasta que la embeba.
 
 ## 3. Lo que NO cambió con el nombre (y por qué)
 

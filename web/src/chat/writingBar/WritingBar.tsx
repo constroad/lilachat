@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from 'react';
-import { CornerUpLeft, Pencil, Smile, X } from 'lucide-react';
+import { CornerUpLeft, Keyboard, Pencil, Smile, X } from 'lucide-react';
+import { hasTouchKeyboard } from '../../ui/touchKeyboard';
 import { SugerenciasDeMencion } from '../SugerenciasDeMencion';
 import { EmojiSuggestions } from '../emojiShortcode/EmojiSuggestions';
 import type { TypedCaption } from '../EnviarArchivos';
@@ -28,23 +29,25 @@ export function GlassButton({ className = '', ...button }: ButtonHTMLAttributes<
   return <button type="button" {...button} className={`${GLASS} grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full text-on-surface transition-transform active:scale-90 ${className}`} />;
 }
 
-/** Mic, send or save: round 50 in the accent. */
+/** Mic, send or save: round 50 in the accent. Pressing it leaves the focus in the field: taking it closed the phone's keyboard on every message (José 16/12). */
 export function SendButton({ className = '', ...button }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...button} className={`grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-badge text-on-badge shadow-md transition-[transform,opacity] active:scale-90 disabled:opacity-40 ${className}`} />;
+  return <button type="button" onMouseDown={(event) => event.preventDefault()} {...button} className={`grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-badge text-on-badge shadow-md transition-[transform,opacity] active:scale-90 disabled:opacity-40 ${className}`} />;
 }
 
-/** The smile inside the pill; open, it closes the panel. */
+/** The smile inside the pill; open, it closes the panel or, on a phone, goes back to the keyboard. */
 export function EmojiButton(props: { testId: string; open: boolean; onToggle: () => void }) {
+  const toKeyboard = hasTouchKeyboard();
+  const OpenIcon = toKeyboard ? Keyboard : X;
   return (
     <button
       type="button"
       data-testid={props.testId}
-      aria-label={props.open ? 'Cerrar los emojis' : 'Emojis'}
+      aria-label={!props.open ? 'Emojis' : toKeyboard ? 'Volver al teclado' : 'Cerrar los emojis'}
       aria-expanded={props.open}
       onClick={props.onToggle}
       className={`grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-on-surface/5 ${props.open ? 'text-primary' : 'text-on-surface-variant'}`}
     >
-      {props.open ? <X size={22} /> : <Smile size={22} />}
+      {props.open ? <OpenIcon size={22} /> : <Smile size={22} />}
     </button>
   );
 }

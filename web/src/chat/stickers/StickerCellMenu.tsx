@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { MoreHorizontal, Music, Share, Star, Trash2, VolumeOff, type LucideIcon } from 'lucide-react';
 import { stickerOptionsOf, type LibrarySticker } from '@lilachat/shared';
 import { useDismiss } from '../../ui/useDismiss';
+import { Overlay } from '../../ui/Overlay';
 
 export type StickerActions = {
   onSound: (sticker: LibrarySticker) => void;
@@ -55,7 +56,7 @@ export function StickerCellMenu({ sticker, testKey, actions }: { sticker: Librar
     item.run();
   };
   return (
-    <div ref={box} className={`absolute right-1 top-1 ${open ? 'z-20' : 'opacity-0 transition-opacity focus-within:opacity-100 group-hover/sticker:opacity-100'}`}>
+    <div ref={box} className={`absolute right-1 top-1 ${open ? 'z-20' : '[@media(pointer:coarse)]:hidden opacity-0 transition-opacity focus-within:opacity-100 group-hover/sticker:opacity-100'}`}>
       <button type="button" data-testid={`opciones-${testKey}`} aria-label="Opciones del sticker" aria-expanded={open} onClick={toggle} className="grid h-7 w-7 place-items-center rounded-full bg-surface/95 text-on-surface-variant shadow">
         <MoreHorizontal size={15} />
       </button>
@@ -71,5 +72,28 @@ export function StickerCellMenu({ sticker, testKey, actions }: { sticker: Librar
         document.body,
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The same options on a phone, where the menu covered the panel and its last row ended against the edge (José 16/12):
+ * the app's sheet (`StickerOptionsSheet`), with the sticker big and what it sounds like.
+ */
+export function StickerOptionsSheet({ sticker, testKey, actions, onClose }: { sticker: LibrarySticker; testKey: string; actions: StickerActions; onClose: () => void }) {
+  return (
+    <Overlay title="Opciones del sticker" heading="" look="sheet" onClose={onClose}>
+      <div className="flex flex-col items-center gap-2 pb-3">
+        <span className="grid h-40 w-40 place-items-center rounded-3xl border border-outline/15 bg-background p-2">
+          <img src={sticker.url} alt="" className="h-full w-full object-contain" />
+        </span>
+        <span className="text-[14px] text-on-surface-variant">{stickerOptionsOf(sticker).soundLine}</span>
+      </div>
+      {itemsOf(sticker, actions).map((item) => (
+        <button key={item.key} type="button" data-testid={`hoja-${item.key}-${testKey}`} onClick={() => { onClose(); item.run(); }} className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl px-2 text-left text-[16px] active:bg-background ${item.tone === 'primary' ? 'font-semibold text-primary' : item.tone === 'error' ? 'text-error' : 'text-on-surface'}`}>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-background"><item.Icon size={20} /></span>
+          {item.label}
+        </button>
+      ))}
+    </Overlay>
   );
 }

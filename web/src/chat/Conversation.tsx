@@ -20,6 +20,7 @@ import type { Mencionable } from './SugerenciasDeMencion';
 import type { TypedCaption } from './EnviarArchivos';
 import type { NotaDeVozGrabada } from './useGrabadoraDeVoz';
 import { ChatBackdrop, ListaDeMensajes, useChatBackgroundStyle } from './ListaDeMensajes';
+import { screensMoveTogether } from './motion/screenMove';
 import { noteChatClosed } from './lastChatClosed';
 import { ChannelTile, ClientTile } from '../ui/ChannelTile';
 import { avatarToneOf } from '@lilachat/shared';
@@ -189,6 +190,7 @@ export function Conversation(props: {
     setAppTab('messages');
   }, [chat.id]);
   const [soltando, setSoltando] = useState(false);
+  const [entersAlone] = useState(() => !screensMoveTogether());
   const wallpaper = useChatBackgroundStyle();
   // On a phone the list mounts right after this closes: it slides back in (`listEntersBack`).
   useLayoutEffect(() => () => noteChatClosed(performance.now()), []);
@@ -220,7 +222,8 @@ export function Conversation(props: {
       // The header folds with this conversation's scroll (CHAT-MOTION b, `motion/headerFold`).
       data-chat-fold
       // One UI (José 15/12): the conversation comes in from the right when it opens (`oneui-chat-push`, index.css).
-      className="oneui-chat-push relative flex h-full min-w-0 flex-1 flex-col"
+      // The browser may be sliding both screens itself (`motion/screenMove`).
+      className={`${entersAlone ? 'oneui-chat-push' : ''} relative flex h-full min-w-0 flex-1 flex-col`}
       onDragOver={(evento) => {
         if (!evento.dataTransfer.types.includes('Files')) return;
         evento.preventDefault();

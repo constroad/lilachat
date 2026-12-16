@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { followVisualViewport, viewportState } from './visualViewport';
+import { followVisualViewport, onKeyboardOpen, viewportState } from './visualViewport';
 
 /** Spec §3.3: in Safari the keyboard covers the composer unless the app follows `visualViewport`. */
 type Handler = () => void;
@@ -18,8 +18,8 @@ afterEach(() => {
 
 describe('viewportState', () => {
   it('the keyboard takes more than a browser bar', () => {
-    expect(viewportState({ height: 500, scale: 1 }, 844)).toEqual({ height: 500, keyboardOpen: true });
-    expect(viewportState({ height: 780, scale: 1 }, 844)).toEqual({ height: 780, keyboardOpen: false });
+    expect(viewportState({ height: 500, scale: 1 }, 844)).toEqual({ height: 500, keyboardOpen: true, keyboard: 344 });
+    expect(viewportState({ height: 780, scale: 1 }, 844)).toEqual({ height: 780, keyboardOpen: false, keyboard: 0 });
   });
 
   it('a pinch zoom shrinks the viewport too: it is not a keyboard, nothing changes', () => {
@@ -70,6 +70,35 @@ describe('followVisualViewport', () => {
     vi.stubGlobal('visualViewport', undefined);
     expect(() => followVisualViewport()()).not.toThrow();
     expect(document.documentElement.style.getPropertyValue('--app-height')).toBe('');
+  });
+
+  it('says how much the keyboard covers now, and remembers the height it rested at for the emoji panel', () => {
+    // Arrange
+    vi.useFakeTimers();
+    const { viewport, fire } = fakeViewport({ height: 844 });
+    vi.stubGlobal('innerHeight', 844);
+    const opened = vi.fn();
+    const forget = onKeyboardOpen(opened);
+    const stop = followVisualViewport();
+    const style = document.documentElement.style;
+    // Act: it slides in through 600 and rests at 500
+    viewport.height = 600;
+    fire('resize');
+    viewport.height = 500;
+    fire('resize');
+    vi.advanceTimersByTime(300);
+    // Assert
+    expect(style.getPropertyValue('--keyboard-now')).toBe('344px');
+    expect(style.getPropertyValue('--keyboard-last')).toBe('344px');
+    expect(opened).toHaveBeenCalledOnce();
+    // Closed, nothing is covered and the height stays remembered.
+    viewport.height = 844;
+    fire('resize');
+    expect(style.getPropertyValue('--keyboard-now')).toBe('0px');
+    expect(style.getPropertyValue('--keyboard-last')).toBe('344px');
+    forget();
+    stop();
+    vi.useRealTimers();
   });
 
   it('stops when it is told to', () => {

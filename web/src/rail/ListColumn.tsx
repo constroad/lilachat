@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { PullToRefresh } from '../pwa/pullToRefresh';
 import { listEntersBack } from '../chat/conversationMotion';
+import { screensMoveTogether } from '../chat/motion/screenMove';
 import { lastChatClosedAt } from '../chat/lastChatClosed';
 
 /**
@@ -25,7 +26,7 @@ function useBackFromChat(): boolean {
   const [back, setBack] = useState(false);
   // Before the paint, after the closing chat's own cleanup noted the time (`lastChatClosed`).
   useLayoutEffect(() => {
-    if (listEntersBack(lastChatClosedAt(), performance.now())) setBack(true);
+    if (!screensMoveTogether() && listEntersBack(lastChatClosedAt(), performance.now())) setBack(true);
   }, []);
   return back;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import EmojiPicker, { Categories, EmojiStyle, SuggestionMode, Theme } from 'emoji-picker-react';
+import { hasTouchKeyboard } from '../ui/touchKeyboard';
 import { frozenSuggested } from './emojiPickerRecents';
 
 /** The picker's own spacing variables, smaller: more emojis per row. */
@@ -37,9 +38,12 @@ export default function PanelDeEmojis({ onElegir }: { onElegir: (emoji: string) 
       suggestedEmojisMode={SuggestionMode.RECENT}
       previewConfig={{ showPreview: false }}
       skinTonesDisabled
+      // On a phone its search raised the keyboard over the emojis nobody had seen yet (José 16/12).
+      autoFocusSearch={!hasTouchKeyboard()}
       lazyLoadEmojis
       width="100%"
       height={360}
+      className="oneui-stk-fill"
       // Tighter, like WhatsApp (José, 22/10: «el panel de la lista está muy separado»).
       style={TIGHT}
       onEmojiClick={(dato) => {

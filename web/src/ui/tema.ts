@@ -36,6 +36,22 @@ const systemQuery = () => window.matchMedia?.('(prefers-color-scheme: dark)');
 
 export function applyTheme(choice: ThemeChoice): void {
   document.documentElement.classList.toggle('dark', isDark(choice, Boolean(systemQuery()?.matches)));
+  paintSystemBars();
+}
+
+/**
+ * The phone's own bars take the app's background: with the web installed they
+ * were purple over a black app (José 16/12). `index.html` brings one color per
+ * system mode for the first paint; here they follow the mode on screen.
+ */
+function paintSystemBars(): void {
+  const background = getComputedStyle(document.documentElement).getPropertyValue('--c-background').trim();
+  if (!background) return;
+  const color = `rgb(${background.split(/\s+/).join(', ')})`;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', color));
+  // The installed app keeps the colors of its manifest for its opening screen and its bars: one per mode (José 16/12).
+  const manifest = document.documentElement.classList.contains('dark') ? '/manifest-dark.json' : '/manifest.json';
+  document.querySelector('link[rel="manifest"]')?.setAttribute('href', manifest);
 }
 
 export function saveThemeChoice(choice: ThemeChoice): void {

@@ -1,7 +1,7 @@
 /**
  * El service worker de Lilachat Web (W4). Reglas:
  * 1. Lo sirve el server por `/service-worker` sin extensión ni caché; él pone la VERSION.
- * 2. Cache-first SOLO para `/assets/*` (tienen hash, no cambian).
+ * 2. Cache-first ONLY for `/assets/*` (hashed, they never change) and `/stickers/*` (the packs; each version has its own cache).
  * 3. Navegación: red con 4 s de espera; sin red, la app guardada (los chats salen de IndexedDB).
  * 4. La API y el socket NUNCA pasan por acá: los datos sin red viven en IndexedDB.
  * 5. La versión nueva espera hasta que la página pide `{ tipo: 'activar' }` («Recargar»).
@@ -55,7 +55,8 @@ self.addEventListener('fetch', (evento) => {
   if (pedido.method !== 'GET') return;
   const url = new URL(pedido.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io')) return;
-  if (url.pathname.startsWith('/assets/')) return evento.respondWith(primeroLaCache(pedido));
+  // The packs' stickers keep their name between versions: this version's cache brings them again on each deploy.
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/stickers/')) return evento.respondWith(primeroLaCache(pedido));
   if (pedido.mode === 'navigate') evento.respondWith(primeroLaRed(pedido));
 });
 

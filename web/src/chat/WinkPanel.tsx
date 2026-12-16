@@ -23,7 +23,7 @@ export function WinkPanel({ recipient, onSend, onNudge }: { recipient: string; o
     replayWink(PREVIEW_SEED, wink);
   };
   return (
-    <div data-testid="panel-guinos" className="max-h-[360px] overflow-y-auto p-1">
+    <div data-testid="panel-guinos" className="oneui-stk-fill max-h-[360px] overflow-y-auto p-1">
       <div className="mb-3 flex items-end gap-3 px-1">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] text-on-surface-variant">Una animación a pantalla completa para {recipient}</p>

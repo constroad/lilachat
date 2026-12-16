@@ -29,6 +29,16 @@ function obtenerSocket(opciones: OpcionesDeSocket): Socket {
   return socketVivo;
 }
 
+/**
+ * Back in the app or with the network back, it connects now: the client waits up to 5 s between tries, and on
+ * José's phone «Sin conexión» stayed all that time (16/12). `disconnect` drops the wait; the server's own cut
+ * (a revoked session) keeps its path in `disconnect`.
+ */
+function reconnectNow(): void {
+  if (document.visibilityState !== 'visible' || !socketVivo || socketVivo.connected || !socketVivo.active) return;
+  socketVivo.disconnect().connect();
+}
+
 /** The session's socket, for a request that is not a state of the hook (the «últ. vez» of a 1:1). */
 export const currentSocket = (): Socket | null => socketVivo;
 
@@ -246,7 +256,12 @@ export function useSocket(params: {
       );
     });
 
+    document.addEventListener('visibilitychange', reconnectNow);
+    window.addEventListener('online', reconnectNow);
+
     return () => {
+      document.removeEventListener('visibilitychange', reconnectNow);
+      window.removeEventListener('online', reconnectNow);
       // **No se cierra acá.** Cerrar un socket que todavía está conectando hace
       // que Chrome registre «WebSocket is closed before the connection is
       // established», y con React montando y desmontando en el arranque eso

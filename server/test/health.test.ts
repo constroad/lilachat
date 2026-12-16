@@ -23,6 +23,13 @@ describe('GET /api/health', () => {
     expect(response.body.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
+  it('reports the deployed commit, null outside a Torre release (ota-publish waits for it)', async () => {
+    // Act
+    const response = await request(buildApp()).get('/api/health');
+    // Assert
+    expect(response.body).toHaveProperty('sha', null);
+  });
+
   it('does not announce the framework (no X-Powered-By, audit 15/12/2026)', async () => {
     // Act
     const response = await request(buildApp()).get('/api/health');

@@ -21,7 +21,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NO_UPDATE_DIRECTIVE, assertBundleBakedUrl, assertRuntimeMatches, runtimeOfApk, buildEnvOf, buildManifest, countDevHosts, readServed, rollbackDirective, type ExportMetadata, type FileDigest, type RuntimeSnapshot } from '../shared/src/otaPublish.ts';
+import { NO_UPDATE_DIRECTIVE, assertBundleBakedUrl, assertRuntimeMatches, runtimeOfApk, buildEnvOf, buildManifest, countDevHosts, readServed, retryTransient, rollbackDirective, waitForServedCommit, LIVE_WAIT_MS, type HealthRead, type ExportMetadata, type FileDigest, type RuntimeSnapshot } from '../shared/src/otaPublish.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = path.join(ROOT, 'app');
@@ -187,19 +187,35 @@ async function uploadAssets(token: string, files: { path: string; digest: FileDi
   const queue = [...files];
   async function worker(): Promise<void> {
     for (let file = queue.shift(); file; file = queue.shift()) {
-      const head = await api(token, 'HEAD', `/api/ota/assets/${file.digest.sha256}`);
+      const head = await retryTransient(() => api(token, 'HEAD', `/api/ota/assets/${file.digest.sha256}`), pause);
       if (head.status === 200) continue;
       if (head.status !== 404) fail(`HEAD ${file.path} respondió ${head.status}`);
-      const response = await api(token, 'PUT', `/api/ota/assets/${file.digest.sha256}`, {
-        body: readFileSync(path.join(APP, EXPORT_DIR, file.path)),
+      const body = readFileSync(path.join(APP, EXPORT_DIR, file.path));
+      const response = await retryTransient(() => api(token, 'PUT', `/api/ota/assets/${file.digest.sha256}`, {
+        body,
         headers: { 'Content-Type': 'application/octet-stream', 'x-ota-content-type': file.contentType },
-      });
+      }), pause);
       if (response.status !== 200 && response.status !== 201) fail(`PUT ${file.path} respondió ${response.status}: ${await readMessage(response)}`);
       uploaded += 1;
     }
   }
   await Promise.all(Array.from({ length: UPLOAD_PARALLELISM }, worker));
   return uploaded;
+}
+
+async function readHealth(): Promise<HealthRead> {
+  const response = await fetch(`${server}/api/health`);
+  if (response.status !== 200) return { status: response.status };
+  const body = (await response.json()) as { sha?: string | null };
+  return { status: 200, sha: body.sha ?? null };
+}
+
+/** No upload until the server runs this commit: Torre deploys each push minutes later and its restart cuts an upload (16/12). */
+async function waitForDeploy(gitSha: string): Promise<void> {
+  console.log(`Esperando a que ${server} sirva ${gitSha.slice(0, 7)} (tope ${LIVE_WAIT_MS / 60_000} min)…`);
+  const live = await waitForServedCommit(readHealth, gitSha, { now: () => Date.now(), wait: pause });
+  if (!live.ok) fail(`El server no sirve ${gitSha.slice(0, 7)} después de ${LIVE_WAIT_MS / 60_000} min (último: ${live.lastSeen}). Mira el deploy en Torre; no se subió nada.`);
+  console.log(`✓ El server ya corre ${gitSha.slice(0, 7)}`);
 }
 
 async function publishEmbeddedRollback(token: string, privateKey: string): Promise<void> {
@@ -252,6 +268,7 @@ async function publishUpdate(token: string, privateKey: string, gitSha: string):
   const summary = `${manifest.id}  runtime ${runtimeVersion.slice(0, 8)}  git ${gitSha.slice(0, 7)}  bundle ${(bundleBytes / 1_048_576).toFixed(1)} MB  ${android.assets.length} assets`;
   if (dryRun) return console.log(`--dry-run: no se sube nada\n${summary}`);
   const typed = [manifest.launchAsset, ...manifest.assets].map((asset, index) => ({ path: paths[index]!, digest: digests[paths[index]!]!, contentType: asset.contentType }));
+  await waitForDeploy(gitSha);
   console.log(`Subiendo ${typed.length} archivos a ${server}…`);
   const uploaded = await uploadAssets(token, typed);
   await postUpdate(token, { runtimeVersion, manifest: manifestText, signature: sign(manifestText, privateKey), noUpdateSignature: sign(NO_UPDATE_DIRECTIVE, privateKey) });

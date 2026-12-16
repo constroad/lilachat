@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { NO_UPDATE_DIRECTIVE, SERVED_ATTEMPTS, assertBundleBakedUrl, assertRuntimeMatches, runtimeOfApk, buildEnvOf, buildManifest, contentTypeOfExtension, countDevHosts, readServed, rollbackDirective, type ExportMetadata } from './otaPublish';
+import { NO_UPDATE_DIRECTIVE, SERVED_ATTEMPTS, assertBundleBakedUrl, assertRuntimeMatches, runtimeOfApk, buildEnvOf, buildManifest, contentTypeOfExtension, countDevHosts, readServed, retryTransient, rollbackDirective, waitForServedCommit, UPLOAD_ATTEMPTS, type ExportMetadata } from './otaPublish';
 
 /**
  * What José's machine builds before publishing an OTA update (agentes 25/10/2026). Pure: the script reads files and
@@ -260,5 +260,83 @@ describe('readServed', () => {
     expect(answer).toEqual({ ok: false, status: 503 });
     expect(read).toHaveBeenCalledTimes(SERVED_ATTEMPTS);
     expect(wait).toHaveBeenCalledTimes(SERVED_ATTEMPTS - 1);
+  });
+});
+
+describe('waitForServedCommit (no upload while Torre restarts the server, 16/12: three uploads lost to a 502)', () => {
+  const COMMIT = 'c996ed89aa11bb22cc33dd44ee55ff6677889900';
+  const fakeClock = () => {
+    let at = 0;
+    return { now: () => at, wait: async (ms: number) => { at += ms; } };
+  };
+
+  it('goes on at once when the server already serves the commit (short sha)', async () => {
+    // Arrange
+    const read = vi.fn(async () => ({ status: 200, sha: 'c996ed8' }));
+    // Act
+    const result = await waitForServedCommit(read, COMMIT, fakeClock(), { timeoutMs: 600_000, gapMs: 10_000 });
+    // Assert
+    expect(result).toEqual({ ok: true });
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits through the old commit, a 502 and no answer until the new one is served', async () => {
+    // Arrange
+    const answers = [{ status: 200, sha: '1a2b3c4' }, { status: 502 }, null, { status: 200, sha: 'c996ed8' }];
+    const read = vi.fn(async () => answers.shift() ?? null);
+    // Act
+    const result = await waitForServedCommit(read, COMMIT, fakeClock(), { timeoutMs: 600_000, gapMs: 10_000 });
+    // Assert
+    expect(result).toEqual({ ok: true });
+    expect(read).toHaveBeenCalledTimes(4);
+  });
+
+  it('gives up at the cap and says what it last saw', async () => {
+    // Arrange
+    const read = vi.fn(async () => ({ status: 200, sha: '1a2b3c4' }));
+    // Act
+    const result = await waitForServedCommit(read, COMMIT, fakeClock(), { timeoutMs: 60_000, gapMs: 10_000 });
+    // Assert
+    expect(result).toEqual({ ok: false, lastSeen: '200 sha 1a2b3c4' });
+    expect(read.mock.calls.length).toBeLessThanOrEqual(7);
+  });
+
+  it('a health without sha (a server older than this check) never counts as the commit', async () => {
+    const result = await waitForServedCommit(async () => ({ status: 200 }), COMMIT, fakeClock(), { timeoutMs: 20_000, gapMs: 10_000 });
+    expect(result).toEqual({ ok: false, lastSeen: '200 sin sha' });
+  });
+});
+
+describe('retryTransient (an asset upload survives a restart without starting over)', () => {
+  it('retries a 502 and a 503 with a growing wait and returns the 201', async () => {
+    // Arrange
+    const statuses = [502, 503, 201];
+    const send = vi.fn(async () => ({ status: statuses.shift()! }));
+    const waits: number[] = [];
+    // Act
+    const response = await retryTransient(send, async (ms) => { waits.push(ms); });
+    // Assert
+    expect(response.status).toBe(201);
+    expect(waits).toEqual([2000, 4000]);
+  });
+
+  it('retries a dropped connection', async () => {
+    const send = vi.fn().mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValueOnce({ status: 200 });
+    await expect(retryTransient(send, async () => undefined)).resolves.toEqual({ status: 200 });
+  });
+
+  it('does not retry a real answer (401, 400): it is returned as is', async () => {
+    const send = vi.fn(async () => ({ status: 401 }));
+    const response = await retryTransient(send, async () => undefined);
+    expect(response.status).toBe(401);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('after the last attempt hands back the 502, or the connection error', async () => {
+    const send = vi.fn(async () => ({ status: 502 }));
+    await expect(retryTransient(send, async () => undefined)).resolves.toEqual({ status: 502 });
+    expect(send).toHaveBeenCalledTimes(UPLOAD_ATTEMPTS);
+    const offline = vi.fn(async () => { throw new TypeError('fetch failed'); });
+    await expect(retryTransient(offline, async () => undefined)).rejects.toThrow('fetch failed');
   });
 });

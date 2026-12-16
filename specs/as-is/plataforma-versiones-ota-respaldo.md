@@ -162,6 +162,11 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   sale «Novedades · Obrix 0.1.194»; `rn-smoke` 3/3. Mínima en LilaStore **195** el mismo día: todo
   teléfono con un APK anterior ve su pantalla que bloquea (con el texto viejo, «Actualiza Lilachat») y el server
   le responde 426, así que se actualiza desde la app. OTA `eee7e90a` al runtime nuevo `361abfb1`.
+- **16/12** · **Tres subidas de OTA cortadas por un 502** (chat-motion dos veces y la de la flecha):
+  el publicador subía apenas se empujaba, y Torre desplegaba ese push 2-10 min después y reiniciaba
+  el server en medio de la subida. El candado `app-probada` cuenta cada intento, así que cada corte
+  costó otra prueba de arranque. Desde entonces `/api/health` dice el `sha` del release, `ota-publish`
+  no sube nada hasta que el server corra el HEAD (tope 10 min) y cada asset reintenta un 502/503/504.
 - **15/12 (noche)** · **Ningún teléfono con 0.1.194 recibía los OTA.** El APK publicado (LilaStore
   6b21fa85, sha256 `dd536eb4…`) trae `assets/fingerprint` = `20a385af…`; `--record-apk` había anotado
   en `app/ota-runtime.json` el runtime que resolvía el checkout (`361abfb1`), y los OTA `eee7e90a`,

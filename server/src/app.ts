@@ -82,9 +82,12 @@ import { mediaDisk } from './mediaDisk.js';
 import { buildOtaRouter } from './ota/otaRoutes.js';
 import { otaCertificate } from './ota/otaCertificate.js';
 import { missingVersionedFile, VERSIONED_FOLDERS } from './staleAssets.js';
+import { releaseShaOfModule } from './releaseSha.js';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json') as { version: string };
+/** The deployed commit (Torre's release folder), null in development: `ota-publish` waits for it. */
+const deployedSha = releaseShaOfModule(path.dirname(fileURLToPath(import.meta.url)));
 
 /**
  * Dónde quedó el bundle de la web.
@@ -162,7 +165,7 @@ export function buildApp(deps: AppDeps = {}): Express {
   app.use('/api', jsonWithoutCache);
 
   app.get('/api/health', (_req, res) => {
-    res.status(200).json({ status: 'ok', service: 'lilachat-server', version });
+    res.status(200).json({ status: 'ok', service: 'lilachat-server', version, sha: deployedSha });
   });
 
   if (deps.minimumBuild) app.use('/api', requireMinimumBuild(deps.minimumBuild));

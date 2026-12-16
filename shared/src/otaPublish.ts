@@ -177,3 +177,59 @@ export async function readServed<T extends { status: number }>(read: () => Promi
   }
   return { ok: false, status };
 }
+
+/** What `/api/health` answered: its status and the deployed commit, or null when the server did not answer. */
+export type HealthRead = { status: number; sha?: string | null } | null;
+export type PublishClock = { now: () => number; wait: (ms: number) => Promise<void> };
+export const LIVE_WAIT_MS = 10 * 60_000;
+export const LIVE_GAP_MS = 10_000;
+
+const servesCommit = (sha: string | null | undefined, commit: string) => typeof sha === 'string' && sha.length >= 7 && commit.startsWith(sha);
+const describeHealth = (read: HealthRead) => (read === null ? 'sin respuesta' : `${read.status} ${read.sha ? `sha ${read.sha}` : 'sin sha'}`);
+
+/**
+ * Before the first upload, the server must already run the commit being published (16/12/2026: Torre deployed the
+ * push 2 to 10 minutes later and its restart cut three uploads with a 502). Waits up to `timeoutMs`.
+ */
+export async function waitForServedCommit(
+  read: () => Promise<HealthRead>,
+  commit: string,
+  clock: PublishClock,
+  limits: { timeoutMs: number; gapMs: number } = { timeoutMs: LIVE_WAIT_MS, gapMs: LIVE_GAP_MS }
+): Promise<{ ok: true } | { ok: false; lastSeen: string }> {
+  const deadline = clock.now() + limits.timeoutMs;
+  for (;;) {
+    let answer: HealthRead = null;
+    try {
+      answer = await read();
+    } catch {
+      answer = null;
+    }
+    if (answer?.status === 200 && servesCommit(answer.sha, commit)) return { ok: true };
+    if (clock.now() + limits.gapMs > deadline) return { ok: false, lastSeen: describeHealth(answer) };
+    await clock.wait(limits.gapMs);
+  }
+}
+
+export const UPLOAD_ATTEMPTS = 5;
+export const UPLOAD_FIRST_GAP_MS = 2000;
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+
+/**
+ * One asset request, retried on a gateway error or a dropped connection with a doubling wait: the asset is keyed
+ * by its digest, so sending it again is harmless, and the rest of the upload is not redone.
+ */
+export async function retryTransient<T extends { status: number }>(send: () => Promise<T>, wait: (ms: number) => Promise<void>): Promise<T> {
+  let gap = UPLOAD_FIRST_GAP_MS;
+  for (let attempt = 1; ; attempt += 1) {
+    const last = attempt >= UPLOAD_ATTEMPTS;
+    try {
+      const response = await send();
+      if (!TRANSIENT_STATUSES.has(response.status) || last) return response;
+    } catch (failure) {
+      if (last) throw failure;
+    }
+    await wait(gap);
+    gap *= 2;
+  }
+}

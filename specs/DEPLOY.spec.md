@@ -224,8 +224,9 @@ done
 curl -s https://lilachat.constroad.com/api/health
 ```
 
-El health responde `{"status":"ok","service":"lilachat-server","version":"0.1.0"}`: esa
-versión es constante, NO identifica el commit. Si dice `NO_LLEGO`: abrir
+El health responde `{"status":"ok","service":"lilachat-server","version":"0.1.0","sha":"<sha7>"}`.
+`version` es constante y no identifica el commit; `sha` sí: el server lo lee de la carpeta del release
+de Torre (`AAAAMMDD-HHMMSS-<sha7>`, `server/src/releaseSha.ts`) y da `null` fuera de un release. Si dice `NO_LLEGO`: abrir
 `https://github.com/constroad/lilachat/actions` (¿`verificar` en rojo? ¿`desplegar` con
 409?) y los logs de Torre en `torre.constroad.com/logs?f=chat:app` (errores: pestaña
 «chat · errores»). **Tú no puedes ver esas dos páginas** si no tienes sesión de GitHub
@@ -434,7 +435,12 @@ npx tsx scripts/ota-publish.mts                                    # exporta, fi
 ```
 
 Imprime `updateId`, runtime, git sha y tamaño del bundle, y solo dice `✓ Publicado y verificado
-en vivo` si el server ya sirve ese manifest. `--dry-run` hace todo menos subir (y
+en vivo` si el server ya sirve ese manifest. **Antes de subir el primer archivo espera a que el
+server corra el commit que publica** (`/api/health` en 200 con `sha` = HEAD; tope 10 min, y si se
+pasa sale sin subir nada diciendo lo último que vio). Torre despliega cada push minutos después, y
+su reinicio cortó tres subidas con un 502 el 16/12. Además, cada `HEAD`/`PUT` de un asset reintenta
+un 502, 503 o 504 o una conexión caída hasta 5 veces (2, 4, 8 y 16 s), sin rehacer el resto:
+`waitForServedCommit` y `retryTransient` en `shared/src/otaPublish.ts`, con test. `--dry-run` hace todo menos subir (y
 `--no-git-checks` solo se combina con `--dry-run`, para ensayar con cambios sin commitear).
 Lee el token de `OTA_PUBLISH_TOKEN` (entorno o `app/.env`) y la llave de
 `~/.config/lilachat-ota/private-key.pem`; no imprime ninguno.

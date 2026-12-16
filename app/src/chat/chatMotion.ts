@@ -3,12 +3,18 @@
  * curves and the decisions; `ChatOpeningMotion.tsx` plays them with Reanimated.
  * A motion only plays when something APPEARS, never on a re-render.
  */
+import { MOTION_CURVES, MOTION_MS, RISE_DP } from '@lilachat/shared';
 
 /** The prototype's ease-out, `cubic-bezier(.2,.9,.25,1)`. */
 export const ONE_UI_EASE = [0.2, 0.9, 0.25, 1] as const;
 
-/** Opening a chat: its content comes 28 dp from the right while it fades in. */
-export const CHAT_PUSH = { distance: 28, durationMs: 300 } as const;
+/**
+ * Opening a chat: its content rises 12 dp while it fades in, 280 ms, decelerating
+ * (measured from Claude Code, José 15/12, `specs/CHAT-MOTION.spec.md` a). Until
+ * then it came 28 dp from the right; over the native fade a sideways push read
+ * as two movements.
+ */
+export const CHAT_PUSH = { rise: RISE_DP.screen, durationMs: MOTION_MS.screenEnter, curve: MOTION_CURVES.decelerate } as const;
 
 /** The messages on screen when the chat opens: 10 dp up, one after the other. */
 export const RISE = { distance: 10, durationMs: 360, staggerMs: 35, maxItems: 10 } as const;

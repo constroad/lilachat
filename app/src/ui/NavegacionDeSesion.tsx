@@ -206,8 +206,9 @@ export function NavegacionDeSesion(props: {
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
-          // 200 ms con la de atrás en parallax, como WhatsApp (20/10): `slide_from_right` dura 400 en Android y se sentía lenta.
-          animation: 'ios_from_right',
+          // Like Claude Code (José 15/12, CHAT-MOTION a): the screens cross-fade in 150 ms and the chat's
+          // content rises into place (`ChatPushIn`). It replaced `ios_from_right` (200 ms parallax, 20/10).
+          animation: 'fade',
           contentStyle: { backgroundColor: colores.background },
         }}
       >

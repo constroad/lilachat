@@ -4,15 +4,15 @@ import { CHAT_PUSH, ONE_UI_EASE, RISE, nextRisePhase, riseDelaysAtOpen, risesOnM
 
 const EASE = Easing.bezier(...ONE_UI_EASE);
 
-/** The prototype's `push`: from 28 dp on the right and transparent, to its place. */
+/** Opening a chat (CHAT-MOTION a): 12 dp below and transparent, to its place, decelerating. */
 const PUSH_IN = new Keyframe({
-  0: { opacity: 0, transform: [{ translateX: CHAT_PUSH.distance }] },
-  100: { opacity: 1, transform: [{ translateX: 0 }], easing: EASE },
+  0: { opacity: 0, transform: [{ translateY: CHAT_PUSH.rise }] },
+  100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.bezier(...CHAT_PUSH.curve) },
 }).duration(CHAT_PUSH.durationMs);
 
 /**
- * The chat's content as it opens (José 15/12): it comes in from the right
- * while it fades in. It plays when it MOUNTS (a chat that opens, or another
+ * The chat's content as it opens (José 15/12): it rises into place while it
+ * fades in. It plays when it MOUNTS (a chat that opens, or another
  * chat in the tablet's panel), never on a re-render; with reduced motion, still.
  */
 export function ChatPushIn(props: { children: ReactNode }) {

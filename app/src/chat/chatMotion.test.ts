@@ -7,8 +7,8 @@ import { CHAT_PUSH, RISE, nextRisePhase, riseDelaysAtOpen, risesOnMount } from '
  * other — never the ones that arrive later or load while paging.
  */
 describe('the prototype curves', () => {
-  it('push: 28 dp from the right in 300 ms; rise: 10 dp, 360 ms, 35 ms apart, at most 10', () => {
-    expect(CHAT_PUSH).toMatchObject({ distance: 28, durationMs: 300 });
+  it('opening: rises 12 dp in 280 ms (Claude Code); rise: 10 dp, 360 ms, 35 ms apart, at most 10', () => {
+    expect(CHAT_PUSH).toMatchObject({ rise: 12, durationMs: 280 });
     expect(RISE).toMatchObject({ distance: 10, durationMs: 360, staggerMs: 35, maxItems: 10 });
   });
 });

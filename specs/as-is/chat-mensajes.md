@@ -220,11 +220,11 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
     - El chip de hilo es un enlace en primary 13 bold, «N respuestas · última HH:MM»; con eso desaparece `bubbleWidths.ts`.
   - **Compositor** (`Composer.tsx`, `ComposerContextBar.tsx`): flota sobre el fondo del chat. A la izquierda, un «+» redondo de 50 de vidrio. En el centro, la píldora `min-h-50`, radio 25, con el emoji a la izquierda y la cámara a la derecha. A la derecha, el micrófono o enviar, redondo de 50 en primary. Las barras de «Editando» y «Respondiendo» son tarjetas redondeadas.
   - **Movimiento** (`chatMotion.ts`, puro con test, y `ChatOpeningMotion.tsx`):
-    - Al abrir, el contenido entra con `push`: 28 dp desde la derecha más un fundido, en 300 ms con `bezier(.2,.9,.25,1)`.
+    - Al abrir, el contenido sube 12 dp con un fundido en 280 ms, desacelerando (medido de Claude Code, 15/12, CHAT-MOTION a). Hasta ese día entraba 28 dp desde la derecha.
     - Si la lista llega de la caché, sus 10 últimas celdas suben 10 dp, cada una 35 ms después de la anterior.
     - Esa entrada escalonada pasa una sola vez: nunca con mensajes nuevos, al cargar páginas ni al saltar a un mensaje.
     - Con `useReducedMotion()` no hay ninguna animación.
-    - El regreso a la lista lo anima el stack nativo.
+    - El stack nativo cruza las pantallas con un fundido de 150 ms (`animation: 'fade'`, `NavegacionDeSesion.tsx`), al entrar y al volver. Antes era `ios_from_right`.
     - **Movimiento medido de Claude Code** (José 15/12, `specs/CHAT-MOTION.spec.md`, motor `shared/src/chatMotion.ts`, puro con test): las miniaturas del compositor crecen al llegar y se achican al quitarlas, y la franja abre su alto (`StagedStrip.tsx`, `StagedFilesWeb.tsx`). El anillo de subida anima su arco y aclara un velo (`AnilloDeSubida.tsx`, APK y web). Ver el estado de cada lote en el spec.
   - **Web** (mismo día):
     - **Cabecera** (`Conversation.tsx`): 62 px sin borde, «Volver» redondo de 42 en el teléfono y foto de 40 (`Avatar` con `tone`, `ChannelTile size="header"`, `ClientTile`). Llamar, video y ⋮ redondos de 42.

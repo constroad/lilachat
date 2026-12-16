@@ -32,7 +32,9 @@ const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
 const OUT_DIR = process.env.E2E_OUT_DIR || path.join(tmpdir(), 'lilachat-e2e-dali');
 /** QA's own media disk (with its marker): an upload never falls back to lila. */
 const MEDIA_ROOT = path.join(OUT_DIR, 'media');
-const API = 'http://127.0.0.1:4003/api';
+/** Overridable when another server already holds 4003 (lote 4, 16/12): `E2E_API_PORT=4033`. */
+const API_PORT = Number(process.env.E2E_API_PORT) || 4003;
+const API = `http://127.0.0.1:${API_PORT}/api`;
 /** Overridable so two E2E runs (web and APK) can share the Mac: `E2E_HOOK_PORT=4023 E2E_OUT_DIR=… npx tsx …`. */
 const HOOK_PORT = Number(process.env.E2E_HOOK_PORT) || 4013;
 const JWT_SECRET = randomBytes(24).toString('hex');
@@ -138,7 +140,7 @@ function startHook() {
       }
       // Everything else under /media/ is the server's own disk (the client's uploaded documents).
       if (req.method === 'GET' && asked.pathname.startsWith('/media/')) {
-        void fetch(`http://127.0.0.1:4003${req.url}`).then(async (upstream) => {
+        void fetch(`http://127.0.0.1:${API_PORT}${req.url}`).then(async (upstream) => {
           res.writeHead(upstream.status, Object.fromEntries(['content-type', 'content-disposition'].flatMap((name) => (upstream.headers.get(name) ? [[name, upstream.headers.get(name)!]] : []))));
           res.end(Buffer.from(await upstream.arrayBuffer()));
         }, () => res.writeHead(502).end());
@@ -291,7 +293,7 @@ async function main() {
   const mongo = await startTestMongo();
   const uri = mongo.getUri('lilachat_e2e_dali');
   startHook();
-  const server = spawn('npx', ['tsx', 'src/index.ts'], { cwd: SERVER_DIR, env: { ...process.env, MONGO_URL: uri, JWT_SECRET, PORT: '4003', NODE_ENV: 'development', CONSTROAD_AUTH_URL: `http://127.0.0.1:${HOOK_PORT}/auth`, CONSTROAD_AUTH_KEY: 'qa-local', CHAT_PUBLIC_URL: `http://10.0.2.2:${HOOK_PORT}`, CHAT_STORAGE_ROOT: MEDIA_ROOT }, stdio: ['ignore', 'inherit', 'inherit'] });
+  const server = spawn('npx', ['tsx', 'src/index.ts'], { cwd: SERVER_DIR, env: { ...process.env, MONGO_URL: uri, JWT_SECRET, PORT: String(API_PORT), NODE_ENV: 'development', CONSTROAD_AUTH_URL: `http://127.0.0.1:${HOOK_PORT}/auth`, CONSTROAD_AUTH_KEY: 'qa-local', CHAT_PUBLIC_URL: `http://10.0.2.2:${HOOK_PORT}`, CHAT_STORAGE_ROOT: MEDIA_ROOT }, stdio: ['ignore', 'inherit', 'inherit'] });
   const stop = async () => {
     server.kill('SIGTERM');
     await mongoose.disconnect().catch(() => undefined);

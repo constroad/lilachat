@@ -42,6 +42,9 @@ function shortCommit(): string {
   }
 }
 
+/** The Express the dev server proxies to; another port when 4003 is taken (`LILACHAT_API_PORT=4033`). */
+const API_TARGET = `http://127.0.0.1:${process.env.LILACHAT_API_PORT || 4003}`;
+
 export default defineConfig({
   plugins: [react()],
   define: { __WEB_VERSION__: JSON.stringify(webBuild()) },
@@ -60,8 +63,8 @@ export default defineConfig({
   server: {
     port: 4004,
     proxy: {
-      '/api': 'http://127.0.0.1:4003',
-      '/socket.io': { target: 'http://127.0.0.1:4003', ws: true },
+      '/api': API_TARGET,
+      '/socket.io': { target: API_TARGET, ws: true },
     },
   },
   build: {

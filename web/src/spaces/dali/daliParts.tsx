@@ -94,10 +94,10 @@ export function Initials({ name, size = 28 }: { name: string; size?: number }) {
 /** `unread`: how many of its chats have something unread (José 25/11), drawn as a badge. */
 export type Segment<K extends string> = { key: K; label: string; count?: number; unread?: number };
 
-/** «Míos 7 · Sin asignar 3 · Todos 148» (dl-01) and the funnel's periods: one choice, the active one filled. */
+/** «Míos 7 · Sin asignar 3 · Todos 148» (dl-01) and the funnel's periods: one choice, the active one tinted (One UI `.seg`). */
 export function Segmented<K extends string>({ segments, value, onChange, testId }: { segments: Segment<K>[]; value: K; onChange: (key: K) => void; testId?: string }) {
   return (
-    <div role="tablist" data-testid={testId} className="flex rounded-xl bg-surface-variant/60 p-1">
+    <div role="tablist" data-testid={testId} className="flex gap-1 rounded-[18px] bg-surface p-1 dark:bg-surface-variant">
       {segments.map((segment) => (
         <button
           key={segment.key}
@@ -106,11 +106,11 @@ export function Segmented<K extends string>({ segments, value, onChange, testId 
           aria-selected={segment.key === value}
           data-testid={`${testId ?? 'segmento'}-${segment.key}`}
           onClick={() => onChange(segment.key)}
-          className={`h-9 min-w-0 flex-1 truncate rounded-lg px-2 text-[13px] font-semibold transition-colors ${segment.key === value ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}`}
+          className={`h-9 min-w-0 flex-auto truncate whitespace-nowrap rounded-[14px] px-2 text-[13px] font-bold transition-colors ${segment.key === value ? 'bg-primary/10 text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}
         >
           {segment.label}
-          {segment.count !== undefined ? <span className="ml-1.5 tabular-nums">{segment.count}</span> : null}
-          {segment.unread ? <span data-testid={`${testId ?? 'segmento'}-${segment.key}-sin-leer`} aria-label={`${segment.unread} con mensajes sin leer`} className="ml-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 align-middle text-[11px] font-bold text-on-primary">{segment.unread}</span> : null}
+          {segment.count !== undefined ? <span className="ml-1 tabular-nums">{segment.count}</span> : null}
+          {segment.unread ? <span data-testid={`${testId ?? 'segmento'}-${segment.key}-sin-leer`} aria-label={`${segment.unread} con mensajes sin leer`} className="ml-1 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 align-middle text-[11px] font-bold text-on-primary">{segment.unread}</span> : null}
         </button>
       ))}
     </div>

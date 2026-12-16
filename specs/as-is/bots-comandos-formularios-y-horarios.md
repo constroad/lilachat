@@ -191,6 +191,13 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
   «todos». Nombrar a un invitado en «Personas» no es posible hoy: Ajustes solo acepta miembros del espacio. Revisado
   y sin el problema: la puerta de la visita técnica, los horarios, los formularios ya abiertos y «Enviar al canal».
   Test: `botItemAccess.test.ts` («the role is the one in the space that owns it»).
+- **16/12** **El menú de un canal compartido sale igual desde cualquiera de los espacios.** El teléfono y la web piden
+  `GET /workspaces/:id/commands?chat=` con el espacio desde el que miran, y `commandGroupsOf` buscaba ahí el canal y
+  las apps: al invitado le salía vacío («no hay comandos»). Ahora busca el canal por su id y la membresía
+  (`chatSeenFrom`), comprueba que el espacio de la ruta tenga acceso (`spaceIdsWithAccess`) y usa el espacio dueño
+  para apps y permisos. Es un cambio solo del servidor: sirve a los APK ya instalados. Sin acceso, vacío.
+  - «Visita técnica» no se le ofrece a un invitado: su puerta (`visitDoorOf`) y sus pantallas solo abren en el espacio dueño.
+  - Test: `botItemAccess.test.ts` («the menu asked from the guest's own space»).
 
 ## 5. Diseños de Stitch relacionados
 

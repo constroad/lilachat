@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { availableTo, canManageMembers, cardCommandsOf, COMMAND_LIMITS, formLevelOf, isAckBody, itemSettingOf, mayUseItem, parseSlashInput, rowIsForAnyone, withoutKnownFields, shortcutValuesOf, validateCommandResponse, validateFormReply, type AppForm, type ShortcutAudience, type AppItemSetting, type BotCommand, type ItemPlace, type BotPost, type CommandGroup, type CommandNotice, type CommandOutcome, type CommandResponse, type CommandScope, type ShortcutValues, type WorkspaceRole, worksAt } from '@lilachat/shared';
+import { availableTo, canManageMembers, cardCommandsOf, COMMAND_LIMITS, formLevelOf, isAckBody, itemSettingOf, mayUseItem, parseSlashInput, rowIsForAnyone, SITE_VISIT_SHORTCUT, withoutKnownFields, shortcutValuesOf, validateCommandResponse, validateFormReply, type AppForm, type ShortcutAudience, type AppItemSetting, type BotCommand, type ItemPlace, type BotPost, type CommandGroup, type CommandNotice, type CommandOutcome, type CommandResponse, type CommandScope, type ShortcutValues, type WorkspaceRole, worksAt } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from '../chatModels.js';
 import { activeInAny, spaceIdsWithAccess } from '../sharedChannels.js';
 import { WorkspaceMemberModel } from '../workspaceModels.js';
@@ -80,10 +80,19 @@ const onSomewhere = (setting: AppItemSetting): boolean => setting.global || sett
  * plain member: being an admin of the guest space gives nothing here (José 16/12). Without a chat (the space's ⚡),
  * only that space's own membership counts.
  */
-async function activeMemberOf(chat: Pick<ChatOfCommand, '_id' | 'workspaceId' | 'channel'> | null, workspaceId: Types.ObjectId, userId: Types.ObjectId): Promise<{ role: WorkspaceRole } | null> {
+async function activeMemberOf(chat: Pick<ChatOfCommand, '_id' | 'workspaceId' | 'channel'> | null, workspaceId: Types.ObjectId, userId: Types.ObjectId): Promise<{ role: WorkspaceRole; /** Only in a space it is shared with: the owner space's own screens (a technical visit) do not open for them. */ guest?: true } | null> {
   const own = await WorkspaceMemberModel.findOne({ workspaceId, userId, status: 'active' }).select('role').lean();
   if (own) return { role: own.role };
-  return chat?.channel?.shared && (await activeInAny(await spaceIdsWithAccess(chat), userId)) ? { role: 'member' } : null;
+  return chat?.channel?.shared && (await activeInAny(await spaceIdsWithAccess(chat), userId)) ? { role: 'member', guest: true } : null;
+}
+
+type ChatOfMenu = Pick<ChatOfCommand, '_id' | 'kind' | 'members' | 'workspaceId' | 'channel'>;
+
+/** The chat of the menu, if the person is in it and it is seen from that space: its owner's, or one the channel is shared with. */
+async function chatSeenFrom(workspaceId: string, chatId: string, userId: Types.ObjectId): Promise<ChatOfMenu | null> {
+  if (!isId(chatId)) return null;
+  const chat = await ChatModel.findOne({ _id: chatId, 'members.userId': userId }).select('_id kind members.userId workspaceId channel').lean<ChatOfMenu | null>();
+  return chat && (await spaceIdsWithAccess(chat)).some((id) => String(id) === workspaceId) ? chat : null;
 }
 
 /** Said when the menu would not have offered it (agentes `COMANDOS-Y-HORARIOS.spec.md` §2.2). */
@@ -98,14 +107,15 @@ const notAllowedHere = (label: string): CommandError => fail(403, 'not_allowed_h
 export async function commandGroupsOf(workspaceId: string, userId: Types.ObjectId, place?: 'space' | { chatId: string }): Promise<CommandGroup[] | null> {
   if (!isId(workspaceId)) return null;
   const inChat = place && place !== 'space' ? place : null;
-  const validChat = inChat && isId(inChat.chatId) ? inChat.chatId : null;
-  const [installations, chat, clientChat] = await Promise.all([
-    BotInstallationModel.find({ workspaceId, revokedAt: { $exists: false } }).select('appId botUserId itemSettings itemsV2').lean(),
-    validChat ? ChatModel.findOne({ _id: validChat, workspaceId, 'members.userId': userId }).select('_id kind members.userId workspaceId channel').lean<Pick<ChatOfCommand, '_id' | 'kind' | 'members' | 'workspaceId' | 'channel'> | null>() : null,
-    validChat ? isClientChat(validChat) : false,
-  ]);
+  const chat = inChat ? await chatSeenFrom(workspaceId, inChat.chatId, userId) : null;
   if (inChat && !chat) return [];
-  const member = await activeMemberOf(chat, new Types.ObjectId(workspaceId), userId);
+  // A shared channel's apps are its owner's, also when the menu is asked from the guest's space (16/12).
+  const ownerId = chat?.workspaceId ?? new Types.ObjectId(workspaceId);
+  const [installations, member, clientChat] = await Promise.all([
+    BotInstallationModel.find({ workspaceId: ownerId, revokedAt: { $exists: false } }).select('appId botUserId itemSettings itemsV2').lean(),
+    activeMemberOf(chat, ownerId, userId),
+    chat ? isClientChat(chat._id) : false,
+  ]);
   if (!member) return null;
   const person = { userId: String(userId), spaceAdmin: canManageMembers(member.role) };
   const byApp = new Map(installations.map((one) => [String(one.appId), one]));
@@ -119,7 +129,7 @@ export async function commandGroupsOf(workspaceId: string, userId: Types.ObjectI
         return availableTo(kind, key, setting, place === 'space' ? 'space' : itemPlaceOf(chat, installation, clientChat), person);
       };
       const commands = (app.commands ?? []).filter((entry) => open('command', entry.command));
-      const shortcuts = (app.shortcuts ?? []).filter((entry) => open('shortcut', entry.key, entry.audience));
+      const shortcuts = (app.shortcuts ?? []).filter((entry) => !(member.guest && entry.key === SITE_VISIT_SHORTCUT) && open('shortcut', entry.key, entry.audience));
       return { appId: String(app._id), appName: app.name, commands, ...(app.avatarUrl ? { avatarUrl: app.avatarUrl } : {}), shortcuts };
     })
     .filter((group) => group.commands.length > 0 || group.shortcuts.length > 0);

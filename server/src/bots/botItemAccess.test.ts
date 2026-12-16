@@ -433,4 +433,60 @@ describe('a channel shared with another space: the role is the one in the space 
     await onHere({ kind: 'everyone' });
     expect(await tapped(asNikole, '/clima id:boton')).toBe(200);
   });
+
+  describe('the menu asked from the guest\'s own space (lila-2, 16/12: «no hay comandos» in a channel that has them)', () => {
+    const fromSpace = async (as: Who, space: Types.ObjectId, chatId: Types.ObjectId | string = planta) => {
+      const reply = await request(app).get(`/api/workspaces/${space}/commands?chat=${chatId}`).set(as);
+      return reply.status === 200 ? (reply.body.groups as { commands: { command: string }[]; shortcuts: { key: string }[] }[]).flatMap((group) => [...group.commands.map((entry) => `/${entry.command}`), ...group.shortcuts.map((entry) => entry.key)]) : reply.status;
+    };
+
+    it('offers what the owner space left on for everyone; what is only for admins stays out', async () => {
+      await onHere({ kind: 'everyone' });
+      expect(await fromSpace(asNikole, guestSpace)).toEqual(['/clima']);
+      await onHere({ kind: 'admins' });
+      expect(await fromSpace(asNikole, guestSpace)).toEqual([]);
+    });
+
+    it('in both spaces it is the same menu from either, with the owner space\'s role', async () => {
+      await onHere({ kind: 'admins' });
+      expect(await fromSpace(asJose, guestSpace)).toEqual(['/clima']);
+      expect(await fromSpace(asJose, spaceId)).toEqual(['/clima']);
+      expect(await fromSpace(asAna, guestSpace)).toEqual([]);
+    });
+
+    it('a plain member of the owner space who is an admin of the guest one sees and runs what a member may (the real case, 16/12)', async () => {
+      // Arrange
+      await BotAppModel.updateOne({ _id: appId }, { $set: { commands: [{ command: 'clima', description: 'Clima de hoy' }, { command: 'lila', description: 'Pregúntale a Lila' }] } });
+      const on = { global: false, direct: false, channels: [String(planta)] };
+      await enable({ 'command:lila': { ...on, who: { kind: 'everyone' } }, 'command:clima': { ...on, who: { kind: 'admins' } } });
+      const ask = (as: Who) => request(app).post(`/api/chats/${planta}/commands`).set(as).send({ app_id: appId, command: 'lila', text: 'hola' });
+      // Act, Assert: Ana is member here and admin there; José the other way round.
+      expect(await fromSpace(asAna, guestSpace)).toEqual(['/lila']);
+      expect((await ask(asAna)).status).toBe(200);
+      expect((await run(asAna, planta)).status).toBe(403);
+      expect(await fromSpace(asJose, guestSpace)).toEqual(['/clima', '/lila']);
+      expect((await run(asJose, planta)).status).toBe(200);
+    });
+
+    it('a space without access, an ended share or a person out of the channel: empty', async () => {
+      // Arrange
+      await onHere({ kind: 'everyone' });
+      const other = (await WorkspaceModel.create({ name: 'Otra', ownerId: nikole, joinCode: 'OTRA-1234' }))._id;
+      await WorkspaceMemberModel.create({ workspaceId: other, userId: nikole, phone: '911222333', role: 'owner', status: 'active' });
+      // Act, Assert
+      expect(await fromSpace(asNikole, other)).toEqual([]);
+      await ChatModel.updateOne({ _id: planta }, { $pull: { members: { userId: ana } } });
+      expect(await fromSpace(asAna, guestSpace)).toEqual([]);
+      await SharedChannelModel.deleteMany({});
+      expect(await fromSpace(asNikole, guestSpace)).toEqual([]);
+    });
+
+    it('the technical visit is not offered to a guest: its screens only open in the owner space', async () => {
+      await BotAppModel.updateOne({ _id: appId }, { $set: { shortcuts: [{ key: 'marcar_asistencia', name: 'Marcar asistencia' }, { key: 'visita_tecnica', name: 'Visita técnica' }] } });
+      const on = { global: false, direct: false, channels: [String(planta)], who: { kind: 'everyone' } };
+      await enable({ 'shortcut:marcar_asistencia': on, 'shortcut:visita_tecnica': on });
+      expect(await fromSpace(asNikole, guestSpace)).toEqual(['marcar_asistencia']);
+      expect(await fromSpace(asLuis, spaceId)).toEqual(['marcar_asistencia', 'visita_tecnica']);
+    });
+  });
 });

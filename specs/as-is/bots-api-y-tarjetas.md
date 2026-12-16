@@ -296,6 +296,9 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - **16/12** (seguridad): en un canal compartido, los permisos de una app usan el rol en el espacio dueño; un admin del
   espacio invitado es ahí un miembro común. Detalle en `bots-comandos-formularios-y-horarios.md` §4.
 
+- **16/12**: un invitado ve en un canal compartido los comandos que el espacio dueño dejó para todos, también mirando
+  desde su propio espacio (`commandGroupsOf`). Detalle en `bots-comandos-formularios-y-horarios.md` §4.
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |

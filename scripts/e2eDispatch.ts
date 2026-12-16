@@ -10,6 +10,7 @@ const B: Company = { id: 'b'.repeat(24), nombre: 'Empresa B', siglas: 'EB', colo
 const PICTURE = 'https://obrix.constroad.com/icons/icon-192.png';
 export const DISPATCH_ITEM = { key: 'cola_de_despachos', name: 'Despachos', description: 'La cola de la planta, unidad por unidad' };
 /** The only address the app and our server take for a file; the E2E turns it back to this machine. */
+/** This host exists and answers 410: on the web send it to the hook first (wrap `window.fetch`; Playwright's route drops a kept file's body). */
 export const QA_PORTAL = 'https://qa-portal.constroad.com';
 export const EVIDENCE_PATH = '/api/public/plant-dispatch-evidence/';
 const TICKET_MS = 30 * 60_000;

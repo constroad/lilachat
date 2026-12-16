@@ -66,7 +66,7 @@ describe('the page-1 address of a PDF sent to the app', () => {
     const [photo] = filesOf({ _id: id, kind: 'image', media: pdfMedia({ mime: 'image/jpeg', fileName: 'v.jpg' }) });
     const [sheet] = filesOf({ _id: id, kind: 'file', media: pdfMedia({ mime: 'application/vnd.ms-excel', fileName: 'v.xls' }) });
     // Assert
-    expect(pdf!.thumbnail_url).toMatch(/^https:\/\/lilachat\.constroad\.com\/api\/bots\/files\/[\w-]+\.[\w-]+$/);
+    expect(pdf!.thumbnail_url).toMatch(/^https:\/\/obrix\.constroad\.com\/api\/bots\/files\/[\w-]+\.[\w-]+$/);
     expect(pdf!.thumbnail_url).not.toBe(pdf!.url);
     expect(byName!.thumbnail_url).toEqual(expect.any(String));
     expect(photo).not.toHaveProperty('thumbnail_url');

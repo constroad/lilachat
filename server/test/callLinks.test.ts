@@ -57,7 +57,7 @@ describe('POST /api/chats/:id/call-link and GET /api/call-links/:token', () => {
     // Act
     const opened = await request(app).get(`/api/call-links/${token}`).set(auth(ana)).expect(200);
     // Assert
-    expect(body.url).toMatch(/^https:\/\/lilachat\.constroad\.com\/llamada\//);
+    expect(body.url).toMatch(/^https:\/\/obrix\.constroad\.com\/llamada\//);
     expect(opened.body).toMatchObject({ chatId: String(direct), video: true, name: 'José' });
   });
 

@@ -217,7 +217,7 @@ No hay un diseño Stitch del aviso del sistema: sigue a WhatsApp (§45.29).
 - Responder desde el aviso en la web: **no verificado**.
 - 15/12: confirmar que `6a87c797…` es José y, con el APK 0.1.195, leer `fcm=` en los
   acuses tardíos; en su Samsung revisar que Lilachat no esté en «Aplicaciones en suspensión
-  profunda». Reproducir en el emulador el resumen huérfano con el APK actual.
+  profunda».
 
 ## 7. Pruebas
 
@@ -241,3 +241,11 @@ valores sacados de jshell), `aviso.test.ts`, `menciones.test.ts`, `muteDuration.
 **Maestro:** ninguno.
 
 **E2E registrado:** rn-smoke del APK 0.1.189 en el emulador, 3 aperturas limpias (16/11).
+
+**E2E nativo del APK 0.1.195 (16/12, emulador Android 35, el APK de release encima del 0.1.194):** con la
+app cerrada (`am kill`) y `adb root`, el push se entrega al receptor de FCM con `am broadcast -n
+com.lilachat.app/com.google.firebase.iid.FirebaseInstanceIdReceiver -a com.google.android.c2dm.intent.RECEIVE`
+y los campos de `pushService.ts`, con chats inventados y sin `entrega` (así no sale nada a producción). Pasó:
+«leido» quita el aviso y el resumen, y no vuelven; con dos chats, al leer uno el resumen queda con el otro y
+la hora de SU mensaje; una lectura parcial conserva lo nuevo y no vuelve a contar lo leído; en Doze forzado
+dibuja y limpia. No cubre la entrega real de FCM en Doze ni el `fcm=` del acuse.

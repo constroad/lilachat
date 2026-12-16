@@ -1,5 +1,7 @@
 # As-is · Comandos «/», acciones ⚡, formularios y horarios de las apps
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 
 - **Sin señal (26/11):** la lista de acciones de cada chat (el ⚡) se guarda en el teléfono (`lilachat:space-cache:<espacio>:commands:<chat>`) y se muestra sin red; si ofrece «Visita técnica», se guarda también la plantilla de la visita (`plataforma-sin-senal.md`).
 ## 1. Qué es
@@ -52,7 +54,7 @@ Contrato: `specs/BOTS-API.spec.md` §c-bis a §c-vicies, §c-octodecies (formula
 - La app responde como a un comando, con `errors` por campo o con `nothing_to_report: true`.
 - Firma (foto + ubicación): la ubicación debe tener menos de 2 min. La foto llega estampada
   (`photoStamp.ts`, `spaceStampLogo.ts`).
-- Un cliente sin `forms: 2` o `forms: 3` recibe «Actualiza Lilachat para llenar este formulario».
+- Un cliente sin `forms: 2` o `forms: 3` recibe «Actualiza Obrix para llenar este formulario».
 - Subida al Drive de un servicio: la respuesta trae `upload` (validado por `driveUploadOf`). El archivo
   va del teléfono a Portal y la dirección no se guarda ni se loguea.
 

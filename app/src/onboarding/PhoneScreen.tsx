@@ -5,7 +5,7 @@ import { COUNTRY_PREFIX, normalizePeruPhone } from '@lilachat/shared';
 import { requestOtp } from '../api/client';
 import { useMargenes } from '../ui/useMargenes';
 import { useColores } from '../ui/tema';
-import { Logo } from '../ui/Logo';
+import { ObrixMark } from '../ui/ObrixMark';
 
 /**
  * Alta paso 1 (diseño «Registro: Teléfono»).
@@ -49,7 +49,7 @@ export function PhoneScreen({ onCodeRequested }: { onCodeRequested: (phone: stri
     <View className="flex-1 justify-between bg-background px-6 " style={{ paddingTop: margenes.cabecera + 44, paddingBottom: margenes.pie }} testID="pantalla-telefono">
       <View className="flex-1 justify-center">
         <View className="items-center">
-          <Logo tamano={72} />
+          <ObrixMark tamano={72} motion="draw" />
           <Text className="mt-6 text-3xl font-bold text-on-surface">Bienvenido a Obrix</Text>
           <Text className="mt-2 text-center text-base leading-6 text-on-surface-variant">
             Ingresa tu número para comenzar a chatear con tus amigos.

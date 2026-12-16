@@ -1,5 +1,7 @@
 # As-is · Plataforma · Espacios de trabajo y canales
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 ## 1. Qué es
 
 El «modo empresa» de Lilachat, como Slack: espacios con miembros, roles, código de
@@ -91,7 +93,7 @@ Carpeta `app/src/spaces/`:
   «Elegir espacio: arriba a la izquierda»):
   - Cabecera (`ui/ChatsHeader.tsx`, `ui/BottomNav.tsx › AppHeader`): arriba a la izquierda
     el selector (`SpaceSwitcherButton`): logo del espacio de 34 dp con el de Lilachat en
-    su esquina, nombre (18 dp, 800) y ▾; en Personal, logo y «Lilachat» (nunca
+    su esquina, nombre (18 dp, 800) y ▾; en Personal, logo y «Obrix» (nunca
     «Personal»). Conserva el número de otros espacios; el subtítulo de miembros se fue.
     A la derecha el ⚡ (`SpaceQuickActions`, ícono liso sin fondo ni relleno), el ⋮ de
     Deudas en Personal, y el avatar (abre Ajustes).

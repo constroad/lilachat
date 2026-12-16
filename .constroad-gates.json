@@ -86,7 +86,11 @@
       "web/src/ui/Logo.tsx": "specs/as-is/plataforma-marca.md",
       "scripts/iconos-de-la-app.mts": "specs/as-is/plataforma-marca.md",
       "app/assets/": "specs/as-is/plataforma-marca.md",
-      "web/public/icons/": "specs/as-is/plataforma-marca.md"
+      "web/public/icons/": "specs/as-is/plataforma-marca.md",
+      "shared/src/markMotion.ts": "specs/as-is/plataforma-marca.md",
+      "app/src/ui/ObrixMark.tsx": "specs/as-is/plataforma-marca.md",
+      "web/src/ui/ObrixMark.tsx": "specs/as-is/plataforma-marca.md",
+      "web/src/ui/BootSplash.tsx": "specs/as-is/plataforma-marca.md"
     }
   }
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Smartphone } from 'lucide-react-native';
 import { requestEmailSignIn } from '../api/client';
-import { Logo } from '../ui/Logo';
+import { ObrixMark } from '../ui/ObrixMark';
 import { useColores } from '../ui/tema';
 import { useMargenes } from '../ui/useMargenes';
 import { LegalLinks } from './LegalLinks';
@@ -36,7 +36,7 @@ export function WorkspaceEntryScreen(props: { onCodeRequested: (email: string) =
   return (
     <ScrollView testID="pantalla-entrar" className="flex-1 bg-background" keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: margins.cabecera + 40, paddingBottom: margins.pie + 16, paddingHorizontal: 24 }}>
       <View className="flex-row items-center justify-center gap-2">
-        <Logo tamano={40} />
+        <ObrixMark tamano={40} motion="draw" />
         <Text className="text-[22px] font-bold text-on-surface">Obrix</Text>
       </View>
       <Text className="mt-10 text-[26px] font-bold leading-[32px] text-on-surface">Entra a tu espacio de trabajo</Text>

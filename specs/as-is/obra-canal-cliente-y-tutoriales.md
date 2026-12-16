@@ -1,5 +1,7 @@
 # As-is · Canal del cliente (servicios, cuenta, cobranza, valorización) y tutoriales
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 > Fecha de corte: **20/11/2026**. Fuentes: código de `main`, `git log` desde el 21/10,
 > `specs/ARCHITECTURE.spec.md` (§155, §157, §160, §169–§181, «La plata… vive en Cuenta»,
 > «Un servicio ocupa todo», 06/11), `specs/TUTORIALES-CANAL-CLIENTE.spec.md` y

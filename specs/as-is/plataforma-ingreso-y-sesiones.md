@@ -1,5 +1,7 @@
 # As-is · Plataforma · Ingreso, sesiones y dispositivos vinculados
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 ## 1. Qué es
 
 Cómo entra una persona a Lilachat y cómo se mantiene la sesión.
@@ -145,7 +147,7 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
 - **19/10** · Web W0–W5: sesión web en cookie `HttpOnly`, QR para vincular la web
   y dispositivos vinculados en la app (0.1.100). Motivo: la web guardaba el secreto
   en `localStorage` (riesgo de XSS).
-- **21/10** · Quien invitó recibe «X se unió a Lilachat» en su 1:1.
+- **21/10** · Quien invitó recibe «X se unió a Obrix» en su 1:1.
 - **22/10** · El código de respaldo por correo va solo al correo verificado.
   Motivo: quien invitaba con su correo podía entrar como ese número.
 - **22/10** · «Completa tu perfil» antes de entrar (0.1.133). El correo pasa a

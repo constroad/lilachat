@@ -1,5 +1,7 @@
 # As-is · Llamadas (1:1, grupales, video, enlaces e historial)
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 > Fecha de corte: **19/11/2026**. Fuentes: código de `main`, `git log` desde el 06/10,
 > `specs/ARCHITECTURE.spec.md` (§62, §95, §106, §109, §148, §153, §154, §159),
 > `specs/AS-IS-0.1.170.spec.md` (13/11 noche, APK 0.1.183) y `design/stitch/INVENTARIO.md`.
@@ -88,7 +90,7 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
 - Girar cámara frontal / trasera (`cameraSwitch.ts`); la vista propia sin espejo con la trasera.
 - Apagar mi cámara no oculta la del otro (`cameraOn` aparte, 13/11).
 - Guiños y stickers dentro de la llamada (`call.reaction` con `key`). Sin ack en 4 s:
-  «{nombre} no lo recibió. Puede que tenga que actualizar Lilachat.».
+  «{nombre} no lo recibió. Puede que tenga que actualizar Obrix.».
 - Cancelación de ruido encendida por defecto, recordada por persona
   (`shared/src/callAudio.ts`). APK: claves `goog*`; web: las estándar.
 - **Compartir pantalla:** web en videollamadas con cámara (`getDisplayMedia`); APK desde

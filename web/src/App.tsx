@@ -11,6 +11,7 @@ import { useProfileGate } from './profile/useProfileGate';
 import { registrarServiceWorker } from './pwa/serviceWorker';
 import { markWorkerWaiting } from './ui/webUpdate';
 import { Shell } from './Shell';
+import { BootSplash } from './ui/BootSplash';
 import { MiniVideoPlayer } from './media/MiniVideoPlayer';
 import { useSesion } from './sesion/useSesion';
 import { MuteDialogHost } from './chat/MuteDialog';
@@ -44,8 +45,8 @@ export function App() {
   const legalPage = legalPageHere();
   if (legalPage) return <LegalPage page={legalPage} />;
   if (!sesion.credential) return <AccessScreens onReady={sesion.entrar} emailLink={emailLink} emailHint={emailHint} />;
-  // Waiting for the profile answer: nothing, rather than the chats for an instant and then the form.
-  if (profileGate.checking) return null;
+  // Waiting for the profile answer: the mark drawing itself, rather than the chats for an instant and then the form.
+  if (profileGate.checking) return <BootSplash />;
   if (profileGate.incomplete) {
     if (profileGateScreen(profileGate.incomplete) === 'create') {
       const { credential } = sesion;

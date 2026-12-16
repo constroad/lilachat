@@ -1,5 +1,7 @@
 # As-is · Plataforma · Superadmin, operadores e incógnito
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 ## 1. Qué es
 
 Lo que solo ve el creador de Lilachat (superadmin) y lo que puede hacer un operador.
@@ -61,7 +63,7 @@ Fuentes: código, `git log`, `specs/INGRESO-POR-ESPACIO.spec.md` §10,
 ### Web/PWA
 
 - `web/src/spaces/SuperadminSettings.tsx`: sección «Superadmin» al pie de Ajustes con
-  «Usuarios de Lilachat» (enlace a `/admin`) y «Ver incógnitos».
+  «Usuarios de Obrix» (enlace a `/admin`) y «Ver incógnitos».
 - `/admin` (`web/src/App.tsx:58`) abre `web/src/admin/AdminUsersScreen.tsx`.
   - Segmentado «Por espacio · Todas las personas» (`AdminSpacesView.tsx`, 14/11).
   - Cuatro cifras: Personas, Nuevas esta semana, Activas hoy, Perfil completo.
@@ -98,7 +100,7 @@ Fuentes: código, `git log`, `specs/INGRESO-POR-ESPACIO.spec.md` §10,
 ## 4. Historia reciente
 
 - **22/10** · Panel del superadmin: quién está en Lilachat y desde cuándo, sin leer
-  chats. «Usuarios de Lilachat» en Ajustes de la web.
+  chats. «Usuarios de Obrix» en Ajustes de la web.
 - **12/11** · Solo el creador ve el panel; el operador ya no. Miembro oculto para el
   soporte de José en Globofast (temporal).
 - **13/11** · Incógnito solo lee y no se ve ni a sí mismo. «Ver incógnitos» pasa del

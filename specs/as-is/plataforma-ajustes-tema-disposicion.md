@@ -1,5 +1,7 @@
 # As-is · Plataforma · Ajustes, tema, disposición e instalación de la web
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 ## 1. Qué es
 
 La carcasa de la app: la pantalla de Ajustes, el tema claro u oscuro, el tamaño de
@@ -93,7 +95,7 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   sube sobre la barra.
 - **Cabecera de la lista en el teléfono** (15/12, `chat/phoneList/`): la marca y un
   «Chats» de 32 px con «N sin leer» se desplazan con la lista; al salir aparece una barra
-  compacta con «Chats». Personal: logo de Lilachat + «Lilachat» + flecha (abre el
+  compacta con «Chats». Personal: logo de Lilachat + «Obrix» + flecha (abre el
   selector de espacios; nunca «Personal»); a la derecha el ⋮ de siempre (`ChatListMenu.tsx`)
   y el avatar. Un espacio: ver `plataforma-espacios-y-canales.md`. Sin el botón de tema
   (está en Ajustes › Apariencia) ni el lápiz (pasó a la barra).

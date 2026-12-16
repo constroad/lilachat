@@ -1,5 +1,7 @@
 # As-is · Chat: stickers, emojis, guiños, zumbido y GIF
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 ## 1. Qué es
 
 Lo expresivo del chat. Un panel con cuatro pestañas (`shared/src/panelTab.ts`): Emojis, Stickers, GIF y Guiños.

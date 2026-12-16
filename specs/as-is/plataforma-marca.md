@@ -30,6 +30,21 @@ El nombre visible y el logo de la app de chat de ConstRoad. Desde el **15/12/202
     `apple-touch-icon.png` (a sangre) y la tarjeta al compartir `og-1200x630.png`.
 - El ícono y el nombre del APK son **nativos**: una OTA no los cambia, hace falta un APK nuevo.
 
+### Logo animado (José 15/12/2026, como el de Kasalia)
+
+- **Un solo guion** en `shared/src/markMotion.ts`: cada bloque blanco se traza (contorno metido medio
+  trazo hacia adentro, así el dibujo terminado es el logo quieto), se rellena, y el acento aparece al
+  final creciendo de 0,9 a 1. Todo termina en ~1,1 s. Después, si se pide, **3 pulsos** de opacidad y
+  se queda quieto: nunca una animación sin fin (Maestro no asienta). Con «reducir movimiento», el logo
+  completo desde el primer cuadro.
+- **Web** (`web/src/ui/ObrixMark.tsx` + keyframes `obrix-*` en `index.css`): se dibuja en el ingreso
+  por correo y en «Vincular» (`EmailSignIn.tsx`, `PantallaDeVincular.tsx`) y en la espera del perfil
+  (`BootSplash.tsx`, `pantalla-cargando`, con pulso). `<Logo>` es el `ObrixMark` quieto.
+- **APK** (`app/src/ui/ObrixMark.tsx`, Reanimated + react-native-svg; `strokeDashoffset` con
+  `withTiming`): se dibuja en el ingreso (`PhoneScreen`, `WorkspaceEntryScreen`). En el arranque
+  (`pantalla-cargando` de `App.tsx`) empieza **redondo, como el ícono del splash nativo** de Android
+  (160 dp, `SPLASH_MARK_DP`), se vuelve baldosa en 420 ms y pulsa 3 veces.
+
 ### Nombre visible
 
 - «Obrix» en todo lo que lee una persona: `app.json › name` (el nombre bajo el ícono) y los textos de
@@ -64,4 +79,6 @@ Si cambia, se cortan las apps instaladas y las sesiones:
 ## 4. Pruebas
 
 **Unit:** los tests de textos de shared, server, app y web esperan «Obrix»; `shared/src/marca.test.ts` (geometría del prototipo, colores de tokens, zona
-segura del adaptativo, variante a sangre y monocroma).
+segura del adaptativo, variante a sangre y monocroma); `shared/src/markMotion.test.ts` (orden, fin,
+reducir movimiento, morph del splash); `web/src/ui/ObrixMark.test.tsx` (quieto, dibujado, sin
+movimiento, pulso finito).

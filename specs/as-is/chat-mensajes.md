@@ -1,5 +1,7 @@
 # As-is · Chat: mensajes y pantalla del chat
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 ## 1. Qué es
 
 La conversación de Lilachat: escribir, leer y actuar sobre cada mensaje.

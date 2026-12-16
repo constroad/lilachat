@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Lock, RotateCw } from 'lucide-react';
 import { urlDeVinculacion } from '@lilachat/shared';
 import type { Credential } from '../api';
-import { Logo } from '../ui/Logo';
+import { ObrixMark } from '../ui/ObrixMark';
 import { caminoDelQr } from './caminoDelQr';
 import { useVinculacionPorQr, type EstadoDelQr } from './useVinculacionPorQr';
 
@@ -28,7 +28,7 @@ export function PantallaDeVincular({ onReady, onUsarTelefono }: { onReady: (cred
       <div className="w-full max-w-[960px] overflow-hidden rounded-2xl border border-outline/15 bg-surface md:grid md:grid-cols-[3fr_2fr]">
         <section className="flex flex-col p-8 md:p-12">
           <div className="flex items-center gap-3">
-            <Logo size={40} />
+            <ObrixMark size={40} draw />
             <span className="text-lg font-bold">Obrix</span>
           </div>
           <h1 className="mt-8 text-2xl font-bold tracking-tight md:text-[28px]">Usa Obrix en tu computadora</h1>

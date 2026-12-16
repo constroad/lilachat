@@ -3,7 +3,7 @@ import { CompleteProfileScreen } from './src/onboarding/CompleteProfileScreen';
 import { useProfileGate } from './src/onboarding/useProfileGate';
 import './src/crypto/polyfill';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -63,7 +63,8 @@ import type { ChatMessage } from './src/chat/useChat';
 import { decidirServicio } from './src/chat/servicioDeConexion';
 import { agendaPorTelefono, olvidarAgenda, precargarAgenda } from './src/contacts/agendaEnMemoria';
 import { nombreDeContacto, profileGateScreen } from '@lilachat/shared';
-import { ProveedorTema, useColores, useTema } from './src/ui/tema';
+import { ProveedorTema, useTema } from './src/ui/tema';
+import { ObrixMark, SPLASH_MARK_DP } from './src/ui/ObrixMark';
 import {
   guardarSegundoPlano,
   leerSegundoPlano,
@@ -174,7 +175,6 @@ export default function App() {
 
 function Contenido() {
   const { oscuro } = useTema();
-  const colores = useColores();
   const [boot, setBoot] = useState<Boot>({ phase: 'loading' });
   const bootRef = useRef(boot);
   bootRef.current = boot;
@@ -446,7 +446,8 @@ function Contenido() {
       {/* Also while the profile answer is pending: not the chats for an instant and then the form (22/10). */}
       {boot.phase === 'loading' || (boot.phase === 'home' && profileGate.checking) ? (
         <View className="flex-1 items-center justify-center" testID="pantalla-cargando">
-          <ActivityIndicator color={colores.primary} size="large" />
+          {/* Android's splash shows the round icon; this one starts round and becomes the tile (José 15/12). */}
+          <ObrixMark tamano={SPLASH_MARK_DP} motion="fromSplash" pulse />
         </View>
       ) : boot.phase === 'email' ? (
         // En tablet, la entrada centrada con ancho de formulario (FL10).

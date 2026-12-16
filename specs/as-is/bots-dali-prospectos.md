@@ -1,5 +1,7 @@
 # As-is · Dali: el espacio de prospectos (bandeja de ventas)
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 ## 1. Qué es
 
 Dali es la app de agentes que atiende por WhatsApp a quien escribe desde un anuncio.
@@ -183,7 +185,7 @@ remitentes posibles, así que cada mensaje trae el suyo.
   embudo, el panel o la revisión. Las etapas del paso a paso son las reales (Stitch inventó «NUEVO · CALIF.»).
 - Web (26/11): la lista y la ficha son `ResizableAside`: se ensanchan arrastrando el borde y se pliegan a
   un riel; ancho y plegado quedan por navegador. Arreglado el 26/11: soltar el borde justo después de
-  moverlo tumbaba la web entera («Algo falló al mostrar Lilachat»), porque el ancho se leía de un arrastre
+  moverlo tumbaba la web entera («Algo falló al mostrar Obrix»), porque el ancho se leía de un arrastre
   ya terminado; ahora se calcula en el movimiento (`ResizableAside.test.tsx`).
 - Orden dentro de cada sección de la Bandeja (José 26/11, «todo muy desordenado»; eligió la opción): primero los
   que tienen mensajes sin leer, después los vencidos (algo atrasado según `overdueOf` o la próxima acción ya

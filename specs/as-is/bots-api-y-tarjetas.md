@@ -1,5 +1,7 @@
 # As-is · API de bots, instalación y tarjetas de las apps
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 ## 1. Qué es
 
 Es la puerta por donde las apps de agentes (Lila, Dali, Portal, Inframaq, Pulso…) entran a Lilachat.

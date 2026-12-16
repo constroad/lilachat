@@ -1,5 +1,7 @@
 # As-is · Plataforma · Versiones, OTA, actualización y respaldos
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+
 ## 1. Qué es
 
 Cómo llega código nuevo a cada equipo y cómo se protegen los datos:
@@ -70,7 +72,7 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
     `NavegacionDeSesion`. Con una OTA ya bajada dice «Hay una actualización · Reiniciar»
     (`restartDecision`: no durante una llamada; con mensajes o fotos sin enviar avisa y
     espera). Con un APK nuevo y la banda de la lista tapada (chat o canal abierto, otra
-    pestaña) dice «Lilachat X · Actualizar» y lleva a la banda. Sin revisiones propias: lee
+    pestaña) dice «Obrix X · Actualizar» y lleva a la banda. Sin revisiones propias: lee
     `useUpdates()` y el aviso que publica `useActualizacionesDeLaApp`.
   - `runningCode.ts`: Diagnóstico dice «Incluido en el APK» o «Actualización <id>».
   - `updatesLogFile.ts`: vacía el log de expo-updates al arrancar (se comía la memoria).

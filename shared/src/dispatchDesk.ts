@@ -29,9 +29,11 @@ export type DeskState = {
   uploads: PendingUpload[];
 };
 
-export type UploadAsked = { kind: DispatchFile['kind']; thermometer: boolean; preview: string; /** Straight to Portal with its permission. */ send(upload: DriveUpload, clientUploadId: string, onProgress: (ratio: number) => void): Promise<{ ok: boolean; message?: string }> };
+export type UploadAsked = { kind: DispatchFile['kind']; thermometer: boolean; preview: string; /** Straight to Portal with its permission. */ send(upload: DriveUpload, clientUploadId: string, onProgress: (ratio: number) => void): Promise<{ ok: boolean; message?: string }>; /** On the device until it lands or is discarded: closing the screen or the app loses no photo. */ keep?(id: string, dispatchId: string): Promise<void>; forget?(id: string): Promise<void> };
+export type KeptUpload = { id: string; dispatchId: string; asked: UploadAsked };
 
 const NO_ACCESS = new Set(['dispatch_access_required', 'not_found']);
+const KEEP_WAIT_MS = 2_000;
 const UPLOAD_FAILED = 'No se pudo subir. Toca para intentarlo de nuevo.';
 
 export class DispatchDesk {
@@ -178,9 +180,24 @@ export class DispatchDesk {
     const dispatchId = this.state.unitId;
     if (!dispatchId) return false;
     const id = this.port.newId();
+    this.draw({ id, dispatchId, asked });
+    // Not kept (a full disk, a browser's base that never answers) is no reason not to send it.
+    await Promise.race([asked.keep?.(id, dispatchId).catch(() => undefined), this.port.wait(KEEP_WAIT_MS)]);
+    return this.sendUpload(id);
+  }
+  private draw({ id, dispatchId, asked }: KeptUpload): void {
     this.asked.set(id, asked);
     this.set({ uploads: [...this.state.uploads, { id, dispatchId, kind: asked.kind, thermometer: asked.thermometer, preview: asked.preview, ratio: 0 }] });
-    return this.sendUpload(id);
+  }
+  /** What another day, or a closed app, left without sending: one by one, each with its same key. */
+  async resume(kept: readonly KeptUpload[]): Promise<void> {
+    const waiting = kept.filter((one) => !this.asked.has(one.id));
+    waiting.forEach((one) => this.draw(one));
+    for (const one of waiting) await this.sendUpload(one.id);
+  }
+  /** Every one that failed, again. */
+  async retryUploads(): Promise<void> {
+    for (const one of this.state.uploads.filter((upload) => upload.failed)) await this.retryUpload(one.id);
   }
   private change(id: string, change: Partial<PendingUpload>): void {
     this.set({ uploads: this.state.uploads.map((one) => (one.id === id ? { ...one, ...change } : one)) });
@@ -191,6 +208,7 @@ export class DispatchDesk {
     return this.sendUpload(id);
   }
   discardUpload(id: string): void {
+    void this.asked.get(id)?.forget?.(id).catch(() => undefined);
     this.asked.delete(id);
     this.set({ uploads: this.state.uploads.filter((one) => one.id !== id) });
   }

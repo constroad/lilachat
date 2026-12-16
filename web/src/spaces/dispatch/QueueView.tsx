@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, Check, Factory, Play, Truck } from 'lucide-react';
-import { companyChips, currentStep, limaTime, loadOf, orderProgress, queueCounts, queueDays, queueRows, showsCompany, type DispatchDesk, type DeskState, type PlantDispatch, type PlantQueue, type QueueCompany, type QueueSegment } from '@lilachat/shared';
+import { companyChips, leftToSendLine, currentStep, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DispatchDesk, type DeskState, type PlantDispatch, type PlantQueue, type QueueCompany, type QueueSegment } from '@lilachat/shared';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { ListSkeleton } from '../../ui/ListCard';
 import { Overlay } from '../../ui/Overlay';
@@ -110,16 +110,13 @@ export function QueueView({ desk, state }: { desk: DispatchDesk; state: DeskStat
     return <button type="button" data-testid="despachos-reintentar" onClick={() => void desk.load()} className="w-full rounded-[26px] bg-error/10 px-4 py-4 text-left text-sm text-error">{state.failed} Toca para reintentar.</button>;
   }
   const now = Date.now();
-  const several = showsCompany(queue);
-  const counts = queueCounts(queue, companyId);
-  const rows = queueRows(queue, segment, companyId);
-  const going = rows.filter((row) => row.state === 'progress');
-  const rest = rows.filter((row) => row.state !== 'progress');
+  const left = leftToSendLine(state.uploads);
+  const { several, counts, going, rest, emptyLine, dayLabel } = queueScreenOf(queue, { segment, companyId, day: state.day, now, daysOffered: DAYS_OFFERED });
   const markOf = (dispatch: PlantDispatch) => (several ? <CompanyMark company={dispatch.company} /> : null);
-  const dayLabel = queueDays(now, DAYS_OFFERED).find((one) => one.day === state.day)?.label ?? state.day.split('-').reverse().slice(0, 2).join('/');
   return (
     <div className="space-y-3 pb-6">
       <Strip queue={queue} dayLabel={dayLabel} onDay={() => setDays(true)} />
+      {left ? <button type="button" data-testid="fotos-por-subir" onClick={() => void desk.retryUploads()} className="flex min-h-[56px] w-full items-center justify-between rounded-[26px] bg-error/10 px-[18px] text-[15px] font-bold text-error">{left}<span className="underline">Reintentar</span></button> : null}
       {queue.companies.length ? <div className={CARD}>{queue.companies.map((company) => <Production key={company.id} company={company} named={several} />)}</div> : null}
       <Progress queue={queue} companyId={companyId} />
       <SegmentedTabs active={segment} onChange={setSegment} segments={[{ key: 'queue', label: 'En cola', count: counts.waiting, testId: 'ver-en-cola' }, { key: 'dispatched', label: 'Despachados', count: counts.dispatched, testId: 'ver-despachados' }]} />
@@ -132,7 +129,7 @@ export function QueueView({ desk, state }: { desk: DispatchDesk; state: DeskStat
       ) : null}
       {going.map((dispatch) => <InProgress key={dispatch.id} dispatch={dispatch} company={markOf(dispatch)} onOpen={() => void desk.open(dispatch.id)} />)}
       {rest.length ? <div className={CARD}>{rest.map((dispatch) => <Row key={dispatch.id} dispatch={dispatch} company={markOf(dispatch)} onOpen={() => void desk.open(dispatch.id)} />)}</div> : null}
-      {rows.length ? null : <p data-testid="despachos-vacio" className="px-4 py-8 text-center text-sm text-on-surface-variant">{segment === 'queue' ? 'No queda nada en cola.' : 'Todavía no sale ninguna unidad.'}</p>}
+      {emptyLine ? <p data-testid="despachos-vacio" className="px-4 py-8 text-center text-sm text-on-surface-variant">{emptyLine}</p> : null}
       {days ? <Days desk={desk} now={now} onClose={() => setDays(false)} /> : null}
     </div>
   );

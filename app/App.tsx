@@ -72,6 +72,7 @@ import {
   SEGUNDO_PLANO_POR_DEFECTO,
 } from './src/settings/preferencias';
 import { detenerServicio, iniciarServicio } from './modules/servicio-socket/src';
+import { forgetEvidence } from './src/spaces/dispatch/uploadShelf';
 import type { ChatSummary } from './src/api/client';
 import { ANCHO_MAXIMO_DE_FORMULARIO } from './src/ui/disposicion';
 
@@ -88,6 +89,7 @@ async function forgetRevokedSession(): Promise<void> {
     forgetAllSpaces(),
     Promise.resolve(forgetClientsOfChats()),
     forgetFieldQueue(),
+    forgetEvidence(),
     forgetMySpaces(),
     Promise.resolve(forgetPendingInChats()),
     Promise.resolve(forgetDebts()),

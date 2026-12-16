@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dispatchOptionsOf, plantDispatchOf, plantQueueOf, type PlantQueue } from './plantDispatch.js';
 import { companyA, companyB, rawDispatch, rawQueue } from './plantDispatch.fixture.js';
-import { letterOn, companyChips, orderProgress, queueCounts, queueRows, showsCompany, unitMarks, withDispatch } from './plantQueueView.js';
+import { letterOn, companyChips, orderProgress, queueCounts, queueRows, queueScreenOf, showsCompany, unitMarks, withDispatch } from './plantQueueView.js';
 
 const queue = (over: Record<string, unknown> = {}): PlantQueue => plantQueueOf(rawQueue(over))!;
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
@@ -80,5 +80,16 @@ describe('the day\'s queue', () => {
     expect(after.orders[0]!.dispatchedM3).toBe(75);
     expect(withDispatch(after, out).orders[0]!.dispatchedM3).toBe(75);
     expect(queueCounts(after).dispatched).toBe(3);
+  });
+});
+
+describe('the day\'s list', () => {
+  const asked = { companyId: null, day: '2026-12-16', now: Date.parse('2026-12-16T15:00:00Z'), daysOffered: 7 };
+  it('what is being loaded goes apart and first; an empty side says which one it is', () => {
+    const screen = queueScreenOf(queue(), { ...asked, segment: 'queue' });
+    expect([ids(screen.going), screen.several, screen.emptyLine, screen.dayLabel]).toEqual([['d1'], true, null, 'Hoy']);
+    expect(screen.rest.every((row) => row.state !== 'progress')).toBe(true);
+    const none = queueScreenOf(queue({ despachos: [] }), { ...asked, segment: 'dispatched', day: '2026-11-03' });
+    expect([none.emptyLine, none.dayLabel]).toEqual(['Todavía no sale ninguna unidad.', '03/11']);
   });
 });

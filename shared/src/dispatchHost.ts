@@ -1,4 +1,4 @@
-import type { DispatchDesk } from './dispatchDesk.js';
+import type { DispatchDesk, KeptUpload } from './dispatchDesk.js';
 import { DISPATCH_SHORTCUT } from './plantDispatch.js';
 
 /**
@@ -20,10 +20,10 @@ export const watchOpenDispatches = (listener: () => void): (() => void) => (list
 export const closeDispatches = (): void => change(null);
 
 /** For a ⚡: whether this row is «Despachos», which then opens here and never as the app's shortcut. */
-export function opensDispatches(row: { kind: string; key: string }, place: DispatchPlace | null, deskFor: (place: DispatchPlace) => DispatchDesk): boolean {
+export function opensDispatches(row: { kind: string; key: string }, place: DispatchPlace | null, deskFor: (place: DispatchPlace) => DispatchDesk, keptUploads: (place: DispatchPlace) => Promise<KeptUpload[]>): boolean {
   if (!place || row.kind !== 'shortcut' || row.key !== DISPATCH_SHORTCUT) return false;
   const desk = deskFor(place);
-  void desk.load();
+  void desk.load().then(() => keptUploads(place)).then((kept) => desk.resume(kept)).catch(() => undefined);
   change({ place, desk });
   return true;
 }

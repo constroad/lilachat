@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 import { Zap } from 'lucide-react-native';
 import { commandToWrite, isSiteVisitShortcut, opensDispatches } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
-import { openDesk } from '../../spaces/dispatch/dispatchApi';
+import { keptUploads, openDesk } from '../../spaces/dispatch/dispatchApi';
 import { QuickActionsSheet } from './QuickActionsSheet';
 import type { ChatCommands } from './useChatCommands';
 
@@ -37,7 +37,7 @@ export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand
         onRetry={() => undefined}
         onPick={(row) => {
           setOpen(false);
-          if (opensDispatches(row, spaceId ? { jwt, spaceId, chatId } : null, openDesk)) return;
+          if (opensDispatches(row, spaceId ? { jwt, spaceId, chatId } : null, openDesk, keptUploads)) return;
           const line = commandToWrite(row);
           if (props.onStartVisit && isSiteVisitShortcut(row)) props.onStartVisit();
           else if (line) props.onWriteCommand(line);

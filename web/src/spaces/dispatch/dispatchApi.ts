@@ -1,6 +1,8 @@
-import { DispatchDesk, dispatchToolsPath, driveFileRefusal, limaDay, ownRefusalOf, type DispatchPlace, type DispatchPort, type DriveUpload, type UploadAsked } from '@lilachat/shared';
+import { DispatchDesk, dispatchToolsPath, driveFileRefusal, limaDay, ownRefusalOf, type DispatchPlace, type DispatchPort, type DriveUpload, type KeptUpload, type UploadAsked } from '@lilachat/shared';
 import { api } from '../../api';
+import { stampOfFile, withStamp } from '../../chat/camera/shotStamp';
 import { prepared, sendFor } from '../clients/useDriveUpload';
+import { shelfHere } from './uploadShelf';
 
 /** Our server's answer, also a refusal of its own (`status` 403 or 404 bring their code); null when nothing came back. */
 const portOf = ({ jwt, spaceId, chatId }: DispatchPlace): DispatchPort => ({
@@ -20,10 +22,13 @@ const accepted = (status?: number) => status !== undefined && status >= HTTP_OK_
 
 /** A file of the phone on its way to Portal, small and with its stamp when the camera put one. */
 export function uploadOf(place: DispatchPlace, file: File, thermometer: boolean): UploadAsked {
+  const shelf = shelfHere();
   return {
     kind: file.type.startsWith('video/') ? 'video' : 'photo',
     thermometer,
     preview: URL.createObjectURL(file),
+    keep: (id, dispatchId) => shelf.keep({ id, spaceId: place.spaceId, dispatchId, thermometer, keptAt: Date.now(), source: { file, stamp: stampOfFile(file) } }),
+    forget: (id) => shelf.drop(id),
     async send(upload: DriveUpload, clientUploadId: string) {
       const { source, facts } = await prepared(file);
       const refusal = driveFileRefusal(upload, facts);
@@ -33,3 +38,9 @@ export function uploadOf(place: DispatchPlace, file: File, thermometer: boolean)
     },
   };
 }
+
+/** What an earlier visit to this screen left without sending, each shot with its stamp again. */
+export const keptUploads = async (place: DispatchPlace): Promise<KeptUpload[]> =>
+  (await shelfHere().waiting(place.spaceId)).map(({ id, dispatchId, thermometer, source }) => ({
+    id, dispatchId, asked: uploadOf(place, source.stamp ? withStamp(source.file, source.stamp) : source.file, thermometer),
+  }));

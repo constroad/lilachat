@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { ArrowRight, Check, Factory, Play, Truck } from 'lucide-react-native';
-import { companyChips, currentStep, limaDay, limaTime, loadOf, orderProgress, queueCounts, queueDays, queueRows, showsCompany, type DeskState, type DispatchDesk, type PlantDispatch, type PlantQueue, type QueueCompany, type QueueSegment } from '@lilachat/shared';
+import { companyChips, currentStep, leftToSendLine, limaDay, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DeskState, type DispatchDesk, type PlantDispatch, type PlantQueue, type QueueCompany, type QueueSegment } from '@lilachat/shared';
 import { Segmentado } from '../../ui/Segmentado';
 import { Sheet } from '../../ui/Sheet';
 import { SheetTitle } from '../../ui/SheetMenu';
@@ -122,16 +122,13 @@ export function QueueView({ desk, state, bottom }: { desk: DispatchDesk; state: 
     return <Pressable testID="despachos-reintentar" onPress={() => void desk.load()} className="mx-4 min-h-[56px] justify-center rounded-[26px] bg-error/10 px-4 py-4"><Text className="text-[14px] text-error">{state.failed} Toca para reintentar.</Text></Pressable>;
   }
   const now = Date.now();
-  const several = showsCompany(queue);
-  const counts = queueCounts(queue, companyId);
-  const rows = queueRows(queue, segment, companyId);
-  const going = rows.filter((row) => row.state === 'progress');
-  const rest = rows.filter((row) => row.state !== 'progress');
+  const left = leftToSendLine(state.uploads);
+  const { several, counts, going, rest, emptyLine, dayLabel } = queueScreenOf(queue, { segment, companyId, day: state.day, now, daysOffered: DAYS_OFFERED });
   const markOf = (dispatch: PlantDispatch) => (several ? <CompanyMark company={dispatch.company} /> : null);
-  const dayLabel = queueDays(now, DAYS_OFFERED).find((one) => one.day === state.day)?.label ?? state.day.split('-').reverse().slice(0, 2).join('/');
   return (
     <ScrollView testID="cola-de-despachos" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24, gap: 12 }}>
       <Strip queue={queue} dayLabel={dayLabel} onDay={() => setDays(true)} />
+      {left ? <Pressable testID="fotos-por-subir" onPress={() => void desk.retryUploads()} className="min-h-[56px] flex-row items-center justify-between rounded-[26px] bg-error/10 px-[18px]"><Text className="text-[15px] font-bold text-error">{left}</Text><Text className="text-[15px] font-bold text-error underline">Reintentar</Text></Pressable> : null}
       {queue.companies.length ? <View className={CARD}>{queue.companies.map((company, index) => <Production key={company.id} company={company} named={several} first={index === 0} />)}</View> : null}
       <Progress queue={queue} companyId={companyId} />
       <Segmentado valor={segment} onCambiar={setSegment} opciones={[{ key: 'queue', etiqueta: 'En cola', cuenta: counts.waiting, testID: 'ver-en-cola' }, { key: 'dispatched', etiqueta: 'Despachados', cuenta: counts.dispatched, testID: 'ver-despachados' }]} />
@@ -142,7 +139,7 @@ export function QueueView({ desk, state, bottom }: { desk: DispatchDesk; state: 
       ) : null}
       {going.map((dispatch) => <InProgress key={dispatch.id} dispatch={dispatch} company={markOf(dispatch)} onOpen={() => void desk.open(dispatch.id)} />)}
       {rest.length ? <View className={CARD}>{rest.map((dispatch, index) => <Row key={dispatch.id} dispatch={dispatch} company={markOf(dispatch)} first={index === 0} onOpen={() => void desk.open(dispatch.id)} />)}</View> : null}
-      {rows.length ? null : <Text testID="despachos-vacio" className={`py-8 text-center text-[14px] ${MUTED}`}>{segment === 'queue' ? 'No queda nada en cola.' : 'Todavía no sale ninguna unidad.'}</Text>}
+      {emptyLine ? <Text testID="despachos-vacio" className={`py-8 text-center text-[14px] ${MUTED}`}>{emptyLine}</Text> : null}
       <Days desk={desk} now={now} visible={days} onClose={() => setDays(false)} />
     </ScrollView>
   );

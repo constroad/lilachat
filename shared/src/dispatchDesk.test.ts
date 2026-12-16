@@ -47,6 +47,20 @@ describe('the dispatches\' desk', () => {
     expect([first, second, count('terminar_despacho'), desk.unit?.state]).toEqual([{ last: true }, null, 1, 'dispatched']);
   });
 
+  it('what was left on the device goes by itself with its same key, once, and a full disk stops no photo', async () => {
+    const { desk, opened } = plant();
+    await opened();
+    const send = vi.fn(async (_upload: unknown, _id: string) => ({ ok: send.mock.calls.length > 1 }));
+    const forget = vi.fn(async () => undefined);
+    const kept = { id: 'left-1', dispatchId: 'd1', asked: { kind: 'photo' as const, thermometer: false, preview: 'file://a', send, forget } };
+    await desk.resume([kept]);
+    await desk.resume([kept]);
+    expect([desk.state.uploads.map((one) => one.id), send.mock.calls.map((call) => call[1])]).toEqual([['left-1'], ['left-1']]);
+    await desk.retryUploads();
+    expect([desk.state.uploads, send.mock.calls.length, forget.mock.calls]).toEqual([[], 2, [['left-1']]]);
+    expect(await desk.upload({ kind: 'photo', thermometer: false, preview: 'b', send, keep: async () => Promise.reject(new Error('full')) })).toBe(true);
+  });
+
   it('a refusal is said and the unit stays as Portal has it', async () => {
     const { desk, opened, answers } = plant();
     await opened();
@@ -68,10 +82,14 @@ describe('the dispatches\' desk', () => {
     const { desk, opened } = plant();
     await opened();
     const send = vi.fn().mockResolvedValueOnce({ ok: false, message: 'Sin señal' }).mockResolvedValueOnce({ ok: true });
-    expect(await desk.upload({ kind: 'photo', thermometer: false, preview: 'file://a', send })).toBe(false);
+    const keep = vi.fn(async () => undefined);
+    const forget = vi.fn(async () => undefined);
+    expect(await desk.upload({ kind: 'photo', thermometer: false, preview: 'file://a', send, keep, forget })).toBe(false);
+    expect([keep.mock.calls, forget.mock.calls.length]).toEqual([[[desk.state.uploads[0]!.id, 'd1']], 0]);
     expect(desk.state.uploads).toMatchObject([{ preview: 'file://a', failed: 'Sin señal' }]);
     expect(await desk.retryUpload(desk.state.uploads[0]!.id)).toBe(true);
     expect(desk.state.uploads).toEqual([]);
+    expect(forget).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0]![1]).toBe(send.mock.calls[1]![1]);
   });
 

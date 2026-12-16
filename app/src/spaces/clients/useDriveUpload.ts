@@ -74,7 +74,7 @@ export async function preparedShot(shot: CapturedShot): Promise<{ source: DriveF
 }
 
 /** A photo leaves at Portal's size; a video goes as it is, with its length for the ticket's limit. */
-export async function prepared(asset: ImagePicker.ImagePickerAsset): Promise<{ source: DriveFile; facts: DriveFileFacts }> {
+export async function prepared(asset: Pick<ImagePicker.ImagePickerAsset, 'uri' | 'type' | 'mimeType' | 'fileName' | 'fileSize' | 'duration' | 'width' | 'height'>): Promise<{ source: DriveFile; facts: DriveFileFacts }> {
   const isVideo = asset.type === 'video';
   const mime = asset.mimeType ?? (isVideo ? 'video/mp4' : 'image/jpeg');
   const name = asset.fileName ?? `archivo.${mime.split('/')[1]}`;

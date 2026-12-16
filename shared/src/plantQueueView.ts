@@ -1,3 +1,4 @@
+import { queueDays } from './plantExtras.js';
 import type { PlantCompany, PlantDispatch, PlantOrder, PlantQueue, QueueCompany } from './plantDispatch.js';
 
 /** What the day's queue shows (prototype `cola`): which rows, in what order, and how far each order is. PURE. */
@@ -68,5 +69,18 @@ export function withDispatch(queue: PlantQueue, updated: PlantDispatch): PlantQu
     ...queue,
     dispatches: queue.dispatches.map((row) => (row.id === updated.id ? { ...updated, files: updated.files ?? row.files } : row)),
     orders: delta ? queue.orders.map((order) => (order.id === updated.orderId ? { ...order, dispatchedM3: order.dispatchedM3 + delta } : order)) : queue.orders,
+  };
+}
+
+/** Everything the day's list draws, the same in the app and the web. */
+export function queueScreenOf(queue: PlantQueue, asked: { segment: QueueSegment; companyId: string | null; day: string; now: number; daysOffered: number }) {
+  const rows = queueRows(queue, asked.segment, asked.companyId);
+  return {
+    several: showsCompany(queue),
+    counts: queueCounts(queue, asked.companyId),
+    going: rows.filter((row) => row.state === 'progress'),
+    rest: rows.filter((row) => row.state !== 'progress'),
+    emptyLine: rows.length ? null : asked.segment === 'queue' ? 'No queda nada en cola.' : 'Todavía no sale ninguna unidad.',
+    dayLabel: queueDays(asked.now, asked.daysOffered).find((one) => one.day === asked.day)?.label ?? asked.day.split('-').reverse().slice(0, 2).join('/'),
   };
 }

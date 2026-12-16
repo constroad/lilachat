@@ -10,7 +10,7 @@ import { AppFormDialog } from '../../chat/commands/AppFormDialog';
 import { EphemeralAnswers } from '../../chat/commands/EphemeralAnswers';
 import { spaceCommands } from '../../chat/commands/commandsApi';
 import { runVisitShortcut } from '../visits/visitShortcut';
-import { openDesk } from '../dispatch/dispatchApi';
+import { keptUploads, openDesk } from '../dispatch/dispatchApi';
 import { useAppAnswers } from '../../chat/commands/useAppAnswers';
 import { useSocketTurn } from '../../socketTurn';
 
@@ -69,7 +69,7 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
     if (!groups) void load();
   };
   const run = (row: ShortcutRow) => {
-    if (opensDispatches(row, { jwt, spaceId }, openDesk)) return setOpen(false);
+    if (opensDispatches(row, { jwt, spaceId }, openDesk, keptUploads)) return setOpen(false);
     void (runVisitShortcut(row, { jwt, spaceId }, answers.track) ?? answers.runAction(row));
   };
   return (

@@ -9,7 +9,7 @@ import { AppFormSheet } from '../../chat/commands/AppFormSheet';
 import { EphemeralAnswers } from '../../chat/commands/EphemeralAnswers';
 import { spaceCommands } from '../../chat/commands/commandsApi';
 import { useAppAnswers } from '../../chat/commands/useAppAnswers';
-import { openDesk } from '../dispatch/dispatchApi';
+import { keptUploads, openDesk } from '../dispatch/dispatchApi';
 import { runVisitShortcut } from '../visits/visitShortcut';
 
 /**
@@ -66,7 +66,7 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
   };
   // «Visita técnica» opens the new visit's «Datos» here, never Portal's shortcut (José 20/11).
   const run = (row: ShortcutRow) => {
-    if (opensDispatches(row, { jwt, spaceId }, openDesk)) return setOpen(false);
+    if (opensDispatches(row, { jwt, spaceId }, openDesk, keptUploads)) return setOpen(false);
     void (runVisitShortcut(row, { jwt, spaceId }, answers.track) ?? answers.runAction(row));
   };
   return (

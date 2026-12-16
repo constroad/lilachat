@@ -58,3 +58,12 @@ export const AVATAR_DE_AUTOR = 28;
 export function cardGoesBare(params: { hasCard: boolean; deleted: boolean; quotes: boolean }): boolean {
   return params.hasCard && !params.deleted && !params.quotes;
 }
+
+/**
+ * Whether a bubble's column may take the whole row instead of 80 % of it. A stored note link does
+ * (design nl-02), and so does a bot's card: it sizes itself (`cardWidthOf`, up to 320 dp), and at
+ * 80 % of a 411 dp phone's row the column clipped its right side, the units and its clock (QA 15/12).
+ */
+export function bubbleTakesWholeRow(params: { storedNoteLink: boolean; botCard: boolean }): boolean {
+  return params.storedNoteLink || params.botCard;
+}

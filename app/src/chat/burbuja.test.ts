@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardGoesBare, colorDeAutor, dondeVaLaHora, mostrarAutor, radiosDeBurbuja, CANTIDAD_DE_COLORES_DE_AUTOR } from './burbuja';
+import { bubbleTakesWholeRow, cardGoesBare, colorDeAutor, dondeVaLaHora, mostrarAutor, radiosDeBurbuja, CANTIDAD_DE_COLORES_DE_AUTOR } from './burbuja';
 
 /**
  * One UI (José 15/12, prototype `out_o9/v5`): radius 20, a run of the same author
@@ -117,5 +117,13 @@ describe('cardGoesBare', () => {
     expect(cardGoesBare({ hasCard: true, deleted: true, quotes: false })).toBe(false);
     expect(cardGoesBare({ hasCard: true, deleted: false, quotes: true })).toBe(false);
     expect(cardGoesBare({ hasCard: false, deleted: false, quotes: false })).toBe(false);
+  });
+});
+
+describe('bubbleTakesWholeRow', () => {
+  it('a bot card and a stored note link may take the whole row; any other bubble keeps 80 %', () => {
+    expect(bubbleTakesWholeRow({ storedNoteLink: false, botCard: true })).toBe(true);
+    expect(bubbleTakesWholeRow({ storedNoteLink: true, botCard: false })).toBe(true);
+    expect(bubbleTakesWholeRow({ storedNoteLink: false, botCard: false })).toBe(false);
   });
 });

@@ -4,7 +4,8 @@ import { Folder, FolderX, Pencil, RotateCw } from 'lucide-react-native';
 import { primerEnlace, type LinkCard } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { MetaDeMensaje } from '../MetaDeMensaje';
-import { isPending, type Row } from '../rowKinds';
+import { hasBotCard, isPending, type Row } from '../rowKinds';
+import { bubbleTakesWholeRow } from '../burbuja';
 import { LinkPreviewCard } from '../LinkPreviewCard';
 import { LinkThumb, PlatformPill, ReviewPill } from './LinkCardParts';
 import { cardLinesOf, dayMonthOf, isLinkOnlyBody } from './linkView';
@@ -50,9 +51,9 @@ function useIsWideNoteLink(item: Row): boolean {
   return Boolean(notes && !isPending(item) && !item.media && item.link);
 }
 
-/** The column that holds a bubble: up to 80 % of the row, or all of it for a stored link. */
+/** The column that holds a bubble: up to 80 % of the row, or all of it for a stored link or a bot's card (QA 15/12). */
 export function BubbleColumn({ item, mine, children }: { item: Row; mine: boolean; children: ReactNode }) {
-  const wide = useIsWideNoteLink(item);
+  const wide = bubbleTakesWholeRow({ storedNoteLink: useIsWideNoteLink(item), botCard: hasBotCard(item) });
   return <View className={`${wide ? 'max-w-full' : 'max-w-[80%]'} ${mine ? 'items-end' : 'items-start'}`}>{children}</View>;
 }
 

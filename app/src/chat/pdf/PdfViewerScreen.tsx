@@ -102,7 +102,7 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
   };
   const changeZoom = (direction: 1 | -1) => applyZoom(nextZoom(zoom, direction));
   const openOutside = async () => {
-    if (!pdf) return;
+    if (!pdf || pdf.awaited) return;
     setOpenError('');
     const opened = await abrirConOtraApp({ url: pdf.url, cuando: new Date(pdf.at), mime: pdf.mime, seq: pdf.seq, nombre: pdf.name });
     if (!opened.ok) setOpenError(opened.motivo);

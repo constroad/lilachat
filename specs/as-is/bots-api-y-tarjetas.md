@@ -278,6 +278,18 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 
 - **15/12** (One UI, lote 2): en el chat, la tarjeta va **suelta**, sin la burbuja que la envolvía, con el avatar de 28 al lado en los grupos y sin el nombre ni la hora fuera de ella, como el prototipo. El detalle está en `chat-mensajes.md`.
 
+- **16/12** (José: «siguen los dos pasos»): **«Ver PDF» de una tarjeta del canal abre el PDF con un toque**, en la app y en la web.
+  - El cambio del 15/12 cubría el enlace dentro de la tarjeta. La tarjeta de #Cotizaciones no trae enlace: su botón ejecuta `/cotizacion id:<id>` y la app responde, solo a quien tocó, otra tarjeta con «Abrir PDF». Esa respuesta salía en el panel «Solo tú ves esto» y pedía el segundo toque.
+  - La regla es pura, `shared/src/tappedFile.ts`, y la usan `useTappedFile.ts` de la app y de la web dentro de `EphemeralAnswers`:
+    - El toque en un botón o en una fila de tarjeta marca su respuesta con `fileTap` (`at`, y `promised` si el botón dice «PDF»). Un comando escrito no lleva marca.
+    - Con `promised`, el visor se abre en el toque y dice «Abriendo el PDF…» mientras la app responde. Sin él, solo se abre si el archivo llega antes de 15 s (`FILE_TAP_FRESH_MS`).
+    - Cuenta como archivo una respuesta que es solo eso: una tarjeta sin texto, campos, bloques, botones ni detalle, con un enlace que `viewableLinkOf` reconoce. Se abre en el mismo visor y sale del panel.
+    - Cualquier otra respuesta (sin permiso, «se está preparando», varias para elegir, error) cierra el visor y sale en el panel, como antes. Elegir una fila de «varias» conserva la promesa del botón.
+    - Si la persona cierra el visor antes de que llegue, no se vuelve a abrir: la respuesta queda en el panel. Si sale del chat, no aparece nada.
+  - Quién puede ver el PDF no cambió: lo deciden la app que responde y Portal.
+  - No entran en el caso: «Ver PDF» de una visita (`openVisit` ya abría el visor directo) y «Informe listo» (responde a un formulario o a una pregunta escrita, no a un botón).
+  - Prueba local: `scripts/e2e-dali.ts` siembra #cotizaciones-qa con los cuatro casos.
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |

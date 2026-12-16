@@ -3,9 +3,9 @@ import type { CardContext } from '@lilachat/shared';
 
 /**
  * Runs a row's line, with the `seq` of its card when it is stored and what a form shows of that card (design gst-02);
- * `null` where its answer could not be shown (a secret or read-only chat).
+ * `label`: the words of the button that ran it. `null` where its answer could not be shown (a secret or read-only chat).
  */
-export type CardCommand = (line: string, seq?: number, context?: CardContext) => void;
+export type CardCommand = (line: string, seq?: number, context?: CardContext, label?: string) => void;
 
 export const CardCommandContext = createContext<CardCommand | null>(null);
 

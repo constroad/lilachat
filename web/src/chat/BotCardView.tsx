@@ -1,9 +1,9 @@
 import { useContext, useState, type ReactNode } from 'react';
 import { Camera, Check, ChevronRight, CircleCheck, Copy, FileText, ImagePlus, ListChecks, Map as MapIcon, MapPin, type LucideIcon } from 'lucide-react';
-import { cardActionLayout, cardContextOf, visitBlocksOf, visitCardActionOf, visitKickerParts, formatClock, isOrderCard, reportCardTargetOf, viewableLinkOf, type BotCard, type CardAccent, type CardAction, type CardActionStyle, type CardTone, type VisitCardAction } from '@lilachat/shared';
+import { cardActionLayout, cardContextOf, visitBlocksOf, visitCardActionOf, visitKickerParts, formatClock, isOrderCard, reportCardTargetOf, viewableLinkOf, type BotCard, type CardAccent, type CardAction, type CardActionStyle, type CardContext, type CardTone, type VisitCardAction } from '@lilachat/shared';
 import { BotBlocksView } from './botBlocks/BotBlocksView';
 import { BotCardDetail } from './botBlocks/BotCardDetail';
-import { CardCommandContext, OpenServiceContext, OrderCardContext, SeesMoneyContext, useCardCommand } from './botBlocks/cardCommand';
+import { CardCommandContext, OpenServiceContext, OrderCardContext, SeesMoneyContext, useCardCommand, type CardCommand } from './botBlocks/cardCommand';
 import { TONE as BLOCK_TONE } from './botBlocks/tones';
 import { copiarTexto } from './copiarTexto';
 import { QuoteEmbedWeb } from './QuoteEmbedWeb';
@@ -224,7 +224,7 @@ function useCardActionTap(chatId: string, jwt: string, seq: number) {
   return { sent, error, tap };
 }
 
-type PressDeps = { openService?: ((serviceId: string) => void) | null; openQuoteEmbed: (quoteId: string) => void; openVisit?: ((visitId: string, action: VisitCardAction) => void) | null; visitId?: string; runRow: ((line: string) => void) | null; tap: (actionId: string) => void };
+type PressDeps = { openService?: ((serviceId: string) => void) | null; openQuoteEmbed: (quoteId: string) => void; openVisit?: ((visitId: string, action: VisitCardAction) => void) | null; visitId?: string; runRow: CardCommand | null; tap: (actionId: string) => void };
 
 /** Where a tap on a card's action goes: an internal jump, Portal's editor embedded, a visit's screen, a line, or `button.click`. */
 function pressOf(action: CardAction, deps: PressDeps): void {
@@ -232,7 +232,7 @@ function pressOf(action: CardAction, deps: PressDeps): void {
   if (action.open?.route === 'quote-embed') return deps.openQuoteEmbed(action.open.quoteId);
   const visitAction = deps.visitId && deps.openVisit ? visitCardActionOf(action.id) : null;
   if (visitAction) return deps.openVisit!(deps.visitId!, visitAction);
-  return action.command ? deps.runRow?.(action.command) : deps.tap(action.id);
+  return action.command ? deps.runRow?.(action.command, undefined, undefined, action.label) : deps.tap(action.id);
 }
 
 /** The card's own content: fields, blocks, the detail and order buttons, its link line. */
@@ -300,7 +300,7 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
   const run = useCardCommand();
   const openOrder = useContext(OrderCardContext);
   const openService = useContext(OpenServiceContext);
-  const runRow = run ? (line: string) => run(line, props.seq, cardContextOf(card) ?? undefined) : null;
+  const runRow = run ? (line: string, _seq?: number, _context?: CardContext, label?: string) => run(line, props.seq, cardContextOf(card) ?? undefined, label) : null;
   const openVisit = useContext(VisitActionContext);
   const press = (action: CardAction) => pressOf(action, { openService, openQuoteEmbed: setQuoteEmbedId, openVisit, visitId: props.visitId, runRow, tap: (id) => void tap(id) });
   const reportTarget = reportCardTargetOf(card, props.clientRef, useContext(SeesMoneyContext));

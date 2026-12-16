@@ -268,6 +268,7 @@ export * from './serviceOrderCards.js';
 export * from './clientAccount.js';
 export * from './clientAccess.js';
 export * from './fileViewer.js';
+export * from './tappedFile.js';
 export * from './listIndex.js';
 export * from './serviceAsk.js';
 export * from './savedServiceAnswer.js';

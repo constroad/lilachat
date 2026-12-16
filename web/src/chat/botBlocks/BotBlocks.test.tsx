@@ -173,7 +173,7 @@ describe('a row with a command (José, 05/11: «si toco un distrito no muestra e
     // Act
     fireEvent.click(screen.getByRole('button', { name: /Miraflores/ }));
     // Assert
-    expect(run).toHaveBeenCalledWith('/clima hoy en Miraflores', 1, expect.objectContaining({ title: weatherTitle }));
+    expect(run).toHaveBeenCalledWith('/clima hoy en Miraflores', 1, expect.objectContaining({ title: weatherTitle }), undefined);
   });
 
   describe('a button with a line (José, 05/11: «Completar» on a card that lacks a piece of data)', () => {
@@ -191,7 +191,7 @@ describe('a row with a command (José, 05/11: «si toco un distrito no muestra e
       // Act
       fireEvent.click(screen.getByTestId('accion-tarjeta-completar'));
       // Assert
-      expect(run).toHaveBeenCalledWith('/gastos completar 7', 4, expect.objectContaining({ title: 'Gasto' }));
+      expect(run).toHaveBeenCalledWith('/gastos completar 7', 4, expect.objectContaining({ title: 'Gasto' }), 'Completar');
       expect(sent).not.toHaveBeenCalled();
       expect((screen.getByTestId('accion-tarjeta-descartar') as HTMLButtonElement).disabled).toBe(false);
       sent.mockRestore();
@@ -209,7 +209,7 @@ describe('a row with a command (José, 05/11: «si toco un distrito no muestra e
     renderCard(run);
     fireEvent.click(screen.getByTestId('tarjeta-ver-detalle'));
     fireEvent.click(screen.getByRole('button', { name: /Ate/ }));
-    expect(run).toHaveBeenCalledWith('/clima hoy en Ate', 1, expect.objectContaining({ title: weatherTitle }));
+    expect(run).toHaveBeenCalledWith('/clima hoy en Ate', 1, expect.objectContaining({ title: weatherTitle }), undefined);
     expect(screen.queryByTestId('detalle-tarjeta')).toBeNull();
   });
 
@@ -285,7 +285,7 @@ describe('a row with a link (José 27/11: «quiero abrir cada uno»)', () => {
     const run = vi.fn();
     renderCard(run);
     fireEvent.click(screen.getByRole('button', { name: /Con las dos/ }));
-    expect(run).toHaveBeenCalledWith('/videos ver 2', 1, expect.objectContaining({ title: 'Videos' }));
+    expect(run).toHaveBeenCalledWith('/videos ver 2', 1, expect.objectContaining({ title: 'Videos' }), undefined);
     expect(screen.queryByTestId('fila-enlace-1')).toBeNull();
   });
 

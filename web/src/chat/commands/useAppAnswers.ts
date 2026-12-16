@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { answerOfOutcome, formSubmitOutcome, giveUpPending, giveUpWaiting, markWaiting, noticeIsFor, PENDING_GIVE_UP_MS, replaceAnswer, withAnswer, withNotice, WRITE_GIVE_UP_MS, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type EphemeralAnswer, type FormSubmitOutcome, type FormValues, type FormPhotoStamp, type GeoPoint, type PreviewReply, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { answerOfOutcome, formSubmitOutcome, giveUpPending, giveUpWaiting, markWaiting, noticeIsFor, PENDING_GIVE_UP_MS, replaceAnswer, withAnswer, withNotice, WRITE_GIVE_UP_MS, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type EphemeralAnswer, type FileTap, type FormSubmitOutcome, type FormValues, type FormPhotoStamp, type GeoPoint, type PreviewReply, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import type { ApiResult } from '../../api';
 import { currentSocket } from '../../useSocket';
 import { previewAppForm, readFormPlace, refreshAppForm, runShortcut, submitAppForm, uploadFormPhoto } from './commandsApi';
@@ -32,12 +32,12 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
   }, [key]);
 
   /** The card while the app thinks (José, 23/10: no sign it was thinking), swapped for what the server said. */
-  const track = useCallback(async (start: { appName: string; command: string; action?: string; avatarUrl?: string; /** The card whose button started it (design gst-02). */ context?: CardContext }, call: () => Promise<ApiResult<CommandOutcome>>): Promise<boolean> => {
+  const track = useCallback(async (start: { appName: string; command: string; action?: string; avatarUrl?: string; /** The card whose button started it (design gst-02). */ context?: CardContext; /** A card's button or row: an answer that is only a file opens in the viewer (José 16/12). */ fileTap?: FileTap }, call: () => Promise<ApiResult<CommandOutcome>>): Promise<boolean> => {
     const placeholderId = `sending-${Date.now()}`;
     const label = start.action ? { action: start.action } : {};
     const logo = start.avatarUrl ? { avatarUrl: start.avatarUrl } : {};
     const card = start.context ? { context: start.context } : {};
-    setAnswers((list) => withAnswer(list, { commandId: placeholderId, appName: start.appName, command: start.command, ...label, ...logo, state: 'pending' }));
+    setAnswers((list) => withAnswer(list, { commandId: placeholderId, appName: start.appName, command: start.command, ...label, ...logo, ...(start.fileTap ? { fileTap: start.fileTap } : {}), state: 'pending' }));
     const result = await call();
     if (!result.ok) {
       setAnswers((list) => replaceAnswer(list, placeholderId, { commandId: `local-${Date.now()}`, appName: 'Obrix', command: start.command, ...label, state: 'failed', message: result.message }));

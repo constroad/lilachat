@@ -180,6 +180,8 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
   gana `command`. Tests: `botBlocks.test.ts` («a row with a link») y `BotBlocks.test.tsx`.
 
 - **15/12** (One UI, lote 2, web): las tarjetas de encuesta, evento, recordatorio y checklist (`web/src/chat/tarjetas/*`) usan el marco de `botCard()`: superficie de radio 20, 286 de ancho, kicker de 11 extrabold, título de 16 y pie sin separador. Las respuestas del evento (Voy / Tal vez / No voy) son píldoras `.fc`. La lógica no cambia. El detalle está en `bots-api-y-tarjetas.md`.
+- **16/12** La respuesta a un botón o fila de tarjeta que es solo un archivo no pasa por «Solo tú ves esto»: se abre en el visor
+  (`commands/useTappedFile.ts` en la app y en la web, regla en `shared/src/tappedFile.ts`). Detalle en `bots-api-y-tarjetas.md`.
 
 ## 5. Diseños de Stitch relacionados
 

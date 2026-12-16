@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, ClipboardList, EyeOff, Send, X } from 'lucide-react';
 import { answerTextShown, canCloseAll, ephemeralLabel, ephemeralSummary, openAnswerId, toggleAnswer, type EphemeralAnswer, type StackChoice } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
+import { useTappedFile } from './useTappedFile';
 import { AppLogo } from '../../spaces/apps/AppLogo';
 import { BotCardView } from '../BotCardView';
 import { CardCommandContext } from '../botBlocks/cardCommand';
@@ -18,6 +19,17 @@ type Props = { answers: readonly EphemeralAnswer[]; onDismiss: (commandId: strin
  * the app post it there.
  */
 export function EphemeralAnswers(props: Props) {
+  // What a card's button opens in the viewer (a quote's PDF) never shows here.
+  const { shown, viewer } = useTappedFile(props.answers, props.onDismiss);
+  return (
+    <>
+      <AnswerStack {...props} answers={shown} />
+      {viewer}
+    </>
+  );
+}
+
+function AnswerStack(props: Props) {
   const [choice, setChoice] = useState<StackChoice>({ open: null, newest: null });
   if (props.answers.length === 0) return null;
   const openId = openAnswerId(props.answers, choice);

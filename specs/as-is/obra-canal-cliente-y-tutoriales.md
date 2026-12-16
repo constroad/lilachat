@@ -376,6 +376,8 @@ en la cabecera del Drive y las acciones del mapa en su barra, justo bajo la barr
 - **15/12** · Rediseño One UI (lote 1, APK y web): la sección CLIENTES es un rótulo «Clientes · N» con edificio y
   una tarjeta redondeada; «Buscar o crear cliente…» es su primera fila; cada cliente lleva un cuadro de 44 px en la
   tinta del tema (`bg-on-surface`: negro en claro, claro en oscuro). Ver más y Archivados no cambian.
+- **16/12:** `useFileViewer` (APK) y `usePortalFileViewer` (web) suman `awaitPdf`: abren el visor de PDF antes de tener la dirección.
+  Los archivos de un cliente se abren igual que antes. Lo usa «Ver PDF» de una tarjeta (`bots-api-y-tarjetas.md`).
 
 ## 5. Diseños de Stitch relacionados
 

@@ -8,6 +8,8 @@ import { galleryIndexOf, galleryOf, mimeOf, openingOf, pdfsOf, viewerWhenOf, typ
 type Session = { files: ViewableFile[]; url: string; /** Position in the gallery: several files may share an address. */ at: number; action?: ViewerAction; removal?: ViewerRemoval; footerOf?: ViewerFooter };
 /** What goes under the photo on screen, by its url: «Antes / Después» in a service's Drive (José 08/11). */
 export type ViewerFooter = (url: string) => ReactNode;
+/** A PDF whose address is still being asked: the viewer is already open with its name. `onClose`: the person left before it came. */
+export type AwaitedPdf = { name: string; onClose: () => void };
 export type ViewerAction = { label: string; onPress: () => void };
 /** «Eliminar» of the viewer: it always asks about the file on screen, never the one that opened it. */
 export type ViewerRemoval = { canRemove: (url: string) => boolean; remove: (url: string) => void };
@@ -23,6 +25,7 @@ const cannotDelete = async () => ({ ok: false, motivo: 'Este archivo es del Port
  */
 export function useFileViewer() {
   const [session, setSession] = useState<Session | null>(null);
+  const [awaited, setAwaited] = useState<AwaitedPdf | null>(null);
   const [notice, setNotice] = useState('');
   const say = useCallback((text: string) => {
     setNotice(text);
@@ -31,6 +34,7 @@ export function useFileViewer() {
 
   const open = useCallback((file: ViewableFile, siblings?: readonly ViewableFile[], action?: ViewerAction, removal?: ViewerRemoval, footerOf?: ViewerFooter) => {
     const opening = openingOf(mimeOf(file));
+    setAwaited(null);
     const picked = { ...(removal ? { removal } : {}), ...(footerOf ? { footerOf } : {}), ...(action ? { action: { label: action.label, onPress: () => { setSession(null); action.onPress(); } } } : {}) };
     if (opening === 'gallery' || (opening === 'pdf' && pdfPages)) {
       const files = [...(siblings ?? [file])];
@@ -43,6 +47,7 @@ export function useFileViewer() {
 
   const photos = useMemo(() => galleryOf(session?.files ?? []).map((file, index) => ({ url: file.url, autor: file.name, cuando: viewerWhenOf(file.when), seq: index + 1, mia: session?.removal?.canRemove(file.url) ?? false, cuandoReal: new Date(), mime: mimeOf(file), nombre: file.name, ...(file.thumbUrl ? { miniatura: file.thumbUrl } : {}) })), [session]);
   const pdfs = useMemo(() => pdfsOf(session?.files ?? []).map((file, index) => ({ seq: index + 1, url: file.url, name: file.name, at: new Date().toISOString(), mime: 'application/pdf' })), [session]);
+  const awaitedPdf = useMemo(() => (awaited ? { seq: 0, url: '', name: awaited.name, at: new Date().toISOString(), mime: 'application/pdf', awaited: true as const } : null), [awaited]);
   const photoSeq = session && photos[session.at]?.url === session.url ? session.at + 1 : (photos.find((photo) => photo.url === session?.url)?.seq ?? null);
   const pdf = pdfs.find((one) => one.url === session?.url) ?? null;
 
@@ -60,8 +65,9 @@ export function useFileViewer() {
   const viewer = (
     <>
       <VisorDelChat fotos={photos} viendoSeq={photoSeq} onCambiar={(seq) => (seq === null ? setSession(null) : moveToPhoto(seq))} onEliminar={removeShown} onError={say} {...(session?.action ? { action: session.action } : {})} footer={session?.footerOf?.(session.url)} />
-      <PdfViewerScreen pdf={pdf} others={pdfs} onPick={(seq) => moveTo(pdfs.find((one) => one.seq === seq)?.url)} onClose={() => setSession(null)} />
+      <PdfViewerScreen pdf={pdf ?? awaitedPdf} others={pdfs} onPick={(seq) => moveTo(pdfs.find((one) => one.seq === seq)?.url)} onClose={() => { setSession(null); setAwaited(null); if (!pdf) awaited?.onClose(); }} />
     </>
   );
-  return { open, viewer, notice };
+  /** Opens the PDF viewer before the file is known; `open` then puts the file in it, `null` closes it. */
+  return { open, awaitPdf: setAwaited, viewer, notice };
 }

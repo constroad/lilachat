@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Check, ChevronRight, Copy, FileText } from 'lucide-react-native';
-import { cardActionLayout, cardContextOf, formatClock, isOrderCard, reportCardTargetOf, viewableLinkOf, visitBlocksOf, visitCardActionOf, type BotCard, type CardAccent, type CardAction, type CardActionStyle, type CardTone, type ViewableFile } from '@lilachat/shared';
+import { cardActionLayout, cardContextOf, formatClock, isOrderCard, reportCardTargetOf, viewableLinkOf, visitBlocksOf, visitCardActionOf, type BotCard, type CardAccent, type CardAction, type CardActionStyle, type CardContext, type CardTone, type ViewableFile } from '@lilachat/shared';
 import { BASE_URL } from '../api/client';
 import { useFileViewer } from '../spaces/clients/useFileViewer';
 import { InVisitCardContext } from '../spaces/visits/visitCardContext';
@@ -263,14 +263,14 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
   const [detailOpen, setDetailOpen] = useState(false);
   const actions = useAccionesDeTarjeta();
   const { runLine, openVisit, openService } = actions;
-  const runRow = runLine ? (line: string) => runLine(line, props.seq, cardContextOf(card) ?? undefined) : undefined;
+  const runRow = runLine ? (line: string, _seq?: number, _context?: CardContext, label?: string) => runLine(line, props.seq, cardContextOf(card) ?? undefined, label) : undefined;
   const { sent, error, tap } = useCardActionTap(props.chatId, props.jwt, props.seq);
   // A button with a `command` runs its line and the card stays open: its form can be closed.
   const press = (action: CardAction) => {
     if (action.open?.route === 'service') return openService?.(action.open.serviceId);
     const visitAction = props.visitId && openVisit ? visitCardActionOf(action.id) : null;
     if (visitAction) return openVisit!(props.visitId!, visitAction);
-    return action.command ? runRow?.(action.command) : void tap(action.id);
+    return action.command ? runRow?.(action.command, undefined, undefined, action.label) : void tap(action.id);
   };
   const reportTarget = reportCardTargetOf(card, props.clientRef, Boolean(actions.seesMoney));
   const buttons = card.actions?.filter((action) => (!action.command || runRow) && (!action.open || openService)) ?? [];

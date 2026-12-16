@@ -348,6 +348,8 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 - **16/12 (líneas y tamaños, José):** las filas de la lista llevan la línea fina del prototipo entre una y otra, desde donde empieza el
   texto (`ROW_LINE_CLASS` en el APK, `ROW_LINES` en la web), el nombre en negrita de 16, la foto de 48 y, en la web, la vista
   previa de 14, la hora de 12 y el contador de 22 (`FilaDeChat.tsx`, `ChatListScreen.tsx`, `phoneListLayout.ts`).
+- **16/12:** «Ver PDF» en la tarjeta de una app abre el visor en el toque, sin pasar por el panel «Solo tú ves esto»:
+  `BotCardView` pasa a `runLine` las palabras del botón. La regla y los casos están en `bots-api-y-tarjetas.md`.
 
 ## 5. Diseños de Stitch relacionados
 

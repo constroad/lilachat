@@ -164,14 +164,14 @@ describe('«Copiar enlace» beside a card\'s link (José 20/11)', () => {
 describe('a card button that runs a command', () => {
   const voucher = { kicker: 'Gasto', title: 'S/ 500.00 · Ferretería El Constructor', status: { label: 'Por completar', tone: 'warn' as const }, fields: [{ label: 'Medio', value: 'Yape' }], actions: [{ id: 'complete', label: 'Completar gasto', style: 'primary' as const, value: '', command: '/gastos completar 7' }] };
 
-  it('runs the line with the card\'s seq and what the form shows of it', () => {
+  it('runs the line with the card\'s seq, what the form shows of it and the button\'s words', () => {
     // Arrange
     const run = vi.fn();
     render(<CardCommandContext.Provider value={run}><BotCardView card={voucher} chatId="c1" seq={7} jwt="jwt" /></CardCommandContext.Provider>);
     // Act
     fireEvent.click(screen.getByTestId('accion-tarjeta-complete'));
     // Assert
-    expect(run).toHaveBeenCalledWith('/gastos completar 7', 7, { kicker: 'Gasto', figure: 'S/ 500.00', title: 'Ferretería El Constructor', status: { label: 'Por completar', tone: 'warn' }, fields: [{ label: 'Medio', value: 'Yape' }] });
+    expect(run).toHaveBeenCalledWith('/gastos completar 7', 7, { kicker: 'Gasto', figure: 'S/ 500.00', title: 'Ferretería El Constructor', status: { label: 'Por completar', tone: 'warn' }, fields: [{ label: 'Medio', value: 'Yape' }] }, 'Completar gasto');
   });
 });
 

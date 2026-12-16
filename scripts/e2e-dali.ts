@@ -22,6 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { startTestMongo } from '../server/src/testMongo.js';
+import { ChatModel } from '../server/src/chatModels.js';
 import { DeviceModel, UserModel } from '../server/src/models.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../server/src/workspaceModels.js';
 import { BotAppModel, BotInstallationModel } from '../server/src/bots/botModels.js';
@@ -111,12 +112,34 @@ function fakeAuth(url: string, body: Record<string, string>): [number, Record<st
   return [401, { codigo: 'dispositivo_invalido' }];
 }
 
+/**
+ * José 16/12: a card's «Ver PDF» opens the PDF in one tap. What agentes answers to each card of #cotizaciones-qa
+ * (`quote-command.ts`), late as the real one. A card's link must be https, so the PDF is a public sample.
+ */
+const QUOTE_PDF_URL = process.env.E2E_QUOTE_PDF_URL || 'https://cdn.jsdelivr.net/gh/mozilla/pdf.js@v4.0.379/web/compressed.tracemonkey-pldi-09.pdf';
+const QUOTE_ANSWER_MS = 1_500;
+const quoteId = (n: number) => String(n).padStart(24, '0');
+const QUOTES = [
+  { id: quoteId(1), title: 'Cotización QA 101 · un PDF' },
+  { id: quoteId(2), title: 'Cotización QA 102 · sin permiso' },
+  { id: quoteId(3), title: 'Cotización QA 103 · se está preparando' },
+  { id: quoteId(4), title: 'Cotización QA 104 · varias' },
+];
+function quoteAnswer(text: string): Record<string, unknown> {
+  const own = (reply: Record<string, unknown>) => ({ response_type: 'ephemeral', shareable: false, ...reply });
+  if (text.endsWith(quoteId(2))) return own({ text: 'No tienes permiso para ver esta cotización.' });
+  if (text.endsWith(quoteId(3))) return own({ text: 'La cotización QA 103 se está preparando. Prueba de nuevo en 20 s.' });
+  if (text.endsWith(quoteId(4))) return own({ card: { title: 'Hay varias cotizaciones con ese número: elige una.', blocks: [{ type: 'rows', rows: [{ label: 'QA 104-A', value: 'Ver PDF', command: `/cotizacion id:${quoteId(1)}` }, { label: 'QA 104-B', value: 'Ver PDF', command: `/cotizacion id:${quoteId(2)}` }] }] } });
+  return own({ card: { title: 'Cotización QA 101', url: QUOTE_PDF_URL, link: { label: 'Abrir PDF', url: QUOTE_PDF_URL, style: 'button', mime: 'application/pdf' } } });
+}
+
 /** agentes' webhook: it records every event and answers what Dali knows and the FAQ it adds. */
 function answerEvent(raw: string): Record<string, unknown> {
   const event = JSON.parse(raw || '{}') as { type?: string; data?: unknown };
   events.push(event);
   writeFileSync(path.join(OUT_DIR, 'events.json'), JSON.stringify(events, null, 1));
   if (event.type === 'dali.knowledge.requested') return knowledge;
+  if (event.type === 'command.invoked') return quoteAnswer(String((event.data as { text?: unknown })?.text ?? ''));
   if (event.type === 'dali.faq.add') return { faq: { id: `faq-${events.length}` } };
   return {};
 }
@@ -151,7 +174,8 @@ function startHook() {
         res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer));
         return;
       }
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answerEvent(raw)));
+      const answer = JSON.stringify(answerEvent(raw));
+      setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(answer), raw.includes('command.invoked') ? QUOTE_ANSWER_MS : 0);
     });
   }).listen(HOOK_PORT, '127.0.0.1');
 }
@@ -208,12 +232,13 @@ async function seedSpace() {
     { workspaceId: space._id, userId: rosa!._id, phone: '900000011', role: 'member', status: 'active' },
     { workspaceId: space._id, userId: marco!._id, phone: '900000012', role: 'member', status: 'active' },
   ]);
-  const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events` });
-  await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: ['prospects:write', 'channels:history'] });
+  const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [{ command: 'cotizacion', description: 'El PDF de una cotización' }] });
+  await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: ['prospects:write', 'channels:history', 'chat:write'] });
   const secret = randomBytes(24).toString('base64url');
   const deviceId = `vinculado-${randomBytes(8).toString('hex')}`;
   await DeviceModel.create({ deviceId, userId: jose!._id, platform: 'web', vinculadoPor: 'e2e', secretoHash: sha256(secret), nombre: 'E2E Dali', sesionTemporal: false, lastSeenAt: new Date() });
-  return { jose: jose!, rosa: rosa!, marco: marco!, space, deviceId, secret };
+  const quotes = await ChatModel.create({ kind: 'group', name: 'cotizaciones-qa', workspaceId: space._id, channel: { visibility: 'public' }, members: [{ userId: jose!._id, role: 'admin' }, { userId: bot!._id, role: 'member' }], lastSeq: 0 });
+  return { quotesChatId: String(quotes._id), jose: jose!, rosa: rosa!, marco: marco!, space, deviceId, secret };
 }
 
 type Seeded = Awaited<ReturnType<typeof seedSpace>>;
@@ -226,6 +251,11 @@ async function putProspects() {
     for (const said of seed.said ?? []) await call('/bots/messages', { body: { prospect: seed.id, as_contact: true, sent_at: said.at, text: said.text, idempotency_key: `qa-${(key += 1)}` }, auth: TOKEN });
     for (const text of seed.dali ?? []) await call('/bots/messages', { body: { prospect: seed.id, text, idempotency_key: `qa-${(key += 1)}` }, auth: TOKEN });
   }
+}
+
+/** The quotes' cards as agentes posts them to their channel: «Ver PDF» runs `/cotizacion id:…`. */
+async function quoteCards(chatId: string) {
+  for (const quote of QUOTES) await call('/bots/messages', { body: { channel_id: chatId, idempotency_key: `qa-quote-${quote.id}`, card: { title: quote.title, fields: [{ label: 'Cliente', value: 'Cliente QA' }], actions: [{ id: 'pdf', label: 'Ver PDF', command: `/cotizacion id:${quote.id}` }] } }, auth: TOKEN });
 }
 
 /** The sellers' own decisions (taken, scheduled, won or lost) go through the space's real routes. */
@@ -309,7 +339,8 @@ async function main() {
   await sellerDecisions(ids);
   await fileInChat(ids);
   await clientDocument();
-  session = JSON.stringify({ perfil: { userId: String(ids.jose._id), phone: `51${QA_PHONE}`, name: 'José QA', deviceId: ids.deviceId }, credential: { deviceId: ids.deviceId, deviceSecret: ids.secret }, spaceId: String(ids.space._id) });
+  await quoteCards(ids.quotesChatId);
+  session = JSON.stringify({ perfil: { userId: String(ids.jose._id), phone: `51${QA_PHONE}`, name: 'José QA', deviceId: ids.deviceId }, credential: { deviceId: ids.deviceId, deviceSecret: ids.secret }, spaceId: String(ids.space._id), quotesChatId: ids.quotesChatId });
   writeFileSync(path.join(OUT_DIR, 'session.json'), session);
   console.log(`[e2e-dali] listo: datos sembrados; sesión y eventos en ${OUT_DIR}`);
 }

@@ -8,6 +8,8 @@ import { FullscreenFileViewer, FULLSCREEN_FRAME_CLASS, FULLSCREEN_NOTE_CLASS } f
 type Session = { files: ViewableFile[]; url: string; /** Position in the gallery: several files may share an address. */ at: number; action?: ViewerAction; removal?: ViewerRemoval; footerOf?: ViewerFooter };
 /** What goes under the photo on screen, by its url: «Antes / Después» in a service's Drive (José 08/11). */
 export type ViewerFooter = (url: string) => ReactNode;
+/** A PDF whose address is still being asked: the viewer is already open with its name. `onClose`: the person left before it came. */
+export type AwaitedPdf = { name: string; onClose: () => void };
 export type ViewerAction = { label: string; onPress: () => void };
 /** «Eliminar» of the viewer: it always asks about the file on screen. `remove` says whether it went ahead. */
 /** `remove` answers once the person confirmed in the app's own dialog (José 27/11): true closes the viewer. */
@@ -53,6 +55,7 @@ function usePdfFromMemory(url: string): PdfView {
       setView({ state: 'ready', src: objectUrl });
     };
     setView({ state: 'checking' });
+    if (!url) return;
     void untilPdfReady(ask, pause)
       .then((readiness) => (alive ? show(readiness) : undefined))
       .catch(() => alive && setView({ state: 'failed' }));
@@ -74,9 +77,9 @@ function PdfFrame(props: { file: ViewableFile; view: PdfView }) {
 /** Portal's PDF inside Lilachat, at full screen like WhatsApp (25/11): the browser's own viewer in a frame (from memory: `download` is ignored across origins). */
 function PortalPdf(props: { file: ViewableFile; onClose: () => void }) {
   const view = usePdfFromMemory(props.file.url);
-  const saved = view.state === 'ready' ? view.src : props.file.url;
+  const saved = view.state === 'ready' ? view.src : props.file.url || undefined;
   return (
-    <FullscreenFileViewer title={props.file.name} downloadUrl={saved} downloadName={props.file.name} externalUrl={props.file.url} onClose={props.onClose}>
+    <FullscreenFileViewer title={props.file.name} downloadUrl={saved} downloadName={props.file.name} externalUrl={props.file.url || undefined} onClose={props.onClose}>
       <PdfFrame file={props.file} view={view} />
     </FullscreenFileViewer>
   );
@@ -90,8 +93,10 @@ function PortalPdf(props: { file: ViewableFile; onClose: () => void }) {
 export function usePortalFileViewer() {
   const [session, setSession] = useState<Session | null>(null);
   const [pdf, setPdf] = useState<ViewableFile | null>(null);
+  const [awaited, setAwaited] = useState<AwaitedPdf | null>(null);
   const open = useCallback((file: ViewableFile, siblings?: readonly ViewableFile[], action?: ViewerAction, removal?: ViewerRemoval, footerOf?: ViewerFooter) => {
     const opening = openingOf(mimeOf(file));
+    setAwaited(null);
     if (opening === 'gallery') return setSession({ files: galleryOf(siblings ?? [file]), url: file.url, at: galleryIndexOf(galleryOf(siblings ?? [file]), file), ...(removal ? { removal } : {}), ...(footerOf ? { footerOf } : {}), ...(action ? { action: { label: action.label, onPress: () => { setSession(null); action.onPress(); } } } : {}) });
     if (opening === 'pdf') return setPdf(file);
     window.open(file.url, '_blank', 'noopener');
@@ -99,13 +104,21 @@ export function usePortalFileViewer() {
   const photos = useMemo(() => (session ? session.files.map(asMessage) : []), [session]);
   const index = session && photos[session.at]?.media?.url === session.url ? session.at : photos.findIndex((photo) => photo.media?.url === session?.url);
   const removeShown = session?.removal?.canRemove(session.url) ? () => { void session.removal?.remove(session.url).then((removed) => removed && setSession(null)); } : undefined;
+  // The same viewer before and after the address comes: it does not close and open again.
+  const shownPdf = pdf ?? (awaited ? { url: '', name: awaited.name, mime: 'application/pdf' } : null);
+  const closePdf = () => {
+    setPdf(null);
+    setAwaited(null);
+    if (!pdf) awaited?.onClose();
+  };
   const viewer: ReactNode = (
     <>
       {session && index >= 0 ? <PhotoViewer fotos={photos} indice={index} onCambiar={(next) => setSession({ ...session, url: photos[next]?.media?.url ?? session.url, at: photos[next] ? next : session.at })} onCerrar={() => setSession(null)} {...(removeShown ? { onRemove: removeShown } : {})} {...(session.action ? { action: session.action } : {})} footer={session.footerOf?.(session.url)} /> : null}
-      {pdf ? <PortalPdf file={pdf} onClose={() => setPdf(null)} /> : null}
+      {shownPdf ? <PortalPdf file={shownPdf} onClose={closePdf} /> : null}
     </>
   );
-  return { open, viewer };
+  /** Opens the PDF viewer before the file is known; `open` then puts the file in it, `null` closes it. */
+  return { open, awaitPdf: setAwaited, viewer };
 }
 
 /**

@@ -274,6 +274,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - **27/11:** el audio de un bot salía en 0:00 con la onda plana; José pidió 3×. Duración y onda por la API de bots,
   duración leída del archivo en la web, 3× en la web.
 - **25/11:** José: «el visor en la web no se abre como lo hace WhatsApp». La foto y el video ya ocupaban la pantalla; el PDF abría en un modal chico. Ahora el PDF del chat (`PdfViewer`) y el de Portal (`PortalPdf`) usan `media/FullscreenFileViewer.tsx`: fondo negro a pantalla completa, nombre y fecha arriba, «Abrir en otra pestaña», «Descargar» y cerrar (o Escape), y el documento con todo el alto. Test: `PortalFileViewer.test.tsx`. En el E2E se veía la app detrás del fondo (`bg-black/95`): el visor del PDF y el de fotos pasan a negro sólido, y el PDF ocupa todo el ancho, sin márgenes.
+- **16/12:** el visor de PDF puede abrirse antes de conocer el archivo (`ChatPdf.awaited` en el APK): dice «Abriendo el PDF…», no descarga
+  ni ofrece abrirlo con otra app, y cuando llega la dirección lo muestra sin cerrarse. Lo usa «Ver PDF» de una tarjeta (`bots-api-y-tarjetas.md`).
 
 ## 5. Diseños de Stitch relacionados
 

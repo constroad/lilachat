@@ -216,7 +216,10 @@ export type EphemeralAnswer = {
   avatarUrl?: string;
   /** The card whose button opened this form: the form shows it above its fields (design gst-02). */
   context?: CardContext;
+  /** The card's button or row I just tapped (José 16/12): an answer that is only a file opens in the viewer (`tappedFile`). `at` names the tap. */
+  fileTap?: FileTap;
 };
+export type FileTap = { at: number; /** The button said it opens a PDF: the viewer opens before the answer. */ promised: boolean };
 export const EPHEMERAL_KEPT = 3;
 
 /** A card with a link already says it (agentes 14/11: «Informe listo» with «Abrir PDF»): the text is its backup address. */
@@ -244,11 +247,13 @@ export function withAnswer(list: readonly EphemeralAnswer[], answer: EphemeralAn
 export function replaceAnswer(list: readonly EphemeralAnswer[], placeholderId: string, answer: EphemeralAnswer | null): EphemeralAnswer[] {
   // The socket can bring the app's late answer before its own request returns: a weaker state does not replace it.
   const settled = answer && (answer.state === 'pending' || answer.state === 'failed') && list.some((entry) => entry.commandId === answer.commandId && (entry.state === 'answered' || entry.state === 'form'));
-  if (settled) return list.filter((entry) => entry.commandId !== placeholderId).map((entry) => (entry.commandId === answer.commandId && !entry.command ? { ...entry, command: answer.command, ...(answer.action ? { action: answer.action } : {}) } : entry));
   const index = list.findIndex((entry) => entry.commandId === placeholderId);
+  // The tap goes with its answer; read from the list, so one that lands after leaving the chat carries none.
+  const tap = list[index]?.fileTap ? { fileTap: list[index]!.fileTap } : {};
+  if (settled) return list.filter((entry) => entry.commandId !== placeholderId).map((entry) => (entry.commandId === answer.commandId && !entry.command ? { ...entry, ...tap, command: answer.command, ...(answer.action ? { action: answer.action } : {}) } : entry));
   // The logo the placeholder knew stays with the answer that replaces it.
   const logo = list[index]?.avatarUrl;
-  const withLogo = answer && logo && !answer.avatarUrl ? { ...answer, avatarUrl: logo } : answer;
+  const withLogo = answer ? { ...answer, ...tap, ...(logo && !answer.avatarUrl ? { avatarUrl: logo } : {}) } : null;
   if (index < 0) return withLogo ? withAnswer(list, withLogo) : [...list];
   const rest = list.filter((entry, at) => at !== index && entry.commandId !== withLogo?.commandId);
   if (!withLogo) return rest;
@@ -262,7 +267,7 @@ export const formKeyOf = (answer: Pick<EphemeralAnswer, 'commandId' | 'response'
 export function withNotice(list: readonly EphemeralAnswer[], notice: CommandNotice): EphemeralAnswer[] {
   if (notice.posted) return list.filter((entry) => entry.commandId !== notice.commandId);
   const known = list.find((entry) => entry.commandId === notice.commandId);
-  return withAnswer(list, { commandId: notice.commandId, appName: notice.appName, command: known?.command ?? '', ...(known?.action ? { action: known.action } : {}), ...(known?.avatarUrl ? { avatarUrl: known.avatarUrl } : {}), state: notice.response.form ? 'form' : 'answered', response: notice.response, ...(notice.errors ? { errors: notice.errors } : {}) });
+  return withAnswer(list, { commandId: notice.commandId, appName: notice.appName, command: known?.command ?? '', ...(known?.action ? { action: known.action } : {}), ...(known?.avatarUrl ? { avatarUrl: known.avatarUrl } : {}), ...(known?.fileTap ? { fileTap: known.fileTap } : {}), state: notice.response.form ? 'form' : 'answered', response: notice.response, ...(notice.errors ? { errors: notice.errors } : {}) });
 }
 
 /** The placeholder a command carries until its request returns its id. */

@@ -45,6 +45,7 @@ export function usePdfDocument(pdf: ChatPdf | null, attempt: number): PdfDocumen
     let alive = true;
     let openedId: string | null = null;
     setState({ status: 'loading' });
+    if (pdf.awaited) return;
     void downloadPdf(pdf)
       .then((uri) => renderer.open(uri))
       .then((opened) => {

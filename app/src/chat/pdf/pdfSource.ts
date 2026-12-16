@@ -4,7 +4,7 @@ import { PDF_READINESS_TEXT, type PdfReadiness } from '@lilachat/shared';
  * Which messages open in the PDF viewer and how its failures read (pending 7).
  * PURE.
  */
-export type ChatPdf = { seq: number; url: string; name: string; at: string; mime: string };
+export type ChatPdf = { seq: number; url: string; name: string; at: string; mime: string; /** Its address is still being asked (a card's «Ver PDF», José 16/12): the viewer is open and waits. */ awaited?: true };
 
 type MessageLike = { seq: number; at: string; deletedAt?: string | null; media?: { url?: string; mime?: string; fileName?: string } | null };
 

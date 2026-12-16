@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { channelButtonRows, commandOf, matchCommands, parseSlashInput, quickActionRows, slashQuery, unknownCommandMessage, type CardContext, type CommandGroup, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { channelButtonRows, commandOf, matchCommands, parseSlashInput, promisesPdf, quickActionRows, slashQuery, unknownCommandMessage, type CardContext, type CommandGroup, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import { currentSocket } from '../../useSocket';
 import { runAnswerCommand, runCardCommand, runCommand, shareCommandAnswer, spaceCommands } from './commandsApi';
 import { useAppAnswers } from './useAppAnswers';
@@ -108,13 +108,13 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
     [enabled, load, jwt, chatId, track, say]
   );
 
-  /** A card's row: a stored card (`seq`) runs where the app posted it, even with the command off; one only I see, like typing it. */
+  /** A card's row: a stored card (`seq`) runs where the app posted it, even with the command off; one only I see, like typing it. `label`: the button's words («Ver PDF»). */
   const runCardLine = useCallback(
-    async (line: string, seq?: number, context?: CardContext): Promise<boolean | 'not-command'> => {
+    async (line: string, seq?: number, context?: CardContext, label?: string): Promise<boolean | 'not-command'> => {
       const parsed = parseSlashInput(line);
       if (!seq) return runIfCommand(line);
       if (!jwt || !parsed) return false;
-      return track({ appName: 'La app', command: parsed.command, ...(context ? { context } : {}) }, () => runCardCommand(jwt, chatId, { seq, line }));
+      return track({ appName: 'La app', command: parsed.command, ...(context ? { context } : {}), fileTap: { at: Date.now(), promised: promisesPdf(label) } }, () => runCardCommand(jwt, chatId, { seq, line }));
     },
     [runIfCommand, jwt, chatId, track]
   );
@@ -123,13 +123,14 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
    * A row of an answer only I saw (José 15/11): it runs as that app's row, not as if I typed it, so a
    * command off here still answers. The new answer lands as its own chip; once it ran, the row's own
    * panel has nothing left to do (José 20/11: it stayed open after the bot already posted the card).
+   * A choice that «Ver PDF» asked (several quotes with that number) still promises its PDF.
    */
   const runAnswerLine = useCallback(
     async (commandId: string, line: string): Promise<boolean> => {
       const parsed = parseSlashInput(line);
       if (!jwt || !parsed) return false;
       const source = appAnswers.answers.find((answer) => answer.commandId === commandId);
-      const ok = await track({ appName: source?.appName ?? 'La app', command: parsed.command, ...(source?.avatarUrl ? { avatarUrl: source.avatarUrl } : {}) }, () => runAnswerCommand(jwt, chatId, { commandId, line }));
+      const ok = await track({ appName: source?.appName ?? 'La app', command: parsed.command, ...(source?.avatarUrl ? { avatarUrl: source.avatarUrl } : {}), fileTap: { at: Date.now(), promised: source?.fileTap?.promised ?? false } }, () => runAnswerCommand(jwt, chatId, { commandId, line }));
       if (ok) appAnswers.dismiss(commandId);
       return ok;
     },

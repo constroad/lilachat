@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, Vi
 import { ChevronDown, ChevronUp, ClipboardList, EyeOff, Send, X } from 'lucide-react-native';
 import { answerTextShown, canCloseAll, ephemeralLabel, ephemeralSummary, openAnswerId, toggleAnswer, type EphemeralAnswer, type StackChoice } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
+import { useTappedFile } from './useTappedFile';
 import { AppLogo } from '../../spaces/apps/AppLogo';
 import { useColores } from '../../ui/tema';
 import { AccionesDeTarjetaContext } from '../accionesDeTarjeta';
@@ -23,6 +24,17 @@ type Props = { answers: readonly EphemeralAnswer[]; onDismiss: (commandId: strin
  * In a channel, «Enviar al canal» has the app post it there (José, 23/10).
  */
 export function EphemeralAnswers(props: Props) {
+  // What a card's button opens in the viewer (a quote's PDF) never shows here.
+  const { shown, viewer } = useTappedFile(props.answers, props.onDismiss);
+  return (
+    <>
+      <AnswerStack {...props} answers={shown} />
+      {viewer}
+    </>
+  );
+}
+
+function AnswerStack(props: Props) {
   const colors = useColores();
   const { height } = useWindowDimensions();
   const scroll = useRef<ScrollView>(null);

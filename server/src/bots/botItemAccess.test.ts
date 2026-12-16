@@ -410,4 +410,27 @@ describe('a channel shared with another space: the role is the one in the space 
     await onHere({ kind: 'people', userIds: [String(luis)] });
     expect((await run(asNikole, planta)).status).toBe(403);
   });
+
+  it('a card\'s «Ver PDF» asks the same permission; a row the app opened to everyone still works for the guest (Cotizaciones, 16/12)', async () => {
+    // Arrange: a button, a plain row and a row for anyone, as agentes posts them.
+    await onHere({ kind: 'admins' });
+    const bot = await BotInstallationModel.findOne({ workspaceId: spaceId }).lean();
+    const card = {
+      title: 'Cotización 101',
+      fields: [],
+      actions: [{ id: 'pdf', label: 'Ver PDF', style: 'primary', value: '', command: '/clima id:boton' }],
+      blocks: [{ type: 'rows', rows: [{ label: 'Solo admins', value: '', tone: 'neutral', command: '/clima id:fila' }, { label: 'Para todos', value: '', tone: 'neutral', command: '/clima id:todos', anyone: true }] }],
+    } satisfies BotCard;
+    await MessageModel.create({ chatId: planta, seq: 2, senderId: bot!.botUserId, clientKey: 'card-2', kind: 'text', body: '', card });
+    const tapped = async (as: Who, line: string) => (await request(app).post(`/api/chats/${planta}/card-commands`).set(as).send({ seq: 2, line })).status;
+    // Act, Assert
+    expect(await tapped(asNikole, '/clima id:boton')).toBe(403);
+    expect(await tapped(asNikole, '/clima id:fila')).toBe(403);
+    expect(await tapped(asAna, '/clima id:boton')).toBe(403);
+    expect(await tapped(asNikole, '/clima id:todos')).toBe(200);
+    expect(await tapped(asJose, '/clima id:boton')).toBe(200);
+    // Opened to everyone, the guest's tap runs.
+    await onHere({ kind: 'everyone' });
+    expect(await tapped(asNikole, '/clima id:boton')).toBe(200);
+  });
 });

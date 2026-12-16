@@ -5,11 +5,12 @@ import { inboxFiguresOf, inboxRowsOf, inboxUnreadByView, nombreDeContacto, searc
 import type { ChatSummary } from '../../api/client';
 import { FilaDeChat } from '../../chat/FilaDeChat';
 import { agendaPorTelefono } from '../../contacts/agendaEnMemoria';
-import { CARD_CLASS, SECTION_LABEL_CLASS } from '../../ui/oneUi';
+import { SECTION_LABEL_CLASS } from '../../ui/oneUi';
 import { Segmentado } from '../../ui/Segmentado';
 import { Sheet } from '../../ui/Sheet';
 import { useColores } from '../../ui/tema';
 import { EmptyNote, SkeletonRows, TextButton } from './daliParts';
+import { ProspectBoard, UndoSnackbar, useInboxLayout, type BoardDesk, type UndoToast } from './ProspectBoard';
 import { ProspectRow } from './ProspectRow';
 import type { ProspectList } from './prospectsApi';
 
@@ -28,6 +29,8 @@ type Props = {
   onOpenProspect: (prospect: ProspectView) => void;
   onOpenChat: (chat: ChatSummary) => void;
   onFollowUps: () => void;
+  /** What the board's buttons need to change a prospect (IA link 346). */
+  desk: BoardDesk;
 };
 type Row = InboxRow<ChatSummary>;
 type Service = { key: string; name: string; count: number };
@@ -42,6 +45,11 @@ const LIST_WINDOW = 7;
 const ICON = 20;
 const SMALL_ICON = 18;
 const CLOSED: Readonly<Record<InboxFold, boolean>> = { consults: false, team: false };
+const LAYOUTS: readonly { key: 'list' | 'board'; etiqueta: string; testID: string }[] = [
+  { key: 'list', etiqueta: 'Lista', testID: 'vista-dali-list' },
+  { key: 'board', etiqueta: 'Tablero', testID: 'vista-dali-board' },
+];
+const NO_ROWS: Row[] = [];
 const VIEWS: readonly { key: InboxView; etiqueta: string }[] = [
   { key: 'mine', etiqueta: 'Míos' },
   { key: 'unassigned', etiqueta: 'Sin asignar' },
@@ -92,11 +100,18 @@ export function DaliInbox(props: Props) {
   const refresh = usePullToRefresh(list, props.failed, props.onRefresh);
   const unreadByView = useMemo(() => inboxUnreadByView(prospects, (chatId) => context.unreadOf.get(chatId) ?? 0, { me, service: props.service }), [prospects, context.unreadOf, me, props.service]);
   const figures = useMemo(() => inboxFiguresOf(all, me, now), [all, me, now]);
-  const header = <InboxHeader list={list} figures={figures} query={query} onQuery={setQuery} view={view} inbox={inbox} unreadByView={unreadByView} onView={setChosen} service={props.service} onService={props.onService} onFollowUps={props.onFollowUps} />;
+  const [layout, setLayout] = useInboxLayout();
+  const [toast, setToast] = useState<UndoToast | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
+  const unreadCount = useCallback((chatId: string) => context.unreadOf.get(chatId) ?? 0, [context.unreadOf]);
+  const board = layout === 'board' && list ? <ProspectBoard desk={props.desk} prospects={prospects} me={me} service={props.service} unreadOf={unreadCount} now={now} onOpen={props.onOpenProspect} onToast={setToast} /> : null;
+  const header = <InboxHeader list={list} figures={figures} query={query} onQuery={setQuery} layout={layout} onLayout={setLayout} view={view} inbox={inbox} unreadByView={unreadByView} onView={setChosen} service={props.service} onService={props.onService} onFollowUps={props.onFollowUps} />;
   return (
+    <View className="flex-1">
     <FlatList
       testID="bandeja-dali"
-      data={rows}
+      data={board ? NO_ROWS : rows}
+      ListFooterComponent={board}
       keyExtractor={keyOf}
       renderItem={renderRow}
       extraData={context}
@@ -106,6 +121,8 @@ export function DaliInbox(props: Props) {
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.start} colors={[colors.primary]} />}
     />
+    <UndoSnackbar toast={toast} onClose={closeToast} />
+    </View>
   );
 }
 
@@ -134,7 +151,7 @@ function usePullToRefresh(list: ProspectList | null, failed: boolean, onRefresh:
   return { refreshing, start };
 }
 
-type HeaderProps = { list: ProspectList | null; figures: readonly InboxFigure[]; query: string; onQuery: (query: string) => void; view: InboxView; inbox: ProspectInbox; unreadByView: Record<InboxView, number>; onView: (view: InboxView) => void; service?: string; onService: (key: string | undefined) => void; onFollowUps: () => void };
+type HeaderProps = { list: ProspectList | null; figures: readonly InboxFigure[]; query: string; onQuery: (query: string) => void; layout: 'list' | 'board'; onLayout: (layout: 'list' | 'board') => void; view: InboxView; inbox: ProspectInbox; unreadByView: Record<InboxView, number>; onView: (view: InboxView) => void; service?: string; onService: (key: string | undefined) => void; onFollowUps: () => void };
 
 /** A search with no match says so instead of «Nada en esta vista». */
 function searchedRowsOf(rows: Row[], query: string): Row[] {
@@ -150,7 +167,8 @@ function InboxHeader(props: HeaderProps) {
     <View className="gap-3 pb-1 pt-1">
       <SearchBox value={props.query} onChange={props.onQuery} />
       {props.list ? <Figures figures={props.figures} onFollowUps={props.onFollowUps} /> : null}
-      <Segmentado opciones={views} valor={props.view} onCambiar={props.onView} />
+      <Segmentado opciones={LAYOUTS} valor={props.layout} onCambiar={props.onLayout} />
+      {props.layout === 'list' ? <Segmentado opciones={views} valor={props.view} onCambiar={props.onView} /> : null}
       <ServiceFilter testID="filtro-servicio" services={inbox.services} value={props.service} onChange={props.onService} />
     </View>
   );
@@ -180,29 +198,38 @@ function SearchBox(props: { value: string; onChange: (value: string) => void }) 
   );
 }
 
-/** Prototype `.kpi`: one card, three figures; a figure with follow-ups behind it opens «Seguimientos de hoy». */
+/**
+ * The three figures (prototype v6, IA link 346): a tile each with its label, the number and a chip that says what it
+ * counts; a figure with follow-ups behind it opens «Seguimientos de hoy».
+ */
 function Figures(props: { figures: readonly InboxFigure[]; onFollowUps: () => void }) {
   const colors = useColores();
   return (
-    <View testID="seguimientos-de-hoy" className={`flex-row py-3.5 ${CARD_CLASS}`}>
-      {props.figures.map((figure) => (
-        <Pressable
-          key={figure.key}
-          testID={`cifra-${figure.key}`}
-          accessible
-          accessibilityRole={figure.opensFollowUps ? 'button' : 'text'}
-          accessibilityLabel={figure.spoken}
-          disabled={!figure.opensFollowUps}
-          onPress={props.onFollowUps}
-          android_ripple={figure.opensFollowUps ? { color: colors.outline, borderless: true } : undefined}
-          className="flex-1 items-center"
-        >
-          <Text className={`text-[20px] font-extrabold ${figure.key === 'late' && figure.value > 0 ? 'text-error' : 'text-on-surface'}`} style={{ fontVariant: ['tabular-nums'] }}>
-            {String(figure.value)}
-          </Text>
-          <Text className="text-[12px] text-on-surface-variant">{figure.label}</Text>
-        </Pressable>
-      ))}
+    <View testID="seguimientos-de-hoy" className="flex-row gap-2">
+      {props.figures.map((figure) => {
+        const late = figure.key === 'late' && figure.value > 0;
+        return (
+          <Pressable
+            key={figure.key}
+            testID={`cifra-${figure.key}`}
+            accessible
+            accessibilityRole={figure.opensFollowUps ? 'button' : 'text'}
+            accessibilityLabel={`${figure.spoken}: ${figure.hint}`}
+            disabled={!figure.opensFollowUps}
+            onPress={props.onFollowUps}
+            android_ripple={figure.opensFollowUps ? { color: colors.outline } : undefined}
+            className="flex-1 overflow-hidden rounded-[22px] bg-surface p-3"
+          >
+            <Text className="text-[12px] font-bold text-on-surface-variant">{figure.label}</Text>
+            <Text className={`text-[26px] font-extrabold ${late ? 'text-error' : 'text-on-surface'}`} style={{ fontVariant: ['tabular-nums'] }}>
+              {String(figure.value)}
+            </Text>
+            <View className={`mt-1 self-start rounded-[10px] px-2 py-0.5 ${late ? 'bg-error/10' : 'bg-primary/10'}`}>
+              <Text testID={`chip-${figure.key}`} className={`text-[11px] font-bold leading-[14px] ${late ? 'text-error' : 'text-primary'}`}>{figure.hint}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

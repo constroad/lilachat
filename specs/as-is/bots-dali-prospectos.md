@@ -143,6 +143,9 @@ remitentes posibles, así que cada mensaje trae el suyo.
   - Web: «Lista · Tablero» bajo las cifras (`useInboxLayout`, recordado en el navegador). En el teléfono el tablero
     reemplaza la lista (columnas de 272 px que se deslizan) y sigue la búsqueda; en la computadora ocupa el lugar de la
     conversación y al abrir una tarjeta vuelve a Lista con su chat. `UndoToastView`: aviso oscuro con «Deshacer», 5 s.
+  - APK (`app/src/spaces/dali/ProspectBoard.tsx`): las cifras en tres tarjetas con su chip, «Lista · Tablero»
+    (recordado mientras la app vive), el tablero como pie de la misma `FlatList` (columnas de 272 dp que se deslizan
+    de a una), «Resultado» abre la `ResultSheet` de siempre y `UndoSnackbar` sobre la barra de abajo.
 - Dali: `daliKnowledge.ts` (`knowledgeViewOf` quita precios a quien no es admin, `questionsOf`),
   `daliTeach.ts` (Enseñarle a Dali, hasta 1000 letras).
 

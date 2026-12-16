@@ -161,6 +161,7 @@ export function DaliSpace(props: Props) {
           onOpenProspect={(prospect) => void openConversation(prospect)}
           onOpenChat={props.onOpenChat}
           onFollowUps={() => setOverlay({ kind: 'followups' })}
+          desk={desk}
         />
       ) : tab === 'chats' ? (
         <DaliChats directs={chatSections.directs} whatsappGroups={chatSections.whatsappGroups} myUserId={me} openChatId={props.openChatId} onOpenChat={props.onOpenChat} />

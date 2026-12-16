@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { answerOfOutcome, heldForm, holdForm, noticeIsFor, replaceAnswer, withAnswer, withNotice, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type EphemeralAnswer, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { useCallback, useEffect, useRef } from 'react';
+import { answerOfOutcome, noticeIsFor, replaceAnswer, withAnswer, withNotice, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type EphemeralAnswer, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import type { ApiResult } from '../../api';
 import { currentSocket } from '../../useSocket';
 import { runShortcut } from './commandsApi';
 import { useSocketTurn } from '../../socketTurn';
 import { useAnswerTimeouts } from './useAnswerTimeouts';
 import { useAppFormCalls } from './useAppFormCalls';
+import { useHeldAnswers } from './useHeldAnswers';
 import { preparePage } from './openPage';
 import { usePageOpener } from './usePageOpener';
 
 export type AppAnswers = ReturnType<typeof useAppAnswers>;
 
-const heldList = (place: string): EphemeralAnswer[] => [heldForm(place)].filter((open) => open !== undefined);
 const scopeKey = (scope: CommandScope) => ('chatId' in scope ? `c:${scope.chatId}` : `s:${scope.workspaceId}`);
 
 /**
@@ -22,9 +22,7 @@ const scopeKey = (scope: CommandScope) => ('chatId' in scope ? `c:${scope.chatId
 export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null; /** Keeps its open form by steps while the screen is mounted again (the phone turned): one name per place that draws it. */ hold?: 'chat' | 'space'; /** An action's page opened in its own tab: the ⚡ that asked for it has nothing left to show. */ onPageOpened?: () => void }) {
   const { jwt, scope } = params;
   const key = scope ? scopeKey(scope) : '';
-  const held = params.hold && key ? `${params.hold}:${key}` : '';
-  const [answers, setAnswers] = useState<EphemeralAnswer[]>(() => heldList(held));
-  const [openFormId, setOpenFormId] = useState<string | null>(() => heldForm(held)?.commandId ?? null);
+  const { answers, setAnswers, openForm, setOpenFormId } = useHeldAnswers(key, params.hold);
   // Its owner builds the scope on every render; the socket listener follows its key.
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
@@ -32,10 +30,6 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
   const answersRef = useRef(answers);
   answersRef.current = answers;
 
-  useEffect(() => {
-    setAnswers(heldList(held));
-    setOpenFormId(heldForm(held)?.commandId ?? null);
-  }, [key]);
   const pages = usePageOpener(key, params.onPageOpened);
 
   /** The card while the app thinks (José, 23/10: no sign it was thinking), swapped for what the server said. */
@@ -96,9 +90,5 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
   /** A line from Lilachat itself on top of the composer (pending 102: «/kardex no es un comando de este chat»). */
   const say = useCallback((command: string, message: string) => setAnswers((list) => withAnswer(list, { commandId: `local-${Date.now()}`, appName: 'Obrix', command, state: 'failed', message })), []);
   useAnswerTimeouts(answers, setAnswers);
-  const openForm = answers.find((entry) => entry.commandId === openFormId && entry.state === 'form') ?? null;
-  useEffect(() => {
-    holdForm(held, openForm);
-  }, [held, openForm]);
   return { answers, track, runAction, ...forms, dismiss, removeAnswer, say, openForm, showForm: setOpenFormId };
 }

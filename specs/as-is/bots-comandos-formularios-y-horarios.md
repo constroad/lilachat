@@ -136,7 +136,7 @@ consumo, cubicaje) siguen en su hoja.
 - **Motor:** `stepForms.ts` (orden, volver, qué se vuelve a pedir), `stepAnswers.ts` (textos, revisión, marcas del día),
   `optionDates.ts` (fechas) y `photoReadings.ts`. Un campo obligatorio que la lista no conoce se pregunta antes de la revisión.
 - **Sesión:** `stepSession.ts` guarda valores, fotos, lectura y errores fuera de la pantalla. Al girar, el chat pasa del
-  stack al panel y se monta de nuevo: `useAppAnswers` (`hold`) recupera el formulario y `stepView.ts` (shared) su sesión.
+  stack al panel y se monta de nuevo: `useHeldAnswers` recupera el formulario y `stepView.ts` (shared) su sesión.
 - **Cambiar una respuesta** conserva las demás. Otra empresa borra solo el material; el transportista y la cantera se
   quedan si la nueva lista los ofrece. Mientras llega la lista nueva, la anterior no se muestra.
 - **Listas que llegan después** (`x-refresh`): el paso espera y, si fallan, ofrece «Intentar de nuevo».

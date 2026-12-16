@@ -292,6 +292,9 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
   - No entran en el caso: «Ver PDF» de una visita (`openVisit` ya abría el visor directo) y «Informe listo» (responde a un formulario o a una pregunta escrita, no a un botón).
   - Prueba local: `scripts/e2e-dali.ts` siembra #cotizaciones-qa con los cuatro casos.
 
+- **16/12** (seguridad): en un canal compartido, los permisos de una app usan el rol en el espacio dueño; un admin del
+  espacio invitado es ahí un miembro común. Detalle en `bots-comandos-formularios-y-horarios.md` §4.
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |

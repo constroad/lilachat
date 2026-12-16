@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { availableTo, canManageMembers, cardCommandsOf, COMMAND_LIMITS, formLevelOf, isAckBody, itemSettingOf, mayUseItem, parseSlashInput, rowIsForAnyone, withoutKnownFields, shortcutValuesOf, validateCommandResponse, validateFormReply, type AppForm, type ShortcutAudience, type AppItemSetting, type BotCommand, type ItemPlace, type BotPost, type CommandGroup, type CommandNotice, type CommandOutcome, type CommandResponse, type CommandScope, type ShortcutValues, type WorkspaceRole, worksAt } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from '../chatModels.js';
-import { spaceIdsWithAccess } from '../sharedChannels.js';
+import { activeInAny, spaceIdsWithAccess } from '../sharedChannels.js';
 import { WorkspaceMemberModel } from '../workspaceModels.js';
 import { callBotWebhook, isRestarting, recordLastDelivery, type WebhookReply } from './botEvents.js';
 import { postBotMessage } from './botMessages.js';
@@ -75,14 +75,15 @@ export function itemPlaceOf(chat: Pick<ChatOfCommand, '_id' | 'kind' | 'members'
 const onSomewhere = (setting: AppItemSetting): boolean => setting.global || setting.direct || setting.channels !== 'none';
 
 /**
- * Active in the chat's own space, or (José 11/11, like Slack Connect) in one it is
- * shared with: a guest from the other space keeps the app's commands here, same as it
- * can already join the channel and chat in it (`miembrosDelChat.ts`'s `mayJoinSpaceChat`).
- * Without a chat (the space's ⚡), only that space's own membership counts.
+ * The person's role for an app's permissions: theirs in `workspaceId`, the space that owns the chat and installed the
+ * app. Active only in a space the channel is shared with (José 11/11, like Slack Connect), they still come in, as a
+ * plain member: being an admin of the guest space gives nothing here (José 16/12). Without a chat (the space's ⚡),
+ * only that space's own membership counts.
  */
 async function activeMemberOf(chat: Pick<ChatOfCommand, '_id' | 'workspaceId' | 'channel'> | null, workspaceId: Types.ObjectId, userId: Types.ObjectId): Promise<{ role: WorkspaceRole } | null> {
-  const spaces = chat ? await spaceIdsWithAccess(chat) : [workspaceId];
-  return WorkspaceMemberModel.findOne({ workspaceId: { $in: spaces }, userId, status: 'active' }).select('role').lean();
+  const own = await WorkspaceMemberModel.findOne({ workspaceId, userId, status: 'active' }).select('role').lean();
+  if (own) return { role: own.role };
+  return chat?.channel?.shared && (await activeInAny(await spaceIdsWithAccess(chat), userId)) ? { role: 'member' } : null;
 }
 
 /** Said when the menu would not have offered it (agentes `COMANDOS-Y-HORARIOS.spec.md` §2.2). */

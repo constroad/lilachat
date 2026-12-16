@@ -9,6 +9,7 @@ import { startTestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
+import { SharedChannelModel } from '../sharedChannelModel.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
 import { signSession } from '../sessions.js';
 import { BotAppModel, BotCommandRunModel, BotDeliveryModel, BotInstallationModel } from './botModels.js';
@@ -75,7 +76,7 @@ afterAll(async () => {
 beforeEach(async () => {
   heard = [];
   forgetBots();
-  await Promise.all([UserModel, ChatModel, MessageModel, WorkspaceModel, WorkspaceMemberModel, BotAppModel, BotInstallationModel, BotDeliveryModel, BotCommandRunModel, ClientChannelModel].map((model) => (model as unknown as mongoose.Model<unknown>).deleteMany({})));
+  await Promise.all([UserModel, ChatModel, MessageModel, WorkspaceModel, WorkspaceMemberModel, BotAppModel, BotInstallationModel, BotDeliveryModel, BotCommandRunModel, ClientChannelModel, SharedChannelModel].map((model) => (model as unknown as mongoose.Model<unknown>).deleteMany({})));
   [jose, ana, luis] = (await UserModel.create([{ phone: '902049935', name: 'José' }, { phone: '987654321', name: 'Ana' }, { phone: '987654322', name: 'Luis' }])).map((user) => user._id) as [Types.ObjectId, Types.ObjectId, Types.ObjectId];
   spaceId = (await WorkspaceModel.create({ name: 'INFRAMAQ', ownerId: jose, joinCode: 'INFR-7K3P' }))._id;
   await WorkspaceMemberModel.create([
@@ -348,5 +349,65 @@ describe('a row of an answer only the asker saw', () => {
     await request(app).post(`/api/chats/${planta}/commands/nada/line`).set(asJose).send({ line }).expect(404);
     await tap(asJose, runId, { line: 42 }).expect(404);
     expect(heard).toEqual([]);
+  });
+});
+
+/** José 16/12: a guest space's admin counted as an admin of the space that owns the channel, and could run its «solo admins» there. */
+describe('a channel shared with another space: the role is the one in the space that owns it', () => {
+  let guestSpace: Types.ObjectId;
+  let nikole: Types.ObjectId;
+  const asNikole = asUser(() => nikole);
+  const onHere = (who: object) => enable({ 'command:clima': { global: false, direct: false, channels: [String(planta)], who } });
+  const cardRow = async () => {
+    const bot = await BotInstallationModel.findOne({ workspaceId: spaceId }).lean();
+    await MessageModel.create({ chatId: planta, seq: 1, senderId: bot!.botUserId, clientKey: 'card-1', kind: 'text', body: '', card: { title: 'Clima', fields: [], blocks: [{ type: 'rows', rows: [{ label: 'Lurín', value: '24 °C', tone: 'neutral', command: '/clima lurin' }] }] } satisfies BotCard });
+  };
+
+  beforeEach(async () => {
+    nikole = (await UserModel.create({ phone: '911222333', name: 'Nikole' }))._id;
+    guestSpace = (await WorkspaceModel.create({ name: 'Globofast', ownerId: nikole, joinCode: 'GLOB-1234' }))._id;
+    await WorkspaceMemberModel.create([
+      { workspaceId: guestSpace, userId: nikole, phone: '911222333', role: 'owner', status: 'active' },
+      { workspaceId: guestSpace, userId: ana, phone: '987654321', role: 'admin', status: 'active' },
+      { workspaceId: guestSpace, userId: jose, phone: '902049935', role: 'member', status: 'active' },
+    ]);
+    // The owner space's memberships are the newest: whichever is read first must not decide the role.
+    const ownerRows = await WorkspaceMemberModel.find({ workspaceId: spaceId }).lean();
+    await WorkspaceMemberModel.deleteMany({ workspaceId: spaceId });
+    await WorkspaceMemberModel.insertMany(ownerRows.map(({ _id, ...row }) => row));
+    await SharedChannelModel.create({ chatId: planta, ownerWorkspaceId: spaceId, workspaceId: guestSpace, status: 'active', invitedBy: jose, acceptedBy: nikole });
+    await ChatModel.updateOne({ _id: planta }, { $set: { 'channel.shared': true }, $push: { members: { userId: nikole, role: 'member' } } });
+  });
+
+  it('the owner of the guest space does not see nor run what is only for admins, typed or from a card\'s row', async () => {
+    // Arrange
+    await onHere({ kind: 'admins' });
+    await cardRow();
+    // Act
+    const menu = await offered(asNikole, `?chat=${planta}`);
+    const typed = await run(asNikole, planta);
+    const row = await request(app).post(`/api/chats/${planta}/card-commands`).set(asNikole).send({ seq: 1, line: '/clima lurin' });
+    // Assert
+    expect(menu).toEqual([]);
+    expect(typed.status).toBe(403);
+    expect(row.status).toBe(403);
+    expect(heard).toEqual([]);
+  });
+
+  it('in both spaces, the role in the owner space counts: an admin there keeps it, and one only of the guest space is a member', async () => {
+    // Arrange
+    await onHere({ kind: 'admins' });
+    // Act, Assert: José is owner here and member there; Ana is member here and admin there.
+    expect((await run(asJose, planta)).status).toBe(200);
+    expect((await run(asAna, planta)).status).toBe(403);
+    expect(await offered(asJose, `?chat=${planta}`)).toEqual(['/clima']);
+    expect(await offered(asAna, `?chat=${planta}`)).toEqual([]);
+  });
+
+  it('a guest still uses what is for everyone, and not what names other people', async () => {
+    await onHere({ kind: 'everyone' });
+    expect((await run(asNikole, planta)).status).toBe(200);
+    await onHere({ kind: 'people', userIds: [String(luis)] });
+    expect((await run(asNikole, planta)).status).toBe(403);
   });
 });

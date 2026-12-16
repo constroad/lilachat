@@ -54,12 +54,13 @@ export function FiltrosDeLaLista(props: {
                 event.preventDefault();
                 props.onEditarLista(listId);
               }}
-              className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors ${
-                activo ? 'border-primary bg-primary/10 font-semibold text-primary' : 'border-transparent bg-background text-on-surface hover:bg-primary/5'
+              // The prototype's `.fc` (One UI, 16/12), as the APK's: the active chip filled with ink, the rest outlined.
+              className={`flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-[13px] text-[13px] font-bold transition-colors ${
+                activo ? 'border-on-surface bg-on-surface text-background' : 'border-outline/25 text-on-surface hover:bg-surface'
               }`}
             >
               {chip.etiqueta}
-              {cuenta > 0 ? <span className="tabular-nums">{cuenta}</span> : null}
+              {cuenta > 0 ? <span className={`text-[12px] font-extrabold tabular-nums ${activo ? 'text-background' : 'text-primary'}`}>{cuenta}</span> : null}
             </button>
           );
         })}

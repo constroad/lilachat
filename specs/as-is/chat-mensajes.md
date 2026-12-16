@@ -344,6 +344,8 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 - **16/12:** paleta del prototipo One UI en los dos modos (detalle en `plataforma-ajustes-tema-disposicion.md`). El lápiz
   redondo, el micrófono, «Enviar» (chat e hilo) y los contadores y puntos de no leídos usan el token `badge`/`on-badge`
   (`#6a45d9` en claro, `#8b6cf0` con blanco en oscuro), no `primary`: en oscuro el acento es un lila claro para texto.
+  En la web, los chips de filtro de la lista personal (`FiltrosDeLaLista`) son los `.fc` del prototipo, como los del APK:
+  el activo relleno de tinta, los demás con borde; la cuenta en el acento.
 
 ## 5. Diseños de Stitch relacionados
 

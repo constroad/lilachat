@@ -24,6 +24,8 @@ import { liveArrivals } from './liveArrivals';
 
 /** The conversation fades in once placed (José 14/12): from 0 to 1 in one frame read as a jump. */
 const REVEAL_FADE_MS = 120;
+/** The opening is over once the last placement's scroll event is in (they come every 100 ms): a late one showed the «bajar» arrow for an instant. */
+const SETTLED_AFTER_REVEAL_MS = 250;
 
 function useRevealFade(revealed: boolean) {
   const opacity = useSharedValue(revealed ? 1 : 0);
@@ -145,7 +147,7 @@ export function ListaDeMensajes(props: {
   const reportFold = useReportFoldScroll();
   const lastRow = rows.at(-1);
   const lastMineKey = !lastRow ? undefined : isPending(lastRow) || String(lastRow.senderId) === props.yo ? claveDeFila(lastRow) : null;
-  const { alScrollear, alEmpezarArrastre, alTerminarArrastre, alCambiarTamaño, abajoLejos, nuevosAbajo, releaseFromEnd, goToEnd, alMostrarse } = useFinalDeLaConversacion(
+  const { alScrollear, alEmpezarArrastre, alTerminarArrastre, startFling, endFling, alCambiarTamaño, abajoLejos, nuevosAbajo, releaseFromEnd, goToEnd, onSettled } = useFinalDeLaConversacion(
     listaRef,
     props.mensajes,
     props.yo,
@@ -165,10 +167,20 @@ export function ListaDeMensajes(props: {
   const { sinSubir } = props;
   const scrollDelChat = useScrollConTeclado(sinSubir);
   const { revealed, onLoad, onSize } = useRevealWhenPlaced(rows.length > 0, props.onListo, releaseFromEnd, props.ventana?.viewId, props.hold);
-  useEffect(() => {
-    alMostrarse(revealed);
-  }, [revealed, alMostrarse]);
   const inWindow = props.ventana?.inWindow === true;
+  const [settled, setSettled] = useState(false);
+  const held = useRef(false);
+  held.current = props.holdPosition === true || inWindow;
+  useEffect(() => {
+    setSettled(false);
+    onSettled(null);
+    if (!revealed) return;
+    const timer = setTimeout(() => {
+      onSettled({ held: held.current });
+      setSettled(true);
+    }, SETTLED_AFTER_REVEAL_MS);
+    return () => clearTimeout(timer);
+  }, [revealed, onSettled]);
   const { dibujarFila } = props;
   // Rows that arrive live at the end play their arrival once (CHAT-MOTION e); decided here, before the cells draw.
   const reducedMotion = useReducedMotion();
@@ -230,8 +242,9 @@ export function ListaDeMensajes(props: {
         onEndReachedThreshold={0.5}
         // `autoscrollToBottomThreshold`: si se está cerca del final (20 % de la
         // pantalla), lo que llega o se manda baja la lista solo, como
-        // WhatsApp. Leyendo arriba, no mueve nada.
-        maintainVisibleContentPosition={inWindow ? { startRenderingFromBottom: false } : { startRenderingFromBottom: true, ...(props.holdPosition ? {} : { autoscrollToBottomThreshold: 0.2 }) }}
+        // WhatsApp. Leyendo arriba, no mueve nada. Off while opening (emulator, 16/12): half built, the list thinks it
+        // is at the end, and the next piece of the chat took it from the unread divider to the bottom.
+        maintainVisibleContentPosition={inWindow ? { startRenderingFromBottom: false } : { startRenderingFromBottom: true, ...(props.holdPosition || !settled ? {} : { autoscrollToBottomThreshold: 0.2 }) }}
         onScroll={(event) => timed('scroll', () => {
           reportFold(event.nativeEvent);
           return alScrollear(event);
@@ -242,8 +255,8 @@ export function ListaDeMensajes(props: {
           alEmpezarArrastre();
         }}
         onScrollEndDrag={alTerminarArrastre}
-        onMomentumScrollBegin={alEmpezarArrastre}
-        onMomentumScrollEnd={alTerminarArrastre}
+        onMomentumScrollBegin={startFling}
+        onMomentumScrollEnd={endFling}
         onContentSizeChange={(width, height) =>
           timed('tamano', () => {
             onSize(height);

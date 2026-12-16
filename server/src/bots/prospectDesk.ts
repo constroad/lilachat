@@ -26,6 +26,7 @@ const LIST_MAX = 1000;
 const FOLLOW_UP_MAX = 1000;
 
 const fail = (status: DeskError['status'], error: string, message: string): DeskError => ({ status, error, message });
+export const invalidRequest = (message: string): DeskError => fail(400, 'invalid_request', message);
 const NOT_FOUND = fail(404, 'not_found', 'Ese prospecto no existe en este espacio.');
 const NOT_MEMBER = fail(404, 'not_found', 'Ese espacio no existe o ya no eres miembro.');
 const iso = (date: Date | undefined): string | undefined => (date ? new Date(date).toISOString() : undefined);
@@ -83,6 +84,7 @@ export function viewOf(doc: ProspectChannel, admin: boolean): ProspectView {
     ...pickDefined(doc, INSIGHT_KEYS),
     ...(doc.quote ? { quote: quoteFor(doc.quote, admin) } : {}),
     ...sellerView(doc),
+    ...(doc.listing === 'chat' ? pickDefined(doc, ['quietSeq']) : {}),
     version: doc.version ?? 0,
     ...timingView(doc),
     createdAt: iso(doc.createdAt)!,
@@ -147,7 +149,7 @@ async function documentsOf(chatId: Types.ObjectId): Promise<ProspectDocument[]> 
 }
 
 /** The member who decides and the prospect, or why not: hidden members only read. */
-async function deskOf(workspaceId: string, prospectId: string, userId: Types.ObjectId): Promise<{ member: Member; doc: ProspectChannel } | DeskError> {
+export async function deskOf(workspaceId: string, prospectId: string, userId: Types.ObjectId): Promise<{ member: Member; doc: ProspectChannel } | DeskError> {
   const member = await memberOf(workspaceId, userId);
   if (!member) return NOT_MEMBER;
   if (member.hidden) return fail(403, 'incognito', INCOGNITO_COMPOSER);
@@ -155,7 +157,7 @@ async function deskOf(workspaceId: string, prospectId: string, userId: Types.Obj
   return doc ? { member, doc } : NOT_FOUND;
 }
 
-const stale = (doc: ProspectChannel, member: Member): DeskError => ({ ...fail(409, 'stale', 'Alguien lo cambió antes que tú: mira cómo quedó.'), prospect: viewOf(doc, member.admin) });
+export const stale = (doc: ProspectChannel, member: Member): DeskError => ({ ...fail(409, 'stale', 'Alguien lo cambió antes que tú: mira cómo quedó.'), prospect: viewOf(doc, member.admin) });
 
 async function activePerson(workspaceId: Types.ObjectId, id: string): Promise<{ userId: Types.ObjectId; name: string } | null> {
   if (!Types.ObjectId.isValid(id)) return null;
@@ -230,7 +232,7 @@ async function syncReminder(before: ProspectChannel, after: ProspectChannel, rem
 const personWire = (member: Member) => ({ id: String(member.userId), name: member.name, ...(member.phone ? { phone: member.phone } : {}) });
 
 /** Tells the members' inbox and agentes; a prospect whose app was removed has no agentes to tell. */
-async function tellAgentes(doc: ProspectChannel, type: BotEventType, data: Record<string, unknown>, member: Member): Promise<void> {
+export async function tellAgentes(doc: ProspectChannel, type: BotEventType, data: Record<string, unknown>, member: Member): Promise<void> {
   announceProspects(doc.workspaceId);
   const installation = await BotInstallationModel.findOne({ workspaceId: doc.workspaceId, appId: doc.appId, revokedAt: { $exists: false } }).select('_id workspaceId').lean();
   if (!installation) return;
@@ -247,13 +249,13 @@ function sellerStateWire(doc: ProspectChannel) {
 }
 
 /** Writes the update only if nobody changed the prospect since the seller looked (`version`). */
-async function writeIfCurrent(doc: ProspectChannel, update: { $set?: Record<string, unknown>; $unset?: Record<string, 1> }): Promise<ProspectChannel | null> {
+export async function writeIfCurrent(doc: ProspectChannel, update: { $set?: Record<string, unknown>; $unset?: Record<string, 1> }): Promise<ProspectChannel | null> {
   const unset = update.$unset && Object.keys(update.$unset).length ? { $unset: update.$unset } : {};
   return ProspectChannelModel.findOneAndUpdate({ _id: doc._id, version: doc.version ?? 0 }, { ...(update.$set ? { $set: update.$set } : {}), ...unset, $inc: { version: 1 } }, { new: true }).lean<ProspectChannel | null>();
 }
 
 /** Re-reads after a lost race, for the 409 to show how it is now. */
-async function staleNow(doc: ProspectChannel, member: Member): Promise<DeskError> {
+export async function staleNow(doc: ProspectChannel, member: Member): Promise<DeskError> {
   const now = await ProspectChannelModel.findById(doc._id).lean<ProspectChannel | null>();
   return stale(now ?? doc, member);
 }

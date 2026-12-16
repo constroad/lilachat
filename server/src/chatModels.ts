@@ -94,6 +94,10 @@ export interface Chat {
   appsRemoved?: Types.ObjectId[];
   /** A Dali prospect's channel (BOTS-API §c-prospectos): agentes' id, sent back in `message.created`. */
   prospectId?: string;
+  /** «No es cliente» (José 16/12): up to this message it counts as read for everybody (`bots/prospectListing.ts`). */
+  quietSeq?: number;
+  /** …and it stays so, without ringing, until the person writes again. */
+  quietAsleep?: boolean;
   /** A WhatsApp group mirrored into Dali (fase 1, agentes 20/11): its jid, sent back as `whatsapp_id`. */
   whatsappId?: string;
   /** Birthdays on in this chat (pending 17), and the day each member's was announced. */
@@ -265,6 +269,8 @@ const chatSchema = new Schema<Chat>(
     memberPermissions: { type: { editInfo: Boolean, sendMessages: Boolean, addMembers: Boolean, pinMessages: Boolean, _id: false }, default: undefined },
     appsRemoved: { type: [Schema.Types.ObjectId], default: undefined },
     prospectId: { type: String },
+    quietSeq: { type: Number },
+    quietAsleep: { type: Boolean },
     whatsappId: { type: String },
     birthdaysOn: { type: Boolean },
     birthdayNotices: { type: Map, of: String, default: undefined },

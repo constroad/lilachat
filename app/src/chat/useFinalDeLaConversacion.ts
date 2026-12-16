@@ -42,19 +42,21 @@ export function useFinalDeLaConversacion<T>(
   const showArrow = useCallback(() => {
     if (onScreen.current) setAbajoLejos(posicion.awayFromEnd());
   }, [posicion]);
-  const alMostrarse = useCallback(
-    (revealed: boolean) => {
-      onScreen.current = revealed;
-      showArrow();
-    },
-    [showArrow]
-  );
   const fijarCerca = useCallback((cerca: boolean) => {
     cercaDelFinal.current = cerca;
     // The UI thread needs it too: closing the emoji panel at the end, the content comes down with it.
     if (contentAtEnd.value !== cerca) contentAtEnd.value = cerca;
     showArrow();
   }, [showArrow]);
+  /** The opening is over (or a new view opens, `null`). `held`: a searched or highlighted message keeps its place. */
+  const onSettled = useCallback(
+    (settled: { held: boolean } | null) => {
+      onScreen.current = settled !== null;
+      if (settled && !settled.held) posicion.settle();
+      if (settled) fijarCerca(posicion.followsEnd());
+    },
+    [fijarCerca, posicion]
+  );
   const alScrollear = useCallback(
     (evento: EventoDeScroll) => fijarCerca(posicion.alScrollear(medidasDe(evento))),
     [fijarCerca, posicion]
@@ -65,6 +67,8 @@ export function useFinalDeLaConversacion<T>(
     (evento: EventoDeScroll) => fijarCerca(posicion.alTerminarArrastre(medidasDe(evento))),
     [fijarCerca, posicion]
   );
+  const startFling = useCallback(() => posicion.startFling(), [posicion]);
+  const endFling = useCallback((event: EventoDeScroll) => fijarCerca(posicion.endFling(medidasDe(event))), [fijarCerca, posicion]);
   const alCambiarTamaño = useCallback(
     (_ancho: number, alto: number) => {
       const decision = posicion.alCambiarTamaño(alto);
@@ -161,7 +165,7 @@ export function useFinalDeLaConversacion<T>(
     listaRef.current?.scrollToEnd({ animated: true });
   }, [posicion, listaRef, fijarCerca]);
   const shownBelow = downButtonCount({ away: abajoLejos, reachedEnd, unreadSinceOpen: unreadBelow(mensajes, yo, readSeqAtOpen), arrivedWhileAway: nuevosAbajo });
-  return { alScrollear, alEmpezarArrastre, alTerminarArrastre, alCambiarTamaño, abajoLejos, nuevosAbajo: shownBelow, releaseFromEnd, goToEnd, alMostrarse };
+  return { alScrollear, alEmpezarArrastre, alTerminarArrastre, startFling, endFling, alCambiarTamaño, abajoLejos, nuevosAbajo: shownBelow, releaseFromEnd, goToEnd, onSettled };
 }
 
 type EventoDeScroll = NativeSyntheticEvent<NativeScrollEvent>;

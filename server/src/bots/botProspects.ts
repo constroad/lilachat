@@ -19,6 +19,12 @@ export type ProspectSellerState = {
   nextAction?: { kind: NextActionKind; at: Date; assigneeId: Types.ObjectId; note?: string; reminderId?: Types.ObjectId };
   result?: { outcome: ProspectOutcome; reason?: LossReason; note?: string; at: Date; userId: Types.ObjectId; name: string };
   version: number;
+  /** «No es cliente» (José 16/12): a person's `listing` agentes has not confirmed yet; an older PUT does not change it. */
+  listingPending?: boolean;
+  /** Dismissed: what came up to this message counts as read for everybody (the chat carries it too). */
+  quietSeq?: number;
+  /** The next action's reminder that the dismissal put to sleep. */
+  reminderPaused?: boolean;
 };
 /** When the prospect wrote, and when Dali and a person answered: the panel's first answer and the inbox's 15 min. */
 export type ProspectTiming = { firstContactAt?: Date; lastContactAt?: Date; firstDaliReplyAt?: Date; firstTeamReply?: { at: Date; userId: Types.ObjectId }; lastTeamReplyAt?: Date };
@@ -72,6 +78,9 @@ const prospectSchema = new Schema<ProspectChannel>(
     nextAction: { type: nextActionSchema, default: undefined },
     result: { type: resultSchema, default: undefined },
     version: { type: Number, default: 0 },
+    listingPending: { type: Boolean },
+    quietSeq: { type: Number },
+    reminderPaused: { type: Boolean },
     // When each side wrote (Lilachat, from the channel's messages).
     firstContactAt: { type: Date },
     lastContactAt: { type: Date },
@@ -112,6 +121,14 @@ function updateOf(state: ProspectState, insight: { set: ProspectInsight; unset: 
   return { $set: { ...state, ...insight.set }, ...(Object.keys(unset).length ? { $unset: unset } : {}) };
 }
 
+/** What a person decided with «No es cliente» or its undo stands until agentes repeats it; without `listing` a PUT is a sale. */
+function withListingDecision(state: ProspectState, existing: ProspectChannel): { state: ProspectState; settled: boolean } {
+  if (!existing.listingPending) return { state, settled: false };
+  if ((state.listing ?? 'prospect') === existing.listing) return { state, settled: true };
+  const { listing: _older, ...rest } = state;
+  return { state: rest, settled: false };
+}
+
 /** A field a seller confirmed in the ficha survives Dali's next PUT (fase 3) unless Dali sends it confirmed. */
 function keptConfirmed(patch: ReturnType<typeof validateProspectInsight>['patch'], existing: ProspectChannel) {
   if (!patch.set.fields) return patch;
@@ -131,7 +148,9 @@ export async function upsertProspectChannel(installation: Installation, prospect
   const key = { workspaceId: installation.workspaceId, appId: installation.appId, prospectId };
   const existing = await ProspectChannelModel.findOne(key).lean<ProspectChannel | null>();
   if (existing) {
-    await ProspectChannelModel.updateOne({ _id: existing._id }, updateOf(valid.state, keptConfirmed(insight.patch, existing)));
+    const { state, settled } = withListingDecision(valid.state, existing);
+    await ProspectChannelModel.updateOne({ _id: existing._id }, updateOf(state, keptConfirmed(insight.patch, existing)));
+    if (settled) await ProspectChannelModel.updateOne({ _id: existing._id, listing: existing.listing }, { $unset: { listingPending: 1 } });
     await ChatModel.updateOne({ _id: existing.chatId }, { $set: { name } });
     await addMissingMembers(installation, existing.chatId);
     announceProspects(installation.workspaceId);
@@ -162,13 +181,30 @@ export async function chatOfProspect(installation: Pick<Installation, 'workspace
 const logTiming = (error: unknown) => console.error('[prospectos] no se pudo anotar la hora:', error instanceof Error ? error.message : error);
 
 /** What Dali posted in a prospect's channel: the prospect's own words (`as_contact`), or Dali answering. */
-export function noteDaliPost(chatId: Types.ObjectId, post: { asContact?: { sentAt?: string }; threadOf?: number }): void {
+export function noteDaliPost(chatId: Types.ObjectId, post: { seq: number; asContact?: { sentAt?: string }; threadOf?: number }): void {
   if (post.threadOf) return;
+  void noteQuiet(chatId, post).catch(logTiming);
   const at = new Date(post.asContact?.sentAt ?? Date.now());
   const update = post.asContact
     ? ProspectChannelModel.updateOne({ chatId }, { $min: { firstContactAt: at }, $max: { lastContactAt: at } })
     : ProspectChannelModel.updateOne({ chatId, firstDaliReplyAt: { $exists: false }, firstContactAt: { $lte: at } }, { $set: { firstDaliReplyAt: at } });
   void update.catch(logTiming);
+}
+
+/**
+ * A dismissed person's chat («No es cliente») sleeps until they write again: what Dali answers meanwhile counts as read
+ * for everybody. Their next words wake it up, and from there it is a chat like any other.
+ */
+async function noteQuiet(chatId: Types.ObjectId, post: { seq: number; asContact?: unknown }): Promise<void> {
+  const asleep = { _id: chatId, quietAsleep: true };
+  if (post.asContact) {
+    await ChatModel.updateOne(asleep, { $unset: { quietAsleep: 1 } });
+    return;
+  }
+  const moved = await ChatModel.updateOne(asleep, { $max: { quietSeq: post.seq } });
+  if (!moved.matchedCount) return;
+  const prospect = await ProspectChannelModel.findOneAndUpdate({ chatId }, { $max: { quietSeq: post.seq } }, { projection: { workspaceId: 1 } }).lean();
+  if (prospect) announceProspects(prospect.workspaceId);
 }
 
 /** A person answered in the channel itself (a thread stays in the team): the first one, and the last time. */

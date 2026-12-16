@@ -22,6 +22,8 @@ export class PosicionEnLaLista {
   private contenidoMedido: number | null = null;
   private pegado = true;
   private tocando = false;
+  /** The last drag's fling may still come: without it, a momentum event is the app's own animated scroll (16/12). */
+  private flingIsMine = false;
   /** The program placed it away (the unread divider): only a finger, «bajar» or sending sticks it again (22/10). */
   private soltada = false;
 
@@ -36,10 +38,26 @@ export class PosicionEnLaLista {
     return this.pegado;
   }
 
-  /** El dedo empieza a mover la lista (arrastre o el envión que le sigue). */
+  /** The finger starts moving the list. */
   alEmpezarArrastre(): void {
     this.tocando = true;
+    this.flingIsMine = true;
     this.soltada = false;
+  }
+
+  /** Momentum begins: the fling of the drag that just ended, or an animated scroll of the app, which is no finger. */
+  startFling(): void {
+    if (this.flingIsMine) this.tocando = true;
+  }
+
+  /** Momentum ends. The app's own scroll can stick the list (it reached the end), never let it go. */
+  endFling(measures: MedidasDeScroll): boolean {
+    const following = this.pegado;
+    const near = this.alTerminarArrastre(measures);
+    if (near) this.soltada = false;
+    if (!this.flingIsMine) this.pegado = following || near;
+    this.flingIsMine = false;
+    return this.pegado;
   }
 
   /** Terminó el arrastre o el envión: donde quedó decide si sigue pegada. */
@@ -61,7 +79,10 @@ export class PosicionEnLaLista {
     const anterior = this.contenidoMedido;
     this.contenidoMedido = contenido;
     if (anterior === null) return undefined;
-    if (this.pegado && !this.tocando && contenido > anterior) return 'seguir';
+    if (this.pegado && !this.tocando && contenido > anterior) {
+      this.flingIsMine = false;
+      return 'seguir';
+    }
     if (!this.soltada && this.alto > 0 && this.cerca(contenido)) {
       this.pegado = true;
       return 'cerca';
@@ -75,10 +96,21 @@ export class PosicionEnLaLista {
     this.soltada = true;
   }
 
+  followsEnd(): boolean {
+    return this.pegado;
+  }
+
+  /** The opening is over: placed at a divider with nothing below it, the list is at its end and follows it. */
+  settle(): void {
+    if (!this.awayFromEnd()) this.stickToEnd();
+  }
+
   /** «Bajar» or something of mine sent: back to the end, and following it again. */
   stickToEnd(): void {
     this.pegado = true;
     this.soltada = false;
+    this.tocando = false;
+    this.flingIsMine = false;
   }
 
   /**

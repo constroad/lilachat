@@ -43,6 +43,8 @@ export type ProspectView = {
   createdAt: string;
   /** A direct 1:1, not a sales prospect (José 20/11): agentes sets it when it is not really a lead. Defaults to a prospect. */
   listing?: 'prospect' | 'chat';
+  /** Dismissed with «No es cliente» (José 16/12): what came up to this message counts as read for everybody. */
+  quietSeq?: number;
 };
 
 /** A file the client sent in their channel (José 17/11: a KML, a photo or a PDF with metrados). `seq` opens it in the chat. */

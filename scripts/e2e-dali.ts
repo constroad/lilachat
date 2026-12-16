@@ -157,6 +157,13 @@ function startHook() {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(session);
         return;
       }
+      // Dali writes in #cotizaciones-qa now: what arrives live with the chat open (José 16/12). `/say?text=…`
+      if (req.url?.startsWith('/say?')) {
+        const { quotesChatId } = JSON.parse(session) as { quotesChatId: string };
+        const text = new URL(req.url, 'http://stub').searchParams.get('text') ?? '';
+        void call('/bots/messages', { body: { channel_id: quotesChatId, text, idempotency_key: `qa-live-${Date.now()}` }, auth: TOKEN }).then(() => res.writeHead(204).end(), () => res.writeHead(502).end());
+        return;
+      }
       // Our media as the real server serves it: `?download=<name>` makes it a download of that name.
       const asked = new URL(req.url ?? '/', 'http://stub');
       if (req.method === 'GET' && asked.pathname === KML_PATH) {
@@ -208,7 +215,7 @@ type Seed = { id: string; body: Record<string, unknown>; said?: { text: string; 
 const P = (n: number) => `dali:qa:${n}`;
 const ad = (title: string) => ({ kind: 'ctwa', ad_title: title });
 
-/** Twelve prospects that fill every section of the inbox, the funnel, the panel and last week's review. */
+/** Thirteen prospects that fill every section of the inbox, the funnel, the panel and last week's review. */
 function seeds(): Seed[] {
   return [
     { id: P(1), body: { phone: '51987100001', name: 'Ricardo Huamán', last_activity_at: ago(6 * MIN), source: ad('Mezcla en planta'), stage: 'to_quote', score: 81, intent: 'purchase', service: { key: 'venta_mezcla', name: 'Venta de mezcla' }, summary: 'Mezcla 18 m³ · recojo en planta · esta semana', ready_at: ago(6 * MIN), score_reasons: ['18 m³', 'Recoge en planta', 'Esta semana'], fields: [{ key: 'cantidad', label: 'Cantidad', value: '18 m³' }, { key: 'recojo', label: 'Recojo o entrega', value: 'Recojo en planta' }, { key: 'fecha', label: 'Fecha', value: 'Esta semana' }] }, said: [{ text: 'Hola, necesito 18 m³ de mezcla para recoger en planta esta semana', at: ago(12 * MIN) }], dali: ['¡Hola Ricardo! Con gusto. ¿Qué día pasarías por la planta?'] },
@@ -223,6 +230,8 @@ function seeds(): Seed[] {
     { id: P(10), body: { phone: '51987100010', name: 'Sofía Paz', last_activity_at: ago(9 * DAY), stage: 'quoted', score: 55, intent: 'quote', service: { key: 'asfaltado', name: 'Asfaltado' } } },
     { id: P(11), body: { phone: '51987100011', name: 'Hugo Ramos', last_activity_at: ago(9 * DAY), stage: 'quoted', score: 48, intent: 'quote', service: { key: 'asfaltado', name: 'Asfaltado' } } },
     { id: P(12), body: { phone: '51987100012', name: 'Lucía Vega', last_activity_at: ago(8 * DAY), stage: 'quoted', score: 60, intent: 'quote', service: { key: 'venta_mezcla', name: 'Venta de mezcla' } } },
+    // José 16/12: someone who writes from the ads to SELL; Dali closed it by itself and no person decided yet.
+    { id: P(13), body: { phone: '51987100013', name: 'Publicidad Lima SAC', last_activity_at: ago(10 * MIN), source: ad('Mezcla en planta'), stage: 'lost', score: 8, intent: 'other', summary: 'Ofrece avisos en radio y redes' }, said: [{ text: 'Buenas, les ofrezco publicidad en radio', at: ago(12 * MIN) }, { text: '¿Con quién puedo hablar?', at: ago(10 * MIN) }] },
   ];
 }
 

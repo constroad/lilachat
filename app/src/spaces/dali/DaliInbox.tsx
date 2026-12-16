@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View, type ListRenderItemInfo } from 'react-native';
 import { Check, ChevronDown, ChevronUp, FolderOpen, MessagesSquare, Search, X } from 'lucide-react-native';
-import { inboxFiguresOf, inboxRowsOf, inboxUnreadByView, nombreDeContacto, searchProspects, shownInboxOf, type CardPlace, type FoldPlace, type InboxFigure, type InboxFold, type InboxRow, type InboxView, type ProspectInbox, type ProspectView } from '@lilachat/shared';
+import { inboxFiguresOf, inboxRowsOf, inboxUnreadByView, nombreDeContacto, searchProspects, shownInboxOf, type CardPlace, type FoldPlace, type InboxFigure, type InboxFold, type InboxRow, type InboxView, type ProspectInbox, type ProspectView, type UndoToast } from '@lilachat/shared';
 import type { ChatSummary } from '../../api/client';
 import { FilaDeChat } from '../../chat/FilaDeChat';
 import { agendaPorTelefono } from '../../contacts/agendaEnMemoria';
@@ -10,8 +10,9 @@ import { Segmentado } from '../../ui/Segmentado';
 import { Sheet } from '../../ui/Sheet';
 import { useColores } from '../../ui/tema';
 import { EmptyNote, SkeletonRows, TextButton } from './daliParts';
-import { ProspectBoard, UndoSnackbar, useInboxLayout, type BoardDesk, type UndoToast } from './ProspectBoard';
+import { ProspectBoard, UndoSnackbar, useInboxLayout, type BoardDesk } from './ProspectBoard';
 import { ProspectRow } from './ProspectRow';
+import { ProspectRowSheet } from './ProspectRowSheet';
 import type { ProspectList } from './prospectsApi';
 
 type Props = {
@@ -29,12 +30,16 @@ type Props = {
   onOpenProspect: (prospect: ProspectView) => void;
   onOpenChat: (chat: ChatSummary) => void;
   onFollowUps: () => void;
+  /** «No es cliente»: the row leaves the inbox, and the space's toast offers to undo it (José 16/12). */
+  onNotClient: (prospect: ProspectView) => void;
+  toast: UndoToast | null;
+  onToast: (toast: UndoToast | null) => void;
   /** What the board's buttons need to change a prospect (IA link 346). */
   desk: BoardDesk;
 };
 type Row = InboxRow<ChatSummary>;
 type Service = { key: string; name: string; count: number };
-type RowContext = { unreadOf: ReadonlyMap<string, number>; openChatId: string | null; now: Date; myUserId: string; onOpenProspect: (prospect: ProspectView) => void; onOpenChat: (chat: ChatSummary) => void; onRetry: () => void; onToggle: (fold: InboxFold) => void };
+type RowContext = { unreadOf: ReadonlyMap<string, number>; openChatId: string | null; now: Date; myUserId: string; onOpenProspect: (prospect: ProspectView) => void; onOpenChat: (chat: ChatSummary) => void; onRetry: () => void; onToggle: (fold: InboxFold) => void; onHold: (prospect: ProspectView) => void; onNotClient: (prospect: ProspectView) => void };
 
 const SIDE_ROOM = 12;
 const LIST_BOTTOM_ROOM = 24;
@@ -92,7 +97,8 @@ export function DaliInbox(props: Props) {
   const prospects = useMemo(() => searchProspects(all, query), [all, query]);
   const me = list?.me ?? props.myUserId;
   const onToggle = useCallback((fold: InboxFold) => setOpen((before) => ({ ...before, [fold]: !before[fold] })), []);
-  const context = useRowContext(props, me, onToggle);
+  const [held, setHeld] = useState<ProspectView | null>(null);
+  const context = useRowContext(props, me, onToggle, setHeld);
   // Unread first, then late, then the most recent (José 26/11).
   const { view, inbox } = useMemo(() => shownInboxOf(prospects, { me, chosen, service: props.service, unreadOf: (chatId) => context.unreadOf.get(chatId) ?? 0 }, now), [prospects, me, chosen, props.service, now, context.unreadOf]);
   const rows = useMemo(() => searchedRowsOf(inboxRowsOf({ list, failed: props.failed, inbox, teamChats: NO_TEAM_CHATS, open }), query), [list, props.failed, inbox, open, query]);
@@ -101,10 +107,10 @@ export function DaliInbox(props: Props) {
   const unreadByView = useMemo(() => inboxUnreadByView(prospects, (chatId) => context.unreadOf.get(chatId) ?? 0, { me, service: props.service }), [prospects, context.unreadOf, me, props.service]);
   const figures = useMemo(() => inboxFiguresOf(all, me, now), [all, me, now]);
   const [layout, setLayout] = useInboxLayout();
-  const [toast, setToast] = useState<UndoToast | null>(null);
-  const closeToast = useCallback(() => setToast(null), []);
+  const { onToast } = props;
+  const closeToast = useCallback(() => onToast(null), [onToast]);
   const unreadCount = useCallback((chatId: string) => context.unreadOf.get(chatId) ?? 0, [context.unreadOf]);
-  const board = layout === 'board' && list ? <ProspectBoard desk={props.desk} prospects={prospects} me={me} service={props.service} unreadOf={unreadCount} now={now} onOpen={props.onOpenProspect} onToast={setToast} /> : null;
+  const board = layout === 'board' && list ? <ProspectBoard desk={props.desk} prospects={prospects} me={me} service={props.service} unreadOf={unreadCount} now={now} onOpen={props.onOpenProspect} onHold={setHeld} onToast={onToast} /> : null;
   const header = <InboxHeader list={list} figures={figures} query={query} onQuery={setQuery} layout={layout} onLayout={setLayout} view={view} inbox={inbox} unreadByView={unreadByView} onView={setChosen} service={props.service} onService={props.onService} onFollowUps={props.onFollowUps} />;
   return (
     <View className="flex-1">
@@ -121,16 +127,17 @@ export function DaliInbox(props: Props) {
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.start} colors={[colors.primary]} />}
     />
-    <UndoSnackbar toast={toast} onClose={closeToast} />
+    <UndoSnackbar toast={props.toast} onClose={closeToast} />
+    <ProspectRowSheet prospect={held} onNotClient={props.onNotClient} onClose={() => setHeld(null)} />
     </View>
   );
 }
 
 /** What every row needs from the inbox, in one stable object: the list redraws its rows only when it changes. */
-function useRowContext(props: Props, me: string, onToggle: (fold: InboxFold) => void): RowContext {
-  const { chats, openChatId, now, onOpenProspect, onOpenChat, onRetry } = props;
+function useRowContext(props: Props, me: string, onToggle: (fold: InboxFold) => void, onHold: (prospect: ProspectView) => void): RowContext {
+  const { chats, openChatId, now, onOpenProspect, onOpenChat, onRetry, onNotClient } = props;
   const unreadOf = useMemo(() => new Map((chats ?? []).map((chat) => [chat.id, chat.unread])), [chats]);
-  return useMemo(() => ({ unreadOf, openChatId, now, myUserId: me, onOpenProspect, onOpenChat, onRetry, onToggle }), [unreadOf, openChatId, now, me, onOpenProspect, onOpenChat, onRetry, onToggle]);
+  return useMemo(() => ({ unreadOf, openChatId, now, myUserId: me, onOpenProspect, onOpenChat, onRetry, onToggle, onHold, onNotClient }), [unreadOf, openChatId, now, me, onOpenProspect, onOpenChat, onRetry, onToggle, onHold, onNotClient]);
 }
 
 /** The pull's spinner turns while the list is read again: it stops when the list (or its failure) arrives. */
@@ -267,7 +274,7 @@ function InboxRowView({ row, context }: { row: Row; context: RowContext }) {
     case 'prospect':
       return (
         <View className={row.card ? CARD_SLOT[row.card] : FOLD_SLOT[row.place]}>
-          <ProspectRow prospect={row.prospect} unread={context.unreadOf.get(row.prospect.chatId)} selected={row.prospect.chatId === context.openChatId} now={context.now} divider={row.card === 'middle' || row.card === 'last' || row.place === 'inside' || row.place === 'last'} onOpen={context.onOpenProspect} />
+          <ProspectRow prospect={row.prospect} unread={context.unreadOf.get(row.prospect.chatId)} selected={row.prospect.chatId === context.openChatId} now={context.now} divider={row.card === 'middle' || row.card === 'last' || row.place === 'inside' || row.place === 'last'} onOpen={context.onOpenProspect} onHold={context.onHold} onNotClient={context.onNotClient} />
         </View>
       );
     case 'chat':

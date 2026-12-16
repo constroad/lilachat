@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BellRing, Bot, CalendarClock, CircleCheck, Flag, Hand } from 'lucide-react-native';
-import { BOARD_ACTION_LABEL, UNDO_TOAST_MS, boardActionOf, boardOf, prospectNameOf, rowLinesOf, rowScoreOf, rowStatusOf, undoPatchOf, undoToastTextOf, type BoardColumnKey, type ChangeOutcome, type ProspectView, type UndoableKind } from '@lilachat/shared';
+import { BOARD_ACTION_LABEL, UNDO_TOAST_MS, boardActionOf, boardOf, prospectNameOf, rowLinesOf, rowScoreOf, rowStatusOf, undoPatchOf, undoToastTextOf, type BoardColumnKey, type ChangeOutcome, type ProspectView, type UndoableKind, type UndoToast } from '@lilachat/shared';
 import { createPrefStore } from '../../ui/prefStore';
 import { useColores } from '../../ui/tema';
 import { Pill, notify } from './daliParts';
@@ -22,10 +22,9 @@ const CARD_AVATAR = 34;
 const ICON = 18;
 const SMALL_ICON = 15;
 
-export type UndoToast = { text: string; undo: (() => Promise<void>) | null };
 export type BoardDesk = { jwt: string; spaceId: string; onChanged: (prospect: ProspectView) => void; onStale: () => void };
 
-type BoardProps = { desk: BoardDesk; prospects: readonly ProspectView[]; me: string; service?: string; unreadOf: (chatId: string) => number; now: Date; onOpen: (prospect: ProspectView) => void; onToast: (toast: UndoToast) => void };
+type BoardProps = { desk: BoardDesk; prospects: readonly ProspectView[]; me: string; service?: string; unreadOf: (chatId: string) => number; now: Date; onOpen: (prospect: ProspectView) => void; onHold: (prospect: ProspectView) => void; onToast: (toast: UndoToast) => void };
 
 export function ProspectBoard(props: BoardProps) {
   const { prospects, me, service, unreadOf, now, desk } = props;
@@ -39,7 +38,7 @@ export function ProspectBoard(props: BoardProps) {
         {columns.map((column) => (
           <Column key={column.key} columnKey={column.key} label={column.label} count={column.items.length}>
             {column.items.map((prospect) => (
-              <BoardCard key={prospect.id} prospect={prospect} unread={unreadOf(prospect.chatId)} now={now} onOpen={props.onOpen} onAction={(action) => (action === 'take' ? void take(prospect) : setResultOf(prospect))} />
+              <BoardCard key={prospect.id} prospect={prospect} unread={unreadOf(prospect.chatId)} now={now} onOpen={props.onOpen} onHold={props.onHold} onAction={(action) => (action === 'take' ? void take(prospect) : setResultOf(prospect))} />
             ))}
           </Column>
         ))}
@@ -103,7 +102,7 @@ function Column(props: { columnKey: BoardColumnKey; label: string; count: number
   );
 }
 
-function BoardCard(props: { prospect: ProspectView; unread: number; now: Date; onOpen: (prospect: ProspectView) => void; onAction: (action: 'take' | 'result') => void }) {
+function BoardCard(props: { prospect: ProspectView; unread: number; now: Date; onOpen: (prospect: ProspectView) => void; onHold: (prospect: ProspectView) => void; onAction: (action: 'take' | 'result') => void }) {
   const colors = useColores();
   const { prospect, now } = props;
   const name = prospectNameOf(prospect);
@@ -113,7 +112,7 @@ function BoardCard(props: { prospect: ProspectView; unread: number; now: Date; o
   const ActionIcon = action === 'take' ? Hand : Flag;
   return (
     <View testID={`tarjeta-${prospect.id}`} className="mt-2 rounded-[18px] bg-background p-2.5">
-      <Pressable accessibilityRole="button" onPress={() => props.onOpen(prospect)} className="flex-row items-center gap-2.5">
+      <Pressable accessibilityRole="button" onPress={() => props.onOpen(prospect)} onLongPress={() => props.onHold(prospect)} className="flex-row items-center gap-2.5">
         <ProspectAvatar name={name} size={CARD_AVATAR} />
         <View className="min-w-0 flex-1">
           <Text numberOfLines={1} className="text-[15px] font-bold text-on-surface">{name}</Text>
@@ -144,7 +143,7 @@ function BoardCard(props: { prospect: ProspectView; unread: number; now: Date; o
 }
 
 /** The video's dark toast with «Deshacer», over the bottom bar: it leaves by itself; undoing closes it at once. */
-export function UndoSnackbar(props: { toast: UndoToast | null; onClose: () => void }) {
+export function UndoSnackbar(props: { toast: UndoToast | null; onClose: () => void; /** In its place, not floating: the foot of a full screen. */ inline?: boolean }) {
   const { toast, onClose } = props;
   useEffect(() => {
     if (!toast) return undefined;
@@ -153,7 +152,7 @@ export function UndoSnackbar(props: { toast: UndoToast | null; onClose: () => vo
   }, [toast, onClose]);
   if (!toast) return null;
   return (
-    <View pointerEvents="box-none" className="absolute bottom-4 left-0 right-0 items-center px-4">
+    <View pointerEvents="box-none" className={props.inline ? 'items-center' : 'absolute bottom-4 left-0 right-0 items-center px-4'}>
       <View testID="aviso-deshacer" accessibilityLiveRegion="polite" className="max-w-full flex-row items-center gap-3 rounded-2xl bg-on-surface py-2 pl-4 pr-2">
         <Text numberOfLines={1} className="min-w-0 shrink text-[13px] font-bold text-surface">{toast.text}</Text>
         {toast.undo ? (

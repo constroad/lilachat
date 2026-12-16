@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { changeOutcomeOf, type ChangeAnswer, type ChangeOutcome, type ProspectView, type SellerPatch } from '@lilachat/shared';
-import { approveFollowUp, changeProspect, confirmProspectField, fetchProspectOfChat, handBackToDali } from './prospectsApi';
+import { changeOutcomeOf, type ChangeAnswer, type ChangeOutcome, type ProspectListing, type ProspectView, type SellerPatch } from '@lilachat/shared';
+import { approveFollowUp, changeProspect, confirmProspectField, fetchProspectOfChat, handBackToDali, listProspectAs } from './prospectsApi';
 import { echoProspect, useProspectEcho } from './prospectEcho';
 import { useProspectsPulse } from './useProspects';
 
@@ -20,6 +20,10 @@ export const sendFieldConfirmation = async (jwt: string, spaceId: string, prospe
   settled(await confirmProspectField(jwt, spaceId, prospect.id, { version: prospect.version, key, ...(value === undefined ? {} : { value }) }));
 export const sendHandBack = async (jwt: string, spaceId: string, prospect: ProspectView): Promise<ChangeOutcome> =>
   settled(await handBackToDali(jwt, spaceId, prospect.id, prospect.version));
+
+/** Without the echo: `dismissProspect` decides what shows, so an undo tapped meanwhile is not painted over. */
+export const sendListing = async (jwt: string, spaceId: string, prospect: ProspectView, listing: ProspectListing): Promise<ChangeOutcome> =>
+  changeOutcomeOf(await listProspectAs(jwt, spaceId, prospect.id, prospect.version, listing));
 
 /**
  * The prospect of an open channel, read by its chat (the strip and the ficha); `null` for a chat that is not a

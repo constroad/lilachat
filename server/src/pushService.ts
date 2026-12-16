@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
 import { ProspectChannelModel } from './bots/botProspects.js';
+import { botOfUser } from './bots/botRegistry.js';
 import { interesadosEnElHilo } from './hilos.js';
 import { repartirPorToken } from './repartoDePush.js';
 import { viewingSpacesOf } from './sharedChannels.js';
@@ -77,6 +78,11 @@ async function daliTabOf(chat: { _id: Types.ObjectId; prospectId?: string } | nu
   return prospect?.listing === 'chat' ? 'chats' : 'inbox';
 }
 
+/** Dali answering someone who is not a client (José 16/12): nobody's phone rings until that person writes again. */
+async function answersDismissed(chat: { quietAsleep?: boolean } | null, message: Message, senderId: string): Promise<boolean> {
+  return Boolean(chat?.quietAsleep && !message.prospect && (await botOfUser(senderId)));
+}
+
 export async function notifyOffline(params: {
   message: Message;
   members: string[];
@@ -99,10 +105,11 @@ export async function notifyOffline(params: {
       .select('pushToken platform userId capacidades')
       .lean(),
     UserModel.findById(params.senderId).select('name phone avatarUrl').lean(),
-    ChatModel.findById(params.message.chatId).select('kind name encrypted avatarUrl workspaceId channel prospectId').lean(),
+    ChatModel.findById(params.message.chatId).select('kind name encrypted avatarUrl workspaceId channel prospectId quietAsleep').lean(),
     previewHiddenFor(candidatos),
   ]);
   if (dispositivos.length === 0) return;
+  if (await answersDismissed(chat, params.message, params.senderId)) return;
   // A mention rings even in a silenced chat, as in WhatsApp, unless the level
   // is «nothing» (E3b). The group mention for all reaches everyone; the one for here, whoever is online.
   const mentioned = mentionedUserIds(params.message.menciones, candidatos, isOnline);

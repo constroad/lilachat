@@ -1,4 +1,4 @@
-import type { BotCard, DaliKnowledge, ProspectDocument, ProspectView } from '@lilachat/shared';
+import type { BotCard, DaliKnowledge, ProspectDocument, ProspectListing, ProspectView } from '@lilachat/shared';
 import { api } from '../../api';
 
 /**
@@ -36,6 +36,10 @@ export const confirmProspectField = (jwt: string, spaceId: string, prospectId: s
 
 export const handBackToDali = (jwt: string, spaceId: string, prospectId: string, version: number) =>
   api<ProspectAnswer>(`${prospectPath(spaceId, prospectId)}/handback`, { jwt, body: { version } });
+
+/** «No es cliente» (`chat`) and its «Deshacer» (`prospect`). */
+export const listProspectAs = (jwt: string, spaceId: string, prospectId: string, version: number, listing: ProspectListing) =>
+  api<ProspectAnswer>(`${prospectPath(spaceId, prospectId)}/listing`, { jwt, body: { version, listing } });
 
 export const fetchKnowledge = (jwt: string, spaceId: string) => api<{ knowledge: DaliKnowledge }>(`${spacePath(spaceId)}/dali/knowledge`, { jwt });
 

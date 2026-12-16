@@ -23,6 +23,8 @@ type Props = {
   onOpenChat: (chat: ChatSummary) => void;
   onChatAction: (chat: ChatSummary, action: ChatAction) => void;
   onFollowUps: () => void;
+  /** «No es cliente»: the row leaves the inbox (José 16/12). */
+  onNotClient: (prospect: ProspectView) => void;
   /** Lista or Tablero (IA link 346): on a phone the board takes the list's place under the header. */
   layout: InboxLayout;
   onLayout: (layout: InboxLayout) => void;
@@ -54,7 +56,7 @@ export function DaliInbox(props: Props) {
   const inbox = useMemo(() => inboxOf(prospects, { me, view, service: props.service, unreadOf: (chatId) => unreadOf.get(chatId) ?? 0 }, now), [prospects, me, view, props.service, now, unreadOf]);
   const figures = useMemo(() => inboxFiguresOf(all, me, now), [all, me, now]);
   const unreadByView = useMemo(() => inboxUnreadByView(prospects, (chatId) => unreadOf.get(chatId) ?? 0, { me, service: props.service }), [prospects, unreadOf, me, props.service]);
-  const row = (prospect: ProspectView) => <ProspectRow key={prospect.id} prospect={prospect} unread={unreadOf.get(prospect.chatId)} selected={prospect.chatId === props.selectedChatId} now={now} onOpen={() => props.onOpenProspect(prospect)} />;
+  const row = (prospect: ProspectView) => <ProspectRow key={prospect.id} prospect={prospect} unread={unreadOf.get(prospect.chatId)} selected={prospect.chatId === props.selectedChatId} now={now} onOpen={() => props.onOpenProspect(prospect)} onNotClient={props.onNotClient} />;
 
   const showBoard = props.layout === 'board' && props.board !== undefined;
   return (

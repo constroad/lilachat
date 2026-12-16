@@ -197,3 +197,73 @@ describe('PosicionEnLaLista.awayFromEnd', () => {
     expect(position.awayFromEnd()).toBe(false);
   });
 });
+
+/**
+ * A scroll that the app makes with an animation («bajar», the last message, the
+ * keyboard) comes with Android's momentum events and no drag before them. Read
+ * as a finger, it let the list go half way: the arrow blinked when pressed and
+ * stayed on «IA links» (emulator, 16/12).
+ */
+describe('PosicionEnLaLista: a fling needs a finger first', () => {
+  const measures = (offset: number) => ({ offset, alto: ALTO, contenido: 7838 });
+
+  it('going down by itself, half way it keeps following the end: no arrow', () => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(7838);
+    arrastrarHasta(position, 2000, 7838);
+    position.stickToEnd();
+    position.startFling();
+    expect(position.alScrollear(measures(4000))).toBe(true);
+    expect(position.awayFromEnd()).toBe(false);
+    // A card that grows meanwhile is still followed.
+    expect(position.alCambiarTamaño(8200)).toBe('seguir');
+  });
+
+  it('a program scroll that stops short does not let go either', () => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(7838);
+    position.startFling();
+    expect(position.endFling(measures(4000))).toBe(true);
+  });
+
+  it('the fling after a drag is the finger, until it stops', () => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(7838);
+    arrastrarHasta(position, 7838 - ALTO - 100, 7838);
+    position.startFling();
+    expect(position.alScrollear(measures(3000))).toBe(false);
+    expect(position.endFling(measures(2500))).toBe(false);
+    expect(position.awayFromEnd()).toBe(true);
+  });
+
+  it('let go at a divider, a program scroll that ends at the end sticks it', () => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(7838);
+    position.releaseFromEnd();
+    position.startFling();
+    expect(position.endFling(measures(7838 - ALTO))).toBe(true);
+    expect(position.alCambiarTamaño(8000)).toBe('seguir');
+  });
+});
+
+/** Once placed and shown (16/12): let go at a divider of the last screen, the chat is at its end and follows it. */
+describe('PosicionEnLaLista.settle', () => {
+  const openedAt = (offset: number, contenido: number) => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(contenido);
+    position.releaseFromEnd();
+    position.alScrollear({ offset, alto: ALTO, contenido });
+    position.settle();
+    return position;
+  };
+
+  it('the divider fits on the last screen: what arrives is followed', () => {
+    expect(openedAt(3000 - ALTO, 3000).alCambiarTamaño(3080)).toBe('seguir');
+  });
+
+  it('the divider is further up: it stays there, with the arrow', () => {
+    const position = openedAt(100, 3000);
+    expect(position.alCambiarTamaño(3080)).toBeUndefined();
+    expect(position.awayFromEnd()).toBe(true);
+  });
+});

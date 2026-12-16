@@ -1,7 +1,7 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BookOpen } from 'lucide-react-native';
-import { daliChatSections, daliTabUnread, unreadFirst, type ClientWorkspace, type DaliTabUnread, type ProspectView } from '@lilachat/shared';
+import { daliChatSections, daliTabUnread, dismissProspect, quietedChats, unreadFirst, type ClientWorkspace, type DaliTabUnread, type ProspectView, type UndoToast } from '@lilachat/shared';
 import type { ChatSummary } from '../../api/client';
 import { openChatNow } from '../../chat/openChatNow';
 import { useColores } from '../../ui/tema';
@@ -16,9 +16,10 @@ import { DaliInbox } from './DaliInbox';
 import { DaliKnowledgeScreen } from './DaliKnowledgeScreen';
 import { DaliPanel } from './DaliPanel';
 import { DaliReview } from './DaliReview';
-import { EmptyNote, TextButton, useNow } from './daliParts';
+import { EmptyNote, notify, TextButton, useNow } from './daliParts';
 import { FollowUpsScreen } from './FollowUpsScreen';
 import { ProspectSheetScreen } from './ProspectSheetScreen';
+import { sendListing } from './sellerDesk';
 import { useProspects, type Prospects } from './useProspects';
 
 export type DaliTab = 'inbox' | 'chats' | 'funnel' | 'panel' | 'review';
@@ -115,7 +116,10 @@ export function DaliSpace(props: Props) {
   const [tab, setTabState] = useState<DaliTab>(() => lastTab.get(space.id) ?? 'inbox');
   const [service, setService] = useState<string | undefined>();
   const [overlay, setOverlay] = useState<Overlay>(null);
-  const { chats, load } = useSpaceChats(jwt, space.id, props.myUserId, props.active);
+  const { chats: allChats, load } = useSpaceChats(jwt, space.id, props.myUserId, props.active);
+  // A dismissed person's unread does not move from Bandeja to Chats.
+  const chats = useMemo(() => (allChats ? [...quietedChats(allChats, prospects.list?.prospects ?? [])] : allChats), [allChats, prospects.list]);
+  const { toast, setToast, notClient } = useNotClient({ jwt, spaceId: space.id, chats, prospects, onChatsChanged: load });
   const close = useCallback(() => setOverlay(null), []);
   useKnowledgeKnock(space.id, useCallback(() => setOverlay({ kind: 'knowledge' }), []));
   const setTab = (next: DaliTab) => {
@@ -161,6 +165,9 @@ export function DaliSpace(props: Props) {
           onOpenProspect={(prospect) => void openConversation(prospect)}
           onOpenChat={props.onOpenChat}
           onFollowUps={() => setOverlay({ kind: 'followups' })}
+          onNotClient={notClient}
+          toast={overlay ? null : toast}
+          onToast={setToast}
           desk={desk}
         />
       ) : tab === 'chats' ? (
@@ -169,10 +176,33 @@ export function DaliSpace(props: Props) {
         <BoardTab tab={tab} prospects={prospects} now={now} service={service} onService={setService} onOpenProspect={openSheet} jwt={jwt} spaceId={space.id} onOpenChatId={(chatId) => void findSpaceChat(jwt, space.id, chatId).then((chat) => chat && props.onOpenChat(chat))} />
       )}
       <ProspectSheetScreen {...desk} visible={shown !== null} prospect={shown} onClose={close} onOpenConversation={(prospect) => void openConversation(prospect)} />
-      <FollowUpsScreen {...desk} visible={overlay?.kind === 'followups'} list={list} onClose={close} onOpenProspect={(prospect) => void openConversation(prospect)} />
+      <FollowUpsScreen {...desk} visible={overlay?.kind === 'followups'} list={list} onClose={close} onOpenProspect={(prospect) => void openConversation(prospect)} onNotClient={notClient} toast={toast} onToast={setToast} />
       <DaliKnowledgeScreen jwt={jwt} spaceId={space.id} visible={overlay?.kind === 'knowledge'} list={list} now={now} onClose={close} />
     </View>
   );
+}
+
+/** «No es cliente» and its «Deshacer», the same from a row, a board's card or a follow-up (José 16/12). */
+function useNotClient(params: { jwt: string; spaceId: string; chats: ChatSummary[] | null; prospects: Prospects; onChatsChanged: () => Promise<void> }) {
+  const [toast, setToast] = useState<UndoToast | null>(null);
+  const latest = useRef(params);
+  latest.current = params;
+  const notClient = useCallback((prospect: ProspectView) => {
+    const { jwt, spaceId, chats, prospects, onChatsChanged } = latest.current;
+    void dismissProspect(prospect, chats?.find((one) => one.id === prospect.chatId)?.lastSeq ?? 0, {
+      save: async (one, listing) => {
+        const outcome = await sendListing(jwt, spaceId, one, listing);
+        // What counts as unread changed: the switcher's badges come from the space's chats.
+        if (outcome.ok) void onChatsChanged();
+        return outcome;
+      },
+      show: prospects.replace,
+      reload: prospects.reload,
+      tell: notify,
+      toast: setToast,
+    });
+  }, []);
+  return { toast, setToast, notClient };
 }
 
 type BoardProps = {

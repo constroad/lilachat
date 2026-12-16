@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { answerOfOutcome, noticeIsFor, replaceAnswer, withAnswer, withNotice, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type EphemeralAnswer, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { answerOfOutcome, noticeIsFor, replaceAnswer, withAnswer, withNotice, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import type { JsonResult } from '../../api/jsonCall';
 import { connectSocket } from '../socketClient';
 import { useAnswerTimeouts } from './useAnswerTimeouts';

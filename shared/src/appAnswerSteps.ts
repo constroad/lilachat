@@ -65,3 +65,16 @@ export function holdForm(place: string, open: EphemeralAnswer | null): void {
   if (open && isStepForm(open.response?.form)) openForms.keep(place, open);
   else openForms.release(place);
 }
+
+/** What a place starts with: its held form, open; and nothing in a place that holds none. */
+export function startOfPlace(place: string): { answers: EphemeralAnswer[]; openFormId: string | null } {
+  const held = heldForm(place);
+  return { answers: held ? [held] : [], openFormId: held?.commandId ?? null };
+}
+export const openFormOf = (answers: Answers, id: string | null): EphemeralAnswer | null => answers.find((entry) => entry.commandId === id && entry.state === 'form') ?? null;
+/** Another place on the same screen: its own answers, never those of the one before. */
+export function changePlace(place: string, setAnswers: (answers: EphemeralAnswer[]) => void, setOpenFormId: (id: string | null) => void): void {
+  const start = startOfPlace(place);
+  setAnswers(start.answers);
+  setOpenFormId(start.openFormId);
+}

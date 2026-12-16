@@ -1,6 +1,6 @@
 # As-is · Chat: mensajes y pantalla del chat
 
-> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`. El logo de la cabecera de la lista (web `ChatList`, `PhoneListHeader`, `ChatRail`) se dibuja una vez por carga de página.
 
 ## 1. Qué es
 

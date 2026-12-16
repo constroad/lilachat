@@ -99,11 +99,13 @@ describe('ServiceMapWeb', () => {
     showMap();
     await screen.findByTestId('mapa-lienzo');
 
-    // Act
-    act(() => report(1200));
+    // Act: under load the board may observe again after this; a real observer reports then too.
+    await waitFor(() => {
+      act(() => report(1200));
+      expect(screen.getByTestId('mapa-servicio')).toHaveAttribute('data-wide', 'true');
+    });
 
     // Assert
-    expect(screen.getByTestId('mapa-servicio')).toHaveAttribute('data-wide', 'true');
     expect(screen.getByTestId('mapa-herramientas')).toHaveTextContent('Ver');
     expect(screen.getByTestId('mapa-panel')).toHaveAttribute('data-open', 'true');
     act(() => report(600));

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DESKTOP_SECTION_LABEL, PHONE_SECTION_LABEL } from '../../chat/phoneList/phoneListLayout';
 import { Archive, ChevronDown, ChevronRight } from 'lucide-react';
 import { CLIENTS_PAGE, CLIENTS_PREVIEW, clientRowSubtitle, formatChatTimestamp, pageLiveClients, type ClientEntry } from '@lilachat/shared';
 import type { ChatSummary } from '../../chat/types';
@@ -24,7 +25,7 @@ export function ClientsSection(props: { jwt?: string; spaceId: string; live: Ent
     <section data-testid="seccion-clientes" className="pt-1">
       <button type="button" data-testid="plegar-clientes" aria-expanded={!props.folded} onClick={props.onToggle} className="flex h-10 w-full items-center gap-1.5 px-4 text-left">
         {props.folded ? <ChevronRight size={14} className="text-on-surface-variant" /> : <ChevronDown size={14} className="text-on-surface-variant" />}
-        <span className="flex-1 text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant">Clientes</span>
+        <span className={`flex-1 ${props.cardClass ? PHONE_SECTION_LABEL : DESKTOP_SECTION_LABEL}`}>Clientes</span>
         <span className="text-[11px] text-on-surface-variant">{props.live.length}</span>
       </button>
       {props.folded ? null : (

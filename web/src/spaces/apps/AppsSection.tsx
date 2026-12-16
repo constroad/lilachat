@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronRight, LayoutGrid, Plus } from 'lucide-react';
+import { DESKTOP_SECTION_LABEL, PHONE_SECTION_LABEL } from '../../chat/phoneList/phoneListLayout';
 import { installedWithoutChat, type DirectoryApp } from '@lilachat/shared';
 import type { ChatSummary } from '../../chat/types';
 import { AppBadge, AppLogo } from './AppLogo';
@@ -33,7 +34,7 @@ export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; fold
       <div className="flex items-center pr-2">
         <button type="button" data-testid="plegar-apps" aria-expanded={!props.folded} onClick={props.onToggle} className="flex h-10 flex-1 items-center gap-1.5 px-4 text-left">
           {props.folded ? <ChevronRight size={14} className="text-on-surface-variant" /> : <ChevronDown size={14} className="text-on-surface-variant" />}
-          <span className="flex-1 text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant">Apps</span>
+          <span className={`flex-1 ${props.cardClass ? PHONE_SECTION_LABEL : DESKTOP_SECTION_LABEL}`}>Apps</span>
         </button>
         <button type="button" data-testid="explorar-apps" aria-label="Explorar apps" title="Explorar apps" onClick={() => props.apps.openDirectory()} className="grid h-8 w-8 place-items-center rounded-full text-on-surface-variant hover:bg-background"><LayoutGrid size={15} /></button>
         <button type="button" data-testid="nuevo-apps" aria-label="Agregar apps" title="Agregar apps" onClick={() => props.apps.openDirectory()} className="grid h-8 w-8 place-items-center rounded-full text-on-surface-variant hover:bg-background"><Plus size={16} /></button>

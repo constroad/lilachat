@@ -24,8 +24,8 @@ describe('the line under «Chats»', () => {
     expect(unreadLine(1)).toBe('1 sin leer');
   });
 
-  it('says it plainly when nothing is unread, and never a negative count', () => {
-    expect(unreadLine(0)).toBe('0 sin leer');
-    expect(unreadLine(-3)).toBe('0 sin leer');
+  it('says everything is read instead of «0 sin leer», like the APK, and never a negative count', () => {
+    expect(unreadLine(0)).toBe('Todo leído');
+    expect(unreadLine(-3)).toBe('Todo leído');
   });
 });

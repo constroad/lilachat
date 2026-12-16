@@ -19,7 +19,7 @@ import { ArchivedClients } from './clients/ArchivedClients';
 import { ChannelRow } from './ChannelRow';
 import { readAllChats } from '../chat/readAllChats';
 import { PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton, SpaceBrandPicture } from '../chat/phoneList/PhoneListHeader';
-import { PHONE_LIST_CARD } from '../chat/phoneList/phoneListLayout';
+import { DESKTOP_SECTION_LABEL, PHONE_LIST_CARD, PHONE_SECTION_LABEL } from '../chat/phoneList/phoneListLayout';
 
 export type { WorkspaceLink } from './SpaceTitleMenu';
 
@@ -110,7 +110,7 @@ export function SpaceChatList(props: Props) {
       {props.jwt ? <InstallStrip jwt={props.jwt} /> : null}
       <BirthdayReminderStrip jwt={props.jwt} userId={props.yo} />
       <div className="px-3 pb-2">
-        <label className={`flex items-center gap-2 rounded-full ${phone ? 'h-11 bg-surface px-4' : 'bg-background px-3 py-2'}`}>
+        <label className={`flex items-center gap-2 rounded-full ${phone ? 'h-11 bg-surface px-4 dark:bg-surface-variant' : 'bg-background px-3 py-2'}`}>
           <Search size={phone ? 18 : 16} className="shrink-0 text-on-surface-variant" />
           <input data-testid="buscar-en-espacio" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Buscar en ${space.name}`} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant" />
         </label>
@@ -143,7 +143,7 @@ export function SpaceChatList(props: Props) {
                 <div className="flex items-center pr-2">
                   <button type="button" data-testid={`plegar-${section.key}`} aria-expanded={!folded.has(section.key)} onClick={() => toggle(section.key)} className="flex h-10 flex-1 items-center gap-1.5 px-4 text-left">
                     {folded.has(section.key) ? <ChevronRight size={14} className="text-on-surface-variant" /> : <ChevronDown size={14} className="text-on-surface-variant" />}
-                    {section.space ? <SharedSectionTitle space={section.space} /> : <span className="flex-1 text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant">{section.title}</span>}
+                    {section.space ? <SharedSectionTitle space={section.space} /> : <span className={`flex-1 ${phone ? PHONE_SECTION_LABEL : DESKTOP_SECTION_LABEL}`}>{section.title}</span>}
                     <span className="text-[11px] text-on-surface-variant">{section.chats.length}</span>
                   </button>
                   {section.key === 'groups' || section.space ? null : (
@@ -237,7 +237,7 @@ export function SpaceChatList(props: Props) {
 function ActivityCard(props: { activity?: { mentions: number; threads: number }; onActivity: (tab: ActivityType) => void; onReadAll?: () => void }) {
   return (
     <div className="px-3 pb-1">
-      <div data-testid="tarjeta-actividad" className="grid grid-cols-2 rounded-[26px] bg-surface p-1.5">
+      <div data-testid="tarjeta-actividad" className="grid grid-cols-2 rounded-[26px] bg-surface p-1.5 dark:bg-surface-variant">
         <ActivityHalf testId="chip-hilos" Icon={MessagesSquare} label="Hilos" count={props.activity?.threads ?? 0} onClick={() => props.onActivity('threads')} />
         <ActivityHalf testId="chip-menciones" Icon={AtSign} label="Menciones" count={props.activity?.mentions ?? 0} onClick={() => props.onActivity('mentions')} />
       </div>

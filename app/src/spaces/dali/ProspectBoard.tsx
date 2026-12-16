@@ -121,8 +121,8 @@ function BoardCard(props: { prospect: ProspectView; unread: number; now: Date; o
         <View className="shrink-0 items-end gap-1">
           {score ? <Text className="text-[13px] font-extrabold text-on-surface">{String(score.score)}</Text> : null}
           {props.unread > 0 ? (
-            <View className="h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1">
-              <Text className="text-[11px] font-extrabold text-on-primary">{String(props.unread)}</Text>
+            <View className="h-5 min-w-[20px] items-center justify-center rounded-full bg-badge px-1">
+              <Text className="text-[11px] font-extrabold text-on-badge">{String(props.unread)}</Text>
             </View>
           ) : null}
         </View>

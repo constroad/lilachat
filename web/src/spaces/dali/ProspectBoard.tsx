@@ -115,7 +115,7 @@ function BoardCard(props: { prospect: ProspectView; unread: number; now: Date; o
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           {score ? <b className="text-[13px] tabular-nums">{score.score}</b> : null}
-          {props.unread > 0 ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-primary px-1 text-[11px] font-extrabold text-on-primary">{props.unread}</span> : null}
+          {props.unread > 0 ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-badge px-1 text-[11px] font-extrabold text-on-badge">{props.unread}</span> : null}
         </span>
       </button>
       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">

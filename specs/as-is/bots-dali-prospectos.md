@@ -130,7 +130,7 @@ remitentes posibles, así que cada mensaje trae el suyo.
     es lo pedido y no se repite).
   - `inboxRowsOf` marca `card: 'only' | 'first' | 'middle' | 'last'` en las filas de cada sección: el APK dibuja la
     sección como UNA tarjeta dentro de la lista virtualizada.
-- **IA link 346 (rama `claude/dali-346`, prototipo `out_o9/v6`, pendiente de la aprobación de José)**:
+- **IA link 346 (prototipo `out_o9/v6`, aprobado por José el 16/12/2026)**:
   - Cada cifra trae `hint`, el chip que dice qué cuenta («seguimientos pasados de hora», «seguimientos que faltan
     hoy», «llegaron este mes»).
   - `prospectBoardView.ts`: `boardOf` arma el tablero con las MISMAS secciones de `inboxOf` (Dali conversando, con las

@@ -19,6 +19,7 @@ import { useFunPlayback } from './nudge';
 import { timed } from '../diagnostico/frameMonitor';
 import { notifyListDrag, useAnchorRef } from './messageAnchors';
 import { RiseOnOpen, RiseOnOpenProvider, useRiseOnOpen } from './ChatOpeningMotion';
+import { useReportFoldScroll } from './HeaderFold';
 
 /** The conversation fades in once placed (José 14/12): from 0 to 1 in one frame read as a jump. */
 const REVEAL_FADE_MS = 120;
@@ -140,6 +141,7 @@ export function ListaDeMensajes(props: {
 }) {
   const colores = useColores();
   const { listaRef, rows } = props;
+  const reportFold = useReportFoldScroll();
   const lastRow = rows.at(-1);
   const lastMineKey = !lastRow ? undefined : isPending(lastRow) || String(lastRow.senderId) === props.yo ? claveDeFila(lastRow) : null;
   const { alScrollear, alEmpezarArrastre, alTerminarArrastre, alCambiarTamaño, abajoLejos, nuevosAbajo, releaseFromEnd, goToEnd } = useFinalDeLaConversacion(
@@ -219,7 +221,10 @@ export function ListaDeMensajes(props: {
         // pantalla), lo que llega o se manda baja la lista solo, como
         // WhatsApp. Leyendo arriba, no mueve nada.
         maintainVisibleContentPosition={inWindow ? { startRenderingFromBottom: false } : { startRenderingFromBottom: true, ...(props.holdPosition ? {} : { autoscrollToBottomThreshold: 0.2 }) }}
-        onScroll={(event) => timed('scroll', () => alScrollear(event))}
+        onScroll={(event) => timed('scroll', () => {
+          reportFold(event.nativeEvent);
+          return alScrollear(event);
+        })}
         onScrollBeginDrag={() => {
           notifyListDrag();
           props.anchor?.drop();

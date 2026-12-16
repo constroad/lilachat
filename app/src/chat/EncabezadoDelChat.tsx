@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Animated, { Easing, FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { MOTION_CURVES, MOTION_MS } from '@lilachat/shared';
+import { FoldDivider, FoldingSubtitle, FoldingTitle } from './HeaderFold';
 import { ArrowLeft, Building2, CalendarClock, Hash, Link, Lock, MoreVertical, NotebookPen, Phone, Video } from 'lucide-react-native';
 import { channelToneOf } from '@lilachat/shared';
 import { CALL_MENU, GROUP_CALL_MENU } from './chatHeaderMenu';
@@ -82,6 +85,7 @@ export function EncabezadoDelChat(props: {
   // chat's picture (a person's circle, a channel's tile in its tone, a client's tile in ink) and its name.
   return (
     <View className="bg-background" style={{ paddingTop: margenes.cabecera }}>
+    <FoldDivider className="bg-outline/30" />
     <View className="h-[62px] flex-row items-center gap-2 px-2">
       <Pressable onPress={props.onVolver} testID="btn-volver" accessibilityLabel="Volver" android_ripple={ROUND_RIPPLE(colores.outline)} className={ROUND_BUTTON}>
         <ArrowLeft size={22} color={colores["on-surface"]} />
@@ -121,11 +125,15 @@ export function EncabezadoDelChat(props: {
               misma mirada que el nombre. */}
           {props.secreto ? <Lock size={14} color={colores.primary} /> : null}
           {/* José 27/11: one line cut with «…», like WhatsApp (it replaces the 2 lines of 20/11). */}
-          <Text className="min-w-0 flex-1 text-[17px] font-bold text-on-surface" numberOfLines={1} ellipsizeMode="tail">
-            {shownName}
-          </Text>
+          <FoldingTitle>
+            <Text className="min-w-0 flex-1 text-[17px] font-bold text-on-surface" numberOfLines={1} ellipsizeMode="tail">
+              {shownName}
+            </Text>
+          </FoldingTitle>
         </View>
-        <HeaderSubtitle connected={props.conectado} line={props.subtitulo} typing={props.otroEscribe} group={props.grupo} own={props.prospectHeader?.subtitle} />
+        <FoldingSubtitle keepOpen={Boolean(props.otroEscribe)}>
+          <HeaderSubtitle connected={props.conectado} line={props.subtitulo} typing={props.otroEscribe} group={props.grupo} own={props.prospectHeader?.subtitle} />
+        </FoldingSubtitle>
       </View>
       </Pressable>
       {props.prospectHeader ? props.prospectHeader.actions : (
@@ -179,7 +187,9 @@ function HeaderSubtitle(props: { connected: boolean; line: string; typing: boole
   }
   if (props.own && !props.typing) return <View testID="estado-prospecto" className="flex-row items-center gap-1.5">{props.own}</View>;
   if (!props.line) return null;
+  // The typing line and the presence fade into each other (CHAT-MOTION e): a new key per state replays the fade.
   return (
+    <Animated.View key={props.typing ? 'typing' : 'presence'} entering={TYPING_FADE}>
     <Text
       testID="estado-presencia"
       className={`text-xs ${props.typing ? 'text-primary' : 'text-on-surface-variant'}`}
@@ -191,5 +201,8 @@ function HeaderSubtitle(props: { connected: boolean; line: string; typing: boole
     >
       {props.line}
     </Text>
+    </Animated.View>
   );
 }
+
+const TYPING_FADE = FadeIn.duration(MOTION_MS.typingFade).easing(Easing.bezier(...MOTION_CURVES.standard)).reduceMotion(ReduceMotion.System);

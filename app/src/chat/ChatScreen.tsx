@@ -42,6 +42,7 @@ import { usePdfViewer } from './pdf/usePdfViewer';
 import { useSharedForViewer } from './useSharedForViewer';
 import { EncabezadoDelChat } from './EncabezadoDelChat';
 import { ChatPushIn } from './ChatOpeningMotion';
+import { HeaderFoldProvider } from './HeaderFold';
 import { EnviarFotos } from './EnviarFotos';
 import { useChatAttachments } from './useAdjuntosDelChat';
 import { withoutHidden, useOcultos } from './ocultos';
@@ -374,8 +375,8 @@ export function ChatScreen({
 
   return (
     <SpaceEmojisProvider jwt={credential.jwt} spaceId={workspaceId}><OverlayHost><View style={{ flex: 1, backgroundColor: colores['fondo-chat'] }} testID="pantalla-chat">
-      {/* One UI (15/12): the content pushes in from the right as the chat opens (`ChatOpeningMotion`). */}
-      <ChatPushIn>
+      {/* 15/12: the content rises into place as the chat opens (`ChatOpeningMotion`), and the header folds as the history scrolls under it (`HeaderFold`). */}
+      <ChatPushIn><HeaderFoldProvider>
       {/* La cabecera queda FUERA de lo que sube con el teclado y por encima: la conversación pasa por debajo. */}
       <View style={{ zIndex: 2, elevation: 2, display: channelWork.fullScreen ? 'none' : 'flex' }}>
       {/**
@@ -583,7 +584,7 @@ export function ChatScreen({
       />
       ) : null}
     {notesLinks.overlay}</ChatKeyboardArea>
-      </ChatPushIn>
+      </HeaderFoldProvider></ChatPushIn>
     {visitDoor.screen}{notesLinks.sheets}{prospectDoor.screen}{debtChat.screens}
     </View></OverlayHost></SpaceEmojisProvider>
   );

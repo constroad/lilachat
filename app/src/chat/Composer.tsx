@@ -13,6 +13,7 @@ import { guardarBorrador, leerBorrador } from './borradores';
 import { useClipboardImage } from './useClipboardImage';
 import { PasteImageChip } from './PasteImageChip';
 import { StagedStrip, type StagedPhotos } from './StagedStrip';
+import { liveArrivals } from './liveArrivals';
 import type { FotoElegida } from './envioDeFotos';
 import { BotonDeVoz } from './BotonDeVoz';
 import { formaDelTexto, type FormaDelTexto } from './campoDeTexto';
@@ -330,6 +331,8 @@ export const Composer = memo(function Composer(props: {
 
   const enviar = () => {
     const texto = textoRef.current;
+    // Where the text leaves from: its bubble flies from here to its place (CHAT-MOTION e).
+    inputRef.current?.measureInWindow((x, y, width, height) => liveArrivals.rememberOrigin({ x, y, width, height }, Date.now()));
     limpiarCampo();
     programarBorrador();
     if (props.staged?.items.length && !props.editando) {
@@ -380,7 +383,8 @@ export const Composer = memo(function Composer(props: {
       <Plus size={24} color={colores['on-surface']} />
     </Pressable>
     <View className={PILL}>
-      {props.staged?.items.length ? <StagedStrip staged={props.staged} /> : null}
+      {/* Mounted while the chat can stage, at height 0 when empty: the last removal closes smoothly (CHAT-MOTION c). */}
+      {props.staged ? <StagedStrip staged={props.staged} /> : null}
       <View className="flex-row items-end pr-1">
       <EmojiToggle onKeyboard={focusInput} />
       <TextInput

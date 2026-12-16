@@ -153,11 +153,15 @@ cifras van al as-is con su fecha.
 
 ## 6. Estado
 
-| Lote | Estado |
-| --- | --- |
-| Motor (`shared/src/chatMotion.ts`) | Hecho, con test (15/12) |
-| a) Lista ↔ chat | Pendiente |
-| b) Cabecera del chat | Pendiente |
-| c) Miniaturas | Pendiente |
-| d) Subida | Pendiente |
-| e) Enviar y mensajes nuevos | Pendiente |
+| Lote | Estado | Dónde |
+| --- | --- | --- |
+| Motor | Hecho, con test (15/12) | `shared/src/chatMotion.ts` |
+| a) Lista ↔ chat | APK hecho: stack con `fade` (150 ms) y el contenido sube 12 dp en 280 ms (`ChatOpeningMotion`). Web: queda el `oneui-chat-push` de «ui-lote-2» (300 ms) | `NavegacionDeSesion.tsx`, `chatMotion.ts` de la app |
+| b) Cabecera del chat | APK hecho | `HeaderFold.tsx`, `EncabezadoDelChat.tsx` |
+| c) Miniaturas | APK y web hechos | `StagedStrip.tsx`, `StagedFilesWeb.tsx` |
+| d) Subida | APK y web: arco animado y velo que se aclara. **Sin desenfoque en el APK**: cambiar `blurRadius` a cada aviso vuelve a procesar la foto (25 veces por subida) y en gama baja cuesta cuadros; el velo cumple esa función. «Reintentar» queda en el aviso de fallo que ya existe | `AnilloDeSubida.tsx` |
+| e) Enviar y mensajes nuevos | APK hecho: vuelo desde el compositor y subida de los mensajes en vivo; «escribiendo…» se funde | `liveArrivals.ts`, `ArriveLive.tsx`, `HeaderFold.tsx` |
+
+**Necesita APK** (para «rename-obrix»): el atrás predictivo (`predictiveBackGestureEnabled: true` en `app.json`, hoy en `false` desde la plantilla) daría la tarjeta que se achica al arrastrar (#2). Hay que probar antes que los `BackHandler` de hojas y visores siguen cerrando lo de arriba.
+
+**Pendiente en la web:** cabecera que se pliega (b) y vuelo del envío (e).

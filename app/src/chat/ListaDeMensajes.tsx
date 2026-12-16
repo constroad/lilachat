@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement, type RefObject, type MutableRefObject } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { BottomRoom, useScrollConTeclado } from './useScrollConTeclado';
 import { useBottomLiftStyle } from './ChatBottom';
 import { contentAtEnd, contentDrop, contentLift, roomHeld } from './emojiPanel';
@@ -20,6 +20,8 @@ import { timed } from '../diagnostico/frameMonitor';
 import { notifyListDrag, useAnchorRef } from './messageAnchors';
 import { RiseOnOpen, RiseOnOpenProvider, useRiseOnOpen } from './ChatOpeningMotion';
 import { useReportFoldScroll } from './HeaderFold';
+import { ArriveLive } from './ArriveLive';
+import { liveArrivals } from './liveArrivals';
 
 /** The conversation fades in once placed (José 14/12): from 0 to 1 in one frame read as a jump. */
 const REVEAL_FADE_MS = 120;
@@ -168,8 +170,19 @@ export function ListaDeMensajes(props: {
   // The messages on screen when it shows rise one after the other (One UI, 15/12); never new ones nor a page.
   const rise = useRiseOnOpen({ keys: () => props.cells.filter((cell) => !cell.hidden).map(cellKey), hasRows: rows.length > 0, revealed });
   const { dibujarFila } = props;
+  // Rows that arrive live at the end play their arrival once (CHAT-MOTION e); decided here, before the cells draw.
+  const reducedMotion = useReducedMotion();
+  liveArrivals.update(
+    props.cells.filter((cell) => !cell.hidden).map((cell) => ({ key: cellKey(cell), own: cell.mine })),
+    { opening: !revealed, atEnd: !abajoLejos, reducedMotion },
+    Date.now()
+  );
   const renderCell = useCallback(
-    (info: { item: MessageCell }) => <RiseOnOpen cellKey={cellKey(info.item)}>{dibujarFila(info)}</RiseOnOpen>,
+    (info: { item: MessageCell }) => (
+      <ArriveLive cellKey={cellKey(info.item)}>
+        <RiseOnOpen cellKey={cellKey(info.item)}>{dibujarFila(info)}</RiseOnOpen>
+      </ArriveLive>
+    ),
     [dibujarFila]
   );
   // A placement away from the end, a search or a highlighted message: the list stops following the

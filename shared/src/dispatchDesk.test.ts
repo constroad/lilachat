@@ -9,10 +9,10 @@ const refused = (code: string) => ({ error: 'refused', code, message: 'Texto que
 
 /** A small Portal: one unit that changes with the writes. */
 function plant(over: Raw = {}) {
-  let unit: Raw = rawDispatch({ archivos: [file], evidencias: 1, ...over });
+  let unit: Raw = rawDispatch({ evidencias: 1, ...over });
   const calls: { tool: string; args: Raw }[] = [];
   const answers: Record<string, (args: Raw) => unknown> = {
-    cola_de_despachos: (args) => ({ data: rawQueue({ despachos: args.despachoId ? [unit] : [{ ...unit, archivos: undefined }] }) }),
+    cola_de_despachos: (args) => ({ data: rawQueue({ despachos: [unit], ...(args.despachoId ? { archivos: [file] } : {}) }) }),
     opciones_de_despacho: () => ({ data: { volquetes: [{ id: 't1', placa: 'ABC-123', m3: 15, cubicado: true }], choferes: [] } }),
     subir_evidencia_de_despacho: () => ({ data: { upload: ticket } }),
     cambiar_archivo_de_despacho: () => ({ data: {} }),

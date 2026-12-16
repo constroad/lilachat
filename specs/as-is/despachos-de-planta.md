@@ -31,7 +31,25 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - Nace apagado en toda instalación, también en las no migradas (`appItems.ts`, `ALWAYS_BORN_OFF`); encendido, es solo
   para admins hasta elegir personas. Como toda app, un admin lo ve en el 1:1 con la app aunque esté apagado (José 02/11).
 
-## 3. Pendiente
+- Una foto con sello tomada desde el ⚡ del espacio (sin chat) pasa por `/api/stamped-forward` con `spaceId`.
 
-- Pantallas de la app y de la web.
+## 3. Pantallas
+
+- `dispatchDesk.ts` (shared) guarda el estado y hace las acciones, una a la vez; la app y la web solo lo dibujan.
+  `dispatchHost.ts` mantiene la única pantalla abierta: girar el teléfono o cambiar el ancho no la cierra.
+- Web, `web/src/spaces/dispatch/`: `DispatchScreen` (en la raíz, `Shell.tsx`), `QueueView`, `UnitView`, `UnitSheets`,
+  `EvidenceGrid`, `PlantMenu`. Se abre desde el ⚡ del espacio y el de un chat.
+- La empresa se ve en la fila, en una franja fija durante toda la unidad y en la hoja de salida (José 16/12). Con una
+  sola empresa no se dibuja. Con `puedeEscribir: false` no hay acciones.
+- Una foto se ve mientras sube; si falla, «Reintentar» usa la misma clave. Quitar ofrece «Deshacer».
+- Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` trae una planta de mentira (`scripts/e2eDispatch.ts`):
+  «MAL001» se rechaza y «LEN001» pierde la respuesta.
+
+## 4. Pendiente
+
+- La pantalla de la app.
+- La lectura de la foto del termómetro (`photo.read.requested`): por ahora el número se escribe.
+- Segunda tanda de Portal: laboratorio, comenzar y terminar la producción, tanques y cierre del informe. Los motores
+  están; los botones no se dibujan.
+- Las fotos que no subieron se pierden al cerrar la pantalla en la web.
 - Las herramientas no responden en producción hasta que José las apruebe en agentes. Sin el atajo publicado no se ve nada.

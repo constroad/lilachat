@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Zap } from 'lucide-react';
-import { commandToWrite } from '@lilachat/shared';
+import { commandToWrite, opensDispatches } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { AppActionList } from './AppActionList';
+import { openDesk } from '../../spaces/dispatch/dispatchApi';
 import type { ChatCommands } from './useChatCommands';
 
 /**
@@ -15,6 +16,7 @@ import type { ChatCommands } from './useChatCommands';
 export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand: (text: string) => void }) {
   const [open, setOpen] = useState(false);
   const { actions, appAnswers } = props.commands;
+  const { jwt, spaceId, chatId } = props.commands;
   if (!actions.length) return null;
   return (
     <>
@@ -29,6 +31,7 @@ export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand
               testPrefix="accion-chat"
               onPick={(row) => {
                 setOpen(false);
+                if (opensDispatches(row, jwt && spaceId ? { jwt, spaceId, chatId } : null, openDesk)) return;
                 const line = commandToWrite(row);
                 if (line) props.onWriteCommand(line);
                 else void props.commands.runRow(row);

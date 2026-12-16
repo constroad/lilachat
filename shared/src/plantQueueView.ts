@@ -6,6 +6,12 @@ export type QueueSegment = 'queue' | 'dispatched';
 /** Whose dispatch it is, only when the plant works for more than one company (José 16/12): on every row and through the whole unit. */
 export const showsCompany = (queue: Pick<PlantQueue, 'companies'>): boolean => queue.companies.length > 1;
 
+const HEX_PAIRS = [1, 3, 5] as const;
+const LUMA = [0.299, 0.587, 0.114] as const;
+const LIGHT_FROM = 160;
+/** White letters on a dark brand color, dark ones on a light one. */
+export const letterOn = (color: string): 'light' | 'dark' => (HEX_PAIRS.reduce((sum, at, index) => sum + Number.parseInt(color.slice(at, at + 2), 16) * LUMA[index]!, 0) >= LIGHT_FROM ? 'dark' : 'light');
+
 const isOut = (dispatch: PlantDispatch) => dispatch.state === 'dispatched';
 const inCompany = (companyId: string | null) => (row: { company: PlantCompany }) => companyId === null || row.company.id === companyId;
 

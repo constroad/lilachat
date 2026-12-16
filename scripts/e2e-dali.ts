@@ -28,6 +28,7 @@ import { WorkspaceMemberModel, WorkspaceModel } from '../server/src/workspaceMod
 import { BotAppModel, BotInstallationModel } from '../server/src/bots/botModels.js';
 import { ProspectChannelModel } from '../server/src/bots/botProspects.js';
 import { seedLinkChats } from './e2eLinks.js';
+import { DISPATCH_ITEM, dispatchReply, EVIDENCE_PATH, receiveEvidence } from './e2eDispatch.js';
 import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
@@ -46,7 +47,7 @@ const QA_CODE = '424242';
 const QA_PHONE = '900000099';
 /** `E2E_SHORTCUTS=30`: Dali with that many ⚡ actions, to see a full list and its settings (the manifest's limit, 16/12). */
 const QUICK_ACTIONS = process.env.E2E_QUICK_ACTIONS === '1';
-const SHORTCUTS = QUICK_ACTIONS ? QA_SHORTCUTS : Array.from({ length: Number(process.env.E2E_SHORTCUTS) || 0 }, (_, index) => ({ key: `accion_${index + 1}`, name: `Acción de prueba ${index + 1}`, description: 'Registra un despacho de mezcla con su guía y su hora de salida de planta' }));
+const SHORTCUTS = QUICK_ACTIONS ? [DISPATCH_ITEM, ...QA_SHORTCUTS] : Array.from({ length: Number(process.env.E2E_SHORTCUTS) || 0 }, (_, index) => ({ key: `accion_${index + 1}`, name: `Acción de prueba ${index + 1}`, description: 'Registra un despacho de mezcla con su guía y su hora de salida de planta' }));
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -188,6 +189,16 @@ function startHook() {
         res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer));
         return;
       }
+      if (req.url?.startsWith(EVIDENCE_PATH)) {
+        res.writeHead(receiveEvidence(req.url, raw) ? 201 : 410, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end('{}');
+        return;
+      }
+      const event = JSON.parse(raw || '{}') as { type?: string; data?: Parameters<typeof dispatchReply>[0] };
+      if (event.type === 'dispatch.requested') {
+        const { status, body } = dispatchReply(event.data!);
+        res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+        return;
+      }
       const answer = JSON.stringify(answerEvent(raw));
       setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(answer), /command\.invoked|shortcut\.invoked/.test(raw) ? QUOTE_ANSWER_MS : 0);
     });
@@ -249,7 +260,7 @@ async function seedSpace() {
     { workspaceId: space._id, userId: marco!._id, phone: '900000012', role: 'member', status: 'active' },
   ]);
   const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length ? { shortcuts: SHORTCUTS } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [...(QUICK_ACTIONS ? QA_COMMANDS : []), { command: 'cotizacion', description: 'El PDF de una cotización' }] });
-  await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: ['prospects:write', 'channels:history', 'chat:write'] });
+  await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: ['prospects:write', 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
   const secret = randomBytes(24).toString('base64url');
   const deviceId = `vinculado-${randomBytes(8).toString('hex')}`;
   await DeviceModel.create({ deviceId, userId: jose!._id, platform: 'web', vinculadoPor: 'e2e', secretoHash: sha256(secret), nombre: 'E2E Dali', sesionTemporal: false, lastSeenAt: new Date() });
@@ -339,7 +350,7 @@ async function main() {
   const mongo = await startTestMongo();
   const uri = mongo.getUri('lilachat_e2e_dali');
   startHook();
-  const server = spawn('npx', ['tsx', 'src/index.ts'], { cwd: SERVER_DIR, env: { ...process.env, MONGO_URL: uri, JWT_SECRET, PORT: String(API_PORT), NODE_ENV: 'development', CONSTROAD_AUTH_URL: `http://127.0.0.1:${HOOK_PORT}/auth`, CONSTROAD_AUTH_KEY: 'qa-local', CHAT_PUBLIC_URL: `http://10.0.2.2:${HOOK_PORT}`, CHAT_STORAGE_ROOT: MEDIA_ROOT }, stdio: ['ignore', 'inherit', 'inherit'] });
+  const server = spawn('npx', ['tsx', 'src/index.ts'], { cwd: SERVER_DIR, env: { ...process.env, MONGO_URL: uri, JWT_SECRET, PORT: String(API_PORT), NODE_ENV: 'development', CONSTROAD_AUTH_URL: `http://127.0.0.1:${HOOK_PORT}/auth`, CONSTROAD_AUTH_KEY: 'qa-local', CHAT_PUBLIC_URL: `http://10.0.2.2:${HOOK_PORT}`, CHAT_STORAGE_ROOT: MEDIA_ROOT, E2E_HOOK_URL: `http://127.0.0.1:${HOOK_PORT}`, NODE_OPTIONS: `--import ${fileURLToPath(new URL('./e2eDispatchFetch.mjs', import.meta.url))}` }, stdio: ['ignore', 'inherit', 'inherit'] });
   const stop = async () => {
     server.kill('SIGTERM');
     await mongoose.disconnect().catch(() => undefined);

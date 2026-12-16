@@ -48,6 +48,7 @@ const RULES: Record<string, Rule> = {
   // Portal's: somebody else moved the unit, so what is on the screen is old.
   ya_despachado: { next: 'read' },
   sin_iniciar: { next: 'read' },
+  en_curso: { next: 'read' },
   no_existe: { next: 'read' },
   sin_permiso: { next: 'stop' },
   sin_nombre: { next: 'stop' },
@@ -65,6 +66,13 @@ export function dispatchFailureOf(code: string, came: Raw = {}): DispatchFailure
     ...(text(came.campo) ? { field: text(came.campo) } : {}), ...(missing.length ? { missing } : {}),
     ...(typeof wait === 'number' && wait > 0 ? { retryAfterS: Math.ceil(wait) } : {}),
   };
+}
+
+const OWN_REFUSALS: Record<number, string> = { 400: 'invalid-input', 403: 'incognito', 404: 'not_found' };
+/** Our server said no before asking anybody, with a status instead of a 200; null for anything else, which is no answer. */
+export function ownRefusalOf(status: number | undefined, message: string | undefined): { error: string; code: string; message: string } | null {
+  const code = status === undefined ? undefined : OWN_REFUSALS[status];
+  return code ? { error: code, code, message: message ?? '' } : null;
 }
 
 /** The server's answer as the screens use it. `repeated`: it was already saved and comes without its row, so the queue is read. */

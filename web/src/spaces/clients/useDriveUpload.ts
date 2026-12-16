@@ -8,7 +8,7 @@ import { openReportForm } from './reports/reportsApi';
 import type { ServiceAskTarget } from './useServiceAsk';
 
 export type DriveFile = { blob: Blob; name: string; /** Lilachat's camera: the server burns it on the way (`/api/stamped-forward`). */ stamp?: TimemarkStampAsked };
-type Sender = { jwt: string; chatId: string };
+type Sender = { jwt: string; chatId: string; /** With no chat: the space whose ⚡ opened the screen. */ spaceId?: string };
 /** What a send needs of a Portal ticket: Drive's and the visit's (José 14/11) alike. */
 type TicketTarget = Pick<DriveUpload, 'url' | 'fields' | 'fileField'>;
 type UploadState = { sending: boolean; message: string; failed: boolean };
@@ -44,6 +44,7 @@ async function sendStamped(upload: TicketTarget, file: DriveFile, clientUploadId
   body.append('fields', JSON.stringify(upload.fields));
   body.append('clientUploadId', clientUploadId);
   body.append('chatId', sender.chatId);
+  if (!sender.chatId && sender.spaceId) body.append('spaceId', sender.spaceId);
   Object.entries(stampFieldsOf(file.stamp)).forEach(([name, value]) => body.append(name, value));
   body.append('file', file.blob, file.name);
   try {

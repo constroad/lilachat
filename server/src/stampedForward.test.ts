@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import { startTestMongo } from './testMongo.js';
 import { UserModel } from './models.js';
 import { ChatModel } from './chatModels.js';
+import { WorkspaceMemberModel, WorkspaceModel } from './workspaceModels.js';
 import { forwardStamped, type ForwardFetch } from './stampedForward.js';
 
 /**
@@ -64,6 +65,15 @@ describe('forwardStamped', () => {
     const at = (x: number, y: number) => data[(y * info.width + x) * info.channels]!;
     expect(at(205, 96)).toBeLessThan(90);
     expect(at(240, 40)).toBeGreaterThan(240);
+  });
+
+  it('from the space\'s own screen, with no chat: a member of the space, and nobody else', async () => {
+    const spaceId = (await WorkspaceModel.create({ name: 'Planta', ownerId: ana, joinCode: 'PLAN-7K3P' }))._id;
+    await WorkspaceMemberModel.create({ workspaceId: spaceId, userId: ana, phone: '987654321', role: 'member', status: 'active' });
+    const fetcher: ForwardFetch = async () => ({ status: 201, json: {} });
+    const file = { buffer: await white(), mimetype: 'image/jpeg', originalname: 'obs.jpg' };
+    const from = (userId: Types.ObjectId) => forwardStamped({ userId, body: bodyOf({ chatId: '', spaceId: String(spaceId), logo: '1' }), file }, fetcher);
+    expect([(await from(ana)).status, (await from(new Types.ObjectId())).status]).toEqual([201, 403]);
   });
 
   it('refuses anything but a Portal upload ticket, and a chat the person is not in', async () => {

@@ -60,6 +60,8 @@
       "web/src/chat/botBlocks/": "specs/as-is/bots-comandos-formularios-y-horarios.md",
       "web/src/chat/camera/": "specs/as-is/chat-medios-y-archivos.md",
       "web/src/chat/commands/": "specs/as-is/bots-comandos-formularios-y-horarios.md",
+      "web/src/spaces/dispatch/": "specs/as-is/despachos-de-planta.md",
+      "app/src/spaces/dispatch/": "specs/as-is/despachos-de-planta.md",
       "web/src/chat/emojiShortcode/": "specs/as-is/chat-stickers-emojis-guinos.md",
       "web/src/chat/gifs/": "specs/as-is/chat-stickers-emojis-guinos.md",
       "web/src/chat/hilos/": "specs/as-is/chat-hilos.md",

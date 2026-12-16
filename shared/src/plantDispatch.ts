@@ -29,6 +29,8 @@ export type PlantDispatch = {
   state: DispatchState;
   m3: number;
   plant: { id: string; name: string } | null;
+  /** Nobody said yet which plant the order leaves from: it may be another's, and the row says so. */
+  siteless: boolean;
   truck: DispatchTruck | null;
   driver: DispatchDriver | null;
   temperature: number | null;
@@ -107,6 +109,8 @@ export const missingFieldsOf = (raw: unknown): MissingField[] => list(raw).map(r
 const STATES: Record<string, DispatchState> = { pendiente: 'pending', progreso: 'progress', despachado: 'dispatched' };
 const SOURCES: Record<string, 'photo' | 'manual'> = { foto: 'photo', manual: 'manual' };
 
+const filesOf = (raw: unknown): DispatchFile[] | null => (Array.isArray(raw) ? raw.map(dispatchFileOf).filter(present) : null);
+
 /** One row of the queue, or what a write answers as `despacho`. */
 export function plantDispatchOf(raw: unknown): PlantDispatch | null {
   const row = record(raw);
@@ -124,6 +128,7 @@ export function plantDispatchOf(raw: unknown): PlantDispatch | null {
     state,
     m3: amount(row.m3) ?? 0,
     plant: namedOf(row.planta),
+    siteless: row.sinSede === true,
     truck: dispatchTruckOf(row.volquete),
     driver: dispatchDriverOf(row.chofer),
     temperature: amount(row.temperatura),
@@ -134,7 +139,7 @@ export function plantDispatchOf(raw: unknown): PlantDispatch | null {
     voucher: text(row.vale) || null,
     missing: missingFieldsOf(row.falta),
     lastUnit: record(row.alTerminar).ultimaUnidad === true,
-    files: Array.isArray(row.archivos) ? row.archivos.map(dispatchFileOf).filter(present) : null,
+    files: filesOf(row.archivos),
   };
 }
 
@@ -142,11 +147,14 @@ export function plantDispatchOf(raw: unknown): PlantDispatch | null {
 export function plantQueueOf(raw: unknown): PlantQueue | null {
   const body = record(raw);
   if (!text(body.fecha) || !Array.isArray(body.empresas) || !Array.isArray(body.despachos)) return null;
+  const dispatches = body.despachos.map(plantDispatchOf).filter(present);
+  // Asked for one unit, its photos come beside its row.
+  const files = dispatches.length === 1 ? filesOf(body.archivos) : null;
   return {
     day: text(body.fecha),
     companies: body.empresas.map(queueCompanyOf).filter(present),
     orders: list(body.pedidos).map(plantOrderOf).filter(present),
-    dispatches: body.despachos.map(plantDispatchOf).filter(present),
+    dispatches: files ? dispatches.map((row) => ({ ...row, files })) : dispatches,
   };
 }
 

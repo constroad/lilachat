@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dispatchAnswerOf, dispatchDoorPath, dispatchFailureOf, dispatchUploadOf, isDispatchTool, isDispatchWrite, resendWaitMs, writtenDispatchOf } from './dispatchTools.js';
+import { dispatchAnswerOf, dispatchDoorPath, dispatchFailureOf, dispatchUploadOf, isDispatchTool, isDispatchWrite, ownRefusalOf, resendWaitMs, writtenDispatchOf } from './dispatchTools.js';
 import { rawDispatch } from './plantDispatch.fixture.js';
 
 describe('Portal\'s dispatch tools', () => {
@@ -26,10 +26,16 @@ describe('Portal\'s dispatch tools', () => {
     ['invalid-input', 'new', 'Hay un dato que no es válido. Revísalo.'],
     ['invalid_arguments', 'new', 'Hay un dato que no es válido. Revísalo.'],
     ['ya_despachado', 'read', 'Texto que vino.'],
+    ['en_curso', 'read', 'Texto que vino.'],
     ['dato_invalido', 'new', 'Texto que vino.'],
     ['sin_permiso', 'stop', 'Texto que vino.'],
   ])('%s: what comes next is «%s», in plain words', (code, next, message) => {
     expect(dispatchAnswerOf({ error: 'refused', code, message: 'Texto que vino.' }, writtenDispatchOf)).toEqual({ ok: false, code, next, message });
+  });
+
+  it('our own server saying no is told apart from silence', () => {
+    expect(dispatchAnswerOf(ownRefusalOf(404, 'No están encendidos aquí.'), writtenDispatchOf)).toMatchObject({ code: 'not_found', next: 'stop', message: 'No están encendidos aquí.' });
+    expect([ownRefusalOf(503, 'x'), ownRefusalOf(undefined, undefined)]).toEqual([null, null]);
   });
 
   it('what is missing to leave and the field that is wrong come with it', () => {

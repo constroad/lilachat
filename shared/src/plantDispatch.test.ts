@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dispatchOptionsOf, plantDispatchOf, plantQueueOf, type PlantQueue } from './plantDispatch.js';
 import { companyA, companyB, rawDispatch, rawQueue } from './plantDispatch.fixture.js';
-import { companyChips, orderProgress, queueCounts, queueRows, showsCompany, unitMarks, withDispatch } from './plantQueueView.js';
+import { letterOn, companyChips, orderProgress, queueCounts, queueRows, showsCompany, unitMarks, withDispatch } from './plantQueueView.js';
 
 const queue = (over: Record<string, unknown> = {}): PlantQueue => plantQueueOf(rawQueue(over))!;
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
@@ -22,6 +22,13 @@ describe('reading Portal\'s queue', () => {
     expect(plantDispatchOf(rawDispatch({ estado: 'otro' }))).toBeNull();
     const file = { id: 'f1', nombre: 'Carga', tipo: 'foto', clase: 'termometro', tomadaEl: '2026-12-16T13:11:00.000Z', url: 'https://x/a.jpg', miniaturaUrl: 'https://x/a_s.jpg', descargaUrl: 'https://x/a?d' };
     expect(plantDispatchOf(rawDispatch({ archivos: [file, { ...file, id: 'f2', url: 'http://x/b.jpg' }] }))!.files).toMatchObject([{ id: 'f1', thermometer: true, thumbUrl: 'https://x/a_s.jpg' }]);
+  });
+
+  it('asked for one unit, its photos come beside it; an order nobody gave a plant says so', () => {
+    const file = { id: 'f1', nombre: 'Carga', tipo: 'video', url: 'https://x/a.mp4' };
+    const [only] = queue({ despachos: [rawDispatch({ sinSede: true })], archivos: [file] }).dispatches;
+    expect(only).toMatchObject({ siteless: true, files: [{ id: 'f1', kind: 'video', thumbUrl: 'https://x/a.mp4' }] });
+    expect(queue().dispatches[0]).toMatchObject({ siteless: false, files: null });
   });
 
   it('a color that is not one is dropped, and missing initials come from the name', () => {
@@ -48,6 +55,10 @@ describe('the day\'s queue', () => {
     expect([showsCompany(queue()), showsCompany(single)]).toEqual([true, false]);
     expect(companyChips(single)).toEqual([]);
     expect(companyChips(queue()).map((chip) => chip.label)).toEqual(['Todas', `${companyA.nombre} · 4`, `${companyB.nombre} · 1`]);
+  });
+
+  it('a company\'s letters are read on its own color', () => {
+    expect(['#111113', '#0f7a5c', '#ffe14d'].map(letterOn)).toEqual(['light', 'light', 'dark']);
   });
 
   it('progress by cubic meters: the one missing the most first, never over a full bar, and no bar without what was ordered', () => {

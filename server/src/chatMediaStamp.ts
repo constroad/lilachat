@@ -1,4 +1,4 @@
-import type { Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { timemarkOf } from '@lilachat/shared';
 import { ChatModel } from './chatModels.js';
 import { placeOfShot } from './bots/stampAsked.js';
@@ -12,16 +12,18 @@ const MP4 = 'video/mp4';
 
 const baseName = (fileName: string) => fileName.replace(/\.\w+$/, '');
 
+const spaceOf = async (chatId: string, spaceId: string | undefined): Promise<Types.ObjectId | undefined> =>
+  spaceId ? new Types.ObjectId(spaceId) : ((await ChatModel.findById(chatId).select('workspaceId').lean())?.workspaceId as Types.ObjectId | undefined);
+
 /**
  * A photo or a video from the chat's camera with the Timemark-like stamp (José 12/11, designs
  * cam-01 and cam-05): the hour it was taken, the date, the address and the space's logo when its
  * chip was on. It is burned once, in the pass that compresses it; the phone sent it whole.
  * Null when it cannot be burned: the caller sends the file as it came.
  */
-export async function stampedChatMedia(file: ChatFile, kind: 'image' | 'video', asked: PhotoStampAsked, chatId: string, marks: ShotMarks = {}): Promise<ChatFile | null> {
+export async function stampedChatMedia(file: ChatFile, kind: 'image' | 'video', asked: PhotoStampAsked, chatId: string, marks: ShotMarks & { /** Taken from a space's own screen, with no chat. */ spaceId?: string } = {}): Promise<ChatFile | null> {
   const place = await placeOfShot(asked);
-  const workspaceId = asked.timemark?.logo ? ((await ChatModel.findById(chatId).select('workspaceId').lean())?.workspaceId as Types.ObjectId | undefined) : undefined;
-  const logo = await spaceStampLogo(workspaceId);
+  const logo = await spaceStampLogo(asked.timemark?.logo ? await spaceOf(chatId, marks.spaceId) : undefined);
   const stamp = timemarkOf({ at: asked.takenAt ?? new Date(), point: asked.location ?? null, place });
   try {
     if (kind === 'video') {

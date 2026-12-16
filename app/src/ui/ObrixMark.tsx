@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -12,8 +12,9 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { LOGO, MARK_STROKE, blockOutlines, claimOpeningDraw, markTimeline, splashMorph, type BlockMotion, type BlockOutline, type MarkTimeline } from '@lilachat/shared';
+import { LOGO, MARK_STROKE, blockOutlines, claimOpeningDraw, markFeedback, markTimeline, splashMorph, type BlockMotion, type BlockOutline, type MarkTimeline } from '@lilachat/shared';
 import { useTema } from './tema';
+import { MarkWaves, useBlockBeat, useShake, type BlockBeat, type MarkAnswer } from './markAnswer';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
@@ -36,11 +37,16 @@ export const SPLASH_MARK_DP = 160;
  */
 export type MarkMotion = 'none' | 'draw' | 'fromSplash' | 'opening';
 
+/** No answer asked for: the mark of the splash and the headers, as it was. */
+const REST: MarkAnswer = {};
+
 type Props = {
   tamano: number;
   motion?: MarkMotion;
   /** After drawing, a short pulse that stops by itself (loading). Never `withRepeat(-1)`: Maestro would not settle. */
   pulse?: boolean;
+  /** On the way in (José 16/12): two waves after the drawing, and the blocks answer the code. */
+  answer?: MarkAnswer;
   testID?: string;
 };
 
@@ -56,36 +62,43 @@ function usePulse(timeline: MarkTimeline, on: boolean): SharedValue<number> {
   return opacity;
 }
 
+/** A block around its centre, as big as its beat says. */
+function beatFrame(at: readonly [number, number], scale: number) {
+  'worklet';
+  const side = SIDE * scale;
+  const offset = (SIDE - side) / 2;
+  return { x: at[0] + offset, y: at[1] + offset, width: side, height: side };
+}
+
 /** One plain block: its outline traced, then its fill. */
-function DrawnBlock({ at, color, outline, motion }: { at: readonly [number, number]; color: string; outline: BlockOutline; motion: BlockMotion }) {
+function DrawnBlock({ at, color, outline, motion, beat }: { at: readonly [number, number]; color: string; outline: BlockOutline; motion: BlockMotion; beat: BlockBeat }) {
   const traced = useSharedValue(0);
   const filled = useSharedValue(0);
   useEffect(() => {
     traced.value = withDelay(motion.drawDelay, withTiming(1, { duration: motion.drawMs, easing: IN_OUT }));
     filled.value = withDelay(motion.fillDelay, withTiming(1, { duration: motion.fillMs, easing: OUT }));
   }, [filled, motion, traced]);
-  const traceProps = useAnimatedProps(() => ({ strokeDashoffset: outline.length * (1 - traced.value) }));
-  const fillProps = useAnimatedProps(() => ({ opacity: filled.value }));
+  // The outline leaves as the fill comes in: under a block that shrinks while it waits, it would show.
+  const traceProps = useAnimatedProps(() => ({ strokeDashoffset: outline.length * (1 - traced.value), opacity: 1 - filled.value }));
+  const fillProps = useAnimatedProps(() => ({ opacity: filled.value * beat.opacity.value, ...beatFrame(at, beat.scale.value) }));
   return (
     <>
       <AnimatedPath d={outline.d} fill="none" stroke={color} strokeWidth={MARK_STROKE} strokeDasharray={[outline.length, outline.length]} animatedProps={traceProps} />
-      <AnimatedRect x={at[0]} y={at[1]} width={SIDE} height={SIDE} fill={color} animatedProps={fillProps} />
+      <AnimatedRect fill={color} animatedProps={fillProps} />
     </>
   );
 }
 
 /** The accent block grows from `fromScale` around its centre while it fades in. */
-function DrawnAccent({ color, accent }: { color: string; accent: MarkTimeline['accent'] }) {
+function DrawnAccent({ color, accent, beat }: { color: string; accent: MarkTimeline['accent']; beat: BlockBeat }) {
   const shown = useSharedValue(0);
   useEffect(() => {
     shown.value = withDelay(accent.delay, withTiming(1, { duration: accent.ms, easing: OUT }));
   }, [accent, shown]);
-  const [x, y] = LOGO.accentBlock;
-  const props = useAnimatedProps(() => {
-    const side = SIDE * (accent.fromScale + (1 - accent.fromScale) * shown.value);
-    const offset = (SIDE - side) / 2;
-    return { opacity: shown.value, x: x + offset, y: y + offset, width: side, height: side };
-  });
+  const props = useAnimatedProps(() => ({
+    opacity: shown.value * beat.opacity.value,
+    ...beatFrame(LOGO.accentBlock, (accent.fromScale + (1 - accent.fromScale) * shown.value) * beat.scale.value),
+  }));
   return <AnimatedRect fill={color} animatedProps={props} />;
 }
 
@@ -104,28 +117,33 @@ function Tile({ color, fromSplash, reducedMotion }: { color: string; fromSplash:
  * The Obrix mark (José 15/12/2026), the SAME geometry as the icon (`shared/marca.ts`) and the
  * same timeline as the web (`shared/markMotion.ts`). Static, it is what `<Logo>` draws.
  */
-export function ObrixMark({ tamano, motion: asked = 'none', pulse = false, testID }: Props) {
+export function ObrixMark({ tamano, motion: asked = 'none', pulse = false, answer = REST, testID }: Props) {
   const [motion] = useState<MarkMotion>(() => (asked === 'opening' ? (claimOpeningDraw() ? 'draw' : 'none') : asked));
   const { oscuro } = useTema();
   // Android's splash always shows the graphite icon, also in dark mode: the start keeps it, or it would jump.
   const tones = oscuro && motion !== 'fromSplash' ? LOGO.tonos.oscuro : LOGO.tonos.claro;
   const reducedMotion = useReducedMotion();
   const timeline = markTimeline({ reducedMotion: reducedMotion || motion === 'none' });
+  const feedback = useMemo(() => markFeedback({ reducedMotion }), [reducedMotion]);
   const opacity = usePulse(timeline, pulse);
-  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const shift = useShake(feedback, answer.failed);
+  const beats = [useBlockBeat(0, feedback, answer), useBlockBeat(1, feedback, answer), useBlockBeat(2, feedback, answer)];
+  const accentBeat = useBlockBeat(3, feedback, answer);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateX: shift.value }] }));
   const drawing = motion === 'draw' && !reducedMotion;
   return (
     <Animated.View style={[{ width: tamano, height: tamano }, style]} testID={testID}>
+      {drawing && answer !== REST ? <MarkWaves size={tamano} color={tones.accent} waves={feedback.waves} /> : null}
       <Svg width={tamano} height={tamano} viewBox={`0 0 ${LOGO.viewBox} ${LOGO.viewBox}`} accessibilityLabel="Obrix">
         <Tile color={tones.tile} fromSplash={motion === 'fromSplash'} reducedMotion={reducedMotion} />
         {LOGO.blocks.map((at, index) =>
           drawing ? (
-            <DrawnBlock key={at.join('-')} at={at} color={tones.block} outline={OUTLINES[index]!} motion={timeline.blocks[index]!} />
+            <DrawnBlock key={at.join('-')} at={at} color={tones.block} outline={OUTLINES[index]!} motion={timeline.blocks[index]!} beat={beats[index]!} />
           ) : (
             <Rect key={at.join('-')} x={at[0]} y={at[1]} width={SIDE} height={SIDE} fill={tones.block} />
           )
         )}
-        {drawing ? <DrawnAccent color={tones.accent} accent={timeline.accent} /> : <Rect x={LOGO.accentBlock[0]} y={LOGO.accentBlock[1]} width={SIDE} height={SIDE} fill={tones.accent} />}
+        {drawing ? <DrawnAccent color={tones.accent} accent={timeline.accent} beat={accentBeat} /> : <Rect x={LOGO.accentBlock[0]} y={LOGO.accentBlock[1]} width={SIDE} height={SIDE} fill={tones.accent} />}
       </Svg>
     </Animated.View>
   );

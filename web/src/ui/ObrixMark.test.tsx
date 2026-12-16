@@ -57,3 +57,36 @@ describe('ObrixMark in the header (José 15/12: «¿por qué no veo la animació
     expect(again.container.querySelectorAll('path')).toHaveLength(0);
   });
 });
+
+describe('ObrixMark answers on the way in (José 16/12, prototype v9)', () => {
+  const blocksWith = (container: HTMLElement, name: string) => [...container.querySelectorAll('g')].map((block) => (block.getAttribute('style') ?? '').includes(name));
+
+  it('lets two waves go and a digit jumps its block; erasing jumps nothing', () => {
+    reducedMotion(false);
+    const { container, rerender } = render(<ObrixMark size={72} draw answer={{ digits: 0 }} />);
+    expect(container.querySelectorAll('[data-wave]')).toHaveLength(2);
+    expect(blocksWith(container, 'obrix-hop')).toEqual([false, false, false, false]);
+    rerender(<ObrixMark size={72} draw answer={{ digits: 1 }} />);
+    rerender(<ObrixMark size={72} draw answer={{ digits: 2 }} />);
+    expect(blocksWith(container, 'obrix-hop')).toEqual([false, true, false, false]);
+    rerender(<ObrixMark size={72} draw answer={{ digits: 1 }} />);
+    expect(blocksWith(container, 'obrix-hop')).toEqual([false, false, false, false]);
+  });
+
+  it('while it validates the four blocks run, capped, and stop with the answer', () => {
+    reducedMotion(false);
+    const { container, rerender } = render(<ObrixMark size={72} draw answer={{ digits: 6, busy: true }} />);
+    expect(blocksWith(container, 'obrix-busy')).toEqual([true, true, true, true]);
+    expect(container.innerHTML).not.toContain('infinite');
+    rerender(<ObrixMark size={72} draw answer={{ digits: 6, failed: true }} />);
+    expect(blocksWith(container, 'obrix-busy')).toEqual([false, false, false, false]);
+    expect(container.querySelector('[style*="obrix-shake"]')).not.toBeNull();
+  });
+
+  it('with reduced motion nothing waves, jumps, runs or shakes', () => {
+    reducedMotion(true);
+    const { container } = render(<ObrixMark size={72} draw answer={{ digits: 6, busy: true, failed: true }} />);
+    expect(container.querySelector('[style*="animation"]')).toBeNull();
+    expect(container.querySelectorAll('[data-wave]')).toHaveLength(0);
+  });
+});

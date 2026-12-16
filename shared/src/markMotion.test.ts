@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LOGO } from './marca.js';
-import { MARK_STROKE, blockOutlines, markTimeline, splashMorph } from './markMotion.js';
+import { MARK_STROKE, blockOutlines, hopBlockOf, markFeedback, markTimeline, splashMorph } from './markMotion.js';
 
 /**
  * The Obrix mark drawing itself (José 15/12/2026, like Kasalia's): the three
@@ -68,6 +68,64 @@ describe('splashMorph', () => {
 
   it('with reduced motion it is the tile at once', () => {
     expect(splashMorph({ reducedMotion: true }).ms).toBe(0);
+  });
+});
+
+/**
+ * The way in (José 16/12/2026, prototype `out_o9/v9`): the mark answers the person. Two waves when it
+ * is drawn, a block that jumps per digit, the blocks as the loading sign and a shake on a wrong code.
+ */
+describe('markFeedback', () => {
+  const moving = markFeedback({ reducedMotion: false });
+
+  it('lets two waves go once the logo is drawn, and they fade out by themselves', () => {
+    const { drawnMs } = markTimeline({ reducedMotion: false });
+    expect(moving.waves).toHaveLength(2);
+    expect(moving.waves[0].delay).toBeGreaterThanOrEqual(drawnMs);
+    expect(moving.waves[1].delay).toBeGreaterThan(moving.waves[0].delay);
+    for (const wave of moving.waves) {
+      expect(wave.toScale).toBeGreaterThan(wave.fromScale);
+      expect(wave.delay + wave.ms).toBeLessThan(3000);
+    }
+  });
+
+  it('while it validates, each of the four blocks takes its turn inside one cycle', () => {
+    const { busy } = moving;
+    expect(busy.delays).toHaveLength(LOGO.blocks.length + 1);
+    expect(new Set(busy.delays).size).toBe(busy.delays.length);
+    for (const delay of busy.delays) expect(delay).toBeLessThan(busy.ms);
+  });
+
+  it('the loading sign is capped: a request that never answers does not leave a loop alive', () => {
+    const { busy } = moving;
+    expect(Number.isFinite(busy.cycles)).toBe(true);
+    expect(busy.cycles * busy.ms).toBeLessThanOrEqual(60_000);
+  });
+
+  it('the shake and the jump are short, and the shake ends where it started', () => {
+    expect(moving.shake.offsets.at(-1)).toBe(0);
+    expect(moving.shake.ms).toBeLessThan(500);
+    expect(moving.hop.ms).toBeLessThan(500);
+    expect(moving.hop.scale).toBeGreaterThan(1);
+  });
+
+  it('with reduced motion there is nothing to play', () => {
+    const still = markFeedback({ reducedMotion: true });
+    expect(still.waves).toEqual([]);
+    expect(still.busy.cycles).toBe(0);
+    expect([still.hop.ms, still.shake.ms, still.pair.ms, still.cells.ms]).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe('hopBlockOf', () => {
+  it('each digit jumps the next block, the accent on the fourth, and then starts over', () => {
+    expect([1, 2, 3, 4, 5, 6].map((digits, index) => hopBlockOf({ before: index, digits }))).toEqual([0, 1, 2, 3, 0, 1]);
+  });
+
+  it('erasing, an empty code or the same code jump nothing', () => {
+    expect(hopBlockOf({ before: 3, digits: 2 })).toBeNull();
+    expect(hopBlockOf({ before: 1, digits: 0 })).toBeNull();
+    expect(hopBlockOf({ before: 2, digits: 2 })).toBeNull();
   });
 });
 

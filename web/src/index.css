@@ -118,6 +118,13 @@ html .EmojiPickerReact.EmojiPickerReact {
 @keyframes obrix-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes obrix-pop { from { opacity: 0; transform: scale(var(--obrix-from)); } to { opacity: 1; transform: none; } }
 @keyframes obrix-pulse { 0%, 100% { opacity: 1; } 50% { opacity: var(--obrix-pulse-min); } }
+/* On the way in (José 16/12, prototype v9): two waves, a block per digit, the blocks while it validates, a shake, the company's logo beside it. */
+@keyframes obrix-wave { from { opacity: var(--obrix-wave-opacity); transform: scale(var(--obrix-wave-from)); } to { opacity: 0; transform: scale(var(--obrix-wave-to)); } }
+@keyframes obrix-hop { 40% { transform: scale(var(--obrix-hop)); } }
+@keyframes obrix-busy { 0%, 60%, 100% { transform: none; opacity: 1; } 30% { transform: scale(var(--obrix-busy-scale)); opacity: var(--obrix-busy-opacity); } }
+@keyframes obrix-shake { 25% { transform: translateX(var(--obrix-shake-a)); } 60% { transform: translateX(var(--obrix-shake-b)); } }
+@keyframes obrix-join { from { opacity: 0; transform: translateX(var(--obrix-join-x)) scale(var(--obrix-join-scale)); } to { opacity: 1; transform: none; } }
+@keyframes obrix-cell { 40% { transform: translateY(var(--obrix-cell-rise)); } }
 @media (prefers-reduced-motion: reduce) {
   [data-testid='obrix-mark-animada'], [data-testid='obrix-mark-animada'] * { animation: none !important; }
 }

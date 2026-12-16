@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { CreateEventOverlay, CreatePollOverlay, NewChatOverlay } from './CreatePanels';
+import { CreateEventOverlay } from './CreateEventPanel';
+import { CreatePollOverlay } from './CreatePollPanel';
+import { NewChatOverlay } from './CreatePanels';
 
 /**
  * Crear cosas DESDE LA WEB.

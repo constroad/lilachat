@@ -10,7 +10,10 @@ import { SettingsPanel } from './settings/SettingsPanel';
 import { settingsSpaceOf } from './settings/settingsSpace';
 import type { Credential } from './api';
 import { AgendaOverlay } from './agenda/AgendaOverlay';
-import { CreateEventOverlay, CreatePollOverlay, NewChatOverlay, type ChatDestino } from './agenda/CreatePanels';
+import { CreateEventOverlay } from './agenda/CreateEventPanel';
+import { CreatePollOverlay } from './agenda/CreatePollPanel';
+import { NewChatOverlay } from './agenda/CreatePanels';
+import type { TargetChat } from './agenda/targetChat';
 import { CrearRecordatorio } from './agenda/CrearRecordatorio';
 import { ListaDeDestacados } from './chat/destacados/ListaDeDestacados';
 import { callerName, unreadElsewhere, type AgendaReminder } from '@lilachat/shared';
@@ -64,8 +67,8 @@ type Creando =
   | { tipo: 'chat'; kind: 'direct' | 'group' }
   | { tipo: 'borrador' | 'destacados' | 'medios' | 'llamadas' | 'nuevaDeuda' }
   | { tipo: 'agenda'; pestana?: 'encuestas' }
-  | { tipo: 'evento'; chat: ChatDestino | null }
-  | { tipo: 'encuesta'; chat: ChatDestino | null }
+  | { tipo: 'evento'; chat: TargetChat | null }
+  | { tipo: 'encuesta'; chat: TargetChat | null }
   | { tipo: 'checklist'; chatId: string }
   | { tipo: 'recordatorio'; chat: { id: string; name?: string | null; kind: 'direct' | 'group' | 'notas' } | null; editando?: AgendaReminder };
 

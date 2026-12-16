@@ -78,6 +78,85 @@ export function markTimeline(options: { reducedMotion: boolean }): MarkTimeline 
 }
 
 /**
+ * What the mark does on the way in (José 16/12/2026, prototype `out_o9/v9`): it answers the person
+ * instead of a spinner. Blocks go in the logo's order with the accent last: 0 top left, 1 top right,
+ * 2 bottom left, 3 the accent.
+ */
+const FEEDBACK = {
+  waveGapMs: 250,
+  waveMs: 900,
+  waveFromScale: 0.95,
+  waveToScale: 1.5,
+  waveOpacity: 0.8,
+  hopMs: 300,
+  hopScale: 1.45,
+  busyMs: 800,
+  /** Around the tile, clockwise. */
+  busyDelays: [0, 100, 300, 200],
+  busyMinScale: 0.55,
+  busyMinOpacity: 0.5,
+  /** A request ends long before this; if it never does, the blocks stop anyway. */
+  busyMaxMs: 60_000,
+  shakeMs: 340,
+  shakeOffsets: [-7, 6, 0],
+  pairMs: 420,
+  pairFromX: 50,
+  pairFromScale: 0.7,
+  pairLinkDelayMs: 300,
+  cellMs: 500,
+  cellStaggerMs: 55,
+  cellRise: 7,
+} as const;
+
+export type MarkWave = { delay: number; ms: number; fromScale: number; toScale: number; opacity: number };
+export type MarkFeedback = {
+  /** After the drawing, a few waves that go out of the tile and fade. */
+  waves: MarkWave[];
+  /** One block jumps when a digit is written. */
+  hop: { ms: number; scale: number };
+  /** The blocks take turns while a request is on its way. Stopped when it answers; capped if it does not. */
+  busy: { ms: number; delays: readonly number[]; minScale: number; minOpacity: number; cycles: number };
+  /** A wrong code. */
+  shake: { ms: number; offsets: readonly number[] };
+  /** The company's logo comes in beside the mark. */
+  pair: { ms: number; fromX: number; fromScale: number; linkDelay: number };
+  /** The right code: the cells rise one after the other. */
+  cells: { ms: number; stagger: number; rise: number };
+};
+
+export function markFeedback(options: { reducedMotion: boolean }): MarkFeedback {
+  const on = (ms: number) => (options.reducedMotion ? 0 : ms);
+  const { drawnMs } = markTimeline(options);
+  const wave = (index: number): MarkWave => ({
+    delay: drawnMs + index * FEEDBACK.waveGapMs,
+    ms: FEEDBACK.waveMs,
+    fromScale: FEEDBACK.waveFromScale,
+    toScale: FEEDBACK.waveToScale,
+    opacity: FEEDBACK.waveOpacity,
+  });
+  return {
+    waves: options.reducedMotion ? [] : [wave(0), wave(1)],
+    hop: { ms: on(FEEDBACK.hopMs), scale: FEEDBACK.hopScale },
+    busy: {
+      ms: FEEDBACK.busyMs,
+      delays: FEEDBACK.busyDelays,
+      minScale: FEEDBACK.busyMinScale,
+      minOpacity: FEEDBACK.busyMinOpacity,
+      cycles: on(Math.floor(FEEDBACK.busyMaxMs / FEEDBACK.busyMs)),
+    },
+    shake: { ms: on(FEEDBACK.shakeMs), offsets: FEEDBACK.shakeOffsets },
+    pair: { ms: on(FEEDBACK.pairMs), fromX: FEEDBACK.pairFromX, fromScale: FEEDBACK.pairFromScale, linkDelay: on(FEEDBACK.pairLinkDelayMs) },
+    cells: { ms: on(FEEDBACK.cellMs), stagger: on(FEEDBACK.cellStaggerMs), rise: FEEDBACK.cellRise },
+  };
+}
+
+/** The block that jumps for the digit just written; nothing when erasing. */
+export function hopBlockOf(code: { before: number; digits: number }): number | null {
+  if (code.digits === 0 || code.digits <= code.before) return null;
+  return (code.digits - 1) % (LOGO.blocks.length + 1);
+}
+
+/**
  * The APK's start: Android's splash shows the icon in a circle; the first JS
  * frame shows that same circle and rounds it into the tile, so the static
  * icon becomes the animated one without a jump.

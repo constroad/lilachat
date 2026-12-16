@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { channelPeopleAsContacts, spaceMembersAsContacts, type ContactGroup } from '@lilachat/shared';
-import { useContactos } from '../../agenda/CreatePanels';
+import { useContacts } from '../../agenda/targetChat';
 import { channelPeople, spaceMembers } from '../../spaces/spacesApi';
 
 /** The active members of a space as pickable contacts; null while they load. */
@@ -33,7 +33,7 @@ function useSpaceMembersAsContacts(jwt: string, workspaceId: string | undefined,
  * contacts (José, 25/10/2026: Max was in «Constroad» and the channel did not list him).
  */
 export function useAddCandidates(jwt: string, workspaceId: string | undefined, sharedChatId?: string): ContactGroup[] | null {
-  const contacts = useContactos(jwt, !workspaceId);
+  const contacts = useContacts(jwt, !workspaceId);
   const members = useSpaceMembersAsContacts(jwt, workspaceId, sharedChatId);
   return workspaceId ? members : contacts;
 }

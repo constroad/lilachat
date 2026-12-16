@@ -49,6 +49,14 @@ El nombre visible y el logo de la app de chat de ConstRoad. Desde el **15/12/202
   pulsa 3 veces. Medido en el emulador (15/12): splash nativo → ~2 s de ventana gris mientras carga el
   JS (ya pasaba antes) → la marca → la lista.
 
+- **En el ingreso responde a la persona (José 16/12, prototipo `out_o9/v9`):** `markFeedback` en
+  `shared/src/markMotion.ts`, con test. Al terminar de dibujarse suelta **dos ondas** que se apagan solas;
+  cada dígito del código hace saltar un bloque (`hopBlockOf`); mientras la petición está en camino los
+  bloques se turnan y son el indicador de carga (se detienen con la respuesta y, si nunca llega, a los
+  60 s); con un código malo se sacude. Con «reducir movimiento», nada de eso. Se pide con `answer` en
+  `ObrixMark` (web: keyframes `obrix-wave/hop/busy/shake`; APK: `app/src/ui/markAnswer.tsx`); sin
+  `answer`, el logo es el de siempre.
+
 - **Cabecera (José 15/12: «¿por qué no veo la animación cuando recargo?»):** el logo de la lista de
   chats se dibuja **una vez por carga de página o arranque de la app** (`claimOpeningDraw` en
   `shared/src/markMotion.ts`; `draw="opening"` en `ChatList.tsx`, `PhoneListHeader.tsx` y

@@ -147,7 +147,9 @@ fondo, «como un market».
   Apariencia) y el ⋮ del chat («Fondo del chat», último) abren la MISMA galería
   (`ChatBackgroundGallery.tsx`): grupos, baldosas con forma de teléfono y un mini chat de
   dos burbujas cortas («¿Ya salió?» / «Va en camino», para que no se corten a 5 por fila), ✓ en la elegida; 3 por fila en el teléfono y 5 en tablet
-  (`galleryLayout.ts`).
+  (`galleryLayout.ts`, con el ancho que mide la galería en `onLayout`: con el de la ventana el
+  padding de la pantalla hacía saltar la tercera baldosa; cada baldosa dibuja su SVG a su
+  tamaño exacto, que con «100%» dejaba una franja. E2E del 15/12).
 - **Web:** `chat/background/chatBackgroundStore.ts` (recuerdo en `localStorage`, consulta
   al server como mucho una vez por minuto: al abrir un chat, al volver a la pestaña y al
   abrir Ajustes). `ListaDeMensajes` pinta `chatBackgroundCss` en el contenedor que no
@@ -247,5 +249,9 @@ oferta de instalar, toque sostenido, deslizar, evento de instalar, franja,
 
 **Maestro:** ninguno de esta área.
 
-**E2E registrado:** 05/11, stack local con Chromium a 390×664 táctil, agente de iPhone,
+**E2E registrado:** 15/12, fondo del chat: APK debug contra producción en el emulador con la
+cuenta QA (galería desde Ajustes y desde el ⋮, Puntos, Liso y Nebulosa en oscuro; Degradado,
+Puntos y Liso en claro; vuelto a Degradado y Sistema) y web de producción solo lectura
+(Degradado oscuro, ⋮ y galería). Capturas en la carpeta de notas `fondos-del-chat/`.
+05/11, stack local con Chromium a 390×664 táctil, agente de iPhone,
 como admin e ingeniero (PLANES §3.5). 12/11, modo claro revisado en producción.

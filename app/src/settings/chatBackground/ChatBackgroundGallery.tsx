@@ -1,5 +1,5 @@
-import { useCallback } from 'react';
-import { Alert, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Alert, Text, View } from 'react-native';
 import { chatBackgroundsByGroup } from '@lilachat/shared';
 import { PantallaEnModal } from '../../ui/PantallaEnModal';
 import { Rotulo } from '../../ui/Rotulo';
@@ -14,8 +14,9 @@ const GROUPS = chatBackgroundsByGroup();
  * A tap applies it at once in every chat, on this phone and, through the server, on the web.
  */
 export function ChatBackgroundGallery(props: { visible: boolean; jwt: string; onClose: () => void }) {
-  const { width } = useWindowDimensions();
-  const layout = galleryLayout(width);
+  // The width the gallery really has: the screen's padding made the third tile wrap with the window's (E2E 15/12).
+  const [contentWidth, setContentWidth] = useState(0);
+  const layout = galleryLayout(contentWidth);
   const chosen = useChatBackground();
   const choose = useCallback(
     (id: string) => {
@@ -27,9 +28,9 @@ export function ChatBackgroundGallery(props: { visible: boolean; jwt: string; on
   );
   return (
     <PantallaEnModal visible={props.visible} titulo="Fondo del chat" onCerrar={props.onClose} testIDCerrar="fondos-volver">
-      <View testID="galeria-de-fondos" className="self-center" style={{ width: '100%', maxWidth: 720 }}>
+      <View testID="galeria-de-fondos" className="self-center" style={{ width: '100%', maxWidth: 720 }} onLayout={(event) => setContentWidth(event.nativeEvent.layout.width)}>
         <Text className="text-[14px] text-on-surface-variant">Elige cómo se ve detrás de tus mensajes. Se guarda en tu cuenta y se ve igual en la web.</Text>
-        {GROUPS.map((group) => (
+        {contentWidth > 0 && GROUPS.map((group) => (
           <View key={group.id}>
             <Rotulo>{group.name}</Rotulo>
             <View className="flex-row flex-wrap" style={{ gap: layout.gap }}>

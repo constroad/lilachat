@@ -25,7 +25,8 @@ export const ChatBackgroundTile = memo(function ChatBackgroundTile(props: { back
     >
       <View style={{ height: props.height }} className={`overflow-hidden rounded-[20px] border-2 ${chosen ? 'border-primary' : 'border-outline/10'}`}>
         <View pointerEvents="none" className="absolute inset-0">
-          <SvgXml xml={xml} width="100%" height="100%" />
+          {/* The tile's own size: with «100%» the SVG kept the size of its first layout and left a strip (E2E 15/12). */}
+          <SvgXml xml={xml} width={props.width} height={props.height} />
         </View>
         <View className="flex-1 justify-end gap-1.5 p-2">
           <View className="max-w-[85%] self-start rounded-xl rounded-bl-sm bg-burbuja-ajena px-2 py-1">

@@ -37,7 +37,8 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
   Por defecto «Degradado» (luz suave del acento desde la esquina de arriba). Catálogo, galería y sincronía APK/web en
   `plataforma-ajustes-tema-disposicion.md` §«Fondo del chat». Los dibujos del 26/11 (`shared/src/chatWallpaper.ts`,
   64 íconos de Lucide en un mosaico de 256 px) siguen como la opción «Dibujos de obra». La web lo pinta en el
-  contenedor de `ListaDeMensajes` y la APK en `FondoDelChat.tsx`: los dos quietos al hacer scroll.
+  contenedor de `ListaDeMensajes` y la APK en `FondoDelChat.tsx`: los dos quietos al hacer scroll. La web suma un ⋮
+  en la cabecera del chat (`chat/background/ChatHeaderMoreMenu.tsx`) con «Fondo del chat».
 - Línea «Reenviado» (`ForwardedLabel.tsx`, 13/11).
 
 **Compositor**

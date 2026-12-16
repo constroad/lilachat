@@ -31,13 +31,19 @@ import { useEmojiShortcode } from './emojiShortcode/useEmojiShortcode';
 import type { TypedCaption } from './EnviarArchivos';
 
 /**
- * La barra de escritura del diseño: «+» suelto a la izquierda, el campo con
- * borde al medio, el emoji a su derecha y el botón de enviar como cuadrado
- * redondeado de acento — no un círculo.
+ * The writing bar, One UI (José 15/12, prototype o9 v5 `composer`): it floats
+ * on the chat's wallpaper. A round glass «+» on the left, the pill with the
+ * emoji inside on its left, the field and the camera on its right, and the
+ * mic or send round in the accent.
  *
  * Enter envía y Shift+Enter hace salto de línea, que es lo que espera cualquiera
  * que venga de WhatsApp Web o Telegram Web.
  */
+/** The floating bar's glass (One UI, prototype `.cb`/`.pill`): the surface a bit see-through, blurred, with a soft shadow. */
+const GLASS = 'bg-surface/85 shadow-md backdrop-blur-xl';
+/** Mic or send: round 50 in the accent. */
+const SEND_BUTTON = 'grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-primary text-on-primary shadow-md transition-[transform,opacity] active:scale-90';
+
 /** Responder o editar (W2): la franja de arriba del campo, como WhatsApp Web. */
 export type ContextoDelComposer = { tipo: 'respuesta' | 'edicion'; titulo: string; texto: string; clave: string };
 
@@ -245,41 +251,14 @@ function ComposerField({
   };
 
   return (
-    <div className="border-t border-outline/15 bg-surface px-4 py-3">
+    <div className="px-2.5 pb-3 pt-1.5">
+      {/* What sits over the bar goes on one card: the bar floats on the wallpaper, and these were drawn for a surface. Empty, it is not drawn. */}
+      <div data-testid="sobre-la-barra" className="mb-2 rounded-[22px] bg-surface p-2 shadow-md empty:hidden [&>*:last-child]:mb-0">
       {avisoDeMencion}
       {contexto ? <FranjaDeContexto contexto={contexto} onCancelar={cancelarContexto} /> : null}
       {commands ? <EphemeralAnswers answers={commands.answers} onDismiss={commands.dismiss} onShare={commands.share} onOpenForm={commands.appAnswers.showForm} onRunAnswerLine={(commandId, line) => void commands.runAnswerLine(commandId, line)} chatId={commands.chatId} jwt={commands.jwt} /> : null}
-      {commands?.appAnswers.openForm ? (
-        <AppFormDialog
-          key={formKeyOf(commands.appAnswers.openForm)}
-          answer={commands.appAnswers.openForm}
-          personName={loadPerfil()?.name}
-          where={where}
-          onSubmit={(values) => commands.appAnswers.submitForm(commands.appAnswers.openForm!, values)}
-          onUpload={(file, stamp) => commands.appAnswers.uploadPhoto(commands.appAnswers.openForm!.commandId, file, stamp)}
-          onPlace={(point) => commands.appAnswers.placeOf(commands.appAnswers.openForm!.commandId, point)}
-          onRefresh={(draft) => commands.appAnswers.refreshForm(commands.appAnswers.openForm!, draft)}
-          onPreview={(draft) => commands.appAnswers.previewForm(commands.appAnswers.openForm!, draft)}
-          onClose={() => commands.appAnswers.dismiss(commands.appAnswers.openForm!.commandId)}
-        />
-      ) : null}
       {commands ? <CommandPanel groups={commands.suggestions} active={commands.activeCommand} onPick={pickCommand} /> : null}
       {jwtParaEnlaces && contexto?.tipo !== 'edicion' ? <VistaPreviaAlEscribir texto={text} jwt={jwtParaEnlaces} /> : null}
-      <input
-        ref={archivoRef}
-        type="file"
-        multiple
-        data-testid="input-archivo"
-        className="hidden"
-        onChange={(evento) => {
-          const elegidos = [...(evento.target.files ?? [])];
-          // Se limpia el valor: sin esto, elegir el MISMO archivo dos veces
-          // seguidas no dispara `change` y parece que el botón dejó de andar.
-          evento.target.value = '';
-          if (elegidos.length) onElegirArchivos(elegidos);
-        }}
-      />
-
       {conEmojis ? (
         <div ref={emojiPanel} data-testid="panel-emojis" className="mb-2">
           <Suspense fallback={<div className="h-[360px] animate-pulse rounded-lg bg-background" />}>
@@ -296,10 +275,39 @@ function ComposerField({
           </button>
         </p>
       ) : null}
+      </div>
+      {commands?.appAnswers.openForm ? (
+        <AppFormDialog
+          key={formKeyOf(commands.appAnswers.openForm)}
+          answer={commands.appAnswers.openForm}
+          personName={loadPerfil()?.name}
+          where={where}
+          onSubmit={(values) => commands.appAnswers.submitForm(commands.appAnswers.openForm!, values)}
+          onUpload={(file, stamp) => commands.appAnswers.uploadPhoto(commands.appAnswers.openForm!.commandId, file, stamp)}
+          onPlace={(point) => commands.appAnswers.placeOf(commands.appAnswers.openForm!.commandId, point)}
+          onRefresh={(draft) => commands.appAnswers.refreshForm(commands.appAnswers.openForm!, draft)}
+          onPreview={(draft) => commands.appAnswers.previewForm(commands.appAnswers.openForm!, draft)}
+          onClose={() => commands.appAnswers.dismiss(commands.appAnswers.openForm!.commandId)}
+        />
+      ) : null}
+      <input
+        ref={archivoRef}
+        type="file"
+        multiple
+        data-testid="input-archivo"
+        className="hidden"
+        onChange={(evento) => {
+          const elegidos = [...(evento.target.files ?? [])];
+          // Se limpia el valor: sin esto, elegir el MISMO archivo dos veces
+          // seguidas no dispara `change` y parece que el botón dejó de andar.
+          evento.target.value = '';
+          if (elegidos.length) onElegirArchivos(elegidos);
+        }}
+      />
       {voz.estado.fase === 'grabando' ? (
         <BarraDeGrabacion ms={voz.estado.ms} onCancelar={() => void terminarNota(true)} onEnviar={() => void terminarNota(false)} />
       ) : (
-      <div className="flex items-center gap-2">
+      <div className="flex items-end gap-2">
         {/* El «+» de WhatsApp: desde adentro del chat se arma un evento o una
             encuesta para ESA conversación, sin volver a elegir a nadie. */}
         <div className="relative shrink-0" ref={menuRef}>
@@ -309,9 +317,9 @@ function ComposerField({
             aria-label="Crear"
             aria-expanded={menuAbierto}
             onClick={() => setMenuAbierto((abierto) => !abierto)}
-            className="grid h-10 w-10 place-items-center rounded-full text-on-surface-variant hover:bg-background"
+            className={`${GLASS} grid h-[50px] w-[50px] place-items-center rounded-full text-on-surface transition-transform active:scale-90`}
           >
-            <Plus size={20} />
+            <Plus size={22} />
           </button>
 
           {menuAbierto ? (
@@ -326,15 +334,22 @@ function ComposerField({
           ) : null}
         </div>
 
-        {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). */}
-        <ComposerCameraButton onShot={(file) => onElegirArchivos([file])} />
-        {commands ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} /> : null}
-
-        {/* The field's border holds the photos waiting AND the text, as in the APK (José 13/11). */}
-        <div className="relative min-w-0 flex-1 rounded-lg border border-outline/25 bg-background focus-within:border-primary">
+        {/* The pill (One UI): the photos waiting AND the text, as in the APK (José 13/11), with the emoji inside on the left and the camera on the right. */}
+        <div className={`${GLASS} relative min-h-[50px] min-w-0 flex-1 rounded-[25px] ring-primary/40 focus-within:ring-2`}>
         {staged?.files.length ? <StagedFilesWeb files={staged.files} onRemove={staged.onRemove} onPreview={staged.onPreview} /> : null}
         <SugerenciasDeMencion opciones={menciones.opciones} activa={menciones.activa} onElegir={elegirMencion} />
         <EmojiSuggestions options={emojis.options} active={emojis.active} onPick={pickEmoji} />
+        <div className="flex items-end px-[5px] py-[5px]">
+        <button
+          type="button"
+          data-testid="btn-emojis"
+          aria-label={conEmojis ? 'Cerrar los emojis' : 'Emojis'}
+          aria-expanded={conEmojis}
+          onClick={() => setConEmojis((abierto) => !abierto)}
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-on-surface/5 ${conEmojis ? 'text-primary' : 'text-on-surface-variant'}`}
+        >
+          {conEmojis ? <X size={22} /> : <Smile size={22} />}
+        </button>
         <textarea
           ref={campoRef}
           data-testid="input-mensaje"
@@ -374,24 +389,17 @@ function ComposerField({
             if (event.key === 'Escape' && contexto) cancelarContexto();
           }}
           placeholder={commands?.enabled ? "Escribe un mensaje o / para comandos" : "Escribe un mensaje..."}
-          className="block min-h-[40px] max-h-[40vh] w-full resize-none overflow-y-auto [field-sizing:content] rounded-lg bg-transparent px-3 py-2.5 text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)] outline-none placeholder:text-on-surface-variant"
+          className="block min-h-[40px] max-h-[40vh] min-w-0 flex-1 resize-none overflow-y-auto [field-sizing:content] bg-transparent px-1.5 py-2.5 text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)] outline-none placeholder:text-on-surface-variant"
         />
+        {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). */}
+        {commands ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} /> : null}
+        <ComposerCameraButton onShot={(file) => onElegirArchivos([file])} />
+        </div>
         </div>
 
-        <button
-          type="button"
-          data-testid="btn-emojis"
-          aria-label={conEmojis ? 'Cerrar los emojis' : 'Emojis'}
-          aria-expanded={conEmojis}
-          onClick={() => setConEmojis((abierto) => !abierto)}
-          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-background ${conEmojis ? 'text-primary' : 'text-on-surface-variant'}`}
-        >
-          {conEmojis ? <X size={20} /> : <Smile size={20} />}
-        </button>
-
         {showsMic ? (
-          <button type="button" data-testid="btn-microfono" aria-label="Grabar una nota de voz" onClick={() => void voz.empezar()} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-on-primary">
-            <Mic size={18} />
+          <button type="button" data-testid="btn-microfono" aria-label="Grabar una nota de voz" onClick={() => void voz.empezar()} className={SEND_BUTTON}>
+            <Mic size={22} />
           </button>
         ) : (
         <button
@@ -400,9 +408,9 @@ function ComposerField({
           aria-label={contexto?.tipo === 'edicion' ? 'Guardar' : 'Enviar'}
           onClick={submit}
           disabled={!text.trim() && !staged?.files.length}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-on-primary transition-opacity disabled:opacity-40"
+          className={`${SEND_BUTTON} disabled:opacity-40`}
         >
-          <Send size={18} />
+          <Send size={20} />
         </button>
         )}
       </div>

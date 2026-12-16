@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, MessagesSquare } from 'lucide-react';
 import { textoDelChipDeHilo, type ResumenDeHiloEnCliente } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
 
@@ -17,22 +17,24 @@ export function ChipDeHilo(props: { seq: number; hilo: ResumenDeHiloEnCliente; n
       data-testid={`chip-hilo-${props.seq}`}
       onClick={() => props.onAbrir(props.seq)}
       aria-label={`${texto}${props.nuevas ? '. Hay respuestas sin leer' : ''}. Abrir el hilo`}
-      className={`mt-1 flex min-h-[44px] max-w-full items-center gap-2.5 rounded-xl border px-3 text-left text-[14px] ${
-        props.nuevas ? 'border-primary/50 bg-primary/[0.08] hover:bg-primary/[0.12]' : 'border-outline/15 bg-surface hover:bg-background'
+      // One UI (José 15/12, prototype `.thr`): the thread in the accent, 13 bold; a pill on the chat, tinted with new replies.
+      className={`mt-1 flex min-h-[40px] max-w-full items-center gap-1.5 rounded-full px-3 text-left text-[13px] font-bold text-primary ${
+        props.nuevas ? 'bg-primary/10 hover:bg-primary/15' : 'bg-surface/80 hover:bg-surface'
       }`}
     >
+      <MessagesSquare size={16} aria-hidden className="shrink-0" />
       <span className="flex -space-x-2">
         {(props.hilo.autores ?? []).map((autor) => (
-          <Avatar key={autor} name={props.nombres.get(autor) ?? '?'} foto={props.photos?.get(autor)} kind="direct" size={26} />
+          <Avatar key={autor} name={props.nombres.get(autor) ?? '?'} foto={props.photos?.get(autor)} kind="direct" size={22} />
         ))}
       </span>
-      <span className={`truncate font-bold ${props.nuevas ? 'text-primary' : 'text-on-surface-variant'}`}>{texto}</span>
+      <span className="truncate">{texto}</span>
       {props.nuevas ? (
         <span data-testid={`hilo-nuevas-${props.seq}`} className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-on-primary">
           Nuevo
         </span>
       ) : null}
-      <ChevronRight size={16} className="shrink-0 text-on-surface-variant" />
+      <ChevronRight size={16} className="shrink-0" />
     </button>
   );
 }

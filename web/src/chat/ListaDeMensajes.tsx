@@ -12,6 +12,7 @@ import { estaCercaDelFinal, filasDeLaConversacion } from './filasDeLaConversacio
 import { followsTheEnd, keyDirection, ScrollIntent, wheelDirection } from './listFollow';
 import type { ChatSummary, MensajeEnPantalla } from './types';
 import { ConversacionContext } from './contextoDeLaConversacion';
+import { openingRisePlan, riseDelayOf, RISE_WINDOW_MS, type RisePlan } from './conversationMotion';
 
 type Props = {
   chat: ChatSummary;
@@ -51,7 +52,6 @@ export function ListaDeMensajes(props: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   // Shown once, after the hold and after its own layout settles (José 12/12).
   const shown = useShowWhenSettled(contenedor, Boolean(props.hidden));
-  const fondo = useChatBackgroundStyle();
   // In a window the list does not follow the end: its end is not the conversation's.
   const pegado = useRef(!props.ventana);
   const [intent] = useState(() => new ScrollIntent());
@@ -73,6 +73,9 @@ export function ListaDeMensajes(props: Props) {
     if (elemento) elemento.scrollTop = elemento.scrollHeight;
   }, []);
 
+  // One UI (José 15/12): the first screen's messages rise once, when the chat shows; never a new one or a page above.
+  const filasRef = useRef<HTMLDivElement>(null);
+  const risePlan = useOpeningRise(shown, contenedor, filasRef, () => virtualizador.getVirtualItems());
   useConservarAlCargarAnteriores(contenedor, filas[0]?.mensaje.clientKey, virtualizador.getTotalSize());
   // What arrived while reading further up (José, 22/10): the «bajar» button says how many, like WhatsApp.
   const [awaySince, setAwaySince] = useState<number | null>(null);
@@ -107,8 +110,8 @@ export function ListaDeMensajes(props: Props) {
   };
 
   return (
-    // The person's background stays put behind the scroll, as in WhatsApp (José 15/12: each one picks it).
-    <div className="relative min-h-0 flex-1" style={fondo}>
+    // The person's background is painted by the conversation behind this list and the bar (`useChatBackgroundStyle`).
+    <div className="relative min-h-0 flex-1">
       <div
         ref={contenedor}
         onScroll={alScrollear}
@@ -125,18 +128,19 @@ export function ListaDeMensajes(props: Props) {
         {!props.hayAnteriores && filas.length > 0 ? (
           <p className="pb-2 text-center text-[11px] text-on-surface-variant">Este es el principio de la conversación</p>
         ) : null}
-        <div className="relative w-full" style={{ height: virtualizador.getTotalSize() }}>
+        <div ref={filasRef} className="relative w-full" style={{ height: virtualizador.getTotalSize() }}>
           {virtualizador.getVirtualItems().map((item) => {
             const fila = filas[item.index]!;
             const albumRole = flat ? undefined : albums.roles.get(fila.mensaje.seq);
+            const riseDelay = riseDelayOf(risePlan, item.key);
             return (
               <div
                 key={item.key}
                 data-index={item.index}
                 ref={virtualizador.measureElement}
                 data-resaltado={fila.mensaje.seq === resaltado || undefined}
-                className="absolute left-0 top-0 w-full rounded-lg transition-colors duration-500 data-[resaltado]:bg-primary/10"
-                style={{ transform: `translateY(${item.start}px)` }}
+                className={`absolute left-0 top-0 w-full rounded-lg transition-colors duration-500 data-[resaltado]:bg-primary/10 ${riseDelay === null ? '' : 'oneui-chat-rise'}`}
+                style={{ transform: `translateY(${item.start}px)`, ...(riseDelay ? { animationDelay: `${riseDelay}ms` } : {}) }}
               >
                 {fila.nuevoDia && albumRole?.role !== 'member' ? <ChipDeDia at={fila.mensaje.at} /> : null}
                 {albumRole?.role === 'member' ? null : (
@@ -172,13 +176,16 @@ export function ListaDeMensajes(props: Props) {
   );
 }
 
-/** The chat's wallpaper alone, while an opening chat waits for its messages: never a blank panel. */
+/** The chat's wallpaper alone (the conversation paints it), while an opening chat waits for its messages: never a blank panel. */
 export function ChatBackdrop() {
-  return <div data-testid="conversacion-preparando" aria-busy className="relative min-h-0 flex-1" style={useChatBackgroundStyle()} />;
+  return <div data-testid="conversacion-preparando" aria-busy className="relative min-h-0 flex-1" />;
 }
 
-/** The chosen background in the mode on screen (`shared/chatBackgrounds`): CSS layers, no image to decode. */
-function useChatBackgroundStyle() {
+/**
+ * The chosen background in the mode on screen (`shared/chatBackgrounds`): CSS layers, no image to decode.
+ * One UI (José 15/12): it goes behind the list AND the floating writing bar, so the bar sits on the wallpaper.
+ */
+export function useChatBackgroundStyle() {
   const oscuro = useDarkClass();
   const id = useChatBackground();
   return useMemo(() => chatBackgroundCss(id, oscuro ? 'dark' : 'light'), [id, oscuro]);
@@ -186,15 +193,15 @@ function useChatBackgroundStyle() {
 
 function ChipDeDia({ at }: { at: string }) {
   return (
-    <div className="my-4 flex justify-center">
-      <span className="rounded-full bg-surface px-3 py-1 text-[11px] text-on-surface-variant">{formatDayLabel(at)}</span>
+    <div className="my-2.5 flex justify-center">
+      <span className="rounded-full bg-surface px-3 py-1 text-[12px] font-bold text-on-surface-variant shadow-sm">{formatDayLabel(at)}</span>
     </div>
   );
 }
 
 function Escribiendo() {
   return (
-    <div data-testid="escribiendo" className="mt-3 inline-flex rounded-xl border border-outline/15 bg-surface px-4 py-3">
+    <div data-testid="escribiendo" className="mt-3 inline-flex rounded-[20px] rounded-bl-[6px] bg-burbuja-ajena px-4 py-3">
       <span className="flex gap-1">
         {[0, 1, 2].map((punto) => (
           <span key={punto} className="h-1.5 w-1.5 animate-bounce rounded-full bg-outline" style={{ animationDelay: `${punto * 120}ms` }} />
@@ -202,6 +209,31 @@ function Escribiendo() {
       </span>
     </div>
   );
+}
+
+/**
+ * The rise of the first screen (One UI, José 15/12): when the list turns visible it notes the rows the person
+ * sees, staggered (`openingRisePlan`), and drops the plan once they are up, so scrolling never replays it.
+ */
+function useOpeningRise(shown: boolean, container: React.RefObject<HTMLDivElement>, rows: React.RefObject<HTMLDivElement>, items: () => readonly { key: string | number | bigint; start: number; end: number }[]): RisePlan | null {
+  const [plan, setPlan] = useState<RisePlan | null>(null);
+  const done = useRef(false);
+  const itemsOf = useRef(items);
+  itemsOf.current = items;
+  // Before the paint: the first visible frame already has the rows down and transparent.
+  useLayoutEffect(() => {
+    const element = container.current;
+    if (!shown || done.current || !element) return;
+    done.current = true;
+    const offset = rows.current?.offsetTop ?? 0;
+    setPlan(openingRisePlan(itemsOf.current(), { top: element.scrollTop - offset, bottom: element.scrollTop - offset + element.clientHeight }));
+  }, [shown, container, rows]);
+  useEffect(() => {
+    if (!plan) return;
+    const clock = setTimeout(() => setPlan(null), RISE_WINDOW_MS);
+    return () => clearTimeout(clock);
+  }, [plan]);
+  return plan;
 }
 
 /** Pegada: bajar cuando llega algo o el contenido crece (fotos, tarjetas). Al cambiar de chat, abre abajo. */

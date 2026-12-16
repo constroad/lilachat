@@ -14,8 +14,8 @@ export function ChatHeaderMoreMenu({ jwt }: { jwt: string }) {
   useDismiss(menuOpen, menuRef, () => setMenuOpen(false), { ignore: '[data-testid="btn-mas-del-chat"]' });
   return (
     <div ref={menuRef} className="relative">
-      <button type="button" data-testid="btn-mas-del-chat" aria-label="Más opciones" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="grid h-11 w-11 place-items-center rounded-full text-on-surface-variant hover:bg-background">
-        <EllipsisVertical size={18} />
+      <button type="button" data-testid="btn-mas-del-chat" aria-label="Más opciones" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="grid h-[42px] w-[42px] place-items-center rounded-full text-on-surface transition-transform hover:bg-on-surface/5 active:scale-90">
+        <EllipsisVertical size={20} />
       </button>
       {menuOpen ? (
         <div role="menu" className="absolute right-0 top-12 z-20 min-w-[220px] overflow-hidden rounded-2xl border border-outline/15 bg-surface py-1.5 shadow-xl">

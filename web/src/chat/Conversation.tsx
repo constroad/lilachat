@@ -3,8 +3,8 @@ import { useLastSeen } from './useLastSeen';
 import { usePresenceStatus } from '../presence/presenceStatus';
 import { NotificationsBanner } from '../notify/NotificationsBanner';
 import { ConversacionContext } from './contextoDeLaConversacion';
-import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, Building2, Phone, Search, Video } from 'lucide-react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { ArrowLeft, Phone, Search, Video } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
 import type { AgendaReminder, DirectoryApp, MencionElegida, MencionEnMensaje, WinkId } from '@lilachat/shared';
 import { channelLinksOf, chatHasActionPlace, clientHeaderSubtitle, formatUltimaVez, presenceLine, type PresenceStatus, memberCountLabel } from '@lilachat/shared';
@@ -19,17 +19,21 @@ import type { SpaceApps } from '../spaces/apps/useSpaceApps';
 import type { Mencionable } from './SugerenciasDeMencion';
 import type { TypedCaption } from './EnviarArchivos';
 import type { NotaDeVozGrabada } from './useGrabadoraDeVoz';
-import { ChatBackdrop, ListaDeMensajes } from './ListaDeMensajes';
+import { ChatBackdrop, ListaDeMensajes, useChatBackgroundStyle } from './ListaDeMensajes';
+import { noteChatClosed } from './lastChatClosed';
+import { ChannelTile, ClientTile } from '../ui/ChannelTile';
+import { avatarToneOf } from '@lilachat/shared';
 import { useWithoutDisappeared } from './useWithoutDisappeared';
 import { useWorkPlanWeb, WorkPlanWeb } from './workPlan/WorkPlanWeb';
 import { mapDepsOf } from '../spaces/clients/ServiceMapWeb';
 import { PendingWeb, TaskDetailWeb, type OpenTask } from './workPlan/WorkListsWeb';
 import { ClientAccountWeb } from '../spaces/clients/ClientAccountWeb';
-import { CHANNEL_TAB_LABELS, channelTabsFor, checklistHoldsPending, pendingTasks, type ChannelLinks, type ChannelTab, type WorkStage } from '@lilachat/shared';
+import { channelTabsFor, checklistHoldsPending, pendingTasks, type ChannelLinks, type ChannelTab, type WorkStage } from '@lilachat/shared';
 import { useClientOfChat, useClientsOfChannelSpace } from '../spaces/clients/useSpaceClients';
 import { ArchivedClientBanner, ArchivedComposerNote, ClientServices } from '../spaces/clients/ClientChannelParts';
 import { useCompactShell } from '../spaces/clients/ServiceShellWeb';
 import { ChecklistSegmentsWeb } from './workPlan/ChecklistSegmentsWeb';
+import { ChannelTabs } from '../spaces/clients/ChannelTabsWeb';
 import { useClientRecords } from '../spaces/clients/useSpaceClients';
 import type { ChatSummary, MensajeEnPantalla } from './types';
 import { focusComposerSoon, useNotesView, useWideScreen } from './links/notesView';
@@ -183,6 +187,9 @@ export function Conversation(props: {
     setAppTab('messages');
   }, [chat.id]);
   const [soltando, setSoltando] = useState(false);
+  const wallpaper = useChatBackgroundStyle();
+  // On a phone the list mounts right after this closes: it slides back in (`listEntersBack`).
+  useLayoutEffect(() => () => noteChatClosed(performance.now()), []);
   const otherId = chat.kind === 'direct' ? (chat.memberIds.find((id) => id !== props.yo) ?? null) : null;
   const lastSeen = useLastSeen(otherId);
   const otherStatus = usePresenceStatus(otherId);
@@ -208,7 +215,8 @@ export function Conversation(props: {
     <SeesMoneyContext.Provider value={Boolean(client?.access?.money)}>
     <section
       data-testid="panel-conversacion"
-      className="relative flex h-full min-w-0 flex-1 flex-col"
+      // One UI (José 15/12): the conversation comes in from the right when it opens (`oneui-chat-push`, index.css).
+      className="oneui-chat-push relative flex h-full min-w-0 flex-1 flex-col"
       onDragOver={(evento) => {
         if (!evento.dataTransfer.types.includes('Files')) return;
         evento.preventDefault();
@@ -269,7 +277,8 @@ export function Conversation(props: {
       ) : notesView === 'categories' && props.jwtParaEnlaces ? (
         <LinksByCategory jwt={props.jwtParaEnlaces} chatId={chat.id} onCompose={backToWriting} />
       ) : (
-      <>
+      // One UI (José 15/12): the wallpaper goes behind the messages AND the floating bar, as in the prototype.
+      <div data-testid="fondo-de-la-conversacion" className="relative flex min-h-0 flex-1 flex-col" style={wallpaper}>
       <BannerWithSession />
       {props.franja}
       {props.revealHeld && !visibleMessages?.length ? (
@@ -336,7 +345,7 @@ export function Conversation(props: {
       )}
       </>
       )}
-      </>
+      </div>
       )}
     </section>
     </SeesMoneyContext.Provider>
@@ -368,29 +377,28 @@ function headerTitleOf(chat: ChatSummary, plain: boolean): string {
 function CabeceraDeLaConversacion(props: HeaderProps) {
   const { chat, typingName } = props;
   const title = headerTitleOf(chat, Boolean(props.isClient || props.own));
-  // A phone header with its own actions (a prospect: call and ficha) gives the name the room of a tighter spacing.
-  const tight = Boolean(props.own) && props.showBack;
+  // One UI (José 15/12, prototype `chatHeader`): 62 tall, round 42 buttons, the 40 picture, the name at 17 and its line at 12.
   return (
-    <header className={`relative z-10 flex items-center border-b border-outline/15 bg-surface py-3 shadow-sm ${tight ? 'gap-2 px-2' : 'gap-3 px-4'}`}>
+    <header className="relative z-10 flex h-[62px] shrink-0 items-center gap-2 bg-background px-2 md:px-3">
       {props.showBack ? (
-        <button type="button" data-testid="btn-volver" aria-label="Volver" onClick={props.onBack} className="grid h-11 w-11 place-items-center rounded-full text-on-surface-variant hover:bg-surface">
-          <ArrowLeft size={20} />
+        <button type="button" data-testid="btn-volver" aria-label="Volver" onClick={props.onBack} className={`${ROUND_BUTTON} text-on-surface`}>
+          <ArrowLeft size={22} />
         </button>
       ) : null}
       {/* Nombre y foto abren «Info.» (W3b), como en WhatsApp Web. */}
-      <button type="button" data-testid="btn-info-del-chat" aria-label={`Info. de ${title}`} onClick={props.onAbrirInfo} className={`flex min-w-0 flex-1 items-center rounded-lg text-left ${tight ? 'gap-2.5' : 'gap-3'}`}>
+      <button type="button" data-testid="btn-info-del-chat" aria-label={`Info. de ${title}`} onClick={props.onAbrirInfo} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left">
         <HeaderAvatar {...props} title={title} />
         <div className="min-w-0 flex-1">
           {/* José 27/11: one line cut with «…», like WhatsApp (it replaces the 2 lines of 20/11). */}
-          <h2 data-testid="titulo-del-chat" className="truncate text-base font-bold leading-tight">{title}</h2>
+          <h2 data-testid="titulo-del-chat" className="truncate text-[17px] font-bold leading-tight">{title}</h2>
           <HeaderLine {...props} />
         </div>
       </button>
       {props.center}
       {props.own ? <div className="flex shrink-0 items-center gap-1.5">{props.own.actions}</div> : <CallButtons onCall={props.onCall} callExtras={props.callExtras} />}
-      <div className="hidden items-center gap-1 text-on-surface-variant/40 sm:flex">
-        <span className="grid h-9 w-9 place-items-center" title="Buscar (próximamente)">
-          <Search size={18} />
+      <div className="hidden items-center text-on-surface-variant/40 sm:flex">
+        <span className="grid h-[42px] w-[42px] place-items-center" title="Buscar (próximamente)">
+          <Search size={20} />
         </span>
       </div>
       {props.jwt ? <ChatHeaderMoreMenu jwt={props.jwt} /> : null}
@@ -398,28 +406,37 @@ function CabeceraDeLaConversacion(props: HeaderProps) {
   );
 }
 
+/** A round 42 header button (One UI): back, call, video. */
+const ROUND_BUTTON = 'grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full transition-transform hover:bg-on-surface/5 active:scale-90';
+
+/**
+ * The header's 40 picture, as the list draws it (One UI, José 15/12): a person or a group in a circle with their
+ * tone, a channel in its colored tile, a client's channel in the ink tile.
+ */
 function HeaderAvatar(props: HeaderProps & { title: string }) {
   if (props.own) return <>{props.own.avatar}</>;
-  if (props.isClient) return <span data-testid="cabecera-cliente" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-outline/15 bg-surface"><Building2 size={20} className="text-on-surface-variant" /></span>;
-  return <Avatar name={props.title} kind={props.chat.kind} online={props.chat.online} foto={props.chat.avatarUrl} />;
+  if (props.isClient) return <span data-testid="cabecera-cliente" className="contents"><ClientTile size="header" /></span>;
+  if (props.chat.channel && !props.chat.avatarUrl) return <ChannelTile name={props.chat.name} isPrivate={props.chat.channel.visibility === 'private'} size="header" />;
+  return <Avatar name={props.title} kind={props.chat.kind} online={props.chat.online} foto={props.chat.avatarUrl} tone={avatarToneOf(props.title)} />;
 }
 
 /** The line under the name never disappears when nobody types: if its height changed, the header would jump with each key. */
 function HeaderLine(props: HeaderProps) {
-  if (props.own && !props.typingName) return <div data-testid="estado-chat" className="flex min-w-0 items-center gap-1.5 text-[13px] text-on-surface-variant">{props.own.subtitle}</div>;
-  return <p data-testid="estado-chat" className={`truncate text-[13px] ${props.typingName ? 'text-primary' : 'text-on-surface-variant'}`}>{statusLineOf(props)}</p>;
+  if (props.own && !props.typingName) return <div data-testid="estado-chat" className="flex min-w-0 items-center gap-1.5 text-[12px] text-on-surface-variant">{props.own.subtitle}</div>;
+  return <p data-testid="estado-chat" className={`truncate text-[12px] ${props.typingName ? 'text-primary' : 'text-on-surface-variant'}`}>{statusLineOf(props)}</p>;
 }
 
 /** A 1:1 with a person: voice or video call (José, 21/10), with «Programar llamada» behind the arrow. */
 function CallButtons({ onCall, callExtras }: { onCall?: (video: boolean) => void; callExtras?: ReactNode }) {
   if (!onCall) return null;
   return (
-    <div className="flex items-center gap-1 text-on-surface-variant">
-      <button type="button" data-testid="btn-videollamada" aria-label="Videollamada" title="Videollamada" onClick={() => onCall(true)} className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface">
-        <Video size={18} />
+    // One UI (prototype `chatHeader`): call first, then video.
+    <div className="flex items-center text-on-surface">
+      <button type="button" data-testid="btn-llamada" aria-label="Llamada" title="Llamada" onClick={() => onCall(false)} className={ROUND_BUTTON}>
+        <Phone size={20} />
       </button>
-      <button type="button" data-testid="btn-llamada" aria-label="Llamada" title="Llamada" onClick={() => onCall(false)} className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface">
-        <Phone size={18} />
+      <button type="button" data-testid="btn-videollamada" aria-label="Videollamada" title="Videollamada" onClick={() => onCall(true)} className={ROUND_BUTTON}>
+        <Video size={20} />
       </button>
       {callExtras}
     </div>
@@ -452,28 +469,8 @@ function ClientServicesPanel(props: { people: readonly string[]; client: NonNull
   return <ClientServices people={props.people} client={props.client} records={records} focusSeq={props.focusSeq} onFocused={props.onFocused} focusServiceId={props.focusServiceId} focusReportId={props.focusReportId} onServiceFocused={props.onServiceFocused} target={target} links={props.links} onServiceOpen={props.onServiceOpen} />;
 }
 
-/**
- * A client's channel (designs f-03 and e2-17), in José's order of 30/10 night:
- * Chat · Cuenta · Servicios · Checklist · Pendientes. Cuenta only
- * for whoever sees money; a restricted member only gets the tabs an admin picked.
- */
 /** The checklist's badge: «done/total», or on a phone the open tasks it holds. */
 const checklistBadge = (plan: { stages: readonly WorkStage[] | null; summary: { done: number; total: number } | null }, holdsPending: boolean): string | null => {
   if (holdsPending) return String(pendingTasks(plan.stages ?? [], new Date()).length || '') || null;
   return plan.summary?.total ? `${plan.summary.done}/${plan.summary.total}` : null;
 };
-
-function ChannelTabs(props: { tabs: ChannelTab[]; tab: ChannelTab; onTab: (tab: ChannelTab) => void; counter: string | null; services: number; overdue: boolean; /** Where the red dot of overdue tasks goes. */ overdueOn: ChannelTab }) {
-  const badges: Partial<Record<ChannelTab, string | null>> = { services: props.services ? String(props.services) : null, checklist: props.counter };
-  return (
-    <div role="tablist" className="flex gap-6 overflow-x-auto border-b border-outline/15 bg-surface px-4">
-      {props.tabs.map((key) => (
-        <button key={key} type="button" role="tab" aria-selected={props.tab === key} data-testid={`pestana-canal-${key}`} onClick={() => props.onTab(key)} className={`flex min-h-[40px] shrink-0 items-center gap-1.5 border-b-2 text-sm ${props.tab === key ? 'border-primary font-semibold text-primary' : 'border-transparent text-on-surface-variant hover:text-on-surface'}`}>
-          {CHANNEL_TAB_LABELS[key]}
-          {badges[key] ? <span className="rounded-full bg-primary/10 px-1.5 text-[11px] font-bold text-primary">{badges[key]}</span> : null}
-          {key === props.overdueOn && props.overdue ? <span data-testid={`pestana-canal-${key}-vencidos`} className="h-2 w-2 rounded-full bg-error" /> : null}
-        </button>
-      ))}
-    </div>
-  );
-}

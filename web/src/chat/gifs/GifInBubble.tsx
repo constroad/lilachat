@@ -32,7 +32,7 @@ export function GifInBubble(props: { testId: string; url: string; alt: string; w
   };
   const shape = props.width && props.height ? { aspectRatio: `${props.width} / ${props.height}` } : undefined;
   return (
-    <button type="button" data-testid={props.testId} aria-label={stopped ? 'Reproducir el GIF' : 'Ver el GIF'} onClick={click} className="relative block w-[300px] max-w-full overflow-hidden rounded-[13px]">
+    <button type="button" data-testid={props.testId} aria-label={stopped ? 'Reproducir el GIF' : 'Ver el GIF'} onClick={click} className="relative block w-[300px] max-w-full overflow-hidden rounded-[17px]">
       {/* A new key restarts the animation from its first frame. */}
       <img key={round} ref={image} src={props.url} alt={props.alt} className={`max-h-[375px] w-full object-cover ${stopped ? 'invisible' : ''}`} style={shape} />
       <canvas ref={still} className={`absolute inset-0 h-full w-full object-cover ${stopped ? '' : 'hidden'}`} />

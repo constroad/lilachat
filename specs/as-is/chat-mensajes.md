@@ -221,6 +221,16 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
     - Esa entrada escalonada pasa una sola vez: nunca con mensajes nuevos, al cargar páginas ni al saltar a un mensaje.
     - Con `useReducedMotion()` no hay ninguna animación.
     - El regreso a la lista lo anima el stack nativo.
+  - **Web** (mismo día):
+    - **Cabecera** (`Conversation.tsx`): 62 px sin borde, «Volver» redondo de 42 en el teléfono y foto de 40 (`Avatar` con `tone`, `ChannelTile size="header"`, `ClientTile`). Llamar, video y ⋮ redondos de 42.
+    - **Fondo:** el fondo del chat lo pinta el contenedor de la conversación (`fondo-de-la-conversacion`), detrás de la lista y de la barra.
+    - **Burbujas** (`BurbujaDeMensaje.tsx`, `TextoDelMensaje.tsx`): radio 20 con cola de 6 en la última de cada racha, máximo 80 % y la hora flotando en la última línea (`flow-root`). En grupos, la foto de 28 de la persona va en su primer mensaje. Reacciones en píldora sobre el borde y chip de hilo en el acento.
+    - **Compositor** (`Composer.tsx`, `BarraDeGrabacion.tsx`): flota. «+» de vidrio de 50, la píldora `bg-surface/85` con `backdrop-blur` y el micrófono o enviar redondo de 50. Lo que va sobre la barra se agrupa en la tarjeta `sobre-la-barra`.
+    - **Animaciones** (`index.css`, solo con `prefers-reduced-motion: no-preference`; `conversationMotion.ts`, puro con test):
+      - `oneui-chat-push` al abrir la conversación.
+      - `oneui-chat-back` cuando la lista del teléfono vuelve de un chat (`rail/ListColumn.tsx`, `lastChatClosed.ts`).
+      - `oneui-chat-rise` en las filas de la primera pantalla, una sola vez: escalonado de 35 ms, tope en 315 ms.
+    - **Sin cambiar:** el texto sigue en el tamaño que eligió la persona («Mediana» = 14 en la web, `ui/chatFont.ts`), y la web no tiene separador de no leídos.
   - **Diferencias justificadas con el prototipo:**
     - La burbuja propia sigue violeta en los dos modos, no grafito. Diferencia justificada: José 18/10 y 25/11.
     - La baldosa del canal no muestra el candado ni el ícono de obra, porque `ChatScreen` no recibe la visibilidad ni el tipo del canal.

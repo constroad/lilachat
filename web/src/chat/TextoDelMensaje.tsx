@@ -30,7 +30,8 @@ export function TextoDelMensaje(props: {
     setAbierto(!abierto);
   };
   return (
-    <p className="whitespace-pre-wrap break-words">
+    // Inline (One UI, prototype `.tm`): the bubble's time floats onto the last line when it fits, like WhatsApp.
+    <p className="inline whitespace-pre-wrap break-words">
       {partirEnMenciones(visible, menciones).map((tramo, indice) =>
         tramo.tipo === 'mencion' ? (
           <span key={indice} className={`font-semibold ${props.mio ? '' : 'text-primary'}`}>

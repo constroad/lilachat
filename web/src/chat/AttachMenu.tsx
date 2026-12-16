@@ -30,7 +30,7 @@ export function AttachMenu(props: {
     },
   ].filter((section) => section.options.length > 0);
   return (
-    <div data-testid="menu-adjuntar" className="absolute bottom-12 left-0 z-20 w-80 rounded-xl border border-outline/15 bg-surface shadow-lg">
+    <div data-testid="menu-adjuntar" className="absolute bottom-[58px] left-0 z-20 w-80 rounded-xl border border-outline/15 bg-surface shadow-lg">
       <p className="border-b border-outline/15 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-primary">Adjuntar al chat</p>
       {sections.map((section, index) => (
         <div key={section.title} className={`px-2 py-2 ${index > 0 ? 'border-t border-outline/15' : ''}`}>

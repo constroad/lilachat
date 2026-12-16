@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { AlertCircle, BellRing, CalendarDays, Check, CheckCheck, ChevronRight, Clock, CornerDownRight, Download, FileText, Forward, Lock } from 'lucide-react';
 import { Overlay } from '../ui/Overlay';
 import { RecordatorioEnElChat } from './tarjetas/RecordatorioEnElChat';
-import { colorDeAutor, esAvisoDestacado, type DeliveryState, formatClock, primerEnlace, resolveDeliveryState, textoDeAviso } from '@lilachat/shared';
+import { avatarToneOf, colorDeAutor, esAvisoDestacado, type DeliveryState, formatClock, primerEnlace, resolveDeliveryState, textoDeAviso } from '@lilachat/shared';
 import { contactBadge, downloadUrlOf, isAnimatedImage, isHiddenNotice, isPdfMedia, readableFileName, sharedByLine, threadQuoteLine } from '@lilachat/shared';
 import { GifInBubble } from './gifs/GifInBubble';
 import { TarjetaDeEnlace } from './TarjetaDeEnlace';
@@ -79,10 +79,15 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
   const threadQuote = mensaje.hiloDe !== undefined && mensaje.enElChat && !mensaje.deletedAt ? <ThreadQuote root={mensaje.hiloDe} mine={mio} /> : null;
   const replyQuote = mensaje.replyToSeq && !mensaje.deletedAt ? <CitaDelMensaje seq={mensaje.replyToSeq} mio={mio} /> : null;
   const footer = mensaje.estado === 'fallido' || timeOver ? null : <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} inBubble />;
+  // One UI (José 15/12, prototype `.gi`): in a group the other's first message carries their 28 photo, the rest its room.
+  const withAvatar = props.chat.kind === 'group' && !mio;
+  // The tail (radius 6) on the last bubble of a run, on the sender's side; a picture filling its bubble has none.
+  const tail = !ultimoDelGrupo || edge ? '' : mio ? 'rounded-br-[6px]' : 'rounded-bl-[6px]';
   return (
     <div data-testid={`mensaje-${mensaje.clientKey}`} className={`group flex items-start gap-1 ${agrupado ? 'mt-0.5' : 'mt-2'} ${mio ? 'flex-row-reverse' : ''}`}>
-      {/* A saved link of a notes chat takes the whole row, as in design nl-02 (review 18/11: its pill was cut at 68 %). */}
-      <div className={`flex ${wideLink ? 'flex-1' : 'max-w-[68%]'} min-w-0 flex-col ${mio ? 'items-end' : 'items-start'}`}>
+      {withAvatar ? agrupado ? <span aria-hidden className="w-7 shrink-0" /> : <BubbleAvatar message={mensaje} /> : null}
+      {/* A saved link of a notes chat takes the whole row, as in design nl-02 (review 18/11: its pill was cut at 68 %). One UI: 80 %. */}
+      <div className={`flex ${wideLink ? 'flex-1' : 'max-w-[80%]'} min-w-0 flex-col ${mio ? 'items-end' : 'items-start'}`}>
         {/* Una encuesta, un evento o un recordatorio: su tarjeta en vez de la burbuja (W3c). */}
         {mensaje.ref && !mensaje.deletedAt ? (
           <TarjetaDelMensaje mensaje={mensaje} mio={mio} conAutor={props.conAutor} />
@@ -95,14 +100,15 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
           />
         ) : (
         <div
-          className={`max-w-full rounded-2xl ${edge ? 'p-[3px]' : 'px-2.5 pb-1 pt-1.5'} text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)] shadow-sm ${
-            mio ? `bg-burbuja-propia text-on-burbuja-propia ${agrupado ? '' : 'rounded-tr-md'}` : `bg-burbuja-ajena text-on-burbuja-ajena ${agrupado ? '' : 'rounded-tl-md'}`
+          // One UI (prototype `.b`): radius 20 with its tail, padding 8/12/6; `flow-root` holds the time floating at the end of the text.
+          className={`flow-root max-w-full rounded-[20px] ${tail} ${edge ? 'p-[3px]' : 'px-3 pb-1.5 pt-2'} text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)] shadow-sm ${
+            mio ? 'bg-burbuja-propia text-on-burbuja-propia' : 'bg-burbuja-ajena text-on-burbuja-ajena'
           } ${mensaje.estado === 'fallido' ? 'opacity-70' : ''}`}
         >
           {/* Borrado: solo la lápida, sin la cita (como WhatsApp). Over a picture they keep the text's inset. */}
           {author || threadQuote || replyQuote ? <div className={edge ? 'px-1.5 pb-1 pt-0.5' : undefined}>{author}{threadQuote}{replyQuote}</div> : null}
           <MessageContent mensaje={mensaje} mio={mio} album={props.album} edge={edge} overlay={timeOver ? <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} overMedia /> : undefined} />
-          {/* The time and ticks inside the bubble, like WhatsApp (José 25/11: outside it doubled every gap). */}
+          {/* The time and ticks inside the bubble, like WhatsApp (José 25/11: outside it doubled every gap); it floats onto the text's last line when it fits. */}
           {footer && edge ? <div className="px-1.5">{footer}</div> : footer}
         </div>
         )}
@@ -203,12 +209,27 @@ function WinkFromContext({ seq, wink, mine, senderId, at, menu }: { seq: number;
   return <WinkLine seq={seq} wink={wink} mine={mine} author={nombres.get(senderId)} at={at} onReturn={onReturnWink} menu={menu} />;
 }
 
+/** The other's 28 photo beside their first bubble in a group (One UI, prototype `.gi .sm`): it opens their card like the name. */
+function BubbleAvatar({ message }: { message: MensajeEnPantalla }) {
+  const { nombres, photos, onViewPerson, isAppOf, yo } = useConversacion();
+  const prospect = message.prospect;
+  const name = prospect?.name ?? nombres.get(message.senderId) ?? 'Alguien';
+  const openCard = message.senderId !== yo && !prospect && onViewPerson ? () => onViewPerson(message.senderId) : undefined;
+  return (
+    <span className="mt-0.5 shrink-0">
+      <AuthorTap onTap={openCard} testId={`avatar-${message.clientKey}`} label={`Ver a ${name}`} bare>
+        <Avatar name={name} foto={prospect ? undefined : photos?.get(message.senderId)} size={28} bot={!prospect && isAppOf?.(message.senderId)} tone={avatarToneOf(name)} />
+      </AuthorTap>
+    </span>
+  );
+}
+
 function AuthorName({ senderId, clientKey, prospectName }: { senderId: string; clientKey: string; /** A Dali prospect's words. */ prospectName?: string }) {
   const { nombres, onViewPerson, yo } = useConversacion();
   const name = prospectName ?? nombres.get(senderId) ?? 'Alguien';
   const openCard = senderId !== yo && !prospectName && onViewPerson ? () => onViewPerson(senderId) : undefined;
   return (
-    <p className={`mb-0.5 flex min-w-0 items-center gap-1.5 text-[13px] font-semibold ${COLOR_DE_AUTOR[colorDeAutor(senderId)]}`}>
+    <p className={`mb-px flex min-w-0 items-center gap-1.5 text-[13px] font-extrabold ${COLOR_DE_AUTOR[colorDeAutor(senderId)]}`}>
       <span className="truncate"><AuthorTap onTap={openCard} testId={`autor-${clientKey}`} label={`Ver a ${name}`}>{name}</AuthorTap></span>
       {/* A Dali prospect keeps the flat row's pill in a bubble (José 25/11). */}
       {prospectName ? <span data-testid={`prospecto-${clientKey}`} className="shrink-0 rounded-md bg-en-linea/15 px-1.5 py-px text-[11px] text-en-linea">{contactBadge}</span> : null}
@@ -284,7 +305,8 @@ type ContentProps = { mensaje: MensajeEnPantalla; mio: boolean; album?: readonly
 
 function MessageContent({ mensaje, mio, album, edge = false, overlay }: ContentProps) {
   const { nombres, jwt, chat } = useConversacion();
-  if (mensaje.deletedAt) return <p className="italic opacity-80">Se eliminó este mensaje</p>;
+  // Inline, like the text: the bubble's time floats onto its line.
+  if (mensaje.deletedAt) return <p className="inline italic opacity-80">Se eliminó este mensaje</p>;
   if (mensaje.envelope) {
     // Chat secreto: la web todavía no tiene un sobre propio (§54.4).
     return (
@@ -377,7 +399,8 @@ function MessageFooter({ mensaje, mio, chat, inline = false, inBubble = false, o
     otherDeliveredSeq: chat.othersDeliveredSeq,
   });
   return (
-    <span className={overMedia ? 'flex items-center gap-0.5 text-[11px] leading-4 text-white' : inBubble ? `-mt-0.5 flex items-center justify-end gap-0.5 text-[11px] leading-4 ${mio ? 'text-on-burbuja-propia/75' : 'text-on-surface-variant'}` : `${inline ? 'text-[12px]' : 'mt-1 block text-[11px]'} text-on-surface-variant`}>
+    // In a bubble (One UI, prototype `.tm`): 11 px at 70 % of the bubble's ink, floating right at the end of the text.
+    <span className={overMedia ? 'flex items-center gap-0.5 text-[11px] leading-4 text-white' : inBubble ? `float-right -mb-0.5 ml-2.5 mt-1.5 flex items-center gap-0.5 text-[11px] leading-4 ${mio ? 'text-on-burbuja-propia/70' : 'text-on-burbuja-ajena/70'}` : `${inline ? 'text-[12px]' : 'mt-1 block text-[11px]'} text-on-surface-variant`}>
       {/* Lo destaqué (20/10): la estrella antes de la hora, como WhatsApp. */}
       {destacado ? <span data-testid={`destacado-${mensaje.clientKey}`} className="mr-1 text-primary">★</span> : null}
       {mensaje.editedAt && !mensaje.deletedAt ? 'Editado · ' : ''}

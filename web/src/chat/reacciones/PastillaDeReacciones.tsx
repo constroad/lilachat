@@ -31,13 +31,14 @@ export function PastillaDeReacciones({ mensaje, mio }: { mensaje: MensajeEnPanta
           type="button"
           data-testid={`pastilla-reacciones-${mensaje.seq}`}
           aria-label={`Reacciones: ${grupos.map((grupo) => `${grupo.emoji} ${grupo.cuantos}`).join(', ')}`}
-          className={`-mt-2 flex min-h-[26px] items-center gap-1 rounded-full border bg-surface px-2 text-[13px] shadow-sm ${mio ? 'mr-2' : 'ml-2'} ${grupos.some((grupo) => grupo.mia) ? 'border-primary/30' : 'border-outline/15'}`}
+          // One UI (prototype `.react`): a pill on the bubble's lower edge, ringed in the chat's color; mine in the accent.
+          className={`relative z-[1] -mt-2.5 flex min-h-[24px] items-center gap-1 rounded-full border-2 border-chat-bg bg-surface px-[7px] text-[12px] shadow-sm ${mio ? 'mr-2.5' : 'ml-2.5'}`}
         >
           {visibles.map((grupo, indice) => (
             <span key={grupo.emoji} className="flex items-center gap-0.5">
               {indice > 0 ? <span className="text-on-surface-variant">·</span> : null}
               <ReactionGlyph emoji={grupo.emoji} size={16} />
-              {grupo.cuantos > 1 || grupos.length > 1 ? <span className="text-[12px] text-on-surface">{grupo.cuantos}</span> : null}
+              {grupo.cuantos > 1 || grupos.length > 1 ? <span className={`text-[12px] ${grupo.mia ? 'font-bold text-primary' : 'text-on-surface'}`}>{grupo.cuantos}</span> : null}
             </span>
           ))}
           {resto > 0 ? <span className="text-[12px] text-on-surface-variant">+{resto}</span> : null}

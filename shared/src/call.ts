@@ -32,7 +32,13 @@ export const CAPACIDADES_DE_PUSH: readonly string[] = [CAPACIDAD_LLAMADA_NATIVA,
 /** A phone that draws a reminder full screen (pending 63): it gets the reminder as a data push. */
 export const REMINDER_NATIVE_CAPABILITY = 'recordatorio-nativo';
 /** Every capability a phone may declare when it registers its push token. */
-export const PUSH_CAPABILITIES: readonly string[] = [...CAPACIDADES_DE_PUSH, REMINDER_NATIVE_CAPABILITY];
+/**
+ * The phone takes a chat's notice off when that chat is read elsewhere, with the app closed
+ * (José 15/12: the launcher said 25 unread that were not). Older APKs would hand the
+ * unknown push to expo-notifications, so they never get it.
+ */
+export const READ_NOTICE_CAPABILITY = 'leido-nativo';
+export const PUSH_CAPABILITIES: readonly string[] = [...CAPACIDADES_DE_PUSH, REMINDER_NATIVE_CAPABILITY, READ_NOTICE_CAPABILITY];
 
 export type CallState =
   /** `answeringAt`: the callee tapped «Contestar» and its media is on the way (backlog 114). */

@@ -352,7 +352,7 @@ export function TabsShell({
     // My receipt (read here or on the web) lowers this copy too: it only went up, and the spaces badge kept a «1» (José, 23/10).
     const onReceipt = (receipt: AcuseEnVivo) => setChats((before) => aplicarAcuseALista(before, receipt, credential.userId, new Map()));
     socket.on('msg.new', onNew);
-    const stopNoticeSync = listenForNoticeSync(socket, credential.userId);
+    const stopNoticeSync = listenForNoticeSync(socket, credential.userId, () => jwtRef.current);
     socket.on('msg.deleted', onCardChange);
     socket.on('ref.changed', onCardChange);
     // Back from the background the receipts of the paused socket are lost: read again, as the list does.

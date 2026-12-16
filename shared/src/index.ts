@@ -57,6 +57,7 @@ export * from './agendaEdicion.js';
 export * from './acuses.js';
 export * from './colaSerial.js';
 export * from './aviso.js';
+export * from './nativeNotice.js';
 export * from './busquedaDeMensajes.js';
 export * from './subida/index.js';
 export * from './mismoValor.js';

@@ -44,6 +44,8 @@ type LlamadaNativa = {
   chatPendiente(): string | null;
   avisoPendiente?(): TappedNotice | null;
   limpiarChat(chatId: string): void;
+  /** Present from the APK that clears a chat's notice on a «read elsewhere» push (15/12). */
+  clearsReadNotices?(): boolean;
   playInAppAlert?(): void;
   puedePantallaCompleta(): boolean;
   abrirAjustesPantallaCompleta(): void;
@@ -96,6 +98,7 @@ export const llamadaNativa = {
   limpiarChat: (chatId: string): void => seguro(() => nativo?.limpiarChat(chatId), undefined),
   /** Whether this build plays the in-app alert itself (older ones post a notice instead). */
   canPlayInAppAlert: (): boolean => typeof nativo?.playInAppAlert === 'function',
+  canClearReadNotices: (): boolean => typeof nativo?.clearsReadNotices === 'function',
   /** A message with the app in front: the phone's notification sound (or a buzz in vibrate mode), nothing in the tray. */
   playInAppAlert: (): void => seguro(() => nativo?.playInAppAlert?.(), undefined),
   puedePantallaCompleta: (): boolean => seguro(() => nativo?.puedePantallaCompleta() ?? true, true),

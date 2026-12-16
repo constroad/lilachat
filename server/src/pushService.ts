@@ -11,7 +11,8 @@ import { isOnline } from './presence.js';
 import { buildPushSender, buildPushText, type PushMessage, type PushSender } from './pushSender.js';
 import { splitPushTargets } from './pushTargets.js';
 import { sendWebPush } from './webPushSender.js';
-import { CALL_TIMEOUT_MS, CAPACIDAD_LLAMADA_NATIVA, CAPACIDAD_MENSAJE_NATIVO, listThumbPath, mentionedUserIds, isQuietNow, notificationLevel, quietHoursOf, ringsFor, textoDelAvisoDeReaccion, winkTileUrl, type NotificationLevel } from '@lilachat/shared';
+import { onChatRead } from './acusesDelChat.js';
+import { CALL_TIMEOUT_MS, READ_NOTICE_CAPABILITY, CAPACIDAD_LLAMADA_NATIVA, CAPACIDAD_MENSAJE_NATIVO, listThumbPath, mentionedUserIds, isQuietNow, notificationLevel, quietHoursOf, ringsFor, textoDelAvisoDeReaccion, winkTileUrl, type NotificationLevel } from '@lilachat/shared';
 import { toAbsoluteMediaUrl } from './mediaClient.js';
 import { firmarEntrega } from './entregaPorAviso.js';
 import { firmarRechazo } from './llamadas.js';
@@ -25,6 +26,28 @@ import { HIDDEN_PREVIEW_BODY, previewHiddenFor, withoutPreview } from './pushPre
  * sin red y el transporte se cambia sin tocarla.
  */
 let sender: PushSender = buildPushSender();
+
+/** How long «read elsewhere» waits in FCM: a phone off for a day gets a fresh list on opening anyway. */
+const READ_NOTICE_TTL_S = 24 * 3600;
+
+/**
+ * A chat I read (on the web, another phone or this one) takes its notice off my phones, even
+ * with the app closed (José 15/12: the launcher said 25 unread that were not). Only phones that
+ * know the push, at NORMAL priority: it draws nothing, and HIGH pushes that draw nothing make
+ * Android lower the app's HIGH ones. Never throws.
+ */
+export async function notifyReadElsewhere(read: { chatId: string; userId: Types.ObjectId; seq: number }): Promise<void> {
+  if (!sender.sendDatos) return;
+  try {
+    const phones = await DeviceModel.find({ userId: read.userId, platform: { $ne: 'web' }, capacidades: READ_NOTICE_CAPABILITY, pushToken: { $exists: true, $ne: '' } }).select('pushToken').lean();
+    const tokens = [...new Set(phones.map((phone) => phone.pushToken).filter((token): token is string => Boolean(token)))];
+    if (tokens.length === 0) return;
+    await sender.sendDatos({ tokens, ttlSegundos: READ_NOTICE_TTL_S, priority: 'NORMAL', data: { tipo: 'leido', chatId: read.chatId, seq: String(read.seq) } });
+  } catch (error) {
+    console.error('[push] aviso de leído falló:', error instanceof Error ? error.message : error);
+  }
+}
+onChatRead((read) => void notifyReadElsewhere(read));
 
 /** Para los tests: se inyecta un emisor que solo anota. */
 export function setPushSender(next: PushSender): void {

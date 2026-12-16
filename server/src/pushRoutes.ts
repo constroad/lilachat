@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { DeviceModel } from './models.js';
 import { parseWebSubscription } from './pushTargets.js';
 import { asyncRoute, requireSession } from './requireSession.js';
+import { readChatsAmongNotices } from './readNotices.js';
 import { vapidPublicKey } from './webPushSender.js';
 import { confirmarEntregaDesdeAviso } from './entregaPorAviso.js';
 import { leidoDesdeAviso, responderDesdeAviso } from './respuestaDesdeAviso.js';
@@ -63,6 +64,15 @@ export function buildPushRouter(): Router {
   router.post('/leido', asyncRoute(async (req, res) => {
     if (!(await leidoDesdeAviso(req.body?.token))) return void res.status(400).json({ message: 'No se pudo marcar como leído.' });
     res.status(204).end();
+  }));
+
+  /**
+   * «Which of these notices are of chats I already read?» (José 15/12: a launcher badge of 25 that
+   * was not true). The phone sends the ids of the native notices it shows, on coming back to the app.
+   */
+  router.post('/avisos-leidos', requireSession, asyncRoute(async (req, res) => {
+    const ids: unknown[] = Array.isArray(req.body?.ids) ? req.body.ids : [];
+    res.json({ chatIds: await readChatsAmongNotices(req.session!.userId, ids) });
   }));
 
   router.post('/subscribe', requireSession, asyncRoute(async (req, res) => {

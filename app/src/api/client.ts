@@ -308,6 +308,10 @@ export type FijadoEnLista = {
 /** `muteFor` (R31/10): how long a mute lasts; without it, siempre. */
 export type AjustesDeChat = { muted?: boolean; pinned?: boolean; archived?: boolean; markedUnread?: boolean; avisos?: NotificationLevel; muteFor?: MuteFor };
 
+/** Which of the native notices on this phone are of chats already read (José 15/12: the badge said 25). */
+export const readChatsAmongNotices = (token: string, ids: number[]) =>
+  authed<{ chatIds: string[] }>('POST', '/api/push/avisos-leidos', token, { ids });
+
 async function get<T>(route: string, token: string, fetchImpl: FetchLike = fetch): Promise<ApiResult<T>> {
   try {
     const response = await fetchImpl(`${BASE_URL}${route}`, {

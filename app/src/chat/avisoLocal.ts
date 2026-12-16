@@ -4,6 +4,7 @@ import { reportarError } from '../ui/reportarError';
 import { llamadaNativa } from '../../modules/llamada-entrante/src';
 import { cuerpoDelAviso, idDeAvisoDeChat, sumarLineaAlAviso, tituloDelAviso } from './avisosPorChat';
 import { presentedOfChat } from './readElsewhere';
+import { NOTICE_SETTLE_MS, summaryShown } from './noticeReconcile';
 
 /** Lo que ya muestra el aviso de cada chat: el nuevo lo reemplaza y lo suma (FL11). */
 const porChat = new Map<string, { lineas: string[]; cuantos: number }>();
@@ -118,6 +119,7 @@ export async function avisarMensaje(params: {
  */
 export async function clearChatNotices(chatId: string): Promise<void> {
   llamadaNativa.limpiarChat(chatId);
+  settleNoticeSummary();
   olvidarAvisoDelChat(chatId);
   try {
     const shown = await Notifications.getPresentedNotificationsAsync();
@@ -131,4 +133,27 @@ export async function clearChatNotices(chatId: string): Promise<void> {
 export function olvidarAvisoDelChat(chatId: string): void {
   porChat.delete(chatId);
   Notifications.dismissNotificationAsync(idDeAvisoDeChat(chatId)).catch((error: unknown) => reportarError('olvidarAvisoDelChat', error));
+}
+
+/**
+ * The native summary rebuilt once Android has really removed what was cancelled
+ * (José 15/12: a 1:21 p. m. message showed up as a notice at 2:24). The APK
+ * rebuilds it right after `cancel`, which Android only queues: the cancelled
+ * chat was still listed, and the summary stayed alone on screen with the time of
+ * the cancel. `limpiarChat` on a key no chat has only rebuilds the summary, and
+ * with nothing left it goes.
+ */
+const SUMMARY_REBUILD_KEY = '';
+let summarySweep: ReturnType<typeof setTimeout> | null = null;
+
+export function settleNoticeSummary(): void {
+  if (summarySweep) clearTimeout(summarySweep);
+  summarySweep = setTimeout(() => {
+    summarySweep = null;
+    Notifications.getPresentedNotificationsAsync()
+      .then((shown) => {
+        if (summaryShown(shown)) llamadaNativa.limpiarChat(SUMMARY_REBUILD_KEY);
+      })
+      .catch((error: unknown) => reportarError('settleNoticeSummary', error));
+  }, NOTICE_SETTLE_MS);
 }

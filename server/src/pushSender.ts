@@ -42,6 +42,11 @@ export type PushDeDatos = {
   /** FCM v1 exige que todo valor de `data` sea string. */
   data: Record<string, string>;
   ttlSegundos: number;
+  /**
+   * HIGH by default: it wakes the phone. NORMAL for a push that draws nothing (a read elsewhere):
+   * Android lowers the HIGH pushes of an app whose HIGH pushes show no notice.
+   */
+  priority?: 'HIGH' | 'NORMAL';
 };
 
 export interface PushSender {
@@ -172,7 +177,7 @@ function buildFcmSender(credencial: CredencialFcm): PushSender {
       await enviarA(message.tokens, (destino) => ({
         token: destino,
         data: message.data,
-        android: { priority: 'HIGH', ttl: `${message.ttlSegundos}s` },
+        android: { priority: message.priority ?? 'HIGH', ttl: `${message.ttlSegundos}s` },
       }));
     },
 

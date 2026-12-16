@@ -11,7 +11,7 @@ sonidos e insignia de no leídos.
 
 Los avisos por tema de las apps (`notice_topics`) están en `bots-api-y-tarjetas.md`.
 
-**Fecha de corte:** 17/11/2026 (APK 0.1.189, que cambió el aviso nativo el 16/11).
+**Fecha de corte:** 15/12/2026 (APK 0.1.193; el aviso nativo cambió el 16/11 y vuelve a cambiar en el APK siguiente).
 Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.29, §137,
 §179 y §26.
 
@@ -71,6 +71,16 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   acuse de lectura (leído en la web u otro teléfono) borra los avisos de ese chat
   (16/11). Cada mensaje que llega por socket se guarda en el teléfono, así el toque pinta
   al instante.
+  - Desde el 15/12, al volver a la app y en cada reconexión, `reconcileNotices` lista los
+    avisos nativos en pantalla (`getPresentedNotificationsAsync`: expo los ve «ajenos», solo
+    con su id `0x2B00 xor hashCode(chatId)`, `shared/src/nativeNotice.ts`), pregunta a
+    `POST /api/push/avisos-leidos` cuáles son de chats ya leídos y los quita.
+  - Tras limpiar un aviso, `settleNoticeSummary` reconstruye el resumen 1,5 s después
+    (cuando Android ya aplicó la cancelación) y lo quita si quedó solo.
+  - APK siguiente (nativo): el push `tipo: leido` (prioridad NORMAL, solo a teléfonos con
+    la capacidad `leido-nativo`) quita el aviso de un chat leído en otro lado aunque la
+    app esté cerrada (`AvisoDeMensaje.readElsewhere`); el resumen se arma sin el chat recién
+    cancelado, con la hora de su mensaje más nuevo y sin volver a alertar.
 - **Aviso local** con la app abierta: `chat/avisoLocal.ts`.
 - **Sonido:** el del canal de Android; `llamando.m4a` para llamadas; los guiños traen
   sus propios sonidos (`app/assets/sonidos`).
@@ -131,6 +141,44 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   lo que llega por socket queda guardado. APK 0.1.189: el aviso se dibuja antes de
   cualquier red. Motivo: dos fotos en #planta nunca avisaron; con datos lentos el
   proceso moría antes de dibujar.
+- **15/12** · El aviso «de la 1:21 a las 2:24» y el contador de 25: la app concilia los avisos
+  nativos con el server al volver; el resumen se reconstruye cuando Android ya aplicó la
+  cancelación; el próximo APK limpia lo leído en otro lado con la app cerrada.
+
+### 15/12 · Aviso «atrasado» y contador falso: cadena de causa
+
+Reporte de José (Samsung, APK 0.1.193): el «🤣🤣» de Aracely, que el chat muestra a la
+1:21 p. m., apareció como notificación a las 2:24 p. m.; el ícono decía 25 sin leer.
+
+Evidencia y cadena (lo verificado y lo que no):
+
+1. **Lo que se vio a las 2:24 es el RESUMEN del grupo, no el aviso del chat.** Captura de la
+   bandeja: título «Lilachat», encabezado «1 mensaje de 1 chat · 2:24 PM» y la línea
+   «Aracely Gomez Baldera: 🤣🤣». Ese texto solo lo arma `AvisoDeMensaje.updateSummary`
+   (InboxStyle, `setContentTitle("Lilachat")`); el aviso de un chat es MessagingStyle con el
+   nombre de quien escribe. La captura del chat muestra que José ya había respondido en
+   ese chat a las 2:15 p. m., o sea que el mensaje ya estaba leído.
+2. **El resumen se reconstruía con datos viejos y con la hora del momento.**
+   `limpiar(chatId)` (al abrir el chat o volver a la app con él abierto) hacía
+   `cancel(id)` y en la línea siguiente `updateSummary()`, que lee `activeNotifications`.
+   En Android `cancel` y `notify` solo ENCOLAN el cambio (NotificationManagerService lo
+   aplica en su handler), así que la lectura inmediata todavía incluye el chat recién
+   cancelado: el resumen se volvía a publicar con ese chat, sin `setWhen` (hora = la del
+   re-publicado) y quedaba solo en la bandeja cuando el aviso del chat desaparecía.
+   **Verificado en código**; reproducción en el emulador: pendiente (ver §6).
+3. **Si el push llegó a la 1:21 o a las 2:24 no está confirmado.** El server manda el push
+   del mensaje solo-datos con `android.priority: HIGH` y TTL de 7 días (**verificado en
+   código**, `pushSender.sendDatos`, `pushService.mensajeSoloDatos`). El teléfono acusa la
+   entrega con `POST /api/push/entregado` y el server deja la línea «[push] aviso acusado
+   … a N s del envío»; esa línea del 15/12 no se pudo leer en esta sesión (los logs de
+   Torre piden iniciar sesión y la lectura en Mongo no fue autorizada). Hasta leerla, no se
+   afirma retraso de FCM.
+4. **El contador del ícono no bajaba al leer en otro lado con la app dormida.** Los avisos
+   de un chat solo se quitaban al abrirlo en el teléfono o si la app estaba viva y su socket
+   oía el acuse; leído en la web con la app dormida, el aviso, sus líneas guardadas (hasta 7,
+   `setNumber`) y el resumen seguían en la bandeja, y el siguiente push sumaba encima
+   (**verificado en código**: `sumarLinea` solo poda por `limpiar`). La cuenta exacta que
+   hace One UI con esos números no se puede medir en el emulador (Pixel muestra un punto).
 
 ## 5. Diseños de Stitch
 
@@ -155,19 +203,23 @@ No hay un diseño Stitch del aviso del sistema: sigue a WhatsApp (§45.29).
   credencial real es la cuenta de servicio de `credencialFcm.ts`. **Verificado en
   código** (comentario viejo).
 - Responder desde el aviso en la web: **no verificado**.
+- 15/12: confirmar con la línea «aviso acusado» del log si el push del «🤣🤣» llegó a la
+  1:21 o a las 2:24; reproducir en el emulador el resumen huérfano con el APK actual.
 
 ## 7. Pruebas
 
-**Unit (server):** `server/test/pushSender.test.ts`, `pushService.test.ts`,
+**Unit (server):** `server/src/readNotices.test.ts` (avisos de chats leídos y push `leido`),
+`server/test/pushSender.test.ts`, `pushService.test.ts`,
 `pushImage.test.ts`, `respuestaDesdeAviso.test.ts`, `llamadaDesdeElAviso.test.ts`,
 `server/src/pushRoutes.test.ts`, `pushTargets.test.ts`, `pushPreview.test.ts`,
 `repartoDePush.test.ts`, `credencialFcm.test.ts`, `entregaPorAviso.test.ts`,
 `chatNotifications.test.ts`, `serviceWorker.test.ts`.
 
-**Unit (shared):** `aviso.test.ts`, `menciones.test.ts`, `muteDuration.test.ts`,
+**Unit (shared):** `nativeNotice.test.ts` (id del aviso nativo = `String.hashCode` de Java,
+valores sacados de jshell), `aviso.test.ts`, `menciones.test.ts`, `muteDuration.test.ts`,
 `routines.test.ts`, `hiddenNotice.test.ts`, `noticeTopics.test.ts`.
 
-**Unit (APK):** `app/src/ui/noticeOpener.test.ts`, `destinoDeAviso.test.ts`,
+**Unit (APK):** `app/src/chat/noticeReconcile.test.ts`, `app/src/ui/noticeOpener.test.ts`, `destinoDeAviso.test.ts`,
 `openChatRequest.test.ts`, `fullScreenPrompt.test.ts`, `permisos.test.ts`.
 
 **Unit (web):** `web/src/notify/notificationsOffer.test.ts`, `browserNotice.test.ts`,

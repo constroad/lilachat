@@ -332,6 +332,9 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
   encabezado de la `FlashList` (animada, `useAnimatedScrollHandler`) y se desplazan con ella; la barra de selección y
   la cabecera de Archivados quedan fijas arriba. En la web la barra compacta entra con un fundido que sigue al
   scroll.
+- **15/12 (noche):** al volver a la app y al reconectar, los avisos nativos de chats ya leídos en otro lado se quitan
+  (`chat/noticeSync.ts`, `reconcileNotices`), y tras limpiar un aviso el resumen del grupo se reconstruye cuando
+  Android ya aplicó la cancelación (`settleNoticeSummary`). Detalle y cadena de causa en `plataforma-avisos-push.md`.
 
 ## 5. Diseños de Stitch relacionados
 

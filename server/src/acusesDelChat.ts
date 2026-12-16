@@ -103,6 +103,13 @@ async function throughHiddenReplies(chatId: Types.ObjectId, seq: number, lastSeq
   return visibleAfter ? seq : lastSeq;
 }
 
+/** Who hears that a person's read cursor moved (the push that clears their phone's notice). */
+type ReadListener = (read: { chatId: string; userId: Types.ObjectId; seq: number }) => void;
+let readListener: ReadListener | null = null;
+export function onChatRead(listener: ReadListener): void {
+  readListener = listener;
+}
+
 export async function markRead(params: { chatId: string; userId: Types.ObjectId; seq: number }): Promise<number | false> {
   return (await marcarLeidoDetallado(params)).leido;
 }
@@ -126,6 +133,7 @@ export async function marcarLeidoDetallado(params: { chatId: string; userId: Typ
       { $set: { 'members.$.markedUnread': false } }
     ),
   ]);
+  if (avanzo) readListener?.({ chatId: String(chatId), userId: params.userId, seq });
   // El seq que de verdad quedó (recortado): es el que se difunde a los demás.
   return { leido: avanzo ? seq : false, desmarcado: marca.modifiedCount > 0 };
 }

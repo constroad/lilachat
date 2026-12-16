@@ -53,12 +53,17 @@ export function undoToastTextOf(kind: UndoableKind, prospect: ProspectView, outc
 
 /**
  * The change that undoes an action, from the prospect as it was BEFORE it (it goes with the version the action left,
- * as every seller change): taking gives it back to whoever had it (or to nobody), a result reopens it
- * (`result: null`). Null when there is nothing to undo (it was already closed).
+ * as every seller change): taking gives it back to whoever had it (or to nobody); a result reopens it and plans again
+ * the next action the server cleared with it (one already past comes back without ringing). Null when there is nothing
+ * to undo (it was already closed).
  */
-export function undoPatchOf(kind: UndoableKind, before: Pick<ProspectView, 'assignee' | 'result'>): SellerPatch | null {
+export function undoPatchOf(kind: UndoableKind, before: Pick<ProspectView, 'assignee' | 'result' | 'nextAction'>, now: Date = new Date()): SellerPatch | null {
   if (kind === 'take') return { assignee: before.assignee ? { id: before.assignee.id } : null };
-  return before.result ? null : { result: null };
+  if (before.result) return null;
+  const planned = before.nextAction;
+  if (!planned) return { result: null };
+  const { kind: action, at, assigneeId, note } = planned;
+  return { result: null, next_action: { kind: action, at, assignee_id: assigneeId, ...(note ? { note } : {}), remind: time(at) > now.getTime() } };
 }
 
 /** How long the toast with «Deshacer» stays: long enough to read and reach the button, short enough not to cover. */

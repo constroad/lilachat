@@ -55,6 +55,13 @@ describe('undo (the toast with «Deshacer»)', () => {
     expect(undoPatchOf('result', { result: { outcome: 'lost', at: minutesAgo(1) } })).toBeNull();
   });
 
+  it('a result clears the planned action, so its undo plans it again, ringing only if it is still to come', () => {
+    const later = new Date(now.getTime() + 3 * 3_600_000).toISOString();
+    const call = { kind: 'call' as const, at: later, assigneeId: ANA.id, note: 'Consultar el 3 %' };
+    expect(undoPatchOf('result', { nextAction: call }, now)).toEqual({ result: null, next_action: { kind: 'call', at: later, assignee_id: ANA.id, note: 'Consultar el 3 %', remind: true } });
+    expect(undoPatchOf('result', { nextAction: { kind: 'visit', at: minutesAgo(30), assigneeId: ME } }, now)).toEqual({ result: null, next_action: { kind: 'visit', at: minutesAgo(30), assignee_id: ME, remind: false } });
+  });
+
   it('says what happened with the first name, or the phone without one', () => {
     expect(undoToastTextOf('take', prospect({ name: 'Rosa Quispe' }))).toBe('Tomaste a Rosa');
     expect(undoToastTextOf('result', prospect({ name: 'Rosa Quispe' }), 'won')).toBe('Rosa · Ganado');

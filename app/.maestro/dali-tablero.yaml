@@ -1,0 +1,59 @@
+# Dali's board on the APK (IA link 346): remembered layout, «Tomar» and «Resultado» with their «Deshacer».
+#
+# Before: as `dali.yaml` (a fresh `scripts/e2e-dali.ts`, the build pointing at it) and already signed in to «Dali ·
+# Constroad QA». Afterwards `events.json` must end with prospect 2 open again and its visit still planned.
+appId: com.lilachat.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "vista-dali-board"
+    timeout: 60000
+- tapOn:
+    id: "vista-dali-board"
+- waitForAnimationToEnd:
+    timeout: 2000
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tablero-dali"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "accion-dali:qa:5"
+    visibilityPercentage: 60
+- tapOn:
+    id: "accion-dali:qa:5"
+- extendedWaitUntil:
+    visible:
+      id: "aviso-deshacer"
+    timeout: 4000
+- takeScreenshot: t1-tomado
+- tapOn:
+    id: "deshacer"
+- extendedWaitUntil:
+    notVisible:
+      id: "aviso-deshacer"
+    timeout: 7000
+- swipe:
+    start: "85%,75%"
+    end: "25%,75%"
+- scrollUntilVisible:
+    element:
+      id: "accion-dali:qa:2"
+    visibilityPercentage: 90
+- tapOn:
+    id: "accion-dali:qa:2"
+- tapOn: "Ganado"
+- tapOn: "Guardar resultado"
+- extendedWaitUntil:
+    visible:
+      id: "aviso-deshacer"
+    timeout: 4000
+- takeScreenshot: t2-resultado
+- tapOn:
+    id: "deshacer"
+- extendedWaitUntil:
+    notVisible:
+      id: "aviso-deshacer"
+    timeout: 7000

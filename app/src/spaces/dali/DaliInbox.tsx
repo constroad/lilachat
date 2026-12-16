@@ -224,7 +224,8 @@ function Figures(props: { figures: readonly InboxFigure[]; onFollowUps: () => vo
             <Text className={`text-[26px] font-extrabold ${late ? 'text-error' : 'text-on-surface'}`} style={{ fontVariant: ['tabular-nums'] }}>
               {String(figure.value)}
             </Text>
-            <View className={`mt-1 self-start rounded-[10px] px-2 py-0.5 ${late ? 'bg-error/10' : 'bg-primary/10'}`}>
+            {/* Its text lines up with the label: the padding hangs outside, so «seguimientos» fits whole in a narrow tile. */}
+            <View className={`-mx-1.5 mt-1 self-start rounded-[10px] px-1.5 py-0.5 ${late ? 'bg-error/10' : 'bg-primary/10'}`}>
               <Text testID={`chip-${figure.key}`} className={`text-[11px] font-bold leading-[14px] ${late ? 'text-error' : 'text-primary'}`}>{figure.hint}</Text>
             </View>
           </Pressable>

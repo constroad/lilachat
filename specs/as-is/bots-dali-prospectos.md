@@ -137,7 +137,8 @@ remitentes posibles, así que cada mensaje trae el suyo.
     consultas; Atender ahora; En seguimiento) más «Cerrados» (resultados de este mes, el último primero).
     `boardActionOf`: «Tomar» si nadie lo tiene, «Resultado» si alguien lo tiene, nada si está cerrado.
     `undoPatchOf` deshace con cambios que ya existían: tomar → `assignee` de antes (o `null`); resultado →
-    `result: null`. «Devolver a Dali» NO se deshace: ya le avisó a agentes (`prospect.handback`).
+    `result: null` y, como el servidor borra la próxima acción al cerrar, la vuelve a agendar (`next_action` de antes;
+    si ya pasó, sin aviso). «Devolver a Dali» NO se deshace: ya le avisó a agentes (`prospect.handback`).
   - `daliQuickReplies.ts` (`quickRepliesOf`, `quickRepliesOnce`): un chip ⚡ por FAQ con respuesta de «Lo que Dali sabe» (hasta 6, la
     pregunta corta y sin «¿?»). Tocarlo escribe la respuesta en el campo, donde está el cursor, y nunca envía: la web
     usa `insertIntoComposer` (el canal de «Saludar» del cumpleaños) y el APK el mismo canal nuevo
@@ -153,8 +154,9 @@ remitentes posibles, así que cada mensaje trae el suyo.
     reemplaza la lista (columnas de 272 px que se deslizan) y sigue la búsqueda; en la computadora ocupa el lugar de la
     conversación y al abrir una tarjeta vuelve a Lista con su chat. `UndoToastView`: aviso oscuro con «Deshacer», 5 s.
   - APK (`app/src/spaces/dali/ProspectBoard.tsx`): las cifras en tres tarjetas con su chip, «Lista · Tablero»
-    (recordado mientras la app vive), el tablero como pie de la misma `FlatList` (columnas de 272 dp que se deslizan
-    de a una), «Resultado» abre la `ResultSheet` de siempre y `UndoSnackbar` sobre la barra de abajo.
+    (recordado en el teléfono, `createPrefStore`), el tablero como pie de la misma `FlatList` (columnas de 272 dp que se deslizan
+    de a una), «Resultado» abre la `ResultSheet` de siempre y `UndoSnackbar` sobre la barra de abajo. E2E del tablero:
+    `app/.maestro/dali-tablero.yaml`.
 - Dali: `daliKnowledge.ts` (`knowledgeViewOf` quita precios a quien no es admin, `questionsOf`),
   `daliTeach.ts` (Enseñarle a Dali, hasta 1000 letras).
 

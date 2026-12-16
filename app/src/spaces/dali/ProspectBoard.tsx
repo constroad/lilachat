@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BellRing, Bot, CalendarClock, CircleCheck, Flag, Hand } from 'lucide-react-native';
 import { BOARD_ACTION_LABEL, UNDO_TOAST_MS, boardActionOf, boardOf, prospectNameOf, rowLinesOf, rowScoreOf, rowStatusOf, undoPatchOf, undoToastTextOf, type BoardColumnKey, type ChangeOutcome, type ProspectView, type UndoableKind } from '@lilachat/shared';
+import { createPrefStore } from '../../ui/prefStore';
 import { useColores } from '../../ui/tema';
 import { Pill, notify } from './daliParts';
 import { ProspectAvatar } from './ProspectRow';
@@ -152,7 +153,7 @@ export function UndoSnackbar(props: { toast: UndoToast | null; onClose: () => vo
   }, [toast, onClose]);
   if (!toast) return null;
   return (
-    <View pointerEvents="box-none" className="absolute bottom-24 left-0 right-0 items-center px-4">
+    <View pointerEvents="box-none" className="absolute bottom-4 left-0 right-0 items-center px-4">
       <View testID="aviso-deshacer" accessibilityLiveRegion="polite" className="max-w-full flex-row items-center gap-3 rounded-2xl bg-on-surface py-2 pl-4 pr-2">
         <Text numberOfLines={1} className="min-w-0 shrink text-[13px] font-bold text-surface">{toast.text}</Text>
         {toast.undo ? (
@@ -174,13 +175,8 @@ export function UndoSnackbar(props: { toast: UndoToast | null; onClose: () => vo
   );
 }
 
-/** Lista or Tablero for this run of the app (a seller who works on the board finds it again in each space). */
-let lastLayout: 'list' | 'board' = 'list';
+/** Lista or Tablero, remembered on the phone as the web remembers it in the browser. */
+const layoutPref = createPrefStore<'list' | 'board'>('lilachat.dali.vista', (stored) => (stored === 'board' ? 'board' : 'list'), 'list');
 export function useInboxLayout(): ['list' | 'board', (layout: 'list' | 'board') => void] {
-  const [layout, setLayout] = useState(lastLayout);
-  const choose = useCallback((next: 'list' | 'board') => {
-    lastLayout = next;
-    setLayout(next);
-  }, []);
-  return [layout, choose];
+  return [layoutPref.use(), layoutPref.set];
 }

@@ -37,3 +37,6 @@ export function filasDeLaConversacion(mensajes: MensajeEnPantalla[]): FilaDeLaCo
 
 export const estaCercaDelFinal = (medidas: { scrollTop: number; clientHeight: number; scrollHeight: number }): boolean =>
   medidas.scrollHeight - (medidas.scrollTop + medidas.clientHeight) < MARGEN_DEL_FINAL_PX;
+
+/** What is left below the screen. */
+export const gapToEnd = (list: { scrollTop: number; clientHeight: number; scrollHeight: number }): number => list.scrollHeight - (list.scrollTop + list.clientHeight);

@@ -28,6 +28,12 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Historial local cifrado con SQLCipher (`mensajesGuardados.ts`, plan 1 F5b, 02/11).
 - El video de un mensaje se guarda en el teléfono al verlo (`uploadedVideoSource.ts › useCaching`, 12/12); detalle en `chat-medios-y-archivos.md`.
 - Divisor de no leídos y botón «bajar» con contador: `divisorNoLeidos.ts`, `useDivisorNoLeidos.tsx`, `finalDeLaConversacion.ts`.
+  La flecha sale solo si queda algo debajo de la pantalla (`awayFromEnd`, 16/12), que no es lo mismo que «no seguir el
+  final»: al abrir en un divisor que cabe en la última pantalla, la lista queda soltada y a la vez al final, y la flecha
+  se quedaba tapando la hora del último mensaje. Se mira con cada scroll, con cada cambio de alto y al mostrarse la lista
+  (nunca antes, mientras se ubica); tocarla la quita al instante. En la web la misma regla (`listFollow.ts › awayFromEnd`)
+  corre también al ir a un mensaje fijado de la última pantalla, al cambiar el alto del contenido y el de la lista; con 16 px o
+  menos por debajo (el margen de la lista) el último mensaje ya se ve entero y no hay flecha.
 - Saltar a un mensaje (búsqueda, aviso, cita): `useIrAMensaje.ts`, `anchorAfterJump.ts`, `scrollSafely.ts`.
 - Mensaje largo colapsado con «Leer más»: motor `shared/src/mensajeLargo.ts` (700 caracteres o 15 líneas).
 - Burbujas en TODOS los chats desde el 25/11 (José, capturas de WhatsApp y Telegram): los canales y grupos de un espacio también. Las filas planas estilo Slack solo con «grupos como lista» (`drawsAsList`): `FlatMessageRow.tsx`, `ui/groupsAsList.ts`, `settings/GroupsAsListSetting.tsx`, motor `shared/src/flatLayout.ts`. En un espacio «Responder» sigue abriendo el hilo (`usesFlatLayout` decide el comportamiento, `drawsAsList` el dibujo). Las filas planas también llevan burbuja (José 25/11: «para toda la chat en general»): ajena `bg-burbuja-ajena`, la mía `bg-primary/15`; una tarjeta o un sticker van sin burbuja. Un sticker con sonido lleva su parlante en la burbuja, el hilo (`HiloScreen.tsx`) y la fila plana: silenciado hasta tocarlo, uno a la vez (`media.audioUrl` en `socketClient.ts`; ver `chat-stickers-emojis-guinos.md`). «Convertir en sticker animado» sobre un GIF (barra de reacciones, menú del GIF y visor) abre el editor de sticker con sonido con ese GIF.

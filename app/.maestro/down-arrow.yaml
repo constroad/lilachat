@@ -1,0 +1,86 @@
+# José 16/12: the «bajar» arrow stayed over the last message's time with the chat already at the end. It came on the
+# FIRST opening of a chat with unread messages that fit on the last screen, so each run starts from a fresh harness:
+#
+#   E2E_API_PORT=4033 E2E_HOOK_PORT=4043 E2E_OUT_DIR=<tmp>/e2e npx tsx scripts/e2e-dali.ts
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/down-arrow.yaml
+#
+# Chats of `scripts/e2eLinks.ts`: «Aracely…» has one unread, «IA links» none of it read, «Wilson» all read.
+appId: com.lilachat.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "btn-entrar-telefono"
+    timeout: 180000
+- tapOn:
+    id: "btn-entrar-telefono"
+- tapOn:
+    id: "input-telefono"
+- inputText: "900000099"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Verificar Número"
+    timeout: 30000
+- inputText: "424242"
+- extendedWaitUntil:
+    visible:
+      id: "btn-sin-espacio"
+    timeout: 30000
+- tapOn:
+    id: "btn-sin-espacio"
+- runFlow:
+    when:
+      visible: "Entendido"
+    commands:
+      - tapOn: "Entendido"
+
+# 1. One unread at the very end: the divider fits on the last screen, nothing is left below.
+- tapOn: "Aracely.*"
+- extendedWaitUntil:
+    visible:
+      id: "divisor-no-leidos"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: arrow-1-one-unread
+- assertNotVisible:
+    id: "btn-bajar"
+- back
+
+# 2. A chat where nothing was read yet, and one all read: both open at the end.
+- tapOn: "IA links"
+- extendedWaitUntil:
+    visible:
+      id: "tarjeta-enlace-24"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: arrow-2-notes
+- assertNotVisible:
+    id: "btn-bajar"
+- back
+- tapOn: "Wilson"
+- extendedWaitUntil:
+    visible:
+      id: "tarjeta-enlace-17"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: arrow-3-all-read
+- assertNotVisible:
+    id: "btn-bajar"
+
+# 3. It still comes when reading further up, and pressing it goes down and takes it away.
+- swipe:
+    start: 50%, 35%
+    end: 50%, 75%
+- swipe:
+    start: 50%, 35%
+    end: 50%, 75%
+- assertVisible:
+    id: "btn-bajar"
+- takeScreenshot: arrow-4-up
+- tapOn:
+    id: "btn-bajar"
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "btn-bajar"
+- takeScreenshot: arrow-5-down

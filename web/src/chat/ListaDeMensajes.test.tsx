@@ -16,9 +16,9 @@ const conversation: ContextoDeLaConversacion = { yo: 'yo', jwt: '', chat, detall
 const messages = (count: number): MensajeEnPantalla[] =>
   Array.from({ length: count }, (_, index) => ({ chatId: 'c1', seq: index + 1, senderId: 'ana', clientKey: `k${index + 1}`, kind: 'text', body: `Mensaje ${index + 1}`, at: '2026-12-10T09:00:00.000Z' }) as MensajeEnPantalla);
 
-const listOf = (count: number) => (
+const listOf = (count: number, jump?: { seq: number; vez: number }) => (
   <ConversacionContext.Provider value={conversation}>
-    <ListaDeMensajes mensajes={messages(count)} yo="yo" chat={chat} hayAnteriores={false} escribiendo={false} onCargarAnteriores={vi.fn()} onReintentar={vi.fn()} onDescartar={vi.fn()} onLeido={vi.fn()} />
+    <ListaDeMensajes mensajes={messages(count)} yo="yo" chat={chat} hayAnteriores={false} escribiendo={false} onCargarAnteriores={vi.fn()} onReintentar={vi.fn()} onDescartar={vi.fn()} onLeido={vi.fn()} salto={jump} />
   </ConversacionContext.Provider>
 );
 const scrollTo = (list: HTMLElement, top: number) => {
@@ -63,5 +63,51 @@ describe('the conversation and its end', () => {
     contentPx = 2100;
     rerender(listOf(21));
     expect(list.scrollTop).toBe(2100);
+  });
+
+  // José 16/12: the «bajar» arrow covered the last message's time with the list already at the end.
+  it('going to a message that is already on the last screen does not leave the arrow there', () => {
+    const { rerender } = render(listOf(20));
+    const list = screen.getByTestId('lista-mensajes');
+    scrollTo(list, contentPx - VIEW_PX);
+    rerender(listOf(20, { seq: 20, vez: 1 }));
+    expect(screen.queryByTestId('btn-bajar')).toBeNull();
+    contentPx = 2100;
+    rerender(listOf(21, { seq: 20, vez: 1 }));
+    expect(list.scrollTop).toBe(2100);
+  });
+
+  it('what is below goes away without a scroll: the arrow goes with it', () => {
+    const { rerender } = render(listOf(21));
+    const list = screen.getByTestId('lista-mensajes');
+    scrollTo(list, contentPx - VIEW_PX);
+    fireEvent.wheel(list, { deltaY: -40 });
+    scrollTo(list, contentPx - VIEW_PX - 40);
+    expect(screen.getByTestId('btn-bajar')).toBeTruthy();
+    contentPx = 1960;
+    rerender(listOf(20));
+    expect(screen.queryByTestId('btn-bajar')).toBeNull();
+  });
+
+  it('pressing the arrow takes it away at once, also when there is nothing left to scroll', () => {
+    render(listOf(20));
+    const list = screen.getByTestId('lista-mensajes');
+    scrollTo(list, 200);
+    fireEvent.wheel(list, { deltaY: -40 });
+    scrollTo(list, 160);
+    fireEvent.click(screen.getByTestId('btn-bajar'));
+    expect(screen.queryByTestId('btn-bajar')).toBeNull();
+  });
+
+  it('a message that arrives just out of sight brings the arrow with its count', () => {
+    const { rerender } = render(listOf(20));
+    const list = screen.getByTestId('lista-mensajes');
+    scrollTo(list, contentPx - VIEW_PX);
+    fireEvent.wheel(list, { deltaY: -10 });
+    scrollTo(list, contentPx - VIEW_PX - 10);
+    expect(screen.queryByTestId('btn-bajar')).toBeNull();
+    contentPx = 2060;
+    rerender(listOf(21));
+    expect(screen.getByTestId('nuevos-abajo').textContent).toBe('1');
   });
 });

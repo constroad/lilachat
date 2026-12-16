@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { END_GAP_PX, followsTheEnd, INTENT_WINDOW_MS, keyDirection, ScrollIntent, wheelDirection } from './listFollow';
+import { awayFromEnd, END_GAP_PX, followsTheEnd, INTENT_WINDOW_MS, keyDirection, ScrollIntent, wheelDirection } from './listFollow';
 
 describe('followsTheEnd', () => {
   it('going up a little from the end lets go at once (José 10/12: the list jumped back down)', () => {
@@ -31,6 +31,23 @@ describe('followsTheEnd', () => {
   it('coming down far from the end changes nothing', () => {
     expect(followsTheEnd({ gap: 900, following: false, intent: 'down' })).toBe(false);
     expect(followsTheEnd({ gap: 900, following: true, intent: 'down' })).toBe(true);
+  });
+});
+
+describe('awayFromEnd', () => {
+  it('let go but at the end: nothing to go down to (José 16/12)', () => {
+    expect(awayFromEnd({ gap: END_GAP_PX, following: false, inWindow: false })).toBe(false);
+    // The last message whole on screen, only the list's own padding is left (E2E, after the pinned strip).
+    expect(awayFromEnd({ gap: 9.5, following: false, inWindow: false })).toBe(false);
+    expect(awayFromEnd({ gap: 300, following: false, inWindow: false })).toBe(true);
+  });
+
+  it('following the end, a photo that grows does not bring the arrow', () => {
+    expect(awayFromEnd({ gap: 400, following: true, inWindow: false })).toBe(false);
+  });
+
+  it('in a window around an old message the conversation always goes on below', () => {
+    expect(awayFromEnd({ gap: 0, following: false, inWindow: true })).toBe(true);
   });
 });
 

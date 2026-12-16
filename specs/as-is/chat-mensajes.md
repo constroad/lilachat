@@ -353,6 +353,7 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 - **16/12:** «Ver PDF» en la tarjeta de una app abre el visor en el toque, sin pasar por el panel «Solo tú ves esto»:
   `BotCardView` pasa a `runLine` las palabras del botón. La regla y los casos están en `bots-api-y-tarjetas.md`.
 - **16/12 (barras unificadas, José: «arreglar lo mismo en diferentes escenarios no debería ser así»):** había cuatro campos con sus botones en el APK y tres en la web. Ahora hay uno por plataforma (`writingBar/`). `useThreadField.ts` se borró. De paso: con «Atrás» el teclado se oculta y el campo conserva el foco, así que escribir en él desde la app ya no reabre el teclado; en la web, un texto puesto por la app deja el cursor al final, Enter en medio de una palabra del IME no envía y Escape sobre las sugerencias solo las cierra a ellas.
+- **16/12:** al grabar una nota de voz el campo sale de la pantalla y vuelve con lo que hay escrito en ese momento (`mountToReturn`). Antes volvía con el último texto que había puesto la app, ya enviado, y podía abrir el teclado.
 
 ## 5. Diseños de Stitch relacionados
 

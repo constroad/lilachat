@@ -16,7 +16,7 @@ import { signSession } from '../sessions.js';
 import { BotAppModel, BotCommandRunModel, BotDeliveryModel, BotInstallationModel, OAuthCodeModel } from './botModels.js';
 import { ClientChannelModel } from './botClients.js';
 import { configureCommands } from './botCommands.js';
-import { configureFormFiles, FormFileModel } from './botForms.js';
+import { configureFormFiles, configureForms, FormFileModel } from './botForms.js';
 import { forgetBots } from './botRegistry.js';
 import { sha256 } from './botSecrets.js';
 import { openEveryItem } from './testItems.js';
@@ -323,6 +323,70 @@ describe('an app answers a command with a form', () => {
     await Promise.all([submit(commandId, values), submit(commandId, values)]);
     const sent = received.filter((event) => event.type === 'form.submitted');
     expect(sent.map((event) => event.data.command_id)).toEqual([commandId, commandId]);
+  });
+
+  describe('a form sent again is not shown as an error (Portal and agentes, 16/12)', () => {
+    const open = async () => {
+      const commandId = await openForm();
+      const { fileId } = (await uploadPhoto(commandId).expect(201)).body;
+      return { commandId, values: { accion: 'ingreso', ubicacion: here, foto: fileId } };
+    };
+    it('the reply got lost and the person retries: the same answer again, and the app is not called twice', async () => {
+      const { commandId, values } = await open();
+      answer = json({ text: 'Ingreso marcado · 07:12' });
+      const first = await submit(commandId, values).expect(200);
+      const again = await submit(commandId, values).expect(200);
+      expect(again.body).toEqual(first.body);
+      expect(received.filter((event) => event.type === 'form.submitted')).toHaveLength(1);
+    });
+
+    it('the retry of one that was posted or had nothing to report closes the form too', async () => {
+      const { commandId, values } = await open();
+      answer = json({ nothing_to_report: true, text: 'x' });
+      await submit(commandId, values).expect(200);
+      expect((await submit(commandId, values).expect(200)).body).toMatchObject({ commandId, outcome: 'posted' });
+    });
+
+    const saving = { errors: { _: 'Ese envío se está guardando: espera un momento.' }, code: 'submit_in_progress', retry_after_s: 2 };
+    const sentEvents = () => received.filter((event) => event.type === 'form.submitted');
+
+    it('still being saved: the server sends the very same event again after the wait, and the person gets the first result', async () => {
+      configureForms({ pause: async () => undefined });
+      const { commandId, values } = await open();
+      let calls = 0;
+      answer = (event, res) => json(event.type === 'form.submitted' && ++calls < 3 ? saving : { text: 'Ingreso marcado · 07:12' })(event, res);
+      const sent = await submit(commandId, values).expect(200);
+      expect(sent.body).toMatchObject({ commandId, outcome: 'ephemeral', response: { text: 'Ingreso marcado · 07:12' } });
+      expect(sentEvents()).toHaveLength(3);
+      expect(sentEvents()[2]!.data).toEqual(sentEvents()[0]!.data);
+    });
+
+    it('the wait is what the app asks for, between one and five seconds, and it gives up without saying it failed', async () => {
+      const waits: number[] = [];
+      configureForms({ pause: async (ms) => void waits.push(ms) });
+      const { commandId, values } = await open();
+      answer = json({ ...saving, retry_after_s: 60 });
+      const sent = await submit(commandId, values).expect(200);
+      expect(sent.body).toMatchObject({ commandId, outcome: 'pending' });
+      expect(sent.body.errors).toBeUndefined();
+      expect(waits).toEqual([5000, 5000, 5000]);
+      expect(sentEvents()).toHaveLength(4);
+    });
+
+    it('a photo keeps its signed address when the form is sent again: agentes saves once per command and values', async () => {
+      const { commandId, values } = await open();
+      answer = json({ errors: { _: 'Se cortó.' } });
+      await submit(commandId, values).expect(422);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await submit(commandId, values).expect(422);
+      expect(sentEvents()[1]!.data.values).toEqual(sentEvents()[0]!.data.values);
+    });
+
+    it('a code nobody knows stays an error', async () => {
+      const { commandId, values } = await open();
+      answer = json({ errors: { _: 'Algo no cuadra.' }, code: 'otro' });
+      expect((await submit(commandId, values).expect(422)).body).toEqual({ errors: { _: 'Algo no cuadra.' } });
+    });
   });
 
   it('only who asked, with a photo of this form, while it lasts', async () => {

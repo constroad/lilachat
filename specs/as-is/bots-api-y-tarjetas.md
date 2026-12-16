@@ -98,6 +98,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - Síncronos (se espera la respuesta): `command.invoked`, `shortcut.invoked`, `form.submitted`,
   `form.preview.requested`, `link.status`, `link.revoke`, `dali.knowledge.requested`, `dali.faq.add`,
   `visit.draft.requested` y los `client.*.requested` del canal del cliente.
+- Códigos junto a `errors` en la respuesta a `form.submitted`: `rate_limited` sale como 429; `submit_in_progress` con `retry_after_s` (agentes 5a7bfdd, 16/12) no es un error: el server reenvía el mismo evento. Cualquier otro código se ignora y los `errors` se muestran.
 - `llm.task.requested` (18/11): una tarea del modelo que Lilachat le pide a agentes (`agentesModel.ts`, 10 s).
   Desde el 27/11 (José, vía Agentes; agentes 22ef01d) la firma una instalación viva de CUALQUIER app alojada en
   agentes (`agentesApps`: el host del webhook de la app de desarrollador Lila, `developerAppClientIds()`) en un

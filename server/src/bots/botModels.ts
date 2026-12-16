@@ -56,6 +56,10 @@ export type BotCommandRun = {
   answer?: { text?: string; card?: unknown; shareable?: false };
   /** The form the app asked for (R160): what was sent is checked against THIS, never against what the phone says. */
   form?: AppForm;
+  /** The form was sent and answered: a retry of it gets that answer again instead of «no pidió un formulario» (16/12). */
+  formAnswered?: true;
+  /** When the form's photos got their signed address: a resend keeps the same one (16/12). */
+  photosSignedAt?: Date;
   /** What the asker's Lilachat draws (`forms`, 28/10): 2 with lists; absent = 1. */
   formsLevel?: number;
   /** What opened it, so `x-refresh` sends the same event again (30/10); absent = a shortcut. */
@@ -225,6 +229,8 @@ const commandRunSchema = new Schema<BotCommandRun>(
     responses: { type: Number, default: 0 },
     answer: { type: Schema.Types.Mixed },
     form: { type: Schema.Types.Mixed },
+    formAnswered: { type: Boolean },
+    photosSignedAt: { type: Date },
     formsLevel: { type: Number },
     trigger: { type: String },
     text: { type: String },

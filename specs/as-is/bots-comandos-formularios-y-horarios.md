@@ -51,6 +51,7 @@ Contrato: `specs/BOTS-API.spec.md` §c-bis a §c-vicies, §c-octodecies (formula
 - Fotos: `POST .../commands/:commandId/files`. Envío: `POST .../commands/:commandId/form`.
 - Lugar: `GET .../commands/:commandId/place`. Refresco: `.../refresh`. Resumen: `.../preview`.
 - `form.submitted` trae `values` y, con fotos, `photos: [{ field, url, taken_at, lat?, lng? }]` (13/11).
+- El mismo formulario enviado dos veces (16/12) se guarda una sola vez y no se muestra como error: lleva siempre el mismo `command_id` y los mismos `values`, en la app y la web. Los enlaces firmados de sus fotos también se repiten (`photosSignedAt`), porque agentes guarda una vez por comando y valores. Si la app ya respondió, el server devuelve esa respuesta sin llamarla otra vez (`formAnswered`). Si contesta `code: 'submit_in_progress'`, el server reenvía el mismo evento hasta 3 veces, tras `retry_after_s` (entre 1 y 5 s); si aun así no termina, queda en «Enviando…» y a los 30 s dice que revise antes de volver a enviar. Los `errors` sin código se muestran en rojo. No cubre dos casos: cerrar el formulario y abrirlo de nuevo (otro `command_id`), y una firma con selfie, que toma foto y ubicación nuevas en cada intento.
 - La app responde como a un comando, con `errors` por campo o con `nothing_to_report: true`.
 - Firma (foto + ubicación): la ubicación debe tener menos de 2 min. La foto llega estampada
   (`photoStamp.ts`, `spaceStampLogo.ts`).

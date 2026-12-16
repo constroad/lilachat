@@ -293,6 +293,8 @@ describe('answers that open a form or must not be shared (R160)', () => {
     // Too many calls (agentes 06/11): the code and the seconds to wait ride with the errors; any other code does not.
     expect(validateFormReply({ errors: { _: 'Demasiadas llamadas' }, code: 'rate_limited', retry_after_s: 12.4 })).toEqual({ ok: true, errors: { _: 'Demasiadas llamadas' }, code: 'rate_limited', retryAfterS: 13 });
     expect(validateFormReply({ errors: { _: 'Demasiadas llamadas' }, code: 'rate_limited', retry_after_s: 'pronto' })).toEqual({ ok: true, errors: { _: 'Demasiadas llamadas' }, code: 'rate_limited' });
+    expect(validateFormReply({ errors: { _: 'Se está guardando.' }, code: 'submit_in_progress', retry_after_s: 2 })).toEqual({ ok: true, errors: { _: 'Se está guardando.' }, code: 'submit_in_progress', retryAfterS: 2 });
+    expect(validateFormReply({ errors: { _: 'x' }, code: 'otro' })).toEqual({ ok: true, errors: { _: 'x' } });
     expect(validateFormReply({ errors: { peso: 'Falta' }, code: 'other', retry_after_s: 3 })).toEqual({ ok: true, errors: { peso: 'Falta' } });
     expect(validateFormReply({}).ok).toBe(false);
   });

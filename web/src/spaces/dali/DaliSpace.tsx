@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, MessagesSquare } from 'lucide-react';
 import { daliChatSections, daliTabUnread, unreadFirst, type ClientWorkspace, type DaliTabUnread, type ProspectView } from '@lilachat/shared';
@@ -14,6 +14,7 @@ import { DaliPanel } from './DaliPanel';
 import { DaliReview } from './DaliReview';
 import { SheetInColumn, ShowSheetColumn } from './daliParts';
 import { FollowUpsSheet } from './FollowUpsSheet';
+import { ProspectBoard, UndoToastView, useInboxLayout, type UndoToast } from './ProspectBoard';
 import { ProspectSheet, type SheetProps } from './ProspectSheet';
 import { readStored, ResizableAside } from './ResizableAside';
 import { useProspects } from './useProspects';
@@ -188,6 +189,19 @@ function DaliTabs({ value, unread, onChange, phone }: { value: DaliTab; unread: 
 
 function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSummary[]; whatsappGroups: ChatSummary[]; prospects: ReturnType<typeof useProspects>; me: string; now: Date; service?: string; onService: (key: string | undefined) => void; selectedProspect: ProspectView | null; sheetProps: Omit<SheetProps, 'prospect'>; onFollowUps: () => void }) {
   const [sheetFolded, setSheetFolded] = useState(() => readStored(SHEET_KEY, { width: SHEET_WIDTH.initial, folded: false }, SHEET_WIDTH.min, SHEET_WIDTH.max).folded);
+  const [layout, setLayout] = useInboxLayout();
+  const [toast, setToast] = useState<UndoToast | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
+  const unreadById = useMemo(() => new Map((props.chats ?? []).map((chat) => [chat.id, chat.unread])), [props.chats]);
+  const unreadOf = useCallback((chatId: string) => unreadById.get(chatId) ?? 0, [unreadById]);
+  // IA link 346: on a computer opening a card goes back to the list, where its conversation opens beside it.
+  const openFromBoard = (prospect: ProspectView) => {
+    if (!props.phone) setLayout('list');
+    props.onOpenChat(prospect.chatId);
+  };
+  const board = (shown: readonly ProspectView[], wide?: boolean) => (
+    <ProspectBoard jwt={props.jwt} spaceId={props.space.id} prospects={shown} me={props.me} service={props.service} unreadOf={unreadOf} now={props.now} wide={wide} onOpen={openFromBoard} onChanged={props.prospects.replace} onStale={props.prospects.reload} onToast={setToast} />
+  );
   const aside =
     props.tab === 'chats' ? (
       <DaliChats directs={props.directChats} whatsappGroups={props.whatsappGroups} yo={props.yo} selectedChatId={props.selectedChatId} onOpenChat={(chat) => props.onOpenChat(chat.id)} onChatAction={props.onChatAction} />
@@ -207,9 +221,13 @@ function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSumm
         onOpenChat={(chat) => props.onOpenChat(chat.id)}
         onChatAction={props.onChatAction}
         onFollowUps={props.onFollowUps}
+        layout={layout}
+        onLayout={setLayout}
+        board={props.phone ? (shown) => board(shown) : undefined}
       />
     );
-  if (props.phone) return <div className="min-h-0 flex-1 overflow-y-auto">{aside}</div>;
+  const undoToast = <UndoToastView toast={toast} onClose={closeToast} />;
+  if (props.phone) return <div className="min-h-0 flex-1 overflow-y-auto">{aside}{undoToast}</div>;
   const sheetInColumn = props.tab === 'inbox' && props.width >= SHEET_COLUMN_MIN_WIDTH && props.selectedProspect !== null;
   // dp-01a with the ficha in view; folded, the header takes its parts (dp-01b) and «Ficha» unfolds it.
   const unfoldSheet = sheetInColumn && sheetFolded ? () => setSheetFolded(false) : null;
@@ -218,7 +236,11 @@ function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSumm
       <ResizableAside storageKey={`dali-lista-${props.tab}`} side="left" defaultWidth={380} minWidth={280} maxWidth={560} label="Mostrar la lista" testId="columna-lista" className="bg-list">{aside}</ResizableAside>
       <div className="flex min-w-0 flex-1">
         <ShowSheetColumn.Provider value={unfoldSheet}>
-          <SheetInColumn.Provider value={sheetInColumn && !sheetFolded}>{props.conversation ?? <PickOne />}</SheetInColumn.Provider>
+          {props.tab === 'inbox' && layout === 'board' ? (
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pt-3">{board(props.prospects.list?.prospects ?? [], true)}</div>
+          ) : (
+            <SheetInColumn.Provider value={sheetInColumn && !sheetFolded}>{props.conversation ?? <PickOne />}</SheetInColumn.Provider>
+          )}
         </ShowSheetColumn.Provider>
       </div>
       {sheetInColumn && props.selectedProspect ? (
@@ -226,6 +248,7 @@ function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSumm
           <ProspectSheet {...props.sheetProps} prospect={props.selectedProspect} resultInHeader />
         </ResizableAside>
       ) : null}
+      {undoToast}
     </>
   );
 }

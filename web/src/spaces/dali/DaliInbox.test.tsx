@@ -15,8 +15,8 @@ const BOARD = [
   prospectOf({ id: 'p-asked', chatId: 'c-asked', score: 22, intent: 'information', stage: 'missing_info' }),
 ];
 
-function renderInbox(overrides: { list?: ProspectList | null; chats?: ChatSummary[]; phone?: boolean; failed?: boolean } = {}) {
-  const handlers = { onService: vi.fn(), onOpenProspect: vi.fn(), onRetry: vi.fn(), onFollowUps: vi.fn() };
+function renderInbox(overrides: { list?: ProspectList | null; chats?: ChatSummary[]; phone?: boolean; failed?: boolean; layout?: 'list' | 'board' } = {}) {
+  const handlers = { onService: vi.fn(), onOpenProspect: vi.fn(), onRetry: vi.fn(), onFollowUps: vi.fn(), onLayout: vi.fn() };
   render(
     <DaliInbox
       list={overrides.list === undefined ? listOf(BOARD) : overrides.list}
@@ -28,6 +28,8 @@ function renderInbox(overrides: { list?: ProspectList | null; chats?: ChatSummar
       phone={overrides.phone}
       onOpenChat={vi.fn()}
       onChatAction={vi.fn()}
+      layout={overrides.layout ?? 'list'}
+      board={(shown) => <p data-testid="tablero-falso">{shown.length}</p>}
       {...handlers}
     />,
   );
@@ -77,11 +79,29 @@ describe('DaliInbox (dl-01 v3)', () => {
     // Act
     fireEvent.click(screen.getByTestId('cifra-today'));
     // Assert
-    expect(screen.getByTestId('cifra-late').textContent).toBe('0Atrasados');
-    expect(screen.getByTestId('cifra-today').textContent).toBe('1Para hoy');
-    expect(screen.getByTestId('cifra-fresh').textContent).toBe('4Nuevos');
+    expect(screen.getByTestId('cifra-late').textContent).toBe('Atrasados0seguimientos pasados de hora');
+    expect(screen.getByTestId('cifra-today').textContent).toBe('Para hoy1seguimientos que faltan hoy');
+    expect(screen.getByTestId('cifra-fresh').textContent).toBe('Nuevos4llegaron este mes');
     expect(screen.getByTestId('cifra-fresh').tagName).toBe('DIV');
     expect(onFollowUps).toHaveBeenCalledTimes(1);
+  });
+
+  it('each figure carries the chip that says what it counts (IA link 346)', () => {
+    renderInbox();
+    expect(screen.getByTestId('chip-late').textContent).toBe('seguimientos pasados de hora');
+    expect(screen.getByTestId('chip-fresh').textContent).toBe('llegaron este mes');
+  });
+
+  it('Tablero takes the list\'s place, with what the search leaves, and hides the views', () => {
+    // Arrange
+    const { onLayout } = renderInbox({ layout: 'board' });
+    // Act
+    fireEvent.change(screen.getByTestId('buscar-prospecto'), { target: { value: 'elena' } });
+    fireEvent.click(screen.getByTestId('vista-dali-list'));
+    // Assert
+    expect(screen.getByTestId('tablero-falso').textContent).toBe('1');
+    expect(screen.queryByTestId('vista-bandeja-mine')).toBeNull();
+    expect(onLayout).toHaveBeenCalledWith('list');
   });
 
   it('finds a prospect by name or number, and says when nobody matches', () => {

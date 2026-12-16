@@ -130,6 +130,19 @@ remitentes posibles, así que cada mensaje trae el suyo.
     es lo pedido y no se repite).
   - `inboxRowsOf` marca `card: 'only' | 'first' | 'middle' | 'last'` en las filas de cada sección: el APK dibuja la
     sección como UNA tarjeta dentro de la lista virtualizada.
+- **IA link 346 (rama `claude/dali-346`, prototipo `out_o9/v6`, pendiente de la aprobación de José)**:
+  - Cada cifra trae `hint`, el chip que dice qué cuenta («seguimientos pasados de hora», «seguimientos que faltan
+    hoy», «llegaron este mes»).
+  - `prospectBoardView.ts`: `boardOf` arma el tablero con las MISMAS secciones de `inboxOf` (Dali conversando, con las
+    consultas; Atender ahora; En seguimiento) más «Cerrados» (resultados de este mes, el último primero).
+    `boardActionOf`: «Tomar» si nadie lo tiene, «Resultado» si alguien lo tiene, nada si está cerrado.
+    `undoPatchOf` deshace con cambios que ya existían: tomar → `assignee` de antes (o `null`); resultado →
+    `result: null`. «Devolver a Dali» NO se deshace: ya le avisó a agentes (`prospect.handback`).
+  - `daliQuickReplies.ts` (`quickRepliesOf`, `fillDraft`): un chip por FAQ de «Lo que Dali sabe»; tocarlo llena el
+    borrador y nunca envía. `unreadDivider.ts` (`unreadDividerOf`): dónde va «N mensajes sin leer» al abrir un chat.
+  - Web: «Lista · Tablero» bajo las cifras (`useInboxLayout`, recordado en el navegador). En el teléfono el tablero
+    reemplaza la lista (columnas de 272 px que se deslizan) y sigue la búsqueda; en la computadora ocupa el lugar de la
+    conversación y al abrir una tarjeta vuelve a Lista con su chat. `UndoToastView`: aviso oscuro con «Deshacer», 5 s.
 - Dali: `daliKnowledge.ts` (`knowledgeViewOf` quita precios a quien no es admin, `questionsOf`),
   `daliTeach.ts` (Enseñarle a Dali, hasta 1000 letras).
 

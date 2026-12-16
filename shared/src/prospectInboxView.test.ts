@@ -32,10 +32,10 @@ describe('inboxFiguresOf (the three figures over the list)', () => {
     // Act
     const figures = inboxFiguresOf(board, ME, now);
     // Assert
-    expect(figures.map(({ key, label, value }) => ({ key, label, value }))).toEqual([
-      { key: 'late', label: 'Atrasados', value: 1 },
-      { key: 'today', label: 'Para hoy', value: 2 },
-      { key: 'fresh', label: 'Nuevos', value: 3 },
+    expect(figures.map(({ key, label, value, hint }) => ({ key, label, value, hint }))).toEqual([
+      { key: 'late', label: 'Atrasados', value: 1, hint: 'seguimientos pasados de hora' },
+      { key: 'today', label: 'Para hoy', value: 2, hint: 'seguimientos que faltan hoy' },
+      { key: 'fresh', label: 'Nuevos', value: 3, hint: 'llegaron este mes' },
     ]);
   });
 

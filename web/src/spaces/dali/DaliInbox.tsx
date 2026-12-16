@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { ChevronDown, FolderOpen, Search, X } from 'lucide-react';
+import { ChevronDown, FolderOpen, Kanban, Rows3, Search, X } from 'lucide-react';
 import { inboxFiguresOf, inboxOf, inboxUnreadByView, searchProspects, type InboxFigure, type InboxView, type ProspectView } from '@lilachat/shared';
 import type { ChatAction } from '../../chat/menuDelChat';
 import type { ChatSummary } from '../../chat/types';
@@ -23,7 +23,14 @@ type Props = {
   onOpenChat: (chat: ChatSummary) => void;
   onChatAction: (chat: ChatSummary, action: ChatAction) => void;
   onFollowUps: () => void;
+  /** Lista or Tablero (IA link 346): on a phone the board takes the list's place under the header. */
+  layout: InboxLayout;
+  onLayout: (layout: InboxLayout) => void;
+  /** The board for the prospects the search leaves (a phone only: a computer shows it beside the list). */
+  board?: (prospects: readonly ProspectView[]) => ReactNode;
 };
+
+export type InboxLayout = 'list' | 'board';
 
 /** One UI (prototype out_o9/v5, José 15/12): a section is a sentence-case label over a rounded card. */
 const CARD = 'overflow-hidden rounded-[26px] bg-surface';
@@ -49,22 +56,34 @@ export function DaliInbox(props: Props) {
   const unreadByView = useMemo(() => inboxUnreadByView(prospects, (chatId) => unreadOf.get(chatId) ?? 0, { me, service: props.service }), [prospects, unreadOf, me, props.service]);
   const row = (prospect: ProspectView) => <ProspectRow key={prospect.id} prospect={prospect} unread={unreadOf.get(prospect.chatId)} selected={prospect.chatId === props.selectedChatId} now={now} onOpen={() => props.onOpenProspect(prospect)} />;
 
+  const showBoard = props.layout === 'board' && props.board !== undefined;
   return (
     <div data-testid="bandeja-dali" className="space-y-3 px-3 py-3">
       <SearchBox value={query} onChange={setQuery} />
       {list ? <Figures figures={figures} onFollowUps={props.onFollowUps} /> : null}
       <Segmented
-        testId="vista-bandeja"
-        value={view}
-        onChange={setChosen}
+        testId="vista-dali"
+        value={props.layout}
+        onChange={props.onLayout}
         segments={[
-          { key: 'mine', label: 'Míos', count: inbox.counts.mine, unread: unreadByView.mine },
-          { key: 'unassigned', label: 'Sin asignar', count: inbox.counts.unassigned, unread: unreadByView.unassigned },
-          { key: 'all', label: 'Todos', count: inbox.counts.all, unread: unreadByView.all },
+          { key: 'list', label: 'Lista', icon: <Rows3 size={16} /> },
+          { key: 'board', label: 'Tablero', icon: <Kanban size={16} /> },
         ]}
       />
+      {showBoard ? null : (
+        <Segmented
+          testId="vista-bandeja"
+          value={view}
+          onChange={setChosen}
+          segments={[
+            { key: 'mine', label: 'Míos', count: inbox.counts.mine, unread: unreadByView.mine },
+            { key: 'unassigned', label: 'Sin asignar', count: inbox.counts.unassigned, unread: unreadByView.unassigned },
+            { key: 'all', label: 'Todos', count: inbox.counts.all, unread: unreadByView.all },
+          ]}
+        />
+      )}
       <ServiceFilter services={inbox.services} value={props.service} onChange={props.onService} />
-      <InboxBody {...props} searching={query.trim() !== ''} inbox={inbox} row={row} />
+      {showBoard ? <div className="-mx-3">{props.board?.(prospects)}</div> : <InboxBody {...props} searching={query.trim() !== ''} inbox={inbox} row={row} />}
     </div>
   );
 }
@@ -92,23 +111,29 @@ function SearchBox(props: { value: string; onChange: (next: string) => void }) {
   );
 }
 
-/** Prototype `.kpi`: one card, three figures; a figure with follow-ups behind it opens «Seguimientos de hoy». */
+/**
+ * The three figures (prototype v6, IA link 346): a tile each with its label, the number and a chip that says what it
+ * counts; a figure with follow-ups behind it opens «Seguimientos de hoy».
+ */
 function Figures(props: { figures: readonly InboxFigure[]; onFollowUps: () => void }) {
   return (
-    <div data-testid="seguimientos-de-hoy" className={`grid grid-cols-3 py-3.5 ${CARD}`}>
+    <div data-testid="seguimientos-de-hoy" className="grid grid-cols-3 gap-2">
       {props.figures.map((figure) => {
+        const late = figure.key === 'late' && figure.value > 0;
         const content = (
           <>
-            <b className={`block text-[20px] font-extrabold tabular-nums ${figure.key === 'late' && figure.value > 0 ? 'text-error' : 'text-on-surface'}`}>{figure.value}</b>
-            <span className="block text-[12px] text-on-surface-variant">{figure.label}</span>
+            <span className="block text-[12px] font-bold text-on-surface-variant">{figure.label}</span>
+            <b className={`block text-[26px] font-extrabold leading-tight tracking-tight tabular-nums ${late ? 'text-error' : 'text-on-surface'}`}>{figure.value}</b>
+            <span data-testid={`chip-${figure.key}`} className={`mt-1 inline-block rounded-[10px] px-2 py-0.5 text-[11px] font-bold leading-tight ${late ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'}`}>{figure.hint}</span>
           </>
         );
+        const tile = `flex flex-col items-start rounded-[22px] p-3 text-left ${CARD}`;
         return figure.opensFollowUps ? (
-          <button key={figure.key} type="button" data-testid={`cifra-${figure.key}`} aria-label={figure.spoken} onClick={props.onFollowUps} className="mx-1 rounded-2xl text-center hover:bg-on-surface/5">
+          <button key={figure.key} type="button" data-testid={`cifra-${figure.key}`} aria-label={`${figure.spoken}: ${figure.hint}`} onClick={props.onFollowUps} className={`${tile} hover:ring-1 hover:ring-outline/30`}>
             {content}
           </button>
         ) : (
-          <div key={figure.key} data-testid={`cifra-${figure.key}`} aria-label={figure.spoken} role="group" className="text-center">
+          <div key={figure.key} data-testid={`cifra-${figure.key}`} aria-label={`${figure.spoken}: ${figure.hint}`} role="group" className={tile}>
             {content}
           </div>
         );

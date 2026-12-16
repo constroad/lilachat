@@ -92,7 +92,7 @@ export function Initials({ name, size = 28 }: { name: string; size?: number }) {
 }
 
 /** `unread`: how many of its chats have something unread (José 25/11), drawn as a badge. */
-export type Segment<K extends string> = { key: K; label: string; count?: number; unread?: number };
+export type Segment<K extends string> = { key: K; label: string; count?: number; unread?: number; icon?: ReactNode };
 
 /** «Míos 7 · Sin asignar 3 · Todos 148» (dl-01) and the funnel's periods: one choice, the active one tinted (One UI `.seg`). */
 export function Segmented<K extends string>({ segments, value, onChange, testId }: { segments: Segment<K>[]; value: K; onChange: (key: K) => void; testId?: string }) {
@@ -108,6 +108,7 @@ export function Segmented<K extends string>({ segments, value, onChange, testId 
           onClick={() => onChange(segment.key)}
           className={`h-9 min-w-0 flex-auto truncate whitespace-nowrap rounded-[14px] px-2 text-[13px] font-bold transition-colors ${segment.key === value ? 'bg-primary/10 text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}
         >
+          {segment.icon ? <span className="mr-1.5 inline-block align-[-3px]">{segment.icon}</span> : null}
           {segment.label}
           {segment.count !== undefined ? <span className="ml-1 tabular-nums">{segment.count}</span> : null}
           {segment.unread ? <span data-testid={`${testId ?? 'segmento'}-${segment.key}-sin-leer`} aria-label={`${segment.unread} con mensajes sin leer`} className="ml-1 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-badge px-1 align-middle text-[11px] font-bold text-on-badge">{segment.unread}</span> : null}

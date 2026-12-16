@@ -62,7 +62,8 @@ export function rowLinesOf(prospect: ProspectView, now: Date): { ask: string | n
 }
 
 export type InboxFigureKey = 'late' | 'today' | 'fresh';
-export type InboxFigure = { key: InboxFigureKey; label: string; value: number; spoken: string; opensFollowUps: boolean };
+/** `hint`: the chip under the figure that says what it counts (IA link 346, prototype out_o9/v6). */
+export type InboxFigure = { key: InboxFigureKey; label: string; value: number; hint: string; spoken: string; opensFollowUps: boolean };
 
 const plural = (value: number, one: string, many: string): string => `${value} ${value === 1 ? one : many}`;
 
@@ -78,9 +79,9 @@ export function inboxFiguresOf(prospects: readonly ProspectView[], me: string, n
   const today = followUps.items.length - late;
   const fresh = arrivedThisMonth(prospects, now);
   return [
-    { key: 'late', label: 'Atrasados', value: late, spoken: plural(late, 'seguimiento atrasado', 'seguimientos atrasados'), opensFollowUps: late > 0 },
-    { key: 'today', label: 'Para hoy', value: today, spoken: `${plural(today, 'seguimiento', 'seguimientos')} para hoy`, opensFollowUps: followUps.items.length > 0 },
-    { key: 'fresh', label: 'Nuevos', value: fresh, spoken: `${plural(fresh, 'prospecto nuevo', 'prospectos nuevos')} este mes`, opensFollowUps: false },
+    { key: 'late', label: 'Atrasados', value: late, hint: 'seguimientos pasados de hora', spoken: plural(late, 'seguimiento atrasado', 'seguimientos atrasados'), opensFollowUps: late > 0 },
+    { key: 'today', label: 'Para hoy', value: today, hint: 'seguimientos que faltan hoy', spoken: `${plural(today, 'seguimiento', 'seguimientos')} para hoy`, opensFollowUps: followUps.items.length > 0 },
+    { key: 'fresh', label: 'Nuevos', value: fresh, hint: 'llegaron este mes', spoken: `${plural(fresh, 'prospecto nuevo', 'prospectos nuevos')} este mes`, opensFollowUps: false },
   ];
 }
 

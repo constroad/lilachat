@@ -55,6 +55,7 @@ import { CallProvider } from './calls/CallProvider';
 import { CallsHistory } from './calls/CallsDialog';
 import type { IncomingOffer } from './calls/useWebCall';
 import { useSpacesWeb } from './spaces/useSpacesWeb';
+import { useSpacesCatchUp } from './spaces/useSpacesCatchUp';
 import { useLinkedChatSpace } from './spaces/linkedChatSpace';
 import { forgetPendingInChats, refreshPendingInChats } from './chat/queue/pendingInChats';
 import { membersChanged } from './spaces/spaceCache';
@@ -235,6 +236,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   const personales = useMemo(() => new Set(chats.map((chat) => chat.id)), [chats]);
   eventoDeEspacio.current = (event) => !personales.has(event.chatId) && espacios.onChatEvent(event);
   espaciosCambiaron.current = espacios.reloadSpaces;
+  useSpacesCatchUp(socket.connected, espacios.reloadSpaces);
   const chatsParaReenviar = useMemo(() => ordenarParaLaLista(chats), [chats]);
   // José 14/12: «Reenviar» also offers my spaces' channels and DMs; a hidden (incognito) space only reads.
   const forwardSpaces = useMemo(() => (espacios.spaces ?? []).filter((space) => space.status === 'active' && !space.incognito).map((space) => ({ id: space.id, name: space.name })), [espacios.spaces]);

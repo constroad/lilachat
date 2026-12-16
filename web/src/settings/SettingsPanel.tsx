@@ -92,6 +92,8 @@ function SettingsHome(props: SettingsPanelProps & { onOpen: (page: PageKey) => v
   return (
     <>
       <ProfileButton me={props.me} onClick={() => onOpen('profile')} />
+      {/* In sight, not inside «Ayuda y versión»: José looked for it and did not find it (16/12). */}
+      <SettingsCard><InstallRow jwt={props.jwt} onDone={props.onClose} /></SettingsCard>
       {props.space ? <SpaceCard {...props.space} onOpenPage={() => onOpen('space')} /> : null}
       <SettingsCard>
         <SettingsRow testId="ajustes-notificaciones" Icon={Bell} title="Notificaciones" value={pushState() === 'encendido' ? 'Activadas' : 'Apagadas'} onClick={() => onOpen('notices')} />
@@ -157,11 +159,10 @@ const PAGES: Record<PageKey, (props: SettingsPanelProps) => ReactNode> = {
       {!space && onMedia ? <SettingsRow testId="ajustes-medios" Icon={Images} title="Medios" onClick={onMedia} /> : null}
     </SettingsCard>
   ),
-  help: ({ jwt, superadmin, onClose, onEnterIncognito }) => (
+  help: ({ jwt, superadmin, onEnterIncognito }) => (
     <>
       <SettingsCard>
         <p data-testid="version-web" className="flex min-h-[58px] items-center px-4 py-2 text-sm text-on-surface-variant">{webVersionLabel(WEB_BUILD)}</p>
-        <InstallRow jwt={jwt} onDone={onClose} />
       </SettingsCard>
       {superadmin ? <SuperadminSettings jwt={jwt} onEnter={onEnterIncognito} /> : null}
     </>

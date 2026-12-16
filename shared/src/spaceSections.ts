@@ -159,14 +159,27 @@ export function splitArchived<T extends { archived?: boolean }>(chats: readonly 
   return { shown: openArchived ? archived : chats.filter((chat) => chat.archived !== true), archived: archived.length };
 }
 
+/** Requests to come in that wait for ME in a space: none for who does not approve them. */
+export function requestsFor(space: { role?: string; status?: string; pendingRequests?: number }): number {
+  const admin = space.role === 'owner' || space.role === 'admin';
+  return admin && (space.status ?? 'active') === 'active' ? space.pendingRequests ?? 0 : 0;
+}
+
+/** The tag of the notice «Ana quiere unirse»: one per space on each device (`web/public/sw.js` writes the same). */
+export const requestsNoticeTag = (spaceId: string) => `solicitud:${spaceId}`;
+
+/** «1 solicitud», «3 solicitudes». */
+export const requestsLabel = (requests: number) => `${requests} ${requests === 1 ? 'solicitud' : 'solicitudes'}`;
+
 /**
  * Chats with something new OUTSIDE what I am looking at (José, 22/10): in
  * personal, every space I am active in; inside a space, personal plus the
  * other spaces. The header shows it so a message elsewhere is not missed.
+ * A request to come in of another space counts too (José 16/12).
  */
-export function unreadElsewhere(params: { spaces: readonly { id: string; status: string; unreadChats?: number }[] | null; currentId: string | null; personalUnread: number }): number {
+export function unreadElsewhere(params: { spaces: readonly { id: string; status: string; unreadChats?: number; role?: string; pendingRequests?: number }[] | null; currentId: string | null; personalUnread: number }): number {
   const spaces = (params.spaces ?? []).filter((space) => space.status === 'active' && space.id !== params.currentId);
-  const inSpaces = spaces.reduce((total, space) => total + (space.unreadChats ?? 0), 0);
+  const inSpaces = spaces.reduce((total, space) => total + (space.unreadChats ?? 0) + requestsFor(space), 0);
   return inSpaces + (params.currentId ? params.personalUnread : 0);
 }
 
@@ -179,10 +192,10 @@ export type SpaceSettingsRow = { key: 'settings' | 'members' | 'channels' | 'app
  */
 export function spaceSettingsRows(space: { role: string; members: number; pendingRequests?: number; joinCode?: string }, apps: readonly string[]): SpaceSettingsRow[] {
   const admin = space.role === 'owner' || space.role === 'admin';
-  const requests = admin ? space.pendingRequests ?? 0 : 0;
+  const requests = requestsFor(space);
   return [
     ...(admin ? [{ key: 'settings' as const, title: 'Ajustes del espacio' }] : []),
-    { key: 'members', title: admin ? 'Miembros y roles' : 'Miembros', value: String(space.members), ...(requests ? { detail: `${requests} ${requests === 1 ? 'solicitud' : 'solicitudes'}` } : {}) },
+    { key: 'members', title: admin ? 'Miembros y roles' : 'Miembros', value: String(space.members), ...(requests ? { detail: requestsLabel(requests) } : {}) },
     { key: 'channels', title: 'Canales' },
     { key: 'apps', title: 'Apps', value: apps.length ? String(apps.length) : 'Ninguna' },
     ...(space.joinCode ? [{ key: 'invite' as const, title: 'Invitar al espacio', value: space.joinCode }] : []),

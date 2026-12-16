@@ -8,6 +8,7 @@ import { useColores } from '../../ui/tema';
 import { useAlVolver } from '../../ui/useAlVolver';
 import { useDisposicion } from '../../ui/useDisposicion';
 import { fetchSpaceChats, spaceChatsCache, useCached } from '../spaceCache';
+import { PendingRequestsRow } from '../PendingRequestsRow';
 import { findSpaceChat } from '../spacesApi';
 import { useSpaceChatsLive } from '../useSpaceChatsLive';
 import { DaliChats } from './DaliChats';
@@ -35,7 +36,7 @@ const lastTab = new Map<string, DaliTab>();
 
 type Overlay = { kind: 'sheet'; prospect: ProspectView } | { kind: 'knowledge' } | { kind: 'followups' } | null;
 
-type Props = { space: ClientWorkspace; jwt: string; myUserId: string; active: boolean; openChatId: string | null; onOpenChat: (chat: ChatSummary) => void };
+type Props = { space: ClientWorkspace; jwt: string; myUserId: string; active: boolean; openChatId: string | null; onOpenChat: (chat: ChatSummary) => void; onRequests: () => void };
 
 /** «Lo que Dali sabe» lives in the shell's header (dl-01 v3): the button only knocks; the space opens the screen. */
 const knowledgeKnocks = new Set<(spaceId: string) => void>();
@@ -146,6 +147,7 @@ export function DaliSpace(props: Props) {
 
   return (
     <View testID="espacio-dali" className="flex-1 bg-background">
+      <PendingRequestsRow space={space} onOpen={props.onRequests} />
       <DaliTabs value={tab} unread={tabUnread} onChange={setTab} />
       {tab === 'inbox' ? (
         <DaliInbox

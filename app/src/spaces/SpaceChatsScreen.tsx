@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { BackHandler, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
-import { Archive, AtSign, ChevronDown, ChevronRight, Hash, Inbox, Link2, MessagesSquare, Plus, Search, UserPlus } from 'lucide-react-native';
-import { anyChatUnread, canManageMembers, clientChatIds, formatChatTimestamp, nombreDeContacto, resolveChatPreview, spaceListReady, spaceSections, splitArchived, splitClients, type ActivityType, type ClientWorkspace, type SpaceSection as SpaceSectionOf, type SpaceSectionKey } from '@lilachat/shared';
+import { Archive, AtSign, ChevronDown, ChevronRight, Hash, Link2, MessagesSquare, Plus, Search, UserPlus } from 'lucide-react-native';
+import { anyChatUnread, clientChatIds, formatChatTimestamp, nombreDeContacto, resolveChatPreview, spaceListReady, spaceSections, splitArchived, splitClients, type ActivityType, type ClientWorkspace, type SpaceSection as SpaceSectionOf, type SpaceSectionKey } from '@lilachat/shared';
 import type { ChatSummary } from '../api/client';
+import { PendingRequestsRow } from './PendingRequestsRow';
 import { BarraDeSeleccionDeChats } from '../chat/BarraDeSeleccionDeChats';
 import { FilaDeChat, PendingMarker } from '../chat/FilaDeChat';
 import { ReadAllRow } from '../chat/ReadAllRow';
@@ -154,7 +155,7 @@ export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; m
       {/* «Hilos» and «Menciones» as one card of two halves (One UI, 15/12), with what is new: they open «Menciones y actividad» (e-19). */}
       <ActivityCard activity={activity} onActivity={props.onActivity} />
       {ready && chats && anyChatUnread(chats) ? <ReadAllRow jwt={props.jwt} workspaceId={space.id} onDone={() => void load()} /> : <View className="h-3" />}
-      <PendingRequestsRow space={space} onOpen={props.onWorkspace} />
+      <PendingRequestsRow space={space} onOpen={() => props.onWorkspace('requests')} />
       {failed && chats === null ? (
         <Pressable onPress={() => void load()} className="mx-4 mt-3 rounded-xl bg-error/10 px-4 py-3"><Text className="text-[13px] text-error">No se pudo cargar el espacio. Toca para reintentar.</Text></Pressable>
       ) : null}
@@ -285,24 +286,6 @@ function ChannelRow(props: { chat: ChatSummary; open: boolean; onOpen: () => voi
           ) : null}
         </View>
       </View>
-    </Pressable>
-  );
-}
-
-/**
- * Only the waiting requests stay on top of the list, for the admins (José
- * 30/10: the «Espacio de trabajo» section only took room). The directory,
- * members and settings already live in the Directorio and Ajustes tabs.
- */
-function PendingRequestsRow(props: { space: ClientWorkspace; onOpen: (link: WorkspaceLink) => void }) {
-  const colors = useColores();
-  const pending = canManageMembers(props.space.role) ? props.space.pendingRequests ?? 0 : 0;
-  if (pending === 0) return null;
-  return (
-    <Pressable testID="espacio-requests" onPress={() => props.onOpen('requests')} className="mx-3 mb-3 min-h-[46px] flex-row items-center gap-3 rounded-[23px] bg-primary/10 px-4">
-      <Inbox size={18} color={colors.primary} />
-      <Text className="flex-1 text-[15px] font-bold text-on-surface">Solicitudes</Text>
-      <Text className="h-6 min-w-[24px] rounded-full bg-badge px-1.5 text-center text-[12px] font-bold leading-6 text-on-badge">{String(pending)}</Text>
     </Pressable>
   );
 }

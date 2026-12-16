@@ -28,15 +28,16 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function useInstallPrompt(): { canInstall: boolean; install: () => Promise<void> } {
+export function useInstallPrompt(): { canInstall: boolean; install: () => Promise<boolean> } {
   const prompt = useSyncExternalStore(subscribe, () => deferredPrompt);
   return {
     canInstall: prompt !== null,
     install: async () => {
-      if (!prompt) return;
+      if (!prompt) return false;
       await prompt.prompt();
-      await prompt.userChoice;
+      const { outcome } = await prompt.userChoice;
       keepPrompt(null);
+      return outcome === 'accepted';
     },
   };
 }

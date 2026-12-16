@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { applyLiveChatEvent, marcarLeido, newlyAddedSpaces, railSpaces, welcomeGate, withLiveUnread, type ActivityType, type ClientChannel, type ClientWorkspace, type ClientWorkspaceMember, type DirectoryApp } from '@lilachat/shared';
+import { applyLiveChatEvent, canManageMembers, marcarLeido, newlyAddedSpaces, railSpaces, welcomeGate, withLiveUnread, type ActivityType, type ClientChannel, type ClientWorkspace, type ClientWorkspaceMember, type DirectoryApp } from '@lilachat/shared';
 import { api } from '../api';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 import { forgetMySpaces, keepLiveUnread, setCurrentSpaceId, useCurrentSpaceId, useMySpaces } from './currentSpace';
@@ -12,6 +12,7 @@ import { openedChat } from './openedChat';
 import { SpacesLayer, type SpaceDialog } from './SpacesLayer';
 import type { WorkspaceLink } from './SpaceChatList';
 import { peekPendingJoin, takePendingJoin } from './pendingJoin';
+import { clearRequestsNotice, peekPendingRequests, takePendingRequests } from './pendingRequests';
 import { markWelcomeSeen, readWelcomeSeen } from './welcomeSeen';
 import { WelcomePane } from './WelcomePane';
 import { peekPendingAppReturn, takePendingAppReturn } from './apps/pendingAppReturn';
@@ -216,6 +217,21 @@ export function useSpacesWeb(params: { jwt: string; myUserId: string; /** The se
       setAppReturn(null);
     } else if (currentId !== appReturn.spaceId) setCurrentSpaceId(appReturn.spaceId);
   }, [appReturn, spaces, currentId]);
+  // A tap on «Ana quiere unirse» (José 16/12): that space, with its requests open.
+  const [requestsOf, setRequestsOf] = useState(peekPendingRequests);
+  useEffect(() => {
+    if (!requestsOf || !spaces) return;
+    const target = spaces.find((space) => space.id === requestsOf && space.status === 'active' && canManageMembers(space.role));
+    if (target && currentId !== requestsOf) return setCurrentSpaceId(requestsOf);
+    takePendingRequests();
+    setRequestsOf(null);
+    if (target) setDialog('requests');
+  }, [requestsOf, spaces, currentId]);
+  // Nobody waits any more in these: their notice goes from this browser, whoever answered.
+  const answered = (spaces ?? []).filter((space) => space.pendingRequests === 0).map((space) => space.id).join(',');
+  useEffect(() => {
+    if (answered) void clearRequestsNotice(answered.split(','));
+  }, [answered, spaces]);
   const { directory, openDirectory, message } = apps;
   useEffect(() => {
     if (!appReturn || spaceId !== appReturn.spaceId || !directory) return;

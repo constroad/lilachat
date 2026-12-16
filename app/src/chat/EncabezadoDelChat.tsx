@@ -125,8 +125,9 @@ export function EncabezadoDelChat(props: {
               misma mirada que el nombre. */}
           {props.secreto ? <Lock size={14} color={colores.primary} /> : null}
           {/* José 27/11: one line cut with «…», like WhatsApp (it replaces the 2 lines of 20/11). */}
+          {/* The fold wrapper takes the row's room; the name inside keeps its own height (a flex-1 here collapsed it to 0, OTA 38d7e793). */}
           <FoldingTitle>
-            <Text className="min-w-0 flex-1 text-[17px] font-bold text-on-surface" numberOfLines={1} ellipsizeMode="tail">
+            <Text className="text-[17px] font-bold text-on-surface" numberOfLines={1} ellipsizeMode="tail">
               {shownName}
             </Text>
           </FoldingTitle>

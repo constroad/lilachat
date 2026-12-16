@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
@@ -10,6 +10,9 @@ import { ChatModel, MessageModel } from './chatModels.js';
 import { signSession } from './sessions.js';
 import { configureLinkSorting, drainLinkSorting } from './linkSorting.js';
 import { mergeCategory } from './linkCategories.js';
+
+/** How long a «Reintentar» may take to land in the base before the test gives up. */
+const LINK_REFRESH_WAIT_MS = 5_000;
 
 /** José 18/11: the person corrects what Lila sorted (move, create, rename, merge). */
 let mongo: MongoMemoryServer;
@@ -113,8 +116,8 @@ describe('moving and correcting', () => {
     await MessageModel.updateOne({ chatId, seq: 1 }, { $set: { 'link.status': 'unreadable' } });
     expect((await as(jwt).send('post', `/api/chats/${chatId}/messages/1/link-refresh`, {})).status).toBe(202);
     await drainLinkSorting();
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect((await MessageModel.findOne({ chatId, seq: 1 }).lean())?.link?.status).toBe('ready');
+    // Waits for the write, not a fixed 50 ms: under a loaded machine (the full gates) 50 ms was not enough.
+    await vi.waitFor(async () => expect((await MessageModel.findOne({ chatId, seq: 1 }).lean())?.link?.status).toBe('ready'), { timeout: LINK_REFRESH_WAIT_MS });
   });
 });
 

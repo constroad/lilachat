@@ -1,10 +1,11 @@
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { AtSign, BarChart3, ListTodo, MessageCircle, Phone, Settings, Users } from 'lucide-react-native';
 import { tabsFor, type BarPlace, type Tab } from './bottomTabs';
 import { useMargenes } from './useMargenes';
 import { useColores } from './tema';
 import { Logo } from './Logo';
 import { RAIL_WIDTH } from './disposicion';
+import { useDisposicion } from './useDisposicion';
 
 /**
  * La barra inferior.
@@ -58,7 +59,7 @@ export function BottomNav({
   footer?: React.ReactNode;
 }) {
   const margenes = useMargenes();
-  const short = useWindowDimensions().height < RAIL_FULL_HEIGHT_DP;
+  const short = !useDisposicion().railLogo;
   const tabs = tabsFor(place).map((key) => <TabButton key={key} tab={key} selected={key === active} vertical={vertical} count={cuentas?.[key]} onPress={() => onChange(key)} />);
   if (vertical) {
     // One UI batch 3 (prototype `out_o9/v5`, tablet): top to bottom, the logo, the tabs, and at the foot the pencil and me.
@@ -94,8 +95,6 @@ const RAIL_TOP_GAP = 6;
 const RAIL_LOGO_DP = 40;
 const RAIL_TAB_GAP = 14;
 const RAIL_SHORT_GAP = 2;
-/** Under this window height the rail goes without the logo and with its tabs close together. */
-const RAIL_FULL_HEIGHT_DP = 480;
 
 function TabButton(props: { tab: Tab; selected: boolean; vertical: boolean; count?: number; onPress: () => void }) {
   const colores = useColores();

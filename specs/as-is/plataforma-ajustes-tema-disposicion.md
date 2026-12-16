@@ -98,7 +98,9 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   pantallas). El lápiz de la lista personal es el botón redondo de 62 dp junto a la barra
   (`NewChatRoundButton`; se esconde al seleccionar o en Deudas). Girado o en tablet,
   el riel va sobre el fondo de la lista y lleva las mismas pestañas y al pie el lápiz (48 dp) y el avatar; con menos de
-  480 dp de alto va sin logo, con las pestañas juntas y con scroll. La cabecera de la pestaña
+  480 dp de alto va sin logo, con las pestañas juntas y con scroll. Cuando el riel sí muestra
+  su logo (tablet, `disposicion().railLogo`), la cabecera de la lista va sin ícono, también en un
+  espacio: solo el nombre y la flecha (José 16/12). Con el teléfono girado el ícono se queda. La cabecera de la pestaña
   admite un subtítulo (`AppHeader.subtitle`: «Recientes», «48 personas en CONSTROAD»).
 - **Capas en la misma ventana** (plan de fluidez F1): `ui/overlay/*`, `ui/Sheet.tsx`
   con arrastre para cerrar. `ui/Modal.tsx` usa el host más cercano. Desde el 16/12 toda

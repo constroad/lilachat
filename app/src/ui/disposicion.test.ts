@@ -33,6 +33,13 @@ describe('disposicion', () => {
     expect(disposicion({ ancho: 600, alto: 960 })).toMatchObject({ tablet: true, amplia: true, dosPaneles: false, listWidth: LIST_MIN_WIDTH });
   });
 
+  it('one Obrix icon (José 16/12): the rail shows the logo on a tablet; turned, a phone has no room and the header keeps it', () => {
+    expect(disposicion({ ancho: 1280, alto: 800 }).railLogo).toBe(true);
+    expect(disposicion({ ancho: 800, alto: 1280 }).railLogo).toBe(true);
+    expect(disposicion({ ancho: 866, alto: 411 }).railLogo).toBe(false);
+    expect(disposicion({ ancho: 411, alto: 866 }).railLogo).toBe(false);
+  });
+
   it('las medidas del riel, la lista y el contenido', () => {
     expect(RAIL_WIDTH).toBe(84);
     expect(LIST_WIDTH).toBe(400);

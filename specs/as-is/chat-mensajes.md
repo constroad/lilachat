@@ -225,6 +225,7 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
     - Esa entrada escalonada pasa una sola vez: nunca con mensajes nuevos, al cargar páginas ni al saltar a un mensaje.
     - Con `useReducedMotion()` no hay ninguna animación.
     - El regreso a la lista lo anima el stack nativo.
+    - **Movimiento medido de Claude Code** (José 15/12, `specs/CHAT-MOTION.spec.md`, motor `shared/src/chatMotion.ts`, puro con test): las miniaturas del compositor crecen al llegar y se achican al quitarlas, y la franja abre su alto (`StagedStrip.tsx`, `StagedFilesWeb.tsx`). El anillo de subida anima su arco y aclara un velo (`AnilloDeSubida.tsx`, APK y web). Ver el estado de cada lote en el spec.
   - **Web** (mismo día):
     - **Cabecera** (`Conversation.tsx`): 62 px sin borde, «Volver» redondo de 42 en el teléfono y foto de 40 (`Avatar` con `tone`, `ChannelTile size="header"`, `ClientTile`). Llamar, video y ⋮ redondos de 42.
     - **Fondo:** el fondo del chat lo pinta el contenedor de la conversación (`fondo-de-la-conversacion`), detrás de la lista y de la barra.

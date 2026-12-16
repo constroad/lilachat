@@ -345,8 +345,9 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   return (
     <CallProvider jwt={credential.jwt} me={credential.userId} connected={socket.connected} nameOf={callerOf} photoOf={(chatId) => [...chats, ...(spaceChatsShown ?? [])].find((chat) => chat.id === chatId)?.avatarUrl} chatNameOf={(chatId) => [...chats, ...(spaceChatsShown ?? [])].find((chat) => chat.id === chatId)?.name ?? undefined}>
     <PageHostContext.Provider value={pageHost}>
-    <div className="relative flex h-full">
-      <WebNotices sinConexion={sinConexion} />
+    <div className="flex h-full flex-col">
+    <OfflineBand shown={sinConexion} />
+    <div className="relative flex min-h-0 flex-1">
       <WhatsNewDialog />
       <WebCameraHost />
       {panel === 'both' ? (
@@ -510,22 +511,19 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
         </p>
       ) : null}
     </div>
+    </div>
     </PageHostContext.Provider>
     </CallProvider>
   );
 }
 
-/** «Sin conexión», arriba al centro (W4). The new version has its one band in the list (pending 61). */
-function WebNotices({ sinConexion }: { sinConexion: boolean }) {
-  if (!sinConexion) return null;
+/** «Sin conexión» (W4), a band of its own over the app: floating, it covered the chat's name and its way back (José 16/12). */
+function OfflineBand({ shown }: { shown: boolean }) {
+  if (!shown) return null;
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex flex-col items-center gap-2 px-4">
-      {sinConexion ? (
-        <p role="status" data-testid="aviso-sin-conexion" className="pointer-events-auto flex items-center gap-2 rounded-full bg-on-surface px-4 py-2 text-[13px] text-surface shadow-lg">
-          <WifiOff size={15} /> Sin conexión. Lo que escribas se enviará al volver.
-        </p>
-      ) : null}
-    </div>
+    <p role="status" data-testid="aviso-sin-conexion" className="flex shrink-0 items-center justify-center gap-2 bg-on-surface px-4 py-1.5 text-center text-[13px] text-surface">
+      <WifiOff size={15} className="shrink-0" /> Sin conexión. Lo que escribas se enviará al volver.
+    </p>
   );
 }
 

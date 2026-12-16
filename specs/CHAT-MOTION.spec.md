@@ -197,7 +197,7 @@ OTA `76e621a1`; «después», este código, puesto en el emulador antes de publi
 | Lote | Estado | Dónde |
 | --- | --- | --- |
 | Motor | Hecho, con test | `shared/src/chatMotion.ts`, `shared/src/liveArrivals.ts` |
-| a) Lista ↔ chat | APK hecho (16/12). Web: `oneui-chat-push/back` de «ui-lote-2» | `NavegacionDeSesion.tsx`, `ChatOpeningMotion.tsx` |
+| a) Lista ↔ chat | APK hecho (16/12). Web: en un teléfono las dos pantallas a la vez con View Transitions (16/12); si el navegador no puede, `oneui-chat-push/back` | `NavegacionDeSesion.tsx`, `ChatOpeningMotion.tsx`; web `motion/screenMove.ts` |
 | b) Cabecera del chat | APK y web hechos (16/12) | `HeaderFold.tsx`, `EncabezadoDelChat.tsx`; web `motion/headerFold.ts`, `.motion-fold-*` en `index.css` |
 | c) Miniaturas | APK y web hechos | `StagedStrip.tsx`, `StagedFilesWeb.tsx` |
 | d) Subida | APK y web hechos (16/12) | `UploadedPicture.tsx`, `AnilloDeSubida.tsx`, `PictureInBubble.tsx` |

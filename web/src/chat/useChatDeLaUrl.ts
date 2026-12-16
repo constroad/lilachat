@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { moveScreen, screenMoveOf } from './motion/screenMove';
 import { chatDeLaRuta, rutaDelChat } from './rutaDelChat';
 
 /**
@@ -8,17 +9,25 @@ import { chatDeLaRuta, rutaDelChat } from './rutaDelChat';
 export function useChatDeLaUrl(): [string | null, (chatId: string | null) => void] {
   const [chatId, setChatId] = useState<string | null>(() => chatDeLaRuta(location.pathname, location.search));
 
+  const shown = useRef(chatId);
+  const show = useCallback((next: string | null, alreadyMoved = false) => {
+    const move = alreadyMoved ? null : screenMoveOf(shown.current, next, window.innerWidth);
+    shown.current = next;
+    moveScreen(move, () => setChatId(next));
+  }, []);
+
   useEffect(() => {
-    const alNavegar = () => setChatId(chatDeLaRuta(location.pathname, location.search));
+    // An iPhone's swipe back already slid the page: a second movement would repeat it.
+    const alNavegar = (event: PopStateEvent) => show(chatDeLaRuta(location.pathname, location.search), (event as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true);
     window.addEventListener('popstate', alNavegar);
     return () => window.removeEventListener('popstate', alNavegar);
-  }, []);
+  }, [show]);
 
   const abrir = useCallback((siguiente: string | null) => {
     const ruta = rutaDelChat(siguiente);
     if (location.pathname + location.search !== ruta) history.pushState(null, '', ruta);
-    setChatId(siguiente);
-  }, []);
+    show(siguiente);
+  }, [show]);
 
   return [chatId, abrir];
 }

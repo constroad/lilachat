@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { Plus, Star } from 'lucide-react';
 import { stickerSections, type LibrarySticker, type StickerSection, type StickerSectionKey } from '@lilachat/shared';
-import { StickerCellMenu, type StickerActions } from './StickerCellMenu';
+import { StickerCellMenu, StickerOptionsSheet, type StickerActions } from './StickerCellMenu';
+import { useHold } from '../../ui/useHold';
 import { riseOf } from './panelMotion';
 
 type Filter = 'all' | 'recent' | 'favorites' | 'mine';
@@ -28,7 +29,7 @@ type Props = StickerActions & {
 /**
  * The web Stickers tab (José, 20/10; design `s1-web-stickers`), the same as
  * the app: Recientes, Favoritos, Mis stickers, the default pack and «Crear»
- * first. A click sends; on hover, «⋯» with its sound, export, favorites and remove (José 27/11, design sa-03).
+ * first. A click sends; holding a finger on it or, with a mouse, on hover, «⋯» with its sound, export, favorites and remove (José 27/11, design sa-03).
  */
 export function StickerPanel(props: Props) {
   const [filter, setFilter] = useState<Filter>('all');
@@ -37,7 +38,7 @@ export function StickerPanel(props: Props) {
   const visible = filter === 'all' ? sections : sections.filter((section) => section.key === filter);
   const shown = (section: StickerSection) => (section.key === 'mine' && !allMine && filter === 'all' ? section.stickers.slice(0, COLLAPSED_MINE) : section.stickers);
   return (
-    <div data-testid="panel-stickers" className="flex h-[360px] flex-col">
+    <div data-testid="panel-stickers" className="oneui-stk-fill flex h-[360px] flex-col">
       {/* The filters are One UI chips (prototype `.fc`): the chosen one filled with the ink. */}
       <div className="flex gap-2 pb-2.5">
         {FILTERS.map(({ key, label }) => {
@@ -100,16 +101,29 @@ function CreateTile({ onCreate }: { onCreate: (file: File) => void }) {
   );
 }
 
+/** The cell breathes until its picture is there, which then fades in: an empty square looked broken (José 16/12). */
+function StickerPicture({ url }: { url: string }) {
+  const [ready, setReady] = useState(false);
+  return (
+    <span className={`block h-full w-full rounded-[14px] ${ready ? '' : 'animate-pulse bg-outline/15'}`}>
+      <img src={url} alt="" loading="lazy" onLoad={() => setReady(true)} onError={() => setReady(true)} className={`h-full w-full object-contain transition-opacity duration-200 ${ready ? '' : 'opacity-0'}`} />
+    </span>
+  );
+}
+
 function Cell({ sectionKey, sticker, order, onSend, ...actions }: Props & { sectionKey: StickerSectionKey; sticker: LibrarySticker; order: number }) {
   const key = `${sectionKey}-${sticker.id}`;
   const rise = riseOf(order);
+  const [options, setOptions] = useState(false);
+  const hold = useHold(() => setOptions(true));
   return (
-    <div className={`group/sticker relative aspect-square ${rise.className}`} style={rise.style}>
+    <div className={`group/sticker relative aspect-square select-none [-webkit-touch-callout:none] ${rise.className}`} style={rise.style} {...hold}>
       <button type="button" data-testid={`sticker-${key}`} aria-label="Mandar el sticker" onClick={() => onSend(sticker)} className="grid h-full w-full place-items-center rounded-[18px] bg-surface p-1.5 transition-transform hover:bg-primary/10 active:scale-[.975]">
-        <img src={sticker.url} alt="" loading="lazy" className="h-full w-full object-contain" />
+        <StickerPicture url={sticker.url} />
       </button>
       {sticker.favorite ? <Star size={12} aria-label="En favoritos" className="pointer-events-none absolute bottom-1.5 left-1.5 fill-current text-primary" /> : null}
       <StickerCellMenu sticker={sticker} testKey={key} actions={actions} />
+      {options ? <StickerOptionsSheet sticker={sticker} testKey={key} actions={actions} onClose={() => setOptions(false)} /> : null}
     </div>
   );
 }

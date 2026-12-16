@@ -64,6 +64,12 @@ const withSticker = (sticker: LibrarySticker) => [sticker, ...(store.library ?? 
 /** The same sticker, changed, where it was (a new sound does not move it to the front). */
 const withReplaced = (sticker: LibrarySticker) => ((store.library ?? []).some((one) => one.id === sticker.id) ? (store.library ?? []).map((one) => (one.id === sticker.id ? sticker : one)) : withSticker(sticker));
 
+/** The library, asked while nobody waits for it: the tab opens with its stickers (José 16/12). */
+export function warmStickers(jwt: string, owner: string): void {
+  adopt(owner);
+  if (store.library === null) void reload(jwt, owner);
+}
+
 export function useStickers(jwt: string, owner: string) {
   adopt(owner);
   const current = useSyncExternalStore(

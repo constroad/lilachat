@@ -141,6 +141,7 @@ Carpeta `app/src/spaces/`:
 
 Carpeta `web/src/spaces/`:
 
+- El logo del espacio se pinta junto con la lista (`SpaceLogo.tsx`, `decoding="sync"`, 16/12): antes quedaba en blanco un instante al volver del chat.
 - Riel de espacios: `SpacesRail.tsx` (desde el 15/12, lote 3 de One UI, ya no va en el riel del escritorio: el espacio se elige arriba a la izquierda de la lista, como en el teléfono); `SpaceLogo.tsx`.
 - Diálogos equivalentes al APK: `CreateSpaceDialog`, `JoinSpaceDialog`,
   `InviteToSpaceDialog`, `MembersDialog`, `MemberProfileDialog`, `DirectoryDialog`,

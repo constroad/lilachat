@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
@@ -42,11 +42,20 @@ function shortCommit(): string {
   }
 }
 
+/** The color of the phone's bars before any script runs: the background of each mode, from the tokens. */
+function themeColors(): Plugin {
+  const { colors } = JSON.parse(readFileSync(new URL('../shared/tokens.json', import.meta.url), 'utf8')) as { colors: Record<'light' | 'dark', { background: string }> };
+  return {
+    name: 'theme-colors',
+    transformIndexHtml: (html) => html.replace('%THEME_COLOR_LIGHT%', colors.light.background).replace('%THEME_COLOR_DARK%', colors.dark.background),
+  };
+}
+
 /** The Express the dev server proxies to; another port when 4003 is taken (`LILACHAT_API_PORT=4033`). */
 const API_TARGET = `http://127.0.0.1:${process.env.LILACHAT_API_PORT || 4003}`;
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), themeColors()],
   define: { __WEB_VERSION__: JSON.stringify(webBuild()) },
   resolve: {
     alias: {

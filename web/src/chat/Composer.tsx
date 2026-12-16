@@ -7,7 +7,7 @@ import type { WinkId } from '@lilachat/shared';
 import type { Mencionable } from './SugerenciasDeMencion';
 import { useWritingField } from './writingBar/useWritingField';
 import { ContextStrip, EmojiButton, GlassButton, OverTheBar, SendButton, WritingBar, WritingField, WritingPill } from './writingBar/WritingBar';
-import { EmojiPanel } from './writingBar/EmojiPanel';
+import { EmojiPanel, useEmojiPanel } from './writingBar/EmojiPanel';
 import { launchText } from './motion/sendFlight';
 import { readDraft, saveDraft } from './chatDrafts';
 import { VistaPreviaAlEscribir } from './VistaPreviaAlEscribir';
@@ -127,7 +127,7 @@ function ComposerField({
     if (window.matchMedia?.('(pointer: fine)').matches) field.focus({ preventScroll: true });
   }, []);
   const voz = useGrabadoraDeVoz();
-  const [conEmojis, setConEmojis] = useState(false);
+  const emojiPanel = useEmojiPanel(field, stickers);
   // The birthday card's «Saludar» (pending 17) writes here.
   const insertRef = useRef(field.insert);
   insertRef.current = field.insert;
@@ -199,16 +199,17 @@ function ComposerField({
   };
 
   return (
-    <div className="px-2.5 pb-3 pt-1.5">
+    <div className="flex flex-col px-2.5 pb-3 pt-1.5">
       <EmojiPanel
-        open={conEmojis}
-        onClose={() => setConEmojis(false)}
+        open={emojiPanel.open}
+        onClose={emojiPanel.close}
         testId="panel-emojis"
         keepOpen='[data-testid="btn-emojis"], [data-testid="input-mensaje"]'
         onPickEmoji={field.insert}
+        onBackspace={field.backspace}
         // Sending a sticker closes the panel, like WhatsApp (José, 21/10).
-        chat={stickers ? { ...stickers, onSent: () => { stickers.onSent?.(); setConEmojis(false); } } : undefined}
-        winks={onWink ? { recipient: recipient ?? 'el chat', onNudge, onSend: (wink) => { onWink(wink); setConEmojis(false); } } : undefined}
+        chat={stickers ? { ...stickers, onSent: () => { stickers.onSent?.(); emojiPanel.close(); } } : undefined}
+        winks={onWink ? { recipient: recipient ?? 'el chat', onNudge, onSend: (wink) => { onWink(wink); emojiPanel.close(); } } : undefined}
       />
       <OverTheBar>
       {avisoDeMencion}
@@ -279,7 +280,7 @@ function ComposerField({
         {/* The pill (One UI): the photos waiting AND the text, as in the APK (José 13/11), with the emoji inside on the left and the camera on the right. */}
         <WritingPill
           strip={staged?.files.length ? <StagedFilesWeb files={staged.files} onRemove={staged.onRemove} onPreview={staged.onPreview} /> : null}
-          lead={<EmojiButton testId="btn-emojis" open={conEmojis} onToggle={() => setConEmojis((abierto) => !abierto)} />}
+          lead={<EmojiButton testId="btn-emojis" open={emojiPanel.open} onToggle={emojiPanel.toggle} />}
           trail={
             <>
               {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). It steps aside while something is written, as in the app (16/12). */}

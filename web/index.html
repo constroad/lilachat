@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#6b38d4" />
+    <!-- The app's background in each mode, from shared/tokens.json (vite.config.ts); src/ui/tema.ts then follows the mode chosen here. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="%THEME_COLOR_LIGHT%" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="%THEME_COLOR_DARK%" />
     <!-- The saved theme before the first paint, so dark mode never flashes white (21/10). -->
     <script src="/tema-inicial.js"></script>
     <title>Obrix</title>

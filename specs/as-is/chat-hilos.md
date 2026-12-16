@@ -48,6 +48,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 
 ### Web/PWA (`web/src/chat/`)
 
+- En un teléfono (16/12): abrir un hilo no levanta el teclado, enviar no lo cierra y el panel de emojis va en el lugar del teclado, como en el chat (detalle en `plataforma-fluidez-y-planes.md` › Plan 3).
 - Panel del hilo como tercera columna a la derecha: `hilos/PanelDeHilo.tsx` (diseño `e3-web-hilo`). Desde el 16/12 su barra es la del chat (`writingBar/`): «+» para adjuntar, emoji y cámara dentro de la píldora, campo que crece y el panel de emojis como hoja propia, que sigue abierto al elegir uno.
 - En el panel no se eligen varios mensajes (14/12): el panel quita `selection` del contexto, así «Seleccionar» no sale y las respuestas nunca muestran casilla. Reenviar una respuesta sigue siendo de a una desde su menú.
   - En el teléfono, un modal abre encima del hilo (12/11).

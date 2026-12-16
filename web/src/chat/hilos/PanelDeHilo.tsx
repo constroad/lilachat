@@ -13,7 +13,8 @@ import type { ChatSummary, MensajeEnPantalla } from '../types';
 import type { Mencionable } from '../SugerenciasDeMencion';
 import { useWritingField } from '../writingBar/useWritingField';
 import { ContextStrip, EmojiButton, GlassButton, OverTheBar, SendButton, WritingBar, WritingField, WritingPill } from '../writingBar/WritingBar';
-import { EmojiPanel } from '../writingBar/EmojiPanel';
+import { hasTouchKeyboard } from '../../ui/touchKeyboard';
+import { EmojiPanel, useEmojiPanel } from '../writingBar/EmojiPanel';
 import { ComposerCameraButton } from '../camera/ComposerCameraButton';
 import type { TypedCaption } from '../EnviarArchivos';
 
@@ -53,7 +54,6 @@ export function PanelDeHilo(props: {
   const clave = `${props.chat.id}:${props.raiz.seq}`;
   const [enElChat, setEnElChat] = useState(false);
   const [editing, setEditing] = useState<MensajeEnPantalla | null>(null);
-  const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState('');
   /** A checklist inside the thread (backlog 30): its card stays among the replies. */
   const [creatingChecklist, setCreatingChecklist] = useState(false);
@@ -67,6 +67,7 @@ export function PanelDeHilo(props: {
       if (!editing) borradores.set(clave, text);
     },
   });
+  const emojiPanel = useEmojiPanel(field, props.stickers);
   // The bubbles here: «Editar» edits in THIS input, and they do not repeat «Respondió en un hilo».
   const parent = useConversacion();
   const threadContext = useMemo<ContextoDeLaConversacion>(
@@ -92,9 +93,10 @@ export function PanelDeHilo(props: {
     field.write(borradores.get(clave) ?? '');
     setEnElChat(false);
     setEditing(null);
-    setPicking(false);
+    emojiPanel.close();
     // Opening a thread puts the cursor in its reply field, as in Slack: typing never lands in the main chat (pending 110).
-    field.focus();
+    // On a phone it would raise the keyboard over the thread just opened (José 16/12).
+    if (!hasTouchKeyboard()) field.focus();
   }, [clave]);
   // Braces on purpose: recent Chrome returns a Promise from scrollIntoView, and a returned value is taken as the cleanup.
   useEffect(() => {
@@ -191,14 +193,15 @@ export function PanelDeHilo(props: {
         <div ref={fin} />
         {creatingChecklist ? <CreateChecklistOverlay jwt={parent.jwt} chatId={props.chat.id} threadOf={props.raiz.seq} onClose={() => setCreatingChecklist(false)} /> : null}
       </div>
-      <footer className="px-2.5 pb-3 pt-1.5">
+      <footer className="flex flex-col px-2.5 pb-3 pt-1.5">
         <EmojiPanel
-          open={picking}
-          onClose={() => setPicking(false)}
+          open={emojiPanel.open}
+          onClose={emojiPanel.close}
           testId="selector-hilo"
           keepOpen='[data-testid="btn-emojis-hilo"], [data-testid="input-hilo"]'
           onPickEmoji={field.insert}
-          chat={props.stickers ? { ...props.stickers, thread: { hiloDe: props.raiz.seq, enElChat }, onSent: () => { setPicking(false); setEnElChat(false); } } : undefined}
+          onBackspace={field.backspace}
+          chat={props.stickers ? { ...props.stickers, thread: { hiloDe: props.raiz.seq, enElChat }, onSent: () => { emojiPanel.close(); setEnElChat(false); } } : undefined}
         />
         <OverTheBar>
           {props.avisoDeMencion}
@@ -213,7 +216,7 @@ export function PanelDeHilo(props: {
             </GlassButton>
           ) : null}
           <WritingPill
-            lead={<EmojiButton testId="btn-emojis-hilo" open={picking} onToggle={() => setPicking((before) => !before)} />}
+            lead={<EmojiButton testId="btn-emojis-hilo" open={emojiPanel.open} onToggle={emojiPanel.toggle} />}
             trail={canAttach ? <ComposerCameraButton onShot={(file) => props.onFiles?.([file], enElChat)} /> : null}
           >
             <WritingField

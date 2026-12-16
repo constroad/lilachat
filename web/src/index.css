@@ -8,6 +8,14 @@
   #root {
     height: 100%;
   }
+  /* Behind the page too: while a phone's keyboard comes up the browser shows its own white (José 16/12). */
+  html {
+    color-scheme: light;
+    @apply bg-background;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   body {
     @apply bg-background font-sans text-on-surface antialiased;
   }
@@ -26,6 +34,9 @@
     position: fixed;
     inset: 0;
   }
+  /* The app on the phone draws no scroll bars, nor does the web installed there (José 16/12). */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
   #root {
     height: var(--app-height, 100dvh);
     overflow-y: auto;
@@ -213,6 +224,50 @@ html .EmojiPickerReact button.epr-emoji { border-radius: 12px; }
   .oneui-stk-sheet, .oneui-stk-editor { animation: oneui-stk-up 0.32s cubic-bezier(0.2, 0.9, 0.25, 1); }
   .oneui-stk-scrim { animation: oneui-stk-fade 0.18s ease-out; }
   .oneui-stk-rise { animation: oneui-stk-rise 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+}
+
+/* A phone's chat slides over the list and off it, both screens at once (`chat/motion/screenMove.ts`). */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@keyframes screen-from-right { from { transform: translateX(100%); } }
+@keyframes screen-to-right { to { transform: translateX(100%); } }
+@keyframes screen-cede { to { transform: translateX(-22%); opacity: 0.6; } }
+@keyframes screen-return { from { transform: translateX(-22%); opacity: 0.6; } }
+html[data-screen-move='open']::view-transition-new(root) { animation: screen-from-right 300ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+html[data-screen-move='open']::view-transition-old(root) { animation: screen-cede 300ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+html[data-screen-move='back']::view-transition-old(root) { z-index: 1; animation: screen-to-right 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+html[data-screen-move='back']::view-transition-new(root) { animation: screen-return 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+
+/* On a phone the panel takes the keyboard's place under the writing bar, as in the app (José 16/12,
+   `writingBar/EmojiPanel.tsx`). What the keyboard covers is taken off its height in the same step that the app
+   shrinks (`pwa/visualViewport.ts`), so one leaves while the other comes and the bar does not move. */
+.emoji-dock {
+  --dock-h: clamp(180px, var(--keyboard-last, 340px), max(180px, calc(100dvh - 190px)));
+  flex: none;
+  height: max(0px, calc(var(--dock-h) - var(--keyboard-now, 0px)));
+}
+html:not([data-keyboard]) .emoji-dock { height: calc(var(--dock-h) - env(safe-area-inset-bottom)); }
+.emoji-dock-body { height: 100%; min-height: calc(var(--dock-h) - env(safe-area-inset-bottom)); }
+/* Its own search has the keyboard: the panel stays over it, as tall as it can. */
+html[data-keyboard] .emoji-dock:focus-within { height: clamp(180px, calc(var(--app-height) - 190px), var(--dock-h)); }
+html[data-keyboard] .emoji-dock:focus-within .emoji-dock-body { min-height: 0; }
+.emoji-dock .oneui-stk-sheet { display: flex; flex-direction: column; height: 100%; min-height: inherit; padding-bottom: 0; border-radius: 0; background: transparent; box-shadow: none; animation: none; }
+html .emoji-dock .oneui-stk-fill.oneui-stk-fill { flex: 1 1 0; min-height: 0; max-height: none; height: auto !important; }
+/* The keyboard's height is little for the picker: big emojis and nothing wasted around its search, like the app's. */
+html .emoji-dock .EmojiPickerReact.EmojiPickerReact.EmojiPickerReact {
+  --epr-emoji-size: 28px !important;
+  --epr-emoji-padding: 6px !important;
+  --epr-header-padding: 0 0 4px;
+  --epr-category-navigation-button-size: 24px;
+  --epr-search-input-height: 40px;
+  --epr-horizontal-padding: 4px;
+}
+html .emoji-dock .epr-category-nav { padding-top: 4px; padding-bottom: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes emoji-dock-in { from { height: 0; } }
+  @keyframes emoji-dock-out { to { height: 0; } }
+  .emoji-dock[data-motion='in'] { animation: emoji-dock-in 250ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+  .emoji-dock[data-motion='out'] { animation: emoji-dock-out 200ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards; }
 }
 
 /* The chat header folds with the scroll (CHAT-MOTION b): `chat/motion/headerFold.ts` writes the variables on the

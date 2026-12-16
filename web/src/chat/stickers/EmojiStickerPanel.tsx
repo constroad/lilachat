@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Delete } from 'lucide-react';
 import type { GifResult, LibrarySticker, WinkId } from '@lilachat/shared';
 import { WinkPanel } from '../WinkPanel';
 import { GifPanel } from '../gifs/GifPanel';
@@ -12,6 +13,7 @@ import { StickerSoundDialog } from './StickerSoundDialog';
 import { StickerExportDialog } from './StickerExportDialog';
 import { stickerSourceOf, type StickerSource } from './videoSticker';
 import { giphyGifFile, stickerVideoFile, type StickerThread } from './stickersApi';
+import { hasTouchKeyboard } from '../../ui/touchKeyboard';
 import { lastPanelTab, type PanelTab } from '@lilachat/shared';
 
 /** `thread`: from a thread (20/10) the sticker goes to it; `onSent` lets the thread close its picker. */
@@ -22,7 +24,7 @@ export type StickerChat = { jwt: string; me: string; chatId: string; chatName: s
  * with its grab and Emoji · Stickers · GIF · Guiños pills, like the app. Without `chat` (a secret chat)
  * only Emoji is left. Loaded when opened (`lazy` in the Composer).
  */
-export default function EmojiStickerPanel({ onPickEmoji, chat, winks }: { onPickEmoji: (emoji: string) => void; chat?: StickerChat; winks?: { recipient: string; onSend: (wink: WinkId) => void; onNudge?: () => void } }) {
+export default function EmojiStickerPanel({ onPickEmoji, onBackspace, chat, winks }: { onPickEmoji: (emoji: string) => void; /** The ⌫ of a phone, where the panel hides the keyboard that had one. */ onBackspace?: () => void; chat?: StickerChat; winks?: { recipient: string; onSend: (wink: WinkId) => void; onNudge?: () => void } }) {
   // GIPHY only when the server has its key (backlog 37); never in a secret chat (no `chat`).
   const gifs = useGifsAvailable(chat?.jwt) && Boolean(chat);
   const tabs: { key: PanelTab; label: string }[] = [
@@ -40,9 +42,10 @@ export default function EmojiStickerPanel({ onPickEmoji, chat, winks }: { onPick
   return (
     <div data-testid="hoja-panel-stickers" className="oneui-stk-sheet rounded-[30px] bg-sheet px-3 pb-3.5 pt-2.5 shadow-lg">
       <div aria-hidden className="mx-auto mb-3 h-1 w-9 rounded-full bg-outline/25" />
+      <div className="flex items-center">
       {tabs.length > 1 ? (
         // One UI pills (prototype `.ptabs`): the current one filled with the own bubble's color.
-        <div role="tablist" className="mb-3 flex items-center gap-1">
+        <div role="tablist" className="mb-3 flex min-w-0 flex-1 items-center gap-1">
           {tabs.map(({ key, label }) => (
             <button key={key} type="button" role="tab" aria-label={label} data-testid={`pestana-panel-${key}`} aria-selected={tab === key} onClick={() => setTab(key)} className={`h-[34px] rounded-full px-3.5 text-[14px] font-bold transition-colors ${tab === key ? 'bg-on-surface text-background' : 'text-on-surface-variant hover:bg-surface'}`}>
               {label}
@@ -50,6 +53,12 @@ export default function EmojiStickerPanel({ onPickEmoji, chat, winks }: { onPick
           ))}
         </div>
       ) : null}
+      {onBackspace && hasTouchKeyboard() ? (
+        <button type="button" data-testid="btn-borrar-emoji" aria-label="Borrar" onClick={onBackspace} className="mb-3 ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-full text-on-surface active:bg-outline/15">
+          <Delete size={20} />
+        </button>
+      ) : null}
+      </div>
       {tab === 'stickers' && chat ? <Stickers chat={chat} /> : tab === 'gifs' && chat ? <Gifs chat={chat} /> : tab === 'winks' && winks ? <WinkPanel recipient={winks.recipient} onSend={winks.onSend} onNudge={winks.onNudge} /> : <PanelDeEmojis onElegir={onPickEmoji} />}
     </div>
   );
@@ -110,7 +119,7 @@ function Gifs({ chat }: { chat: StickerChat }) {
     else setNotice(fetched.message);
   };
   return (
-    <div className="h-80">
+    <div className="oneui-stk-fill h-80">
       <GifPanel jwt={chat.jwt} chatId={chat.chatId} target={target} onSent={chat.onSent} onSoundSticker={(gif) => void openEditor(gif)} notice={notice} />
       {clip ? <CreateStickerFromVideo chatName={chat.chatName} initialClip={clip} onClose={() => setClip(null)} onSave={stickers.saveVideo} voiceDoor={stickers.voiceDoor} onSend={(sticker) => stickers.send(chat.chatId, sticker, target)} /> : null}
     </div>

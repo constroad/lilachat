@@ -72,6 +72,18 @@ La lista tapada se congela cuando el teclado **terminó** de cerrarse (`Keyboard
 
 ### Web/PWA — Plan 3
 
+**La web instalada, como el APK (José 16/12: «el chat y la experiencia no se siente como en el apk»).** Visto en un emulador con la app instalada:
+- **Teclado** (`pwa/visualViewport.ts`): en el mismo paso en que la app se achica escribe `--keyboard-now` (lo que tapa) y `data-keyboard`; `--keyboard-last` es el último alto en que se quedó (se guarda). `onKeyboardOpen` avisa al subir. Enviar no quita el foco del campo (`SendButton`), así que el teclado no se cierra y el mensaje vuela desde el campo.
+- **Panel de emojis en el lugar del teclado** (`writingBar/EmojiPanel.tsx`, `.emoji-dock` en `index.css`): va debajo de la barra y mide `--keyboard-last` menos `--keyboard-now`; al pasar de uno a otro la barra no se mueve. Solo con `(pointer: coarse)` (`ui/touchKeyboard.ts`); en la computadora sigue siendo la hoja sobre la barra. El botón cambia a «Volver al teclado», hay ⌫ y «Atrás» de Android cierra primero el panel (`pwa/useBackCloses.ts`).
+- **Nada pide el teclado solo**: el buscador de emojis, elegir un emoji, el ⌫ y abrir un hilo no enfocan en un teléfono.
+- **Panel sin espera**: su código, si hay GIF y los stickers se piden cuando el navegador está libre al abrir el chat. Las celdas laten hasta que carga su imagen y los paquetes (`/stickers/*`) quedan en la caché del service worker.
+- **Opciones de un sticker**: mantener pulsado abre una hoja, como en el APK (`StickerOptionsSheet`); el «⋯» queda para el mouse.
+- **Entrar y salir del chat** (`chat/motion/screenMove.ts`): las dos pantallas se deslizan a la vez con View Transitions (300 y 200 ms). Sin esa función del navegador, quedan las animaciones anteriores.
+- **Sin conexión**: franja propia arriba de la app, que no tapa la cabecera. Al volver a la app la espera de 5 s empieza de nuevo (`pwa/conexion.ts`) y el socket se conecta en el acto (`useSocket.ts › reconnectNow`).
+- **Barras del sistema**: `theme-color` es el fondo de la app en cada modo (`vite.config.ts` lo toma de los tokens; `ui/tema.ts` lo cambia con el modo elegido). Sin barras de desplazamiento con el dedo.
+- **Límite de Chrome:** con el teléfono en modo claro y la app en oscuro, un instante antes de subir el teclado se ve una franja clara. Es la ventana de Chrome: medida (246, 246, 250), no cambia con el manifest ni con `virtualKeyboard.overlaysContent`.
+- **Sin probar:** iPhone, teléfono real.
+
 - **P1 y P2 hechas el 05/11** para los ingenieros con iPhone (detalle en
   `plataforma-ajustes-tema-disposicion.md`): teclado con `visualViewport`, safe areas,
   campos a 16 px, toque sostenido, guía de instalación y franja de instalar.

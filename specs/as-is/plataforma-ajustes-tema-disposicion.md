@@ -146,7 +146,7 @@ fondo, «como un market».
   detrás de la lista, quieto al hacer scroll. Ajustes → «Fondo del chat» (debajo de
   Apariencia) y el ⋮ del chat («Fondo del chat», último) abren la MISMA galería
   (`ChatBackgroundGallery.tsx`): grupos, baldosas con forma de teléfono y un mini chat de
-  dos burbujas, ✓ en la elegida; 3 por fila en el teléfono y 5 en tablet
+  dos burbujas cortas («¿Ya salió?» / «Va en camino», para que no se corten a 5 por fila), ✓ en la elegida; 3 por fila en el teléfono y 5 en tablet
   (`galleryLayout.ts`).
 - **Web:** `chat/background/chatBackgroundStore.ts` (recuerdo en `localStorage`, consulta
   al server como mucho una vez por minuto: al abrir un chat, al volver a la pestaña y al

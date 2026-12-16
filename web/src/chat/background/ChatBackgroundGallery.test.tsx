@@ -21,7 +21,7 @@ describe('ChatBackgroundGallery', () => {
     // Assert
     for (const name of ['Básicos', 'Degradados', 'Auroras', 'Texturas', 'Colores', 'Dibujos de obra']) expect(screen.getByRole('heading', { name })).toBeTruthy();
     expect(screen.getByTestId('fondo-degradado').getAttribute('aria-checked')).toBe('true');
-    expect(screen.getAllByText('¿Ya salió el mixer?').length).toBe(CHAT_BACKGROUNDS.length);
+    expect(screen.getAllByText('¿Ya salió?').length).toBe(CHAT_BACKGROUNDS.length);
   });
 
   it('a tap applies the background at once and saves it', () => {

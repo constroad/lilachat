@@ -29,7 +29,7 @@ export const ChatBackgroundTile = memo(function ChatBackgroundTile(props: { back
         </View>
         <View className="flex-1 justify-end gap-1.5 p-2">
           <View className="max-w-[85%] self-start rounded-xl rounded-bl-sm bg-burbuja-ajena px-2 py-1">
-            <Text className="text-[10px] text-on-burbuja-ajena" numberOfLines={1}>¿Ya salió el mixer?</Text>
+            <Text className="text-[10px] text-on-burbuja-ajena" numberOfLines={1}>¿Ya salió?</Text>
           </View>
           <View className="max-w-[85%] self-end rounded-xl rounded-br-sm bg-burbuja-propia px-2 py-1">
             <Text className="text-[10px] text-on-burbuja-propia" numberOfLines={1}>Va en camino</Text>

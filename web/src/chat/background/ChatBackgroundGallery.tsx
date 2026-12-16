@@ -44,7 +44,7 @@ function BackgroundTile({ background, chosen, onChoose }: { background: ChatBack
         style={chatBackgroundCss(background.id, dark ? 'dark' : 'light')}
         className={`relative flex aspect-[1/1.45] flex-col justify-end gap-1.5 overflow-hidden rounded-[20px] border-2 p-2 transition-transform group-active:scale-[0.97] ${chosen ? 'border-primary' : 'border-outline/10 group-hover:border-outline/30'}`}
       >
-        <span className="max-w-[85%] self-start truncate rounded-xl rounded-bl-sm bg-burbuja-ajena px-2 py-1 text-[10px] text-on-burbuja-ajena">¿Ya salió el mixer?</span>
+        <span className="max-w-[85%] self-start truncate rounded-xl rounded-bl-sm bg-burbuja-ajena px-2 py-1 text-[10px] text-on-burbuja-ajena">¿Ya salió?</span>
         <span className="max-w-[85%] self-end truncate rounded-xl rounded-br-sm bg-burbuja-propia px-2 py-1 text-[10px] text-on-burbuja-propia">Va en camino</span>
         {chosen ? (
           <span data-testid={`fondo-elegido-${background.id}`} className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-primary text-on-primary">

@@ -43,7 +43,9 @@ El nombre visible y el logo de la app de chat de ConstRoad. Desde el **15/12/202
 - **APK** (`app/src/ui/ObrixMark.tsx`, Reanimated + react-native-svg; `strokeDashoffset` con
   `withTiming`): se dibuja en el ingreso (`PhoneScreen`, `WorkspaceEntryScreen`). En el arranque
   (`pantalla-cargando` de `App.tsx`) empieza **redondo, como el ícono del splash nativo** de Android
-  (160 dp, `SPLASH_MARK_DP`), se vuelve baldosa en 420 ms y pulsa 3 veces.
+  (160 dp, `SPLASH_MARK_DP`, siempre grafito, también en modo oscuro), se vuelve baldosa en 420 ms y
+  pulsa 3 veces. Medido en el emulador (15/12): splash nativo → ~2 s de ventana gris mientras carga el
+  JS (ya pasaba antes) → la marca → la lista.
 
 ### Nombre visible
 

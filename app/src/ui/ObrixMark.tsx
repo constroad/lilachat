@@ -105,7 +105,8 @@ function Tile({ color, fromSplash, reducedMotion }: { color: string; fromSplash:
  */
 export function ObrixMark({ tamano, motion = 'none', pulse = false, testID }: Props) {
   const { oscuro } = useTema();
-  const tones = oscuro ? LOGO.tonos.oscuro : LOGO.tonos.claro;
+  // Android's splash always shows the graphite icon, also in dark mode: the start keeps it, or it would jump.
+  const tones = oscuro && motion !== 'fromSplash' ? LOGO.tonos.oscuro : LOGO.tonos.claro;
   const reducedMotion = useReducedMotion();
   const timeline = markTimeline({ reducedMotion: reducedMotion || motion === 'none' });
   const opacity = usePulse(timeline, pulse);

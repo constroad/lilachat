@@ -67,19 +67,22 @@ function Foot(props: { label: string; note?: string; disabled: boolean; testID: 
 const Scroll = ({ children, bottom = 0 }: { children: ReactNode; bottom?: number }) => <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 + bottom, gap: 12 }}>{children}</ScrollView>;
 
 type StepsProps = Props & { options: DispatchOptions | undefined; recent: string[]; open: (sheet: SheetName) => void; adding: boolean; setAdding: (adding: boolean) => void };
-function Steps(props: StepsProps) {
-  const { desk, state, dispatch, place, open, bottom } = props;
-  const [chosen, setStep] = useState<UnitStep>(() => currentStep(dispatch));
-  const setChosen = (next: UnitStep) => (Keyboard.dismiss(), setStep(next));
-  const step = canOpenStep(dispatch, chosen) ? chosen : currentStep(dispatch);
+function StepFoot({ state, dispatch, open, bottom, step, onStep }: StepsProps & { step: UnitStep; onStep: (step: UnitStep) => void }) {
   const uploading = state.uploads.some((one) => one.dispatchId === dispatch.id && !one.failed);
   const ready = canFinish(dispatch);
   const note = uploading ? 'Espera a que suban las fotos' : ready ? 'Se genera el vale y se avisa al grupo' : missingLine(dispatch.missing);
+  if (step === 3) return <Foot testID="terminar-despacho" label="Terminar despacho" disabled={!ready || uploading || Boolean(state.busy)} note={note} bottom={bottom} onBack={() => onStep(2)} onPress={() => open('finish')} />;
+  return <Foot testID="siguiente-paso" label="Continuar" disabled={!stepIsDone(dispatch, step) || Boolean(state.busy)} bottom={bottom} {...(step === 2 ? { onBack: () => onStep(1) } : {})} onPress={() => onStep(step === 1 ? 2 : 3)} />;
+}
+
+function Steps(props: StepsProps) {
+  const { desk, dispatch, place, open } = props;
+  const [chosen, setStep] = useState<UnitStep>(() => currentStep(dispatch));
+  const setChosen = (next: UnitStep) => (Keyboard.dismiss(), setStep(next));
+  const step = canOpenStep(dispatch, chosen) ? chosen : currentStep(dispatch);
   // On a turned phone a fixed foot would leave no room for the step itself: it goes at its end.
   const short = useWindowDimensions().height < SHORT_WINDOW;
-  const foot = step === 3
-    ? <Foot testID="terminar-despacho" label="Terminar despacho" disabled={!ready || uploading || Boolean(state.busy)} note={note} bottom={bottom} onBack={() => setChosen(2)} onPress={() => open('finish')} />
-    : <Foot testID="siguiente-paso" label="Continuar" disabled={!stepIsDone(dispatch, step) || Boolean(state.busy)} bottom={bottom} {...(step === 2 ? { onBack: () => setChosen(1) } : {})} onPress={() => setChosen(step === 1 ? 2 : 3)} />;
+  const foot = <StepFoot {...props} step={step} onStep={setChosen} />;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Scroll>

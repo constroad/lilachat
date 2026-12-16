@@ -12,6 +12,7 @@ import { useSpaceName } from '../currentSpace';
 import { AppBadge, AppLogo } from './AppLogo';
 import { AppDetailScreen } from './AppDetailScreen';
 import { useSpaceApps } from './useSpaceApps';
+import { chatHeaderShowsBack, useInSidePanel } from '../../ui/sidePanel';
 
 const HEADER_LOGO_SIZE = 40;
 /** The 1:1 is already open: «Mensaje» in its detail goes back to it, not to another chat. */
@@ -38,6 +39,7 @@ export function useAppOfChat(params: { appId?: string; spaceId?: string; jwt: st
  * which the design leaves out but a noisy app needs.
  */
 export function AppChatHeader(props: { app: DirectoryApp; spaceId?: string; jwt?: string; connected: boolean; menu: ChatHeaderMenu; onBack: () => void }) {
+  const inSidePanel = useInSidePanel();
   const colors = useColores();
   const margins = useMargenes();
   const spaceName = useSpaceName(props.spaceId);
@@ -50,9 +52,11 @@ export function AppChatHeader(props: { app: DirectoryApp; spaceId?: string; jwt?
   return (
     <View testID="cabecera-app" className="border-b border-outline/10 bg-surface px-3 pb-2" style={{ paddingTop: margins.cabecera }}>
       <View className="flex-row items-center gap-2">
-        <Pressable onPress={props.onBack} testID="btn-volver" className="h-11 w-11 items-center justify-center">
-          <ArrowLeft size={22} color={colors['on-surface']} />
-        </Pressable>
+        {chatHeaderShowsBack(inSidePanel) ? (
+          <Pressable onPress={props.onBack} testID="btn-volver" className="h-11 w-11 items-center justify-center">
+            <ArrowLeft size={22} color={colors['on-surface']} />
+          </Pressable>
+        ) : null}
         <AppLogo avatarUrl={app.avatarUrl} size={HEADER_LOGO_SIZE} />
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center gap-1.5">

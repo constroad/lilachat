@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { MOTION_CURVES, MOTION_MS } from '@lilachat/shared';
 import { FoldDivider, FoldingSubtitle, FoldingTitle } from './HeaderFold';
+import { chatHeaderShowsBack, useInSidePanel } from '../ui/sidePanel';
 import { ArrowLeft, Building2, CalendarClock, Hash, Link, Lock, MoreVertical, NotebookPen, Phone, Video } from 'lucide-react-native';
 import { channelToneOf } from '@lilachat/shared';
 import { CALL_MENU, GROUP_CALL_MENU } from './chatHeaderMenu';
@@ -75,11 +76,13 @@ export function EncabezadoDelChat(props: {
   const colores = useColores();
   const margenes = useMargenes();
   const [openMenu, setOpenMenu] = useState<'calls' | 'chat' | null>(null);
+  const inSidePanel = useInSidePanel();
   const directoryApp = useAppOfChat(props.app ?? { jwt: '' });
   const { foto: fotoVisible } = props;
   const shownName = props.cliente || props.prospectHeader ? props.nombre.replace(/^# /, '') : props.nombre;
   // A space's channel reads «# name» (`NavegacionDeSesion`): it wears the channel's tile.
   const channel = !props.cliente && !props.prospectHeader && props.nombre.startsWith('# ');
+  const showBack = chatHeaderShowsBack(inSidePanel);
   if (directoryApp) return <AppChatHeader app={directoryApp} spaceId={props.app?.spaceId} jwt={props.app?.jwt} connected={props.conectado} menu={props.menu} onBack={props.onVolver} />;
   // One UI (José 15/12, prototype `.hd`): 62 dp on the screen's background, round 42 dp buttons, the
   // chat's picture (a person's circle, a channel's tile in its tone, a client's tile in ink) and its name.
@@ -87,9 +90,11 @@ export function EncabezadoDelChat(props: {
     <View className="bg-background" style={{ paddingTop: margenes.cabecera }}>
     <FoldDivider className="bg-outline/30" />
     <View className="h-[62px] flex-row items-center gap-2 px-2">
-      <Pressable onPress={props.onVolver} testID="btn-volver" accessibilityLabel="Volver" android_ripple={ROUND_RIPPLE(colores.outline)} className={ROUND_BUTTON}>
-        <ArrowLeft size={22} color={colores["on-surface"]} />
-      </Pressable>
+      {showBack ? (
+        <Pressable onPress={props.onVolver} testID="btn-volver" accessibilityLabel="Volver" android_ripple={ROUND_RIPPLE(colores.outline)} className={ROUND_BUTTON}>
+          <ArrowLeft size={22} color={colores["on-surface"]} />
+        </Pressable>
+      ) : null}
       {/* Tocar el avatar Y el nombre abre el detalle, como en WhatsApp: es
           donde la gente lo busca, mucho antes que en el menú de tres puntos.
           Los dos van dentro del MISMO Pressable — que solo responda el avatar

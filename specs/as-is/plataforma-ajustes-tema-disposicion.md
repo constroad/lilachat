@@ -52,6 +52,10 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
     buscador: el de la lista.
   - Chat al lado de la lista: `ui/PanelDeChat.tsx` (`SideChatInsets`: el chat llega arriba, con el
     margen de la barra de estado, como el riel y la lista).
+    Al lado de la lista, la cabecera del chat (y la de una app) no lleva flecha de volver, como el
+    prototipo (`ui/sidePanel.ts`, contexto que pone `SideChatInsets`, con test). Un chat abierto sobre
+    la pila (teléfono parado, o desde un aviso aunque sea tablet) la conserva. En la web ya era así
+    (`showBack` solo con `panel === 'conversation'`).
   - **Anchos medidos** (`ui/availableWidth.tsx`): cada columna (la izquierda y la del chat) mide su
     ancho con `onLayout` y lo que dibuja adentro lo lee con `useAvailableWidth` (tarjetas de bot,
     archivos, álbumes, stickers, emojis, guiños, enlaces de notas, servicios, informes, medios); fuera

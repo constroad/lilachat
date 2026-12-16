@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { MessagesSquare } from 'lucide-react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColores } from './tema';
+import { InSidePanelContext } from './sidePanel';
 
 /**
  * The chat beside the list (One UI batch 3): it reaches the top of the screen
@@ -12,7 +13,10 @@ import { useColores } from './tema';
 export function SideChatInsets({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <SafeAreaInsetsContext.Provider value={{ ...insets, left: 0, right: 0 }}>{children}</SafeAreaInsetsContext.Provider>
+    <SafeAreaInsetsContext.Provider value={{ ...insets, left: 0, right: 0 }}>
+      {/* Beside the list the chat's header drops its back arrow (`sidePanel.ts`). */}
+      <InSidePanelContext.Provider value>{children}</InSidePanelContext.Provider>
+    </SafeAreaInsetsContext.Provider>
   );
 }
 

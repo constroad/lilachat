@@ -257,7 +257,8 @@ html[data-keyboard] .emoji-dock:focus-within .emoji-dock-body { min-height: 0; }
 html .emoji-dock .oneui-stk-fill.oneui-stk-fill { flex: 1 1 0; min-height: 0; max-height: none; height: auto !important; }
 /* The keyboard's height is little for the picker: big emojis and nothing wasted around its search, like the app's. */
 html .emoji-dock .EmojiPickerReact.EmojiPickerReact.EmojiPickerReact {
-  --epr-emoji-size: 28px !important;
+  /* Eight across, as in the app, filling the sheet (its 12 px and the list's 4 px on each side); a tablet fits more. */
+  --epr-emoji-size: min(38px, calc((100vw - 32px) / 8 - 12.5px)) !important;
   --epr-emoji-padding: 6px !important;
   --epr-header-padding: 0 0 4px;
   --epr-category-navigation-button-size: 24px;

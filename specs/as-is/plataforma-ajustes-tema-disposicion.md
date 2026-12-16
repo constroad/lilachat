@@ -197,7 +197,7 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   (está en Ajustes › Apariencia) ni el lápiz (pasó a la barra).
 - **Shell móvil** (solo con `pointer: coarse`, 05/11):
   - `pwa/visualViewport.ts`: `--app-height` y `data-keyboard` para el teclado; `--keyboard-now` y `--keyboard-last` para el panel de emojis (16/12).
-  - `ui/tema.ts` y `vite.config.ts`: las barras del teléfono (`theme-color`) llevan el fondo de la app en el modo elegido (16/12).
+  - `ui/tema.ts` y `vite.config.ts`: las barras del teléfono (`theme-color`) llevan el fondo de la app en el modo elegido; la app instalada toma `manifest.json` o `manifest-dark.json` según ese modo (16/12).
   - `pwa/conexion.ts`: «Sin conexión» es una franja sobre la app y su espera empieza de nuevo al volver a ella (16/12). `pwa/useBackCloses.ts`: «Atrás» cierra lo que está abierto sobre el chat (detalle en `plataforma-fluidez-y-planes.md` › Plan 3).
   - `viewport-fit=cover` y safe areas; campos a 16 px (Safari no hace zoom).
   - `pwa/touchHold.ts`: toque sostenido de 450 ms muestra lo que el ratón muestra con hover.

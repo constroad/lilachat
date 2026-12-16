@@ -1,14 +1,26 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { baseDe, type BaseLocal } from './baseLocal';
+import { baseDe, usableBase, type BaseLocal } from './baseLocal';
 import { mensajesDelChat } from './mensajesLocales';
 import { juntarConPendientes } from './enPantalla';
 import { ocultosDe } from './ocultos';
 import type { ChatSummary, MensajeEnPantalla } from '../chat/types';
 
-/** La base de quien entró; `null` sin sesión. */
+/** The base of who signed in, `null` without a session; one in memory if the browser does not open it (`usableBase`). */
 export function useBaseLocal(userId: string | null): BaseLocal | null {
-  return useMemo(() => (userId ? baseDe(userId) : null), [userId]);
+  const own = useMemo(() => (userId ? baseDe(userId) : null), [userId]);
+  const [instead, setInstead] = useState<{ of: BaseLocal; base: BaseLocal } | null>(null);
+  useEffect(() => {
+    if (!own) return;
+    let current = true;
+    void usableBase(own).then((base) => {
+      if (current && base !== own) setInstead({ of: own, base });
+    });
+    return () => {
+      current = false;
+    };
+  }, [own]);
+  return instead?.of === own ? instead.base : own;
 }
 
 /** La lista de chats, viva: cambia sola cuando la sincronización escribe. `null` = cargando. */

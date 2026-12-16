@@ -94,7 +94,7 @@ hilo de UI. La web convierte los mismos números a CSS (`cssMotion`, `cssEasing`
 Reglas del motor, que valen para todos los lotes:
 
 - **Nada cambia de alto de golpe.** Un alto que crece o baja se anima en 240 ms. El campo de
-  varias líneas también: al enviar vuelve a una en 240 ms (`useFieldCollapse.ts`).
+  varias líneas también: al enviar vuelve a una en 240 ms (`writingBar/useFieldCollapse.ts`).
 - **Nada se desmonta a mitad de una animación.** Lo que se va primero termina su
   salida.
 - **Ninguna animación es infinita.** El indicador «escribiendo…» se apaga solo.
@@ -201,6 +201,6 @@ OTA `76e621a1`; «después», este código, puesto en el emulador antes de publi
 | b) Cabecera del chat | APK hecho (16/12). **Web pendiente** | `HeaderFold.tsx`, `EncabezadoDelChat.tsx` |
 | c) Miniaturas | APK y web hechos | `StagedStrip.tsx`, `StagedFilesWeb.tsx` |
 | d) Subida | APK y web hechos (16/12) | `UploadedPicture.tsx`, `AnilloDeSubida.tsx`, `PictureInBubble.tsx` |
-| e) Enviar y mensajes nuevos | APK hecho (16/12). Web: los mensajes en vivo suben; **vuelo del envío pendiente** | `SendFlightLayer.tsx`, `sendFlight.ts`, `ArriveLive.tsx`, `useFieldCollapse.ts`, `useLiveRise.ts` |
+| e) Enviar y mensajes nuevos | APK hecho (16/12). Web: los mensajes en vivo suben; **vuelo del envío pendiente** | `SendFlightLayer.tsx`, `sendFlight.ts`, `ArriveLive.tsx`, `writingBar/useFieldCollapse.ts`, `useLiveRise.ts` |
 
 **Necesita APK** (para «rename-obrix»): el atrás predictivo (`predictiveBackGestureEnabled: true` en `app.json`, hoy en `false` desde la plantilla) daría la tarjeta que se achica al arrastrar (#2). Hay que probar antes que los `BackHandler` de hojas y visores siguen cerrando lo de arriba.

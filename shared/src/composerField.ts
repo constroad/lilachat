@@ -59,3 +59,13 @@ export function fieldAfterBackspace(field: ComposerField): ComposerField {
 export function draftToRestore(saved: string, typedSinceOpen: boolean): string | null {
   return typedSinceOpen ? null : saved;
 }
+
+/**
+ * Emptying the field: the phone clears it, unless it still holds exactly what
+ * the app mounted it with. That one ignored the clear and kept the text just
+ * sent (emulator, 19/10): it is mounted again. Always mounting it often closed
+ * and opened the keyboard on a send (José 16/12).
+ */
+export function clearNeedsRemount(mountedWith: string, typedSince: boolean): boolean {
+  return mountedWith !== '' && !typedSince;
+}

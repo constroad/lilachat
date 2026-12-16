@@ -44,6 +44,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Línea «Reenviado» (`ForwardedLabel.tsx`, 13/11).
 
 **Compositor**
+- **Una sola barra de escribir (José 16/12):** chat, canales, hilos y pie de las fotos usan las piezas de `app/src/chat/writingBar/`: `useWritingField.ts` (el campo: texto, cursor, borrador, vaciar, emoji, mención), `WritingField.tsx` y `WritingBar.tsx` (barra, píldora, «+», enviar). Un arreglo ahí vale para las cuatro. La web hace lo mismo con `web/src/chat/writingBar/` (`useWritingField.ts`, `WritingBar.tsx`, `EmojiPanel.tsx`). Cada pantalla solo aporta lo suyo: el chat, voz, ⚡ y comandos; el hilo, «También enviar al chat»; las fotos, HD y recorte.
 - Barra: `Composer.tsx`, `ChatBottom.tsx`, `campoDeTexto.ts`, teclado sincronizado (`useScrollConTeclado.tsx`). Otra parte de la app escribe en el campo, sin enviar, con `composerInsert.ts` (16/12: los chips de respuesta rápida de Dali).
 - Borrador por chat: `borradores.ts` («Borrador: …» en la lista). Una sola lectura del disco compartida: antes, quien llegaba mientras otro leía recibía el mapa vacío.
 - Cursor del campo (30/11, José: al editar en medio del texto se borraba lo que no tocó). El campo no es controlado. El texto y el cursor salen del mismo evento `onChange` (Android manda `selection` junto con el texto). Cada escritura de la app (borrador, editar, emoji, mención, vaciar) deja el cursor donde puso el texto, nunca el del texto anterior. Un borrador que llega del disco después de las primeras teclas no pisa lo escrito. Motor `shared/src/composerField.ts`. El atajo «:hug» ya no redibuja la barra en cada tecla o movimiento del cursor.
@@ -350,6 +351,7 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
   previa de 14, la hora de 12 y el contador de 22 (`FilaDeChat.tsx`, `ChatListScreen.tsx`, `phoneListLayout.ts`).
 - **16/12:** «Ver PDF» en la tarjeta de una app abre el visor en el toque, sin pasar por el panel «Solo tú ves esto»:
   `BotCardView` pasa a `runLine` las palabras del botón. La regla y los casos están en `bots-api-y-tarjetas.md`.
+- **16/12 (barras unificadas, José: «arreglar lo mismo en diferentes escenarios no debería ser así»):** había cuatro campos con sus botones en el APK y tres en la web. Ahora hay uno por plataforma (`writingBar/`). `useThreadField.ts` se borró. De paso: con «Atrás» el teclado se oculta y el campo conserva el foco, así que escribir en él desde la app ya no reabre el teclado; en la web, un texto puesto por la app deja el cursor al final, Enter en medio de una palabra del IME no envía y Escape sobre las sugerencias solo las cierra a ellas.
 
 ## 5. Diseños de Stitch relacionados
 
@@ -374,6 +376,7 @@ La banda «Ana respondió en un hilo · Ver» no tiene diseño de Stitch (decisi
 
 ## 6. Pendientes y deuda conocida
 
+- **16/12:** al abrir los emojis sin teclado, una vez de ocho en el emulador la lista subió unos 40 dp de menos y la barra tapó parte del último mensaje. No se pudo repetir; mirar `useScrollConTeclado.tsx › useFollowLift`.
 - **Web sin búsqueda de mensajes.** La lupa dice «Buscar (próximamente)». Verificado en código (`web/src/chat/Conversation.tsx`).
 - **Web sin programar mensajes.** No hay UI ni llamada a `/api/chats/:id/schedule`. Verificado en código.
 - **Web no abre chats secretos.** Muestra el aviso de usar el teléfono. Verificado en código.

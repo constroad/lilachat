@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, ClipboardCheck, Paperclip, SendHorizontal, Smile, X } from 'lucide-react';
-import { formatClock, insertarEnTexto } from '@lilachat/shared';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Check, ClipboardCheck, Plus, Send, X } from 'lucide-react';
+import { formatClock } from '@lilachat/shared';
 import type { MencionElegida, MencionEnMensaje } from '@lilachat/shared';
 import { ConversacionContext, useConversacion, type ContextoDeLaConversacion } from '../contextoDeLaConversacion';
 import type { StickerChat } from '../stickers/EmojiStickerPanel';
@@ -10,14 +10,12 @@ import { TarjetaDelMensaje } from '../tarjetas/TarjetaDelMensaje';
 import { TextoDelMensaje } from '../TextoDelMensaje';
 import { CreateChecklistOverlay } from '../../agenda/CreateChecklistOverlay';
 import type { ChatSummary, MensajeEnPantalla } from '../types';
-import { SugerenciasDeMencion, type Mencionable } from '../SugerenciasDeMencion';
-import { useMencionesDelCampo } from '../useMencionesDelCampo';
-import { EmojiSuggestions } from '../emojiShortcode/EmojiSuggestions';
-import { useEmojiShortcode } from '../emojiShortcode/useEmojiShortcode';
-import { lazyChunk } from '../../ui/lazyChunk';
+import type { Mencionable } from '../SugerenciasDeMencion';
+import { useWritingField } from '../writingBar/useWritingField';
+import { ContextStrip, EmojiButton, GlassButton, OverTheBar, SendButton, WritingBar, WritingField, WritingPill } from '../writingBar/WritingBar';
+import { EmojiPanel } from '../writingBar/EmojiPanel';
+import { ComposerCameraButton } from '../camera/ComposerCameraButton';
 import type { TypedCaption } from '../EnviarArchivos';
-
-const EmojiStickerPanel = lazyChunk(() => import('../stickers/EmojiStickerPanel'));
 
 /** Lo escrito y no mandado en cada hilo, mientras la pestaña está abierta. */
 const borradores = new Map<string, string>();
@@ -53,7 +51,6 @@ export function PanelDeHilo(props: {
   onFiles?: (files: File[], alsoInChat: boolean, typed?: TypedCaption) => void;
 }) {
   const clave = `${props.chat.id}:${props.raiz.seq}`;
-  const [texto, setTexto] = useState(() => borradores.get(clave) ?? '');
   const [enElChat, setEnElChat] = useState(false);
   const [editing, setEditing] = useState<MensajeEnPantalla | null>(null);
   const [picking, setPicking] = useState(false);
@@ -61,39 +58,15 @@ export function PanelDeHilo(props: {
   /** A checklist inside the thread (backlog 30): its card stays among the replies. */
   const [creatingChecklist, setCreatingChecklist] = useState(false);
   const fin = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLTextAreaElement>(null);
-  const menciones = useMencionesDelCampo(props.mencionables);
-  // «:hug» offers the emojis by name, as in the chat composer (José 17/11).
-  const emojis = useEmojiShortcode();
-  /** Where the cursor goes once the completed text is on screen, as in the chat composer (a frame later raced fast typing). */
-  const pendingCaret = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    const caret = pendingCaret.current;
-    if (caret === null) return;
-    pendingCaret.current = null;
-    input.current?.focus();
-    input.current?.setSelectionRange(caret, caret);
-  }, [texto]);
-  /** A completed mention or emoji: the text, its draft, and the cursor after what was put. */
-  const writeCompleted = (completed: string, caret: number) => {
-    pendingCaret.current = caret;
-    setTexto(completed);
-    if (!editing) borradores.set(clave, completed);
-  };
-  const chooseMention = (uno: Mencionable) => {
-    const completado = menciones.elegir(texto, uno);
-    if (completado) writeCompleted(completado.texto, completado.cursor);
-  };
-  const pickEmoji = (emoji: string) => {
-    const done = emojis.pick(texto, input.current?.selectionStart ?? texto.length, emoji);
-    if (done) writeCompleted(done.text, done.caret);
-  };
-  /** The emoji goes where the cursor was, not at the end (José 10/12: correcting the middle of a reply). */
-  const insertEmoji = (emoji: string) => {
-    const field = input.current;
-    const inserted = insertarEnTexto(texto, field ? { start: field.selectionStart, end: field.selectionEnd } : null, emoji);
-    writeCompleted(inserted.texto, inserted.cursor);
-  };
+  const picker = useRef<HTMLInputElement>(null);
+  const field = useWritingField({
+    initial: borradores.get(clave) ?? '',
+    people: props.mencionables,
+    // While editing, the draft of a new reply is kept as it was (it comes back after saving).
+    onText: (text) => {
+      if (!editing) borradores.set(clave, text);
+    },
+  });
   // The bubbles here: «Editar» edits in THIS input, and they do not repeat «Respondió en un hilo».
   const parent = useConversacion();
   const threadContext = useMemo<ContextoDeLaConversacion>(
@@ -104,38 +77,39 @@ export function PanelDeHilo(props: {
       selection: undefined,
       onAccion: (mensaje: MensajeEnPantalla, accion: Parameters<ContextoDeLaConversacion['onAccion']>[1]) => {
         // «Responder» here answers in THIS thread, never in the main chat (pending 110).
-        if (accion === 'responder') return input.current?.focus();
+        if (accion === 'responder') return field.focus();
         if (accion !== 'editar') return parent.onAccion(mensaje, accion);
         setEditing(mensaje);
-        setTexto(mensaje.body ?? '');
+        field.write(mensaje.body ?? '');
         setNotice('');
-        input.current?.focus();
+        field.focus();
       },
     }),
     [parent]
   );
   useEffect(() => {
-    menciones.limpiar();
-    setTexto(borradores.get(clave) ?? '');
+    field.mentions.limpiar();
+    field.write(borradores.get(clave) ?? '');
     setEnElChat(false);
     setEditing(null);
     setPicking(false);
     // Opening a thread puts the cursor in its reply field, as in Slack: typing never lands in the main chat (pending 110).
-    input.current?.focus();
+    field.focus();
   }, [clave]);
   // Braces on purpose: recent Chrome returns a Promise from scrollIntoView, and a returned value is taken as the cleanup.
   useEffect(() => {
     fin.current?.scrollIntoView?.({ block: 'end' });
   }, [props.respuestas.length]);
   const nombreDe = (id: string) => (id === props.yo ? 'Tú' : (props.nombres.get(id) ?? 'Alguien'));
+  const canAttach = Boolean(props.onFiles) && !editing;
   const cuantas = props.respuestas.filter((uno) => !uno.estado).length;
 
   const stopEditing = () => {
     setEditing(null);
-    setTexto(borradores.get(clave) ?? '');
+    field.write(borradores.get(clave) ?? '');
   };
   const saveEdit = async (original: MensajeEnPantalla) => {
-    const limpio = texto.trim();
+    const limpio = field.text.trim();
     if (!limpio || limpio === original.body) return stopEditing();
     const result = await props.onEdit(original.seq, limpio);
     if (!result.ok) return setNotice(result.motivo ?? 'No se pudo editar.');
@@ -144,14 +118,12 @@ export function PanelDeHilo(props: {
 
   const enviar = () => {
     if (editing) return void saveEdit(editing);
-    const limpio = texto.trim();
+    const limpio = field.text.trim();
     if (!limpio) return;
-    const rangos = menciones.mencionesDe(limpio);
-    const outside = menciones.outside(limpio);
-    menciones.limpiar();
-    props.onEnviar(limpio, enElChat, rangos.length ? rangos : undefined);
+    const { ranges, outside } = field.takeMentions(limpio);
+    props.onEnviar(limpio, enElChat, ranges);
     if (outside.length > 0) props.onOutsideMentions?.(outside);
-    setTexto('');
+    field.write('');
     // Como en Slack: «También enviar al chat» vale para una respuesta, no para las que siguen.
     setEnElChat(false);
     borradores.delete(clave);
@@ -219,81 +191,46 @@ export function PanelDeHilo(props: {
         <div ref={fin} />
         {creatingChecklist ? <CreateChecklistOverlay jwt={parent.jwt} chatId={props.chat.id} threadOf={props.raiz.seq} onClose={() => setCreatingChecklist(false)} /> : null}
       </div>
-      <footer className="relative border-t border-outline/15 bg-surface px-3 pb-3 pt-2">
-        {props.avisoDeMencion}
-        {picking ? (
-          <div data-testid="selector-hilo" className="absolute bottom-full left-2 right-2 mb-2">
-            <Suspense fallback={<div className="h-[360px] animate-pulse rounded-lg bg-background" />}>
-              <EmojiStickerPanel
-                onPickEmoji={(emoji) => {
-                  insertEmoji(emoji);
-                  setPicking(false);
-                }}
-                chat={props.stickers ? { ...props.stickers, thread: { hiloDe: props.raiz.seq, enElChat }, onSent: () => { setPicking(false); setEnElChat(false); } } : undefined}
-              />
-            </Suspense>
-          </div>
-        ) : null}
-        {editing ? (
-          <div data-testid="barra-edicion-hilo" className="mb-2 flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-1.5 text-[13px] font-semibold text-primary">
-            <span className="min-w-0 flex-1 truncate">Editando tu mensaje</span>
-            <button type="button" data-testid="btn-cancelar-edicion-hilo" aria-label="Cancelar la edición" onClick={stopEditing} className="grid h-7 w-7 place-items-center rounded-full hover:bg-background"><X size={15} /></button>
-          </div>
-        ) : null}
-        {notice ? <p role="alert" data-testid="aviso-hilo" className="mb-1 text-[12px] text-error">{notice}</p> : null}
-        <div className="flex items-end gap-2">
-          {props.onFiles && !editing ? (
-            <label data-testid="btn-adjuntar-hilo" aria-label="Adjuntar al hilo" title="Adjuntar" className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-xl text-on-surface-variant hover:bg-background">
-              <Paperclip size={19} />
-              <input data-testid="archivo-hilo" type="file" multiple className="hidden" onChange={(event) => { const files = [...(event.target.files ?? [])]; event.target.value = ''; if (files.length) props.onFiles?.(files, enElChat); }} />
-            </label>
+      <footer className="px-2.5 pb-3 pt-1.5">
+        <EmojiPanel
+          open={picking}
+          onClose={() => setPicking(false)}
+          testId="selector-hilo"
+          keepOpen='[data-testid="btn-emojis-hilo"], [data-testid="input-hilo"]'
+          onPickEmoji={field.insert}
+          chat={props.stickers ? { ...props.stickers, thread: { hiloDe: props.raiz.seq, enElChat }, onSent: () => { setPicking(false); setEnElChat(false); } } : undefined}
+        />
+        <OverTheBar>
+          {props.avisoDeMencion}
+          {editing ? <ContextStrip kind="edicion" title="Editando tu mensaje" text={editing.body ?? ''} testId="barra-edicion-hilo" cancelTestId="btn-cancelar-edicion-hilo" onCancel={stopEditing} /> : null}
+          {notice ? <p role="alert" data-testid="aviso-hilo" className="px-1 text-[12px] text-error">{notice}</p> : null}
+        </OverTheBar>
+        <input ref={picker} data-testid="archivo-hilo" type="file" multiple className="hidden" onChange={(event) => { const files = [...(event.target.files ?? [])]; event.target.value = ''; if (files.length) props.onFiles?.(files, enElChat); }} />
+        <WritingBar>
+          {canAttach ? (
+            <GlassButton data-testid="btn-adjuntar-hilo" aria-label="Adjuntar al hilo" title="Adjuntar" onClick={() => picker.current?.click()}>
+              <Plus size={22} />
+            </GlassButton>
           ) : null}
-          <button type="button" data-testid="btn-emojis-hilo" aria-label="Emojis y stickers" aria-expanded={picking} onClick={() => setPicking((before) => !before)} className="grid h-11 w-10 shrink-0 place-items-center rounded-xl text-on-surface-variant hover:bg-background">
-            <Smile size={20} />
-          </button>
-          <div className="relative min-w-0 flex-1">
-          <SugerenciasDeMencion opciones={editing ? [] : menciones.opciones} activa={menciones.activa} onElegir={chooseMention} />
-          <EmojiSuggestions options={emojis.options} active={emojis.active} onPick={pickEmoji} />
-          <textarea
-            ref={input}
-            data-testid="input-hilo"
-            value={texto}
-            rows={1}
-            onChange={(evento) => {
-              setTexto(evento.target.value);
-              menciones.alCambiar(evento.target.value, evento.target.selectionStart ?? evento.target.value.length);
-              emojis.onChange(evento.target.value, evento.target.selectionStart ?? evento.target.value.length);
-              // While editing, the draft of a new reply is kept as it was (it comes back after saving).
-              if (!editing) borradores.set(clave, evento.target.value);
-            }}
-            onPaste={(evento) => {
-              // A pasted screenshot goes to the preview, like in the chat (José 10/11).
-              const pasted = [...evento.clipboardData.files];
-              if (!pasted.length || !props.onFiles || editing) return;
-              evento.preventDefault();
-              // What was typed becomes the caption, and leaves the field only if it is sent (José 11/11).
-              const consume = () => {
-                setTexto('');
-                borradores.set(clave, '');
-              };
-              props.onFiles(pasted, enElChat, texto.trim() ? { text: texto, consume } : undefined);
-            }}
-            onKeyDown={(evento) => {
-              if (emojis.onKey(evento, pickEmoji)) return;
-              if (!editing && menciones.alTeclear(evento, chooseMention)) return;
-              if (evento.key === 'Enter' && !evento.shiftKey) {
-                evento.preventDefault();
-                enviar();
-              }
-            }}
-            placeholder="Responder en el hilo…"
-            className="block max-h-32 min-h-[44px] w-full resize-none rounded-xl border border-outline/25 bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-          />
-          </div>
-          <button type="button" data-testid="btn-enviar-hilo" aria-label={editing ? 'Guardar la edición' : 'Enviar al hilo'} onClick={enviar} className="grid h-11 w-11 place-items-center rounded-xl bg-primary text-on-primary">
-            {editing ? <Check size={18} /> : <SendHorizontal size={18} />}
-          </button>
-        </div>
+          <WritingPill
+            lead={<EmojiButton testId="btn-emojis-hilo" open={picking} onToggle={() => setPicking((before) => !before)} />}
+            trail={canAttach ? <ComposerCameraButton onShot={(file) => props.onFiles?.([file], enElChat)} /> : null}
+          >
+            <WritingField
+              field={field}
+              testId="input-hilo"
+              placeholder="Responder en el hilo…"
+              mentions={!editing}
+              onEnter={enviar}
+              onEscape={editing ? stopEditing : undefined}
+              onFiles={canAttach ? (files, typed) => props.onFiles?.(files, enElChat, typed) : undefined}
+              onCaptionSent={() => borradores.delete(clave)}
+            />
+          </WritingPill>
+          <SendButton data-testid="btn-enviar-hilo" aria-label={editing ? 'Guardar la edición' : 'Enviar al hilo'} onClick={enviar} disabled={!field.text.trim()}>
+            {editing ? <Check size={20} /> : <Send size={20} />}
+          </SendButton>
+        </WritingBar>
         <label className="mt-2 flex min-h-[32px] cursor-pointer items-center gap-2 text-[13px] text-on-surface-variant">
           <input data-testid="casilla-tambien-al-chat" type="checkbox" checked={enElChat} onChange={(evento) => setEnElChat(evento.target.checked)} className="h-4 w-4 accent-primary" />
           También enviar al chat

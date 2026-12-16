@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftToRestore, fieldAfterBackspace, fieldAfterChange, fieldAfterInsert, fieldAfterSelection, fieldAfterWrite, selectionOfChange, selectionWithin } from './composerField.js';
+import { clearNeedsRemount, draftToRestore, fieldAfterBackspace, fieldAfterChange, fieldAfterInsert, fieldAfterSelection, fieldAfterWrite, selectionOfChange, selectionWithin } from './composerField.js';
 import { deleteBeforeCursor, insertarEnTexto } from './textoDelComposer.js';
 
 /** José 30/11: placing the caret in the middle to edit erased text he did not touch. */
@@ -90,5 +90,16 @@ describe('the emoji panel in the middle of a text (thread replies, José 10/12)'
   it('the backspace deletes before the caret, not the end', () => {
     expect(fieldAfterBackspace(middle)).toEqual({ text: 'Hol mundo', selection: { start: 3, end: 3 } });
     expect(fieldAfterBackspace({ text: 'Hola', selection: { start: 0, end: 0 } }).text).toBe('Hola');
+  });
+});
+
+describe('clearNeedsRemount (José 16/12: the keyboard closed and opened on a send)', () => {
+  it('a typed text is cleared in place: the keyboard never moves', () => {
+    expect(clearNeedsRemount('', true)).toBe(false);
+    expect(clearNeedsRemount('a draft', true)).toBe(false);
+  });
+  it('a text the app put, sent untouched, is the one the phone does not clear', () => {
+    expect(clearNeedsRemount('a draft', false)).toBe(true);
+    expect(clearNeedsRemount('', false)).toBe(false);
   });
 });

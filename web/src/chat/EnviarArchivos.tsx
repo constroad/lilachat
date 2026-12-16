@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
-import { FileText, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { FileText, Send, X } from 'lucide-react';
 import { formatBytes, validateMedia } from '@lilachat/shared';
-import { Overlay, PrimaryButton } from '../ui/Overlay';
+import { Overlay } from '../ui/Overlay';
+import { useWritingField } from './writingBar/useWritingField';
+import { SendButton, WritingBar, WritingField, WritingPill } from './writingBar/WritingBar';
 
 /**
  * What was typed when a picture was pasted (José 11/11): it starts as the
@@ -37,7 +39,7 @@ export function SendFilesDialog(props: {
   onEnviar: (archivos: File[], pie: string, hd: boolean) => void;
 }) {
   const [lista, setLista] = useState(props.archivos);
-  const [pie, setPie] = useState(props.initialCaption ?? '');
+  const caption = useWritingField({ initial: props.initialCaption });
   const [hd, setHd] = useState(false);
   const hayFotos = lista.some((archivo) => archivo.type.startsWith('image/') && archivo.type !== 'image/gif');
   const vistas = useMemo(() => lista.map((archivo) => (archivo.type.startsWith('image/') ? URL.createObjectURL(archivo) : null)), [lista]);
@@ -47,19 +49,23 @@ export function SendFilesDialog(props: {
   }, [lista.length, props]);
   const validos = lista.filter((archivo) => validateMedia({ mimeType: archivo.type, sizeBytes: archivo.size }).ok);
   const send = () => {
-    if (validos.length > 0) props.onEnviar(validos, pie.trim(), hd);
-  };
-  // Enter sends, like in the chat (José 11/11); Shift+Enter and an IME mid-word do not.
-  const sendOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    send();
+    if (validos.length > 0) props.onEnviar(validos, caption.text.trim(), hd);
   };
   return (
     <Overlay
       title={lista.length === 1 ? 'Enviar 1 archivo' : `Enviar ${lista.length} archivos`}
       onClose={props.onCerrar}
-      footer={<PrimaryButton testId="btn-enviar-archivos" disabled={validos.length === 0} onClick={send}>Enviar</PrimaryButton>}
+      footer={
+        // The chat's own bar (José 16/12): Enter sends, and a long comment grows.
+        <WritingBar>
+          <WritingPill tone="flat">
+            <WritingField field={caption} testId="input-pie" placeholder="Añade un comentario" onEnter={send} autoFocus />
+          </WritingPill>
+          <SendButton data-testid="btn-enviar-archivos" aria-label="Enviar" disabled={validos.length === 0} onClick={send}>
+            <Send size={20} />
+          </SendButton>
+        </WritingBar>
+      }
     >
       <ul className="mb-3 grid grid-cols-3 gap-2">
         {lista.map((archivo, indice) => {
@@ -92,7 +98,6 @@ export function SendFilesDialog(props: {
           </span>
         </label>
       ) : null}
-      <input data-testid="input-pie" autoFocus value={pie} onChange={(evento) => setPie(evento.target.value)} onKeyDown={sendOnEnter} placeholder="Añade un comentario" className="min-h-[44px] w-full rounded-lg border border-outline/25 bg-background px-3 text-sm outline-none focus:border-primary" />
     </Overlay>
   );
 }

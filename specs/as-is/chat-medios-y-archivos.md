@@ -15,7 +15,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 **Enviar**
 - Clip ordenado (diseño `m-01`): `AttachSheet.tsx`, con «Fotos recientes» primero (13/11) y la galería entera (pendiente 113).
 - Varios a la vez (pendiente 112): `attachSelection.ts`, `useAdjuntosDelChat.ts`, `useArchivosDelChat.ts`.
-- Vista previa antes de enviar con pie y «HD»: `EnviarFotos.tsx`, `envioDeFotos.ts`, `shrinkPhoto.ts`.
+- Vista previa antes de enviar con pie y «HD»: `EnviarFotos.tsx`, `envioDeFotos.ts`, `shrinkPhoto.ts`. El pie usa el campo del chat (`writingBar/`, 16/12), uno por foto. La × de una miniatura en espera ya no abarca su centro: tocarla la abre (`StagedStrip.tsx`).
 - Recortar y girar antes de enviar (01/11, como WhatsApp): `crop/CropEditor.tsx`, `CropFrame.tsx`, `cropMath.ts`, `cropPhoto.ts`.
 - Fotos elegidas esperan como miniaturas dentro del campo (13/11): `StagedStrip.tsx`. Desde el 15/12 (`specs/CHAT-MOTION.spec.md`, lote c) cada miniatura nueva crece de 0,6 a 1 con fundido (240 ms, 30 ms entre una y otra), la que se quita se achica (180 ms) y las demás cierran el hueco, y la franja abre su alto en 240 ms: el texto baja suave. Los tiempos salen de `shared/src/chatMotion.ts`.
 - Pegar una imagen copiada: `useClipboardImage.ts`, `PasteImageChip.tsx`.
@@ -104,7 +104,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 ### Web/PWA (`web/src/chat/`, `web/src/media/`)
 
 - Clip: `AttachMenu.tsx` (diseño `m-01`).
-- Diálogo de envío con pie, «HD» y quitar: `EnviarArchivos.tsx` (`SendFilesDialog`), `stagedFiles.ts`, `StagedFilesWeb.tsx`. Desde el 15/12 (CHAT-MOTION c) las miniaturas de `StagedFilesWeb` crecen al llegar (30 ms entre una y otra), la que se quita se achica 180 ms antes de irse y la franja abre su alto; cada archivo tiene una clave estable, así quitar uno no reanima los siguientes. El anillo web (`AnilloDeSubida.tsx`) anima su arco, y la foto va a media opacidad hasta enviarse (`PictureInBubble.tsx`, lote d). Keyframes `motion-*` en `index.css`, tiempos de `shared/src/chatMotion.ts`.
+- Diálogo de envío con pie, «HD» y quitar: `EnviarArchivos.tsx` (`SendFilesDialog`), `stagedFiles.ts`, `StagedFilesWeb.tsx`. El pie y enviar son la barra del chat (`writingBar/`, 16/12). Desde el 15/12 (CHAT-MOTION c) las miniaturas de `StagedFilesWeb` crecen al llegar (30 ms entre una y otra), la que se quita se achica 180 ms antes de irse y la franja abre su alto; cada archivo tiene una clave estable, así quitar uno no reanima los siguientes. El anillo web (`AnilloDeSubida.tsx`) anima su arco, y la foto va a media opacidad hasta enviarse (`PictureInBubble.tsx`, lote d). Keyframes `motion-*` en `index.css`, tiempos de `shared/src/chatMotion.ts`.
 - Archivos en espera dentro del campo; el botón dice «Enviar» (13/11).
 - Pegar imagen: el texto escrito pasa como pie (`TypedCaption`, 11/11). Enter envía, Shift+Enter no.
 - Subida y compresión: `mediaUpload.ts`, `shrinkPhoto.ts`, `colaDeArchivos.ts`, `colaDeArchivosWeb.ts`, `progresoDeSubida.ts`, `AnilloDeSubida.tsx`.

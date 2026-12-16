@@ -2,14 +2,14 @@ import { scrollFlatListTo } from './scrollSafely';
 import { useThreadReveal } from './threadReveal';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccionesDeTarjetaContext, type AccionesDeTarjeta } from './accionesDeTarjeta';
-import { Alert, FlatList, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Keyboard, Pressable, Text, View } from 'react-native';
 import { StickerArt, useStickerPlayback } from './stickers/StickerMessage';
 import { StickerSoundOverlay, useStickerSound } from './stickers/stickerSound';
 import { Modal } from '../ui/Modal';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useScrollConTeclado } from './useScrollConTeclado';
 import { ChatKeyboardArea } from './ChatBottom';
-import { ArrowLeft, Check, ClipboardCheck, Send, Smile, Square, SquareCheck, X } from 'lucide-react-native';
+import { ArrowLeft, Camera, ClipboardCheck, Smile, Square, SquareCheck } from 'lucide-react-native';
 import { checklistMembers, formatClock, memberBadge, drawsAsList, miReaccion, primerEnlace, puedeEditar, puedeReaccionar, resolveDeliveryState, type DeliveryState, type MemberPill } from '@lilachat/shared';
 import type { MencionElegida, MencionEnMensaje } from '@lilachat/shared';
 import { useMenciones, type MentionableMember } from './useMenciones';
@@ -42,7 +42,10 @@ import { FailedSendNotice } from './FailedSendNotice';
 import { BotCardView } from './BotCardView';
 import { BotFilesAlbum } from './BotFilesAlbum';
 import { useThreadAttachments } from './useThreadAttachments';
-import { useThreadField } from './useThreadField';
+import { GlassButton, PillButton, SendButton, WritingBar, WritingPill } from './writingBar/WritingBar';
+import { WritingField } from './writingBar/WritingField';
+import { useWritingField } from './writingBar/useWritingField';
+import { ComposerContextBar } from './ComposerContextBar';
 import { useThreadListEnd } from './useThreadListEnd';
 
 /** Side of a sticker reply in the thread (dp). */
@@ -128,8 +131,8 @@ export function HiloScreen(props: {
   /** A checklist inside the thread (backlog 30): its card stays among the replies. */
   const [creatingChecklist, setCreatingChecklist] = useState(false);
   // While editing, the draft of a new reply is kept as it was (it comes back after saving).
-  const field = useThreadField((value) => { if (!editing) borradores.set(clave, value); });
-  const { input, text: texto } = field;
+  const field = useWritingField((value) => { if (!editing) borradores.set(clave, value); });
+  const { input } = field;
   const [focused, setFocused] = useState(false);
   // Photos, videos and files into the thread (José 06/12), with the chat's own clip, camera, paste and queue.
   const attach = useThreadAttachments({ chatId: props.chatId, chatName: props.chatName, root: props.raiz?.seq ?? null, alsoInChat: enElChat, canPaste: threadCanPaste({ focused, editing: Boolean(editing), open: props.raiz !== null }), onSpent: () => setEnElChat(false), onError: setNotice });
@@ -203,7 +206,7 @@ export function HiloScreen(props: {
     field.write(borradores.get(clave) ?? '');
   };
   const saveEdit = async (edit: { seq: number; original: string }) => {
-    const limpio = texto.trim();
+    const limpio = field.latest().trim();
     if (!limpio || limpio === edit.original) return stopEditing();
     const result = await props.editar(edit.seq, limpio);
     if (!result.ok) return setNotice(result.motivo ?? 'No se pudo editar.');
@@ -222,9 +225,9 @@ export function HiloScreen(props: {
 
   const enviar = async () => {
     if (editing) return saveEdit(editing);
-    const limpio = texto.trim();
+    const limpio = field.latest().trim();
     if (!limpio && !attach.hasStaged) return;
-    field.write('');
+    field.clear();
     listEnd.stick();
     borradores.delete(clave);
     // The waiting photos go with what was typed as their caption, as in the chat.
@@ -367,51 +370,33 @@ export function HiloScreen(props: {
           const done = emojis.pick(field.latest(), emoji);
           if (done) field.complete(done.text, done.caret);
         }} />
-        <View className="border-t border-outline/10 bg-surface px-3 pt-2" style={{ paddingBottom: margenes.pie + 4 }}>
-          {editing ? (
-            <View testID="barra-edicion-hilo" className="mb-1.5 flex-row items-center gap-2 rounded-lg bg-primary/[0.08] px-3 py-1.5">
-              <Text className="min-w-0 flex-1 text-[13px] font-semibold text-primary" numberOfLines={1}>Editando tu mensaje</Text>
-              <Pressable testID="btn-cancelar-edicion-hilo" accessibilityLabel="Cancelar la edición" onPress={stopEditing} hitSlop={8}>
-                <X size={18} color={colores['on-surface-variant']} />
-              </Pressable>
-            </View>
-          ) : null}
-          {notice ? <Text testID="aviso-hilo" className="mb-1 text-[12px] text-error">{notice}</Text> : null}
-          {editing ? null : attach.strip}
-          <View className="flex-row items-end gap-2">
-            <Pressable testID="btn-emojis-hilo" accessibilityLabel="Emojis y stickers" onPress={() => { Keyboard.dismiss(); setPicking(true); }} className="h-11 w-9 items-center justify-center">
-              <Smile size={22} color={colores['on-surface-variant']} />
-            </Pressable>
-            {editing ? null : attach.buttons(!texto && !attach.hasStaged)}
-            <TextInput
-              key={field.version}
-              ref={input}
+        {editing ? <ComposerContextBar testID="barra-edicion-hilo" title="Editando tu mensaje" text={editing.original} cancelTestID="btn-cancelar-edicion-hilo" cancelLabel="Cancelar la edición" onCancel={stopEditing} /> : null}
+        {notice ? <Text testID="aviso-hilo" className="mx-4 mb-1 text-[12px] text-error">{notice}</Text> : null}
+        {/* The chat's own bar (José 16/12, `writingBar/`); under it, what only a thread has. */}
+        <WritingBar bottom={0}>
+          {editing ? null : <GlassButton testID="btn-clip-hilo" label="Adjuntar al hilo" onPress={attach.openSheet} />}
+          <WritingPill
+            strip={editing ? null : attach.strip}
+            lead={<PillButton testID="btn-emojis-hilo" label="Emojis y stickers" Icon={Smile} onPress={() => { Keyboard.dismiss(); setPicking(true); }} />}
+            trail={!editing && field.shape.vacio && !attach.hasStaged ? <PillButton testID="btn-camara-hilo" label="Tomar una foto para el hilo" Icon={Camera} onPress={attach.openCamera} /> : null}
+          >
+            <WritingField
+              field={field}
               testID="input-hilo"
-              {...field.props}
-              onFocus={() => {
-                setFocused(true);
-                field.placeOnFocus();
-              }}
-              onBlur={() => setFocused(false)}
-              onSelectionChange={(evento) => {
-                field.moveCaret(evento);
-                mentions.alCambiar(field.latest(), evento.nativeEvent.selection.end);
-                emojis.onChange(field.latest(), evento.nativeEvent.selection.end);
-              }}
               placeholder="Responder en el hilo…"
-              placeholderTextColor={colores['on-surface-variant']}
-              multiline
-              className="min-h-[44px] flex-1 rounded-3xl bg-background px-4 py-2.5 text-[15px] text-on-surface"
+              onFocusChange={setFocused}
+              onCaret={(written, caret) => {
+                mentions.alCambiar(written, caret);
+                emojis.onChange(written, caret);
+              }}
             />
-            <Pressable testID="btn-enviar-hilo" accessibilityLabel={editing ? 'Guardar la edición' : 'Enviar al hilo'} onPress={() => void enviar()} className="h-11 w-11 items-center justify-center rounded-full bg-badge">
-              {editing ? <Check size={20} color={colores['on-badge']} /> : <Send size={18} color={colores['on-badge']} />}
-            </Pressable>
-          </View>
-          <Pressable testID="casilla-tambien-al-chat" accessibilityRole="checkbox" accessibilityState={{ checked: enElChat }} onPress={() => setEnElChat((antes) => !antes)} className="min-h-[40px] flex-row items-center gap-2 px-1">
-            {enElChat ? <SquareCheck size={18} color={colores.primary} /> : <Square size={18} color={colores['on-surface-variant']} />}
-            <Text className="text-[13px] text-on-surface-variant">También enviar al chat</Text>
-          </Pressable>
-        </View>
+          </WritingPill>
+          <SendButton testID="btn-enviar-hilo" label={editing ? 'Guardar la edición' : 'Enviar al hilo'} saves={Boolean(editing)} idle={!field.shape.conTexto && !attach.hasStaged} onPress={() => void enviar()} />
+        </WritingBar>
+        <Pressable testID="casilla-tambien-al-chat" accessibilityRole="checkbox" accessibilityState={{ checked: enElChat }} onPress={() => setEnElChat((antes) => !antes)} className="min-h-[40px] flex-row items-center gap-2 px-5" style={{ marginBottom: margenes.pie }}>
+          {enElChat ? <SquareCheck size={18} color={colores.primary} /> : <Square size={18} color={colores['on-surface-variant']} />}
+          <Text className="text-[13px] text-on-surface-variant">También enviar al chat</Text>
+        </Pressable>
         </KeyboardStickyView>
       </View>
       </ChatKeyboardArea>

@@ -17,6 +17,8 @@ export type StagedPhotos = {
 
 const THUMB = 64;
 const STRIP_PAD_TOP = 10;
+/** Wide towards the corner only: evenly it reached the thumbnail's centre, and a tap to see the photo removed it. */
+const REMOVE_SLOP = { top: 8, right: 8, bottom: 2, left: 2 };
 /** The strip's open height: the composer grows by this, never in one frame (CHAT-MOTION c). */
 const STRIP_OPEN_DP = THUMB + STRIP_PAD_TOP;
 
@@ -91,7 +93,7 @@ export function StagedStrip(props: { staged: StagedPhotos }) {
                   <Play size={20} color={colors['on-primary']} fill={colors['on-primary']} />
                 </View>
               ) : null}
-              <Pressable testID="quitar-adjunto" accessibilityLabel="Quitar" hitSlop={8} onPress={() => props.staged.remove(shot.uri)} className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-on-surface/70">
+              <Pressable testID="quitar-adjunto" accessibilityLabel="Quitar" hitSlop={REMOVE_SLOP} onPress={() => props.staged.remove(shot.uri)} className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-on-surface/70">
                 <X size={14} color={colors.surface} />
               </Pressable>
             </Pressable>

@@ -1,14 +1,17 @@
-import { useEffect, useState, type MutableRefObject } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import { Image } from 'expo-image';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { Crop, Send, Video, X } from 'lucide-react-native';
+import { Crop, Video, X } from 'lucide-react-native';
 import { armarEnvioDeFotos, quitarFoto, type FotoAEnviar, type FotoElegida } from './envioDeFotos';
 import { sendTitleOf } from './envioDeFotos';
 import { shotsKeyOf } from './envioDeFotos';
 import { useMargenes } from '../ui/useMargenes';
 import { useColores } from '../ui/tema';
+import { SendButton, WritingBar, WritingPill } from './writingBar/WritingBar';
+import { WritingField } from './writingBar/WritingField';
+import { useWritingField } from './writingBar/useWritingField';
 import { CropEditor } from './crop/CropEditor';
 import { VideoPreview } from './camara/VideoPreview';
 import { StampedPreview } from './camara/StampedPreview';
@@ -59,6 +62,14 @@ export function EnviarFotos(props: {
   }, [backRef, cropping]);
 
   const vista = fotos[actual];
+  // The field shows the caption of the picture in view; what is typed is kept by picture.
+  const uri = vista?.uri;
+  const caption = useWritingField((text) => uri && setPies((before) => ({ ...before, [uri]: text })));
+  const shown = useRef({ pies, write: caption.write });
+  shown.current = { pies, write: caption.write };
+  useEffect(() => {
+    shown.current.write(uri ? (shown.current.pies[uri] ?? '') : '');
+  }, [uri, shotsKey]);
   const esVideo = (foto?: FotoElegida) => Boolean(foto?.mimeType?.startsWith('video/'));
 
   // The cut photo takes the place of the original and keeps its caption.
@@ -119,6 +130,8 @@ export function EnviarFotos(props: {
       {fotos.length > 1 ? (
         <FlatList
           horizontal
+          // With the keyboard up, the first tap already changes the picture.
+          keyboardShouldPersistTaps="handled"
           // Sin esto la tira horizontal se estira a todo el alto que sobra y
           // achica la foto principal (visto en el E2E).
           style={{ flexGrow: 0 }}
@@ -153,26 +166,13 @@ export function EnviarFotos(props: {
         />
       ) : null}
 
-      <View className="flex-row items-end gap-2 px-3 pt-2" style={{ paddingBottom: margenes.pie + 8 }}>
-        <TextInput
-          testID="input-pie-de-foto"
-          value={vista ? (pies[vista.uri] ?? '') : ''}
-          onChangeText={(texto) => vista && setPies((actuales) => ({ ...actuales, [vista.uri]: texto }))}
-          placeholder="Añade un comentario…"
-          placeholderTextColor="rgba(255,255,255,0.6)"
-          multiline
-          className="min-h-[44px] flex-1 rounded-3xl bg-white/15 px-4 py-2.5 text-[15px]"
-          style={{ color: 'white' }}
-        />
-        <Pressable
-          testID="btn-enviar-fotos"
-          accessibilityLabel="Enviar"
-          onPress={() => props.onEnviar(armarEnvioDeFotos(fotos, pies), { hd })}
-          className="h-12 w-12 items-center justify-center rounded-full bg-primary"
-        >
-          <Send size={20} color={colores['on-primary']} />
-        </Pressable>
-      </View>
+      {/* The chat's own bar, over black (José 16/12, `writingBar/`). */}
+      <WritingBar bottom={margenes.pie + 8}>
+        <WritingPill tone="media">
+          <WritingField field={caption} tone="media" testID="input-pie-de-foto" placeholder="Añade un comentario…" />
+        </WritingPill>
+        <SendButton testID="btn-enviar-fotos" label="Enviar" onPress={() => props.onEnviar(armarEnvioDeFotos(fotos, pies), { hd })} />
+      </WritingBar>
       {cropping ? <CropEditor photo={cropping} onCancel={() => setCropping(null)} onDone={(cropped) => onCropped(cropping, cropped)} /> : null}
     </KeyboardAvoidingView>
   );

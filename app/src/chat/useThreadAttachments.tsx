@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Keyboard, Pressable } from 'react-native';
-import { Camera, Paperclip } from 'lucide-react-native';
-import { useColores } from '../ui/tema';
+import { Keyboard } from 'react-native';
 import { AttachSheet } from './AttachSheet';
 import { ChatCamera } from './camara/CamaraDelChat';
 import { EnviarFotos } from './EnviarFotos';
@@ -32,7 +30,6 @@ type ThreadAttachmentParams = {
  * drawn inside the thread's modal.
  */
 export function useThreadAttachments(params: ThreadAttachmentParams) {
-  const colors = useColores();
   const { root, alsoInChat } = params;
   const [sheetOpen, setSheetOpen] = useState(false);
   const attachments = useChatAttachments({
@@ -53,18 +50,6 @@ export function useThreadAttachments(params: ThreadAttachmentParams) {
     Keyboard.dismiss();
     setSheetOpen(true);
   };
-  const buttons = (withCamera: boolean) => (
-    <>
-      <Pressable testID="btn-clip-hilo" accessibilityLabel="Adjuntar al hilo" onPress={openSheet} className="h-11 w-9 items-center justify-center">
-        <Paperclip size={20} color={colors['on-surface-variant']} />
-      </Pressable>
-      {withCamera ? (
-        <Pressable testID="btn-camara-hilo" accessibilityLabel="Tomar una foto para el hilo" onPress={attachments.alCamara} className="h-11 w-9 items-center justify-center">
-          <Camera size={20} color={colors['on-surface-variant']} />
-        </Pressable>
-      ) : null}
-    </>
-  );
   const overlays = (
     <>
       <AttachSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} onPickMedia={attachments.pickMedia} onPickGallery={() => void attachments.pickFromGallery()} onPickFile={() => void attachments.pickFile()} />
@@ -78,8 +63,10 @@ export function useThreadAttachments(params: ThreadAttachmentParams) {
     hasStaged: staged.items.length > 0,
     /** The waiting photos go with the typed text as their caption, as in the chat's field. */
     sendStaged: staged.send,
-    strip: staged.items.length ? <StagedStrip staged={staged} /> : null,
-    buttons,
+    // Mounted even when empty, at height 0: the last removal closes smoothly, as in the chat.
+    strip: <StagedStrip staged={staged} />,
+    openSheet,
+    openCamera: attachments.alCamara,
     overlays,
   };
 }

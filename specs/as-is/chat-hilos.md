@@ -24,7 +24,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
   - Visor de fotos que recorre la raíz y las respuestas: `useThreadPhotoViewer.tsx`, `threadReply.ts › threadPhotoMessages`.
   - Campo con @menciones, atajos «:hug» (17/11), editar lo propio y borrar mi respuesta («Eliminar para todos»).
   - «También enviar al chat».
-  - **El campo (10/12):** `useThreadField.ts`, con las reglas del compositor del chat (`shared/src/composerField.ts`). Lo que se escribe es del teléfono; la app lo remonta solo para escribir (borrador, editar, emoji, mención). El emoji y el ⌫ del panel actúan en el cursor, no al final.
+  - **El campo (10/12):** desde el 16/12 es el mismo del chat, `writingBar/useWritingField.ts` (reglas en `shared/src/composerField.ts`), con la misma barra: «+», píldora y enviar. Lo que se escribe es del teléfono; la app lo remonta solo para escribir (borrador, editar, emoji, mención). El emoji y el ⌫ del panel actúan en el cursor, no al final.
   - **Foco y cursor del campo (10/12):** abrir o cambiar de hilo escribe el borrador SIN foco: si el campo había quedado enfocado detrás de «Atrás», el teclado se abría solo y lo escrito iba al compositor del chat. Tras una mención o «:hug» el cursor se ubica a los 0 y 150 ms y otra vez al recibir el foco (`placeOnFocus`), porque el campo que nace con foco lo manda al final.
   - **Al abrir (12/12):** la lista queda oculta hasta que el server contesta con las respuestas del hilo (`remoteLoaded` de `useHilosEnElChat`) y su alto deja de cambiar, con tope de 1,2 s (`threadReveal.ts`, misma regla `RevealWhenSettled` del chat). Sin red se muestra enseguida. Se muestra UNA vez, ya al final. Antes pintaba las respuestas del teléfono y saltaba al llegar las del server.
   - **La lista (10/12):** `threadListEnd.ts` y `useThreadListEnd.ts`. Abre al final y lo sigue hasta que la persona la mueve; vuelve a seguirlo si regresa al final o envía algo. Baja un cuadro después de medir, como el chat: en el mismo evento el hilo largo abría arriba. Antes, cualquier cambio de alto bajaba al final.
@@ -48,7 +48,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 
 ### Web/PWA (`web/src/chat/`)
 
-- Panel del hilo como tercera columna a la derecha: `hilos/PanelDeHilo.tsx` (diseño `e3-web-hilo`).
+- Panel del hilo como tercera columna a la derecha: `hilos/PanelDeHilo.tsx` (diseño `e3-web-hilo`). Desde el 16/12 su barra es la del chat (`writingBar/`): «+» para adjuntar, emoji y cámara dentro de la píldora, campo que crece y el panel de emojis como hoja propia, que sigue abierto al elegir uno.
 - En el panel no se eligen varios mensajes (14/12): el panel quita `selection` del contexto, así «Seleccionar» no sale y las respuestas nunca muestran casilla. Reenviar una respuesta sigue siendo de a una desde su menú.
   - En el teléfono, un modal abre encima del hilo (12/11).
   - Envuelto en `ErrorBoundary`: si falla, «No se pudo mostrar el hilo.» y el chat sigue (pendiente 4).

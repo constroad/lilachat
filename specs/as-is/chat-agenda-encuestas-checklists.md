@@ -1,6 +1,6 @@
 # As-is · Chat: encuestas, eventos, recordatorios, checklists y agenda
 
-> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`. Desde el APK 0.1.195 llama al server en `obrix.constroad.com` (lilachat.constroad.com queda de alias; `plataforma-marca.md` §3).
 
 
 - **Sin señal (26/11):** el checklist por etapas se guarda en el teléfono; marcar una tarea (con el estado que se quiere, `done`, idempotente en el server) y subir su evidencia van por la cola de campo. Ver `plataforma-sin-senal.md`.

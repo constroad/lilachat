@@ -1,5 +1,7 @@
 # As-is · Visita técnica, Área adicional (IAA) y medición con AR
 
+> **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Desde el APK 0.1.195 llama al server en `obrix.constroad.com` (lilachat.constroad.com queda de alias; `plataforma-marca.md` §3).
+
 > Fecha de corte: **17/11/2026**. Fuentes: código de `main`, `git log` desde el 11/11,
 > `specs/INFORMES-DESDE-LILACHAT.spec.md` §14 y §20, `specs/AS-IS-0.1.170.spec.md`
 > (14/11), `design/stitch/INVENTARIO.md` y `design/stitch/auditorias/lv0*.md`.

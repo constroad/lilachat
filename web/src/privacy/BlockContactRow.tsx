@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Ban } from 'lucide-react';
 import { BLOCK_CONFIRM_DETAIL, blockActionLabel, blockConfirmTitle } from '@lilachat/shared';
+import { SETTINGS_DANGER } from '../ui/SettingsRow';
 import { useConfirm } from '../ui/useConfirm';
 import { blockPerson, unblockPerson } from './blockedApi';
 
@@ -21,12 +21,11 @@ export function BlockContactRow(props: { jwt: string; personId: string; name: st
     else props.onNotice(outcome.message);
   };
   return (
-    <section className="mt-2 bg-surface px-6 py-2">
+    <>
       {confirm.dialog}
-      <button type="button" data-testid="btn-bloquear-contacto" disabled={busy} onClick={() => void toggle()} className={`flex min-h-[48px] w-full items-center gap-3 text-left text-[15px] font-semibold ${blocked ? 'text-primary' : 'text-error'}`}>
-        <Ban size={18} />
+      <button type="button" data-testid="btn-bloquear-contacto" disabled={busy} onClick={() => void toggle()} className={`${SETTINGS_DANGER} ${blocked ? '!text-primary' : ''}`}>
         {blockActionLabel(blocked, props.name)}
       </button>
-    </section>
+    </>
   );
 }

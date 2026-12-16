@@ -18,13 +18,13 @@ export function OnlinePill() {
   return <Text className="rounded-md border border-en-linea/40 bg-en-linea/10 px-1.5 py-0.5 text-[10px] font-bold text-en-linea">EN LÍNEA</Text>;
 }
 
-/** The avatar with the presence dot at its corner. */
+/** The avatar with the presence dot at its corner, cut out of the card it sits on. */
 export function MemberAvatar({ member, size, online }: { member: Pick<ClientWorkspaceMember, 'name' | 'phone' | 'avatarUrl'>; size: number; online: boolean }) {
   const dot = Math.max(10, Math.round(size / 4));
   return (
     <View>
       <Avatar nombre={memberName(member)} foto={member.avatarUrl} tamano={size} />
-      {online ? <View className="absolute bottom-0 right-0 rounded-full border-2 border-background bg-en-linea" style={{ width: dot, height: dot }} /> : null}
+      {online ? <View className="absolute bottom-0 right-0 rounded-full border-2 border-surface bg-en-linea" style={{ width: dot, height: dot }} /> : null}
     </View>
   );
 }

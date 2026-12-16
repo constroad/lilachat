@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState, BackHandler, Pressable, Text, View } from 'react-native';
+import { AppState, BackHandler, Pressable, Text, ToastAndroid, View } from 'react-native';
 import { Modal } from './Modal';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, UserPlus } from 'lucide-react-native';
 import type { Credential } from '../auth/credentialStore';
 import { listChats, type ChatSummary } from '../api/client';
 import { connectSocket } from '../chat/socketClient';
@@ -20,6 +20,7 @@ import { useSpacesUi } from '../spaces/useSpacesUi';
 import { CreatePollScreen } from '../agenda/CreatePollScreen';
 import { AgendaScreen } from '../agenda/AgendaScreen';
 import { PollsScreen } from '../agenda/PollsScreen';
+import { CallsScreen } from '../calls/CallsScreen';
 import { InviteScreen } from '../contacts/InviteScreen';
 import { NewChatScreen } from '../contacts/NewChatScreen';
 import { freshChat, type NewChat } from '../contacts/freshChat';
@@ -38,7 +39,7 @@ import { usePerfilPropio } from '../settings/perfilPropio';
 import { useEsOperador } from '../settings/useEsOperador';
 import { useActualizacionesDeLaApp } from '../settings/useActualizacionesDeLaApp';
 import { AppHeader, BottomNav, type Tab } from './BottomNav';
-import { tabAfterModeChange } from './bottomTabs';
+import { barPlaceOf, tabAfterModeChange } from './bottomTabs';
 import { useMargenes } from './useMargenes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -52,7 +53,7 @@ import { usePendientesDeAgenda } from '../agenda/usePendientesDeAgenda';
 import { useIsFocused } from '@react-navigation/native';
 import { listCovered } from './rutas';
 import { decidirAtras } from './botonAtras';
-import { aplicarAcuseALista, debeRecargarAlConectar, nombreDeContacto, unreadChatCount, type AcuseEnVivo } from '@lilachat/shared';
+import { aplicarAcuseALista, debeRecargarAlConectar, nombreDeContacto, peopleInSpace, unreadChatCount, type AcuseEnVivo } from '@lilachat/shared';
 import { agendaPorTelefono } from '../contacts/agendaEnMemoria';
 import { useColores } from './tema';
 import { buscarChat } from './buscarChat';
@@ -133,6 +134,7 @@ export function TabsShell({
   }, [onOpenChat]);
   const espacios = useSpacesUi({ jwt: credential.jwt, myUserId: credential.userId, me: { name: perfilPropio.name?.trim() || 'Tú', phone: credential.phone }, personalUnread: chats.filter((chat) => chat.unread > 0).length, personalChats: chatsLoaded ? chats.length : null, onOpenChat: openFromSpace });
   const inSpace = Boolean(espacios.current);
+  const barPlace = barPlaceOf(espacios.current);
   const headerMotion = useChatsHeaderMotion(espacios.current?.id ?? 'personal');
   const listUnread = espacios.current ? (espacios.current.prospects ? null : espacios.unread) : unreadChatCount(chats);
   const listTop = useMemo(() => ({ title: (
@@ -161,9 +163,9 @@ export function TabsShell({
   }, [chatAbierto]);
   // Entering or leaving a space changes the bar: a tab the new one does not have goes back to Chats.
   useEffect(() => {
-    setTab((current) => tabAfterModeChange(current, inSpace));
-  }, [inSpace]);
-  /** In a space, Directorio and Menciones are tabs of their own (22/10, like Slack): mounted once, no window that slides in. */
+    setTab((current) => tabAfterModeChange(current, barPlace));
+  }, [barPlace]);
+  /** In a space, Directorio is a tab of its own (22/10, like Slack): mounted once, no window that slides in. */
   const onTab = (next: Tab) => setTab(next);
   /** Mis grupos, para la agenda: un evento con la misma gente va al que ya existe (FL10). */
   const grupos = useMemo(
@@ -399,8 +401,17 @@ export function TabsShell({
     void publishPublicKey(credential.jwt);
   }, [credential.jwt]);
 
+  /** A call's chat may be personal or of any of my spaces, and not be in the list on screen. */
+  const openCallChat = async (chatId: string) => {
+    const listed = chatsRef.current.find((chat) => chat.id === chatId) ?? espacios.chatOf(chatId);
+    const chat = listed ?? (await buscarChat(chatId, credential.jwt)) ?? (await espacios.findChat(chatId));
+    if (chat) onOpenChat(chat);
+    else ToastAndroid.show('No se pudo abrir el chat.', ToastAndroid.SHORT);
+  };
+  const subtitle = tab === 'calls' ? 'Recientes' : tab === 'directory' && espacios.current ? peopleInSpace(espacios.current.members, espacios.current.name) : undefined;
+
   const header = (
-      <AppHeader tab={tab} chatsTitle={espacios.current?.prospects ? espacios.title : <ChatsBarTitle switcher={espacios.title} motion={headerMotion} />}>
+      <AppHeader tab={tab} subtitle={subtitle} chatsTitle={espacios.current?.prospects ? espacios.title : <ChatsBarTitle switcher={espacios.title} motion={headerMotion} />}>
         {tab === 'chats' ? (
           <>
             {espacios.current?.prospects ? <DaliKnowledgeButton spaceId={espacios.current.id} /> : null}
@@ -408,6 +419,11 @@ export function TabsShell({
             {espacios.titleActions}
             {/* No camera and no magnifier up here (FL3): the search lives in the list, always visible. */}
           </>
+        ) : null}
+        {tab === 'directory' && espacios.current?.joinCode ? (
+          <Pressable testID="directorio-invitar" accessibilityRole="button" accessibilityLabel="Invitar al espacio" onPress={espacios.openInvite} android_ripple={{ color: colores.outline, borderless: true }} className="h-11 w-11 items-center justify-center rounded-full">
+            <UserPlus size={22} color={colores['on-surface']} />
+          </Pressable>
         ) : null}
         {/* In Ajustes it would lead where you are; on the rail it sits at its foot (One UI, 15/12). */}
         {tab === 'ajustes' || amplia ? null : ownAvatar}
@@ -425,7 +441,7 @@ export function TabsShell({
       {/* One UI batch 3 (prototype `out_o9/v5`): wide, the rail runs top to bottom, the header and every tab live in
           the left column, and the chat stays on the right whatever the tab. */}
       <View className={amplia ? 'flex-1 flex-row' : 'flex-1'}>
-      {amplia ? <BottomNav vertical active={tab} onChange={onTab} cuentas={cuentasDeLaBarra} inSpace={inSpace} trailing={newChatButton} footer={tab === 'ajustes' ? null : ownAvatar} /> : null}
+      {amplia ? <BottomNav vertical active={tab} onChange={onTab} cuentas={cuentasDeLaBarra} place={barPlace} trailing={newChatButton} footer={tab === 'ajustes' ? null : ownAvatar} /> : null}
       <View style={dosPaneles ? { width: listWidth } : { flex: 1 }} className={dosPaneles ? 'border-r border-outline/10' : undefined}>
       <MeasuredWidth>
         {amplia ? header : null}
@@ -465,7 +481,14 @@ export function TabsShell({
           </View>
         ) : null}
         {inSpace && visitadas.has('directory') ? <View style={[panel('directory'), centrado]}>{espacios.directoryTab}</View> : null}
-        {inSpace && visitadas.has('mentions') ? <View style={[panel('mentions'), centrado]}>{espacios.mentionsTab(tab === 'mentions')}</View> : null}
+        {barPlace === 'prospects' && visitadas.has('mentions') ? <View style={[panel('mentions'), centrado]}>{espacios.mentionsTab(tab === 'mentions')}</View> : null}
+        {visitadas.has('calls') ? (
+          <View style={[panel('calls'), centrado]}>
+            <ErrorBoundary pantalla="llamadas">
+              <CallsScreen jwt={credential.jwt} myUserId={credential.userId} active={tab === 'calls' && enFoco} chatOf={(chatId) => chats.find((chat) => chat.id === chatId) ?? espacios.chatOf(chatId)} onOpenChat={(chatId) => void openCallChat(chatId)} />
+            </ErrorBoundary>
+          </View>
+        ) : null}
         {visitadas.has('encuestas') ? (
           <View style={[panel('encuestas'), centrado]}>
             <ErrorBoundary pantalla="encuestas">
@@ -518,7 +541,7 @@ export function TabsShell({
       {dosPaneles ? <MeasuredWidth>{panelDeChat ?? <SinChatElegido />}</MeasuredWidth> : null}
       </View>
 
-      {amplia ? null : <BottomNav active={tab} onChange={onTab} cuentas={cuentasDeLaBarra} inSpace={inSpace} trailing={newChatButton} />}
+      {amplia ? null : <BottomNav active={tab} onChange={onTab} cuentas={cuentasDeLaBarra} place={barPlace} trailing={newChatButton} />}
 
       {/* El lápiz de la lista, que no hacía nada. */}
       {espacios.layer}

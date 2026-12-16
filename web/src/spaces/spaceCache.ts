@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import { applyMyReads, createSessionCache, type ActivityItem, type ActivityType, type CacheEntry, type ClientChannel, type ClientWorkspaceMember, type SessionCache } from '@lilachat/shared';
+import { applyMyReads, createSessionCache, requestFor, type ActivityItem, type ActivityType, type CacheEntry, type ClientChannel, type ClientWorkspaceMember, type SessionCache } from '@lilachat/shared';
 import type { ApiResult } from '../api';
 import type { ChatSummary } from '../chat/types';
 import type { BaseLocal } from '../local/baseLocal';
@@ -128,22 +128,23 @@ const NONE: CacheEntry<never> = Object.freeze({ loading: false });
  * yet), so the disk paints at once and the request waits for `active` to turn true (25/10).
  */
 export function useCached<T>(cache: SessionCache<T>, key: string | null, fetcher: () => Promise<T>, active = true): CacheEntry<T> & { refresh: () => void } {
-  const latest = useRef(fetcher);
-  latest.current = fetcher;
+  const latest = useRef({ key, fetcher });
+  latest.current = { key, fetcher };
   const subscribe = useCallback((listener: () => void) => (key ? cache.subscribe(key, listener) : () => undefined), [cache, key]);
   const entry = useSyncExternalStore(subscribe, () => (key ? cache.get(key) : (NONE as CacheEntry<T>)));
   useEffect(() => {
     if (!key) return;
+    const request = requestFor(latest.current, () => latest.current);
     void hydrateFromDisk(cache, key).then(() => {
-      if (active) void cache.revalidate(key, () => latest.current());
+      if (active) void cache.revalidate(key, request);
     });
   }, [cache, key, active]);
   // Expired while open (members changed, 22/10): refreshed now, keeping what is shown.
   useEffect(() => {
-    if (key && active && entry.fetchedAt === 0) void cache.revalidate(key, () => latest.current());
+    if (key && active && entry.fetchedAt === 0) void cache.revalidate(key, latest.current.fetcher);
   }, [cache, key, active, entry.fetchedAt]);
   const refresh = useCallback(() => {
-    if (key) void cache.revalidate(key, () => latest.current(), { force: true });
+    if (key) void cache.revalidate(key, latest.current.fetcher, { force: true });
   }, [cache, key]);
   return { ...entry, refresh };
 }

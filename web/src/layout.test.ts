@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breadcrumbOf, BREAKPOINT_TWO_PANELS, clampListWidth, CONVERSATION_MIN_WIDTH, DESK_MAX_WIDTH, DESK_RAIL_WIDTH, LIST_DEFAULT_WIDTH, LIST_MAX_WIDTH, LIST_MIN_WIDTH, resolveVisiblePanel } from './layout';
+import { breadcrumbOf, BREAKPOINT_TWO_PANELS, clampListWidth, CONVERSATION_MIN_WIDTH, DESK_RAIL_WIDTH, LIST_DEFAULT_WIDTH, LIST_MAX_WIDTH, LIST_MIN_WIDTH, resolveVisiblePanel } from './layout';
 
 /**
  * Los dos paneles del diseño web, y qué pasa cuando no caben.
@@ -53,10 +53,9 @@ describe('clampListWidth', () => {
 
 /** One UI batch 3 (prototype `out_o9/v5` › Escritorio). */
 describe('the desk', () => {
-  it('a 370 list by default, a 72 rail, and a maximum width past which it centers', () => {
+  it('a 370 list by default and a 72 rail', () => {
     expect(LIST_DEFAULT_WIDTH).toBe(370);
     expect(DESK_RAIL_WIDTH).toBe(72);
-    expect(DESK_MAX_WIDTH).toBe(1600);
   });
   it('on a very wide window the list may still grow to its maximum', () => {
     expect(clampListWidth(560, 2560)).toBe(LIST_MAX_WIDTH);

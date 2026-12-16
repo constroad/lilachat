@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { LocateFixed, MapPin, Radio } from 'lucide-react-native';
 import { accuracyLabel, LIVE_LOCATION_MINUTES, type LiveLocationMinutes, type SharedLocation } from '@lilachat/shared';
-import { Sheet } from '../../ui/Sheet';
+import { Sheet, sheetWidthIn } from '../../ui/Sheet';
 import { useColores } from '../../ui/tema';
 import { MapSnippet } from './MapSnippet';
 import { useCurrentLocation } from './useCurrentLocation';
@@ -22,7 +22,7 @@ export function ShareLocationSheet(props: { visible: boolean; onClose: () => voi
   const { width } = useWindowDimensions();
   const { current, retry } = useCurrentLocation(props.visible);
   const [sending, setSending] = useState(false);
-  const mapWidth = width - SHEET_PADDING * 2;
+  const mapWidth = sheetWidthIn(width) - SHEET_PADDING * 2;
   const send = async (location: SharedLocation, liveMinutes?: LiveLocationMinutes) => {
     setSending(true);
     const sent = await props.onSend(location, liveMinutes);

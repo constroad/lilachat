@@ -269,6 +269,7 @@ export function ConversacionConAcciones(
   const canCall = Boolean(otherId) && detalle?.pills.get(otherId ?? '')?.role !== 'app';
   // Pending 56: a group or channel calls everyone in it (not a secret one, not from outside).
   const groupCall = chat.kind === 'group' && !chat.encrypted && chat.memberIds.includes(yo);
+  const onCall = canCall ? (video: boolean) => calls.call(chat.id, chat.name ?? chat.phone ?? 'Llamada', video) : groupCall ? (video: boolean) => calls.callGroup(chat.id, chat.name ?? 'Grupo', video) : undefined;
   return (
     <ConversacionContext.Provider value={contexto}>
       {/* The visit card's buttons (lv01) open in the chat and in its threads. */}
@@ -286,7 +287,7 @@ export function ConversacionConAcciones(
         onCancelarContexto={acciones.cancelarContexto}
         replyingTo={acciones.replyingTo}
         onNudge={funAllowed ? () => void sync.sendNudge(chat.id).then((result) => result.ok || onAviso(result.motivo)) : undefined}
-        onCall={canCall ? (video) => calls.call(chat.id, chat.name ?? chat.phone ?? 'Llamada', video) : groupCall ? (video) => calls.callGroup(chat.id, chat.name ?? 'Grupo', video) : undefined}
+        onCall={onCall}
         callStrip={groupCall ? <GroupCallStripFor chatId={chat.id} chatName={chat.name ?? 'Grupo'} /> : undefined}
         callExtras={canCall ? <CallExtrasMenu jwt={props.jwt} chat={{ id: chat.id, name: chat.name ?? chat.phone ?? 'Conversación' }} /> : undefined}
         onWink={funAllowed ? (wink) => {
@@ -387,6 +388,7 @@ export function ConversacionConAcciones(
             props.onRecargarChats();
           }}
           onAccionDeChat={props.onAccionDeChat}
+          onCall={onCall}
           onLevel={props.onLevel}
           onVerFoto={openPhoto}
           onViewPerson={showPerson}

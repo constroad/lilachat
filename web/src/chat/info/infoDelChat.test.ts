@@ -16,7 +16,6 @@ const grupo = aDetalle({
 describe('armarInfo', () => {
   it('grupo: título, cuántos son, y yo primero, después admins y el resto por nombre', () => {
     const info = armarInfo({ chat: chat('group'), detalle: grupo, yo: 'yo' });
-    expect(info.titulo).toBe('Info. del grupo');
     expect(info.subtitulo).toBe('Grupo · 4 miembros');
     expect(info.miembros.map((uno) => uno.nombre)).toEqual(['Tú', 'Mamá', 'Ana', 'Beto']);
     expect(info.puedeSalir).toBe(true);
@@ -33,11 +32,10 @@ describe('armarInfo', () => {
     expect(comoAdmin.miembros.find((uno) => uno.id === 'ana')?.acciones).toEqual(['hacer-admin', 'sacar']);
   });
 
-  it('1:1: «Info. del contacto», su teléfono, sin participantes; se elimina, no se sale', () => {
+  it('1:1: su teléfono, sin participantes; se elimina, no se sale', () => {
     const detalle = aDetalle({ members: [{ id: 'yo', name: 'José', phone: '9', esYo: true }, { id: 'ana', name: 'Ana', phone: '900000088' }] });
     const info = armarInfo({ chat: chat('direct', { name: 'Ana' }), detalle, yo: 'yo' });
-    expect(info.titulo).toBe('Info. del contacto');
-    expect(info.subtitulo).toBe('900000088');
+    expect(info.subtitulo).toBe('900 000 088');
     expect(info.puedeEditar).toBe(false);
     expect(info.puedeAgregar).toBe(false);
     expect(info.miembros).toEqual([]);
@@ -47,7 +45,6 @@ describe('armarInfo', () => {
   it('borrador: «Solo tú lo ves», con nombre editable y sin participantes', () => {
     const detalle = aDetalle({ members: [{ id: 'yo', name: 'José', phone: '9', esYo: true, role: 'admin' }] });
     const info = armarInfo({ chat: chat('notas', { name: 'Ideas' }), detalle, yo: 'yo' });
-    expect(info.titulo).toBe('Info. del borrador');
     expect(info.subtitulo).toBe('Solo tú lo ves');
     expect(info.puedeEditar).toBe(true);
     expect(info.puedeAgregar).toBe(false);

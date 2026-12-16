@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { fileNameFromDisposition } from '@lilachat/shared';
+import { RowIcon, RowText, SETTINGS_ROW } from '../../ui/SettingsRow';
 
 const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -32,9 +33,9 @@ export function ExportChatRow(props: { chatId: string; jwt: string; onNotice: (t
     }
   };
   return (
-    <button type="button" data-testid="btn-exportar-chat" disabled={busy} onClick={() => void exportChat()} className="mt-2 flex min-h-[56px] w-full items-center gap-4 bg-surface px-6 text-left text-[15px] hover:bg-background disabled:opacity-60">
-      <Download size={18} className="text-on-surface-variant" />
-      <span className="flex-1">{busy ? 'Exportando…' : 'Exportar chat'}</span>
+    <button type="button" data-testid="btn-exportar-chat" disabled={busy} onClick={() => void exportChat()} className={`${SETTINGS_ROW} disabled:opacity-60`}>
+      <RowIcon Icon={Download} />
+      <RowText title={busy ? 'Exportando…' : 'Exportar chat'} />
     </button>
   );
 }

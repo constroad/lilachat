@@ -25,7 +25,7 @@ type Props = {
 /** «Categorías» (José 16/12, prototype out_o9/v8): a new one, another name, two in one, or stop sorting. */
 export function CategoryMenuSheet({ target, ...rest }: Props) {
   return (
-    <Sheet visible={target !== null} onClose={rest.onClose} keyboard="avoid" dragArea="handle" maxHeight="86%" tone="sheet" floating testID="hoja-categorias">
+    <Sheet visible={target !== null} onClose={rest.onClose} keyboard="avoid" dragArea="handle" maxHeight="86%" tone="background" testID="hoja-categorias">
       {target ? <CategoryMenu target={target} {...rest} /> : null}
     </Sheet>
   );

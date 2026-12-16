@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Cake } from 'lucide-react';
+import { SettingsSwitchRow } from '../../ui/SettingsRow';
 
 /**
  * «Cumpleaños» in the chat info (pending 17): on, the day of each member's
@@ -30,13 +31,15 @@ export function BirthdaysRow(props: { chatId: string; jwt: string; on: boolean; 
     }
   };
   return (
-    <label data-testid="fila-cumpleanos" className={`mt-2 flex min-h-[64px] items-center gap-4 bg-surface px-6 py-2 ${props.canChange ? 'cursor-pointer' : ''}`}>
-      <Cake size={18} className="shrink-0 text-on-surface-variant" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[15px]">Avisar los cumpleaños</span>
-        <span className="block text-[12px] text-on-surface-variant">{props.canChange ? (props.isGroup ? 'El día de cada uno, el chat lo dice a las 8:00. Un día antes, avisa a los admins.' : 'El día de cada uno, el chat lo dice a las 8:00.') : 'Solo los admins pueden cambiarlo.'}</span>
-      </span>
-      <input type="checkbox" role="switch" data-testid="interruptor-cumpleanos" checked={on} disabled={!props.canChange || saving} onChange={() => void change(!on)} className="h-5 w-5 accent-primary" />
-    </label>
+    <SettingsSwitchRow
+      testId="fila-cumpleanos"
+      switchId="interruptor-cumpleanos"
+      Icon={Cake}
+      title="Avisar los cumpleaños"
+      detail={props.canChange ? (props.isGroup ? 'El día de cada uno, el chat lo dice a las 8:00. Un día antes, avisa a los admins.' : 'El día de cada uno, el chat lo dice a las 8:00.') : 'Solo los admins pueden cambiarlo.'}
+      checked={on}
+      disabled={!props.canChange || saving}
+      onChange={() => void change(!on)}
+    />
   );
 }

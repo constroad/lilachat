@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
 import { MEMBER_PERMISSION_ROWS, memberPermissionsOf, type MemberPermission } from '@lilachat/shared';
+import { ListCard, SectionLabel } from '../../ui/ListCard';
+import { SettingsSwitchRow } from '../../ui/SettingsRow';
 
 /**
  * «Permisos del grupo» in the group info (pending 8, design `permisos-admin`):
@@ -32,18 +33,14 @@ export function GroupPermissionsRow(props: { chatId: string; jwt: string; permis
     }
   };
   return (
-    <section data-testid="permisos-del-grupo" className="mt-2 bg-surface px-6 py-3">
-      <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant"><ShieldCheck size={14} /> Permisos</p>
-      <p className="mt-1 text-[12px] text-on-surface-variant">{props.isAdmin ? 'Qué pueden hacer los miembros. Los admins siempre pueden todo.' : 'Qué pueden hacer los miembros. Solo los admins pueden cambiarlo.'}</p>
-      {MEMBER_PERMISSION_ROWS.map((row) => (
-        <label key={row.key} className={`flex min-h-[56px] items-center gap-4 border-t border-outline/10 py-2 ${props.isAdmin ? 'cursor-pointer' : ''}`}>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px]">{row.title}</span>
-            <span className="block text-[12px] text-on-surface-variant">{row.detail}</span>
-          </span>
-          <input type="checkbox" role="switch" data-testid={`interruptor-permiso-${row.key}`} checked={value[row.key]} disabled={!props.isAdmin || saving} onChange={() => void change(row.key, !value[row.key])} className="h-5 w-5 accent-primary" />
-        </label>
-      ))}
+    <section data-testid="permisos-del-grupo">
+      <SectionLabel>Permisos</SectionLabel>
+      <p className="-mt-1.5 px-2.5 pb-2 text-[13px] text-on-surface-variant">{props.isAdmin ? 'Qué pueden hacer los miembros. Los admins siempre pueden todo.' : 'Qué pueden hacer los miembros. Solo los admins pueden cambiarlo.'}</p>
+      <ListCard kind="plain">
+        {MEMBER_PERMISSION_ROWS.map((row) => (
+          <SettingsSwitchRow key={row.key} switchId={`interruptor-permiso-${row.key}`} title={row.title} detail={row.detail} checked={value[row.key]} disabled={!props.isAdmin || saving} onChange={() => void change(row.key, !value[row.key])} />
+        ))}
+      </ListCard>
     </section>
   );
 }

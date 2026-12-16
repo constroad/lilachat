@@ -196,11 +196,15 @@ export function useSpacesWeb(params: { jwt: string; myUserId: string; /** The se
     loadChats();
   }, [onOpenChat, loadChats]);
   const openChannel = useCallback((channel: ClientChannel) => spaceId && open(chatOfChannel(channel, spaceId)), [spaceId, open]);
-  const writeTo = useCallback(async (member: ClientWorkspaceMember) => {
-    if (!spaceId || !member.userId) return;
+  const directChatOf = useCallback(async (member: ClientWorkspaceMember): Promise<string | null> => {
+    if (!spaceId || !member.userId) return null;
     const response = await createSpaceChat(jwt, spaceId, { kind: 'direct', memberIds: [member.userId] });
-    if (response.ok) open(openedChat({ id: response.data.chatId, kind: 'direct', name: memberName(member), phone: member.phone, memberIds: [myUserId, member.userId] }, spaceId));
-  }, [spaceId, jwt, myUserId, open]);
+    return response.ok ? response.data.chatId : null;
+  }, [spaceId, jwt]);
+  const writeTo = useCallback(async (member: ClientWorkspaceMember) => {
+    const chatId = await directChatOf(member);
+    if (chatId && spaceId && member.userId) open(openedChat({ id: chatId, kind: 'direct', name: memberName(member), phone: member.phone, memberIds: [myUserId, member.userId] }, spaceId));
+  }, [directChatOf, spaceId, myUserId, open]);
   const openAppChat = useCallback((app: DirectoryApp, chat: { chatId: string; botUserId: string }) => spaceId && open({ ...openedChat({ id: chat.chatId, kind: 'direct', name: app.name, memberIds: [myUserId, chat.botUserId] }, spaceId), appId: app.appId }), [spaceId, myUserId, open]);
   const apps = useSpaceApps({ jwt, spaceId, onChat: openAppChat });
   // Back from agentes after installing (José, 23/10): that space, then the app's detail once its directory is read.
@@ -262,6 +266,7 @@ export function useSpacesWeb(params: { jwt: string; myUserId: string; /** The se
         channel: openChannel,
         profile: setProfile,
         writeTo: (member) => void writeTo(member),
+        directChatOf,
         welcomeSeen: (then) => {
           if (!welcome) return;
           setSeen(markSpacesSeen([welcome.id]));

@@ -28,7 +28,7 @@ function dibujar(yoSoyAdmin: boolean) {
 describe('PanelDeInfo (W3b)', () => {
   it('grupo: título, participantes con «Admin» y sumar gente', () => {
     dibujar(false);
-    expect(screen.getByText('Info. del grupo')).toBeInTheDocument();
+    expect(screen.getByText('Información')).toBeInTheDocument();
     expect(screen.getByText('Grupo · 3 miembros')).toBeInTheDocument();
     expect(screen.getByTestId('participante-mama')).toHaveTextContent('Admin del grupo');
     expect(screen.getByTestId('btn-agregar-participante')).toBeInTheDocument();

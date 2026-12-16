@@ -1,34 +1,33 @@
 import { Pressable, Text, View } from 'react-native';
-import { Camera, Pencil } from 'lucide-react-native';
+import { Camera } from 'lucide-react-native';
 import { Avatar } from '../ui/Avatar';
 import { ChannelTile } from '../ui/ChannelTile';
 import { useColores } from '../ui/tema';
 
-/** El avatar del detalle (dp): 112, el del diseño `info-grupo`. */
-const AVATAR_DEL_DETALLE = 112;
+/** The prototype's `info` picture. */
+const DETAIL_AVATAR_DP = 92;
 
 /**
- * La cabecera del detalle: foto, nombre y el dato que ubica —cuántos son, o el
- * teléfono en un 1:1—. Es la composición del diseño `info-grupo-alpha.png`.
- *
- * En un grupo, la foto y el nombre **se pueden tocar para cambiarlos**; en un
- * 1:1 no, porque ahí no hay nombre ni foto propios: son los de la otra persona,
- * y dejarlos editar sería dejarte renombrar a alguien en su propio chat.
+ * The head of the info: picture, name and the line that places it: how many
+ * they are, or the phone of a 1:1 (One UI, José 16/12, prototype `info`).
+ * A group's picture is changed by touching it (its name, with the pencil at the
+ * top right); a 1:1 has neither of its own: they are the other person's.
  */
 export function IdentidadDelChat({
   nombre,
   picture,
+  isPrivate,
   avatarUrl,
   debajo,
   editable,
   subiendoFoto,
   onCambiarFoto,
   onVerFoto,
-  onEditarNombre,
 }: {
   nombre: string;
   /** Without a photo: the person's initials, the group's icon or the channel's tile. */
   picture: 'person' | 'group' | 'channel';
+  isPrivate?: boolean;
   avatarUrl?: string;
   debajo: string;
   editable: boolean;
@@ -36,20 +35,19 @@ export function IdentidadDelChat({
   onCambiarFoto: () => void;
   /** Tocar la foto la muestra entera (18/10); la cámara es la que la cambia. */
   onVerFoto: () => void;
-  onEditarNombre: () => void;
 }) {
   const colores = useColores();
 
   return (
-    <View className="items-center px-6 pt-6">
-      <View style={{ width: AVATAR_DEL_DETALLE, height: AVATAR_DEL_DETALLE }}>
+    <View className="items-center px-6 pt-5">
+      <View style={{ width: DETAIL_AVATAR_DP, height: DETAIL_AVATAR_DP }}>
         <Pressable
           testID="btn-ver-foto-chat"
           accessibilityLabel="Ver la foto"
           disabled={!avatarUrl && (!editable || subiendoFoto)}
           onPress={avatarUrl ? onVerFoto : onCambiarFoto}
         >
-          {picture === 'channel' && !avatarUrl ? <ChannelTile name={nombre} size={AVATAR_DEL_DETALLE} /> : <Avatar nombre={nombre} foto={avatarUrl} tamano={AVATAR_DEL_DETALLE} group={picture === 'group'} />}
+          {picture === 'channel' && !avatarUrl ? <ChannelTile name={nombre} isPrivate={isPrivate} size={DETAIL_AVATAR_DP} /> : <Avatar nombre={nombre} foto={avatarUrl} tamano={DETAIL_AVATAR_DP} group={picture === 'group'} />}
         </Pressable>
         {/* La cámara ENCIMA de la foto: sin esa marca, un avatar redondo no se
             lee como algo que se puede cambiar. */}
@@ -60,9 +58,9 @@ export function IdentidadDelChat({
             disabled={subiendoFoto}
             onPress={onCambiarFoto}
             hitSlop={8}
-            className="absolute bottom-0 right-0 h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-primary"
+            className="absolute -bottom-1 -right-1 h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-badge"
           >
-            <Camera size={15} color={colores['on-primary']} />
+            <Camera size={15} color={colores['on-badge']} />
           </Pressable>
         ) : null}
       </View>
@@ -73,23 +71,10 @@ export function IdentidadDelChat({
         </Text>
       ) : null}
 
-      <View className="mt-3 max-w-full flex-row items-center gap-1">
-        <Text className="shrink text-center text-xl font-bold text-on-surface" numberOfLines={2}>
-          {nombre}
-        </Text>
-        {editable ? (
-          <Pressable
-            testID="btn-editar-nombre"
-            accessibilityLabel="Cambiar el nombre del grupo"
-            onPress={onEditarNombre}
-            className="h-11 w-11 shrink-0 items-center justify-center"
-          >
-            <Pencil size={16} color={colores.primary} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      <Text className="mt-0.5 text-sm text-on-surface-variant">{debajo}</Text>
+      <Text accessibilityRole="header" numberOfLines={2} className="mt-3.5 text-center text-[22px] font-extrabold text-on-surface">
+        {nombre}
+      </Text>
+      {debajo ? <Text className="mt-0.5 text-center text-[14px] text-on-surface-variant">{debajo}</Text> : null}
     </View>
   );
 }

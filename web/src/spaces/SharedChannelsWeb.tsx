@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link2, Link2Off } from 'lucide-react';
 import { canManageMembers, memberCountLabel, shareCardFor, shareTargets, shareInvitesStore, type ChannelShare, type ClientWorkspace } from '@lilachat/shared';
 import { Overlay, PrimaryButton } from '../ui/Overlay';
+import { RowIcon, RowText, SETTINGS_ROW } from '../ui/SettingsRow';
 import { SpaceLogo } from './SpaceLogo';
 import { useCurrentSpaceId } from './currentSpace';
 import { answerShareInvite, channelShares, endChannelShare, incognitoSpaces, shareChannel, shareInvites } from './spacesApi';
@@ -131,12 +132,9 @@ export function ShareChannelRow(props: { jwt: string; chatId: string; channelNam
   if (card !== 'share') return null;
   return (
     <>
-      <button type="button" data-testid="compartir-canal" onClick={() => setOpen(true)} className="flex min-h-[56px] w-full items-center gap-4 px-4 text-left hover:bg-background">
-        <Link2 size={20} className="text-on-surface-variant" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">Compartir con otros espacios</span>
-          <span className="block text-[13px] text-on-surface-variant">Que otros espacios lo vean sin cambiar de espacio</span>
-        </span>
+      <button type="button" data-testid="compartir-canal" onClick={() => setOpen(true)} className={SETTINGS_ROW}>
+        <RowIcon Icon={Link2} />
+        <RowText title="Compartir con otros espacios" detail="Que otros espacios lo vean sin cambiar de espacio" />
       </button>
       {open && props.spaces ? <ShareChannelDialog jwt={props.jwt} ownerSpaceId={props.ownerSpaceId} chatId={props.chatId} channelName={props.channelName} spaces={props.spaces} onClose={() => setOpen(false)} /> : null}
     </>
@@ -158,12 +156,9 @@ function LeaveSharedChannelRow(props: { jwt: string; chatId: string; channelName
   };
   return (
     <>
-      <button type="button" data-testid="dejar-canal-compartido" onClick={() => setConfirming(true)} className="flex min-h-[56px] w-full items-center gap-4 px-4 text-left hover:bg-background">
-        <Link2Off size={20} className="text-error" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium text-error">Dejar de ver este canal en {props.viewing.name}</span>
-          <span className="block text-[13px] text-on-surface-variant">Es un canal compartido: termina para todo el espacio</span>
-        </span>
+      <button type="button" data-testid="dejar-canal-compartido" onClick={() => setConfirming(true)} className={`${SETTINGS_ROW} text-error`}>
+        <RowIcon Icon={Link2Off} danger />
+        <RowText title={`Dejar de ver este canal en ${props.viewing.name}`} detail="Es un canal compartido: termina para todo el espacio" />
       </button>
       {confirming ? (
         <Overlay title={`Dejar de ver # ${props.channelName} en ${props.viewing.name}`} onClose={() => setConfirming(false)} footer={<PrimaryButton testId="confirmar-dejar-canal" onClick={() => void leave()}>Dejar de verlo</PrimaryButton>}>

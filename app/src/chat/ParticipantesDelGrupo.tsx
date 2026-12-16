@@ -2,7 +2,9 @@ import { Pressable, Text, View } from 'react-native';
 import { formatPhoneDisplay, membersHeading, otherSpaceName } from '@lilachat/shared';
 import { MoreVertical, UserPlus } from 'lucide-react-native';
 import { Avatar } from '../ui/Avatar';
-import { Rotulo } from '../ui/Rotulo';
+import { CardRows } from '../ui/CardRows';
+import { CARD_CLASS } from '../ui/oneUi';
+import { SectionLabel } from '../ui/SectionLabel';
 import { useColores } from '../ui/tema';
 
 export type Miembro = {
@@ -22,13 +24,6 @@ export type Miembro = {
 
 /** El avatar de cada participante (dp), el de las filas de contacto. */
 const AVATAR_DE_MIEMBRO = 44;
-/** 16 de margen + el avatar + 12 de aire: donde empieza el nombre. */
-const SANGRIA_DE_MIEMBRO = 16 + AVATAR_DE_MIEMBRO + 12;
-
-/** La línea fina entre filas: arranca donde arranca el nombre, como en Ajustes. */
-function Separador() {
-  return <View className="absolute right-0 top-0 h-px bg-outline/10" style={{ left: SANGRIA_DE_MIEMBRO }} />;
-}
 
 /**
  * Los participantes del grupo (salió de `ChatDetailScreen`, FL13d): UNA
@@ -51,25 +46,25 @@ export function ParticipantesDelGrupo(props: {
     <>
       {/* Pending 69 (design `r151-detalle-grupo`): «Agregar miembros» first, on its own, then the list. */}
       {props.onAnadir ? (
-        <View className="mx-4 mt-4 overflow-hidden rounded-2xl border border-outline/10 bg-surface">
+        <View className={`mx-3 mt-3 ${CARD_CLASS}`}>
           <Pressable
             testID="fila-anadir-participante"
             onPress={props.onAnadir}
             android_ripple={{ color: colores.outline }}
-            className="min-h-[64px] flex-row items-center gap-3 px-4 py-2.5"
+            className="min-h-[66px] flex-row items-center gap-3 px-4 py-2.5"
           >
             <View className="items-center justify-center rounded-full bg-primary/10" style={{ width: AVATAR_DE_MIEMBRO, height: AVATAR_DE_MIEMBRO }}>
               <UserPlus size={20} color={colores.primary} />
             </View>
-            <Text className="text-[15px] font-semibold text-primary">Agregar miembros</Text>
+            <Text className="text-[16px] font-bold text-primary">Agregar miembros</Text>
           </Pressable>
         </View>
       ) : null}
-      <Rotulo sangrado>{membersHeading(props.miembros.length)}</Rotulo>
-      <View className="mx-4 overflow-hidden rounded-2xl border border-outline/10 bg-surface">
-        {props.miembros.map((miembro, indice) => (
-          <View key={miembro.id} testID={`miembro-${miembro.id}`} className="min-h-[64px] flex-row items-center gap-3 px-4 py-2.5">
-            {indice > 0 ? <Separador /> : null}
+      <SectionLabel title={membersHeading(props.miembros.length)} />
+      <View className="mx-3">
+        <CardRows>
+        {props.miembros.map((miembro) => (
+          <View key={miembro.id} testID={`miembro-${miembro.id}`} className="min-h-[66px] flex-row items-center gap-3 px-4 py-2.5">
             <Pressable
               testID={`perfil-${miembro.id}`}
               accessibilityLabel={`Ver a ${props.nombreDe(miembro)}`}
@@ -80,18 +75,18 @@ export function ParticipantesDelGrupo(props: {
               {/* Tu avatar lleva TU nombre: «Tú» salía como iniciales «TÚ». */}
               <Avatar nombre={miembro.esYo ? (miembro.name ?? '') : props.nombreDe(miembro)} foto={miembro.avatarUrl} tamano={AVATAR_DE_MIEMBRO} bot={miembro.app} />
               <View className="min-w-0 flex-1">
-                <Text className="text-[15px] font-semibold text-on-surface" numberOfLines={1}>{props.nombreDe(miembro)}</Text>
-                {!miembro.esYo && miembro.phone ? <Text className="text-[13px] text-on-surface-variant" numberOfLines={1}>{formatPhoneDisplay(miembro.phone)}</Text> : null}
+                <Text className="text-[16px] font-bold text-on-surface" numberOfLines={1}>{props.nombreDe(miembro)}</Text>
+                {!miembro.esYo && miembro.phone ? <Text className="text-[14px] text-on-surface-variant" numberOfLines={1}>{formatPhoneDisplay(miembro.phone)}</Text> : null}
               </View>
             </Pressable>
             {otherSpaceName(miembro) ? (
-              <View testID={`espacio-de-${miembro.id}`} className="max-w-[40%] shrink-0 rounded-full border border-outline/30 px-2.5 py-1">
-                <Text numberOfLines={1} className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{otherSpaceName(miembro)}</Text>
+              <View testID={`espacio-de-${miembro.id}`} className="max-w-[40%] shrink-0 rounded-full bg-background px-2.5 py-1">
+                <Text numberOfLines={1} className="text-[12px] font-bold text-on-surface-variant">{otherSpaceName(miembro)}</Text>
               </View>
             ) : null}
             {miembro.role === 'admin' ? (
-              <View className="shrink-0 rounded-full border border-primary/30 bg-primary/[0.08] px-2.5 py-1">
-                <Text className="text-[11px] font-semibold text-primary">Admin del grupo</Text>
+              <View className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1">
+                <Text className="text-[12px] font-bold text-primary">Admin del grupo</Text>
               </View>
             ) : null}
             {/* El menú aparece solo si hay algo que hacer con esa persona. Una
@@ -111,6 +106,7 @@ export function ParticipantesDelGrupo(props: {
             ) : null}
           </View>
         ))}
+        </CardRows>
       </View>
     </>
   );

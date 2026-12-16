@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { MessageSquare, Pencil, Pin, UserPlus, type LucideIcon } from 'lucide-react-native';
 import { MEMBER_PERMISSION_ROWS, memberPermissionsOf, type MemberPermission, type MemberPermissions } from '@lilachat/shared';
+import { FilaDeAjuste, GrupoDeAjustes } from '../ui/FilaDeAjuste';
 import { Interruptor } from '../ui/Interruptor';
+import { SectionLabel } from '../ui/SectionLabel';
 import { BASE_URL } from '../api/client';
 
 const SAVE_TIMEOUT_MS = 10_000;
+const ICON: Record<MemberPermission, LucideIcon> = { editInfo: Pencil, sendMessages: MessageSquare, addMembers: UserPlus, pinMessages: Pin };
 
 /**
  * «Permisos del grupo» in the group info (pending 8, design `permisos-admin`):
@@ -46,23 +50,23 @@ export function GroupPermissionsCard(props: { chatId: string; jwt: string; permi
   };
 
   return (
-    <View testID="tarjeta-permisos" className="mx-4 mt-4 overflow-hidden rounded-xl border border-outline/15 bg-surface">
-      <View className="h-[3px] bg-primary" />
-      <View className="p-4">
-        <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">Permisos</Text>
-        <Text className="mt-2 text-[16px] font-bold text-on-surface">Qué pueden hacer los miembros</Text>
-        <Text className="mt-1 text-[13px] text-on-surface-variant">{props.isAdmin ? 'Los admins siempre pueden todo. Los cambios se guardan solos.' : 'Solo los admins pueden cambiarlo.'}</Text>
-        {MEMBER_PERMISSION_ROWS.map((row) => (
-          <View key={row.key} className="mt-3 min-h-[52px] flex-row items-center gap-3 border-t border-outline/10 pt-3">
-            <View className="min-w-0 flex-1">
-              <Text className="text-[15px] font-semibold text-on-surface">{row.title}</Text>
-              <Text className="text-[13px] text-on-surface-variant">{row.detail}</Text>
-            </View>
-            <Interruptor testID={`switch-permiso-${row.key}`} value={value[row.key]} onValueChange={(next) => void change(row.key, next)} disabled={!props.isAdmin || saving !== null} />
-          </View>
-        ))}
-        {error ? <Text className="mt-2 text-[13px] text-error">{error}</Text> : null}
+    <View testID="tarjeta-permisos">
+      <SectionLabel title="Qué pueden hacer los miembros" />
+      <View className="mx-3">
+        <GrupoDeAjustes>
+          {MEMBER_PERMISSION_ROWS.map((row) => (
+            <FilaDeAjuste
+              key={row.key}
+              icono={ICON[row.key]}
+              titulo={row.title}
+              detalle={row.detail}
+              derecha={<Interruptor testID={`switch-permiso-${row.key}`} value={value[row.key]} onValueChange={(next) => void change(row.key, next)} disabled={!props.isAdmin || saving !== null} />}
+            />
+          ))}
+        </GrupoDeAjustes>
       </View>
+      <Text className="mx-6 mt-2 text-[13px] text-on-surface-variant">{props.isAdmin ? 'Los admins siempre pueden todo. Los cambios se guardan solos.' : 'Solo los admins pueden cambiarlo.'}</Text>
+      {error ? <Text className="mx-6 mt-1 text-[13px] text-error">{error}</Text> : null}
     </View>
   );
 }

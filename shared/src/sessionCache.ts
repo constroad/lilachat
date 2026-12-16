@@ -116,3 +116,19 @@ export function createSessionCache<T>(options: Options<T>): SessionCache<T> {
     },
   };
 }
+
+/** What a screen asked for: the key and the request that answers it. */
+export type Asked<T> = { key: string | null; fetcher: () => Promise<T> };
+
+/**
+ * The request for what was asked, run later (after the disk): the newest one of
+ * the SAME key, which may carry a renewed token, and never the one of the key
+ * the screen moved on to. José 16/12: «Hilos» opened through «Menciones» for an
+ * instant and its threads were kept as mentions.
+ */
+export function requestFor<T>(asked: Asked<T>, latest: () => Asked<T>): () => Promise<T> {
+  return () => {
+    const now = latest();
+    return (now.key === asked.key ? now : asked).fetcher();
+  };
+}

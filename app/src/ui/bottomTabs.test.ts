@@ -1,30 +1,41 @@
 import { describe, expect, it } from 'vitest';
-import { tabAfterModeChange, tabsFor } from './bottomTabs';
+import { barPlaceOf, tabAfterModeChange, tabsFor } from './bottomTabs';
 
 /** José, 21/10: in a company space the bar still showed the personal one (design `e-07-lista-espacio`). */
 describe('bottom tabs', () => {
-  it('personal: Chats, Pendientes, Encuestas (Ajustes opens from the avatar, One UI 15/12)', () => {
-    expect(tabsFor(false)).toEqual(['chats', 'agenda', 'encuestas']);
+  it('personal: Chats, Llamadas, Pendientes, Encuestas (Ajustes opens from the avatar, One UI 15/12)', () => {
+    expect(tabsFor('personal')).toEqual(['chats', 'calls', 'agenda', 'encuestas']);
   });
 
-  it('in a company space: Chats, Directorio, Menciones', () => {
-    expect(tabsFor(true)).toEqual(['chats', 'directory', 'mentions']);
+  it('in a company space: Chats, Llamadas, Directorio (Menciones lives in its card on the list, José 16/12)', () => {
+    expect(tabsFor('space')).toEqual(['chats', 'calls', 'directory']);
+  });
+
+  it('a space of prospects keeps Menciones: its list has no «Menciones» card', () => {
+    expect(tabsFor('prospects')).toEqual(['chats', 'calls', 'directory', 'mentions']);
+  });
+
+  it('the place comes from the open space', () => {
+    expect(barPlaceOf(null)).toBe('personal');
+    expect(barPlaceOf({})).toBe('space');
+    expect(barPlaceOf({ prospects: true })).toBe('prospects');
   });
 
   it('never shows Ajustes: the avatar is its only entry', () => {
-    expect(tabsFor(false)).not.toContain('ajustes');
-    expect(tabsFor(true)).not.toContain('ajustes');
+    for (const place of ['personal', 'space', 'prospects'] as const) expect(tabsFor(place)).not.toContain('ajustes');
   });
 
   it('a tab the new bar does not have goes back to Chats', () => {
-    expect(tabAfterModeChange('agenda', true)).toBe('chats');
-    expect(tabAfterModeChange('encuestas', true)).toBe('chats');
-    expect(tabAfterModeChange('directory', false)).toBe('chats');
+    expect(tabAfterModeChange('agenda', 'space')).toBe('chats');
+    expect(tabAfterModeChange('encuestas', 'space')).toBe('chats');
+    expect(tabAfterModeChange('directory', 'personal')).toBe('chats');
+    expect(tabAfterModeChange('mentions', 'space')).toBe('chats');
   });
 
-  it('a tab both modes have stays, Ajustes included', () => {
-    expect(tabAfterModeChange('ajustes', true)).toBe('ajustes');
-    expect(tabAfterModeChange('ajustes', false)).toBe('ajustes');
-    expect(tabAfterModeChange('chats', false)).toBe('chats');
+  it('a tab both modes have stays, Ajustes and Llamadas included', () => {
+    expect(tabAfterModeChange('ajustes', 'space')).toBe('ajustes');
+    expect(tabAfterModeChange('ajustes', 'personal')).toBe('ajustes');
+    expect(tabAfterModeChange('calls', 'space')).toBe('calls');
+    expect(tabAfterModeChange('chats', 'personal')).toBe('chats');
   });
 });

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ArrowLeft, Info, MoreVertical } from 'lucide-react-native';
 import type { DirectoryApp } from '@lilachat/shared';
-import { HeaderDropdown } from '../../chat/HeaderDropdown';
+import { ChatMenuSheet } from '../../chat/ChatMenuSheet';
 import type { ChatHeaderMenu } from '../../chat/useChatHeaderMenu';
 import { Segmentado } from '../../ui/Segmentado';
 import { useColores } from '../../ui/tema';
@@ -17,7 +17,6 @@ import { chatHeaderShowsBack, useInSidePanel } from '../../ui/sidePanel';
 const HEADER_LOGO_SIZE = 40;
 /** The 1:1 is already open: «Mensaje» in its detail goes back to it, not to another chat. */
 const STAY_IN_CHAT = () => undefined;
-const CHAT_MENU_RIGHT = 8;
 type AppTab = 'messages' | 'info';
 const TABS = [
   { key: 'messages', etiqueta: 'Mensajes', testID: 'pestana-app-messages' },
@@ -76,7 +75,7 @@ export function AppChatHeader(props: { app: DirectoryApp; spaceId?: string; jwt?
       <View className="mt-2">
         <Segmentado opciones={TABS} valor={tab} onCambiar={setTab} />
       </View>
-      <HeaderDropdown testID="menu-del-chat" visible={menuOpen} options={props.menu.options} right={CHAT_MENU_RIGHT} onSelect={props.menu.select} onClose={() => setMenuOpen(false)} />
+      <ChatMenuSheet visible={menuOpen} options={props.menu.options} onSelect={props.menu.select} onClose={() => setMenuOpen(false)} />
       {tab === 'info' && props.jwt && props.spaceId ? (
         <AppDetailScreen
           app={app}

@@ -577,7 +577,7 @@ export function ChatScreen({
           // Y afuera del chat: ya no es suyo.
           onBack();
         }}
-        onLlamar={otherUserId ? (video) => llamar(chatId, chatName, video) : undefined}
+        onLlamar={otherUserId ? (video) => llamar(chatId, chatName, video) : esGrupoChat && !encrypted && !fueraDelGrupo && !prospectDoor.header ? (video) => callGroup(chatId, nombreVisible, video) : undefined}
         onVerImagen={(seq, shared) => (setVerDetalle(false), shared ? viewable.show(seq, shared) : alVerImagen(seq))}
         onBuscar={() => {
           setVerDetalle(false);

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Video, type LucideIcon } from 'lucide-react';
-import { callDirection, callHistoryLabel, formatChatTimestamp, leerValorDeLlamada, type CallDirection, type CallHistoryEntry } from '@lilachat/shared';
+import { CalendarClock, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Video, type LucideIcon } from 'lucide-react';
+import { callDirection, callLineText, cuandoDelEvento, filterCalls, formatChatTimestamp, isGroupCall, leerValorDeLlamada, upcomingCalls, type AgendaEvent, type CallDirection, type CallFilter, type CallHistoryEntry } from '@lilachat/shared';
 import { api } from '../api';
-import { FieldError, Overlay } from '../ui/Overlay';
-import { Avatar } from '../ui/Avatar';
+import { ScheduledCallJoin } from '../chat/scheduledCall/ScheduledCallJoin';
 import type { ChatSummary } from '../chat/types';
+import { Avatar } from '../ui/Avatar';
+import { EmptyLine, ListCard, ListSkeleton, ROW_BUTTON, ROW_LINE, ROW_TIME, ROW_TITLE, RowTile, SectionLabel } from '../ui/ListCard';
+import { FieldError, Overlay, PageTitle } from '../ui/Overlay';
+import { SegmentedTabs, type Segment } from '../ui/SegmentedTabs';
 import { useCalls } from './CallProvider';
 
 const ARROW: Record<CallDirection, { Icon: LucideIcon; tone: string }> = {
@@ -17,14 +20,37 @@ const ARROW: Record<CallDirection, { Icon: LucideIcon; tone: string }> = {
 /** The last answer, per session: reopening paints it at once and refreshes behind (another session never sees it). */
 let remembered: { jwt: string; calls: CallHistoryEntry[] } | null = null;
 
+const FILTERS: readonly Segment<CallFilter>[] = [
+  { key: 'all', label: 'Todas', testId: 'filtro-llamadas-todas' },
+  { key: 'missed', label: 'Perdidas', testId: 'filtro-llamadas-perdidas' },
+  { key: 'scheduled', label: 'Programadas', testId: 'filtro-llamadas-programadas' },
+];
+
+/** The calendar's next events, once per opening: the scheduled calls are among them. */
+function useUpcomingEvents(jwt: string): { list: AgendaEvent[] | null; error: string } {
+  const [state, setState] = useState<{ list: AgendaEvent[] | null; error: string }>({ list: null, error: '' });
+  useEffect(() => {
+    let alive = true;
+    void api<{ events?: AgendaEvent[] }>('/agenda/events', { jwt }).then((response) => {
+      if (alive) setState(response.ok ? { list: response.data.events ?? [], error: '' } : { list: null, error: response.message });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [jwt]);
+  return state;
+}
+
 /**
- * «Llamadas» from the web's rail (pending 38, José 21/10, like WhatsApp
- * Web): each chat's call lines, newest first. A row opens its chat; the
+ * «Llamadas» from the web's rail (pending 38, José 21/10, like WhatsApp Web;
+ * dressed as the prototype's): each chat's call lines, newest first, all or
+ * only the missed ones, and the scheduled calls. A row opens its chat; the
  * button on the right calls back with the same kind (voice or video).
  */
-export function CallsDialog(props: { jwt: string; chatName: (line: CallHistoryEntry) => string; onOpen: (chatId: string) => void; onCall: (chatId: string, name: string, video: boolean) => void; onClose: () => void }) {
+export function CallsDialog(props: { jwt: string; chatName: (line: CallHistoryEntry) => string; onOpen: (chatId: string) => void; onCall: (line: CallHistoryEntry, name: string, video: boolean) => void; onClose: () => void }) {
   const [calls, setCalls] = useState<CallHistoryEntry[] | null>(() => (remembered?.jwt === props.jwt ? remembered.calls : null));
   const [error, setError] = useState('');
+  const [filter, setFilter] = useState<CallFilter>('all');
   useEffect(() => {
     let alive = true;
     void api<{ calls: CallHistoryEntry[] }>('/calls/history', { jwt: props.jwt }).then((response) => {
@@ -39,46 +65,92 @@ export function CallsDialog(props: { jwt: string; chatName: (line: CallHistoryEn
     };
   }, [props.jwt]);
 
+  const events = useUpcomingEvents(props.jwt);
+  const shown = calls ? filterCalls(calls, filter) : null;
+  const upcoming = filter === 'missed' ? [] : upcomingCalls(events.list ?? [], Date.now());
+
   return (
-    <Overlay title="Llamadas" onClose={props.onClose}>
-      <FieldError>{error}</FieldError>
-      {calls === null && !error ? [0, 1, 2].map((index) => <div key={index} className="mb-2 h-14 animate-pulse rounded-xl bg-background" />) : null}
-      {calls?.length === 0 ? <p className="mt-10 text-center text-sm text-on-surface-variant">Todavía no hay llamadas.</p> : null}
-      {calls?.map((line) => {
-        const direction = callDirection(line);
-        if (!direction) return null;
-        const name = props.chatName(line);
-        const video = leerValorDeLlamada(line.valor)?.video ?? false;
-        const { Icon, tone } = ARROW[direction];
-        return (
-          <div key={`${line.chatId}-${line.seq}`} className="flex min-h-[60px] items-center gap-3 border-b border-outline/10">
-            <button type="button" data-testid={`llamada-${line.chatId}-${line.seq}`} onClick={() => props.onOpen(line.chatId)} className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left hover:bg-background">
-              <Avatar name={name} size={40} />
-              <span className="min-w-0 flex-1">
-                <span className={`block truncate text-sm font-semibold ${direction === 'missed' ? 'text-error' : ''}`}>{name}</span>
-                <span className="flex items-center gap-1 truncate text-[12px] text-on-surface-variant">
-                  <Icon size={13} className={`shrink-0 ${tone}`} aria-hidden />
-                  {callHistoryLabel(line)} · {formatChatTimestamp(line.at)}
-                </span>
-              </span>
-            </button>
-            <button type="button" data-testid={`llamar-${line.chatId}-${line.seq}`} aria-label={`${video ? 'Videollamada' : 'Llamar'} a ${name}`} title={`${video ? 'Videollamada' : 'Llamar'} a ${name}`} onClick={() => props.onCall(line.chatId, name, video)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-primary hover:bg-primary/10">
-              {video ? <Video size={19} /> : <Phone size={19} />}
-            </button>
-          </div>
-        );
-      })}
+    <Overlay look="page" tab title="Llamadas" header={<PageTitle title="Llamadas" line="Recientes" />} onClose={props.onClose}>
+      <SegmentedTabs segments={FILTERS} active={filter} onChange={setFilter} />
+      <div className="mt-3 space-y-3">
+        {filter === 'scheduled' ? (
+          <CallsState loading={events.list === null} error={events.error} empty={upcoming.length === 0} filter={filter} />
+        ) : (
+          <CallsState loading={shown === null} error={error} empty={shown?.length === 0} filter={filter} />
+        )}
+        {shown?.length ? <ListCard>{shown.map((line) => <CallRow key={`${line.chatId}-${line.seq}`} line={line} name={props.chatName(line)} onOpen={props.onOpen} onCall={props.onCall} />)}</ListCard> : null}
+        {upcoming.length ? (
+          <section data-testid="llamadas-programadas">
+            {filter === 'all' ? <SectionLabel>Programadas</SectionLabel> : null}
+            <ListCard>{upcoming.map((event) => <ScheduledRow key={event.id} event={event} onOpen={props.onOpen} />)}</ListCard>
+          </section>
+        ) : null}
+      </div>
     </Overlay>
+  );
+}
+
+const EMPTY: Record<CallFilter, string> = { all: 'Todavía no hay llamadas.', missed: 'No tienes llamadas perdidas.', scheduled: 'No hay llamadas programadas.' };
+
+/** What shows instead of the rows: they are on their way, they failed, or there are none. */
+function CallsState(props: { loading: boolean; error: string; empty: boolean; filter: CallFilter }) {
+  if (props.error) return <FieldError>{props.error}</FieldError>;
+  if (props.loading) return <ListSkeleton />;
+  return props.empty ? <EmptyLine>{EMPTY[props.filter]}</EmptyLine> : null;
+}
+
+/** A scheduled call: when, with whom, and «Unirme» while it is open. */
+function ScheduledRow({ event, onOpen }: { event: AgendaEvent; onOpen: (chatId: string) => void }) {
+  const chat = event.chat?.name ?? event.chat?.phone;
+  return (
+    <div className="flex items-center gap-2 pr-4 hover:bg-background">
+      <button type="button" data-testid={`llamada-programada-${event.id}`} onClick={() => onOpen(event.chatId)} className="flex min-h-[66px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left">
+        <RowTile tone="accent" Icon={CalendarClock} />
+        <span className="min-w-0 flex-1">
+          <span className={`block ${ROW_TITLE}`}>{event.title}</span>
+          <span className={`block truncate ${ROW_LINE}`}>{[cuandoDelEvento(event.startsAt, event.endsAt), chat].filter(Boolean).join(' · ')}</span>
+        </span>
+      </button>
+      <ScheduledCallJoin event={event} video={event.call?.video ?? false} compact />
+    </div>
+  );
+}
+
+function CallRow(props: { line: CallHistoryEntry; name: string; onOpen: (chatId: string) => void; onCall: (line: CallHistoryEntry, name: string, video: boolean) => void }) {
+  const { line, name } = props;
+  const direction = callDirection(line);
+  if (!direction) return null;
+  const video = leerValorDeLlamada(line.valor)?.video ?? false;
+  const { Icon, tone } = ARROW[direction];
+  const back = `${video ? 'Videollamada' : 'Llamar'} a ${name}`;
+  return (
+    <div className="flex items-center gap-1 pr-2 hover:bg-background">
+      <button type="button" data-testid={`llamada-${line.chatId}-${line.seq}`} onClick={() => props.onOpen(line.chatId)} className="flex min-h-[66px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left">
+        <Avatar name={name} size={48} />
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate ${ROW_TITLE} ${direction === 'missed' ? 'text-error' : ''}`}>{name}</span>
+          <span className={`flex items-center gap-1 ${ROW_LINE}`}>
+            <Icon size={15} className={`shrink-0 ${tone}`} aria-hidden />
+            <span className="truncate">{callLineText(line)}</span>
+          </span>
+        </span>
+        <span className={ROW_TIME}>{formatChatTimestamp(line.at)}</span>
+      </button>
+      <button type="button" data-testid={`llamar-${line.chatId}-${line.seq}`} aria-label={back} title={back} onClick={() => props.onCall(line, name, video)} className={ROW_BUTTON}>
+        {video ? <Video size={22} /> : <Phone size={22} />}
+      </button>
+    </div>
   );
 }
 
 /** The dialog as the shell mounts it: names from the chats it has, calls through the session's call provider. */
 export function CallsHistory(props: { jwt: string; chats: readonly ChatSummary[]; onOpen: (chatId: string) => void; onClose: () => void }) {
-  const { call } = useCalls();
+  const { call, callGroup } = useCalls();
   // The list's name first (it knows the phone book); the server's while the list is not here yet.
   const chatName = (line: CallHistoryEntry) => {
     const chat = props.chats.find((one) => one.id === line.chatId);
     return chat?.name ?? line.title ?? chat?.phone ?? line.phone ?? 'Conversación';
   };
-  return <CallsDialog jwt={props.jwt} chatName={chatName} onOpen={props.onOpen} onCall={call} onClose={props.onClose} />;
+  const callBack = (line: CallHistoryEntry, name: string, video: boolean) => (isGroupCall(line, props.chats.find((one) => one.id === line.chatId)?.kind) ? callGroup : call)(line.chatId, name, video);
+  return <CallsDialog jwt={props.jwt} chatName={chatName} onOpen={props.onOpen} onCall={callBack} onClose={props.onClose} />;
 }

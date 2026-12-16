@@ -6,7 +6,10 @@ import { membersHeading } from '@lilachat/shared';
 import { ContactPicker } from '../../contacts/ContactPicker';
 import type { Contact } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
+import { ListCard, ROW_LINE, ROW_TITLE, SectionLabel } from '../../ui/ListCard';
+import { MENU_PANEL, MENU_ROW } from '../../ui/menuStyle';
 import { Overlay } from '../../ui/Overlay';
+import { RowIcon, RowText, SETTINGS_ROW, SettingsCard } from '../../ui/SettingsRow';
 import type { MiembroEnInfo } from './infoDelChat';
 import { useAddCandidates } from './useAddCandidates';
 import { HistoryChoiceDialog } from './HistoryChoiceDialog';
@@ -49,53 +52,57 @@ export function ParticipantesDelChat(props: {
     props.onCambiarRol(miembro.id, accion === 'hacer-admin' ? 'admin' : 'member');
   };
   return (
-    <section data-testid="participantes" className="mt-2 bg-surface py-2">
+    <section data-testid="participantes" className="space-y-3">
       {props.puedeAgregar ? (
-        <button type="button" data-testid="btn-agregar-participante" onClick={() => setAgregando(true)} className="flex min-h-[56px] w-full items-center gap-4 px-6 text-left hover:bg-background">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary">
-            <UserPlus size={18} />
-          </span>
-          <span className="text-[15px] font-semibold text-primary">Agregar miembros</span>
-        </button>
+        <SettingsCard>
+          <button type="button" data-testid="btn-agregar-participante" onClick={() => setAgregando(true)} className={`${SETTINGS_ROW} text-primary`}>
+            <RowIcon Icon={UserPlus} />
+            <RowText title="Agregar miembros" />
+          </button>
+        </SettingsCard>
       ) : null}
       {/* Pending 69 (design `r151-detalle-grupo`): «Agregar miembros» first, then how many they are. */}
-      <h4 className="px-6 pb-1 pt-3 text-[11px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">{membersHeading(props.miembros.length)}</h4>
-      {props.miembros.map((miembro) => (
-        <div key={miembro.id} data-testid={`participante-${miembro.id}`} className="group flex min-h-[60px] items-center gap-4 px-6 hover:bg-background">
-          <MemberTap onTap={props.onViewPerson && !miembro.esYo ? () => props.onViewPerson?.(miembro.id) : undefined} id={miembro.id} name={miembro.nombre}>
-            <Avatar name={miembro.nombre} foto={miembro.foto} size={40} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px]">{miembro.nombre}</span>
-              {miembro.telefono && !miembro.esYo ? <span className="block text-xs text-on-surface-variant">{miembro.telefono}</span> : null}
-            </span>
-          </MemberTap>
-          {props.memberSpaces?.has(miembro.id) ? <span title="De otro espacio" className="max-w-[40%] shrink-0 truncate rounded-full border border-outline/30 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{props.memberSpaces.get(miembro.id)}</span> : null}
-          {miembro.rol === 'admin' ? <span className="shrink-0 rounded-full border border-primary/30 bg-primary/[0.08] px-2.5 py-0.5 text-[11px] font-semibold text-primary">Admin del grupo</span> : null}
-          {miembro.acciones.length ? (
-            <DropdownMenu.Root modal={false}>
-              <DropdownMenu.Trigger asChild>
-                <button type="button" data-testid={`menu-participante-${miembro.id}`} aria-label={`Opciones de ${miembro.nombre}`} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant opacity-60 hover:bg-surface focus:opacity-100 group-hover:opacity-100">
-                  <ChevronDown size={16} />
-                </button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content align="end" sideOffset={4} onCloseAutoFocus={(evento) => evento.preventDefault()} className="z-40 min-w-[200px] rounded-xl border border-outline/15 bg-surface p-1 shadow-lg">
-                  {miembro.acciones.map((accion) => (
-                    <DropdownMenu.Item
-                      key={accion}
-                      data-testid={`accion-participante-${accion}`}
-                      onSelect={() => aplicar(miembro, accion)}
-                      className={`flex min-h-[40px] cursor-pointer items-center rounded-lg px-3 text-sm outline-none data-[highlighted]:bg-background ${accion === 'sacar' ? 'text-error' : ''}`}
-                    >
-                      {labelOf(props.appIds.has(miembro.id), accion)}
-                    </DropdownMenu.Item>
-                  ))}
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
-          ) : null}
-        </div>
-      ))}
+      <div>
+        <SectionLabel>{membersHeading(props.miembros.length)}</SectionLabel>
+        <ListCard>
+          {props.miembros.map((miembro) => (
+            <div key={miembro.id} data-testid={`participante-${miembro.id}`} className="group flex min-h-[66px] items-center gap-2 px-4 hover:bg-background">
+              <MemberTap onTap={props.onViewPerson && !miembro.esYo ? () => props.onViewPerson?.(miembro.id) : undefined} id={miembro.id} name={miembro.nombre}>
+                <Avatar name={miembro.nombre} foto={miembro.foto} size={44} />
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate ${ROW_TITLE}`}>{miembro.nombre}</span>
+                  {miembro.telefono && !miembro.esYo ? <span className={`block truncate ${ROW_LINE}`}>{miembro.telefono}</span> : null}
+                </span>
+              </MemberTap>
+              {props.memberSpaces?.has(miembro.id) ? <span title="De otro espacio" className="max-w-[40%] shrink-0 truncate rounded-full bg-surface-variant px-2.5 py-0.5 text-[11px] font-extrabold text-on-surface-variant">{props.memberSpaces.get(miembro.id)}</span> : null}
+              {miembro.rol === 'admin' ? <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-extrabold text-primary">Admin del grupo</span> : null}
+              {miembro.acciones.length ? (
+                <DropdownMenu.Root modal={false}>
+                  <DropdownMenu.Trigger asChild>
+                    <button type="button" data-testid={`menu-participante-${miembro.id}`} aria-label={`Opciones de ${miembro.nombre}`} className="-mr-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-on-surface-variant opacity-60 hover:bg-surface focus:opacity-100 group-hover:opacity-100">
+                      <ChevronDown size={18} />
+                    </button>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content align="end" sideOffset={4} onCloseAutoFocus={(evento) => evento.preventDefault()} className={`min-w-[220px] ${MENU_PANEL}`}>
+                      {miembro.acciones.map((accion) => (
+                        <DropdownMenu.Item
+                          key={accion}
+                          data-testid={`accion-participante-${accion}`}
+                          onSelect={() => aplicar(miembro, accion)}
+                          className={`${MENU_ROW} ${accion === 'sacar' ? 'text-error' : ''}`}
+                        >
+                          {labelOf(props.appIds.has(miembro.id), accion)}
+                        </DropdownMenu.Item>
+                      ))}
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
+              ) : null}
+            </div>
+          ))}
+        </ListCard>
+      </div>
       {agregando ? (
         <AddParticipant
           jwt={props.jwt}
@@ -177,9 +184,9 @@ function AddParticipant(props: { jwt: string; workspaceId?: string; sharedChatId
 
 /** The photo and name of a member: a button to their card when there is one, the plain row when not. */
 function MemberTap(props: { onTap?: () => void; id: string; name: string; children: ReactNode }) {
-  if (!props.onTap) return <div className="flex min-w-0 flex-1 items-center gap-4">{props.children}</div>;
+  if (!props.onTap) return <div className="flex min-w-0 flex-1 items-center gap-3 py-2">{props.children}</div>;
   return (
-    <button type="button" data-testid={`ver-participante-${props.id}`} aria-label={`Ver a ${props.name}`} onClick={props.onTap} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-4 text-left">
+    <button type="button" data-testid={`ver-participante-${props.id}`} aria-label={`Ver a ${props.name}`} onClick={props.onTap} className="flex min-h-[66px] min-w-0 flex-1 items-center gap-3 text-left">
       {props.children}
     </button>
   );

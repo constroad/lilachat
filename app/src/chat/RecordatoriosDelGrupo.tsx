@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Bell, Trash2 } from 'lucide-react-native';
+import { AlarmClock, Trash2 } from 'lucide-react-native';
 import { agendaDelete, recordatoriosDelGrupo, type AgendaReminder } from '../agenda/agendaApi';
 import { whenItRings, suscribirTarjeta } from '@lilachat/shared';
 import { CreateReminderScreen } from '../agenda/CreateReminderScreen';
 import type { Credential } from '../auth/credentialStore';
-import { Rotulo } from '../ui/Rotulo';
+import { CardRows } from '../ui/CardRows';
+import { IconTile } from '../ui/IconTile';
+import { SectionLabel } from '../ui/SectionLabel';
 import { useColores } from '../ui/tema';
 
 const LADO_DE_LA_MINIATURA = 44;
+/** As `IconTile`: with a picture or an icon, the same shape. */
+const REDONDEO_DE_LA_MINIATURA = 15;
 
 /**
  * Los recordatorios que viven en el grupo (José, 19/10), en su detalle. Los
@@ -42,30 +46,28 @@ export function RecordatoriosDelGrupo(props: { chatId: string; nombreDelGrupo: s
   if (lista.length === 0) return null;
   return (
     <>
-      <Rotulo sangrado>{`${props.esGrupo === false ? 'Recordatorios' : 'Recordatorios del grupo'} · ${lista.length}`}</Rotulo>
-      <View className="mx-4 overflow-hidden rounded-2xl border border-outline/10 bg-surface" testID="recordatorios-del-grupo">
-        {lista.map((recordatorio, indice) => (
+      <SectionLabel title={`${props.esGrupo === false ? 'Recordatorios' : 'Recordatorios del grupo'} · ${lista.length}`} />
+      <View className="mx-3" testID="recordatorios-del-grupo">
+        <CardRows>
+        {lista.map((recordatorio) => (
           <Pressable
             key={recordatorio._id}
             testID={`recordatorio-grupo-${recordatorio._id}`}
             disabled={!props.soyAdmin}
             onPress={() => setEditando(recordatorio)}
             accessibilityLabel={props.soyAdmin ? `Editar el recordatorio ${recordatorio.title}` : undefined}
-            className="min-h-[64px] flex-row items-center gap-3 px-4 py-2.5"
+            className="min-h-[66px] flex-row items-center gap-3 px-4 py-2.5"
           >
-            {indice > 0 ? <View className="absolute right-0 top-0 h-px bg-outline/10" style={{ left: 16 + LADO_DE_LA_MINIATURA + 12 }} /> : null}
             {recordatorio.imageUrl ? (
-              <Image source={{ uri: recordatorio.imageUrl }} style={{ width: LADO_DE_LA_MINIATURA, height: LADO_DE_LA_MINIATURA, borderRadius: 10 }} contentFit="cover" />
+              <Image source={{ uri: recordatorio.imageUrl }} style={{ width: LADO_DE_LA_MINIATURA, height: LADO_DE_LA_MINIATURA, borderRadius: REDONDEO_DE_LA_MINIATURA }} contentFit="cover" />
             ) : (
-              <View className="items-center justify-center rounded-full bg-primary/10" style={{ width: LADO_DE_LA_MINIATURA, height: LADO_DE_LA_MINIATURA }}>
-                <Bell size={20} color={colores.primary} />
-              </View>
+              <IconTile Icon={AlarmClock} kind="reminder" />
             )}
             <View className="min-w-0 flex-1">
-              <Text className="text-[15px] font-semibold text-on-surface" numberOfLines={1}>
+              <Text className="text-[16px] font-bold text-on-surface" numberOfLines={1}>
                 {recordatorio.title}
               </Text>
-              <Text className="text-[12px] text-on-surface-variant" numberOfLines={1}>
+              <Text className="text-[14px] text-on-surface-variant" numberOfLines={1}>
                 {whenItRings(recordatorio)}
               </Text>
             </View>
@@ -76,6 +78,7 @@ export function RecordatoriosDelGrupo(props: { chatId: string; nombreDelGrupo: s
             ) : null}
           </Pressable>
         ))}
+        </CardRows>
       </View>
       {editando ? (
         <CreateReminderScreen

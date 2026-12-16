@@ -13,7 +13,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 ### APK (`app/src/chat/`, `app/src/media/`, `app/src/settings/storage/`)
 
 **Enviar**
-- Clip ordenado (diseño `m-01`): `AttachSheet.tsx`, con «Fotos recientes» primero (13/11) y la galería entera (pendiente 113).
+- Clip ordenado (diseño `m-01`): `AttachSheet.tsx`, con «Fotos recientes» primero (13/11) y la galería entera (pendiente 113). Desde el 16/12 las opciones van en una sola cuadrícula de cuatro por fila con íconos de color sólido (prototipo `adjuntar`).
 - Varios a la vez (pendiente 112): `attachSelection.ts`, `useAdjuntosDelChat.ts`, `useArchivosDelChat.ts`.
 - Vista previa antes de enviar con pie y «HD»: `EnviarFotos.tsx`, `envioDeFotos.ts`, `shrinkPhoto.ts`. El pie usa el campo del chat (`writingBar/`, 16/12), uno por foto. La × de una miniatura en espera ya no abarca su centro: tocarla la abre (`StagedStrip.tsx`).
 - Recortar y girar antes de enviar (01/11, como WhatsApp): `crop/CropEditor.tsx`, `CropFrame.tsx`, `cropMath.ts`, `cropPhoto.ts`.
@@ -103,7 +103,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 ### Web/PWA (`web/src/chat/`, `web/src/media/`)
 
-- Clip: `AttachMenu.tsx` (diseño `m-01`).
+- Clip: `AttachMenu.tsx` (diseño `m-01`): la misma cuadrícula, con las cinco opciones de la web; la explicación de cada una es su `title` (16/12).
 - Diálogo de envío con pie, «HD» y quitar: `EnviarArchivos.tsx` (`SendFilesDialog`), `stagedFiles.ts`, `StagedFilesWeb.tsx`. El pie y enviar son la barra del chat (`writingBar/`, 16/12). Desde el 15/12 (CHAT-MOTION c) las miniaturas de `StagedFilesWeb` crecen al llegar (30 ms entre una y otra), la que se quita se achica 180 ms antes de irse y la franja abre su alto; cada archivo tiene una clave estable, así quitar uno no reanima los siguientes. El anillo web (`AnilloDeSubida.tsx`) anima su arco, y la foto va a media opacidad hasta enviarse (`PictureInBubble.tsx`, lote d). Keyframes `motion-*` en `index.css`, tiempos de `shared/src/chatMotion.ts`.
 - Archivos en espera dentro del campo; el botón dice «Enviar» (13/11).
 - Pegar imagen: el texto escrito pasa como pie (`TypedCaption`, 11/11). Enter envía, Shift+Enter no.

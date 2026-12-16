@@ -145,7 +145,16 @@ Carpeta `web/src/spaces/`:
   `SpacesLayer.tsx`, `useSpacesWeb.tsx`, `linkedChatSpace.ts` (un `/c/<chat>` de otro
   espacio abre en ese espacio), `pendingJoin.ts`, `openedChat.ts`.
 - En el teléfono: `settings/SpaceCard.tsx` en Ajustes y la barra flotante
-  (Chats · Llamadas · Directorio · Menciones; Ajustes lo abre el avatar, 15/12).
+  (Chats · Llamadas · Directorio; Ajustes lo abre el avatar, 15/12).
+- **Directorio** (16/12, prototipo `directorio`, APK y web): «N personas en <espacio>», una
+  tarjeta por área, la más grande primero, y «Sin área» al final; si el espacio no usa áreas,
+  por rol (`shared/src/directorySections.ts`). Cada fila abre la ficha y lleva escribir y
+  llamar: llamar crea el 1:1 del espacio si no existía. Los filtros por área van en una fila que
+  se desliza. Invitar es el botón de la cabecera.
+- **Hoja «Espacios»** (16/12): «Obrix · Personal» y cada espacio en una tarjeta, el abierto con
+  su visto relleno y los demás con el logo en gris, y al final «Unirme con un código» y
+  «Crear un espacio» (`SpaceSwitcherSheet.tsx`, `SpaceSwitcher.tsx`). `CreateChannelSheet` usa
+  el mismo estilo.
 - Lista del espacio con el rediseño One UI (15/12, lote 1, prototipo `out_o9/v5`):
   - Teléfono (bajo 900 px): arriba a la izquierda el logo del espacio (34 px, esquinas de
     11 px) con el logo de Lilachat de 16 px en su esquina, anillado con el fondo, el

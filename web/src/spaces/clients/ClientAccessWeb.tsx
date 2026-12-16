@@ -4,6 +4,7 @@ import { accessSummary, channelAccessLine, clientAccessPath, DEFAULT_RESTRICTED,
 import { api } from '../../api';
 import { Avatar } from '../../ui/Avatar';
 import { Overlay } from '../../ui/Overlay';
+import { SettingsCard, SettingsRow } from '../../ui/SettingsRow';
 import type { ServiceAskTarget } from './useServiceAsk';
 
 type Person = { id: string; name: string; photo?: string };
@@ -103,14 +104,9 @@ export function ClientAccessSection(props: { target: ServiceAskTarget; people: r
   const restrictedCount = list.restricted.length;
   return (
     <>
-      <button type="button" data-testid="accesos-del-canal" onClick={() => setOpen(true)} className="mt-2 flex min-h-[56px] w-full items-center gap-4 bg-surface px-6 text-left hover:bg-background">
-        <ShieldCheck size={18} className="text-primary" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold">Accesos del canal</span>
-          <span className="block text-[12px] text-on-surface-variant">{channelAccessLine(restrictedCount)}</span>
-        </span>
-        <ChevronRight size={16} className="text-on-surface-variant" />
-      </button>
+      <SettingsCard>
+        <SettingsRow testId="accesos-del-canal" Icon={ShieldCheck} title="Accesos del canal" detail={channelAccessLine(restrictedCount)} onClick={() => setOpen(true)} />
+      </SettingsCard>
       {open && !editing ? (
         <Overlay title="Accesos del canal" onClose={() => setOpen(false)}>
           <p className="mb-2 text-sm text-on-surface-variant">Los admins del espacio ven todo. Elige qué ve cada uno de los demás.</p>

@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Linking, Pressable, Text, TextInput, View } from 
 import { Modal } from '../../ui/Modal';
 import { Pencil } from 'lucide-react-native';
 import { MAX_DESCRIPCION_DE_GRUPO, normalizarDescripcion, partirEnEnlaces } from '@lilachat/shared';
+import { CARD_CLASS, SECTION_LABEL_CLASS } from '../../ui/oneUi';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
 
@@ -23,12 +24,12 @@ export function TarjetaDeDescripcion(props: { descripcion?: string; editable: bo
   const [larga, setLarga] = useState(false);
   if (!props.descripcion && !props.editable) return null;
   return (
-    <View testID="tarjeta-descripcion" className="mx-4 mt-4 rounded-xl border border-outline/10 bg-surface px-4 py-3">
-      <View className="flex-row items-center justify-between">
-        <Text className="text-[12px] font-semibold uppercase tracking-wide text-on-surface-variant">Descripción</Text>
+    <View testID="tarjeta-descripcion" className={`mx-3 mt-3 px-4 pb-3 pt-1 ${CARD_CLASS}`}>
+      <View className="min-h-[44px] flex-row items-center justify-between">
+        <Text className={SECTION_LABEL_CLASS}>Descripción</Text>
         {props.editable ? (
-          <Pressable testID="btn-editar-descripcion" accessibilityLabel="Editar la descripción" onPress={props.onEditar} className="h-9 w-9 items-center justify-center">
-            <Pencil size={16} color={colores['on-surface-variant']} />
+          <Pressable testID="btn-editar-descripcion" accessibilityLabel="Editar la descripción" onPress={props.onEditar} className="-mr-3 h-11 w-11 items-center justify-center">
+            <Pencil size={18} color={colores['on-surface-variant']} />
           </Pressable>
         ) : null}
       </View>
@@ -51,14 +52,14 @@ export function TarjetaDeDescripcion(props: { descripcion?: string; editable: bo
             )}
           </Text>
           {larga ? (
-            <Pressable testID="btn-leer-mas" onPress={() => setAbierta((antes) => !antes)} className="min-h-[36px] justify-center">
-              <Text className="text-[14px] font-semibold text-primary">{abierta ? 'Leer menos' : 'Leer más'}</Text>
+            <Pressable testID="btn-leer-mas" onPress={() => setAbierta((antes) => !antes)} className="min-h-[44px] justify-center">
+              <Text className="text-[14px] font-bold text-primary">{abierta ? 'Leer menos' : 'Leer más'}</Text>
             </Pressable>
           ) : null}
         </>
       ) : (
-        <Pressable testID="btn-agregar-descripcion" onPress={props.onEditar} className="min-h-[40px] justify-center">
-          <Text className="text-[15px] text-primary">Agregar descripción</Text>
+        <Pressable testID="btn-agregar-descripcion" onPress={props.onEditar} className="min-h-[44px] justify-center">
+          <Text className="text-[16px] font-bold text-primary">Agregar descripción</Text>
         </Pressable>
       )}
     </View>

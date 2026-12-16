@@ -1,6 +1,7 @@
 import { PinOff } from 'lucide-react';
 import { formatChatTimestamp, MAXIMO_DE_FIJADOS, textoDelFijado, textoDelVencimiento } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
+import { ListCard, ROW_TIME, SectionLabel } from '../../ui/ListCard';
 import { Overlay } from '../../ui/Overlay';
 import type { FijadoEnLista } from '../types';
 
@@ -64,24 +65,22 @@ export function ListaDeFijados(props: {
 export function TarjetaDeFijados(props: { fijados: FijadoEnLista[]; nombreDe: (userId: string) => string; textoLocal?: (seq: number) => string | undefined; onVerTodos: () => void }) {
   if (props.fijados.length === 0) return null;
   return (
-    <section data-testid="tarjeta-fijados" className="mt-2 bg-surface px-4 py-3">
-      <h3 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-on-surface-variant">
-        Mensajes fijados <span className="rounded-full bg-primary/10 px-2 text-primary">{props.fijados.length}</span>
-      </h3>
-      <ul className="mt-1">
+    <section data-testid="tarjeta-fijados">
+      <SectionLabel aside={<span>{props.fijados.length}</span>}>Mensajes fijados</SectionLabel>
+      <ListCard kind="plain">
         {props.fijados.slice(0, 3).map((fijado) => (
-          <li key={fijado.seq} className="flex min-h-[44px] items-center gap-2 border-b border-outline/10 text-sm">
+          <p key={fijado.seq} className="flex min-h-[48px] items-center gap-2 px-4 text-sm">
             <span className="min-w-0 flex-1 truncate">
-              <span className="font-semibold">{props.nombreDe(fijado.vista.senderId)}: </span>
+              <span className="font-bold">{props.nombreDe(fijado.vista.senderId)}: </span>
               {textoDelFijado(fijado.vista, props.textoLocal?.(fijado.seq))}
             </span>
-            <span className="text-[12px] text-on-surface-variant">{formatChatTimestamp(fijado.en)}</span>
-          </li>
+            <span className={ROW_TIME}>{formatChatTimestamp(fijado.en)}</span>
+          </p>
         ))}
-      </ul>
-      <button type="button" data-testid="btn-ver-todos-fijados" onClick={props.onVerTodos} className="mt-1 min-h-[40px] w-full text-sm font-semibold text-primary">
-        {props.fijados.length > 3 ? `Ver los ${props.fijados.length}` : 'Ver fijados'}
-      </button>
+        <button type="button" data-testid="btn-ver-todos-fijados" onClick={props.onVerTodos} className="min-h-[48px] w-full text-sm font-bold text-primary hover:bg-background">
+          {props.fijados.length > 3 ? `Ver los ${props.fijados.length}` : 'Ver fijados'}
+        </button>
+      </ListCard>
     </section>
   );
 }

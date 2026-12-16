@@ -16,7 +16,7 @@ export function RowIcon({ Icon, danger }: { Icon: LucideIcon; danger?: boolean }
 }
 
 /** The title with its line under it, only when there is something to explain. */
-export function RowText({ title, detail }: { title: string; detail?: string }) {
+export function RowText({ title, detail }: { title: ReactNode; detail?: ReactNode }) {
   return (
     <span className="min-w-0 flex-1">
       <span className="block">{title}</span>
@@ -36,9 +36,23 @@ export function SettingsRow(props: { testId: string; Icon: LucideIcon; title: st
   );
 }
 
+/** A row that is on or off, all of it the control. Without an icon, the rows of one subject (the group's permissions). */
+export function SettingsSwitchRow(props: { testId?: string; switchId: string; Icon?: LucideIcon; title: string; detail?: ReactNode; checked: boolean; disabled?: boolean; onChange: () => void }) {
+  return (
+    <label data-testid={props.testId} className={`${SETTINGS_ROW} ${props.disabled ? '' : 'cursor-pointer'}`}>
+      {props.Icon ? <RowIcon Icon={props.Icon} /> : null}
+      <RowText title={props.title} detail={props.detail} />
+      <input type="checkbox" role="switch" data-testid={props.switchId} checked={props.checked} disabled={props.disabled} onChange={props.onChange} className={SETTINGS_SWITCH} />
+    </label>
+  );
+}
+
+/** What ends or removes something, centered and in red, like the prototype's «Salir del canal». */
+export const SETTINGS_DANGER = 'flex min-h-[58px] w-full items-center justify-center px-4 text-center text-[15px] font-bold text-error hover:bg-background disabled:opacity-60';
+
 const DIVIDED = "[&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:left-16 [&>*+*]:before:right-0 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-outline/10 [&>*+*]:before:content-['']";
 
 /** Rows that go together: one card, a fine line between them from where the text starts. */
 export function SettingsCard({ children, testId }: { children: ReactNode; testId?: string }) {
-  return <div data-testid={testId} className={`shrink-0 overflow-hidden rounded-[26px] bg-surface ${DIVIDED}`}>{children}</div>;
+  return <div data-testid={testId} className={`shrink-0 overflow-hidden rounded-[26px] bg-surface empty:hidden ${DIVIDED}`}>{children}</div>;
 }

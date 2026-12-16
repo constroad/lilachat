@@ -34,12 +34,12 @@ export function EventDetailPane(props: { event: AgendaEvent; me: string; onAnswe
   const chatLabel = chatLabelOf(event);
   return (
     <article data-testid={`detalle-evento-${event.id}`} className="min-w-0">
-      <button type="button" data-testid="volver-a-pendientes" onClick={props.onBack} className="mb-2 flex min-h-[40px] items-center gap-1 text-sm text-on-surface-variant md:hidden">
+      <button type="button" data-testid="volver-a-pendientes" onClick={props.onBack} className="mb-2 flex min-h-[44px] items-center gap-1 text-sm text-on-surface-variant md:hidden">
         <ArrowLeft size={16} /> Pendientes
       </button>
-      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">Evento{chatLabel ? ` · ${chatLabel}` : ''}</p>
+      <p className="text-[13px] font-bold text-on-surface-variant">Evento{chatLabel ? ` · ${chatLabel}` : ''}</p>
       <h3 className="mt-1 text-xl font-bold leading-tight">{event.title}</h3>
-      <div className="mt-4 space-y-3 rounded-xl border border-outline/15 bg-background p-4 text-sm">
+      <div className="mt-4 space-y-3 rounded-[20px] bg-background p-4 text-sm">
         <p className="flex items-start gap-3"><CalendarDays size={18} className="shrink-0 text-primary" /> {cuandoDelEvento(event.startsAt, event.endsAt)}</p>
         {event.location ? <p className="flex items-start gap-3"><MapPin size={18} className="shrink-0 text-primary" /> <span className="min-w-0 break-words">{event.location}</span></p> : null}
         {event.description ? <p className="flex items-start gap-3"><FileText size={18} className="shrink-0 text-primary" /> <span className="min-w-0 whitespace-pre-wrap break-words">{event.description}</span></p> : null}
@@ -51,7 +51,7 @@ export function EventDetailPane(props: { event: AgendaEvent; me: string; onAnswe
           <p className="mt-5 text-sm font-semibold">Tu respuesta:</p>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {ANSWERS.map(({ value, label, Icon }) => (
-              <button key={value} type="button" data-testid={`rsvp-${event.id}-${value}`} aria-pressed={event.myRsvp === value} onClick={() => props.onAnswer(value)} className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border text-sm ${event.myRsvp === value ? 'border-primary bg-primary/10 font-semibold text-primary' : 'border-outline/20 text-on-surface-variant hover:bg-background'}`}>
+              <button key={value} type="button" data-testid={`rsvp-${event.id}-${value}`} aria-pressed={event.myRsvp === value} onClick={() => props.onAnswer(value)} className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] text-[13px] font-bold ${event.myRsvp === value ? 'bg-primary/10 text-primary' : 'bg-background hover:text-primary'}`}>
                 <Icon size={16} /> {label}
               </button>
             ))}
@@ -59,7 +59,7 @@ export function EventDetailPane(props: { event: AgendaEvent; me: string; onAnswe
         </>
       )}
       <div className="mt-5 border-t border-outline/15 pt-4">
-        <p className="flex items-baseline justify-between text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant">
+        <p className="flex items-baseline justify-between text-[13px] font-bold text-on-surface-variant">
           Asistentes <span className="font-normal normal-case tracking-normal">{invited === 1 ? '1 convocado' : `${invited} convocados`}</span>
         </p>
         {groups.map((group) => (

@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Interruptor } from '../ui/Interruptor';
-import { Bell, BellOff, Lock, LogOut } from 'lucide-react-native';
-import { mutedUntilFor, mutedUntilShort, NOTIFICATION_LEVEL_TEXT, type MuteFor, type NotificationLevel } from '@lilachat/shared';
-import { askMuteDuration } from './askMuteDuration';
+import { Bell, BellOff, Lock } from 'lucide-react-native';
+import { NOTIFICATION_LEVEL_TEXT, leaveLabel } from '@lilachat/shared';
+import { ActionCard } from './ActionCard';
 import { DisappearingRow } from './DisappearingRow';
 import { ExportChatRow } from './ExportChatRow';
 import type { ChatTools } from './disappearSetting';
 export { chatToolsOf } from './disappearSetting';
 import { NotificationLevelSheet } from './NotificationLevelSheet';
+import type { MuteSetting } from './useMuteSetting';
 import { FilaDeAjuste, GrupoDeAjustes } from '../ui/FilaDeAjuste';
-import { Rotulo } from '../ui/Rotulo';
+import { SectionLabel } from '../ui/SectionLabel';
 
 /**
  * El bloque de ajustes del detalle: silenciar, cómo está cifrado y salir del
@@ -22,45 +23,29 @@ import { Rotulo } from '../ui/Rotulo';
  */
 export function AjustesDelChat({
   esGrupo,
+  canal,
   cifrado,
-  level,
-  onLevel,
-  mutedUntil,
+  mute,
   tools,
   accionando,
   onSalir,
 }: {
   esGrupo: boolean;
+  canal: boolean;
   cifrado: boolean;
   /** E3b: a group chooses everything / only mentions / nothing; a 1:1 keeps the switch. */
-  level: NotificationLevel;
-  /** R31/10: muting asks for how long (8 horas, 1 semana, siempre). */
-  onLevel: (level: NotificationLevel, muteFor?: MuteFor) => void;
-  /** When my silence ends; none = siempre. */
-  mutedUntil?: string;
+  mute: MuteSetting;
   /** R31/10-B6/B7: «Mensajes temporales» and «Exportar chat»; none where the chat cannot have them. */
   tools?: ChatTools;
   accionando: boolean;
   onSalir: () => Promise<void> | void;
 }) {
   const [choosing, setChoosing] = useState(false);
-  const [until, setUntil] = useState(mutedUntil);
-  const silenced = level !== 'todo';
-  const endText = silenced ? mutedUntilShort(until, new Date()) : '';
-  const choose = (next: NotificationLevel) => {
-    if (next === 'todo') {
-      setUntil(undefined);
-      return onLevel('todo');
-    }
-    askMuteDuration((muteFor) => {
-      setUntil(mutedUntilFor(muteFor, new Date())?.toISOString());
-      onLevel(next, muteFor);
-    });
-  };
+  const { level, silenced, endText, choose } = mute;
   return (
     <>
-      <Rotulo sangrado>Ajustes del chat</Rotulo>
-      <View className="gap-3 px-4">
+      <SectionLabel title="Ajustes del chat" />
+      <View className="mx-3">
         <GrupoDeAjustes>
           {esGrupo ? (
             <FilaDeAjuste testID="btn-avisos" icono={silenced ? BellOff : Bell} titulo="Avisos" detalle={endText ? `${NOTIFICATION_LEVEL_TEXT[level].title} · ${endText}` : NOTIFICATION_LEVEL_TEXT[level].title} onPress={() => setChoosing(true)} />
@@ -87,24 +72,11 @@ export function AjustesDelChat({
             }
           />
         </GrupoDeAjustes>
-
-        {/* «Reportar» se fue (FL13): estaba deshabilitado y no hay a dónde
-            mandar el reporte. Un botón que no hace nada enseña que la app no
-            responde (la misma regla de la cámara apagada de FL3). */}
-        {esGrupo ? (
-          <GrupoDeAjustes>
-            <FilaDeAjuste
-              testID="btn-salir-grupo"
-              icono={LogOut}
-              tono="peligro"
-              titulo="Salir del grupo"
-              derecha={false}
-              deshabilitada={accionando}
-              onPress={() => void onSalir()}
-            />
-          </GrupoDeAjustes>
-        ) : null}
       </View>
+      {/* «Reportar» se fue (FL13): estaba deshabilitado y no hay a dónde
+          mandar el reporte. Un botón que no hace nada enseña que la app no
+          responde (la misma regla de la cámara apagada de FL3). */}
+      {esGrupo ? <ActionCard testID="btn-salir-grupo" label={leaveLabel(canal)} danger disabled={accionando} onPress={() => void onSalir()} /> : null}
       <NotificationLevelSheet
         visible={choosing}
         level={level}

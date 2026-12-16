@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { applyMyReads, createSessionCache, type ActivityItem, type ActivityType, type CacheEntry, type ClientChannel, type ClientWorkspaceMember, type SpaceClient, type SessionCache, type SpaceAppDirectory } from '@lilachat/shared';
+import { applyMyReads, createSessionCache, requestFor, type ActivityItem, type AgendaEvent, type CallHistoryEntry, type ActivityType, type CacheEntry, type ClientChannel, type ClientWorkspaceMember, type SpaceClient, type SessionCache, type SpaceAppDirectory } from '@lilachat/shared';
 import { entryWhileHeld, type ShownEntry } from './heldEntry';
 import type { JsonResult } from '../api/jsonCall';
 import type { ChatSummary } from '../api/client';
@@ -45,7 +45,10 @@ export const spaceChatsCache = cacheOf<SpaceChatsPage>();
 export const clientsCache = cacheOf<SpaceClient[]>();
 /** The space's apps (R158, design e-24): the list's «Apps», the directory and the head of a 1:1 with an app read the same copy. */
 export const appDirectoryCache = cacheOf<SpaceAppDirectory>();
-const ALL: SessionCache<unknown>[] = [membersCache, memberListsCache, activityCache, channelsCache, spaceChatsCache, clientsCache, appDirectoryCache] as SessionCache<unknown>[];
+/** «Llamadas» (José 16/12): my call lines and what is scheduled. Not a space's, but it leaves the phone with them at logout. */
+export type CallsPage = { calls: CallHistoryEntry[]; scheduled: AgendaEvent[] };
+export const callsCache = cacheOf<CallsPage>();
+const ALL: SessionCache<unknown>[] = [membersCache, memberListsCache, activityCache, channelsCache, spaceChatsCache, clientsCache, appDirectoryCache, callsCache] as SessionCache<unknown>[];
 
 /**
  * The chats of my spaces this phone has seen: an event of one of them is not a
@@ -110,8 +113,8 @@ const NONE: CacheEntry<never> = Object.freeze({ loading: false });
 const notHeld = () => false;
 
 export function useCached<T>(cache: SessionCache<T>, key: string | null, fetcher: () => Promise<T>, active = true, held: () => boolean = notHeld): CacheEntry<T> & { refresh: () => void } {
-  const latest = useRef(fetcher);
-  latest.current = fetcher;
+  const latest = useRef({ key, fetcher });
+  latest.current = { key, fetcher };
   const subscribe = useCallback((listener: () => void) => (key ? cache.subscribe(key, listener) : () => undefined), [cache, key]);
   // Held (a chat covers the list, plan 1, F4): the same entry while covered, the cache's on return.
   const shown = useRef<ShownEntry<CacheEntry<T>> | null>(null);
@@ -121,14 +124,15 @@ export function useCached<T>(cache: SessionCache<T>, key: string | null, fetcher
   });
   useEffect(() => {
     if (!key || !active) return;
-    void hydrateFromDisk(cache, key).then(() => cache.revalidate(key, () => latest.current()));
+    const request = requestFor(latest.current, () => latest.current);
+    void hydrateFromDisk(cache, key).then(() => cache.revalidate(key, request));
   }, [cache, key, active]);
   // Expired while open (members changed, 22/10): refreshed now, keeping what is shown.
   useEffect(() => {
-    if (key && active && entry.fetchedAt === 0) void cache.revalidate(key, () => latest.current());
+    if (key && active && entry.fetchedAt === 0) void cache.revalidate(key, latest.current.fetcher);
   }, [cache, key, active, entry.fetchedAt]);
   const refresh = useCallback(() => {
-    if (key) void cache.revalidate(key, () => latest.current(), { force: true });
+    if (key) void cache.revalidate(key, latest.current.fetcher, { force: true });
   }, [cache, key]);
   return { ...entry, refresh };
 }

@@ -1,5 +1,5 @@
 import { AtSign, BarChart3, ListTodo, MessageCircle, Phone, SquarePen, Users, type LucideIcon } from 'lucide-react';
-import { mobileTabsFor, type MobileTab } from './mobileTabs';
+import { mobileTabsFor, type BarPlace, type MobileTab } from './mobileTabs';
 
 /** Each tab's word and icon, the APK's (`app/src/ui/BottomNav.tsx`). */
 export const TAB_INFO: Record<MobileTab, { label: string; Icon: LucideIcon }> = {
@@ -19,11 +19,11 @@ const COUNT_MAX = 99;
  * tinted pill, and the list's pencil as the round button beside it. The
  * spaces switch from the list's own header; Ajustes, from my avatar.
  */
-export function MobileNav(props: { inSpace: boolean; active: MobileTab | null; counts?: Partial<Record<MobileTab, number>>; onPick: (tab: MobileTab) => void; onCompose?: () => void }) {
+export function MobileNav(props: { place: BarPlace; active: MobileTab | null; counts?: Partial<Record<MobileTab, number>>; onPick: (tab: MobileTab) => void; onCompose?: () => void }) {
   return (
     <div className="pointer-events-none absolute inset-x-[14px] bottom-[calc(18px+env(safe-area-inset-bottom))] z-10 flex items-center gap-2.5">
       <nav data-testid="barra-de-pestanas" aria-label="Secciones" className="pointer-events-auto flex h-[62px] flex-1 items-center justify-around rounded-[31px] bg-surface/80 px-1.5 shadow-lg ring-1 ring-outline/10 backdrop-blur-xl">
-        {mobileTabsFor(props.inSpace).map((tab) => (
+        {mobileTabsFor(props.place).map((tab) => (
           <TabButton key={tab} tab={tab} selected={tab === props.active} count={props.counts?.[tab] ?? 0} onPick={props.onPick} />
         ))}
       </nav>

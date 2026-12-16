@@ -182,7 +182,7 @@ export function ChatList({
         <>
           {nowPlaying}
           <PhoneListFrame desk={desk} actions={<>{onCollapse ? <CollapseButton onCollapse={onCollapse} /> : null}<ChatListMenu actions={acciones} />{me ? <ProfileButton me={me} onClick={onProfile} /> : null}</>}>
-            <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="btn-espacios" picture={<LilachatBrandPicture />} name="Obrix" elsewhere={elsewhere} onClick={onSpaces} />} />
+            <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="btn-espacios" picture={desk ? undefined : <LilachatBrandPicture />} name="Obrix" elsewhere={elsewhere} onClick={onSpaces} />} />
             {body}
           </PhoneListFrame>
         </>

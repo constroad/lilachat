@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { Check, ClipboardCheck, RotateCw } from 'lucide-react-native';
+import { Check, ChevronRight, ClipboardCheck, RotateCw } from 'lucide-react-native';
 import { myTasks, taskCountLabel, taskDueLabel, type AgendaChecklist, type MyTask, type MyTaskGroup } from '@lilachat/shared';
 import { agendaGet, agendaPost } from './agendaApi';
+import { CardRows } from '../ui/CardRows';
+import { SECTION_CLASS } from '../ui/oneUi';
+import { SectionLabel } from '../ui/SectionLabel';
 import { useColores } from '../ui/tema';
 
 const GROUP_TITLE: Record<MyTaskGroup['state'], string> = { overdue: 'Atrasadas', today: 'Hoy', upcoming: 'Próximas', none: 'Sin fecha' };
-/** Each group's tone in the design (`k-04-mis-tareas`): late in red, today in amber, the rest neutral. */
-const TONE: Record<MyTaskGroup['state'], { label: string; ring: string; pill: string; pillText: string }> = {
-  overdue: { label: 'text-error', ring: 'border-error', pill: 'border-error/30 bg-error/10', pillText: 'text-error' },
-  today: { label: 'text-warning', ring: 'border-warning', pill: 'border-warning/30 bg-warning/10', pillText: 'text-warning' },
-  upcoming: { label: 'text-on-surface-variant', ring: 'border-outline/40', pill: 'border-outline/30 bg-surface-variant', pillText: 'text-on-surface-variant' },
-  none: { label: 'text-on-surface-variant', ring: 'border-outline/40', pill: '', pillText: '' },
+/** Each group's tone, on its ring and its date: late in red, today in amber, the rest neutral. The labels are muted, as in every list. */
+const TONE: Record<MyTaskGroup['state'], { ring: string; pill: string; pillText: string }> = {
+  overdue: { ring: 'border-error', pill: 'bg-error/10', pillText: 'text-error' },
+  today: { ring: 'border-warning', pill: 'bg-warning/10', pillText: 'text-warning' },
+  upcoming: { ring: 'border-outline/40', pill: 'bg-surface-variant', pillText: 'text-on-surface-variant' },
+  none: { ring: 'border-outline/40', pill: '', pillText: '' },
 };
 
 /** «Mis tareas» (backlog 30): what was assigned to me in my chats' checklists; `count` feeds the segment's badge. */
@@ -55,12 +58,12 @@ export function MyTasksView(props: { jwt: string; me: string; tasks: ReturnType<
 
   if (groups === null) {
     return failed ? (
-      <Pressable testID="mis-tareas-error" onPress={() => void load()} className="mx-4 mt-3 flex-row items-center gap-2 rounded-xl bg-error/10 px-4 py-3">
+      <Pressable testID="mis-tareas-error" onPress={() => void load()} className="mx-3 mt-3 min-h-[44px] flex-row items-center gap-2 rounded-2xl bg-error/10 px-4 py-3">
         <RotateCw size={16} color={colors.error} />
         <Text className="flex-1 text-[13px] text-error">No se pudieron cargar tus tareas. Toca para reintentar.</Text>
       </Pressable>
     ) : (
-      <View className="px-4 pt-4">{[0, 1, 2].map((index) => <View key={index} className="mb-2 h-16 rounded-xl bg-surface-variant" />)}</View>
+      <View className="mx-3 mt-10 h-[198px] rounded-[26px] bg-surface" />
     );
   }
   if (groups.length === 0) {
@@ -77,34 +80,44 @@ export function MyTasksView(props: { jwt: string; me: string; tasks: ReturnType<
     );
   }
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 96 }} refreshControl={refresh} testID="mis-tareas">
+    <ScrollView contentContainerStyle={{ paddingBottom: 96 }} refreshControl={refresh} testID="mis-tareas">
       {groups.map((group) => (
         <View key={group.state} testID={`tareas-${group.state}`}>
-          <View className="mb-2 mt-4 flex-row items-center justify-between">
-            <Text className={`text-[12px] font-bold uppercase tracking-wider ${TONE[group.state].label}`}>{GROUP_TITLE[group.state]}</Text>
-            <Text className={`text-[12px] font-semibold ${TONE[group.state].label}`}>{taskCountLabel(group.tasks.length)}</Text>
+          <SectionLabel title={GROUP_TITLE[group.state]} aside={taskCountLabel(group.tasks.length)} />
+          <View className={SECTION_CLASS}>
+            <CardRows>
+              {group.tasks.map((task) => (
+                <TaskRow key={`${task.checklistId}-${task.item.id}`} task={task} tone={TONE[group.state]} chatName={props.chatNameOf(task.chatId)} ticking={ticking} onTick={() => void tick(task)} onOpen={() => props.onOpen(task.chatId, seqOf(task.checklistId))} />
+              ))}
+            </CardRows>
           </View>
-          {group.tasks.map((task) => {
-            const seq = seqOf(task.checklistId);
-            return (
-              <Pressable key={`${task.checklistId}-${task.item.id}`} testID={`mi-tarea-${task.item.id}`} onPress={() => props.onOpen(task.chatId, seq)} className="mb-2 min-h-[64px] flex-row items-center gap-3 rounded-xl border border-outline/10 bg-surface px-3 py-2.5">
-                <Pressable testID={`marcar-tarea-${task.item.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: ticking === task.item.id }} accessibilityLabel={`Marcar «${task.item.text}» como hecha`} hitSlop={10} disabled={ticking !== null} onPress={() => void tick(task)} className={`h-6 w-6 items-center justify-center rounded-full ${ticking === task.item.id ? 'bg-primary' : `border-2 ${TONE[group.state].ring}`}`}>
-                  {ticking === task.item.id ? <Check size={14} color={colors['on-primary']} strokeWidth={3} /> : null}
-                </Pressable>
-                <View className="min-w-0 flex-1">
-                  <Text numberOfLines={1} className="text-[15px] font-semibold text-on-surface">{task.item.text}</Text>
-                  <Text numberOfLines={1} className="mt-0.5 text-[12px] text-on-surface-variant">{`${task.checklistTitle} · ${props.chatNameOf(task.chatId)}`}</Text>
-                </View>
-                {task.item.dueAt ? (
-                  <View className={`rounded-md border px-2 py-1 ${TONE[group.state].pill}`}>
-                    <Text className={`text-[11px] font-bold uppercase ${TONE[group.state].pillText}`}>{taskDueLabel(task.item.dueAt, new Date())}</Text>
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
         </View>
       ))}
     </ScrollView>
+  );
+}
+
+function TaskRow({ task, tone, chatName, ticking, onTick, onOpen }: { task: MyTask; tone: (typeof TONE)[MyTaskGroup['state']]; chatName: string; ticking: string | null; onTick: () => void; onOpen: () => void }) {
+  const colors = useColores();
+  const done = ticking === task.item.id;
+  return (
+    <Pressable testID={`mi-tarea-${task.item.id}`} onPress={onOpen} android_ripple={{ color: colors.outline }} className="min-h-[66px] flex-row items-center gap-3 px-4 py-2.5">
+      {/* As wide as the square icon of the other rows, so the line under it starts at the text. */}
+      <Pressable testID={`marcar-tarea-${task.item.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`Marcar «${task.item.text}» como hecha`} disabled={ticking !== null} onPress={onTick} className="h-11 w-11 items-center justify-center">
+        <View className={`h-[26px] w-[26px] items-center justify-center rounded-full ${done ? 'bg-badge' : `border-2 ${tone.ring}`}`}>
+          {done ? <Check size={15} color={colors['on-badge']} strokeWidth={3} /> : null}
+        </View>
+      </Pressable>
+      <View className="min-w-0 flex-1">
+        <Text numberOfLines={1} className="text-[16px] font-bold text-on-surface">{task.item.text}</Text>
+        <Text numberOfLines={1} className="mt-0.5 text-[14px] text-on-surface-variant">{`${task.checklistTitle} · ${chatName}`}</Text>
+      </View>
+      {task.item.dueAt ? (
+        <View className={`rounded-full px-2.5 py-1 ${tone.pill}`}>
+          <Text className={`text-[12px] font-bold ${tone.pillText}`}>{taskDueLabel(task.item.dueAt, new Date())}</Text>
+        </View>
+      ) : null}
+      <ChevronRight size={20} color={colors['on-surface-variant']} />
+    </Pressable>
   );
 }

@@ -30,8 +30,9 @@ export const unreadLine = (count: number): string => {
 
 /** The fine line between two rows, from where the text starts (prototype `.card>.row+.row`, 72 from the edge). */
 const ROW_LINES = "[&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:left-[72px] [&>*+*]:before:right-0 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-outline/15 [&>*+*]:before:content-['']";
-/** A section's rows: one rounded card on the list's background (prototype `.card`). */
-export const PHONE_LIST_CARD = `mx-3 overflow-hidden rounded-[26px] bg-surface ${ROW_LINES}`;
+/** Rows that go together: one rounded card on the list's background (prototype `.card`); the dialogs use it through `ui/ListCard`. */
+export const LIST_CARD = `overflow-hidden rounded-[26px] bg-surface ${ROW_LINES}`;
+export const PHONE_LIST_CARD = `mx-3 ${LIST_CARD}`;
 
 /** A section's label on a phone (prototype `.lbl`: 13 px, bold, muted, sentence case); the desktop keeps its caps. */
 export const PHONE_SECTION_LABEL = 'text-[13px] font-bold text-on-surface-variant';

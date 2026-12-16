@@ -50,6 +50,7 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 - «Pendientes» con el botón de crear: `agenda/AgendaScreen.tsx`, `PendientesScreen.tsx`, `FilasDePendientes.tsx`, `usePendientes.ts`.
 - Lista de encuestas: `agenda/PollsScreen.tsx`.
 - Mis tareas: `agenda/MyTasksView.tsx` (diseño `k-04`).
+- Pendientes y Mis tareas (16/12, prototipo `pendientes`, APK y web): una tarjeta por día con rótulo gris y, en cada fila, un cuadro de color según el tipo (recordatorio, checklist, evento, llamada). En la web es una página de la barra.
 - Recordatorio a pantalla completa con el teléfono bloqueado: `agenda/AlarmScreen.tsx`, `ReminderAlarmHost.tsx`, `alarmView.ts`.
   - Diseños `a-01-recordatorio-sonando` y `a-02-evento-por-empezar` (fuera del INVENTARIO; en `design/stitch/`).
   - Posponer N minutos nativo desde el APK 0.1.175.

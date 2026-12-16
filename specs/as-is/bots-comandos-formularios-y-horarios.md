@@ -130,6 +130,7 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 - Fechas: `DateField.tsx` usa el selector nativo en el APK. La web usa su propio campo.
 - La galería en un campo de fotos usa `galleryPick.ts` en el APK.
 - En el APK una respuesta «Solo tú ves esto» de un hilo queda detrás del hilo. En la web sale en la barra.
+- Las hojas del ⚡ (chat y espacio, APK y web, 16/12, prototipo `rayo`) llevan el título de 18 px y las acciones y comandos como filas de una sola tarjeta, los comandos en monoespaciado y la app debajo.
 - El APK tiene `QuickActionsSheet.tsx` para el ⚡ del chat. La web lo resuelve en `ChatQuickActions.tsx`.
 - Las reglas (qué se dibuja, cómo se valida, qué se envía) son las mismas: viven en `shared/`.
 

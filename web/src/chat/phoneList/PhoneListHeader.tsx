@@ -62,7 +62,7 @@ export function PhoneChatsHeading(props: { brand: ReactNode; unread: number }) {
  * its picture, its name and the chevron; it opens the space switcher. A dot
  * for waiting requests, and the count of what is new in other spaces.
  */
-export function PhoneBrandButton(props: { testId: string; picture: ReactNode; name: string; elsewhere?: number; pending?: boolean; onClick?: () => void }) {
+export function PhoneBrandButton(props: { testId: string; /** None beside the desk's rail, whose logo is the only one (José 16/12). */ picture?: ReactNode; name: string; elsewhere?: number; pending?: boolean; onClick?: () => void }) {
   const elsewhere = props.elsewhere ?? 0;
   return (
     <button type="button" data-testid={props.testId} aria-label="Cambiar de espacio" onClick={props.onClick} className="flex min-w-0 items-center gap-2.5 rounded-xl text-left">

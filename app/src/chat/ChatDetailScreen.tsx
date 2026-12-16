@@ -1,38 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Modal } from '../ui/Modal';
-import { ArrowLeft, Phone, Search, UserPlus, Video } from 'lucide-react-native';
+import { ArrowLeft, Bell, BellOff, Pencil, Phone, Search, UserPlus, Video } from 'lucide-react-native';
 import { getCurrentSpaceId } from '../spaces/currentSpace';
 import {
   accionesDeMiembro,
   nombreDeContacto,
   puedeEditarInfo,
-  formatPhoneDisplay,
   type AccionDeMiembro,
-  type NotificationLevel,
 } from '@lilachat/shared';
-import { categoriesAllowedIn, chatDetailPath, chatDetailTabs, groupSubtitle, initialChatDetailTab, personOfMember, type ChatDetailTab, type ContactNote, type MemberPermissions, type QuietHours } from '@lilachat/shared';
-import { DetailTabBar, RoundAction } from './DetailTabBar';
+import { CHAT_DETAIL_TAB_LABEL, chatDetailPath, chatInfoLine, chatDetailTabs, initialChatDetailTab, personOfMember, type ChatDetailTab } from '@lilachat/shared';
+import { useMySpaces } from '../spaces/currentSpace';
+import { Segmentado } from '../ui/Segmentado';
+import { ANCHO_MAXIMO_DE_CONTENIDO } from '../ui/disposicion';
+import type { ChatDetail } from './chatDetail';
+import { ChatSettingsTab } from './ChatSettingsTab';
+import { DetailActions, type DetailAction } from './DetailActions';
+import { useMuteSetting, type MuteSetting } from './useMuteSetting';
 import { EditarNombreDeGrupo } from './EditarNombreDeGrupo';
 import { elegirFotoDeGrupo, subirFotoDeGrupo } from './fotoDeGrupo';
 import { IdentidadDelChat } from './IdentidadDelChat';
 import { confirmacionDe } from './confirmacionesDeMiembro';
-import { AjustesDelChat, chatToolsOf } from './AjustesDelChat';
 import { AccionesDeMiembro } from './AccionesDeMiembro';
 import { ElegirParaSumar } from './ElegirParaSumar';
 import type { Credential } from '../auth/credentialStore';
-import { cambiarAjustesDeChat } from '../api/client';
 import { agendaPorTelefono } from '../contacts/agendaEnMemoria';
 import { useColores } from '../ui/tema';
 import { ParticipantesDelGrupo, type Miembro } from './ParticipantesDelGrupo';
 import { usePersonCard } from './personCard/usePersonCard';
 import { VisorDeFoto } from '../ui/VisorDeFoto';
-import { RecordatoriosDelGrupo } from './RecordatoriosDelGrupo';
 import { EditarDescripcion, TarjetaDeDescripcion } from './descripcion/DescripcionDelGrupo';
-import { BirthdaysCard, CategoriesCard, GroupFunCard, ChannelVisibilityCard } from './GroupFunCard';
-import { GroupPermissionsCard } from './GroupPermissionsCard';
-import { BlockContactCard } from './BlockContactCard';
-import { RoutinesCard } from './RoutinesCard';
 import { SeccionCompartido } from './CompartidoEnElChat';
 import { useChatShared } from './useChatShared';
 import type { SharedMessage } from '@lilachat/shared';
@@ -40,47 +37,17 @@ import { useMargenes } from '../ui/useMargenes';
 import type { ServerMessage } from './socketClient';
 
 /**
- * «Chat Detail» — la pantalla de `design/stitch/info-grupo-alpha.png`.
+ * The chat's info (One UI, José 16/12, prototype `info`): who or what it is,
+ * the quick actions in one card, and its rows in cards under the tabs.
  *
- * Estaba diseñada y sin implementar, y José lo notó: «no está implementada la
- * screen de detail chat, revisá nuevamente Stitch porque esa screen sí existe».
- * Tenía razón; peor todavía, yo había construido el visor de imágenes sin mirar
- * su diseño, que también existe.
- *
- * **Sirve para 1:1 y para grupo, y no son la misma pantalla.** El diseño muestra
- * un grupo, pero la mayoría de las conversaciones son de a dos: ahí no hay
- * «participantes» que listar ni grupo del que salir, y dejar esas filas vacías o
- * inertes es peor que no ponerlas. Lo que cambia se decide por `kind`.
+ * It serves a 1:1 and a group, which are not the same screen: between two
+ * there are no members to list and no group to leave, and leaving those rows
+ * empty or inert is worse than not having them. `kind` decides.
  */
-type Detalle = {
-  id: string;
-  kind: 'direct' | 'group' | 'notas';
-  name?: string;
-  /** La descripción del grupo o del borrador (20/10). */
-  descripcion?: string;
-  avatarUrl?: string;
-  encrypted: boolean;
-  /** MI silenciado de este chat (FL8: antes el interruptor arrancaba siempre apagado). */
-  muted?: boolean; mutedUntil?: string; disappearSeconds?: number;
-  /** E3b: todo / menciones / nada; a server without it leaves only `muted`. */
-  avisos?: NotificationLevel;
-  /** Nudges and winks in a group, switched on by an admin (21/10). */
-  funAllowed?: boolean;
-  /** What the members may do (pending 8). */
-  memberPermissions?: MemberPermissions;
-  /** Pending 9: in a 1:1, whether I blocked the other one. Pending 17: my own routines here. */
-  blockedByMe?: boolean;
-  routines?: { quietHours?: QuietHours; contactNote?: ContactNote };
-  birthdaysOn?: boolean; /** José 30/11: «Categorías» on. */ linksSorted?: boolean;
-  /** A channel (pending 93): who finds it, and whether it is #general. */
-  channel?: { visibility: 'public' | 'private'; general: boolean; /** José 11/11: shared with other spaces, and its owner space. */ shared?: boolean; workspaceId?: string };
-  members: Miembro[];
-};
-
 type Estado =
   | { fase: 'cargando' }
   | { fase: 'error'; mensaje: string }
-  | { fase: 'listo'; detalle: Detalle };
+  | { fase: 'listo'; detalle: ChatDetail };
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 
@@ -121,6 +88,7 @@ export function ChatDetailScreen({
    * emulador, 29/08/2026).
    */
   onSalio?: () => void;
+  /** A 1:1 calls the other; a group or channel opens its group call. Absent where neither is possible. */
   onLlamar?: (video: boolean) => void;
   /** By `seq`, so a document without a thumbnail opens too (FL8); `shared`: what the tab brought that the chat had not loaded (12/12). */
   onVerImagen?: (seq: number, shared?: readonly SharedMessage[]) => void;
@@ -139,8 +107,6 @@ export function ChatDetailScreen({
   const personCard = usePersonCard({ jwt: credential.jwt, myUserId: credential.userId, spaceId: workspaceId, chatId });
   const margenes = useMargenes();
   const [estado, setEstado] = useState<Estado>({ fase: 'cargando' });
-  const [level, setLevel] = useState<NotificationLevel>('todo');
-
   const [accionando, setAccionando] = useState(false);
   /** La hoja para elegir a quién sumar. */
   const [agregando, setAgregando] = useState(false);
@@ -208,9 +174,8 @@ export function ChatDetailScreen({
         setEstado({ fase: 'error', mensaje: 'No pudimos cargar los datos del chat.' });
         return;
       }
-      const detalle = (await respuesta.json()) as Detalle;
+      const detalle = (await respuesta.json()) as ChatDetail;
       setEstado({ fase: 'listo', detalle });
-      setLevel(detalle.avisos ?? (detalle.muted === true ? 'menciones' : 'todo'));
     } catch {
       // **El error se DICE.** Una pantalla que se queda en blanco al fallar la
       // red es indistinguible de una pantalla rota.
@@ -243,6 +208,8 @@ export function ChatDetailScreen({
         'Sin nombre';
 
   const detalle = estado.fase === 'listo' ? estado.detalle : null;
+  const mute = useMuteSetting({ chatId, jwt: credential.jwt, detail: detalle, onNotice: setAviso });
+  const { spaces } = useMySpaces(credential.jwt);
   // Media, docs y links of the WHOLE chat, from the server (José 12/12); a secret chat, from the phone.
   const compartido = useChatShared({ jwt: credential.jwt, chatId, secret: detalle?.encrypted === true, visible: visible && detalle !== null && tab === 'media', messages: mensajes });
   const esGrupo = detalle?.kind === 'group';
@@ -301,6 +268,9 @@ export function ChatDetailScreen({
 
   /** El nombre que se muestra: el del server manda sobre el que llegó por prop. */
   const nombreVisible = (esGrupo || esBorrador ? detalle?.name : undefined) ?? chatName;
+
+  const acciones = detailActions({ onCall: onLlamar, onAdd: esGrupo ? () => setAgregando(true) : undefined, onSearch: onBuscar, mute: esBorrador ? null : mute });
+  const channelSpace = detalle?.channel ? spaces?.find((space) => space.id === (detalle.channel?.workspaceId ?? workspaceId))?.name : undefined;
 
   const guardarNombre = async (nombre: string) => {
     if (await llamar('', { name: nombre }, 'PATCH')) {
@@ -374,31 +344,34 @@ export function ChatDetailScreen({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCerrar}>
       <View className="flex-1 bg-background" testID="pantalla-detalle-chat">
-        <View
-          className="flex-row items-center gap-2 border-b border-outline/10 bg-surface px-3 pb-3"
-          style={{ paddingTop: margenes.cabecera }}
-        >
+        <View className="min-h-[62px] flex-row items-center justify-between px-2" style={{ paddingTop: margenes.cabecera }}>
           <Pressable
             testID="btn-cerrar-detalle"
             accessibilityLabel="Volver a la conversación"
             onPress={onCerrar}
-            className="h-11 w-11 items-center justify-center"
+            className="h-11 w-11 items-center justify-center rounded-full"
           >
             <ArrowLeft size={22} color={colores['on-surface']} />
           </Pressable>
-          <Text className="flex-1 text-lg font-bold text-on-surface">Detalle del chat</Text>
+          {puedoEditarInfo ? (
+            <Pressable testID="btn-editar-nombre" accessibilityLabel="Cambiar el nombre del grupo" onPress={() => setEditandoNombre(true)} className="h-11 w-11 items-center justify-center rounded-full">
+              <Pencil size={20} color={colores['on-surface']} />
+            </Pressable>
+          ) : null}
         </View>
 
         {estado.fase === 'cargando' ? (
           /* Esqueleto con la GEOMETRÍA real: así el contenido no salta al
              llegar, que es la regla del catálogo de UI. */
-          <View className="px-4 pt-6" testID="detalle-cargando">
+          <View className="pt-5" testID="detalle-cargando">
             <View className="items-center">
-              <View className="h-24 w-24 rounded-full bg-surface-variant" />
-              <View className="mt-3 h-5 w-40 rounded bg-surface-variant" />
+              <View className="h-[92px] w-[92px] rounded-[31px] bg-surface-variant" />
+              <View className="mt-3.5 h-6 w-40 rounded-full bg-surface-variant" />
+              <View className="mt-1.5 h-4 w-52 rounded-full bg-surface-variant" />
             </View>
-            {[0, 1, 2].map((i) => (
-              <View key={i} className="mt-4 h-14 rounded-xl bg-surface-variant" />
+            <View className="mx-3 mt-[22px] h-[76px] rounded-[26px] bg-surface" />
+            {[0, 1].map((i) => (
+              <View key={i} className="mx-3 mt-3 h-[116px] rounded-[26px] bg-surface" />
             ))}
           </View>
         ) : estado.fase === 'error' ? (
@@ -407,61 +380,32 @@ export function ChatDetailScreen({
             <Pressable
               testID="btn-reintentar-detalle"
               onPress={() => void cargar()}
-              className="mt-5 min-h-[48px] items-center justify-center rounded-xl bg-primary px-6"
+              className="mt-5 min-h-[48px] items-center justify-center rounded-full bg-primary px-6"
             >
               <Text className="text-sm font-semibold text-on-primary">Reintentar</Text>
             </Pressable>
           </View>
         ) : (
-          <ScrollView ref={scrollRef} onScrollBeginDrag={() => (followShared.current = false)} onScroll={tab === 'media' ? compartido.onScroll : undefined} scrollEventThrottle={250} contentContainerStyle={{ paddingBottom: margenes.pie + 24 }}>
+          <ScrollView ref={scrollRef} onScrollBeginDrag={() => (followShared.current = false)} onScroll={tab === 'media' ? compartido.onScroll : undefined} scrollEventThrottle={250} contentContainerStyle={{ paddingBottom: margenes.pie + 24, width: '100%', maxWidth: ANCHO_MAXIMO_DE_CONTENIDO, alignSelf: 'center' }}>
             <IdentidadDelChat
               nombre={nombreVisible}
               picture={chatName.startsWith('# ') ? 'channel' : esGrupo ? 'group' : 'person'}
               avatarUrl={detalle!.avatarUrl}
-              debajo={
-                esBorrador
-                  ? 'Solo tú lo ves'
-                  : esGrupo
-                  ? groupSubtitle(detalle!.members.length)
-                  : formatPhoneDisplay(detalle!.members.find((m) => !m.esYo)?.phone ?? '')
-              }
+              isPrivate={detalle!.channel?.visibility === 'private'}
+              debajo={chatInfoLine({ kind: detalle!.kind, channel: Boolean(detalle!.channel), members: detalle!.members.length, spaceName: channelSpace, phone: detalle!.members.find((m) => !m.esYo)?.phone })}
               editable={puedoEditarInfo}
               subiendoFoto={subiendoFoto}
               onCambiarFoto={() => void cambiarFoto()}
               onVerFoto={() => setViendoFoto(true)}
-              onEditarNombre={() => setEditandoNombre(true)}
             />
 
-            {/* Fila de acciones del diseño. Solo van las que HACEN algo: una
-                acción inerte enseña que los botones de esta app no responden. */}
-            <View className="mt-6 flex-row justify-center gap-3 px-4">
-              {!esGrupo && onLlamar ? (
-                <>
-                  <RoundAction testID="btn-detalle-llamar" label="Llamar" onPress={() => onLlamar(false)}>
-                    <Phone size={20} color={colores.primary} />
-                  </RoundAction>
-                  <RoundAction testID="btn-detalle-video" label="Video" onPress={() => onLlamar(true)}>
-                    <Video size={20} color={colores.primary} />
-                  </RoundAction>
-                </>
-              ) : null}
-              {esGrupo ? (
-                <RoundAction testID="btn-detalle-agregar" label="Añadir" onPress={() => setAgregando(true)}>
-                  <UserPlus size={20} color={colores.primary} />
-                </RoundAction>
-              ) : null}
-              {onBuscar ? (
-                <RoundAction testID="btn-detalle-buscar" label="Buscar" onPress={onBuscar}>
-                  <Search size={20} color={colores.primary} />
-                </RoundAction>
-              ) : null}
-            </View>
+            <DetailActions actions={acciones} />
 
             {esGrupo || esBorrador ? <TarjetaDeDescripcion descripcion={detalle!.descripcion} editable={puedoEditarInfo} onEditar={() => setEditandoDescripcion(true)} /> : null}
             {tarjetas}
 
-            <View onLayout={(event) => ((sharedY.current = event.nativeEvent.layout.y), followShared.current && scrollToShared())}>
-              <DetailTabBar tabs={chatDetailTabs(detalle!.kind, detalle!.encrypted)} active={tab} onChange={setTab} />
+            <View testID="pestanas-detalle" className="mx-3 mt-3" onLayout={(event) => ((sharedY.current = event.nativeEvent.layout.y), followShared.current && scrollToShared())}>
+              <Segmentado<ChatDetailTab> opciones={chatDetailTabs(detalle!.kind, detalle!.encrypted).map((key) => ({ key, etiqueta: CHAT_DETAIL_TAB_LABEL[key], testID: `pestana-detalle-${key}` }))} valor={tab} onCambiar={setTab} />
             </View>
 
             {tab === 'media' ? (
@@ -488,58 +432,31 @@ export function ChatDetailScreen({
                 onShowPerson={(miembro) => personCard.show(personOfMember({ member: miembro, displayName: nombreDe(miembro), pill: { role: miembro.app ? 'app' : miembro.role }, isMe: miembro.esYo }))}
               />
             ) : null}
-            {tab === 'settings' && detalle!.channel ? <ChannelVisibilityCard chatId={chatId} jwt={credential.jwt} isPrivate={detalle!.channel.visibility === 'private'} isAdmin={detalle!.members.some((uno) => uno.esYo && uno.role === 'admin')} isGeneral={detalle!.channel.general} channelName={detalle!.name ?? ''} ownerSpaceId={detalle!.channel.workspaceId} /> : null}
-            {tab === 'settings' && esGrupo ? <GroupPermissionsCard chatId={chatId} jwt={credential.jwt} permissions={detalle!.memberPermissions} isAdmin={detalle!.members.some((uno) => uno.esYo && uno.role === 'admin')} /> : null}
-            {tab === 'settings' && !esBorrador ? <RoutinesCard chatId={chatId} jwt={credential.jwt} isDirect={detalle!.kind === 'direct'} name={nombreVisible} quietHours={detalle!.routines?.quietHours} contactNote={detalle!.routines?.contactNote} /> : null}
-            {tab === 'settings' && detalle!.kind === 'direct' && detalle!.members.some((uno) => !uno.esYo) ? <BlockContactCard jwt={credential.jwt} personId={detalle!.members.find((uno) => !uno.esYo)!.id} name={nombreVisible} blockedByMe={detalle!.blockedByMe === true} /> : null}
-            {tab === 'settings' && esGrupo ? <GroupFunCard chatId={chatId} jwt={credential.jwt} allowed={detalle!.funAllowed === true} isAdmin={detalle!.members.some((uno) => uno.esYo && uno.role === 'admin')} /> : null}
-            {tab === 'settings' && categoriesAllowedIn(detalle!) ? <CategoriesCard chatId={chatId} jwt={credential.jwt} on={detalle!.linksSorted === true} chat={detalle!} isAdmin={detalle!.members.some((uno) => uno.esYo && uno.role === 'admin')} /> : null}
-            {tab === 'settings' && !esBorrador ? <BirthdaysCard chatId={chatId} jwt={credential.jwt} on={detalle!.birthdaysOn === true} isGroup={esGrupo} isAdmin={detalle!.members.some((uno) => uno.esYo && uno.role === 'admin')} /> : null}
-            {/* 20/10: también en un 1:1 y en un borrador (ahí cualquiera los administra); no en un chat secreto. */}
-            {tab === 'settings' && !detalle!.encrypted ? (
-              <RecordatoriosDelGrupo
+            {tab === 'settings' ? (
+              <ChatSettingsTab
                 chatId={chatId}
-                nombreDelGrupo={nombreVisible}
+                name={nombreVisible}
+                detail={detalle!}
                 credential={credential}
-                esGrupo={esGrupo}
-                soyAdmin={!esGrupo || detalle!.members.some((uno) => uno.esYo && uno.role === 'admin')}
+                mute={mute}
+                busy={accionando}
+                onNotice={setAviso}
+                onLeave={async () => {
+                  // `onSalio` closes the info AND the conversation: staying inside
+                  // the group one has just left makes no sense.
+                  if (await llamar('leave')) (onSalio ?? onCerrar)();
+                }}
               />
             ) : null}
 
             {aviso ? (
               <Text
                 testID="aviso-detalle"
-                className="mt-4 px-4 text-sm text-error"
+                className="mx-6 mt-4 text-[14px] text-error"
               >
                 {aviso}
               </Text>
             ) : null}
-
-            {/* Un borrador no tiene avisos que silenciar ni cifrado que explicar. */}
-            {esBorrador || tab !== 'settings' ? null : (
-            <AjustesDelChat
-              esGrupo={esGrupo} cifrado={detalle!.encrypted}
-              tools={chatToolsOf(detalle!, chatId, credential.jwt, setAviso)}
-              level={level} mutedUntil={detalle!.mutedUntil}
-              onLevel={(next, muteFor) => {
-                // Se guarda de verdad (FL8): antes era solo un estado local.
-                // If the server rejects it, it goes back and says so.
-                const before = level;
-                setLevel(next);
-                void cambiarAjustesDeChat(chatId, credential.jwt, { avisos: next, muteFor }).then((ok) => {
-                  if (ok) return;
-                  setLevel(before);
-                  setAviso('No se pudo cambiar. Revisa la conexión.');
-                });
-              }}
-              accionando={accionando}
-              onSalir={async () => {
-                // `onSalio` cierra el detalle Y la conversación: quedarse
-                // adentro del grupo que se acaba de dejar no tiene sentido.
-                if (await llamar('leave')) (onSalio ?? onCerrar)();
-              }}
-            />
-            )}
           </ScrollView>
         )}
         <VisorDeFoto foto={viendoFoto ? detalle?.avatarUrl : null} titulo={nombreVisible} onCerrar={() => setViendoFoto(false)} />
@@ -588,3 +505,19 @@ export function ChatDetailScreen({
   );
 }
 
+/** What the card offers: calling, adding people to a group, searching and silencing, each only where it does something. */
+function detailActions(params: { onCall?: (video: boolean) => void; onAdd?: () => void; onSearch?: () => void; mute: MuteSetting | null }): DetailAction[] {
+  const { onCall, onAdd, onSearch, mute } = params;
+  return [
+    ...(onCall
+      ? [
+          { testID: 'btn-detalle-llamar', label: 'Llamar', Icon: Phone, onPress: () => onCall(false) },
+          { testID: 'btn-detalle-video', label: 'Video', Icon: Video, onPress: () => onCall(true) },
+        ]
+      : []),
+    ...(onAdd ? [{ testID: 'btn-detalle-agregar', label: 'Añadir', Icon: UserPlus, onPress: onAdd }] : []),
+    ...(onSearch ? [{ testID: 'btn-detalle-buscar', label: 'Buscar', Icon: Search, onPress: onSearch }] : []),
+    // Like the chat's ⋮: silencing leaves no notice at all.
+    ...(mute ? [{ testID: 'btn-detalle-silenciar', label: mute.silenced ? 'Activar' : 'Silenciar', Icon: mute.silenced ? Bell : BellOff, onPress: () => mute.choose(mute.silenced ? 'todo' : 'nada') }] : []),
+  ];
+}

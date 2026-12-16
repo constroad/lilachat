@@ -24,7 +24,7 @@ import { chatsSinLeer, tituloDeLaPestana } from './chat/tituloDeLaPestana';
 import type { ChatMessage, ChatSummary } from './chat/types';
 import { useChatDeLaUrl } from './chat/useChatDeLaUrl';
 import { useOpenChatWhenReady } from './chat/useOpenChatWhenReady';
-import { clampListWidth, DESK_MAX_WIDTH, LIST_DEFAULT_WIDTH, resolveVisiblePanel } from './layout';
+import { clampListWidth, LIST_DEFAULT_WIDTH, resolveVisiblePanel } from './layout';
 import { useBaseLocal, useChatsLocales, useMensajesEnPantalla } from './local/useBaseLocal';
 import { useOpenPageSettled } from './chat/openReveal';
 import { useChatOpenWarmup } from './sync/useChatOpenWarmup';
@@ -40,7 +40,8 @@ import { AppRail } from './rail/AppRail';
 import { MobileNav } from './rail/MobileNav';
 import { DeskCrumbs } from './rail/DeskCrumbs';
 import { ListColumn } from './rail/ListColumn';
-import { activeMobileTab, type MobileTab } from './rail/mobileTabs';
+import { PageHostContext } from './ui/pageHost';
+import { activeMobileTab, barPlaceOf, type MobileTab } from './rail/mobileTabs';
 import { MediaDialog } from './media/MediaDialog';
 import { SpaceChatList } from './spaces/SpaceChatList';
 import { DaliSpace } from './spaces/dali/DaliSpace';
@@ -267,6 +268,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   }, [panel]);
   const elsewhere = unreadElsewhere({ spaces: espacios.spaces, currentId: espacios.current?.id ?? null, personalUnread: chatsSinLeer(chats) });
   const listLayout = useListLayout(width);
+  const [listColumn, setListColumn] = useState<HTMLElement | null>(null);
   /** The phone's floating bar (José 15/12): each tab opens what the rail opened, Chats closes it; Ajustes is my avatar's. */
   const pickMobileTab = (tab: MobileTab) => {
     setAviso('');
@@ -326,6 +328,9 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   ) : conversationOf();
   // «Ajustes» is nobody's tab: with it open the bar lights none (prototype `out_o9/v7`).
   const litTab = aviso === 'ajustes' ? null : activeMobileTab({ creating: creando, spaceOverlay: espacios.overlay });
+  const barPlace = barPlaceOf(espacios.current);
+  const mobileNav = panel === 'list' ? <MobileNav place={barPlace} active={litTab} counts={{ mentions: espacios.activity?.mentions ?? 0 }} onPick={pickMobileTab} onCompose={espacios.current ? undefined : () => setCreando({ tipo: 'chat', kind: 'direct' })} /> : null;
+  const pageHost = { column: panel === 'both' ? listColumn : null, bar: mobileNav };
   // A Dali space (BOTS-API fase 2): its inbox, funnel, panel and review take the list and the conversation's place.
   const dali = espacios.current?.prospects ? espacios.current : null;
   const daliDesk = dali !== null && panel === 'both';
@@ -335,19 +340,20 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
 
   return (
     <CallProvider jwt={credential.jwt} me={credential.userId} connected={socket.connected} nameOf={callerOf} photoOf={(chatId) => [...chats, ...(spaceChatsShown ?? [])].find((chat) => chat.id === chatId)?.avatarUrl} chatNameOf={(chatId) => [...chats, ...(spaceChatsShown ?? [])].find((chat) => chat.id === chatId)?.name ?? undefined}>
-    {/* The desk spans the window up to a maximum width, then centers (One UI batch 3). */}
-    <div className={`relative flex h-full ${panel === 'both' ? 'mx-auto w-full' : ''}`} style={panel === 'both' ? { maxWidth: DESK_MAX_WIDTH } : undefined}>
+    <PageHostContext.Provider value={pageHost}>
+    <div className="relative flex h-full">
       <WebNotices sinConexion={sinConexion} />
       <WhatsNewDialog />
       <WebCameraHost />
       {panel === 'both' ? (
         <AppRail
-          inSpace={Boolean(espacios.current)}
+          place={barPlace}
           active={litTab}
           counts={{ mentions: espacios.activity?.mentions ?? 0 }}
           me={{ name: credential.name, phone: credential.phone }}
           onPick={(tab) => {
-            if (tab === 'chats') listLayout.setCollapsed(false);
+            // Every tab lives in the list's column: folded, it opens.
+            listLayout.setCollapsed(false);
             pickMobileTab(tab);
           }}
           onHome={() => {
@@ -360,7 +366,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       {daliDesk ? daliSpace(false) : panel === 'conversation' ? null : panel === 'both' && listLayout.collapsed ? (
         <ChatRail chats={espacios.current ? (spaceChatsShown ?? []) : chats} selectedChatId={selectedId} onSelect={(chat) => abrirChat(chat.id)} onExpand={() => listLayout.setCollapsed(false)} />
       ) : (
-        <ListColumn phone={panel === 'list'} reserveBar={Boolean(dali)} nav={panel === 'list' ? <MobileNav inSpace={Boolean(espacios.current)} active={litTab} counts={{ mentions: espacios.activity?.mentions ?? 0 }} onPick={pickMobileTab} onCompose={espacios.current ? undefined : () => setCreando({ tipo: 'chat', kind: 'direct' })} /> : null}>
+        <ListColumn phone={panel === 'list'} reserveBar={Boolean(dali)} nav={mobileNav} onColumn={setListColumn}>
         {dali ? daliSpace(true) : espacios.current ? (
           <SpaceChatList
             space={espacios.current}
@@ -435,7 +441,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
           onClose={() => setCreando(null)}
         />
       ) : null}
-      {creando?.tipo === 'llamadas' ? <CallsHistory jwt={credential.jwt} chats={[...chats, ...(spaceChatsShown ?? [])]} onOpen={(chatId) => (setCreando(null), abrirChat(chatId))} onClose={() => setCreando(null)} /> : null}
+      {creando?.tipo === 'llamadas' ? <CallsHistory jwt={credential.jwt} chats={[...chats, ...(spaceChatsShown ?? [])]} onOpen={(chatId) => { if (panel !== 'both') setCreando(null); abrirChat(chatId); }} onClose={() => setCreando(null)} /> : null}
       {creando?.tipo === 'borrador' ? <NuevoBorrador jwt={credential.jwt} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
       {creando?.tipo === 'nuevaDeuda' ? <NewDebtDialog jwt={credential.jwt} onClose={() => setCreando(null)} onCreated={alCrear} onNotice={setAviso} /> : null}
       {creando?.tipo === 'chat' ? <NewChatOverlay jwt={credential.jwt} kind={creando.kind} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
@@ -500,6 +506,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
         </p>
       ) : null}
     </div>
+    </PageHostContext.Provider>
     </CallProvider>
   );
 }

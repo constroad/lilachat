@@ -6,6 +6,7 @@ import { FoldDivider, FoldingPicture, FoldingSubtitle, FoldingTitle } from './He
 import { chatHeaderShowsBack, useInSidePanel } from '../ui/sidePanel';
 import { ArrowLeft, Building2, CalendarClock, Link, Lock, MoreVertical, NotebookPen, Phone, Video } from 'lucide-react-native';
 import { CALL_MENU, GROUP_CALL_MENU } from './chatHeaderMenu';
+import { ChatMenuSheet } from './ChatMenuSheet';
 import { HeaderDropdown } from './HeaderDropdown';
 import { HEADER_ICONS_CLASS, HEADER_ICON_CLASS, HEADER_ICON_DP, HEADER_ICON_RIPPLE } from './headerIcon';
 import type { ChatHeaderMenu } from './useChatHeaderMenu';
@@ -22,12 +23,10 @@ const TILE_SIZE = { width: AVATAR_DE_CABECERA, height: AVATAR_DE_CABECERA };
 const ROUND_BUTTON = 'h-[42px] w-[42px] items-center justify-center rounded-full';
 const ROUND_BUTTON_DP = 42;
 const ROUND_RIPPLE = (color: string) => ({ color, borderless: true, radius: ROUND_BUTTON_DP / 2 });
-/** The row's side padding (dp): the menus hang under the button that opened them. */
+/** The row's side padding (dp): the call menu hangs under the phone, two buttons from the right edge. */
 const HEADER_PADDING = 8;
-/** The call menu hangs under the phone (two buttons from the edge), the ⋮ one under the ⋮ (dp from the right edge). */
 const CALL_MENU_RIGHT = HEADER_PADDING + 2 * HEADER_ICON_DP;
-const CHAT_MENU_RIGHT = HEADER_PADDING;
-/** The menus hang just under the 62 dp row. */
+/** It hangs just under the 62 dp row. */
 const MENU_BELOW = 58;
 const CALL_ICONS = { voice: Phone, video: Video, schedule: CalendarClock, link: Link } as const;
 const CALL_OPTIONS = CALL_MENU.map((option) => ({ ...option, Icon: CALL_ICONS[option.id] }));
@@ -179,7 +178,7 @@ export function EncabezadoDelChat(props: {
       </View>
     </View>
       <HeaderDropdown testID="menu-llamadas" visible={openMenu === 'calls'} options={props.grupo ? GROUP_CALL_OPTIONS : CALL_OPTIONS} right={CALL_MENU_RIGHT} below={MENU_BELOW} onSelect={(id) => (id === 'schedule' ? props.onProgramarLlamada?.() : id === 'link' ? props.onEnlaceDeLlamada?.() : props.onLlamar(id === 'video'))} onClose={() => setOpenMenu(null)} />
-      <HeaderDropdown testID="menu-del-chat" visible={openMenu === 'chat'} options={props.menu.options} right={CHAT_MENU_RIGHT} below={MENU_BELOW} onSelect={props.menu.select} onClose={() => setOpenMenu(null)} />
+      <ChatMenuSheet visible={openMenu === 'chat'} options={props.menu.options} onSelect={props.menu.select} onClose={() => setOpenMenu(null)} />
     </View>
   );
 }

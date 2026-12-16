@@ -45,14 +45,6 @@ export const vividPulse = {
        * apenas violeta que separa el chat de la lista.
        */
       chatBackground: '#eeeef1',
-      /**
-       * Light mode option A (José 12/11: «muy triste, muy blanco»): the rail in violet ink with
-       * light icons and the active one in a white square. Its lilac list ended on 16/12.
-       */
-      rail: '#1e1338',
-      onRail: '#cbc2e8',
-      railActive: '#ffffff',
-      onRailActive: '#6b38d4',
       /** The Obrix mark (15/12/2026): graphite tile, white blocks, one block in the accent. */
       logoTile: '#141416',
       onLogoTile: '#ffffff',
@@ -167,11 +159,6 @@ export const vividPulse = {
       error: '#ffb4ab',
       /** En oscuro la propia es violeta PROFUNDO: una lavanda clara deslumbra. */
       chatBackground: '#0b0b0c',
-      /** The rail a bit off the black ground (neutral since 16/12, One UI). */
-      rail: '#0b0b0c',
-      onRail: '#a0a0a8',
-      railActive: '#232326',
-      onRailActive: '#f4f4f5',
       /** Dark variant of the Obrix mark: light tile, near-black blocks. */
       logoTile: '#f4f4f5',
       onLogoTile: '#111113',

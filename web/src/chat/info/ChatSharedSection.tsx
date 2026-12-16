@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { ExternalLink, FileText, Play } from 'lucide-react';
 import { sharedItemKey, type ChatSharedTab } from '@lilachat/shared';
+import { SectionLabel } from '../../ui/ListCard';
+import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import type { BaseLocal } from '../../local/baseLocal';
 import type { MensajeEnPantalla } from '../types';
 import { usePortalFileViewer } from '../../spaces/clients/PortalFileViewer';
@@ -51,41 +53,37 @@ export function ChatSharedSection(props: { jwt: string; base: BaseLocal | null; 
   const { medias, docs, links } = shared.section;
   const empty = !shared.loading && (shared.tab === 'media' ? medias : shared.tab === 'docs' ? docs : links).length === 0;
   return (
-    <section data-testid="compartido-del-chat" className="mt-2 bg-surface px-6 py-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-on-surface-variant">Compartido en el chat</p>
-      <div role="tablist" className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-background p-1">
-        {TABS.map((one) => (
-          <button key={one.id} type="button" role="tab" aria-selected={one.id === shared.tab} data-testid={`tab-${one.id}`} onClick={() => shared.setTab(one.id)} className={`min-h-[40px] rounded-lg text-sm ${one.id === shared.tab ? 'bg-surface font-semibold text-on-surface' : 'text-on-surface-variant hover:text-on-surface'}`}>
-            {one.label} {shared.counts[one.id] ? <span className="tabular-nums text-on-surface-variant">{shared.counts[one.id]}</span> : null}
+    <section data-testid="compartido-del-chat">
+      <SectionLabel>Compartido en el chat</SectionLabel>
+      <div className="rounded-[26px] bg-surface p-3">
+        <SegmentedTabs inCard segments={TABS.map((one) => ({ key: one.id, label: one.label, count: shared.counts[one.id], testId: `tab-${one.id}` }))} active={shared.tab} onChange={shared.setTab} />
+        {shared.error ? <p className="mt-3 text-sm text-error">{shared.error}</p> : null}
+        {shared.loading ? <div data-testid="compartido-cargando" className="mt-3 grid grid-cols-3 gap-1.5">{Array.from({ length: LOADING_TILES }, (_, index) => <span key={index} className="aspect-square rounded-[14px] bg-surface-variant" />)}</div> : null}
+        {empty ? <p className="px-4 py-8 text-center text-sm text-on-surface-variant">{tab.empty}</p> : null}
+        {shared.tab === 'media' && !shared.loading ? (
+          <div className="mt-3 grid grid-cols-3 gap-1.5">
+            {medias.map((tile) => (
+              <button key={sharedItemKey(tile)} type="button" data-testid={tile.fileIndex === undefined ? `detalle-media-${tile.seq}` : `detalle-media-${tile.seq}-${tile.fileIndex}`} onClick={() => void open(tile, medias)} className="relative aspect-square overflow-hidden rounded-[14px] bg-black">
+                {thumbOf(tile) ? <img src={thumbOf(tile)} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
+                {tile.media?.mime?.startsWith('video/') ? <span className="absolute inset-0 grid place-items-center"><span className="grid h-9 w-9 place-items-center rounded-full bg-black/50 text-white"><Play size={16} fill="currentColor" /></span></span> : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {shared.tab === 'docs' && !shared.loading ? docs.map((tile) => (
+          <button key={sharedItemKey(tile)} type="button" data-testid={`detalle-doc-${tile.seq}`} onClick={() => void open(tile, docs)} className="mt-1.5 flex min-h-[60px] w-full items-center gap-3 rounded-[18px] px-2 text-left hover:bg-background">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[15px] bg-avatar-5 text-on-avatar"><FileText size={20} /></span>
+            <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{fileNameOf(tile)}</span>
           </button>
-        ))}
+        )) : null}
+        {shared.tab === 'links' && !shared.loading ? links.map((link, index) => (
+          <a key={`${link.seq}-${index}`} href={link.url} target="_blank" rel="noopener noreferrer" data-testid={`detalle-link-${link.seq}-${index}`} className="mt-1.5 flex min-h-[60px] items-center gap-3 rounded-[18px] px-2 hover:bg-background">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[15px] bg-avatar-2 text-on-avatar"><ExternalLink size={18} /></span>
+            <span className="min-w-0 flex-1 truncate text-sm text-primary">{link.url}</span>
+          </a>
+        )) : null}
+        <div ref={sentinel} />
       </div>
-      {shared.error ? <p className="mt-3 text-sm text-error">{shared.error}</p> : null}
-      {shared.loading ? <div data-testid="compartido-cargando" className="mt-3 grid grid-cols-3 gap-1">{Array.from({ length: LOADING_TILES }, (_, index) => <span key={index} className="aspect-square rounded-md bg-surface-variant" />)}</div> : null}
-      {empty ? <p className="mt-3 text-sm text-on-surface-variant">{tab.empty}</p> : null}
-      {shared.tab === 'media' && !shared.loading ? (
-        <div className="mt-3 grid grid-cols-3 gap-1">
-          {medias.map((tile) => (
-            <button key={sharedItemKey(tile)} type="button" data-testid={tile.fileIndex === undefined ? `detalle-media-${tile.seq}` : `detalle-media-${tile.seq}-${tile.fileIndex}`} onClick={() => void open(tile, medias)} className="relative aspect-square overflow-hidden rounded-md bg-black">
-              {thumbOf(tile) ? <img src={thumbOf(tile)} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
-              {tile.media?.mime?.startsWith('video/') ? <span className="absolute inset-0 grid place-items-center"><span className="grid h-9 w-9 place-items-center rounded-full bg-black/50 text-white"><Play size={16} fill="currentColor" /></span></span> : null}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {shared.tab === 'docs' && !shared.loading ? docs.map((tile) => (
-        <button key={sharedItemKey(tile)} type="button" data-testid={`detalle-doc-${tile.seq}`} onClick={() => void open(tile, docs)} className="mt-2 flex min-h-[56px] w-full items-center gap-3 rounded-xl border border-outline/10 p-3 text-left hover:bg-background">
-          <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary"><FileText size={20} /></span>
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{fileNameOf(tile)}</span>
-        </button>
-      )) : null}
-      {shared.tab === 'links' && !shared.loading ? links.map((link, index) => (
-        <a key={`${link.seq}-${index}`} href={link.url} target="_blank" rel="noopener noreferrer" data-testid={`detalle-link-${link.seq}-${index}`} className="mt-2 flex min-h-[56px] items-center gap-3 rounded-xl border border-outline/10 p-3 hover:bg-background">
-          <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary"><ExternalLink size={18} /></span>
-          <span className="min-w-0 flex-1 truncate text-[13px] text-primary">{link.url}</span>
-        </a>
-      )) : null}
-      <div ref={sentinel} />
       {viewer.viewer}
     </section>
   );

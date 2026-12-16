@@ -18,6 +18,8 @@ El nombre visible y el logo de la app de chat de ConstRoad. Desde el **15/12/202
 - **Colores de los tokens**, sin hex sueltos: `logoTile` y `onLogoTile` en `shared/src/tokens.ts`
   (claro: baldosa grafito y bloques blancos; oscuro: baldosa clara y bloques casi negros) y el
   acento `primary` (claro) o `brandPrimary` (oscuro). El test `marca.test.ts` lo exige.
+- El riel de la web no tiene colores propios desde el 16/12: usa el fondo de la lista y el acento, en los dos modos
+  (se quitaron `rail`, `onRail`, `railActive` y `onRailActive`).
 - `<Logo>` lo dibuja igual en el APK (`app/src/ui/Logo.tsx`) y en la web (`web/src/ui/Logo.tsx`).
 - **Íconos generados, nunca a mano:** `npx tsx scripts/iconos-de-la-app.mts` escribe:
   - APK (`app/assets/`): `icon.png`, `android-icon-foreground.png` (solo bloques, en el 66 % central),

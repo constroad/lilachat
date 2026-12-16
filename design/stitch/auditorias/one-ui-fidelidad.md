@@ -59,15 +59,18 @@ modos y se recorrió la app con el OTA 6387d598. Lo que todavía no es igual:
 
 | Pantalla | Prototipo | App hoy | Estado |
 | --- | --- | --- | --- |
-| Hoja de espacios | «Espacios», filas en una tarjeta con línea y visto relleno | una tarjeta con borde por espacio, contorno violeta | falta: lote 4 |
-| Acciones rápidas (⚡) | título de 18 px en 800, filas en tarjeta, sin ✕ | rótulo en mayúsculas, ✕ y borde | falta: lote 4 |
-| Adjuntar | una tarjeta con ocho íconos de color sólido | secciones con rótulo violeta e íconos lila | falta: lote 4 |
-| Pendientes | rótulos grises, filas en una tarjeta, ícono cuadrado de color | rótulos violetas en mayúsculas, una tarjeta por fila | falta: lote 4 |
-| Hilos y Menciones | filas en una tarjeta, sin separación | una tarjeta por hilo, con más margen que el resto | falta: lote 4 |
-| Directorio | «N personas en…», filas por área con mensaje y llamada | bloque del espacio con «Invitar» y buscador con borde | falta: lote 4 |
-| Información del canal | cuatro acciones en una tarjeta, filas con valor | pestañas subrayadas y tarjetas sueltas | falta: lote 4 |
-| Menú ⋮ del chat | hoja con ícono por fila | menú flotante sin íconos | falta: lote 4 |
-| Llamadas (pestaña) | historial con Todas, Perdidas y Programadas | en la web sí; el APK no la tiene | falta: lote 4 |
+| Hoja de espacios | «Espacios», filas en una tarjeta con línea y visto relleno | una tarjeta con borde por espacio, contorno violeta | corregido (lote 4) |
+| Acciones rápidas (⚡) | título de 18 px en 800, filas en tarjeta, sin ✕ | rótulo en mayúsculas, ✕ y borde | corregido (lote 4) |
+| Adjuntar | una tarjeta con ocho íconos de color sólido | secciones con rótulo violeta e íconos lila | corregido (lote 4) |
+| Pendientes | rótulos grises, filas en una tarjeta, ícono cuadrado de color | rótulos violetas en mayúsculas, una tarjeta por fila | corregido (lote 4) |
+| Hilos y Menciones | filas en una tarjeta, sin separación | una tarjeta por hilo, con más margen que el resto | corregido (lote 4) |
+| Directorio | «N personas en…», filas por área con mensaje y llamada | bloque del espacio con «Invitar» y buscador con borde | corregido (lote 4) |
+| Información del canal | cuatro acciones en una tarjeta, filas con valor | pestañas subrayadas y tarjetas sueltas | corregido (lote 4) |
+| Menú ⋮ del chat | hoja con ícono por fila | menú flotante sin íconos | corregido (lote 4) |
+| Llamadas (pestaña) | historial con Todas, Perdidas y Programadas | en la web sí; el APK no la tiene | corregido (lote 4) |
+| Riel de la web (José 16/12) | fondo de la lista, línea fina, pestaña activa en píldora del acento | tinta violeta en claro | corregido (lote 4) |
+| Íconos de Obrix en el escritorio (José 16/12) | el del riel y otro en la cabecera | el del riel y otro en la cabecera | diferencia justificada: José 16/12, «solo debe permanecer el del riel» |
+| Interruptor en oscuro | perilla blanca sobre el acento | perilla negra, se perdía | corregido (lote 4) |
 | Barra de escribir del hilo | igual a la del chat | otra barra | falta: la unifica la sesión «chat con el movimiento de Claude Code» |
 
 No se compararon en el APK el selector de espacio, ⚡, Personal y el canal de cliente: la cabecera de Chats no respondía

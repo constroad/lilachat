@@ -1,5 +1,4 @@
-import { accionesDeMiembro, puedeAgregar, puedeEditarInfo, type AccionDeMiembro } from '@lilachat/shared';
-import { groupSubtitle } from '@lilachat/shared';
+import { accionesDeMiembro, chatInfoLine, puedeAgregar, puedeEditarInfo, type AccionDeMiembro } from '@lilachat/shared';
 import type { DetalleDelChat, MiembroDelChat } from '../useDetalleDelChat';
 import type { ChatSummary } from '../types';
 
@@ -10,7 +9,6 @@ import type { ChatSummary } from '../types';
  */
 export type MiembroEnInfo = MiembroDelChat & { acciones: AccionDeMiembro[] };
 export type VistaDeInfo = {
-  titulo: string;
   subtitulo: string;
   puedeEditar: boolean;
   puedeAgregar: boolean;
@@ -19,7 +17,6 @@ export type VistaDeInfo = {
   puedeEliminar: boolean;
 };
 
-const TITULOS: Record<ChatSummary['kind'], string> = { group: 'Info. del grupo', direct: 'Info. del contacto', notas: 'Info. del borrador' };
 /** Un id que no es de nadie: `puedeAgregar` solo pregunta si yo puedo sumar. */
 const ALGUIEN_NUEVO = '__nuevo__';
 
@@ -27,15 +24,14 @@ const ALGUIEN_NUEVO = '__nuevo__';
 const orden = (a: MiembroDelChat, b: MiembroDelChat) =>
   Number(b.esYo) - Number(a.esYo) || Number(b.rol === 'admin') - Number(a.rol === 'admin') || a.nombre.localeCompare(b.nombre, 'es');
 
-export function armarInfo(params: { chat: ChatSummary; detalle: DetalleDelChat | null; yo: string }): VistaDeInfo {
+export function armarInfo(params: { chat: ChatSummary; detalle: DetalleDelChat | null; yo: string; spaceName?: string }): VistaDeInfo {
   const { chat, detalle, yo } = params;
   const esGrupo = chat.kind === 'group';
   const lista = [...(detalle?.miembros.values() ?? [])];
   const reglas = lista.map((uno) => ({ userId: uno.id, role: uno.rol }));
   const otro = lista.find((uno) => !uno.esYo);
-  const subtitle = esGrupo ? groupSubtitle(lista.length) : chat.kind === 'notas' ? 'Solo tú lo ves' : otro?.telefono ?? chat.phone ?? '';
+  const subtitle = chatInfoLine({ kind: chat.kind, channel: Boolean(chat.channel ?? detalle?.channel), members: lista.length, spaceName: params.spaceName, phone: otro?.telefono ?? chat.phone });
   return {
-    titulo: TITULOS[chat.kind],
     subtitulo: subtitle,
     puedeEditar: Boolean(detalle) && puedeEditarInfo({ quien: yo, miembros: reglas, esGrupo: chat.kind !== 'direct' }).ok,
     puedeAgregar: esGrupo && Boolean(detalle) && puedeAgregar({ quien: yo, miembros: reglas, aQuien: ALGUIEN_NUEVO, esGrupo }).ok,

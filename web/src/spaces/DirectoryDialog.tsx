@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { MessageCircle, Search, UserPlus, Users } from 'lucide-react';
-import { directoryAreas, filterMembers, formatPhoneDisplay, membersLabel, type ClientWorkspace, type ClientWorkspaceMember } from '@lilachat/shared';
-import { Overlay } from '../ui/Overlay';
-import { MemberAvatar, memberLine, memberName, OnlinePill } from './memberWeb';
+import { MessageCircle, Phone, Search, UserPlus, Users } from 'lucide-react';
+import { directoryAreas, directorySections, filterMembers, membersLabel, peopleInSpace, type ClientWorkspace, type ClientWorkspaceMember } from '@lilachat/shared';
+import { EmptyLine, LIST_ROW, ListCard, ListSkeleton, ROW_BUTTON, ROW_LINE, ROW_TITLE, RowTile, SectionLabel } from '../ui/ListCard';
+import { Overlay, PageTitle } from '../ui/Overlay';
+import { MemberAvatar, memberName, OnlinePill } from './memberWeb';
 import { fetchMembers, membersCache, useCached } from './spaceCache';
 
 /**
@@ -11,7 +12,8 @@ import { fetchMembers, membersCache, useCached } from './spaceCache';
  * write to them in the space. As a picker («Nuevo mensaje directo») a click
  * writes at once.
  */
-export function DirectoryDialog(props: { space: ClientWorkspace; jwt: string; myUserId: string; online: ReadonlySet<string>; picking?: boolean; onOpenMember: (member: ClientWorkspaceMember) => void; onMessage: (member: ClientWorkspaceMember) => void; onInvite?: () => void; onClose: () => void }) {
+type DirectoryProps = { space: ClientWorkspace; jwt: string; myUserId: string; online: ReadonlySet<string>; picking?: boolean; onOpenMember: (member: ClientWorkspaceMember) => void; onMessage: (member: ClientWorkspaceMember) => void; /** Calls them in this space's 1:1; not offered while picking who to write to. */ onCall?: (member: ClientWorkspaceMember) => void; onInvite?: () => void; onClose: () => void };
+export function DirectoryDialog(props: DirectoryProps) {
   // What this space's directory already showed paints at once and refreshes behind (22/10).
   const directory = useCached(membersCache, `${props.space.id}:members`, fetchMembers(props.jwt, props.space.id));
   const members = directory.value ?? null;
@@ -22,57 +24,103 @@ export function DirectoryDialog(props: { space: ClientWorkspace; jwt: string; my
   const chips = useMemo(() => directoryAreas(people), [people]);
   const shown = filterMembers(people, { query, area });
 
+  const title = props.picking ? 'Nuevo mensaje directo' : `Directorio de ${props.space.name}`;
+  const header = (
+    <PageTitle
+      title={props.picking ? 'Nuevo mensaje directo' : 'Directorio'}
+      line={peopleInSpace(props.space.members, props.space.name)}
+      action={props.onInvite ? <button type="button" data-testid="directorio-invitar" aria-label="Invitar" title="Invitar" onClick={props.onInvite} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-surface"><UserPlus size={22} /></button> : null}
+    />
+  );
+
   return (
-    <Overlay title={props.picking ? 'Nuevo mensaje directo' : `Directorio de ${props.space.name}`} onClose={props.onClose} wide>
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">{props.space.name}</p>
-          <h3 className="text-2xl font-bold tracking-tight">{props.picking ? 'Nuevo mensaje directo' : 'Directorio'}</h3>
-        </div>
-        {props.onInvite ? <button type="button" data-testid="directorio-invitar" onClick={props.onInvite} className="flex h-10 items-center gap-1.5 rounded-xl border border-outline/25 px-3 text-sm font-semibold hover:bg-background"><UserPlus size={16} className="text-primary" /> Invitar</button> : null}
+    <Overlay look="page" tab={!props.picking} title={title} header={header} onClose={props.onClose} wide>
+      <div className="space-y-3">
+        <label className="flex h-12 items-center gap-2.5 rounded-3xl bg-surface px-4 text-on-surface-variant">
+          <Search size={20} className="shrink-0" />
+          <input data-testid="buscar-directorio" value={query} autoFocus={props.picking} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nombre, cargo o área" className="min-w-0 flex-1 bg-transparent text-[15px] text-on-surface outline-none" />
+        </label>
+        {chips.length > 1 ? <AreaChips chips={chips} area={area} onPick={setArea} /> : null}
+        {error ? <p role="alert" className="px-2.5 text-[13px] text-error">{error}</p> : null}
+        {members === null ? (error ? null : <ListSkeleton />) : <Sections {...props} members={shown} filtered={Boolean(query || area)} />}
+        {props.picking ? null : <SpaceFooter space={props.space} />}
       </div>
-      <label className="mt-4 flex h-11 items-center gap-2 rounded-xl border border-outline/20 bg-background px-3">
-        <Search size={16} className="text-on-surface-variant" />
-        <input data-testid="buscar-directorio" value={query} autoFocus onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nombre, cargo o área" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
-      </label>
-      {chips.length > 1 ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {chips.map((chip) => (
-            <button key={chip.label} type="button" data-testid={`area-${chip.label}`} aria-pressed={area === chip.area} onClick={() => setArea(chip.area)} className={`h-9 rounded-lg border px-3 text-sm font-semibold ${area === chip.area ? 'border-primary bg-primary text-on-primary' : 'border-outline/20 hover:bg-background'}`}>
-              {chip.label} <span className="font-normal opacity-75">{chip.count}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {error ? <p role="alert" className="mt-3 text-[13px] text-error">{error}</p> : null}
-      <div className="mt-3 divide-y divide-outline/10 overflow-hidden rounded-xl border border-outline/15">
-        {members === null && !error ? [0, 1, 2].map((index) => <div key={index} className="h-16 animate-pulse bg-background" />) : null}
-        {members !== null && shown.length === 0 ? <p className="p-6 text-center text-sm text-on-surface-variant">{query || area ? 'Nadie coincide con la búsqueda.' : 'Todavía no hay nadie más en el espacio.'}</p> : null}
-        {shown.map((member) => {
-          const isOnline = Boolean(member.userId && props.online.has(member.userId));
-          const canWrite = Boolean(member.userId && member.userId !== props.myUserId);
+    </Overlay>
+  );
+}
+
+/** A card of people per area (or per role, in a space without areas), or why there is nobody. */
+function Sections(props: DirectoryProps & { members: readonly ClientWorkspaceMember[]; filtered: boolean }) {
+  const { picking, onCall } = props;
+  if (props.members.length === 0) return <EmptyLine>{props.filtered ? 'Nadie coincide con la búsqueda.' : 'Todavía no hay nadie más en el espacio.'}</EmptyLine>;
+  return directorySections(props.members).map((section) => (
+    <section key={section.key}>
+      <SectionLabel>{section.title}</SectionLabel>
+      <ListCard>
+        {section.rows.map((member) => {
+          const isMe = member.userId === props.myUserId;
+          const reachable = Boolean(member.userId) && !isMe;
+          const write = () => props.onMessage(member);
           return (
-            <div key={member.id} data-testid={`miembro-${member.phone}`} className="flex min-h-[64px] items-center gap-3 p-3">
-              <button type="button" onClick={() => (props.picking && canWrite ? props.onMessage(member) : props.onOpenMember(member))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                <MemberAvatar member={member} size={40} online={isOnline} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5"><span className="truncate font-semibold">{memberName(member)}{member.userId === props.myUserId ? ' (Tú)' : ''}</span>{isOnline ? <OnlinePill /> : null}</span>
-                  {memberLine(member) ? <span className="block truncate text-[13px] text-on-surface-variant">{memberLine(member)}</span> : null}
-                </span>
-              </button>
-              <span className="hidden font-mono text-[13px] text-on-surface-variant sm:inline">{formatPhoneDisplay(member.phone)}</span>
-              {canWrite ? <button type="button" data-testid={`escribir-${member.phone}`} aria-label={`Escribir a ${memberName(member)}`} title="Escribir" onClick={() => props.onMessage(member)} className="grid h-10 w-10 place-items-center rounded-full text-primary hover:bg-primary/10"><MessageCircle size={18} /></button> : null}
-            </div>
+            <MemberRow
+              key={member.id}
+              member={member}
+              isMe={isMe}
+              isOnline={Boolean(member.userId && props.online.has(member.userId))}
+              onOpen={picking && reachable ? write : () => props.onOpenMember(member)}
+              onMessage={reachable ? write : undefined}
+              onCall={reachable && onCall && !picking ? () => onCall(member) : undefined}
+            />
           );
         })}
+      </ListCard>
+    </section>
+  ));
+}
+
+type AreaChip = { area: string | null; label: string; count: number };
+
+function AreaChips(props: { chips: readonly AreaChip[]; area: string | null; onPick: (area: string | null) => void }) {
+  return (
+    <div className="-mx-3 flex gap-2 overflow-x-auto px-3 py-[5px] [scrollbar-width:none]">
+      {props.chips.map((chip) => {
+        const active = props.area === chip.area;
+        return (
+          <button key={chip.label} type="button" data-testid={`area-${chip.label}`} aria-pressed={active} onClick={() => props.onPick(chip.area)} className={`relative h-[34px] shrink-0 whitespace-nowrap rounded-[17px] border px-3 text-[13px] font-bold before:absolute before:inset-x-0 before:-inset-y-[5px] before:content-[''] ${active ? 'border-on-surface bg-on-surface text-background' : 'border-outline/20 hover:bg-surface'}`}>
+            {chip.label} <span className={`text-xs font-extrabold ${active ? 'opacity-80' : 'text-primary'}`}>{chip.count}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The space itself, with the code to join it. */
+function SpaceFooter({ space }: { space: ClientWorkspace }) {
+  return (
+    <ListCard>
+      <div className={LIST_ROW}>
+        <RowTile tone="checklist" Icon={Users} />
+        <span className="min-w-0 flex-1"><span className={`block truncate ${ROW_TITLE}`}>{`Espacio ${space.name}`}</span><span className={`block ${ROW_LINE}`}>{`${membersLabel(space.members)} activos`}</span></span>
+        {space.joinCode ? <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-bold text-primary">{space.joinCode}</span> : null}
       </div>
-      {props.picking ? null : (
-        <div className="mt-4 flex items-center gap-3 rounded-xl border border-outline/15 p-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-surface-variant text-on-surface-variant"><Users size={18} /></span>
-          <span className="min-w-0 flex-1"><span className="block font-bold">{`Espacio ${props.space.name}`}</span><span className="block text-[13px] text-on-surface-variant">{`${membersLabel(props.space.members)} activos`}</span></span>
-          {props.space.joinCode ? <span className="rounded-md border border-primary/30 bg-primary/5 px-2 py-0.5 font-mono text-[12px] font-bold text-primary">{props.space.joinCode}</span> : null}
-        </div>
-      )}
-    </Overlay>
+    </ListCard>
+  );
+}
+
+function MemberRow(props: { member: ClientWorkspaceMember; isMe: boolean; isOnline: boolean; onOpen: () => void; onMessage?: () => void; onCall?: () => void }) {
+  const { member } = props;
+  return (
+    <div data-testid={`miembro-${member.phone}`} className={`flex items-center gap-1 hover:bg-background ${props.onMessage ? 'pr-2' : 'pr-4'}`}>
+      <button type="button" onClick={props.onOpen} className="flex min-h-[66px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left">
+        <MemberAvatar member={member} size={48} online={props.isOnline} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5"><span className={`truncate ${ROW_TITLE}`}>{memberName(member)}{props.isMe ? ' (Tú)' : ''}</span>{props.isOnline ? <OnlinePill /> : null}</span>
+          {member.title ? <span className={`block truncate ${ROW_LINE}`}>{member.title}</span> : null}
+        </span>
+      </button>
+      {props.onMessage ? <button type="button" data-testid={`escribir-${member.phone}`} aria-label={`Escribir a ${memberName(member)}`} title="Escribir" onClick={props.onMessage} className={ROW_BUTTON}><MessageCircle size={22} /></button> : null}
+      {props.onCall ? <button type="button" data-testid={`llamar-${member.phone}`} aria-label={`Llamar a ${memberName(member)}`} title="Llamar" onClick={props.onCall} className={ROW_BUTTON}><Phone size={22} /></button> : null}
+    </div>
   );
 }

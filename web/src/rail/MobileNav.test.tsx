@@ -6,7 +6,7 @@ describe('MobileNav (the phone\'s floating bar, One UI redesign, José 15/12)', 
   it('draws the four personal tabs with Llamadas and no Ajustes, lights the active one and says which was tapped', () => {
     // Arrange
     const onPick = vi.fn();
-    render(<MobileNav inSpace={false} active="agenda" counts={{ agenda: 3 }} onPick={onPick} />);
+    render(<MobileNav place="personal" active="agenda" counts={{ agenda: 3 }} onPick={onPick} />);
     // Act
     fireEvent.click(screen.getByTestId('tab-calls'));
     // Assert
@@ -19,7 +19,7 @@ describe('MobileNav (the phone\'s floating bar, One UI redesign, José 15/12)', 
   });
 
   it('in a space: Chats, Llamadas, Directorio and Menciones, with the mentions count capped', () => {
-    render(<MobileNav inSpace active="chats" counts={{ mentions: 120 }} onPick={() => undefined} />);
+    render(<MobileNav place="prospects" active="chats" counts={{ mentions: 120 }} onPick={() => undefined} />);
     expect(screen.getByTestId('tab-directory')).toHaveTextContent('Directorio');
     expect(screen.getByTestId('contador-mentions')).toHaveTextContent('99+');
     expect(screen.queryByTestId('tab-encuestas')).toBeNull();
@@ -28,13 +28,13 @@ describe('MobileNav (the phone\'s floating bar, One UI redesign, José 15/12)', 
   it('the list\'s pencil becomes the round button beside the bar, only when the list has one', () => {
     // Arrange
     const onCompose = vi.fn();
-    const { rerender } = render(<MobileNav inSpace={false} active="chats" onPick={() => undefined} onCompose={onCompose} />);
+    const { rerender } = render(<MobileNav place="personal" active="chats" onPick={() => undefined} onCompose={onCompose} />);
     // Act
     fireEvent.click(screen.getByTestId('btn-lapiz-nuevo-chat'));
     // Assert
     expect(onCompose).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('barra-de-pestanas')).not.toContainElement(screen.getByTestId('btn-lapiz-nuevo-chat'));
-    rerender(<MobileNav inSpace active="chats" onPick={() => undefined} />);
+    rerender(<MobileNav place="prospects" active="chats" onPick={() => undefined} />);
     expect(screen.queryByTestId('btn-lapiz-nuevo-chat')).toBeNull();
   });
 });

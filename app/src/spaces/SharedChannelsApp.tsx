@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Link2, Link2Off } from 'lucide-react-native';
 import { memberCountLabel, shareCardFor, shareInvitesStore, shareTargets, type ChannelShare, type ClientWorkspace } from '@lilachat/shared';
 import { useColores } from '../ui/tema';
+import { FilaDeAjuste, GrupoDeAjustes } from '../ui/FilaDeAjuste';
 import { Sheet } from '../ui/Sheet';
 import { useCurrentSpaceId, useMySpaces } from './currentSpace';
 import { SpaceLogo } from './SpaceSwitcherSheet';
@@ -72,7 +73,6 @@ const STATUS_PILL: Record<ChannelShare['status'], { label: string; box: string; 
 
 /** «Compartir con otros espacios» in a channel's settings (design `sc-01`), for the owner space's admins. */
 export function ShareChannelCard(props: { jwt: string; chatId: string; channelName: string; ownerSpaceId?: string; isGeneral: boolean }) {
-  const colors = useColores();
   const { spaces } = useMySpaces(props.jwt);
   const [open, setOpen] = useState(false);
   const viewingSpaceId = useCurrentSpaceId() ?? props.ownerSpaceId ?? null;
@@ -83,13 +83,11 @@ export function ShareChannelCard(props: { jwt: string; chatId: string; channelNa
   if (card !== 'share' || !owner) return null;
   return (
     <>
-      <Pressable testID="compartir-canal" onPress={() => setOpen(true)} className="mx-4 mt-3 min-h-[56px] flex-row items-center gap-3 rounded-2xl border border-outline/15 bg-surface px-4 py-3">
-        <Link2 size={20} color={colors['on-surface-variant']} />
-        <View className="flex-1">
-          <Text className="text-[15px] font-semibold text-on-surface">Compartir con otros espacios</Text>
-          <Text className="text-[13px] text-on-surface-variant">Que otros espacios lo vean sin cambiar de espacio</Text>
-        </View>
-      </Pressable>
+      <View className="mx-3 mt-3">
+        <GrupoDeAjustes>
+          <FilaDeAjuste testID="compartir-canal" icono={Link2} titulo="Compartir con otros espacios" detalle="Que otros espacios lo vean sin cambiar de espacio" onPress={() => setOpen(true)} />
+        </GrupoDeAjustes>
+      </View>
       {open && spaces ? <ShareChannelSheet jwt={props.jwt} chatId={props.chatId} channelName={props.channelName} owner={owner} spaces={spaces} onClose={() => setOpen(false)} /> : null}
     </>
   );
@@ -160,7 +158,6 @@ function ShareChannelSheet(props: { jwt: string; chatId: string; channelName: st
 
 /** The receiving side (design `sc-04`): an admin of the space it is seen from stops receiving it. */
 function LeaveSharedChannelCard(props: { jwt: string; chatId: string; channelName: string; viewing: ClientWorkspace }) {
-  const colors = useColores();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
   const leave = async () => {
@@ -170,13 +167,11 @@ function LeaveSharedChannelCard(props: { jwt: string; chatId: string; channelNam
   };
   return (
     <>
-      <Pressable testID="dejar-canal-compartido" onPress={() => setConfirming(true)} className="mx-4 mt-3 min-h-[56px] flex-row items-center gap-3 rounded-2xl border border-outline/15 bg-surface px-4 py-3">
-        <Link2Off size={20} color={colors.error} />
-        <View className="flex-1">
-          <Text className="text-[15px] font-semibold text-error">{`Dejar de ver este canal en ${props.viewing.name}`}</Text>
-          <Text className="text-[13px] text-on-surface-variant">Es un canal compartido: termina para todo el espacio</Text>
-        </View>
-      </Pressable>
+      <View className="mx-3 mt-3">
+        <GrupoDeAjustes>
+          <FilaDeAjuste testID="dejar-canal-compartido" icono={Link2Off} tono="peligro" titulo={`Dejar de ver este canal en ${props.viewing.name}`} detalle="Es un canal compartido: termina para todo el espacio" derecha={false} onPress={() => setConfirming(true)} />
+        </GrupoDeAjustes>
+      </View>
       <Sheet visible={confirming} onClose={() => setConfirming(false)} testID="hoja-dejar-canal" className="px-4 pb-2 pt-1">
         <Text className="text-[20px] font-bold text-on-surface">{`Dejar de ver # ${props.channelName} en ${props.viewing.name}`}</Text>
         <Text className="mt-2 text-[15px] text-on-surface-variant">{`Las personas de ${props.viewing.name} salen del canal y deja de aparecer en su lista. Los mensajes siguen en el espacio que lo compartió.`}</Text>

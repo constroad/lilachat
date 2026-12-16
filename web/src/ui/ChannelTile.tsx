@@ -2,11 +2,10 @@ import { Building2, Hash, Lock } from 'lucide-react';
 import { channelToneOf } from '@lilachat/shared';
 import { AVATAR_TONE_BACKGROUND } from './Avatar';
 
-/** The list's 44 tile, or the chat header's 40 (One UI batch 2, prototype `chatHeader`: radius 14). */
-const TILE = { list: 'grid h-11 w-11 shrink-0 place-items-center rounded-[15px]', header: 'grid h-10 w-10 shrink-0 place-items-center rounded-[14px]', info: 'grid h-40 w-40 shrink-0 place-items-center rounded-[54px]' } as const;
+/** The list's 44 tile, the chat header's 40 (One UI batch 2, prototype `chatHeader`: radius 14), or the 92 of the info's head: the same glyph in all, as drawn. */
+const TILE = { list: 'grid h-11 w-11 shrink-0 place-items-center rounded-[15px]', header: 'grid h-10 w-10 shrink-0 place-items-center rounded-[14px]', info: 'grid h-[92px] w-[92px] shrink-0 place-items-center rounded-[30px]' } as const;
 type TileSize = keyof typeof TILE;
 const GLYPH_PX = 20;
-const INFO_GLYPH_PX = 72;
 
 /**
  * A channel's picture (One UI redesign, José 15/12, prototype `chatPic`): a
@@ -18,7 +17,7 @@ export function ChannelTile(props: { name: string | null | undefined; isPrivate?
   const Icon = props.isPrivate ? Lock : Hash;
   return (
     <span data-testid="tile-canal" data-tone={tone} aria-hidden className={`${TILE[props.size ?? 'list']} ${AVATAR_TONE_BACKGROUND[tone]} text-on-avatar`}>
-      <Icon size={props.size === 'info' ? INFO_GLYPH_PX : GLYPH_PX} strokeWidth={2.2} />
+      <Icon size={GLYPH_PX} strokeWidth={2.2} />
     </span>
   );
 }

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, CalendarPlus, ListPlus } from 'lucide-react';
+import { AlarmClockPlus, BarChart3, CalendarPlus, ListPlus } from 'lucide-react';
 import { tallyPoll, type AgendaPoll, type AgendaReminder } from '@lilachat/shared';
 import { api } from '../api';
-import { Overlay } from '../ui/Overlay';
+import { EmptyLine, ListSkeleton, ROW_TITLE, RowTile } from '../ui/ListCard';
+import { Overlay, PageTitle } from '../ui/Overlay';
+import { SegmentedTabs } from '../ui/SegmentedTabs';
 import { LineaDePendientes } from './LineaDePendientes';
 import { MisTareas } from './MisTareas';
 
@@ -43,24 +45,20 @@ export function AgendaOverlay({
   const crear = [
     { id: 'btn-nuevo-evento', etiqueta: 'Evento', Icono: CalendarPlus, accion: onCreateEvent },
     { id: 'btn-nueva-encuesta', etiqueta: 'Encuesta', Icono: ListPlus, accion: onCreatePoll },
-    { id: 'btn-nuevo-recordatorio', etiqueta: 'Recordatorio', Icono: Bell, accion: onCreateReminder },
+    { id: 'btn-nuevo-recordatorio', etiqueta: 'Recordatorio', Icono: AlarmClockPlus, accion: onCreateReminder },
   ];
 
   return (
-    <Overlay title="Pendientes" onClose={onClose} wide>
-      <div className="mb-3 grid grid-cols-3 gap-2">
+    <Overlay look="page" tab title="Pendientes" header={<PageTitle title={pestana === 'encuestas' ? 'Encuestas' : 'Pendientes'} line="De todos tus chats" />} onClose={onClose} wide>
+      <div className="mb-3 grid grid-cols-3 rounded-[26px] bg-surface py-1.5">
         {crear.map(({ id, etiqueta, Icono, accion }) => (
-          <button key={id} type="button" data-testid={id} onClick={accion} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-primary/10 px-2 text-[13px] font-semibold text-primary">
-            <Icono size={15} /> {etiqueta}
+          <button key={id} type="button" data-testid={id} onClick={accion} className="flex min-h-[56px] flex-col items-center justify-center gap-1.5 rounded-[20px] px-1 text-xs font-bold hover:bg-background">
+            <Icono size={22} className="text-primary" /> {etiqueta}
           </button>
         ))}
       </div>
-      <div role="tablist" className="mb-3 flex gap-4 border-b border-outline/15">
-        {(['pendientes', 'tareas', 'encuestas'] as const).map((clave) => (
-          <button key={clave} type="button" role="tab" aria-selected={pestana === clave} data-testid={`pestana-${clave}`} onClick={() => setPestana(clave)} className={`min-h-[40px] border-b-2 text-sm ${pestana === clave ? 'border-primary font-semibold text-primary' : 'border-transparent text-on-surface-variant'}`}>
-            {TAB_LABEL[clave]}
-          </button>
-        ))}
+      <div className="mb-3">
+        <SegmentedTabs segments={(['pendientes', 'tareas', 'encuestas'] as const).map((clave) => ({ key: clave, label: TAB_LABEL[clave], testId: `pestana-${clave}` }))} active={pestana} onChange={setPestana} />
       </div>
       {pestana === 'pendientes' ? <LineaDePendientes jwt={jwt} me={myUserId} onEditarRecordatorio={onEditarRecordatorio} /> : pestana === 'tareas' ? <MisTareas jwt={jwt} me={myUserId} chatNameOf={chatNameOf} onOpen={onOpenTask} /> : <EncuestasAbiertas jwt={jwt} myUserId={myUserId} />}
     </Overlay>
@@ -84,22 +82,25 @@ function EncuestasAbiertas({ jwt, myUserId }: { jwt: string; myUserId: string })
     if (resultado.ok) void cargar();
   };
 
-  if (polls === null) return <div data-testid="agenda-cargando" className="h-24 animate-pulse rounded-xl bg-background" />;
-  if (polls.length === 0) return <p className="py-6 text-center text-sm text-on-surface-variant">No hay encuestas abiertas. Crea una para decidir entre todos.</p>;
+  if (polls === null) return <ListSkeleton testId="agenda-cargando" rows={2} />;
+  if (polls.length === 0) return <EmptyLine>No hay encuestas abiertas. Crea una para decidir entre todos.</EmptyLine>;
   return (
-    <section>
+    <section className="space-y-3">
       {polls.map((poll) => {
         // `closedAt` viaja como texto en JSON y el motor lo tipa como fecha.
         const conteo = tallyPoll({ ...poll, closedAt: poll.closedAt ? new Date(poll.closedAt) : null }, myUserId);
         return (
-          <article key={poll.id} data-testid={`encuesta-${poll.id}`} className="mb-2 rounded-xl border border-outline/15 bg-surface p-4">
-            <h4 className="text-sm font-semibold">{poll.question}</h4>
-            <div className="mt-2">
+          <article key={poll.id} data-testid={`encuesta-${poll.id}`} className="rounded-[26px] bg-surface p-4">
+            <div className="flex items-center gap-3">
+              <RowTile tone="accent" Icon={BarChart3} />
+              <h4 className={`min-w-0 flex-1 ${ROW_TITLE}`}>{poll.question}</h4>
+            </div>
+            <div className="mt-3">
               {conteo.map((opcion, indice) => (
-                <button key={indice} type="button" data-testid={`votar-${poll.id}-${indice}`} aria-pressed={opcion.votedByMe} onClick={() => void votar(poll, indice)} className="relative mb-1.5 block w-full overflow-hidden rounded-lg bg-background px-3 py-2 text-left">
+                <button key={indice} type="button" data-testid={`votar-${poll.id}-${indice}`} aria-pressed={opcion.votedByMe} onClick={() => void votar(poll, indice)} className="relative mb-1.5 block min-h-[44px] w-full overflow-hidden rounded-[14px] bg-background px-3.5 py-2 text-left">
                   <span aria-hidden className={`absolute inset-y-0 left-0 ${opcion.votedByMe ? 'bg-primary/25' : 'bg-primary/10'}`} style={{ width: `${opcion.percent}%` }} />
                   <span className="relative flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-[13px]">{opcion.text}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{opcion.text}</span>
                     <span className="shrink-0 text-[12px] font-semibold text-on-surface-variant">{opcion.percent}%</span>
                   </span>
                 </button>

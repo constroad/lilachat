@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, MapPin } from 'lucide-react';
+import { AlarmClock, ChevronRight, MapPin } from 'lucide-react';
 import {
   cuandoDelEvento,
   estadoDelEvento,
@@ -14,15 +14,17 @@ import {
   type TonoDelEstado,
 } from '@lilachat/shared';
 import { api } from '../api';
+import { EmptyLine, LIST_ROW, ListCard, ListSkeleton, ROW_LINE, ROW_TITLE, RowTile, SectionLabel } from '../ui/ListCard';
+import { SETTINGS_SWITCH } from '../ui/SettingsRow';
 import { EventDetailPane } from './EventDetailPane';
 
 type Linea = { recordatorios: AgendaReminder[]; vencidos: AgendaReminder[]; apagados: AgendaReminder[] };
 
 const TONO: Record<TonoDelEstado, string> = {
-  propio: 'border-primary/30 bg-primary/10 text-primary',
-  pendiente: 'border-tertiary/30 bg-tertiary/10 text-tertiary',
-  ok: 'border-primary/40 bg-primary/15 text-primary',
-  neutro: 'border-outline/20 bg-background text-on-surface-variant',
+  propio: 'font-semibold text-primary',
+  pendiente: 'font-semibold text-warning',
+  ok: 'font-semibold text-primary',
+  neutro: '',
 };
 /** La web no tiene la agenda del teléfono: los nombres vienen del server. */
 const SIN_AGENDA: ReadonlyMap<string, string> = new Map();
@@ -67,38 +69,42 @@ export function LineaDePendientes({ jwt, me, onEditarRecordatorio }: { jwt: stri
   };
 
   if (secciones === null) {
-    return fallo ? <p role="alert" className="py-4 text-center text-sm text-error">{fallo}</p> : <div data-testid="pendientes-cargando" className="h-24 animate-pulse rounded-xl bg-background" />;
+    return fallo ? <p role="alert" className="py-4 text-center text-sm text-error">{fallo}</p> : <ListSkeleton testId="pendientes-cargando" />;
   }
   if (secciones.length === 0 && !linea?.apagados.length) {
-    return <p data-testid="pendientes-vacio" className="py-6 text-center text-sm leading-5 text-on-surface-variant">Nada pendiente. Los eventos y recordatorios de tus chats aparecen aquí, por cuándo tocan.</p>;
+    return <EmptyLine testId="pendientes-vacio">Nada pendiente. Los eventos y recordatorios de tus chats aparecen aquí, por cuándo tocan.</EmptyLine>;
   }
   return (
-    <div className={selected ? 'md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-6' : ''}>
-    <div className={selected ? 'hidden md:block' : ''}>
-      {fallo ? <p role="alert" className="mb-2 text-[12px] text-error">{fallo}</p> : null}
+    <div className={selected ? 'md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-3' : ''}>
+    <div className={`space-y-3 ${selected ? 'hidden md:block' : ''}`}>
+      {fallo ? <p role="alert" className="px-2.5 text-[13px] text-error">{fallo}</p> : null}
       {secciones.map((seccion) => (
-        <section key={seccion.clave} data-testid={`seccion-${seccion.clave}`} className="mb-3">
-          <h3 className="pb-2 text-[11px] font-bold uppercase tracking-wide text-primary">{seccion.titulo} · {seccion.items.length}</h3>
-          {seccion.items.map((item) =>
-            item.tipo === 'evento' ? (
-              <EventRow key={`e-${item.id}`} evento={item.evento} selected={item.evento.id === selectedId} onOpen={() => setSelectedId(item.evento.id)} />
-            ) : (
-              <FilaDeRecordatorio key={`r-${item.id}`} recordatorio={item.recordatorio} cuando={item.cuando} vencido={seccion.clave === 'vencidos'} onEditar={() => onEditarRecordatorio(item.recordatorio)} />
-            )
-          )}
+        <section key={seccion.clave} data-testid={`seccion-${seccion.clave}`}>
+          <SectionLabel>{seccion.titulo} · {seccion.items.length}</SectionLabel>
+          <ListCard>
+            {seccion.items.map((item) =>
+              item.tipo === 'evento' ? (
+                <EventRow key={`e-${item.id}`} evento={item.evento} selected={item.evento.id === selectedId} onOpen={() => setSelectedId(item.evento.id)} />
+              ) : (
+                <FilaDeRecordatorio key={`r-${item.id}`} recordatorio={item.recordatorio} cuando={item.cuando} vencido={seccion.clave === 'vencidos'} onEditar={() => onEditarRecordatorio(item.recordatorio)} />
+              )
+            )}
+          </ListCard>
         </section>
       ))}
       {linea?.apagados.length ? (
-        <section data-testid="seccion-apagados" className="mb-3">
-          <h3 className="pb-2 text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Apagados · {linea.apagados.length}</h3>
-          {linea.apagados.map((recordatorio) => (
-            <FilaDeRecordatorio key={recordatorio._id} recordatorio={recordatorio} cuando={new Date(recordatorio.startsAt)} onEditar={() => onEditarRecordatorio(recordatorio)} onPrender={() => void prender(recordatorio)} />
-          ))}
+        <section data-testid="seccion-apagados">
+          <SectionLabel>Apagados · {linea.apagados.length}</SectionLabel>
+          <ListCard>
+            {linea.apagados.map((recordatorio) => (
+              <FilaDeRecordatorio key={recordatorio._id} recordatorio={recordatorio} cuando={new Date(recordatorio.startsAt)} onEditar={() => onEditarRecordatorio(recordatorio)} onPrender={() => void prender(recordatorio)} />
+            ))}
+          </ListCard>
         </section>
       ) : null}
     </div>
     {selected ? (
-      <div className="md:border-l md:border-outline/15 md:pl-6">
+      <div className="self-start rounded-[26px] bg-surface p-4">
         <EventDetailPane event={selected} me={me} onAnswer={(rsvp) => void responder(selected, rsvp)} onBack={() => setSelectedId(null)} />
       </div>
     ) : null}
@@ -110,40 +116,50 @@ function EventRow({ evento, selected, onOpen }: { evento: AgendaEvent; selected:
   const inicio = new Date(evento.startsAt);
   const estado = estadoDelEvento(evento);
   return (
-    <button type="button" data-testid={`pendiente-evento-${evento.id}`} aria-pressed={selected} onClick={onOpen} className={`mb-2 block w-full rounded-xl border p-3 text-left ${selected ? 'border-primary/40 bg-primary/5' : 'border-outline/15 bg-surface hover:bg-background'}`}>
-      <div className="flex items-start gap-3">
-        <div className="grid w-12 shrink-0 place-items-center rounded-lg border border-outline/15 py-1 leading-none">
-          <span className="text-[10px] font-bold uppercase text-primary">{DIA.format(inicio).replace('.', '')}</span>
-          <span className="mt-0.5 text-lg font-bold tabular-nums">{inicio.getDate()}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{evento.title}</p>
-          <p className="text-[12px] text-on-surface-variant">{cuandoDelEvento(evento.startsAt, evento.endsAt)}</p>
-          {evento.location ? <p className="flex items-center gap-1 text-[12px] text-on-surface-variant"><MapPin size={11} /> <span className="truncate">{evento.location}</span></p> : null}
-        </div>
-        <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${TONO[estado.tono]}`}>{estado.texto}</span>
-      </div>
+    <button type="button" data-testid={`pendiente-evento-${evento.id}`} aria-pressed={selected} onClick={onOpen} className={`${LIST_ROW} ${selected ? 'bg-primary/10' : 'hover:bg-background'}`}>
+      <RowTile tone="event">
+        <span className="grid place-items-center leading-none">
+          <span className="text-[10px] font-bold">{DIA.format(inicio).replace('.', '')}</span>
+          <span className="mt-0.5 text-base font-extrabold tabular-nums">{inicio.getDate()}</span>
+        </span>
+      </RowTile>
+      <span className="min-w-0 flex-1">
+        <span className={`block truncate ${ROW_TITLE}`}>{evento.title}</span>
+        <span className={`block ${ROW_LINE}`}>{cuandoDelEvento(evento.startsAt, evento.endsAt)} · <span className={TONO[estado.tono]}>{estado.texto}</span></span>
+        {evento.location ? <span className={`flex items-center gap-1 ${ROW_LINE}`}><MapPin size={13} className="shrink-0" /> <span className="truncate">{evento.location}</span></span> : null}
+      </span>
+      <ChevronRight size={20} className="shrink-0" />
     </button>
   );
 }
 
+/** When it rings (or rang), with how often it repeats. */
+function cuandoSuena(recordatorio: AgendaReminder, cuando: Date, vencido?: boolean): string {
+  const moment = formatEventWhen(cuando);
+  if (vencido) return `Sonó ${moment.toLowerCase()}`;
+  return recordatorio.recurrence === 'once' ? moment : `${repeatLabel(recordatorio.recurrence, recordatorio.repeat, ETIQUETA_DE_REPETICION[recordatorio.recurrence])} · ${moment}`;
+}
+
 function FilaDeRecordatorio(props: { recordatorio: AgendaReminder; cuando: Date; vencido?: boolean; onEditar: () => void; onPrender?: () => void }) {
   const { recordatorio } = props;
-  const repetido = recordatorio.recurrence !== 'once';
   return (
-    <div data-testid={`pendiente-recordatorio-${recordatorio._id}`} className={`mb-2 flex items-center gap-3 rounded-xl border border-outline/15 bg-surface p-3 ${props.onPrender && !recordatorio.active ? 'opacity-70' : ''}`}>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Bell size={17} /></span>
-      <button type="button" onClick={props.onEditar} className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-sm font-semibold">{recordatorio.title}</span>
-        <span className="block text-[12px] text-on-surface-variant">{props.vencido ? `Sonó ${formatEventWhen(props.cuando).toLowerCase()}` : `${repetido ? `${repeatLabel(recordatorio.recurrence, recordatorio.repeat, ETIQUETA_DE_REPETICION[recordatorio.recurrence])} · ` : ''}${formatEventWhen(props.cuando)}`}</span>
-        <span className="block text-[11px] text-on-surface-variant">{origenDelRecordatorio({ chat: recordatorio.chat, agenda: SIN_AGENDA })}</span>
+    <div data-testid={`pendiente-recordatorio-${recordatorio._id}`} className={`flex items-center gap-2 pr-4 hover:bg-background ${props.onPrender && !recordatorio.active ? 'opacity-70' : ''}`}>
+      <button type="button" onClick={props.onEditar} className="flex min-h-[66px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left">
+        <RowTile tone="reminder" Icon={AlarmClock} />
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate ${ROW_TITLE}`}>{recordatorio.title}</span>
+          <span className={`block ${ROW_LINE}`}>
+            <span>{cuandoSuena(recordatorio, props.cuando, props.vencido)}</span> · <span>{origenDelRecordatorio({ chat: recordatorio.chat, agenda: SIN_AGENDA })}</span>
+          </span>
+        </span>
+        {props.vencido || props.onPrender ? null : <ChevronRight size={20} className="shrink-0" />}
       </button>
       {props.vencido ? (
-        <button type="button" data-testid={`posponer-${recordatorio._id}`} onClick={props.onEditar} className="min-h-[32px] rounded-full bg-primary/10 px-3 text-[12px] font-semibold text-primary">Posponer</button>
+        <button type="button" data-testid={`posponer-${recordatorio._id}`} onClick={props.onEditar} className="h-11 shrink-0 rounded-full bg-primary/10 px-4 text-[13px] font-bold text-primary">Posponer</button>
       ) : props.onPrender ? (
-        <button type="button" role="switch" aria-checked={recordatorio.active} data-testid={`prender-${recordatorio._id}`} onClick={props.onPrender} className={`relative h-6 w-11 rounded-full transition-colors ${recordatorio.active ? 'bg-primary' : 'bg-outline/40'}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow transition-all ${recordatorio.active ? 'left-[22px]' : 'left-0.5'}`} />
-        </button>
+        <label className="grid h-11 shrink-0 cursor-pointer place-items-center">
+          <input type="checkbox" role="switch" aria-label={`Prender «${recordatorio.title}»`} data-testid={`prender-${recordatorio._id}`} checked={recordatorio.active} onChange={props.onPrender} className={SETTINGS_SWITCH} />
+        </label>
       ) : null}
     </div>
   );

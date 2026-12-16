@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { Sheet } from '../ui/Sheet';
+import { CARD_CLASS, SECTION_LABEL_CLASS } from '../ui/oneUi';
+import { Sheet, sheetWidthIn } from '../ui/Sheet';
 import { Image } from 'expo-image';
 import * as MediaLibrary from 'expo-media-library/legacy';
 import { ArrowLeft, BarChart3, Bell, CalendarDays, ClipboardCheck, FileText, Image as ImageIcon, LayoutGrid, type LucideIcon, MapPin, Send, UserRound } from 'lucide-react-native';
-import { useMargenes } from '../ui/useMargenes';
 import { useColores } from '../ui/tema';
 import { reportarError } from '../ui/reportarError';
 import { appendGalleryPage, mediaAccessFrom, toggleSelection, toPickedPhoto, type GalleryItem, type MediaAccess } from './attachSelection';
@@ -19,14 +19,13 @@ const COLUMNS = 4;
 const GAP = 3;
 /** Room under the grid so the «Enviar» button never covers the last row. */
 const SEND_BUTTON_ROOM = 88;
-/** The recent strip under the options (design `m-01-clip-ordenado`). */
+/** The recent strip over the options. */
 const STRIP_SIDE = 72;
 const STRIP_COUNT = 12;
-const SHEET_PADDING = 20;
+/** Inside its card. */
+const STRIP_PADDING = 12;
 /** The sheet never covers more than this of the screen. */
 const SHEET_MAX_FRACTION = 0.85;
-/** A 4-column grid (design `m-01`): «Organizar» has four with the checklist (21/10). */
-const OPTION_COLUMNS = 4;
 type Access = 'unknown' | MediaAccess;
 type Asset = GalleryItem & { id: string; duration: number };
 
@@ -53,15 +52,15 @@ async function loadRecentMedia(): Promise<{ access: Access } & MediaPage> {
   }
 }
 
-type Option = { key: string; label: string; Icon: LucideIcon; action: () => void; testID: string };
+/** `tile`: the solid color of its square (prototype `adjuntar`); literal, so NativeWind sees it. */
+type Option = { label: string; Icon: LucideIcon; tile: string; action: () => void; testID: string };
 
 /**
- * The clip of the conversation (design `m-01-clip-ordenado`; José, 21/10: «que
- * no se vea todo amontonado»). Two sections of up to three options with a
- * one-word label each: Compartir (Galería, Documento) and Organizar (Evento,
- * Encuesta, Recordatorio); no title and no «Divertido» (José, 21/10: nudge and
- * winks live in the emoji panel, so the gallery has room). Below, the latest
- * photos and videos in ONE row; «Ver todas» opens the whole grid. Tap to pick
+ * The clip of the conversation (José 16/12, prototype `adjuntar`): one card
+ * with four options per row, each a solid square and a one-word label; no
+ * «Divertido» (José, 21/10: nudge and winks live in the emoji panel). Over it,
+ * what the prototype does not draw and the app keeps: the latest photos and
+ * videos in ONE row; «Ver todas» opens the whole grid. Tap to pick
  * (in order), «Enviar» opens the usual preview with captions and HD. No
  * «Cámara» here: it has its own button in the bar (José, 20/10).
  */
@@ -84,8 +83,7 @@ export function AttachSheet(props: {
   onCreateReminder?: () => void;
 }) {
   const colors = useColores();
-  const margins = useMargenes();
-  const width = useAvailableWidth();
+  const width = sheetWidthIn(useAvailableWidth());
   const { height } = useWindowDimensions();
   const [access, setAccess] = useState<Access>('unknown');
   const [assets, setAssets] = useState<readonly Asset[]>([]);
@@ -139,41 +137,30 @@ export function AttachSheet(props: {
   };
   const sendSelected = () => run(() => props.onPickMedia(selected.flatMap((id) => assets.filter((asset) => asset.id === id).map(toPickedPhoto))));
 
-  const sections: { title: string; options: Option[] }[] = [
-    {
-      title: 'Compartir',
-      options: [
-        { key: 'gallery', label: 'Galería', Icon: ImageIcon, action: props.onPickGallery, testID: 'attach-galeria' },
-        { key: 'file', label: 'Documento', Icon: FileText, action: props.onPickFile, testID: 'attach-archivo' },
-        ...(props.onShareContact ? [{ key: 'contact', label: 'Contacto', Icon: UserRound, action: props.onShareContact, testID: 'attach-contacto' }] : []),
-        ...(props.onShareLocation ? [{ key: 'location', label: 'Ubicación', Icon: MapPin, action: props.onShareLocation, testID: 'attach-ubicacion' }] : []),
-      ],
-    },
-    {
-      title: 'Organizar',
-      options: [
-        ...(props.onCreateEvent ? [{ key: 'event', label: 'Evento', Icon: CalendarDays, action: props.onCreateEvent, testID: 'attach-evento' }] : []),
-        ...(props.onCreatePoll ? [{ key: 'poll', label: 'Encuesta', Icon: BarChart3, action: props.onCreatePoll, testID: 'attach-encuesta' }] : []),
-        ...(props.onCreateChecklist ? [{ key: 'checklist', label: 'Checklist', Icon: ClipboardCheck, action: props.onCreateChecklist, testID: 'attach-checklist' }] : []),
-        ...(props.onCreateReminder ? [{ key: 'reminder', label: 'Recordatorio', Icon: Bell, action: props.onCreateReminder, testID: 'attach-recordatorio' }] : []),
-      ],
-    },
-  ].filter((section) => section.options.length > 0);
-  const optionWidth = (width - SHEET_PADDING * 2) / OPTION_COLUMNS;
+  const options: Option[] = [
+    { label: 'Galería', Icon: ImageIcon, tile: 'bg-badge', action: props.onPickGallery, testID: 'attach-galeria' },
+    { label: 'Documento', Icon: FileText, tile: 'bg-avatar-5', action: props.onPickFile, testID: 'attach-archivo' },
+    ...(props.onShareContact ? [{ label: 'Contacto', Icon: UserRound, tile: 'bg-avatar-6', action: props.onShareContact, testID: 'attach-contacto' }] : []),
+    ...(props.onShareLocation ? [{ label: 'Ubicación', Icon: MapPin, tile: 'bg-avatar-2', action: props.onShareLocation, testID: 'attach-ubicacion' }] : []),
+    ...(props.onCreateEvent ? [{ label: 'Evento', Icon: CalendarDays, tile: 'bg-avatar-5', action: props.onCreateEvent, testID: 'attach-evento' }] : []),
+    ...(props.onCreatePoll ? [{ label: 'Encuesta', Icon: BarChart3, tile: 'bg-avatar-4', action: props.onCreatePoll, testID: 'attach-encuesta' }] : []),
+    ...(props.onCreateChecklist ? [{ label: 'Checklist', Icon: ClipboardCheck, tile: 'bg-badge', action: props.onCreateChecklist, testID: 'attach-checklist' }] : []),
+    ...(props.onCreateReminder ? [{ label: 'Recordatorio', Icon: Bell, tile: 'bg-avatar-1', action: props.onCreateReminder, testID: 'attach-recordatorio' }] : []),
+  ];
   const pickToggle = (id: string) => setSelected((before) => toggleSelection(before, id));
 
   const limitedBanner =
     access === 'limited' ? (
-      <View testID="attach-acceso-limitado" className="mx-5 mb-2 flex-row items-center gap-3 rounded-xl border border-outline/15 px-3 py-2.5">
+      <View testID="attach-acceso-limitado" className="mx-3 mb-2 flex-row items-center gap-3 rounded-[26px] bg-surface py-2 pl-4 pr-2">
         <Text className="min-w-0 flex-1 text-[13px] text-on-surface">Solo ves las fotos que elegiste al dar el permiso.</Text>
-        <Pressable testID="attach-ver-todas" onPress={() => void askAccess()} className="h-10 items-center justify-center rounded-full bg-primary px-4">
+        <Pressable testID="attach-ver-todas" onPress={() => void askAccess()} className="h-11 items-center justify-center rounded-full bg-primary px-4">
           <Text className="text-[13px] font-semibold text-on-primary">Ver todas</Text>
         </Pressable>
       </View>
     ) : null;
   const permissionPrompt =
     access === 'ask' || access === 'denied' ? (
-      <View className="mx-5 mb-2 items-center rounded-xl border border-outline/15 px-4 py-5">
+      <View className="mx-3 items-center rounded-[26px] bg-surface px-4 py-5">
         <Text className="text-center text-[14px] text-on-surface">{access === 'ask' ? 'Mira aquí tus fotos y videos para enviarlos rápido.' : 'Activa el permiso de Fotos y videos en los ajustes del teléfono para verlos aquí.'}</Text>
         <Pressable testID="attach-permiso" onPress={() => void (access === 'ask' ? askAccess() : Linking.openSettings())} className="mt-3 h-11 items-center justify-center rounded-full bg-primary px-5">
           <Text className="font-semibold text-on-primary">{access === 'ask' ? 'Permitir acceso' : 'Abrir ajustes'}</Text>
@@ -185,14 +172,14 @@ export function AttachSheet(props: {
 
   return (
     // Plan 1, F1: in the app's window; dragged down by its handle (the gallery inside scrolls).
-    <Sheet fullWindow visible={props.visible} onClose={props.onClose} testID="attach-sheet" dragArea="handle" maxHeight={height * SHEET_MAX_FRACTION} bottomRoom={0}>
+    <Sheet fullWindow visible={props.visible} onClose={props.onClose} testID="attach-sheet" tone="background" dragArea="handle" maxHeight={height * SHEET_MAX_FRACTION} bottomRoom={0}>
       {allPhotos ? (
         <>
           <View className="flex-row items-center gap-1 px-2 pb-2">
             <Pressable testID="attach-volver" accessibilityLabel="Volver" onPress={() => setAllPhotos(false)} className="h-11 w-11 items-center justify-center rounded-full">
               <ArrowLeft size={22} color={colors['on-surface']} />
             </Pressable>
-            <Text className="text-[16px] font-bold text-on-surface">Fotos y videos</Text>
+            <Text className="text-[18px] font-extrabold text-on-surface">Fotos y videos</Text>
           </View>
           {limitedBanner}
           <FlatList
@@ -214,47 +201,33 @@ export function AttachSheet(props: {
         // José 14/11: no `margins.pie` here; `Sheet` already leaves it, and twice was the empty band at the bottom.
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: selected.length ? SEND_BUTTON_ROOM : 8 }}>
           {/* José 13/11: first, so a phone's buttons never cover it (it sat at the bottom, under Samsung's three buttons). */}
-          <View className="pt-1" style={{ marginHorizontal: SHEET_PADDING }}>
-            <Kicker>Fotos recientes</Kicker>
-          </View>
-          <View className="pb-3 pt-3">
+          <Text className={`${SECTION_LABEL_CLASS} px-5 pb-2`}>Fotos recientes</Text>
+          <View className="pb-3">
             {limitedBanner}
             {permissionPrompt}
             {canSeePhotos ? (
-              assets.length === 0 ? (
-                <Text className="px-5 py-4 text-center text-[13px] text-on-surface-variant">{emptyText}</Text>
-              ) : (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="attach-tira-reciente" contentContainerStyle={{ gap: 8, paddingHorizontal: SHEET_PADDING }}>
-                  {assets.slice(0, STRIP_COUNT).map((asset) => (
-                    <MediaTile key={asset.id} asset={asset} side={STRIP_SIDE} rounded order={selected.indexOf(asset.id)} onPress={() => pickToggle(asset.id)} />
-                  ))}
-                  <Pressable testID="attach-ver-galeria" onPress={() => setAllPhotos(true)} className="items-center justify-center gap-1 rounded-xl border border-dashed border-primary/50" style={{ width: STRIP_SIDE, height: STRIP_SIDE }}>
-                    <LayoutGrid size={20} color={colors.primary} />
-                    <Text className="text-[11px] font-bold text-primary">Ver todas</Text>
-                  </Pressable>
-                </ScrollView>
-              )
+              <View className={`mx-3 ${CARD_CLASS}`}>
+                {assets.length === 0 ? (
+                  <Text className="px-5 py-4 text-center text-[13px] text-on-surface-variant">{emptyText}</Text>
+                ) : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="attach-tira-reciente" contentContainerStyle={{ gap: 8, padding: STRIP_PADDING }}>
+                    {assets.slice(0, STRIP_COUNT).map((asset) => (
+                      <MediaTile key={asset.id} asset={asset} side={STRIP_SIDE} rounded order={selected.indexOf(asset.id)} onPress={() => pickToggle(asset.id)} />
+                    ))}
+                    <Pressable testID="attach-ver-galeria" onPress={() => setAllPhotos(true)} className="items-center justify-center gap-1 rounded-2xl bg-primary/10" style={{ width: STRIP_SIDE, height: STRIP_SIDE }}>
+                      <LayoutGrid size={20} color={colors.primary} />
+                      <Text className="text-[11px] font-bold text-primary">Ver todas</Text>
+                    </Pressable>
+                  </ScrollView>
+                )}
+              </View>
             ) : null}
           </View>
-          {sections.map((section) => (
-            <View key={section.title} className="mx-5 border-t border-outline/15 py-3">
-              <Kicker>{section.title}</Kicker>
-              <View className="mt-3 flex-row" style={{ marginHorizontal: -SHEET_PADDING / 2 }}>
-                {section.options.map(({ key, label, Icon, action, testID }) => (
-                  <Pressable key={key} testID={testID} onPress={() => run(action)} android_ripple={{ color: colors.outline, borderless: true, radius: 36 }} className="items-center" style={{ width: optionWidth }}>
-                    <View className="h-14 w-14 items-center justify-center rounded-full border border-outline/15 bg-primary/10">
-                      <Icon size={22} color={colors.primary} />
-                    </View>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} className="mt-1.5 text-[13px] font-medium text-on-surface">{label}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          ))}
+          <OptionGrid options={options} onPick={run} />
         </ScrollView>
       )}
       {selected.length ? (
-        <Pressable testID="attach-enviar" onPress={sendSelected} className="absolute bottom-0 right-4 h-14 flex-row items-center gap-2 rounded-full bg-primary px-5" style={{ marginBottom: margins.pie + 12 }}>
+        <Pressable testID="attach-enviar" onPress={sendSelected} className="absolute bottom-3 right-4 h-14 flex-row items-center gap-2 rounded-full bg-primary px-5">
           <Send size={20} color={colors['on-primary']} />
           <Text className="text-[15px] font-semibold text-on-primary">Agregar {selected.length}</Text>
         </Pressable>
@@ -263,15 +236,28 @@ export function AttachSheet(props: {
   );
 }
 
-function Kicker({ children }: { children: ReactNode }) {
-  return <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-primary">{children}</Text>;
+/** Four per row, whatever the sheet's width (prototype `.grid4`). */
+function OptionGrid(props: { options: readonly Option[]; onPick: (action: () => void) => void }) {
+  const colors = useColores();
+  return (
+    <View className="mx-3 flex-row flex-wrap gap-y-3.5 rounded-[26px] bg-surface px-1.5 py-4">
+      {props.options.map(({ label, Icon, tile, action, testID }) => (
+        <Pressable key={testID} testID={testID} onPress={() => props.onPick(action)} android_ripple={{ color: colors.outline, borderless: true, radius: 40 }} className="w-1/4 items-center gap-1.5 px-0.5">
+          <View className={`h-[52px] w-[52px] items-center justify-center rounded-[18px] ${tile}`}>
+            <Icon size={23} color={tile === 'bg-badge' ? colors['on-badge'] : colors['on-avatar']} />
+          </View>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} className="text-[12px] font-bold text-on-surface">{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
 }
 
 /** A photo or video to pick: its order number when picked, the duration of a video. */
 function MediaTile(props: { asset: Asset; side: number; order: number; rounded?: boolean; onPress: () => void }) {
   const { asset, side, order } = props;
   return (
-    <Pressable testID={`attach-media-${asset.id}`} onPress={props.onPress} style={{ width: side, height: side }} className={props.rounded ? 'overflow-hidden rounded-xl' : ''}>
+    <Pressable testID={`attach-media-${asset.id}`} onPress={props.onPress} style={{ width: side, height: side }} className={props.rounded ? 'overflow-hidden rounded-2xl' : ''}>
       <Image source={{ uri: asset.uri }} style={{ width: side, height: side, opacity: order >= 0 ? 0.75 : 1 }} contentFit="cover" recyclingKey={asset.id} />
       {asset.mediaType === 'video' ? <Text className="absolute bottom-1 left-1.5 text-[11px] font-semibold text-white" style={{ textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>▶ {formatDuration(asset.duration)}</Text> : null}
       <View className={`absolute right-1.5 top-1.5 h-6 w-6 items-center justify-center rounded-full border-2 border-white ${order >= 0 ? 'bg-primary' : 'bg-black/20'}`}>

@@ -32,7 +32,7 @@ const say = (text: string) => ToastAndroid.show(text, ToastAndroid.SHORT);
  */
 export function MoveLinkSheet({ item, ...actions }: Props) {
   return (
-    <Sheet visible={item !== null} onClose={actions.onClose} dragArea="handle" keyboard="avoid" maxHeight="86%" tone="sheet" floating testID="hoja-mover-enlace">
+    <Sheet visible={item !== null} onClose={actions.onClose} dragArea="handle" keyboard="avoid" maxHeight="86%" tone="background" testID="hoja-mover-enlace">
       {item ? <MoveLink key={item.seq} item={item} {...actions} /> : null}
     </Sheet>
   );

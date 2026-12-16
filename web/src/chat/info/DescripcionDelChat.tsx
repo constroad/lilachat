@@ -27,9 +27,9 @@ export function DescripcionDelChat(props: { descripcion?: string; editable: bool
   };
 
   return (
-    <section data-testid="tarjeta-descripcion" className="mt-2 bg-surface px-4 py-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-on-surface-variant">Descripción</h3>
+    <section data-testid="tarjeta-descripcion" className="rounded-[26px] bg-surface px-4 py-2">
+      <div className="flex min-h-[44px] items-center justify-between">
+        <h3 className="text-[13px] font-bold text-on-surface-variant">Descripción</h3>
         {props.editable && !editando ? (
           <button
             type="button"
@@ -39,9 +39,9 @@ export function DescripcionDelChat(props: { descripcion?: string; editable: bool
               setTexto(props.descripcion ?? '');
               setEditando(true);
             }}
-            className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background"
+            className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-on-surface-variant hover:bg-background"
           >
-            <Pencil size={15} />
+            <Pencil size={18} />
           </button>
         ) : null}
       </div>
@@ -54,23 +54,23 @@ export function DescripcionDelChat(props: { descripcion?: string; editable: bool
             rows={7}
             onChange={(evento) => setTexto(evento.target.value)}
             placeholder="De qué trata el grupo, reglas, horarios, enlaces…"
-            className="w-full resize-y rounded-xl border border-outline/25 bg-background px-3 py-2 text-sm leading-6 outline-none focus:border-primary"
+            className="w-full resize-y rounded-[18px] border border-transparent bg-background px-3.5 py-2.5 text-sm leading-6 outline-none focus:border-primary"
           />
           <div className="mt-1 flex items-center gap-2">
             <span className={`flex-1 text-[11px] ${[...texto].length > MAX_DESCRIPCION_DE_GRUPO ? 'text-error' : 'text-on-surface-variant'}`}>
               {[...texto].length}/{MAX_DESCRIPCION_DE_GRUPO}
             </span>
-            <button type="button" data-testid="btn-cancelar-descripcion" onClick={() => setEditando(false)} className="min-h-[36px] rounded-lg px-3 text-sm hover:bg-background">
+            <button type="button" data-testid="btn-cancelar-descripcion" onClick={() => setEditando(false)} className="min-h-[44px] rounded-full px-4 text-sm font-semibold hover:bg-background">
               Cancelar
             </button>
-            <button type="button" data-testid="btn-guardar-descripcion" onClick={() => void guardar()} className="min-h-[36px] rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary">
+            <button type="button" data-testid="btn-guardar-descripcion" onClick={() => void guardar()} className="min-h-[44px] rounded-full bg-badge px-5 text-sm font-bold text-on-badge">
               Guardar
             </button>
           </div>
         </div>
       ) : props.descripcion ? (
         <>
-          <p ref={parrafo} data-testid="texto-descripcion" className="mt-1 whitespace-pre-wrap text-sm leading-6" style={abierta ? undefined : { display: '-webkit-box', WebkitLineClamp: LINEAS_CERRADA, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+          <p ref={parrafo} data-testid="texto-descripcion" className="pb-1.5 whitespace-pre-wrap text-sm leading-6" style={abierta ? undefined : { display: '-webkit-box', WebkitLineClamp: LINEAS_CERRADA, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
             {partirEnEnlaces(props.descripcion).map((parte, indice) =>
               parte.tipo === 'texto' ? (
                 parte.texto
@@ -82,13 +82,13 @@ export function DescripcionDelChat(props: { descripcion?: string; editable: bool
             )}
           </p>
           {larga || abierta ? (
-            <button type="button" data-testid="btn-leer-mas" onClick={() => setAbierta((antes) => !antes)} className="mt-1 min-h-[32px] text-sm font-semibold text-primary">
+            <button type="button" data-testid="btn-leer-mas" onClick={() => setAbierta((antes) => !antes)} className="min-h-[44px] text-sm font-bold text-primary">
               {abierta ? 'Leer menos' : 'Leer más'}
             </button>
           ) : null}
         </>
       ) : (
-        <button type="button" data-testid="btn-agregar-descripcion" onClick={() => setEditando(true)} className="mt-1 min-h-[36px] text-sm text-primary">
+        <button type="button" data-testid="btn-agregar-descripcion" onClick={() => setEditando(true)} className="min-h-[44px] text-sm font-bold text-primary">
           Agregar descripción
         </button>
       )}

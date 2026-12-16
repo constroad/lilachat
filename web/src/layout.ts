@@ -26,16 +26,16 @@ export const CONVERSATION_MIN_WIDTH = 420;
 
 export function clampListWidth(width: number, windowWidth: number): number {
   if (!Number.isFinite(width)) return LIST_DEFAULT_WIDTH;
-  const max = Math.max(LIST_MIN_WIDTH, Math.min(LIST_MAX_WIDTH, Math.min(windowWidth, DESK_MAX_WIDTH) - DESK_RAIL_WIDTH - CONVERSATION_MIN_WIDTH));
+  const max = Math.max(LIST_MIN_WIDTH, Math.min(LIST_MAX_WIDTH, windowWidth - DESK_RAIL_WIDTH - CONVERSATION_MIN_WIDTH));
   return Math.round(Math.min(max, Math.max(LIST_MIN_WIDTH, width)));
 }
 
 /**
  * The desk (One UI batch 3, prototype `out_o9/v5` › Escritorio): rail, list and
- * chat across the window up to a maximum width, then centered; the list is 370
- * wide by default, as the prototype.
+ * chat across the whole window, however wide (José 16/12: zoomed out to 60 %, a
+ * maximum left the app centered with empty sides); the list is 370 wide by
+ * default, as the prototype.
  */
-export const DESK_MAX_WIDTH = 1600;
 export const DESK_RAIL_WIDTH = 72;
 
 /** What the breadcrumb over the chat needs to know of it. */

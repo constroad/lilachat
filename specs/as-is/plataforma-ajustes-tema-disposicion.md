@@ -87,18 +87,29 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
     tablet parada y apaisada (`wm size 1600x2560`, densidad 320, sobre el mismo AVD con sesión).
   - Márgenes del sistema: `ui/margenes.ts`, `ui/useMargenes.ts`.
 - **Navegación:** `ui/TabsShell.tsx`, `ui/BottomNav.tsx`, `ui/bottomTabs.ts`.
-  Personal: Chats · Pendientes · Encuestas. En un espacio: Chats · Directorio · Menciones.
+  Personal: Chats · Llamadas · Pendientes · Encuestas. En un espacio: Chats · Llamadas ·
+  Directorio; «Menciones» es pestaña solo en un espacio de prospectos, cuya lista no tiene la
+  tarjeta de Hilos y Menciones (`barPlaceOf`, `tabsFor`; José 16/12, prototipo `v5`).
   Desde el 15/12 (rediseño One UI, lote 1, prototipo `out_o9/v5`): **Ajustes salió de la
   barra** y lo abre solo el avatar de arriba a la derecha (`OwnAvatarButton` en
   `ui/ChatsHeader.tsx`); la pestaña `ajustes` sigue existiendo y sobrevive al cambiar de
   espacio. La barra es una cápsula flotante de 62 dp sobre el fondo, con la pestaña
   activa en una píldora `bg-primary/10`; vive en su propia franja (no tapa las
   pantallas). El lápiz de la lista personal es el botón redondo de 62 dp junto a la barra
-  (`NewChatRoundButton`; se esconde al seleccionar o en Deudas). No hay Llamadas: el APK
-  no tiene pantalla de historial. Girado o en tablet, el riel lleva las mismas pestañas
-  y al pie el lápiz (48 dp) y el avatar.
+  (`NewChatRoundButton`; se esconde al seleccionar o en Deudas). Girado o en tablet,
+  el riel va sobre el fondo de la lista y lleva las mismas pestañas y al pie el lápiz (48 dp) y el avatar; con menos de
+  480 dp de alto va sin logo, con las pestañas juntas y con scroll. La cabecera de la pestaña
+  admite un subtítulo (`AppHeader.subtitle`: «Recientes», «48 personas en CONSTROAD»).
 - **Capas en la misma ventana** (plan de fluidez F1): `ui/overlay/*`, `ui/Sheet.tsx`
-  con arrastre para cerrar. `ui/Modal.tsx` usa el host más cercano.
+  con arrastre para cerrar. `ui/Modal.tsx` usa el host más cercano. Desde el 16/12 toda
+  `Sheet` flota como la del prototipo: 10 dp a los lados y abajo (o el alto de los botones de
+  Android), radio 30 en las cuatro esquinas y, con `tone="background"`, el gris `sheet`. Le
+  dice a su contenido cuánto mide (`KnownWidth`). Una hoja de opciones se arma con
+  `ui/SheetMenu.tsx` (título de 18 dp y fila con ícono) dentro de `CardRows`.
+- **Listas en tarjetas** (16/12): `ui/CardRows.tsx` para pocas filas; en una lista
+  virtualizada, `ui/cardList.ts` + `ui/CardSlice.tsx` dibujan la tarjeta fila por fila.
+  `ui/SectionLabel.tsx` es el rótulo gris y `ui/IconTile.tsx` el cuadro de color de cada tipo
+  (recordatorio, checklist, evento, llamada).
 - **Almacenamiento** (`settings/storage/StorageScreen.tsx`, `StorageFilesScreen.tsx`,
   `localBuckets.ts`, `useLocalStorage.ts`): lo que ocupa en el teléfono, «Liberar» por
   grupo, archivos de más de 5 MB y los chats más pesados. Lee también
@@ -120,8 +131,8 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   - No tiene dispositivos vinculados, copia de seguridad, respuesta automática ni editar el
     nombre y la foto: son del APK.
 - **Tema** (`web/src/ui/tema.ts`, `ThemeToggle.tsx`, `public/tema-inicial.js` para no
-  parpadear al cargar). Modo claro «opción A» desde el 12/11: riel en tinta violeta
-  y cabecera del chat sólida. Las listas van sobre el fondo del prototipo One UI (`#f3f3f5` y
+  parpadear al cargar). El riel violeta de la «opción A» terminó el 16/12 (José: «que
+  el riel quede claro como el prototipo»). Las listas van sobre el fondo del prototipo One UI (`#f3f3f5` y
   `#000000`) con tarjetas `surface` en los dos modos; su lila terminó el 16/12 (José: «el fondo
   debe respetar el prototipo»).
 - **Disposición** (`web/src/layout.ts`):
@@ -130,8 +141,10 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
     prototipo); la conversación nunca baja de 420 px. La lista se pliega con el botón de
     arriba a la derecha de la lista (`CollapseButton`).
   - **Escritorio One UI (lote 3, 15/12, prototipo `out_o9/v5` › Escritorio):** riel de 72 px,
-    lista y chat a lo ancho hasta **1600 px**; más ancho, el conjunto se centra
-    (`DESK_MAX_WIDTH`). La lista usa la misma cabecera que el teléfono (selector del espacio
+    lista y chat a lo ancho hasta llenar la ventana, sin tope (José 16/12: el de 1600 px
+    dejaba la app al medio al bajar el zoom a 60 %).
+    La lista usa la misma cabecera que el teléfono, sin logo: el único ícono es el del riel
+    (José 16/12, también en un espacio) (selector del espacio
     arriba a la izquierda con el contador de otros espacios, «Chats» grande y «N sin leer»,
     filas en tarjeta), sin el relleno de la barra flotante ni el avatar (`desk` en `ChatList`
     y `SpaceChatList`). Un solo buscador: el de la lista. Sobre el chat, las **migas**
@@ -140,19 +153,27 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
     personal empieza en «Obrix»).
 - **Riel** (`web/src/rail/AppRail.tsx`, lote 3): el logo arriba (vuelve al inicio), las mismas
   pestañas que la barra flotante del teléfono (personal: Chats · Llamadas · Pendientes ·
-  Encuestas; en un espacio: Chats · Llamadas · Directorio · Menciones, con su contador) y
+  Encuestas; en un espacio: Chats · Llamadas · Directorio; en uno de prospectos, también Menciones) y
   el avatar al pie, que abre Ajustes. **Sin espacios en el riel**: el espacio se elige con el
-  selector de arriba a la izquierda de la lista. Conserva sus colores (`bg-rail`, tinta violeta
-  en claro). Medios y Mensajes destacados pasaron a Ajustes (como en el APK) y Destacados
+  selector de arriba a la izquierda de la lista. Va sobre el fondo de la
+  lista con una línea fina, los íconos en gris y la pestaña activa en una píldora del acento, en
+  claro y en oscuro (16/12, como el prototipo; sin tokens propios). Medios y Mensajes destacados pasaron a Ajustes (como en el APK) y Destacados
   sigue en el ⋮ de la lista; los enlaces del espacio (invitar, miembros, ajustes del espacio)
   también están en Ajustes en el escritorio, que ocupa el lugar de la lista (16/12).
+- **Páginas** (16/12, prototipo `callsList` y `directorio`; `ui/Overlay.tsx` con `look="page"` y
+  `ui/pageHost.tsx`): Llamadas, Directorio, Pendientes y Menciones ocupan la columna de la
+  lista en la computadora, con la conversación al lado, y toda la ventana en el teléfono. Las
+  que son pestaña (`tab`) conservan la barra de abajo y no llevan ✕; Menciones e Hilos se
+  cierran con la flecha. Sin columna (escritorio de Dali) salen como diálogo. `Overlay` tiene
+  además `plain` (formularios) y `sheet` (hoja flotante de radio 30). Las piezas comunes son
+  `ui/ListCard.tsx`, `ui/SegmentedTabs.tsx` y `ui/menuStyle.ts`.
 - **Teléfono** (`rail/MobileNav.tsx`, `mobileTabs.ts`, `rail/ListColumn.tsx`): bajo 900 px
   no hay riel. Desde el 15/12 (rediseño One UI, lote 1, prototipo `out_o9/v5`) la barra
   flota sobre la lista: cápsula traslúcida con desenfoque (14 px a los lados, 18 px +
   zona segura abajo, 62 px de alto), la pestaña activa en una píldora teñida del acento.
   Pestañas: personal Chats · Llamadas · Pendientes · Encuestas; en un espacio Chats ·
-  Llamadas · Directorio · Menciones (cuatro como máximo). Llamadas abre el historial del
-  riel (`CallsHistory`). **Ajustes salió de la barra**: lo abre el avatar de arriba a la
+  Llamadas · Directorio, y Menciones solo en el de prospectos (cuatro como máximo).
+  Llamadas abre el historial (`CallsHistory`). **Ajustes salió de la barra**: lo abre el avatar de arriba a la
   derecha de la lista, y en el teléfono ocupa toda la ventana, con la barra encima (16/12). El lápiz de la lista personal es el botón redondo de 62 px junto a la barra
   (en un espacio no hay). Las listas se rellenan abajo para que la barra no tape la
   última fila; la columna de Dali reserva ese alto (`reserveBar`). El aviso del pie
@@ -236,7 +257,7 @@ fondo, «como un market».
 | Ajustes | Pantalla completa por grupos | Panel flotante, más corto |
 | Ajustes que solo tiene el APK | Perfil, vinculados, conexión permanente, respaldo, respuesta automática, diagnóstico, buscar actualizaciones | — |
 | Ajustes que solo tiene la web | — | Instalar, activar avisos del navegador |
-| Ancho | Riel de arriba abajo, lista y chat al lado: tablet y teléfono girado (lote 3) | Riel desde 900 px, sin espacios, hasta 1600 px; barra flotante en el teléfono (15/12) |
+| Ancho | Riel de arriba abajo, lista y chat al lado: tablet y teléfono girado (lote 3) | Riel desde 900 px, sin espacios, a todo el ancho; barra flotante en el teléfono (15/12) |
 | Dos paneles | Tablet con ancho | Desde 900 px |
 | Modo claro «opción A» | **No verificado** en el APK (el commit es solo web) | Sí |
 | Almacenamiento | Teléfono + reporte del server | Solo la cuota del navegador |

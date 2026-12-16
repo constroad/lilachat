@@ -226,6 +226,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
 
 ### Accesos y archivados
 
+- Los accesos por miembro son una tarjeta más de la información del canal, en «Miembros» (web `ClientAccessWeb.tsx`, 16/12).
 - Accesos por miembro (`ClientAccess`): `services` y lectura de marcas viejas. Las apps
   instaladas no salen en Accesos ni como responsables.
 - Archivados: regla por antigüedad del último pedido, buscador por nombre o RUC (f-02, f-03).

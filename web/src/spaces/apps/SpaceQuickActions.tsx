@@ -3,6 +3,7 @@ import { Zap } from 'lucide-react';
 import { formKeyOf, quickActionRows, type CommandGroup, type ShortcutRow } from '@lilachat/shared';
 import { loadPerfil } from '../../api';
 import { currentSocket } from '../../useSocket';
+import { ListSkeleton } from '../../ui/ListCard';
 import { Overlay } from '../../ui/Overlay';
 import { AppActionList } from '../../chat/commands/AppActionList';
 import { AppFormDialog } from '../../chat/commands/AppFormDialog';
@@ -69,17 +70,17 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
   const run = (row: ShortcutRow) => void (runVisitShortcut(row, { jwt, spaceId }, answers.track) ?? answers.runAction(row));
   return (
     <>
-      <button type="button" data-testid="btn-acciones-espacio" aria-label="Acciones rápidas" title="Acciones rápidas" onClick={show} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+      <button type="button" data-testid="btn-acciones-espacio" aria-label="Acciones rápidas" title="Acciones rápidas" onClick={show} className="relative grid h-9 w-9 place-items-center rounded-full text-on-surface-variant before:absolute before:-inset-x-0.5 before:-inset-y-1 before:content-[''] hover:bg-surface">
         <Zap size={18} />
       </button>
       {open ? (
-        <Overlay title="Acciones rápidas" onClose={() => setOpen(false)} footer={<p className="text-center text-[12px] text-on-surface-variant">También con <kbd className="rounded border border-outline/25 px-1">/</kbd> en cualquier canal</p>}>
+        <Overlay look="sheet" title="Acciones rápidas" heading={`Acciones rápidas · ${props.spaceName}`} onClose={() => setOpen(false)} footer={<p className="text-center text-xs text-on-surface-variant">También con / en cualquier canal</p>}>
           <div data-testid="hoja-acciones-espacio" className="space-y-3">
-            <p className="text-[13px] text-on-surface-variant">Sin entrar a un canal. Lo que registres llega al canal que eligió el admin.</p>
+            <p className="px-2 text-[13px] text-on-surface-variant">Sin entrar a un canal. Lo que registres llega al canal que eligió el admin.</p>
             <EphemeralAnswers answers={answers.answers} onDismiss={answers.dismiss} onOpenForm={answers.showForm} chatId="" jwt={jwt} />
-            {groups === null && !failed ? <div data-testid="acciones-cargando" className="space-y-2">{[0, 1, 2].map((index) => <div key={index} className="h-14 animate-pulse rounded-xl bg-background" />)}</div> : null}
-            {failed ? <button type="button" onClick={() => void load()} className="w-full rounded-xl bg-error/10 px-4 py-3 text-left text-[13px] text-error">No se pudieron leer las acciones. Toca para reintentar.</button> : null}
-            {groups && rows.length === 0 ? <p data-testid="acciones-vacias" className="rounded-xl border border-outline/15 p-4 text-[13px] text-on-surface-variant">Las apps de {props.spaceName} todavía no tienen acciones aquí. Un admin las habilita en el detalle de cada app.</p> : null}
+            {groups === null && !failed ? <ListSkeleton testId="acciones-cargando" /> : null}
+            {failed ? <button type="button" onClick={() => void load()} className="w-full rounded-[22px] bg-error/10 px-4 py-3 text-left text-[13px] text-error">No se pudieron leer las acciones. Toca para reintentar.</button> : null}
+            {groups && rows.length === 0 ? <p data-testid="acciones-vacias" className="rounded-[22px] bg-surface p-4 text-[13px] text-on-surface-variant">Las apps de {props.spaceName} todavía no tienen acciones aquí. Un admin las habilita en el detalle de cada app.</p> : null}
             {rows.length ? <AppActionList rows={rows} testPrefix="accion-espacio" onPick={run} /> : null}
           </div>
         </Overlay>

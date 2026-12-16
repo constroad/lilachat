@@ -5,7 +5,6 @@ import type { ClientWorkspace } from '@lilachat/shared';
 import type { ChatSummary } from '../chat/types';
 import { JoinSpaceDialog } from './JoinSpaceDialog';
 import { CreateSpaceDialog } from './CreateSpaceDialog';
-import { SpacesRail } from './SpacesRail';
 import { SpaceChatList } from './SpaceChatList';
 import { ChannelsDialog } from './ChannelsDialog';
 import { InviteToSpaceDialog } from './InviteToSpaceDialog';
@@ -103,36 +102,6 @@ describe('CreateSpaceDialog', () => {
     expect(await screen.findByTestId('error-formulario')).toHaveTextContent('Ya tienes un espacio con ese nombre.');
     expect(calls[0]?.body).toEqual({ name: 'QA Obra', rubro: 'Maquinaria', joinPolicy: 'open' });
     expect(onCreated).not.toHaveBeenCalled();
-  });
-});
-
-describe('SpacesRail', () => {
-  it('personal first with its unread count, then each space with its own; a pending one says so', async () => {
-    const onPick = vi.fn();
-    render(
-      <SpacesRail
-        spaces={[space({ unreadChats: 4 }), space({ id: 'w2', name: 'Inframaq', status: 'pending' }), space({ id: 'w3', name: 'Fuera', status: 'deactivated' })]}
-        currentId="w1"
-        me={{ name: 'José Zamora', phone: '902049935' }}
-        personalUnread={2}
-        onPick={onPick}
-        onAdd={() => undefined}
-      />
-    );
-    expect(screen.getByTestId('riel-personal')).toHaveAccessibleName('Personal, 2 sin leer');
-    expect(screen.getByTestId('riel-espacio-w1')).toHaveAttribute('aria-current', 'true');
-    expect(screen.getByTestId('riel-espacio-w1')).toHaveAccessibleName('QA Obra, 4 sin leer');
-    expect(screen.getByTestId('riel-espacio-w2')).toHaveAccessibleName('Inframaq, pendiente de aprobación');
-    expect(screen.queryByTestId('riel-espacio-w3')).toBeNull();
-    await userEvent.click(screen.getByTestId('riel-personal'));
-    expect(onPick).toHaveBeenCalledWith(null);
-  });
-
-  // José 13/11: in light mode the rail is dark violet; the violet «active» ink made the initials vanish.
-  it('the personal initials use the rail ink, not the ink meant for the white active chip', () => {
-    render(<SpacesRail spaces={[]} currentId={null} me={{ name: 'José Zamora', phone: '902049935' }} personalUnread={0} onPick={() => undefined} onAdd={() => undefined} />);
-    expect(screen.getByTestId('riel-personal')).toHaveClass('text-on-rail');
-    expect(screen.getByTestId('riel-personal')).not.toHaveClass('text-on-rail-active');
   });
 });
 

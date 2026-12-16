@@ -5,6 +5,9 @@ import { Avatar } from '../../ui/Avatar';
 import { ChannelTile } from '../../ui/ChannelTile';
 import type { ChatSummary } from '../types';
 
+/** The prototype's `info` head; the channel's tile (`ChannelTile`, `info`) is as big. */
+const PICTURE_PX = 92;
+
 /** Foto grande, nombre (editable si se puede) y la línea de abajo (W3b). */
 export function IdentidadDelChat(props: {
   chat: ChatSummary;
@@ -22,13 +25,13 @@ export function IdentidadDelChat(props: {
     if (await props.onRenombrar(borrador)) setEditando(false);
   };
   return (
-    <section className="flex flex-col items-center bg-surface px-6 pb-6 pt-8">
+    <section className="flex flex-col items-center pb-2.5 pt-5">
       <div className="relative">
-        {props.chat.channel && !props.foto ? <ChannelTile name={props.nombre} isPrivate={props.chat.channel.visibility === 'private'} size="info" /> : <Avatar name={props.nombre} kind={props.chat.kind} foto={props.foto} size={160} />}
+        {props.chat.channel && !props.foto ? <ChannelTile name={props.nombre} isPrivate={props.chat.channel.visibility === 'private'} size="info" /> : <Avatar name={props.nombre} kind={props.chat.kind} foto={props.foto} size={PICTURE_PX} />}
         {props.puedeEditar ? (
           <>
-            <button type="button" data-testid="btn-cambiar-foto" aria-label="Cambiar la foto" onClick={() => archivo.current?.click()} className="absolute bottom-1 right-1 grid h-11 w-11 place-items-center rounded-full border-2 border-surface bg-primary text-on-primary">
-              <Camera size={18} />
+            <button type="button" data-testid="btn-cambiar-foto" aria-label="Cambiar la foto" onClick={() => archivo.current?.click()} className="absolute -bottom-1.5 -right-1.5 grid h-9 w-9 place-items-center rounded-full bg-badge text-on-badge ring-[3px] ring-list before:absolute before:-inset-1 before:content-['']">
+              <Camera size={17} />
             </button>
             <input
               ref={archivo}
@@ -46,7 +49,7 @@ export function IdentidadDelChat(props: {
         ) : null}
       </div>
       {editando ? (
-        <div className="mt-5 flex w-full items-center gap-2">
+        <div className="mt-3.5 flex w-full items-center gap-1">
           <input
             data-testid="input-nombre-del-chat"
             autoFocus
@@ -57,18 +60,19 @@ export function IdentidadDelChat(props: {
               if (evento.key === 'Enter') void guardar();
               if (evento.key === 'Escape') setEditando(false);
             }}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-primary bg-background px-3 text-base outline-none"
+            className="h-12 min-w-0 flex-1 rounded-3xl border border-primary bg-surface px-4 text-base outline-none"
           />
           <button type="button" data-testid="btn-guardar-nombre" aria-label="Guardar el nombre" onClick={() => void guardar()} className="grid h-11 w-11 place-items-center rounded-full text-primary hover:bg-primary/10">
             <Check size={20} />
           </button>
-          <button type="button" aria-label="Cancelar" onClick={() => setEditando(false)} className="grid h-11 w-11 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+          <button type="button" aria-label="Cancelar" onClick={() => setEditando(false)} className="grid h-11 w-11 place-items-center rounded-full text-on-surface-variant hover:bg-surface">
             <X size={20} />
           </button>
         </div>
       ) : (
-        <div className="mt-5 flex items-center gap-2">
-          <h3 data-testid="nombre-en-info" className="text-center text-2xl font-semibold">
+        <div className="mt-3.5 flex max-w-full items-center gap-1">
+          {props.puedeEditar ? <span aria-hidden className="w-11 shrink-0" /> : null}
+          <h3 data-testid="nombre-en-info" className="min-w-0 break-words text-center text-2xl font-extrabold tracking-tight">
             {props.nombre}
           </h3>
           {props.puedeEditar ? (
@@ -80,14 +84,14 @@ export function IdentidadDelChat(props: {
                 setBorrador(props.nombre);
                 setEditando(true);
               }}
-              className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-surface"
             >
-              <Pencil size={16} />
+              <Pencil size={18} />
             </button>
           ) : null}
         </div>
       )}
-      <p className="mt-1 text-sm text-on-surface-variant">{props.subtitulo}</p>
+      <p className="mt-0.5 text-center text-[15px] text-on-surface-variant">{props.subtitulo}</p>
     </section>
   );
 }

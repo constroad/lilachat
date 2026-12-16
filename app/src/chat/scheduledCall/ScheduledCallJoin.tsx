@@ -1,21 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { Phone, Video } from 'lucide-react-native';
-import { CALL_JOIN_EARLY_MS, callJoinState, formatClock, msUntilJoinChange, type AgendaEvent } from '@lilachat/shared';
+import { CALL_JOIN_EARLY_MS, callJoinState, formatClock, msUntilJoinChange, type AgendaEvent, type CallJoinState } from '@lilachat/shared';
 import { useLlamadas } from '../../calls/ProveedorDeLlamadas';
 import { useColores } from '../../ui/tema';
 
 /** setTimeout cannot wait longer than this; a later change waits for the next render. */
 const MAX_TIMER_MS = 2_147_483_647;
 
-/**
- * The join row of a scheduled call's card (pending 42): «Unirse» from 10
- * minutes before until it is over. The card wakes up exactly when that
- * changes, without ticking.
- */
-export function ScheduledCallJoin({ event, video }: { event: AgendaEvent; video: boolean }) {
-  const colors = useColores();
-  const { llamar } = useLlamadas();
+/** Whether a scheduled call can be joined: «Unirse» from 10 minutes before until it is over. It wakes up exactly when that changes, without ticking. */
+export function useCallJoinState(event: Pick<AgendaEvent, 'startsAt' | 'endsAt'>): CallJoinState {
   const [now, setNow] = useState(() => Date.now());
   const state = callJoinState(event.startsAt, now, event.endsAt);
 
@@ -25,7 +19,14 @@ export function ScheduledCallJoin({ event, video }: { event: AgendaEvent; video:
     const timer = setTimeout(() => setNow(Date.now()), wait);
     return () => clearTimeout(timer);
   }, [event.startsAt, event.endsAt, now]);
+  return state;
+}
 
+/** The join row of a scheduled call's card (pending 42). */
+export function ScheduledCallJoin({ event, video }: { event: AgendaEvent; video: boolean }) {
+  const colors = useColores();
+  const { llamar } = useLlamadas();
+  const state = useCallJoinState(event);
   if (state === 'over') return <Text className="text-[12px] text-on-surface-variant">Esta llamada ya pasó.</Text>;
   if (state === 'early') {
     const opens = new Date(Date.parse(event.startsAt) - CALL_JOIN_EARLY_MS).toISOString();

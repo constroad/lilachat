@@ -3,7 +3,8 @@ import { Image } from 'expo-image';
 import { ExternalLink, FileText, Video } from 'lucide-react-native';
 import { nombreLimpio } from './archivoDescargado';
 import { useColores } from '../ui/tema';
-import { Rotulo } from '../ui/Rotulo';
+import { CardRows } from '../ui/CardRows';
+import { SectionLabel } from '../ui/SectionLabel';
 import { Segmentado } from '../ui/Segmentado';
 import { sharedItemKey, type ChatSharedTab, type ViewableFile } from '@lilachat/shared';
 import { useFileViewer } from '../spaces/clients/useFileViewer';
@@ -57,8 +58,8 @@ export function SeccionCompartido({
 
   return (
     <>
-      <Rotulo sangrado>Compartido en el chat</Rotulo>
-      <View className="mx-4 mb-3">
+      <SectionLabel title="Compartido en el chat" />
+      <View className="mx-3 mb-3">
         <Segmentado
           opciones={tabs.map((tab) => ({ key: tab.id, etiqueta: tab.etiqueta, cuenta: tab.n, testID: `tab-${tab.id}` }))}
           valor={pestana}
@@ -66,7 +67,7 @@ export function SeccionCompartido({
         />
       </View>
 
-      {error ? <Text className="px-4 pb-2 text-sm text-error">{error}</Text> : null}
+      {error ? <Text className="px-[22px] pb-2 text-[13px] text-error">{error}</Text> : null}
       {loading ? <LoadingGrid /> : null}
 
       {pestana === 'media' && !loading ? (
@@ -75,7 +76,7 @@ export function SeccionCompartido({
         ) : (
           // Cuadrícula de 3, como la galería de WhatsApp: mejor que una tira
           // horizontal para ver de un vistazo todo lo que hay.
-          <View className="flex-row flex-wrap gap-1 px-4">
+          <View className="flex-row flex-wrap gap-1 px-3">
             {clasificado.medias.map((m) => (
               <Pressable
                 key={sharedItemKey(m)}
@@ -106,22 +107,25 @@ export function SeccionCompartido({
         clasificado.docs.length === 0 ? (
           <Vacio texto="Todavía no compartieron documentos." />
         ) : (
-          <View className="px-4">
+          <View className="mx-3">
+            <CardRows>
             {clasificado.docs.map((m) => (
               <Pressable
                 key={m.seq}
                 testID={`detalle-doc-${m.seq}`}
                 onPress={() => onVerMedia(m)}
-                className="mb-2 min-h-[56px] flex-row items-center gap-3 rounded-xl border border-outline/10 bg-surface p-3"
+                android_ripple={{ color: colores.outline }}
+                className="min-h-[66px] flex-row items-center gap-3 px-4 py-2.5"
               >
-                <View className="h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                <View className="h-11 w-11 items-center justify-center rounded-[15px] bg-primary/10">
                   <FileText size={20} color={colores.primary} />
                 </View>
-                <Text className="min-w-0 flex-1 text-[14px] font-semibold text-on-surface" numberOfLines={2}>
+                <Text className="min-w-0 flex-1 text-[16px] font-semibold text-on-surface" numberOfLines={2}>
                   {m.media!.fileName ? nombreLimpio(m.media!.fileName) : 'Documento'}
                 </Text>
               </Pressable>
             ))}
+            </CardRows>
           </View>
         )
       ) : null}
@@ -130,22 +134,25 @@ export function SeccionCompartido({
         clasificado.links.length === 0 ? (
           <Vacio texto="Todavía no compartieron enlaces." />
         ) : (
-          <View className="px-4">
+          <View className="mx-3">
+            <CardRows>
             {clasificado.links.map((l, i) => (
               <Pressable
                 key={`${l.seq}-${i}`}
                 testID={`detalle-link-${l.seq}-${i}`}
                 onPress={() => void Linking.openURL(l.url)}
-                className="mb-2 min-h-[56px] flex-row items-center gap-3 rounded-xl border border-outline/10 bg-surface p-3"
+                android_ripple={{ color: colores.outline }}
+                className="min-h-[66px] flex-row items-center gap-3 px-4 py-2.5"
               >
-                <View className="h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                <View className="h-11 w-11 items-center justify-center rounded-[15px] bg-primary/10">
                   <ExternalLink size={18} color={colores.primary} />
                 </View>
-                <Text className="min-w-0 flex-1 text-[13px] text-primary" numberOfLines={2}>
+                <Text className="min-w-0 flex-1 text-[14px] text-primary" numberOfLines={2}>
                   {l.url}
                 </Text>
               </Pressable>
             ))}
+            </CardRows>
           </View>
         )
       ) : null}
@@ -156,12 +163,12 @@ export function SeccionCompartido({
 
 function LoadingGrid() {
   return (
-    <View testID="compartido-cargando" className="flex-row flex-wrap gap-1 px-4">
+    <View testID="compartido-cargando" className="flex-row flex-wrap gap-1 px-3">
       {Array.from({ length: LOADING_TILES }, (_, index) => <View key={index} className="rounded-md bg-surface-variant" style={{ width: '32.5%', aspectRatio: 1 }} />)}
     </View>
   );
 }
 
 function Vacio({ texto }: { texto: string }) {
-  return <Text className="px-4 pb-2 text-sm text-on-surface-variant">{texto}</Text>;
+  return <Text className="px-[22px] pb-2 text-[14px] text-on-surface-variant">{texto}</Text>;
 }

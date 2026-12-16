@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSessionCache } from './sessionCache.js';
+import { createSessionCache, requestFor, type Asked } from './sessionCache.js';
 
 /**
  * José, 22/10: in the company spaces every screen showed «cargando» each time
@@ -134,5 +134,24 @@ describe('session cache', () => {
     expect(cache.isStale('w1:members')).toBe(true);
     expect(cache.isStale('w2:members')).toBe(false);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** José 16/12: «Hilos» opened through «Menciones», and its threads were kept as mentions. */
+describe('requestFor', () => {
+  const asked = (key: string, answer: string): Asked<string> => ({ key, fetcher: () => Promise.resolve(answer) });
+
+  it('a screen that moved on to another key still asks what it asked', async () => {
+    let latest = asked('mentions', 'the mentions');
+    const request = requestFor(latest, () => latest);
+    latest = asked('threads', 'the threads');
+    expect(await request()).toBe('the mentions');
+  });
+
+  it('of the same key, the newest: a token renewed meanwhile', async () => {
+    let latest = asked('mentions', 'old token');
+    const request = requestFor(latest, () => latest);
+    latest = asked('mentions', 'new token');
+    expect(await request()).toBe('new token');
   });
 });

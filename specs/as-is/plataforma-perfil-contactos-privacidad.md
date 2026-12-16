@@ -78,7 +78,7 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §93, §106, §165, §
   - `presence/PresenceChoice.tsx` (modo; `presenceStatus.ts`).
   - `ScreenLockChoice` + `ScreenLockGate` (contraseña
     local con PBKDF2, `screenLock.ts`), `ReadReceiptsChoice`, `NoticePreviewChoice`,
-    `BlockedContactsChoice` (`blockedApi.ts`, `BlockContactRow.tsx`).
+    `BlockedContactsChoice` (`blockedApi.ts`, `BlockContactRow.tsx`; desde el 16/12 va al final de la información del chat, en rojo, junto a salir y eliminar).
   - No hay fila para editar nombre o foto (ver §6).
 - **Contactos** (`web/src/contacts/`): `ContactPicker.tsx`, `usePhoneContacts.ts`,
   `useAgendaRelay.ts` (pide la agenda al teléfono), `phoneAgenda.ts`, `fullAgenda.ts`,

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import * as callProvider from './CallProvider';
 import { CallsDialog, CallsHistory } from './CallsDialog';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -24,10 +25,22 @@ describe('CallsDialog', () => {
     render(<CallsDialog jwt="jwt" chatName={(line) => names[line.chatId] ?? 'Conversación'} onOpen={vi.fn()} onCall={onCall} onClose={vi.fn()} />);
 
     expect(await screen.findByText('Wilson')).toBeTruthy();
-    expect(screen.getByText(/Videollamada perdida/)).toBeTruthy();
-    expect(screen.getByText(/Llamada de voz · 02:13/)).toBeTruthy();
+    expect(screen.getByText('Perdida')).toBeTruthy();
+    expect(screen.getByText('Saliente · 2 min')).toBeTruthy();
     fireEvent.click(screen.getByTestId('llamar-c1-9'));
-    expect(onCall).toHaveBeenCalledWith('c1', 'Wilson', true);
+    expect(onCall).toHaveBeenCalledWith(calls[0], 'Wilson', true);
+  });
+
+  it('calling back a group opens its group call, and a person theirs', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(200, { calls }));
+    const call = vi.fn();
+    const callGroup = vi.fn();
+    vi.spyOn(callProvider, 'useCalls').mockReturnValue({ call, callGroup, busy: false, groupRooms: new Map(), refreshGroupRoom: () => undefined, me: 'u1' });
+    render(<CallsHistoryForTest />);
+    fireEvent.click(await screen.findByTestId('llamar-c2-4'));
+    fireEvent.click(screen.getByTestId('llamar-c1-9'));
+    expect(callGroup).toHaveBeenCalledWith('c2', 'Obra Chancay', false);
+    expect(call).toHaveBeenCalledWith('c1', 'Wilson', true);
   });
 
   it('without the chat in the list yet, the server’s title names the row', async () => {
@@ -64,5 +77,40 @@ describe('CallsDialog', () => {
     render(<CallsDialog jwt="jwt-failing" chatName={() => 'X'} onOpen={vi.fn()} onCall={vi.fn()} onClose={vi.fn()} />);
     expect(await screen.findByText('No se pudo cargar.')).toBeTruthy();
     expect(screen.queryByText('Todavía no hay llamadas.')).toBeNull();
+  });
+});
+
+/** José 16/12, the prototype's «Llamadas»: Todas · Perdidas · Programadas. */
+describe('CallsDialog filters', () => {
+  const upcoming = { id: 'e1', chatId: 'c2', title: 'Reunión de obra', startsAt: new Date(Date.now() + 5 * 60_000).toISOString(), call: { video: true }, chat: { kind: 'direct', name: 'Obra Chancay' } };
+  const answer = (events: unknown[]) => vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => json(200, String(url).includes('/agenda/events') ? { events } : { calls }));
+  const open = (onOpen = vi.fn()) => render(<CallsDialog jwt="jwt-filters" chatName={(line) => names[line.chatId] ?? 'X'} onOpen={onOpen} onCall={vi.fn()} onClose={vi.fn()} />);
+
+  it('«Perdidas» leaves only the calls I missed', async () => {
+    answer([]);
+    open();
+    expect(await screen.findByTestId('llamada-c2-4')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('filtro-llamadas-perdidas'));
+    expect(screen.getByTestId('llamada-c1-9')).toBeTruthy();
+    expect(screen.queryByTestId('llamada-c2-4')).toBeNull();
+  });
+
+  it('a scheduled call shows under «Todas» and alone in «Programadas», with «Unirme» once it is open', async () => {
+    const onOpen = vi.fn();
+    answer([upcoming, { ...upcoming, id: 'e2', call: undefined, title: 'Almuerzo' }]);
+    open(onOpen);
+    fireEvent.click(await screen.findByTestId('llamada-programada-e1'));
+    expect(onOpen).toHaveBeenCalledWith('c2');
+    fireEvent.click(screen.getByTestId('filtro-llamadas-programadas'));
+    expect(screen.getByTestId('btn-unirse-llamada-e1').textContent).toBe('Unirme');
+    expect(screen.queryByText('Almuerzo')).toBeNull();
+    expect(screen.queryByTestId('llamada-c1-9')).toBeNull();
+  });
+
+  it('without scheduled calls it says so', async () => {
+    answer([]);
+    open();
+    fireEvent.click(screen.getByTestId('filtro-llamadas-programadas'));
+    expect(await screen.findByText('No hay llamadas programadas.')).toBeTruthy();
   });
 });

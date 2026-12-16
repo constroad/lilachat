@@ -5,10 +5,9 @@ import { useColores } from './tema';
 const ALFA_DEL_RIEL_APAGADO = '66';
 
 /**
- * El interruptor de toda la app (FL13, auditoría §48). Con los colores de
- * Android, apagado era un riel blanco sobre una tarjeta blanca: en modo claro
- * se veía solo la bolita gris. Como Material 3: apagado, riel gris y bolita
- * oscura; prendido, riel de la marca y bolita clara.
+ * The app's switch (FL13, audit §48). Android's colors drew a white track on a
+ * white card when off. Off, a grey track and a dark knob; on, the solid accent
+ * and a white knob in both modes (José 16/12, prototype: the dark knob got lost on dark).
  */
 export function Interruptor(props: {
   value: boolean;
@@ -23,8 +22,8 @@ export function Interruptor(props: {
       value={props.value}
       onValueChange={props.onValueChange}
       disabled={props.disabled}
-      trackColor={{ false: `${colores.outline}${ALFA_DEL_RIEL_APAGADO}`, true: colores.primary }}
-      thumbColor={props.value ? colores['on-primary'] : colores['on-surface-variant']}
+      trackColor={{ false: `${colores.outline}${ALFA_DEL_RIEL_APAGADO}`, true: colores.badge }}
+      thumbColor={props.value ? colores['on-badge'] : colores['on-surface-variant']}
       ios_backgroundColor={`${colores.outline}${ALFA_DEL_RIEL_APAGADO}`}
     />
   );

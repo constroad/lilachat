@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SpaceQuickActions } from './apps/SpaceQuickActions';
-import { Linking } from 'react-native';
+import { Linking, ToastAndroid } from 'react-native';
 import { appReturnFromLink, joinCodeFromLink, newlyAddedSpaces, unreadChatCount, unreadElsewhere, welcomeGate, type ActivityItem, type ActivityType, type ClientChannel, type ClientWorkspace, type ClientWorkspaceMember, type DirectoryApp, type AppDetailTab } from '@lilachat/shared';
 import type { ChatSummary } from '../api/client';
 import { createChat } from '../contacts/contactsApi';
@@ -29,6 +29,7 @@ import { ActivityScreen } from '../activity/ActivityScreen';
 import type { WorkspaceLink } from './SpaceChatsScreen';
 import { AppDirectoryScreen } from './apps/AppDirectoryScreen';
 import { useSpaceApps } from './apps/useSpaceApps';
+import { useLlamadas } from '../calls/ProveedorDeLlamadas';
 
 type Sheet = 'switcher' | 'join' | 'create' | 'invite' | 'channels' | 'directory' | 'members' | 'requests' | 'settings' | 'newDirect' | 'apps' | null;
 
@@ -159,6 +160,14 @@ export function useSpacesUi(params: { jwt: string; myUserId: string; me: { name:
     setSheet(null);
     if (current) onOpenChat(chatOfChannel(channel, current.id));
   }, [current, onOpenChat]);
+  const { llamar } = useLlamadas();
+  /** «Llamar» in the directory (José 16/12): the 1:1 of this space, created if it is the first time, and the call in it. */
+  const callMember = useCallback(async (member: ClientWorkspaceMember) => {
+    if (!current || !member.userId) return;
+    const response = await createSpaceChat(jwt, current.id, { kind: 'direct', memberIds: [member.userId] });
+    if (response.ok) llamar(response.data.chatId, memberName(member), false);
+    else ToastAndroid.show(response.message ?? 'No se pudo llamar.', ToastAndroid.SHORT);
+  }, [current, jwt, llamar]);
   const writeTo = useCallback(async (member: ClientWorkspaceMember) => {
     if (!current || !member.userId) return;
     const response = await createSpaceChat(jwt, current.id, { kind: 'direct', memberIds: [member.userId] });
@@ -173,6 +182,15 @@ export function useSpacesUi(params: { jwt: string; myUserId: string; me: { name:
     setRemoved(null);
     if (response.ok) onOpenChat({ id: response.data.chatId, kind: 'direct', name: admin.name, phone: admin.phone, memberIds: [myUserId, admin.userId], lastSeq: 0, unread: 0, othersReadSeq: 0, othersDeliveredSeq: 0, lastMessage: null });
   }, [jwt, myUserId, onOpenChat]);
+  /** A chat of any of my spaces, the open one first: «Llamadas» lists them all together. */
+  const findChat = useCallback(async (chatId: string): Promise<ChatSummary | null> => {
+    const ids = (spaces ?? []).filter((space) => space.status === 'active').map((space) => space.id);
+    for (const spaceId of [...new Set([...(current ? [current.id] : []), ...ids])]) {
+      const chat = await findSpaceChat(jwt, spaceId, chatId);
+      if (chat) return chat;
+    }
+    return null;
+  }, [spaces, current, jwt]);
   const openWorkspace = useCallback((link: WorkspaceLink) => setSheet(link), []);
   const openActivityItem = useCallback(async (item: ActivityItem, tab: ActivityType) => {
     if (!current) return;
@@ -246,7 +264,7 @@ export function useSpacesUi(params: { jwt: string; myUserId: string; me: { name:
       {inviting || sheet === 'invite' ? <InviteToSpaceScreen space={inviting ?? current} jwt={jwt} onClose={() => { setInviting(null); setSheet(null); }} /> : null}
       {sheet === 'channels' ? <ChannelsScreen space={current} jwt={jwt} onOpenChannel={openChannel} onClose={() => setSheet(null)} /> : null}
       {current && (sheet === 'directory' || sheet === 'newDirect') ? (
-        <DirectoryScreen space={current} jwt={jwt} myUserId={myUserId} picking={sheet === 'newDirect'} onOpenMember={setProfile} onMessage={(member) => void writeTo(member)} onInvite={current.joinCode ? () => setSheet('invite') : undefined} onClose={() => setSheet(null)} />
+        <DirectoryScreen space={current} jwt={jwt} myUserId={myUserId} picking={sheet === 'newDirect'} onOpenMember={setProfile} onMessage={(member) => void writeTo(member)} onCall={(member) => void callMember(member)} onInvite={current.joinCode ? () => setSheet('invite') : undefined} onClose={() => setSheet(null)} />
       ) : null}
       {current && profile ? <MemberProfileScreen space={current} member={profile} isMe={profile.userId === myUserId} commonChannels={commonChannels} onMessage={() => void writeTo(profile)} onClose={() => setProfile(null)} /> : null}
       {current && (sheet === 'members' || sheet === 'requests') ? (
@@ -269,8 +287,8 @@ export function useSpacesUi(params: { jwt: string; myUserId: string; me: { name:
     </>
   );
 
-  // Directorio and Menciones as tabs of the bar (22/10): mounted once and hidden, like Chats; no window that slides in.
-  const directoryTab: ReactNode = current ? <DirectoryScreen embedded space={current} jwt={jwt} myUserId={myUserId} onOpenMember={setProfile} onMessage={(member) => void writeTo(member)} onInvite={current.joinCode ? () => setSheet('invite') : undefined} onClose={() => undefined} /> : null;
+  // Directorio, and Menciones where the bar has it (`bottomTabs`), as tabs (22/10): mounted once and hidden, like Chats; no window that slides in.
+  const directoryTab: ReactNode = current ? <DirectoryScreen embedded space={current} jwt={jwt} myUserId={myUserId} onOpenMember={setProfile} onMessage={(member) => void writeTo(member)} onCall={(member) => void callMember(member)} onClose={() => undefined} /> : null;
   const mentionsTab = (active: boolean): ReactNode => (current ? <ActivityScreen embedded visible={active} space={current} jwt={jwt} myUserId={myUserId} initialTab="mentions" onOpen={(item, tab) => void openActivityItem(item, tab)} onClose={() => undefined} /> : null);
   return {
     current,
@@ -289,6 +307,9 @@ export function useSpacesUi(params: { jwt: string; myUserId: string; me: { name:
     /** The space's card and page in «Ajustes» (José 16/12, option B). */
     settingsSection: current ? { space: current, apps: (apps.directory?.apps ?? []).filter((app) => app.installation).map((app) => app.name), open: (link: 'settings' | 'members' | 'channels' | 'apps' | 'invite' | 'switch') => setSheet(link === 'switch' ? 'switcher' : link) } : null,
     openInvite: () => setSheet('invite'),
+    /** A chat of the open space as its list shows it, at once. */
+    chatOf: (chatId: string) => listChats.find((chat) => chat.id === chatId),
+    findChat,
     /** A message arrived in a chat outside the personal list: the spaces' counters are read again, once per burst. */
     reloadSoon,
     listProps: { reloadKey, onWorkspace: openWorkspace, onNewDirect: openNewDirect, onChats: setListChats, onRefresh: reload, onActivity: setActivityTab, apps, onExploreApps: () => setSheet('apps') },

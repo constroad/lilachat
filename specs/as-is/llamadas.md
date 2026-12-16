@@ -174,9 +174,16 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
   perdida», «Llamada sin respuesta», «Llamada de voz · 02:13», «Videollamada grupal ·
   3 personas · 02:30». Valor compacto `voz|video:<seg>[:gN]` o `perdida`
   (`shared/src/registroDeLlamada.ts`). La frase la arma cada cliente según quién mira.
-- **Historial «Llamadas»:** solo en la web, en el riel (`web/src/calls/CallsDialog.tsx`,
-  `GET /api/calls/history`). El APK no tiene pantalla de historial (verificado por
-  búsqueda en `app/src`); solo las líneas de cada chat.
+- **Pestaña «Llamadas»** (APK desde el 16/12, prototipo `callsList`; web desde el 21/10):
+  `app/src/calls/CallsScreen.tsx` y `web/src/calls/CallsDialog.tsx`, con Todas · Perdidas ·
+  Programadas. Lee `GET /api/calls/history` (las de todos mis chats, personales y de mis
+  espacios) y `GET /api/agenda/events` (las programadas son eventos con `call`). La línea
+  («Entrante · 4 min», «Perdida», «Videollamada · 6 personas»), el filtro y el orden salen de
+  `shared/src/callHistory.ts` y `callFilters.ts`. El botón de la fila devuelve la llamada con la
+  misma clase; un grupo abre su llamada grupal (`isGroupCall`). «Unirme» sale solo mientras la
+  programada admite entrar. El APK la guarda en `callsCache` (se borra al cerrar sesión) y la
+  vuelve a leer al volver a la pestaña o a la app, al terminar una llamada y al deslizar; sin
+  consultas periódicas. No hay botón de llamada nueva: se llama desde un chat o el Directorio.
 - Devolver una llamada perdida: opciones en la línea y recordatorio personal (21/10).
 
 ### Programada y enlace
@@ -230,7 +237,7 @@ depende de Portal ni de Inframaq.
 | Tema | Web/PWA | APK |
 | --- | --- | --- |
 | Entrante con la app cerrada | Aviso del navegador | Pantalla completa nativa, deslizar para contestar |
-| Historial «Llamadas» | Sí (riel) | No (solo líneas en el chat) |
+| Pestaña «Llamadas» | Columna de la lista o ventana completa | Pestaña de la barra (16/12) |
 | Compartir pantalla | `getDisplayMedia` | Servicio `mediaProjection` (desde 0.1.175) |
 | Girar cámara en grupal | Pista nueva en cada sender | `applyConstraints` sobre la misma pista |
 | Ventana chica | — | PiP nativo (0.1.183) |
@@ -285,7 +292,6 @@ depende de Portal ni de Inframaq.
 - Grupales: el server saca a quien pierde el socket (`dropSocket`) y no hay reinicio de ICE.
 - **Fuera de alcance (deuda, según spec §159):** programar y enlace en grupos, pasar a
   video a mitad de la llamada, más de 4 personas (pide un SFU), «Agregar persona» a una 1:1.
-- El APK no tiene historial de llamadas (verificado en código).
 - Salas y timbres en memoria: un reinicio del server corta toda llamada en curso
   (decisión de diseño).
 - El 17/11 el server se reinició 14 veces, todas por deploy (lila-2 leyó `deploy.log`; ninguna

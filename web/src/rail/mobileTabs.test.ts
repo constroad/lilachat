@@ -1,26 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { activeMobileTab, MAX_MOBILE_TABS, mobileTabsFor } from './mobileTabs';
+import { activeMobileTab, barPlaceOf, MAX_MOBILE_TABS, mobileTabsFor } from './mobileTabs';
 
 describe('the phone\'s floating bar (One UI redesign, José 15/12)', () => {
   it('personal: Chats, Llamadas, Pendientes and Encuestas; Ajustes left for the avatar', () => {
     // Arrange
-    const inSpace = false;
+    const place = barPlaceOf(null);
     // Act
-    const tabs = mobileTabsFor(inSpace);
+    const tabs = mobileTabsFor(place);
     // Assert
     expect(tabs).toEqual(['chats', 'calls', 'agenda', 'encuestas']);
     expect(tabs).not.toContain('ajustes');
   });
 
-  it('in a space: Chats, Llamadas, Directorio and Menciones, never more than four', () => {
+  it('in a space: Chats, Llamadas and Directorio; Menciones only in the prospects one, and never more than four', () => {
     // Arrange
-    const inSpace = true;
+    const place = barPlaceOf({});
     // Act
-    const tabs = mobileTabsFor(inSpace);
+    const tabs = mobileTabsFor(place);
     // Assert
-    expect(tabs).toEqual(['chats', 'calls', 'directory', 'mentions']);
-    expect(tabs.length).toBeLessThanOrEqual(MAX_MOBILE_TABS);
-    expect(mobileTabsFor(false).length).toBeLessThanOrEqual(MAX_MOBILE_TABS);
+    expect(tabs).toEqual(['chats', 'calls', 'directory']);
+    const prospects = mobileTabsFor(barPlaceOf({ prospects: true }));
+    expect(prospects).toEqual(['chats', 'calls', 'directory', 'mentions']);
+    for (const bar of [prospects, mobileTabsFor('personal')]) expect(bar.length).toBeLessThanOrEqual(MAX_MOBILE_TABS);
   });
 
   it('lights what is open: the calls, the agenda or its polls, the space\'s directory or mentions', () => {

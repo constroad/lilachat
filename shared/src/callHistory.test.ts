@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callDirection, callHistoryLabel } from './callHistory.js';
+import { callDirection, callLineText, isGroupCall, type CallHistoryEntry } from './callHistory.js';
 
 /** Pending 38 (José, 21/10): «Llamadas» in the web's rail, built from each chat's call lines. */
 describe('call history', () => {
@@ -14,10 +14,35 @@ describe('call history', () => {
     expect(callDirection({ valor: 'cualquier-cosa', mine: true })).toBeNull();
     expect(callDirection({ valor: undefined, mine: false })).toBeNull();
   });
+});
 
-  it('the label says the kind and the length, or what happened', () => {
-    expect(callHistoryLabel({ valor: 'voz:133', mine: true })).toBe('Llamada de voz · 02:13');
-    expect(callHistoryLabel({ valor: 'video:perdida', mine: false })).toBe('Videollamada perdida');
-    expect(callHistoryLabel({ valor: 'voz:perdida', mine: true })).toBe('Llamada sin respuesta');
+const line = (valor: string, mine = false, more: Partial<CallHistoryEntry> = {}): CallHistoryEntry => ({ chatId: 'c1', seq: 1, at: '2026-12-16T13:00:00.000Z', valor, mine, title: 'Ana Torres', phone: '999888777', ...more });
+
+describe('callLineText', () => {
+  it('says who called and how long it lasted', () => {
+    expect(callLineText(line('voz:240'))).toBe('Entrante · 4 min');
+    expect(callLineText(line('voz:725', true))).toBe('Saliente · 12 min');
+    expect(callLineText(line('voz:42'))).toBe('Entrante · 42 s');
+    expect(callLineText(line('voz:3900'))).toBe('Entrante · 1 h 5 min');
+    expect(callLineText(line('voz:3600'))).toBe('Entrante · 1 h');
+  });
+
+  it('or what happened with it', () => {
+    expect(callLineText(line('voz:perdida'))).toBe('Perdida');
+    expect(callLineText(line('voz:perdida', true))).toBe('Sin respuesta');
+  });
+
+  it('a group call says how many took part', () => {
+    expect(callLineText(line('video:300:g6'))).toBe('Videollamada · 6 personas');
+    expect(callLineText(line('voz:300:g1'))).toBe('Llamada grupal · 1 persona');
+  });
+});
+
+describe('isGroupCall', () => {
+  it('the known chat decides; without it, a line without the other person’s phone is a group’s', () => {
+    expect(isGroupCall(line('voz:42', false, { phone: null }), 'direct')).toBe(false);
+    expect(isGroupCall(line('voz:42'), 'group')).toBe(true);
+    expect(isGroupCall(line('voz:42', false, { phone: null }))).toBe(true);
+    expect(isGroupCall(line('voz:42'))).toBe(false);
   });
 });

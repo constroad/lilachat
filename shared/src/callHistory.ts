@@ -1,4 +1,4 @@
-import { leerValorDeLlamada, textoDeLlamada } from './registroDeLlamada.js';
+import { leerValorDeLlamada } from './registroDeLlamada.js';
 
 /**
  * «Llamadas» in the web's rail (pending 38): the history is each chat's call
@@ -22,4 +22,29 @@ export function callDirection(line: { valor: string | undefined; mine: boolean }
   return line.mine ? 'outgoing' : 'incoming';
 }
 
-export const callHistoryLabel = (line: { valor: string | undefined; mine: boolean }): string => textoDeLlamada({ valor: line.valor, esMio: line.mine });
+const DIRECTION_TEXT: Record<CallDirection, string> = { incoming: 'Entrante', outgoing: 'Saliente', missed: 'Perdida', unanswered: 'Sin respuesta' };
+const MINUTE_S = 60;
+const HOUR_S = 3600;
+
+/** «42 s», «4 min», «1 h 5 min»: how long, at a glance. The chat's line keeps the exact clock. */
+function lengthText(seconds: number): string {
+  if (seconds < MINUTE_S) return `${seconds} s`;
+  if (seconds < HOUR_S) return `${Math.floor(seconds / MINUTE_S)} min`;
+  const minutes = Math.floor((seconds % HOUR_S) / MINUTE_S);
+  return `${Math.floor(seconds / HOUR_S)} h${minutes ? ` ${minutes} min` : ''}`;
+}
+
+/** A call's line under its name: who called and how long, or what happened with it. */
+export function callLineText(line: Pick<CallHistoryEntry, 'valor' | 'mine'>): string {
+  const record = leerValorDeLlamada(line.valor);
+  const direction = callDirection(line);
+  if (!record || !direction) return '';
+  if (record.segundos === null) return DIRECTION_TEXT[direction];
+  if (record.personas) return `${record.video ? 'Videollamada' : 'Llamada grupal'} · ${record.personas} ${record.personas === 1 ? 'persona' : 'personas'}`;
+  return `${DIRECTION_TEXT[direction]} · ${lengthText(record.segundos)}`;
+}
+
+/** Calling back a group opens its group call; a person has a phone in the server's line, a group never. */
+export function isGroupCall(line: Pick<CallHistoryEntry, 'phone'>, knownKind?: string): boolean {
+  return knownKind ? knownKind === 'group' : line.phone === null;
+}

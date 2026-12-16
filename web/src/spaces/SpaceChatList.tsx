@@ -183,7 +183,7 @@ export function SpaceChatList(props: Props) {
     <aside data-testid="panel-espacio" className={`flex h-full w-full min-w-0 flex-col bg-list ${props.width ? 'shrink-0' : 'border-r border-outline/15 md:w-[340px] md:shrink-0 lg:w-[400px]'}`} style={props.width ? { width: props.width } : undefined}>
       {phone ? (
         <PhoneListFrame desk={props.desk} actions={<>{props.onCollapse ? <CollapseButton onCollapse={props.onCollapse} /> : null}{quickActions}{props.desk ? null : <ProfileButton me={props.me} onClick={props.onProfile} />}</>}>
-          <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="titulo-espacio" picture={<SpaceBrandPicture space={space} />} name={space.name} elsewhere={props.elsewhere} pending={canManageMembers(space.role) && (space.pendingRequests ?? 0) > 0} onClick={props.onSwitch} />} />
+          <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="titulo-espacio" picture={props.desk ? undefined : <SpaceBrandPicture space={space} />} name={space.name} elsewhere={props.elsewhere} pending={canManageMembers(space.role) && (space.pendingRequests ?? 0) > 0} onClick={props.onSwitch} />} />
           {body}
         </PhoneListFrame>
       ) : (

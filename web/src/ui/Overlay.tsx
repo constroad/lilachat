@@ -1,6 +1,45 @@
-import { useEffect, type ReactNode } from 'react';
+import { useContext, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
+import { PageHostContext } from './pageHost';
+
+/**
+ * How the window is dressed. `plain`: a form. `sheet`: a list of choices, the
+ * prototype's floating `.sheet`. `page`: a screen of its own (Hilos, Pendientes,
+ * Llamadas): the whole window on a phone, the list's column on a computer, or a
+ * dialog where there is no column (`PageHostContext`).
+ */
+const LOOK = {
+  plain: {
+    backdrop: 'p-0 sm:p-4',
+    panel: 'max-h-[92%] rounded-t-2xl bg-surface sm:rounded-2xl',
+    header: 'border-b border-outline/15 px-4 py-3',
+    title: 'text-base font-bold tracking-tight',
+    body: 'px-4 py-4',
+    footer: 'border-t border-outline/15 px-4 py-3',
+  },
+  sheet: {
+    backdrop: 'p-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] sm:p-4',
+    panel: 'max-h-[85%] rounded-[30px] bg-sheet text-on-surface',
+    header: 'py-1 pl-5 pr-2 sm:pt-3',
+    title: 'text-lg font-extrabold',
+    body: 'px-3 pb-3.5',
+    footer: 'px-5 pb-3.5',
+  },
+  page: {
+    backdrop: 'p-0 sm:p-4',
+    panel: 'h-full bg-list pt-[env(safe-area-inset-top)] sm:h-auto sm:max-h-[92%] sm:rounded-[30px] sm:pt-0 dark:sm:ring-1 dark:sm:ring-outline/20',
+    header: 'min-h-[62px] px-2 py-1.5 sm:pb-2 sm:pl-5 sm:pt-3',
+    title: 'text-xl font-bold',
+    body: 'px-3 pb-[calc(40px+env(safe-area-inset-bottom))] sm:pb-5',
+    footer: 'px-4 pb-4',
+  },
+} as const;
+export type OverlayLook = keyof typeof LOOK;
+
+/** A sheet that places itself (the space switcher hangs from the list's corner) is dressed the same. */
+export const SHEET_LOOK = LOOK.sheet;
+export const SheetGrab = () => <span aria-hidden className="mx-auto mt-2.5 block h-1 w-9 shrink-0 rounded-full bg-outline/25 sm:hidden" />;
 
 /**
  * La ventana modal de la web: una sola, para todo lo que se crea.
@@ -16,13 +55,18 @@ import { X } from 'lucide-react';
  */
 export function Overlay({
   title,
+  heading,
   onClose,
   children,
   footer,
   wide,
   header,
+  look = 'plain',
+  tab = false,
 }: {
   title: string;
+  /** The title on screen, when it is not the window's name for a screen reader. */
+  heading?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -30,7 +74,11 @@ export function Overlay({
   wide?: boolean;
   /** Its own header (an app's form, design gst-02): the title and the close button keep their place. */
   header?: ReactNode;
+  look?: OverlayLook;
+  /** A page that is a tab of the bar: the bar stays under it and leads out of it, so it has no close button there. */
+  tab?: boolean;
 }) {
+  const host = useContext(PageHostContext);
   useEffect(() => {
     const alTeclear = (evento: KeyboardEvent) => {
       if (evento.key === 'Escape') onClose();
@@ -38,10 +86,26 @@ export function Overlay({
     window.addEventListener('keydown', alTeclear);
     return () => window.removeEventListener('keydown', alTeclear);
   }, [onClose]);
+  const style = LOOK[look];
+  const heads = header ? <div className="min-w-0 flex-1">{header}</div> : <h2 className={`line-clamp-2 min-w-0 flex-1 ${style.title}`}>{heading ?? title}</h2>;
+  if (look === 'page' && host.column) {
+    return createPortal(
+      <section data-testid="overlay" role="region" aria-label={title} className="absolute inset-0 z-10 flex flex-col bg-list">
+        <header className={`flex min-h-[62px] shrink-0 gap-2 py-1.5 ${header ? 'items-start px-4' : 'items-center px-2'}`}>
+          {tab ? null : <CloseButton onClose={onClose} backArrow="always" hover="hover:bg-surface" />}
+          {heads}
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-5">{children}</div>
+        {footer ? <div className={style.footer}>{footer}</div> : null}
+      </section>,
+      host.column,
+    );
+  }
+  const bar = look === 'page' && tab ? host.bar : null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+      className={`fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center ${style.backdrop}`}
       onClick={onClose}
     >
       <div
@@ -49,27 +113,51 @@ export function Overlay({
         role="dialog"
         aria-label={title}
         onClick={(evento) => evento.stopPropagation()}
-        className={`flex max-h-[92%] w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-2xl ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} sm:rounded-2xl`}
+        className={`relative flex w-full flex-col overflow-hidden shadow-2xl ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} ${style.panel}`}
       >
-        <header className={`flex gap-2 border-b border-outline/15 px-4 py-3 ${header ? 'items-start' : 'items-center'}`}>
-          {header ? <div className="min-w-0 flex-1">{header}</div> : <h2 className="line-clamp-2 min-w-0 flex-1 text-base font-bold tracking-tight">{title}</h2>}
-          <button
-            type="button"
-            data-testid="btn-cerrar-overlay"
-            aria-label="Cerrar"
-            onClick={onClose}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-background"
-          >
-            <X size={20} />
-          </button>
+        {look === 'sheet' ? <SheetGrab /> : null}
+        <header className={`flex gap-2 ${style.header} ${header ? 'items-start' : 'items-center'}`}>
+          {heads}
+          <span className={`contents ${bar ? 'max-sm:hidden' : ''}`}><CloseButton onClose={onClose} backArrow={look === 'page' && !header ? 'phone' : 'never'} hover={look === 'plain' ? 'hover:bg-background' : 'hover:bg-surface'} /></span>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
+        <div className={`min-h-0 flex-1 overflow-y-auto ${style.body} ${bar ? 'max-sm:pb-[calc(96px+env(safe-area-inset-bottom))]' : ''}`}>{children}</div>
 
-        {footer ? <div className="border-t border-outline/15 px-4 py-3">{footer}</div> : null}
+        {footer ? <div className={style.footer}>{footer}</div> : null}
+        {bar ? <div className="sm:hidden">{bar}</div> : null}
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** A page is left by the arrow before its title: on a phone, where a dialog on a computer keeps its X at the right, or always in the list's column. */
+const CLOSE_STYLE = {
+  always: 'order-first text-on-surface',
+  phone: 'order-first text-on-surface sm:order-last sm:text-on-surface-variant',
+  never: 'text-on-surface-variant',
+} as const;
+
+function CloseButton({ onClose, backArrow, hover }: { onClose: () => void; backArrow: keyof typeof CLOSE_STYLE; hover: string }) {
+  return (
+    <button type="button" data-testid="btn-cerrar-overlay" aria-label="Cerrar" onClick={onClose} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${hover} ${CLOSE_STYLE[backArrow]}`}>
+      {backArrow === 'never' ? null : <ArrowLeft size={22} className={backArrow === 'phone' ? 'sm:hidden' : undefined} />}
+      {backArrow === 'always' ? null : <X size={20} className={backArrow === 'phone' ? 'hidden sm:block' : undefined} />}
+    </button>
+  );
+}
+
+/** The big title of a section's page (prototype `big`), for an `Overlay`'s `header`: what it is, a line under it, and its one action. */
+export function PageTitle(props: { title: string; line: string; action?: ReactNode }) {
+  return (
+    <div className="flex items-start gap-2 pb-3 pl-2 pt-4 sm:pl-0 sm:pt-1">
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[30px] font-extrabold leading-9 tracking-[-0.02em] sm:text-[26px] sm:leading-8">{props.title}</h2>
+        <p className="mt-1 truncate text-sm text-on-surface-variant">{props.line}</p>
+      </div>
+      {/* Level with the close button beside it. */}
+      {props.action ? <span className="-mt-4 shrink-0 sm:-mt-1">{props.action}</span> : null}
+    </div>
   );
 }
 

@@ -22,9 +22,9 @@ export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand
         <Zap size={20} />
       </button>
       {open ? (
-        <Overlay title="Acciones y comandos" onClose={() => setOpen(false)}>
+        <Overlay look="sheet" title="Acciones y comandos" onClose={() => setOpen(false)}>
           <div data-testid="hoja-acciones-chat" className="space-y-3">
-            <p className="text-[13px] text-on-surface-variant">Los disponibles para ti en este chat.</p>
+            <p className="px-2 text-[13px] text-on-surface-variant">Los disponibles para ti en este chat.</p>
             <AppActionList
               rows={actions}
               testPrefix="accion-chat"

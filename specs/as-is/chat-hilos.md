@@ -44,7 +44,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
   - Tocar un aviso abre el espacio, el mensaje y el hilo (25/10).
   - Banda «Ana respondió en un hilo · Ver» sobre el chat: `ThreadRepliesBanner.tsx` (16/11), abre el hilo más reciente sin ver.
 - **Cita de una respuesta enviada al chat:** «Respondió en el hilo de Wilson: …» (`CitaDeRespuesta.tsx compact`, 11/11).
-- **Pestaña «Hilos» de Actividad:** `app/src/activity/ActivityScreen.tsx` (Menciones · Hilos · Reacciones).
+- **Pestaña «Hilos» de Actividad:** `app/src/activity/ActivityScreen.tsx` (Menciones · Hilos · Reacciones). Desde el 16/12 (prototipo `hilos` y `menciones`, APK y web) las filas de cada día van en una tarjeta, la fila entera abre el mensaje o el hilo, y un hilo dice «3 respuestas · 7:58».
 
 ### Web/PWA (`web/src/chat/`)
 

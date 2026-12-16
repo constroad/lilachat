@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Modal } from '../ui/Modal';
-import { Bell, CalendarDays, Plus, X } from 'lucide-react-native';
+import { AlarmClock, CalendarDays, Plus, X, type LucideIcon } from 'lucide-react-native';
 import type { Credential } from '../auth/credentialStore';
 import type { AgendaEvent, AgendaReminder } from './agendaApi';
 import { CreateEventScreen } from './CreateEventScreen';
 import { CreateReminderScreen } from './CreateReminderScreen';
 import { PendientesScreen } from './PendientesScreen';
 import { MyTasksView, useMyTasks } from './MyTasksView';
+import { IconTile } from '../ui/IconTile';
 import { Segmentado } from '../ui/Segmentado';
+import { Sheet } from '../ui/Sheet';
 import { useAlVolver } from '../ui/useAlVolver';
-import { useMargenes } from '../ui/useMargenes';
 import { useColores } from '../ui/tema';
 
 /**
@@ -40,6 +40,11 @@ type Formulario =
   | { tipo: 'reminder'; editando?: AgendaReminder }
   | null;
 
+const CREATE_OPTIONS: readonly { tipo: 'event' | 'reminder'; label: string; hint: string; Icon: LucideIcon }[] = [
+  { tipo: 'event', label: 'Evento', hint: 'Con invitados y confirmación', Icon: CalendarDays },
+  { tipo: 'reminder', label: 'Recordatorio', hint: 'Solo para ti, con repetición', Icon: AlarmClock },
+];
+
 export function AgendaScreen({
   credential,
   activa,
@@ -60,7 +65,6 @@ export function AgendaScreen({
   onOpenTask: (chatId: string, seq?: number) => void;
 }) {
   const colores = useColores();
-  const margenes = useMargenes();
   const [eligiendo, setEligiendo] = useState(false);
   const [formulario, setFormulario] = useState<Formulario>(null);
   const [recarga, setRecarga] = useState(0);
@@ -72,7 +76,7 @@ export function AgendaScreen({
 
   return (
     <View className="flex-1 bg-background" testID="pantalla-agenda">
-      <View className="px-4 pt-2">
+      <View className="px-3 pt-1">
         <Segmentado
           opciones={[
             { key: 'agenda', etiqueta: 'Agenda', testID: 'vista-agenda' },
@@ -100,49 +104,37 @@ export function AgendaScreen({
         testID="btn-crear-agenda"
         accessibilityLabel="Crear evento o recordatorio"
         onPress={() => setEligiendo(true)}
-        className="absolute bottom-5 right-5 h-14 w-14 items-center justify-center rounded-full bg-primary shadow-lg"
+        className="absolute bottom-5 right-4 h-[62px] w-[62px] items-center justify-center rounded-full bg-badge shadow-lg"
       >
-        <Plus size={24} color={colores['on-primary']} />
+        <Plus size={26} color={colores['on-badge']} />
       </Pressable>
       ) : null}
 
-      <Modal visible={eligiendo} transparent animationType="fade" onRequestClose={() => setEligiendo(false)}>
-        <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setEligiendo(false)} testID="hoja-crear-agenda">
-          <View className="rounded-t-2xl bg-surface px-4 pt-3" style={{ paddingBottom: margenes.pie }}>
-            <View className="mb-2 flex-row items-center">
-              <Text className="flex-1 text-base font-bold text-on-surface">¿Qué quieres crear?</Text>
-              <Pressable onPress={() => setEligiendo(false)} accessibilityLabel="Cerrar" className="h-11 w-11 items-center justify-center">
-                <X size={18} color={colores.outline} />
-              </Pressable>
+      <Sheet visible={eligiendo} onClose={() => setEligiendo(false)} testID="hoja-crear-agenda" className="px-4">
+        <View className="mb-1 flex-row items-center">
+          <Text className="flex-1 text-[18px] font-extrabold text-on-surface">¿Qué quieres crear?</Text>
+          <Pressable onPress={() => setEligiendo(false)} accessibilityLabel="Cerrar" className="h-11 w-11 items-center justify-center">
+            <X size={20} color={colores['on-surface-variant']} />
+          </Pressable>
+        </View>
+        {CREATE_OPTIONS.map(({ tipo, label, hint, Icon }) => (
+          <Pressable
+            key={tipo}
+            testID={`crear-${tipo}`}
+            onPress={() => {
+              setEligiendo(false);
+              setFormulario({ tipo });
+            }}
+            className="min-h-[66px] flex-row items-center gap-3 py-2.5"
+          >
+            <IconTile Icon={Icon} kind={tipo} />
+            <View className="min-w-0 flex-1">
+              <Text className="text-[16px] font-bold text-on-surface">{label}</Text>
+              <Text className="text-[14px] text-on-surface-variant">{hint}</Text>
             </View>
-
-            {(
-              [
-                { tipo: 'event' as const, label: 'Evento', hint: 'Con invitados y confirmación', Icon: CalendarDays },
-                { tipo: 'reminder' as const, label: 'Recordatorio', hint: 'Solo para ti, con repetición', Icon: Bell },
-              ]
-            ).map(({ tipo, label, hint, Icon }) => (
-              <Pressable
-                key={tipo}
-                testID={`crear-${tipo}`}
-                onPress={() => {
-                  setEligiendo(false);
-                  setFormulario({ tipo });
-                }}
-                className="min-h-[64px] flex-row items-center gap-3 rounded-xl px-2 py-3"
-              >
-                <View className="h-11 w-11 items-center justify-center rounded-full bg-primary/[0.12]">
-                  <Icon size={20} color={colores.primary} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text className="text-[15px] font-semibold text-on-surface">{label}</Text>
-                  <Text className="text-[12px] text-on-surface-variant">{hint}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
+          </Pressable>
+        ))}
+      </Sheet>
 
       {formulario?.tipo === 'event' ? (
         <CreateEventScreen

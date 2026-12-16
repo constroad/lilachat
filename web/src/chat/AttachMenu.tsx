@@ -1,13 +1,13 @@
-import { BarChart3, Bell, CalendarPlus, ClipboardCheck, Paperclip, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bell, CalendarPlus, Images, ListChecks, type LucideIcon } from 'lucide-react';
+import { TILE_TONE } from '../ui/ListCard';
 
-type Option = { key: string; label: string; hint: string; Icon: LucideIcon; testId: string; action: () => void };
+type Option = { key: string; label: string; hint: string; Icon: LucideIcon; tone: keyof typeof TILE_TONE; testId: string; action: () => void };
 
 /**
- * The «+» menu of the web chat (design `m-01-clip-ordenado`, desktop; José,
- * 21/10: «que no se vea todo amontonado»): labeled sections, each row an
- * icon, its name and one line saying what it does. The nudge and the winks
- * live in the emoji panel (José, 21/10), not here; the apps' actions live in
- * the ⚡ (pending 111, José 28/10).
+ * The «+» menu of the web chat, dressed as the prototype's «Adjuntar» sheet: a
+ * floating panel with one solid tile per thing to add; what each does shows on
+ * hover. The nudge and the winks live in the emoji panel (José, 21/10), not
+ * here; the apps' actions live in the ⚡ (pending 111, José 28/10).
  */
 export function AttachMenu(props: {
   onClose: () => void;
@@ -17,46 +17,35 @@ export function AttachMenu(props: {
   onCreateChecklist?: () => void;
   onCreateReminder?: () => void;
 }) {
-  const sections: { title: string; options: Option[] }[] = [
-    { title: 'Compartir', options: [{ key: 'file', label: 'Foto o archivo', hint: 'Fotos, videos o documentos', Icon: Paperclip, testId: 'btn-archivo-chat', action: props.onPickFile }] },
-    {
-      title: 'Organizar',
-      options: [
-        { key: 'event', label: 'Evento', hint: 'Una reunión o una visita con fecha', Icon: CalendarPlus, testId: 'btn-evento-chat', action: props.onCreateEvent },
-        { key: 'poll', label: 'Encuesta', hint: 'Pregúntale al chat y vean los votos', Icon: BarChart3, testId: 'btn-encuesta-chat', action: props.onCreatePoll },
-        ...(props.onCreateChecklist ? [{ key: 'checklist', label: 'Checklist', hint: 'Tareas que el chat va marcando', Icon: ClipboardCheck, testId: 'btn-checklist-chat', action: props.onCreateChecklist }] : []),
-        ...(props.onCreateReminder ? [{ key: 'reminder', label: 'Recordatorio', hint: 'Un aviso que suena en este chat', Icon: Bell, testId: 'btn-recordatorio-chat', action: props.onCreateReminder }] : []),
-      ],
-    },
-  ].filter((section) => section.options.length > 0);
+  const options: Option[] = [
+    { key: 'file', label: 'Foto o archivo', hint: 'Fotos, videos o documentos', Icon: Images, tone: 'accent', testId: 'btn-archivo-chat', action: props.onPickFile },
+    { key: 'event', label: 'Evento', hint: 'Una reunión o una visita con fecha', Icon: CalendarPlus, tone: 'event', testId: 'btn-evento-chat', action: props.onCreateEvent },
+    { key: 'poll', label: 'Encuesta', hint: 'Pregúntale al chat y vean los votos', Icon: BarChart3, tone: 'poll', testId: 'btn-encuesta-chat', action: props.onCreatePoll },
+    ...(props.onCreateChecklist ? [{ key: 'checklist', label: 'Checklist', hint: 'Tareas que el chat va marcando', Icon: ListChecks, tone: 'checklist' as const, testId: 'btn-checklist-chat', action: props.onCreateChecklist }] : []),
+    ...(props.onCreateReminder ? [{ key: 'reminder', label: 'Recordatorio', hint: 'Un aviso que suena en este chat', Icon: Bell, tone: 'reminder' as const, testId: 'btn-recordatorio-chat', action: props.onCreateReminder }] : []),
+  ];
   return (
-    <div data-testid="menu-adjuntar" className="absolute bottom-[58px] left-0 z-20 w-80 rounded-xl border border-outline/15 bg-surface shadow-lg">
-      <p className="border-b border-outline/15 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-primary">Adjuntar al chat</p>
-      {sections.map((section, index) => (
-        <div key={section.title} className={`px-2 py-2 ${index > 0 ? 'border-t border-outline/15' : ''}`}>
-          <p className="px-2 pb-1 pt-1 text-[11px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">{section.title}</p>
-          {section.options.map(({ key, label, hint, Icon, testId, action }) => (
-            <button
-              key={key}
-              type="button"
-              data-testid={testId}
-              onClick={() => {
-                props.onClose();
-                action();
-              }}
-              className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-background"
-            >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-outline/15 bg-primary/10 text-primary">
-                <Icon size={17} />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-on-surface">{label}</span>
-                <span className="block truncate text-[12px] text-on-surface-variant">{hint}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      ))}
+    <div data-testid="menu-adjuntar" role="group" aria-label="Adjuntar al chat" className="absolute bottom-[58px] left-0 z-20 max-h-[60dvh] w-[370px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-[30px] bg-sheet p-3 text-on-surface shadow-2xl ring-1 ring-outline/10">
+      <div className="grid grid-cols-4 gap-x-1.5 gap-y-3.5 rounded-[22px] bg-surface px-1.5 py-4">
+        {options.map(({ key, label, hint, Icon, tone, testId, action }) => (
+          <button
+            key={key}
+            type="button"
+            data-testid={testId}
+            title={hint}
+            onClick={() => {
+              props.onClose();
+              action();
+            }}
+            className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs font-bold leading-4"
+          >
+            <span className={`grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[18px] transition-transform group-active:scale-95 ${TILE_TONE[tone]}`}>
+              <Icon size={22} />
+            </span>
+            <span className="w-full break-words">{label}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

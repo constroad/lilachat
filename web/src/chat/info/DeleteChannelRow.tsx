@@ -1,8 +1,8 @@
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { canManageMembers } from '@lilachat/shared';
 import { api } from '../../api';
 import { Overlay } from '../../ui/Overlay';
+import { SETTINGS_DANGER } from '../../ui/SettingsRow';
 import { useMySpaces } from '../../spaces/currentSpace';
 import { useClientOfChat } from '../../spaces/clients/useSpaceClients';
 
@@ -34,8 +34,8 @@ export function DeleteChannelRow(props: {
   };
   return (
     <>
-      <button type="button" data-testid="btn-eliminar-canal" onClick={() => setAsking(true)} className="flex min-h-[52px] w-full items-center gap-4 px-6 text-left text-[15px] text-error hover:bg-background">
-        <Trash2 size={18} /> Eliminar canal
+      <button type="button" data-testid="btn-eliminar-canal" onClick={() => setAsking(true)} className={SETTINGS_DANGER}>
+        Eliminar canal
       </button>
       {asking ? (
         <Overlay

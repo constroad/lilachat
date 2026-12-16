@@ -27,9 +27,9 @@ export function Cta(props: { testId: string; children: ReactNode; onClick: () =>
 const LINK_TONE = { muted: 'text-on-surface-variant', accent: 'text-primary', danger: 'text-error' } as const;
 
 /** A way out in words, 44 for a finger (prototype `.lnk`). */
-export function TextLink(props: { testId?: string; children: ReactNode; onClick: () => void; tone?: keyof typeof LINK_TONE; disabled?: boolean; className?: string }) {
+export function TextLink(props: { testId?: string; children: ReactNode; label?: string; onClick: () => void; tone?: keyof typeof LINK_TONE; disabled?: boolean; className?: string }) {
   return (
-    <button type="button" data-testid={props.testId} disabled={props.disabled} onClick={props.onClick} className={`min-h-[44px] px-3 text-[15px] font-bold enabled:hover:underline ${LINK_TONE[props.tone ?? 'muted']} ${props.className ?? ''}`}>
+    <button type="button" data-testid={props.testId} aria-label={props.label} disabled={props.disabled} onClick={props.onClick} className={`min-h-[44px] px-3 text-[15px] font-bold enabled:hover:underline ${LINK_TONE[props.tone ?? 'muted']} ${props.className ?? ''}`}>
       {props.children}
     </button>
   );
@@ -62,7 +62,7 @@ export function ChoicePills<K extends string | number>(props: { choices: readonl
       {props.choices.map((choice) => {
         const on = props.selected.includes(choice.key);
         return (
-          <button key={choice.key} type="button" data-testid={choice.testId} aria-label={choice.ariaLabel} aria-pressed={on} disabled={props.disabled} onClick={() => props.onPress(choice.key)} className={`min-h-[44px] min-w-0 truncate rounded-full px-4 text-sm font-bold disabled:opacity-60 ${props.grows ? 'flex-1' : ''} ${on ? fill : `${rest} text-on-surface hover:bg-surface-variant`}`}>
+          <button key={choice.key} type="button" data-testid={choice.testId} aria-label={choice.ariaLabel} aria-pressed={on} disabled={props.disabled} onClick={() => props.onPress(choice.key)} className={`min-h-[44px] min-w-0 truncate rounded-full text-sm font-bold disabled:opacity-60 ${props.grows ? 'flex-1 px-2' : 'px-4'} ${on ? fill : `${rest} text-on-surface hover:bg-surface-variant`}`}>
             {choice.label}
           </button>
         );

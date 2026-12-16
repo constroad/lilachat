@@ -8,7 +8,7 @@ import { markNotesSeen } from '../ui/WhatsNewDialog';
 import { YourSpacesPage } from '../spaces/YourSpacesPage';
 import { EmailSignIn } from './EmailSignIn';
 import type { EmailLink } from './emailLink';
-import { IngresoPorTelefono } from './IngresoPorTelefono';
+import { PhoneSignIn } from './PhoneSignIn';
 import { PantallaDeVincular } from './PantallaDeVincular';
 import { IphoneInstallGuide } from '../pwa/IphoneInstallGuide';
 import { iphoneGuideSkipped, needsIosInstall, skipIphoneGuide } from '../pwa/iosInstall';
@@ -62,16 +62,9 @@ export function AccessScreens({ onReady, emailLink, emailHint }: { onReady: (cre
       ) : null}
       {door === 'qr' ? <PantallaDeVincular onReady={ready} onUsarTelefono={() => setDoor('email')} /> : null}
       {door === 'email' ? <EmailSignIn link={emailLink} initialEmail={emailHint ?? undefined} onVerified={arrive} onUsePhone={() => setDoor('phone')} onUsePersonal={() => setDoor('personal')} onUseQr={() => setDoor('qr')} /> : null}
-      {door === 'phone' || door === 'personal' ? (
-        <>
-          <IngresoPorTelefono onReady={fromPhone} onUsarQr={() => setDoor('qr')} />
-          <button type="button" data-testid="btn-atras-telefono" onClick={() => setDoor('email')} className="fixed inset-x-0 bottom-3 mx-auto w-fit py-2 text-sm text-on-surface-variant hover:underline">
-            Entrar con mi correo
-          </button>
-        </>
-      ) : null}
-      {/* Google Play: the privacy policy and the child-safety standards, one tap from signing in. Above the phone door's fixed button. */}
-      <LegalFooter className={door === 'phone' || door === 'personal' ? 'pb-16' : ''} />
+      {door === 'phone' || door === 'personal' ? <PhoneSignIn onReady={fromPhone} onUseQr={() => setDoor('qr')} onUseEmail={() => setDoor('email')} emailTestId="btn-atras-telefono" /> : null}
+      {/* Google Play: the privacy policy and the child-safety standards, one tap from signing in. */}
+      <LegalFooter />
     </>
   );
 }

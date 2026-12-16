@@ -9,7 +9,7 @@ type CtaTone = 'ink' | 'card';
  * The main button of a screen (prototype `.cta`): 54 high, all round, graphite in light and white in
  * dark. `card`: the one beside it, on a card's color. Off, it is grey and still says what it would do.
  */
-export function Cta(props: { testID: string; label: string; onPress: () => void; disabled?: boolean; busy?: boolean; tone?: CtaTone; Icon?: LucideIcon; className?: string }) {
+export function Cta(props: { testID: string; label: string; onPress: () => void; disabled?: boolean; busy?: boolean; /** Off where the mark itself is the loading sign (the way in). */ spinner?: boolean; tone?: CtaTone; Icon?: LucideIcon; className?: string }) {
   const colors = useColores();
   const off = Boolean(props.disabled);
   const ink = props.tone !== 'card';
@@ -24,7 +24,7 @@ export function Cta(props: { testID: string; label: string; onPress: () => void;
       android_ripple={{ color: colors.outline }}
       className={`min-h-[54px] flex-row items-center justify-center gap-2 overflow-hidden rounded-full px-5 ${off ? 'bg-surface-variant' : ink ? 'bg-on-surface' : 'bg-surface'} ${props.className ?? ''}`}
     >
-      {props.busy ? <ActivityIndicator size="small" color={color} /> : props.Icon ? <props.Icon size={20} color={color} /> : null}
+      {props.busy && props.spinner !== false ? <ActivityIndicator size="small" color={color} /> : props.Icon ? <props.Icon size={20} color={color} /> : null}
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} className="shrink text-center text-[16px] font-extrabold" style={{ color }}>{props.label}</Text>
     </Pressable>
   );
@@ -33,9 +33,9 @@ export function Cta(props: { testID: string; label: string; onPress: () => void;
 const LINK_TONE = { muted: 'text-on-surface-variant', accent: 'text-primary', danger: 'text-error' } as const;
 
 /** A way out in words, 44 for a finger (prototype `.lnk`). */
-export function TextLink(props: { testID?: string; label: string; onPress: () => void; tone?: keyof typeof LINK_TONE; disabled?: boolean; className?: string }) {
+export function TextLink(props: { testID?: string; label: string; accessibilityLabel?: string; onPress: () => void; tone?: keyof typeof LINK_TONE; disabled?: boolean; className?: string }) {
   return (
-    <Pressable testID={props.testID} accessibilityRole="button" accessibilityState={{ disabled: Boolean(props.disabled) }} disabled={props.disabled} onPress={props.onPress} className={`min-h-[44px] items-center justify-center px-3 ${props.className ?? ''}`}>
+    <Pressable testID={props.testID} accessibilityRole="button" accessibilityLabel={props.accessibilityLabel} accessibilityState={{ disabled: Boolean(props.disabled) }} disabled={props.disabled} onPress={props.onPress} className={`min-h-[44px] items-center justify-center px-3 ${props.className ?? ''}`}>
       <Text className={`text-center text-[15px] font-bold ${LINK_TONE[props.tone ?? 'muted']}`}>{props.label}</Text>
     </Pressable>
   );
@@ -72,7 +72,7 @@ export function ChoicePills<K extends string | number>(props: { choices: readonl
       {props.choices.map((choice) => {
         const on = props.selected.includes(choice.key);
         return (
-          <Pressable key={choice.key} testID={choice.testID} accessibilityRole="button" accessibilityLabel={choice.accessibilityLabel} accessibilityState={{ selected: on, disabled: Boolean(props.disabled) }} disabled={props.disabled} onPress={() => props.onPress(choice.key)} className={`min-h-[44px] items-center justify-center rounded-full px-4 ${props.grows ? 'flex-1' : ''} ${on ? fill : rest}`}>
+          <Pressable key={choice.key} testID={choice.testID} accessibilityRole="button" accessibilityLabel={choice.accessibilityLabel} accessibilityState={{ selected: on, disabled: Boolean(props.disabled) }} disabled={props.disabled} onPress={() => props.onPress(choice.key)} className={`min-h-[44px] items-center justify-center rounded-full ${props.grows ? 'flex-1 px-2' : 'px-4'} ${on ? fill : rest}`}>
             <Text numberOfLines={1} adjustsFontSizeToFit={props.grows} minimumFontScale={0.8} className={`text-[14px] font-bold ${on ? ink : 'text-on-surface'}`}>{choice.label}</Text>
           </Pressable>
         );

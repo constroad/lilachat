@@ -22,6 +22,8 @@ const ROW = 'flex min-h-[64px] w-full items-center gap-3 py-2 text-left';
 const rowSide = (flush?: boolean) => (flush ? 'px-5' : 'px-4');
 
 type FormRowProps = {
+  /** A row that adds one more («Agregar opción»). */
+  titleTone?: 'accent';
   testId?: string;
   Icon?: LucideIcon;
   leading?: ReactNode;
@@ -47,7 +49,7 @@ export function FormRow(props: FormRowProps) {
     <>
       {props.leading ?? (props.Icon ? <RowCircle Icon={props.Icon} /> : null)}
       <span className="min-w-0 flex-1">
-        <span className="block break-words text-base font-semibold leading-snug">{props.title}</span>
+        <span className={`block break-words text-base leading-snug ${props.titleTone === 'accent' ? 'font-bold text-primary' : 'font-semibold'}`}>{props.title}</span>
         {props.detail ? <span className={`block text-[13px] leading-[18px] ${props.detailTone === 'error' ? 'font-bold text-error' : 'text-on-surface-variant'}`}>{props.detail}</span> : null}
       </span>
       {props.value ? <span className={`max-w-[58%] shrink-0 truncate text-right text-[15px] ${props.valueTone === 'muted' ? 'text-on-surface-variant' : 'font-bold text-primary'}`}>{props.value}</span> : null}
@@ -88,13 +90,13 @@ export function FormSwitch(props: { testId: string; Icon?: LucideIcon; title: st
 const FIELD = 'block w-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-on-surface-variant';
 const FIELD_SIZE = { big: 'min-h-[68px] py-3 text-[21px] font-extrabold tracking-tight placeholder:font-bold', normal: 'min-h-[60px] py-3 text-[17px] font-semibold placeholder:font-medium' } as const;
 
-type FormTextProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & { testId: string; /** The first field: what the thing is called. */ big?: boolean; Icon?: LucideIcon; right?: ReactNode; inputRef?: Ref<HTMLInputElement> };
+type FormTextProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & { testId: string; /** The first field: what the thing is called. */ big?: boolean; Icon?: LucideIcon; /** Instead of the icon: the number of an option. */ leading?: ReactNode; right?: ReactNode; inputRef?: Ref<HTMLInputElement> };
 
 /** A text field that is a row of the card: no box and no label over it; what it asks is its placeholder, and its name for a screen reader. */
-export function FormText({ testId, big, Icon, right, inputRef, className = '', ...input }: FormTextProps) {
+export function FormText({ testId, big, Icon, leading, right, inputRef, className = '', ...input }: FormTextProps) {
   return (
-    <div data-flush={Icon ? undefined : ''} className={`flex items-center gap-3 focus-within:bg-primary/[0.03] ${Icon ? 'px-4' : 'px-5'}`}>
-      {Icon ? <RowCircle Icon={Icon} /> : null}
+    <div data-flush={Icon || leading ? undefined : ''} className={`flex items-center gap-3 focus-within:bg-primary/[0.03] ${Icon || leading ? 'px-4' : 'px-5'}`}>
+      {leading ?? (Icon ? <RowCircle Icon={Icon} /> : null)}
       <input aria-label={input.placeholder} {...input} ref={inputRef} data-testid={testId} className={`${FIELD} ${FIELD_SIZE[big ? 'big' : 'normal']} ${className}`} />
       {right}
     </div>

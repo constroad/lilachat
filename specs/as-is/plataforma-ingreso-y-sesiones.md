@@ -60,16 +60,24 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
 ### APK
 
 - **Flujo de entrada** (`app/src/onboarding/SignInFlow.tsx`, arranca en `entry`):
-  1. `WorkspaceEntryScreen` (i-01): correo y «Continuar». Debajo, «Entrar con mi
-     número de teléfono» y «Usar sin espacio de trabajo». Al pie, «Privacidad · Seguridad
-     infantil» (`LegalLinks.tsx`, abre las páginas públicas en el navegador; 19/11).
-  2. `EmailCodeScreen` / `OtpScreen` (i-02): 6 dígitos (`OtpBoxes`), reenvío con
-     cuenta regresiva (`useCountdown`), «Cambiar de correo».
-  3. `YourSpacesScreen` (i-03, en `app/src/spaces/`): espacios con «Abrir»,
-     invitaciones con «Unirme», «Unirme con un código» y «Crear un espacio».
-  4. `CreateUserScreen` (i-04): nombre completo, cumpleaños (día y mes obligatorios
+  **Rediseño One UI (José 16/12/2026, prototipo `out_o9/v9`, sección «Ingreso»).** Todas las pantallas se
+  arman con `ui/form/FormPage` y `EntryHero` (el logo que se dibuja y responde, ver `plataforma-marca.md`).
+  1. `WorkspaceEntryScreen`: correo y «Continuar» (se enciende con un correo válido). Debajo, «Entrar con
+     mi número» y «Usar sin espacio de trabajo». Al pie, «Privacidad · Seguridad infantil»
+     (`LegalLinks.tsx`, abre las páginas públicas en el navegador; 19/11). El prototipo dice «aceptas los
+     Términos»: no hay página de términos, así que quedan los enlaces reales.
+  2. `PhoneScreen` + `PhoneField`: el número en grande, de a tres (`groupedPhone`), con los ceros que faltan
+     dibujados detrás (`phoneGhost`); el teclado se abre solo y acepta pegar `+51 …`. «Entrar con mi correo».
+  3. `EmailCodeScreen` / `OtpScreen` sobre `CodeStep` y `useSignInCode`: el sexto dígito entra solo. Con un
+     código malo las casillas quedan en rojo y la tecla siguiente empieza el nuevo (`typedCode`,
+     `shared/src/signInFields.ts`). Si nadie lo pudo revisar (sin señal, 429, 5xx: `canRetryCode`) sale
+     «Intentar de nuevo» con el mismo código. Reenvío con cuenta regresiva (60 s), «Cambiar de correo»; con
+     número, «Enviar a mi correo» y «Cambiar el número».
+  4. `YourSpacesScreen` (en `app/src/spaces/`): una fila por espacio (toda la fila lo abre), «Te invitaron»
+     con «Unirme», «Unirme con un código» y «Crear un espacio». Mientras carga o acepta, se mueven los
+     bloques del logo.
+  5. `CreateUserScreen` (i-04, con el diseño anterior): nombre completo, cumpleaños (día y mes obligatorios
      desde el 14/11) y foto opcional.
-  - `PhoneScreen.tsx`: el ingreso por teléfono de siempre.
   - Motor puro: `onboarding/machine.ts`.
 - **Puerta de perfil:** `useProfileGate.ts` + `CompleteProfileScreen.tsx`. Detalle en
   `plataforma-perfil-contactos-privacidad.md`.
@@ -98,7 +106,10 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
   - Pantalla ancha: el QR del teléfono, como WhatsApp Web (`PantallaDeVincular.tsx`,
     QR como un solo camino SVG en `caminoDelQr.ts`).
   - Pantalla angosta: el correo y su código (`EmailSignIn.tsx`).
-  - Con número: `IngresoPorTelefono.tsx`.
+  - Con número: `PhoneSignIn.tsx` (antes `IngresoPorTelefono.tsx`).
+  - Desde el 16/12 las tres llevan el prototipo `out_o9/v9`: `EntryPage.tsx` (columna, `EntryHero`,
+    `CodeCells`) y `CodeStep.tsx` (`useCodeEntry`: el código del correo y el del número, con las mismas
+    reglas que el APK). La puerta del QR conserva su disposición en dos columnas.
   - Debajo de cualquier puerta, «Privacidad · Seguridad infantil» (`web/src/legal/LegalFooter.tsx`).
 - **Páginas públicas** `/privacidad` y `/seguridad-infantil` (19/11, Google Play): se abren con o
   sin sesión, antes de la puerta (`web/src/App.tsx`, `legalPageHere`). Ver
@@ -125,6 +136,7 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
 
 - `shared/src/vinculacion.ts`: formato del QR, rotación (20 s), máximo (4), prefijo
   `vinculado-`.
+- `shared/src/signInFields.ts`: `typedCode`, `typedPeruPhone`, `groupedPhone`, `phoneGhost` (16/12).
 - `shared/src/phone.ts`: `normalizePeruPhone`, `internalPhoneKey`, `isRealPhone`.
 - `shared/src/workspaces.ts`: `owesItsName`, `accountOwesItsName`, `countdownLabel`,
   `invitedByLine`, `SpaceInvitation`.

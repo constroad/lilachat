@@ -46,7 +46,7 @@ export function FormPage(props: FormPageProps) {
     // Edge to edge the window does not shrink with the keyboard.
     <KeyboardAvoidingView testID={props.testID} behavior="padding" className="flex-1 bg-background" style={{ flex: 1 }}>
       <FocusedFieldProvider value={tellFocus}>
-        <View className="min-h-[56px] flex-row items-center px-2" style={{ paddingTop: margins.cabecera }}>
+        <View className={`flex-row items-center px-2 ${props.onBack || props.actions ? 'min-h-[56px]' : ''}`} style={{ paddingTop: margins.cabecera }}>
           {props.onBack ? <BackButton testID={props.backTestID ?? `${props.testID}-volver`} onPress={props.onBack} /> : null}
           <View className="flex-1" />
           {props.actions}
@@ -78,11 +78,12 @@ export function HeaderAction(props: { testID: string; label: string; Icon: Lucid
 }
 
 /** The big title and the line under it (prototype `.ttl`). */
-export function PageHeading({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
+export function PageHeading({ title, subtitle, centered }: { title: string; subtitle?: ReactNode; centered?: boolean }) {
+  const align = centered ? 'text-center' : '';
   return (
     <View className="px-2 pb-2 pt-1">
-      <Text accessibilityRole="header" className="text-[30px] font-extrabold leading-[35px] tracking-tight text-on-surface">{title}</Text>
-      {subtitle ? <Text className="mt-2 text-[15px] leading-[22px] text-on-surface-variant">{subtitle}</Text> : null}
+      <Text accessibilityRole="header" className={`text-[30px] font-extrabold leading-[35px] tracking-tight text-on-surface ${align}`}>{title}</Text>
+      {subtitle ? <Text className={`mt-2 text-[15px] leading-[22px] text-on-surface-variant ${align}`}>{subtitle}</Text> : null}
     </View>
   );
 }

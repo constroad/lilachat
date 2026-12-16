@@ -88,6 +88,11 @@ Carpeta `app/src/spaces/`:
 
 - Entrar y crear: `WelcomeScreen` (e-01), `JoinSpaceScreen` (e-02), `RequestCard`
   (e-03), `CreateSpaceScreen` (e-04), `YourSpacesScreen` (i-03).
+  - **One UI (José 16/12, prototipo `out_o9/v9`):** en «Únete con un código», al validar el código el logo
+    de la empresa entra junto al de Obrix (`SpacePair`, tiempos en `markMotion.ts`) y se puede pegar con un
+    toque; `useJoinSpace` lleva la búsqueda, el ingreso y el retiro. La solicitud enviada muestra el logo con
+    su reloj y también el error al cancelar. En «Crea el espacio», el rubro se elige en una hoja con
+    `SPACE_RUBROS`. La web hace lo mismo en `JoinSpaceDialog`, `CreateSpaceDialog` y `SpacePair`.
 - Lista del espacio (12/12): trae los no leídos de sus canales antes de abrirlos (`usePrefetchUnread`) y, al apoyar el dedo en un canal, lee su primera página y pide sus miembros (`warmBeforeOpen`). Detalle en `chat-mensajes.md`.
 - Lista de chats con el rediseño One UI (15/12, lote 1, prototipo `out_o9/v5`, variante
   «Elegir espacio: arriba a la izquierda»):

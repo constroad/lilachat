@@ -124,6 +124,7 @@ html .EmojiPickerReact.EmojiPickerReact {
 @keyframes obrix-busy { 0%, 60%, 100% { transform: none; opacity: 1; } 30% { transform: scale(var(--obrix-busy-scale)); opacity: var(--obrix-busy-opacity); } }
 @keyframes obrix-shake { 25% { transform: translateX(var(--obrix-shake-a)); } 60% { transform: translateX(var(--obrix-shake-b)); } }
 @keyframes obrix-join { from { opacity: 0; transform: translateX(var(--obrix-join-x)) scale(var(--obrix-join-scale)); } to { opacity: 1; transform: none; } }
+@keyframes obrix-aside { from { transform: translateX(var(--obrix-aside-x)); } to { transform: none; } }
 @keyframes obrix-cell { 40% { transform: translateY(var(--obrix-cell-rise)); } }
 @media (prefers-reduced-motion: reduce) {
   [data-testid='obrix-mark-animada'], [data-testid='obrix-mark-animada'] * { animation: none !important; }

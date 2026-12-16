@@ -44,8 +44,11 @@ export type FormRowProps = {
   leading?: ReactNode;
   title: string;
   titleLines?: number;
+  /** A row that adds one more («Agregar opción»). */
+  titleTone?: 'accent';
   detail?: string;
   detailTone?: 'muted' | 'error';
+  detailLines?: number;
   /** At the right: what it is set to. `accent`: it can be changed here. */
   value?: string;
   valueTone?: 'accent' | 'muted';
@@ -58,6 +61,8 @@ export type FormRowProps = {
   /** Its field has the keyboard (prototype `.act`). */
   active?: boolean;
   accessibilityLabel?: string;
+  /** It opens and closes what is under it. */
+  expanded?: boolean;
   disabled?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
@@ -71,8 +76,8 @@ export function FormRow(props: FormRowProps) {
     <View className={`min-h-[64px] flex-row items-center gap-3 py-2 ${props.flush ? 'px-5' : 'px-4'} ${props.disabled ? 'opacity-50' : ''} ${props.active ? 'rounded-[20px] border-2 border-primary' : ''}`}>
       {props.leading ?? (props.Icon ? <RowCircle Icon={props.Icon} /> : null)}
       <View className="min-w-0 flex-1">
-        <Text className="text-[16px] font-semibold text-on-surface" numberOfLines={props.titleLines ?? 2}>{props.title}</Text>
-        {props.detail ? <Text className={`text-[13px] leading-[18px] ${props.detailTone === 'error' ? 'font-bold text-error' : 'text-on-surface-variant'}`}>{props.detail}</Text> : null}
+        <Text className={`text-[16px] ${props.titleTone === 'accent' ? 'font-bold text-primary' : 'font-semibold text-on-surface'}`} numberOfLines={props.titleLines ?? 2}>{props.title}</Text>
+        {props.detail ? <Text numberOfLines={props.detailLines} className={`text-[13px] leading-[18px] ${props.detailTone === 'error' ? 'font-bold text-error' : 'text-on-surface-variant'}`}>{props.detail}</Text> : null}
       </View>
       {props.value ? <Text testID={props.valueTestID} numberOfLines={1} className={`max-w-[58%] shrink-0 text-right text-[15px] ${props.valueTone === 'muted' ? 'text-on-surface-variant' : 'font-bold text-primary'}`}>{props.value}</Text> : null}
       {props.right}
@@ -82,7 +87,7 @@ export function FormRow(props: FormRowProps) {
   return (
     <View>
       {props.onPress || props.onLongPress ? (
-        <Pressable testID={props.testID} accessibilityRole="button" accessibilityLabel={props.accessibilityLabel} disabled={props.disabled} onPress={props.onPress} onLongPress={props.onLongPress} android_ripple={{ color: colors.outline }}>
+        <Pressable testID={props.testID} accessibilityRole="button" accessibilityLabel={props.accessibilityLabel} accessibilityState={{ disabled: Boolean(props.disabled), expanded: props.expanded }} disabled={props.disabled} onPress={props.onPress} onLongPress={props.onLongPress} android_ripple={{ color: colors.outline }}>
           {line}
         </Pressable>
       ) : (
@@ -116,16 +121,18 @@ type FormTextProps = TextInputProps & {
   right?: ReactNode;
   /** With its icon, it lines up with the rows around it. */
   Icon?: LucideIcon;
+  /** Instead of the icon: the number of an option. */
+  leading?: ReactNode;
   inputRef?: Ref<TextInput>;
 };
 
 /** A text field that is a row of the card: no box and no label over it, what it asks is its placeholder. */
-export function FormText({ big, right, Icon, inputRef, onFocus, ...input }: FormTextProps) {
+export function FormText({ big, right, Icon, leading, inputRef, onFocus, ...input }: FormTextProps) {
   const colors = useColores();
   const tellFocus = useTellFocus();
   return (
-    <View className={`flex-row items-center gap-3 ${Icon ? 'px-4' : 'px-5'}`}>
-      {Icon ? <RowCircle Icon={Icon} /> : null}
+    <View className={`flex-row items-center gap-3 ${Icon || leading ? 'px-4' : 'px-5'}`}>
+      {leading ?? (Icon ? <RowCircle Icon={Icon} /> : null)}
       <TextInput
         accessibilityLabel={input.placeholder}
         placeholderTextColor={colors['on-surface-variant']}

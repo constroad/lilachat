@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canRetryCode,
   credentialOfSignIn,
   isCompleteOtp,
   mapVerifyFailure,
@@ -45,6 +46,13 @@ describe('mapVerifyFailure', () => {
     expect(mapVerifyFailure(503)).toMatch(/inténtalo/i);
     expect(mapVerifyFailure('network')).toMatch(/conexión|internet/i);
     expect(mapVerifyFailure(503)).not.toMatch(/no es correcto|venció/i);
+  });
+});
+
+describe('canRetryCode', () => {
+  it('a code nobody judged can be sent again; a refused one starts over', () => {
+    expect((['network', 429, 500, 503] as const).map(canRetryCode)).toEqual([true, true, true, true]);
+    expect([400, 401, 403].map(canRetryCode)).toEqual([false, false, false]);
   });
 });
 

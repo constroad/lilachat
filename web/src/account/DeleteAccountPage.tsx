@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { ACCOUNT_DELETION_TEXTS, deletionClosedLine } from '@lilachat/shared';
 import type { Credential } from '../api';
 import { EmailSignIn } from '../auth/EmailSignIn';
-import { IngresoPorTelefono } from '../auth/IngresoPorTelefono';
 import { PantallaDeVincular } from '../auth/PantallaDeVincular';
+import { PhoneSignIn } from '../auth/PhoneSignIn';
 import { Logo } from '../ui/Logo';
 import { DeleteAccountConfirm, DeletionExplanation } from './DeleteAccountConfirm';
 import { takeDeletionCancelled, takeDeletionDeadline } from './deletionCancelledNotice';
@@ -68,9 +68,9 @@ function SignInStep(props: { door: Door; onDoor: (door: Door) => void; onSignedI
         <span className="font-semibold">Borrar tu cuenta.</span> Entra con tu correo o tu número para confirmar que eres tú.
       </p>
       {props.door === 'email' ? <EmailSignIn onVerified={props.onSignedIn} onUsePhone={() => props.onDoor('phone')} onUsePersonal={() => props.onDoor('phone')} onUseQr={() => props.onDoor('qr')} /> : null}
-      {props.door === 'phone' ? <IngresoPorTelefono onReady={props.onSignedIn} onUsarQr={() => props.onDoor('qr')} /> : null}
+      {props.door === 'phone' ? <PhoneSignIn onReady={props.onSignedIn} onUseQr={() => props.onDoor('qr')} onUseEmail={() => props.onDoor('email')} emailTestId="btn-atras-borrar" /> : null}
       {props.door === 'qr' ? <PantallaDeVincular onReady={props.onSignedIn} onUsarTelefono={() => props.onDoor('email')} /> : null}
-      {props.door !== 'email' ? (
+      {props.door === 'qr' ? (
         <button type="button" data-testid="btn-atras-borrar" onClick={() => props.onDoor('email')} className="mx-auto block py-2 text-sm text-on-surface-variant hover:underline">Entrar con mi correo</button>
       ) : null}
     </>

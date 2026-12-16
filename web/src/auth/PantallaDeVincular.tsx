@@ -25,13 +25,13 @@ export function PantallaDeVincular({ onReady, onUsarTelefono }: { onReady: (cred
   const { estado, generar } = useVinculacionPorQr({ onReady, mantener });
   return (
     <main className="grid min-h-full place-items-center px-4 py-8">
-      <div className="w-full max-w-[960px] overflow-hidden rounded-2xl border border-outline/15 bg-surface md:grid md:grid-cols-[3fr_2fr]">
+      <div className="w-full max-w-[960px] overflow-hidden rounded-[30px] bg-surface md:grid md:grid-cols-[3fr_2fr]">
         <section className="flex flex-col p-8 md:p-12">
           <div className="flex items-center gap-3">
-            <ObrixMark size={40} draw />
+            <ObrixMark size={56} draw answer={{ busy: estado.fase === 'entrando' }} />
             <span className="text-lg font-bold">Obrix</span>
           </div>
-          <h1 className="mt-8 text-2xl font-bold tracking-tight md:text-[28px]">Usa Obrix en tu computadora</h1>
+          <h1 className="mt-8 text-[27px] font-extrabold leading-tight tracking-[-0.02em] md:text-[30px]">Usa Obrix en tu computadora</h1>
           <ol className="mt-8 space-y-5">
             {PASOS.map((paso, indice) => (
               <li key={indice} className="flex gap-4 text-[15px] leading-6">

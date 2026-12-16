@@ -1,171 +1,33 @@
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, type TextInput, View } from 'react-native';
-import { ShieldCheck } from 'lucide-react-native';
-import { formatPhoneDisplay } from '@lilachat/shared';
+import { useState } from 'react';
+import { COUNTRY_PREFIX, countdownLabel, formatPhoneDisplay } from '@lilachat/shared';
 import { requestOtp, verifyOtp } from '../api/client';
-import { saveCredential, type Credential } from '../auth/credentialStore';
-import { obtenerDeviceIdEstable } from '../auth/deviceId';
-import { credentialOfSignIn, isCompleteOtp, mapVerifyFailure, shouldAutoSubmitOtp } from './machine';
-import { OtpBoxes } from './OtpBoxes';
+import type { Credential } from '../auth/credentialStore';
+import { TextLink } from '../ui/form/FormActions';
+import { CodeStep } from './CodeStep';
 import { useCountdown } from './useCountdown';
 import { useHardwareBack } from './useHardwareBack';
-import { useColores } from '../ui/tema';
-import { tellIfDeletionCancelled } from './deletionCancelledNotice';
+import { useSignInCode } from './useSignInCode';
 
-/**
- * Alta paso 2 (diseño Stitch «Verificación OTP»). El sexto dígito envía solo;
- * el deviceId nace ACÁ (lo genera el teléfono, como en Timón) y solo se
- * persiste junto al secreto si el canje sale bien.
- */
-/** Lo que el diseño muestra como temporizador antes de habilitar el reenvío. */
+/** Without it «Reenviar» can be tapped without end: each tap spends a message and the limit of that number. */
 const RESEND_SECONDS = 60;
 
-const formatCountdown = (seconds: number): string =>
-  `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-
-export function OtpScreen({
-  phone,
-  onDone,
-  onBack,
-}: {
-  phone: string;
-  onDone: (credential: Credential) => void;
-  onBack: () => void;
-}) {
-  const colores = useColores();
-  const [code, setCode] = useState('');
-  const [verifying, setVerifying] = useState(false);
-  const [error, setError] = useState('');
-  /**
-   * Cuenta regresiva del reenvío, como en el diseño («00:57»). No es adorno:
-   * sin ella se puede tocar «Reenviar» sin parar, y cada toque le gasta un
-   * correo a constroad-auth y consume el tope por destino.
-   */
+/** The code of the phone, by WhatsApp (José 16/12, prototype `codigo`). */
+export function OtpScreen({ phone, onDone, onBack }: { phone: string; onDone: (credential: Credential) => void; onBack: () => void }) {
   const { secondsLeft, restart } = useCountdown(RESEND_SECONDS);
   const [sentByEmail, setSentByEmail] = useState(false);
-  const inputRef = useRef<TextInput>(null);
-
+  const entry = useSignInCode({ verify: (code, deviceId) => verifyOtp({ phone, code, deviceId }), onDone });
   useHardwareBack(onBack);
-
-  const verify = async (candidate: string) => {
-    if (!isCompleteOtp(candidate) || verifying) return;
-    setVerifying(true);
-    setError('');
-    const deviceId = await obtenerDeviceIdEstable();
-    const result = await verifyOtp({ phone, code: candidate.trim(), deviceId });
-    setVerifying(false);
-    if (!result.ok) {
-      setError(mapVerifyFailure(result.status, result.message));
-      return;
-    }
-    tellIfDeletionCancelled(result.data);
-    const credential = credentialOfSignIn(result.data, deviceId);
-    await saveCredential(credential);
-    onDone(credential);
+  const resend = (byEmail: boolean) => {
+    if (byEmail) setSentByEmail(true);
+    restart();
+    void requestOtp(phone, byEmail);
   };
-
-  const onChange = (next: string) => {
-    const digits = next.replace(/\D/g, '').slice(0, 6);
-    const previous = code;
-    setCode(digits);
-    setError('');
-    if (shouldAutoSubmitOtp(previous, digits)) void verify(digits);
-  };
-
-  const habilitado = isCompleteOtp(code) && !verifying;
-
   return (
-    <View className="flex-1 bg-background px-6 pt-24" testID="pantalla-otp">
-      {/* Badge del diseño: dice de qué se trata la pantalla antes de leer nada. */}
-      <View className="h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-        <ShieldCheck size={24} color={colores.primary} />
-      </View>
-      <Text className="mt-5 text-3xl font-bold text-on-surface">Verificar Número</Text>
-      <Text className="mt-2 text-base leading-6 text-on-surface-variant">
-        Si tu número tiene acceso, te llegó un código al {formatPhoneDisplay(phone)}.
-      </Text>
-
-      <OtpBoxes code={code} inputRef={inputRef} onChange={onChange} />
-
-      {error ? (
-        <Text className="mt-3 text-sm text-error" testID="error-otp">
-          {error}
-        </Text>
-      ) : null}
-
-      <Pressable
-        testID="btn-verificar"
-        disabled={!habilitado}
-        onPress={() => void verify(code)}
-        className={`mt-6 min-h-[52px] items-center justify-center rounded-lg ${
-          habilitado ? 'bg-primary' : 'bg-primary/30'
-        }`}
-      >
-        {verifying ? (
-          <ActivityIndicator color={colores['on-primary']} />
-        ) : (
-          /**
-           * Deshabilitado el texto NO usa `on-primary`.
-           *
-           * El fondo inactivo es `bg-primary/30`, o sea el primario translúcido
-           * sobre el fondo de la pantalla: el resultado se parece al fondo, no al
-           * primario. En oscuro eso deja el violeta oscuro de `on-primary` casi
-           * encima del navy y el botón queda ilegible (visto en el emulador,
-           * 27/08/2026). Con el gris de texto secundario se lee inactivo en los
-           * dos modos, que es lo que un deshabilitado tiene que comunicar.
-           */
-          <Text
-            className={`text-base font-bold ${
-              habilitado ? 'text-on-primary' : 'text-on-surface-variant'
-            }`}
-          >
-            Entrar
-          </Text>
-        )}
-      </Pressable>
-
-      {/* El respaldo por correo se OFRECE siempre, no solo cuando WhatsApp
-          falla con error: el caso real es que WhatsApp responda «ok» y el
-          mensaje igual no llegue. Se muestra a todos —incluso a quien no tiene
-          respaldo— porque decir quién lo tiene delataría quién está invitado. */}
-      <Pressable
-        testID="btn-por-correo"
-        disabled={sentByEmail}
-        onPress={() => {
-          setSentByEmail(true);
-          restart();
-          void requestOtp(phone, true);
-        }}
-        className="mt-6 min-h-[44px] items-center justify-center"
-      >
-        <Text className="text-sm font-semibold text-secondary">
-          {sentByEmail ? 'Te lo mandamos por correo' : '¿No te llegó? Envíalo a mi correo'}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        testID="btn-reenviar"
-        disabled={secondsLeft > 0}
-        onPress={() => {
-          restart();
-          void requestOtp(phone);
-        }}
-        className="mt-4 min-h-[44px] items-center justify-center"
-      >
-        <Text
-          className={`text-sm font-semibold ${secondsLeft > 0 ? 'text-on-surface-variant' : 'text-primary'}`}
-        >
-          {secondsLeft > 0 ? `Reenviar en ${formatCountdown(secondsLeft)}` : 'Reenviar el código'}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        testID="btn-atras"
-        onPress={onBack}
-        className="min-h-[44px] items-center justify-center"
-      >
-        <Text className="text-sm text-on-surface-variant">Cambiar el número</Text>
-      </Pressable>
-    </View>
+    <CodeStep testID="pantalla-otp" backTestID="btn-atras-codigo" title="Escribe el código" text="Si tu número tiene acceso, te llegó un código al" sentTo={`${COUNTRY_PREFIX} ${formatPhoneDisplay(phone)}`} entry={entry} onBack={onBack}>
+      <TextLink testID="btn-reenviar" disabled={secondsLeft > 0} tone={secondsLeft > 0 ? 'muted' : 'accent'} label={secondsLeft > 0 ? `Reenviar en ${countdownLabel(secondsLeft)}` : 'Reenviar el código'} onPress={() => resend(false)} />
+      {/* Offered to everyone and always: WhatsApp can say «ok» and the message not arrive, and to say who has a backup email would give away who is invited. */}
+      <TextLink testID="btn-por-correo" disabled={sentByEmail} tone={sentByEmail ? 'muted' : 'accent'} label={sentByEmail ? 'Te lo mandamos por correo' : 'Enviar a mi correo'} onPress={() => resend(true)} />
+      <TextLink testID="btn-atras" label="Cambiar el número" onPress={onBack} />
+    </CodeStep>
   );
 }

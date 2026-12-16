@@ -1,28 +1,30 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { ArrowRight, ChevronRight, X } from 'lucide-react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Check, Shapes, ShieldCheck } from 'lucide-react-native';
 import { SPACE_RUBROS, type ClientWorkspace } from '@lilachat/shared';
+import { Cta, TextLink } from '../ui/form/FormActions';
+import { FormCard, FormError, FormRow, FormSwitch, FormText } from '../ui/form/FormCard';
+import { FormPage } from '../ui/form/FormPage';
 import { Modal } from '../ui/Modal';
-import { Interruptor } from '../ui/Interruptor';
+import { Sheet } from '../ui/Sheet';
+import { SheetTitle } from '../ui/SheetMenu';
 import { useColores } from '../ui/tema';
-import { useMargenes } from '../ui/useMargenes';
 import { SpaceLogo } from './SpaceSwitcherSheet';
 import { createSpace } from './spacesApi';
 
 const NAME_MAX = 60;
+const LOGO = 64;
+const NAMELESS = 'Tu empresa';
 
 /**
- * «Crea el espacio de tu empresa» (E1; design `e1-04-crear-espacio`): the
- * name, what it does and whether an admin approves who comes in with the
- * code. Whoever creates it is the owner; the logo is the initials until
- * there is a picture. The design's logo upload and «¿cuántas personas?» wait
- * for a place to keep them on the server.
+ * «Crea el espacio de tu empresa» (José 16/12, prototype `crear`): the name, what it does and whether an
+ * admin approves who comes in with the code. Whoever creates it is the owner; the logo is the initials
+ * until there is a picture.
  */
 export function CreateSpaceScreen(props: { visible: boolean; jwt: string; onCreated: (space: ClientWorkspace) => void; onJoinInstead: () => void; onClose: () => void }) {
-  const colors = useColores();
-  const margins = useMargenes();
   const [name, setName] = useState('');
   const [rubro, setRubro] = useState<string>(SPACE_RUBROS[0]);
+  const [choosing, setChoosing] = useState(false);
   const [approval, setApproval] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,57 +47,77 @@ export function CreateSpaceScreen(props: { visible: boolean; jwt: string; onCrea
     props.onCreated(response.data.workspace);
   };
 
+  const footer = (
+    <>
+      <FormError testID="error-crear-espacio" centered text={error} />
+      <Cta testID="btn-crear-espacio" label={busy ? 'Creando…' : 'Crear espacio'} disabled={!clean} busy={busy} onPress={() => void create()} />
+    </>
+  );
   return (
     <Modal visible={props.visible} animationType="slide" onRequestClose={() => !clean && props.onClose()}>
-      <View testID="pantalla-crear-espacio" className="flex-1 bg-background" style={{ paddingTop: margins.cabecera }}>
-        <View className="flex-row items-center border-b border-outline/10 px-3 pb-2">
-          <Pressable testID="crear-espacio-cerrar" onPress={props.onClose} accessibilityLabel="Cerrar" className="h-11 w-11 items-center justify-center">
-            <X size={22} color={colors['on-surface']} />
-          </Pressable>
-          <View className="flex-1" />
-          <Pressable testID="crear-espacio-unirme" onPress={props.onJoinInstead} className="min-h-[44px] flex-row items-center gap-1 px-2">
-            <Text className="text-[15px] font-semibold text-primary">Unirme con código</Text>
-            <ChevronRight size={18} color={colors.primary} />
-          </Pressable>
-        </View>
-        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-          <Text className="text-[12px] font-bold uppercase tracking-widest text-primary">Nuevo espacio</Text>
-          <Text className="mt-1 text-[26px] font-bold leading-[32px] text-on-surface">Crea el espacio de tu empresa</Text>
-          <Text className="mt-1 text-[15px] text-on-surface-variant">Serás el dueño. Lo personal de cada miembro no se ve aquí.</Text>
-          <View className="mt-5 rounded-2xl border border-outline/15 bg-surface p-4">
-            <View className="flex-row items-center gap-3 border-b border-outline/10 pb-4">
-              <SpaceLogo space={{ name: clean || 'Tu empresa' }} size={56} />
-              <Text className="min-w-0 flex-1 text-[13px] leading-[19px] text-on-surface-variant">El logo del espacio son sus iniciales, en el color de Obrix.</Text>
-            </View>
-            <Text className="mb-2 mt-4 text-[12px] font-bold uppercase tracking-widest text-on-surface-variant">Nombre de la empresa</Text>
-            <View className={`min-h-[56px] flex-row items-center rounded-xl border px-4 ${clean ? 'border-primary' : 'border-outline/25'}`}>
-              <TextInput testID="input-nombre-espacio" value={name} onChangeText={(value) => { setName(value); setError(''); }} maxLength={NAME_MAX} placeholder="CONSTROAD" placeholderTextColor={colors['on-surface-variant']} className="flex-1 text-[18px] font-semibold text-on-surface" />
-            </View>
-            <Text className="mb-2 mt-4 text-[12px] font-bold uppercase tracking-widest text-on-surface-variant">Rubro</Text>
-            <View className="flex-row flex-wrap gap-2">
-              {SPACE_RUBROS.map((option) => (
-                <Pressable key={option} testID={`rubro-${option}`} onPress={() => setRubro(option)} accessibilityState={{ selected: rubro === option }} className={`min-h-[44px] justify-center rounded-xl border px-3.5 ${rubro === option ? 'border-primary bg-primary/[0.06]' : 'border-outline/20'}`}>
-                  <Text className={`text-[14px] ${rubro === option ? 'font-semibold text-primary' : 'text-on-surface'}`}>{option}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <View className="mt-4 flex-row items-center gap-3 border-t border-outline/10 pt-4">
-              <View className="min-w-0 flex-1">
-                <Text className="text-[15px] font-semibold text-on-surface">Aprobar a quien entre con el código</Text>
-                <Text className="text-[13px] text-on-surface-variant">Recibirás una solicitud cada vez que alguien nuevo use el código, antes de ver los canales.</Text>
-              </View>
-              <Interruptor testID="sw-aprobar-ingreso" value={approval} onValueChange={setApproval} />
+      <FormPage
+        testID="pantalla-crear-espacio"
+        backTestID="crear-espacio-cerrar"
+        onBack={props.onClose}
+        actions={<TextLink testID="crear-espacio-unirme" tone="accent" label="Unirme con código" onPress={props.onJoinInstead} />}
+        title="Crea el espacio de tu empresa"
+        subtitle="Serás el dueño. Lo personal de cada miembro no se ve aquí."
+        footer={footer}
+      >
+        <FormCard>
+          <View className="min-h-[104px] flex-row items-center gap-4 px-4">
+            <SpaceLogo space={{ name: clean || NAMELESS }} size={LOGO} />
+            <View className="min-w-0 flex-1">
+              <Text numberOfLines={2} className={`text-[19px] font-bold ${clean ? 'text-on-surface' : 'text-on-surface-variant'}`}>{clean || NAMELESS}</Text>
+              <Text className="text-[14px] text-on-surface-variant">El logo son sus iniciales</Text>
             </View>
           </View>
-          {error ? <Text testID="error-crear-espacio" className="mt-3 text-[13px] text-error">{error}</Text> : null}
-        </ScrollView>
-        <View className="px-5 pt-2" style={{ paddingBottom: margins.pie + 8 }}>
-          <Pressable testID="btn-crear-espacio" disabled={!clean || busy} onPress={() => void create()} className={`min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl bg-primary ${!clean || busy ? 'opacity-50' : ''}`}>
-            <Text className="text-[17px] font-bold text-on-primary">{busy ? 'Creando…' : 'Crear espacio'}</Text>
-            <ArrowRight size={18} color={colors['on-primary']} />
-          </Pressable>
-        </View>
-      </View>
+        </FormCard>
+        <FormCard>
+          <FormText
+            big
+            testID="input-nombre-espacio"
+            value={name}
+            maxLength={NAME_MAX}
+            autoCapitalize="words"
+            placeholder="Nombre de la empresa"
+            onChangeText={(value) => {
+              setName(value);
+              setError('');
+            }}
+          />
+          <FormRow testID="btn-rubro" Icon={Shapes} title="Rubro" value={rubro} onPress={() => setChoosing(true)} />
+          <FormSwitch testID="sw-aprobar-ingreso" Icon={ShieldCheck} title="Aprobar a quien entre con el código" detail="Recibes una solicitud antes de que vea los canales." value={approval} onChange={setApproval} />
+        </FormCard>
+      </FormPage>
+      <RubroSheet
+        visible={choosing}
+        chosen={rubro}
+        onClose={() => setChoosing(false)}
+        onChoose={(option) => {
+          setRubro(option);
+          setChoosing(false);
+        }}
+      />
     </Modal>
+  );
+}
+
+function RubroSheet(props: { visible: boolean; chosen: string; onChoose: (rubro: string) => void; onClose: () => void }) {
+  const colors = useColores();
+  return (
+    <Sheet visible={props.visible} onClose={props.onClose} tone="background" dragArea="handle" maxHeight="85%" testID="hoja-rubros">
+      <View className="px-5"><SheetTitle>Rubro</SheetTitle></View>
+      <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 4 }}>
+        <FormCard>
+          {SPACE_RUBROS.map((option) => (
+            <Pressable key={option} testID={`rubro-${option}`} accessibilityRole="radio" accessibilityState={{ selected: option === props.chosen }} onPress={() => props.onChoose(option)} android_ripple={{ color: colors.outline }} className="min-h-[54px] flex-row items-center px-5">
+              <Text className={`flex-1 text-[16px] font-semibold ${option === props.chosen ? 'text-primary' : 'text-on-surface'}`}>{option}</Text>
+              {option === props.chosen ? <Check size={20} color={colors.primary} /> : null}
+            </Pressable>
+          ))}
+        </FormCard>
+      </ScrollView>
+    </Sheet>
   );
 }

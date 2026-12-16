@@ -65,7 +65,7 @@ export function Overlay({
   tab = false,
 }: {
   title: string;
-  /** The title on screen, when it is not the window's name for a screen reader. */
+  /** The title on screen, when it is not the window's name for a screen reader. Empty: the content brings its own. */
   heading?: string;
   onClose: () => void;
   children: ReactNode;
@@ -87,7 +87,7 @@ export function Overlay({
     return () => window.removeEventListener('keydown', alTeclear);
   }, [onClose]);
   const style = LOOK[look];
-  const heads = header ? <div className="min-w-0 flex-1">{header}</div> : <h2 className={`line-clamp-2 min-w-0 flex-1 ${style.title}`}>{heading ?? title}</h2>;
+  const heads = header ? <div className="min-w-0 flex-1">{header}</div> : heading === '' ? <span className="flex-1" /> : <h2 className={`line-clamp-2 min-w-0 flex-1 ${style.title}`}>{heading ?? title}</h2>;
   if (look === 'page' && host.column) {
     return createPortal(
       <section data-testid="overlay" role="region" aria-label={title} className="absolute inset-0 z-10 flex flex-col bg-list">

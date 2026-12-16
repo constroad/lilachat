@@ -53,9 +53,9 @@ describe('JoinSpaceDialog', () => {
     render(<JoinSpaceDialog jwt="t" onJoined={onJoined} onClose={() => undefined} />);
     await userEvent.type(screen.getByTestId('input-codigo-espacio'), 'qaob-7k3p');
     expect(await screen.findByTestId('vista-previa-espacio')).toHaveTextContent('Construcción · 3 miembros');
-    expect(screen.getByTestId('vista-previa-espacio')).toHaveTextContent('UN ADMIN APRUEBA TU INGRESO');
+    expect(screen.getByTestId('vista-previa-espacio')).toHaveTextContent('Un admin aprueba tu ingreso');
     await userEvent.click(screen.getByTestId('btn-unirse'));
-    expect(await screen.findByTestId('solicitud-enviada')).toHaveTextContent('Pediste unirte a QA Obra');
+    expect(await screen.findByTestId('solicitud-enviada')).toHaveTextContent('Pediste entrar a QA Obra');
     expect(calls.find((call) => call.url.includes('/join'))?.body).toEqual({ code: 'QAOB-7K3P' });
     expect(onJoined).not.toHaveBeenCalled();
   });

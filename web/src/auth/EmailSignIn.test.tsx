@@ -181,3 +181,36 @@ describe('the button of the code email (04/11: it led to the company site)', () 
     expect(server.calls).toEqual([]);
   });
 });
+
+describe('a refused code (José 16/12: «puedes escribirlo otra vez»)', () => {
+  it('stays in sight, and the next key starts the new one; a service that is down offers the same code again', async () => {
+    // Arrange: refused once, then the service is down, then it goes in.
+    const answers = [401, 503, 200];
+    const sent: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const path = String(url);
+      if (path.endsWith('/email/verify')) {
+        sent.push((JSON.parse(String(init?.body)) as { code: string }).code);
+        const status = answers.shift()!;
+        return new Response(JSON.stringify(status === 200 ? { jwt: 'jwt-1', user: { id: 'u1', name: 'Ana', phone: 'mail:abc' } } : {}), { status });
+      }
+      return new Response(JSON.stringify(path.endsWith('/workspaces') ? { workspaces: [] } : path.endsWith('/invitations') ? { invitations: [] } : {}), { status: 200 });
+    }));
+    render(<AccessScreens onReady={vi.fn()} />);
+    await userEvent.type(screen.getByTestId('input-correo'), EMAIL);
+    await userEvent.click(screen.getByTestId('btn-continuar-correo'));
+    const input = await screen.findByTestId('input-codigo');
+    // Act
+    await userEvent.type(input, '000000');
+    expect(await screen.findByTestId('error-acceso')).toHaveTextContent('no es correcto');
+    expect(input).toHaveValue('000000');
+    await userEvent.type(input, '4');
+    expect(input).toHaveValue('4');
+    expect(screen.queryByTestId('error-acceso')).toBeNull();
+    await userEvent.type(input, '24242');
+    await userEvent.click(await screen.findByTestId('btn-verificar'));
+    // Assert
+    expect(await screen.findByTestId('pantalla-tus-espacios')).toBeInTheDocument();
+    expect(sent).toEqual(['000000', '424242', '424242']);
+  });
+});

@@ -44,3 +44,6 @@ export function mapVerifyFailure(status: number | 'network', serverMessage?: str
   if (status === 503) return 'No se pudo verificar. Inténtalo de nuevo en un momento.';
   return serverMessage || 'Ese código no es correcto o ya venció. Pide uno nuevo.';
 }
+
+/** The code was not judged: no signal, too many requests or the service down. The same one can be sent again. */
+export const canRetryCode = (status: number | 'network'): boolean => status === 'network' || status === 429 || status >= 500;

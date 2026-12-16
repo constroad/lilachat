@@ -76,11 +76,26 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   listas en lila claro y cabecera del chat sólida.
 - **Disposición** (`web/src/layout.ts`):
   - Desde 900 px, dos paneles. Debajo, uno solo con «entrar y volver».
-  - Ancho de la lista arrastrable (280–560 px, 380 por defecto); la conversación nunca
-    baja de 420 px. La lista se pliega.
-- **Riel** (`web/src/rail/AppRail.tsx`): Chats, Llamadas, Pendientes, Destacados, los
-  espacios, Medios, Ajustes y el avatar. Como WhatsApp Web. Desde 900 px el escritorio
-  no imita One UI: el riel y la cabecera de la lista siguen como estaban (15/12).
+  - Ancho de la lista arrastrable (280–560 px, **370 por defecto** desde el 15/12, como el
+    prototipo); la conversación nunca baja de 420 px. La lista se pliega con el botón de
+    arriba a la derecha de la lista (`CollapseButton`).
+  - **Escritorio One UI (lote 3, 15/12, prototipo `out_o9/v5` › Escritorio):** riel de 72 px,
+    lista y chat a lo ancho hasta **1600 px**; más ancho, el conjunto se centra
+    (`DESK_MAX_WIDTH`). La lista usa la misma cabecera que el teléfono (selector del espacio
+    arriba a la izquierda con el contador de otros espacios, «Chats» grande y «N sin leer»,
+    filas en tarjeta), sin el relleno de la barra flotante ni el avatar (`desk` en `ChatList`
+    y `SpaceChatList`). Un solo buscador: el de la lista. Sobre el chat, las **migas**
+    (`rail/DeskCrumbs.tsx`, `breadcrumbOf` en `layout.ts`): «CONSTROAD › Canales ›
+    obra-miraflores» (Clientes, Prospectos, Apps, Canales, Grupos, Directos o Notas; en lo
+    personal empieza en «Obrix»).
+- **Riel** (`web/src/rail/AppRail.tsx`, lote 3): el logo arriba (vuelve al inicio), las mismas
+  pestañas que la barra flotante del teléfono (personal: Chats · Llamadas · Pendientes ·
+  Encuestas; en un espacio: Chats · Llamadas · Directorio · Menciones, con su contador) y
+  el avatar al pie, que abre Ajustes. **Sin espacios en el riel**: el espacio se elige con el
+  selector de arriba a la izquierda de la lista. Conserva sus colores (`bg-rail`, tinta violeta
+  en claro). Medios y Mensajes destacados pasaron a Ajustes (como en el APK) y Destacados
+  sigue en el ⋮ de la lista; los enlaces del espacio (invitar, miembros, ajustes del espacio)
+  también están en Ajustes en el escritorio. El panel de Ajustes sale al lado del riel.
 - **Teléfono** (`rail/MobileNav.tsx`, `mobileTabs.ts`, `rail/ListColumn.tsx`): bajo 900 px
   no hay riel. Desde el 15/12 (rediseño One UI, lote 1, prototipo `out_o9/v5`) la barra
   flota sobre la lista: cápsula traslúcida con desenfoque (14 px a los lados, 18 px +
@@ -172,7 +187,7 @@ fondo, «como un market».
 | Ajustes | Pantalla completa por grupos | Panel flotante, más corto |
 | Ajustes que solo tiene el APK | Perfil, vinculados, conexión permanente, respaldo, respuesta automática, diagnóstico, buscar actualizaciones | — |
 | Ajustes que solo tiene la web | — | Instalar, activar avisos del navegador |
-| Ancho | Riel solo girado o en tablet | Riel desde 900 px; barra flotante en el teléfono (15/12) |
+| Ancho | Riel de arriba abajo, lista y chat al lado: tablet y teléfono girado (lote 3) | Riel desde 900 px, sin espacios, hasta 1600 px; barra flotante en el teléfono (15/12) |
 | Dos paneles | Tablet con ancho | Desde 900 px |
 | Modo claro «opción A» | **No verificado** en el APK (el commit es solo web) | Sí |
 | Almacenamiento | Teléfono + reporte del server | Solo la cuota del navegador |
@@ -198,6 +213,9 @@ fondo, «como un market».
   Llamadas y sin Ajustes, botón redondo de nuevo chat, cabecera con el espacio arriba a
   la izquierda y el avatar que abre Ajustes. El escritorio conserva su riel.
 
+- **15/12** · One UI, lote 3 (web): escritorio de dos paneles con riel como el prototipo (riel
+  sin espacios, cabecera de la lista del teléfono, migas sobre el chat, ancho máximo 1600).
+  E2E headless con la API simulada a 1920, 1440, 1024 y 390.
 - **15/12** · One UI, lote 2 (web): en el teléfono, la lista vuelve de un chat con la animación `oneui-chat-back` (`rail/ListColumn.tsx`, decidida por `listEntersBack` en `chat/conversationMotion.ts` con la hora de `chat/lastChatClosed.ts`). No corre en la primera carga ni con `prefers-reduced-motion: reduce`.
 
 ## 5. Diseños de Stitch
@@ -239,7 +257,7 @@ de Portal (PLANES §3.5).
 `app/src/ui/compactHeader.test.ts` (plegado continuo de «Chats» y «N sin leer»: paso máximo por dp, sin histéresis),
 `shared/src/channelTone.test.ts`.
 
-**Unit (web):** `web/src/chat/background/*.test.ts*`, `web/src/layout.test.ts`, `web/src/rail/AppRail.test.tsx`,
+**Unit (web):** `web/src/chat/background/*.test.ts*`, `web/src/layout.test.ts`, `web/src/rail/AppRail.test.tsx`, `web/src/chat/ChatListDesk.test.tsx`,
 `MobileNav.test.tsx`, `mobileTabs.test.ts`, `chat/phoneList/phoneListLayout.test.ts`,
 `chat/ChatListPhone.test.tsx`, `spaces/SpaceChatListPhone.test.tsx` (15/12), `web/src/ui/tema.test.ts`, `chatFont.test.ts`,
 `useDismiss.test.tsx`, `Overlay.test.tsx`, `web/src/pwa/*.test.ts*` (9: conexión,

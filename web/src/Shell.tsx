@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ChatRail } from './chat/ChatRail';
 import { ListResizeHandle } from './chat/ListResizeHandle';
 import { readThemeChoice, saveThemeChoice, type ThemeChoice } from './ui/tema';
-import { Bell, BellOff, LogOut, WifiOff, X } from 'lucide-react';
+import { Bell, BellOff, Images, LogOut, Star, WifiOff, X, type LucideIcon } from 'lucide-react';
 import { useDismiss } from './ui/useDismiss';
 import { useSinConexion } from './pwa/conexion';
 import { InstallRow } from './pwa/IphoneInstallGuide';
@@ -28,7 +28,7 @@ import { chatsSinLeer, tituloDeLaPestana } from './chat/tituloDeLaPestana';
 import type { ChatMessage, ChatSummary } from './chat/types';
 import { useChatDeLaUrl } from './chat/useChatDeLaUrl';
 import { useOpenChatWhenReady } from './chat/useOpenChatWhenReady';
-import { clampListWidth, LIST_DEFAULT_WIDTH, resolveVisiblePanel } from './layout';
+import { clampListWidth, DESK_MAX_WIDTH, LIST_DEFAULT_WIDTH, resolveVisiblePanel } from './layout';
 import { useBaseLocal, useChatsLocales, useMensajesEnPantalla } from './local/useBaseLocal';
 import { useOpenPageSettled } from './chat/openReveal';
 import { useChatOpenWarmup } from './sync/useChatOpenWarmup';
@@ -47,6 +47,7 @@ import { chatNameWithAgenda } from './contacts/phoneAgenda';
 import { useAgendaRelay } from './contacts/useAgendaRelay';
 import { AppRail } from './rail/AppRail';
 import { MobileNav } from './rail/MobileNav';
+import { DeskCrumbs } from './rail/DeskCrumbs';
 import { ListColumn } from './rail/ListColumn';
 import { activeMobileTab, type MobileTab } from './rail/mobileTabs';
 import { MediaDialog } from './media/MediaDialog';
@@ -337,27 +338,26 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
 
   return (
     <CallProvider jwt={credential.jwt} me={credential.userId} connected={socket.connected} nameOf={callerOf} photoOf={(chatId) => [...chats, ...(spaceChatsShown ?? [])].find((chat) => chat.id === chatId)?.avatarUrl} chatNameOf={(chatId) => [...chats, ...(spaceChatsShown ?? [])].find((chat) => chat.id === chatId)?.name ?? undefined}>
-    <div className="relative flex h-full">
+    {/* The desk spans the window up to a maximum width, then centers (One UI batch 3). */}
+    <div className={`relative flex h-full ${panel === 'both' ? 'mx-auto w-full' : ''}`} style={panel === 'both' ? { maxWidth: DESK_MAX_WIDTH } : undefined}>
       <WebNotices sinConexion={sinConexion} />
       <WhatsNewDialog />
       <WebCameraHost />
       {panel === 'both' ? (
         <AppRail
-          spaces={espacios.spaces}
-          currentSpaceId={espacios.current?.id ?? null}
+          inSpace={Boolean(espacios.current)}
+          active={activeMobileTab({ creating: creando, spaceOverlay: espacios.overlay })}
+          counts={{ mentions: espacios.activity?.mentions ?? 0 }}
           me={{ name: credential.name, phone: credential.phone }}
-          personalUnread={chatsSinLeer(chats)}
-          onChats={() => {
-            setCreando(null);
-            listLayout.setCollapsed(false);
+          onPick={(tab) => {
+            if (tab === 'chats') listLayout.setCollapsed(false);
+            pickMobileTab(tab);
           }}
-          onAgenda={() => setCreando({ tipo: 'agenda' })}
-          onCalls={() => setCreando({ tipo: 'llamadas' })}
-          onStarred={() => setCreando({ tipo: 'destacados' })}
-          onMedia={() => setCreando({ tipo: 'medios' })}
+          onHome={() => {
+            setCreando(null);
+            abrirChat(null);
+          }}
           onSettings={() => setAviso(aviso === 'ajustes' ? '' : 'ajustes')}
-          onPickSpace={espacios.enter}
-          onAddSpace={espacios.openSwitcher}
         />
       ) : null}
       {daliDesk ? daliSpace(false) : panel === 'conversation' ? null : panel === 'both' && listLayout.collapsed ? (
@@ -384,7 +384,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
             onActivity={espacios.openActivity}
             width={panel === 'both' ? listLayout.width : undefined}
             onCollapse={panel === 'both' ? () => listLayout.setCollapsed(true) : undefined}
-            phone={panel === 'list'} elsewhere={elsewhere} onProfile={() => setAviso(aviso === 'ajustes' ? '' : 'ajustes')} onNotice={setAviso}
+            phone={panel === 'list'} desk={panel === 'both'} elsewhere={elsewhere} onProfile={() => setAviso(aviso === 'ajustes' ? '' : 'ajustes')} onNotice={setAviso}
           />
         ) : (
         <ChatList
@@ -405,7 +405,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
           onAccion={(chat, accion) => void accionesSobreChats.aplicar(chat, accion)}
           width={panel === 'both' ? listLayout.width : undefined}
           onCollapse={panel === 'both' ? () => listLayout.setCollapsed(true) : undefined}
-          onSpaces={espacios.openSwitcher} phone={panel === 'list'} elsewhere={elsewhere}
+          onSpaces={espacios.openSwitcher} phone={panel === 'list'} desk={panel === 'both'} elsewhere={elsewhere}
           me={panel === 'list' ? { name: credential.name, phone: credential.phone } : undefined} onProfile={() => setAviso(aviso === 'ajustes' ? '' : 'ajustes')}
         />
         )}
@@ -413,7 +413,13 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
         </ListColumn>
       )}
 
-      {daliDesk || panel === 'list' ? null : conversation ?? (
+      {daliDesk || panel === 'list' ? null : panel === 'both' && conversation && selected ? (
+        // The desk's route over the chat (prototype `.crumbs`); the conversation keeps its own header under it.
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <DeskCrumbs chat={selected} spaceName={espacios.current?.name} />
+          <div className="relative flex min-h-0 flex-1">{conversation}</div>
+        </div>
+      ) : conversation ?? (
         <EmptyState name={credential.name} onNewChat={() => setCreando({ tipo: 'chat', kind: 'direct' })} onAgenda={() => setCreando({ tipo: 'agenda' })} />
       )}
 
@@ -475,7 +481,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       ) : null}
       {creando?.tipo === 'recordatorio' ? <CrearRecordatorio jwt={credential.jwt} chat={creando.chat} editando={creando.editando} onClose={() => setCreando(null)} onGuardado={() => setCreando(null)} /> : null}
 
-      {aviso === 'ajustes' ? <PanelDeAjustes jwt={credential.jwt} userId={credential.userId} onAviso={setAviso} onSalir={logout} onCerrar={() => setAviso('')} spaceLinks={panel === 'list' && espacios.current ? <SpacePhoneLinks space={espacios.current} onOpen={espacios.openWorkspace} onInvite={espacios.openInvite} /> : null} superadmin={superadmin} onEnterIncognito={(spaceId) => { setAviso(''); espacios.enter(spaceId); }} /> : aviso ? (
+      {aviso === 'ajustes' ? <PanelDeAjustes jwt={credential.jwt} userId={credential.userId} onAviso={setAviso} onSalir={logout} onCerrar={() => setAviso('')} onMedia={panel === 'both' ? () => { setAviso(''); setCreando({ tipo: 'medios' }); } : undefined} onStarred={panel === 'both' ? () => { setAviso(''); setCreando({ tipo: 'destacados' }); } : undefined} spaceLinks={espacios.current ? <SpacePhoneLinks space={espacios.current} onOpen={espacios.openWorkspace} onInvite={espacios.openInvite} /> : null} superadmin={superadmin} onEnterIncognito={(spaceId) => { setAviso(''); espacios.enter(spaceId); }} /> : aviso ? (
         <p data-testid="aviso" role="status" className={`absolute left-1/2 z-20 -translate-x-1/2 ${panel === 'list' ? 'bottom-[calc(96px+env(safe-area-inset-bottom))]' : 'bottom-4'} rounded-lg bg-on-surface px-4 py-2 text-sm text-surface`}>
           {aviso}
         </p>
@@ -509,6 +515,9 @@ function PanelDeAjustes(props: {
   superadmin: boolean;
   onEnterIncognito: (spaceId: string) => void;
   spaceLinks?: ReactNode;
+  /** The desk's rail left Medios and Destacados to Ajustes, as the APK has them (One UI batch 3). */
+  onMedia?: () => void;
+  onStarred?: () => void;
 }) {
   const { jwt, onAviso, onSalir, onCerrar, superadmin } = props;
   const [push, setPush] = useState(pushState);
@@ -525,7 +534,7 @@ function PanelDeAjustes(props: {
     if (!resultado.ok) onAviso(resultado.message ?? 'No se pudieron activar.');
   };
   return (
-    <div ref={panel} data-testid="panel-ajustes" className="absolute bottom-16 left-4 z-10 max-h-[calc(100dvh-5rem)] max-[899px]:bottom-auto max-[899px]:left-auto max-[899px]:right-2 max-[899px]:top-14 w-72 overflow-y-auto rounded-xl border border-outline/15 bg-surface p-2 shadow-lg">
+    <div ref={panel} data-testid="panel-ajustes" className="absolute bottom-4 left-20 z-10 max-h-[calc(100dvh-2rem)] max-[899px]:bottom-auto max-[899px]:left-auto max-[899px]:right-2 max-[899px]:top-14 w-72 overflow-y-auto rounded-xl border border-outline/15 bg-surface p-2 shadow-lg">
       <button type="button" data-testid="cerrar-ajustes" aria-label="Cerrar ajustes" title="Cerrar" onClick={onCerrar} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-on-surface-variant hover:bg-background">
         <X size={16} />
       </button>
@@ -534,6 +543,8 @@ function PanelDeAjustes(props: {
       <AppearanceChoice />
       <ChatFontChoice /><ChatBackgroundChoice jwt={jwt} />
       <GroupsAsListChoice />
+      {props.onMedia ? <SettingsLink testId="ajustes-medios" Icon={Images} label="Medios" onClick={props.onMedia} /> : null}
+      {props.onStarred ? <SettingsLink testId="ajustes-destacados" Icon={Star} label="Mensajes destacados" onClick={props.onStarred} /> : null}
       <StorageChoice userId={props.userId} />
       <PrivacyChoices jwt={jwt} userId={props.userId} onNotice={onAviso} />
       <button type="button" data-testid="btn-notificaciones" onClick={() => void alternar()} className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background">
@@ -549,6 +560,16 @@ function PanelDeAjustes(props: {
       <DeleteAccountChoice jwt={jwt} onSignOut={onSalir} />
       <p data-testid="version-web" className="border-t border-outline/10 px-3 pb-1 pt-2 text-[11px] text-on-surface-variant">{webVersionLabel(WEB_BUILD)}</p>
     </div>
+  );
+}
+
+/** A row of Ajustes that opens a screen of its own. */
+function SettingsLink(props: { testId: string; Icon: LucideIcon; label: string; onClick: () => void }) {
+  return (
+    <button type="button" data-testid={props.testId} onClick={props.onClick} className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-background">
+      <props.Icon size={16} />
+      <span className="min-w-0 flex-1">{props.label}</span>
+    </button>
   );
 }
 

@@ -1,60 +1,53 @@
-import { Images, ListTodo, MessageCircle, Phone, Plus, Settings, Star, type LucideIcon } from 'lucide-react';
-import { railSpaces, type ClientWorkspace } from '@lilachat/shared';
 import { Avatar } from '../ui/Avatar';
-import { SpacesRail } from '../spaces/SpacesRail';
+import { Logo } from '../ui/Logo';
+import { TAB_INFO } from './MobileNav';
+import { mobileTabsFor, type MobileTab } from './mobileTabs';
 
-function RailButton(props: { testId: string; label: string; Icon: LucideIcon; active?: boolean; onClick: () => void }) {
+const COUNT_MAX = 99;
+const RAIL_LOGO_PX = 40;
+const RAIL_AVATAR_PX = 38;
+
+/**
+ * The desk's rail (One UI batch 3, prototype `out_o9/v5` › Escritorio): the
+ * logo on top (it goes home), the same tabs as the phone's floating bar, and me
+ * at the foot (Ajustes). No spaces here: the space is picked top left of the
+ * list. Medios and Destacados moved to Ajustes and the list's ⋮, as in the APK.
+ */
+export function AppRail(props: {
+  inSpace: boolean;
+  active: MobileTab;
+  counts?: Partial<Record<MobileTab, number>>;
+  me: { name?: string | null; phone: string };
+  onPick: (tab: MobileTab) => void;
+  onHome: () => void;
+  onSettings: () => void;
+}) {
   return (
-    <button type="button" data-testid={props.testId} aria-label={props.label} title={props.label} aria-current={props.active || undefined} onClick={props.onClick} className={`grid h-11 w-11 place-items-center rounded-full ${props.active ? 'bg-rail-active text-on-rail-active' : 'text-on-rail hover:bg-on-rail/10'}`}>
-      <props.Icon size={21} />
-    </button>
+    <nav data-testid="riel" aria-label="Obrix" className="flex h-full w-[72px] shrink-0 flex-col items-center gap-2.5 bg-rail py-3.5">
+      <a href="/" data-testid="logo-inicio" aria-label="Ir al inicio" title="Ir al inicio" onClick={(event) => { event.preventDefault(); props.onHome(); }} className="mb-2.5 rounded-xl">
+        <Logo size={RAIL_LOGO_PX} />
+      </a>
+      {mobileTabsFor(props.inSpace).map((tab) => (
+        <RailTab key={tab} tab={tab} selected={tab === props.active} count={props.counts?.[tab] ?? 0} onPick={props.onPick} />
+      ))}
+      <span className="flex-1" />
+      <button type="button" data-testid="riel-perfil" aria-label={`Mi perfil y ajustes: ${props.me.name ?? props.me.phone}`} title="Ajustes" onClick={props.onSettings} className="rounded-full p-0.5">
+        <Avatar name={props.me.name ?? props.me.phone} size={RAIL_AVATAR_PX} />
+      </button>
+    </nav>
   );
 }
 
-/**
- * The rail of the web, like WhatsApp Web's (pending 38, José 21/10: a panel
- * on the left that groups messages, calls and the rest): Chats,
- * Pendientes y encuestas and Destacados on top; the company spaces in the
- * middle (personal and each space, or «+» while there are none); Medios,
- * Ajustes and me at the bottom. Llamadas (22/10) is the call history.
- */
-export function AppRail(props: {
-  spaces: readonly ClientWorkspace[] | null;
-  currentSpaceId: string | null;
-  me: { name?: string | null; phone: string };
-  personalUnread: number;
-  onChats: () => void;
-  onCalls: () => void;
-  onAgenda: () => void;
-  onStarred: () => void;
-  onMedia: () => void;
-  onSettings: () => void;
-  onPickSpace: (spaceId: string | null) => void;
-  onAddSpace: () => void;
-}) {
-  const withSpaces = railSpaces(props.spaces).length > 0;
+/** A tab as the prototype draws it: the icon in a pill (56 × 34), the word under it. */
+function RailTab(props: { tab: MobileTab; selected: boolean; count: number; onPick: (tab: MobileTab) => void }) {
+  const { label, Icon } = TAB_INFO[props.tab];
   return (
-    <nav data-testid="riel" aria-label="Obrix" className="flex h-full w-[64px] shrink-0 flex-col items-center gap-1.5 bg-rail py-3">
-      <RailButton testId="riel-chats" label="Chats" Icon={MessageCircle} active onClick={props.onChats} />
-      <RailButton testId="riel-llamadas" label="Llamadas" Icon={Phone} onClick={props.onCalls} />
-      <RailButton testId="riel-pendientes" label="Pendientes y encuestas" Icon={ListTodo} onClick={props.onAgenda} />
-      <RailButton testId="riel-destacados" label="Mensajes destacados" Icon={Star} onClick={props.onStarred} />
-      <div className="my-1.5 h-px w-8 bg-on-rail/20" />
-      {withSpaces ? (
-        <SpacesRail embedded spaces={props.spaces} currentId={props.currentSpaceId} me={props.me} personalUnread={props.personalUnread} onPick={props.onPickSpace} onAdd={props.onAddSpace} />
-      ) : (
-        <div className="min-h-0 flex-1">
-          <button type="button" data-testid="riel-agregar-espacio" aria-label="Espacios de empresa: unirme o crear uno" title="Espacios de empresa: unirme o crear uno" onClick={props.onAddSpace} className="grid h-10 w-10 place-items-center rounded-[10px] border-2 border-dashed border-on-rail/40 text-on-rail hover:border-on-rail-active hover:text-on-rail-active">
-            <Plus size={18} />
-          </button>
-        </div>
-      )}
-      <div className="my-1.5 h-px w-8 bg-on-rail/20" />
-      <RailButton testId="riel-medios" label="Medios" Icon={Images} onClick={props.onMedia} />
-      <RailButton testId="btn-ajustes" label="Ajustes" Icon={Settings} onClick={props.onSettings} />
-      <button type="button" data-testid="riel-perfil" aria-label={`Mi perfil: ${props.me.name ?? props.me.phone}`} title={props.me.name ?? props.me.phone} onClick={props.onSettings} className="mt-1 rounded-full">
-        <Avatar name={props.me.name ?? props.me.phone} size={36} />
-      </button>
-    </nav>
+    <button type="button" data-testid={`riel-${props.tab}`} aria-label={label} aria-current={props.selected || undefined} onClick={() => props.onPick(props.tab)} className={`flex flex-col items-center gap-0.5 text-[11px] font-bold ${props.selected ? 'text-on-rail-active' : 'text-on-rail'}`}>
+      <span className={`relative grid h-[34px] w-14 place-items-center rounded-full ${props.selected ? 'bg-rail-active' : 'hover:bg-on-rail/10'}`}>
+        <Icon size={20} />
+        {props.count > 0 ? <span data-testid={`riel-contador-${props.tab}`} className="absolute -top-1 right-1 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-bold leading-[18px] text-on-primary">{props.count > COUNT_MAX ? `${COUNT_MAX}+` : props.count}</span> : null}
+      </span>
+      {label}
+    </button>
   );
 }

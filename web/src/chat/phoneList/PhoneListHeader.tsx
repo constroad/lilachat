@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, PanelLeftClose } from 'lucide-react';
 import type { ClientWorkspace } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
 import { Logo } from '../../ui/Logo';
@@ -19,7 +19,7 @@ const AVATAR_PX = 32;
  * ONCE, pinned at the top right over both: the ⚡ keeps a single sheet and its
  * socket. The bottom padding clears the floating bar.
  */
-export function PhoneListFrame(props: { actions: ReactNode; children: ReactNode }) {
+export function PhoneListFrame(props: { actions: ReactNode; children: ReactNode; /** The desk has no floating bar to clear (One UI batch 3). */ desk?: boolean }) {
   // Only crossing the threshold re-renders (who may tap it, what a reader hears); the opacity follows the
   // scroll every frame straight on the element, without React (José 15/12: the bar popped in).
   const [compact, setCompact] = useState(false);
@@ -38,7 +38,7 @@ export function PhoneListFrame(props: { actions: ReactNode; children: ReactNode 
         <span className="text-lg font-bold">Chats</span>
       </div>
       <div className="absolute right-2 top-0 z-20 flex h-14 items-center gap-0.5">{props.actions}</div>
-      <div data-testid="lista-desplazable" onScroll={(event) => onScroll(event.currentTarget.scrollTop)} className="h-full overflow-y-auto pb-[calc(96px+env(safe-area-inset-bottom))]">
+      <div data-testid="lista-desplazable" onScroll={(event) => onScroll(event.currentTarget.scrollTop)} className={`h-full overflow-y-auto ${props.desk ? 'pb-4' : 'pb-[calc(96px+env(safe-area-inset-bottom))]'}`}>
         {props.children}
       </div>
     </div>
@@ -94,6 +94,15 @@ export function ProfileButton(props: { me: { name?: string | null; phone: string
   return (
     <button type="button" data-testid="btn-perfil" aria-label="Tu perfil y ajustes" onClick={props.onClick} className="grid h-10 w-10 shrink-0 place-items-center rounded-full">
       <Avatar name={props.me.name ?? props.me.phone} size={AVATAR_PX} />
+    </button>
+  );
+}
+
+/** Folds the list beside the desk's rail (José, 21/10), pinned at the top right with the ⋮ (One UI batch 3). */
+export function CollapseButton({ onCollapse }: { onCollapse: () => void }) {
+  return (
+    <button type="button" data-testid="btn-plegar-lista" aria-label="Plegar la lista" title="Plegar la lista" onClick={onCollapse} className="grid h-10 w-10 place-items-center rounded-full text-on-surface-variant hover:bg-surface">
+      <PanelLeftClose size={18} />
     </button>
   );
 }

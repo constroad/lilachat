@@ -17,7 +17,7 @@ import { BirthdayReminderStrip } from '../profile/BirthdayReminderStrip';
 import { NowPlayingBar } from './NowPlayingBar';
 import { readAllChats, scopeOf } from './readAllChats';
 import { ChatListMenu, type ChatListMenuAction } from './ChatListMenu';
-import { LilachatBrandPicture, PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton } from './phoneList/PhoneListHeader';
+import { CollapseButton, LilachatBrandPicture, PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton } from './phoneList/PhoneListHeader';
 import { PHONE_LIST_CARD } from './phoneList/phoneListLayout';
 
 /**
@@ -57,6 +57,7 @@ export function ChatList({
   onHome,
   onSpaces,
   phone,
+  desk,
   elsewhere = 0,
   jwt,
   onNotice,
@@ -92,6 +93,8 @@ export function ChatList({
   onSpaces?: () => void;
   /** One column, like the APK (José 06/11): the title opens the switcher. */
   phone?: boolean;
+  /** The desk with its rail (One UI batch 3): the phone's look, beside the rail, without the floating bar. */
+  desk?: boolean;
   /** Chats with something new in a space: a phone has no rail to show them. */
   elsewhere?: number;
   /** The session, for my lists of chats (pending 45). */
@@ -101,6 +104,7 @@ export function ChatList({
   /** Phone: my avatar at the top right opens Ajustes (José 15/12: Ajustes left the bottom bar). */
   onProfile?: () => void;
 }) {
+  const oneUi = Boolean(phone || desk);
   const [filtro, setFiltro] = useState<FiltroDeChats>('todos');
   const [verArchivados, setVerArchivados] = useState(false);
   const debtsShown = filtro === 'deudas' && !query.trim() && !verArchivados && onNewDebt;
@@ -139,17 +143,17 @@ export function ChatList({
       <NewVersionBand />
       <InstallStrip jwt={jwt} />
       <BirthdayReminderStrip jwt={jwt} userId={yo} />
-      <SearchField phone={phone} value={query} onChange={onQueryChange} />
+      <SearchField phone={oneUi} value={query} onChange={onQueryChange} />
       <FiltrosDeLaLista lista={shown} filtro={filtro} onFiltro={setFiltro} verArchivados={verArchivados} onArchivados={setVerArchivados} listas={myLists.lists} onNuevaLista={myLists.openNew} onEditarLista={myLists.openEdit} />
       {myLists.dialogs}
-      <div className={phone ? '' : 'min-h-0 flex-1 overflow-y-auto'}>
+      <div className={oneUi ? '' : 'min-h-0 flex-1 overflow-y-auto'}>
         {debtsShown ? (
           <DebtsPanel jwt={jwt} version={debtChatsOf(chats)} onNew={debtsShown} onOpenChat={openDebt} />
         ) : loading ? (
           <ListSkeleton />
         ) : shown.visibles.length === 0 ? (
           <ListaVacia query={query} filtro={filtro} verArchivados={verArchivados} hayChats={chats.length > 0} onNewChat={onNewChat} />
-        ) : phone ? (
+        ) : oneUi ? (
           <div data-testid="tarjeta-de-chats" className={PHONE_LIST_CARD}>{rows}</div>
         ) : (
           rows
@@ -174,10 +178,10 @@ export function ChatList({
       className={`flex h-full w-full min-w-0 flex-col bg-list ${width ? 'shrink-0' : 'border-r border-outline/15 md:w-[340px] md:shrink-0 lg:w-[400px]'}`}
       style={width ? { width } : undefined}
     >
-      {phone ? (
+      {oneUi ? (
         <>
           {nowPlaying}
-          <PhoneListFrame actions={<><ChatListMenu actions={acciones} />{me ? <ProfileButton me={me} onClick={onProfile} /> : null}</>}>
+          <PhoneListFrame desk={desk} actions={<>{onCollapse ? <CollapseButton onCollapse={onCollapse} /> : null}<ChatListMenu actions={acciones} />{me ? <ProfileButton me={me} onClick={onProfile} /> : null}</>}>
             <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="btn-espacios" picture={<LilachatBrandPicture />} name="Obrix" elsewhere={elsewhere} onClick={onSpaces} />} />
             {body}
           </PhoneListFrame>

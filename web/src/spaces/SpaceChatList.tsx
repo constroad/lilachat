@@ -18,7 +18,7 @@ import { ClientsSection } from './clients/ClientsSection';
 import { ArchivedClients } from './clients/ArchivedClients';
 import { ChannelRow } from './ChannelRow';
 import { readAllChats } from '../chat/readAllChats';
-import { PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton, SpaceBrandPicture } from '../chat/phoneList/PhoneListHeader';
+import { CollapseButton, PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton, SpaceBrandPicture } from '../chat/phoneList/PhoneListHeader';
 import { DESKTOP_SECTION_LABEL, PHONE_LIST_CARD, PHONE_SECTION_LABEL } from '../chat/phoneList/phoneListLayout';
 
 export type { WorkspaceLink } from './SpaceTitleMenu';
@@ -52,6 +52,8 @@ type Props = {
   jwt?: string;
   /** One column, like the APK (José 06/11): the title switches spaces, me in the corner, no code at the foot. */
   phone?: boolean;
+  /** The desk with its rail (One UI batch 3): the phone's look beside the rail, without the floating bar or my avatar. */
+  desk?: boolean;
   /** Chats with something new elsewhere: a phone has no rail to show them. */
   elsewhere?: number;
   onProfile?: () => void;
@@ -99,7 +101,7 @@ export function SpaceChatList(props: Props) {
     if (space.joinCode && (await copiarTexto(space.joinCode))) setCopied(true);
   };
 
-  const phone = Boolean(props.phone);
+  const phone = Boolean(props.phone || props.desk);
   const card = phone ? PHONE_LIST_CARD : undefined;
   const readAll = props.jwt && anyChatUnread(chats ?? []) ? async () => {
     if (!(await readAllChats(props.jwt ?? '', space.id))) props.onNotice?.('No se pudo marcar todo como leído. Revisa tu conexión.');
@@ -180,7 +182,7 @@ export function SpaceChatList(props: Props) {
   return (
     <aside data-testid="panel-espacio" className={`flex h-full w-full min-w-0 flex-col bg-list ${props.width ? 'shrink-0' : 'border-r border-outline/15 md:w-[340px] md:shrink-0 lg:w-[400px]'}`} style={props.width ? { width: props.width } : undefined}>
       {phone ? (
-        <PhoneListFrame actions={<>{quickActions}<ProfileButton me={props.me} onClick={props.onProfile} /></>}>
+        <PhoneListFrame desk={props.desk} actions={<>{props.onCollapse ? <CollapseButton onCollapse={props.onCollapse} /> : null}{quickActions}{props.desk ? null : <ProfileButton me={props.me} onClick={props.onProfile} />}</>}>
           <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="titulo-espacio" picture={<SpaceBrandPicture space={space} />} name={space.name} elsewhere={props.elsewhere} pending={canManageMembers(space.role) && (space.pendingRequests ?? 0) > 0} onClick={props.onSwitch} />} />
           {body}
         </PhoneListFrame>

@@ -2,7 +2,7 @@ import { AtSign, BarChart3, ListTodo, MessageCircle, Phone, SquarePen, Users, ty
 import { mobileTabsFor, type MobileTab } from './mobileTabs';
 
 /** Each tab's word and icon, the APK's (`app/src/ui/BottomNav.tsx`). */
-const TAB_INFO: Record<MobileTab, { label: string; Icon: LucideIcon }> = {
+export const TAB_INFO: Record<MobileTab, { label: string; Icon: LucideIcon }> = {
   chats: { label: 'Chats', Icon: MessageCircle },
   calls: { label: 'Llamadas', Icon: Phone },
   agenda: { label: 'Pendientes', Icon: ListTodo },

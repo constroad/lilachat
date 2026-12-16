@@ -134,7 +134,7 @@ Carpeta `app/src/spaces/`:
 
 Carpeta `web/src/spaces/`:
 
-- Riel de espacios: `SpacesRail.tsx` dentro de `rail/AppRail.tsx`; `SpaceLogo.tsx`.
+- Riel de espacios: `SpacesRail.tsx` (desde el 15/12, lote 3 de One UI, ya no va en el riel del escritorio: el espacio se elige arriba a la izquierda de la lista, como en el teléfono); `SpaceLogo.tsx`.
 - Diálogos equivalentes al APK: `CreateSpaceDialog`, `JoinSpaceDialog`,
   `InviteToSpaceDialog`, `MembersDialog`, `MemberProfileDialog`, `DirectoryDialog`,
   `ChannelsDialog`, `CreateChannelDialog`, `SpaceSettingsDialog`, `DeleteSpaceDialog`,

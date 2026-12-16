@@ -45,7 +45,7 @@ function RailTab(props: { tab: MobileTab; selected: boolean; count: number; onPi
     <button type="button" data-testid={`riel-${props.tab}`} aria-label={label} aria-current={props.selected || undefined} onClick={() => props.onPick(props.tab)} className={`flex flex-col items-center gap-0.5 text-[11px] font-bold ${props.selected ? 'text-on-rail-active' : 'text-on-rail'}`}>
       <span className={`relative grid h-[34px] w-14 place-items-center rounded-full ${props.selected ? 'bg-rail-active' : 'hover:bg-on-rail/10'}`}>
         <Icon size={20} />
-        {props.count > 0 ? <span data-testid={`riel-contador-${props.tab}`} className="absolute -top-1 right-1 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-bold leading-[18px] text-on-primary">{props.count > COUNT_MAX ? `${COUNT_MAX}+` : props.count}</span> : null}
+        {props.count > 0 ? <span data-testid={`riel-contador-${props.tab}`} className="absolute -top-1 right-1 min-w-[18px] rounded-full bg-badge px-1 text-center text-[10px] font-bold leading-[18px] text-on-badge">{props.count > COUNT_MAX ? `${COUNT_MAX}+` : props.count}</span> : null}
       </span>
       {label}
     </button>

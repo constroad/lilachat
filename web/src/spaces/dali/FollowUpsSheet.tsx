@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Bot, CalendarClock, MessageSquare, Phone, Send, ShieldCheck, X } from 'lucide-react';
-import { NEXT_ACTION_LABEL, followUpsOf, levelOf, nextActionWhenOf, overdueLabelOf, overdueOf, prospectNameOf, type FollowUpItem, type ProspectView } from '@lilachat/shared';
+import { NEXT_ACTION_LABEL, NOT_CLIENT_LABEL, followUpsOf, levelOf, nextActionWhenOf, overdueLabelOf, overdueOf, prospectNameOf, type FollowUpItem, type ProspectView } from '@lilachat/shared';
 import { FieldError } from '../../ui/Overlay';
 import { EmptyNote, Kicker, OriginPill, OutlineButton, ProspectAvatar, ScorePill, SolidButton, StagePill, TextButton } from './daliParts';
 import { NextActionDialog } from './NextActionDialog';
@@ -8,7 +8,7 @@ import type { SheetProps } from './ProspectSheet';
 import type { ProspectList } from './prospectsApi';
 import { sendChange, sendFollowUp, type ChangeOutcome } from './sellerDesk';
 
-type Props = Omit<SheetProps, 'prospect' | 'onOpenConversation'> & { list: ProspectList | null; onOpenProspect: (prospect: ProspectView) => void; onClose: () => void };
+type Props = Omit<SheetProps, 'prospect' | 'onOpenConversation'> & { list: ProspectList | null; onOpenProspect: (prospect: ProspectView) => void; onNotClient: (prospect: ProspectView) => void; onClose: () => void };
 
 /**
  * «Seguimientos de hoy» (dl-05): my next actions due by tonight and the follow-ups Dali drafted, the late ones first.
@@ -91,6 +91,7 @@ function FollowUpCard(props: Props & { item: FollowUpItem; danger?: boolean }) {
         <TextButton testId="reprogramar-seguimiento" tone="neutral" onClick={() => setPlanning(true)}><CalendarClock size={14} /> {prospect.nextAction ? 'Reprogramar' : 'Agendar'}</TextButton>
         <TextButton tone="neutral" onClick={() => props.onOpenProspect(prospect)}><MessageSquare size={14} /> Conversación</TextButton>
         {levelOf(prospect.score) === 'cold' ? <TextButton testId="cerrar-solo-consulta" tone="neutral" onClick={() => void run(() => sendChange(props.jwt, props.spaceId, prospect, { result: { outcome: 'lost', reason: 'not_a_buyer' } }))}>Cerrar como solo consulta</TextButton> : null}
+        <TextButton testId="no-es-cliente" tone="neutral" onClick={() => props.onNotClient(prospect)}>{NOT_CLIENT_LABEL}</TextButton>
       </div>
       {planning ? <NextActionDialog jwt={props.jwt} spaceId={props.spaceId} prospect={prospect} now={props.now} onDone={settle} onClose={() => setPlanning(false)} /> : null}
     </article>

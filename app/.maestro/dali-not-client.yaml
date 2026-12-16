@@ -1,0 +1,124 @@
+# José 16/12: «No es cliente» takes someone who is not a lead out of the inbox without opening the chat. Harness:
+#
+#   E2E_API_PORT=4033 E2E_HOOK_PORT=4043 E2E_OUT_DIR=<tmp>/e2e npx tsx scripts/e2e-dali.ts
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/dali-not-client.yaml
+#
+# It writes data, so each run starts from a fresh harness; `<tmp>/e2e/events.json` keeps what agentes received.
+appId: com.lilachat.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "btn-entrar-telefono"
+    timeout: 180000
+- tapOn:
+    id: "btn-entrar-telefono"
+- tapOn:
+    id: "input-telefono"
+- inputText: "900000099"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Verificar Número"
+    timeout: 30000
+- inputText: "424242"
+- extendedWaitUntil:
+    visible: "Abrir"
+    timeout: 30000
+- tapOn: "Abrir"
+- runFlow:
+    when:
+      visible: "Entendido"
+    commands:
+      - tapOn: "Entendido"
+- extendedWaitUntil:
+    visible:
+      id: "vista-bandeja-all"
+    timeout: 30000
+
+# 1. Holding a row: the sheet, the row leaves at once, and «Deshacer» brings it back.
+- tapOn:
+    id: "vista-bandeja-mine"
+- extendedWaitUntil:
+    visible:
+      id: "fila-prospecto-dali:qa:4"
+    timeout: 20000
+- longPressOn:
+    id: "fila-prospecto-dali:qa:4"
+- extendedWaitUntil:
+    visible:
+      id: "accion-no-es-cliente"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: nc-1-sheet
+- tapOn:
+    id: "accion-no-es-cliente"
+- extendedWaitUntil:
+    visible:
+      id: "aviso-deshacer"
+    timeout: 5000
+- takeScreenshot: nc-2-gone
+- assertNotVisible:
+    id: "fila-prospecto-dali:qa:4"
+- tapOn:
+    id: "deshacer"
+- extendedWaitUntil:
+    visible:
+      id: "fila-prospecto-dali:qa:4"
+    timeout: 10000
+
+# 2. The one Dali took for a supplier has the button in sight; dismissed, its chat is in Chats without a count.
+- tapOn:
+    id: "vista-bandeja-all"
+- scrollUntilVisible:
+    element:
+      id: "no-es-cliente-dali:qa:13"
+    timeout: 30000
+    centerElement: true
+    visibilityPercentage: 60
+- takeScreenshot: nc-3-supplier
+- tapOn:
+    id: "no-es-cliente-dali:qa:13"
+- extendedWaitUntil:
+    visible:
+      id: "aviso-deshacer"
+    timeout: 5000
+- assertNotVisible:
+    id: "fila-prospecto-dali:qa:13"
+- tapOn:
+    id: "pestana-chats"
+- extendedWaitUntil:
+    visible: "Publicidad Lima SAC"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: nc-4-chats
+
+# 3. The same from «Seguimientos de hoy», with its undo at the foot.
+- tapOn:
+    id: "pestana-inbox"
+- scrollUntilVisible:
+    element:
+      id: "cifra-today"
+    direction: UP
+- tapOn:
+    id: "cifra-today"
+- extendedWaitUntil:
+    visible:
+      id: "seguimientos-hoy"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "no-es-cliente"
+- tapOn:
+    id: "no-es-cliente"
+- extendedWaitUntil:
+    visible:
+      id: "deshacer"
+    timeout: 5000
+- takeScreenshot: nc-5-follow-up
+- tapOn:
+    id: "deshacer"
+- extendedWaitUntil:
+    visible:
+      id: "no-es-cliente"
+    timeout: 10000

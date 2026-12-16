@@ -1815,6 +1815,10 @@ decisiones de negocio siguen abiertas. Mientras tanto, el reparto es libre: cada
   no le escriban, el texto no está vacío y el canal lo permite. Si no sale, publica «No llegó por WhatsApp» en el hilo
   del prospecto, como con las respuestas del equipo.
 - `prospect.handback` `{ prospect_id, user }`: el vendedor devuelve el prospecto a Dali (pastilla de pausa).
+- `prospect.listing.requested` `{ prospect_id, listing: 'chat' | 'prospect', user, at, version }` (16/12): «No es cliente»
+  (`chat`) y su «Deshacer» (`prospect`). `version` es el mismo contador de `prospect.updated` y crece también al
+  deshacer. Lilachat ya lo guardó al mandarlo; el PUT siguiente con ese `listing` lo confirma (tras deshacer, también
+  uno sin `listing`). Hasta entonces, un PUT con el `listing` anterior no cambia lo que decidió la persona.
 
 **Lo que Dali sabe** (`dl-12`): `dali.knowledge.requested` `{ user }`, síncrono, 8 s. Responde:
 
@@ -1869,6 +1873,7 @@ checklist de Lilachat.
   | `PATCH /api/workspaces/:id/prospects/:prospectId` | `{ version, assignee?, next_action?, result? }` → `prospect.updated` |
   | `POST …/:prospectId/follow-up` | `{ version, text }` → `prospect.follow_up.approved` |
   | `POST …/:prospectId/handback` | `{ version }` → `prospect.handback` |
+  | `POST …/:prospectId/listing` | `{ version, listing }` → `prospect.listing.requested` |
   | `GET /api/workspaces/:id/dali/knowledge` | `dali.knowledge.requested`, 8 s; 502 si Dali no responde |
   | `POST /api/workspaces/:id/dali/faqs` | `{ question, answer, idempotency_key }` → `dali.faq.add`, 8 s |
   | `GET /api/workspaces/:id/dali/review` | La última tarjeta `review:*` de Dali en el #general, o `null` |

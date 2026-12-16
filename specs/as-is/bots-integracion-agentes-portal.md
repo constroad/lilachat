@@ -32,7 +32,7 @@ Fuente: `specs/BOTS-API.spec.md` (encabezado, §0-bis, §c-sexdecies, §c-septen
 | Cuenta en la app | `link.status`, `link.revoke` | Sí, 5 s |
 | Canal del cliente | `client.service.requested`, `client.files.requested`, `client.account.requested`, `client.report.requested`, `client.report.draft.requested`, `client.report.embed.requested` | Sí |
 | Visita técnica | `visit.draft.requested` | Sí |
-| Dali | `prospect.updated`, `prospect.follow_up.approved`, `prospect.handback`, `prospect.field.confirmed` | No |
+| Dali | `prospect.updated`, `prospect.follow_up.approved`, `prospect.handback`, `prospect.field.confirmed`, `prospect.listing.requested` | No |
 | Dali, síncronos | `dali.knowledge.requested`, `dali.faq.add` | Sí, 8 s |
 
 - Firma: `X-Lilachat-Signature: v1=<HMAC-SHA256(signing_secret, "<ts>.<cuerpo>")>` por instalación

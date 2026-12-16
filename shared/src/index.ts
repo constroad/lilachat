@@ -137,6 +137,7 @@ export * from './prospectSheet.js';
 export * from './prospectInboxRows.js';
 export * from './prospectInboxView.js';
 export * from './prospectBoardView.js';
+export * from './prospectDismiss.js';
 export * from './daliQuickReplies.js';
 export * from './unreadDivider.js';
 export * from './prospectFollowUpCards.js';

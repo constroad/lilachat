@@ -1,4 +1,4 @@
-import type { BotCard, DaliKnowledge, ProspectDocument, ProspectView } from '@lilachat/shared';
+import type { BotCard, DaliKnowledge, ProspectDocument, ProspectListing, ProspectView } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
 import { jsonCall } from '../../api/jsonCall';
 
@@ -23,6 +23,8 @@ export const approveFollowUp = (jwt: string, spaceId: string, prospectId: string
 /** «Confirmar» (no value) or «Corregir» (the right value) of a field Dali read from a document (fase 3). */
 export const confirmProspectField = (jwt: string, spaceId: string, prospectId: string, body: { version: number; key: string; value?: string }) => jsonCall<ProspectAnswer>(`${prospectUrl(spaceId, prospectId)}/fields/confirm`, jwt, send('POST', body));
 export const handBackToDali = (jwt: string, spaceId: string, prospectId: string, version: number) => jsonCall<ProspectAnswer>(`${prospectUrl(spaceId, prospectId)}/handback`, jwt, send('POST', { version }));
+/** «No es cliente» (`chat`) and its «Deshacer» (`prospect`). */
+export const listProspectAs = (jwt: string, spaceId: string, prospectId: string, version: number, listing: ProspectListing) => jsonCall<ProspectAnswer>(`${prospectUrl(spaceId, prospectId)}/listing`, jwt, send('POST', { version, listing }));
 export const fetchKnowledge = (jwt: string, spaceId: string) => jsonCall<{ knowledge: DaliKnowledge }>(`${spaceUrl(spaceId)}/dali/knowledge`, jwt);
 export const teachDali = (jwt: string, spaceId: string, body: { question: string; answer: string; idempotency_key: string }) => jsonCall<{ faq: { id: string } }>(`${spaceUrl(spaceId)}/dali/faqs`, jwt, send('POST', body));
 export const fetchReview = (jwt: string, spaceId: string) => jsonCall<{ review: DaliReviewCard | null }>(`${spaceUrl(spaceId)}/dali/review`, jwt);

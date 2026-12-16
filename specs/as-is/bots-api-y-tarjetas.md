@@ -93,7 +93,8 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 **Eventos hacia la app** (`botEvents.ts`, `botTriggers.ts`, `botLoopback.ts`).
 - Firma `v1=` HMAC-SHA256 por instalación, con `X-Lilachat-Delivery` estable entre reintentos.
 - Asíncronos con reintentos a 10 s, 1 min, 5 min y 30 min: `message.created`, `message.edited`,
-  `message.deleted`, `button.click`, `checklist.item.toggled`, `app.uninstalled`, `prospect.*`.
+  `message.deleted`, `button.click`, `checklist.item.toggled`, `app.uninstalled`, `prospect.*`
+  (entre ellos `prospect.listing.requested`, «No es cliente», 16/12: `bots-dali-prospectos.md`).
 - Síncronos (se espera la respuesta): `command.invoked`, `shortcut.invoked`, `form.submitted`,
   `form.preview.requested`, `link.status`, `link.revoke`, `dali.knowledge.requested`, `dali.faq.add`,
   `visit.draft.requested` y los `client.*.requested` del canal del cliente.

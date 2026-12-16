@@ -335,7 +335,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   const dali = espacios.current?.prospects ? espacios.current : null;
   const daliDesk = dali !== null && panel === 'both';
   const daliSpace = (phone: boolean) => dali ? (
-    <DaliSpace jwt={credential.jwt} space={dali} yo={yo} chats={spaceChatsShown} selectedChatId={selectedId} onOpenChat={abrirChat} onChatAction={(chat, accion) => void accionesSobreChats.aplicar(chat, accion).then(espacios.reloadChats)} conversation={phone ? undefined : conversation} phone={phone} width={width} onSwitch={espacios.openSwitcher} onWorkspace={espacios.openWorkspace} elsewhere={elsewhere} onNotice={setAviso} />
+    <DaliSpace jwt={credential.jwt} space={dali} yo={yo} chats={spaceChatsShown} selectedChatId={selectedId} onOpenChat={abrirChat} onChatAction={(chat, accion) => void accionesSobreChats.aplicar(chat, accion).then(espacios.reloadChats)} conversation={phone ? undefined : conversation} phone={phone} width={width} onSwitch={espacios.openSwitcher} onWorkspace={espacios.openWorkspace} elsewhere={elsewhere} onNotice={setAviso} onChatsChanged={() => void espacios.reloadChats()} />
   ) : null;
 
   return (

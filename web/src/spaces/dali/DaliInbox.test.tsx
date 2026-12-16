@@ -16,7 +16,7 @@ const BOARD = [
 ];
 
 function renderInbox(overrides: { list?: ProspectList | null; chats?: ChatSummary[]; phone?: boolean; failed?: boolean; layout?: 'list' | 'board' } = {}) {
-  const handlers = { onService: vi.fn(), onOpenProspect: vi.fn(), onRetry: vi.fn(), onFollowUps: vi.fn(), onLayout: vi.fn() };
+  const handlers = { onService: vi.fn(), onOpenProspect: vi.fn(), onRetry: vi.fn(), onFollowUps: vi.fn(), onLayout: vi.fn(), onNotClient: vi.fn() };
   render(
     <DaliInbox
       list={overrides.list === undefined ? listOf(BOARD) : overrides.list}
@@ -35,6 +35,26 @@ function renderInbox(overrides: { list?: ProspectList | null; chats?: ChatSummar
   );
   return handlers;
 }
+
+describe('«No es cliente» on a row (José 16/12)', () => {
+  it('is in the row\'s menu, as in the chat list, and does not open the conversation', () => {
+    const handlers = renderInbox();
+    fireEvent.keyDown(screen.getByTestId('menu-prospecto-p-mine'), { key: 'Enter' });
+    fireEvent.click(screen.getByTestId('accion-no-es-cliente'));
+    expect(handlers.onNotClient).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-mine' }));
+    expect(handlers.onOpenProspect).not.toHaveBeenCalled();
+  });
+
+  it('is in sight when Dali already closed it by itself as a supplier, and only there', () => {
+    const supplier = prospectOf({ id: 'p-ads', chatId: 'c-ads', name: 'Publicidad Lima SAC', stage: 'lost' });
+    const handlers = renderInbox({ list: listOf([...BOARD, supplier]) });
+    fireEvent.click(screen.getByTestId('vista-bandeja-all'));
+    const buttons = screen.getAllByTestId(/^no-es-cliente-/);
+    expect(buttons.map((one) => one.dataset.testid)).toEqual(['no-es-cliente-p-ads']);
+    fireEvent.click(buttons[0]!);
+    expect(handlers.onNotClient).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-ads' }));
+  });
+});
 
 describe('DaliInbox (dl-01 v3)', () => {
   it('opens on «Míos» when something is mine, and «Todos» shows the rest', () => {

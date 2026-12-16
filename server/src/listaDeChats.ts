@@ -196,6 +196,8 @@ export async function listChats(userId: Types.ObjectId, workspaceId?: Types.Obje
     const shownIds = chat.members.map((member) => String(member.userId)).filter((id) => !hidden.has(id));
     const acusan = shownIds.filter((id) => id !== String(userId) && telefonos.get(id) !== TELEFONO_DE_LILA);
     const acuses = acusesPorChat.get(String(chat._id));
+    // A dismissed prospect's chat counts as read up to its mark, for everybody (José 16/12).
+    const readSeq = Math.max(readByChat.get(String(chat._id)) ?? 0, chat.quietSeq ?? 0);
     const yo = chat.members.find((member) => String(member.userId) === String(userId));
     const otroId =
       chat.kind === 'direct'
@@ -239,11 +241,11 @@ export async function listChats(userId: Types.ObjectId, workspaceId?: Types.Obje
       memberIds: shownIds,
       acuseDe: acusan,
       lastSeq: chat.lastSeq,
-      readSeq: readByChat.get(String(chat._id)) ?? 0,
+      readSeq,
       // Only what the main chat shows counts (pending 108): a thread reply has its own chip.
       unread: unreadCount({
         lastSeq: chat.lastMainSeq ?? chat.lastSeq,
-        readSeq: readByChat.get(String(chat._id)) ?? 0,
+        readSeq,
       }),
       // R31/10-B6: a last message whose time passed shows nothing, not its text nor a tombstone.
       lastMessage: last && hasDisappeared(last)

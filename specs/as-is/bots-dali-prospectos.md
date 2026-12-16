@@ -82,6 +82,7 @@ remitentes posibles, así que cada mensaje trae el suyo.
 | `PATCH .../prospects/:prospectId` | Tomar, reasignar, próxima acción, resultado → `prospect.updated` |
 | `POST .../follow-up` | Aprobar (o editar) el borrador → `prospect.follow_up.approved` |
 | `POST .../handback` | Devolver a Dali → `prospect.handback` |
+| `POST .../listing` | «No es cliente» (`chat`) y «Deshacer» (`prospect`) → `prospect.listing.requested` |
 | `POST .../fields/confirm` | Confirmar o corregir un dato leído → `prospect.field.confirmed` |
 | `GET /api/workspaces/:id/dali/knowledge` | «Lo que Dali sabe» → `dali.knowledge.requested` (8 s, 502 si no responde) |
 | `POST /api/workspaces/:id/dali/faqs` | «Enseñarle a Dali» → `dali.faq.add` (8 s) |
@@ -107,6 +108,20 @@ remitentes posibles, así que cada mensaje trae el suyo.
   venta; `'chat'` es un 1:1 directo que agentes marcó como tal. `isSalesProspect` filtra `inboxOf`,
   `funnelOf`, `followUpsOf` (`prospectBoard.ts`), `weekReviewOf` (`prospectReview.ts`) y `panelOf`
   (`prospectPanel.ts`): un prospecto `listing: 'chat'` nunca cuenta en Bandeja/Embudo/Panel/Revisión.
+- **«No es cliente» (José 16/12, vía agentes: por los anuncios llega gente a ofrecer servicios)**: `prospectDismiss.ts`
+  (puro, web y APK) y `server/src/bots/prospectListing.ts`.
+  - Dónde: en el APK, al mantener una fila o una tarjeta del tablero (`ProspectRowSheet.tsx`); en la web, en el menú ⌄ de
+    la fila (`ProspectRowMenu.tsx`, el de la lista de chats); en las dos, un botón en cada tarjeta de «Seguimientos de
+    hoy». Si Dali la cerró sola como perdida y nadie decidió (`looksLikeSupplier`), el botón se ve en la fila.
+  - `dismissProspect`: la fila sale en el acto y queda «Deshacer» 5 s; si el servidor falla, vuelve con el motivo. Un
+    «Deshacer» tocado antes de la respuesta la espera, porque va con la versión que deja el primer cambio.
+  - Permisos: los mismos de quien cambia un prospecto (`deskOf`): miembro activo; un oculto no decide.
+  - Lo que tenía sin leer queda leído para todos: `Chat.quietSeq` es un piso del leído en `listaDeChats.ts` y en los
+    globos de los espacios (`unreadChatsOf`), sin tocar los acuses de nadie. Con `quietAsleep`, lo que Dali le conteste
+    tampoco suma ni suena (`answersDismissed` en `pushService.ts`); cuando la persona vuelve a escribir se apaga y es un
+    chat como cualquiera. `quietedChats` cubre en pantalla el momento antes de releer los chats.
+  - El recordatorio de su próxima acción se apaga y «Deshacer» lo enciende (`reminderPaused`).
+  - `listingPending`: un PUT viejo de agentes no devuelve la fila; lo cierra el PUT que repite lo decidido.
 - `daliChatSections` (`prospectBoard.ts`, 20/11): separa los chats de la pestaña Chats en `directs`
   (equipo + prospecto `listing:'chat'`) y `whatsappGroups` (`chat.whatsapp === true`). Única fuente de
   verdad para web y APK; sin WhatsApp en el espacio, `whatsappGroups` sale vacío y no cambia nada visible.

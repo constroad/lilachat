@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bot, BellRing, CalendarClock, CircleCheck, Flag, Hand } from 'lucide-react';
-import { BOARD_ACTION_LABEL, UNDO_TOAST_MS, avatarToneOf, boardActionOf, boardOf, prospectNameOf, rowLinesOf, rowScoreOf, rowStatusOf, undoPatchOf, undoToastTextOf, type BoardColumnKey, type ProspectView, type UndoableKind } from '@lilachat/shared';
+import { BOARD_ACTION_LABEL, UNDO_TOAST_MS, avatarToneOf, boardActionOf, boardOf, prospectNameOf, rowLinesOf, rowScoreOf, rowStatusOf, undoPatchOf, undoToastTextOf, type BoardColumnKey, type ProspectView, type UndoableKind, type UndoToast } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
 import { ResultDialog } from './ResultDialog';
 import { sendChange, type ChangeOutcome } from './sellerDesk';
@@ -15,8 +15,6 @@ import { Pill, ProspectAvatar, initialsOf } from './daliParts';
 const COLUMN_ICON: Record<BoardColumnKey, typeof Bot> = { dali: Bot, now: BellRing, following: CalendarClock, closed: CircleCheck };
 const CARD = 'rounded-[24px] bg-surface p-2.5';
 const NO_INITIALS = '·';
-
-export type UndoToast = { text: string; undo: (() => Promise<void>) | null };
 
 type BoardProps = {
   jwt: string;

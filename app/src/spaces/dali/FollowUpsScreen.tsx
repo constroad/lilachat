@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Bot, CalendarClock, Clock, Info, Phone, Send, ShieldCheck, type LucideIcon } from 'lucide-react-native';
-import { attendantLineOf, followUpGroupsOf, followUpReasonOf, followUpsOf, hasUnsentEdits, isDraftFollowUp, levelOf, prospectNameOf, type ChangeOutcome, type FollowUpGroup, type FollowUpItem, type FollowUpReason, type ProspectView, type SellerPatch } from '@lilachat/shared';
+import { attendantLineOf, followUpGroupsOf, followUpReasonOf, followUpsOf, hasUnsentEdits, isDraftFollowUp, levelOf, NOT_CLIENT_LABEL, prospectNameOf, type ChangeOutcome, type FollowUpGroup, type FollowUpItem, type FollowUpReason, type ProspectView, type SellerPatch, type UndoToast } from '@lilachat/shared';
 import { PantallaEnModal } from '../../ui/PantallaEnModal';
 import { Rotulo } from '../../ui/Rotulo';
 import { useColores } from '../../ui/tema';
 import { EmptyNote, OriginPill, OutlineButton, ScorePill, SkeletonRows, SolidButton, StagePill, TextButton } from './daliParts';
 import { NextActionSheet } from './NextActionSheet';
 import { callProspect, Kicker, useCenteredContent } from './prospectSheetBlocks';
+import { UndoSnackbar } from './ProspectBoard';
 import { ProspectAvatar } from './ProspectRow';
 import type { ProspectList } from './prospectsApi';
 import { sendChange, sendFollowUp } from './sellerDesk';
 import { Alert } from '../../ui/ask/alert';
 
-type Props = { visible: boolean; list: ProspectList | null; jwt: string; spaceId: string; me: string; now: Date; onChanged: (prospect: ProspectView) => void; onStale: () => void; onClose: () => void; onOpenProspect: (prospect: ProspectView) => void };
+type Props = { visible: boolean; list: ProspectList | null; jwt: string; spaceId: string; me: string; now: Date; onChanged: (prospect: ProspectView) => void; onStale: () => void; onClose: () => void; onOpenProspect: (prospect: ProspectView) => void; onNotClient: (prospect: ProspectView) => void; toast: UndoToast | null; onToast: (toast: UndoToast | null) => void };
 
 /** What the screen holds between taps, by prospect id; every opening starts from nothing. */
 type DeskState = { edits: Readonly<Record<string, string>>; errors: Readonly<Record<string, string>>; busy: readonly string[]; planningId: string | null };
@@ -67,6 +68,7 @@ function useFollowUpDesk(props: Props) {
   }, [tell]);
   return {
     state,
+    notClient: props.onNotClient,
     edit: (id: string, text: string) => setState((before) => ({ ...before, edits: { ...before.edits, [id]: text } })),
     send: (prospect: ProspectView, text: string) => void run(prospect, () => sendFollowUp(jwt, spaceId, prospect, text), true),
     closeAsConsult: (prospect: ProspectView) => void run(prospect, () => sendChange(jwt, spaceId, prospect, NOT_A_BUYER), true),
@@ -105,7 +107,7 @@ export function FollowUpsScreen(props: Props) {
   const open = (prospect: ProspectView) => leave(() => props.onOpenProspect(prospect));
   return (
     <>
-      <PantallaEnModal visible={visible} titulo="Seguimientos de hoy" onCerrar={() => leave(props.onClose)} testIDCerrar="cerrar-seguimientos">
+      <PantallaEnModal visible={visible} titulo="Seguimientos de hoy" onCerrar={() => leave(props.onClose)} testIDCerrar="cerrar-seguimientos" footer={props.toast ? <UndoSnackbar inline toast={props.toast} onClose={() => props.onToast(null)} /> : null}>
         <View testID="seguimientos-hoy" style={centered}>
           <TrustLine />
           {!props.list ? <View className="mt-4"><SkeletonRows count={2} /></View> : null}
@@ -261,6 +263,7 @@ function CardActions(props: CardProps & { draft: boolean; text: string }) {
           Cerrar como solo consulta
         </TextButton>
       ) : null}
+      <TextButton testID="no-es-cliente" tone="neutral" onPress={() => desk.notClient(prospect)}>{NOT_CLIENT_LABEL}</TextButton>
     </View>
   );
 }

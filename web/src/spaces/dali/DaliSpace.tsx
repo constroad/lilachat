@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, MessagesSquare } from 'lucide-react';
-import { daliChatSections, daliTabUnread, unreadFirst, type ClientWorkspace, type DaliTabUnread, type ProspectView } from '@lilachat/shared';
+import { daliChatSections, daliTabUnread, dismissProspect, quietedChats, unreadFirst, type ClientWorkspace, type DaliTabUnread, type ProspectView, type UndoToast } from '@lilachat/shared';
 import type { ChatAction } from '../../chat/menuDelChat';
 import type { ChatSummary } from '../../chat/types';
 import { rememberUnreadAtOpen } from '../../chat/unreadDividerView';
@@ -15,9 +15,10 @@ import { DaliPanel } from './DaliPanel';
 import { DaliReview } from './DaliReview';
 import { SheetInColumn, ShowSheetColumn } from './daliParts';
 import { FollowUpsSheet } from './FollowUpsSheet';
-import { ProspectBoard, UndoToastView, useInboxLayout, type UndoToast } from './ProspectBoard';
+import { ProspectBoard, UndoToastView, useInboxLayout } from './ProspectBoard';
 import { ProspectSheet, type SheetProps } from './ProspectSheet';
 import { readStored, ResizableAside } from './ResizableAside';
+import { sendListing } from './sellerDesk';
 import { useProspects } from './useProspects';
 
 export type DaliTab = 'inbox' | 'chats' | 'funnel' | 'panel' | 'review';
@@ -54,6 +55,8 @@ type Props = {
   onWorkspace: (link: WorkspaceLink) => void;
   elsewhere?: number;
   onNotice: (text: string) => void;
+  /** Dismissing someone (or undoing it) changes what counts as unread: the space's chats are read again. */
+  onChatsChanged: () => void;
 };
 
 /** Labels like «hace 6 min» move on without asking the server: a re-render a minute, no request. */
@@ -74,9 +77,26 @@ function useNow(): Date {
  * Chats (José 20/11, via Agentes): direct 1:1s — the team's own chats plus a prospect agentes marked
  * `listing: 'chat'` (not a sales lead). `isSalesProspect` is the only source of truth for that split.
  */
-export function DaliSpace(props: Props) {
-  const { space, phone } = props;
-  const prospects = useProspects(props.jwt, space.id);
+export function DaliSpace(given: Props) {
+  const { space, phone } = given;
+  const prospects = useProspects(given.jwt, space.id);
+  // A dismissed person's unread does not move from Bandeja to Chats.
+  const chats = useMemo(() => (given.chats ? [...quietedChats(given.chats, prospects.list?.prospects ?? [])] : given.chats), [given.chats, prospects.list]);
+  const props = { ...given, chats };
+  const [toast, setToast] = useState<UndoToast | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
+  const notClient = (prospect: ProspectView) =>
+    void dismissProspect(prospect, chats?.find((one) => one.id === prospect.chatId)?.lastSeq ?? 0, {
+      save: async (one, listing) => {
+        const outcome = await sendListing(props.jwt, space.id, one, listing);
+        if (outcome.ok) props.onChatsChanged();
+        return outcome;
+      },
+      show: prospects.replace,
+      reload: prospects.reload,
+      tell: props.onNotice,
+      toast: setToast,
+    });
   const now = useNow();
   const [tab, setTabState] = useState<DaliTab>(() => lastTab.get(space.id) ?? 'inbox');
   const [service, setService] = useState<string | undefined>();
@@ -108,7 +128,7 @@ export function DaliSpace(props: Props) {
       <DaliHeader {...props} tab={tab} unread={tabUnread} onTab={setTab} onKnowledge={() => setSide({ kind: 'knowledge' })} />
       <div className="relative flex min-h-0 flex-1">
         {tab === 'inbox' || tab === 'chats' ? (
-          <InboxTab {...props} tab={tab} directChats={chatSections.directs} whatsappGroups={chatSections.whatsappGroups} prospects={prospects} me={me} now={now} service={service} onService={setService} selectedProspect={selectedProspect} sheetProps={sheetProps} onFollowUps={() => setSide({ kind: 'followups' })} />
+          <InboxTab {...props} tab={tab} directChats={chatSections.directs} whatsappGroups={chatSections.whatsappGroups} prospects={prospects} me={me} now={now} service={service} onService={setService} selectedProspect={selectedProspect} sheetProps={sheetProps} onFollowUps={() => setSide({ kind: 'followups' })} onNotClient={notClient} onToast={setToast} />
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto">
             {tab === 'funnel' ? <DaliFunnel {...shared} phone={phone} /> : null}
@@ -120,9 +140,10 @@ export function DaliSpace(props: Props) {
           <SidePanel phone={phone} onClose={() => setSide(null)}>
             {side.kind === 'sheet' ? <ProspectSheet {...sheetProps} prospect={list?.prospects.find((one) => one.id === side.prospect.id) ?? side.prospect} phone={phone} onClose={() => setSide(null)} onOpenConversation={() => openProspectChat(side.prospect)} /> : null}
             {side.kind === 'knowledge' ? <DaliKnowledgeSheet jwt={props.jwt} spaceId={space.id} list={list} now={now} phone={phone} onClose={() => setSide(null)} onNotice={props.onNotice} /> : null}
-            {side.kind === 'followups' ? <FollowUpsSheet {...sheetProps} list={list} phone={phone} onOpenProspect={openProspectChat} onClose={() => setSide(null)} /> : null}
+            {side.kind === 'followups' ? <FollowUpsSheet {...sheetProps} list={list} phone={phone} onOpenProspect={openProspectChat} onNotClient={notClient} onClose={() => setSide(null)} /> : null}
           </SidePanel>
         ) : null}
+        <UndoToastView toast={toast} onClose={closeToast} />
       </div>
     </div>
   );
@@ -188,11 +209,9 @@ function DaliTabs({ value, unread, onChange, phone }: { value: DaliTab; unread: 
   );
 }
 
-function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSummary[]; whatsappGroups: ChatSummary[]; prospects: ReturnType<typeof useProspects>; me: string; now: Date; service?: string; onService: (key: string | undefined) => void; selectedProspect: ProspectView | null; sheetProps: Omit<SheetProps, 'prospect'>; onFollowUps: () => void }) {
+function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSummary[]; whatsappGroups: ChatSummary[]; prospects: ReturnType<typeof useProspects>; me: string; now: Date; service?: string; onService: (key: string | undefined) => void; selectedProspect: ProspectView | null; sheetProps: Omit<SheetProps, 'prospect'>; onFollowUps: () => void; onNotClient: (prospect: ProspectView) => void; onToast: (toast: UndoToast) => void }) {
   const [sheetFolded, setSheetFolded] = useState(() => readStored(SHEET_KEY, { width: SHEET_WIDTH.initial, folded: false }, SHEET_WIDTH.min, SHEET_WIDTH.max).folded);
   const [layout, setLayout] = useInboxLayout();
-  const [toast, setToast] = useState<UndoToast | null>(null);
-  const closeToast = useCallback(() => setToast(null), []);
   const unreadById = useMemo(() => new Map((props.chats ?? []).map((chat) => [chat.id, chat.unread])), [props.chats]);
   const unreadOf = useCallback((chatId: string) => unreadById.get(chatId) ?? 0, [unreadById]);
   // IA link 346: on a computer opening a card goes back to the list, where its conversation opens beside it.
@@ -202,7 +221,7 @@ function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSumm
     props.onOpenChat(prospect.chatId);
   };
   const board = (shown: readonly ProspectView[], wide?: boolean) => (
-    <ProspectBoard jwt={props.jwt} spaceId={props.space.id} prospects={shown} me={props.me} service={props.service} unreadOf={unreadOf} now={props.now} wide={wide} onOpen={openFromBoard} onChanged={props.prospects.replace} onStale={props.prospects.reload} onToast={setToast} />
+    <ProspectBoard jwt={props.jwt} spaceId={props.space.id} prospects={shown} me={props.me} service={props.service} unreadOf={unreadOf} now={props.now} wide={wide} onOpen={openFromBoard} onChanged={props.prospects.replace} onStale={props.prospects.reload} onToast={props.onToast} />
   );
   const aside =
     props.tab === 'chats' ? (
@@ -226,13 +245,13 @@ function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSumm
         onOpenChat={(chat) => props.onOpenChat(chat.id)}
         onChatAction={props.onChatAction}
         onFollowUps={props.onFollowUps}
+        onNotClient={props.onNotClient}
         layout={layout}
         onLayout={setLayout}
         board={props.phone ? (shown) => board(shown) : undefined}
       />
     );
-  const undoToast = <UndoToastView toast={toast} onClose={closeToast} />;
-  if (props.phone) return <div className="min-h-0 flex-1 overflow-y-auto">{aside}{undoToast}</div>;
+  if (props.phone) return <div className="min-h-0 flex-1 overflow-y-auto">{aside}</div>;
   const sheetInColumn = props.tab === 'inbox' && props.width >= SHEET_COLUMN_MIN_WIDTH && props.selectedProspect !== null;
   // dp-01a with the ficha in view; folded, the header takes its parts (dp-01b) and «Ficha» unfolds it.
   const unfoldSheet = sheetInColumn && sheetFolded ? () => setSheetFolded(false) : null;
@@ -253,7 +272,6 @@ function InboxTab(props: Props & { tab: 'inbox' | 'chats'; directChats: ChatSumm
           <ProspectSheet {...props.sheetProps} prospect={props.selectedProspect} resultInHeader />
         </ResizableAside>
       ) : null}
-      {undoToast}
     </>
   );
 }

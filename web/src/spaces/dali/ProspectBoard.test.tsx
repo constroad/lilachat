@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ProspectView } from '@lilachat/shared';
-import { ProspectBoard, UndoToastView, type UndoToast } from './ProspectBoard';
+import type { UndoToast } from '@lilachat/shared';
+import { ProspectBoard, UndoToastView } from './ProspectBoard';
 import { ME, minutesAgo, NOW, prospectOf } from './daliTestData';
 import { sendChange } from './sellerDesk';
 

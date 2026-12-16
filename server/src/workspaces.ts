@@ -160,7 +160,7 @@ async function unreadChatsOf(userId: Types.ObjectId, workspaceIds: Types.ObjectI
   // José 11/11: a channel shared into a space counts there too, so nobody has to switch to see it.
   const shares = await SharedChannelModel.find({ workspaceId: { $in: workspaceIds }, status: 'active' }).select('chatId workspaceId').lean();
   const scope = shares.length ? { $or: [{ workspaceId: { $in: workspaceIds } }, { _id: { $in: shares.map((share) => share.chatId) } }] } : { workspaceId: { $in: workspaceIds } };
-  const chats = await ChatModel.find({ ...scope, 'members.userId': userId, lastSeq: { $gt: 0 } }).select('workspaceId lastSeq lastMainSeq').lean();
+  const chats = await ChatModel.find({ ...scope, 'members.userId': userId, lastSeq: { $gt: 0 } }).select('workspaceId lastSeq lastMainSeq quietSeq').lean();
   if (chats.length === 0) return new Map();
   const receipts = await ReceiptModel.find({ userId, chatId: { $in: chats.map((chat) => chat._id) } }).select('chatId readSeq').lean();
   const readSeq = new Map(receipts.map((receipt) => [String(receipt.chatId), receipt.readSeq]));
@@ -169,7 +169,7 @@ async function unreadChatsOf(userId: Types.ObjectId, workspaceIds: Types.ObjectI
   const count = (spaceId: string) => unread.set(spaceId, (unread.get(spaceId) ?? 0) + 1);
   for (const chat of chats) {
     // A thread reply alone does not light the space (pending 108).
-    if ((chat.lastMainSeq ?? chat.lastSeq) <= (readSeq.get(String(chat._id)) ?? 0)) continue;
+    if ((chat.lastMainSeq ?? chat.lastSeq) <= Math.max(readSeq.get(String(chat._id)) ?? 0, chat.quietSeq ?? 0)) continue;
     if (chat.workspaceId && mine.has(String(chat.workspaceId))) count(String(chat.workspaceId));
     for (const share of shares) if (share.chatId.equals(chat._id)) count(String(share.workspaceId));
   }

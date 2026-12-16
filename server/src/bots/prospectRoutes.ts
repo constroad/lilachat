@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { asyncRoute, requireSession } from '../requireSession.js';
 import { daliKnowledge, latestReview, quoteEmbed, teachDali } from './daliDoor.js';
+import { setListing } from './prospectListing.js';
 import { approveFollowUp, changeProspect, handBack, listProspects, oneProspect, prospectDocuments, confirmField } from './prospectDesk.js';
 
 /**
@@ -31,6 +32,7 @@ export function buildProspectRouter(): Router {
   router.post('/workspaces/:id/prospects/:prospectId/follow-up', requireSession, asyncRoute(async (req, res) => send(res, await approveFollowUp(req.params.id!, prospectOf(req.params), me(req), req.body))));
   router.post('/workspaces/:id/prospects/:prospectId/fields/confirm', requireSession, asyncRoute(async (req, res) => send(res, await confirmField(req.params.id!, prospectOf(req.params), me(req), req.body))));
   router.post('/workspaces/:id/prospects/:prospectId/handback', requireSession, asyncRoute(async (req, res) => send(res, await handBack(req.params.id!, prospectOf(req.params), me(req), req.body))));
+  router.post('/workspaces/:id/prospects/:prospectId/listing', requireSession, asyncRoute(async (req, res) => send(res, await setListing(req.params.id!, prospectOf(req.params), me(req), req.body))));
   router.get('/workspaces/:id/dali/knowledge', requireSession, asyncRoute(async (req, res) => send(res, await daliKnowledge(req.params.id!, me(req)))));
   router.post('/workspaces/:id/dali/faqs', requireSession, asyncRoute(async (req, res) => send(res, await teachDali(req.params.id!, me(req), req.body))));
   router.get('/workspaces/:id/dali/review', requireSession, asyncRoute(async (req, res) => send(res, await latestReview(req.params.id!, me(req)))));

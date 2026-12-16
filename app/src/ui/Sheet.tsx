@@ -25,6 +25,12 @@ const SLIDE_MS = 240;
 const SNAP_BACK = { damping: 18, stiffness: 200 };
 const DRAG_START_PX = 12;
 const BOTTOM_ROOM = 16;
+/** A floating sheet (dp): its air to the edges, under its content and, on a tablet, its widest. */
+const FLOATING_MARGIN = 10;
+const FLOATING_ROOM = 12;
+const FLOATING_MAX_WIDTH = 460;
+
+const TONE_CLASS = { surface: 'bg-surface', background: 'bg-background', sheet: 'bg-sheet' };
 
 type SheetProps = {
   visible: boolean;
@@ -48,8 +54,10 @@ type SheetProps = {
    * `avoid`: a sheet with a text field rises with it. `keep`: a search that opens it and keeps its height.
    */
   keyboard?: 'dismiss' | 'avoid' | 'keep';
-  /** `background` for a sheet of cards. */
-  tone?: 'surface' | 'background';
+  /** `background` for a sheet of cards; `sheet`, the prototype's own surface for one that floats over a chat. */
+  tone?: 'surface' | 'background' | 'sheet';
+  /** The prototype's sheet (One UI): off the edges, round all around; for menus of cards. */
+  floating?: boolean;
   children: ReactNode;
 };
 
@@ -64,7 +72,7 @@ export function Sheet(props: SheetProps) {
 
 /** Mounted on every opening: it starts from rest, with no drag left over. */
 function SheetBody(props: SheetProps) {
-  const { onClose, dragArea = 'card', maxHeight, height: fixedHeight, bottomRoom = BOTTOM_ROOM, keyboard = 'dismiss', tone = 'surface' } = props;
+  const { onClose, dragArea = 'card', maxHeight, height: fixedHeight, bottomRoom = BOTTOM_ROOM, keyboard = 'dismiss', tone = 'surface', floating = false } = props;
   const margins = useMargenes();
   const drag = useSharedValue(0);
   const height = useSharedValue(0);
@@ -100,8 +108,8 @@ function SheetBody(props: SheetProps) {
   const card = (
     <Animated.View
       exiting={SlideOutDown.duration(SLIDE_MS)}
-      style={[cardStyle, styles.card, { paddingBottom: margins.pie + bottomRoom, ...(maxHeight ? { maxHeight } : {}), ...(fixedHeight ? { height: fixedHeight } : {}) }]}
-      className={`rounded-t-3xl ${tone === 'surface' ? 'bg-surface' : 'bg-background'} ${props.className ?? ''}`}
+      style={[cardStyle, styles.card, floating ? [styles.floating, { marginBottom: margins.pie + FLOATING_MARGIN, paddingBottom: FLOATING_ROOM }] : { paddingBottom: margins.pie + bottomRoom }, { ...(maxHeight ? { maxHeight } : {}), ...(fixedHeight ? { height: fixedHeight } : {}) }]}
+      className={`${floating ? 'rounded-[30px]' : 'rounded-t-3xl'} ${TONE_CLASS[tone]} ${props.className ?? ''}`}
       onLayout={(event) => {
         height.value = event.nativeEvent.layout.height;
       }}
@@ -144,4 +152,5 @@ const styles = StyleSheet.create({
   bottom: { flex: 1, justifyContent: 'flex-end' },
   /** Taller than the window, it shrinks (its list scrolls) instead of leaving through the top. */
   card: { flexShrink: 1 },
+  floating: { alignSelf: 'center', width: '100%', maxWidth: FLOATING_MAX_WIDTH, marginHorizontal: FLOATING_MARGIN },
 });

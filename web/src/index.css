@@ -137,6 +137,12 @@ html .EmojiPickerReact.EmojiPickerReact {
   @keyframes oneui-chat-rise {
     from { translate: 0 10px; opacity: 0; }
   }
+  /* The ring of the bookmarks icon (José 16/12): two waves and it stops. */
+  @keyframes oneui-ring {
+    from { opacity: 1; transform: scale(0.9); }
+    to { opacity: 0; transform: scale(1.35); }
+  }
+  .oneui-ring { box-shadow: 0 0 0 2px rgb(var(--c-primary)); animation: oneui-ring 1.5s ease-out 2 both; }
   .oneui-chat-push { animation: oneui-chat-push 0.3s cubic-bezier(0.2, 0.9, 0.25, 1); }
   .oneui-chat-back { animation: oneui-chat-back 0.26s cubic-bezier(0.2, 0.9, 0.25, 1); }
   .oneui-chat-rise { animation: oneui-chat-rise 0.36s cubic-bezier(0.2, 0.9, 0.25, 1) both; }

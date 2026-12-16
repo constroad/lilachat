@@ -1,70 +1,34 @@
-import { GalleryHorizontal, Link2, Play } from 'lucide-react';
+import { GalleryHorizontal, Link2, LockKeyhole, Play } from 'lucide-react';
 import { useCallback, useState, type ReactNode } from 'react';
-import { platformLabel, videoEmbedFor, type LinkCard, type LinkPlatform, type VideoEmbed } from '@lilachat/shared';
+import { linkPlays, videoEmbedFor, type LinkCard, type VideoEmbed } from '@lilachat/shared';
 import { VideoEmbedOverlay } from '../VideoEmbedOverlay';
 
-/**
- * The pieces every stored link card shares (designs nl-01, nl-02, nl-03):
- * the 3:4 thumbnail, the platform pill and the date.
- */
-const PLATFORM_TINT: Record<LinkPlatform, string> = {
-  instagram: 'bg-primary/10 text-primary',
-  facebook: 'bg-secondary/10 text-secondary',
-  youtube: 'bg-error/10 text-error',
-  tiktok: 'bg-on-surface/10 text-on-surface',
-  web: 'bg-outline/15 text-on-surface-variant',
-};
-const PLAYS = new Set<LinkCard['format']>(['reel', 'video', 'short']);
-const DATE_DIGITS = 2;
+const COVER_ICON = 22;
 
-function PlaceholderIcon({ link, size }: { link: LinkCard; size: number }) {
-  if (PLAYS.has(link.format)) return <Play size={size} fill="currentColor" aria-hidden />;
-  if (link.format === 'post') return <GalleryHorizontal size={size} aria-hidden />;
-  return <Link2 size={size} aria-hidden />;
+function placeholderIconOf(link: LinkCard) {
+  if (link.status === 'unreadable') return LockKeyhole;
+  if (linkPlays(link)) return Play;
+  return link.format === 'post' ? GalleryHorizontal : Link2;
 }
 
-/** The thumbnail, or a flat tint of its network with a play for a video (a broken image leaves the tint). */
-export function LinkThumb({ link, className, iconSize = 18 }: { link: LinkCard; className: string; iconSize?: number }) {
+/**
+ * The cover of a saved link (José 16/12, prototype out_o9/v8 `.cv`): its image, or a flat square with what it is
+ * when it has none or it breaks. `play`: where a video says it is one.
+ */
+export function LinkCover({ link, className, play }: { link: LinkCard; className: string; play?: 'corner' | 'center' }) {
   const [broken, setBroken] = useState(false);
-  const image = broken ? undefined : link.imageUrl;
+  const image = broken || link.status === 'unreadable' ? undefined : link.imageUrl;
+  const Icon = placeholderIconOf(link);
   return (
-    <span data-testid="miniatura-enlace" className={`relative grid shrink-0 place-items-center overflow-hidden rounded-thumb ${PLATFORM_TINT[link.platform]} ${className}`}>
-      {image ? <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover" /> : null}
-      <span className={`relative grid place-items-center rounded-full ${image ? 'h-8 w-8 bg-black/55 text-white' : ''}`}>
-        <PlaceholderIcon link={link} size={iconSize} />
-      </span>
+    <span data-testid="miniatura-enlace" className={`relative grid shrink-0 place-items-center overflow-hidden bg-outline/15 text-on-surface-variant ${className}`}>
+      {image ? <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover" /> : <Icon size={COVER_ICON} aria-hidden />}
+      {image && play && linkPlays(link) ? (
+        <span data-testid="enlace-con-video" className={`absolute grid place-items-center rounded-full bg-black/50 text-white ${play === 'corner' ? 'bottom-[5px] right-[5px] h-[22px] w-[22px]' : 'h-[52px] w-[52px]'}`}>
+          <Play size={play === 'corner' ? 11 : 26} fill="currentColor" aria-hidden />
+        </span>
+      ) : null}
     </span>
   );
-}
-
-/** «INSTAGRAM · REEL» on one line, never two (INVENTARIO: Stitch wrapped it). */
-export function PlatformPill({ link }: { link: LinkCard }) {
-  return <span className="inline-block max-w-full truncate whitespace-nowrap rounded-md bg-on-surface-variant/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-on-surface-variant">{platformLabel(link)}</span>;
-}
-
-/** «17/11», the day it was saved. */
-export function dayMonthOf(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return `${String(date.getDate()).padStart(DATE_DIGITS, '0')}/${String(date.getMonth() + 1).padStart(DATE_DIGITS, '0')}`;
-}
-
-/** Who posted it, or the site when the network did not say. */
-export function authorOf(link: LinkCard): string {
-  if (link.author) return link.author;
-  try {
-    return new URL(link.url).hostname.replace(/^www\./, '');
-  } catch {
-    return link.url;
-  }
-}
-
-/** The line under the author: what the post says, or why there is nothing to say. */
-export function summaryOf(link: LinkCard): string {
-  if (link.status === 'unreadable') return 'La red no lo muestra sin iniciar sesión';
-  if (link.status === 'pending') return 'Lila lo está leyendo…';
-  if (link.commentBait) return `El post no trae contenido: solo pide comentar ${link.commentBait}`;
-  return link.text ?? '';
 }
 
 /** Opening a link: a supported video plays over the chat (pending 6); anything else, a new tab. */

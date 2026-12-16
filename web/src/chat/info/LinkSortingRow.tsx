@@ -7,7 +7,7 @@ import { saveLinkSorting } from '../links/linkNotesApi';
  * «Categorías» in a chat's settings (José 18/11 for notes chats; any 1:1 or
  * channel since 30/11): off by default. Turning it on, Lila reads the links
  * already in the chat and sorts them; the chat list then says `linksSorted`
- * and the header shows «Chat · Por categoría». In a channel only its admins
+ * and the header shows the icon of the page «Enlaces». In a channel only its admins
  * move it (`canChange`); the server checks it too.
  */
 export function LinkSortingRow(props: { chatId: string; jwt: string; on: boolean; canChange?: boolean; onNotice: (text: string) => void }) {

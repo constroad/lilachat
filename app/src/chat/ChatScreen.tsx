@@ -285,7 +285,7 @@ export function ChatScreen({
   const busqueda = useBuscarEnChat({ mensajes: visibleForSearch, irA: (seq) => saltarA(seq, 'No se pudo abrir ese mensaje.') });
   const menuKind = esBorrador ? 'notes' : chatName.startsWith('# ') ? 'channel' : esGrupoChat ? 'group' : 'direct';
   // José 18/11: a chat's links by category, behind its own switch (any notes chat, 1:1 or channel since 30/11).
-  const notesLinks = useNotesLinks({ chatId, jwt: credential.jwt, sorted: linksSorted, onWrite: () => requestAnimationFrame(() => composerRef.current?.focus()), onError: setMediaError });
+  const notesLinks = useNotesLinks({ chatId, jwt: credential.jwt, userId: credential.userId, kind: esBorrador ? 'notas' : esGrupoChat ? 'group' : 'direct', name: nombreVisible, sorted: linksSorted, onError: setMediaError });
   const headerMenu = useChatHeaderMenu({ chatId, jwt: credential.jwt, kind: menuKind, onDetail: (section) => (setDetailSection(section ?? null), setVerDetalle(true)), onSearch: busqueda.abrir, onError: setMediaError, linksSorted: notesLinks.enabled, onLinkSorting: notesLinks.toggleSorting });
 
   useAtrasDelChat(
@@ -440,11 +440,11 @@ export function ChatScreen({
           onAbrirDetalle={() => setVerDetalle(true)}
           onLlamar={(conVideo) => (esGrupoChat ? callGroup(chatId, nombreVisible, conVideo) : llamar(chatId, chatName, conVideo))}
           onProgramarLlamada={() => setCreando('scheduled-call')} onEnlaceDeLlamada={() => offerCallLink({ jwt: credential.jwt, chatId, chatName: nombreVisible })}
-          menu={headerMenu} prospectHeader={prospectDoor.header}
+          menu={headerMenu} prospectHeader={prospectDoor.header} links={notesLinks.button}
         />
       )}
 
-      {debtChat.card}{notesLinks.segment}{prospectDoor.strip}{fijar.franja}{esGrupoChat ? <GroupCallStrip chatId={chatId} chatName={nombreVisible} me={credential.userId} /> : null}{channelWork.tabs}{visitDoor.strip}<ContactNoteBanner chatId={chatId} jwt={credential.jwt} note={grupo.contactNote} />
+      {debtChat.card}{prospectDoor.strip}{fijar.franja}{esGrupoChat ? <GroupCallStrip chatId={chatId} chatName={nombreVisible} me={credential.userId} /> : null}{channelWork.tabs}{visitDoor.strip}<ContactNoteBanner chatId={chatId} jwt={credential.jwt} note={grupo.contactNote} />
       </View>
       <ChatKeyboardArea style={{ flex: 1, zIndex: 1 }}>
       {fijar.hoja}{channelWork.panel}
@@ -586,9 +586,9 @@ export function ChatScreen({
         tarjetas={<ChatInfoCards chatId={chatId} jwt={credential.jwt} yo={credential.userId} encrypted={Boolean(encrypted)} pinned={{ fijados: fijar.fijados, textoDe: fijar.textoDe, onVerTodos: () => { setVerDetalle(false); fijar.verTodos(); } }} nameOf={nombreDe} starredCount={destacados.seqs.size} onGoTo={(seq) => { setVerDetalle(false); alTocarCita(seq); }} />}
       />
       ) : null}
-    {notesLinks.overlay}</ChatKeyboardArea>
+    </ChatKeyboardArea>
       </HeaderFoldProvider></ChatPushIn>
-    {visitDoor.screen}{notesLinks.sheets}{prospectDoor.screen}{debtChat.screens}
+    {visitDoor.screen}{notesLinks.screen}{prospectDoor.screen}{debtChat.screens}
     </View></OverlayHost></SpaceEmojisProvider>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { partirEnEnlaces, primerEnlace } from './enlaces.js';
+import { partirEnEnlaces, primerEnlace, wordsBesideLink } from './enlaces.js';
 
 /** Links, correos y teléfonos tocables (FL9, auditoría §46.2). */
 describe('partirEnEnlaces', () => {
@@ -60,5 +60,24 @@ describe('primerEnlace', () => {
 
   it('sin texto, nada', () => {
     expect(primerEnlace(undefined)).toBeNull();
+  });
+});
+
+describe('the words beside a link that already has its card (José 16/12)', () => {
+  const REEL = 'https://www.instagram.com/reel/DQx1/?igsh=MWx2';
+  it.each<[string, string | undefined, string]>([
+    ['only the link', `  ${REEL}  `, ''],
+    ['the link at the end', `Este sirve para el landing ${REEL}`, 'Este sirve para el landing'],
+    ['the link first', `${REEL}\nmira esto`, 'mira esto'],
+    ['in the middle of a sentence it stays', `en ${REEL} está todo`, `en ${REEL} está todo`],
+    ['a second link stays', `${REEL} https://youtu.be/abc`, 'https://youtu.be/abc'],
+    ['no text', undefined, ''],
+  ])('%s', (_, body, expected) => {
+    expect(wordsBesideLink(body).text).toBe(expected);
+  });
+
+  it('a mention keeps pointing at its name', () => {
+    const { text, mentions } = wordsBesideLink(`${REEL} mira @Ana`, [{ userId: 'a', desde: REEL.length + 6, largo: 4 }]);
+    expect(text.slice(mentions![0]!.desde, mentions![0]!.desde + 4)).toBe('@Ana');
   });
 });

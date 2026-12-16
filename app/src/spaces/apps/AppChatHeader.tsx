@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ArrowLeft, Info, MoreVertical } from 'lucide-react-native';
 import type { DirectoryApp } from '@lilachat/shared';
@@ -38,7 +38,7 @@ export function useAppOfChat(params: { appId?: string; spaceId?: string; jwt: st
  * calls: an app is not called. The ⋮ keeps the chat's options (search, mute),
  * which the design leaves out but a noisy app needs.
  */
-export function AppChatHeader(props: { app: DirectoryApp; spaceId?: string; jwt?: string; connected: boolean; menu: ChatHeaderMenu; onBack: () => void }) {
+export function AppChatHeader(props: { app: DirectoryApp; spaceId?: string; jwt?: string; connected: boolean; menu: ChatHeaderMenu; /** Its saved links, if this chat sorts them. */ links?: ReactNode; onBack: () => void }) {
   const inSidePanel = useInSidePanel();
   const colors = useColores();
   const margins = useMargenes();
@@ -65,6 +65,7 @@ export function AppChatHeader(props: { app: DirectoryApp; spaceId?: string; jwt?
           </View>
           <Text testID={props.connected ? undefined : 'estado-conexion'} numberOfLines={1} className="text-xs text-on-surface-variant">{props.connected ? (app.developer ? `de ${app.developer}` : 'App del espacio') : 'Conectando…'}</Text>
         </View>
+        {props.links}
         <Pressable testID="btn-info-app" accessibilityLabel={`Información de ${app.name}`} onPress={() => setTab('info')} className="h-11 w-11 items-center justify-center">
           <Info size={21} color={colors['on-surface-variant']} />
         </Pressable>

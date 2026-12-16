@@ -64,3 +64,21 @@ export function primerEnlace(texto: string | undefined): string | null {
   const enlace = partirEnEnlaces(texto).find((parte) => parte.tipo === 'url');
   return enlace && enlace.tipo === 'url' ? enlace.destino : null;
 }
+
+/**
+ * What was written beside the link a saved card already shows (José 16/12): the link goes when it opens or closes
+ * the message, with the mentions moved to their new place; in the middle of a sentence it stays. Empty: only the link.
+ */
+export function wordsBesideLink<M extends { desde: number }>(body: string | undefined, mentions?: M[]): { text: string; mentions: M[] | undefined } {
+  const text = body?.trimEnd() ?? '';
+  const parts = partirEnEnlaces(text);
+  const first = parts.findIndex((part) => part.tipo === 'url');
+  if (first < 0) return { text, mentions };
+  const before = parts.slice(0, first).map((part) => part.texto).join('');
+  const after = parts.slice(first + 1).map((part) => part.texto).join('');
+  if (!after.trim()) return { text: before.trimEnd(), mentions };
+  if (before.trim()) return { text, mentions };
+  const rest = after.trimStart();
+  const cut = text.length - rest.length;
+  return { text: rest, mentions: mentions?.map((mention) => ({ ...mention, desde: mention.desde - cut })) };
+}

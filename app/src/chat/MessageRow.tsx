@@ -14,13 +14,14 @@ import { LineaDeLlamada } from './LineaDeLlamada';
 import { CitaDeRespuesta } from './CitaDeRespuesta';
 import { TextoConHora } from './TextoConHora';
 import { MetaDeMensaje } from './MetaDeMensaje';
-import { BubbleColumn, LinkAwareBody } from './links/NoteLinkBubble';
+import { BubbleColumn, LinkAwareBody, useStoredNoteLink } from './links/NoteLinkBubble';
 import {
   TEXTO_ELIMINADO,
   esAvisoDestacado,
   nombreDeContacto,
   sharedByLine,
   textoDeAviso,
+  wordsBesideLink,
 } from '@lilachat/shared';
 import { agendaPorTelefono } from '../contacts/agendaEnMemoria';
 import { nombreLimpio } from './archivoDescargado';
@@ -149,6 +150,10 @@ function FilaDeMensaje({
   const colores = useColores();
   // The long-press menu floats over this bubble (`MessageMenuOverlay`); a touch dims it (José 14/12).
   const press = useBubblePress();
+  const noteLink = useStoredNoteLink(item) !== null;
+  // Beside a saved link's card, the words without that link (José 16/12).
+  const mentions = isPending(item) ? undefined : item.menciones;
+  const words = noteLink ? wordsBesideLink(item.body, mentions) : { text: item.body ?? '', mentions };
   const bubbleRef = useAnchorRef('bubble', isPending(item) ? null : anchorKey(item.chatId, item.seq));
   // Which photo of an album is showing: on the first one, swiping right replies (pending 70).
 
@@ -254,10 +259,61 @@ function FilaDeMensaje({
   });
   // A photo or video alone draws as the prototype's `.media` (radius 18, no tail); with a name or a quote, a bubble.
   const radios = radiosDeBurbuja({ mia: mine, conAnterior: grouped, conSiguiente: nextGrouped, soloMedia: lugarDeLaHora === 'sobre-la-foto' && !conAutor && !citado });
+  const corners = { borderTopLeftRadius: radios.arribaIzq, borderTopRightRadius: radios.arribaDer, borderBottomLeftRadius: radios.abajoIzq, borderBottomRightRadius: radios.abajoDer };
   // The text right under the author's name: no extra air between them (prototype `.who`).
   const textUnderName = conAutor && !citado && !(!isPending(item) && item.forwarded) && !esFotoVisible(item) && !album;
 
   const preview = previewDeMensaje(item);
+  // Over the bubble's text; a saved link draws no bubble, so its card carries them (16/12).
+  const heading = (
+    <>
+      {conAutor && nombreAutor && !bareCard ? (
+        <Pressable
+          disabled={!onShowPerson || isPending(item)}
+          onPress={() => {
+            if (isPending(item)) return;
+            if (enSeleccion) onSeleccionar?.(item.seq);
+            else onShowPerson?.(senderId);
+          }}
+          onLongPress={() => !isPending(item) && onSeleccionar?.(item.seq)}
+          delayLongPress={350}
+          testID={`persona-${idDeFila}`}
+          accessibilityLabel={`Ver a ${nombreAutor}`}
+        >
+          <View className="flex-row items-center gap-1.5 px-3 pt-2">
+            <Text testID={`autor-${idDeFila}`} className="shrink text-[13px] font-extrabold" style={{ color: colorAutor }} numberOfLines={1}>
+              {nombreAutor}
+            </Text>
+            {insignia ? (
+              <View className="rounded-md bg-en-linea/15 px-1.5 py-px">
+                <Text className="text-[11px] font-semibold text-en-linea">{insignia}</Text>
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
+      ) : null}
+      {/* La cita llega resuelta desde la pantalla, que tiene todos los mensajes. A deleted message quotes nothing (E2E 11/11). */}
+      {citado && (isPending(item) || !item.deletedAt) ? (
+        <CitaDeRespuesta
+          citado={citado}
+          enBurbujaPropia={mine && !noteLink}
+          testID={`cita-${isPending(item) ? item.clientKey : item.seq}`}
+          onPress={
+            isPending(item)
+              ? undefined
+              : enSeleccion
+                ? () => onSeleccionar?.(item.seq)
+                : quoteAction(citado, item.replyToSeq, onAbrirHilo, onTocarCita)
+          }
+        />
+      ) : null}
+
+      {!isPending(item) && item.forwarded && !item.deletedAt ? <ForwardedLabel testID={`reenviado-${item.seq}`} className="px-3 pt-1 " /> : null}
+    </>
+  );
+  const sharedLine = !isPending(item) && item.sharedBy && !item.deletedAt ? (
+    <Text testID={`compartido-por-${item.seq}`} className="px-3 pt-1 text-[12px] text-on-surface-variant">{sharedByLine(item.sharedBy)}</Text>
+  ) : null;
 
   return (
     <DeslizarParaResponder
@@ -311,65 +367,20 @@ function FilaDeMensaje({
           }}
           delayLongPress={350}
           testID={!isPending(item) ? `burbuja-${item.seq}` : undefined}
-          className={`overflow-hidden ${bareCard ? '' : mine ? 'bg-burbuja-propia' : 'bg-burbuja-ajena'}`}
+          className={`overflow-hidden ${bareCard || noteLink ? '' : mine ? 'bg-burbuja-propia' : 'bg-burbuja-ajena'}`}
           style={{
             // A bare card keeps its own radius 20 all around: a bubble's tail (6) would square one corner.
-            borderTopLeftRadius: bareCard ? BARE_CARD_RADIUS : radios.arribaIzq,
-            borderTopRightRadius: bareCard ? BARE_CARD_RADIUS : radios.arribaDer,
-            borderBottomLeftRadius: bareCard ? BARE_CARD_RADIUS : radios.abajoIzq,
-            borderBottomRightRadius: bareCard ? BARE_CARD_RADIUS : radios.abajoDer,
+            // A saved link has no bubble either: its card and the text under it bring theirs.
+            ...(noteLink ? {} : bareCard ? { borderRadius: BARE_CARD_RADIUS } : corners),
             // Con foto, el pie se ajusta a su ancho (FL11): no queda hueco a la derecha.
             // An album sets its own width (3/4 of the screen, pending 70); a photo, the photo's.
             ...(!album && esFotoVisible(item) ? { maxWidth: anchoDeBurbujaConFoto(isPending(item) ? { width: item.mediaAncho, height: item.mediaAlto } : (item.media ?? {})) } : {}),
           }}
         >
-          {conAutor && nombreAutor && !bareCard ? (
-            <Pressable
-              disabled={!onShowPerson || isPending(item)}
-              onPress={() => {
-                if (isPending(item)) return;
-                if (enSeleccion) onSeleccionar?.(item.seq);
-                else onShowPerson?.(senderId);
-              }}
-              onLongPress={() => !isPending(item) && onSeleccionar?.(item.seq)}
-              delayLongPress={350}
-              testID={`persona-${idDeFila}`}
-              accessibilityLabel={`Ver a ${nombreAutor}`}
-            >
-              <View className="flex-row items-center gap-1.5 px-3 pt-2">
-                <Text testID={`autor-${idDeFila}`} className="shrink text-[13px] font-extrabold" style={{ color: colorAutor }} numberOfLines={1}>
-                  {nombreAutor}
-                </Text>
-                {insignia ? (
-                  <View className="rounded-md bg-en-linea/15 px-1.5 py-px">
-                    <Text className="text-[11px] font-semibold text-en-linea">{insignia}</Text>
-                  </View>
-                ) : null}
-              </View>
-            </Pressable>
-          ) : null}
-          {/* La cita llega resuelta desde la pantalla, que tiene todos los mensajes. A deleted message quotes nothing (E2E 11/11). */}
-          {citado && (isPending(item) || !item.deletedAt) ? (
-            <CitaDeRespuesta
-              citado={citado}
-              enBurbujaPropia={mine}
-              testID={`cita-${isPending(item) ? item.clientKey : item.seq}`}
-              onPress={
-                isPending(item)
-                  ? undefined
-                  : enSeleccion
-                    ? () => onSeleccionar?.(item.seq)
-                    : quoteAction(citado, item.replyToSeq, onAbrirHilo, onTocarCita)
-              }
-            />
-          ) : null}
-
-          {!isPending(item) && item.forwarded && !item.deletedAt ? <ForwardedLabel testID={`reenviado-${item.seq}`} className="px-3 pt-1 " /> : null}
+          {noteLink ? null : heading}
           {album ? <AlbumGrid items={album} selecting={enSeleccion} onSelect={onSeleccionar} onOpen={onVerImagen} /> : <MessageMedia item={item} mine={mine} selecting={enSeleccion} onSelect={onSeleccionar} onOpen={onVerImagen} onGifTap={jwt && !isPending(item) ? (seq) => showGifOptions({ jwt, chatId: item.chatId, seq, url: item.media?.url ?? '', onOpen: () => onVerImagen?.(seq) }) : undefined} author={{ name: mine ? 'Tú' : (nombreAutor ?? ''), photo: fotoAutor }} />}
 
-          {!isPending(item) && item.sharedBy && !item.deletedAt ? (
-            <Text testID={`compartido-por-${item.seq}`} className="px-3 pt-1 text-[12px] text-on-surface-variant">{sharedByLine(item.sharedBy)}</Text>
-          ) : null}
+          {noteLink ? null : sharedLine}
           {!isPending(item) && item.deletedAt ? (
             /**
              * La lápida. NO es un hueco: si el mensaje desapareciera sin rastro,
@@ -393,9 +404,9 @@ function FilaDeMensaje({
             <LocationCard location={sharedLocation} mine={mine} live={jwt && !isPending(item) ? { jwt, chatId: item.chatId, seq: item.seq } : undefined} selecting={Boolean(enSeleccion)} onSelect={() => !isPending(item) && onSeleccionar?.(item.seq)} />
           ) : item.body ? (
             // A notes chat with sorted links draws the stored card and its category (José 18/11); elsewhere, the preview.
-            <LinkAwareBody item={item} jwt={jwt} mine={mine} withPreview={conVistaPrevia} meta={meta}>
+            <LinkAwareBody item={item} jwt={jwt} mine={mine} withPreview={conVistaPrevia} meta={meta} heading={<>{heading}{sharedLine}</>} corners={corners}>
             {/* Hora y checks DENTRO, alineados a la última línea (como WhatsApp). */}
-            <TextoConHora texto={item.body} menciones={isPending(item) ? undefined : item.menciones} nombres={nombres} yo={myUserId} id={isPending(item) ? item.clientKey : `${item.chatId}:${item.seq}`} meta={meta} underName={textUnderName} />
+            <TextoConHora texto={words.text} menciones={words.mentions} nombres={nombres} yo={myUserId} id={isPending(item) ? item.clientKey : `${item.chatId}:${item.seq}`} meta={meta} underName={textUnderName} />
             </LinkAwareBody>
           ) : null}
 

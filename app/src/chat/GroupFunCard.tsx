@@ -59,7 +59,7 @@ export function BirthdaysCard(props: { chatId: string; jwt: string; on: boolean;
 }
 
 /**
- * «Categorías» in the chat info (José 30/11): IA Links' «Por categoría» in any
+ * «Categorías» in the chat info (José 30/11): IA Links' sorted links in any
  * notes chat, 1:1 or channel. Off by default; in a channel only its admins
  * switch it, everyone moves links. The server checks it too (`PUT …/link-sorting`).
  */

@@ -21,6 +21,7 @@ export function MetaDeMensaje({
   editado = false,
   destacado = false,
   flat = false,
+  onCard = false,
 }: {
   hora: string;
   mia: boolean;
@@ -35,11 +36,14 @@ export function MetaDeMensaje({
   destacado?: boolean;
   /** In a flat row (Slack format) there is no purple bubble behind: the screen's colors. */
   flat?: boolean;
+  /** On a surface card with no bubble behind (a saved link, 16/12): the screen's colors too. */
+  onCard?: boolean;
 }) {
+  const onBubble = mia && !flat && !onCard;
   const colores = useColores();
   // Sobre la propia (violeta sólido, FL13) la hora y los íconos van claros.
-  const tono = sobreFoto ? 'white' : mia && !flat ? colores['on-burbuja-propia-suave'] : colores['on-surface-variant'];
-  const leido = mia && !flat ? colores['check-leido-propio'] : colores['check-leido'];
+  const tono = sobreFoto ? 'white' : onBubble ? colores['on-burbuja-propia-suave'] : colores['on-surface-variant'];
+  const leido = onBubble ? colores['check-leido-propio'] : colores['check-leido'];
   return (
     <View className="flex-row items-center gap-1">
       {destacado ? <Star testID={`destacado-${id}`} size={TAMANO_CHECK - 3} color={tono} fill={tono} /> : null}

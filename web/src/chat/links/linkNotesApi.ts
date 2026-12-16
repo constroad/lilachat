@@ -2,7 +2,7 @@ import type { LinkCard, LinkCategory, LinkNoteItem } from '@lilachat/shared';
 import { api, type ApiResult } from '../../api';
 
 /**
- * The «Por categoría» calls of a chat (server `linkSortingRoutes.ts`), all
+ * The «Enlaces» calls of a chat (server `linkSortingRoutes.ts`), all
  * under `/api/chats/:chatId`. `canEdit` false: a channel member, who moves
  * links but does not create, rename or merge (José 30/11).
  */

@@ -1,34 +1,40 @@
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
-import { FolderOpen, MessageSquareText } from 'lucide-react-native';
-import type { LinkCategory, LinkNoteItem } from '@lilachat/shared';
-import { Segmentado, type OpcionSegmentada } from '../../ui/Segmentado';
-import { CategoryActionsSheet } from './CategoryActionsSheet';
-import { LinksByCategory } from './LinksByCategory';
-import { categoryNameOf, type NotesView } from './linkView';
+import { Alert, Keyboard } from 'react-native';
+import type { LinkNoteItem } from '@lilachat/shared';
+import { CategoryMenuSheet, type CategoryMenuTarget } from './CategoryMenuSheet';
+import { LinksHeaderButton } from './LinksHeaderButton';
+import { LinksPage } from './LinksPage';
+import { categoryNameOf } from './linkView';
 import { putLinkSorting } from './linksApi';
 import { MoveLinkSheet } from './MoveLinkSheet';
 import type { NoteLinksBubble } from './NoteLinkBubble';
-import { useChatLinks, type ChatLinksState } from './useChatLinks';
+import { useChatLinks } from './useChatLinks';
 import { useLinkOpener } from './useLinkOpener';
-import { storeNotesView, useNotesView } from './notesViewPref';
 
-const VIEW_OPTIONS: readonly OpcionSegmentada<NotesView>[] = [
-  { key: 'chat', etiqueta: 'Chat', testID: 'segmento-chat', Icono: MessageSquareText },
-  { key: 'links', etiqueta: 'Por categoría', testID: 'segmento-por-categoria', Icono: FolderOpen },
-];
+/** The sheet's exit (`Sheet`, 240 ms) and a frame or two. */
+const SHEET_GONE_MS = 300;
 
-/** `sorted`: the chat list's `linksSorted`, which the server only sends where categories exist. */
-type Params = { chatId: string; jwt: string; sorted?: boolean; onWrite: () => void; onError: (text: string) => void };
+type Params = {
+  chatId: string;
+  jwt: string;
+  userId: string;
+  /** How the page says where the links are saved. */
+  kind: 'direct' | 'group' | 'notas';
+  name: string;
+  /** The chat list's `linksSorted`, which the server only sends where categories exist. */
+  sorted?: boolean;
+  onError: (text: string) => void;
+};
 
 export type NotesLinks = {
   /** The switch; the ⋮ offers it only in a notes chat (`chatMenuOptions`), the settings in any chat with categories. */
   enabled: boolean;
   toggleSorting: () => void;
-  segment: ReactElement | null;
-  overlay: ReactElement | null;
+  /** The bookmarks icon of the header. */
+  button: ReactElement | null;
+  /** The page over the chat while it is open, its sheets and the player. */
+  screen: ReactElement | null;
   bubble: NoteLinksBubble | null;
-  sheets: ReactElement | null;
 };
 
 /** Asks before turning it on: Lila reads every saved link, and that takes a minute or two. */
@@ -41,28 +47,15 @@ function confirmSorting(turnOn: boolean, onYes: () => void) {
   );
 }
 
-/** Links per category id, `none` for «Sin categoría», for the move sheet. */
-function countsOf(links: ChatLinksState['links']): Map<string, number> {
-  const known = new Set(links?.categories.map((one) => one.id));
-  const counts = new Map<string, number>();
-  for (const one of links?.items ?? []) {
-    const key = one.link.categoryId && known.has(one.link.categoryId) ? one.link.categoryId : 'none';
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return counts;
-}
-
 /**
- * A chat's links by category (José 18/11; any notes chat, 1:1 or channel
- * since 30/11), all that the chat screen mounts: the «Chat · Por categoría»
- * control, the view over the conversation, what the bubbles need and the
- * sheets. Off by default, per chat. A channel member (`canEdit` false) moves
- * links but does not create, rename or merge.
+ * A chat's links by category (José 18/11; any notes chat, 1:1 or channel since 30/11), all that the chat screen
+ * mounts. Since 16/12 (prototype out_o9/v8, option B) the chat stays clean: an icon in the header opens the page
+ * «Enlaces» over it. Off by default, per chat. A channel member (`canEdit` false) moves links but does not
+ * create, rename or merge.
  */
-export function useNotesLinks({ chatId, jwt, sorted, onWrite, onError }: Params): NotesLinks {
+export function useNotesLinks({ chatId, jwt, userId, kind, name, sorted, onError }: Params): NotesLinks {
   const [enabled, setEnabled] = useState(Boolean(sorted));
-  const active = enabled;
-  const state = useChatLinks({ chatId, jwt, active });
+  const state = useChatLinks({ chatId, jwt, active: enabled });
   const serverEnabled = state.links?.enabled;
   useEffect(() => {
     if (serverEnabled !== undefined) setEnabled(serverEnabled);
@@ -72,11 +65,10 @@ export function useNotesLinks({ chatId, jwt, sorted, onWrite, onError }: Params)
     setEnabled(Boolean(sorted));
   }, [sorted]);
   const canEdit = state.links?.canEdit !== false;
-  const stored = useNotesView(chatId);
-  const view: NotesView = active ? stored : 'chat';
   const opener = useLinkOpener();
+  const [open, setOpen] = useState(false);
   const [movingSeq, setMovingSeq] = useState<number | null>(null);
-  const [acting, setActing] = useState<LinkCategory | null>(null);
+  const [menu, setMenu] = useState<CategoryMenuTarget | null>(null);
 
   const toggleSorting = useCallback(() => {
     const turnOn = !enabled;
@@ -84,7 +76,7 @@ export function useNotesLinks({ chatId, jwt, sorted, onWrite, onError }: Params)
       void putLinkSorting(jwt, chatId, turnOn).then((answer) => {
         if (!answer.ok) return onError(answer.message ?? 'No se pudo cambiar. Revisa tu conexión.');
         setEnabled(turnOn);
-        storeNotesView(chatId, turnOn ? 'links' : 'chat');
+        setOpen(turnOn);
       });
     });
   }, [enabled, jwt, chatId, onError]);
@@ -96,7 +88,7 @@ export function useNotesLinks({ chatId, jwt, sorted, onWrite, onError }: Params)
     if (!links?.items.some((one) => one.seq === seq)) reload();
   }, [links, reload]);
   const bubble = useMemo<NoteLinksBubble | null>(() => {
-    if (!active) return null;
+    if (!enabled) return null;
     const categories = links?.categories ?? [];
     return {
       categoryName: (categoryId) => categoryNameOf(categories, categoryId),
@@ -104,35 +96,36 @@ export function useNotesLinks({ chatId, jwt, sorted, onWrite, onError }: Params)
       onRetry: (seq) => void retry(seq).then((failure) => failure && onError(failure)),
       onOpen: opener.open,
     };
-  }, [active, links, openMove, retry, onError, opener.open]);
+  }, [enabled, links, openMove, retry, onError, opener.open]);
 
-  const writeNote = useCallback(() => {
-    storeNotesView(chatId, 'chat');
-    onWrite();
-  }, [chatId, onWrite]);
   const openItem = useCallback((item: LinkNoteItem) => opener.open(item.link.url), [opener.open]);
   const moreOf = useCallback((item: LinkNoteItem) => setMovingSeq(item.seq), []);
-  const counts = useMemo(() => countsOf(links), [links]);
-  const movingItem = links?.items.find((one) => one.seq === movingSeq) ?? null;
+  const close = useCallback(() => setOpen(false), []);
+  const closeSheets = useCallback(() => {
+    Keyboard.dismiss();
+    setMovingSeq(null);
+    setMenu(null);
+  }, []);
+  // E2E 16/12: a name field that leaves with the keyboard up hands its focus to the chat's composer, under the
+  // page, once the sheet has slid out: that one closes too.
+  const sheetOpen = movingSeq !== null || menu !== null;
+  useEffect(() => {
+    if (sheetOpen || !open) return undefined;
+    const timer = setTimeout(() => Keyboard.dismiss(), SHEET_GONE_MS);
+    return () => clearTimeout(timer);
+  }, [sheetOpen, open]);
+  if (!enabled) return { enabled, toggleSorting, button: null, screen: null, bubble };
 
-  const segment = active ? (
-    <View className="border-b border-outline/10 bg-surface px-4 pb-2 pt-1">
-      <Segmentado opciones={VIEW_OPTIONS} valor={view} onCambiar={(next) => storeNotesView(chatId, next)} />
-    </View>
-  ) : null;
-  const overlay = view === 'links' ? (
-    <View style={[StyleSheet.absoluteFill, styles.over]} className="bg-fondo-chat">
-      <LinksByCategory state={state} onOpen={openItem} onMore={moreOf} onCategoryActions={canEdit ? setActing : undefined} onWrite={writeNote} />
-    </View>
-  ) : null;
-  const sheets = active ? (
+  const movingItem = links?.items.find((one) => one.seq === movingSeq) ?? null;
+  const categories = links?.categories ?? [];
+  const button = <LinksHeaderButton userId={userId} links={links?.items.length ?? 0} onOpen={() => setOpen(true)} />;
+  const screen = (
     <>
-      <MoveLinkSheet item={movingItem} categories={links?.categories ?? []} counts={counts} onClose={() => setMovingSeq(null)} onMove={state.move} onCreate={canEdit ? state.create : undefined} />
-      <CategoryActionsSheet category={acting} categories={links?.categories ?? []} onClose={() => setActing(null)} onRename={state.rename} onMerge={state.merge} />
+      {open ? <LinksPage state={state} chat={{ kind, name }} onOpen={openItem} onMore={moreOf} onCategory={canEdit ? setMenu : undefined} onMenu={canEdit ? () => setMenu('menu') : undefined} onClose={close} /> : null}
+      <MoveLinkSheet item={movingItem} categories={categories} onClose={closeSheets} onMove={state.move} onCreate={canEdit ? state.create : undefined} onRetry={retry} />
+      <CategoryMenuSheet target={menu} categories={categories} onClose={closeSheets} onCreate={state.create} onRename={state.rename} onMerge={state.merge} onStopSorting={toggleSorting} />
       {opener.player}
     </>
-  ) : null;
-  return { enabled, toggleSorting, segment, overlay, bubble, sheets };
+  );
+  return { enabled, toggleSorting, button, screen, bubble };
 }
-
-const styles = StyleSheet.create({ over: { zIndex: 5, elevation: 5 } });

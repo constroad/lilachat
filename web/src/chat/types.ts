@@ -76,7 +76,7 @@ export type ChatSummary = {
   fijados?: FijadoEnLista[];
   online?: boolean;
   typingName?: string | null;
-  /** A notes chat with «Ordenar enlaces por categoría» on (José 18/11): «Chat · Por categoría». */
+  /** A notes chat with «Ordenar enlaces por categoría» on (José 18/11): its header opens the page «Enlaces» (16/12). */
   linksSorted?: true;
   /** José 10/12: this notes chat is a personal debt; its summary and its payments (`debts/`). */
   debtId?: string;

@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { AlertCircle, BellRing, CalendarDays, Check, CheckCheck, ChevronRight, Clock, CornerDownRight, Download, FileText, Forward, Lock } from 'lucide-react';
 import { Overlay } from '../ui/Overlay';
 import { RecordatorioEnElChat } from './tarjetas/RecordatorioEnElChat';
-import { avatarToneOf, colorDeAutor, esAvisoDestacado, type DeliveryState, formatClock, primerEnlace, resolveDeliveryState, textoDeAviso } from '@lilachat/shared';
+import { type LinkCard, wordsBesideLink, avatarToneOf, colorDeAutor, esAvisoDestacado, type DeliveryState, formatClock, primerEnlace, resolveDeliveryState, textoDeAviso } from '@lilachat/shared';
 import { contactBadge, downloadUrlOf, isAnimatedImage, isHiddenNotice, isPdfMedia, readableFileName, sharedByLine, threadQuoteLine } from '@lilachat/shared';
 import { GifInBubble } from './gifs/GifInBubble';
 import { TarjetaDeEnlace } from './TarjetaDeEnlace';
@@ -30,7 +30,7 @@ import type { ChatSummary, MensajeEnPantalla } from './types';
 import { Avatar } from '../ui/Avatar';
 import { AlbumGridWeb } from './AlbumGridWeb';
 import { MediaTimeOverlay, PictureInBubble } from './PictureInBubble';
-import { bodyIsOnlyLink, storedLinkOf, StoredLinkInBubble } from './links/StoredLinkInBubble';
+import { storedLinkOf, StoredLinkInBubble } from './links/StoredLinkInBubble';
 
 /** Las clases de color de autor, escritas enteras para que Tailwind las genere. */
 const COLOR_DE_AUTOR = ['', 'text-autor-1', 'text-autor-2', 'text-autor-3', 'text-autor-4', 'text-autor-5', 'text-autor-6'];
@@ -71,13 +71,14 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
   if (mensaje.kind === 'guino' && !mensaje.deletedAt) return <WinkFromContext seq={mensaje.seq} wink={mensaje.wink} mine={mio} senderId={mensaje.senderId} at={mensaje.at} menu={<MenuDelMensaje mensaje={mensaje} mio={mio} />} />;
   if (mensaje.ref?.tipo === 'deuda' && !mensaje.deletedAt) return <DebtMovementRow message={mensaje} grouped={agrupado} />;
   if (props.flat) return <FlatMessage {...props} />;
-  const wideLink = storedLinkOf(mensaje, props.chat) !== null;
+  const link = storedLinkOf(mensaje, props.chat);
+  const wideLink = link !== null;
   // A photo, video or album fills its bubble and, without a caption, carries the time over it (José 26/11).
   const edge = fillsBubble(mensaje, props.album);
   const timeOver = edge && !mensaje.body && mensaje.estado !== 'fallido';
   const author = props.conAutor ? <AuthorName senderId={mensaje.senderId} clientKey={mensaje.clientKey} prospectName={mensaje.prospect?.name} /> : null;
-  const threadQuote = mensaje.hiloDe !== undefined && mensaje.enElChat && !mensaje.deletedAt ? <ThreadQuote root={mensaje.hiloDe} mine={mio} /> : null;
-  const replyQuote = mensaje.replyToSeq && !mensaje.deletedAt ? <CitaDelMensaje seq={mensaje.replyToSeq} mio={mio} /> : null;
+  const threadQuote = mensaje.hiloDe !== undefined && mensaje.enElChat && !mensaje.deletedAt ? <ThreadQuote root={mensaje.hiloDe} mine={mio && !link} /> : null;
+  const replyQuote = mensaje.replyToSeq && !mensaje.deletedAt ? <CitaDelMensaje seq={mensaje.replyToSeq} mio={mio && !link} /> : null;
   const footer = mensaje.estado === 'fallido' || timeOver ? null : <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} inBubble />;
   // One UI (José 15/12, prototype `.gi`): in a group the other's first message carries their 28 photo, the rest its room.
   const withAvatar = props.chat.kind === 'group' && !mio;
@@ -94,6 +95,8 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
         {/* Una encuesta, un evento o un recordatorio: su tarjeta en vez de la burbuja (W3c). */}
         {mensaje.ref && !mensaje.deletedAt ? (
           <TarjetaDelMensaje mensaje={mensaje} mio={mio} conAutor={props.conAutor} />
+        ) : link ? (
+          <LinkMessage mensaje={mensaje} link={link} mio={mio} tail={tail} heading={<>{author}{threadQuote}{replyQuote}<SharedLines mensaje={mensaje} edge={false} /></>} footer={footer} />
         ) : bareCard ? (
           // A bot's card goes bare beside the avatar, as the prototype's `.gi` + `botCard()` (José 15/12): no bubble, no name, no clock.
           <div data-testid={`tarjeta-suelta-${mensaje.clientKey}`} className="w-screen max-w-full">
@@ -140,6 +143,27 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
 });
 
 /**
+ * A saved link in a chat with categories (José 16/12, prototype out_o9/v8): its card, with no bubble behind. The
+ * words that came with it keep their own bubble, under the card, and the time with them.
+ */
+function LinkMessage({ mensaje, link, mio, tail, heading, footer, flat = false }: { mensaje: MensajeEnPantalla; link: LinkCard; mio: boolean; tail: string; heading?: ReactNode; footer: ReactNode; /** A flat row: the time is already beside the name. */ flat?: boolean }) {
+  const { jwt, chat, nombres, yo } = useConversacion();
+  const words = wordsBesideLink(mensaje.body, mensaje.menciones);
+  const linkOnly = !words.text;
+  return (
+    <div className={`flex max-w-full flex-col gap-1 ${mio ? 'items-end' : 'items-start'}`}>
+      <StoredLinkInBubble jwt={jwt} chatId={chat.id} seq={mensaje.seq} at={mensaje.at} link={link} heading={heading} time={linkOnly && !flat ? <MessageFooter mensaje={mensaje} mio={mio} chat={chat} onCard /> : null} />
+      {linkOnly ? null : (
+        <div className={`flow-root max-w-full rounded-[20px] ${tail} px-3 pb-1.5 pt-2 text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)] shadow-sm sm:max-w-md ${mio ? 'bg-burbuja-propia text-on-burbuja-propia' : 'bg-burbuja-ajena text-on-burbuja-ajena'}`}>
+          <TextoDelMensaje clave={mensaje.clientKey} texto={words.text} menciones={words.mentions} nombres={nombres} yo={yo} mio={mio} />
+          {footer}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * A message as a flat row, like Slack (José, 21/10; design
  * `s-01-grupo-formato-slack`): the avatar, then the name, its role and the
  * time, and the text without a bubble. Mine go on the left too, with my name in
@@ -157,7 +181,8 @@ function FlatMessage(props: Props) {
   // «Tú» next to «Tú» says nothing: the pill only when it adds something.
   const fullBadge = prospect ? null : (badgeOf?.(mensaje.senderId) ?? null);
   const badge = fullBadge === name ? null : fullBadge;
-  const plainRow = !(mensaje.ref && !mensaje.deletedAt) && !(mensaje.kind === 'sticker' && mensaje.media?.url && !mensaje.deletedAt);
+  const link = storedLinkOf(mensaje, props.chat);
+  const plainRow = !link && !(mensaje.ref && !mensaje.deletedAt) && !(mensaje.kind === 'sticker' && mensaje.media?.url && !mensaje.deletedAt);
   return (
     <div data-testid={`mensaje-${mensaje.clientKey}`} className={`group relative flex items-start gap-3 rounded-lg px-1 hover:bg-background/60 ${agrupado ? 'mt-0.5' : 'mt-3'}`}>
       {agrupado ? (
@@ -182,6 +207,8 @@ function FlatMessage(props: Props) {
             <div className="w-[calc(100%-0.5rem)] max-w-sm"><TarjetaDelMensaje mensaje={mensaje} mio={false} conAutor={false} /></div>
           ) : mensaje.kind === 'sticker' && mensaje.media?.url && !mensaje.deletedAt ? (
             <StickerMessage message={mensaje} url={mensaje.media.url} author={null} quote={mensaje.replyToSeq ? <CitaDelMensaje seq={mensaje.replyToSeq} mio={false} /> : null} />
+          ) : link ? (
+            <LinkMessage mensaje={mensaje} link={link} mio={false} tail="" heading={<><SharedLines mensaje={mensaje} edge={false} />{mensaje.replyToSeq ? <CitaDelMensaje seq={mensaje.replyToSeq} mio={false} /> : null}</>} footer={null} flat />
           ) : (
             <div className={`max-w-2xl text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)] ${mensaje.estado === 'fallido' ? 'opacity-70' : ''}`}>
               {mensaje.hiloDe !== undefined && mensaje.enElChat && !mensaje.deletedAt ? <ThreadQuote root={mensaje.hiloDe} mine={false} compact /> : null}
@@ -381,6 +408,7 @@ function MessageTail({ mensaje, mio, edge }: { mensaje: MensajeEnPantalla; mio: 
   const { nombres, yo, jwt, chat } = useConversacion();
   // José 18/11: a notes chat with its links sorted draws the card the server stored, not the generic preview.
   const stored = storedLinkOf(mensaje, chat);
+  const words = stored ? wordsBesideLink(mensaje.body, mensaje.menciones) : { text: mensaje.body ?? '', mentions: mensaje.menciones };
   // The first link's card; secret chats do not ask for it.
   const vista = useVistaPrevia(chat.encrypted || mensaje.media || stored ? null : primerEnlace(mensaje.body), jwt);
   return (
@@ -392,14 +420,24 @@ function MessageTail({ mensaje, mio, edge }: { mensaje: MensajeEnPantalla; mio: 
       ) : mensaje.kind === 'location' && mensaje.location ? (
         // A shared location (pending 11): the map card; its `body` is only «Ubicación».
         <LocationCardWeb location={mensaje.location} mio={mio} live={{ jwt, chatId: chat.id, seq: mensaje.seq }} />
-      ) : mensaje.body && !(stored && bodyIsOnlyLink(mensaje.body)) ? (
-        <TextoDelMensaje clave={mensaje.clientKey} texto={mensaje.body} menciones={mensaje.menciones} nombres={nombres} yo={yo} mio={mio} />
+      ) : words.text ? (
+        <TextoDelMensaje clave={mensaje.clientKey} texto={words.text} menciones={words.mentions} nombres={nombres} yo={yo} mio={mio} />
       ) : null}
     </div>
   );
 }
 
-function MessageFooter({ mensaje, mio, chat, inline = false, inBubble = false, overMedia = false }: { mensaje: MensajeEnPantalla; mio: boolean; chat: Props['chat']; /** Next to the name in a flat row, not under the bubble. */ inline?: boolean; /** Its own right-aligned line at the bottom of the bubble. */ inBubble?: boolean; /** White, over a captionless photo or video. */ overMedia?: boolean }) {
+const FOOTER_ROW = 'flex items-center gap-0.5 text-[11px] leading-4';
+
+function footerClass(at: { mio: boolean; inline: boolean; inBubble: boolean; overMedia: boolean; onCard: boolean }): string {
+  if (at.onCard) return `${FOOTER_ROW} shrink-0 text-on-surface-variant`;
+  if (at.overMedia) return `${FOOTER_ROW} shrink-0 text-white`;
+  // In a bubble (One UI, prototype `.tm`): 11 px at 70 % of the bubble's ink, floating right at the end of the text.
+  if (at.inBubble) return `${FOOTER_ROW} float-right -mb-0.5 ml-2.5 mt-1.5 ${at.mio ? 'text-on-burbuja-propia/70' : 'text-on-burbuja-ajena/70'}`;
+  return `${at.inline ? 'text-[12px]' : 'mt-1 block text-[11px]'} text-on-surface-variant`;
+}
+
+function MessageFooter({ mensaje, mio, chat, inline = false, inBubble = false, overMedia = false, onCard = false }: { mensaje: MensajeEnPantalla; mio: boolean; chat: Props['chat']; /** Next to the name in a flat row, not under the bubble. */ inline?: boolean; /** Its own right-aligned line at the bottom of the bubble. */ inBubble?: boolean; /** White, over a captionless photo or video. */ overMedia?: boolean; /** At the foot of a saved link's card. */ onCard?: boolean }) {
   const destacado = useContext(ConversacionContext)?.destacados?.has(mensaje.seq) ?? false;
   const estado = resolveDeliveryState({
     seq: mensaje.estado === 'enviando' ? null : mensaje.seq,
@@ -407,8 +445,7 @@ function MessageFooter({ mensaje, mio, chat, inline = false, inBubble = false, o
     otherDeliveredSeq: chat.othersDeliveredSeq,
   });
   return (
-    // In a bubble (One UI, prototype `.tm`): 11 px at 70 % of the bubble's ink, floating right at the end of the text.
-    <span className={overMedia ? 'flex items-center gap-0.5 text-[11px] leading-4 text-white' : inBubble ? `float-right -mb-0.5 ml-2.5 mt-1.5 flex items-center gap-0.5 text-[11px] leading-4 ${mio ? 'text-on-burbuja-propia/70' : 'text-on-burbuja-ajena/70'}` : `${inline ? 'text-[12px]' : 'mt-1 block text-[11px]'} text-on-surface-variant`}>
+    <span className={footerClass({ mio, inline, inBubble, overMedia, onCard })}>
       {/* Lo destaqué (20/10): la estrella antes de la hora, como WhatsApp. */}
       {destacado ? <span data-testid={`destacado-${mensaje.clientKey}`} className={`mr-1 ${mio && inBubble && !overMedia ? '' : 'text-primary'}`}>★</span> : null}
       {mensaje.editedAt && !mensaje.deletedAt ? 'Editado · ' : ''}

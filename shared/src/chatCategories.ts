@@ -1,5 +1,5 @@
 /**
- * Categories in a chat (José 30/11): the «Por categoría» that IA Links has
+ * Categories in a chat (José 30/11): the sorted links that IA Links has
  * had since 18/11 (`linkNotes.ts`), now for any notes chat, any 1:1 and any
  * channel of a space. The chat's switch is off unless someone turns it on;
  * a chat that already sorted its links (IA Links) keeps it on, because the

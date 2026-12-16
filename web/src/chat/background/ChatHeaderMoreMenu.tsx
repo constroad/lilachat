@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { EllipsisVertical, Wallpaper } from 'lucide-react';
 import { useDismiss } from '../../ui/useDismiss';
+import { HEADER_ICON } from '../headerIcon';
 import { ChatBackgroundGallery } from './ChatBackgroundGallery';
 import { useChatBackgroundSync } from './chatBackgroundStore';
 
@@ -14,7 +15,7 @@ export function ChatHeaderMoreMenu({ jwt }: { jwt: string }) {
   useDismiss(menuOpen, menuRef, () => setMenuOpen(false), { ignore: '[data-testid="btn-mas-del-chat"]' });
   return (
     <div ref={menuRef} className="relative">
-      <button type="button" data-testid="btn-mas-del-chat" aria-label="Más opciones" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="grid h-[42px] w-[42px] place-items-center rounded-full text-on-surface transition-transform hover:bg-on-surface/5 active:scale-90">
+      <button type="button" data-testid="btn-mas-del-chat" aria-label="Más opciones" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={HEADER_ICON}>
         <EllipsisVertical size={20} />
       </button>
       {menuOpen ? (

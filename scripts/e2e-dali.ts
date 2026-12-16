@@ -27,6 +27,7 @@ import { DeviceModel, UserModel } from '../server/src/models.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../server/src/workspaceModels.js';
 import { BotAppModel, BotInstallationModel } from '../server/src/bots/botModels.js';
 import { ProspectChannelModel } from '../server/src/bots/botProspects.js';
+import { seedLinkChats } from './e2eLinks.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
 /** The QA session (a device secret of the in-memory database) and the events stay outside the repo. */
@@ -340,6 +341,7 @@ async function main() {
   await fileInChat(ids);
   await clientDocument();
   await quoteCards(ids.quotesChatId);
+  await seedLinkChats(ids, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://10.0.2.2:${HOOK_PORT}` });
   session = JSON.stringify({ perfil: { userId: String(ids.jose._id), phone: `51${QA_PHONE}`, name: 'José QA', deviceId: ids.deviceId }, credential: { deviceId: ids.deviceId, deviceSecret: ids.secret }, spaceId: String(ids.space._id), quotesChatId: ids.quotesChatId });
   writeFileSync(path.join(OUT_DIR, 'session.json'), session);
   console.log(`[e2e-dali] listo: datos sembrados; sesión y eventos en ${OUT_DIR}`);

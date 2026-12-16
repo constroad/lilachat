@@ -17,7 +17,7 @@ o del canal. No es otra función: son las mismas rutas, el mismo campo `Chat.lin
 - **Apagado** por defecto. IA Links sigue encendido: su interruptor guardado es el mismo campo, sin migración.
 - **Quién:** en un chat de notas o de a dos, la persona (cualquiera de los dos). En un canal, sus admins encienden, apagan, crean, renombran y unen; todo miembro ve, filtra y mueve un enlace. Es el patrón de «Cumpleaños» y «Diversión»: admin del chat (`members.role`).
 
-**Fecha de corte:** 10/12/2026.
+**Fecha de corte:** 16/12/2026.
 
 ## 2. Qué hace hoy
 
@@ -98,47 +98,51 @@ Diseño en Stitch `nl-01` a `nl-03` (ver §5). Prototipo navegable en https://cl
   - un chip por categoría con su conteo, más «Sin categoría»;
   - secciones de la más nueva a la más vieja;
   - la búsqueda sin tildes ni mayúsculas;
-  - los filtros de revisión.
-- `platformLabel` arma «INSTAGRAM · REEL».
+  - el filtro `review`: los que solo piden comentar y los que no se pudieron leer, juntos en «Por revisar» (16/12).
+- `platformLabel` arma «INSTAGRAM · REEL» (lo usa el clasificador del server).
 
-**Web/PWA** (`web/src/chat/links/`, 18/11)
-- **Segmentado «Chat · Por categoría»** (`NotesViewSwitch.tsx`, `notesView.ts › showsLinkSorting`): en cualquier chat con `linksSorted` donde hay categorías (notas, de a dos o canal; en un canal, también en las filas planas tipo Slack).
-  - En pantalla ancha (≥ 1024 px) va en la cabecera; más angosta, a todo el ancho debajo.
-  - La vista elegida se recuerda por chat en `localStorage`.
-- **Vista «Por categoría»** (`LinksByCategory.tsx`, `CategoryLayouts.tsx`, `LinksStates.tsx`): reemplaza los mensajes y el compositor.
-  - Ancha: columna de categorías con conteos y «Revisión»; buscador, orden y grilla de 2–3 columnas.
-  - «Renombrar» y «Unir con…» solo en una categoría real (`CategoryDialogs.tsx`).
-  - Angosta: chips en una fila con scroll y secciones con las 3 más nuevas y «Ver las N».
-  - El «+» vuelve al chat y enfoca el compositor.
-  - Esqueleto, vacío y error con «Reintentar».
-- **Tarjetas** (`LinkNoteCards.tsx`, `linkCardParts.tsx`): ⋮ con «Mover de categoría», «Abrir» y «Copiar enlace». En el teléfono, mantener presionado abre «Mover».
-  - Un video soportado se abre en el reproductor del chat (`VideoEmbedOverlay`); lo demás, en otra pestaña.
-- **Hoja «Mover a»** (`MoveLinkSheet.tsx`): conteos, la actual marcada, «Sin categoría» y «Nueva categoría».
-- **En la burbuja** (`StoredLinkInBubble.tsx`, desde `BurbujaDeMensaje.tsx`): la tarjeta guardada en vez de la vista previa genérica.
-  - Abajo, la pastilla de categoría con lápiz. «Solo pide comentar» va bajo el autor, antes de la descripción; «No se pudo leer» con «Reintentar», debajo del texto.
-  - Un cuerpo que es solo el enlace no se repite como texto.
-- **Datos** (`linkNotesStore.ts`, `linkNotesApi.ts`): una sola lectura de `GET /links` por chat, compartida por la vista, las burbujas y la hoja.
+**Shared** (`shared/src/linkPage.ts`, 16/12): lo que dicen y deciden la página «Enlaces» y la tarjeta, igual en las dos apps.
+- `linkTitleOf` (el texto del post, «Solo pide comentar GUIA, no trae contenido» o «Instagram no deja ver este enlace»), `linkMetaOf` («Instagram · autor») y `linkRowMetaOf`.
+- `savedLinksLine` («11 guardados en IA links», «3 guardados con Wilson»), `linkPageChips` y `linkGroupsOf` (en «Todos», las 3 más nuevas de cada categoría y «Ver todos»).
+- El aro del ícono: `showsLinksHint`, `linksHintShown`, `linksHintOpened`. Tres veces en total y nunca más después de tocarlo; por persona en ese aparato (`linksHintKey`).
+- `wordsBesideLink` (`enlaces.ts`): lo que se escribió junto al enlace, sin la dirección que la tarjeta ya muestra; las menciones se corren con el texto.
+
+### Cómo se ve: chat limpio y página «Enlaces» (José 16/12)
+
+Prototipo aprobado: `.stitch-work/out_o9/v8`, opción B (https://claude.ai/artifact/Mv5G8ksPrfZwSsaUtNyZRX).
+José: «me quedo con el chat limpio y página de enlaces». Reemplaza el segmentado «Chat · Por categoría» y la vista
+recordada por chat: un chat siempre abre en el chat. Igual en las dos apps:
+- **Ícono de marcadores** en la cabecera, antes de llamar, en todo chat con categorías encendidas. Un aro lo señala al abrir un chat con enlaces (reglas arriba); con movimiento reducido no hay aro.
+- **Los íconos de la cabecera van juntos**, de 40 de ancho cada uno y 48 de alto al tacto (`headerIcon.ts` en cada app). El nombre toma el resto y se corta con «…».
+- **Página «Enlaces»** sobre el chat, que sigue montado debajo: «Atrás» vuelve a donde estaba. Título grande, cuántos hay, buscar, ⋮, chips como los de «Chats» y las secciones en una sola tarjeta con líneas finas.
+- **Fila:** portada de 62, el texto del post en 2 líneas, red y autor debajo, y ⋮ gris.
+- **En el chat, la tarjeta va sin burbuja:** portada grande, texto del post, red y autor, la categoría con su carpeta (abre «Mover a») y la hora. Si el mensaje trae palabras, van en su burbuja debajo, con la hora ahí.
+- **Hojas:** «Mover a» (un toque mueve; «Nueva categoría», «Reintentar», «Copiar enlace») y «Categorías» (nueva, renombrar, unir, dejar de ordenar).
+
+**Web/PWA** (`web/src/chat/links/`, 18/11; rehecha el 16/12)
+- **Ícono** (`LinksHeaderButton.tsx`, `linksChat.ts › showsLinkSorting`): notas, de a dos o canal con `linksSorted`. El aro es `.oneui-ring` (`index.css`).
+- **Página** (`LinksPage.tsx`, `LinksPageParts.tsx`, `LinkRows.tsx`): `Conversation.tsx` la monta encima de los mensajes. Escape cierra la hoja, la búsqueda o la página, en ese orden.
+  - Ancha (≥ 1024 px): columna de categorías, «Más nuevos / Más viejos» y grilla.
+  - Esqueleto, vacío («Comparte un reel o pega un enlace en el chat.») y error con «Reintentar».
+- **Hojas** (`LinkSheet.tsx` es el marco; `MoveLinkSheet.tsx`, `CategoryMenu.tsx`): abajo en el teléfono, al centro en la computadora.
+- **En el chat** (`StoredLinkInBubble.tsx`, `LinkMessage` de `BurbujaDeMensaje.tsx`): también en las filas planas de un canal y en el panel del hilo.
+  - Un video soportado se abre en el reproductor del chat (`VideoEmbedOverlay`); lo demás, en otra pestaña (`linkCardParts.tsx › useLinkPlayer`).
+- **Datos** (`linkNotesStore.ts`, `linkNotesApi.ts`): una sola lectura de `GET /links` por chat, compartida por el ícono, la página, las tarjetas y la hoja.
   - `msg.link` actualiza la memoria y la base local (`applyLinkCard` en `local/mensajesLocales.ts`).
   - `chat.links.changed` vuelve a leer la vista.
 - **Interruptor:** fila «Categorías» en Ajustes del detalle del chat o del canal (`info/LinkSortingRow.tsx`, desde `PanelDeInfo.tsx`). En un canal, a un miembro que no es admin le sale apagada para tocar: «Solo los admins del canal pueden cambiarlo».
-- **Miembro de un canal** (`canEdit: false`): sin «Renombrar» ni «Unir con…» en la cabecera de la categoría, ni «Nueva categoría» en «Mover a».
+- **Miembro de un canal** (`canEdit: false`): la página sin ⋮ y «Mover a» sin «Nueva categoría».
 
-**APK** (`app/src/chat/links/`, 18/11, sale por OTA: sin cambio nativo)
-- **Segmentado «Chat · Por categoría»** debajo de la cabecera, en cualquier chat con `linksSorted` (la lista solo lo manda donde hay categorías); la vista elegida se recuerda por chat (`notesViewPref.ts`).
-  - `useNotesLinks` sigue el `linksSorted` de la lista: lo que se cambia en Ajustes llega a la conversación abierta.
-- **Vista «Por categoría»** (`LinksByCategory.tsx`, `LinksParts.tsx`, `linkView.ts`): buscador, chips con conteo en una fila con scroll y secciones «NOMBRE · N».
-  - Apaisada o tablet: columna «CATEGORÍAS» con conteos y «REVISIÓN» al costado de las tarjetas.
-  - El «+» flotante vuelve al chat; la lista deja abajo el alto del botón.
-  - Mantener presionado un chip abre «Renombrar» y «Unir con…» (`CategoryActionsSheet.tsx`).
-- **Tarjetas** (`LinkRowCard.tsx`, `LinkCardParts.tsx`): 107 dp de alto con 16 de padding, como Stitch. Mantener presionado abre «Mover a» (`MoveLinkSheet.tsx`). `useLinkOpener.tsx` abre el enlace.
-- **En la burbuja** (`NoteLinkBubble.tsx`): la tarjeta guardada, su pastilla de categoría, «Solo pide comentar» y «No se pudo leer» con «Reintentar».
-  - La burbuja de un enlace toma la fila entera (`BubbleColumn`, en vez del 80 %); la tarjeta mide el ancho de la pantalla menos los márgenes, hasta 460 dp en tablet.
-  - La pastilla de plataforma nunca se corta: se acorta el título.
-- **Hoja «Mover a»:** la fila elegida lleva el riel de acento de 3 dp, como Stitch.
+**APK** (`app/src/chat/links/`, 18/11; rehecha el 16/12, sale por OTA: sin cambio nativo)
+- **`useNotesLinks.tsx`** es todo lo que monta `ChatScreen`: el ícono (`LinksHeaderButton.tsx`), la página, las hojas y el reproductor. Sigue el `linksSorted` de la lista: lo que se cambia en Ajustes llega a la conversación abierta.
+  - Al cerrar una hoja con el teclado arriba, el foco no salta al compositor que queda debajo (E2E 16/12).
+- **Página** (`LinksPage.tsx`, `LinksParts.tsx`, `LinkRow.tsx`, `linkView.ts › pageSplitOf`): decide por el ancho que de verdad tiene. Desde 440 dp (teléfono girado, tablet), columna de categorías; con más ancho, grilla de hasta 3 columnas.
+  - Mantener presionado un chip abre «Renombrar» y «Unir con…»; mantener presionada una fila abre «Mover a».
+- **Hojas** (`MoveLinkSheet.tsx`, `CategoryMenuSheet.tsx`, `SheetRows.tsx`): `Sheet` con `floating` y tono `sheet`.
+- **En el chat** (`NoteLinkBubble.tsx`, `LinkCardParts.tsx`): tarjeta de 272 dp. `useLinkOpener.tsx` abre el enlace dentro de la app si se puede.
 - **Datos** (`useChatLinks.ts`, `useNotesLinks.tsx`, `linksApi.ts`): una lectura de `GET /links` por chat; `msg.link` y `chat.links.changed` por socket.
 - **Interruptor:** tarjeta «Categorías» en Ajustes del detalle del chat o del canal (`CategoriesCard` en `GroupFunCard.tsx`, desde `ChatDetailScreen.tsx`). En un chat de notas sigue también en el menú ⋮ (`chatHeaderMenu.ts`).
-- **Miembro de un canal** (`canEdit: false`): mantener presionado un chip no abre «Renombrar / Unir», y «Mover a» no trae «Nueva categoría».
-- Radios: `rounded-card` (12) en tarjetas, chips, filas y botones; `rounded-thumb` (8) en miniaturas, como Stitch.
+- **Miembro de un canal** (`canEdit: false`): la página sin ⋮, mantener presionado un chip no abre nada y «Mover a» no trae «Nueva categoría».
 
 ### Deudas personales (José 10/12)
 
@@ -156,12 +160,15 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
 | Qué | APK | Web |
 | --- | --- | --- |
 | Interruptor | tarjeta «Categorías» en Ajustes del detalle; en notas, también el ⋮ | fila «Categorías» en Ajustes del detalle (la cabecera web no tiene ⋮) |
-| Mover un enlace | mantener presionado la tarjeta | ⋮ de la tarjeta; en el teléfono también mantener presionado |
-| Pantalla ancha | apaisada o tablet: columna de categorías | ≥ 1024 px: columna, orden y grilla de 2–3 columnas |
-| Renombrar / unir | mantener presionado el chip | ⋮ de la categoría en la columna |
+| Mover un enlace | ⋮ de la fila o mantenerla presionada; la categoría de la tarjeta en el chat | ⋮ de la fila; la categoría de la tarjeta en el chat |
+| Pantalla ancha | panel ≥ 440 dp: columna de categorías | ≥ 1024 px: columna, orden y grilla |
+| Renombrar / unir | ⋮ de la página o mantener presionado el chip | ⋮ de la página |
+| Filas planas («lista») en un canal | el enlace con su vista previa de siempre | la tarjeta guardada |
+| Chat con una app | con ícono | sin ícono |
 
 ## 4. Historia reciente
 
+- **16/12:** chat limpio y página «Enlaces» (José, opción B del prototipo v8). Salen el segmentado, la vista recordada, la etiqueta negra «INSTAGRAM · REEL», el «+» flotante y la fecha de cada fila. El server no cambió.
 - **19/10:** borradores (chats `notas`) y el «Tú».
 - **18/11:** José pidió ver «IA links» por categoría.
   - Análisis previo de la sesión de Meta Ads: 8 categorías, transcripción y clasificación.
@@ -182,21 +189,20 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
 
 | Diseño | Estado | Evidencia |
 | --- | --- | --- |
-| `nl-01-por-categoria` (móvil y escritorio) | En implementación | ver `design/stitch/INVENTARIO.md` |
-| `nl-02-tarjeta-en-el-chat` (móvil) | En implementación | ídem |
-| `nl-03-mover-de-categoria` (móvil) | En implementación | ídem |
+| `nl-01-por-categoria` (móvil y escritorio) | Reemplazado el 16/12 por el prototipo v8 | ver `design/stitch/INVENTARIO.md` |
+| `nl-02-tarjeta-en-el-chat` (móvil) | Reemplazado el 16/12 | ídem |
+| `nl-03-mover-de-categoria` (móvil) | Reemplazado el 16/12 | ídem |
 
 ## 6. Pendientes y deuda conocida
 
 - **Color por categoría:** José lo nombró el 30/11, pero IA Links no tiene color. No se inventó: las categorías siguen sin color.
 - **Costo en chats de a dos y canales:** cada enlace se clasifica con la instalación de Lila de un espacio de algún miembro, como en notas. En un chat personal sin espacio con Lila, todo queda «Sin categoría».
-- **E2E 30/11 sin correr** en web ni en el APK (la tarea no permitía emulador). Probar: encender en un chat de a dos, un canal como admin y como miembro.
+- **En un canal, sin E2E:** encender como admin y mover como miembro se prueban solo con tests.
 
 - **Whisper en la mini**, para los videos sin texto: lo decidió José el 18/11 y queda para después.
   - Necesita `yt-dlp` y `whisper.cpp` (modelo base, ~0.4 GB de RAM, uno a la vez).
   - Hoy ninguno de los dos está instalado.
 - **Las cuentas con restricción de edad** de Instagram no muestran nada sin sesión. Quedan «No se pudo leer».
-- **APK apaisado:** el «+» flotante tapa el final de la primera tarjeta con la vista quieta (E2E 18/11). Se lee al desplazar; mejora posible: un FAB más chico o en la columna de categorías.
 - **La cola vive en memoria:** si el server se reinicia a mitad del encendido, lo pendiente queda sin tarjeta. Apagar y encender el interruptor lo vuelve a correr.
 
 ## 7. Pruebas
@@ -211,9 +217,9 @@ Spec y contrato: `specs/DEUDAS-PERSONALES.spec.md`. Una deuda es un chat de nota
   - `linkSortingRoutes.test.ts`: listar, mover, crear, renombrar, unir, reintentar e interruptor.
   - `chatCategoriesRoutes.test.ts` (30/11): chat de a dos, canal (admins configuran, miembros mueven), secreto y grupo común rechazados, quien no es miembro rechazado.
   - `borradores.test.ts`.
+- **Página y tarjeta (shared):** `linkPage.test.ts` (títulos, chips, secciones, aro) y `enlaces.test.ts` (palabras junto al enlace).
 - **APK:** `links/linkView.test.ts`. Flujo Maestro `app/.maestro/notes-by-category.yaml`.
-  - E2E 18/11 en el emulador: 7 de 7 pasos (interruptor, 4 enlaces con tarjeta, mover, buscar, apaisada).
-  - Sin verificar en el APK: «Reintentar» y renombrar / unir desde el chip.
-- **Web:** `links/linkNotesStore`, `links/NotesViewSwitch`, `links/LinksByCategory`, `links/MoveLinkSheet`,
-  `links/StoredLinkInBubble`, `BurbujaDeMensaje.link`, `info/LinkSortingRow` y `applyLinkCard` en `local/mensajesLocales`.
-  - 30/11: el segmentado en un chat de a dos y un canal; un miembro de canal sin «Renombrar», «Unir» ni «Nueva categoría»; la fila «Categorías» bloqueada para él.
+  - E2E 16/12 en el emulador con `scripts/e2e-dali.ts`, que siembra los chats con enlaces (`scripts/e2eLinks.ts`): abrir, volver al mismo punto, buscar, mover, crear categoría, «Por revisar», video dentro de la app, aro. En claro y oscuro, 411 y 360 dp, girado y tablet.
+- **Web:** `links/LinksPage` (teléfono, computadora, menú «Categorías», miembro de canal), `links/LinksHeaderButton` (aro y en qué chats),
+  `links/linkNotesStore`, `links/MoveLinkSheet`, `links/StoredLinkInBubble`, `BurbujaDeMensaje.link`, `info/LinkSortingRow` y `applyLinkCard` en `local/mensajesLocales`.
+  - E2E 16/12 con los mismos datos, a 360, 390 y 1440 px, en claro y oscuro.

@@ -1,140 +1,162 @@
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { ArrowRight, Link2, RotateCw, Search, X } from 'lucide-react-native';
-import type { CategoryFilter } from '@lilachat/shared';
+import { ArrowLeft, EllipsisVertical, Link2, RotateCw, Search, X } from 'lucide-react-native';
+import type { CategoryFilter, LinkChip } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
-import { LINK_CARD_HEIGHT } from './LinkRowCard';
-import type { LinkChip, LinkListRow } from './linkView';
+import { useMargenes } from '../../ui/useMargenes';
+import { HEADER_ICONS_CLASS, HEADER_ICON_CLASS, HEADER_ICON_RIPPLE } from '../headerIcon';
+import type { LinkListRow } from './linkView';
 
 /**
- * The pieces of «Por categoría» (Stitch nl-01): search, chips, the section
- * kicker and the loading, empty and error states.
+ * The pieces of «Enlaces» (José 16/12, prototype out_o9/v8): its bar, the big title, the chips as the Chats
+ * filters, the groups' headers and the loading, empty and error states.
  */
-const SKELETON_CARDS = 3;
+const ICON = 22;
 const CHIP_LONG_PRESS_MS = 400;
-/** The categories column of landscape and tablet (dp). */
-const CATEGORY_COLUMN_WIDTH = 260;
+const SKELETON_ROWS = [0, 1, 2];
 /** Three chips of different names while it loads (dp). */
-const SKELETON_CHIP_WIDTHS = [88, 140, 120];
+const SKELETON_CHIP_WIDTHS = [72, 124, 108];
 
-export function LinksSearch({ query, onChange }: { query: string; onChange: (text: string) => void }) {
+type IconButtonProps = { testID: string; label: string; onPress: () => void; children: ReactNode };
+function IconButton({ testID, label, onPress, children }: IconButtonProps) {
   const colors = useColores();
   return (
-    <View className="min-h-[56px] flex-row items-center gap-3 rounded-card bg-surface px-2 shadow-sm">
-      <View className="h-9 w-9 items-center justify-center rounded-thumb bg-primary/[0.07]">
-        <Search size={20} color={colors['on-surface-variant']} />
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} android_ripple={HEADER_ICON_RIPPLE(colors.outline)} className={HEADER_ICON_CLASS}>
+      {children}
+    </Pressable>
+  );
+}
+
+type TopBarProps = { /** `null`: not searching. */ query: string | null; onQuery: (query: string | null) => void; onBack: () => void; /** Absent: nothing to change here (a channel's member). */ onMenu?: () => void; /** Nothing to search yet. */ searchable: boolean };
+
+/** Back, search and ⋮; the search takes the bar while it lasts, as the chat's own. */
+export function LinksTopBar({ query, onQuery, onBack, onMenu, searchable }: TopBarProps) {
+  const colors = useColores();
+  const margins = useMargenes();
+  const ink = colors['on-surface'];
+  return (
+    <View style={{ paddingTop: margins.cabecera }}>
+      <View className="h-[62px] flex-row items-center px-2">
+        <IconButton testID="btn-volver-enlaces" label={query === null ? 'Volver al chat' : 'Cerrar la búsqueda'} onPress={query === null ? onBack : () => onQuery(null)}>
+          <ArrowLeft size={ICON} color={ink} />
+        </IconButton>
+        {query === null ? (
+          <View className="flex-1" />
+        ) : (
+          <TextInput testID="buscar-enlaces" autoFocus value={query} onChangeText={onQuery} placeholder="Buscar por autor o texto" placeholderTextColor={colors['on-surface-variant']} returnKeyType="search" className="min-h-[46px] min-w-0 flex-1 px-1.5 text-[16px] text-on-surface" />
+        )}
+        <View className={HEADER_ICONS_CLASS}>
+          {query ? <IconButton testID="limpiar-busqueda-enlaces" label="Limpiar la búsqueda" onPress={() => onQuery('')}><X size={ICON} color={ink} /></IconButton> : null}
+          {query === null && searchable ? <IconButton testID="btn-buscar-enlaces" label="Buscar" onPress={() => onQuery('')}><Search size={ICON} color={ink} /></IconButton> : null}
+          {query === null && onMenu ? <IconButton testID="btn-menu-enlaces" label="Más opciones" onPress={onMenu}><EllipsisVertical size={ICON} color={ink} /></IconButton> : null}
+        </View>
       </View>
-      <View className="min-w-0 flex-1 py-1">
-        <TextInput
-          testID="buscar-enlaces"
-          value={query}
-          onChangeText={onChange}
-          placeholder="Buscar en tus enlaces"
-          placeholderTextColor={colors['on-surface-variant']}
-          returnKeyType="search"
-          className="min-h-[28px] p-0 text-[15px] text-on-surface"
-        />
-        <Text numberOfLines={1} className="text-[12px] text-on-surface-variant">
-          por autor, descripción o texto del post
-        </Text>
-      </View>
-      {query ? (
-        <Pressable testID="limpiar-busqueda-enlaces" accessibilityLabel="Limpiar la búsqueda" onPress={() => onChange('')} className="h-12 w-12 items-center justify-center">
-          <X size={18} color={colors['on-surface-variant']} />
+    </View>
+  );
+}
+
+export function LinksTitle({ line }: { line: string }) {
+  return (
+    <View className="px-5 pb-4 pt-2">
+      <Text accessibilityRole="header" className="text-[30px] font-extrabold leading-[34px] tracking-tight text-on-surface">Enlaces</Text>
+      <Text testID="enlaces-guardados" numberOfLines={1} className="mt-[5px] text-[14px] text-on-surface-variant">{line || ' '}</Text>
+    </View>
+  );
+}
+
+const isCategory = (id: string) => !['all', 'none', 'review'].includes(id);
+
+type ChipsProps = { chips: readonly LinkChip[]; only: CategoryFilter; onPick: (id: CategoryFilter) => void; /** Holding a category renames or merges it; absent for who cannot. */ onHold?: (id: string) => void };
+
+/** ONE row of chips that scrolls sideways, drawn as the Chats filters. */
+export function LinkChipRow({ chips, only, onPick, onHold }: ChipsProps) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6, alignItems: 'center' }}>
+      {chips.map((chip) => {
+        const active = only === chip.id;
+        return (
+          <Pressable
+            key={chip.id}
+            testID={`chip-enlaces-${chip.id}`}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            onPress={() => onPick(chip.id)}
+            onLongPress={onHold && isCategory(chip.id) ? () => onHold(chip.id) : undefined}
+            delayLongPress={CHIP_LONG_PRESS_MS}
+            hitSlop={{ top: 5, bottom: 5 }}
+            className={`min-h-[38px] flex-row items-center gap-1.5 rounded-full border px-[13px] ${active ? 'border-on-surface bg-on-surface' : 'border-outline/25'}`}
+          >
+            <Text className={`text-[13px] font-bold ${active ? 'text-background' : 'text-on-surface'}`}>{chip.name}</Text>
+            <Text className={`text-[12px] font-extrabold ${active ? 'text-background' : 'text-primary'}`}>{chip.count}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** The categories as a column, where the page is wide (a tablet, a turned phone). */
+export function LinkCategoryColumn({ chips, only, onPick, onHold, width }: ChipsProps & { width: number }) {
+  return (
+    <ScrollView testID="columna-de-categorias" style={{ width, flexGrow: 0 }} contentContainerStyle={{ paddingLeft: 12, paddingBottom: 24, gap: 2 }}>
+      {chips.map((chip) => {
+        const active = only === chip.id;
+        return (
+          <Pressable
+            key={chip.id}
+            testID={`columna-enlaces-${chip.id}`}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            onPress={() => onPick(chip.id)}
+            onLongPress={onHold && isCategory(chip.id) ? () => onHold(chip.id) : undefined}
+            delayLongPress={CHIP_LONG_PRESS_MS}
+            className={`min-h-[48px] flex-row items-center gap-2 rounded-full px-4 ${active ? 'bg-on-surface' : ''}`}
+          >
+            <Text numberOfLines={1} className={`min-w-0 flex-1 text-[14px] font-bold ${active ? 'text-background' : 'text-on-surface'}`}>{chip.name}</Text>
+            <Text className={`text-[12px] font-extrabold ${active ? 'text-background' : 'text-primary'}`}>{chip.count}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** «Videos con IA 4» and, in «Todos», «Ver todos» when it has more than what shows (prototype `.gh`). */
+export function LinkGroupHeader({ row, onShowAll }: { row: Extract<LinkListRow, { kind: 'header' }>; onShowAll: (id: string) => void }) {
+  return (
+    <View className="min-h-[44px] flex-row items-center justify-between pl-3 pr-1 pt-1">
+      <Text numberOfLines={1} className="min-w-0 flex-1 text-[15px] font-extrabold text-on-surface">
+        {row.name}
+        <Text className="font-semibold text-on-surface-variant">{`  ${row.count}`}</Text>
+      </Text>
+      {row.more ? (
+        <Pressable testID={`ver-todas-${row.id}`} accessibilityRole="button" onPress={() => onShowAll(row.id)} className="min-h-[44px] justify-center px-2">
+          <Text className="text-[14px] font-bold text-primary">Ver todos</Text>
         </Pressable>
       ) : null}
     </View>
   );
 }
 
-type ChipProps = { chip: LinkChip; active: boolean; onPick: (id: CategoryFilter) => void; onHold?: (id: string) => void };
-
-function Chip({ chip, active, onPick, onHold }: ChipProps) {
-  const tint = chip.review ? (chip.id === 'unreadable' ? 'text-error' : 'text-warning') : 'text-on-surface-variant';
-  return (
-    <Pressable
-      testID={`chip-enlaces-${chip.id}`}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      onPress={() => onPick(chip.id)}
-      onLongPress={onHold ? () => onHold(chip.id) : undefined}
-      delayLongPress={CHIP_LONG_PRESS_MS}
-      className={`min-h-[40px] flex-row items-center gap-1.5 rounded-card px-4 shadow-sm ${active ? 'bg-primary' : 'bg-surface'}`}
-    >
-      <Text className={`text-[14px] ${active ? 'font-bold text-on-primary' : 'font-medium text-on-surface'}`}>{chip.name}</Text>
-      <Text className={`text-[12px] ${active ? 'text-on-primary' : tint}`}>{chip.count}</Text>
-    </Pressable>
-  );
-}
-
-const isCategory = (id: string) => !['all', 'none', 'commentBait', 'unreadable'].includes(id);
-
-/** ONE row of chips that scrolls sideways; a long press on a category renames or merges it. */
-export function LinkChipRow({ chips, only, onPick, onHold }: { chips: readonly LinkChip[]; only: CategoryFilter; onPick: (id: CategoryFilter) => void; onHold: (id: string) => void }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 4, alignItems: 'center' }}>
-      {chips.map((chip) => (
-        <Chip key={chip.id} chip={chip} active={only === chip.id} onPick={onPick} onHold={isCategory(chip.id) ? onHold : undefined} />
-      ))}
-    </ScrollView>
-  );
-}
-
-/** The categories as a column (landscape and tablet, Stitch nl-01 escritorio): categories, then «REVISIÓN». */
-export function LinkCategoryColumn({ chips, only, onPick, onHold }: { chips: readonly LinkChip[]; only: CategoryFilter; onPick: (id: CategoryFilter) => void; onHold: (id: string) => void }) {
-  const review = chips.filter((chip) => chip.review);
-  const row = (chip: LinkChip) => (
-    <Pressable
-      key={chip.id}
-      testID={`columna-enlaces-${chip.id}`}
-      accessibilityState={{ selected: only === chip.id }}
-      onPress={() => onPick(chip.id)}
-      onLongPress={isCategory(chip.id) ? () => onHold(chip.id) : undefined}
-      delayLongPress={CHIP_LONG_PRESS_MS}
-      className={`min-h-[48px] flex-row items-center justify-between rounded-thumb px-3 ${only === chip.id ? 'bg-primary/[0.10]' : ''}`}
-    >
-      <Text numberOfLines={1} className={`min-w-0 flex-1 text-[15px] ${only === chip.id ? 'font-semibold text-primary' : 'text-on-surface'}`}>{chip.name}</Text>
-      <Text className={`text-[13px] ${chip.id === 'unreadable' ? 'text-error' : chip.review ? 'text-warning' : 'text-on-surface-variant'}`}>{chip.count}</Text>
-    </Pressable>
-  );
-  return (
-    <ScrollView className="border-r border-outline/10" style={{ width: CATEGORY_COLUMN_WIDTH, flexGrow: 0 }} contentContainerStyle={{ padding: 12, gap: 2 }}>
-      <Text className="px-3 pb-2 text-[12px] font-bold tracking-wider text-on-surface-variant">CATEGORÍAS</Text>
-      {chips.filter((chip) => !chip.review).map(row)}
-      {review.length ? <Text className="px-3 pb-2 pt-5 text-[12px] font-bold tracking-wider text-on-surface-variant">REVISIÓN</Text> : null}
-      {review.map(row)}
-    </ScrollView>
-  );
-}
-
-/** «● PUBLICIDAD Y VENTAS · 5» and, in «Todas», «Ver las 5 →». */
-export function LinkSectionHeader({ row, onShowAll }: { row: Extract<LinkListRow, { kind: 'header' }>; onShowAll: (id: string) => void }) {
-  const colors = useColores();
-  return (
-    <View className="h-[44px] flex-row items-center justify-between px-1">
-      <View className="min-w-0 flex-1 flex-row items-center gap-2">
-        <View className="h-1.5 w-1.5 rounded-full bg-primary" />
-        <Text numberOfLines={1} className="shrink text-[12px] font-bold uppercase tracking-wider text-on-surface-variant">{`${row.name} · ${row.count}`}</Text>
-      </View>
-      {row.showAll ? (
-        <Pressable testID={`ver-todas-${row.id}`} onPress={() => onShowAll(row.id)} hitSlop={8} className="min-h-[44px] flex-row items-center gap-0.5 pl-3">
-          <Text className="text-[13px] font-semibold text-primary">{`Ver las ${row.count}`}</Text>
-          <ArrowRight size={14} color={colors.primary} />
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-/** The real geometry while it loads: search, chips, a kicker and three cards. */
+/** The geometry of what comes: the chips, a header and a card of three rows. */
 export function LinksSkeleton() {
   return (
-    <View testID="enlaces-cargando" className="gap-3 px-4 pt-3">
-      <View className="h-[56px] rounded-card bg-on-surface/[0.06]" />
+    <View testID="enlaces-cargando" className="px-3 pt-3">
       <View className="flex-row gap-2">
-        {SKELETON_CHIP_WIDTHS.map((width) => <View key={width} style={{ width }} className="h-10 rounded-card bg-on-surface/[0.06]" />)}
+        {SKELETON_CHIP_WIDTHS.map((width) => <View key={width} style={{ width }} className="h-[38px] rounded-full bg-on-surface/[0.06]" />)}
       </View>
-      <View className="mt-2 h-3 w-40 rounded bg-on-surface/[0.06]" />
-      {Array.from({ length: SKELETON_CARDS }, (_, index) => <View key={index} style={{ height: LINK_CARD_HEIGHT }} className="rounded-card bg-on-surface/[0.06]" />)}
+      <View className="mb-3 ml-3 mt-6 h-3.5 w-32 rounded bg-on-surface/[0.06]" />
+      <View className="rounded-[26px] bg-surface">
+        {SKELETON_ROWS.map((row) => (
+          <View key={row} className="flex-row items-center gap-3.5 px-3 py-[11px]">
+            <View className="h-[62px] w-[62px] rounded-2xl bg-on-surface/[0.06]" />
+            <View className="flex-1 gap-2">
+              <View className="h-3.5 w-11/12 rounded bg-on-surface/[0.06]" />
+              <View className="h-3 w-1/2 rounded bg-on-surface/[0.06]" />
+            </View>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -142,11 +164,11 @@ export function LinksSkeleton() {
 export function LinksEmpty() {
   const colors = useColores();
   return (
-    <View testID="enlaces-vacio" className="flex-1 items-center justify-center gap-2 px-8">
-      <View className="mb-2 h-16 w-16 items-center justify-center rounded-2xl bg-primary/[0.10]">
-        <Link2 size={28} color={colors.primary} />
+    <View testID="enlaces-vacio" className="flex-1 items-center justify-center gap-2 px-8 pb-24">
+      <View className="mb-2 h-16 w-16 items-center justify-center rounded-full bg-surface">
+        <Link2 size={26} color={colors['on-surface-variant']} />
       </View>
-      <Text className="text-center text-[17px] font-semibold text-on-surface">Todavía no hay enlaces guardados</Text>
+      <Text className="text-center text-[17px] font-bold text-on-surface">Todavía no hay enlaces guardados</Text>
       <Text className="text-center text-[14px] text-on-surface-variant">Comparte un reel o pega un enlace en el chat.</Text>
     </View>
   );
@@ -155,11 +177,11 @@ export function LinksEmpty() {
 export function LinksError({ onRetry }: { onRetry: () => void }) {
   const colors = useColores();
   return (
-    <View testID="enlaces-error" className="flex-1 items-center justify-center gap-3 px-8">
+    <View testID="enlaces-error" className="flex-1 items-center justify-center gap-3 px-8 pb-24">
       <Text className="text-center text-[15px] text-on-surface">No se pudieron cargar tus enlaces.</Text>
-      <Pressable testID="reintentar-enlaces" onPress={onRetry} className="min-h-[48px] flex-row items-center gap-2 rounded-full bg-primary/[0.10] px-5">
-        <RotateCw size={16} color={colors.primary} />
-        <Text className="text-[15px] font-semibold text-primary">Reintentar</Text>
+      <Pressable testID="reintentar-enlaces" accessibilityRole="button" onPress={onRetry} className="min-h-[48px] flex-row items-center gap-2 rounded-full bg-on-surface px-5">
+        <RotateCw size={16} color={colors.background} />
+        <Text className="text-[15px] font-bold text-background">Reintentar</Text>
       </Pressable>
     </View>
   );

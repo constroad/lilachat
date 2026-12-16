@@ -36,7 +36,7 @@ export type PropsDelChat = {
   otherUserId?: string | null;
   /** Un chat solo contigo (`notas`, 19/10): ni grupo ni 1:1. */
   esBorrador?: boolean;
-  /** A notes chat whose links are sorted by category (José 18/11): «Chat · Por categoría». */
+  /** A notes chat whose links are sorted by category (José 18/11): the bookmarks icon and its page «Enlaces». */
   linksSorted?: boolean;
   /** A notes chat that is a personal debt (José 10/12): its summary, its payments and its movement cards. */
   debtId?: string;

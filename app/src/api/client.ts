@@ -289,7 +289,7 @@ export type ChatSummary = {
   markedUnread?: boolean;
   /** Mensajes fijados arriba del chat (19/10), el más reciente primero. */
   fijados?: FijadoEnLista[];
-  /** A notes chat whose links are sorted by category (José 18/11): the chat offers «Por categoría». */
+  /** A notes chat whose links are sorted by category (José 18/11): the header offers the page «Enlaces» (16/12). */
   linksSorted?: true;
   /** This notes chat is a personal debt (José 10/12): the conversation shows its account on top. */
   debtId?: string;

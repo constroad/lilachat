@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CalendarClock, ChevronDown, Copy, Link, Phone, Video } from 'lucide-react';
 import { nextHalfHour, scheduledCallTitle } from '@lilachat/shared';
 import { api } from '../../api';
+import { HEADER_ICON } from '../headerIcon';
 import { FieldError, Overlay } from '../../ui/Overlay';
 
 /** The reminder of a scheduled call: just before it, not an hour like an event. */
@@ -101,7 +102,7 @@ export function CallExtrasMenu(props: { jwt: string; chat: { id: string; name: s
     <>
       <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild>
-          <button type="button" data-testid="btn-mas-llamada" aria-label="Más opciones de llamada" title="Más opciones de llamada" className="grid h-11 w-8 place-items-center rounded-full hover:bg-surface">
+          <button type="button" data-testid="btn-mas-llamada" aria-label="Más opciones de llamada" title="Más opciones de llamada" className={`${HEADER_ICON} !w-7`}>
             <ChevronDown size={16} />
           </button>
         </DropdownMenu.Trigger>

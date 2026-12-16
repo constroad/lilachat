@@ -299,7 +299,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 | e-23 sección Apps y chat con una app | Implementado | `AppsSection.tsx`, `AppConversation.tsx`, `AppChatHeader.tsx` |
 | e-24 directorio de apps | Implementado | `AppDirectory.tsx`, `AppDirectoryScreen.tsx`, `botDirectory.ts` |
 | e-25 / c-04 / c-05 detalle con pestañas | Implementado | `AppDetail.tsx`, `AppDetailScreen.tsx` (ARCHITECTURE §151) |
-| e-26 chat con una app | Implementado | `AppConversation.tsx`, `AppChatHeader.tsx` |
+| e-26 chat con una app | Implementado | `AppConversation.tsx`, `AppChatHeader.tsx` (APK: con categorías encendidas lleva el ícono de «Enlaces», 16/12) |
 | e-33 clima por horas | Implementado | `BlockWeather.tsx` web y APK |
 | a10 tarjeta de consumo (Inframaq) | Implementado | `shared/src/botCardDesign.test.ts`, `web/src/chat/BotCardDesign.test.tsx` |
 | gst-01 tarjetas del gasto | Parcial | El dibujo está (`cardActionLayout`). Falta la auditoría escrita: no existe `design/stitch/auditorias/gst-01-tarjetas.md` |

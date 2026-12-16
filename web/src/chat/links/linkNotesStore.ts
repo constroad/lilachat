@@ -3,7 +3,7 @@ import type { LinkCard } from '@lilachat/shared';
 import { fetchLinkNotes, type LinkNotes } from './linkNotesApi';
 
 /**
- * The «Por categoría» data of each notes chat, in memory, shared by the view,
+ * The «Enlaces» data of each chat, in memory, shared by the page,
  * every bubble (the category pill) and the move sheet: one request per chat.
  * The socket keeps it current (`msg.link`, `chat.links.changed`); a reload
  * keeps the old view on screen until the new one arrives.

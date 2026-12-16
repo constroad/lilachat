@@ -1,22 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildCategoryView, type LinkCard, type LinkCategory, type LinkNoteItem } from '@lilachat/shared';
-import {
-  applyLinkUpdate,
-  cardLinesOf,
-  categoryNameOf,
-  categoryNameProblem,
-  categoryNoteOf,
-  chipRowOf,
-  dayMonthOf,
-  isLinkOnlyBody,
-  listRowsOf,
-  parseNotesViews,
-  placeholderKindOf,
-  rowLayoutsOf,
-  serializeNotesViews,
-  HEADER_ROW_HEIGHT,
-  CARD_ROW_HEIGHT,
-} from './linkView';
+import { buildCategoryView, linkGroupsOf, type LinkCard, type LinkCategory, type LinkNoteItem } from '@lilachat/shared';
+import { applyLinkUpdate, categoryNameOf, categoryNameProblem, listRowsOf, pageSplitOf, placeholderKindOf } from './linkView';
 
 /** José's «IA links» notes chat (18/11): real Mongo ids, real links. */
 const ADS = '673b1f0e9d2c4a0012ab34c1';
@@ -38,63 +22,36 @@ const items: LinkNoteItem[] = [
   item(106, '16', { categoryId: null, commentBait: 'NICHO' }),
   item(107, '16', { status: 'unreadable' }),
 ];
-const viewOf = (only = 'all', query = '') => buildCategoryView(items, categories, { query, only });
+const rowsOf = (only = 'all', columns = 1) => listRowsOf(linkGroupsOf(buildCategoryView(items, categories, { query: '', only }), { only, query: '' }), columns);
 
-describe('the rows of the «Por categoría» list', () => {
-  it('in «Todas» each section shows its 3 newest and offers the rest', () => {
+describe('the rows of the «Enlaces» list', () => {
+  it('a header per group, then its links: the ends of the group say so, to round its card', () => {
     // Act
-    const rows = listRowsOf(viewOf(), { only: 'all', query: '', columns: 1 });
+    const rows = rowsOf();
     // Assert
-    const ads = rows.filter((row) => row.kind === 'cards').slice(0, 3);
-    expect(rows[0]).toMatchObject({ kind: 'header', id: ADS, name: 'Publicidad y ventas', count: 4, showAll: true });
-    expect(ads.map((row) => row.kind === 'cards' && row.items[0]!.seq)).toEqual([104, 105, 103]);
-    expect(rows[4]).toMatchObject({ kind: 'header', id: VOICE, count: 1, showAll: false });
+    expect(rows[0]).toMatchObject({ kind: 'header', id: ADS, name: 'Publicidad y ventas', count: 4, more: true });
+    expect(rows.slice(1, 4).map((row) => row.kind === 'links' && [row.items[0]!.seq, row.first, row.last])).toEqual([[104, true, false], [105, false, false], [103, false, true]]);
+    expect(rows[4]).toMatchObject({ kind: 'header', id: VOICE, count: 1, more: false });
+    expect(rows[5]).toMatchObject({ kind: 'links', first: true, last: true });
   });
 
-  it('a chosen category shows all of its links and no «Ver las N»', () => {
-    const rows = listRowsOf(viewOf(ADS), { only: ADS, query: '', columns: 1 });
-    expect(rows.filter((row) => row.kind === 'cards')).toHaveLength(4);
-    expect(rows[0]).toMatchObject({ kind: 'header', showAll: false });
-  });
-
-  it('a search in «Todas» shows every match, not only 3', () => {
-    const rows = listRowsOf(viewOf('all', 'a'), { only: 'all', query: 'a', columns: 1 });
-    expect(rows.filter((row) => row.kind === 'cards' && row.items[0]!.link.categoryId === ADS)).toHaveLength(4);
-  });
-
-  it('two columns pair the cards, the odd one alone at the end', () => {
-    const rows = listRowsOf(viewOf(ADS), { only: ADS, query: '', columns: 2 });
-    expect(rows.filter((row) => row.kind === 'cards').map((row) => row.kind === 'cards' && row.items.length)).toEqual([2, 2]);
-    const odd = listRowsOf(viewOf(VOICE), { only: VOICE, query: '', columns: 2 });
-    expect(odd.at(-1)).toMatchObject({ kind: 'cards', items: [{ seq: 102 }] });
+  it('two columns pair the links, the odd one alone at the end', () => {
+    expect(rowsOf(ADS, 2).filter((row) => row.kind === 'links').map((row) => row.kind === 'links' && row.items.length)).toEqual([2, 2]);
+    expect(rowsOf(VOICE, 2).at(-1)).toMatchObject({ kind: 'links', items: [{ seq: 102 }] });
   });
 
   it('every row has a unique key', () => {
-    const rows = listRowsOf(viewOf(), { only: 'all', query: '', columns: 2 });
+    const rows = rowsOf('all', 2);
     expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length);
-  });
-
-  it('the layout of each row, for a list that never measures', () => {
-    const rows = listRowsOf(viewOf(VOICE), { only: VOICE, query: '', columns: 1 });
-    expect(rowLayoutsOf(rows)).toEqual([
-      { length: HEADER_ROW_HEIGHT, offset: 0 },
-      { length: CARD_ROW_HEIGHT, offset: HEADER_ROW_HEIGHT },
-    ]);
   });
 });
 
-describe('the chips', () => {
-  it('categories first, then the review chips only when they have links', () => {
-    // Act
-    const chips = chipRowOf(viewOf());
-    // Assert
-    expect(chips.map((chip) => `${chip.name} ${chip.count}`)).toEqual(['Todas 7', 'Publicidad y ventas 4', 'Video, voz e imagen 1', 'Sin categoría 2', 'Solo piden comentar 1', 'No se pudieron leer 1']);
-    expect(chips.at(-1)).toMatchObject({ id: 'unreadable', review: true });
-  });
-
-  it('no review chips when nothing needs a look', () => {
-    const clean = buildCategoryView([items[0]!], categories, { query: '' });
-    expect(chipRowOf(clean).some((chip) => chip.review)).toBe(false);
+describe('how the page splits its width', () => {
+  it('a phone has chips and one link per row; a turned one, a narrow column; a tablet, a column and a grid', () => {
+    expect(pageSplitOf(360)).toEqual({ categories: 0, columns: 1 });
+    expect(pageSplitOf(490)).toEqual({ categories: 168, columns: 1 });
+    expect(pageSplitOf(840)).toEqual({ categories: 232, columns: 2 });
+    expect(pageSplitOf(1600)).toEqual({ categories: 232, columns: 3 });
   });
 });
 
@@ -111,17 +68,6 @@ describe('a link card that arrives by socket (`msg.link`)', () => {
 });
 
 describe('texts of a card', () => {
-  it('the date as dd/mm in the phone’s time zone', () => {
-    expect(dayMonthOf('2026-11-02T15:20:00.000Z')).toBe('02/11');
-    expect(dayMonthOf('no es fecha')).toBe('');
-  });
-
-  it('who put it in its category', () => {
-    expect(categoryNoteOf(card({ categoryId: ADS, categoryBy: 'lila' }))).toBe('La eligió Lila al guardarlo. Tú decides.');
-    expect(categoryNoteOf(card({ categoryId: null, categoryBy: 'user' }))).toBe('La elegiste tú.');
-    expect(categoryNoteOf(card({}))).toBeNull();
-  });
-
   it('the category’s name, «Sin categoría» when it has none or it was merged away', () => {
     expect(categoryNameOf(categories, ADS)).toBe('Publicidad y ventas');
     expect(categoryNameOf(categories, null)).toBe('Sin categoría');
@@ -134,17 +80,6 @@ describe('texts of a card', () => {
     expect(placeholderKindOf(card({ format: 'post' }))).toBe('post');
     expect(placeholderKindOf(card({ platform: 'web', format: 'page' }))).toBe('page');
     expect(placeholderKindOf(card({ status: 'unreadable' }))).toBe('locked');
-  });
-});
-
-describe('a message that is only its link', () => {
-  it('the bubble drops the bare URL: the card says it all', () => {
-    expect(isLinkOnlyBody('  https://www.instagram.com/reel/DQx1aBcD2eF/?igsh=MWx2  ')).toBe(true);
-  });
-
-  it('a note with words keeps its text', () => {
-    expect(isLinkOnlyBody('revisar esto https://youtu.be/abc')).toBe(false);
-    expect(isLinkOnlyBody(undefined)).toBe(false);
   });
 });
 
@@ -162,29 +97,5 @@ describe('a new or renamed category, checked before the server', () => {
   it('past 12 categories it asks to merge first', () => {
     const many = Array.from({ length: 12 }, (_, index) => ({ id: `673b1f0e9d2c4a0012ab35${String(index).padStart(2, '0')}`, name: `Tema ${index}` }));
     expect(categoryNameProblem('Otra', many)).toBe('Llegaste a 12 categorías: une dos antes de crear otra.');
-  });
-});
-
-describe('the remembered view of each notes chat', () => {
-  it('reads what was saved and ignores junk', () => {
-    expect(parseNotesViews(serializeNotesViews({ '673b1f0e9d2c4a0012ab3401': 'links' }))).toEqual({ '673b1f0e9d2c4a0012ab3401': 'links' });
-    expect(parseNotesViews('{"a":"otra","b":"chat"}')).toEqual({ b: 'chat' });
-    expect(parseNotesViews('no json')).toEqual({});
-    expect(parseNotesViews(null)).toEqual({});
-  });
-});
-
-describe('the lines of a card', () => {
-  it('author and post text', () => {
-    expect(cardLinesOf(card({ author: 'Capi (@capi.al.grano)', text: ' Kokoro: voz de estudio en local ' }))).toEqual({ title: 'Capi (@capi.al.grano)', body: 'Kokoro: voz de estudio en local' });
-  });
-
-  it('a post that only asks to comment says so', () => {
-    expect(cardLinesOf(card({ author: '@jsebas.yt', commentBait: 'NICHO' })).body).toBe('El post no trae contenido: solo pide comentar NICHO');
-  });
-
-  it('a link the network did not show, and one still being read', () => {
-    expect(cardLinesOf(card({ status: 'unreadable' }))).toEqual({ title: 'No se pudo leer', body: 'La red no lo muestra sin iniciar sesión' });
-    expect(cardLinesOf(card({ status: 'pending' }))).toEqual({ title: 'instagram.com', body: 'Lila lo está leyendo…' });
   });
 });

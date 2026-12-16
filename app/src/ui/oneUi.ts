@@ -12,3 +12,5 @@ export const SECTION_LABEL_CLASS = 'text-[13px] font-bold text-on-surface-varian
 export const CARD_CLASS = 'overflow-hidden rounded-[26px] bg-surface';
 /** The line between two rows of a card (prototype `.card>.row+.row`): it starts where the text does, 72 from the edge. */
 export const ROW_LINE_CLASS = 'ml-[72px] h-px bg-outline/15';
+/** The same line beside a 62 cover (a saved link, prototype `.lr`): it starts 88 from the edge. */
+export const COVER_ROW_LINE_CLASS = 'ml-[88px] mr-4 h-px bg-outline/15';

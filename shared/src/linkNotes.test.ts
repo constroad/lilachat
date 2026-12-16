@@ -112,8 +112,8 @@ describe('buildCategoryView', () => {
     expect(view.sections.find((section) => section.id === 'none')!.items.map((one) => one.seq)).toEqual([5, 4]);
   });
 
-  it('counts the review marks', () => {
-    expect(buildCategoryView(items, categories, { query: '' }).review).toEqual({ commentBait: 1, unreadable: 1 });
+  it('counts what to review: the ones that only ask to comment and the unreadable ones, together', () => {
+    expect(buildCategoryView(items, categories, { query: '' }).review).toBe(2);
   });
 
   it('searches author, text and category without accents or case', () => {
@@ -127,9 +127,8 @@ describe('buildCategoryView', () => {
     expect(buildCategoryView(items, categories, { query: 'capi' }).chips[0]!.count).toBe(5);
   });
 
-  it('shows one category, or one review mark, when asked', () => {
+  it('shows one category, or what to review, when asked', () => {
     expect(buildCategoryView(items, categories, { query: '', only: 'video' }).sections.map((section) => section.id)).toEqual(['video']);
-    expect(buildCategoryView(items, categories, { query: '', only: 'commentBait' }).sections[0]!.items.map((one) => one.seq)).toEqual([4]);
-    expect(buildCategoryView(items, categories, { query: '', only: 'unreadable' }).sections[0]!.items.map((one) => one.seq)).toEqual([5]);
+    expect(buildCategoryView(items, categories, { query: '', only: 'review' }).sections[0]!.items.map((one) => one.seq)).toEqual([5, 4]);
   });
 });

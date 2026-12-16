@@ -1,8 +1,8 @@
 /**
  * Links saved in a notes chat, sorted by category (José, 18/11: he wanted them
  * organized by topic instead of one list by date). The server stores a card on the message
- * (`link`) and Lila picks its category; the clients draw the «Por categoría»
- * view with `buildCategoryView`. PURE engine.
+ * (`link`) and Lila picks its category; the clients draw the «Enlaces»
+ * page with `buildCategoryView` and `linkPage.ts`. PURE engine.
  */
 export type LinkPlatform = 'instagram' | 'facebook' | 'youtube' | 'tiktok' | 'web';
 export type LinkFormat = 'reel' | 'post' | 'video' | 'short' | 'page';
@@ -30,7 +30,7 @@ export type LinkCard = {
 };
 
 export type LinkCategory = { id: string; name: string };
-/** One link message of the chat, as the «Por categoría» view needs it. */
+/** One link message of the chat, as the page «Enlaces» needs it. */
 export type LinkNoteItem = { seq: number; at: string; link: LinkCard };
 
 /** A notes chat keeps at most this many categories: past it, Lila leaves new links «Sin categoría». */
@@ -117,20 +117,22 @@ export function commentBaitOf(text: string | undefined): string | null {
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
-export type CategoryFilter = 'all' | 'none' | 'commentBait' | 'unreadable' | string;
+/** A category's id, `all`, `none` («Sin categoría») or `review` («Por revisar»). */
+export type CategoryFilter = 'all' | 'none' | 'review' | string;
 export type CategoryChip = { id: string; name: string; count: number };
 export type CategorySection = { id: string; name: string; count: number; items: LinkNoteItem[] };
 export type CategoryView = {
   total: number;
   chips: CategoryChip[];
   sections: CategorySection[];
-  review: { commentBait: number; unreadable: number };
+  /** Links that only ask to comment or could not be read (José 16/12: together). */
+  review: number;
 };
 
 const NO_CATEGORY = 'Sin categoría';
 
 /**
- * The «Por categoría» view: one chip per category with its count (empty ones
+ * The links by category: one chip per category with its count (empty ones
  * too, so they can be picked), sections newest first, «Sin categoría» last.
  * The search folds accents and case and looks at author, text, URL and the
  * category's name; the chip counts stay those of the whole chat.
@@ -140,7 +142,7 @@ export function buildCategoryView(items: readonly LinkNoteItem[], categories: re
   const bucketOf = (one: LinkNoteItem) => (one.link.categoryId && known.has(one.link.categoryId) ? one.link.categoryId : 'none');
   const counts = new Map<string, number>();
   for (const one of items) counts.set(bucketOf(one), (counts.get(bucketOf(one)) ?? 0) + 1);
-  const chips: CategoryChip[] = [{ id: 'all', name: 'Todas', count: items.length }, ...categories.map((category) => ({ id: category.id, name: category.name, count: counts.get(category.id) ?? 0 }))];
+  const chips: CategoryChip[] = [{ id: 'all', name: 'Todos', count: items.length }, ...categories.map((category) => ({ id: category.id, name: category.name, count: counts.get(category.id) ?? 0 }))];
   if (counts.get('none')) chips.push({ id: 'none', name: NO_CATEGORY, count: counts.get('none')! });
 
   const nameOf = new Map(categories.map((category) => [category.id, category.name]));
@@ -151,11 +153,11 @@ export function buildCategoryView(items: readonly LinkNoteItem[], categories: re
   const newestFirst = (list: LinkNoteItem[]) => [...list].sort(byNewest);
   const found = items.filter(matches);
 
-  const review = { commentBait: items.filter((one) => one.link.commentBait).length, unreadable: items.filter((one) => one.link.status === 'unreadable').length };
-  if (options.only === 'commentBait' || options.only === 'unreadable') {
-    const marked = newestFirst(found.filter((one) => (options.only === 'commentBait' ? one.link.commentBait : one.link.status === 'unreadable')));
-    const name = options.only === 'commentBait' ? 'Solo piden comentar' : 'No se pudieron leer';
-    return { total: items.length, chips, review, sections: marked.length ? [{ id: options.only, name, count: marked.length, items: marked }] : [] };
+  const needsReview = (one: LinkNoteItem) => Boolean(one.link.commentBait) || one.link.status === 'unreadable';
+  const review = items.filter(needsReview).length;
+  if (options.only === 'review') {
+    const marked = newestFirst(found.filter(needsReview));
+    return { total: items.length, chips, review, sections: marked.length ? [{ id: 'review', name: 'Por revisar', count: marked.length, items: marked }] : [] };
   }
   const order = [...categories.map((category) => ({ id: category.id, name: category.name })), { id: 'none', name: NO_CATEGORY }];
   const sections = order

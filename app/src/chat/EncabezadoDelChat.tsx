@@ -7,6 +7,7 @@ import { chatHeaderShowsBack, useInSidePanel } from '../ui/sidePanel';
 import { ArrowLeft, Building2, CalendarClock, Link, Lock, MoreVertical, NotebookPen, Phone, Video } from 'lucide-react-native';
 import { CALL_MENU, GROUP_CALL_MENU } from './chatHeaderMenu';
 import { HeaderDropdown } from './HeaderDropdown';
+import { HEADER_ICONS_CLASS, HEADER_ICON_CLASS, HEADER_ICON_DP, HEADER_ICON_RIPPLE } from './headerIcon';
 import type { ChatHeaderMenu } from './useChatHeaderMenu';
 import { useMargenes } from '../ui/useMargenes';
 import { Avatar } from '../ui/Avatar';
@@ -21,11 +22,10 @@ const TILE_SIZE = { width: AVATAR_DE_CABECERA, height: AVATAR_DE_CABECERA };
 const ROUND_BUTTON = 'h-[42px] w-[42px] items-center justify-center rounded-full';
 const ROUND_BUTTON_DP = 42;
 const ROUND_RIPPLE = (color: string) => ({ color, borderless: true, radius: ROUND_BUTTON_DP / 2 });
-/** The row's side padding and its gap (dp): the menus hang under the button that opened them. */
+/** The row's side padding (dp): the menus hang under the button that opened them. */
 const HEADER_PADDING = 8;
-const HEADER_GAP = 8;
 /** The call menu hangs under the phone (two buttons from the edge), the ⋮ one under the ⋮ (dp from the right edge). */
-const CALL_MENU_RIGHT = HEADER_PADDING + 2 * (ROUND_BUTTON_DP + HEADER_GAP);
+const CALL_MENU_RIGHT = HEADER_PADDING + 2 * HEADER_ICON_DP;
 const CHAT_MENU_RIGHT = HEADER_PADDING;
 /** The menus hang just under the 62 dp row. */
 const MENU_BELOW = 58;
@@ -72,6 +72,8 @@ export function EncabezadoDelChat(props: {
   cliente?: boolean;
   /** A Dali prospect's channel (dl-02): its pieces replace the avatar, the line, the calls and the ⋮; no «#» either. */
   prospectHeader?: ProspectHeader;
+  /** The bookmarks of a chat with categories (José 16/12): the first of the icons. */
+  links?: ReactNode;
 }) {
   const colores = useColores();
   const margenes = useMargenes();
@@ -83,7 +85,7 @@ export function EncabezadoDelChat(props: {
   const shownName = props.nombre.replace(/^# /, '');
   const channel = !props.cliente && !props.prospectHeader && props.nombre.startsWith('# ');
   const showBack = chatHeaderShowsBack(inSidePanel);
-  if (directoryApp) return <AppChatHeader app={directoryApp} spaceId={props.app?.spaceId} jwt={props.app?.jwt} connected={props.conectado} menu={props.menu} onBack={props.onVolver} />;
+  if (directoryApp) return <AppChatHeader app={directoryApp} spaceId={props.app?.spaceId} jwt={props.app?.jwt} connected={props.conectado} menu={props.menu} links={props.links} onBack={props.onVolver} />;
   // One UI (José 15/12, prototype `.hd`): 62 dp on the screen's background, round 42 dp buttons, the
   // chat's picture (a person's circle, a channel's tile in its tone, a client's tile in ink) and its name.
   return (
@@ -143,16 +145,19 @@ export function EncabezadoDelChat(props: {
         </FoldingSubtitle>
       </View>
       </Pressable>
+      {/* Together, with no air between them (José 16/12: they were too far apart). */}
+      <View className={HEADER_ICONS_CLASS}>
+      {props.links}
       {props.prospectHeader ? props.prospectHeader.actions : (
       <>
       {/* Calls (prototype: call, video): the phone opens voice, video, a scheduled call and a link (José 21/10);
           the camera starts a video call. In a group, the group call (pending 56). */}
       {props.puedeLlamar ? (
         <>
-          <Pressable testID="btn-llamadas" accessibilityLabel="Llamar" onPress={() => setOpenMenu('calls')} android_ripple={ROUND_RIPPLE(colores.outline)} className={ROUND_BUTTON}>
+          <Pressable testID="btn-llamadas" accessibilityLabel="Llamar" onPress={() => setOpenMenu('calls')} android_ripple={HEADER_ICON_RIPPLE(colores.outline)} className={HEADER_ICON_CLASS}>
             <Phone size={21} color={colores["on-surface"]} />
           </Pressable>
-          <Pressable testID="btn-videollamada" accessibilityLabel="Videollamada" onPress={() => props.onLlamar(true)} android_ripple={ROUND_RIPPLE(colores.outline)} className={ROUND_BUTTON}>
+          <Pressable testID="btn-videollamada" accessibilityLabel="Videollamada" onPress={() => props.onLlamar(true)} android_ripple={HEADER_ICON_RIPPLE(colores.outline)} className={HEADER_ICON_CLASS}>
             <Video size={22} color={colores["on-surface"]} />
           </Pressable>
         </>
@@ -164,13 +169,14 @@ export function EncabezadoDelChat(props: {
           props.menu.refresh();
           setOpenMenu('chat');
         }}
-        android_ripple={ROUND_RIPPLE(colores.outline)}
-        className={ROUND_BUTTON}
+        android_ripple={HEADER_ICON_RIPPLE(colores.outline)}
+        className={HEADER_ICON_CLASS}
       >
         <MoreVertical size={21} color={colores["on-surface"]} />
       </Pressable>
       </>
       )}
+      </View>
     </View>
       <HeaderDropdown testID="menu-llamadas" visible={openMenu === 'calls'} options={props.grupo ? GROUP_CALL_OPTIONS : CALL_OPTIONS} right={CALL_MENU_RIGHT} below={MENU_BELOW} onSelect={(id) => (id === 'schedule' ? props.onProgramarLlamada?.() : id === 'link' ? props.onEnlaceDeLlamada?.() : props.onLlamar(id === 'video'))} onClose={() => setOpenMenu(null)} />
       <HeaderDropdown testID="menu-del-chat" visible={openMenu === 'chat'} options={props.menu.options} right={CHAT_MENU_RIGHT} below={MENU_BELOW} onSelect={props.menu.select} onClose={() => setOpenMenu(null)} />

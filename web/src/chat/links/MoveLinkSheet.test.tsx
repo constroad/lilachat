@@ -18,75 +18,91 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('«Mover a · ¿En qué categoría va?» (nl-03)', () => {
-  it('marks the current one, says Lila chose it and counts each category', () => {
-    render(<MoveLinkSheet jwt="t" chatId="n1" item={item} notes={notes} onClose={vi.fn()} />);
-    expect(screen.getByTestId('mover-a-voice')).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByTestId('mover-a-voice')).toHaveTextContent('Categoría actual');
-    expect(screen.getByTestId('mover-a-ads')).toHaveTextContent('1');
-    expect(screen.getByTestId('quien-eligio')).toHaveTextContent('La eligió Lila al guardarlo. Tú decides.');
-    expect(screen.getByTestId('btn-mover-enlace')).toBeDisabled();
+const open = (over: Partial<Parameters<typeof MoveLinkSheet>[0]> = {}) => {
+  const onClose = vi.fn();
+  const onSaid = vi.fn();
+  render(<MoveLinkSheet jwt="t" chatId="n1" item={item} notes={notes} onClose={onClose} onSaid={onSaid} {...over} />);
+  return { onClose, onSaid };
+};
+
+describe('«Mover a» (prototype out_o9/v8)', () => {
+  it('says which link it is and marks its category', () => {
+    open();
+    expect(screen.getByRole('dialog')).toHaveTextContent('Kokoro: voz de estudio en localInstagram · Capi');
+    expect(screen.getByTestId('mover-a-voice')).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByTestId('mover-a-ads')).not.toHaveAttribute('aria-current');
+    expect(screen.queryByTestId('btn-reintentar-hoja')).toBeNull();
   });
 
-  it('moves it, and the view in memory takes the new card', async () => {
+  it('one click moves it, and the page in memory takes the new card', async () => {
     // Arrange
     const moved = { ...capi, categoryId: 'ads', categoryBy: 'user' as const };
     const fetchMock = vi.fn(async (url: string) => (url.endsWith('/links') ? json(notes) : json({ ok: true, link: moved })));
     vi.stubGlobal('fetch', fetchMock);
     const store = renderHook(() => useLinkNotes('t', 'n1', true));
     await waitFor(() => expect(store.result.current.state.status).toBe('ready'));
-    const onClose = vi.fn();
-    render(<MoveLinkSheet jwt="t" chatId="n1" item={item} notes={notes} onClose={onClose} />);
+    const { onClose, onSaid } = open();
     // Act
     fireEvent.click(screen.getByTestId('mover-a-ads'));
-    fireEvent.click(screen.getByTestId('btn-mover-enlace'));
     // Assert
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(fetchMock).toHaveBeenCalledWith('/api/chats/n1/messages/7/link-category', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ categoryId: 'ads' }) }));
     expect(store.result.current.state.notes?.items[0]?.link).toEqual(moved);
+    expect(onSaid).toHaveBeenCalledWith('Movido a Publicidad y ventas');
+  });
+
+  it('its own category only closes: nothing is asked to the server', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { onClose } = open();
+    fireEvent.click(screen.getByTestId('mover-a-voice'));
+    expect(onClose).toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('«Sin categoría» sends null', async () => {
     const fetchMock = vi.fn(async () => json({ ok: true, link: { ...capi, categoryId: null, categoryBy: 'user' } }));
     vi.stubGlobal('fetch', fetchMock);
-    render(<MoveLinkSheet jwt="t" chatId="n1" item={item} notes={notes} onClose={vi.fn()} />);
+    open();
     fireEvent.click(screen.getByTestId('mover-a-none'));
-    fireEvent.click(screen.getByTestId('btn-mover-enlace'));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/chats/n1/messages/7/link-category', expect.objectContaining({ body: JSON.stringify({ categoryId: null }) })));
   });
 
-  it('a new category is created and chosen', async () => {
+  it('a new category is created and takes the link', async () => {
     // Arrange
-    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, category: { id: 'claude', name: 'Claude y skills' } })));
-    render(<MoveLinkSheet jwt="t" chatId="n1" item={item} notes={notes} onClose={vi.fn()} />);
+    const fetchMock = vi.fn(async (url: string) => url.endsWith('/links') ? json(notes) : (url.endsWith('/link-categories') ? json({ ok: true, category: { id: 'claude', name: 'Claude y skills' } }) : json({ ok: true, link: { ...capi, categoryId: 'claude' } })));
+    vi.stubGlobal('fetch', fetchMock);
+    const { onSaid } = open();
     // Act
     fireEvent.click(screen.getByTestId('btn-nueva-categoria'));
     fireEvent.change(screen.getByTestId('campo-nueva-categoria'), { target: { value: 'Claude y skills' } });
-    fireEvent.click(screen.getByTestId('btn-crear-categoria'));
+    fireEvent.click(screen.getByTestId('campo-nueva-categoria-guardar'));
     // Assert
-    await waitFor(() => expect(screen.getByTestId('mover-a-claude')).toHaveAttribute('aria-checked', 'true'));
-    expect(screen.getByTestId('btn-mover-enlace')).toBeEnabled();
-    // E2E 18/11: the field closes, so a second tap cannot create a duplicate.
-    expect(screen.queryByTestId('campo-nueva-categoria')).toBeNull();
+    await waitFor(() => expect(onSaid).toHaveBeenCalledWith('Movido a Claude y skills'));
+    expect(fetchMock).toHaveBeenCalledWith('/api/chats/n1/messages/7/link-category', expect.objectContaining({ body: JSON.stringify({ categoryId: 'claude' }) }));
   });
 
   it('a refusal says why and keeps the sheet open', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ message: 'Ya hay una categoría con ese nombre.' }, 409)));
-    render(<MoveLinkSheet jwt="t" chatId="n1" item={item} notes={notes} onClose={vi.fn()} />);
+    const { onClose } = open();
     fireEvent.click(screen.getByTestId('btn-nueva-categoria'));
     fireEvent.change(screen.getByTestId('campo-nueva-categoria'), { target: { value: 'Publicidad y ventas' } });
-    fireEvent.click(screen.getByTestId('btn-crear-categoria'));
-    expect(await screen.findByTestId('error-formulario')).toHaveTextContent('Ya hay una categoría con ese nombre.');
-    expect(screen.getByTestId('campo-nueva-categoria')).toHaveValue('Publicidad y ventas');
+    fireEvent.click(screen.getByTestId('campo-nueva-categoria-guardar'));
+    expect(await screen.findByTestId('problema-enlaces')).toHaveTextContent('Ya hay una categoría con ese nombre.');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('a link someone moved says so', () => {
-    render(<MoveLinkSheet jwt="t" chatId="n1" item={{ ...item, link: { ...capi, categoryBy: 'user' } }} notes={notes} onClose={vi.fn()} />);
-    expect(screen.getByTestId('quien-eligio')).toHaveTextContent('La elegiste tú.');
+  it('one that could not be read can be read again', async () => {
+    const fetchMock = vi.fn(async () => json({ ok: true }, 202));
+    vi.stubGlobal('fetch', fetchMock);
+    const { onSaid } = open({ item: { ...item, link: { ...capi, status: 'unreadable' } } });
+    fireEvent.click(screen.getByTestId('btn-reintentar-hoja'));
+    await waitFor(() => expect(onSaid).toHaveBeenCalledWith('Leyendo otra vez'));
+    expect(fetchMock).toHaveBeenCalledWith('/api/chats/n1/messages/7/link-refresh', expect.objectContaining({ method: 'POST' }));
   });
 
   it('a channel member (José 30/11) moves it but cannot create a category', () => {
-    render(<MoveLinkSheet jwt="t" chatId="c1" item={item} notes={{ ...notes, canEdit: false }} onClose={vi.fn()} />);
+    open({ notes: { ...notes, canEdit: false } });
     expect(screen.getByTestId('mover-a-ads')).toBeInTheDocument();
     expect(screen.queryByTestId('btn-nueva-categoria')).toBeNull();
   });

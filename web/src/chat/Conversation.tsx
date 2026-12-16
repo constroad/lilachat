@@ -36,9 +36,10 @@ import { ChecklistSegmentsWeb } from './workPlan/ChecklistSegmentsWeb';
 import { ChannelTabs } from '../spaces/clients/ChannelTabsWeb';
 import { useClientRecords } from '../spaces/clients/useSpaceClients';
 import type { ChatSummary, MensajeEnPantalla } from './types';
-import { focusComposerSoon, useNotesView, useWideScreen } from './links/notesView';
-import { NotesViewBand, NotesViewSwitch } from './links/NotesViewSwitch';
-import { LinksByCategory } from './links/LinksByCategory';
+import { showsLinkSorting } from './links/linksChat';
+import { LinksHeaderButton } from './links/LinksHeaderButton';
+import { LinksPage } from './links/LinksPage';
+import { HEADER_ICON, HEADER_ICONS } from './headerIcon';
 
 /**
  * El panel derecho: cabecera, mensajes y composer.
@@ -169,13 +170,10 @@ export function Conversation(props: {
   const [serviceOpen, setServiceOpen] = useState(false);
   const serviceFull = isClientChannel && shownTab === 'services' && serviceOpen && compact;
   const [openTask, setOpenTask] = useState<OpenTask | null>(null);
-  // José 18/11: a notes chat with its links sorted reads as «Chat · Por categoría».
-  const [notesView, setNotesView] = useNotesView(chat);
-  const wide = useWideScreen();
-  const backToWriting = useCallback(() => {
-    setNotesView('chat');
-    focusComposerSoon();
-  }, [setNotesView]);
+  // José 16/12: the bookmarks of a chat with categories open the page «Enlaces» over the conversation, which stays under it.
+  const [linksOpen, setLinksOpen] = useState(false);
+  const closeLinks = useCallback(() => setLinksOpen(false), []);
+  const linksJwt = showsLinkSorting(chat) && !props.app ? props.jwtParaEnlaces : undefined;
   const toMessage = (seq: number) => {
     setChannelTab('chat');
     props.onIrA?.(seq);
@@ -183,6 +181,10 @@ export function Conversation(props: {
   useEffect(() => {
     setChannelTab('chat');
   }, [chat.id]);
+  const sortsLinks = Boolean(linksJwt);
+  useEffect(() => {
+    setLinksOpen(false);
+  }, [chat.id, sortsLinks]);
   useEffect(() => {
     setAppTab('messages');
   }, [chat.id]);
@@ -241,9 +243,8 @@ export function Conversation(props: {
       {serviceFull ? null : props.app ? (
         <AppConversationHeader app={props.app} tab={appTab} onTab={setAppTab} showBack={props.showBack} onBack={props.onBack} />
       ) : (
-        <CabeceraDeLaConversacion chat={chat} isClient={Boolean(client)} own={props.ownHeader} typingName={props.typingName} showBack={props.showBack} onBack={props.onBack} onAbrirInfo={props.onAbrirInfo} lastSeen={lastSeen} status={otherStatus} onCall={props.onCall} callExtras={props.callExtras} jwt={props.jwtParaEnlaces} center={wide ? <NotesViewSwitch chat={chat} view={notesView} onView={setNotesView} inHeader /> : null} />
+        <CabeceraDeLaConversacion chat={chat} isClient={Boolean(client)} own={props.ownHeader} typingName={props.typingName} showBack={props.showBack} onBack={props.onBack} onAbrirInfo={props.onAbrirInfo} lastSeen={lastSeen} status={otherStatus} onCall={props.onCall} callExtras={props.callExtras} jwt={props.jwtParaEnlaces} links={linksJwt ? <LinksHeaderButton jwt={linksJwt} chatId={chat.id} userId={props.yo} onOpen={() => setLinksOpen(true)} /> : null} />
       )}
-      {wide || props.app ? null : <NotesViewBand chat={chat} view={notesView} onView={setNotesView} />}
       {props.callStrip}
       {isClientChannel && client && !serviceFull ? <ChannelTabs tabs={tabs} tab={shownTab} onTab={setChannelTab} counter={checklistBadge(workPlan, holdsPending)} services={client.services.length} overdue={Boolean(workPlan.summary?.overdue)} overdueOn={holdsPending ? 'checklist' : 'pending'} /> : null}
       {isClientChannel && client && !serviceFull ? <ArchivedClientBanner client={client} /> : null}
@@ -274,8 +275,6 @@ export function Conversation(props: {
             />
           </div>
         </div>
-      ) : notesView === 'categories' && props.jwtParaEnlaces ? (
-        <LinksByCategory jwt={props.jwtParaEnlaces} chatId={chat.id} onCompose={backToWriting} />
       ) : (
       // One UI (José 15/12): the wallpaper goes behind the messages AND the floating bar, as in the prototype.
       <div data-testid="fondo-de-la-conversacion" className="relative flex min-h-0 flex-1 flex-col" style={wallpaper}>
@@ -347,6 +346,7 @@ export function Conversation(props: {
       )}
       </div>
       )}
+      {linksOpen && linksJwt ? <LinksPage jwt={linksJwt} chat={{ id: chat.id, kind: chat.kind, name: chat.name ?? chat.phone ?? '' }} onClose={closeLinks} /> : null}
     </section>
     </SeesMoneyContext.Provider>
     </OpenServiceContext.Provider>
@@ -366,7 +366,7 @@ function statusLineOf(props: { chat: ChatSummary; typingName: string | null; isC
   return props.lastSeen ? formatUltimaVez(props.lastSeen) : ' ';
 }
 
-type HeaderProps = { chat: ChatSummary; /** A client's channel (design f-03): the building and «Cliente · N miembros». */ isClient?: boolean; /** Its own avatar, line and actions. */ own?: OwnHeader; typingName: string | null; showBack: boolean; onBack: () => void; onAbrirInfo?: () => void; /** The other's «últ. vez» in a 1:1, like the app. */ lastSeen?: string; /** «Ausente» or «Ocupado» (pending 15). */ status?: PresenceStatus; onCall?: (video: boolean) => void; callExtras?: ReactNode; /** «Chat · Por categoría» of a notes chat on a computer (nl-01). */ center?: ReactNode; /** The ⋮ with «Fondo del chat» (José 15/12). */ jwt?: string };
+type HeaderProps = { chat: ChatSummary; /** A client's channel (design f-03): the building and «Cliente · N miembros». */ isClient?: boolean; /** Its own avatar, line and actions. */ own?: OwnHeader; typingName: string | null; showBack: boolean; onBack: () => void; onAbrirInfo?: () => void; /** The other's «últ. vez» in a 1:1, like the app. */ lastSeen?: string; /** «Ausente» or «Ocupado» (pending 15). */ status?: PresenceStatus; onCall?: (video: boolean) => void; callExtras?: ReactNode; /** The bookmarks of a chat with categories (José 16/12). */ links?: ReactNode; /** The ⋮ with «Fondo del chat» (José 15/12). */ jwt?: string };
 
 /** The name alone: a channel's «#» is on its tile, as in the list and in the app (prototype `chatHeader`, José 16/12). */
 function headerTitleOf(chat: ChatSummary): string {
@@ -393,14 +393,15 @@ export function CabeceraDeLaConversacion(props: HeaderProps) {
           <HeaderLine {...props} />
         </div>
       </button>
-      {props.center}
-      {props.own ? <div className="flex shrink-0 items-center gap-1.5">{props.own.actions}</div> : <CallButtons onCall={props.onCall} callExtras={props.callExtras} />}
-      <div className="hidden items-center text-on-surface-variant/40 sm:flex">
-        <span className="grid h-[42px] w-[42px] place-items-center" title="Buscar (próximamente)">
+      {/* Together, with no air between them (José 16/12: they were too far apart). */}
+      <div className={HEADER_ICONS}>
+        {props.links}
+        {props.own ? <div className="flex shrink-0 items-center gap-1.5">{props.own.actions}</div> : <CallButtons onCall={props.onCall} callExtras={props.callExtras} />}
+        <span className="hidden h-10 w-10 place-items-center text-on-surface-variant/40 sm:grid" title="Buscar (próximamente)">
           <Search size={20} />
         </span>
+        {props.jwt ? <ChatHeaderMoreMenu jwt={props.jwt} /> : null}
       </div>
-      {props.jwt ? <ChatHeaderMoreMenu jwt={props.jwt} /> : null}
     </header>
   );
 }
@@ -431,10 +432,10 @@ function CallButtons({ onCall, callExtras }: { onCall?: (video: boolean) => void
   return (
     // One UI (prototype `chatHeader`): call first, then video.
     <div className="flex items-center text-on-surface">
-      <button type="button" data-testid="btn-llamada" aria-label="Llamada" title="Llamada" onClick={() => onCall(false)} className={ROUND_BUTTON}>
+      <button type="button" data-testid="btn-llamada" aria-label="Llamada" title="Llamada" onClick={() => onCall(false)} className={HEADER_ICON}>
         <Phone size={20} />
       </button>
-      <button type="button" data-testid="btn-videollamada" aria-label="Videollamada" title="Videollamada" onClick={() => onCall(true)} className={ROUND_BUTTON}>
+      <button type="button" data-testid="btn-videollamada" aria-label="Videollamada" title="Videollamada" onClick={() => onCall(true)} className={HEADER_ICON}>
         <Video size={20} />
       </button>
       {callExtras}

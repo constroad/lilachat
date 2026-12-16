@@ -45,7 +45,7 @@ export function ContactCard(props: { contact: SharedContact; mine: boolean; jwt:
           <Text numberOfLines={1} className={`text-[13px] ${soft}`}>{formatPhoneDisplay(contact.phone) || contact.phone}</Text>
         </View>
       </View>
-      <View className={`mt-2.5 flex-row border-t ${props.mine ? 'border-white/20' : 'border-outline/15'}`}>
+      <View className={`mt-2.5 flex-row border-t ${props.mine ? 'border-on-burbuja-propia/20' : 'border-outline/15'}`}>
         {canWrite ? (
           <Pressable testID="contacto-enviar-mensaje" onPress={() => void write()} className="min-h-[44px] flex-1 flex-row items-center justify-center gap-1.5">
             {opening ? <ActivityIndicator color={iconColor} /> : <MessageCircle size={16} color={iconColor} />}

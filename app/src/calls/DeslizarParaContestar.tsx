@@ -69,7 +69,7 @@ export function DeslizarParaContestar({ onContestar }: { onContestar: () => void
 
   return (
     <View className="items-center">
-      <ChevronUp size={22} color={colores['on-primary']} style={{ opacity: 0.7 }} />
+      <ChevronUp size={22} color={colores['on-call']} style={{ opacity: 0.7 }} />
       <GestureDetector gesture={gesto}>
         <Animated.View
           testID="btn-contestar"
@@ -80,13 +80,13 @@ export function DeslizarParaContestar({ onContestar }: { onContestar: () => void
           onAccessibilityAction={(evento) => {
             if (evento.nativeEvent.actionName === 'activate') onContestar();
           }}
-          className="mt-1 h-[72px] w-[72px] items-center justify-center rounded-full bg-emerald-500"
+          className="mt-1 h-[72px] w-[72px] items-center justify-center rounded-full bg-en-linea"
           style={estiloBoton}
         >
-          <Phone size={30} color={colores['on-primary']} />
+          <Phone size={30} color={colores['on-call']} />
         </Animated.View>
       </GestureDetector>
-      <Text className="mt-2 text-[13px] text-on-primary/80">Desliza para contestar</Text>
+      <Text className="mt-2 text-[13px] text-on-call/80">Desliza para contestar</Text>
     </View>
   );
 }

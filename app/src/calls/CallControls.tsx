@@ -1,130 +1,191 @@
+import type { ReactNode } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
-import { ChevronDown, MessageSquare, Mic, MicOff, MonitorUp, MoreHorizontal, PhoneOff, Sparkles, Video, VideoOff, Volume2, X, type LucideIcon } from 'lucide-react-native';
-import { CALL_EMOJIS, type CallEmoji } from '@lilachat/shared';
-import { Modal } from '../ui/Modal';
+import { AudioLines, ChevronDown, MessageSquare, Mic, MicOff, MonitorUp, MoreHorizontal, Phone, SmilePlus, Sparkles, SwitchCamera, Video, VideoOff, Volume2, type LucideIcon } from 'lucide-react-native';
+import { CALL_EMOJIS, QUICK_CALL_EMOJIS, type CallEmoji } from '@lilachat/shared';
+import { Sheet } from '../ui/Sheet';
+import { CardRows } from '../ui/CardRows';
 import { useColores } from '../ui/tema';
 import { useMargenes } from '../ui/useMargenes';
-import type { CallBarButton, MoreOption } from './callBarLayout';
+import type { CallControl, MoreOption } from './callBarLayout';
 
-/** Top of the call (design c-02): minimize on the left, who and how it goes in the middle. */
-export function CallTopBar(props: { peerName: string; caption: string; onMinimize: () => void }) {
+/** The call goes to a pill over the app. Over a video it is on a dark disc, or it would vanish on a light picture. */
+export function MinimizeButton(props: { onPress: () => void }) {
   const colors = useColores();
+  return (
+    <Pressable testID="btn-minimizar-llamada" accessibilityLabel="Minimizar la llamada" onPress={props.onPress} className="h-11 w-11 items-center justify-center rounded-full bg-black/40 active:opacity-70">
+      <ChevronDown size={24} color={colors['on-call']} />
+    </Pressable>
+  );
+}
+
+/** Over the video (prototype): who and for how long on the left, and what the call adds on the right. */
+export function CallVideoTop(props: { name: string; caption: string; onMinimize: () => void; children?: ReactNode }) {
   const margins = useMargenes();
   return (
-    <View className="mx-3 flex-row items-center rounded-3xl border border-on-primary/10 bg-black/25 px-2 py-2" style={{ marginTop: margins.cabecera + 8 }}>
-      <Pressable testID="btn-minimizar-llamada" accessibilityLabel="Minimizar la llamada" onPress={props.onMinimize} className="h-12 w-12 items-center justify-center rounded-full bg-on-primary/15">
-        <ChevronDown size={24} color={colors['on-primary']} />
-      </Pressable>
-      <View className="flex-1 items-center px-2">
-        <Text className="text-[19px] font-bold text-on-primary" numberOfLines={1} testID="nombre-llamada">{props.peerName}</Text>
-        <Text className="mt-0.5 font-mono text-[14px] text-on-primary/75" testID="estado-llamada">{props.caption}</Text>
+    <View className="absolute left-3.5 right-3.5 z-10 flex-row items-center gap-2" style={{ top: margins.cabecera + 8 }}>
+      <MinimizeButton onPress={props.onMinimize} />
+      <View className="min-w-0 flex-1 flex-row">
+        <View className="max-w-full shrink flex-row items-center rounded-full bg-black/40 px-3 py-1.5">
+          <Text testID="nombre-llamada" className="shrink text-[15px] font-bold text-on-call" numberOfLines={1}>{props.name}</Text>
+          <Text testID="estado-llamada" className="text-[15px] font-bold text-on-call" style={TABULAR} numberOfLines={1}>{` · ${props.caption}`}</Text>
+        </View>
       </View>
-      {/* Same width as minimize, so the name stays centered. */}
-      <View className="h-12 w-12" />
+      {props.children}
     </View>
   );
 }
 
-type BarProps = {
-  buttons: CallBarButton[];
-  video: boolean;
+const TABULAR = { fontVariant: ['tabular-nums' as const] };
+
+export type CallControlProps = {
+  controls: CallControl[];
+  cameraOn: boolean;
   muted: boolean;
   speaker: boolean;
+  sharing: boolean;
+  frontCamera: boolean;
   onMore: () => void;
-  onToggleVideo: () => void;
+  onToggleCamera: () => void;
+  onFlip: () => void;
+  onScreen: () => void;
   onToggleSpeaker: () => void;
   onToggleMute: () => void;
-  onHangUp: () => void;
 };
 
-/** The bar at the bottom (design c-02): «⋯ · cámara · altavoz · micrófono · colgar», round and without labels. */
-export function CallBar(props: BarProps) {
-  const spec: Record<CallBarButton, { Icon: LucideIcon; label: string; onPress: () => void; on?: boolean; danger?: boolean; testID: string }> = {
-    more: { Icon: MoreHorizontal, label: 'Más opciones', onPress: props.onMore, testID: 'btn-mas-opciones' },
-    camera: { Icon: props.video ? Video : VideoOff, label: props.video ? 'Apagar la cámara' : 'Prender la cámara', onPress: props.onToggleVideo, on: !props.video, testID: 'btn-video' },
-    speaker: { Icon: Volume2, label: 'Altavoz', onPress: props.onToggleSpeaker, on: props.speaker, testID: 'btn-altavoz' },
-    mic: { Icon: props.muted ? MicOff : Mic, label: props.muted ? 'Activar el micrófono' : 'Silenciar', onPress: props.onToggleMute, on: props.muted, testID: 'btn-silenciar' },
-    hangup: { Icon: PhoneOff, label: 'Colgar', onPress: props.onHangUp, danger: true, testID: 'btn-colgar' },
+type Spec = { Icon: LucideIcon; name: string; label: string; onPress: () => void; on?: boolean; testID: string };
+
+/** `on` is the state that differs from a call as it starts: it goes white, so it is seen at a glance. */
+function specOf(props: CallControlProps): Record<CallControl, Spec> {
+  return {
+    speaker: { Icon: Volume2, name: 'Altavoz', label: 'Altavoz', onPress: props.onToggleSpeaker, on: props.speaker, testID: 'btn-altavoz' },
+    mic: { Icon: props.muted ? MicOff : Mic, name: props.muted ? 'Silenciado' : 'Silenciar', label: props.muted ? 'Activar el micrófono' : 'Silenciar', onPress: props.onToggleMute, on: props.muted, testID: 'btn-silenciar' },
+    camera: { Icon: props.cameraOn ? Video : VideoOff, name: 'Video', label: props.cameraOn ? 'Apagar la cámara' : 'Prender la cámara', onPress: props.onToggleCamera, on: !props.cameraOn, testID: 'btn-video' },
+    flip: { Icon: SwitchCamera, name: 'Girar', label: props.frontCamera ? 'Usar la cámara trasera' : 'Usar la cámara frontal', onPress: props.onFlip, testID: 'btn-girar-camara' },
+    screen: { Icon: MonitorUp, name: 'Pantalla', label: props.sharing ? 'Dejar de compartir la pantalla' : 'Compartir pantalla', onPress: props.onScreen, on: props.sharing, testID: 'btn-compartir-pantalla' },
+    more: { Icon: MoreHorizontal, name: 'Más', label: 'Más opciones', onPress: props.onMore, testID: 'btn-mas-opciones' },
   };
+}
+
+function RoundControl(props: Spec & { size: number }) {
+  const colors = useColores();
   return (
-    <View testID="barra-llamada" className="flex-row items-center justify-between rounded-[36px] border border-on-primary/10 bg-black/30 px-3 py-3">
-      {props.buttons.map((key) => <RoundButton key={key} {...spec[key]} />)}
+    <Pressable testID={props.testID} accessibilityLabel={props.label} accessibilityState={{ selected: Boolean(props.on) }} onPress={props.onPress} style={{ width: props.size, height: props.size }} className={`items-center justify-center rounded-full active:opacity-70 ${props.on ? 'bg-on-call' : 'bg-on-call/[0.16]'}`}>
+      <props.Icon size={24} color={props.on ? colors['call-bottom'] : colors['on-call']} />
+    </Pressable>
+  );
+}
+
+const VOICE_BUTTON = 64;
+const DOCK_BUTTON = 48;
+
+/** A voice call's controls: round, 64, with their names under them. */
+export function CallButtons(props: CallControlProps) {
+  const specs = specOf(props);
+  return (
+    <View testID="barra-llamada" className="flex-row justify-center gap-[18px]">
+      {props.controls.map((key) => (
+        <View key={key} className="w-[72px] items-center gap-1.5">
+          <RoundControl {...specs[key]} size={VOICE_BUTTON} />
+          <Text className="text-[12px] text-on-call" numberOfLines={1}>{specs[key].name}</Text>
+        </View>
+      ))}
     </View>
   );
 }
 
-function RoundButton(props: { Icon: LucideIcon; label: string; onPress: () => void; on?: boolean; danger?: boolean; testID: string }) {
+/** A video call's bar: it floats over the picture, with hanging up at its end. */
+export function CallDock(props: CallControlProps & { onHangUp: () => void }) {
+  const specs = specOf(props);
+  return (
+    <View testID="barra-llamada" className="h-[76px] flex-row items-center justify-evenly rounded-full bg-call-bar/[0.85] px-2">
+      {props.controls.map((key) => <RoundControl key={key} {...specs[key]} size={DOCK_BUTTON} />)}
+      <HangUpButton size={58} onPress={props.onHangUp} />
+    </View>
+  );
+}
+
+const HANDSET_DOWN = { transform: [{ rotate: '135deg' }] };
+
+export function HangUpButton(props: { size: number; onPress: () => void; label?: string; testID?: string }) {
   const colors = useColores();
-  const fill = props.danger ? 'bg-red-600' : props.on ? 'bg-on-primary' : 'bg-on-primary/15';
   return (
-    <Pressable testID={props.testID} accessibilityLabel={props.label} accessibilityState={{ selected: Boolean(props.on) }} onPress={props.onPress} className={`h-[60px] w-[60px] items-center justify-center rounded-full ${fill}`}>
-      <props.Icon size={26} color={props.on && !props.danger ? colors.primary : colors['on-primary']} />
+    <Pressable testID={props.testID ?? 'btn-colgar'} accessibilityLabel={props.label ?? 'Colgar'} onPress={props.onPress} style={{ width: props.size, height: props.size }} className="items-center justify-center rounded-full bg-call-end active:opacity-80">
+      {/* The handset lying down, whole (prototype `call_end`): lucide's «off» is crossed out. */}
+      <View style={HANDSET_DOWN}><Phone size={Math.round(props.size * 0.4)} color={colors['on-call']} fill={colors['on-call']} /></View>
     </Pressable>
   );
 }
 
-/** «Efectos» on my own view (design c-02): opens winks and stickers. */
-export function EffectsButton(props: { onPress: () => void }) {
+/** Always in sight during a call (prototype): four effects at a tap, and the winks and stickers. */
+export function QuickReactions(props: { overVideo?: boolean; onEmoji: (emoji: CallEmoji) => void; onMore: () => void }) {
+  const colors = useColores();
   return (
-    <Pressable testID="btn-efectos" accessibilityLabel="Guiños y stickers" onPress={props.onPress} className="h-11 w-11 items-center justify-center rounded-full bg-black/45">
-      <Sparkles size={20} color="white" />
-    </Pressable>
+    <View testID="reacciones-rapidas" className={`flex-row items-center rounded-full px-2 ${props.overVideo ? 'self-start bg-black/45' : 'self-center bg-on-call/[0.12]'}`}>
+      {QUICK_CALL_EMOJIS.map((emoji) => (
+        <Pressable key={emoji} testID={`efecto-${emoji}`} accessibilityLabel={`Mandar ${emoji}`} onPress={() => props.onEmoji(emoji)} className="h-11 w-10 items-center justify-center active:opacity-60">
+          <Text className="text-[24px]" allowFontScaling={false}>{emoji}</Text>
+        </Pressable>
+      ))}
+      <Pressable testID="btn-efectos" accessibilityLabel="Guiños y stickers" onPress={props.onMore} className="h-11 flex-row items-center gap-1 px-2 active:opacity-60">
+        <SmilePlus size={20} color={colors['on-call']} />
+        <Text className="text-[13px] font-bold text-on-call">Stickers</Text>
+      </Pressable>
+    </View>
   );
 }
 
-type MoreProps = { options: MoreOption[]; video: boolean; noiseSuppression: boolean; onNoiseSuppression: (on: boolean) => void; sharingScreen: boolean; onScreen: () => void; onClose: () => void; onMessage: () => void; onReactions: () => void; onEmoji: (emoji: CallEmoji) => void };
+type MoreProps = { options: MoreOption[]; video: boolean; speaker: boolean; onToggleSpeaker: () => void; noiseSuppression: boolean; onNoiseSuppression: (on: boolean) => void; onClose: () => void; onMessage: () => void; onReactions: () => void; onEmoji: (emoji: CallEmoji) => void };
 
-/** «Más opciones» (design c-03): quick effects (pending 78), send a message, share the screen, noise cancellation, winks and stickers. */
+/** «Más»: every effect, the speaker of a video call, a message, noise cancellation, and winks and stickers. */
 export function CallMoreSheet(props: MoreProps) {
-  const colors = useColores();
-  const margins = useMargenes();
   const pick = (action: () => void) => {
     props.onClose();
     action();
   };
+  const has = (option: MoreOption) => props.options.includes(option);
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={props.onClose}>
-      <Pressable className="flex-1 bg-black/30" onPress={props.onClose} accessibilityLabel="Cerrar" />
-      <View testID="hoja-mas-opciones" className="rounded-t-3xl bg-surface px-5 pt-3" style={{ paddingBottom: margins.pie + 12 }}>
-        <View className="mb-3 h-1.5 w-11 self-center rounded-full bg-outline/30" />
-        <View className="mb-3 flex-row items-start">
-          <View className="flex-1">
-            <Text className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">Más opciones</Text>
-            <Text className="text-[20px] font-bold text-on-surface">{props.video ? 'Opciones de videollamada' : 'Opciones de llamada'}</Text>
-          </View>
-          <Pressable onPress={props.onClose} accessibilityLabel="Cerrar" className="h-11 w-11 items-center justify-center rounded-full border border-outline/20"><X size={18} color={colors['on-surface-variant']} /></Pressable>
-        </View>
-        <View className="mb-2 flex-row justify-between rounded-2xl border border-outline/15 px-2 py-2">
-          {CALL_EMOJIS.map((emoji) => (
-            <Pressable key={emoji} testID={`efecto-${emoji}`} accessibilityLabel={`Mandar ${emoji}`} onPress={() => pick(() => props.onEmoji(emoji))} className="h-12 w-12 items-center justify-center rounded-full">
-              <Text className="text-[28px]" allowFontScaling={false}>{emoji}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {props.options.includes('message') ? <MoreRow testID="opcion-enviar-mensaje" Icon={MessageSquare} label="Enviar mensaje" onPress={() => pick(props.onMessage)} /> : null}
-        {props.options.includes('screen') ? <MoreRow testID="opcion-compartir-pantalla" Icon={MonitorUp} label={props.sharingScreen ? 'Dejar de compartir la pantalla' : 'Compartir pantalla'} onPress={() => pick(props.onScreen)} /> : null}
-        <View testID="opcion-cancelacion-ruido" className="min-h-[68px] flex-row items-center gap-3 border-b border-outline/10">
-          <View className="h-11 w-11 items-center justify-center rounded-xl border border-outline/20"><Mic size={20} color={colors['on-surface']} /></View>
-          <View className="flex-1">
-            <View className="flex-row items-center gap-2">
-              <Text className="text-[16px] text-on-surface">Cancelación de ruido</Text>
-              {props.noiseSuppression ? <Text className="rounded-md border border-en-linea/30 bg-en-linea/10 px-1.5 text-[10px] font-bold text-en-linea">ACTIVO</Text> : null}
-            </View>
-            <Text className="text-[13px] text-on-surface-variant">Baja el ruido de la obra y del tráfico</Text>
-          </View>
-          <Switch testID="switch-cancelacion-ruido" value={props.noiseSuppression} onValueChange={props.onNoiseSuppression} trackColor={{ true: colors.primary, false: colors.outline }} thumbColor={colors['on-primary']} accessibilityLabel="Cancelación de ruido" />
-        </View>
-        <MoreRow testID="opcion-guinos" Icon={Sparkles} label="Guiños y stickers" onPress={() => pick(props.onReactions)} />
+    <Sheet visible onClose={props.onClose} testID="hoja-mas-opciones" tone="background" className="px-3">
+      <Text className="px-2 pb-3 pt-2 text-[18px] font-extrabold text-on-surface">{props.video ? 'Opciones de videollamada' : 'Opciones de llamada'}</Text>
+      <View className="mb-3 flex-row justify-between rounded-[26px] bg-surface px-2 py-1.5">
+        {CALL_EMOJIS.map((emoji) => (
+          <Pressable key={emoji} testID={`hoja-efecto-${emoji}`} accessibilityLabel={`Mandar ${emoji}`} onPress={() => pick(() => props.onEmoji(emoji))} className="h-11 w-11 items-center justify-center rounded-full">
+            <Text className="text-[26px]" allowFontScaling={false}>{emoji}</Text>
+          </Pressable>
+        ))}
       </View>
-    </Modal>
+      <CardRows>
+        {has('speaker') ? <SwitchRow key="speaker" testID="opcion-altavoz" Icon={Volume2} label="Altavoz" value={props.speaker} onChange={props.onToggleSpeaker} /> : null}
+        <SwitchRow key="noise" testID="opcion-cancelacion-ruido" Icon={AudioLines} label="Cancelación de ruido" hint="Baja el ruido de la obra y del tráfico" value={props.noiseSuppression} onChange={props.onNoiseSuppression} />
+        {has('message') ? <MoreRow key="message" testID="opcion-enviar-mensaje" Icon={MessageSquare} label="Enviar mensaje" onPress={() => pick(props.onMessage)} /> : null}
+        {has('reactions') ? <MoreRow key="reactions" testID="opcion-guinos" Icon={Sparkles} label="Guiños y stickers" onPress={() => pick(props.onReactions)} /> : null}
+      </CardRows>
+    </Sheet>
+  );
+}
+
+function RowIcon(props: { Icon: LucideIcon }) {
+  const colors = useColores();
+  return <View className="h-10 w-10 items-center justify-center rounded-full bg-primary/10"><props.Icon size={20} color={colors.primary} /></View>;
+}
+
+function SwitchRow(props: { testID: string; Icon: LucideIcon; label: string; hint?: string; value: boolean; onChange: (on: boolean) => void }) {
+  const colors = useColores();
+  return (
+    <View testID={props.testID} className="min-h-[64px] flex-row items-center gap-4 px-4">
+      <RowIcon Icon={props.Icon} />
+      <View className="flex-1">
+        <Text className="text-[16px] text-on-surface">{props.label}</Text>
+        {props.hint ? <Text className="text-[13px] text-on-surface-variant">{props.hint}</Text> : null}
+      </View>
+      <Switch testID={`switch-${props.testID.replace('opcion-', '')}`} value={props.value} onValueChange={props.onChange} trackColor={{ true: colors.badge, false: colors.outline }} thumbColor={colors['on-badge']} accessibilityLabel={props.label} />
+    </View>
   );
 }
 
 function MoreRow(props: { testID: string; Icon: LucideIcon; label: string; onPress: () => void }) {
-  const colors = useColores();
   return (
-    <Pressable testID={props.testID} onPress={props.onPress} className="min-h-[60px] flex-row items-center gap-3 border-b border-outline/10">
-      <View className="h-11 w-11 items-center justify-center rounded-xl border border-outline/20"><props.Icon size={20} color={colors['on-surface']} /></View>
+    <Pressable testID={props.testID} onPress={props.onPress} className="min-h-[58px] flex-row items-center gap-4 px-4 active:opacity-70">
+      <RowIcon Icon={props.Icon} />
       <Text className="flex-1 text-[16px] text-on-surface">{props.label}</Text>
     </Pressable>
   );

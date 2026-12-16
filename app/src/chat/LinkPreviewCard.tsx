@@ -44,7 +44,7 @@ export function LinkPreviewCard({ url, jwt, mine, chatId }: CardProps) {
     else void Linking.openURL(preview.url);
   };
   return (
-    <Pressable testID="vista-previa-enlace" onPress={open} className={`m-1 mb-0 overflow-hidden rounded-lg ${mine ? 'bg-black/15' : 'bg-primary/[0.06]'}`} style={{ width: CARD_WIDTH }}>
+    <Pressable testID="vista-previa-enlace" onPress={open} className={`m-1 mb-0 overflow-hidden rounded-lg ${mine ? 'bg-on-burbuja-propia/15' : 'bg-primary/[0.06]'}`} style={{ width: CARD_WIDTH }}>
       <View className={compact ? 'flex-row items-center' : ''}>
         {picture ? <CardPicture uri={picture} compact={compact} video={Boolean(preview.video)} onSquare={() => setSquare(true)} onBroken={() => setBroken(true)} /> : null}
         <CardText preview={preview} mine={mine} compact={compact} />
@@ -117,12 +117,12 @@ function CardVideoPlayer(props: { video: VideoEmbed; link: string; jwt: string; 
 /** The place of a wide card while its preview travels: same width, image and text height. */
 function ReservedCard({ mine }: { mine: boolean }) {
   return (
-    <View testID="vista-previa-reservada" className={`m-1 mb-0 overflow-hidden rounded-lg ${mine ? 'bg-black/15' : 'bg-primary/[0.06]'}`} style={{ width: CARD_WIDTH }}>
-      <View className={mine ? 'bg-black/10' : 'bg-primary/10'} style={{ width: '100%', aspectRatio: IMAGE_ASPECT, maxHeight: IMAGE_MAX_HEIGHT }} />
+    <View testID="vista-previa-reservada" className={`m-1 mb-0 overflow-hidden rounded-lg ${mine ? 'bg-on-burbuja-propia/15' : 'bg-primary/[0.06]'}`} style={{ width: CARD_WIDTH }}>
+      <View className={mine ? 'bg-on-burbuja-propia/15' : 'bg-primary/10'} style={{ width: '100%', aspectRatio: IMAGE_ASPECT, maxHeight: IMAGE_MAX_HEIGHT }} />
       <View className="gap-1.5 px-2.5 py-2">
-        <View className={`h-3.5 w-4/5 rounded ${mine ? 'bg-black/10' : 'bg-primary/10'}`} />
-        <View className={`h-3 w-3/5 rounded ${mine ? 'bg-black/10' : 'bg-primary/10'}`} />
-        <View className={`h-2.5 w-1/3 rounded ${mine ? 'bg-black/10' : 'bg-primary/10'}`} />
+        <View className={`h-3.5 w-4/5 rounded ${mine ? 'bg-on-burbuja-propia/15' : 'bg-primary/10'}`} />
+        <View className={`h-3 w-3/5 rounded ${mine ? 'bg-on-burbuja-propia/15' : 'bg-primary/10'}`} />
+        <View className={`h-2.5 w-1/3 rounded ${mine ? 'bg-on-burbuja-propia/15' : 'bg-primary/10'}`} />
       </View>
     </View>
   );

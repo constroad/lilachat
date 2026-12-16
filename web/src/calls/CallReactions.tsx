@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Smile, X } from 'lucide-react';
-import { CALL_EMOJIS, CALL_STICKER_MS, callReactionOf, createAckWatch, reactionEvents, reactionKeyOf, reactionMissedNotice, winkById, type CallReaction, type ReactionChannel } from '@lilachat/shared';
+import { SmilePlus, X } from 'lucide-react';
+import { CALL_EMOJIS, CALL_STICKER_MS, QUICK_CALL_EMOJIS, callReactionOf, createAckWatch, reactionEvents, reactionKeyOf, reactionMissedNotice, winkById, type CallReaction, type ReactionChannel } from '@lilachat/shared';
 import { currentSocket } from '../useSocket';
 import { WinkOverlay } from '../chat/WinkOverlay';
 import { WinkPanel } from '../chat/WinkPanel';
@@ -64,7 +64,8 @@ export function useCallReactions(chatId: string | null, peerName = '', channel: 
   return { played, send, clear, notice };
 }
 
-export function CallReactionPicker(props: { peerName: string; onSend: (reaction: CallReaction) => void }) {
+/** Always in sight during a call (prototype, José 16/12): four effects at a click, and the panel with the winks and stickers. */
+export function CallReactionPicker(props: { peerName: string; overVideo?: boolean; onSend: (reaction: CallReaction) => void }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'winks' | 'stickers'>('winks');
   const send = (reaction: CallReaction) => {
@@ -73,9 +74,14 @@ export function CallReactionPicker(props: { peerName: string; onSend: (reaction:
   };
   return (
     <div className="relative">
-      <button type="button" data-testid="btn-reacciones-llamada" aria-label="Guiños y stickers" aria-expanded={open} onClick={() => setOpen((was) => !was)} className="grid h-11 w-11 place-items-center rounded-full border border-outline/20 bg-surface/85 hover:bg-background"><Smile size={20} /></button>
+      <div data-testid="reacciones-rapidas" className={`flex items-center rounded-full px-2 text-on-call ${props.overVideo ? 'bg-black/45' : 'bg-on-call/[0.12]'}`}>
+        {QUICK_CALL_EMOJIS.map((emoji) => (
+          <button key={emoji} type="button" data-testid={`efecto-rapido-${emoji}`} aria-label={`Mandar ${emoji}`} onClick={() => send({ kind: 'emoji', id: emoji })} className="grid h-11 w-10 place-items-center text-[24px] transition-transform active:scale-90">{emoji}</button>
+        ))}
+        <button type="button" data-testid="btn-reacciones-llamada" aria-label="Guiños y stickers" aria-expanded={open} onClick={() => setOpen((was) => !was)} className="flex h-11 items-center gap-1 px-2 text-[13px] font-bold"><SmilePlus size={20} />Stickers</button>
+      </div>
       {open ? (
-        <div data-testid="hoja-reacciones-llamada" className="absolute bottom-14 left-0 z-10 flex max-h-[360px] w-[min(400px,calc(100vw-48px))] flex-col overflow-hidden rounded-2xl border border-outline/15 bg-surface shadow-2xl">
+        <div data-testid="hoja-reacciones-llamada" className={`absolute bottom-14 z-20 flex max-h-[360px] w-[min(400px,calc(100vw-28px))] flex-col overflow-hidden rounded-[26px] bg-sheet text-on-surface shadow-2xl ${props.overVideo ? 'left-0' : 'left-1/2 -translate-x-1/2'}`}>
           <div className="flex items-center gap-2 border-b border-outline/10 px-3 py-2">
             {(['winks', 'stickers'] as const).map((key) => (
               <button key={key} type="button" data-testid={`reacciones-${key === 'winks' ? 'guinos' : 'stickers'}`} aria-pressed={tab === key} onClick={() => setTab(key)} className={`rounded-full px-3 py-1 text-[13px] font-semibold ${tab === key ? 'bg-primary/10 text-primary' : 'text-on-surface-variant'}`}>{key === 'winks' ? 'Guiños' : 'Stickers'}</button>

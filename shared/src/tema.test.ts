@@ -168,19 +168,10 @@ describe('colores del chat', () => {
     }
   });
 
-  it('en oscuro la burbuja propia es oscura (no lavanda)', () => {
-    expect(luminancia(paletaDe('dark')['burbuja-propia'])).toBeLessThan(90);
-  });
-
-  /**
-   * FL13 (José, 18/10: «no se siente premium»; diseño FL6 de Stitch): la
-   * propia es violeta SÓLIDO con texto blanco, y la hora y el check de leído
-   * tienen su propio color sobre ella (el gris y el azul de siempre no se leen).
-   */
-  it('en claro la burbuja propia es el violeta de marca, con texto blanco', () => {
-    const paleta = paletaDe('light');
-    expect(paleta['burbuja-propia']).toBe(paleta.primary);
-    expect(paleta['on-burbuja-propia']).toBe('#ffffff');
+  /** José 16/12: «según el prototipo la burbuja de mi mensaje es negro en light mode y blanco en dark mode» (`--fill`). */
+  it("my bubble is the prototype's ink: black in light, white in dark", () => {
+    expect([paletaDe('light')['burbuja-propia'], paletaDe('light')['on-burbuja-propia']]).toEqual(['#141416', '#ffffff']);
+    expect([paletaDe('dark')['burbuja-propia'], paletaDe('dark')['on-burbuja-propia']]).toEqual(['#f4f4f5', '#111113']);
   });
 
   it('la hora y el check de leído se leen sobre la burbuja propia', () => {

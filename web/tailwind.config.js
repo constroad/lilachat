@@ -58,6 +58,10 @@ const PALETTE = {
   'on-avatar': 'onAvatar',
   // A panel that floats over a chat (stickers).
   sheet: 'sheet',
+  // A call's own dark ground, the same in both modes (José 16/12): `callTile1` → `call-tile-1`.
+  ...Object.fromEntries(Object.keys(colors.light).filter((token) => /^(call|onCall)/.test(token)).map((token) => [token.replace(/([A-Z]|\d+)/g, '-$1').toLowerCase(), token])),
+  // The read tick over my own bubble.
+  'check-leido-propio': 'readTickOwn',
   // The prototype's `--badge` (One UI, 16/12): filled round buttons and unread counts.
   badge: 'badge',
   'on-badge': 'onBadge',

@@ -1,33 +1,34 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import { RTCView, type MediaStream } from 'react-native-webrtc';
-import { Mic, PhoneOff, User } from 'lucide-react-native';
-import { SwitchCamera } from 'lucide-react-native';
 import type { CallState } from '@lilachat/shared';
 import { mirrorsSelfView, type CameraFacing } from '@lilachat/shared';
 import type { CallReaction } from '@lilachat/shared';
 import type { CallEmoji } from '@lilachat/shared';
 import { CallReactionOverlay, CallReactionSheet } from './CallReactions';
-import { CallBar, CallMoreSheet, CallNotice, CallTopBar, EffectsButton } from './CallControls';
-import { callBarButtons, callVideos, moreOptions } from './callBarLayout';
+import { CallButtons, CallDock, CallMoreSheet, CallNotice, CallVideoTop, HangUpButton, MinimizeButton, QuickReactions, type CallControlProps } from './CallControls';
+import { CallBackdrop, CallPerson } from './CallStage';
+import { callControls, callVideos, moreOptions } from './callBarLayout';
 import { leyendaDeLlamada, type EstadoDeMedios } from './estadoDeMedios';
-import { useColores, useTema } from '../ui/tema';
 import { useMargenes } from '../ui/useMargenes';
-import { Image } from 'expo-image';
-import { inicialesDe } from '../ui/avatarMotor';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { DeslizarParaContestar } from './DeslizarParaContestar';
 
+/** Lying down there is no room for the face over the buttons: they go side by side. */
+const SHORT_WINDOW = 500;
+/** Where things sit over the video, from the bottom (prototype): the bar at 30, the effects at 118, my own view at 176. */
+const DOCK_BOTTOM = 30;
+const REACTIONS_BOTTOM = 118;
+const SELF_BOTTOM = 176;
+
 /**
- * La pantalla de llamada (diseños «Llamada de Voz» y «Video Llamada»).
- *
- * Composición de las capturas: en voz, fondo de acento a pantalla completa,
- * nombre y reloj arriba, avatar grande en el centro con anillos, y al pie una
- * píldora con los controles y su etiqueta debajo —el de colgar en rojo y más
- * grande—. En video, el remoto a sangre y el propio en un recuadro chico
- * arriba a la derecha.
+ * The call (prototype `callScreen` of out_o9/v5, José 16/12). By voice: the
+ * face and the name on the dark gradient, round buttons with their names, the
+ * effects always in sight and hanging up apart. By video: the other fills the
+ * screen, with a floating bar, the effects over it and my own view at the
+ * bottom right. The same in light and dark.
  *
  * **El estado lo manda la máquina de `shared/call.ts`**, no esta pantalla: acá
  * solo se dibuja. Un botón que decide por su cuenta si la llamada terminó es
@@ -105,9 +106,9 @@ export function CallScreen({
   /** The other person's photo (the chat's), for the middle of the screen. */
   peerPhoto?: string;
 }) {
-  const { oscuro } = useTema();
-  const margenes = useMargenes();
-  const inicialesDelOtro = inicialesDe(peerName);
+  const margins = useMargenes();
+  const window = useWindowDimensions();
+  const side = window.width > window.height && window.height < SHORT_WINDOW;
   // El reloj se recalcula cada segundo; el ESTADO no cambia por eso.
   const [ahora, setAhora] = useState(() => Date.now());
   useEffect(() => {
@@ -120,140 +121,105 @@ export function CallScreen({
   const shows = callVideos({ video, cameraOn, remote: Boolean(remoteStream), local: Boolean(localStream) });
   const [reacting, setReacting] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const sendEmoji = (emoji: CallEmoji) => onSendReaction({ kind: 'emoji', id: emoji });
+  const active = state.fase === 'activa';
+  const ringing = state.fase === 'sonando';
+  const controls: CallControlProps = {
+    controls: callControls({ video: puedeAlternarVideo, cameraOn, active, sharing: screen.sharing }),
+    cameraOn,
+    muted,
+    speaker,
+    sharing: screen.sharing,
+    frontCamera: facing === 'user',
+    onMore: () => setMoreOpen(true),
+    onToggleCamera: onToggleVideo,
+    onFlip: onSwitchCamera,
+    onScreen: screen.toggle,
+    onToggleSpeaker,
+    onToggleMute,
+  };
+  const reactions = active ? <QuickReactions overVideo={video} onEmoji={(emoji: CallEmoji) => onSendReaction({ kind: 'emoji', id: emoji })} onMore={() => setReacting(true)} /> : null;
+  const said = <CallNotice text={screen.sharing ? 'Estás compartiendo tu pantalla' : notice} />;
 
   return (
-    <Modal visible={visible} animationType="slide" statusBarTranslucent>
+    <Modal visible={visible} animationType="fade" statusBarTranslucent>
       {/* Un Modal de Android necesita su propia raíz de gestos para deslizar. */}
       <GestureHandlerRootView style={{ flex: 1 }}>
-      {/* Los íconos del sistema contra el fondo de la llamada (FL13): en claro el
-          fondo es violeta y van claros; en oscuro es lavanda y van oscuros. */}
-      <StatusBar style={oscuro ? 'dark' : 'light'} />
-      <View className="flex-1 bg-primary" testID="pantalla-llamada">
-        {/* Video: el remoto llena la pantalla y el propio va en un recuadro
-            arriba a la derecha, como en el diseño «Video Llamada». El audio no
-            los tiene y cae al avatar de abajo. */}
-        {shows.remote && remoteStream ? (
-          <RTCView
-            streamURL={remoteStream.toURL()}
-            objectFit="cover"
+        <StatusBar style="light" />
+        <View className={`flex-1 ${shows.remote ? 'bg-call-stage' : 'bg-call-bottom'}`} testID="pantalla-llamada">
+          {shows.remote && remoteStream ? (
             // Each RTCView is a SurfaceView on Android: without a z-order the one created last wins, and the
             // other's video (it arrives after mine) covered my own box (pending 105, José 28/10).
-            zOrder={0}
-            style={StyleSheet.absoluteFill}
-          />
-        ) : null}
-        {shows.local && localStream ? (
-          <RTCView streamURL={localStream.toURL()} objectFit="cover" mirror={mirrorsSelfView(facing)} zOrder={1} style={estilos.propio} />
-        ) : null}
-        {/* Like WhatsApp (design c-02): switching the camera and the effects sit under my own view. */}
-        {shows.local && localStream?.getVideoTracks().length ? (
-          <View style={estilos.selfActions} className="flex-row gap-3">
-            {screen.sharing ? null : (
-              <Pressable testID="btn-girar-camara" accessibilityLabel={facing === 'user' ? 'Usar la cámara trasera' : 'Usar la cámara frontal'} onPress={onSwitchCamera} className="h-11 w-11 items-center justify-center rounded-full bg-black/45">
-                <SwitchCamera size={20} color="white" />
-              </Pressable>
-            )}
-            {state.fase === 'activa' ? <EffectsButton onPress={() => setReacting(true)} /> : null}
-          </View>
-        ) : null}
+            <RTCView streamURL={remoteStream.toURL()} objectFit="cover" zOrder={0} style={StyleSheet.absoluteFill} />
+          ) : (
+            <CallBackdrop />
+          )}
 
-        {state.fase === 'sonando' ? (
-          <View className="items-center px-8" style={{ paddingTop: margenes.cabecera + 28 }}>
-            <Text className="text-2xl font-bold text-on-primary" numberOfLines={1} testID="nombre-llamada">{peerName}</Text>
-            <Text className="mt-1 text-[15px] text-on-primary/70" testID="estado-llamada">{leyenda}</Text>
-          </View>
-        ) : (
-          <CallTopBar peerName={peerName} caption={leyenda} onMinimize={onMinimize} />
-        )}
-
-        <View className="flex-1 items-center justify-center">
-          {/* With the other's video the face would cover it. */}
-          {shows.remote ? null : <PeerFace photo={peerPhoto} initials={inicialesDelOtro ?? ''} />}
-        </View>
-
-        <View className="px-4" style={{ paddingBottom: margenes.pie + 24 }}>
-          {/* Entrante: contestar y rechazar, separados y grandes. Un solo botón
-              obligaría a mirar antes de actuar, y un teléfono sonando se
-              contesta sin mirar. */}
-          {state.fase === 'sonando' ? (
-            <View className="flex-row items-end justify-evenly">
-              <CallButton testID="btn-rechazar" label="Rechazar" onPress={onHangUp} destructivo Icon={PhoneOff} />
-              {/* Contestar se DESLIZA (FL8.1): un toque sin querer no contesta. */}
-              <DeslizarParaContestar onContestar={onAccept} />
-            </View>
+          {video && !ringing ? (
+            <>
+              {shows.remote ? null : (
+                <View className={`flex-1 justify-center ${side ? 'pb-24' : 'pb-48'}`}>
+                  <CallPerson name={peerName} caption={leyenda} photo={peerPhoto} />
+                </View>
+              )}
+              {shows.remote ? (
+                <CallVideoTop name={peerName} caption={leyenda} onMinimize={onMinimize} />
+              ) : (
+                <View className="absolute left-3.5" style={{ top: margins.cabecera + 8 }}><MinimizeButton onPress={onMinimize} /></View>
+              )}
+              {shows.local && localStream ? (
+                <View style={[styles.self, side ? styles.selfSide : { bottom: margins.pie + SELF_BOTTOM }]}>
+                  <RTCView streamURL={localStream.toURL()} objectFit="cover" mirror={mirrorsSelfView(facing)} zOrder={1} style={StyleSheet.absoluteFill} />
+                </View>
+              ) : null}
+              <View pointerEvents="box-none" className="absolute left-3.5 right-3.5 items-start" style={{ bottom: margins.pie + REACTIONS_BOTTOM - DOCK_BOTTOM / 2 }}>
+                <View className="self-stretch">{said}</View>
+                {reactions}
+              </View>
+              <View className="absolute left-3.5 right-3.5" style={{ bottom: margins.pie + DOCK_BOTTOM / 2 }}>
+                <View className="w-full max-w-[460px] self-center"><CallDock {...controls} onHangUp={onHangUp} /></View>
+              </View>
+            </>
           ) : (
             <>
-              <CallNotice text={screen.sharing ? 'Estás compartiendo tu pantalla' : notice} />
-              <CallBar buttons={callBarButtons(puedeAlternarVideo)} video={video && cameraOn} muted={muted} speaker={speaker} onMore={() => setMoreOpen(true)} onToggleVideo={onToggleVideo} onToggleSpeaker={onToggleSpeaker} onToggleMute={onToggleMute} onHangUp={onHangUp} />
+              {ringing ? null : <View className="absolute left-3.5 z-10" style={{ top: margins.cabecera + 8 }}><MinimizeButton onPress={onMinimize} /></View>}
+              <View className={side ? 'flex-1 flex-row items-center' : 'flex-1'} style={{ paddingTop: margins.cabecera, paddingBottom: margins.pie }}>
+                <View className={side ? 'flex-1' : 'flex-1 pt-[12%]'}>
+                  <CallPerson name={peerName} caption={active && medios === 'conectada' ? `${leyenda} · Cifrada` : leyenda} photo={peerPhoto} />
+                </View>
+                {ringing ? (
+                  // Incoming: decline and answer, far apart and big, so a ringing phone is answered without
+                  // looking. Answering is a SWIPE (FL8.1): a stray touch does not answer.
+                  <View className={`flex-row items-end justify-evenly ${side ? 'flex-1' : 'pb-12'}`}>
+                    <View className="items-center gap-2">
+                      <HangUpButton testID="btn-rechazar" label="Rechazar" size={72} onPress={onHangUp} />
+                      <Text className="text-[13px] text-on-call/80">Rechazar</Text>
+                    </View>
+                    <DeslizarParaContestar onContestar={onAccept} />
+                  </View>
+                ) : (
+                  <View className={`items-center ${side ? 'flex-1 gap-3' : 'gap-[22px] pb-9'}`}>
+                    {said}
+                    <CallButtons {...controls} />
+                    {reactions}
+                    <HangUpButton size={side ? 60 : 72} onPress={onHangUp} />
+                  </View>
+                )}
+              </View>
             </>
           )}
+          <CallReactionOverlay played={reaction} onDone={onReactionDone} />
         </View>
-        <CallReactionOverlay played={reaction} onDone={onReactionDone} />
-      </View>
-      {reacting ? <CallReactionSheet peerName={peerName} onSend={onSendReaction} onClose={() => setReacting(false)} /> : null}
-      {moreOpen ? (
-        <CallMoreSheet options={moreOptions(Boolean(onSendMessage), video && state.fase === 'activa')} video={video} noiseSuppression={noiseSuppression} onNoiseSuppression={onNoiseSuppression} sharingScreen={screen.sharing} onScreen={screen.toggle} onClose={() => setMoreOpen(false)} onMessage={() => onSendMessage?.()} onReactions={() => setReacting(true)} onEmoji={sendEmoji} />
-      ) : null}
+        {reacting ? <CallReactionSheet peerName={peerName} onSend={onSendReaction} onClose={() => setReacting(false)} /> : null}
+        {moreOpen ? (
+          <CallMoreSheet options={moreOptions(Boolean(onSendMessage), video)} video={video} speaker={speaker} onToggleSpeaker={onToggleSpeaker} noiseSuppression={noiseSuppression} onNoiseSuppression={onNoiseSuppression} onClose={() => setMoreOpen(false)} onMessage={() => onSendMessage?.()} onReactions={() => setReacting(true)} onEmoji={(emoji) => onSendReaction({ kind: 'emoji', id: emoji })} />
+        ) : null}
       </GestureHandlerRootView>
     </Modal>
   );
 }
 
-const estilos = StyleSheet.create({
-  // Recuadro del video propio: arriba a la derecha, sobre el remoto.
-  // The other's photo in the middle, like WhatsApp's.
-  foto: { width: 200, height: 200, borderRadius: 100 },
-  propio: {
-    position: 'absolute',
-    top: 48,
-    right: 16,
-    width: 108,
-    height: 160,
-    borderRadius: 12,
-    backgroundColor: '#000',
-    zIndex: 1,
-  },
-  // Under my own view, its two buttons side by side.
-  selfActions: { position: 'absolute', top: 216, right: 16, zIndex: 1 },
+const styles = StyleSheet.create({
+  // My own view (prototype): 100×140 with a white edge, over the other's video and clear of the bar.
+  self: { position: 'absolute', right: 14, width: 100, height: 140, borderRadius: 18, borderWidth: 2, borderColor: 'white', overflow: 'hidden', zIndex: 1 },
+  selfSide: { top: 24, bottom: undefined },
 });
-
-/**
- * A round button with its label under it, like WhatsApp's call (José, 22/10):
- * the one that is on goes white with the icon in the call's color; hanging up
- * is red.
- */
-function CallButton(props: { Icon: typeof Mic; label: string; onPress: () => void; destructivo?: boolean; activo?: boolean; testID: string }) {
-  const colores = useColores();
-  const { Icon } = props;
-  const fill = props.destructivo ? 'bg-red-600' : props.activo ? 'bg-on-primary' : 'bg-on-primary/15';
-  return (
-    <View className="w-[84px] items-center">
-      <Pressable testID={props.testID} accessibilityLabel={props.label} accessibilityState={{ selected: Boolean(props.activo) }} onPress={props.onPress} className={`h-[68px] w-[68px] items-center justify-center rounded-full ${fill}`}>
-        <Icon size={26} color={props.activo && !props.destructivo ? colores.primary : colores['on-primary']} />
-      </Pressable>
-      <Text className="mt-2 text-[13px] text-on-primary/85">{props.label}</Text>
-    </View>
-  );
-}
-
-/** The other person's photo, big and round; without one, their initials in the rings. */
-function PeerFace(props: { photo?: string; initials: string }) {
-  const colores = useColores();
-  if (props.photo) return <Image source={{ uri: props.photo }} style={estilos.foto} contentFit="cover" testID="foto-llamada" />;
-  return (
-    <View className="h-52 w-52 items-center justify-center rounded-full bg-on-primary/10">
-      <View className="h-40 w-40 items-center justify-center rounded-full bg-on-primary/10">
-        <View className="h-32 w-32 items-center justify-center rounded-full bg-on-primary/20">
-          {props.initials ? (
-            <Text className="text-5xl font-semibold text-on-primary" allowFontScaling={false}>
-              {props.initials}
-            </Text>
-          ) : (
-            <User size={56} color={colores['on-primary']} />
-          )}
-        </View>
-      </View>
-    </View>
-  );
-}

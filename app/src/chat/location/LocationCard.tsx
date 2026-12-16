@@ -86,11 +86,11 @@ export function LocationCard(props: Props) {
         ) : null}
         {props.location.accuracy !== undefined ? <Text className={`text-[13px] ${soft}`}>{accuracyLabel(props.location.accuracy)}</Text> : null}
       </View>
-      <Pressable testID="btn-abrir-mapa" onPress={open} onLongPress={props.onSelect} delayLongPress={350} className={`mx-3 mt-2 h-10 flex-row items-center justify-center gap-1.5 rounded-xl border ${tinted ? 'border-white/30' : 'border-primary/25 bg-primary/[0.06]'}`}>
+      <Pressable testID="btn-abrir-mapa" onPress={open} onLongPress={props.onSelect} delayLongPress={350} className={`mx-3 mt-2 h-10 flex-row items-center justify-center gap-1.5 rounded-xl border ${tinted ? 'border-on-burbuja-propia/30' : 'border-primary/25 bg-primary/[0.06]'}`}>
         <Text className={`text-[14px] font-semibold ${tinted ? 'text-on-burbuja-propia' : 'text-primary'}`}>Abrir en Maps</Text>
         <ExternalLink size={15} color={tinted ? colors['on-burbuja-propia'] : colors.primary} />
       </Pressable>
-      <Pressable testID="btn-abrir-waze" onPress={openWaze} onLongPress={props.onSelect} delayLongPress={350} className={`mx-3 mt-2 h-10 flex-row items-center justify-center gap-1.5 rounded-xl border ${tinted ? 'border-white/30' : 'border-primary/25 bg-primary/[0.06]'}`}>
+      <Pressable testID="btn-abrir-waze" onPress={openWaze} onLongPress={props.onSelect} delayLongPress={350} className={`mx-3 mt-2 h-10 flex-row items-center justify-center gap-1.5 rounded-xl border ${tinted ? 'border-on-burbuja-propia/30' : 'border-primary/25 bg-primary/[0.06]'}`}>
         <Text className={`text-[14px] font-semibold ${tinted ? 'text-on-burbuja-propia' : 'text-primary'}`}>Abrir en Waze</Text>
         <ExternalLink size={15} color={tinted ? colors['on-burbuja-propia'] : colors.primary} />
       </Pressable>

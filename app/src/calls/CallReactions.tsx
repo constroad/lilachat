@@ -32,9 +32,9 @@ export function CallReactionSheet(props: { peerName: string; onSend: (reaction: 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={props.onClose}>
       <Pressable className="flex-1 bg-black/30" onPress={props.onClose} accessibilityLabel="Cerrar" />
-      <View testID="hoja-reacciones-llamada" className="max-h-[70%] rounded-t-3xl bg-surface pt-3" style={{ paddingBottom: margins.pie + 8 }}>
+      <View testID="hoja-reacciones-llamada" className="max-h-[70%] rounded-t-[30px] bg-sheet pt-3" style={{ paddingBottom: margins.pie + 8 }}>
         <View className="flex-row items-center px-4 pb-2">
-          <Text className="flex-1 text-[16px] font-bold text-on-surface">{`Para ${props.peerName}`}</Text>
+          <Text className="flex-1 text-[18px] font-extrabold text-on-surface">{`Para ${props.peerName}`}</Text>
           <Pressable onPress={props.onClose} accessibilityLabel="Cerrar" className="h-11 w-11 items-center justify-center"><X size={20} color={colors['on-surface-variant']} /></Pressable>
         </View>
         <View className="px-4 pb-2"><Segmentado opciones={TABS} valor={tab} onCambiar={setTab} /></View>

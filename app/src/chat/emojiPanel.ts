@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { Easing, makeMutable, withTiming } from 'react-native-reanimated';
+import { Easing, makeMutable, ReduceMotion, withTiming } from 'react-native-reanimated';
 import { createPanelBody } from './emojiPanel/panelBody';
 
 /**
@@ -90,7 +90,8 @@ export function openEmojiPanel(keyboardUp: boolean) {
   if (keyboardUp) panelShown.value = panelHeight();
   else {
     panelShown.value = withTiming(panelHeight(), { duration: MOVE_MS, easing: EASING });
-    contentLift.value = withTiming(target, { duration: MOVE_MS, easing: EASING }, () => {
+    // Never reduced: skipped, it would reach the target and be reset in the same frame, and the list would not move.
+    contentLift.value = withTiming(target, { duration: MOVE_MS, easing: EASING, reduceMotion: ReduceMotion.Never }, () => {
       'worklet';
       // Back to 0 without scrolling: the next opening starts from where the list is then.
       contentLift.value = 0;

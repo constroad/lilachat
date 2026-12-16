@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff } from 'lucide-react';
-import { SwitchCamera } from 'lucide-react';
+import { Mic, MicOff, MonitorUp, MonitorX, Phone, SwitchCamera, Video, VideoOff } from 'lucide-react';
 import { callCaption } from '@lilachat/shared';
 import { mirrorsSelfView } from '@lilachat/shared';
+import { CALL_WINDOW_CLASS, CallDock, HangUpButton, RoundButton } from './callParts';
 import { CallMoreMenu } from './CallMoreMenu';
 import { CallReactionOverlay, CallReactionPicker, useCallReactions } from './CallReactions';
 import { Avatar } from '../ui/Avatar';
@@ -33,23 +33,13 @@ function useStreamRef(stream: MediaStream | null) {
   }, [stream]);
 }
 
-/** A round button with its label under it, like WhatsApp's call (José, 22/10); the one that is on goes filled. */
-function RoundButton(props: { testId: string; label: string; tone: 'answer' | 'end' | 'plain'; pressed?: boolean; onClick: () => void; children: ReactNode }) {
-  const tones = { answer: 'bg-en-linea text-background', end: 'bg-error text-background', plain: props.pressed ? 'bg-on-surface text-background' : 'bg-surface-variant text-on-surface' };
-  return (
-    <span className="flex w-[68px] flex-col items-center gap-1.5">
-      <button type="button" data-testid={props.testId} aria-label={props.label} title={props.label} aria-pressed={props.pressed} onClick={props.onClick} className={`grid h-14 w-14 place-items-center rounded-full transition-transform active:scale-95 ${tones[props.tone]}`}>
-        {props.children}
-      </button>
-      <span className="text-[12px] text-on-surface-variant">{props.label}</span>
-    </span>
-  );
-}
-
 /**
- * The call window over the web (José, 21/10), like WhatsApp Web's: who and
- * how it goes, the video when there is one, and the controls. Esc does not
- * hang up: a call is not closed by accident.
+ * The call over the web (prototype `callScreen`, José 16/12), the same as the
+ * phone's: on its own dark ground in both modes, it fills a phone and is a
+ * window on a computer. By voice, the face, the buttons with their names, the
+ * effects always in sight and hanging up apart; by video, the other fills it,
+ * with a floating bar and my own view at the bottom right. Esc does not hang
+ * up: a call is not closed by accident.
  */
 export function CallOverlay({ call, peerPhoto }: { call: WebCall; /** The chat's photo, for the middle of the window. */ peerPhoto?: string }) {
   const { state, session, media, muted, cameraOn, localStream, remoteStream, error } = call;
@@ -59,49 +49,82 @@ export function CallOverlay({ call, peerPhoto }: { call: WebCall; /** The chat's
   const localVideo = useStreamRef(localStream);
   const reactions = useCallReactions(active && session ? session.chatId : null, session?.peerName ?? '');
   if (!state || !session) return null;
-  const showVideo = session.videoCall && (active || state.fase === 'llamando');
+  const ringing = state.fase === 'sonando';
+  const inVideo = session.videoCall && !ringing && state.fase !== 'terminada';
+  const showRemote = inVideo && active && Boolean(remoteStream?.getVideoTracks().length);
   const caption = error ?? callCaption({ state, media, video: session.videoCall, now });
+  const encrypted = active && !error && !session.videoCall && media === 'conectada';
+  const line = <p data-testid="leyenda-llamada" role="status" className={`tabular-nums ${showRemote ? 'shrink-0 text-[15px] font-bold' : 'mt-1 text-[15px]'} ${error ? 'text-call-end' : showRemote ? '' : 'text-on-call/75'}`}>{showRemote ? `\u00a0· ${caption}` : encrypted ? `${caption} · Cifrada` : caption}</p>;
+  const mic = { testId: 'btn-silenciar', label: muted ? 'Activar' : 'Silenciar', pressed: muted, onClick: call.toggleMute, children: muted ? <MicOff size={22} /> : <Mic size={22} /> };
+  const more = (named: boolean) => (active ? <CallMoreMenu call={call} button={(props) => <RoundButton testId="btn-mas-opciones" label="Más" named={named} {...props} />} /> : null);
+  const notices = (
+    <>
+      {call.sharingScreen ? <p data-testid="aviso-compartiendo" role="status" className="self-stretch rounded-2xl bg-black/60 px-3 py-2 text-center text-[13px]">Estás compartiendo tu pantalla</p> : null}
+      {active && reactions.notice ? <p data-testid="aviso-llamada" role="status" className="self-stretch rounded-2xl bg-black/60 px-3 py-2 text-center text-[13px]">{reactions.notice}</p> : null}
+    </>
+  );
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-on-surface/50 p-4" data-testid="pantalla-llamada">
-      <div role="dialog" aria-label={`Llamada con ${session.peerName}`} className="relative flex h-[min(620px,calc(100dvh-32px))] w-full max-w-[440px] flex-col items-center overflow-hidden rounded-2xl border border-outline/15 bg-surface shadow-2xl">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 md:p-4" data-testid="pantalla-llamada">
+      <div role="dialog" aria-label={`Llamada con ${session.peerName}`} className={`${CALL_WINDOW_CLASS} md:h-[min(680px,calc(100dvh-32px))] md:max-w-[440px] ${showRemote ? 'bg-call-stage' : 'bg-gradient-to-b from-call-top to-call-bottom'}`}>
         <audio ref={remoteMedia} autoPlay />
         <CallReactionOverlay played={reactions.played} onDone={reactions.clear} />
-        {showVideo ? (
+        {inVideo ? (
           <>
-            <video ref={remoteMedia} autoPlay playsInline muted className="absolute inset-0 h-full w-full bg-on-surface object-cover" />
-            <video ref={localVideo} autoPlay playsInline muted data-testid="video-propio" className={`absolute bottom-28 right-4 h-28 w-20 rounded-lg border border-outline/20 bg-on-surface object-cover ${mirrorsSelfView(call.facing) ? '[transform:scaleX(-1)]' : ''} ${cameraOn ? '' : 'invisible'}`} />
+            <video ref={remoteMedia} autoPlay playsInline muted className={`absolute inset-0 h-full w-full object-cover ${showRemote ? '' : 'invisible'}`} />
+            <video ref={localVideo} autoPlay playsInline muted data-testid="video-propio" className={`absolute bottom-[176px] right-3.5 z-10 h-[140px] w-[100px] rounded-[18px] border-2 border-on-call bg-call-stage object-cover ${mirrorsSelfView(call.facing) ? '[transform:scaleX(-1)]' : ''} ${cameraOn ? '' : 'invisible'}`} />
           </>
         ) : null}
-        {/* WhatsApp's order (José, 22/10): who and how it goes on top, the face in the middle, the controls in a panel at the bottom. */}
-        <div className={`relative mt-8 flex flex-col items-center gap-1 px-6 text-center ${showVideo ? 'rounded-xl bg-surface/80 px-4 py-2' : ''}`}>
-          <h2 className="max-w-full truncate text-2xl font-bold">{session.peerName}</h2>
-          <p data-testid="leyenda-llamada" role="status" className={`text-sm ${error ? 'text-error' : 'text-on-surface-variant'} tabular-nums`}>{caption}</p>
-        </div>
-        <div className="relative grid flex-1 place-items-center">{showVideo ? null : <Avatar name={session.peerName} foto={peerPhoto} size={144} />}</div>
-        {call.sharingScreen ? <p data-testid="aviso-compartiendo" role="status" className="relative mx-4 mb-2 rounded-xl bg-primary px-3 py-2 text-center text-[13px] text-background">Estás compartiendo tu pantalla</p> : null}
-        {active && reactions.notice ? <p data-testid="aviso-llamada" role="status" className="mx-4 mb-2 rounded-xl bg-background px-3 py-2 text-center text-[13px] text-on-surface-variant">{reactions.notice}</p> : null}
-        {active ? <div className="relative mx-4 mb-2 flex self-stretch"><CallReactionPicker peerName={session.peerName} onSend={reactions.send} /></div> : null}
-        <div className={`relative mx-4 mb-6 flex items-start justify-evenly gap-2 self-stretch rounded-3xl border border-outline/15 px-4 py-4 ${showVideo ? 'bg-surface/85' : 'bg-background'}`}>
-          {state.fase === 'sonando' ? (
-            <>
-              <RoundButton testId="btn-rechazar-llamada" label="Rechazar" tone="end" onClick={call.hangUp}><PhoneOff size={24} /></RoundButton>
-              <RoundButton testId="btn-contestar-llamada" label="Contestar" tone="answer" onClick={() => void call.answer()}>{session.videoCall ? <Video size={24} /> : <Phone size={24} />}</RoundButton>
-            </>
-          ) : state.fase === 'terminada' ? null : (
-            <>
-              {session.videoCall && localStream?.getVideoTracks().length ? (
-                <RoundButton testId="btn-camara" label={cameraOn ? 'Cámara' : 'Sin cámara'} tone="plain" pressed={!cameraOn} onClick={call.toggleCamera}>{cameraOn ? <Video size={22} /> : <VideoOff size={22} />}</RoundButton>
-              ) : null}
-              {session.videoCall && call.canSwitch && cameraOn && !call.sharingScreen ? (
-                <RoundButton testId="btn-girar-camara" label="Girar" tone="plain" onClick={() => void call.switchCamera()}><SwitchCamera size={22} /></RoundButton>
-              ) : null}
-              <RoundButton testId="btn-silenciar" label={muted ? 'Activar' : 'Silenciar'} tone="plain" pressed={muted} onClick={call.toggleMute}>{muted ? <MicOff size={22} /> : <Mic size={22} />}</RoundButton>
-              {active ? <CallMoreMenu call={call} button={(more) => <RoundButton testId="btn-mas-opciones" label="Más" tone="plain" {...more} />} /> : null}
-              <RoundButton testId="btn-colgar" label="Colgar" tone="end" onClick={call.hangUp}><PhoneOff size={24} /></RoundButton>
-            </>
-          )}
-        </div>
+        {showRemote ? (
+          <div className="absolute left-3.5 top-4 z-10 flex max-w-[85%] items-center rounded-full bg-black/40 px-3 py-1.5">
+            <h2 className="truncate text-[15px] font-bold">{session.peerName}</h2>
+            {line}
+          </div>
+        ) : (
+          <div className={`flex flex-col items-center px-6 text-center ${inVideo ? 'flex-1 justify-center pb-44' : 'pt-[14%]'}`}>
+            <Avatar name={session.peerName} foto={peerPhoto} size={120} />
+            <h2 className="mt-5 max-w-full truncate text-[28px] font-extrabold leading-9">{session.peerName}</h2>
+            {line}
+          </div>
+        )}
+        {inVideo ? (
+          <div className="absolute inset-x-3.5 bottom-[30px] z-10 flex flex-col items-start gap-3">
+            {notices}
+            {active ? <CallReactionPicker peerName={session.peerName} onSend={reactions.send} overVideo /> : null}
+            <CallDock onHangUp={call.hangUp}>
+              <RoundButton {...mic} />
+              {localStream?.getVideoTracks().length ? <RoundButton testId="btn-camara" label={cameraOn ? 'Cámara' : 'Sin cámara'} pressed={!cameraOn} onClick={call.toggleCamera}>{cameraOn ? <Video size={22} /> : <VideoOff size={22} />}</RoundButton> : null}
+              {call.canSwitch && cameraOn && !call.sharingScreen ? <RoundButton testId="btn-girar-camara" label="Girar" onClick={() => void call.switchCamera()}><SwitchCamera size={22} /></RoundButton> : null}
+              {active && call.canShareScreen ? <RoundButton testId="btn-compartir-pantalla" label={call.sharingScreen ? 'Dejar de compartir' : 'Compartir pantalla'} pressed={call.sharingScreen} onClick={() => void call.toggleScreenShare()}>{call.sharingScreen ? <MonitorX size={22} /> : <MonitorUp size={22} />}</RoundButton> : null}
+              {more(false)}
+            </CallDock>
+          </div>
+        ) : (
+          <div className="mt-auto flex flex-col items-center gap-[22px] px-4 pb-10">
+            {notices}
+            {ringing ? (
+              <div className="flex items-start gap-20">
+                <NamedCircle name="Rechazar"><HangUpButton testId="btn-rechazar-llamada" label="Rechazar" size="big" onClick={call.hangUp} /></NamedCircle>
+                <NamedCircle name="Contestar">
+                  <button type="button" data-testid="btn-contestar-llamada" aria-label="Contestar" title="Contestar" onClick={() => void call.answer()} className="grid h-[72px] w-[72px] place-items-center rounded-full bg-en-linea transition-transform active:scale-95">{session.videoCall ? <Video size={30} /> : <Phone size={30} />}</button>
+                </NamedCircle>
+              </div>
+            ) : state.fase === 'terminada' ? null : (
+              <>
+                <div className="relative flex items-start justify-center gap-[18px]">
+                  <RoundButton {...mic} named />
+                  {more(true)}
+                </div>
+                {active ? <CallReactionPicker peerName={session.peerName} onSend={reactions.send} /> : null}
+                <HangUpButton testId="btn-colgar" label="Colgar" size="big" onClick={call.hangUp} />
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
+}
+
+function NamedCircle(props: { name: string; children: ReactNode }) {
+  return <span className="flex flex-col items-center gap-2 text-[13px] text-on-call/80">{props.children}{props.name}</span>;
 }

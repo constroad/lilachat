@@ -37,7 +37,7 @@ export function TarjetaDeEnlace({ vista, mio }: { vista: VistaPreviaDeEnlace; mi
       rel="noopener noreferrer"
       data-testid="tarjeta-enlace"
       data-compacta={compacta ? 'true' : undefined}
-      className={`mb-1 overflow-hidden rounded-lg ${compacta ? 'flex items-center' : 'block'} ${mio ? 'bg-black/10' : 'bg-background'}`}
+      className={`mb-1 overflow-hidden rounded-lg ${compacta ? 'flex items-center' : 'block'} ${mio ? 'bg-on-burbuja-propia/15' : 'bg-background'}`}
     >
       {imagen ? (
         <span className="relative block shrink-0">

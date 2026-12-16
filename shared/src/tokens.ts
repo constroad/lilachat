@@ -59,15 +59,15 @@ export const vividPulse = {
       /** The web's list column: the prototype's ground (José 16/12, «el fondo debe respetar el prototipo»). */
       listBackground: '#f3f3f5',
       /**
-       * La propia es violeta SÓLIDO con texto blanco (FL13; diseño FL6 de
-       * Stitch). La lavanda clara con texto oscuro era el diseño viejo de FL3.
+       * My bubble is the prototype's ink (`--fill`): black with white text (José 16/12; it was violet from 18/10).
+       * Inside it nothing is written white or black by hand: in dark the bubble is white.
        */
-      bubbleOwn: '#6a45d9',
+      bubbleOwn: '#141416',
       onBubbleOwn: '#ffffff',
-      /** La hora y los íconos sobre la propia: el gris de siempre no se lee en violeta. */
-      onBubbleOwnMuted: '#ddd2fb',
-      /** El check de leído sobre la propia: celeste, como en el diseño. */
-      readTickOwn: '#7dd3fc',
+      /** The time and the icons on my bubble: the prototype's 70 % of its ink. */
+      onBubbleOwnMuted: '#b8b8bf',
+      /** The read tick on my bubble: the accent of the other mode, the one that reads on this ground. */
+      readTickOwn: '#b39dff',
       bubbleOther: '#ffffff',
       onBubbleOther: '#111113',
       /** El doble check de leído: el azul de marca, como en WhatsApp. */
@@ -91,6 +91,20 @@ export const vividPulse = {
       avatar5: '#4a6fa5',
       avatar6: '#9c4f7a',
       onAvatar: '#ffffff',
+      /**
+       * A call is always on its own dark ground, whatever the mode (prototype `callScreen`, José 16/12): the
+       * gradient of a voice call, the stage behind the video, its floating bar, hanging up and the people's tiles.
+       */
+      callTop: '#2b2440',
+      callBottom: '#0e0d12',
+      callStage: '#111111',
+      callBar: '#1e1e21',
+      callEnd: '#e5484d',
+      callTile1: '#3a3f4a',
+      callTile2: '#4a3f3a',
+      callTile3: '#3a4a42',
+      callTile4: '#40394a',
+      onCall: '#ffffff',
       /**
        * The prototype's `--badge`: the filled round buttons (new chat, mic, send) and the unread
        * counts. In light it is the accent; in dark a deeper violet than the accent text, with white on it.
@@ -163,14 +177,11 @@ export const vividPulse = {
       onLogoTile: '#111113',
       /** The ground, not the cards' grey: on `#161618` the list's cards vanished. */
       listBackground: '#000000',
-      /**
-       * José 25/11 (WhatsApp green, Telegram violet): the deep violet read as a black block. A full
-       * violet, like Telegram's, still holds white text (6:1) and its muted line (4.6:1).
-       */
-      bubbleOwn: '#5b3fc4',
-      onBubbleOwn: '#f6f3ff',
-      onBubbleOwnMuted: '#d6ccff',
-      readTickOwn: '#7dd3fc',
+      /** White in dark, with near-black text (José 16/12, prototype `--fill`). */
+      bubbleOwn: '#f4f4f5',
+      onBubbleOwn: '#111113',
+      onBubbleOwnMuted: '#58585f',
+      readTickOwn: '#6a45d9',
       /** The prototype's card on the chat's near-black: the bubble reads as a bubble, not a hole. */
       bubbleOther: '#161618',
       onBubbleOther: '#f4f4f5',
@@ -191,6 +202,17 @@ export const vividPulse = {
       avatar5: '#4a6fa5',
       avatar6: '#9c4f7a',
       onAvatar: '#ffffff',
+      /** The same in both modes. */
+      callTop: '#2b2440',
+      callBottom: '#0e0d12',
+      callStage: '#111111',
+      callBar: '#1e1e21',
+      callEnd: '#e5484d',
+      callTile1: '#3a3f4a',
+      callTile2: '#4a3f3a',
+      callTile3: '#3a4a42',
+      callTile4: '#40394a',
+      onCall: '#ffffff',
       sheet: '#1c1c1f',
       badge: '#8b6cf0',
       onBadge: '#ffffff',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupCallCaption, ringText, tilesOf } from './groupCallView';
+import { callStageOf, groupCallCaption, ringText, tilesOf } from './groupCallView';
 
 /** Pending 56 (José, 29/10): group calls. */
 describe('ringText', () => {
@@ -21,6 +21,22 @@ describe('tilesOf', () => {
       { key: 'a', name: 'N-a', stream: null, mine: false },
       { key: 'b', name: 'N-b', stream: 'stream-b', mine: false },
     ]);
+  });
+});
+
+describe('callStageOf (prototype, José 16/12)', () => {
+  const tiles = tilesOf({ me: 'c', myStream: null, participants: ['a', 'c'], streams: new Map<string, null>(), nameOf: (userId) => userId });
+
+  it('the others fill the screen and I go small over them', () => {
+    const { grid, self } = callStageOf(tiles);
+    expect(grid.map((tile) => tile.key)).toEqual(['a']);
+    expect(self?.key).toBe('c');
+  });
+
+  it('alone in the room, I am the one on screen', () => {
+    const { grid, self } = callStageOf(tiles.slice(0, 1));
+    expect(grid.map((tile) => tile.key)).toEqual(['c']);
+    expect(self).toBeNull();
   });
 });
 

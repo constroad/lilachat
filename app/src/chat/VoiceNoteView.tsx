@@ -99,7 +99,7 @@ export function VoiceNoteView(props: VoiceNoteViewProps) {
     <View testID="nota-de-voz" className="min-w-[250px] flex-row items-center gap-2 py-2 pl-2 pr-3">
       <View className="items-center justify-center" style={{ width: AVATAR_DP, height: AVATAR_DP }}>
         {showsSpeed(sonando, props.avance) ? (
-          <Pressable testID="btn-velocidad-voz" accessibilityLabel={`Velocidad ${velocidad}×`} onPress={props.onVelocidad} hitSlop={6} className={`h-8 min-w-[40px] items-center justify-center rounded-full px-2 ${mia ? 'bg-white/20' : 'bg-primary/10'}`}>
+          <Pressable testID="btn-velocidad-voz" accessibilityLabel={`Velocidad ${velocidad}×`} onPress={props.onVelocidad} hitSlop={6} className={`h-8 min-w-[40px] items-center justify-center rounded-full px-2 ${mia ? 'bg-on-burbuja-propia/20' : 'bg-primary/10'}`}>
             <Text className={`text-[13px] font-bold ${mia ? 'text-on-burbuja-propia' : 'text-primary'}`}>{`${String(velocidad).replace('.', ',')}×`}</Text>
           </Pressable>
         ) : props.author ? (
@@ -111,7 +111,7 @@ export function VoiceNoteView(props: VoiceNoteViewProps) {
           </View>
         ) : (
           // The Slack-format row already shows who it is beside it: here only the microphone.
-          <View className={`h-10 w-10 items-center justify-center rounded-full ${mia ? 'bg-white/20' : 'bg-primary/10'}`}>
+          <View className={`h-10 w-10 items-center justify-center rounded-full ${mia ? 'bg-on-burbuja-propia/20' : 'bg-primary/10'}`}>
             <Mic size={20} color={ink} />
           </View>
         )}

@@ -279,8 +279,8 @@ fondo, «como un market».
   leídos y de la barra. La pestaña activa del panel de emojis y stickers va rellena de tinta,
   como sus chips. Los títulos de las pestañas del APK pasan a 30, 800, como «Chats». La web
   dibuja con Manrope (`typography.fontFamily`); el APK sigue con la fuente del sistema.
-  Se respetan: la burbuja propia violeta (José 18/10 y 25/11), el fundido del chat
-  (CHAT-MOTION) y los fondos sin dibujos.
+  La burbuja propia pasó a la tinta del prototipo el mismo día (negra en claro, blanca en oscuro). Se respetan el fundido del
+  chat (CHAT-MOTION) y los fondos sin dibujos.
 - **15/12** · One UI, lote 2 (web): en el teléfono, la lista vuelve de un chat con la animación `oneui-chat-back` (`rail/ListColumn.tsx`, decidida por `listEntersBack` en `chat/conversationMotion.ts` con la hora de `chat/lastChatClosed.ts`). No corre en la primera carga ni con `prefers-reduced-motion: reduce`.
 
 ## 5. Diseños de Stitch

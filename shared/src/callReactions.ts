@@ -10,7 +10,9 @@ import { winkById, type WinkId } from './winks.js';
 export type CallReaction = { kind: 'wink'; id: WinkId } | { kind: 'sticker'; id: string } | { kind: 'emoji'; id: CallEmoji };
 
 /** Quick effects over the call (pending 78), like WhatsApp's: they rise from the bottom and fade. */
-export const CALL_EMOJIS = ['❤️', '😂', '👍', '😮', '👏', '🎉'] as const;
+export const CALL_EMOJIS = ['👍', '👏', '😂', '🙏', '❤️', '😮', '🎉'] as const;
+/** The ones always in sight during a call, beside «Stickers» (prototype `callScreen`, José 16/12). */
+export const QUICK_CALL_EMOJIS = CALL_EMOJIS.slice(0, 4);
 export type CallEmoji = (typeof CALL_EMOJIS)[number];
 const isCallEmoji = (id: string): id is CallEmoji => (CALL_EMOJIS as readonly string[]).includes(id);
 

@@ -47,7 +47,7 @@ export function LocationCardWeb({ location, mio, live }: Props) {
   };
   const link = locationMapLink(location);
   const waze = locationWazeLink(location);
-  const buttonClass = `mt-2 flex h-9 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-semibold ${mio ? 'border-white/30' : 'border-primary/25 bg-primary/[0.06] text-primary'}`;
+  const buttonClass = `mt-2 flex h-9 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-semibold ${mio ? 'border-on-burbuja-propia/30' : 'border-primary/25 bg-primary/[0.06] text-primary'}`;
   return (
     <div data-testid="tarjeta-ubicacion" className="mb-1 w-[260px]">
       {mapOpen ? <LiveMapDialog location={location} now={now} clock={clock} onClose={() => setMapOpen(false)} /> : null}

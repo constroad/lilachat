@@ -1,18 +1,29 @@
 /**
- * What the call's controls show (pending 106, design c-02/c-03), pure. No
- * «add person»: it has no backend yet, and a button that does nothing is worse
- * than none. «Compartir pantalla» only in a video call with the camera on
- * (APK 0.1.175). Noise cancelling is a switch in «Más opciones» (pending 3).
+ * What the call's controls show (prototype `callScreen`, José 16/12), pure. Hanging up is always
+ * its own red button, so it is not here. No «add person»: it has no backend yet, and a button
+ * that does nothing is worse than none. No «Teclado» either: Obrix dials no numbers.
  */
-export type CallBarButton = 'more' | 'camera' | 'speaker' | 'mic' | 'hangup';
-export type MoreOption = 'message' | 'screen' | 'reactions';
+export type CallControl = 'speaker' | 'mic' | 'camera' | 'flip' | 'screen' | 'more';
+export type MoreOption = 'speaker' | 'message' | 'reactions';
 
-export function callBarButtons(canToggleVideo: boolean): CallBarButton[] {
-  return canToggleVideo ? ['more', 'camera', 'speaker', 'mic', 'hangup'] : ['more', 'speaker', 'mic', 'hangup'];
+/**
+ * A voice call: round buttons with their names. A video call: the floating bar, without names;
+ * flipping needs my camera on and not sharing, and sharing needs the call answered.
+ */
+export function callControls(call: { video: boolean; cameraOn: boolean; active: boolean; sharing: boolean }): CallControl[] {
+  if (!call.video) return ['speaker', 'mic', 'more'];
+  const flips = call.cameraOn && !call.sharing;
+  return ['mic', 'camera', ...(flips ? (['flip'] as const) : []), ...(call.active ? (['screen'] as const) : []), 'more'];
 }
 
-export function moreOptions(hasChat: boolean, canShareScreen = false): MoreOption[] {
-  return [...(hasChat ? (['message'] as const) : []), ...(canShareScreen ? (['screen'] as const) : []), 'reactions'];
+/** The rest, in «Más»: the speaker moves here in a video call, where the bar is full. */
+export function moreOptions(hasChat: boolean, video: boolean): MoreOption[] {
+  return [...(video ? (['speaker'] as const) : []), ...(hasChat ? (['message'] as const) : []), 'reactions'];
+}
+
+/** The controls of a group call: no speaker or «Más», it has neither. */
+export function groupCallControls(call: { video: boolean; cameraOn: boolean }): CallControl[] {
+  return call.video ? ['mic', 'camera', ...(call.cameraOn ? (['flip'] as const) : [])] : ['mic'];
 }
 
 /**

@@ -41,7 +41,7 @@ export function CitaDeRespuesta({
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityHint={onPress ? (citado.enHilo ? 'Abrir el hilo' : 'Ir al mensaje original') : undefined}
       className={`mx-1.5 mt-1.5 rounded-md border-l-2 px-2 py-1 ${
-        enBurbujaPropia ? 'border-on-burbuja-propia bg-white/15' : 'border-primary bg-primary/[0.08]'
+        enBurbujaPropia ? 'border-on-burbuja-propia bg-on-burbuja-propia/15' : 'border-primary bg-primary/[0.08]'
       }`}
     >
       {/* A thread reply sent to the chat says so, like Slack (José, 20/10). */}

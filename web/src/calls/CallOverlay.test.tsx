@@ -73,8 +73,27 @@ describe('call window', () => {
   });
 });
 
+describe('the prototype in the call (José 16/12)', () => {
+  it('four effects are always in sight once answered, and a click sends one', () => {
+    emitted.length = 0;
+    const { rerender } = render(<CallOverlay call={callWith({ session: { chatId: 'c1', peerName: 'José', videoCall: false } })} />);
+    expect(screen.queryByTestId('reacciones-rapidas')).toBeNull();
+    rerender(<CallOverlay call={callWith({ state: active, session: { chatId: 'c1', peerName: 'José', videoCall: false } })} />);
+    fireEvent.click(screen.getByTestId('efecto-rapido-👏'));
+    expect(emitted.map((entry) => entry.event)).toContain('call.reaction');
+  });
+
+  it('a voice call names its buttons; a video call hangs up from the floating bar', () => {
+    const { rerender } = render(<CallOverlay call={callWith({ state: active, session: { chatId: 'c1', peerName: 'José', videoCall: false } })} />);
+    expect(screen.getByText('Silenciar')).toBeInTheDocument();
+    expect(screen.queryByTestId('barra-llamada')).toBeNull();
+    rerender(<CallOverlay call={callWith({ state: active, localStream: stream(true), cameraOn: true })} />);
+    expect(screen.getByTestId('barra-llamada')).toContainElement(screen.getByTestId('btn-colgar'));
+  });
+});
+
 describe('«Más» of the call (pending 3, Stitch c-03)', () => {
-  it('opens the noise filter and screen sharing; the switch and the share call the hook; sharing says so on screen', () => {
+  it('has the noise filter; sharing the screen is in the bar (José 16/12); both call the hook, and sharing says so on screen', () => {
     // Arrange
     const call = callWith({ state: active, localStream: stream(true), cameraOn: true, canShareScreen: true });
     const { rerender } = render(<CallOverlay call={call} />);
@@ -86,12 +105,11 @@ describe('«Más» of the call (pending 3, Stitch c-03)', () => {
     // Assert
     expect(call.setNoiseSuppression).toHaveBeenCalledWith(false);
     expect(call.toggleScreenShare).toHaveBeenCalled();
-    expect(screen.queryByTestId('menu-mas-opciones')).toBeNull();
     rerender(<CallOverlay call={callWith({ state: active, localStream: stream(true), cameraOn: true, canShareScreen: true, sharingScreen: true, canSwitch: true })} />);
     expect(screen.getByTestId('aviso-compartiendo').textContent).toBe('Estás compartiendo tu pantalla');
     expect(screen.queryByTestId('btn-girar-camara')).toBeNull();
     fireEvent.click(screen.getByTestId('btn-mas-opciones'));
-    expect(screen.getByTestId('btn-compartir-pantalla').textContent).toBe('Dejar de compartir');
+    expect(screen.getByTestId('btn-compartir-pantalla').getAttribute('aria-label')).toBe('Dejar de compartir');
   });
 
   it('a voice call shows the filter without sharing; ringing shows no «Más»', () => {

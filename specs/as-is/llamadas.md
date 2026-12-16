@@ -84,9 +84,19 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
   para contestar» (`DeslizarParaContestar.tsx`, módulo nativo `llamada-entrante`:
   `AvisoDeLlamada.kt`, `LlamadaEnCurso.kt`). Contestar o rechazar con el teléfono
   bloqueado usa un token corto del push, sin sesión.
-- Controles como WhatsApp (c-02): barra «⋯ · cámara · altavoz · micrófono · colgar»
-  (`callBarLayout.ts`); minimizar en una pastilla con reloj; «Más opciones» (c-03) con seis
-  efectos rápidos, «Enviar mensaje», «Guiños y stickers» y cancelación de ruido.
+- **Pantalla según el prototipo One UI** (José 16/12, `callScreen` de `out_o9/v5`), igual en los dos modos, con los tokens
+  `call-*` (`plataforma-marca.md`):
+  - **Voz:** degradado oscuro, la foto de 120 en el tono de la persona (`CallStage.tsx`), nombre de 28 y «02:14 · Cifrada»;
+    botones de 64 con su nombre («Altavoz», «Silenciar», «Más»; la web no tiene altavoz) y colgar aparte, rojo, de 72.
+  - **Video:** el otro llena la pantalla; barra flotante de 76 con micrófono, cámara, girar, compartir pantalla, más y colgar
+    (`callControls`, puro con test); mi vista de 100×140 abajo a la derecha, con borde blanco.
+  - **Emojis siempre a la vista** al contestar (`QUICK_CALL_EMOJIS`: 👍 👏 😂 🙏) junto a «Stickers». 🙏 se sumó al catálogo.
+  - **Grupal:** los demás llenan la pantalla, cada uno sobre su color (`call-tile-1…4`), yo en la vista chica (`callStageOf`).
+  - Con el teléfono de lado, la persona va a la izquierda y los controles a la derecha.
+  - «Más» (`CallMoreSheet`, hoja de tarjetas): los siete efectos, altavoz en video, cancelación de ruido, «Enviar mensaje» y
+    «Guiños y stickers». En la web solo la cancelación de ruido.
+  - Sin «Teclado» (Obrix no marca números) y sin «Video» en una llamada de voz (pediría renegociar).
+- Minimizar en una pastilla con reloj.
 - Girar cámara frontal / trasera (`cameraSwitch.ts`); la vista propia sin espejo con la trasera.
 - Apagar mi cámara no oculta la del otro (`cameraOn` aparte, 13/11).
 - Guiños y stickers dentro de la llamada (`call.reaction` con `key`). Sin ack en 4 s:
@@ -189,13 +199,13 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
 ### Superficies
 
 - **APK** (`app/src/calls/`): `ProveedorDeLlamadas.tsx` (llamadas de la sesión),
-  `useCall.ts`, `CallScreen.tsx`, `CallControls.tsx`, `CallReactions.tsx`,
+  `useCall.ts`, `CallScreen.tsx`, `CallStage.tsx`, `CallControls.tsx`, `CallReactions.tsx`,
   `PipCallView.tsx`, `llamadaNativa.ts`, `estadoDeMedios.ts`, `noiseSuppression.ts`,
   `tonoDeLlamando.ts`, `iceServers.ts`, `useCallScreenHold.ts`, `useIceRestart.ts`; grupales en
   `app/src/calls/group/` (`useGroupCall.ts`, `GroupCallScreen.tsx`, `useGroupReactions.ts`,
   `groupCallView.ts`). Módulo nativo `app/modules/llamada-entrante`.
 - **Web** (`web/src/calls/`): `CallProvider.tsx`, `useWebCall.ts`, `callPeer.ts`,
-  `CallOverlay.tsx`, `CallMoreMenu.tsx`, `CallReactions.tsx`, `CallsDialog.tsx`,
+  `CallOverlay.tsx`, `callParts.tsx`, `CallMoreMenu.tsx`, `CallReactions.tsx`, `CallsDialog.tsx`,
   `callTones.ts`, `useScreenWakeLock.ts`, `useWebIceRestart.ts`, `CallLinkFollower.tsx`, `pendingCallLink.ts`;
   grupales en `web/src/calls/group/` (`useWebGroupCall.ts`, `GroupCallOverlay.tsx`).
   `web/src/socketTurn.ts`.
@@ -261,7 +271,7 @@ depende de Portal ni de Inframaq.
 
 | Diseño | Estado | Evidencia |
 | --- | --- | --- |
-| c-02 videollamada controles | Implementado, **parcial**: «Agregar persona» quedó diferido | `callBarLayout.ts`, `CallControls.tsx` |
+| c-02 videollamada controles | Reemplazado por el prototipo One UI (16/12); «Agregar persona» quedó diferido | `callBarLayout.ts`, `CallControls.tsx` |
 | c-03 más opciones | Implementado | `CallMoreMenu.tsx`, `noiseSuppression.ts` |
 | `llamada-voz.png`, `video-llamada.png` | Diseños viejos de referencia, sin auditoría registrada | — |
 

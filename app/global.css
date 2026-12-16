@@ -26,10 +26,10 @@
     --color-error: 186 26 26;
     --color-on-primary: 255 255 255;
     --color-fondo-chat: 238 238 241;
-    --color-burbuja-propia: 106 69 217;
+    --color-burbuja-propia: 20 20 22;
     --color-on-burbuja-propia: 255 255 255;
-    --color-on-burbuja-propia-suave: 221 210 251;
-    --color-check-leido-propio: 125 211 252;
+    --color-on-burbuja-propia-suave: 184 184 191;
+    --color-check-leido-propio: 179 157 255;
     --color-burbuja-ajena: 255 255 255;
     --color-on-burbuja-ajena: 17 17 19;
     --color-check-leido: 59 130 246;
@@ -49,6 +49,16 @@
     --color-avatar-6: 156 79 122;
     --color-on-avatar: 255 255 255;
     --color-sheet: 243 243 245;
+    --color-call-top: 43 36 64;
+    --color-call-bottom: 14 13 18;
+    --color-call-stage: 17 17 17;
+    --color-call-bar: 30 30 33;
+    --color-call-end: 229 72 77;
+    --color-call-tile-1: 58 63 74;
+    --color-call-tile-2: 74 63 58;
+    --color-call-tile-3: 58 74 66;
+    --color-call-tile-4: 64 57 74;
+    --color-on-call: 255 255 255;
     --color-badge: 106 69 217;
     --color-on-badge: 255 255 255;
   }
@@ -71,10 +81,10 @@
     --color-error: 255 180 171;
     --color-on-primary: 17 17 19;
     --color-fondo-chat: 11 11 12;
-    --color-burbuja-propia: 91 63 196;
-    --color-on-burbuja-propia: 246 243 255;
-    --color-on-burbuja-propia-suave: 214 204 255;
-    --color-check-leido-propio: 125 211 252;
+    --color-burbuja-propia: 244 244 245;
+    --color-on-burbuja-propia: 17 17 19;
+    --color-on-burbuja-propia-suave: 88 88 95;
+    --color-check-leido-propio: 106 69 217;
     --color-burbuja-ajena: 22 22 24;
     --color-on-burbuja-ajena: 244 244 245;
     --color-check-leido: 96 165 250;
@@ -94,6 +104,16 @@
     --color-avatar-6: 156 79 122;
     --color-on-avatar: 255 255 255;
     --color-sheet: 28 28 31;
+    --color-call-top: 43 36 64;
+    --color-call-bottom: 14 13 18;
+    --color-call-stage: 17 17 17;
+    --color-call-bar: 30 30 33;
+    --color-call-end: 229 72 77;
+    --color-call-tile-1: 58 63 74;
+    --color-call-tile-2: 74 63 58;
+    --color-call-tile-3: 58 74 66;
+    --color-call-tile-4: 64 57 74;
+    --color-on-call: 255 255 255;
     --color-badge: 139 108 240;
     --color-on-badge: 255 255 255;
   }

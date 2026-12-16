@@ -21,10 +21,19 @@ export function tilesOf<S>(params: { me: string; myStream: S | null; participant
   ];
 }
 
-/** «2 personas · 04:12» under the group's name. */
-export function groupCallCaption(count: number, seconds: number | null): string {
-  const people = `${count} ${count === 1 ? 'persona' : 'personas'}`;
-  if (seconds === null) return `${people} · Conectando…`;
-  const minutes = Math.floor(seconds / 60);
-  return `${people} · ${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+/** The others fill the screen and I go small over them; alone in the room, I am the one on screen. */
+export function callStageOf<S>(tiles: Tile<S>[]): { grid: Tile<S>[]; self: Tile<S> | null } {
+  const others = tiles.filter((tile) => !tile.mine);
+  return others.length ? { grid: others, self: tiles.find((tile) => tile.mine) ?? null } : { grid: tiles, self: null };
 }
+
+export const peopleCount = (count: number): string => `${count} ${count === 1 ? 'persona' : 'personas'}`;
+
+/** «04:12», or that it is still connecting. */
+export function groupCallClock(seconds: number | null): string {
+  if (seconds === null) return 'Conectando…';
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** «2 personas · 04:12» in the pill of a minimized call. */
+export const groupCallCaption = (count: number, seconds: number | null): string => `${peopleCount(count)} · ${groupCallClock(seconds)}`;

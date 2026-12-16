@@ -279,7 +279,7 @@ function ThreadQuote({ root, mine, compact = false }: { root: number; mine: bool
     );
   }
   return (
-    <button type="button" data-testid={`cita-hilo-${root}`} onClick={() => onAbrirHilo?.(root)} className={`mb-1 block w-full rounded-lg border-l-4 px-2 py-1 text-left text-[13px] ${mine ? 'border-on-burbuja-propia/60 bg-black/15' : 'border-primary bg-background'}`}>
+    <button type="button" data-testid={`cita-hilo-${root}`} onClick={() => onAbrirHilo?.(root)} className={`mb-1 block w-full rounded-lg border-l-4 px-2 py-1 text-left text-[13px] ${mine ? 'border-on-burbuja-propia/60 bg-on-burbuja-propia/15' : 'border-primary bg-background'}`}>
       <span className="block text-[11px] opacity-80">Respondió en un hilo</span>
       {rootMessage ? <span className={`block font-semibold ${mine ? '' : COLOR_DE_AUTOR[colorDeAutor(rootMessage.senderId)]}`}>{nombres.get(rootMessage.senderId) ?? 'Alguien'}</span> : null}
       <span className="line-clamp-2 block opacity-90">{preview}</span>
@@ -293,7 +293,7 @@ function CitaDelMensaje({ seq, mio }: { seq: number; mio: boolean }) {
   const original = citado(seq);
   const texto = original?.deletedAt ? 'Se eliminó este mensaje' : original?.body ?? (original?.media ? 'Archivo' : 'Mensaje anterior');
   return (
-    <div data-testid={`cita-${seq}`} className={`mb-1 rounded-lg border-l-4 px-2 py-1 text-[13px] ${mio ? 'border-on-burbuja-propia/60 bg-black/15' : 'border-primary bg-background'}`}>
+    <div data-testid={`cita-${seq}`} className={`mb-1 rounded-lg border-l-4 px-2 py-1 text-[13px] ${mio ? 'border-on-burbuja-propia/60 bg-on-burbuja-propia/15' : 'border-primary bg-background'}`}>
       {original ? <p className={`font-semibold ${mio ? '' : COLOR_DE_AUTOR[colorDeAutor(original.senderId)]}`}>{nombres.get(original.senderId) ?? 'Alguien'}</p> : null}
       <p className="line-clamp-2 opacity-90">{texto}</p>
     </div>
@@ -410,21 +410,21 @@ function MessageFooter({ mensaje, mio, chat, inline = false, inBubble = false, o
     // In a bubble (One UI, prototype `.tm`): 11 px at 70 % of the bubble's ink, floating right at the end of the text.
     <span className={overMedia ? 'flex items-center gap-0.5 text-[11px] leading-4 text-white' : inBubble ? `float-right -mb-0.5 ml-2.5 mt-1.5 flex items-center gap-0.5 text-[11px] leading-4 ${mio ? 'text-on-burbuja-propia/70' : 'text-on-burbuja-ajena/70'}` : `${inline ? 'text-[12px]' : 'mt-1 block text-[11px]'} text-on-surface-variant`}>
       {/* Lo destaqué (20/10): la estrella antes de la hora, como WhatsApp. */}
-      {destacado ? <span data-testid={`destacado-${mensaje.clientKey}`} className="mr-1 text-primary">★</span> : null}
+      {destacado ? <span data-testid={`destacado-${mensaje.clientKey}`} className={`mr-1 ${mio && inBubble && !overMedia ? '' : 'text-primary'}`}>★</span> : null}
       {mensaje.editedAt && !mensaje.deletedAt ? 'Editado · ' : ''}
       {formatClock(mensaje.at)}
       {/* The app's icons, right next to the time (José, 22/10: the «✓✓» text sat apart, and read was not visible in dark mode). */}
-      {mio ? <DeliveryIcon estado={estado} /> : null}
+      {mio ? <DeliveryIcon estado={estado} onBubble={Boolean(inBubble) && !overMedia} /> : null}
     </span>
   );
 }
 
 const DELIVERY_LABEL: Record<DeliveryState, string> = { pending: 'Enviando', sent: 'Enviado', delivered: 'Entregado', read: 'Leído' };
 
-function DeliveryIcon({ estado }: { estado: DeliveryState }) {
+function DeliveryIcon({ estado, onBubble }: { estado: DeliveryState; onBubble: boolean }) {
   const Icon = estado === 'pending' ? Clock : estado === 'sent' ? Check : CheckCheck;
   return (
-    <span data-testid={`entrega-${estado}`} role="img" aria-label={DELIVERY_LABEL[estado]} title={DELIVERY_LABEL[estado]} className={`ml-0.5 inline-flex align-[-2px] ${estado === 'read' ? 'text-check-leido' : ''}`}>
+    <span data-testid={`entrega-${estado}`} role="img" aria-label={DELIVERY_LABEL[estado]} title={DELIVERY_LABEL[estado]} className={`ml-0.5 inline-flex align-[-2px] ${estado === 'read' ? (onBubble ? 'text-check-leido-propio' : 'text-check-leido') : ''}`}>
       <Icon size={14} strokeWidth={2.4} />
     </span>
   );

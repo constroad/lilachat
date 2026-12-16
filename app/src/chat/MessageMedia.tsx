@@ -56,7 +56,7 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
   // A GIF moves in the bubble and stops after a while, like the stickers; a tap on a stopped one plays it again (backlog 37).
   const gif = !isPending(item) && isAnimatedImage(item.media?.mime);
   const gifStop = useAnimatedStop(gif && !isPending(item) ? item.media?.url : undefined, gif);
-  const ink = flat ? { box: 'bg-primary/10', title: 'text-on-surface', hint: 'text-on-surface-variant', spinner: colores.primary } : { box: 'bg-white/20', title: 'text-on-burbuja-propia', hint: 'text-on-burbuja-propia-suave', spinner: colores['on-burbuja-propia'] };
+  const ink = flat ? { box: 'bg-primary/10', title: 'text-on-surface', hint: 'text-on-surface-variant', spinner: colores.primary } : { box: 'bg-on-burbuja-propia/20', title: 'text-on-burbuja-propia', hint: 'text-on-burbuja-propia-suave', spinner: colores['on-burbuja-propia'] };
   const picture = pictureOf(item);
   const steady = useSteadyUri(item.clientKey, picture?.uri, isPending(item));
   return (

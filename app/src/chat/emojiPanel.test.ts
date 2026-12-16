@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
+const timings: { target: number; reduceMotion?: string }[] = [];
 vi.mock('react-native-reanimated', () => ({
   makeMutable: (value: number | boolean) => ({ value }),
-  withTiming: (target: number) => target,
+  withTiming: (target: number, config?: { reduceMotion?: string }) => {
+    timings.push({ target, reduceMotion: config?.reduceMotion });
+    return target;
+  },
+  ReduceMotion: { Never: 'never' },
   Easing: { out: () => 0, cubic: 0 },
 }));
 
@@ -70,5 +75,16 @@ describe('fitPanelTo', () => {
     fitPanelTo(300);
     expect([panelHeight(), panelShown.value]).toEqual([180, 0]);
     fitPanelTo(914);
+  });
+});
+
+/** 16/12: with Android's animations off, the lift reached its value and went back to 0 in one frame, and the last message stayed behind the panel. */
+describe('the conversation goes up with the panel', () => {
+  it('the lift always takes its frames, also with reduced motion', () => {
+    resetEmojiPanel();
+    timings.length = 0;
+    openEmojiPanel(false);
+    expect(timings.filter((timing) => timing.reduceMotion === 'never')).toHaveLength(1);
+    resetEmojiPanel();
   });
 });

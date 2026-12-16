@@ -22,8 +22,7 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
   con el ancho de la hoja (`MeasuredWidth`), no con el de la pantalla, en dp enteros.
 - Con el teléfono de lado el panel baja para que la barra de escribir siga a la vista (`fitPanelTo`, tope = alto de la ventana
   menos 190, mínimo 180). Antes medía 340 y la tapaba. Al girar el teléfono el panel se cierra: el chat cambia de lugar.
-- Pendiente: con las animaciones de Android apagadas, la conversación no sube cuando el panel se abre sin teclado (el último mensaje
-  queda detrás). `contentLift` llega a su valor y vuelve a 0 en el mismo cuadro.
+- Con las animaciones de Android apagadas la conversación también sube con el panel (`ReduceMotion.Never` en `contentLift`, 16/12).
 - **La grilla existe solo con el panel en pantalla** (16/12). Al entrar al chat se arma oculto el marco (pestañas y editores), no la
   grilla: esta se monta un cuadro después de abrir y se suelta cuando el panel terminó de bajar (`emojiPanel/panelBody.ts`,
   `usePanelBodyMounted`). Antes quedaba montada detrás del chat, con sus stickers animándose.
@@ -189,7 +188,7 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
 - **15/12 (One UI, lote 3):** el panel de stickers (`StickerPanel.tsx`), el sticker en el chat (`StickerMessage.tsx`), el de emojis (`PanelDeEmojis.tsx`) y el de guiños (`WinkPanel.tsx`) reparten sus celdas con el ancho medido de su columna (`useAvailableWidth`), no con el de la ventana: en tablet el chat va al lado de la lista.
 - **15/12 (One UI, lote 2): panel Emoji · Stickers · GIF · Guiños, editor y hoja «Sonido del sticker» según el prototipo (`out_o9/v5`).**
   - **16/12:** la pestaña activa del panel va rellena de tinta (`bg-on-surface`, texto `background`), como los chips y el
-    `.fc.on` del prototipo; antes usaba el color de la burbuja propia, que es violeta por decisión de José.
+    `.fc.on` del prototipo; antes usaba el color de la burbuja propia, entonces violeta.
   - **Panel** (`EmojiStickerPanel.tsx` del APK y de la web): hoja `background` de radio 30 con una agarradera de 36×4. Las pestañas son píldoras de 34 y la activa va rellena. «Borrar» está a la derecha, solo en el APK.
   - **Emoji:** buscador redondo de 44, etiquetas de 12 extrabold en mayúsculas, celdas de radio 12 y categorías abajo con la actual en primary (`PanelDeEmojis.tsx`).
   - **Stickers:** chips `.fc`, grilla de 4 con celdas de radio 18 sobre `surface`. La primera celda es «Crear · Foto, video o GIF», punteada (`StickerPanel.tsx`).

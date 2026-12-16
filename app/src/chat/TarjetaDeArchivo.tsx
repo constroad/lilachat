@@ -43,7 +43,7 @@ export function FileCard(props: { seq: number; media: NonNullable<ChatMessage['m
           transition={120}
         />
       ) : null}
-      <View className={`flex-row items-center gap-2.5 bg-black/15 px-3 py-2.5 ${page ? 'rounded-b-xl' : 'rounded-xl'}`}>
+      <View className={`flex-row items-center gap-2.5 px-3 py-2.5 ${mia ? 'bg-on-burbuja-propia/15' : 'bg-on-burbuja-ajena/[0.08]'} ${page ? 'rounded-b-xl' : 'rounded-xl'}`}>
         {page ? null : <FileText size={24} color={mia ? colores['on-burbuja-propia'] : colores.primary} />}
         <View className="min-w-0 flex-1">
           <Text testID={`archivo-nombre-${props.seq}`} className={`text-[15px] leading-5 ${ink}`} numberOfLines={2}>

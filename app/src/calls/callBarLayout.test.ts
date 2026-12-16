@@ -1,27 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { callBarButtons, moreOptions } from './callBarLayout';
+import { callControls, groupCallControls, moreOptions } from './callBarLayout';
 
-/** Pending 106 (José, 28/10, design c-02/c-03): the call's controls like WhatsApp's. */
-describe('callBarButtons', () => {
-  it('a video call: more, camera, speaker, microphone and hang up, in that order', () => {
-    expect(callBarButtons(true)).toEqual(['more', 'camera', 'speaker', 'mic', 'hangup']);
+/** The prototype's call (José 16/12): hanging up is apart, so it is in none of these lists. */
+describe('callControls', () => {
+  it('a voice call: speaker, microphone and more (adding video mid-call needs renegotiating)', () => {
+    expect(callControls({ video: false, cameraOn: false, active: true, sharing: false })).toEqual(['speaker', 'mic', 'more']);
   });
 
-  it('a voice call has no camera button (adding video mid-call needs renegotiating)', () => {
-    expect(callBarButtons(false)).toEqual(['more', 'speaker', 'mic', 'hangup']);
+  it('a video call: microphone, camera, flip, share the screen and more', () => {
+    expect(callControls({ video: true, cameraOn: true, active: true, sharing: false })).toEqual(['mic', 'camera', 'flip', 'screen', 'more']);
+  });
+
+  it('nothing to flip with my camera off or sharing; nothing to share until they answer', () => {
+    expect(callControls({ video: true, cameraOn: false, active: true, sharing: false })).toEqual(['mic', 'camera', 'screen', 'more']);
+    expect(callControls({ video: true, cameraOn: true, active: true, sharing: true })).toEqual(['mic', 'camera', 'screen', 'more']);
+    expect(callControls({ video: true, cameraOn: true, active: false, sharing: false })).toEqual(['mic', 'camera', 'flip', 'more']);
+  });
+});
+
+describe('groupCallControls', () => {
+  it('voice has only the microphone; video, the camera and flipping it while it is on', () => {
+    expect(groupCallControls({ video: false, cameraOn: false })).toEqual(['mic']);
+    expect(groupCallControls({ video: true, cameraOn: true })).toEqual(['mic', 'camera', 'flip']);
+    expect(groupCallControls({ video: true, cameraOn: false })).toEqual(['mic', 'camera']);
   });
 });
 
 describe('moreOptions', () => {
-  it('«Enviar mensaje» only when the call has its chat; effects and winks always', () => {
-    expect(moreOptions(true)).toEqual(['message', 'reactions']);
-    expect(moreOptions(false)).toEqual(['reactions']);
+  it('«Enviar mensaje» only when the call has its chat; winks and stickers always', () => {
+    expect(moreOptions(true, false)).toEqual(['message', 'reactions']);
+    expect(moreOptions(false, false)).toEqual(['reactions']);
   });
 
-  it('«Compartir pantalla» only in a video call with the camera on (APK 0.1.175, mediaProjection)', () => {
-    expect(moreOptions(true, true)).toEqual(['message', 'screen', 'reactions']);
-    expect(moreOptions(false, true)).toEqual(['screen', 'reactions']);
-    expect(moreOptions(true, false)).toEqual(['message', 'reactions']);
+  it('a video call keeps its speaker here: its bar has no room for it', () => {
+    expect(moreOptions(true, true)).toEqual(['speaker', 'message', 'reactions']);
   });
 });
 

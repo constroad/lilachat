@@ -16028,7 +16028,8 @@ Fallas que encontró, arregladas en el mismo cambio:
 José eligió la opción A de tres (Stitch `screens/325c51357491444f80d3913acfe41738`; B y C
 dibujadas sobre su HTML). Tokens nuevos en `shared/src/tokens.ts`, claro y oscuro: `rail`
 (tinta violeta `#1e1338`), `onRail`, `railActive` (cuadro blanco), `onRailActive`,
-`listBackground` (lila `#f3effc`). En oscuro no cambia el aspecto. El riel de la web
+`listBackground` (lila `#f3effc`; desde el 16/12 es el fondo del prototipo One UI, `#f3f3f5` y
+`#000000`, por decisión de José). En oscuro no cambia el aspecto. El riel de la web
 (`AppRail`, `SpacesRail`) y las listas (`ChatList`, `SpaceChatList`) los usan; la fila
 abierta es una tarjeta blanca con sombra corta; la cabecera del chat pasó de
 `bg-primary/5` (se veía transparente) a superficie blanca con borde y sombra. La APK no

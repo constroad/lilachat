@@ -35,7 +35,8 @@ las capturas.
 | Burbuja propia | tinta (negro o blanco) | violeta | diferencia justificada: José 18/10 y 25/11 (`shared/src/tema.test.ts`, «colores del chat») |
 | Entrada al chat | push lateral | fundido con subida | diferencia justificada: specs/CHAT-MOTION.spec.md (José 15/12) |
 | Letra (APK) | Manrope | Roboto del sistema | falta: hay que embeberla en un APK nuevo, con sus pesos |
-| Lista de la web · claro | #f3f3f5 | #f3effc lila | diferencia justificada: José 12/11, modo claro «opción A» (as-is plataforma-ajustes-tema-disposicion §4); se le pregunta si pasa al gris |
+| Lista de la web · claro | #f3f3f5 | #f3f3f5 (antes #f3effc lila) | igual |
+| Lista de la web · oscuro | #000000 | #000000 (antes #161618, el mismo gris de sus tarjetas; la primera versión de esta auditoría lo omitió) | igual |
 | Panel de stickers | hoja flotante con velo, márgenes 10 px, radio 30 px | panel a todo el ancho en lugar del teclado | falta: cambia el manejo del teclado, va en un lote propio |
 | Ajustes · orden | perfil primero, valor a la derecha | espacio primero, subtítulo debajo | falta: cambia la navegación de Ajustes, va en un lote propio |
 | ⚡ en la barra de escribir | no está | ⚡ ámbar | falta: lo decide José |

@@ -27,7 +27,7 @@ const PALETTE = {
   error: 'error',
   'on-primary': 'onPrimary',
   'chat-bg': 'chatBackground',
-  // Light mode option A (José 12/11): the rail in violet ink, the list on a light lilac.
+  // Light mode option A (José 12/11): the rail in violet ink. The list: the prototype's ground (16/12).
   rail: 'rail',
   'on-rail': 'onRail',
   'rail-active': 'railActive',

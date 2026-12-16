@@ -26,7 +26,7 @@ type Props = {
 };
 
 /** One UI (prototype out_o9/v5, José 15/12): a section is a sentence-case label over a rounded card. */
-const CARD = 'overflow-hidden rounded-[26px] bg-surface dark:bg-surface-variant';
+const CARD = 'overflow-hidden rounded-[26px] bg-surface';
 const SECTION_LABEL = 'px-2.5 pb-2 pt-1 text-[13px] font-bold text-on-surface-variant';
 
 /**

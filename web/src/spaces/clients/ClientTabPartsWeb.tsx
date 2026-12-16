@@ -11,7 +11,7 @@ export const TAB_SCROLL = 'min-h-0 flex-1 overflow-y-auto bg-chat-bg';
 /** Prototype `tabBody`: padding 6 12 40, gap 12. */
 export const TAB_BODY = 'mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 pb-10 pt-1.5';
 /** Prototype `.card`: surface, radius 26 (in dark, the lifted surface so it reads). */
-export const TAB_CARD = 'overflow-hidden rounded-[26px] bg-surface dark:bg-surface-variant';
+export const TAB_CARD = 'overflow-hidden rounded-[26px] bg-surface';
 /** Prototype `.row`: min 66, gap 12, padding 10 16. */
 export const TAB_ROW = 'flex min-h-[66px] w-full items-center gap-3 px-4 py-2.5 text-left';
 /** Prototype `.t1` and `.t2`. */

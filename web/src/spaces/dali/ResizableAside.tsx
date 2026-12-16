@@ -81,7 +81,7 @@ export function ResizableAside(props: ResizableAsideProps) {
     const Icon = side === 'left' ? ChevronRight : ChevronLeft;
     return (
       <aside data-testid={props.testId ? `${props.testId}-plegada` : undefined} className={`flex w-9 shrink-0 flex-col items-center ${border} border-outline/15 bg-list pt-3`}>
-        <button type="button" aria-label={props.label} title={props.label} onClick={() => save({ ...state, folded: false })} className="grid h-8 w-8 place-items-center rounded-lg text-on-surface-variant hover:bg-background hover:text-on-surface">
+        <button type="button" aria-label={props.label} title={props.label} onClick={() => save({ ...state, folded: false })} className="grid h-8 w-8 place-items-center rounded-lg text-on-surface-variant hover:bg-surface hover:text-on-surface">
           <Icon size={18} />
         </button>
       </aside>
@@ -102,7 +102,7 @@ export function ResizableAside(props: ResizableAsideProps) {
   );
   return (
     <aside data-testid={props.testId} style={{ width: state.width }} className={`relative flex shrink-0 flex-col ${border} border-outline/15 ${props.className ?? ''}`}>
-      <button type="button" aria-label="Ocultar este panel" title="Ocultar este panel" onClick={() => save({ ...state, folded: true })} className={`absolute top-2 ${side === 'left' ? 'right-2' : 'left-2'} z-10 grid h-7 w-7 place-items-center rounded-lg text-on-surface-variant opacity-60 hover:bg-background hover:opacity-100`}>
+      <button type="button" aria-label="Ocultar este panel" title="Ocultar este panel" onClick={() => save({ ...state, folded: true })} className={`absolute top-2 ${side === 'left' ? 'right-2' : 'left-2'} z-10 grid h-7 w-7 place-items-center rounded-lg text-on-surface-variant opacity-60 hover:bg-surface hover:opacity-100`}>
         <FoldIcon size={16} />
       </button>
       <div className="min-h-0 flex-1 overflow-y-auto">{props.children}</div>

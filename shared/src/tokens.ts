@@ -47,7 +47,7 @@ export const vividPulse = {
       chatBackground: '#eeeef1',
       /**
        * Light mode option A (José 12/11: «muy triste, muy blanco»): the rail in violet ink with
-       * light icons and the active one in a white square; the list on a light lilac.
+       * light icons and the active one in a white square. Its lilac list ended on 16/12.
        */
       rail: '#1e1338',
       onRail: '#cbc2e8',
@@ -56,7 +56,8 @@ export const vividPulse = {
       /** The Obrix mark (15/12/2026): graphite tile, white blocks, one block in the accent. */
       logoTile: '#141416',
       onLogoTile: '#ffffff',
-      listBackground: '#f3effc',
+      /** The web's list column: the prototype's ground (José 16/12, «el fondo debe respetar el prototipo»). */
+      listBackground: '#f3f3f5',
       /**
        * La propia es violeta SÓLIDO con texto blanco (FL13; diseño FL6 de
        * Stitch). La lavanda clara con texto oscuro era el diseño viejo de FL3.
@@ -148,7 +149,7 @@ export const vividPulse = {
       error: '#ffb4ab',
       /** En oscuro la propia es violeta PROFUNDO: una lavanda clara deslumbra. */
       chatBackground: '#0b0b0c',
-      /** The rail a bit off the black ground, the list the usual surface (neutral since 16/12, One UI). */
+      /** The rail a bit off the black ground (neutral since 16/12, One UI). */
       rail: '#0b0b0c',
       onRail: '#a0a0a8',
       railActive: '#232326',
@@ -156,7 +157,8 @@ export const vividPulse = {
       /** Dark variant of the Obrix mark: light tile, near-black blocks. */
       logoTile: '#f4f4f5',
       onLogoTile: '#111113',
-      listBackground: '#161618',
+      /** The ground, not the cards' grey: on `#161618` the list's cards vanished. */
+      listBackground: '#000000',
       /**
        * José 25/11 (WhatsApp green, Telegram violet): the deep violet read as a black block. A full
        * violet, like Telegram's, still holds white text (6:1) and its muted line (4.6:1).

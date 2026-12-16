@@ -112,7 +112,7 @@ export function SpaceChatList(props: Props) {
       {props.jwt ? <InstallStrip jwt={props.jwt} /> : null}
       <BirthdayReminderStrip jwt={props.jwt} userId={props.yo} />
       <div className="px-3 pb-2">
-        <label className={`flex items-center gap-2 rounded-full ${phone ? 'h-11 bg-surface px-4 dark:bg-surface-variant' : 'bg-background px-3 py-2'}`}>
+        <label className={`flex items-center gap-2 rounded-full bg-surface ${phone ? 'h-11 px-4' : 'px-3 py-2'}`}>
           <Search size={phone ? 18 : 16} className="shrink-0 text-on-surface-variant" />
           <input data-testid="buscar-en-espacio" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Buscar en ${space.name}`} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant" />
         </label>
@@ -149,7 +149,7 @@ export function SpaceChatList(props: Props) {
                     <span className="text-[11px] text-on-surface-variant">{section.chats.length}</span>
                   </button>
                   {section.key === 'groups' || section.space ? null : (
-                    <button type="button" data-testid={`nuevo-${section.key}`} aria-label={newInSection(section.key)} title={newInSection(section.key)} onClick={section.key === 'channels' ? props.onChannels : props.onNewDirect} className="grid h-8 w-8 place-items-center rounded-full text-on-surface-variant hover:bg-background"><Plus size={16} /></button>
+                    <button type="button" data-testid={`nuevo-${section.key}`} aria-label={newInSection(section.key)} title={newInSection(section.key)} onClick={section.key === 'channels' ? props.onChannels : props.onNewDirect} className="grid h-8 w-8 place-items-center rounded-full text-on-surface-variant hover:bg-surface"><Plus size={16} /></button>
                   )}
                 </div>
                 {folded.has(section.key) ? null : (
@@ -170,7 +170,7 @@ export function SpaceChatList(props: Props) {
             ))
           : null}
         {split.archived > 0 ? (
-          <button type="button" data-testid="espacio-archivados" onClick={() => setOpenArchived((open) => !open)} className="flex h-10 w-full items-center gap-2.5 border-t border-outline/10 px-4 text-left text-sm text-on-surface-variant hover:bg-background">
+          <button type="button" data-testid="espacio-archivados" onClick={() => setOpenArchived((open) => !open)} className="flex h-10 w-full items-center gap-2.5 border-t border-outline/10 px-4 text-left text-sm text-on-surface-variant hover:bg-surface">
             <Archive size={16} />
             {openArchived ? 'Volver a los chats del espacio' : `Archivados (${split.archived})`}
           </button>
@@ -191,11 +191,11 @@ export function SpaceChatList(props: Props) {
           <header className="flex items-center gap-2 px-4 py-3">
             <SpaceTitleMenu space={space} onOpen={props.onWorkspace} onSwitch={props.onSwitch} />
             {quickActions}
-            <button type="button" data-testid="btn-invitar-espacio" aria-label="Invitar personas" title="Invitar personas" onClick={props.onInvite} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+            <button type="button" data-testid="btn-invitar-espacio" aria-label="Invitar personas" title="Invitar personas" onClick={props.onInvite} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-surface">
               <UserPlus size={18} />
             </button>
             {props.onCollapse ? (
-              <button type="button" aria-label="Plegar la lista" title="Plegar la lista" onClick={props.onCollapse} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+              <button type="button" aria-label="Plegar la lista" title="Plegar la lista" onClick={props.onCollapse} className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant hover:bg-surface">
                 <PanelLeftClose size={18} />
               </button>
             ) : null}
@@ -239,7 +239,7 @@ export function SpaceChatList(props: Props) {
 function ActivityCard(props: { activity?: { mentions: number; threads: number }; onActivity: (tab: ActivityType) => void; onReadAll?: () => void }) {
   return (
     <div className="px-3 pb-1">
-      <div data-testid="tarjeta-actividad" className="grid grid-cols-2 rounded-[26px] bg-surface p-1.5 dark:bg-surface-variant">
+      <div data-testid="tarjeta-actividad" className="grid grid-cols-2 rounded-[26px] bg-surface p-1.5">
         <ActivityHalf testId="chip-hilos" Icon={MessagesSquare} label="Hilos" count={props.activity?.threads ?? 0} onClick={() => props.onActivity('threads')} />
         <ActivityHalf testId="chip-menciones" Icon={AtSign} label="Menciones" count={props.activity?.mentions ?? 0} onClick={() => props.onActivity('mentions')} />
       </div>

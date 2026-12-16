@@ -100,7 +100,7 @@ function SummaryWeb({ summary }: { summary: WorkPlanSummary }) {
     { label: 'Vencidos', value: String(summary.overdue), hint: summary.overdue ? '¡Acción!' : 'al día', tone: summary.overdue ? 'text-error' : '' },
   ];
   return (
-    <div data-testid="resumen-de-obra" className="grid grid-cols-4 rounded-[22px] bg-surface py-3.5 dark:bg-surface-variant">
+    <div data-testid="resumen-de-obra" className="grid grid-cols-4 rounded-[22px] bg-surface py-3.5">
       {cells.map((cell) => (
         <div key={cell.label} className="px-2 text-center">
           <p className={`font-extrabold tabular-nums ${cell.label === 'Etapa actual' ? 'text-sm' : 'text-xl'} ${cell.tone}`}>{cell.value}</p>

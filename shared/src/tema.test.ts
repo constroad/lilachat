@@ -84,6 +84,18 @@ describe('paletaDe', () => {
     }
   });
 
+  /**
+   * José 16/12: «El fondo debe respetar el prototipo». The web's list column had its own ground: the
+   * lilac of «opción A» (12/11) in light, and in dark the cards' own grey, where the cards vanished.
+   */
+  it('la lista de la web usa el fondo del prototipo, distinto de sus tarjetas, en los dos modos', () => {
+    for (const esquema of ['light', 'dark'] as const) {
+      const colores = vividPulse.colors[esquema];
+      expect(colores.listBackground, esquema).toBe(colores.background);
+      expect(colores.listBackground, esquema).not.toBe(colores.surfaceContainerLowest);
+    }
+  });
+
   it('el botón lleno (badge) lleva blanco encima y se distingue del fondo en los dos modos', () => {
     const luminancia = (hex: string) => {
       const [r, g, b] = hexARgb(hex).split(' ').map(Number);

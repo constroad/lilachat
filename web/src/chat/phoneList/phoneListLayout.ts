@@ -30,7 +30,7 @@ export const unreadLine = (count: number): string => {
 
 /** A section's rows on a phone: one rounded card on the list's background (prototype `.card`). */
 // In dark the list's background IS the surface: the card lifts one step so it still reads as a card.
-export const PHONE_LIST_CARD = 'mx-3 overflow-hidden rounded-[26px] bg-surface dark:bg-surface-variant';
+export const PHONE_LIST_CARD = 'mx-3 overflow-hidden rounded-[26px] bg-surface';
 
 /** A section's label on a phone (prototype `.lbl`: 13 px, bold, muted, sentence case); the desktop keeps its caps. */
 export const PHONE_SECTION_LABEL = 'text-[13px] font-bold text-on-surface-variant';

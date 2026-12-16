@@ -250,7 +250,7 @@ function DeskHeader(props: { onHome?: () => void; onSpaces?: () => void; onNewCh
 function SearchField(props: { phone?: boolean; value: string; onChange: (next: string) => void }) {
   return (
     <div className="px-3 pb-2">
-      <div className={`flex items-center gap-2 rounded-full ${props.phone ? 'h-11 bg-surface px-4 dark:bg-surface-variant' : 'bg-background px-3 py-2'}`}>
+      <div className={`flex items-center gap-2 rounded-full bg-surface ${props.phone ? 'h-11 px-4' : 'px-3 py-2'}`}>
         <Search size={props.phone ? 18 : 16} className="shrink-0 text-on-surface-variant" />
         <input
           data-testid="buscar-chats"
@@ -270,10 +270,10 @@ function ListSkeleton() {
     <div className="px-3 pt-1" data-testid="lista-cargando">
       {[0, 1, 2].map((index) => (
         <div key={index} className="mb-1 flex items-center gap-3 px-1 py-2.5">
-          <div className="h-10 w-10 animate-pulse rounded-full bg-background" />
+          <div className="h-10 w-10 animate-pulse rounded-full bg-surface-variant" />
           <div className="min-w-0 flex-1">
-            <div className="h-3 w-1/2 animate-pulse rounded bg-background" />
-            <div className="mt-2 h-3 w-3/4 animate-pulse rounded bg-background" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-surface-variant" />
+            <div className="mt-2 h-3 w-3/4 animate-pulse rounded bg-surface-variant" />
           </div>
         </div>
       ))}

@@ -97,7 +97,7 @@ export type Segment<K extends string> = { key: K; label: string; count?: number;
 /** «Míos 7 · Sin asignar 3 · Todos 148» (dl-01) and the funnel's periods: one choice, the active one tinted (One UI `.seg`). */
 export function Segmented<K extends string>({ segments, value, onChange, testId }: { segments: Segment<K>[]; value: K; onChange: (key: K) => void; testId?: string }) {
   return (
-    <div role="tablist" data-testid={testId} className="flex gap-1 rounded-[18px] bg-surface p-1 dark:bg-surface-variant">
+    <div role="tablist" data-testid={testId} className="flex gap-1 rounded-[18px] bg-surface p-1">
       {segments.map((segment) => (
         <button
           key={segment.key}

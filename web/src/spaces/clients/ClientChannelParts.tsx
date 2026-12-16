@@ -31,7 +31,7 @@ function ServiceFilters(props: { query: string; onQuery: (query: string) => void
   return (
     <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-3">
       <div className="flex flex-1 items-center gap-2">
-        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[22px] bg-surface px-3.5 dark:bg-surface-variant">
+        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[22px] bg-surface px-3.5">
           <Search size={16} className="text-on-surface-variant" />
           <input data-testid="buscar-servicio" value={props.query} onChange={(event) => props.onQuery(event.target.value)} placeholder="Buscar servicio" aria-label="Buscar servicio" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
         </label>
@@ -60,7 +60,7 @@ function ChannelMenu(props: { client: SpaceClient; links?: ChannelLinks; seesDri
   if (!items.length) return null;
   return (
     <div ref={holder} className="relative shrink-0">
-      <button type="button" data-testid="menu-canal-cliente" aria-label="Opciones del cliente" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((shown) => !shown)} className="grid h-11 w-11 place-items-center rounded-full bg-surface text-on-surface hover:bg-on-surface/5 dark:bg-surface-variant"><MoreVertical size={18} /></button>
+      <button type="button" data-testid="menu-canal-cliente" aria-label="Opciones del cliente" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((shown) => !shown)} className="grid h-11 w-11 place-items-center rounded-full bg-surface text-on-surface hover:bg-on-surface/5"><MoreVertical size={18} /></button>
       {open ? (
         <div role="menu" data-testid="menu-canal-cliente-hoja" className="absolute right-0 top-full z-30 mt-1 w-60 rounded-xl border border-outline/15 bg-surface p-1.5 shadow-lg">
           {links && items.some((item) => item.key === 'link') ? <button type="button" role="menuitem" data-testid="enlace-cliente" onClick={() => { setOpen(false); links.open({ kind: 'client', clientId: props.client.id }); }} className={MENU_ITEM}><Link2 size={16} className="shrink-0 text-primary" /> Enlace del cliente</button> : null}

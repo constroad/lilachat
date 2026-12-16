@@ -91,8 +91,10 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   instalar, Superadmin, cerrar sesión, «Borrar mi cuenta» (`account/DeleteAccountChoice.tsx`,
   19/11) y la versión. Se cierra con clic afuera o Escape.
 - **Tema** (`web/src/ui/tema.ts`, `ThemeToggle.tsx`, `public/tema-inicial.js` para no
-  parpadear al cargar). Modo claro «opción A» desde el 12/11: riel en tinta violeta,
-  listas en lila claro y cabecera del chat sólida.
+  parpadear al cargar). Modo claro «opción A» desde el 12/11: riel en tinta violeta
+  y cabecera del chat sólida. Las listas van sobre el fondo del prototipo One UI (`#f3f3f5` y
+  `#000000`) con tarjetas `surface` en los dos modos; su lila terminó el 16/12 (José: «el fondo
+  debe respetar el prototipo»).
 - **Disposición** (`web/src/layout.ts`):
   - Desde 900 px, dos paneles. Debajo, uno solo con «entrar y volver».
   - Ancho de la lista arrastrable (280–560 px, **370 por defecto** desde el 15/12, como el

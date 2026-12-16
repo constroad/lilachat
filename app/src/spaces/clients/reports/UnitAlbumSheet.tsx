@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { AlertTriangle, ArrowRight, CheckCircle2, Circle, ImageOff, Play, ZoomIn } from 'lucide-react-native';
 import { ALBUM_BROKEN_PHOTO, ALBUM_CANCEL, ALBUM_CLOSES_UNIT, ALBUM_MESSAGE_LABEL, ALBUM_MESSAGE_MAX, ALBUM_SENDING, albumClosesUnit, albumCountLine, albumCountOf, albumMessageCounter, albumMessageShown, capAlbumMessage, albumReviewTitle, albumSelection, albumSendLabel, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumOf, type AlbumPhoto, type AlbumSend, type FinishBlock, type RepeatItem } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { Sheet } from '../../../ui/Sheet';
+import { useAvailableWidth } from '../../../ui/availableWidth';
 
 type Props = { item: RepeatItem | null; onSend: (item: RepeatItem, urls: string[], message: string) => Promise<AlbumSend>; /** Portal's text, for the notice once it went. */ onSent: (message: string) => void; onClose: () => void; onView: (item: RepeatItem, url: string) => void; /** José 20/11: the unit before it in line has not left; nothing is sent. */ block?: FinishBlock | null; onGo?: (itemId: string) => void };
 
@@ -83,7 +84,7 @@ function MessageField({ value, onChange, disabled }: { value: string; onChange: 
 
 /** The review of one unit; it mounts fresh for each unit, so every photo starts checked and every video unchecked. */
 function AlbumReview({ item, onSend, onSent, onClose, onView, block, onGo }: Omit<Props, 'item'> & { item: RepeatItem }) {
-  const { width } = useWindowDimensions();
+  const width = useAvailableWidth();
   const album = useMemo(() => unitAlbumOf(item), [item]);
   const [marks, setMarks] = useState(() => freshAlbumMarks(album));
   const [sending, setSending] = useState(false);

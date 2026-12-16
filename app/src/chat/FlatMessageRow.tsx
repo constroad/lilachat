@@ -1,6 +1,6 @@
 import { BotFilesAlbum } from './BotFilesAlbum';
 import { memo } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { CircleAlert } from 'lucide-react-native';
 import { ForwardedLabel } from './ForwardedLabel';
@@ -26,6 +26,7 @@ import { CardBody } from './TarjetaDelChat';
 import { showStickerOptions, StickerArt, useStickerPlayback } from './stickers/StickerMessage';
 import { StickerSoundOverlay, useStickerSound } from './stickers/stickerSound';
 import { showGifOptions } from './gifs/gifOptions';
+import { useAvailableWidth } from '../ui/availableWidth';
 
 /** The avatar of a flat row and the gap to its text (design `s-01`): the reactions and the thread chip line up after them. */
 export const FLAT_AVATAR = 40;
@@ -75,7 +76,7 @@ function FlatRow(props: {
   onShowPerson?: (userId: string) => void;
 }) {
   useRenderCount('fila');
-  const cardWidth = cardWidthOf(useWindowDimensions().width);
+  const cardWidth = cardWidthOf(useAvailableWidth());
   const colors = useColores();
   const font = useChatFont();
   const { item, previous } = props;

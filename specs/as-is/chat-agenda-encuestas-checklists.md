@@ -116,6 +116,7 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 
 ## 4. Historia reciente
 
+- **15/12 (One UI, lote 3):** `ChannelWorkTabs.tsx` decide si un servicio ocupa la pantalla con el ancho MEDIDO de su columna (`useAvailableWidth`, `ui/availableWidth.tsx`), no con el de la ventana: en tablet el chat va al lado de la lista y la ventana miente.
 - **20/11:** `useChannelWork`/`ChannelWorkTabs.tsx` (app) también devuelve
   `openService`/`focusServiceId`/`clearServiceFocus`, threaded a
   `ClientServices` desde `ChannelPanels` — la mitad de carpintería del `open`

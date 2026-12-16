@@ -136,7 +136,7 @@ export function OwnAvatarButton(props: { name: string; photo?: string | null; on
 export function NewChatRoundButton(props: { onPress: () => void; /** On the rail, where the height is short when turned. */ small?: boolean }) {
   const colors = useColores();
   return (
-    <Pressable testID="btn-nuevo-chat" accessibilityLabel="Nueva conversación" onPress={props.onPress} className={`items-center justify-center rounded-full bg-primary shadow-lg ${props.small ? 'h-12 w-12' : 'h-[62px] w-[62px]'}`}>
+    <Pressable testID="btn-nuevo-chat" accessibilityLabel="Nueva conversación" onPress={props.onPress} className={`items-center justify-center rounded-full bg-primary shadow-lg ${props.small ? 'h-[54px] w-[54px]' : 'h-[62px] w-[62px]'}`}>
       <PenSquare size={24} color={colors['on-primary']} />
     </Pressable>
   );

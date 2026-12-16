@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Pressable, Text, ToastAndroid, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, Text, ToastAndroid, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { ANIMATED_STICKER_PLAY_MS, formatClock, lottieUrlOf, stickerIsAnimated, type DeliveryState } from '@lilachat/shared';
@@ -12,6 +12,7 @@ import { MetaDeMensaje } from '../MetaDeMensaje';
 import { keepReceivedSticker } from './useStickers';
 import { StickerSoundOverlay, useStickerSound } from './stickerSound';
 import { ForwardedLabel } from '../ForwardedLabel';
+import { useAvailableWidth } from '../../ui/availableWidth';
 
 /** Side of a sticker in the chat (dp), like WhatsApp. */
 const SIDE = 160;
@@ -68,7 +69,7 @@ const PAIR_CHROME = 32;
  * reply goes through the selection bar, since a swipe could not tell which.
  */
 export function StickerPair(props: Omit<StickerProps, 'item' | 'quote' | 'selected' | 'starred' | 'delivery'> & { items: readonly [ChatMessage, ChatMessage]; selected: (seq: number) => boolean; starred: (seq: number) => boolean; delivery: (seq: number) => DeliveryState }) {
-  const { width } = useWindowDimensions();
+  const width = useAvailableWidth();
   const avatar = props.author ? AVATAR_DE_AUTOR + 8 : 0;
   const side = Math.min(SIDE, Math.floor((width - PAIR_CHROME - avatar) / 2));
   return (

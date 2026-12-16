@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Folder, FolderX, Pencil, RotateCw } from 'lucide-react-native';
 import { primerEnlace, type LinkCard } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
@@ -8,6 +8,7 @@ import { isPending, type Row } from '../rowKinds';
 import { LinkPreviewCard } from '../LinkPreviewCard';
 import { LinkThumb, PlatformPill, ReviewPill } from './LinkCardParts';
 import { cardLinesOf, dayMonthOf, isLinkOnlyBody } from './linkView';
+import { useAvailableWidth } from '../../ui/availableWidth';
 
 /** What a bubble of a notes chat with sorted links needs from the chat (José 18/11). `null`: any other chat. */
 export type NoteLinksBubble = {
@@ -79,7 +80,7 @@ export function LinkAwareBody({ item, jwt, mine, withPreview, meta, children }: 
 
 function StoredLinkCard({ seq, at, link, notes }: { seq: number; at: string; link: LinkCard; notes: NoteLinksBubble }) {
   const lines = cardLinesOf(link);
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useAvailableWidth();
   const cardWidth = Math.min(windowWidth - LIST_GUTTER * 2 - CARD_MARGIN * 2, MAX_CARD_WIDTH);
   return (
     <Pressable testID={`tarjeta-enlace-${seq}`} onPress={() => notes.onOpen(link.url)} style={{ width: cardWidth }} className="m-1.5 mb-0 flex-row gap-3 rounded-card bg-surface p-2.5">

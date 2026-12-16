@@ -42,7 +42,8 @@ import { tabAfterModeChange } from './bottomTabs';
 import { useMargenes } from './useMargenes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './ErrorBoundary';
-import { ANCHO_DE_LISTA, ANCHO_MAXIMO_DE_CONTENIDO } from './disposicion';
+import { ANCHO_MAXIMO_DE_CONTENIDO } from './disposicion';
+import { MeasuredWidth } from './availableWidth';
 import { useDisposicion } from './useDisposicion';
 import { SinChatElegido } from './PanelDeChat';
 import { visitadasCon } from './pestanas';
@@ -186,9 +187,10 @@ export function TabsShell({
   const panel = (cual: Tab) => ({ flex: 1, display: cual === tab ? ('flex' as const) : ('none' as const) });
   // Girado o en tablet (FL10): riel a la izquierda y el contenido centrado; en
   // tablet, la lista y el chat lado a lado.
-  const { amplia, dosPaneles } = useDisposicion();
+  const { amplia, dosPaneles, listWidth } = useDisposicion();
   const insets = useSafeAreaInsets();
-  const centrado = amplia ? { width: '100%' as const, maxWidth: ANCHO_MAXIMO_DE_CONTENIDO, alignSelf: 'center' as const } : null;
+  // Beside the chat the column is already narrow (One UI batch 3): only a wide single column centers its content.
+  const centrado = amplia && !dosPaneles ? { width: '100%' as const, maxWidth: ANCHO_MAXIMO_DE_CONTENIDO, alignSelf: 'center' as const } : null;
   useEffect(() => {
     onPestana?.(tab);
   }, [tab, onPestana]);
@@ -397,8 +399,7 @@ export function TabsShell({
     void publishPublicKey(credential.jwt);
   }, [credential.jwt]);
 
-  return (
-    <View className="flex-1 bg-background" style={{ paddingLeft: insets.left, paddingRight: insets.right }}>
+  const header = (
       <AppHeader tab={tab} chatsTitle={espacios.current?.prospects ? espacios.title : <ChatsBarTitle switcher={espacios.title} motion={headerMotion} />}>
         {tab === 'chats' ? (
           <>
@@ -411,17 +412,25 @@ export function TabsShell({
         {/* In Ajustes it would lead where you are; on the rail it sits at its foot (One UI, 15/12). */}
         {tab === 'ajustes' || amplia ? null : ownAvatar}
       </AppHeader>
+  );
+
+  return (
+    <View className="flex-1 bg-background" style={{ paddingLeft: insets.left, paddingRight: insets.right }}>
+      {amplia ? null : header}
 
       {/* Las pestañas quedan MONTADAS después de la primera visita y solo se
           ocultan (`pestanas.ts`): remontarlas mostraba el esqueleto en cada
           cambio. Al crear algo, la lista vuelve a pedir por la prop `recarga`,
           sin remontarse ni volver al esqueleto. */}
+      {/* One UI batch 3 (prototype `out_o9/v5`): wide, the rail runs top to bottom, the header and every tab live in
+          the left column, and the chat stays on the right whatever the tab. */}
       <View className={amplia ? 'flex-1 flex-row' : 'flex-1'}>
       {amplia ? <BottomNav vertical active={tab} onChange={onTab} cuentas={cuentasDeLaBarra} inSpace={inSpace} trailing={newChatButton} footer={tab === 'ajustes' ? null : ownAvatar} /> : null}
-      <View className="flex-1">
+      <View style={dosPaneles ? { width: listWidth } : { flex: 1 }} className={dosPaneles ? 'border-r border-outline/10' : undefined}>
+      <MeasuredWidth>
+        {amplia ? header : null}
         {visitadas.has('chats') ? (
-          <View style={[panel('chats'), dosPaneles ? { flexDirection: 'row' } : centrado]}>
-          <View style={dosPaneles ? { width: ANCHO_DE_LISTA } : { flex: 1 }} className={dosPaneles ? 'border-r border-outline/10' : undefined}>
+          <View style={[panel('chats'), centrado]}>
           {/* La banda va arriba de la lista y SOLO en Chats: es la pantalla de
               entrada, y repetirla en las cuatro pestañas la convierte en ruido. */}
           {/* A voice note that keeps playing outside its chat (backlog 34). */}
@@ -453,8 +462,6 @@ export function TabsShell({
           )}
           </ChatsListTopContext.Provider>
           </ErrorBoundary>
-          </View>
-          {dosPaneles ? <View className="flex-1">{tab === 'chats' && panelDeChat ? panelDeChat : <SinChatElegido />}</View> : null}
           </View>
         ) : null}
         {inSpace && visitadas.has('directory') ? <View style={[panel('directory'), centrado]}>{espacios.directoryTab}</View> : null}
@@ -506,7 +513,9 @@ export function TabsShell({
           </ErrorBoundary>
           </View>
         ) : null}
+      </MeasuredWidth>
       </View>
+      {dosPaneles ? <MeasuredWidth>{panelDeChat ?? <SinChatElegido />}</MeasuredWidth> : null}
       </View>
 
       {amplia ? null : <BottomNav active={tab} onChange={onTab} cuentas={cuentasDeLaBarra} inSpace={inSpace} trailing={newChatButton} />}

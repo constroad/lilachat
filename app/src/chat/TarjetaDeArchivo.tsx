@@ -1,10 +1,11 @@
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { FileText } from 'lucide-react-native';
 import { formatBytes, isPdfMedia, pdfCardLineOf } from '@lilachat/shared';
 import { nombreLimpio } from './archivoDescargado';
 import type { ChatMessage } from './useChat';
 import { useColores } from '../ui/tema';
+import { useAvailableWidth } from '../ui/availableWidth';
 
 /** The card's share of the screen and its cap (dp), like WhatsApp's document bubble. */
 const SHARE_OF_SCREEN = 0.72;
@@ -23,7 +24,7 @@ const INSET = 3;
  */
 export function FileCard(props: { seq: number; media: NonNullable<ChatMessage['media']>; mia: boolean; onPress: () => void; onLongPress?: () => void }) {
   const colores = useColores();
-  const screen = useWindowDimensions().width;
+  const screen = useAvailableWidth();
   const { media, mia } = props;
   const width = Math.min(Math.round(screen * SHARE_OF_SCREEN), MAX_WIDTH);
   const page = media.thumbUrl;

@@ -3,6 +3,8 @@ import { AtSign, BarChart3, ListTodo, MessageCircle, Settings, Users } from 'luc
 import { tabsFor, type Tab } from './bottomTabs';
 import { useMargenes } from './useMargenes';
 import { useColores } from './tema';
+import { Logo } from './Logo';
+import { RAIL_WIDTH } from './disposicion';
 
 /**
  * La barra inferior.
@@ -57,9 +59,12 @@ export function BottomNav({
   const margenes = useMargenes();
   const tabs = tabsFor(inSpace).map((key) => <TabButton key={key} tab={key} selected={key === active} vertical={vertical} count={cuentas?.[key]} onPress={() => onChange(key)} />);
   if (vertical) {
+    // One UI batch 3 (prototype `out_o9/v5`, tablet): top to bottom, the logo, the tabs, and at the foot the pencil and me.
+    // No spaces here: the space is picked top left of the list.
     return (
-      <View testID="riel-de-pestanas" className="w-20 border-r border-outline/10 bg-surface pt-3" style={{ paddingBottom: margenes.pie + RAIL_FOOT_GAP }}>
-        <View className="flex-1 gap-1">{tabs}</View>
+      <View testID="riel-de-pestanas" className="items-center border-r border-outline/10 bg-surface" style={{ width: RAIL_WIDTH, paddingTop: margenes.cabecera + RAIL_TOP_GAP, paddingBottom: margenes.pie + RAIL_FOOT_GAP }}>
+        <Logo tamano={RAIL_LOGO_DP} />
+        <View className="mt-5 flex-1 gap-3.5">{tabs}</View>
         {/* At the foot, kept apart from the tabs: turned, the rail is short and they would overlap. */}
         <View className="items-center gap-3">
           {trailing}
@@ -83,11 +88,14 @@ export function BottomNav({
 /** Gap under the floating bar and at the foot of the rail (dp). */
 const FLOATING_BAR_GAP = 10;
 const RAIL_FOOT_GAP = 8;
+const RAIL_TOP_GAP = 6;
+const RAIL_LOGO_DP = 40;
 
 function TabButton(props: { tab: Tab; selected: boolean; vertical: boolean; count?: number; onPress: () => void }) {
   const colores = useColores();
   const { label, Icon } = TAB_INFO[props.tab];
   const { selected, count } = props;
+  if (props.vertical) return <RailTabButton {...props} />;
   return (
     <Pressable
       testID={`tab-${props.tab}`}
@@ -95,23 +103,43 @@ function TabButton(props: { tab: Tab; selected: boolean; vertical: boolean; coun
       accessibilityState={{ selected }}
       onPress={props.onPress}
       android_ripple={{ color: colores.outline, borderless: true }}
-      className={`items-center justify-center gap-0.5 rounded-full ${props.vertical ? 'mx-2 min-h-[54px]' : 'h-[50px] w-[84px]'} ${selected ? 'bg-primary/10' : ''}`}
+      className={`h-[50px] w-[84px] items-center justify-center gap-0.5 rounded-full ${selected ? 'bg-primary/10' : ''}`}
     >
       <View>
         <Icon size={20} color={selected ? colores.primary : colores['on-surface-variant']} />
-        {count ? (
-          <View
-            testID={`contador-${props.tab}`}
-            className="absolute -right-3 -top-1.5 h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-surface bg-primary px-1"
-          >
-            <Text className="text-[10px] font-bold text-on-primary" allowFontScaling={false}>
-              {count > TOPE_DEL_CONTADOR ? `${TOPE_DEL_CONTADOR}+` : count}
-            </Text>
-          </View>
-        ) : null}
+        <TabCount tab={props.tab} count={count} />
       </View>
       <Text className={`text-[11px] font-bold ${selected ? 'text-primary' : 'text-on-surface-variant'}`}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** A rail tab as the prototype draws it: only the icon in the tinted pill (56 × 34), the word under it. */
+function RailTabButton(props: { tab: Tab; selected: boolean; count?: number; onPress: () => void }) {
+  const colors = useColores();
+  const { label, Icon } = TAB_INFO[props.tab];
+  const { selected } = props;
+  return (
+    <Pressable testID={`tab-${props.tab}`} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }} onPress={props.onPress} className="min-h-[52px] items-center justify-center gap-0.5">
+      <View className={`h-[34px] w-14 items-center justify-center rounded-full ${selected ? 'bg-primary/10' : ''}`}>
+        <View>
+          <Icon size={20} color={selected ? colors.primary : colors['on-surface-variant']} />
+          <TabCount tab={props.tab} count={props.count} />
+        </View>
+      </View>
+      <Text className={`text-[11px] font-bold ${selected ? 'text-primary' : 'text-on-surface-variant'}`}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function TabCount({ tab, count }: { tab: Tab; count?: number }) {
+  if (!count) return null;
+  return (
+    <View testID={`contador-${tab}`} className="absolute -right-3 -top-1.5 h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-surface bg-primary px-1">
+      <Text className="text-[10px] font-bold text-on-primary" allowFontScaling={false}>
+        {count > TOPE_DEL_CONTADOR ? `${TOPE_DEL_CONTADOR}+` : count}
+      </Text>
+    </View>
   );
 }
 

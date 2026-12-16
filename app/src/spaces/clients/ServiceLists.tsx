@@ -1,9 +1,10 @@
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ChevronRight, Clock, FileText, Ruler, Truck } from 'lucide-react-native';
 import { detailEmptyText, detailRows, dispatchThumbSlotsFor, dispatchThumbs, orderCardsOf, ordersTotalOf, orphanDispatchesOf, reportGroups, type DetailRow, type DetailTabKey, type OrderCard, type OrderProgress, type OrderSummary, type ServiceDetail, type ViewableFile } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { FileThumb } from './FileThumb';
 import { DETAIL_TONE } from './tones';
+import { useAvailableWidth } from '../../ui/availableWidth';
 
 type OpenFile = (file: ViewableFile, siblings?: readonly ViewableFile[]) => void;
 const KICKER = 'text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant';
@@ -57,7 +58,7 @@ const THUMB_DP = 44;
  * rest, and any of them opens the viewer with ALL its photos and videos. Same `FileThumb` as its sheet.
  */
 function DispatchThumbs({ dispatch, onOpenFile }: { dispatch: OrderCard['dispatches'][number]; onOpenFile: OpenFile }) {
-  const { width } = useWindowDimensions();
+  const width = useAvailableWidth();
   const { media } = dispatch;
   const { shown, more } = dispatchThumbs(media, dispatchThumbSlotsFor(width));
   const firstHidden = media[shown.length];

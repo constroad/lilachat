@@ -42,7 +42,22 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
 - **Disposición** (`app/src/ui/disposicion.ts`, puro): `apaisada`, `tablet` (lado corto
   ≥ 600 dp), `amplia` (las pestañas pasan a un riel) y `dosPaneles` (lista y chat lado a
   lado). `app.json` permite girar (`orientation: default`) y tablet (`supportsTablet`).
-  - Chat al lado de la lista en tablet: `ui/PanelDeChat.tsx`.
+  - **One UI, lote 3 (15/12, prototipo `out_o9/v5` › Tablet):** con `amplia` el riel va de arriba
+    abajo (84 dp: logo, pestañas con el ícono en una píldora de 56 × 34 y la palabra debajo, y al
+    pie el lápiz de 54 en la lista personal y el avatar), **sin espacios** (el espacio se elige con
+    el selector de arriba a la izquierda de la lista). La cabecera y **todas las pestañas** van en
+    la columna izquierda y el chat abierto se queda a la derecha en cualquier pestaña
+    (`chatQueSeVe` ya no mira la pestaña). `dosPaneles` también en el **teléfono girado** cuando el
+    chat cabe (≥ 340 dp); la lista mide `listWidth`: 400 en tablet, 300–400 según el ancho. Un solo
+    buscador: el de la lista.
+  - Chat al lado de la lista: `ui/PanelDeChat.tsx` (`SideChatInsets`: el chat llega arriba, con el
+    margen de la barra de estado, como el riel y la lista).
+  - **Anchos medidos** (`ui/availableWidth.tsx`): cada columna (la izquierda y la del chat) mide su
+    ancho con `onLayout` y lo que dibuja adentro lo lee con `useAvailableWidth` (tarjetas de bot,
+    archivos, álbumes, stickers, emojis, guiños, enlaces de notas, servicios, informes, medios); fuera
+    de una columna medida, el ancho de la ventana. Con el riel y el chat al lado, la ventana miente.
+  - Verificado en el emulador (15/12) con la variante `.dev` sobre Metro: teléfono parado y girado, y
+    tablet parada y apaisada (`wm size 1600x2560`, densidad 320, sobre el mismo AVD con sesión).
   - Márgenes del sistema: `ui/margenes.ts`, `ui/useMargenes.ts`.
 - **Navegación:** `ui/TabsShell.tsx`, `ui/BottomNav.tsx`, `ui/bottomTabs.ts`.
   Personal: Chats · Pendientes · Encuestas. En un espacio: Chats · Directorio · Menciones.
@@ -213,6 +228,8 @@ fondo, «como un market».
   Llamadas y sin Ajustes, botón redondo de nuevo chat, cabecera con el espacio arriba a
   la izquierda y el avatar que abre Ajustes. El escritorio conserva su riel.
 
+- **15/12** · One UI, lote 3 (APK): riel de arriba abajo sin espacios, lista y chat lado a lado en
+  tablet y en el teléfono girado, pestañas en la columna izquierda, anchos medidos con `onLayout`.
 - **15/12** · One UI, lote 3 (web): escritorio de dos paneles con riel como el prototipo (riel
   sin espacios, cabecera de la lista del teléfono, migas sobre el chat, ancho máximo 1600).
   E2E headless con la API simulada a 1920, 1440, 1024 y 390.
@@ -243,7 +260,7 @@ de Portal (PLANES §3.5).
   **Verificado en código** (`Shell.tsx:482`).
 - `Shell.tsx` tiene 659 líneas: por encima del tope de 600 del estándar.
   **Verificado en código** (`wc -l`).
-- No hay Maestro de giro ni tablet para la app. **Verificado** (`app/.maestro/`).
+- No hay Maestro de giro ni tablet para la app. **Verificado** (`app/.maestro/`). El lote 3 se recorrió a mano en el emulador con capturas.
 
 ## 7. Pruebas
 

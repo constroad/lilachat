@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Check, ChevronRight, Copy, FileText } from 'lucide-react-native';
 import { cardActionLayout, cardContextOf, formatClock, isOrderCard, reportCardTargetOf, viewableLinkOf, visitBlocksOf, visitCardActionOf, type BotCard, type CardAccent, type CardAction, type CardActionStyle, type CardTone, type ViewableFile } from '@lilachat/shared';
@@ -14,6 +14,7 @@ import { BotBlocksView } from './botBlocks/BotBlocksView';
 import { BotCardDetail } from './botBlocks/BotCardDetail';
 import { TONE_COLOR } from './botBlocks/tones';
 import { cardWidthOf } from './cardWidth';
+import { useAvailableWidth } from '../ui/availableWidth';
 
 /** A card of text only (One UI, prototype `botCard`: 286 wide): narrower than one with blocks, and never thinner than this. */
 const CARD_TEXT_WIDTH = 286;
@@ -273,7 +274,7 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
   };
   const reportTarget = reportCardTargetOf(card, props.clientRef, Boolean(actions.seesMoney));
   const buttons = card.actions?.filter((action) => (!action.command || runRow) && (!action.open || openService)) ?? [];
-  const width = cardWidthOf(useWindowDimensions().width);
+  const width = cardWidthOf(useAvailableWidth());
   const visit = Boolean(props.visitId);
   // One viewer per card: the link and the body's address open a file in it at the first tap.
   const files = useFileViewer();

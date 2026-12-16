@@ -30,7 +30,7 @@ import { IncomingShareHost } from '../chat/reenviar/IncomingShareHost';
 import type { EntryPoint } from './destinoDeAviso';
 import { ErrorBoundary } from './ErrorBoundary';
 import { useDisposicion } from './useDisposicion';
-import { ConMargenesLaterales, SinMargenArriba } from './PanelDeChat';
+import { ConMargenesLaterales, SideChatInsets } from './PanelDeChat';
 import type { Tab } from './BottomNav';
 import { ReminderAlarmHost } from '../agenda/ReminderAlarmHost';
 import { AppLockGate } from '../settings/AppLockGate';
@@ -76,7 +76,6 @@ export function NavegacionDeSesion(props: {
   // En tablet (FL10) el chat se abre en un panel al lado de la lista, no en el stack.
   const { dosPaneles } = useDisposicion();
   const [enPanel, setEnPanel] = useState<({ chat: ChatSummary } & ChatEntry) | null>(null);
-  const pestana = useRef<Tab>('chats');
   /** The tab on screen, for the update prompt: the list's band only shows on Chats. */
   const [tabOnScreen, setTabOnScreen] = useState<Tab>('chats');
   const enPanelRef = useRef(enPanel);
@@ -85,7 +84,6 @@ export function NavegacionDeSesion(props: {
     const chatId = chatQueSeVe({
       deLaPila: navegacion.isReady() ? chatAbiertoDe(navegacion.getRootState()) : null,
       enPanel: enPanelRef.current?.chat.id ?? null,
-      pestana: pestana.current,
     });
     reportOpenChat(chatId);
     onChatAbierto(chatId);
@@ -106,7 +104,6 @@ export function NavegacionDeSesion(props: {
   }, [announceOpenChat]);
   const alCambiarPestana = useCallback(
     (tab: Tab) => {
-      pestana.current = tab;
       setTabOnScreen(tab);
       announceOpenChat();
     },
@@ -226,9 +223,9 @@ export function NavegacionDeSesion(props: {
               onPestana={alCambiarPestana}
               panelDeChat={
                 dosPaneles && enPanel ? (
-                  <SinMargenArriba>
+                  <SideChatInsets>
                     <PantallaDeChat key={enPanel.chat.id} chat={enPanel.chat} entry={enPanel} credential={props.credential} onBack={cerrarPanel} />
-                  </SinMargenArriba>
+                  </SideChatInsets>
                 ) : null
               }
               onOpenChat={(chat, irASeq, openThread) => {

@@ -15,6 +15,7 @@ import { ChecklistSegments } from './ChecklistSegments';
 import { ClientAccountPanel } from '../../spaces/clients/ClientAccountPanel';
 import type { ServiceAskTarget } from '../../spaces/clients/useServiceAsk';
 import { useColores } from '../../ui/tema';
+import { useAvailableWidth } from '../../ui/availableWidth';
 
 type Tab = ChannelTab;
 const COVER = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10, elevation: 10 } as const;
@@ -79,7 +80,8 @@ export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: 
   const [openTask, setOpenTask] = useState<OpenTask | null>(null);
   // José 19/11: a phone gets the service over the whole screen and «Pendientes» inside «Checklist» (designs cc-02, cc-06).
   const screen = useWindowDimensions();
-  const compact = serviceTakesScreen(screen.width, screen.height);
+  const paneWidth = useAvailableWidth();
+  const compact = serviceTakesScreen(paneWidth, screen.height);
   useChannelTabBack(tab, setTab);
   // José 29/10: Checklist and Pendientes belong to a client's channel only; José 06/11: the Checklist, to its admins.
   if (!params.enabled || !client) return { tabs: null, panel: null, note: null, client: null, openOrderCard: undefined, openService: undefined, fullScreen: false };

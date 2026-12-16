@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, ToastAndroid, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, ToastAndroid, View } from 'react-native';
 import { Image } from 'expo-image';
 import { FileText, Link as LinkIcon, Play, Search } from 'lucide-react-native';
 import { formatChatTimestamp, formatBytes, MEDIA_LIBRARY_TABS, MEDIA_OPEN_IN_CHAT, mediaItemAsFile, MEDIA_SEARCH_DELAY_MS, mediaEmptyText, mediaMonthSections, mediaSearchTerm, nombreDeContacto, splitMediaSection, type MediaLibraryItem, type MediaLibraryType } from '@lilachat/shared';
@@ -8,6 +8,7 @@ import { useColores } from '../ui/tema';
 import { agendaPorTelefono } from '../contacts/agendaEnMemoria';
 import { mediaLibrary } from '../spaces/spacesApi';
 import { DriveFileSheet } from '../spaces/clients/DriveFileSheet';
+import { useAvailableWidth } from '../ui/availableWidth';
 
 /** «Enlace copiado» floats over the screen (José 19/11, design cc-05): the app's toast. */
 const showNotice = (text: string) => ToastAndroid.show(text, ToastAndroid.SHORT);
@@ -35,7 +36,7 @@ function useSettled(value: string, delayMs: number): string {
  */
 export function MediaScreen(props: { visible: boolean; jwt: string; spaceId: string | null; spaceName?: string; onOpen: (item: MediaLibraryItem) => void; onClose: () => void }) {
   const colors = useColores();
-  const { width } = useWindowDimensions();
+  const width = useAvailableWidth();
   const [type, setType] = useState<MediaLibraryType>('all');
   const [search, setSearch] = useState('');
   const term = mediaSearchTerm(useSettled(search, MEDIA_SEARCH_DELAY_MS));

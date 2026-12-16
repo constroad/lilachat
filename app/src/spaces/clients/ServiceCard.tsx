@@ -4,6 +4,7 @@ import { CLIENT_SERVICE_STATUS_LABELS, serviceCardFacts, serviceTakesScreen, typ
 import { useColores } from '../../ui/tema';
 import { RowSeparator, RowTile, Rise, ROW_LINE, ROW_TITLE, StatePill, TAB_ROW } from './ClientTabParts';
 import { STATUS_TONE } from './tones';
+import { useAvailableWidth } from '../../ui/availableWidth';
 
 const ACCENT: Record<SpaceClientService['status'], string> = { pending: 'border-l-warning', in_progress: 'border-l-primary', completed: 'border-l-en-linea', rejected: 'border-l-error' };
 /** What a column says when Portal did not send its figure: never a made-up number. */
@@ -96,7 +97,8 @@ function CompactRow(props: { service: SpaceClientService; facts: ServiceCardFact
  */
 export function ServiceCard(props: { service: SpaceClientService; canOpen: boolean; onOpen: () => void; onShare?: () => void; /** Its place in the phone's card: the line over it and its rise. */ index?: number }) {
   const colors = useColores();
-  const { width, height } = useWindowDimensions();
+  const width = useAvailableWidth();
+  const { height } = useWindowDimensions();
   const { service } = props;
   const facts = serviceCardFacts(service, new Date());
   const action = props.canOpen ? props.onOpen : service.url ? () => service.url && void Linking.openURL(service.url) : undefined;

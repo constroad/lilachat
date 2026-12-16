@@ -9,6 +9,7 @@ import { useColores } from '../ui/tema';
 import { reportarError } from '../ui/reportarError';
 import { appendGalleryPage, mediaAccessFrom, toggleSelection, toPickedPhoto, type GalleryItem, type MediaAccess } from './attachSelection';
 import type { FotoElegida } from './envioDeFotos';
+import { useAvailableWidth } from '../ui/availableWidth';
 
 /** Photos and videos per page: the first one is WhatsApp's first screen, the rest load while scrolling (pending 113). */
 const MEDIA_PAGE = 60;
@@ -84,7 +85,8 @@ export function AttachSheet(props: {
 }) {
   const colors = useColores();
   const margins = useMargenes();
-  const { width, height } = useWindowDimensions();
+  const width = useAvailableWidth();
+  const { height } = useWindowDimensions();
   const [access, setAccess] = useState<Access>('unknown');
   const [assets, setAssets] = useState<readonly Asset[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);

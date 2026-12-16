@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Play, Send, Vibrate } from 'lucide-react-native';
 import { winkPanelGroups, type Wink, type WinkId } from '@lilachat/shared';
@@ -7,6 +7,7 @@ import { WinkCharacter } from './WinkCharacter';
 import { replayWink } from './nudge';
 import { useColores } from '../ui/tema';
 import { itemEntering } from './stickers/panelEntering';
+import { useAvailableWidth } from '../ui/availableWidth';
 
 /** One UI (José 15/12, prototype `.stk`): every group in a grid of four, cells radius 18 on the surface. */
 const COLUMNS = 4;
@@ -27,7 +28,7 @@ const TILE_CHARACTER = 46;
 export function WinkPanel(props: { recipient: string; onSend: (wink: WinkId) => void; onNudge?: () => void }) {
   const colors = useColores();
   const reducedMotion = useReducedMotion();
-  const { width } = useWindowDimensions();
+  const width = useAvailableWidth();
   const [selected, setSelected] = useState<WinkId | null>(null);
   const groups = useMemo(() => winkPanelGroups(new Date()), []);
   const tile = (width - SIDE_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS;

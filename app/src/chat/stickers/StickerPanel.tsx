@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Plus } from 'lucide-react-native';
@@ -7,6 +7,7 @@ import { stickerSections, type LibrarySticker, type StickerSection } from '@lila
 import { useColores } from '../../ui/tema';
 import type { StickersState } from './useStickers';
 import { itemEntering } from './panelEntering';
+import { useAvailableWidth } from '../../ui/availableWidth';
 
 type Filter = 'all' | 'recent' | 'favorites' | 'mine';
 const COLUMNS = 4;
@@ -29,7 +30,7 @@ const FILTERS: { key: Exclude<Filter, 'all'>; label: string }[] = [
 export function StickerPanel(props: { stickers: StickersState; onSend: (sticker: LibrarySticker) => void; /** «Crear» (José 26/11): a photo, a video or a GIF of the gallery. */ onCreate: () => void; /** A long press: the options sheet of that sticker. */ onOptions: (sticker: LibrarySticker) => void }) {
   const colors = useColores();
   const reducedMotion = useReducedMotion();
-  const { width } = useWindowDimensions();
+  const width = useAvailableWidth();
   const [filter, setFilter] = useState<Filter>('all');
   const [allMine, setAllMine] = useState(false);
   const { library, recents, packs } = props.stickers;

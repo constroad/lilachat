@@ -1,11 +1,12 @@
 import { useState, type ReactElement } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ArrowUp, ChevronDown, ChevronUp, Truck } from 'lucide-react-native';
 import { ARRIVED_LABEL, arrivalKeyOf, canMoveNext, FINISHED_TITLE, isClosedStatus, MOVE_NEXT_LABEL, moveNext, openOrderOf, pageLine, QUEUE_BADGES, QUEUE_HINT, QUEUE_TITLE, queueCountsLine, queueVolumeLine, selectedUnitOf, SELECTED_TITLE, UNITS_CLOSE_HINT, UNLOADING_TITLE, unloadQueueOf, type QueuedUnit, type UnitsQueueViewProps, type RepeatSection } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { Pill, ResultsStrip } from './ReportSections';
 import { PLATE_FONT, UnitCardView, type Open } from './UnitCardView';
 import type { ApkUnitVideos } from './UnitVideoStrip';
+import { useAvailableWidth } from '../../../ui/availableWidth';
 
 const NO_UNITS = 'Todavía no salió ningún volquete de planta.';
 /** From this width (a tablet) the queue goes left and the unit right, as design pv2-04. */
@@ -93,7 +94,7 @@ function QueueList({ queue, section, selectedId, onOpen, onSelect, onReorder }: 
  * the order's dispatches.
  */
 export function ReportUnitsView({ section, onOpen, onView, onAlbum, order, onReorder, selectedId, onSelect, videos }: Props) {
-  const { width } = useWindowDimensions();
+  const width = useAvailableWidth();
   const queue = unloadQueueOf(section, order);
   const selected = selectedUnitOf(queue, selectedId);
   const head = [queueCountsLine(queue), queueVolumeLine(queue), pageLine(section)].filter(Boolean).join(' · ');

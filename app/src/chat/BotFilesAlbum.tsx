@@ -1,8 +1,9 @@
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Play } from 'lucide-react-native';
 import { albumGrid, galleryFiles, type GalleryItem } from '@lilachat/shared';
 import { useFileViewer } from '../spaces/clients/useFileViewer';
+import { useAvailableWidth } from '../ui/availableWidth';
 
 /** The album's share of the screen width, as a person's album (AlbumGrid). */
 const ALBUM_SHARE = 0.75;
@@ -15,7 +16,7 @@ function span(start: number, size: number, side: number): { offset: number; leng
 
 /** A bot's photos and videos as a person's album (José via agentes 09/11): the same grid, «+N» and viewer. */
 export function BotFilesAlbum({ seq, files }: { seq: number; files: readonly GalleryItem[] }) {
-  const side = Math.round(useWindowDimensions().width * ALBUM_SHARE);
+  const side = Math.round(useAvailableWidth() * ALBUM_SHARE);
   const viewer = useFileViewer();
   const viewable = galleryFiles({ type: 'gallery', items: [...files] });
   return (

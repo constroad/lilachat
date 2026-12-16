@@ -5,15 +5,14 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 import { useColores } from './tema';
 
 /**
- * El chat al lado de la lista, en tablet (FL10). Va debajo de la cabecera de
- * la app y a la derecha del riel, así que no le toca el margen del sistema
- * arriba ni a la izquierda: sin esto la cabecera del chat dejaba un hueco del
- * alto de la barra de estado.
+ * The chat beside the list (One UI batch 3): it reaches the top of the screen
+ * like the rail and the list, so it keeps the status bar's margin, but the
+ * sides are the shell's (rail on the left, the shell pads the right).
  */
-export function SinMargenArriba({ children }: { children: ReactNode }) {
+export function SideChatInsets({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0, left: 0 }}>{children}</SafeAreaInsetsContext.Provider>
+    <SafeAreaInsetsContext.Provider value={{ ...insets, left: 0, right: 0 }}>{children}</SafeAreaInsetsContext.Provider>
   );
 }
 

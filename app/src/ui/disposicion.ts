@@ -10,27 +10,41 @@
  *   contenido se centra con un ancho máximo.
  * - `dosPaneles`: la lista y el chat lado a lado, como WhatsApp en tablet.
  *   Hace falta tablet Y ancho para los dos.
+ *
+ * One UI, batch 3 (prototype `out_o9/v5`): the rail runs top to bottom, the
+ * list sits beside it and the chat beside the list, on a tablet and on a
+ * turned phone whenever the chat still fits. `listWidth` is the list's column.
  */
-export type Disposicion = { apaisada: boolean; tablet: boolean; amplia: boolean; dosPaneles: boolean };
+export type Disposicion = { apaisada: boolean; tablet: boolean; amplia: boolean; dosPaneles: boolean } & WideLayout;
+type WideLayout = { listWidth: number };
 
 /** El lado corto desde el que un aparato es tablet (dp). */
 const LADO_CORTO_DE_TABLET = 600;
-/** El ancho de la lista en dos paneles (dp). */
-export const ANCHO_DE_LISTA = 380;
-/** Lo mínimo que necesita el chat al lado de la lista (dp). */
-const ANCHO_MINIMO_DEL_CHAT = 340;
+/** The rail on the left (prototype: 84 px on a tablet). */
+export const RAIL_WIDTH = 84;
+/** The list beside the chat: 400 on a tablet (prototype), never under 300 (dp). */
+export const LIST_WIDTH = 400;
+export const LIST_MIN_WIDTH = 300;
+/** The share of what the rail leaves that the list takes before reaching its cap. */
+const LIST_SHARE = 0.42;
+/** The least the chat needs beside the list (dp). */
+const CHAT_MIN_WIDTH = 340;
 /** Más ancho que esto, una lista o un formulario se lee mal: se centra (dp). */
 export const ANCHO_MAXIMO_DE_CONTENIDO = 720;
 /** La entrada (teléfono y código) en tablet: seis casillas no se reparten en 1280 dp. */
 export const ANCHO_MAXIMO_DE_FORMULARIO = 480;
 
+/** The list's column and whether the chat fits beside it, past the rail. */
+function wideLayout(width: number, wide: boolean): WideLayout & { twoPanes: boolean } {
+  const pastRail = width - RAIL_WIDTH;
+  const listWidth = Math.min(LIST_WIDTH, Math.max(LIST_MIN_WIDTH, Math.round(pastRail * LIST_SHARE)));
+  return { listWidth, twoPanes: wide && pastRail - listWidth >= CHAT_MIN_WIDTH };
+}
+
 export function disposicion(tamano: { ancho: number; alto: number }): Disposicion {
   const apaisada = tamano.ancho > tamano.alto;
   const tablet = Math.min(tamano.ancho, tamano.alto) >= LADO_CORTO_DE_TABLET;
-  return {
-    apaisada,
-    tablet,
-    amplia: tablet || apaisada,
-    dosPaneles: tablet && tamano.ancho >= ANCHO_DE_LISTA + ANCHO_MINIMO_DEL_CHAT,
-  };
+  const wide = tablet || apaisada;
+  const { listWidth, twoPanes } = wideLayout(tamano.ancho, wide);
+  return { apaisada, tablet, amplia: wide, dosPaneles: twoPanes, listWidth };
 }

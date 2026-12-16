@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, Text, ToastAndroid, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, Text, ToastAndroid, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, CornerUpLeft, EllipsisVertical, Flag, Forward, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Trash2, X } from 'lucide-react-native';
@@ -13,6 +13,7 @@ import { InfoDelMensaje } from './InfoDelMensaje';
 import { ReportSheet } from '../reports/ReportSheet';
 import { repartirAcciones, type AccionDeBarra } from './barraDeSeleccion';
 import type { DestacadosDelChat } from './destacados/useDestacadosDelChat';
+import { useAvailableWidth } from '../ui/availableWidth';
 
 const avisar = (texto: string) => ToastAndroid.show(texto, ToastAndroid.SHORT);
 
@@ -59,7 +60,7 @@ export function SeleccionDeMensaje(params: {
 }) {
   const colores = useColores();
   const margenes = useMargenes();
-  const { width } = useWindowDimensions();
+  const width = useAvailableWidth();
   const [reenviando, setReenviando] = useState(false);
   const [viendoInfo, setViendoInfo] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);

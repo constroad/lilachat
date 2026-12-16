@@ -214,6 +214,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 ## 4. Historia reciente
 
+- **15/12 (One UI, lote 3):** la grilla de `MediaScreen.tsx`, el álbum (`AlbumGrid.tsx`, `BotFilesAlbum.tsx`), la tarjeta de archivo (`TarjetaDeArchivo.tsx`) y la hoja de adjuntar (`AttachSheet.tsx`) se miden con el ancho de su columna (`useAvailableWidth`, `ui/availableWidth.tsx`): con el riel y el chat al lado de la lista, el ancho de la ventana mentía.
 - **15/12 (One UI, lote 2): visores de imagen, video y PDF con el diseño del prototipo (`out_o9/v5`, `viewer()`).**
   - **Imagen y video, APK** (`VisorDeImagen.tsx`, `ui/viewerStyle.ts`):
     - Fondo negro, con la barra de arriba en degradado de negro a transparente y botones redondos de 40.

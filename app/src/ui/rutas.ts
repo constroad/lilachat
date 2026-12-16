@@ -17,10 +17,10 @@ export function chatAbiertoDe(estado: EstadoMinimo | undefined): string | null {
  * El chat que se VE (FL10). Con dos paneles el chat vive al lado de la lista,
  * no en el stack; y si la pestaña activa no es Chats, el panel no se ve y sus
  * mensajes no cuentan como leídos.
+ * Until One UI batch 3 (prototype `out_o9/v5`): since then every tab opens in the left column and the chat stays on the right, so it is seen on any tab.
  */
-export function chatQueSeVe(params: { deLaPila: string | null; enPanel: string | null; pestana: string }): string | null {
-  if (params.deLaPila) return params.deLaPila;
-  return params.pestana === 'chats' ? params.enPanel : null;
+export function chatQueSeVe(params: { deLaPila: string | null; enPanel: string | null }): string | null {
+  return params.deLaPila ?? params.enPanel;
 }
 
 /** Whether a chat is on top of the list: not beside it, on a tablet. */

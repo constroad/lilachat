@@ -1,4 +1,4 @@
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { Play } from 'lucide-react-native';
@@ -6,6 +6,7 @@ import { albumGrid } from '@lilachat/shared';
 import { miniaturaDe } from './filasDelChat';
 import type { ChatMessage } from './useChat';
 import { openFromBubble } from './photoOrigin';
+import { useAvailableWidth } from '../ui/availableWidth';
 
 /** The album's share of the screen width (pending 70). */
 const ALBUM_SHARE = 0.75;
@@ -28,7 +29,7 @@ function span(start: number, size: number, side: number): { offset: number; leng
 export function AlbumGrid(props: { items: readonly ChatMessage[]; selecting?: boolean; onSelect?: (seq: number) => void; onOpen?: (seq: number) => void }) {
   const { items } = props;
   const head = items[0]!;
-  const side = Math.round(useWindowDimensions().width * ALBUM_SHARE);
+  const side = Math.round(useAvailableWidth() * ALBUM_SHARE);
   return (
     <View testID={`album-${head.seq}`} style={{ width: side, height: side }} className="mb-1 overflow-hidden rounded-xl">
       {albumGrid(items.length).map((tile) => {

@@ -1,12 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, Pressable, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Clock3, Flag, Hand, Lightbulb, PawPrint, Pizza, Plane, Search, Shapes, Smile, Trophy } from 'lucide-react-native';
 import { emojisByCategory } from 'rn-emoji-keyboard';
 import { closeRecents, loadEmojiNames, openRecents, pickRecent, searchEmojis, type EmojiName, type RecentsSession } from '@lilachat/shared';
 import { useColores } from '../ui/tema';
 import { emojiLayout, recentEmojis, sectionAtOffset, type EmojiRow, type EmojiSection } from './emojiPanel/emojiLayout';
 import { isEmojiPanelOpen, subscribeEmojiPanel } from './emojiPanel';
+import { useAvailableWidth } from '../ui/availableWidth';
 
 const RECENTS_KEY = 'lilachat.emojis.recientes';
 const RECENTS_LIMIT = 32;
@@ -91,7 +92,7 @@ function useEmojiSearch(query: string): string[] | null {
  */
 export function PanelDeEmojis({ onElegir }: { onElegir: (emoji: string) => void }) {
   const colors = useColores();
-  const { width } = useWindowDimensions();
+  const width = useAvailableWidth();
   const cell = Math.floor((width - SIDE_PADDING * 2) / COLUMNS);
   const { recents, remember } = useRecents();
   const [query, setQuery] = useState('');

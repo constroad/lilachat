@@ -295,6 +295,7 @@ en la cabecera del Drive y las acciones del mapa en su barra, justo bajo la barr
 
 ## 4. Historia reciente
 
+- **15/12 (One UI, lote 3):** `ServiceCard.tsx`, `ServiceLists.tsx`, `reports/ReportUnitsView.tsx` y `reports/UnitAlbumSheet.tsx` toman el ancho medido de su columna (`useAvailableWidth`, `ui/availableWidth.tsx`) para decidir columnas, miniaturas y si el servicio ocupa la pantalla: en tablet el chat va al lado de la lista y la ventana miente.
 - **15/12** · **One UI, lote 2: las pestañas del canal del cliente** (Chat · Cuenta · Servicios · Checklist · Pendientes) siguen el prototipo `out_o9/v5`, en el APK y en la web. Quién ve cada pestaña no cambia.
   - **Barra** (APK `chat/workPlan/ChannelWorkTabs.tsx`, web `spaces/clients/ChannelTabsWeb.tsx`, que sale de `Conversation.tsx`): píldoras de 34 con ícono, con desplazamiento horizontal; la abierta en `bg-primary/10 text-primary`.
   - **Cuerpo:** va sobre el fondo del chat, en tarjetas de radio 26 con filas de 66 y baldosa de 44 (`ClientTabParts.tsx` / `ClientTabPartsWeb.tsx`).

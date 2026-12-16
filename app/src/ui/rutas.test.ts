@@ -29,16 +29,15 @@ describe('chatAbiertoDe', () => {
  */
 describe('chatQueSeVe', () => {
   it('el del stack, si hay uno', () => {
-    expect(chatQueSeVe({ deLaPila: 'c1', enPanel: 'c2', pestana: 'agenda' })).toBe('c1');
+    expect(chatQueSeVe({ deLaPila: 'c1', enPanel: 'c2' })).toBe('c1');
   });
 
-  it('el del panel, solo con la pestaña Chats a la vista', () => {
-    expect(chatQueSeVe({ deLaPila: null, enPanel: 'c2', pestana: 'chats' })).toBe('c2');
-    expect(chatQueSeVe({ deLaPila: null, enPanel: 'c2', pestana: 'agenda' })).toBeNull();
+  it('the side panel chat is seen on any tab: the tabs open in the left column (One UI batch 3)', () => {
+    expect(chatQueSeVe({ deLaPila: null, enPanel: 'c2' })).toBe('c2');
   });
 
   it('ninguno', () => {
-    expect(chatQueSeVe({ deLaPila: null, enPanel: null, pestana: 'chats' })).toBeNull();
+    expect(chatQueSeVe({ deLaPila: null, enPanel: null })).toBeNull();
   });
 });
 

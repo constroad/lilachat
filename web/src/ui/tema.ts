@@ -49,6 +49,9 @@ function paintSystemBars(): void {
   if (!background) return;
   const color = `rgb(${background.split(/\s+/).join(', ')})`;
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', color));
+  // The installed app keeps the colors of its manifest for its opening screen and its bars: one per mode (José 16/12).
+  const manifest = document.documentElement.classList.contains('dark') ? '/manifest-dark.json' : '/manifest.json';
+  document.querySelector('link[rel="manifest"]')?.setAttribute('href', manifest);
 }
 
 export function saveThemeChoice(choice: ThemeChoice): void {

@@ -7,6 +7,7 @@ import type { ChatSummary } from '../../chat/types';
 import { rememberUnreadAtOpen } from '../../chat/unreadDividerView';
 import { NewVersionBand } from '../../ui/NewVersionBand';
 import { SpaceTitleMenu, type WorkspaceLink } from '../SpaceTitleMenu';
+import { PendingRequestsRow } from '../PendingRequestsRow';
 import { DaliChats } from './DaliChats';
 import { DaliFunnel } from './DaliFunnel';
 import { DaliInbox } from './DaliInbox';
@@ -170,6 +171,7 @@ export function DaliHeader(props: HeaderProps) {
     return (
       <header className="shrink-0 border-b border-outline/15 bg-surface">
         <div data-testid="fila-cabecera-dali" className="flex items-center gap-3 px-4 pt-3">{title}{knowledge}</div>
+        <div className="flex flex-col pt-3 empty:hidden"><PendingRequestsRow space={props.space} onOpen={() => props.onWorkspace('requests')} /></div>
         <DaliTabs value={props.tab} unread={props.unread} onChange={props.onTab} phone />
         {versionBand}
       </header>
@@ -181,6 +183,7 @@ export function DaliHeader(props: HeaderProps) {
         <div className="min-w-0 max-w-[360px] shrink">{title}</div>
         <span aria-hidden className="h-8 w-px shrink-0 bg-outline/20" />
         <DaliTabs value={props.tab} unread={props.unread} onChange={props.onTab} />
+        <PendingRequestsRow inline space={props.space} onOpen={() => props.onWorkspace('requests')} />
         {knowledge}
       </div>
       {versionBand}

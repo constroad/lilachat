@@ -75,7 +75,14 @@ contenido de los canales de cliente (cobranza, Drive, informes), Dali y el mapa 
   «Info» ni «Te agregó». En incógnito solo lee: `ensureNotIncognito` (en
   `chatService.ts`) rechaza sus mensajes. Detalle en `plataforma-admin.md`.
 - **Avisos de espacios** (`workspaceNotices.ts`): «tus espacios cambiaron» por socket
-  a quien toca un cambio (solicitud, aprobación, rol, desactivación).
+  a quien toca un cambio (solicitud, aprobación, rol, desactivación). Desde el 16/12, aprobar, rechazar o
+  retirar una solicitud también se lo dice a todos los dueños y admins: la fila se va en cada dispositivo.
+- **Solicitudes a la vista** (José 16/12): la web lleva sobre la lista la misma fila «Solicitudes» que la app
+  (`PendingRequestsRow.tsx` en cada una), solo para dueños y admins; abre «Pendientes». En un espacio con
+  Dali, que no tenía ninguna, va sobre las pestañas (en la computadora, dentro de la cabecera). Las de otro
+  espacio cuentan en el número junto al título (`unreadElsewhere`) y salen como «2 solicitudes» en el
+  selector de espacios, en las dos. La web vuelve a pedir los espacios al volver a la vista y al reconectar
+  (`useSpacesCatchUp.ts`). La notificación está en `plataforma-avisos-push.md`.
 - **Borrar un espacio** (`workspaceDelete.ts`, 10/11): solo el dueño, escribiendo el
   nombre. Marca `deletedAt`, guarda miembros en `deletedWithSpace`, desinstala apps.
 - **Purga** (`workspacePurge.ts`, 11/11): cada 6 h borra de verdad lo eliminado hace

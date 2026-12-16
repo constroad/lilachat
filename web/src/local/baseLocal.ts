@@ -1,6 +1,7 @@
 import Dexie, { type DexieOptions, type Table } from 'dexie';
 import type { OutboxItem } from '@lilachat/shared';
 import type { ChatMessage, ChatSummary } from '../chat/types';
+import { dropUnsent, forgetUnsent, keepUnsent, readUnsent } from './unsentCopy';
 
 /**
  * La base local de la web (W1): IndexedDB es la fuente de la pantalla.
@@ -27,6 +28,8 @@ export class BaseLocal extends Dexie {
   mensajes!: Table<ChatMessage, [string, number]>;
   cola!: Table<OutboxItem, string>;
   meta!: Table<ValorMeta, string>;
+  /** Closing the page empties it: its unsent messages keep a copy outside (`unsentCopy`). */
+  inMemory = false;
 
   constructor(nombre: string, options?: DexieOptions) {
     super(nombre, options);
@@ -71,6 +74,7 @@ export async function usableBase(base: BaseLocal, waitMs = BASE_OPEN_WAIT_MS): P
   try {
     // Opened is not enough: a base can open and never answer a read.
     await Promise.race([base.open().then(() => base.meta.count()), stuck]);
+    await Promise.race([bringUnsent(base), stuck]);
     return base;
   } catch (error) {
     // Signing out closes it on purpose: there is nothing to replace.
@@ -78,10 +82,30 @@ export async function usableBase(base: BaseLocal, waitMs = BASE_OPEN_WAIT_MS): P
     console.warn('[base] the local base did not open, the chats stay in memory:', error instanceof Error ? error.message : error);
     const { IDBFactory, IDBKeyRange } = await import('fake-indexeddb');
     const inMemory = new BaseLocal(base.name, { indexedDB: new IDBFactory(), IDBKeyRange });
+    copyQueueOutside(inMemory);
+    await bringUnsent(inMemory);
+    // Signed out meanwhile: it is not put back.
+    if (abiertas.get(base.name) !== base) return base;
     abiertas.set(base.name, inMemory);
     return inMemory;
   } finally {
     clearTimeout(wait);
+  }
+}
+
+/** Every change of a queue in memory is copied outside, whoever makes it: sent, refused, retried, discarded or echoed. */
+function copyQueueOutside(base: BaseLocal): void {
+  base.inMemory = true;
+  base.cola.hook('creating', (_key, item) => keepUnsent(base.name, item));
+  base.cola.hook('updating', (changes, _key, item) => keepUnsent(base.name, { ...item, ...(changes as Partial<OutboxItem>) }));
+  base.cola.hook('deleting', (key) => dropUnsent(base.name, key));
+}
+
+/** What an earlier page could not send goes back to the queue; a base on the disk keeps it from there on. */
+async function bringUnsent(base: BaseLocal): Promise<void> {
+  for (const item of readUnsent(base.name)) {
+    if (!(await base.cola.get(item.clientKey))) await base.cola.put(item);
+    if (!base.inMemory) dropUnsent(base.name, item.clientKey);
   }
 }
 
@@ -97,6 +121,7 @@ export function ignoreClosedBase(error: unknown): void {
 
 export async function borrarBaseDe(userId: string): Promise<void> {
   const nombre = nombreDeLaBase(userId);
+  forgetUnsent(nombre);
   abiertas.get(nombre)?.close();
   abiertas.delete(nombre);
   await Dexie.delete(nombre);

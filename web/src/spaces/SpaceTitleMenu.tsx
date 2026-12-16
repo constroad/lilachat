@@ -1,6 +1,6 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ArrowLeftRight, ChevronDown, Inbox, Settings2, UserCog, Users, type LucideIcon } from 'lucide-react';
-import { canManageMembers, membersLabel, spaceSubtitle, type ClientWorkspace } from '@lilachat/shared';
+import { canManageMembers, membersLabel, requestsFor, spaceSubtitle, type ClientWorkspace } from '@lilachat/shared';
 import { MENU_PANEL, MENU_ROW } from '../ui/menuStyle';
 import { SpaceLogo } from './SpaceLogo';
 
@@ -39,7 +39,7 @@ function TitleBody(props: { space: ClientWorkspace; pending: number; elsewhere: 
 export function SpaceTitleMenu(props: { space: ClientWorkspace; onOpen: (link: WorkspaceLink) => void; onSwitch: () => void; phone?: boolean; elsewhere?: number; /** A Dali space says what it is (dl-01 v3); empty, no line. */ subtitle?: string }) {
   const { space } = props;
   const admin = canManageMembers(space.role);
-  const pending = admin ? space.pendingRequests ?? 0 : 0;
+  const pending = requestsFor(space);
   if (props.phone) {
     return <button type="button" data-testid="titulo-espacio" aria-label="Cambiar de espacio" onClick={props.onSwitch} className={TITLE}><TitleBody space={space} pending={pending} elsewhere={props.elsewhere ?? 0} subtitle={props.subtitle} logo /></button>;
   }

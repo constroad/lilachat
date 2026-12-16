@@ -7,6 +7,7 @@ import {
   type SendOutcome,
 } from '@lilachat/shared';
 import type { BaseLocal } from './baseLocal';
+import { dropUnsent, keepUnsent } from './unsentCopy';
 import type { ChatMessage } from '../chat/types';
 
 /**
@@ -21,10 +22,13 @@ import type { ChatMessage } from '../chat/types';
 const enOrden = (cola: OutboxItem[]) => [...cola].sort((a, b) => a.queuedAt.localeCompare(b.queuedAt));
 
 export async function encolarEnvio(base: BaseLocal, item: OutboxItem): Promise<void> {
+  // First outside the base: while the browser does not answer, this write waits, and the base in memory picks it up from there.
+  keepUnsent(base.name, item);
   await base.transaction('rw', base.cola, async () => {
     const actual = await base.cola.toArray();
     if (enqueue(actual, item) !== actual) await base.cola.put(item);
   });
+  if (!base.inMemory) dropUnsent(base.name, item.clientKey);
 }
 
 export const reintentarEnvio = (base: BaseLocal, clientKey: string) =>

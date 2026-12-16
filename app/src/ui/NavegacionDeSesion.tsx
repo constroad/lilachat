@@ -150,7 +150,12 @@ export function NavegacionDeSesion(props: {
   );
   // La pestaña que pide una notificación de la agenda; `n` la vuelve a pedir
   // aunque ya se hubiera pedido antes.
-  const [pestanaPedida, setPestanaPedida] = useState<{ tab: 'agenda'; n: number } | null>(null);
+  const [pestanaPedida, setPestanaPedida] = useState<{ tab: 'agenda' | 'chats'; n: number } | null>(null);
+
+  const openTab = (tab: 'agenda' | 'chats') => {
+    if (navegacion.isReady() && chatAbiertoDe(navegacion.getRootState())) navegacion.dispatch(StackActions.popToTop());
+    setPestanaPedida((antes) => ({ tab, n: (antes?.n ?? 0) + 1 }));
+  };
 
   // Tocar una notificación (FL8): su chat encima de la lista, o la Agenda.
   useAbrirDesdeAviso({
@@ -174,10 +179,8 @@ export function NavegacionDeSesion(props: {
       else navegacion.navigate('Chat', { chat, ...target });
       return true;
     },
-    abrirAgenda: () => {
-      if (navegacion.isReady() && chatAbiertoDe(navegacion.getRootState())) navegacion.dispatch(StackActions.popToTop());
-      setPestanaPedida((antes) => ({ tab: 'agenda', n: (antes?.n ?? 0) + 1 }));
-    },
+    abrirAgenda: () => openTab('agenda'),
+    openChats: () => openTab('chats'),
   });
 
   // El fondo del contenedor es el de la app: sin esto la transición muestra el

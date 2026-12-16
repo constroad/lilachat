@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { CircleCheck, KeyRound, Plus, X, type LucideIcon } from 'lucide-react';
-import { spaceSubtitle, type ClientWorkspace } from '@lilachat/shared';
+import { requestsFor, requestsLabel, spaceSubtitle, type ClientWorkspace } from '@lilachat/shared';
 import { ListCard } from '../ui/ListCard';
 import { Logo } from '../ui/Logo';
 import { SHEET_LOOK, SheetGrab } from '../ui/Overlay';
@@ -42,7 +42,7 @@ export function SpaceSwitcher(props: { spaces: readonly ClientWorkspace[] | null
             {props.spaces === null ? <div className={`${ROW} animate-pulse`}><span className="h-10 w-10 rounded-xl bg-surface-variant" /><span className="h-4 w-2/5 rounded-full bg-surface-variant" /></div> : null}
             {(props.spaces ?? []).map((space) => {
               const active = props.currentId === space.id;
-              return <SpaceRow key={space.id} id={space.id} active={active} blocked={space.status !== 'active'} unread={space.unreadChats} name={space.name} detail={spaceSubtitle(space)} tag={active ? 'ACTIVO' : STATUS_PILL[space.status]} picture={<SpaceLogo space={space} size={PICTURE_PX} quiet={!active} />} onPick={() => props.onPick(space.id)} />;
+              return <SpaceRow key={space.id} id={space.id} active={active} blocked={space.status !== 'active'} unread={space.unreadChats} name={space.name} detail={spaceSubtitle(space)} requests={requestsFor(space)} tag={active ? 'ACTIVO' : STATUS_PILL[space.status]} picture={<SpaceLogo space={space} size={PICTURE_PX} quiet={!active} />} onPick={() => props.onPick(space.id)} />;
             })}
             <ActionRow testId="selector-unirme" Icon={KeyRound} label="Unirme con un código" onClick={props.onJoin} />
             <ActionRow testId="selector-crear" Icon={Plus} label="Crear un espacio" onClick={props.onCreate} />
@@ -56,7 +56,7 @@ export function SpaceSwitcher(props: { spaces: readonly ClientWorkspace[] | null
 const ROW = 'flex min-h-[64px] w-full items-center gap-3.5 px-[18px] py-2 text-left';
 
 /** One account to enter: its picture, what it is and what is new in it; a check on the one I am in. */
-function SpaceRow(props: { id: string; active: boolean; blocked?: boolean; unread: number; name: string; detail: string; tag?: string; picture: ReactNode; onPick: () => void }) {
+function SpaceRow(props: { id: string; active: boolean; blocked?: boolean; unread: number; name: string; detail: string; /** Waiting to come in, for its admins (José 16/12). */ requests?: number; tag?: string; picture: ReactNode; onPick: () => void }) {
   return (
     <button type="button" data-testid={`selector-${props.id}`} disabled={props.blocked} aria-current={props.active} onClick={props.onPick} className={`${ROW} ${props.blocked ? 'opacity-60' : 'hover:bg-background'}`}>
       {props.picture}
@@ -66,6 +66,7 @@ function SpaceRow(props: { id: string; active: boolean; blocked?: boolean; unrea
           {props.tag ? <span className={`shrink-0 rounded-md px-1.5 text-[10px] font-extrabold leading-4 ${props.active ? 'bg-primary/10 text-primary' : 'bg-surface-variant text-on-surface-variant'}`}>{props.tag}</span> : null}
         </span>
         <span className="block truncate text-xs font-medium text-on-surface-variant">{props.detail}</span>
+        {props.requests ? <span data-testid={`solicitudes-${props.id}`} className="block truncate text-xs font-bold text-primary">{requestsLabel(props.requests)}</span> : null}
       </span>
       {!props.blocked && props.unread > 0 ? <span className="grid h-[22px] min-w-[22px] shrink-0 place-items-center rounded-full bg-badge px-1.5 text-xs font-extrabold text-on-badge">{props.unread}</span> : null}
       {props.active ? <CircleCheck size={24} className="shrink-0 fill-on-surface text-surface" /> : null}

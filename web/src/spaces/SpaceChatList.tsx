@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Archive, AtSign, ChevronDown, ChevronRight, Copy, Hash, MessagesSquare, PanelLeftClose, Plus, Search, Settings, UserPlus, type LucideIcon } from 'lucide-react';
 import { SharedSectionTitle, ShareInvitesCard } from './SharedChannelsWeb';
-import { anyChatUnread, canManageMembers, clientChatIds, spaceListReady, spaceSections, splitArchived, splitClients, unreadChatCount, type ActivityType, type ClientWorkspace, type SpaceSectionKey } from '@lilachat/shared';
+import { anyChatUnread, clientChatIds, requestsFor, spaceListReady, spaceSections, splitArchived, splitClients, unreadChatCount, type ActivityType, type ClientWorkspace, type SpaceSectionKey } from '@lilachat/shared';
 import { Avatar } from '../ui/Avatar';
 import { ChatRow } from '../chat/FilaDeChat';
 import { copiarTexto } from '../chat/copiarTexto';
@@ -17,6 +17,7 @@ import { useSpaceClients } from './clients/useSpaceClients';
 import { ClientsSection } from './clients/ClientsSection';
 import { ArchivedClients } from './clients/ArchivedClients';
 import { ChannelRow } from './ChannelRow';
+import { PendingRequestsRow } from './PendingRequestsRow';
 import { readAllChats } from '../chat/readAllChats';
 import { CollapseButton, PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton, SpaceBrandPicture } from '../chat/phoneList/PhoneListHeader';
 import { DESKTOP_SECTION_LABEL, PHONE_LIST_CARD, PHONE_SECTION_LABEL } from '../chat/phoneList/phoneListLayout';
@@ -118,6 +119,7 @@ export function SpaceChatList(props: Props) {
         </label>
       </div>
       {props.onActivity ? <ActivityCard activity={props.activity} onActivity={props.onActivity} onReadAll={readAll ? () => void readAll() : undefined} /> : null}
+      <PendingRequestsRow space={space} onOpen={() => props.onWorkspace('requests')} />
       <div className={phone ? 'pb-2' : 'min-h-0 flex-1 overflow-y-auto pb-2'}>
         {props.failed && chats === null ? (
           <button type="button" onClick={props.onRetry} className="mx-3 mt-2 w-[calc(100%-24px)] rounded-xl bg-error/10 px-4 py-3 text-left text-[13px] text-error">No se pudo cargar el espacio. Toca para reintentar.</button>
@@ -183,7 +185,7 @@ export function SpaceChatList(props: Props) {
     <aside data-testid="panel-espacio" className={`flex h-full w-full min-w-0 flex-col bg-list ${props.width ? 'shrink-0' : 'border-r border-outline/15 md:w-[340px] md:shrink-0 lg:w-[400px]'}`} style={props.width ? { width: props.width } : undefined}>
       {phone ? (
         <PhoneListFrame desk={props.desk} actions={<>{props.onCollapse ? <CollapseButton onCollapse={props.onCollapse} /> : null}{quickActions}{props.desk ? null : <ProfileButton me={props.me} onClick={props.onProfile} />}</>}>
-          <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="titulo-espacio" picture={props.desk ? undefined : <SpaceBrandPicture space={space} />} name={space.name} elsewhere={props.elsewhere} pending={canManageMembers(space.role) && (space.pendingRequests ?? 0) > 0} onClick={props.onSwitch} />} />
+          <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="titulo-espacio" picture={props.desk ? undefined : <SpaceBrandPicture space={space} />} name={space.name} elsewhere={props.elsewhere} pending={requestsFor(space) > 0} onClick={props.onSwitch} />} />
           {body}
         </PhoneListFrame>
       ) : (

@@ -10,7 +10,8 @@ type Device = Pick<Navigator, 'userAgent' | 'platform' | 'maxTouchPoints'>;
 export type InstallOffer = 'iphone' | 'pwa' | 'android';
 export type OfferDismissal = { dismissals: number; snoozeUntil: number | null };
 
-const DISMISSAL_KEY = 'lilachat.install-offer';
+/** `.2`: until 16/12 installing was written down as closing the strip, so who uninstalled was never offered it again (José). */
+const DISMISSAL_KEY = 'lilachat.install-offer.2';
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const OFFER_SNOOZE_MS = 14 * DAY_MS;
 /** The first offer plus one return: after that only Ajustes offers it. */

@@ -26,10 +26,12 @@ export type PushMessage = {
   tokens: string[];
   title: string;
   body: string;
-  /** `tipo`: un recordatorio o evento (`agenda`, con banner) o una llamada que suena. */
+  /** `tipo`: a reminder or an event (`agenda`, with a banner), a call ringing, or `solicitud` (someone asks to come into `workspaceId`). */
   // `workspaceId` / `hiloDe` (agentes 25/10/2026): where tapping the notice lands, as text; empty when the
   // message has no space or no thread. Absent on pushes that do not open a message (calls).
-  data: { chatId: string; seq: number; tipo?: 'agenda' | 'llamada'; workspaceId?: string; hiloDe?: string };
+  data: { chatId: string; seq: number; tipo?: 'agenda' | 'llamada' | 'solicitud'; workspaceId?: string; hiloDe?: string };
+  /** Names the notice on the phone: the next one with the same tag takes its place, and the app can remove it. */
+  tag?: string;
 };
 
 /**
@@ -201,7 +203,7 @@ function buildFcmSender(credencial: CredencialFcm): PushSender {
           priority: 'HIGH',
           // El canal con sonido (mismo id que crea la app) y el tono por
           // defecto: con la app muerta, el sonido sale de acá.
-          notification: { channelId: CANAL_MENSAJES, sound: 'default' },
+          notification: { channelId: CANAL_MENSAJES, sound: 'default', ...(message.tag ? { tag: message.tag } : {}) },
         },
       }));
     },

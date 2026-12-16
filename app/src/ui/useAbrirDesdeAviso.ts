@@ -8,6 +8,7 @@ import { recordSinceBoot, registrarPerf } from '../diagnostico/diagnostico';
 import { llamadaNativa } from '../../modules/llamada-entrante/src';
 import { subscribeOpenChatRequests } from './openChatRequest';
 import { setCurrentSpaceId } from '../spaces/currentSpace';
+import { askForRequests } from '../spaces/requestsNotice';
 import { setDaliTab } from '../spaces/dali/DaliSpace';
 
 /**
@@ -29,11 +30,15 @@ export function useAbrirDesdeAviso(params: {
   /** `false` when the navigation is not ready to take the chat yet: the tap is tried again. */
   abrirChat: (chat: ChatSummary, entry?: EntryPoint) => boolean;
   abrirAgenda: () => void;
+  /** The list of chats, where the space shows its requests. */
+  openChats: () => void;
 }): void {
   const abrirChatRef = useRef(params.abrirChat);
   abrirChatRef.current = params.abrirChat;
   const abrirAgendaRef = useRef(params.abrirAgenda);
   abrirAgendaRef.current = params.abrirAgenda;
+  const openChatsRef = useRef(params.openChats);
+  openChatsRef.current = params.openChats;
   const jwtRef = useRef(params.jwt);
   jwtRef.current = params.jwt;
   const openerRef = useRef<NoticeOpener | null>(null);
@@ -55,6 +60,10 @@ export function useAbrirDesdeAviso(params: {
           return abrirChatRef.current(plan.chat, { irASeq: plan.irASeq, openThread: plan.openThread, highlightReply: plan.highlightReply });
         },
         openAgenda: () => abrirAgendaRef.current(),
+        openRequests: (workspaceId) => {
+          askForRequests(workspaceId);
+          openChatsRef.current();
+        },
         now: Date.now,
         sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         report: (event) => {

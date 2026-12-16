@@ -20,6 +20,7 @@ import { leaveWorkspaceChats, restoreToWorkspaceChats, suspendFromWorkspaceChats
 import { membershipExtras } from './workspaceInfo.js';
 import { toAbsoluteMediaUrl } from './mediaClient.js';
 import { noticeMembersChanged, noticeSpacesChanged } from './workspaceNotices.js';
+import { notifyJoinRequest } from './joinRequestPush.js';
 import { ensureGeneralChannel, welcomeToGeneral } from './workspaceGeneral.js';
 import { BotInstallationModel } from './bots/botModels.js';
 
@@ -107,7 +108,11 @@ export async function joinByCode(userId: Types.ObjectId, code: unknown): Promise
   const status = statusAfterJoin(workspace.joinPolicy);
   await WorkspaceMemberModel.create({ workspaceId: workspace._id, userId, phone: user.phone, role: 'member', status, ...(status === 'active' ? { joinedAt: new Date() } : {}) });
   // A request waits: its admins see «Solicitudes» at once.
-  if (status === 'pending') noticeSpacesChanged(await adminIdsOf(workspace._id));
+  if (status === 'pending') {
+    noticeSpacesChanged(await adminIdsOf(workspace._id));
+    // Not awaited: a push that fails or is slow never holds the request.
+    void notifyJoinRequest({ workspaceId: workspace._id, userId });
+  }
   else await welcomeToGeneral(workspace._id, userId);
   return { workspaceId: String(workspace._id), status };
 }
@@ -266,7 +271,8 @@ export async function updateMember(workspaceId: string, actorId: Types.ObjectId,
   if (target.userId && set.status === 'active' && target.status === 'deactivated') await restoreToWorkspaceChats(actor.workspaceId, target.userId);
   // Approved (or an invitation taken): into #general; a reactivation already got its chats back above.
   if (target.userId && set.status === 'active' && (target.status === 'pending' || target.status === 'invited')) await welcomeToGeneral(actor.workspaceId, target.userId);
-  noticeSpacesChanged([target.userId]);
+  // An answered request leaves the other admins' «Solicitudes» too (José 16/12).
+  noticeSpacesChanged([target.userId, ...(target.status === 'pending' ? await adminIdsOf(actor.workspaceId) : [])]);
   void noticeMembersChanged(actor.workspaceId).catch(() => undefined);
   return (await toClientMembers([updated]))[0]!;
 }
@@ -279,7 +285,7 @@ export async function rejectRequest(workspaceId: string, actorId: Types.ObjectId
   if (!target) throw new WorkspaceError(404, 'Esa persona no está en el espacio.');
   if (target.status !== 'pending') throw new WorkspaceError(409, 'Solo se rechaza una solicitud; a un miembro se le desactiva.');
   await WorkspaceMemberModel.deleteOne({ _id: target._id, status: 'pending' });
-  noticeSpacesChanged([target.userId]);
+  noticeSpacesChanged([target.userId, ...(await adminIdsOf(actor.workspaceId))]);
 }
 
 export async function updateWorkspace(workspaceId: string, actorId: Types.ObjectId, change: { name?: unknown; rubro?: unknown; joinPolicy?: unknown; newCode?: unknown; taskNotices?: unknown }) {
@@ -325,7 +331,7 @@ export async function setWorkspaceLogo(workspaceId: string, actorId: Types.Objec
 export async function leaveWorkspace(workspaceId: string, userId: Types.ObjectId): Promise<void> {
   // A request still waiting for approval is withdrawn («Cancelar solicitud», design `e1-03`): it never had chats.
   const pending = await WorkspaceMemberModel.findOneAndDelete({ workspaceId: asId(workspaceId), userId, status: 'pending' }).lean();
-  if (pending) return;
+  if (pending) return noticeSpacesChanged(await adminIdsOf(pending.workspaceId));
   const member = await actorIn(workspaceId, userId);
   if (member.role === 'owner') throw new WorkspaceError(409, 'Eres el dueño: pásale el espacio a otra persona antes de salir.');
   await WorkspaceMemberModel.deleteOne({ _id: member._id });

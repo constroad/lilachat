@@ -168,6 +168,12 @@ function startHook() {
         void call('/bots/messages', { body: { channel_id: quotesChatId, text, idempotency_key: `qa-live-${Date.now()}` }, auth: TOKEN }).then(() => res.writeHead(204).end(), () => res.writeHead(502).end());
         return;
       }
+      // Someone asks to come into the space with its code, as from their phone (José 16/12). `/ask?name=…`; with `&plain=1`, into «Obra QA», a space without Dali.
+      if (req.url?.startsWith('/ask?')) {
+        const { searchParams } = new URL(req.url, 'http://stub');
+        void askToJoin(searchParams.get('name') ?? 'Ana QA', searchParams.has('plain')).then(() => res.writeHead(204).end(), () => res.writeHead(502).end());
+        return;
+      }
       // Our media as the real server serves it: `?download=<name>` makes it a download of that name.
       const asked = new URL(req.url ?? '/', 'http://stub');
       if (req.method === 'GET' && asked.pathname === KML_PATH) {
@@ -200,6 +206,19 @@ async function call(urlPath: string, init: { method?: string; body?: unknown; au
   const text = await response.text();
   if (response.status >= 300) throw new Error(`${method} ${urlPath} → ${response.status} ${text}`);
   return JSON.parse(text || '{}') as unknown;
+}
+
+let askers = 0;
+/** A new account asks to join «Dali · Constroad QA», or «Obra QA» (made the first time it is asked for). Both approve their requests. */
+async function askToJoin(name: string, plain: boolean) {
+  if (plain && !(await WorkspaceModel.exists({ joinCode: 'OBRA-QA01' }))) {
+    const owner = (await UserModel.findOne({ phone: QA_PHONE }).lean())!;
+    const space = await WorkspaceModel.create({ name: 'Obra QA', ownerId: owner._id, joinCode: 'OBRA-QA01' });
+    await WorkspaceMemberModel.create({ workspaceId: space._id, userId: owner._id, phone: QA_PHONE, role: 'owner', status: 'active' });
+  }
+  const { signSession } = await import('../server/src/sessions.js');
+  const user = await UserModel.create({ phone: `9000001${String((askers += 1)).padStart(2, '0')}`, name });
+  await call('/workspaces/join', { body: { code: plain ? 'OBRA-QA01' : 'DALI-QA01' }, auth: signSession({ userId: String(user._id), deviceId: `d-ask-${askers}`, email: 'qa@example.com' }) });
 }
 
 async function waitForServer() {

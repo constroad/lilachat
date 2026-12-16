@@ -110,7 +110,7 @@ describe('live notice «workspaces.changed»', () => {
     expect(told.at(-1)).toEqual([String(users.jose)]);
     const [pending] = await members(space.id, 'pending');
     await request(app).patch(`/api/workspaces/${space.id}/members/${pending!.id}`).set('Authorization', jwt('jose')).send({ status: 'active' }).expect(200);
-    expect(told.at(-1)).toEqual([String(users.ana)]);
+    expect(told.at(-1)).toEqual([String(users.ana), String(users.jose)]);
     await request(app).post(`/api/workspaces/${space.id}/members`).set('Authorization', jwt('jose')).send({ phone: '976543210' }).expect(201);
     expect(told.at(-1)).toEqual([String(users.beto)]);
     configureWorkspaceNotices(() => undefined);

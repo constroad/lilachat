@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Check, Keyboard, Plus } from 'lucide-react-native';
-import { spaceInitials, spaceSubtitle, type ClientWorkspace } from '@lilachat/shared';
+import { requestsFor, requestsLabel, spaceInitials, spaceSubtitle, type ClientWorkspace } from '@lilachat/shared';
 import { CardRows } from '../ui/CardRows';
 import { ObrixMark } from '../ui/ObrixMark';
 import { Sheet } from '../ui/Sheet';
@@ -68,6 +68,7 @@ export function SpaceSwitcherSheet(props: {
               logo={<SpaceLogo space={space} size={ROW_LOGO_DP} quiet={props.currentId !== space.id} />}
               title={space.name}
               subtitle={spaceSubtitle(space)}
+              requests={requestsFor(space)}
               pill={STATUS_PILL[space.status]}
               unread={space.unreadChats}
               active={props.currentId === space.id}
@@ -83,7 +84,7 @@ export function SpaceSwitcherSheet(props: {
   );
 }
 
-function SpaceRow(props: { testID: string; logo: ReactNode; title: string; subtitle: string; pill?: string; unread: number; active: boolean; disabled?: boolean; onPress: () => void }) {
+function SpaceRow(props: { testID: string; logo: ReactNode; title: string; subtitle: string; /** Waiting to come in, for its admins (José 16/12). */ requests?: number; pill?: string; unread: number; active: boolean; disabled?: boolean; onPress: () => void }) {
   const colors = useColores();
   const { active, disabled = false } = props;
   return (
@@ -92,6 +93,7 @@ function SpaceRow(props: { testID: string; logo: ReactNode; title: string; subti
       <View className="min-w-0 flex-1">
         <Text numberOfLines={1} className="text-[16px] font-bold text-on-surface">{props.title}</Text>
         <Text numberOfLines={1} className="text-[13px] text-on-surface-variant">{props.subtitle}</Text>
+        {props.requests ? <Text testID={`${props.testID}-solicitudes`} numberOfLines={1} className="text-[13px] font-bold text-primary">{requestsLabel(props.requests)}</Text> : null}
       </View>
       {props.pill ? <Text className="rounded-full bg-surface-variant px-2 py-0.5 text-[11px] font-bold text-on-surface-variant">{props.pill}</Text> : null}
       {props.unread > 0 ? (

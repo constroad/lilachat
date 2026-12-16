@@ -234,7 +234,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
 
 Los contadores de no leídos de cada cliente van en `badge` con blanco, como en toda la lista (16/12).
 
-`web/src/spaces/clients/`: `ClientsSection.tsx`, `ServiceShellWeb.tsx` (cabecera, barra, `SectionActions`,
+`web/src/spaces/clients/`: `ClientsSection.tsx` (filas con línea fina entre ellas, nombre en negrita de 16; 16/12), `ServiceShellWeb.tsx` (cabecera, barra, `SectionActions`,
 `useCompactShell`), `ServiceListsWeb.tsx` (tarjetas de pedidos e informes), `ServiceDetailWeb.tsx`,
 `ClientAccountWeb.tsx`, `ServiceCollectionWeb.tsx`, `ServiceBillingWeb.tsx`,
 `ServiceStagesWeb.tsx`, `ClientAccessWeb.tsx`, `ClientPickerWeb.tsx`, `ArchivedClients.tsx`,
@@ -243,7 +243,7 @@ Los contadores de no leídos de cada cliente van en `badge` con blanco, como en 
 
 ### APK
 
-`app/src/spaces/clients/`: `ClientsSection.tsx`, `ServiceShell.tsx` (cabecera y barra), `ServiceLists.tsx`
+`app/src/spaces/clients/`: `ClientsSection.tsx` (filas en `ui/CardRows.tsx`, con línea fina entre ellas; 16/12), `ServiceShell.tsx` (cabecera y barra), `ServiceLists.tsx`
 (tarjetas de pedidos e informes), `ServiceDetailView.tsx`,
 `ClientAccountPanel.tsx`, `ServiceCollectionView.tsx`, `ServiceBilling.tsx`,
 `ServiceStages.tsx`, `ClientAccess.tsx`, `ClientPicker.tsx`, `ArchivedClientsScreen.tsx`,

@@ -168,7 +168,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 
 - Consentimiento: `web/src/apps/InstallAppScreen.tsx` en `/instalar-app` (también sin sesión).
 - Integraciones: `web/src/spaces/IntegrationsSection.tsx`.
-- Sección Apps, directorio, detalle con pestañas y 1:1: `web/src/spaces/apps/AppsSection.tsx`,
+- Sección Apps (filas en una tarjeta, separadas por una línea fina, nombre en negrita de 16; 16/12), directorio, detalle con pestañas y 1:1: `web/src/spaces/apps/AppsSection.tsx`,
   `AppDirectory.tsx`, `AppDetail.tsx`, `AppConversation.tsx`, `AppChannelsSection.tsx`,
   `AppAccountSection.tsx`, `NoticeTopicsSection.tsx`, `NewPermissionsNotice.tsx`.
 - Volver a Lilachat tras instalar: `web/src/spaces/apps/pendingAppReturn.ts`.
@@ -181,7 +181,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 
 - Integraciones e instalar: `app/src/spaces/IntegrationsSection.tsx`, `app/src/spaces/AvailableApps.tsx`.
   «Instalar» abre el `install_url` con `Linking.openURL`.
-- Apps del espacio: `app/src/spaces/apps/AppsSection.tsx`, `AppDirectoryScreen.tsx`, `AppDetailScreen.tsx`,
+- Apps del espacio: `app/src/spaces/apps/AppsSection.tsx` (filas en `ui/CardRows.tsx`, con línea fina entre ellas; 16/12), `AppDirectoryScreen.tsx`, `AppDetailScreen.tsx`,
   `AppChatHeader.tsx`, `AppSettingsSections.tsx` (incluye `NoticeTopicsSection`), `AppAccountSection.tsx`,
   `NewPermissionsNotice.tsx`, `AppLogo.tsx`.
   Una app sin logo lleva el robot blanco sobre `badge` (16/12, colores del prototipo).

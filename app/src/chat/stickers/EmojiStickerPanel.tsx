@@ -66,6 +66,8 @@ export const EmojiStickerPanel = memo(function EmojiStickerPanel(props: {
   chatId: string;
   chatName: string;
   withStickers: boolean;
+  /** Whether the current tab's grid is built: in the chat, only while the panel is on screen. The editors stay either way. */
+  bodyMounted?: boolean;
   onPickEmoji: (emoji: string) => void;
   onBackspace: () => void;
   /** From a thread (20/10): the stickers go to it; `onStickerSent` lets the thread close its sheet. */
@@ -77,7 +79,7 @@ export const EmojiStickerPanel = memo(function EmojiStickerPanel(props: {
   onWink?: (wink: WinkId, replyToSeq?: number) => void;
   onNudge?: () => void;
 }) {
-  const { onWink } = props;
+  const { onWink, bodyMounted = true } = props;
   const [creating, setCreating] = useState(false);
   /** A new editor each time (its layers and brushes do not leak into the next sticker); it stays mounted to slide out. */
   const [editorSession, setEditorSession] = useState(0);
@@ -109,8 +111,8 @@ export const EmojiStickerPanel = memo(function EmojiStickerPanel(props: {
   const setTab = storePanelTab;
   // Opening straight on «Stickers» asks for the cutout model too.
   useEffect(() => {
-    if (tab === 'stickers') prefetchCutoutModel();
-  }, [tab]);
+    if (bodyMounted && tab === 'stickers') prefetchCutoutModel();
+  }, [bodyMounted, tab]);
   return (
     <View testID="hoja-panel-stickers" className="flex-1 rounded-t-[30px] bg-background pt-2.5">
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="mb-3 h-1 w-9 self-center rounded-full bg-outline/25" />
@@ -123,7 +125,7 @@ export const EmojiStickerPanel = memo(function EmojiStickerPanel(props: {
         }}
         onBackspace={props.onBackspace}
       />
-      {tab === 'emoji' ? (
+      {!bodyMounted ? null : tab === 'emoji' ? (
         <PanelDeEmojis onElegir={props.onPickEmoji} />
       ) : tab === 'gifs' ? (
         <GifPanel jwt={props.jwt} chatId={props.chatId} target={() => ({ ...props.thread, replyToSeq: props.replyTo?.() })} onSent={props.onStickerSent} />

@@ -5,12 +5,12 @@ import { KeyboardGestureArea, useKeyboardHandler, useReanimatedKeyboardAnimation
 import type { WinkId } from '@lilachat/shared';
 import type { ComposerHandle } from './Composer';
 import { EmojiStickerPanel } from './stickers/EmojiStickerPanel';
-import { closeEmojiPanel, isEmojiPanelOpen, panelHeight, panelShown, rememberKeyboard, resetEmojiPanel, useEmojiPanelOpen } from './emojiPanel';
+import { closeEmojiPanel, isEmojiPanelOpen, panelHeight, panelShown, rememberKeyboard, resetEmojiPanel, useEmojiPanelOpen, usePanelBodyMounted } from './emojiPanel';
 import { useMargenes } from '../ui/useMargenes';
 import { useOverlayLevel } from '../ui/Modal';
 import { coveredAbove } from '../ui/overlays';
 
-/** After entering a chat, when the hidden emoji panel is built (the chat is already on screen). */
+/** After entering a chat, when the hidden panel's frame (tabs and editors, no grid) is built: the chat is already on screen. */
 const PREMOUNT_MS = 1200;
 /** The writing bar over the keyboard (48 dp pill and its padding): a finger that reaches it starts moving the keyboard. */
 const WRITING_BAR_DP = 60;
@@ -62,8 +62,9 @@ export function ChatBottom(props: {
 }) {
   const margins = useMargenes();
   const open = useEmojiPanelOpen();
-  // Mounted hidden a moment after entering the chat, and kept: building the emoji grid at the first tap
-  // blocked the JS thread and the content followed the panel half a second late (emulator, 20/10).
+  const bodyMounted = usePanelBodyMounted();
+  // The frame is built hidden a moment after entering the chat, and kept: the first tap has something to
+  // raise. Its grid is not (16/12): hidden, «Stickers» decoded every animated sticker behind the chat.
   const [used, setUsed] = useState(false);
   if (open && !used) setUsed(true);
   useEffect(() => {
@@ -109,6 +110,7 @@ export function ChatBottom(props: {
             chatId={props.chat.id}
             chatName={props.chat.name}
             withStickers={props.chat.withStickers}
+            bodyMounted={bodyMounted}
             onPickEmoji={pickEmoji}
             onBackspace={backspace}
             replyTo={replyTo}

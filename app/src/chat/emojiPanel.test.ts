@@ -6,6 +6,8 @@ vi.mock('react-native-reanimated', () => ({
   Easing: { out: () => 0, cubic: 0 },
 }));
 
+vi.stubGlobal('requestAnimationFrame', (run: () => void) => setTimeout(run, 0));
+
 const { closeEmojiPanel, isEmojiPanelOpen, openEmojiPanel, resetEmojiPanel, subscribeEmojiPanel } = await import('./emojiPanel');
 
 /**

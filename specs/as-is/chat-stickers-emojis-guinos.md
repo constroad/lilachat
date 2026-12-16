@@ -16,6 +16,9 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 
 **Panel**
 - Panel en el lugar del teclado, sin rebote: `PanelDeEmojis.tsx`, `EmojiToggle.tsx`, `EmojiStickerPanel.tsx`.
+- **La grilla existe solo con el panel en pantalla** (16/12). Al entrar al chat se arma oculto el marco (pestañas y editores), no la
+  grilla: esta se monta un cuadro después de abrir y se suelta cuando el panel terminó de bajar (`emojiPanel/panelBody.ts`,
+  `usePanelBodyMounted`). Antes quedaba montada detrás del chat, con sus stickers animándose.
 - Recuerda su última pestaña (21/10). Solo el botón emoji/teclado escucha al panel (plan 1, F4).
 - Emojis: todas las categorías en una sola vista con barra que salta, «Recientes» primero (01/11): `emojiPanel.ts`, `emojiPanel/emojiLayout.ts`.
 - «Recientes» quieto mientras el panel está abierto (30/11, José: tocar el mismo emoji varias veces mandaba otros). Antes cada toque lo pasaba al frente y la grilla se corría bajo el dedo. Los toques se guardan y se aplican al cerrar el panel del chat o al desmontarse (hoja de reacciones). Motor `shared/src/emojiRecents.ts` (`openRecents`, `pickRecent`, `closeRecents`).
@@ -23,6 +26,8 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 
 **Stickers** (`stickers/`)
 - Panel con Recientes · Favoritos · Mis stickers y «Crear»: `StickerPanel.tsx`, `useStickers.ts`, `stickersApi.ts` (diseño `s1-app-panel-stickers`).
+- La grilla es una lista por filas (16/12, `stickers/stickerPanelRows.ts`): al abrir monta solo lo visible y, terminada la entrada, un
+  panel de margen a cada lado. Antes dibujaba y animaba todos los stickers a la vez.
 - Paquetes: «Lila» (24, WebP) y «En movimiento» (animado). El animado se reproduce como Lottie desde el 11/11 (0.1.182): `LottieStickerView.tsx`.
 - Crear sticker desde una foto (diseño `s1-app-crear-sticker`): `CreateSticker.tsx`, `StickerCanvas.tsx`, `CutoutTools.tsx`, `useStickerCutout.ts`.
   - Recorte del sujeto con ML Kit en el teléfono; borrar y restaurar sobre el recorte (20/10).
@@ -166,6 +171,11 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
 
 ## 4. Historia reciente
 
+- **16/12 (memoria del panel del APK, José):** abrir un chat cargaba el panel de stickers oculto y cerrarlo no lo soltaba. Medido en el
+  emulador (Android 35, PSS, la biblioteca de José, pestaña Stickers, mismo chat), 0.1.195 → arreglo: chat abierto 515 → 298 MB;
+  panel abierto 515 → 365; cerrado 515 → 358, y 300 a los 30 s; otro chat 346 → 320. Seis aperturas seguidas no acumulan. Al abrir,
+  la primera fila sale a los ~180 ms (antes al instante, ya cargada; con las filas de abajo decodificando a la vez eran ~450).
+  Bajar rápido por toda la grilla llega a 441 MB y baja al cerrar.
 - **15/12 (One UI, lote 3):** el panel de stickers (`StickerPanel.tsx`), el sticker en el chat (`StickerMessage.tsx`), el de emojis (`PanelDeEmojis.tsx`) y el de guiños (`WinkPanel.tsx`) reparten sus celdas con el ancho medido de su columna (`useAvailableWidth`), no con el de la ventana: en tablet el chat va al lado de la lista.
 - **15/12 (One UI, lote 2): panel Emoji · Stickers · GIF · Guiños, editor y hoja «Sonido del sticker» según el prototipo (`out_o9/v5`).**
   - **16/12:** la pestaña activa del panel va rellena de tinta (`bg-on-surface`, texto `background`), como los chips y el
@@ -252,7 +262,7 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
   `winkDances`, `winkTimeline`, `winkSeasons`, `winkSketches`, `winkSketchesAttack`, `funLedger`, `nudge`, `gifs`,
   `customEmojis`, `emojiShortcode`, `reacciones`, `lottie/svgToLottie`, `lottie/rigToLottie` (`shared/src/**/*.test.ts`).
 - **Server:** `stickers` (incluye `from-video`), `soundSticker` (ffmpeg real), `animatedSticker`, `zumbido`, `stickerLinkFetch` (ffmpeg real: tira y clip cuadrado con sonido), `stickerLinkRoutes` (yt-dlp falso, sin red) (`server/src/*.test.ts`).
-- **APK:** `stickers/stickerLinkFlow`, `stickers/stickerSource`, `stickers/chatGifEditor`, `stickers/videoStickerTrim`, `videoStickerSound`, `stickerSoundController`, `stickers/stickerSoundStatus`, `disposeSoundPlayer`, `emojiPanel`, `emojiPanel/emojiLayout`, `winkPlay`, `funSeen`, `funAvailable`, `stickers/stickersApi`,
+- **APK:** `stickers/stickerLinkFlow`, `stickers/stickerSource`, `stickers/chatGifEditor`, `stickers/videoStickerTrim`, `videoStickerSound`, `stickerSoundController`, `stickers/stickerSoundStatus`, `disposeSoundPlayer`, `emojiPanel`, `emojiPanel/emojiLayout`, `emojiPanel/panelBody`, `stickers/stickerPanelRows`, `winkPlay`, `funSeen`, `funAvailable`, `stickers/stickersApi`,
   `stickers/stickerRenderers`, `gifs/gifsInFlight`, `gifs/gifOptions`.
 - **Web:** `stickers/LinkStickerDialog` (hoja, error en línea, ±0,1 s, vista previa firmada, «Siguiente»), `stickers/videoSticker`, `stickerSoundLoop`, `CreateStickerFromVideo`, `stickers/StickerPanel`, `StickerMessage`, `LottieSticker`, `lottieFiles`, `stickersApi`, `mask`,
   `gifs/GifPanel`, `gifs/gifsInFlight`, `nudge`, `funPlayback`, `funSeen`, `sketchFrames`, `reacciones/customEmojis`.

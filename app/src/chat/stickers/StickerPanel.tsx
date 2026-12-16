@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Plus } from 'lucide-react-native';
-import { stickerSections, type LibrarySticker, type StickerSection } from '@lilachat/shared';
+import { stickerSections, type LibrarySticker } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import type { StickersState } from './useStickers';
 import { itemEntering } from './panelEntering';
+import { ITEM_RISE, MAX_STAGGERED } from './panelMotion';
+import { stickerPanelRows, type StickerRow } from './stickerPanelRows';
 import { useAvailableWidth } from '../../ui/availableWidth';
 
 type Filter = 'all' | 'recent' | 'favorites' | 'mine';
@@ -14,8 +16,18 @@ const COLUMNS = 4;
 /** One UI (José 15/12, prototype `.stk`): four square cells, 10 apart, radius 18 on the surface. */
 const GAP = 10;
 const SIDE_PADDING = 12;
+/** Under each section's last row. */
+const SECTION_GAP = 8;
 /** «Mis stickers» shows two rows; «Ver todos» opens the rest (design). */
 const COLLAPSED_MINE = 7;
+/**
+ * What fits in the panel when it opens goes first and alone: with the rows below decoding too, the first stickers took
+ * twice as long to show. Then a panel of rows above and below; the rest is not decoding.
+ */
+const INITIAL_ROWS = 3;
+const WINDOW_PANELS = 3;
+/** The last of the first ten cells has risen by then. */
+const ENTRIES_MS = ITEM_RISE.durationMs + ITEM_RISE.stepMs * MAX_STAGGERED;
 const FILTERS: { key: Exclude<Filter, 'all'>; label: string }[] = [
   { key: 'recent', label: 'Recientes' },
   { key: 'favorites', label: 'Favoritos' },
@@ -29,7 +41,6 @@ const FILTERS: { key: Exclude<Filter, 'all'>; label: string }[] = [
  */
 export function StickerPanel(props: { stickers: StickersState; onSend: (sticker: LibrarySticker) => void; /** «Crear» (José 26/11): a photo, a video or a GIF of the gallery. */ onCreate: () => void; /** A long press: the options sheet of that sticker. */ onOptions: (sticker: LibrarySticker) => void }) {
   const colors = useColores();
-  const reducedMotion = useReducedMotion();
   const width = useAvailableWidth();
   const [filter, setFilter] = useState<Filter>('all');
   const [allMine, setAllMine] = useState(false);
@@ -37,7 +48,16 @@ export function StickerPanel(props: { stickers: StickersState; onSend: (sticker:
   const side = (width - SIDE_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS;
   const sections = stickerSections({ library: library ?? [], recents, packs });
   const visible = filter === 'all' ? sections : sections.filter((section) => section.key === filter);
-  const shown = (section: StickerSection) => (section.key === 'mine' && !allMine && filter === 'all' ? section.stickers.slice(0, COLLAPSED_MINE) : section.stickers);
+  const rows = stickerPanelRows(visible, { columns: COLUMNS, collapsedMine: COLLAPSED_MINE, allMine, filtered: filter !== 'all' });
+  const fold = useCallback(() => setAllMine((before) => !before), []);
+  // The cells rise when the tab opens, not when a row comes back by scrolling.
+  const [settled, setSettled] = useState(false);
+  const loaded = library !== null;
+  useEffect(() => {
+    if (!loaded) return;
+    const done = setTimeout(() => setSettled(true), ENTRIES_MS);
+    return () => clearTimeout(done);
+  }, [loaded]);
 
   return (
     <View testID="panel-stickers" className="flex-1">
@@ -55,36 +75,66 @@ export function StickerPanel(props: { stickers: StickersState; onSend: (sticker:
       {library === null ? (
         <View className="flex-1 items-center justify-center"><ActivityIndicator color={colors.primary} /></View>
       ) : (
-        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: SIDE_PADDING, paddingBottom: 12 }}>
-          {visible.map((section, index) => (
-            <View key={section.key} testID={`seccion-stickers-${section.key}`}>
-              <View className="flex-row items-center justify-between px-1 pb-2 pt-1">
-                <Text className="text-[12px] font-extrabold uppercase tracking-wider text-on-surface-variant">{section.title}</Text>
-                {section.key === 'mine' && filter === 'all' && section.stickers.length > COLLAPSED_MINE ? (
-                  <Pressable testID="btn-ver-todos-stickers" onPress={() => setAllMine((before) => !before)} hitSlop={8}>
-                    <Text className="text-[13px] font-bold text-primary">{allMine ? 'Ver menos' : 'Ver todos'}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-              <View className="mb-2 flex-row flex-wrap" style={{ gap: GAP }}>
-                {index === 0 ? <CreateTile side={side} onCreate={props.onCreate} entering={itemEntering(0, reducedMotion)} /> : null}
-                {shown(section).map((sticker, position) => (
-                  // Only the first section's cells rise when the tab opens (35 ms apart, the first ten).
-                  <Animated.View key={`${section.key}-${sticker.id}`} entering={index === 0 ? itemEntering(position + 1, reducedMotion) : undefined}>
-                    <Pressable testID={`sticker-${section.key}-${sticker.id}`} accessibilityLabel="Mandar el sticker" onPress={() => props.onSend(sticker)} onLongPress={() => props.onOptions(sticker)} className="items-center justify-center rounded-[18px] bg-surface active:opacity-80" style={{ width: side, height: side }}>
-                      <Image source={{ uri: sticker.url }} style={{ width: side - 14, height: side - 14 }} contentFit="contain" recyclingKey={sticker.id} />
-                    </Pressable>
-                  </Animated.View>
-                ))}
-              </View>
-              {section.key === 'mine' && section.stickers.length === 0 ? (
-                <Text className="px-1 pb-2 text-[13px] text-on-surface-variant">Crea tu primer sticker desde una foto, un video o un GIF.</Text>
-              ) : null}
-            </View>
-          ))}
-        </ScrollView>
+        <FlatList
+          data={rows}
+          keyExtractor={(row) => row.key}
+          renderItem={({ item }) => <StickerListRow row={item} side={side} allMine={allMine} settled={settled} onFold={fold} onSend={props.onSend} onCreate={props.onCreate} onOptions={props.onOptions} />}
+          initialNumToRender={INITIAL_ROWS}
+          maxToRenderPerBatch={2}
+          windowSize={settled ? WINDOW_PANELS : 1}
+          showsVerticalScrollIndicator={settled}
+          removeClippedSubviews
+          style={{ flexShrink: 1 }}
+          contentContainerStyle={{ paddingHorizontal: SIDE_PADDING, paddingBottom: 12 }}
+        />
       )}
       {props.stickers.error ? <Text className="px-4 pb-2 text-[12px] text-error">{props.stickers.error}</Text> : null}
+    </View>
+  );
+}
+
+/** A section's title, four cells, or the hint of an empty «Mis stickers». */
+function StickerListRow(props: {
+  row: StickerRow;
+  side: number;
+  allMine: boolean;
+  settled: boolean;
+  onFold: () => void;
+  onSend: (sticker: LibrarySticker) => void;
+  onCreate: () => void;
+  onOptions: (sticker: LibrarySticker) => void;
+}) {
+  const { row, side } = props;
+  const reducedMotion = useReducedMotion();
+  // Decided when the row mounts and kept: a later render never replays it.
+  const [rises] = useState(!props.settled);
+  if (row.kind === 'header') {
+    return (
+      <View testID={`seccion-stickers-${row.section}`} className="flex-row items-center justify-between px-1 pb-2 pt-1">
+        <Text className="text-[12px] font-extrabold uppercase tracking-wider text-on-surface-variant">{row.title}</Text>
+        {row.foldable ? (
+          <Pressable testID="btn-ver-todos-stickers" onPress={props.onFold} hitSlop={8}>
+            <Text className="text-[13px] font-bold text-primary">{props.allMine ? 'Ver menos' : 'Ver todos'}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+  if (row.kind === 'hint') return <Text className="px-1 pb-2 text-[13px] text-on-surface-variant">Crea tu primer sticker desde una foto, un video o un GIF.</Text>;
+  return (
+    <View className="flex-row" style={{ gap: GAP, marginBottom: row.last ? SECTION_GAP : GAP }}>
+      {row.cells.map(({ sticker, entry }) => {
+        // Only the first section's cells rise when the tab opens (35 ms apart, the first ten).
+        const entering = rises && entry !== null ? itemEntering(entry, reducedMotion) : undefined;
+        if (!sticker) return <CreateTile key="create" side={side} onCreate={props.onCreate} entering={entering} />;
+        return (
+          <Animated.View key={sticker.id} entering={entering}>
+            <Pressable testID={`sticker-${row.section}-${sticker.id}`} accessibilityLabel="Mandar el sticker" onPress={() => props.onSend(sticker)} onLongPress={() => props.onOptions(sticker)} className="items-center justify-center rounded-[18px] bg-surface active:opacity-80" style={{ width: side, height: side }}>
+              <Image source={{ uri: sticker.url }} style={{ width: side - 14, height: side - 14 }} contentFit="contain" recyclingKey={sticker.id} />
+            </Pressable>
+          </Animated.View>
+        );
+      })}
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Easing, makeMutable, withTiming } from 'react-native-reanimated';
+import { createPanelBody } from './emojiPanel/panelBody';
 
 /**
  * The emoji panel takes the keyboard's place, like WhatsApp (José, 20/10:
@@ -111,3 +112,12 @@ export function subscribeEmojiPanel(listener: Listener): () => void {
 }
 export const useEmojiPanelOpen = () => useSyncExternalStore(subscribeEmojiPanel, () => open, () => open);
 
+const body = createPanelBody({
+  isOpen: isEmojiPanelOpen,
+  subscribe: subscribeEmojiPanel,
+  nextFrame: (run) => requestAnimationFrame(run),
+  later: (run) => setTimeout(run, MOVE_MS),
+  cancel: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
+});
+/** Whether the panel's grid is built: only while the panel is on screen (`panelBody`). */
+export const usePanelBodyMounted = () => useSyncExternalStore(body.subscribe, body.mounted, body.mounted);

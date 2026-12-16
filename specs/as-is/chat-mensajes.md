@@ -47,7 +47,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Barra: `Composer.tsx`, `ChatBottom.tsx`, `campoDeTexto.ts`, teclado sincronizado (`useScrollConTeclado.tsx`). Otra parte de la app escribe en el campo, sin enviar, con `composerInsert.ts` (16/12: los chips de respuesta rápida de Dali).
 - Borrador por chat: `borradores.ts` («Borrador: …» en la lista). Una sola lectura del disco compartida: antes, quien llegaba mientras otro leía recibía el mapa vacío.
 - Cursor del campo (30/11, José: al editar en medio del texto se borraba lo que no tocó). El campo no es controlado. El texto y el cursor salen del mismo evento `onChange` (Android manda `selection` junto con el texto). Cada escritura de la app (borrador, editar, emoji, mención, vaciar) deja el cursor donde puso el texto, nunca el del texto anterior. Un borrador que llega del disco después de las primeras teclas no pisa lo escrito. Motor `shared/src/composerField.ts`. El atajo «:hug» ya no redibuja la barra en cada tecla o movimiento del cursor.
-- Panel de emojis en el lugar del teclado: `PanelDeEmojis.tsx`, `EmojiToggle.tsx` (detalle en `chat-stickers-emojis-guinos.md`).
+- Panel de emojis en el lugar del teclado: `PanelDeEmojis.tsx`, `EmojiToggle.tsx` (detalle en `chat-stickers-emojis-guinos.md`). Abrir un chat arma solo el marco del panel; su grilla existe mientras está en pantalla (16/12, `emojiPanel/panelBody.ts`).
 - Atajos «:hug» con sugerencias: `emojiShortcode/useEmojiShortcode.ts`, `EmojiSuggestions.tsx`.
 - @menciones con sugerencias: `useMenciones.ts`, `useMentionCandidates.ts`, `SugerenciasDeMencion.tsx`.
 - `@todos` y `@aquí` en grupos (`shared/src/menciones.ts`).

@@ -40,7 +40,7 @@ export function ProspectRow(props: { prospect: ProspectView; unread?: number; se
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
         {score ? <b data-testid="puntaje-prospecto" aria-label={`${score.score} puntos`} className="text-[13px] font-extrabold tabular-nums">{score.score}</b> : null}
-        {unread > 0 ? <span data-testid="sin-leer-prospecto" className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-primary px-1.5 text-[12px] font-extrabold text-on-primary">{unread}</span> : null}
+        {unread > 0 ? <span data-testid="sin-leer-prospecto" className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-badge px-1.5 text-[12px] font-extrabold text-on-badge">{unread}</span> : null}
       </span>
     </button>
   );

@@ -64,8 +64,8 @@ export const ProspectRow = memo(function ProspectRow(props: RowProps) {
       <View className="shrink-0 items-end gap-1.5 pt-0.5">
         {score ? <Text testID="puntaje-prospecto" accessibilityLabel={`${score.score} puntos`} className="text-[13px] font-extrabold text-on-surface">{String(score.score)}</Text> : null}
         {unread > 0 ? (
-          <View testID="sin-leer-prospecto" className="h-[22px] min-w-[22px] items-center justify-center rounded-full bg-primary px-1.5">
-            <Text className="text-[12px] font-extrabold text-on-primary">{String(unread)}</Text>
+          <View testID="sin-leer-prospecto" className="h-[22px] min-w-[22px] items-center justify-center rounded-full bg-badge px-1.5">
+            <Text className="text-[12px] font-extrabold text-on-badge">{String(unread)}</Text>
           </View>
         ) : null}
       </View>

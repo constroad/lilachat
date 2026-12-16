@@ -37,12 +37,24 @@ export function useFinalDeLaConversacion<T>(
   const [posicion] = useState(() => new PosicionEnLaLista());
   /** Lejos del final: muestra el botón «bajar». Estado solo al CAMBIAR. */
   const [abajoLejos, setAbajoLejos] = useState(false);
+  /** Placed and on screen. Before that the list's own events go up and down, and the arrow (and its count) waits. */
+  const onScreen = useRef(false);
+  const showArrow = useCallback(() => {
+    if (onScreen.current) setAbajoLejos(posicion.awayFromEnd());
+  }, [posicion]);
+  const alMostrarse = useCallback(
+    (revealed: boolean) => {
+      onScreen.current = revealed;
+      showArrow();
+    },
+    [showArrow]
+  );
   const fijarCerca = useCallback((cerca: boolean) => {
     cercaDelFinal.current = cerca;
     // The UI thread needs it too: closing the emoji panel at the end, the content comes down with it.
     if (contentAtEnd.value !== cerca) contentAtEnd.value = cerca;
-    setAbajoLejos((antes) => (antes === !cerca ? antes : !cerca));
-  }, []);
+    showArrow();
+  }, [showArrow]);
   const alScrollear = useCallback(
     (evento: EventoDeScroll) => fijarCerca(posicion.alScrollear(medidasDe(evento))),
     [fijarCerca, posicion]
@@ -68,8 +80,10 @@ export function useFinalDeLaConversacion<T>(
         });
       }
       if (decision) fijarCerca(true);
+      // Let go but at the end, the size alone says whether something is left below (José, 16/12).
+      else showArrow();
     },
-    [fijarCerca, posicion, listaRef]
+    [fijarCerca, showArrow, posicion, listaRef]
   );
 
   // Placed at the first unread (José, 22/10: the button showed no number): until the end is reached once, it counts the unread since entering.
@@ -142,10 +156,12 @@ export function useFinalDeLaConversacion<T>(
   /** «Bajar»: to the end, and following it again. */
   const goToEnd = useCallback(() => {
     posicion.stickToEnd();
+    // Already at the end nothing scrolls and no event would come to take the arrow away.
+    fijarCerca(true);
     listaRef.current?.scrollToEnd({ animated: true });
-  }, [posicion, listaRef]);
+  }, [posicion, listaRef, fijarCerca]);
   const shownBelow = downButtonCount({ away: abajoLejos, reachedEnd, unreadSinceOpen: unreadBelow(mensajes, yo, readSeqAtOpen), arrivedWhileAway: nuevosAbajo });
-  return { alScrollear, alEmpezarArrastre, alTerminarArrastre, alCambiarTamaño, abajoLejos, nuevosAbajo: shownBelow, releaseFromEnd, goToEnd };
+  return { alScrollear, alEmpezarArrastre, alTerminarArrastre, alCambiarTamaño, abajoLejos, nuevosAbajo: shownBelow, releaseFromEnd, goToEnd, alMostrarse };
 }
 
 type EventoDeScroll = NativeSyntheticEvent<NativeScrollEvent>;

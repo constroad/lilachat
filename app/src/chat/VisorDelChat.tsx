@@ -1,5 +1,4 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { Alert } from 'react-native';
 import { viewerForwardSteps } from '@lilachat/shared';
 
 /** What the viewer forwards: the steps the long press would send. */
@@ -9,6 +8,7 @@ import { abrirConOtraApp, compartirFoto, guardarEnGaleria } from './guardarYComp
 import { VisorDeImagen } from './VisorDeImagen';
 import { openChatGifInEditor } from './stickers/chatGifEditor';
 import { isPdf } from './pdf/pdfSource';
+import { Alert } from '../ui/ask/alert';
 
 type Foto = NonNullable<ComponentProps<typeof VisorDeImagen>['foto']>;
 

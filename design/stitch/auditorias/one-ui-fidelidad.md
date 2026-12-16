@@ -70,8 +70,10 @@ modos y se recorrió la app con el OTA 6387d598. Lo que todavía no es igual:
 | Llamadas (pestaña) | historial con Todas, Perdidas y Programadas | en la web sí; el APK no la tiene | corregido (lote 4) |
 | Riel de la web (José 16/12) | fondo de la lista, línea fina, pestaña activa en píldora del acento | tinta violeta en claro | corregido (lote 4) |
 | Íconos de Obrix en el escritorio (José 16/12) | el del riel y otro en la cabecera | el del riel y otro en la cabecera | diferencia justificada: José 16/12, «solo debe permanecer el del riel» |
+| Íconos de Obrix en tablet (José 16/12) | el del riel y otro en la cabecera | el del riel y otro en la cabecera | diferencia justificada: José 16/12, «sí, quita también el doble ícono en tablet» (lote 5) |
 | Interruptor en oscuro | perilla blanca sobre el acento | perilla negra, se perdía | corregido (lote 4) |
-| Barra de escribir del hilo | igual a la del chat | otra barra | falta: la unifica la sesión «chat con el movimiento de Claude Code» |
+| Barra de escribir del hilo | igual a la del chat | otra barra | corregido (lote 4, `writingBar/`) |
+| Preguntas y avisos (74 lugares) | el prototipo no los dibuja; su lenguaje es la tarjeta flotante `.sheet` | cuadro de Android con letras verdes; en la web, tres avisos del navegador | corregido (lote 5) |
 
 No se compararon en el APK el selector de espacio, ⚡, Personal y el canal de cliente: la cabecera de Chats no respondía
 al toque con los OTA 38d7e793 y a6f9f6af (lo arregla la sesión «fix-push-badge-header»). Visores y editor de sticker

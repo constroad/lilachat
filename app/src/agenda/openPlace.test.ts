@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const alert = vi.fn();
 const openURL = vi.fn(async (_url: string) => true);
-vi.mock('react-native', () => ({ Alert: { alert }, Linking: { openURL } }));
+vi.mock('../ui/ask/alert', () => ({ Alert: { alert } }));
+vi.mock('react-native', () => ({ Linking: { openURL } }));
 
 const { askMapsOrWaze, openPlace, placeHint } = await import('./openPlace');
 type Button = { text: string; style?: string; onPress?: () => void };

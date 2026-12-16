@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { AlarmClock, Trash2 } from 'lucide-react-native';
 import { agendaDelete, recordatoriosDelGrupo, type AgendaReminder } from '../agenda/agendaApi';
@@ -10,6 +10,7 @@ import { CardRows } from '../ui/CardRows';
 import { IconTile } from '../ui/IconTile';
 import { SectionLabel } from '../ui/SectionLabel';
 import { useColores } from '../ui/tema';
+import { Alert } from '../ui/ask/alert';
 
 const LADO_DE_LA_MINIATURA = 44;
 /** As `IconTile`: with a picture or an icon, the same shape. */

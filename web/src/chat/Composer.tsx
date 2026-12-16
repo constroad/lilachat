@@ -8,6 +8,7 @@ import type { Mencionable } from './SugerenciasDeMencion';
 import { useWritingField } from './writingBar/useWritingField';
 import { ContextStrip, EmojiButton, GlassButton, OverTheBar, SendButton, WritingBar, WritingField, WritingPill } from './writingBar/WritingBar';
 import { EmojiPanel } from './writingBar/EmojiPanel';
+import { launchText } from './motion/sendFlight';
 import { readDraft, saveDraft } from './chatDrafts';
 import { VistaPreviaAlEscribir } from './VistaPreviaAlEscribir';
 import { Mic, Plus, Send, X } from 'lucide-react';
@@ -182,6 +183,8 @@ function ComposerField({
       return;
     }
     if (!value) return;
+    // The text becomes its bubble right where it is and climbs to its place (CHAT-MOTION e).
+    if (!contexto && !(commands && value.startsWith('/'))) launchText(field.input.current, { text: value, quoting: false, withPhotos: false });
     field.write('');
     const { ranges, outside } = field.takeMentions(value);
     const sendAsText = () => {

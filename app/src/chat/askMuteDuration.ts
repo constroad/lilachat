@@ -1,5 +1,5 @@
-import { Alert } from 'react-native';
 import { MUTE_OPTIONS, type MuteFor } from '@lilachat/shared';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * «Silenciar notificaciones: 8 horas · 1 semana · Siempre», the WhatsApp

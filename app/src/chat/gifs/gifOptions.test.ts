@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const alert = vi.fn();
 const toast = vi.fn();
-vi.mock('react-native', () => ({ Alert: { alert }, ToastAndroid: { show: toast, SHORT: 0 } }));
+vi.mock('../../ui/ask/alert', () => ({ Alert: { alert } }));
+vi.mock('react-native', () => ({ ToastAndroid: { show: toast, SHORT: 0 } }));
 const openChatGifInEditor = vi.fn(async (): Promise<string | null> => null);
 const openGiphyGifInEditor = vi.fn(async (): Promise<string | null> => null);
 vi.mock('../stickers/chatGifEditor', () => ({ openChatGifInEditor, openGiphyGifInEditor }));

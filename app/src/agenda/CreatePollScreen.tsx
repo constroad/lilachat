@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Alert } from 'react-native';
+import { Alert } from '../ui/ask/alert';
 import { CheckCheck, EyeOff, MessagesSquare, Plus, X } from 'lucide-react-native';
 import { MIN_POLL_OPTIONS, pollPeopleLabel } from '@lilachat/shared';
 import type { Credential } from '../auth/credentialStore';

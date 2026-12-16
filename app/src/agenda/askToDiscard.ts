@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * Leaving a form, by its arrow or Android's back (which also comes when the keyboard is put away):

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { Pressable, View } from 'react-native';
 import { CalendarDays, Contact, Lock, User } from 'lucide-react-native';
 import { MAX_DEBT_PERSON, type Debt, type DebtCurrency, type DebtDirection } from '@lilachat/shared';
@@ -15,6 +14,7 @@ import { PlanFields } from './PlanFields';
 import { ProofField } from './ProofField';
 import { useGoToField } from './useGoToField';
 import { useNewDebt, type NewDebtForm } from './useNewDebt';
+import { Alert } from '../../ui/ask/alert';
 
 const DIRECTIONS: readonly Choice<DebtDirection>[] = [
   { key: 'owe', label: 'Me prestaron', testID: 'deuda-me-prestaron' },

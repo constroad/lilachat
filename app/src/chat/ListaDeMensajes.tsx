@@ -145,7 +145,7 @@ export function ListaDeMensajes(props: {
   const reportFold = useReportFoldScroll();
   const lastRow = rows.at(-1);
   const lastMineKey = !lastRow ? undefined : isPending(lastRow) || String(lastRow.senderId) === props.yo ? claveDeFila(lastRow) : null;
-  const { alScrollear, alEmpezarArrastre, alTerminarArrastre, alCambiarTamaño, abajoLejos, nuevosAbajo, releaseFromEnd, goToEnd } = useFinalDeLaConversacion(
+  const { alScrollear, alEmpezarArrastre, alTerminarArrastre, alCambiarTamaño, abajoLejos, nuevosAbajo, releaseFromEnd, goToEnd, alMostrarse } = useFinalDeLaConversacion(
     listaRef,
     props.mensajes,
     props.yo,
@@ -165,6 +165,9 @@ export function ListaDeMensajes(props: {
   const { sinSubir } = props;
   const scrollDelChat = useScrollConTeclado(sinSubir);
   const { revealed, onLoad, onSize } = useRevealWhenPlaced(rows.length > 0, props.onListo, releaseFromEnd, props.ventana?.viewId, props.hold);
+  useEffect(() => {
+    alMostrarse(revealed);
+  }, [revealed, alMostrarse]);
   const inWindow = props.ventana?.inWindow === true;
   const { dibujarFila } = props;
   // Rows that arrive live at the end play their arrival once (CHAT-MOTION e); decided here, before the cells draw.

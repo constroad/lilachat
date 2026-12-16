@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Check, FileText, Image as ImageIcon, Mic, Video } from 'lucide-react-native';
 import { formatBytes, formatChatTimestamp, type BigFile, type StorageKind } from '@lilachat/shared';
 import { getChatStorageFiles } from '../../api/client';
@@ -8,6 +8,7 @@ import { agendaPorTelefono } from '../../contacts/agendaEnMemoria';
 import { PantallaEnModal } from '../../ui/PantallaEnModal';
 import { useColores } from '../../ui/tema';
 import { chatLabelName } from './chatLabel';
+import { Alert } from '../../ui/ask/alert';
 
 /** The files over 5 MB (from all chats) or one chat's files. */
 export type FilesSource = { title: string; files: BigFile[] } | { title: string; chatId: string };

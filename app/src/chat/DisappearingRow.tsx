@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import { Timer } from 'lucide-react-native';
 import { DISAPPEAR_OPTIONS, disappearDetail, disappearKeyOf, type DisappearKey } from '@lilachat/shared';
 import { saveDisappearing } from '../api/client';
 import { FilaDeAjuste } from '../ui/FilaDeAjuste';
 import type { DisappearSetting } from './disappearSetting';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * «Mensajes temporales» in the chat settings (R31/10-B6, like WhatsApp): the

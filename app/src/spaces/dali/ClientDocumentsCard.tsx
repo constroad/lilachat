@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Download, FileText, Film, Image as ImageIcon } from 'lucide-react-native';
 import { documentSentLabelOf, type ProspectDocument, type ProspectView } from '@lilachat/shared';
 import { offerFileActions } from '../../chat/fileActions';
 import { useColores } from '../../ui/tema';
 import { Card, Kicker } from './prospectSheetBlocks';
 import { fetchProspectDocuments } from './prospectsApi';
+import { Alert } from '../../ui/ask/alert';
 
 /** «Documentos del cliente» (José 17/11): what the prospect sent in their channel; a tap opens or downloads it. */
 

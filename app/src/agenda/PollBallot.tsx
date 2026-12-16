@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Alert } from 'react-native';
+import { Alert } from '../ui/ask/alert';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { pollOptionDetail, resumenDeEncuesta, tallyPoll, type PollTally } from '@lilachat/shared';
 import { RoundCheck } from '../chat/cards/RoundCheck';

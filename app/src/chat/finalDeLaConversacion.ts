@@ -25,7 +25,7 @@ export class PosicionEnLaLista {
   /** The program placed it away (the unread divider): only a finger, «bajar» or sending sticks it again (22/10). */
   private soltada = false;
 
-  /** Devuelve si está pegada al final: es lo que esconde el botón «bajar». */
+  /** Whether it still follows the end (the «bajar» arrow is `awayFromEnd`'s answer). */
   alScrollear(medidas: MedidasDeScroll): boolean {
     this.offset = medidas.offset;
     this.alto = medidas.alto;
@@ -79,6 +79,17 @@ export class PosicionEnLaLista {
   stickToEnd(): void {
     this.pegado = true;
     this.soltada = false;
+  }
+
+  /**
+   * Whether the person has something further down to go to: the «bajar» arrow.
+   * Not the same as «does not follow the end» (José, 16/12): opened at a
+   * divider that fits on the last screen, the list is let go AND at the end,
+   * and the arrow stayed over the last message's time.
+   */
+  awayFromEnd(): boolean {
+    if (this.pegado || this.alto === 0) return false;
+    return !this.cerca(this.contenidoMedido ?? this.offset + this.alto);
   }
 
   private cerca(contenido: number): boolean {

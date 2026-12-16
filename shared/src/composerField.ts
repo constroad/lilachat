@@ -69,3 +69,14 @@ export function draftToRestore(saved: string, typedSinceOpen: boolean): string |
 export function clearNeedsRemount(mountedWith: string, typedSince: boolean): boolean {
   return mountedWith !== '' && !typedSince;
 }
+
+/**
+ * The field leaves the screen for a moment (recording a voice note) and is
+ * mounted again later: it must come back with what is written now and without
+ * taking the keyboard. It came back with the last text the app had put, already
+ * sent (emulator, 16/12).
+ */
+export function mountToReturn<M extends { text: string; version: number; focus: boolean }>(mount: M, written: string): { text: string; version: number; focus: boolean } {
+  if (mount.text === written && !mount.focus) return mount;
+  return { text: written, version: mount.version + 1, focus: false };
+}

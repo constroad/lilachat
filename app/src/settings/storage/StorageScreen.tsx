@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ChevronRight, FileText, Images, Layers, MessageSquareText, Mic, Paperclip } from 'lucide-react-native';
 import { formatBytes, kindBreakdown, type StorageChat, type StorageReport } from '@lilachat/shared';
 import { getStorageReport } from '../../api/client';
@@ -11,6 +11,7 @@ import { chatLabelName } from './chatLabel';
 import type { LocalBucket } from './localBuckets';
 import { StorageFilesScreen, type FilesSource } from './StorageFilesScreen';
 import { useLocalStorage } from './useLocalStorage';
+import { Alert } from '../../ui/ask/alert';
 
 const AGAIN = 'Se borran de este teléfono. Si los vuelves a abrir, se descargan otra vez.';
 const ROWS: { bucket: LocalBucket; title: string; hint: string; Icon: ComponentType<{ size: number; color: string }> }[] = [

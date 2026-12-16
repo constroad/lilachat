@@ -1,11 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Alert } from 'react-native';
 import { offerFileActions } from './fileActions';
 import { fotosDelChat } from './filasDelChat';
 import { isFileMime } from './rowKinds';
 import { threadPhotoMessages } from './threadReply';
 import type { ChatMessage, PendingMessage } from './useChat';
 import { VisorDelChat } from './VisorDelChat';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * The thread's photo viewer (José 13/11: a voucher's thread shows the photo, and a tap must open it,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, PermissionsAndroid, Platform, Vibration } from 'react-native';
+import { PermissionsAndroid, Platform, Vibration } from 'react-native';
 import { setAudioModeAsync } from 'expo-audio';
 import { RTCPeerConnection, RTCIceCandidate, RTCSessionDescription, mediaDevices, type MediaStream } from 'react-native-webrtc';
 import type RTCIceCandidateEvent from 'react-native-webrtc/lib/typescript/RTCIceCandidateEvent';
@@ -10,6 +10,7 @@ import { obtenerIceServers, type ServidorIce } from '../iceServers';
 import { reportarError } from '../../ui/reportarError';
 import { switchCameraTrack } from '../cameraSwitch';
 import type { GroupRing } from './groupCallView';
+import { Alert } from '../../ui/ask/alert';
 
 type Sdp = { type: 'offer' | 'answer'; sdp: string };
 type Candidate = { candidate: string; sdpMid: string | null; sdpMLineIndex: number | null };

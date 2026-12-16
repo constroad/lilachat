@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { ArrowLeft, MoreVertical, Search, UserPlus, X } from 'lucide-react-native';
 import { changeForAction, emailInviteLine, filterMembers, formatPhoneDisplay, memberActions, type ClientWorkspace, type ClientWorkspaceMember, type MemberAction } from '@lilachat/shared';
 import { Modal } from '../ui/Modal';
@@ -13,6 +13,7 @@ import { MemberActionsSheet } from './MemberActionsSheet';
 import { RequestCard } from './RequestCard';
 import { changeMember, inviteToSpaceByEmail, rejectRequest, revokeSpaceInvite, spaceMembers } from './spacesApi';
 import { dataOf, memberListsCache, useCached } from './spaceCache';
+import { Alert } from '../ui/ask/alert';
 
 export type MembersTab = 'active' | 'pending' | 'invited' | 'deactivated';
 type Lists = Record<MembersTab, ClientWorkspaceMember[]>;

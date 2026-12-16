@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { CloudUpload } from 'lucide-react-native';
 import { fieldJobsOfService, fieldQueueLine } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { discardFieldWork, fieldQueueNow, retryFieldWork, subscribeFieldQueue } from './fieldQueueStore';
+import { Alert } from '../../ui/ask/alert';
 
 /** Throwing away a photo taken at the site cannot be undone: it asks first. */
 function askDiscard(key: string, label: string): void {

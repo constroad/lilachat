@@ -12,6 +12,8 @@ export type Intent = ScrollDirection | 'drag';
 
 /** The very end; a fraction of a pixel is left over with the browser's zoom. */
 export const END_GAP_PX = 2;
+/** The list's padding under the last message (`py-4`): with no more than this left, that message is whole on screen. */
+export const LAST_MESSAGE_SHOWN_PX = 16;
 /** How long a gesture counts as the reason of a scroll. */
 export const INTENT_WINDOW_MS = 1000;
 
@@ -23,6 +25,15 @@ export function followsTheEnd(params: { gap: number; following: boolean; intent:
   if (intent === 'down' && gap < MARGEN_DEL_FINAL_PX) return true;
   // No gesture: the browser moved it by itself (a photo that loaded), and that is not «went up to read».
   return following;
+}
+
+/**
+ * Whether the person has something further down to go to: the «bajar» arrow.
+ * Not following the end is not enough (José 16/12): taken to a pinned message
+ * of the last screen, the list is let go AND at the end.
+ */
+export function awayFromEnd(params: { gap: number; following: boolean; inWindow: boolean }): boolean {
+  return params.inWindow || (!params.following && params.gap > LAST_MESSAGE_SHOWN_PX);
 }
 
 /** The last gesture of the person on the list, which expires. */

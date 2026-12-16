@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import { removableVideoId, REMOVE_UNIT_VIDEO, REMOVE_VIDEO_QUESTION, unitVideosOf, unitVideosWaitingLine, unitVideoViewOf, UNIT_VIDEO_FAILED, type FieldDocument, type PhotoRemoval, type RepeatItem, type UnitVideo, type ViewableFile } from '@lilachat/shared';
 import { onFieldJobDone } from '../fieldQueueStore';
 import { captureUnitVideo } from '../useDriveUpload';
 import { enqueueUnitVideo, useUnitVideosWaiting, type UnitVideoScope } from './unitVideoJobs';
 import type { ApkUnitVideos, UnitVideoSource } from './UnitVideoStrip';
+import { Alert } from '../../../ui/ask/alert';
 
 type Deps = { scope: UnitVideoScope; report: FieldDocument | null; removePhoto: (photoId: string) => Promise<PhotoRemoval>; reload: () => void; openFile: (file: ViewableFile, siblings: readonly ViewableFile[]) => void };
 type Note = { text: string; failed: boolean };

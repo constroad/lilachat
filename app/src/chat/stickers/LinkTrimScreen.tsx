@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, PanResponder, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, PanResponder, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { VideoView } from 'expo-video';
 import { ArrowLeft, Pause, Play, Repeat, Volume2, VolumeX } from 'lucide-react-native';
 import { absoluteTenths, clipLengthChip, cropXAfterDrag, initialLinkTrim, pictureRect, squareOnScreen, type ScreenRect, nudgeTrim, STICKER_LINK_NUDGE_MS, zoomWindowOf, type LinkTrim, type StickerLinkFrame, type StickerLinkPreview } from '@lilachat/shared';
@@ -10,6 +10,7 @@ import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
 import { LinkTrimTimeline } from './LinkTrimTimeline';
 import { useLinkPreview, type LinkPreview } from './useLinkPreview';
+import { Alert } from '../../ui/ask/alert';
 
 /** The preview is 16:9 as in the design; on a tablet or turned, it never takes more than this share of the height. */
 const PREVIEW_ASPECT = 16 / 9;

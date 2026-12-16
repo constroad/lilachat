@@ -1,6 +1,6 @@
-import { Alert } from 'react-native';
 import { photoRemovalLine, removablePhotoId, REMOVE_PHOTO_LABEL, REMOVE_PHOTO_QUESTION, type FieldDocument, type FormSection, type PhotoRemoval } from '@lilachat/shared';
 import type { ViewerRemoval } from '../useFileViewer';
+import { Alert } from '../../../ui/ask/alert';
 
 const REMOVAL_REFUSED = 'No se quitó la foto';
 

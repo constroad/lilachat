@@ -89,7 +89,9 @@ type CodeStepProps = {
 export function CodeStep(props: CodeStepProps) {
   const { entry, seconds } = props;
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => inputRef.current?.focus(), []);
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
   return (
     <EntryPage testId={props.testId} backTestId={props.backTestId} onBack={props.onBack}>
       <EntryHero size={MARK} title={entry.busy ? 'Entrando…' : props.title} strong={props.sentTo} answer={{ digits: entry.code.length, busy: entry.busy, failed: entry.refused }}>

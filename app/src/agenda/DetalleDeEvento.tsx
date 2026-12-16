@@ -38,7 +38,9 @@ export function DetalleDeEvento(props: Props) {
   const { evento } = props;
   const [inviting, setInviting] = useState(false);
   // The sheet stays mounted: another event starts from its detail.
-  useEffect(() => setInviting(false), [evento?.id]);
+  useEffect(() => {
+    setInviting(false);
+  }, [evento?.id]);
   if (!evento) return null;
   const back = () => setInviting(false);
   return (

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../ui/ask/alert';
 import { crearRecordatorio, editarRecordatorio, reminderBody, reminderChanged, reminderDraftOf, type ReminderFormDraft } from '@lilachat/shared';
 import type { Credential } from '../auth/credentialStore';
 import type { FotoElegida } from '../chat/fotoDeGrupo';

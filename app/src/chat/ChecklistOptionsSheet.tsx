@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Alert } from 'react-native';
 import { ListPlus, SquareCheckBig } from 'lucide-react-native';
 import { CHECKLIST_LIMITS, type AgendaChecklist } from '@lilachat/shared';
 import { Cta, TextLink } from '../ui/form/FormActions';
 import { FormCard, FormSwitch, FormText } from '../ui/form/FormCard';
 import { Sheet } from '../ui/Sheet';
 import { SheetTitle } from '../ui/SheetMenu';
+import { Alert } from '../ui/ask/alert';
 
 export type ChecklistEdit = { title: string; othersCanMark: boolean; othersCanAdd: boolean };
 type Props = { checklist: AgendaChecklist | null; onSave: (edit: ChecklistEdit) => void; onDelete: () => void; onClose: () => void };

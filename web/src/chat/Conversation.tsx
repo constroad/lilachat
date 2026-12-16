@@ -217,6 +217,8 @@ export function Conversation(props: {
     <SeesMoneyContext.Provider value={Boolean(client?.access?.money)}>
     <section
       data-testid="panel-conversacion"
+      // The header folds with this conversation's scroll (CHAT-MOTION b, `motion/headerFold`).
+      data-chat-fold
       // One UI (José 15/12): the conversation comes in from the right when it opens (`oneui-chat-push`, index.css).
       className="oneui-chat-push relative flex h-full min-w-0 flex-1 flex-col"
       onDragOver={(evento) => {
@@ -378,7 +380,7 @@ export function CabeceraDeLaConversacion(props: HeaderProps) {
   const title = headerTitleOf(chat);
   // One UI (José 15/12, prototype `chatHeader`): 62 tall, round 42 buttons, the 40 picture, the name at 17 and its line at 12.
   return (
-    <header className="relative z-10 flex h-[62px] shrink-0 items-center gap-2 bg-background px-2 md:px-3">
+    <header data-typing={typingName ? '' : undefined} className="motion-fold relative z-10 flex h-[62px] shrink-0 items-center gap-2 bg-background px-2 md:px-3">
       {props.showBack ? (
         <button type="button" data-testid="btn-volver" aria-label="Volver" onClick={props.onBack} className={`${ROUND_BUTTON} text-on-surface`}>
           <ArrowLeft size={22} />
@@ -386,11 +388,11 @@ export function CabeceraDeLaConversacion(props: HeaderProps) {
       ) : null}
       {/* Nombre y foto abren «Info.» (W3b), como en WhatsApp Web. */}
       <button type="button" data-testid="btn-info-del-chat" aria-label={`Info. de ${title}`} onClick={props.onAbrirInfo} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left">
-        <HeaderAvatar {...props} title={title} />
+        <span className="motion-fold-picture flex shrink-0"><HeaderAvatar {...props} title={title} /></span>
         <div className="min-w-0 flex-1">
           {/* José 27/11: one line cut with «…», like WhatsApp (it replaces the 2 lines of 20/11). */}
-          <h2 data-testid="titulo-del-chat" className="truncate text-[17px] font-bold leading-tight">{title}</h2>
-          <HeaderLine {...props} />
+          <h2 data-testid="titulo-del-chat" className="motion-fold-title truncate text-[17px] font-bold leading-tight">{title}</h2>
+          <div className="motion-fold-line"><HeaderLine {...props} /></div>
         </div>
       </button>
       {/* Together, with no air between them (José 16/12: they were too far apart). */}
@@ -402,6 +404,7 @@ export function CabeceraDeLaConversacion(props: HeaderProps) {
         </span>
         {props.jwt ? <ChatHeaderMoreMenu jwt={props.jwt} /> : null}
       </div>
+      <span aria-hidden className="motion-fold-divider pointer-events-none absolute inset-x-0 bottom-0 h-px bg-outline/20" />
     </header>
   );
 }

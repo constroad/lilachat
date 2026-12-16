@@ -6,6 +6,7 @@ import type { ClientWorkspace } from '@lilachat/shared';
 import { SpaceLogo } from '../spaces/SpaceSwitcherSheet';
 import { ObrixMark } from './ObrixMark';
 import { useColores } from './tema';
+import { useDisposicion } from './useDisposicion';
 import { BAR_TITLE_RISE_DP, barTitleOpacity, collapseProgress, LARGE_TITLE_FALLBACK_DP, largeTitleLook, SWITCHER_TAPPABLE_BELOW, switcherOpacity, unreadLine } from './compactHeader';
 import { Avatar } from './Avatar';
 
@@ -23,14 +24,16 @@ const OWN_AVATAR_DP = 32;
 /**
  * Top left, like Slack: the space's logo with the app's in its corner, its
  * name and ▾. In Personal, the app's logo and name: never «Personal» beside a
- * logo. It is the only space switcher on the screen.
+ * logo. It is the only space switcher on the screen. Beside the rail's logo it
+ * is only the name and ▾, in a space too (José 16/12, as on the web).
  */
 export function SpaceSwitcherButton(props: { space: Pick<ClientWorkspace, 'name' | 'logoUrl'> | null; elsewhere: number; onPress: () => void }) {
   const colors = useColores();
   const { space, elsewhere } = props;
+  const { railLogo } = useDisposicion();
   return (
     <Pressable testID="titulo-espacio" accessibilityLabel="Cambiar de espacio" onPress={props.onPress} className="min-h-[44px] min-w-0 flex-1 flex-row items-center gap-2.5">
-      {space ? (
+      {railLogo ? null : space ? (
         <View>
           <SpaceLogo space={space} size={SWITCHER_LOGO_DP} />
           <View testID="insignia-de-la-app" style={{ width: SWITCHER_BADGE_DP, height: SWITCHER_BADGE_DP }} className="absolute -bottom-1.5 -right-1.5 items-center justify-center rounded-[6px] border-2 border-background bg-surface">

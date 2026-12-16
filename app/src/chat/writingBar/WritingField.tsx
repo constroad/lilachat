@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { TextInput, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useColores } from '../../ui/tema';
@@ -33,6 +34,9 @@ export function WritingField(props: {
   const font = useChatFont();
   const { height: windowHeight, fontScale } = useWindowDimensions();
   const onMedia = props.tone === 'media';
+  const leave = useRef(view.leave);
+  leave.current = view.leave;
+  useEffect(() => () => leave.current(), []);
   return (
     <Animated.View className="min-w-0 flex-1 justify-end" style={view.collapseStyle}>
       <TextInput

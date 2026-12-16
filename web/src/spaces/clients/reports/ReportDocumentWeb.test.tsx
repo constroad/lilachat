@@ -395,8 +395,6 @@ describe('ReportDocumentWeb', () => {
 
     it('a refusal reaches the person in Portal’s words', async () => {
       // Arrange
-      const told = vi.fn();
-      vi.stubGlobal('alert', told);
       const calls = serverWith({ document: reportOf() }, { status: 422, body: { errors: { _: 'El informe ya se publicó: conserva sus fotos.' } } });
       openReport();
       fireEvent.click(await screen.findByTestId('seccion-unidades'));
@@ -406,7 +404,7 @@ describe('ReportDocumentWeb', () => {
       fireEvent.click(screen.getByTestId('visor-eliminar'));
       fireEvent.click(await screen.findByTestId('btn-confirmar'));
       // Assert
-      await waitFor(() => expect(told).toHaveBeenCalledWith('El informe ya se publicó: conserva sus fotos.'));
+      expect(await screen.findByRole('alertdialog', { name: 'El informe ya se publicó: conserva sus fotos.' })).toBeTruthy();
       expect(formCalls(calls)).toHaveLength(1);
     });
   });

@@ -1,5 +1,6 @@
-import { Alert, Share } from 'react-native';
+import { Share } from 'react-native';
 import { createCallLink, openCallLink } from '../../api/client';
+import { Alert } from '../../ui/ask/alert';
 
 /**
  * «Crear enlace de llamada» (pending 42), like WhatsApp: voice or video, then

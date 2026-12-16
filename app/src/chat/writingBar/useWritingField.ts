@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Keyboard, type NativeSyntheticEvent, type TextInput, type TextInputSelectionChangeEventData } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { clearNeedsRemount, fieldAfterBackspace, fieldAfterChange, fieldAfterInsert, fieldAfterSelection, fieldAfterWrite, selectionOfChange, type ComposerField } from '@lilachat/shared';
+import { clearNeedsRemount, fieldAfterBackspace, fieldAfterChange, fieldAfterInsert, fieldAfterSelection, fieldAfterWrite, mountToReturn, selectionOfChange, type ComposerField } from '@lilachat/shared';
 import { formaDelTexto } from '../campoDeTexto';
 import { useFieldCollapse } from './useFieldCollapse';
 
@@ -13,6 +13,30 @@ import { useFieldCollapse } from './useFieldCollapse';
 const CARET_PASSES_MS = [0, 150];
 
 type Mount = { text: string; version: number; focus: boolean; caret?: number };
+
+/** What the native field is mounted with: it changes only when the app writes. */
+function useFieldMount() {
+  const [mount, setMount] = useState<Mount>({ text: '', version: 0, focus: false });
+  /** The same text, for a `clear` kept from an older render (the screen's handle). */
+  const mountedWith = useRef('');
+  /** Where the caret goes once the field just mounted gets its focus. */
+  const caretOnFocus = useRef<number | null>(null);
+  return {
+    mount,
+    mountedWith,
+    caretOnFocus,
+    mountWith: (text: string, options: { focus: boolean; caret?: number }) => {
+      mountedWith.current = text;
+      caretOnFocus.current = options.focus ? (options.caret ?? null) : null;
+      setMount((before) => ({ text, version: before.version + 1, ...options }));
+    },
+    comeBackWith: (text: string) => {
+      mountedWith.current = text;
+      caretOnFocus.current = null;
+      setMount((before) => mountToReturn(before, text));
+    },
+  };
+}
 
 /** The caret goes where the app left it in the field it just mounted. */
 function useCaretAfterMount(input: RefObject<TextInput | null>, field: RefObject<ComposerField>, mount: Mount) {
@@ -49,11 +73,7 @@ export function useWritingField(onText: (text: string) => void) {
   /** Something was typed since the app last wrote: a draft that arrives late must not replace it. */
   const typed = useRef(false);
   const [shape, setShape] = useState(() => formaDelTexto(''));
-  /** Where the caret goes once the field just mounted gets its focus. */
-  const caretOnFocus = useRef<number | null>(null);
-  const [mount, setMount] = useState<Mount>({ text: '', version: 0, focus: false });
-  /** The same text, for a `clear` kept from an older render (the screen's handle). */
-  const mountedWith = useRef('');
+  const { mount, mountedWith, caretOnFocus, mountWith, comeBackWith } = useFieldMount();
   const { collapseFrom, collapseStyle, pinned } = useFieldCollapse(useReducedMotion());
 
   const keep = (next: ComposerField) => {
@@ -64,9 +84,7 @@ export function useWritingField(onText: (text: string) => void) {
   const show = (next: ComposerField, options: { focus: boolean; caret?: number }) => {
     keep(next);
     typed.current = false;
-    mountedWith.current = next.text;
-    caretOnFocus.current = options.focus ? (options.caret ?? null) : null;
-    setMount((before) => ({ text: next.text, version: before.version + 1, ...options }));
+    mountWith(next.text, options);
   };
   // Back hides the keyboard and leaves the focus: mounting again with it would bring the keyboard back.
   const focused = () => Keyboard.isVisible() && (input.current?.isFocused() ?? false);
@@ -104,6 +122,11 @@ export function useWritingField(onText: (text: string) => void) {
       mount,
       pinned,
       collapseStyle,
+      /** The field leaves the screen (a voice note takes the bar): the mount says what to come back with. */
+      leave: () => {
+        typed.current = false;
+        comeBackWith(field.current.text);
+      },
       /** The field got its focus: once per mount, so a later tap keeps its own place. */
       placeOnFocus: () => {
         const caret = caretOnFocus.current;

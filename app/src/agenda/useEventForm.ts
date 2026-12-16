@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '../ui/ask/alert';
 import { eventChanged, eventCreateBody, eventDraftOf, eventEditBody, eventProblem, planTargetChat, type Contact, type EventFormDraft } from '@lilachat/shared';
 import type { Credential } from '../auth/credentialStore';
 import { createChat } from '../contacts/contactsApi';

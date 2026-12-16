@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearNeedsRemount, draftToRestore, fieldAfterBackspace, fieldAfterChange, fieldAfterInsert, fieldAfterSelection, fieldAfterWrite, selectionOfChange, selectionWithin } from './composerField.js';
+import { clearNeedsRemount, mountToReturn, draftToRestore, fieldAfterBackspace, fieldAfterChange, fieldAfterInsert, fieldAfterSelection, fieldAfterWrite, selectionOfChange, selectionWithin } from './composerField.js';
 import { deleteBeforeCursor, insertarEnTexto } from './textoDelComposer.js';
 
 /** José 30/11: placing the caret in the middle to edit erased text he did not touch. */
@@ -101,5 +101,18 @@ describe('clearNeedsRemount (José 16/12: the keyboard closed and opened on a se
   it('a text the app put, sent untouched, is the one the phone does not clear', () => {
     expect(clearNeedsRemount('a draft', false)).toBe(true);
     expect(clearNeedsRemount('', false)).toBe(false);
+  });
+});
+
+describe('mountToReturn: the field comes back after a voice note (16/12)', () => {
+  it('sent since the app wrote: it comes back empty, not with the sent text', () => {
+    expect(mountToReturn({ text: 'hola 😀 mundo', version: 3, focus: true }, '')).toEqual({ text: '', version: 4, focus: false });
+  });
+  it('typed since the app wrote: it comes back with what is written', () => {
+    expect(mountToReturn({ text: 'hola', version: 1, focus: false }, 'hola a todos').text).toBe('hola a todos');
+  });
+  it('a field that already says the same is left as it is', () => {
+    const mount = { text: '', version: 2, focus: false };
+    expect(mountToReturn(mount, '')).toBe(mount);
   });
 });

@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
-import { Alert } from 'react-native';
 import { descartarMensaje, reintentarMensaje } from './outboxStore';
 import { descartarArchivo, reintentarArchivo } from './colaDeArchivos';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * Un mensaje que el server rechazó para siempre (FL8): antes desaparecía sin

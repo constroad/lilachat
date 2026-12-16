@@ -1,10 +1,11 @@
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Sheet } from '../../ui/Sheet';
 import { EllipsisVertical, FileText, X } from 'lucide-react-native';
 import { formatChatTimestamp, MAXIMO_DE_FIJADOS, textoDelVencimiento } from '@lilachat/shared';
 import type { FijadoEnLista } from '../../api/client';
 import { Avatar } from '../../ui/Avatar';
 import { useColores } from '../../ui/tema';
+import { Alert } from '../../ui/ask/alert';
 
 /**
  * Todos los fijados del chat (20/10; diseño `f1-app-fijados`), como la lista

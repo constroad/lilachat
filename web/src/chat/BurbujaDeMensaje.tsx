@@ -111,6 +111,7 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
           />
         ) : (
         <div
+          data-bubble
           // One UI (prototype `.b`): radius 20 with its tail, padding 8/12/6; `flow-root` holds the time floating at the end of the text.
           className={`flow-root max-w-full rounded-[20px] ${tail} ${edge ? 'p-[3px]' : 'px-3 pb-1.5 pt-2'} text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)] shadow-sm ${
             mio ? 'bg-burbuja-propia text-on-burbuja-propia' : 'bg-burbuja-ajena text-on-burbuja-ajena'

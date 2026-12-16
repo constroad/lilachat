@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import { cancelarProgramado, listarProgramados, programarMensaje, type Programado } from '../api/client';
 import { programadosDelChat } from './programados';
 import { afterChatOpening } from './chatOpening';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * Mensajes programados desde la conversación (F11; salió de `ChatScreen`):

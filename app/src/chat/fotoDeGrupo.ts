@@ -1,8 +1,8 @@
-import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { shrinkPhotoFile } from './shrinkPhoto';
 import { subirPorXhr } from './subidaXhr';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * Elegir y subir una foto redonda: la del grupo o la del perfil (FL9).

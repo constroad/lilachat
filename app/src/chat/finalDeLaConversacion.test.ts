@@ -136,3 +136,64 @@ describe('PosicionEnLaLista.releaseFromEnd', () => {
     expect(position.alCambiarTamaño(3200)).toBe('seguir');
   });
 });
+
+/**
+ * The «bajar» arrow over the last message's time (José, 16/12): the chat opened
+ * at the unread divider, the divider fit on the last screen, and the arrow
+ * stayed although the list was already at the end. What the list FOLLOWS and
+ * what the person SEES are two questions: the arrow answers the second.
+ */
+describe('PosicionEnLaLista.awayFromEnd', () => {
+  it('opened at a divider that fits on the last screen: at the end, no arrow', () => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(3000);
+    position.releaseFromEnd();
+    position.alScrollear({ offset: 3000 - ALTO, alto: ALTO, contenido: 3000 });
+    expect(position.awayFromEnd()).toBe(false);
+  });
+
+  it('opened at a divider further up: the arrow shows', () => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(3000);
+    position.releaseFromEnd();
+    position.alScrollear({ offset: 1200, alto: ALTO, contenido: 3000 });
+    expect(position.awayFromEnd()).toBe(true);
+  });
+
+  it('a chat shorter than the screen never has it, and neither does a list that has not been measured', () => {
+    const position = new PosicionEnLaLista();
+    position.releaseFromEnd();
+    expect(position.awayFromEnd()).toBe(false);
+    position.alCambiarTamaño(300);
+    position.alScrollear({ offset: 0, alto: ALTO, contenido: 300 });
+    expect(position.awayFromEnd()).toBe(false);
+  });
+
+  it('a card that grows or shrinks without a scroll event is told by its size', () => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(3000);
+    position.releaseFromEnd();
+    position.alScrollear({ offset: 3000 - ALTO, alto: ALTO, contenido: 3000 });
+    position.alCambiarTamaño(3400);
+    expect(position.awayFromEnd()).toBe(true);
+    position.alCambiarTamaño(3000);
+    expect(position.awayFromEnd()).toBe(false);
+  });
+
+  it('following the end, the list\'s own late events do not bring it up (emulator, 19/10)', () => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(916);
+    position.alScrollear({ offset: 8, alto: ALTO, contenido: 916 });
+    position.alCambiarTamaño(1600);
+    expect(position.awayFromEnd()).toBe(false);
+  });
+
+  it('a finger that goes up brings it, and «bajar» takes it away at once', () => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(7838);
+    arrastrarHasta(position, 2000, 7838);
+    expect(position.awayFromEnd()).toBe(true);
+    position.stickToEnd();
+    expect(position.awayFromEnd()).toBe(false);
+  });
+});

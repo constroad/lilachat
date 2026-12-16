@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { View } from 'react-native';
 import { CalendarDays } from 'lucide-react-native';
 import { checkDebtRemoval, debtLongDay, type Debt } from '@lilachat/shared';
@@ -13,6 +12,7 @@ import { afterMovementLine, amountText, quickAmounts, sheetTexts, type QuickAmou
 import { keepDebt } from './debtStore';
 import { ProofField } from './ProofField';
 import { problemOf, useMovementForm, type MovementForm, type MovementRequest } from './useMovementForm';
+import { Alert } from '../../ui/ask/alert';
 
 const QUICK_TEST_ID: Record<QuickAmount['id'], string> = { instalment: 'deuda-monto-cuota', all: 'deuda-monto-todo' };
 

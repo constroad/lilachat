@@ -14,14 +14,18 @@
  * One UI, batch 3 (prototype `out_o9/v5`): the rail runs top to bottom, the
  * list sits beside it and the chat beside the list, on a tablet and on a
  * turned phone whenever the chat still fits. `listWidth` is the list's column.
+ * `railLogo`: the rail shows Obrix's logo, so the list's header does not repeat
+ * it (José 16/12).
  */
-export type Disposicion = { apaisada: boolean; tablet: boolean; amplia: boolean; dosPaneles: boolean } & WideLayout;
+export type Disposicion = { apaisada: boolean; tablet: boolean; amplia: boolean; dosPaneles: boolean; railLogo: boolean } & WideLayout;
 type WideLayout = { listWidth: number };
 
 /** El lado corto desde el que un aparato es tablet (dp). */
 const LADO_CORTO_DE_TABLET = 600;
 /** The rail on the left (prototype: 84 px on a tablet). */
 export const RAIL_WIDTH = 84;
+/** Under this window height (a turned phone) the rail goes without the logo and with its tabs close together. */
+const RAIL_LOGO_MIN_HEIGHT = 480;
 /** The list beside the chat: 400 on a tablet (prototype), never under 300 (dp). */
 export const LIST_WIDTH = 400;
 export const LIST_MIN_WIDTH = 300;
@@ -46,5 +50,5 @@ export function disposicion(tamano: { ancho: number; alto: number }): Disposicio
   const tablet = Math.min(tamano.ancho, tamano.alto) >= LADO_CORTO_DE_TABLET;
   const wide = tablet || apaisada;
   const { listWidth, twoPanes } = wideLayout(tamano.ancho, wide);
-  return { apaisada, tablet, amplia: wide, dosPaneles: twoPanes, listWidth };
+  return { apaisada, tablet, amplia: wide, dosPaneles: twoPanes, railLogo: wide && tamano.alto >= RAIL_LOGO_MIN_HEIGHT, listWidth };
 }

@@ -8,12 +8,14 @@ import { useDarkClass } from '../ui/useDarkClass';
 import { SelectableRow } from './seleccion/SelectableRow';
 import { BurbujaDeMensaje } from './BurbujaDeMensaje';
 import { seqParaAcusar } from './acuseDeLeido';
-import { estaCercaDelFinal, filasDeLaConversacion } from './filasDeLaConversacion';
-import { followsTheEnd, keyDirection, ScrollIntent, wheelDirection } from './listFollow';
+import { estaCercaDelFinal, filasDeLaConversacion, gapToEnd } from './filasDeLaConversacion';
+import { awayFromEnd, followsTheEnd, keyDirection, ScrollIntent, wheelDirection } from './listFollow';
 import type { ChatSummary, MensajeEnPantalla } from './types';
 import { ConversacionContext } from './contextoDeLaConversacion';
 import { openingRisePlan, riseDelayOf, RISE_WINDOW_MS, type RisePlan } from './conversationMotion';
 import { useLiveRise } from './useLiveRise';
+import { useArrivalMotion } from './motion/useArrivalMotion';
+import { foldHeaderTo, foldRootOf, openHeader } from './motion/headerFold';
 import { UnreadDividerPill, useUnreadDivider } from './unreadDividerView';
 
 type Props = {
@@ -75,6 +77,18 @@ export function ListaDeMensajes(props: Props) {
     const elemento = contenedor.current;
     if (elemento) elemento.scrollTop = elemento.scrollHeight;
   }, []);
+  const inWindow = Boolean(props.ventana);
+  // What arrived while reading further up (José, 22/10): the «bajar» button says how many since the last time nothing was below.
+  const lastSeq = useRef(0);
+  lastSeq.current = mensajes.reduce((max, uno) => (uno.estado ? max : Math.max(max, uno.seq)), 0);
+  const [seenSeq, setSeenSeq] = useState(lastSeq.current);
+  const showArrow = useCallback(() => {
+    const list = contenedor.current;
+    if (!list) return;
+    const away = awayFromEnd({ gap: gapToEnd(list), following: pegado.current, inWindow });
+    setLejos(away);
+    if (!away) setSeenSeq(lastSeq.current);
+  }, [inWindow]);
 
   // One UI (José 15/12): the first screen's messages rise once, when the chat shows; never a new one or a page above.
   const rowsRef = useRef<HTMLDivElement>(null);
@@ -82,23 +96,34 @@ export function ListaDeMensajes(props: Props) {
   const rowKeys = useMemo(() => filas.map(({ mensaje }) => ({ key: mensaje.clientKey || `seq-${mensaje.seq}`, own: mensaje.senderId === yo })), [filas, yo]);
   const liveRise = useLiveRise(rowKeys, { opening: !shown, atEnd: () => pegado.current });
   useConservarAlCargarAnteriores(contenedor, filas[0]?.mensaje.clientKey, virtualizador.getTotalSize());
-  // What arrived while reading further up (José, 22/10): the «bajar» button says how many, like WhatsApp.
-  const [awaySince, setAwaySince] = useState<number | null>(null);
-  useEffect(() => {
-    if (lejos && awaySince === null) setAwaySince(mensajes.reduce((max, uno) => (uno.estado ? max : Math.max(max, uno.seq)), 0));
-    if (!lejos && awaySince !== null) setAwaySince(null);
-  }, [lejos, awaySince, mensajes]);
-  const newBelow = lejos && awaySince !== null ? unreadBelow(mensajes, yo, awaySince) : 0;
+  const newBelow = lejos ? unreadBelow(mensajes, yo, seenSeq) : 0;
   const lastMessage = mensajes.at(-1);
   const lastMineKey = !lastMessage ? undefined : lastMessage.senderId === yo ? lastMessage.clientKey || `seq-${lastMessage.seq}` : null;
   useFollowTheEnd({ pegado, intent, bajar, alto: virtualizador.getTotalSize(), cantidad: filas.length, chatId: chat.id, lastMineKey });
-  useFollowOnShrink(contenedor, pegado, intent, bajar);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const scrolledTo = useRef(0);
+  const lastRow = rowKeys.at(-1);
+  useArrivalMotion({ list: contenedor, rows: rowsRef, layer: layerRef, last: lastRow && { ...lastRow, index: rowKeys.length - 1, text: lastMessage?.body }, live: Boolean(lastRow && liveRise(lastRow.key)), scrolledTo });
+  useOpenHeaderOnLeave(contenedor);
+  useFollowOnShrink(contenedor, pegado, intent, bajar, showArrow);
+  // What is below can come or go without a scroll event (José 16/12): after following the end, the arrow is looked at again.
+  const altoTotal = virtualizador.getTotalSize();
+  useLayoutEffect(() => {
+    showArrow();
+  }, [showArrow, filas.length, altoTotal]);
   useAcuseDeLeido({ mensajes, pegado, lejos, onLeido: props.onLeido });
-  const resaltado = useSaltoAMensaje({ salto: props.salto, filas, pegado, setLejos, scrollToIndex: (indice) => virtualizador.scrollToIndex(indice, { align: 'center' }), onNoEsta: props.onNoEsta });
+  const goToRow = (index: number) => {
+    const list = contenedor.current;
+    pegado.current = false;
+    virtualizador.scrollToIndex(index, { align: 'center' });
+    // A message of the last screen moves nothing: still at the end, what arrives is followed (José 16/12).
+    if (list && !inWindow) pegado.current = followsTheEnd({ gap: gapToEnd(list), following: false, intent: null });
+    showArrow();
+  };
+  const resaltado = useSaltoAMensaje({ salto: props.salto, filas, goToRow, onNoEsta: props.onNoEsta });
 
   // A short window (many deleted messages) cannot be scrolled to its bottom: it asks for the next page by itself.
   const { ventana } = props;
-  const altoTotal = virtualizador.getTotalSize();
   useEffect(() => {
     const elemento = contenedor.current;
     if (ventana?.hasNewer && elemento && elemento.scrollHeight - elemento.clientHeight < UMBRAL_DE_ANTERIORES_PX) ventana.onCargarSiguientes();
@@ -107,16 +132,26 @@ export function ListaDeMensajes(props: Props) {
   const alScrollear = () => {
     const elemento = contenedor.current;
     if (!elemento) return;
+    scrolledTo.current = elemento.scrollTop;
+    foldHeaderTo(elemento);
     const cerca = estaCercaDelFinal(elemento);
-    pegado.current = props.ventana ? false : followsTheEnd({ gap: elemento.scrollHeight - (elemento.scrollTop + elemento.clientHeight), following: pegado.current, intent: intent.current() });
-    setLejos(!pegado.current);
+    pegado.current = props.ventana ? false : followsTheEnd({ gap: gapToEnd(elemento), following: pegado.current, intent: intent.current() });
+    showArrow();
     if (elemento.scrollTop < UMBRAL_DE_ANTERIORES_PX && props.hayAnteriores) props.onCargarAnteriores();
     if (props.ventana?.hasNewer && cerca) props.ventana.onCargarSiguientes();
   };
 
+  const goToEnd = () => {
+    // A step down for `followsTheEnd`; already at the end nothing scrolls, so the arrow goes from here.
+    intent.note('down');
+    pegado.current = true;
+    bajar();
+    showArrow();
+  };
+
   return (
     // The person's background is painted by the conversation behind this list and the bar (`useChatBackgroundStyle`).
-    <div className="relative min-h-0 flex-1">
+    <div ref={layerRef} className="relative min-h-0 flex-1">
       <div
         ref={contenedor}
         onScroll={alScrollear}
@@ -173,7 +208,7 @@ export function ListaDeMensajes(props: Props) {
         {props.escribiendo ? <Escribiendo /> : null}
       </div>
       {lejos ? (
-        <button type="button" data-testid="btn-bajar" aria-label={newBelow ? `Ir al último mensaje, ${newBelow} sin leer` : 'Ir al último mensaje'} onClick={props.ventana ? props.ventana.onIrAlUltimo : bajar} className="absolute bottom-3 right-4 grid h-10 w-10 place-items-center rounded-full border border-outline/15 bg-surface text-on-surface-variant shadow-md hover:bg-background">
+        <button type="button" data-testid="btn-bajar" aria-label={newBelow ? `Ir al último mensaje, ${newBelow} sin leer` : 'Ir al último mensaje'} onClick={props.ventana ? props.ventana.onIrAlUltimo : goToEnd} className="absolute bottom-3 right-4 grid h-10 w-10 place-items-center rounded-full border border-outline/15 bg-surface text-on-surface-variant shadow-md hover:bg-background">
           {newBelow > 0 ? <span data-testid="nuevos-abajo" className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-badge px-1 text-[11px] font-bold text-on-badge">{newBelow > 99 ? '99+' : newBelow}</span> : null}
           <ChevronDown size={20} />
         </button>
@@ -215,6 +250,14 @@ function Escribiendo() {
       </span>
     </div>
   );
+}
+
+/** Another chat, or another tab of the client: the header it folded opens whole. */
+function useOpenHeaderOnLeave(list: React.RefObject<HTMLDivElement>) {
+  useEffect(() => {
+    const root = foldRootOf(list.current);
+    return () => openHeader(root);
+  }, [list]);
 }
 
 /**
@@ -269,16 +312,17 @@ function useFollowTheEnd(p: { pegado: React.MutableRefObject<boolean>; intent: S
  * responder, la vista previa de un enlace): sigue mostrando el último mensaje,
  * como WhatsApp. Sin esto el último quedaba tapado (E2E, 19/10).
  */
-function useFollowOnShrink(container: React.RefObject<HTMLDivElement>, pinned: React.MutableRefObject<boolean>, intent: ScrollIntent, goToEnd: () => void) {
+function useFollowOnShrink(container: React.RefObject<HTMLDivElement>, pinned: React.MutableRefObject<boolean>, intent: ScrollIntent, goToEnd: () => void, showArrow: () => void) {
   useEffect(() => {
     const element = container.current;
     if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
       if (pinned.current && intent.current() !== 'up') goToEnd();
+      showArrow();
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [container, pinned, intent, goToEnd]);
+  }, [container, pinned, intent, goToEnd, showArrow]);
 }
 
 /** Al sumar mensajes ARRIBA (los anteriores), la vista no salta: se corre lo que creció. */
@@ -322,9 +366,7 @@ function useAcuseDeLeido(p: { mensajes: MensajeEnPantalla[]; pegado: React.Mutab
 function useSaltoAMensaje(p: {
   salto?: { seq: number; vez: number } | null;
   filas: { mensaje: MensajeEnPantalla }[];
-  pegado: React.MutableRefObject<boolean>;
-  setLejos: (lejos: boolean) => void;
-  scrollToIndex: (indice: number) => void;
+  goToRow: (index: number) => void;
   onNoEsta?: () => void;
 }): number | null {
   const [resaltado, setResaltado] = useState<number | null>(null);
@@ -333,13 +375,11 @@ function useSaltoAMensaje(p: {
   datos.current = p;
   const vez = p.salto?.vez;
   useEffect(() => {
-    const { salto, filas, pegado, setLejos, scrollToIndex, onNoEsta } = datos.current;
+    const { salto, filas, goToRow, onNoEsta } = datos.current;
     if (!salto) return;
     const indice = filas.findIndex((fila) => fila.mensaje.seq === salto.seq && !fila.mensaje.estado);
     if (indice < 0) return onNoEsta?.();
-    pegado.current = false;
-    setLejos(true);
-    scrollToIndex(indice);
+    goToRow(indice);
     setResaltado(salto.seq);
     const reloj = setTimeout(() => setResaltado(null), RESALTADO_MS);
     return () => clearTimeout(reloj);

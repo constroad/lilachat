@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { Bell, CircleHelp, HardDrive, Lock, LogOut, MessagesSquare, Palette, Star, Type } from 'lucide-react-native';
 import { CHAT_FONT, type ClientWorkspace, type MediaLibraryItem } from '@lilachat/shared';
 import type { Credential } from '../auth/credentialStore';
@@ -25,6 +25,7 @@ import { useStorageTotal } from './storage/useStorageTotal';
 import type { EstadoActualizacion } from './useActualizador';
 import { useNoticesAllowed } from './useNoticesAllowed';
 import { versionActual } from './versionApi';
+import { Alert } from '../ui/ask/alert';
 
 export type SettingsScreenProps = {
   credential: Credential;

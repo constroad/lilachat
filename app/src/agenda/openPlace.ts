@@ -1,4 +1,5 @@
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
+import { Alert } from '../ui/ask/alert';
 import { callLinkOf, placeLinks } from '@lilachat/shared';
 
 /**

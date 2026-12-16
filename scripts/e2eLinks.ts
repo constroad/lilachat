@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { Types } from 'mongoose';
 import sharp from 'sharp';
 import type { LinkCard } from '@lilachat/shared';
-import { ChatModel, MessageModel } from '../server/src/chatModels.js';
+import { ChatModel, MessageModel, ReceiptModel } from '../server/src/chatModels.js';
 import { UserModel } from '../server/src/models.js';
 import { WorkspaceMemberModel } from '../server/src/workspaceModels.js';
 
@@ -24,7 +24,7 @@ const COVERS = {
 } as const;
 type Cover = keyof typeof COVERS;
 type SeedLink = { category: string | null; cover: Cover | null; platform: LinkCard['platform']; format: LinkCard['format']; url: string; author?: string; text?: string; daysAgo: number; bait?: string; unreadable?: true; /** What the person wrote with it. */ said?: string; fromOther?: true };
-type SeedChat = { name: string; categories: string[]; links: SeedLink[] };
+type SeedChat = { name: string; categories: string[]; links: SeedLink[]; /** How many of the last ones wait unread (José 16/12, the «bajar» arrow); without it, nothing was read yet. */ unread?: number };
 
 const IA: SeedChat = {
   name: 'IA links',
@@ -44,6 +44,7 @@ const IA: SeedChat = {
 };
 const WILSON: SeedChat = {
   name: 'Wilson',
+  unread: 0,
   categories: ['Equipos', 'Normas'],
   links: [
     { category: null, cover: 'hills', platform: 'instagram', format: 'reel', url: 'https://www.instagram.com/reel/qa-25/', author: 'ruta.andina', text: 'Así quedó el tramo después de la lluvia', daysAgo: 13, fromOther: true },
@@ -51,7 +52,7 @@ const WILSON: SeedChat = {
     { category: 'Equipos', cover: 'road', platform: 'youtube', format: 'video', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', author: 'Pista Sur', text: 'Cómo calibrar la vibración del rodillo antes de compactar', daysAgo: 1 },
   ],
 };
-const LONG_NAME: SeedChat = { ...WILSON, name: 'Aracely Fernández de Córdova Villavicencio', categories: ['Casa'], links: WILSON.links.map((link) => ({ ...link, category: link.category ? 'Casa' : null })) };
+const LONG_NAME: SeedChat = { ...WILSON, name: 'Aracely Fernández de Córdova Villavicencio', categories: ['Casa'], links: WILSON.links.map((link) => ({ ...link, category: link.category ? 'Casa' : null, fromOther: true as const })), unread: 1 };
 const CHANNEL: SeedChat = { ...WILSON, name: 'equipos-y-repuestos' };
 
 async function drawCovers(mediaRoot: string): Promise<void> {
@@ -67,6 +68,7 @@ async function fillChat(seed: SeedChat, members: Types.ObjectId[], mediaUrl: str
   const [me, other] = members as [Types.ObjectId, Types.ObjectId | undefined];
   const total = FILLER_MESSAGES + seed.links.length;
   const chat = await ChatModel.create({ members: members.map((userId, index) => ({ userId, role: index === 0 ? 'admin' : 'member', lastReadSeq: total, lastDeliveredSeq: total })), encrypted: false, lastSeq: total, linkSorting: { enabled: true, categories: seed.categories.map((name) => ({ name, by: 'lila' })) }, ...extra });
+  if (seed.unread !== undefined) await ReceiptModel.create({ chatId: chat._id, userId: me, readSeq: total - seed.unread, deliveredSeq: total });
   const idOf = new Map((chat.linkSorting?.categories ?? []).map((one) => [one.name, String(one._id)]));
   const words = Array.from({ length: FILLER_MESSAGES }, (_, index) => ({ body: `Mensaje de prueba ${index + 1}`, senderId: index % 2 && other ? other : me, at: new Date(Date.now() - 20 * DAY + index * 60_000), link: undefined }));
   const links = seed.links.map((link) => ({

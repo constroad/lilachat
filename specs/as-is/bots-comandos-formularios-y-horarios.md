@@ -91,7 +91,7 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 - Datos de ejemplo: un formulario con `example` (lo manda Portal en las secciones del CTL-IMP)
   muestra «Completar datos de ejemplo» (`datos-de-ejemplo`) en web y APK. `exampleValues` llena
   solo los campos vacíos: número, texto o una opción que exista. Lo medido no se toca.
-- `ephemeralStack.ts`: la pila de «Solo tú ves esto» como chips (c-01).
+- `ephemeralStack.ts`: cuál respuesta «Solo tú lo ves» está abierta y cuáles plegadas (c-01).
 - `photoSizing.ts`: la regla única de compresión de fotos (la de Portal).
 
 ### Web/PWA (`web/src/chat/commands/`, `web/src/spaces/apps/`)
@@ -172,6 +172,29 @@ El dictado del prototipo no está: la app no tiene reconocimiento de voz propio 
 Tests: `shared/src/step*.test.ts`, `optionDates`, `photoReadings`, `heldForms`; `server/src/bots/botPhotoRead.test.ts`;
 `web/src/chat/commands/steps/StepFormDialog.test.tsx`. E2E local: `E2E_FORMS=today|next npx tsx scripts/e2e-dali.ts`.
 
+### El ⚡ en un toque, el panel «/» y «Solo tú lo ves» (José 16/12, lote 7; prototipo `out_o9/v12`, `rayo` y `comandos`)
+
+- **Un toque.** Una acción cuya respuesta es solo una página de la app (`x-link` de agentes: «Cubicar») la abre sola y
+  cierra la hoja. Regla pura: `shared/src/pageAnswer.ts` (`pageOnlyOf`, `pageToOpen`): tarjeta con enlace https y nada
+  más que leer o tocar, pedida desde el ⚡ (`fileTap.page`), hasta 15 s después del toque y sin haber cambiado de lugar.
+  Un PDF va al visor (`tappedFile.ts`); un enlace de cliente o de servicio trae su vigencia y queda como tarjeta.
+  Si el navegador no deja abrir la pestaña (se pide después de la respuesta), queda la tarjeta con su enlace.
+- **`kind: 'link'` y `open`** (acordado con agentes, 16/12; `BOTS-API.spec.md` §c): una acción declarada así llega como
+  `link: true` y la web toma su pestaña en el mismo toque (`openPage.ts`, `preparePage`); se cierra si llega otra cosa,
+  si falla o a los 15 s. Con `open: { url, expires_at }` en la respuesta se abre esa dirección mientras no venza, sin
+  deducirlo de la tarjeta. Sin estos campos sigue la regla anterior.
+- **La hoja del ⚡** (espacio y chat): título «Acciones rápidas», las cuatro más usadas en este dispositivo en grande y el
+  resto con los comandos en filas (`quickActionLayout.ts`; cuenta en `lilachat:action-uses`, no sale del dispositivo).
+  Cada una con su dibujo (`actionIconOf`); la app solo se nombra si dos ofrecen lo mismo.
+- **Panel «/»**: una tarjeta flotante sin letras de código ni mayúsculas. Con el comando ya elegido,
+  `CommandPromptCard.tsx` dice para qué es; con `/lila`, ofrece preguntas de un toque (`commandPrompt.ts`).
+- **Respuesta**: una tarjeta por respuesta con quién contesta («Lila» firma las suyas) y «Solo tú lo ves». Con varias,
+  la última abierta y las demás plegadas, con «Cerrar todas».
+- **APK**: `useOverBarRoom.ts` mide el sitio entre la cabecera y la barra. Girado y con el teclado abierto no cabe: el
+  panel y las respuestas se ocultan hasta cerrarlo, para no tapar el campo.
+- Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` (`scripts/e2eQuickActions.ts`) y
+  `app/.maestro/quick-actions.yaml`. Sin probar: un teléfono real y Safari en iPhone (puede negar la pestaña).
+
 ## 3. Diferencias APK vs web
 
 - El formulario es una hoja de abajo en el APK y un diálogo en la web. En la computadora, un
@@ -179,7 +202,7 @@ Tests: `shared/src/step*.test.ts`, `optionDates`, `photoReadings`, `heldForms`; 
 - Fechas: `DateField.tsx` usa el selector nativo en el APK. La web usa su propio campo.
 - La galería en un campo de fotos usa `galleryPick.ts` en el APK.
 - En el APK una respuesta «Solo tú ves esto» de un hilo queda detrás del hilo. En la web sale en la barra.
-- Las hojas del ⚡ (chat y espacio, APK y web, 16/12, prototipo `rayo`) llevan el título de 18 px y las acciones y comandos como filas de una sola tarjeta, los comandos en monoespaciado y la app debajo.
+- Una página del ⚡ abre el navegador del teléfono en el APK y otra pestaña en la web.
 - El APK tiene `QuickActionsSheet.tsx` para el ⚡ del chat. La web lo resuelve en `ChatQuickActions.tsx`.
 - Las reglas (qué se dibuja, cómo se valida, qué se envía) son las mismas: viven en `shared/`.
 

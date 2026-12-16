@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShortcutRow } from '@lilachat/shared';
 import { ChatQuickActions } from './ChatQuickActions';
 import type { ChatCommands } from './useChatCommands';
@@ -9,6 +9,23 @@ const commandsWith = (actions: ShortcutRow[], runAction = vi.fn()) => ({ actions
 
 /** The ⚡ of a chat (R31/10): the actions an admin turned on for a channel or the chat with the app. */
 describe('ChatQuickActions', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('what is used most on this browser comes first, big (prototype `rayo`, José 16/12)', () => {
+    // Arrange
+    const rows = ['a', 'b', 'c', 'd', 'e'].map((key) => ({ ...consumo, key, name: key }));
+    const view = render(<ChatQuickActions commands={commandsWith(rows)} onWriteCommand={vi.fn()} />);
+    const order = () => [...document.querySelectorAll('[data-testid^="accion-chat-"]')].map((row) => row.textContent);
+    fireEvent.click(screen.getByTestId('btn-acciones-chat'));
+    expect(order()).toEqual(['a', 'b', 'c', 'd', 'e']);
+    // Act
+    fireEvent.click(screen.getByTestId('accion-chat-e'));
+    view.rerender(<ChatQuickActions commands={commandsWith(rows)} onWriteCommand={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('btn-acciones-chat'));
+    // Assert
+    expect(order()).toEqual(['e', 'a', 'b', 'c', 'd']);
+  });
+
   it('a chat with no actions shows no ⚡', () => {
     // Arrange / Act
     render(<ChatQuickActions commands={commandsWith([])} onWriteCommand={vi.fn()} />);

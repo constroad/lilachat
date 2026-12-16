@@ -116,7 +116,7 @@ function validateShortcuts(raw: unknown): AppShortcut[] | { ok: false; message: 
     const description = oneLine(item.description, MANIFEST_LIMITS.shortcutDescription);
     const audience = SHORTCUT_AUDIENCES.find((one) => one === item.audience);
     if (item.audience !== undefined && !audience) return { ok: false, message: `El atajo «${shortcutKey}» lleva «audience» everyone o admins.` };
-    shortcuts.push({ key: shortcutKey, name: shortcutName, ...(description ? { description } : {}), ...(audience ? { audience } : {}) });
+    shortcuts.push({ key: shortcutKey, name: shortcutName, ...(description ? { description } : {}), ...(audience ? { audience } : {}), ...(item.kind === 'link' ? { link: true as const } : {}) });
   }
   return shortcuts;
 }

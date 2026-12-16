@@ -62,6 +62,18 @@ describe('command response', () => {
     expect(withCard.ok && withCard.response.card?.title).toBe('Clima de hoy');
   });
 
+  it('a page to open travels beside its card; one that is not https or has a broken date is refused (agentes 16/12)', () => {
+    const card = { title: 'Cubicar', link: { label: 'Abrir', url: 'https://portal.example/x' } };
+    const openOf = (open: unknown) => {
+      const result = validateCommandResponse({ card, open });
+      return result.ok ? result.response.open : 'refused';
+    };
+    expect(openOf({ url: 'https://portal.example/x', expires_at: '2026-12-16T10:00:00Z' })).toEqual({ url: 'https://portal.example/x', expiresAt: '2026-12-16T10:00:00Z' });
+    expect(openOf({ url: 'https://portal.example/x', expires_at: null })).toEqual({ url: 'https://portal.example/x' });
+    expect([undefined, null].map(openOf)).toEqual([undefined, undefined]);
+    expect([{ url: 'http://portal.example/x' }, { url: 'javascript:alert(1)' }, {}, { url: 'https://portal.example/x', expires_at: 'mañana' }].map(openOf)).toEqual(Array(4).fill('refused'));
+  });
+
   it('refuses an empty answer and a broken card', () => {
     expect(validateCommandResponse({})).toEqual({ ok: false, message: 'La respuesta lleva «text» o «card».' });
     expect(validateCommandResponse({ card: { title: '' } }).ok).toBe(false);

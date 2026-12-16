@@ -22,17 +22,21 @@ export type BotCommand = { command: string; description: string; usageHint?: str
 /** Who the app suggests for its shortcut, until the space's admin chooses; it never turns it on (José, 04/11). */
 export const SHORTCUT_AUDIENCES = ['everyone', 'admins'] as const;
 export type ShortcutAudience = (typeof SHORTCUT_AUDIENCES)[number];
-export type AppShortcut = { key: string; name: string; description?: string; audience?: ShortcutAudience };
+export type AppShortcut = { key: string; name: string; description?: string; audience?: ShortcutAudience; /** The manifest's `kind: 'link'` (agentes 16/12): it answers a page, so a browser gets its tab ready on the tap. Not called `kind` here: installed apps use that name for «action or command». */ link?: true };
+/** A page to open by itself, apart from the card older apps draw (agentes 16/12). Its address is never stored. */
+export type OpenPage = { url: string; expiresAt?: string };
 export type CommandGroup = { appId: string; appName: string; commands: BotCommand[]; avatarUrl?: string; shortcuts?: AppShortcut[] };
 /** `form` (R160): the answer is a form only the asker sees; sending it is their confirmation. */
 export type CommandResponseType = 'ephemeral' | 'in_channel' | 'form';
 /** `shareable: false` (agentes, 23/10: debts, payments, payroll): no «Enviar al canal». */
 /** `nothingToReport` (schedules, agentes 28/10): the report still comes, and a schedule «solo si hay algo» posts nothing. */
-export type CommandResponse = { responseType: CommandResponseType; text?: string; card?: BotCard; form?: AppForm; shareable?: false; nothingToReport?: true; /** Never stored: `deliverResponse` keeps only the text and the card. */ upload?: DriveUpload; /** The app's structured answer as it came (agentes 07/11: Portal's `structuredContent`); never stored. */ data?: Record<string, unknown> };
+export type CommandResponse = { responseType: CommandResponseType; text?: string; card?: BotCard; form?: AppForm; shareable?: false; nothingToReport?: true; /** Never stored: `deliverResponse` keeps only the text and the card. */ upload?: DriveUpload; /** The app's structured answer as it came (agentes 07/11: Portal's `structuredContent`); never stored. */ data?: Record<string, unknown>; open?: OpenPage };
 
 /** `data`: characters of the JSON an app may attach to an answer (agentes 07/11, the map's deleted list). */
 export const COMMAND_LIMITS = { commands: 25, name: 32, description: 100, usageHint: 60, text: 4000, input: 2000, data: 64_000 };
 const COMMAND_NAME = /^[a-z][a-z0-9_-]+$/;
+const OPEN_URL = /^https:\/\/[^\s]+$/i;
+const OPEN_URL_MAX = 2000;
 
 const line = (value: unknown, max: number): string => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' ? (value as Record<string, unknown>) : {});
@@ -70,6 +74,14 @@ function dataOf(raw: unknown): Record<string, unknown> | null {
   return JSON.stringify(raw).length <= COMMAND_LIMITS.data ? (raw as Record<string, unknown>) : null;
 }
 
+/** `open: { url, expires_at | null }`: an https page, checked as the card's link is. */
+function openPageOf(raw: unknown): OpenPage | null {
+  const { url, expires_at: expiresAt } = record(raw);
+  const dated = typeof expiresAt === 'string' && !Number.isNaN(Date.parse(expiresAt));
+  if (typeof url !== 'string' || !OPEN_URL.test(url) || url.length > OPEN_URL_MAX || (expiresAt !== undefined && expiresAt !== null && !dated)) return null;
+  return { url, ...(dated ? { expiresAt } : {}) };
+}
+
 /** What the app answers to `command.invoked`, in the webhook body or later through `/respond`. */
 export function validateCommandResponse(raw: unknown): { ok: true; response: CommandResponse } | { ok: false; message: string } {
   const body = record(raw);
@@ -89,8 +101,10 @@ export function validateCommandResponse(raw: unknown): { ok: true; response: Com
   if (!text && !card) return { ok: false, message: 'La respuesta lleva «text» o «card».' };
   const upload = body.upload === undefined ? null : driveUploadOf(body.upload);
   if (body.upload !== undefined && !upload) return { ok: false, message: 'La respuesta lleva un «upload» inválido.' };
+  const open = body.open === undefined || body.open === null ? null : openPageOf(body.open);
+  if (body.open && !open) return { ok: false, message: 'La respuesta lleva un «open» inválido: { url: https, expires_at: ISO o null }.' };
   const data = dataOf(body.data);
-  return { ok: true, response: { responseType, ...(text ? { text } : {}), ...(card ? { card } : {}), ...(upload ? { upload } : {}), ...(data ? { data } : {}), ...(body.shareable === false ? { shareable: false as const } : {}), ...(body.nothing_to_report === true ? { nothingToReport: true as const } : {}) } };
+  return { ok: true, response: { responseType, ...(text ? { text } : {}), ...(card ? { card } : {}), ...(upload ? { upload } : {}), ...(data ? { data } : {}), ...(open ? { open } : {}), ...(body.shareable === false ? { shareable: false as const } : {}), ...(body.nothing_to_report === true ? { nothingToReport: true as const } : {}) } };
 }
 
 /**
@@ -225,7 +239,7 @@ export type EphemeralAnswer = {
   /** A form by steps the app already took: its page stays with «Asistencia firmada» until the person leaves it (José 16/12). */
   finished?: { text?: string };
 };
-export type FileTap = { at: number; /** The button said it opens a PDF: the viewer opens before the answer. */ promised: boolean };
+export type FileTap = { at: number; /** The button said it opens a PDF: the viewer opens before the answer. */ promised: boolean; /** An action of the ⚡: an answer that is only a page opens it (`pageAnswer`, José 16/12). */ page?: true };
 export const EPHEMERAL_KEPT = 3;
 
 /** A card with a link already says it (agentes 14/11: «Informe listo» with «Abrir PDF»): the text is its backup address. */

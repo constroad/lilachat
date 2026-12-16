@@ -24,7 +24,7 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
   const [groups, setGroups] = useState<CommandGroup[] | null>(null);
   const [failed, setFailed] = useState(false);
   const scope = useMemo(() => ({ workspaceId: spaceId }), [spaceId]);
-  const answers = useAppAnswers({ jwt, scope, hold: 'space' });
+  const answers = useAppAnswers({ jwt, scope, hold: 'space', onPageOpened: () => setOpen(false) });
   const rows = useMemo(() => quickActionRows(groups ?? []), [groups]);
 
   const load = useCallback(async () => {
@@ -73,15 +73,13 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
       </Pressable>
       <QuickActionsSheet
         visible={open && !answers.openForm}
-        title={`Acciones rápidas · ${props.spaceName}`}
-        hint="Sin entrar a un canal. Lo que registres llega al canal que eligió el admin."
+        title="Acciones rápidas"
         rows={rows}
         loading={groups === null && !failed}
         failed={failed}
         emptyText={`Las apps de ${props.spaceName} todavía no tienen acciones aquí. Un admin las habilita en el detalle de cada app.`}
         testID="hoja-acciones-espacio"
         testPrefix="accion-espacio"
-        footer="También con / en cualquier canal"
         onRetry={() => void load()}
         onPick={run}
         onClose={() => setOpen(false)}

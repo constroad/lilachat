@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { channelButtonRows, commandOf, isSiteVisitShortcut, matchCommands, parseSlashInput, promisesPdf, quickActionRows, slashQuery, unknownCommandMessage, visitDraftResultOf, type CardContext, type CommandGroup } from '@lilachat/shared';
+import { channelButtonRows, commandOf, commandPromptOf, isSiteVisitShortcut, matchCommands, parseSlashInput, promisesPdf, quickActionRows, slashQuery, unknownCommandMessage, visitDraftResultOf, writtenCommand, type CardContext, type CommandGroup } from '@lilachat/shared';
 import { getSocket } from '../socketClient';
 import { runAnswerCommand, runCardCommand, runCommand, shareCommandAnswer, spaceCommands } from './commandsApi';
 import { useAppAnswers } from './useAppAnswers';
@@ -31,6 +31,8 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
   const { jwt, chatId, workspaceId } = params;
   const [groups, setGroups] = useState<CommandGroup[]>([]);
   const [query, setQuery] = useState<string | null>(null);
+  /** The command already chosen, while its text is written: the card over the bar. */
+  const [written, setWritten] = useState<string | null>(null);
   const scope = useMemo(() => ({ chatId }), [chatId]);
   const appAnswers = useAppAnswers({ jwt, scope: workspaceId ? scope : null, hold: 'chat' });
   const loaded = useRef<CommandGroup[] | null>(null);
@@ -67,6 +69,7 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
   useEffect(() => {
     loaded.current = null;
     setGroups([]);
+    setWritten(null);
   }, [chatId, workspaceId]);
 
   /** Called on every keystroke: it only sets state when the slash query changes. */
@@ -74,8 +77,10 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
     (text: string) => {
       if (!workspaceId) return;
       const next = slashQuery(text);
-      if (next !== null) void load();
+      const chosen = writtenCommand(text);
+      if (next !== null || chosen) void load();
       setQuery((current) => (current === next ? current : next));
+      setWritten(chosen);
     },
     [workspaceId, load]
   );
@@ -97,6 +102,7 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
       }
       if (!found) return 'not-command';
       setQuery(null);
+      setWritten(null);
       const group = known!.find((one) => one.appId === found.appId);
       return appAnswers.track({ appName: group?.appName ?? 'La app', command: found.command, ...(group?.avatarUrl ? { avatarUrl: group.avatarUrl } : {}) }, () => runCommand(jwt, chatId, found));
     },
@@ -162,11 +168,12 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
   const actions = useMemo(() => quickActionRows(groups), [groups]);
   /** A client channel's buttons (José 01/11): links and the service report, out of the ⚡. */
   const buttons = useMemo(() => channelButtonRows(groups), [groups]);
+  const prompt = useMemo(() => commandPromptOf(groups, written), [groups, written]);
   const shareable = params.shareable;
   // Stable while nothing changes, like `useAppAnswers`: the memoized bar receives it (F4, 02/11).
   return useMemo(
-    () => ({ enabled: Boolean(workspaceId), suggestions, onType, runIfCommand, runCardLine, runAnswerLine, answers: appAnswers.answers, dismiss: appAnswers.dismiss, appAnswers, actions, buttons, loadActions: load, share: shareable ? share : undefined }),
-    [workspaceId, suggestions, onType, runIfCommand, runCardLine, runAnswerLine, appAnswers, actions, buttons, load, shareable, share]
+    () => ({ enabled: Boolean(workspaceId), suggestions, prompt, onType, runIfCommand, runCardLine, runAnswerLine, answers: appAnswers.answers, dismiss: appAnswers.dismiss, appAnswers, actions, buttons, loadActions: load, share: shareable ? share : undefined }),
+    [workspaceId, suggestions, prompt, onType, runIfCommand, runCardLine, runAnswerLine, appAnswers, actions, buttons, load, shareable, share]
   );
 }
 

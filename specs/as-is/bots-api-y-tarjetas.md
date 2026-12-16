@@ -264,6 +264,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - **28/11** `workMapForms.ts`: `work_by_approve` ahora abre `historial_de_avances_de_obra` (antes
   `avances_por_aprobar_de_obra`), con solo `{ servicioId }`: lectura de miembro con todo lo pendiente y
   lo resuelto en 30 días, incluido `puedeDeshacer`. Aprobada por José en Agentes.
+- **16/12** · El ⚡ del espacio abre una acción en un toque, con las cuatro más usadas en grande; la hoja se cierra al abrir una página (`onPageOpened`). Detalle: `bots-comandos-formularios-y-horarios.md`, «El ⚡ en un toque».
 - **16/12** · El ⋮ del chat con una app es la hoja `ChatMenuSheet`, como en los demás chats, y el ⚡ del espacio lleva el estilo de hoja del prototipo.
 - **15/12** · Rediseño One UI de la lista (lote 1, APK y web): el ⚡ del espacio (`SpaceQuickActions`) es un
   ícono liso, sin disco ámbar ni relleno; «Apps» es un rótulo gris de 13 px con su tarjeta redondeada. Las

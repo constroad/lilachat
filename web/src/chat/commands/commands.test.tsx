@@ -15,6 +15,7 @@ const stubCommands = (overrides: Partial<ChatCommands> = {}): ChatCommands => ({
   runRow: vi.fn(async () => true),
   enabled: true,
   suggestions: [],
+  prompt: null,
   activeCommand: null,
   onType: vi.fn(),
   onKey: vi.fn(() => false),
@@ -36,17 +37,17 @@ const stubCommands = (overrides: Partial<ChatCommands> = {}): ChatCommands => ({
 const composer = (commands: ChatCommands, onSend = vi.fn()) =>
   render(<Composer chatId="c1" onSend={onSend} onCreateEvent={() => undefined} onCreatePoll={() => undefined} onElegirArchivos={() => undefined} commands={commands} />);
 
-describe('CommandPanel (design e-20)', () => {
-  it('groups the commands by app; the active one shows its example and Enter', () => {
+describe('CommandPanel (prototype `comandos`, José 16/12)', () => {
+  it('every command of every app in one card, what it takes beside it; the active one is marked', () => {
     // Arrange
     const onPick = vi.fn();
     render(<CommandPanel groups={groups} active="clima" onPick={onPick} />);
     // Act
     fireEvent.click(screen.getByTestId('comando-asistencia'));
     // Assert
-    expect(screen.getByText('Inframaq')).toBeInTheDocument();
-    expect(screen.getByText('Portal')).toBeInTheDocument();
-    expect(screen.getByText('Ejemplo de uso:')).toBeInTheDocument();
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    expect(screen.getByText('[mañana]')).toBeInTheDocument();
+    expect(screen.getByText('Nivel de los tanques')).toBeInTheDocument();
     expect(screen.getByTestId('comando-clima')).toHaveAttribute('aria-selected', 'true');
     expect(onPick).toHaveBeenCalledWith('asistencia');
   });
@@ -71,7 +72,7 @@ describe('EphemeralAnswers', () => {
     // Act
     fireEvent.click(screen.getAllByTestId('btn-descartar-efimera')[2]!);
     // Assert
-    expect(screen.getByText('Solo tú ves esto · 3')).toBeInTheDocument();
+    expect(screen.getAllByText('Solo tú lo ves')).toHaveLength(1);
     expect(screen.getByText('Tanque 1: 81 %')).toBeInTheDocument();
     expect(screen.getByText('Inframaq está trabajando…')).toBeInTheDocument();
     expect(screen.getByText('Portal no pudo responder.')).toBeInTheDocument();
@@ -109,7 +110,8 @@ describe('EphemeralAnswers', () => {
   it('a single answer has no «Cerrar todas»', () => {
     render(<EphemeralAnswers answers={[answers[2]!]} onDismiss={() => undefined} chatId="c1" jwt="jwt" />);
     expect(screen.queryByTestId('btn-cerrar-todas-efimeras')).toBeNull();
-    expect(screen.getByText('Solo tú ves esto · 1')).toBeInTheDocument();
+    expect(screen.getByText('Solo tú lo ves')).toBeInTheDocument();
+    expect(screen.getByTestId('efimera-plegar-c3')).toBeDisabled();
   });
 
   it('in a channel an answer can be sent there; if it cannot, the card says why', async () => {
@@ -132,6 +134,25 @@ describe('EphemeralAnswers', () => {
     // Assert
     expect(screen.getByRole('link')).toHaveAttribute('href', 'https://constroad.com/admin/cotizar/editor/simple/6ae1f5774b5867096e4bf9b7');
     expect(screen.getByText(/Cotización N° 20260064/)).toBeInTheDocument();
+  });
+});
+
+describe('the command already chosen (prototype `comandos`)', () => {
+  it('Lila offers her questions; one tap writes it whole after the command', () => {
+    // Arrange
+    const commands = stubCommands({ prompt: { command: 'lila', title: 'Pregúntale a Lila', line: 'Responde solo para ti', questions: ['¿Qué sale hoy?'] } });
+    composer(commands);
+    // Act
+    fireEvent.click(screen.getByText('¿Qué sale hoy?'));
+    // Assert
+    expect(screen.getByText('Responde solo para ti')).toBeInTheDocument();
+    expect(screen.getByTestId('input-mensaje')).toHaveValue('/lila ¿Qué sale hoy?');
+  });
+
+  it('an answer of Lila is signed by her, not by the app that carries her', () => {
+    render(<EphemeralAnswers answers={[{ commandId: 'c1', appName: 'Inframaq', command: 'lila', state: 'answered', response: { responseType: 'ephemeral', text: 'Hoy hay 7 viajes' } }]} onDismiss={() => undefined} chatId="c1" jwt="jwt" />);
+    expect(screen.getByText('Lila')).toBeInTheDocument();
+    expect(screen.queryByText('Inframaq')).toBeNull();
   });
 });
 

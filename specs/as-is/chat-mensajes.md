@@ -365,6 +365,7 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 - **16/12 (líneas y tamaños, José):** las filas de la lista llevan la línea fina del prototipo entre una y otra, desde donde empieza el
   texto (`ROW_LINE_CLASS` en el APK, `ROW_LINES` en la web), el nombre en negrita de 16, la foto de 48 y, en la web, la vista
   previa de 14, la hora de 12 y el contador de 22 (`FilaDeChat.tsx`, `ChatListScreen.tsx`, `phoneListLayout.ts`).
+- **16/12:** las respuestas «Solo tú lo ves», el panel «/» y el comando elegido son tarjetas propias sobre la barra. En la web salieron de la tarjeta común (`OverTheBar`). Detalle: `bots-comandos-formularios-y-horarios.md`.
 - **16/12:** «Ver PDF» en la tarjeta de una app abre el visor en el toque, sin pasar por el panel «Solo tú ves esto»:
   `BotCardView` pasa a `runLine` las palabras del botón. La regla y los casos están en `bots-api-y-tarjetas.md`.
 - **16/12 (barras unificadas, José: «arreglar lo mismo en diferentes escenarios no debería ser así»):** había cuatro campos con sus botones en el APK y tres en la web. Ahora hay uno por plataforma (`writingBar/`). `useThreadField.ts` se borró. De paso: con «Atrás» el teclado se oculta y el campo conserva el foco, así que escribir en él desde la app ya no reabre el teclado; en la web, un texto puesto por la app deja el cursor al final, Enter en medio de una palabra del IME no envía y Escape sobre las sugerencias solo las cierra a ellas.

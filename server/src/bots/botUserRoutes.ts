@@ -12,6 +12,7 @@ import { openChannelServiceLink } from './clientReports.js';
 import { pointOf, stampAskedOf } from './stampAsked.js';
 import { FORM_PHOTO_MAX_BYTES, formPlace, readSignedFile, storeFormPhoto, submitForm, type PhotoStampAsked } from './botForms.js';
 import { previewForm, refreshForm } from './botFormLive.js';
+import { readFormPhoto } from './botPhotoRead.js';
 import { appChannelsOf } from './botChannels.js';
 import { acceptAppScopes, revokeInstallation } from './botInstall.js';
 import { directWith, postBotMessage } from './botMessages.js';
@@ -32,6 +33,7 @@ import { botHearsAction } from './botTriggers.js';
 const isId = (value: unknown): value is string => typeof value === 'string' && Types.ObjectId.isValid(value);
 const ONE_MINUTE_MS = 60_000;
 const COMMANDS_PER_MINUTE = 20;
+const PHOTO_READS_PER_MINUTE = 10;
 
 async function adminOf(workspaceId: string, userId: Types.ObjectId): Promise<boolean> {
   if (!isId(workspaceId)) return false;
@@ -63,6 +65,7 @@ async function loginHintOf(userId: Types.ObjectId): Promise<string | undefined> 
 export function buildBotUserRouter(): Router {
   const router = Router();
   const commandTries = crearLimiteDeIntentos({ maximo: COMMANDS_PER_MINUTE, ventanaMs: ONE_MINUTE_MS });
+  const photoReads = crearLimiteDeIntentos({ maximo: PHOTO_READS_PER_MINUTE, ventanaMs: ONE_MINUTE_MS });
   // The composer's «/» (§c-bis): asked once per space when the line starts with a slash, never polled.
   // `?chat=<id>` for a chat's «/» and «+», `?place=space` for the ⚡: only what the admin enabled there (R160).
   router.get('/workspaces/:id/commands', requireSession, asyncRoute(async (req, res) => {
@@ -111,6 +114,13 @@ export function buildBotUserRouter(): Router {
     const outcome = await storeFormPhoto(req.session!.userId, scopeOf(req), req.params.commandId!, req.file, stampAskedOf(req.body));
     if ('error' in outcome) return void res.status(outcome.status).json({ message: outcome.message });
     res.status(201).json(outcome);
+  }));
+  // What the photo says (a voucher, a dipstick): a proposal the person confirms; its own limit, a reading costs money.
+  router.post(['/chats/:chatId/commands/:commandId/read', '/workspaces/:id/commands/:commandId/read'], requireSession, asyncRoute(async (req, res) => {
+    if (!photoReads.permitir(String(req.session!.userId))) return void res.status(429).set('Retry-After', '60').json({ message: 'Espera un momento.' });
+    const outcome = await readFormPhoto(req.session!.userId, scopeOf(req), req.params.commandId!, req.body?.fileId);
+    if ('error' in outcome) return void res.status(outcome.status).json({ message: outcome.message });
+    res.set('Cache-Control', 'no-store').json(outcome);
   }));
   // The address under a signing's camera (José 06/11); asked once per block, and the phone keeps it.
   router.get(['/chats/:chatId/commands/:commandId/place', '/workspaces/:id/commands/:commandId/place'], requireSession, asyncRoute(async (req, res) => {

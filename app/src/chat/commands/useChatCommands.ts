@@ -32,7 +32,7 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
   const [groups, setGroups] = useState<CommandGroup[]>([]);
   const [query, setQuery] = useState<string | null>(null);
   const scope = useMemo(() => ({ chatId }), [chatId]);
-  const appAnswers = useAppAnswers({ jwt, scope: workspaceId ? scope : null });
+  const appAnswers = useAppAnswers({ jwt, scope: workspaceId ? scope : null, hold: 'chat' });
   const loaded = useRef<CommandGroup[] | null>(null);
   const inflight = useRef<Promise<CommandGroup[] | null> | null>(null);
 

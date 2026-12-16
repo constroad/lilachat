@@ -124,6 +124,46 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 - `web/src/chat/tarjetas/` también guarda tarjetas de la info del chat que no son de un bot:
   `ChecklistsCard.tsx` y `RemindersCard.tsx` (27/11). Están documentadas en `chat-agenda-encuestas-checklists.md`.
 
+### Formularios por pasos (16/12, prototipo v13 aprobado por José)
+
+Cuatro formularios se llenan con una pregunta por pantalla: asistencia, ingreso de material, registrar un pago y medir
+tanque. José: «los operarios son gente vieja y que no sabe mucho de tecnología». Los demás (informes, gasto, horómetro,
+consumo, cubicaje) siguen en su hoja.
+
+- **Cuáles:** lista corta por `form.id` en `shared/src/stepFormPresets.ts`. Ahí van solo palabras (pregunta, rótulo,
+  botón); los campos, las opciones y la validación salen del esquema. `stepFormOf` devuelve `null` si el formulario pide
+  algo que no cabe en una pantalla (una lista de filas): entonces sale la hoja de siempre.
+- **Motor:** `stepForms.ts` (orden, volver, qué se vuelve a pedir), `stepAnswers.ts` (textos, revisión, marcas del día),
+  `optionDates.ts` (fechas) y `photoReadings.ts`. Un campo obligatorio que la lista no conoce se pregunta antes de la revisión.
+- **Sesión:** `stepSession.ts` guarda valores, fotos, lectura y errores fuera de la pantalla. Al girar, el chat pasa del
+  stack al panel y se monta de nuevo: `useAppAnswers` (`hold`) recupera el formulario y `stepStore.ts` su sesión.
+- **Cambiar una respuesta** conserva las demás. Otra empresa borra solo el material; el transportista y la cantera se
+  quedan si la nueva lista los ofrece. Mientras llega la lista nueva, la anterior no se muestra.
+- **Listas que llegan después** (`x-refresh`): el paso espera y, si fallan, ofrece «Intentar de nuevo».
+- **Cierre:** la respuesta de la app se ve en la misma página («Asistencia firmada»), con «Firma otra persona» o
+  «Registrar otro» (`EphemeralAnswer.finished` y `row`). Una respuesta con tarjeta u otro formulario sale como antes.
+- **Pantallas:** `commands/steps/*` en el APK y en la web, con los mismos nombres. `AppFormSheet` y `AppFormDialog` eligen.
+- **«El último que usaste»** se guarda en el aparato (`lilachat:form-recents`): transportista, cantera y placas.
+
+**Leer una foto** (`server/src/bots/botPhotoRead.ts`): `POST …/commands/:commandId/read { fileId }` manda a agentes
+`photo.read.requested { kind: 'voucher' | 'dipstick', file, user }`, espera 8 s y devuelve una propuesta limpia o `null`.
+Solo la foto de ese formulario, solo si el formulario la lee, hasta 10 por minuto. Sin lectura, se escribe a mano.
+
+**Claves nuevas que Obrix entiende** (todas opcionales; sin ellas no se muestra la opción):
+
+| Clave | Dónde | Para qué |
+| --- | --- | --- |
+| `x-start`, `x-end` | opción de `oneOf` | Fechas de un servicio o proyecto. `null` = «Sin fechas». Ordena del más reciente al más antiguo |
+| `x-level` | opción de `oneOf` | Cuán lleno está un tanque, de 0 a 1 |
+| `x-marks` | campo `accion` | Lo ya firmado en el día: `[{ value, time, date }]` |
+| `x-accept: ["image","pdf"]` | campo de foto | El voucher también en PDF. El server comprueba que sea un PDF |
+
+Al 16/12 ningún producto las manda todavía. El dictado del prototipo no está: la app no tiene reconocimiento de voz
+propio y se usa el micrófono del teclado.
+
+Tests: `shared/src/step*.test.ts`, `optionDates`, `photoReadings`, `heldForms`; `server/src/bots/botPhotoRead.test.ts`;
+`web/src/chat/commands/steps/StepFormDialog.test.tsx`. E2E local: `E2E_FORMS=today|next npx tsx scripts/e2e-dali.ts`.
+
 ## 3. Diferencias APK vs web
 
 - El formulario es una hoja de abajo en el APK y un diálogo en la web. En la computadora, un

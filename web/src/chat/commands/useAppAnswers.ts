@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { answerOfOutcome, formSubmitOutcome, giveUpPending, giveUpWaiting, markWaiting, noticeIsFor, PENDING_GIVE_UP_MS, replaceAnswer, withAnswer, withNotice, WRITE_GIVE_UP_MS, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type EphemeralAnswer, type FileTap, type FormSubmitOutcome, type FormValues, type FormPhotoStamp, type GeoPoint, type PreviewReply, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { answerOfOutcome, closesOnItsPage, createHold, finishForm, formSubmitOutcome, giveUpPending, giveUpWaiting, isStepForm, markWaiting, noticeIsFor, PENDING_GIVE_UP_MS, replaceAnswer, withAnswer, withNotice, WRITE_GIVE_UP_MS, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type EphemeralAnswer, type FileTap, type FormSubmitOutcome, type FormValues, type FormPhotoStamp, type GeoPoint, type PreviewReply, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import type { ApiResult } from '../../api';
 import { currentSocket } from '../../useSocket';
-import { previewAppForm, readFormPlace, refreshAppForm, runShortcut, submitAppForm, uploadFormPhoto } from './commandsApi';
+import { previewAppForm, readFormPlace, readPhotoOfForm, refreshAppForm, runShortcut, submitAppForm, uploadFormPhoto } from './commandsApi';
 import { useSocketTurn } from '../../socketTurn';
 
 export type AppAnswers = ReturnType<typeof useAppAnswers>;
 
+/** The form by steps open in each place: turning the phone mounts the chat again, and it was lost (José 16/12). */
+const openForms = createHold<EphemeralAnswer>();
+
+const heldIn = (key: string): EphemeralAnswer[] => [openForms.read(key)].filter((held) => held !== undefined);
 const scopeKey = (scope: CommandScope) => ('chatId' in scope ? `c:${scope.chatId}` : `s:${scope.workspaceId}`);
 
 /**
@@ -14,11 +18,12 @@ const scopeKey = (scope: CommandScope) => ('chatId' in scope ? `c:${scope.chatId
  * the «está trabajando…» card at once, the answer in its place, late ones
  * from the socket, and the app's form opened on its own (R160, design e-28).
  */
-export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null }) {
+export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null; /** Keeps its open form by steps while the screen is mounted again (the phone turned): one name per place that draws it. */ hold?: 'chat' | 'space' }) {
   const { jwt, scope } = params;
   const key = scope ? scopeKey(scope) : '';
-  const [answers, setAnswers] = useState<EphemeralAnswer[]>([]);
-  const [openFormId, setOpenFormId] = useState<string | null>(null);
+  const held = params.hold && key ? `${params.hold}:${key}` : '';
+  const [answers, setAnswers] = useState<EphemeralAnswer[]>(() => heldIn(held));
+  const [openFormId, setOpenFormId] = useState<string | null>(() => heldIn(held)[0]?.commandId ?? null);
   // Its owner builds the scope on every render; the socket listener follows its key.
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
@@ -27,16 +32,16 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
   answersRef.current = answers;
 
   useEffect(() => {
-    setAnswers([]);
-    setOpenFormId(null);
+    setAnswers(heldIn(held));
+    setOpenFormId(heldIn(held)[0]?.commandId ?? null);
   }, [key]);
 
   /** The card while the app thinks (José, 23/10: no sign it was thinking), swapped for what the server said. */
-  const track = useCallback(async (start: { appName: string; command: string; action?: string; avatarUrl?: string; /** The card whose button started it (design gst-02). */ context?: CardContext; /** A card's button or row: an answer that is only a file opens in the viewer (José 16/12). */ fileTap?: FileTap }, call: () => Promise<ApiResult<CommandOutcome>>): Promise<boolean> => {
+  const track = useCallback(async (start: { appName: string; command: string; action?: string; avatarUrl?: string; /** The action touched, to run it again. */ row?: ShortcutRow; /** The card whose button started it (design gst-02). */ context?: CardContext; /** A card's button or row: an answer that is only a file opens in the viewer (José 16/12). */ fileTap?: FileTap }, call: () => Promise<ApiResult<CommandOutcome>>): Promise<boolean> => {
     const placeholderId = `sending-${Date.now()}`;
     const label = start.action ? { action: start.action } : {};
     const logo = start.avatarUrl ? { avatarUrl: start.avatarUrl } : {};
-    const card = start.context ? { context: start.context } : {};
+    const card = { ...(start.context ? { context: start.context } : {}), ...(start.row ? { row: start.row } : {}) };
     setAnswers((list) => withAnswer(list, { commandId: placeholderId, appName: start.appName, command: start.command, ...label, ...logo, ...(start.fileTap ? { fileTap: start.fileTap } : {}), state: 'pending' }));
     const result = await call();
     if (!result.ok) {
@@ -50,7 +55,7 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
   }, []);
 
   const runAction = useCallback(
-    (row: ShortcutRow, values?: ShortcutValues) => (jwt && scope ? track({ ...(row.kind === 'command' ? { appName: row.appName, command: row.key } : { appName: row.appName, command: '', action: row.name }), ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}) }, () => runShortcut(jwt, scope, row, values)) : Promise.resolve(false)),
+    (row: ShortcutRow, values?: ShortcutValues) => (jwt && scope ? track({ ...(row.kind === 'command' ? { appName: row.appName, command: row.key } : { appName: row.appName, command: '', action: row.name }), ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}), ...(values ? {} : { row }) }, () => runShortcut(jwt, scope, row, values)) : Promise.resolve(false)),
     [jwt, scope, track]
   );
 
@@ -63,6 +68,9 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
     [jwt, scope]
   );
 
+  /** A proposal for what the photo says; nothing when it cannot be read. */
+  const readPhoto = useCallback((commandId: string, fileId: string) => (jwt && scopeRef.current ? readPhotoOfForm(jwt, scopeRef.current, commandId, fileId) : Promise.resolve(null)), [jwt]);
+
   /** Done: the app's answer takes the form's place and the dialog closes; otherwise what to fix. */
   const submitForm = useCallback(
     async (answer: EphemeralAnswer, values: FormValues): Promise<FormSubmitOutcome> => {
@@ -74,6 +82,11 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
         const label = answer.action ? { action: answer.action } : {};
         // The next form (the code after the destination) still belongs to the same card.
         const card = answer.context ? { context: answer.context } : {};
+        // A form by steps says it on its own page; a card or the next form goes as always.
+        if (closesOnItsPage(answer, outcome.answer?.response)) {
+          setAnswers((list) => finishForm(list, answer.commandId, outcome.answer?.response));
+          return outcome;
+        }
         setAnswers((list) => replaceAnswer(list, answer.commandId, outcome.answer ? { ...outcome.answer, ...label, ...card } : null));
         // The app answered with the next form (the code after the destination): it opens on its own.
         setOpenFormId(outcome.answer?.state === 'form' ? outcome.answer.commandId : null);
@@ -90,7 +103,7 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
       const result = await refreshAppForm(jwt, scope, answer.commandId, values);
       const next = result.ok ? answerOfOutcome(result.data, answer.command) : null;
       if (next?.state !== 'form') return;
-      setAnswers((list) => replaceAnswer(list, answer.commandId, { ...next, ...(answer.action ? { action: answer.action } : {}), ...(answer.avatarUrl ? { avatarUrl: answer.avatarUrl } : {}) }));
+      setAnswers((list) => replaceAnswer(list, answer.commandId, { ...next, ...(answer.action ? { action: answer.action } : {}), ...(answer.row ? { row: answer.row } : {}), ...(answer.avatarUrl ? { avatarUrl: answer.avatarUrl } : {}) }));
     },
     [jwt, scope]
   );
@@ -149,5 +162,10 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
     };
   }, []);
   const openForm = answers.find((entry) => entry.commandId === openFormId && entry.state === 'form') ?? null;
-  return { answers, track, runAction, placeOf, uploadPhoto, submitForm, refreshForm, previewForm, dismiss, removeAnswer, say, openForm, showForm: setOpenFormId };
+  useEffect(() => {
+    if (!held) return;
+    if (openForm && isStepForm(openForm.response?.form)) openForms.keep(held, openForm);
+    else openForms.release(held);
+  }, [held, openForm]);
+  return { answers, track, runAction, placeOf, uploadPhoto, readPhoto, submitForm, refreshForm, previewForm, dismiss, removeAnswer, say, openForm, showForm: setOpenFormId };
 }

@@ -21,7 +21,7 @@ import { subscribeComposerInserts } from './composerInsert';
 import type { ChatCommands } from './commands/useChatCommands';
 import { CommandPanel } from './commands/CommandPanel';
 import { EphemeralAnswers } from './commands/EphemeralAnswers';
-import { AppFormDialog } from './commands/AppFormDialog';
+import { AppForm } from './commands/AppForm';
 import { ChatQuickActions } from './commands/ChatQuickActions';
 import { loadPerfil } from '../api';
 import type { TypedCaption } from './EnviarArchivos';
@@ -227,12 +227,12 @@ function ComposerField({
       ) : null}
       </OverTheBar>
       {commands?.appAnswers.openForm ? (
-        <AppFormDialog
+        <AppForm
           key={formKeyOf(commands.appAnswers.openForm)}
           answer={commands.appAnswers.openForm}
           personName={loadPerfil()?.name}
           where={where}
-          onSubmit={(values) => commands.appAnswers.submitForm(commands.appAnswers.openForm!, values)}
+          onReadPhoto={(fileId) => commands.appAnswers.readPhoto(commands.appAnswers.openForm!.commandId, fileId)} {...(commands.appAnswers.openForm.row ? { onRepeat: () => commands.appAnswers.runAction(commands.appAnswers.openForm!.row!) } : {})} onSubmit={(values) => commands.appAnswers.submitForm(commands.appAnswers.openForm!, values)}
           onUpload={(file, stamp) => commands.appAnswers.uploadPhoto(commands.appAnswers.openForm!.commandId, file, stamp)}
           onPlace={(point) => commands.appAnswers.placeOf(commands.appAnswers.openForm!.commandId, point)}
           onRefresh={(draft) => commands.appAnswers.refreshForm(commands.appAnswers.openForm!, draft)}

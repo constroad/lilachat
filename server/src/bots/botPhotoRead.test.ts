@@ -1,0 +1,131 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import type { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose, { Types } from 'mongoose';
+import request from 'supertest';
+import { startTestMongo } from '../testMongo.js';
+import { buildApp } from '../app.js';
+import { UserModel } from '../models.js';
+import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
+import { signSession } from '../sessions.js';
+import { BotAppModel, BotCommandRunModel, BotInstallationModel } from './botModels.js';
+import { configureFormFiles, FormFileModel } from './botForms.js';
+
+/** The photo of a voucher or a dipstick, read by agentes and confirmed by the person (José 16/12). */
+let mongo: MongoMemoryServer;
+let hook: Server;
+let hookUrl = '';
+const app = buildApp({});
+const received: { type: string; data: Record<string, unknown> }[] = [];
+let reply: { status: number; body: unknown } = { status: 200, body: {} };
+const stored = new Map<string, Buffer>();
+let ana: Types.ObjectId;
+let spaceId: Types.ObjectId;
+let installationId: Types.ObjectId;
+
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 0xff, 0xd9]);
+const PDF = Buffer.from('%PDF-1.4\nQA\n%%EOF');
+const photos = { type: 'array', 'x-input': 'photo', minItems: 1 };
+const payment = (extra = {}) => ({ id: 'registrar_pago', title: 'Pago', schema: { type: 'object', properties: { voucherUrl: { type: 'string', 'x-input': 'photo', 'x-gallery': true, ...extra }, monto: { type: 'number' }, fecha: { type: 'string', format: 'date' } }, required: ['voucherUrl', 'monto', 'fecha'] } });
+const tank = { id: 'registrar_medida_tanque', title: 'Tanque', schema: { type: 'object', properties: { nivelCm: { type: 'number', minimum: 0, maximum: 200 }, fotos: photos }, required: ['nivelCm', 'fotos'] } };
+
+beforeAll(async () => {
+  mongo = await startTestMongo();
+  await mongoose.connect(mongo.getUri('lilachat_photo_read'));
+  hook = createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => (body += chunk));
+    req.on('end', () => {
+      received.push({ type: String(req.headers['x-lilachat-event']), data: JSON.parse(body).data });
+      res.writeHead(reply.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(reply.body));
+    });
+  });
+  await new Promise<void>((resolve) => hook.listen(0, '127.0.0.1', resolve));
+  hookUrl = `http://127.0.0.1:${(hook.address() as AddressInfo).port}/events`;
+  configureFormFiles({
+    upload: async ({ bytes }) => {
+      const url = `/media/test/${stored.size + 1}`;
+      stored.set(url, bytes);
+      return { ok: true, media: { url, sizeBytes: bytes.length, storageName: 'x' } };
+    },
+    read: async (url) => stored.get(url) ?? null,
+  });
+});
+afterAll(async () => {
+  hook.close();
+  await mongoose.disconnect();
+  await mongo.stop();
+});
+beforeEach(async () => {
+  received.length = 0;
+  reply = { status: 200, body: {} };
+  await Promise.all([UserModel, WorkspaceModel, WorkspaceMemberModel, BotAppModel, BotInstallationModel, BotCommandRunModel, FormFileModel].map((model) => (model as unknown as mongoose.Model<unknown>).deleteMany({})));
+  ana = (await UserModel.create({ phone: '51987654321', name: 'Ana' }))._id;
+  spaceId = (await WorkspaceModel.create({ name: 'QA', ownerId: ana, joinCode: 'QAQA-7K3P' }))._id;
+  await WorkspaceMemberModel.create({ workspaceId: spaceId, userId: ana, phone: '51987654321', role: 'member', status: 'active' });
+  const bot = await BotAppModel.create({ clientId: 'lca_qa', clientSecretHash: 'x', name: 'Portal', redirectUris: ['https://qa.example.com/v'], webhookUrl: hookUrl, commands: [] });
+  installationId = (await BotInstallationModel.create({ appId: bot._id, workspaceId: spaceId, botUserId: new Types.ObjectId(), tokenHash: 'hash', signingSecret: 'qa', installedBy: ana }))._id;
+});
+
+const as = (userId: Types.ObjectId) => ({ Authorization: `Bearer ${signSession({ userId: String(userId), deviceId: 'd', email: 'x' })}` });
+const open = async (form: object) => String((await BotCommandRunModel.create({ installationId, workspaceId: spaceId, userId: ana, command: 'x', responses: 0, form, expiresAt: new Date(Date.now() + 60_000) }))._id);
+const at = (commandId: string, what: string) => `/api/workspaces/${spaceId}/commands/${commandId}/${what}`;
+const send = (commandId: string, bytes = JPEG, type = 'image/jpeg', filename = 'foto.jpg') => request(app).post(at(commandId, 'files')).set(as(ana)).attach('file', bytes, { filename, contentType: type });
+const read = (commandId: string, fileId: unknown, who = ana) => request(app).post(at(commandId, 'read')).set(as(who)).send({ fileId });
+
+describe('reading the photo of a form', () => {
+  it('a voucher goes to agentes as a signed file and comes back as a clean proposal', async () => {
+    const commandId = await open(payment());
+    const { fileId } = (await send(commandId).expect(201)).body;
+    reply = { status: 200, body: { amount: 4500, date: '2026-12-16', method: 'Yape', reference: null, secret: 'no' } };
+    const answer = await read(commandId, fileId).expect(200);
+    expect(answer.body).toEqual({ reading: { kind: 'voucher', voucher: { amount: 4500, date: '2026-12-16', method: 'Yape' } } });
+    expect(received[0]).toMatchObject({ type: 'photo.read.requested', data: { kind: 'voucher', command_id: commandId, file: { mime: 'image/jpeg' }, user: { name: 'Ana' } } });
+    const file = new URL(String((received[0]!.data.file as { url: string }).url));
+    await request(app).get(file.pathname).expect(200);
+  });
+
+  it('a dipstick: the centimeters, and none when they do not fit the tank', async () => {
+    const commandId = await open(tank);
+    const { fileId } = (await send(commandId)).body;
+    reply = { status: 200, body: { level_cm: 112, reason: null } };
+    expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'dipstick', levelCm: 112 } });
+    reply = { status: 200, body: { level_cm: 900 } };
+    expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: null });
+  });
+
+  it.each([[200, { amount: null, reason: 'unavailable' }], [400, { error: 'kind' }], [500, {}]])('off, unknown or broken (%i) is no reading, never an error on screen', async (status, body) => {
+    const commandId = await open(payment());
+    const { fileId } = (await send(commandId)).body;
+    reply = { status, body };
+    expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: null });
+  });
+
+  it('only the photo of this form, only by who opened it, only in the forms that read one', async () => {
+    const commandId = await open(payment());
+    const other = await open(payment());
+    const { fileId } = (await send(other)).body;
+    await read(commandId, fileId).expect(404);
+    await read(commandId, 'x').expect(404);
+    await read(other, fileId, new Types.ObjectId()).expect(404);
+    const plain = await open({ ...payment(), id: 'registrar_gasto' });
+    await read(plain, (await send(plain)).body.fileId).expect(409);
+    expect(received).toEqual([]);
+  });
+});
+
+describe('a voucher in PDF', () => {
+  it('goes as it came where the form takes one', async () => {
+    const commandId = await open(payment({ 'x-accept': ['image', 'pdf'] }));
+    const { fileId } = (await send(commandId, PDF, 'application/pdf', 'voucher.pdf').expect(201)).body;
+    await read(commandId, fileId).expect(200);
+    const file = await request(app).get(new URL(String((received[0]!.data.file as { url: string }).url)).pathname).expect(200);
+    expect(file.headers['content-type']).toContain('application/pdf');
+    expect(Buffer.compare(file.body as Buffer, PDF)).toBe(0);
+  });
+  it('is refused by a form that only takes pictures, and so is a file that only says it is a PDF', async () => {
+    await send(await open(payment()), PDF, 'application/pdf', 'voucher.pdf').expect(400);
+    await send(await open(payment({ 'x-accept': ['image', 'pdf'] })), Buffer.from('<html>'), 'application/pdf', 'x.pdf').expect(400);
+  });
+});

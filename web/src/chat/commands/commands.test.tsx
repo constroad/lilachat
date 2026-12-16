@@ -23,7 +23,7 @@ const stubCommands = (overrides: Partial<ChatCommands> = {}): ChatCommands => ({
   runAnswerLine: vi.fn(async () => true),
   answers: [],
   dismiss: vi.fn(),
-  appAnswers: { answers: [], placeOf: vi.fn(async () => null), track: vi.fn(), runAction: vi.fn(), uploadPhoto: vi.fn(), submitForm: vi.fn(), refreshForm: vi.fn(), previewForm: vi.fn(), dismiss: vi.fn(), removeAnswer: vi.fn(), say: vi.fn(), openForm: null, showForm: vi.fn() },
+  appAnswers: { answers: [], readPhoto: vi.fn(async () => null), placeOf: vi.fn(async () => null), track: vi.fn(), runAction: vi.fn(), uploadPhoto: vi.fn(), submitForm: vi.fn(), refreshForm: vi.fn(), previewForm: vi.fn(), dismiss: vi.fn(), removeAnswer: vi.fn(), say: vi.fn(), openForm: null, showForm: vi.fn() },
   actions: [],
   buttons: [],
   loadActions: vi.fn(async () => null),

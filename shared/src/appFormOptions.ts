@@ -1,4 +1,5 @@
 import type { FormField, FormSchema, FormSchemaProperty, FormValues } from './appForms.js';
+import { optionDatesOf, type OptionDates } from './optionDates.js';
 import { BLOCK_LIMITS, validateBotBlocks, type BotBlock } from './botBlocks.js';
 /**
  * The rich options of an app's form (agentes 2483da7, 30/10: fuel consumption).
@@ -20,6 +21,10 @@ export type ChoiceOption = {
   match?: Record<string, string>;
   /** `x-disabled`: seen, with its reason in `sub`, but never picked. */
   disabled?: true;
+  /** `x-start` / `x-end`: when a service or a project runs; absent when the product does not send dates. */
+  dates?: OptionDates;
+  /** `x-level`: how full a tank is, 0 to 1. */
+  level?: number;
 };
 
 export const OPTION_LIMITS = { options: 300, label: 60, photos: 6, url: 500 };
@@ -49,7 +54,9 @@ function extrasOf(raw: Record<string, unknown>): Omit<ChoiceOption, 'value' | 'l
   const thumb = https(raw['x-thumb']);
   const photos = (Array.isArray(raw['x-photos']) ? raw['x-photos'] : []).map(https).filter((url): url is string => Boolean(url)).slice(0, OPTION_LIMITS.photos);
   const match = Object.fromEntries(Object.entries(record(raw['x-match'])).filter(([, value]) => typeof value === 'string' || typeof value === 'number').map(([key, value]) => [key, String(value)]));
-  return { ...(sub ? { sub } : {}), ...(thumb ? { thumb } : {}), ...(photos.length ? { photos } : {}), ...(Object.keys(match).length ? { match } : {}), ...(raw['x-disabled'] === true ? { disabled: true as const } : {}) };
+  const dates = optionDatesOf(raw);
+  const level = raw['x-level'];
+  return { ...(sub ? { sub } : {}), ...(dates ? { dates } : {}), ...(typeof level === 'number' && level >= 0 && level <= 1 ? { level } : {}), ...(thumb ? { thumb } : {}), ...(photos.length ? { photos } : {}), ...(Object.keys(match).length ? { match } : {}), ...(raw['x-disabled'] === true ? { disabled: true as const } : {}) };
 }
 
 /**

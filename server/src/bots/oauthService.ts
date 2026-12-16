@@ -21,7 +21,7 @@ const oauthError = (status: OAuthError['status'], error: string, description: st
 
 async function registeredApp(clientId: unknown, redirectUri: unknown): Promise<BotApp | OAuthError> {
   const app = typeof clientId === 'string' ? await BotAppModel.findOne({ clientId }).lean<BotApp | null>() : null;
-  if (!app) return oauthError(400, 'invalid_client', 'Esa app no está registrada en Lilachat.');
+  if (!app) return oauthError(400, 'invalid_client', 'Esa app no está registrada en Obrix.');
   if (typeof redirectUri !== 'string' || !app.redirectUris.includes(redirectUri)) return oauthError(400, 'invalid_request', 'La dirección de vuelta no es la que registró la app.');
   return app;
 }

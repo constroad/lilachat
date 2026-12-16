@@ -78,10 +78,10 @@ function LockScreen(props: { lock: ScreenLock; onUnlock: () => void; onForgot: (
     setError('Contraseña incorrecta.');
   };
   return (
-    <div role="dialog" aria-modal="true" aria-label="Lilachat está bloqueado" data-testid="pantalla-bloqueada" className="fixed inset-0 z-[70] grid place-items-center bg-background p-4">
+    <div role="dialog" aria-modal="true" aria-label="Obrix está bloqueado" data-testid="pantalla-bloqueada" className="fixed inset-0 z-[70] grid place-items-center bg-background p-4">
       <form onSubmit={(event) => void submit(event)} className="w-full max-w-sm rounded-2xl border border-outline/15 bg-surface p-6 text-center shadow-sm">
         <div className="mx-auto mb-3 w-fit"><Logo size={48} /></div>
-        <h1 className="flex items-center justify-center gap-2 text-[18px] font-bold"><Lock size={18} />Lilachat está bloqueado</h1>
+        <h1 className="flex items-center justify-center gap-2 text-[18px] font-bold"><Lock size={18} />Obrix está bloqueado</h1>
         <p className="mt-1 text-[13px] text-on-surface-variant">Escribe tu contraseña para ver tus chats.</p>
         <input
           type="password"

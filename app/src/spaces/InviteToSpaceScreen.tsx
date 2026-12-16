@@ -102,7 +102,7 @@ function PhoneAddCard({ space, jwt }: CardProps) {
   return (
     <View className="mt-4 rounded-2xl border border-outline/15 bg-surface p-4">
       <Text className="text-[12px] font-bold uppercase tracking-widest text-on-surface-variant">Agregar por número</Text>
-      <Text className="mt-1 text-[14px] text-on-surface-variant">Entra al toque si ya usa Lilachat; si no, cuando entre con ese número.</Text>
+      <Text className="mt-1 text-[14px] text-on-surface-variant">Entra al toque si ya usa Obrix; si no, cuando entre con ese número.</Text>
       <View className="mt-3 flex-row gap-3">
         <View className="min-h-[52px] flex-1 flex-row items-center rounded-xl border border-outline/25 px-3">
           <Text className="mr-2 border-r border-outline/20 pr-2 text-[15px] text-on-surface-variant">+51</Text>

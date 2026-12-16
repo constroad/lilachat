@@ -11,7 +11,7 @@ export type ApkNotice = { version: string; mandatory: boolean; update: () => voi
 export type UpdatePrompt = { kind: 'restart' } | { kind: 'apk'; version: string; mandatory: boolean } | null;
 
 export const RESTART_PROMPT = { text: 'Hay una actualización', action: 'Reiniciar' } as const;
-export const APK_PROMPT = { suggested: (version: string) => `Lilachat ${version}`, mandatory: 'Tienes que actualizar', action: 'Actualizar' } as const;
+export const APK_PROMPT = { suggested: (version: string) => `Obrix ${version}`, mandatory: 'Tienes que actualizar', action: 'Actualizar' } as const;
 export const RESTART_BLOCKED = 'Todavía se están enviando mensajes o fotos. Reinicia cuando terminen.';
 export const DISMISS_LABEL = 'Ahora no';
 

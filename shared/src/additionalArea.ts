@@ -31,8 +31,8 @@ export const MEASURE_IN_APK = {
   title: 'Se mide en el APK',
   why: 'Con la cámara (AR) y un lado medido con wincha hay menos error que midiendo sobre una foto.',
   open: 'Abrir en el APK',
-  install: '¿No tienes el APK? Instalar Lilachat',
-  iphone: 'Mide desde un teléfono Android con el APK de Lilachat.',
+  install: '¿No tienes el APK? Instalar Obrix',
+  iphone: 'Mide desde un teléfono Android con el APK de Obrix.',
 } as const;
 
 const APK_PACKAGE = 'com.lilachat.app';

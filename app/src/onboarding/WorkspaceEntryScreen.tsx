@@ -37,7 +37,7 @@ export function WorkspaceEntryScreen(props: { onCodeRequested: (email: string) =
     <ScrollView testID="pantalla-entrar" className="flex-1 bg-background" keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: margins.cabecera + 40, paddingBottom: margins.pie + 16, paddingHorizontal: 24 }}>
       <View className="flex-row items-center justify-center gap-2">
         <Logo tamano={40} />
-        <Text className="text-[22px] font-bold text-on-surface">Lilachat</Text>
+        <Text className="text-[22px] font-bold text-on-surface">Obrix</Text>
       </View>
       <Text className="mt-10 text-[26px] font-bold leading-[32px] text-on-surface">Entra a tu espacio de trabajo</Text>
       <Text className="mt-2 text-[15px] leading-[22px] text-on-surface-variant">Escribe tu correo de trabajo. Te enviamos un código para entrar.</Text>

@@ -41,7 +41,7 @@ export function SpaceSwitcherButton(props: { space: Pick<ClientWorkspace, 'name'
       )}
       {/* A long name shrinks with «…»: «Constructora Andes» ran under the ⚡ (29/10). */}
       <View className="min-w-0 flex-shrink flex-row items-center gap-0.5">
-        <Text numberOfLines={1} className="flex-shrink text-[18px] font-extrabold tracking-tight text-on-surface">{space ? space.name : 'Lilachat'}</Text>
+        <Text numberOfLines={1} className="flex-shrink text-[18px] font-extrabold tracking-tight text-on-surface">{space ? space.name : 'Obrix'}</Text>
         <ChevronDown size={20} color={colors['on-surface']} />
         {elsewhere > 0 ? (
           <View testID="badge-otros-espacios" accessibilityLabel={`${elsewhere} ${elsewhere === 1 ? 'chat' : 'chats'} con algo nuevo en otro espacio`} className="ml-1 h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5">

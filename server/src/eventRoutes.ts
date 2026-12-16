@@ -220,7 +220,7 @@ export function buildEventRouter(): Router {
     const yaVan = new Set(evento.attendees.map((a) => String(a.userId)));
     const nuevos = pedidos.filter((id: string) => !yaVan.has(id));
     const contactos = await contactosDe(yo, nuevos);
-    if (contactos.length < nuevos.length) return res.status(400).json({ message: 'Solo puedes invitar a tus contactos de Lilachat.' });
+    if (contactos.length < nuevos.length) return res.status(400).json({ message: 'Solo puedes invitar a tus contactos de Obrix.' });
     if (contactos.length > 0) {
       await EventModel.updateOne(
         { _id: evento._id },

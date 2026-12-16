@@ -84,7 +84,7 @@ function Recuadro() {
 function SinPermiso({ puedePreguntar, onPedir }: { puedePreguntar: boolean; onPedir: () => void }) {
   return (
     <View className="flex-1 items-center justify-center px-8">
-      <Text className="text-center text-base text-white">Para leer el código, Lilachat necesita usar la cámara.</Text>
+      <Text className="text-center text-base text-white">Para leer el código, Obrix necesita usar la cámara.</Text>
       <Pressable
         testID="btn-permiso-camara"
         onPress={puedePreguntar ? onPedir : () => void Linking.openSettings()}
@@ -118,7 +118,7 @@ function HojaDeConfirmacion(props: {
       </Text>
       <View className="mt-5 w-full flex-row gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
         <Info size={18} color={colores.advertencia} />
-        <Text className="flex-1 text-sm leading-5 text-on-surface">Solo vincula una computadora que estés usando tú. Nadie de Lilachat te pedirá este código.</Text>
+        <Text className="flex-1 text-sm leading-5 text-on-surface">Solo vincula una computadora que uses tú. Nadie de Obrix te pedirá este código.</Text>
       </View>
       <Pressable
         testID="btn-confirmar-vincular"

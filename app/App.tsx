@@ -310,7 +310,7 @@ function Contenido() {
             delServidor: chat?.name,
             telefono: chat?.phone,
             agenda: agendaPorTelefono(),
-          }) || 'Lilachat',
+          }) || 'Obrix',
         senderName: null,
         esGrupo: chat?.kind === 'group',
         kind: mensaje.kind,

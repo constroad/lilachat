@@ -22,7 +22,7 @@ export function ExportChatRow(props: { chatId: string; jwt: string; onNotice: (t
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');
       link.href = url;
-      link.download = fileNameFromDisposition(response.headers.get('Content-Disposition'), 'Chat de Lilachat.txt');
+      link.download = fileNameFromDisposition(response.headers.get('Content-Disposition'), 'Chat de Obrix.txt');
       link.click();
       URL.revokeObjectURL(url);
     } catch {

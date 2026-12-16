@@ -89,7 +89,7 @@ export function exportChatText(rows: readonly ExportRow[], nameOf: (userId: stri
 /** «Chat de Lilachat con Obra Norte.txt», without characters a file system refuses. */
 export function exportFileName(chatName: string): string {
   const clean = chatName.replace(/[\\/:*?"<>|\n\r\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
-  return `Chat de Lilachat con ${clean || 'el chat'}.txt`;
+  return `Chat de Obrix con ${clean || 'el chat'}.txt`;
 }
 /** The name the server gave the export in `Content-Disposition` (`filename*`), or the fallback. */
 export function fileNameFromDisposition(header: string | null | undefined, fallback: string): string {

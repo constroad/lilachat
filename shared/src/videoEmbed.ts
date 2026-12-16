@@ -80,7 +80,7 @@ export function videoEmbedFor(link: string): VideoEmbed | null {
 /** How to keep a video: in the network's own app, never downloaded by our server (José, 01/11). */
 export type VideoSaveHint = { savesToPhone: boolean; steps: string[] };
 
-const SHARE_BACK = 'Cuando esté en tu galería, compártelo a Lilachat.';
+const SHARE_BACK = 'Cuando esté en tu galería, compártelo a Obrix.';
 
 // Menu names change between versions: each hint says what to do when the option is missing.
 const SAVE_HINTS: Record<VideoProvider, VideoSaveHint> = {

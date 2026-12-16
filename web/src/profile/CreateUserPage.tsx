@@ -54,7 +54,7 @@ export function CreateUserPage(props: { jwt: string; email: string | null; space
           <span className="inline-flex items-center gap-2 rounded-lg border border-outline/20 bg-surface-variant/40 py-1.5 pl-2 pr-3 text-[13px] font-semibold tracking-wide"><SpaceLogo space={space} size={28} />{space.name}</span>
         ) : null}
         <h1 className="mt-6 text-3xl font-bold tracking-tight">Crea tu usuario</h1>
-        <p className="mt-1 text-on-surface-variant">Así te verán en {space?.name ?? 'Lilachat'}.</p>
+        <p className="mt-1 text-on-surface-variant">Así te verán en {space?.name ?? 'Obrix'}.</p>
         <button type="button" data-testid="btn-agregar-foto" disabled={busy} onClick={() => fileRef.current?.click()} className="mx-auto mt-7 block text-center">
           <span className="relative mx-auto block h-28 w-28">
             <span className="grid h-full w-full place-items-center overflow-hidden rounded-full border border-dashed border-outline/40 bg-surface-variant/40">

@@ -28,7 +28,7 @@ describe('public legal pages (Google Play)', () => {
     render(<App />);
 
     expect(screen.getByTestId('pagina-legal-privacy')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Política de privacidad de Lilachat' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Política de privacidad de Obrix' })).toBeInTheDocument();
     expect(screen.queryByTestId('input-correo')).not.toBeInTheDocument();
   });
 

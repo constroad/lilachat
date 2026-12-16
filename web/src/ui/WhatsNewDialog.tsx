@@ -37,7 +37,7 @@ export function WhatsNewDialog() {
   };
   return (
     <Overlay
-      title={`Novedades de Lilachat ${notes[0]?.version}`}
+      title={`Novedades de Obrix ${notes[0]?.version}`}
       onClose={close}
       footer={
         <button type="button" data-testid="btn-novedades-entendido" onClick={close} className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary text-sm font-semibold text-on-primary">

@@ -16,7 +16,7 @@ import { pickedAudioRefusal, type AudioClip, type SoundChoice } from './videoSti
 function PresetGrid(props: { choice: SoundChoice | null; onChoose: (choice: SoundChoice) => void }) {
   return (
     <View className="rounded-2xl border-2 border-outline/15 px-3 py-3">
-      <Text className="pb-2 text-[15px] font-semibold text-on-surface">Sonidos de Lilachat</Text>
+      <Text className="pb-2 text-[15px] font-semibold text-on-surface">Sonidos de Obrix</Text>
       <View className="flex-row flex-wrap gap-2">
         {STICKER_SOUND_PRESETS.map((preset) => {
           const selected = props.choice?.kind === 'preset' && props.choice.presetId === preset.id;

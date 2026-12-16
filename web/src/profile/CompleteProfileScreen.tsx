@@ -99,7 +99,7 @@ export function CompleteProfileScreen(props: { jwt: string; profile: MyProfile; 
         ) : null}
         <img src="/icons/icon-192.png" alt="" className="h-12 w-12 rounded-xl" />
         <h1 className="mt-4 text-xl font-bold tracking-tight">Completa tu perfil</h1>
-        <p className="mt-1 text-[14px] text-on-surface-variant">Para usar Lilachat necesitamos tu nombre y tu cumpleaños.</p>
+        <p className="mt-1 text-[14px] text-on-surface-variant">Para usar Obrix necesitamos tu nombre y tu cumpleaños.</p>
 
         <Label>Tu nombre</Label>
         <input data-testid="perfil-nombre" className={`${FIELD} w-full`} placeholder="Nombre y apellido" autoComplete="name" maxLength={60} value={name} onChange={(event) => setName(event.target.value)} />

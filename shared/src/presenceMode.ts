@@ -8,7 +8,7 @@ export type PresenceMode = 'auto' | 'away' | 'busy' | 'invisible';
 export type PresenceStatus = 'away' | 'busy';
 
 export const PRESENCE_MODES: readonly { mode: PresenceMode; label: string; hint: string }[] = [
-  { mode: 'auto', label: 'En línea', hint: 'Te ven conectado mientras usas Lilachat.' },
+  { mode: 'auto', label: 'En línea', hint: 'Te ven conectado mientras usas Obrix.' },
   { mode: 'away', label: 'Ausente', hint: 'Te ven conectado, pero ausente.' },
   { mode: 'busy', label: 'Ocupado', hint: 'Te ven conectado y ocupado.' },
   { mode: 'invisible', label: 'Invisible', hint: 'Te ven desconectado aunque uses la app. Tu última vez no cambia.' },

@@ -185,8 +185,8 @@ describe('actsAsMessage', () => {
 /** José, 21/10: like Telegram, «Aracely se unió a Lilachat» in the 1:1 with whoever invited her. */
 describe('joined Lilachat', () => {
   it('to whoever invited her, with her name; to her, in the second person', () => {
-    expect(textoDeAviso({ quien: 'Aracely', esMio: false, evento: 'se-unio' })).toBe('Aracely se unió a Lilachat');
-    expect(textoDeAviso({ quien: 'Aracely', esMio: true, evento: 'se-unio' })).toBe('Te uniste a Lilachat');
+    expect(textoDeAviso({ quien: 'Aracely', esMio: false, evento: 'se-unio' })).toBe('Aracely se unió a Obrix');
+    expect(textoDeAviso({ quien: 'Aracely', esMio: true, evento: 'se-unio' })).toBe('Te uniste a Obrix');
   });
 
   it("a company space's #general (José, 22/10): «se unió al espacio», like Slack", () => {

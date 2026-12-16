@@ -97,7 +97,7 @@ describe('the line of a schedule', () => {
 
 describe('when a schedule did not run', () => {
   it('the creator reads which one and why', () => {
-    expect(scheduleNotRunText('asistencia', '10:30', 'Lilachat no estaba disponible a esa hora.')).toBe('El horario de /asistencia de las 10:30 no corrió: Lilachat no estaba disponible a esa hora.');
+    expect(scheduleNotRunText('asistencia', '10:30', 'Obrix no estaba disponible a esa hora.')).toBe('El horario de /asistencia de las 10:30 no corrió: Obrix no estaba disponible a esa hora.');
   });
 });
 
@@ -110,7 +110,7 @@ describe('«No corrió» in «Horarios» (design d-03)', () => {
     const missed = lastRunProblem({ scheduledFor: '2026-10-27T15:30:00.000Z', at, outcome: 'missed' });
     // Assert
     expect(failed).toBe('No corrió el 27/10: la app no respondió');
-    expect(missed).toBe('No corrió el 27/10: Lilachat no estaba disponible a esa hora');
+    expect(missed).toBe('No corrió el 27/10: Obrix no estaba disponible a esa hora');
     expect(lastRunProblem({ scheduledFor: at, at, outcome: 'posted' })).toBeNull();
     expect(lastRunProblem({ scheduledFor: at, at, outcome: 'nothing' })).toBeNull();
     expect(lastRunProblem(undefined)).toBeNull();

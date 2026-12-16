@@ -6,7 +6,7 @@ import { BottomAction, ObservationHeader } from '../observations/ObservationPart
 type Props = { state: string; kicker: string; zone: number; reportCode: string | null; onBack: () => void; onPhotoInstead: () => void };
 type Copy = { title: string; body: string };
 
-const PERMISSION: Copy = { title: 'Lilachat necesita la cámara para medir', body: 'Activa el permiso de cámara en los ajustes del teléfono y vuelve aquí.' };
+const PERMISSION: Copy = { title: 'Obrix necesita la cámara para medir', body: 'Activa el permiso de cámara en los ajustes del teléfono y vuelve aquí.' };
 const NO_AR: Record<string, Copy> = {
   declined: { title: 'Falta instalar Google Play Services para AR', body: 'Instálalo desde Play Store para medir con AR. Mientras tanto, mide la zona con una foto y la wincha.' },
   error: { title: 'El AR no pudo arrancar', body: 'Mide la zona con una foto y la wincha: el resultado va igual al informe.' },

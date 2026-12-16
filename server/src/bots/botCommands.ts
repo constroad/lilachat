@@ -243,7 +243,7 @@ async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unk
 
 /** What the asker's Lilachat says it draws; an older one says nothing (1). */
 const formsLevelOf = (raw: unknown): number => (typeof raw === 'number' && Number.isInteger(raw) && raw > 1 ? raw : 1);
-export const OUTDATED_FORM_MESSAGE = 'Actualiza Lilachat para llenar este formulario.';
+export const OUTDATED_FORM_MESSAGE = 'Actualiza Obrix para llenar este formulario.';
 
 export function invokeCommand(userId: Types.ObjectId, scope: CommandScope, input: { appId: unknown; command: unknown; text: unknown; forms?: unknown }): Promise<CommandOutcome | CommandError> {
   const text = typeof input.text === 'string' ? input.text.trim().slice(0, COMMAND_LIMITS.input) : '';

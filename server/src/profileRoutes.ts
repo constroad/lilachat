@@ -83,7 +83,7 @@ export function buildProfileRouter(authClient: AuthClient): Router {
     const email = normalizeEmail(req.body?.email);
     if (!email) return void res.status(400).json({ message: 'Ese correo no parece válido.' });
     if (!emailTries.permitir(String(req.session!.userId))) return void res.status(429).json({ message: 'Demasiados intentos. Espera un minuto.' });
-    if (await emailTaken(email, req.session!.userId)) return void res.status(409).json({ message: 'Ese correo ya está en otra cuenta de Lilachat.' });
+    if (await emailTaken(email, req.session!.userId)) return void res.status(409).json({ message: 'Ese correo ya está en otra cuenta de Obrix.' });
     const sent = await authClient.requestCode(email);
     if (!sent.ok) return void res.status(503).json({ message: 'No se pudo enviar el código. Inténtalo de nuevo.' });
     res.json({ sent: true });
@@ -92,7 +92,7 @@ export function buildProfileRouter(authClient: AuthClient): Router {
     const email = normalizeEmail(req.body?.email);
     const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
     if (!email || !code) return void res.status(400).json({ message: 'Faltan el correo o el código.' });
-    if (await emailTaken(email, req.session!.userId)) return void res.status(409).json({ message: 'Ese correo ya está en otra cuenta de Lilachat.' });
+    if (await emailTaken(email, req.session!.userId)) return void res.status(409).json({ message: 'Ese correo ya está en otra cuenta de Obrix.' });
     const verified = await authClient.verifyCode(email, code, `correo-${req.session!.userId}`);
     if (!verified.ok) return void res.status(400).json({ message: 'El código no es correcto o venció.' });
     // Proving the code makes it yours: an older account that only held it unverified (an old admission) lets it go.
@@ -102,7 +102,7 @@ export function buildProfileRouter(authClient: AuthClient): Router {
       .select(PROFILE_FIELDS)
       .lean<ProfileUser | null>()
       .catch((error: { code?: number }) => (error?.code === DUPLICATE_KEY ? 'taken' as const : Promise.reject(error)));
-    if (user === 'taken') return void res.status(409).json({ message: 'Ese correo ya está en otra cuenta de Lilachat.' });
+    if (user === 'taken') return void res.status(409).json({ message: 'Ese correo ya está en otra cuenta de Obrix.' });
     if (!user) return void res.status(404).json({ message: 'No encontramos tu usuario.' });
     // Spaces that invited this email (22/10) admit the person now.
     await claimEmailInvites(user._id, email).catch((error) => console.error('[workspaces] no se pudieron reclamar invitaciones por correo:', error instanceof Error ? error.message : error));

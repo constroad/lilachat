@@ -118,7 +118,7 @@ async function runSlot(schedule: AppSchedule, scheduledFor: Date, now: Date): Pr
   if (!installation) return void (await AppScheduleModel.updateOne({ _id: schedule._id }, { $set: { active: false } }));
   const tell = (reason: string) => tellScheduleCreator(installation, { creator: schedule.createdBy, scheduleId: schedule._id, scheduledFor, command: schedule.command, time: schedule.time, reason });
   if (scheduleDecision(scheduledFor, now) === 'missed') {
-    await tell('Lilachat no estaba disponible a esa hora.');
+    await tell('Obrix no estaba disponible a esa hora.');
     return recordScheduleRun(schedule._id, scheduledFor, 'missed');
   }
   const [app, chat, member] = await Promise.all([

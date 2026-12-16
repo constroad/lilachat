@@ -26,7 +26,7 @@ const IDLE: UploadState = { sending: false, progress: 0, message: '', failed: fa
 const NOT_A_DOCUMENT = 'Solo se suben documentos PDF, Word, Excel o PowerPoint.';
 /** A 60-second video on a field connection: 6 MB took 11 s from an office (06/11). */
 const UPLOAD_TIMEOUT_MS = 10 * 60_000;
-const CAMERA_DENIED = 'Lilachat necesita permiso para usar la cámara.';
+const CAMERA_DENIED = 'Obrix necesita permiso para usar la cámara.';
 const MS_PER_SECOND = 1000;
 
 /**

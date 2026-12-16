@@ -11,14 +11,14 @@ import { CONTACT_EMAIL } from './privacyPolicy';
 const CHILD_SAFETY_CONTACT = CONTACT_EMAIL;
 
 export const CHILD_SAFETY_STANDARDS: LegalDocument = {
-  title: 'Normas de seguridad infantil de Lilachat',
+  title: 'Normas de seguridad infantil de Obrix',
   updatedOn: '19 de noviembre de 2026',
-  intro: 'Normas de ConstRoad contra el abuso y la explotación sexual infantil (CSAE) en Lilachat. Se aplican a todas las cuentas, espacios, canales y chats.',
+  intro: 'Normas de ConstRoad contra el abuso y la explotación sexual infantil (CSAE) en Obrix. Se aplican a todas las cuentas, espacios, canales y chats.',
   sections: [
     {
       title: '1. Tolerancia cero',
       paragraphs: [
-        'En Lilachat está prohibido todo contenido o conducta que abuse, explote o ponga en riesgo sexual a menores de edad. Esto incluye:',
+        'En Obrix está prohibido todo contenido o conducta que abuse, explote o ponga en riesgo sexual a menores de edad. Esto incluye:',
       ],
       bullets: [
         'Material de abuso sexual infantil (CSAM) de cualquier tipo, incluido el creado o alterado con inteligencia artificial.',
@@ -56,7 +56,7 @@ export const CHILD_SAFETY_STANDARDS: LegalDocument = {
     {
       title: '5. Edad y cumplimiento de la ley',
       paragraphs: [
-        'Lilachat es una herramienta de trabajo para mayores de 18 años. Cumplimos las leyes de protección de menores que nos aplican, entre ellas las del Perú, y las políticas de Google Play sobre seguridad infantil.',
+        'Obrix es una herramienta de trabajo para mayores de 18 años. Cumplimos las leyes de protección de menores que nos aplican, entre ellas las del Perú, y las políticas de Google Play sobre seguridad infantil.',
       ],
       links: [{ label: 'Política de privacidad', href: LEGAL_PAGE_PATHS.privacy }],
     },

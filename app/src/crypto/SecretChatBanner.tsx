@@ -38,7 +38,7 @@ export function SecretChatBanner({ session }: { session: SecretSession }) {
       >
         <TriangleAlert size={18} color={colores.advertencia} />
         <Text className="min-w-0 flex-1 text-[12px] leading-4 text-on-surface">
-          Todavía no puedes escribir aquí: la otra persona no ha abierto Lilachat
+          Todavía no puedes escribir aquí: la otra persona no ha abierto Obrix
           en su teléfono, así que no tiene con qué descifrar.
         </Text>
       </View>

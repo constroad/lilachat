@@ -141,7 +141,7 @@ function NoticesSection(props: { taskNotices: boolean; onTaskNotices: (value: bo
       <View className="mt-3 flex-row items-center gap-3">
         <View className="min-w-0 flex-1">
           <Text className="text-[15px] font-semibold text-on-surface">Avisar a los responsables de tareas</Text>
-          <Text className="mt-0.5 text-[13px] text-on-surface-variant">Les llega un aviso de Lilachat al asignarles una tarea y 2 horas antes de que venza.</Text>
+          <Text className="mt-0.5 text-[13px] text-on-surface-variant">Les llega un aviso de Obrix al asignarles una tarea y 2 horas antes de que venza.</Text>
         </View>
         <Interruptor testID="ajustes-avisos-tareas" value={props.taskNotices} onValueChange={props.onTaskNotices} />
       </View>

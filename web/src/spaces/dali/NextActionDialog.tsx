@@ -74,7 +74,7 @@ export function NextActionDialog(props: Props) {
         <label className="flex items-center gap-3 rounded-xl border border-outline/15 px-4 py-3">
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold">Recordatorio</span>
-            <span className="block text-[13px] text-on-surface-variant">Te avisa en Lilachat a esa hora</span>
+            <span className="block text-[13px] text-on-surface-variant">Te avisa en Obrix a esa hora</span>
           </span>
           <input data-testid="recordatorio-proxima" type="checkbox" checked={remind} onChange={(event) => setRemind(event.target.checked)} className="h-5 w-5 accent-[rgb(var(--c-primary))]" />
         </label>

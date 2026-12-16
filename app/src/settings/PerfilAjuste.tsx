@@ -47,10 +47,10 @@ export function PerfilAjuste({ credential }: { credential: Credential }) {
   const cambiarFoto = async () => {
     const eleccion = await elegirFotoRedonda({
       titulo: 'Tu foto',
-      mensaje: 'La ven tus contactos en Lilachat.',
+      mensaje: 'La ven tus contactos en Obrix.',
       nombrePorDefecto: 'perfil.jpg',
     });
-    if (eleccion.tipo === 'sin-permiso') return Alert.alert('Sin permiso', 'Lilachat no puede usar la cámara.');
+    if (eleccion.tipo === 'sin-permiso') return Alert.alert('Sin permiso', 'Obrix no puede usar la cámara.');
     if (eleccion.tipo !== 'foto') return;
     setOcupado('foto');
     const r = await subirFotoDePerfil(credential.jwt, eleccion.foto);

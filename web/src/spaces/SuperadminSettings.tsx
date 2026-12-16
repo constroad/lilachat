@@ -69,7 +69,7 @@ export function SuperadminSettings(props: { jwt: string; onEnter: (spaceId: stri
       <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-on-surface-variant">Superadmin</p>
       <a href="/admin" data-testid="btn-usuarios-lilachat" className={ROW}>
         <UsersRound size={16} />
-        Usuarios de Lilachat
+        Usuarios de Obrix
       </a>
       <button type="button" data-testid="btn-incognitos" aria-expanded={open} onClick={() => setOpen((was) => !was)} className={ROW}>
         <EyeOff size={16} />

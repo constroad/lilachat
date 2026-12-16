@@ -65,7 +65,7 @@ export function CreateSpaceScreen(props: { visible: boolean; jwt: string; onCrea
           <View className="mt-5 rounded-2xl border border-outline/15 bg-surface p-4">
             <View className="flex-row items-center gap-3 border-b border-outline/10 pb-4">
               <SpaceLogo space={{ name: clean || 'Tu empresa' }} size={56} />
-              <Text className="min-w-0 flex-1 text-[13px] leading-[19px] text-on-surface-variant">El logo del espacio son sus iniciales, en el color de Lilachat.</Text>
+              <Text className="min-w-0 flex-1 text-[13px] leading-[19px] text-on-surface-variant">El logo del espacio son sus iniciales, en el color de Obrix.</Text>
             </View>
             <Text className="mb-2 mt-4 text-[12px] font-bold uppercase tracking-widest text-on-surface-variant">Nombre de la empresa</Text>
             <View className={`min-h-[56px] flex-row items-center rounded-xl border px-4 ${clean ? 'border-primary' : 'border-outline/25'}`}>

@@ -34,7 +34,7 @@ export function EmptyState({
       </div>
 
       <h2 className="mt-6 text-2xl font-bold tracking-tight">
-        {name ? `Hola, ${name}` : 'Te damos la bienvenida a Lilachat'}
+        {name ? `Hola, ${name}` : 'Te damos la bienvenida a Obrix'}
       </h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-on-surface-variant">
         Elige una conversación de la izquierda, o empieza una nueva. Lo que escribas se sincroniza

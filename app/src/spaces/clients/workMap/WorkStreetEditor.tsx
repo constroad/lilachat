@@ -15,7 +15,7 @@ import { EditorLegend, EditorTopBar, EndNudges, ModeSwitch, StreetForm, SwitchQu
 
 const NO_STREETS: WorkMap = { streets: [], scopes: [], progress: [], works: [], stages: [] };
 const NO_PINS: never[] = [];
-const GPS_DENIED = 'Lilachat no tiene permiso de ubicación. Actívalo en Ajustes o dibuja la calle de otra forma.';
+const GPS_DENIED = 'Obrix no tiene permiso de ubicación. Actívalo en Ajustes o dibuja la calle de otra forma.';
 /** A rotated phone or a tablet: the controls go to a side panel this wide and the map keeps the rest (dp). */
 const SIDE_PANEL_WIDTH = 380;
 

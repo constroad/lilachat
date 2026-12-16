@@ -32,7 +32,7 @@ async function resolveMessage(me: Types.ObjectId, input: Extract<ReportInput, { 
   const message = await MessageModel.findOne({ chatId: chat._id, seq: input.seq }).lean();
   if (!message || message.deletedAt) return fail(404, 'No encontramos ese mensaje.');
   if (message.senderId.equals(me)) return fail(400, 'No puedes denunciar tu propio mensaje.');
-  if (message.kind === 'system') return fail(400, 'Ese aviso lo escribió Lilachat.');
+  if (message.kind === 'system') return fail(400, 'Ese aviso lo escribió Obrix.');
   return { reportedUserId: message.senderId, chatId: chat._id, workspaceId: chat.workspaceId, seq: input.seq, evidence: evidenceOf(message, Boolean(chat.encrypted)) };
 }
 

@@ -16,14 +16,14 @@ const ADDRESS = 'Av. Mariano Melgar lote 9E, dpto. 301, urb. Mariano Melgar, Ate
 export const CONTACT_EMAIL = 'administracion@constroad.com';
 
 export const PRIVACY_POLICY: LegalDocument = {
-  title: 'Política de privacidad de Lilachat',
+  title: 'Política de privacidad de Obrix',
   updatedOn: '19 de noviembre de 2026',
-  intro: `Lilachat es el chat de trabajo de ${CONTROLLER}: espacios por empresa, chats, llamadas, informes de campo y mapa de obra. Aquí explicamos qué datos usa la app (Android y web), para qué, con quién se comparten y cómo puedes borrarlos.`,
+  intro: `Obrix es el chat de trabajo de ${CONTROLLER}: espacios por empresa, chats, llamadas, informes de campo y mapa de obra. Aquí explicamos qué datos usa la app (Android y web), para qué, con quién se comparten y cómo puedes borrarlos.`,
   sections: [
     {
       title: '1. Responsable',
       paragraphs: [
-        `${CONTROLLER} (${LEGAL_NAME}, RUC ${TAX_ID}) es responsable de tus datos en Lilachat. Dirección: ${ADDRESS}. Contacto: ${CONTACT_EMAIL}.`,
+        `${CONTROLLER} (${LEGAL_NAME}, RUC ${TAX_ID}) es responsable de tus datos en Obrix. Dirección: ${ADDRESS}. Contacto: ${CONTACT_EMAIL}.`,
       ],
     },
     {
@@ -31,7 +31,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       bullets: [
         'Cuenta: tu número de teléfono o tu correo, con el que entras con un código. Un correo verificado sirve también para tus respaldos.',
         'Perfil: tu nombre, tu cumpleaños (día y mes), tu foto si la subes, tu estado (en línea, ausente, ocupado, invisible) y tu respuesta automática.',
-        'Contactos: si das permiso, la app lee tu agenda en el teléfono y envía los números al servidor para saber cuáles ya usan Lilachat. No guardamos tu agenda: los números se comparan y se descartan. Si invitas a alguien, guardamos su número para dejarlo entrar.',
+        'Contactos: si das permiso, la app lee tu agenda en el teléfono y envía los números al servidor para saber cuáles ya usan Obrix. No guardamos tu agenda: los números se comparan y se descartan. Si invitas a alguien, guardamos su número para dejarlo entrar.',
         'Mensajes y contenido: textos, fotos, videos, notas de voz, archivos, encuestas, eventos, checklists, reacciones y lo que publicas en espacios y canales.',
         'Ubicación: solo cuando eliges compartirla en un chat (una vez o en tiempo real, con un plazo que tú eliges), cuando la cámara pone el sello con la dirección y el GPS en una foto o video, y cuando la usas en un informe de campo, una visita técnica o el mapa de obra.',
         'Llamadas: quién llamó a quién, cuándo y cuánto duró. El audio y el video no se graban.',
@@ -69,7 +69,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: '5. Dónde se guardan',
       paragraphs: [
-        'La base de datos de Lilachat está en MongoDB Atlas, un servicio en la nube. Los archivos (fotos, audios, documentos) están en un servidor de ConstRoad en Lima, Perú.',
+        'La base de datos de Obrix está en MongoDB Atlas, un servicio en la nube. Los archivos (fotos, audios, documentos) están en un servidor de ConstRoad en Lima, Perú.',
         'En tu teléfono, los mensajes se guardan en una base cifrada. En la web, en el almacenamiento de tu navegador.',
       ],
     },
@@ -107,7 +107,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'Micrófono: notas de voz, videos y llamadas.',
         'Ubicación (nunca en segundo plano sin que lo sepas): compartir ubicación, sello de las fotos, informes, visitas y mapa de obra. La ubicación en tiempo real sigue con la app cerrada solo mientras se ve el aviso «Compartiendo tu ubicación en tiempo real».',
         'Pantalla: compartir tu pantalla en una llamada, solo cuando lo eliges.',
-        'Contactos: encontrar a tus contactos que usan Lilachat.',
+        'Contactos: encontrar a tus contactos que usan Obrix.',
         'Fotos y videos: elegir lo que quieres enviar y guardar lo que recibes.',
         'Avisos: mensajes y llamadas.',
         'Puedes quitar cualquier permiso en los ajustes de tu teléfono; solo deja de funcionar lo que lo usa.',
@@ -116,7 +116,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: '10. Menores de edad',
       paragraphs: [
-        'Lilachat es una herramienta de trabajo para mayores de 18 años. No está dirigida a menores ni recogemos a sabiendas datos de menores. Si sabes de una cuenta de un menor, escríbenos y la cerramos.',
+        'Obrix es una herramienta de trabajo para mayores de 18 años. No está dirigida a menores ni recogemos a sabiendas datos de menores. Si sabes de una cuenta de un menor, escríbenos y la cerramos.',
       ],
     },
     {

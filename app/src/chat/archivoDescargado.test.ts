@@ -33,7 +33,7 @@ describe('nombreDeArchivo', () => {
    */
   it('lleva el origen y la fecha', () => {
     expect(nombreDeArchivo({ cuando, mime: 'image/jpeg', seq: 12 })).toBe(
-      'Lilachat-2026-08-28-1144-12.jpg'
+      'Obrix-2026-08-28-1144-12.jpg'
     );
   });
 
@@ -41,7 +41,7 @@ describe('nombreDeArchivo', () => {
     const enero = new Date(2026, 0, 5, 9, 7);
 
     expect(nombreDeArchivo({ cuando: enero, mime: 'image/png', seq: 1 })).toBe(
-      'Lilachat-2026-01-05-0907-1.png'
+      'Obrix-2026-01-05-0907-1.png'
     );
   });
 
@@ -57,7 +57,7 @@ describe('nombreDeArchivo', () => {
   });
 
   it('sin tipo conocido igual da un nombre usable', () => {
-    expect(nombreDeArchivo({ cuando, seq: 3 })).toMatch(/^Lilachat-.*\.jpg$/);
+    expect(nombreDeArchivo({ cuando, seq: 3 })).toMatch(/^Obrix-.*\.jpg$/);
   });
 });
 
@@ -90,13 +90,13 @@ describe('nombreDeArchivo con original', () => {
 
   it('una foto NO usa el original: el nombre con fecha es mejor', () => {
     expect(nombreDeArchivo({ cuando, seq: 6, mime: 'image/jpeg', original: 'IMG_1234.JPG' })).toBe(
-      'Lilachat-2026-08-30-1943-6.jpg'
+      'Obrix-2026-08-30-1943-6.jpg'
     );
   });
 
   it('un PDF sin original cae al nombre con fecha y extensión correcta', () => {
     expect(nombreDeArchivo({ cuando, seq: 6, mime: 'application/pdf' })).toBe(
-      'Lilachat-2026-08-30-1943-6.pdf'
+      'Obrix-2026-08-30-1943-6.pdf'
     );
   });
 });
@@ -122,7 +122,7 @@ describe('nombreDeArchivo — seguro para la ruta', () => {
 
   it('un nombre que queda vacío al limpiar cae al de fecha', () => {
     expect(nombreDeArchivo({ cuando, seq: 6, mime: 'application/pdf', original: '   ' })).toBe(
-      'Lilachat-2026-08-30-1943-6.pdf'
+      'Obrix-2026-08-30-1943-6.pdf'
     );
   });
 });

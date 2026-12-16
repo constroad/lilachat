@@ -39,11 +39,11 @@ export function reactionKeyOf(raw: unknown): string | null {
 }
 
 export function reactionNotSeenNotice(peerName: string): string {
-  return `${peerName} no lo recibió. Puede que tenga que actualizar Lilachat.`;
+  return `${peerName} no lo recibió. Puede que tenga que actualizar Obrix.`;
 }
 
 /** In a group call one «seen» is enough; none at all is told this way (pending 4). */
-export const GROUP_REACTION_NOT_SEEN = 'Nadie lo recibió. Puede que tengan que actualizar Lilachat.';
+export const GROUP_REACTION_NOT_SEEN = 'Nadie lo recibió. Puede que tengan que actualizar Obrix.';
 
 /** A 1:1 call (`call.*`) or a group call (`groupcall.*`, relayed only to the room). */
 export type ReactionChannel = 'call' | 'groupcall';

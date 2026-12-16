@@ -39,7 +39,7 @@ describe('what is new after updating (pending 66)', () => {
   });
 
   it('writes the LilaStore notes from the same catalog', () => {
-    expect(releaseNotesText({ version: '0.1.154', items: ['Uno', 'Dos'] })).toBe('Lilachat 0.1.154\n\n- Uno\n- Dos\n');
+    expect(releaseNotesText({ version: '0.1.154', items: ['Uno', 'Dos'] })).toBe('Obrix 0.1.154\n\n- Uno\n- Dos\n');
   });
 });
 
@@ -49,11 +49,11 @@ describe('who a version is for (José, 24/10: a personal-only user should not up
     const spaces = releaseNotesText({ version: '0.1.167', audience: 'spaces', items: ['Ajustes del espacio abajo.'] });
     const chatsOnlyNotes = releaseNotesText({ version: '0.1.168', audience: 'personal', items: ['Stickers nuevos.'] });
     // Act + Assert
-    expect(spaces).toBe('Lilachat 0.1.167\nPara: modo empresa\n\n- Ajustes del espacio abajo.\n');
+    expect(spaces).toBe('Obrix 0.1.167\nPara: modo empresa\n\n- Ajustes del espacio abajo.\n');
     expect(audienceOfNotes(spaces)).toBe('spaces');
     expect(audienceOfNotes(chatsOnlyNotes)).toBe('personal');
-    expect(audienceOfNotes('Lilachat 0.1.166\n\n- Clima por horas.\n')).toBe('all');
-    expect(releaseNotesText({ version: '0.1.169', audience: 'all', items: ['x'] })).toBe('Lilachat 0.1.169\n\n- x\n');
+    expect(audienceOfNotes('Obrix 0.1.166\n\n- Clima por horas.\n')).toBe('all');
+    expect(releaseNotesText({ version: '0.1.169', audience: 'all', items: ['x'] })).toBe('Obrix 0.1.169\n\n- x\n');
     expect([isAudienceLine(' Para: modo empresa '), isAudienceLine('- Para: modo empresa')]).toEqual([true, false]);
   });
 

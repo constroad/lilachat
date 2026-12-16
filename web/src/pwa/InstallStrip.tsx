@@ -8,9 +8,9 @@ import { canOffer, installOfferFor, nextDismissal, readDismissal, saveDismissal,
 import { useHasAndroidApp } from './useHasAndroidApp';
 
 const WORDS: Record<InstallOffer, { title: string; hint: string; action: string }> = {
-  iphone: { title: 'Instala Lilachat en tu iPhone', hint: 'Te llegan los avisos. Al abrirla, entras de nuevo.', action: 'Ver cómo' },
-  pwa: { title: 'Instala Lilachat en este teléfono', hint: 'Se abre como app y te llegan los avisos.', action: 'Instalar' },
-  android: { title: 'Descarga la app de Lilachat', hint: 'Las llamadas y los avisos funcionan mejor.', action: 'Descargar' },
+  iphone: { title: 'Instala Obrix en tu iPhone', hint: 'Te llegan los avisos. Al abrirla, entras de nuevo.', action: 'Ver cómo' },
+  pwa: { title: 'Instala Obrix en este teléfono', hint: 'Se abre como app y te llegan los avisos.', action: 'Instalar' },
+  android: { title: 'Descarga la app de Obrix', hint: 'Las llamadas y los avisos funcionan mejor.', action: 'Descargar' },
 };
 
 const ACTION = 'inline-flex h-9 shrink-0 items-center rounded-full bg-primary px-4 text-[13px] font-semibold text-on-primary';

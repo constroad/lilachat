@@ -87,7 +87,7 @@ describe('InstallStrip', () => {
     window.dispatchEvent(event);
     render(<InstallStrip jwt="jwt" />);
 
-    expect(await screen.findByTestId('franja-instalar')).toHaveTextContent('Instala Lilachat en este teléfono');
+    expect(await screen.findByTestId('franja-instalar')).toHaveTextContent('Instala Obrix en este teléfono');
     await userEvent.click(screen.getByTestId('btn-franja-instalar'));
     await waitFor(() => expect(prompt).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByTestId('franja-instalar')).toBeNull());

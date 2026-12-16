@@ -29,7 +29,7 @@ describe('InviteToSpaceDialog, by email', () => {
     // Assert
     expect(await screen.findByText('CORREO ENVIADO')).toBeInTheDocument();
     expect(window.location.href).toBe(before);
-    expect(screen.getByText(/Lilachat le envía un correo/)).toBeInTheDocument();
+    expect(screen.getByText(/Obrix le envía un correo/)).toBeInTheDocument();
     expect(screen.queryByText(/se abre tu correo/)).toBeNull();
   });
 

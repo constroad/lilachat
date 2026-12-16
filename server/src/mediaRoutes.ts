@@ -17,7 +17,7 @@ import { headOf, type ResumableUploads } from './mediaTus.js';
  *   themselves; a bigger file goes by the resumable door, never through RAM.
  */
 export const LEGACY_MULTIPART_MAX_BYTES = 100 * 1024 * 1024;
-const LEGACY_TOO_BIG = 'Ese archivo pesa más de 100 MB. Actualiza Lilachat para enviar archivos de hasta 1 GB.';
+const LEGACY_TOO_BIG = 'Ese archivo pesa más de 100 MB. Actualiza Obrix para enviar archivos de hasta 1 GB.';
 
 const upload = multer({
   storage: multer.memoryStorage(),

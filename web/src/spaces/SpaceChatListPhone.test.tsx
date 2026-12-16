@@ -35,7 +35,7 @@ describe('SpaceChatList on a phone (One UI header)', () => {
     // Assert
     expect(onSwitch).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('titulo-espacio')).toHaveTextContent('QA Obra');
-    expect(within(screen.getByTestId('titulo-espacio')).getByRole('img', { name: 'Lilachat' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('titulo-espacio')).getByRole('img', { name: 'Obrix' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Chats' })).toBeInTheDocument();
     expect(screen.getByTestId('chats-sin-leer')).toHaveTextContent('2 sin leer');
   });

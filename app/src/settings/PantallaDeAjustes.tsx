@@ -132,7 +132,7 @@ export function PantallaDeAjustes(props: {
           {/* La estrella personal (20/10), como WhatsApp: todos los que destaqué, de todos los chats. */}
           <GroupsAsListSetting />
           {props.space ? null : <FilaDeAjuste testID="btn-medios" icono={Images} titulo="Medios" detalle="Fotos, videos, documentos y enlaces de tus chats" onPress={() => setVerMedios(true)} />}
-          <FilaDeAjuste testID="btn-almacenamiento" icono={HardDrive} titulo="Almacenamiento" detalle="Cuánto ocupa Lilachat y qué liberar" onPress={() => setShowStorage(true)} />
+          <FilaDeAjuste testID="btn-almacenamiento" icono={HardDrive} titulo="Almacenamiento" detalle="Cuánto ocupa Obrix y qué liberar" onPress={() => setShowStorage(true)} />
           <FilaDeAjuste testID="btn-destacados" icono={Star} titulo="Mensajes destacados" detalle="Los que guardaste con la estrella · solo tú los ves" onPress={() => setVerDestacados(true)} />
           <RespaldoAjuste credential={credential} />
           <AutoRespuestaAjuste jwt={credential.jwt} />
@@ -148,7 +148,7 @@ export function PantallaDeAjustes(props: {
           ) : null}
         </GrupoDeAjustes>
 
-        <Rotulo>Lilachat</Rotulo>
+        <Rotulo>Obrix</Rotulo>
         <GrupoDeAjustes>
           <FilaDeAjuste
             testID="btn-invitar"

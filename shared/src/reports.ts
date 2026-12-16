@@ -89,7 +89,7 @@ export function sortReportQueue<T extends Queued>(reports: readonly T[]): T[] {
 /** The push to the superadmin or a space's admins: where and why, never what was written. */
 export function reportNoticeText(params: { reason: ReportReason; place: string | null; forSpaceAdmins?: boolean }): { title: string; body: string } {
   const where = params.place ? ` en ${params.place}` : '';
-  const next = params.forSpaceAdmins ? 'El equipo de Lilachat la revisa.' : 'Revísala en el panel.';
+  const next = params.forSpaceAdmins ? 'El equipo de Obrix la revisa.' : 'Revísala en el panel.';
   return {
     title: reportPriorityOf(params.reason) === 'high' ? 'Denuncia urgente' : 'Nueva denuncia',
     body: `${reportReasonLabel(params.reason)}${where}. ${next}`,
@@ -143,7 +143,7 @@ export const REPORT_NOTE_PLACEHOLDER = 'Cuéntanos qué pasó (opcional)';
 export const alsoBlockLabel = (name: string): string => `Bloquear también a ${name}`;
 export const REPORT_SENT_TITLE = 'Recibimos tu denuncia';
 export const reportSentBody = (blocked: boolean): string =>
-  blocked ? 'La revisaremos. Además, bloqueaste a esta persona.' : 'La revisaremos. Gracias por ayudar a cuidar Lilachat.';
+  blocked ? 'La revisaremos. Además, bloqueaste a esta persona.' : 'La revisaremos. Gracias por ayudar a cuidar Obrix.';
 export const REPORT_SEND_LABEL = 'Enviar denuncia';
 
 /** What the client reports: a message (the server finds its author) or a person, from a chat or not. */

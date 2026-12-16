@@ -40,7 +40,7 @@ export type AppManifest = {
 
 /** The scopes an app may ask for, with what the admin reads when installing. */
 export const APP_SCOPES = {
-  'users:read.email': 'Ver el correo de quien la usa, si lo verificó en Lilachat',
+  'users:read.email': 'Ver el correo de quien la usa, si lo verificó en Obrix',
   // Like Slack's channels:history (pending 87): without it the app hears only its 1:1 and what names it.
   'channels:history': 'Leer los mensajes de los canales y grupos donde está, aunque no la mencionen',
   // Dali (BOTS-API §c-prospectos, 16/11): a channel per prospect of a paid ad, with the number to call.

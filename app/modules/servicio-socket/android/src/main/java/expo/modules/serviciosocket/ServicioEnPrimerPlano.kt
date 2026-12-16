@@ -127,7 +127,7 @@ class ServicioEnPrimerPlano : Service() {
     }
 
     return constructor
-      .setContentTitle("Lilachat")
+      .setContentTitle("Obrix")
       // Se dice para QUÉ está Y cómo sacarla: una notificación permanente sin
       // explicación se lee como una app que se cuelga sola, y termina
       // desinstalada. La segunda mitad es del 27/08/2026 — José la vio como algo

@@ -80,16 +80,16 @@ async function primeroLaRed(pedido) {
 
 self.addEventListener('push', (evento) => {
   if (!evento.data) return;
-  let datos = { title: 'Lilachat', body: '' };
-  try { datos = evento.data.json(); } catch { datos.body = evento.data.text(); }
+  let payload = { title: 'Obrix', body: '' };
+  try { payload = evento.data.json(); } catch { payload.body = evento.data.text(); }
   // Una notificación por chat: diez mensajes del mismo grupo reemplazan la anterior.
   evento.waitUntil(
-    self.registration.showNotification(datos.title || 'Lilachat', {
-      body: datos.body || '',
+    self.registration.showNotification(payload.title || 'Obrix', {
+      body: payload.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: datos.data?.chatId || 'lilachat',
-      data: datos.data || {},
+      tag: payload.data?.chatId || 'lilachat',
+      data: payload.data || {},
     })
   );
 });

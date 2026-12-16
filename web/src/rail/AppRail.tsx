@@ -34,7 +34,7 @@ export function AppRail(props: {
 }) {
   const withSpaces = railSpaces(props.spaces).length > 0;
   return (
-    <nav data-testid="riel" aria-label="Lilachat" className="flex h-full w-[64px] shrink-0 flex-col items-center gap-1.5 bg-rail py-3">
+    <nav data-testid="riel" aria-label="Obrix" className="flex h-full w-[64px] shrink-0 flex-col items-center gap-1.5 bg-rail py-3">
       <RailButton testId="riel-chats" label="Chats" Icon={MessageCircle} active onClick={props.onChats} />
       <RailButton testId="riel-llamadas" label="Llamadas" Icon={Phone} onClick={props.onCalls} />
       <RailButton testId="riel-pendientes" label="Pendientes y encuestas" Icon={ListTodo} onClick={props.onAgenda} />

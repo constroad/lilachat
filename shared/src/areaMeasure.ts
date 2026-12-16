@@ -18,8 +18,8 @@ export const IPHONE_MEASURE_STEPS: readonly MeasureStep[] = [
   { title: 'Mide el largo', detail: 'Pon el punto en una esquina del área y toca +. Camina despacio por el borde hasta la otra esquina y toca + otra vez.' },
   { title: 'Mide el ancho', detail: 'Desde la misma esquina, haz lo mismo por el lado corto. Si el área no es un rectángulo, divídela en rectángulos y registra cada uno.' },
   { title: 'Toma la foto de la medición', detail: 'Con las dos medidas en pantalla, toca el botón blanco redondo. Si no la encuentras en Fotos, haz una captura: botón lateral y subir volumen a la vez.' },
-  { title: 'Vuelve a Lilachat', detail: 'Desliza hacia arriba desde el borde inferior y elige Lilachat. Lo que ya escribiste sigue aquí. Si Lilachat se abre desde el inicio, entra al canal del cliente, Servicios, el servicio, Informes y Área adicional: tu medida te espera.' },
-  { title: 'Escribe el largo y el ancho', detail: 'Lilachat calcula el área. Adjunta la foto desde Fotos y toca Guardar área.' },
+  { title: 'Vuelve a Obrix', detail: 'Desliza hacia arriba desde el borde inferior y elige Obrix. Lo que ya escribiste sigue aquí. Si Obrix se abre desde el inicio, entra al canal del cliente, Servicios, el servicio, Informes y Área adicional: tu medida te espera.' },
+  { title: 'Escribe el largo y el ancho', detail: 'Obrix calcula el área. Adjunta la foto desde Fotos y toca Guardar área.' },
 ];
 
 /** How an area was measured (Portal's `metodo`); `verificar` is Portal's office mark. */

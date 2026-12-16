@@ -39,8 +39,8 @@ export function WelcomeScreen(props: Props) {
     <Modal visible animationType="fade" onRequestClose={props.onPersonal}>
       <View testID="pantalla-bienvenida" className="flex-1 bg-background px-5" style={{ paddingTop: margins.cabecera + 8, paddingBottom: margins.pie + 12 }}>
         <ScrollView contentContainerStyle={{ alignItems: 'center', paddingBottom: 16 }}>
-          <View className="flex-row items-center gap-2"><Logo tamano={32} /><Text className="text-[22px] font-bold text-on-surface">Lilachat</Text></View>
-          <Text className="mt-5 text-center text-[26px] font-bold leading-[32px] text-on-surface">¿Cómo vas a usar Lilachat?</Text>
+          <View className="flex-row items-center gap-2"><Logo tamano={32} /><Text className="text-[22px] font-bold text-on-surface">Obrix</Text></View>
+          <Text className="mt-5 text-center text-[26px] font-bold leading-[32px] text-on-surface">¿Cómo vas a usar Obrix?</Text>
           <Text className="mt-2 text-center text-[15px] leading-[22px] text-on-surface-variant">Elige por dónde quieres empezar. Podrás alternar entre tus chats personales y los canales de tu trabajo con un solo toque.</Text>
           <View className="mt-6 w-full gap-3">
             <Choice testID="bienvenida-personal" title="Para mí" text="Chats con tus contactos, familia y amigos, con la misma fluidez y privacidad de siempre." Icon={User} onPress={props.onPersonal} />

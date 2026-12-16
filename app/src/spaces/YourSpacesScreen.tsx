@@ -87,7 +87,7 @@ export function YourSpacesScreen(props: { credential: Credential; account: strin
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: margins.cabecera + 12, paddingBottom: margins.pie + 8, paddingHorizontal: 20 }}>
         <View className="flex-row items-center gap-2">
           <Logo tamano={28} />
-          <Text className="text-[15px] font-bold text-on-surface">Lilachat</Text>
+          <Text className="text-[15px] font-bold text-on-surface">Obrix</Text>
         </View>
         <Text className="mt-6 text-[26px] font-bold leading-[32px] text-on-surface">Tus espacios de trabajo</Text>
         <Text className="mt-1 text-[15px] text-on-surface-variant">{props.account}</Text>

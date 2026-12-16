@@ -20,7 +20,7 @@ export function spokenBlocker(choice: SpokenChoice): string | null {
 }
 
 export function spokenSummary(choice: SpokenChoice): { title: string; detail: string } {
-  return { title: `Voz de ${stickerVoiceOf(choice.voiceId)?.label ?? 'Lilachat'}`, detail: choice.text.trim() || 'Falta la frase' };
+  return { title: `Voz de ${stickerVoiceOf(choice.voiceId)?.label ?? 'Obrix'}`, detail: choice.text.trim() || 'Falta la frase' };
 }
 
 /** Bytes this many at a time into `btoa`: a whole clip at once overflows the call's arguments. */

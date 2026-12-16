@@ -81,7 +81,7 @@ describe('savedVideoStickerNotice', () => {
 describe('soundSummary', () => {
   it('names each choice in the sound row', () => {
     expect(soundSummary({ kind: 'original' }).title).toBe('Sonido original');
-    expect(soundSummary({ kind: 'preset', presetId: 'risa' })).toEqual({ title: 'Risa', detail: 'Sonido de Lilachat' });
+    expect(soundSummary({ kind: 'preset', presetId: 'risa' })).toEqual({ title: 'Risa', detail: 'Sonido de Obrix' });
     expect(soundSummary({ kind: 'upload', clip })).toEqual({ title: 'Audio del teléfono', detail: 'voz.m4a' });
     expect(soundSummary({ kind: 'voice', clip: null }).detail).toBe('Falta grabarla');
   });

@@ -86,7 +86,7 @@ export function IngresoPorTelefono({ onReady, onUsarQr }: { onReady: (credential
             <span className="text-2xl font-bold">L</span>
           </div>
           <h1 className="mt-4 text-2xl font-bold tracking-tight">
-            {sent ? 'Escribe tu código' : 'Entra a Lilachat'}
+            {sent ? 'Escribe tu código' : 'Entra a Obrix'}
           </h1>
           <p className="mt-1 text-sm leading-5 text-on-surface-variant">
             {sent

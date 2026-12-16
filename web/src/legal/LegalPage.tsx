@@ -20,7 +20,7 @@ export function LegalPage({ page }: { page: LegalPageId }) {
       <main className="mx-auto w-full max-w-2xl px-4 pb-6 pt-8 sm:pt-12">
         <a href="/" className="mb-8 flex w-fit items-center gap-2 text-on-surface">
           <Logo size={32} />
-          <span className="text-lg font-bold">Lilachat</span>
+          <span className="text-lg font-bold">Obrix</span>
         </a>
         <h1 className="text-2xl font-bold leading-tight text-on-surface sm:text-3xl">{legalDocument.title}</h1>
         <p className="mt-2 text-sm text-on-surface-variant">Última actualización: {legalDocument.updatedOn}</p>

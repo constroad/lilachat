@@ -210,7 +210,7 @@ export function NewChatOverlay({
         multiple={kind === 'group'}
       />
       {phone.state === 'loading' ? <p data-testid="agenda-cargando" className="mt-3 text-center text-[12px] text-on-surface-variant">Buscando los contactos de tu teléfono…</p> : null}
-      {phone.state === 'no-phone' ? <p data-testid="agenda-sin-telefono" className="mt-3 text-center text-[12px] text-on-surface-variant">Abre Lilachat en tu teléfono para ver aquí sus contactos.</p> : null}
+      {phone.state === 'no-phone' ? <p data-testid="agenda-sin-telefono" className="mt-3 text-center text-[12px] text-on-surface-variant">Abre Obrix en tu teléfono para ver aquí sus contactos.</p> : null}
     </Overlay>
   );
 }

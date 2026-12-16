@@ -73,7 +73,7 @@ describe('requireMinimumBuild', () => {
   it('answers 426 with the minimum to an old app', async () => {
     const response = await request(appWith(151)).get('/api/chats').set('User-Agent', OKHTTP).set('x-lilachat-build', '150');
     expect(response.status).toBe(426);
-    expect(response.body).toEqual({ message: 'Actualiza Lilachat para seguir usándola.', code: 'update_required', minVersionCode: 151 });
+    expect(response.body).toEqual({ message: 'Actualiza Obrix para seguir usándola.', code: 'update_required', minVersionCode: 151 });
   });
 
   it('lets a current app through', async () => {

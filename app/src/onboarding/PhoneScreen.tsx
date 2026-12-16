@@ -50,7 +50,7 @@ export function PhoneScreen({ onCodeRequested }: { onCodeRequested: (phone: stri
       <View className="flex-1 justify-center">
         <View className="items-center">
           <Logo tamano={72} />
-          <Text className="mt-6 text-3xl font-bold text-on-surface">Bienvenido a Lilachat</Text>
+          <Text className="mt-6 text-3xl font-bold text-on-surface">Bienvenido a Obrix</Text>
           <Text className="mt-2 text-center text-base leading-6 text-on-surface-variant">
             Ingresa tu número para comenzar a chatear con tus amigos.
           </Text>

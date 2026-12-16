@@ -21,7 +21,7 @@ export function AccessRemovedScreen(props: { space: ClientWorkspace; onPersonal:
     <Modal visible animationType="fade" onRequestClose={props.onPersonal}>
       <View testID="pantalla-sin-acceso" className="flex-1 bg-background px-5" style={{ paddingTop: margins.cabecera + 8, paddingBottom: margins.pie + 12 }}>
         <View className="flex-1 items-center">
-          <View className="flex-row items-center gap-2"><Logo tamano={28} /><Text className="text-[18px] font-bold text-on-surface">Lilachat</Text></View>
+          <View className="flex-row items-center gap-2"><Logo tamano={28} /><Text className="text-[18px] font-bold text-on-surface">Obrix</Text></View>
           <View className="mt-8 h-24 w-24 items-center justify-center rounded-full bg-error/10"><Lock size={40} color={colors.error} /></View>
           <Text className="mt-5 text-[12px] font-bold uppercase tracking-widest text-on-surface-variant">{space.name}</Text>
           <Text className="mt-1 text-center text-[26px] font-bold leading-[32px] text-on-surface">Ya no tienes acceso a este espacio</Text>

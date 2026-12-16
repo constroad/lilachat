@@ -53,7 +53,7 @@ describe('GET /api/chats/:chatId/export', () => {
     // Assert
     expect(response.status).toBe(200);
     expect(response.headers['content-type']).toContain('text/plain');
-    expect(response.headers['content-disposition']).toContain(encodeURIComponent('Chat de Lilachat con Beto.txt'));
+    expect(response.headers['content-disposition']).toContain(encodeURIComponent('Chat de Obrix con Beto.txt'));
     expect(response.text).toBe('01/10/2026, 09:05 - Beto: hola\n01/10/2026, 09:06 - Ana: <Foto omitida> la losa\n');
   });
 

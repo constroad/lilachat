@@ -171,7 +171,7 @@ function RemindRow({ value, onChange }: { value: boolean; onChange: (value: bool
     <View className="mt-4 flex-row items-center gap-3 rounded-xl border border-outline/15 px-4 py-3">
       <View className="min-w-0 flex-1">
         <Text className="text-[15px] font-semibold text-on-surface">Recordatorio</Text>
-        <Text className="text-[13px] text-on-surface-variant">Te avisa en Lilachat a esa hora</Text>
+        <Text className="text-[13px] text-on-surface-variant">Te avisa en Obrix a esa hora</Text>
       </View>
       <Interruptor testID="recordatorio-proxima" value={value} onValueChange={onChange} />
     </View>

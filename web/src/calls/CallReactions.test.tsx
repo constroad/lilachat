@@ -28,7 +28,7 @@ describe('useCallReactions', () => {
     expect(frame).toMatchObject({ chatId: 'c1', reaction: { kind: 'emoji', id: '🎉' } });
     expect(typeof frame?.key).toBe('string');
     act(() => void vi.advanceTimersByTime(CALL_REACTION_ACK_MS + 1));
-    expect(result.current.notice).toBe('Lila no lo recibió. Puede que tenga que actualizar Lilachat.');
+    expect(result.current.notice).toBe('Lila no lo recibió. Puede que tenga que actualizar Obrix.');
   });
 
   it('with «seen» in time there is no notice; an arriving reaction is answered with «seen»', () => {

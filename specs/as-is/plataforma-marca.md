@@ -30,6 +30,23 @@ El nombre visible y el logo de la app de chat de ConstRoad. Desde el **15/12/202
     `apple-touch-icon.png` (a sangre) y la tarjeta al compartir `og-1200x630.png`.
 - El ícono y el nombre del APK son **nativos**: una OTA no los cambia, hace falta un APK nuevo.
 
+### Nombre visible
+
+- «Obrix» en todo lo que lee una persona: `app.json › name` (el nombre bajo el ícono) y los textos de
+  permisos de Android; el manifest, el `<title>`, `apple-mobile-web-app-title` y los `og:*` de la web;
+  las pantallas del APK y de la web (ingreso, bienvenida, ajustes, bloqueo, actualización,
+  invitaciones, novedades); los avisos nativos (`AvisoDeMensaje.kt`, `ServicioEnPrimerPlano.kt`) y
+  los de la web (`sw.js`, `browserNotice.ts`); los mensajes del server (426, formularios viejos,
+  avisos de «se unió»); las páginas legales (`web/src/legal/`); el nombre de los archivos que
+  baja el teléfono (`Obrix-AAAA-MM-DD-HHMM-n.jpg`) y del chat exportado (`Chat de Obrix con ….txt`).
+- **Los correos** salen de constroad-auth con el nombre de `nombres-de-app.ts`: `lilachat → Obrix`
+  (repo constroad-auth, 15/12/2026). La llave sigue siendo `lilachat`.
+- Quedan con el nombre viejo, a propósito, los identificadores: las cabeceras `X-Lilachat-*` del API
+  de bots (contrato con apps de terceros), el agente `LilachatBot/1.0` de las vistas previas, el
+  `User-Agent` de los mosaicos de mapa, campos como `selloLilachat` o `enLilachat` y los comentarios.
+- Las notas de versiones viejas ya publicadas en LilaStore conservan su texto; las nuevas salen con
+  «Obrix <versión>» (`releaseNotesText`).
+
 ## 3. Lo que NO cambió con el nombre (y por qué)
 
 Si cambia, se cortan las apps instaladas y las sesiones:
@@ -46,5 +63,5 @@ Si cambia, se cortan las apps instaladas y las sesiones:
 
 ## 4. Pruebas
 
-**Unit (shared):** `shared/src/marca.test.ts` (geometría del prototipo, colores de tokens, zona
+**Unit:** los tests de textos de shared, server, app y web esperan «Obrix»; `shared/src/marca.test.ts` (geometría del prototipo, colores de tokens, zona
 segura del adaptativo, variante a sangre y monocroma).

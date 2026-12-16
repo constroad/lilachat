@@ -116,7 +116,7 @@ export function textoDeAviso(params: {
       return esMio ? 'Fijaste un mensaje' : `${quien} fijó un mensaje`;
 
     case 'se-unio':
-      return esMio ? 'Te uniste a Lilachat' : `${quien} se unió a Lilachat`;
+      return esMio ? 'Te uniste a Obrix' : `${quien} se unió a Obrix`;
 
     case 'se-unio-espacio':
       return esMio ? 'Te uniste al espacio' : `${quien} se unió al espacio`;

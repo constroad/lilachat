@@ -55,10 +55,10 @@ export function nombreLimpio(nombre: string): string {
 }
 
 /**
- * El nombre completo, con la fecha adelante para que ordene solo.
+ * The full name, date first so it sorts by itself.
  *
- * `Lilachat-2026-08-28-1144.jpg`: quien abre la galería meses después reconoce
- * de dónde salió y cuándo, sin abrirla.
+ * `Obrix-2026-08-28-1144.jpg`: whoever opens the gallery months later knows
+ * where it came from and when, without opening it.
  */
 export function nombreDeArchivo(params: {
   cuando: Date;
@@ -96,7 +96,7 @@ export function nombreDeArchivo(params: {
   const hora = `${p(f.getHours())}${p(f.getMinutes())}`;
   // El `seq` desempata: dos fotos del mismo minuto se pisarían el nombre, y
   // guardar la segunda encima de la primera es perder una sin avisar.
-  return `Lilachat-${fecha}-${hora}-${params.seq}.${extensionDe(params.mime)}`;
+  return `Obrix-${fecha}-${hora}-${params.seq}.${extensionDe(params.mime)}`;
 }
 
 /** What Android opens each extension with, for a file that came with no type of its own. */

@@ -50,14 +50,14 @@ export function StorageScreen(props: { visible: boolean; jwt: string; onClose: (
       <View testID="pantalla-almacenamiento">
         <View className="rounded-2xl border border-outline/15 bg-surface p-4">
           <Text testID="almacenamiento-total" className="text-[32px] font-bold text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>{storage ? formatBytes(storage.total) : '—'}</Text>
-          <Text className="text-[13px] text-on-surface-variant">Lilachat en este teléfono</Text>
+          <Text className="text-[13px] text-on-surface-variant">Obrix en este teléfono</Text>
           {storage && storage.disk > 0 ? (
             <>
               <View className="mt-3 h-2 flex-row overflow-hidden rounded-full bg-outline/10">
                 <View className="bg-primary" style={{ width: `${Math.max(1, (storage.total / storage.disk) * 100)}%` }} />
                 <View className="bg-outline/30" style={{ width: `${Math.max(0, ((used - storage.total) / storage.disk) * 100)}%` }} />
               </View>
-              <Text className="mt-2 text-[12px] text-on-surface-variant">Lilachat {formatBytes(storage.total)} · Libre {formatBytes(storage.free)}</Text>
+              <Text className="mt-2 text-[12px] text-on-surface-variant">Obrix {formatBytes(storage.total)} · Libre {formatBytes(storage.free)}</Text>
             </>
           ) : null}
         </View>
@@ -80,7 +80,7 @@ export function StorageScreen(props: { visible: boolean; jwt: string; onClose: (
             <View className="h-9 w-9 items-center justify-center rounded-full bg-primary/10"><MessageSquareText size={18} color={colors.primary} /></View>
             <View className="min-w-0 flex-1">
               <Text className="text-[15px] text-on-surface">Mensajes guardados</Text>
-              <Text className="text-[12px] text-on-surface-variant">Se necesitan para usar Lilachat sin señal</Text>
+              <Text className="text-[12px] text-on-surface-variant">Se necesitan para usar Obrix sin señal</Text>
             </View>
             <Text className="text-[14px] text-on-surface-variant" style={{ fontVariant: ['tabular-nums'] }}>{storage ? formatBytes(storage.messages) : '—'}</Text>
           </View>

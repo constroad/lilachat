@@ -109,7 +109,7 @@ describe('IPHONE_MEASURE_STEPS', () => {
     expect(titles.some((title) => /largo/i.test(title))).toBe(true);
     expect(titles.some((title) => /ancho/i.test(title))).toBe(true);
     expect(titles.some((title) => /foto/i.test(title))).toBe(true);
-    expect(titles.some((title) => /Vuelve a Lilachat/.test(title))).toBe(true);
+    expect(titles.some((title) => /Vuelve a Obrix/.test(title))).toBe(true);
   });
 
   it('says where Medición lives and the distance Apple recommends', () => {

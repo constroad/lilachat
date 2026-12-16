@@ -62,7 +62,7 @@ export function BandaDeActualizacion({
         <ArrowDownToLine size={18} color={obligatoria ? colores.error : colores.primary} />
         <View className="min-w-0 flex-1">
           <Text className="text-[13px] font-semibold text-on-surface">
-            {obligatoria ? 'Tienes que actualizar' : `Lilachat ${aviso.version}`}
+            {obligatoria ? 'Tienes que actualizar' : `Obrix ${aviso.version}`}
           </Text>
           <Text
             className={`text-[11px] leading-4 ${estado.fase === 'error' ? 'text-error' : 'text-on-surface-variant'}`}

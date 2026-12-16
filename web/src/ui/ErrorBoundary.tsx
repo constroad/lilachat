@@ -55,7 +55,7 @@ export function AppBoundary({ children }: { children: ReactNode }) {
       label="la app"
       fallback={() => (
         <main role="alert" className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center">
-          <p className="text-[15px] text-on-surface">Algo falló al mostrar Lilachat.</p>
+          <p className="text-[15px] text-on-surface">Algo falló al mostrar Obrix.</p>
           <button type="button" onClick={() => window.location.reload()} className="min-h-[44px] rounded-xl bg-primary px-5 font-semibold text-on-primary">
             Recargar
           </button>

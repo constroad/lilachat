@@ -50,7 +50,7 @@ describe('«se unió a Lilachat»', () => {
     await verify('987654321', 'Aracely');
     const notices = await waitFor(() => noticesFor('987654321'), (list) => list.length > 0);
     expect(notices).toHaveLength(1);
-    expect(notices[0]).toMatchObject({ body: 'Aracely se unió a Lilachat', system: { evento: 'se-unio', quien: { name: 'Aracely', phone: '987654321' } } });
+    expect(notices[0]).toMatchObject({ body: 'Aracely se unió a Obrix', system: { evento: 'se-unio', quien: { name: 'Aracely', phone: '987654321' } } });
     const chat = await ChatModel.findById(notices[0]!.chatId).lean();
     expect(chat).toMatchObject({ kind: 'direct' });
     expect(chat!.workspaceId).toBeUndefined();

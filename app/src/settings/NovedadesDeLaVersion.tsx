@@ -22,7 +22,7 @@ export function NovedadesDeLaVersion(props: { novedades: Novedad[]; visible: boo
             <Sparkles size={22} color={colores.primary} />
           </View>
           <View className="min-w-0 flex-1">
-            <Text className="text-[17px] font-semibold text-on-surface">Lilachat {ultima}</Text>
+            <Text className="text-[17px] font-semibold text-on-surface">Obrix {ultima}</Text>
             <Text className="text-[13px] text-on-surface-variant">Esto es lo nuevo desde tu versión.</Text>
           </View>
         </View>

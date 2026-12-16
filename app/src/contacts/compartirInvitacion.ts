@@ -19,5 +19,5 @@ export async function compartirInvitacion(contacto: { nombre: string; telefono: 
     );
     if (abrio) return;
   }
-  await Share.share({ message: mensaje, title: contacto ? `Invitar a ${contacto.nombre}` : 'Invitar a Lilachat' });
+  await Share.share({ message: mensaje, title: contacto ? `Invitar a ${contacto.nombre}` : 'Invitar a Obrix' });
 }

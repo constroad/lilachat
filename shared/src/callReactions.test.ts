@@ -76,8 +76,8 @@ describe('the delivery of a reaction', () => {
   });
 
   it('the notice names the other and says what to do', () => {
-    expect(reactionNotSeenNotice('Lila')).toBe('Lila no lo recibió. Puede que tenga que actualizar Lilachat.');
-    expect(GROUP_REACTION_NOT_SEEN).toBe('Nadie lo recibió. Puede que tengan que actualizar Lilachat.');
+    expect(reactionNotSeenNotice('Lila')).toBe('Lila no lo recibió. Puede que tenga que actualizar Obrix.');
+    expect(GROUP_REACTION_NOT_SEEN).toBe('Nadie lo recibió. Puede que tengan que actualizar Obrix.');
   });
 
   it('a group call has its own events and a notice for nobody (pending 4)', () => {

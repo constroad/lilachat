@@ -128,7 +128,7 @@ export function InviteToSpaceDialog(props: { space: ClientWorkspace; jwt: string
           </div>
           <div className="mt-4 rounded-xl border border-outline/15 p-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant">Agregar por número</p>
-            <p className="mt-1 text-[13px] text-on-surface-variant">Entra al toque si ya usa Lilachat; si no, cuando entre con ese número.</p>
+            <p className="mt-1 text-[13px] text-on-surface-variant">Entra al toque si ya usa Obrix; si no, cuando entre con ese número.</p>
             <form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); void add(); }}>
               <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl border border-outline/25 bg-background px-3 focus-within:border-primary">
                 <span className="mr-2 border-r border-outline/20 pr-2 text-sm text-on-surface-variant">+51</span>

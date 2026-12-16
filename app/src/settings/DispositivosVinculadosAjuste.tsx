@@ -40,7 +40,7 @@ export function DispositivosVinculadosAjuste({ jwt }: { jwt: string }) {
         testID="btn-dispositivos-vinculados"
         icono={MonitorSmartphone}
         titulo="Dispositivos vinculados"
-        detalle="Usa Lilachat en tu computadora"
+        detalle="Usa Obrix en tu computadora"
         onPress={() => setAbierto(true)}
       />
       <PantallaEnModal visible={abierto} titulo="Dispositivos vinculados" onCerrar={() => setAbierto(false)} testIDCerrar="btn-cerrar-vinculados">
@@ -65,7 +65,7 @@ function Portada({ puedeVincular, onVincular }: { puedeVincular: boolean; onVinc
       <View className="h-24 w-24 items-center justify-center rounded-full bg-primary/10">
         <MonitorSmartphone size={44} color={colores.primary} />
       </View>
-      <Text className="mt-4 text-center text-[15px] leading-6 text-on-surface-variant">Usa Lilachat en tu computadora desde el navegador.</Text>
+      <Text className="mt-4 text-center text-[15px] leading-6 text-on-surface-variant">Usa Obrix en tu computadora desde el navegador.</Text>
       <Pressable
         testID="btn-vincular-dispositivo"
         disabled={!puedeVincular}

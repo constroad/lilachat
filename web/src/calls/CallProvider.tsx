@@ -52,7 +52,7 @@ function useIncomingCallNotice(ringing: boolean, chatId: string | null, title: s
     if (document.visibilityState !== 'hidden' || Notification.permission !== 'granted') return;
     const tag = `llamada-${chatId}`;
     let fallback: Notification | null = null;
-    const options: NotificationOptions = { body: 'Abre Lilachat para contestar.', icon: NOTICE_ICON, tag, requireInteraction: true, data: { call: true } };
+    const options: NotificationOptions = { body: 'Abre Obrix para contestar.', icon: NOTICE_ICON, tag, requireInteraction: true, data: { call: true } };
     const shown = navigator.serviceWorker?.getRegistration().then((registration) => {
       if (registration) return registration.showNotification(title, options).then(() => registration);
       fallback = new Notification(title, options);

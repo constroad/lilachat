@@ -58,7 +58,7 @@ describe('videoSaveHint', () => {
       // Assert
       expect(hint.savesToPhone).toBe(true);
       expect(hint.steps.length).toBeGreaterThanOrEqual(2);
-      expect(hint.steps.at(-1)).toMatch(/compártelo a Lilachat/);
+      expect(hint.steps.at(-1)).toMatch(/compártelo a Obrix/);
     }
   });
 
@@ -74,6 +74,6 @@ describe('videoSaveHint', () => {
     // Assert
     expect(hint.savesToPhone).toBe(false);
     expect(hint.steps.join(' ')).toMatch(/no deja guardar/);
-    expect(hint.steps.join(' ')).not.toMatch(/Lilachat/);
+    expect(hint.steps.join(' ')).not.toMatch(/Obrix/);
   });
 });

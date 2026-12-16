@@ -42,7 +42,7 @@ export function useEscanerDeVinculacion(jwt: string, onVinculado: (nombre: strin
       ocupado.current = true;
       if (rechazado.current?.texto === texto) return avisar(rechazado.current.motivo);
       const token = tokenDeVinculacion(texto);
-      if (!token) return avisar('Ese código no es de Lilachat Web.');
+      if (!token) return avisar('Ese código no es de Obrix Web.');
       setEstado({ fase: 'consultando' });
       const consulta = await consultarVinculacion(jwt, token);
       if (!consulta.ok) {

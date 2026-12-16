@@ -80,13 +80,13 @@ export function AccessScreens({ onReady, emailLink, emailHint }: { onReady: (cre
 function JoinLinkBanner() {
   return (
     <div data-testid="aviso-invitacion" className="mx-auto mt-4 flex w-[calc(100%-32px)] max-w-md flex-col gap-2 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm">
-      <p className="font-semibold">Te invitaron a un espacio de Lilachat.</p>
+      <p className="font-semibold">Te invitaron a un espacio de Obrix.</p>
       {needsIosInstall() ? (
-        <p className="text-on-surface-variant">Entra aquí con tu correo o tu número y te unes al espacio. Después instala Lilachat desde Ajustes, para recibir los avisos.</p>
+        <p className="text-on-surface-variant">Entra aquí con tu correo o tu número y te unes al espacio. Después instala Obrix desde Ajustes, para recibir los avisos.</p>
       ) : (
         <>
           <p className="text-on-surface-variant">En el teléfono, descarga la app y vuelve a tocar el enlace. Aquí, entra con tu correo o tu número y te unes al espacio.</p>
-          <a href={ENLACE_DE_DESCARGA} className="self-start font-semibold text-primary underline-offset-2 hover:underline">Descargar Lilachat</a>
+          <a href={ENLACE_DE_DESCARGA} className="self-start font-semibold text-primary underline-offset-2 hover:underline">Descargar Obrix</a>
         </>
       )}
     </div>

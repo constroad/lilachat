@@ -25,8 +25,8 @@ export function DeleteAccountPage() {
   return (
     <main data-testid="pagina-borrar-cuenta" className="min-h-full bg-background px-4 py-8 text-on-surface">
       <div className="mx-auto w-full max-w-md">
-        <div className="flex items-center justify-center gap-2"><Logo size={40} /><span className="text-[22px] font-bold">Lilachat</span></div>
-        <h1 className="mt-8 text-[26px] font-bold leading-8 tracking-tight">Borrar tu cuenta de Lilachat</h1>
+        <div className="flex items-center justify-center gap-2"><Logo size={40} /><span className="text-[22px] font-bold">Obrix</span></div>
+        <h1 className="mt-8 text-[26px] font-bold leading-8 tracking-tight">Borrar tu cuenta de Obrix</h1>
         {step.name === 'info' ? <InfoStep onContinue={() => setStep({ name: 'signIn', door: 'email' })} /> : null}
         {step.name === 'confirm' ? <ConfirmStep jwt={step.credential.jwt} cancelled={step.cancelled} onDeleted={(deadline) => setStep({ name: 'done', deadline })} /> : null}
         {step.name === 'done' ? <p data-testid="borrado-pedido" className="mt-6 rounded-lg bg-surface-variant/50 p-4 text-[15px] leading-6">{deletionClosedLine(step.deadline)}</p> : null}

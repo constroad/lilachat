@@ -178,7 +178,7 @@ export function ChatList({
         <>
           {nowPlaying}
           <PhoneListFrame actions={<><ChatListMenu actions={acciones} />{me ? <ProfileButton me={me} onClick={onProfile} /> : null}</>}>
-            <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="btn-espacios" picture={<LilachatBrandPicture />} name="Lilachat" elsewhere={elsewhere} onClick={onSpaces} />} />
+            <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="btn-espacios" picture={<LilachatBrandPicture />} name="Obrix" elsewhere={elsewhere} onClick={onSpaces} />} />
             {body}
           </PhoneListFrame>
         </>
@@ -219,7 +219,7 @@ function DeskHeader(props: { onHome?: () => void; onSpaces?: () => void; onNewCh
       {/* The logo goes home: the chat list with nothing open, like WhatsApp Web (José, 21/10). */}
       <a href="/" data-testid="logo-inicio" aria-label="Ir al inicio" onClick={(event) => { if (!props.onHome) return; event.preventDefault(); props.onHome(); }} className={`flex items-center gap-2 rounded-lg ${props.onSpaces ? '' : 'flex-1'}`}>
         <Logo size={30} />
-        <h1 className="text-lg font-extrabold tracking-tight">Lilachat</h1>
+        <h1 className="text-lg font-extrabold tracking-tight">Obrix</h1>
       </a>
       {props.onSpaces ? (
         <span className="-ml-2 mr-auto flex items-center gap-0.5">

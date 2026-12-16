@@ -55,7 +55,7 @@ data class MensajeRecibido(
       return MensajeRecibido(
         chatId = chatId,
         seq = data["seq"]?.toIntOrNull() ?: 0,
-        autor = data["autor"]?.takeIf { it.isNotBlank() } ?: "Lilachat",
+        autor = data["autor"]?.takeIf { it.isNotBlank() } ?: "Obrix",
         telefono = data["telefono"] ?: "",
         chat = data["chat"] ?: "",
         cuerpo = data["cuerpo"] ?: "",
@@ -257,7 +257,7 @@ object AvisoDeMensaje {
     val summary = NotificationCompat.Builder(context, CANAL)
       .setSmallIcon(AvisoDeLlamada.iconoChico(context))
       .apply { AvisoDeLlamada.brandColor(context)?.let { setColor(it) } }
-      .setContentTitle("Lilachat")
+      .setContentTitle("Obrix")
       .setContentText(text)
       .setStyle(inbox)
       .setGroup(GROUP)

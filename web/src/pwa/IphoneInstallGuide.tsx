@@ -10,7 +10,7 @@ import { useHasAndroidApp } from './useHasAndroidApp';
 const STEPS: { Icon: typeof Share; title: string; hint: string }[] = [
   { Icon: Share, title: 'Toca Compartir en Safari', hint: 'Es el cuadrado con la flecha hacia arriba. Si no lo ves, toca primero «…» junto a la dirección.' },
   { Icon: SquarePlus, title: 'Elige «Añadir a pantalla de inicio»', hint: 'Si no aparece, baja en la lista o toca «Ver más». Deja encendido abrir como app web.' },
-  { Icon: Smartphone, title: 'Abre Lilachat desde el ícono nuevo', hint: 'Entra ahí con tu correo o tu número: lo que hagas en Safari no pasa a la app.' },
+  { Icon: Smartphone, title: 'Abre Obrix desde el ícono nuevo', hint: 'Entra ahí con tu correo o tu número: lo que hagas en Safari no pasa a la app.' },
 ];
 
 /** The three steps: Safari's own menu, no prompt exists on iPhone. */
@@ -36,7 +36,7 @@ export function IphoneInstallGuide({ onSkip }: { onSkip: () => void }) {
     <main data-testid="guia-iphone" className="mx-auto flex min-h-full w-full max-w-md flex-col gap-4 px-4 py-8">
       <header>
         <img src="/icons/icon-192.png" alt="" className="mb-4 h-14 w-14 rounded-2xl" />
-        <h1 className="text-xl font-bold tracking-tight">Instala Lilachat en tu iPhone</h1>
+        <h1 className="text-xl font-bold tracking-tight">Instala Obrix en tu iPhone</h1>
         <p className="mt-1 text-sm text-on-surface-variant">Se abre como una app y te llegan los avisos. Solo se hace una vez.</p>
       </header>
       <IphoneInstallSteps />
@@ -61,8 +61,8 @@ export function InstallRow({ jwt, onDone }: { jwt: string; onDone: () => void })
     );
   }
   if (installOfferFor(navigator, hasAndroidApp, canInstall) === 'android') {
-    return <a data-testid="btn-descargar-apk" href={ENLACE_DE_DESCARGA} target="_blank" rel="noreferrer" onClick={onDone} className={ROW}><Download size={16} />Descargar la app de Lilachat</a>;
+    return <a data-testid="btn-descargar-apk" href={ENLACE_DE_DESCARGA} target="_blank" rel="noreferrer" onClick={onDone} className={ROW}><Download size={16} />Descargar la app de Obrix</a>;
   }
   if (!canInstall) return null;
-  return <button type="button" data-testid="btn-instalar" onClick={() => void install().then(onDone)} className={ROW}><Download size={16} />Instalar Lilachat en este dispositivo</button>;
+  return <button type="button" data-testid="btn-instalar" onClick={() => void install().then(onDone)} className={ROW}><Download size={16} />Instalar Obrix en este dispositivo</button>;
 }

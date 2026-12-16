@@ -85,7 +85,7 @@ function LinkStep(props: { link: EmailLink; onEnter: () => void; onOtherEmail: (
   return (
     <main className="grid min-h-full place-items-center px-4" data-testid="pantalla-enlace-correo">
       <div className="w-full max-w-sm py-8">
-        <div className="flex items-center justify-center gap-2"><Logo size={40} /><span className="text-[22px] font-bold">Lilachat</span></div>
+        <div className="flex items-center justify-center gap-2"><Logo size={40} /><span className="text-[22px] font-bold">Obrix</span></div>
         <h1 className="mt-10 text-[26px] font-bold leading-8 tracking-tight">Tu código de acceso</h1>
         <p className="mt-2 text-[15px] leading-[22px] text-on-surface-variant">Si lo pediste en la app, escríbelo allá.</p>
         <p data-testid="codigo-del-enlace" className="mt-6 text-center text-4xl font-bold tabular-nums tracking-[0.2em]">{props.link.code}</p>
@@ -129,7 +129,7 @@ function EmailStep(props: { rawEmail: string; error: string; busy: boolean; onEm
   return (
     <main className="grid min-h-full place-items-center px-4" data-testid="pantalla-entrar">
       <div className="w-full max-w-sm py-8">
-        <div className="flex items-center justify-center gap-2"><Logo size={40} /><span className="text-[22px] font-bold">Lilachat</span></div>
+        <div className="flex items-center justify-center gap-2"><Logo size={40} /><span className="text-[22px] font-bold">Obrix</span></div>
         <h1 className="mt-10 text-[26px] font-bold leading-8 tracking-tight">Entra a tu espacio de trabajo</h1>
         <p className="mt-2 text-[15px] leading-[22px] text-on-surface-variant">Escribe tu correo de trabajo. Te enviamos un código para entrar.</p>
         <label className="mt-7 block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant" htmlFor="correo">Correo</label>

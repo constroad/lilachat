@@ -20,6 +20,6 @@ describe('uploadedVideoSource', () => {
   });
 
   it('without a chat or a cover it still says where it comes from', () => {
-    expect(uploadedVideoSource({ url: 'u' })).toEqual({ uri: 'u', metadata: { title: 'Video', artist: 'Lilachat' } });
+    expect(uploadedVideoSource({ url: 'u' })).toEqual({ uri: 'u', metadata: { title: 'Video', artist: 'Obrix' } });
   });
 });

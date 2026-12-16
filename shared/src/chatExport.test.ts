@@ -35,12 +35,12 @@ describe('«Exportar chat» (R31/10-B7)', () => {
     expect(isTimeZone('Marte/Base')).toBe(false);
     expect(isTimeZone('../etc')).toBe(false);
     expect(exportStamp('2026-10-31T19:05:00Z', 'Marte/Base')).toBe('31/10/2026, 14:05');
-    expect(exportFileName('Obra: Norte/Sur')).toBe('Chat de Lilachat con Obra Norte Sur.txt');
-    expect(exportFileName('  ')).toBe('Chat de Lilachat con el chat.txt');
+    expect(exportFileName('Obra: Norte/Sur')).toBe('Chat de Obrix con Obra Norte Sur.txt');
+    expect(exportFileName('  ')).toBe('Chat de Obrix con el chat.txt');
   });
 
   it('a client reads the name back from Content-Disposition, or keeps its fallback', () => {
-    expect(fileNameFromDisposition(`attachment; filename="chat.txt"; filename*=UTF-8''${encodeURIComponent('Chat de Lilachat con Beto.txt')}`, 'x.txt')).toBe('Chat de Lilachat con Beto.txt');
+    expect(fileNameFromDisposition(`attachment; filename="chat.txt"; filename*=UTF-8''${encodeURIComponent('Chat de Obrix con Beto.txt')}`, 'x.txt')).toBe('Chat de Obrix con Beto.txt');
     expect(fileNameFromDisposition(null, 'x.txt')).toBe('x.txt');
     expect(fileNameFromDisposition("attachment; filename*=UTF-8''%E0%A4%A", 'x.txt')).toBe('x.txt');
   });

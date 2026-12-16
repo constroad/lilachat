@@ -36,13 +36,13 @@ export function UpdateLockScreen(props: {
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, alignItems: 'center' }}>
           <View className="flex-row items-center gap-2">
             <Logo tamano={28} />
-            <Text className="text-xl font-bold text-on-surface">Lilachat</Text>
+            <Text className="text-xl font-bold text-on-surface">Obrix</Text>
           </View>
           <View className="mt-6 h-20 w-20 items-center justify-center rounded-full border border-primary/15 bg-primary/10">
             <Download size={34} color={colors.primary} />
           </View>
           <Text className="mt-6 text-[11px] font-bold uppercase tracking-widest text-primary">Actualización necesaria</Text>
-          <Text className="mt-2 text-center text-2xl font-bold text-on-surface">Actualiza Lilachat para seguir</Text>
+          <Text className="mt-2 text-center text-2xl font-bold text-on-surface">Actualiza Obrix para seguir</Text>
           <Text className="mt-2 text-center text-[15px] leading-6 text-on-surface-variant">{content.body}</Text>
           {content.notes.length ? (
             <View testID="novedades-obligatoria" className="mt-6 w-full rounded-xl border border-outline/15 bg-surface p-4">

@@ -88,7 +88,7 @@ describe('AreasWeb', () => {
     portal([], []);
     render(<AreasWeb target={target} chatId="ch1" service={service} iphone onClose={vi.fn()} />);
 
-    expect(await screen.findByTestId('medir-en-apk')).toHaveTextContent('Mide desde un teléfono Android con el APK de Lilachat.');
+    expect(await screen.findByTestId('medir-en-apk')).toHaveTextContent('Mide desde un teléfono Android con el APK de Obrix.');
     expect(screen.queryByTestId('medir-en-apk-abrir')).toBeNull();
     expect(screen.queryByTestId('medir-en-apk-instalar')).toBeNull();
   });

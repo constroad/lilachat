@@ -59,7 +59,7 @@ describe('error boundaries', () => {
       </AppBoundary>
     );
 
-    expect(screen.getByRole('alert').textContent).toContain('Algo falló al mostrar Lilachat.');
+    expect(screen.getByRole('alert').textContent).toContain('Algo falló al mostrar Obrix.');
     expect(screen.getByRole('button', { name: 'Recargar' })).toBeTruthy();
   });
 });

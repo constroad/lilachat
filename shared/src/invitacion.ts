@@ -52,7 +52,7 @@ export function nombreDePila(nombre: string | null | undefined): string | null {
 export function mensajeDeInvitacion(params: { para: string | null | undefined; enlace?: string }): string {
   const nombre = nombreDePila(params.para);
   const saludo = nombre ? `Hola ${nombre}` : 'Hola';
-  return `${saludo}, te invito a Lilachat para que hablemos por ahí. Descárgala gratis aquí: ${params.enlace ?? ENLACE_DE_DESCARGA}`;
+  return `${saludo}, te invito a Obrix para que hablemos por ahí. Descárgala gratis aquí: ${params.enlace ?? ENLACE_DE_DESCARGA}`;
 }
 
 /** Perú: los celulares que valida `normalizePeruPhone` van con este código. */

@@ -131,7 +131,7 @@ export function scheduleWhere(where: ScheduleWhere): string {
 }
 
 const NOT_RUN: readonly ScheduleOutcome[] = ['failed', 'missed', 'refused'];
-const MISSED_REASON = 'Lilachat no estaba disponible a esa hora.';
+const MISSED_REASON = 'Obrix no estaba disponible a esa hora.';
 
 /** The red line under a schedule whose last run did not post; the day is Lima's. */
 export function lastRunProblem(lastRun: ScheduleLastRun | undefined): string | null {

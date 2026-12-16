@@ -78,7 +78,7 @@ export function YourSpacesPage(props: { credential: Credential; account: string;
   return (
     <main className="grid min-h-full place-items-center px-4" data-testid="pantalla-tus-espacios">
       <div className="w-full max-w-md py-8">
-        <div className="flex items-center gap-2"><Logo size={28} /><span className="text-[15px] font-bold">Lilachat</span></div>
+        <div className="flex items-center gap-2"><Logo size={28} /><span className="text-[15px] font-bold">Obrix</span></div>
         <h1 className="mt-6 text-[26px] font-bold leading-8 tracking-tight">Tus espacios de trabajo</h1>
         <p className="mt-1 text-[15px] text-on-surface-variant">{props.account}</p>
         {error ? <button type="button" data-testid="error-espacios" onClick={() => void load()} className="mt-4 block text-left text-sm text-error">{error}{error === LOAD_ERROR ? ' Reintentar' : ''}</button> : null}

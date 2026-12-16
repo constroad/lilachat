@@ -130,7 +130,7 @@ function NoticesSection(props: { on: boolean; onToggle: () => void }) {
   return (
     <>
       <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant">Avisos</p>
-      <SettingSwitch testId="ajustes-avisos-tareas" title="Avisar a los responsables de tareas" hint="Les llega un aviso de Lilachat al asignarles una tarea y 2 horas antes de que venza." on={props.on} onToggle={props.onToggle} />
+      <SettingSwitch testId="ajustes-avisos-tareas" title="Avisar a los responsables de tareas" hint="Les llega un aviso de Obrix al asignarles una tarea y 2 horas antes de que venza." on={props.on} onToggle={props.onToggle} />
     </>
   );
 }

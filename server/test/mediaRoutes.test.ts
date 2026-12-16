@@ -230,7 +230,7 @@ describe('POST /api/media', () => {
       .attach('file', huge, { filename: 'gigante.jpg', contentType: 'image/jpeg' });
 
     expect(response.status).toBe(413);
-    expect(response.body.message).toBe('Ese archivo pesa más de 100 MB. Actualiza Lilachat para enviar archivos de hasta 1 GB.');
+    expect(response.body.message).toBe('Ese archivo pesa más de 100 MB. Actualiza Obrix para enviar archivos de hasta 1 GB.');
     expect(calls).toHaveLength(0);
   });
 

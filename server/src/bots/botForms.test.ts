@@ -505,7 +505,7 @@ describe('a form with a list (José and agentes, 28/10: the order\'s trucks in r
     const old = await ask({ app_id: id }).expect(200);
     const current = await ask({ app_id: id, forms: 2 }).expect(200);
     // Assert
-    expect(old.body).toMatchObject({ outcome: 'failed', message: 'Actualiza Lilachat para llenar este formulario.' });
+    expect(old.body).toMatchObject({ outcome: 'failed', message: 'Actualiza Obrix para llenar este formulario.' });
     expect(old.body).not.toHaveProperty('response');
     expect(current.body).toMatchObject({ outcome: 'form', response: { form: { id: 'crear_pedido' } } });
   });
@@ -546,7 +546,7 @@ describe('a form that refreshes and sums up before sending', () => {
 
   it('a Lilachat that does not draw these yet is told to update', async () => {
     const old = await open(consumption(['p1']), 2);
-    expect(old.body).toMatchObject({ outcome: 'failed', message: 'Actualiza Lilachat para llenar este formulario.' });
+    expect(old.body).toMatchObject({ outcome: 'failed', message: 'Actualiza Obrix para llenar este formulario.' });
   });
 
   it('a new period asks the app again with the draft on the same command; the new form is what gets checked', async () => {

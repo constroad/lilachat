@@ -69,7 +69,7 @@ async function fetchStoreMinimum(): Promise<number> {
 
 export const lilaStoreMinimum = (): MinimumSource => createMinimumSource({ fetchMinimum: fetchStoreMinimum, maxAgeMs: MINIMUM_MAX_AGE_MS });
 
-export const UPDATE_REQUIRED_MESSAGE = 'Actualiza Lilachat para seguir usándola.';
+export const UPDATE_REQUIRED_MESSAGE = 'Actualiza Obrix para seguir usándola.';
 
 /** Mounted on `/api`: an old app gets 426 and the minimum it needs. */
 export function requireMinimumBuild(source: MinimumSource): RequestHandler {

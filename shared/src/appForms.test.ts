@@ -154,7 +154,7 @@ describe('signing with the camera on and the place of now (José, 24/10)', () =>
     expect(validateFormValues(fields, sent(10_000), { requireFresh: true })).toEqual({ ok: true, values: { accion: 'ingreso', foto: 'f1', ubicacion: { lat: -11.98, lng: -76.95, precision: 5 } } });
     expect(validateFormValues(fields, sent(FRESH_LOCATION_MS + 1), { requireFresh: true })).toEqual({ ok: false, errors: { ubicacion: 'Tu ubicación no es de ahora: vuelve a marcar.' } });
     expect(validateFormValues(fields, sent(-5), { requireFresh: true })).toMatchObject({ ok: false });
-    expect(validateFormValues(fields, sent(), { requireFresh: true })).toEqual({ ok: false, errors: { ubicacion: 'Actualiza Lilachat: para marcar se lee tu ubicación de ahora.' } });
+    expect(validateFormValues(fields, sent(), { requireFresh: true })).toEqual({ ok: false, errors: { ubicacion: 'Actualiza Obrix: para marcar se lee tu ubicación de ahora.' } });
   });
 
   it('without the check (the phone before it sends) only the fields are checked', () => {

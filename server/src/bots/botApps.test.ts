@@ -117,9 +117,9 @@ describe('the manifest', () => {
     const again = await installWith(body.client_id, body.client_secret);
     const after = (await request(app).get(`/api/workspaces/${spaceId}/app-directory`).set(asJose).expect(200)).body.apps.find((one: { name: string }) => one.name === 'Inframaq');
     // Assert
-    expect(before.installation.newPermissions).toEqual(['Ver el correo de quien la usa, si lo verificó en Lilachat']);
+    expect(before.installation.newPermissions).toEqual(['Ver el correo de quien la usa, si lo verificó en Obrix']);
     expect(after.installation.newPermissions).toBeUndefined();
-    expect(after.asks).toEqual(['Ver el correo de quien la usa, si lo verificó en Lilachat']);
+    expect(after.asks).toEqual(['Ver el correo de quien la usa, si lo verificó en Obrix']);
     expect(again.body.installed_by).toEqual({ id: String(jose), name: 'José', phone: '51902049935', email: 'jose@constroad.com' });
   });
 

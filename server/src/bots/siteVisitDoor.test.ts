@@ -141,9 +141,9 @@ describe('the visit\'s door', () => {
     expect(received).toHaveLength(0);
   });
   it('Portal\'s refusal: its own text reaches the person', async () => {
-    answers['visit.draft.requested'] = { status: 200, body: { error: 'visitas_apagadas', message: 'Las visitas técnicas desde Lilachat están apagadas: se encienden en Empresa › Lila.' } };
+    answers['visit.draft.requested'] = { status: 200, body: { error: 'visitas_apagadas', message: 'Las visitas técnicas desde Obrix están apagadas: se encienden en Empresa › Lila.' } };
     const answered = await draftOf({ chat_id: String(visitsChannel) }).expect(200);
-    expect(answered.body).toEqual({ error: 'visitas_apagadas', message: 'Las visitas técnicas desde Lilachat están apagadas: se encienden en Empresa › Lila.' });
+    expect(answered.body).toEqual({ error: 'visitas_apagadas', message: 'Las visitas técnicas desde Obrix están apagadas: se encienden en Empresa › Lila.' });
   });
 });
 
@@ -220,7 +220,7 @@ describe('the visit card lv01 on an app from before its screens', () => {
     // Act
     const tapped = await request(app).post(`/api/chats/${general}/card-actions`).set(auth(ana)).send({ seq: 1, action_id: 'visita_entrevista' }).expect(409);
     // Assert
-    expect(tapped.body.message).toBe('Actualiza Lilachat para abrir la visita.');
+    expect(tapped.body.message).toBe('Actualiza Obrix para abrir la visita.');
     expect(received).toHaveLength(0);
   });
 });

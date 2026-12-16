@@ -62,7 +62,7 @@ function GifChoiceSheet(props: { gif: GifResult | null; onClose: () => void; onS
             <Music size={20} color={colors.primary} />
             <View className="flex-1">
               <Text className="text-[16px] font-semibold text-primary">Hacer sticker con sonido</Text>
-              <Text className="text-[13px] text-on-surface-variant">Hasta 6 segundos. Le pones tu voz, un audio o un sonido de Lilachat.</Text>
+              <Text className="text-[13px] text-on-surface-variant">Hasta 6 segundos. Le pones tu voz, un audio o un sonido de Obrix.</Text>
             </View>
           </Pressable>
         </View>

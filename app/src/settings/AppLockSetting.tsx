@@ -34,7 +34,7 @@ export function AppLockSetting() {
     <FilaDeAjuste
       icono={Fingerprint}
       titulo="Bloqueo de la app"
-      detalle={phoneHasLock === false ? 'Configura un bloqueo de pantalla en el teléfono para usarlo' : 'Pide tu huella o el bloqueo del teléfono al abrir Lilachat'}
+      detalle={phoneHasLock === false ? 'Configura un bloqueo de pantalla en el teléfono para usarlo' : 'Pide tu huella o el bloqueo del teléfono al abrir Obrix'}
       derecha={<Interruptor testID="sw-bloqueo-app" value={enabled} onValueChange={(next) => void toggle(next)} disabled={phoneHasLock !== true} />}
     >
       {enabled ? (

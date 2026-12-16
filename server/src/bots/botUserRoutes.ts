@@ -154,7 +154,7 @@ export function buildBotUserRouter(): Router {
     const action = message?.card?.actions?.find((one) => one.id === actionId);
     if (!message || !action) return void res.status(404).json({ message: 'Esa acción ya no está en la tarjeta.' });
     // A visit card's buttons open the phone's own screens (lv02, lv03); an app from before them never reaches agentes.
-    if (visitCardActionOf(action.id)) return void res.status(409).json({ error: 'outdated_app', message: 'Actualiza Lilachat para abrir la visita.' });
+    if (visitCardActionOf(action.id)) return void res.status(409).json({ error: 'outdated_app', message: 'Actualiza Obrix para abrir la visita.' });
     const heard = await botHearsAction({ message, action: { id: action.id, value: action.value }, userId });
     if (!heard) return void res.status(404).json({ message: 'La app de esa tarjeta ya no está instalada.' });
     res.status(202).json({ ok: true });

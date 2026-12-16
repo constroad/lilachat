@@ -97,10 +97,10 @@ const isOpenType = (value: unknown): value is (typeof OPEN_REPORT_TYPES)[number]
 export async function clientReportDraft(workspaceId: string, clientId: string, serviceId: string, userId: Types.ObjectId, input: unknown): Promise<AskOutcome<FieldDocument | ObservationDocument | AreaDocument> | NotFound | CommandError> {
   const body = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const reportId = text(body.report_id, 64);
-  if (reportId && !CLIENT_ID.test(reportId)) return fail(400, 'invalid_request', 'Ese tipo de informe no se crea desde Lilachat.');
+  if (reportId && !CLIENT_ID.test(reportId)) return fail(400, 'invalid_request', 'Ese tipo de informe no se crea desde Obrix.');
   if (opensObservations(body.type)) return askAboutService(OBSERVATIONS, workspaceId, clientId, serviceId, userId, { type: String(body.type), ...(reportId ? { report_id: reportId } : {}) });
   if (opensAreas(body.type)) return askAboutService(AREAS, workspaceId, clientId, serviceId, userId, { type: AREA_TYPE, ...(reportId ? { report_id: reportId } : {}) });
-  if (!isOpenType(body.type)) return fail(400, 'invalid_request', 'Ese tipo de informe no se crea desde Lilachat.');
+  if (!isOpenType(body.type)) return fail(400, 'invalid_request', 'Ese tipo de informe no se crea desde Obrix.');
   const page = pageOf(body.page);
   if (page === 'invalid') return fail(400, 'invalid_request', 'La página de unidades empieza en 1.');
   const asked = await askAboutService(needsMoneyToCreate(body.type) ? DRAFT_WITH_MONEY : DRAFT, workspaceId, clientId, serviceId, userId, { type: body.type, ...(reportId ? { report_id: reportId } : {}), ...(page ? { page } : {}) });

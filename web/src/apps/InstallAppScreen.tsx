@@ -134,7 +134,7 @@ function Message(props: { title: string; text: string }) {
       <div className="w-full max-w-sm text-center">
         <h1 className="text-xl font-bold tracking-tight">{props.title}</h1>
         <p className="mt-3 text-[15px] leading-6 text-on-surface-variant">{props.text}</p>
-        <a href="/" className="mt-8 inline-flex h-11 items-center rounded-full bg-primary px-6 text-sm font-semibold text-on-primary">Ir a Lilachat</a>
+        <a href="/" className="mt-8 inline-flex h-11 items-center rounded-full bg-primary px-6 text-sm font-semibold text-on-primary">Ir a Obrix</a>
       </div>
     </main>
   );

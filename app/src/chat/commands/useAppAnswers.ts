@@ -39,7 +39,7 @@ export function useAppAnswers(params: { jwt: string; scope: CommandScope | null 
     setAnswers((list) => withAnswer(list, { commandId: placeholderId, appName: start.appName, command: start.command, ...label, ...logo, state: 'pending' }));
     const result = await call();
     if (!result.ok) {
-      setAnswers((list) => replaceAnswer(list, placeholderId, { commandId: `local-${Date.now()}`, appName: 'Lilachat', command: start.command, ...label, state: 'failed', message: result.message ?? 'No se pudo mandar.' }));
+      setAnswers((list) => replaceAnswer(list, placeholderId, { commandId: `local-${Date.now()}`, appName: 'Obrix', command: start.command, ...label, state: 'failed', message: result.message ?? 'No se pudo mandar.' }));
       return false;
     }
     const answer = answerOfOutcome(result.data, start.command);
@@ -121,7 +121,7 @@ export function useAppAnswers(params: { jwt: string; scope: CommandScope | null 
   }, []);
   const removeAnswer = useCallback((commandId: string) => setAnswers((list) => list.filter((entry) => entry.commandId !== commandId)), []);
   /** A line from Lilachat itself on top of the composer (pending 102: «/kardex no es un comando de este chat»). */
-  const say = useCallback((command: string, message: string) => setAnswers((list) => withAnswer(list, { commandId: `local-${Date.now()}`, appName: 'Lilachat', command, state: 'failed', message })), []);
+  const say = useCallback((command: string, message: string) => setAnswers((list) => withAnswer(list, { commandId: `local-${Date.now()}`, appName: 'Obrix', command, state: 'failed', message })), []);
   // «Working…» never stays forever (pending 103): past the wait it says the app did not answer.
   const giveUpTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   useEffect(() => {

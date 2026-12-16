@@ -212,7 +212,7 @@ export function ContactPicker({
               ? 'Nadie coincide con lo que buscas.'
               // La invitación está JUSTO abajo desde el 26/08/2026: mandar a
               // otra pantalla era un paso de más y una copia que envejeció.
-              : (vacio ?? 'Todavía no hay nadie más en Lilachat. Invita a alguien desde aquí abajo.')}
+              : (vacio ?? 'Todavía no hay nadie más en Obrix. Invita a alguien desde aquí abajo.')}
           </Text>
         ) : (
           filtrados.map((group) => (
@@ -320,7 +320,7 @@ function SeccionInvitar({
     return (
       <View className="mt-6 px-4" testID="invitar-con-error">
         <Text className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-          Invitar a Lilachat
+          Invitar a Obrix
         </Text>
         <Text className="text-[13px] leading-5 text-on-surface-variant">
           No pudimos leer tu agenda. Ya nos avisó solo.
@@ -340,7 +340,7 @@ function SeccionInvitar({
     return (
       <View className="mt-6 px-4">
         <Text className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-          Invitar a Lilachat
+          Invitar a Obrix
         </Text>
         <Text className="text-[13px] leading-5 text-on-surface-variant">
           Sin acceso a tus contactos no podemos mostrarte a quién falta invitar. Solo enviamos
@@ -381,7 +381,7 @@ function SeccionInvitar({
   return (
     <View className="mt-6" testID="seccion-invitar">
       <Text className="bg-background px-4 py-1 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-        Invitar a Lilachat
+        Invitar a Obrix
       </Text>
       {visibles.map((contacto) => (
         <View key={contacto.id}>

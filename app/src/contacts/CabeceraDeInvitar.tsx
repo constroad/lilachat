@@ -30,7 +30,7 @@ export function CabeceraDeInvitar(props: {
         </View>
         <Text className="mt-3 text-xl font-bold text-on-primary">Invita a tu gente</Text>
         <Text className="mt-1 text-center text-sm leading-5 text-on-primary/80">
-          Se abre WhatsApp con el mensaje listo y el enlace para descargar Lilachat.
+          Se abre WhatsApp con el mensaje listo y el enlace para descargar Obrix.
         </Text>
       </View>
 

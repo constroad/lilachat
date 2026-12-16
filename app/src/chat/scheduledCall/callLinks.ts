@@ -10,7 +10,7 @@ export function offerCallLink(params: { jwt: string; chatId: string; chatName: s
   const share = async (video: boolean) => {
     const response = await createCallLink(params.jwt, params.chatId, video);
     if (!response.ok) return Alert.alert('No se pudo crear el enlace', response.message ?? 'Revisa tu conexión y prueba de nuevo.');
-    await Share.share({ message: `Únete a mi ${video ? 'videollamada' : 'llamada'} de Lilachat: ${response.data.url}` }).catch(() => undefined);
+    await Share.share({ message: `Únete a mi ${video ? 'videollamada' : 'llamada'} de Obrix: ${response.data.url}` }).catch(() => undefined);
   };
   Alert.alert('Crear enlace de llamada', `Para una llamada con ${params.chatName}. Solo sirve para quienes están en este chat.`, [
     { text: 'Cancelar', style: 'cancel' },

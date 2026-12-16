@@ -30,10 +30,10 @@ describe('chatsSinLeer', () => {
 
 describe('tituloDeLaPestana', () => {
   it('con pendientes lleva el número adelante', () => {
-    expect(tituloDeLaPestana(3)).toBe('(3) Lilachat');
+    expect(tituloDeLaPestana(3)).toBe('(3) Obrix');
   });
 
   it('sin pendientes, el nombre solo', () => {
-    expect(tituloDeLaPestana(0)).toBe('Lilachat');
+    expect(tituloDeLaPestana(0)).toBe('Obrix');
   });
 });

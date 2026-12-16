@@ -22,10 +22,10 @@ export function WelcomePane(props: Props) {
     };
   }, [props.jwt, props.detectedCode]);
   return (
-    <div role="dialog" aria-label="¿Cómo vas a usar Lilachat?" data-testid="pantalla-bienvenida" className="fixed inset-0 z-40 overflow-y-auto bg-background px-4 py-10">
+    <div role="dialog" aria-label="¿Cómo vas a usar Obrix?" data-testid="pantalla-bienvenida" className="fixed inset-0 z-40 overflow-y-auto bg-background px-4 py-10">
       <div className="mx-auto flex max-w-[1080px] flex-col items-center text-center">
         <span className="grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 text-primary"><MessageCircle size={28} /></span>
-        <h1 className="mt-6 text-3xl font-bold tracking-tight">¿Cómo vas a usar Lilachat?</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-tight">¿Cómo vas a usar Obrix?</h1>
         <p className="mt-3 max-w-[720px] text-[17px] leading-7 text-on-surface-variant">Elige por dónde quieres empezar. Podrás alternar entre tus chats personales y los canales de tu trabajo con un solo clic.</p>
         <div className="mt-10 grid w-full gap-5 text-left md:grid-cols-3">
           <Card testId="bienvenida-personal" Icon={User} title="Para mí" text="Chats con tus contactos, familia y amigos, con la misma fluidez y privacidad de siempre." action="Empezar chats" onClick={props.onPersonal} />

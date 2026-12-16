@@ -90,9 +90,9 @@ const deviceSteps = (): string[] => [
 
 export function spaceInviteMessage(params: { spaceName: string; code: string }): string {
   return [
-    `Te invito al espacio de ${params.spaceName} en Lilachat. Entra con este enlace: ${spaceJoinLink(params.code)}`,
+    `Te invito al espacio de ${params.spaceName} en Obrix. Entra con este enlace: ${spaceJoinLink(params.code)}`,
     '',
-    'Si todavía no tienes Lilachat:',
+    'Si todavía no tienes Obrix:',
     ...deviceSteps(),
     `Entra con tu número. ${joinStep(params.code)}`,
   ].join('\n');
@@ -102,7 +102,7 @@ export function spaceInviteMessage(params: { spaceName: string; code: string }):
 export type SpaceEmailInvite = { id: string; email: string; status: 'active' | 'invited'; emailSent?: boolean; emailError?: string };
 
 /** Under «Invitar por correo»: nobody writes the email, Lilachat sends it. */
-export const EMAIL_INVITE_HINT = 'Lilachat le envía un correo con el enlace: entra con ese correo y toca «Unirme».';
+export const EMAIL_INVITE_HINT = 'Obrix le envía un correo con el enlace: entra con ese correo y toca «Unirme».';
 
 /** The pill next to an invited email: in the space, the email on its way, or the email still to send. */
 export function emailInviteBadge(invite: Pick<SpaceEmailInvite, 'status' | 'emailSent'>): { label: string; tone: 'ok' | 'info' | 'warn' } {

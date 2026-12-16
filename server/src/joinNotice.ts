@@ -33,7 +33,7 @@ export async function announceJoin(userId: Types.ObjectId): Promise<number> {
   for (const inviter of inviters) {
     if (!(await UserModel.exists({ _id: inviter }))) continue;
     const chatId = await directChat(inviter, user._id);
-    const notice = await escribirAviso({ chatId: String(chatId), quien: user._id, evento: 'se-unio', body: `${user.name} se unió a Lilachat`, quien2: { name: user.name, phone: user.phone } });
+    const notice = await escribirAviso({ chatId: String(chatId), quien: user._id, evento: 'se-unio', body: `${user.name} se unió a Obrix`, quien2: { name: user.name, phone: user.phone } });
     if (!notice) continue;
     await publicarMensaje(notice, [String(inviter), String(user._id)]);
     avisarCambioDeChat(String(inviter), String(chatId));

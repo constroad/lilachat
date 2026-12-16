@@ -53,7 +53,7 @@ export function useAppLock(): { locked: boolean; unlock: () => Promise<void> } {
   const unlock = useCallback(async () => {
     if (authenticating.current) return;
     authenticating.current = true;
-    const ok = await confirmarQueEresTu('Desbloquea Lilachat');
+    const ok = await confirmarQueEresTu('Desbloquea Obrix');
     authenticating.current = false;
     if (!ok) return;
     hiddenAt.current = null;

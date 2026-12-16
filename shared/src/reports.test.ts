@@ -97,7 +97,7 @@ describe('reportNoticeText', () => {
   it('says where and why, never what was written', () => {
     expect(reportNoticeText({ reason: 'spam', place: 'Inframaq' })).toEqual({ title: 'Nueva denuncia', body: 'Spam en Inframaq. Revísala en el panel.' });
     expect(reportNoticeText({ reason: 'child_abuse', place: null })).toEqual({ title: 'Denuncia urgente', body: 'Abuso infantil. Revísala en el panel.' });
-    expect(reportNoticeText({ reason: 'harassment', place: 'Inframaq', forSpaceAdmins: true })).toEqual({ title: 'Nueva denuncia', body: 'Acoso o intimidación en Inframaq. El equipo de Lilachat la revisa.' });
+    expect(reportNoticeText({ reason: 'harassment', place: 'Inframaq', forSpaceAdmins: true })).toEqual({ title: 'Nueva denuncia', body: 'Acoso o intimidación en Inframaq. El equipo de Obrix la revisa.' });
   });
 });
 

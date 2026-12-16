@@ -17,7 +17,7 @@ export async function exportChat(chatId: string, jwt: string): Promise<{ ok: tru
     const result = await FileSystem.downloadAsync(`${BASE_URL}/api/chats/${chatId}/export?tz=${encodeURIComponent(ZONE)}`, temp, { headers: { Authorization: `Bearer ${jwt}` } });
     if (result.status === 409) return { ok: false, message: 'Un chat secreto no se puede exportar: el servidor no puede leerlo.' };
     if (result.status !== 200) return { ok: false, message: 'No se pudo exportar el chat.' };
-    const named = `${FileSystem.cacheDirectory}${fileNameFromDisposition(result.headers['content-disposition'] ?? result.headers['Content-Disposition'], 'Chat de Lilachat.txt')}`;
+    const named = `${FileSystem.cacheDirectory}${fileNameFromDisposition(result.headers['content-disposition'] ?? result.headers['Content-Disposition'], 'Chat de Obrix.txt')}`;
     await FileSystem.deleteAsync(named, { idempotent: true });
     await FileSystem.moveAsync({ from: result.uri, to: named });
     await Sharing.shareAsync(named, { mimeType: 'text/plain', dialogTitle: 'Exportar chat', UTI: 'public.plain-text' });

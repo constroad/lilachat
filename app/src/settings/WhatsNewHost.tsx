@@ -38,7 +38,7 @@ export function WhatsNewHost() {
           <View className="items-center px-6 pt-6">
             <View className="h-14 w-14 items-center justify-center rounded-full bg-primary/10"><Sparkles size={26} color={colors.primary} /></View>
             <Text className="mt-3 text-[11px] font-bold uppercase tracking-[1.5px] text-primary">Novedades</Text>
-            <Text className="mt-1 text-[20px] font-bold text-on-surface">Lilachat {notes[0]?.version}</Text>
+            <Text className="mt-1 text-[20px] font-bold text-on-surface">Obrix {notes[0]?.version}</Text>
           </View>
           <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 16, gap: 16 }}>
             {notes.map((note) => (

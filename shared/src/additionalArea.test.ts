@@ -153,7 +153,7 @@ describe('the banner that sends the measuring to the APK', () => {
     expect(android.install).toBe(ENLACE_DE_DESCARGA);
     expect(iphone.open).toBeNull();
     expect(iphone.install).toBeNull();
-    expect(MEASURE_IN_APK).toEqual({ kicker: 'Medición', title: 'Se mide en el APK', why: 'Con la cámara (AR) y un lado medido con wincha hay menos error que midiendo sobre una foto.', open: 'Abrir en el APK', install: '¿No tienes el APK? Instalar Lilachat', iphone: 'Mide desde un teléfono Android con el APK de Lilachat.' });
+    expect(MEASURE_IN_APK).toEqual({ kicker: 'Medición', title: 'Se mide en el APK', why: 'Con la cámara (AR) y un lado medido con wincha hay menos error que midiendo sobre una foto.', open: 'Abrir en el APK', install: '¿No tienes el APK? Instalar Obrix', iphone: 'Mide desde un teléfono Android con el APK de Obrix.' });
   });
 });
 

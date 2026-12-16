@@ -63,7 +63,7 @@ export function CompleteProfileScreen(props: { credential: Credential; profile: 
         <View className="items-center">
           <Logo tamano={56} />
           <Text className="mt-4 text-2xl font-bold text-on-surface">Completa tu perfil</Text>
-          <Text className="mt-2 text-center text-[15px] leading-6 text-on-surface-variant">Para usar Lilachat necesitamos tu nombre y tu cumpleaños.</Text>
+          <Text className="mt-2 text-center text-[15px] leading-6 text-on-surface-variant">Para usar Obrix necesitamos tu nombre y tu cumpleaños.</Text>
         </View>
 
         <Label>Tu nombre</Label>

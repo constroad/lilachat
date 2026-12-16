@@ -36,7 +36,7 @@ export function CreateUserScreen(props: { credential: Credential; email: string 
   const ready = canFinishProfile({ name, birthdayOk: birthday.ok }) && busy === null;
 
   const addPhoto = async () => {
-    const choice = await elegirFotoRedonda({ titulo: 'Tu foto', mensaje: 'Así te verán en Lilachat.', nombrePorDefecto: 'perfil.jpg' });
+    const choice = await elegirFotoRedonda({ titulo: 'Tu foto', mensaje: 'Así te verán en Obrix.', nombrePorDefecto: 'perfil.jpg' });
     if (choice.tipo !== 'foto') return;
     setBusy('photo');
     setError('');
@@ -68,7 +68,7 @@ export function CreateUserScreen(props: { credential: Credential; email: string 
           </View>
         ) : null}
         <Text className="mt-6 text-3xl font-bold text-on-surface">Crea tu usuario</Text>
-        <Text className="mt-1 text-base leading-6 text-on-surface-variant">Así te verán en {space?.name ?? 'Lilachat'}.</Text>
+        <Text className="mt-1 text-base leading-6 text-on-surface-variant">Así te verán en {space?.name ?? 'Obrix'}.</Text>
 
         <Pressable testID="btn-agregar-foto" accessibilityRole="button" accessibilityLabel="Agregar foto" disabled={busy !== null} onPress={() => void addPhoto()} className="mt-8 items-center">
           <View style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}>

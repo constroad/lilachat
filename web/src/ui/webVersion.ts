@@ -10,5 +10,5 @@ const LIMA_TIME = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', d
 /** «Lilachat web 0.1.128 · 6914ede · 21/10 21:05» (José, 21/10: show which version the web runs). */
 export function webVersionLabel(build: WebBuild): string {
   const built = build.builtAt ? LIMA_TIME.format(new Date(build.builtAt)).replace(',', '') : '';
-  return [`Lilachat web ${build.version}`, build.commit, built].filter(Boolean).join(' · ');
+  return [`Obrix web ${build.version}`, build.commit, built].filter(Boolean).join(' · ');
 }

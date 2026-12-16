@@ -34,7 +34,7 @@ export function audioClipOf(choice: SoundChoice): AudioClip | null {
   return choice.kind === 'voice' || choice.kind === 'upload' ? choice.clip : null;
 }
 
-const presetLabel = (presetId: string) => STICKER_SOUND_PRESETS.find((preset) => preset.id === presetId)?.label ?? 'Sonido de Lilachat';
+const presetLabel = (presetId: string) => STICKER_SOUND_PRESETS.find((preset) => preset.id === presetId)?.label ?? 'Sonido de Obrix';
 
 /** The sound row of the create screen: what was chosen, in two lines. */
 export function soundSummary(choice: SoundChoice): { title: string; detail: string } {
@@ -46,7 +46,7 @@ export function soundSummary(choice: SoundChoice): { title: string; detail: stri
     case 'upload':
       return { title: 'Audio del teléfono', detail: choice.clip ? choice.clip.name : 'Falta elegirlo' };
     case 'preset':
-      return { title: presetLabel(choice.presetId), detail: 'Sonido de Lilachat' };
+      return { title: presetLabel(choice.presetId), detail: 'Sonido de Obrix' };
     case 'none':
       return { title: 'Sin sonido', detail: 'El sticker se mueve sin sonar' };
     case 'spoken':

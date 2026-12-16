@@ -157,7 +157,7 @@ const labelLayers = (c: MapPalette): MapStyleLayer[] => [
 export function workMapStyle(palette: MapPalette = LIGHT_MAP_PALETTE): MapStyle {
   return {
     version: 8,
-    name: 'Lilachat · mapa de obra',
+    name: 'Obrix · mapa de obra',
     sources: { [TILES]: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     layers: [...groundLayers(palette), ...roadLayers('street', STREETS, palette.road, palette.roadEdge, STREET_BLOCK_PX), ...roadLayers('avenue', MAJOR, palette.majorRoad, palette.majorEdge, AVENUE_BLOCK_PX), ...labelLayers(palette)],

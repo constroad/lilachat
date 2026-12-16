@@ -17,7 +17,7 @@ describe('ChatList on a phone (One UI header)', () => {
     await userEvent.click(screen.getByTestId('btn-espacios'));
     // Assert
     expect(onSpaces).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('btn-espacios')).toHaveTextContent('Lilachat');
+    expect(screen.getByTestId('btn-espacios')).toHaveTextContent('Obrix');
     expect(screen.getByTestId('btn-espacios')).not.toHaveTextContent('Personal');
     expect(screen.getByTestId('badge-otros-espacios')).toHaveTextContent('4');
     expect(screen.getByTestId('chats-sin-leer')).toHaveTextContent('2 sin leer');

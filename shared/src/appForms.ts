@@ -240,13 +240,13 @@ function numberOf(value: unknown): number | undefined {
 
 function fieldOf(name: string, property: FormSchemaProperty, required: boolean): FormField | string {
   const input = property['x-input'];
-  if (input !== undefined && !INPUTS.includes(input)) return `El campo «${name}» pide x-input «${input}», que Lilachat no sabe dibujar.`;
+  if (input !== undefined && !INPUTS.includes(input)) return `El campo «${name}» pide x-input «${input}», que Obrix no sabe dibujar.`;
   const visibleIf = visibleIfOf(property['x-visible-if']);
   const width = property['x-width'] === 'half' || property['x-width'] === 'full' ? property['x-width'] : undefined;
   const base: Base = { name, label: line(property.title, FORM_LIMITS.label) || labelOf(name), ...(property.description ? { help: line(property.description, FORM_LIMITS.help) } : {}), required, ...(visibleIf ? { visibleIf } : {}), ...(width ? { width } : {}), ...(property['x-refresh'] === true ? { refresh: true as const } : {}), ...(input && CONDITION_INPUTS[input] ? { condition: CONDITION_INPUTS[input] } : {}), ...sectionOf(property), ...sampleOf(property) };
   if (input === 'photo') return photoField(base, property);
   const gps = input === 'gps' ? gpsRoleOf(name) : null;
-  if (input === 'gps' && (!gps || (property.type !== 'number' && property.type !== 'integer'))) return `El campo «${name}» pide x-input «gps», que Lilachat no sabe dibujar ahí.`;
+  if (input === 'gps' && (!gps || (property.type !== 'number' && property.type !== 'integer'))) return `El campo «${name}» pide x-input «gps», que Obrix no sabe dibujar ahí.`;
   const picks = property.type === 'array' && input === undefined ? choiceOptions(record(property.items) as FormSchemaProperty) : null;
   if (picks) return multiField(base, property, picks);
   if (property.type === 'array' && input === undefined) return listField(base, property);
@@ -275,7 +275,7 @@ function fieldOf(name: string, property: FormSchemaProperty, required: boolean):
     const initial = typeof property.default === 'string' && property.default.trim() ? { initial: (multiline ? paragraphsOf : line)(property.default, maxLength ?? FORM_LIMITS.text) } : {};
     return { ...base, ...initial, kind: 'text', multiline, ...(maxLength ? { maxLength } : {}), ...(digits ? { digits } : {}), ...textInputOf(input), ...(email ? { email: true as const } : {}), ...textChipsOf(property['x-chips']) };
   }
-  return `El campo «${name}» es de un tipo que Lilachat no sabe dibujar.`;
+  return `El campo «${name}» es de un tipo que Obrix no sabe dibujar.`;
 }
 
 const TEXT_INPUTS: Record<string, { place?: true; street?: true; station?: true }> = { place: { place: true }, 'work-street': { street: true }, 'work-station': { station: true } };
@@ -525,7 +525,7 @@ function staleLocation(fields: readonly FormField[], input: FormValues, values: 
   if (!liveSelfieFieldOf(fields)) return {};
   return Object.fromEntries(fields.filter((field) => field.kind === 'location' && values[field.name] !== undefined).flatMap((field) => {
     const age = record(input[field.name]).age;
-    if (typeof age !== 'number') return [[field.name, 'Actualiza Lilachat: para marcar se lee tu ubicación de ahora.']];
+    if (typeof age !== 'number') return [[field.name, 'Actualiza Obrix: para marcar se lee tu ubicación de ahora.']];
     return age < 0 || age > FRESH_LOCATION_MS ? [[field.name, 'Tu ubicación no es de ahora: vuelve a marcar.']] : [];
   }));
 }

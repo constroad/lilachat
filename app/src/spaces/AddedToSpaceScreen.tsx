@@ -31,7 +31,7 @@ export function AddedToSpaceScreen(props: { space: ClientWorkspace; jwt: string;
     <Modal visible animationType="fade" onRequestClose={props.onLater}>
       <View testID="pantalla-te-agregaron" className="flex-1 bg-background px-5" style={{ paddingTop: margins.cabecera + 8, paddingBottom: margins.pie + 12 }}>
         <ScrollView contentContainerStyle={{ alignItems: 'center', paddingBottom: 16 }}>
-          <View className="flex-row items-center gap-2"><Logo tamano={28} /><Text className="text-[18px] font-bold text-on-surface">Lilachat</Text></View>
+          <View className="flex-row items-center gap-2"><Logo tamano={28} /><Text className="text-[18px] font-bold text-on-surface">Obrix</Text></View>
           <View className="mt-6"><SpaceLogo space={space} size={88} /></View>
           <Text className="mt-5 text-[12px] font-bold uppercase tracking-widest text-primary">Nuevo espacio</Text>
           <Text className="mt-1 text-center text-[26px] font-bold leading-[32px] text-on-surface">{`${inviter} te agregó a ${space.name}`}</Text>

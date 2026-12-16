@@ -80,7 +80,7 @@ function PresetSounds({ pick, disabled, onPick }: { pick: SoundPick | null; disa
   const chosen = pick?.kind === 'preset' ? pick.presetId : null;
   return (
     <div className={`rounded-xl border p-3 ${chosen ? 'border-primary bg-primary/5' : 'border-outline/20'}`}>
-      <p className="text-[14px] font-semibold text-on-surface">Sonidos de Lilachat</p>
+      <p className="text-[14px] font-semibold text-on-surface">Sonidos de Obrix</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {STICKER_SOUND_PRESETS.map((preset) => (
           <button key={preset.id} type="button" role="radio" aria-checked={chosen === preset.id} data-testid={`sonido-preset-${preset.id}`} disabled={disabled} onClick={() => choose(preset)} className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold disabled:opacity-60 ${chosen === preset.id ? 'border-primary bg-primary text-on-primary' : 'border-outline/20 bg-surface text-on-surface hover:bg-background'}`}>

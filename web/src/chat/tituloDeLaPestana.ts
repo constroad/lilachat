@@ -9,4 +9,4 @@ export const chatsSinLeer = (chats: readonly ChatSummary[]): number =>
   chats.filter((chat) => !chat.muted && !chat.archived && (chat.unread > 0 || chat.markedUnread)).length;
 
 export const tituloDeLaPestana = (pendientes: number): string =>
-  pendientes > 0 ? `(${pendientes}) Lilachat` : 'Lilachat';
+  pendientes > 0 ? `(${pendientes}) Obrix` : 'Obrix';

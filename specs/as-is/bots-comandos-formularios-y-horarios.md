@@ -136,13 +136,13 @@ consumo, cubicaje) siguen en su hoja.
 - **Motor:** `stepForms.ts` (orden, volver, qué se vuelve a pedir), `stepAnswers.ts` (textos, revisión, marcas del día),
   `optionDates.ts` (fechas) y `photoReadings.ts`. Un campo obligatorio que la lista no conoce se pregunta antes de la revisión.
 - **Sesión:** `stepSession.ts` guarda valores, fotos, lectura y errores fuera de la pantalla. Al girar, el chat pasa del
-  stack al panel y se monta de nuevo: `useAppAnswers` (`hold`) recupera el formulario y `stepStore.ts` su sesión.
+  stack al panel y se monta de nuevo: `useAppAnswers` (`hold`) recupera el formulario y `stepView.ts` (shared) su sesión.
 - **Cambiar una respuesta** conserva las demás. Otra empresa borra solo el material; el transportista y la cantera se
   quedan si la nueva lista los ofrece. Mientras llega la lista nueva, la anterior no se muestra.
 - **Listas que llegan después** (`x-refresh`): el paso espera y, si fallan, ofrece «Intentar de nuevo».
 - **Cierre:** la respuesta de la app se ve en la misma página («Asistencia firmada»), con «Firma otra persona» o
   «Registrar otro» (`EphemeralAnswer.finished` y `row`). Una respuesta con tarjeta u otro formulario sale como antes.
-- **Pantallas:** `commands/steps/*` en el APK y en la web, con los mismos nombres. `AppFormSheet` y `AppFormDialog` eligen.
+- **Pantallas:** `commands/steps/*` en el APK y en la web, con los mismos nombres. `AppForm.tsx` elige entre estas y la hoja de siempre.
 - **«El último que usaste»** se guarda en el aparato (`lilachat:form-recents`): transportista, cantera y placas.
 
 **Leer una foto** (`server/src/bots/botPhotoRead.ts`): `POST …/commands/:commandId/read { fileId }` manda a agentes

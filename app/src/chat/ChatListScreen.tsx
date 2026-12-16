@@ -28,6 +28,8 @@ import { chatsEnMemoria, guardarChats, leerChatsGuardados } from './chatsGuardad
 import { aplicarAcuseALista, aplicarBorradoALista, aplicarEdicionALista, aplicarMensajeALista, debeRecargarAlConectar, marcarLeido, puntoEnLinea, type AcuseEnVivo, type CambioDeMensaje, type CursoresEnVivo, type MensajeEnVivo } from '@lilachat/shared';
 import { measureOnceSinceBoot } from '../diagnostico/diagnostico';
 import { FlashList } from '@shopify/flash-list';
+import Animated from 'react-native-reanimated';
+import { useChatsListScroll, useChatsListTop } from '../ui/ChatsHeader';
 import { useBorradores } from './borradores';
 import { FilaDeChat } from './FilaDeChat';
 import { useAccionesDeSeleccion } from './useAccionesDeSeleccion';
@@ -49,6 +51,9 @@ import { chatOfDebt } from './debts/debtLabels';
 import { freshChat } from '../contacts/freshChat';
 import { useRenderCost } from '../diagnostico/frameMonitor';
 
+/** The scroll handler runs on the UI thread (`useAnimatedScrollHandler`), so the list is an animated one. */
+const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as unknown as typeof FlashList;
+
 /**
  * La lista de chats (diseño Stitch «Lilachat: Chats»).
  *
@@ -61,7 +66,6 @@ export function ChatListScreen({
   credential,
   onOpenChat,
   onCreateHidden,
-  onScrollY,
   chatAbierto = null,
 }: {
   credential: Credential;
@@ -69,13 +73,14 @@ export function ChatListScreen({
   onOpenChat: (chat: ChatSummary, irASeq?: number) => void;
   /** The «new chat» lives beside the bottom bar (One UI, 15/12): it hides while selecting or in Deudas. */
   onCreateHidden?: (hidden: boolean) => void;
-  /** The list's scroll, so the header folds «Chats» away (One UI, 15/12). */
-  onScrollY?: (offsetY: number) => void;
   /** El chat abierto encima (FL1): sus mensajes se leen al llegar. */
   chatAbierto?: string | null;
 }) {
   useRenderCost('lista-chats');
   const colores = useColores();
+  /** «Chats» on top of the scroll and the offset the header folds by, on the UI thread (One UI, 15/12). */
+  const listTop = useChatsListTop();
+  const onListScroll = useChatsListScroll();
   /** Lo escrito y no mandado en cada chat (FL9): «Borrador: …» en la fila. */
   const borradores = useBorradores();
   /**
@@ -412,6 +417,18 @@ export function ChatListScreen({
     [visibles]
   );
 
+  const listHead = (
+    <>
+      {listTop?.title}
+      {/* Buscador y chips, como en WhatsApp: solo cuando HAY chats y nada marcado. */}
+      {hayChats && !selection.selecting && !verArchivados ? (
+        <BuscadorDeChats busqueda={busqueda} onBuscar={setBusqueda} filtro={filtro} onFiltrar={setFiltro} cuentas={counts} listas={myLists.lists} onNuevaLista={myLists.openNew} onEditarLista={myLists.openEdit} />
+      ) : null}
+      {/* B9: «Leer todo» over the unread ones, like WhatsApp; the personal list (a space has its own screen). */}
+      {hayChats && !verArchivados && filtro === 'no-leidos' && counts['no-leidos'] > 0 ? <ReadAllRow jwt={credential.jwt} workspaceId={null} onDone={() => void load()} /> : null}
+    </>
+  );
+
   return (
     <View className="flex-1 bg-background" testID="pantalla-chats">
       {/* Header del diseño: marca a la izquierda, avatar tocable a la derecha.
@@ -438,12 +455,11 @@ export function ChatListScreen({
         />
       ) : verArchivados ? (
         <CabeceraDeArchivados onVolver={() => setVerArchivados(false)} />
-      ) : hayChats ? (
-        <BuscadorDeChats busqueda={busqueda} onBuscar={setBusqueda} filtro={filtro} onFiltrar={setFiltro} cuentas={counts} listas={myLists.lists} onNuevaLista={myLists.openNew} onEditarLista={myLists.openEdit} />
       ) : null}
-      {/* B9: «Leer todo» over the unread ones, like WhatsApp; the personal list (a space has its own screen). */}
-      {hayChats && !verArchivados && filtro === 'no-leidos' && counts['no-leidos'] > 0 ? <ReadAllRow jwt={credential.jwt} workspaceId={null} onDone={() => void load()} /> : null}
 
+      {/* One UI (15/12): «Chats», the search and «Leer todo» scroll WITH the list, so the large title folds
+          under the finger instead of the list jumping when it went away (video 20:48). */}
+      {chats === null || chats.length === 0 || debtsShown ? listHead : null}
       {chats === null ? (
         <View className="px-5 pt-4" testID="chats-cargando">
           {[0, 1, 2].map((index) => (
@@ -469,10 +485,10 @@ export function ChatListScreen({
       ) : debtsShown ? (
         <DebtsPanel jwt={credential.jwt} version={debtChatsOf(chats)} onOpenDebt={openDebt} />
       ) : (
-        <FlashList
+        <AnimatedFlashList
           data={ordenados}
           keyExtractor={(chat) => chat.id}
-          onScroll={onScrollY ? (event) => onScrollY(event.nativeEvent.contentOffset.y) : undefined}
+          onScroll={onListScroll}
           scrollEventThrottle={SCROLL_EVENT_THROTTLE_MS}
           // Con el teclado abierto (buscando), el toque en un resultado ABRE el
           // chat. Sin esto el primer toque solo cerraba el teclado y había que
@@ -501,15 +517,18 @@ export function ChatListScreen({
           // «Archivados» arriba de todo, como WhatsApp (FL9), con cuántos de
           // ellos tienen algo sin leer. No se muestra buscando: ahí ya entran.
           ListHeaderComponent={
-            !verArchivados && !busqueda.trim() && archivados.length > 0 ? (
-              <FilaDeArchivados
-                sinLeer={unreadArchived}
-                onAbrir={() => {
-                  selection.clear();
-                  setVerArchivados(true);
-                }}
-              />
-            ) : null
+            <>
+              {listHead}
+              {!verArchivados && !busqueda.trim() && archivados.length > 0 ? (
+                <FilaDeArchivados
+                  sinLeer={unreadArchived}
+                  onAbrir={() => {
+                    selection.clear();
+                    setVerArchivados(true);
+                  }}
+                />
+              ) : null}
+            </>
           }
           // Resultados de buscar DENTRO de las conversaciones, debajo de los
           // chats que coinciden por nombre. Como WhatsApp: dos secciones.

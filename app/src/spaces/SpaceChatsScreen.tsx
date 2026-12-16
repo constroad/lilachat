@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
-import { BackHandler, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { BackHandler, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import { Archive, AtSign, ChevronDown, ChevronRight, Hash, Inbox, Link2, Lock, MessagesSquare, Plus, Search, UserPlus } from 'lucide-react-native';
 import { anyChatUnread, canManageMembers, channelToneOf, clientChatIds, formatChatTimestamp, nombreDeContacto, resolveChatPreview, spaceListReady, spaceSections, splitArchived, splitClients, type ActivityType, type ClientWorkspace, type SpaceSection as SpaceSectionOf, type SpaceSectionKey } from '@lilachat/shared';
 import type { ChatSummary } from '../api/client';
@@ -26,7 +26,8 @@ import { useRenderCost } from '../diagnostico/frameMonitor';
 import { useDisposicion } from '../ui/useDisposicion';
 import { AVATAR_TONE_CLASS } from '../ui/Avatar';
 import { SCROLL_EVENT_THROTTLE_MS } from '../ui/compactHeader';
-import { useListScroll } from '../ui/ChatsHeader';
+import { useChatsListScroll, useChatsListTop } from '../ui/ChatsHeader';
+import Animated from 'react-native-reanimated';
 import { CARD_CLASS, SECTION_CLASS, SECTION_HEADER_CLASS, SECTION_LABEL_CLASS } from '../ui/oneUi';
 
 const NO_ACTIVITY = { mentions: 0, threads: 0 };
@@ -42,7 +43,8 @@ export type WorkspaceLink = 'directory' | 'members' | 'requests' | 'settings';
 
 export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; myUserId: string; active: boolean; openChatId: string | null; reloadKey?: number; onOpenChat: (chat: ChatSummary) => void; onChannels: () => void; onInvite: () => void; onWorkspace: (link: WorkspaceLink) => void; onNewDirect: () => void; onChats?: (chats: ChatSummary[]) => void; onRefresh?: () => void; onActivity: (tab: ActivityType) => void; apps?: SpaceApps; onExploreApps?: () => void }) {
   useRenderCost('lista-espacio');
-  const onListScroll = useListScroll();
+  const listTop = useChatsListTop();
+  const onListScroll = useChatsListScroll();
   const colors = useColores();
   const { space, jwt, myUserId, onOpenChat } = props;
   const [refreshing, setRefreshing] = useState(false);
@@ -124,7 +126,9 @@ export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; m
     ) : null;
 
   return (
-    <ScrollView testID="lista-del-espacio" contentContainerStyle={{ paddingBottom: 96 }} keyboardShouldPersistTaps="handled" onScroll={onListScroll ? (event) => onListScroll(event.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={SCROLL_EVENT_THROTTLE_MS} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); props.onRefresh?.(); void load().finally(() => setRefreshing(false)); }} />}>
+    <Animated.ScrollView testID="lista-del-espacio" contentContainerStyle={{ paddingBottom: 96 }} keyboardShouldPersistTaps="handled" onScroll={onListScroll} scrollEventThrottle={SCROLL_EVENT_THROTTLE_MS} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); props.onRefresh?.(); void load().finally(() => setRefreshing(false)); }} />}>
+      {/* «Chats» scrolls with the list and folds into the bar (One UI, 15/12). */}
+      {listTop?.title}
       {selection.selecting ? (
         <BarraDeSeleccionDeChats
           cantidad={selection.selected.size}
@@ -186,7 +190,7 @@ export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; m
           <Text className="text-[13px] font-bold text-on-surface-variant">{openArchived ? 'Volver a los chats del espacio' : `Archivados (${split.archived})`}</Text>
         </Pressable>
       ) : null}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }
 

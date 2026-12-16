@@ -1,11 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { ChevronDown, PenSquare } from 'lucide-react-native';
 import type { ClientWorkspace } from '@lilachat/shared';
 import { SpaceLogo } from '../spaces/SpaceSwitcherSheet';
 import { Logo } from './Logo';
 import { useColores } from './tema';
-import { nextCompactHeader, unreadLine } from './compactHeader';
+import { BAR_TITLE_RISE_DP, barTitleOpacity, collapseProgress, LARGE_TITLE_FALLBACK_DP, largeTitleLook, SWITCHER_TAPPABLE_BELOW, switcherOpacity, unreadLine } from './compactHeader';
 import { Avatar } from './Avatar';
 
 /**
@@ -53,27 +54,66 @@ export function SpaceSwitcherButton(props: { space: Pick<ClientWorkspace, 'name'
   );
 }
 
-/** What the folded bar says once the list scrolls under it. */
-export function CompactChatsTitle() {
+/** The scroll of the Chats list and the large title's height, both on the UI thread. */
+export type ChatsHeaderMotion = { scrollY: SharedValue<number>; titleHeight: SharedValue<number> };
+
+/**
+ * The bar's left side in Chats: the space switcher, and «Chats» over it that
+ * fades in as the large title scrolls under the bar. Both stay mounted and
+ * the row keeps its height: the switcher only stops taking taps once hidden.
+ */
+export function ChatsBarTitle(props: { switcher: ReactNode; motion: ChatsHeaderMotion }) {
+  const { scrollY, titleHeight } = props.motion;
+  const [tappable, setTappable] = useState(true);
+  useAnimatedReaction(
+    () => collapseProgress(scrollY.value, titleHeight.value) < SWITCHER_TAPPABLE_BELOW,
+    (now, before) => {
+      if (now !== before) runOnJS(setTappable)(now);
+    }
+  );
+  const switcherStyle = useAnimatedStyle(() => ({ opacity: switcherOpacity(collapseProgress(scrollY.value, titleHeight.value)) }));
+  const titleStyle = useAnimatedStyle(() => {
+    const opacity = barTitleOpacity(collapseProgress(scrollY.value, titleHeight.value));
+    return { opacity, transform: [{ translateY: (1 - opacity) * BAR_TITLE_RISE_DP }] };
+  });
   return (
-    <Text testID="titulo-chats-compacto" accessibilityRole="header" numberOfLines={1} className="flex-1 text-[18px] font-bold text-on-surface">
-      Chats
-    </Text>
+    <View className="min-w-0 flex-1 justify-center">
+      <Animated.View style={switcherStyle} pointerEvents={tappable ? 'auto' : 'none'} className="flex-row">
+        {props.switcher}
+      </Animated.View>
+      <Animated.View style={titleStyle} pointerEvents="none" className="absolute inset-0 justify-center">
+        <Text testID="titulo-chats-compacto" accessibilityRole="header" accessibilityElementsHidden={tappable} numberOfLines={1} className="text-[18px] font-bold text-on-surface">
+          Chats
+        </Text>
+      </Animated.View>
+    </View>
   );
 }
 
 /**
  * «Chats» (32 dp, 800) and one muted line with how many chats wait (prototype
- * `chatsHead`): ≈20 dp under the brand row, ≈8 to the line, ≈18 under it.
- * `unread` null (a list that does not count, like Dali's) shows the title alone.
+ * `chatsHead`). It is the FIRST thing inside the list's scroll, so it moves
+ * with the finger; it fades and shrinks toward its left edge as it goes under
+ * the bar. `unread` null (a list that does not count, like Dali's) shows the
+ * title alone. Without `motion` (Dali) it stays still above the list.
  */
-export function ChatsLargeTitle(props: { unread: number | null }) {
+export function ChatsLargeTitle(props: { unread: number | null; motion?: ChatsHeaderMotion }) {
+  const fallbackY = useSharedValue(0);
+  const fallbackHeight = useSharedValue(LARGE_TITLE_FALLBACK_DP);
+  const scrollY = props.motion?.scrollY ?? fallbackY;
+  const titleHeight = props.motion?.titleHeight ?? fallbackHeight;
+  const look = useAnimatedStyle(() => {
+    const { opacity, scale } = largeTitleLook(collapseProgress(scrollY.value, titleHeight.value));
+    return { opacity, transform: [{ scale }] };
+  });
   return (
-    <View testID="titulo-chats" className="px-4 pb-[18px] pt-3">
-      <Text accessibilityRole="header" className="text-[32px] font-extrabold leading-[34px] tracking-tight text-on-surface">Chats</Text>
-      {props.unread === null ? null : (
-        <Text testID="chats-sin-leer" className="mt-2 text-[14px] font-bold text-on-surface-variant">{unreadLine(props.unread)}</Text>
-      )}
+    <View testID="titulo-chats" className="px-4 pb-[18px] pt-3" onLayout={(event) => { titleHeight.value = event.nativeEvent.layout.height; }}>
+      <Animated.View style={[look, { transformOrigin: 'left center' }]}>
+        <Text accessibilityRole="header" className="text-[32px] font-extrabold leading-[34px] tracking-tight text-on-surface">Chats</Text>
+        {props.unread === null ? null : (
+          <Text testID="chats-sin-leer" className="mt-2 text-[14px] font-bold text-on-surface-variant">{unreadLine(props.unread)}</Text>
+        )}
+      </Animated.View>
     </View>
   );
 }
@@ -102,16 +142,33 @@ export function NewChatRoundButton(props: { onPress: () => void; /** On the rail
   );
 }
 
-/** The folded state of the Chats header, fed by the list's scroll; it opens again on every new space. */
-export function useCompactHeader(resetKey: string) {
-  const [compact, setCompact] = useState(false);
+/** The Chats header's motion: one scroll value per shell, back to the top on every new space or list. */
+export function useChatsHeaderMotion(resetKey: string): ChatsHeaderMotion {
+  const scrollY = useSharedValue(0);
+  const titleHeight = useSharedValue(LARGE_TITLE_FALLBACK_DP);
   useEffect(() => {
-    setCompact(false);
-  }, [resetKey]);
-  const onListScroll = useCallback((offsetY: number) => setCompact((before) => nextCompactHeader(before, offsetY)), []);
-  return { compact, onListScroll };
+    scrollY.value = 0;
+  }, [resetKey, scrollY]);
+  return useMemo(() => ({ scrollY, titleHeight }), [scrollY, titleHeight]);
 }
 
-/** The list's scroll reaches the header without threading a prop through every list (One UI, 15/12). */
-export const ListScrollContext = createContext<((offsetY: number) => void) | null>(null);
-export const useListScroll = () => useContext(ListScrollContext);
+/**
+ * What a Chats list needs from the shell (One UI, 15/12): the large title to
+ * put at the top of its scroll, and where to write its scroll offset. Through
+ * context, so no prop threads through every list.
+ */
+export type ChatsListTop = { title: ReactNode; motion: ChatsHeaderMotion };
+export const ChatsListTopContext = createContext<ChatsListTop | null>(null);
+export const useChatsListTop = () => useContext(ChatsListTopContext);
+
+/** The list's scroll handler, on the UI thread: it writes the offset the header reads, nothing else. */
+export function useChatsListScroll() {
+  const top = useChatsListTop();
+  const unused = useSharedValue(0);
+  const target = top?.motion.scrollY ?? unused;
+  return useAnimatedScrollHandler({
+    onScroll: (event) => {
+      target.value = event.contentOffset.y;
+    },
+  });
+}

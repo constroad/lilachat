@@ -328,6 +328,10 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
   borde (el activo relleno de tinta), «Archivados» en su tarjeta, las filas en una tarjeta redondeada y «Marcar todo
   como leído» de 13 px. El lápiz pasó a ser el botón redondo junto a la barra de abajo (`NewChatRoundButton`). La
   lista informa su scroll para plegar «Chats». Detalle en `plataforma-espacios-y-canales.md`.
+- **15/12 (noche):** la cabecera ya no salta. En la lista personal, «Chats», el buscador y «Leer todo» van en el
+  encabezado de la `FlashList` (animada, `useAnimatedScrollHandler`) y se desplazan con ella; la barra de selección y
+  la cabecera de Archivados quedan fijas arriba. En la web la barra compacta entra con un fundido que sigue al
+  scroll.
 
 ## 5. Diseños de Stitch relacionados
 

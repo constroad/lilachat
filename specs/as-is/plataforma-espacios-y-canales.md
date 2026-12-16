@@ -98,9 +98,14 @@ Carpeta `app/src/spaces/`:
     A la derecha el ⚡ (`SpaceQuickActions`, ícono liso sin fondo ni relleno), el ⋮ de
     Deudas en Personal, y el avatar (abre Ajustes).
   - Debajo, «Chats» (32 dp, 800) y «N sin leer» (`unreadChatCount`; «Todo leído» con
-    cero; Dali solo el título), sobre el aviso de cumpleaños. Al bajar la lista el título
-    se pliega y la barra dice «Chats» (`ui/compactHeader.ts`, dos umbrales para no
-    parpadear; la lista personal y la del espacio informan su scroll).
+    cero; Dali solo el título), sobre el aviso de cumpleaños. Desde el 15/12 (noche) el
+    título va DENTRO del scroll de la lista (`ChatsListTopContext`: primer elemento del
+    `Animated.ScrollView` del espacio y del encabezado de la `FlashList` personal, junto al
+    buscador): sigue al dedo, se atenúa y se achica, y en la barra el selector de espacio se
+    desvanece mientras «Chats» aparece (`ChatsBarTitle`). Todo en el hilo de UI con
+    `useAnimatedScrollHandler` y las curvas puras de `ui/compactHeader.ts`; nada cambia de
+    alto ni se monta o desmonta. En Dali el título queda fijo arriba (su lista no informa
+    el scroll).
   - Buscador en píldora; Hilos y Menciones en una tarjeta de dos mitades y, debajo,
     «Marcar todo como leído» como enlace chico (`ReadAllRow`).
   - Secciones (`ui/oneUi.ts`): rótulo de 13 dp en gris y las filas en una tarjeta de
@@ -146,8 +151,10 @@ Carpeta `web/src/spaces/`:
     solicitudes y el número de otros espacios. Arriba a la derecha el ⚡ (`SpaceQuickActions`,
     ahora ícono liso sin fondo ni relleno, también en el escritorio) y mi avatar de 32 px
     (abre Ajustes). Debajo «Chats» (32 px) y «N sin leer» (`unreadChatCount`). La marca y
-    el título se desplazan con la lista; al salir, aparece una barra compacta con «Chats»
-    (`chat/phoneList/PhoneListHeader.tsx`, umbral en `phoneListLayout.ts`). El ⚡ y el
+    el título se desplazan con la lista; la barra compacta con «Chats» aparece con un
+    fundido que sigue al scroll px a px (`compactBarOpacity`, escrito directo en el
+    elemento en cada cuadro; el umbral de `phoneListLayout.ts` solo decide si se puede
+    tocar) (`chat/phoneList/PhoneListHeader.tsx`). El ⚡ y el
     avatar se dibujan una sola vez, fijos arriba a la derecha. El buscador es una píldora y
     las filas de cada sección (clientes, canales, grupos, directos, apps) van en tarjetas
     redondeadas. Sin código del espacio al pie (sigue en Ajustes).
@@ -220,6 +227,14 @@ Las reglas de permisos son las mismas: vienen de `shared` y el server las aplica
 - **15/12** · Web: lista del espacio con el rediseño One UI (lote 1): cabecera del
   teléfono con el espacio arriba a la izquierda, tarjeta de Hilos y Menciones con
   «Marcar todo como leído», canales con cuadro de color y clientes en tinta.
+- **15/12 (noche)** · La cabecera saltaba al bajar la lista (video de José, 20:48). Causa,
+  vista cuadro a cuadro: en el APK un booleano de JS pasaba a «compacto» al superar 48 dp
+  y DESMONTABA el título grande, que estaba encima de la lista; la lista crecía ≈90 dp en
+  un cuadro y brincaba bajo el dedo (en el video, el buscador pasa de medio tapado a
+  entero de un cuadro al siguiente). Arreglo: el título vive dentro del scroll y la barra
+  hace un fundido continuo atado al scroll en el hilo de UI; en la web, la barra compacta
+  ya no aparece de golpe a los 60 px. Tests: `compactHeader.test.ts` (paso máximo por dp,
+  sin histéresis) y `phoneListLayout.test.ts`.
 
 ## 5. Diseños de Stitch
 

@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { ClientWorkspace } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
 import { Logo } from '../../ui/Logo';
 import { SpaceLogo } from '../../spaces/SpaceLogo';
-import { compactHeaderShown, unreadLine } from './phoneListLayout';
+import { compactBarOpacity, compactHeaderShown, unreadLine } from './phoneListLayout';
 
 const BADGE_MAX = 99;
 const BRAND_PICTURE_PX = 34;
@@ -15,19 +15,30 @@ const AVATAR_PX = 32;
 /**
  * The phone list's scroll (One UI redesign, José 15/12, prototype `tabScreen`):
  * the brand row and the big title scroll with the list, and a compact bar
- * with «Chats» fades in once they are gone (`.mini`). The header actions live
+ * with «Chats» fades in with the scroll as they go (`.mini`). The header actions live
  * ONCE, pinned at the top right over both: the ⚡ keeps a single sheet and its
  * socket. The bottom padding clears the floating bar.
  */
 export function PhoneListFrame(props: { actions: ReactNode; children: ReactNode }) {
+  // Only crossing the threshold re-renders (who may tap it, what a reader hears); the opacity follows the
+  // scroll every frame straight on the element, without React (José 15/12: the bar popped in).
   const [compact, setCompact] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
+  const frame = useRef(0);
+  const onScroll = (scrollTop: number) => {
+    setCompact(compactHeaderShown(scrollTop));
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      if (bar.current) bar.current.style.opacity = String(compactBarOpacity(scrollTop));
+    });
+  };
   return (
     <div className="relative isolate min-h-0 flex-1">
-      <div data-testid="barra-compacta" aria-hidden={!compact} className={`absolute inset-x-0 top-0 z-10 flex h-14 items-center bg-list/85 pl-4 backdrop-blur-md transition-opacity duration-200 ${compact ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+      <div ref={bar} data-testid="barra-compacta" aria-hidden={!compact} style={{ opacity: 0 }} className={`absolute inset-x-0 top-0 z-10 flex h-14 items-center bg-list/85 pl-4 backdrop-blur-md ${compact ? '' : 'pointer-events-none'}`}>
         <span className="text-lg font-bold">Chats</span>
       </div>
       <div className="absolute right-2 top-0 z-20 flex h-14 items-center gap-0.5">{props.actions}</div>
-      <div data-testid="lista-desplazable" onScroll={(event) => setCompact(compactHeaderShown(event.currentTarget.scrollTop))} className="h-full overflow-y-auto pb-[calc(96px+env(safe-area-inset-bottom))]">
+      <div data-testid="lista-desplazable" onScroll={(event) => onScroll(event.currentTarget.scrollTop)} className="h-full overflow-y-auto pb-[calc(96px+env(safe-area-inset-bottom))]">
         {props.children}
       </div>
     </div>

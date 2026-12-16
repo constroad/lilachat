@@ -3,7 +3,6 @@ import { AtSign, BarChart3, ListTodo, MessageCircle, Settings, Users } from 'luc
 import { tabsFor, type Tab } from './bottomTabs';
 import { useMargenes } from './useMargenes';
 import { useColores } from './tema';
-import { CompactChatsTitle } from './ChatsHeader';
 
 /**
  * La barra inferior.
@@ -118,23 +117,21 @@ function TabButton(props: { tab: Tab; selected: boolean; vertical: boolean; coun
 
 /**
  * The header the tab screens share. In Chats, the space switcher top left (One
- * UI, José 15/12); once the list scrolls, the folded bar says «Chats». In the
+ * UI, José 15/12); as the list scrolls, «Chats» fades in over it. In the
  * others, the tab's name (audit §48: all four said «Lilachat» and nothing told
  * you where you were).
  */
-export function AppHeader({ tab, children, chatsTitle, compact = false }: {
+export function AppHeader({ tab, children, chatsTitle }: {
   tab: Tab;
   children?: React.ReactNode;
-  /** The space switcher (E1), top left. */
+  /** The space switcher (E1), top left, with «Chats» fading in over it as the list scrolls (`ChatsBarTitle`). */
   chatsTitle?: React.ReactNode;
-  /** The list scrolled past «Chats»: the bar says it instead of the switcher. */
-  compact?: boolean;
 }) {
   const margenes = useMargenes();
   return (
     <View className="min-h-[56px] flex-row items-center gap-1 bg-background pb-2 pl-4 pr-2" style={{ paddingTop: margenes.cabecera }}>
       {tab === 'chats' ? (
-        compact ? <CompactChatsTitle /> : chatsTitle
+        chatsTitle
       ) : (
         <Text testID="titulo-pestana" accessibilityRole="header" className="flex-1 text-[22px] font-bold text-on-surface">
           {TAB_INFO[tab].label}

@@ -55,7 +55,7 @@ import { aplicarAcuseALista, debeRecargarAlConectar, nombreDeContacto, unreadCha
 import { agendaPorTelefono } from '../contacts/agendaEnMemoria';
 import { useColores } from './tema';
 import { buscarChat } from './buscarChat';
-import { ChatsLargeTitle, ListScrollContext, NewChatRoundButton, OwnAvatarButton, useCompactHeader } from './ChatsHeader';
+import { ChatsBarTitle, ChatsLargeTitle, ChatsListTopContext, NewChatRoundButton, OwnAvatarButton, useChatsHeaderMotion } from './ChatsHeader';
 
 /**
  * El contenedor de las pestañas: header y barra inferior viven ACÁ y las
@@ -132,8 +132,15 @@ export function TabsShell({
   }, [onOpenChat]);
   const espacios = useSpacesUi({ jwt: credential.jwt, myUserId: credential.userId, me: { name: perfilPropio.name?.trim() || 'Tú', phone: credential.phone }, personalUnread: chats.filter((chat) => chat.unread > 0).length, personalChats: chatsLoaded ? chats.length : null, onOpenChat: openFromSpace });
   const inSpace = Boolean(espacios.current);
-  const header = useCompactHeader(espacios.current?.id ?? 'personal');
+  const headerMotion = useChatsHeaderMotion(espacios.current?.id ?? 'personal');
   const listUnread = espacios.current ? (espacios.current.prospects ? null : espacios.unread) : unreadChatCount(chats);
+  const listTop = useMemo(() => ({ title: (
+      <>
+        <ChatsLargeTitle unread={listUnread} motion={headerMotion} />
+        {/* José, 14/11: the people invited by email never wrote their birthday. */}
+        <BirthdayReminderBanner credential={credential} />
+      </>
+    ), motion: headerMotion }), [listUnread, headerMotion, credential]);
   const ownAvatar = <OwnAvatarButton name={perfilPropio.name?.trim() ?? ''} photo={perfilPropio.avatarUrl} onPress={() => setTab('ajustes')} />;
   const [createHidden, setCreateHidden] = useState(false);
   /**
@@ -392,7 +399,7 @@ export function TabsShell({
 
   return (
     <View className="flex-1 bg-background" style={{ paddingLeft: insets.left, paddingRight: insets.right }}>
-      <AppHeader tab={tab} chatsTitle={espacios.title} compact={header.compact}>
+      <AppHeader tab={tab} chatsTitle={espacios.current?.prospects ? espacios.title : <ChatsBarTitle switcher={espacios.title} motion={headerMotion} />}>
         {tab === 'chats' ? (
           <>
             {espacios.current?.prospects ? <DaliKnowledgeButton spaceId={espacios.current.id} /> : null}
@@ -426,12 +433,12 @@ export function TabsShell({
             onAbrirTienda={actualizaciones.abrirTienda}
             onDescartar={actualizaciones.descartarAviso}
           />
-          {/* «Chats» and «N sin leer» (One UI, 15/12): above the birthday banner, folded once the list scrolls. */}
-          {header.compact ? null : <ChatsLargeTitle unread={listUnread} />}
-          {/* José, 14/11: the people invited by email never wrote their birthday. */}
-          <BirthdayReminderBanner credential={credential} />
+          {/* «Chats» and «N sin leer» (One UI, 15/12): inside each list's scroll (`ChatsListTopContext`), so it
+              folds with the finger; Dali's list does not scroll with it, so there it stays above. */}
+          {espacios.current?.prospects ? <ChatsLargeTitle unread={listUnread} /> : null}
+          {espacios.current?.prospects ? <BirthdayReminderBanner credential={credential} /> : null}
           <ErrorBoundary pantalla="lista">
-          <ListScrollContext.Provider value={header.onListScroll}>
+          <ChatsListTopContext.Provider value={listTop}>
           {espacios.current?.prospects ? (
             <CoverableDaliSpace key={espacios.current.id} covered={listCovered({ chatOpen: chatAbierto !== null, focused: enFoco, twoPanes: dosPaneles })} space={espacios.current} jwt={credential.jwt} myUserId={credential.userId} active={tab === 'chats'} openChatId={chatAbierto} onOpenChat={onOpenChat} />
           ) : espacios.current ? (
@@ -442,10 +449,9 @@ export function TabsShell({
             chatAbierto={chatAbierto}
             onOpenChat={onOpenChat}
             onCreateHidden={setCreateHidden}
-            onScrollY={header.onListScroll}
           />
           )}
-          </ListScrollContext.Provider>
+          </ChatsListTopContext.Provider>
           </ErrorBoundary>
           </View>
           {dosPaneles ? <View className="flex-1">{tab === 'chats' && panelDeChat ? panelDeChat : <SinChatElegido />}</View> : null}

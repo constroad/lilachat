@@ -94,8 +94,8 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   última fila; la columna de Dali reserva ese alto (`reserveBar`). El aviso del pie
   sube sobre la barra.
 - **Cabecera de la lista en el teléfono** (15/12, `chat/phoneList/`): la marca y un
-  «Chats» de 32 px con «N sin leer» se desplazan con la lista; al salir aparece una barra
-  compacta con «Chats». Personal: logo de Lilachat + «Obrix» + flecha (abre el
+  «Chats» de 32 px con «N sin leer» se desplazan con la lista; la barra compacta con
+  «Chats» entra con un fundido que sigue al scroll (15/12 noche, sin salto). Personal: logo de Lilachat + «Obrix» + flecha (abre el
   selector de espacios; nunca «Personal»); a la derecha el ⋮ de siempre (`ChatListMenu.tsx`)
   y el avatar. Un espacio: ver `plataforma-espacios-y-canales.md`. Sin el botón de tema
   (está en Ajustes › Apariencia) ni el lápiz (pasó a la barra).
@@ -236,7 +236,7 @@ de Portal (PLANES §3.5).
 `app/src/settings/storage/localBuckets.test.ts`.
 
 **Unit (APK, 15/12):** `app/src/ui/bottomTabs.test.ts` (sin Ajustes en la barra),
-`app/src/ui/compactHeader.test.ts` (plegado de «Chats» y «N sin leer»),
+`app/src/ui/compactHeader.test.ts` (plegado continuo de «Chats» y «N sin leer»: paso máximo por dp, sin histéresis),
 `shared/src/channelTone.test.ts`.
 
 **Unit (web):** `web/src/chat/background/*.test.ts*`, `web/src/layout.test.ts`, `web/src/rail/AppRail.test.tsx`,

@@ -9,6 +9,19 @@ export const COMPACT_HEADER_AFTER_PX = 60;
 
 export const compactHeaderShown = (scrollTop: number): boolean => Number.isFinite(scrollTop) && scrollTop > COMPACT_HEADER_AFTER_PX;
 
+/** Where the compact bar starts to fade in: the title's top reaching the bar. */
+export const COMPACT_FADE_FROM_PX = 24;
+
+/**
+ * The compact bar's opacity at this scroll, frame by frame (José 15/12: the
+ * motion must feel natural): it follows the finger from 0 to 1 while the
+ * title slides under it, instead of popping in past one threshold.
+ */
+export function compactBarOpacity(scrollTop: number): number {
+  if (!Number.isFinite(scrollTop)) return 0;
+  return Math.min(1, Math.max(0, (scrollTop - COMPACT_FADE_FROM_PX) / (COMPACT_HEADER_AFTER_PX - COMPACT_FADE_FROM_PX)));
+}
+
 /** The muted line under «Chats»: how many chats have something unread (`unreadChatCount`); «Todo leído» at zero, like the APK. */
 export const unreadLine = (count: number): string => {
   const unread = Math.max(0, Math.trunc(count));

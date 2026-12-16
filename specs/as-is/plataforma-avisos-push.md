@@ -169,13 +169,22 @@ Evidencia y cadena (lo verificado y lo que no):
    cancelado: el resumen se volvía a publicar con ese chat, sin `setWhen` (hora = la del
    re-publicado) y quedaba solo en la bandeja cuando el aviso del chat desaparecía.
    **Verificado en código**; reproducción en el emulador: pendiente (ver §6).
-3. **Si el push llegó a la 1:21 o a las 2:24 no está confirmado.** El server manda el push
-   del mensaje solo-datos con `android.priority: HIGH` y TTL de 7 días (**verificado en
-   código**, `pushSender.sendDatos`, `pushService.mensajeSoloDatos`). El teléfono acusa la
-   entrega con `POST /api/push/entregado` y el server deja la línea «[push] aviso acusado
-   … a N s del envío»; esa línea del 15/12 no se pudo leer en esta sesión (los logs de
-   Torre piden iniciar sesión y la lectura en Mongo no fue autorizada). Hasta leerla, no se
-   afirma retraso de FCM.
+3. **El server manda a tiempo; FCM/Android retiene los push de ese teléfono.** Log de Torre
+   (`chat · aplicación`, 15/12, solo lectura): en el mismo mensaje, Aracely
+   (`6adccc2c…`) acusa a 2-10 s del envío y el usuario `6a87c797…` a **3502,7 s y 3504,2 s**
+   (chat `6b21d945…`, seq 2 y 3, los dos llegados juntos a las 20:21:50-52). El mismo
+   usuario tuvo otros en ráfaga: 842-847 s (18:35:41-46), 1801 s, 1808 s y 2377 s; el resto
+   de los miembros, segundos. El tiempo sale del `iat` del token de entrega, firmado al
+   mandar el push: el envío salió a tiempo y la demora está entre FCM y el teléfono. La
+   línea exacta del «🤣🤣» de la 1:21 ya no está (Torre muestra las últimas 200 líneas) y
+   el id de usuario no se cruzó con la base (lectura no autorizada en esta sesión): que
+   `6a87c797…` sea José se infiere de los chats que comparte con Aracely, falta confirmarlo.
+   El push sale `android.priority: HIGH` (**verificado en código**). Android baja de
+   prioridad los HIGH de una app cuyos HIGH no dibujan nada, y esta app mandaba HIGH
+   también los silenciosos (chat silenciado, solo acusan entrega); con la app adelante
+   tampoco dibuja. Arreglo: el push silencioso va NORMAL. Qué retuvo exactamente
+   (degradación, Doze o la «suspensión profunda» de Samsung) lo dirá el campo
+   `fcm=<entregada>/<original>` del acuse desde el APK siguiente.
 4. **El contador del ícono no bajaba al leer en otro lado con la app dormida.** Los avisos
    de un chat solo se quitaban al abrirlo en el teléfono o si la app estaba viva y su socket
    oía el acuse; leído en la web con la app dormida, el aviso, sus líneas guardadas (hasta 7,
@@ -206,8 +215,9 @@ No hay un diseño Stitch del aviso del sistema: sigue a WhatsApp (§45.29).
   credencial real es la cuenta de servicio de `credencialFcm.ts`. **Verificado en
   código** (comentario viejo).
 - Responder desde el aviso en la web: **no verificado**.
-- 15/12: confirmar con la línea «aviso acusado» del log si el push del «🤣🤣» llegó a la
-  1:21 o a las 2:24; reproducir en el emulador el resumen huérfano con el APK actual.
+- 15/12: confirmar que `6a87c797…` es José y, con el APK siguiente, leer `fcm=` en los
+  acuses tardíos; en su Samsung revisar que Lilachat no esté en «Aplicaciones en suspensión
+  profunda». Reproducir en el emulador el resumen huérfano con el APK actual.
 
 ## 7. Pruebas
 

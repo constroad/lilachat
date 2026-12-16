@@ -200,6 +200,22 @@ describe('notifyOffline — doble check sin abrir la app (FL8.2)', () => {
   });
 
   /**
+   * José 15/12 (a notice an hour late): the log showed one phone acking pushes 842-3504 s after
+   * sending while the other members acked in 2-10 s. Android demotes the HIGH pushes of an app whose
+   * HIGH pushes draw nothing, so the silent one (it only acknowledges) goes NORMAL; the one that
+   * rings stays HIGH.
+   */
+  it('the silent push goes at NORMAL priority, the one that rings at HIGH', async () => {
+    await ChatModel.updateOne({ _id: chatId, 'members.userId': maria }, { $set: { 'members.$.muted': true } });
+    await DeviceModel.create({ deviceId: 'd-maria-2', userId: maria, platform: 'android', pushToken: 'tok-maria-2', capacidades: [CAPACIDAD_MENSAJE_NATIVO] });
+    await notifyOffline({ message: message(), members: members(), senderId: String(jose) });
+    await ChatModel.updateOne({ _id: chatId, 'members.userId': maria }, { $set: { 'members.$.muted': false } });
+    await notifyOffline({ message: message({ seq: 2 }), members: members(), senderId: String(jose) });
+
+    expect(datos.map((d) => [d.data.silencioso, d.priority ?? 'HIGH'])).toEqual([['1', 'NORMAL'], ['0', 'HIGH']]);
+  });
+
+  /**
    * José, 18/10: «taggear con @». Como WhatsApp, a quien MENCIONAN le suena
    * aunque haya silenciado el grupo: es justo para lo que sirve mencionar.
    */

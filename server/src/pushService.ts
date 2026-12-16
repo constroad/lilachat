@@ -224,9 +224,14 @@ function mensajeSoloDatos(params: {
   }
   return [...porPersona].map(([userId, tokens]) => {
     const veiled = params.hidden.has(userId);
+    const silent = params.silenciados.has(userId);
     return sender.sendDatos!({
       tokens,
       ttlSegundos: VIDA_DEL_MENSAJE_S,
+      // José 15/12: one phone acked pushes up to 3504 s late while the rest of the chat acked in
+      // seconds. A HIGH push that draws nothing teaches Android to demote the app's HIGH pushes:
+      // the silent one only acknowledges delivery, so it goes NORMAL.
+      priority: silent ? 'NORMAL' : 'HIGH',
       data: {
         tipo: 'mensaje',
         chatId,
@@ -239,7 +244,7 @@ function mensajeSoloDatos(params: {
         chat: params.chat,
         titulo: params.text.title,
         cuerpo: veiled ? HIDDEN_PREVIEW_BODY : params.text.body,
-        silencioso: params.silenciados.has(userId) ? '1' : '0',
+        silencioso: silent ? '1' : '0',
         entrega: firmarEntrega({ chatId, userId, seq: params.message.seq }),
         // «Responder» y «Marcar como leído» desde el aviso (FL11).
         respuesta: params.secreto ? '' : firmarRespuesta({ chatId, userId }),

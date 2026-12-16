@@ -94,3 +94,5 @@ orientaciones) y en la web (teléfono y escritorio), en claro y oscuro, contra e
 | Alarma | «Posponer 5 min» | es el valor que ya tenía |
 | Recordatorio | «30 min» en «Avisar antes»; la foto, solo desde un chat | son los que ya había |
 | Encuesta anónima | cuántos votos lleva cada opción | ya se veía |
+
+Este lote reemplaza los diseños `du-01` a `du-05` (deudas, 10/12): manda el prototipo del 16/12.

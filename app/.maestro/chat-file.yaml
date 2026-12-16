@@ -27,7 +27,7 @@ appId: com.lilachat.app
 - extendedWaitUntil:
     visible: "Dali · Constroad QA"
     timeout: 20000
-- tapOn: "Abrir"
+- tapOn: "Abrir Dali.*"
 - extendedWaitUntil:
     visible:
       id: "espacio-dali"
@@ -95,7 +95,7 @@ appId: com.lilachat.app
 
 # Open: no app takes a KML on this phone, so the share sheet appears instead of an error.
 - tapOn: "METRADOS 161126.kml"
-- tapOn: "Abrir"
+- tapOn: "Abrir Dali.*"
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: f5-abrir

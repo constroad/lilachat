@@ -13,6 +13,7 @@ import { followsTheEnd, keyDirection, ScrollIntent, wheelDirection } from './lis
 import type { ChatSummary, MensajeEnPantalla } from './types';
 import { ConversacionContext } from './contextoDeLaConversacion';
 import { openingRisePlan, riseDelayOf, RISE_WINDOW_MS, type RisePlan } from './conversationMotion';
+import { useLiveRise } from './useLiveRise';
 import { UnreadDividerPill, useUnreadDivider } from './unreadDividerView';
 
 type Props = {
@@ -78,6 +79,8 @@ export function ListaDeMensajes(props: Props) {
   // One UI (José 15/12): the first screen's messages rise once, when the chat shows; never a new one or a page above.
   const rowsRef = useRef<HTMLDivElement>(null);
   const risePlan = useOpeningRise(shown, contenedor, rowsRef, () => virtualizador.getVirtualItems());
+  const rowKeys = useMemo(() => filas.map(({ mensaje }) => ({ key: mensaje.clientKey || `seq-${mensaje.seq}`, own: mensaje.senderId === yo })), [filas, yo]);
+  const liveRise = useLiveRise(rowKeys, { opening: !shown, atEnd: () => pegado.current });
   useConservarAlCargarAnteriores(contenedor, filas[0]?.mensaje.clientKey, virtualizador.getTotalSize());
   // What arrived while reading further up (José, 22/10): the «bajar» button says how many, like WhatsApp.
   const [awaySince, setAwaySince] = useState<number | null>(null);
@@ -142,7 +145,7 @@ export function ListaDeMensajes(props: Props) {
                 ref={virtualizador.measureElement}
                 data-resaltado={fila.mensaje.seq === resaltado || undefined}
                 className={`absolute left-0 top-0 w-full rounded-lg transition-colors duration-500 data-[resaltado]:bg-primary/10 ${riseDelay === null ? '' : 'oneui-chat-rise'}`}
-                style={{ transform: `translateY(${item.start}px)`, ...(riseDelay ? { animationDelay: `${riseDelay}ms` } : {}) }}
+                style={{ transform: `translateY(${item.start}px)`, ...(riseDelay ? { animationDelay: `${riseDelay}ms` } : {}), ...liveRise(String(item.key)) }}
               >
                 {fila.nuevoDia && albumRole?.role !== 'member' ? <ChipDeDia at={fila.mensaje.at} /> : null}
                 {divider?.beforeId === String(fila.mensaje.seq) && albumRole?.role !== 'member' ? <UnreadDividerPill label={divider.label} /> : null}

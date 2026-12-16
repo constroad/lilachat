@@ -10,10 +10,10 @@
 
 /** Durations (ms) measured in the reference video at 60 fps (§2 of the spec). */
 export const MOTION_MS = {
-  /** List → chat: the list fades out and the chat fades in while its content rises. */
-  screenEnter: 280,
+  /** A chat coming into the tablet's panel (on the phone the system's own stack transition plays). */
+  screenEnter: 300,
   /** Chat → list once the back gesture is released. */
-  screenExit: 180,
+  screenExit: 200,
   /** A popover (attach menu) goes away fast, before the sheet it opened comes up. */
   popoverOut: 60,
   /** A bottom sheet comes up… */
@@ -21,33 +21,38 @@ export const MOTION_MS = {
   /** …and goes down faster than it came. */
   sheetOut: 120,
   /** A staged thumbnail grows into the composer. */
-  thumbIn: 160,
+  thumbIn: 240,
   /** A removed thumbnail shrinks away before the strip closes the gap. */
-  thumbOut: 140,
+  thumbOut: 180,
   /** The composer (or any box) changes height, never in one frame. */
-  resize: 180,
+  resize: 240,
   /** The real picture replaces its blurred placeholder. */
   imageFade: 240,
   /** A new message joins the end of the conversation. */
-  messageIn: 220,
+  messageIn: 320,
   /** The typing line comes and goes. */
   typingFade: 160,
   /** One's own text leaves the composer and flies to its place as a bubble (second video, §2-bis). */
-  sendFlight: 240,
-  /** A staged picture flies from its thumbnail to its place in the conversation. */
-  attachFlight: 320,
+  sendFlight: 320,
+  /** …and it is already in its column by here, still climbing. */
+  sendShift: 200,
+  /** A picture that was uploading becomes full once sent. */
+  pictureSettle: 260,
 } as const;
 
 export type MotionName = keyof typeof MOTION_MS;
 
 /** Easing control points, in the order CSS writes them. */
 export const MOTION_CURVES = {
-  /** Things arriving: most of the way in the first third (Material «emphasized decelerate»). */
-  decelerate: [0.05, 0.7, 0.1, 1],
+  /**
+   * Things arriving. Until 16/12 it was Material's «emphasized decelerate», which spends 62 % of
+   * the way in the first 24 ms: over a few dp nobody saw it move (José, on 0.1.195).
+   */
+  decelerate: [0.22, 0.61, 0.36, 1],
   /** Things leaving: slow start, gone at full speed (Material «emphasized accelerate»). */
   accelerate: [0.3, 0, 0.8, 0.15],
-  /** Things changing in place (a height, a progress bar). */
-  standard: [0.2, 0, 0, 1],
+  /** Things changing in place, and one's own message climbing: slow, fast, slow (read frame by frame, §2-bis). */
+  standard: [0.4, 0, 0.2, 1],
 } as const;
 
 export type CurveName = keyof typeof MOTION_CURVES;
@@ -65,12 +70,15 @@ export const MOTION_CURVE: Record<MotionName, CurveName> = {
   imageFade: 'standard',
   messageIn: 'decelerate',
   typingFade: 'standard',
-  sendFlight: 'decelerate',
-  attachFlight: 'decelerate',
+  sendFlight: 'standard',
+  sendShift: 'standard',
+  pictureSettle: 'decelerate',
 };
 
-/** How far (dp) things rise as they arrive: the chat's content, a new message. */
-export const RISE_DP = { screen: 12, message: 8 } as const;
+/** How far (dp) a message rises as it arrives: someone else's, and one's own that did not fly (a photo). */
+export const RISE_DP = { message: 18, own: 36 } as const;
+/** How far (dp) a chat comes from the right into the tablet's panel. */
+export const SCREEN_SHIFT_DP = 36;
 /** A thumbnail grows from this scale; a removed one shrinks to it. */
 export const THUMB_FROM_SCALE = 0.6;
 /** Thumbnails that arrive together come in this far apart (ms), and no more than this many are staggered. */
@@ -139,14 +147,23 @@ export function headerFoldProgress(distanceFromEnd: number): number {
   return clamp01(distanceFromEnd / HEADER_FOLD_DP);
 }
 
-/** The header's look at a fold progress: nothing changes height, the bar keeps its size. */
-export function headerFoldLook(progress: number): { subtitleOpacity: number; subtitleShiftDp: number; titleScale: number; dividerOpacity: number } {
+/** How far (dp) the name comes down to the middle of the bar once its second line is gone. */
+export const TITLE_DROP_DP = 8;
+
+/**
+ * The header's look at a fold progress: the bar keeps its size, so the list
+ * never moves; the second line goes, the name takes the middle of the bar and
+ * the picture shrinks beside it.
+ */
+export function headerFoldLook(progress: number): { subtitleOpacity: number; subtitleShiftDp: number; titleScale: number; titleShiftDp: number; pictureScale: number; dividerOpacity: number } {
   'worklet';
   const p = clamp01(progress);
   return {
     subtitleOpacity: 1 - ramp(p, 0, 0.6),
-    subtitleShiftDp: -6 * p,
+    subtitleShiftDp: -8 * p,
     titleScale: 1 - 0.06 * p,
+    titleShiftDp: TITLE_DROP_DP * p,
+    pictureScale: 1 - 0.2 * p,
     dividerOpacity: ramp(p, 0.5, 1),
   };
 }
@@ -166,33 +183,33 @@ export function arrivedKeys(before: readonly string[], next: readonly string[]):
   return next.filter((key) => !seen.has(key));
 }
 
-/* ── d) Upload: progress, blurred then sharp, retry ────────────────────── */
+/* ── d) Upload: dim while it goes, full once sent, retry ───────────────── */
 
 export type UploadVisual = {
-  /** Blur radius (dp) of the local picture under the ring. */
-  blurDp: number;
+  /** Opacity of the picture itself under the ring. */
+  opacity: number;
+  /** Its size inside the bubble: a little smaller until it is sent. */
+  scale: number;
   /** The ring is drawn (sending or failed). */
   ring: boolean;
   /** «Reintentar» is shown and tappable. */
   retry: boolean;
-  /** Dim over the picture (0..1) so the white ring reads on a bright photo. */
-  scrim: number;
 };
 
-/** The most a picture is blurred while it uploads: it is still recognisable. */
-export const UPLOAD_BLUR_DP = 6;
+/** A picture on its way is half there (second video, §2-bis #9). */
+export const UPLOAD_OPACITY = 0.5;
+export const UPLOAD_SCALE = 0.92;
 
 /**
- * What the picture looks like while it goes: blurred and dim as it starts,
- * sharper as it climbs, sharp and plain once sent. A failure keeps it dim
- * with «Reintentar» in view, never a picture that looks sent.
+ * What a picture looks like while it goes: half transparent and a little
+ * smaller, clearer as it climbs, full and in its size once sent. A failure
+ * keeps it dim with «Reintentar» in view, never a picture that looks sent.
  */
 export function uploadVisual(state: 'sending' | 'failed' | 'sent', ratio: number): UploadVisual {
   'worklet';
-  if (state === 'sent') return { blurDp: 0, ring: false, retry: false, scrim: 0 };
-  if (state === 'failed') return { blurDp: UPLOAD_BLUR_DP, ring: true, retry: true, scrim: 0.45 };
-  const r = clamp01(ratio);
-  return { blurDp: UPLOAD_BLUR_DP * (1 - r), ring: true, retry: false, scrim: 0.45 - 0.2 * r };
+  if (state === 'sent') return { opacity: 1, scale: 1, ring: false, retry: false };
+  if (state === 'failed') return { opacity: UPLOAD_OPACITY, scale: UPLOAD_SCALE, ring: true, retry: true };
+  return { opacity: UPLOAD_OPACITY + 0.25 * clamp01(ratio), scale: UPLOAD_SCALE, ring: true, retry: false };
 }
 
 /* ── e) New messages and the typing line ───────────────────────────────── */
@@ -213,29 +230,52 @@ export function shouldAnimateArrival(input: { opening: boolean; atEnd: boolean; 
 /** Where a new message comes from: one's own from the composer (below), someone else's from its side. */
 export function messageEnterFrom(own: boolean): { riseDp: number; shiftXDp: number } {
   'worklet';
-  return own ? { riseDp: RISE_DP.message, shiftXDp: 0 } : { riseDp: RISE_DP.message, shiftXDp: -6 };
+  return own ? { riseDp: RISE_DP.own, shiftXDp: 0 } : { riseDp: RISE_DP.message, shiftXDp: -14 };
 }
 
-/* ── e') Sending: the message flies from the composer to its place ─────── */
+/* ── e') Sending: the text becomes a bubble where it was and climbs ────── */
 
-export type FlightRect = { x: number; y: number; width: number; height: number };
+/** The composer's text box, in the frame of the writing bar (dp, from its top left). */
+export type FieldRect = { x: number; y: number; width: number; height: number };
+
+/** More than this many characters, or lines, do not fly: they rise in like any other row. */
+export const FLIGHT_MAX_CHARS = 280;
+export const FLIGHT_MAX_LINES = 6;
 
 /**
- * Where a just-sent bubble (or picture) starts, as an offset and scale from its
- * place in the conversation: it is drawn where the text or thumbnail was in the
- * composer and animated to zero. Measured in window coordinates. Without both
- * rectangles (not measured yet, or off screen) it does not fly: `null`.
+ * Whether a sent text flies. Only a plain text: one with a link, a quote or a
+ * photo lands as something else than the bubble that flew, and the swap shows.
  */
-export function flightFrom(source: FlightRect | null, target: FlightRect | null): { dx: number; dy: number; scale: number } | null {
-  'worklet';
-  if (!source || !target || target.width <= 0 || source.width <= 0) return null;
-  const dx = source.x + source.width / 2 - (target.x + target.width / 2);
-  const dy = source.y + source.height / 2 - (target.y + target.height / 2);
-  // Further than a screen is a stale measure (the list moved): it just rises in.
-  if (!Number.isFinite(dx) || !Number.isFinite(dy) || Math.abs(dy) > FLIGHT_MAX_DP) return null;
-  const scale = Math.min(1, Math.max(0.3, source.width / target.width));
-  return { dx, dy, scale };
+export function textFlies(input: { text: string; quoting: boolean; withPhotos: boolean; reducedMotion: boolean }): boolean {
+  const text = input.text.trim();
+  if (!text || input.quoting || input.withPhotos || input.reducedMotion) return false;
+  if (text.length > FLIGHT_MAX_CHARS || text.split('\n').length > FLIGHT_MAX_LINES) return false;
+  return !/https?:\/\/|www\./i.test(text);
 }
 
-/** A flight longer than this (dp) is a stale measure. */
-export const FLIGHT_MAX_DP = 900;
+/**
+ * Where the flying bubble starts, so that its text lies exactly on the text
+ * that was in the field. Both ends are said in the writing bar's frame (the
+ * list ends on its top edge), which the keyboard and the emoji panel lift
+ * whole: nothing has to be measured on the window.
+ */
+export function flightStart(input: { field: FieldRect; fieldPadTop: number; bubblePadX: number; bubblePadTop: number }): { left: number; top: number } {
+  return { left: input.field.x - input.bubblePadX, top: input.field.y + input.fieldPadTop - input.bubblePadTop };
+}
+
+/** Where it ends: against the list's right margin, just over the bar (whose top is 0 in this frame). */
+export function flightEnd(input: { frameWidth: number; bubbleWidth: number; bubbleHeight: number; gap: number }): { left: number; top: number } {
+  'worklet';
+  return { left: input.frameWidth - input.bubbleWidth, top: -input.gap - input.bubbleHeight };
+}
+
+/**
+ * The bubble between both ends: it reaches its column first and keeps climbing.
+ * `barGrowth`: what the bar grew since the tap (negative: it shrank back to one
+ * line, its bottom stays, so this frame came down); the start stays where the text was.
+ */
+export function flightAt(start: { left: number; top: number }, end: { left: number; top: number }, progress: { shift: number; climb: number }, barGrowth: number): { left: number; top: number } {
+  'worklet';
+  const from = start.top + barGrowth;
+  return { left: start.left + (end.left - start.left) * progress.shift, top: from + (end.top - from) * progress.climb };
+}

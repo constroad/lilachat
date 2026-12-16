@@ -8,7 +8,8 @@ import { FileCard } from './TarjetaDeArchivo';
 import { NotaDeVoz } from './NotaDeVoz';
 import { etiquetaDeSubida } from './progresoDeSubida';
 import { AnilloDeSubida } from './AnilloDeSubida';
-import { copiaLocalDe } from './colaDeArchivos';
+import { copiaLocalDe, reintentarArchivo } from './colaDeArchivos';
+import { UploadedPicture, useSteadyUri } from './UploadedPicture';
 import { isThumblessVideo, miniaturaDe } from './filasDelChat';
 import { isFileMime, isPending, isVoiceMime, photoStyle, type Row } from './rowKinds';
 import { useColores } from '../ui/tema';
@@ -29,6 +30,19 @@ function prefetchFullPhoto(media: { url?: string; mime?: string } | undefined): 
   void Image.prefetch(url, 'disk');
 }
 
+type Picture = { uri?: string; width?: number; height?: number; stamped?: boolean };
+
+const idOf = (item: Row): string => (isPending(item) ? item.clientKey : String(item.seq));
+
+/** The photo or video a row draws, on its way or sent; `null` when it is something else. */
+function pictureOf(item: Row): Picture | null {
+  if (isPending(item)) return item.mediaUri && !isFileMime(item.mediaMime) ? { uri: item.mediaUri, width: item.mediaAncho, height: item.mediaAlto } : null;
+  const { media } = item;
+  if (!media || isFileMime(media.mime) || !(miniaturaDe(media) || isThumblessVideo(media))) return null;
+  // What I just sent keeps its local copy: the same file it was drawn with while it went up.
+  return { ...media, uri: miniaturaDe(media) ? (copiaLocalDe(item.clientKey) ?? miniaturaDe(media)) : undefined };
+}
+
 /**
  * What a message carries besides its text: a voice note, a file card, a photo
  * or video (with its play button), or what is still uploading. Out of
@@ -43,6 +57,8 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
   const gif = !isPending(item) && isAnimatedImage(item.media?.mime);
   const gifStop = useAnimatedStop(gif && !isPending(item) ? item.media?.url : undefined, gif);
   const ink = flat ? { box: 'bg-primary/10', title: 'text-on-surface', hint: 'text-on-surface-variant', spinner: colores.primary } : { box: 'bg-white/20', title: 'text-on-burbuja-propia', hint: 'text-on-burbuja-propia-suave', spinner: colores['on-burbuja-propia'] };
+  const picture = pictureOf(item);
+  const steady = useSteadyUri(item.clientKey, picture?.uri, isPending(item));
   return (
     <>
       {!isPending(item) && item.media && isVoiceMime(item.media.mime) ? (
@@ -80,9 +96,13 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
         </View>
       ) : null}
 
-      {!isPending(item) && item.media && (miniaturaDe(item.media) || isThumblessVideo(item.media)) && !isFileMime(item.media.mime) ? (
+      {/* One slot for a photo or video on its way and once sent (CHAT-MOTION d): with two, the picture
+          went blank and loaded again the moment the server confirmed it. */}
+      {picture ? (
         <Pressable
-          testID={`media-${item.seq}`}
+          testID={isPending(item) ? `media-pendiente-${item.clientKey}` : `media-${item.seq}`}
+          // On its way, a touch is the row's: a failed one asks what to do with it.
+          disabled={isPending(item)}
           // The photo took the touch and the row's long press never arrived: a photo or a GIF could not be selected.
           onLongPress={() => {
             if (isPending(item)) return;
@@ -103,31 +123,33 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
             else openFromBubble(event, item.seq, onOpen);
           }}
         >
-          {miniaturaDe(item.media) ? (
-            <Image
-              ref={gif ? gifStop.ref : undefined}
-              recyclingKey={item.clientKey}
-              // What I just sent keeps its local copy (it is not downloaded again).
-              source={{ uri: copiaLocalDe(item.clientKey) ?? miniaturaDe(item.media) }}
-              style={photoStyle(item.media)}
-              contentFit="cover"
-              contentPosition={bubbleCropAnchor(item.media)}
-              transition={120}
-            />
+          {steady.uri ? (
+            <UploadedPicture key={item.clientKey} clientKey={item.clientKey} state={isPending(item) ? (subida.girando ? 'sending' : 'failed') : 'sent'} ratio={isPending(item) ? item.progreso : 1}>
+              <Image
+                ref={gif ? gifStop.ref : undefined}
+                recyclingKey={item.clientKey}
+                source={{ uri: steady.uri }}
+                onError={steady.drop}
+                style={photoStyle(picture)}
+                contentFit="cover"
+                contentPosition={bubbleCropAnchor(picture)}
+                transition={120}
+              />
+            </UploadedPicture>
           ) : (
             // A video whose thumbnail could not be made (QA 22/10: the bubble shrank to its time): a dark frame under the play.
-            <View testID={`video-sin-miniatura-${item.seq}`} style={photoStyle(item.media)} className="bg-black" />
+            <View testID={`video-sin-miniatura-${idOf(item)}`} style={photoStyle(picture)} className="bg-black" />
           )}
           {/* El PLAY sobre la miniatura. Un video y una foto se veían
               exactamente igual —la miniatura es un cuadro del video— así
               que no había forma de saber que eso se podía reproducir. */}
           {gif ? (
-            <View testID={`gif-${item.seq}`} className="absolute bottom-2 left-2 flex-row items-center gap-1 rounded-md bg-black/55 px-1.5 py-0.5">
+            <View testID={`gif-${idOf(item)}`} className="absolute bottom-2 left-2 flex-row items-center gap-1 rounded-md bg-black/55 px-1.5 py-0.5">
               {gifStop.stopped ? <Play size={12} color="#ffffff" fill="#ffffff" /> : null}
               <Text className="text-[11px] font-bold text-white">GIF</Text>
             </View>
           ) : null}
-          {(item.media.mime ?? '').startsWith('video/') ? (
+          {!isPending(item) && (item.media?.mime ?? '').startsWith('video/') ? (
             <View
               testID={`play-${item.seq}`}
               className="absolute inset-0 items-center justify-center"
@@ -137,12 +159,10 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
               </View>
             </View>
           ) : null}
+          {isPending(item) ? <AnilloDeSubida razon={item.progreso ?? 0} fallido={!subida.girando} textoDelFallo={subida.texto} onRetry={() => void reintentarArchivo(item.clientKey)} /> : null}
         </Pressable>
       ) : null}
 
-      {/* La foto que todavia sube: se ve YA, con un velo y su vueltita
-          encima. El check aparece recien cuando el server la confirma, que
-          es exactamente lo que hace WhatsApp. */}
       {isPending(item) && item.mediaUri && isFileMime(item.mediaMime) ? (
         // A file in flight is not previewed either: it showed an empty square
         // in the bubble's color with a percentage on top.
@@ -161,18 +181,6 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
               {subida.texto}
             </Text>
           </View>
-        </View>
-      ) : null}
-
-      {isPending(item) && item.mediaUri && !isFileMime(item.mediaMime) ? (
-        <View testID={`media-pendiente-${item.clientKey}`}>
-          <Image
-            recyclingKey={item.mediaUri}
-            source={{ uri: item.mediaUri }}
-            style={photoStyle({ width: item.mediaAncho, height: item.mediaAlto })}
-            contentFit="cover"
-          />
-          <AnilloDeSubida razon={item.progreso ?? 0} fallido={!subida.girando} textoDelFallo={subida.texto} />
         </View>
       ) : null}
     </>

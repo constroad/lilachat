@@ -18,7 +18,6 @@ import { MAX_HIDDEN_MS, RevealWhenSettled, SETTLE_MS } from './revealWhenSettled
 import { useFunPlayback } from './nudge';
 import { timed } from '../diagnostico/frameMonitor';
 import { notifyListDrag, useAnchorRef } from './messageAnchors';
-import { RiseOnOpen, RiseOnOpenProvider, useRiseOnOpen } from './ChatOpeningMotion';
 import { useReportFoldScroll } from './HeaderFold';
 import { ArriveLive } from './ArriveLive';
 import { liveArrivals } from './liveArrivals';
@@ -167,8 +166,6 @@ export function ListaDeMensajes(props: {
   const scrollDelChat = useScrollConTeclado(sinSubir);
   const { revealed, onLoad, onSize } = useRevealWhenPlaced(rows.length > 0, props.onListo, releaseFromEnd, props.ventana?.viewId, props.hold);
   const inWindow = props.ventana?.inWindow === true;
-  // The messages on screen when it shows rise one after the other (One UI, 15/12); never new ones nor a page.
-  const rise = useRiseOnOpen({ keys: () => props.cells.filter((cell) => !cell.hidden).map(cellKey), hasRows: rows.length > 0, revealed });
   const { dibujarFila } = props;
   // Rows that arrive live at the end play their arrival once (CHAT-MOTION e); decided here, before the cells draw.
   const reducedMotion = useReducedMotion();
@@ -179,9 +176,7 @@ export function ListaDeMensajes(props: {
   );
   const renderCell = useCallback(
     (info: { item: MessageCell }) => (
-      <ArriveLive cellKey={cellKey(info.item)}>
-        <RiseOnOpen cellKey={cellKey(info.item)}>{dibujarFila(info)}</RiseOnOpen>
-      </ArriveLive>
+      <ArriveLive cellKey={cellKey(info.item)}>{dibujarFila(info)}</ArriveLive>
     ),
     [dibujarFila]
   );
@@ -200,7 +195,7 @@ export function ListaDeMensajes(props: {
     <Animated.View ref={listRef} collapsable={false} style={{ flex: 1 }}>
       <FondoDelChat />
       <Animated.View className="flex-1" style={revealStyle}>
-      <BottomRoom.Provider value={EMOJI_PANEL_ROOM}><RiseOnOpenProvider value={rise}>
+      <BottomRoom.Provider value={EMOJI_PANEL_ROOM}>
       <FlashList
         /**
          * Se vuelve a montar al pasar de vacía a con filas (18/10, emulador). En
@@ -272,7 +267,7 @@ export function ListaDeMensajes(props: {
         renderItem={renderCell}
         getItemType={cellType}
       />
-      </RiseOnOpenProvider></BottomRoom.Provider>
+      </BottomRoom.Provider>
       </Animated.View>
       {abajoLejos || inWindow ? (
         // «Bajar al final» con los que llegaron mientras se leía arriba, como

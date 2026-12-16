@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { MOTION_CURVES, MOTION_MS } from '@lilachat/shared';
-import { FoldDivider, FoldingSubtitle, FoldingTitle } from './HeaderFold';
+import { FoldDivider, FoldingPicture, FoldingSubtitle, FoldingTitle } from './HeaderFold';
 import { chatHeaderShowsBack, useInSidePanel } from '../ui/sidePanel';
 import { ArrowLeft, Building2, CalendarClock, Link, Lock, MoreVertical, NotebookPen, Phone, Video } from 'lucide-react-native';
 import { CALL_MENU, GROUP_CALL_MENU } from './chatHeaderMenu';
@@ -105,6 +105,7 @@ export function EncabezadoDelChat(props: {
         onPress={props.onAbrirDetalle}
         className="min-w-0 flex-1 flex-row items-center gap-2.5"
       >
+      <FoldingPicture>
       {props.prospectHeader ? props.prospectHeader.avatar : props.cliente ? (
         // A client's tile is the ink of the theme, as in the list (One UI, 15/12).
         <View testID="cabecera-mosaico-cliente" style={TILE_SIZE} className="items-center justify-center rounded-[14px] bg-on-surface">
@@ -122,6 +123,7 @@ export function EncabezadoDelChat(props: {
         icono={props.debtPerson ? undefined : props.borrador ? <NotebookPen size={20} color={colores.primary} /> : undefined}
       />
       )}
+      </FoldingPicture>
       <View className="min-w-0 flex-1">
         <View className="flex-row items-center gap-1.5">
           {/* El candado va PEGADO al nombre y no en una banda aparte: es una
@@ -130,7 +132,7 @@ export function EncabezadoDelChat(props: {
           {props.secreto ? <Lock size={14} color={colores.primary} /> : null}
           {/* José 27/11: one line cut with «…», like WhatsApp (it replaces the 2 lines of 20/11). */}
           {/* The fold wrapper takes the row's room; the name inside keeps its own height (a flex-1 here collapsed it to 0, OTA 38d7e793). */}
-          <FoldingTitle>
+          <FoldingTitle keepOpen={Boolean(props.otroEscribe)} alone={props.conectado && !props.subtitulo && !props.prospectHeader?.subtitle}>
             <Text className="text-[17px] font-bold text-on-surface" numberOfLines={1} ellipsizeMode="tail">
               {shownName}
             </Text>

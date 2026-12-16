@@ -6,8 +6,8 @@ import { MOTION_CURVES, headerFoldLook, headerFoldProgress, motionDuration } fro
 /**
  * The chat header's fold (José 15/12, `specs/CHAT-MOTION.spec.md` b): as the
  * conversation is scrolled back into its history, the subtitle under the name
- * fades and lifts, the name shrinks a little and a hairline appears under the
- * bar. The bar never changes height and nothing unmounts.
+ * fades and lifts, the name comes down to the middle of the bar, the picture
+ * shrinks beside it and a hairline appears under the bar. The bar never changes height and nothing unmounts.
  *
  * The list reports its scroll from JS every 100 ms (`scrollEventThrottle`, kept
  * low on purpose for the JS thread), so each report glides to its value on the
@@ -40,17 +40,20 @@ function useFold() {
   return useContext(FoldContext) ?? fallback;
 }
 
-/**
- * The subtitle. `keepOpen` (someone is typing) brings it back even folded: the
- * typing line lives in its place and must be seen (CHAT-MOTION e).
- */
-export function FoldingSubtitle(props: { children: ReactNode; keepOpen: boolean }) {
+/** The fold as each piece draws it. `keepOpen` (someone is typing) opens it back: the typing line must be seen (CHAT-MOTION e). */
+function useOpenableFold(keepOpen: boolean) {
   const progress = useFold();
   const reduced = useReducedMotion();
-  const open = useSharedValue(props.keepOpen ? 1 : 0);
+  const open = useSharedValue(keepOpen ? 1 : 0);
   useEffect(() => {
-    open.value = withTiming(props.keepOpen ? 1 : 0, { duration: motionDuration('typingFade', reduced), easing: glide });
-  }, [props.keepOpen, reduced, open]);
+    open.value = withTiming(keepOpen ? 1 : 0, { duration: motionDuration('typingFade', reduced), easing: glide });
+  }, [keepOpen, reduced, open]);
+  return { progress, open };
+}
+
+/** The line under the name. */
+export function FoldingSubtitle(props: { children: ReactNode; keepOpen: boolean }) {
+  const { progress, open } = useOpenableFold(props.keepOpen);
   const style = useAnimatedStyle(() => {
     const look = headerFoldLook(progress.value * (1 - open.value));
     return { opacity: look.subtitleOpacity, transform: [{ translateY: look.subtitleShiftDp }] };
@@ -58,10 +61,22 @@ export function FoldingSubtitle(props: { children: ReactNode; keepOpen: boolean 
   return <Animated.View style={style}>{props.children}</Animated.View>;
 }
 
-export function FoldingTitle(props: { children: ReactNode }) {
-  const progress = useFold();
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: headerFoldLook(progress.value).titleScale }] }));
+/** The name: it takes the middle of the bar as its line goes. Without a line (`alone`) it is already there. */
+export function FoldingTitle(props: { children: ReactNode; keepOpen: boolean; alone: boolean }) {
+  const { progress, open } = useOpenableFold(props.keepOpen);
+  const { alone } = props;
+  const style = useAnimatedStyle(() => {
+    const look = headerFoldLook(progress.value * (1 - open.value));
+    return { transform: [{ translateY: alone ? 0 : look.titleShiftDp }, { scale: look.titleScale }] };
+  }, [alone]);
   return <Animated.View style={[{ flex: 1, minWidth: 0, transformOrigin: 'left center' }, style]}>{props.children}</Animated.View>;
+}
+
+/** The chat's picture: a little smaller beside the folded name. */
+export function FoldingPicture(props: { children: ReactNode }) {
+  const progress = useFold();
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: headerFoldLook(progress.value).pictureScale }] }));
+  return <Animated.View style={style}>{props.children}</Animated.View>;
 }
 
 /** The hairline under the bar once the history is scrolled under it. */

@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { beginInteraction, SEND_FRAME_WINDOW_MS, timed, useRenderCost } from '../diagnostico/frameMonitor';
 import { Camera, Plus, Send, X } from 'lucide-react-native';
 import { duracionDeVoz, insertarEnTexto, type MencionEnMensaje, type Seleccion } from '@lilachat/shared';
+import { MOTION_MS } from '@lilachat/shared';
 import type { MencionElegida } from '@lilachat/shared';
 import { deleteBeforeCursor, draftToRestore, fieldAfterChange, fieldAfterSelection, fieldAfterWrite, formKeyOf, selectionOfChange } from '@lilachat/shared';
 import { useColores } from '../ui/tema';
@@ -12,8 +13,10 @@ import { precalentarPermisoDeVoz, useGrabadorDeVoz, type NotaGrabada } from './u
 import { guardarBorrador, leerBorrador } from './borradores';
 import { useClipboardImage } from './useClipboardImage';
 import { PasteImageChip } from './PasteImageChip';
+import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
 import { StagedStrip, type StagedPhotos } from './StagedStrip';
-import { liveArrivals } from './liveArrivals';
+import { launchText } from './SendFlightLayer';
+import { emptyFieldHeight, useFieldCollapse } from './useFieldCollapse';
 import type { FotoElegida } from './envioDeFotos';
 import { BotonDeVoz } from './BotonDeVoz';
 import { formaDelTexto, type FormaDelTexto } from './campoDeTexto';
@@ -43,6 +46,8 @@ const COMPOSER_MAX_SHARE = 0.3;
 /** One UI (15/12, prototype `.pill`/`.cb`): the 50 dp pill and round buttons. Literal, so NativeWind sees them. */
 const PILL = 'min-h-[50px] min-w-0 flex-1 rounded-[25px] bg-surface shadow-sm';
 const ROUND = 'h-[50px] w-[50px] items-center justify-center rounded-full';
+/** The arrow grows in when the first letter or photo turns the microphone into «send» (CHAT-MOTION e). */
+const SEND_ICON_IN = ZoomIn.duration(MOTION_MS.thumbOut);
 /** The «+» is glass: the surface a little see-through over the chat, with the pill's soft shadow. */
 const GLASS = 'bg-surface/85 shadow-sm';
 
@@ -95,6 +100,8 @@ export const Composer = memo(function Composer(props: {
   onEnviar: (texto: string, respondeA?: number, menciones?: (texto: string) => MencionEnMensaje[]) => Promise<boolean>;
   /** Para la tarjeta del link que se está escribiendo (18/10). */
   jwt?: string;
+  /** The text sent flies to its bubble (CHAT-MOTION e); not in the list look of a space, which has no bubbles. */
+  flies?: boolean;
   /** Apagado en los chats secretos: el server no tiene que ver sus links. */
   conVistaPrevia?: boolean;
   /** Solo en grupos: a quiénes se puede mencionar con «@» (sin mí). */
@@ -131,7 +138,7 @@ export const Composer = memo(function Composer(props: {
   const colores = useColores();
   // The bar is one point above the bubble (16 at Mediana, as it was).
   const font = useChatFont();
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, fontScale } = useWindowDimensions();
   /**
    * El campo NO es controlado (FL12, §49 #15): con `value` cada tecla iba y
    * volvía entre JS y el nativo y redibujaba la barra, y con el hilo JS ocupado
@@ -171,19 +178,21 @@ export const Composer = memo(function Composer(props: {
     setInicial((antes) => ({ texto, version: antes.version + 1 }));
   };
   /**
-   * Vaciar tras enviar. `clear()` solo no alcanza: si el campo nació de un
-   * texto puesto por la app (un borrador restaurado), el nativo ignoraba el
-   * `clear()` y el texto quedaba después de enviarlo (emulador, 19/10: pasaba
-   * desde FL12). Se remonta vacío y, si tenía el teclado, lo conserva.
+   * Emptying after sending. A field born from a text the app put in it (a
+   * restored draft) ignored `clear()` and kept the text it had just sent
+   * (emulator, 19/10). Only then, and with nothing typed since, it is mounted
+   * again empty, with its keyboard. Doing it always closed and opened the
+   * keyboard on EVERY send: the whole screen went down and up (José 16/12).
    */
   const limpiarCampo = () => {
     const enfocar = inputRef.current?.isFocused() ?? false;
     inputRef.current?.clear();
     reflejar('');
     seleccion.current = fieldAfterWrite('').selection;
+    const typed = typedSinceWrite.current;
     typedSinceWrite.current = false;
     setTextoConLink('');
-    setInicial((antes) => ({ texto: '', version: antes.version + 1, enfocar }));
+    if (inicial.texto !== '' && !typed) setInicial((antes) => ({ texto: '', version: antes.version + 1, enfocar }));
   };
   /**
    * Escribir DESDE la app (un emoji, completar una mención). Se probó dejar el
@@ -328,11 +337,15 @@ export const Composer = memo(function Composer(props: {
 
   const sealedMode = props.modoSecreto === 'sealed';
   const hasStaged = Boolean(props.staged?.items.length);
+  const reducedMotion = useReducedMotion();
+  const { collapseFrom, collapseStyle, pinned } = useFieldCollapse(reducedMotion);
 
   const enviar = () => {
     const texto = textoRef.current;
-    // Where the text leaves from: its bubble flies from here to its place (CHAT-MOTION e).
-    inputRef.current?.measureInWindow((x, y, width, height) => liveArrivals.rememberOrigin({ x, y, width, height }, Date.now()));
+    collapseFrom(inputRef.current);
+    // The text becomes its bubble right where it is and climbs to its place (CHAT-MOTION e).
+    const isCommand = Boolean(props.commands) && texto.trimStart().startsWith('/');
+    if (props.flies && !props.editando && !hasStaged && !isCommand) launchText(inputRef.current, { text: texto, quoting: Boolean(props.respondiendoA), reducedMotion });
     limpiarCampo();
     programarBorrador();
     if (props.staged?.items.length && !props.editando) {
@@ -387,6 +400,7 @@ export const Composer = memo(function Composer(props: {
       {props.staged ? <StagedStrip staged={props.staged} /> : null}
       <View className="flex-row items-end pr-1">
       <EmojiToggle onKeyboard={focusInput} />
+      <Animated.View className="min-w-0 flex-1 justify-end" style={collapseStyle}>
       <TextInput
         key={inicial.version}
         ref={inputRef}
@@ -403,9 +417,10 @@ export const Composer = memo(function Composer(props: {
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         // 50, the height of the round buttons beside it (One UI, 15/12; FL13: with less, Android's multiline grew and they misaligned).
-        className="min-h-[50px] min-w-0 flex-1 py-3 pr-2 text-on-surface"
+        className="min-h-[50px] min-w-0 py-3 pr-2 text-on-surface"
         // José 13/11: it grows with a long text, like Claude's input, up to a third of the screen.
-        style={{ fontSize: font.size + 1, maxHeight: Math.round(windowHeight * COMPOSER_MAX_SHARE) }}
+        // Empty is one line, said: emptied by the app, the native field kept the height of the text it had.
+        style={{ fontSize: font.size + 1, ...(pinned ? { minHeight: pinned } : {}), maxHeight: forma.vacio ? (pinned ?? emptyFieldHeight(font.line, fontScale)) : Math.round(windowHeight * COMPOSER_MAX_SHARE) }}
         // «Mensaje», como WhatsApp: con el emoji adentro, «Escribe un mensaje» se partía en dos líneas.
         placeholder="Mensaje"
         placeholderTextColor={colores.outline}
@@ -425,6 +440,7 @@ export const Composer = memo(function Composer(props: {
           if (texto.length > 0) props.onEscribiendo();
         }}
       />
+      </Animated.View>
       {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). */}
       {props.commands && forma.vacio ? <ChatQuickActions commands={props.commands} onWriteCommand={writeCommand} onStartVisit={props.onStartVisit} /> : null}
       {forma.vacio ? (
@@ -556,7 +572,9 @@ export const Composer = memo(function Composer(props: {
                 onPress={sendTimed}
                 className={`${ROUND} bg-badge ${forma.conTexto || hasStaged ? '' : 'opacity-40'}`}
               >
-                <Send size={21} color={colores['on-badge']} />
+                <Animated.View entering={reducedMotion ? undefined : SEND_ICON_IN}>
+                  <Send size={21} color={colores['on-badge']} />
+                </Animated.View>
               </Pressable>
             ) : (
               <BotonDeVoz

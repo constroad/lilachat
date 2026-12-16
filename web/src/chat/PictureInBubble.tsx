@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Play, Video } from 'lucide-react';
-import { duracionDeVoz } from '@lilachat/shared';
+import { duracionDeVoz, uploadVisual } from '@lilachat/shared';
 import { photoBubbleStyle } from './photoBubbleStyle';
 import { AnilloDeSubida } from './AnilloDeSubida';
 
@@ -17,6 +17,8 @@ export function PictureInBubble(props: { testId: string; media: PictureMedia; al
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const frame = photoBubbleStyle(media.width && media.height ? media : { ...media, ...natural });
   const video = Boolean(media.mime?.startsWith('video/'));
+  // Half there and a little smaller until the server has it, then it grows to its size (CHAT-MOTION d).
+  const look = uploadVisual(props.uploading ? 'sending' : 'sent', props.progress ?? 0);
   const source = media.thumbUrl || (video ? null : media.url);
   return (
     <button type="button" data-testid={props.testId} onClick={() => !props.uploading && props.onOpen()} className="relative block overflow-hidden rounded-[17px] bg-black/40" style={{ width: frame.width, maxWidth: frame.maxWidth, aspectRatio: frame.aspectRatio }}>
@@ -26,8 +28,8 @@ export function PictureInBubble(props: { testId: string; media: PictureMedia; al
           alt={props.alt}
           loading="lazy"
           onLoad={(event) => setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
-          className="h-full w-full object-cover"
-          style={frame.objectPosition ? { objectPosition: frame.objectPosition } : undefined}
+          className="motion-picture h-full w-full object-cover"
+          style={{ opacity: look.opacity, scale: String(look.scale), ...(frame.objectPosition ? { objectPosition: frame.objectPosition } : {}) }}
         />
       ) : (
         <span data-testid={`${props.testId}-sin-miniatura`} className="block h-full w-full bg-black" />

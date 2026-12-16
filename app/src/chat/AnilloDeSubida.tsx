@@ -12,6 +12,9 @@ const GROSOR = 3;
 const RADIO = (DIAMETRO - GROSOR) / 2;
 const CIRCUNFERENCIA = 2 * Math.PI * RADIO;
 
+/** Over a picture that failed, so the white words read on any photo. */
+const FAILED_SCRIM = 'rgba(0,0,0,0.35)';
+
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const standard = Easing.bezier(...MOTION_CURVES.standard);
 
@@ -51,15 +54,15 @@ function ArcoDeProgreso({ fraccion }: { fraccion: number }) {
  * there is no measure or the server is processing, and says so if it failed.
  * White in both themes, since it sits over a photo.
  *
- * 15/12 (CHAT-MOTION d): a dim layer over the picture, darker at the start and
- * lighter as it climbs (`uploadVisual`), so the white ring reads on a bright
- * photo; a failure keeps it dim and, with `onRetry`, shows the retry button.
+ * CHAT-MOTION d: the picture under it is half there until it is sent
+ * (`UploadedPicture`); a failure adds a dark layer so the white words read and,
+ * with `onRetry`, the retry button.
  */
 export function AnilloDeSubida({ razon, fallido, textoDelFallo, onRetry }: { razon: number; fallido: boolean; textoDelFallo: string; onRetry?: () => void }) {
   const { fraccion, girando } = anilloDeSubida(razon);
   const visual = uploadVisual(fallido ? 'failed' : 'sending', fraccion);
   return (
-    <View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: `rgba(0,0,0,${visual.scrim * 0.5})` }}>
+    <View className="absolute inset-0 items-center justify-center" style={fallido ? { backgroundColor: FAILED_SCRIM } : undefined}>
       <View className="items-center justify-center rounded-full" style={{ width: DIAMETRO, height: DIAMETRO, backgroundColor: 'rgba(0,0,0,0.45)' }}>
         {fallido ? <CircleAlert size={26} color="white" /> : girando ? <ActivityIndicator color="white" /> : <ArcoDeProgreso fraccion={fraccion} />}
       </View>

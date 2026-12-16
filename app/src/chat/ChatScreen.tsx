@@ -42,6 +42,7 @@ import { usePdfViewer } from './pdf/usePdfViewer';
 import { useSharedForViewer } from './useSharedForViewer';
 import { EncabezadoDelChat } from './EncabezadoDelChat';
 import { ChatPushIn } from './ChatOpeningMotion';
+import { SendFlightLayer } from './SendFlightLayer';
 import { HeaderFoldProvider } from './HeaderFold';
 import { EnviarFotos } from './EnviarFotos';
 import { useChatAttachments } from './useAdjuntosDelChat';
@@ -378,7 +379,7 @@ export function ChatScreen({
 
   return (
     <SpaceEmojisProvider jwt={credential.jwt} spaceId={workspaceId}><OverlayHost><View style={{ flex: 1, backgroundColor: colores['fondo-chat'] }} testID="pantalla-chat">
-      {/* 15/12: the content rises into place as the chat opens (`ChatOpeningMotion`), and the header folds as the history scrolls under it (`HeaderFold`). */}
+      {/* Beside the list the chat comes in from the right (`ChatOpeningMotion`); the header folds as the history scrolls under it (`HeaderFold`). */}
       <ChatPushIn><HeaderFoldProvider>
       {/* La cabecera queda FUERA de lo que sube con el teclado y por encima: la conversación pasa por debajo. */}
       <View style={{ zIndex: 2, elevation: 2, display: channelWork.fullScreen ? 'none' : 'flex' }}>
@@ -515,15 +516,14 @@ export function ChatScreen({
           onCamara={alCamara} onEscribiendo={avisarEscribiendo}
           jwt={credential.jwt} conVistaPrevia={!encrypted}
           miembros={mencionables} onOutsideMentions={outsideMentions.notify} notice={outsideMentions.banner} commands={encrypted ? undefined : commands} onStartVisit={visitDoor.startVisit} myName={credential.name ?? undefined} where={workspaceId && esGrupoChat && !appId && !encrypted && nombreVisible ? channelTag(nombreVisible) : undefined}
-          onEnviar={alEnviar}
+          onEnviar={alEnviar} flies={!flat}
           onProgramar={programados.abrir}
           onNotaDeVoz={alNotaDeVoz}
           // Chat secreto: sin clave no se manda nada; con clave, solo texto.
           modoSecreto={encrypted ? (sesionLista ? 'sealed' : 'bloqueado') : undefined}
         />
       )}
-
-      </ChatBottom>
+      <SendFlightLayer me={credential.userId} /></ChatBottom>
 
       {used.camara ? <ChatCamera visible={camara.abierta} nombreDelChat={nombreVisible} onEnviar={(lista, opciones) => void camara.enviar(lista, opciones)} onGaleria={camara.aLaGaleria} onCerrar={camara.cerrar} /> : null}
       {used.fotos ? <EnviarFotos fotos={fotosElegidas} onCancelar={cerrarFotos} onEnviar={(lista, opciones) => void alEnviarFotos(lista, opciones)} /> : null}

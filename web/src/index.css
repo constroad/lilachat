@@ -202,12 +202,13 @@ html .EmojiPickerReact button.epr-emoji { border-radius: 12px; }
 
 /* Chat motion measured from Claude Code (José 15/12, specs/CHAT-MOTION.spec.md, timings in
    shared/src/chatMotion.ts): staged thumbnails grow in and shrink away, their strip opens its
-   height, a sent message rises in. Durations and curves come inline from the engine; with reduced
-   motion nothing moves. */
+   height, a message that arrives live rises in, a picture settles once sent. Durations and curves
+   come from the engine; with reduced motion nothing moves. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes motion-thumb-in { from { transform: scale(0.6); opacity: 0; } }
   @keyframes motion-thumb-out { to { transform: scale(0.6); opacity: 0; } }
   @keyframes motion-strip-open { from { max-height: 0; } to { max-height: 80px; } }
-  @keyframes motion-rise { from { translate: 0 var(--motion-rise, 8px); opacity: 0; } }
-  .motion-ring-arc { transition: stroke-dashoffset 180ms cubic-bezier(0.2, 0, 0, 1); }
+  @keyframes motion-rise { from { translate: var(--motion-shift, 0px) var(--motion-rise, 18px); opacity: 0; } }
+  .motion-ring-arc { transition: stroke-dashoffset 240ms cubic-bezier(0.4, 0, 0.2, 1); }
+  .motion-picture { transition: opacity 260ms cubic-bezier(0.22, 0.61, 0.36, 1), scale 260ms cubic-bezier(0.22, 0.61, 0.36, 1); }
 }

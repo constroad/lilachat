@@ -3,6 +3,8 @@ import { Keyboard, type NativeScrollEvent, type NativeSyntheticEvent } from 'rea
 import type { FlashListRef } from '@shopify/flash-list';
 import { downButtonCount, followsMyNewRow, unreadBelow } from '@lilachat/shared';
 import { PosicionEnLaLista } from './finalDeLaConversacion';
+import { liveArrivals } from './liveArrivals';
+import { sendFlight } from './sendFlight';
 import { contentAtEnd, isEmojiPanelOpen, PANEL_MOVE_MS, subscribeEmojiPanel } from './emojiPanel';
 
 /**
@@ -57,7 +59,14 @@ export function useFinalDeLaConversacion<T>(
       // Lo de abajo creció estando abajo: se sigue al final, como WhatsApp. Un
       // cuadro DESPUÉS: en el mismo evento la lista todavía no acomodó el alto
       // nuevo y el salto no hacía nada (emulador, 19/10: quedaba en 8 dp).
-      if (decision === 'seguir') requestAnimationFrame(() => listaRef.current?.scrollToEnd({ animated: false }));
+      // A message that arrives live glides in (CHAT-MOTION e): the ones above go up with it instead of jumping.
+      if (decision === 'seguir') {
+        const glide = liveArrivals.justArrived(Date.now());
+        requestAnimationFrame(() => {
+          listaRef.current?.scrollToEnd({ animated: glide });
+          sendFlight.climb(Date.now());
+        });
+      }
       if (decision) fijarCerca(true);
     },
     [fijarCerca, posicion, listaRef]
@@ -115,7 +124,10 @@ export function useFinalDeLaConversacion<T>(
     if (!follow) return;
     posicion.stickToEnd();
     fijarCerca(true);
-    const timer = setTimeout(() => listaRef.current?.scrollToEnd({ animated: true }), FOLLOW_MINE_MS);
+    const timer = setTimeout(() => {
+      listaRef.current?.scrollToEnd({ animated: true });
+      sendFlight.climb(Date.now());
+    }, FOLLOW_MINE_MS);
     return () => clearTimeout(timer);
   }, [lastMineKey, listaRef, fijarCerca, posicion]);
 

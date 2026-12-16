@@ -203,9 +203,10 @@ export function NavegacionDeSesion(props: {
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
-          // Like Claude Code (José 15/12, CHAT-MOTION a): the screens cross-fade in 150 ms and the chat's
-          // content rises into place (`ChatPushIn`). It replaced `ios_from_right` (200 ms parallax, 20/10).
-          animation: 'fade',
+          // Like Claude Code (José 16/12, CHAT-MOTION a): Android's own open and close. The chat comes from the
+          // right while it fades in and the list gives way to the left; back, the reverse. It replaced `fade`
+          // (150 ms, one day: nothing moved) and `ios_from_right` (200 ms parallax, 20/10).
+          animation: 'default',
           contentStyle: { backgroundColor: colores.background },
         }}
       >

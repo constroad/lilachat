@@ -61,8 +61,7 @@ export function Production({ desk, place, company, named, first, today }: Omit<P
     <View className={`gap-2.5 px-4 py-3 ${first ? '' : DIVIDER}`}>
       <View className="flex-row items-center gap-3">
         <View className={`h-11 w-11 items-center justify-center rounded-full ${running ? 'bg-primary/10' : 'bg-surface-variant'}`}><Icon size={20} color={running ? colors.primary : colors['on-surface']} /></View>
-        <View className="min-w-0 flex-1"><Text className="text-[16px] font-bold text-on-surface">{title}</Text>{detail ? <Text numberOfLines={1} className={`text-[13px] ${MUTED}`}>{detail}</Text> : null}</View>
-        {named ? <CompanyMark company={company} /> : null}
+        <View className="min-w-0 flex-1">{named ? <CompanyMark company={company} /> : null}<Text className="text-[16px] font-bold text-on-surface">{title}</Text>{detail ? <Text numberOfLines={1} className={`text-[13px] ${MUTED}`}>{detail}</Text> : null}</View>
       </View>
       {canEnd ? (
         <View className="flex-row gap-2">

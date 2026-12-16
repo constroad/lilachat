@@ -1,6 +1,6 @@
 import type { DispatchDesk } from './dispatchDesk.js';
 import { additiveNotice, productionNotice, tankAdditiveOf, type TankAdditive } from './plantExtras.js';
-import { closingArgs, type ClosingDraft } from './plantUnit.js';
+import { closingArgs, temperatureToSave, type ClosingDraft, type TemperatureDraft, type ThermometerShot } from './plantUnit.js';
 
 /** What the plant does beside its units (Portal §3.2, second batch). Each one answers whether it was done; the desk says why not. */
 const some = (data: unknown): true | null => (data && typeof data === 'object' ? true : null);
@@ -29,4 +29,12 @@ export async function closePlantReport(desk: DispatchDesk, dispatchId: string, d
   const answer = await desk.ask('cerrar_informe_de_planta', { despachoId: dispatchId, ...closingArgs(draft, operator) }, some);
   if (answer?.ok) desk.say({ message: 'Informe de planta cerrado.' });
   return answer?.ok === true;
+}
+
+/** The number first, and its photo only with it: a photo looked at and discarded must not stay in Portal as evidence (E2E 16/12). */
+export async function saveTemperature(desk: DispatchDesk, draft: TemperatureDraft, shot: ThermometerShot | null): Promise<boolean> {
+  const save = temperatureToSave(draft);
+  if (!save || !(await desk.temperature(save.value, save.source))) return false;
+  shot?.keep();
+  return true;
 }

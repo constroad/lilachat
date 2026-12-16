@@ -105,11 +105,11 @@ export function temperatureWords(draft: TemperatureDraft): { title: string; butt
   return save.source === 'photo' ? { title: `¿Marca ${save.value} °C?`, button: `Sí, ${save.value} °C`, save } : { title: 'Temperatura de salida', button: `Guardar ${save.value} °C`, save };
 }
 
-/** `shot`: the thermometer's photo and what is being read from it. */
-export type ThermometerShot = { preview: string; reading: Promise<{ value: number | null; message: string }> };
+/** `shot`: the thermometer's photo and what is being read from it. `keep` sends it to Portal: only once its number was saved. */
+export type ThermometerShot = { preview: string; reading: Promise<{ value: number | null; message: string }>; keep(): void };
 const SHOWS_READING_MS = 1_000;
 /** Says it is being read only when it takes: turned off it answers at once, and nobody sees a wait that leads nowhere. Returns how to stop. */
-export function watchReading({ reading }: ThermometerShot, show: { hint: (text: string) => void; read: (value: number) => void }): () => void {
+export function watchReading({ reading }: Pick<ThermometerShot, 'reading'>, show: { hint: (text: string) => void; read: (value: number) => void }): () => void {
   let here = true;
   show.hint('');
   const slow = setTimeout(() => show.hint('Leyendo el número… También puedes escribirlo.'), SHOWS_READING_MS);

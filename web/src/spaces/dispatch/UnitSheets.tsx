@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Minus, Plus, Search, UserPlus } from 'lucide-react';
-import { emergencyPlate, finishRows, licenseLine, matchDrivers, matchTrucks, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
+import { emergencyPlate, finishRows, licenseLine, matchDrivers, matchTrucks, saveTemperature, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { BADGE, CARD, CompanyMark, FIELD, InfoRow, MAIN_BUTTON, PickedCheck, SOFT_BUTTON } from './dispatchPieces';
 
@@ -91,7 +91,7 @@ export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: S
         <button type="button" aria-label="Subir un grado" onClick={() => setDraft(temperatureStepped(draft, 1))} className={round}><Plus size={28} /></button>
       </div>
       {hint ? <p role="status" data-testid="aviso-lectura" className="pb-3 text-center text-sm text-on-surface-variant">{hint}</p> : null}
-      <button type="button" data-testid="guardar-temperatura" disabled={Boolean(desk.state.busy) || !save} onClick={() => save && void desk.temperature(save.value, save.source).then((done) => done && onClose())} className={MAIN_BUTTON}>{button}</button>
+      <button type="button" data-testid="guardar-temperatura" disabled={Boolean(desk.state.busy) || !save} onClick={() => void saveTemperature(desk, draft, shot).then((done) => done && onClose())} className={MAIN_BUTTON}>{button}</button>
       {shot ? <button type="button" onClick={onAnother} className={`${SOFT_BUTTON} mt-2 w-full`}>Otra foto</button> : null}
     </Overlay>
   );

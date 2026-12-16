@@ -96,7 +96,7 @@ const PRODUCTION_LABEL: Record<Production['state'], string> = { idle: 'Producci�
 /** How a company's production stands, and what the person may do now. It can end without having started here: the public page starts it too. */
 export function productionView({ production, canWrite }: QueueCompany, today: boolean): { title: string; detail: string; running: boolean; canStart: boolean; canEnd: boolean } {
   const { state, since, by } = production;
-  const known = [since ? `Desde las ${limaTime(since)}` : '', by ?? ''].filter(Boolean).join(' · ');
+  const known = [since ? `${state === 'ended' ? 'A' : 'Desde'} las ${limaTime(since)}` : '', by ?? ''].filter(Boolean).join(' · ');
   const open = canWrite && today && state !== 'ended';
   return { title: PRODUCTION_LABEL[state], detail: known || (state === 'idle' ? 'Foto y aviso al grupo de planta' : ''), running: state === 'running', canStart: open && state === 'idle', canEnd: open };
 }

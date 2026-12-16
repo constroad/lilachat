@@ -50,11 +50,27 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   suben solas, con su misma clave. La cola dice «Queda 1 foto por subir». Duran 7 días y se borran al cerrar sesión.
   No suben con la pantalla cerrada.
 - Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` trae una planta de mentira (`scripts/e2eDispatch.ts`):
-  «MAL001» se rechaza y «LEN001» pierde la respuesta. En la app, `app/.maestro/dispatch.yaml`.
+  «MAL001» se rechaza y «LEN001» pierde la respuesta. En la app, `app/.maestro/dispatch.yaml` y después
+  `dispatch-plant.yaml`, con el mismo arnés.
+- **Termómetro**: la foto se ve grande junto al número. Mientras se lee (2 a 4 s) se puede escribir, y una lectura tardía
+  nunca pisa lo escrito. La temperatura se guarda solo cuando la persona confirma, y recién ahí sube su foto: una
+  descartada no queda en Portal (`saveTemperature`, E2E 16/12). Con agentes en `unavailable` se escribe a mano y no
+  viajan más fotos hasta volver a abrir.
+- **Producción** (`PlantProduction`): una fila por empresa en la cola. «Comenzar» pide la foto y la muestra antes de
+  avisar; «Terminar» dice qué se avisa. Se puede terminar sin haber comenzado aquí: la página de Portal también comienza.
+- **Laboratorio** (`LabView`): una foto va a uno o varios pedidos del día. Sin señal se guarda igual que las demás.
+- **Tanques** (`TanksView`): nivel en centímetros → galones y aditivo, cálculo de Portal. Avisar es otro toque.
+- **Cierre** (`ClosingSheet`): sale solo con la última unidad del pedido. Responsable: quien despacha, reemplazable.
+  Se puede omitir.
+- `sinSede: true` → «Planta sin asignar» en la fila y en la unidad, antes de comenzar. No bloquea.
+- `POST /api/workspaces/:id/dispatch/photo` guarda una foto que no es evidencia (un día) y devuelve `photo_id`;
+  `POST …/dispatch/thermometer` pide su lectura a agentes. El servidor cambia `fotoId` por la dirección firmada y
+  descarta cualquier `fotoUrl` que mande el teléfono (`bots/dispatchPhotos.ts`).
 
 ## 4. Pendiente
 
-- La lectura de la foto del termómetro (`photo.read.requested`): por ahora el número se escribe.
-- Segunda tanda de Portal: laboratorio, comenzar y terminar la producción, tanques y cierre del informe. Los motores
-  están; los botones no se dibujan.
+- La lectura del termómetro está apagada en agentes hasta que José decida (19 de 22 bien, 1 mal).
 - Las herramientas no responden en producción hasta que José las apruebe en agentes. Sin el atajo publicado no se ve nada.
+- `produccion_de_planta`, `avisar_aditivo_de_tanque` y `terminar_despacho` mandan WhatsApp de verdad: sin probar contra el
+  Portal real hasta que se autorice la prueba en el espacio Test.
+- Sin probar en un teléfono real ni en un iPhone.

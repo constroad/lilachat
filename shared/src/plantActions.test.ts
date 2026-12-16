@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DispatchDesk } from './dispatchDesk.js';
-import { closePlantReport, tankAdditive, tellAdditive, tellProduction } from './plantActions.js';
+import { closePlantReport, saveTemperature, tankAdditive, tellAdditive, tellProduction } from './plantActions.js';
 import { labOrdersOf, labTarget } from './plantExtras.js';
 import { closingFor, temperatureDraft, temperatureRead, temperatureStepped, temperatureToSave, temperatureTyped } from './plantUnit.js';
 import { rawQueue } from './plantDispatch.fixture.js';
@@ -18,6 +18,20 @@ function plant(answers: Record<string, unknown>) {
 }
 
 describe('the plant beside its units', () => {
+  it("the thermometer's photo goes to Portal only with its number saved", async () => {
+    const { desk } = plant({});
+    const shot = { preview: 'p', reading: Promise.resolve({ value: 146, message: '' }), keep: vi.fn() };
+    const temperature = vi.spyOn(desk, 'temperature').mockResolvedValueOnce(false).mockResolvedValue(true);
+    expect(await saveTemperature(desk, temperatureDraft(null, 'photo'), shot)).toBe(false);
+    expect(temperature).not.toHaveBeenCalled();
+    const read = temperatureRead(temperatureDraft(null, 'photo'), 146);
+    expect(await saveTemperature(desk, read, shot)).toBe(false);
+    expect(shot.keep).not.toHaveBeenCalled();
+    expect(await saveTemperature(desk, read, shot)).toBe(true);
+    expect(temperature).toHaveBeenLastCalledWith(146, 'photo');
+    expect(shot.keep).toHaveBeenCalledTimes(1);
+  });
+
   it('starts with its photo, says it, and reads the day again; a second time nobody is told twice', async () => {
     const { desk, calls } = plant({ produccion_de_planta: { data: { produccion: {} }, code: 'ya_iniciado' } });
     expect(await tellProduction(desk, 'a', { start: true, photoId: 'f1' })).toBe(true);

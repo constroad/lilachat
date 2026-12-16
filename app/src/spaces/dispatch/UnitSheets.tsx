@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Check, Minus, Plus, Search, UserPlus } from 'lucide-react-native';
-import { emergencyPlate, finishRows, licenseLine, matchDrivers, matchTrucks, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
+import { emergencyPlate, finishRows, licenseLine, matchDrivers, matchTrucks, saveTemperature, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Sheet } from '../../ui/Sheet';
 import { SheetTitle } from '../../ui/SheetMenu';
 import { useKeyboardState } from 'react-native-keyboard-controller';
@@ -119,7 +119,7 @@ export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: S
         <Pressable testID="temperatura-mas" accessibilityLabel="Subir un grado" onPress={() => setDraft(temperatureStepped(draft, 1))} className={round}><Plus size={30} color={colors['on-surface']} /></Pressable>
       </View>
       {hint ? <Text testID="aviso-lectura" accessibilityLiveRegion="polite" className={`pb-3 text-center text-[14px] ${MUTED}`}>{hint}</Text> : null}
-      <View className="flex-row"><MainButton testID="guardar-temperatura" disabled={Boolean(desk.state.busy) || !save} label={button} onPress={() => { if (save) void desk.temperature(save.value, save.source).then((done) => done && onClose()); }} /></View>
+      <View className="flex-row"><MainButton testID="guardar-temperatura" disabled={Boolean(desk.state.busy) || !save} label={button} onPress={() => void saveTemperature(desk, draft, shot).then((done) => done && onClose())} /></View>
       {shot ? <View className="mt-2"><SoftButton testID="otra-foto" label="Otra foto" onPress={onAnother} /></View> : null}
     </DispatchSheet>
   );

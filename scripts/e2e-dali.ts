@@ -215,6 +215,12 @@ function startHook() {
         return;
       }
       const event = JSON.parse(raw || '{}') as { type?: string; data?: Parameters<typeof dispatchReply>[0] };
+      if (event.type === 'photo.read.requested' && (event.data as { kind?: string }).kind === 'thermometer') {
+        // `E2E_THERMOMETER=off`: as agentes has it today, answering at once that it does not read.
+        const off = process.env.E2E_THERMOMETER === 'off';
+        setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ temperature_c: off ? null : 146, reason: off ? 'unavailable' : null })), off ? 0 : 2500);
+        return;
+      }
       if (event.type === 'dispatch.requested') {
         const { status, body } = dispatchReply(event.data!);
         res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));

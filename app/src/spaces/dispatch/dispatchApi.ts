@@ -67,13 +67,12 @@ export async function shootEvidence(desk: DispatchDesk, place: DispatchPlace): P
   if (source) void desk.upload(uploadOf(place, await copyOf(source), false));
 }
 
-/** The thermometer's photo counts as evidence too, so it goes up by its own way while it is read. */
+/** The thermometer's photo counts as evidence too, but only the one whose number is confirmed. */
 export async function shootThermometer(desk: DispatchDesk, place: DispatchPlace, onShot: (shot: ThermometerShot) => void): Promise<void> {
   const source = await shoot(desk, 'thermometer');
   if (!source) return;
   // The upload deletes its copy once it lands: the sheet and the reading stay with the camera's own.
-  onShot({ preview: uriOf(source), reading: readTemperature(place, source) });
-  void desk.upload(uploadOf(place, await copyOf(source), true));
+  onShot({ preview: uriOf(source), reading: readTemperature(place, source), keep: () => void copyOf(source).then((copy) => desk.upload(uploadOf(place, copy, true))) });
 }
 
 const PHOTO_TIMEOUT_MS = 60_000;

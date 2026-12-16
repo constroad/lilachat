@@ -83,12 +83,11 @@ function DriverStep({ desk, state, dispatch, options, open, adding, setAdding }:
   );
 }
 
-/** The photo counts as evidence too, so it goes up by its own way while it is read. */
+/** The photo counts as evidence too, but only the one whose number is confirmed. */
 const shootThermometer = (desk: DispatchDesk, place: DispatchPlace, onShot: (shot: ThermometerShot) => void): void =>
   shoot('thermometer', (file) => {
     const asked = uploadOf(place, file, true);
-    void desk.upload(asked);
-    onShot({ preview: asked.preview, reading: readTemperature(place, file) });
+    onShot({ preview: asked.preview, reading: readTemperature(place, file), keep: () => void desk.upload(asked) });
   });
 
 function TemperatureBox({ desk, place, dispatch, canWrite, onEdit }: { desk: DispatchDesk; place: DispatchPlace; dispatch: PlantDispatch; canWrite: boolean; onEdit: (shot?: ThermometerShot) => void }) {

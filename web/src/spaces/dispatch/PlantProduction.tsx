@@ -53,8 +53,7 @@ export function Production({ desk, place, company, named, today }: Omit<Props, '
     <div className="space-y-2.5 border-t border-outline/15 px-4 py-3 first:border-t-0">
       <div className="flex items-center gap-3.5">
         <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${running ? 'bg-primary/10 text-primary' : 'bg-surface-variant'}`}>{running ? <Play size={20} /> : <Factory size={20} />}</span>
-        <span className="min-w-0 flex-1"><b className="block text-[16px]">{title}</b>{detail ? <small className="block truncate text-[13px] text-on-surface-variant">{detail}</small> : null}</span>
-        {named ? <CompanyMark company={company} /> : null}
+        <span className="min-w-0 flex-1">{named ? <CompanyMark company={company} /> : null}<b className="block text-[16px]">{title}</b>{detail ? <small className="block truncate text-[13px] text-on-surface-variant">{detail}</small> : null}</span>
       </div>
       {canEnd ? (
         <div className="flex gap-2">

@@ -1,0 +1,249 @@
+# The plant beside its units (José 16/12): production with its photo, tanks, laboratory, the thermometer's reading and the
+# closing with the order's last unit. It goes after `dispatch.yaml`, on the same harness: there the third of four units
+# left, so the one here is the last.
+#
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/dispatch.yaml app/.maestro/dispatch-plant.yaml
+appId: com.lilachat.app
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "Dali · Constroad QA"
+    commands:
+      - tapOn: "Dali · Constroad QA"
+- extendedWaitUntil:
+    visible:
+      id: "btn-acciones-espacio"
+    timeout: 60000
+- tapOn:
+    id: "btn-acciones-espacio"
+- extendedWaitUntil:
+    visible:
+      id: "accion-espacio-cola_de_despachos"
+    timeout: 15000
+- tapOn:
+    id: "accion-espacio-cola_de_despachos"
+- extendedWaitUntil:
+    visible:
+      id: "comenzar-produccion-bbbbbbbbbbbbbbbbbbbbbbbb"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: g1-cola
+
+# The production: its photo is looked at before anybody is told.
+- tapOn:
+    id: "comenzar-produccion-bbbbbbbbbbbbbbbbbbbbbbbb"
+- extendedWaitUntil:
+    visible:
+      id: "btn-disparar"
+    timeout: 30000
+- tapOn:
+    id: "btn-disparar"
+- extendedWaitUntil:
+    visible:
+      id: "btn-usar-foto"
+    timeout: 60000
+- tapOn:
+    id: "btn-usar-foto"
+- extendedWaitUntil:
+    visible:
+      id: "avisar-inicio"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: g2-inicio
+- tapOn:
+    id: "avisar-inicio"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-iniciar-produccion"
+    timeout: 40000
+- tapOn:
+    id: "terminar-produccion-bbbbbbbbbbbbbbbbbbbbbbbb"
+- waitForAnimationToEnd
+- takeScreenshot: g3-fin
+- tapOn:
+    id: "avisar-fin"
+- extendedWaitUntil:
+    visible: "Producción terminada"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: g4-terminada
+
+# Tanks.
+- tapOn:
+    id: "acciones-de-planta"
+- waitForAnimationToEnd
+- takeScreenshot: h1-acciones
+- tapOn:
+    id: "accion-tanques"
+- extendedWaitUntil:
+    visible:
+      id: "aditivo-tk1"
+    timeout: 20000
+- tapOn:
+    id: "aditivo-tk1"
+- tapOn:
+    id: "nivel-tk1"
+- eraseText: 5
+- inputText: "100"
+- tapOn:
+    id: "calcular-tk1"
+- extendedWaitUntil:
+    visible:
+      id: "resultado-aditivo"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: h2-tanques
+- tapOn:
+    id: "avisar-aditivo"
+- extendedWaitUntil:
+    visible:
+      id: "aviso-despachos"
+    timeout: 15000
+- tapOn:
+    id: "despachos-volver"
+
+# Laboratory: one photo for two orders.
+- tapOn:
+    id: "acciones-de-planta"
+- waitForAnimationToEnd
+- tapOn:
+    id: "accion-laboratorio"
+- extendedWaitUntil:
+    visible:
+      id: "tomar-foto-laboratorio"
+    timeout: 20000
+- tapOn:
+    id: "tomar-foto-laboratorio"
+- extendedWaitUntil:
+    visible:
+      id: "btn-disparar"
+    timeout: 30000
+- tapOn:
+    id: "btn-disparar"
+- extendedWaitUntil:
+    visible:
+      id: "btn-usar-foto"
+    timeout: 60000
+- tapOn:
+    id: "btn-usar-foto"
+- extendedWaitUntil:
+    visible:
+      id: "pedido-p1"
+    timeout: 30000
+- tapOn:
+    id: "pedido-p1"
+- tapOn:
+    id: "pedido-p2"
+- waitForAnimationToEnd
+- takeScreenshot: i1-pedidos
+- tapOn: "Guardar en 2 pedidos"
+- extendedWaitUntil:
+    visible:
+      id: "quitar-1"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: i2-laboratorio
+- tapOn:
+    id: "despachos-volver"
+
+# The order's last unit, its thermometer read from the photo.
+- scrollUntilVisible:
+    element:
+      id: "despacho-d4"
+    visibilityPercentage: 60
+- tapOn:
+    id: "despacho-d4"
+- extendedWaitUntil:
+    visible:
+      id: "comenzar-despacho"
+    timeout: 15000
+- tapOn:
+    id: "comenzar-despacho"
+- extendedWaitUntil:
+    visible:
+      id: "elegir-placa"
+    timeout: 15000
+- tapOn:
+    id: "elegir-placa"
+- waitForAnimationToEnd
+- tapOn:
+    id: "placa-XYZ-987"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-placa"
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn:
+    id: "siguiente-paso"
+- waitForAnimationToEnd
+- tapOn:
+    id: "elegir-conductor"
+- waitForAnimationToEnd
+- tapOn: "Chofer de prueba"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-conductor"
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn:
+    id: "siguiente-paso"
+- waitForAnimationToEnd
+- tapOn:
+    id: "foto-del-termometro"
+- extendedWaitUntil:
+    visible:
+      id: "btn-disparar"
+    timeout: 30000
+- tapOn:
+    id: "btn-disparar"
+- extendedWaitUntil:
+    visible:
+      id: "btn-usar-foto"
+    timeout: 60000
+- tapOn:
+    id: "btn-usar-foto"
+- extendedWaitUntil:
+    visible: "Sí, 146 °C"
+    timeout: 40000
+- waitForAnimationToEnd
+- takeScreenshot: j1-lectura
+- tapOn:
+    id: "guardar-temperatura"
+- extendedWaitUntil:
+    visible: "Leída de la foto"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "evidencia-1"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: j2-evidencias
+- tapOn:
+    id: "terminar-despacho"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-de-salida"
+    timeout: 10000
+- tapOn:
+    id: "confirmar-salida"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-cierre"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: k1-cierre
+- tapOn: "Sí hubo"
+- tapOn:
+    id: "observaciones"
+- inputText: "Parada de 10 minutos por lluvia"
+- waitForAnimationToEnd
+- takeScreenshot: k2-observaciones
+- tapOn:
+    id: "guardar-cierre"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-cierre"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: k3-cerrado

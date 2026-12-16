@@ -10,7 +10,7 @@ afterEach(cleanup);
 /** A reading can be wrong (1 of 22, agentes 16/12): only a person saves a temperature. */
 function opened(reading: Promise<{ value: number | null; message: string }>) {
   const temperature = vi.fn(async () => true);
-  const shot = { preview: 'blob:x', reading };
+  const shot = { preview: 'blob:x', reading, keep: () => undefined };
   render(<TemperatureSheet desk={{ state: { busy: null }, temperature } as unknown as DispatchDesk} dispatch={plantDispatchOf(rawDispatch())!} shot={shot} onAnother={() => undefined} onClose={() => undefined} />);
   return temperature;
 }

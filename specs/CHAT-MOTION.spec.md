@@ -64,7 +64,7 @@ razón. Las causas, todas comprobadas en el código:
    se veía el último tramo.
 2. **La curva gastaba el camino antes de verse.** Con (0.05, 0.7, 0.1, 1), el 62 % del
    recorrido pasaba en los primeros 24 ms. En 8-12 dp no se ve.
-3. **El teclado se cerraba y se abría en cada envío.** El campo se volvía a montar para
+3. **El teclado a menudo se cerraba y se abría al enviar** (3 de 5 grabaciones). El campo se volvía a montar para
    vaciarse (arreglo del 19/10 para un borrador restaurado): toda la pantalla bajaba y
    subía. Ahora solo se monta de nuevo si el texto lo puso la app y nadie escribió después.
 4. **La lista saltaba al final** sin animar cada vez que llegaba un mensaje.
@@ -179,7 +179,7 @@ OTA `76e621a1`; «después», este código, puesto en el emulador antes de publi
 | Momento | Antes | Después |
 | --- | --- | --- |
 | Entrar a un chat (Mac libre, 6 entradas de cada uno) | 1,0-1,1 s en dos tiempos: la pantalla y después los mensajes | 0,4-0,7 s en un solo movimiento |
-| Enviar un texto | el teclado baja y sube ≈ 400 ms con toda la pantalla | el teclado no se mueve; la burbuja nace sobre el texto y sube |
+| Enviar un texto | el teclado a menudo baja y sube ≈ 400 ms con toda la pantalla | el teclado no se mueve; la burbuja nace sobre el texto y sube |
 | Salir | fundido sin desplazamiento | el chat sale a la derecha y la lista entra desde la izquierda |
 | Enviar una foto | bloque del color de la burbuja, foto a plena opacidad | gris, foto a media opacidad y, al confirmarse, plena y a su tamaño |
 

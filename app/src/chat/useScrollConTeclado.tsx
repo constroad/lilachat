@@ -1,6 +1,6 @@
 import { createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ForwardedRef } from 'react';
-import { Keyboard, type LayoutChangeEvent, type ScrollViewProps } from 'react-native';
-import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
+import type { LayoutChangeEvent, ScrollViewProps } from 'react-native';
+import { KeyboardChatScrollView, KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
 import Reanimated, { makeMutable, scrollTo, useAnimatedReaction, useAnimatedRef, useScrollViewOffset, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { offsetWhileDropping } from './panelDrop';
 import { useOverlayLevel } from '../ui/Modal';
@@ -106,16 +106,21 @@ export function useScrollConTeclado(sinSubir: number) {
  * coming back from a thread landed at the start of the chat; see `overlays`).
  * With the keyboard up when the modal opens, its real close is still followed
  * (otherwise its space stays empty) and the list freezes once it is down.
+ *
+ * «Down» is when its animation ENDED, which only the keyboard library tells: React
+ * Native says it as the closing starts, so opening the «+» over the keyboard froze
+ * the list halfway and left the keyboard's space blank under the last message
+ * (José, 16/12).
  */
 function useFrozenWhileCovered(): SharedValue<boolean> {
   const level = useOverlayLevel();
   const frozen = useSharedValue(false);
   useEffect(() => {
     const update = () => {
-      frozen.value = coveredAbove(level) && !Keyboard.isVisible();
+      frozen.value = coveredAbove(level) && !KeyboardController.isVisible();
     };
     const leave = subscribeOverlays(update);
-    const hidden = Keyboard.addListener('keyboardDidHide', update);
+    const hidden = KeyboardEvents.addListener('keyboardDidHide', update);
     update();
     return () => {
       leave();

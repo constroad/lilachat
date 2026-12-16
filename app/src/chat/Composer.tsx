@@ -181,8 +181,8 @@ export const Composer = memo(function Composer(props: {
    * Emptying after sending. A field born from a text the app put in it (a
    * restored draft) ignored `clear()` and kept the text it had just sent
    * (emulator, 19/10). Only then, and with nothing typed since, it is mounted
-   * again empty, with its keyboard. Doing it always closed and opened the
-   * keyboard on EVERY send: the whole screen went down and up (José 16/12).
+   * again empty, with its keyboard. Doing it always often closed and opened the
+   * keyboard on a send: the whole screen went down and up (José 16/12).
    */
   const limpiarCampo = () => {
     const enfocar = inputRef.current?.isFocused() ?? false;

@@ -57,6 +57,7 @@ Y la herramienta que los mide: Ajustes › Diagnóstico.
 
 Quedan en `Modal` a propósito: `AppFormSheet`, `CallControls` y `CallReactions`.
 `overlays.ts` y el congelado se quedan: una hoja con campo de texto sube el teclado igual.
+La lista tapada se congela cuando el teclado **terminó** de cerrarse (`KeyboardEvents` de keyboard-controller, 16/12): React Native lo avisa al empezar, y al abrir el «+» con el teclado arriba la lista se congelaba a medias y quedaba un hueco sobre la barra.
 
 ### iPhone — Plan 2
 

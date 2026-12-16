@@ -17,10 +17,10 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Varios a la vez (pendiente 112): `attachSelection.ts`, `useAdjuntosDelChat.ts`, `useArchivosDelChat.ts`.
 - Vista previa antes de enviar con pie y «HD»: `EnviarFotos.tsx`, `envioDeFotos.ts`, `shrinkPhoto.ts`.
 - Recortar y girar antes de enviar (01/11, como WhatsApp): `crop/CropEditor.tsx`, `CropFrame.tsx`, `cropMath.ts`, `cropPhoto.ts`.
-- Fotos elegidas esperan como miniaturas dentro del campo (13/11): `StagedStrip.tsx`.
+- Fotos elegidas esperan como miniaturas dentro del campo (13/11): `StagedStrip.tsx`. Desde el 15/12 (`specs/CHAT-MOTION.spec.md`, lote c) cada miniatura nueva crece de 0,6 a 1 con fundido (160 ms, 30 ms entre una y otra), la que se quita se achica (140 ms) y las demás cierran el hueco, y la franja abre su alto en 180 ms: el texto baja suave. Los tiempos salen de `shared/src/chatMotion.ts`.
 - Pegar una imagen copiada: `useClipboardImage.ts`, `PasteImageChip.tsx`.
 - Reintento (26/11): 401, 408, 429, 502, 503 y 504 vuelven a la cola (`isRetryableUploadStatus`); antes solo 503.
-- Subida con anillo de progreso: `mediaUpload.ts`, `AnilloDeSubida.tsx`, `progresoDeSubida.ts`, `colaDeArchivos.ts` + `colaDeArchivosMotor.ts`, `mensajeSubido.ts`.
+- Subida con anillo de progreso: `mediaUpload.ts`, `AnilloDeSubida.tsx`, `progresoDeSubida.ts`, `colaDeArchivos.ts` + `colaDeArchivosMotor.ts`, `mensajeSubido.ts`. Desde el 15/12 (CHAT-MOTION d) el arco avanza animado entre los avisos de 4 % y un velo oscurece la foto al empezar y se aclara al subir (`uploadVisual`). El anillo acepta `onRetry` para mostrar «Reintentar»; la burbuja todavía no lo pasa.
 - Subida reanudable por trozos (30/11, José: «si tenemos el paquete tus…»): `resumableUploads.ts` lee del disco un trozo de 4 MB por vez
   (`File.open` + `readBytes`, nunca el video entero en memoria) y lo manda por XHR. La dirección de cada subida a medias queda en
   AsyncStorage (`lilachat-subidas-reanudables`, por `clientKey`): un corte o cerrar la app sigue desde donde quedó.

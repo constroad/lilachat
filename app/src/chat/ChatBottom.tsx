@@ -83,7 +83,9 @@ export function ChatBottom(props: {
   const stickerSent = useCallback(() => composerRef.current?.replyDone(), [composerRef]);
   const barStyle = useBottomLiftStyle(coveredMargin);
   const { height: windowHeight } = useWindowDimensions();
-  useEffect(() => fitPanelTo(windowHeight), [windowHeight]);
+  useEffect(() => {
+    fitPanelTo(windowHeight);
+  }, [windowHeight]);
   const height = panelHeightIn(windowHeight);
   const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: height - panelShown.value }] }), [height]);
 

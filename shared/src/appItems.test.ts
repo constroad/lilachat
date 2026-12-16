@@ -228,3 +228,13 @@ describe('the chat with the app (José 02/11: «en ese chat siempre se verán to
     expect(availableTo('command', 'tanques', off, 'space', admin)).toBe(false);
   });
 });
+
+describe('the plant\'s dispatches are born off (agentes, 16/12)', () => {
+  it.each([false, true])('whatever the app suggests, also in an installation not migrated (legacy: %s)', (legacy) => {
+    expect(itemSettingOf(undefined, 'shortcut', 'cola_de_despachos', legacy, 'everyone')).toEqual(ALL_OFF);
+  });
+  it('once on it is for admins, until the admin chooses who', () => {
+    const on = itemSettingOf({ [itemKey('shortcut', 'cola_de_despachos')]: { global: true } }, 'shortcut', 'cola_de_despachos', true, 'everyone');
+    expect([mayUseItem(on, { userId: 'a', spaceAdmin: true }), mayUseItem(on, { userId: 'b', spaceAdmin: false })]).toEqual([true, false]);
+  });
+});

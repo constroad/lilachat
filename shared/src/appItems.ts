@@ -1,4 +1,5 @@
 import type { ShortcutAudience } from './botCommands.js';
+import { DISPATCH_SHORTCUT } from './plantDispatch.js';
 
 /**
  * Where each command and action of an app works in a space, and who may use
@@ -32,14 +33,21 @@ export const ALL_OFF: AppItemSetting = Object.freeze({ global: false, channels: 
 
 export const itemKey = (kind: AppItemKind, key: string): string => `${kind}:${key}`;
 
+/**
+ * Born off in every installation, also the ones not migrated, and for admins only once turned on, whatever the
+ * app suggests: they move the plant's units (agreed with agentes, 16/12).
+ */
+const ALWAYS_BORN_OFF: ReadonlySet<string> = new Set([itemKey('shortcut', DISPATCH_SHORTCUT)]);
+
 /** Before the migration to all off (José's go, §2.1): actions global, every channel, the 1:1 open, anyone, as it was. */
 const legacyOf = (kind: AppItemKind): AppItemSetting => ({ global: kind === 'shortcut', channels: 'all', direct: true, who: { kind: 'everyone' } });
 
 /** `legacy`: an installation not migrated yet keeps the old defaults, so deploying does not switch anything off by itself. */
 export function itemSettingOf(stored: StoredItemSettings | undefined, kind: AppItemKind, key: string, legacy = false, audience?: ShortcutAudience): AppItemSetting {
   const saved = stored?.[itemKey(kind, key)] ?? {};
-  const base = legacy ? legacyOf(kind) : ALL_OFF;
-  const suggested: ItemWho = !legacy && audience === 'everyone' ? { kind: 'everyone' } : base.who;
+  const bornOff = ALWAYS_BORN_OFF.has(itemKey(kind, key));
+  const base = legacy && !bornOff ? legacyOf(kind) : ALL_OFF;
+  const suggested: ItemWho = !legacy && !bornOff && audience === 'everyone' ? { kind: 'everyone' } : base.who;
   return { global: saved.global ?? base.global, channels: saved.channels ?? base.channels, direct: saved.direct ?? base.direct, who: saved.who ?? suggested };
 }
 

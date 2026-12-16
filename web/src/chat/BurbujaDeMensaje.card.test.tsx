@@ -1,0 +1,39 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { BurbujaDeMensaje } from './BurbujaDeMensaje';
+import { ConversacionContext, type ContextoDeLaConversacion } from './contextoDeLaConversacion';
+import type { ChatSummary, MensajeEnPantalla } from './types';
+
+/** José 15/12 (take the bot's card out of the bubble, as the prototype): `.gi` + `botCard()`, no bubble, no name, no clock. */
+const chat: ChatSummary = { id: 'c1', kind: 'group', name: 'planta-asfalto', memberIds: ['yo', 'inframaq'], lastSeq: 9, unread: 0, lastMessage: null, othersReadSeq: 0, othersDeliveredSeq: 0 };
+const card = { kicker: 'MEDIDA DE TANQUE', title: 'Grupo Wilson', fields: [{ label: 'Tanque', value: 'INFRA PEN 2' }] };
+
+function draw(extra: Partial<MensajeEnPantalla> = {}) {
+  const context: ContextoDeLaConversacion = { yo: 'yo', jwt: 'j', chat, detalle: null, nombres: new Map([['inframaq', 'Inframaq']]), citado: () => undefined, onAccion: vi.fn(), onVerFoto: vi.fn(), puedeFijar: false, fijados: new Set(), flat: false, onViewPerson: vi.fn() };
+  const message: MensajeEnPantalla = { chatId: 'c1', seq: 7, senderId: 'inframaq', clientKey: 'k7', kind: 'text', at: '2026-12-15T13:33:00.000Z', body: 'Medida de tanque', card, ...extra };
+  render(
+    <ConversacionContext.Provider value={context}>
+      <BurbujaDeMensaje mensaje={message} mio={false} agrupado={false} ultimoDelGrupo conAutor chat={chat} flat={false} onReintentar={vi.fn()} onDescartar={vi.fn()} />
+    </ConversacionContext.Provider>
+  );
+}
+
+describe('a bot card in the chat', () => {
+  it('goes bare beside the avatar: no bubble around it, no author name', () => {
+    // Act
+    draw();
+    // Assert
+    const bare = screen.getByTestId('tarjeta-suelta-k7');
+    expect(bare.querySelector('[data-testid="tarjeta-bot"]')).not.toBeNull();
+    expect(bare.closest('.bg-burbuja-ajena')).toBeNull();
+    expect(screen.queryByTestId('autor-k7')).toBeNull();
+    expect(screen.getByTestId('avatar-k7')).toBeInTheDocument();
+  });
+
+  it('deleted, it is a deleted message in a bubble, not a bare card', () => {
+    // Act
+    draw({ deletedAt: '2026-12-15T13:40:00.000Z' });
+    // Assert
+    expect(screen.queryByTestId('tarjeta-suelta-k7')).toBeNull();
+  });
+});

@@ -206,6 +206,10 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 
 ## 4. Historia reciente (16/10 → 03/12)
 
+- **15/12 (One UI, lote 2, APK y web): la tarjeta de un bot va suelta, sin burbuja**, como `.gi` + `botCard()` del prototipo (José: «saca la tarjeta del bot de la burbuja como el prototipo»). En un grupo lleva al lado el avatar de 28 de quien la publicó, y ya no lleva el nombre del autor ni la hora fuera de la tarjeta; la hora que importa la dice la tarjeta misma («Actualizado…» o su pie).
+  - **APK:** `cardGoesBare` en `burbuja.ts`, con test. `MessageRow.tsx` deja la burbuja sin color y con radio 20 parejo, y `BotCardView` recibe `bare`, sin margen.
+  - **Web:** en `BurbujaDeMensaje.tsx` la tarjeta va en `tarjeta-suelta-<clientKey>`, con test en `BurbujaDeMensaje.card.test.tsx`.
+  - **Sigue en burbuja:** una tarjeta borrada (es la lápida) o una que cita otro mensaje. La fila plana (formato Slack) ya la dibujaba suelta.
 - **15/12 (One UI, lote 2, APK):** la pantalla de chat sigue el prototipo aprobado (`.stitch-work/out_o9/v5`).
   - **Cabecera** (`EncabezadoDelChat.tsx`): fila de 62 dp sobre `bg-background`, sin borde, con el botón atrás redondo de 42. La imagen mide 40: círculo para la persona, baldosa de radio 14 en el tono de `channelToneOf` con `#` para un canal, baldosa de tinta `bg-on-surface` con un edificio para un cliente. Título en 17 bold y subtítulo en 12. Llamar, video y `⋮` van como botones redondos de 42. El teléfono (`btn-llamadas`) abre el menú de siempre; la cámara (`btn-videollamada`) inicia la videollamada con un toque.
   - **Burbujas** (`burbuja.ts`, `MessageRow.tsx`, `TextoConHora.tsx`):

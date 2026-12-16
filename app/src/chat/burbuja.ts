@@ -50,3 +50,11 @@ export { CANTIDAD_DE_COLORES_DE_AUTOR, colorDeAutor } from '@lilachat/shared';
 
 /** El avatar del autor en un grupo (dp): 28, como WhatsApp. */
 export const AVATAR_DE_AUTOR = 28;
+
+/**
+ * A bot's card goes bare in the chat, beside the avatar (prototype `.gi` + `botCard()`, José 15/12): no
+ * bubble, no name, no clock. Deleted, it is a tombstone in a bubble; quoting something, the quote needs one.
+ */
+export function cardGoesBare(params: { hasCard: boolean; deleted: boolean; quotes: boolean }): boolean {
+  return params.hasCard && !params.deleted && !params.quotes;
+}

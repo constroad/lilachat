@@ -252,7 +252,10 @@ function OpenReportButton({ onPress }: { onPress: () => void }) {
  * tap the buttons only say it was sent.
  */
 /** `visitId`: a technical visit's card (lv01, agentes 14/11): its `visita_*` buttons open Lilachat's visit screen. */
-export function BotCardView(props: { card: BotCard; chatId: string; seq: number; jwt: string; visitId?: string; /** The message's Portal refs: an «INFORME» card opens its report (José 25/11). */ clientRef?: { kind?: string; serviceId?: string; recordId?: string } }) {
+/** The card's frame: a visit's lv01 box or the One UI surface of radius 20; bare in the chat, no margin around it. */
+const cardFrameClass = (bare: boolean, visit: boolean) => `${bare ? '' : 'm-1 '}overflow-hidden bg-surface ${visit ? 'rounded-[10px] border border-outline/15' : 'rounded-[20px]'}`;
+
+export function BotCardView(props: { card: BotCard; chatId: string; seq: number; jwt: string; visitId?: string; /** The message's Portal refs: an «INFORME» card opens its report (José 25/11). */ clientRef?: { kind?: string; serviceId?: string; recordId?: string }; /** Bare in the chat, out of any bubble (prototype `botCard()`, José 15/12): no margin around it. */ bare?: boolean }) {
   const { card } = props;
   const colors = useColores();
   // The kit (§118.4): the detail opens in a sheet with the data that came with the message.
@@ -281,7 +284,7 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
   };
   return (
     <AccionesDeTarjetaContext.Provider value={{ ...actions, runLine: runRow }}>
-    <View testID="tarjeta-bot" className={`m-1 overflow-hidden bg-surface ${visit ? 'rounded-[10px] border border-outline/15' : 'rounded-[20px]'}`} style={{ minWidth: Math.min(CARD_MIN_FILL, width), maxWidth: card.blocks ? width : Math.min(CARD_TEXT_WIDTH, width), width: card.blocks ? width : undefined }}>
+    <View testID="tarjeta-bot" className={cardFrameClass(Boolean(props.bare), visit)} style={{ minWidth: Math.min(CARD_MIN_FILL, width), maxWidth: card.blocks ? width : Math.min(CARD_TEXT_WIDTH, width), width: card.blocks ? width : undefined }}>
       {card.accent ? <View testID="tarjeta-acento" style={{ height: ACCENT_HEIGHT, backgroundColor: colors[ACCENT_COLOR(card.accent)] }} /> : null}
       <CardBody card={card} onOpen={openAddress}>
         {visit ? <VisitCardHead card={card} /> : <CardHead card={card} />}

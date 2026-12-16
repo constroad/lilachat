@@ -7,7 +7,7 @@ import { PRESS_DELAY_MS, useBubblePress } from './bubblePress';
 import { anchorKey, useAnchorRef } from './messageAnchors';
 import { FailedSendNotice } from './FailedSendNotice';
 import { ForwardedLabel } from './ForwardedLabel';
-import { AVATAR_DE_AUTOR, colorDeAutor, dondeVaLaHora, mostrarAutor, radiosDeBurbuja } from './burbuja';
+import { AVATAR_DE_AUTOR, cardGoesBare, colorDeAutor, dondeVaLaHora, mostrarAutor, radiosDeBurbuja } from './burbuja';
 import { DeslizarParaResponder } from './DeslizarParaResponder';
 import { HighlightedNotice } from './HighlightedNotice';
 import { LineaDeLlamada } from './LineaDeLlamada';
@@ -47,6 +47,9 @@ import { BotCardView } from './BotCardView';
 import { drawsAsCard, drawsAsFunLine, hasBotCard, isFileMime, isPending, sharedContactOf, sharedLocationOf, type Row } from './rowKinds';
 import { showGifOptions } from './gifs/gifOptions';
 import { ContactCard } from './contactCard/ContactCard';
+
+/** The prototype's `botCard()` radius: a bare card keeps it on every corner. */
+const BARE_CARD_RADIUS = 20;
 import { LocationCard } from './location/LocationCard';
 
 /**
@@ -242,6 +245,8 @@ function FilaDeMensaje({
   const contacto = jwt ? sharedContactOf(item) : undefined;
   // A shared location (pending 11): the map card; its `body` is only «Ubicación».
   const sharedLocation = sharedLocationOf(item);
+  // A bot's card goes bare beside the avatar, as the prototype's `.gi` + `botCard()` (José 15/12): no bubble, no name, no clock.
+  const bareCard = cardGoesBare({ hasCard: Boolean(botCard), deleted: !isPending(item) && Boolean(item.deletedAt), quotes: Boolean(citado) });
   const lugarDeLaHora = dondeVaLaHora({
     conTexto: Boolean(item.body) && !botCard && !contacto && !sharedLocation,
     eliminado: !isPending(item) && Boolean(item.deletedAt),
@@ -306,18 +311,19 @@ function FilaDeMensaje({
           }}
           delayLongPress={350}
           testID={!isPending(item) ? `burbuja-${item.seq}` : undefined}
-          className={`overflow-hidden ${mine ? 'bg-burbuja-propia' : 'bg-burbuja-ajena'}`}
+          className={`overflow-hidden ${bareCard ? '' : mine ? 'bg-burbuja-propia' : 'bg-burbuja-ajena'}`}
           style={{
-            borderTopLeftRadius: radios.arribaIzq,
-            borderTopRightRadius: radios.arribaDer,
-            borderBottomLeftRadius: radios.abajoIzq,
-            borderBottomRightRadius: radios.abajoDer,
+            // A bare card keeps its own radius 20 all around: a bubble's tail (6) would square one corner.
+            borderTopLeftRadius: bareCard ? BARE_CARD_RADIUS : radios.arribaIzq,
+            borderTopRightRadius: bareCard ? BARE_CARD_RADIUS : radios.arribaDer,
+            borderBottomLeftRadius: bareCard ? BARE_CARD_RADIUS : radios.abajoIzq,
+            borderBottomRightRadius: bareCard ? BARE_CARD_RADIUS : radios.abajoDer,
             // Con foto, el pie se ajusta a su ancho (FL11): no queda hueco a la derecha.
             // An album sets its own width (3/4 of the screen, pending 70); a photo, the photo's.
             ...(!album && esFotoVisible(item) ? { maxWidth: anchoDeBurbujaConFoto(isPending(item) ? { width: item.mediaAncho, height: item.mediaAlto } : (item.media ?? {})) } : {}),
           }}
         >
-          {conAutor && nombreAutor ? (
+          {conAutor && nombreAutor && !bareCard ? (
             <Pressable
               disabled={!onShowPerson || isPending(item)}
               onPress={() => {
@@ -378,7 +384,7 @@ function FilaDeMensaje({
               {TEXTO_ELIMINADO}
             </Text>
           ) : botCard && jwt && !isPending(item) ? (
-            <BotCardView card={botCard} chatId={item.chatId} seq={item.seq} jwt={jwt} visitId={isPending(item) ? undefined : item.clientRef?.visitId} clientRef={isPending(item) ? undefined : item.clientRef} />
+            <BotCardView card={botCard} chatId={item.chatId} seq={item.seq} jwt={jwt} visitId={isPending(item) ? undefined : item.clientRef?.visitId} clientRef={isPending(item) ? undefined : item.clientRef} bare={bareCard} />
           ) : !isPending(item) && item.files?.length ? (
             <BotFilesAlbum seq={item.seq} files={item.files} />
           ) : contacto && jwt ? (
@@ -399,7 +405,7 @@ function FilaDeMensaje({
             <View className="absolute bottom-2 right-2 rounded-[10px] bg-black/45 px-[7px] py-0.5">
               <MetaDeMensaje {...meta} sobreFoto />
             </View>
-          ) : lugarDeLaHora === 'renglon-propio' ? (
+          ) : lugarDeLaHora === 'renglon-propio' && !bareCard ? (
             <View className="flex-row justify-end px-2.5 pb-1.5">
               <MetaDeMensaje {...meta} />
             </View>

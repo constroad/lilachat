@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colorDeAutor, dondeVaLaHora, mostrarAutor, radiosDeBurbuja, CANTIDAD_DE_COLORES_DE_AUTOR } from './burbuja';
+import { cardGoesBare, colorDeAutor, dondeVaLaHora, mostrarAutor, radiosDeBurbuja, CANTIDAD_DE_COLORES_DE_AUTOR } from './burbuja';
 
 /**
  * One UI (José 15/12, prototype `out_o9/v5`): radius 20, a run of the same author
@@ -107,5 +107,15 @@ describe('dondeVaLaHora', () => {
   it('voz, archivo o eliminado: en su propio renglón', () => {
     expect(dondeVaLaHora({ conTexto: false, eliminado: false, fotoVisible: false })).toBe('renglon-propio');
     expect(dondeVaLaHora({ conTexto: true, eliminado: true, fotoVisible: false })).toBe('renglon-propio');
+  });
+});
+
+/** José 15/12: take the bot's card out of the bubble, as the prototype. */
+describe('cardGoesBare', () => {
+  it('a bot card goes bare; a deleted one or one quoting something keeps its bubble', () => {
+    expect(cardGoesBare({ hasCard: true, deleted: false, quotes: false })).toBe(true);
+    expect(cardGoesBare({ hasCard: true, deleted: true, quotes: false })).toBe(false);
+    expect(cardGoesBare({ hasCard: true, deleted: false, quotes: true })).toBe(false);
+    expect(cardGoesBare({ hasCard: false, deleted: false, quotes: false })).toBe(false);
   });
 });

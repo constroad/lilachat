@@ -83,14 +83,22 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
   const withAvatar = props.chat.kind === 'group' && !mio;
   // The tail (radius 6) on the last bubble of a run, on the sender's side; a picture filling its bubble has none.
   const tail = !ultimoDelGrupo || edge ? '' : mio ? 'rounded-br-[6px]' : 'rounded-bl-[6px]';
+  // A bot's card goes bare beside the avatar (prototype `.gi` + `botCard()`, José 15/12); deleted or quoting, it keeps a bubble.
+  const bareCard = Boolean(mensaje.card) && !mensaje.deletedAt && !threadQuote && !replyQuote;
   return (
-    <div data-testid={`mensaje-${mensaje.clientKey}`} className={`group flex items-start gap-1 ${agrupado ? 'mt-0.5' : 'mt-2'} ${mio ? 'flex-row-reverse' : ''}`}>
+    // The prototype's `.gi` puts the avatar at the foot of a bare card.
+    <div data-testid={`mensaje-${mensaje.clientKey}`} className={`group flex ${bareCard ? 'items-end' : 'items-start'} gap-1 ${agrupado ? 'mt-0.5' : 'mt-2'} ${mio ? 'flex-row-reverse' : ''}`}>
       {withAvatar ? agrupado ? <span aria-hidden className="w-7 shrink-0" /> : <BubbleAvatar message={mensaje} /> : null}
       {/* A saved link of a notes chat takes the whole row, as in design nl-02 (review 18/11: its pill was cut at 68 %). One UI: 80 %. */}
       <div className={`flex ${wideLink ? 'flex-1' : 'max-w-[80%]'} min-w-0 flex-col ${mio ? 'items-end' : 'items-start'}`}>
         {/* Una encuesta, un evento o un recordatorio: su tarjeta en vez de la burbuja (W3c). */}
         {mensaje.ref && !mensaje.deletedAt ? (
           <TarjetaDelMensaje mensaje={mensaje} mio={mio} conAutor={props.conAutor} />
+        ) : bareCard ? (
+          // A bot's card goes bare beside the avatar, as the prototype's `.gi` + `botCard()` (José 15/12): no bubble, no name, no clock.
+          <div data-testid={`tarjeta-suelta-${mensaje.clientKey}`} className="w-screen max-w-full">
+            <MessageContent mensaje={mensaje} mio={mio} album={props.album} edge={false} />
+          </div>
         ) : mensaje.kind === 'sticker' && mensaje.media?.url && !mensaje.deletedAt ? (
           <StickerMessage
             message={mensaje}

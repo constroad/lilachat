@@ -275,6 +275,8 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
     - Botones como píldoras de 34 con borde: la principal en tinta (`bg-on-surface`), la de peligro en `text-error`.
   - La tarjeta de visita (lv01) conserva su diseño. En la web, encuesta, evento, recordatorio y checklist usan el mismo marco; en la app esas cuatro (`TarjetaDelChat.tsx`) quedan pendientes.
 
+- **15/12** (One UI, lote 2): en el chat, la tarjeta va **suelta**, sin la burbuja que la envolvía, con el avatar de 28 al lado en los grupos y sin el nombre ni la hora fuera de ella, como el prototipo. El detalle está en `chat-mensajes.md`.
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |

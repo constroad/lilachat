@@ -27,6 +27,8 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - `POST /api/bots/apps/:clientId/secret` rota el secreto. `DELETE /api/bots/apps/:clientId` desinstala todo.
 - El manifiesto trae `commands`, `shortcuts`, `notice_topics`, `scopes`, `suggested_schedules`,
   `description`, `features`, `developer`, `category` y `avatar_url`. Validación en `shared/src/botManifest.ts`.
+  - `shortcuts` (las acciones del ⚡): hasta 30 por app desde el 16/12 (antes 20). Uno de más rechaza el manifiesto entero,
+    así que el tope sube primero aquí y después en agentes.
 - Permisos (`APP_SCOPES`): `users:read.email`, `channels:history` y `prospects:write`.
 - Secretos con prefijo (`botSecrets.ts`): `lca_` id, `lcx_` secreto, `lcb_` token, `lcs_` firma.
   Se guarda solo el hash, salvo el secreto de firma.

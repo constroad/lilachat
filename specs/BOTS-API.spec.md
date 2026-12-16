@@ -449,7 +449,7 @@ texto): el día, la hora o ambos. Hasta 20 campos.
   es un rechazo, y sin eso ofrece «Enviar al canal» sobre un error.
 
 **Acciones.** El manifiesto declara `shortcuts: [{ key, name, description?, audience? }]`
-(hasta 10; nombre ≤ 40, descripción ≤ 80). Un manifiesto sin ellas las borra.
+(hasta 30 desde el 16/12; nombre ≤ 40, descripción ≤ 80). Un manifiesto sin ellas las borra.
 Al tocar una llega `shortcut.invoked { shortcut, command_id, channel, user }`
 y se responde igual que a un comando (casi siempre con su formulario).
 - Desde el «+» de un canal: `channel` es ese canal.

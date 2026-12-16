@@ -24,7 +24,7 @@ import { toAbsoluteMediaUrl } from '../server/src/mediaClient.js';
 import { DEMO_IDENTITY_FILE, LUCIA_DEVICE, LUCIA_PHONE } from './demo-identity.js';
 
 const OWNER_PHONE = '902049935';
-const API = process.env.LILACHAT_API_URL ?? 'https://lilachat.constroad.com';
+const API = process.env.OBRIX_API_URL ?? 'https://obrix.constroad.com';
 const OUT_DIR = process.env.DEMO_OUT_DIR ?? '/tmp';
 
 const sha = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex').slice(0, 16);

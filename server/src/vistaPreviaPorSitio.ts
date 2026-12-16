@@ -7,7 +7,7 @@ import type { VistaPreviaDeEnlace } from '@lilachat/shared';
  * Instagram, Facebook y TikTok solo sirven sus etiquetas `og:` al robot de
  * Facebook, que es el que usa WhatsApp. PURO: el pedido lo hace `traerVistaPrevia`.
  */
-export const AGENTE_PROPIO = 'Mozilla/5.0 (compatible; LilachatBot/1.0; +https://lilachat.constroad.com)';
+export const AGENTE_PROPIO = 'Mozilla/5.0 (compatible; ObrixBot/1.0; +https://obrix.constroad.com)';
 export const AGENTE_DE_FACEBOOK = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
 
 const SITIOS_DE_META = ['instagram.com', 'facebook.com', 'fb.watch', 'tiktok.com'];

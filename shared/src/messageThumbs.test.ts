@@ -21,8 +21,8 @@ describe('message thumbnails (pending 57)', () => {
 
   it('a character wink has its tile on the web; the balloon uses its own; an emoji wink has none', () => {
     // Act / Assert
-    expect(winkTileUrl('panda')).toBe('https://lilachat.constroad.com/guinos/panda-tile.webp');
-    expect(winkTileUrl('balloon')).toBe('https://lilachat.constroad.com/guinos/balloon-tile.webp');
+    expect(winkTileUrl('panda')).toBe('https://obrix.constroad.com/guinos/panda-tile.webp');
+    expect(winkTileUrl('balloon')).toBe('https://obrix.constroad.com/guinos/balloon-tile.webp');
     expect(winkTileUrl('hearts')).toBeUndefined();
     expect(winkTileUrl('nope')).toBeUndefined();
     expect(winkTileUrl(undefined)).toBeUndefined();

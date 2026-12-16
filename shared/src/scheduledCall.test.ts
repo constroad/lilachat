@@ -36,12 +36,12 @@ describe('scheduled call texts', () => {
 describe('call links', () => {
   it('a call link is on the web address and its token reads back', () => {
     const url = callLinkUrl('6ad8b0cf30ce97957f4acc0c-v-AbC_123-xyz');
-    expect(url).toBe('https://lilachat.constroad.com/llamada/6ad8b0cf30ce97957f4acc0c-v-AbC_123-xyz');
+    expect(url).toBe('https://obrix.constroad.com/llamada/6ad8b0cf30ce97957f4acc0c-v-AbC_123-xyz');
     expect(callLinkTokenOf(url)).toBe('6ad8b0cf30ce97957f4acc0c-v-AbC_123-xyz');
   });
 
   it('any other address is not a call link', () => {
-    expect(callLinkTokenOf('https://lilachat.constroad.com/unirse/abc')).toBeNull();
+    expect(callLinkTokenOf('https://obrix.constroad.com/unirse/abc')).toBeNull();
     expect(callLinkTokenOf('https://otro.com/llamada/abc')).toBeNull();
     expect(callLinkTokenOf(null)).toBeNull();
   });

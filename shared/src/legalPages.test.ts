@@ -23,8 +23,8 @@ describe('legalPageOf', () => {
 
 describe('legalPageUrl', () => {
   it('builds the public address the APK opens', () => {
-    expect(legalPageUrl('privacy')).toBe('https://lilachat.constroad.com/privacidad');
-    expect(legalPageUrl('childSafety')).toBe('https://lilachat.constroad.com/seguridad-infantil');
+    expect(legalPageUrl('privacy')).toBe('https://obrix.constroad.com/privacidad');
+    expect(legalPageUrl('childSafety')).toBe('https://obrix.constroad.com/seguridad-infantil');
   });
 });
 

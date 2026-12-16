@@ -1,4 +1,4 @@
-import { LILACHAT_WEB_URL } from './spaceSections.js';
+import { APP_ORIGIN_PATTERN, APP_WEB_URL } from './appHosts.js';
 
 /**
  * Scheduled calls and call links (pending 42, José 22/10), like WhatsApp.
@@ -37,9 +37,9 @@ export const scheduledCallTitle = (name: string, video: boolean): string => `${v
 /** The line in the chat and in the list. */
 export const scheduledCallText = (title: string): string => `Llamada programada: ${title.trim()}`;
 
-const CALL_LINK = /^https:\/\/lilachat\.constroad\.com\/llamada\/([A-Za-z0-9_-]+)/;
+const CALL_LINK = new RegExp(`^${APP_ORIGIN_PATTERN}\\/llamada\\/([A-Za-z0-9_-]+)`);
 
-export const callLinkUrl = (token: string): string => `${LILACHAT_WEB_URL}/llamada/${token}`;
+export const callLinkUrl = (token: string): string => `${APP_WEB_URL}/llamada/${token}`;
 
 /** The token of a call link, or null for any other address. A regex, not `URL`: React Native's is incomplete. */
 export function callLinkTokenOf(url: string | null | undefined): string | null {

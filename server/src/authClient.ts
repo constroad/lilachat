@@ -1,3 +1,4 @@
+import { APP_WEB_URL } from '@lilachat/shared';
 /**
  * Cliente de constroad-auth. Contrato copiado del cliente VIVO de lilastore
  * (`authService.ts`) y del propio servicio (`constroad-auth/src/index.ts`) —
@@ -42,7 +43,7 @@ const TIMEOUT_MS = 12_000;
 /** Producción como default: un default que no es el valor real obliga a
  *  declarar la variable en todos lados (constroad-security §2). */
 const DEFAULT_AUTH_URL = 'https://auth.constroad.com';
-const DEFAULT_CALLBACK = 'https://lilachat.constroad.com/login/callback';
+const DEFAULT_CALLBACK = `${APP_WEB_URL}/login/callback`;
 
 function credentials(): { base: string; key: string } | null {
   const base = process.env.CONSTROAD_AUTH_URL || DEFAULT_AUTH_URL;

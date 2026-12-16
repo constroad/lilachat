@@ -18,7 +18,7 @@ describe('pushImageOf', () => {
 
   it('a wink sends its tile from the web; text sends nothing', () => {
     // Act / Assert
-    expect(pushImageOf({ kind: 'guino', wink: 'panda' }, false)).toBe('https://lilachat.constroad.com/guinos/panda-tile.webp');
+    expect(pushImageOf({ kind: 'guino', wink: 'panda' }, false)).toBe('https://obrix.constroad.com/guinos/panda-tile.webp');
     expect(pushImageOf({ kind: 'text' }, false)).toBe('');
   });
 

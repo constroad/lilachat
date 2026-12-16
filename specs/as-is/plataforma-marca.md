@@ -73,23 +73,38 @@ El nombre visible y el logo de la app de chat de ConstRoad. Desde el **15/12/202
   grafito y negro neutros con el lila como acento (`#6a45d9` / `#b39dff`). La web dibuja con Manrope
   (`typography.fontFamily`, cargada en `web/index.html`); el APK, con la fuente del sistema hasta que la embeba.
 
-## 3. Lo que NO cambió con el nombre (y por qué)
+## 3. La dirección: obrix.constroad.com (José 15/12/2026)
+
+- **Dirección principal:** `obrix.constroad.com` (`shared/src/appHosts.ts`: `APP_WEB_URL`). Con ella se
+  generan las invitaciones, los enlaces de llamada, las páginas legales, las URL de medios y el
+  callback de constroad-auth. Torre la sirve con el hostname de la app `chat`.
+- **`lilachat.constroad.com` queda como alias** (su regla del túnel no se borra):
+  - una página que abre una persona (GET con `text/html`) va con **302** a la misma ruta en obrix
+    (`server/src/canonicalHost.ts`; 302 y no 301 para poder deshacerlo);
+  - la API, el socket, la OTA, `/.well-known` y el service worker responden ahí mismo: los APK
+    hasta la 0.1.194, los bots, Portal y la OTA siguen llamando a la dirección vieja;
+  - los enlaces compartidos antes se siguen leyendo (`APP_ORIGIN_PATTERN` acepta las dos) y los
+    medios guardados con la dirección vieja siguen siendo nuestros (`ownMediaRelative`).
+- **En la web hay que volver a entrar una vez:** la sesión, los datos locales (IndexedDB) y los avisos
+  del navegador son por dirección. La PWA instalada con la dirección vieja abre la nueva en el navegador.
+- **APK 0.1.195:** API (`app/lila.json`) y OTA (`updates.url`) en obrix; los App Links abren las dos
+  direcciones.
+
+## 3-bis. Lo que NO cambió con el nombre (y por qué)
 
 Si cambia, se cortan las apps instaladas y las sesiones:
 
 | Qué | Valor que se queda |
 | --- | --- |
-| Paquete Android | `com.lilachat.app` |
+| Paquete Android | `com.lilachat.app` (cambiarlo es otra app: cada teléfono reinstala y pierde sus datos) |
 | `slug` de Expo | `lilachat` |
 | Slug en LilaStore | `lilachat` |
 | App en Torre | `chat` |
-| Dominio | `lilachat.constroad.com` |
-| OTA | `updates.url` = `https://lilachat.constroad.com/api/ota/manifest` |
-| Cookies, storage keys, cabecera `x-lilachat-build`, paquete `@lilachat/shared` | Igual |
+| Cookies, storage keys, cabecera `x-lilachat-build`, `X-Lilachat-*` del API de bots, paquete `@lilachat/shared` | Igual |
 
 ## 4. Pruebas
 
-**Unit:** los tests de textos de shared, server, app y web esperan «Obrix»; `shared/src/marca.test.ts` (geometría del prototipo, colores de tokens, zona
+**Unit:** `shared/src/appHosts.test.ts` y `server/src/canonicalHost.test.ts` (la dirección y el alias); los tests de textos de shared, server, app y web esperan «Obrix»; `shared/src/marca.test.ts` (geometría del prototipo, colores de tokens, zona
 segura del adaptativo, variante a sangre y monocroma); `shared/src/markMotion.test.ts` (orden, fin,
 reducir movimiento, morph del splash); `web/src/ui/ObrixMark.test.tsx` (quieto, dibujado, sin
 movimiento, pulso finito).

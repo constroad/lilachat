@@ -1,6 +1,6 @@
 import { APP_CATEGORIES, APP_CATEGORY_LABEL, type AppCategory } from './botManifest.js';
 import type { AppChannel, DirectoryApp } from './bots.js';
-import { LILACHAT_WEB_URL } from './spaceSections.js';
+import { APP_ORIGIN_PATTERN, APP_WEB_URL } from './appHosts.js';
 
 /**
  * The apps directory of a space (design e-24, like Slack's): the chips, the
@@ -64,10 +64,10 @@ export function appInstalledByLine(installation: Pick<Installation, 'installedBy
  * Slack and Bitbucket: the web only signs in and authorizes). Android opens
  * the app on it (App Link); the web opens the same space and app.
  */
-export const appReturnLink = (spaceId: string, clientId: string): string => `${LILACHAT_WEB_URL}/s/${spaceId}/apps/${encodeURIComponent(clientId)}`;
+export const appReturnLink = (spaceId: string, clientId: string): string => `${APP_WEB_URL}/s/${spaceId}/apps/${encodeURIComponent(clientId)}`;
 
 /** A regex, not `URL`: React Native's is incomplete. A full address must be Lilachat's; a bare path is the web's own. */
-const RETURN_LINK = /^(?:https:\/\/lilachat\.constroad\.com)?\/s\/([0-9a-f]{24})\/apps\/([A-Za-z0-9_-]{4,64})(\/chat|\/avisos)?(?:[/?#]|$)/i;
+const RETURN_LINK = new RegExp(`^(?:${APP_ORIGIN_PATTERN})?\\/s\\/([0-9a-f]{24})\\/apps\\/([A-Za-z0-9_-]{4,64})(\\/chat|\\/avisos)?(?:[/?#]|$)`, 'i');
 
 /** The 1:1 with an app (pending 49): what a product sends when an answer is only for whoever asked. */
 export const appChatLink = (spaceId: string, clientId: string): string => `${appReturnLink(spaceId, clientId)}/chat`;

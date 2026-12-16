@@ -1,4 +1,4 @@
-import { LILACHAT_WEB_URL } from './spaceSections.js';
+import { APP_WEB_URL } from './appHosts.js';
 
 /**
  * The public legal pages Google Play asks for (spec PLAY-STORE): the privacy
@@ -29,7 +29,7 @@ export function legalPageOf(pathname: string): LegalPageId | null {
 }
 
 /** The full address, for the APK, which opens it in the browser. */
-export const legalPageUrl = (id: LegalPageId): string => `${LILACHAT_WEB_URL}${LEGAL_PAGE_PATHS[id]}`;
+export const legalPageUrl = (id: LegalPageId): string => `${APP_WEB_URL}${LEGAL_PAGE_PATHS[id]}`;
 
 /** A block of a legal page: a title, its paragraphs, an optional list and optional links. */
 export type LegalSection = {

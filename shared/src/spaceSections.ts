@@ -1,6 +1,7 @@
 import { ENLACE_DE_DESCARGA } from './invitacion.js';
 import { normalizeJoinCode } from './workspaces.js';
 import { compareNames, compareOrdinal } from './compareText.js';
+import { APP_ORIGIN_PATTERN, APP_WEB_URL } from './appHosts.js';
 
 /**
  * The chats of a company space by sections, like Slack (designs `s-03` and
@@ -62,19 +63,17 @@ export function spaceInitials(name: string): string {
   return letters.toUpperCase();
 }
 
-/** Lilachat on a computer: the invitation offers it next to the phone app. */
-export const LILACHAT_WEB_URL = 'https://lilachat.constroad.com';
 const joinStep = (code: string) => `Toca el nombre de arriba en Chats › «Unirme con un código» y escribe: ${code}`;
 
 /** The invitation to a space sent by WhatsApp (design `e1-05-invitar`): which space, where to get the app, how to get in, and the code. */
-const JOIN_LINK = /^https:\/\/lilachat\.constroad\.com\/unirse\/([^/?#]+)/i;
+const JOIN_LINK = new RegExp(`^${APP_ORIGIN_PATTERN}\\/unirse\\/([^/?#]+)`, 'i');
 
 /**
  * The invitation's own link (pending 47, José 22/10: like WhatsApp or
  * YouTube, it should open the app when it is installed). Android opens the app
  * on it (App Links, `assetlinks.json`); without the app, the web joins too.
  */
-export const spaceJoinLink = (code: string): string => `${LILACHAT_WEB_URL}/unirse/${encodeURIComponent(code)}`;
+export const spaceJoinLink = (code: string): string => `${APP_WEB_URL}/unirse/${encodeURIComponent(code)}`;
 
 /** The code of a join link, or `null` for any other address. A regex, not `URL`: React Native's is incomplete. */
 export function joinCodeFromLink(url: string | null | undefined): string | null {
@@ -85,7 +84,7 @@ export function joinCodeFromLink(url: string | null | undefined): string | null 
 /** Where to get Lilachat, by device (José 12/11: the APK is Android only; an iPhone installs the web from Safari). */
 const deviceSteps = (): string[] => [
   `En Android: ${ENLACE_DE_DESCARGA}`,
-  `En iPhone: abre ${LILACHAT_WEB_URL} en Safari y toca Compartir › «Agregar a inicio».`,
+  `En iPhone: abre ${APP_WEB_URL} en Safari y toca Compartir › «Agregar a inicio».`,
 ];
 
 export function spaceInviteMessage(params: { spaceName: string; code: string }): string {

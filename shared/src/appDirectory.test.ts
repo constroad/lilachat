@@ -52,19 +52,19 @@ describe('the apps directory (design e-24)', () => {
 describe('back to Lilachat after installing (agentes\' return address)', () => {
   it('builds the address and reads it back from a URL or a path, with or without a query', () => {
     const link = appReturnLink('6adbb0887ca6f18809904536', 'lca_lnkjg6KXzr_GBiF-YG3V');
-    expect(link).toBe('https://lilachat.constroad.com/s/6adbb0887ca6f18809904536/apps/lca_lnkjg6KXzr_GBiF-YG3V');
+    expect(link).toBe('https://obrix.constroad.com/s/6adbb0887ca6f18809904536/apps/lca_lnkjg6KXzr_GBiF-YG3V');
     expect(appReturnFromLink(`${link}?instalada=1`)).toEqual({ spaceId: '6adbb0887ca6f18809904536', clientId: 'lca_lnkjg6KXzr_GBiF-YG3V' });
     expect(appReturnFromLink('/s/6adbb0887ca6f18809904536/apps/lca_x1')).toEqual({ spaceId: '6adbb0887ca6f18809904536', clientId: 'lca_x1' });
     // Pending 49: «/chat» at the end opens the 1:1 with the app (a product that answers only in private sends it).
-    expect(appReturnFromLink('https://lilachat.constroad.com/s/6adbb0887ca6f18809904536/apps/lca_x1/chat')).toEqual({ spaceId: '6adbb0887ca6f18809904536', clientId: 'lca_x1', chat: true });
-    expect(appChatLink('6adbb0887ca6f18809904536', 'lca_x1')).toBe('https://lilachat.constroad.com/s/6adbb0887ca6f18809904536/apps/lca_x1/chat');
+    expect(appReturnFromLink('https://obrix.constroad.com/s/6adbb0887ca6f18809904536/apps/lca_x1/chat')).toEqual({ spaceId: '6adbb0887ca6f18809904536', clientId: 'lca_x1', chat: true });
+    expect(appChatLink('6adbb0887ca6f18809904536', 'lca_x1')).toBe('https://obrix.constroad.com/s/6adbb0887ca6f18809904536/apps/lca_x1/chat');
     // 13/11 (José): Portal shows «Elegir canal» and opens the app's Avisos tab, where the admin routes each topic.
     expect(appReturnFromLink('/s/6adbb0887ca6f18809904536/apps/lca_x1/avisos')).toEqual({ spaceId: '6adbb0887ca6f18809904536', clientId: 'lca_x1', notices: true });
-    expect(appNoticesLink('6adbb0887ca6f18809904536', 'lca_x1')).toBe('https://lilachat.constroad.com/s/6adbb0887ca6f18809904536/apps/lca_x1/avisos');
+    expect(appNoticesLink('6adbb0887ca6f18809904536', 'lca_x1')).toBe('https://obrix.constroad.com/s/6adbb0887ca6f18809904536/apps/lca_x1/avisos');
   });
 
   it('anything else is not a return address', () => {
-    expect(appReturnFromLink('https://lilachat.constroad.com/unirse/ABCD-1234')).toBeNull();
+    expect(appReturnFromLink('https://obrix.constroad.com/unirse/ABCD-1234')).toBeNull();
     expect(appReturnFromLink('https://otro.com/s/6adbb0887ca6f18809904536/apps/lca_x1')).toBeNull();
     expect(appReturnFromLink('/s/no-es-un-id/apps/lca_x1')).toBeNull();
     expect(appReturnFromLink(null)).toBeNull();

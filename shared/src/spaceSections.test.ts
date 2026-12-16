@@ -65,22 +65,22 @@ describe('spaceInviteMessage', () => {
   /** Pending 47 (José, 22/10): the link opens the app if it is installed. */
   it('carries the space’s own link first', () => {
     const text = spaceInviteMessage({ spaceName: 'CONSTROAD', code: 'CONS-7K3P' });
-    expect(text).toContain('https://lilachat.constroad.com/unirse/CONS-7K3P');
+    expect(text).toContain('https://obrix.constroad.com/unirse/CONS-7K3P');
     expect(text.indexOf('/unirse/')).toBeLessThan(text.indexOf('lilastore'));
   });
 });
 
 describe('join links', () => {
   it('the link of a code and the code of a link', () => {
-    expect(spaceJoinLink('CONS-7K3P')).toBe('https://lilachat.constroad.com/unirse/CONS-7K3P');
-    expect(joinCodeFromLink('https://lilachat.constroad.com/unirse/CONS-7K3P')).toBe('CONS-7K3P');
-    expect(joinCodeFromLink('https://lilachat.constroad.com/unirse/cons7k3p?utm=wa')).toBe('CONS-7K3P');
+    expect(spaceJoinLink('CONS-7K3P')).toBe('https://obrix.constroad.com/unirse/CONS-7K3P');
+    expect(joinCodeFromLink('https://obrix.constroad.com/unirse/CONS-7K3P')).toBe('CONS-7K3P');
+    expect(joinCodeFromLink('https://obrix.constroad.com/unirse/cons7k3p?utm=wa')).toBe('CONS-7K3P');
   });
 
   it('any other address, or a broken code, is not a join link', () => {
     expect(joinCodeFromLink('https://evil.test/unirse/CONS-7K3P')).toBeNull();
-    expect(joinCodeFromLink('https://lilachat.constroad.com/c/abc')).toBeNull();
-    expect(joinCodeFromLink('https://lilachat.constroad.com/unirse/xx')).toBeNull();
+    expect(joinCodeFromLink('https://obrix.constroad.com/c/abc')).toBeNull();
+    expect(joinCodeFromLink('https://obrix.constroad.com/unirse/xx')).toBeNull();
     expect(joinCodeFromLink(null)).toBeNull();
   });
 });
@@ -152,7 +152,7 @@ describe('spaceInviteMessage by device (José 12/11: the APK for Android, the we
   it('tells Android and iPhone apart', () => {
     const text = spaceInviteMessage({ spaceName: 'Globofast', code: 'GLOB-4H2K' });
     expect(text).toContain('En Android: https://lilastore.constroad.com/app/lilachat');
-    expect(text).toContain('En iPhone: abre https://lilachat.constroad.com en Safari y toca Compartir › «Agregar a inicio».');
+    expect(text).toContain('En iPhone: abre https://obrix.constroad.com en Safari y toca Compartir › «Agregar a inicio».');
   });
 });
 

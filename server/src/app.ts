@@ -83,6 +83,7 @@ import { buildOtaRouter } from './ota/otaRoutes.js';
 import { otaCertificate } from './ota/otaCertificate.js';
 import { missingVersionedFile, VERSIONED_FOLDERS } from './staleAssets.js';
 import { releaseShaOfModule } from './releaseSha.js';
+import { canonicalHostRedirect } from './canonicalHost.js';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json') as { version: string };
@@ -156,6 +157,8 @@ export function buildApp(deps: AppDeps = {}): Express {
   const app = express();
   // The framework is nobody's business (audit 15/12/2026).
   app.disable('x-powered-by');
+  // A page opened on lilachat.constroad.com goes to obrix.constroad.com; the API stays (`canonicalHost.ts`).
+  app.use(canonicalHostRedirect());
   // No ETag on the API's JSON: see `jsonWithoutCache`.
   app.set('etag', false);
   // OTA updates (agentes 25/10/2026): BEFORE the global JSON parser, because an asset can arrive as `application/json`

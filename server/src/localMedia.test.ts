@@ -188,9 +188,10 @@ describe('own media storage (pending 82)', () => {
 
   it('our URLs get our host and lila’s keep lila’s, so old and new messages both load', () => {
     process.env.LILA_PUBLIC_URL = 'https://lila.example.com';
-    expect(toAbsoluteMediaUrl(`/media/apps/lilachat/${CHAT}/a.png`)).toBe(`https://lilachat.constroad.com/media/apps/lilachat/${CHAT}/a.png`);
+    expect(toAbsoluteMediaUrl(`/media/apps/lilachat/${CHAT}/a.png`)).toBe(`https://obrix.constroad.com/media/apps/lilachat/${CHAT}/a.png`);
     expect(toAbsoluteMediaUrl('/files/companies/constroad/a.png')).toBe('https://lila.example.com/files/companies/constroad/a.png');
     expect(ownMediaRelative(`https://lilachat.constroad.com/media/apps/lilachat/${CHAT}/a.png`)).toBe(`apps/lilachat/${CHAT}/a.png`);
+    expect(ownMediaRelative(`https://obrix.constroad.com/media/apps/lilachat/${CHAT}/a.png`)).toBe(`apps/lilachat/${CHAT}/a.png`);
     expect(ownMediaRelative('https://lila.example.com/files/a.png')).toBeNull();
   });
 });

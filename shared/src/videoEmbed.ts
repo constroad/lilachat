@@ -1,3 +1,4 @@
+import { APP_WEB_URL } from './appHosts.js';
 /**
  * Videos from YouTube, TikTok, Instagram and Facebook played inside Lilachat
  * (pending 6), with each site's own embed player: nothing is downloaded or
@@ -98,7 +99,7 @@ export function videoSaveHint(provider: VideoProvider): VideoSaveHint {
 export const VIDEO_EMBED_ORIGINS = ['https://www.youtube-nocookie.com', 'https://www.tiktok.com', 'https://www.instagram.com', 'https://www.facebook.com'] as const;
 
 /** The page the player lives in: its origin is sent as the referrer, which YouTube now asks of embeds. */
-export const VIDEO_PLAYER_ORIGIN = 'https://lilachat.constroad.com';
+export const VIDEO_PLAYER_ORIGIN = APP_WEB_URL;
 
 const escapeAttribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 

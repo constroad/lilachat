@@ -1,4 +1,4 @@
-import { LILACHAT_WEB_URL } from './spaceSections.js';
+import { APP_WEB_URL } from './appHosts.js';
 import { winkById } from './winks.js';
 
 /**
@@ -20,7 +20,7 @@ export function listThumbPath(message: ThumbSource): string | undefined {
  * A wink's tile, served by the web (`web/public/guinos`): the character, or the
  * piece of a wink without one. `origin` empty = the same site (the web itself).
  */
-export function winkTileUrl(winkId: string | undefined, origin: string = LILACHAT_WEB_URL): string | undefined {
+export function winkTileUrl(winkId: string | undefined, origin: string = APP_WEB_URL): string | undefined {
   const wink = winkById(winkId);
   if (!wink || wink.kind !== 'character') return undefined;
   return `${origin}/guinos/${wink.tile ?? wink.id}-tile.webp`;

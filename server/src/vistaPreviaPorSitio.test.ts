@@ -41,13 +41,13 @@ describe('vistaDeOembed', () => {
 describe('agenteParaHost', () => {
   it('Instagram, Facebook y TikTok reciben al robot de Facebook; el resto, el nuestro', () => {
     for (const host of ['www.instagram.com', 'instagram.com', 'www.facebook.com', 'm.facebook.com', 'fb.watch', 'www.tiktok.com', 'vm.tiktok.com']) expect(agenteParaHost(host)).toBe(AGENTE_DE_FACEBOOK);
-    expect(agenteParaHost('constroad.com')).toMatch(/LilachatBot/);
-    expect(agenteParaHost('notinstagram.com')).toMatch(/LilachatBot/);
+    expect(agenteParaHost('constroad.com')).toMatch(/ObrixBot/);
+    expect(agenteParaHost('notinstagram.com')).toMatch(/ObrixBot/);
   });
 
   it('Google Maps also gets it: to our robot it gives the generic «Google Maps» page, not the point or the place (pending 80)', () => {
     for (const host of ['www.google.com', 'maps.google.com', 'maps.app.goo.gl', 'goo.gl']) expect(agenteParaHost(host)).toBe(AGENTE_DE_FACEBOOK);
-    expect(agenteParaHost('notgoogle.com')).toMatch(/LilachatBot/);
+    expect(agenteParaHost('notgoogle.com')).toMatch(/ObrixBot/);
   });
 });
 

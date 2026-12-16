@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Disco } from './disco.js';
+import { APP_WEB_URL, LEGACY_APP_HOSTS } from '@lilachat/shared';
 
 /**
  * Lilachat's own media disk (pending 82, José 23/10: a new product uses
@@ -14,7 +15,7 @@ export const MEDIA_MARKER = '.lilachat-medios';
 /** The public prefix of our files; lila's stay under `/files/`. */
 export const MEDIA_PREFIX = '/media/';
 /** Where clients reach us (a product fact); QA points it at the emulator. */
-const PUBLIC_BASE = 'https://lilachat.constroad.com';
+const PUBLIC_BASE = APP_WEB_URL;
 const SAFE_RELATIVE = /^[a-zA-Z0-9._/-]+$/;
 
 export function mediaRoot(): string | null {
@@ -39,7 +40,9 @@ export function safeRelative(relative: string): string | null {
 
 /** The path inside our root of one of OUR media URLs (relative or absolute), or null for anyone else's. */
 export function ownMediaRelative(url: string): string | null {
-  const local = url.startsWith(ownMediaBase()) ? url.slice(ownMediaBase().length) : url;
+  // Media saved before the rename (15/12/2026) carries the old address: still ours.
+  const base = [ownMediaBase(), ...LEGACY_APP_HOSTS.map((host) => `https://${host}`)].find((origin) => url.startsWith(`${origin}/`));
+  const local = base ? url.slice(base.length) : url;
   return local.startsWith(MEDIA_PREFIX) ? safeRelative(local.slice(MEDIA_PREFIX.length)) : null;
 }
 

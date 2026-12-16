@@ -26,7 +26,7 @@ import { NO_UPDATE_DIRECTIVE, assertBundleBakedUrl, assertRuntimeMatches, runtim
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = path.join(ROOT, 'app');
 const EXPORT_DIR = 'dist-ota';
-const DEFAULT_SERVER = 'https://lilachat.constroad.com';
+const DEFAULT_SERVER = 'https://obrix.constroad.com';
 const UPLOAD_PARALLELISM = 4;
 
 const args = new Set(process.argv.slice(2));

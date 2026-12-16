@@ -13,7 +13,7 @@ import { WorkspaceModel } from '../server/src/workspaceModels.js';
 import { signSession } from '../server/src/sessions.js';
 import { LUCIA_DEVICE, LUCIA_PHONE } from './demo-identity.js';
 
-const API = process.env.LILACHAT_API_URL ?? 'https://lilachat.constroad.com';
+const API = process.env.OBRIX_API_URL ?? 'https://obrix.constroad.com';
 const CHANNEL = 'obra-carretera-km-12';
 const SPACE_NAME = 'Constructora Andes';
 const DEFAULT_SECONDS = 90;

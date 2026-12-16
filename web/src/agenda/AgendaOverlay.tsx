@@ -23,27 +23,26 @@ type Props = {
   /** «Mis tareas» (backlog 30): the chat's name as the list shows it, and opening it on the checklist. */
   chatNameOf: (chatId: string) => string;
   onOpenTask: (chatId: string, seq?: number) => void;
-  /** The phone's bar opens «Encuestas» straight away. */
-  pestanaInicial?: Tab;
 };
 
 /**
  * «Pendientes» on the web (José 20/10; prototype `plista`, 16/12): the line of events and reminders, my
- * tasks and the polls, as the app. The «+» at the top right asks what to make.
+ * tasks and the polls, as the app. The «+» at the top right asks what to make, or makes a poll over the polls.
  */
 export function AgendaOverlay(props: Props) {
   const { jwt, myUserId } = props;
-  const [tab, setTab] = useState<Tab>(props.pestanaInicial ?? 'pendientes');
+  const [tab, setTab] = useState<Tab>('pendientes');
   const [choosing, setChoosing] = useState(false);
   const tasks = useMyTasks(jwt);
+  const onPolls = tab === 'encuestas';
   const create = (
-    <button type="button" data-testid="btn-crear-agenda" aria-label="Crear" title="Crear" onClick={() => setChoosing(true)} className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface">
+    <button type="button" data-testid="btn-crear-agenda" aria-label={onPolls ? 'Nueva encuesta' : 'Crear'} title={onPolls ? 'Nueva encuesta' : 'Crear'} onClick={() => (onPolls ? props.onCreatePoll() : setChoosing(true))} className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface">
       <Plus size={24} />
     </button>
   );
 
   return (
-    <Overlay look="page" tab title="Pendientes" header={<PageTitle title={tab === 'encuestas' ? 'Encuestas' : 'Pendientes'} line="De todos tus chats" action={create} />} onClose={props.onClose} wide>
+    <Overlay look="page" tab title="Pendientes" header={<PageTitle title={onPolls ? 'Encuestas' : 'Pendientes'} line="De todos tus chats" action={create} />} onClose={props.onClose} wide>
       <div className="mb-3">
         <FillSegments
           choices={[

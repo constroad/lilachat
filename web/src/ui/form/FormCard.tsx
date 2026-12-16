@@ -130,11 +130,12 @@ export function FormError({ text, testId, centered }: { text?: string | null; te
   return text ? <p role="alert" data-testid={testId} className={`px-2 text-sm font-bold leading-5 text-error ${centered ? 'text-center' : ''}`}>{text}</p> : null;
 }
 
-/** A quiet line under a card, with a small icon. */
+/** A quiet line under a card, with a small icon: centered, the icon goes with the words when they wrap. */
 export function FormHint({ children, Icon, testId, align = 'center' }: { children: ReactNode; Icon?: LucideIcon; testId?: string; align?: 'center' | 'left' }) {
+  const centered = align === 'center';
   return (
-    <p data-testid={testId} className={`flex items-center gap-2 px-3 py-1.5 text-[13px] leading-[18px] text-on-surface-variant ${align === 'center' ? 'justify-center text-center' : ''}`}>
-      {Icon ? <Icon size={16} className="shrink-0" aria-hidden /> : null}
+    <p data-testid={testId} className={`px-3 py-1.5 text-[13px] leading-[18px] text-on-surface-variant ${centered ? 'text-balance text-center' : 'flex items-center gap-2'}`}>
+      {Icon ? <Icon size={16} className={centered ? '-mt-0.5 mr-2 inline' : 'shrink-0'} aria-hidden /> : null}
       <span className="min-w-0">{children}</span>
     </p>
   );

@@ -26,6 +26,12 @@ const LADO_CORTO_DE_TABLET = 600;
 export const RAIL_WIDTH = 84;
 /** Under this window height (a turned phone) the rail goes without the logo and with its tabs close together. */
 const RAIL_LOGO_MIN_HEIGHT = 480;
+
+/**
+ * A turned phone: what stays fixed over and under a form would leave no room for the field once the
+ * keyboard is up (E2E 16/12: only the main button was in sight). There the whole page scrolls.
+ */
+export const isLowWindow = (height: number): boolean => height < RAIL_LOGO_MIN_HEIGHT;
 /** The list beside the chat: 400 on a tablet (prototype), never under 300 (dp). */
 export const LIST_WIDTH = 400;
 export const LIST_MIN_WIDTH = 300;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANCHO_MAXIMO_DE_CONTENIDO, ANCHO_MAXIMO_DE_FORMULARIO, LIST_MIN_WIDTH, LIST_WIDTH, RAIL_WIDTH, disposicion } from './disposicion';
+import { ANCHO_MAXIMO_DE_CONTENIDO, ANCHO_MAXIMO_DE_FORMULARIO, LIST_MIN_WIDTH, LIST_WIDTH, RAIL_WIDTH, disposicion, isLowWindow } from './disposicion';
 
 /**
  * La app gira y tiene versión tablet (FL10, auditoría §46.3; regla de toda app
@@ -46,5 +46,13 @@ describe('disposicion', () => {
     expect(LIST_MIN_WIDTH).toBe(300);
     expect(ANCHO_MAXIMO_DE_CONTENIDO).toBe(720);
     expect(ANCHO_MAXIMO_DE_FORMULARIO).toBe(480);
+  });
+});
+
+describe('isLowWindow', () => {
+  it('is a turned phone, never an upright one nor a tablet', () => {
+    expect(isLowWindow(411)).toBe(true);
+    expect(isLowWindow(640)).toBe(false);
+    expect(isLowWindow(800)).toBe(false);
   });
 });

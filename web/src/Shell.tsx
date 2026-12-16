@@ -10,6 +10,7 @@ import { SettingsPanel } from './settings/SettingsPanel';
 import { settingsSpaceOf } from './settings/settingsSpace';
 import type { Credential } from './api';
 import { AgendaOverlay } from './agenda/AgendaOverlay';
+import { PollsPage } from './agenda/PollsPage';
 import { CreateEventOverlay } from './agenda/CreateEventPanel';
 import { CreatePollOverlay } from './agenda/CreatePollPanel';
 import { NewChatOverlay } from './agenda/CreatePanels';
@@ -448,14 +449,14 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       {creando?.tipo === 'borrador' ? <NuevoBorrador jwt={credential.jwt} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
       {creando?.tipo === 'nuevaDeuda' ? <NewDebtDialog jwt={credential.jwt} onClose={() => setCreando(null)} onCreated={alCrear} onNotice={setAviso} /> : null}
       {creando?.tipo === 'chat' ? <NewChatOverlay jwt={credential.jwt} kind={creando.kind} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
-      {creando?.tipo === 'agenda' ? (
+      {creando?.tipo === 'agenda' && creando.pestana ? <PollsPage jwt={credential.jwt} me={yo} onCreate={() => setCreando({ tipo: 'encuesta', chat: null })} onClose={() => setCreando(null)} /> : null}
+      {creando?.tipo === 'agenda' && !creando.pestana ? (
         <AgendaOverlay
           jwt={credential.jwt}
           myUserId={yo}
           onClose={() => setCreando(null)}
           onCreateEvent={() => setCreando({ tipo: 'evento', chat: null })}
           onCreatePoll={() => setCreando({ tipo: 'encuesta', chat: null })}
-          pestanaInicial={creando.pestana}
           onCreateReminder={() => setCreando({ tipo: 'recordatorio', chat: null })}
           onEditarRecordatorio={(recordatorio) =>
             setCreando({ tipo: 'recordatorio', chat: recordatorio.chatId ? { id: recordatorio.chatId, name: recordatorio.chat?.name ?? recordatorio.chat?.phone, kind: recordatorio.chat?.kind ?? 'group' } : null, editando: recordatorio })

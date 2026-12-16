@@ -159,7 +159,7 @@ export function FormText({ big, right, Icon, leading, inputRef, onFocus, ...inpu
           tellFocus();
           onFocus?.(event);
         }}
-        className={`min-w-0 flex-1 text-on-surface ${big ? 'min-h-[68px] py-3 text-[21px] font-extrabold tracking-tight' : 'min-h-[60px] py-3 text-[17px] font-semibold'}`}
+        className={`min-w-0 flex-1 px-0 text-on-surface ${big ? 'min-h-[68px] py-3 text-[21px] font-extrabold tracking-tight' : 'min-h-[60px] py-3 text-[17px] font-semibold'}`}
       />
       {right}
     </View>

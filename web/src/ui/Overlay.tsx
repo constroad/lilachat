@@ -155,8 +155,8 @@ export function PageTitle(props: { title: string; line: string; action?: ReactNo
         <h2 className="text-[30px] font-extrabold leading-9 tracking-[-0.02em] sm:text-[26px] sm:leading-8">{props.title}</h2>
         <p className="mt-1 truncate text-sm text-on-surface-variant">{props.line}</p>
       </div>
-      {/* Level with the close button beside it. */}
-      {props.action ? <span className="-mt-4 shrink-0 sm:-mt-1">{props.action}</span> : null}
+      {/* Level with the title and with the close button a computer shows beside it. */}
+      {props.action ? <span className="-mt-1 shrink-0">{props.action}</span> : null}
     </div>
   );
 }

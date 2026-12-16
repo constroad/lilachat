@@ -62,7 +62,7 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 ### Web/PWA (`web/src/agenda/`, `web/src/chat/tarjetas/`)
 
 - Crear encuesta: `agenda/CreatePollPanel.tsx › CreatePollOverlay` (lógica en `useNewPoll.ts`): lo mismo y con el mismo cuerpo que el APK, también «Resultados anónimos»; hasta 10 opciones; salir con algo escrito pregunta (16/12).
-- Encuestas: `agenda/PollsPage.tsx` (`PollsPage` es la página; `PollList`, solo la lista), con `PollBallot.tsx` y `usePollActions.ts` (votar, cerrar, eliminar), que también usa la tarjeta del chat.
+- Encuestas: `agenda/PollsPage.tsx` (`PollsPage`, la página que abre la barra del celular; `PollList`, la lista, también en la pestaña «Encuestas» de `AgendaOverlay`, donde el «+» crea una encuesta), con `PollBallot.tsx` y `usePollActions.ts` (votar, cerrar, eliminar), que también usa la tarjeta del chat.
 - Formularios (16/12, los mismos del APK y con el mismo cuerpo): página común `agenda/AgendaFormPage.tsx` con `useAskToClose.tsx` (salir con algo escrito pregunta) y `useTopEscape.ts` (Escape cierra solo lo de encima). Piezas: `WhenRowWeb.tsx`, `PlaceRowWeb.tsx`, `NoteFieldWeb.tsx`, `GuestsCard.tsx`.
 - Crear, editar y cancelar un evento: `agenda/CreateEventPanel.tsx › CreateEventOverlay` (lógica en `useEventFormWeb.ts`): nombre, descripción, inicio, hora de fin, lugar, invitados, «Avisar 1 hora antes» y «Pueden invitar a otros».
 - Crear y editar recordatorio: `agenda/CrearRecordatorio.tsx` (lógica en `useReminderFormWeb.ts`), `formularioDeRecordatorio.ts`, `RepeatPickerWeb.tsx`, `AdvanceFieldWeb.tsx`.

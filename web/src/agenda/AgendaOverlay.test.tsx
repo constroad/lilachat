@@ -59,9 +59,11 @@ describe('AgendaOverlay', () => {
   });
 
   it('nothing pending says so; the polls keep their place', async () => {
-    open();
+    const props = open();
     expect(await screen.findByTestId('pendientes-vacio')).toBeTruthy();
     await userEvent.click(screen.getByTestId('pestana-encuestas'));
     expect(await screen.findByTestId('encuestas-vacio')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Nueva encuesta' }));
+    expect(props.onCreatePoll).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,5 +1,5 @@
 import { ArrowLeftRight, ChevronRight, Hash, Images, Inbox, LayoutGrid, Settings2, UserPlus, Users, type LucideIcon } from 'lucide-react';
-import { canManageMembers, spaceCardLine, spaceSettingsRows, spaceShortcuts, type ClientWorkspace, type SpaceSettingsRow } from '@lilachat/shared';
+import { requestsFor, spaceCardLine, spaceSettingsRows, spaceShortcuts, type ClientWorkspace, type SpaceSettingsRow } from '@lilachat/shared';
 import { SpaceLogo } from '../spaces/SpaceLogo';
 import { SettingsCard, SettingsRow } from '../ui/SettingsRow';
 
@@ -38,7 +38,7 @@ export function SpaceCard(props: SettingsSpace & { onOpenPage: () => void }) {
 
 /** The space's page: everything that can be done in it, and the way to another one. `onMedia`: where this window shows its files. */
 export function SpacePageRows({ space, apps, on, onMedia }: SettingsSpace & { onMedia?: () => void }) {
-  const requests = canManageMembers(space.role) ? space.pendingRequests ?? 0 : 0;
+  const requests = requestsFor(space);
   return (
     <>
       <SettingsCard testId="filas-del-espacio">

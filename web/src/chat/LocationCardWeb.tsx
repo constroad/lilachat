@@ -49,10 +49,10 @@ export function LocationCardWeb({ location, mio, live }: Props) {
   const waze = locationWazeLink(location);
   const buttonClass = `mt-2 flex h-9 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-semibold ${mio ? 'border-on-burbuja-propia/30' : 'border-primary/25 bg-primary/[0.06] text-primary'}`;
   return (
-    <div data-testid="tarjeta-ubicacion" className="mb-1 w-[260px]">
+    <div data-testid="tarjeta-ubicacion" className="mb-1 w-[260px] max-w-full">
       {mapOpen ? <LiveMapDialog location={location} now={now} clock={clock} onClose={() => setMapOpen(false)} /> : null}
       {/* Pending 12: the map opens inside Lilachat; «Abrir en el mapa» still goes to the maps site. */}
-      <button type="button" data-testid="btn-ver-mapa" aria-label="Ver la ubicación en el mapa" onClick={() => setMapOpen(true)} className="block overflow-hidden rounded-lg">
+      <button type="button" data-testid="btn-ver-mapa" aria-label="Ver la ubicación en el mapa" onClick={() => setMapOpen(true)} className="flex w-full justify-center overflow-hidden rounded-lg [&>*]:shrink-0">
         <TileMapWeb location={location} width={MAP.width} height={MAP.height} />
       </button>
       <p className="mt-2 text-[14px] font-semibold">{location.name || (caption ? 'Ubicación en tiempo real' : 'Ubicación')}</p>

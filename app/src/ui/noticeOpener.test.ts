@@ -26,14 +26,15 @@ function build(find: (destination: NoticeDestination, jwt: string) => Promise<No
   const clock = { now: 1_000 };
   const open = vi.fn((_plan: Record<string, unknown>) => true);
   const openAgenda = vi.fn();
+  const openRequests = vi.fn();
   const events: NoticeEvent[] = [];
   const slept: number[] = [];
   const sleep = vi.fn(async (ms: number) => {
     slept.push(ms);
     clock.now += ms;
   });
-  const opener = new NoticeOpener({ find, open, openAgenda, now: () => clock.now, sleep, report: (event) => events.push(event) }, jwt);
-  return { opener, open, openAgenda, clock, slept, sleep, events };
+  const opener = new NoticeOpener({ find, open, openAgenda, openRequests, now: () => clock.now, sleep, report: (event) => events.push(event) }, jwt);
+  return { opener, open, openAgenda, openRequests, clock, slept, sleep, events };
 }
 
 /**
@@ -113,7 +114,7 @@ describe('NoticeOpener', () => {
     const clock = { now: 1_000 };
     const open = vi.fn(() => true);
     const find = vi.fn(async (_destination: NoticeDestination, jwt: string): Promise<NoticeLookup> => (jwt === 'fresh' ? FOUND : FAILED));
-    const opener = new NoticeOpener({ find, open, openAgenda: vi.fn(), now: () => clock.now, sleep: () => wake.promise, report: () => undefined }, 'stale');
+    const opener = new NoticeOpener({ find, open, openAgenda: vi.fn(), openRequests: vi.fn(), now: () => clock.now, sleep: () => wake.promise, report: () => undefined }, 'stale');
     const pending = opener.handle(THREAD_REPLY);
     await vi.waitFor(() => expect(find).toHaveBeenCalledTimes(1));
     opener.setJwt('fresh');
@@ -129,7 +130,7 @@ describe('NoticeOpener', () => {
       clock.now += RETRY_WINDOW_MS + 1;
       return find(...args);
     });
-    const slow = new NoticeOpener({ find: slowFind, open, openAgenda: vi.fn(), now: () => clock.now, sleep: async () => undefined, report: () => undefined }, 'stale');
+    const slow = new NoticeOpener({ find: slowFind, open, openAgenda: vi.fn(), openRequests: vi.fn(), now: () => clock.now, sleep: async () => undefined, report: () => undefined }, 'stale');
     await slow.handle(LOOSE_MESSAGE);
     expect(slowFind).toHaveBeenCalledTimes(1);
     expect(open).not.toHaveBeenCalled();
@@ -191,6 +192,14 @@ describe('NoticeOpener', () => {
     const { opener, openAgenda } = build(find);
     await opener.handle({ tipo: 'agenda' });
     expect(openAgenda).toHaveBeenCalledTimes(1);
+    expect(find).not.toHaveBeenCalled();
+  });
+
+  it('opens the requests of a space without looking any chat up (José 16/12)', async () => {
+    const find = scripted([FOUND]);
+    const { opener, openRequests } = build(find);
+    await opener.handle({ tipo: 'requests', workspaceId: 'w1' });
+    expect(openRequests).toHaveBeenCalledWith('w1');
     expect(find).not.toHaveBeenCalled();
   });
 

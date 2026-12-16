@@ -123,7 +123,9 @@ export function configureNotificationHandler(): void {
     // que ya está viendo en la pantalla del chat.
     handleNotification: async (notificacion) => {
       const esAgenda = notificacion.request.content.data?.tipo === 'agenda';
-      return { shouldShowBanner: esAgenda, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true };
+      // Someone asking to come into a space is on no screen of a chat either (José 16/12).
+      const isRequest = notificacion.request.content.data?.tipo === 'solicitud';
+      return { shouldShowBanner: esAgenda || isRequest, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true };
     },
   });
 }

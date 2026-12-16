@@ -39,6 +39,8 @@ function BarsV({ chart }: { chart: Chart }) {
   const [width, setWidth] = useState(0);
   const fractions = barFractions(chart.points, chart.max);
   const layout = barColumns(width, chart.points.length);
+  // With a note under one bar, the others keep its line: all stand on the same floor.
+  const noted = chart.points.some((point) => point.note);
   const columns = chart.points.map((point, index) => (
     <View key={`${point.label}-${index}`} className="items-center" style={{ width: layout.column }}>
       <Text numberOfLines={1} adjustsFontSizeToFit className={`text-[12px] font-bold ${TONE_CLASS[point.tone].text}`} style={{ fontVariant: ['tabular-nums'] }}>{shown(point, chart.unit)}</Text>
@@ -46,7 +48,7 @@ function BarsV({ chart }: { chart: Chart }) {
         <View className="rounded-t-md" style={{ width: layout.bar, height: Math.max(3, Math.round(fractions[index]! * BAR_V_HEIGHT)), backgroundColor: colors[TONE_COLOR[point.tone]] }} />
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit className="mt-1 text-[12px] font-semibold text-on-surface">{point.label}</Text>
-      {point.note ? <Text className="text-center text-[11px] text-on-surface-variant">{point.note}</Text> : null}
+      {noted ? <Text className="text-center text-[11px] text-on-surface-variant">{point.note ?? ' '}</Text> : null}
     </View>
   ));
   return (

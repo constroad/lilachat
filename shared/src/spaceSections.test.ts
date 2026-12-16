@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterChannels, railSpaces, unreadElsewhere, splitArchived, SPACE_RUBROS, emailInviteBadge, spaceInitials, spaceInviteMessage, spaceJoinLink, joinCodeFromLink, spaceSections, spaceSubtitle } from './spaceSections.js';
+import { filterChannels, railSpaces, requestsFor, unreadElsewhere, splitArchived, SPACE_RUBROS, emailInviteBadge, spaceInitials, spaceInviteMessage, spaceJoinLink, joinCodeFromLink, spaceSections, spaceSubtitle } from './spaceSections.js';
 import { spaceCardLine, spaceSettingsRows, spaceShortcuts, withLiveUnread } from './spaceSections.js';
 
 /** The chats of a company space by sections, like Slack (designs `s-03-lista-con-secciones` and `e1-07-chats-del-espacio`). */
@@ -185,6 +185,12 @@ describe('unreadElsewhere', () => {
   });
   it('inside a space: personal plus the other spaces, never the one I am looking at', () => {
     expect(unreadElsewhere({ spaces, currentId: 'w1', personalUnread: 4 })).toBe(5);
+  });
+  it('a request to come in of another space counts for its admins, never for a member (José 16/12)', () => {
+    const waiting = [{ id: 'w1', status: 'active', unreadChats: 0, role: 'admin', pendingRequests: 2 }, { id: 'w2', status: 'active', unreadChats: 0, role: 'member', pendingRequests: 4 }];
+    expect(unreadElsewhere({ spaces: waiting, currentId: null, personalUnread: 0 })).toBe(2);
+    expect(unreadElsewhere({ spaces: waiting, currentId: 'w1', personalUnread: 0 })).toBe(0);
+    expect(requestsFor({ role: 'owner', status: 'deactivated', pendingRequests: 1 })).toBe(0);
   });
   it('nothing loaded yet is zero', () => {
     expect(unreadElsewhere({ spaces: null, currentId: null, personalUnread: 0 })).toBe(0);

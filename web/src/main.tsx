@@ -8,6 +8,7 @@ import { applyTheme, followSystemTheme, readThemeChoice } from './ui/tema';
 import { applyChatFont, readChatFont } from './ui/chatFont';
 import { catchJoinLink } from './spaces/pendingJoin';
 import { catchAppReturn } from './spaces/apps/pendingAppReturn';
+import { catchRequestsLink } from './spaces/pendingRequests';
 import { catchCallLink } from './calls/pendingCallLink';
 import { catchInstallPrompt } from './pwa/installPrompt';
 import { followTouchHold } from './pwa/touchHold';
@@ -26,6 +27,8 @@ catchJoinLink();
 catchCallLink();
 // Back from agentes after installing an app: that space opens on the app.
 catchAppReturn();
+// The notice of someone asking to come into a space (José 16/12).
+catchRequestsLink();
 
 // The browser offers to install once per load, often before anyone signs in.
 catchInstallPrompt();

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SpaceQuickActions } from './apps/SpaceQuickActions';
 import { Linking, ToastAndroid } from 'react-native';
-import { appReturnFromLink, joinCodeFromLink, newlyAddedSpaces, unreadChatCount, unreadElsewhere, welcomeGate, type ActivityItem, type ActivityType, type ClientChannel, type ClientWorkspace, type ClientWorkspaceMember, type DirectoryApp, type AppDetailTab } from '@lilachat/shared';
+import { appReturnFromLink, canManageMembers, joinCodeFromLink, newlyAddedSpaces, unreadChatCount, unreadElsewhere, welcomeGate, type ActivityItem, type ActivityType, type ClientChannel, type ClientWorkspace, type ClientWorkspaceMember, type DirectoryApp, type AppDetailTab } from '@lilachat/shared';
+import { askForRequests, clearRequestsNotices, useAskedRequests } from './requestsNotice';
 import type { ChatSummary } from '../api/client';
 import { createChat } from '../contacts/contactsApi';
 import { getSocket } from '../chat/socketClient';
@@ -231,6 +232,21 @@ export function useSpacesUi(params: { jwt: string; myUserId: string; me: { name:
   }, [appReturn, current?.id, reloadApps, messageApp]);
   const openNewDirect = useCallback(() => setSheet('newDirect'), []);
 
+  // A tap on «Ana quiere unirse» (José 16/12): that space, with its requests open.
+  const askedRequests = useAskedRequests();
+  useEffect(() => {
+    if (!askedRequests || !spaces) return;
+    const target = spaces.find((space) => space.id === askedRequests && space.status === 'active' && canManageMembers(space.role));
+    if (target && currentId !== askedRequests) return setCurrentSpaceId(askedRequests);
+    askForRequests(null);
+    if (target) setSheet('requests');
+  }, [askedRequests, spaces, currentId]);
+  // Nobody waits any more in these: their notice goes from this phone, whoever answered.
+  const answered = (spaces ?? []).filter((space) => space.pendingRequests === 0).map((space) => space.id).join(',');
+  useEffect(() => {
+    if (answered) void clearRequestsNotices(answered.split(','));
+  }, [answered, spaces]);
+
   // A message in personal or in another space is not missed (José, 22/10): the title carries how many chats wait elsewhere.
   const elsewhere = unreadElsewhere({ spaces, currentId: current?.id ?? null, personalUnread: params.personalUnread });
   const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -312,6 +328,7 @@ export function useSpacesUi(params: { jwt: string; myUserId: string; me: { name:
     findChat,
     /** A message arrived in a chat outside the personal list: the spaces' counters are read again, once per burst. */
     reloadSoon,
+    openRequests: () => setSheet('requests'),
     listProps: { reloadKey, onWorkspace: openWorkspace, onNewDirect: openNewDirect, onChats: setListChats, onRefresh: reload, onActivity: setActivityTab, apps, onExploreApps: () => setSheet('apps') },
   };
 }

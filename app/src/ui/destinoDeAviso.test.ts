@@ -63,6 +63,11 @@ describe('noticeDestination', () => {
     }
   );
 
+  it('a request to come in leads to its space, and nowhere without a valid one (José 16/12)', () => {
+    expect(noticeDestination({ tipo: 'solicitud', chatId: '', seq: '0', workspaceId: SPACE_ID })).toEqual({ tipo: 'requests', workspaceId: SPACE_ID });
+    expect(noticeDestination({ tipo: 'solicitud', chatId: CHAT_ID, workspaceId: '../x' })).toBeNull();
+  });
+
   it('el tipo agenda ignora el resto aunque venga con hilo y espacio', () => {
     expect(noticeDestination({ tipo: 'agenda', chatId: CHAT_ID, seq: '4', hiloDe: '2', workspaceId: SPACE_ID })).toEqual({ tipo: 'agenda' });
   });

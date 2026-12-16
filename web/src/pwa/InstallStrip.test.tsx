@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ENLACE_DE_DESCARGA } from '@lilachat/shared';
@@ -20,6 +20,8 @@ function serverSays(body: unknown, status = 200) {
 }
 
 afterEach(() => {
+  // The module keeps the browser's offer: it does not pass to the next test.
+  act(() => void window.dispatchEvent(new Event('appinstalled')));
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -93,6 +95,24 @@ describe('InstallStrip', () => {
     await waitFor(() => expect(screen.queryByTestId('franja-instalar')).toBeNull());
   });
 
+  it('installed and later uninstalled, it is offered again (José 16/12); refused, it waits', async () => {
+    browsingOn(ANDROID);
+    serverSays({ hasAndroidApp: true });
+    catchInstallPrompt();
+    const offerWith = (outcome: 'accepted' | 'dismissed') => act(() => void window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => undefined, userChoice: Promise.resolve({ outcome }) })));
+    const { unmount } = render(<InstallStrip jwt="jwt" />);
+    offerWith('accepted');
+    await userEvent.click(await screen.findByTestId('btn-franja-instalar'));
+    await waitFor(() => expect(screen.queryByTestId('franja-instalar')).toBeNull());
+    unmount();
+    render(<InstallStrip jwt="jwt" />);
+    offerWith('dismissed');
+    await userEvent.click(await screen.findByTestId('btn-franja-instalar'));
+    await waitFor(() => expect(screen.queryByTestId('franja-instalar')).toBeNull());
+    offerWith('accepted');
+    expect(screen.queryByTestId('franja-instalar')).toBeNull();
+  });
+
   it('says nothing to an Android account that already has the app', async () => {
     browsingOn(ANDROID);
     const server = serverSays({ hasAndroidApp: true });
@@ -137,14 +157,23 @@ describe('after closing the strip (José 06/11: «si lo cancelo, ¿cómo puedo h
     // Arrange
     browsingOn(ANDROID);
     serverSays({ hasAndroidApp: false });
-    localStorage.setItem('lilachat.install-offer', JSON.stringify({ dismissals: 2, snoozeUntil: null }));
+    localStorage.setItem('lilachat.install-offer.2', JSON.stringify({ dismissals: 2, snoozeUntil: null }));
     // Act
     render(<InstallRow jwt="jwt" onDone={() => undefined} />);
     // Assert
     expect(await screen.findByTestId('btn-descargar-apk')).toHaveAttribute('href', ENLACE_DE_DESCARGA);
   });
 
-  it('Ajustes stays quiet on an Android phone that already has the app', async () => {
+  it('Ajustes explains how to install by hand on Android when the browser offers nothing (José 16/12)', async () => {
+    browsingOn(ANDROID);
+    serverSays({ hasAndroidApp: true });
+    act(() => void window.dispatchEvent(new Event('appinstalled')));
+    render(<InstallRow jwt="jwt" onDone={() => undefined} />);
+    await userEvent.click(screen.getByTestId('btn-instalar-a-mano'));
+    expect(screen.getByTestId('paso-android-2')).toHaveTextContent('Instalar app');
+  });
+
+  it('Ajustes does not offer the APK to an Android phone that already has it', async () => {
     // Arrange
     browsingOn(ANDROID);
     const server = serverSays({ hasAndroidApp: true });

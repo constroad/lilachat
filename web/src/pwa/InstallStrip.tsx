@@ -43,6 +43,7 @@ export function InstallStrip({ jwt }: { jwt: string }) {
     setDismissal(next);
   };
   const words = WORDS[offer];
+  // Installing is not closing: the browser stops offering by itself, and offers again if it is uninstalled (José 16/12).
   return (
     <section data-testid="franja-instalar" aria-label={words.title} className="mx-3 mb-2 rounded-xl bg-primary/10 py-1 pl-3 pr-1">
       <div className="flex items-start gap-2">
@@ -57,7 +58,7 @@ export function InstallStrip({ jwt }: { jwt: string }) {
         {offer === 'iphone' ? (
           <button type="button" data-testid="btn-franja-instalar" onClick={() => setSteps(true)} className={ACTION}>{words.action}</button>
         ) : offer === 'pwa' ? (
-          <button type="button" data-testid="btn-franja-instalar" onClick={() => void install().then(dismiss)} className={ACTION}>{words.action}</button>
+          <button type="button" data-testid="btn-franja-instalar" onClick={() => void install().then((installed) => installed || dismiss())} className={ACTION}>{words.action}</button>
         ) : (
           <a data-testid="btn-franja-instalar" href={ENLACE_DE_DESCARGA} target="_blank" rel="noreferrer" onClick={dismiss} className={ACTION}>{words.action}</a>
         )}

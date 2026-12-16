@@ -177,6 +177,8 @@ remitentes posibles, así que cada mensaje trae el suyo.
 
 ### Web/PWA (`web/src/spaces/dali/`)
 
+- Solicitudes para entrar al espacio (16/12): dueños y admins las ven con su cantidad en la cabecera de la
+  computadora, y sobre las pestañas en el teléfono, web y APK (`PendingRequestsRow.tsx`).
 - `DaliSpace.tsx`: cabecera de una fila con la barra **Bandeja · Chats · Embudo · Panel · Revisión** y el
   botón «Lo que Dali sabe». Bandeja y Chats son maestro-detalle: lista de 380 px, conversación y (solo en
   Bandeja) ficha desde 1280 px. Un punto en Bandeja/Chats (20/11, vía agentes: «ninguna marca cuando llegan

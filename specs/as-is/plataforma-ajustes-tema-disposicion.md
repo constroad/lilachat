@@ -209,7 +209,9 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
     de LilaStore salvo que la cuenta ya lo tenga (`useHasAndroidApp.ts`,
     `GET /api/me/android-app`); en computadora no sale.
   - `pwa/installOffer.ts`: cerrarla la duerme 14 días; vuelve una vez y luego solo queda
-    en Ajustes.
+    en Ajustes. Instalar no cuenta como cerrarla: quien la desinstala la vuelve a ver (16/12).
+  - En la primera pantalla de Ajustes, bajo el perfil (antes, dentro de «Ayuda y versión»), un Android al que Chrome no le ofrece instalar ve «Instalar Obrix en este teléfono»
+    con los pasos del menú ⋮ (16/12).
   - `pwa/iosInstall.ts` + `IphoneInstallGuide.tsx`: la guía sale ANTES de entrar,
     porque la sesión de Safari no pasa a la app instalada. No sale si llegó con un enlace
     de invitación, llamada o correo. En Chrome de iPhone dice «Abre esta página en Safari».

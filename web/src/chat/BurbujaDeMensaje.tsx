@@ -53,6 +53,8 @@ type Props = {
   album?: readonly MensajeEnPantalla[];
 };
 
+const STACKED_ACTIONS = 'flex shrink-0 flex-col items-center gap-1 self-center';
+
 /**
  * Una burbuja (W1). `memo`: la lista virtualizada vuelve a pintar las filas
  * visibles en cada scroll, y una burbuja que no cambió no tiene por qué.
@@ -85,13 +87,15 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
   // The tail (radius 6) on the last bubble of a run, on the sender's side; a picture filling its bubble has none.
   const tail = !ultimoDelGrupo || edge ? '' : mio ? 'rounded-br-[6px]' : 'rounded-bl-[6px]';
   // A bot's card goes bare beside the avatar (prototype `.gi` + `botCard()`, José 15/12); deleted or quoting, it keeps a bubble.
+  // On a phone a card takes the row up to one button: beside three hidden ones it was 219 px of 384 (José 16/12).
+  const phoneWide = Boolean((mensaje.card || mensaje.ref) && !mensaje.deletedAt);
   const bareCard = Boolean(mensaje.card) && !mensaje.deletedAt && !threadQuote && !replyQuote;
   return (
     // The prototype's `.gi` puts the avatar at the foot of a bare card.
     <div data-testid={`mensaje-${mensaje.clientKey}`} className={`group flex ${bareCard ? 'items-end' : 'items-start'} gap-1 ${agrupado ? 'mt-0.5' : 'mt-2'} ${mio ? 'flex-row-reverse' : ''}`}>
       {withAvatar ? agrupado ? <span aria-hidden className="w-7 shrink-0" /> : <BubbleAvatar message={mensaje} /> : null}
       {/* A saved link of a notes chat takes the whole row, as in design nl-02 (review 18/11: its pill was cut at 68 %). One UI: 80 %. */}
-      <div className={`flex ${wideLink ? 'flex-1' : 'max-w-[80%]'} min-w-0 flex-col ${mio ? 'items-end' : 'items-start'}`}>
+      <div className={`flex ${wideLink ? 'flex-1' : phoneWide ? 'max-sm:flex-1 sm:max-w-[80%]' : 'max-w-[80%]'} min-w-0 flex-col ${mio ? 'items-end' : 'items-start'}`}>
         {/* Una encuesta, un evento o un recordatorio: su tarjeta en vez de la burbuja (W3c). */}
         {mensaje.ref && !mensaje.deletedAt ? (
           <TarjetaDelMensaje mensaje={mensaje} mio={mio} conAutor={props.conAutor} />
@@ -134,7 +138,7 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
         ) : null}
       </div>
       {/* Beside a wide link bubble the hover actions stack, so on a phone they take one button's width, not three. */}
-      <div className={wideLink ? 'flex shrink-0 flex-col items-center gap-1 self-center' : 'contents'}>
+      <div className={wideLink ? STACKED_ACTIONS : phoneWide ? `${STACKED_ACTIONS} sm:contents` : 'contents'}>
         <BotonDeReaccionar mensaje={mensaje} mio={mio} />
         <BotonDeHilo mensaje={mensaje} />
         <MenuDelMensaje mensaje={mensaje} mio={mio} />

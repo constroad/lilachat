@@ -199,6 +199,10 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - En la web el título de una tarjeta con `url` es además un enlace, para el teclado.
 - En el APK las barras verticales del gráfico achican sus cifras para caber. En la web no.
 - La primaria de una tarjeta mide 48 px en el APK (`cardActionLayout`).
+- **Tarjeta en un teléfono** (José 16/12: «La Molina» salía una letra por línea): en la web la tarjeta toma la fila
+  hasta un solo botón (antes 219 px de 384 por tres botones ocultos). En las dos, el nombre de una fila guarda su
+  lugar y el valor que no entra baja debajo; las pastillas de días pasan a otra fila. Se mide con `POST /card` de
+  `scripts/e2e-dali.ts`.
 - Lo demás (bloques, álbum, borrar tarjeta) es igual en las dos superficies.
 
 ## 4. Historia reciente

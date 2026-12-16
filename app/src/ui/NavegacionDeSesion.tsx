@@ -35,6 +35,7 @@ import type { Tab } from './BottomNav';
 import { ReminderAlarmHost } from '../agenda/ReminderAlarmHost';
 import { AppLockGate } from '../settings/AppLockGate';
 import { WhatsNewHost } from '../settings/WhatsNewHost';
+import { ChatBackgroundHost } from '../settings/chatBackground/ChatBackgroundHost';
 import { SilentUpdateHost } from '../updates/SilentUpdateHost';
 import { UpdatePromptHost } from '../updates/UpdatePromptHost';
 
@@ -199,6 +200,7 @@ export function NavegacionDeSesion(props: {
     {/* «Compartir» from another app (José, 02/11): pick the chats, over any screen. */}
     <IncomingShareHost jwt={props.credential.jwt} onOpenChat={openChatScreen} />
     <WhatsNewHost />
+    <ChatBackgroundHost jwt={props.credential.jwt} />
     <SilentUpdateHost />
     <NavigationContainer ref={navegacion} theme={tema} onStateChange={announceOpenChat}>
       <Stack.Navigator

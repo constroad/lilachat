@@ -3,6 +3,7 @@ import { cambiarAjustesDeChat } from '../api/client';
 import { chatMenuOptions, type ChatMenuId, type ChatMenuKind } from './chatHeaderMenu';
 import type { MuteFor } from '@lilachat/shared';
 import { askMuteDuration } from './askMuteDuration';
+import { openChatBackgroundGallery } from '../settings/chatBackground/galleryRequest';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
 
@@ -35,6 +36,8 @@ export function useChatHeaderMenu(params: { chatId: string; jwt: string; kind: C
   const select = useCallback((id: ChatMenuId) => {
     if (id === 'search') onSearch();
     else if (id === 'link-sorting') onLinkSorting?.();
+    // José 15/12: the person's own background, the same gallery as Ajustes.
+    else if (id === 'background') openChatBackgroundGallery();
     // R31/10: muting asks for how long, like WhatsApp.
     else if (id === 'mute') askMuteDuration((muteFor) => setNotices(true, muteFor));
     else if (id === 'unmute') setNotices(false);

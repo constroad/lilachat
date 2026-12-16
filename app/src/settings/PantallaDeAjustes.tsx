@@ -11,6 +11,7 @@ import { FilaDeAjuste, GrupoDeAjustes } from '../ui/FilaDeAjuste';
 import { Rotulo } from '../ui/Rotulo';
 import { AparienciaAjuste } from './AparienciaAjuste';
 import { ChatFontSetting } from './ChatFontSetting';
+import { ChatBackgroundSetting } from './chatBackground/ChatBackgroundSetting';
 import { GroupsAsListSetting } from './GroupsAsListSetting';
 import { AutoRespuestaAjuste } from './AutoRespuestaAjuste';
 import { AppLockSetting } from './AppLockSetting';
@@ -86,6 +87,8 @@ export function PantallaDeAjustes(props: {
         </GrupoDeAjustes>
 
         <AparienciaAjuste />
+
+        <ChatBackgroundSetting />
 
         <ChatFontSetting />
 

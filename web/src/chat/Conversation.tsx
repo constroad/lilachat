@@ -13,6 +13,7 @@ import type { ComponentProps } from 'react';
 import { CardCommandContext, OpenServiceContext, OrderCardContext, SeesMoneyContext, type CardCommand } from './botBlocks/cardCommand';
 import { useChatCommandsWithActions } from './commands/useChatCommands';
 import { AppCommandsBar, AppConversationHeader, type AppConversationTab } from '../spaces/apps/AppConversation';
+import { ChatHeaderMoreMenu } from './background/ChatHeaderMoreMenu';
 import { AppDetail } from '../spaces/apps/AppDetail';
 import type { SpaceApps } from '../spaces/apps/useSpaceApps';
 import type { Mencionable } from './SugerenciasDeMencion';
@@ -232,7 +233,7 @@ export function Conversation(props: {
       {serviceFull ? null : props.app ? (
         <AppConversationHeader app={props.app} tab={appTab} onTab={setAppTab} showBack={props.showBack} onBack={props.onBack} />
       ) : (
-        <CabeceraDeLaConversacion chat={chat} isClient={Boolean(client)} own={props.ownHeader} typingName={props.typingName} showBack={props.showBack} onBack={props.onBack} onAbrirInfo={props.onAbrirInfo} lastSeen={lastSeen} status={otherStatus} onCall={props.onCall} callExtras={props.callExtras} center={wide ? <NotesViewSwitch chat={chat} view={notesView} onView={setNotesView} inHeader /> : null} />
+        <CabeceraDeLaConversacion chat={chat} isClient={Boolean(client)} own={props.ownHeader} typingName={props.typingName} showBack={props.showBack} onBack={props.onBack} onAbrirInfo={props.onAbrirInfo} lastSeen={lastSeen} status={otherStatus} onCall={props.onCall} callExtras={props.callExtras} jwt={props.jwtParaEnlaces} center={wide ? <NotesViewSwitch chat={chat} view={notesView} onView={setNotesView} inHeader /> : null} />
       )}
       {wide || props.app ? null : <NotesViewBand chat={chat} view={notesView} onView={setNotesView} />}
       {props.callStrip}
@@ -356,7 +357,7 @@ function statusLineOf(props: { chat: ChatSummary; typingName: string | null; isC
   return props.lastSeen ? formatUltimaVez(props.lastSeen) : ' ';
 }
 
-type HeaderProps = { chat: ChatSummary; /** A client's channel (design f-03): the building and «Cliente · N miembros», not «#». */ isClient?: boolean; /** Its own avatar, line and actions, and no «#» either. */ own?: OwnHeader; typingName: string | null; showBack: boolean; onBack: () => void; onAbrirInfo?: () => void; /** The other's «últ. vez» in a 1:1, like the app. */ lastSeen?: string; /** «Ausente» or «Ocupado» (pending 15). */ status?: PresenceStatus; onCall?: (video: boolean) => void; callExtras?: ReactNode; /** «Chat · Por categoría» of a notes chat on a computer (nl-01). */ center?: ReactNode };
+type HeaderProps = { chat: ChatSummary; /** A client's channel (design f-03): the building and «Cliente · N miembros», not «#». */ isClient?: boolean; /** Its own avatar, line and actions, and no «#» either. */ own?: OwnHeader; typingName: string | null; showBack: boolean; onBack: () => void; onAbrirInfo?: () => void; /** The other's «últ. vez» in a 1:1, like the app. */ lastSeen?: string; /** «Ausente» or «Ocupado» (pending 15). */ status?: PresenceStatus; onCall?: (video: boolean) => void; callExtras?: ReactNode; /** «Chat · Por categoría» of a notes chat on a computer (nl-01). */ center?: ReactNode; /** The ⋮ with «Fondo del chat» (José 15/12). */ jwt?: string };
 
 /** A channel of a space reads as Slack's («#planta-web»); a client's channel or a chat with its own header, without «#». */
 function headerTitleOf(chat: ChatSummary, plain: boolean): string {
@@ -392,6 +393,7 @@ function CabeceraDeLaConversacion(props: HeaderProps) {
           <Search size={18} />
         </span>
       </div>
+      {props.jwt ? <ChatHeaderMoreMenu jwt={props.jwt} /> : null}
     </header>
   );
 }

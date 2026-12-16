@@ -117,6 +117,45 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   (`navigator.storage.estimate`).
 - **Manifest** (`web/public/manifest.json`) `standalone` con íconos.
 
+### Fondo del chat (15/12)
+
+José 15/12: los dibujos de obra se veían mal y rompían lo premium; cada persona elige su
+fondo, «como un market».
+
+- **Catálogo** (`shared/src/chatBackgroundCatalog.ts`, puro): 29 fondos en 6 grupos —
+  Básicos (Degradado, por defecto; Puntos; Liso), Degradados (Lila, Grafito, Arena,
+  Verde salvia, Azul niebla, Lila y cielo), Auroras (Atardecer, Océano, Nebulosa, Bosque,
+  Desierto, Medianoche: cuatro colores que se funden sobre una base teñida, como un fondo
+  de pantalla de teléfono, sin archivo de imagen; José 15/12 pidió «imágenes premium»), Texturas (Puntos finos, Líneas diagonales,
+  Cuadrícula, Topográfico), Colores (Lavanda, Cielo, Menta, Pistacho, Marfil, Durazno,
+  Rosa, Coral, Gris perla) y Dibujos de obra. Cada uno con receta clara y oscura: color
+  base, luces suaves desde las esquinas y como mucho una textura fina. Es el ÚNICO lugar
+  con hex de fondos.
+- **Dibujo** (`shared/src/chatBackgrounds.ts`): `chatBackgroundCss` (web, capas CSS) y
+  `chatBackgroundSvg` (APK, un solo SVG a pantalla completa). Las texturas son una baldosa
+  SVG (`chatBackgroundTextures.ts`); el topográfico se calcula una vez (curvas de nivel de
+  un relieve periódico, sin costura). Un id desconocido dibuja el por defecto.
+- **Server:** `GET/PUT /api/me/chat-background` (`meRoutes.ts`) → `{ id }`. Se guarda en
+  `User.chatBackground`; sin elegir, o con un id que salió del catálogo, responde
+  `degradado`. Un id fuera del catálogo da 400. Se borra con la cuenta (`accountPurge`).
+- **APK:** `ui/chatBackground.ts` recuerda la elección en el teléfono (abre el chat sin
+  esperar) y la trae del server al iniciar y al volver a primer plano
+  (`settings/chatBackground/ChatBackgroundHost.tsx`, montado en `NavegacionDeSesion`).
+  Elegir aplica al instante y guarda; si el server lo rechaza, vuelve al anterior (salvo
+  que ya haya otra elección más nueva). `chat/FondoDelChat.tsx` dibuja un solo `SvgXml`
+  detrás de la lista, quieto al hacer scroll. Ajustes → «Fondo del chat» (debajo de
+  Apariencia) y el ⋮ del chat («Fondo del chat», último) abren la MISMA galería
+  (`ChatBackgroundGallery.tsx`): grupos, baldosas con forma de teléfono y un mini chat de
+  dos burbujas, ✓ en la elegida; 3 por fila en el teléfono y 5 en tablet
+  (`galleryLayout.ts`).
+- **Web:** `chat/background/chatBackgroundStore.ts` (recuerdo en `localStorage`, consulta
+  al server como mucho una vez por minuto: al abrir un chat, al volver a la pestaña y al
+  abrir Ajustes). `ListaDeMensajes` pinta `chatBackgroundCss` en el contenedor que no
+  hace scroll (se fue la regla `.chat-fondo` de `index.css`). Ajustes → «Fondo del chat»
+  (`ChatBackgroundChoice`) y el nuevo ⋮ de la cabecera del chat (`ChatHeaderMoreMenu`,
+  hoy con una sola opción) abren la galería en un `Overlay` ancho (3 por fila en el
+  teléfono, 5 desde `sm`).
+
 ### Shared
 
 - `tema.ts` (paleta de los dos modos, `variablesDeTema`), `tokens.ts`, `chatFont.ts`,
@@ -184,7 +223,7 @@ de Portal (PLANES §3.5).
 
 ## 7. Pruebas
 
-**Unit (APK):** `app/src/ui/disposicion.test.ts`, `bottomTabs.test.ts`,
+**Unit (APK):** `app/src/ui/chatBackground.test.ts`, `app/src/settings/chatBackground/galleryLayout.test.ts`, `app/src/ui/disposicion.test.ts`, `bottomTabs.test.ts`,
 `margenes.test.ts`, `pestanas.test.ts`, `overlays.test.ts`, `layers.test.ts`,
 `sheetGesture.test.ts`, `sheetFrame.test.ts`, `prefStore.test.ts`, `rutas.test.ts`,
 `botonAtras.test.ts`, `screenHold.test.ts`, `avatarMotor.test.ts`,
@@ -194,7 +233,7 @@ de Portal (PLANES §3.5).
 `app/src/ui/compactHeader.test.ts` (plegado de «Chats» y «N sin leer»),
 `shared/src/channelTone.test.ts`.
 
-**Unit (web):** `web/src/layout.test.ts`, `web/src/rail/AppRail.test.tsx`,
+**Unit (web):** `web/src/chat/background/*.test.ts*`, `web/src/layout.test.ts`, `web/src/rail/AppRail.test.tsx`,
 `MobileNav.test.tsx`, `mobileTabs.test.ts`, `chat/phoneList/phoneListLayout.test.ts`,
 `chat/ChatListPhone.test.tsx`, `spaces/SpaceChatListPhone.test.tsx` (15/12), `web/src/ui/tema.test.ts`, `chatFont.test.ts`,
 `useDismiss.test.tsx`, `Overlay.test.tsx`, `web/src/pwa/*.test.ts*` (9: conexión,
@@ -202,9 +241,9 @@ oferta de instalar, toque sostenido, deslizar, evento de instalar, franja,
 `visualViewport`, rutas del SW, iPhone), `web/src/storage/StorageChoice.test.tsx`.
 
 **Unit (shared):** `tema.test.ts`, `chatFont.test.ts`, `flatLayout.test.ts`,
-`storage.test.ts`, `panelTab.test.ts`.
+`storage.test.ts`, `panelTab.test.ts`, `chatBackgrounds.test.ts`.
 
-**Unit (server):** `server/test/storageReport.test.ts`.
+**Unit (server):** `server/test/storageReport.test.ts`, `server/src/chatBackgroundRoute.test.ts`.
 
 **Maestro:** ninguno de esta área.
 

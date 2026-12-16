@@ -18,6 +18,7 @@ import { MAX_HIDDEN_MS, RevealWhenSettled, SETTLE_MS } from './revealWhenSettled
 import { useFunPlayback } from './nudge';
 import { timed } from '../diagnostico/frameMonitor';
 import { notifyListDrag, useAnchorRef } from './messageAnchors';
+import { RiseOnOpen, RiseOnOpenProvider, useRiseOnOpen } from './ChatOpeningMotion';
 
 /** The conversation fades in once placed (José 14/12): from 0 to 1 in one frame read as a jump. */
 const REVEAL_FADE_MS = 120;
@@ -162,6 +163,13 @@ export function ListaDeMensajes(props: {
   const scrollDelChat = useScrollConTeclado(sinSubir);
   const { revealed, onLoad, onSize } = useRevealWhenPlaced(rows.length > 0, props.onListo, releaseFromEnd, props.ventana?.viewId, props.hold);
   const inWindow = props.ventana?.inWindow === true;
+  // The messages on screen when it shows rise one after the other (One UI, 15/12); never new ones nor a page.
+  const rise = useRiseOnOpen({ keys: () => props.cells.filter((cell) => !cell.hidden).map(cellKey), hasRows: rows.length > 0, revealed });
+  const { dibujarFila } = props;
+  const renderCell = useCallback(
+    (info: { item: MessageCell }) => <RiseOnOpen cellKey={cellKey(info.item)}>{dibujarFila(info)}</RiseOnOpen>,
+    [dibujarFila]
+  );
   // A placement away from the end, a search or a highlighted message: the list stops following the
   // end. Without it, the row measured while jumping «grew the end» and pulled it back (E2E, 22/10).
   useEffect(() => {
@@ -177,7 +185,7 @@ export function ListaDeMensajes(props: {
     <Animated.View ref={listRef} collapsable={false} style={{ flex: 1 }}>
       <FondoDelChat />
       <Animated.View className="flex-1" style={revealStyle}>
-      <BottomRoom.Provider value={EMOJI_PANEL_ROOM}>
+      <BottomRoom.Provider value={EMOJI_PANEL_ROOM}><RiseOnOpenProvider value={rise}>
       <FlashList
         /**
          * Se vuelve a montar al pasar de vacía a con filas (18/10, emulador). En
@@ -243,10 +251,10 @@ export function ListaDeMensajes(props: {
         }
         keyExtractor={cellKey}
         contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8 }}
-        renderItem={props.dibujarFila}
+        renderItem={renderCell}
         getItemType={cellType}
       />
-      </BottomRoom.Provider>
+      </RiseOnOpenProvider></BottomRoom.Provider>
       </Animated.View>
       {abajoLejos || inWindow ? (
         // «Bajar al final» con los que llegaron mientras se leía arriba, como

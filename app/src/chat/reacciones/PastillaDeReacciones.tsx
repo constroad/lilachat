@@ -27,13 +27,16 @@ export const PastillaDeReacciones = memo(function PastillaDeReacciones(props: { 
         accessibilityRole="button"
         accessibilityLabel={`Reacciones: ${etiqueta}. Ver quién reaccionó`}
         onPress={() => props.onTocar(props.seq)}
-        className={`min-h-[28px] flex-row items-center gap-1 rounded-full border px-2 ${grupos.some((grupo) => grupo.mia) ? 'border-primary/30 bg-surface' : 'border-outline/15 bg-surface'}`}
+        hitSlop={6}
+        // One UI (15/12, prototype `.react`): a surface pill ringed in the chat's background, on the bubble's edge;
+        // the ring takes the accent when one of them is mine.
+        className={`min-h-[26px] flex-row items-center gap-1 rounded-full border-2 bg-surface px-[7px] ${grupos.some((grupo) => grupo.mia) ? 'border-primary/30' : 'border-fondo-chat'}`}
       >
         {visibles.map((grupo, indice) => (
           <View key={grupo.emoji} className="flex-row items-center gap-0.5">
             {indice > 0 ? <Text className="text-[12px] text-on-surface-variant">·</Text> : null}
             <ReactionGlyph emoji={grupo.emoji} size={16} />
-            {grupo.cuantos > 1 || grupos.length > 1 ? <Text className="text-[12px] text-on-surface">{grupo.cuantos}</Text> : null}
+            {grupo.cuantos > 1 || grupos.length > 1 ? <Text className={`text-[12px] ${grupo.mia ? 'font-bold text-primary' : 'text-on-surface'}`}>{grupo.cuantos}</Text> : null}
           </View>
         ))}
         {grupos.length > EMOJIS_VISIBLES ? <Text className="text-[12px] text-on-surface-variant">+{total - visibles.reduce((suma, grupo) => suma + grupo.cuantos, 0)}</Text> : null}

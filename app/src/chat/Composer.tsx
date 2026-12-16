@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useImperativeHandle, useRef, useState, ty
 import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { beginInteraction, SEND_FRAME_WINDOW_MS, timed, useRenderCost } from '../diagnostico/frameMonitor';
-import { Camera, Paperclip, Send, X } from 'lucide-react-native';
+import { Camera, Plus, Send, X } from 'lucide-react-native';
 import { duracionDeVoz, insertarEnTexto, type MencionEnMensaje, type Seleccion } from '@lilachat/shared';
 import type { MencionElegida } from '@lilachat/shared';
 import { deleteBeforeCursor, draftToRestore, fieldAfterChange, fieldAfterSelection, fieldAfterWrite, formKeyOf, selectionOfChange } from '@lilachat/shared';
@@ -28,6 +28,7 @@ import { CommandPanel } from './commands/CommandPanel';
 import { EphemeralAnswers } from './commands/EphemeralAnswers';
 import { AppFormSheet } from './commands/AppFormSheet';
 import { ChatQuickActions } from './commands/ChatQuickActions';
+import { ComposerContextBar } from './ComposerContextBar';
 
 
 /** Cuánto se espera tras la última tecla para guardar el borrador. */
@@ -38,6 +39,11 @@ const REPLY_FOCUS_DELAY_MS = 250;
 const PARECE_UN_LINK = /https?:\/\/|www\./i;
 /** José 13/11: how much of the screen a long text may take before the field scrolls. */
 const COMPOSER_MAX_SHARE = 0.3;
+/** One UI (15/12, prototype `.pill`/`.cb`): the 50 dp pill and round buttons. Literal, so NativeWind sees them. */
+const PILL = 'min-h-[50px] min-w-0 flex-1 rounded-[25px] bg-surface shadow-sm';
+const ROUND = 'h-[50px] w-[50px] items-center justify-center rounded-full';
+/** The «+» is glass: the surface a little see-through over the chat, with the pill's soft shadow. */
+const GLASS = 'bg-surface/85 shadow-sm';
 
 export type Respondiendo = { seq: number; texto: string; mio: boolean };
 
@@ -359,11 +365,21 @@ export const Composer = memo(function Composer(props: {
   // The tap itself, labeled: a text drops 30 JS frames with only ~35 ms of named work (§5.8).
   const sendTimed = () => timed('tocar-enviar', enviar);
 
-  // La píldora de escribir: el emoji a la izquierda y clip y cámara a la
-  // derecha, como el diseño y WhatsApp. Con texto escrito, clip y cámara se
-  // esconden y el campo gana ancho.
+  // One UI (José 15/12, prototype `.comp`): the round «+» of glass on the left opens what can be attached,
+  // and the pill holds the emoji (and stickers) on its left, the field, and the camera while it is empty.
   const campoDeTexto = (
-    <View className="min-w-0 flex-1 rounded-3xl border border-outline/15 bg-background">
+    <>
+    <Pressable
+      testID="btn-clip"
+      accessibilityLabel="Adjuntar"
+      onPress={props.onAdjuntar}
+      disabled={props.subiendo}
+      android_ripple={{ color: colores.outline, borderless: true, radius: 25 }}
+      className={`${ROUND} ${GLASS}`}
+    >
+      <Plus size={24} color={colores['on-surface']} />
+    </Pressable>
+    <View className={PILL}>
       {props.staged?.items.length ? <StagedStrip staged={props.staged} /> : null}
       <View className="flex-row items-end pr-1">
       <EmojiToggle onKeyboard={focusInput} />
@@ -382,9 +398,8 @@ export const Composer = memo(function Composer(props: {
         testID="input-mensaje"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        // 46 + el borde = 48: la misma altura que el micrófono (FL13). Con 44
-        // el multilínea de Android crecía y quedaban desalineados.
-        className="min-h-[46px] min-w-0 flex-1 py-3 pr-3 text-on-surface"
+        // 50, the height of the round buttons beside it (One UI, 15/12; FL13: with less, Android's multiline grew and they misaligned).
+        className="min-h-[50px] min-w-0 flex-1 py-3 pr-2 text-on-surface"
         // José 13/11: it grows with a long text, like Claude's input, up to a third of the screen.
         style={{ fontSize: font.size + 1, maxHeight: Math.round(windowHeight * COMPOSER_MAX_SHARE) }}
         // «Mensaje», como WhatsApp: con el emoji adentro, «Escribe un mensaje» se partía en dos líneas.
@@ -408,18 +423,6 @@ export const Composer = memo(function Composer(props: {
       />
       {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). */}
       {props.commands && forma.vacio ? <ChatQuickActions commands={props.commands} onWriteCommand={writeCommand} onStartVisit={props.onStartVisit} /> : null}
-      {/* Como WhatsApp (José, 19/10): el clip siempre adentro; la cámara, solo
-          con el campo vacío. El «+» de afuera se fue: era la misma puerta. */}
-      <Pressable
-        testID="btn-clip"
-        accessibilityLabel="Adjuntar"
-        onPress={props.onAdjuntar}
-        disabled={props.subiendo}
-        android_ripple={{ color: colores.outline, borderless: true, radius: 20 }}
-        className="h-11 w-11 items-center justify-center"
-      >
-        <Paperclip size={20} color={colores.outline} />
-      </Pressable>
       {forma.vacio ? (
       <Pressable
         testID="btn-camara"
@@ -427,13 +430,14 @@ export const Composer = memo(function Composer(props: {
         onPress={props.onCamara}
         disabled={props.subiendo}
         android_ripple={{ color: colores.outline, borderless: true, radius: 20 }}
-        className="h-11 w-11 items-center justify-center"
+        className="h-[50px] w-11 items-center justify-center"
       >
-        <Camera size={20} color={colores.outline} />
+        <Camera size={21} color={colores['on-surface-variant']} />
       </Pressable>
       ) : null}
       </View>
     </View>
+    </>
   );
 
   return (
@@ -470,49 +474,16 @@ export const Composer = memo(function Composer(props: {
       />
       {props.conVistaPrevia && textoConLink ? <LinkPreviewWhileTyping text={textoConLink} jwt={props.jwt} chatId={props.chatId} /> : null}
       {props.editando ? (
-        <View testID="barra-edicion" className="flex-row items-center gap-2 border-t border-outline/10 bg-surface px-3 pt-2">
-          <View className="w-1 self-stretch rounded-full bg-primary" />
-          <View className="min-w-0 flex-1 py-1">
-            <Text className="text-[11px] font-semibold text-primary">Editando mensaje</Text>
-            <Text className="text-[12px] text-on-surface-variant" numberOfLines={1}>
-              {props.editando.texto}
-            </Text>
-          </View>
-          <Pressable
-            testID="btn-cancelar-edicion"
-            accessibilityLabel="Cancelar la edición"
-            onPress={props.onCancelarEdicion}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <X size={18} color={colores['on-surface-variant']} />
-          </Pressable>
-        </View>
+        <ComposerContextBar testID="barra-edicion" title="Editando mensaje" text={props.editando.texto} cancelTestID="btn-cancelar-edicion" cancelLabel="Cancelar la edición" onCancel={props.onCancelarEdicion} />
       ) : null}
       {props.respondiendoA ? (
-        <View testID="barra-respuesta" className="flex-row items-center gap-2 border-t border-outline/10 bg-surface px-3 pt-2">
-          <View className="w-1 self-stretch rounded-full bg-primary" />
-          <View className="min-w-0 flex-1 py-1">
-            <Text className="text-[11px] font-semibold text-primary">
-              {props.respondiendoA.mio ? 'Respondiendo a tu mensaje' : 'Respondiendo'}
-            </Text>
-            <Text className="text-[12px] text-on-surface-variant" numberOfLines={1}>
-              {props.respondiendoA.texto || 'Mensaje'}
-            </Text>
-          </View>
-          <Pressable
-            testID="btn-cancelar-respuesta"
-            accessibilityLabel="Cancelar la respuesta"
-            onPress={props.onCancelarRespuesta}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <X size={18} color={colores['on-surface-variant']} />
-          </Pressable>
-        </View>
+        <ComposerContextBar testID="barra-respuesta" title={props.respondiendoA.mio ? 'Respondiendo a tu mensaje' : 'Respondiendo'} text={props.respondiendoA.texto || 'Mensaje'} cancelTestID="btn-cancelar-respuesta" cancelLabel="Cancelar la respuesta" onCancel={props.onCancelarRespuesta} />
       ) : null}
 
-      <View className="flex-row items-end gap-1.5 border-t border-outline/10 bg-surface px-2 pt-2" style={{ paddingBottom: props.margenPie }}>
+      {/* One UI (15/12, prototype `.comp`): the «+», the pill and the round button float over the chat's background. */}
+      <View className="flex-row items-end gap-2 px-2.5 pt-1.5" style={{ paddingBottom: props.margenPie }}>
         {props.modoSecreto === 'bloqueado' ? (
-          <View testID="composer-bloqueado" className="min-h-[48px] flex-1 items-center justify-center rounded-3xl bg-background px-4">
+          <View testID="composer-bloqueado" className={`${PILL} items-center justify-center px-4`}>
             <Text className="text-center text-[13px] text-on-surface-variant">Esperando la clave del chat secreto…</Text>
           </View>
         ) : (
@@ -525,11 +496,11 @@ export const Composer = memo(function Composer(props: {
                   testID="btn-cancelar-voz"
                   accessibilityLabel="Cancelar la nota de voz"
                   onPress={() => void mandarVoz(true)}
-                  className="h-12 w-12 items-center justify-center"
+                  className={`${ROUND} ${GLASS}`}
                 >
                   <X size={22} color={colores.error} />
                 </Pressable>
-                <View className="min-h-[48px] min-w-0 flex-1 flex-row items-center gap-2 rounded-3xl border border-outline/15 bg-background px-4">
+                <View className={`${PILL} flex-row items-center gap-2 px-4`}>
                   <View className="h-2.5 w-2.5 rounded-full bg-error" />
                   <Text testID="tiempo-voz" className="text-base font-semibold text-on-surface">
                     {duracionDeVoz(voz.estado.fase === 'grabando' ? voz.estado.ms : 0)}
@@ -540,7 +511,7 @@ export const Composer = memo(function Composer(props: {
             ) : modoVoz === 'sosteniendo' ? (
               <View
                 testID="barra-sosteniendo-voz"
-                className="min-h-[48px] min-w-0 flex-1 flex-row items-center gap-2 rounded-3xl border border-outline/15 bg-background px-4"
+                className={`${PILL} flex-row items-center gap-2 px-4`}
               >
                 <View className="h-2.5 w-2.5 rounded-full bg-error" />
                 <Text testID="tiempo-voz" className="text-base font-semibold text-on-surface">
@@ -568,9 +539,9 @@ export const Composer = memo(function Composer(props: {
                 testID="btn-enviar-voz"
                 accessibilityLabel="Enviar la nota de voz"
                 onPress={() => void mandarVoz()}
-                className="h-12 w-12 items-center justify-center rounded-full bg-primary"
+                className={`${ROUND} bg-primary`}
               >
-                <Send size={20} color={colores['on-primary']} />
+                <Send size={21} color={colores['on-primary']} />
               </Pressable>
             ) : modoVoz === 'normal' && (forma.conTexto || sealedMode || hasStaged) ? (
               <Pressable
@@ -579,9 +550,9 @@ export const Composer = memo(function Composer(props: {
                 disabled={!forma.conTexto && !hasStaged}
                 onLongPress={sealedMode ? undefined : () => props.onProgramar(textoRef.current.trim())}
                 onPress={sendTimed}
-                className={`h-12 w-12 items-center justify-center rounded-full bg-primary ${forma.conTexto || hasStaged ? '' : 'opacity-40'}`}
+                className={`${ROUND} bg-primary ${forma.conTexto || hasStaged ? '' : 'opacity-40'}`}
               >
-                <Send size={20} color={colores['on-primary']} />
+                <Send size={21} color={colores['on-primary']} />
               </Pressable>
             ) : (
               <BotonDeVoz

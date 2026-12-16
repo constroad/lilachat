@@ -2,39 +2,57 @@ import { describe, expect, it } from 'vitest';
 import { colorDeAutor, dondeVaLaHora, mostrarAutor, radiosDeBurbuja, CANTIDAD_DE_COLORES_DE_AUTOR } from './burbuja';
 
 /**
- * FL3 (diseño «Conversación 1:1 · Claro»): radio 18, las consecutivas del mismo
- * autor se agrupan con esquinas internas de 6 y solo la ÚLTIMA lleva la cola.
+ * One UI (José 15/12, prototipo `out_o9/v5`): radio 20, las consecutivas del mismo
+ * autor se agrupan con esquinas internas de 6 y solo la ÚLTIMA lleva la cola (6).
  */
 describe('radiosDeBurbuja', () => {
   it('suelta (sin vecinos del mismo autor): redonda con la cola abajo del lado del autor', () => {
     expect(radiosDeBurbuja({ mia: true, conAnterior: false, conSiguiente: false })).toEqual({
-      arribaIzq: 18,
-      arribaDer: 18,
-      abajoIzq: 18,
-      abajoDer: 4,
+      arribaIzq: 20,
+      arribaDer: 20,
+      abajoIzq: 20,
+      abajoDer: 6,
     });
   });
 
   it('propia en el medio de un bloque: esquinas internas de su lado en 6, sin cola', () => {
     expect(radiosDeBurbuja({ mia: true, conAnterior: true, conSiguiente: true })).toEqual({
-      arribaIzq: 18,
+      arribaIzq: 20,
       arribaDer: 6,
-      abajoIzq: 18,
+      abajoIzq: 20,
       abajoDer: 6,
     });
   });
 
   it('ajena primera del bloque: arriba redonda, abajo interna (sigue otra)', () => {
     expect(radiosDeBurbuja({ mia: false, conAnterior: false, conSiguiente: true })).toEqual({
-      arribaIzq: 18,
-      arribaDer: 18,
+      arribaIzq: 20,
+      arribaDer: 20,
       abajoIzq: 6,
-      abajoDer: 18,
+      abajoDer: 20,
     });
   });
 
   it('ajena última del bloque: lleva la cola abajo a la izquierda', () => {
-    expect(radiosDeBurbuja({ mia: false, conAnterior: true, conSiguiente: false }).abajoIzq).toBe(4);
+    expect(radiosDeBurbuja({ mia: false, conAnterior: true, conSiguiente: false }).abajoIzq).toBe(6);
+  });
+
+  it('solo una foto o un video: radio 18 sin cola, como `.media` del prototipo', () => {
+    expect(radiosDeBurbuja({ mia: true, conAnterior: false, conSiguiente: false, soloMedia: true })).toEqual({
+      arribaIzq: 18,
+      arribaDer: 18,
+      abajoIzq: 18,
+      abajoDer: 18,
+    });
+  });
+
+  it('una foto dentro de un bloque conserva sus esquinas internas', () => {
+    expect(radiosDeBurbuja({ mia: false, conAnterior: true, conSiguiente: true, soloMedia: true })).toEqual({
+      arribaIzq: 6,
+      arribaDer: 18,
+      abajoIzq: 6,
+      abajoDer: 18,
+    });
   });
 });
 

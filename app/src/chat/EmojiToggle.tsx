@@ -36,9 +36,9 @@ export function EmojiToggle(props: { onKeyboard: () => void }) {
       accessibilityLabel={open ? 'Volver al teclado' : 'Emojis'}
       onPress={toggle}
       android_ripple={{ color: colors.outline, borderless: true, radius: 20 }}
-      className="h-[46px] w-11 items-center justify-center"
+      className="h-[50px] w-11 items-center justify-center"
     >
-      {open ? <KeyboardIcon size={21} color={colors.outline} /> : <Smile size={21} color={colors.outline} />}
+      {open ? <KeyboardIcon size={22} color={colors["on-surface-variant"]} /> : <Smile size={22} color={colors["on-surface-variant"]} />}
     </Pressable>
   );
 }

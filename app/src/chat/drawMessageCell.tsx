@@ -197,7 +197,6 @@ function drawBelow(cell: MessageCell, chat: DrawnCell, placement: Placement): Re
       {row.hilo && row.hilo.respuestas > 0 ? (
         <ChipDeHilo
           seq={row.seq}
-          bubbleKey={`${row.chatId}:${row.seq}`}
           hilo={row.hilo}
           mia={cell.mine}
           conAvatar={withAvatar}

@@ -80,10 +80,13 @@ export function useDivisorNoLeidos(params: {
 
 export function DivisorNoLeidos({ cantidad }: { cantidad: number }) {
   return (
-    <View className="my-2 items-center bg-primary/[0.06] py-1.5" testID="divisor-no-leidos">
-      <Text className="text-[12px] font-semibold text-primary">
-        {cantidad === 1 ? '1 mensaje no leído' : `${cantidad} mensajes no leídos`}
-      </Text>
+    // The prototype's `.pill2` in the accent's tint (One UI, 15/12), centered between the messages.
+    <View className="my-2.5 items-center" testID="divisor-no-leidos">
+      <View className="rounded-full bg-primary/10 px-3 py-1">
+        <Text className="text-[12px] font-bold text-primary">
+          {cantidad === 1 ? '1 mensaje no leído' : `${cantidad} mensajes no leídos`}
+        </Text>
+      </View>
     </View>
   );
 }

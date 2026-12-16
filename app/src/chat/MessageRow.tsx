@@ -45,7 +45,6 @@ import { MessageMedia } from './MessageMedia';
 import { AlbumGrid } from './AlbumGrid';
 import { BotCardView } from './BotCardView';
 import { drawsAsCard, drawsAsFunLine, hasBotCard, isFileMime, isPending, sharedContactOf, sharedLocationOf, type Row } from './rowKinds';
-import { rememberBubbleWidth } from './bubbleWidths';
 import { showGifOptions } from './gifs/gifOptions';
 import { ContactCard } from './contactCard/ContactCard';
 import { LocationCard } from './location/LocationCard';
@@ -230,7 +229,6 @@ function FilaDeMensaje({
 
   const delivery: DeliveryState = entrega ?? (isPending(item) ? 'pending' : 'sent');
 
-  const radios = radiosDeBurbuja({ mia: mine, conAnterior: grouped, conSiguiente: nextGrouped });
   const conAutor = mostrarAutor({ esGrupo, mia: mine, conAnterior: grouped });
   const colorAutor = colores[`autor-${colorDeAutor(senderId)}` as keyof typeof colores] as string;
   const hora = formatClock(at);
@@ -249,6 +247,10 @@ function FilaDeMensaje({
     eliminado: !isPending(item) && Boolean(item.deletedAt),
     fotoVisible: esFotoVisible(item),
   });
+  // A photo or video alone draws as the prototype's `.media` (radius 18, no tail); with a name or a quote, a bubble.
+  const radios = radiosDeBurbuja({ mia: mine, conAnterior: grouped, conSiguiente: nextGrouped, soloMedia: lugarDeLaHora === 'sobre-la-foto' && !conAutor && !citado });
+  // The text right under the author's name: no extra air between them (prototype `.who`).
+  const textUnderName = conAutor && !citado && !(!isPending(item) && item.forwarded) && !esFotoVisible(item) && !album;
 
   const preview = previewDeMensaje(item);
 
@@ -303,8 +305,6 @@ function FilaDeMensaje({
             onSeleccionar?.(item.seq);
           }}
           delayLongPress={350}
-          // A bubble with a thread tells its width: the chip under it takes it (22/10).
-          onLayout={!isPending(item) && item.hilo?.respuestas ? (event) => rememberBubbleWidth(`${item.chatId}:${item.seq}`, event.nativeEvent.layout.width) : undefined}
           testID={!isPending(item) ? `burbuja-${item.seq}` : undefined}
           className={`overflow-hidden ${mine ? 'bg-burbuja-propia' : 'bg-burbuja-ajena'}`}
           style={{
@@ -330,8 +330,8 @@ function FilaDeMensaje({
               testID={`persona-${idDeFila}`}
               accessibilityLabel={`Ver a ${nombreAutor}`}
             >
-              <View className="flex-row items-center gap-1.5 px-3 pt-1.5">
-                <Text testID={`autor-${idDeFila}`} className="shrink text-[13px] font-semibold" style={{ color: colorAutor }} numberOfLines={1}>
+              <View className="flex-row items-center gap-1.5 px-3 pt-2">
+                <Text testID={`autor-${idDeFila}`} className="shrink text-[13px] font-extrabold" style={{ color: colorAutor }} numberOfLines={1}>
                   {nombreAutor}
                 </Text>
                 {insignia ? (
@@ -389,14 +389,14 @@ function FilaDeMensaje({
             // A notes chat with sorted links draws the stored card and its category (José 18/11); elsewhere, the preview.
             <LinkAwareBody item={item} jwt={jwt} mine={mine} withPreview={conVistaPrevia} meta={meta}>
             {/* Hora y checks DENTRO, alineados a la última línea (como WhatsApp). */}
-            <TextoConHora texto={item.body} menciones={isPending(item) ? undefined : item.menciones} nombres={nombres} yo={myUserId} id={isPending(item) ? item.clientKey : `${item.chatId}:${item.seq}`} meta={meta} />
+            <TextoConHora texto={item.body} menciones={isPending(item) ? undefined : item.menciones} nombres={nombres} yo={myUserId} id={isPending(item) ? item.clientKey : `${item.chatId}:${item.seq}`} meta={meta} underName={textUnderName} />
             </LinkAwareBody>
           ) : null}
 
           {/* Lo que no es texto (foto, voz, archivo, borrado) lleva la hora en
               su propio renglón dentro de la burbuja; sobre una foto, encima. */}
           {lugarDeLaHora === 'sobre-la-foto' ? (
-            <View className="absolute bottom-1.5 right-2 rounded-full bg-black/35 px-1.5 py-0.5">
+            <View className="absolute bottom-2 right-2 rounded-[10px] bg-black/45 px-[7px] py-0.5">
               <MetaDeMensaje {...meta} sobreFoto />
             </View>
           ) : lugarDeLaHora === 'renglon-propio' ? (
@@ -440,10 +440,10 @@ export const MessageRow = memo(FilaDeMensaje);
 
 export function DaySeparator({ label }: { label: string }) {
   return (
-    <View className="my-3 items-center">
-      {/* Chip blanco sobre el fondo del chat, como el diseño (antes celeste). */}
-      <View className="rounded-full bg-surface px-3 py-1 shadow-sm">
-        <Text className="text-[12px] font-medium text-on-surface-variant">{label}</Text>
+    <View className="my-2.5 items-center">
+      {/* The prototype's `.pill2` (One UI, 15/12): a surface pill over the chat's background, 12 bold muted. */}
+      <View className="rounded-full bg-surface px-3 py-1">
+        <Text className="text-[12px] font-bold text-on-surface-variant">{label}</Text>
       </View>
     </View>
   );

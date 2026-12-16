@@ -1,19 +1,30 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ArrowLeft, Building2, CalendarClock, ChevronDown, Link, Lock, MoreVertical, NotebookPen, Phone, Video } from 'lucide-react-native';
+import { ArrowLeft, Building2, CalendarClock, Hash, Link, Lock, MoreVertical, NotebookPen, Phone, Video } from 'lucide-react-native';
+import { channelToneOf } from '@lilachat/shared';
 import { CALL_MENU, GROUP_CALL_MENU } from './chatHeaderMenu';
 import { HeaderDropdown } from './HeaderDropdown';
 import type { ChatHeaderMenu } from './useChatHeaderMenu';
 import { useMargenes } from '../ui/useMargenes';
-import { Avatar } from '../ui/Avatar';
+import { Avatar, AVATAR_TONE_CLASS } from '../ui/Avatar';
 import { useColores } from '../ui/tema';
 import { AppChatHeader, useAppOfChat } from '../spaces/apps/AppChatHeader';
 
 /** El avatar de la cabecera (dp): 40, como WhatsApp (antes 36). */
 const AVATAR_DE_CABECERA = 40;
-/** The call menu hangs under the camera, the ⋮ one under the ⋮ (dp from the right edge). */
-const CALL_MENU_RIGHT = 52;
-const CHAT_MENU_RIGHT = 8;
+const TILE_SIZE = { width: AVATAR_DE_CABECERA, height: AVATAR_DE_CABECERA };
+/** The header's round buttons (prototype `.ib`: 42 dp). Literal, so NativeWind sees it. */
+const ROUND_BUTTON = 'h-[42px] w-[42px] items-center justify-center rounded-full';
+const ROUND_BUTTON_DP = 42;
+const ROUND_RIPPLE = (color: string) => ({ color, borderless: true, radius: ROUND_BUTTON_DP / 2 });
+/** The row's side padding and its gap (dp): the menus hang under the button that opened them. */
+const HEADER_PADDING = 8;
+const HEADER_GAP = 8;
+/** The call menu hangs under the phone (two buttons from the edge), the ⋮ one under the ⋮ (dp from the right edge). */
+const CALL_MENU_RIGHT = HEADER_PADDING + 2 * (ROUND_BUTTON_DP + HEADER_GAP);
+const CHAT_MENU_RIGHT = HEADER_PADDING;
+/** The menus hang just under the 62 dp row. */
+const MENU_BELOW = 58;
 const CALL_ICONS = { voice: Phone, video: Video, schedule: CalendarClock, link: Link } as const;
 const CALL_OPTIONS = CALL_MENU.map((option) => ({ ...option, Icon: CALL_ICONS[option.id] }));
 const GROUP_CALL_OPTIONS = GROUP_CALL_MENU.map((option) => ({ ...option, Icon: CALL_ICONS[option.id] }));
@@ -64,12 +75,15 @@ export function EncabezadoDelChat(props: {
   const directoryApp = useAppOfChat(props.app ?? { jwt: '' });
   const { foto: fotoVisible } = props;
   const shownName = props.cliente || props.prospectHeader ? props.nombre.replace(/^# /, '') : props.nombre;
+  // A space's channel reads «# name» (`NavegacionDeSesion`): it wears the channel's tile.
+  const channel = !props.cliente && !props.prospectHeader && props.nombre.startsWith('# ');
   if (directoryApp) return <AppChatHeader app={directoryApp} spaceId={props.app?.spaceId} jwt={props.app?.jwt} connected={props.conectado} menu={props.menu} onBack={props.onVolver} />;
-  // Como el diseño: FLECHA (no la palabra «Atrás»), avatar del chat junto al
-  // nombre, y el menú al final.
+  // One UI (José 15/12, prototype `.hd`): 62 dp on the screen's background, round 42 dp buttons, the
+  // chat's picture (a person's circle, a channel's tile in its tone, a client's tile in ink) and its name.
   return (
-    <View className="flex-row items-center gap-2 border-b border-outline/10 bg-surface px-3 pb-3" style={{ paddingTop: margenes.cabecera }}>
-      <Pressable onPress={props.onVolver} testID="btn-volver" className="h-11 w-11 items-center justify-center">
+    <View className="bg-background" style={{ paddingTop: margenes.cabecera }}>
+    <View className="h-[62px] flex-row items-center gap-2 px-2">
+      <Pressable onPress={props.onVolver} testID="btn-volver" accessibilityLabel="Volver" android_ripple={ROUND_RIPPLE(colores.outline)} className={ROUND_BUTTON}>
         <ArrowLeft size={22} color={colores["on-surface"]} />
       </Pressable>
       {/* Tocar el avatar Y el nombre abre el detalle, como en WhatsApp: es
@@ -80,14 +94,24 @@ export function EncabezadoDelChat(props: {
         testID="btn-abrir-detalle"
         accessibilityLabel="Ver el detalle del chat"
         onPress={props.onAbrirDetalle}
-        className="min-w-0 flex-1 flex-row items-center gap-2"
+        className="min-w-0 flex-1 flex-row items-center gap-2.5"
       >
-      {props.prospectHeader ? props.prospectHeader.avatar : (
+      {props.prospectHeader ? props.prospectHeader.avatar : props.cliente ? (
+        // A client's tile is the ink of the theme, as in the list (One UI, 15/12).
+        <View testID="cabecera-mosaico-cliente" style={TILE_SIZE} className="items-center justify-center rounded-[14px] bg-on-surface">
+          <Building2 size={20} color={colores.surface} />
+        </View>
+      ) : channel && !fotoVisible ? (
+        // A channel: # on the tone fixed by its name, the same tile as in the list.
+        <View testID="cabecera-mosaico-canal" style={TILE_SIZE} className={`items-center justify-center rounded-[14px] ${AVATAR_TONE_CLASS[channelToneOf(shownName)]}`}>
+          <Hash size={20} color={colores.primary} />
+        </View>
+      ) : (
       <Avatar
         nombre={props.debtPerson ?? shownName}
         foto={fotoVisible}
         tamano={AVATAR_DE_CABECERA}
-        icono={props.debtPerson ? undefined : props.borrador ? <NotebookPen size={20} color={colores.primary} /> : props.cliente ? <Building2 size={20} color={colores['on-surface-variant']} /> : undefined}
+        icono={props.debtPerson ? undefined : props.borrador ? <NotebookPen size={20} color={colores.primary} /> : undefined}
       />
       )}
       <View className="min-w-0 flex-1">
@@ -95,9 +119,9 @@ export function EncabezadoDelChat(props: {
           {/* El candado va PEGADO al nombre y no en una banda aparte: es una
               propiedad de con quién se está hablando, y tiene que verse en la
               misma mirada que el nombre. */}
-          {props.secreto ? <Lock size={13} color={colores.primary} /> : null}
+          {props.secreto ? <Lock size={14} color={colores.primary} /> : null}
           {/* José 27/11: one line cut with «…», like WhatsApp (it replaces the 2 lines of 20/11). */}
-          <Text className="min-w-0 flex-1 text-base font-bold text-on-surface" numberOfLines={1} ellipsizeMode="tail">
+          <Text className="min-w-0 flex-1 text-[17px] font-bold text-on-surface" numberOfLines={1} ellipsizeMode="tail">
             {shownName}
           </Text>
         </View>
@@ -106,12 +130,17 @@ export function EncabezadoDelChat(props: {
       </Pressable>
       {props.prospectHeader ? props.prospectHeader.actions : (
       <>
-      {/* Calls like WhatsApp (José, 21/10): the camera with its arrow opens voice or video; in a group, the group call (pending 56). */}
+      {/* Calls (prototype: call, video): the phone opens voice, video, a scheduled call and a link (José 21/10);
+          the camera starts a video call. In a group, the group call (pending 56). */}
       {props.puedeLlamar ? (
-        <Pressable testID="btn-llamadas" accessibilityLabel="Llamar" onPress={() => setOpenMenu('calls')} className="h-11 flex-row items-center justify-center gap-0.5 px-1.5">
-          <Video size={21} color={colores["on-surface-variant"]} />
-          <ChevronDown size={14} color={colores["on-surface-variant"]} />
-        </Pressable>
+        <>
+          <Pressable testID="btn-llamadas" accessibilityLabel="Llamar" onPress={() => setOpenMenu('calls')} android_ripple={ROUND_RIPPLE(colores.outline)} className={ROUND_BUTTON}>
+            <Phone size={21} color={colores["on-surface"]} />
+          </Pressable>
+          <Pressable testID="btn-videollamada" accessibilityLabel="Videollamada" onPress={() => props.onLlamar(true)} android_ripple={ROUND_RIPPLE(colores.outline)} className={ROUND_BUTTON}>
+            <Video size={22} color={colores["on-surface"]} />
+          </Pressable>
+        </>
       ) : null}
       <Pressable
         testID="btn-menu-chat"
@@ -120,15 +149,16 @@ export function EncabezadoDelChat(props: {
           props.menu.refresh();
           setOpenMenu('chat');
         }}
-        android_ripple={{ color: colores.outline, borderless: true, radius: 22 }}
-        className="h-11 w-11 items-center justify-center"
+        android_ripple={ROUND_RIPPLE(colores.outline)}
+        className={ROUND_BUTTON}
       >
-        <MoreVertical size={20} color={colores["on-surface-variant"]} />
+        <MoreVertical size={21} color={colores["on-surface"]} />
       </Pressable>
       </>
       )}
-      <HeaderDropdown testID="menu-llamadas" visible={openMenu === 'calls'} options={props.grupo ? GROUP_CALL_OPTIONS : CALL_OPTIONS} right={CALL_MENU_RIGHT} onSelect={(id) => (id === 'schedule' ? props.onProgramarLlamada?.() : id === 'link' ? props.onEnlaceDeLlamada?.() : props.onLlamar(id === 'video'))} onClose={() => setOpenMenu(null)} />
-      <HeaderDropdown testID="menu-del-chat" visible={openMenu === 'chat'} options={props.menu.options} right={CHAT_MENU_RIGHT} onSelect={props.menu.select} onClose={() => setOpenMenu(null)} />
+    </View>
+      <HeaderDropdown testID="menu-llamadas" visible={openMenu === 'calls'} options={props.grupo ? GROUP_CALL_OPTIONS : CALL_OPTIONS} right={CALL_MENU_RIGHT} below={MENU_BELOW} onSelect={(id) => (id === 'schedule' ? props.onProgramarLlamada?.() : id === 'link' ? props.onEnlaceDeLlamada?.() : props.onLlamar(id === 'video'))} onClose={() => setOpenMenu(null)} />
+      <HeaderDropdown testID="menu-del-chat" visible={openMenu === 'chat'} options={props.menu.options} right={CHAT_MENU_RIGHT} below={MENU_BELOW} onSelect={props.menu.select} onClose={() => setOpenMenu(null)} />
     </View>
   );
 }

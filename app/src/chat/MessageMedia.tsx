@@ -132,7 +132,7 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
               testID={`play-${item.seq}`}
               className="absolute inset-0 items-center justify-center"
             >
-              <View className="h-14 w-14 items-center justify-center rounded-full bg-black/55">
+              <View className="h-[54px] w-[54px] items-center justify-center rounded-full bg-black/45">
                 <Play size={26} color="#ffffff" fill="#ffffff" />
               </View>
             </View>

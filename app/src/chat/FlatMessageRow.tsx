@@ -124,7 +124,7 @@ function FlatRow(props: {
         )}
         <View className="min-w-0 flex-1">
           {/* José 25/11: the Slack rows get a bubble too (WhatsApp and Telegram in dark mode); a card or a sticker stays bare. */}
-          <View className={card || sticker ? undefined : `max-w-full self-start rounded-2xl px-3 py-1.5 ${mine ? 'bg-primary/15' : 'bg-burbuja-ajena'} ${grouped ? '' : 'rounded-tl-md'}`}>
+          <View className={card || sticker ? undefined : `max-w-full self-start rounded-[20px] px-3 pb-1.5 pt-2 ${mine ? 'bg-primary/15' : 'bg-burbuja-ajena'} ${grouped ? '' : 'rounded-tl-[6px]'}`}>
           {grouped ? null : (
             <View className="mb-0.5 flex-row flex-wrap items-center gap-x-2 gap-y-0.5">
               {showPerson ? (

@@ -28,13 +28,16 @@ export function TextoConHora(props: {
   /** Para recordar si un mensaje largo se abrió. */
   id: string;
   meta: ComponentProps<typeof MetaDeMensaje>;
+  /** Right under the author's name in a group: the name already gave the top air. */
+  underName?: boolean;
 }) {
   const colores = useColores();
   const font = useChatFont();
   const { meta } = props;
   const mia = meta.mia;
   return (
-    <View className="px-3 pb-1.5 pt-1.5">
+    // The prototype's bubble padding (One UI, 15/12): 8 on top, 12 on the sides, 6 below.
+    <View className={`px-3 pb-1.5 ${props.underName ? 'pt-0.5' : 'pt-2'}`}>
       <Text className={mia ? 'text-on-burbuja-propia' : 'text-on-burbuja-ajena'} style={{ fontSize: font.size, lineHeight: font.line }}>
         <TextoDelMensaje texto={props.texto} menciones={props.menciones} nombres={props.nombres} yo={props.yo} enBurbujaPropia={mia} id={props.id} />
         {/* El relleno es la MISMA hora, al mismo tamaño e invisible: reserva

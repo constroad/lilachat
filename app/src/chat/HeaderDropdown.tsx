@@ -18,6 +18,8 @@ export function HeaderDropdown<Id extends string>(props: {
   /** How far from the right edge it hangs: under the button that opened it. */
   right: number;
   testID: string;
+  /** How far below the top inset it hangs (dp): the chat's One UI row is taller (15/12). */
+  below?: number;
   onSelect: (id: Id) => void;
   onClose: () => void;
 }) {
@@ -29,7 +31,7 @@ export function HeaderDropdown<Id extends string>(props: {
         <View
           testID={props.testID}
           className="absolute overflow-hidden rounded-xl border border-outline/15 bg-surface py-1.5"
-          style={{ top: margins.cabecera + BELOW_HEADER, right: props.right, width: MENU_WIDTH, elevation: 6 }}
+          style={{ top: margins.cabecera + (props.below ?? BELOW_HEADER), right: props.right, width: MENU_WIDTH, elevation: 6 }}
         >
           {props.options.map((option) => (
             <Pressable

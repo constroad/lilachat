@@ -206,6 +206,25 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 
 ## 4. Historia reciente (16/10 → 03/12)
 
+- **15/12 (One UI, lote 2, APK):** la pantalla de chat sigue el prototipo aprobado (`.stitch-work/out_o9/v5`).
+  - **Cabecera** (`EncabezadoDelChat.tsx`): fila de 62 dp sobre `bg-background`, sin borde, con el botón atrás redondo de 42. La imagen mide 40: círculo para la persona, baldosa de radio 14 en el tono de `channelToneOf` con `#` para un canal, baldosa de tinta `bg-on-surface` con un edificio para un cliente. Título en 17 bold y subtítulo en 12. Llamar, video y `⋮` van como botones redondos de 42. El teléfono (`btn-llamadas`) abre el menú de siempre; la cámara (`btn-videollamada`) inicia la videollamada con un toque.
+  - **Burbujas** (`burbuja.ts`, `MessageRow.tsx`, `TextoConHora.tsx`):
+    - Radio 20 con cola de 6; una foto o un video solo, radio 18 sin cola. Relleno de 8/12/6 y el autor en 13 extrabold con su color.
+    - La hora sobre la foto va en una píldora `bg-black/45`.
+    - El día y «no leídos» son píldoras de 12 bold.
+    - Las reacciones van en una píldora `bg-surface` con aro de 2 en el color del fondo, sobre el borde de la burbuja.
+    - El chip de hilo es un enlace en primary 13 bold, «N respuestas · última HH:MM»; con eso desaparece `bubbleWidths.ts`.
+  - **Compositor** (`Composer.tsx`, `ComposerContextBar.tsx`): flota sobre el fondo del chat. A la izquierda, un «+» redondo de 50 de vidrio. En el centro, la píldora `min-h-50`, radio 25, con el emoji a la izquierda y la cámara a la derecha. A la derecha, el micrófono o enviar, redondo de 50 en primary. Las barras de «Editando» y «Respondiendo» son tarjetas redondeadas.
+  - **Movimiento** (`chatMotion.ts`, puro con test, y `ChatOpeningMotion.tsx`):
+    - Al abrir, el contenido entra con `push`: 28 dp desde la derecha más un fundido, en 300 ms con `bezier(.2,.9,.25,1)`.
+    - Si la lista llega de la caché, sus 10 últimas celdas suben 10 dp, cada una 35 ms después de la anterior.
+    - Esa entrada escalonada pasa una sola vez: nunca con mensajes nuevos, al cargar páginas ni al saltar a un mensaje.
+    - Con `useReducedMotion()` no hay ninguna animación.
+    - El regreso a la lista lo anima el stack nativo.
+  - **Diferencias justificadas con el prototipo:**
+    - La burbuja propia sigue violeta en los dos modos, no grafito. Diferencia justificada: José 18/10 y 25/11.
+    - La baldosa del canal no muestra el candado ni el ícono de obra, porque `ChatScreen` no recibe la visibilidad ni el tipo del canal.
+
 - **12/12 (noche, APK):** José comparó en video cómo abren WhatsApp, Telegram y Lilachat. Medido a 20 cuadros por segundo al abrir #cotizaciones: el canal aparecía en el último mensaje leído, a los ~250 ms bajaba solo al divisor porque los 3 no leídos llegaban recién por `sync.pull`, y ~300 ms después el detalle de miembros agregaba «Portal» y el avatar a cada tarjeta y todo se movía otra vez; en #flujo-caja, la banda de hilos llegaba tarde y empujaba la lista. Ahora los no leídos se traen desde la lista, la pantalla espera (tope 1,2 s) los no leídos y el detalle, y las bandas flotan. El hilo hace lo mismo con sus respuestas del server (`chat-hilos.md`). La web recibe el mismo arreglo.
 - **12/12:** abrir un canal con tarjetas ya no las muestra en un lugar y salta a otro (José, #planta). Se mostraba con las alturas estimadas: el reposo de 120 ms contaba desde antes del primer armado, y el tope de 0,9 s desde la apertura (un armado lento se mostraba sin medir). Además, después de mostrarse, cada medición tardía volvía a llamar a la ubicación inicial.
 - **11/12:** en el chat de una deuda, la línea de la próxima cuota se toca y abre su cuota y sus fechas; la cita de una tarjeta de deuda sigue el nombre y el monto de hoy. Detalle en `chat-notas.md`.

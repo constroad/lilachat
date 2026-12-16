@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { channelButtonRows, commandOf, matchCommands, parseSlashInput, promisesPdf, quickActionRows, slashQuery, unknownCommandMessage, type CardContext, type CommandGroup, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { channelButtonRows, commandOf, commandPromptOf, matchCommands, parseSlashInput, promisesPdf, quickActionRows, slashQuery, unknownCommandMessage, writtenCommand, type CardContext, type CommandGroup, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import { currentSocket } from '../../useSocket';
 import { runAnswerCommand, runCardCommand, runCommand, shareCommandAnswer, spaceCommands } from './commandsApi';
 import { useAppAnswers } from './useAppAnswers';
@@ -18,6 +18,8 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
   const [groups, setGroups] = useState<CommandGroup[]>([]);
   const [query, setQuery] = useState<string | null>(null);
   const [active, setActive] = useState(0);
+  /** The command already chosen, while its text is written: the card over the bar. */
+  const [written, setWritten] = useState<string | null>(null);
   const scope = useMemo(() => ({ chatId }), [chatId]);
   const appAnswers = useAppAnswers({ jwt, scope: workspaceId ? scope : null });
   // José 05/11: `appAnswers` is a new object on every render, its functions are not. `runCardLine` goes up to the
@@ -45,14 +47,17 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
   useEffect(() => {
     loaded.current = null;
     setGroups([]);
+    setWritten(null);
   }, [chatId, workspaceId]);
 
   const onType = useCallback(
     (text: string) => {
       if (!enabled) return;
       const next = slashQuery(text);
-      if (next !== null) void load();
+      const chosen = writtenCommand(text);
+      if (next !== null || chosen) void load();
       setQuery((current) => (current === next ? current : next));
+      setWritten(chosen);
       setActive(0);
     },
     [enabled, load]
@@ -102,6 +107,7 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
       if (!found) return 'not-command';
       if (!jwt) return false;
       setQuery(null);
+      setWritten(null);
       const group = known!.find((one) => one.appId === found.appId);
       return track({ appName: group?.appName ?? 'La app', command: found.command, ...(group?.avatarUrl ? { avatarUrl: group.avatarUrl } : {}) }, () => runCommand(jwt, chatId, found));
     },
@@ -170,7 +176,8 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
   const buttons = useMemo(() => channelButtonRows(groups), [groups]);
   // «Visita técnica» opens the visit's «Datos» (José 14/11); every other row is the app's.
   const runRow = (row: ShortcutRow, values?: ShortcutValues) => runVisitShortcut(row, jwt && workspaceId ? { jwt, spaceId: workspaceId, chatId } : null, track) ?? appAnswers.runAction(row, values);
-  return { runRow, enabled, suggestions, activeCommand: flat[Math.min(active, flat.length - 1)] ?? null, onType, onKey, runIfCommand, runCardLine, runAnswerLine, answers: appAnswers.answers, dismiss: appAnswers.dismiss, appAnswers, actions, buttons, loadActions: load, share: params.shareable ? share : undefined, jwt: jwt ?? '', chatId };
+  const prompt = useMemo(() => commandPromptOf(groups, written), [groups, written]);
+  return { runRow, enabled, suggestions, prompt, activeCommand: flat[Math.min(active, flat.length - 1)] ?? null, onType, onKey, runIfCommand, runCardLine, runAnswerLine, answers: appAnswers.answers, dismiss: appAnswers.dismiss, appAnswers, actions, buttons, loadActions: load, share: params.shareable ? share : undefined, jwt: jwt ?? '', chatId };
 }
 
 /** A channel or the chat with an app also asks for its actions on open, for its ⚡ (R31/10); a person's chat asks nothing. */

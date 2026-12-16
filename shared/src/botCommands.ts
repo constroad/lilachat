@@ -219,7 +219,7 @@ export type EphemeralAnswer = {
   /** The card's button or row I just tapped (José 16/12): an answer that is only a file opens in the viewer (`tappedFile`). `at` names the tap. */
   fileTap?: FileTap;
 };
-export type FileTap = { at: number; /** The button said it opens a PDF: the viewer opens before the answer. */ promised: boolean };
+export type FileTap = { at: number; /** The button said it opens a PDF: the viewer opens before the answer. */ promised: boolean; /** An action of the ⚡: an answer that is only a page opens it (`pageAnswer`, José 16/12). */ page?: true };
 export const EPHEMERAL_KEPT = 3;
 
 /** A card with a link already says it (agentes 14/11: «Informe listo» with «Abrir PDF»): the text is its backup address. */

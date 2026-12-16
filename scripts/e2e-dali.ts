@@ -28,6 +28,7 @@ import { WorkspaceMemberModel, WorkspaceModel } from '../server/src/workspaceMod
 import { BotAppModel, BotInstallationModel } from '../server/src/bots/botModels.js';
 import { ProspectChannelModel } from '../server/src/bots/botProspects.js';
 import { seedLinkChats } from './e2eLinks.js';
+import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
 /** The QA session (a device secret of the in-memory database) and the events stay outside the repo. */
@@ -44,7 +45,8 @@ const TOKEN = `lcb_e2e_${randomBytes(12).toString('hex')}`;
 const QA_CODE = '424242';
 const QA_PHONE = '900000099';
 /** `E2E_SHORTCUTS=30`: Dali with that many ⚡ actions, to see a full list and its settings (the manifest's limit, 16/12). */
-const SHORTCUTS = Array.from({ length: Number(process.env.E2E_SHORTCUTS) || 0 }, (_, index) => ({ key: `accion_${index + 1}`, name: `Acción de prueba ${index + 1}`, description: 'Registra un despacho de mezcla con su guía y su hora de salida de planta' }));
+const QUICK_ACTIONS = process.env.E2E_QUICK_ACTIONS === '1';
+const SHORTCUTS = QUICK_ACTIONS ? QA_SHORTCUTS : Array.from({ length: Number(process.env.E2E_SHORTCUTS) || 0 }, (_, index) => ({ key: `accion_${index + 1}`, name: `Acción de prueba ${index + 1}`, description: 'Registra un despacho de mezcla con su guía y su hora de salida de planta' }));
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -142,6 +144,8 @@ function answerEvent(raw: string): Record<string, unknown> {
   events.push(event);
   writeFileSync(path.join(OUT_DIR, 'events.json'), JSON.stringify(events, null, 1));
   if (event.type === 'dali.knowledge.requested') return knowledge;
+  const quick = QUICK_ACTIONS ? quickActionAnswer(event.type, event.data as Parameters<typeof quickActionAnswer>[1]) : null;
+  if (quick) return quick;
   if (event.type === 'command.invoked') return quoteAnswer(String((event.data as { text?: unknown })?.text ?? ''));
   if (event.type === 'dali.faq.add') return { faq: { id: `faq-${events.length}` } };
   return {};
@@ -185,7 +189,7 @@ function startHook() {
         return;
       }
       const answer = JSON.stringify(answerEvent(raw));
-      setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(answer), raw.includes('command.invoked') ? QUOTE_ANSWER_MS : 0);
+      setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(answer), /command\.invoked|shortcut\.invoked/.test(raw) ? QUOTE_ANSWER_MS : 0);
     });
   }).listen(HOOK_PORT, '127.0.0.1');
 }
@@ -244,7 +248,7 @@ async function seedSpace() {
     { workspaceId: space._id, userId: rosa!._id, phone: '900000011', role: 'member', status: 'active' },
     { workspaceId: space._id, userId: marco!._id, phone: '900000012', role: 'member', status: 'active' },
   ]);
-  const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length ? { shortcuts: SHORTCUTS } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [{ command: 'cotizacion', description: 'El PDF de una cotización' }] });
+  const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length ? { shortcuts: SHORTCUTS } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [...(QUICK_ACTIONS ? QA_COMMANDS : []), { command: 'cotizacion', description: 'El PDF de una cotización' }] });
   await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: ['prospects:write', 'channels:history', 'chat:write'] });
   const secret = randomBytes(24).toString('base64url');
   const deviceId = `vinculado-${randomBytes(8).toString('hex')}`;

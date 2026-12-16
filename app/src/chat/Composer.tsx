@@ -28,6 +28,7 @@ import { EmojiToggle } from './EmojiToggle';
 import { LinkPreviewWhileTyping } from './LinkPreviewWhileTyping';
 import type { ChatCommands } from './commands/useChatCommands';
 import { CommandPanel } from './commands/CommandPanel';
+import { CommandPromptCard } from './commands/CommandPromptCard';
 import { EphemeralAnswers } from './commands/EphemeralAnswers';
 import { AppFormSheet } from './commands/AppFormSheet';
 import { ChatQuickActions } from './commands/ChatQuickActions';
@@ -356,6 +357,7 @@ export const Composer = memo(function Composer(props: {
           onPick={(command) => writeCommand(`/${command} `)}
         />
       ) : null}
+      {props.commands ? <CommandPromptCard prompt={props.commands.prompt} onWrite={writeCommand} /> : null}
       {props.notice}
       <EmojiSuggestions options={emojis.options} onPick={(emoji) => {
         const done = emojis.pick(field.latest(), emoji);

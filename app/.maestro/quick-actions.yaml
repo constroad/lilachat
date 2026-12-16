@@ -1,0 +1,101 @@
+# José 16/12 (prototype `rayo` and `comandos`): the ⚡ opens an action in ONE tap (a page opens outside, with no card
+# in between), the four used most are big, the «/» is one floating card and the answer says «Solo tú lo ves».
+#
+#   E2E_QUICK_ACTIONS=1 E2E_API_PORT=4053 E2E_HOOK_PORT=4063 E2E_OUT_DIR=<tmp>/e2e npx tsx scripts/e2e-dali.ts
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/quick-actions.yaml
+appId: com.lilachat.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "btn-entrar-telefono"
+    timeout: 180000
+- tapOn:
+    id: "btn-entrar-telefono"
+- tapOn:
+    id: "input-telefono"
+- inputText: "900000099"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Escribe el código"
+    timeout: 30000
+- inputText: "424242"
+- extendedWaitUntil:
+    visible: "Dali · Constroad QA"
+    timeout: 30000
+- tapOn: "Dali · Constroad QA"
+- extendedWaitUntil:
+    visible:
+      id: "btn-acciones-espacio"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Entendido"
+    commands:
+      - tapOn: "Entendido"
+
+# 1. The space's ⚡: tiles and rows; a page opens outside and leaves nothing behind.
+- tapOn:
+    id: "btn-acciones-espacio"
+- extendedWaitUntil:
+    visible:
+      id: "accion-espacio-cubicar_volquete"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: rayo-espacio
+- tapOn:
+    id: "accion-espacio-cubicar_volquete"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-acciones-espacio"
+    timeout: 15000
+- takeScreenshot: rayo-pagina-abierta
+- launchApp:
+    stopApp: false
+- assertNotVisible:
+    id: "respuestas-efimeras"
+
+# 2. A form opens by itself too.
+- tapOn:
+    id: "btn-acciones-espacio"
+- tapOn:
+    id: "accion-espacio-registrar_medida_tanque"
+- extendedWaitUntil:
+    visible: "Medida de tanque"
+    timeout: 15000
+- back
+- runFlow:
+    when:
+      visible:
+        id: "hoja-acciones-espacio"
+    commands:
+      - back
+
+# 3. «/» in a channel: the list, the chosen command and Lila's answer.
+- tapOn:
+    id: "pestana-chats"
+- tapOn: "cotizaciones-qa"
+- tapOn:
+    id: "input-mensaje"
+- inputText: "/"
+- extendedWaitUntil:
+    visible:
+      id: "comando-lila"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: comandos-lista
+- tapOn:
+    id: "comando-lila"
+- assertVisible: "Pregúntale a Lila"
+- takeScreenshot: comandos-lila
+- tapOn:
+    id: "pregunta-0"
+- tapOn:
+    id: "btn-enviar"
+- extendedWaitUntil:
+    visible: "Hoy hay 7 viajes.*"
+    timeout: 15000
+- assertVisible: "Solo tú lo ves"
+- waitForAnimationToEnd
+- takeScreenshot: comandos-respuesta

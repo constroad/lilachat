@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { answerOfOutcome, formSubmitOutcome, giveUpPending, giveUpWaiting, markWaiting, noticeIsFor, PENDING_GIVE_UP_MS, replaceAnswer, withAnswer, withNotice, WRITE_GIVE_UP_MS, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type EphemeralAnswer, type FileTap, type FormSubmitOutcome, type FormValues, type FormPhotoStamp, type GeoPoint, type PreviewReply, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { answerOfOutcome, noticeIsFor, replaceAnswer, withAnswer, withNotice, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type EphemeralAnswer, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import type { ApiResult } from '../../api';
 import { currentSocket } from '../../useSocket';
-import { previewAppForm, readFormPlace, refreshAppForm, runShortcut, submitAppForm, uploadFormPhoto } from './commandsApi';
+import { runShortcut } from './commandsApi';
 import { useSocketTurn } from '../../socketTurn';
+import { useAnswerTimeouts } from './useAnswerTimeouts';
+import { useAppFormCalls } from './useAppFormCalls';
+import { usePageOpener } from './usePageOpener';
 
 export type AppAnswers = ReturnType<typeof useAppAnswers>;
 
@@ -14,7 +17,7 @@ const scopeKey = (scope: CommandScope) => ('chatId' in scope ? `c:${scope.chatId
  * the «está trabajando…» card at once, the answer in its place, late ones
  * from the socket, and the app's form opened on its own (R160, design e-28).
  */
-export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null }) {
+export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null; /** An action's page opened in its own tab: the ⚡ that asked for it has nothing left to show. */ onPageOpened?: () => void }) {
   const { jwt, scope } = params;
   const key = scope ? scopeKey(scope) : '';
   const [answers, setAnswers] = useState<EphemeralAnswer[]>([]);
@@ -30,6 +33,7 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
     setAnswers([]);
     setOpenFormId(null);
   }, [key]);
+  const pages = usePageOpener(key, params.onPageOpened);
 
   /** The card while the app thinks (José, 23/10: no sign it was thinking), swapped for what the server said. */
   const track = useCallback(async (start: { appName: string; command: string; action?: string; avatarUrl?: string; /** The card whose button started it (design gst-02). */ context?: CardContext; /** A card's button or row: an answer that is only a file opens in the viewer (José 16/12). */ fileTap?: FileTap }, call: () => Promise<ApiResult<CommandOutcome>>): Promise<boolean> => {
@@ -38,77 +42,37 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
     const logo = start.avatarUrl ? { avatarUrl: start.avatarUrl } : {};
     const card = start.context ? { context: start.context } : {};
     setAnswers((list) => withAnswer(list, { commandId: placeholderId, appName: start.appName, command: start.command, ...label, ...logo, ...(start.fileTap ? { fileTap: start.fileTap } : {}), state: 'pending' }));
+    const askedFrom = pages.place;
     const result = await call();
     if (!result.ok) {
       setAnswers((list) => replaceAnswer(list, placeholderId, { commandId: `local-${Date.now()}`, appName: 'Obrix', command: start.command, ...label, state: 'failed', message: result.message }));
       return false;
     }
     const answer = answerOfOutcome(result.data, start.command);
+    if (await pages.follow(answer, start.fileTap, askedFrom)) {
+      setAnswers((list) => replaceAnswer(list, placeholderId, null));
+      return true;
+    }
     setAnswers((list) => replaceAnswer(list, placeholderId, answer ? { ...answer, ...label, ...card } : null));
     if (answer?.state === 'form') setOpenFormId(answer.commandId);
     return true;
-  }, []);
+  }, [pages]);
 
   const runAction = useCallback(
-    (row: ShortcutRow, values?: ShortcutValues) => (jwt && scope ? track({ ...(row.kind === 'command' ? { appName: row.appName, command: row.key } : { appName: row.appName, command: '', action: row.name }), ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}) }, () => runShortcut(jwt, scope, row, values)) : Promise.resolve(false)),
+    (row: ShortcutRow, values?: ShortcutValues) => (jwt && scope ? track({ ...(row.kind === 'command' ? { appName: row.appName, command: row.key } : { appName: row.appName, command: '', action: row.name }), ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}), ...(values ? {} : { fileTap: { at: Date.now(), promised: false, page: true as const } }) }, () => runShortcut(jwt, scope, row, values)) : Promise.resolve(false)),
     [jwt, scope, track]
   );
 
-  const placeOf = useCallback(
-    (commandId: string, point: GeoPoint) => (jwt && scopeRef.current ? readFormPlace(jwt, scopeRef.current, commandId, point) : Promise.resolve(null)),
-    [jwt]
-  );
-  const uploadPhoto = useCallback(
-    (commandId: string, file: Blob, stamp?: FormPhotoStamp) => (jwt && scope ? uploadFormPhoto(jwt, scope, commandId, file, stamp) : Promise.resolve({ ok: false as const, message: 'Sin sesión.' })),
-    [jwt, scope]
-  );
-
-  /** Done: the app's answer takes the form's place and the dialog closes; otherwise what to fix. */
-  const submitForm = useCallback(
-    async (answer: EphemeralAnswer, values: FormValues): Promise<FormSubmitOutcome> => {
-      if (!jwt || !scope) return { done: false, errors: {}, message: 'Sin sesión.' };
-      const outcome = formSubmitOutcome(await submitAppForm(jwt, scope, answer.commandId, values), answer.command);
-      // Answered later by /respond: the sheet stays open with «Enviando…» until the answer or the errors arrive.
-      if (!outcome.done && outcome.waiting) setAnswers((list) => markWaiting(list, answer.commandId));
-      if (outcome.done) {
-        const label = answer.action ? { action: answer.action } : {};
-        // The next form (the code after the destination) still belongs to the same card.
-        const card = answer.context ? { context: answer.context } : {};
-        setAnswers((list) => replaceAnswer(list, answer.commandId, outcome.answer ? { ...outcome.answer, ...label, ...card } : null));
-        // The app answered with the next form (the code after the destination): it opens on its own.
-        setOpenFormId(outcome.answer?.state === 'form' ? outcome.answer.commandId : null);
-      }
-      return outcome;
-    },
-    [jwt, scope]
-  );
-
-  /** A new period: the form the app sends back takes the open one's place; a late one comes by the socket the same way. */
-  const refreshForm = useCallback(
-    async (answer: EphemeralAnswer, values: FormValues): Promise<void> => {
-      if (!jwt || !scope) return;
-      const result = await refreshAppForm(jwt, scope, answer.commandId, values);
-      const next = result.ok ? answerOfOutcome(result.data, answer.command) : null;
-      if (next?.state !== 'form') return;
-      setAnswers((list) => replaceAnswer(list, answer.commandId, { ...next, ...(answer.action ? { action: answer.action } : {}), ...(answer.avatarUrl ? { avatarUrl: answer.avatarUrl } : {}) }));
-    },
-    [jwt, scope]
-  );
-
-  const previewForm = useCallback(
-    async (answer: EphemeralAnswer, values: FormValues): Promise<PreviewReply> => {
-      const result = jwt && scope ? await previewAppForm(jwt, scope, answer.commandId, values) : null;
-      return result?.ok ? result.data : { blocks: [], errors: {} };
-    },
-    [jwt, scope]
-  );
-
+  const forms = useAppFormCalls({ jwt, scope: scopeRef, setAnswers, setOpenFormId });
+  const removeAnswer = useCallback((commandId: string) => setAnswers((list) => list.filter((entry) => entry.commandId !== commandId)), []);
   const socketTurn = useSocketTurn();
   useEffect(() => {
     const socket = currentSocket();
     if (!socket || !key || !jwt) return;
-    const onNotice = (notice: CommandNotice) => {
+    const onNotice = async (notice: CommandNotice) => {
       if (!scopeRef.current || !noticeIsFor(answersRef.current, notice, scopeRef.current)) return;
+      const tap = answersRef.current.find((entry) => entry.commandId === notice.commandId)?.fileTap;
+      if (await pages.follow({ state: 'answered', response: notice.response }, tap)) return removeAnswer(notice.commandId);
       setAnswers((list) => withNotice(list, notice));
       if (notice.response.form) setOpenFormId(notice.commandId);
     };
@@ -116,38 +80,15 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
     return () => {
       socket.off('command.response', onNotice);
     };
-  }, [key, jwt, socketTurn]);
+  }, [key, jwt, socketTurn, pages, removeAnswer]);
 
   const dismiss = useCallback((commandId: string) => {
     setAnswers((list) => list.filter((entry) => entry.commandId !== commandId));
     setOpenFormId((open) => (open === commandId ? null : open));
   }, []);
-  const removeAnswer = useCallback((commandId: string) => setAnswers((list) => list.filter((entry) => entry.commandId !== commandId)), []);
   /** A line from Lilachat itself on top of the composer (pending 102: «/kardex no es un comando de este chat»). */
   const say = useCallback((command: string, message: string) => setAnswers((list) => withAnswer(list, { commandId: `local-${Date.now()}`, appName: 'Obrix', command, state: 'failed', message })), []);
-  // «Working…» never stays forever (pending 103): past the wait it says the app did not answer.
-  const giveUpTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  useEffect(() => {
-    // A form that stopped waiting (answered, refused) loses its timer: sent again, it gets a fresh one.
-    for (const [key, timer] of giveUpTimers.current) {
-      if (key.startsWith('write:') && !answers.some((entry) => entry.waiting && `write:${entry.commandId}` === key)) {
-        clearTimeout(timer);
-        giveUpTimers.current.delete(key);
-      }
-    }
-    for (const entry of answers) {
-      // A sent form (a write) gives up sooner, and says to check before sending again (consensus 24/10).
-      const timerKey = entry.waiting ? `write:${entry.commandId}` : entry.commandId;
-      if ((entry.state !== 'pending' && !entry.waiting) || entry.commandId.startsWith('sending-') || giveUpTimers.current.has(timerKey)) continue;
-      giveUpTimers.current.set(timerKey, entry.waiting ? setTimeout(() => setAnswers((list) => giveUpWaiting(list, entry.commandId)), WRITE_GIVE_UP_MS) : setTimeout(() => setAnswers((list) => giveUpPending(list, entry.commandId)), PENDING_GIVE_UP_MS));
-    }
-  }, [answers]);
-  useEffect(() => {
-    const timers = giveUpTimers.current;
-    return () => {
-      for (const timer of timers.values()) clearTimeout(timer);
-    };
-  }, []);
+  useAnswerTimeouts(answers, setAnswers);
   const openForm = answers.find((entry) => entry.commandId === openFormId && entry.state === 'form') ?? null;
-  return { answers, track, runAction, placeOf, uploadPhoto, submitForm, refreshForm, previewForm, dismiss, removeAnswer, say, openForm, showForm: setOpenFormId };
+  return { answers, track, runAction, ...forms, dismiss, removeAnswer, say, openForm, showForm: setOpenFormId };
 }

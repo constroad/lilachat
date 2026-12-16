@@ -18,13 +18,12 @@ export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand
   if (!actions.length) return null;
   return (
     <>
-      <button type="button" data-testid="btn-acciones-chat" aria-label="Acciones y comandos" title="Acciones y comandos" onClick={() => setOpen(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-background">
+      <button type="button" data-testid="btn-acciones-chat" aria-label="Acciones rápidas" title="Acciones rápidas" onClick={() => setOpen(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-background">
         <Zap size={20} />
       </button>
       {open ? (
-        <Overlay look="sheet" title="Acciones y comandos" onClose={() => setOpen(false)}>
-          <div data-testid="hoja-acciones-chat" className="space-y-3">
-            <p className="px-2 text-[13px] text-on-surface-variant">Los disponibles para ti en este chat.</p>
+        <Overlay look="sheet" title="Acciones rápidas" onClose={() => setOpen(false)}>
+          <div data-testid="hoja-acciones-chat">
             <AppActionList
               rows={actions}
               testPrefix="accion-chat"

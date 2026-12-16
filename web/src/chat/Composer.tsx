@@ -20,6 +20,7 @@ import { ComposerCameraButton } from './camera/ComposerCameraButton';
 import { subscribeComposerInserts } from './composerInsert';
 import type { ChatCommands } from './commands/useChatCommands';
 import { CommandPanel } from './commands/CommandPanel';
+import { CommandPromptCard } from './commands/CommandPromptCard';
 import { EphemeralAnswers } from './commands/EphemeralAnswers';
 import { AppFormDialog } from './commands/AppFormDialog';
 import { ChatQuickActions } from './commands/ChatQuickActions';
@@ -210,11 +211,13 @@ function ComposerField({
         chat={stickers ? { ...stickers, onSent: () => { stickers.onSent?.(); setConEmojis(false); } } : undefined}
         winks={onWink ? { recipient: recipient ?? 'el chat', onNudge, onSend: (wink) => { onWink(wink); setConEmojis(false); } } : undefined}
       />
+      {/* Cards of their own (prototype `comandos`), so they stay out of the bar's shared card. */}
+      {commands ? <EphemeralAnswers answers={commands.answers} onDismiss={commands.dismiss} onShare={commands.share} onOpenForm={commands.appAnswers.showForm} onRunAnswerLine={(commandId, line) => void commands.runAnswerLine(commandId, line)} chatId={commands.chatId} jwt={commands.jwt} /> : null}
+      {commands ? <CommandPanel groups={commands.suggestions} active={commands.activeCommand} onPick={pickCommand} /> : null}
+      {commands ? <CommandPromptCard prompt={commands.prompt} onWrite={writeCommand} /> : null}
       <OverTheBar>
       {avisoDeMencion}
       {contexto ? <ContextStrip kind={contexto.tipo} title={contexto.titulo} text={contexto.texto} testId={`franja-${contexto.tipo}`} cancelTestId="btn-cancelar-franja" onCancel={cancelarContexto} /> : null}
-      {commands ? <EphemeralAnswers answers={commands.answers} onDismiss={commands.dismiss} onShare={commands.share} onOpenForm={commands.appAnswers.showForm} onRunAnswerLine={(commandId, line) => void commands.runAnswerLine(commandId, line)} chatId={commands.chatId} jwt={commands.jwt} /> : null}
-      {commands ? <CommandPanel groups={commands.suggestions} active={commands.activeCommand} onPick={pickCommand} /> : null}
       {jwtParaEnlaces && contexto?.tipo !== 'edicion' ? <VistaPreviaAlEscribir texto={text} jwt={jwtParaEnlaces} /> : null}
       {voz.estado.fase === 'error' ? (
         <p role="alert" className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-error/5 px-3 py-2 text-[13px] text-error">

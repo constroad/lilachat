@@ -26,7 +26,7 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
   const [groups, setGroups] = useState<CommandGroup[] | null>(null);
   const [failed, setFailed] = useState(false);
   const scope = useMemo(() => ({ workspaceId: spaceId }), [spaceId]);
-  const answers = useAppAnswers({ jwt, scope });
+  const answers = useAppAnswers({ jwt, scope, onPageOpened: () => setOpen(false) });
   const rows = useMemo(() => quickActionRows(groups ?? []), [groups]);
 
   const load = useCallback(async () => {
@@ -74,9 +74,8 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
         <Zap size={18} />
       </button>
       {open ? (
-        <Overlay look="sheet" title="Acciones rápidas" heading={`Acciones rápidas · ${props.spaceName}`} onClose={() => setOpen(false)} footer={<p className="text-center text-xs text-on-surface-variant">También con / en cualquier canal</p>}>
+        <Overlay look="sheet" title="Acciones rápidas" onClose={() => setOpen(false)}>
           <div data-testid="hoja-acciones-espacio" className="space-y-3">
-            <p className="px-2 text-[13px] text-on-surface-variant">Sin entrar a un canal. Lo que registres llega al canal que eligió el admin.</p>
             <EphemeralAnswers answers={answers.answers} onDismiss={answers.dismiss} onOpenForm={answers.showForm} chatId="" jwt={jwt} />
             {groups === null && !failed ? <ListSkeleton testId="acciones-cargando" /> : null}
             {failed ? <button type="button" onClick={() => void load()} className="w-full rounded-[22px] bg-error/10 px-4 py-3 text-left text-[13px] text-error">No se pudieron leer las acciones. Toca para reintentar.</button> : null}

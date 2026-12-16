@@ -8,6 +8,7 @@ appId: com.lilachat.app
 ---
 # Material: the company first; its list of materials arrives after.
 - tapOn: {id: "btn-acciones-chat"}
+- scrollUntilVisible: {element: {id: "accion-chat-registrar_recepcion_material"}, timeout: 10000}
 - tapOn: {id: "accion-chat-registrar_recepcion_material"}
 - extendedWaitUntil: {visible: "¿De quién es el material\\?", timeout: 15000}
 - takeScreenshot: ma1
@@ -53,6 +54,7 @@ appId: com.lilachat.app
 
 # Tank: the photo proposes the centimeters; what the tank refuses comes back to its question.
 - tapOn: {id: "btn-acciones-chat"}
+- scrollUntilVisible: {element: {id: "accion-chat-registrar_medida_tanque"}, timeout: 10000}
 - tapOn: {id: "accion-chat-registrar_medida_tanque"}
 - extendedWaitUntil: {visible: "Tanque 1 QA", timeout: 15000}
 - takeScreenshot: ta1
@@ -87,6 +89,7 @@ appId: com.lilachat.app
 
 # Attendance: who, then one tap; the next person first when it is done.
 - tapOn: {id: "btn-acciones-chat"}
+- scrollUntilVisible: {element: {id: "accion-chat-registrar_asistencia"}, timeout: 10000}
 - tapOn: {id: "accion-chat-registrar_asistencia"}
 - extendedWaitUntil: {visible: "¿Quién firma\\?", timeout: 15000}
 - takeScreenshot: as1
@@ -100,7 +103,7 @@ appId: com.lilachat.app
 - tapOn: "Firma otra persona"
 - extendedWaitUntil: {visible: "¿Quién firma\\?", timeout: 15000}
 - tapOn: "Diego Paredes"
-- extendedWaitUntil: {visible: "Primero firma la salida de ayer.*", timeout: 15000}
+- extendedWaitUntil: {visible: "Tu turno empezó ayer.*", timeout: 15000}
 - takeScreenshot: as4
 - tapOn: {id: "btn-cerrar-formulario"}
 - tapOn: {text: "Descartar", optional: true}
@@ -108,6 +111,7 @@ appId: com.lilachat.app
 # Payment: the voucher first (here an image), what was read to correct, then the service with its dates.
 - extendedWaitUntil: {visible: {id: "btn-acciones-chat"}, timeout: 10000}
 - tapOn: {id: "btn-acciones-chat"}
+- scrollUntilVisible: {element: {id: "accion-chat-qa_pago"}, timeout: 10000}
 - tapOn: {id: "accion-chat-qa_pago"}
 - extendedWaitUntil: {visible: "Primero, el voucher", timeout: 15000}
 - takeScreenshot: pa1

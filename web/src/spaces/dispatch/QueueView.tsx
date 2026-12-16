@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowRight, Check, Factory, Play, Truck } from 'lucide-react';
-import { companyChips, leftToSendLine, unitStepNow, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DispatchDesk, type DeskState, type PlantDispatch, type PlantQueue, type QueueCompany, type QueueSegment } from '@lilachat/shared';
+import { ArrowRight, Check, Truck } from 'lucide-react';
+import { companyChips, leftToSendLine, limaDay, unitStepNow, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DispatchDesk, type DispatchPlace, type DeskState, type PlantDispatch, type PlantQueue, type QueueSegment } from '@lilachat/shared';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { ListSkeleton } from '../../ui/ListCard';
 import { Overlay } from '../../ui/Overlay';
 import { CARD, CompanyMark, MAIN_BUTTON, PickedCheck } from './dispatchPieces';
+import { Production } from './PlantProduction';
 
 const DAYS_OFFERED = 7;
-const PRODUCTION = { idle: 'Producción sin iniciar', running: 'Producción en marcha', ended: 'Producción terminada' } as const;
 
 function Strip({ queue, dayLabel, onDay }: { queue: PlantQueue; dayLabel: string; onDay: () => void }) {
   const counts = queueCounts(queue);
@@ -17,19 +17,6 @@ function Strip({ queue, dayLabel, onDay }: { queue: PlantQueue; dayLabel: string
       <button type="button" data-testid="despachos-dia" onClick={onDay} className={cell}><small className="text-[13px] text-on-surface-variant">Día</small><b className="text-lg">{dayLabel}</b></button>
       <span className={cell}><small className="text-[13px] text-on-surface-variant">Viajes</small><b className="text-lg tabular-nums">{counts.trips}</b></span>
       <span className={`${cell} text-primary`}><small className="text-[13px]">En cola</small><b data-testid="despachos-en-cola" className="text-lg tabular-nums">{counts.waiting}</b></span>
-    </div>
-  );
-}
-
-/** How each company's production stands today. Starting and ending it come with Portal's second batch of tools. */
-function Production({ company, named }: { company: QueueCompany; named: boolean }) {
-  const { state, since, by } = company.production;
-  const detail = [since ? `Desde las ${limaTime(since)}` : '', by ?? ''].filter(Boolean).join(' · ');
-  return (
-    <div className="flex items-center gap-3.5 border-t border-outline/15 px-4 py-3 first:border-t-0">
-      <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${state === 'running' ? 'bg-primary/10 text-primary' : 'bg-surface-variant'}`}>{state === 'running' ? <Play size={20} /> : <Factory size={20} />}</span>
-      <span className="min-w-0 flex-1"><b className="block text-[16px]">{PRODUCTION[state]}</b>{detail ? <small className="block truncate text-[13px] text-on-surface-variant">{detail}</small> : null}</span>
-      {named ? <CompanyMark company={company} /> : null}
     </div>
   );
 }
@@ -79,7 +66,7 @@ function Row({ dispatch, company, onOpen }: { dispatch: PlantDispatch; company: 
       <span className="min-w-0 flex-1">
         <b className="block text-base">{dispatch.truck?.plate ?? PLATE_PENDING}{out ? left : ''}</b>
         <span className="block truncate text-sm text-on-surface-variant">{[loadOf(dispatch), dispatch.client].filter(Boolean).join(' · ')}</span>
-        {dispatch.siteless ? <span className="block text-[13px] font-semibold text-warning">El pedido todavía no tiene planta</span> : null}
+        {dispatch.siteless ? <span className="block text-[13px] font-semibold text-warning">Planta sin asignar</span> : null}
       </span>
       {company}
     </button>
@@ -100,7 +87,7 @@ function Days({ desk, now, onClose }: { desk: DispatchDesk; now: number; onClose
 }
 
 /** The day's queue (prototype `cola`). */
-export function QueueView({ desk, state }: { desk: DispatchDesk; state: DeskState }) {
+export function QueueView({ desk, place, state }: { desk: DispatchDesk; place: DispatchPlace; state: DeskState }) {
   const [segment, setSegment] = useState<QueueSegment>('queue');
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [days, setDays] = useState(false);
@@ -117,7 +104,7 @@ export function QueueView({ desk, state }: { desk: DispatchDesk; state: DeskStat
     <div className="space-y-3 pb-6">
       <Strip queue={queue} dayLabel={dayLabel} onDay={() => setDays(true)} />
       {left ? <button type="button" data-testid="fotos-por-subir" onClick={() => void desk.retryUploads()} className="flex min-h-[56px] w-full items-center justify-between rounded-[26px] bg-error/10 px-[18px] text-[15px] font-bold text-error">{left}<span className="underline">Reintentar</span></button> : null}
-      {queue.companies.length ? <div className={CARD}>{queue.companies.map((company) => <Production key={company.id} company={company} named={several} />)}</div> : null}
+      {queue.companies.length ? <div className={CARD}>{queue.companies.map((company) => <Production key={company.id} desk={desk} place={place} company={company} named={several} today={state.day === limaDay(now)} />)}</div> : null}
       <Progress queue={queue} companyId={companyId} />
       <SegmentedTabs active={segment} onChange={setSegment} segments={[{ key: 'queue', label: 'En cola', count: counts.waiting, testId: 'ver-en-cola' }, { key: 'dispatched', label: 'Despachados', count: counts.dispatched, testId: 'ver-despachados' }]} />
       {several ? (

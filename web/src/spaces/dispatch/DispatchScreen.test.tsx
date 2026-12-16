@@ -78,3 +78,47 @@ describe('a unit', () => {
     expect(screen.getByTestId('aviso-despachos')).toHaveTextContent('Esa placa no se puede registrar.');
   });
 });
+
+describe('the plant beside its units', () => {
+  it('the last unit of an order asks for the closing, with who dispatches as responsible', async () => {
+    const { tap, sent } = await opened({ terminar_despacho: { data: { despacho: rawDispatch({ ...ready, estado: 'despachado' }) } }, cerrar_informe_de_planta: { data: { informes: 1 } } }, { despachos: [rawDispatch(ready)] });
+    await tap('despacho-d1');
+    await tap('terminar-despacho');
+    await tap('confirmar-salida');
+    expect(screen.getByTestId('hoja-cierre')).toHaveTextContent('Responsable, quien despacha');
+    expect(screen.getByTestId('guardar-cierre')).toBeDisabled();
+    await tap('sin-observaciones');
+    await tap('guardar-cierre');
+    expect(sent.at(-1)).toEqual({ tool: 'cerrar_informe_de_planta', args: { despachoId: 'd1' } });
+    expect(screen.queryByTestId('hoja-cierre')).toBeNull();
+  });
+
+  it('the production is offered where the person may write, and ending it tells the group once confirmed', async () => {
+    const { tap, sent } = await opened({ produccion_de_planta: { data: { produccion: {} } } });
+    expect(screen.queryByTestId('comenzar-produccion-b')).toBeNull();
+    await tap('terminar-produccion-a');
+    expect(sent.some((one) => one.tool === 'produccion_de_planta')).toBe(false);
+    await tap('avisar-fin');
+    expect(sent.find((one) => one.tool === 'produccion_de_planta')?.args).toEqual({ empresaId: 'a', accion: 'terminar' });
+    expect(screen.getByTestId('aviso-despachos')).toHaveTextContent('Aviso enviado al grupo de planta.');
+  });
+
+  it('an order nobody gave a plant says so on its row and before starting', async () => {
+    const { tap } = await opened({}, { despachos: [rawDispatch({ estado: 'pendiente', sinSede: true, planta: null })] });
+    expect(screen.getByTestId('despacho-d1')).toHaveTextContent('Planta sin asignar');
+    await tap('despacho-d1');
+    expect(screen.getByText(/Planta sin asignar\. Confirma/)).toBeVisible();
+    expect(screen.getByTestId('comenzar-despacho')).toBeEnabled();
+  });
+
+  it('a tank gives its additive without telling anybody', async () => {
+    const { tap, sent } = await opened({ aditivo_de_tanque: { data: { tanques: [{ id: 't', nombre: 'Tanque 1', capacidadGal: 9000, nivelCm: 112, galones: 5400, utilizablesGal: null }], galones: 5400, aditivoKg: 16.64 } } });
+    await tap('acciones-de-planta');
+    await tap('accion-tanques');
+    expect(screen.getByTestId('tanques')).toHaveTextContent('5 400 gal');
+    await tap('aditivo-t');
+    await tap('calcular-t');
+    expect(screen.getByTestId('resultado-aditivo')).toHaveTextContent('16.64 kg de aditivo');
+    expect(sent.some((one) => one.tool === 'avisar_aditivo_de_tanque')).toBe(false);
+  });
+});

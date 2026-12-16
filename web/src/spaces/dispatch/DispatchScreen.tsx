@@ -3,10 +3,13 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react';
 import { closeDispatches, loadOf, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch } from '@lilachat/shared';
 import { CompanyBand } from './dispatchPieces';
-import { PlantMenu } from './PlantMenu';
+import { LabView } from './LabView';
+import { PlantMenu, type PlantPage } from './PlantMenu';
 import { QueueView } from './QueueView';
+import { TanksView } from './TanksView';
 import { UnitView } from './UnitView';
 
+const PAGE_TITLE: Record<PlantPage, string> = { lab: 'Fotos de laboratorio', tanks: 'Tanques' };
 const NOTICE_MS = 8_000;
 const ROUND = 'grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-surface';
 const OVER_THE_SCREEN = '[data-testid="overlay"],[data-testid="visor-evidencia"]';
@@ -30,7 +33,7 @@ function Notice({ desk, notice }: { desk: DispatchDesk; notice: DeskNotice }) {
 function Content({ place, desk, state, dispatch, canWrite }: OpenDispatches & { state: DeskState; dispatch: PlantDispatch | null; canWrite: boolean }) {
   const { queue, closed } = state;
   if (closed) return <p data-testid="despachos-sin-acceso" className="m-4 rounded-[26px] bg-surface p-5 text-[15px] leading-6">{closed}</p>;
-  if (!dispatch || !queue) return <div className="min-h-0 flex-1 overflow-y-auto px-4"><QueueView desk={desk} state={state} /></div>;
+  if (!dispatch || !queue) return <div className="min-h-0 flex-1 overflow-y-auto px-4"><QueueView desk={desk} place={place} state={state} /></div>;
   const several = showsCompany(queue);
   return (
     <>
@@ -44,9 +47,10 @@ function Content({ place, desk, state, dispatch, canWrite }: OpenDispatches & { 
 export function DispatchScreen({ place, desk, onClose }: OpenDispatches & { onClose: () => void }) {
   const state = useSyncExternalStore(desk.subscribe, desk.snapshot);
   const [menu, setMenu] = useState(false);
+  const [page, setPage] = useState<PlantPage | null>(null);
   const { queue } = state;
   const dispatch = desk.unit;
-  const back = useCallback(() => (desk.state.unitId ? desk.close() : onClose()), [desk, onClose]);
+  const back = useCallback(() => (page ? setPage(null) : desk.state.unitId ? desk.close() : onClose()), [desk, onClose, page]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && !document.querySelector(OVER_THE_SCREEN) && back();
     window.addEventListener('keydown', onKey);
@@ -58,13 +62,13 @@ export function DispatchScreen({ place, desk, onClose }: OpenDispatches & { onCl
       <section role="dialog" aria-label="Despachos" data-testid="pantalla-despachos" className="relative flex h-full w-full flex-col overflow-hidden bg-list pt-[env(safe-area-inset-top)] text-on-surface sm:h-[92%] sm:max-w-2xl sm:rounded-[30px] sm:shadow-2xl dark:sm:ring-1 dark:sm:ring-outline/20">
         <header className="flex min-h-[62px] shrink-0 items-center gap-1 px-2">
           <button type="button" aria-label="Volver" data-testid="despachos-volver" onClick={back} className={ROUND}><ArrowLeft size={22} /></button>
-          <h2 className="min-w-0 flex-1 truncate text-xl font-bold">{dispatch ? loadOf(dispatch) : 'Despachos'}</h2>
-          {dispatch ? null : <button type="button" aria-label="Actualizar" data-testid="despachos-actualizar" disabled={state.loading} onClick={() => void desk.load()} className={ROUND}><RefreshCw size={20} className={state.loading && queue ? 'animate-spin motion-reduce:animate-none' : ''} /></button>}
-          {queue ? <button type="button" aria-label="Acciones de planta" data-testid="acciones-de-planta" onClick={() => setMenu(true)} className={ROUND}><Menu size={22} /></button> : null}
+          <h2 className="min-w-0 flex-1 truncate text-xl font-bold">{page ? PAGE_TITLE[page] : dispatch ? loadOf(dispatch) : 'Despachos'}</h2>
+          {dispatch || page ? null : <button type="button" aria-label="Actualizar" data-testid="despachos-actualizar" disabled={state.loading} onClick={() => void desk.load()} className={ROUND}><RefreshCw size={20} className={state.loading && queue ? 'animate-spin motion-reduce:animate-none' : ''} /></button>}
+          {queue && !page ? <button type="button" aria-label="Acciones de planta" data-testid="acciones-de-planta" onClick={() => setMenu(true)} className={ROUND}><Menu size={22} /></button> : null}
         </header>
-        <Content place={place} desk={desk} state={state} dispatch={dispatch} canWrite={canWrite} />
+        {page === 'lab' && queue ? <LabView desk={desk} place={place} state={state} /> : page === 'tanks' && queue ? <TanksView desk={desk} state={state} /> : <Content place={place} desk={desk} state={state} dispatch={dispatch} canWrite={canWrite} />}
         {state.notice ? <Notice desk={desk} notice={state.notice} /> : null}
-        {menu ? <PlantMenu desk={desk} state={state} dispatch={dispatch} canWrite={canWrite} onClose={() => setMenu(false)} /> : null}
+        {menu ? <PlantMenu desk={desk} state={state} dispatch={dispatch} canWrite={canWrite} onPage={(next) => (setMenu(false), setPage(next))} onClose={() => setMenu(false)} /> : null}
       </section>
     </div>,
     document.body,

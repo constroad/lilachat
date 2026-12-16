@@ -5,7 +5,7 @@ import type { PlantCompany, PlantDispatch, PlantOrder, PlantQueue, QueueCompany 
 export type QueueSegment = 'queue' | 'dispatched';
 
 /** Whose dispatch it is, only when the plant works for more than one company (José 16/12): on every row and through the whole unit. */
-export const showsCompany = (queue: Pick<PlantQueue, 'companies'>): boolean => queue.companies.length > 1;
+export const showsCompany = (queue: { companies: readonly unknown[] }): boolean => queue.companies.length > 1;
 
 const HEX_PAIRS = [1, 3, 5] as const;
 const LUMA = [0.299, 0.587, 0.114] as const;

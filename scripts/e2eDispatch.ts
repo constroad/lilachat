@@ -60,11 +60,12 @@ function queueOf(fecha: unknown, only?: Unit): Raw {
   const companies = [A, B].filter((company) => rows.some((unit) => ORDERS[unit.order].company === company));
   return {
     fecha: typeof fecha === 'string' ? fecha : new Date().toISOString().slice(0, 10),
-    empresas: companies.map((company) => ({ ...company, produccion: company === A ? { estado: 'en_marcha', desde: units[0]!.left, por: 'Operador de prueba' } : { estado: 'sin_iniciar' }, tanques: false, puedeEscribir: true })),
+    empresas: companies.map((company) => ({ ...company, produccion: PRODUCTION[company.id], tanques: company === A, puedeEscribir: true })),
     pedidos: (['p1', 'p2'] as const).map((id) => ({ id, empresaId: ORDERS[id].company.id, ...ORDERS[id], company: undefined, despachadoM3: units.filter((unit) => unit.order === id && unit.state === 'despachado').length * ORDERS[id].m3 })),
     despachos: rows.map(rowOf), ...(only ? { archivos: live(only).map(({ removed: _removed, ...file }) => file) } : {}),
   };
 }
+const PRODUCTION: Record<string, Raw> = { [A.id]: { estado: 'en_marcha', desde: new Date().toISOString(), por: 'Operador de prueba' }, [B.id]: { estado: 'sin_iniciar' } };
 const refuse = (code: string, message: string, more: Raw = {}) => ({ error: 'refused', code, message, ...more });
 const written = (unit: Unit) => ({ data: { despacho: rowOf(unit) } });
 
@@ -95,7 +96,7 @@ function finish(unit: Unit): Raw {
   return written(unit);
 }
 function changeFile(args: Raw): Raw {
-  const file = units.flatMap((unit) => unit.files).find((one) => one.id === args.archivoId);
+  const file = [...units.flatMap((unit) => unit.files), ...labFiles].find((one) => one.id === args.archivoId);
   if (!file) return refuse('no_existe', 'Ese archivo ya no existe.');
   if (args.accion === 'renombrar') file.nombre = String(args.nombre);
   else file.removed = args.accion === 'quitar';
@@ -123,7 +124,42 @@ export function dispatchReply(asked: Asked): { status: number; body: Raw } {
   if (args.placa === 'LEN-001' && !late.has(asked.request_id)) return late.add(asked.request_id), { status: 502, body: refuse('product_failed', 'x') };
   return { status: 200, body: reply };
 }
+/* The second batch: laboratory, production, tanks and the closing. Nobody is told anything. */
+const labFiles: (File & { orders: string[] })[] = [];
+const TANK = { id: 'tk1', nombre: 'Tanque 1', capacidadGal: 9000, nivelCm: 112, galones: 5400, utilizablesGal: 4100 };
+const KG_PER_GALLON = 16.64 / 5400;
+const GALLONS_PER_CM = 5400 / 112;
+function labDay(fecha: unknown): Raw {
+  return {
+    fecha: typeof fecha === 'string' ? fecha : new Date().toISOString().slice(0, 10), empresas: [A, B].map((company) => ({ ...company, puedeEscribir: true })),
+    pedidos: (['p1', 'p2'] as const).map((id) => ({ id, empresaId: ORDERS[id].company.id, ...ORDERS[id], company: undefined, despachadoM3: 0, archivos: labFiles.filter((file) => !file.removed && file.orders.includes(id)).map(({ orders: _orders, removed: _removed, clase: _clase, ...file }) => file) })),
+  };
+}
+function produce({ empresaId, accion, fotoUrl }: Raw): Raw {
+  const now = PRODUCTION[String(empresaId)];
+  if (!now) return refuse('no_existe', 'Esa empresa no existe.');
+  const [next, code] = accion === 'comenzar' ? ['en_marcha', 'ya_iniciado'] : ['terminada', 'ya_terminado'];
+  if (accion === 'comenzar' && !/\/api\/bots\/files\//.test(String(fotoUrl))) return refuse('falta_foto', 'Falta la foto del inicio.');
+  if (now.estado === next) return { data: { produccion: now }, code };
+  Object.assign(now, { estado: next, desde: new Date().toISOString(), por: 'José QA' });
+  return { data: { produccion: now } };
+}
+function additive({ tanqueId, nivelCm }: Raw): Raw {
+  if (!tanqueId) return { data: { tanques: [TANK] } };
+  if (Number(nivelCm) > 300) return refuse('dato_invalido', 'Ese nivel no cabe en el tanque.', { campo: 'nivelCm' });
+  const galones = Math.round(Number(nivelCm) * GALLONS_PER_CM);
+  return { data: { tanque: { id: TANK.id, nombre: TANK.nombre }, nivelCm, galones, aditivoKg: Math.round(galones * KG_PER_GALLON * 100) / 100 } };
+}
+const labTicket = (orders: unknown) => ({ ...ticketOf(units[0]!, 'evidencia'), url: `${QA_PORTAL}${EVIDENCE_PATH}lab-${(orders as string[]).join('-')}.laboratorio` });
+const PLANT_TOOLS: Record<string, (args: Raw) => Raw> = {
+  fotos_de_laboratorio: (args) => ({ data: labDay(args.fecha) }),
+  subir_foto_de_laboratorio: (args) => ({ data: { upload: labTicket(args.pedidoIds) } }),
+  produccion_de_planta: produce, aditivo_de_tanque: additive, avisar_aditivo_de_tanque: additive,
+  cerrar_informe_de_planta: (args) => ({ data: { despachoId: args.despachoId, informes: 1 } }),
+};
+
 function run(tool: string, args: Raw, unit: Unit | undefined): Raw {
+  if (PLANT_TOOLS[tool]) return PLANT_TOOLS[tool](args);
   if (tool === 'cola_de_despachos') return { data: queueOf(args.fecha, unit) };
   if (tool === 'cambiar_archivo_de_despacho') return changeFile(args);
   if (!unit) return refuse('tool_unavailable', 'x');
@@ -143,6 +179,11 @@ export function receiveEvidence(url: string, body: string): boolean {
   const [id, clase = 'evidencia'] = (url.split(EVIDENCE_PATH)[1] ?? '').split('.');
   const unit = units.find((one) => one.id === id);
   const key = /name="clientUploadId"\r\n\r\n([^\r]+)/.exec(body)?.[1] ?? '';
+  if (id?.startsWith('lab-') && key) {
+    if (!landed.has(key)) labFiles.push({ ...fileOf(clase, /Content-Type: video\//i.test(body) ? 'video' : 'foto'), orders: id.split('-').slice(1) });
+    landed.add(key);
+    return true;
+  }
   if (!unit || !key) return false;
   if (!landed.has(key)) unit.files.push(fileOf(clase, /Content-Type: video\//i.test(body) ? 'video' : 'foto'));
   landed.add(key);

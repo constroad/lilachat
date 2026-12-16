@@ -2,8 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Camera, Check, CheckCircle2, ChevronDown, Factory, Info, Pencil, Search, Thermometer } from 'lucide-react';
 import { canFinish, canOpenStep, unitStepNow, limaTime, loadOf, missingLine, newDriverProblem, recentTrucks, stepIsDone, unitMarks, UNIT_STEPS, withRecentTruck, type DeskState, type DispatchDesk, type DispatchPlace, type DispatchOptions, type PlantDispatch, type PlantQueue, type UnitStep } from '@lilachat/shared';
 import { CARD, Checks, FIELD, InfoRow, MAIN_BUTTON, SiteLine, SOFT_BUTTON } from './dispatchPieces';
-import { EvidenceGrid, shootEvidence } from './EvidenceGrid';
-import { DriverSheet, FinishSheet, PlateSheet, TemperatureSheet, TruckBadge } from './UnitSheets';
+import { ClosingSheet } from './ClosingSheet';
+import { readTemperature, uploadOf } from './dispatchApi';
+import { EvidenceGrid, shoot } from './EvidenceGrid';
+import { DriverSheet, FinishSheet, PlateSheet, TemperatureSheet, TruckBadge, type ThermometerShot } from './UnitSheets';
 
 const RECENT_KEY = (companyId: string) => `lilachat:dispatch-recent:${companyId}`;
 const readRecent = (companyId: string): string[] => {
@@ -15,10 +17,10 @@ const readRecent = (companyId: string): string[] => {
   }
 };
 
-type SheetName = 'plate' | 'driver' | 'temperature' | 'finish';
+type SheetName = 'plate' | 'driver' | 'temperature' | 'finish' | 'closing';
 type Props = { desk: DispatchDesk; state: DeskState; place: DispatchPlace; queue: PlantQueue; dispatch: PlantDispatch; canWrite: boolean; showCompany: boolean };
 /** `adding`: the new driver's three fields, opened from the step or from the search. */
-type StepProps = Props & { options: DispatchOptions | undefined; open: (sheet: SheetName) => void; adding: boolean; setAdding: (adding: boolean) => void };
+type StepProps = Props & { options: DispatchOptions | undefined; open: (sheet: SheetName) => void; adding: boolean; setAdding: (adding: boolean) => void; onTemperature: (shot?: ThermometerShot) => void };
 
 const Hint = ({ children }: { children: ReactNode }) => <p className="flex gap-2 px-2 text-sm leading-5 text-on-surface-variant"><Info size={18} className="mt-px shrink-0" />{children}</p>;
 const LOOKUP = 'flex min-h-[64px] w-full items-center gap-3 rounded-[26px] bg-surface px-5 text-left text-[17px] font-semibold disabled:opacity-50';
@@ -30,7 +32,7 @@ function Summary({ queue, dispatch }: { queue: PlantQueue; dispatch: PlantDispat
     <>
       <div className="px-2"><h2 className="text-[26px] font-extrabold tracking-tight">{loadOf(dispatch)}</h2><SiteLine site={dispatch.site} /></div>
       {dispatch.plant ? <span data-testid="planta-del-despacho" className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-surface px-4 text-sm font-bold"><Factory size={18} />{dispatch.plant.name}</span> : null}
-      {dispatch.siteless ? <p className="px-2 text-sm font-semibold text-warning">El pedido todavía no tiene planta. Confirma que sale de aquí antes de comenzar.</p> : null}
+      {dispatch.siteless ? <p className="px-2 text-sm font-semibold text-warning">Planta sin asignar. Confirma que el pedido sale de aquí antes de comenzar.</p> : null}
       <div className={`${CARD} px-[18px] py-4`}><b className="text-[15px]">Avance del pedido de hoy</b><div aria-hidden className="my-2.5 flex gap-1">{marks.map((mark, index) => <i key={index} className={`h-2 flex-1 rounded-full ${tone[mark]}`} />)}</div><span className="text-sm text-on-surface-variant">{line}</span></div>
     </>
   );
@@ -81,7 +83,15 @@ function DriverStep({ desk, state, dispatch, options, open, adding, setAdding }:
   );
 }
 
-function TemperatureBox({ desk, place, dispatch, canWrite, onEdit }: { desk: DispatchDesk; place: DispatchPlace; dispatch: PlantDispatch; canWrite: boolean; onEdit: () => void }) {
+/** The photo counts as evidence too, so it goes up by its own way while it is read. */
+const shootThermometer = (desk: DispatchDesk, place: DispatchPlace, onShot: (shot: ThermometerShot) => void): void =>
+  shoot('thermometer', (file) => {
+    const asked = uploadOf(place, file, true);
+    void desk.upload(asked);
+    onShot({ preview: asked.preview, reading: readTemperature(place, file) });
+  });
+
+function TemperatureBox({ desk, place, dispatch, canWrite, onEdit }: { desk: DispatchDesk; place: DispatchPlace; dispatch: PlantDispatch; canWrite: boolean; onEdit: (shot?: ThermometerShot) => void }) {
   if (dispatch.temperature !== null) {
     const picture = dispatch.files?.find((file) => file.thermometer);
     const source = { photo: 'Leída de la foto', manual: 'Escrita a mano' } as const;
@@ -89,15 +99,15 @@ function TemperatureBox({ desk, place, dispatch, canWrite, onEdit }: { desk: Dis
       <div className={`${CARD} flex items-center gap-3.5 p-3.5`} data-testid="temperatura-de-salida">
         {picture ? <img src={picture.thumbUrl} alt="Termómetro" className="h-20 w-20 rounded-[18px] object-cover" /> : <Thermometer size={26} className="ml-2 text-primary" />}
         <span className="flex-1"><small className="block text-[13px] text-on-surface-variant">Temperatura de salida</small><b className="block text-[28px] leading-9">{dispatch.temperature} °C</b>{dispatch.temperatureSource ? <small className="text-[13px] text-on-surface-variant">{source[dispatch.temperatureSource]}</small> : null}</span>
-        {canWrite ? <button type="button" aria-label="Corregir" data-testid="corregir-temperatura" onClick={onEdit} className="grid h-11 w-11 place-items-center text-primary"><Pencil size={20} /></button> : null}
+        {canWrite ? <button type="button" aria-label="Corregir" data-testid="corregir-temperatura" onClick={() => onEdit()} className="grid h-11 w-11 place-items-center text-primary"><Pencil size={20} /></button> : null}
       </div>
     );
   }
   if (!canWrite) return null;
   return (
     <div className={`${CARD} p-3.5`} data-testid="temperatura-de-salida">
-      <div className="mb-3 flex items-center gap-3 px-1"><Thermometer size={24} className="text-primary" /><span><b className="block text-lg">Temperatura de salida</b><small className="text-[13px] text-on-surface-variant">Toma la foto del termómetro y escribe lo que marca</small></span></div>
-      <div className="grid grid-cols-[1.6fr_1fr] gap-2"><button type="button" data-testid="foto-del-termometro" onClick={() => (shootEvidence(desk, place, true), onEdit())} className={`${MAIN_BUTTON} min-h-[56px] text-[16px]`}><Camera size={20} />Termómetro</button><button type="button" data-testid="temperatura-a-mano" onClick={onEdit} className={SOFT_BUTTON}>A mano</button></div>
+      <div className="mb-3 flex items-center gap-3 px-1"><Thermometer size={24} className="text-primary" /><span><b className="block text-lg">Temperatura de salida</b><small className="text-[13px] text-on-surface-variant">Toma la foto del termómetro y confirma el número</small></span></div>
+      <div className="grid grid-cols-[1.6fr_1fr] gap-2"><button type="button" data-testid="foto-del-termometro" onClick={() => shootThermometer(desk, place, onEdit)} className={`${MAIN_BUTTON} min-h-[56px] text-[16px]`}><Camera size={20} />Termómetro</button><button type="button" data-testid="temperatura-a-mano" onClick={() => onEdit()} className={SOFT_BUTTON}>A mano</button></div>
     </div>
   );
 }
@@ -126,7 +136,7 @@ function Steps(props: StepProps) {
         {dispatch.instruction && dispatch.truck ? <div className="rounded-[22px] bg-primary/10 px-[18px] py-3 text-primary"><small className="block text-[13px]">Carga de la tolva, {dispatch.truck.plate}</small><b className="text-lg">{dispatch.instruction}</b></div> : null}
         {step === 1 ? <TruckStep {...props} /> : null}
         {step === 2 ? <DriverStep {...props} /> : null}
-        {step === 3 ? <><TemperatureBox desk={desk} place={place} dispatch={dispatch} canWrite onEdit={() => open('temperature')} /><EvidenceGrid desk={desk} place={place} dispatch={dispatch} canWrite /><Checks dispatch={dispatch} /></> : null}
+        {step === 3 ? <><TemperatureBox desk={desk} place={place} dispatch={dispatch} canWrite onEdit={props.onTemperature} /><EvidenceGrid desk={desk} place={place} dispatch={dispatch} canWrite /><Checks dispatch={dispatch} /></> : null}
       </Scroll>
       {step === 3
         ? <Foot testId="terminar-despacho" label="Terminar despacho" disabled={!ready || uploading || Boolean(state.busy)} note={uploading ? 'Espera a que suban las fotos' : ready ? 'Se genera el vale y se avisa al grupo' : missingLine(dispatch.missing)} onBack={() => setChosen(2)} onPress={() => open('finish')} />
@@ -145,7 +155,7 @@ function Pending({ desk, state, queue, dispatch, canWrite }: Props) {
 }
 
 /** Already out, or somebody else's to load: what it has, and its photos. */
-function Out({ desk, place, queue, dispatch, canWrite, onTemperature }: Props & { onTemperature: () => void }) {
+function Out({ desk, place, queue, dispatch, canWrite, onTemperature }: Props & { onTemperature: (shot?: ThermometerShot) => void }) {
   return (
     <Scroll>
       {dispatch.state === 'dispatched' ? <div data-testid="ya-despachado" className="flex items-center gap-3 rounded-[26px] bg-primary/10 px-[18px] py-4 text-primary"><CheckCircle2 size={26} /><span><b className="block text-[17px]">Despachado{dispatch.departedAt ? ` a las ${limaTime(dispatch.departedAt)}` : ''}</b>{dispatch.voucher ? <small className="text-sm">Vale {dispatch.voucher}</small> : null}</span></div> : null}
@@ -162,6 +172,8 @@ export function UnitView(props: Props) {
   const { desk, state, dispatch, canWrite, showCompany } = props;
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [adding, setAdding] = useState(false);
+  const [shot, setShot] = useState<ThermometerShot | null>(null);
+  const onTemperature = (taken?: ThermometerShot) => (setShot(taken ?? null), setSheet('temperature'));
   const options = state.options[dispatch.company.id];
   const close = () => setSheet(null);
   const common = { desk, dispatch, onClose: close };
@@ -169,15 +181,16 @@ export function UnitView(props: Props) {
   const body = dispatch.state === 'pending'
     ? <Pending {...props} />
     : dispatch.state === 'dispatched' || !canWrite
-      ? <Out {...props} onTemperature={() => setSheet('temperature')} />
-      : <Steps key={dispatch.id} {...props} options={options} open={setSheet} adding={adding} setAdding={setAdding} />;
+      ? <Out {...props} onTemperature={onTemperature} />
+      : <Steps key={dispatch.id} {...props} options={options} open={setSheet} adding={adding} setAdding={setAdding} onTemperature={onTemperature} />;
   return (
     <>
       {body}
       {sheet === 'plate' && options ? <PlateSheet {...common} options={options} onPicked={remember} /> : null}
       {sheet === 'driver' && options ? <DriverSheet {...common} options={options} onNew={() => setAdding(true)} /> : null}
-      {sheet === 'temperature' ? <TemperatureSheet {...common} /> : null}
-      {sheet === 'finish' ? <FinishSheet {...common} showCompany={showCompany} /> : null}
+      {sheet === 'temperature' ? <TemperatureSheet {...common} shot={shot} onAnother={() => shootThermometer(desk, props.place, onTemperature)} /> : null}
+      {sheet === 'finish' ? <FinishSheet {...common} showCompany={showCompany} onLast={() => setSheet('closing')} /> : null}
+      {sheet === 'closing' ? <ClosingSheet {...common} /> : null}
     </>
   );
 }

@@ -187,7 +187,7 @@ export class DispatchDesk {
     this.set({ busy: 'file', notice: null });
     const answer = await callDispatch(this.port, 'cambiar_archivo_de_despacho', { archivoId: fileId, accion: action, ...(name ? { nombre: name } : {}) }, (data) => changedFileOf(data) ?? (data && typeof data === 'object' ? true : null));
     // Its count and what is missing to leave change with it: the unit is read as it stands.
-    await (id ? this.refreshUnit(id) : this.loadLab());
+    await Promise.all([id ? this.refreshUnit(id) : undefined, this.state.lab ? this.loadLab() : undefined]);
     this.set({ busy: null, ...(answer.ok ? {} : { notice: { message: answer.message, failed: true as const } }) });
     if (!answer.ok) this.closeIfRefused(answer);
     return answer.ok;

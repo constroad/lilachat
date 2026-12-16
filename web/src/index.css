@@ -206,6 +206,18 @@ html .EmojiPickerReact button.epr-emoji { border-radius: 12px; }
   .oneui-stk-rise { animation: oneui-stk-rise 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
 }
 
+/* The chat header folds with the scroll (CHAT-MOTION b): `chat/motion/headerFold.ts` writes the variables on the
+   conversation. The bar keeps its size, so the list never moves. While someone types, the line is seen whole. */
+.motion-fold-line { opacity: var(--fold-line-opacity, 1); translate: 0 var(--fold-line-shift, 0px); }
+.motion-fold-title { translate: 0 var(--fold-title-shift, 0px); scale: var(--fold-title-scale, 1); transform-origin: left center; }
+.motion-fold-picture { scale: var(--fold-picture-scale, 1); }
+.motion-fold-divider { opacity: var(--fold-divider, 0); }
+.motion-fold[data-typing] .motion-fold-line { opacity: 1; translate: 0 0; }
+.motion-fold[data-typing] .motion-fold-title { translate: 0 0; scale: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .motion-fold-line, .motion-fold-title, .motion-fold-picture, .motion-fold-divider { transition: opacity 100ms cubic-bezier(0.4, 0, 0.2, 1), translate 100ms cubic-bezier(0.4, 0, 0.2, 1), scale 100ms cubic-bezier(0.4, 0, 0.2, 1); }
+}
+
 /* Chat motion measured from Claude Code (José 15/12, specs/CHAT-MOTION.spec.md, timings in
    shared/src/chatMotion.ts): staged thumbnails grow in and shrink away, their strip opens its
    height, a message that arrives live rises in, a picture settles once sent. Durations and curves

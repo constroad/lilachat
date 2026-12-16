@@ -198,9 +198,9 @@ OTA `76e621a1`; «después», este código, puesto en el emulador antes de publi
 | --- | --- | --- |
 | Motor | Hecho, con test | `shared/src/chatMotion.ts`, `shared/src/liveArrivals.ts` |
 | a) Lista ↔ chat | APK hecho (16/12). Web: `oneui-chat-push/back` de «ui-lote-2» | `NavegacionDeSesion.tsx`, `ChatOpeningMotion.tsx` |
-| b) Cabecera del chat | APK hecho (16/12). **Web pendiente** | `HeaderFold.tsx`, `EncabezadoDelChat.tsx` |
+| b) Cabecera del chat | APK y web hechos (16/12) | `HeaderFold.tsx`, `EncabezadoDelChat.tsx`; web `motion/headerFold.ts`, `.motion-fold-*` en `index.css` |
 | c) Miniaturas | APK y web hechos | `StagedStrip.tsx`, `StagedFilesWeb.tsx` |
 | d) Subida | APK y web hechos (16/12) | `UploadedPicture.tsx`, `AnilloDeSubida.tsx`, `PictureInBubble.tsx` |
-| e) Enviar y mensajes nuevos | APK hecho (16/12). Web: los mensajes en vivo suben; **vuelo del envío pendiente** | `SendFlightLayer.tsx`, `sendFlight.ts`, `ArriveLive.tsx`, `writingBar/useFieldCollapse.ts`, `useLiveRise.ts` |
+| e) Enviar y mensajes nuevos | APK y web hechos (16/12). En la web vuela una copia de la burbuja sobre la barra y los mensajes de arriba suben con ella | `SendFlightLayer.tsx`, `sendFlight.ts`, `ArriveLive.tsx`, `writingBar/useFieldCollapse.ts`; web `useLiveRise.ts`, `motion/sendFlight.ts`, `motion/useArrivalMotion.ts` |
 
 **Necesita APK** (para «rename-obrix»): el atrás predictivo (`predictiveBackGestureEnabled: true` en `app.json`, hoy en `false` desde la plantilla) daría la tarjeta que se achica al arrastrar (#2). Hay que probar antes que los `BackHandler` de hojas y visores siguen cerrando lo de arriba.

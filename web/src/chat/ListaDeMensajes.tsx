@@ -14,6 +14,8 @@ import type { ChatSummary, MensajeEnPantalla } from './types';
 import { ConversacionContext } from './contextoDeLaConversacion';
 import { openingRisePlan, riseDelayOf, RISE_WINDOW_MS, type RisePlan } from './conversationMotion';
 import { useLiveRise } from './useLiveRise';
+import { useArrivalMotion } from './motion/useArrivalMotion';
+import { foldHeaderTo, foldRootOf, openHeader } from './motion/headerFold';
 import { UnreadDividerPill, useUnreadDivider } from './unreadDividerView';
 
 type Props = {
@@ -98,6 +100,11 @@ export function ListaDeMensajes(props: Props) {
   const lastMessage = mensajes.at(-1);
   const lastMineKey = !lastMessage ? undefined : lastMessage.senderId === yo ? lastMessage.clientKey || `seq-${lastMessage.seq}` : null;
   useFollowTheEnd({ pegado, intent, bajar, alto: virtualizador.getTotalSize(), cantidad: filas.length, chatId: chat.id, lastMineKey });
+  const layerRef = useRef<HTMLDivElement>(null);
+  const scrolledTo = useRef(0);
+  const lastRow = rowKeys.at(-1);
+  useArrivalMotion({ list: contenedor, rows: rowsRef, layer: layerRef, last: lastRow && { ...lastRow, index: rowKeys.length - 1, text: lastMessage?.body }, live: Boolean(lastRow && liveRise(lastRow.key)), scrolledTo });
+  useOpenHeaderOnLeave(contenedor);
   useFollowOnShrink(contenedor, pegado, intent, bajar, showArrow);
   // What is below can come or go without a scroll event (José 16/12): after following the end, the arrow is looked at again.
   const altoTotal = virtualizador.getTotalSize();
@@ -123,6 +130,8 @@ export function ListaDeMensajes(props: Props) {
   const alScrollear = () => {
     const elemento = contenedor.current;
     if (!elemento) return;
+    scrolledTo.current = elemento.scrollTop;
+    foldHeaderTo(elemento);
     const cerca = estaCercaDelFinal(elemento);
     pegado.current = props.ventana ? false : followsTheEnd({ gap: gapToEnd(elemento), following: pegado.current, intent: intent.current() });
     showArrow();
@@ -140,7 +149,7 @@ export function ListaDeMensajes(props: Props) {
 
   return (
     // The person's background is painted by the conversation behind this list and the bar (`useChatBackgroundStyle`).
-    <div className="relative min-h-0 flex-1">
+    <div ref={layerRef} className="relative min-h-0 flex-1">
       <div
         ref={contenedor}
         onScroll={alScrollear}
@@ -239,6 +248,14 @@ function Escribiendo() {
       </span>
     </div>
   );
+}
+
+/** Another chat, or another tab of the client: the header it folded opens whole. */
+function useOpenHeaderOnLeave(list: React.RefObject<HTMLDivElement>) {
+  useEffect(() => {
+    const root = foldRootOf(list.current);
+    return () => openHeader(root);
+  }, [list]);
 }
 
 /**

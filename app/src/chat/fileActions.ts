@@ -1,7 +1,8 @@
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 import { downloadUrlOf } from '@lilachat/shared';
 import { nombreLimpio } from './archivoDescargado';
 import { abrirConOtraApp } from './guardarYCompartir';
+import { Alert } from '../ui/ask/alert';
 
 /** A file of a message: where it lives, when it came, its type and its own name. */
 export type ChatFile = { url: string; cuando: Date; mime?: string; seq: number; nombre?: string };

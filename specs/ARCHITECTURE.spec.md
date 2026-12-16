@@ -2577,9 +2577,8 @@ detalle que ya había fallado al salir.
 
 En la UI el botón aparece solo cuando de verdad se puede, y **pregunta antes**
 diciendo a quién y qué le va a pasar: es la única acción de esta pantalla que le
-pasa algo a otra persona. El diálogo es el nativo (`Alert.alert`); en Android el
-estilo `destructive` no pinta el botón de rojo, así que el peso lo carga el
-texto.
+pasa algo a otra persona. El diálogo era el nativo; desde el 16/12 lo dibuja la app
+(`ui/ask/`) y el botón `destructive` sí va en rojo.
 
 #### Verificado (0.1.34 · 35)
 

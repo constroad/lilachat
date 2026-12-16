@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { CircleCheck, CircleHelp, Eye, Info, Lock, X } from 'lucide-react-native';
 import { askedNoteOf, daliFailureOf, TEACH_ANSWER_MAX, TEACH_QUESTION_MAX, teachProblemOf } from '@lilachat/shared';
@@ -9,6 +9,7 @@ import { Sheet } from '../../ui/Sheet';
 import { useColores } from '../../ui/tema';
 import { notify, SolidButton, TextButton } from './daliParts';
 import { teachDali } from './prospectsApi';
+import { Alert } from '../../ui/ask/alert';
 
 type Props = {
   visible: boolean;

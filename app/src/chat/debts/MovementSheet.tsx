@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { checkDebtRemoval, debtDayLabel, type Debt } from '@lilachat/shared';
 import { Sheet } from '../../ui/Sheet';
 import { AmountField, DayRow, DebtButton, ErrorText, NoteField, TABULAR } from './DebtFields';
@@ -11,6 +11,7 @@ import { keepDebt } from './debtStore';
 import { ProofField } from './ProofField';
 import { problemOf, useMovementForm, type MovementForm, type MovementRequest } from './useMovementForm';
 import { useRevealFocused } from './useRevealFocused';
+import { Alert } from '../../ui/ask/alert';
 
 /** The sheet never reaches the very top: the chat behind stays in sight. */
 const MAX_HEIGHT = '92%';

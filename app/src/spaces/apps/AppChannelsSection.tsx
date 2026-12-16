@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { ChevronRight, Hash, Info, Lock, RefreshCw, Trash2 } from 'lucide-react-native';
 import { activeChannelsLine, uninstallWarning, type AppChannel } from '@lilachat/shared';
 import { addChatMember, removeChatMember } from '../../api/client';
 import { Interruptor } from '../../ui/Interruptor';
 import { useColores } from '../../ui/tema';
 import { appChannels, type AppChannels } from '../spacesApi';
+import { Alert } from '../../ui/ask/alert';
 
 /**
  * «En qué canales está» (pending 99, design c-05): a switch per channel that

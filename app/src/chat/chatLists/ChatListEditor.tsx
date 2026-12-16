@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Check, Search, Trash2, X } from 'lucide-react-native';
 import { CHAT_LIST_NAME_MAX, chatListNameError, type ChatList } from '@lilachat/shared';
 import { Sheet } from '../../ui/Sheet';
 import { Avatar } from '../../ui/Avatar';
 import { useColores } from '../../ui/tema';
 import type { ListOutcome } from './useChatLists';
+import { Alert } from '../../ui/ask/alert';
 
 export type ListChat = { id: string; title: string; photo?: string | null };
 

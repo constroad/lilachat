@@ -106,6 +106,15 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   Android), radio 30 en las cuatro esquinas y, con `tone="background"`, el gris `sheet`. Le
   dice a su contenido cuánto mide (`KnownWidth`). Una hoja de opciones se arma con
   `ui/SheetMenu.tsx` (título de 18 dp y fila con ícono) dentro de `CardRows`.
+- **Preguntas y avisos** (16/12): ninguna pantalla abre el cuadro de Android ni el del
+  navegador. En la app, `ui/ask/alert.ts` tiene la firma del `Alert` de React Native y
+  `ui/ask/AskHost.tsx` (montado en `App.tsx`, sobre todo lo demás) lo dibuja en una tarjeta
+  flotante: dos respuestas cortas van lado a lado; más, o largas, una por línea con «Cancelar»
+  al final; la acción única va rellena (roja si borra). Muestra todas las opciones (Android
+  cortaba en tres) y tocar fuera o Atrás equivale a «Cancelar»; una elección sin «Cancelar»
+  ni `cancelable` espera. La lógica es pura: `ui/ask/questions.ts`. En la web, `ui/ConfirmDialog.tsx`
+  (`QuestionCard`) y, para código sin pantalla, `ui/showNotice.tsx`. Dos pruebas impiden volver
+  a los cuadros del sistema: `noNativeAlert.test.ts` y `showNotice.test.tsx`.
 - **Listas en tarjetas** (16/12): `ui/CardRows.tsx` para pocas filas; en una lista
   virtualizada, `ui/cardList.ts` + `ui/CardSlice.tsx` dibujan la tarjeta fila por fila.
   `ui/SectionLabel.tsx` es el rótulo gris y `ui/IconTile.tsx` el cuadro de color de cada tipo

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import { ArrowLeft, Bell, BellOff, Pencil, Phone, Search, UserPlus, Video } from 'lucide-react-native';
 import { getCurrentSpaceId } from '../spaces/currentSpace';
@@ -35,6 +35,7 @@ import { useChatShared } from './useChatShared';
 import type { SharedMessage } from '@lilachat/shared';
 import { useMargenes } from '../ui/useMargenes';
 import type { ServerMessage } from './socketClient';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * The chat's info (One UI, José 16/12, prototype `info`): who or what it is,

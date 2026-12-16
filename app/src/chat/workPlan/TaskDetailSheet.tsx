@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { CalendarDays, Check, Download, FileText, Plus, RotateCcw, X } from 'lucide-react-native';
 import { advanceSummary, formatClock, taskActionsFor, taskActivity, taskDueState, type ChecklistItem, type TaskEvidence, type WorkStage } from '@lilachat/shared';
 import { agendaPatch } from '../../agenda/agendaApi';
@@ -8,6 +8,7 @@ import { Avatar } from '../../ui/Avatar';
 import { useColores } from '../../ui/tema';
 import { TaskSheet, type ChecklistMember, type TaskEdit } from '../TaskSheet';
 import { attachEvidence, detachEvidence, toggleTask, type EvidenceSource } from './evidenceUpload';
+import { Alert } from '../../ui/ask/alert';
 
 export type OpenTask = { stageId: string; itemId: string };
 type Resolved = { stage: WorkStage; item: ChecklistItem };

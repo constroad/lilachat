@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { Camera, Check, Pencil, Trash2, X } from 'lucide-react-native';
 import { MAX_PROFILE_NAME, formatPhoneDisplay, validarNombreDePerfil } from '@lilachat/shared';
 import { guardarNombreDePerfil, quitarFotoDePerfil } from '../api/client';
@@ -9,6 +9,7 @@ import { aplicarPerfil, subirFotoDePerfil, usePerfilPropio } from './perfilPropi
 import { useColores } from '../ui/tema';
 import { Avatar } from '../ui/Avatar';
 import { VisorDeFoto } from '../ui/VisorDeFoto';
+import { Alert } from '../ui/ask/alert';
 
 const AVATAR = 64;
 

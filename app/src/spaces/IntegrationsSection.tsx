@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { AlertTriangle, Bot, ChevronRight } from 'lucide-react-native';
 import { appDeliveryWarning, appInstalledLine, type SpaceApp } from '@lilachat/shared';
 import { useColores } from '../ui/tema';
 import { spaceApps, uninstallApp } from './spacesApi';
 import { AvailableApps } from './AvailableApps';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * Integraciones in the space's settings, like the web's (`specs/BOTS-API.spec.md`):

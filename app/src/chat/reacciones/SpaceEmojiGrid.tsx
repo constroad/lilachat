@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, ToastAndroid, View } from 'react-native';
+import { Pressable, ScrollView, Text, ToastAndroid, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Plus } from 'lucide-react-native';
 import { customEmojiToken } from '@lilachat/shared';
@@ -7,6 +7,7 @@ import { removeCustomEmoji, useSpaceEmojis, type SpaceEmojis } from '../../space
 import type { CustomEmoji } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { AddCustomEmojiSheet } from './AddCustomEmojiSheet';
+import { Alert } from '../../ui/ask/alert';
 
 /** Tiles of the space's own emojis on top of the full picker (design c-06). */
 const TILE = 52;

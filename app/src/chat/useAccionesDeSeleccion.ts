@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
 import { borrarChatParaMi, cambiarAjustesDeChat, leaveChat, type AjustesDeChat, type ChatSummary } from '../api/client';
 import { getSocket } from './socketClient';
 import { olvidarMensajesDelChat } from './mensajesGuardados';
 import { guardarBorrador } from './borradores';
 import { deleteChatsPrompt } from './deleteChatsPrompt';
+import { Alert } from '../ui/ask/alert';
 
 /** El acuse por socket no tiene respuesta: se recarga tras este respiro. */
 const ESPERA_TRAS_ACUSE_MS = 400;

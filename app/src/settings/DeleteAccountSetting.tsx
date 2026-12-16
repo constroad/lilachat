@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Alert, Pressable, Text, TextInput } from 'react-native';
+import { Pressable, Text, TextInput } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
 import { ACCOUNT_DELETION_CONFIRM_WORD, ACCOUNT_DELETION_TEXTS, confirmsAccountDeletion, deletionClosedLine } from '@lilachat/shared';
 import { requestAccountDeletion } from '../api/accountDeletionApi';
 import { FilaDeAjuste } from '../ui/FilaDeAjuste';
 import { PantallaEnModal } from '../ui/PantallaEnModal';
 import { useColores } from '../ui/tema';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * «Borrar mi cuenta», the last row of Ajustes (José 19/11, Google Play). Like

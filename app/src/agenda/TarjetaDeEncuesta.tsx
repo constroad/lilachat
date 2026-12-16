@@ -1,8 +1,9 @@
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Lock, Trash2 } from 'lucide-react-native';
 import { tallyPoll, origenDeEncuesta, resumenDeEncuesta, votantesDeOpcion } from '@lilachat/shared';
 import type { AgendaPoll } from './agendaApi';
 import { useColores } from '../ui/tema';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * Una encuesta (FL10, auditoría §46.3). Dice de qué chat es y quién preguntó,

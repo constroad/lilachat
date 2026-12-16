@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { Bot, CalendarClock, Clock, Info, Phone, Send, ShieldCheck, type LucideIcon } from 'lucide-react-native';
 import { attendantLineOf, followUpGroupsOf, followUpReasonOf, followUpsOf, hasUnsentEdits, isDraftFollowUp, levelOf, prospectNameOf, type ChangeOutcome, type FollowUpGroup, type FollowUpItem, type FollowUpReason, type ProspectView, type SellerPatch } from '@lilachat/shared';
 import { PantallaEnModal } from '../../ui/PantallaEnModal';
@@ -11,6 +11,7 @@ import { callProspect, Kicker, useCenteredContent } from './prospectSheetBlocks'
 import { ProspectAvatar } from './ProspectRow';
 import type { ProspectList } from './prospectsApi';
 import { sendChange, sendFollowUp } from './sellerDesk';
+import { Alert } from '../../ui/ask/alert';
 
 type Props = { visible: boolean; list: ProspectList | null; jwt: string; spaceId: string; me: string; now: Date; onChanged: (prospect: ProspectView) => void; onStale: () => void; onClose: () => void; onOpenProspect: (prospect: ProspectView) => void };
 

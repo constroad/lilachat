@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { UserRound } from 'lucide-react-native';
 import { appLinkLine, type AppLink } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { appLink, unlinkApp } from '../spacesApi';
+import { Alert } from '../../ui/ask/alert';
 
 /**
  * «Tu cuenta en <app>» (pending 59; agentes f02cb99): the account I connected

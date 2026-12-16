@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 import { blockActionLabel, blockConfirmText } from '@lilachat/shared';
 import { blockPerson, unblockPerson } from '../settings/blockedApi';
 import { ActionCard } from './ActionCard';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * «Bloquear a …» in a 1:1's info (pending 9), like WhatsApp: blocking asks

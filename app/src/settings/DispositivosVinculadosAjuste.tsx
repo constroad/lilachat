@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, ToastAndroid, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, ToastAndroid, View } from 'react-native';
 import { ChevronRight, Lock, Monitor, MonitorSmartphone } from 'lucide-react-native';
 import { MAXIMO_DE_VINCULADOS } from '@lilachat/shared';
 import type { DispositivoVinculado } from '../api/client';
@@ -9,6 +9,7 @@ import { useColores } from '../ui/tema';
 import { EscanerDeVinculacion } from './EscanerDeVinculacion';
 import { useDispositivosVinculados } from './useDispositivosVinculados';
 import { puedeVincularOtro, textoDeUltimoUso } from './vinculos';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * «Dispositivos vinculados» (W5, diseño `w5-app-vinculados.png`): usar

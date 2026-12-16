@@ -1,5 +1,6 @@
-import { Alert, ToastAndroid } from 'react-native';
+import { ToastAndroid } from 'react-native';
 import { openChatGifInEditor, openGiphyGifInEditor } from '../stickers/chatGifEditor';
+import { Alert } from '../../ui/ask/alert';
 
 type ChatGif = { jwt: string; chatId: string; seq: number; url: string };
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { Alert, Keyboard } from 'react-native';
+import { Keyboard } from 'react-native';
 import type { LinkNoteItem } from '@lilachat/shared';
 import { CategoryMenuSheet, type CategoryMenuTarget } from './CategoryMenuSheet';
 import { LinksHeaderButton } from './LinksHeaderButton';
@@ -10,6 +10,7 @@ import { MoveLinkSheet } from './MoveLinkSheet';
 import type { NoteLinksBubble } from './NoteLinkBubble';
 import { useChatLinks } from './useChatLinks';
 import { useLinkOpener } from './useLinkOpener';
+import { Alert } from '../../ui/ask/alert';
 
 /** The sheet's exit (`Sheet`, 240 ms) and a frame or two. */
 const SHEET_GONE_MS = 300;

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, Text, ToastAndroid, View } from 'react-native';
+import { Pressable, Text, ToastAndroid, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, CornerUpLeft, EllipsisVertical, Flag, Forward, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Trash2, X } from 'lucide-react-native';
@@ -14,6 +14,7 @@ import { ReportSheet } from '../reports/ReportSheet';
 import { repartirAcciones, type AccionDeBarra } from './barraDeSeleccion';
 import type { DestacadosDelChat } from './destacados/useDestacadosDelChat';
 import { useAvailableWidth } from '../ui/availableWidth';
+import { Alert } from '../ui/ask/alert';
 
 const avisar = (texto: string) => ToastAndroid.show(texto, ToastAndroid.SHORT);
 

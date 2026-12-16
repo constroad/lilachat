@@ -4,6 +4,7 @@ import type { ConfirmRequest } from '../../../ui/useConfirm';
 import { addUnitVideo } from '../useDriveUpload';
 import type { ServiceAskTarget } from '../useServiceAsk';
 import type { WebUnitVideos } from './UnitVideoStripWeb';
+import { showNotice } from '../../../ui/showNotice';
 
 /** Where a unit's video goes up: the client's channel and its service. */
 export type UnitVideoTarget = { target: ServiceAskTarget; chatId: string; serviceId: string };
@@ -29,7 +30,7 @@ export function useUnitVideosWeb({ report, to, removePhoto, reload, ask, openFil
     const photoId = report ? removableVideoId(report, video) : null;
     if (!photoId || !(await ask({ title: REMOVE_VIDEO_QUESTION, text: [video.caption, video.hour].filter(Boolean).join(' · '), confirmLabel: REMOVE_UNIT_VIDEO }))) return;
     const removal = await removePhoto(photoId);
-    if (!removal.ok) window.alert(removal.message);
+    if (!removal.ok) showNotice(removal.message);
   };
   return {
     canAdd: Boolean(report?.id && to),

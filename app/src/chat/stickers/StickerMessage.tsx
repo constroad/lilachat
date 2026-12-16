@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Pressable, Text, ToastAndroid, View } from 'react-native';
+import { Pressable, Text, ToastAndroid, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { ANIMATED_STICKER_PLAY_MS, formatClock, lottieUrlOf, stickerIsAnimated, type DeliveryState } from '@lilachat/shared';
@@ -13,6 +13,7 @@ import { keepReceivedSticker } from './useStickers';
 import { StickerSoundOverlay, useStickerSound } from './stickerSound';
 import { ForwardedLabel } from '../ForwardedLabel';
 import { useAvailableWidth } from '../../ui/availableWidth';
+import { Alert } from '../../ui/ask/alert';
 
 /** Side of a sticker in the chat (dp), like WhatsApp. */
 const SIDE = 160;

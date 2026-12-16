@@ -2,7 +2,7 @@ import { scrollFlatListTo } from './scrollSafely';
 import { useThreadReveal } from './threadReveal';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccionesDeTarjetaContext, type AccionesDeTarjeta } from './accionesDeTarjeta';
-import { Alert, FlatList, Keyboard, Pressable, Text, View } from 'react-native';
+import { FlatList, Keyboard, Pressable, Text, View } from 'react-native';
 import { StickerArt, useStickerPlayback } from './stickers/StickerMessage';
 import { StickerSoundOverlay, useStickerSound } from './stickers/stickerSound';
 import { Modal } from '../ui/Modal';
@@ -47,6 +47,7 @@ import { WritingField } from './writingBar/WritingField';
 import { useWritingField } from './writingBar/useWritingField';
 import { ComposerContextBar } from './ComposerContextBar';
 import { useThreadListEnd } from './useThreadListEnd';
+import { Alert } from '../ui/ask/alert';
 
 /** Side of a sticker reply in the thread (dp). */
 const STICKER_IN_THREAD = 120;

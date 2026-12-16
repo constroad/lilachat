@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
 import { diffListChats, listIdOf, type ChatList, type FiltroDeChats } from '@lilachat/shared';
 import { useChatLists } from './useChatLists';
 import { ChatListEditor, type ListChat } from './ChatListEditor';
 import { AddToListSheet } from './AddToListSheet';
+import { Alert } from '../../ui/ask/alert';
 
 /** The editor open: a new list (maybe with chosen chats) or one to edit. */
 type Editing = { list: ChatList | null; initialChatIds: string[] } | null;

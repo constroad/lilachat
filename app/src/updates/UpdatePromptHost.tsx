@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ArrowDownToLine, RefreshCw, X } from 'lucide-react-native';
 import * as Updates from 'expo-updates';
 import { useLlamadas } from '../calls/ProveedorDeLlamadas';
@@ -9,6 +9,7 @@ import { useColores } from '../ui/tema';
 import { useMargenes } from '../ui/useMargenes';
 import { restartDecision } from './applyPolicy';
 import { APK_PROMPT, apkNoticeNow, DISMISS_LABEL, RESTART_BLOCKED, RESTART_PROMPT, subscribeApkNotice, updatePromptOf, type UpdatePrompt } from './updatePrompt';
+import { Alert } from '../ui/ask/alert';
 
 /** Below the screen's own header, so the pill never covers the back arrow or the title. */
 const HEADER_CLEARANCE_DP = 60;

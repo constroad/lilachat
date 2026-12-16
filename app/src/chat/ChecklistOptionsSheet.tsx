@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Trash2, X } from 'lucide-react-native';
 import { CHECKLIST_LIMITS, type AgendaChecklist } from '@lilachat/shared';
 import { Sheet } from '../ui/Sheet';
 import { FilledField, SectionLabel, ToggleRow } from '../agenda/createUi';
 import { useColores } from '../ui/tema';
+import { Alert } from '../ui/ask/alert';
 
 export type ChecklistEdit = { title: string; othersCanMark: boolean; othersCanAdd: boolean };
 

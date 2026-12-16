@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ChevronDown, Pin } from 'lucide-react-native';
 import type { FijadoEnLista } from '../api/client';
 import { useColores } from '../ui/tema';
+import { Alert } from '../ui/ask/alert';
 
 /** Cuántos segmentos dibuja la barrita de la izquierda (con más fijados, se recorre de a cinco). */
 const SEGMENTOS = 5;

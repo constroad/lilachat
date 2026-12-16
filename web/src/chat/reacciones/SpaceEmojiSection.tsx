@@ -5,6 +5,7 @@ import { removeCustomEmoji, useSpaceEmojis } from '../../spaces/customEmojis';
 import type { CustomEmoji } from '@lilachat/shared';
 import { useConversacion } from '../contextoDeLaConversacion';
 import { useConfirm } from '../../ui/useConfirm';
+import { showNotice } from '../../ui/showNotice';
 
 /** «De {espacio}» on top of the full picker (design c-06): the space's own emojis and «Agregar». */
 export function SpaceEmojiSection(props: { onPick: (emoji: string) => void; onAdd: () => void }) {
@@ -18,7 +19,7 @@ export function SpaceEmojiSection(props: { onPick: (emoji: string) => void; onAd
   const remove = async (emoji: CustomEmoji) => {
     if (!(await confirm.ask({ title: `¿Quitar :${emoji.name}:?`, text: `Deja de estar en ${spaceName}. Las reacciones que ya lo usan siguen en los mensajes.`, confirmLabel: 'Quitar' }))) return;
     const removed = await removeCustomEmoji(jwt, spaceId, emoji.id);
-    if (!removed.ok) return window.alert(removed.message ?? 'No se pudo quitar el emoji.');
+    if (!removed.ok) return showNotice(removed.message ?? 'No se pudo quitar el emoji.');
     await reload();
   };
   return (

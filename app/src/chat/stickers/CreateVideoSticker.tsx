@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, ToastAndroid, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, ToastAndroid, useWindowDimensions, View } from 'react-native';
 import { VideoView, type VideoPlayer } from 'expo-video';
 import { Image } from 'expo-image';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -18,6 +18,7 @@ import { audioClipOf, savedVideoStickerNotice, soundSummary, videoStickerBlocker
 import { initialSoundOf, initialTrimOf, isGifClip } from './stickerSource';
 import type { ApiOutcome, VideoStickerUpload } from './stickersApi';
 import { sheetEntering } from './panelEntering';
+import { Alert } from '../../ui/ask/alert';
 
 type Phase = { kind: 'editing' } | { kind: 'uploading'; ratio: number } | { kind: 'converting' };
 const PERCENT = 100;

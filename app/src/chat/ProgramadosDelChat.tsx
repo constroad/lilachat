@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Sheet } from '../ui/Sheet';
 import { CalendarClock, X } from 'lucide-react-native';
 import { formatEventWhen } from '@lilachat/shared';
 import type { Programado } from '../api/client';
 import { textoDeProgramados } from './programados';
 import { useColores } from '../ui/tema';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * Los mensajes programados de este chat (FL9d; auditoría §46.2): un aviso sobre

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { ArrowLeft, Check, KeyRound, Trash2 } from 'lucide-react-native';
 import { canDeleteSpace, membersLabel, SPACE_RUBROS, type ClientWorkspace } from '@lilachat/shared';
 import { Modal } from '../ui/Modal';
@@ -12,6 +12,7 @@ import { elegirFotoRedonda } from '../chat/fotoDeGrupo';
 import { IntegrationsSection } from './IntegrationsSection';
 import { DeleteSpaceScreen } from './DeleteSpaceScreen';
 import { CameraLogoRow } from './CameraLogoRow';
+import { Alert } from '../ui/ask/alert';
 
 const NAME_MAX = 60;
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import { Bell, Clock, MapPin, Send, Sparkles, Trash2, UserPlus, X } from 'lucide-react-native';
 import type { Credential } from '../auth/credentialStore';
@@ -13,6 +13,7 @@ import { SelectorDeCuando } from '../ui/SelectorDeCuando';
 import { useMargenes } from '../ui/useMargenes';
 import { useColores } from '../ui/tema';
 import { Avatar } from '../ui/Avatar';
+import { Alert } from '../ui/ask/alert';
 
 /** El avatar del chat donde se crea el evento (dp). */
 const AVATAR_DEL_CHAT = 36;

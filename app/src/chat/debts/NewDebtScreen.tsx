@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Contact, Lock } from 'lucide-react-native';
 import { MAX_DEBT_PERSON, type Debt, type DebtCurrency, type DebtDirection } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
@@ -12,6 +12,7 @@ import { PlanFields } from './PlanFields';
 import { ProofField } from './ProofField';
 import { useNewDebt, type NewDebtForm } from './useNewDebt';
 import { useRevealFocused } from './useRevealFocused';
+import { Alert } from '../../ui/ask/alert';
 
 const AVATAR = 36;
 const DIRECTIONS: readonly OpcionSegmentada<DebtDirection>[] = [

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import { Bell, Send, Trash2, X } from 'lucide-react-native';
 import { type Recurrence, type RepeatRule, anchorRepeatRule, aQuienSuena, DEFAULT_ADVANCE, MAX_LOCATION_LENGTH, primerEnlace, crearRecordatorio, editarRecordatorio, valorInicial } from '@lilachat/shared';
@@ -14,6 +14,7 @@ import { FilledField, PrimaryAction, SectionLabel } from './createUi';
 import { SelectorDeCuando } from '../ui/SelectorDeCuando';
 import { useMargenes } from '../ui/useMargenes';
 import { useColores } from '../ui/tema';
+import { Alert } from '../ui/ask/alert';
 
 /**
  * Crear o EDITAR un recordatorio.

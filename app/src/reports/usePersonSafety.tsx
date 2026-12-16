@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Ban, Flag } from 'lucide-react-native';
 import { REPORT_ACTION_LABEL, blockActionLabel, blockConfirmText, watchBlockedPerson, type CardPerson } from '@lilachat/shared';
 import { blockPerson, listBlockedPeople, unblockPerson } from '../settings/blockedApi';
 import { useColores } from '../ui/tema';
 import { ReportSheet } from './ReportSheet';
+import { Alert } from '../ui/ask/alert';
 
 type Safety = { actions: ReactNode; sheet: ReactNode; reporting: boolean };
 

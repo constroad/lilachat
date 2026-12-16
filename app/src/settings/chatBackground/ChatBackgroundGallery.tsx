@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { chatBackgroundsByGroup } from '@lilachat/shared';
 import { PantallaEnModal } from '../../ui/PantallaEnModal';
 import { Rotulo } from '../../ui/Rotulo';
 import { chooseChatBackground, useChatBackground } from '../../ui/chatBackground';
 import { ChatBackgroundTile } from './ChatBackgroundTile';
 import { galleryLayout } from './galleryLayout';
+import { Alert } from '../../ui/ask/alert';
 
 const GROUPS = chatBackgroundsByGroup();
 

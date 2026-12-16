@@ -13,7 +13,7 @@ import { Pill, ProspectAvatar, initialsOf } from './daliParts';
  */
 
 const COLUMN_ICON: Record<BoardColumnKey, typeof Bot> = { dali: Bot, now: BellRing, following: CalendarClock, closed: CircleCheck };
-const CARD = 'rounded-[24px] bg-surface p-2.5 dark:bg-surface-variant';
+const CARD = 'rounded-[24px] bg-surface p-2.5';
 const NO_INITIALS = '·';
 
 export type UndoToast = { text: string; undo: (() => Promise<void>) | null };

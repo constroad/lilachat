@@ -139,7 +139,7 @@ function produce({ empresaId, accion, fotoUrl }: Raw): Raw {
   const now = PRODUCTION[String(empresaId)];
   if (!now) return refuse('no_existe', 'Esa empresa no existe.');
   const [next, code] = accion === 'comenzar' ? ['en_marcha', 'ya_iniciado'] : ['terminada', 'ya_terminado'];
-  if (accion === 'comenzar' && !/\/api\/bots\/files\//.test(String(fotoUrl))) return refuse('falta_foto', 'Falta la foto del inicio.');
+  if (accion === 'comenzar' && !String(fotoUrl).includes('/api/bots/files/')) return refuse('falta_foto', 'Falta la foto del inicio.');
   if (now.estado === next) return { data: { produccion: now }, code };
   Object.assign(now, { estado: next, desde: new Date().toISOString(), por: 'José QA' });
   return { data: { produccion: now } };

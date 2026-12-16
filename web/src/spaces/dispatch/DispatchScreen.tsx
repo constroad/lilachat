@@ -30,9 +30,11 @@ function Notice({ desk, notice }: { desk: DispatchDesk; notice: DeskNotice }) {
 }
 
 /** The day, one unit, or why there is nothing to see. */
-function Content({ place, desk, state, dispatch, canWrite }: OpenDispatches & { state: DeskState; dispatch: PlantDispatch | null; canWrite: boolean }) {
+function Content({ place, desk, state, dispatch, canWrite, page }: OpenDispatches & { state: DeskState; page: PlantPage | null; dispatch: PlantDispatch | null; canWrite: boolean }) {
   const { queue, closed } = state;
   if (closed) return <p data-testid="despachos-sin-acceso" className="m-4 rounded-[26px] bg-surface p-5 text-[15px] leading-6">{closed}</p>;
+  if (queue && page === 'lab') return <LabView desk={desk} place={place} state={state} />;
+  if (queue && page === 'tanks') return <TanksView desk={desk} state={state} />;
   if (!dispatch || !queue) return <div className="min-h-0 flex-1 overflow-y-auto px-4"><QueueView desk={desk} place={place} state={state} /></div>;
   const several = showsCompany(queue);
   return (
@@ -66,7 +68,7 @@ export function DispatchScreen({ place, desk, onClose }: OpenDispatches & { onCl
           {dispatch || page ? null : <button type="button" aria-label="Actualizar" data-testid="despachos-actualizar" disabled={state.loading} onClick={() => void desk.load()} className={ROUND}><RefreshCw size={20} className={state.loading && queue ? 'animate-spin motion-reduce:animate-none' : ''} /></button>}
           {queue && !page ? <button type="button" aria-label="Acciones de planta" data-testid="acciones-de-planta" onClick={() => setMenu(true)} className={ROUND}><Menu size={22} /></button> : null}
         </header>
-        {page === 'lab' && queue ? <LabView desk={desk} place={place} state={state} /> : page === 'tanks' && queue ? <TanksView desk={desk} state={state} /> : <Content place={place} desk={desk} state={state} dispatch={dispatch} canWrite={canWrite} />}
+        <Content place={place} desk={desk} state={state} dispatch={dispatch} canWrite={canWrite} page={page} />
         {state.notice ? <Notice desk={desk} notice={state.notice} /> : null}
         {menu ? <PlantMenu desk={desk} state={state} dispatch={dispatch} canWrite={canWrite} onPage={(next) => (setMenu(false), setPage(next))} onClose={() => setMenu(false)} /> : null}
       </section>

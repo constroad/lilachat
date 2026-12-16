@@ -98,6 +98,33 @@ export function temperatureToSave(draft: TemperatureDraft): { value: number; sou
   return value === null ? null : { value, source: value === draft.read ? 'photo' : 'manual' };
 }
 
+/** What the sheet says for a draft: a reading asks for a yes, a number by hand is saved. */
+export function temperatureWords(draft: TemperatureDraft): { title: string; button: string; save: ReturnType<typeof temperatureToSave> } {
+  const save = temperatureToSave(draft);
+  if (!save) return { title: 'Temperatura de salida', button: 'Escribe entre 80 y 200 °C', save };
+  return save.source === 'photo' ? { title: `¿Marca ${save.value} °C?`, button: `Sí, ${save.value} °C`, save } : { title: 'Temperatura de salida', button: `Guardar ${save.value} °C`, save };
+}
+
+/** `shot`: the thermometer's photo and what is being read from it. */
+export type ThermometerShot = { preview: string; reading: Promise<{ value: number | null; message: string }> };
+const SHOWS_READING_MS = 1_000;
+/** Says it is being read only when it takes: turned off it answers at once, and nobody sees a wait that leads nowhere. Returns how to stop. */
+export function watchReading({ reading }: ThermometerShot, show: { hint: (text: string) => void; read: (value: number) => void }): () => void {
+  let here = true;
+  show.hint('');
+  const slow = setTimeout(() => show.hint('Leyendo el número… También puedes escribirlo.'), SHOWS_READING_MS);
+  void reading.then(({ value, message }) => {
+    clearTimeout(slow);
+    if (!here) return;
+    show.hint(message);
+    if (value !== null) show.read(value);
+  });
+  return () => {
+    here = false;
+    clearTimeout(slow);
+  };
+}
+
 /* Truck and driver */
 export const plateKey = (text: string): string => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
 const PLATE_LENGTH = 6;

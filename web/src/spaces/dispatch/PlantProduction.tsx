@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Factory, Play } from 'lucide-react';
-import { limaTime, tellProduction, type DispatchDesk, type DispatchPlace, type QueueCompany } from '@lilachat/shared';
+import { productionView, tellProduction, type DispatchDesk, type DispatchPlace, type QueueCompany } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { keepPhoto } from './dispatchApi';
 import { CompanyMark, MAIN_BUTTON, SOFT_BUTTON } from './dispatchPieces';
 import { shoot } from './EvidenceGrid';
 
-const PRODUCTION = { idle: 'Producción sin iniciar', running: 'Producción en marcha', ended: 'Producción terminada' } as const;
 type Props = { desk: DispatchDesk; place: DispatchPlace; company: QueueCompany; onClose: () => void };
 
 /** The photo, looked at before everybody in the plant's group gets it (prototype `inicio`). */
@@ -48,20 +47,18 @@ function EndSheet({ desk, company, named, onClose }: Omit<Props, 'place'> & { na
 export function Production({ desk, place, company, named, today }: Omit<Props, 'onClose'> & { named: boolean; today: boolean }) {
   const [file, setFile] = useState<File | null>(null);
   const [ending, setEnding] = useState(false);
-  const { state, since, by } = company.production;
-  const detail = [since ? `Desde las ${limaTime(since)}` : '', by ?? ''].filter(Boolean).join(' · ') || (state === 'idle' ? 'Foto y aviso al grupo de planta' : '');
-  const acts = company.canWrite && today && state !== 'ended';
+  const { title, detail, running, canStart, canEnd } = productionView(company, today);
   const take = () => shoot('production', setFile);
   return (
     <div className="space-y-2.5 border-t border-outline/15 px-4 py-3 first:border-t-0">
       <div className="flex items-center gap-3.5">
-        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${state === 'running' ? 'bg-primary/10 text-primary' : 'bg-surface-variant'}`}>{state === 'running' ? <Play size={20} /> : <Factory size={20} />}</span>
-        <span className="min-w-0 flex-1"><b className="block text-[16px]">{PRODUCTION[state]}</b>{detail ? <small className="block truncate text-[13px] text-on-surface-variant">{detail}</small> : null}</span>
+        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${running ? 'bg-primary/10 text-primary' : 'bg-surface-variant'}`}>{running ? <Play size={20} /> : <Factory size={20} />}</span>
+        <span className="min-w-0 flex-1"><b className="block text-[16px]">{title}</b>{detail ? <small className="block truncate text-[13px] text-on-surface-variant">{detail}</small> : null}</span>
         {named ? <CompanyMark company={company} /> : null}
       </div>
-      {acts ? (
+      {canEnd ? (
         <div className="flex gap-2">
-          {state === 'idle' ? <button type="button" data-testid={`comenzar-produccion-${company.id}`} onClick={take} className={`${MAIN_BUTTON} min-h-[48px] flex-[1.4] text-[15px]`}>Comenzar</button> : null}
+          {canStart ? <button type="button" data-testid={`comenzar-produccion-${company.id}`} onClick={take} className={`${MAIN_BUTTON} min-h-[48px] flex-[1.4] text-[15px]`}>Comenzar</button> : null}
           <button type="button" data-testid={`terminar-produccion-${company.id}`} onClick={() => setEnding(true)} className={`${SOFT_BUTTON} min-h-[48px] flex-1`}>Terminar</button>
         </div>
       ) : null}

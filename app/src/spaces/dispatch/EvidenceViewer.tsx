@@ -3,7 +3,7 @@ import { Linking, Pressable, ScrollView, StatusBar, Text, TextInput, View } from
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Download, Pencil, Trash2, X } from 'lucide-react-native';
-import { canRemoveFile, limaTime, type DispatchDesk, type DispatchFile, type PlantDispatch } from '@lilachat/shared';
+import { limaTime, type DispatchDesk, type LabFile } from '@lilachat/shared';
 import { Modal } from '../../ui/Modal';
 import { useMargenes } from '../../ui/useMargenes';
 import { MainButton } from './dispatchPieces';
@@ -18,8 +18,8 @@ function Video({ url }: { url: string }) {
 }
 
 /** One photo or video at full size (prototype `ver`): download, rename, remove. */
-export function EvidenceViewer(props: { desk: DispatchDesk; dispatch: PlantDispatch; files: DispatchFile[]; at: number; canWrite: boolean; onMove: (at: number) => void; onClose: () => void }) {
-  const { desk, dispatch, files, at, canWrite } = props;
+export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; files: LabFile[]; at: number; canWrite: boolean; onMove: (at: number) => void; onClose: () => void }) {
+  const { desk, files, at, canWrite } = props;
   const margins = useMargenes();
   const [asking, setAsking] = useState<'remove' | 'rename' | null>(null);
   const [name, setName] = useState('');
@@ -44,11 +44,11 @@ export function EvidenceViewer(props: { desk: DispatchDesk; dispatch: PlantDispa
           <View className="flex-row">
             {action('visor-descargar', <Download size={20} color="white" />, 'Descargar', () => void Linking.openURL(file.downloadUrl).catch(() => desk.say({ message: 'No se pudo descargar.', failed: true })))}
             {canWrite ? action('visor-renombrar', <Pencil size={20} color="white" />, 'Renombrar', () => { setName(file.name); setAsking('rename'); }) : null}
-            {canWrite ? action('visor-eliminar', <Trash2 size={20} color="white" />, 'Eliminar', () => setAsking('remove'), !canRemoveFile(dispatch, files)) : null}
+            {canWrite ? action('visor-eliminar', <Trash2 size={20} color="white" />, 'Eliminar', () => setAsking('remove'), !props.canRemove) : null}
           </View>
         </View>
       </Modal>
-      {asking === 'remove' ? <QuestionSheet title={`¿Eliminar ${what}?`} text="Se quita del despacho. Podrás deshacerlo enseguida." confirm="Eliminar" testID="confirmar-eliminar" onClose={() => setAsking(null)} onConfirm={() => { props.onClose(); void desk.removeFile(file); }} /> : null}
+      {asking === 'remove' ? <QuestionSheet title={`¿Eliminar ${what}?`} text="Se quita de aquí. Podrás deshacerlo enseguida." confirm="Eliminar" testID="confirmar-eliminar" onClose={() => setAsking(null)} onConfirm={() => { props.onClose(); void desk.removeFile(file); }} /> : null}
       {asking === 'rename' ? (
         <DispatchSheet title="Renombrar" testID="hoja-renombrar" typing onClose={() => setAsking(null)}>
           <TextInput testID="nuevo-nombre" autoFocus maxLength={NAME_MAX} value={name} onChangeText={setName} className="mb-3 min-h-[60px] rounded-[26px] bg-surface px-5 text-[17px] font-semibold text-on-surface" />

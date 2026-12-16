@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Camera, Check, CheckCircle2, ChevronDown, Factory, Info, Pencil, Search, Thermometer } from 'lucide-react';
-import { canFinish, canOpenStep, unitStepNow, limaTime, loadOf, missingLine, newDriverProblem, recentTrucks, stepIsDone, unitMarks, UNIT_STEPS, withRecentTruck, type DeskState, type DispatchDesk, type DispatchPlace, type DispatchOptions, type PlantDispatch, type PlantQueue, type UnitStep } from '@lilachat/shared';
+import { canFinish, canOpenStep, unitStepNow, limaTime, loadOf, missingLine, newDriverProblem, recentTrucks, stepIsDone, unitMarks, UNIT_STEPS, withRecentTruck, type DeskState, type DispatchDesk, type DispatchPlace, type DispatchOptions, type PlantDispatch, type PlantQueue, type ThermometerShot, type UnitStep } from '@lilachat/shared';
 import { CARD, Checks, FIELD, InfoRow, MAIN_BUTTON, SiteLine, SOFT_BUTTON } from './dispatchPieces';
 import { ClosingSheet } from './ClosingSheet';
 import { readTemperature, uploadOf } from './dispatchApi';
 import { EvidenceGrid, shoot } from './EvidenceGrid';
-import { DriverSheet, FinishSheet, PlateSheet, TemperatureSheet, TruckBadge, type ThermometerShot } from './UnitSheets';
+import { DriverSheet, FinishSheet, PlateSheet, TemperatureSheet, TruckBadge } from './UnitSheets';
 
 const RECENT_KEY = (companyId: string) => `lilachat:dispatch-recent:${companyId}`;
 const readRecent = (companyId: string): string[] => {

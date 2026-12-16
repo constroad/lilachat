@@ -1,4 +1,4 @@
-import { plantCompanyOf, dispatchFileOf, plantOrderOf, type DispatchFile, type PlantCompany, type PlantOrder } from './plantDispatch.js';
+import { plantCompanyOf, dispatchFileOf, plantOrderOf, type DispatchFile, type PlantCompany, type PlantOrder, type Production, type QueueCompany } from './plantDispatch.js';
 
 /** The rest of the plant's page (prototype `lab`, `tanques`, `fin`): laboratory photos, tanks and production. PURE. */
 type Raw = Record<string, unknown>;
@@ -92,6 +92,14 @@ export const labTarget = (orderIds: readonly string[]): string => `${LAB_TARGET}
 export const labOrdersOf = (target: string): string[] | null => (target.startsWith(LAB_TARGET) ? target.slice(LAB_TARGET.length).split(',').filter(Boolean) : null);
 
 /* Production */
+const PRODUCTION_LABEL: Record<Production['state'], string> = { idle: 'Producción sin iniciar', running: 'Producción en marcha', ended: 'Producción terminada' };
+/** How a company's production stands, and what the person may do now. It can end without having started here: the public page starts it too. */
+export function productionView({ production, canWrite }: QueueCompany, today: boolean): { title: string; detail: string; running: boolean; canStart: boolean; canEnd: boolean } {
+  const { state, since, by } = production;
+  const known = [since ? `Desde las ${limaTime(since)}` : '', by ?? ''].filter(Boolean).join(' · ');
+  const open = canWrite && today && state !== 'ended';
+  return { title: PRODUCTION_LABEL[state], detail: known || (state === 'idle' ? 'Foto y aviso al grupo de planta' : ''), running: state === 'running', canStart: open && state === 'idle', canEnd: open };
+}
 const PRODUCTION_REPEATED: Record<string, string> = { ya_iniciado: 'La producción ya estaba iniciada. No se avisó otra vez.', ya_terminado: 'La producción ya estaba terminada. No se avisó otra vez.' };
 export const productionNotice = (code: string | undefined): string => (code && PRODUCTION_REPEATED[code]) || 'Aviso enviado al grupo de planta.';
 export const additiveNotice = (code: string | undefined): string => (code === 'ya_avisado' ? 'Ya se había avisado este nivel.' : 'Aviso enviado al grupo de planta.');

@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ArrowLeft, Factory, Search, TriangleAlert, type LucideIcon } from 'lucide-react-native';
+import { ArrowLeft, Droplet, Factory, FlaskConical, Search, TriangleAlert, type LucideIcon } from 'lucide-react-native';
 import { matchTrucks, showsCompany, type DeskState, type DispatchDesk, type PlantDispatch } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { CARD, CompanyMark, DIVIDER, MUTED } from './dispatchPieces';
 import { DispatchSheet, Finder, PlantSheet, QuestionSheet, Scroller, TruckBadge } from './UnitSheets';
 
 type Step = 'menu' | 'cubication' | 'plant' | 'cancel';
-type Props = { desk: DispatchDesk; state: DeskState; dispatch: PlantDispatch | null; canWrite: boolean; onClose: () => void };
+type Props = { desk: DispatchDesk; state: DeskState; dispatch: PlantDispatch | null; canWrite: boolean; onPage: (page: PlantPage) => void; onClose: () => void };
+/** What opens as a page of its own inside «Despachos». */
+export type PlantPage = 'lab' | 'tanks';
 
 /** «Consultar cubicaje»: every company's fleet, without touching the queue. */
 function Cubication({ desk, state, onClose }: Pick<Props, 'desk' | 'state' | 'onClose'>) {
@@ -44,8 +46,8 @@ function MenuRow(props: { testID: string; Icon: LucideIcon; title: string; line?
   );
 }
 
-/** «Acciones de planta» (prototype `acc`). The laboratory, the tanks and the production come with Portal's second batch. */
-export function PlantMenu({ desk, state, dispatch, canWrite, onClose }: Props) {
+/** «Acciones de planta» (prototype `acc`). Starting and ending the production are on each company's row of the queue. */
+export function PlantMenu({ desk, state, dispatch, canWrite, onPage, onClose }: Props) {
   const [step, setStep] = useState<Step>('menu');
   const options = dispatch ? state.options[dispatch.company.id] : undefined;
   const going = canWrite && dispatch?.state === 'progress';
@@ -55,8 +57,10 @@ export function PlantMenu({ desk, state, dispatch, canWrite, onClose }: Props) {
   return (
     <DispatchSheet title="Acciones de planta" testID="hoja-acciones-de-planta" onClose={onClose}>
       <View className={CARD}>
-        <MenuRow first testID="accion-cubicaje" Icon={Search} title="Consultar cubicaje" line="Buscar placa y ver m³ sin tocar la cola" onPress={() => setStep('cubication')} />
+        <MenuRow first testID="accion-laboratorio" Icon={FlaskConical} title="Fotos de laboratorio" line="Registro por pedido del día" onPress={() => onPage('lab')} />
+        <MenuRow testID="accion-cubicaje" Icon={Search} title="Consultar cubicaje" line="Buscar placa y ver m³ sin tocar la cola" onPress={() => setStep('cubication')} />
         {going && options?.plants.length ? <MenuRow testID="accion-planta" Icon={Factory} title="Planta de despacho" line={dispatch.plant ? `Actual: ${dispatch.plant.name}` : 'Sin elegir'} onPress={() => setStep('plant')} /> : null}
+        {state.queue?.companies.some((company) => company.tanks) ? <MenuRow testID="accion-tanques" Icon={Droplet} title="Ver tanques" line="Niveles y cálculo de aditivo" onPress={() => onPage('tanks')} /> : null}
         {dispatch ? <MenuRow testID="accion-volver" Icon={ArrowLeft} title="Volver a la cola" onPress={() => { onClose(); desk.close(); }} /> : null}
         {going ? <MenuRow danger testID="accion-cancelar" Icon={TriangleAlert} title="Cancelar despacho" line="Reinicia los datos del viaje" onPress={() => setStep('cancel')} /> : null}
       </View>

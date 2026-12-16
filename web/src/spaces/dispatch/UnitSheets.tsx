@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Minus, Plus, Search, UserPlus } from 'lucide-react';
-import { emergencyPlate, finishRows, licenseLine, matchDrivers, matchTrucks, temperatureDraft, temperatureRead, temperatureStepped, temperatureToSave, temperatureTyped, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
+import { emergencyPlate, finishRows, licenseLine, matchDrivers, matchTrucks, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { BADGE, CARD, CompanyMark, FIELD, InfoRow, MAIN_BUTTON, PickedCheck, SOFT_BUTTON } from './dispatchPieces';
 
@@ -71,36 +71,19 @@ export function DriverSheet({ desk, options, onClose, onNew }: SheetProps & { op
 }
 
 /** By hand, or correcting what the photo said: the person's number is the one kept. */
-/** `shot`: the thermometer's photo and what is being read from it. It can be wrong, so the photo stays big beside the number and the person confirms. */
-export type ThermometerShot = { preview: string; reading: Promise<{ value: number | null; message: string }> };
-const SHOWS_READING_MS = 1_000;
-
+/** The reading can be wrong, so the photo stays big beside the number and the person confirms it. */
 export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: SheetProps & { shot: ThermometerShot | null; onAnother: () => void }) {
   const [draft, setDraft] = useState(() => temperatureDraft(dispatch.temperature, shot ? 'photo' : 'nothing'));
   const [hint, setHint] = useState('');
   useEffect(() => {
     if (!shot) return undefined;
-    let here = true;
     setDraft(temperatureDraft(null, 'photo'));
-    setHint('');
-    // Turned off it answers at once: nobody sees a wait that leads nowhere.
-    const slow = setTimeout(() => setHint('Leyendo el número… También puedes escribirlo.'), SHOWS_READING_MS);
-    void shot.reading.then(({ value, message }) => {
-      clearTimeout(slow);
-      if (!here) return;
-      setHint(message);
-      if (value !== null) setDraft((before) => temperatureRead(before, value));
-    });
-    return () => {
-      here = false;
-      clearTimeout(slow);
-    };
+    return watchReading(shot, { hint: setHint, read: (value) => setDraft((before) => temperatureRead(before, value)) });
   }, [shot]);
-  const save = temperatureToSave(draft);
-  const asks = save?.source === 'photo';
+  const { title, button, save } = temperatureWords(draft);
   const round = 'grid h-16 w-16 shrink-0 place-items-center rounded-full bg-surface';
   return (
-    <Overlay look="sheet" title={asks ? `¿Marca ${save.value} °C?` : 'Temperatura de salida'} onClose={onClose}>
+    <Overlay look="sheet" title={title} onClose={onClose}>
       {shot ? <img src={shot.preview} alt="Foto del termómetro" data-testid="foto-a-confirmar" className="max-h-[38vh] w-full rounded-[22px] bg-surface object-contain" /> : null}
       <div className="flex items-center justify-center gap-4 py-4">
         <button type="button" aria-label="Bajar un grado" onClick={() => setDraft(temperatureStepped(draft, -1))} className={round}><Minus size={28} /></button>
@@ -108,7 +91,7 @@ export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: S
         <button type="button" aria-label="Subir un grado" onClick={() => setDraft(temperatureStepped(draft, 1))} className={round}><Plus size={28} /></button>
       </div>
       {hint ? <p role="status" data-testid="aviso-lectura" className="pb-3 text-center text-sm text-on-surface-variant">{hint}</p> : null}
-      <button type="button" data-testid="guardar-temperatura" disabled={Boolean(desk.state.busy) || !save} onClick={() => save && void desk.temperature(save.value, save.source).then((done) => done && onClose())} className={MAIN_BUTTON}>{!save ? 'Escribe entre 80 y 200 °C' : asks ? `Sí, ${save.value} °C` : `Guardar ${save.value} °C`}</button>
+      <button type="button" data-testid="guardar-temperatura" disabled={Boolean(desk.state.busy) || !save} onClick={() => save && void desk.temperature(save.value, save.source).then((done) => done && onClose())} className={MAIN_BUTTON}>{button}</button>
       {shot ? <button type="button" onClick={onAnother} className={`${SOFT_BUTTON} mt-2 w-full`}>Otra foto</button> : null}
     </Overlay>
   );

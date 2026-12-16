@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
 import { Check, Minus, Plus, Search, UserPlus } from 'lucide-react-native';
-import { emergencyPlate, finishRows, licenseLine, matchDrivers, matchTrucks, TEMPERATURE_START, temperatureIsValid, temperatureStep, typedTemperature, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
+import { emergencyPlate, finishRows, licenseLine, matchDrivers, matchTrucks, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Sheet } from '../../ui/Sheet';
 import { SheetTitle } from '../../ui/SheetMenu';
 import { useKeyboardState } from 'react-native-keyboard-controller';
@@ -93,22 +94,33 @@ export function DriverSheet({ desk, options, onClose, onNew }: SheetProps & { op
 }
 
 /** By hand, or correcting what the photo said: the person's number is the one kept. */
-export function TemperatureSheet({ desk, dispatch, onClose }: SheetProps) {
+const PHOTO_SHARE = 0.34;
+const PHOTO_WHILE_TYPING = 110;
+/** The reading can be wrong, so the photo stays big beside the number and the person confirms it. */
+export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: SheetProps & { shot: ThermometerShot | null; onAnother: () => void }) {
   const colors = useColores();
-  const [value, setValue] = useState(dispatch.temperature ?? TEMPERATURE_START);
-  const [typed, setTyped] = useState(String(value));
-  const change = (next: number) => { setValue(next); setTyped(String(next)); };
-  const base = temperatureIsValid(value) ? value : TEMPERATURE_START;
+  const { height } = useWindowDimensions();
+  const typing = useKeyboardState((state) => state.isVisible);
+  const [draft, setDraft] = useState(() => temperatureDraft(dispatch.temperature, shot ? 'photo' : 'nothing'));
+  const [hint, setHint] = useState('');
+  useEffect(() => {
+    if (!shot) return undefined;
+    setDraft(temperatureDraft(null, 'photo'));
+    return watchReading(shot, { hint: setHint, read: (value) => setDraft((before) => temperatureRead(before, value)) });
+  }, [shot]);
+  const { title, button, save } = temperatureWords(draft);
   const round = 'h-[68px] w-[68px] items-center justify-center rounded-full bg-surface';
-  const valid = temperatureIsValid(value);
   return (
-    <DispatchSheet title="Temperatura de salida" testID="hoja-temperatura" typing onClose={onClose}>
+    <DispatchSheet title={title} testID="hoja-temperatura" typing onClose={onClose}>
+      {shot ? <Image testID="foto-a-confirmar" accessibilityLabel="Foto del termómetro" source={{ uri: shot.preview }} contentFit="contain" style={{ width: '100%', height: typing ? PHOTO_WHILE_TYPING : height * PHOTO_SHARE, borderRadius: 22, backgroundColor: colors.surface }} /> : null}
       <View className="flex-row items-center justify-center gap-3 py-4">
-        <Pressable testID="temperatura-menos" accessibilityLabel="Bajar un grado" onPress={() => change(temperatureStep(base, -1))} className={round}><Minus size={30} color={colors['on-surface']} /></Pressable>
-        <View className="flex-row items-baseline"><TextInput testID="temperatura" accessibilityLabel="Temperatura en grados" keyboardType="decimal-pad" selectTextOnFocus value={typed} onChangeText={(text) => { setTyped(text); setValue(typedTemperature(text) ?? Number.NaN); }} style={FIGURE} className="min-w-[120px] p-0 text-center text-[52px] font-extrabold text-on-surface" /><Text className={`text-[24px] font-bold ${MUTED}`}>°C</Text></View>
-        <Pressable testID="temperatura-mas" accessibilityLabel="Subir un grado" onPress={() => change(temperatureStep(base, 1))} className={round}><Plus size={30} color={colors['on-surface']} /></Pressable>
+        <Pressable testID="temperatura-menos" accessibilityLabel="Bajar un grado" onPress={() => setDraft(temperatureStepped(draft, -1))} className={round}><Minus size={30} color={colors['on-surface']} /></Pressable>
+        <View className="flex-row items-baseline"><TextInput testID="temperatura" accessibilityLabel="Temperatura en grados" keyboardType="decimal-pad" selectTextOnFocus placeholder="—" placeholderTextColor={colors['on-surface-variant']} value={draft.typed} onChangeText={(text) => setDraft(temperatureTyped(draft, text))} style={FIGURE} className="min-w-[120px] p-0 text-center text-[52px] font-extrabold text-on-surface" /><Text className={`text-[24px] font-bold ${MUTED}`}>°C</Text></View>
+        <Pressable testID="temperatura-mas" accessibilityLabel="Subir un grado" onPress={() => setDraft(temperatureStepped(draft, 1))} className={round}><Plus size={30} color={colors['on-surface']} /></Pressable>
       </View>
-      <View className="flex-row"><MainButton testID="guardar-temperatura" disabled={Boolean(desk.state.busy) || !valid} label={valid ? `Guardar ${value} °C` : 'Escribe entre 80 y 200 °C'} onPress={() => void desk.temperature(value, 'manual').then((done) => done && onClose())} /></View>
+      {hint ? <Text testID="aviso-lectura" accessibilityLiveRegion="polite" className={`pb-3 text-center text-[14px] ${MUTED}`}>{hint}</Text> : null}
+      <View className="flex-row"><MainButton testID="guardar-temperatura" disabled={Boolean(desk.state.busy) || !save} label={button} onPress={() => { if (save) void desk.temperature(save.value, save.source).then((done) => done && onClose()); }} /></View>
+      {shot ? <View className="mt-2"><SoftButton testID="otra-foto" label="Otra foto" onPress={onAnother} /></View> : null}
     </DispatchSheet>
   );
 }
@@ -123,7 +135,7 @@ export function PlantSheet({ desk, dispatch, options, onClose }: SheetProps & { 
 }
 
 /** The last look (prototype `salida`): the company first, since José could not tell whose unit it was (16/12). */
-export function FinishSheet({ desk, dispatch, showCompany, onClose }: SheetProps & { showCompany: boolean }) {
+export function FinishSheet({ desk, dispatch, showCompany, onLast, onClose }: SheetProps & { showCompany: boolean; /** The order has no more units: its closing. */ onLast: () => void }) {
   const busy = desk.state.busy === 'finish';
   return (
     <DispatchSheet title="¿Unidad lista para salir?" testID="hoja-de-salida" onClose={onClose}>
@@ -135,7 +147,7 @@ export function FinishSheet({ desk, dispatch, showCompany, onClose }: SheetProps
         </View>
         <Text className={`px-3 text-center text-[13px] ${MUTED}`}>Se genera el vale PDF y se avisa al grupo de planta</Text>
       </Scroller>
-      <View className="mt-3 flex-row"><MainButton testID="confirmar-salida" disabled={busy} label={busy ? 'Confirmando…' : 'Confirmar salida'} onPress={() => void desk.finish().then(onClose)} /></View>
+      <View className="mt-3 flex-row"><MainButton testID="confirmar-salida" disabled={busy} label={busy ? 'Confirmando…' : 'Confirmar salida'} onPress={() => void desk.finish().then((done) => (done?.last ? onLast() : onClose()))} /></View>
       <Pressable testID="todavia-no" onPress={onClose} className="mt-1 min-h-[52px] items-center justify-center"><Text className="text-[16px] font-bold text-on-surface">Todavía no</Text></Pressable>
     </DispatchSheet>
   );

@@ -1,16 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { ArrowRight, Check, Factory, Play, Truck } from 'lucide-react-native';
-import { companyChips, unitStepNow, leftToSendLine, limaDay, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DeskState, type DispatchDesk, type PlantDispatch, type PlantQueue, type QueueCompany, type QueueSegment } from '@lilachat/shared';
+import { ArrowRight, Check, Truck } from 'lucide-react-native';
+import { companyChips, unitStepNow, leftToSendLine, limaDay, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DeskState, type DispatchDesk, type DispatchPlace, type PlantDispatch, type PlantQueue, type QueueSegment } from '@lilachat/shared';
 import { Segmentado } from '../../ui/Segmentado';
 import { Sheet } from '../../ui/Sheet';
 import { SheetTitle } from '../../ui/SheetMenu';
 import { useColores } from '../../ui/tema';
 import { CARD, CompanyMark, DIVIDER, MainButton, MUTED } from './dispatchPieces';
+import { Production } from './PlantProduction';
 
 const DAYS_OFFERED = 7;
-const PRODUCTION = { idle: 'Producción sin iniciar', running: 'Producción en marcha', ended: 'Producción terminada' } as const;
 const PLATE_PENDING = 'Placa por asignar';
 const TABULAR = { fontVariant: ['tabular-nums' as const] };
 
@@ -23,21 +23,6 @@ function Strip({ queue, dayLabel, onDay }: { queue: PlantQueue; dayLabel: string
       <Pressable testID="despachos-dia" accessibilityLabel={`Día, ${dayLabel}`} onPress={onDay} className={box}>{cell('Día', dayLabel)}</Pressable>
       <View className={`${box} border-l border-outline/15`}>{cell('Viajes', String(counts.trips))}</View>
       <View testID="despachos-en-cola" className={`${box} border-l border-outline/15`}>{cell('En cola', String(counts.waiting), true)}</View>
-    </View>
-  );
-}
-
-/** How each company's production stands today. Starting and ending it come with Portal's second batch of tools. */
-function Production({ company, named, first }: { company: QueueCompany; named: boolean; first: boolean }) {
-  const colors = useColores();
-  const { state, since, by } = company.production;
-  const detail = [since ? `Desde las ${limaTime(since)}` : '', by ?? ''].filter(Boolean).join(' · ');
-  const Icon = state === 'running' ? Play : Factory;
-  return (
-    <View className={`flex-row items-center gap-3 px-4 py-3 ${first ? '' : DIVIDER}`}>
-      <View className={`h-11 w-11 items-center justify-center rounded-full ${state === 'running' ? 'bg-primary/10' : 'bg-surface-variant'}`}><Icon size={20} color={state === 'running' ? colors.primary : colors['on-surface']} /></View>
-      <View className="min-w-0 flex-1"><Text className="text-[16px] font-bold text-on-surface">{PRODUCTION[state]}</Text>{detail ? <Text numberOfLines={1} className={`text-[13px] ${MUTED}`}>{detail}</Text> : null}</View>
-      {named ? <CompanyMark company={company} /> : null}
     </View>
   );
 }
@@ -85,7 +70,7 @@ function Row({ dispatch, company, first, onOpen }: { dispatch: PlantDispatch; co
       <View className="min-w-0 flex-1">
         <Text className="text-[16px] font-bold text-on-surface">{dispatch.truck?.plate ?? PLATE_PENDING}{out && dispatch.departedAt ? ` · ${limaTime(dispatch.departedAt)}` : ''}</Text>
         <Text numberOfLines={1} className={`text-[14px] ${MUTED}`}>{[loadOf(dispatch), dispatch.client].filter(Boolean).join(' · ')}</Text>
-        {dispatch.siteless ? <Text className="text-[13px] font-semibold text-warning">El pedido todavía no tiene planta</Text> : null}
+        {dispatch.siteless ? <Text className="text-[13px] font-semibold text-warning">Planta sin asignar</Text> : null}
       </View>
       {company}
     </Pressable>
@@ -112,7 +97,7 @@ function Days({ desk, now, visible, onClose }: { desk: DispatchDesk; now: number
 }
 
 /** The day's queue (prototype `cola`). */
-export function QueueView({ desk, state, bottom }: { desk: DispatchDesk; state: DeskState; bottom: number }) {
+export function QueueView({ desk, place, state, bottom }: { desk: DispatchDesk; place: DispatchPlace; state: DeskState; bottom: number }) {
   const [segment, setSegment] = useState<QueueSegment>('queue');
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [days, setDays] = useState(false);
@@ -129,7 +114,7 @@ export function QueueView({ desk, state, bottom }: { desk: DispatchDesk; state: 
     <ScrollView testID="cola-de-despachos" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24, gap: 12 }}>
       <Strip queue={queue} dayLabel={dayLabel} onDay={() => setDays(true)} />
       {left ? <Pressable testID="fotos-por-subir" onPress={() => void desk.retryUploads()} className="min-h-[56px] flex-row items-center justify-between rounded-[26px] bg-error/10 px-[18px]"><Text className="text-[15px] font-bold text-error">{left}</Text><Text className="text-[15px] font-bold text-error underline">Reintentar</Text></Pressable> : null}
-      {queue.companies.length ? <View className={CARD}>{queue.companies.map((company, index) => <Production key={company.id} company={company} named={several} first={index === 0} />)}</View> : null}
+      {queue.companies.length ? <View className={CARD}>{queue.companies.map((company, index) => <Production key={company.id} desk={desk} place={place} company={company} named={several} first={index === 0} today={state.day === limaDay(now)} />)}</View> : null}
       <Progress queue={queue} companyId={companyId} />
       <Segmentado valor={segment} onCambiar={setSegment} opciones={[{ key: 'queue', etiqueta: 'En cola', cuenta: counts.waiting, testID: 'ver-en-cola' }, { key: 'dispatched', etiqueta: 'Despachados', cuenta: counts.dispatched, testID: 'ver-despachados' }]} />
       {several ? (

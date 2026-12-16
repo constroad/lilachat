@@ -45,7 +45,7 @@ export function RouteMapWeb(props: { points: readonly (RoutePoint & { n?: number
   const dots = props.place ? map.points.slice(1) : map.points;
   const line = map.points.map((point) => `${point.left},${point.top}`).join(' ');
   return (
-    <span data-testid="mapa-ruta" className={`relative block overflow-hidden bg-background ${props.look ? 'rounded-[8px] border border-outline/20' : 'rounded-lg'}`} style={{ width: box.width, height: box.height }}>
+    <span data-testid="mapa-ruta" className={`relative block max-w-full overflow-hidden bg-background ${props.look ? 'rounded-[8px] border border-outline/20' : 'rounded-lg'}`} style={{ width: box.width, height: box.height }}>
       {map.tiles.map((tile) => (
         <img key={tile.url} src={tile.url} alt="" referrerPolicy="strict-origin-when-cross-origin" loading="lazy" draggable={false} className="absolute max-w-none" style={{ left: tile.left, top: tile.top, width: 256, height: 256 }} />
       ))}

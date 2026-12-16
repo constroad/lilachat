@@ -134,11 +134,14 @@ function CardLink({ card, onOpen }: { card: BotCard; onOpen: OpenAddress }) {
   if (!solid && !footer) return <View className="flex-row items-center justify-between" style={{ gap: 8 }}>{button}</View>;
   return (
     <View testID="tarjeta-pie" className="mt-0.5 flex-row flex-wrap items-center justify-between" style={{ gap: 8 }}>
-      {footer ? <Text className="min-w-0 flex-1 text-[12px] text-on-surface-variant">{footer}</Text> : <View />}
+      {footer ? <Text className="text-[12px] text-on-surface-variant" style={FOOTER_ROOM}>{footer}</Text> : <View />}
       {button}
     </View>
   );
 }
+
+/** Beside a wide button the footer keeps almost half the line; what does not fit sends the button under it. */
+const FOOTER_ROOM = { flexGrow: 1, flexShrink: 1, flexBasis: '45%' } as const;
 
 type SentAction = { id: string; state: 'sending' | 'sent' } | null;
 const sentLabel = (action: CardAction, sent: SentAction) => (sent?.id === action.id ? (sent.state === 'sending' ? 'Enviando…' : 'Enviado ✓') : action.label);

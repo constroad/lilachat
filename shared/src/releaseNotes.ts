@@ -17,6 +17,15 @@ const MAX_VERSIONS_SHOWN = 3;
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '0.1.194',
+    audience: 'all',
+    items: [
+      'Lilachat ahora se llama Obrix: nombre y logo nuevos en el teléfono, en la computadora y en los avisos.',
+      'Tus chats, espacios y archivos siguen igual, y no tienes que volver a entrar.',
+      'Cuando salga una versión nueva, la app te la ofrece sola: tocas «Actualizar» y se instala.',
+    ],
+  },
+  {
     version: '0.1.193',
     audience: 'all',
     items: [
@@ -182,7 +191,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     // Everyone: Lilachat as a share target from other apps (José, 02/11), and the «Te ataco» winks.
     audience: 'all',
     items: [
-      'Lilachat aparece al tocar «Compartir» en YouTube, Instagram, TikTok, Facebook y cualquier otra app.',
+      'Obrix aparece al tocar «Compartir» en YouTube, Instagram, TikTok, Facebook y cualquier otra app.',
       'Comparte un enlace, fotos, videos o archivos y elige hasta 5 chats para mandarlos.',
       'Si lo mandas a un solo chat, ese chat se abre para que sigas la conversación.',
       'Guiños nuevos en «Te ataco»: chancletazo, pastelazo, huevazo y más, con «Devolver» para responder.',
@@ -325,7 +334,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
     version: '0.1.162',
     items: [
-      '«Conecta tu cuenta» de una app se hace dentro de Lilachat: tu correo o WhatsApp y el código, sin salir de la app.',
+      '«Conecta tu cuenta» de una app se hace dentro de Obrix: tu correo o WhatsApp y el código, sin salir de la app.',
       'El formulario sube con el teclado, trae lo que la app ya sabe y te dice por qué te lo pide.',
       'Cerrar un formulario lo descarta, y el paso siguiente se abre solo.',
       '«Trabajando…» ya no se queda pegado: si la app no responde, te lo dice para que lo intentes de nuevo.',
@@ -402,9 +411,9 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     version: '0.1.153',
     items: [
       'Guiños de temporada para todo el año, cinco por temporada.',
-      'Los videos de YouTube, TikTok, Instagram y Facebook se ven dentro de Lilachat.',
+      'Los videos de YouTube, TikTok, Instagram y Facebook se ven dentro de Obrix.',
       'Comparte tu ubicación desde el clip.',
-      'Ajustes → Almacenamiento: cuánto ocupa Lilachat y qué liberar.',
+      'Ajustes → Almacenamiento: cuánto ocupa Obrix y qué liberar.',
     ],
   },
 ];
@@ -437,7 +446,7 @@ const AUDIENCE_LINES: Record<Exclude<ReleaseAudience, 'all'>, string> = { spaces
 /** The `--notes` text for `lila apk publish`. */
 export const releaseNotesText = (note: ReleaseNote): string => {
   const audience = note.audience && note.audience !== 'all' ? `${AUDIENCE_LINES[note.audience]}\n` : '';
-  return `Lilachat ${note.version}\n${audience}\n${note.items.map((item) => `- ${item}`).join('\n')}\n`;
+  return `Obrix ${note.version}\n${audience}\n${note.items.map((item) => `- ${item}`).join('\n')}\n`;
 };
 
 /** Who published notes are for; notes without the line (every version before 0.1.167) are for everyone. */

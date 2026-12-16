@@ -52,6 +52,8 @@ class LlamadaEntranteModule : Module() {
     // The same tap with its destination: space, thread and message (agentes 25/10/2026).
     Function("avisoPendiente") { Puente.tomarAvisoPendiente()?.asMap() }
     Function("limpiarChat") { chatId: String -> AvisoDeMensaje.limpiar(contexto, chatId) }
+    // JS asks for it to declare the «read elsewhere» push capability (José 15/12).
+    Function("clearsReadNotices") { true }
     // A message with the app in front: its sound only, nothing in the tray (José, 21/10).
     Function("playInAppAlert") { AvisoDeMensaje.playInAppAlert(contexto) }
     Function("puedePantallaCompleta") {

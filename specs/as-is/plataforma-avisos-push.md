@@ -11,7 +11,7 @@ sonidos e insignia de no leídos.
 
 Los avisos por tema de las apps (`notice_topics`) están en `bots-api-y-tarjetas.md`.
 
-**Fecha de corte:** 15/12/2026 (APK 0.1.193; el aviso nativo cambió el 16/11 y vuelve a cambiar en el APK siguiente).
+**Fecha de corte:** 15/12/2026 (APK 0.1.193; el aviso nativo cambió el 16/11 y vuelve a cambiar en el APK 0.1.195, versionCode 196).
 Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.29, §137,
 §179 y §26.
 
@@ -43,7 +43,7 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   - `POST /entregado`: el teléfono confirma la entrega con un token corto del mensaje
     (`entregaPorAviso.ts`, `tokenDeRespuesta.ts`). Da el doble check sin abrir la app.
     Desde el 16/11 cada confirmación deja una línea con la demora desde el envío. Desde el
-    APK siguiente al 0.1.193 la línea suma `fcm=<entregada>/<original>`: la prioridad con
+    APK 0.1.195 la línea suma `fcm=<entregada>/<original>`: la prioridad con
     la que FCM entregó el push y la pedida. Un `normal/high` es un push alto que Android
     retuvo (Doze o app degradada); `high/high` con demora grande apunta a otra cosa.
   - `POST /responder` y `/leido`: responder y marcar leído desde el aviso
@@ -80,7 +80,7 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
     `POST /api/push/avisos-leidos` cuáles son de chats ya leídos y los quita.
   - Tras limpiar un aviso, `settleNoticeSummary` reconstruye el resumen 1,5 s después
     (cuando Android ya aplicó la cancelación) y lo quita si quedó solo.
-  - APK siguiente (nativo): el push `tipo: leido` (prioridad NORMAL, solo a teléfonos con
+  - APK 0.1.195 (nativo): el push `tipo: leido` (prioridad NORMAL, solo a teléfonos con
     la capacidad `leido-nativo`) quita el aviso de un chat leído en otro lado aunque la
     app esté cerrada (`AvisoDeMensaje.readElsewhere`); el resumen se arma sin el chat recién
     cancelado, con la hora de su mensaje más nuevo y sin volver a alertar.
@@ -146,7 +146,7 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   proceso moría antes de dibujar.
 - **15/12** · El aviso «de la 1:21 a las 2:24» y el contador de 25: la app concilia los avisos
   nativos con el server al volver; el resumen se reconstruye cuando Android ya aplicó la
-  cancelación; el próximo APK limpia lo leído en otro lado con la app cerrada.
+  cancelación; el APK 0.1.195 limpia lo leído en otro lado con la app cerrada.
 
 ### 15/12 · Aviso «atrasado» y contador falso: cadena de causa
 
@@ -184,7 +184,7 @@ Evidencia y cadena (lo verificado y lo que no):
    también los silenciosos (chat silenciado, solo acusan entrega); con la app adelante
    tampoco dibuja. Arreglo: el push silencioso va NORMAL. Qué retuvo exactamente
    (degradación, Doze o la «suspensión profunda» de Samsung) lo dirá el campo
-   `fcm=<entregada>/<original>` del acuse desde el APK siguiente.
+   `fcm=<entregada>/<original>` del acuse desde el APK 0.1.195.
 4. **El contador del ícono no bajaba al leer en otro lado con la app dormida.** Los avisos
    de un chat solo se quitaban al abrirlo en el teléfono o si la app estaba viva y su socket
    oía el acuse; leído en la web con la app dormida, el aviso, sus líneas guardadas (hasta 7,
@@ -215,7 +215,7 @@ No hay un diseño Stitch del aviso del sistema: sigue a WhatsApp (§45.29).
   credencial real es la cuenta de servicio de `credencialFcm.ts`. **Verificado en
   código** (comentario viejo).
 - Responder desde el aviso en la web: **no verificado**.
-- 15/12: confirmar que `6a87c797…` es José y, con el APK siguiente, leer `fcm=` en los
+- 15/12: confirmar que `6a87c797…` es José y, con el APK 0.1.195, leer `fcm=` en los
   acuses tardíos; en su Samsung revisar que Lilachat no esté en «Aplicaciones en suspensión
   profunda». Reproducir en el emulador el resumen huérfano con el APK actual.
 

@@ -47,7 +47,9 @@ data class MensajeRecibido(
   val chatPhoto: String = "",
   /** The space of the chat and the thread the message belongs to (agentes 25/10/2026); empty when the push has none. */
   val workspaceId: String = "",
-  val hiloDe: String = ""
+  val hiloDe: String = "",
+  /** How FCM delivered it, «delivered/original» priority (José 15/12); sent back with the ack. */
+  val fcm: String = ""
 ) {
   companion object {
     fun desdePush(data: Map<String, String>): MensajeRecibido? {
@@ -136,16 +138,16 @@ object AvisoDeMensaje {
     val started = System.currentTimeMillis()
     // With the app in front the app shows the message (it came by the socket).
     val drawn = if (mensaje.silencioso || appAdelante) null else drawText(contexto, mensaje)
-    mensaje.entrega?.let { token -> acknowledge(contexto, token) }
+    mensaje.entrega?.let { token -> acknowledge(contexto, token, mensaje.fcm) }
     if (drawn != null && hasMedia(drawn.mensaje)) drawWithMedia(contexto, drawn, started)
   }
 
   private data class Drawn(val mensaje: MensajeRecibido, val lineas: List<Linea>)
 
-  private fun acknowledge(contexto: Context, token: String) {
+  private fun acknowledge(contexto: Context, token: String, fcm: String) {
     val servidor = Preferencias.servidor(contexto) ?: return
     try {
-      Http.postearToken("${servidor.trimEnd('/')}/api/push/entregado", token)
+      Http.postearToken("${servidor.trimEnd('/')}/api/push/entregado", token, fcm)
     } catch (_: Exception) {
       // Without network the ack does not arrive: the app sends it when it syncs.
     }
@@ -226,7 +228,7 @@ object AvisoDeMensaje {
       .build()
     try {
       NotificationManagerCompat.from(contexto).notify(idDe(mensaje.chatId), aviso)
-      updateSummary(contexto)
+      updateSummary(contexto, posted = idDe(mensaje.chatId) to aviso)
     } catch (_: SecurityException) {
       // Sin permiso de notificaciones: el mensaje igual está, se ve al abrir.
     }
@@ -236,19 +238,30 @@ object AvisoDeMensaje {
    * The bundle's summary: «5 mensajes de 3 chats» with a line per chat. Android
    * shows it only with two chats or more; with none left it goes away. It never
    * sounds (each chat's notice already did).
+   *
+   * José 15/12: a 1:21 p. m. message showed up at 2:24 as «1 mensaje de 1 chat».
+   * `NotificationManager.notify` and `cancel` only QUEUE the change, so
+   * `activeNotifications` read right after still lists the chat just cancelled
+   * (and may miss the one just posted): the summary was rebuilt around the read
+   * chat and stayed alone on screen, stamped with the time of the cancel. Now
+   * the caller says what it just cancelled or posted, and the summary carries
+   * the time of its newest message, never the time it was rebuilt.
    */
-  private fun updateSummary(context: Context) {
+  private fun updateSummary(context: Context, gone: Int? = null, posted: Pair<Int, android.app.Notification>? = null) {
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
-    val chats = manager.activeNotifications.filter { it.notification.group == GROUP && it.id != SUMMARY_ID }
+    val active = manager.activeNotifications
+      .filter { it.notification.group == GROUP && it.id != SUMMARY_ID && it.id != gone && it.id != posted?.first }
+      .map { it.notification }
+    val chats = active + listOfNotNull(posted?.second)
     if (chats.isEmpty()) {
       manager.cancel(SUMMARY_ID)
       return
     }
-    val messages = chats.sumOf { it.notification.number.coerceAtLeast(1) }
+    val messages = chats.sumOf { it.number.coerceAtLeast(1) }
     val text = "${plural(messages, "mensaje", "mensajes")} de ${plural(chats.size, "chat", "chats")}"
     val inbox = NotificationCompat.InboxStyle().setSummaryText(text)
     for (chat in chats) {
-      val extras = chat.notification.extras
+      val extras = chat.extras
       inbox.addLine("${extras.getCharSequence(NotificationCompat.EXTRA_TITLE) ?: ""}: ${extras.getCharSequence(NotificationCompat.EXTRA_TEXT) ?: ""}")
     }
     val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
@@ -263,6 +276,11 @@ object AvisoDeMensaje {
       .setGroup(GROUP)
       .setGroupSummary(true)
       .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+      // The time of its newest message, not of the rebuild; never a second alert.
+      .setWhen(chats.maxOf { it.`when` })
+      .setShowWhen(true)
+      .setOnlyAlertOnce(true)
+      .setSilent(true)
       .setAutoCancel(true)
       .setContentIntent(open)
       .build()
@@ -329,7 +347,25 @@ object AvisoDeMensaje {
   fun limpiar(contexto: Context, chatId: String) {
     NotificationManagerCompat.from(contexto).cancel(idDe(chatId))
     contexto.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE).edit().remove(chatId).apply()
-    updateSummary(contexto)
+    updateSummary(contexto, gone = idDe(chatId))
+  }
+
+  /**
+   * The chat was read up to `seq` elsewhere (the web, another phone), with this
+   * app maybe closed (José 15/12: the launcher said 25 unread that were not).
+   * Everything read: its notice goes. Something newer still unread: the notice
+   * stays, but the read lines are forgotten, so the next push does not count
+   * them again.
+   */
+  fun readElsewhere(contexto: Context, chatId: String, seq: Int) {
+    val preferencias = contexto.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
+    val left = leerLineas(preferencias.getString(chatId, null)).filter { it.seq > seq }
+    if (left.isEmpty()) return limpiar(contexto, chatId)
+    val json = JSONArray()
+    for (linea in left) {
+      json.put(JSONObject().put("seq", linea.seq).put("autor", linea.autor).put("cuerpo", linea.cuerpo).put("at", linea.at).put("foto", linea.photo))
+    }
+    preferencias.edit().putString(chatId, json.toString()).apply()
   }
 
   /**

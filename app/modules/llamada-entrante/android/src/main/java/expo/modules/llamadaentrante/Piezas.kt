@@ -28,11 +28,20 @@ class ServicioDeAvisos : ExpoFirebaseMessagingService() {
       "llamada" -> if (!appAdelante()) DatosDeLlamada.desdePush(data, this)?.let { AvisoDeLlamada.mostrar(this, it) }
       "llamada-fin" -> data["chatId"]?.let { AvisoDeLlamada.quitar(this, it) }
       // FL8.2: el mensaje se acusa (doble check) y se dibuja desde acá.
-      "mensaje" -> MensajeRecibido.desdePush(data)?.let { AvisoDeMensaje.recibir(this, it, appAdelante()) }
+      // José 15/12: the ack says how FCM delivered it (a HIGH push held by Android arrives as normal).
+      "mensaje" -> MensajeRecibido.desdePush(data)?.copy(fcm = "${nombreDePrioridad(remoteMessage.priority)}/${nombreDePrioridad(remoteMessage.originalPriority)}")?.let { AvisoDeMensaje.recibir(this, it, appAdelante()) }
+      // José 15/12: the chat was read elsewhere; its notice and its count go, even with the app closed.
+      "leido" -> data["chatId"]?.let { AvisoDeMensaje.readElsewhere(this, it, data["seq"]?.toIntOrNull() ?: Int.MAX_VALUE) }
       // Pending 63: a reminder rings full screen, even locked.
       "recordatorio" -> ReminderAlarmData.fromPush(data)?.let { ReminderAlarm.show(this, it) }
       else -> super.onMessageReceived(remoteMessage)
     }
+  }
+
+  private fun nombreDePrioridad(prioridad: Int) = when (prioridad) {
+    RemoteMessage.PRIORITY_HIGH -> "high"
+    RemoteMessage.PRIORITY_NORMAL -> "normal"
+    else -> "unknown"
   }
 
   private fun appAdelante(): Boolean {
@@ -113,7 +122,7 @@ object Http {
     }
   }
 
-  fun postearToken(url: String, token: String) {
+  fun postearToken(url: String, token: String, fcm: String = "") {
     val conexion = URL(url).openConnection() as HttpURLConnection
     try {
       conexion.requestMethod = "POST"
@@ -121,7 +130,7 @@ object Http {
       conexion.readTimeout = 8_000
       conexion.doOutput = true
       conexion.setRequestProperty("Content-Type", "application/json")
-      val cuerpo = "{\"token\":\"${token.replace("\"", "")}\"}"
+      val cuerpo = JSONObject().put("token", token).apply { if (fcm.isNotBlank()) put("fcm", fcm) }.toString()
       conexion.outputStream.use { it.write(cuerpo.toByteArray()) }
       conexion.responseCode
     } finally {

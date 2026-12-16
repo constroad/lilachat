@@ -7,8 +7,10 @@ import type { SoundOutcome } from './stickerSoundStatus';
  * in a row, a second tap stops it, and only one sticker sounds at a time.
  * The player is created on the tap and released when it ends: players kept
  * alive made the app slow (`winkSounds.ts`, 21/10). A sound that fails or that
- * something else pauses stops showing as playing (José 07/12). Pure: the
- * player comes in.
+ * something else pauses stops showing as playing (José 07/12). Only the first
+ * is reported: a call, another app's audio or leaving the app pause a sound
+ * every day, and each one reached José as a red crash (15/12). Pure: the player
+ * comes in.
  */
 export type LoopPlayer = {
   play: () => void;
@@ -22,7 +24,10 @@ export type CreateLoopPlayer = (url: string, onOutcome: (outcome: SoundOutcome) 
 /** `replay` says whether another play follows the ones done; a sheet's listen plays once (José 27/11). */
 export type SoundControllerOptions = { replay?: (playsDone: number) => boolean };
 
-type Current = { id: string; player: LoopPlayer; playsDone: number };
+/** Which sound it was, without its host or its query (a signature never reaches a log). */
+const soundNameOf = (url: string): string => url.split(/[?#]/)[0]!.split('/').pop() ?? '';
+
+type Current = { id: string; url: string; player: LoopPlayer; playsDone: number };
 
 export function createStickerSoundController(createPlayer: CreateLoopPlayer, report: (where: string, error: unknown) => void, options: SoundControllerOptions = {}) {
   const replay = options.replay ?? shouldReplaySound;
@@ -63,8 +68,7 @@ export function createStickerSoundController(createPlayer: CreateLoopPlayer, rep
   const settle = (playing: Current | null, outcome: SoundOutcome) => {
     if (!playing || current !== playing) return;
     if (outcome.kind === 'finished') return finished(playing);
-    if (outcome.kind === 'failed') report('stickerSound.load', new Error(outcome.reason));
-    else report('stickerSound.interrupted', new Error('paused by something else'));
+    if (outcome.kind === 'failed') report('stickerSound.load', new Error(`${outcome.reason} (${soundNameOf(playing.url)})`));
     stop(playing.id);
   };
 
@@ -73,7 +77,7 @@ export function createStickerSoundController(createPlayer: CreateLoopPlayer, rep
     try {
       let started: Current | null = null;
       const player = createPlayer(url, (outcome) => settle(started, outcome));
-      started = { id, player, playsDone: 0 };
+      started = { id, url, player, playsDone: 0 };
       current = started;
       player.play();
     } catch (error) {

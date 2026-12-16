@@ -102,10 +102,10 @@ describe('createStickerSoundController', () => {
 /** José 07/12: «from the 2nd or 3rd on it looks like it is playing but no sound comes out». */
 describe('createStickerSoundController when the sound is not really sounding', () => {
   it.each([
-    ['stickerSound.load', (player: FakePlayer) => player.fail('Source error')],
-    ['stickerSound.interrupted', (player: FakePlayer) => player.interrupt()],
-  ])('stops showing it as playing and reports %s', (where, breakSound) => {
-    const { controller, players, report } = setup();
+    ['a file that fails', (player: FakePlayer) => player.fail('Source error')],
+    ['a sound something else pauses', (player: FakePlayer) => player.interrupt()],
+  ])('stops showing %s as playing', (_case, breakSound) => {
+    const { controller, players } = setup();
     const listener = vi.fn();
     controller.toggle('m1', 'https://x/a.m4a');
     controller.subscribe(listener);
@@ -115,7 +115,17 @@ describe('createStickerSoundController when the sound is not really sounding', (
     expect(controller.playingId()).toBeNull();
     expect(players[0]!.released).toBe(true);
     expect(listener).toHaveBeenCalledTimes(1);
-    expect(report).toHaveBeenCalledWith(where, expect.any(Error));
+  });
+
+  it('reports the file that failed by its name alone, and never a pause (José 15/12)', () => {
+    const { controller, players, report } = setup();
+    controller.toggle('m1', 'https://x/media/a.m4a?sig=secret');
+    players[0]!.interrupt();
+    expect(report).not.toHaveBeenCalled();
+
+    controller.toggle('m1', 'https://x/media/a.m4a?sig=secret');
+    players[1]!.fail('Source error');
+    expect(report).toHaveBeenCalledExactlyOnceWith('stickerSound.load', new Error('Source error (a.m4a)'));
   });
 
   it('plays it again with a new player on the next tap', () => {

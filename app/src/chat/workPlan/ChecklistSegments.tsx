@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { FilterChip } from '../../spaces/clients/ClientTabParts';
 import { CHECKLIST_SEGMENT_LABELS, type ChecklistSegment } from '@lilachat/shared';
 
 const SEGMENTS: ChecklistSegment[] = ['pending', 'plan'];
@@ -12,16 +13,9 @@ export function ChecklistSegments(props: { counts: Record<ChecklistSegment, stri
   const [segment, setSegment] = useState<ChecklistSegment>('pending');
   return (
     <View testID="checklist-segmentos" className="flex-1">
-      <View accessibilityRole="tablist" className="mx-4 mt-3 flex-row rounded-xl border border-outline/15 bg-surface-variant/50 p-1">
-        {SEGMENTS.map((key) => {
-          const on = segment === key;
-          return (
-            <Pressable key={key} testID={`checklist-segmento-${key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setSegment(key)} className={`min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-lg ${on ? 'bg-surface' : ''}`}>
-              <Text className={`text-[14px] font-semibold ${on ? 'text-primary' : 'text-on-surface-variant'}`}>{CHECKLIST_SEGMENT_LABELS[key]}</Text>
-              {props.counts[key] ? <Text className={`text-[12px] ${on ? 'text-primary' : 'text-on-surface-variant'}`}>{props.counts[key]}</Text> : null}
-            </Pressable>
-          );
-        })}
+      {/* One UI (prototype `.filters .fc`): the two segments as chips on the chat's background. */}
+      <View accessibilityRole="tablist" className="flex-row gap-2 px-3 pb-1.5 pt-2">
+        {SEGMENTS.map((key) => <FilterChip key={key} testID={`checklist-segmento-${key}`} role="tab" label={CHECKLIST_SEGMENT_LABELS[key]} {...(props.counts[key] ? { countText: props.counts[key] } : {})} on={segment === key} onPress={() => setSegment(key)} />)}
       </View>
       <View className="flex-1">{segment === 'pending' ? props.pending : props.plan}</View>
     </View>

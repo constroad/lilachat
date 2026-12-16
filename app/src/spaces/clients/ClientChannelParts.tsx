@@ -7,6 +7,7 @@ import { ClientAccessScreens, useClientAccess } from './ClientAccess';
 import { Sheet } from '../../ui/Sheet';
 import { ServiceDetailView } from './ServiceDetailView';
 import { ServiceCard } from './ServiceCard';
+import { FilterChip, TAB_BODY, TAB_CARD } from './ClientTabParts';
 import { prefetchServiceDetails } from './savedServiceAnswers';
 import { prepareReportTypes } from './reports/reportQueueStore';
 import type { ServiceAskTarget } from './useServiceAsk';
@@ -34,22 +35,18 @@ export function ArchivedComposerNote(props: { client: SpaceClient | null }) {
 function ServiceFilters(props: { query: string; onQuery: (query: string) => void; filter: ServiceFilter; onFilter: (filter: ServiceFilter) => void; counts: Record<ServiceFilter, number>; /** The channel's menu, on the search's row (José 28/11). */ menu: ReactNode }) {
   const colors = useColores();
   return (
-    <View className="gap-2">
+    <View className="gap-2.5">
       <View className="flex-row items-center gap-2">
-        <View className="h-11 flex-1 flex-row items-center gap-2 rounded-xl border border-outline/15 bg-surface px-3">
+        <View className="h-11 flex-1 flex-row items-center gap-2 rounded-[22px] bg-surface px-3.5">
           <Search size={16} color={colors['on-surface-variant']} />
           <TextInput testID="buscar-servicio" value={props.query} onChangeText={props.onQuery} placeholder="Buscar servicio" placeholderTextColor={colors['on-surface-variant']} className="flex-1 text-[14px] text-on-surface" />
         </View>
         {props.menu}
       </View>
-      {/* Design cc-01: a segmented control, «Rechazados» only when there is one. */}
-      <View className="flex-row rounded-xl border border-outline/15 bg-surface p-1">
-        {serviceSegmentsOf(props.counts).map((one) => (
-          <Pressable key={one.key} testID={`filtro-servicio-${one.key}`} onPress={() => props.onFilter(one.key)} accessibilityRole="button" accessibilityState={{ selected: props.filter === one.key }} className={`min-h-[40px] flex-1 items-center justify-center rounded-lg ${props.filter === one.key ? 'bg-primary' : ''}`}>
-            <Text numberOfLines={1} className={`text-[13px] font-semibold ${props.filter === one.key ? 'text-on-primary' : 'text-on-surface-variant'}`}>{`${one.label} ${one.count}`}</Text>
-          </Pressable>
-        ))}
-      </View>
+      {/* Design cc-01 in One UI (prototype `.filters .fc`): chips, «Rechazados» only when there is one. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+        {serviceSegmentsOf(props.counts).map((one) => <FilterChip key={one.key} testID={`filtro-servicio-${one.key}`} label={one.label} count={one.count} on={props.filter === one.key} onPress={() => props.onFilter(one.key)} />)}
+      </ScrollView>
     </View>
   );
 }
@@ -77,7 +74,7 @@ function ChannelMenu(props: { client: SpaceClient; links?: ChannelLinks; seesDri
   if (!items.length) return null;
   return (
     <>
-      <Pressable testID="menu-canal-cliente" accessibilityLabel="Opciones del cliente" onPress={() => setOpen(true)} className="h-11 w-11 items-center justify-center rounded-xl border border-outline/15 bg-surface">
+      <Pressable testID="menu-canal-cliente" accessibilityLabel="Opciones del cliente" onPress={() => setOpen(true)} className="h-11 w-11 items-center justify-center rounded-full bg-surface">
         <MoreVertical size={20} color={colors['on-surface']} />
       </Pressable>
       <Sheet visible={open} onClose={() => setOpen(false)} testID="menu-canal-cliente-hoja" className="px-4 pt-2">
@@ -158,13 +155,18 @@ export function ClientServices(props: { /** The channel hides its chrome while a
   const total = props.client.services.length;
   const menu = <ChannelMenu client={props.client} links={links} seesDrive={sees.drive} target={props.target} members={props.members} me={props.me} />;
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" testID="servicios-cliente" contentContainerStyle={{ padding: 16, gap: 12 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" testID="servicios-cliente" contentContainerStyle={TAB_BODY}>
       {total > 1 ? <ServiceFilters query={query} onQuery={setQuery} filter={filter} onFilter={setFilter} counts={counts} menu={menu} /> : <View className="flex-row justify-end">{menu}</View>}
       {total === 0 ? <Text className="pt-10 text-center text-[14px] text-on-surface-variant">Este cliente todavía no tiene servicios.</Text> : null}
       {total > 0 && services.length === 0 ? <Text className="pt-6 text-center text-[14px] text-on-surface-variant">Ningún servicio con ese filtro.</Text> : null}
-      {services.map((service) => (
-        <ServiceCard key={service.id} service={service} canOpen={Boolean(props.target)} onOpen={() => setOpened(service)} onShare={links?.can('service') ? () => links.open({ kind: 'service', clientId, serviceId: service.id }) : undefined} />
-      ))}
+      {/* One UI on a phone: one card of rows (prototype `clientTab('servicios')`); a tablet keeps its cards with columns. */}
+      {services.length ? (
+        <View testID="lista-servicios" className={(props.compact ?? true) ? TAB_CARD : 'gap-3'}>
+          {services.map((service, index) => (
+            <ServiceCard key={service.id} index={index} service={service} canOpen={Boolean(props.target)} onOpen={() => setOpened(service)} onShare={links?.can('service') ? () => links.open({ kind: 'service', clientId, serviceId: service.id }) : undefined} />
+          ))}
+        </View>
+      ) : null}
     </ScrollView>
   );
 }

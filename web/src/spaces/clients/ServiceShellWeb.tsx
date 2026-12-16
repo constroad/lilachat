@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, ChevronLeft, ExternalLink, Link2, MoreVertical } from 'lucide-react';
 import { CLIENT_SERVICE_STATUS_LABELS, serviceHeadLine, serviceSlimLine, SHELL_MIN_HEIGHT_PX, SHELL_WIDE_MIN_PX, type ServiceTabItem, type ServiceTabKey, type SpaceClientService } from '@lilachat/shared';
 import { useDismiss } from '../../ui/useDismiss';
+import { FilterChip, StatePill } from './ClientTabPartsWeb';
 import { STATUS_TONE } from './tones';
 
 const COMPACT_QUERY = `(max-width: ${SHELL_WIDE_MIN_PX - 1}px), (max-height: ${SHELL_MIN_HEIGHT_PX - 1}px)`;
@@ -37,9 +38,8 @@ export const SHELL_ACTION = 'flex h-10 shrink-0 items-center gap-2 rounded-xl bo
 /** 36 px (cc-03 pixel diff 20/11): «Crear informe», the one caller. */
 export const SHELL_PRIMARY = 'flex h-9 shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-[13px] font-bold text-on-primary hover:bg-primary/90 disabled:opacity-60';
 
-const StatusChip = ({ service }: { service: SpaceClientService }) => (
-  <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${STATUS_TONE[service.status]}`}>{CLIENT_SERVICE_STATUS_LABELS[service.status]}</span>
-);
+/** The service's state (One UI `.st`, José 15/12): a pill (not on a phone: José 20/11). */
+const StatusChip = ({ service }: { service: SpaceClientService }) => <StatePill testId="servicio-estado" label={CLIENT_SERVICE_STATUS_LABELS[service.status]} className={STATUS_TONE[service.status]} />;
 
 /** «⋯» of the head: what the service has outside Lilachat. Without it, no menu. */
 function MoreMenu(props: { portalUrl?: string }) {
@@ -63,17 +63,10 @@ type TabBarProps = { tabs: ServiceTabItem[]; tab: ServiceTabKey; onTab: (tab: Se
 
 function TabBar(props: TabBarProps) {
   return (
-    <div className={`flex min-w-0 flex-wrap items-center gap-x-3 ${props.compact ? 'border-t border-outline/10 px-3' : ''}`}>
-      <div role="tablist" className="flex max-w-full shrink-0 gap-5 overflow-x-auto">
-        {props.tabs.map((one) => {
-          const open = one.key === props.tab;
-          return (
-            <button key={one.key} type="button" role="tab" aria-selected={open} data-testid={`pestana-detalle-${one.key}`} onClick={() => props.onTab(one.key)} className={`flex ${props.dense ? 'h-10' : 'h-11'} shrink-0 items-center gap-1.5 border-b-2 text-[14px] ${open ? 'border-primary font-semibold text-primary' : 'border-transparent text-on-surface-variant hover:text-on-surface'}`}>
-              {one.label}
-              {one.count !== undefined ? <span className={`rounded-full px-1.5 text-[11px] font-bold tabular-nums ${open ? 'bg-primary/10 text-primary' : 'bg-surface-variant text-on-surface-variant'}`}>{one.count}</span> : null}
-            </button>
-          );
-        })}
+    <div className={`flex min-w-0 flex-wrap items-center gap-x-3 ${props.compact ? 'px-3 pb-2' : ''} ${props.dense ? '' : 'pt-1'}`}>
+      {/* One UI (prototype `.filters .fc`, José 15/12): the sections as chips, the open one in ink. */}
+      <div role="tablist" className="flex max-w-full shrink-0 gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {props.tabs.map((one) => <FilterChip key={one.key} role="tab" testId={`pestana-detalle-${one.key}`} label={one.label} count={one.count} on={one.key === props.tab} onClick={() => props.onTab(one.key)} />)}
       </div>
       <div ref={props.onSlot} data-testid="acciones-seccion" className="ml-auto flex min-w-0 items-center justify-end gap-2 py-1.5" />
     </div>
@@ -95,7 +88,7 @@ function SlimCompactHead(props: HeadProps) {
   const line = serviceSlimLine(props.service, props.clientName);
   return (
     <div data-testid="cabecera-servicio-mapa" className="flex items-center gap-2 px-3 py-1.5">
-      <button type="button" data-testid="volver-a-servicios" aria-label="Volver a Servicios" onClick={props.onBack} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-on-surface hover:bg-background"><ArrowLeft size={18} /></button>
+      <button type="button" data-testid="volver-a-servicios" aria-label="Volver a Servicios" onClick={props.onBack} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-on-surface hover:bg-on-surface/5"><ArrowLeft size={20} /></button>
       <div className="min-w-0 flex-1">
         {/* José 20/11 «otra vez el nombre de la obra en una sola línea»: 2 líneas, no 1. */}
         <h2 data-testid="servicio-nombre" className="line-clamp-2 text-[15px] font-extrabold leading-tight text-on-surface">{props.service.name}</h2>
@@ -152,12 +145,12 @@ export function ServiceShellWeb(props: ServiceShellProps) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <div data-testid="detalle-servicio" className="flex min-h-0 flex-1 flex-col">
-      <header data-testid="cabecera-servicio" className="relative z-20 shrink-0 border-b border-outline/15 bg-surface">
+      <header data-testid="cabecera-servicio" className={`relative z-20 shrink-0 ${props.compact ? 'bg-background' : 'border-b border-outline/15 bg-surface'}`}>
         <ShellHead {...props} onSlot={setSlot} />
       </header>
       <ActionsSlot.Provider value={slot}>
         {props.flush ? props.children : (
-          <div className="min-h-0 flex-1 overflow-y-auto bg-background p-4 md:p-6">
+          <div className={`min-h-0 flex-1 overflow-y-auto bg-chat-bg ${props.compact ? 'px-3 pb-10 pt-1.5' : 'p-4 md:p-6'}`}>
             <div className="flex flex-col gap-3">{props.children}</div>
           </div>
         )}

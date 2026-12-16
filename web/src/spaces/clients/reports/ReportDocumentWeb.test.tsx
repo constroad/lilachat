@@ -365,7 +365,8 @@ describe('ReportDocumentWeb', () => {
       await screen.findByTestId('visor-fotos');
       return calls;
     };
-    const shownPhotoId = () => photos.find((photo) => screen.getByTestId('visor-fotos').innerHTML.includes(photo.url))!.id;
+    // The big photo, not the strip of thumbnails (One UI 15/12): the strip holds every photo's address.
+    const shownPhotoId = () => photos.find((photo) => screen.getByTestId('visor-foto').getAttribute('src')?.includes(photo.url))!.id;
 
     it('«Eliminar» acts on the photo on screen after moving, once confirmed', async () => {
       // Arrange

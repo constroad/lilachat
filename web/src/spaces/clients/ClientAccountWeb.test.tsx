@@ -43,6 +43,19 @@ describe('ClientAccountWeb', () => {
     expect(screen.getByTestId('ficha-registro')).toHaveTextContent('S/ 3,200.00');
   });
 
+  it('a quote with its PDF opens it in the app\'s viewer in one tap, without the sheet (lote 2)', async () => {
+    // Arrange
+    const withPdf = { ...account, quotes: [{ ...account.quotes[0], pdfUrl: 'https://portal.example.com/cotizaciones/313.pdf' }] };
+    vi.stubGlobal('fetch', reply({ account: withPdf }));
+    render(<ClientAccountWeb target={target} services={[]} />);
+    // Act
+    fireEvent.click(await screen.findByTestId('cotizacion-q1'));
+    // Assert
+    expect(await screen.findByTestId('visor-archivo')).toHaveTextContent('Cotización 313 · PDF');
+    expect(screen.queryByTestId('ficha-registro')).toBeNull();
+    expect(screen.getByTestId('cotizacion-q1')).toHaveTextContent('Cotización 313');
+  });
+
   it('services to collect go before the orders, overdue first, and count in the summary (José, 05/11: it said S/ 0.00)', async () => {
     // Arrange
     const services = [

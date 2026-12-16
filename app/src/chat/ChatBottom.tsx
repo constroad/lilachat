@@ -103,7 +103,7 @@ export function ChatBottom(props: {
     <>
       <Animated.View style={barStyle}>{props.children}</Animated.View>
       {used ? (
-        <Animated.View testID="zona-panel-emojis" pointerEvents={open ? 'auto' : 'none'} className="absolute bottom-0 left-0 right-0 bg-surface" style={[{ height, paddingBottom: margins.pie }, panelStyle]}>
+        <Animated.View testID="zona-panel-emojis" pointerEvents={open ? 'auto' : 'none'} className="absolute bottom-0 left-0 right-0 bg-fondo-chat" style={[{ height, paddingBottom: margins.pie }, panelStyle]}>
           <EmojiStickerPanel
             jwt={props.chat.jwt}
             chatId={props.chat.id}

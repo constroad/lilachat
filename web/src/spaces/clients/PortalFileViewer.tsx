@@ -67,7 +67,7 @@ function usePdfFromMemory(url: string): PdfView {
 function PdfFrame(props: { file: ViewableFile; view: PdfView }) {
   const { view } = props;
   if (view.state === 'ready') return <iframe data-testid="pdf-visor" title={props.file.name} src={view.src} className={FULLSCREEN_FRAME_CLASS} />;
-  if (view.state === 'checking') return <div data-testid="pdf-preparando" className="grid h-full w-full animate-pulse place-items-center rounded-md bg-white/10 text-sm text-white/80">Preparando el PDF…</div>;
+  if (view.state === 'checking') return <div data-testid="pdf-preparando" className="grid h-full w-full animate-pulse place-items-center rounded-md bg-white/10 text-sm text-white/80">Abriendo el PDF…</div>;
   return <p data-testid="pdf-no-disponible" className={FULLSCREEN_NOTE_CLASS}>{view.state === 'failed' ? FAILED_TEXT : PDF_READINESS_TEXT[view.state]}</p>;
 }
 

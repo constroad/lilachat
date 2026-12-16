@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { Check, ChevronDown, ChevronRight, ClipboardList } from 'lucide-react-native';
+import { CheckCircle2, ChevronDown, ChevronRight, Circle, ClipboardList } from 'lucide-react-native';
 import type { StageStatus, StageSummary, WorkPlanSummary } from '@lilachat/shared';
 import { ChecklistEnElChat } from '../ChecklistEnElChat';
 import type { ChecklistMember } from '../TaskSheet';
 import { useColores } from '../../ui/tema';
+import { Rise, StatePill, TAB_BODY, TAB_CARD } from '../../spaces/clients/ClientTabParts';
 import type { WorkPlan } from './useWorkPlan';
 import type { OpenTask } from './TaskDetailSheet';
 
@@ -21,29 +22,28 @@ export function WorkPlanPanel(props: Props) {
   const summary = plan.summary!;
   const expanded = open ?? summary.current?.id ?? null;
   return (
-    <ScrollView testID="checklist-de-obra" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
-      <SummaryCard summary={summary} />
-      <View className="mt-2 flex-row items-end justify-between">
-        <View>
-          <Text className="text-[11px] font-bold uppercase tracking-widest text-primary">Checklist por etapas</Text>
-          <Text className="text-[18px] font-bold text-on-surface">Flujo técnico y control</Text>
-        </View>
-        <Text className="text-[12px] text-on-surface-variant">Toca para ver</Text>
-      </View>
-      {summary.stages.map((stage) => (
-        <View key={stage.id} className={`overflow-hidden rounded-2xl border bg-surface ${expanded === stage.id ? 'border-primary/50' : 'border-outline/15'}`}>
-          <StageRow stage={stage} open={expanded === stage.id} onPress={() => setOpen(expanded === stage.id ? '' : stage.id)} />
-          {expanded === stage.id ? (
-            <View className="px-2 pb-2">
-              <ChecklistEnElChat checklistId={stage.id} jwt={props.jwt} yo={props.yo} nameOf={props.nameOf} members={props.members} onOpenTask={(item) => props.onOpenTask({ stageId: stage.id, itemId: item.id })} />
-            </View>
-          ) : null}
-        </View>
-      ))}
+    <ScrollView testID="checklist-de-obra" keyboardShouldPersistTaps="handled" contentContainerStyle={TAB_BODY}>
+      <Rise index={0}><SummaryCard summary={summary} /></Rise>
+      {/* One UI (José 15/12, prototype `clientTab('checklist')`): one box, the stages as rows with their check. */}
+      <Rise index={1} testID="checklist-caja" className={`${TAB_CARD} px-4 pb-1 pt-4`}>
+        <Text className="text-[15px] font-bold text-on-surface">Checklist del cliente</Text>
+        <Text className="mb-1.5 mt-0.5 text-[12px] text-on-surface-variant">Solo lo ven los admins</Text>
+        {summary.stages.map((stage) => (
+          <View key={stage.id} className="border-t border-outline/15">
+            <StageRow stage={stage} open={expanded === stage.id} onPress={() => setOpen(expanded === stage.id ? '' : stage.id)} />
+            {expanded === stage.id ? (
+              <View className="pb-2">
+                <ChecklistEnElChat checklistId={stage.id} jwt={props.jwt} yo={props.yo} nameOf={props.nameOf} members={props.members} onOpenTask={(item) => props.onOpenTask({ stageId: stage.id, itemId: item.id })} />
+              </View>
+            ) : null}
+          </View>
+        ))}
+      </Rise>
     </ScrollView>
   );
 }
 
+/** The plan at a glance (prototype `.kpi`): figure over its label, in one card. */
 function SummaryCard({ summary }: { summary: WorkPlanSummary }) {
   const cells = [
     { label: 'Etapa actual', value: summary.current?.title ?? 'Terminada', hint: summary.current ? `ETAPA ${summary.current.stage}` : '', tone: 'text-on-surface' },
@@ -52,11 +52,11 @@ function SummaryCard({ summary }: { summary: WorkPlanSummary }) {
     { label: 'Vencidos', value: String(summary.overdue), hint: summary.overdue ? '¡Acción!' : 'al día', tone: summary.overdue ? 'text-error' : 'text-on-surface' },
   ];
   return (
-    <View testID="resumen-de-obra" className="flex-row rounded-2xl border border-outline/15 bg-surface py-3">
-      {cells.map((cell, index) => (
-        <View key={cell.label} className={`flex-1 items-center px-1 ${index > 0 ? 'border-l border-outline/10' : ''}`}>
-          <Text className="text-center text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">{cell.label}</Text>
-          <Text className={`mt-1 text-center font-bold ${index === 0 ? 'text-[14px]' : 'text-[20px]'} ${cell.tone}`} numberOfLines={2}>{cell.value}</Text>
+    <View testID="resumen-de-obra" className="flex-row rounded-[22px] bg-surface py-3.5">
+      {cells.map((cell) => (
+        <View key={cell.label} className="flex-1 items-center px-1">
+          <Text className={`text-center font-extrabold ${cell.label === 'Etapa actual' ? 'text-[14px]' : 'text-[20px]'} ${cell.tone}`} numberOfLines={2}>{cell.value}</Text>
+          <Text className="text-center text-[12px] text-on-surface-variant">{cell.label}</Text>
           {cell.hint ? <Text className="text-center text-[11px] text-on-surface-variant">{cell.hint}</Text> : null}
         </View>
       ))}
@@ -64,26 +64,21 @@ function SummaryCard({ summary }: { summary: WorkPlanSummary }) {
   );
 }
 
+/** A stage (prototype: a check or a circle, its name; done ones at .6): its tasks, state and chevron. */
 function StageRow({ stage, open, onPress }: { stage: StageSummary; open: boolean; onPress: () => void }) {
   const colors = useColores();
   const done = stage.status === 'done';
   const Chevron = open ? ChevronDown : ChevronRight;
+  const Mark = done ? CheckCircle2 : Circle;
   return (
-    <Pressable testID={`etapa-${stage.stage}`} onPress={onPress} accessibilityRole="button" accessibilityState={{ expanded: open }} className="px-4 pb-3 pt-3">
-      <View className="flex-row items-center gap-3">
-        <View className={`h-9 w-9 items-center justify-center rounded-full ${done ? 'bg-en-linea/15' : open ? 'bg-primary' : 'bg-primary/10'}`}>
-          {done ? <Check size={18} color={colors['en-linea']} /> : <Text className={`text-[14px] font-bold ${open ? 'text-on-primary' : 'text-primary'}`}>{stage.stage}</Text>}
-        </View>
-        <View className="flex-1">
-          <Text className="text-[16px] font-bold text-on-surface">{`${stage.stage}. ${stage.title}`}</Text>
-          <Text className="text-[13px] text-on-surface-variant">{stage.total ? `${stage.done} de ${stage.total} ítems completados` : 'Sin tareas todavía'}</Text>
-        </View>
-        <Text className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${done ? 'border-en-linea/30 bg-en-linea/10 text-en-linea' : 'border-outline/20 text-on-surface-variant'}`}>{STATUS_LABEL[stage.status]}</Text>
-        <Chevron size={18} color={colors['on-surface-variant']} />
+    <Pressable testID={`etapa-${stage.stage}`} onPress={onPress} accessibilityRole="button" accessibilityState={{ expanded: open }} className="min-h-[56px] flex-row items-center gap-2.5 py-2">
+      <Mark size={20} color={done ? colors.primary : colors['on-surface-variant']} />
+      <View className={`min-w-0 flex-1 ${done ? 'opacity-60' : ''}`}>
+        <Text className="text-[15px] font-semibold text-on-surface" numberOfLines={2}>{`${stage.stage}. ${stage.title}`}</Text>
+        <Text className="text-[13px] text-on-surface-variant">{stage.total ? `${stage.done} de ${stage.total} ítems completados` : 'Sin tareas todavía'}</Text>
       </View>
-      <View className="mt-3 h-1.5 overflow-hidden rounded-full bg-primary/10">
-        <View className={`h-full rounded-full ${done ? 'bg-en-linea' : 'bg-primary'}`} style={{ width: `${stage.total ? (stage.done / stage.total) * 100 : 0}%` }} />
-      </View>
+      <StatePill label={STATUS_LABEL[stage.status]} className={done ? 'bg-en-linea/10 text-en-linea' : stage.status === 'in_progress' ? 'bg-primary/10 text-primary' : 'bg-outline/15 text-on-surface-variant'} />
+      <Chevron size={18} color={colors['on-surface-variant']} />
     </Pressable>
   );
 }

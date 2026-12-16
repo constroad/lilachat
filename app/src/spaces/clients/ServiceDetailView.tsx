@@ -27,7 +27,8 @@ import type { LiftRow } from './workMap/WorkMapItems';
 import { AreasScreen } from './areas/AreasScreen';
 
 type OpenFile = (file: ViewableFile, siblings?: readonly ViewableFile[]) => void;
-const BODY = { padding: 16, gap: 12, paddingBottom: 40 };
+/** One UI (José 15/12): the body of a tab, on the chat's background (prototype `tabBody`: 6 12 40, gap 12). */
+const BODY = { paddingTop: 6, paddingHorizontal: 12, paddingBottom: 40, gap: 12 };
 
 /**
  * The ONE «Crear informe» of Informes, where «Generar informe de servicio» was (José 28/11: it felt duplicated;

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { Camera, CheckCircle2 } from 'lucide-react-native';
+import { Camera, CheckCircle2, ClipboardList } from 'lucide-react-native';
 import { chatScopeId, pendingTasks, taskActionsFor, taskDueLabel, type PendingTask, type WorkStage } from '@lilachat/shared';
 import { attachEvidence, toggleTask } from './evidenceUpload';
 import { useColores } from '../../ui/tema';
+import { RowSeparator, RowTile, Rise, StatePill, TAB_BODY, TAB_CARD, TAB_ROW, TabLabel } from '../../spaces/clients/ClientTabParts';
 import { FieldQueueStrip } from '../../spaces/clients/FieldQueueStrip';
 import type { OpenTask } from './TaskDetailSheet';
 
@@ -35,29 +36,33 @@ function PendingRow(props: { task: PendingTask; index: number; now: Date; nameOf
   const ids = { jwt: access.jwt, checklistId: task.stageId, itemId: task.item.id };
   const mark = () => void run('mark', () => toggleTask({ chatId: access.chatId, checklistId: task.stageId, itemId: task.item.id, done: true }));
   const photo = () => void run('photo', () => attachEvidence({ ...ids, chatId: access.chatId, taskText: task.item.text, source: 'camera' }));
+  const dueLine = task.item.dueAt ? taskDueLabel(task.item.dueAt, props.now) : null;
   return (
-    <View className={`rounded-2xl border border-l-4 border-l-primary bg-surface ${task.overdue ? 'border-error/40' : 'border-outline/15'}`}>
-      <View className="min-h-[64px] flex-row items-center gap-2 py-2 pl-2 pr-3">
+    <Rise index={props.index}>
+      {props.index ? <RowSeparator /> : null}
+      {/* One UI (José 15/12, prototype `clientTab('pendientes')`): the tinted tile ticks the task where it may. */}
+      <View className={TAB_ROW}>
         {canMark ? (
-          <Pressable testID={`pendiente-marcar-${task.item.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: false, disabled: busy !== null }} accessibilityLabel={`Marcar «${task.item.text}» como hecha`} disabled={busy !== null} onPress={mark} className="h-12 w-12 items-center justify-center">
-            <View className="h-6 w-6 rounded-md border-2 border-outline/40" />
+          <Pressable testID={`pendiente-marcar-${task.item.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: false, disabled: busy !== null }} accessibilityLabel={`Marcar «${task.item.text}» como hecha`} disabled={busy !== null} onPress={mark}>
+            <RowTile className="bg-primary/10"><View className="h-[22px] w-[22px] rounded-md border-2 border-primary" /></RowTile>
           </Pressable>
-        ) : null}
-        <Pressable testID={`pendiente-${props.index}`} onPress={() => props.onOpen({ stageId: task.stageId, itemId: task.item.id })} className={`flex-1 flex-row items-center gap-3 ${canMark ? '' : 'pl-2'}`}>
-          <View className="flex-1">
-            <Text className="text-[15px] font-semibold text-on-surface" numberOfLines={2}>{task.item.text}</Text>
-            <Text className="mt-0.5 text-[12px] text-on-surface-variant" numberOfLines={1}>{assignee ? `Etapa ${task.stage} · ${assignee}` : `Etapa ${task.stage} · ${task.stageTitle}`}</Text>
-          </View>
-          {task.item.dueAt ? <Text className={`text-[12px] font-semibold ${task.overdue ? 'text-error' : 'text-on-surface-variant'}`}>{taskDueLabel(task.item.dueAt, props.now)}</Text> : null}
+        ) : <RowTile className="bg-primary/10"><ClipboardList size={20} color={colors.primary} /></RowTile>}
+        <Pressable testID={`pendiente-${props.index}`} onPress={() => props.onOpen({ stageId: task.stageId, itemId: task.item.id })} className="min-w-0 flex-1 py-1">
+          <Text className="text-[16px] font-bold text-on-surface" numberOfLines={2}>{task.item.text}</Text>
+          <Text className="text-[13px] text-on-surface-variant" numberOfLines={1}>
+            {dueLine ? <Text className={task.overdue ? 'font-semibold text-error' : ''}>{`${dueLine} · `}</Text> : null}
+            {assignee ?? task.stageTitle}
+          </Text>
         </Pressable>
+        <StatePill label={`Etapa ${task.stage}`} className="bg-outline/15 text-on-surface-variant" />
         {canMark ? (
-          <Pressable testID={`pendiente-camara-${task.item.id}`} accessibilityRole="button" accessibilityLabel={`Subir evidencia de «${task.item.text}»`} disabled={busy !== null} onPress={photo} className="h-12 w-12 items-center justify-center rounded-xl border border-primary/25 bg-primary/5">
-            {busy === 'photo' ? <ActivityIndicator color={colors.primary} /> : <Camera size={22} color={colors.primary} />}
+          <Pressable testID={`pendiente-camara-${task.item.id}`} accessibilityRole="button" accessibilityLabel={`Subir evidencia de «${task.item.text}»`} disabled={busy !== null} onPress={photo} className="h-11 w-11 items-center justify-center rounded-full bg-primary/10">
+            {busy === 'photo' ? <ActivityIndicator color={colors.primary} /> : <Camera size={20} color={colors.primary} />}
           </Pressable>
         ) : null}
       </View>
-      {error ? <Text accessibilityRole="alert" className="px-4 pb-2 text-[12px] text-error">{error}</Text> : null}
-    </View>
+      {error ? <Text accessibilityRole="alert" className="pb-2 pl-[72px] pr-4 text-[12px] text-error">{error}</Text> : null}
+    </Rise>
   );
 }
 
@@ -76,10 +81,12 @@ export function PendingPanel(props: { stages: readonly WorkStage[]; nameOf: (use
     );
   }
   return (
-    <ScrollView testID="pendientes-de-obra" contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
+    <ScrollView testID="pendientes-de-obra" contentContainerStyle={TAB_BODY}>
       <FieldQueueStrip serviceId={chatScopeId(props.access.chatId)} />
-      <Text className="text-[11px] font-bold uppercase tracking-widest text-primary">{`${pending.length} pendientes`}</Text>
-      {pending.map((task, index) => <PendingRow key={`${task.stageId}-${task.item.id}`} task={task} index={index} now={now} nameOf={props.nameOf} access={props.access} onOpen={props.onOpen} />)}
+      <TabLabel>{`${pending.length} pendientes`}</TabLabel>
+      <View className={TAB_CARD}>
+        {pending.map((task, index) => <PendingRow key={`${task.stageId}-${task.item.id}`} task={task} index={index} now={now} nameOf={props.nameOf} access={props.access} onOpen={props.onOpen} />)}
+      </View>
     </ScrollView>
   );
 }

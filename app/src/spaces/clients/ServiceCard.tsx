@@ -1,7 +1,8 @@
 import { Linking, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { ChevronRight, Clock, ExternalLink, FileText, Link2, Package } from 'lucide-react-native';
+import { ChevronRight, ExternalLink, Link2, ReceiptText } from 'lucide-react-native';
 import { CLIENT_SERVICE_STATUS_LABELS, serviceCardFacts, serviceTakesScreen, type ServiceCardFacts, type SpaceClientService } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
+import { RowSeparator, RowTile, Rise, ROW_LINE, ROW_TITLE, StatePill, TAB_ROW } from './ClientTabParts';
 import { STATUS_TONE } from './tones';
 
 const ACCENT: Record<SpaceClientService['status'], string> = { pending: 'border-l-warning', in_progress: 'border-l-primary', completed: 'border-l-en-linea', rejected: 'border-l-error' };
@@ -48,44 +49,43 @@ function WideSummary({ service, facts }: { service: SpaceClientService; facts: S
   );
 }
 
-/** Design cc-01 on a phone: «N pedidos · N informes · hora» and the bar «Último movimiento: … ›», only with what came. */
-function CompactFacts({ service, facts }: { service: SpaceClientService; facts: ServiceCardFacts }) {
-  const colors = useColores();
-  if (!facts.ordersLabel && !facts.reportsLabel && !facts.lastActivity) return null;
+/** «5 pedidos · 9 informes · 64 %» (prototype `.t2`), only with what came. */
+function FactsLine({ service, facts }: { service: SpaceClientService; facts: ServiceCardFacts }) {
+  const parts: { key: string; text: string; testID: string }[] = [
+    ...(facts.ordersLabel ? [{ key: 'orders', text: facts.ordersLabel, testID: `pedidos-servicio-${service.id}` }] : []),
+    ...(facts.reportsLabel ? [{ key: 'reports', text: facts.reportsLabel, testID: `informes-servicio-${service.id}` }] : []),
+    ...(service.progress !== undefined ? [{ key: 'progress', text: `${service.progress} %`, testID: `avance-servicio-${service.id}` }] : []),
+  ];
+  if (!parts.length) return null;
   return (
-    <View className="mt-3 border-t border-outline/15 pt-3">
-      <View className="flex-row items-center gap-4">
-        {facts.ordersLabel ? <View className="flex-row items-center gap-1.5"><Package size={15} color={colors['on-surface-variant']} /><Text testID={`pedidos-servicio-${service.id}`} className="text-[13px] font-semibold text-on-surface">{facts.ordersLabel}</Text></View> : null}
-        {facts.reportsLabel ? <View className="flex-row items-center gap-1.5"><FileText size={15} color={colors['on-surface-variant']} /><Text testID={`informes-servicio-${service.id}`} className="text-[13px] font-semibold text-on-surface">{facts.reportsLabel}</Text></View> : null}
-        {facts.lastActivity ? <View className="ml-auto flex-row items-center gap-1"><Clock size={14} color={colors['on-surface-variant']} /><Text className="text-[12px] text-on-surface-variant">{facts.lastActivity.when}</Text></View> : null}
-      </View>
-      {facts.lastActivity ? (
-        <View testID={`movimiento-servicio-${service.id}`} className="mt-2.5 flex-row items-center gap-1 rounded-xl border border-outline/20 px-3 py-2">
-          <Text numberOfLines={1} className="flex-1 text-[13px] text-on-surface-variant">Último movimiento: <Text className="font-semibold text-on-surface">{facts.lastActivity.text}</Text></Text>
-          <ChevronRight size={15} color={colors.primary} />
-        </View>
-      ) : null}
+    <View className="flex-row flex-wrap items-center">
+      {parts.map((part, index) => <Text key={part.key} testID={part.testID} className={ROW_LINE}>{index ? ` · ${part.text}` : part.text}</Text>)}
     </View>
   );
 }
 
-function CompactSummary({ service, facts }: { service: SpaceClientService; facts: ServiceCardFacts }) {
+/**
+ * One UI on a phone (José 15/12, prototype `clientTab('servicios')`): a row of the services' card
+ * with the ink tile, the name, «N pedidos · N informes · avance», its start and last movement, the
+ * state as a pill and the chevron.
+ */
+function CompactRow(props: { service: SpaceClientService; facts: ServiceCardFacts; canOpen: boolean; action?: () => void }) {
+  const colors = useColores();
+  const { service, facts } = props;
   return (
-    <>
-      <View className="flex-row items-start gap-3">
-        <Text className="flex-1 text-[15px] font-bold text-on-surface">{service.name}</Text>
-        <StatusPill service={service} />
+    <Pressable testID={`abrir-servicio-${service.id}`} disabled={!props.action} onPress={props.action} className={TAB_ROW}>
+      <RowTile className="bg-on-surface"><ReceiptText size={20} color={colors.surface} /></RowTile>
+      <View className="min-w-0 flex-1">
+        <Text className={ROW_TITLE} numberOfLines={2}>{service.name}</Text>
+        <FactsLine service={service} facts={facts} />
+        {/* José 31/10: «la lista de servicios no muestra la fecha». */}
+        {facts.startLine ? <Text testID={`inicio-servicio-${service.id}`} className="text-[12px] text-on-surface-variant">{facts.startLine}</Text> : null}
+        {facts.lastActivity ? <Text testID={`movimiento-servicio-${service.id}`} numberOfLines={1} className="text-[12px] text-on-surface-variant">{`Último movimiento: ${facts.lastActivity.text} · ${facts.lastActivity.when}`}</Text> : null}
+        {props.action && !props.canOpen ? <Text className="text-[13px] font-semibold text-primary">Ver en el Portal</Text> : null}
       </View>
-      {service.progress !== undefined ? (
-        <View className="mt-3">
-          <View className="mb-1.5 flex-row justify-between"><Text className="text-[13px] text-on-surface-variant">Avance</Text><Text className="text-[13px] font-bold text-on-surface">{`${service.progress} %`}</Text></View>
-          <ProgressBar progress={service.progress} />
-        </View>
-      ) : null}
-      {/* José 31/10: «la lista de servicios no muestra la fecha». */}
-      {facts.startLine ? <Text testID={`inicio-servicio-${service.id}`} className="mt-2 text-[12px] text-on-surface-variant">{facts.startLine}</Text> : null}
-      <CompactFacts service={service} facts={facts} />
-    </>
+      <StatePill label={service.stage_label || CLIENT_SERVICE_STATUS_LABELS[service.status]} className={STATUS_TONE[service.status]} />
+      {props.action ? (props.canOpen ? <ChevronRight size={20} color={colors['on-surface-variant']} /> : <ExternalLink size={18} color={colors.primary} />) : null}
+    </Pressable>
   );
 }
 
@@ -94,16 +94,32 @@ function CompactSummary({ service, facts }: { service: SpaceClientService; facts
  * phone. Tapping it opens the service, or its Portal link without the space. «Enlace del servicio»
  * stays on it (José 31/10).
  */
-export function ServiceCard(props: { service: SpaceClientService; canOpen: boolean; onOpen: () => void; onShare?: () => void }) {
+export function ServiceCard(props: { service: SpaceClientService; canOpen: boolean; onOpen: () => void; onShare?: () => void; /** Its place in the phone's card: the line over it and its rise. */ index?: number }) {
   const colors = useColores();
   const { width, height } = useWindowDimensions();
   const { service } = props;
   const facts = serviceCardFacts(service, new Date());
   const action = props.canOpen ? props.onOpen : service.url ? () => service.url && void Linking.openURL(service.url) : undefined;
+  const share = props.onShare ? (
+    <Pressable testID={`enlace-servicio-${service.id}`} onPress={props.onShare} className={`${serviceTakesScreen(width, height) ? 'mb-2.5 ml-[72px]' : 'mt-2'} min-h-[34px] flex-row items-center gap-1.5 self-start rounded-[17px] border border-outline/25 px-3`}>
+      <Link2 size={15} color={colors.primary} />
+      <Text className="text-[13px] font-bold text-primary">Enlace del servicio</Text>
+    </Pressable>
+  ) : null;
+  if (serviceTakesScreen(width, height)) {
+    const index = props.index ?? 0;
+    return (
+      <Rise index={index} testID={`servicio-${service.id}`}>
+        {index ? <RowSeparator /> : null}
+        <CompactRow service={service} facts={facts} canOpen={props.canOpen} action={action} />
+        {share}
+      </Rise>
+    );
+  }
   return (
     <View testID={`servicio-${service.id}`} className={`rounded-2xl border-[1.5px] border-l-4 border-outline/15 bg-surface p-4 ${ACCENT[service.status]}`}>
       <Pressable testID={`abrir-servicio-${service.id}`} disabled={!action} onPress={action}>
-        {serviceTakesScreen(width, height) ? <CompactSummary service={service} facts={facts} /> : <WideSummary service={service} facts={facts} />}
+        <WideSummary service={service} facts={facts} />
         {action && !props.canOpen ? (
           <View className="mt-3 min-h-[36px] flex-row items-center gap-1.5">
             <Text className="text-[14px] font-semibold text-primary">Ver en el Portal</Text>
@@ -111,12 +127,7 @@ export function ServiceCard(props: { service: SpaceClientService; canOpen: boole
           </View>
         ) : null}
       </Pressable>
-      {props.onShare ? (
-        <Pressable testID={`enlace-servicio-${service.id}`} onPress={props.onShare} className="mt-2 min-h-[40px] flex-row items-center gap-1.5 self-start rounded-lg border border-outline/20 px-3">
-          <Link2 size={15} color={colors.primary} />
-          <Text className="text-[13px] font-semibold text-primary">Enlace del servicio</Text>
-        </Pressable>
-      ) : null}
+      {share}
     </View>
   );
 }

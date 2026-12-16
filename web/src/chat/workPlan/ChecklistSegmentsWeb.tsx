@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CHECKLIST_SEGMENT_LABELS, pendingTasks, type ChecklistSegment } from '@lilachat/shared';
 import { WorkPlanWeb, type WorkPlanWebState } from './WorkPlanWeb';
 import { PendingWeb, type OpenTask } from './WorkListsWeb';
+import { FilterChip } from '../../spaces/clients/ClientTabPartsWeb';
 
 const SEGMENTS: ChecklistSegment[] = ['pending', 'plan'];
 
@@ -15,14 +16,10 @@ export function ChecklistSegmentsWeb(props: { plan: WorkPlanWebState; /** Who ru
   const summary = props.plan.summary;
   const counts: Record<ChecklistSegment, string> = { pending: String(open), plan: summary?.total ? `${summary.done}/${summary.total}` : '' };
   return (
-    <div data-testid="checklist-segmentos" className="flex min-h-0 flex-1 flex-col bg-background">
-      <div role="tablist" aria-label="Checklist" className="mx-4 mt-3 flex shrink-0 rounded-xl border border-outline/15 bg-background p-1">
-        {SEGMENTS.map((key) => (
-          <button key={key} type="button" role="tab" aria-selected={segment === key} data-testid={`checklist-segmento-${key}`} onClick={() => setSegment(key)} className={`flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg text-[14px] font-semibold ${segment === key ? 'bg-primary/15 text-primary shadow-sm ring-1 ring-primary/30' : 'text-on-surface-variant'}`}>
-            {CHECKLIST_SEGMENT_LABELS[key]}
-            {counts[key] ? <span className="font-mono text-[12px] tabular-nums">{counts[key]}</span> : null}
-          </button>
-        ))}
+    <div data-testid="checklist-segmentos" className="flex min-h-0 flex-1 flex-col bg-chat-bg">
+      {/* One UI (prototype `.filters .fc`): the two segments as chips on the chat's background. */}
+      <div role="tablist" aria-label="Checklist" className="flex shrink-0 gap-2 px-3 pb-1.5 pt-2">
+        {SEGMENTS.map((key) => <FilterChip key={key} role="tab" testId={`checklist-segmento-${key}`} label={CHECKLIST_SEGMENT_LABELS[key]} count={counts[key]} on={segment === key} onClick={() => setSegment(key)} />)}
       </div>
       {segment === 'pending' ? <PendingWeb stages={props.plan.stages ?? []} admin={props.admin} onOpen={props.onOpenTask} onChanged={props.onChanged} /> : <WorkPlanWeb plan={props.plan} onOpenTask={props.onOpenTask} />}
     </div>

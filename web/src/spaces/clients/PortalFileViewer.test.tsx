@@ -57,7 +57,7 @@ describe('the Portal PDF viewer on the web', () => {
     const waiting = screen.getByTestId('pdf-preparando').textContent;
     await act(async () => vi.advanceTimersByTimeAsync(5000));
     // Assert
-    expect(waiting).toContain('Preparando el PDF');
+    expect(waiting).toContain('Abriendo el PDF');
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.getByTestId('pdf-visor')).toHaveAttribute('src', 'blob:pdf-1');
   });

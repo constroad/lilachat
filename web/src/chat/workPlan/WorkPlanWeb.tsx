@@ -1,8 +1,9 @@
-import { Check, ChevronDown, ChevronRight, ClipboardList } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, Circle, ClipboardList } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { suscribirTarjeta, workPlanSummary, type StageStatus, type WorkPlanSummary, type WorkStage } from '@lilachat/shared';
 import { api } from '../../api';
 import { ChecklistEnElChat } from '../tarjetas/ChecklistEnElChat';
+import { Rise, StatePill, TAB_BODY, TAB_CARD, TAB_SCROLL } from '../../spaces/clients/ClientTabPartsWeb';
 
 const STATUS_LABEL: Record<StageStatus, string> = { done: 'HECHO', in_progress: 'EN PROCESO', pending: 'PENDIENTE' };
 
@@ -41,10 +42,10 @@ export type WorkPlanWebState = ReturnType<typeof useWorkPlanWeb>;
 export function WorkPlanWeb({ plan, onOpenTask }: { plan: WorkPlanWebState; onOpenTask: (task: { stageId: string; itemId: string }) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState('');
-  if (plan.stages === null) return <p className="min-h-0 flex-1 pt-10 text-center text-sm text-on-surface-variant">{plan.failed ? 'No se pudo cargar el checklist.' : 'Cargando…'}</p>;
+  if (plan.stages === null) return <p className="min-h-0 flex-1 bg-chat-bg pt-10 text-center text-sm text-on-surface-variant">{plan.failed ? 'No se pudo cargar el checklist.' : 'Cargando…'}</p>;
   if (plan.stages.length === 0) {
     return (
-      <div data-testid="checklist-de-obra-vacio" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
+      <div data-testid="checklist-de-obra-vacio" className="flex min-h-0 flex-1 flex-col bg-chat-bg items-center justify-center gap-3 px-8 text-center">
         <ClipboardList className="text-primary" size={40} />
         <p className="text-lg font-bold">Para lo que el Portal no registra</p>
         <p className="max-w-md text-sm text-on-surface-variant">El avance de cada servicio (pedidos, despachos, informes, facturas y cobranza) sale solo del Portal: míralo en Servicios. Usa este checklist para lo demás, como permisos, coordinaciones con el cliente u observaciones de obra, con responsable y fecha.</p>
@@ -58,41 +59,39 @@ export function WorkPlanWeb({ plan, onOpenTask }: { plan: WorkPlanWebState; onOp
   const summary = plan.summary!;
   const expanded = open ?? summary.current?.id ?? null;
   return (
-    <div data-testid="checklist-de-obra" className="min-h-0 flex-1 overflow-y-auto bg-background p-4 md:p-6">
-      <div className="mx-auto flex max-w-3xl flex-col gap-3">
-        <SummaryWeb summary={summary} />
-        <div className="mt-2">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-primary">Checklist por etapas</p>
-          <p className="text-lg font-bold">Flujo técnico y control</p>
-        </div>
-        {summary.stages.map((stage) => {
-          const isOpen = expanded === stage.id;
-          const done = stage.status === 'done';
-          return (
-            <section key={stage.id} className={`overflow-hidden rounded-2xl border bg-surface ${isOpen ? 'border-primary/50' : 'border-outline/15'}`}>
-              <button type="button" data-testid={`etapa-${stage.stage}`} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? '' : stage.id)} className="w-full px-4 py-3 text-left">
-                <span className="flex items-center gap-3">
-                  <span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-bold ${done ? 'bg-en-linea/15 text-en-linea' : isOpen ? 'bg-primary text-on-primary' : 'bg-primary/10 text-primary'}`}>{done ? <Check size={16} /> : stage.stage}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-bold">{`${stage.stage}. ${stage.title}`}</span>
+    <div data-testid="checklist-de-obra" className={TAB_SCROLL}>
+      <div className={TAB_BODY}>
+        <Rise index={0}><SummaryWeb summary={summary} /></Rise>
+        {/* One UI (José 15/12, prototype `clientTab('checklist')`): one box, the stages as rows with their check. */}
+        <Rise index={1} as="section" testId="checklist-caja" className={`${TAB_CARD} px-4 pb-1 pt-4`}>
+          <h3 className="text-[15px] font-bold">Checklist del cliente</h3>
+          <p className="mb-1.5 mt-0.5 text-[12px] text-on-surface-variant">Solo lo ven los admins</p>
+          {summary.stages.map((stage) => {
+            const isOpen = expanded === stage.id;
+            const done = stage.status === 'done';
+            const Mark = done ? CheckCircle2 : Circle;
+            return (
+              <div key={stage.id} className="border-t border-outline/15">
+                <button type="button" data-testid={`etapa-${stage.stage}`} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? '' : stage.id)} className="flex min-h-[56px] w-full items-center gap-2.5 py-2 text-left">
+                  <Mark size={20} className={`shrink-0 ${done ? 'text-primary' : 'text-on-surface-variant'}`} />
+                  <span className={`min-w-0 flex-1 ${done ? 'opacity-60' : ''}`}>
+                    <span className="block text-[15px] font-semibold">{`${stage.stage}. ${stage.title}`}</span>
                     <span className="block text-[13px] text-on-surface-variant">{stage.total ? `${stage.done} de ${stage.total} ítems completados` : 'Sin tareas todavía'}</span>
                   </span>
-                  <span className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${done ? 'border-en-linea/30 bg-en-linea/10 text-en-linea' : 'border-outline/20 text-on-surface-variant'}`}>{STATUS_LABEL[stage.status]}</span>
-                  {isOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-                </span>
-                <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-primary/10">
-                  <span className={`block h-full rounded-full ${done ? 'bg-en-linea' : 'bg-primary'}`} style={{ width: `${stage.total ? (stage.done / stage.total) * 100 : 0}%` }} />
-                </span>
-              </button>
-              {isOpen ? <div className="px-3 pb-3"><ChecklistEnElChat id={stage.id} onOpenTask={(item) => onOpenTask({ stageId: stage.id, itemId: item.id })} /></div> : null}
-            </section>
-          );
-        })}
+                  <StatePill label={STATUS_LABEL[stage.status]} className={done ? 'bg-en-linea/10 text-en-linea' : stage.status === 'in_progress' ? 'bg-primary/10 text-primary' : 'bg-outline/15 text-on-surface-variant'} />
+                  {isOpen ? <ChevronDown size={18} className="shrink-0 text-on-surface-variant" /> : <ChevronRight size={18} className="shrink-0 text-on-surface-variant" />}
+                </button>
+                {isOpen ? <div className="pb-3"><ChecklistEnElChat id={stage.id} onOpenTask={(item) => onOpenTask({ stageId: stage.id, itemId: item.id })} /></div> : null}
+              </div>
+            );
+          })}
+        </Rise>
       </div>
     </div>
   );
 }
 
+/** The plan at a glance (prototype `.kpi`): figure over its label, in one card. */
 function SummaryWeb({ summary }: { summary: WorkPlanSummary }) {
   const cells = [
     { label: 'Etapa actual', value: summary.current?.title ?? 'Terminada', hint: summary.current ? `ETAPA ${summary.current.stage}` : '', tone: '' },
@@ -101,11 +100,11 @@ function SummaryWeb({ summary }: { summary: WorkPlanSummary }) {
     { label: 'Vencidos', value: String(summary.overdue), hint: summary.overdue ? '¡Acción!' : 'al día', tone: summary.overdue ? 'text-error' : '' },
   ];
   return (
-    <div data-testid="resumen-de-obra" className="grid grid-cols-4 divide-x divide-outline/10 rounded-2xl border border-outline/15 bg-surface py-3">
+    <div data-testid="resumen-de-obra" className="grid grid-cols-4 rounded-[22px] bg-surface py-3.5 dark:bg-surface-variant">
       {cells.map((cell) => (
         <div key={cell.label} className="px-2 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">{cell.label}</p>
-          <p className={`mt-1 font-bold tabular-nums ${cell.label === 'Etapa actual' ? 'text-sm' : 'text-xl'} ${cell.tone}`}>{cell.value}</p>
+          <p className={`font-extrabold tabular-nums ${cell.label === 'Etapa actual' ? 'text-sm' : 'text-xl'} ${cell.tone}`}>{cell.value}</p>
+          <p className="text-[12px] text-on-surface-variant">{cell.label}</p>
           {cell.hint ? <p className="text-[11px] text-on-surface-variant">{cell.hint}</p> : null}
         </div>
       ))}

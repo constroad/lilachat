@@ -4,6 +4,8 @@ import { archivedBanner, ARCHIVED_COMPOSER_NOTE, clientChannelMenuOf, filterServ
 import { ServiceDetailWeb } from './ServiceDetailWeb';
 import { useDismiss } from './workMap/MapMoreMenu';
 import { ServiceCard } from './ServiceCardWeb';
+import { useCompactShell } from './ServiceShellWeb';
+import { FilterChip, TAB_BODY, TAB_CARD, TAB_SCROLL } from './ClientTabPartsWeb';
 import type { ServiceAskTarget } from './useServiceAsk';
 
 /** The parts of a client's channel (design f-03): the archived banner, the note over the composer and «Servicios». */
@@ -27,19 +29,17 @@ export function ArchivedComposerNote(props: { client: SpaceClient }) {
 
 function ServiceFilters(props: { query: string; onQuery: (query: string) => void; filter: ServiceFilter; onFilter: (filter: ServiceFilter) => void; counts: Record<ServiceFilter, number>; /** The channel's menu, on the search's row (José 28/11). */ menu: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-2 md:rounded-2xl md:border md:border-outline/15 md:bg-surface md:p-1.5">
+    <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-3">
       <div className="flex flex-1 items-center gap-2">
-        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl bg-background px-3 max-md:border-[1.5px] max-md:border-outline/20 max-md:bg-surface">
-          <Search size={15} className="text-on-surface-variant" />
+        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[22px] bg-surface px-3.5 dark:bg-surface-variant">
+          <Search size={16} className="text-on-surface-variant" />
           <input data-testid="buscar-servicio" value={props.query} onChange={(event) => props.onQuery(event.target.value)} placeholder="Buscar servicio" aria-label="Buscar servicio" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
         </label>
         {props.menu}
       </div>
-      {/* Design cc-01: a segmented control, «Rechazados» only when there is one. */}
-      <div role="group" aria-label="Filtrar por estado" className="flex gap-1 rounded-xl bg-background p-1 max-md:border-[1.5px] max-md:border-outline/20 max-md:bg-surface">
-        {serviceSegmentsOf(props.counts).map((one) => (
-          <button key={one.key} type="button" data-testid={`filtro-servicio-${one.key}`} aria-pressed={props.filter === one.key} onClick={() => props.onFilter(one.key)} className={`h-8 flex-1 whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold md:flex-none md:px-3 ${props.filter === one.key ? 'bg-primary text-on-primary shadow-sm md:bg-surface md:text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>{one.label} <span className="tabular-nums">{one.count}</span></button>
-        ))}
+      {/* Design cc-01 in One UI (prototype `.filters .fc`): chips, «Rechazados» only when there is one. */}
+      <div role="group" aria-label="Filtrar por estado" className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {serviceSegmentsOf(props.counts).map((one) => <FilterChip key={one.key} testId={`filtro-servicio-${one.key}`} label={one.label} count={one.count} on={props.filter === one.key} onClick={() => props.onFilter(one.key)} />)}
       </div>
     </div>
   );
@@ -60,7 +60,7 @@ function ChannelMenu(props: { client: SpaceClient; links?: ChannelLinks; seesDri
   if (!items.length) return null;
   return (
     <div ref={holder} className="relative shrink-0">
-      <button type="button" data-testid="menu-canal-cliente" aria-label="Opciones del cliente" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((shown) => !shown)} className="grid h-11 w-11 place-items-center rounded-xl border border-outline/20 bg-surface text-on-surface hover:bg-background"><MoreVertical size={18} /></button>
+      <button type="button" data-testid="menu-canal-cliente" aria-label="Opciones del cliente" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((shown) => !shown)} className="grid h-11 w-11 place-items-center rounded-full bg-surface text-on-surface hover:bg-on-surface/5 dark:bg-surface-variant"><MoreVertical size={18} /></button>
       {open ? (
         <div role="menu" data-testid="menu-canal-cliente-hoja" className="absolute right-0 top-full z-30 mt-1 w-60 rounded-xl border border-outline/15 bg-surface p-1.5 shadow-lg">
           {links && items.some((item) => item.key === 'link') ? <button type="button" role="menuitem" data-testid="enlace-cliente" onClick={() => { setOpen(false); links.open({ kind: 'client', clientId: props.client.id }); }} className={MENU_ITEM}><Link2 size={16} className="shrink-0 text-primary" /> Enlace del cliente</button> : null}
@@ -77,6 +77,7 @@ function ChannelMenu(props: { client: SpaceClient; links?: ChannelLinks; seesDri
  * opens under the channel's tabs (tablet, computer) or over the whole screen (phone).
  */
 export function ClientServices(props: { /** Who can be a report's responsible. */ people?: readonly string[]; /** The channel hides its chrome while a service is open on a phone. */ onServiceOpen?: (open: boolean) => void; client: SpaceClient; records: ClientRecord[] | null; target: ServiceAskTarget | null; links?: ChannelLinks; /** The message of the order's card that sent here. */ focusSeq?: number | null; onFocused?: () => void; /** A card's `open: { route: 'service' }` (agentes, 20/11): the service to open directly, no order lookup. */ focusServiceId?: string | null; /** With it, an «INFORME» card's report opens on top of Informes (José 25/11). */ focusReportId?: string | null; onServiceFocused?: () => void }) {
+  const compact = useCompactShell();
   const [query, setQuery] = useState('');
   const [opened, setOpened] = useState<SpaceClientService | null>(null);
   const [filter, setFilter] = useState<ServiceFilter>('all');
@@ -116,12 +117,19 @@ export function ClientServices(props: { /** Who can be a report's responsible. *
   }
   const menu = <ChannelMenu client={props.client} links={props.links} seesDrive={sees.drive} />;
   return (
-    <div data-testid="servicios-cliente" className="min-h-0 flex-1 overflow-y-auto bg-background p-4 md:p-6">
-      <div className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div data-testid="servicios-cliente" className={TAB_SCROLL}>
+      <div className={`${TAB_BODY} md:max-w-5xl`}>
         {total > 1 ? <ServiceFilters query={query} onQuery={setQuery} filter={filter} onFilter={setFilter} counts={counts} menu={menu} /> : <div className="flex justify-end">{menu}</div>}
         {total === 0 ? <p className="pt-10 text-center text-sm text-on-surface-variant">Este cliente todavía no tiene servicios.</p> : null}
         {total > 0 && services.length === 0 ? <p className="pt-6 text-center text-sm text-on-surface-variant">Ningún servicio con ese filtro.</p> : null}
-        {services.map((service) => <ServiceCard key={service.id} service={service} canOpen={Boolean(props.target)} onOpen={() => setOpened(service)} onShare={props.links?.can('service') ? () => props.links?.open({ kind: 'service', clientId: props.client.id, serviceId: service.id }) : undefined} />)}
+        {/* One UI on a phone: one card of rows (prototype `clientTab('servicios')`); wider, the cards with columns. */}
+        {services.length ? (
+          compact ? (
+            <ul data-testid="lista-servicios" className={TAB_CARD}>{services.map((service, index) => <ServiceCard key={service.id} index={index} service={service} canOpen={Boolean(props.target)} onOpen={() => setOpened(service)} onShare={props.links?.can('service') ? () => props.links?.open({ kind: 'service', clientId: props.client.id, serviceId: service.id }) : undefined} />)}</ul>
+          ) : (
+            <div data-testid="lista-servicios" className="flex flex-col gap-4">{services.map((service) => <ServiceCard key={service.id} service={service} canOpen={Boolean(props.target)} onOpen={() => setOpened(service)} onShare={props.links?.can('service') ? () => props.links?.open({ kind: 'service', clientId: props.client.id, serviceId: service.id }) : undefined} />)}</div>
+          )
+        ) : null}
       </div>
     </div>
   );

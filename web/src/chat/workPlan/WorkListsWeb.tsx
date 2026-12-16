@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { CalendarDays, Camera, Check, CheckCircle2, FileText, Plus, RotateCcw, X } from 'lucide-react';
+import { CalendarDays, Camera, Check, CheckCircle2, ClipboardList, FileText, Plus, RotateCcw, X } from 'lucide-react';
 import { advanceSummary, checklistMembers, withoutApps, formatClock, pendingTasks, taskActionsFor, taskActivity, taskDueLabel, taskDueState, type ChecklistItem, type PendingTask, type TaskEvidence, type WorkStage } from '@lilachat/shared';
 import { api } from '../../api';
 import { useConversacion } from '../contextoDeLaConversacion';
 import { TaskDialog, type TaskEdit } from '../tarjetas/TaskDialog';
 import { attachEvidenceWeb, detachEvidenceWeb, toggleTaskWeb } from './evidenceWeb';
 import { useConfirm } from '../../ui/useConfirm';
+import { Rise, RowSeparator, RowTile, StatePill, TAB_BODY, TAB_CARD, TAB_ROW, TAB_SCROLL, TabLabel } from '../../spaces/clients/ClientTabPartsWeb';
 
 const NO_APPS: ReadonlySet<string> = new Set();
 
@@ -42,21 +43,31 @@ function PendingRowWeb(props: { task: PendingTask; index: number; admin: boolean
   const mark = () => void run('mark', () => toggleTaskWeb({ jwt, checklistId: task.stageId, itemId: task.item.id }));
   const upload = (file: File | undefined) => file && void run('photo', () => attachEvidenceWeb({ jwt, chatId: chat.id, checklistId: task.stageId, itemId: task.item.id, taskText: task.item.text, file }));
   const id = task.item.id;
+  const due = task.item.dueAt ? taskDueLabel(task.item.dueAt, props.now) : null;
   return (
-    <div className={`rounded-2xl border border-l-4 border-l-primary bg-surface ${task.overdue ? 'border-error/40' : 'border-outline/15'}`}>
-      <div className="flex min-h-[60px] items-center gap-3 px-3 py-2">
-        {canMark ? <button type="button" data-testid={`pendiente-marcar-${id}`} role="checkbox" aria-checked={false} aria-label={`Marcar «${task.item.text}» como hecha`} disabled={busy !== null} onClick={mark} className="grid h-11 w-11 shrink-0 place-items-center disabled:opacity-50"><span className="block h-6 w-6 rounded-md border-2 border-outline/40" /></button> : null}
-        <button type="button" data-testid={`pendiente-${props.index}`} onClick={() => props.onOpen({ stageId: task.stageId, itemId: id })} className={`min-w-0 flex-1 py-1 text-left ${canMark ? '' : 'pl-1'}`}>
-          <span className="block font-semibold">{task.item.text}</span>
-          <span className="block text-[12px] text-on-surface-variant">{`Etapa ${task.stage} · ${task.stageTitle}${task.item.assignee ? ` · ${nombres.get(task.item.assignee) ?? 'Alguien'}` : ''}`}</span>
+    <Rise index={props.index} as="li">
+      {props.index ? <RowSeparator /> : null}
+      {/* One UI (José 15/12, prototype `clientTab('pendientes')`): the tinted tile ticks the task where it may. */}
+      <div className={TAB_ROW}>
+        {canMark ? (
+          <button type="button" data-testid={`pendiente-marcar-${id}`} role="checkbox" aria-checked={false} aria-label={`Marcar «${task.item.text}» como hecha`} disabled={busy !== null} onClick={mark} className="shrink-0 disabled:opacity-50">
+            <RowTile className="bg-primary/10"><span className="block h-[22px] w-[22px] rounded-md border-2 border-primary" /></RowTile>
+          </button>
+        ) : <RowTile className="bg-primary/10 text-primary"><ClipboardList size={20} /></RowTile>}
+        <button type="button" data-testid={`pendiente-${props.index}`} onClick={() => props.onOpen({ stageId: task.stageId, itemId: id })} className="min-w-0 flex-1 py-1 text-left">
+          <span className="line-clamp-2 text-[16px] font-bold">{task.item.text}</span>
+          <span className="block truncate text-[13px] text-on-surface-variant">
+            {due ? <span className={task.overdue ? 'font-semibold text-error' : ''}>{`${due} · `}</span> : null}
+            {task.item.assignee ? (nombres.get(task.item.assignee) ?? 'Alguien') : task.stageTitle}
+          </span>
         </button>
-        {task.item.dueAt ? <span className={`shrink-0 text-[12px] font-semibold ${task.overdue ? 'text-error' : 'text-on-surface-variant'}`}>{taskDueLabel(task.item.dueAt, props.now)}</span> : null}
-        {canMark ? <button type="button" data-testid={`pendiente-camara-${id}`} aria-label={`Subir evidencia de «${task.item.text}»`} disabled={busy !== null} onClick={() => picker.current?.click()} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-primary/25 bg-primary/5 text-primary disabled:opacity-50"><Camera size={20} /></button> : null}
+        <StatePill label={`Etapa ${task.stage}`} className="bg-outline/15 text-on-surface-variant" />
+        {canMark ? <button type="button" data-testid={`pendiente-camara-${id}`} aria-label={`Subir evidencia de «${task.item.text}»`} disabled={busy !== null} onClick={() => picker.current?.click()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary hover:bg-primary/15 disabled:opacity-50"><Camera size={20} /></button> : null}
         {canMark ? <input ref={picker} type="file" data-testid={`pendiente-foto-${id}`} className="hidden" accept="image/*" capture="environment" onChange={(event) => { upload(event.target.files?.[0]); event.target.value = ''; }} /> : null}
       </div>
-      {busy === 'photo' ? <p className="px-4 pb-2 text-[12px] text-on-surface-variant">Subiendo evidencia…</p> : null}
-      {error ? <p role="alert" className="px-4 pb-2 text-[12px] text-error">{error}</p> : null}
-    </div>
+      {busy === 'photo' ? <p className="pb-2 pl-[72px] pr-4 text-[12px] text-on-surface-variant">Subiendo evidencia…</p> : null}
+      {error ? <p role="alert" className="pb-2 pl-[72px] pr-4 text-[12px] text-error">{error}</p> : null}
+    </Rise>
   );
 }
 
@@ -66,7 +77,7 @@ export function PendingWeb(props: { stages: readonly WorkStage[]; /** Who runs t
   const pending = pendingTasks(props.stages, now);
   if (!pending.length) {
     return (
-      <div data-testid="pendientes-de-obra-vacio" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-8 text-center">
+      <div data-testid="pendientes-de-obra-vacio" className="flex min-h-0 flex-1 flex-col bg-chat-bg items-center justify-center gap-2 px-8 text-center">
         <CheckCircle2 className="text-en-linea" size={40} />
         <p className="text-lg font-bold">Nada pendiente</p>
         <p className="text-sm text-on-surface-variant">Las tareas abiertas de todas las etapas aparecen aquí.</p>
@@ -74,10 +85,12 @@ export function PendingWeb(props: { stages: readonly WorkStage[]; /** Who runs t
     );
   }
   return (
-    <div data-testid="pendientes-de-obra" className="min-h-0 flex-1 overflow-y-auto bg-background p-4 md:p-6">
-      <div className="mx-auto flex max-w-3xl flex-col gap-2">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-primary">{`${pending.length} pendientes`}</p>
-        {pending.map((task, index) => <PendingRowWeb key={`${task.stageId}-${task.item.id}`} task={task} index={index} admin={props.admin} now={now} onOpen={props.onOpen} onChanged={props.onChanged} />)}
+    <div data-testid="pendientes-de-obra" className={TAB_SCROLL}>
+      <div className={TAB_BODY}>
+        <TabLabel>{`${pending.length} pendientes`}</TabLabel>
+        <ul className={TAB_CARD}>
+          {pending.map((task, index) => <PendingRowWeb key={`${task.stageId}-${task.item.id}`} task={task} index={index} admin={props.admin} now={now} onOpen={props.onOpen} onChanged={props.onChanged} />)}
+        </ul>
       </div>
     </div>
   );

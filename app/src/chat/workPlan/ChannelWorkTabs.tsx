@@ -1,6 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BackHandler, Pressable, ScrollView, Text, ToastAndroid, useWindowDimensions, View } from 'react-native';
+import { ClipboardList, ListChecks, MessagesSquare, ReceiptText, Wallet, type LucideIcon } from 'lucide-react-native';
 import { CHANNEL_TAB_LABELS, channelLinksOf, channelTabsFor, checklistHoldsPending, checklistMembers, noticeOf, pendingTasks, serviceTakesScreen, withoutApps, type ChannelLinks, type ChannelTab, type ShortcutRow, type ShortcutValues, type SpaceClient, type WorkStage } from '@lilachat/shared';
 import { useWorkPlan } from './useWorkPlan';
 import { runShortcut, submitAppForm } from '../commands/commandsApi';
@@ -13,6 +14,7 @@ import { ArchivedClientBanner, ArchivedComposerNote, ClientServices } from '../.
 import { ChecklistSegments } from './ChecklistSegments';
 import { ClientAccountPanel } from '../../spaces/clients/ClientAccountPanel';
 import type { ServiceAskTarget } from '../../spaces/clients/useServiceAsk';
+import { useColores } from '../../ui/tema';
 
 type Tab = ChannelTab;
 const COVER = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10, elevation: 10 } as const;
@@ -107,8 +109,9 @@ export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: 
   const tabs = (
     <>
       {/* José 06/11: Chat · Cuenta · Servicios · Checklist · Pendientes; Cuenta only with money. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-grow-0 border-b border-outline/10 bg-surface" contentContainerStyle={{ paddingHorizontal: 16 }}>
-        {allowed.map((key) => <TabButton key={key} label={CHANNEL_TAB_LABELS[key]} badge={badges[key]} dot={key === overdueOn && Boolean(plan.summary?.overdue)} active={shown === key} onPress={() => setTab(key)} testID={`pestana-canal-${key}`} />)}
+      {/* One UI (José 15/12, prototype `.tabs`): pills of 34 dp with their icon, padding 0 12 8, gap 6. */}
+      <ScrollView testID="pestanas-canal" horizontal showsHorizontalScrollIndicator={false} className="flex-grow-0 bg-background" contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8, gap: 6 }}>
+        {allowed.map((key) => <TabButton key={key} icon={TAB_ICONS[key]} label={CHANNEL_TAB_LABELS[key]} badge={badges[key]} dot={key === overdueOn && Boolean(plan.summary?.overdue)} active={shown === key} onPress={() => setTab(key)} testID={`pestana-canal-${key}`} />)}
       </ScrollView>
       <ArchivedClientBanner client={client} />
     </>
@@ -135,28 +138,35 @@ function ChannelPanels(props: { fullScreen: boolean; layout: ChannelLayout; onSe
   return (
     <>
       {shown === 'services' ? (
-        <View className="bg-background" style={cover}>
+        <View className="bg-fondo-chat" style={cover}>
           <ClientServices onServiceOpen={props.onServiceOpen} compact={props.layout.compact} client={client} records={props.records} target={target} members={props.people} me={params.yo} links={props.links} focusSeq={props.focusSeq} onFocused={props.clearFocus} focusServiceId={props.focusServiceId} focusReportId={props.focusReportId} onServiceFocused={props.clearServiceFocus} />
         </View>
       ) : null}
-      {shown === 'account' && target ? <View className="bg-background" style={cover}><ClientAccountPanel target={target} services={client.services} /></View> : null}
+      {shown === 'account' && target ? <View className="bg-fondo-chat" style={cover}><ClientAccountPanel target={target} services={client.services} /></View> : null}
       {shown === 'checklist' ? (
-        <View className="bg-background" style={cover}>
+        <View className="bg-fondo-chat" style={cover}>
           {props.layout.holdsPending ? (
             <ChecklistSegments counts={props.layout.counts} pending={<PendingPanel stages={stages} nameOf={nameOf} access={rowAccess} onOpen={setOpenTask} />} plan={<WorkPlanPanel plan={plan} jwt={params.jwt} yo={params.yo} nameOf={nameOf} members={members} onStartFailed={(message) => ToastAndroid.show(message, ToastAndroid.SHORT)} onOpenTask={setOpenTask} />} />
           ) : <WorkPlanPanel plan={plan} jwt={params.jwt} yo={params.yo} nameOf={nameOf} members={members} onStartFailed={(message) => ToastAndroid.show(message, ToastAndroid.SHORT)} onOpenTask={setOpenTask} />}
         </View>
       ) : null}
-      {shown === 'pending' ? <View className="bg-background" style={cover}><PendingPanel stages={stages} nameOf={nameOf} access={rowAccess} onOpen={setOpenTask} /></View> : null}
+      {shown === 'pending' ? <View className="bg-fondo-chat" style={cover}><PendingPanel stages={stages} nameOf={nameOf} access={rowAccess} onOpen={setOpenTask} /></View> : null}
       <TaskDetailSheet open={props.openTask} admin={Boolean(client.access?.admin)} stages={stages} channelName={params.channelName} jwt={params.jwt} chatId={params.chatId} yo={params.yo} nameOf={nameOf} members={members} onChanged={() => void plan.reload()} onOpenMessage={toMessage} onClose={() => setOpenTask(null)} />
     </>
   );
 }
 
-function TabButton(props: { label: string; badge?: string | null; dot?: boolean; active: boolean; onPress: () => void; testID: string }) {
+/** Prototype `CLIENT_TABS`: forum, account_balance_wallet, receipt_long, checklist, pending_actions. */
+const TAB_ICONS: Record<Tab, LucideIcon> = { chat: MessagesSquare, account: Wallet, services: ReceiptText, checklist: ListChecks, pending: ClipboardList };
+
+/** A tab of the channel (prototype `.tabs button`): a pill of 34 dp, 13 bold, its icon of 18; the open one tinted. */
+function TabButton(props: { icon: LucideIcon; label: string; badge?: string | null; dot?: boolean; active: boolean; onPress: () => void; testID: string }) {
+  const colors = useColores();
+  const Icon = props.icon;
   return (
-    <Pressable testID={props.testID} onPress={props.onPress} accessibilityRole="tab" accessibilityState={{ selected: props.active }} className={`mr-6 min-h-[44px] flex-row items-center gap-1.5 border-b-2 ${props.active ? 'border-primary' : 'border-transparent'}`}>
-      <Text className={`text-[15px] ${props.active ? 'font-semibold text-primary' : 'text-on-surface-variant'}`}>{props.label}</Text>
+    <Pressable testID={props.testID} onPress={props.onPress} accessibilityRole="tab" accessibilityState={{ selected: props.active }} hitSlop={{ top: 5, bottom: 5 }} className={`h-[34px] flex-row items-center gap-1.5 rounded-[17px] px-3.5 ${props.active ? 'bg-primary/10' : ''}`}>
+      <Icon size={18} color={props.active ? colors.primary : colors['on-surface-variant']} />
+      <Text className={`text-[13px] font-bold ${props.active ? 'text-primary' : 'text-on-surface-variant'}`}>{props.label}</Text>
       {props.badge ? <Text className="rounded-full bg-primary/10 px-1.5 text-[11px] font-bold text-primary">{props.badge}</Text> : null}
       {props.dot ? <View testID={`${props.testID}-vencidos`} className="h-2 w-2 rounded-full bg-error" /> : null}
     </Pressable>

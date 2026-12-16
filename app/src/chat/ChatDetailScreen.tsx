@@ -416,6 +416,7 @@ export function ChatDetailScreen({
           <ScrollView ref={scrollRef} onScrollBeginDrag={() => (followShared.current = false)} onScroll={tab === 'media' ? compartido.onScroll : undefined} scrollEventThrottle={250} contentContainerStyle={{ paddingBottom: margenes.pie + 24 }}>
             <IdentidadDelChat
               nombre={nombreVisible}
+              picture={chatName.startsWith('# ') ? 'channel' : esGrupo ? 'group' : 'person'}
               avatarUrl={detalle!.avatarUrl}
               debajo={
                 esBorrador

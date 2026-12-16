@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { Camera, Pencil } from 'lucide-react-native';
 import { Avatar } from '../ui/Avatar';
+import { ChannelTile } from '../ui/ChannelTile';
 import { useColores } from '../ui/tema';
 
 /** El avatar del detalle (dp): 112, el del diseño `info-grupo`. */
@@ -16,6 +17,7 @@ const AVATAR_DEL_DETALLE = 112;
  */
 export function IdentidadDelChat({
   nombre,
+  picture,
   avatarUrl,
   debajo,
   editable,
@@ -25,6 +27,8 @@ export function IdentidadDelChat({
   onEditarNombre,
 }: {
   nombre: string;
+  /** Without a photo: the person's initials, the group's icon or the channel's tile. */
+  picture: 'person' | 'group' | 'channel';
   avatarUrl?: string;
   debajo: string;
   editable: boolean;
@@ -45,7 +49,7 @@ export function IdentidadDelChat({
           disabled={!avatarUrl && (!editable || subiendoFoto)}
           onPress={avatarUrl ? onVerFoto : onCambiarFoto}
         >
-          <Avatar nombre={nombre} foto={avatarUrl} tamano={AVATAR_DEL_DETALLE} />
+          {picture === 'channel' && !avatarUrl ? <ChannelTile name={nombre} size={AVATAR_DEL_DETALLE} /> : <Avatar nombre={nombre} foto={avatarUrl} tamano={AVATAR_DEL_DETALLE} group={picture === 'group'} />}
         </Pressable>
         {/* La cámara ENCIMA de la foto: sin esa marca, un avatar redondo no se
             lee como algo que se puede cambiar. */}

@@ -198,13 +198,11 @@ describe('colores del chat', () => {
     expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(16);
   });
 
-  it('los tonos de avatar son distintos entre sí y el texto primary se lee encima', () => {
-    for (const esquema of ['light', 'dark'] as const) {
-      const paleta = paletaDe(esquema);
-      const tonos = (['avatar-1', 'avatar-2', 'avatar-3', 'avatar-4', 'avatar-5'] as const).map((nombre) => paleta[nombre]);
-      expect(new Set(tonos).size, esquema).toBe(5);
-      for (const tono of tonos) expect(Math.abs(luminancia(tono) - luminancia(paleta.primary)), esquema).toBeGreaterThan(70);
-    }
+  it('the avatar tones are six solid colors, the same in both modes, and white is readable on them (José 16/12)', () => {
+    const tonesOf = (scheme: 'light' | 'dark') => (['avatar-1', 'avatar-2', 'avatar-3', 'avatar-4', 'avatar-5', 'avatar-6'] as const).map((name) => paletaDe(scheme)[name]);
+    expect(tonesOf('dark')).toEqual(tonesOf('light'));
+    expect(new Set(tonesOf('light')).size).toBe(6);
+    for (const tone of tonesOf('light')) expect(Math.abs(luminancia(tone) - luminancia(paletaDe('light')['on-avatar'])), tone).toBeGreaterThan(110);
   });
 
   it('el fondo del chat se distingue de las burbujas ajenas', () => {

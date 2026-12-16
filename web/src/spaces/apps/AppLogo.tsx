@@ -7,7 +7,7 @@ export function AppLogo(props: { avatarUrl?: string; size: number; rounded?: str
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   if (props.avatarUrl && failedUrl !== props.avatarUrl) return <img src={props.avatarUrl} alt="" onError={() => setFailedUrl(props.avatarUrl ?? null)} className={`shrink-0 object-cover ${rounded}`} style={{ width: props.size, height: props.size }} />;
   return (
-    <span className={`grid shrink-0 place-items-center bg-primary text-on-primary ${rounded}`} style={{ width: props.size, height: props.size }}>
+    <span className={`grid shrink-0 place-items-center bg-badge text-on-badge ${rounded}`} style={{ width: props.size, height: props.size }}>
       <Bot size={Math.round(props.size * 0.6)} />
     </span>
   );

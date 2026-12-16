@@ -4,13 +4,13 @@ import Animated, { Easing, FadeIn, ReduceMotion } from 'react-native-reanimated'
 import { MOTION_CURVES, MOTION_MS } from '@lilachat/shared';
 import { FoldDivider, FoldingSubtitle, FoldingTitle } from './HeaderFold';
 import { chatHeaderShowsBack, useInSidePanel } from '../ui/sidePanel';
-import { ArrowLeft, Building2, CalendarClock, Hash, Link, Lock, MoreVertical, NotebookPen, Phone, Video } from 'lucide-react-native';
-import { channelToneOf } from '@lilachat/shared';
+import { ArrowLeft, Building2, CalendarClock, Link, Lock, MoreVertical, NotebookPen, Phone, Video } from 'lucide-react-native';
 import { CALL_MENU, GROUP_CALL_MENU } from './chatHeaderMenu';
 import { HeaderDropdown } from './HeaderDropdown';
 import type { ChatHeaderMenu } from './useChatHeaderMenu';
 import { useMargenes } from '../ui/useMargenes';
-import { Avatar, AVATAR_TONE_CLASS } from '../ui/Avatar';
+import { Avatar } from '../ui/Avatar';
+import { ChannelTile } from '../ui/ChannelTile';
 import { useColores } from '../ui/tema';
 import { AppChatHeader, useAppOfChat } from '../spaces/apps/AppChatHeader';
 
@@ -79,8 +79,8 @@ export function EncabezadoDelChat(props: {
   const inSidePanel = useInSidePanel();
   const directoryApp = useAppOfChat(props.app ?? { jwt: '' });
   const { foto: fotoVisible } = props;
-  const shownName = props.cliente || props.prospectHeader ? props.nombre.replace(/^# /, '') : props.nombre;
-  // A space's channel reads «# name» (`NavegacionDeSesion`): it wears the channel's tile.
+  // A space's channel comes as «# name» (`NavegacionDeSesion`): its tile already draws the #, so the name goes alone (prototype `chatHeader`).
+  const shownName = props.nombre.replace(/^# /, '');
   const channel = !props.cliente && !props.prospectHeader && props.nombre.startsWith('# ');
   const showBack = chatHeaderShowsBack(inSidePanel);
   if (directoryApp) return <AppChatHeader app={directoryApp} spaceId={props.app?.spaceId} jwt={props.app?.jwt} connected={props.conectado} menu={props.menu} onBack={props.onVolver} />;
@@ -112,14 +112,13 @@ export function EncabezadoDelChat(props: {
         </View>
       ) : channel && !fotoVisible ? (
         // A channel: # on the tone fixed by its name, the same tile as in the list.
-        <View testID="cabecera-mosaico-canal" style={TILE_SIZE} className={`items-center justify-center rounded-[14px] ${AVATAR_TONE_CLASS[channelToneOf(shownName)]}`}>
-          <Hash size={20} color={colores.primary} />
-        </View>
+        <ChannelTile testID="cabecera-mosaico-canal" name={shownName} size={AVATAR_DE_CABECERA} />
       ) : (
       <Avatar
         nombre={props.debtPerson ?? shownName}
         foto={fotoVisible}
         tamano={AVATAR_DE_CABECERA}
+        group={props.grupo}
         icono={props.debtPerson ? undefined : props.borrador ? <NotebookPen size={20} color={colores.primary} /> : undefined}
       />
       )}

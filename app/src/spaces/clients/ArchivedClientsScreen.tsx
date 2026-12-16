@@ -59,7 +59,7 @@ export function ArchivedClientsScreen(props: { archived: Entry[]; onOpen: (chat:
                     <Text numberOfLines={1} className={`text-[15px] text-on-surface ${(entry.chat?.unread ?? 0) > 0 ? 'font-bold' : 'font-semibold'}`}>{entry.client.name}</Text>
                     <Text numberOfLines={1} className="text-[12px] text-on-surface-variant">{[entry.client.ruc ? `RUC ${entry.client.ruc}` : null, entry.client.last_order_at ? `Último pedido ${shortDate(entry.client.last_order_at)}` : 'Sin pedidos'].filter(Boolean).join(' · ')}</Text>
                   </View>
-                  {(entry.chat?.unread ?? 0) > 0 ? <View className="h-6 min-w-[24px] items-center justify-center rounded-full bg-primary px-1.5"><Text className="text-[12px] font-bold text-on-primary">{entry.chat?.unread}</Text></View> : null}
+                  {(entry.chat?.unread ?? 0) > 0 ? <View className="h-6 min-w-[24px] items-center justify-center rounded-full bg-badge px-1.5"><Text className="text-[12px] font-bold text-on-badge">{entry.chat?.unread}</Text></View> : null}
                 </Pressable>
               ))}
             </View>

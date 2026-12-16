@@ -287,8 +287,8 @@ export function ListaDeMensajes(props: {
         >
           <ChevronDown size={22} color={colores['on-surface-variant']} />
           {nuevosAbajo > 0 ? (
-            <View className="absolute -right-1 -top-1 h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1">
-              <Text className="text-[11px] font-bold text-on-primary" testID="nuevos-abajo">
+            <View className="absolute -right-1 -top-1 h-5 min-w-[20px] items-center justify-center rounded-full bg-badge px-1">
+              <Text className="text-[11px] font-bold text-on-badge" testID="nuevos-abajo">
                 {nuevosAbajo}
               </Text>
             </View>

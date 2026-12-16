@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Camera, Check, Pencil, X } from 'lucide-react';
 import { MAX_NOMBRE_DE_GRUPO } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
+import { ChannelTile } from '../../ui/ChannelTile';
 import type { ChatSummary } from '../types';
 
 /** Foto grande, nombre (editable si se puede) y la línea de abajo (W3b). */
@@ -23,7 +24,7 @@ export function IdentidadDelChat(props: {
   return (
     <section className="flex flex-col items-center bg-surface px-6 pb-6 pt-8">
       <div className="relative">
-        <Avatar name={props.nombre} kind={props.chat.kind} foto={props.foto} size={160} />
+        {props.chat.channel && !props.foto ? <ChannelTile name={props.nombre} isPrivate={props.chat.channel.visibility === 'private'} size="info" /> : <Avatar name={props.nombre} kind={props.chat.kind} foto={props.foto} size={160} />}
         {props.puedeEditar ? (
           <>
             <button type="button" data-testid="btn-cambiar-foto" aria-label="Cambiar la foto" onClick={() => archivo.current?.click()} className="absolute bottom-1 right-1 grid h-11 w-11 place-items-center rounded-full border-2 border-surface bg-primary text-on-primary">

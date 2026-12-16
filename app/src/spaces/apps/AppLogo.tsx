@@ -17,8 +17,8 @@ export function AppLogo(props: { avatarUrl?: string; size: number; testID?: stri
     return <Image testID={props.testID} recyclingKey={props.avatarUrl} source={{ uri: props.avatarUrl }} style={side} contentFit="cover" onError={() => setFailedUrl(props.avatarUrl ?? null)} />;
   }
   return (
-    <View testID={props.testID} style={side} className="items-center justify-center bg-primary">
-      <Bot size={Math.round(props.size * ICON_RATIO)} strokeWidth={1.75} color={colors['on-primary']} />
+    <View testID={props.testID} style={side} className="items-center justify-center bg-badge">
+      <Bot size={Math.round(props.size * ICON_RATIO)} strokeWidth={1.75} color={colors['on-badge']} />
     </View>
   );
 }

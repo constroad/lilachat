@@ -21,7 +21,7 @@ export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand
   if (!actions.length) return null;
   return (
     <>
-      <Pressable testID="btn-acciones-chat" accessibilityLabel="Acciones y comandos" onPress={() => setOpen(true)} android_ripple={{ color: colors.outline, borderless: true, radius: 20 }} className="h-11 w-11 items-center justify-center">
+      <Pressable testID="btn-acciones-chat" accessibilityLabel="Acciones y comandos" onPress={() => setOpen(true)} android_ripple={{ color: colors.outline, borderless: true, radius: 20 }} className="h-[50px] w-11 items-center justify-center">
         <Zap size={21} color={colors['on-surface-variant']} />
       </Pressable>
       <QuickActionsSheet

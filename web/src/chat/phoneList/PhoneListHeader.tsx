@@ -70,7 +70,7 @@ export function PhoneBrandButton(props: { testId: string; picture: ReactNode; na
       <span className="truncate text-lg font-extrabold tracking-[-0.01em]">{props.name}</span>
       <ChevronDown size={20} className="-ml-1.5 shrink-0 text-on-surface-variant" />
       {props.pending ? <span data-testid="aviso-solicitudes" aria-label="Solicitudes pendientes" className="h-2 w-2 shrink-0 rounded-full bg-primary" /> : null}
-      {elsewhere > 0 ? <span data-testid="badge-otros-espacios" aria-label={`${elsewhere} ${elsewhere === 1 ? 'chat' : 'chats'} con algo nuevo en otro espacio`} className="grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-on-primary">{elsewhere > BADGE_MAX ? `${BADGE_MAX}+` : elsewhere}</span> : null}
+      {elsewhere > 0 ? <span data-testid="badge-otros-espacios" aria-label={`${elsewhere} ${elsewhere === 1 ? 'chat' : 'chats'} con algo nuevo en otro espacio`} className="grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-badge px-1 text-[11px] font-bold text-on-badge">{elsewhere > BADGE_MAX ? `${BADGE_MAX}+` : elsewhere}</span> : null}
     </button>
   );
 }

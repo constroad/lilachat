@@ -1,20 +1,28 @@
 import { useState } from 'react';
-import { Bot, NotebookPen, Users } from 'lucide-react';
-import type { AvatarTone } from '@lilachat/shared';
+import { Bot, NotebookPen, User, Users } from 'lucide-react';
+import { avatarToneOf, initialsOfName, type AvatarTone } from '@lilachat/shared';
 import type { ChatSummary } from '../chat/types';
 
 /** Tailwind only sees literal classes: one per tone. */
-const TONE_BACKGROUND: Record<AvatarTone, string> = {
+export const AVATAR_TONE_BACKGROUND: Record<AvatarTone, string> = {
   'avatar-1': 'bg-avatar-1',
   'avatar-2': 'bg-avatar-2',
   'avatar-3': 'bg-avatar-3',
   'avatar-4': 'bg-avatar-4',
   'avatar-5': 'bg-avatar-5',
+  'avatar-6': 'bg-avatar-6',
 };
 
+/** A group without a photo: one tone for all of them; a draft: tinted, in the accent (`chatPic` of the prototype). */
+function lookOf(look: { kind: ChatSummary['kind']; bot?: boolean; tone: AvatarTone }): string {
+  if (look.bot) return 'bg-badge text-on-badge';
+  if (look.kind === 'notas') return 'bg-primary/[0.14] text-primary';
+  return `${look.kind === 'group' ? 'bg-avatar-3' : AVATAR_TONE_BACKGROUND[look.tone]} text-on-avatar`;
+}
+
 /**
- * El avatar del diseño: círculo de acento con la inicial, o el icono de grupo
- * si es una conversación de varios. El punto de presencia va PEGADO al borde
+ * The photo, or two white initials on the person's own solid tone (José 16/12), or the icon
+ * of a group, a draft or an app. El punto de presencia va PEGADO al borde
  * inferior derecho, con un anillo del color del fondo para que se lea sobre
  * cualquier superficie.
  */
@@ -35,10 +43,10 @@ export function Avatar({
   foto?: string;
   /** An installed app (Lila): a sober robot instead of the initial (§118.2, point 8). */
   bot?: boolean;
-  /** One UI (José 15/12): the person's own tone with the accent's ink, like the APK; without it, the accent. */
+  /** Another tone than the one of the name. */
   tone?: AvatarTone;
 }) {
-  const initial = (name ?? '?').trim().slice(0, 1).toUpperCase() || '?';
+  const initials = initialsOfName(name ?? '');
   // Una foto que no carga (enlace roto, bloqueada) cae a la inicial: un círculo vacío no dice quién es.
   const [fallo, setFallo] = useState<string | null>(null);
   const conFoto = Boolean(foto) && fallo !== foto;
@@ -46,8 +54,8 @@ export function Avatar({
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <div
-        className={`flex h-full w-full items-center justify-center rounded-full ${tone && !bot ? `${TONE_BACKGROUND[tone]} text-primary` : 'bg-primary text-on-primary'}`}
-        style={{ fontSize: size * 0.4 }}
+        className={`flex h-full w-full items-center justify-center rounded-full ${lookOf({ kind, bot, tone: tone ?? avatarToneOf(name ?? '') })}`}
+        style={{ fontSize: size * 0.36 }}
       >
         {conFoto ? (
           <img src={foto} alt="" className="h-full w-full rounded-full object-cover" loading="lazy" onError={() => setFallo(foto ?? null)} />
@@ -57,8 +65,10 @@ export function Avatar({
           <Users size={size * 0.5} />
         ) : kind === 'notas' ? (
           <NotebookPen size={size * 0.5} />
+        ) : initials ? (
+          <span className="font-bold">{initials}</span>
         ) : (
-          <span className="font-semibold">{initial}</span>
+          <User size={size * 0.5} />
         )}
       </div>
       {online === undefined ? null : (

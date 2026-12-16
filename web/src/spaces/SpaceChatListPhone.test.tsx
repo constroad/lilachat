@@ -95,14 +95,14 @@ describe('SpaceChatList at every width', () => {
     await waitFor(() => expect(onNotice).toHaveBeenCalledWith('No se pudo marcar todo como leído. Revisa tu conexión.'));
   });
 
-  it('a channel wears a tile in its own tone, # or the lock, in the ink people wear on that tone', async () => {
+  it('a channel wears a tile in its own tone, # or the lock, in the white people wear on that tone', async () => {
     // Arrange
     render(list([chat('c1', { name: 'planta', channel: { visibility: 'public' } }), chat('c2', { name: 'gerencia', channel: { visibility: 'private' } })]));
     // Act
     const tile = within(await screen.findByTestId('canal-fila-c1')).getByTestId('tile-canal');
     // Assert
     expect(tile).toHaveAttribute('data-tone', channelToneOf('planta'));
-    expect(tile).toHaveClass(`bg-${channelToneOf('planta')}`, 'text-primary');
+    expect(tile).toHaveClass(`bg-${channelToneOf('planta')}`, 'text-on-avatar');
     expect(within(screen.getByTestId('canal-fila-c2')).getByTestId('tile-canal')).toHaveAttribute('data-tone', channelToneOf('gerencia'));
   });
 });

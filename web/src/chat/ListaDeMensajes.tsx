@@ -171,7 +171,7 @@ export function ListaDeMensajes(props: Props) {
       </div>
       {lejos ? (
         <button type="button" data-testid="btn-bajar" aria-label={newBelow ? `Ir al último mensaje, ${newBelow} sin leer` : 'Ir al último mensaje'} onClick={props.ventana ? props.ventana.onIrAlUltimo : bajar} className="absolute bottom-3 right-4 grid h-10 w-10 place-items-center rounded-full border border-outline/15 bg-surface text-on-surface-variant shadow-md hover:bg-background">
-          {newBelow > 0 ? <span data-testid="nuevos-abajo" className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-on-primary">{newBelow > 99 ? '99+' : newBelow}</span> : null}
+          {newBelow > 0 ? <span data-testid="nuevos-abajo" className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-badge px-1 text-[11px] font-bold text-on-badge">{newBelow > 99 ? '99+' : newBelow}</span> : null}
           <ChevronDown size={20} />
         </button>
       ) : null}

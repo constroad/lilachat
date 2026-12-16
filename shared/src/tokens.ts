@@ -83,12 +83,14 @@ export const vividPulse = {
       online: '#16a34a',
       /** «Por confirmar» on a bot's card (the status tones): amber, readable on white. */
       warning: '#b45309',
-      /** Los fondos de los avatares sin foto (FL13): un tono por persona, como el diseño. */
-      avatar1: '#ece4fd',
-      avatar2: '#f6e3f4',
-      avatar3: '#e3e7fb',
-      avatar4: '#e7eefb',
-      avatar5: '#f3e8ff',
+      /** A person or a channel without a photo: the prototype's six solid tones (`AV` in `out_o9/v7`), white on them, in both modes (José 16/12). */
+      avatar1: '#b4533c',
+      avatar2: '#3d7a6b',
+      avatar3: '#6a5acd',
+      avatar4: '#8a6d3b',
+      avatar5: '#4a6fa5',
+      avatar6: '#9c4f7a',
+      onAvatar: '#ffffff',
       /**
        * The prototype's `--badge`: the filled round buttons (new chat, mic, send) and the unread
        * counts. In light it is the accent; in dark a deeper violet than the accent text, with white on it.
@@ -180,11 +182,13 @@ export const vividPulse = {
       author6: '#67e8f9',
       online: '#4ade80',
       warning: '#fcd34d',
-      avatar1: '#2e2752',
-      avatar2: '#3a2546',
-      avatar3: '#232c4f',
-      avatar4: '#1f3045',
-      avatar5: '#33244f',
+      avatar1: '#b4533c',
+      avatar2: '#3d7a6b',
+      avatar3: '#6a5acd',
+      avatar4: '#8a6d3b',
+      avatar5: '#4a6fa5',
+      avatar6: '#9c4f7a',
+      onAvatar: '#ffffff',
       badge: '#8b6cf0',
       onBadge: '#ffffff',
     },

@@ -40,6 +40,9 @@ las capturas.
 | Panel de stickers | hoja flotante con velo, márgenes 10 px, radio 30 px | panel a todo el ancho en lugar del teclado | falta: cambia el manejo del teclado, va en un lote propio |
 | Ajustes · orden | perfil primero, el espacio con cuatro accesos, valor a la derecha (v7, opción B) | perfil primero, el espacio con cuatro accesos, valor a la derecha | igual desde el 16/12 (José eligió B) |
 | ⚡ en la barra de escribir | gris, sin relleno (v7, opción B) | gris, sin relleno | igual desde el 16/12 (José eligió B) |
+| Color de personas y canales | seis tonos sólidos con blanco (`AV`) | pasteles en claro, apagados en oscuro, letras violetas: no se detectó en la primera auditoría; lo señaló José | igual desde el 16/12 |
+| Logo de espacio sin foto | tinta del tema | violeta | igual desde el 16/12 |
+| Canal en la cabecera | nombre sin «#», mismo color que en la lista | «# planta» y otro color | igual desde el 16/12 |
 
 No se compararon en el APK el selector de espacio, ⚡, Personal y el canal de cliente: la cabecera de Chats no respondía
 al toque con los OTA 38d7e793 y a6f9f6af (lo arregla la sesión «fix-push-badge-header»). Visores y editor de sticker

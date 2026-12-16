@@ -41,11 +41,13 @@
     --color-autor-6: 14 116 144;
     --color-en-linea: 22 163 74;
     --color-warning: 180 83 9;
-    --color-avatar-1: 236 228 253;
-    --color-avatar-2: 246 227 244;
-    --color-avatar-3: 227 231 251;
-    --color-avatar-4: 231 238 251;
-    --color-avatar-5: 243 232 255;
+    --color-avatar-1: 180 83 60;
+    --color-avatar-2: 61 122 107;
+    --color-avatar-3: 106 90 205;
+    --color-avatar-4: 138 109 59;
+    --color-avatar-5: 74 111 165;
+    --color-avatar-6: 156 79 122;
+    --color-on-avatar: 255 255 255;
     --color-badge: 106 69 217;
     --color-on-badge: 255 255 255;
   }
@@ -83,11 +85,13 @@
     --color-autor-6: 103 232 249;
     --color-en-linea: 74 222 128;
     --color-warning: 252 211 77;
-    --color-avatar-1: 46 39 82;
-    --color-avatar-2: 58 37 70;
-    --color-avatar-3: 35 44 79;
-    --color-avatar-4: 31 48 69;
-    --color-avatar-5: 51 36 79;
+    --color-avatar-1: 180 83 60;
+    --color-avatar-2: 61 122 107;
+    --color-avatar-3: 106 90 205;
+    --color-avatar-4: 138 109 59;
+    --color-avatar-5: 74 111 165;
+    --color-avatar-6: 156 79 122;
+    --color-on-avatar: 255 255 255;
     --color-badge: 139 108 240;
     --color-on-badge: 255 255 255;
   }

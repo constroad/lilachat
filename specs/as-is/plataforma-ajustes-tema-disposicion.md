@@ -52,6 +52,15 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   `ui/prefStore.ts`.
 - **Tema** (`app/src/ui/tema.tsx`): le dice a NativeWind el modo y lo recuerda. Los
   colores son variables CSS de `shared/src/tema.ts`; las clases no cambian.
+- **Color de personas, canales y espacios sin foto** (José 16/12, los del prototipo `out_o9/v7`; hasta
+  entonces eran pasteles en claro y apagados en oscuro): seis tonos sólidos, iguales en claro y
+  oscuro, con blanco encima (`avatar-1`…`avatar-6`, `on-avatar` en `shared/src/tokens.ts`). El tono
+  sale del nombre (`shared/src/channelTone.ts`), el mismo en la lista, la cabecera y el detalle.
+  Personas: dos iniciales (`initialsOfName`); un número sin nombre, el ícono de persona. Grupos: el
+  ícono de grupo, todos en `avatar-3`. Canales: # o candado (`ui/ChannelTile.tsx`, APK y web).
+  Borradores: teñido, con su ícono en el acento. Espacios y clientes: la tinta del tema. Apps sin
+  logo: `badge`. Los contadores de no leídos también van en `badge` con blanco. Lo dibujan
+  `ui/Avatar.tsx` y `SpaceLogo` en las dos apps.
 - **Fuente del chat** (`ui/chatFont.ts`, `ui/monoFont.ts`): Pequeña, Mediana, Grande.
 - **Disposición** (`app/src/ui/disposicion.ts`, puro): `apaisada`, `tablet` (lado corto
   ≥ 600 dp), `amplia` (las pestañas pasan a un riel) y `dosPaneles` (lista y chat lado a

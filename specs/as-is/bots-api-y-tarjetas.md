@@ -184,6 +184,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - Apps del espacio: `app/src/spaces/apps/AppsSection.tsx`, `AppDirectoryScreen.tsx`, `AppDetailScreen.tsx`,
   `AppChatHeader.tsx`, `AppSettingsSections.tsx` (incluye `NoticeTopicsSection`), `AppAccountSection.tsx`,
   `NewPermissionsNotice.tsx`, `AppLogo.tsx`.
+  Una app sin logo lleva el robot blanco sobre `badge` (16/12, colores del prototipo).
 - Tarjetas: `app/src/chat/BotCardView.tsx`, `app/src/chat/botBlocks/*` (`RouteMap` en vez de `RouteMapWeb`).
 - Álbum: `app/src/chat/BotFilesAlbum.tsx`. Borrar tarjeta: `app/src/chat/SeleccionDeMensaje.tsx`.
 

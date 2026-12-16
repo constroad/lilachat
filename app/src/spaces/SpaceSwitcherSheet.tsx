@@ -7,12 +7,12 @@ import { Sheet } from '../ui/Sheet';
 import { Avatar } from '../ui/Avatar';
 import { useColores } from '../ui/tema';
 
-/** The square logo of a space: its picture, or its initials on the accent. */
+/** The square logo of a space: its picture, or its initials on the theme's ink (prototype `spLogo`). */
 export function SpaceLogo({ space, size }: { space: Pick<ClientWorkspace, 'name' | 'logoUrl'>; size: number }) {
-  if (space.logoUrl) return <Image source={{ uri: space.logoUrl }} style={{ width: size, height: size, borderRadius: size * 0.25 }} contentFit="cover" />;
+  if (space.logoUrl) return <Image source={{ uri: space.logoUrl }} style={{ width: size, height: size, borderRadius: size * 0.31 }} contentFit="cover" />;
   return (
-    <View className="items-center justify-center bg-primary" style={{ width: size, height: size, borderRadius: size * 0.25 }}>
-      <Text className="font-bold text-on-primary" style={{ fontSize: size * 0.36 }}>{spaceInitials(space.name)}</Text>
+    <View className="items-center justify-center bg-on-surface" style={{ width: size, height: size, borderRadius: size * 0.31 }}>
+      <Text className="font-extrabold text-surface" style={{ fontSize: size * 0.33 }}>{spaceInitials(space.name)}</Text>
     </View>
   );
 }
@@ -43,7 +43,7 @@ export function SpaceSwitcherSheet(props: {
   useEffect(() => {
     if (visible) onOpen();
   }, [visible, onOpen]);
-  const badge = (count: number) => (count > 0 ? <View className="h-6 min-w-[24px] items-center justify-center rounded-full bg-primary px-1.5"><Text className="text-[12px] font-bold text-on-primary">{count}</Text></View> : null);
+  const badge = (count: number) => (count > 0 ? <View className="h-6 min-w-[24px] items-center justify-center rounded-full bg-badge px-1.5"><Text className="text-[12px] font-bold text-on-badge">{count}</Text></View> : null);
   const row = (key: string, active: boolean, disabled: boolean, onPress: () => void, children: React.ReactNode) => (
     <Pressable key={key} testID={`espacio-${key}`} disabled={disabled} onPress={onPress} accessibilityState={{ selected: active, disabled }} className={`mb-2.5 min-h-[72px] flex-row items-center gap-3 rounded-2xl border px-3 py-2.5 ${active ? 'border-primary bg-primary/[0.04]' : 'border-outline/15 bg-surface'} ${disabled ? 'opacity-60' : ''}`}>
       {children}

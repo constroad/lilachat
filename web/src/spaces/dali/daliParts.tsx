@@ -1,6 +1,7 @@
 import { createContext, type ReactNode } from 'react';
 import { Phone } from 'lucide-react';
-import { LEVEL_LABEL, STAGE_LABEL, levelOf, originOf, shownStageOf, type ProspectStage, type ProspectView } from '@lilachat/shared';
+import { LEVEL_LABEL, STAGE_LABEL, avatarToneOf, levelOf, originOf, shownStageOf, type ProspectStage, type ProspectView } from '@lilachat/shared';
+import { AVATAR_TONE_BACKGROUND } from '../../ui/Avatar';
 
 /**
  * The small pieces every Dali screen shares (dl-01 to dl-13): the state pills, the kicker over each block, the seller's
@@ -79,7 +80,8 @@ const AVATAR_SIZE = { sm: 'h-8 w-8 text-[12px]', md: 'h-9 w-9 text-[13px]', lg: 
 /** A prospect's circle: its initials, or a phone while it has no name yet (dl-01 v3: «+51 912 554 018 · Sin registrar»). */
 export function ProspectAvatar({ name, size = 'md' }: { name: string; size?: keyof typeof AVATAR_SIZE }) {
   const initials = initialsOf(name);
-  return <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary ${AVATAR_SIZE[size]}`}>{initials === NO_INITIALS ? <Phone size={size === 'xl' ? 20 : 15} /> : initials}</span>;
+  const look = initials === NO_INITIALS ? 'bg-primary/[0.14] text-primary' : `${AVATAR_TONE_BACKGROUND[avatarToneOf(name)]} text-on-avatar`;
+  return <span aria-hidden className={`grid shrink-0 place-items-center rounded-full font-bold ${look} ${AVATAR_SIZE[size]}`}>{initials === NO_INITIALS ? <Phone size={size === 'xl' ? 20 : 15} /> : initials}</span>;
 }
 
 /** The seller who attends it, as initials in a ring. */

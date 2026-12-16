@@ -57,6 +57,8 @@ export const NOMBRES_DE_COLOR = {
   'avatar-3': 'avatar3',
   'avatar-4': 'avatar4',
   'avatar-5': 'avatar5',
+  'avatar-6': 'avatar6',
+  'on-avatar': 'onAvatar',
   badge: 'badge',
   'on-badge': 'onBadge',
 } as const;

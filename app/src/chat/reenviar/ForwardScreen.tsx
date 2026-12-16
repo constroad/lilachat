@@ -3,7 +3,7 @@ import { FlatList, Pressable, Text, TextInput, ToastAndroid, View } from 'react-
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '../../ui/Modal';
 import * as Crypto from 'expo-crypto';
-import { ArrowLeft, Check, NotebookPen, Search, Send, Users } from 'lucide-react-native';
+import { ArrowLeft, Check, NotebookPen, Search, Send } from 'lucide-react-native';
 import { alternarDestino, buildOutboxItem, destinosDeReenvio, MAXIMO_DE_DESTINOS, nombreDeContacto } from '@lilachat/shared';
 import type { ChatParaReenviar, Frecuencias, PasoDeReenvio } from '@lilachat/shared';
 import { reenviarMensajeA } from '../../api/client';
@@ -268,10 +268,10 @@ function TargetRowsLoading() {
 function TargetRow(props: { chat: ChatParaReenviar; chosen: boolean; onToggle: () => void }) {
   const colors = useColores();
   const { chat } = props;
-  const icon = chat.esGrupo ? <Users size={22} color={colors.primary} /> : chat.esBorrador ? <NotebookPen size={22} color={colors.primary} /> : undefined;
+  const icon = chat.esBorrador ? <NotebookPen size={22} color={colors.primary} /> : undefined;
   return (
     <Pressable testID={`reenviar-a-${chat.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: props.chosen }} onPress={props.onToggle} className="min-h-[64px] flex-row items-center gap-3 px-5">
-      <Avatar nombre={chat.nombre} foto={chat.avatarUrl} tamano={AVATAR_SIZE} icono={icon} />
+      <Avatar nombre={chat.nombre} foto={chat.avatarUrl} tamano={AVATAR_SIZE} icono={icon} group={chat.esGrupo} />
       <View className="min-w-0 flex-1">
         <Text numberOfLines={1} className="text-[16px] text-on-surface">{chat.nombre}</Text>
         {chat.subtitulo ? <Text numberOfLines={1} className="text-[13px] text-on-surface-variant">{chat.subtitulo}</Text> : null}

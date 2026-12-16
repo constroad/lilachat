@@ -69,7 +69,7 @@ export function ClientRow(props: { entry: Entry; now: Date; open: boolean; onOpe
       </View>
       <View className="items-end gap-1">
         {chat?.lastMessage ? <Text className={`text-[12px] ${unread ? 'font-semibold text-primary' : 'text-on-surface-variant'}`}>{formatChatTimestamp(chat.lastMessage.at)}</Text> : null}
-        {unread ? <View className="h-6 min-w-[24px] items-center justify-center rounded-full bg-primary px-1.5"><Text className="text-[12px] font-bold text-on-primary">{chat?.unread}</Text></View> : null}
+        {unread ? <View className="h-6 min-w-[24px] items-center justify-center rounded-full bg-badge px-1.5"><Text className="text-[12px] font-bold text-on-badge">{chat?.unread}</Text></View> : null}
       </View>
     </Pressable>
   );

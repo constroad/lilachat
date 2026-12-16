@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { User, Bot } from 'lucide-react-native';
+import { User, Users, Bot } from 'lucide-react-native';
 import { inicialesDe, tonoDeAvatar, type TonoDeAvatar } from './avatarMotor';
 import { useColores } from './tema';
 
@@ -12,10 +12,16 @@ const FONDO_DEL_TONO: Record<TonoDeAvatar, string> = {
   'avatar-3': 'bg-avatar-3',
   'avatar-4': 'bg-avatar-4',
   'avatar-5': 'bg-avatar-5',
+  'avatar-6': 'bg-avatar-6',
 };
 
 /** The tone classes, for anything else that wears a person's tone (a channel's tile, 15/12). */
 export const AVATAR_TONE_CLASS: Readonly<Record<TonoDeAvatar, string>> = FONDO_DEL_TONO;
+
+/** A group without a photo: one tone for all of them, with the people icon (`chatPic` of the prototype). */
+const GROUP_TONE = 'bg-avatar-3';
+/** Something that is not a person (a draft, a number still without a name): tinted, its own icon in the accent. */
+const ICON_TONE = 'bg-primary/[0.14]';
 
 /** Las iniciales y el ícono, en proporción al círculo (FL6): 52 dp → 19 / 24. */
 const ESCALA_DE_INICIALES = 0.36;
@@ -37,6 +43,7 @@ export const Avatar = memo(function Avatar(props: {
   icono?: ReactNode;
   /** An installed app (Lila): a sober robot on the accent instead of the initials (§118.2, point 8). */
   bot?: boolean;
+  group?: boolean;
 }) {
   const colores = useColores();
   const iniciales = inicialesDe(props.nombre);
@@ -45,24 +52,26 @@ export const Avatar = memo(function Avatar(props: {
     <View
       testID={props.testID}
       style={[lado, { borderRadius: props.tamano / 2 }]}
-      className={`items-center justify-center overflow-hidden ${props.bot ? 'bg-primary' : FONDO_DEL_TONO[tonoDeAvatar(props.nombre)]}`}
+      className={`items-center justify-center overflow-hidden ${props.bot ? 'bg-badge' : props.icono ? ICON_TONE : props.group ? GROUP_TONE : FONDO_DEL_TONO[tonoDeAvatar(props.nombre)]}`}
     >
       {props.foto ? (
         <Image recyclingKey={props.foto} source={{ uri: props.foto }} style={lado} contentFit="cover" />
       ) : props.bot ? (
-        <Bot testID="avatar-bot" size={Math.round(props.tamano * 0.55)} strokeWidth={1.75} color={colores['on-primary']} />
+        <Bot testID="avatar-bot" size={Math.round(props.tamano * 0.55)} strokeWidth={1.75} color={colores['on-badge']} />
       ) : props.icono ? (
         props.icono
+      ) : props.group ? (
+        <Users size={Math.round(props.tamano * ESCALA_DEL_ICONO)} color={colores['on-avatar']} />
       ) : iniciales ? (
         <Text
           style={{ fontSize: Math.round(props.tamano * ESCALA_DE_INICIALES) }}
-          className="font-semibold text-primary"
+          className="font-bold text-on-avatar"
           allowFontScaling={false}
         >
           {iniciales}
         </Text>
       ) : (
-        <User size={Math.round(props.tamano * ESCALA_DEL_ICONO)} color={colores.primary} />
+        <User size={Math.round(props.tamano * ESCALA_DEL_ICONO)} color={colores['on-avatar']} />
       )}
     </View>
   );

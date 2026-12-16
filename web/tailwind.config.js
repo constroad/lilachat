@@ -54,6 +54,8 @@ const PALETTE = {
   'avatar-3': 'avatar3',
   'avatar-4': 'avatar4',
   'avatar-5': 'avatar5',
+  'avatar-6': 'avatar6',
+  'on-avatar': 'onAvatar',
   // The prototype's `--badge` (One UI, 16/12): filled round buttons and unread counts.
   badge: 'badge',
   'on-badge': 'onBadge',

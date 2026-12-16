@@ -7,7 +7,7 @@ const BADGE_MAX = 99;
 
 function Badge({ count }: { count: number }) {
   if (count <= 0) return null;
-  return <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-[20px] place-items-center rounded-full border-2 border-rail bg-primary px-1 text-[10px] font-bold text-on-primary">{count > BADGE_MAX ? `${BADGE_MAX}+` : count}</span>;
+  return <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-[20px] place-items-center rounded-full border-2 border-rail bg-badge px-1 text-[10px] font-bold text-on-badge">{count > BADGE_MAX ? `${BADGE_MAX}+` : count}</span>;
 }
 
 /**

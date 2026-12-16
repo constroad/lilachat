@@ -20,7 +20,7 @@ function TitleBody(props: { space: ClientWorkspace; pending: number; elsewhere: 
           <span className="truncate text-base font-extrabold tracking-tight">{space.name}</span>
           <ChevronDown size={16} className="shrink-0 text-on-surface-variant" />
           {pending > 0 ? <span data-testid="aviso-solicitudes" aria-label={`${pending} solicitudes`} className="h-2 w-2 shrink-0 rounded-full bg-primary" /> : null}
-          {elsewhere > 0 ? <span data-testid="badge-otros-espacios" aria-label={`${elsewhere} ${elsewhere === 1 ? 'chat' : 'chats'} con algo nuevo en otro espacio`} className="ml-0.5 grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-on-primary">{elsewhere > BADGE_MAX ? `${BADGE_MAX}+` : elsewhere}</span> : null}
+          {elsewhere > 0 ? <span data-testid="badge-otros-espacios" aria-label={`${elsewhere} ${elsewhere === 1 ? 'chat' : 'chats'} con algo nuevo en otro espacio`} className="ml-0.5 grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-badge px-1 text-[11px] font-bold text-on-badge">{elsewhere > BADGE_MAX ? `${BADGE_MAX}+` : elsewhere}</span> : null}
         </span>
         {subtitle ? <span className="block truncate text-[12px] text-on-surface-variant">{subtitle}</span> : null}
       </span>
@@ -67,7 +67,7 @@ function MenuRow(props: { Icon: LucideIcon; label: string; trailing?: string; ba
       <props.Icon size={16} className={props.badge ? 'text-primary' : 'text-on-surface-variant'} />
       <span className={`min-w-0 flex-1 truncate ${props.badge ? 'font-bold' : ''}`}>{props.label}</span>
       {props.trailing ? <span className="text-[11px] text-on-surface-variant">{props.trailing}</span> : null}
-      {props.badge ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary">{props.badge}</span> : null}
+      {props.badge ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-on-badge">{props.badge}</span> : null}
     </DropdownMenu.Item>
   );
 }

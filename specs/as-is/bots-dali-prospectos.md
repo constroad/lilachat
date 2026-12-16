@@ -216,6 +216,7 @@ remitentes posibles, así que cada mensaje trae el suyo.
   `DaliKnowledgeScreen.tsx`, `DaliFunnel.tsx`, `DaliPanel.tsx`, `DaliReview.tsx`.
 - `ClientDocumentsCard.tsx` (Abrir · Descargar), `DocumentFieldRow.tsx`, `FieldGeoMap.tsx`.
 - `useProspects.ts`, `sellerDesk.ts`, `prospectEcho.ts`, `prospectsApi.ts`, `daliParts.tsx`.
+  El círculo de un prospecto con nombre lleva sus iniciales en blanco sobre su tono sólido (16/12); sin nombre, el teléfono teñido.
 - Chats del espacio con el mismo caché y eventos que un espacio común (`app/src/spaces/useSpaceChatsLive.ts`).
 - La cabecera del canal acepta `prospectHeader` (`app/src/chat/EncabezadoDelChat.tsx`).
 

@@ -34,8 +34,8 @@ describe('tonoDeAvatar', () => {
     expect(tonoDeAvatar('665f1a2b3c4d5e6f70818293')).toBe(tonoDeAvatar('665f1a2b3c4d5e6f70818293'));
   });
 
-  it('reparte entre los cinco tonos', () => {
+  it('spreads people over the six tones', () => {
     const tonos = new Set(Array.from({ length: 40 }, (_, i) => tonoDeAvatar(`persona-${i}`)));
-    expect(tonos.size).toBe(5);
+    expect(tonos.size).toBe(6);
   });
 });

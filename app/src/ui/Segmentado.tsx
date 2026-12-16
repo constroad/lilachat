@@ -46,8 +46,8 @@ export function Segmentado<K extends string>(props: {
             </Text>
             {cuenta ? <Text className={`text-[12px] ${activo ? 'text-primary' : 'text-on-surface-variant'}`}>{cuenta}</Text> : null}
             {sinLeer ? (
-              <View testID={`${testID}-sin-leer`} accessibilityLabel={`${sinLeer} con mensajes sin leer`} className="h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1">
-                <Text className="text-[11px] font-bold text-on-primary">{sinLeer}</Text>
+              <View testID={`${testID}-sin-leer`} accessibilityLabel={`${sinLeer} con mensajes sin leer`} className="h-[18px] min-w-[18px] items-center justify-center rounded-full bg-badge px-1">
+                <Text className="text-[11px] font-bold text-on-badge">{sinLeer}</Text>
               </View>
             ) : null}
           </Pressable>

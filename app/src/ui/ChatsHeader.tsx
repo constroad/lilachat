@@ -45,8 +45,8 @@ export function SpaceSwitcherButton(props: { space: Pick<ClientWorkspace, 'name'
         <Text numberOfLines={1} className="flex-shrink text-[18px] font-extrabold tracking-tight text-on-surface">{space ? space.name : 'Obrix'}</Text>
         <ChevronDown size={20} color={colors['on-surface']} />
         {elsewhere > 0 ? (
-          <View testID="badge-otros-espacios" accessibilityLabel={`${elsewhere} ${elsewhere === 1 ? 'chat' : 'chats'} con algo nuevo en otro espacio`} className="ml-1 h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5">
-            <Text className="text-[11px] font-bold text-on-primary">{elsewhere > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : elsewhere}</Text>
+          <View testID="badge-otros-espacios" accessibilityLabel={`${elsewhere} ${elsewhere === 1 ? 'chat' : 'chats'} con algo nuevo en otro espacio`} className="ml-1 h-5 min-w-[20px] items-center justify-center rounded-full bg-badge px-1.5">
+            <Text className="text-[11px] font-bold text-on-badge">{elsewhere > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : elsewhere}</Text>
           </View>
         ) : null}
       </View>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AVATAR_TONES, avatarToneOf, channelToneOf } from './channelTone.js';
+import { AVATAR_TONES, avatarToneOf, channelToneOf, initialsOfName } from './channelTone.js';
 import { unreadChatCount } from './filtrosDeChats.js';
 
 describe('avatarToneOf', () => {
@@ -27,9 +27,20 @@ describe('avatarToneOf', () => {
   });
 });
 
+describe('initialsOfName', () => {
+  it('two letters, from two words or from one; nothing for a phone number', () => {
+    expect(initialsOfName('Ana Torres')).toBe('AT');
+    expect(initialsOfName('carla')).toBe('CA');
+    expect(initialsOfName('+51 999 000 111')).toBeNull();
+    expect(initialsOfName(' ')).toBeNull();
+  });
+});
+
 describe('channelToneOf', () => {
   it('ignores the leading #, spaces and case of a channel name', () => {
     expect(channelToneOf('#General')).toBe(channelToneOf('general'));
+    // The chat's header names it «# planta»: violet there and blue in the list (emulator, 16/12).
+    expect(channelToneOf('# planta')).toBe(channelToneOf('planta'));
     expect(channelToneOf('  obra-miraflores ')).toBe(channelToneOf('Obra-Miraflores'));
   });
 

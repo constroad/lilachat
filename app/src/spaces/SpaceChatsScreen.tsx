@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { BackHandler, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
-import { Archive, AtSign, ChevronDown, ChevronRight, Hash, Inbox, Link2, Lock, MessagesSquare, Plus, Search, UserPlus } from 'lucide-react-native';
-import { anyChatUnread, canManageMembers, channelToneOf, clientChatIds, formatChatTimestamp, nombreDeContacto, resolveChatPreview, spaceListReady, spaceSections, splitArchived, splitClients, type ActivityType, type ClientWorkspace, type SpaceSection as SpaceSectionOf, type SpaceSectionKey } from '@lilachat/shared';
+import { Archive, AtSign, ChevronDown, ChevronRight, Hash, Inbox, Link2, MessagesSquare, Plus, Search, UserPlus } from 'lucide-react-native';
+import { anyChatUnread, canManageMembers, clientChatIds, formatChatTimestamp, nombreDeContacto, resolveChatPreview, spaceListReady, spaceSections, splitArchived, splitClients, type ActivityType, type ClientWorkspace, type SpaceSection as SpaceSectionOf, type SpaceSectionKey } from '@lilachat/shared';
 import type { ChatSummary } from '../api/client';
 import { BarraDeSeleccionDeChats } from '../chat/BarraDeSeleccionDeChats';
 import { FilaDeChat, PendingMarker } from '../chat/FilaDeChat';
@@ -24,11 +24,14 @@ import { SharedSectionTitle, ShareInvitesCard } from './SharedChannelsApp';
 import { askMuteDuration } from '../chat/askMuteDuration';
 import { useRenderCost } from '../diagnostico/frameMonitor';
 import { useDisposicion } from '../ui/useDisposicion';
-import { AVATAR_TONE_CLASS } from '../ui/Avatar';
+import { ChannelTile } from '../ui/ChannelTile';
 import { SCROLL_EVENT_THROTTLE_MS } from '../ui/compactHeader';
 import { useChatsListScroll, useChatsListTop } from '../ui/ChatsHeader';
 import Animated from 'react-native-reanimated';
 import { CARD_CLASS, SECTION_CLASS, SECTION_HEADER_CLASS, SECTION_LABEL_CLASS } from '../ui/oneUi';
+
+/** A channel's tile in the list (dp). */
+const CHANNEL_TILE_DP = 44;
 
 const NO_ACTIVITY = { mentions: 0, threads: 0 };
 
@@ -248,18 +251,6 @@ function SectionCard(props: { section: SpaceSectionOf<ChatSummary>; folded: bool
   );
 }
 
-/** A channel's tile: # (or the lock) on a tone fixed by its name, from the people's palette (One UI, 15/12). */
-const CHANNEL_TILE_DP = 44;
-function ChannelTile(props: { name: string | null | undefined; isPrivate: boolean }) {
-  const colors = useColores();
-  const Icon = props.isPrivate ? Lock : Hash;
-  return (
-    <View testID="canal-mosaico" style={{ width: CHANNEL_TILE_DP, height: CHANNEL_TILE_DP }} className={`items-center justify-center rounded-[15px] ${AVATAR_TONE_CLASS[channelToneOf(props.name)]}`}>
-      <Icon size={20} color={colors.primary} />
-    </View>
-  );
-}
-
 /**
  * A channel's row (design `s-03`, One UI 15/12): its tile, «name», the last
  * message, and its time, count or dot; bold with something new.
@@ -274,7 +265,7 @@ function ChannelRow(props: { chat: ChatSummary; open: boolean; onOpen: () => voi
   const preview = last ? resolveChatPreview({ typing: false, lastBody: last.body, lastKind: last.kind, lastMime: last.mime, eliminado: Boolean(last.deletedAt), enHilo: last.hiloDe !== undefined }) : null;
   return (
     <Pressable testID={`canal-fila-${chat.id}`} onPress={props.onOpen} onPressIn={() => warmBeforeOpen(chat.id)} android_ripple={{ color: colors.outline }} className={`min-h-[66px] flex-row items-center gap-3 px-4 py-2.5 ${props.open ? 'bg-primary/10' : ''}`}>
-      <ChannelTile name={chat.name} isPrivate={chat.channel?.visibility === 'private'} />
+      <ChannelTile name={chat.name} isPrivate={chat.channel?.visibility === 'private'} size={CHANNEL_TILE_DP} />
       <View className="min-w-0 flex-1">
         <View className="flex-row items-center gap-2">
           <Text numberOfLines={1} className={`min-w-0 flex-shrink text-[16px] text-on-surface ${unread ? 'font-bold' : 'font-semibold'}`}>{chat.name}</Text>
@@ -289,7 +280,7 @@ function ChannelRow(props: { chat: ChatSummary; open: boolean; onOpen: () => voi
           </Text>
           <PendingMarker chatId={chat.id} />
           {unread ? (
-            <View className="h-[22px] min-w-[22px] items-center justify-center rounded-full bg-primary px-1.5"><Text className="text-[12px] font-bold text-on-primary">{chat.unread}</Text></View>
+            <View className="h-[22px] min-w-[22px] items-center justify-center rounded-full bg-badge px-1.5"><Text className="text-[12px] font-bold text-on-badge">{chat.unread}</Text></View>
           ) : null}
         </View>
       </View>
@@ -310,7 +301,7 @@ function PendingRequestsRow(props: { space: ClientWorkspace; onOpen: (link: Work
     <Pressable testID="espacio-requests" onPress={() => props.onOpen('requests')} className="mx-3 mb-3 min-h-[46px] flex-row items-center gap-3 rounded-[23px] bg-primary/10 px-4">
       <Inbox size={18} color={colors.primary} />
       <Text className="flex-1 text-[15px] font-bold text-on-surface">Solicitudes</Text>
-      <Text className="h-6 min-w-[24px] rounded-full bg-primary px-1.5 text-center text-[12px] font-bold leading-6 text-on-primary">{String(pending)}</Text>
+      <Text className="h-6 min-w-[24px] rounded-full bg-badge px-1.5 text-center text-[12px] font-bold leading-6 text-on-badge">{String(pending)}</Text>
     </Pressable>
   );
 }
@@ -322,7 +313,7 @@ function ActivityChip(props: { testID: string; Icon: typeof AtSign; label: strin
     <Pressable testID={props.testID} onPress={props.onPress} android_ripple={{ color: colors.outline }} className="min-h-[46px] flex-1 flex-row items-center justify-center gap-2.5 rounded-[20px]">
       <props.Icon size={20} color={colors['on-surface']} />
       <Text className="text-[15px] font-bold text-on-surface">{props.label}</Text>
-      {props.count > 0 ? <Text className="h-[22px] min-w-[22px] rounded-full bg-primary px-1.5 text-center text-[12px] font-extrabold leading-[22px] text-on-primary">{props.count}</Text> : null}
+      {props.count > 0 ? <Text className="h-[22px] min-w-[22px] rounded-full bg-badge px-1.5 text-center text-[12px] font-extrabold leading-[22px] text-on-badge">{props.count}</Text> : null}
     </Pressable>
   );
 }

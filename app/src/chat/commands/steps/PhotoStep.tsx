@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Keyboard, Pressable, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Camera, FileText, Image as ImageIcon, X } from 'lucide-react-native';
@@ -25,6 +25,7 @@ export function useStepPhotos(field: PhotoDefinition, { session, upload, read }:
   const [denied, setDenied] = useState(false);
   const add = (file: Pick<StepShot, 'uri' | 'mime' | 'name'>, stamp?: FormPhotoStamp) => void session.addShot(field.name, file, () => upload({ uri: file.uri, mime: file.mime }, stamp), read);
   const shoot = async () => {
+    Keyboard.dismiss();
     const allowed = await cameraAllowed();
     setDenied(!allowed);
     setAiming(allowed);

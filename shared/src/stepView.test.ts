@@ -44,7 +44,7 @@ describe('what a signing shows', () => {
   });
 });
 
-const tank: AppForm = { id: 'registrar_medida_tanque', title: 'Medir', submitLabel: 'Guardar', schema: { type: 'object', properties: { tanqueId: { type: 'string', title: 'Tanque', oneOf: [{ const: 't1', title: 'Tanque 1' }] }, nivelCm: { type: 'number', title: 'Nivel', 'x-unit': 'cm' }, fotos: { type: 'array', items: { type: 'string', format: 'uri' }, title: 'Fotos', 'x-input': 'photo' }, nota: { type: 'string', title: 'Observación', minLength: 1, maxLength: 300 } }, required: ['tanqueId', 'nivelCm', 'fotos', 'nota'] } } as unknown as AppForm;
+const tank: AppForm = { id: 'registrar_medida_tanque', title: 'Medir', submitLabel: 'Guardar', schema: { type: 'object', properties: { tanqueId: { type: 'string', title: 'Tanque', oneOf: [{ const: 't1', title: 'Tanque 1' }] }, nivelCm: { type: 'number', title: 'Nivel', maximum: 2000, 'x-unit': 'cm' }, fotos: { type: 'array', items: { type: 'string', format: 'uri' }, title: 'Fotos', 'x-input': 'photo' }, nota: { type: 'string', title: 'Observación', minLength: 1, maxLength: 300 } }, required: ['tanqueId', 'nivelCm', 'fotos', 'nota'] } } as unknown as AppForm;
 
 describe('the button of a step', () => {
   const gauge = (session: StepSession) => session.steps.find((step) => step.look === 'gauge')!;
@@ -61,6 +61,12 @@ describe('the button of a step', () => {
     expect(continueButtonOf(gauge(session), session.state)).toMatchObject({ label: 'Continuar', disabled: true });
     session.type({ nivelCm: '112' });
     expect(continueButtonOf(gauge(session), session.state)).toMatchObject({ label: 'Sí, 112 cm', disabled: false, busy: false });
+    // Out of range: the button answers, and says why.
+    session.type({ nivelCm: '90000' });
+    expect(continueButtonOf(gauge(session), session.state)).toMatchObject({ disabled: false });
+    session.confirm(gauge(session));
+    expect(session.state.errors.nivelCm).toBeTruthy();
+    expect(session.state.confirmed).toEqual([]);
   });
 });
 

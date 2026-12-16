@@ -81,7 +81,7 @@ export function BigInput(props: InputProps & { testId: string; value: unknown; u
   if (multiline) return <label className={`${FIELD_BOX} py-3.5`}><textarea data-testid={testId} aria-label={props.placeholder} rows={3} maxLength={props.maxLength} value={text} placeholder={props.placeholder} onChange={(event) => onChange(event.target.value)} className="w-full resize-none bg-transparent text-[18px] font-semibold outline-none placeholder:font-medium placeholder:text-on-surface-variant" /></label>;
   return (
     <label className={`${FIELD_BOX} min-h-[84px]`}>
-      <input data-testid={testId} aria-label={props.placeholder} {...input} value={text} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && onEnter?.()} className="min-w-0 flex-1 bg-transparent text-[28px] font-extrabold tracking-tight outline-none placeholder:text-[20px] placeholder:font-medium placeholder:tracking-normal placeholder:text-on-surface-variant" />
+      <input data-testid={testId} aria-label={props.placeholder} {...input} onFocus={(event) => props.inputMode === 'decimal' && event.target.select()} value={text} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && onEnter?.()} className="min-w-0 flex-1 bg-transparent text-[28px] font-extrabold tracking-tight outline-none placeholder:text-[20px] placeholder:font-medium placeholder:tracking-normal placeholder:text-on-surface-variant" />
       {unit ? <span className="text-[22px] font-bold text-on-surface-variant">{unit}</span> : null}
     </label>
   );

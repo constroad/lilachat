@@ -1,0 +1,138 @@
+# The four forms by steps on the APK (José 16/12, prototype v13): material, tank, payment and attendance, end to end.
+#
+# Before: `E2E_FORMS=next npx tsx scripts/e2e-dali.ts` running (from lilachat/), the build pointing at it, signed in with
+# the QA account as in `dali.yaml`, camera and location allowed, and a channel «general» open.
+#
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/step-forms.yaml
+appId: com.lilachat.app
+---
+# Material: the company first; its list of materials arrives after.
+- tapOn: {id: "btn-acciones-chat"}
+- tapOn: {id: "accion-chat-registrar_recepcion_material"}
+- extendedWaitUntil: {visible: "¿De quién es el material\\?", timeout: 15000}
+- takeScreenshot: ma1
+- tapOn: "Constroad QA"
+- extendedWaitUntil: {visible: "Arena zarandeada", timeout: 15000}
+- takeScreenshot: ma2
+- tapOn: "Arena zarandeada"
+- tapOn: "Transportes Ríos QA"
+- takeScreenshot: ma3
+- tapOn: "Cantera Río Seco QA"
+- tapOn: {id: "campo-fletero"}
+- waitForAnimationToEnd: {timeout: 2000}
+- inputText: "ABC123"
+- takeScreenshot: ma4-keyboard
+- tapOn: {id: "btn-continuar"}
+- tapOn: {id: "campo-m3"}
+- inputText: "18"
+- takeScreenshot: ma5
+- tapOn: {id: "btn-continuar"}
+- takeScreenshot: ma6
+- tapOn: {id: "campo-fotos"}
+- extendedWaitUntil: {visible: {id: "camara-formulario"}, timeout: 15000}
+- takeScreenshot: ma7-camera
+- tapOn: {id: "btn-disparar"}
+- tapOn: {id: "btn-usar-foto"}
+- extendedWaitUntil: {visible: {id: "btn-continuar"}, timeout: 20000}
+- takeScreenshot: ma8
+- tapOn: {id: "btn-continuar"}
+- extendedWaitUntil: {visible: "Revisa y guarda", timeout: 20000}
+- takeScreenshot: ma9
+# Another company: the material is asked again and the rest stays.
+- tapOn: {id: "cambiar-duenoId"}
+- tapOn: "Globofast QA"
+- extendedWaitUntil: {visible: "Arena chancada", timeout: 15000}
+- takeScreenshot: ma10
+- tapOn: "Arena chancada"
+- extendedWaitUntil: {visible: "Revisa y guarda", timeout: 15000}
+- takeScreenshot: ma11
+- tapOn: {id: "btn-enviar-formulario"}
+- extendedWaitUntil: {visible: {id: "formulario-listo"}, timeout: 20000}
+- takeScreenshot: ma12
+- tapOn: {id: "btn-listo-principal"}
+
+# Tank: the photo proposes the centimeters; what the tank refuses comes back to its question.
+- tapOn: {id: "btn-acciones-chat"}
+- tapOn: {id: "accion-chat-registrar_medida_tanque"}
+- extendedWaitUntil: {visible: "Tanque 1 QA", timeout: 15000}
+- takeScreenshot: ta1
+- tapOn: "Tanque 1 QA"
+- tapOn: "Medida"
+- tapOn: {id: "campo-fotos"}
+- extendedWaitUntil: {visible: {id: "camara-formulario"}, timeout: 15000}
+- tapOn: {id: "btn-disparar"}
+- tapOn: {id: "btn-usar-foto"}
+- extendedWaitUntil: {visible: "Sí, 112 cm", timeout: 20000}
+- takeScreenshot: ta2
+- tapOn: {id: "campo-nivelCm"}
+- eraseText: 5
+- inputText: "400"
+- takeScreenshot: ta3-keyboard
+- tapOn: {id: "btn-continuar"}
+- tapOn: "Antes de producir"
+- extendedWaitUntil: {visible: "Revisa y guarda", timeout: 15000}
+- takeScreenshot: ta4
+- tapOn: {id: "btn-enviar-formulario"}
+- extendedWaitUntil: {visible: "Pasa del alto del tanque.*", timeout: 15000}
+- takeScreenshot: ta5-refused
+- tapOn: {id: "campo-nivelCm"}
+- eraseText: 5
+- inputText: "112"
+- tapOn: {id: "btn-continuar"}
+- extendedWaitUntil: {visible: "Revisa y guarda", timeout: 15000}
+- tapOn: {id: "btn-enviar-formulario"}
+- extendedWaitUntil: {visible: {id: "formulario-listo"}, timeout: 20000}
+- takeScreenshot: ta6
+- tapOn: {id: "btn-listo-principal"}
+
+# Attendance: who, then one tap; the next person first when it is done.
+- tapOn: {id: "btn-acciones-chat"}
+- tapOn: {id: "accion-chat-registrar_asistencia"}
+- extendedWaitUntil: {visible: "¿Quién firma\\?", timeout: 15000}
+- takeScreenshot: as1
+- tapOn: "Beto Ramos"
+- extendedWaitUntil: {visible: "Firmar refrigerio", timeout: 15000}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: as2
+- tapOn: {id: "btn-enviar-formulario"}
+- extendedWaitUntil: {visible: {id: "formulario-listo"}, timeout: 40000}
+- takeScreenshot: as3
+- tapOn: "Firma otra persona"
+- extendedWaitUntil: {visible: "¿Quién firma\\?", timeout: 15000}
+- tapOn: "Diego Paredes"
+- extendedWaitUntil: {visible: "Primero firma la salida de ayer.*", timeout: 15000}
+- takeScreenshot: as4
+- tapOn: {id: "btn-cerrar-formulario"}
+- tapOn: {text: "Descartar", optional: true}
+
+# Payment: the voucher first (here an image), what was read to correct, then the service with its dates.
+- extendedWaitUntil: {visible: {id: "btn-acciones-chat"}, timeout: 10000}
+- tapOn: {id: "btn-acciones-chat"}
+- tapOn: {id: "accion-chat-qa_pago"}
+- extendedWaitUntil: {visible: "Primero, el voucher", timeout: 15000}
+- takeScreenshot: pa1
+- tapOn: "Tomar foto"
+- extendedWaitUntil: {visible: {id: "camara-formulario"}, timeout: 15000}
+- tapOn: {id: "btn-disparar"}
+- tapOn: {id: "btn-usar-foto"}
+- extendedWaitUntil: {visible: "Revisa lo que leímos", timeout: 20000}
+- takeScreenshot: pa2
+- tapOn: {id: "btn-continuar"}
+- extendedWaitUntil: {visible: "¿Qué están pagando\\?", timeout: 15000}
+- takeScreenshot: pa3
+- tapOn: "Proyecto"
+- takeScreenshot: pa4
+- tapOn: "Planta nueva Lurín QA"
+- extendedWaitUntil: {visible: "Revisa y guarda", timeout: 15000}
+- takeScreenshot: pa5
+# Turning the phone mounts the chat again: the form is still there, with everything.
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil: {visible: "Revisa y guarda", timeout: 15000}
+- assertVisible: "S/ 4,500.00"
+- takeScreenshot: pa6-turned
+- setOrientation: PORTRAIT
+- extendedWaitUntil: {visible: "Planta nueva Lurín QA", timeout: 15000}
+- tapOn: {id: "btn-enviar-formulario"}
+- extendedWaitUntil: {visible: {id: "formulario-listo"}, timeout: 20000}
+- takeScreenshot: pa7
+- tapOn: {id: "btn-listo-principal"}

@@ -5,6 +5,7 @@ import type { StepIcon } from '@lilachat/shared';
 import { AVATAR_TONE_CLASS } from '../../../ui/Avatar';
 import { inicialesDe, tonoDeAvatar } from '../../../ui/avatarMotor';
 import { useColores } from '../../../ui/tema';
+import { OwnedTextInput } from './OwnedTextInput';
 
 /** The pieces every question is made of (prototype v13): big, one per line, nothing under 15 pt that has to be read. */
 const ICONS: Partial<Record<StepIcon, LucideIcon>> = { material: Mountain, quarry: MountainSnow, carrier: Truck, tank: Droplet, measure: Ruler, refill: Droplets, adjust: SlidersHorizontal };
@@ -108,7 +109,7 @@ export function BigInput(props: Pick<TextInputProps, 'placeholder' | 'keyboardTy
   const { testID, value, unit, onChange, multiline, ...input } = props;
   return (
     <View className={`flex-row items-center gap-2 rounded-[26px] bg-surface px-5 ${multiline ? 'min-h-[110px] py-2' : 'min-h-[84px]'}`}>
-      <TextInput testID={testID} accessibilityLabel={props.placeholder} value={typeof value === 'string' || typeof value === 'number' ? String(value) : ''} onChangeText={onChange} placeholderTextColor={colors['on-surface-variant']} multiline={multiline} {...input} className={`flex-1 text-on-surface ${multiline ? 'min-h-[92px] text-[18px] font-semibold' : 'min-h-[72px] text-[28px] font-extrabold'}`} style={multiline ? { textAlignVertical: 'top' } : undefined} />
+      <OwnedTextInput testID={testID} selectTextOnFocus={props.keyboardType === 'decimal-pad'} accessibilityLabel={props.placeholder} value={typeof value === 'string' || typeof value === 'number' ? String(value) : ''} onChangeText={onChange} placeholderTextColor={colors['on-surface-variant']} multiline={multiline} {...input} className={`flex-1 text-on-surface ${multiline ? 'min-h-[92px] text-[18px] font-semibold' : 'min-h-[72px] text-[28px] font-extrabold'}`} style={multiline ? { textAlignVertical: 'top' } : undefined} />
       {unit ? <Text className="text-[22px] font-bold text-on-surface-variant">{unit}</Text> : null}
     </View>
   );

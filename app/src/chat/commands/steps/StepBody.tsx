@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import { Building2, FileText, HardHat, Minus, Pencil, Plus } from 'lucide-react-native';
 import { centimetersStep, filterChoiceOptions, isBlankAnswer, newestFirst, optionDatesLine, SEARCHABLE_FROM, showsDates, type ChoiceOption, type FormField, type FormStep, type StepSession, type StepSessionState } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { BigPhoto, PhotosStep, SnapButton, useStepPhotos, VoucherStep, type StepPhotoDeps } from './PhotoStep';
 import { BigInput, BigOption, Hint, IconSquare, optionIcon, QuickAnswers, SearchBox, StepError, TankLevel, TextLink } from './stepPieces';
+import { OwnedTextInput } from './OwnedTextInput';
 import { StepDate } from './StepDate';
 
 type ChoiceField = Extract<FormField, { kind: 'choice' }>;
@@ -115,7 +116,7 @@ function GaugeStep({ step, session, state, deps }: BodyProps) {
           <View className="flex-row items-center justify-between px-1 pt-1">
             <Pressable testID="btn-menos" accessibilityRole="button" accessibilityLabel="Bajar un centímetro" onPress={() => move(-1)} className={round}><Minus size={32} color={colors['on-surface']} /></Pressable>
             <View className="min-w-0 flex-1 flex-row items-center justify-center gap-1.5">
-              <TextInput testID={`campo-${level.name}`} accessibilityLabel="Nivel en centímetros" value={String(value ?? '')} onChangeText={(text) => session.type({ [level.name]: text === '' ? undefined : text })} placeholder="0" placeholderTextColor={colors.outline} keyboardType="decimal-pad" maxLength={6} maxFontSizeMultiplier={1.2} className="min-w-[96px] text-center text-[56px] font-extrabold text-on-surface" style={{ fontVariant: ['tabular-nums'], padding: 0 }} />
+              <OwnedTextInput testID={`campo-${level.name}`} accessibilityLabel="Nivel en centímetros" selectTextOnFocus value={String(value ?? '')} onChangeText={(text) => session.type({ [level.name]: text === '' ? undefined : text })} placeholder="0" placeholderTextColor={colors.outline} keyboardType="decimal-pad" maxLength={6} maxFontSizeMultiplier={1.2} className="min-w-[96px] text-center text-[56px] font-extrabold text-on-surface" style={{ fontVariant: ['tabular-nums'], padding: 0 }} />
               <Text maxFontSizeMultiplier={1.3} className="text-[22px] font-bold text-on-surface-variant">{level.unit ?? ''}</Text>
             </View>
             <Pressable testID="btn-mas" accessibilityRole="button" accessibilityLabel="Subir un centímetro" onPress={() => move(1)} className={round}><Plus size={32} color={colors['on-surface']} /></Pressable>
@@ -161,7 +162,7 @@ function CardStep({ step, session, state }: BodyProps) {
               {field.kind === 'date' ? <StepDate field={field} value={value} plain onChange={(picked) => session.type({ [field.name]: picked })} /> : (
                 <View className="flex-row items-center gap-2">
                   {field.kind === 'number' ? <Text className="text-[25px] font-extrabold text-on-surface">S/</Text> : null}
-                  <TextInput testID={`campo-${field.name}`} accessibilityLabel={label} value={String(value ?? '')} onChangeText={(text) => session.type({ [field.name]: text === '' ? undefined : text })} placeholder={CARD_PLACEHOLDERS[field.name] ?? 'Escríbelo aquí'} placeholderTextColor={colors['on-surface-variant']} keyboardType={field.kind === 'number' ? 'decimal-pad' : 'default'} maxLength={field.kind === 'text' ? field.maxLength : undefined} className={`min-h-[44px] flex-1 text-on-surface ${field.kind === 'number' ? 'text-[25px] font-extrabold' : 'text-[19px] font-semibold'}`} style={{ paddingVertical: 4 }} />
+                  <OwnedTextInput testID={`campo-${field.name}`} accessibilityLabel={label} selectTextOnFocus={field.kind === 'number'} value={String(value ?? '')} onChangeText={(text) => session.type({ [field.name]: text === '' ? undefined : text })} placeholder={CARD_PLACEHOLDERS[field.name] ?? 'Escríbelo aquí'} placeholderTextColor={colors['on-surface-variant']} keyboardType={field.kind === 'number' ? 'decimal-pad' : 'default'} maxLength={field.kind === 'text' ? field.maxLength : undefined} className={`min-h-[44px] flex-1 text-on-surface ${field.kind === 'number' ? 'text-[25px] font-extrabold' : 'text-[19px] font-semibold'}`} style={{ paddingVertical: 4 }} />
                   <Pencil size={20} color={colors['on-surface-variant']} />
                 </View>
               )}

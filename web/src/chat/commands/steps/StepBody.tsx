@@ -113,7 +113,7 @@ function GaugeStep({ step, session, state, deps }: BodyProps) {
           <div className="flex items-center justify-between gap-2 px-1 pt-1">
             <button type="button" data-testid="btn-menos" aria-label="Bajar un centímetro" onClick={() => move(-1)} className={round}><Minus size={32} /></button>
             <label className="flex min-w-0 items-baseline justify-center gap-1.5">
-              <input data-testid={`campo-${level.name}`} aria-label="Nivel en centímetros" inputMode="decimal" maxLength={6} value={String(value ?? '')} placeholder="0" onChange={(event) => session.type({ [level.name]: event.target.value || undefined })} onKeyDown={(event) => event.key === 'Enter' && session.confirm(step)} className="w-[150px] min-w-0 bg-transparent text-center text-[56px] font-extrabold tabular-nums tracking-[-0.04em] border-b-4 border-transparent outline-none placeholder:text-outline focus:border-primary" />
+              <input data-testid={`campo-${level.name}`} aria-label="Nivel en centímetros" onFocus={(event) => event.target.select()} inputMode="decimal" maxLength={6} value={String(value ?? '')} placeholder="0" onChange={(event) => session.type({ [level.name]: event.target.value || undefined })} onKeyDown={(event) => event.key === 'Enter' && session.confirm(step)} className="w-[150px] min-w-0 bg-transparent text-center text-[56px] font-extrabold tabular-nums tracking-[-0.04em] border-b-4 border-transparent outline-none placeholder:text-outline focus:border-primary" />
               <span className="text-[22px] font-bold text-on-surface-variant">{level.unit ?? ''}</span>
             </label>
             <button type="button" data-testid="btn-mas" aria-label="Subir un centímetro" onClick={() => move(1)} className={round}><Plus size={32} /></button>
@@ -159,7 +159,7 @@ function CardStep({ step, session, state }: BodyProps) {
               {field.kind === 'date' ? <StepDateInput field={field} value={value} onChange={(picked) => session.type({ [field.name]: picked })} /> : (
                 <span className={`flex items-center gap-2 ${money ? 'text-[25px] font-extrabold tracking-tight' : 'text-[19px] font-semibold'}`}>
                   {money ? <span>S/</span> : null}
-                  <input data-testid={`campo-${field.name}`} aria-label={label} inputMode={money ? 'decimal' : 'text'} maxLength={field.kind === 'text' ? field.maxLength : undefined} value={String(value ?? '')} placeholder={CARD_PLACEHOLDERS[field.name] ?? 'Escríbelo aquí'} onChange={(event) => session.type({ [field.name]: event.target.value || undefined })} className="min-h-[38px] min-w-0 flex-1 bg-transparent outline-none placeholder:font-medium placeholder:text-on-surface-variant" />
+                  <input data-testid={`campo-${field.name}`} aria-label={label} onFocus={(event) => money && event.target.select()} inputMode={money ? 'decimal' : 'text'} maxLength={field.kind === 'text' ? field.maxLength : undefined} value={String(value ?? '')} placeholder={CARD_PLACEHOLDERS[field.name] ?? 'Escríbelo aquí'} onChange={(event) => session.type({ [field.name]: event.target.value || undefined })} className="min-h-[38px] min-w-0 flex-1 bg-transparent outline-none placeholder:font-medium placeholder:text-on-surface-variant" />
                   <Pencil size={20} className="shrink-0 text-on-surface-variant" />
                 </span>
               )}

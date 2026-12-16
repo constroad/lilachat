@@ -1,4 +1,5 @@
 import { liveSelfieFieldOf, visibleFields, type FormField } from './appForms.js';
+import { isBlankAnswer } from './appFormSections.js';
 import { chipLabelOf, signerFieldOf } from './signingForm.js';
 import type { ChoiceOption } from './appFormOptions.js';
 import { formKeyOf, type EphemeralAnswer } from './botCommands.js';
@@ -28,8 +29,8 @@ export function continueButtonOf(step: FormStep, state: StepSessionState): { lab
   const shots = photo ? (state.shots[photo.name] ?? []) : [];
   if (photo && !shots.length) return null;
   const busy = shots.some((shot) => shot.fileId === null);
-  // The card tells what is missing when it is tapped; the rest has one thing to answer, in sight.
-  const disabled = step.look !== 'card' && Object.keys(stepErrorsOf(step, state.values)).length > 0;
+  // Off while there is nothing to keep; what is written wrong is told at the tap, as the card does with what is missing.
+  const disabled = step.look !== 'card' && Object.keys(stepErrorsOf(step, state.values)).some((name) => isBlankAnswer(state.values[name]));
   return { label: busy ? 'Subiendo la foto…' : continueLabel(step, state), busy, disabled };
 }
 

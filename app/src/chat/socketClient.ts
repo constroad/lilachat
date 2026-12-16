@@ -19,7 +19,7 @@ import { BUILD_HEADER, UPDATE_REQUIRED_STATUS, buildHeader, reportStatus } from 
  * La reconexión la maneja socket.io (backoff propio); lo nuestro es lo que pasa
  * DESPUÉS de reconectar, que es sincronizar por cursor (`sync.pull`).
  */
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 
 export type ServerMessage = {
   _id: string;

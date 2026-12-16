@@ -2,7 +2,7 @@ import type { Debt, DebtCurrency, DebtDirection, DebtMovementKind, DebtPlan } fr
 import { jsonCall, type JsonResult } from '../../api/jsonCall';
 
 /** Personal debts (spec DEUDAS-PERSONALES §3). Every write answers the whole debt; a refusal brings its `message`. */
-const DEBTS_URL = `${process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com'}/api/debts`;
+const DEBTS_URL = `${process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com'}/api/debts`;
 
 export type DebtReply = JsonResult<{ debt: Debt }>;
 export type MovementValues = { cents: number; day: string; note: string };

@@ -17,6 +17,14 @@ const MAX_VERSIONS_SHOWN = 3;
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '0.1.195',
+    audience: 'all',
+    items: [
+      'Obrix tiene dirección nueva: obrix.constroad.com. Los enlaces de antes siguen funcionando.',
+      'El logo se dibuja solo cada vez que abres la app.',
+    ],
+  },
+  {
     version: '0.1.194',
     audience: 'all',
     items: [

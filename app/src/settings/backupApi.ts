@@ -6,7 +6,7 @@
  * parámetro de ruta para reusarlo acá lo volvería un cajón de sastre. Son
  * treinta líneas y cada cliente dice a qué recurso le habla.
  */
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 const TIMEOUT_MS = 60_000;
 
 export type BackupResult<T> = { ok: true; data: T } | { ok: false; message?: string };

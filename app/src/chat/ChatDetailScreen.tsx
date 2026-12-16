@@ -82,7 +82,7 @@ type Estado =
   | { fase: 'error'; mensaje: string }
   | { fase: 'listo'; detalle: Detalle };
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 
 
 export function ChatDetailScreen({

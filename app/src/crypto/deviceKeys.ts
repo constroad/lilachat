@@ -25,7 +25,7 @@ import {
  * también la tendría quien se quede con el aparato.
  */
 const CLAVE_PRIVADA = 'lilachat.e2ee.private';
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 
 // Del motor: el mismo base64 en el teléfono, la web y el server.
 const b64 = bytesToBase64;

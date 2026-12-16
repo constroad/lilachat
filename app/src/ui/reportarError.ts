@@ -17,7 +17,7 @@ import { appUpdateId } from '../api/appBuild';
  * peor que no tener reportes; y esperar a que el reporte viaje antes de mostrar
  * la pantalla de error deja a la persona mirando el vacío mientras hay red mala.
  */
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 const TIMEOUT_MS = 5_000;
 
 /** Where the reports that could not leave wait (31/10): a fatal error closes the app before its request goes out. */

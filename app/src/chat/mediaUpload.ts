@@ -16,7 +16,7 @@ import type { ServerMessage } from './socketClient';
  * of what is queued, and copies of videos in AsyncStorage would fill the phone.
  * A failed photo is retried from its own file, already on the system's disk.
  */
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 
 /** A secret chat's photo or video ready to go up (pending 67): the encrypted copy and the sealed text with its key. */
 export type SealedUpload = { uri: string; sizeBytes: number; envelope: Envelope; kind: 'image' | 'video' | 'audio' | 'file' };

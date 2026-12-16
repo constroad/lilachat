@@ -14,7 +14,7 @@ import { unSoloPedido } from './pedidoUnico';
 import { buildHeader, reportStatus } from './appBuild';
 import { readJson } from './jsonCall';
 
-export const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+export const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 const TIMEOUT_MS = 15_000;
 
 export type ApiResult<T> =

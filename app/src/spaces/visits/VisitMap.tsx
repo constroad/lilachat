@@ -8,7 +8,7 @@ import { MONO_FONT } from '../../ui/monoFont';
 import { useColores } from '../../ui/tema';
 
 /** OpenStreetMap asks every app to say who it is; a generic client gets blocked. */
-const TILE_HEADERS = { 'User-Agent': 'Lilachat (https://lilachat.constroad.com)' };
+const TILE_HEADERS = { 'User-Agent': 'Obrix (https://obrix.constroad.com)' };
 const TILE = 256;
 const PLACE_DOT = 24;
 const PLACE_ICON = 13;

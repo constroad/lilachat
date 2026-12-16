@@ -7,7 +7,7 @@ import { jsonCall } from '../api/jsonCall';
  * `api/client.ts` pero vive aparte porque son tres recursos con sus tipos, y
  * meterlos en el cliente del chat lo volvería un cajón de sastre.
  */
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 
 /** `status` (19/10): un 404 dice «ya no existe», que no es lo mismo que «sin red». */
 export type AgendaResult<T> = { ok: true; data: T } | { ok: false; message?: string; status?: number };

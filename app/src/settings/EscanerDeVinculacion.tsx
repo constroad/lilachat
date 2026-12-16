@@ -42,7 +42,7 @@ function Escaner(props: { jwt: string; onCerrar: () => void; onVinculado: (nombr
         <Pressable testID="btn-cerrar-escaner" accessibilityLabel="Volver" onPress={props.onCerrar} className="h-12 w-12 items-center justify-center rounded-full">
           <ArrowLeft size={22} color="white" />
         </Pressable>
-        <Text className="flex-1 text-base font-medium text-white">Apunta al código de lilachat.constroad.com</Text>
+        <Text className="flex-1 text-base font-medium text-white">Apunta al código de obrix.constroad.com</Text>
       </View>
       {permiso && !permiso.granted ? (
         <SinPermiso puedePreguntar={permiso.canAskAgain} onPedir={() => void pedirPermiso()} />

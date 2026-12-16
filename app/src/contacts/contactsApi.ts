@@ -6,7 +6,7 @@ import type { Contact, ContactGroup } from '@lilachat/shared';
  * Igual que los otros clientes: vive junto a lo que le habla y no en un cajón
  * común, para que cada uno diga a qué recurso apunta.
  */
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 const TIMEOUT_MS = 15_000;
 
 export type ContactsResult<T> = { ok: true; data: T } | { ok: false; message?: string };

@@ -5,7 +5,7 @@ import { mapTilesFor, type SharedLocation } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 
 /** OpenStreetMap asks every app to say who it is; a generic client gets blocked. */
-const TILE_HEADERS = { 'User-Agent': 'Lilachat (https://lilachat.constroad.com)' };
+const TILE_HEADERS = { 'User-Agent': 'Obrix (https://obrix.constroad.com)' };
 const PIN = 30;
 
 /**

@@ -10,7 +10,7 @@ import { BLOCKED_BY_ME_COMPOSER, chatDetailPath, memberMay, type ContactNote, me
 import { INCOGNITO_COMPOSER } from '@lilachat/shared';
 import { readDetailCopySync, saveDetailCopy } from './chatDetailCopy';
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 const PLAZO_MS = 10_000;
 
 /** Los miembros por chat, en memoria: reabrir el grupo no vuelve a pedirlos. */

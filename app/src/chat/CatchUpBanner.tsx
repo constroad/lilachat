@@ -19,7 +19,7 @@ import { ofrecerPonerAlDia } from './ponerAlDia';
  * y mandarlo a la conversación le llenaría el chat a los demás con algo que ya
  * leyeron.
  */
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 
 export function CatchUpBanner({
   chatId,

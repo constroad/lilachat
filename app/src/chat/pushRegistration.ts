@@ -19,7 +19,7 @@ import { pushTokenSendDue, type PushStatus, type SentPushToken } from './pushTok
  *    pantalla abierta; simplemente no avisa con el teléfono guardado. No se
  *    reintenta ni se molesta.
  */
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 
 let lastSent: SentPushToken | null = null;
 let status: PushStatus | null = null;

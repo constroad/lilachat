@@ -5,7 +5,7 @@ import type { MuteFor } from '@lilachat/shared';
 import { askMuteDuration } from './askMuteDuration';
 import { openChatBackgroundGallery } from '../settings/chatBackground/galleryRequest';
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://lilachat.constroad.com';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 
 /** Where the detail opens from the menu: at its shared media, or adding people. */
 export type DetailSection = 'media' | 'add-members';

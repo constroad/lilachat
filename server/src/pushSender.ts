@@ -22,6 +22,17 @@ import { DeviceModel } from './models.js';
 import { createPushTally, outcomeOfReply } from './pushTally.js';
 import { registro } from './registro.js';
 
+/**
+ * Android copies `data` into the intent of the tap. With the process dead and the task alive, Expo can
+ * drop that tap before it loads (emulator 16/12, two in three); the app's own module picks up these
+ * extras on resume (`LlamadaEntrantePackage.kt`), so the installed APKs open the requests too.
+ * An older app reads a chat id that is not one and does nothing.
+ */
+const requestTapExtras = (workspaceId: string): Record<string, string> => ({
+  'lilachat.mensaje.chatId': 'solicitud',
+  'lilachat.mensaje.workspaceId': workspaceId,
+});
+
 export type PushMessage = {
   tokens: string[];
   title: string;
@@ -197,6 +208,7 @@ function buildFcmSender(credencial: CredencialFcm): PushSender {
           ...(message.data.tipo ? { tipo: message.data.tipo } : {}),
           ...(message.data.workspaceId !== undefined ? { workspaceId: message.data.workspaceId } : {}),
           ...(message.data.hiloDe !== undefined ? { hiloDe: message.data.hiloDe } : {}),
+          ...(message.data.tipo === 'solicitud' && message.data.workspaceId ? requestTapExtras(message.data.workspaceId) : {}),
         },
         android: {
           // Alta: un mensaje de chat tiene que despertar el teléfono.

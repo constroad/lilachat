@@ -35,7 +35,8 @@ export function noticeDestination(data: unknown): NoticeDestination | null {
   if (!data || typeof data !== 'object') return null;
   const { chatId, tipo, seq, hiloDe, workspaceId, daliTab } = data as Record<string, unknown>;
   if (tipo === 'agenda') return { tipo: 'agenda' };
-  if (tipo === 'solicitud') return typeof workspaceId === 'string' && MONGO_ID.test(workspaceId) ? { tipo: 'requests', workspaceId } : null;
+  // `chatId: 'solicitud'` is the same tap through the app's own module, when Expo dropped it (`pushSender.ts`).
+  if (tipo === 'solicitud' || chatId === 'solicitud') return typeof workspaceId === 'string' && MONGO_ID.test(workspaceId) ? { tipo: 'requests', workspaceId } : null;
   if (typeof chatId !== 'string' || !MONGO_ID.test(chatId)) return null;
   const messageSeq = positiveInteger(seq);
   const rootSeq = positiveInteger(hiloDe);

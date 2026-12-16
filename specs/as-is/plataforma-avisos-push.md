@@ -60,7 +60,10 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   (`spaces/requestsNotice.ts`) y la web (`/solicitudes/<espacio>`, `spaces/pendingRequests.ts`) abren las
   solicitudes de ese espacio. Lleva un `tag` por espacio: la nueva reemplaza a la anterior, y cuando ya no
   queda ninguna pendiente la app y la web la retiran si están abiertas o al volver a ellas. Con la app
-  cerrada queda en la barra: quitarla exigiría código nativo. No hay un «no molestar» general que respetar:
+  cerrada queda en la barra: quitarla exigiría código nativo. Con el proceso muerto y la tarea viva, Expo
+  puede perder el toque antes de cargar; por eso el push lleva además `lilachat.mensaje.chatId: 'solicitud'`
+  y `lilachat.mensaje.workspaceId`, que el módulo propio recoge al reanudar (`pushSender.ts`,
+  `noticeDestination`). Sirve en los APK ya instalados. El aviso de agenda no lo lleva todavía. No hay un «no molestar» general que respetar:
   el silencio y el horario son de cada chat.
 - **Miniatura y avatares** en el push: foto del grupo o contacto, y del autor (§111, §113).
 

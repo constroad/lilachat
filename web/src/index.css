@@ -48,8 +48,9 @@
   select {
     font-size: 16px !important;
   }
-  /* The amount of a debt's form is the figure of its screen: it keeps its own size, always over 16 px. */
-  input.figure-field {
+  /* What a form is about (an amount, its name) keeps the size of its row, always over 16 px. */
+  input.figure-field,
+  textarea.figure-field {
     font-size: inherit !important;
   }
   /* At 16 px the composer's hint no longer fits one line, and the second one was cut in half. */

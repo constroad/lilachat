@@ -88,17 +88,20 @@ export function FormSwitch(props: { testId: string; Icon?: LucideIcon; title: st
   );
 }
 
-const FIELD = 'block w-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-on-surface-variant';
-const FIELD_SIZE = { big: 'min-h-[68px] py-3 text-[21px] font-extrabold tracking-tight placeholder:font-bold', normal: 'min-h-[60px] py-3 text-[17px] font-semibold placeholder:font-medium' } as const;
+/** Its size comes from the row: a touch browser sets every field to 16 px (`index.css`), `figure-field` keeps it over that. */
+const FIELD = 'figure-field block w-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-on-surface-variant';
+const FIELD_SIZE = { big: 'min-h-[68px] py-3 font-extrabold tracking-tight placeholder:font-bold', normal: 'min-h-[60px] py-3 font-semibold placeholder:font-medium' } as const;
+const ROW_SIZE = { big: 'text-[21px]', normal: 'text-[17px]' } as const;
 
 type FormTextProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & { testId: string; /** The first field: what the thing is called. */ big?: boolean; Icon?: LucideIcon; /** Instead of the icon: the number of an option. */ leading?: ReactNode; right?: ReactNode; inputRef?: Ref<HTMLInputElement> };
 
 /** A text field that is a row of the card: no box and no label over it; what it asks is its placeholder, and its name for a screen reader. */
 export function FormText({ testId, big, Icon, leading, right, inputRef, className = '', ...input }: FormTextProps) {
+  const size = big ? 'big' : 'normal';
   return (
-    <div data-flush={Icon || leading ? undefined : ''} className={`flex items-center gap-3 focus-within:bg-primary/[0.03] ${Icon || leading ? 'px-4' : 'px-5'}`}>
+    <div data-flush={Icon || leading ? undefined : ''} className={`flex items-center gap-3 focus-within:bg-primary/[0.03] ${ROW_SIZE[size]} ${Icon || leading ? 'px-4' : 'px-5'}`}>
       {leading ?? (Icon ? <RowCircle Icon={Icon} /> : null)}
-      <input aria-label={input.placeholder} {...input} ref={inputRef} data-testid={testId} className={`${FIELD} ${FIELD_SIZE[big ? 'big' : 'normal']} ${className}`} />
+      <input aria-label={input.placeholder} {...input} ref={inputRef} data-testid={testId} className={`${FIELD} ${FIELD_SIZE[size]} ${className}`} />
       {right}
     </div>
   );
@@ -107,7 +110,7 @@ export function FormText({ testId, big, Icon, leading, right, inputRef, classNam
 /** The same field for more than a line; it grows with what is written. */
 export function FormArea({ testId, className = '', ...area }: TextareaHTMLAttributes<HTMLTextAreaElement> & { testId: string }) {
   return (
-    <div data-flush="" className="px-5 focus-within:bg-primary/[0.03]">
+    <div data-flush="" className={`px-5 focus-within:bg-primary/[0.03] ${ROW_SIZE.normal}`}>
       <textarea aria-label={area.placeholder} rows={1} {...area} data-testid={testId} className={`${FIELD} ${FIELD_SIZE.normal} max-h-40 resize-none [field-sizing:content] ${className}`} />
     </div>
   );

@@ -20,7 +20,7 @@ appId: com.lilachat.app
 - inputText: "900000099"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Verificar Número"
+    visible: "Escribe el código"
     timeout: 30000
 - inputText: "424242"
 - extendedWaitUntil:

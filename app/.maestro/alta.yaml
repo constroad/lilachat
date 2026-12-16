@@ -15,28 +15,26 @@ appId: com.lilachat.app
     clearState: true
 
 # Arranque FRÍO tras el clear: el debug build re-pide el bundle a Metro y eso
-# tarda más que el timeout normal del assert. Espera extendida, y el matcher es
-# el subtítulo — el emoji del título se codifica distinto según la capa que lo
-# lea y hace flaky el match exacto.
+# tarda más que el timeout normal del assert.
 - extendedWaitUntil:
-    visible: "Ingresa tu número para comenzar a chatear con tus amigos."
+    visible: "Entra a tu espacio de trabajo"
     timeout: 60000
+- tapOn: "Entrar con mi número"
 - tapOn:
     id: "input-telefono"
 - inputText: "987654321"
-# Enter SUBMITE (onSubmitEditing) y navega: tocar «Continuar» después buscaría
-# un botón que ya no existe — así falló la primera corrida.
+# Enter SUBMITE (onSubmitEditing) y navega: tocar «Enviar código» después buscaría
+# un botón que ya no existe.
 - pressKey: Enter
 
 # Avanza SIEMPRE al código, invitado o no — el gate no se delata. Espera
 # extendida: hay un round-trip real al server local.
 - extendedWaitUntil:
-    visible: "Verificar Número"
+    visible: "Escribe el código"
     timeout: 20000
 - assertVisible:
     id: "input-otp"
 
 # Volver atrás no pierde el flujo.
-- tapOn:
-    id: "btn-atras"
-- assertVisible: "Ingresa tu número para comenzar a chatear con tus amigos."
+- tapOn: "Cambiar el número"
+- assertVisible: "¿Cuál es tu número?"

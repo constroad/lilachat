@@ -94,8 +94,8 @@ function CodeField(props: { text: string; valid: boolean; refused: boolean; onCh
     else inputRef.current?.focus();
   };
   return (
-    <div className={`flex min-h-[68px] items-center gap-3 rounded-3xl bg-surface px-5 ${ring}`}>
-      <input ref={inputRef} data-testid="input-codigo-espacio" aria-label="Código o enlace" value={props.text} onChange={(event) => props.onChange(event.target.value)} autoFocus autoComplete="off" spellCheck={false} placeholder="Código o enlace" className={`min-h-[60px] min-w-0 flex-1 bg-transparent uppercase outline-none placeholder:normal-case placeholder:text-on-surface-variant ${props.text ? 'text-[22px] font-extrabold tracking-[.06em]' : 'text-[17px] font-medium'}`} />
+    <div className={`flex min-h-[68px] items-center gap-3 rounded-3xl bg-surface px-5 ${props.text ? 'text-[22px] font-extrabold tracking-[.06em]' : 'text-[17px] font-medium'} ${ring}`}>
+      <input ref={inputRef} data-testid="input-codigo-espacio" aria-label="Código o enlace" value={props.text} onChange={(event) => props.onChange(event.target.value)} autoFocus autoComplete="off" spellCheck={false} placeholder="Código o enlace" className="figure-field min-h-[60px] min-w-0 flex-1 bg-transparent uppercase outline-none placeholder:normal-case placeholder:text-on-surface-variant" />
       {props.valid ? <CircleCheck size={26} aria-label="Código válido" className="shrink-0 fill-primary text-surface" /> : props.text ? null : (
         <button type="button" data-testid="btn-pegar-codigo" aria-label="Pegar" onClick={() => void paste()} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-primary hover:bg-primary/10"><ClipboardPaste size={22} /></button>
       )}

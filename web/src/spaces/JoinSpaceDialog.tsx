@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, ClipboardPaste, Clock, Lock, ShieldCheck, Zap } from 'lucide-react';
-import { formatClock, normalizeJoinCode, spaceSubtitle, type WorkspacePreview } from '@lilachat/shared';
+import { formatClock, normalizeJoinCode, watchJoinPreview, spaceSubtitle, type WorkspacePreview } from '@lilachat/shared';
 import { EntryHero } from '../auth/EntryPage';
 import { Cta, TextLink } from '../ui/form/FormActions';
 import { FormCard, FormError, FormHint, FormRow } from '../ui/form/FormCard';
@@ -9,8 +9,6 @@ import { SpaceLogo } from './SpaceLogo';
 import { SpacePair } from './SpacePair';
 import { joinSpace, leaveSpace, previewSpace } from './spacesApi';
 
-/** A pause after the last key before asking for the preview. */
-const PREVIEW_DELAY_MS = 350;
 const MARK = 72;
 
 /**
@@ -28,21 +26,12 @@ export function JoinSpaceDialog(props: { jwt: string; onJoined: (spaceId: string
 
   useEffect(() => {
     setPreview(null);
-    if (!code) return;
-    let current = true;
-    const timer = setTimeout(() => {
-      void previewSpace(props.jwt, code).then((response) => {
-        if (!current) return;
-        if (response.ok) {
-          setPreview(response.data);
-          setError('');
-        } else setError(response.status === 404 ? 'No encontramos un espacio con ese código.' : response.message);
-      });
-    }, PREVIEW_DELAY_MS);
-    return () => {
-      current = false;
-      clearTimeout(timer);
+    if (!code) return undefined;
+    const found = (space: WorkspacePreview) => {
+      setPreview(space);
+      setError('');
     };
+    return watchJoinPreview(() => previewSpace(props.jwt, code), { found, failed: setError });
   }, [code, props.jwt]);
 
   const write = (value: string) => {

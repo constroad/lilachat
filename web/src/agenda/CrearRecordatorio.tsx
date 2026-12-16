@@ -68,6 +68,7 @@ function PictureRow({ name, onPick, onRemove }: { name: string | null; onPick: (
       <label className="flex min-h-[64px] min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 pl-4 text-base font-semibold focus-within:bg-primary/[0.03] hover:bg-background/60">
         <RowCircle Icon={ImagePlus} />
         <span className="min-w-0 truncate">{name ?? 'Agregar foto'}</span>
+        {/* gates-allow: camara a picture already in the phone or the computer for the reminder's card, as before the redesign: not a shot */}
         <input type="file" accept="image/*" data-testid="imagen-recordatorio" className="sr-only" onChange={(event) => onPick(event.target.files?.[0] ?? null)} />
       </label>
       {name ? <RemoveButton label="Quitar la imagen" onClick={onRemove} /> : null}

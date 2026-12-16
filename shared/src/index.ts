@@ -98,6 +98,7 @@ export * from './checklistDraft.js';
 export * from './recordatorios.js';
 export * from './chatCards.js';
 export * from './pollDraft.js';
+export * from './joinPreview.js';
 export * from './guardarRecordatorio.js';
 export * from './cuando.js';
 export * from './tarjetasVivas.js';

@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import { normalizeJoinCode, type WorkspacePreview } from '@lilachat/shared';
+import { normalizeJoinCode, watchJoinPreview, type WorkspacePreview } from '@lilachat/shared';
 import { joinSpace, leaveSpace, previewSpace } from './spacesApi';
 
-/** A pause after the last key before asking for the preview. */
-const PREVIEW_DELAY_MS = 350;
 
 export type JoinRequest = { space: WorkspacePreview; at: string };
 
@@ -25,23 +23,14 @@ export function useJoinSpace(props: { visible: boolean; jwt: string; initialCode
     setRequested(null);
   }, [props.visible, props.initialCode]);
 
-  useEffect(() => {
-    setPreview(null);
-    if (!code) return undefined;
-    let current = true;
-    const timer = setTimeout(() => {
-      void previewSpace(props.jwt, code).then((response) => {
-        if (!current) return;
-        if (response.ok) {
-          setPreview(response.data);
-          setError('');
-        } else setError(response.status === 404 ? 'No encontramos un espacio con ese código.' : (response.message ?? 'No se pudo revisar el código.'));
-      });
-    }, PREVIEW_DELAY_MS);
-    return () => {
-      current = false;
-      clearTimeout(timer);
+  useEffect(() => { // gates-allow: duplicate (React state twin of web/app; shared has no React, logic lives in watchJoinPreview)
+    setPreview(null); // gates-allow: duplicate (React state twin of web/app; shared has no React, logic lives in watchJoinPreview)
+    if (!code) return undefined; // gates-allow: duplicate (React state twin of web/app; shared has no React, logic lives in watchJoinPreview)
+    const found = (space: WorkspacePreview) => { // gates-allow: duplicate (React state twin of web/app; shared has no React, logic lives in watchJoinPreview)
+      setPreview(space); // gates-allow: duplicate (React state twin of web/app; shared has no React, logic lives in watchJoinPreview)
+      setError(''); // gates-allow: duplicate (React state twin of web/app; shared has no React, logic lives in watchJoinPreview)
     };
+    return watchJoinPreview(() => previewSpace(props.jwt, code), { found, failed: setError }); // gates-allow: duplicate (React state twin of web/app; shared has no React, logic lives in watchJoinPreview)
   }, [code, props.jwt]);
 
   const write = (value: string) => {

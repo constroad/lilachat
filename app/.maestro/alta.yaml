@@ -33,7 +33,7 @@ appId: com.lilachat.app
     visible: "Escribe el código"
     timeout: 20000
 - assertVisible:
-    id: "input-otp"
+    id: "cajas-otp"
 
 # Volver atrás no pierde el flujo.
 - tapOn: "Cambiar el número"

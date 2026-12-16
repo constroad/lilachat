@@ -44,13 +44,7 @@ export function FormPage(props: FormPageProps) {
     scroll.current = view;
     if (props.scrollRef) props.scrollRef.current = view;
   };
-  const header = (
-    <View className={`flex-row items-center ${low ? '-mx-2' : 'px-2'} ${props.onBack || props.actions ? 'min-h-[56px]' : ''}`}>
-      {props.onBack ? <BackButton testID={props.backTestID ?? `${props.testID}-volver`} onPress={props.onBack} /> : null}
-      <View className="flex-1" />
-      {props.actions}
-    </View>
-  );
+  const header = <TopBar {...props} inScroll={low} />;
   const foot = margins.pie + 12;
   return (
     // Edge to edge the window does not shrink with the keyboard.
@@ -68,6 +62,17 @@ export function FormPage(props: FormPageProps) {
         {props.footer && !low ? <View style={[column, { gap: 6, paddingHorizontal: SIDE, paddingTop: 10, paddingBottom: foot }]}>{props.footer}</View> : null}
       </FocusedFieldProvider>
     </KeyboardAvoidingView>
+  );
+}
+
+/** The arrow and the page's actions; `inScroll`, already inside the page's sides. */
+function TopBar(props: Pick<FormPageProps, 'testID' | 'onBack' | 'backTestID' | 'actions'> & { inScroll: boolean }) {
+  return (
+    <View className={`flex-row items-center ${props.inScroll ? '-mx-2' : 'px-2'} ${props.onBack || props.actions ? 'min-h-[56px]' : ''}`}>
+      {props.onBack ? <BackButton testID={props.backTestID ?? `${props.testID}-volver`} onPress={props.onBack} /> : null}
+      <View className="flex-1" />
+      {props.actions}
+    </View>
   );
 }
 

@@ -624,11 +624,11 @@ Prototipo: https://claude.ai/artifact/BwkBDBRNneQmoiCt3K1hcA
 
 | Archivo | Pantalla | Estado |
 | --- | --- | --- |
-| `du-05-movimientos-movil.png` | Movimientos (`c8fcdf650c424f4b90a98079ea08ad5f`) | generado 10/12; implementado (`app/src/chat/debts/DebtMovementsScreen.tsx`, `web/src/chat/debts/MovementsDialog.tsx`) |
-| `du-03-chat-de-la-deuda-movil.png` | Chat de la deuda (`dcc37c156c5142c78cff0c360618567a`) | generado 10/12; implementado (`app/src/chat/debts/DebtSummaryCard.tsx`, `app/src/chat/debts/DebtMovementCard.tsx`, `web/src/chat/debts/DebtSummaryCard.tsx`, `web/src/chat/debts/DebtMovementCard.tsx`) |
-| `du-04-registrar-pago-movil.png` | Registrar pago (`244f2e6fed4941b99b9995b47da5c517`) | generado 10/12; implementado (`app/src/chat/debts/MovementSheet.tsx`, `web/src/chat/debts/PaymentDialog.tsx`) |
-| `du-01-mis-deudas-movil.png` | Deudas (`8049172ad91246d991a17d2ac7e8a80c`) | generado 10/12; implementado (`app/src/chat/debts/DebtsScreen.tsx`, `web/src/chat/debts/DebtsDialog.tsx`) |
-| `du-03-chat-de-la-deuda-escritorio.png` | Chat de la deuda (`e8cb10a90e454cf1a2b7c4d363a30aae`) | generado 10/12; implementado (`app/src/chat/debts/DebtSummaryCard.tsx`, `app/src/chat/debts/DebtMovementCard.tsx`, `web/src/chat/debts/DebtSummaryCard.tsx`, `web/src/chat/debts/DebtMovementCard.tsx`) |
+| `du-05-movimientos-movil.png` | Movimientos (`c8fcdf650c424f4b90a98079ea08ad5f`) | generado 10/12; implementado (`app/src/chat/debts/DebtMovementsScreen.tsx`, `web/src/chat/debts/MovementsDialog.tsx`); reemplazado el 16/12 por el prototipo One UI aprobado por José (lote 6) |
+| `du-03-chat-de-la-deuda-movil.png` | Chat de la deuda (`dcc37c156c5142c78cff0c360618567a`) | generado 10/12; implementado (`app/src/chat/debts/DebtSummaryCard.tsx`, `app/src/chat/debts/DebtMovementCard.tsx`, `web/src/chat/debts/DebtSummaryCard.tsx`, `web/src/chat/debts/DebtMovementCard.tsx`); reemplazado el 16/12 por el prototipo One UI aprobado por José (lote 6) |
+| `du-04-registrar-pago-movil.png` | Registrar pago (`244f2e6fed4941b99b9995b47da5c517`) | generado 10/12; implementado (`app/src/chat/debts/MovementSheet.tsx`, `web/src/chat/debts/PaymentDialog.tsx`); reemplazado el 16/12 por el prototipo One UI aprobado por José (lote 6) |
+| `du-01-mis-deudas-movil.png` | Deudas (`8049172ad91246d991a17d2ac7e8a80c`) | generado 10/12; implementado (`app/src/chat/debts/DebtsScreen.tsx`, `web/src/chat/debts/DebtsDialog.tsx`); reemplazado el 16/12 por el prototipo One UI aprobado por José (lote 6) |
+| `du-03-chat-de-la-deuda-escritorio.png` | Chat de la deuda (`e8cb10a90e454cf1a2b7c4d363a30aae`) | generado 10/12; implementado (`app/src/chat/debts/DebtSummaryCard.tsx`, `app/src/chat/debts/DebtMovementCard.tsx`, `web/src/chat/debts/DebtSummaryCard.tsx`, `web/src/chat/debts/DebtMovementCard.tsx`); reemplazado el 16/12 por el prototipo One UI aprobado por José (lote 6) |
 | `o9-02-chats-oscuro-movil.png` | Chats · One UI 9 oscuro (`48aa57fef47c42e2b827d27bc93d4cc3`) | generado 13/12; PROPUESTA para José |
 | `o9-01-chats-v2-movil.png` | Chats · One UI 9 (`97b37284f16244e19a32918e43035b5e`) | generado 13/12; PROPUESTA para José |
 

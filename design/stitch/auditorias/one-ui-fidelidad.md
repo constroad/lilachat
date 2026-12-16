@@ -78,3 +78,19 @@ modos y se recorrió la app con el OTA 6387d598. Lo que todavía no es igual:
 No se compararon en el APK el selector de espacio, ⚡, Personal y el canal de cliente: la cabecera de Chats no respondía
 al toque con los OTA 38d7e793 y a6f9f6af (lo arregla la sesión «fix-push-badge-header»). Visores y editor de sticker
 quedaron sin pareja por falta de un mensaje de prueba con video o PDF.
+
+### Lote 6: ingreso, deudas, pendientes y encuestas (16/12)
+
+Comparado con el prototipo aprobado (`out_o9/v9`) en el emulador (teléfono vertical y girado, tableta en las dos
+orientaciones) y en la web (teléfono y escritorio), en claro y oscuro, contra el servidor local de pruebas.
+
+| Pantalla | Diferencia que queda | Por qué |
+| --- | --- | --- |
+| Ingreso | «Privacidad · Seguridad infantil» en lugar de «aceptas los Términos» | no existe una página de términos y Google Play pide esos dos enlaces |
+| Crear espacio | «Unirme con código» arriba | ya estaba y no se pierde |
+| Código sin conexión | «Intentar de nuevo» | el código sigue escrito; antes era el botón «Entrar» |
+| Deudas | montos con coma («S/ 1,400.00») y el aviso con su hora | es el formato de los mensajes ya enviados |
+| Chat de la deuda | «Movimientos» abre su página y el chat conserva los mensajes | el prototipo los juntaba y se perdía el chat |
+| Alarma | «Posponer 5 min» | es el valor que ya tenía |
+| Recordatorio | «30 min» en «Avisar antes»; la foto, solo desde un chat | son los que ya había |
+| Encuesta anónima | cuántos votos lleva cada opción | ya se veía |

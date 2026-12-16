@@ -3,6 +3,7 @@ import { Play, Send, Vibrate } from 'lucide-react';
 import { winkPanelGroups, type Wink, type WinkId } from '@lilachat/shared';
 import { replayWink } from './nudge';
 import { WinkCharacter } from './WinkCharacter';
+import { riseOf } from './stickers/panelMotion';
 
 /** The local preview has no message yet: any fixed seed. */
 const PREVIEW_SEED = 0;
@@ -23,19 +24,18 @@ export function WinkPanel({ recipient, onSend, onNudge }: { recipient: string; o
   };
   return (
     <div data-testid="panel-guinos" className="max-h-[360px] overflow-y-auto p-1">
-      <div className="mb-3 flex items-end gap-3">
+      <div className="mb-3 flex items-end gap-3 px-1">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-primary">Guiños</p>
-          <p className="mt-0.5 text-[13px] text-on-surface-variant">Una animación a pantalla completa para {recipient}</p>
+          <p className="text-[13px] text-on-surface-variant">Una animación a pantalla completa para {recipient}</p>
         </div>
         {selected ? (
-          <button type="button" data-testid="guino-vista-previa" onClick={() => replayWink(PREVIEW_SEED, selected)} className="flex h-9 items-center gap-1.5 rounded-full border border-outline/20 px-3 text-[13px] font-semibold hover:bg-background">
+          <button type="button" data-testid="guino-vista-previa" onClick={() => replayWink(PREVIEW_SEED, selected)} className="flex h-[34px] items-center gap-1.5 rounded-full border border-outline/25 px-[13px] text-[13px] font-bold hover:bg-surface">
             <Play size={14} className="text-primary" /> Vista previa
           </button>
         ) : null}
       </div>
       {onNudge ? (
-        <button type="button" data-testid="panel-zumbido" onClick={onNudge} className="mb-4 flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-outline/15 bg-surface px-4 text-left hover:bg-background">
+        <button type="button" data-testid="panel-zumbido" onClick={onNudge} className="mb-4 flex min-h-[56px] w-full items-center gap-3.5 rounded-[22px] bg-surface px-4 text-left transition-transform hover:bg-primary/5 active:scale-[.975]">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary"><Vibrate size={20} /></span>
           <span className="min-w-0">
             <span className="block text-[15px] font-semibold">Zumbido</span>
@@ -43,12 +43,13 @@ export function WinkPanel({ recipient, onSend, onNudge }: { recipient: string; o
           </span>
         </button>
       ) : null}
-      {groups.map(({ key, title, winks }) => (
+      {groups.map(({ key, title, winks }, groupIndex) => (
         <div key={key} data-testid={`grupo-guinos-${key}`} className="mb-4">
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">{title}</p>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {winks.map((wink) => (
-              <WinkTile key={wink.id} wink={wink} active={wink.id === selected} onPick={() => pick(wink.id)} onSend={() => onSend(wink.id)} />
+          <p className="mb-2 px-1 text-[12px] font-extrabold uppercase tracking-wider text-on-surface-variant">{title}</p>
+          {/* One UI (José 15/12, prototype `.stk`): a grid of four; the first group's tiles rise when the tab opens. */}
+          <div className="grid grid-cols-4 gap-2.5">
+            {winks.map((wink, index) => (
+              <WinkTile key={wink.id} wink={wink} order={groupIndex === 0 ? index : -1} active={wink.id === selected} onPick={() => pick(wink.id)} onSend={() => onSend(wink.id)} />
             ))}
           </div>
         </div>
@@ -57,17 +58,18 @@ export function WinkPanel({ recipient, onSend, onNudge }: { recipient: string; o
   );
 }
 
-function WinkTile({ wink, active, onPick, onSend }: { wink: Wink; active: boolean; onPick: () => void; onSend: () => void }) {
+function WinkTile({ wink, order, active, onPick, onSend }: { wink: Wink; order: number; active: boolean; onPick: () => void; onSend: () => void }) {
+  const rise = riseOf(order);
   return (
-    <div className={`flex flex-col items-center rounded-2xl bg-surface px-2 py-3 ${active ? 'border-2 border-primary' : 'border border-outline/15'}`}>
-      <button type="button" data-testid={`guino-${wink.id}`} onClick={onPick} className="flex w-full flex-col items-center">
-        <span className="grid h-16 w-16 place-items-center overflow-hidden rounded-full bg-primary/10">
-          {wink.kind === 'character' ? <WinkCharacter wink={wink} size={46} /> : <span className="text-[30px] leading-none">{wink.hero}</span>}
+    <div style={rise.style} className={`flex flex-col items-center rounded-[18px] border-2 bg-surface px-1 py-2.5 ${active ? 'border-primary' : 'border-transparent'} ${rise.className}`}>
+      <button type="button" data-testid={`guino-${wink.id}`} onClick={onPick} className="flex w-full flex-col items-center transition-transform active:scale-[.975]">
+        <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-full">
+          {wink.kind === 'character' ? <WinkCharacter wink={wink} size={46} /> : <span className="text-[36px] leading-none">{wink.hero}</span>}
         </span>
-        <span className="mt-2 line-clamp-2 min-h-[34px] text-center text-[13px] font-semibold leading-[17px]">{wink.name}</span>
+        <span className="mt-1 line-clamp-2 min-h-[30px] text-center text-[12px] font-semibold leading-[15px]">{wink.name}</span>
       </button>
       {active ? (
-        <button type="button" data-testid={`enviar-guino-${wink.id}`} onClick={onSend} className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-primary text-[13px] font-bold text-on-primary">
+        <button type="button" data-testid={`enviar-guino-${wink.id}`} onClick={onSend} className="mt-1.5 flex h-9 w-full items-center justify-center gap-1 rounded-full bg-primary text-[13px] font-bold text-on-primary">
           <Send size={14} /> Enviar
         </button>
       ) : null}

@@ -166,6 +166,25 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
 
 ## 4. Historia reciente
 
+- **15/12 (One UI, lote 2): panel Emoji · Stickers · GIF · Guiños, editor y hoja «Sonido del sticker» según el prototipo (`out_o9/v5`).**
+  - **Panel** (`EmojiStickerPanel.tsx` del APK y de la web): hoja `background` de radio 30 con una agarradera de 36×4. Las pestañas son píldoras de 34 y la activa va rellena. «Borrar» está a la derecha, solo en el APK.
+  - **Emoji:** buscador redondo de 44, etiquetas de 12 extrabold en mayúsculas, celdas de radio 12 y categorías abajo con la actual en primary (`PanelDeEmojis.tsx`).
+  - **Stickers:** chips `.fc`, grilla de 4 con celdas de radio 18 sobre `surface`. La primera celda es «Crear · Foto, video o GIF», punteada (`StickerPanel.tsx`).
+  - **GIF:** 2 columnas de 96 de alto y radio 16, con «+ Sonido» abajo a la derecha y «Powered by GIPHY» (`GifGrid.tsx`, `GifPanel.tsx`, `GifSearchScreen.tsx`).
+  - **Guiños:** grilla de 4 (`WinkPanel.tsx`).
+  - **Editor** (`CreateSticker.tsx`, `CutoutTools.tsx`, `StickerCanvas.tsx`, `CreateVideoSticker.tsx`, `CreateStickerWeb.tsx`):
+    - Pantalla negra con la barra de los visores.
+    - Lienzo con damero y contorno punteado, y la píldora «Quitando el fondo…» mientras recorta.
+    - Herramientas con ícono y etiqueta de 11, más una fila de píldoras: Fondo automático, Borrar y Restaurar.
+    - Abajo, «Para: <chat> · Sticker personal», «Guardar en Mis stickers» en blanco de 48 y enviar redondo de 48.
+  - **Hoja de sonido** (`StickerSoundSheet.tsx`, `SoundOptionCard.tsx`, `SpokenVoiceOption.tsx`, `StickerSoundPicker.tsx`, `SoundOption.tsx`): título de 18 extrabold y una lista `.acts` con filas de 52. «Voz · SOLO ADMINS» va en su propia tarjeta, con los chips Valeria y Daniel.
+  - **Movimiento:** las celdas suben 10 px, cada una 35 ms después de la anterior, solo las 10 primeras (`panelMotion.ts` con test en las dos plataformas, `panelEntering.ts` con Reanimated). El editor sube 40 px. Con movimiento reducido no se mueve nada.
+  - **Diferencias:**
+    - La web no tiene «Borrar» en el panel.
+    - El selector de emojis de la web (`emoji-picker-react`) conserva las categorías arriba.
+    - En la web, «Guardar en Mis stickers» es una casilla con forma de píldora y el audio dice «Elegir un audio».
+    - El editor de video del APK no dice «Para: <chat>».
+    - La hoja de sonido del APK conserva el radio de `ui/Sheet.tsx`.
 - **14/12:** un sticker reenviado dice «Reenviado» arriba, como WhatsApp (`StickerMessage.tsx` del APK y la web). Se reenvía por referencia: mismo archivo, sin volver a subir. Ver `chat-mensajes.md`.
 - **30/11:** José: tocar el mismo emoji varias veces seguidas no mandaba el mismo. La fila «Recientes» se reordenaba en cada toque, en el APK (`PanelDeEmojis.tsx › useRecents`) y en la web (`emoji-picker-react`). Ahora queda quieta mientras el panel está abierto.
 

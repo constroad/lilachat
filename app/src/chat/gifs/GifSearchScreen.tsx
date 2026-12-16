@@ -28,7 +28,7 @@ export function GifSearchScreen(props: { visible: boolean; jwt: string; chatId: 
   return (
     <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
       <View testID="buscar-gif-pantalla" className="flex-1 bg-background" style={{ paddingTop: margins.cabecera, paddingBottom: margins.pie }}>
-        <View className="mx-3 mt-2 h-12 flex-row items-center gap-1 rounded-full bg-surface pl-1 pr-2">
+        <View className="mx-3 mb-2.5 mt-2 h-12 flex-row items-center gap-1 rounded-full bg-surface pl-1 pr-2">
           <Pressable testID="btn-cerrar-buscar-gif" accessibilityLabel="Volver al panel" onPress={props.onClose} className="h-11 w-11 items-center justify-center">
             <ArrowLeft size={20} color={colors['on-surface']} />
           </Pressable>
@@ -51,7 +51,7 @@ export function GifSearchScreen(props: { visible: boolean; jwt: string; chatId: 
           }
           onSoundSticker={props.onSoundSticker}
         />
-        <Text className="py-1.5 text-center text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">Powered by GIPHY</Text>
+        <Text className="pb-0.5 pt-2 text-center text-[11px] font-bold text-on-surface-variant">Powered by GIPHY</Text>
       </View>
     </Modal>
   );

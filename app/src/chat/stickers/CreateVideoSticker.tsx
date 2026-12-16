@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, ToastAndroid, useWindowDimensions, View } from 'react-native';
 import { VideoView, type VideoPlayer } from 'expo-video';
 import { Image } from 'expo-image';
-import { ArrowLeft, AudioLines, Ban, Mic, Music, Pause, Play, Save, Send, Volume2 } from 'lucide-react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { AudioLines, Ban, Mic, Music, Pause, Play, Send, Volume2, X } from 'lucide-react-native';
 import type { LibrarySticker } from '@lilachat/shared';
 import { Modal } from '../../ui/Modal';
 import { useMargenes } from '../../ui/useMargenes';
@@ -16,6 +17,7 @@ import { formatClipClock, formatClipLength, initialTrim, trimSummary, type TrimW
 import { audioClipOf, savedVideoStickerNotice, soundSummary, videoStickerBlocker, videoStickerUploadOf, type PickedVideo, type SoundChoice } from './videoStickerSound';
 import { initialSoundOf, initialTrimOf, isGifClip } from './stickerSource';
 import type { ApiOutcome, VideoStickerUpload } from './stickersApi';
+import { sheetEntering } from './panelEntering';
 
 type Phase = { kind: 'editing' } | { kind: 'uploading'; ratio: number } | { kind: 'converting' };
 const PERCENT = 100;
@@ -45,6 +47,7 @@ type Props = {
  */
 export function CreateVideoSticker(props: Props) {
   const margins = useMargenes();
+  const reducedMotion = useReducedMotion();
   const { width, height } = useWindowDimensions();
   const gif = isGifClip(props.video);
   const [trimState, setTrim] = useState<TrimWindow | null>(() => initialTrimOf(props.video));
@@ -102,17 +105,19 @@ export function CreateVideoSticker(props: Props) {
   const listen = () => (choice.kind === 'original' ? (preview.listening ? preview.quiet() : preview.listen()) : listenToChoice(choice));
 
   return (
-    <Modal visible={props.visible} animationType="slide" onRequestClose={askToLeave} statusBarTranslucent>
-      <View testID="crear-sticker-video" className="flex-1 bg-background" style={{ paddingTop: margins.cabecera, paddingBottom: margins.pie }}>
-        <Header onBack={askToLeave} onSound={() => setSoundOpen(true)} disabled={busy} />
+    <Modal visible={props.visible} animationType="fade" onRequestClose={askToLeave} statusBarTranslucent>
+      {/* One UI (José 15/12, prototype `editor()`): the black editor that comes up 40 px. */}
+      <Animated.View entering={sheetEntering(reducedMotion)} testID="crear-sticker-video" className="flex-1 bg-black" style={{ paddingTop: margins.cabecera, paddingBottom: margins.pie }}>
+        <Header onBack={askToLeave} hint={gif ? 'GIF · va completo, hasta 6 segundos' : 'Video · elige hasta 6 segundos'} />
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
           <ClipPreview side={side} gifUri={gif ? props.video.uri : null} player={preview.player} />
+          <SoundPill onPress={() => setSoundOpen(true)} disabled={busy} />
           <SoundRow choice={choice} clipLength={formatClipClock(trim ? trim.endMs - trim.startMs : 0)} listening={choice.kind === 'original' ? preview.listening : clipPlaying} onOpen={() => setSoundOpen(true)} onListen={listen} disabled={busy} />
           {props.clipReady ? <ClipReadyNote length={formatClipLength(trim ? trim.endMs - trim.startMs : 0)} /> : gif ? <GifWindowNote /> : <TrimCard videoMs={videoMs} trim={trim} frames={preview.frames} onChange={setTrim} onCommit={(next) => { setTrim(next); preview.restart(next); }} />}
-          {notice ? <Text testID="aviso-sticker-video" className="rounded-xl bg-error/10 px-3 py-2 text-[13px] text-error">{notice}</Text> : null}
+          {notice ? <Text testID="aviso-sticker-video" className="rounded-2xl bg-error/15 px-3 py-2 text-[13px] text-error">{notice}</Text> : null}
         </ScrollView>
         <Footer phase={phase} source={gif ? 'el GIF' : 'el video'} ready={Boolean(trim)} onSave={() => void finish(false)} onSend={() => void finish(true)} />
-      </View>
+      </Animated.View>
       <StickerSoundSheet visible={soundOpen} offerOriginal={!gif} choice={choice} clipLength={formatClipClock(trim ? trim.endMs - trim.startMs : 0)} onChoose={(next) => { setNotice(''); setChoice(next); }} onPreviewOriginal={preview.listen} onClose={() => setSoundOpen(false)} voiceDoor={props.voiceDoor} />
     </Modal>
   );
@@ -122,12 +127,15 @@ export function CreateVideoSticker(props: Props) {
 function ClipPreview(props: { side: number; gifUri: string | null; player: VideoPlayer }) {
   const box = { width: props.side, height: props.side };
   return (
-    <View className="items-center self-center overflow-hidden rounded-3xl border border-outline/15 bg-surface-variant/40" style={box}>
+    // The dashed outline 6 outside the clip, like the photo editor (prototype `.chk`).
+    <View className="self-center rounded-[28px] border-2 border-dashed border-white/25 p-1">
+    <View className="items-center overflow-hidden rounded-[22px] bg-white/10" style={box}>
       {props.gifUri ? (
         <Image testID="vista-sticker-gif" source={{ uri: props.gifUri }} style={box} contentFit="contain" autoplay />
       ) : (
         <VideoView testID="vista-sticker-video" player={props.player} style={box} contentFit="contain" nativeControls={false} />
       )}
+    </View>
     </View>
   );
 }
@@ -135,9 +143,9 @@ function ClipPreview(props: { side: number; gifUri: string | null; player: Video
 /** A GIF has no trim strip: it goes whole from its start, up to 6 seconds. */
 function GifWindowNote() {
   return (
-    <View testID="sticker-gif-entero" className="gap-1 rounded-2xl border border-outline/15 bg-surface px-3 py-3">
-      <Text className="text-[12px] font-bold uppercase tracking-wider text-primary">GIF completo</Text>
-      <Text className="text-[13px] text-on-surface-variant">Se usa desde el inicio, hasta 6 segundos. Un GIF no trae sonido: elige uno si quieres.</Text>
+    <View testID="sticker-gif-entero" className="gap-1 rounded-[22px] bg-white/10 px-4 py-3">
+      <Text className="text-[12px] font-extrabold uppercase tracking-wider text-white/70">GIF completo</Text>
+      <Text className="text-[13px] text-white/80">Se usa desde el inicio, hasta 6 segundos. Un GIF no trae sonido: elige uno si quieres.</Text>
     </View>
   );
 }
@@ -145,9 +153,9 @@ function GifWindowNote() {
 /** A link's clip was trimmed in «Recortar»: it goes whole, with its own sound. */
 function ClipReadyNote(props: { length: string }) {
   return (
-    <View testID="sticker-enlace-recortado" className="gap-1 rounded-2xl border border-outline/15 bg-surface px-3 py-3">
-      <Text className="text-[12px] font-bold uppercase tracking-wider text-primary">Fragmento del enlace · {props.length}</Text>
-      <Text className="text-[13px] text-on-surface-variant">Ya está recortado. Si quieres otro tramo, vuelve y pega el enlace de nuevo.</Text>
+    <View testID="sticker-enlace-recortado" className="gap-1 rounded-[22px] bg-white/10 px-4 py-3">
+      <Text className="text-[12px] font-extrabold uppercase tracking-wider text-white/70">Fragmento del enlace · {props.length}</Text>
+      <Text className="text-[13px] text-white/80">Ya está recortado. Si quieres otro tramo, vuelve y pega el enlace de nuevo.</Text>
     </View>
   );
 }
@@ -159,20 +167,28 @@ function listenToChoice(choice: SoundChoice): void {
   if (choice.kind === 'preset') previewPreset(choice.presetId);
 }
 
-function Header(props: { onBack: () => void; onSound: () => void; disabled: boolean }) {
-  const colors = useColores();
+/** The bar of the viewers (prototype `vTop`): close, «Crear sticker» and its hint. */
+function Header(props: { onBack: () => void; hint: string }) {
   return (
-    <View className="flex-row items-center gap-2 border-b border-outline/10 px-2 pb-2">
-      <Pressable testID="cerrar-sticker-video" accessibilityLabel="Volver" onPress={props.onBack} className="h-11 w-11 items-center justify-center">
-        <ArrowLeft size={22} color={colors['on-surface']} />
+    <View className="flex-row items-center gap-1.5 px-2 pb-2.5 pt-1">
+      <Pressable testID="cerrar-sticker-video" accessibilityLabel="Volver" onPress={props.onBack} className="h-10 w-10 items-center justify-center rounded-full active:bg-white/10">
+        <X size={22} color="white" />
       </Pressable>
       <View className="min-w-0 flex-1">
-        <Text className="text-[11px] font-bold uppercase tracking-wider text-primary">Sticker en movimiento</Text>
-        <Text className="text-[19px] font-bold text-on-surface">Crear sticker</Text>
+        <Text className="text-[15px] font-bold text-white">Crear sticker</Text>
+        <Text numberOfLines={1} className="text-[12px] text-white/75">{props.hint}</Text>
       </View>
-      <Pressable testID="abrir-sonido-sticker" disabled={props.disabled} onPress={props.onSound} className="min-h-[44px] flex-row items-center gap-1.5 rounded-full border border-outline/20 bg-surface px-4">
-        <Music size={16} color={colors.primary} />
-        <Text className="text-[14px] font-semibold text-primary">Sonido</Text>
+    </View>
+  );
+}
+
+/** «Sonido» as a pill of the editor's second row (prototype `.tools.sub`): it opens the sheet. */
+function SoundPill(props: { onPress: () => void; disabled: boolean }) {
+  return (
+    <View className="flex-row justify-center">
+      <Pressable testID="abrir-sonido-sticker" disabled={props.disabled} onPress={props.onPress} className={`h-9 flex-row items-center gap-1.5 rounded-full bg-white/10 px-3 active:bg-white/20 ${props.disabled ? 'opacity-50' : ''}`}>
+        <Music size={18} color="white" />
+        <Text className="text-[12px] font-bold text-white">Sonido</Text>
       </Pressable>
     </View>
   );
@@ -187,14 +203,14 @@ function SoundRow(props: { choice: SoundChoice; clipLength: string; listening: b
   const Icon = SOUND_ICONS[props.choice.kind];
   const canListen = props.choice.kind === 'original' || props.choice.kind === 'preset' || audioClipOf(props.choice) !== null;
   return (
-    <Pressable testID="fila-sonido-sticker" disabled={props.disabled} onPress={props.onOpen} className="min-h-[64px] flex-row items-center gap-3 rounded-2xl border border-outline/15 bg-surface px-3 py-2.5">
-      <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Icon size={20} color={colors.primary} /></View>
+    <Pressable testID="fila-sonido-sticker" disabled={props.disabled} onPress={props.onOpen} className="min-h-[60px] flex-row items-center gap-3.5 rounded-[22px] bg-white/10 px-4 py-2.5 active:bg-white/15">
+      <Icon size={22} color="white" />
       <View className="min-w-0 flex-1">
         <View className="flex-row items-center gap-2">
-          <Text className="text-[15px] font-semibold text-on-surface">{summary.title}</Text>
-          {props.choice.kind === 'original' ? <Text className="rounded-md border border-outline/20 px-1.5 text-[12px] text-on-surface-variant">{props.clipLength}</Text> : null}
+          <Text className="text-[15px] font-semibold text-white">{summary.title}</Text>
+          {props.choice.kind === 'original' ? <Text className="rounded-full bg-white/15 px-2 text-[12px] text-white/80">{props.clipLength}</Text> : null}
         </View>
-        <Text numberOfLines={1} className="text-[13px] text-on-surface-variant">{summary.detail}</Text>
+        <Text numberOfLines={1} className="text-[12px] text-white/70">{summary.detail}</Text>
       </View>
       {canListen ? (
         <Pressable testID="escuchar-sonido-sticker" accessibilityLabel={props.listening ? 'Detener' : 'Escuchar el sonido'} disabled={props.disabled} onPress={props.onListen} className="h-11 w-11 items-center justify-center rounded-full bg-primary">
@@ -207,50 +223,50 @@ function SoundRow(props: { choice: SoundChoice; clipLength: string; listening: b
 
 /** «Recorte del video» (design ss-01): the strip, how long and from where to where. */
 function TrimCard(props: { videoMs: number; trim: TrimWindow | null; frames: Parameters<typeof VideoTrimStrip>[0]['frames']; onChange: (trim: TrimWindow) => void; onCommit: (trim: TrimWindow) => void }) {
-  const colors = useColores();
   const summary = props.trim ? trimSummary(props.trim) : null;
   return (
-    <View className="gap-3 rounded-2xl border border-outline/15 bg-surface px-3 py-3">
+    <View className="gap-3 rounded-[22px] bg-white/10 px-4 py-3">
       <View className="flex-row items-center justify-between">
-        <Text className="text-[12px] font-bold uppercase tracking-wider text-primary">Recorte del video</Text>
-        {summary ? <Text testID="sticker-video-duracion" className="rounded-lg bg-primary/10 px-2 py-0.5 text-[12px] font-semibold text-primary">{summary.length}</Text> : null}
+        <Text className="text-[12px] font-extrabold uppercase tracking-wider text-white/70">Recorte del video</Text>
+        {summary ? <Text testID="sticker-video-duracion" className="rounded-full bg-primary px-2 py-0.5 text-[12px] font-bold text-on-primary">{summary.length}</Text> : null}
       </View>
       {props.trim && summary ? (
         <>
           <VideoTrimStrip videoMs={props.videoMs} trim={props.trim} frames={props.frames} onChange={props.onChange} onCommit={props.onCommit} />
           <View className="flex-row items-center justify-between">
-            <Text className="text-[13px] text-on-surface-variant">Elige hasta 6 segundos</Text>
-            <Text testID="sticker-video-rango" className="text-[13px] font-semibold text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>{summary.range}</Text>
+            <Text className="text-[13px] text-white/70">Elige hasta 6 segundos</Text>
+            <Text testID="sticker-video-rango" className="text-[13px] font-semibold text-white" style={{ fontVariant: ['tabular-nums'] }}>{summary.range}</Text>
           </View>
         </>
       ) : (
-        <View className="h-14 items-center justify-center"><ActivityIndicator color={colors.primary} /></View>
+        <View className="h-14 items-center justify-center"><ActivityIndicator color="white" /></View>
       )}
     </View>
   );
 }
 
-/** Save, or save and send; while it uploads and converts, how far it is and nothing else to press. */
+/** Save, or save and send (prototype `.edf`): «Guardar en Mis stickers» in white and the round send; while it uploads, how far it is. */
 function Footer(props: { phase: Phase; source: string; ready: boolean; onSave: () => void; onSend: () => void }) {
   const colors = useColores();
   const busy = props.phase.kind !== 'editing';
   const progress = props.phase.kind === 'uploading' ? `Subiendo ${props.source}… ${Math.round(props.phase.ratio * PERCENT)} %` : props.phase.kind === 'converting' ? 'Convirtiendo en sticker…' : null;
+  const off = busy || !props.ready;
   return (
-    <View className="gap-2 border-t border-outline/10 px-4 pt-3">
+    <View className="gap-2 px-4 pb-3 pt-3">
       {progress ? (
         <View testID="progreso-sticker-video" className="flex-row items-center justify-center gap-2">
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text className="text-[13px] text-on-surface-variant">{progress}</Text>
+          <ActivityIndicator size="small" color="white" />
+          <Text className="text-[13px] text-white/75">{progress}</Text>
         </View>
-      ) : null}
-      <View className="flex-row gap-3">
-        <Pressable testID="guardar-sticker-video" disabled={busy || !props.ready} onPress={props.onSave} className={`min-h-[52px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-outline/20 bg-surface ${busy || !props.ready ? 'opacity-50' : ''}`}>
-          <Save size={18} color={colors.primary} />
-          <Text className="text-[15px] font-semibold text-on-surface">Guardar en Mis stickers</Text>
+      ) : (
+        <Text className="text-[12px] text-white/75">Sticker personal · se guarda en Mis stickers</Text>
+      )}
+      <View className="flex-row items-center gap-2">
+        <Pressable testID="guardar-sticker-video" disabled={off} onPress={props.onSave} className={`h-12 flex-1 items-center justify-center rounded-full bg-white active:opacity-80 ${off ? 'opacity-50' : ''}`}>
+          <Text className="text-[14px] font-bold text-black">Guardar en Mis stickers</Text>
         </Pressable>
-        <Pressable testID="enviar-sticker-video" accessibilityLabel="Guardar y enviar el sticker" disabled={busy || !props.ready} onPress={props.onSend} className={`min-h-[52px] flex-row items-center justify-center gap-2 rounded-2xl bg-primary px-5 ${busy || !props.ready ? 'opacity-50' : ''}`}>
-          {busy ? <ActivityIndicator color={colors['on-primary']} /> : <Text className="text-[16px] font-bold text-on-primary">Enviar</Text>}
-          {busy ? null : <Send size={18} color={colors['on-primary']} />}
+        <Pressable testID="enviar-sticker-video" accessibilityLabel="Guardar y enviar el sticker" disabled={off} onPress={props.onSend} className={`h-12 w-12 items-center justify-center rounded-full bg-primary active:opacity-80 ${off ? 'opacity-50' : ''}`}>
+          {busy ? <ActivityIndicator color={colors['on-primary']} /> : <Send size={20} color={colors['on-primary']} />}
         </Pressable>
       </View>
     </View>

@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Play, Send, Vibrate } from 'lucide-react-native';
 import { winkPanelGroups, type Wink, type WinkId } from '@lilachat/shared';
 import { WinkCharacter } from './WinkCharacter';
 import { replayWink } from './nudge';
 import { useColores } from '../ui/tema';
+import { itemEntering } from './stickers/panelEntering';
 
-const COLUMNS = 3;
-/** The emoji ones are many and small (José 02/11: 78): four per row. */
-const EMOJI_COLUMNS = 4;
-const SIDE_PADDING = 16;
-const GAP = 8;
+/** One UI (José 15/12, prototype `.stk`): every group in a grid of four, cells radius 18 on the surface. */
+const COLUMNS = 4;
+const SIDE_PADDING = 12;
+const GAP = 10;
 /** The local preview has no message yet: any fixed seed. */
 const PREVIEW_SEED = 0;
 /** A character in its tile (dp). */
@@ -25,32 +26,32 @@ const TILE_CHARACTER = 46;
  */
 export function WinkPanel(props: { recipient: string; onSend: (wink: WinkId) => void; onNudge?: () => void }) {
   const colors = useColores();
+  const reducedMotion = useReducedMotion();
   const { width } = useWindowDimensions();
   const [selected, setSelected] = useState<WinkId | null>(null);
   const groups = useMemo(() => winkPanelGroups(new Date()), []);
-  const tileOf = (columns: number) => (width - SIDE_PADDING * 2 - GAP * (columns - 1)) / columns;
+  const tile = (width - SIDE_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS;
   const pick = (wink: WinkId) => {
     setSelected(wink);
     replayWink(PREVIEW_SEED, wink);
   };
   return (
-    <ScrollView testID="panel-guinos" contentContainerStyle={{ padding: SIDE_PADDING, paddingBottom: 24 }}>
-      <View className="mb-3 flex-row items-end gap-3">
+    <ScrollView testID="panel-guinos" contentContainerStyle={{ paddingHorizontal: SIDE_PADDING, paddingBottom: 24 }}>
+      <View className="mb-3 flex-row items-end gap-3 px-1">
         <View className="min-w-0 flex-1">
-          <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-primary">Guiños</Text>
-          <Text className="mt-0.5 text-[13px] text-on-surface-variant" numberOfLines={2}>
+          <Text className="text-[13px] text-on-surface-variant" numberOfLines={2}>
             Una animación a pantalla completa para {props.recipient}
           </Text>
         </View>
         {selected ? (
-          <Pressable testID="guino-vista-previa" onPress={() => replayWink(PREVIEW_SEED, selected)} className="h-10 flex-row items-center gap-1.5 rounded-full border border-outline/20 px-3">
+          <Pressable testID="guino-vista-previa" onPress={() => replayWink(PREVIEW_SEED, selected)} className="h-[34px] flex-row items-center gap-1.5 rounded-full border border-outline/25 px-[13px]">
             <Play size={14} color={colors.primary} />
-            <Text className="text-[13px] font-semibold text-on-surface">Vista previa</Text>
+            <Text className="text-[13px] font-bold text-on-surface">Vista previa</Text>
           </Pressable>
         ) : null}
       </View>
       {props.onNudge ? (
-        <Pressable testID="panel-zumbido" onPress={props.onNudge} className="mb-4 min-h-[56px] flex-row items-center gap-3 rounded-2xl border border-outline/15 bg-surface px-4">
+        <Pressable testID="panel-zumbido" onPress={props.onNudge} className="mb-4 min-h-[56px] flex-row items-center gap-3.5 rounded-[22px] bg-surface px-4 active:opacity-80">
           <View className="h-10 w-10 items-center justify-center rounded-full bg-primary/10">
             <Vibrate size={20} color={colors.primary} />
           </View>
@@ -60,12 +61,15 @@ export function WinkPanel(props: { recipient: string; onSend: (wink: WinkId) => 
           </View>
         </Pressable>
       ) : null}
-      {groups.map(({ key, title, winks }) => (
+      {groups.map(({ key, title, winks }, groupIndex) => (
         <View key={key} testID={`grupo-guinos-${key}`} className="mb-4">
-          <Text className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">{title}</Text>
+          <Text className="mb-2 px-1 text-[12px] font-extrabold uppercase tracking-wider text-on-surface-variant">{title}</Text>
           <View className="flex-row flex-wrap" style={{ gap: GAP }}>
-            {winks.map((wink) => (
-              <WinkTile key={wink.id} wink={wink} width={tileOf(key === 'emoji' ? EMOJI_COLUMNS : COLUMNS)} active={wink.id === selected} onPick={() => pick(wink.id)} onSend={() => props.onSend(wink.id)} />
+            {winks.map((wink, index) => (
+              // The first group's tiles rise when the tab opens (35 ms apart, the first ten).
+              <Animated.View key={wink.id} entering={groupIndex === 0 ? itemEntering(index, reducedMotion) : undefined}>
+                <WinkTile wink={wink} width={tile} active={wink.id === selected} onPick={() => pick(wink.id)} onSend={() => props.onSend(wink.id)} />
+              </Animated.View>
             ))}
           </View>
         </View>
@@ -78,15 +82,15 @@ function WinkTile(props: { wink: Wink; width: number; active: boolean; onPick: (
   const colors = useColores();
   const { wink } = props;
   return (
-    <Pressable testID={`guino-${wink.id}`} onPress={props.onPick} style={{ width: props.width }} className={`items-center rounded-2xl bg-surface px-2 py-3 ${props.active ? 'border-2 border-primary' : 'border border-outline/15'}`}>
-      <View className="h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-primary/10">
-        {wink.kind === 'character' ? <WinkCharacter wink={wink} size={TILE_CHARACTER} /> : <Text style={{ fontSize: 30 }}>{wink.hero}</Text>}
+    <Pressable testID={`guino-${wink.id}`} onPress={props.onPick} style={{ width: props.width }} className={`items-center rounded-[18px] bg-surface px-1 py-2.5 ${props.active ? 'border-2 border-primary' : 'border-2 border-transparent'}`}>
+      <View className="h-14 w-14 items-center justify-center overflow-hidden rounded-full">
+        {wink.kind === 'character' ? <WinkCharacter wink={wink} size={TILE_CHARACTER} /> : <Text style={{ fontSize: 36 }}>{wink.hero}</Text>}
       </View>
-      <Text className="mt-2 min-h-[34px] text-center text-[13px] font-semibold leading-[17px] text-on-surface" numberOfLines={2}>
+      <Text className="mt-1 min-h-[30px] text-center text-[12px] font-semibold leading-[15px] text-on-surface" numberOfLines={2}>
         {wink.name}
       </Text>
       {props.active ? (
-        <Pressable testID={`enviar-guino-${wink.id}`} onPress={props.onSend} className="mt-2 h-10 w-full flex-row items-center justify-center gap-1.5 rounded-full bg-primary">
+        <Pressable testID={`enviar-guino-${wink.id}`} onPress={props.onSend} className="mt-1.5 h-9 w-full flex-row items-center justify-center gap-1 rounded-full bg-primary">
           <Send size={14} color={colors['on-primary']} />
           <Text className="text-[13px] font-bold text-on-primary">Enviar</Text>
         </Pressable>

@@ -32,15 +32,16 @@ export function GifPanel(props: { jwt: string; chatId: string; target?: () => Me
   };
   return (
     <View testID="panel-gif" style={{ flex: 1 }}>
-      <Pressable testID="buscar-gif" accessibilityRole="search" onPress={() => setSearching(true)} className="mx-3 mt-2 h-10 flex-row items-center gap-2 rounded-full border border-outline/20 bg-surface px-3">
-        <Search size={16} color={colors['on-surface-variant']} />
-        <Text className="text-[15px] text-outline">Buscar GIF</Text>
+      {/* One UI (José 15/12, prototype `.srch`): a round 44 search on the surface. */}
+      <Pressable testID="buscar-gif" accessibilityRole="search" onPress={() => setSearching(true)} className="mx-3 mb-2.5 h-11 flex-row items-center gap-2 rounded-full bg-surface px-3.5">
+        <Search size={20} color={colors['on-surface-variant']} />
+        <Text className="text-[14px] text-on-surface-variant">Buscar GIF</Text>
       </Pressable>
       <GifChips query={chip} onPick={setChip} />
       {error ? <Text className="px-4 pb-1 text-[13px] text-error">{error}</Text> : null}
       <GifGrid search={search} columns={2} opening={opening} onPick={(gif) => void send(gif)} onSoundSticker={soundSticker} onLongPress={setHeld} />
       <GifChoiceSheet gif={held} onClose={() => setHeld(null)} onSend={(gif) => { setHeld(null); void send(gif); }} onSoundSticker={soundSticker} />
-      <Text className="py-1.5 text-center text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">Powered by GIPHY</Text>
+      <Text className="pb-0.5 pt-2 text-center text-[11px] font-bold text-on-surface-variant">Powered by GIPHY</Text>
       <GifSearchScreen visible={searching} jwt={props.jwt} chatId={props.chatId} onClose={() => setSearching(false)} target={props.target} onSent={props.onSent} onSoundSticker={soundSticker} />
     </View>
   );

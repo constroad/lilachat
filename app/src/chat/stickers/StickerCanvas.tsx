@@ -7,9 +7,11 @@ import Animated, { runOnJS, useAnimatedProps, useAnimatedStyle, useSharedValue, 
 import type { Layer, Point, Rect as Frame } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 
-const CHECKER = 14;
+/** One UI (José 15/12, prototype `.chk`): a dark checkerboard of 12 px squares on the black editor. */
+const CHECKER = 12;
 /** Distance (px) at which a moving layer snaps to the center and the guide shows. */
 const SNAP = 8;
+const CANVAS_RADIUS = 22;
 const BOX_PADDING = 8;
 const HANDLE = 22;
 const ROTATE_HANDLE_GAP = 26;
@@ -22,15 +24,15 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 export type LayerTransform = { x: number; y: number; scale: number; rotation: number };
 
-/** The checkered background: «this is transparent». */
+/** The checkered background: «this is transparent». White at two faint opacities over the black editor. */
 function Checkers({ width, height }: { width: number; height: number }) {
   return (
     <Svg width={width} height={height} style={{ position: 'absolute' }}>
       <Defs>
         <Pattern id="checkers" width={CHECKER * 2} height={CHECKER * 2} patternUnits="userSpaceOnUse">
-          <Rect width={CHECKER * 2} height={CHECKER * 2} fill="#E5E7EB" />
-          <Rect width={CHECKER} height={CHECKER} fill="#F3F4F6" />
-          <Rect x={CHECKER} y={CHECKER} width={CHECKER} height={CHECKER} fill="#F3F4F6" />
+          <Rect width={CHECKER * 2} height={CHECKER * 2} fill="white" fillOpacity={0.1} />
+          <Rect width={CHECKER} height={CHECKER} fill="white" fillOpacity={0.16} />
+          <Rect x={CHECKER} y={CHECKER} width={CHECKER} height={CHECKER} fill="white" fillOpacity={0.16} />
         </Pattern>
       </Defs>
       <Rect width={width} height={height} fill="url(#checkers)" />
@@ -245,7 +247,7 @@ export function StickerCanvas(props: {
   const horizontalStyle = useAnimatedStyle(() => ({ opacity: horizontal.value }));
   const deselect = Gesture.Tap().onEnd(() => runOnJS(props.onSelect)(null));
   return (
-    <View testID="lienzo-sticker" style={{ width: props.width, height: props.height, borderRadius: 28, overflow: 'hidden' }}>
+    <View testID="lienzo-sticker" style={{ width: props.width, height: props.height, borderRadius: CANVAS_RADIUS, overflow: 'hidden' }}>
       <Checkers width={props.width} height={props.height} />
       <GestureDetector gesture={deselect}>
         <View style={{ position: 'absolute', width: props.width, height: props.height }} />

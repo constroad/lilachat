@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, ToastAndroid, View } from 'react-native';
-import { Delete, ImagePlay, Smile, Sparkles, Sticker } from 'lucide-react-native';
+import { Delete } from 'lucide-react-native';
 import { lastPanelTab, type PanelTab, type WinkId } from '@lilachat/shared';
 import { storePanelTab, useStoredPanelTab } from '../../ui/panelTabPref';
 import { WinkPanel } from '../WinkPanel';
@@ -29,40 +29,36 @@ function prefetchCutoutModel() {
   subjectCutout.prepare().catch((error: unknown) => reportarError('EmojiStickerPanel.prefetch', error));
 }
 
-type PanelTabItem = { key: PanelTab; label: string; Icon: typeof Smile };
+type PanelTabItem = { key: PanelTab; label: string };
 
-/** Icons only, in one capsule, like WhatsApp (pending 59): the label stays for TalkBack. */
+/**
+ * One UI pills (José 15/12, prototype `.ptabs`): «Emoji · Stickers · GIF · Guiños», the current one filled with the
+ * own bubble's color, and the backspace key on the right.
+ */
 function PanelTabBar(props: { tabs: readonly PanelTabItem[]; active: PanelTab; onTab: (key: PanelTab) => void; onBackspace: () => void }) {
   const colors = useColores();
   return (
-    <View className="flex-row items-center gap-2 border-b border-outline/10 py-1.5 pl-3">
-      <View className="h-10 flex-1 flex-row overflow-hidden rounded-full border border-outline/20">
-        {props.tabs.map(({ key, label, Icon }) => {
+    <View className="flex-row items-center gap-1 px-3 pb-2">
+      <View accessibilityRole="tablist" className="min-w-0 flex-1 flex-row items-center gap-1">
+        {props.tabs.map(({ key, label }) => {
           const active = props.active === key;
-          const tint = active ? colors.primary : colors['on-surface-variant'];
           return (
-            <Pressable key={key} testID={`pestana-panel-${key}`} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={() => props.onTab(key)} className={`flex-1 items-center justify-center ${active ? 'bg-primary/15' : ''}`}>
-              {key === 'gifs' ? (
-                <View className="rounded border-[1.5px] px-1" style={{ borderColor: tint }}>
-                  <Text style={{ color: tint }} className="text-[10px] font-extrabold tracking-wider">GIF</Text>
-                </View>
-              ) : (
-                <Icon size={20} color={tint} />
-              )}
+            <Pressable key={key} testID={`pestana-panel-${key}`} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={() => props.onTab(key)} className={`h-[34px] items-center justify-center rounded-full px-3 ${active ? 'bg-burbuja-propia' : ''}`}>
+              <Text numberOfLines={1} className={`text-[14px] font-bold ${active ? 'text-on-burbuja-propia' : 'text-on-surface-variant'}`}>{label}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Pressable testID="btn-borrar-emoji" accessibilityLabel="Borrar" onPress={props.onBackspace} className="h-11 w-12 items-center justify-center">
-        <Delete size={20} color={colors['on-surface-variant']} />
+      <Pressable testID="btn-borrar-emoji" accessibilityLabel="Borrar" onPress={props.onBackspace} className="h-10 w-10 items-center justify-center rounded-full active:bg-outline/15">
+        <Delete size={20} color={colors['on-surface']} />
       </Pressable>
     </View>
   );
 }
 
 /**
- * The panel that replaces the keyboard (design `s1-app-panel-stickers`):
- * Emoji · Stickers · GIF · Guiños tabs (icons only) and the backspace key, like WhatsApp. It owns the
+ * The panel that replaces the keyboard (design `s1-app-panel-stickers`; One UI 15/12, prototype `stickersSheet()`):
+ * a sheet with its grab, Emoji · Stickers · GIF · Guiños pills and the backspace key. It owns the
  * «Crear sticker» editor: the result goes to «Mis stickers» and to THIS chat.
  */
 export const EmojiStickerPanel = memo(function EmojiStickerPanel(props: {
@@ -103,10 +99,10 @@ export const EmojiStickerPanel = memo(function EmojiStickerPanel(props: {
     setCreating(true);
   }, []);
   const tabs: PanelTabItem[] = [
-    { key: 'emoji', label: 'Emoji', Icon: Smile },
-    ...(props.withStickers ? [{ key: 'stickers' as const, label: 'Stickers', Icon: Sticker }] : []),
-    ...(gifs ? [{ key: 'gifs' as const, label: 'GIF', Icon: ImagePlay }] : []),
-    ...(onWink ? [{ key: 'winks' as const, label: 'Guiños', Icon: Sparkles }] : []),
+    { key: 'emoji', label: 'Emoji' },
+    ...(props.withStickers ? [{ key: 'stickers' as const, label: 'Stickers' }] : []),
+    ...(gifs ? [{ key: 'gifs' as const, label: 'GIF' }] : []),
+    ...(onWink ? [{ key: 'winks' as const, label: 'Guiños' }] : []),
   ];
   // It opens on the tab used last (José, 21/10), if this chat offers it.
   const tab = lastPanelTab(useStoredPanelTab(), tabs.map((one) => one.key));
@@ -116,7 +112,8 @@ export const EmojiStickerPanel = memo(function EmojiStickerPanel(props: {
     if (tab === 'stickers') prefetchCutoutModel();
   }, [tab]);
   return (
-    <View style={{ flex: 1 }}>
+    <View testID="hoja-panel-stickers" className="flex-1 rounded-t-[30px] bg-background pt-2.5">
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="mb-3 h-1 w-9 self-center rounded-full bg-outline/25" />
       <PanelTabBar
         tabs={tabs}
         active={tab}

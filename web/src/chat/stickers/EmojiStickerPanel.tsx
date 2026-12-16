@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ImagePlay, Smile, Sparkles, Sticker } from 'lucide-react';
 import type { GifResult, LibrarySticker, WinkId } from '@lilachat/shared';
 import { WinkPanel } from '../WinkPanel';
 import { GifPanel } from '../gifs/GifPanel';
@@ -19,18 +18,18 @@ import { lastPanelTab, type PanelTab } from '@lilachat/shared';
 export type StickerChat = { jwt: string; me: string; chatId: string; chatName: string; thread?: StickerThread; onSent?: () => void; replyToSeq?: number };
 
 /**
- * The emoji button panel on the web (design `s1-web-stickers`): Emoji ·
- * Stickers · GIF · Guiños tabs (icons only), like the app and WhatsApp Web. Without `chat` (a secret chat)
+ * The emoji button panel on the web (design `s1-web-stickers`; One UI 15/12, prototype `stickersSheet()`): a sheet
+ * with its grab and Emoji · Stickers · GIF · Guiños pills, like the app. Without `chat` (a secret chat)
  * only Emoji is left. Loaded when opened (`lazy` in the Composer).
  */
 export default function EmojiStickerPanel({ onPickEmoji, chat, winks }: { onPickEmoji: (emoji: string) => void; chat?: StickerChat; winks?: { recipient: string; onSend: (wink: WinkId) => void; onNudge?: () => void } }) {
   // GIPHY only when the server has its key (backlog 37); never in a secret chat (no `chat`).
   const gifs = useGifsAvailable(chat?.jwt) && Boolean(chat);
-  const tabs: { key: PanelTab; label: string; Icon: typeof Smile }[] = [
-    { key: 'emoji', label: 'Emoji', Icon: Smile },
-    ...(chat ? [{ key: 'stickers' as const, label: 'Stickers', Icon: Sticker }] : []),
-    ...(gifs ? [{ key: 'gifs' as const, label: 'GIF', Icon: ImagePlay }] : []),
-    ...(winks ? [{ key: 'winks' as const, label: 'Guiños', Icon: Sparkles }] : []),
+  const tabs: { key: PanelTab; label: string }[] = [
+    { key: 'emoji', label: 'Emoji' },
+    ...(chat ? [{ key: 'stickers' as const, label: 'Stickers' }] : []),
+    ...(gifs ? [{ key: 'gifs' as const, label: 'GIF' }] : []),
+    ...(winks ? [{ key: 'winks' as const, label: 'Guiños' }] : []),
   ];
   // It opens on the tab used last (José, 21/10), if this chat offers it.
   const [tab, setTabState] = useState<PanelTab>(() => lastPanelTab(readStoredTab(), tabs.map((one) => one.key)));
@@ -39,13 +38,14 @@ export default function EmojiStickerPanel({ onPickEmoji, chat, winks }: { onPick
     storeTab(next);
   };
   return (
-    <div className="rounded-xl border border-outline/15 bg-surface p-2">
+    <div data-testid="hoja-panel-stickers" className="oneui-stk-sheet rounded-[30px] border border-outline/15 bg-background px-3 pb-3.5 pt-2.5 shadow-lg">
+      <div aria-hidden className="mx-auto mb-3 h-1 w-9 rounded-full bg-outline/25" />
       {tabs.length > 1 ? (
-        // Icons only, in one capsule, like the app and WhatsApp (pending 59); the name stays as tooltip and for readers.
-        <div role="tablist" className="mb-2 flex h-10 overflow-hidden rounded-full border border-outline/20">
-          {tabs.map(({ key, label, Icon }) => (
-            <button key={key} type="button" role="tab" title={label} aria-label={label} data-testid={`pestana-panel-${key}`} aria-selected={tab === key} onClick={() => setTab(key)} className={`flex flex-1 items-center justify-center ${tab === key ? 'bg-primary/15 text-primary' : 'text-on-surface-variant hover:bg-background'}`}>
-              {key === 'gifs' ? <span className="rounded border-[1.5px] border-current px-1 text-[10px] font-extrabold tracking-wider">GIF</span> : <Icon size={18} />}
+        // One UI pills (prototype `.ptabs`): the current one filled with the own bubble's color.
+        <div role="tablist" className="mb-3 flex items-center gap-1">
+          {tabs.map(({ key, label }) => (
+            <button key={key} type="button" role="tab" aria-label={label} data-testid={`pestana-panel-${key}`} aria-selected={tab === key} onClick={() => setTab(key)} className={`h-[34px] rounded-full px-3.5 text-[14px] font-bold transition-colors ${tab === key ? 'bg-burbuja-propia text-on-burbuja-propia' : 'text-on-surface-variant hover:bg-surface'}`}>
+              {label}
             </button>
           ))}
         </div>

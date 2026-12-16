@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { Eraser, ImageUp, Loader2, Paintbrush, Pencil, Scissors, Undo2, X } from 'lucide-react';
+import { CircleDashed, Eraser, ImageUp, Loader2, Paintbrush, Pencil, SendHorizontal, Smile, Sparkles, Type, Undo2, X } from 'lucide-react';
 import { BRUSH_SIZES, editSticker, initialEditorState, maskStroke, paletaDe, photoFrame, STICKER_COMPOSITION, STICKER_TEXT_SIZES, stickerGeometry, TEXT_COLORS, type BrushSize, type CutoutView, type Layer, type LibrarySticker, type MaskMode, type Point } from '@lilachat/shared';
 import type { ApiResult } from '../../api';
 import { drawSticker, exportSticker, layerBox, toLayerFrame } from './composeWeb';
@@ -85,6 +85,8 @@ export function CreateStickerWeb(props: Props) {
   const [penColor, setPenColor] = useState<string>(TEXT_COLORS[0]);
   const [livePen, setLivePen] = useState<Point[]>([]);
   const [keepInMine, setKeepInMine] = useState(true);
+  const [emojisOpen, setEmojisOpen] = useState(false);
+  const textInput = useRef<HTMLInputElement>(null);
   const [state, dispatch] = useReducer(editSticker, undefined, initialEditorState);
   // The image as it looks now: the mask (if on) and every brush stroke, cropped (`refineWeb`, like the app's `CutoutMask`).
   const shown = useMemo(() => (photo ? refineWeb(photo, state.cutout ? mask : null, state.maskStrokes) : null), [photo, mask, state.cutout, state.maskStrokes]);
@@ -250,104 +252,123 @@ export function CreateStickerWeb(props: Props) {
   const currentSize = (Object.keys(STICKER_TEXT_SIZES) as Size[]).find((key) => STICKER_TEXT_SIZES[key] === textLayer?.scale);
   const activeColor = penOn ? penColor : textLayer?.color;
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={props.onClose}>
-      <div data-testid="crear-sticker" role="dialog" aria-label="Crear sticker" onClick={(event) => event.stopPropagation()} className="flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-2xl sm:max-w-lg sm:rounded-2xl">
-        <header className="flex items-center gap-2 border-b border-outline/15 px-4 py-3">
-          <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-primary" />
-          <h2 className="min-w-0 flex-1 truncate text-base font-bold tracking-tight">Crear sticker</h2>
-          <button type="button" data-testid="btn-cerrar-sticker" aria-label="Cerrar" onClick={props.onClose} className="grid h-11 w-11 place-items-center rounded-full text-on-surface-variant hover:bg-background"><X size={20} /></button>
+    <div className="oneui-stk-scrim fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={props.onClose}>
+      {/* One UI (José 15/12, prototype `editor()`): the black editor that comes up 40 px. */}
+      <div data-testid="crear-sticker" role="dialog" aria-label="Crear sticker" onClick={(event) => event.stopPropagation()} className="oneui-stk-editor flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[30px] bg-black text-white shadow-2xl sm:max-w-lg sm:rounded-[30px]">
+        <header className="flex items-center gap-1.5 px-2 pb-2.5 pt-3">
+          <button type="button" data-testid="btn-cerrar-sticker" aria-label="Cerrar" onClick={props.onClose} className="grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform hover:bg-white/10 active:scale-90"><X size={22} /></button>
+          <span className="min-w-0 flex-1">
+            <h2 className="truncate text-[15px] font-bold">Crear sticker</h2>
+            <span className="block truncate text-[12px] text-white/75">Foto · arrastra para mover, usa las manijas para girar y escalar</span>
+          </span>
         </header>
         <input ref={fileRef} data-testid="input-foto-sticker" type="file" accept="image/*" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void pickPhoto(file); }} />
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-          <div className="relative mx-auto grid aspect-square w-full max-w-[320px] place-items-center overflow-hidden rounded-xl border border-outline/15 bg-[conic-gradient(rgb(0_0_0/0.06)_25%,transparent_0_50%,rgb(0_0_0/0.06)_0_75%,transparent_0)] bg-[length:20px_20px]">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
+          {/* The canvas: a dark checkerboard, radius 22, a dashed outline 6 outside (prototype `.chk`). */}
+          <div className="relative mx-auto mt-2 grid aspect-square w-full max-w-[280px] place-items-center overflow-hidden rounded-[22px] bg-[conic-gradient(rgb(255_255_255/0.16)_25%,rgb(255_255_255/0.1)_0_50%,rgb(255_255_255/0.16)_0_75%,rgb(255_255_255/0.1)_0)] bg-[length:24px_24px] outline-dashed outline-2 outline-offset-[6px] outline-white/25">
             {image ? (
               <canvas ref={canvasRef} data-testid="lienzo-sticker" onPointerDown={press} onPointerMove={moveTo} onPointerUp={release} onPointerCancel={release} className={`h-full w-full touch-none ${penOn || brush ? 'cursor-crosshair' : 'cursor-move'}`} />
             ) : (
-              <button type="button" onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-2 text-sm text-on-surface-variant"><ImageUp size={28} /> Elige una foto</button>
+              <button type="button" onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-2 text-sm text-white/75"><ImageUp size={28} /> Elige una foto</button>
             )}
             {phase === 'cutting' ? (
-              <span className="absolute inset-0 grid place-items-center bg-surface/60 text-sm font-semibold"><span className="flex flex-col items-center"><span className="flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Quitando el fondo…</span><span className="mt-1 block text-[11px] font-normal text-on-surface-variant">La primera vez tarda unos segundos.</span></span></span>
+              <span data-testid="pastilla-quitando-fondo" className="absolute bottom-3.5 flex flex-col items-center rounded-[20px] bg-white/15 px-3.5 py-2 text-[13px] font-bold backdrop-blur-md">
+                <span className="flex items-center gap-1.5"><Loader2 size={16} className="animate-spin" /> Quitando el fondo…</span>
+                <span className="block text-[11px] font-normal text-white/75">La primera vez tarda unos segundos.</span>
+              </span>
             ) : null}
-            {mask && state.cutout && !brush ? <span data-testid="pastilla-fondo-eliminado" className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full border border-outline/15 bg-surface px-2.5 py-1 text-[12px] font-semibold text-primary"><span className="h-2 w-2 rounded-full bg-primary" /> Fondo eliminado</span> : null}
-            {image ? <button type="button" data-testid="btn-cambiar-foto" onClick={() => fileRef.current?.click()} className="absolute right-2 top-2 flex items-center gap-1 rounded-full border border-outline/15 bg-surface px-2.5 py-1 text-[12px] font-semibold"><ImageUp size={13} /> Cambiar</button> : null}
+            {mask && state.cutout && !brush ? <span data-testid="pastilla-fondo-eliminado" className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-semibold"><span className="h-2 w-2 rounded-full bg-en-linea" /> Fondo eliminado</span> : null}
+            {image ? <button type="button" data-testid="btn-cambiar-foto" onClick={() => fileRef.current?.click()} className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-semibold hover:bg-black/80"><ImageUp size={13} /> Cambiar</button> : null}
           </div>
-          {notice ? <p role="status" data-testid="aviso-sticker" className="mt-2 text-center text-[12px] text-on-surface-variant">{notice}</p> : null}
-          {photo && !(mask && state.cutout) && phase === 'editing' && !penOn && !brush ? <p className="mt-1 text-center text-[12px] text-on-surface-variant">Haz clic sobre lo que quieras recortar.</p> : null}
-          {brush ? <p data-testid="ayuda-pincel" className="mt-1 text-center text-[12px] text-on-surface-variant">{brush.mode === 'erase' ? 'Pasa el mouse con el botón apretado por lo que quieras quitar.' : 'Pasa el mouse con el botón apretado por lo que quieras recuperar de la foto.'}</p> : null}
+          {notice ? <p role="status" data-testid="aviso-sticker" className="mt-3 text-center text-[12px] text-white/75">{notice}</p> : null}
+          {photo && !(mask && state.cutout) && phase === 'editing' && !penOn && !brush ? <p className="mt-3 text-center text-[12px] text-white/75">Haz clic sobre lo que quieras recortar.</p> : null}
+          {brush ? <p data-testid="ayuda-pincel" className="mt-3 text-center text-[12px] text-white/75">{brush.mode === 'erase' ? 'Pasa el mouse con el botón apretado por lo que quieras quitar.' : 'Pasa el mouse con el botón apretado por lo que quieras recuperar de la foto.'}</p> : null}
 
-          <div role="group" aria-label="Retocar el recorte" className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-outline/15 p-2">
-            <div className="flex gap-1">
-              <button type="button" data-testid="btn-borrar-sticker" aria-pressed={brush?.mode === 'erase'} disabled={!image} onClick={() => pickBrush('erase')} className={`flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold disabled:opacity-40 ${brush?.mode === 'erase' ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-background'}`}><Eraser size={15} /> Borrar</button>
-              <button type="button" data-testid="btn-restaurar-sticker" aria-pressed={brush?.mode === 'restore'} disabled={!image} onClick={() => pickBrush('restore')} className={`flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold disabled:opacity-40 ${brush?.mode === 'restore' ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-background'}`}><Paintbrush size={15} /> Restaurar</button>
+          {/* The tools: icon over an 11 label (prototype `.tools`). */}
+          <div className="mt-3 flex justify-around">
+            <ToolButton testId="btn-texto-sticker" label="Agregar texto" onClick={() => { setPenOn(false); textInput.current?.focus(); }}><Type size={22} /></ToolButton>
+            <ToolButton testId="btn-emoji-sticker" label="Agregar emoji" pressed={emojisOpen} onClick={() => setEmojisOpen((before) => !before)}><Smile size={22} /></ToolButton>
+            <ToolButton testId="btn-lapiz-sticker" label="Dibujar" pressed={penOn} onClick={() => { dispatch({ type: 'select', id: null }); setBrush(null); setPenOn((before) => !before); }}><Pencil size={22} /></ToolButton>
+            <ToolButton testId="btn-deshacer-sticker" label="Deshacer" onClick={() => dispatch({ type: 'undo' })}><Undo2 size={22} /></ToolButton>
+          </div>
+          {emojisOpen ? (
+            <div className="mt-1 flex items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+              {EMOJIS.map((emoji) => <button key={emoji} type="button" data-testid={`emoji-sticker-${emoji}`} aria-label={`Agregar ${emoji}`} onClick={() => { setPenOn(false); dispatch({ type: 'add-emoji', emoji }); }} className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-xl hover:bg-white/10">{emoji}</button>)}
             </div>
-            <div role="group" aria-label="Tamaño del pincel" className="flex items-center gap-1">
+          ) : null}
+
+          {/* The second row: pills (prototype `.tools.sub`). */}
+          <div role="group" aria-label="Retocar el recorte" className="mt-2 flex flex-wrap items-center justify-center gap-1.5 opacity-90">
+            <Pill testId="interruptor-recorte" role="switch" on={Boolean(mask) && state.cutout} onClick={() => (mask ? dispatch({ type: 'toggle-cutout' }) : photo && void cut(photo, CENTER))}><Sparkles size={18} /> Fondo automático</Pill>
+            <Pill testId="btn-borrar-sticker" on={brush?.mode === 'erase'} disabled={!image} onClick={() => pickBrush('erase')}><Eraser size={18} /> Borrar</Pill>
+            <Pill testId="btn-restaurar-sticker" on={brush?.mode === 'restore'} disabled={!image} onClick={() => pickBrush('restore')}><Paintbrush size={18} /> Restaurar</Pill>
+            <Pill testId="interruptor-borde" role="switch" on={state.outline} onClick={() => dispatch({ type: 'toggle-outline' })}><CircleDashed size={18} /> Borde blanco</Pill>
+          </div>
+          {brush ? (
+            <div role="group" aria-label="Tamaño del pincel" className="mt-2 flex items-center justify-center gap-1">
               {(Object.keys(BRUSH_SIZES) as BrushSize[]).map((size) => (
-                <button key={size} type="button" data-testid={`pincel-${size}`} aria-label={`Pincel ${size}`} aria-pressed={brush?.size === size} disabled={!brush} onClick={() => setBrush((before) => (before ? { ...before, size } : before))} className={`grid h-8 w-8 place-items-center rounded-full disabled:opacity-40 ${brush?.size === size ? 'ring-2 ring-primary' : ''}`}>
-                  <span className="rounded-full bg-on-surface-variant" style={{ width: { S: 6, M: 10, L: 16 }[size], height: { S: 6, M: 10, L: 16 }[size] }} />
+                <button key={size} type="button" data-testid={`pincel-${size}`} aria-label={`Pincel ${size}`} aria-pressed={brush.size === size} onClick={() => setBrush((before) => (before ? { ...before, size } : before))} className={`grid h-9 w-9 place-items-center rounded-full ${brush.size === size ? 'ring-2 ring-primary' : 'hover:bg-white/10'}`}>
+                  <span className="rounded-full bg-white" style={{ width: { S: 6, M: 10, L: 16 }[size], height: { S: 6, M: 10, L: 16 }[size] }} />
                 </button>
               ))}
             </div>
-          </div>
+          ) : null}
 
-          <div className="mt-3 divide-y divide-outline/10">
-            <Toggle testId="interruptor-recorte" icon={<Scissors size={15} />} label="Quitar fondo automáticamente" on={Boolean(mask) && state.cutout} onToggle={() => (mask ? dispatch({ type: 'toggle-cutout' }) : photo && void cut(photo, CENTER))} />
-            <Toggle testId="interruptor-borde" label="Borde blanco" on={state.outline} onToggle={() => dispatch({ type: 'toggle-outline' })} />
-          </div>
-
-          <section className="mt-3 rounded-xl border border-outline/15 p-3">
+          <section className="mt-3 rounded-[22px] bg-white/10 p-3.5">
             <div className="mb-2 flex items-center justify-between">
-              <label htmlFor="sticker-text" className="text-[13px] font-semibold">Texto del sticker</label>
-              <div role="group" aria-label="Tamaño" className="flex items-center gap-0.5 rounded-lg border border-outline/15 p-0.5 text-[12px]">
-                <span className="px-1 text-on-surface-variant">Tamaño:</span>
+              <label htmlFor="sticker-text" className="text-[12px] font-extrabold uppercase tracking-wider text-white/70">Texto del sticker</label>
+              <div role="group" aria-label="Tamaño" className="flex items-center gap-0.5 text-[12px]">
                 {(Object.keys(STICKER_TEXT_SIZES) as Size[]).map((key) => (
-                  <button key={key} type="button" data-testid={`tamano-${key}`} aria-pressed={currentSize === key} disabled={!textLayer} onClick={() => textLayer && dispatch({ type: 'set-scale', id: textLayer.id, scale: STICKER_TEXT_SIZES[key] })} className={`h-7 w-7 rounded-md font-semibold disabled:opacity-40 ${currentSize === key ? 'bg-primary/10 text-primary' : 'text-on-surface-variant'}`}>{key}</button>
+                  <button key={key} type="button" data-testid={`tamano-${key}`} aria-pressed={currentSize === key} disabled={!textLayer} onClick={() => textLayer && dispatch({ type: 'set-scale', id: textLayer.id, scale: STICKER_TEXT_SIZES[key] })} className={`h-7 w-7 rounded-full font-bold disabled:opacity-40 ${currentSize === key ? 'bg-white text-black' : 'text-white/75 hover:bg-white/10'}`}>{key}</button>
                 ))}
               </div>
             </div>
-            <input id="sticker-text" data-testid="input-texto-sticker" value={textLayer?.text ?? ''} maxLength={40} placeholder="¡Listo!" onFocus={() => textLayer && dispatch({ type: 'select', id: textLayer.id })} onChange={(event) => write(event.target.value)} className="h-11 w-full rounded-lg border border-outline/20 bg-background px-3 text-sm outline-none focus:border-primary" />
+            <input ref={textInput} id="sticker-text" data-testid="input-texto-sticker" value={textLayer?.text ?? ''} maxLength={40} placeholder="¡Listo!" onFocus={() => textLayer && dispatch({ type: 'select', id: textLayer.id })} onChange={(event) => write(event.target.value)} className="h-11 w-full rounded-full bg-white/10 px-4 text-sm text-white outline-none placeholder:text-white/50 focus:ring-2 focus:ring-primary" />
             <div className="mt-3 flex items-center justify-between gap-2">
-              <span className="text-[13px] text-on-surface-variant">Color:</span>
+              <span className="text-[13px] text-white/75">Color:</span>
               <div className="flex gap-1.5">
                 {TEXT_COLORS.map((color) => (
-                  <button key={color} type="button" data-testid={`color-${color}`} aria-label={`Color ${color}`} aria-pressed={activeColor === color} disabled={!textLayer && !penOn} onClick={() => pickColor(color)} className={`h-7 w-7 rounded-full border border-outline/30 disabled:opacity-40 ${activeColor === color ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : ''}`} style={{ backgroundColor: color }} />
+                  <button key={color} type="button" data-testid={`color-${color}`} aria-label={`Color ${color}`} aria-pressed={activeColor === color} disabled={!textLayer && !penOn} onClick={() => pickColor(color)} className={`h-7 w-7 rounded-full border border-white/35 disabled:opacity-40 ${activeColor === color ? 'ring-2 ring-primary ring-offset-2 ring-offset-black' : ''}`} style={{ backgroundColor: color }} />
                 ))}
               </div>
             </div>
           </section>
-
-          <div className="mt-3 flex items-center gap-1 overflow-x-auto">
-            {EMOJIS.map((emoji) => <button key={emoji} type="button" data-testid={`emoji-sticker-${emoji}`} aria-label={`Agregar ${emoji}`} onClick={() => { setPenOn(false); dispatch({ type: 'add-emoji', emoji }); }} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-xl hover:bg-background">{emoji}</button>)}
-            <button type="button" data-testid="btn-lapiz-sticker" aria-label="Dibujar" aria-pressed={penOn} onClick={() => { dispatch({ type: 'select', id: null }); setBrush(null); setPenOn((before) => !before); }} className={`ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-lg ${penOn ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-background'}`}><Pencil size={18} /></button>
-            <button type="button" data-testid="btn-deshacer-sticker" aria-label="Deshacer" onClick={() => dispatch({ type: 'undo' })} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-on-surface-variant hover:bg-background"><Undo2 size={18} /></button>
-          </div>
-
-          <label className="mt-3 flex min-h-[44px] items-center gap-2 text-[13px] font-semibold">
-            <input type="checkbox" data-testid="check-guardar-sticker" checked={keepInMine} onChange={(event) => setKeepInMine(event.target.checked)} className="h-4 w-4 accent-primary" />
-            Guardar en Mis stickers
-          </label>
         </div>
 
-        <footer className="flex items-center justify-end gap-2 border-t border-outline/15 px-4 py-3">
-          <span className="mr-auto truncate text-[12px] text-on-surface-variant">Para: <b className="text-on-surface">{props.chatName}</b></span>
-          <button type="button" onClick={props.onClose} className="h-10 rounded-lg px-4 text-sm font-semibold text-on-surface-variant hover:bg-background">Cancelar</button>
-          <button type="button" data-testid="btn-mandar-sticker" disabled={!image || phase !== 'editing'} onClick={() => void finish()} className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50">
-            {phase === 'saving' ? <Loader2 size={15} className="animate-spin" /> : null} Enviar sticker
-          </button>
+        {/* Where it goes, «Guardar en Mis stickers» in white and the round send (prototype `.edf`). */}
+        <footer className="px-4 pb-5 pt-3">
+          <span className="block truncate text-[12px] text-white/75">Para: <b className="text-white">{props.chatName}</b> · Sticker personal</span>
+          <div className="mt-2.5 flex items-center gap-2">
+            <label className={`flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full text-[14px] font-bold transition-colors ${keepInMine ? 'bg-white text-black' : 'border border-white/30 text-white'}`}>
+              <input type="checkbox" data-testid="check-guardar-sticker" checked={keepInMine} onChange={(event) => setKeepInMine(event.target.checked)} className="h-4 w-4 accent-primary" />
+              Guardar en Mis stickers
+            </label>
+            <button type="button" data-testid="btn-mandar-sticker" aria-label="Enviar sticker" title="Enviar sticker" disabled={!image || phase !== 'editing'} onClick={() => void finish()} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-on-primary transition-transform active:scale-90 disabled:opacity-50">
+              {phase === 'saving' ? <Loader2 size={20} className="animate-spin" /> : <SendHorizontal size={20} />}
+            </button>
+          </div>
         </footer>
       </div>
     </div>
   );
 }
 
-function Toggle(props: { testId: string; label: string; on: boolean; icon?: ReactNode; onToggle: () => void }) {
+/** One tool of the bar (prototype `.tools`): its icon over an 11 label. */
+function ToolButton(props: { testId: string; label: string; pressed?: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" role="switch" data-testid={props.testId} aria-checked={props.on} onClick={props.onToggle} className="flex min-h-[44px] w-full items-center gap-2 text-left text-[13px] font-semibold">
-      <span className="text-primary">{props.icon}</span>
-      <span className="flex-1">{props.label}</span>
-      <span className={`relative h-6 w-10 rounded-full transition-colors ${props.on ? 'bg-primary' : 'bg-outline/30'}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] ${props.on ? 'left-[18px]' : 'left-0.5'}`} />
-      </span>
+    <button type="button" data-testid={props.testId} aria-label={props.label} aria-pressed={props.pressed} onClick={props.onClick} className={`flex min-w-[58px] flex-col items-center gap-1 rounded-2xl px-1.5 py-1.5 text-[11px] font-bold transition-transform hover:bg-white/10 active:scale-90 ${props.pressed ? 'bg-white/15' : ''}`}>
+      {props.children}
+      <span>{props.label}</span>
+    </button>
+  );
+}
+
+/** A pill of the second row (prototype `.tools.sub`): on, it takes the accent. */
+function Pill(props: { testId: string; on: boolean; role?: 'switch'; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" data-testid={props.testId} role={props.role} aria-checked={props.role ? props.on : undefined} aria-pressed={props.role ? undefined : props.on} disabled={props.disabled} onClick={props.onClick} className={`flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-bold transition-colors disabled:opacity-40 ${props.on ? 'bg-primary text-on-primary' : 'bg-white/10 text-white hover:bg-white/15'}`}>
+      {props.children}
     </button>
   );
 }

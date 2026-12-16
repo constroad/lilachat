@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clapperboard, Info, Loader2, Play, Save, SendHorizontal, Square } from 'lucide-react';
+import { Clapperboard, Info, Loader2, Play, SendHorizontal, Square } from 'lucide-react';
 import type { LibrarySticker } from '@lilachat/shared';
 import type { ApiResult } from '../../api';
 import { Overlay } from '../../ui/Overlay';
@@ -166,19 +166,20 @@ function ClipLength({ trim, isGif }: { trim: TrimWindow | null; isGif: boolean }
 function TrimSection({ videoMs, trim, disabled, onChange }: { videoMs: number; trim: TrimWindow; disabled: boolean; onChange: (trim: TrimWindow) => void }) {
   return (
     <section>
-      <h3 className="mb-2 flex items-center justify-between gap-2 text-[12px] font-bold uppercase tracking-wider text-on-surface-variant">
-        Recorte del video <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-[11px] normal-case tracking-normal text-primary">{clipSeconds(trimLengthMs(trim))} s seleccionados</span>
+      <h3 className="mb-2 flex items-center justify-between gap-2 text-[12px] font-extrabold uppercase tracking-wider text-on-surface-variant">
+        Recorte del video <span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[11px] normal-case tracking-normal text-primary">{clipSeconds(trimLengthMs(trim))} s seleccionados</span>
       </h3>
       <VideoTrimStrip videoMs={videoMs} trim={trim} disabled={disabled} onChange={onChange} />
     </section>
   );
 }
 
+/** One UI (José 15/12, prototype `editor()`): the title and its 12 hint, like the viewers' bar. */
 function Heading({ title }: { title: string }) {
   return (
-    <div>
-      <p className="text-[11px] font-bold uppercase tracking-widest text-primary">Sticker en movimiento</p>
-      <h2 className="text-base font-bold tracking-tight">{title}</h2>
+    <div className="min-w-0">
+      <h2 className="truncate text-[15px] font-bold">{title}</h2>
+      <p className="truncate text-[12px] text-on-surface-variant">Sticker en movimiento · hasta 6 segundos</p>
     </div>
   );
 }
@@ -195,7 +196,7 @@ function Status({ busy, notice, info }: { busy: boolean; notice: string; info: s
       ) : null}
       {notice ? <p role="alert" data-testid="aviso-sticker-video" className="text-[13px] text-error">{notice}</p> : null}
       {info ? <p role="status" data-testid="info-sticker-video" className="text-[13px] font-semibold text-on-surface">{info}</p> : null}
-      <p className="flex items-start gap-2 rounded-xl border border-outline/15 bg-background p-3 text-[12px] text-on-surface-variant">
+      <p className="flex items-start gap-2 rounded-[22px] bg-background p-3.5 text-[12px] text-on-surface-variant">
         <Info size={15} className="mt-0.5 shrink-0 text-primary" />
         <span>Toca <b className="text-on-surface">Guardar en Mis stickers</b> para usarlo en otros chats, o elige <b className="text-on-surface">Enviar</b> para mandarlo a este chat.</span>
       </p>
@@ -236,7 +237,8 @@ function ClipPreview({ videoUrl, isGif, trim, canHear, disabled, onLoaded, onErr
     restart();
   };
   return (
-    <div className={`relative mx-auto grid aspect-square w-full max-w-[320px] place-items-center overflow-hidden rounded-xl border border-outline/15 ${CHECKERBOARD}`}>
+    // The clip with a dashed outline 6 outside (prototype `.chk`).
+    <div className={`relative mx-auto mt-1.5 grid aspect-square w-full max-w-[300px] place-items-center overflow-hidden rounded-[22px] outline-dashed outline-2 outline-offset-[6px] outline-outline/30 ${CHECKERBOARD}`}>
       {videoUrl && isGif ? (
         // A <video> cannot play a GIF: it is an image, and it loops by itself.
         <img data-testid="gif-sticker-preview" src={videoUrl} alt="" onError={onError} className="h-full w-full object-contain" />
@@ -245,9 +247,9 @@ function ClipPreview({ videoUrl, isGif, trim, canHear, disabled, onLoaded, onErr
       ) : (
         <button type="button" data-testid="elegir-video-sticker" onClick={onPickVideo} className="flex flex-col items-center gap-2 text-sm text-on-surface-variant"><Clapperboard size={28} /> Elige un video o un GIF</button>
       )}
-      {videoUrl ? <button type="button" data-testid="cambiar-video-sticker" disabled={disabled} onClick={onPickVideo} className="absolute right-2 top-2 rounded-full border border-outline/15 bg-surface px-2.5 py-1 text-[12px] font-semibold disabled:opacity-50">Cambiar</button> : null}
+      {videoUrl ? <button type="button" data-testid="cambiar-video-sticker" disabled={disabled} onClick={onPickVideo} className="absolute right-2 top-2 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-semibold text-white hover:bg-black/80 disabled:opacity-50">Cambiar</button> : null}
       {trim && canHear ? (
-        <button type="button" data-testid="escuchar-original-sticker" aria-pressed={hearing} aria-label={hearing ? 'Silenciar el video' : 'Escuchar el sonido original'} onClick={toggleHearing} className="absolute bottom-2 right-2 flex h-8 items-center gap-1 rounded-full border border-outline/15 bg-surface px-3 font-mono text-[13px] font-semibold text-primary shadow-sm">
+        <button type="button" data-testid="escuchar-original-sticker" aria-pressed={hearing} aria-label={hearing ? 'Silenciar el video' : 'Escuchar el sonido original'} onClick={toggleHearing} className="absolute bottom-2 right-2 flex h-8 items-center gap-1 rounded-full bg-black/60 px-3 font-mono text-[13px] font-bold text-white hover:bg-black/80">
           {hearing ? <Square size={11} className="fill-current" /> : <Play size={12} className="fill-current" />} {clipTime(endMs - startMs)}
         </button>
       ) : null}
@@ -257,20 +259,22 @@ function ClipPreview({ videoUrl, isGif, trim, canHear, disabled, onLoaded, onErr
 
 type FooterProps = { phase: Phase; ready: boolean; chatName: string; onCancel: () => void; onSave: () => void; onSend: () => void };
 
+/** Prototype `.edf`: where it goes, «Guardar en Mis stickers» filled with the ink and the round send in the accent. */
 function Footer({ phase, ready, chatName, onCancel, onSave, onSend }: FooterProps) {
   if (phase === 'done') {
-    return <div className="flex justify-end"><button type="button" data-testid="listo-sticker-video" onClick={onCancel} className="h-10 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary">Listo</button></div>;
+    return <div className="flex justify-end"><button type="button" data-testid="listo-sticker-video" onClick={onCancel} className="h-12 rounded-full bg-primary px-6 text-sm font-bold text-on-primary">Listo</button></div>;
   }
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" disabled={phase === 'saving' || phase === 'sending'} onClick={onCancel} className="h-10 rounded-lg border border-outline/20 px-4 text-sm font-semibold text-on-surface hover:bg-background disabled:opacity-50">Cancelar</button>
-      <span className="mr-auto hidden min-w-0 truncate text-[12px] text-on-surface-variant sm:inline">Para: <b className="text-on-surface">{chatName}</b></span>
-      <button type="button" data-testid="guardar-sticker-video" disabled={!ready} onClick={onSave} className="flex h-10 items-center gap-2 rounded-lg border border-primary/40 px-4 text-sm font-semibold text-primary hover:bg-primary/5 disabled:opacity-50">
-        {phase === 'saving' ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Guardar en Mis stickers
-      </button>
-      <button type="button" data-testid="enviar-sticker-video" disabled={!ready} onClick={onSend} className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50">
-        {phase === 'sending' ? <Loader2 size={15} className="animate-spin" /> : <SendHorizontal size={15} />} Enviar
-      </button>
+    <div className="flex flex-col gap-2.5">
+      <span className="truncate text-[12px] text-on-surface-variant">Para: <b className="text-on-surface">{chatName}</b> · Sticker personal</span>
+      <div className="flex items-center gap-2">
+        <button type="button" data-testid="guardar-sticker-video" disabled={!ready} onClick={onSave} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-on-surface text-[14px] font-bold text-surface transition-transform active:scale-[.975] disabled:opacity-50">
+          {phase === 'saving' ? <Loader2 size={15} className="animate-spin" /> : null} Guardar en Mis stickers
+        </button>
+        <button type="button" data-testid="enviar-sticker-video" aria-label="Enviar" title="Enviar" disabled={!ready} onClick={onSend} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-on-primary transition-transform active:scale-90 disabled:opacity-50">
+          {phase === 'sending' ? <Loader2 size={18} className="animate-spin" /> : <SendHorizontal size={18} />}
+        </button>
+      </div>
     </div>
   );
 }

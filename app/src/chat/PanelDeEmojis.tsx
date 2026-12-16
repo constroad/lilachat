@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Clock3, Flag, Hand, Lightbulb, PawPrint, Pizza, Plane, Search, Shapes, Smile, Trophy } from 'lucide-react-native';
 import { emojisByCategory } from 'rn-emoji-keyboard';
@@ -14,7 +14,9 @@ const SEARCH_LIMIT = 64;
 /** Eight per row and a big glyph, like WhatsApp. */
 const COLUMNS = 8;
 const HEADER_HEIGHT = 32;
-const GLYPH_SIZE = 28;
+const GLYPH_SIZE = 26;
+/** The grid's side margin (prototype: the sheet's 12 px). */
+const SIDE_PADDING = 12;
 
 const CATEGORIES: { key: string; title: string; Icon: typeof Smile }[] = [
   { key: 'recently_used', title: 'Recientes', Icon: Clock3 },
@@ -90,7 +92,7 @@ function useEmojiSearch(query: string): string[] | null {
 export function PanelDeEmojis({ onElegir }: { onElegir: (emoji: string) => void }) {
   const colors = useColores();
   const { width } = useWindowDimensions();
-  const cell = Math.floor(width / COLUMNS);
+  const cell = Math.floor((width - SIDE_PADDING * 2) / COLUMNS);
   const { recents, remember } = useRecents();
   const [query, setQuery] = useState('');
   const found = useEmojiSearch(query);
@@ -120,53 +122,58 @@ export function PanelDeEmojis({ onElegir }: { onElegir: (emoji: string) => void 
   const shown = active ?? layout.sections[0]?.key;
 
   return (
-    <View testID="panel-emojis" style={{ flex: 1, backgroundColor: colors.surface }}>
-      <View className="mx-3 mt-2 h-10 flex-row items-center gap-2 rounded-full px-3" style={{ backgroundColor: colors['surface-variant'] }}>
-        <Search size={16} color={colors['on-surface-variant']} />
+    <View testID="panel-emojis" style={{ flex: 1 }}>
+      {/* One UI (José 15/12, prototype `.srch`): a round 44 search on the surface. */}
+      <View className="mx-3 mb-1 h-11 flex-row items-center gap-2 rounded-full bg-surface px-3.5">
+        <Search size={20} color={colors['on-surface-variant']} />
         <TextInput testID="buscar-emoji" value={query} onChangeText={setQuery} placeholder="Buscar emoji" placeholderTextColor={colors['on-surface-variant']} className="flex-1 py-0 text-[15px]" style={{ color: colors['on-surface'] }} />
       </View>
-      {found ? null : (
-        <View className="flex-row justify-between px-2 pt-1">
-          {CATEGORIES.filter(({ key }) => layout.sections.some((section) => section.key === key)).map(({ key, title, Icon }) => (
-            <Pressable key={key} testID={`categoria-emoji-${key}`} accessibilityLabel={title} accessibilityState={{ selected: shown === key }} onPress={() => jump(key)} className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: shown === key ? colors['surface-variant'] : 'transparent' }}>
-              <Icon size={18} color={shown === key ? colors.primary : colors['on-surface-variant']} />
-            </Pressable>
-          ))}
-        </View>
-      )}
       <FlatList
         ref={list}
         data={layout.rows}
         keyExtractor={(row) => row.key}
         getItemLayout={(_data, index) => ({ length: layout.rows[index]!.height, offset: layout.rows[index]!.offset, index })}
-        renderItem={({ item }) => <EmojiListRow row={item} cell={cell} onPick={pick} headerColor={colors['on-surface-variant']} />}
+        renderItem={({ item }) => <EmojiListRow row={item} cell={cell} onPick={pick} />}
         onScroll={onScroll}
         scrollEventThrottle={64}
         keyboardShouldPersistTaps="always"
         initialNumToRender={12}
         windowSize={7}
         removeClippedSubviews
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: SIDE_PADDING }}
       />
+      {/* The categories go under the grid, the current one in the accent (prototype `.cats`). */}
+      {found ? null : (
+        <View className="flex-row justify-between px-3 pb-1 pt-1.5">
+          {CATEGORIES.filter(({ key }) => layout.sections.some((section) => section.key === key)).map(({ key, title, Icon }) => (
+            <Pressable key={key} testID={`categoria-emoji-${key}`} accessibilityLabel={title} accessibilityState={{ selected: shown === key }} onPress={() => jump(key)} className="h-9 w-9 items-center justify-center rounded-full">
+              <Icon size={20} color={shown === key ? colors.primary : colors['on-surface-variant']} />
+            </Pressable>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
 
-function EmojiListRow(props: { row: EmojiRow; cell: number; onPick: (emoji: string) => void; headerColor: string }) {
+/** A row of the grid: a section label (prototype `.lbl2`: 12, extra bold, upper case, muted) or eight emojis in 12-radius cells. */
+const EmojiListRow = memo(function EmojiListRow(props: { row: EmojiRow; cell: number; onPick: (emoji: string) => void }) {
   const { row, cell } = props;
   if (row.kind === 'header') {
     return (
-      <Text className="px-3 pt-3 text-[12px] font-semibold" style={{ height: row.height, color: props.headerColor }}>
+      <Text className="px-1 pt-3 text-[12px] font-extrabold uppercase tracking-wider text-on-surface-variant" style={{ height: row.height }}>
         {row.title}
       </Text>
     );
   }
   return (
-    <View className="flex-row px-0" style={{ height: row.height }}>
+    <View className="flex-row" style={{ height: row.height }}>
       {row.emojis.map((emoji, index) => (
-        <Pressable key={`${emoji}-${index}`} onPress={() => props.onPick(emoji)} android_ripple={{ borderless: true, radius: cell / 2 }} className="items-center justify-center" style={{ width: cell, height: cell }}>
+        <Pressable key={`${emoji}-${index}`} onPress={() => props.onPick(emoji)} android_ripple={{ borderless: false }} className="items-center justify-center overflow-hidden rounded-[12px] active:bg-surface" style={{ width: cell, height: cell }}>
           <Text style={{ fontSize: GLYPH_SIZE }}>{emoji}</Text>
         </Pressable>
       ))}
     </View>
   );
-}
+});

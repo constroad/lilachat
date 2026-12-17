@@ -70,10 +70,11 @@ describe('what a recording may become', () => {
     expect(recordingChoices(kinds.now())).toEqual([]);
     await kinds.refresh(() => Promise.reject(new Error('offline')), 0);
     await kinds.refresh(async () => ({ kinds: ['audio', 'text', 'telepathy'] }), 1);
+    expect(kinds.talks()).toBe(false);
     expect(recordingChoices(kinds.now())).toEqual([{ value: 'audio', label: 'Audio' }, { value: 'text', label: 'Texto' }]);
     await kinds.refresh(async () => ({ kinds: ['audio'] }), 2);
     expect(kinds.now()).toEqual(['audio', 'text']);
-    await kinds.refresh(async () => ({ kinds: ['audio'] }), 11 * 60_000);
-    expect(kinds.now()).toEqual(['audio']);
+    await kinds.refresh(async () => ({ kinds: ['audio', 'text'], talk: true }), 11 * 60_000);
+    expect([kinds.now(), kinds.talks()]).toEqual([['audio', 'text'], true]);
   });
 });

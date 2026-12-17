@@ -25,11 +25,14 @@ const KINDS_LAST_MS = 10 * 60_000;
  */
 export class RecordingKinds {
   private kinds = ONLY_AUDIO;
+  private talking = false;
   private askedAt = -Infinity;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (listener: () => void): (() => void) => (this.listeners.add(listener), () => void this.listeners.delete(listener));
   now = (): readonly RecordingKind[] => this.kinds;
+  /** «Hablar con Lila» is offered: agentes takes what is said without posting it. */
+  talks = (): boolean => this.talking;
   async refresh(ask: () => Promise<unknown>, nowMs = Date.now()): Promise<void> {
     if (nowMs - this.askedAt < KINDS_LAST_MS) return;
     this.askedAt = nowMs;
@@ -37,11 +40,12 @@ export class RecordingKinds {
     const kinds = said && typeof said === 'object' ? (said as { kinds?: unknown }).kinds : null;
     if (!Array.isArray(kinds)) return void (this.askedAt = -Infinity);
     this.kinds = [...ONLY_AUDIO, ...kinds.filter(isRecordingKind).filter((kind) => kind !== 'audio')];
+    this.talking = (said as { talk?: unknown }).talk === true;
     this.listeners.forEach((listener) => listener());
   }
   /** Signed out: the next person asks again. */
   forget(): void {
-    [this.kinds, this.askedAt] = [ONLY_AUDIO, -Infinity];
+    [this.kinds, this.askedAt, this.talking] = [ONLY_AUDIO, -Infinity, false];
   }
 }
 
@@ -158,6 +162,14 @@ export function dictationHooks<N extends DictationNote>(react: Hooks, dictations
         if (jwt) void kinds.refresh(() => askKinds(jwt));
       }, [jwt]);
       return jwt ? offered : [];
+    },
+    /** Whether «Hablar con Lila» shows: asked with the kinds. */
+    useTalks(jwt: string | undefined): boolean {
+      const talks = react.useSyncExternalStore(kinds.subscribe, kinds.talks);
+      react.useEffect(() => {
+        if (jwt) void kinds.refresh(() => askKinds(jwt));
+      }, [jwt]);
+      return Boolean(jwt) && talks;
     },
   };
 }

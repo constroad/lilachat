@@ -13,7 +13,7 @@ import { readDraft, saveDraft } from './chatDrafts';
 import { VistaPreviaAlEscribir } from './VistaPreviaAlEscribir';
 import { Mic, Plus, Send, X } from 'lucide-react';
 import { BarraDeGrabacion, DictationBar } from './BarraDeGrabacion';
-import { dictations, useDictation, useRecordingKinds, writeNote } from './voice/dictate';
+import { dictations, useDictation, useRecordingKinds, useTalks, writeNote } from './voice/dictate';
 import { turnVoiceLight } from './voice/liveVoice';
 import { TalkBar } from './voice/TalkBar';
 import { useGrabadoraDeVoz, type NotaDeVozGrabada } from './useGrabadoraDeVoz';
@@ -141,6 +141,7 @@ function ComposerField({
   const [talkLine, setTalkLine] = useState('');
   const [kind, setKind] = useState<RecordingKind>('audio');
   const kinds = useRecordingKinds(jwtParaEnlaces);
+  const talks = useTalks(jwtParaEnlaces);
   const chosen = kinds.includes(kind) ? kind : 'audio';
   const dictation = useDictation(chatId, (said) => {
     const written = withDictated(text, said);
@@ -328,7 +329,7 @@ function ComposerField({
           trail={
             <>
               {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). It steps aside while something is written, as in the app (16/12). */}
-              {commands && !text ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} onTalk={jwtParaEnlaces ? setTalkingWith : undefined} /> : null}
+              {commands && !text ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} onTalk={talks ? setTalkingWith : undefined} /> : null}
               <ComposerCameraButton onShot={(file) => onElegirArchivos([file])} />
             </>
           }

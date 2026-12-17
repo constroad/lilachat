@@ -29,4 +29,4 @@ export async function writeNote(jwt: string, chatId: string, note: DictatedNote)
   }
 }
 
-export const { useDictation, useRecordingKinds } = dictationHooks({ useEffect, useRef, useSyncExternalStore }, dictations, recordingKinds, askKinds);
+export const { useDictation, useRecordingKinds, useTalks } = dictationHooks({ useEffect, useRef, useSyncExternalStore }, dictations, recordingKinds, askKinds);

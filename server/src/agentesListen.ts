@@ -45,11 +45,17 @@ const GOOD_FOR_MS = 10 * 60_000;
 const BAD_FOR_MS = 60_000;
 const probed = new Map<string, { until: number; there: boolean }>();
 
-/** Whether agentes can write this person's notes: a space of theirs signs, and its door is there (unsigned, it answers 401). */
-export async function canListenWithAgentes(userId: string): Promise<boolean> {
+/** What agentes offers, each by its own door: writing notes, and taking what is said aloud without posting (its marker). */
+const VOICE_DOORS = { text: LISTEN_PATH, talk: '/v1/voice/spoken' } as const;
+export type VoiceDoorName = keyof typeof VOICE_DOORS;
+
+/** Whether agentes has that door for this person: a space of theirs signs, and the door is there (unsigned, it answers 401). */
+export const canListenWithAgentes = (userId: string): Promise<boolean> => agentesOffers(userId, 'text');
+
+export async function agentesOffers(userId: string, name: VoiceDoorName): Promise<boolean> {
   const door = await lilaDoorFor([userId]);
   if (!door) return false;
-  const url = new URL(LISTEN_PATH, door.webhookUrl).href;
+  const url = new URL(VOICE_DOORS[name], door.webhookUrl).href;
   const known = probed.get(url);
   if (known && known.until > Date.now()) return known.there;
   const status = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) }).then((response) => response.status, () => 0);

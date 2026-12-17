@@ -98,6 +98,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   (máximo 30 s; sin voz en 15 s se graba de nuevo), se escribe, va como `/lila` con `spoken: true` y la respuesta se lee con `POST /api/voice/say { commandId }`:
   solo una respuesta de Lila a esa misma persona (`agentesListen.ts › sayWithAgentes`). Sin voz (Voice Studio apagado) responde escrito y sigue escuchando.
   Una propuesta solo sale al canal con un «sí» dicho (`saidYes`) o un toque.
+  - Solo sale cuando agentes toma lo hablado sin publicarlo: `GET /api/voice/kinds` trae `talk`, que mira la puerta `/v1/voice/spoken` de agentes (401 sin firma).
+    Hasta entonces la fila no aparece: por voz nada se publica sin «sí». Ninguna llamada de pago se suma: es el mismo `/lila` que escrito (José 17/12).
   - Entrada: ⚡ de un canal con `/lila` → «Hablar con Lila», primera y única fila de Lila (`withTalkRow`); escribir `/lila` sigue igual. La barra se vuelve
     `TalkBar` (APK y web, `voice/`): «Escuchando…» o lo dicho en cursiva, micrófono grande que late, silenciar su voz, «Enviar al canal» cuando hay propuesta y cerrar.
     Las respuestas son las efímeras de siempre («Solo tú lo ves»). Al cerrar, «Conversación de voz · N s» sobre la barra. El micrófono se cierra mientras ella habla.

@@ -4,7 +4,7 @@ import multer from 'multer';
 import { Types } from 'mongoose';
 import { DICTATION_MAX_BYTES, DICTATION_TEXT, dictationRefusal } from '@lilachat/shared';
 import { answerSpeech } from '@lilachat/shared';
-import { canListenWithAgentes, listenWithAgentes, sayWithAgentes, type HeardOutcome, type VoiceListener, type VoiceSpeaker } from './agentesListen.js';
+import { agentesOffers, listenWithAgentes, sayWithAgentes, type HeardOutcome, type VoiceListener, type VoiceSpeaker } from './agentesListen.js';
 import { BotCommandRunModel } from './bots/botModels.js';
 import { ChatModel } from './chatModels.js';
 import { asyncRoute, requireSession } from './requireSession.js';
@@ -51,13 +51,16 @@ async function chatRefusal(chatId: unknown, userId: Types.ObjectId): Promise<{ s
   return chat.encrypted ? { status: 409, message: DICTATION_TEXT.secret } : null;
 }
 
-export type VoiceDeps = { listen?: VoiceListener; canListen?: (userId: string) => Promise<boolean>; say?: VoiceSpeaker };
+export type VoiceDeps = { listen?: VoiceListener; offers?: typeof agentesOffers; say?: VoiceSpeaker };
 
-export function buildVoiceRouter({ listen = listenWithAgentes, canListen = canListenWithAgentes, say = sayWithAgentes }: VoiceDeps = {}): Router {
+export function buildVoiceRouter({ listen = listenWithAgentes, offers = agentesOffers, say = sayWithAgentes }: VoiceDeps = {}): Router {
   const router = Router();
   router.use(requireSession);
   router.get('/kinds', asyncRoute(async (req, res) => {
-    res.json({ kinds: (await canListen(String(req.session!.userId))) ? ['audio', 'text'] : ['audio'] });
+    const userId = String(req.session!.userId);
+    const [text, talk] = await Promise.all([offers(userId, 'text'), offers(userId, 'talk')]);
+    // «Hablar con Lila» only once agentes takes what is said without posting it (José 17/12: nothing goes out without a yes).
+    res.json({ kinds: text ? ['audio', 'text'] : ['audio'], talk: text && talk });
   }));
   router.post('/transcribe', audioFile, asyncRoute(async (req, res) => {
     const { userId } = req.session!;

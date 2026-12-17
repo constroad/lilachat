@@ -19,7 +19,7 @@ import { WritingField } from './writingBar/WritingField';
 import { useWritingField } from './writingBar/useWritingField';
 import type { FotoElegida } from './envioDeFotos';
 import { BotonDeVoz } from './BotonDeVoz';
-import { dictations, useDictation, useRecordingKinds, writeNote } from './voice/dictate';
+import { dictations, useDictation, useRecordingKinds, useTalks, writeNote } from './voice/dictate';
 import { turnVoiceLight } from './voice/liveVoice';
 import { TalkBar } from './voice/TalkBar';
 import { DictationPill, KindSwitch, RecordingClock, RecordingPill, SendVoice } from './voice/RecordingBar';
@@ -236,6 +236,7 @@ export const Composer = memo(function Composer(props: {
   // A secret chat has no «Texto»: the voice would leave the encryption.
   const { jwt } = props;
   const kinds = useRecordingKinds(props.modoSecreto ? undefined : jwt);
+  const talks = useTalks(props.modoSecreto ? undefined : jwt);
   const [picked, setKind] = useState<RecordingKind>('audio');
   const kind = kinds.includes(picked) ? picked : 'audio';
   const sendVoice = async (cancelar = false, as: RecordingKind = 'audio') => {
@@ -340,7 +341,7 @@ export const Composer = memo(function Composer(props: {
           forma.vacio ? (
             <>
               {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). It steps aside while typing (José 16/12). */}
-              {props.commands ? <ChatQuickActions commands={props.commands} onWriteCommand={writeCommand} onStartVisit={props.onStartVisit} onTalk={jwt ? setTalkingWith : undefined} /> : null}
+              {props.commands ? <ChatQuickActions commands={props.commands} onWriteCommand={writeCommand} onStartVisit={props.onStartVisit} onTalk={talks ? setTalkingWith : undefined} /> : null}
               <PillButton testID="btn-camara" label="Tomar una foto" Icon={Camera} onPress={props.onCamara} disabled={props.subiendo} />
             </>
           ) : null

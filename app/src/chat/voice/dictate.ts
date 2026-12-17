@@ -23,4 +23,4 @@ export async function writeNote(jwt: string, chatId: string, note: NotaGrabada):
   return reply.tipo === 'fallo' ? dictatedOf(0, null) : dictatedOf(reply.status, reply.payload);
 }
 
-export const { useDictation, useRecordingKinds } = dictationHooks({ useEffect, useRef, useSyncExternalStore }, dictations, recordingKinds, askKinds);
+export const { useDictation, useRecordingKinds, useTalks } = dictationHooks({ useEffect, useRef, useSyncExternalStore }, dictations, recordingKinds, askKinds);

@@ -140,6 +140,9 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
     una vez sus marcas de tiempo (renovación, base, socket, lista pedida, filas pintadas, ida y vuelta
     de la app) a `POST /api/chats/boot-trace`, que deja una línea `[web-boot]` en el log con el final del
     id del usuario y nada más (`web/src/boot/bootTrace.ts`, `server/src/bootTraceRoute.ts`).
+  - **La lista del server se pinta sin esperar a la base** (17/12): mientras la base local no tenga
+    chats, la pantalla muestra la lista que trajo `GET /chats` (`sync/shownChats.ts`); en un teléfono
+    que escribe lento en IndexedDB la lista ya no espera esa escritura. La traza marca `list-saved`.
   - **Varias webs a la vez:** vincular otra no toca las demás (test «vincular una segunda
     web NO cierra la primera»). Una sesión temporal (sin «Mantener la sesión») que lleva
     más de 24 h sin uso se borra al contar el tope de 4 (`contarVinculados`): su cookie ya

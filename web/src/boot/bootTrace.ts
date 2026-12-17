@@ -14,11 +14,12 @@ export type BootMark =
   | 'socket'
   | 'list-fetched'
   | 'list-failed'
+  | 'list-saved'
   | 'rows'
   | 'hidden'
   | 'visible';
 
-export const BOOT_MARKS: readonly BootMark[] = ['renewal-asked', 'renewal-ok', 'renewal-failed', 'base-disk', 'base-memory', 'socket', 'list-fetched', 'list-failed', 'rows', 'hidden', 'visible'];
+export const BOOT_MARKS: readonly BootMark[] = ['renewal-asked', 'renewal-ok', 'renewal-failed', 'base-disk', 'base-memory', 'socket', 'list-fetched', 'list-failed', 'list-saved', 'rows', 'hidden', 'visible'];
 /** Under this the opening was fine and nothing is sent. */
 export const SLOW_BOOT_MS = 5_000;
 /** Without chats by then, what there is goes anyway. */

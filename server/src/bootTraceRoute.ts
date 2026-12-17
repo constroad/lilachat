@@ -4,7 +4,7 @@ import type { Request, Response } from 'express';
  * The trace of a slow opening of the web (José 17/12: 40 s to show the chats on his phone, and nothing said
  * where). One line in the log: the user's last 6 characters and the times, never a name, a message or a device.
  */
-const KNOWN_MARKS = new Set(['renewal-asked', 'renewal-ok', 'renewal-failed', 'base-disk', 'base-memory', 'socket', 'list-fetched', 'list-failed', 'rows', 'hidden', 'visible']);
+const KNOWN_MARKS = new Set(['renewal-asked', 'renewal-ok', 'renewal-failed', 'base-disk', 'base-memory', 'socket', 'list-fetched', 'list-failed', 'list-saved', 'rows', 'hidden', 'visible']);
 const MAX_MS = 10 * 60_000;
 
 /** Only the known marks with a sane time; anything else is dropped. PURE. */

@@ -1,4 +1,5 @@
 import { useReportQueueStart } from './spaces/clients/reports/reportQueueStore';
+import { shownChats } from './sync/shownChats';
 import { useBootTrace } from './boot/useBootTrace';
 import { DispatchScreenHost } from './spaces/dispatch/DispatchScreen';
 import { WebCameraHost } from './chat/camera/WebCamera';
@@ -103,8 +104,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     usarJwtParaSubir(credential.jwt);
   }, [credential.jwt]);
   useUnsentFiles(colaDeArchivosWeb, { jwt: credential.jwt, userId: yo, base });
-  const chatsGuardados = useChatsLocales(base);
-  useBootTrace(credential.jwt, Boolean(chatsGuardados?.length));
+  const localChats = useChatsLocales(base);
   const [selectedId, abrirChat] = useChatDeLaUrl();
   const [linkedChatId] = useState(selectedId);
   const [query, setQuery] = useState('');
@@ -176,6 +176,8 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     };
   }, [credential.jwt]);
   const sync = useSincronizacion({ base, yo, jwt: credential.jwt, socket: socket.socket, conectado: socket.connected, manejar401, chatAbierto: selectedId });
+  const chatsGuardados = shownChats(localChats, sync.serverChats);
+  useBootTrace(credential.jwt, Boolean(chatsGuardados?.length));
   eventos.current = sync.eventos;
 
   const mensajes = useMensajesEnPantalla(base, selectedId, historial.limite, yo);

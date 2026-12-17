@@ -52,6 +52,8 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
   const cargas = useMemo(crearUltimaGana, []);
   /** How many chats the server said I have, after the first good load (the welcome e-01 waits for it). */
   const [chatsDelServidor, setChatsDelServidor] = useState<number | null>(null);
+  /** The server's list, shown until the local base has written it (`shownChats`). */
+  const [serverChats, setServerChats] = useState<ChatSummary[] | null>(null);
   /** Whether it got the list: the first load asks again by itself until it does. */
   const loadList = useCallback(async (): Promise<boolean> => {
     if (!base || !jwt) return false;
@@ -65,7 +67,10 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
     }
     markBoot('list-fetched');
     setChatsDelServidor(respuesta.data.chats.length);
-    if (cargas.vigente(turno)) await guardarChats(await usableBase(base), respuesta.data.chats).catch(ignoreClosedBase);
+    if (!cargas.vigente(turno)) return true;
+    setServerChats(respuesta.data.chats);
+    await guardarChats(await usableBase(base), respuesta.data.chats).catch(ignoreClosedBase);
+    markBoot('list-saved');
     return true;
   }, [base, jwt, manejar401, cargas]);
   const reloadChats = useCallback(async () => {
@@ -129,7 +134,7 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
 
   const acciones = useAccionesDelChat({ base, jwt, yo, socket, drenar, cargarChats: reloadChats });
   const avisarEscribiendo = useAvisoDeEscribiendo(socket);
-  return { eventos, cargarChats: reloadChats, chatsDelServidor, invalidarCargas: cargas.invalidar, avisarEscribiendo, ...acciones };
+  return { eventos, cargarChats: reloadChats, chatsDelServidor, serverChats, invalidarCargas: cargas.invalidar, avisarEscribiendo, ...acciones };
 }
 
 /** Abrir, paginar, enviar, reintentar y descartar. */

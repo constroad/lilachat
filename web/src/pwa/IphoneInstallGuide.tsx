@@ -36,6 +36,8 @@ function StepList({ steps, testId }: { steps: Step[]; testId: string }) {
   );
 }
 
+export const AndroidInstallSteps = () => <StepList steps={ANDROID_STEPS} testId="paso-android" />;
+
 /** The three steps: Safari's own menu, no prompt exists on iPhone. */
 export function IphoneInstallSteps() {
   return (
@@ -78,7 +80,7 @@ export function InstallRow({ jwt, onDone }: { jwt: string; onDone: () => void })
   const byHand = isAndroid() && !isStandalone() && !canInstall ? (
     <>
       <button type="button" data-testid="btn-instalar-a-mano" onClick={() => setGuide(true)} className={SETTINGS_ROW}><RowIcon Icon={Download} />Instalar Obrix en este teléfono</button>
-      {guide ? <Overlay title="Instalar en tu teléfono" onClose={() => setGuide(false)}><StepList steps={ANDROID_STEPS} testId="paso-android" /></Overlay> : null}
+      {guide ? <Overlay title="Instalar en tu teléfono" onClose={() => setGuide(false)}><AndroidInstallSteps /></Overlay> : null}
     </>
   ) : null;
   if (installOfferFor(navigator, hasAndroidApp, canInstall) === 'android') {

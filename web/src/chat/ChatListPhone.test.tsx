@@ -34,7 +34,7 @@ describe('ChatList on a phone (One UI header)', () => {
     expect(screen.queryByTestId('btn-lapiz-nuevo-chat')).toBeNull();
     expect(screen.queryByTestId('btn-tema')).toBeNull();
     expect(screen.queryByTestId('btn-ajustes')).toBeNull();
-    expect(screen.getAllByTestId('btn-menu')).toHaveLength(1);
+    expect(screen.queryByTestId('btn-menu')).toBeNull();
   });
 
   it('the rows sit in one rounded card; the desk keeps them bare with its own header', () => {
@@ -48,5 +48,12 @@ describe('ChatList on a phone (One UI header)', () => {
     expect(screen.queryByTestId('tarjeta-de-chats')).toBeNull();
     expect(screen.getByTestId('btn-lapiz-nuevo-chat')).toBeInTheDocument();
     expect(screen.queryByTestId('chats-sin-leer')).toBeNull();
+  });
+
+  it('«Marcar todo como leído» sits under «No leídos», as in the APK (José 17/12)', async () => {
+    render(<ChatList {...base} phone chats={[chat({ unread: 2 })]} />);
+    expect(screen.queryByTestId('btn-leer-todo')).toBeNull();
+    await userEvent.click(screen.getByTestId('filtro-no-leidos'));
+    expect(screen.getByTestId('btn-leer-todo')).toHaveTextContent('Marcar todo como leído');
   });
 });

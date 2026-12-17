@@ -20,7 +20,8 @@ import { Logo } from '../ui/Logo';
 import { SettingsCard, SettingsRow } from '../ui/SettingsRow';
 import { readThemeChoice } from '../ui/tema';
 import { useDismiss } from '../ui/useDismiss';
-import { WEB_BUILD, webVersionLabel } from '../ui/webVersion';
+import { isStandalone } from '../pwa/iosInstall';
+import { WEB_BUILD, webVersionLabel, webVersionShort } from '../ui/webVersion';
 import { AppearanceChoice, themeChoiceLabel } from './AppearanceChoice';
 import { PushChoice } from './PushChoice';
 import { SpaceCard, SpacePageRows, type SettingsSpace } from './SpaceCard';
@@ -108,7 +109,7 @@ function SettingsHome(props: SettingsPanelProps & { onOpen: (page: PageKey) => v
       <SettingsCard>
         <SettingsRow testId="ajustes-chats" Icon={MessagesSquare} title="Chats" onClick={() => onOpen('chats')} />
         {props.onStarred ? <SettingsRow testId="ajustes-destacados" Icon={Star} title="Mensajes destacados" onClick={props.onStarred} /> : null}
-        <SettingsRow testId="ajustes-ayuda" Icon={CircleHelp} title="Ayuda y versión" value={WEB_BUILD.version} onClick={() => onOpen('help')} />
+        <SettingsRow testId="ajustes-ayuda" Icon={CircleHelp} title="Ayuda y versión" value={webVersionShort(WEB_BUILD, isStandalone())} onClick={() => onOpen('help')} />
       </SettingsCard>
       <SettingsCard>
         <SettingsRow testId="btn-salir" Icon={LogOut} title="Cerrar sesión" danger onClick={props.onSignOut} />
@@ -162,7 +163,7 @@ const PAGES: Record<PageKey, (props: SettingsPanelProps) => ReactNode> = {
   help: ({ jwt, superadmin, onEnterIncognito }) => (
     <>
       <SettingsCard>
-        <p data-testid="version-web" className="flex min-h-[58px] items-center px-4 py-2 text-sm text-on-surface-variant">{webVersionLabel(WEB_BUILD)}</p>
+        <p data-testid="version-web" className="flex min-h-[58px] flex-col justify-center px-4 py-2 text-sm text-on-surface-variant"><span className="font-semibold text-on-surface">{isStandalone() ? 'App web instalada (PWA)' : 'Web abierta en el navegador'}</span>{webVersionLabel(WEB_BUILD)}</p>
       </SettingsCard>
       {superadmin ? <SuperadminSettings jwt={jwt} onEnter={onEnterIncognito} /> : null}
     </>

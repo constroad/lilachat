@@ -16,7 +16,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 ### APK (`app/src/chat/`)
 
 **Pantalla y lista**
-- Pantalla del chat: `ChatScreen.tsx`, cabecera `EncabezadoDelChat.tsx`, menú ⋮ `ChatMenuSheet.tsx` (hoja con un ícono por opción, 16/12) + `chatHeaderMenu.ts`. `HeaderDropdown.tsx` queda para la flecha de llamar y el ⋮ de la lista.
+- Pantalla del chat: `ChatScreen.tsx`, cabecera `EncabezadoDelChat.tsx`, menú ⋮ `ChatMenuSheet.tsx` (hoja con un ícono por opción, 16/12) + `chatHeaderMenu.ts`. `HeaderDropdown.tsx` queda para la flecha de llamar y el ⋮ de la lista. En la web del teléfono la lista no lleva ⋮ (17/12): se crea desde el lápiz y «No leídos» trae «Marcar todo como leído» (`ChatList.tsx`).
 - **Información del chat** (16/12, prototipo `info`): foto de 92, nombre, «Canal de CONSTROAD · 12 miembros» (`shared/src/chatInfoLine.ts`) y una tarjeta con las acciones que el chat admite: Llamar, Video, Buscar (solo APK: la web aún no busca dentro del chat) y Silenciar, también en grupos y canales. Debajo, tarjetas, y Miembros · Media · Ajustes como control segmentado. Piezas: APK `DetailActions.tsx`, `ActionCard.tsx`, `ChatSettingsTab.tsx`, `useMuteSetting.ts`; web `chat/info/ChatInfoActions.tsx`, `ChatSettingsTab.tsx`. `DetailTabBar` del APK queda para la ficha de una app.
 - Lista de mensajes: `ListaDeMensajes.tsx`, filas `MessageRow.tsx` / `FlatMessageRow.tsx` (modo Slack), celdas `messageCells.ts`, `useDibujarFila.tsx`.
 - Ventana y paginación: `useChatWindow.ts`, `messageWindowRows.ts`, `paginacion.ts`, `storedRows.ts`.

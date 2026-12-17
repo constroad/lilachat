@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Camera, Plus, UserRound } from 'lucide-react';
+import { Camera, HandCoins, NotebookPen, Plus, UserRound, Users } from 'lucide-react';
 import { api } from '../api';
 import { ContactPicker } from '../contacts/ContactPicker';
 import { FieldError, Overlay, PrimaryButton } from '../ui/Overlay';
@@ -14,11 +14,14 @@ export function NewChatOverlay({
   kind,
   onClose,
   onCreated,
+  others,
 }: {
   jwt: string;
   kind: 'direct' | 'group';
   onClose: () => void;
   onCreated: (chatId: string) => void;
+  /** What else is made from here, as in the APK's «Nuevo chat». */
+  others?: { onGroup: () => void; onDraft: () => void; onDebt: () => void };
 }) {
   const mine = useContacts(jwt, true);
   // The phone's contacts on Lilachat join them (pending 20), like WhatsApp Web.
@@ -97,6 +100,20 @@ export function NewChatOverlay({
             <span className="block text-[12px] text-on-surface-variant">Envíate un mensaje: lo que quieras guardar, solo para ti.</span>
           </span>
         </button>
+      ) : null}
+      {kind === 'direct' && others ? (
+        <div className="-mx-4 mb-2">
+          {[
+            { id: 'nuevo-grupo', label: 'Nuevo grupo', Icon: Users, run: others.onGroup },
+            { id: 'nuevo-borrador', label: 'Nuevo borrador', Icon: NotebookPen, run: others.onDraft },
+            { id: 'nueva-deuda', label: 'Nueva deuda', Icon: HandCoins, run: others.onDebt },
+          ].map(({ id, label, Icon, run }) => (
+            <button key={id} type="button" data-testid={`btn-${id}`} onClick={run} className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left text-sm font-semibold hover:bg-background">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary"><Icon size={18} /></span>
+              {label}
+            </button>
+          ))}
+        </div>
       ) : null}
       {kind === 'group' ? (
         <label className="mx-auto mb-4 flex w-fit cursor-pointer flex-col items-center gap-2">

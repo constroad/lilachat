@@ -190,6 +190,7 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 - **APK:** `agenda/alarmView.test.ts`, `agenda/openPlace.test.ts`.
 - **Web:** `agenda/CreatePanels`, `agenda/PollsPage`, `agenda/EventForm`, `agenda/AgendaOverlay`, `agenda/CreateChecklist`, `agenda/CrearRecordatorio`, `agenda/RepeatPickerWeb`, `agenda/LineaDePendientes`,
   `chat/tarjetas/TaskDialog`, `chat/tarjetas/TarjetaDelMensaje`, `chat/LineaDeSistema`.
+- **«Nuevo chat» en la web** (`NewChatOverlay` de `CreatePanels`, 17/12): además de los contactos y «Tú», trae «Nuevo grupo», «Nuevo borrador» y «Nueva deuda», como el APK.
 - **Maestro:** ninguno.
 
 **25/11:** `useServiceFocus` (`app/src/chat/workPlan/ChannelWorkTabs.tsx`) guarda también el `reportId` de una tarjeta «INFORME» y lo pasa a «Servicios» (ver `obra-canal-cliente-y-tutoriales.md`).

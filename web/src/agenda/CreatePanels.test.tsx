@@ -53,6 +53,15 @@ vi.mock('../chat/shrinkPhoto', () => ({ shrinkPhotoBlob: async (blob: Blob, name
 const cuerpoDe = (parte: string) => llamadas.find((llamada) => llamada.url.includes(parte))?.body;
 
 describe('NewChatOverlay', () => {
+  it('«Nuevo chat» also makes a group, a draft or a debt, as the APK (José 17/12)', async () => {
+    const others = { onGroup: vi.fn(), onDraft: vi.fn(), onDebt: vi.fn() };
+    render(<NewChatOverlay jwt="j" kind="direct" onClose={() => {}} onCreated={() => {}} others={others} />);
+    await userEvent.click(screen.getByTestId('btn-nuevo-grupo'));
+    await userEvent.click(screen.getByTestId('btn-nuevo-borrador'));
+    await userEvent.click(screen.getByTestId('btn-nueva-deuda'));
+    for (const run of Object.values(others)) expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it('un contacto elegido crea el chat directo y lo abre', async () => {
     const alCrear = vi.fn();
     render(<NewChatOverlay jwt="j" kind="direct" onClose={() => {}} onCreated={alCrear} />);

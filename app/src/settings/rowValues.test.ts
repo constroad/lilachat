@@ -19,7 +19,7 @@ describe('backupValue', () => {
 describe('versionValue', () => {
   it('says the version that waits, or the one installed', () => {
     expect(versionValue({ estado: 'hay-nueva', version: '0.1.196' }, '0.1.195')).toBe('Nueva 0.1.196');
-    expect(versionValue({ estado: 'al-dia' }, '0.1.195')).toBe('0.1.195');
-    expect(versionValue(null, '0.1.195')).toBe('0.1.195');
+    expect(versionValue({ estado: 'al-dia' }, '0.1.195')).toBe('APK 0.1.195');
+    expect(versionValue(null, '0.1.195')).toBe('APK 0.1.195');
   });
 });

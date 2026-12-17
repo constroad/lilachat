@@ -467,7 +467,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       {creando?.tipo === 'llamadas' ? <CallsHistory jwt={credential.jwt} chats={[...chats, ...(spaceChatsShown ?? [])]} onOpen={(chatId) => { if (panel !== 'both') setCreando(null); abrirChat(chatId); }} onClose={() => setCreando(null)} /> : null}
       {creando?.tipo === 'borrador' ? <NuevoBorrador jwt={credential.jwt} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
       {creando?.tipo === 'nuevaDeuda' ? <NewDebtDialog jwt={credential.jwt} onClose={() => setCreando(null)} onCreated={alCrear} onNotice={setAviso} /> : null}
-      {creando?.tipo === 'chat' ? <NewChatOverlay jwt={credential.jwt} kind={creando.kind} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
+      {creando?.tipo === 'chat' ? <NewChatOverlay key={creando.kind} jwt={credential.jwt} kind={creando.kind} others={{ onGroup: () => setCreando({ tipo: 'chat', kind: 'group' }), onDraft: () => setCreando({ tipo: 'borrador' }), onDebt: () => setCreando({ tipo: 'nuevaDeuda' }) }} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
       {creando?.tipo === 'agenda' && creando.pestana ? <PollsPage jwt={credential.jwt} me={yo} onCreate={() => setCreando({ tipo: 'encuesta', chat: null })} onClose={() => setCreando(null)} /> : null}
       {creando?.tipo === 'agenda' && !creando.pestana ? (
         <AgendaOverlay

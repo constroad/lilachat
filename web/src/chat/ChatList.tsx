@@ -147,6 +147,7 @@ export function ChatList({
       <SearchField phone={oneUi} value={query} onChange={onQueryChange} />
       <FiltrosDeLaLista lista={shown} filtro={filtro} onFiltro={setFiltro} verArchivados={verArchivados} onArchivados={setVerArchivados} listas={myLists.lists} onNuevaLista={myLists.openNew} onEditarLista={myLists.openEdit} />
       {myLists.dialogs}
+      {phone && !verArchivados && filtro === 'no-leidos' && anyChatUnread(chats) ? <button type="button" data-testid="btn-leer-todo" onClick={() => void readAll()} className="ml-auto block min-h-[36px] px-5 pb-2 text-right text-[13px] font-bold text-primary">Marcar todo como leído</button> : null}
       <div className={oneUi ? '' : 'min-h-0 flex-1 overflow-y-auto'}>
         {debtsShown ? (
           <DebtsPanel jwt={jwt} version={debtChatsOf(chats)} onNew={debtsShown} onOpenChat={openDebt} />
@@ -182,7 +183,7 @@ export function ChatList({
       {oneUi ? (
         <>
           {nowPlaying}
-          <PhoneListFrame desk={desk} actions={<>{onCollapse ? <CollapseButton onCollapse={onCollapse} /> : null}<ChatListMenu actions={acciones} />{me ? <ProfileButton me={me} onClick={onProfile} /> : null}</>}>
+          <PhoneListFrame desk={desk} actions={<>{onCollapse ? <CollapseButton onCollapse={onCollapse} /> : null}{/* A phone makes things from the pencil, as the APK (José 17/12). */}{desk ? <ChatListMenu actions={acciones} /> : null}{me ? <ProfileButton me={me} onClick={onProfile} /> : null}</>}>
             <PhoneChatsHeading unread={unreadChatCount(chats)} brand={<PhoneBrandButton testId="btn-espacios" picture={desk ? undefined : <LilachatBrandPicture />} name="Obrix" elsewhere={elsewhere} onClick={onSpaces} />} />
             {body}
           </PhoneListFrame>
@@ -287,7 +288,7 @@ const VACIO_DEL_FILTRO: Record<FiltroDeChats, string> = {
   'no-leidos': 'No tienes chats sin leer.',
   grupos: 'Todavía no estás en ningún grupo.',
   deudas: 'Ninguna deuda en esta lista.',
-  borradores: 'No tienes borradores. Créalos desde el menú: son chats contigo, con nombre.',
+  borradores: 'No tienes borradores. Créalos desde «Nuevo chat»: son chats contigo, con nombre.',
 };
 
 /** Tres vacíos distintos: sin chats, sin coincidencias y sin nada en el filtro. */

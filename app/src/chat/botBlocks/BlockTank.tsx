@@ -21,7 +21,7 @@ export function TankDrawing({ tank, scale = 1 }: { tank: TankItem; scale?: numbe
   return (
     <Svg width={width + 2} height={height + lid * 2 + 2} viewBox={`-1 ${-lid - 1} ${width + 2} ${height + lid * 2 + 2}`}>
       <Rect x={0} y={0} width={width} height={height} rx={4 * scale} fill={colors['surface-variant']} stroke={colors.outline} strokeWidth={1} />
-      {fill.height > 0 ? <Rect x={1} y={fill.y} width={width - 2} height={fill.height} rx={3 * scale} fill={colors[TONE_COLOR[tank.tone === 'neutral' ? 'info' : tank.tone]]} /> : null}
+      {fill.height > 0 ? <Rect x={1} y={fill.y} width={width - 2} height={fill.height} rx={3 * scale} fill={tank.color ?? colors[TONE_COLOR[tank.tone === 'neutral' ? 'info' : tank.tone]]} /> : null}
       <Ellipse cx={width / 2} cy={0} rx={width / 2} ry={lid} fill={colors.surface} stroke={colors.outline} strokeWidth={1} />
       {minY !== null ? <Line x1={-1} x2={width + 1} y1={minY} y2={minY} stroke={colors.error} strokeWidth={1} strokeDasharray="3 3" /> : null}
     </Svg>

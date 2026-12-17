@@ -112,6 +112,17 @@ describe('the plant beside its units', () => {
     expect(screen.getByText('15 m³ · MAC-2')).toBeVisible();
   });
 
+  it('each tank is filled with the color its company gave it, and with the accent without one', async () => {
+    const full = { capacidadGal: 100, galones: 50 };
+    const { tap } = await opened({ aditivo_de_tanque: { data: { tanques: [{ id: 'a', nombre: 'Gasohol', color: '#16A34A', ...full }, { id: 'b', nombre: 'PEN', ...full }] } } });
+    await tap('acciones-de-planta');
+    await tap('accion-tanques');
+    const [own, plain] = screen.getAllByRole('img', { name: '50 % lleno' }).map((drawing) => drawing.firstElementChild!);
+    expect(own).toHaveStyle({ backgroundColor: '#16a34a' });
+    expect(own).not.toHaveClass('bg-primary');
+    expect(plain).toHaveClass('bg-primary');
+  });
+
   it('a tank that is not asphalt has no additive to calculate', async () => {
     const { tap } = await opened({ aditivo_de_tanque: { data: { tanques: [{ id: 'pen', nombre: 'PEN', contenido: 'pen' }, { id: 'oil', nombre: 'Diésel', contenido: 'petroleum' }] } } });
     await tap('acciones-de-planta');

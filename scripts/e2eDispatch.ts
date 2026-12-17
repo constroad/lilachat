@@ -127,7 +127,7 @@ export function dispatchReply(asked: Asked): { status: number; body: Raw } {
 /* The second batch: laboratory, production, tanks and the closing. Nobody is told anything. */
 const labFiles: (File & { orders: string[] })[] = [];
 const TANK = { id: 'tk1', nombre: 'Tanque 1', capacidadGal: 9000, nivelCm: 112, galones: 5400, utilizablesGal: 4100, contenido: 'pen' };
-const DIESEL = { id: 'tk2', nombre: 'Diésel', capacidadGal: 3000, nivelCm: 60, galones: 1200, utilizablesGal: null, contenido: 'petroleum' };
+const DIESEL = { id: 'tk2', nombre: 'Diésel', capacidadGal: 3000, nivelCm: 60, galones: 1200, utilizablesGal: null, contenido: 'petroleum', color: '#E24B4A' };
 const KG_PER_GALLON = 16.64 / 5400;
 const GALLONS_PER_CM = 5400 / 112;
 function labDay(fecha: unknown): Raw {

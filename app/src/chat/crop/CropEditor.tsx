@@ -23,11 +23,11 @@ const PADDING_X = 40;
  * Crop and turn a photo before sending it, like WhatsApp (José 01/11). Over
  * «Enviar fotos», in the same screen: two Android modals do not stack well.
  */
-export function CropEditor(props: { photo: FotoElegida; onCancel: () => void; onDone: (photo: FotoElegida) => void }) {
+export function CropEditor(props: { photo: FotoElegida; /** One shape and no other (a group's photo): the shapes are not offered. */ aspect?: number; onCancel: () => void; onDone: (photo: FotoElegida) => void }) {
   const { preview, failed: previewFailed } = useCropPreview(props.photo);
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const [rotation, setRotation] = useState<Rotation>(0);
-  const [aspect, setAspect] = useState<number | null>(null);
+  const [aspect, setAspect] = useState<number | null>(props.aspect ?? null);
   const [crop, setCrop] = useState<Rect | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -46,8 +46,8 @@ export function CropEditor(props: { photo: FotoElegida; onCancel: () => void; on
 
   const reset = () => {
     setRotation(0);
-    setAspect(null);
-    if (bounds && rotation === 0) setCrop(aspectCrop(bounds, null));
+    setAspect(props.aspect ?? null);
+    if (bounds && rotation === 0) setCrop(aspectCrop(bounds, props.aspect ?? null));
   };
   const finish = async () => {
     if (!crop || !bounds || busy) return;
@@ -79,7 +79,7 @@ export function CropEditor(props: { photo: FotoElegida; onCancel: () => void; on
         {preview && bounds ? <TurnedPhoto preview={preview} bounds={bounds} rotation={rotation} /> : <ActivityIndicator color="white" style={{ flex: 1 }} />}
         {crop && bounds ? <CropFrame crop={crop} bounds={bounds} /> : null}
       </View>
-      <RatioBar aspect={aspect} onPick={setAspect} />
+      {props.aspect ? null : <RatioBar aspect={aspect} onPick={setAspect} />}
       <CropFooter failed={failed || previewFailed} busy={busy} ready={crop !== null} onDone={() => void finish()} />
     </View>
   );

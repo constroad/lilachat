@@ -29,13 +29,22 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Responder con foto o archivo a un mensaje citado (10/11): `useAdjuntosDelChat.ts` lleva `replyToSeq`.
 
 **Cámara única del APK** (`camara/`, 13/11: «solo un componente cámara»)
-- `Camera.tsx`: la usan el chat, los informes, los formularios, las observaciones y el Drive.
+- `Camera.tsx`: la usan el chat, los informes, los formularios, las observaciones, el Drive, los despachos y las fotos de
+  grupo y de perfil (José 17/12: «solo usamos una, no diferentes versiones»). `Lens.tsx` es el único que toca `CameraView`,
+  salvo el lector de códigos; la selfie de la firma es `SelfieRing.tsx`, redonda, sobre ese mismo lente.
+- **A pantalla completa como One UI (17/12):** la imagen llena todo y los controles van encima, translúcidos
+  (`CameraTop`, `CameraPanel`, `CameraControls`, `glass.ts`, `cameraLayout.ts`). La web lleva desenfoque; el APK no (no hay `expo-blur`).
+- **Queda abierta (17/12, «¿cómo tomo otra foto?»):** con `burst` en el pedido, cada toma se entrega al instante y sube sola,
+  una tras otra; la miniatura redonda lleva la cuenta y un anillo mientras sube, y al tocarla salen «Lo que tomaste» con su ✕.
+  El botón de abajo dice «Cancelar» o «Listo · 3 fotos». Motor: `shared/src/cameraBurst.ts`. Se usa en evidencias de
+  despacho, listas de fotos y pasos de formularios y en el Drive (ahí sin ✕). Las de una sola foto siguen con «Repetir» / «Usar foto».
+- `CameraAsk`: `burst`, `crop` (proporción fija para grupo y perfil, sin sello), `hint`, `onGallery`.
 - Foto y video (hasta 3:00, `shared/src/videoClock.ts › MAX_VIDEO_SECONDS`): `ModeSwitch.tsx`, `useVideoRecording.ts`, `VideoPreview.tsx`.
 - Sello en vivo tipo Timemark (hora, fecha, día, dirección, GPS; nunca el nombre): `StampOverlay.tsx`, `useLiveStamp.ts`, `StampedPreview.tsx`.
 - **La dirección del sello (18/11):** en el APK la pide primero el geocodificador del teléfono (`Location.reverseGeocodeAsync`, el mismo que usa Timemark), con un tope de 4 s. `devicePlaceOf` en `shared/src/devicePlace.ts` arma el texto: calle, lote, distrito y código postal, sin el país. Esa dirección viaja con la foto en el campo `place`. El server la limpia (`cleanPlace`, 120 caracteres como máximo) y la quema (`placeOfShot`). Sin ella, el server la busca en Nominatim como antes. La PWA siempre usa Nominatim: el navegador no tiene geocodificador, y OpenStreetMap no tiene muchas calles de los distritos de afuera de Lima. Por ejemplo, para la planta sale «Lurigancho, Lima, Lima Metropolitana» donde Timemark dice «Avenida Central Mz.126 - Lt.80».
 - Logo del espacio por chip (arriba a la derecha): `CameraChips.tsx`, `cameraLogoPref.ts`.
 - Zoom (25/11, como la cámara de Samsung): chips `.6 · 1 · 2 · 3 · 5 · 10x`, solo los que alcanza el lente;
-  slider vertical logarítmico al mantener presionado un chip o pellizcar, que se oculta a los 2 s.
+  desde el 17/12 en fila sobre el disparador; slider logarítmico al mantener presionado un chip o pellizcar, que se oculta a los 2 s.
   Motor compartido `shared/src/cameraZoom.ts`; APK `ZoomControls.tsx` + `zoom.ts`; web `WebZoom.tsx`.
   El rango del lente: en el APK lo manda `onCameraReady` ({ minZoom, maxZoom }) del parche; en la web,
   `MediaTrackCapabilities.zoom` (sin .6x: Chrome solo da la lente principal). Flash: `flash.ts`.
@@ -123,7 +132,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - PDF: tarjeta con la primera página `PdfCardWeb.tsx` («3 páginas · 255 KB · PDF», 17/11).
 - PDF dentro de la web: `PdfViewer.tsx`, con el visor propio del navegador a pantalla completa (`media/FullscreenFileViewer.tsx`, 25/11), servido por `GET /api/chats/:id/files/:seq`.
 - Descargar con su nombre: enlace con `download` y `downloadUrlOf` (17/11).
-- Cámara del celular en la web (12–13/11): `camera/WebCamera.tsx`, `useWebCamera.ts`, `cameraControls.ts`, `shotStamp.ts`, `ComposerCameraButton.tsx`. Sello en vivo, zoom, flash, galería y revisión.
+- Cámara del celular en la web (12–13/11): `camera/WebCamera.tsx`, `useWebCamera.ts`, `CameraControls.tsx`, `BurstShots.tsx`, `useBurst.ts`, `SelfieRing.tsx`, `shotStamp.ts`, `ComposerCameraButton.tsx`. La misma cara y la misma toma seguida que el APK (17/12). Sin `<input capture>`; una computadora sigue con el selector de archivos. «Atrás» va por pasos: grabación, revisión u hoja, cámara.
 - Notas de voz: `useGrabadoraDeVoz.ts`, `BarraDeGrabacion.tsx`, `nivelDeAudio.ts`, `NotaDeVoz.tsx`, `voicePlayer.ts`, `NowPlayingBar.tsx`, `useVoiceNoteQueue.ts`.
 - La nota de voz sigue sonando en otro chat, con su barra arriba de la lista (22/10).
 - Velocidad 1× · 1,5× · 2× · 3× en la web (`nextPlaybackRate`, 27/11); el APK para en 2× (`NATIVE_MAX_PLAYBACK_RATE`:
@@ -273,6 +282,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - **25/11:** el zoom nunca funcionó en un APK (0.1.183–0.1.191). El AAR precompilado de expo-camera
   ignoraba el parche y todo valor negativo caía en 1x. Se compila desde el código fuente desde la 0.1.192.
 - **13/11:** una sola cámara en el APK. Logo arriba a la derecha. Zoom en columna, pellizco y .6x. Miniaturas en espera dentro del campo.
+- **17/12:** la cámara a pantalla completa y abierta entre fotos, en la app y la web; se quitaron las selfies sueltas y la cámara del sistema.
 - **13/11:** el visor pregunta antes de borrar para todos. La raíz del hilo muestra su foto.
 - **14/11:** el tipo de imagen sale de los bytes. Una tarjeta con enlace a PDF, foto o video abre el visor.
 - **17/11:** José no pudo bajar «METRADOS 161126.kml»: «Abrir» o «Descargar» en el APK, nombre propio en la web.

@@ -6,7 +6,7 @@ import { BASE_URL } from '../../api/client';
 import { jsonCall } from '../../api/jsonCall';
 import { shrinkPhotoFile } from '../../chat/shrinkPhoto';
 import { subirPorXhr } from '../../chat/subidaXhr';
-import { openCamera } from '../../chat/camara/cameraRequests';
+import { openCamera, type CameraAsk, type CapturedShot } from '../../chat/camara/cameraRequests';
 import { pickDriveFiles, prepared, preparedShot, sendToDrive } from '../clients/useDriveUpload';
 import { offlinePlant, plantsWaiting } from './plantMemory';
 import { dropEvidence, evidenceSpaces, evidenceWaiting, isVideoSource, keepEvidence, keptSource, uriOf, type EvidenceSource } from './uploadShelf';
@@ -38,13 +38,24 @@ export function uploadOf(place: DispatchPlace, source: EvidenceSource, thermomet
       const refusal = driveFileRefusal(upload, facts);
       if (refusal) return { ok: false, message: refusal };
       const sent = await sendToDrive(upload, file, clientUploadId, onProgress, { jwt: place.jwt, chatId: place.chatId ?? '', spaceId: place.spaceId });
-      return sent.status === OK || sent.status === CREATED ? { ok: true } : { ok: false, ...(sent.message ? { message: sent.message } : {}), ...(sent.status === undefined ? { unanswered: true as const } : {}) };
+      return sent.status === OK || sent.status === CREATED ? { ok: true, ...(sent.mediaId ? { fileId: sent.mediaId } : {}) } : { ok: false, ...(sent.message ? { message: sent.message } : {}), ...(sent.status === undefined ? { unanswered: true as const } : {}) };
     },
   };
 }
 
 /** Its copy, or itself when the phone has no room for one. */
 export const copyOf = (source: EvidenceSource): Promise<EvidenceSource> => keptSource(source).catch(() => source);
+
+/** A shot of the camera that stays open: its upload is drawn now, and everything else waits for its copy. */
+export function burstUploadOf(place: DispatchPlace, source: EvidenceSource): UploadAsked {
+  const copied = copyOf(source).then((copy) => uploadOf(place, copy, false));
+  return {
+    ...uploadOf(place, source, false),
+    keep: async (id, dispatchId) => (await copied).keep?.(id, dispatchId),
+    forget: async (id) => (await copied).forget?.(id),
+    send: async (...sent) => (await copied).send(...sent),
+  };
+}
 
 /** What an earlier visit to this screen left without sending. */
 export const keptUploads = async (place: DispatchPlace): Promise<KeptUpload[]> =>
@@ -60,20 +71,21 @@ export async function sendWaitingDispatches(): Promise<void> {
 
 const ASKS = {
   evidence: { title: 'Evidencia del despacho', video: { maxSeconds: DRIVE_VIDEO_SECONDS } },
-  thermometer: { title: 'Foto del termómetro' },
+  thermometer: { title: 'Foto del termómetro', hint: 'Encuadra el número' },
   laboratory: { title: 'Fotos de laboratorio', video: { maxSeconds: DRIVE_VIDEO_SECONDS } },
   production: { title: 'Foto del inicio de producción' },
 } as const;
 
 /** Obrix's camera, with the hour and the place burned by the server; still in its cache. Null: closed, or without its permission. */
-export async function shoot(desk: DispatchDesk, what: keyof typeof ASKS): Promise<EvidenceSource | null> {
-  const shot = await openCamera(ASKS[what]);
+export async function shoot(desk: DispatchDesk, what: keyof typeof ASKS, more: Pick<CameraAsk, 'burst' | 'onGallery'> = {}): Promise<EvidenceSource | null> {
+  const shot = await openCamera({ ...ASKS[what], ...more });
   if (shot === 'denied') desk.say({ message: 'Obrix necesita permiso para usar la cámara.', failed: true });
   return shot && shot !== 'denied' ? { shot } : null;
 }
+/** The unit's photos and videos, one after another without leaving the camera (José 17/12); each goes up as it is taken. */
 export async function shootEvidence(desk: DispatchDesk, place: DispatchPlace): Promise<void> {
-  const source = await shoot(desk, 'evidence');
-  if (source) void desk.upload(uploadOf(place, await copyOf(source), false));
+  const onShot = (shot: CapturedShot) => desk.uploadForBurst(burstUploadOf(place, { shot }));
+  await shoot(desk, 'evidence', { burst: { onShot }, onGallery: () => void pickEvidence(desk, place) });
 }
 
 /** The thermometer's photo counts as evidence too, but only the one whose number is confirmed. */

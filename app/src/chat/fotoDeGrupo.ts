@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import { openCamera } from './camara/cameraRequests';
 import { shrinkPhotoFile } from './shrinkPhoto';
 import { subirPorXhr } from './subidaXhr';
 import { Alert } from '../ui/ask/alert';
@@ -17,8 +18,9 @@ import { Alert } from '../ui/ask/alert';
  * José, 30/08/2026: «no hay opción de hacer crop de la imagen y centrarla». Se
  * subía la foto entera y el avatar es un círculo, así que una foto apaisada
  * quedaba recortada por el medio a criterio de nadie — la cara afuera y el
- * fondo adentro. `allowsEditing` abre el recortador del sistema, y `aspect`
- * cuadrado es el que corresponde: el destino ES un círculo.
+ * fondo adentro.
+ * From the gallery, `allowsEditing` opens the system's crop; from Obrix's camera (17/12), ours.
+ * `aspect` is square because the target is a circle.
  *
  * La calidad baja a 0.9 solo acá: un avatar de 96 px no necesita el original de
  * 12 MP, y el recorte ya reencoda igual.
@@ -69,13 +71,10 @@ export function elegirFotoRedonda(params: {
         text: 'Cámara',
         onPress: () => {
           void (async () => {
-            const permiso = await ImagePicker.requestCameraPermissionsAsync();
-            if (!permiso.granted) return resolver({ tipo: 'sin-permiso' });
-            const tomada = await ImagePicker.launchCameraAsync(opciones);
-            const foto = tomada.assets?.[0];
-            resolver(
-              tomada.canceled || !foto ? { tipo: 'cancelado' } : { tipo: 'foto', foto: desdeAsset(foto, params.nombrePorDefecto) }
-            );
+            const [width, height] = opciones.aspect;
+            const shot = await openCamera({ title: params.titulo, crop: { aspect: width / height } });
+            if (shot === 'denied') return resolver({ tipo: 'sin-permiso' });
+            resolver(shot ? { tipo: 'foto', foto: { uri: shot.uri, nombre: params.nombrePorDefecto, mime: shot.mime } } : { tipo: 'cancelado' });
           })();
         },
       },

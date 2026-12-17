@@ -46,7 +46,7 @@ export function uploadOf(place: DispatchPlace, file: File, thermometer: boolean)
       const refusal = driveFileRefusal(upload, facts);
       if (refusal) return { ok: false, message: refusal };
       const sent = await sendFor({ jwt: place.jwt, chatId: place.chatId ?? '', spaceId: place.spaceId })(upload, source, clientUploadId);
-      return accepted(sent.status) ? { ok: true } : { ok: false, ...(sent.message ? { message: sent.message } : {}), ...(sent.status === undefined ? { unanswered: true as const } : {}) };
+      return accepted(sent.status) ? { ok: true, ...(sent.mediaId ? { fileId: sent.mediaId } : {}) } : { ok: false, ...(sent.message ? { message: sent.message } : {}), ...(sent.status === undefined ? { unanswered: true as const } : {}) };
     },
   };
 }

@@ -82,6 +82,9 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - **Producción** (`PlantProduction`): una fila por empresa en la cola. «Comenzar» pide la foto y la muestra antes de
   avisar; «Terminar» dice qué se avisa. Se puede terminar sin haber comenzado aquí: la página de Portal también comienza.
 - **Laboratorio** (`LabView`): una foto va a uno o varios pedidos del día. Sin señal se guarda igual que las demás.
+- **Evidencias seguidas (José 17/12):** la cámara queda abierta y cada toma sube sola, sin revisión (`desk.uploadForBurst`,
+  una tras otra). Quitarla desde la cámara la descarta si espera y la borra en Portal si ya llegó, por el `mediaId` de la
+  respuesta o el único archivo nuevo; si no se sabe cuál es, dice «Quítala desde la lista». El termómetro sigue siendo una.
 - **Tanques** (`TanksView`): nivel en centímetros → galones y aditivo, cálculo de Portal. Avisar es otro toque.
   «Calcular aditivo» sale solo en los de asfalto (`contenido: 'pen'`). Portal lo manda desde el 17/12, visto
   en Test; si faltara, sale en todos.

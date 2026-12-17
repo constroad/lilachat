@@ -1,7 +1,9 @@
+import type { BurstReceipt } from './cameraBurst.js';
 import { askUpload, callDispatch, readDispatch, readQueue, writeDispatch, type DispatchPort, type DispatchWriteAnswer } from './dispatchCalls.js';
 import { changedFileOf, isDispatchWrite, type DispatchAnswer, type DispatchFailure, type DispatchTool } from './dispatchTools.js';
 import type { DriveUpload } from './driveUpload.js';
 import { DISPATCH_KEPT_LINE, KEPT_ON_PHONE, type KeptPlant } from './dispatchOffline.js';
+import { createSerialRunner } from './photoSizing.js';
 import { dispatchOptionsOf, type DispatchFile, type DispatchOptions, type PlantDispatch, type PlantQueue } from './plantDispatch.js';
 import { labDayOf, labOrdersOf, tanksOf, type LabDay, type Tank } from './plantExtras.js';
 import { withDispatch } from './plantQueueView.js';
@@ -42,7 +44,7 @@ export type DeskState = {
 };
 
 /** `unanswered`: the connection fell before any answer, so it may or may not have landed. */
-export type UploadSent = { ok: boolean; message?: string; unanswered?: true };
+export type UploadSent = { ok: boolean; message?: string; unanswered?: true; /** The file's id in Portal (`mediaId` of its answer), to take it back. */ fileId?: string };
 export type UploadAsked = { kind: DispatchFile['kind']; thermometer: boolean; preview: string; /** Straight to Portal with its permission. */ send(upload: DriveUpload, clientUploadId: string, onProgress: (ratio: number) => void): Promise<UploadSent>; /** On the device until it lands or is discarded: closing the screen or the app loses no photo. */ keep?(id: string, dispatchId: string): Promise<void>; forget?(id: string): Promise<void> };
 export type KeptUpload = { id: string; dispatchId: string; asked: UploadAsked };
 
@@ -51,11 +53,21 @@ const KEEP_WAIT_MS = 2_000;
 const RESEND_WAIT_MS = 2_000;
 const UPLOAD_WAITS = 'Sin conexión con Portal. Queda guardada aquí para subirla después.';
 const UPLOAD_FAILED = 'No se pudo subir. Toca para intentarlo de nuevo.';
+/** Nobody can say which file of the unit it became: the person, who sees them, does. */
+const REMOVE_BY_HAND = 'Quítala desde la lista';
 
 export class DispatchDesk {
   state: DeskState;
   private listeners = new Set<() => void>();
   private asked = new Map<string, UploadAsked>();
+  /** By upload: the unit's files when it was taken, and the file it became (null: it cannot be known). */
+  private filesBefore = new Map<string, ReadonlySet<string> | null>();
+  private landed = new Map<string, string | null>();
+  private sending = new Set<string>();
+  /** Taken back while it was going up: it leaves Portal as soon as it lands. */
+  private unwanted = new Set<string>();
+  private readonly sendInTurn = createSerialRunner();
+  private readonly removeInTurn = createSerialRunner();
 
   constructor(private readonly port: DispatchPort, day: string) {
     this.state = { day, queue: null, loading: false, failed: null, closed: null, unitId: null, options: {}, busy: null, notice: null, uploads: [], lab: null, tanks: {}, kept: NOTHING_KEPT };
@@ -110,11 +122,15 @@ export class DispatchDesk {
   private put(dispatch: PlantDispatch): void {
     if (this.state.queue) this.set({ queue: withDispatch(this.state.queue, dispatch) });
   }
-  private async refreshUnit(id: string): Promise<void> {
+  private async refreshUnit(id: string): Promise<PlantDispatch | null> {
     const answer = await readDispatch(this.port, id);
-    if (answer.ok) return this.put(answer.dispatch);
+    if (answer.ok) {
+      this.put(answer.dispatch);
+      return answer.dispatch;
+    }
     this.set({ notice: { message: answer.message, failed: true } });
     this.closeIfRefused(answer);
+    return null;
   }
 
   async loadOptions(id: string): Promise<void> {
@@ -220,13 +236,48 @@ export class DispatchDesk {
 
   /** A photo or a video of the open unit, or of the laboratory's orders (`labTarget`). It is drawn at once; Portal's own takes its place when it lands. */
   async upload(asked: UploadAsked, target: string | null = this.state.unitId): Promise<boolean> {
-    const dispatchId = target;
-    if (!dispatchId) return false;
+    if (!target) return false;
+    const { id, kept } = this.take(asked, target);
+    await kept;
+    return this.sendUpload(id);
+  }
+  /** A shot of the camera that stays open (José 17/12): drawn and kept at once, sent one after another. */
+  uploadForBurst(asked: UploadAsked): BurstReceipt {
+    const target = this.state.unitId;
+    if (!target) return { sent: Promise.resolve(false) };
+    const { id, kept } = this.take(asked, target);
+    const send = async () => {
+      await kept;
+      return this.sendUpload(id);
+    };
+    const failed = () => (this.change(id, { failed: UPLOAD_FAILED }), false);
+    return { sent: this.sendInTurn(send).catch(failed), remove: () => this.takeBack(id, asked.kind) };
+  }
+  private take(asked: UploadAsked, dispatchId: string): { id: string; kept: Promise<unknown> } {
     const id = this.port.newId();
+    const files = this.state.queue?.dispatches.find((row) => row.id === dispatchId)?.files;
+    this.filesBefore.set(id, files ? new Set(files.map((file) => file.id)) : null);
     this.draw({ id, dispatchId, asked });
     // Not kept (a full disk, a browser's base that never answers) is no reason not to send it.
-    await Promise.race([asked.keep?.(id, dispatchId).catch(() => undefined), this.port.wait(KEEP_WAIT_MS)]);
-    return this.sendUpload(id);
+    return { id, kept: Promise.race([asked.keep?.(id, dispatchId).catch(() => undefined), this.port.wait(KEEP_WAIT_MS)]) };
+  }
+  private takeBack(id: string, kind: DispatchFile['kind']): void {
+    if (this.sending.has(id)) return void this.unwanted.add(id);
+    if (this.asked.has(id)) return this.discardUpload(id);
+    if (this.landed.has(id)) void this.removeInTurn(() => this.removeLanded(id, kind));
+  }
+  private async removeLanded(id: string, kind: DispatchFile['kind']): Promise<void> {
+    const fileId = this.landed.get(id);
+    if (!fileId || this.state.busy) return this.say({ message: REMOVE_BY_HAND, failed: true });
+    await this.removeFile({ id: fileId, kind });
+  }
+  /** Without its id in the answer: the only file that was not there when it was taken nor is another shot's. Never a guess. */
+  private newFileOf(id: string, unit: PlantDispatch | null): string | null {
+    const before = this.filesBefore.get(id);
+    if (!before || !unit?.files) return null;
+    const others = new Set(this.landed.values());
+    const fresh = unit.files.filter((file) => !before.has(file.id) && !others.has(file.id));
+    return fresh.length === 1 ? fresh[0]!.id : null;
   }
   private draw({ id, dispatchId, asked }: KeptUpload): void {
     this.asked.set(id, asked);
@@ -253,6 +304,7 @@ export class DispatchDesk {
   discardUpload(id: string): void {
     void this.asked.get(id)?.forget?.(id).catch(() => undefined);
     this.asked.delete(id);
+    this.filesBefore.delete(id);
     this.set({ uploads: this.state.uploads.filter((one) => one.id !== id) });
   }
   /** A fallen connection is tried once more by itself: its same key keeps one file in Portal even if the first did land (E2E 16/12). */
@@ -267,13 +319,22 @@ export class DispatchDesk {
     const asked = this.asked.get(id);
     const pending = this.state.uploads.find((one) => one.id === id);
     if (!asked || !pending) return false;
+    this.sending.add(id);
+    const landed = await this.sendPending(id, asked, pending).finally(() => this.sending.delete(id));
+    if (!this.unwanted.delete(id)) return landed;
+    if (landed) await this.removeInTurn(() => this.removeLanded(id, asked.kind));
+    else this.discardUpload(id);
+    return landed;
+  }
+  private async sendPending(id: string, asked: UploadAsked, pending: PendingUpload): Promise<boolean> {
     const ticket = await askUpload(this.port, pending.dispatchId, pending.thermometer);
     const sent: UploadSent = ticket.ok ? await this.sendTwice(asked, ticket.upload, id) : { ok: false, message: ticket.next === 'same' ? UPLOAD_WAITS : ticket.message };
     if (!sent.ok) {
       this.change(id, { failed: sent.message ?? UPLOAD_FAILED });
       return false;
     }
-    await (labOrdersOf(pending.dispatchId) ? this.loadLab() : this.refreshUnit(pending.dispatchId));
+    const unit = labOrdersOf(pending.dispatchId) ? await this.loadLab().then(() => null) : await this.refreshUnit(pending.dispatchId);
+    this.landed.set(id, sent.fileId ?? this.newFileOf(id, unit));
     this.discardUpload(id);
     return true;
   }

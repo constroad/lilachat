@@ -20,7 +20,7 @@ describe('openCamera', () => {
     const second = openCamera({ title: 'Video al Drive', video: { maxSeconds: 60, first: true } });
     await Promise.resolve();
     await Promise.resolve();
-    expect(pendingForTest()).toMatchObject({ title: 'Video al Drive', video: { maxSeconds: 60, first: true } });
+    expect(pendingForTest()?.ask).toMatchObject({ title: 'Video al Drive', video: { maxSeconds: 60, first: true } });
     pendingForTest()?.finish(null);
     // Assert
     expect(await first).toEqual({ uri: 'file://a.jpg', mime: 'image/jpeg', stamp });
@@ -38,5 +38,24 @@ describe('openCamera', () => {
     expect(reply).toBe('denied');
     expect(pendingForTest()).toBeNull();
     allowed.value = true;
+  });
+
+  it('a late close of a camera already gone does not close the next one, and a burst answers null (José 17/12)', async () => {
+    // Arrange
+    const { pendingForTest } = await import('./cameraRequests');
+    const opened = async () => (await vi.waitFor(() => expect(pendingForTest()).not.toBeNull()), pendingForTest()!);
+    const first = openCamera({ title: 'Primera' });
+    const gone = await opened();
+    gone.finish(null);
+    const onShot = vi.fn(() => ({ sent: Promise.resolve(true) }));
+    // Act
+    const second = openCamera({ title: 'Evidencia del despacho', burst: { max: 3, onShot } });
+    const open = await opened();
+    gone.finish(null);
+    // Assert
+    expect(pendingForTest()).toBe(open);
+    expect(open.ask.burst).toEqual({ max: 3, onShot });
+    open.finish(null);
+    expect([await first, await second]).toEqual([null, null]);
   });
 });

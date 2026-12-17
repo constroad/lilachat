@@ -223,6 +223,17 @@ html .EmojiPickerReact button.epr-emoji { border-radius: 12px; }
   .oneui-stk-rise { animation: oneui-stk-rise 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
 }
 
+/* The camera that stays open (José 17/12, prototype `.blink`, `.fly`): the screen blinks and the shot flies to its
+   thumbnail, down to the left of the shutter. With reduced motion it is just there. */
+.camera-fly { opacity: 0; --fly-x: 133px; --fly-y: -250px; }
+@media (orientation: landscape) { .camera-fly { --fly-x: -240px; --fly-y: -60px; } }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes camera-blink { from { opacity: 0.75; } to { opacity: 0; } }
+  @keyframes camera-fly { from { transform: translate(var(--fly-x), var(--fly-y)) scale(4.6); border-radius: 12%; opacity: 1; } 85% { opacity: 1; } to { transform: none; opacity: 0; } }
+  .camera-blink { animation: camera-blink 160ms ease-out both; }
+  .camera-fly { animation: camera-fly 460ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+}
+
 /* A phone's chat slides over the list and off it, both screens at once (`chat/motion/screenMove.ts`). */
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

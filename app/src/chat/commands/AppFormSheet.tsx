@@ -16,10 +16,12 @@ import { FormSummary } from './FormSummary';
 import { ListField } from './ListField';
 import { splitFor } from '@lilachat/shared';
 import { PhotoListField } from './PhotoListField';
-import { LiveSelfie, type LiveSelfieHandle } from './LiveSelfie';
+import type { SelfieHandle } from '../camara/SelfieRing';
+import { LiveSigningField } from './LiveSigningField';
 import { SignerCard, SignerPicker, SigningChips } from './SignerPicker';
 import type { PlaceLookup } from './usePlaceName';
 import { useLiveSigning } from './useLiveSigning';
+import { useUploadsInTurn } from './useUploadsInTurn';
 import { useFormLive } from './useFormLive';
 import { useConditionsAutofill, type ConditionsLookup } from './useConditionsAutofill';
 import { useAppFormState } from './useAppFormState';
@@ -37,6 +39,8 @@ const MAX_SCREEN_SHARE = 0.92;
 /** The two steps of a signing, as design e-32 writes them. */
 const LIVE_CHOICE_KICKER = '1 · Qué marcas';
 const LIVE_PHOTO_KICKER = '2 · Tu foto y tu ubicación';
+/** Photos taken in a row go up one by one: what is sent carries them all. */
+const UPLOADING_PHOTOS = 'Subiendo las fotos…';
 const LIVE_FOOTER = 'Al tocar se toma la foto con la hora y el lugar, y se envía.';
 /** Room above a field the sheet scrolls to, so its title shows too. */
 const REVEAL_MARGIN = 12;
@@ -102,8 +106,9 @@ export function AppFormSheet(props: SheetProps) {
   const live = useMemo(() => liveSelfieFieldOf(fields), [fields]);
   const signer = useMemo(() => signerFieldOf(fields), [fields]);
   const locationName = fields.find((field) => field.kind === 'location')?.name;
-  const selfie = useRef<LiveSelfieHandle>(null);
+  const selfie = useRef<SelfieHandle>(null);
   const signing = useLiveSigning({ live, locationName, selfie, upload: props.onUpload });
+  const uploads = useUploadsInTurn(props.onUpload);
   // Where each field sits in the scroll, to reach the first one with an error.
   const scroll = useRef<ScrollView>(null);
   const positions = useRef<Record<string, number>>({});
@@ -142,8 +147,8 @@ export function AppFormSheet(props: SheetProps) {
   // José 20/11 (design imp-04): a compact section's roles are cards, one open at a time.
   const roleCards = compact ? roleCardsOf(untrayed, state.values) : [];
   const plain = roleCards.length ? untrayed.filter((field) => !field.section) : untrayed;
-  const slot: SlotContext = { compact, place, workStreets: props.workStreets ?? null, cameraField, onCameraDismissed: props.onClose, fields, onPlace: props.onPlace, values: state.values, errors: { ...filledRemarks(formLive.summary.errors, fields, state.values), ...state.errors }, live, locationName, selfie, upload: props.onUpload, set: state.set, setList: state.setList, width: sheetWidth, positions, designed, steps };
-  const label = waiting ? 'Enviando…' : state.sending ? signing.phaseLabel : submitLabelOf(form, fields, state.values);
+  const slot: SlotContext = { compact, place, workStreets: props.workStreets ?? null, cameraField, onCameraDismissed: props.onClose, fields, onPlace: props.onPlace, values: state.values, errors: { ...filledRemarks(formLive.summary.errors, fields, state.values), ...state.errors }, live, locationName, selfie, upload: uploads.upload, set: state.set, setList: state.setList, width: sheetWidth, positions, designed, steps };
+  const label = waiting ? 'Enviando…' : state.sending ? signing.phaseLabel : uploads.uploading ? UPLOADING_PHOTOS : submitLabelOf(form, fields, state.values);
   return (
     <Modal visible transparent animationType="slide" onRequestClose={close}>
       <Pressable className="flex-1 bg-black/40" onPress={close} accessibilityLabel="Cerrar" />
@@ -174,7 +179,7 @@ export function AppFormSheet(props: SheetProps) {
             )}
             {trays.length ? <SampleRowsView fields={trays} values={state.values} errors={slot.errors} set={state.set} width={sheetWidth - SHEET_PADDING * 2} /> : null}
           </ScrollView>
-          {step === 'sign' ? <SheetFooter tall={!compact} summary={formLive.summary.blocks} message={state.message} busy={state.sending || waiting} refreshing={formLive.refreshing} label={label} others={form.submits?.slice(1) ?? []} note={evidence ? (live ? LIVE_FOOTER : evidence) : ''} onSend={(action) => void state.send(action ?? form.submits?.[0])} /> : null}
+          {step === 'sign' ? <SheetFooter tall={!compact} summary={formLive.summary.blocks} message={state.message} busy={state.sending || waiting || uploads.uploading > 0} refreshing={formLive.refreshing} label={label} others={form.submits?.slice(1) ?? []} note={evidence ? (live ? LIVE_FOOTER : evidence) : ''} onSend={(action) => void state.send(action ?? form.submits?.[0])} /> : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -298,7 +303,7 @@ type SlotContext = {
   errors: Record<string, string>;
   live: Pick<FormField, 'name'> | null;
   locationName?: string;
-  selfie: RefObject<LiveSelfieHandle | null>;
+  selfie: RefObject<SelfieHandle | null>;
   upload: PhotoUpload;
   set: (name: string) => (value: unknown) => void;
   setList: (name: string) => (items: FormValues[], changed: string) => void;
@@ -321,7 +326,7 @@ function FieldSlot(props: { field: FormField; half: boolean; context: SlotContex
   const place = placeSlot(field, props.context);
   if (place) return <View onLayout={(event) => (props.context.positions.current[field.name] = event.nativeEvent.layout.y)}>{place}</View>;
   if (live && field.name === live.name) {
-    return <LiveSelfie ref={props.context.selfie} testID={`campo-${field.name}`} label={LIVE_PHOTO_KICKER} onPlace={props.context.onPlace} width={width - SHEET_PADDING * 2} location={locationName ? ((values[locationName] as GeoPoint | undefined) ?? null) : null} error={errors[field.name] ?? (locationName ? errors[locationName] : undefined)} />;
+    return <LiveSigningField selfie={props.context.selfie} testID={`campo-${field.name}`} label={LIVE_PHOTO_KICKER} onPlace={props.context.onPlace} width={width - SHEET_PADDING * 2} location={locationName ? ((values[locationName] as GeoPoint | undefined) ?? null) : null} error={errors[field.name] ?? (locationName ? errors[locationName] : undefined)} />;
   }
   return (
     <FormStyleContext.Provider value={{ designed: props.context.designed, step: props.context.steps[field.name], compact: props.context.compact, quiet: props.context.quiet }}>

@@ -32,8 +32,10 @@ appId: com.lilachat.app
 - tapOn: {id: "campo-fotos"}
 - extendedWaitUntil: {visible: {id: "camara-formulario"}, timeout: 15000}
 - takeScreenshot: ma7-camera
+# Room for several: the camera stays open and «Listo» closes it (José 17/12).
 - tapOn: {id: "btn-disparar"}
-- tapOn: {id: "btn-usar-foto"}
+- extendedWaitUntil: {visible: "Listo · 1 foto", timeout: 20000}
+- tapOn: {id: "btn-listo-camara"}
 - extendedWaitUntil: {visible: {id: "btn-continuar"}, timeout: 20000}
 - takeScreenshot: ma8
 - tapOn: {id: "btn-continuar"}

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Camera, Check, ClipboardList, LayoutGrid, LocateFixed, MapPin, RefreshCw, type LucideIcon } from 'lucide-react';
 import { stampOfFile } from '../camera/shotStamp';
+import { photoFieldAsk } from './photoFieldAsk';
 import { shootOrPick } from '../camera/cameraRequests';
 import { geoPointOf, mapTilesFor, precisionLabel, type FormField, type GeoPoint, fileStampOf, type FormPhotoStamp } from '@lilachat/shared';
 import { FieldError } from '../../ui/Overlay';
@@ -294,8 +295,8 @@ export function PhotoField({ field, value, error, onChange, upload }: FieldProps
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold">{field.label}</p>
         {field.help ? <p className="text-[12px] text-on-surface-variant">{field.help}</p> : null}
-        <input ref={input} data-testid={`campo-${field.name}`} type="file" accept="image/jpeg,image/png,image/webp,image/heic" {...(field.gallery ? {} : { capture: 'environment' as const })} className="hidden" onChange={(event) => void pick(event.target.files?.[0])} />
-        <button type="button" data-testid={`tomar-${field.name}`} disabled={status.busy} onClick={() => shootOrPick({ title: field.label }, field, () => input.current?.click(), (file) => void pick(file))} className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-outline/25 text-[14px] font-semibold text-on-surface disabled:opacity-50">
+        <input ref={input} data-testid={`campo-${field.name}`} type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="hidden" onChange={(event) => void pick(event.target.files?.[0])} />
+        <button type="button" data-testid={`tomar-${field.name}`} disabled={status.busy} onClick={() => shootOrPick(photoFieldAsk(field), { gallery: field.plainGallery }, () => input.current?.click(), (file) => void pick(file))} className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-outline/25 text-[14px] font-semibold text-on-surface disabled:opacity-50">
           <Camera size={16} className="text-primary" /> {status.busy ? 'Subiendo…' : value ? 'Cambiar foto' : field.gallery ? 'Subir foto' : 'Tomar foto'}
         </button>
         <FieldError>{status.message ?? error}</FieldError>

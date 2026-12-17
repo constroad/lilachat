@@ -23,11 +23,14 @@ const ASKS = {
   production: { title: 'Foto del inicio de producción' },
 } as const;
 /** Obrix's camera on a phone, the file dialog on a computer. */
-export function shoot(what: keyof typeof ASKS, onFile: (file: File) => void): void {
+export function shoot(what: Exclude<keyof typeof ASKS, 'evidence'>, onFile: (file: File) => void): void {
   const ask = ASKS[what];
   shootOrPick(ask, {}, () => pickFiles({ accept: 'video' in ask ? 'image/*,video/*' : 'image/*' }, (files) => files.slice(0, 'video' in ask ? undefined : 1).forEach(onFile)), onFile);
 }
-export const shootEvidence = (desk: DispatchDesk, place: DispatchPlace): void => shoot('evidence', (file) => void desk.upload(uploadOf(place, file, false)));
+/** The camera stays open and each shot goes up by itself (José 17/12); a computer picks as many files as it wants. */
+export const shootEvidence = (desk: DispatchDesk, place: DispatchPlace): void =>
+  shootOrPick({ ...ASKS.evidence, burst: { onShot: (file) => desk.uploadForBurst(uploadOf(place, file, false)) } }, {}, () => pickEvidence(desk, place), () => undefined);
+const pickEvidence = (desk: DispatchDesk, place: DispatchPlace): void => pickFiles({ accept: 'image/*,video/*', multiple: true }, (picked) => picked.forEach((file) => void desk.upload(uploadOf(place, file, false))));
 
 /** The unit's photos and videos: each with its ×, what is going up beside them, and the two ways to add (prototype `evid`). */
 export function EvidenceGrid({ desk, place, dispatch, canWrite }: { desk: DispatchDesk; place: DispatchPlace; dispatch: PlantDispatch; canWrite: boolean }) {
@@ -42,7 +45,7 @@ export function EvidenceGrid({ desk, place, dispatch, canWrite }: { desk: Dispat
         {files.map((file, index) => <FileTile key={file.id} file={file} desk={desk} onOpen={() => setViewing(index)} removable={canWrite && canRemoveFile(dispatch, files)} />)}
         {uploads.map((upload) => <PendingTile key={upload.id} desk={desk} upload={upload} />)}
         {canWrite ? <button type="button" data-testid="tomar-foto" onClick={() => shootEvidence(desk, place)} className={add}><Camera size={26} />Tomar foto</button> : null}
-        {canWrite ? <button type="button" data-testid="elegir-de-galeria" onClick={() => pickFiles({ accept: 'image/*,video/*', multiple: true }, (picked) => picked.forEach((file) => void desk.upload(uploadOf(place, file, false))))} className={add}><ImagePlus size={26} />Galería</button> : null}
+        {canWrite ? <button type="button" data-testid="elegir-de-galeria" onClick={() => pickEvidence(desk, place)} className={add}><ImagePlus size={26} />Galería</button> : null}
       </div>
       {viewing === null ? null : <EvidenceViewer desk={desk} canRemove={canRemoveFile(dispatch, files)} files={files} at={Math.min(viewing, files.length - 1)} onMove={setViewing} onClose={() => setViewing(null)} canWrite={canWrite} />}
     </section>

@@ -116,7 +116,7 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
   `web/src/spaces/apps/SpaceQuickActions.tsx`.
 - Formulario: `AppFormDialog.tsx` con `AppFormFields.tsx`, `ListField.tsx`, `PhotoListField.tsx`,
   `RichChoiceFields.tsx` (incluye las tarjetas con dibujo), `SearchableChoice.tsx`, `SignerPicker.tsx`,
-  `LiveSelfie.tsx`, `PlaceButton.tsx`, `FormSummary.tsx`, `FoldedSection.tsx`, `WorkPlaceFields.tsx`.
+  `LiveSigningField.tsx`, `PlaceButton.tsx`, `FormSummary.tsx`, `FoldedSection.tsx`, `WorkPlaceFields.tsx`.
 - Estado vivo: `useAppFormState.ts`, `useFormLive.ts`, `useLiveSigning.ts`, `useFieldAutofill.ts`.
 - Fila o botón con comando: `web/src/chat/botBlocks/cardCommand.ts`.
 - Detalle de la app: `AppCommandsPanel.tsx`, `AppItemEditor.tsx`, `AppItemsSection.tsx`,
@@ -128,7 +128,8 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 - Mismos papeles: `useChatCommands.ts`, `CommandPanel.tsx`, `EphemeralAnswers.tsx`, `ChatQuickActions.tsx`,
   `QuickActionsSheet.tsx`, `AppActionRows.tsx`, `app/src/spaces/apps/SpaceQuickActions.tsx`.
 - Formulario como hoja: `AppFormSheet.tsx`, con `DateField.tsx`, `ListField.tsx`, `PhotoListField.tsx`,
-  `RichChoiceFields.tsx`, `SearchableChoice.tsx`, `SignerPicker.tsx`, `LiveSelfie.tsx`, `galleryPick.ts`.
+  `RichChoiceFields.tsx`, `SearchableChoice.tsx`, `SignerPicker.tsx`, `SigningClock.tsx`, `galleryPick.ts`. La selfie es el `SelfieRing` de la cámara única (17/12).
+  Un campo de varias fotos deja la cámara abierta hasta su tope; enviar espera a que suban. Un tanque de la lista lleva `x-color`.
 - Detalle de la app: `AppCommandsPanel.tsx`, `AppItemEditor.tsx`, `AppItemsSection.tsx`,
   `AppSchedulesSection.tsx`, `ScheduleSheet.tsx`, `AppSettingsSections.tsx`.
 
@@ -302,7 +303,7 @@ Tests: `shared/src/step*.test.ts`, `optionDates`, `photoReadings`, `heldForms`; 
 | Diseño | Estado | Evidencia |
 | --- | --- | --- |
 | e-20 comandos con barra | Implementado | `CommandPanel.tsx` web y APK |
-| e-28 / e-32 marcar asistencia | Implementado | `SignerPicker.tsx`, `LiveSelfie.tsx`, `useLiveSigning.ts` |
+| e-28 / e-32 marcar asistencia | Implementado | `SignerPicker.tsx`, `SelfieRing.tsx`, `useLiveSigning.ts` |
 | e-29 «+» con acciones | Implementado | `AppActionList.tsx` (web, cita e-29), `AppActionRows.tsx` (APK) |
 | e-30 ⚡ del espacio | Implementado | `SpaceQuickActions.tsx` web y APK |
 | e-31 avisos por tema | Implementado | `NoticeTopicsSection.tsx` web; `AppSettingsSections.tsx` APK |

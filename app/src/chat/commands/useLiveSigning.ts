@@ -2,7 +2,7 @@ import { useState, type RefObject } from 'react';
 import type { FormField, FormValues } from '@lilachat/shared';
 import { freshPoint, withAge } from '../location/freshPoint';
 import type { PhotoUpload } from './AppFormFields';
-import type { LiveSelfieHandle } from './LiveSelfie';
+import type { SelfieHandle } from '../camara/SelfieRing';
 
 type Phase = 'locating' | 'photo' | 'uploading' | 'sending';
 const PHASE_LABEL: Record<Phase, string> = { locating: 'Leyendo tu ubicación…', photo: 'Tomando la foto…', uploading: 'Subiendo la foto…', sending: 'Enviando…' };
@@ -16,7 +16,7 @@ const PLACE_PLACEHOLDER = { lat: 0, lng: 0, precision: 1 };
  * one), the photo from the live camera, its upload with the stamp request, and
  * the values ready to send. A form without a live selfie goes as it is.
  */
-export function useLiveSigning(params: { live: Pick<FormField, 'name'> | null; locationName?: string; selfie: RefObject<LiveSelfieHandle | null>; upload: PhotoUpload }) {
+export function useLiveSigning(params: { live: Pick<FormField, 'name'> | null; locationName?: string; selfie: RefObject<SelfieHandle | null>; upload: PhotoUpload }) {
   const { live, locationName, selfie, upload } = params;
   const [phase, setPhase] = useState<Phase>('sending');
   const placeholders = (values: FormValues): FormValues => (live && locationName ? { ...values, [live.name]: LIVE_PLACEHOLDER, [locationName]: values[locationName] ?? PLACE_PLACEHOLDER } : values);

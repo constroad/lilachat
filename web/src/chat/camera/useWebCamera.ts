@@ -13,15 +13,20 @@ const IDEAL_HEIGHT = 1080;
 export type CameraMode = 'picture' | 'video';
 export type StreamState = 'asking' | 'live' | 'denied';
 
-/** The back camera live, with the microphone only to record a video; it stops when the camera closes. */
-export function useCameraStream(mode: CameraMode, facing: 'environment' | 'user') {
+/** Whole for a photo that is kept; the browser's own size for a selfie, which only shows who signs. */
+const SIZES = { full: { width: { ideal: IDEAL_WIDTH }, height: { ideal: IDEAL_HEIGHT } }, small: {} };
+
+/** The lens live, with the microphone only to record a video; it stops when the camera closes. `retry` asks for the permission again. */
+export function useCameraStream(mode: CameraMode, facing: 'environment' | 'user', size: keyof typeof SIZES = 'full') {
   const video = useRef<HTMLVideoElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [state, setState] = useState<StreamState>('asking');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let opened: MediaStream | null = null;
     let alive = true;
-    const constraints = { video: { facingMode: facing, width: { ideal: IDEAL_WIDTH }, height: { ideal: IDEAL_HEIGHT } }, audio: mode === 'video' };
+    if (!navigator.mediaDevices) return setState('denied');
+    const constraints = { video: { facingMode: facing, ...SIZES[size] }, audio: mode === 'video' };
     navigator.mediaDevices.getUserMedia(constraints).then((media) => {
       if (!alive) return media.getTracks().forEach((track) => track.stop());
       opened = media;
@@ -33,8 +38,9 @@ export function useCameraStream(mode: CameraMode, facing: 'environment' | 'user'
       alive = false;
       opened?.getTracks().forEach((track) => track.stop());
     };
-  }, [mode, facing]);
-  return { video, stream, state };
+  }, [mode, facing, size, attempt]);
+  const retry = () => (setState('asking'), setAttempt((count) => count + 1));
+  return { video, stream, state, retry };
 }
 
 /** The stamp the camera shows while it is open: the hour every second, the GPS once, its street when the server knows it. */
@@ -62,14 +68,14 @@ export function useWebLiveStamp(): { stamp: Timemark; point: GeoPoint | null } {
   return { stamp: timemarkOf({ at: now, point, place }), point };
 }
 
-/** The frame as it is, at the camera's full size: the server shrinks it once while it burns the stamp. */
-export async function frameOf(video: HTMLVideoElement): Promise<Blob | null> {
-  if (!video.videoWidth) return null;
+/** What the camera sees now, at its full size: the server shrinks it once while it burns the stamp. `null` while it gives no picture. */
+export async function frameOf(video: HTMLVideoElement | null, quality = PHOTO_QUALITY): Promise<Blob | null> {
+  if (!video?.videoWidth) return null;
   const canvas = document.createElement('canvas');
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
   canvas.getContext('2d')?.drawImage(video, 0, 0);
-  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', PHOTO_QUALITY));
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
 }
 
 /** Records the open stream and stops by itself at its ceiling. */

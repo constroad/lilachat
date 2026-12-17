@@ -153,15 +153,41 @@ appId: com.lilachat.app
     visible:
       id: "btn-disparar"
     timeout: 30000
+# It stays open (José 17/12): two shots in a row go up by themselves, one is taken back, and «Listo» closes.
 - tapOn:
     id: "btn-disparar"
 - extendedWaitUntil:
     visible:
-      id: "btn-usar-foto"
+      id: "miniatura-camara"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Ya subieron, puedes tomar otra"
+    timeout: 60000
+- tapOn:
+    id: "btn-disparar"
+- extendedWaitUntil:
+    visible: "Listo · 2 fotos"
     timeout: 60000
 - takeScreenshot: f3-foto
+- extendedWaitUntil:
+    visible: "Ya subieron, puedes tomar otra"
+    timeout: 60000
 - tapOn:
-    id: "btn-usar-foto"
+    id: "miniatura-camara"
+- extendedWaitUntil:
+    visible:
+      id: "lo-que-tomaste"
+    timeout: 10000
+- takeScreenshot: f3b-lo-que-tomaste
+- tapOn:
+    id: "quitar-toma-2"
+- tapOn:
+    id: "seguir-tomando"
+- extendedWaitUntil:
+    visible: "Listo · 1 foto"
+    timeout: 10000
+- tapOn:
+    id: "btn-listo-camara"
 - extendedWaitUntil:
     visible:
       id: "evidencia-1"

@@ -114,7 +114,7 @@ function GaugeStep({ step, session, state, deps }: BodyProps) {
     if (asked.current && state.reading === null && blank) input.current?.focus();
     asked.current = state.reading === 'waiting' || state.reading === 'reading';
   }, [state.reading, blank]);
-  if (!shots.length) return <><SnapButton field={photo} photos={photos} />{error}{photos.camera}</>;
+  if (!shots.length) return <><SnapButton field={photo} photos={photos} />{error}</>;
   const round = 'h-[76px] w-[76px] items-center justify-center rounded-full bg-surface';
   return (
     <>
@@ -135,7 +135,7 @@ function GaugeStep({ step, session, state, deps }: BodyProps) {
       {shots.length > 1 ? <Hint>{`${shots.length} fotos de la wincha`}</Hint> : null}
       {!reading && shots.length < photo.max ? <TextLink testID={`campo-${photo.name}`} label="Agregar otra foto" onPress={photos.shoot} /> : null}
       {error}
-      {photos.camera}
+      
     </>
   );
 }

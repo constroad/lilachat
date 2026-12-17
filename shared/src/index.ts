@@ -384,6 +384,7 @@ export * from './plantQueueView.js';
 export * from './plantUnit.js';
 export * from './plantExtras.js';
 export * from './tankColor.js';
+export * from './cameraBurst.js';
 export * from './dispatchTools.js';
 export * from './dispatchCalls.js';
 export * from './dispatchDesk.js';

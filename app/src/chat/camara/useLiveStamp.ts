@@ -31,17 +31,19 @@ async function serverPlaceAt(reading: GeoPoint): Promise<string | null> {
  * What the camera's stamp says while it aims (José 12/11, Timemark): the hour now, the reading
  * and the street under it. The reading and the street are asked once when the camera opens.
  * The phone's own geocoder goes first and the reading carries its address to the photo (José 18/11);
- * the server burns its own hour and that same place.
+ * the server burns its own hour and that same place. Off for a picture that carries no stamp (a group's photo).
  */
-export function useLiveStamp(): { stamp: Timemark; point: ShotPoint | null } {
+export function useLiveStamp(on: boolean): { stamp: Timemark; point: ShotPoint | null } {
   const [now, setNow] = useState(() => new Date());
   const [point, setPoint] = useState<ShotPoint | null>(null);
   const [place, setPlace] = useState<string | null>(null);
   useEffect(() => {
+    if (!on) return undefined;
     const timer = setInterval(() => setNow(new Date()), TICK_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [on]);
   useEffect(() => {
+    if (!on) return undefined;
     let open = true;
     void (async () => {
       const reading = await freshPoint().catch(() => null);
@@ -57,6 +59,6 @@ export function useLiveStamp(): { stamp: Timemark; point: ShotPoint | null } {
     return () => {
       open = false;
     };
-  }, []);
+  }, [on]);
   return { stamp: timemarkOf({ at: now, point, place }), point };
 }

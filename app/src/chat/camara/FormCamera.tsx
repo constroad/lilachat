@@ -1,16 +1,32 @@
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { useMemo } from 'react';
+import { View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Check, RotateCcw } from 'lucide-react-native';
+import { RotateCcw } from 'lucide-react-native';
 import type { TimemarkStampAsked } from '@lilachat/shared';
 import { reportarError } from '../../ui/reportarError';
-import { useMargenes } from '../../ui/useMargenes';
-import { Camera, type TakenMedia } from './Camera';
+import { CropEditor } from '../crop/CropEditor';
+import type { FotoElegida } from '../envioDeFotos';
+import { Camera, type TakenMedia, type TakenStep } from './Camera';
+import { CameraPanel, DoneMark, PanelButton } from './CameraPanel';
+import { isVideo, type Burst } from './cameraTypes';
 
 export type CameraShot = { uri: string; mime: string; /** A video's length, for the ticket's limit. */ seconds?: number };
+export type CapturedShot = CameraShot & { stamp: TimemarkStampAsked };
+export type CameraAsk = {
+  title: string;
+  /** What to aim at, over the zoom. */
+  hint?: string;
+  /** Foto / Video with this ceiling (an observation: 30 s, the Drive: 60 s); `first` opens on Video. */
+  video?: { maxSeconds: number; first?: boolean };
+  /** It stays open, gives each shot at once and nobody reviews it; what was taken is not in the answer. */
+  burst?: Burst<CapturedShot>;
+  /** A picture with this shape (width over height) and no stamp: after the shot comes the crop. */
+  crop?: { aspect: number };
+  /** The gallery's button: the camera closes first. */
+  onGallery?: () => void;
+};
 
 export const CAMERA_DENIED = 'Permite la cámara para tomar la foto.';
-/** The review buttons' column when the phone is held sideways. */
-const REVIEW_COLUMN = 164;
 
 /**
  * Asks only when it has to. Android refuses a request while another one is open,
@@ -26,42 +42,47 @@ export async function cameraAllowed(): Promise<boolean> {
   }
 }
 
-type Props = { title: string; onShot: (shot: CameraShot, stamp: TimemarkStampAsked) => void; onClose: () => void; onGallery?: () => void; /** FOTO / VIDEO with this ceiling (an observation: 30 s, the Drive: 60 s). */ video?: { maxSeconds: number; first?: boolean } };
+const capturedOf = (taken: TakenMedia): CapturedShot => ({ uri: taken.uri, mime: taken.mime, ...(taken.seconds === undefined ? {} : { seconds: taken.seconds }), stamp: taken.stamp ?? { timemark: true, point: null, logo: false, takenAt: taken.takenAt } });
 
 /**
- * The APK's one camera (`Camera`) for every report, form, observation and Drive shot (José 12/11,
- * designs cam-01…cam-06): the shot is reviewed with its stamp, then «Repetir» or «Usar foto».
+ * The APK's one camera (`Camera`) for everything but the chat (José 12/11, designs cam-01…cam-06): one shot is looked at
+ * with its stamp, then «Repetir» or «Usar foto»; a burst goes straight to who asked; a picture is cropped.
  */
-export function FormCamera(props: Props) {
-  const use = (taken: TakenMedia) => props.onShot({ uri: taken.uri, mime: taken.mime, ...(taken.seconds === undefined ? {} : { seconds: taken.seconds }) }, taken.stamp ?? { timemark: true, point: null, logo: false, takenAt: taken.takenAt });
+export function FormCamera({ ask, onFinish }: { ask: CameraAsk; onFinish: (shot: CapturedShot | null) => void }) {
+  const { burst, crop, onGallery } = ask;
   return (
     <Camera
       testID="camara-formulario"
-      title={props.title}
-      showShot
-      {...(props.video ? { video: props.video } : {})}
-      {...(props.onGallery ? { onGallery: props.onGallery } : {})}
-      onClose={props.onClose}
-      renderTaken={(taken, retake) => <ReviewBar video={taken.mime.startsWith('video/')} onRetake={retake} onUse={() => use(taken)} />}
+      title={ask.title}
+      hint={ask.hint}
+      showShot={!crop}
+      plain={Boolean(crop)}
+      {...(ask.video ? { video: ask.video } : {})}
+      {...(burst ? { burst: { max: burst.max, onShot: (taken: TakenMedia) => burst.onShot(capturedOf(taken)) } } : {})}
+      {...(onGallery ? { onGallery: () => (onFinish(null), onGallery()) } : {})}
+      onClose={() => onFinish(null)}
+      renderTaken={(step) => crop ? <CropTaken step={step} aspect={crop.aspect} onDone={onFinish} /> : <ReviewButtons step={step} onUse={() => onFinish(capturedOf(step.taken))} />}
     />
   );
 }
 
 /** Designs cam-03/cam-06: the shot with its stamp, then «Repetir» or «Usar foto» / «Usar video». */
-function ReviewBar(props: { video: boolean; onRetake: () => void; onUse: () => void }) {
-  const margins = useMargenes();
-  const { width, height } = useWindowDimensions();
-  const landscape = width > height;
+function ReviewButtons({ step, onUse }: { step: TakenStep; onUse: () => void }) {
+  const { layout, insets, taken, retake } = step;
   return (
-    <View className={landscape ? 'absolute bottom-0 right-0 top-0 justify-center gap-3 px-3' : 'absolute bottom-0 left-0 right-0 flex-row gap-3 px-4 pt-3'} style={landscape ? { width: REVIEW_COLUMN } : { paddingBottom: margins.pie + 12 }}>
-      <Pressable testID="btn-repetir-foto" onPress={props.onRetake} className="h-14 flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-2 border-white bg-black/45" style={landscape ? { flex: 0 } : undefined}>
-        <RotateCcw size={20} color="white" />
-        <Text className="text-[16px] font-bold" style={{ color: 'white' }}>Repetir</Text>
-      </Pressable>
-      <Pressable testID="btn-usar-foto" onPress={props.onUse} className="h-14 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-primary" style={landscape ? { flex: 0 } : undefined}>
-        <Check size={20} color="white" />
-        <Text className="text-[16px] font-bold text-on-primary">{props.video ? 'Usar video' : 'Usar foto'}</Text>
-      </Pressable>
-    </View>
+    <CameraPanel layout={layout} insets={insets}>
+      <View className={layout.landscape ? 'gap-3' : 'flex-row gap-3'}>
+        <PanelButton testID="btn-repetir-foto" className={layout.landscape ? '' : 'flex-1'} filled={false} icon={<RotateCcw size={22} color="white" />} label="Repetir" onPress={retake} />
+        <PanelButton testID="btn-usar-foto" className={layout.landscape ? '' : 'flex-1'} filled icon={<DoneMark />} label={isVideo(taken) ? 'Usar video' : 'Usar foto'} onPress={onUse} />
+      </View>
+    </CameraPanel>
   );
+}
+
+/** The existing crop over the shot, with its shape fixed; its ✕ takes the picture again. */
+function CropTaken({ step, aspect, onDone }: { step: TakenStep; aspect: number; onDone: (shot: CapturedShot) => void }) {
+  const { taken, retake } = step;
+  // One object per shot: the crop loads its preview again with each new one.
+  const photo = useMemo<FotoElegida>(() => ({ uri: taken.uri, fileName: taken.fileName, mimeType: taken.mime, ...(taken.width ? { width: taken.width } : {}), ...(taken.height ? { height: taken.height } : {}) }), [taken]);
+  return <CropEditor photo={photo} aspect={aspect} onCancel={retake} onDone={(cropped) => onDone(capturedOf({ ...taken, uri: cropped.uri, mime: cropped.mimeType ?? taken.mime }))} />;
 }

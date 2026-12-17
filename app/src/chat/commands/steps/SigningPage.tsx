@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Camera, Check, MapPin } from 'lucide-react-native';
 import { fieldText, filterChoiceOptions, geoPointOf, liveSelfieFieldOf, pickSigner, SEARCHABLE_FROM, signerFieldOf, signerLine, signingChoices, signingPlaceLine, signingView, type FormField, type GeoPoint, type StepSession, type StepSessionState } from '@lilachat/shared';
 import { Avatar } from '../../../ui/Avatar';
 import { useColores } from '../../../ui/tema';
 import { useCurrentLocation } from '../../location/useCurrentLocation';
-import type { LiveSelfieHandle } from '../LiveSelfie';
+import { SelfieRing, type SelfieHandle } from '../../camara/SelfieRing';
+import { SigningHour } from '../SigningHour';
 import { useLiveSigning } from '../useLiveSigning';
 import { usePlaceName, type PlaceLookup } from '../usePlaceName';
 import type { PhotoUpload } from '../AppFormFields';
-import { RoundSelfie } from './RoundSelfie';
 import { BigInput, BigOption, Hint, Question, SearchBox, StepButton, StepError, TextLink } from './stepPieces';
 import { StepPage } from './StepPage';
 
@@ -20,8 +20,6 @@ const AVATAR = 52;
 const SELFIE = 232;
 /** A turned phone: the camera at the left, what is signed at the right. */
 const SELFIE_LOW = 190;
-const CLOCK_TICK_MS = 5_000;
-const CLOCK = new Intl.DateTimeFormat('es-PE', { hour: 'numeric', minute: '2-digit', hour12: false });
 
 /** Attendance (José 16/12): who, then one tap that takes the photo and signs. */
 export function SigningPage(props: PageProps) {
@@ -51,12 +49,12 @@ function SignPage(props: PageProps) {
   const { session, state } = props;
   const { width, height } = useWindowDimensions();
   const low = width > height && height < 600;
-  const selfie = useRef<LiveSelfieHandle>(null);
+  const selfie = useRef<SelfieHandle>(null);
   const [live, location] = useMemo(() => [liveSelfieFieldOf(session.fields)!, session.fields.find((field) => field.kind === 'location')!], [session.fields]);
   const signing = useLiveSigning({ live, locationName: location.name, selfie, upload: props.onUpload });
   const { mark, note, person, rest, looking, busy, label, disabled, errors, cleared } = signingView(session, state, { waiting: props.waiting, phase: signing.phaseLabel });
   const leavePerson = () => (cleared ? session.type(cleared) : props.onClose());
-  const camera = <View className="items-center gap-2"><RoundSelfie ref={selfie} testID={`campo-${live.name}`} size={low ? SELFIE_LOW : SELFIE} /><ClockAndPlace onPlace={props.onPlace} /></View>;
+  const camera = <View className="items-center gap-2"><SelfieRing ref={selfie} testID={`campo-${live.name}`} size={low ? SELFIE_LOW : SELFIE} /><ClockAndPlace onPlace={props.onPlace} /></View>;
   const marks = (
     <>
       {person ? <SignerRow name={person.label} disabled={busy} onChange={leavePerson} /> : null}
@@ -114,17 +112,12 @@ function Marks(props: { field: ChoiceField; value: unknown; looking: boolean; di
 /** The hour and the place of now; the signing reads the place again at the tap. */
 function ClockAndPlace({ onPlace }: { onPlace?: PlaceLookup }) {
   const colors = useColores();
-  const [now, setNow] = useState(() => new Date());
   const { current, retry } = useCurrentLocation(true);
   const point: GeoPoint | null = current.state === 'ready' ? geoPointOf({ latitude: current.location.lat, longitude: current.location.lng, accuracy: current.location.accuracy ?? 0 }) : null;
   const place = usePlaceName(point, onPlace);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
-    return () => clearInterval(timer);
-  }, []);
   return (
     <View className="max-w-full items-center">
-      <Text className="text-[40px] font-extrabold text-on-surface" style={{ fontVariant: ['tabular-nums'], letterSpacing: -1 }}>{CLOCK.format(now)}</Text>
+      <SigningHour />
       {current.state === 'denied' ? <TextLink testID="btn-permitir-ubicacion" label="Permite la ubicación para firmar" onPress={() => void Linking.openSettings()} />
         : current.state === 'error' ? <TextLink testID="btn-reintentar-ubicacion" label="No se pudo leer tu ubicación. Reintentar" onPress={retry} />
         : <View testID="lugar-de-la-firma" className="flex-row items-center gap-1.5 px-3"><MapPin size={18} color={colors['on-surface-variant']} /><Text className="flex-shrink text-center text-[15px] text-on-surface-variant">{signingPlaceLine(point, place)}</Text></View>}

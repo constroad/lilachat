@@ -12,7 +12,8 @@ import { ListField } from './ListField';
 import { FormSummary } from './FormSummary';
 import { isRichChoice, MultiField, PictureChoiceField, RichChoiceField } from './RichChoiceFields';
 import { PhotoListField } from './PhotoListField';
-import { LiveSelfie, type LiveSelfieHandle } from './LiveSelfie';
+import { SelfieRing, type SelfieHandle } from '../camera/SelfieRing';
+import { SigningClock } from './SigningClock';
 import { SignerCard, SignerPicker, SigningChips } from './SignerPicker';
 import type { PlaceLookup } from './usePlaceName';
 import { useLiveSigning } from './useLiveSigning';
@@ -55,7 +56,7 @@ export function AppFormDialog(props: DialogProps) {
   const selfieField = useMemo(() => liveSelfieFieldOf(fields), [fields]);
   const signer = useMemo(() => signerFieldOf(fields), [fields]);
   const locationName = fields.find((field) => field.kind === 'location')?.name;
-  const selfie = useRef<LiveSelfieHandle>(null);
+  const selfie = useRef<SelfieHandle>(null);
   const signing = useLiveSigning({ live: selfieField, locationName, selfie, upload: props.onUpload });
   const body = useRef<HTMLDivElement>(null);
   const state = useAppFormState({ fields, refused: props.answer.errors, initial: props.initial, signing, onSubmit: props.onSubmit, reveal: (name) => revealField(body.current, name) });
@@ -184,7 +185,7 @@ type SlotContext = {
   errors: Record<string, string>;
   selfieField: Pick<FormField, 'name'> | null;
   locationName?: string;
-  selfie: RefObject<LiveSelfieHandle>;
+  selfie: RefObject<SelfieHandle>;
   upload: Upload;
   onPlace?: PlaceLookup;
   set: (name: string) => (value: unknown) => void;
@@ -206,10 +207,17 @@ function FieldSlot(props: { field: FormField; half?: boolean; context: SlotConte
   const place = placeSlot(field, props.context);
   if (place) return place;
   if (selfieField && field.name === selfieField.name) {
-    return <LiveSelfie ref={props.context.selfie} testId={`campo-${field.name}`} label={LIVE_PHOTO_KICKER} onPlace={props.context.onPlace} location={locationName ? ((values[locationName] as GeoPoint | undefined) ?? null) : null} error={errors[field.name] ?? (locationName ? errors[locationName] : undefined)} />;
+    return (
+      <div className="flex flex-col items-center gap-2">
+        <p className="self-start text-[11px] font-bold uppercase tracking-[0.12em] text-on-surface-variant">{LIVE_PHOTO_KICKER}</p>
+        <SelfieRing ref={props.context.selfie} testId={`campo-${field.name}`} />
+        <SigningClock point={locationName ? ((values[locationName] as GeoPoint | undefined) ?? null) : null} onPlace={props.context.onPlace} />
+        <FieldError>{errors[field.name] ?? (locationName ? errors[locationName] : undefined)}</FieldError>
+      </div>
+    );
   }
   return (
-    // In a signing the place shows inside the camera; its field keeps reading behind it.
+    // In a signing the place shows under the selfie; its field keeps reading behind it.
     <FormStyleContext.Provider value={{ designed: props.context.designed, step: props.context.steps[field.name], quiet: props.context.quiet }}>
     <div data-field={field.name} hidden={Boolean(selfieField) && field.kind === 'location'}>
       {chips ? <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-on-surface-variant">{LIVE_CHOICE_KICKER}</p> : null}

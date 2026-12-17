@@ -107,11 +107,13 @@ const depsOf = ({ target, chatId, serviceId }: Omit<UploadTarget, 'onDone'>): Dr
 /** A photo or a video to the service's Drive (José, 06/11). The list is asked again when it landed. */
 export function useDriveUpload(upload: UploadTarget) {
   const [state, setState] = useState<UploadState>(IDLE);
-  const send = async (file: File) => {
+  /** Whether it landed. */
+  const send = async (file: File): Promise<boolean> => {
     setState({ ...IDLE, sending: true });
     const result = await uploadToDrive(depsOf(upload), await prepared(file), crypto.randomUUID());
     setState(result.ok ? { ...IDLE, message: DRIVE_UPLOAD_DONE } : { sending: false, message: result.message, failed: true });
     if (result.ok) upload.onDone();
+    return result.ok;
   };
   return { ...state, send };
 }

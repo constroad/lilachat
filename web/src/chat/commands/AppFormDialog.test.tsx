@@ -6,14 +6,8 @@ import { AppForm } from './AppForm';
 
 // The live camera is the browser's: here it hands over a frame when the button asks (pending 94).
 const frame = new File(['x'], 'selfie.jpg', { type: 'image/jpeg' });
-vi.mock('./LiveSelfie', () => ({
-  LiveSelfie: forwardRef(function FakeSelfie(props: { testId?: string; error?: string }, ref) {
-    useImperativeHandle(ref, () => ({ capture: async () => frame }));
-    return <div data-testid={props.testId}>{props.error}</div>;
-  }),
-}));
-vi.mock('./steps/RoundSelfie', () => ({
-  RoundSelfie: forwardRef(function FakeSelfie(props: { testId: string }, ref) {
+vi.mock('../camera/SelfieRing', () => ({
+  SelfieRing: forwardRef(function FakeSelfie(props: { testId?: string }, ref) {
     useImperativeHandle(ref, () => ({ capture: async () => frame }));
     return <div data-testid={props.testId} />;
   }),

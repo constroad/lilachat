@@ -1,16 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, Image as GalleryIcon, RefreshCw, RotateCcw, X, Zap, ZapOff } from 'lucide-react';
-import { precisionLabel, recordingLabel, type GeoPoint, type Timemark } from '@lilachat/shared';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { burstHint, doneLabel, recordingLabel } from '@lilachat/shared';
 import { useWebCameraAsk, type WebCameraAsk } from './cameraRequests';
 import { frameOf, useCameraStream, useLensControls, useWebLiveStamp, useWebRecorder, type CameraMode } from './useWebCamera';
-import { ZoomColumn, usePinchZoom, useZoomSlider } from './WebZoom';
+import { usePinchZoom, useZoomSlider, ZoomPills } from './WebZoom';
+import { BurstThumb, TakenSheet } from './BurstShots';
+import { Chips, DoneButton, HintPill, ModeTabs, ReviewBar, ShutterRow, StampOverlay, TopBar } from './CameraControls';
 import { shotNameOf, withStamp } from './shotStamp';
+import { useBurst, type Burst } from './useBurst';
 import { useCurrentSpaceLogo } from '../../spaces/currentSpace';
 import { useBackCloses } from '../../pwa/useBackCloses';
 
+const DENIED = 'Para tomar la foto, la cámara tiene que estar prendida. Permite la cámara en el navegador.';
 const LOGO_KEY = 'lilachat.camara.logo';
-const MS_PER_SECOND = 1000;
-type Taken = { blob: Blob; url: string; takenAt: string; seconds?: number };
+type Taken = { blob: Blob; url: string; takenAt: string };
+type Facing = 'environment' | 'user';
 
 function readLogoPref(): boolean {
   try {
@@ -31,150 +34,129 @@ function saveLogoPref(on: boolean): void {
 /** Mounted once beside the shell: it opens when someone asks for a shot. */
 export function WebCameraHost() {
   const ask = useWebCameraAsk();
-  return ask ? <WebCamera ask={ask} onDone={ask.finish} /> : null;
+  return ask ? <WebCamera key={ask.id} ask={ask} onDone={ask.finish} /> : null;
+}
+
+/** The lens, its stamp and what a shot of it becomes: a file that carries the stamp for the server to burn. */
+function useShooting(ask: WebCameraAsk, onShot: (blob: Blob, takenAt: string) => void) {
+  const [mode, setMode] = useState<CameraMode>(ask.video?.first ? 'video' : 'picture');
+  const [facing, setFacing] = useState<Facing>('environment');
+  const [logo, setLogo] = useState(readLogoPref);
+  const camera = useCameraStream(mode, facing);
+  const live = useWebLiveStamp();
+  const recorder = useWebRecorder(camera.stream, ask.video?.maxSeconds ?? 0);
+  const shoot = async () => {
+    if (recorder.recording) return recorder.stop();
+    const takenAt = new Date().toISOString();
+    const blob = await (mode === 'picture' ? frameOf(camera.video.current) : recorder.start());
+    if (blob) onShot(blob, takenAt);
+  };
+  const fileOf = (blob: Blob, takenAt: string): File => withStamp(new File([blob], shotNameOf(blob.type, Date.now()), { type: blob.type.split(';')[0] }), { timemark: true, point: live.point, logo, takenAt });
+  return {
+    mode, setMode, facing, camera, live, recorder, shoot, fileOf, logo,
+    flip: () => setFacing(facing === 'environment' ? 'user' : 'environment'),
+    toggleLogo: () => (saveLogoPref(!logo), setLogo(!logo)),
+  };
 }
 
 /**
- * The camera of the web on a phone (José 12/11, designs cam-01/03/04/05/06): the APK's camera in a
- * browser. The stamp shows live (hour, date, weekday and address, never the person's name), the
- * shot is reviewed before it is used, and the server burns the same stamp once while it compresses.
+ * The only camera of the web (José 17/12, as One UI): the picture fills the screen and every control is glass over
+ * it. The stamp shows live (hour, date, weekday and address, never the person's name) and the server burns the same
+ * one while it compresses. One photo is reviewed before it is used; with `burst` it stays open and each shot leaves at once.
  */
-export function WebCamera(props: { ask: WebCameraAsk; onDone: (file: File | null) => void }) {
-  const [mode, setMode] = useState<CameraMode>(props.ask.video?.first ? 'video' : 'picture');
-  const [facing, setFacing] = useState<'environment' | 'user'>('environment');
-  const [logo, setLogo] = useState(readLogoPref);
-  const spaceLogo = useCurrentSpaceLogo();
+export function WebCamera({ ask, onDone }: { ask: WebCameraAsk; onDone: (file: File | null) => void }) {
   const [taken, setTaken] = useState<Taken | null>(null);
-  useBackCloses(taken ? 2 : 1, () => (taken ? setTaken(null) : props.onDone(null)));
-  const camera = useCameraStream(mode, facing);
-  const live = useWebLiveStamp();
-  const recorder = useWebRecorder(camera.stream, props.ask.video?.maxSeconds ?? 0);
+  const [looking, setLooking] = useState(false);
+  const [blinks, setBlinks] = useState(0);
+  const gallery = useRef<HTMLInputElement>(null);
+  const burst = useBurst(ask.burst);
+  const keep = (blob: Blob, takenAt: string) => {
+    if (!ask.burst) return setTaken({ blob, url: URL.createObjectURL(blob), takenAt });
+    if (blob.type.startsWith('image/')) setBlinks((count) => count + 1);
+    burst.take(shooting.fileOf(blob, takenAt));
+  };
+  const shooting = useShooting(ask, keep);
+  const { camera, recorder } = shooting;
   const lens = useLensControls(camera.stream);
   const zoomSlider = useZoomSlider();
   const pinch = usePinchZoom(lens, zoomSlider);
-  const gallery = useRef<HTMLInputElement>(null);
   useEffect(() => () => void (taken && URL.revokeObjectURL(taken.url)), [taken]);
-  const keep = (blob: Blob, takenAt: string, seconds?: number) => setTaken({ blob, url: URL.createObjectURL(blob), takenAt, ...(seconds ? { seconds } : {}) });
-  const shoot = async () => {
-    const takenAt = new Date().toISOString();
-    if (mode === 'picture') {
-      const blob = camera.video.current ? await frameOf(camera.video.current) : null;
-      return blob && keep(blob, takenAt);
-    }
-    if (recorder.recording) return recorder.stop();
-    const began = Date.now();
-    const blob = await recorder.start();
-    if (blob) keep(blob, takenAt, Math.round((Date.now() - began) / MS_PER_SECOND));
-  };
-  const use = () => {
-    if (!taken) return;
-    const file = new File([taken.blob], shotNameOf(taken.blob.type, Date.now()), { type: taken.blob.type.split(';')[0] });
-    props.onDone(withStamp(file, { timemark: true, point: live.point, logo, takenAt: taken.takenAt }));
-  };
-  const clock = recorder.recording ? recordingLabel(recorder.elapsedMs, props.ask.video?.maxSeconds) : null;
+  // The phone's Back undoes one thing at a time: the recording stops (and is kept), the review closes, then the camera.
+  useBackCloses(taken || recorder.recording ? 2 : 1, () => (recorder.recording ? recorder.stop() : taken ? setTaken(null) : onDone(null)));
+  const pick = (files: File[]) => (ask.burst ? files.forEach(burst.take) : files[0] && onDone(files[0]));
   return (
-    <div data-testid="camara-web" role="dialog" aria-label={props.ask.title} className="fixed inset-0 z-[90] flex flex-col bg-black text-white">
-      <ShotOrLive camera={camera} taken={taken} facing={facing} pinch={pinch} />
-      <TopBar title={props.ask.title} clock={clock} onClose={() => props.onDone(null)} flash={lens.canTorch && !taken ? { on: lens.torch, toggle: lens.toggleTorch } : null} />
-      {taken || camera.state !== 'live' ? null : <ZoomColumn lens={lens} slider={zoomSlider} />}
-      {taken || recorder.recording || camera.state !== 'live' ? null : <Chips point={live.point} logo={logo} onLogo={() => (saveLogoPref(!logo), setLogo(!logo))} />}
-      {logo && spaceLogo && camera.state !== 'denied' ? <img data-testid="sello-logo" src={spaceLogo} alt="" className="pointer-events-none absolute right-4 top-[calc(max(12px,env(safe-area-inset-top))+104px)] h-16 w-16 rounded-xl object-cover" /> : null}
-      {camera.state === 'denied' ? <Denied onClose={() => props.onDone(null)} /> : <StampOverlay stamp={live.stamp} lifted={Boolean(props.ask.video) && !taken} />}
-      {taken ? <ReviewBar video={taken.blob.type.startsWith('video/')} onRetake={() => setTaken(null)} onUse={use} /> : null}
-      {taken || camera.state === 'denied' ? null : <ShutterBar mode={mode} canVideo={Boolean(props.ask.video)} recording={recorder.recording} onMode={setMode} onShoot={() => void shoot()} onFlip={() => setFacing(facing === 'environment' ? 'user' : 'environment')} onGallery={() => gallery.current?.click()} />}
+    <div data-testid="camara-web" role="dialog" aria-modal="true" aria-label={ask.title} className="fixed inset-0 z-[90] overflow-hidden bg-black text-white">
+      <ShotOrLive camera={camera} taken={taken} facing={shooting.facing} pinch={pinch} />
+      {blinks ? <i key={blinks} aria-hidden className="camera-blink pointer-events-none absolute inset-0 bg-white opacity-0" /> : null}
+      {/* Over the picture and never over each other: upright one under the other, sideways the controls in a column on the right. */}
+      <div className="pointer-events-none absolute inset-0 flex flex-col gap-3 pb-[max(16px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] pt-[max(12px,env(safe-area-inset-top))] landscape:flex-row">
+        <OverPicture ask={ask} shooting={shooting} lens={lens} reviewing={taken !== null} />
+        <div className="pointer-events-auto mx-auto flex w-full max-w-[460px] shrink-0 flex-col items-center justify-end gap-2.5 landscape:mx-0 landscape:w-[300px] landscape:gap-1.5">
+          {taken
+            ? <ReviewBar video={taken.blob.type.startsWith('video/')} onRetake={() => setTaken(null)} onUse={() => onDone(shooting.fileOf(taken.blob, taken.takenAt))} />
+            : <LiveControls ask={ask} shooting={shooting} burst={burst} zoom={<ZoomPills lens={lens} slider={zoomSlider} />} onLook={() => setLooking(true)} onGallery={() => gallery.current?.click()} onClose={() => onDone(null)} />}
+        </div>
+      </div>
+      {looking ? <TakenSheet burst={burst} onClose={() => setLooking(false)} /> : null}
       {/* As the APK: the gallery from inside the camera; a picked file carries no stamp (it was not shot now). */}
       {/* gates-allow: camara this IS the camera's own gallery button, not a second way to shoot */}
-      <input ref={gallery} type="file" data-testid="galeria-camara" accept={props.ask.video ? 'image/*,video/*' : 'image/*'} hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) props.onDone(file); }} />
+      <input ref={gallery} type="file" data-testid="galeria-camara" accept={ask.video ? 'image/*,video/*' : 'image/*'} multiple={Boolean(ask.burst)} hidden onChange={(event) => { const files = [...(event.target.files ?? [])]; event.target.value = ''; pick(files); }} />
+    </div>
+  );
+}
+type Shooting = ReturnType<typeof useShooting>;
+
+/** What is written over the picture: the title or the clock, the flash, the chips, the logo and the live stamp. */
+function OverPicture({ ask, shooting, lens, reviewing }: { ask: WebCameraAsk; shooting: Shooting; lens: ReturnType<typeof useLensControls>; reviewing: boolean }) {
+  const { camera, live, logo, recorder } = shooting;
+  const clock = recorder.recording ? recordingLabel(recorder.elapsedMs, ask.video?.maxSeconds) : null;
+  const chips = !reviewing && !recorder.recording && camera.state === 'live';
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-2">
+      <div className="space-y-2">
+        <TopBar title={ask.title} clock={clock} flash={lens.canTorch && !reviewing ? { on: lens.torch, toggle: lens.toggleTorch } : null} />
+        <div className="flex items-start justify-between gap-2">{chips ? <Chips point={live.point} logo={logo} onLogo={shooting.toggleLogo} /> : <span />}<LogoPicture shown={logo && camera.state !== 'denied'} /></div>
+      </div>
+      {camera.state === 'denied' ? null : <StampOverlay stamp={live.stamp} />}
     </div>
   );
 }
 
-function ShotOrLive(props: { camera: ReturnType<typeof useCameraStream>; taken: Taken | null; facing: 'environment' | 'user'; pinch: ReturnType<typeof usePinchZoom> }) {
+type LiveControlsProps = { ask: WebCameraAsk; shooting: Shooting; burst: Burst; zoom: ReactNode; onLook: () => void; onGallery: () => void; onClose: () => void };
+/** From top to bottom: what there is to say, the zoom, the shutter, «Foto | Video» and the way out. */
+function LiveControls({ ask, shooting, burst, zoom, onLook, onGallery, onClose }: LiveControlsProps) {
+  const { state } = shooting.camera;
+  const { recording } = shooting.recorder;
+  const { shots, full, newest } = burst;
+  return (
+    <>
+      <HintPill text={state === 'denied' ? DENIED : burstHint(shots, ask.burst?.max)} />
+      {state === 'live' ? zoom : null}
+      <ShutterRow mode={shooting.mode} recording={recording} resting={state !== 'live' || (full && !recording)} thumb={shots.length ? <BurstThumb shots={shots} flying={newest} onOpen={onLook} /> : null} onShoot={() => void shooting.shoot()} onFlip={shooting.flip} onGallery={ask.gallery === false ? undefined : onGallery} />
+      {ask.video && !recording ? <ModeTabs mode={shooting.mode} onMode={shooting.setMode} /> : null}
+      {recording ? null : <DoneButton label={doneLabel(shots)} taken={shots.length > 0} onClick={onClose} />}
+    </>
+  );
+}
+
+/** The space's logo, where the server burns it. */
+function LogoPicture({ shown }: { shown: boolean }) {
+  const logo = useCurrentSpaceLogo();
+  return shown && logo ? <img data-testid="sello-logo" src={logo} alt="" className="h-16 w-16 rounded-xl object-cover [@media(max-height:700px)]:h-12 [@media(max-height:700px)]:w-12" /> : null;
+}
+
+/** Edge to edge, with a soft shade where the controls go. */
+function ShotOrLive(props: { camera: ReturnType<typeof useCameraStream>; taken: Taken | null; facing: Facing; pinch: ReturnType<typeof usePinchZoom> }) {
   const mirror = props.facing === 'user' ? '-scale-x-100' : '';
+  const filmed = props.taken?.blob.type.startsWith('video/');
   return (
     // touch-none: two fingers zoom the lens, not the page.
     <div className="absolute inset-0 touch-none" {...(props.taken ? {} : props.pinch)}>
       <video ref={props.camera.video} autoPlay playsInline muted className={`h-full w-full object-cover ${mirror} ${props.taken ? 'hidden' : ''}`} />
-      {props.taken?.blob.type.startsWith('video/') ? <video data-testid="revision-video" src={props.taken.url} autoPlay loop muted playsInline className="absolute inset-0 h-full w-full object-cover" /> : null}
-      {props.taken && !props.taken.blob.type.startsWith('video/') ? <img data-testid="revision-foto" src={props.taken.url} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
-    </div>
-  );
-}
-
-function TopBar(props: { title: string; clock: string | null; onClose: () => void; flash: { on: boolean; toggle: () => void } | null }) {
-  return (
-    <div className="absolute inset-x-0 top-0 flex items-center gap-3 px-3 pt-[max(12px,env(safe-area-inset-top))]">
-      <button type="button" data-testid="cerrar-camara" aria-label="Cerrar la cámara" onClick={props.onClose} className="grid h-11 w-11 place-items-center rounded-full bg-black/45"><X size={22} /></button>
-      <p className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold">
-        {props.clock ? <span className="inline-flex items-center gap-2 rounded-full border border-red-500 bg-black/55 px-3 py-1 tabular-nums"><span className="h-2 w-2 rounded-full bg-red-600" />{props.clock}</span> : props.title}
-      </p>
-      {props.flash ? (
-        <button type="button" data-testid="flash-camara" aria-pressed={props.flash.on} aria-label={props.flash.on ? 'Apagar el flash' : 'Prender el flash'} onClick={props.flash.toggle} className="grid h-11 w-11 place-items-center rounded-full bg-black/45">{props.flash.on ? <Zap size={20} /> : <ZapOff size={20} />}</button>
-      ) : <span className="h-11 w-11" />}
-    </div>
-  );
-}
-
-function Chips(props: { point: GeoPoint | null; logo: boolean; onLogo: () => void }) {
-  return (
-    <div className="absolute inset-x-0 top-[calc(max(12px,env(safe-area-inset-top))+56px)] flex justify-center gap-2">
-      <button type="button" data-testid="chip-logo" aria-pressed={props.logo} onClick={props.onLogo} className={`h-9 rounded-full px-3 text-[13px] font-semibold ${props.logo ? 'bg-white text-black' : 'bg-black/45 text-white'}`}>Logo</button>
-      {props.point ? <span className="flex h-9 items-center gap-1.5 rounded-full bg-black/45 px-3 text-[13px] font-semibold"><span className="h-2 w-2 rounded-full bg-en-linea" />GPS {precisionLabel(props.point)}</span> : null}
-    </div>
-  );
-}
-
-/** Bottom left, above the controls: the same lines the server burns. */
-function StampOverlay(props: { stamp: Timemark; lifted: boolean }) {
-  return (
-    <div data-testid="sello-en-vivo" className={`pointer-events-none absolute left-4 right-4 [text-shadow:0_1px_3px_rgba(0,0,0,0.55)] ${props.lifted ? 'bottom-[200px]' : 'bottom-[150px]'}`}>
-      <div className="flex items-center gap-3">
-        <span className="text-[44px] font-bold leading-none tabular-nums">{props.stamp.hour}</span>
-        <span className="w-1 self-stretch rounded bg-primary" />
-        <span className="text-[15px] leading-tight"><b>{props.stamp.date}</b><br /><span className="opacity-85">{props.stamp.weekday}</span></span>
-      </div>
-      {props.stamp.address ? <p className="mt-1 truncate text-[15px] font-semibold">{props.stamp.address}</p> : null}
-      {props.stamp.coords ? <p className="truncate text-[12px] opacity-85">{props.stamp.coords}</p> : null}
-    </div>
-  );
-}
-
-function ShutterBar(props: { mode: CameraMode; canVideo: boolean; recording: boolean; onMode: (mode: CameraMode) => void; onShoot: () => void; onFlip: () => void; onGallery: () => void }) {
-  const label = props.mode === 'video' ? (props.recording ? 'Detener el video' : 'Grabar video') : 'Tomar la foto';
-  return (
-    <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 pb-[max(20px,env(safe-area-inset-bottom))] pt-3">
-      {props.canVideo && !props.recording ? (
-        <div role="tablist" className="flex gap-6 text-[15px] font-bold tracking-widest">
-          {(['picture', 'video'] as const).map((mode) => <button key={mode} type="button" role="tab" data-testid={`modo-${mode}`} aria-selected={props.mode === mode} onClick={() => props.onMode(mode)} className={props.mode === mode ? 'opacity-100' : 'opacity-55'}>{mode === 'picture' ? 'FOTO' : 'VIDEO'}</button>)}
-        </div>
-      ) : null}
-      <div className="flex w-full items-center justify-around">
-        {props.recording ? <span className="h-12 w-12" /> : <button type="button" data-testid="galeria" aria-label="Elegir de la galería" onClick={props.onGallery} className="grid h-12 w-12 place-items-center rounded-full bg-black/45"><GalleryIcon size={22} /></button>}
-        <button type="button" data-testid="disparador" aria-label={label} onClick={props.onShoot} className="grid h-[76px] w-[76px] place-items-center rounded-full border-4 border-white">
-          <span className={props.recording ? 'h-7 w-7 rounded-md bg-red-600' : `h-[60px] w-[60px] rounded-full ${props.mode === 'video' ? 'bg-red-600' : 'bg-white'}`} />
-        </button>
-        {props.recording ? <span className="h-12 w-12" /> : <button type="button" data-testid="girar-camara" aria-label="Cambiar de cámara" onClick={props.onFlip} className="grid h-12 w-12 place-items-center rounded-full bg-black/45"><RefreshCw size={22} /></button>}
-      </div>
-    </div>
-  );
-}
-
-function ReviewBar(props: { video: boolean; onRetake: () => void; onUse: () => void }) {
-  return (
-    <div className="absolute inset-x-0 bottom-0 flex gap-3 px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-3">
-      <button type="button" data-testid="repetir-toma" onClick={props.onRetake} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-white text-[16px] font-bold"><RotateCcw size={20} />Repetir</button>
-      <button type="button" data-testid="usar-toma" onClick={props.onUse} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary text-[16px] font-bold text-on-primary"><Check size={20} />{props.video ? 'Usar video' : 'Usar foto'}</button>
-    </div>
-  );
-}
-
-function Denied(props: { onClose: () => void }) {
-  return (
-    <div className="absolute inset-0 grid place-items-center px-8 text-center">
-      <div>
-        <p className="text-[16px]">Para tomar la foto, la cámara tiene que estar prendida. Permite la cámara en el navegador.</p>
-        <button type="button" onClick={props.onClose} className="mt-4 h-12 rounded-2xl bg-white px-6 text-[15px] font-bold text-black">Cerrar</button>
-      </div>
+      {props.taken && filmed ? <video data-testid="revision-video" src={props.taken.url} autoPlay loop muted playsInline className="absolute inset-0 h-full w-full object-cover" /> : null}
+      {props.taken && !filmed ? <img data-testid="revision-foto" src={props.taken.url} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[18%] bg-gradient-to-b from-black/45 to-transparent" />
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/65 to-transparent" />
     </div>
   );
 }

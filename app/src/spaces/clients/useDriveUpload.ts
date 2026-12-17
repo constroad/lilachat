@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { documentTypeOf, DRIVE_DOCUMENT_MIME_TYPES, DRIVE_PASTE_EMPTY, DRIVE_QUEUED, DRIVE_UPLOAD_DONE, driveJobLabel, newFieldJob, watchFieldRun, type FieldJob, type FieldJobFile, type FieldRunWatch, DRIVE_VIDEO_SECONDS, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, OBSERVATION_VIDEO_SECONDS, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type EvidenceFile, type ManualPhotoUpload, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps, type AreaCreateRequest, type AreaEditRequest, type AreaRemoveRequest, stampFieldsOf, type GeoPoint, type ShotLabel, type TimemarkStampAsked, UNIT_VIDEO_CAMERA_TITLE, UNIT_VIDEO_SECONDS, unitVideoLengthRefusal } from '@lilachat/shared';
+import { documentTypeOf, DRIVE_DOCUMENT_MIME_TYPES, DRIVE_PASTE_EMPTY, DRIVE_QUEUED, DRIVE_UPLOAD_DONE, driveJobLabel, newFieldJob, watchFieldRun, type BurstReceipt, type FieldJob, type FieldJobFile, type FieldRunWatch, DRIVE_VIDEO_SECONDS, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, OBSERVATION_VIDEO_SECONDS, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type EvidenceFile, type ManualPhotoUpload, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps, type AreaCreateRequest, type AreaEditRequest, type AreaRemoveRequest, stampFieldsOf, type GeoPoint, type ShotLabel, type TimemarkStampAsked, UNIT_VIDEO_CAMERA_TITLE, UNIT_VIDEO_SECONDS, unitVideoLengthRefusal } from '@lilachat/shared';
 import * as FileSystem from 'expo-file-system/legacy';
 import { submitAppForm } from '../../chat/commands/commandsApi';
 import { openCamera, type CapturedShot } from '../../chat/camara/cameraRequests';
@@ -134,6 +134,16 @@ export async function sendDriveJob(job: FieldJob, jwt: string) {
 }
 registerFieldHandler('drive_file', sendDriveJob);
 
+/** True when the queue says this one reached Portal; without signal it waits, and the camera says it goes by itself. */
+const landedJob = (key: string): Promise<boolean> =>
+  new Promise((resolve) => {
+    const stop = onFieldJobDone((job) => {
+      if (job.key !== key) return;
+      stop();
+      resolve(true);
+    });
+  });
+
 /**
  * A photo, video or document to the service's Drive (José, 06/11). Since 26/11 (José, a site
  * without signal) it is kept on the phone and goes by the field queue, with or without signal: one
@@ -152,17 +162,19 @@ export function useDriveUpload(upload: UploadTarget) {
     });
     return () => void stop();
   }, [serviceId]);
-  const sendFile = async (ready: Promise<{ source: DriveFile; facts: DriveFileFacts }>) => {
+  const sendFile = async (ready: Promise<{ source: DriveFile; facts: DriveFileFacts }>, key = Crypto.randomUUID()): Promise<boolean> => {
     setState({ ...IDLE, sending: true });
     try {
       const { source, facts } = await ready;
       const kept = await keepFieldFile({ uri: source.uri, name: source.name, mime: source.mime, ...(facts.sizeBytes ? { sizeBytes: facts.sizeBytes } : {}), ...(facts.seconds ? { seconds: facts.seconds } : {}), ...(source.stamp ? { stamp: source.stamp } : {}) });
       const scope = { spaceId: upload.target.spaceId, clientId: upload.target.clientId, serviceId, chatId: upload.chatId };
-      await enqueueFieldWork(newFieldJob({ key: Crypto.randomUUID(), kind: 'drive_file', scope, label: driveJobLabel(source.mime), payload: {}, files: [kept], now: Date.now() }));
+      await enqueueFieldWork(newFieldJob({ key, kind: 'drive_file', scope, label: driveJobLabel(source.mime), payload: {}, files: [kept], now: Date.now() }));
       setState({ ...IDLE, message: DRIVE_QUEUED });
+      return true;
     } catch (error) {
       console.warn('drive: keep file', error instanceof Error ? error.name : 'unknown');
       setState({ ...IDLE, message: 'No se pudo guardar el archivo en el teléfono.', failed: true });
+      return false;
     }
   };
   const fromGallery = async (picked: ImagePicker.ImagePickerResult) => {
@@ -170,10 +182,15 @@ export function useDriveUpload(upload: UploadTarget) {
     if (asset) await sendFile(prepared(asset));
   };
   // José 12/11: the Drive's photos and videos come from the new camera, with its stamp.
+  // Since 17/12 it stays open: each shot joins the field queue, which sends them one by one, with or without signal.
   const fromCamera = async (video: boolean) => {
-    const shot = await openCamera({ title: video ? 'Video al Drive' : 'Foto al Drive', video: { maxSeconds: DRIVE_VIDEO_SECONDS, first: video } });
-    if (shot === 'denied') return setState({ ...IDLE, message: CAMERA_DENIED, failed: true });
-    if (shot) await sendFile(preparedShot(shot));
+    const onShot = (shot: CapturedShot): BurstReceipt => {
+      const key = Crypto.randomUUID();
+      const landed = landedJob(key);
+      return { sent: sendFile(preparedShot(shot), key).then((kept) => (kept ? landed : false)) };
+    };
+    const closed = await openCamera({ title: 'Fotos y videos al Drive', video: { maxSeconds: DRIVE_VIDEO_SECONDS, first: video }, burst: { onShot } });
+    if (closed === 'denied') setState({ ...IDLE, message: CAMERA_DENIED, failed: true });
   };
   // Jeremy via José 13/11: a PDF, Word, Excel or PowerPoint to the Drive too.
   const fromFiles = async () => {

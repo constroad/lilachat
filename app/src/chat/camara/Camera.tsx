@@ -1,53 +1,40 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Animated, FlatList, Image as NativeImage, Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { CameraView, type CameraCapturedPicture } from 'expo-camera';
-import * as MediaLibrary from 'expo-media-library/legacy';
-import { Image } from 'expo-image';
+import { Image as NativeImage, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import { Image as GalleryIcon, RefreshCcw, X, Zap, ZapOff } from 'lucide-react-native';
-import { recordingLabel, VIDEO_BITRATE, type GeoPoint, type Timemark, type TimemarkStampAsked } from '@lilachat/shared';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { recordingLabel } from '@lilachat/shared';
 import { Modal } from '../../ui/Modal';
-import { reportarError } from '../../ui/reportarError';
 import { useMargenes } from '../../ui/useMargenes';
-import { getCurrentSpaceId, useStampLogo } from '../../spaces/currentSpace';
-import { FLASH_LABEL, NEXT_FLASH, type FlashMode } from './flash';
 import { CameraChips } from './CameraChips';
+import { CameraControls } from './CameraControls';
+import { cameraLayoutOf, stampFrameOf, type CameraLayout, type Insets, type Size } from './cameraLayout';
+import { CameraPanel, PanelButton, PanelHint } from './CameraPanel';
+import { CameraTop } from './CameraTop';
+import { isVideo, type Burst, type TakenMedia } from './cameraTypes';
+import { NEXT_FLASH, type FlashMode } from './flash';
+import { Lens, useLensPermission, type LensHandle } from './Lens';
+import type { CameraMode } from './ModeSwitch';
 import { StampOverlay } from './StampOverlay';
+import { TakenSheet } from './TakenSheet';
+import { useBurst } from './useBurst';
+import { useCapture, type Capture } from './useCapture';
+import { useRecent } from './useRecent';
+import { useStampLook, type StampLook } from './useStampLook';
 import { VideoPreview } from './VideoPreview';
-import { useCameraLogo } from './cameraLogoPref';
-import { useLiveStamp } from './useLiveStamp';
-import { useVideoRecording } from './useVideoRecording';
-import { ModeSwitch, RECORD_RED, type CameraMode } from './ModeSwitch';
-import { useCameraZoom, ZoomChips } from './ZoomControls';
+import { useCameraZoom, type CameraZoom } from './ZoomControls';
 
-/**
- * THE camera of the APK (José 13/11: «solo un componente cámara, los demás borrarlos»): the chat,
- * every report, form, observation and Drive shot open this one. Photo and video, the live
- * Timemark-like stamp (hour, date, weekday, address and the space's logo by its chip) that the
- * server burns in once, .6x / 1x / 2x and the pinch, flash, and the controls in a right column
- * when the phone is held sideways. What happens after the shot is the caller's: the chat opens
- * «Enviar» on top, a form asks «Repetir» or «Usar foto».
- */
-export type TakenMedia = {
-  uri: string;
-  mime: string;
-  fileName: string;
-  width?: number;
-  height?: number;
-  takenAt: string;
-  /** A video's length, for a ticket's limit. */
-  seconds?: number;
-  /** What the server burns in; a photo picked from the gallery has none. */
-  stamp?: TimemarkStampAsked;
-  /** The stamp as the camera showed it, frozen at the shot (José 13/11). */
-  seen?: { stamp: Timemark; logoUrl: string | null };
-};
+export type { TakenMedia } from './cameraTypes';
 
+/** What draws over the shot once taken: where it goes and how to take it again. */
+export type TakenStep = { taken: TakenMedia; retake: () => void; layout: CameraLayout; insets: Insets };
 export type CameraProps = {
   testID: string;
   /** The pill at the top: «Para: Planta» in the chat, the report's name in a form. */
   title: string;
-  /** FOTO / VIDEO; without it, photo only. */
+  /** «Encuadra el número del termómetro», over the zoom. */
+  hint?: string;
+  /** Foto / Video; without it, photo only. */
   video?: { maxSeconds?: number; first?: boolean };
   /** The «Sonido» chip in video (the chat's). */
   soundChip?: boolean;
@@ -55,37 +42,32 @@ export type CameraProps = {
   recent?: boolean;
   /** The shot behind what `renderTaken` draws (a form reviews it); otherwise black. */
   showShot?: boolean;
+  /** Neither stamp nor place: a group's or a person's own picture. */
+  plain?: boolean;
+  /** It stays open and gives each shot at once: nothing is reviewed and `renderTaken` is not called. */
+  burst?: Burst<TakenMedia>;
   onGallery?: () => void;
   onClose: () => void;
-  renderTaken: (taken: TakenMedia, retake: () => void) => ReactNode;
+  renderTaken: (step: TakenStep) => ReactNode;
   /** Android's «back» inside what `renderTaken` drew (the crop of «Enviar»): true when it took the step. */
   takenBack?: { current: (() => boolean) | null };
 };
 
-const PHOTO_MIME = 'image/jpeg';
-const VIDEO_MIME = 'video/mp4';
-const MS_PER_SECOND = 1000;
-const RECENT = 12;
-const THUMB = 56;
-const SHUTTER = 76;
-const SIDE_BUTTON = 48;
-const BLINK_IN_MS = 60;
-const BLINK_OUT_MS = 160;
-/** Held sideways the controls go to a column on the right (design cam-02). */
-const SIDE_COLUMN = 124;
-/** The chips sit under the top bar; the logo goes under the chips, not behind them. */
-const CHIPS_BELOW = 56;
-const CHIP_ROW = 44;
-const ZOOM_EDGE = 16;
-/** What the bottom panel takes, so the stamp sits above it: the shutter row, FOTO / VIDEO and the recent strip. */
-const SHUTTER_ROW = 120;
-const MODE_ROW = 52;
-const RECENT_ROW = THUMB + 12;
+/** A picture the lens never gives must not keep the person inside. */
+const LAST_PICTURE_MS = 4_000;
+const CONTROLS_AIR = 8;
 
+/**
+ * THE camera of the APK (José 13/11 and 17/12: «solo usamos una»): the chat, every report, form, dispatch, observation
+ * and Drive shot open this one. The picture fills the screen and the controls are glass over it: the live Timemark-like
+ * stamp that the server burns in once, the zoom and the pinch, flash, photo and video, and a right column when the phone
+ * is held sideways. One shot goes to the caller (`renderTaken`); with `burst` it stays open and «Listo» closes it.
+ */
 export function Camera(props: CameraProps) {
   const back = useRef<(() => void) | null>(null);
   return (
-    <Modal visible animationType="fade" statusBarTranslucent onRequestClose={() => back.current?.()}>
+    <Modal visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => back.current?.()}>
+      <StatusBar barStyle="light-content" />
       {/* An Android Modal needs its own gesture root, or the pinch to zoom never arrives. */}
       <GestureHandlerRootView style={{ flex: 1 }}>
         <CameraBody {...props} backRef={back} />
@@ -94,250 +76,131 @@ export function Camera(props: CameraProps) {
   );
 }
 
-type Frame = { width: number; height: number; bottomInset: number; topInset: number; rightInset: number };
-
 function CameraBody(props: CameraProps & { backRef: { current: (() => void) | null } }) {
-  const { width, height } = useWindowDimensions();
-  const landscape = width > height;
-  const margins = useMargenes();
-  const camera = useRef<CameraView>(null);
+  const { screen, layout, insets, measure } = useCameraSpace();
+  const lens = useRef<LensHandle>(null);
   const zoom = useCameraZoom();
+  const permission = useLensPermission();
   const [mode, setMode] = useState<CameraMode>(props.video?.first ? 'video' : 'picture');
   const [front, setFront] = useState(false);
   const [flash, setFlash] = useState<FlashMode>('auto');
   const [sound, setSound] = useState(true);
+  const [panel, setPanel] = useState(0);
+  const look = useStampLook(!props.plain);
+  const burst = useBurst(props.burst);
+  const capture = useCapture({ lens, sound, maxSeconds: props.video?.maxSeconds, look, burst });
   const recent = useRecent(Boolean(props.recent));
-  const look = useStampLook();
-  const capture = useCapture(camera, sound, props.video?.maxSeconds, look);
+  const leaving = useLeaving(capture.saving, props.onClose);
+  const sheet = useTakenSheet();
   const { taken } = capture;
-  props.backRef.current = () => backStep(props, capture);
-  const shownRecent = props.recent && mode === 'picture' ? recent : [];
-  const right = landscape ? SIDE_COLUMN : 0;
-  const frame: Frame = { width: width - right, height, bottomInset: landscape ? margins.pie : panelHeight(margins.pie, Boolean(props.video), shownRecent.length > 0), topInset: margins.cabecera + CHIPS_BELOW + CHIP_ROW, rightInset: right };
+  props.backRef.current = () => void (sheet.back() || backStep(props, capture, leaving.leave));
+  const frame = stampFrameOf(screen, layout, panel, insets);
+  const right = layout.landscape && !(taken && !props.showShot) ? frame.rightInset : 0;
   return (
-    <View testID={props.testID} className="flex-1 bg-black">
-      <Viewfinder camera={camera} taken={taken} showShot={Boolean(props.showShot)} shooting={capture.shooting} blink={capture.blink} mode={mode} front={front} flash={flash} sound={sound} zoom={zoom} />
-      <StampLayer taken={taken} showShot={Boolean(props.showShot)} look={look} frame={frame} />
-      <TopBar title={props.title} flash={taken ? null : flash} right={right} recording={capture.recording ? recordingLabel(capture.elapsedMs, props.video?.maxSeconds) : null} onClose={props.onClose} onFlash={() => setFlash((before) => NEXT_FLASH[before])} />
-      {taken ? (
-        props.renderTaken(taken, capture.retake)
-      ) : (
-        <>
-          <CameraChips logoOn={look.logoOn} logoUrl={look.spaceLogo} precision={look.live.point?.precision ?? null} top={margins.cabecera + CHIPS_BELOW} sound={props.soundChip && mode === 'video' && !capture.recording ? { on: sound, onToggle: () => setSound((before) => !before) } : undefined} />
-          <ZoomChips zoom={zoom} right={right + ZOOM_EDGE} />
-          <Controls landscape={landscape} mode={mode} onMode={props.video ? setMode : undefined} recent={shownRecent} recording={capture.recording} shooting={capture.shooting} onPick={capture.pick} onShoot={() => void (mode === 'video' ? capture.record() : capture.shoot())} onFlip={() => setFront((before) => !before)} onGallery={props.onGallery} />
-        </>
+    <View testID={props.testID} className="flex-1 bg-black" onLayout={(event) => measure(event.nativeEvent.layout)}>
+      <Viewfinder lens={lens} capture={capture} showShot={Boolean(props.showShot)} single={!burst.on} mode={mode} front={front} flash={flash} sound={sound} zoom={zoom} />
+      {look.on && panel > 0 ? <StampLayer taken={taken} showShot={Boolean(props.showShot)} look={look} frame={frame} /> : null}
+      {taken && !props.showShot ? null : (
+        <CameraTop title={props.title} top={insets.top} right={right} flash={taken ? null : flash} recording={capture.recording ? recordingLabel(capture.elapsedMs, props.video?.maxSeconds) : null} onFlash={() => setFlash((before) => NEXT_FLASH[before])}>
+          {look.on && !taken ? <CameraChips logoOn={look.logoOn} logoUrl={look.spaceLogo} precision={look.live.point?.precision ?? null} sound={props.soundChip && mode === 'video' && !capture.recording ? { on: sound, onToggle: () => setSound((before) => !before) } : undefined} /> : null}
+        </CameraTop>
       )}
+      {taken ? props.renderTaken({ taken, retake: capture.retake, layout, insets }) : permission.denied ? <NoPermission layout={layout} insets={insets} blocked={permission.blocked} onAsk={permission.ask} onClose={props.onClose} /> : (
+        <CameraControls layout={layout} insets={insets} screen={screen} mode={mode} onMode={props.video ? setMode : undefined} zoom={zoom} recent={mode === 'picture' ? recent : []} capture={capture} burst={burst} hint={props.hint} leaving={leaving.on} onFlip={() => setFront((before) => !before)} onGallery={props.onGallery} onSeeTaken={sheet.open} onDone={leaving.leave} onHeight={setPanel} />
+      )}
+      {sheet.shown ? <TakenSheet burst={burst} screen={screen} bottom={insets.bottom} big={sheet.big} onBig={sheet.setBig} onClose={sheet.close} /> : null}
     </View>
   );
 }
 
-/** Android's «back», one step at a time: what the caller drew (the crop), the recording, the shot, and only then the camera. */
-function backStep(props: CameraProps, capture: { recording: boolean; stopRecording: () => void; taken: TakenMedia | null; retake: () => void }): void {
-  if (props.takenBack?.current?.()) return;
-  if (capture.recording) return capture.stopRecording();
-  if (capture.taken) return capture.retake();
-  props.onClose();
+/** Its own size, not the window's: on a tablet a chat's camera may be drawn in a pane. */
+function useCameraSpace() {
+  const window = useWindowDimensions();
+  const margins = useMargenes();
+  const { right } = useSafeAreaInsets();
+  const [own, setOwn] = useState<Size | null>(null);
+  const screen = own ?? { width: window.width, height: window.height };
+  const measure = ({ width, height }: Size) => setOwn((before) => (before?.width === width && before.height === height ? before : { width, height }));
+  const insets: Insets = { top: margins.cabecera, bottom: margins.pie + CONTROLS_AIR, right };
+  return { screen, layout: cameraLayoutOf(screen), insets, measure };
 }
 
-/** What the bottom panel takes, so the stamp sits above it. */
-const panelHeight = (pie: number, withModes: boolean, withRecent: boolean) => SHUTTER_ROW + pie + (withModes ? MODE_ROW : 0) + (withRecent ? RECENT_ROW : 0);
+/** «Listo» with the last picture still being saved waits for it: closing the lens would lose it. */
+function useLeaving(saving: number, onClose: () => void) {
+  const [on, setOn] = useState(false);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!on) return undefined;
+    if (saving === 0) return close.current();
+    const timer = setTimeout(() => close.current(), LAST_PICTURE_MS);
+    return () => clearTimeout(timer);
+  }, [on, saving]);
+  return { on, leave: () => (saving > 0 ? setOn(true) : onClose()) };
+}
 
-type ViewfinderProps = { camera: RefObject<CameraView | null>; taken: TakenMedia | null; showShot: boolean; shooting: boolean; blink: Animated.Value; mode: CameraMode; front: boolean; flash: FlashMode; sound: boolean; zoom: ReturnType<typeof useCameraZoom> };
+/** «Lo que tomaste» and the one seen big; `back` closes them one at a time. */
+function useTakenSheet() {
+  const [shown, setShown] = useState(false);
+  const [big, setBig] = useState<string | null>(null);
+  const close = () => (setBig(null), setShown(false));
+  const back = (): boolean => {
+    if (big) setBig(null);
+    else if (shown) close();
+    return shown;
+  };
+  return { shown, big, setBig, open: () => setShown(true), close, back };
+}
 
-/** The live camera (or the shot to review), black while it captures, and the shutter's white blink. */
+/** Android's «back», one step at a time: what the caller drew (the crop), the recording, the shot, and only then the camera. */
+function backStep(props: CameraProps, capture: Capture, leave: () => void): void {
+  if (props.takenBack?.current?.()) return;
+  if (capture.recording) return void capture.stopRecording();
+  if (capture.taken) return void capture.retake();
+  leave();
+}
+
+type ViewfinderProps = { lens: RefObject<LensHandle | null>; capture: Capture; showShot: boolean; single: boolean; mode: CameraMode; front: boolean; flash: FlashMode; sound: boolean; zoom: CameraZoom };
+
+/** The live camera (or the shot to review) from edge to edge, and the shutter's white blink. */
 function Viewfinder(props: ViewfinderProps) {
-  const reviewing = Boolean(props.taken && props.showShot);
+  const { taken, shooting, blinkStyle } = props.capture;
+  const reviewing = taken !== null && props.showShot;
   return (
     <>
-      {reviewing && props.taken ? <ShotPreview taken={props.taken} /> : (
+      {reviewing ? <ShotPreview taken={taken} /> : (
         <GestureDetector gesture={props.zoom.pinch}>
-          <CameraView ref={props.camera} style={{ flex: 1 }} mode={props.mode} facing={props.front ? 'front' : 'back'} flash={props.flash} mute={!props.sound} videoQuality="720p" videoBitrate={VIDEO_BITRATE} active={!props.taken} zoom={props.zoom.native} onCameraReady={props.zoom.onReady} />
+          <View collapsable={false} style={StyleSheet.absoluteFill}>
+            <Lens ref={props.lens} quiet mode={props.mode} front={props.front} flash={props.flash} mute={!props.sound} active={!taken} zoom={props.zoom.native} onReady={props.zoom.onReady} />
+          </View>
         </GestureDetector>
       )}
-      {/* While it captures the preview goes transparent and would show the screen behind it. */}
-      {props.shooting || (props.taken && !reviewing) ? <View pointerEvents="none" className="absolute inset-0 bg-black" /> : null}
-      <Animated.View pointerEvents="none" className="absolute inset-0 bg-white" style={{ opacity: props.blink }} />
+      {/* Closing the lens for the review, the preview goes transparent and would show the screen behind it. In a burst it never closes. */}
+      {(props.single && shooting) || (taken && !reviewing) ? <View pointerEvents="none" className="absolute inset-0 bg-black" /> : null}
+      <Animated.View pointerEvents="none" className="bg-white" style={[StyleSheet.absoluteFill, blinkStyle]} />
     </>
   );
 }
 
+/** The photo, or the video playing in a loop (designs cam-03/cam-06). */
+function ShotPreview({ taken }: { taken: TakenMedia }) {
+  if (isVideo(taken)) return <VideoPreview uri={taken.uri} fit="cover" />;
+  return <NativeImage source={{ uri: taken.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />;
+}
+
 /** The live stamp; over a shot under review, the one frozen at the shot; nothing behind «Enviar» (it draws its own). */
-function StampLayer(props: { taken: TakenMedia | null; showShot: boolean; look: StampLook; frame: Frame }) {
+function StampLayer(props: { taken: TakenMedia | null; showShot: boolean; look: StampLook; frame: ReturnType<typeof stampFrameOf> }) {
   if (!props.taken) return <StampOverlay stamp={props.look.live.stamp} logoUrl={props.look.logoUrl} {...props.frame} />;
   if (!props.showShot || !props.taken.seen) return null;
   return <StampOverlay stamp={props.taken.seen.stamp} logoUrl={props.taken.seen.logoUrl} {...props.frame} />;
 }
 
-/** The stamp the camera draws now: its clock and GPS, and the space's logo when its chip is on. */
-function useStampLook() {
-  const live = useLiveStamp();
-  const logoOn = useCameraLogo();
-  const spaceLogo = useStampLogo(getCurrentSpaceId());
-  const logoUrl = logoOn && spaceLogo ? spaceLogo : null;
-  return { live, logoOn, spaceLogo, logoUrl };
-}
-type StampLook = ReturnType<typeof useStampLook>;
-
-const stampAt = (point: GeoPoint | null, logo: boolean, takenAt: string): TimemarkStampAsked => ({ timemark: true, point, logo, takenAt });
-
-/** The photo, the video, or a recent one picked from the strip; and the shutter's blink. */
-function useCapture(camera: RefObject<CameraView | null>, sound: boolean, maxSeconds: number | undefined, look: StampLook) {
-  const blink = useRef(new Animated.Value(0)).current;
-  const [shooting, setShooting] = useState(false);
-  const [taken, setTaken] = useState<TakenMedia | null>(null);
-  const video = useVideoRecording(camera, sound, maxSeconds);
-  const frozen = (takenAt: string) => ({ stamp: stampAt(look.live.point, Boolean(look.logoUrl), takenAt), seen: { stamp: look.live.stamp, logoUrl: look.logoUrl } });
-  const shoot = async () => {
-    if (shooting || !camera.current) return;
-    setShooting(true);
-    Animated.sequence([Animated.timing(blink, { toValue: 1, duration: BLINK_IN_MS, useNativeDriver: true }), Animated.timing(blink, { toValue: 0, duration: BLINK_OUT_MS, useNativeDriver: true })]).start();
-    const takenAt = new Date().toISOString();
-    const stamped = frozen(takenAt);
-    try {
-      // `quality: 1`: native and whole; the server shrinks it once while it burns the stamp.
-      await camera.current.takePictureAsync({ quality: 1, onPictureSaved: (picture: CameraCapturedPicture) => (setTaken({ ...pictureOf(picture, takenAt), ...stamped }), setShooting(false)) });
-    } catch (error) {
-      reportarError('Camera.shoot', error);
-      setShooting(false);
-    }
-  };
-  const record = async () => {
-    if (video.recording) return video.stop();
-    const recorded = await video.start();
-    if (recorded) setTaken({ uri: recorded.uri, mime: VIDEO_MIME, fileName: `video-${Date.now()}.mp4`, takenAt: recorded.startedAt, seconds: Math.round((Date.now() - Date.parse(recorded.startedAt)) / MS_PER_SECOND), ...frozen(recorded.startedAt) });
-  };
-  const pick = (asset: MediaLibrary.Asset) => setTaken({ uri: asset.uri, mime: PHOTO_MIME, fileName: asset.filename, width: asset.width, height: asset.height, takenAt: new Date(asset.creationTime).toISOString() });
-  const retake = () => (setTaken(null), setShooting(false));
-  return { blink, shooting, taken, recording: video.recording, elapsedMs: video.elapsedMs, stopRecording: video.stop, shoot, record, pick, retake };
-}
-
-const pictureOf = (picture: CameraCapturedPicture, takenAt: string) => ({ uri: picture.uri, mime: PHOTO_MIME, fileName: `foto-${Date.now()}.jpg`, width: picture.width, height: picture.height, takenAt });
-
-/** The shot to review: the photo, or the video playing in a loop (designs cam-03/cam-06). */
-function ShotPreview(props: { taken: TakenMedia }) {
-  if (props.taken.mime.startsWith('video/')) return <VideoPreview uri={props.taken.uri} fit="cover" />;
-  return <NativeImage source={{ uri: props.taken.uri }} style={{ flex: 1 }} resizeMode="cover" />;
-}
-
-/** ✕, the title (or the recording clock) and the flash; under the side column's left edge when sideways. */
-function TopBar(props: { title: string; flash: FlashMode | null; right: number; recording: string | null; onClose: () => void; onFlash: () => void }) {
-  const margins = useMargenes();
+function NoPermission(props: { layout: CameraLayout; insets: Insets; blocked: boolean; onAsk: () => void; onClose: () => void }) {
   return (
-    <View className="absolute left-0 top-0 flex-row items-center gap-3 px-3" style={{ paddingTop: margins.cabecera, right: props.right }}>
-      <Pressable testID="btn-cerrar-camara" accessibilityLabel="Cerrar la cámara" onPress={props.onClose} className="h-11 w-11 items-center justify-center rounded-full bg-black/45">
-        <X size={24} color="white" />
-      </Pressable>
-      {/* Audit 12/11: white on a bright frame (the sun on site) vanished; it sits on its own dark pill. */}
-      <View className="min-w-0 flex-1 items-center">
-        {props.recording ? (
-          <View testID="reloj-de-video" className="flex-row items-center gap-2 rounded-full border border-red-500 bg-black/60 px-3 py-1.5">
-            <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: RECORD_RED }} />
-            <Text className="text-[15px] font-bold" style={{ color: 'white', fontVariant: ['tabular-nums'] }}>{props.recording}</Text>
-          </View>
-        ) : (
-          <Text className="max-w-full rounded-full bg-black/55 px-3 py-1.5 text-center text-[15px] font-semibold" style={{ color: 'white' }} numberOfLines={1}>{props.title}</Text>
-        )}
-      </View>
-      {props.flash === null ? <View className="w-11" /> : (
-        <Pressable testID="btn-flash" accessibilityLabel={`Flash: ${FLASH_LABEL[props.flash]}`} onPress={props.onFlash} className="h-11 flex-row items-center gap-1 rounded-full bg-black/45 px-3">
-          {props.flash === 'off' ? <ZapOff size={20} color="white" /> : <Zap size={20} color="white" />}
-          <Text className="text-[13px] font-semibold" style={{ color: 'white' }}>{FLASH_LABEL[props.flash]}</Text>
-        </Pressable>
-      )}
-    </View>
+    <CameraPanel layout={props.layout} insets={props.insets}>
+      <PanelHint text="Permite la cámara para usarla" />
+      <PanelButton testID="btn-permitir-camara" filled label={props.blocked ? 'Abrir ajustes' : 'Permitir la cámara'} onPress={props.onAsk} />
+      <PanelButton testID="btn-listo-camara" filled={false} label="Cancelar" onPress={props.onClose} />
+    </CameraPanel>
   );
-}
-
-type ControlsProps = { landscape: boolean; mode: CameraMode; onMode?: (mode: CameraMode) => void; recent: MediaLibrary.Asset[]; recording: boolean; shooting: boolean; onPick: (asset: MediaLibrary.Asset) => void; onShoot: () => void; onFlip: () => void; onGallery?: () => void };
-
-/** The recent photos, FOTO / VIDEO and the shutter row (design cam-04); a right column when sideways. */
-function Controls(props: ControlsProps) {
-  const margins = useMargenes();
-  const modes = props.onMode && !props.recording ? <ModeSwitch vertical={props.landscape} mode={props.mode} onMode={props.onMode} /> : null;
-  if (props.landscape) {
-    return (
-      <View testID="columna-de-camara" className="absolute bottom-0 right-0 top-0 items-center justify-center gap-6 bg-black/45" style={{ width: SIDE_COLUMN, paddingBottom: margins.pie }}>
-        {modes}
-        <ShutterRow vertical {...props} />
-      </View>
-    );
-  }
-  return (
-    <View className="absolute bottom-0 left-0 right-0 bg-black/45 pt-3" style={{ paddingBottom: margins.pie + 12 }}>
-      {props.recent.length && !props.recording ? <RecentStrip recent={props.recent} onPick={props.onPick} /> : null}
-      {modes}
-      <ShutterRow {...props} />
-    </View>
-  );
-}
-
-function ShutterRow(props: ControlsProps & { vertical?: boolean }) {
-  const inner = SHUTTER - 16;
-  const label = props.mode === 'video' ? (props.recording ? 'Detener el video' : 'Grabar video') : 'Tomar la foto';
-  const spacer = <View style={{ width: SIDE_BUTTON, height: SIDE_BUTTON }} />;
-  return (
-    <View className={props.vertical ? 'items-center gap-6' : 'flex-row items-center justify-around'}>
-      {props.onGallery && !props.recording ? (
-        <Pressable testID="btn-galeria-camara" accessibilityLabel="Elegir de la galería" disabled={props.shooting} onPress={props.onGallery} className="items-center justify-center rounded-full bg-white/15" style={{ width: SIDE_BUTTON, height: SIDE_BUTTON }}>
-          <GalleryIcon size={22} color="white" />
-        </Pressable>
-      ) : spacer}
-      <Pressable testID="btn-disparar" accessibilityLabel={label} disabled={props.shooting} onPress={props.onShoot} className="items-center justify-center rounded-full border-4 border-white" style={{ width: SHUTTER, height: SHUTTER }}>
-        {props.recording ? (
-          <View className="rounded-md" style={{ width: inner / 2, height: inner / 2, backgroundColor: RECORD_RED }} />
-        ) : (
-          <View className={`rounded-full ${props.shooting ? 'opacity-60' : ''}`} style={{ width: inner, height: inner, backgroundColor: props.mode === 'video' ? RECORD_RED : 'white' }} />
-        )}
-      </Pressable>
-      {props.recording ? spacer : (
-        <Pressable testID="btn-girar-camara" accessibilityLabel="Girar la cámara" onPress={props.onFlip} className="items-center justify-center rounded-full bg-white/15" style={{ width: SIDE_BUTTON, height: SIDE_BUTTON }}>
-          <RefreshCcw size={22} color="white" />
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
-function RecentStrip(props: { recent: MediaLibrary.Asset[]; onPick: (asset: MediaLibrary.Asset) => void }) {
-  return (
-    <FlatList
-      horizontal
-      data={props.recent}
-      keyExtractor={(asset) => asset.id}
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}
-      renderItem={({ item }) => (
-        <Pressable testID={`reciente-${item.id}`} onPress={() => props.onPick(item)}>
-          <Image source={{ uri: item.uri }} style={{ width: THUMB, height: THUMB, borderRadius: 10 }} contentFit="cover" />
-        </Pressable>
-      )}
-    />
-  );
-}
-
-/** The latest photos of the gallery, ONLY if it is already allowed (the camera asks for nothing more). */
-function useRecent(wanted: boolean): MediaLibrary.Asset[] {
-  const [recent, setRecent] = useState<MediaLibrary.Asset[]>([]);
-  useEffect(() => {
-    if (!wanted) return;
-    let alive = true;
-    void loadRecent().then((assets) => alive && setRecent(assets));
-    return () => {
-      alive = false;
-    };
-  }, [wanted]);
-  return recent;
-}
-
-async function loadRecent(): Promise<MediaLibrary.Asset[]> {
-  try {
-    const allowed = await MediaLibrary.getPermissionsAsync(false, ['photo']);
-    if (!allowed.granted) return [];
-    const page = await MediaLibrary.getAssetsAsync({ first: RECENT, mediaType: MediaLibrary.MediaType.photo, sortBy: [[MediaLibrary.SortBy.creationTime, false]] });
-    return page.assets;
-  } catch (error) {
-    reportarError('Camera.recent', error);
-    return [];
-  }
 }

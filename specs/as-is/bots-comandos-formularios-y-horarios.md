@@ -63,6 +63,9 @@ Contrato: `specs/BOTS-API.spec.md` §c-bis a §c-vicies, §c-octodecies (formula
 - Cada comando y acción: `{ global, channels, direct, who }`.
 - `GET/PUT /api/workspaces/:id/apps/:appId/items` (cambiar, solo admins). Avisa `workspace.apps.changed`.
 - Una instalación nueva nace con `itemsV2: true` y todo apagado.
+- «Despachos» (`cola_de_despachos`) nace apagado siempre, también en una instalación sin `itemsV2`, y encendido es solo
+  para admins hasta elegir personas (`ALWAYS_BORN_OFF`, agentes 16/12). Nunca para un invitado, del espacio ni de un canal
+  compartido. Como toda app, un admin lo ve en el 1:1 con la app.
 - Invocar algo apagado: `404 not_enabled_here`. Sin permiso: `403 not_allowed_here`.
 - `scripts/migrate-items-all-off.ts --apply` apaga las instalaciones de antes.
 

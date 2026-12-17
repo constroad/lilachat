@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { availableTo, canManageMembers, cardCommandsOf, COMMAND_LIMITS, formLevelOf, isAckBody, itemSettingOf, mayUseItem, parseSlashInput, rowIsForAnyone, SITE_VISIT_SHORTCUT, withoutKnownFields, shortcutValuesOf, validateCommandResponse, validateFormReply, type AppForm, type ShortcutAudience, type AppItemSetting, type BotCommand, type ItemPlace, type BotPost, type CommandGroup, type CommandNotice, type CommandOutcome, type CommandResponse, type CommandScope, type ShortcutValues, type WorkspaceRole, worksAt } from '@lilachat/shared';
+import { availableTo, canManageMembers, cardCommandsOf, COMMAND_LIMITS, DISPATCH_SHORTCUT, formLevelOf, isAckBody, itemSettingOf, mayUseItem, parseSlashInput, rowIsForAnyone, SITE_VISIT_SHORTCUT, withoutKnownFields, shortcutValuesOf, validateCommandResponse, validateFormReply, type AppForm, type ShortcutAudience, type AppItemSetting, type BotCommand, type ItemPlace, type BotPost, type CommandGroup, type CommandNotice, type CommandOutcome, type CommandResponse, type CommandScope, type ShortcutValues, type WorkspaceRole, worksAt } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from '../chatModels.js';
 import { activeInAny, spaceIdsWithAccess } from '../sharedChannels.js';
 import { WorkspaceMemberModel } from '../workspaceModels.js';
@@ -95,6 +95,10 @@ async function chatSeenFrom(workspaceId: string, chatId: string, userId: Types.O
   return chat && (await spaceIdsWithAccess(chat)).some((id) => String(id) === workspaceId) ? chat : null;
 }
 
+/** The screens of the owner space that no guest opens: a technical visit, for who comes by a shared channel; the plant's dispatches, for a guest of the space too. */
+const closedToGuest = (key: string, member: { role: WorkspaceRole; guest?: true }): boolean =>
+  (key === SITE_VISIT_SHORTCUT && member.guest === true) || (key === DISPATCH_SHORTCUT && (member.guest === true || member.role === 'guest'));
+
 /** Said when the menu would not have offered it (agentes `COMANDOS-Y-HORARIOS.spec.md` §2.2). */
 const notAllowedHere = (label: string): CommandError => fail(403, 'not_allowed_here', `No tienes permiso para usar ${label} aquí. Pídeselo a un admin del espacio.`);
 
@@ -129,7 +133,7 @@ export async function commandGroupsOf(workspaceId: string, userId: Types.ObjectI
         return availableTo(kind, key, setting, place === 'space' ? 'space' : itemPlaceOf(chat, installation, clientChat), person);
       };
       const commands = (app.commands ?? []).filter((entry) => open('command', entry.command));
-      const shortcuts = (app.shortcuts ?? []).filter((entry) => !(member.guest && entry.key === SITE_VISIT_SHORTCUT) && open('shortcut', entry.key, entry.audience));
+      const shortcuts = (app.shortcuts ?? []).filter((entry) => !closedToGuest(entry.key, member) && open('shortcut', entry.key, entry.audience));
       return { appId: String(app._id), appName: app.name, commands, ...(app.avatarUrl ? { avatarUrl: app.avatarUrl } : {}), shortcuts };
     })
     .filter((group) => group.commands.length > 0 || group.shortcuts.length > 0);
@@ -231,7 +235,7 @@ async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unk
   // Checked here, not only in the menu: an old client or a direct call skips the menu (§2.2).
   const [member, clientChat] = await Promise.all([activeMemberOf(place.chat, place.workspaceId, userId), place.chat ? isClientChat(place.chat._id) : false]);
   const label = trigger.kind === 'command' ? `/${name}` : `«${app.shortcuts?.find((entry) => entry.key === name)?.name ?? name}»`;
-  if (!member || !mayRun(trigger, name, setting, itemPlaceOf(place.chat, installation, clientChat), { userId: String(userId), spaceAdmin: canManageMembers(member.role) })) return notAllowedHere(label);
+  if (!member || (trigger.kind === 'shortcut' && name === DISPATCH_SHORTCUT && closedToGuest(name, member)) || !mayRun(trigger, name, setting, itemPlaceOf(place.chat, installation, clientChat), { userId: String(userId), spaceAdmin: canManageMembers(member.role) })) return notAllowedHere(label);
   // A failed run stays a week: its `failure` is how a «no pudo responder» gets explained (23/10).
   void BotCommandRunModel.deleteMany({ $or: [{ expiresAt: { $lt: new Date() }, failure: { $exists: false } }, { expiresAt: { $lt: new Date(Date.now() - FAILED_RUN_KEPT_MS) } }] }).catch((error: unknown) => console.error('[bots] no se pudieron purgar comandos vencidos:', error instanceof Error ? error.message : error));
   const { chat } = place;

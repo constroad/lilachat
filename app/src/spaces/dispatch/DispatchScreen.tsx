@@ -1,14 +1,14 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react-native';
-import { closeDispatches, loadOf, noticeMs, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch } from '@lilachat/shared';
+import { closeDispatches, loadOf, noticeMs, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch, type PlantPage } from '@lilachat/shared';
 import { Modal } from '../../ui/Modal';
 import { ABOVE_OVERLAYS } from '../../ui/overlay/OverlayHost';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
 import { CompanyBand } from './dispatchPieces';
 import { LabView } from './LabView';
-import { PlantMenu, type PlantPage } from './PlantMenu';
+import { PlantMenu } from './PlantMenu';
 import { QueueView } from './QueueView';
 import { TanksView } from './TanksView';
 import { UnitView } from './UnitView';

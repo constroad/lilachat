@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DispatchDesk, noticeMs } from './dispatchDesk.js';
-import { closePlantReport, saveTemperature, tankAdditive, tellAdditive, tellProduction } from './plantActions.js';
+import { closePlantReport, saveTemperature, tankAdditive, tellAdditive, tellProduction, trucksByCompany } from './plantActions.js';
 import { labOrdersOf, labTarget } from './plantExtras.js';
 import { closingFor, temperatureDraft, temperatureRead, temperatureStepped, temperatureToSave, temperatureTyped } from './plantUnit.js';
 import { rawQueue } from './plantDispatch.fixture.js';
@@ -88,5 +88,12 @@ describe('the temperature beside its photo', () => {
 
   it('a refusal stays on the screen longer than a plain yes', () => {
     expect(noticeMs({ message: 'x', failed: true })).toBeGreaterThan(noticeMs({ message: 'x' }));
+  });
+
+  it('the plates that match go under their company; one without any is not drawn', () => {
+    const trucks = [{ id: '1', plate: 'ABC-123' }, { id: '2', plate: 'XYZ-987' }];
+    const state = { queue: { companies: [{ id: 'a' }, { id: 'b' }] }, options: { a: { trucks } } } as unknown as Parameters<typeof trucksByCompany>[0];
+    expect(trucksByCompany(state, 'xyz').map((group) => [group.company.id, group.trucks.map((one) => one.plate)])).toEqual([['a', ['XYZ-987']]]);
+    expect(trucksByCompany({ queue: null, options: {} }, '')).toEqual([]);
   });
 });

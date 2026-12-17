@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react';
-import { closeDispatches, loadOf, noticeMs, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch } from '@lilachat/shared';
+import { closeDispatches, loadOf, noticeMs, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch, type PlantPage } from '@lilachat/shared';
 import { CompanyBand } from './dispatchPieces';
 import { LabView } from './LabView';
-import { PlantMenu, type PlantPage } from './PlantMenu';
+import { PlantMenu } from './PlantMenu';
 import { QueueView } from './QueueView';
 import { TanksView } from './TanksView';
 import { UnitView } from './UnitView';

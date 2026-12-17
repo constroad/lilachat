@@ -1,23 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowLeft, Droplet, Factory, FlaskConical, Search, TriangleAlert } from 'lucide-react';
-import { matchTrucks, showsCompany, type DeskState, type DispatchDesk, type PlantDispatch } from '@lilachat/shared';
+import { showsCompany, trucksByCompany, type PlantMenuProps, type PlantMenuStep } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { CARD, CompanyMark } from './dispatchPieces';
 import { Finder, PlantSheet, QuestionSheet, TruckBadge } from './UnitSheets';
 
-type Step = 'menu' | 'cubication' | 'plant' | 'cancel';
-type Props = { desk: DispatchDesk; state: DeskState; dispatch: PlantDispatch | null; canWrite: boolean; onPage: (page: PlantPage) => void; onClose: () => void };
-/** What opens as a page of its own inside «Despachos». */
-export type PlantPage = 'lab' | 'tanks';
-
 /** «Consultar cubicaje»: every company's fleet, without touching the queue. */
-function Cubication({ desk, state, onClose }: Pick<Props, 'desk' | 'state' | 'onClose'>) {
+function Cubication({ desk, state, onClose }: Pick<PlantMenuProps, 'desk' | 'state' | 'onClose'>) {
   const [typed, setTyped] = useState('');
   const { queue } = state;
   useEffect(() => {
     void desk.loadEveryOptions();
   }, [desk]);
-  const groups = (queue?.companies ?? []).map((company) => ({ company, trucks: matchTrucks(state.options[company.id]?.trucks ?? [], typed) })).filter((group) => group.trucks.length);
+  const groups = trucksByCompany(state, typed);
   return (
     <Overlay look="sheet" title="Consultar cubicaje" onClose={onClose}>
       <div className="space-y-3">
@@ -35,8 +30,8 @@ function Cubication({ desk, state, onClose }: Pick<Props, 'desk' | 'state' | 'on
 }
 
 /** «Acciones de planta» (prototype `acc`). Starting and ending the production are on each company's row of the queue. */
-export function PlantMenu({ desk, state, dispatch, canWrite, onPage, onClose }: Props) {
-  const [step, setStep] = useState<Step>('menu');
+export function PlantMenu({ desk, state, dispatch, canWrite, onPage, onClose }: PlantMenuProps) {
+  const [step, setStep] = useState<PlantMenuStep>('menu');
   const options = dispatch ? state.options[dispatch.company.id] : undefined;
   const going = canWrite && dispatch?.state === 'progress';
   if (step === 'cubication') return <Cubication desk={desk} state={state} onClose={onClose} />;

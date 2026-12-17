@@ -1,6 +1,7 @@
-import type { DispatchDesk } from './dispatchDesk.js';
+import type { DeskState, DispatchDesk } from './dispatchDesk.js';
+import type { DispatchTruck, PlantDispatch, QueueCompany } from './plantDispatch.js';
 import { additiveNotice, productionNotice, tankAdditiveOf, type TankAdditive } from './plantExtras.js';
-import { closingArgs, temperatureToSave, type ClosingDraft, type TemperatureDraft, type ThermometerShot } from './plantUnit.js';
+import { closingArgs, matchTrucks, temperatureToSave, type ClosingDraft, type TemperatureDraft, type ThermometerShot } from './plantUnit.js';
 
 /** What the plant does beside its units (Portal §3.2, second batch). Each one answers whether it was done; the desk says why not. */
 const some = (data: unknown): true | null => (data && typeof data === 'object' ? true : null);
@@ -38,3 +39,14 @@ export async function saveTemperature(desk: DispatchDesk, draft: TemperatureDraf
   shot?.keep();
   return true;
 }
+
+/** «Consultar cubicaje»: the plates that match, under the company they belong to. */
+export function trucksByCompany({ queue, options }: Pick<DeskState, 'queue' | 'options'>, typed: string): { company: QueueCompany; trucks: DispatchTruck[] }[] {
+  return (queue?.companies ?? []).map((company) => ({ company, trucks: matchTrucks(options[company.id]?.trucks ?? [], typed) })).filter((group) => group.trucks.length);
+}
+
+/** What opens as a page of its own inside «Despachos». */
+export type PlantPage = 'lab' | 'tanks';
+export type PlantMenuStep = 'menu' | 'cubication' | 'plant' | 'cancel';
+/** «Acciones de planta», the same in the app and the web. */
+export type PlantMenuProps = { desk: DispatchDesk; state: DeskState; dispatch: PlantDispatch | null; canWrite: boolean; onPage: (page: PlantPage) => void; onClose: () => void };

@@ -178,7 +178,7 @@ const landed = new Set<string>();
 export function receiveEvidence(url: string, body: string): boolean {
   const [id, clase = 'evidencia'] = (url.split(EVIDENCE_PATH)[1] ?? '').split('.');
   const unit = units.find((one) => one.id === id);
-  const key = /name="clientUploadId"\r\n\r\n([^\r]+)/.exec(body)?.[1] ?? '';
+  const key = /name="clientUploadId"(?:\r\n[^\r]+)*\r\n\r\n([^\r]+)/.exec(body)?.[1] ?? '';
   if (id?.startsWith('lab-') && key) {
     if (!landed.has(key)) labFiles.push({ ...fileOf(clase, /Content-Type: video\//i.test(body) ? 'video' : 'foto'), orders: id.split('-').slice(1) });
     landed.add(key);

@@ -165,7 +165,7 @@ function FlatRow(props: {
           ) : !isPending(item) && item.files?.length ? (
             <BotFilesAlbum seq={item.seq} files={item.files} />
           ) : !isPending(item) && sharedLocationOf(item) ? (
-            <LocationCard location={sharedLocationOf(item)!} mine={mine} onOwnBubble={false} live={props.jwt ? { jwt: props.jwt, chatId: item.chatId, seq: item.seq } : undefined} selecting={props.selecting} onSelect={select} />
+            <LocationCard location={sharedLocationOf(item)!} mine={mine} live={props.jwt ? { jwt: props.jwt, chatId: item.chatId, seq: item.seq } : undefined} selecting={props.selecting} onSelect={select} />
           ) : sharedContactOf(item) && props.jwt ? (
             <ContactCard contact={sharedContactOf(item)!} mine={false} jwt={props.jwt} myUserId={props.myUserId} />
           ) : item.body ? (

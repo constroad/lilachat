@@ -1,4 +1,4 @@
-import { BarChart3, Bell, CalendarPlus, Images, ListChecks, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bell, CalendarPlus, Images, ListChecks, MapPin, type LucideIcon } from 'lucide-react';
 import { TILE_TONE } from '../ui/ListCard';
 
 type Option = { key: string; label: string; hint: string; Icon: LucideIcon; tone: keyof typeof TILE_TONE; testId: string; action: () => void };
@@ -14,11 +14,13 @@ export function AttachMenu(props: {
   onPickFile: () => void;
   onCreateEvent: () => void;
   onCreatePoll: () => void;
+  onShareLocation?: () => void;
   onCreateChecklist?: () => void;
   onCreateReminder?: () => void;
 }) {
   const options: Option[] = [
     { key: 'file', label: 'Foto o archivo', hint: 'Fotos, videos o documentos', Icon: Images, tone: 'accent', testId: 'btn-archivo-chat', action: props.onPickFile },
+    ...(props.onShareLocation ? [{ key: 'location', label: 'Ubicación', hint: 'Dónde estás ahora', Icon: MapPin, tone: 'location' as const, testId: 'btn-ubicacion-chat', action: props.onShareLocation }] : []),
     { key: 'event', label: 'Evento', hint: 'Una reunión o una visita con fecha', Icon: CalendarPlus, tone: 'event', testId: 'btn-evento-chat', action: props.onCreateEvent },
     { key: 'poll', label: 'Encuesta', hint: 'Pregúntale al chat y vean los votos', Icon: BarChart3, tone: 'poll', testId: 'btn-encuesta-chat', action: props.onCreatePoll },
     ...(props.onCreateChecklist ? [{ key: 'checklist', label: 'Checklist', hint: 'Tareas que el chat va marcando', Icon: ListChecks, tone: 'checklist' as const, testId: 'btn-checklist-chat', action: props.onCreateChecklist }] : []),

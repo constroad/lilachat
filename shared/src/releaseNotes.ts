@@ -20,10 +20,10 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     version: '0.1.196',
     audience: 'all',
     items: [
-      'Logo nuevo de Obrix: dos piezas que encajan. El icono se ve más grande en tu pantalla de inicio.',
-      'Mientras la app carga, el logo se mueve.',
+      'Logo nuevo de Obrix: dos piezas que encajan, más grande, y se mueve mientras la app carga.',
       'En la web del celular ya puedes acercar las fotos con dos dedos.',
       'En la web del celular, «Atrás» cierra el hilo o la foto y te deja en el chat.',
+      'La ubicación se ve mejor en el chat, y ya puedes enviarla desde la web del celular.',
     ],
   },
   {

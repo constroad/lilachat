@@ -31,6 +31,7 @@ import {
   authorKeyOf,
   groupsWithPrevious,
   type DeliveryState,
+  LOCATION_CARD,
 } from '@lilachat/shared';
 
 export { MetaDeMensaje } from './MetaDeMensaje';
@@ -251,7 +252,10 @@ function FilaDeMensaje({
   // A shared location (pending 11): the map card; its `body` is only «Ubicación».
   const sharedLocation = sharedLocationOf(item);
   // A bot's card goes bare beside the avatar, as the prototype's `.gi` + `botCard()` (José 15/12): no bubble, no name, no clock.
-  const bareCard = cardGoesBare({ hasCard: Boolean(botCard), deleted: !isPending(item) && Boolean(item.deletedAt), quotes: Boolean(citado) });
+  const deleted = !isPending(item) && Boolean(item.deletedAt);
+  // So does a shared location, mine or the other's, with the time in its own row (José 17/12).
+  const barePlace = cardGoesBare({ hasCard: Boolean(sharedLocation), deleted, quotes: Boolean(citado), hasLineAbove: !isPending(item) && Boolean(item.forwarded || item.sharedBy) });
+  const bareCard = barePlace || cardGoesBare({ hasCard: Boolean(botCard), deleted, quotes: Boolean(citado) });
   const lugarDeLaHora = dondeVaLaHora({
     conTexto: Boolean(item.body) && !botCard && !contacto && !sharedLocation,
     eliminado: !isPending(item) && Boolean(item.deletedAt),
@@ -371,7 +375,7 @@ function FilaDeMensaje({
           style={{
             // A bare card keeps its own radius 20 all around: a bubble's tail (6) would square one corner.
             // A saved link has no bubble either: its card and the text under it bring theirs.
-            ...(noteLink ? {} : bareCard ? { borderRadius: BARE_CARD_RADIUS } : corners),
+            ...(noteLink ? {} : bareCard ? { borderRadius: barePlace ? LOCATION_CARD.radius : BARE_CARD_RADIUS } : corners),
             // Con foto, el pie se ajusta a su ancho (FL11): no queda hueco a la derecha.
             // An album sets its own width (3/4 of the screen, pending 70); a photo, the photo's.
             ...(!album && esFotoVisible(item) ? { maxWidth: anchoDeBurbujaConFoto(isPending(item) ? { width: item.mediaAncho, height: item.mediaAlto } : (item.media ?? {})) } : {}),
@@ -401,7 +405,7 @@ function FilaDeMensaje({
           ) : contacto && jwt ? (
             <ContactCard contact={contacto} mine={mine} jwt={jwt} myUserId={myUserId} />
           ) : sharedLocation ? (
-            <LocationCard location={sharedLocation} mine={mine} live={jwt && !isPending(item) ? { jwt, chatId: item.chatId, seq: item.seq } : undefined} selecting={Boolean(enSeleccion)} onSelect={() => !isPending(item) && onSeleccionar?.(item.seq)} />
+            <LocationCard location={sharedLocation} mine={mine} time={<MetaDeMensaje {...meta} onCard />} live={jwt && !isPending(item) ? { jwt, chatId: item.chatId, seq: item.seq } : undefined} selecting={Boolean(enSeleccion)} onSelect={() => !isPending(item) && onSeleccionar?.(item.seq)} />
           ) : item.body ? (
             // A notes chat with sorted links draws the stored card and its category (José 18/11); elsewhere, the preview.
             <LinkAwareBody item={item} jwt={jwt} mine={mine} withPreview={conVistaPrevia} meta={meta} heading={<>{heading}{sharedLine}</>} corners={corners}>
@@ -416,7 +420,7 @@ function FilaDeMensaje({
             <View className="absolute bottom-2 right-2 rounded-[10px] bg-black/45 px-[7px] py-0.5">
               <MetaDeMensaje {...meta} sobreFoto />
             </View>
-          ) : lugarDeLaHora === 'renglon-propio' && !bareCard ? (
+          ) : lugarDeLaHora === 'renglon-propio' && !bareCard && !sharedLocation ? (
             <View className="flex-row justify-end px-2.5 pb-1.5">
               <MetaDeMensaje {...meta} />
             </View>

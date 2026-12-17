@@ -16,6 +16,7 @@ import { BarraDeGrabacion } from './BarraDeGrabacion';
 import { useGrabadoraDeVoz, type NotaDeVozGrabada } from './useGrabadoraDeVoz';
 import type { StickerChat } from './stickers/EmojiStickerPanel';
 import { AttachMenu } from './AttachMenu';
+import { ShareLocationDialog } from './ShareLocationDialog';
 import { ComposerCameraButton } from './camera/ComposerCameraButton';
 import { subscribeComposerInserts } from './composerInsert';
 import type { ChatCommands } from './commands/useChatCommands';
@@ -108,6 +109,7 @@ function ComposerField({
   /** José 13/11: files waiting inside the field; send takes the text as caption. */
   staged?: StagedFilesProps & { onSend: (caption: string) => void };
 }) {
+  const [locating, setLocating] = useState(false);
   const [draft] = useState(() => readDraft(chatId));
   const field = useWritingField({ initial: draft, people: mencionables });
   const { text } = field;
@@ -274,12 +276,14 @@ function ComposerField({
             <AttachMenu
               onClose={() => setMenuAbierto(false)}
               onPickFile={() => archivoRef.current?.click()}
+              onShareLocation={jwtParaEnlaces ? () => setLocating(true) : undefined}
               onCreateEvent={onCreateEvent}
               onCreatePoll={onCreatePoll}
               onCreateReminder={onCreateReminder}
               onCreateChecklist={onCreateChecklist}
             />
           ) : null}
+          {locating && jwtParaEnlaces ? <ShareLocationDialog jwt={jwtParaEnlaces} chatId={chatId} onClose={() => setLocating(false)} /> : null}
         </div>
 
         {/* The pill (One UI): the photos waiting AND the text, as in the APK (José 13/11), with the emoji inside on the left and the camera on the right. */}

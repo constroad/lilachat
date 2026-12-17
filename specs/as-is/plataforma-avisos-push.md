@@ -118,6 +118,7 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
 - **Activar** (`web/src/push.ts`, `enablePush`/`disablePush`): fila en Ajustes.
 - **Franja** «Activa las notificaciones» (`notify/NotificationsBanner.tsx`,
   `notificationsOffer.ts`). En iPhone sin instalar avisa que hace falta instalar.
+  En el teléfono el texto va a lo ancho y los dos botones debajo (17/12: salía en siete líneas).
 - **Aviso del navegador** con la pestaña abierta: `notify/browserNotice.ts`.
 - **Service worker** (`web/public/sw.js`): `push` muestra la notificación;
   `notificationclick` abre el chat.

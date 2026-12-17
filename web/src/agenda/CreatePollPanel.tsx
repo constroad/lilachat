@@ -31,8 +31,9 @@ export function CreatePollOverlay({ jwt, chat, onClose, onCreated }: Props) {
     </div>
   );
   return (
-    <Overlay look="page" title="Nueva encuesta" onClose={askToClose} footer={footer}>
+    <Overlay look="page" title="Nueva encuesta" heading="" onClose={askToClose} footer={footer}>
       <FormStack>
+        <h2 className="text-balance px-2 pb-1 text-[30px] font-extrabold leading-[1.12] tracking-[-0.02em]">Nueva encuesta</h2>
         <FormCard>
           <FormText big testId="pregunta-encuesta" placeholder="¿Qué quieres preguntar?" value={draft.question} onChange={(event) => poll.change({ set: 'question', text: event.target.value })} />
         </FormCard>

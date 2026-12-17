@@ -62,9 +62,9 @@ export function LiveMapScreen(props: { visible: boolean; location: LiveLocation;
             </View>
           ) : null}
           {props.location.accuracy !== undefined ? <Text className="text-[13px] text-on-surface-variant">{accuracyLabel(props.location.accuracy)}</Text> : null}
-          <Pressable testID="btn-como-llegar" onPress={() => void Linking.openURL(locationMapLink(props.location))} className="mt-2 h-11 flex-row items-center justify-center gap-2 rounded-xl bg-primary">
-            <Navigation size={16} color={colors['on-primary']} />
-            <Text className="text-[15px] font-semibold text-on-primary">Cómo llegar</Text>
+          <Pressable testID="btn-como-llegar" onPress={() => void Linking.openURL(locationMapLink(props.location))} className="mt-2 h-[54px] flex-row items-center justify-center gap-2 rounded-full bg-on-surface">
+            <Navigation size={18} color={colors.surface} />
+            <Text className="text-[16px] font-extrabold text-surface">Cómo llegar</Text>
           </Pressable>
         </View>
       </View>

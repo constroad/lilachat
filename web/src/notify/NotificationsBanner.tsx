@@ -39,14 +39,14 @@ export function NotificationsBanner({ jwt }: { jwt: string }) {
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
         <BellRing size={18} />
       </span>
-      <p className="min-w-0 flex-1 text-[13px] font-semibold text-on-surface">
+      <p className="min-w-0 flex-1 max-sm:basis-[calc(100%-3rem)] text-[13px] font-semibold text-on-surface">
         Activa las notificaciones para enterarte de los mensajes, zumbidos y guiños cuando la pestaña no esté a la vista
         {error ? <span role="alert" className="block text-[12px] font-normal text-error">{error}</span> : null}
       </p>
-      <button type="button" data-testid="btn-notificaciones-ahora-no" onClick={snooze} className="min-h-[36px] rounded-lg border border-outline/20 px-3 text-[13px] font-semibold hover:bg-background">
+      <button type="button" data-testid="btn-notificaciones-ahora-no" onClick={snooze} className="min-h-[40px] rounded-full border border-outline/20 px-4 text-[13px] font-semibold hover:bg-background max-sm:flex-1">
         Ahora no
       </button>
-      <button type="button" data-testid="btn-notificaciones-activar" onClick={() => void turnOn()} className="min-h-[36px] rounded-lg bg-primary px-3 text-[13px] font-bold text-on-primary">
+      <button type="button" data-testid="btn-notificaciones-activar" onClick={() => void turnOn()} className="min-h-[40px] rounded-full bg-primary px-4 text-[13px] font-bold text-on-primary max-sm:flex-1">
         Activar
       </button>
     </div>

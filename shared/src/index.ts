@@ -273,6 +273,7 @@ export * from './welcome.js';
 export * from './groupPermissions.js';
 export * from './blockedContacts.js';
 export * from './liveLocation.js';
+export * from './locationCard.js';
 export * from './clientChannels.js';
 export * from './spaceClients.js';
 export * from './mediaCrypto.js';

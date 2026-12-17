@@ -117,6 +117,7 @@ describe('cardGoesBare', () => {
     expect(cardGoesBare({ hasCard: true, deleted: true, quotes: false })).toBe(false);
     expect(cardGoesBare({ hasCard: true, deleted: false, quotes: true })).toBe(false);
     expect(cardGoesBare({ hasCard: false, deleted: false, quotes: false })).toBe(false);
+    expect(cardGoesBare({ hasCard: true, deleted: false, quotes: false, hasLineAbove: true })).toBe(false);
   });
 });
 

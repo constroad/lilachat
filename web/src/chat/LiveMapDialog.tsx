@@ -22,20 +22,20 @@ export function LiveMapDialog(props: { location: LiveLocation; now: Date; clock:
     </button>
   );
   return (
-    <Overlay title={caption ? 'Ubicación en tiempo real' : 'Ubicación'} onClose={props.onClose} wide>
+    <Overlay title={caption ? 'Ubicación en tiempo real' : 'Ubicación'} onClose={props.onClose} look="sheet" wide>
       <div data-testid="mapa-en-vivo">
-        {caption ? <p className="mb-2 text-sm text-on-surface-variant">{caption}</p> : null}
-        <div className="relative max-w-full overflow-hidden rounded-xl">
+        {caption ? <p className="mb-2 px-2 text-sm text-on-surface-variant">{caption}</p> : null}
+        <div className="relative max-w-full overflow-hidden rounded-[22px]">
           <TileMapWeb location={props.location} width={MAP.width} height={MAP.height} zoom={zoom} />
           <div className="absolute right-3 top-3 flex flex-col gap-2">
             {zoomButton('btn-acercar-mapa', zoom + 1, 'Acercar', Plus)}
             {zoomButton('btn-alejar-mapa', zoom - 1, 'Alejar', Minus)}
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <div className="mt-3 flex flex-wrap pl-2 items-center gap-x-4 gap-y-1 text-sm">
           {stale ? <span data-testid="sin-senal" className="flex items-center gap-1.5 text-error"><WifiOff size={14} /> {stale}</span> : live ? <span className="flex items-center gap-1.5 text-on-surface-variant"><Radio size={14} /> Se mueve con su teléfono</span> : null}
           {props.location.accuracy !== undefined ? <span className="text-on-surface-variant">{accuracyLabel(props.location.accuracy)}</span> : null}
-          <a data-testid="btn-como-llegar" href={locationMapLink(props.location)} target="_blank" rel="noopener noreferrer" className="ml-auto flex min-h-[40px] items-center gap-2 rounded-xl bg-primary px-4 font-semibold text-on-primary">
+          <a data-testid="btn-como-llegar" href={locationMapLink(props.location)} target="_blank" rel="noopener noreferrer" className="ml-auto flex min-h-[44px] items-center gap-2 rounded-full bg-on-surface px-5 font-bold text-surface">
             <Navigation size={16} /> Cómo llegar
           </a>
         </div>

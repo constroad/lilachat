@@ -39,6 +39,7 @@ export function SectionLabel(props: { children: ReactNode; aside?: ReactNode; to
 export const TILE_TONE = {
   reminder: 'bg-avatar-1 text-on-avatar',
   checklist: 'bg-avatar-2 text-on-avatar',
+  location: 'bg-avatar-2 text-on-avatar',
   poll: 'bg-avatar-4 text-on-avatar',
   event: 'bg-avatar-5 text-on-avatar',
   accent: 'bg-badge text-on-badge',

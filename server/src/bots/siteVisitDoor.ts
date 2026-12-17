@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import mongoose, { Types, type Model } from 'mongoose';
-import { availableTo, canManageMembers, INCOGNITO_COMPOSER, formLevelOf, itemSettingOf, openVisitRowsOf, pointProblem, SITE_VISIT_SHORTCUT, visitDocumentOf, visitSectionForm, pointFieldTime, VISIT_POINT_FIELD_TIME_READY, type AppForm, type CommandOutcome, type FormSchema, type OpenVisitRow, type VisitDocument, type VisitPointDraft } from '@lilachat/shared';
-import { ChatModel } from '../chatModels.js';
+import { INCOGNITO_COMPOSER, formLevelOf, openVisitRowsOf, pointProblem, SITE_VISIT_SHORTCUT, visitDocumentOf, visitSectionForm, pointFieldTime, VISIT_POINT_FIELD_TIME_READY, type AppForm, type CommandOutcome, type FormSchema, type OpenVisitRow, type VisitDocument, type VisitPointDraft } from '@lilachat/shared';
 import { UserModel } from '../models.js';
 import { OUTDATED_FORM_MESSAGE, type CommandError } from './botCommands.js';
 import { callBotWebhook, recordLastDelivery } from './botEvents.js';
-import { BotAppModel, BotCommandRunModel, BotInstallationModel } from './botModels.js';
-import { isClientChat } from './botClients.js';
-import { itemPlaceOf } from './botCommands.js';
+import { BotCommandRunModel } from './botModels.js';
+import { itemDoorOf, type ItemDoor } from './itemDoor.js';
 import { WorkspaceMemberModel } from '../workspaceModels.js';
 
 /**
@@ -16,9 +14,6 @@ import { WorkspaceMemberModel } from '../workspaceModels.js';
  * picks the 1:1, the channels and who, as with any command. No company switch in Portal. The document is
  * kept per person and visit for the section forms, as a field report's draft is.
  */
-export type VisitPlace = 'channel' | 'direct' | 'space';
-type Door = { installation: { _id: Types.ObjectId; workspaceId: Types.ObjectId; signingSecret: string; appId: Types.ObjectId }; app: { _id: Types.ObjectId; name: string; webhookUrl: string }; place: VisitPlace; chatId?: Types.ObjectId; chatKind?: string };
-
 const ASK_TIMEOUT_MS = 8_000;
 const COMMAND_TTL_MS = 15 * 60_000;
 const DRAFT_KEPT_S = 24 * 60 * 60;
@@ -56,45 +51,11 @@ async function incognitoRefusal(workspaceId: string, userId: Types.ObjectId): Pr
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 const visitIdOf = (value: unknown): string | null => (typeof value === 'string' && VISIT_ID.test(value) ? value : null);
 
-type DoorInstallation = Door['installation'] & { botUserId: Types.ObjectId; itemSettings?: Parameters<typeof itemSettingOf>[0]; itemsV2?: boolean };
-type DoorChat = NonNullable<Parameters<typeof itemPlaceOf>[0]>;
-
-type Person = { userId: string; spaceAdmin: boolean };
-
-/** Whether the admin's setting of the `visita_tecnica` item lets this person in here: a chat, or the space's ⚡ (no chat). */
-function placeOf(chat: DoorChat | null, installation: DoorInstallation, person: Person, client: boolean): VisitPlace | null {
-  const setting = itemSettingOf(installation.itemSettings, 'shortcut', SITE_VISIT_SHORTCUT, !installation.itemsV2);
-  const place = itemPlaceOf(chat, installation, client);
-  if (!availableTo('shortcut', SITE_VISIT_SHORTCUT, setting, place, person)) return null;
-  if (place === 'space') return 'space';
-  return place === 'direct' ? 'direct' : 'channel';
-}
-
-const validChat = (chatId: unknown): chatId is string => typeof chatId === 'string' && Types.ObjectId.isValid(chatId);
-
 /** The door: an active member, in this chat (or the space's ⚡ when none is given), where an installed app's `visita_tecnica` item is on for them. */
-export async function visitDoorOf(workspaceId: string, chatId: unknown, userId: Types.ObjectId): Promise<Door | null> {
-  const inChat = validChat(chatId);
-  if (!Types.ObjectId.isValid(workspaceId) || (chatId !== undefined && chatId !== '' && !inChat)) return null;
-  const [chat, member, apps, client] = await Promise.all([
-    inChat ? ChatModel.findOne({ _id: chatId, workspaceId, 'members.userId': userId }).select('_id kind members.userId').lean<DoorChat | null>() : null,
-    WorkspaceMemberModel.findOne({ workspaceId, userId, status: 'active' }).select('role').lean(),
-    BotAppModel.find({ 'shortcuts.key': SITE_VISIT_SHORTCUT }).select('_id name webhookUrl').lean(),
-    inChat ? isClientChat(chatId) : false,
-  ]);
-  if ((inChat && !chat) || !member || !apps.length) return null;
-  const person = { userId: String(userId), spaceAdmin: canManageMembers(member.role) };
-  const installations = await BotInstallationModel.find({ workspaceId: new Types.ObjectId(workspaceId), appId: { $in: apps.map((app) => app._id) }, revokedAt: { $exists: false } }).select('_id workspaceId signingSecret appId botUserId itemSettings itemsV2').lean<DoorInstallation[]>();
-  for (const installation of installations) {
-    const app = apps.find((one) => String(one._id) === String(installation.appId));
-    const place = app?.webhookUrl ? placeOf(chat, installation, person, client) : null;
-    if (app?.webhookUrl && place) return { installation, app: { _id: app._id, name: app.name, webhookUrl: app.webhookUrl }, place, ...(chat ? { chatId: chat._id, chatKind: chat.kind } : {}) };
-  }
-  return null;
-}
+export const visitDoorOf = (workspaceId: string, chatId: unknown, userId: Types.ObjectId): Promise<ItemDoor | null> => itemDoorOf(SITE_VISIT_SHORTCUT, { workspaceId, chatId, userId });
 
 /** The chat the visit is done from; the space's ⚡ has none (agentes 14/11: `place: 'space'` without `channel`). */
-const channelOfDoor = (door: Door) => (door.chatId ? { channel_id: String(door.chatId), channel: { id: String(door.chatId), kind: door.chatKind } } : {});
+const channelOfDoor = (door: ItemDoor) => (door.chatId ? { channel_id: String(door.chatId), channel: { id: String(door.chatId), kind: door.chatKind } } : {});
 
 async function askerOf(userId: Types.ObjectId) {
   const user = await UserModel.findById(userId).select('name phone').lean();

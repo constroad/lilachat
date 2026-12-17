@@ -3,6 +3,7 @@ import multer from 'multer';
 import { Types } from 'mongoose';
 import { isPortalUploadTicket } from '@lilachat/shared';
 import { ChatModel } from './chatModels.js';
+import { WorkspaceMemberModel } from './workspaceModels.js';
 import { requireSession } from './requireSession.js';
 import { stampAskedOf } from './bots/stampAsked.js';
 import { stampedChatMedia, type ChatFile } from './chatMediaStamp.js';
@@ -36,10 +37,16 @@ function ticketFieldsOf(raw: unknown): Record<string, string> | null {
 
 const kindOf = (mime: string): 'image' | 'video' | null => (mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : null);
 
+/** In the chat it was taken from, or in the space when its ⚡ opened the screen (the plant's dispatches). */
+async function belongsTo(chatId: string, spaceId: string, userId: Types.ObjectId): Promise<boolean> {
+  if (chatId) return Types.ObjectId.isValid(chatId) && Boolean(await ChatModel.exists({ _id: chatId, 'members.userId': userId }));
+  return Types.ObjectId.isValid(spaceId) && Boolean(await WorkspaceMemberModel.exists({ workspaceId: spaceId, userId, status: 'active' }));
+}
+
 /**
  * A shot of the new camera on its way to a Portal upload ticket (José 12/11; observations, «Registrar
  * avance», the Drive tab). The phone sends it once to us; we burn the stamp while compressing it and
- * forward it server to server. Only to a Portal upload ticket, and only for a chat the person is in.
+ * forward it server to server. Only to a Portal upload ticket, and only for a chat or a space the person is in.
  */
 export async function forwardStamped(input: ForwardInput, fetcher: ForwardFetch = fetchForward): Promise<ForwardReply> {
   const { body, file, userId } = input;
@@ -47,13 +54,13 @@ export async function forwardStamped(input: ForwardInput, fetcher: ForwardFetch 
   const fileField = typeof body.fileField === 'string' ? body.fileField.slice(0, 64) : '';
   if (!isPortalUploadTicket(body.target) || !fields || !fileField) return refuse(400, 'Ese destino no es una subida del Portal.');
   const chatId = String(body.chatId ?? '');
-  const member = Types.ObjectId.isValid(chatId) && (await ChatModel.exists({ _id: chatId, 'members.userId': userId }));
-  if (!member) return refuse(403, 'No estás en ese chat.');
+  const spaceId = String(body.spaceId ?? '');
+  if (!(await belongsTo(chatId, spaceId, userId))) return refuse(403, 'No estás en ese chat.');
   const kind = kindOf(file.mimetype);
   if (!kind) return refuse(415, 'Solo se sellan fotos y videos.');
   const original: ChatFile = { bytes: file.buffer, mimeType: file.mimetype, fileName: file.originalname };
   const asked = stampAskedOf(body);
-  const content = (asked?.timemark ? await stampedChatMedia(original, kind, asked, chatId, { labels: asked.timemark?.labels ?? [], panel: asked.timemark?.panel ?? [] }) : null) ?? original;
+  const content = (asked?.timemark ? await stampedChatMedia(original, kind, asked, chatId, { labels: asked.timemark?.labels ?? [], panel: asked.timemark?.panel ?? [], ...(chatId ? {} : { spaceId }) }) : null) ?? original;
   const form = new FormData();
   Object.entries(fields).forEach(([name, value]) => form.append(name, value));
   if (typeof body.clientUploadId === 'string') form.append('clientUploadId', body.clientUploadId.slice(0, 64));

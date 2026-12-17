@@ -1,0 +1,79 @@
+# Despachos de planta — as-is
+
+Contrato: Portal `specs/DISPATCH-OBRIX.spec.md` §3 (15 herramientas) y agentes `dispatch.requested`. Diseño aprobado por
+José el 16/12: `.stitch-work/out_o9/v13`, pestaña Despachar. Portal guarda los datos, agentes firma por la persona y
+Obrix dibuja: aquí no se guarda nada de un despacho.
+
+## 1. Motores (`shared/src`, con tests)
+
+- `plantDispatch.ts` lee las respuestas de Portal. Una fila sin empresa o con un estado desconocido no se dibuja; una
+  respuesta que no es una cola da `null`, nunca un día vacío.
+- `plantQueueView.ts`: orden de la cola, filtro por empresa, avance por m³ y los viajes del pedido. La empresa se dibuja
+  solo si la planta trabaja para más de una (`showsCompany`).
+- `plantUnit.ts`: los tres pasos, lo que falta, la hoja de salida, la temperatura, la placa de emergencia, el chofer nuevo
+  y el cierre. Decide si puede salir lo que dice Portal (`falta`), no el teléfono.
+- `plantExtras.ts`: laboratorio, tanques y la hora de Lima.
+- `dispatchTools.ts`: las herramientas permitidas y qué hacer con cada respuesta (`next`): `same` repite el mismo
+  `request_id`, `new` corrige y usa uno nuevo, `read` relee la cola, `stop` no repite. Solo una respuesta con `data` es un sí: un `{ ok: true }` se vuelve a pedir. Un envío sin respuesta dice
+  «Todavía no sabemos si se guardó». `repeated` llega sin la fila: se relee.
+
+- `dispatchCalls.ts`: las llamadas, iguales en la app y la web. Reintenta con el mismo `request_id`, relee la unidad cuando
+  no se sabe si se guardó y pide otro permiso de subida si el primero llega repetido.
+
+## 2. Servidor
+
+- `GET /api/workspaces/:id/dispatch/door?chat_id=` → `{ open }`, sin llamar a agentes.
+- `POST /api/workspaces/:id/dispatch/tools` `{ tool, args, request_id, chat_id? }` → `{ data }`, `{ data: null, repeated }`
+  o `{ error, code, message, campo?, falta?, retry_after_s? }` (`bots/dispatchDoor.ts`). `tool` sale de una lista cerrada.
+- El permiso es el atajo `cola_de_despachos` (`bots/itemDoor.ts`, el mismo camino que las visitas técnicas) y se revisa en
+  cada lectura y escritura. Obrix firma un `access` de 2 minutos que nunca llega al teléfono. Nunca para un invitado: ni
+  el rol `guest` del espacio ni quien llega por un canal compartido. En incógnito solo se lee.
+- Nace apagado en toda instalación, también en las no migradas (`appItems.ts`, `ALWAYS_BORN_OFF`); encendido, es solo
+  para admins hasta elegir personas. Como toda app, un admin lo ve en el 1:1 con la app aunque esté apagado (José 02/11).
+
+- Una foto con sello tomada desde el ⚡ del espacio (sin chat) pasa por `/api/stamped-forward` con `spaceId`.
+
+## 3. Pantallas
+
+- `dispatchDesk.ts` (shared) guarda el estado y hace las acciones, una a la vez; la app y la web solo lo dibujan.
+  `dispatchHost.ts` mantiene la única pantalla abierta: girar el teléfono o cambiar el ancho no la cierra.
+- Web, `web/src/spaces/dispatch/`: `DispatchScreen` (en la raíz, `Shell.tsx`), `QueueView`, `UnitView`, `UnitSheets`,
+  `EvidenceGrid`, `PlantMenu`. Se abre desde el ⚡ del espacio y el de un chat.
+- La empresa se ve en la fila, en una franja fija durante toda la unidad y en la hoja de salida (José 16/12). Con una
+  sola empresa no se dibuja. Con `puedeEscribir: false` no hay acciones.
+- App, `app/src/spaces/dispatch/`: las mismas piezas, más `UnitSteps` y `EvidenceViewer`. `DispatchScreenHost` vive en
+  `NavegacionDeSesion` y el aviso en su propia capa (`ABOVE_OVERLAYS`), encima de una hoja abierta. En un teléfono
+  girado el pie va al final del scroll; en tablet el contenido mide 720 como máximo.
+- El aviso sale bajo la cabecera, para no tapar «Volver» ni el menú. Un sí dura 4 s; un rechazo o un «Deshacer», 8 s
+  (`noticeMs`, `shared/src/dispatchDesk.ts`).
+- Un envío cortado sin respuesta se repite solo una vez a los 2 s, con su misma clave (`sendTwice`); un rechazo no.
+- Una foto se ve mientras sube; si falla, «Reintentar» usa la misma clave. Quitar ofrece «Deshacer».
+- **Fotos sin señal** (`dispatchShelf.ts`): cada foto se copia en el aparato hasta que sube o se descarta. La app la
+  guarda en `documentDirectory/dispatch-uploads/`; la web, en la base local de la persona. Al volver a abrir Despachos
+  suben solas, con su misma clave. La cola dice «Queda 1 foto por subir». Duran 7 días y se borran al cerrar sesión.
+  No suben con la pantalla cerrada.
+- Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` trae una planta de mentira (`scripts/e2eDispatch.ts`):
+  «MAL001» se rechaza y «LEN001» pierde la respuesta. En la app, `app/.maestro/dispatch.yaml` y después
+  `dispatch-plant.yaml`, con el mismo arnés.
+- **Termómetro**: la foto se ve grande junto al número. Mientras se lee (2 a 4 s) se puede escribir, y una lectura tardía
+  nunca pisa lo escrito. La temperatura se guarda solo cuando la persona confirma, y recién ahí sube su foto: una
+  descartada no queda en Portal (`saveTemperature`, E2E 16/12). Con agentes en `unavailable` se escribe a mano y no
+  viajan más fotos hasta volver a abrir.
+- **Producción** (`PlantProduction`): una fila por empresa en la cola. «Comenzar» pide la foto y la muestra antes de
+  avisar; «Terminar» dice qué se avisa. Se puede terminar sin haber comenzado aquí: la página de Portal también comienza.
+- **Laboratorio** (`LabView`): una foto va a uno o varios pedidos del día. Sin señal se guarda igual que las demás.
+- **Tanques** (`TanksView`): nivel en centímetros → galones y aditivo, cálculo de Portal. Avisar es otro toque.
+- **Cierre** (`ClosingSheet`): sale solo con la última unidad del pedido. Responsable: quien despacha, reemplazable.
+  Se puede omitir.
+- `sinSede: true` → «Planta sin asignar» en la fila y en la unidad, antes de comenzar. No bloquea.
+- `POST /api/workspaces/:id/dispatch/photo` guarda una foto que no es evidencia (un día) y devuelve `photo_id`;
+  `POST …/dispatch/thermometer` pide su lectura a agentes. El servidor cambia `fotoId` por la dirección firmada y
+  descarta cualquier `fotoUrl` que mande el teléfono (`bots/dispatchPhotos.ts`).
+
+## 4. Pendiente
+
+- La lectura del termómetro está apagada en agentes hasta que José decida (19 de 22 bien, 1 mal).
+- Las herramientas no responden en producción hasta que José las apruebe en agentes. Sin el atajo publicado no se ve nada.
+- `produccion_de_planta`, `avisar_aditivo_de_tanque` y `terminar_despacho` mandan WhatsApp de verdad: sin probar contra el
+  Portal real hasta que se autorice la prueba en el espacio Test.
+- Sin probar en un teléfono real ni en un iPhone.

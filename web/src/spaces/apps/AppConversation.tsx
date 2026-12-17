@@ -39,10 +39,9 @@ export function AppConversationHeader(props: { app: DirectoryApp; tab: AppConver
 export function AppCommandsBar(props: { commands: readonly BotCommand[] }) {
   if (props.commands.length === 0) return null;
   return (
-    <div data-testid="comandos-de-la-app" className="flex items-center gap-2 overflow-x-auto border-t border-outline/10 bg-surface px-4 pt-2">
-      <span className="shrink-0 text-[12px] text-on-surface-variant">Comandos:</span>
+    <div data-testid="comandos-de-la-app" role="group" aria-label="Comandos" className="flex items-center gap-2 overflow-x-auto px-4 pb-1 pt-2">
       {props.commands.map((entry) => (
-        <button key={entry.command} type="button" title={entry.description} onClick={() => insertIntoComposer(`/${entry.command} `)} className="shrink-0 rounded-md border border-outline/20 px-2 py-1 font-mono text-[12px] text-primary hover:bg-primary/5">
+        <button key={entry.command} type="button" title={entry.description} onClick={() => insertIntoComposer(`/${entry.command} `)} className="min-h-[40px] shrink-0 rounded-full bg-surface px-4 text-[14px] font-semibold text-on-surface hover:bg-primary/10">
           /{entry.command}
         </button>
       ))}

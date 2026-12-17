@@ -177,7 +177,7 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
   // «Visita técnica» opens the visit's «Datos» (José 14/11); every other row is the app's.
   const runRow = (row: ShortcutRow, values?: ShortcutValues) => runVisitShortcut(row, jwt && workspaceId ? { jwt, spaceId: workspaceId, chatId } : null, track) ?? appAnswers.runAction(row, values);
   const prompt = useMemo(() => commandPromptOf(groups, written), [groups, written]);
-  return { runRow, enabled, suggestions, prompt, activeCommand: flat[Math.min(active, flat.length - 1)] ?? null, onType, onKey, runIfCommand, runCardLine, runAnswerLine, answers: appAnswers.answers, dismiss: appAnswers.dismiss, appAnswers, actions, buttons, loadActions: load, share: params.shareable ? share : undefined, jwt: jwt ?? '', chatId };
+  return { runRow, enabled, suggestions, prompt, activeCommand: flat[Math.min(active, flat.length - 1)] ?? null, onType, onKey, runIfCommand, runCardLine, runAnswerLine, answers: appAnswers.answers, dismiss: appAnswers.dismiss, appAnswers, actions, buttons, loadActions: load, share: params.shareable ? share : undefined, jwt: jwt ?? '', chatId, ...(workspaceId ? { spaceId: workspaceId } : {}) };
 }
 
 /** A channel or the chat with an app also asks for its actions on open, for its ⚡ (R31/10); a person's chat asks nothing. */

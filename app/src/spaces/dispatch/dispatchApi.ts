@@ -1,0 +1,110 @@
+import * as Crypto from 'expo-crypto';
+import * as FileSystem from 'expo-file-system/legacy';
+import { DispatchDesk, dispatchToolsPath, DRIVE_VIDEO_SECONDS, driveFileRefusal, limaDay, ownRefusalOf, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type KeptUpload, type ThermometerShot, type UploadAsked } from '@lilachat/shared';
+import { BASE_URL } from '../../api/client';
+import { jsonCall } from '../../api/jsonCall';
+import { shrinkPhotoFile } from '../../chat/shrinkPhoto';
+import { subirPorXhr } from '../../chat/subidaXhr';
+import { openCamera } from '../../chat/camara/cameraRequests';
+import { pickDriveFiles, prepared, preparedShot, sendToDrive } from '../clients/useDriveUpload';
+import { dropEvidence, evidenceWaiting, isVideoSource, keepEvidence, keptSource, uriOf, type EvidenceSource } from './uploadShelf';
+
+const portOf = ({ jwt, spaceId, chatId }: DispatchPlace): DispatchPort => ({
+  async send(tool, args, requestId) {
+    const reply = await jsonCall<unknown>(`${BASE_URL}/api${dispatchToolsPath(spaceId)}`, jwt, { method: 'POST', body: JSON.stringify({ tool, args, request_id: requestId, ...(chatId ? { chat_id: chatId } : {}) }) });
+    return reply.ok ? reply.data : ownRefusalOf(reply.status, reply.message);
+  },
+  newId: () => Crypto.randomUUID(),
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+});
+
+export const openDesk = (place: DispatchPlace): DispatchDesk => new DispatchDesk(portOf(place), limaDay(Date.now()));
+
+const CREATED = 201;
+const OK = 200;
+
+/** One photo or video, with its own copy on the phone until it lands: closing the app loses none. */
+export function uploadOf(place: DispatchPlace, source: EvidenceSource, thermometer: boolean): UploadAsked {
+  return {
+    kind: isVideoSource(source) ? 'video' : 'photo',
+    thermometer,
+    preview: uriOf(source),
+    keep: (id, dispatchId) => keepEvidence({ id, spaceId: place.spaceId, dispatchId, thermometer, keptAt: Date.now(), source }),
+    forget: (id) => dropEvidence({ id, source }),
+    async send(upload, clientUploadId, onProgress) {
+      const { source: file, facts } = await ('shot' in source ? preparedShot(source.shot) : prepared(source.asset));
+      const refusal = driveFileRefusal(upload, facts);
+      if (refusal) return { ok: false, message: refusal };
+      const sent = await sendToDrive(upload, file, clientUploadId, onProgress, { jwt: place.jwt, chatId: place.chatId ?? '', spaceId: place.spaceId });
+      return sent.status === OK || sent.status === CREATED ? { ok: true } : { ok: false, ...(sent.message ? { message: sent.message } : {}), ...(sent.status === undefined ? { unanswered: true as const } : {}) };
+    },
+  };
+}
+
+/** Its copy, or itself when the phone has no room for one. */
+export const copyOf = (source: EvidenceSource): Promise<EvidenceSource> => keptSource(source).catch(() => source);
+
+/** What an earlier visit to this screen left without sending. */
+export const keptUploads = async (place: DispatchPlace): Promise<KeptUpload[]> =>
+  (await evidenceWaiting(place.spaceId)).map(({ id, dispatchId, thermometer, source }) => ({ id, dispatchId, asked: uploadOf(place, source, thermometer) }));
+
+const ASKS = {
+  evidence: { title: 'Evidencia del despacho', video: { maxSeconds: DRIVE_VIDEO_SECONDS } },
+  thermometer: { title: 'Foto del termómetro' },
+  laboratory: { title: 'Fotos de laboratorio', video: { maxSeconds: DRIVE_VIDEO_SECONDS } },
+  production: { title: 'Foto del inicio de producción' },
+} as const;
+
+/** Obrix's camera, with the hour and the place burned by the server; still in its cache. Null: closed, or without its permission. */
+export async function shoot(desk: DispatchDesk, what: keyof typeof ASKS): Promise<EvidenceSource | null> {
+  const shot = await openCamera(ASKS[what]);
+  if (shot === 'denied') desk.say({ message: 'Obrix necesita permiso para usar la cámara.', failed: true });
+  return shot && shot !== 'denied' ? { shot } : null;
+}
+export async function shootEvidence(desk: DispatchDesk, place: DispatchPlace): Promise<void> {
+  const source = await shoot(desk, 'evidence');
+  if (source) void desk.upload(uploadOf(place, await copyOf(source), false));
+}
+
+/** The thermometer's photo counts as evidence too, but only the one whose number is confirmed. */
+export async function shootThermometer(desk: DispatchDesk, place: DispatchPlace, onShot: (shot: ThermometerShot) => void): Promise<void> {
+  const source = await shoot(desk, 'thermometer');
+  if (!source) return;
+  // The upload deletes its copy once it lands: the sheet and the reading stay with the camera's own.
+  onShot({ preview: uriOf(source), reading: readTemperature(place, source), keep: () => void copyOf(source).then((copy) => desk.upload(uploadOf(place, copy, true))) });
+}
+
+const PHOTO_TIMEOUT_MS = 60_000;
+/** A photo kept in Obrix (the one that starts the production): our server hands Portal its signed address. */
+export async function keepPhoto(place: DispatchPlace, source: EvidenceSource, stamped = true): Promise<{ photoId: string } | { message: string }> {
+  const uri = uriOf(source);
+  const photo = await shrinkPhotoFile({ uri, mimeType: 'shot' in source ? source.shot.mime : 'image/jpeg', fileName: 'foto.jpg' });
+  const form = new FormData();
+  form.append('file', { uri: photo.uri, name: photo.fileName, type: photo.mimeType } as unknown as Blob);
+  if (place.chatId) form.append('chat_id', place.chatId);
+  if (stamped && 'shot' in source) Object.entries(stampFieldsOf(source.shot.stamp)).forEach(([name, value]) => form.append(name, value));
+  const reply = await subirPorXhr({ url: `${BASE_URL}/api/workspaces/${place.spaceId}/dispatch/photo`, token: place.jwt, form, timeoutMs: PHOTO_TIMEOUT_MS });
+  if (photo.temporary) await FileSystem.deleteAsync(photo.uri, { idempotent: true }).catch(() => undefined);
+  if (reply.tipo === 'fallo') return { message: reply.motivo };
+  const { fileId, message } = reply.payload;
+  return typeof fileId === 'string' ? { photoId: fileId } : { message: typeof message === 'string' ? message : 'No se pudo subir la foto. Inténtalo de nuevo.' };
+}
+
+/** Agentes says once that it does not read photos, and no photo travels for that again until the app is opened anew. */
+let readingIsOff = false;
+/** What the thermometer says, as a proposal; null: it is written by hand. Never with the stamp, which would cover the number. */
+async function readTemperature(place: DispatchPlace, source: EvidenceSource): Promise<{ value: number | null; message: string }> {
+  if (readingIsOff) return temperatureReading({ reason: 'unavailable' });
+  const kept = await keepPhoto(place, source, false).catch(() => null);
+  if (!kept || !('photoId' in kept)) return temperatureReading(null);
+  const said = await jsonCall<{ reason?: string }>(`${BASE_URL}/api/workspaces/${place.spaceId}/dispatch/thermometer`, place.jwt, { method: 'POST', body: JSON.stringify({ photo_id: kept.photoId, ...(place.chatId ? { chat_id: place.chatId } : {}) }) });
+  readingIsOff = said.ok && said.data.reason === 'unavailable';
+  return temperatureReading(said.ok ? said.data : null);
+}
+
+const GALLERY_MAX = 10;
+export async function pickEvidence(desk: DispatchDesk, place: DispatchPlace): Promise<void> {
+  for (const { uri, type, mimeType, fileName, fileSize, duration, width, height } of await pickDriveFiles(GALLERY_MAX)) {
+    void desk.upload(uploadOf(place, await copyOf({ asset: { uri, type, mimeType, fileName, fileSize, duration, width, height } }), false));
+  }
+}

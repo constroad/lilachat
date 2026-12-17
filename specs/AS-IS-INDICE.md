@@ -43,6 +43,7 @@ técnica, el IAA con AR, el Drive de cada servicio, los gastos y las llamadas.
 ### Apps y bots (agentes)
 - [API de bots y tarjetas](as-is/bots-api-y-tarjetas.md): manifiesto, instalación, mensajes, tarjetas, archivos, eventos.
 - [Comandos, formularios y horarios](as-is/bots-comandos-formularios-y-horarios.md): «/», ⚡, formularios, todo apagado.
+- [Despachos de planta](as-is/despachos-de-planta.md): la cola con varias empresas, la unidad por pasos, permiso y puerta hacia Portal.
 - [Dali: prospectos](as-is/bots-dali-prospectos.md): fases 1, 2, 2b y 3.
 - [Asistente, rutinas y pendientes](as-is/bots-asistente-rutinas-pendientes.md): `/lila`, rutinas, cola, Pendientes.
 - [Integración con agentes y Portal](as-is/bots-integracion-agentes-portal.md): qué expone Lilachat y qué consume.

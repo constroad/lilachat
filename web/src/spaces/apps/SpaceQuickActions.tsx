@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Zap } from 'lucide-react';
-import { formKeyOf, quickActionRows, type CommandGroup, type ShortcutRow } from '@lilachat/shared';
+import { formKeyOf, opensDispatches, quickActionRows, type CommandGroup, type ShortcutRow } from '@lilachat/shared';
 import { loadPerfil } from '../../api';
 import { currentSocket } from '../../useSocket';
 import { ListSkeleton } from '../../ui/ListCard';
@@ -10,6 +10,7 @@ import { AppForm } from '../../chat/commands/AppForm';
 import { EphemeralAnswers } from '../../chat/commands/EphemeralAnswers';
 import { spaceCommands } from '../../chat/commands/commandsApi';
 import { runVisitShortcut } from '../visits/visitShortcut';
+import { keptUploads, openDesk } from '../dispatch/dispatchApi';
 import { useAppAnswers } from '../../chat/commands/useAppAnswers';
 import { useSocketTurn } from '../../socketTurn';
 
@@ -67,7 +68,10 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
     setOpen(true);
     if (!groups) void load();
   };
-  const run = (row: ShortcutRow) => void (runVisitShortcut(row, { jwt, spaceId }, answers.track) ?? answers.runAction(row));
+  const run = (row: ShortcutRow) => {
+    if (opensDispatches(row, { jwt, spaceId }, openDesk, keptUploads)) return setOpen(false);
+    void (runVisitShortcut(row, { jwt, spaceId }, answers.track) ?? answers.runAction(row));
+  };
   return (
     <>
       <button type="button" data-testid="btn-acciones-espacio" aria-label="Acciones rápidas" title="Acciones rápidas" onClick={show} className="relative grid h-9 w-9 place-items-center rounded-full text-on-surface-variant before:absolute before:-inset-x-0.5 before:-inset-y-1 before:content-[''] hover:bg-surface">

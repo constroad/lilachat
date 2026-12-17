@@ -1,0 +1,74 @@
+import { DispatchDesk, dispatchToolsPath, driveFileRefusal, limaDay, ownRefusalOf, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type DriveUpload, type KeptUpload, type UploadAsked } from '@lilachat/shared';
+import { api } from '../../api';
+import { stampOfFile, withStamp } from '../../chat/camera/shotStamp';
+import { prepared, sendFor } from '../clients/useDriveUpload';
+import { shelfHere } from './uploadShelf';
+
+/** Our server's answer, also a refusal of its own (`status` 403 or 404 bring their code); null when nothing came back. */
+const portOf = ({ jwt, spaceId, chatId }: DispatchPlace): DispatchPort => ({
+  async send(tool, args, requestId) {
+    const reply = await api<unknown>(dispatchToolsPath(spaceId), { jwt, body: { tool, args, request_id: requestId, ...(chatId ? { chat_id: chatId } : {}) } });
+    return reply.ok ? reply.data : ownRefusalOf(reply.status, reply.message);
+  },
+  newId: () => crypto.randomUUID(),
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+});
+
+export const openDesk = (place: DispatchPlace): DispatchDesk => new DispatchDesk(portOf(place), limaDay(Date.now()));
+
+const HTTP_OK_FROM = 200;
+const HTTP_OK_TO = 300;
+const accepted = (status?: number) => status !== undefined && status >= HTTP_OK_FROM && status < HTTP_OK_TO;
+
+/** A file of the phone on its way to Portal, small and with its stamp when the camera put one. */
+export function uploadOf(place: DispatchPlace, file: File, thermometer: boolean): UploadAsked {
+  const shelf = shelfHere();
+  return {
+    kind: file.type.startsWith('video/') ? 'video' : 'photo',
+    thermometer,
+    preview: URL.createObjectURL(file),
+    keep: (id, dispatchId) => shelf.keep({ id, spaceId: place.spaceId, dispatchId, thermometer, keptAt: Date.now(), source: { file, stamp: stampOfFile(file) } }),
+    forget: (id) => shelf.drop(id),
+    async send(upload: DriveUpload, clientUploadId: string) {
+      const { source, facts } = await prepared(file);
+      const refusal = driveFileRefusal(upload, facts);
+      if (refusal) return { ok: false, message: refusal };
+      const sent = await sendFor({ jwt: place.jwt, chatId: place.chatId ?? '', spaceId: place.spaceId })(upload, source, clientUploadId);
+      return accepted(sent.status) ? { ok: true } : { ok: false, ...(sent.message ? { message: sent.message } : {}), ...(sent.status === undefined ? { unanswered: true as const } : {}) };
+    },
+  };
+}
+
+/** What an earlier visit to this screen left without sending, each shot with its stamp again. */
+export const keptUploads = async (place: DispatchPlace): Promise<KeptUpload[]> =>
+  (await shelfHere().waiting(place.spaceId)).map(({ id, dispatchId, thermometer, source }) => ({
+    id, dispatchId, asked: uploadOf(place, source.stamp ? withStamp(source.file, source.stamp) : source.file, thermometer),
+  }));
+
+/** The photo that starts the production, kept in Obrix: our server hands Portal its signed address. */
+export async function keepPhoto(place: DispatchPlace, file: File): Promise<{ photoId: string } | { message: string }> {
+  const { source } = await prepared(file);
+  const body = new FormData();
+  body.append('file', source.blob, source.name);
+  if (place.chatId) body.append('chat_id', place.chatId);
+  Object.entries(stampFieldsOf(source.stamp)).forEach(([name, value]) => body.append(name, value));
+  try {
+    const response = await fetch(`/api/workspaces/${place.spaceId}/dispatch/photo`, { method: 'POST', headers: { Authorization: `Bearer ${place.jwt}` }, body });
+    const said = (await response.json().catch(() => ({}))) as { fileId?: string; message?: string };
+    return response.ok && said.fileId ? { photoId: said.fileId } : { message: said.message ?? 'No se pudo subir la foto. Inténtalo de nuevo.' };
+  } catch {
+    return { message: 'Sin conexión. Inténtalo de nuevo.' };
+  }
+}
+
+/** Agentes says once that it does not read photos, and no photo travels for that again until the page is loaded. */
+let readingIsOff = false;
+/** What the thermometer says, as a proposal; null: it is written by hand. Never with the stamp, which would cover the number. */
+export async function readTemperature(place: DispatchPlace, file: File): Promise<{ value: number | null; message: string }> {
+  if (readingIsOff) return temperatureReading({ reason: 'unavailable' });
+  const kept = await keepPhoto(place, new File([file], file.name, { type: file.type }));
+  if (!('photoId' in kept)) return temperatureReading(null);
+  const said = await api<{ reason?: string }>(`/workspaces/${place.spaceId}/dispatch/thermometer`, { jwt: place.jwt, body: { photo_id: kept.photoId, ...(place.chatId ? { chat_id: place.chatId } : {}) } });
+  readingIsOff = said.ok && said.data.reason === 'unavailable';
+  return temperatureReading(said.ok ? said.data : null);
+}

@@ -1,4 +1,5 @@
 import { useReportQueueStart } from './spaces/clients/reports/reportQueueStore';
+import { DispatchScreenHost } from './spaces/dispatch/DispatchScreen';
 import { WebCameraHost } from './chat/camera/WebCamera';
 import { CreateChecklistOverlay } from './agenda/CreateChecklistOverlay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -351,6 +352,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     <OfflineBand shown={sinConexion} />
     <div className="relative flex min-h-0 flex-1">
       <WhatsNewDialog />
+      <DispatchScreenHost />
       <WebCameraHost />
       {panel === 'both' ? (
         <AppRail

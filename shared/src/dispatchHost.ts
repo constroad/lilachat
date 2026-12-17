@@ -1,0 +1,29 @@
+import type { DispatchDesk, KeptUpload } from './dispatchDesk.js';
+import { DISPATCH_SHORTCUT } from './plantDispatch.js';
+
+/**
+ * The one «Despachos» on screen. It lives apart from whoever opened it: turning the phone or changing the window's
+ * width builds the chat again, and a unit half loaded must not close with it (E2E 16/12).
+ */
+export type DispatchPlace = { jwt: string; spaceId: string; /** From a chat's ⚡; without it, the space's. */ chatId?: string };
+export type OpenDispatches = { place: DispatchPlace; desk: DispatchDesk };
+
+let current: OpenDispatches | null = null;
+const listeners = new Set<() => void>();
+const change = (next: OpenDispatches | null): void => {
+  current = next;
+  listeners.forEach((listener) => listener());
+};
+
+export const openDispatches = (): OpenDispatches | null => current;
+export const watchOpenDispatches = (listener: () => void): (() => void) => (listeners.add(listener), () => void listeners.delete(listener));
+export const closeDispatches = (): void => change(null);
+
+/** For a ⚡: whether this row is «Despachos», which then opens here and never as the app's shortcut. */
+export function opensDispatches(row: { kind: string; key: string }, place: DispatchPlace | null, deskFor: (place: DispatchPlace) => DispatchDesk, keptUploads: (place: DispatchPlace) => Promise<KeptUpload[]>): boolean {
+  if (!place || row.kind !== 'shortcut' || row.key !== DISPATCH_SHORTCUT) return false;
+  const desk = deskFor(place);
+  void desk.load().then(() => keptUploads(place)).then((kept) => desk.resume(kept)).catch(() => undefined);
+  change({ place, desk });
+  return true;
+}

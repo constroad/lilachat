@@ -32,6 +32,9 @@ import { clientAccount, clientReportEmbed, clientReportEmbedNew, clientReportPdf
 import { clientReportDraft, openReportForm } from './bots/clientReports.js';
 import { saveUnloadOrder } from './bots/unloadOrder.js';
 import { openVisitForm, siteVisitDraft, visitDoorOf } from './bots/siteVisitDoor.js';
+import { dispatchDoorOf, runDispatchTool } from './bots/dispatchDoor.js';
+import { FORM_PHOTO_MAX_BYTES } from './bots/botForms.js';
+import { keepDispatchPhoto, readThermometer } from './bots/dispatchPhotos.js';
 import { liftRestrictionsOfAdmin, listBillingViewers, listClientAccess, setBillingViewer, setClientAccess } from './bots/clientBillingViewers.js';
 
 /** Tries of a code per person and minute: enough to fix a typo, not to guess codes. */
@@ -181,6 +184,28 @@ export function buildWorkspaceRouter(uploader: MediaUploader = defaultMediaUploa
     const outcome = await openVisitForm(req.params.id!, me(req), req.body);
     if ('error' in outcome) return res.status(outcome.status).json({ error: outcome.error, message: outcome.message });
     res.json(outcome);
+  }));
+  // José 16/12: the plant's dispatches. Whether they are on here for this person, without asking agentes…
+  router.get('/:id/dispatch/door', handled(async (req, res) => {
+    res.json({ open: Boolean(await dispatchDoorOf(req.params.id!, req.query.chat_id, me(req))) });
+  }));
+  // …and each of Portal's tools, its permission checked again every time. A refusal is a 200 with its code.
+  router.post('/:id/dispatch/tools', handled(async (req, res) => {
+    const reply = await runDispatchTool(req.params.id!, me(req), req.body);
+    if ('status' in reply) return res.status(reply.status).json({ error: reply.error, message: reply.message });
+    res.set('Cache-Control', 'no-store').json(reply);
+  }));
+  // A photo that is not a unit's evidence: the one that starts the production, or the thermometer's to be read.
+  const dispatchPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: FORM_PHOTO_MAX_BYTES } });
+  router.post('/:id/dispatch/photo', dispatchPhoto.single('file'), handled(async (req, res) => {
+    if (!req.file) return res.status(400).json({ message: 'Falta la foto.' });
+    const reply = await keepDispatchPhoto(req.params.id!, me(req), req.body, req.file);
+    if ('status' in reply) return res.status(reply.status).json({ error: reply.error, message: reply.message });
+    res.status(201).json(reply);
+  }));
+  // What the thermometer says: only a proposal, which the person confirms (agentes 16/12: 1 of 22 came wrong).
+  router.post('/:id/dispatch/thermometer', handled(async (req, res) => {
+    res.set('Cache-Control', 'no-store').json(await readThermometer(req.params.id!, me(req), req.body));
   }));
   // José 30/10 (design f-08): all the client's quotes and its orders on credit; a failure is a 200 with the message.
   router.get('/:id/clients/:clientId/account', handled(async (req, res) => {

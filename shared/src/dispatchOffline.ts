@@ -9,7 +9,7 @@ import type { DispatchTool } from './dispatchTools.js';
  */
 type Raw = Record<string, unknown>;
 export type PlantMemory = { read: <T>(key: 'queue' | 'options' | 'edits') => Promise<T | null>; write: (key: 'queue' | 'options' | 'edits', value: unknown) => Promise<void> };
-export type KeptEdit = { id: string; tool: DispatchTool; dispatchId: string; args: Raw; at: number; /** Why Portal did not take it. */ refused?: string };
+export type KeptEdit = { id: string; tool: DispatchTool; dispatchId: string; args: Raw; at: number; /** The unit as Portal had it when this was chosen. */ seen: Raw; /** Why Portal did not take it. */ refused?: string };
 /** `savedAt`: the day on screen is the one this phone remembered, from then. */
 export type KeptPlant = { savedAt: number | null; edits: readonly KeptEdit[] };
 type SavedQueue = { at: number; raw: Raw };
@@ -25,6 +25,11 @@ const UPLOADS: ReadonlySet<DispatchTool> = new Set(['subir_evidencia_de_despacho
 /** Portal's and agentes' way of saying «ask again, with the same id». */
 const PASSING: ReadonlySet<string> = new Set(['submit_in_progress', 'product_failed', 'no_answer', 'rate_limited', 'unavailable']);
 const NO_ACCESS: ReadonlySet<string> = new Set(['dispatch_access_required', 'not_found']);
+
+/** The unit is not what the person saw any more: nothing else of that visit goes either. */
+const ENDS_THE_UNIT: ReadonlySet<string> = new Set(['ya_despachado', 'sin_iniciar', 'no_existe']);
+const ALREADY_STARTED = 'ya_iniciado';
+const CHANGED = 'Otra persona cambió esta unidad mientras no tenías señal. Revisa cómo quedó y elige de nuevo si hace falta.';
 
 const record = (value: unknown): Raw => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Raw) : {});
 const rows = (value: unknown): Raw[] => (Array.isArray(value) ? value.map(record) : []);
@@ -53,6 +58,8 @@ function chosen(row: Raw, { tool, args }: KeptEdit, options: Raw): Raw {
     falta: rows(row.falta).filter((one) => !solved.has(String(one.campo))),
   };
 }
+
+const shownOf = (row: Raw): string => JSON.stringify([row.estado, record(row.volquete).id ?? null, String(record(row.chofer).nombre ?? '').trim().toUpperCase(), record(row.planta).id ?? null, row.temperatura ?? null]);
 
 export type OfflinePlantDeps = { port: DispatchPort; memory: PlantMemory; online: () => boolean; /** Today in Lima: the only day worth remembering. */ today: () => string; now?: () => number };
 
@@ -87,13 +94,45 @@ export class OfflinePlant implements DispatchPort {
     return this.flushing;
   }
   private async sendWaiting(): Promise<void> {
-    for (const edit of await this.waiting()) {
-      const answer = this.deps.online() ? await this.deps.port.send(edit.tool, edit.args, edit.id) : null;
-      const code = codeOf(answer);
-      if (answer === null || answer === undefined || (code && PASSING.has(code))) return;
-      const rest = await this.loaded();
-      await this.change(code ? rest.map((one) => (one.id === edit.id ? { ...one, refused: String(record(answer).message || NEEDS_SIGNAL) } : one)) : rest.filter((one) => one.id !== edit.id));
+    for (const dispatchId of new Set((await this.waiting()).map((one) => one.dispatchId))) {
+      if (!(await this.sendUnit(dispatchId))) return;
     }
+  }
+  /** Everything chosen for one unit, if it still is the one the person saw. False: nobody answers, so nothing else goes now. */
+  private async sendUnit(dispatchId: string): Promise<boolean> {
+    const mine = async () => (await this.waiting()).filter((one) => one.dispatchId === dispatchId);
+    const stands = await this.standsAs(await mine());
+    if (stands === 'nobody') return false;
+    if (stands === 'changed') return this.refuse(await mine(), CHANGED);
+    for (let [edit] = await mine(); edit; [edit] = await mine()) {
+      const answer = await this.ask(edit.tool, edit.args, edit.id);
+      const code = codeOf(answer);
+      if (answer === null || (code && PASSING.has(code))) return false;
+      if (code && code !== ALREADY_STARTED) await this.refuse(ENDS_THE_UNIT.has(code) ? await mine() : [edit], String(record(answer).message || NEEDS_SIGNAL));
+      else await this.landed(edit, record(record(record(answer).data).despacho));
+    }
+    return true;
+  }
+  private ask = async (tool: DispatchTool, args: Raw, id: string): Promise<unknown> => (this.deps.online() ? ((await this.deps.port.send(tool, args, id)) ?? null) : null);
+  /** The last one to write wins in Portal, so it is read before: a late choice never covers somebody else's newer one. One of ours that did land, its answer lost, is not somebody else's. */
+  private async standsAs([first, ...rest]: KeptEdit[]): Promise<'same' | 'changed' | 'nobody'> {
+    if (!first) return 'same';
+    const answer = await this.ask('cola_de_despachos', { despachoId: first.dispatchId }, this.newId());
+    const now = rows(record(record(answer).data).despachos).find((row) => row.id === first.dispatchId);
+    if (answer === null || PASSING.has(codeOf(answer) ?? '')) return 'nobody';
+    if (!now) return codeOf(answer) ? 'same' : 'changed';
+    const options = this.optionsOf(now);
+    const ours = [first, ...rest].reduce<Raw[]>((steps, edit) => [...steps, chosen(steps.at(-1)!, edit, options)], [first.seen]);
+    return ours.some((row) => shownOf(row) === shownOf(now)) ? 'same' : 'changed';
+  }
+  private async refuse(edits: readonly KeptEdit[], message: string): Promise<true> {
+    const gone = new Set(edits.map((one) => one.id));
+    await this.change((await this.loaded()).map((one) => (gone.has(one.id) ? { ...one, refused: message } : one)));
+    return true;
+  }
+  private async landed(edit: KeptEdit, row: Raw): Promise<void> {
+    const rest = (await this.loaded()).filter((one) => one.id !== edit.id);
+    await this.change(row.id ? rest.map((one) => (one.dispatchId === edit.dispatchId ? { ...one, seen: row } : one)) : rest);
   }
   /** The person read why it was not taken. */
   discard = async (id: string): Promise<void> => this.change((await this.loaded()).filter((one) => one.id !== id));
@@ -117,11 +156,12 @@ export class OfflinePlant implements DispatchPort {
     // A unit this phone never saw whole: nothing to draw it with, so it is not taken as done.
     if (!row) return null;
     const edits = await this.loaded();
-    if (!edits.some((one) => one.id === id)) await this.change([...edits, { id, tool, dispatchId, args, at: (this.deps.now ?? Date.now)() }]);
+    if (!edits.some((one) => one.id === id)) await this.change([...edits, { id, tool, dispatchId, args, seen: row, at: (this.deps.now ?? Date.now)() }]);
     return { data: { despacho: this.drawn(row) }, code: KEPT_ON_PHONE };
   }
+  private optionsOf = (row: Raw): Raw => record(this.options[String(record(row.empresa).id)]);
   private drawn(row: Raw): Raw {
-    const options = record(this.options[String(record(row.empresa).id)]);
+    const options = this.optionsOf(row);
     return (this.edits ?? []).filter((one) => !one.refused && one.dispatchId === row.id).reduce((drawn, edit) => chosen(drawn, edit, options), row);
   }
 

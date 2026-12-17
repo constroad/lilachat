@@ -63,11 +63,14 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
     laboratorio y cierre. Terminar nunca se adelanta a lo que espera.
   - Al volver la red, o al abrir Obrix, sale todo solo aunque Despachos esté cerrado (`sendWaitingDispatches`), también las
     fotos. En el APK, con la app viva; la tarea de fondo todavía no lleva Despachos.
+  - Antes de enviar lo de una unidad se la vuelve a leer: si otra persona la cambió, nada se pisa y se dice «Otra persona
+    cambió esta unidad…». `ya_despachado`, `sin_iniciar` y `no_existe` paran lo que queda de esa unidad; `ya_iniciado` es un sí.
   - Guardado junto a los formularios sin señal (`plantMemory.ts`): cerrar sesión lo borra; perder el acceso también.
   - La PWA abierta en frío sin red todavía no tiene sesión: Despachos abre igual y sigue con la que llega (`renewDesk`).
   - E2E 17/12 (PWA de 390 px, abierta en frío sin red, datos inventados): comenzar, placa, conductor y temperatura; recarga, y al
     volver la red los cuatro llegan en orden. Falta probarlo en el APK y contra Portal.
-  - Una unidad que el teléfono nunca vio no se inventa. La hora de «comenzar» es la de llegada a Portal.
+  - Una unidad que el teléfono nunca vio no se inventa. «Comenzar» tarde no avisa a nadie; solo corre la alerta de «pedido
+    abierto más de 18 h» (Portal, 17/12).
 - Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` trae una planta de mentira (`scripts/e2eDispatch.ts`):
   «MAL001» se rechaza y «LEN001» pierde la respuesta. En la app, `app/.maestro/dispatch.yaml` y después
   `dispatch-plant.yaml`, con el mismo arnés.

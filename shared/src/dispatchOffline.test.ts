@@ -35,7 +35,8 @@ function phone() {
     return { port, desk: new DispatchDesk(port, DAY) };
   };
   const writes = () => heard.filter((one) => one.tool !== 'cola_de_despachos' && one.tool !== 'opciones_de_despacho');
-  return { open, net, refuse, writes, heard };
+  const somebodyElse = (change: Raw) => void (unit = { ...unit, ...change });
+  return { open, net, refuse, writes, heard, somebodyElse };
 }
 async function seen() {
   const here = phone();
@@ -106,6 +107,28 @@ describe('the dispatches without signal', () => {
     expect([editTitle(edit!), edit?.refused, desk.state.queue?.dispatches[0]?.truck]).toEqual(['Placa', 'Otra persona ya lo despachó.', null]);
     await desk.discardEdit(edit!.id);
     expect(desk.state.kept.edits).toEqual([]);
+  });
+
+  it('a unit somebody else changed meanwhile is not covered, and the rest of that visit stops with it', async () => {
+    const { desk, net, writes, somebodyElse } = await seen();
+    await desk.truck('t1');
+    await desk.temperature(150, 'manual');
+    somebodyElse({ volquete: trucks[1] });
+    net.online = true;
+    await desk.load();
+    expect([writes(), desk.state.queue?.dispatches[0]?.truck?.plate, desk.state.kept.edits.map((one) => one.refused?.slice(0, 12))]).toEqual([[], 'XYZ-987', ['Otra persona', 'Otra persona']]);
+  });
+
+  it('a unit that already left takes nothing more, and one already started is a yes', async () => {
+    const { desk, net, writes, refuse } = await seen();
+    await desk.start();
+    await desk.truck('t1');
+    refuse.iniciar_despacho = { error: 'refused', code: 'ya_iniciado' };
+    refuse.preparar_despacho = { error: 'refused', code: 'ya_despachado', message: 'Ya salió.' };
+    await desk.temperature(150, 'manual');
+    net.online = true;
+    await desk.load();
+    expect([writes().map((one) => one.tool), desk.state.kept.edits.map((one) => one.refused)]).toEqual([['iniciar_despacho', 'preparar_despacho'], ['Ya salió.', 'Ya salió.']]);
   });
 
   it('a day never seen is not invented, and losing the access empties what was kept', async () => {

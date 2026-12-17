@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useRetryUntilLoaded } from '../sync/firstLoadRetry';
 import { stampLogoOf, withLiveUnread, withoutClosedIncognito, workspacesOf, type ClientWorkspace } from '@lilachat/shared';
 import { mySpaces } from './spacesApi';
 
@@ -69,13 +70,16 @@ function saveSpaces(userId: string, list: ClientWorkspace[]): void {
     // Blocked storage: the list lives until the tab closes.
   }
 }
-/** Whether this tab already asked the server: what came from storage still gets confirmed. */
-let askedThisSession = false;
+/** One good answer this session: the retries of the first load stop. */
+let loadedThisSession = false;
+/** Every screen that uses the list asks the same first load. */
+let firstLoadOnTheWay: Promise<boolean> | null = null;
 
 /** Logout: memory and storage forget the spaces. */
 export function forgetMySpaces(): void {
   spaces = null;
-  askedThisSession = false;
+  loadedThisSession = false;
+  firstLoadOnTheWay = null;
   latestRequest += 1;
   try {
     localStorage.removeItem(SAVED_SPACES_KEY);
@@ -104,19 +108,29 @@ export function useMySpaces(jwt: string, userId?: string): { spaces: ClientWorks
   if (spaces === null && userId) spaces = readSavedSpaces(userId);
   const current = useSyncExternalStore(subscribe, () => spaces);
   // `openId`: the space about to open, so a hidden one entered from Ajustes is in the answer (José 13/11).
-  const reload = useCallback(async (openId?: string | null) => {
-    if (!jwt) return;
+  /** Whether it got the list. */
+  const load = useCallback(async (openId?: string | null): Promise<boolean> => {
+    if (!jwt) return false;
     const turn = ++latestRequest;
-    askedThisSession = true;
     const response = await mySpaces(jwt, openId ?? currentId);
     const list = response.ok ? workspacesOf(response.data) : null;
-    if (!list || turn !== latestRequest) return;
+    if (!list) return false;
+    loadedThisSession = true;
+    if (turn !== latestRequest) return true;
     spaces = list;
     if (userId) saveSpaces(userId, spaces);
     notify();
+    return true;
   }, [jwt, userId]);
-  useEffect(() => {
-    if (!askedThisSession) void reload();
-  }, [reload]);
+  const reload = useCallback(async (openId?: string | null) => {
+    await load(openId);
+  }, [load]);
+  // Asked once per session, and again by itself until one answer is good (José 17/12).
+  const firstLoad = useCallback(async () => {
+    if (loadedThisSession) return true;
+    firstLoadOnTheWay ??= load().finally(() => (firstLoadOnTheWay = null));
+    return firstLoadOnTheWay;
+  }, [load]);
+  useRetryUntilLoaded(firstLoad, Boolean(jwt));
   return { spaces: current, reload };
 }

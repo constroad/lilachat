@@ -135,6 +135,11 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
   - La primera carga de la lista de chats que falla se vuelve a pedir sola, a los 2, 4, 8 y luego cada
     15 s, con la app al frente (`sync/firstLoadRetry.ts`). El 17/12 el server dejó de contestar 20 min
     y la lista solo aparecía al salir de la app y volver.
+    Lo mismo la lista de espacios (`useMySpaces`) y los chats de un espacio (`useRetryWhileFailed`).
+  - **Traza de un arranque lento** (17/12): si la lista de chats tarda más de 5 s en verse, la web manda
+    una vez sus marcas de tiempo (renovación, base, socket, lista pedida, filas pintadas, ida y vuelta
+    de la app) a `POST /api/chats/boot-trace`, que deja una línea `[web-boot]` en el log con el final del
+    id del usuario y nada más (`web/src/boot/bootTrace.ts`, `server/src/bootTraceRoute.ts`).
   - **Varias webs a la vez:** vincular otra no toca las demás (test «vincular una segunda
     web NO cierra la primera»). Una sesión temporal (sin «Mantener la sesión») que lleva
     más de 24 h sin uso se borra al contar el tope de 4 (`contarVinculados`): su cookie ya

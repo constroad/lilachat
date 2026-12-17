@@ -1,4 +1,5 @@
 import type { LiveLocation } from '@lilachat/shared';
+import { markBoot } from '../boot/bootTrace';
 import { useRetryUntilLoaded } from './firstLoadRetry';
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { showBrowserNoticeIfHidden } from '../notify/browserNotice';
@@ -58,18 +59,20 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
     const respuesta = await api<{ chats: ChatSummary[] }>('/chats', { jwt });
     // Una recarga que ya no es la última trae el estado de antes: no escribe.
     if (!respuesta.ok) {
+      markBoot('list-failed');
       if (respuesta.status === 401) await manejar401();
       return false;
     }
+    markBoot('list-fetched');
     setChatsDelServidor(respuesta.data.chats.length);
     if (cargas.vigente(turno)) await guardarChats(await usableBase(base), respuesta.data.chats).catch(ignoreClosedBase);
     return true;
   }, [base, jwt, manejar401, cargas]);
-  const cargarChats = useCallback(async () => {
+  const reloadChats = useCallback(async () => {
     await loadList();
   }, [loadList]);
 
-  const recargarPronto = useRecargaAgrupada(cargarChats);
+  const recargarPronto = useRecargaAgrupada(reloadChats);
   const drenar = useDrenado(base, yo, socket);
 
   useRetryUntilLoaded(loadList, Boolean(base && jwt));
@@ -79,9 +82,9 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
     void (async () => {
       await sincronizar({ base, pedir: (cursores) => pedirSincronizacion(socket.current, cursores) });
       await drenar();
-      await cargarChats();
+      await reloadChats();
     })().catch(ignoreClosedBase);
-  }, [conectado, base, socket, drenar, cargarChats]);
+  }, [conectado, base, socket, drenar, reloadChats]);
 
   const abiertoRef = useRef(chatAbierto);
   abiertoRef.current = chatAbierto;
@@ -124,9 +127,9 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
     return subscribeMessageLink((change) => void applyLinkCard(base, change).catch(ignoreClosedBase));
   }, [base]);
 
-  const acciones = useAccionesDelChat({ base, jwt, yo, socket, drenar, cargarChats });
+  const acciones = useAccionesDelChat({ base, jwt, yo, socket, drenar, cargarChats: reloadChats });
   const avisarEscribiendo = useAvisoDeEscribiendo(socket);
-  return { eventos, cargarChats, chatsDelServidor, invalidarCargas: cargas.invalidar, avisarEscribiendo, ...acciones };
+  return { eventos, cargarChats: reloadChats, chatsDelServidor, invalidarCargas: cargas.invalidar, avisarEscribiendo, ...acciones };
 }
 
 /** Abrir, paginar, enviar, reintentar y descartar. */

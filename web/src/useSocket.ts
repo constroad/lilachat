@@ -1,4 +1,5 @@
 import type { LiveLocation } from '@lilachat/shared';
+import { markBoot } from './boot/bootTrace';
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type { Reaccion } from '@lilachat/shared';
@@ -153,6 +154,7 @@ export function useSocket(params: {
     const apagadoDeEscribiendo = new Map<string, ReturnType<typeof setTimeout>>();
 
     socket.on('connect', () => {
+      markBoot('socket');
       setState((prev) => ({ ...prev, connected: true }));
       // Lo que cambió con el socket caído no se pierde: las tarjetas montadas se vuelven a pedir (W3c).
       refrescarTodas();

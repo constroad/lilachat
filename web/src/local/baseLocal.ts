@@ -1,4 +1,5 @@
 import Dexie, { type DexieOptions, type Table } from 'dexie';
+import { markBoot } from '../boot/bootTrace';
 import type { OutboxItem } from '@lilachat/shared';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 import { dropAside, forgetAside, readAside } from './asideStore';
@@ -85,12 +86,14 @@ async function findUsable(base: BaseLocal, waitMs: number): Promise<BaseLocal> {
     await Promise.race([base.open().then(() => base.meta.count()), stuck]);
     await Promise.race([bringUnsent(base), stuck]);
     await bringReports(base);
+    markBoot('base-disk');
     return base;
   } catch (error) {
     // Signing out closes it on purpose: there is nothing to replace.
     if (abiertas.get(base.name) !== base) return base;
     console.warn('[base] the local base did not open, the chats stay in memory:', error instanceof Error ? error.message : error);
     const { IDBFactory, IDBKeyRange } = await import('fake-indexeddb');
+    markBoot('base-memory');
     const inMemory = new BaseLocal(base.name, { indexedDB: new IDBFactory(), IDBKeyRange });
     copyQueueOutside(inMemory);
     // It is the answer already: asking again would bring back what was sent meanwhile.

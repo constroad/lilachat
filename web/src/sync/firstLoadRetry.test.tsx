@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { firstLoadRetryDelay, useRetryUntilLoaded } from './firstLoadRetry';
+import { firstLoadRetryDelay, useRetryUntilLoaded, useRetryWhileFailed } from './firstLoadRetry';
 
 /** José 17/12: the chats appeared only after leaving the app and coming back. */
 describe('the first load of the list asks again by itself', () => {
@@ -24,5 +24,15 @@ describe('the first load of the list asks again by itself', () => {
     renderHook(() => useRetryUntilLoaded(load, false));
     await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it('a space whose chats failed asks again while it stays failed, and stops when they come', async () => {
+    const retry = vi.fn();
+    const { rerender } = renderHook(({ failed }) => useRetryWhileFailed(failed, retry), { initialProps: { failed: true } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_500); });
+    expect(retry).toHaveBeenCalledTimes(2);
+    rerender({ failed: false });
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(retry).toHaveBeenCalledTimes(2);
   });
 });

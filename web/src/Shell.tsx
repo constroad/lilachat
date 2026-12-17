@@ -1,4 +1,5 @@
 import { useReportQueueStart } from './spaces/clients/reports/reportQueueStore';
+import { useBootTrace } from './boot/useBootTrace';
 import { DispatchScreenHost } from './spaces/dispatch/DispatchScreen';
 import { WebCameraHost } from './chat/camera/WebCamera';
 import { CreateChecklistOverlay } from './agenda/CreateChecklistOverlay';
@@ -103,6 +104,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   }, [credential.jwt]);
   useUnsentFiles(colaDeArchivosWeb, { jwt: credential.jwt, userId: yo, base });
   const chatsGuardados = useChatsLocales(base);
+  useBootTrace(credential.jwt, Boolean(chatsGuardados?.length));
   const [selectedId, abrirChat] = useChatDeLaUrl();
   const [linkedChatId] = useState(selectedId);
   const [query, setQuery] = useState('');

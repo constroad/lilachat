@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRetryWhileFailed } from '../sync/firstLoadRetry';
 import { applyLiveChatEvent, canManageMembers, marcarLeido, newlyAddedSpaces, railSpaces, welcomeGate, withLiveUnread, type ActivityType, type ClientChannel, type ClientWorkspace, type ClientWorkspaceMember, type DirectoryApp } from '@lilachat/shared';
 import { api } from '../api';
 import type { ChatMessage, ChatSummary } from '../chat/types';
@@ -130,6 +131,7 @@ export function useSpacesWeb(params: { jwt: string; myUserId: string; /** The se
   const activity = page.value?.activity ?? NO_ACTIVITY;
   const failed = !page.value && Boolean(page.error);
   const loadChats = page.refresh;
+  useRetryWhileFailed(failed, loadChats);
 
   const reloadChatsSoon = useDebounced(() => loadChats(), RELOAD_DELAY_MS);
   // A thread read here (opened, or a reply seen while open) changes the «Hilos» chip (José 19/11).

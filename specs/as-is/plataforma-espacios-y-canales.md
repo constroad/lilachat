@@ -332,3 +332,5 @@ espacio Test, luego retiradas (INGRESO §9).
 19/11, web en producción, espacio Test: invitación a `qa-invitados-lilachat@yopmail.com` →
 «Invitados» dice «Invitado por correo hoy» → «Reenviar» responde «Le reenviamos la invitación
 a …» → retirada, «Invitados 0». El APK (OTA `933bc6f1`) quedó cubierto por tsc y lint, sin E2E.
+
+- **17/12** · La lista de mis espacios (`useMySpaces`) y los chats de un espacio se vuelven a pedir solos si la primera carga falla: a los 2, 4, 8 y luego cada 15 s, con la app al frente (`sync/firstLoadRetry.ts`). Antes, con el server sin contestar, solo volvían al salir de la app y regresar.

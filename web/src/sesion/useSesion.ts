@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { markBoot } from '../boot/bootTrace';
 import {
   borrarCredencialVieja,
   clearPerfil,
@@ -74,7 +75,9 @@ export function useSesion() {
     if (renovacionEnCurso.current) return renovacionEnCurso.current;
     const promesa = (async () => {
       const secretoViejo = leerSecretoViejo();
+      markBoot('renewal-asked');
       const renovado = await refreshSession(secretoViejo);
+      markBoot(renovado.ok ? 'renewal-ok' : 'renewal-failed');
       if (!renovado.ok) {
         // The server already refused this browser (and cleared its cookie): forget it here, unlink nothing.
         if (renovado.revocado) olvidarAqui();

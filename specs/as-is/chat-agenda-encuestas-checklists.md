@@ -27,6 +27,7 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
   - Editar y cancelar («desaparece de la agenda de todos los invitados»).
 - Recordatorio: `agenda/CreateReminderScreen.tsx` (lógica en `useReminderForm.ts` y `shared/src/reminderForm.ts`; también edita, con `editando`).
   - Para quién (`aQuienSuena`, bajo el título), día y hora exactos, repetición (`RepeatPicker.tsx`, reglas en `shared/src/repeatForm.ts`: con «Semanal» salen los días).
+  - «Eliminar después de sonar» (17/12, `deleteAfter`): solo con «Una vez»; encendido en uno nuevo, apagado en los que ya existían. Igual en la web.
   - Avisos previos (`AdvanceField.tsx`): hasta 5, de 1 minuto a 7 días; por defecto 15 min.
   - Nota, ubicación e imagen (`ImagenDeRecordatorio.tsx`, solo desde un chat).
 - Checklist: `agenda/CreateChecklistScreen.tsx` (título, tareas y ajustes). Escribir en la última tarea abre otra (`shared/src/checklistDraft.ts`).
@@ -96,6 +97,10 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 - Avisos agrupados al marcar tareas (un minuto de espera): `checklistNotices.ts`.
 - Recordatorios por tarea con fecha (06/11): `taskReminders.ts`.
 - Cron de eventos y recordatorios (`setInterval` de un minuto, dentro del server): `reminderCron.ts`.
+- «Eliminar después de sonar» (17/12): `reminderCleanup.ts`, en cada pasada del cron y hasta 50. Borra los de una vez con
+  `deleteAfter` que siguen apagados una hora después de `remindedAt`, y avisa a la tarjeta, que dice «Este recordatorio ya no está».
+  Reactivarlo o moverle la hora lo salva; hacer que se repita quita el campo. Si se pasó la hora sin sonar, el cron lo apaga y sella
+  `remindedAt` en ese momento. Apagado a mano antes de sonar no se borra. «Posponer» en la alarma es local del teléfono.
 - Tarjeta viva: `avisoDeTarjeta.ts` emite `ref.changed` a los miembros.
 - Pendientes: `GET /api/agenda/pendientes` (`eventRoutes.ts`) y `GET /api/agenda/linea` (`pendientesRoutes.ts`). Cola: `GET /api/agenda/queue` (`queueRoutes.ts`).
 
@@ -187,7 +192,7 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
   `guardarRecordatorio`, `cuando`, `checklists`, `tarjetasVivas`, `agenda`, `agendaEdicion`, `agendaLocal`,
   `taskReminders`, `pendientes`, `pendingRows`, `eventForm`, `reminderForm`, `repeatForm`, `checklistDraft`, `chatQueue`, `clientTasks`, `birthdayReminder` (`shared/src/*.test.ts`).
 - **Server:** `eventRoutes`, `votoDeEncuesta`, `recordatoriosDeGrupo`, `checklistRoutes`, `taskReminders`,
-  `avisoDeTarjeta`, `pendientes`, `highlightedNotice` (`server/src/*.test.ts`); `bots/botClientTasks.test.ts`.
+  `reminderCleanup`, `avisoDeTarjeta`, `pendientes`, `highlightedNotice` (`server/src/*.test.ts`); `bots/botClientTasks.test.ts`.
 - **APK:** `agenda/alarmView.test.ts`, `agenda/openPlace.test.ts`.
 - **Web:** `agenda/CreatePanels`, `agenda/PollsPage`, `agenda/EventForm`, `agenda/AgendaOverlay`, `agenda/CreateChecklist`, `agenda/CrearRecordatorio`, `agenda/RepeatPickerWeb`, `agenda/LineaDePendientes`,
   `chat/tarjetas/TaskDialog`, `chat/tarjetas/TarjetaDelMensaje`, `chat/LineaDeSistema`.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appDeliveryWarning, appInstalledLine, botCardSummary, botFilesSummary, validateBotFiles, validateBotCard, validateBotPost } from './bots.js';
+import { appDeliveryWarning, appInstalledLine, botCardSummary, botFilesSummary, botPinOf, validateBotFiles, validateBotCard, validateBotPost } from './bots.js';
 
 const card = {
   kicker: 'PORTAL · PEDIDOS',
@@ -268,5 +268,35 @@ describe('validateBotPost a un grupo o chat de WhatsApp (fase 1, agentes 20/11)'
     const result = validateBotPost(raw);
     expect(result.ok).toBe(false);
     expect(result.ok ? '' : result.message).toContain(word);
+  });
+});
+
+/** José 17/12: an app keeps its own message pinned for some hours. */
+describe('pin of a post and of an edit', () => {
+  const post = (pin: unknown, target: Record<string, unknown> = { channel_id: 'c1' }) => validateBotPost({ ...target, text: 'Turno de hoy', idempotency_key: 'p1', pin });
+
+  it.each([1, 1.5, 72])('%s hours go with the post', (hours) => {
+    expect(post({ hours })).toMatchObject({ ok: true, post: { pin: { hours } } });
+  });
+
+  it.each([{ hours: 0.9 }, { hours: 72.1 }, { hours: '24' }, { hours: Number.NaN }, {}, 24, true])('refuses %j', (pin) => {
+    expect(post(pin)).toMatchObject({ ok: false, error: 'invalid_request' });
+    expect(botPinOf(pin).ok).toBe(false);
+  });
+
+  it('goes with a checklist: its card is what gets pinned', () => {
+    const result = validateBotPost({ channel_id: 'c1', checklist: { title: 'Turno', items: [{ text: 'Abrir' }] }, idempotency_key: 'p2', pin: { hours: 8 } });
+    expect(result).toMatchObject({ ok: true, post: { pin: { hours: 8 }, checklist: { title: 'Turno' } } });
+  });
+
+  it('null pins nothing in a post and unpins in an edit; absent says nothing', () => {
+    const result = post(null);
+    expect(result.ok && 'pin' in result.post).toBe(false);
+    expect(botPinOf(null)).toEqual({ ok: true, pin: null });
+    expect(botPinOf(undefined)).toEqual({ ok: true });
+  });
+
+  it.each([{ user: { id: 'u1' } }, { user: { phone: '51987654321' } }])('a 1:1 (%j) takes no pin', (target) => {
+    expect(post({ hours: 4 }, target)).toMatchObject({ ok: false, error: 'invalid_request' });
   });
 });

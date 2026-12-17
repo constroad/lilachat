@@ -77,6 +77,8 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
   const wideLink = link !== null;
   // A photo, video or album fills its bubble and, without a caption, carries the time over it (José 26/11).
   const edge = fillsBubble(mensaje, props.album);
+  /** Nothing but the picture: no bubble behind it, as the APK (José 17/12: mine is white in dark, and it drew a white border). */
+  const pictureAlone = edge && !mensaje.body && !props.conAutor && !(mensaje.hiloDe !== undefined && mensaje.enElChat) && !mensaje.replyToSeq && !mensaje.forwarded && !mensaje.sharedBy && mensaje.estado !== 'fallido';
   const timeOver = edge && !mensaje.body && mensaje.estado !== 'fallido';
   const author = props.conAutor ? <AuthorName senderId={mensaje.senderId} clientKey={mensaje.clientKey} prospectName={mensaje.prospect?.name} /> : null;
   const threadQuote = mensaje.hiloDe !== undefined && mensaje.enElChat && !mensaje.deletedAt ? <ThreadQuote root={mensaje.hiloDe} mine={mio && !link} /> : null;
@@ -120,15 +122,15 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
         <div
           data-bubble
           // One UI (prototype `.b`): radius 20 with its tail, padding 8/12/6; `flow-root` holds the time floating at the end of the text.
-          className={`flow-root max-w-full rounded-[20px] ${tail} ${edge ? 'p-[3px]' : 'px-3 pb-1.5 pt-2'} text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)] shadow-sm ${
-            mio ? 'bg-burbuja-propia text-on-burbuja-propia' : 'bg-burbuja-ajena text-on-burbuja-ajena'
+          className={`flow-root max-w-full ${tail} ${edge ? 'overflow-hidden rounded-[18px] [&_.picture-frame]:rounded-none' + (timeOver ? '' : ' pb-2') : 'rounded-[20px] px-3 pb-1.5 pt-2'} text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)] shadow-sm ${
+            pictureAlone ? '' : mio ? 'bg-burbuja-propia text-on-burbuja-propia' : 'bg-burbuja-ajena text-on-burbuja-ajena'
           } ${mensaje.estado === 'fallido' ? 'opacity-70' : ''}`}
         >
           {/* Borrado: solo la lápida, sin la cita (como WhatsApp). Over a picture they keep the text's inset. */}
-          {author || threadQuote || replyQuote ? <div className={edge ? 'px-1.5 pb-1 pt-0.5' : undefined}>{author}{threadQuote}{replyQuote}</div> : null}
+          {author || threadQuote || replyQuote ? <div className={edge ? 'px-3 pb-1.5 pt-2' : undefined}>{author}{threadQuote}{replyQuote}</div> : null}
           <MessageContent mensaje={mensaje} mio={mio} album={props.album} edge={edge} overlay={timeOver ? <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} overMedia /> : placeTime} />
           {/* The time and ticks inside the bubble, like WhatsApp (José 25/11: outside it doubled every gap); it floats onto the text's last line when it fits. */}
-          {footer && edge ? <div className="px-1.5">{footer}</div> : footer}
+          {footer && edge ? <div className="px-3">{footer}</div> : footer}
         </div>
         )}
         {mensaje.reacciones?.length ? <PastillaDeReacciones mensaje={mensaje} mio={mio} /> : null}
@@ -379,7 +381,7 @@ function MessageContent({ mensaje, mio, album, edge = false, overlay }: ContentP
 function SharedLines({ mensaje, edge }: { mensaje: MensajeEnPantalla; edge: boolean }) {
   if (!mensaje.forwarded && !mensaje.sharedBy) return null;
   return (
-    <div className={edge ? 'px-1.5 pt-0.5' : undefined}>
+    <div className={edge ? 'px-3 pt-2' : undefined}>
       {mensaje.forwarded ? <p data-testid={`reenviado-${mensaje.seq}`} className="mb-1 flex items-center gap-1 text-[12px] italic text-on-surface-variant"><Forward size={12} aria-hidden />Reenviado</p> : null}
       {mensaje.sharedBy ? <p data-testid={`compartido-por-${mensaje.seq}`} className="mb-1 text-[12px] text-on-surface-variant">{sharedByLine(mensaje.sharedBy)}</p> : null}
     </div>
@@ -420,7 +422,7 @@ function MessageTail({ mensaje, mio, edge, time }: { mensaje: MensajeEnPantalla;
   // The first link's card; secret chats do not ask for it.
   const vista = useVistaPrevia(chat.encrypted || mensaje.media || stored ? null : primerEnlace(mensaje.body), jwt);
   return (
-    <div className={edge && mensaje.body ? 'px-1.5 pt-1' : 'contents'}>
+    <div className={edge && mensaje.body ? 'px-3 pt-1.5' : 'contents'}>
       {stored ? <StoredLinkInBubble jwt={jwt} chatId={chat.id} seq={mensaje.seq} at={mensaje.at} link={stored} /> : vista ? <TarjetaDeEnlace vista={vista} mio={mio} /> : null}
       {mensaje.kind === 'contact' && mensaje.contact ? (
         // A shared contact (pending 9): the card; its `body` is only the summary for the list and the search.

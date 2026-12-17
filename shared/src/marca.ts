@@ -11,13 +11,13 @@ import { vividPulse } from './tokens.js';
  */
 const { light, dark } = vividPulse.colors;
 const SIDE = 1024;
-/** Where the drawing starts: it fills two thirds of the tile. */
-const EDGE = 176;
-const THICK = 168;
+/** Where the drawing starts: it fills 74 % of the tile (José 17/12: «que ocupe más espacio del cuadrado»); more, and its corners touch a round mask. */
+const EDGE = 133;
+const THICK = 190;
 /** How short each piece's long arm falls from the other side, where the other piece starts. */
-const STEP = 150;
-const OUTER = 132;
-const INNER = 56;
+const STEP = 169;
+const OUTER = 149;
+const INNER = 63;
 
 /** One piece from the top left corner; `at` places each number, so the other one is the same turned half a turn. */
 function pieceFrom(at: (value: number) => number): string {

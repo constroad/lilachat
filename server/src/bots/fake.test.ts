@@ -72,6 +72,20 @@ describe('the bots fake', () => {
     expect((await bot({ user: { phone: '51987654321' }, card: { title: '¿Confirmas?', actions: [{ id: 'confirm', label: 'Confirmar', value: 'p' }] }, idempotency_key: 'k5' })).status).toBe(201);
   });
 
+  it('pins its message like the server (17/12): hours from 1 to 72, null takes it off, never in a 1:1', async () => {
+    const { token } = await install();
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const post = (body: unknown) => call('/api/bots/messages', { method: 'POST', headers, body: JSON.stringify(body) });
+    const pinOf = async (id: string) => ((await call('/__fake/messages')).body.messages as { id: string; pin?: unknown }[]).find((one) => one.id === id)?.pin;
+    const sent = (await post({ channel_id: 'ch_planta', text: 'Turno', pin: { hours: 8 }, idempotency_key: 'pin-1' })).body.message as { id: string };
+    expect(await pinOf(sent.id)).toEqual({ hours: 8 });
+    const patch = (body: unknown) => call(`/api/bots/messages/${sent.id}`, { method: 'PATCH', headers, body: JSON.stringify(body) });
+    expect((await patch({ pin: { hours: 73 } })).status).toBe(400);
+    expect((await patch({ pin: null })).status).toBe(200);
+    expect(await pinOf(sent.id)).toBeUndefined();
+    expect((await post({ user: { phone: '51987654321' }, text: 'x', pin: { hours: 8 }, idempotency_key: 'pin-2' })).status).toBe(400);
+  });
+
   it('emits signed events, with the installation in a header and the same delivery id as the event id', async () => {
     const { signing, installationId } = await install();
     fake.emit('button.click', { action: { id: 'confirm', value: 'p' }, user: { phone: '51987654321' } });

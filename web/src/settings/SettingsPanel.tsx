@@ -115,7 +115,7 @@ function SettingsHome(props: SettingsPanelProps & { onOpen: (page: PageKey) => v
         <SettingsRow testId="btn-salir" Icon={LogOut} title="Cerrar sesión" danger onClick={props.onSignOut} />
         <DeleteAccountChoice jwt={props.jwt} onSignOut={props.onSignOut} />
       </SettingsCard>
-      <div className="flex shrink-0 flex-col items-center gap-1.5 py-2.5"><Logo size={36} /><b>Obrix</b></div>
+      <div className="flex shrink-0 flex-col items-center gap-1.5 py-2.5"><Logo size={36} /><b>Obrix</b><span data-testid="ajustes-cual-es" className="text-[13px] text-on-surface-variant">{webVersionShort(WEB_BUILD, isStandalone())}</span></div>
     </>
   );
 }

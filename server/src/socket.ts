@@ -40,6 +40,7 @@ import { isAccountClosed } from './closedAccounts.js';
 import { HiloInvalidoError } from './hilos.js';
 import { registerAgendaRelay } from './agendaRelay.js';
 import { BUILD_HEADER, appBelowMinimum, type MinimumSource } from './minimumVersion.js';
+import { refreshPinnedText } from './pinNotices.js';
 import { avisarCambioDeChat, emitMembersChanged, emitSpacesChanged, avisarEntregadoAlConectar, avisarMensajeNuevo, fijarServidorDelReparto, leerLoPropio, publicarAviso, publicarMensaje } from './reparto.js';
 import { configureCommands } from './bots/botCommands.js';
 import { buildGroupCallHub, registerGroupCallEvents } from './groupCallSocket.js';
@@ -448,6 +449,7 @@ export function attachSocket(httpServer: HttpServer, options: { minimumBuild?: M
           io.to(userRoom(member)).emit('msg.edited', editado);
         }
         ack?.({ ok: true, editedAt: editado.editedAt });
+        void refreshPinnedText(resultado.message.chatId, resultado.message.seq).catch((error) => console.error('[fijados] no se pudo avisar la edición:', error?.message ?? error));
         // «Mejor a las 05:00»: the app that heard it (or that the new text names) hears the change (pending 87b).
         void botsHearEdit(resultado.message, resultado.previous, members).catch((error) => console.error('[bots] no se pudo avisar la edición:', error?.message ?? error));
       } catch (error) {

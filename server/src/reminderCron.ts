@@ -6,6 +6,7 @@ import { buildPushSender, type PushSender } from './pushSender.js';
 import { runScheduledTick } from './scheduledMessages.js';
 import { runDueSchedules } from './bots/botSchedules.js';
 import { avisarEnElChat } from './chatRoutes.js';
+import { deleteRungReminders } from './reminderCleanup.js';
 import { splitPushTargets, type WebSubscription } from './pushTargets.js';
 import { sendWebPush } from './webPushSender.js';
 
@@ -169,11 +170,11 @@ export async function runReminderTick(now: Date = new Date()): Promise<{ events:
     });
     if (decision.accion === 'esperar') continue;
     if (decision.accion === 'reprogramar') {
-      // Se pasó la hora sin avisar (cron caído, reactivado tarde): a la
-      // próxima vez sin avisar tarde, o se apaga si era «una vez».
+      // Its hour passed without ringing (the cron was down, turned on late): on to the next one without a late
+      // notice, or off when it rang once. One that deletes itself gets the stamp: its hour to go starts here.
       await ReminderModel.updateOne(
         { _id: reminder._id },
-        decision.proxima ? { $set: { startsAt: decision.proxima, remindedAt: null, advanceSent: [] } } : { $set: { active: false } }
+        decision.proxima ? { $set: { startsAt: decision.proxima, remindedAt: null, advanceSent: [] } } : { $set: { active: false, ...(reminder.deleteAfter ? { remindedAt: now } : {}) } }
       );
       continue;
     }
@@ -210,7 +211,9 @@ export async function runReminderTick(now: Date = new Date()): Promise<{ events:
     );
   }
 
-  return { events, reminders, advances: await runAdvancePass(now) };
+  const advances = await runAdvancePass(now);
+  await deleteRungReminders(now);
+  return { events, reminders, advances };
 }
 
 /**

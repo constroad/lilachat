@@ -194,6 +194,35 @@ describe('CrearRecordatorio: avisos previos y ubicación', () => {
   });
 });
 
+/** José 17/12: «crear de una sola vez: ocurre y eliminarse». */
+describe('CrearRecordatorio: eliminar después de sonar', () => {
+  const SWITCH = 'recordatorio-eliminar-despues';
+  const sent = (method: string) => llamadas.find((one) => one.url.includes('/api/agenda/reminders') && one.method === method)?.body;
+
+  it('a new one has it on; with a repetition the switch goes away and it is sent off', async () => {
+    const onSaved = vi.fn();
+    render(<CrearRecordatorio jwt="j" chat={null} onClose={() => {}} onGuardado={onSaved} />);
+    expect(screen.getByTestId(SWITCH)).toBeChecked();
+    await userEvent.type(screen.getByTestId('titulo-recordatorio'), 'Pagar');
+    await pickTomorrow();
+    await userEvent.click(screen.getByTestId('fila-repetir'));
+    await userEvent.click(screen.getByTestId('repetir-daily'));
+    expect(screen.queryByTestId(SWITCH)).toBeNull();
+    await userEvent.click(screen.getByTestId('btn-guardar-recordatorio'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(sent('POST')).toMatchObject({ recurrence: 'daily', deleteAfter: false });
+  });
+
+  it('one from before has it off, and turning it on is saved', async () => {
+    const editando = { _id: 'r9', title: 'Pagar la luz', startsAt: '2030-10-21T14:00:00.000Z', recurrence: 'once' as const, active: true };
+    render(<CrearRecordatorio jwt="j" chat={null} editando={editando} onClose={() => {}} onGuardado={() => {}} />);
+    expect(screen.getByTestId(SWITCH)).not.toBeChecked();
+    await userEvent.click(screen.getByTestId(SWITCH));
+    await userEvent.click(screen.getByTestId('btn-guardar-recordatorio'));
+    await waitFor(() => expect(sent('PATCH')).toMatchObject({ deleteAfter: true }));
+  });
+});
+
 describe('CrearRecordatorio: salir', () => {
   it('con algo escrito, la X y Escape preguntan antes; «Cancelar» deja el formulario', async () => {
     const onClose = vi.fn();

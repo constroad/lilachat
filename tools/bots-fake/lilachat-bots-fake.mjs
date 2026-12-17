@@ -64,6 +64,8 @@ const DEFAULT_MEMBERS = [
   { id: 'u_ana', name: 'Ana Torres', phone: '51987654321', role: 'member', title: 'Residente de obra', area: 'Obra' },
 ];
 const MESSAGES_PER_MINUTE = 60;
+/** `pin` of a POST or a PATCH (17/12): `{ hours }` from 1 to 72, or `null`. */
+const pinProblem = (pin) => (pin === undefined || pin === null || (typeof pin.hours === 'number' && pin.hours >= 1 && pin.hours <= 72) ? null : 'pin va como { "hours": 1 a 72 } o null.');
 const ACTION_ID = /^[a-z0-9_-]{1,40}$/;
 const TOPIC_KEY = /^[a-z][a-z0-9_-]*$/;
 const OBJECT_KEY = /^[a-z][a-z0-9_-]+$/;
@@ -198,6 +200,8 @@ export function createFake(options = {}) {
     if (!key || key.length > 120) return [400, { error: 'invalid_request', message: 'idempotency_key es obligatorio, hasta 120.' }];
     const known = state.messages.find((message) => message.idempotency_key === key);
     if (known) return [200, { message: { id: known.id, chat_id: known.chat_id, seq: known.seq } }];
+    const pinned = pinProblem(body.pin);
+    if (pinned || (body.pin && !channelId && prospect === null && client === null)) return [400, { error: 'invalid_request', message: pinned ?? 'pin solo vale en un canal o grupo, no en un 1:1.' }];
     if (!body.text && !body.card && !body.checklist) return [400, { error: 'invalid_request', message: 'Manda un texto, una tarjeta o un checklist.' }];
     if (typeof body.text === 'string' && body.text.length > 4000) return [400, { error: 'invalid_request', message: 'El texto es demasiado largo (máximo 4000).' }];
     if (body.card) {
@@ -223,7 +227,7 @@ export function createFake(options = {}) {
       chatId = `dm_${member.id}`;
     }
     state.seq += 1;
-    const message = { id: `msg_${randomBytes(6).toString('hex')}`, chat_id: chatId, seq: state.seq, idempotency_key: key, text: body.text, card: body.card, checklist: body.checklist, thread_of: body.thread_of, ...(body.kind ? { kind: body.kind, refs: body.refs ?? {} } : {}), ...(body.as_contact === true ? { as_contact: true, ...(body.sent_at ? { sent_at: body.sent_at } : {}) } : {}), at: new Date().toISOString() };
+    const message = { id: `msg_${randomBytes(6).toString('hex')}`, chat_id: chatId, seq: state.seq, idempotency_key: key, text: body.text, card: body.card, checklist: body.checklist, thread_of: body.thread_of, ...(body.kind ? { kind: body.kind, refs: body.refs ?? {} } : {}), ...(body.as_contact === true ? { as_contact: true, ...(body.sent_at ? { sent_at: body.sent_at } : {}) } : {}), ...(body.pin ? { pin: { hours: body.pin.hours } } : {}), at: new Date().toISOString() };
     state.messages.push(message);
     return [201, { message: { id: message.id, chat_id: message.chat_id, seq: message.seq } }];
   }
@@ -613,11 +617,11 @@ export function createFake(options = {}) {
       const message = state.messages.find((one) => one.id === patched[1]);
       if (!message) return [404, { error: 'message_not_found', message: 'Ese mensaje no existe o no es de este bot.' }];
       const body = await readBody(req);
-      if (body.card) {
-        const problem = validateCard(body.card);
-        if (problem) return [400, { error: 'invalid_request', message: problem }];
-        message.card = body.card;
-      }
+      const problem = pinProblem(body.pin) ?? (body.pin !== undefined && message.chat_id.startsWith('dm_') ? 'pin solo vale en un canal o grupo, no en un 1:1.' : null) ?? (body.card ? validateCard(body.card) : null);
+      if (problem) return [400, { error: 'invalid_request', message: problem }];
+      if (body.card) message.card = body.card;
+      if (body.pin) message.pin = { hours: body.pin.hours };
+      else if (body.pin === null) delete message.pin;
       if (typeof body.text === 'string' && body.text.trim()) message.text = body.text.trim();
       return [200, { message: { id: message.id, chat_id: message.chat_id, seq: message.seq } }];
     }

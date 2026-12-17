@@ -392,6 +392,8 @@ export function buildEventRouter(): Router {
       recurrence: ['once', 'daily', 'weekly', 'monthly'].includes(recurrence) ? recurrence : 'once',
       // Pending 65: which weekdays, the month's last day or its day, every N.
       ...repeatFor(recurrence, req.body?.repeat, startsAt),
+      // José 17/12: rings once and goes away. A call-back is Obrix's own and stays as it was.
+      ...(recurrence === 'once' && req.body?.deleteAfter === true && !callBack ? { deleteAfter: true } : {}),
       publicadoEn: publicarAhora ? new Date() : null,
       ...(callBack ? { callBack } : {}),
     });
@@ -426,7 +428,7 @@ export function buildEventRouter(): Router {
     const permiso = await permisoSobreRecordatorio(req.params.reminderId, req.session!.userId);
     if (permiso.estado !== 200) return res.status(permiso.estado).json({ message: 'Ese recordatorio no existe.' });
     const actual = permiso.recordatorio!;
-    const cambios = cambiosDeRecordatorio(req.body, { startsAt: actual.startsAt });
+    const cambios = cambiosDeRecordatorio(req.body, { startsAt: actual.startsAt, recurrence: actual.recurrence });
     if (!cambios.ok) return res.status(400).json({ message: cambios.message });
     // A monthly «same day» keeps the day it is set to (pending 65).
     const finalRule = 'repeat' in cambios.set ? (cambios.set as { repeat?: RepeatRule }).repeat : actual.repeat;

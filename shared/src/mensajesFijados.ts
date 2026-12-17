@@ -37,10 +37,13 @@ export function textoDelVencimiento(hasta: string, ahora: number): string {
   return horas >= 1 ? `vence en ${horas} h` : 'vence en menos de 1 h';
 }
 
+/** When a pin of that many hours ends (ISO): an app's pin asks for its own hours (`bots.ts`). */
+export const pinExpiry = (hours: number, now: number): string => new Date(now + hours * HORA_MS).toISOString();
+
 /** Hasta cuándo queda fijado; `null` si la duración no es una de las tres. */
 export function venceDelFijado(duracion: string, ahora: number): string | null {
   const horas = DURACIONES_DE_FIJADO[duracion as DuracionDeFijado];
-  return horas ? new Date(ahora + horas * HORA_MS).toISOString() : null;
+  return horas ? pinExpiry(horas, ahora) : null;
 }
 
 /** Los vigentes, el fijado más reciente primero. */

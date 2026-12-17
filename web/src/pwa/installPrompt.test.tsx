@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { catchInstallPrompt, INSTALL_CHECK_EVERY_MS, INSTALL_CHECKS, useInstallPrompt } from './installPrompt';
+import { catchInstallPrompt, INSTALL_CHECK_EVERY_MS, INSTALL_CHECKS, INSTALLING_KEY, useInstallPrompt } from './installPrompt';
 
 function browserOffers() {
   const event = new Event('beforeinstallprompt', { cancelable: true });
@@ -103,5 +103,26 @@ describe('after the person says yes (José 17/12: «no me dijo si lo hizo o si n
     const { result } = renderHook(() => useInstallPrompt());
     await act(async () => expect(await result.current.install()).toBe('failed'));
     expect(result.current.progress).toBe('unconfirmed');
+  });
+
+  it('reloaded while the phone builds it, it is followed and not offered again', async () => {
+    vi.useFakeTimers();
+    installed(async () => []);
+    localStorage.setItem(INSTALLING_KEY, String(Date.now() - 60_000));
+    browserOffers();
+    const { result } = renderHook(() => useInstallPrompt());
+    expect(result.current).toMatchObject({ canInstall: false, progress: 'installing' });
+    installed(async () => [{ platform: 'webapp' }]);
+    await act(() => vi.advanceTimersByTimeAsync(INSTALL_CHECK_EVERY_MS));
+    expect(result.current.progress).toBe('installed');
+    expect(localStorage.getItem(INSTALLING_KEY)).toBeNull();
+  });
+
+  it('a phone that already has it is not offered another', async () => {
+    installed(async () => [{ platform: 'webapp' }]);
+    browserOffers();
+    const { result } = renderHook(() => useInstallPrompt());
+    await act(async () => undefined);
+    expect(result.current.canInstall).toBe(false);
   });
 });

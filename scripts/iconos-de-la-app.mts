@@ -33,10 +33,10 @@ const LIENZO = 1024;
 
 const fondoPlano = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LIENZO} ${LIENZO}"><rect width="${LIENZO}" height="${LIENZO}" fill="${LOGO.tonos.claro.tile}"/></svg>`;
 
-/** The notification silhouette: the pieces span two thirds of the canvas, x1.3 takes them to ~85 %. */
-const NOTIFICATION_SCALE = 1.3;
-/** A round mask keeps the middle 80 % of a web icon: the corners of the pieces stay inside. */
-const MASKABLE_SCALE = 0.95;
+/** The notification silhouette: the pieces span 74 % of the canvas, x1.16 takes them to ~86 %. */
+const NOTIFICATION_SCALE = 1.16;
+/** Android shows the middle 87 % of a maskable icon: at this scale the pieces fill the same 74 % of what is seen. */
+const MASKABLE_SCALE = 0.87;
 
 const SALIDAS = [
   { carpeta: ASSETS, archivo: 'icon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 1024 },
@@ -55,10 +55,6 @@ const SALIDAS = [
   { carpeta: WEB_ICONS, archivo: 'badge-96.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'mono', escala: NOTIFICATION_SCALE }), lado: 96 },
   { carpeta: WEB_ICONS, archivo: 'icon-512.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 512 },
   { carpeta: WEB_ICONS, archivo: 'maskable-512.png', svg: svgDelLogo({ tamano: LIENZO, fondoCompleto: true, escala: MASKABLE_SCALE }), lado: 512 },
-  // The installed web beside the APK: same name, the mark on its white tile (José 17/12: «siempre debe decir Obrix, busca otra manera»).
-  { carpeta: WEB_ICONS, archivo: 'pwa-192.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'oscuro', conFondo: true }), lado: 192 },
-  { carpeta: WEB_ICONS, archivo: 'pwa-512.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'oscuro', conFondo: true }), lado: 512 },
-  { carpeta: WEB_ICONS, archivo: 'pwa-maskable-512.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'oscuro', fondoCompleto: true, escala: MASKABLE_SCALE }), lado: 512 },
   { carpeta: WEB_ICONS, archivo: 'apple-touch-icon.png', svg: svgDelLogo({ tamano: LIENZO, fondoCompleto: true }), lado: 180 },
 ];
 

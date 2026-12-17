@@ -56,6 +56,9 @@ async function registerOffline(app: Awaited<ReturnType<typeof openApp>>) {
 const waiting = async (app: Awaited<ReturnType<typeof openApp>>): Promise<readonly FieldJob[]> => app.queue.fieldQueueLoaded();
 const photos = () => [...phone.disk.keys()].filter((key) => key.startsWith('doc/field-queue/'));
 
+// Each opening loads the modules again: with the Mac busy, more than the 5 s by default (gates of 17/12).
+vi.setConfig({ testTimeout: 30_000 });
+
 describe('the forms of the ⚡ without signal on the phone', () => {
   beforeEach(() => {
     phone.disk.clear();

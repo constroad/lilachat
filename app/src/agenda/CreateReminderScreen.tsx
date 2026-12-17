@@ -1,7 +1,8 @@
 import { View } from 'react-native';
-import { aQuienSuena, MAX_LOCATION_LENGTH } from '@lilachat/shared';
+import { Trash2 } from 'lucide-react-native';
+import { aQuienSuena, DELETE_AFTER_TEXT, MAX_LOCATION_LENGTH, showsDeleteAfter } from '@lilachat/shared';
 import { Cta, TextLink } from '../ui/form/FormActions';
-import { FormCard, FormError, FormLabel, FormText } from '../ui/form/FormCard';
+import { FormCard, FormError, FormLabel, FormSwitch, FormText } from '../ui/form/FormCard';
 import { FormPage } from '../ui/form/FormPage';
 import { Modal } from '../ui/Modal';
 import { AdvanceField } from './AdvanceField';
@@ -45,6 +46,7 @@ export function CreateReminderScreen(props: ReminderFormParams & { visible: bool
         <FormCard>
           <WhenRow title="Cuándo" prefix="cuando" value={draft.startsAt} pastAllowed={draft.recurrence !== 'once'} onChange={(startsAt) => change({ startsAt })} />
           <RepeatPicker recurrence={draft.recurrence} rule={draft.repeat} startsAt={draft.startsAt} onChange={(recurrence, repeat) => change({ recurrence, repeat })} />
+          {showsDeleteAfter(draft) ? <FormSwitch testID="switch-eliminar-despues" Icon={Trash2} {...DELETE_AFTER_TEXT} value={draft.deleteAfter} onChange={(deleteAfter) => change({ deleteAfter })} /> : null}
         </FormCard>
         <FormLabel title="Avisar antes" />
         <FormCard>

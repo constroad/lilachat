@@ -21,7 +21,7 @@ export function PictureInBubble(props: { testId: string; media: PictureMedia; al
   const look = uploadVisual(props.uploading ? 'sending' : 'sent', props.progress ?? 0);
   const source = media.thumbUrl || (video ? null : media.url);
   return (
-    <button type="button" data-testid={props.testId} onClick={() => !props.uploading && props.onOpen()} className="relative block overflow-hidden rounded-[17px] bg-black/40" style={{ width: frame.width, maxWidth: frame.maxWidth, aspectRatio: frame.aspectRatio }}>
+    <button type="button" data-testid={props.testId} onClick={() => !props.uploading && props.onOpen()} className="relative block picture-frame overflow-hidden rounded-[18px] bg-black/40" style={{ width: frame.width, maxWidth: frame.maxWidth, aspectRatio: frame.aspectRatio }}>
       {source ? (
         <img
           src={source}
@@ -59,7 +59,7 @@ function VideoLength(props: { testId: string; durationMs: number; shaded: boolea
 
 /** The dark fade at the foot of a picture, so white text reads over a bright photo. */
 function MediaShade() {
-  return <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 rounded-b-[17px] bg-gradient-to-t from-black/60 to-transparent" />;
+  return <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/60 to-transparent" />;
 }
 
 /** The time and ticks over a captionless photo, video, GIF or album, bottom-right, like WhatsApp. */

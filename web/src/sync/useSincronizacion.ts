@@ -1,4 +1,5 @@
 import type { LiveLocation } from '@lilachat/shared';
+import { useRetryUntilLoaded } from './firstLoadRetry';
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { showBrowserNoticeIfHidden } from '../notify/browserNotice';
 import type { Socket } from 'socket.io-client';
@@ -50,25 +51,28 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
   const cargas = useMemo(crearUltimaGana, []);
   /** How many chats the server said I have, after the first good load (the welcome e-01 waits for it). */
   const [chatsDelServidor, setChatsDelServidor] = useState<number | null>(null);
-  const cargarChats = useCallback(async () => {
-    if (!base || !jwt) return;
+  /** Whether it got the list: the first load asks again by itself until it does. */
+  const loadList = useCallback(async (): Promise<boolean> => {
+    if (!base || !jwt) return false;
     const turno = cargas.empezar();
     const respuesta = await api<{ chats: ChatSummary[] }>('/chats', { jwt });
     // Una recarga que ya no es la última trae el estado de antes: no escribe.
     if (!respuesta.ok) {
       if (respuesta.status === 401) await manejar401();
-      return;
+      return false;
     }
     setChatsDelServidor(respuesta.data.chats.length);
     if (cargas.vigente(turno)) await guardarChats(await usableBase(base), respuesta.data.chats).catch(ignoreClosedBase);
+    return true;
   }, [base, jwt, manejar401, cargas]);
+  const cargarChats = useCallback(async () => {
+    await loadList();
+  }, [loadList]);
 
   const recargarPronto = useRecargaAgrupada(cargarChats);
   const drenar = useDrenado(base, yo, socket);
 
-  useEffect(() => {
-    void cargarChats();
-  }, [cargarChats]);
+  useRetryUntilLoaded(loadList, Boolean(base && jwt));
 
   useEffect(() => {
     if (!conectado || !base) return;

@@ -121,13 +121,13 @@ describe('useSesion: a renewal that fails or never answers (José 17/12: the PWA
     expect(renovaciones).toBe(2);
   });
 
-  it('one that never answers is cut at 8 s and a fresh one goes out', async () => {
+  it('one that never answers is cut at 20 s and a fresh one goes out', async () => {
     answerSession((attempt, signal) =>
       attempt === 1
         ? new Promise((_, refuse) => signal?.addEventListener('abort', () => refuse(new Error('aborted'))))
         : Promise.resolve(signedIn()));
     const { result } = renderHook(() => useSesion());
-    await act(async () => { await vi.advanceTimersByTimeAsync(7_900); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(19_900); });
     expect(renovaciones).toBe(1);
     await act(async () => { await vi.advanceTimersByTimeAsync(1_600); });
     expect(result.current.credential?.jwt).toBe('jwt-ok');

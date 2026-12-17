@@ -138,9 +138,10 @@ const SLOW_CONNECTION = 'La conexión está lenta. Inténtalo de nuevo.';
 const READ_TIMEOUT_MS = 30_000;
 /**
  * José 17/12: without a token neither the chats nor the spaces load, and this POST had no limit: one that
- * never answered held every retry behind it. It is cut short; `useSesion` asks again.
+ * never answered held every retry behind it. It is cut, and `useSesion` asks again. Longer than the server's own
+ * 12 s wait for constroad-auth (`server/src/authClient.ts`): shorter, a slow answer was cut and asked again forever.
  */
-export const SESSION_TIMEOUT_MS = 8_000;
+export const SESSION_TIMEOUT_MS = 20_000;
 
 type Deadline = { signal: AbortSignal; timedOut: () => boolean; clear: () => void };
 /** The caller's signal plus a timer, without `AbortSignal.any` (older Safari in installed PWAs). */

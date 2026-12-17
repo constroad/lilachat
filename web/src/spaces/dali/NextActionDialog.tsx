@@ -48,6 +48,7 @@ export function NextActionDialog(props: Props) {
     <Overlay
       title={`Próxima acción · ${prospectNameOf(prospect)}`}
       onClose={props.onClose}
+      unsaved={note !== (prospect.nextAction?.note ?? '')}
       header={<><Kicker className="text-primary">Próxima acción</Kicker><h2 className="truncate text-lg font-extrabold tracking-tight">{prospectNameOf(prospect)}</h2></>}
       footer={<>
         <FieldError>{error}</FieldError>

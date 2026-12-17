@@ -1,3 +1,5 @@
+import { useBackCloses } from '../../../pwa/useBackCloses';
+import { useAskToClose } from '../../../ui/useAskToClose';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Camera, CheckCircle2, LocateFixed, Play, Video, X } from 'lucide-react';
 import { clipLength, gpsLine, liftAction, liftRequest, OBSERVATION_NOTE_MAX, observationPlace, observationWriteStore, registerAction, registerRequest, type EvidenceFile, type Observation, type ObservationDocument, type ObservationLiftRequest, type ObservationRegisterRequest, type WorkMapPoint } from '@lilachat/shared';
@@ -115,6 +117,9 @@ const useInputs = (): Record<Kind, React.RefObject<PickerHandle>> => ({ photo: u
 export function NewObservationWeb(props: { to: ObservationTo; report: ObservationDocument; first: File; reading: Promise<FieldPoint | null>; onBack: () => void; onDone: (reportId: string) => void }) {
   const [entryId] = useState(() => crypto.randomUUID());
   const [note, setNote] = useState('');
+  // It opens with a photo already taken.
+  const { askToClose, dialog } = useAskToClose({ changed: true, saving: false }, props.onBack);
+  useBackCloses(true, askToClose);
   const place = usePlace(props.reading);
   const evidence = useWebEvidence(props.first);
   const write = useWrite(props.to, props.onDone);
@@ -128,6 +133,7 @@ export function NewObservationWeb(props: { to: ObservationTo; report: Observatio
   };
   return (
     <section data-testid="nueva-observacion-web" className="space-y-3 rounded-xl border border-outline/20 bg-surface p-4 pb-0">
+      {dialog}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-bold">Nueva observación</h3>
         <button type="button" onClick={props.onBack} className="h-11 rounded-lg px-3 text-sm font-semibold text-on-surface-variant">Cancelar</button>
@@ -145,12 +151,19 @@ export function NewObservationWeb(props: { to: ObservationTo; report: Observatio
 export function LiftObservationWeb(props: { to: ObservationTo; report: ObservationDocument; observation: Observation; onDone: (reportId: string) => void }) {
   const [note, setNote] = useState('');
   const evidence = useWebEvidence(null);
+  const started = Boolean(note) || evidence.items.length > 0;
+  const { askToClose, dialog } = useAskToClose({ changed: true, saving: false }, () => {
+    setNote('');
+    evidence.items.forEach((item) => evidence.remove(item.file.key));
+  });
+  useBackCloses(started, askToClose);
   const write = useWrite(props.to, props.onDone);
   const inputs = useInputs();
   const action = liftAction(evidence.items.length);
   const press = () => (action.kind === 'take-after' ? inputs.photo.current?.click() : void write.run(liftRequest(props.report, props.observation.id), note, evidence.items, 'levantada'));
   return (
     <div data-testid={`levantar-${props.observation.code}`} className="space-y-2 border-t border-outline/15 px-4 pt-3">
+      {dialog}
       <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">Levantar · después</p>
       <EvidenceStrip items={evidence.items} busy={write.busy} onAdd={(file) => void evidence.add(file)} onRemove={evidence.remove} inputs={inputs} />
       <textarea data-testid="nota-levantamiento" value={note} onChange={(event) => setNote(event.target.value)} maxLength={OBSERVATION_NOTE_MAX} placeholder="Cómo se corrigió (opcional)" className="min-h-[64px] w-full rounded-xl border border-outline/20 bg-background p-3 text-base" />

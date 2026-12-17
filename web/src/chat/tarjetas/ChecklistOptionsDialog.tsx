@@ -37,7 +37,7 @@ export function ChecklistOptionsDialog(props: { checklist: AgendaChecklist; onSa
   // React events still bubble through a portal: they must not reach the bubble.
   return createPortal(
     <div onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
-      <Overlay look="sheet" title="Editar checklist" onClose={props.onClose} footer={footer}>
+      <Overlay look="sheet" title="Editar checklist" onClose={props.onClose} unsaved={title !== props.checklist.title} footer={footer}>
         <FormStack>
           <FormCard>
             <FormText big testId="opciones-checklist-titulo" placeholder="Título del checklist" value={title} maxLength={CHECKLIST_LIMITS.title} onChange={(event) => setTitle(event.target.value)} />

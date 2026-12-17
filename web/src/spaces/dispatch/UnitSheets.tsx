@@ -74,6 +74,7 @@ export function DriverSheet({ desk, options, onClose, onNew }: SheetProps & { op
 /** The reading can be wrong, so the photo stays big beside the number and the person confirms it. */
 export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: SheetProps & { shot: ThermometerShot | null; onAnother: () => void }) {
   const [draft, setDraft] = useState(() => temperatureDraft(dispatch.temperature, shot ? 'photo' : 'nothing'));
+  const [opened] = useState(draft.typed);
   const [hint, setHint] = useState('');
   useEffect(() => {
     if (!shot) return undefined;
@@ -83,7 +84,7 @@ export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: S
   const { title, button, save } = temperatureWords(draft);
   const round = 'grid h-16 w-16 shrink-0 place-items-center rounded-full bg-surface';
   return (
-    <Overlay look="sheet" title={title} onClose={onClose}>
+    <Overlay look="sheet" title={title} onClose={onClose} unsaved={shot !== null || draft.typed !== opened}>
       {shot ? <img src={shot.preview} alt="Foto del termómetro" data-testid="foto-a-confirmar" className="max-h-[38vh] w-full rounded-[22px] bg-surface object-contain" /> : null}
       <div className="flex items-center justify-center gap-4 py-4">
         <button type="button" aria-label="Bajar un grado" onClick={() => setDraft(temperatureStepped(draft, -1))} className={round}><Minus size={28} /></button>

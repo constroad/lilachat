@@ -84,7 +84,7 @@ export function AppFormDialog(props: DialogProps) {
   const plain = roleCards.length ? untrayed.filter((field) => !field.section) : untrayed;
   const footer = <FormFooter tall={compact} summary={live.summary.blocks} message={state.message} busy={state.sending || waiting} refreshing={live.refreshing} label={label} others={form.submits?.slice(1) ?? []} note={evidence ? (selfieField ? LIVE_FOOTER : evidence) : ''} onSend={(action) => void state.send(action ?? form.submits?.[0])} />;
   return (
-    <Overlay title={form.title} onClose={props.onClose} footer={step === 'sign' ? footer : undefined} wide={isWideForm(fields) || designed || compact} header={designed ? <FormHeader title={form.title} appName={props.answer.appName} avatarUrl={props.answer.avatarUrl} where={props.where} personName={props.personName} /> : undefined}>
+    <Overlay title={form.title} onClose={props.onClose} unsaved={state.touched} footer={step === 'sign' ? footer : undefined} wide={isWideForm(fields) || designed || compact} header={designed ? <FormHeader title={form.title} appName={props.answer.appName} avatarUrl={props.answer.avatarUrl} where={props.where} personName={props.personName} /> : undefined}>
       <div ref={body} data-testid={`formulario-${form.id}`} className="space-y-4">
         {designed && props.answer.context ? <FormContextCard context={props.answer.context} /> : null}
         <FormIntro answer={props.answer} clock={Boolean(evidence) && !selfieField} personName={props.personName} app={!designed} />

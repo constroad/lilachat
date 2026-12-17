@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { useConfirm } from '../ui/useConfirm';
+import { useConfirm } from './useConfirm';
 
 /** Leaving a form with something written asks first. `askToClose` is stable: `Overlay` listens to Escape with it. */
 export function useAskToClose(form: { changed: boolean; saving: boolean }, onClose: () => void) {

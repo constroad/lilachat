@@ -179,6 +179,7 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
 ## 4. Historia reciente
 
 - **17/12** · Web en el teléfono: «Atrás» cierra el panel de emojis y el editor de stickers (`useDismiss`, `CreateStickerWeb`). Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+  - Con algo escrito o tomado sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?» en el editor de stickers, con una foto elegida.
 
 - **16/12 (panel flotante, José eligió la opción B):** medido en el emulador: chat 276 MB, panel con stickers abierto 344, cerrado 333 y
   274 a los 30 s. Igual que antes del cambio de forma.

@@ -112,6 +112,7 @@ export function PanelDeHilo(props: {
     setEditing(null);
     field.write(borradores.get(clave) ?? '');
   };
+  useBackCloses(editing !== null, stopEditing);
   const saveEdit = async (original: MensajeEnPantalla) => {
     const limpio = field.text.trim();
     if (!limpio || limpio === original.body) return stopEditing();

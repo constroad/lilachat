@@ -40,7 +40,7 @@ export function CreateChannelDialog(props: { jwt: string; space: ClientWorkspace
   );
 
   return (
-    <Overlay title="Crear canal" onClose={props.onClose} footer={
+    <Overlay title="Crear canal" onClose={props.onClose} unsaved={Boolean(name || description)} footer={
       <PrimaryButton testId="btn-confirmar-canal" disabled={!slug || busy} onClick={() => void create()}>
         <span className="flex items-center gap-2"><Plus size={16} /> {busy ? 'Creando…' : 'Crear canal'}</span>
       </PrimaryButton>

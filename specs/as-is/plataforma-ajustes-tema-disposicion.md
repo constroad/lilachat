@@ -280,6 +280,7 @@ fondo, «como un market».
 ## 4. Historia reciente
 
 - **17/12** · **Atrás en la web del teléfono** (José: «ingreso a un hilo, doy atrás y en lugar de volver al chat se sale»). Solo el panel de emojis registraba una entrada en el historial. Ahora todo lo que se abre encima es una capa (`web/src/pwa/backLayers.ts`, gancho `useBackCloses`):
+  - Con algo escrito o tomado sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?»: `Overlay` con `unsaved`, o `ui/useAskToClose.tsx` en una pantalla propia. Un formulario nuevo lo pasa.
   - Con puntero `coarse`, el historial tiene tantas entradas de la misma dirección como capas abiertas (`state.over`). «Atrás» cierra la de arriba; cerrar con la × devuelve su entrada.
   - Una pantalla con pasos dentro (carpetas, formulario) pide una entrada por paso desde que se abre: Chrome salta las que la página agrega sola después de un «Atrás».
   - Lo llevan `Overlay`, `QuestionCard`, `useDismiss`, `ui/MenuRoot.tsx` (menús de Radix) y cada pantalla propia. **Una capa nueva que no use esas piezas llama a `useBackCloses`.** No lo llevan el bloqueo de pantalla, el ingreso ni las llamadas.

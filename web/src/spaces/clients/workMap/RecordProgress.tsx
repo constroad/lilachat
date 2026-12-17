@@ -1,3 +1,4 @@
+import { useBackCloses } from '../../../pwa/useBackCloses';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Camera, CameraOff, Crosshair, Hand, Map as MapIcon, StickyNote, X } from 'lucide-react';
 import { GPS_UNAVAILABLE, MANUAL_NOTE_MAX, recordedProgressIdOf, RECORD_ADD_NOTE, RECORD_NOTE_PLACEHOLDER, layerDraftFor, manualEndFromGps, pickManualWork, progressPreviewOf, RECORD_CHANGE, RECORD_TO_ME, RECORD_WHOLE, RECORD_PERCENT_LABEL, cleanDecimalText, decimalOf, decimalTextFollows, recordAtPercent, recordButtonLabels, recordFrameOf, recordLeaveAsks, RECORD_LEAVE_QUESTION, RECORD_LEAVE_YES, RECORD_STAY, streetPercentOf, recordDropAt, recordHint, recordMapOf, recordProblem, recordSummary, recordTitle, recordWholeStreet, runManualProgress, youAreOn, type GpsStreet, type ManualPhotoUpload, type ManualProgressDraft, type MapEditSend, type RecordBusy, type StreetEnd, type WorkMap, type WorkMapPoint, type WorkMapWork } from '@lilachat/shared';
@@ -192,6 +193,7 @@ export function RecordScreen(props: RecordScreenProps) {
   const workName = record.works.find((work) => work.id === record.draft.workId)?.name;
   const [asking, setAsking] = useState(false);
   const close = () => (recordLeaveAsks(record.draft, record.opened) ? setAsking(true) : props.onClose());
+  useBackCloses(true, close);
   return (
     <div data-testid="avance-manual" className="flex min-h-0 flex-1 flex-col">
       {/* The hint lives in the top bar, on the surface token (José 28/11: no light banner on dark). */}

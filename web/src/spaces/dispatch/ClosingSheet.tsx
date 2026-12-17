@@ -14,7 +14,7 @@ export function ClosingSheet({ desk, dispatch, onClose }: { desk: DispatchDesk; 
   const [changing, setChanging] = useState(false);
   const chip = (label: string, hadNotes: boolean) => <button type="button" aria-pressed={draft.hadNotes === hadNotes} data-testid={hadNotes ? 'hubo-observaciones' : 'sin-observaciones'} onClick={() => setDraft({ ...draft, hadNotes })} className={`min-h-[56px] rounded-full px-3 text-[15px] font-bold ${draft.hadNotes === hadNotes ? 'bg-primary text-on-primary' : 'bg-surface'}`}>{label}</button>;
   return (
-    <Overlay look="sheet" title="Cierre de planta" onClose={onClose}>
+    <Overlay look="sheet" title="Cierre de planta" onClose={onClose} unsaved={Boolean(draft.notes) || draft.responsible !== operator}>
       <div data-testid="hoja-cierre" className="space-y-3">
         <p className="px-2 text-[15px] text-on-surface-variant">Todos los viajes del pedido quedaron completados.</p>
         {changing

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Cta } from '../ui/form/FormActions';
 import { FormError, FormStack } from '../ui/form/FormCard';
 import { Overlay } from '../ui/Overlay';
-import { useAskToClose } from './useAskToClose';
+import { useAskToClose } from '../ui/useAskToClose';
 import { useTopEscape } from './useTopEscape';
 
 type Props = {

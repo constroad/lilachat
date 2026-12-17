@@ -16,7 +16,7 @@ function WhichOrders({ desk, place, lab, file, start, onAnother, onClose }: Omit
   const [asked] = useState(() => uploadOf(place, file, false));
   const [chosen, setChosen] = useState(start);
   return (
-    <Overlay look="sheet" title="¿A qué pedidos va?" onClose={onClose}>
+    <Overlay look="sheet" title="¿A qué pedidos va?" onClose={onClose} unsaved>
       <div data-testid="hoja-pedidos-laboratorio" className="space-y-3">
         {asked.kind === 'video' ? <video src={asked.preview} controls className="max-h-[34vh] w-full rounded-[22px]" /> : <img src={asked.preview} alt="Foto de laboratorio" className="max-h-[34vh] w-full rounded-[22px] bg-surface object-contain" />}
         <div className={CARD}>

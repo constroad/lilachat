@@ -55,6 +55,7 @@ export function SendFilesDialog(props: {
     <Overlay
       title={lista.length === 1 ? 'Enviar 1 archivo' : `Enviar ${lista.length} archivos`}
       onClose={props.onCerrar}
+      unsaved={Boolean(caption.text.trim())}
       footer={
         // The chat's own bar (José 16/12): Enter sends, and a long comment grows.
         <WritingBar>

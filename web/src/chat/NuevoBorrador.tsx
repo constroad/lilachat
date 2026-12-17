@@ -26,6 +26,7 @@ export function NuevoBorrador({ jwt, onClose, onCreated }: { jwt: string; onClos
     <Overlay
       title="Nuevo borrador"
       onClose={onClose}
+      unsaved={Boolean(nombre)}
       footer={
         <>
           <PrimaryButton testId="btn-crear-borrador" onClick={() => void crear()} disabled={guardando}>

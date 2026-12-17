@@ -1,3 +1,4 @@
+import { useAskToClose } from './useAskToClose';
 import { useContext, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, X } from 'lucide-react';
@@ -57,13 +58,14 @@ export const SheetGrab = () => <span aria-hidden className="mx-auto mt-2.5 block
 export function Overlay({
   title,
   heading,
-  onClose,
+  onClose: leave,
   children,
   footer,
   wide,
   header,
   look = 'plain',
   tab = false,
+  unsaved = false,
 }: {
   title: string;
   /** The title on screen, when it is not the window's name for a screen reader. Empty: the content brings its own. */
@@ -78,7 +80,10 @@ export function Overlay({
   look?: OverlayLook;
   /** A page that is a tab of the bar: the bar stays under it and leads out of it, so it has no close button there. */
   tab?: boolean;
+  /** Something was written or taken and is not saved: every way out of it (Back, Escape, the X, a tap outside) asks first. */
+  unsaved?: boolean;
 }) {
+  const { askToClose: onClose, dialog } = useAskToClose({ changed: unsaved, saving: false }, leave);
   const host = useContext(PageHostContext);
   useBackCloses(true, onClose);
   useEffect(() => {
@@ -99,6 +104,7 @@ export function Overlay({
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-5">{children}</div>
         {footer ? <div className={style.footer}>{footer}</div> : null}
+        {dialog}
       </section>,
       host.column,
     );
@@ -106,6 +112,7 @@ export function Overlay({
   const bar = look === 'page' && tab ? host.bar : null;
 
   return createPortal(
+    <>
     <div
       className={`fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center ${style.backdrop}`}
       onClick={onClose}
@@ -128,7 +135,9 @@ export function Overlay({
         {footer ? <div className={style.footer}>{footer}</div> : null}
         {bar ? <div className="sm:hidden">{bar}</div> : null}
       </div>
-    </div>,
+    </div>
+    {dialog}
+    </>,
     document.body,
   );
 }

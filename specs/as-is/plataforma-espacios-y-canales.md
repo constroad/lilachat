@@ -222,6 +222,7 @@ Las reglas de permisos son las mismas: vienen de `shared` y el server las aplica
 ## 4. Historia reciente
 
 - **17/12** · Web en el teléfono: «Atrás» cierra el selector de espacios, los archivados y la búsqueda de la lista. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+  - Con algo escrito o tomado sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?» al crear un canal o un espacio.
 
 - **21/10** · Espacios de empresa E1/E2: miembros, canales, riel, selector, código
   de ingreso. Directorio, perfil, miembros y roles, solicitudes, «Te agregaron»,

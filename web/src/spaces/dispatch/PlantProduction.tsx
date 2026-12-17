@@ -20,7 +20,7 @@ function StartSheet({ desk, place, company, file, named, onAnother, onClose }: P
     setSending(false);
   };
   return (
-    <Overlay look="sheet" title="Iniciar producción" onClose={onClose}>
+    <Overlay look="sheet" title="Iniciar producción" onClose={onClose} unsaved>
       <div data-testid="hoja-iniciar-produccion" className="space-y-3">
         {named ? <div className="px-2"><CompanyMark company={company} /></div> : null}
         <img src={preview} alt="Planta" className="max-h-[42vh] w-full rounded-[22px] bg-surface object-contain" />

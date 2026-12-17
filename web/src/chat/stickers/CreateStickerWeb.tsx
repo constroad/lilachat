@@ -1,3 +1,4 @@
+import { useAskToClose } from '../../ui/useAskToClose';
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { CircleDashed, Eraser, ImageUp, Loader2, Paintbrush, Pencil, SendHorizontal, Smile, Sparkles, Type, Undo2, X } from 'lucide-react';
 import { BRUSH_SIZES, editSticker, initialEditorState, maskStroke, paletaDe, photoFrame, STICKER_COMPOSITION, STICKER_TEXT_SIZES, stickerGeometry, TEXT_COLORS, type BrushSize, type CutoutView, type Layer, type LibrarySticker, type MaskMode, type Point } from '@lilachat/shared';
@@ -73,12 +74,13 @@ function drawSelection(context: CanvasRenderingContext2D, layer: Layer) {
  * the app builds.
  */
 export function CreateStickerWeb(props: Props) {
-  useBackCloses(true, props.onClose);
   const fileRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag | null>(null);
   const [phase, setPhase] = useState<Phase>('picking');
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
+  const { askToClose, dialog } = useAskToClose({ changed: photo !== null, saving: false }, props.onClose);
+  useBackCloses(true, askToClose);
   /** The cutout as a mask over the photo (alpha per pixel); erase/restore strokes go on top. */
   const [mask, setMask] = useState<Uint8ClampedArray | null>(null);
   const [brush, setBrush] = useState<{ mode: MaskMode; size: BrushSize } | null>(null);
@@ -254,11 +256,12 @@ export function CreateStickerWeb(props: Props) {
   const currentSize = (Object.keys(STICKER_TEXT_SIZES) as Size[]).find((key) => STICKER_TEXT_SIZES[key] === textLayer?.scale);
   const activeColor = penOn ? penColor : textLayer?.color;
   return (
-    <div className="oneui-stk-scrim fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={props.onClose}>
+    <div className="oneui-stk-scrim fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={askToClose}>
+      {dialog}
       {/* One UI (José 15/12, prototype `editor()`): the black editor that comes up 40 px. */}
       <div data-testid="crear-sticker" role="dialog" aria-label="Crear sticker" onClick={(event) => event.stopPropagation()} className="oneui-stk-editor flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[30px] bg-black text-white shadow-2xl sm:max-w-lg sm:rounded-[30px]">
         <header className="flex items-center gap-1.5 px-2 pb-2.5 pt-3">
-          <button type="button" data-testid="btn-cerrar-sticker" aria-label="Cerrar" onClick={props.onClose} className="grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform hover:bg-white/10 active:scale-90"><X size={22} /></button>
+          <button type="button" data-testid="btn-cerrar-sticker" aria-label="Cerrar" onClick={askToClose} className="grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform hover:bg-white/10 active:scale-90"><X size={22} /></button>
           <span className="min-w-0 flex-1">
             <h2 className="truncate text-[15px] font-bold">Crear sticker</h2>
             <span className="block truncate text-[12px] text-white/75">Foto · arrastra para mover, usa las manijas para girar y escalar</span>

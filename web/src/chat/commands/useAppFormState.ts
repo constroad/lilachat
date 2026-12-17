@@ -38,6 +38,8 @@ export function useAppFormState({ fields, refused, signing, onSubmit, reveal }: 
   const [errors, setErrors] = useState<Errors>(() => refused ?? {});
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
+  /** The person answered something; what a place or a photo filled by itself does not count. */
+  const [touched, setTouched] = useState(false);
   const showErrors = (next: Errors) => {
     setErrors(next);
     const name = firstErrorField(visibleFields(fields, values).map((field) => field.name), next);
@@ -49,11 +51,13 @@ export function useAppFormState({ fields, refused, signing, onSubmit, reveal }: 
     setMessage(refused._ ?? '');
   }, [refused]);
   const set = (name: string) => (value: unknown) => {
+    setTouched(true);
     setValues((before) => ({ ...before, [name]: value }));
     setErrors(({ [name]: _cleared, ...rest }) => rest);
   };
   /** A list: the cell that changed loses its error, and so does the list's own («Agrega al menos uno»). */
   const setList = (name: string) => (items: FormValues[], changed: string) => {
+    setTouched(true);
     setValues((before) => ({ ...before, [name]: items }));
     setErrors(({ [name]: _list, [changed]: _cell, ...rest }) => rest);
   };
@@ -80,5 +84,5 @@ export function useAppFormState({ fields, refused, signing, onSubmit, reveal }: 
     setValues((before) => ({ ...before, ...next }));
     setErrors((before) => Object.fromEntries(Object.entries(before).filter(([name]) => !(name in next))));
   };
-  return { prefilled, values, errors, message, sending, set, setList, fill, send };
+  return { prefilled, values, errors, message, sending, touched, set, setList, fill, send };
 }

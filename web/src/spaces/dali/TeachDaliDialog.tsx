@@ -43,6 +43,7 @@ export function TeachDaliDialog(props: Props) {
     <Overlay
       title="Enseñarle a Dali"
       onClose={props.onClose}
+      unsaved={Boolean(answer) || question !== (props.question ?? '')}
       header={<><Kicker className="text-primary">Enseñarle a Dali</Kicker><h2 className="text-lg font-extrabold tracking-tight">Nueva respuesta</h2></>}
       footer={<>
         <FieldError>{error}</FieldError>

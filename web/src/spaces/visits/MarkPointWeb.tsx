@@ -1,3 +1,4 @@
+import { useAskToClose } from '../../ui/useAskToClose';
 import { useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Circle, CircleDot, Construction, Grid2x2, LocateFixed, MapPin, RotateCcw, Target, TreePine, TriangleAlert, Unplug, UtilityPole, Waves, X, type LucideIcon } from 'lucide-react';
 import { pointGpsChip, pointProblem, VISIT_MEASURE_UNITS, VISIT_POINT_TYPES, type VisitDocument, type VisitPointDraft } from '@lilachat/shared';
@@ -95,19 +96,21 @@ function PointsStrip({ document, n, place }: { document: VisitDocument; n: numbe
 
 /** «Marcar un punto» (design lv02): the photo, what it is, an optional measure and note, «Guardar punto N». */
 export function MarkPointWeb(props: Props) {
-  useBackCloses(true, props.onClose);
   const { shot, place, open, picker } = useShotAndPlace();
   const [type, setType] = useState('');
   const [measure, setMeasure] = useState('');
   const [unit, setUnit] = useState('');
   const [note, setNote] = useState('');
+  const { askToClose, dialog } = useAskToClose({ changed: Boolean(shot || type || measure || note), saving: false }, props.onClose);
+  useBackCloses(true, askToClose);
   const draft = draftOf(type, measure, unit, note, place);
   const problem = pointProblem({ lat: Number.NaN, lng: Number.NaN, ...draft }, props.document);
   return (
     <div data-testid="marcar-punto" className="fixed inset-0 z-40 flex flex-col bg-background">
       {picker}
+      {dialog}
       <header className="flex items-center gap-2 border-b border-outline/10 px-3 py-2">
-        <button type="button" data-testid="marcar-punto-cerrar" onClick={props.onClose} aria-label="Cerrar" className="flex h-11 w-11 items-center justify-center"><X size={22} /></button>
+        <button type="button" data-testid="marcar-punto-cerrar" onClick={askToClose} aria-label="Cerrar" className="flex h-11 w-11 items-center justify-center"><X size={22} /></button>
         <div className="flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[1.5px] text-primary">{`Visita · ${props.document.code}`}</p>
           <h2 className="text-[18px] font-bold text-on-surface">Marcar un punto</h2>

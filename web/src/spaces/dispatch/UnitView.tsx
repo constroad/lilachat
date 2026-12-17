@@ -1,3 +1,5 @@
+import { useBackCloses } from '../../pwa/useBackCloses';
+import { useAskToClose } from '../../ui/useAskToClose';
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Camera, Check, CheckCircle2, ChevronDown, Factory, Info, Pencil, Search, Thermometer } from 'lucide-react';
 import { canFinish, canOpenStep, unitStepNow, limaTime, loadOf, missingLine, newDriverProblem, recentTrucks, stepIsDone, unitMarks, UNIT_STEPS, withRecentTruck, type DeskState, type DispatchDesk, type DispatchPlace, type DispatchOptions, type PlantDispatch, type PlantQueue, type ThermometerShot, type UnitStep } from '@lilachat/shared';
@@ -69,6 +71,11 @@ const NO_DRIVER = { name: '', license: '', phone: '' };
 function DriverStep({ desk, state, dispatch, options, open, adding, setAdding }: StepProps) {
   const [draft, setDraft] = useState(NO_DRIVER);
   const problem = newDriverProblem(draft);
+  const { askToClose, dialog } = useAskToClose({ changed: Object.values(draft).some(Boolean), saving: false }, () => {
+    setDraft(NO_DRIVER);
+    setAdding(false);
+  });
+  useBackCloses(adding, askToClose);
   const field = (key: keyof typeof NO_DRIVER, label: string, placeholder: string, mode?: 'tel') => <input data-testid={`conductor-${key}`} aria-label={label} placeholder={placeholder} inputMode={mode} value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} className={FIELD} />;
   return (
     <>
@@ -79,6 +86,7 @@ function DriverStep({ desk, state, dispatch, options, open, adding, setAdding }:
           <button type="button" data-testid="guardar-conductor" disabled={Boolean(problem) || Boolean(state.busy)} onClick={() => void desk.newDriver(draft).then((done) => done && (setAdding(false), setDraft(NO_DRIVER)))} className={`${SOFT_BUTTON} w-full`}>Registrar conductor</button></div>
       ) : <button type="button" data-testid="conductor-nuevo-paso" onClick={() => setAdding(true)} className="min-h-[44px] px-2 text-left text-[15px] font-bold text-primary">Registrar un conductor nuevo</button>}
       <Hint>Si no aparece, escribe nombre, licencia y teléfono.</Hint>
+      {dialog}
     </>
   );
 }

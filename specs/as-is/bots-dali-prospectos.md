@@ -269,6 +269,7 @@ remitentes posibles, así que cada mensaje trae el suyo.
 ## 4. Historia reciente
 
 - **17/12** · Web en el teléfono: «Atrás» cierra la ficha del prospecto y los paneles de Dali. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+  - Con algo escrito o tomado sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?» en «Enseñarle a Dali», próxima acción y resultado.
 
 - **25/11** · José: «dice que hay algo sin leer pero no sé cuál». La «Bandeja» tenía el punto y el espacio un 1, pero la vista abría en «Míos» y el no leído (Walter A, atendido por Dali) estaba en «Sin asignar». Ahora cada filtro (Míos · Sin asignar · Todos) lleva un contador lleno con cuántos prospectos tienen mensajes sin leer (`inboxUnreadByView` en `shared/src/prospectBoard.ts`; `Segmented` web y `Segmentado` APK).
 

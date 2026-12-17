@@ -51,7 +51,7 @@ export function ReportDialog(props: { jwt: string; subject: ReportSubject; perso
     </button>
   );
   return (
-    <Overlay title={reportSheetTitle(props.subject.target, props.personName)} onClose={props.onClose} footer={footer}>
+    <Overlay title={reportSheetTitle(props.subject.target, props.personName)} onClose={props.onClose} unsaved={Boolean(note)} footer={footer}>
       <p className="text-[13px] text-on-surface-variant">{REPORT_SHEET_HINT}</p>
       <fieldset className="mt-3 flex flex-col gap-1" aria-label="Motivo">
         {REPORT_REASONS.map((option) => (

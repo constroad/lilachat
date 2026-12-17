@@ -85,7 +85,7 @@ export function UnitAlbumDialog({ item, onSend, onSent, onClose, onView, block, 
     </div>
   );
   return (
-    <Overlay title={albumReviewTitle(item)} onClose={onClose} footer={footer} wide>
+    <Overlay title={albumReviewTitle(item)} onClose={onClose} unsaved={edited !== null} footer={footer} wide>
       <ul data-testid="album-revision" className="grid grid-cols-2 gap-2">
         {album.map((photo, index) => (
           <AlbumTile key={photo.url} photo={photo} index={index} checked={selected.includes(photo.url)} broken={marks.broken.has(photo.url)} onToggle={() => setMarks((now) => toggleAlbumPhoto(now, photo.url))} onBroken={() => setMarks((now) => markAlbumPhotoBroken(now, photo.url))} onView={() => onView(photo.url)} />

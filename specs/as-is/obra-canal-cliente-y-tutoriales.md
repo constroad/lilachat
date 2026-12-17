@@ -302,6 +302,7 @@ en la cabecera del Drive y las acciones del mapa en su barra, justo bajo la barr
 ## 4. Historia reciente
 
 - **17/12** · Web en el teléfono: «Atrás» en el canal de un cliente sale de a uno: foto, carpeta del Drive, Drive, servicio, «Servicios», Chat y lista. Igual en Cobranza, informes, observaciones, áreas y mapa ampliado. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+  - Con algo escrito o tomado sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?»: observaciones, álbum y formularios de informe; el avance a mano conserva su propia pregunta.
 
 - **15/12 (One UI, lote 3):** `ServiceCard.tsx`, `ServiceLists.tsx`, `reports/ReportUnitsView.tsx` y `reports/UnitAlbumSheet.tsx` toman el ancho medido de su columna (`useAvailableWidth`, `ui/availableWidth.tsx`) para decidir columnas, miniaturas y si el servicio ocupa la pantalla: en tablet el chat va al lado de la lista y la ventana miente.
 - **15/12** · **One UI, lote 2: las pestañas del canal del cliente** (Chat · Cuenta · Servicios · Checklist · Pendientes) siguen el prototipo `out_o9/v5`, en el APK y en la web. Quién ve cada pestaña no cambia.

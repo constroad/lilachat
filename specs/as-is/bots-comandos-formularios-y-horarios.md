@@ -220,6 +220,7 @@ Tests: `shared/src/step*.test.ts`, `optionDates`, `photoReadings`, `heldForms`; 
 ## 4. Historia reciente
 
 - **17/12** · Web en el teléfono: «Atrás» en un formulario por pasos vuelve al paso anterior (`StepPage`, `depth`); en el primero, sale o pregunta. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+  - Con algo escrito o tomado sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?» (`AppFormDialog`, `touched`); lo que llenó el GPS o una foto no cuenta.
 
 - **23/10** Comandos «/» por app con respuesta en el cuerpo o después. «Enviar al canal».
   Formularios, ⚡ del espacio, avisos por tema y habilitar por lugar. `x-visible-if`.

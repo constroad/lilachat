@@ -154,7 +154,7 @@ export function ObservationsWeb(props: Props) {
   const viewer = usePortalFileViewer();
   const report = draft?.ok ? draft.document : null;
   const fresh = useNewObservation();
-  useBackCloses(fresh.started ? 2 : 1, () => (fresh.started ? fresh.close() : props.onClose(false)));
+  useBackCloses(true, () => props.onClose(false));
   const to = useMemo(() => ({ target: props.target, chatId: props.chatId, serviceId: props.service.id }), [props.target, props.chatId, props.service.id]);
   const written = useCallback((reportId: string | undefined) => {
     fresh.close();

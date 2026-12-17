@@ -35,7 +35,7 @@ export function CreateSpaceDialog(props: { jwt: string; onCreated: (space: Clien
   };
 
   return (
-    <Overlay look="page" title="Crea el espacio de tu empresa" heading="" onClose={props.onClose} footer={
+    <Overlay look="page" title="Crea el espacio de tu empresa" heading="" onClose={props.onClose} unsaved={Boolean(name)} footer={
       <>
         <FormError testId="error-formulario" centered text={error} />
         <Cta testId="btn-crear-espacio" className="mt-2" disabled={!clean} busy={busy} onClick={() => void create()}>{busy ? 'Creando…' : 'Crear espacio'}</Cta>

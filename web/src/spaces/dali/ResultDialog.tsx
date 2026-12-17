@@ -42,6 +42,7 @@ export function ResultDialog(props: Props) {
     <Overlay
       title={`Resultado · ${prospectNameOf(prospect)}`}
       onClose={props.onClose}
+      unsaved={note !== (prospect.result?.note ?? '')}
       header={<><Kicker>Resultado</Kicker><h2 className="truncate text-lg font-extrabold tracking-tight">{prospectNameOf(prospect)}</h2><p className="truncate text-[13px] text-on-surface-variant">{[prospect.service?.name, shownProspectPhone(prospect.phone)].filter(Boolean).join(' · ')}</p></>}
       footer={<><FieldError>{error}</FieldError><PrimaryButton testId="guardar-resultado" disabled={busy} onClick={() => void save()}>Guardar resultado</PrimaryButton></>}
     >

@@ -15,16 +15,17 @@ export function tileSize(width: number): number {
 }
 
 /** On its way to Portal, or waiting on the phone for signal. */
-export function PendingTile({ desk, upload, size, height = size, title }: { desk: DispatchDesk; upload: PendingUpload; size: number; height?: number; /** The moment it is for. */ title?: string }) {
+export function PendingTile({ desk, upload, size, title }: { desk: DispatchDesk; upload: PendingUpload; size: number; /** The moment it is for. */ title?: string }) {
   return (
     <View style={{ width: size }}>
-      <View style={{ height }} className="overflow-hidden rounded-[22px] bg-surface">
+      <View style={{ height: size }} className="overflow-hidden rounded-[22px] bg-surface">
         <Image source={{ uri: upload.preview }} style={[FILL, { opacity: 0.5 }]} contentFit="cover" />
         {upload.failed
           ? <Pressable testID="reintentar-subida" onPress={() => void desk.retryUpload(upload.id)} className="absolute inset-0 items-center justify-center bg-black/55"><Text className="text-[14px] font-bold text-white">Reintentar</Text></Pressable>
-          : <View className="absolute inset-x-0 bottom-0 bg-black/60 py-1"><Text className="text-center text-[12px] font-bold text-white">{`${title ? `${title} · ` : ''}${upload.ratio > 0 ? `Subiendo ${Math.round(upload.ratio * 100)} %` : 'Subiendo…'}`}</Text></View>}
+          : <View className="absolute inset-x-0 bottom-0 bg-black/60 py-1"><Text className="text-center text-[12px] font-bold text-white">{upload.ratio > 0 ? `${title ? '' : 'Subiendo '}${Math.round(upload.ratio * 100)} %` : 'Subiendo…'}</Text></View>}
         {upload.failed ? <Pressable accessibilityLabel="Descartar" onPress={() => desk.discardUpload(upload.id)} className="absolute right-0 top-0 h-11 w-11 items-center justify-center"><X size={18} color="white" /></Pressable> : null}
       </View>
+      {title ? <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} className="mt-1.5 text-center text-[13px] font-bold text-on-surface">{title}</Text> : null}
       {upload.failed ? <Text className="mt-1 text-[12px] leading-4 text-error">{upload.failed}</Text> : null}
     </View>
   );

@@ -1,6 +1,7 @@
 import type { PendingUpload } from './dispatchDesk.js';
 import { canFinish } from './plantUnit.js';
-import type { DispatchFile, PlantDispatch, PlantQueue } from './plantDispatch.js';
+import type { DispatchFile, PlantDispatch, PlantQueue, QueueCompany } from './plantDispatch.js';
+import { productionView } from './plantExtras.js';
 
 /**
  * A truck's photos by the moment they show (José 17/12, like the four of «control de pista»): it comes in, its
@@ -10,11 +11,16 @@ import type { DispatchFile, PlantDispatch, PlantQueue } from './plantDispatch.js
 export type ShotMoment = 'arrival' | 'exit' | 'other';
 export type UnitMoment = ShotMoment | 'temperature';
 export const MOMENTS: readonly { key: UnitMoment; title: string; empty: string }[] = [
-  { key: 'arrival', title: 'Ingreso', empty: 'Llega vacía' },
-  { key: 'temperature', title: 'Temperatura', empty: 'Foto del termómetro' },
-  { key: 'exit', title: 'Salida', empty: 'Cargada, lista' },
-  { key: 'other', title: 'Otras', empty: 'Cámara o galería' },
+  { key: 'arrival', title: 'Ingreso', empty: 'Vacía' },
+  { key: 'temperature', title: 'Temperatura', empty: 'Termómetro' },
+  { key: 'exit', title: 'Salida', empty: 'Cargada' },
+  { key: 'other', title: 'Galería', empty: 'Otras fotos' },
 ];
+/** What can still be added to this file's moment from its viewer; the others are added from the gallery. */
+export const shotMomentOf = (file: Pick<DispatchFile, 'name' | 'thermometer'>): ShotMoment | null => {
+  const moment = momentOfFile(file);
+  return moment === 'temperature' ? null : moment;
+};
 const PREFIX: Record<ShotMoment, string> = { arrival: 'Ingreso-', exit: 'Salida-', other: '' };
 const CAMERA_NAME = /^(foto|video)-/;
 /** Portal cuts long names from the front, where the moment goes. */
@@ -57,3 +63,9 @@ export function paceOf(queue: PlantQueue, companyId: string): PlantPace {
   const trips = queue.dispatches.filter((row) => row.company.id === companyId);
   return { moving: trips.some((row) => row.state !== 'pending'), allOut: trips.every((row) => row.state === 'dispatched') };
 }
+/** The companies with something to do about it now; a production on its way needs no row, the orders' progress already tells it (José 17/12). */
+export const productionToDo = (queue: PlantQueue, today: boolean): { company: QueueCompany; pace: PlantPace }[] =>
+  queue.companies.map((company) => ({ company, pace: paceOf(queue, company.id) })).filter(({ company, pace }) => {
+    const { canStart, canEnd } = productionView(company, today, pace);
+    return canStart || canEnd;
+  });

@@ -1,60 +1,48 @@
 import { useState } from 'react';
-import { Camera, ImagePlus, Play, Plus, Thermometer, X } from 'lucide-react';
-import { canRemoveFile, limaTime, momentsLeftLine, slotsOf, type DispatchDesk, type DispatchPlace, type MomentSlot, type PlantDispatch, type ShotMoment } from '@lilachat/shared';
+import { Camera, ImagePlus, Play, Thermometer } from 'lucide-react';
+import { canRemoveFile, limaTime, momentsLeftLine, shotMomentOf, slotsOf, type DispatchDesk, type DispatchFile, type DispatchPlace, type MomentSlot, type PlantDispatch } from '@lilachat/shared';
 import { MomentsLeft } from './dispatchPieces';
 import { measureTemperature, pickEvidence, shootEvidence } from './evidenceCamera';
 import { EvidenceViewer, FileTile, PendingTile } from './EvidenceViewer';
 
-const SLOT = 'relative block h-[150px] w-full overflow-hidden rounded-[26px] bg-surface text-left';
-const DISC = 'grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white';
-const CORNER = 'absolute grid h-12 w-12 place-items-center';
+const BOX = 'relative block aspect-square w-full overflow-hidden rounded-[22px] bg-surface';
 
-type SlotProps = { slot: MomentSlot; desk: DispatchDesk; canWrite: boolean; removable: boolean; temperature: number | null; onTake: () => void; onOpen: (at: number) => void };
+type SlotProps = { slot: MomentSlot; canWrite: boolean; temperature: number | null; onTake: () => void; onOpen: (at: number) => void };
+const lineOf = ({ slot, canWrite, temperature }: SlotProps): string => {
+  const last = slot.files.at(-1)?.file;
+  if (slot.key === 'temperature' && temperature !== null) return last ? (canWrite ? 'Corregir' : 'Con foto') : 'A mano';
+  if (slot.key === 'other' || !last) return canWrite ? slot.empty : 'Sin foto';
+  return slot.files.length > 1 ? `${slot.files.length} fotos` : last.takenAt ? limaTime(last.takenAt) : 'Lista';
+};
 
-/** Nothing yet: what goes here and, for who writes, the whole tile opens the camera. A temperature by hand shows its number. */
-function EmptySlot({ slot, canWrite, temperature, onTake }: SlotProps) {
+/** Removing lives in the viewer: at this size a corner button covers the middle of the photo. A moment with its newest photo, or what goes there: the whole square is the button. */
+function Slot(props: SlotProps) {
+  const { slot, canWrite, temperature, onTake, onOpen } = props;
   const measured = slot.key === 'temperature';
-  const byHand = measured && temperature !== null;
-  const Icon = measured ? Thermometer : Camera;
+  const last = slot.key === 'other' && canWrite ? undefined : slot.files.at(-1);
+  const Icon = measured ? Thermometer : slot.key === 'other' ? ImagePlus : Camera;
   return (
-    <button type="button" data-testid={`lugar-${slot.key}`} disabled={!canWrite} onClick={onTake} className={`${SLOT} flex flex-col justify-between p-3.5`}>
-      <span className="grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary"><Icon size={22} /></span>
-      <span><b className={`block ${byHand ? 'text-[26px] leading-tight' : 'text-[16px]'}`}>{byHand ? `${temperature} °C` : slot.title}</b><small className="block truncate text-[13px] text-on-surface-variant">{byHand ? 'A mano, sin foto' : canWrite ? slot.empty : 'Sin foto'}</small></span>
-    </button>
-  );
-}
-
-/** The newest one of its moment, with how many there are; «+» takes another, the thermometer is corrected over its photo. */
-function FilledSlot({ slot, desk, canWrite, removable, temperature, onTake, onOpen }: SlotProps) {
-  const { file, at } = slot.files.at(-1)!;
-  const measured = slot.key === 'temperature';
-  const line = measured && canWrite ? 'Toca para corregir' : [file.takenAt ? limaTime(file.takenAt) : '', slot.files.length > 1 ? `${slot.files.length} fotos` : ''].filter(Boolean).join(' · ');
-  return (
-    <span data-testid={`lugar-${slot.key}`} className={SLOT}>
-      <button type="button" data-testid={`ver-${slot.key}`} aria-label={measured ? `Temperatura, ${temperature ?? 'sin número'} grados. Toca para corregir` : `Ver ${slot.title.toLowerCase()}`} onClick={() => onOpen(at)} className="block h-full w-full">
-        <img src={file.thumbUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
-        {file.kind === 'video' ? <span className="absolute inset-0 grid place-items-center"><Play size={30} className="rounded-full bg-black/55 p-1.5 text-white" /></span> : null}
-        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3.5 pb-2.5 pt-8 text-left text-white"><b className={`block ${measured ? 'text-[24px] leading-tight' : 'text-[16px]'}`}>{measured && temperature !== null ? `${temperature} °C` : slot.title}</b><small className="block truncate text-[13px]">{line}</small></span>
-      </button>
-      {removable && !measured ? <button type="button" data-testid={`quitar-${slot.key}`} aria-label={`Quitar ${slot.title.toLowerCase()}`} disabled={Boolean(desk.state.busy)} onClick={() => void desk.removeFile(file)} className={`${CORNER} right-0 top-0`}><span className={DISC}><X size={18} /></span></button> : null}
-      {canWrite && !measured ? <button type="button" data-testid={`otra-${slot.key}`} aria-label={`Otra foto de ${slot.title.toLowerCase()}`} onClick={onTake} className={`${CORNER} bottom-0.5 right-0.5`}><span className={DISC}><Plus size={20} /></span></button> : null}
-    </span>
-  );
-}
-
-/** «Otras»: the two ways to add, in sight (José 17/12: the gallery inside the camera was not found). */
-function OthersSlot({ onShoot, onPick }: { onShoot: () => void; onPick: () => void }) {
-  const row = 'flex min-h-0 flex-1 items-center gap-2.5 px-3.5 text-[15px] font-bold text-primary';
-  return (
-    <div data-testid="lugar-other" className={`${SLOT} flex flex-col`}>
-      <b className="px-3.5 pt-3 text-[16px]">Otras</b>
-      <button type="button" data-testid="tomar-foto" onClick={onShoot} className={row}><Camera size={22} />Cámara</button>
-      <button type="button" data-testid="elegir-de-galeria" onClick={onPick} className={`${row} border-t border-outline/15`}><ImagePlus size={22} />Galería</button>
+    <div data-testid={`lugar-${slot.key}`} className="min-w-0 text-center">
+      <span className={BOX}>
+        {last ? (
+          <button type="button" data-testid={`ver-${slot.key}`} aria-label={measured ? `Temperatura, ${temperature ?? 'sin número'} grados` : `Ver ${slot.title.toLowerCase()}`} onClick={() => onOpen(last.at)} className="block h-full w-full">
+            <img src={last.file.thumbUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+            {last.file.kind === 'video' ? <span className="absolute inset-0 grid place-items-center"><Play size={26} className="rounded-full bg-black/55 p-1 text-white" /></span> : null}
+            {measured && temperature !== null ? <b className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-[16px] text-white">{temperature}°</b> : null}
+          </button>
+        ) : (
+          <button type="button" data-testid={slot.key === 'other' ? 'elegir-de-galeria' : `tomar-${slot.key}`} aria-label={slot.key === 'other' ? 'Elegir de la galería' : `Foto de ${slot.title.toLowerCase()}`} disabled={!canWrite} onClick={onTake} className="grid h-full w-full place-items-center text-primary">
+            {measured && temperature !== null ? <b className="text-[22px] text-on-surface">{temperature}°</b> : <Icon size={28} />}
+          </button>
+        )}
+      </span>
+      <b className="mt-1.5 block truncate text-[13px] tracking-tight">{slot.title}</b>
+      <small className="block truncate text-[12px] text-on-surface-variant">{lineOf(props)}</small>
     </div>
   );
 }
 
-/** The truck's photos and videos, each in its moment, two by two on any screen (José 17/12). What is left is said and stops nothing. */
+/** The truck's photos and videos, the four moments in one row (José 17/12). What is left is said and stops nothing. */
 export function MomentSlots({ desk, place, dispatch, canWrite, onSheet }: { desk: DispatchDesk; place: DispatchPlace; dispatch: PlantDispatch; canWrite: boolean; /** On a computer, which has no camera at hand. */ onSheet: () => void }) {
   const [viewing, setViewing] = useState<number | null>(null);
   const files = dispatch.files ?? [];
@@ -64,18 +52,21 @@ export function MomentSlots({ desk, place, dispatch, canWrite, onSheet }: { desk
   const left = canWrite ? momentsLeftLine(dispatch, uploads) : null;
   const removable = canWrite && canRemoveFile(dispatch, files);
   const measure = (picture?: string) => measureTemperature(desk, place, { saved: dispatch.temperature, ...(picture ? { picture } : {}) }, onSheet);
+  const take = (key: MomentSlot['key']) => (key === 'temperature' ? measure() : key === 'other' ? pickEvidence(desk, place, 'other') : shootEvidence(desk, place, key));
+  const open = (key: MomentSlot['key'], at: number) => (key === 'temperature' && canWrite ? measure(files[at]?.url) : setViewing(at));
   const slotOf = (slot: MomentSlot) => {
-    if (slot.key === 'other' && canWrite) return <OthersSlot key="other" onShoot={() => shootEvidence(desk, place, 'other')} onPick={() => pickEvidence(desk, place, 'other')} />;
-    const going = slot.uploads.at(-1);
-    if (going) return <PendingTile key={slot.key} desk={desk} upload={going} shape={SLOT} title={slot.title} />;
-    const measured = slot.key === 'temperature';
-    const shared: SlotProps = { slot, desk, canWrite, removable, temperature: dispatch.temperature, onTake: () => (measured ? measure() : shootEvidence(desk, place, slot.key as ShotMoment)), onOpen: (at) => (measured && canWrite ? measure(files[at]?.url) : setViewing(at)) };
-    return slot.files.length ? <FilledSlot key={slot.key} {...shared} /> : <EmptySlot key={slot.key} {...shared} />;
+    const going = slot.key === 'other' ? undefined : slot.uploads.at(-1);
+    if (going) return <PendingTile key={slot.key} desk={desk} upload={going} title={slot.title} />;
+    return <Slot key={slot.key} slot={slot} canWrite={canWrite} temperature={dispatch.temperature} onTake={() => take(slot.key)} onOpen={(at) => open(slot.key, at)} />;
+  };
+  const another = (file: DispatchFile) => {
+    const moment = shotMomentOf(file);
+    if (moment) shootEvidence(desk, place, moment);
   };
   return (
     <section className="space-y-2.5">
       <h3 className="px-2.5 text-[13px] font-bold text-on-surface-variant">Fotos y videos · {dispatch.evidenceCount}</h3>
-      <div className="grid grid-cols-2 gap-2.5" data-testid="evidencias">{slots.map(slotOf)}</div>
+      <div className="grid grid-cols-4 gap-2" data-testid="evidencias">{slots.map(slotOf)}</div>
       {canWrite && others.files.length + others.uploads.length ? (
         <div className="grid grid-cols-3 gap-2" data-testid="otras-fotos">
           {others.files.map(({ file, at }) => <FileTile key={file.id} file={file} desk={desk} onOpen={() => setViewing(at)} removable={removable} />)}
@@ -83,7 +74,7 @@ export function MomentSlots({ desk, place, dispatch, canWrite, onSheet }: { desk
         </div>
       ) : null}
       {left ? <MomentsLeft text={left} /> : null}
-      {viewing === null || !files.length ? null : <EvidenceViewer desk={desk} canRemove={canRemoveFile(dispatch, files)} files={files} at={Math.min(viewing, files.length - 1)} onMove={setViewing} onClose={() => setViewing(null)} canWrite={canWrite} />}
+      {viewing === null || !files.length ? null : <EvidenceViewer desk={desk} canRemove={canRemoveFile(dispatch, files)} files={files} at={Math.min(viewing, files.length - 1)} onMove={setViewing} onClose={() => setViewing(null)} canWrite={canWrite} onAnother={(at) => files[at] && another(files[at])} />}
     </section>
   );
 }

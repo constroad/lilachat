@@ -186,7 +186,7 @@ appId: com.lilachat.app
     id: "siguiente-paso"
 - waitForAnimationToEnd
 - tapOn:
-    id: "lugar-temperature"
+    id: "tomar-temperature"
 - extendedWaitUntil:
     visible:
       id: "btn-disparar"
@@ -220,7 +220,7 @@ appId: com.lilachat.app
 - tapOn:
     id: "guardar-temperatura"
 - extendedWaitUntil:
-    visible: "149.5 °C"
+    visible: "149.5°"
     timeout: 20000
 - tapOn:
     id: "terminar-despacho"

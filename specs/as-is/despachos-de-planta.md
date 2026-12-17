@@ -50,7 +50,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - El aviso sale bajo la cabecera, para no tapar «Volver» ni el menú. Un sí dura 4 s; un rechazo o un «Deshacer», 8 s
   (`noticeMs`, `shared/src/dispatchDesk.ts`).
 - Un envío cortado sin respuesta se repite solo una vez a los 2 s, con su misma clave (`sendTwice`); un rechazo no.
-- Una foto se ve mientras sube; si falla, «Reintentar» usa la misma clave. Quitar ofrece «Deshacer».
+- Una foto se ve mientras sube; si falla, «Reintentar» usa la misma clave. Quitar ofrece «Deshacer». En los cuatro cuadros no hay ×: a ese tamaño tapaba el centro de la foto; se toca la foto y se elimina en el visor.
 - **Fotos sin señal** (`dispatchShelf.ts`): cada foto se copia en el aparato hasta que sube o se descarta. La app la
   guarda en `documentDirectory/dispatch-uploads/`; la web, en la base local de la persona. Al volver a abrir Despachos
   suben solas, con su misma clave. La cola dice «Queda 1 foto por subir». Duran 7 días y se borran al cerrar sesión.
@@ -79,17 +79,18 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - La temperatura con decimales («148.5») se dibuja más chica (`figureIsLong`): antes perdía el último dígito.
 - **Termómetro**: se toma, se lee, se corrige (+, −, o escribiendo) y se guarda dentro de la cámara, sobre su foto
   (`MeasurePanel`, José 17/12). Al tocar la temperatura guardada se abre sobre su misma foto. «Escribir a mano» está en la
-  cámara; sin permiso de cámara, o en una computadora, sale la hoja. Mientras se lee (2 a 4 s) se puede escribir, y una lectura tardía
+  cámara; sin permiso de cámara, o en una computadora, sale la hoja. Mientras se lee (2 a 4 s) una banda recorre la foto,
+  gira un indicador y dice «Leyendo el número…» (`ScanBand`); se puede escribir, y una lectura tardía
   nunca pisa lo escrito. La temperatura se guarda solo cuando la persona confirma, y recién ahí sube su foto: una
   descartada no queda en Portal (`saveTemperature`, E2E 16/12). Con agentes en `unavailable` se escribe a mano y la
   foto siguiente se vuelve a pedir.
 - **Producción** (`PlantProduction`): una fila por empresa en la cola. «Comenzar producción» pide la foto y la muestra antes de
-  avisar. Con un viaje en curso o despachado ya está en marcha y no se ofrece; «Finalizar producción» sale recién con
+  avisar. Con un viaje en curso o despachado ya está en marcha y no hay fila (`productionToDo`): basta el avance por pedido; «Finalizar producción» sale recién con
   todas las unidades de la empresa despachadas (`productionView` y `paceOf`, José 17/12).
 - **Laboratorio** (`LabView`): una foto va a uno o varios pedidos del día. Sin señal se guarda igual que las demás.
-- **Fotos por momento (José 17/12, `shared/src/unitMoments.ts` y `MomentSlots`):** Ingreso, Temperatura, Salida y Otras, dos por
-  fila en cualquier pantalla. Foto o video en todos menos la temperatura. «Otras» tiene Cámara y Galería a la vista; las de
-  antes salen ahí. El momento va al inicio del nombre del archivo («Ingreso-…», «Salida-…»), que Portal conserva;
+- **Fotos por momento (José 17/12, `shared/src/unitMoments.ts` y `MomentSlots`):** Ingreso, Temperatura, Salida y Galería, los cuatro
+  en una fila. Foto o video en todos menos la temperatura. Lo elegido en «Galería» y las fotos de antes van debajo, en su
+  cuadrícula. Otra del mismo momento: se toman varias seguidas, o «Tomar otra» en el visor. El momento va al inicio del nombre del archivo («Ingreso-…», «Salida-…»), que Portal conserva;
   renombrar no lo quita. Con una foto se puede terminar; las que faltan se avisan en el paso 3 y en la hoja de salida.
 - **Evidencias seguidas (José 17/12):** la cámara queda abierta y cada toma sube sola, sin revisión (`desk.uploadForBurst`,
   una tras otra). Quitarla desde la cámara la descarta si espera y la borra en Portal si ya llegó, por el `mediaId` de la

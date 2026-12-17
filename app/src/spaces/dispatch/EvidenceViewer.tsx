@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StatusBar, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Download, Pencil, Trash2, X } from 'lucide-react-native';
+import { Camera, Download, Pencil, Trash2, X } from 'lucide-react-native';
 import { limaTime, type DispatchDesk, type LabFile } from '@lilachat/shared';
 import { Modal } from '../../ui/Modal';
 import { useMargenes } from '../../ui/useMargenes';
@@ -18,7 +18,7 @@ function Video({ url }: { url: string }) {
 }
 
 /** One photo or video at full size (prototype `ver`): download, rename, remove. */
-export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; files: LabFile[]; at: number; canWrite: boolean; onMove: (at: number) => void; onClose: () => void }) {
+export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; files: LabFile[]; at: number; canWrite: boolean; onMove: (at: number) => void; onClose: () => void; /** One more of the same moment. */ onAnother?: (at: number) => void }) {
   const { desk, files, at, canWrite } = props;
   const margins = useMargenes();
   const [asking, setAsking] = useState<'remove' | 'rename' | null>(null);
@@ -43,6 +43,7 @@ export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; 
           </ScrollView>
           <View className="flex-row">
             {action('visor-descargar', <Download size={20} color="white" />, 'Descargar', () => void Linking.openURL(file.downloadUrl).catch(() => desk.say({ message: 'No se pudo descargar.', failed: true })))}
+            {canWrite && props.onAnother ? action('visor-otra', <Camera size={20} color="white" />, 'Tomar otra', () => { props.onClose(); props.onAnother?.(at); }) : null}
             {canWrite ? action('visor-renombrar', <Pencil size={20} color="white" />, 'Renombrar', () => { setName(file.name); setAsking('rename'); }) : null}
             {canWrite ? action('visor-eliminar', <Trash2 size={20} color="white" />, 'Eliminar', () => setAsking('remove'), !props.canRemove) : null}
           </View>

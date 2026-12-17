@@ -127,7 +127,7 @@ appId: com.lilachat.app
 - takeScreenshot: e4-evidencias
 # The number by hand, inside the same camera (José 17/12).
 - tapOn:
-    id: "lugar-temperature"
+    id: "tomar-temperature"
 - extendedWaitUntil:
     visible:
       id: "temperatura-a-mano"
@@ -141,7 +141,7 @@ appId: com.lilachat.app
 - tapOn:
     id: "guardar-temperatura"
 - extendedWaitUntil:
-    visible: "A mano, sin foto"
+    visible: "A mano"
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: f1-temperatura
@@ -152,7 +152,7 @@ appId: com.lilachat.app
       id: "lugar-arrival"
     visibilityPercentage: 40
 - tapOn:
-    id: "lugar-arrival"
+    id: "tomar-arrival"
 - waitForAnimationToEnd
 - takeScreenshot: f2-camara
 - extendedWaitUntil:
@@ -210,10 +210,18 @@ appId: com.lilachat.app
 - scrollUntilVisible:
     direction: UP
     element:
-      id: "quitar-arrival"
+      id: "ver-arrival"
     visibilityPercentage: 60
 - tapOn:
-    id: "quitar-arrival"
+    id: "ver-arrival"
+- extendedWaitUntil:
+    visible:
+      id: "visor-eliminar"
+    timeout: 10000
+- tapOn:
+    id: "visor-eliminar"
+- tapOn:
+    id: "confirmar-eliminar"
 - extendedWaitUntil:
     visible:
       id: "deshacer"

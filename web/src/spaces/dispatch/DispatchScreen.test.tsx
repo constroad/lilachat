@@ -54,7 +54,7 @@ describe('its photos by moment (José 17/12)', () => {
     const { tap } = await opened({ cola_de_despachos: { data: rawQueue({ ...queue, archivos: [photo('a', 'Ingreso-1.jpg'), photo('b', 'Carga')] }) } }, queue);
     await tap('despacho-d1');
     expect(screen.getByTestId('ver-arrival')).toBeVisible();
-    expect(screen.getByTestId('lugar-temperature')).toHaveTextContent('146 °CA mano, sin foto');
+    expect(screen.getByTestId('lugar-temperature')).toHaveTextContent('146°TemperaturaA mano');
     expect(screen.getByTestId('lugar-exit')).toHaveTextContent('Salida');
     expect(within(screen.getByTestId('lugar-other')).getByTestId('elegir-de-galeria')).toBeVisible();
     expect(within(screen.getByTestId('otras-fotos')).getByTestId('evidencia-b')).toBeVisible();
@@ -66,7 +66,7 @@ describe('its photos by moment (José 17/12)', () => {
 
   it('with trucks moving nobody starts a production, nor ends it before the last one leaves', async () => {
     await opened({}, { empresas: [{ ...rawQueue().empresas[0], produccion: { estado: 'sin_iniciar' } }], despachos: [rawDispatch(), rawDispatch({ id: 'd2', estado: 'despachado' })] });
-    expect(screen.getByText('Producción en marcha')).toBeVisible();
+    expect(screen.queryByText(/Producción/)).toBeNull();
     expect(screen.queryByTestId('comenzar-produccion-a')).toBeNull();
     expect(screen.queryByTestId('terminar-produccion-a')).toBeNull();
   });

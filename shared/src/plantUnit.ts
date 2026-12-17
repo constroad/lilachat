@@ -123,13 +123,15 @@ export function temperatureWords(draft: TemperatureDraft): { title: string; butt
 export type ThermometerShot = { preview: string; reading: Promise<{ value: number | null; message: string }>; keep(): void };
 const SHOWS_READING_MS = 1_000;
 /** Says it is being read only when it takes: turned off it answers at once, and nobody sees a wait that leads nowhere. Returns how to stop. */
-export function watchReading({ reading }: Pick<ThermometerShot, 'reading'>, show: { hint: (text: string) => void; read: (value: number) => void }): () => void {
+export function watchReading({ reading }: Pick<ThermometerShot, 'reading'>, show: { hint: (text: string) => void; read: (value: number) => void; /** It is being worked out right now: something has to move (José 17/12). */ busy?: (on: boolean) => void }): () => void {
   let here = true;
   show.hint('');
+  show.busy?.(true);
   const slow = setTimeout(() => show.hint('Leyendo el número… También puedes escribirlo.'), SHOWS_READING_MS);
   void reading.then(({ value, message }) => {
     clearTimeout(slow);
     if (!here) return;
+    show.busy?.(false);
     show.hint(message);
     if (value !== null) show.read(value);
   });

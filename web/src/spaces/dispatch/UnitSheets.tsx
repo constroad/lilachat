@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Minus, Plus, Search, UserPlus } from 'lucide-react';
+import { LoaderCircle, Minus, Plus, Search, UserPlus } from 'lucide-react';
 import { emergencyPlate, figureIsLong, finishRows, licenseLine, matchDrivers, matchTrucks, momentsLeftLine, saveTemperature, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { BADGE, CARD, CompanyMark, FIELD, InfoRow, MAIN_BUTTON, MomentsLeft, PickedCheck, SOFT_BUTTON } from './dispatchPieces';
@@ -76,10 +76,11 @@ export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: S
   const [draft, setDraft] = useState(() => temperatureDraft(dispatch.temperature, shot ? 'photo' : 'nothing'));
   const [opened] = useState(draft.typed);
   const [hint, setHint] = useState('');
+  const [reading, setReading] = useState(false);
   useEffect(() => {
     if (!shot) return undefined;
     setDraft(temperatureDraft(null, 'photo'));
-    return watchReading(shot, { hint: setHint, read: (value) => setDraft((before) => temperatureRead(before, value)) });
+    return watchReading(shot, { hint: setHint, busy: setReading, read: (value) => setDraft((before) => temperatureRead(before, value)) });
   }, [shot]);
   const { title, button, save } = temperatureWords(draft);
   const round = 'grid h-16 w-16 shrink-0 place-items-center rounded-full bg-surface';
@@ -91,7 +92,7 @@ export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: S
         <label className="flex items-baseline gap-1"><input data-testid="temperatura" inputMode="decimal" aria-label="Temperatura en grados" placeholder="—" value={draft.typed} onChange={(event) => setDraft(temperatureTyped(draft, event.target.value))} className={`w-32 bg-transparent text-center ${figureIsLong(draft.typed) ? 'text-[40px]' : 'text-[52px]'} font-extrabold tabular-nums tracking-tight outline-none`} /><small className="text-2xl font-bold text-on-surface-variant">°C</small></label>
         <button type="button" aria-label="Subir un grado" onClick={() => setDraft(temperatureStepped(draft, 1))} className={round}><Plus size={28} /></button>
       </div>
-      {hint ? <p role="status" data-testid="aviso-lectura" className="pb-3 text-center text-sm text-on-surface-variant">{hint}</p> : null}
+      {hint || reading ? <p role="status" data-testid="aviso-lectura" className="flex items-center justify-center gap-2 pb-3 text-center text-sm text-on-surface-variant">{reading ? <><LoaderCircle size={18} className="animate-spin motion-reduce:animate-none" />Leyendo el número…</> : hint}</p> : null}
       <button type="button" data-testid="guardar-temperatura" disabled={Boolean(desk.state.busy) || !save} onClick={() => void saveTemperature(desk, draft, shot).then((done) => done && onClose())} className={MAIN_BUTTON}>{button}</button>
       <button type="button" data-testid="elegir-termometro" onClick={onAnother} className={`${SOFT_BUTTON} mt-2 w-full`}>{shot ? 'Otra foto' : 'Foto del termómetro'}</button>
     </Overlay>

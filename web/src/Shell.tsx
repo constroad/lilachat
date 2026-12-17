@@ -95,7 +95,9 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   const yo = credential.userId;
   const base = useBaseLocal(yo);
   useReportQueueStart(credential.jwt, yo);
-  useEffect(() => usarJwtParaSubir(credential.jwt), [credential.jwt]);
+  useEffect(() => {
+    usarJwtParaSubir(credential.jwt);
+  }, [credential.jwt]);
   useUnsentFiles(colaDeArchivosWeb, { jwt: credential.jwt, userId: yo, base });
   const chatsGuardados = useChatsLocales(base);
   const [selectedId, abrirChat] = useChatDeLaUrl();

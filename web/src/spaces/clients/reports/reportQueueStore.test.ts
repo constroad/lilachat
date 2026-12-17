@@ -25,7 +25,8 @@ describe('a report not sent yet, on a browser whose base does not open', () => {
   let aside: ReturnType<typeof fakeCaches>;
   beforeEach(() => {
     aside = fakeCaches();
-    reads.ask.mockResolvedValue({ ok: false });
+    // Never answered: a page «closed» here is still alive in this process, and its retries would write again.
+    reads.ask.mockReset().mockImplementation(() => new Promise(() => undefined));
     URL.createObjectURL = vi.fn(() => 'blob:photo');
     URL.revokeObjectURL = vi.fn();
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -52,7 +53,9 @@ describe('a report not sent yet, on a browser whose base does not open', () => {
     const before = await openPage('healed', true);
     await before.store.reportQueue.add(save('old'));
     const ill = await openPage('healed', false);
+    reads.ask.mockClear();
     await ill.store.reportQueue.add(save('new'));
+    await waitFor(() => expect(reads.ask).toHaveBeenCalled());
     await waitFor(() => expect(aside.kept()).toEqual(['report:report-queue']));
     const healed = await openPage('healed', true);
     await waitFor(() => expect(healed.saves()).toEqual(['old', 'new']));

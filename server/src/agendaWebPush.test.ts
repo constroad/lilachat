@@ -44,7 +44,7 @@ describe('the agenda rings on the web by its own way', () => {
       { deviceId: 'new-phone', userId: me, platform: 'android', pushToken: 'tok-new', capacidades: ['recordatorio-nativo'] },
       { deviceId: 'browser', userId: me, platform: 'web', pushToken: subscription },
       { deviceId: 'browser-linked-twice', userId: me, platform: 'web', pushToken: subscription },
-    ]);
+    ], { ordered: true });
   });
 
   it('a reminder: the browser by Web Push, each phone as before, and never a subscription to Firebase', async () => {

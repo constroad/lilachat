@@ -173,6 +173,9 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
   (`groupNoticeStep`). Solo lo recibe quien declara `llamada-grupal-nativa`; los demás, el aviso
   común y solo sin conexión. Deja de sonar en los teléfonos de quien entra, y en todos cuando la
   sala queda vacía. Rechazar es solo de ese teléfono. Silenciar el grupo no calla la llamada.
+- **La app vuelve detrás del bloqueo solo cuando algo terminó** (`useLockRelease`, 1:1 y grupal). Hasta
+  el 17/12 también lo hacía al arrancar: con la app cerrada, la pantalla se encendía y se apagaba al
+  segundo, antes de que llegara la llamada.
 - Quien abre por el aviso pide la sala con `groupcall.get`, que trae `chatName` y `names`.
 - Cuadrícula de hasta 2×2 con el nombre de cada uno; minimizada, la misma pastilla.
 - Guiños, stickers y girar la cámara también en grupales (29/10).

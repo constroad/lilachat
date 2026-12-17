@@ -96,7 +96,7 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
     if (!inGroupCall) setGroupMinimized(false);
   }, [inGroupCall]);
   const hayLlamada = llamada.state !== null || inGroupCall;
-  useCallScreenHold(callHoldsScreen(llamada.state) || inGroupCall);
+  useCallScreenHold(callHoldsScreen(llamada.state) || inGroupCall || group.ring !== null);
   // Pending 106: minimized, the call goes on under a pill; a call that rings, or ends, always shows.
   const [minimized, setMinimized] = useState(false);
   const fase = llamada.state?.fase;

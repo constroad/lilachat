@@ -1,0 +1,55 @@
+# Evidences from the phone's gallery (lilachat, 16/12): closed without choosing, one, and two at once.
+# With a unit open in its third step, and three pictures in the emulator's gallery (`adb push` to /sdcard/Pictures).
+# The gallery is Android's own picker, so it is tapped by place: its pictures carry no name.
+appId: com.lilachat.app
+---
+- tapOn:
+    id: "elegir-de-galeria"
+- extendedWaitUntil:
+    visible: "Photos"
+    timeout: 20000
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible:
+      id: "elegir-de-galeria"
+    timeout: 15000
+- assertNotVisible:
+    id: "evidencia-1"
+- takeScreenshot: gal-cancelada
+- tapOn:
+    id: "elegir-de-galeria"
+- extendedWaitUntil:
+    visible: "Photos"
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn:
+    point: "16%,34%"
+- waitForAnimationToEnd
+- takeScreenshot: gal-una-elegida
+- tapOn: "Add.*"
+- extendedWaitUntil:
+    visible:
+      id: "evidencia-1"
+    timeout: 60000
+- assertNotVisible:
+    id: "evidencia-2"
+- waitForAnimationToEnd
+- takeScreenshot: gal-una
+- tapOn:
+    id: "elegir-de-galeria"
+- extendedWaitUntil:
+    visible: "Photos"
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn:
+    point: "50%,34%"
+- tapOn:
+    point: "83%,34%"
+- waitForAnimationToEnd
+- tapOn: "Add.*"
+- extendedWaitUntil:
+    visible:
+      id: "evidencia-3"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: gal-varias

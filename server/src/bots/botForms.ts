@@ -45,7 +45,6 @@ export const FormFileModel: Model<FormFile> = (mongoose.models.FormFile as Model
 
 /** The photos a form takes (agentes: JPEG, PNG, WEBP or HEIC, up to 10 MB). */
 export const FORM_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
-export { FORM_PHOTO_MAX_BYTES };
 const PDF_TYPE = 'application/pdf';
 const PDF_HEAD = '%PDF-';
 /** A PDF only where the form says it takes one (`x-accept`: a payment's voucher), and only when its bytes are one. */

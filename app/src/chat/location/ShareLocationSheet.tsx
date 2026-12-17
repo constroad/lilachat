@@ -35,7 +35,7 @@ export function ShareLocationSheet(props: { visible: boolean; onClose: () => voi
   };
   const off = current.state !== 'ready' || sending;
   return (
-    <Sheet visible={props.visible} onClose={props.onClose} testID="hoja-ubicacion" className="px-3" bottomRoom={14}>
+    <Sheet visible={props.visible} onClose={props.onClose} testID="hoja-ubicacion" tone="background" className="px-3" bottomRoom={14}>
       <Text className="mb-3 mt-2 px-2 text-[18px] font-extrabold text-on-surface">Enviar ubicación</Text>
       <View className="overflow-hidden rounded-[22px] bg-surface" style={{ width: mapWidth }}>
         {current.state === 'ready' ? (

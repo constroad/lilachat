@@ -168,7 +168,7 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   `6b22751f`, sha256 `3404ca62…`, igual al de la descarga. Instalada encima de la 0.1.194: la sesión
   sigue, `rn-smoke` 3/3. Mínima **196** el mismo día: con `x-lilachat-build: 195` las dos direcciones
   responden 426. Un OTA nuevo solo llega a quien tiene la 0.1.195.
-- **17/12** · **0.1.196 (197): ícono nuevo de Obrix**, dos piezas (`plataforma-marca.md`). José: «se ve muy pequeño» y «se parece mucho al de
+- **17/12** · **0.1.196 (197): ícono nuevo de Obrix** (publicado el 17/12, sobre c663d438), dos piezas (`plataforma-marca.md`). José: «se ve muy pequeño» y «se parece mucho al de
   Windows». Cambia lo nativo (ícono, splash, aviso), así que su runtime de OTA es otro. El logo de adentro y su animación van también en la OTA de la 0.1.195.
 - **16/12** · **Tres subidas de OTA cortadas por un 502** (chat-motion dos veces y la de la flecha):
   el publicador subía apenas se empujaba, y Torre desplegaba ese push 2-10 min después y reiniciaba

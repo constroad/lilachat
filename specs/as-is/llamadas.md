@@ -216,6 +216,7 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
   `callTones.ts`, `useScreenWakeLock.ts`, `useWebIceRestart.ts`, `CallLinkFollower.tsx`, `pendingCallLink.ts`;
   grupales en `web/src/calls/group/` (`useWebGroupCall.ts`, `GroupCallOverlay.tsx`).
   `web/src/socketTurn.ts`.
+  El aviso de llamada entrante con la pestaña detrás lleva la silueta `icons/badge-96.png` como ícono chico (17/12).
 - **Server:** `socket.ts` (relevo `call.offer`, `call.answering`, `call.answer`,
   `call.ice`, `call.end`, `call.reject`, `call.restart`, `call.restart.answer`, `call.reaction`), `llamadas.ts`,
   `cicloDeLlamada.ts`, `callRoutes.ts` (`POST /api/calls/rechazar`,

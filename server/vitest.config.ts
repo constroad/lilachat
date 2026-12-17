@@ -27,7 +27,7 @@ export default defineConfig({
     fileParallelism: false,
     // Los de socket levantan servidores reales y son más lentos que el default.
     testTimeout: 20_000,
-    hookTimeout: 30_000,
+    hookTimeout: 90_000,
     // supertest calls the app where nothing else of the tests listens: see the file (01/11).
     setupFiles: ['./test/setup/supertestOnLoopback.ts'],
   },

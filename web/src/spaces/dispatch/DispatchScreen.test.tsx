@@ -107,6 +107,14 @@ describe('the plant beside its units', () => {
     await tap('guardar-cierre');
     expect(screen.queryByTestId('hoja-cierre')).toBeNull();
     expect(screen.getByTestId('aviso-despachos')).toHaveTextContent('Este pedido no tiene un informe de planta que cerrar.');
+    expect(screen.getByTestId('ver-en-cola')).toBeVisible();
+    expect(screen.queryByTestId('ya-despachado')).toBeNull();
+  });
+
+  it('a unit that already left is named by its plate, with its client and its load', async () => {
+    const { tap } = await opened({}, { ...single, despachos: [rawDispatch({ ...ready, estado: 'despachado' })] });
+    await tap('ver-despachados');
+    await tap('despacho-d1');
     expect(screen.getByRole('heading', { level: 2, name: 'ABC-123' })).toBeVisible();
     expect(screen.getByTestId('cliente-del-despacho')).toHaveTextContent('Cliente de prueba');
     expect(screen.getByText('15 m³ · MAC-2')).toBeVisible();

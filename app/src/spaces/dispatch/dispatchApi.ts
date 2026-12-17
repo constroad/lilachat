@@ -8,6 +8,7 @@ import { shrinkPhotoFile } from '../../chat/shrinkPhoto';
 import { subirPorXhr } from '../../chat/subidaXhr';
 import { openCamera, type CameraAsk, type CapturedShot } from '../../chat/camara/cameraRequests';
 import { pickDriveFiles, prepared, preparedShot, sendToDrive } from '../clients/useDriveUpload';
+import { watchDeskUploads } from './deskUploads';
 import { offlinePlant, plantsWaiting } from './plantMemory';
 import { dropEvidence, evidenceSpaces, evidenceWaiting, isVideoSource, keepEvidence, keptSource, uriOf, type EvidenceSource } from './uploadShelf';
 
@@ -20,7 +21,7 @@ const portOf = ({ jwt, spaceId, chatId }: DispatchPlace): DispatchPort => ({
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 });
 
-export const openDesk = (place: DispatchPlace): DispatchDesk => new DispatchDesk(offlinePlant(place.spaceId, portOf(place)), limaDay(Date.now()));
+export const openDesk = (place: DispatchPlace): DispatchDesk => watchDeskUploads(new DispatchDesk(offlinePlant(place.spaceId, portOf(place)), limaDay(Date.now())));
 
 const CREATED = 201;
 const OK = 200;
@@ -61,12 +62,14 @@ export function burstUploadOf(place: DispatchPlace, source: EvidenceSource): Upl
 export const keptUploads = async (place: DispatchPlace): Promise<KeptUpload[]> =>
   (await evidenceWaiting(place.spaceId)).map(({ id, dispatchId, thermometer, source }) => ({ id, dispatchId, asked: uploadOf(place, source, thermometer) }));
 
+/** Spaces with photos or changes of a truck still on this phone. */
+export const dispatchesOnDisk = async (): Promise<string[]> => [...new Set([...(await plantsWaiting()), ...(await evidenceSpaces())])];
+
 /** The signal came back: what waits leaves by itself, also with «Despachos» closed. */
 export async function sendWaitingDispatches(): Promise<void> {
   const credential = await loadCredential();
   if (!credential) return;
-  const spaces = new Set([...(await plantsWaiting()), ...(await evidenceSpaces())]);
-  await resumeDispatches([...spaces].map((spaceId) => ({ jwt: credential.jwt, spaceId })), openDesk, keptUploads);
+  await resumeDispatches((await dispatchesOnDisk()).map((spaceId) => ({ jwt: credential.jwt, spaceId })), openDesk, keptUploads);
 }
 
 const ASKS = {

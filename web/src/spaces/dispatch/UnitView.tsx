@@ -2,7 +2,7 @@ import { useBackCloses } from '../../pwa/useBackCloses';
 import { useAskToClose } from '../../ui/useAskToClose';
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Camera, Check, CheckCircle2, ChevronDown, Factory, Info, Pencil, Search, Thermometer } from 'lucide-react';
-import { canFinish, canOpenStep, unitStepNow, limaTime, loadOf, missingLine, newDriverProblem, recentTrucks, stepIsDone, unitMarks, UNIT_STEPS, withRecentTruck, type DeskState, type DispatchDesk, type DispatchPlace, type DispatchOptions, type PlantDispatch, type PlantQueue, type ThermometerShot, type UnitStep } from '@lilachat/shared';
+import { canFinish, canOpenStep, unitStepNow, finishLine, limaTime, loadOf, newDriverProblem, recentTrucks, stepIsDone, unitMarks, UNIT_STEPS, withRecentTruck, type DeskState, type DispatchDesk, type DispatchPlace, type DispatchOptions, type PlantDispatch, type PlantQueue, type ThermometerShot, type UnitStep } from '@lilachat/shared';
 import { CARD, Checks, FIELD, InfoRow, MAIN_BUTTON, SiteLine, SOFT_BUTTON } from './dispatchPieces';
 import { ClosingSheet } from './ClosingSheet';
 import { readTemperature, uploadOf } from './dispatchApi';
@@ -135,8 +135,7 @@ function Steps(props: StepProps) {
   const { desk, state, dispatch, place, open } = props;
   const [chosen, setChosen] = useState<UnitStep>(() => unitStepNow(dispatch));
   const step = canOpenStep(dispatch, chosen) ? chosen : unitStepNow(dispatch);
-  const ready = canFinish(dispatch);
-  const uploading = state.uploads.some((one) => one.dispatchId === dispatch.id && !one.failed);
+  const uploading = state.uploads.filter((one) => one.dispatchId === dispatch.id && !one.failed).length;
   return (
     <>
       <Scroll>
@@ -147,7 +146,7 @@ function Steps(props: StepProps) {
         {step === 3 ? <><TemperatureBox desk={desk} place={place} dispatch={dispatch} canWrite onEdit={props.onTemperature} /><EvidenceGrid desk={desk} place={place} dispatch={dispatch} canWrite /><Checks dispatch={dispatch} /></> : null}
       </Scroll>
       {step === 3
-        ? <Foot testId="terminar-despacho" label="Terminar despacho" disabled={!ready || uploading || Boolean(state.busy)} note={uploading ? 'Espera a que suban las fotos' : ready ? 'Se genera el vale y se avisa al grupo' : missingLine(dispatch.missing)} onBack={() => setChosen(2)} onPress={() => open('finish')} />
+        ? <Foot testId="terminar-despacho" label="Terminar despacho" disabled={!canFinish(dispatch) || Boolean(state.busy)} note={finishLine(dispatch, uploading)} onBack={() => setChosen(2)} onPress={() => open('finish')} />
         : <Foot testId="siguiente-paso" label="Continuar" disabled={!stepIsDone(dispatch, step) || Boolean(state.busy)} {...(step === 2 ? { onBack: () => setChosen(1) } : {})} onPress={() => setChosen(step === 1 ? 2 : 3)} />}
     </>
   );
@@ -198,7 +197,7 @@ export function UnitView(props: Props) {
       {sheet === 'driver' && options ? <DriverSheet {...common} options={options} onNew={() => setAdding(true)} /> : null}
       {sheet === 'temperature' ? <TemperatureSheet {...common} shot={shot} onAnother={() => shootThermometer(desk, props.place, onTemperature)} /> : null}
       {sheet === 'finish' ? <FinishSheet {...common} showCompany={showCompany} onLast={() => setSheet('closing')} /> : null}
-      {sheet === 'closing' ? <ClosingSheet {...common} /> : null}
+      {sheet === 'closing' ? <ClosingSheet {...common} onClose={() => desk.leaveFinished()} /> : null}
     </>
   );
 }

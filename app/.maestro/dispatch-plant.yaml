@@ -250,7 +250,6 @@ appId: com.lilachat.app
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: k3-cerrado
-# The order has no plant report: the sheet went by itself, and the unit is named by its plate.
-- assertVisible: "XYZ-987"
-- assertVisible:
+# The order has no plant report: the sheet went by itself, and the queue is back.
+- assertNotVisible:
     id: "ya-despachado"

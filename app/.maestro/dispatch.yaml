@@ -219,7 +219,9 @@ appId: com.lilachat.app
 - assertVisible: "Empresa A"
 - tapOn:
     id: "confirmar-salida"
+# Back to the queue, with the plate that left.
 - extendedWaitUntil:
-    visible:
-      id: "ya-despachado"
+    visible: ".*salió. Vale generado."
     timeout: 20000
+- assertNotVisible:
+    id: "ya-despachado"

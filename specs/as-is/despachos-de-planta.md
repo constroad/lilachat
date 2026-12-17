@@ -62,7 +62,9 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   - **Necesitan señal y lo dicen:** terminar (genera el vale y avisa), cancelar, placa de emergencia, producción, tanques,
     laboratorio y cierre. Terminar nunca se adelanta a lo que espera.
   - Al volver la red, o al abrir Obrix, sale todo solo aunque Despachos esté cerrado (`sendWaitingDispatches`), también las
-    fotos. En el APK, con la app viva; la tarea de fondo todavía no lleva Despachos.
+    fotos. En el APK también con la app cerrada: la tarea de fondo (`drainInBackground`) las manda cuando hay red,
+    cada 15 min como mínimo. Minimizada, sigue viva mientras algo sube (`deskUploads.ts`). En la web, al volver a abrirla.
+  - Una subida no frena «Terminar»: basta que Portal tenga una foto; el resto llega solo (`finishLine`, José 17/12).
   - Antes de enviar lo de una unidad se la vuelve a leer: si otra persona la cambió, nada se pisa y se dice «Otra persona
     cambió esta unidad…». `ya_despachado`, `sin_iniciar` y `no_existe` paran lo que queda de esa unidad; `ya_iniciado` es un sí.
   - Guardado junto a los formularios sin señal (`plantMemory.ts`): cerrar sesión lo borra; perder el acceso también.
@@ -93,6 +95,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   franja de la empresa; con una sola empresa, bajo la carga. El diseño sale si el pedido lo tiene.
 - **Cierre** (`ClosingSheet`): sale solo con la última unidad del pedido. Con `sin_informe` se cierra solo y lo avisa. Responsable: quien despacha, reemplazable.
   Se puede omitir.
+- **Al terminar se vuelve a la cola** con «ABC-123 salió. Vale generado.»; con la última unidad, tras el cierre (`leaveFinished`, José 17/12).
 - `sinSede: true` → «Planta sin asignar» en la fila y en la unidad, antes de comenzar. No bloquea.
 - `POST /api/workspaces/:id/dispatch/photo` guarda una foto que no es evidencia (un día) y devuelve `photo_id`; Más de 10 MB: 413 con el motivo (`formFileUpload.ts`).
   `POST …/dispatch/thermometer` pide su lectura a agentes. El servidor cambia `fotoId` por la dirección firmada y

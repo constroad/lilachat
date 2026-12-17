@@ -2,21 +2,22 @@ import { useEffect, useMemo, useRef } from 'react';
 import { AppState } from 'react-native';
 import { fieldQueueNow, subscribeFieldQueue } from '../spaces/clients/fieldQueueStore';
 import { reportQueue } from '../spaces/clients/reports/reportQueueStore';
+import { deskUploadsCount, subscribeDeskUploads } from '../spaces/dispatch/deskUploads';
 import { pendingFilesCount, suscribirArchivos } from './colaDeArchivos';
 import { pendingOutboxCount, subscribeOutbox } from './outboxStore';
 import { foregroundService } from './foregroundService';
 import { pauseSocket } from './socketClient';
 import { uploadHoldStep } from './uploadHold';
 
-/** What still has to leave the phone: field jobs, report saves, chat files and texts (refused ones wait for the person). */
+/** What still has to leave the phone: field jobs, report saves, the plant's photos, chat files and texts (refused ones wait for the person). */
 export function pendingUploads(): number {
   const field = fieldQueueNow().filter((job) => !job.refusal).length;
   const reports = reportQueue.snapshot().saves.filter((save) => !save.refusal).length;
-  return field + reports + pendingFilesCount() + pendingOutboxCount();
+  return field + reports + deskUploadsCount() + pendingFilesCount() + pendingOutboxCount();
 }
 
 function subscribeUploads(listener: () => void): () => void {
-  const stops = [subscribeFieldQueue(listener), reportQueue.subscribe(listener), suscribirArchivos(listener), subscribeOutbox(listener)];
+  const stops = [subscribeFieldQueue(listener), reportQueue.subscribe(listener), subscribeDeskUploads(listener), suscribirArchivos(listener), subscribeOutbox(listener)];
   return () => stops.forEach((stop) => void stop());
 }
 

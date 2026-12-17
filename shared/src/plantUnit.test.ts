@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { plantDispatchOf, type PlantDispatch } from './plantDispatch.js';
 import { rawDispatch } from './plantDispatch.fixture.js';
-import { canFinish, canOpenStep, canRemoveFile, closingFor, closingIsReady, unitStepNow, emergencyPlate, figureIsLong, finishRows, licenseLine, loadOf, matchDrivers, matchTrucks, missingLine, newDriverProblem, recentTrucks, stepIsDone, temperatureReading, temperatureStep, typedTemperature, unitChecks, unitTitle, withRecentTruck } from './plantUnit.js';
+import { canFinish, canOpenStep, canRemoveFile, closingFor, closingIsReady, unitStepNow, emergencyPlate, figureIsLong, finishLine, finishRows, licenseLine, loadOf, matchDrivers, matchTrucks, missingLine, newDriverProblem, recentTrucks, stepIsDone, temperatureReading, temperatureStep, typedTemperature, unitChecks, unitTitle, withRecentTruck } from './plantUnit.js';
 
 const unit = (over: Record<string, unknown> = {}): PlantDispatch => plantDispatchOf(rawDispatch(over))!;
 const ready = () => unit({ temperatura: 146, temperaturaOrigen: 'foto', evidencias: 3, falta: [] });
@@ -31,6 +31,9 @@ describe('the three steps', () => {
     expect(canFinish({ ...ready(), state: 'pending' })).toBe(false);
     expect([1, 2, 3].map((step) => stepIsDone(unit(), step as 1))).toEqual([true, true, false]);
     expect(missingLine(unit().missing)).toBe('Falta la temperatura de salida. Falta al menos una foto');
+    expect(finishLine(unit(), 1)).toBe('Falta la temperatura de salida. Falta al menos una foto');
+    expect(finishLine({ ...unit(), missing: [{ field: 'evidencia', text: 'Falta al menos una foto' }] }, 1)).toBe('Subiendo la primera foto…');
+    expect([0, 1, 2].map((count) => finishLine(ready(), count))).toEqual(['Se genera el vale y se avisa al grupo', '1 archivo sigue subiendo solo', '2 archivos siguen subiendo solos']);
   });
 
   it('the checks and the last look say the same data', () => {

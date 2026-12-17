@@ -207,7 +207,14 @@ export class DispatchDesk {
   /** `last`: the order has no more units, so the plant's closing comes next. */
   async finish(): Promise<{ last: boolean } | null> {
     const last = this.unit?.lastUnit === true;
-    return (await this.did('finish', 'terminar_despacho')) ? { last } : null;
+    if (!(await this.did('finish', 'terminar_despacho'))) return null;
+    if (!last) this.leaveFinished();
+    return { last };
+  }
+  /** Back to the queue, where the next truck waits (José 17/12); with the order's last unit, once its closing is done. */
+  leaveFinished(): void {
+    const plate = this.unit?.truck?.plate;
+    this.set({ unitId: null, notice: this.state.notice ?? { message: plate ? `${plate} salió. Vale generado.` : 'La unidad salió. Vale generado.' } });
   }
   async cancel(): Promise<boolean> {
     if (!(await this.did('cancel', 'cancelar_despacho'))) return false;

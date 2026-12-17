@@ -3,7 +3,7 @@ import { Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Image } from 'expo-image';
 import { ArrowLeft, Camera, CheckCircle2, Factory, Pencil, Thermometer } from 'lucide-react-native';
-import { canFinish, canOpenStep, unitStepNow, limaTime, loadOf, missingLine, stepIsDone, unitMarks, type DeskState, type DispatchDesk, type DispatchOptions, type DispatchPlace, type PlantDispatch, type PlantQueue, type ThermometerShot, type UnitStep } from '@lilachat/shared';
+import { canFinish, canOpenStep, unitStepNow, finishLine, limaTime, loadOf, stepIsDone, unitMarks, type DeskState, type DispatchDesk, type DispatchOptions, type DispatchPlace, type PlantDispatch, type PlantQueue, type ThermometerShot, type UnitStep } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { ClosingSheet } from './ClosingSheet';
 import { shootThermometer } from './dispatchApi';
@@ -70,10 +70,8 @@ const Scroll = ({ children, bottom = 0 }: { children: ReactNode; bottom?: number
 
 type StepsProps = Props & { options: DispatchOptions | undefined; recent: string[]; open: (sheet: SheetName) => void; adding: boolean; setAdding: (adding: boolean) => void; onTemperature: (shot?: ThermometerShot) => void };
 function StepFoot({ state, dispatch, open, bottom, step, onStep }: StepsProps & { step: UnitStep; onStep: (step: UnitStep) => void }) {
-  const uploading = state.uploads.some((one) => one.dispatchId === dispatch.id && !one.failed);
-  const ready = canFinish(dispatch);
-  const note = uploading ? 'Espera a que suban las fotos' : ready ? 'Se genera el vale y se avisa al grupo' : missingLine(dispatch.missing);
-  if (step === 3) return <Foot testID="terminar-despacho" label="Terminar despacho" disabled={!ready || uploading || Boolean(state.busy)} note={note} bottom={bottom} onBack={() => onStep(2)} onPress={() => open('finish')} />;
+  const uploading = state.uploads.filter((one) => one.dispatchId === dispatch.id && !one.failed).length;
+  if (step === 3) return <Foot testID="terminar-despacho" label="Terminar despacho" disabled={!canFinish(dispatch) || Boolean(state.busy)} note={finishLine(dispatch, uploading)} bottom={bottom} onBack={() => onStep(2)} onPress={() => open('finish')} />;
   return <Foot testID="siguiente-paso" label="Continuar" disabled={!stepIsDone(dispatch, step) || Boolean(state.busy)} bottom={bottom} {...(step === 2 ? { onBack: () => onStep(1) } : {})} onPress={() => onStep(step === 1 ? 2 : 3)} />;
 }
 
@@ -148,7 +146,7 @@ export function UnitView(props: Props) {
       {sheet === 'driver' && options ? <DriverSheet {...common} options={options} onNew={() => setAdding(true)} /> : null}
       {sheet === 'temperature' ? <TemperatureSheet {...common} shot={shot} onAnother={() => void shootThermometer(desk, props.place, onTemperature)} /> : null}
       {sheet === 'finish' ? <FinishSheet {...common} showCompany={showCompany} onLast={() => setSheet('closing')} /> : null}
-      {sheet === 'closing' ? <ClosingSheet {...common} /> : null}
+      {sheet === 'closing' ? <ClosingSheet {...common} onClose={() => desk.leaveFinished()} /> : null}
     </>
   );
 }

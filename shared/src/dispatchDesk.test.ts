@@ -47,6 +47,19 @@ describe('the dispatches\' desk', () => {
     expect([first, second, count('terminar_despacho'), desk.unit?.state]).toEqual([{ last: true }, null, 1, 'dispatched']);
   });
 
+  it('a unit that left goes back to the queue with its plate; the order\'s last one, after its closing', async () => {
+    const usual = plant({ alTerminar: { vale: true, ultimaUnidad: false } });
+    await usual.opened();
+    expect(await usual.desk.finish()).toEqual({ last: false });
+    expect(usual.desk.state).toMatchObject({ unitId: null, notice: { message: expect.stringMatching(/salió\. Vale generado\.$/) } });
+    const closing = plant();
+    await closing.opened();
+    await closing.desk.finish();
+    expect(closing.desk.state.unitId).toBe('d1');
+    closing.desk.leaveFinished();
+    expect(closing.desk.state.unitId).toBeNull();
+  });
+
   it('without signal the photo says it waits here, not that it may be saved', async () => {
     const { desk, answers, opened } = plant();
     await opened();

@@ -57,6 +57,13 @@ export function finishRows(dispatch: PlantDispatch): { label: string; value: str
 /** What still stops it, in Portal's words, under the greyed button. */
 export const missingLine = (missing: readonly MissingField[]): string => missing.map((one) => one.text).join('. ');
 
+/** Under «Terminar despacho». What is still going up stops nothing: it lands by itself, also once the truck left (José 17/12). */
+export function finishLine(dispatch: PlantDispatch, uploading: number): string {
+  if (!canFinish(dispatch)) return uploading && dispatch.missing.every((one) => one.field === 'evidencia') ? 'Subiendo la primera foto…' : missingLine(dispatch.missing);
+  if (uploading) return uploading === 1 ? '1 archivo sigue subiendo solo' : `${uploading} archivos siguen subiendo solos`;
+  return 'Se genera el vale y se avisa al grupo';
+}
+
 /* Temperature */
 export const TEMPERATURE_START = 140;
 const TEMPERATURE_MIN = 80;

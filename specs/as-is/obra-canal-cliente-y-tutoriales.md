@@ -130,6 +130,8 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   respondido (`dias`, `noExpira`). Web `ServiceLinkSheetWeb.tsx`, APK `ServiceLinkSheet.tsx`. El
   botón sigue saliendo solo con `links.can('service')`. La tarjeta del servicio en la lista todavía
   abre el atajo del chat (`links.open`).
+- Un informe sin enviar no se pierde al cerrar la web aunque el navegador no abra su base local (16/12,
+  `reports/reportQueueStore.ts`; detalle en `obra-informes.md`).
 - **Botones de PDF de un informe** (20/11): mientras Portal lo hace dicen «Preparando…» con spinner,
   en una línea que se recorta antes de salirse (antes «Pidiendo el PDF…» y «Generando el PDF…» se
   salían). Web `PdfLabel` (`RecordSheetWeb.tsx`), APK `PdfLabel` (`RecordSheet.tsx`); en la ficha,

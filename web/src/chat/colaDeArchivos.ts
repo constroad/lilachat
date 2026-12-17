@@ -10,8 +10,8 @@ import type { ChatMessage, MensajeEnPantalla } from './types';
  * una clave nueva en cada intento). Al subir, el mensaje confirmado se entrega
  * ANTES de quitar la pendiente: sin hueco aunque el socket esté caído.
  *
- * Lo pendiente sobrevive a la pestaña (16/12): `guardar` lo deja fuera de la
- * página y `retomar` lo devuelve a la cola al abrir otra (`unsentFiles.ts`).
+ * What waits outlives the tab (16/12): `guardar` keeps it outside the page and
+ * `retomar` brings it back to the queue on the next one (`unsentFiles.ts`).
  */
 export type ArchivoPendiente = {
   clientKey: string;
@@ -126,9 +126,9 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
     descartar: sacar,
     /** What an earlier page could not send (`filesLeft`). */
     async retomar(archivos: ArchivoPendiente[]) {
-      const nuevos = archivos.filter((uno) => !cola.some((otro) => otro.clientKey === uno.clientKey));
-      if (nuevos.length === 0) return;
-      cola = [...nuevos.map((uno) => ({ ...uno, vista: vistaDe(uno.archivo) })), ...cola];
+      const missing = archivos.filter((uno) => !cola.some((otro) => otro.clientKey === uno.clientKey));
+      if (missing.length === 0) return;
+      cola = [...missing.map((uno) => ({ ...uno, vista: vistaDe(uno.archivo) })), ...cola];
       avisar();
       await drenar();
     },

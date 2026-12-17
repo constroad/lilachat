@@ -39,12 +39,9 @@ export function setReminderPushSender(next: PushSender): void {
 }
 
 /**
- * Un aviso de la agenda va a TODOS los teléfonos y navegadores de la persona, esté o no en
- * línea (auditoría 17/10/2026). Antes se filtraba a los desconectados, como un
- * mensaje de chat; pero un recordatorio no se «ve en pantalla» por estar en
- * línea —nada lo mandaba por el socket—, así que con la app abierta, la web
- * abierta o «Conexión permanente» encendida no llegaba nunca. La app lo
- * muestra con banner por el `tipo`.
+ * An agenda notice goes to ALL the phones and browsers of the person, online or not (audit 17/10/2026).
+ * It used to skip who was online, like a chat message; but nothing brings a reminder by the socket, so
+ * with the app or the web open, or «Conexión permanente» on, it never came. `tipo` makes the app show its banner.
  */
 export async function pushTo(userIds: string[], title: string, body: string, data: AgendaData, webTtlSeconds?: number) {
   if (userIds.length === 0) return;

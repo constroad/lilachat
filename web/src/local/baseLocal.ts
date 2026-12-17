@@ -134,8 +134,8 @@ async function bringReports(base: BaseLocal): Promise<void> {
   const left = (await Promise.race([readAside(base.name), late])).filter((one) => one.key.startsWith(REPORT_ASIDE));
   try {
     for (const { key, info, blob } of left) {
-      const clave = key.slice(REPORT_ASIDE.length);
-      await base.meta.put({ clave, valor: clave === REPORT_QUEUE_KEY ? withoutRepeats((await base.meta.get(clave))?.valor, info) : (blob ?? info) });
+      const row = key.slice(REPORT_ASIDE.length);
+      await base.meta.put({ clave: row, valor: row === REPORT_QUEUE_KEY ? withoutRepeats((await base.meta.get(row))?.valor, info) : (blob ?? info) });
     }
     if (!base.inMemory) left.forEach((one) => void dropAside(base.name, one.key));
   } catch (error) {

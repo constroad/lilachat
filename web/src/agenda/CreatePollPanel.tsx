@@ -5,6 +5,7 @@ import { ContactPicker } from '../contacts/ContactPicker';
 import { Cta } from '../ui/form/FormActions';
 import { FormCard, FormError, FormLabel, FormRow, FormStack, FormSwitch, FormText, RowCircle } from '../ui/form/FormCard';
 import { Overlay } from '../ui/Overlay';
+import { useHeldForm } from '../ui/useAskToClose';
 import { useConfirm } from '../ui/useConfirm';
 import { useContacts, type TargetChat } from './targetChat';
 import { useNewPoll, type NewPoll } from './useNewPoll';
@@ -59,6 +60,7 @@ export function CreatePollOverlay({ jwt, chat, onClose, onCreated }: Props) {
 /** Leaving with something written asks first. Stable: `Overlay` listens to Escape with it. */
 function useAskToClose(poll: NewPoll, onClose: () => void) {
   const { ask, dialog } = useConfirm();
+  useHeldForm(poll.started);
   const now = useRef({ poll, onClose });
   now.current = { poll, onClose };
   const askToClose = useCallback(() => {

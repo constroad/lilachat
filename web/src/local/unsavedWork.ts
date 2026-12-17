@@ -2,9 +2,10 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * What would be lost if the page closed now (José 16/12): not sent, and not kept by the browser.
+ * A `form` is one open with something written: it says nothing, but nothing reloads over it.
  * `saving` is being written; `refused` the browser did not take, and only sending it saves it.
  */
-export type UnsavedKind = 'file' | 'message' | 'report';
+export type UnsavedKind = 'file' | 'message' | 'report' | 'form';
 type Unsaved = { kind: UnsavedKind; state: 'saving' | 'refused' };
 
 let works: ReadonlyMap<string, Unsaved> = new Map();

@@ -13,6 +13,7 @@ import { useClipboardImage } from './useClipboardImage';
 import { PasteImageChip } from './PasteImageChip';
 import { useReducedMotion } from 'react-native-reanimated';
 import { StagedStrip, type StagedPhotos } from './StagedStrip';
+import { useHeldWork } from '../updates/heldWork';
 import { launchText } from './SendFlightLayer';
 import { GlassButton, PillButton, SendButton, StatusPill, WritingBar, WritingPill } from './writingBar/WritingBar';
 import { WritingField } from './writingBar/WritingField';
@@ -241,6 +242,7 @@ export const Composer = memo(function Composer(props: {
   const [sosteniendo, setSosteniendo] = useState<ReturnType<typeof mientrasSostiene> | null>(null);
   const inicioDeVoz = useRef<Promise<void> | null>(null);
   const modoVoz = sosteniendo !== null ? 'sosteniendo' : voz.estado.fase === 'grabando' ? 'bloqueada' : 'normal';
+  useHeldWork(modoVoz !== 'normal');
   const alEmpezarVoz = () => {
     setSosteniendo('normal');
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

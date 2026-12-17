@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 /**
  * A new web version (backlog 32, José 21/10: like the app). A tab left open
  * for days keeps the bundle it loaded; when it comes back to the front, the
- * published `index.html` says which bundle is current. Asked only then, at
- * most every 30 min: no polling.
+ * published `index.html` says which bundle is current. Asked then and, while it
+ * is in front, every 30 min (José 17/12: someone who never leaves a space).
  */
 export const WEB_VERSION_RECHECK_MS = 30 * 60_000;
 const BUNDLE = /<script[^>]*type="module"[^>]*src="([^"]*\/assets\/index-[^"]+\.js)"/;
@@ -25,7 +25,7 @@ export function shouldRecheckWeb(lastCheckMs: number | null, nowMs: number): boo
 
 const loadedBundle = () => document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]')?.getAttribute('src') ?? null;
 
-/** Whether a newer version is published, asked when the tab comes back to the front. */
+/** Whether a newer version is published: asked on coming back to the tab and, in front, now and then. */
 export function useNewWebVersion(): boolean {
   const [available, setAvailable] = useState(false);
   const lastCheck = useRef<number | null>(Date.now());
@@ -43,7 +43,11 @@ export function useNewWebVersion(): boolean {
       }
     };
     document.addEventListener('visibilitychange', check);
-    return () => document.removeEventListener('visibilitychange', check);
+    const timer = setInterval(check, WEB_VERSION_RECHECK_MS);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
   }, []);
   return available;
 }

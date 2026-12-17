@@ -9,6 +9,7 @@ import { CompleteProfileScreen } from './profile/CompleteProfileScreen';
 import { CreateUserPage } from './profile/CreateUserPage';
 import { useProfileGate } from './profile/useProfileGate';
 import { registrarServiceWorker } from './pwa/serviceWorker';
+import { NewVersionBand } from './ui/NewVersionBand';
 import { markWorkerWaiting } from './ui/webUpdate';
 import { Shell } from './Shell';
 import { BootSplash } from './ui/BootSplash';
@@ -74,6 +75,8 @@ export function App() {
       />
       {/* Outside the Shell: a video in the mini player outlives the chat it came from (pending 14). */}
       <MiniVideoPlayer />
+      {/* José 17/12: over any screen, in Personal and in every space, instead of on top of two lists. */}
+      <NewVersionBand />
       {/* R31/10: every «Silenciar» asks how long here, once for the whole web. */}
       <MuteDialogHost />
       {/* R31/10: the screen lock covers everything, like WhatsApp Web's. */}

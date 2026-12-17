@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apkNoticeNow, publishApkNotice, subscribeApkNotice, updatePromptOf } from './updatePrompt';
 
-const idle = { otaPending: false, restartDismissed: false, inCall: false, apk: null, bandOnScreen: false };
+const idle = { otaPending: false, restartDismissed: false, inCall: false, apk: null, bandOnScreen: false, openOverlays: 0 };
 const apk = { version: '0.1.194', mandatory: false };
 
 describe('which update prompt shows over any screen', () => {
@@ -16,6 +16,10 @@ describe('which update prompt shows over any screen', () => {
 
   it('leaves the APK to the band when the list is on screen', () => {
     expect(updatePromptOf({ ...idle, apk, bandOnScreen: true })).toBeNull();
+  });
+
+  it('offers the APK over a service or a dispatch opened from the list: they cover its band (José 17/12)', () => {
+    expect(updatePromptOf({ ...idle, apk, bandOnScreen: true, openOverlays: 1 })?.kind).toBe('apk');
   });
 
   it('goes back to the APK once the restart was put off', () => {

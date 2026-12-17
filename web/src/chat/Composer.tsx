@@ -28,6 +28,7 @@ import { ChatQuickActions } from './commands/ChatQuickActions';
 import { loadPerfil } from '../api';
 import type { TypedCaption } from './EnviarArchivos';
 import { useBackCloses } from '../pwa/useBackCloses';
+import { useHeldForm } from '../ui/useAskToClose';
 
 /**
  * The chat's writing bar, floating on its wallpaper. The bar, the field and the
@@ -131,6 +132,7 @@ function ComposerField({
     if (window.matchMedia?.('(pointer: fine)').matches) field.focus({ preventScroll: true });
   }, []);
   const voz = useGrabadoraDeVoz();
+  useHeldForm(voz.estado.fase === 'grabando');
   const emojiPanel = useEmojiPanel(field, stickers);
   // The birthday card's «Saludar» (pending 17) writes here.
   const insertRef = useRef(field.insert);

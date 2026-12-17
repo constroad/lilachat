@@ -11,7 +11,6 @@ import { DebtsPanel } from './debts/DebtsPanel';
 import { useChatListsPanel } from './chatLists/useChatListsPanel';
 import type { ChatAction } from './menuDelChat';
 import type { ChatSummary } from './types';
-import { NewVersionBand } from '../ui/NewVersionBand';
 import { InstallStrip } from '../pwa/InstallStrip';
 import { BirthdayReminderStrip } from '../profile/BirthdayReminderStrip';
 import { NowPlayingBar } from './NowPlayingBar';
@@ -143,7 +142,6 @@ export function ChatList({
   ));
   const body = (
     <>
-      <NewVersionBand />
       <InstallStrip jwt={jwt} />
       <BirthdayReminderStrip jwt={jwt} userId={yo} />
       <SearchField phone={oneUi} value={query} onChange={onQueryChange} />

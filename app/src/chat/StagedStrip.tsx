@@ -6,6 +6,7 @@ import { Play, X } from 'lucide-react-native';
 import { MOTION_CURVES, THUMB_FROM_SCALE, arrivedKeys, motionDuration, thumbEnterDelay } from '@lilachat/shared';
 import { useColores } from '../ui/tema';
 import type { FotoElegida } from './envioDeFotos';
+import { useHeldWork } from '../updates/heldWork';
 
 export type StagedPhotos = {
   items: FotoElegida[];
@@ -60,6 +61,7 @@ function thumbExiting(duration: number): EntryExitAnimationFunction {
 export function StagedStrip(props: { staged: StagedPhotos }) {
   const colors = useColores();
   const reduced = useReducedMotion();
+  useHeldWork(props.staged.items.length > 0);
   const keys = props.staged.items.map((shot) => shot.uri);
   // Which thumbnails arrived in this pick, and their order in it: only they animate in.
   const shown = useRef<string[]>([]);

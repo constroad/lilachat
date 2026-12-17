@@ -67,6 +67,8 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   revisiones). **Aplica** solo al volver tras ≥ 2 min fuera, sin llamada y sin cola de
   envío (`applyPolicy.ts`). Nunca recarga en fondo. Hasta el 01/12 eran 10 min: la gente
   seguía días con el código viejo porque no salía tanto ni tocaba «Reiniciar» (José 01/12).
+  - `heldWork.ts` (17/12): ni el reinicio solo ni «Reiniciar» / «Actualizar» ocurren con algo abierto encima (puede ser un formulario a medias), fotos en el campo o una nota de voz grabándose. Antes, 2 min fuera de la app borraban un formulario a medias.
+  - La píldora se dibuja sobre toda hoja o panel (17/12): dentro de un espacio casi todo lo es (servicio, despacho, hilo) y quedaba tapada. Solo el bloqueo de la app y una llamada la ocultan.
   - `UpdatePromptHost.tsx` + `updatePrompt.ts` (José 28/11): una píldora bajo la cabecera,
     sobre cualquier pantalla (canales de Espacios incluidos), montada en
     `NavegacionDeSesion`. Con una OTA ya bajada dice «Hay una actualización · Reiniciar»
@@ -107,8 +109,8 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 ### Web/PWA
 
 - **Versión nueva** (`web/src/ui/webUpdate.ts`, `newVersion.ts`, `NewVersionBand.tsx`):
-  una sola banda «Hay una versión nueva». Dos señales: el SW que espera y el `index.html`
-  publicado. Se pregunta al volver a la pestaña, cada 30 min como mucho. Sin polling.
+  un solo aviso «Hay una versión nueva», sobre cualquier pantalla (Personal, espacios, chat, hilo, formulario) desde `App.tsx`: píldora bajo la cabecera (17/12; antes solo en la lista de Personal y en Dali). «Ahora no» lo aparta 30 min. Dos señales: el SW que espera y el `index.html`
+  publicado. Se pregunta al volver a la pestaña y, con ella al frente, cada 30 min. «Recargar» no recarga si hay un formulario con algo escrito (`useHeldForm`, dentro de `useAskToClose`), archivos en el campo, una nota de voz grabándose o algo sin enviar (`local/unsavedWork.ts`): lo dice.
 - **Service worker** (`web/public/sw.js`, registrado por `pwa/serviceWorker.ts` solo en
   producción): precarga el shell, assets cache-first, navegación con 4 s de espera,
   push y clic. La versión nueva se activa al tocar «Recargar».

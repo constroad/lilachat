@@ -24,14 +24,17 @@ export type ApplyContext = {
   unsentMessages: number;
   /** Photos, files and voice notes still waiting to upload. */
   unsentFiles: number;
+  /** Forms or panels open, photos waiting in the field, a voice note being recorded: a reload drops them (`heldWork`, José 17/12). */
+  atRisk: number;
 };
 
-export type ApplyDecision = 'apply' | 'no-update' | 'in-call' | 'unsent' | 'short-absence';
+export type ApplyDecision = 'apply' | 'no-update' | 'in-call' | 'unsent' | 'at-risk' | 'short-absence';
 
 export function shouldApplyUpdateNow(context: ApplyContext): ApplyDecision {
   if (!context.updatePending) return 'no-update';
   if (context.callInProgress) return 'in-call';
   if (context.unsentMessages > 0 || context.unsentFiles > 0) return 'unsent';
+  if (context.atRisk > 0) return 'at-risk';
   if (context.backgroundMs === null || context.backgroundMs < MIN_BACKGROUND_BEFORE_APPLY_MS) return 'short-absence';
   return 'apply';
 }

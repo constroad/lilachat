@@ -73,6 +73,8 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 
 **Subidas del bot** (`botUploads.ts`, `shared/src/botUploads.ts`).
 - `POST /api/bots/files`, multipart, campo `file`, hasta 16 MB.
+- La foto o el PDF que una persona pone en un formulario sube por `POST …/commands/:commandId/files` (`formFileUpload.ts`),
+  hasta 10 MB. Si pasa, responde 413 con el motivo: «El PDF pesa más de 10 MB. Elige uno más liviano.»
 - Acepta jpg, png, webp, mp4, audio (ogg/opus, mp4, mpeg — una nota de voz de WhatsApp, 23/11) y documentos
   pdf, kml, kmz, xlsx, xls, docx, doc, dwg, dxf y csv.
 - Un audio llega al chat como `kind: 'audio'` (igual que una nota de voz propia): web y APK ya dibujan

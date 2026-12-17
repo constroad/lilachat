@@ -215,11 +215,13 @@ Un operador de planta no registró un ingreso de material porque no le llegaba e
   servicio, pago, asistencia y movimiento de material. Los demás necesitan señal y lo dicen. Despachos tiene su propia cola:
   `despachos-de-planta.md` › «Sin señal».
 - **Asistencia y movimiento** quedan con la hora en que se hicieron (`done_at`), no la del envío. Probado contra Portal en TEST COMPANY
-  (17/12): cada envío mandado dos veces, un solo registro y la hora real. La firma toma la foto y la
+  y contra Inframaq en `qa-lilachat` (17/12): cada envío mandado dos veces, un solo registro y la hora real. La firma toma la foto y la
   ubicación en el momento del toque, sin red; la copia no trae las marcas del día. Dos firmas salen en el orden en que se hicieron.
 - **Plata:** las copias de pago y gasto se guardan solo si ese lugar le ofrece la acción a esa persona, y se borran cuando deja
   de ofrecerla. Donde agentes no abrió el reintento, una respuesta en duda queda «Por confirmar» y no se reenvía sola. Un pago
   abierto desde la Cobranza de un servicio necesita señal: su formulario viene con el servicio puesto y no tiene copia.
+- **App ocupada:** si al enviar contesta un texto en vez del formulario (Inframaq con muchas llamadas por minuto), se reintenta 4 veces,
+  unos 4 minutos, antes de mostrarlo como no registrado.
 - **«Corregir»** muestra otra vez las fotos que el envío ya tenía (`keptPhotos.ts`).
 - **Límite:** un campo que se carga al elegir otro y no es una lista con `x-refresh` llega vacío en la copia.
 - **Dónde:** PWA y APK desde el 17/12, con el mismo motor (`shared/formDesk.ts`).

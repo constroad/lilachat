@@ -48,6 +48,13 @@ describe('sendFormJob', () => {
     expect(await answers({ ok: false, status: 503, message: 'x' })).toMatchObject({ outcome: 'retry', reached: true });
   });
 
+  it('an app that answers words instead of the form is asked again before it counts as a refusal (Inframaq busy, 17/12)', async () => {
+    const busy = wireOf({ openQueued: async () => ({ ok: true, data: { ...opened.data, outcome: 'ephemeral', response: { responseType: 'ephemeral', text: 'No pude traer las opciones.' } } }) });
+    expect(await sendFormJob(job(), busy)).toMatchObject({ outcome: 'retry', reached: true });
+    expect(await sendFormJob({ ...job(), serverAttempts: 4 }, busy)).toMatchObject({ outcome: 'refuse', message: 'No pude traer las opciones.' });
+    expect(busy.submit).not.toHaveBeenCalled();
+  });
+
   it('losing the access, or an app that asks for something else, is said', async () => {
     expect(await sendFormJob(job(), wireOf({ openQueued: async () => ({ ok: false, status: 403, message: 'No puedes usar esto aquí.' }) }))).toMatchObject({ outcome: 'refuse', message: 'No puedes usar esto aquí.' });
     expect(await sendFormJob(job(), wireOf({ openQueued: async () => ({ ok: true, data: { ...opened.data, response: { responseType: 'form', form: { ...form, id: 'conectar' } } } }) }))).toMatchObject({ outcome: 'refuse' });

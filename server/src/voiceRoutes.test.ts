@@ -79,9 +79,9 @@ describe('Lila reads her answer aloud', () => {
 
   it('only an answer of Lila to this very person, with the question of a proposal', async () => {
     say.mockReset().mockResolvedValue(Buffer.from('m4a'));
-    const mine = await runOf({ text: 'Armé los enlaces', proposal: { line: '¿Los envío al canal?' } });
+    const mine = await runOf({ text: 'Armé los enlaces', proposal: { line: '¿Lo envío al canal?' } });
     const reply = await asks(mine._id).expect(200);
-    expect([reply.headers['content-type'], say.mock.calls[0]?.[0].text]).toEqual(['audio/mp4', 'Armé los enlaces. ¿Los envío al canal?']);
+    expect([reply.headers['content-type'], say.mock.calls[0]?.[0].text]).toEqual(['audio/mp4', 'Armé los enlaces. ¿Lo envío al canal?']);
     await asks(mine._id, stranger).expect(404);
     await asks((await runOf({ text: 'clima' }, ana, 'clima'))._id).expect(404);
     await asks('nada').expect(404);

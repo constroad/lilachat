@@ -41,8 +41,8 @@ describe('what is said and read', () => {
   });
   it('a card is read by its title and fields, and a proposal adds its question once', () => {
     expect(answerSpeech({ card: { title: 'Pedido 1234', fields: [{ label: 'Cliente', value: 'Ana' }, { label: 'Cubos', value: 30 }] } })).toBe('Pedido 1234. Cliente: Ana');
-    expect(answerSpeech({ text: 'Armé los enlaces', proposal: { line: '¿Los envío al canal?' } })).toBe('Armé los enlaces. ¿Los envío al canal?');
-    expect(answerSpeech({ text: 'Listo. ¿Los envío al canal?', proposal: { line: '¿Los envío al canal?' } })).toBe('Listo. ¿Los envío al canal?');
+    expect(answerSpeech({ text: 'Armé los enlaces', proposal: { line: '¿Lo envío al canal?' } })).toBe('Armé los enlaces. ¿Lo envío al canal?');
+    expect(answerSpeech({ text: 'Listo. ¿Lo envío al canal?', proposal: { line: '¿Lo envío al canal?' } })).toBe('Listo. ¿Lo envío al canal?');
   });
 
   it('the line that stays in the chat', () => {
@@ -56,7 +56,7 @@ function ports(over: Partial<TalkPorts<Note>> = {}) {
   const shared: string[] = [];
   const base: TalkPorts<Note> = {
     hear: async (note) => ({ ok: true, text: note }),
-    ask: async (text) => (asked.push(text), text.includes('enlaces') ? { commandId: 'c1', text: 'Listo, armé los enlaces del pedido. ¿Los envío al canal?', proposal: true } : { commandId: 'c2', text: 'Hoy salieron 84 m³.' }),
+    ask: async (text) => (asked.push(text), text.includes('enlaces') ? { commandId: 'c1', text: 'Listo, armé los enlaces del pedido. ¿Lo envío al canal?', proposal: true } : { commandId: 'c2', text: 'Hoy salieron 84 m³.' }),
     speak: async () => true,
     share: async (id) => (shared.push(id), true),
   };

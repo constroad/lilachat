@@ -57,7 +57,7 @@ describe('talking with Lila (José 17/12)', () => {
       const body = JSON.parse(String(init.body)) as Record<string, unknown>;
       asked.push(body);
       const proposal = String(body.text).includes('enlaces');
-      return json(200, { commandId: proposal ? 'p1' : 'a1', appId: 'lila', appName: 'Lila', outcome: 'ephemeral', response: { responseType: 'ephemeral', text: proposal ? 'Armé los enlaces.' : 'Hoy 84 m³.', ...(proposal ? { proposal: { line: '¿Los envío al canal?' } } : {}) } });
+      return json(200, { commandId: proposal ? 'p1' : 'a1', appId: 'lila', appName: 'Lila', outcome: 'ephemeral', response: { responseType: 'ephemeral', text: proposal ? 'Armé los enlaces.' : 'Hoy 84 m³.', ...(proposal ? { proposal: { line: '¿Lo envío al canal?' } } : {}) } });
     }));
   });
   afterEach(() => void vi.unstubAllGlobals());

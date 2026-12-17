@@ -81,7 +81,7 @@ export const TALK_TEXT = {
   thinking: 'Lila está pensando…',
   onlyYou: 'Solo tú lo ves',
   noVoice: 'Lila responde por escrito: su voz no está disponible ahora.',
-  askPost: '¿Los envío al canal?',
+  askPost: '¿Lo envío al canal?',
   posted: 'Enviado al canal.',
   notPosted: 'No lo envié al canal.',
   postFailed: 'No se pudo enviar al canal.',

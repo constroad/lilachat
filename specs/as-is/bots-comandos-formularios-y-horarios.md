@@ -38,7 +38,7 @@ Contrato: `specs/BOTS-API.spec.md` §c-bis a §c-vicies, §c-octodecies (formula
 - `channel: null` cuando viene del ⚡ del espacio.
 - Desde un lugar (la tarjeta de un servicio) viaja `values`. Un campo del formulario con ese nombre
   se quita antes de mostrarlo (`shared/src/appFormKnown.ts`). Un pago abierto desde su servicio tampoco pregunta el
-  proyecto: es uno u otro.
+  proyecto: es uno u otro. Lo que el lugar ya sabía se lee en «Revisa y guarda» y en el cierre (`form.known`), sin «Cambiar».
 
 **Filas y botones que corren un comando**.
 - `POST /api/chats/:chatId/card-commands { seq, line, forms }`: la línea exacta de esa tarjeta.

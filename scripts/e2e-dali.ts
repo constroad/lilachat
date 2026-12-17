@@ -29,7 +29,7 @@ import { BotAppModel, BotInstallationModel } from '../server/src/bots/botModels.
 import { ProspectChannelModel } from '../server/src/bots/botProspects.js';
 import { seedLinkChats } from './e2eLinks.js';
 import { DISPATCH_ITEM, dispatchReply, EVIDENCE_PATH, receiveEvidence } from './e2eDispatch.js';
-import { FORM_SHORTCUTS, formsAnswer, formsDelayMs, setFormsMode } from './e2eForms.js';
+import { FORM_SHORTCUTS, formsAnswer, formsDelayMs, KNOWN_PAYMENT, KNOWN_SERVICE, knownPaymentForm, setFormsMode } from './e2eForms.js';
 import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
@@ -155,6 +155,16 @@ function answerEvent(raw: string): Record<string, unknown> {
   return {};
 }
 
+/** As Cobranza does it: the shortcut with its service, and the app answering late. */
+async function openKnownPayment(): Promise<void> {
+  const { signSession } = await import('../server/src/sessions.js');
+  const { perfil, spaceId } = JSON.parse(session) as { perfil: { userId: string; deviceId: string }; spaceId: string };
+  const [general, app] = await Promise.all([ChatModel.findOne({ name: 'general', workspaceId: spaceId }).select('_id').lean(), BotAppModel.findOne({ 'shortcuts.key': KNOWN_PAYMENT }).select('_id').lean()]);
+  const auth = signSession({ userId: perfil.userId, deviceId: perfil.deviceId, email: 'qa@example.com' });
+  const asked = (await call(`/chats/${String(general!._id)}/shortcuts`, { body: { app_id: String(app!._id), shortcut: KNOWN_PAYMENT, forms: 3, values: { servicioId: KNOWN_SERVICE } }, auth })) as { commandId: string };
+  await call(`/bots/commands/${asked.commandId}/respond`, { body: knownPaymentForm(), auth: TOKEN });
+}
+
 function startHook() {
   createServer((req, res) => {
     let raw = '';
@@ -169,6 +179,11 @@ function startHook() {
       if (req.url?.startsWith('/forms?')) {
         setFormsMode(new URL(req.url, 'http://stub').searchParams.get('mode'));
         res.writeHead(204).end();
+        return;
+      }
+      // José QA taps «Registrar pago» from a service, in #general: the form opens there without asking what it is for (José 16/12).
+      if (req.url === '/known-payment') {
+        void openKnownPayment().then(() => res.writeHead(204).end(), (error: unknown) => res.writeHead(502).end(String(error)));
         return;
       }
       // Dali writes in #cotizaciones-qa now: what arrives live with the chat open (José 16/12). `/say?text=…`

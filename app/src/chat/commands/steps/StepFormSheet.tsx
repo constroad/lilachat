@@ -109,7 +109,7 @@ function Finished(props: StepFormProps & { session: StepSession; state: StepSess
     props.onLeave();
   };
   const again = props.onRepeat ? { label: preset?.again ?? 'Firma otra persona', onPress: () => void repeat(), busy: repeating } : undefined;
-  if (preset) return <DonePage title={preset.done} lines={doneLines(session.form, session.steps, state.values, { now: new Date(), files: session.files() })} said={props.said} main={{ label: 'Listo', onPress: props.onLeave }} other={again} onClose={props.onLeave} />;
+  if (preset) return <DonePage title={preset.done} lines={doneLines(session.form, session.steps, state.values, { now: new Date(), files: session.files(), known: session.form.known })} said={props.said} main={{ label: 'Listo', onPress: props.onLeave }} other={again} onClose={props.onLeave} />;
   const signer = signerFieldOf(session.fields);
   const person = signer?.options.find((option) => option.value === state.values[signer.name])?.label;
   const mark = session.fields.flatMap((field) => (field.kind === 'choice' && field.name !== signer?.name ? field.options.filter((option) => option.value === state.values[field.name]) : []))[0];

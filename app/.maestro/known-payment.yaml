@@ -1,0 +1,22 @@
+# A payment opened from its service (José 16/12): the review says where the money goes, with nothing to change it there.
+#
+# Before: as `step-forms.yaml`, with a channel «general» open, and then `curl http://127.0.0.1:4013/known-payment`.
+appId: com.lilachat.app
+---
+- extendedWaitUntil: {visible: "Primero, el voucher", timeout: 20000}
+- tapOn: "Tomar foto"
+- extendedWaitUntil: {visible: {id: "camara-formulario"}, timeout: 15000}
+- tapOn: {id: "btn-disparar"}
+- tapOn: {id: "btn-usar-foto"}
+- extendedWaitUntil: {visible: "Revisa lo que leímos", timeout: 25000}
+- tapOn: {id: "btn-continuar"}
+- extendedWaitUntil: {visible: "Revisa y guarda", timeout: 15000}
+- assertVisible: {id: "fijo-servicioId"}
+- assertVisible: "Mantenimiento Av. Los Olivos QA"
+- assertNotVisible: {id: "cambiar-servicioId"}
+- takeScreenshot: kp1-review
+- tapOn: {id: "fijo-servicioId"}
+- assertVisible: "Revisa y guarda"
+- tapOn: {id: "btn-enviar-formulario"}
+- extendedWaitUntil: {visible: {id: "formulario-listo"}, timeout: 20000}
+- takeScreenshot: kp2-done

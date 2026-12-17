@@ -5,7 +5,7 @@ import { useStepDate } from './StepDate';
 
 /** «Revisa y guarda»: every answer with its «Cambiar», the date, and the note if there is one to write. */
 export function ReviewStep({ preset, session, state }: { preset: StepFormPreset; session: StepSession; state: StepSessionState }) {
-  const rows = reviewRows(preset, session.steps, session.fields, state.values, { now: new Date(), files: session.files() });
+  const rows = reviewRows(preset, session.steps, session.fields, state.values, { now: new Date(), files: session.files(), known: session.form.known });
   const notes = reviewFieldsOf(session.steps, session.fields).filter((field): field is Extract<FormField, { kind: 'text' }> => field.kind === 'text');
   return (
     <>
@@ -15,6 +15,7 @@ export function ReviewStep({ preset, session, state }: { preset: StepFormPreset;
           const date = session.fields.find((field): field is Extract<FormField, { kind: 'date' }> => field.name === row.field && field.kind === 'date');
           const key = `${row.key}-${row.label}`;
           const line = { row, first: index === 0, error: state.errors[row.field ?? ''] };
+          if (row.fixed) return <FixedRow key={key} {...line} />;
           return date ? <DateRow key={key} {...line} field={date} value={state.values[date.name]} onChange={(value) => session.type({ [date.name]: value })} /> : <Row key={key} {...line} onPress={() => session.open(row.key)} />;
         })}
       </View>
@@ -42,6 +43,17 @@ function Row(props: { row: ReviewRow; first: boolean; error?: string; onPress: (
       </View>
       <Text className="text-[16px] font-bold text-primary">Cambiar</Text>
     </Pressable>
+  );
+}
+
+/** What the place already knew: read before saving, never changed here by accident. */
+function FixedRow(props: { row: ReviewRow; first: boolean }) {
+  return (
+    <View testID={`fijo-${props.row.key}`} accessible className={`min-h-[68px] justify-center px-[18px] py-2.5 ${props.first ? '' : 'border-t border-outline/15'}`}>
+      <Text className="text-[15px] text-on-surface-variant">{props.row.label}</Text>
+      <Text className="text-[18px] font-bold text-on-surface">{props.row.text}</Text>
+      {props.row.sub ? <Text className="text-[15px] text-on-surface-variant">{props.row.sub}</Text> : null}
+    </View>
   );
 }
 

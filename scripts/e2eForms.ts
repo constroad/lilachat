@@ -10,9 +10,14 @@ export type FormsMode = 'today' | 'next';
 let mode: FormsMode | null = process.env.E2E_FORMS === 'next' ? 'next' : process.env.E2E_FORMS ? 'today' : null;
 export const setFormsMode = (next: string | null): void => void (mode = next === 'next' ? 'next' : 'today');
 
+/** A payment whose service the place already knows; its form comes late (`GET :hook/known-payment`). */
+export const KNOWN_PAYMENT = 'qa_pago_desde_cobranza';
+export const KNOWN_SERVICE = '6ad95d52d225a79c08000301';
+export const knownPaymentForm = () => payment({});
+
 const shortcut = (key: string, name: string) => ({ key, name, description: name });
 /** The payment has its button in a client's channel and never the ⚡: these two open the same form, empty or from a service. */
-export const FORM_SHORTCUTS = mode ? [shortcut('registrar_asistencia', 'Asistencia'), shortcut('registrar_recepcion_material', 'Ingreso de material'), shortcut('registrar_pago', 'Registrar pago'), shortcut('registrar_medida_tanque', 'Medir tanque'), shortcut('registrar_horometro', 'Registrar horómetro'), shortcut('registrar_gasto', 'Registrar un gasto'), shortcut('qa_pago', 'Registrar pago'), shortcut('qa_pago_del_servicio', 'Pago del servicio')] : [];
+export const FORM_SHORTCUTS = mode ? [shortcut('registrar_asistencia', 'Asistencia'), shortcut('registrar_recepcion_material', 'Ingreso de material'), shortcut('registrar_pago', 'Registrar pago'), shortcut('registrar_medida_tanque', 'Medir tanque'), shortcut('registrar_horometro', 'Registrar horómetro'), shortcut('registrar_gasto', 'Registrar un gasto'), shortcut('qa_pago', 'Registrar pago'), shortcut('qa_pago_del_servicio', 'Pago del servicio'), shortcut(KNOWN_PAYMENT, 'Pago desde la Cobranza')] : [];
 
 const id = (n: number) => `6ad95d52d225a79c0800${String(n).padStart(4, '0')}`;
 const rows = (from: number, titles: string[]): Row[] => titles.map((title, index) => ({ const: id(from + index), title }));

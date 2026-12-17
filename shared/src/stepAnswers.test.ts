@@ -72,6 +72,20 @@ describe('the review', () => {
   });
 });
 
+describe('where a payment goes when its service was already known (José 16/12)', () => {
+  const known = [{ name: 'servicioId', label: 'Servicio', text: 'Av. Los Olivos', sub: 'Andina' }];
+  it('is read before saving, with its client, and cannot be changed there', () => {
+    const steps = payment.steps.filter((step) => step.look !== 'target');
+    const rows = reviewRows(payment.preset, steps, payment.fields, { voucherUrl: 'f', monto: 10, fecha: '2026-12-15' }, { now: NOW, files: {}, known });
+    expect(rows.map((row) => row.label)).toEqual(['Voucher', 'Monto', 'Servicio', 'Fecha, medio y operación']);
+    expect(rows[2]).toEqual({ key: 'servicioId', label: 'Servicio', text: 'Av. Los Olivos', sub: 'Andina', fixed: true });
+  });
+  it('and the closing says it too', () => {
+    const steps = payment.steps.filter((step) => step.look !== 'target');
+    expect(doneLines({ id: 'registrar_pago' }, steps, { monto: 10 }, { now: NOW, files: {}, known })).toEqual(['S/ 10.00', 'Av. Los Olivos']);
+  });
+});
+
 describe('the typed numbers', () => {
   it('an amount as people write it', () => {
     expect(cleanAmount('4,500.00')).toBe('4500.00');

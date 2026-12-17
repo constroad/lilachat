@@ -4,7 +4,7 @@ import { BigInput, Question, StepError } from './stepPieces';
 
 /** «Revisa y guarda»: every answer with its «Cambiar», the date, and the note if there is one to write. */
 export function ReviewStep({ preset, session, state }: { preset: StepFormPreset; session: StepSession; state: StepSessionState }) {
-  const rows = reviewRows(preset, session.steps, session.fields, state.values, { now: new Date(), files: session.files() });
+  const rows = reviewRows(preset, session.steps, session.fields, state.values, { now: new Date(), files: session.files(), known: session.form.known });
   const notes = reviewFieldsOf(session.steps, session.fields).filter((field): field is Extract<FormField, { kind: 'text' }> => field.kind === 'text');
   return (
     <>
@@ -19,6 +19,15 @@ export function ReviewStep({ preset, session, state }: { preset: StepFormPreset;
                 <StepDateInput field={date} value={state.values[date.name]} onChange={(value) => session.type({ [date.name]: value })} />
                 <StepError text={state.errors[date.name]} />
               </label>
+            );
+          }
+          if (row.fixed) {
+            return (
+              <div key={row.key} data-testid={`fijo-${row.key}`} className="min-h-[68px] px-[18px] py-2.5">
+                <span className="block text-[15px] text-on-surface-variant">{row.label}</span>
+                <span className="block break-words text-[18px] font-bold">{row.text}</span>
+                {row.sub ? <span className="block break-words text-[15px] text-on-surface-variant">{row.sub}</span> : null}
+              </div>
             );
           }
           return (

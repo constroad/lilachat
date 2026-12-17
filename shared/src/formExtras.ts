@@ -9,3 +9,6 @@ export const tooHeavyText = (mime: string): string => (mime === PDF ? 'El PDF pe
 
 /** Why a PDF cannot be picked, said before it goes up. `size` unknown: the server says it. */
 export const pdfProblem = (file: { mime: string; size?: number }): string | null => (file.mime === PDF && (file.size ?? 0) > FORM_PHOTO_MAX_BYTES ? tooHeavyText(PDF) : null);
+
+/** An answer the place brought: not asked, but the person sees it (where a payment goes). `sub`: whose it is. */
+export type KnownAnswer = { name: string; label: string; text: string; sub?: string };

@@ -1,5 +1,6 @@
 import type { AppForm, FormField, FormValues } from './appForms.js';
 import { isBlankAnswer } from './appFormSections.js';
+import type { KnownAnswer } from './formExtras.js';
 import { formatFormDate, parseFormDate } from './formDates.js';
 import { moneyOf } from './serviceBilling.js';
 import { chipLabelOf } from './signingForm.js';
@@ -8,7 +9,7 @@ import type { StepFormPreset } from './stepFormPresets.js';
 
 /** The words of a form by steps: its answers in short, its questions, its review and its closing. PURE: the app and the web. */
 export type FormFileInfo = { name?: string; mime: string };
-type Context = { now: Date; /** The files picked here, by the id the form carries. */ files: Readonly<Record<string, FormFileInfo>> };
+type Context = { now: Date; /** The files picked here, by the id the form carries. */ files: Readonly<Record<string, FormFileInfo>>; /** What the place already knew. */ known?: readonly KnownAnswer[] };
 type ChoiceField = Extract<FormField, { kind: 'choice' }>;
 
 const PDF = 'application/pdf';
@@ -79,7 +80,7 @@ export function stepQuestion(step: FormStep, values: FormValues, phase: ReadingP
   return phase === 'read' && level ? `¿La wincha marca ${level}?` : '¿Cuánto marca la wincha?';
 }
 
-export type ReviewRow = { /** The step «Cambiar» opens. */ key: string; label: string; text: string; /** A field changed right there, with no step of its own. */ field?: string };
+export type ReviewRow = { /** The step «Cambiar» opens. */ key: string; label: string; text: string; /** A field changed right there, with no step of its own. */ field?: string; sub?: string; /** Read only: the place brought it. */ fixed?: true };
 
 const cardRest = (step: FormStep, values: FormValues, context: Context): ReviewRow[] => {
   const textOf = (name: string, missing: string) => {
@@ -93,9 +94,10 @@ const cardRest = (step: FormStep, values: FormValues, context: Context): ReviewR
 /** «Revisa y guarda»: each answer, then the optional ones with a value of their own. A long text is written there, not listed. */
 export function reviewRows(preset: StepFormPreset, steps: readonly FormStep[], fields: readonly FormField[], values: FormValues, context: Context): ReviewRow[] {
   const own = steps.map((step) => ({ key: step.key, label: stepLabel(step, values), text: answerText(step, values, context) }));
+  const known = (context.known ?? []).map(({ name, label, text, sub }): ReviewRow => ({ key: name, label, text, ...(sub ? { sub } : {}), fixed: true }));
   const rest = steps.filter((step) => step.look === 'card').flatMap((step) => cardRest(step, values, context));
   const dates = reviewFieldsOf(steps, fields).filter((field) => field.kind === 'date');
-  return [...own, ...rest, ...dates.map((field) => ({ key: field.name, label: preset.review?.[field.name]?.label ?? field.label, text: fieldText(field, values[field.name], context) || 'Elegir', field: field.name }))];
+  return [...own, ...known, ...rest, ...dates.map((field) => ({ key: field.name, label: preset.review?.[field.name]?.label ?? field.label, text: fieldText(field, values[field.name], context) || 'Elegir', field: field.name }))];
 }
 
 const DECIMALS = /[.,](\d{1,2})$/;
@@ -167,5 +169,5 @@ export function doneLines(form: Pick<AppForm, 'id'>, steps: readonly FormStep[],
   };
   if (form.id === 'registrar_medida_tanque') return [[said('tanqueId'), said('fotos')].filter(Boolean).join(' en ')];
   if (form.id === 'registrar_recepcion_material') return [[said('m3'), said('materialId')].filter(Boolean).join(' de '), [said('duenoId'), said('fletero') && `placa ${said('fletero')}`].filter(Boolean).join(', ')].filter(Boolean);
-  return [said('monto'), said('servicioId')].filter(Boolean);
+  return [said('monto'), said('servicioId') || (context.known?.[0]?.text ?? '')].filter(Boolean);
 }

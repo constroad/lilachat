@@ -195,6 +195,18 @@ describe('registrar un pago', () => {
     expect(screen.getByTestId('revision').textContent).toContain('ProyectoPlanta Lurín');
   });
 
+  it('opened from its service, the review says where the money goes, with nothing to change it by accident', async () => {
+    const whole = payment({});
+    const { servicioId: _known, ...properties } = whole.schema.properties!;
+    open({ ...whole, schema: { ...whole.schema, properties }, known: [{ name: 'servicioId', label: 'Servicio', text: 'Av. Los Olivos', sub: 'Constructora Andina' }] }, { read });
+    takePhoto('imagen-voucherUrl');
+    await waitFor(() => expect(question()).toBe('Revisa lo que leímos'));
+    tap('btn-continuar');
+    expect(question()).toBe('Revisa y guarda');
+    expect(screen.getByTestId('fijo-servicioId').textContent).toBe('ServicioAv. Los OlivosConstructora Andina');
+    expect(screen.queryByTestId('cambiar-servicioId')).toBeNull();
+  });
+
   it('a PDF over 10 MB is said as soon as it is picked, and a lighter one goes on', async () => {
     open(payment({ voucherUrl: { type: 'string', 'x-input': 'photo', 'x-gallery': true, 'x-accept': ['image', 'pdf'] } }), { read });
     const heavy = new File(['x'], 'banco.pdf', { type: 'application/pdf' });

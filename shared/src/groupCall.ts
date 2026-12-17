@@ -57,3 +57,14 @@ export function groupCallBanner(room: GroupCallRoom | null, me: string): { text:
   const text = `${room.video ? 'Videollamada' : 'Llamada'} en curso · ${count} ${count === 1 ? 'persona' : 'personas'}${full ? ' (llena)' : ''}`;
   return { text, canJoin: !full && !room.participants.includes(me) };
 }
+
+/**
+ * The phone draws a group call with the same notice as a 1:1 one, which only knows a chat id. The
+ * prefix travels in that id and comes back with the tap: that is how the app tells them apart.
+ */
+const GROUP_CALL_NOTICE_PREFIX = 'group:';
+export const groupCallNoticeId = (chatId: string): string => `${GROUP_CALL_NOTICE_PREFIX}${chatId}`;
+/** The chat of a group call's notice, or `null` when the notice is of a 1:1 call. */
+export const groupChatOfNotice = (noticeId: string): string | null => (noticeId.startsWith(GROUP_CALL_NOTICE_PREFIX) ? noticeId.slice(GROUP_CALL_NOTICE_PREFIX.length) || null : null);
+/** What rings on the locked screen: the group first, and who started it. */
+export const groupCallNoticeName = (chatName: string | null | undefined, fromName: string | null | undefined): string => [chatName?.trim() || 'Llamada grupal', fromName?.trim()].filter(Boolean).join(' · ');

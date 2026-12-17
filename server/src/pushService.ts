@@ -27,6 +27,8 @@ import { HIDDEN_PREVIEW_BODY, previewHiddenFor, withoutPreview } from './pushPre
  * sin red y el transporte se cambia sin tocarla.
  */
 let sender: PushSender = buildPushSender();
+/** The one in use, for a notice that lives in its own file (`groupCallPush.ts`). */
+export const pushSender = (): PushSender => sender;
 
 /** How long «read elsewhere» waits in FCM: a phone off for a day gets a fresh list on opening anyway. */
 const READ_NOTICE_TTL_S = 24 * 3600;

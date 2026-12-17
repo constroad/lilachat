@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { RTCView, type MediaStream } from 'react-native-webrtc';
-import { Phone, PhoneOff, Users, Video } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import { gridOf, mirrorsSelfView } from '@lilachat/shared';
 import { Modal } from '../../ui/Modal';
 import { Avatar } from '../../ui/Avatar';
-import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
 import { CallDock, CallNotice, CallPill, CallVideoTop, QuickReactions } from '../CallControls';
 import { groupCallControls } from '../callBarLayout';
 import { CallReactionOverlay, CallReactionSheet } from '../CallReactions';
 import { useGroupReactions } from './useGroupReactions';
-import { callStageOf, groupCallClock, groupCallCaption, peopleCount, ringText, tilesOf, type GroupRing, type Tile } from './groupCallView';
+import { callStageOf, groupCallClock, groupCallCaption, peopleCount, tilesOf, type Tile } from './groupCallView';
 import type { GroupCall } from './useGroupCall';
 
 function useSecondsSince(startedAt: number | null): number | null {
@@ -130,30 +128,4 @@ export function GroupCallPill(props: { group: GroupCall; onRestore: () => void }
   const seconds = useSecondsSince(props.group.call?.startedAt ?? null);
   if (!props.group.call) return null;
   return <CallPill peerName={props.group.call.chatName} caption={groupCallCaption(props.group.call.participants.length, seconds)} onPress={props.onRestore} />;
-}
-
-/** Someone started a call in one of my groups: join or ignore, without taking the whole screen. */
-export function GroupRingCard(props: { ring: GroupRing; chatName: string; onJoin: () => void; onIgnore: () => void }) {
-  const colors = useColores();
-  const margins = useMargenes();
-  const text = ringText(props.ring, props.chatName);
-  return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', top: margins.cabecera + 4, left: 12, right: 12, zIndex: 60 }}>
-      <View testID="aviso-llamada-grupal" className="flex-row items-center gap-3 rounded-[26px] bg-call-top px-4 py-3 shadow-lg">
-        <View className="h-11 w-11 items-center justify-center rounded-full bg-on-call/[0.16]">
-          <Users size={22} color={colors['on-call']} />
-        </View>
-        <View className="min-w-0 flex-1">
-          <Text className="text-[16px] font-bold text-on-call" numberOfLines={1}>{text.title}</Text>
-          <Text className="text-[13px] text-on-call/80" numberOfLines={2}>{text.subtitle}</Text>
-        </View>
-        <Pressable testID="btn-ignorar-llamada-grupal" accessibilityLabel="Ignorar la llamada" onPress={props.onIgnore} className="h-12 w-12 items-center justify-center rounded-full bg-call-end">
-          <PhoneOff size={22} color="white" />
-        </Pressable>
-        <Pressable testID="btn-unirse-llamada-grupal" accessibilityLabel="Unirse a la llamada" onPress={props.onJoin} className="h-12 w-12 items-center justify-center rounded-full bg-en-linea">
-          {props.ring.video ? <Video size={22} color="white" /> : <Phone size={22} color="white" />}
-        </Pressable>
-      </View>
-    </View>
-  );
 }

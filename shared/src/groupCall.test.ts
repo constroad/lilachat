@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUP_CALL_MAX, gridOf, groupCallBanner, joinGroupCall, leaveGroupCall, type GroupCallRoom } from './groupCall.js';
+import { GROUP_CALL_MAX, gridOf, groupCallBanner, joinGroupCall, leaveGroupCall, type GroupCallRoom, groupCallNoticeId, groupCallNoticeName, groupChatOfNotice } from './groupCall.js';
 
 /** Pending 56 (José, 29/10): calls in a group, a mesh of up to four. */
 describe('joinGroupCall', () => {
@@ -52,5 +52,18 @@ describe('gridOf and groupCallBanner', () => {
     expect(groupCallBanner(room, 'a')).toEqual({ text: 'Videollamada en curso · 2 personas', canJoin: false });
     expect(groupCallBanner({ ...room, video: false, participants: ['a', 'b', 'c', 'd'] }, 'e')).toEqual({ text: 'Llamada en curso · 4 personas (llena)', canJoin: false });
     expect(groupCallBanner(null, 'a')).toBeNull();
+  });
+});
+
+describe('the notice of a group call on a phone', () => {
+  it('its id comes back with the tap and gives the chat; a 1:1 call is not one', () => {
+    expect(groupChatOfNotice(groupCallNoticeId('g1'))).toBe('g1');
+    expect(groupChatOfNotice('g1')).toBeNull();
+    expect(groupChatOfNotice('group:')).toBeNull();
+  });
+
+  it('names the group first and who called', () => {
+    expect(groupCallNoticeName('Obra km 12', 'Ana')).toBe('Obra km 12 · Ana');
+    expect(groupCallNoticeName(null, ' ')).toBe('Llamada grupal');
   });
 });

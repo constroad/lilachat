@@ -38,7 +38,12 @@ export const REMINDER_NATIVE_CAPABILITY = 'recordatorio-nativo';
  * unknown push to expo-notifications, so they never get it.
  */
 export const READ_NOTICE_CAPABILITY = 'leido-nativo';
-export const PUSH_CAPABILITIES: readonly string[] = [...CAPACIDADES_DE_PUSH, REMINDER_NATIVE_CAPABILITY, READ_NOTICE_CAPABILITY];
+/**
+ * The app routes a tapped GROUP call notice to the group's call (José 17/12: it rang on the computer and not on the
+ * phone). Without it the tap would look for a 1:1 call that does not exist, so an older app gets the common notice.
+ */
+export const GROUP_CALL_NATIVE_CAPABILITY = 'llamada-grupal-nativa';
+export const PUSH_CAPABILITIES: readonly string[] = [...CAPACIDADES_DE_PUSH, REMINDER_NATIVE_CAPABILITY, READ_NOTICE_CAPABILITY, GROUP_CALL_NATIVE_CAPABILITY];
 
 export type CallState =
   /** `answeringAt`: the callee tapped «Contestar» and its media is on the way (backlog 114). */

@@ -12,14 +12,16 @@ import type { CallState } from '@lilachat/shared';
 import { useCall, type AutorDeLlamada } from './useCall';
 import { useCallScreenHold } from './useCallScreenHold';
 import { createNoticeTapInbox } from './noticeTaps';
-import { llamadaNativa } from '../../modules/llamada-entrante/src';
+import { llamadaNativa, type CallNoticeTap } from '../../modules/llamada-entrante/src';
 import { BASE_URL } from '../api/client';
 import { groupCallBanner, type GroupCallRoom } from '@lilachat/shared';
 import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Users } from 'lucide-react-native';
 import { useColores } from '../ui/tema';
 import { useGroupCall } from './group/useGroupCall';
-import { GroupCallPill, GroupCallScreen, GroupRingCard } from './group/GroupCallScreen';
+import { GroupCallPill, GroupCallScreen } from './group/GroupCallScreen';
+import { useGroupRinging } from './group/useGroupRinging';
+import { GroupRingScreen } from './group/GroupRingScreen';
 
 type Llamadas = {
   /** Llamar desde un chat: ese chat, con ese nombre, con o sin video. */
@@ -65,8 +67,13 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
   // José 19/11: each tap applies ONCE. This effect used to run on every render
   // (`aplicarAviso` changes with each one) and re-read the native pending tap.
   const [taps] = useState(() => createNoticeTapInbox(llamadaNativa.accionPendiente));
-  const applyTapRef = useRef(aplicarAviso);
-  applyTapRef.current = aplicarAviso;
+  const group = useGroupCall({ jwt, me });
+  const ringing = useGroupRinging({ jwt, me, ring: group.ring, setRing: group.setRing, inCall: group.call !== null, otherCall: llamada.state !== null, enter: group.enter, leave: group.leave });
+  const applyTap = (tap: CallNoticeTap) => {
+    if (!ringing.applyNotice(tap)) aplicarAviso(tap);
+  };
+  const applyTapRef = useRef(applyTap);
+  applyTapRef.current = applyTap;
   useEffect(() => {
     llamadaNativa.configurar(BASE_URL);
     const inicial = taps.coldStart();
@@ -83,7 +90,6 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
     const temporizador = setTimeout(cerrar, CIERRE_AL_TERMINAR_MS);
     return () => clearTimeout(temporizador);
   }, [terminada, cerrar]);
-  const group = useGroupCall({ jwt, me });
   const [groupMinimized, setGroupMinimized] = useState(false);
   const inGroupCall = group.call !== null;
   useEffect(() => {
@@ -120,11 +126,11 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
     () => ({
       llamar: (chatId, nombre, conVideo) => void llamarConHook(chatId, nombre, conVideo),
       hayLlamada,
-      callGroup: (chatId, name, video) => void group.join(chatId, name, video),
+      callGroup: (chatId, name, video) => void ringing.join(chatId, name, video),
       groupRooms: group.rooms,
       refreshGroupRoom: group.refreshRoom,
     }),
-    [llamarConHook, hayLlamada, group.join, group.rooms, group.refreshRoom]
+    [llamarConHook, hayLlamada, ringing.join, group.rooms, group.refreshRoom]
   );
   const ringChatName = group.ring ? (group.ring.chatName || chatsEnMemoria()?.find((uno) => uno.id === group.ring?.chatId)?.name || '') : '';
 
@@ -133,7 +139,7 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
       {children}
       <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={onRootLayout} />
       {group.ring && !llamada.state && !inGroupCall ? (
-        <GroupRingCard ring={group.ring} chatName={ringChatName} onIgnore={group.ignoreRing} onJoin={() => void group.join(group.ring!.chatId, ringChatName || 'Grupo', group.ring!.video)} />
+        <GroupRingScreen ring={group.ring} chatName={ringChatName} onIgnore={() => group.setRing(null)} onJoin={() => void ringing.join(group.ring!.chatId, ringChatName || 'Grupo', group.ring!.video)} />
       ) : null}
       {inGroupCall && groupMinimized ? <GroupCallPill group={group} onRestore={() => setGroupMinimized(false)} /> : null}
       {inGroupCall && !groupMinimized ? <GroupCallScreen group={group} me={me} onMinimize={() => setGroupMinimized(true)} /> : null}

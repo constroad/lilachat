@@ -147,6 +147,8 @@ const FIRST_WAIT_MS = 15_000;
 const UPLOAD_LIVES_MS = 20 * 60 * 60_000;
 const NOT_CONFIRMED = 'No se sabe si quedó registrado. Revísalo antes de enviarlo otra vez.';
 const GENERIC = 'No se pudo registrar.';
+/** Words instead of the form are often an app that is busy; with the waits between them, 4 tries are about 4 minutes. */
+const TRIES_FOR_WORDS = 4;
 
 /** Nobody answered: no network, or a wifi that does not reach the server. */
 export const gotNoAnswer = (reply: { status?: number }): boolean => !reply.status;
@@ -189,7 +191,8 @@ export async function sendFormJob(job: FieldJob, wire: FormSendWire, now: () => 
   if (!opened.ok) return refusedWith(job, opened, job.done);
   const { data } = opened;
   if (data.answered) return { outcome: 'done' };
-  if (data.outcome === 'pending' || data.outcome === 'failed') return later(job, job.done);
+  const words = data.outcome !== 'form' && job.serverAttempts < TRIES_FOR_WORDS;
+  if (data.outcome === 'pending' || data.outcome === 'failed' || words) return later(job, job.done);
   if (data.outcome !== 'form' || data.response?.form?.id !== send.formId) return { outcome: 'refuse', message: data.response?.text ?? 'La app pidió otra cosa. Abre el formulario con señal.' };
   const photos = await uploadAll(job, data.commandId, wire, now);
   if (photos.failed) return refusedWith(job, photos.failed, photos.done);

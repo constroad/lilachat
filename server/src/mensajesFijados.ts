@@ -1,7 +1,6 @@
 import { Types } from 'mongoose';
 import { actsAsMessage, agregarFijado, fijadosVigentes, memberMay, memberPermissionDenied, pinExpiry, puedeFijarEnElChat, venceDelFijado } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat } from './chatModels.js';
-import { avisarCambioDeChat } from './reparto.js';
 
 /**
  * Fijar mensajes arriba del chat (19/10). El permiso y los plazos los decide
@@ -53,16 +52,11 @@ export async function unpin(chatId: Types.ObjectId, seq: number): Promise<boolea
   return (await ChatModel.updateOne({ _id: chatId, 'fijados.seq': seq }, { $pull: { fijados: { seq } } })).modifiedCount > 0;
 }
 
-/** Every member reads the chat again: the pins travel with the chat list. */
-export function tellPinsMoved(chat: Pick<Chat, '_id' | 'members'>): void {
-  for (const member of chat.members) avisarCambioDeChat(String(member.userId), String(chat._id));
-}
-
-/** A pinned message changed its text: the bar shows the one that came with the chat list, so the list is read again. */
-export async function refreshPinnedText(chatId: Types.ObjectId, seq: number): Promise<void> {
+/** The chat where that message is pinned right now, or `null`. */
+export async function chatPinning(chatId: Types.ObjectId, seq: number): Promise<Chat | null> {
   const chat = await ChatModel.findOne({ _id: chatId, 'fijados.seq': seq }).select('fijados members.userId').lean<Chat | null>();
   const alive = fijadosVigentes((chat?.fijados ?? []).map(aMotor), Date.now());
-  if (chat && alive.some((pin) => pin.seq === seq)) tellPinsMoved(chat);
+  return alive.some((pin) => pin.seq === seq) ? chat : null;
 }
 
 async function permiso(chatId: string, quien: Types.ObjectId): Promise<{ ok: true; chat: Chat } | { ok: false; status: 403; motivo: string }> {

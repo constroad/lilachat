@@ -6,7 +6,7 @@ import { chatMemberIds, deleteMessage, sendMessage } from '../chatService.js';
 import { hideForEveryone } from '../hiddenMessages.js';
 import { createChecklistInChat } from '../checklistService.js';
 import { HiloInvalidoError } from '../hilos.js';
-import { refreshPinnedText } from '../mensajesFijados.js';
+import { refreshPinnedText } from '../pinNotices.js';
 import { UserModel } from '../models.js';
 import { notifyDeleted, notifyThread, publicarMensaje } from '../reparto.js';
 import { WorkspaceMemberModel } from '../workspaceModels.js';

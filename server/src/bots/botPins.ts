@@ -1,7 +1,8 @@
 import type { Types } from 'mongoose';
 import type { BotPin } from '@lilachat/shared';
 import { ChatModel, type Chat } from '../chatModels.js';
-import { pinFor, tellPinsMoved, unpin } from '../mensajesFijados.js';
+import { pinFor, unpin } from '../mensajesFijados.js';
+import { tellPinsMoved } from '../pinNotices.js';
 
 /**
  * An app pins ITS messages (José 17/12, `specs/BOTS-API.spec.md` §b): it needs no admin, only to be in the

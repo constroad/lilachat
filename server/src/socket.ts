@@ -40,7 +40,7 @@ import { isAccountClosed } from './closedAccounts.js';
 import { HiloInvalidoError } from './hilos.js';
 import { registerAgendaRelay } from './agendaRelay.js';
 import { BUILD_HEADER, appBelowMinimum, type MinimumSource } from './minimumVersion.js';
-import { refreshPinnedText } from './mensajesFijados.js';
+import { refreshPinnedText } from './pinNotices.js';
 import { avisarCambioDeChat, emitMembersChanged, emitSpacesChanged, avisarEntregadoAlConectar, avisarMensajeNuevo, fijarServidorDelReparto, leerLoPropio, publicarAviso, publicarMensaje } from './reparto.js';
 import { configureCommands } from './bots/botCommands.js';
 import { buildGroupCallHub, registerGroupCallEvents } from './groupCallSocket.js';

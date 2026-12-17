@@ -30,6 +30,8 @@ export type ArchivoPendiente = {
   /** An answer to a message or a reply in a thread (José 10/11). */
   target?: MessageTarget;
   queuedAt: string;
+  /** «HD»: prepared again on the next page, it is not compressed either. */
+  hd?: boolean;
   preparando: boolean;
   progreso?: number;
   fallo?: string;
@@ -49,7 +51,7 @@ export type DependenciasDeLaCola = {
   revocarVista: (url: string) => void;
   uuid: () => string;
   ahora: () => string;
-  /** Each file waiting is kept outside the page, and let go when sent or discarded. */
+  /** Each file waiting is kept outside the page as it was picked, and let go when sent or discarded. */
   guardar?: (archivo: ArchivoPendiente) => void;
   soltar?: (clientKey: string) => void;
 };
@@ -77,19 +79,21 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
 
   async function encolar(chatId: string, archivo: File, opciones: OpcionesDeEnvio): Promise<void> {
     const clientKey = deps.uuid();
-    const vista = vistaDe(archivo);
-    const { hd, ...datos } = opciones;
-    cola = [...cola, { clientKey, chatId, archivo, nombre: archivo.name, mime: archivo.type, vista, queuedAt: deps.ahora(), preparando: true, ...datos }];
+    const waiting: ArchivoPendiente = { clientKey, chatId, archivo, nombre: archivo.name, mime: archivo.type, vista: vistaDe(archivo), queuedAt: deps.ahora(), preparando: true, ...opciones };
+    cola = [...cola, waiting];
     avisar();
+    // As it was picked, before compressing it: closing the page meanwhile lost the photo (José 17/12).
+    deps.guardar?.(waiting);
+    await prepareAndSend(waiting);
+  }
+
+  async function prepareAndSend({ clientKey, archivo, hd }: ArchivoPendiente): Promise<void> {
     try {
-      cambiar(clientKey, { ...(await deps.preparar(archivo, Boolean(hd))), preparando: false });
+      cambiar(clientKey, { ...(await deps.preparar(archivo as File, Boolean(hd))), preparando: false });
     } catch {
-      // Si no se pudo preparar (comprimir), va como está.
+      // It could not be compressed: it goes as it is.
       cambiar(clientKey, { preparando: false });
     }
-    const listo = cola.find((uno) => uno.clientKey === clientKey);
-    // Discarded while it was being prepared: there is nothing to keep.
-    if (listo) deps.guardar?.(listo);
     await drenar();
   }
 
@@ -130,7 +134,7 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
       if (missing.length === 0) return;
       cola = [...missing.map((uno) => ({ ...uno, vista: vistaDe(uno.archivo) })), ...cola];
       avisar();
-      await drenar();
+      await Promise.all(missing.map(prepareAndSend));
     },
     /** Another person in this tab. */
     vaciar() {

@@ -9,9 +9,9 @@ import type { ArchivoPendiente } from './colaDeArchivos';
 import type { ChatMessage } from './types';
 
 /**
- * The files still going up outlive the page (José 16/12): each is kept with what it carries
- * (`asideStore`) until it is sent or discarded, and the next page takes it up again. The server
- * knows its `clientKey`, so one that did arrive is not sent twice.
+ * The files still going up outlive the page (José 16/12): each is kept as it was picked, with what it
+ * carries (`asideStore`), until it is sent or discarded, and the next page prepares it and takes it up
+ * again. The server knows its `clientKey`, so one that did arrive is not sent twice.
  */
 const FILE_PREFIX = 'file:';
 type KeptFile = Omit<ArchivoPendiente, 'archivo' | 'vista' | 'preparando' | 'progreso' | 'fallo'> & { type: string; stamp?: TimemarkStampAsked };
@@ -50,7 +50,7 @@ function pendingOf({ key, info, blob }: AsideEntry): ArchivoPendiente[] {
   if (!key.startsWith(FILE_PREFIX) || !blob) return [];
   const { type, stamp, ...rest } = info as KeptFile;
   const file = new File([blob], rest.nombre, { type });
-  return [{ ...rest, archivo: stamp ? withStamp(file, stamp) : file, vista: null, preparando: false }];
+  return [{ ...rest, archivo: stamp ? withStamp(file, stamp) : file, vista: null, preparando: true }];
 }
 
 /** What an earlier page left unsent and no other tab is sending, in the order it was sent. */

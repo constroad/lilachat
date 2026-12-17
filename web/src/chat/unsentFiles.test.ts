@@ -8,12 +8,13 @@ const CHAT = '6a90cf9012ab34cd56ef7890';
 const photo = (name = 'obra.png') => new File(['pixels'], name, { type: 'image/png' });
 
 /** A page just opened: nothing of the last one is left but what the browser kept. */
-async function openPage(upload: (sent: DatosDeSubida) => Promise<ResultadoDeSubida>, userId = 'me', jwt = 'jwt') {
+const asItIs = async (file: File) => ({ archivo: file as Blob, nombre: file.name, mime: file.type });
+async function openPage(upload: (sent: DatosDeSubida) => Promise<ResultadoDeSubida>, userId = 'me', prepare: (file: File, hd: boolean) => ReturnType<typeof asItIs> = asItIs) {
   vi.resetModules();
   const [{ crearColaDeArchivos }, files, work, stamps] = [await import('./colaDeArchivos'), await import('./unsentFiles'), await import('../local/unsavedWork'), await import('./camera/shotStamp')];
   let n = 0;
-  const queue = crearColaDeArchivos({ subir: upload, preparar: async (file) => ({ archivo: file, nombre: file.name, mime: file.type }), crearVista: () => 'blob:view', revocarVista: () => undefined, uuid: () => `${name()}-${++n}`, ahora: () => new Date().toISOString(), guardar: files.keepFile, soltar: files.dropFile });
-  renderHook(() => files.useUnsentFiles(queue, { jwt, userId, base: null }));
+  const queue = crearColaDeArchivos({ subir: upload, preparar: prepare, crearVista: () => 'blob:view', revocarVista: () => undefined, uuid: () => `${name()}-${++n}`, ahora: () => new Date().toISOString(), guardar: files.keepFile, soltar: files.dropFile });
+  renderHook(() => files.useUnsentFiles(queue, { jwt: 'jwt', userId, base: null }));
   return { queue, work, stamps };
 }
 let page = 0;
@@ -47,6 +48,21 @@ describe('a file still going up when the web closes', () => {
     expect([sent.archivo.type, sent.archivo.size, next.stamps.stampOfFile(sent.archivo as File)]).toEqual(['image/png', 6, { place: 'Obra' }]);
     await waitFor(() => expect(store.kept()).toEqual([]));
     expect(next.queue.delChat(CHAT)).toEqual([]);
+  });
+
+  it('closed while it was still being compressed: the next page compresses it and sends it (José 17/12)', async () => {
+    const first = await openPage(stuck, 'me', () => new Promise(() => undefined));
+    void first.queue.encolar(CHAT, photo(), { hd: true, caption: 'Avance' });
+    await waitFor(() => expect(store.kept()).toHaveLength(1));
+    await waitFor(() => expect(first.work.hasUnsavedWork()).toBe(false));
+
+    const prepare = vi.fn(async (_file: File, _hd: boolean) => ({ archivo: new Blob(['less'], { type: 'image/jpeg' }) as Blob, nombre: 'obra.jpg', mime: 'image/jpeg' }));
+    const upload = vi.fn(async (_sent: DatosDeSubida): Promise<ResultadoDeSubida> => ({ ok: true }));
+    await openPage(upload, 'me', prepare);
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+    expect(prepare.mock.calls[0]).toEqual([expect.objectContaining({ name: 'obra.png', size: 6 }), true]);
+    expect(upload.mock.calls[0]![0]).toMatchObject({ nombre: 'obra.jpg', caption: 'Avance', archivo: expect.objectContaining({ size: 4 }) });
+    await waitFor(() => expect(store.kept()).toEqual([]));
   });
 
   it('one that failed comes back too; discarded, it does not', async () => {

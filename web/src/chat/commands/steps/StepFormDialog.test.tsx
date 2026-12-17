@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { AppForm as FormDefinition, EphemeralAnswer, FormSchemaProperty, FormSubmitOutcome, FormValues, PhotoProposal } from '@lilachat/shared';
+import { voucherReadingOf, type AppForm as FormDefinition, type EphemeralAnswer, type FormSchemaProperty, type FormSubmitOutcome, type FormValues, type PhotoProposal } from '@lilachat/shared';
 import { AppForm } from '../AppForm';
 
 /** The four forms José approved on 16/12, asked one question per screen (prototype v13). */
@@ -180,6 +180,31 @@ describe('registrar un pago', () => {
     await waitFor(() => expect(question()).toBe('Revisa lo que leímos'));
     expect((screen.getByTestId('campo-monto') as HTMLInputElement).value).toBe('4500');
     expect(screen.getByText('N.º de operación · no se leyó')).toBeTruthy();
+  });
+
+  // As agentes answers (production, 16/12): what came is in its field, what did not is blank and says so.
+  const blank = { amount: null, currency: null, date: null, method: null, operation: null, reason: null };
+  it.each([
+    ['whole', { ...blank, amount: 4500, currency: 'PEN', date: '2026-12-15', method: 'Yape', operation: '0738346' }, ['4500', 'Yape', '0738346'], []],
+    ['partial', { ...blank, amount: 1, currency: 'PEN', date: '2026-12-16' }, ['1', '', ''], ['Cómo pagó · no se leyó', 'N.º de operación · no se leyó']],
+    ['only the operation', { ...blank, operation: '0738346' }, ['', '', '0738346'], ['Monto · no se leyó', 'Fecha del pago · no se leyó', 'Cómo pagó · no se leyó']],
+    ['in dollars', { ...blank, amount: 1200, currency: 'USD', date: '2026-12-16', method: 'transferencia' }, ['', 'Transferencia', ''], ['Monto en soles · el voucher está en dólares', 'N.º de operación · no se leyó']],
+  ])('a voucher read %s', async (_case, answer, fields, marked) => {
+    const voucher = voucherReadingOf(answer);
+    open(payment(), { read: voucher && { kind: 'voucher', voucher } });
+    takePhoto('imagen-voucherUrl');
+    await waitFor(() => expect(question()).toBe('Revisa lo que leímos'));
+    expect(['monto', 'metodo', 'referencia'].map((name) => (screen.getByTestId(`campo-${name}`) as HTMLInputElement).value)).toEqual(fields);
+    expect(screen.queryAllByText(/no se leyó|en dólares/).map((label) => label.textContent)).toEqual(marked);
+  });
+  it('a voucher nothing was read from is written by hand, without saying it was read', async () => {
+    const voucher = voucherReadingOf({ ...blank, reason: 'unreadable' });
+    open(payment(), { read: voucher && { kind: 'voucher', voucher } });
+    takePhoto('imagen-voucherUrl');
+    await waitFor(() => screen.getByTestId('campo-monto'));
+    expect(question()).not.toBe('Revisa lo que leímos');
+    expect((screen.getByTestId('campo-monto') as HTMLInputElement).value).toBe('');
+    expect(screen.queryByText(/no se leyó/)).toBeNull();
   });
 
   it('a PDF is offered only when the app takes one, and the project only when it comes', async () => {

@@ -1,0 +1,6 @@
+# A piece of `voucher-read.yaml`: leaves the form without sending it.
+appId: com.lilachat.app
+---
+- tapOn: {id: "btn-cerrar-formulario"}
+- tapOn: "Descartar"
+- waitForAnimationToEnd

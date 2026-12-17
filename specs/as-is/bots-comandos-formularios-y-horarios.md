@@ -157,6 +157,8 @@ base, sin comando: la usa cualquier otra pantalla (`thermometer`).
 - «Leyendo…» sale solo si tarda más de 1,2 s. Apagada (`unavailable`), contesta enseguida y se pasa a escribir a mano,
   sin error. En el tanque, el número queda enfocado.
 - Un voucher en dólares no llena el monto en soles: queda vacío y se dice.
+- Cada dato del voucher se propone por separado. Lo que no vino queda vacío y marcado «no se leyó». Con todo en `null` no
+  hay lectura y se escribe a mano. El arnés las prueba con `GET :hook/voucher-reply?as=whole|partial|dollars|nothing`.
 
 **Estado del día** (`shared/src/dayStatus.ts`): con `x-status`, cada nombre dice cómo va («Entró a las 7:02») y la marca
 que toca sale elegida; es la única abierta, porque Inframaq rechaza las demás. Si la app rechaza la marca, se abren las

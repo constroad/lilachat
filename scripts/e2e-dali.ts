@@ -29,7 +29,7 @@ import { BotAppModel, BotInstallationModel } from '../server/src/bots/botModels.
 import { ProspectChannelModel } from '../server/src/bots/botProspects.js';
 import { seedLinkChats } from './e2eLinks.js';
 import { DISPATCH_ITEM, dispatchReply, EVIDENCE_PATH, receiveEvidence } from './e2eDispatch.js';
-import { FORM_SHORTCUTS, formsAnswer, formsDelayMs, KNOWN_PAYMENT, KNOWN_SERVICE, knownPaymentForm, setFormsMode } from './e2eForms.js';
+import { FORM_SHORTCUTS, formsAnswer, formsDelayMs, KNOWN_PAYMENT, KNOWN_SERVICE, knownPaymentForm, pickVoucher, setFormsMode } from './e2eForms.js';
 import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
@@ -123,6 +123,7 @@ function fakeAuth(url: string, body: Record<string, string>): [number, Record<st
  * José 16/12: a card's «Ver PDF» opens the PDF in one tap. What agentes answers to each card of #cotizaciones-qa
  * (`quote-command.ts`), late as the real one. A card's link must be https, so the PDF is a public sample.
  */
+let thermometersAsked = 0;
 const QUOTE_PDF_URL = process.env.E2E_QUOTE_PDF_URL || 'https://cdn.jsdelivr.net/gh/mozilla/pdf.js@v4.0.379/web/compressed.tracemonkey-pldi-09.pdf';
 const QUOTE_ANSWER_MS = 1_500;
 const quoteId = (n: number) => String(n).padStart(24, '0');
@@ -186,6 +187,10 @@ function startHook() {
         void openKnownPayment().then(() => res.writeHead(204).end(), (error: unknown) => res.writeHead(502).end(String(error)));
         return;
       }
+      if (req.url?.startsWith('/voucher-reply?')) {
+        res.writeHead(pickVoucher(new URL(req.url, 'http://stub').searchParams.get('as') ?? '') ? 204 : 404).end();
+        return;
+      }
       // Dali writes in #cotizaciones-qa now: what arrives live with the chat open (José 16/12). `/say?text=…`
       if (req.url?.startsWith('/say?')) {
         const { quotesChatId } = JSON.parse(session) as { quotesChatId: string };
@@ -231,8 +236,9 @@ function startHook() {
       }
       const event = JSON.parse(raw || '{}') as { type?: string; data?: Parameters<typeof dispatchReply>[0] };
       if (event.type === 'photo.read.requested' && (event.data as { kind?: string }).kind === 'thermometer') {
-        // `E2E_THERMOMETER=off`: as agentes has it today, answering at once that it does not read.
-        const off = process.env.E2E_THERMOMETER === 'off';
+        // `E2E_THERMOMETER=off`: as agentes had it, answering at once that it does not read.
+        // `late`: the first photo takes too long, the next ones are read.
+        const off = process.env.E2E_THERMOMETER === 'off' || (process.env.E2E_THERMOMETER === 'late' && (thermometersAsked += 1) === 1);
         setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ temperature_c: off ? null : 146, reason: off ? 'unavailable' : null })), off ? 0 : 2500);
         return;
       }

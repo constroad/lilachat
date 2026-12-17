@@ -90,15 +90,14 @@ export async function keepPhoto(place: DispatchPlace, source: EvidenceSource, st
   return typeof fileId === 'string' ? { photoId: fileId } : { message: typeof message === 'string' ? message : 'No se pudo subir la foto. Inténtalo de nuevo.' };
 }
 
-/** Agentes says once that it does not read photos, and no photo travels for that again until the app is opened anew. */
-let readingIsOff = false;
-/** What the thermometer says, as a proposal; null: it is written by hand. Never with the stamp, which would cover the number. */
+/**
+ * What the thermometer says, as a proposal; null: it is written by hand. Never with the stamp, which would cover the number.
+ * Each photo asks: agentes says `unavailable` also when one took too long (16/12).
+ */
 async function readTemperature(place: DispatchPlace, source: EvidenceSource): Promise<{ value: number | null; message: string }> {
-  if (readingIsOff) return temperatureReading({ reason: 'unavailable' });
   const kept = await keepPhoto(place, source, false).catch(() => null);
   if (!kept || !('photoId' in kept)) return temperatureReading(null);
   const said = await jsonCall<{ reason?: string }>(`${BASE_URL}/api/workspaces/${place.spaceId}/dispatch/thermometer`, place.jwt, { method: 'POST', body: JSON.stringify({ photo_id: kept.photoId, ...(place.chatId ? { chat_id: place.chatId } : {}) }) });
-  readingIsOff = said.ok && said.data.reason === 'unavailable';
   return temperatureReading(said.ok ? said.data : null);
 }
 

@@ -1,0 +1,9 @@
+# A piece of `voucher-read.yaml`: opens the payment of a known service and takes its voucher.
+appId: com.lilachat.app
+---
+- evalScript: "${http.get(HOOK + '/known-payment')}"
+- extendedWaitUntil: {visible: "Primero, el voucher", timeout: 20000}
+- tapOn: "Tomar foto"
+- extendedWaitUntil: {visible: {id: "camara-formulario"}, timeout: 15000}
+- tapOn: {id: "btn-disparar"}
+- tapOn: {id: "btn-usar-foto"}

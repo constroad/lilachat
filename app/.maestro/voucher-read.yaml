@@ -1,0 +1,37 @@
+# What agentes read from a voucher (José 16/12): what came is in its field, what did not is blank and says so.
+# `HOOK` is the harness: `GET :hook/voucher-reply?as=…` picks the answer.
+#
+#   maestro test -e HOOK=http://127.0.0.1:4013 app/.maestro/voucher-read.yaml   (with a channel «general» open)
+appId: com.lilachat.app
+---
+- evalScript: "${http.get(HOOK + '/voucher-reply?as=whole')}"
+- runFlow: voucher-shot.yaml
+- extendedWaitUntil: {visible: "Revisa lo que leímos", timeout: 25000}
+- assertVisible: {id: "campo-monto", text: "4500.5"}
+- assertVisible: {id: "campo-metodo", text: "Yape"}
+- assertVisible: {id: "campo-referencia", text: "0738346"}
+- assertNotVisible: ".*no se leyó"
+- takeScreenshot: vr1-whole
+- runFlow: voucher-close.yaml
+- evalScript: "${http.get(HOOK + '/voucher-reply?as=partial')}"
+- runFlow: voucher-shot.yaml
+- extendedWaitUntil: {visible: "Revisa lo que leímos", timeout: 25000}
+- assertVisible: {id: "campo-monto", text: "1"}
+- assertVisible: "Cómo pagó · no se leyó"
+- assertVisible: "N.º de operación · no se leyó"
+- takeScreenshot: vr2-partial
+- runFlow: voucher-close.yaml
+- evalScript: "${http.get(HOOK + '/voucher-reply?as=dollars')}"
+- runFlow: voucher-shot.yaml
+- extendedWaitUntil: {visible: "Revisa lo que leímos", timeout: 25000}
+- assertVisible: "Monto en soles · el voucher está en dólares"
+- assertVisible: {id: "campo-metodo", text: "Transferencia"}
+- takeScreenshot: vr3-dollars
+- runFlow: voucher-close.yaml
+- evalScript: "${http.get(HOOK + '/voucher-reply?as=nothing')}"
+- runFlow: voucher-shot.yaml
+- extendedWaitUntil: {visible: "Escribe los datos del pago", timeout: 25000}
+- assertNotVisible: ".*no se leyó"
+- takeScreenshot: vr4-nothing
+- runFlow: voucher-close.yaml
+- evalScript: "${http.get(HOOK + '/voucher-reply?as=usual')}"

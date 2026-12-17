@@ -61,14 +61,13 @@ export async function keepPhoto(place: DispatchPlace, file: File): Promise<{ pho
   }
 }
 
-/** Agentes says once that it does not read photos, and no photo travels for that again until the page is loaded. */
-let readingIsOff = false;
-/** What the thermometer says, as a proposal; null: it is written by hand. Never with the stamp, which would cover the number. */
+/**
+ * What the thermometer says, as a proposal; null: it is written by hand. Never with the stamp, which would cover the number.
+ * Each photo asks: agentes says `unavailable` also when one took too long (16/12).
+ */
 export async function readTemperature(place: DispatchPlace, file: File): Promise<{ value: number | null; message: string }> {
-  if (readingIsOff) return temperatureReading({ reason: 'unavailable' });
   const kept = await keepPhoto(place, new File([file], file.name, { type: file.type }));
   if (!('photoId' in kept)) return temperatureReading(null);
   const said = await api<{ reason?: string }>(`/workspaces/${place.spaceId}/dispatch/thermometer`, { jwt: place.jwt, body: { photo_id: kept.photoId, ...(place.chatId ? { chat_id: place.chatId } : {}) } });
-  readingIsOff = said.ok && said.data.reason === 'unavailable';
   return temperatureReading(said.ok ? said.data : null);
 }

@@ -57,8 +57,8 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   `dispatch-plant.yaml`, con el mismo arnés.
 - **Termómetro**: la foto se ve grande junto al número. Mientras se lee (2 a 4 s) se puede escribir, y una lectura tardía
   nunca pisa lo escrito. La temperatura se guarda solo cuando la persona confirma, y recién ahí sube su foto: una
-  descartada no queda en Portal (`saveTemperature`, E2E 16/12). Con agentes en `unavailable` se escribe a mano y no
-  viajan más fotos hasta volver a abrir.
+  descartada no queda en Portal (`saveTemperature`, E2E 16/12). Con agentes en `unavailable` se escribe a mano y la
+  foto siguiente se vuelve a pedir.
 - **Producción** (`PlantProduction`): una fila por empresa en la cola. «Comenzar» pide la foto y la muestra antes de
   avisar; «Terminar» dice qué se avisa. Se puede terminar sin haber comenzado aquí: la página de Portal también comienza.
 - **Laboratorio** (`LabView`): una foto va a uno o varios pedidos del día. Sin señal se guarda igual que las demás.
@@ -72,7 +72,8 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 
 ## 4. Pendiente
 
-- La lectura del termómetro está apagada en agentes hasta que José decida (19 de 22 bien, 1 mal).
+- La lectura del termómetro está encendida en agentes desde el 16/12 a las 21:00 (19 de 22 bien, 1 mal). Cada foto se pide:
+  `unavailable` también es un modelo que tardó, y antes una sola apagaba las siguientes hasta recargar.
 - Las herramientas no responden en producción hasta que José las apruebe en agentes. Sin el atajo publicado no se ve nada.
 - `produccion_de_planta`, `avisar_aditivo_de_tanque` y `terminar_despacho` mandan WhatsApp de verdad: sin probar contra el
   Portal real hasta que se autorice la prueba en el espacio Test.

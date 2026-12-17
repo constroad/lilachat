@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AppForm, FormSchemaProperty, FormValues } from './appForms.js';
 import { StepSession } from './stepSession.js';
+import { voucherReadingOf } from './photoReadings.js';
 
 const ID = (n: number) => String(n).padStart(24, '0');
 const photos = { type: 'array', 'x-input': 'photo', minItems: 1, maxItems: 2 } as FormSchemaProperty;
@@ -96,6 +97,15 @@ describe('the voucher', () => {
     expect(session.state).toMatchObject({ reading: 'read', missed: ['metodo', 'referencia'], values: { voucherUrl: 'f1', monto: '4500', fecha: '2026-12-15' } });
     session.type({ metodo: 'Yape' });
     expect(session.state.missed).toEqual(['referencia']);
+  });
+  it.each([
+    ['whole', { amount: 4500, currency: 'PEN', date: '2026-12-15', method: 'Yape', operation: '0738346', reason: null }, { monto: '4500', fecha: '2026-12-15', metodo: 'Yape', referencia: '0738346' }, []],
+    ['partial', { amount: 1, currency: 'PEN', date: '2026-12-16', method: null, operation: null, reason: null }, { monto: '1', fecha: '2026-12-16' }, ['metodo', 'referencia']],
+    ['dollars', { amount: 1200, currency: 'USD', date: '2026-12-16', method: 'Plin', operation: null, reason: null }, { monto: '', fecha: '2026-12-16', metodo: 'Plin' }, ['monto', 'referencia']],
+  ])('as agentes answers it, %s: each field on its own', async (_case, answer, values, missed) => {
+    const session = new StepSession(payment, () => new Date(2026, 11, 16, 8));
+    await session.addShot('voucherUrl', shot(), uploaded(), async () => ({ kind: 'voucher', voucher: voucherReadingOf(answer)! }));
+    expect(session.state).toMatchObject({ reading: 'read', values, missed, dollars: answer.currency === 'USD' });
   });
   it('not read: the card opens to be written, with today', async () => {
     const session = new StepSession(payment, () => new Date(2026, 11, 16, 8));

@@ -86,6 +86,18 @@ describe('reading the photo of a form', () => {
     await request(app).get(file.pathname).expect(200);
   });
 
+  it.each([
+    ['whole', { amount: 4500.5, currency: 'PEN', date: '2026-12-15', method: 'Yape', operation: '0738346', reason: null }, { amount: 4500.5, date: '2026-12-15', method: 'Yape', reference: '0738346' }],
+    ['only the amount and the date', { amount: 1, currency: 'PEN', date: '2026-12-16', method: null, operation: null, reason: null }, { amount: 1, date: '2026-12-16' }],
+    ['only the operation', { amount: null, currency: null, date: null, method: null, operation: '0738346', reason: null }, { reference: '0738346' }],
+    ['dollars', { amount: 1200, currency: 'USD', date: '2026-12-16', method: 'transferencia', operation: null, reason: null }, { dollars: true, date: '2026-12-16', method: 'Transferencia' }],
+  ])('a voucher as agentes answers it (%s): what came is proposed, field by field', async (_case, body, voucher) => {
+    const commandId = await open(payment());
+    const { fileId } = (await send(commandId)).body;
+    reply = { status: 200, body };
+    expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'voucher', voucher } });
+  });
+
   it('a dipstick: the centimeters, and none when they do not fit the tank', async () => {
     const commandId = await open(tank);
     const { fileId } = (await send(commandId)).body;

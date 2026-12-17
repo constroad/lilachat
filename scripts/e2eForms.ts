@@ -102,14 +102,29 @@ function expense() {
 const FORMS: Record<string, (values: Values) => Record<string, unknown>> = { registrar_asistencia: attendance, registrar_recepcion_material: material, registrar_pago: payment, registrar_medida_tanque: tank, registrar_horometro: hourMeter, registrar_gasto: expense, qa_pago: payment, qa_pago_del_servicio: () => payment({ servicioId: id(301) }) };
 const MAX_CM = 300;
 
+/** A voucher as agentes answers it (16/12): `GET :hook/voucher-reply?as=partial` picks the next ones. */
+const NOTHING_READ = { amount: null, currency: null, date: null, method: null, operation: null, reason: null };
+const VOUCHERS: Record<string, Record<string, unknown>> = {
+  usual: { ...NOTHING_READ, amount: 4500, currency: 'PEN', date: '2026-12-16', method: 'transferencia' },
+  whole: { ...NOTHING_READ, amount: 4500.5, currency: 'PEN', date: '2026-12-15', method: 'Yape', operation: '0738346' },
+  partial: { ...NOTHING_READ, amount: 1, currency: 'PEN', date: '2026-12-16' },
+  dollars: { ...NOTHING_READ, amount: 1200, currency: 'USD', date: '2026-12-16', method: 'transferencia' },
+  nothing: { ...NOTHING_READ, reason: 'unreadable' },
+};
+let voucher = VOUCHERS.usual!;
+export const pickVoucher = (name: string): boolean => {
+  voucher = VOUCHERS[name] ?? voucher;
+  return name in VOUCHERS;
+};
+
 type EventData = { shortcut?: string; form_id?: string; kind?: string; values?: Values };
 /** Null when the event is not one of these. */
 export function formsAnswer(type: string | undefined, data: EventData | undefined): Record<string, unknown> | null {
   if (!mode || !data) return null;
   if (type === 'shortcut.invoked') return FORMS[data.shortcut ?? '']?.(data.values ?? {}) ?? null;
   if (type === 'photo.read.requested') {
-    if (mode === 'today') return data.kind === 'voucher' ? { amount: null, currency: null, date: null, method: null, operation: null, reason: 'unavailable' } : { level_cm: null, reason: 'unavailable' };
-    return data.kind === 'voucher' ? { amount: 4500, currency: 'PEN', date: '2026-12-16', method: 'transferencia', operation: null, reason: null } : { level_cm: 112, reason: null };
+    if (mode === 'today') return data.kind === 'voucher' ? { ...NOTHING_READ, reason: 'unavailable' } : { level_cm: null, reason: 'unavailable' };
+    return data.kind === 'voucher' ? voucher : { level_cm: 112, reason: null };
   }
   if (type !== 'form.submitted' || !FORMS[data.form_id ?? '']) return null;
   if (Number(data.values?.nivelCm) > MAX_CM) return { errors: { nivelCm: `Pasa del alto del tanque: ${MAX_CM} cm.` } };

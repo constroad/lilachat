@@ -35,4 +35,12 @@ describe('the temperature beside the thermometer\'s photo', () => {
     await act(async () => void fireEvent.click(screen.getByTestId('guardar-temperatura')));
     expect(temperature).toHaveBeenCalledWith(152, 'manual');
   });
+
+  it('not read: it says so and the number is written right away', async () => {
+    const temperature = opened(Promise.resolve({ value: null, message: 'Escribe el número que marca el termómetro.' }));
+    await screen.findByText('Escribe el número que marca el termómetro.');
+    fireEvent.change(screen.getByTestId('temperatura'), { target: { value: '150' } });
+    await act(async () => void fireEvent.click(screen.getByTestId('guardar-temperatura')));
+    expect(temperature).toHaveBeenCalledWith(150, 'manual');
+  });
 });

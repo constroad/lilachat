@@ -43,6 +43,8 @@ export type ArchivoEnCola = {
    * ya, con la `uri` original; se sube recién con la copia lista.
    */
   preparando?: boolean;
+  /** Its video is being made light (17/12). It waits with the original already kept: if the app closes, that one goes. */
+  lightening?: boolean;
   /** A sticker on its way (02/11): it waits in the chat as a sticker, not as a photo bubble. */
   sticker?: boolean;
 };
@@ -59,13 +61,16 @@ export function decidirSubida(resultado: UploadResult, archivo: ArchivoEnCola): 
 export function siguienteArchivo(cola: readonly ArchivoEnCola[]): ArchivoEnCola | null {
   const siguiente = cola.find((archivo) => !archivo.fallo) ?? null;
   // Si todavía se copia, se espera: subir el de atrás primero desordenaría el chat.
-  return siguiente?.preparando ? null : siguiente;
+  return siguiente?.preparando || siguiente?.lightening ? null : siguiente;
 }
 
 /** Lo que se guarda en disco: lo que se está copiando no (su `uri` es de la caché). */
 export function paraPersistir(cola: readonly ArchivoEnCola[]): ArchivoEnCola[] {
   return cola.filter((archivo) => !archivo.preparando);
 }
+
+/** What was on disk when the app opened: a video that was being made light goes as it is, in case that is what closed the app. */
+export const fromDisk = (cola: readonly ArchivoEnCola[]): ArchivoEnCola[] => cola.map(({ lightening: _stopped, ...archivo }) => archivo);
 
 /**
  * Whether what went up stays shown from the phone's copy (19/10: no flicker). Not a camera shot the

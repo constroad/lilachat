@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decidirSubida, paraPersistir, siguienteArchivo, type ArchivoEnCola } from './colaDeArchivosMotor';
-import { keepsLocalCopy } from './colaDeArchivosMotor';
+import { fromDisk, keepsLocalCopy } from './colaDeArchivosMotor';
 
 /**
  * Fotos, archivos y notas de voz a una cola PERSISTIDA (FL8; auditoría
@@ -81,5 +81,20 @@ describe('keepsLocalCopy (José 13/11: «en el preview no se ve el sello»)', ()
   it('a file still being prepared never keeps one', () => {
     // Act / Assert
     expect(keepsLocalCopy(archivo({ preparando: true }))).toBe(false);
+  });
+});
+
+describe('a video being made light (José 17/12)', () => {
+  const video = archivo({ clientKey: 'v', mimeType: 'video/mp4', lightening: true });
+
+  it('waits its turn, and nobody behind goes ahead of it', () => {
+    expect(siguienteArchivo([video, archivo({ clientKey: 'b' })])).toBeNull();
+  });
+
+  it('is kept on disk meanwhile; if the app closed, its original goes', () => {
+    expect(paraPersistir([video])).toEqual([video]);
+    const [back] = fromDisk([video]);
+    expect(back).not.toHaveProperty('lightening');
+    expect(siguienteArchivo([back!])?.clientKey).toBe('v');
   });
 });

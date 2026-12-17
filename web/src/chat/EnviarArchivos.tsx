@@ -41,7 +41,7 @@ export function SendFilesDialog(props: {
   const [lista, setLista] = useState(props.archivos);
   const caption = useWritingField({ initial: props.initialCaption });
   const [hd, setHd] = useState(false);
-  const hayFotos = lista.some((archivo) => archivo.type.startsWith('image/') && archivo.type !== 'image/gif');
+  const canBeLighter = lista.some((archivo) => /^(image|video)\//.test(archivo.type) && archivo.type !== 'image/gif');
   const vistas = useMemo(() => lista.map((archivo) => (archivo.type.startsWith('image/') ? URL.createObjectURL(archivo) : null)), [lista]);
   useEffect(() => () => vistas.forEach((url) => url && URL.revokeObjectURL(url)), [vistas]);
   useEffect(() => {
@@ -90,12 +90,12 @@ export function SendFilesDialog(props: {
           );
         })}
       </ul>
-      {hayFotos ? (
+      {canBeLighter ? (
         <label className="mb-3 flex min-h-[44px] cursor-pointer items-center gap-3 text-sm">
           <input data-testid="interruptor-hd" type="checkbox" checked={hd} onChange={(evento) => setHd(evento.target.checked)} className="h-5 w-5 accent-primary" />
           <span>
             <span className="font-semibold">Calidad HD</span>
-            <span className="block text-[12px] text-on-surface-variant">{hd ? 'Se manda la foto original.' : 'Se manda más liviana, como en WhatsApp.'}</span>
+            <span className="block text-[12px] text-on-surface-variant">{hd ? 'Se manda el original.' : 'Se manda más liviana, como en WhatsApp.'}</span>
           </span>
         </label>
       ) : null}

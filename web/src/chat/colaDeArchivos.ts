@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { MessageTarget } from '@lilachat/shared';
+import { joinedShare, type MessageTarget } from '@lilachat/shared';
 import type { ChatMessage, MensajeEnPantalla } from './types';
 
 /**
@@ -32,6 +32,8 @@ export type ArchivoPendiente = {
   queuedAt: string;
   /** «HD»: prepared again on the next page, it is not compressed either. */
   hd?: boolean;
+  /** Left by an earlier page: its video goes as it is, in case making it light is what closed that page. */
+  takenUp?: boolean;
   preparando: boolean;
   progreso?: number;
   fallo?: string;
@@ -46,9 +48,16 @@ export type DatosDeSubida = Pick<ArchivoPendiente, 'archivo' | 'nombre' | 'chatI
 };
 export type ResultadoDeSubida = { ok: true; mensaje?: ChatMessage } | { ok: false; message: string; reintentable: boolean };
 
+/** What the ring has to move before drawing again. */
+const VISIBLE_STEP = 0.02;
+
+export type OpcionesDePreparar = { hd: boolean; takenUp: boolean; onShare: (share: number) => void };
+export type Preparado = { archivo: Blob; nombre: string; mime: string; width?: number; height?: number; durationMs?: number };
+
 export type DependenciasDeLaCola = {
   subir: (datos: DatosDeSubida) => Promise<ResultadoDeSubida>;
-  preparar: (archivo: File, hd: boolean) => Promise<{ archivo: Blob; nombre: string; mime: string; width?: number; height?: number }>;
+  /** `onShare`: how much of the ring making it light has taken (a video takes a while). */
+  preparar: (archivo: File, opciones: OpcionesDePreparar) => Promise<Preparado>;
   crearVista: (archivo: Blob) => string | null;
   revocarVista: (url: string) => void;
   uuid: () => string;
@@ -77,6 +86,8 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
     deps.soltar?.(clientKey);
     avisar();
   };
+  /** Each change draws the chat again, and the encoder reports every frame. */
+  const worthTelling = (clientKey: string, share: number) => share - (cola.find((uno) => uno.clientKey === clientKey)?.progreso ?? 0) >= VISIBLE_STEP;
   const vistaDe = (archivo: Blob) => (archivo.type.startsWith('image/') ? deps.crearVista(archivo) : null);
 
   async function encolar(chatId: string, archivo: File, opciones: OpcionesDeEnvio): Promise<void> {
@@ -89,9 +100,10 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
     await prepareAndSend(waiting);
   }
 
-  async function prepareAndSend({ clientKey, archivo, hd }: ArchivoPendiente): Promise<void> {
+  async function prepareAndSend({ clientKey, archivo, hd, takenUp }: ArchivoPendiente): Promise<void> {
+    const onShare = (progreso: number) => worthTelling(clientKey, progreso) && cambiar(clientKey, { progreso });
     try {
-      cambiar(clientKey, { ...(await deps.preparar(archivo as File, Boolean(hd))), preparando: false });
+      cambiar(clientKey, { ...(await deps.preparar(archivo as File, { hd: Boolean(hd), takenUp: Boolean(takenUp), onShare })), preparando: false });
     } catch {
       // It could not be compressed: it goes as it is.
       cambiar(clientKey, { preparando: false });
@@ -100,12 +112,14 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
   }
 
   async function subirUno(archivo: ArchivoPendiente): Promise<void> {
-    const resultado = await deps.subir({ ...archivo, onProgreso: (progreso) => cambiar(archivo.clientKey, { progreso }) });
-    if (resultado.ok) {
-      if (resultado.mensaje) alConfirmar?.(resultado.mensaje);
+    // The ring goes on from where making it light left it.
+    const onProgreso = (share: number) => cambiar(archivo.clientKey, { progreso: joinedShare(archivo.progreso, share) });
+    const sent = await deps.subir({ ...archivo, onProgreso });
+    if (sent.ok) {
+      if (sent.mensaje) alConfirmar?.(sent.mensaje);
       return sacar(archivo.clientKey);
     }
-    cambiar(archivo.clientKey, { fallo: resultado.message, progreso: undefined, lackedSignal: resultado.reintentable });
+    cambiar(archivo.clientKey, { fallo: sent.message, progreso: undefined, lackedSignal: sent.reintentable });
   }
 
   async function drenar(): Promise<void> {
@@ -139,9 +153,10 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
     async retomar(archivos: ArchivoPendiente[]) {
       const missing = archivos.filter((uno) => !cola.some((otro) => otro.clientKey === uno.clientKey));
       if (missing.length === 0) return;
-      cola = [...missing.map((uno) => ({ ...uno, vista: vistaDe(uno.archivo) })), ...cola];
+      const back = missing.map((uno) => ({ ...uno, takenUp: true, vista: vistaDe(uno.archivo) }));
+      cola = [...back, ...cola];
       avisar();
-      await Promise.all(missing.map(prepareAndSend));
+      await Promise.all(back.map(prepareAndSend));
     },
     /** Another person in this tab. */
     vaciar() {

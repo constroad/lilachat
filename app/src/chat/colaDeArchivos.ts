@@ -5,15 +5,16 @@ import * as Crypto from 'expo-crypto';
 import { loadCredential } from '../auth/credentialStore';
 import { reportarError } from '../ui/reportarError';
 import { decidirSubida, paraPersistir, siguienteArchivo, type ArchivoEnCola } from './colaDeArchivosMotor';
-import { keepsLocalCopy } from './colaDeArchivosMotor';
+import { fromDisk, keepsLocalCopy } from './colaDeArchivosMotor';
 import { uploadMedia, type SealedUpload } from './mediaUpload';
-import { createMediaKey, serializeMediaSecret, validateMedia, type Envelope } from '@lilachat/shared';
+import { createMediaKey, joinedShare, serializeMediaSecret, validateMedia, type Envelope } from '@lilachat/shared';
 import { File } from 'expo-file-system';
 import { sealFile } from '../crypto/sealedFiles';
 import { rememberOpened } from './secretMediaFiles';
 import type { ServerMessage } from './socketClient';
 import { alConectar } from './socketClient';
 import { valeAvisarProgreso } from './progresoDeSubida';
+import { canShrinkVideo, makeLighterVideo } from './lighterVideo';
 import { shrinkPhotoFile } from './shrinkPhoto';
 import { forgetAllResumableUploads, phoneResumeStore } from './resumableUploads';
 
@@ -37,8 +38,8 @@ const CLAVE = 'lilachat-cola-archivos';
 const CARPETA = `${FileSystem.documentDirectory ?? ''}cola-archivos/`;
 
 let cola: ArchivoEnCola[] = [];
-/** 0→1 del archivo que está subiendo ahora. */
-let progreso: { clientKey: string; ratio: number } | null = null;
+/** 0→1 of each file being made light or going up: one can be prepared while another uploads. */
+const shares = new Map<string, number>();
 let hidratando: Promise<void> | null = null;
 let subiendo = false;
 /** The signal came back during a pass: its failure does not wait. */
@@ -62,7 +63,14 @@ export function pendingFilesCount(): number {
 export function archivosDelChat(chatId: string): { archivo: ArchivoEnCola; progreso?: number }[] {
   return cola
     .filter((archivo) => archivo.chatId === chatId)
-    .map((archivo) => ({ archivo, progreso: progreso?.clientKey === archivo.clientKey ? progreso.ratio : undefined }));
+    .map((archivo) => ({ archivo, progreso: shares.get(archivo.clientKey) }));
+}
+
+/** By visible steps (FL12): every report draws the chat's screen again. */
+function report(clientKey: string, ratio: number): void {
+  if (!valeAvisarProgreso(shares.get(clientKey) ?? null, ratio)) return;
+  shares.set(clientKey, ratio);
+  avisar();
 }
 
 async function persistir(): Promise<void> {
@@ -124,7 +132,7 @@ function hidratar(): Promise<void> {
       const crudo = await AsyncStorage.getItem(CLAVE).catch(() => null);
       if (crudo) {
         try {
-          cola = [...(JSON.parse(crudo) as ArchivoEnCola[]), ...cola];
+          cola = [...fromDisk(JSON.parse(crudo) as ArchivoEnCola[]), ...cola];
         } catch {
           // Un JSON roto no traba la app: se arranca con lo que haya.
         }
@@ -171,6 +179,7 @@ export async function encolarArchivo(params: ArchivoNuevo & { hd?: boolean }): P
   let preparado: Prepared;
   try {
     preparado = await prepararArchivo(archivo, clientKey, Boolean(hd));
+    preparado = await lightenVideo(preparado, { clientKey, hd: Boolean(hd), stamped: Boolean(archivo.stamp), secret: Boolean(seal) });
     if (seal) preparado = { ...preparado, sealed: await sealPrepared(preparado, archivo, clientKey, seal) };
   } catch (error) {
     cola = cola.filter((uno) => uno.clientKey !== clientKey);
@@ -183,7 +192,7 @@ export async function encolarArchivo(params: ArchivoNuevo & { hd?: boolean }): P
     if (preparado.sealed) await FileSystem.deleteAsync(preparado.sealed.uri, { idempotent: true }).catch(() => undefined);
     return;
   }
-  actualizar(clientKey, { ...preparado, preparando: false });
+  actualizar(clientKey, { ...preparado, preparando: false, lightening: false });
   avisar();
   await persistir();
   void drenarArchivos();
@@ -203,7 +212,25 @@ async function prepararArchivo(archivo: ArchivoNuevo, clientKey: string, hd: boo
   return { ...fuente, uri: destino, sizeBytes: await knownSize(destino, fuente.sizeBytes) };
 }
 
-type Prepared = Awaited<ReturnType<typeof prepararArchivo>> & { sealed?: SealedUpload };
+type Prepared = Awaited<ReturnType<typeof prepararArchivo>> & { durationMs?: number; sealed?: SealedUpload };
+
+/**
+ * A heavy video made light before it goes up (José 17/12, `lighterVideo.ts`).
+ * It takes a while, so its original waits already kept in the queue: closing
+ * the app does not lose it. Not in a secret chat: kept without its seal, the
+ * next start would send it in clear.
+ */
+async function lightenVideo(prepared: Prepared, { clientKey, hd, stamped, secret }: { clientKey: string; hd: boolean; stamped: boolean; secret: boolean }): Promise<Prepared> {
+  if (!canShrinkVideo({ ...prepared, hd, stamped })) return prepared;
+  if (!secret) {
+    actualizar(clientKey, { ...prepared, preparando: false, lightening: true });
+    await persistir();
+  }
+  const light = await makeLighterVideo({ ...prepared, id: clientKey, target: `${CARPETA}${clientKey}-light.mp4` }, (share) => report(clientKey, share));
+  if (!light) return prepared;
+  await FileSystem.deleteAsync(prepared.uri, { idempotent: true }).catch(() => undefined);
+  return light;
+}
 
 /**
  * A secret chat's photo or video (pending 67): encrypted next to its plain
@@ -235,6 +262,7 @@ async function knownSize(uri: string, reported: number): Promise<number> {
 async function sacar(clientKey: string, opciones: { confirmado?: boolean } = {}): Promise<void> {
   const archivo = cola.find((uno) => uno.clientKey === clientKey);
   cola = cola.filter((uno) => uno.clientKey !== clientKey);
+  shares.delete(clientKey);
   // Sent or discarded: the address of its unfinished upload is no use; the server lets the pieces expire.
   await phoneResumeStore.forget(clientKey);
   // Lo que subió conserva su copia para la burbuja; lo descartado, no.
@@ -262,6 +290,8 @@ export async function drenarArchivos(): Promise<void> {
       if (!archivo) break;
       const credencial = await loadCredential();
       if (!credencial) break;
+      // The ring goes on from where making its video light left it.
+      const made = shares.get(archivo.clientKey);
       const resultado = await uploadMedia({
         token: credencial.jwt,
         chatId: archivo.chatId,
@@ -279,15 +309,9 @@ export async function drenarArchivos(): Promise<void> {
         target: archivo.target,
         sealed: archivo.sealed,
         stamp: archivo.stamp,
-        onProgress: (ratio) => {
-          const avisado = progreso?.clientKey === archivo.clientKey ? progreso.ratio : null;
-          // Por pasos visibles (FL12): cada aviso redibuja la pantalla del chat.
-          if (!valeAvisarProgreso(avisado, ratio)) return;
-          progreso = { clientKey: archivo.clientKey, ratio };
-          avisar();
-        },
+        onProgress: (ratio) => report(archivo.clientKey, joinedShare(made, ratio)),
       });
-      progreso = null;
+      shares.delete(archivo.clientKey);
       const decision = decidirSubida(resultado, archivo);
       if (decision.accion === 'confirmar') {
         // Primero el confirmado al chat, después se quita la pendiente: sin
@@ -349,7 +373,7 @@ export const descartarArchivo = (clientKey: string): Promise<void> => sacar(clie
 export async function olvidarArchivos(): Promise<void> {
   cola = [];
   copiasConfirmadas.clear();
-  progreso = null;
+  shares.clear();
   if (reintento) clearTimeout(reintento);
   reintento = null;
   avisar();

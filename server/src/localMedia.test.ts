@@ -86,6 +86,23 @@ describe('own media storage (pending 82)', () => {
     }
   });
 
+  it('one that arrives light from the phone is not encoded again; its index moves to the front if it was last (José 17/12)', async () => {
+    const box = (type: string, size: number) => { const bytes = Buffer.alloc(size, 1); bytes.writeUInt32BE(size, 0); bytes.write(type, 4, 'latin1'); return bytes; };
+    const MB = 1024 * 1024;
+    const ready = Buffer.concat([box('ftyp', 24), box('moov', 64), box('mdat', 5 * MB)]);
+    const indexLast = Buffer.concat([box('ftyp', 24), box('mdat', 5 * MB), box('moov', 64)]);
+    const videoCompactor = vi.fn(async () => true);
+    const videoIndexer = vi.fn(async (_source: string, target: string) => { await writeFile(target, ready); return true; });
+    const uploader = buildLocalUploader({ disk: () => disk, fallback, videoThumbnail: async () => false, videoCompactor, videoIndexer, videoFacts: async () => ({ codec: 'h264', width: 720, height: 1280, kbps: 2_100 }) });
+    for (const bytes of [ready, indexLast]) {
+      const outcome = await uploader.upload({ chatId: CHAT, fileName: 'clip.mp4', mimeType: 'video/mp4', kind: 'video', bytes });
+      if (!outcome.ok) throw new Error('upload failed');
+      expect((await readFile(path.join(root, ownMediaRelative(outcome.media.url)!))).equals(ready)).toBe(true);
+    }
+    expect(videoCompactor).not.toHaveBeenCalled();
+    expect(videoIndexer).toHaveBeenCalledOnce();
+  });
+
   it('without a thumbnail there is no shape to read: no width or height, not a false square', async () => {
     const uploader = buildLocalUploader({ disk: () => disk, fallback, videoThumbnail: async () => false });
     const outcome = await uploader.upload({ chatId: CHAT, fileName: 'v.mp4', mimeType: 'video/mp4', kind: 'video', bytes: Buffer.from('not really a video') });

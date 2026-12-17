@@ -53,6 +53,17 @@ export function compactArgs(source: string, target: string, encoder: Encoder): s
   ];
 }
 
+/** The same video with its index at the front, nothing encoded again: for one that arrives light (`localMediaUploader.ts`). */
+export const ffmpegIndexFirst: VideoCompactor = async (source, target) => {
+  try {
+    await run(process.env.FFMPEG_BIN || 'ffmpeg', ['-y', '-loglevel', 'error', '-i', source, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-movflags', '+faststart', target], { timeout: COMPACT_TIMEOUT_MS });
+    return true;
+  } catch (error) {
+    console.warn('[video] its index could not be moved:', error instanceof Error ? error.message.slice(0, 160) : error);
+    return false;
+  }
+};
+
 /** The copy with the machine's ffmpeg (`FFMPEG_BIN` or PATH) within `timeoutMs`; false when no encoder could make it. */
 export const ffmpegCompactorWithin = (timeoutMs: number): VideoCompactor => async (source, target) => {
   for (const encoder of ENCODERS) {

@@ -406,8 +406,10 @@ function MessageMedia({ mensaje, album, edge = false, overlay }: Omit<ContentPro
   const beside = edge ? '' : 'mb-1';
   const time = overlay ? <MediaTimeOverlay>{overlay}</MediaTimeOverlay> : null;
   if (album) return <div className={`relative ${beside}`}><AlbumGridWeb items={album} onOpen={onVerFoto} />{time}</div>;
-  if (!media?.url) return null;
-  const url = media.url;
+  // A video on its way has no frame to show yet: without this its bubble was empty for as long as it took (17/12).
+  const videoGoingUp = mensaje.estado === 'enviando' && Boolean(media?.mime?.startsWith('video/'));
+  if (!media || (!media.url && !videoGoingUp)) return null;
+  const url = media.url ?? '';
   if (isAnimatedImage(media.mime) && !mensaje.estado) {
     return <div className={`relative ${beside}`}><GifInBubble testId={`gif-${mensaje.clientKey}`} url={url} alt={mensaje.body ?? 'GIF'} width={media.width} height={media.height} onOpen={() => onVerFoto(mensaje)} />{time}</div>;
   }

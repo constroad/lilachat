@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeCaches } from '../test/fakeCaches';
-import type { DatosDeSubida, ResultadoDeSubida } from './colaDeArchivos';
+import type { DatosDeSubida, OpcionesDePreparar, ResultadoDeSubida } from './colaDeArchivos';
 
 /** 16/12: an attachment still going up was lost on closing the web, whatever the browser's storage did. */
 const CHAT = '6a90cf9012ab34cd56ef7890';
@@ -9,7 +9,7 @@ const photo = (name = 'obra.png') => new File(['pixels'], name, { type: 'image/p
 
 /** A page just opened: nothing of the last one is left but what the browser kept. */
 const asItIs = async (file: File) => ({ archivo: file as Blob, nombre: file.name, mime: file.type });
-async function openPage(upload: (sent: DatosDeSubida) => Promise<ResultadoDeSubida>, userId = 'me', prepare: (file: File, hd: boolean) => ReturnType<typeof asItIs> = asItIs) {
+async function openPage(upload: (sent: DatosDeSubida) => Promise<ResultadoDeSubida>, userId = 'me', prepare: (file: File, options: OpcionesDePreparar) => ReturnType<typeof asItIs> = asItIs) {
   vi.resetModules();
   const [{ crearColaDeArchivos }, files, work, stamps] = [await import('./colaDeArchivos'), await import('./unsentFiles'), await import('../local/unsavedWork'), await import('./camera/shotStamp')];
   let n = 0;
@@ -56,11 +56,11 @@ describe('a file still going up when the web closes', () => {
     await waitFor(() => expect(store.kept()).toHaveLength(1));
     await waitFor(() => expect(first.work.hasUnsavedWork()).toBe(false));
 
-    const prepare = vi.fn(async (_file: File, _hd: boolean) => ({ archivo: new Blob(['less'], { type: 'image/jpeg' }) as Blob, nombre: 'obra.jpg', mime: 'image/jpeg' }));
+    const prepare = vi.fn(async (_file: File, _options: OpcionesDePreparar) => ({ archivo: new Blob(['less'], { type: 'image/jpeg' }) as Blob, nombre: 'obra.jpg', mime: 'image/jpeg' }));
     const upload = vi.fn(async (_sent: DatosDeSubida): Promise<ResultadoDeSubida> => ({ ok: true }));
     await openPage(upload, 'me', prepare);
     await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
-    expect(prepare.mock.calls[0]).toEqual([expect.objectContaining({ name: 'obra.png', size: 6 }), true]);
+    expect(prepare.mock.calls[0]).toEqual([expect.objectContaining({ name: 'obra.png', size: 6 }), expect.objectContaining({ hd: true, takenUp: true })]);
     expect(upload.mock.calls[0]![0]).toMatchObject({ nombre: 'obra.jpg', caption: 'Avance', archivo: expect.objectContaining({ size: 4 }) });
     await waitFor(() => expect(store.kept()).toEqual([]));
   });

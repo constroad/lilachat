@@ -93,4 +93,29 @@ describe('cola de archivos de la web', () => {
     await esperar();
     expect(orden).toEqual(['clave-1', 'clave-2']);
   });
+
+  it('a video shows how far it got while it is made light, and the ring goes on from there (José 17/12)', async () => {
+    let finish: () => void = () => undefined;
+    const shown: (number | undefined)[] = [];
+    const { cola, deps } = armar(vi.fn(async (datos) => (datos.onProgreso(0.5), shown.push(cola.delChat(CHAT)[0]!.progreso), { ok: true as const })));
+    deps.preparar = (archivo, { onShare }) => new Promise((resolve) => {
+      onShare(0.2);
+      onShare(0.205);
+      shown.push(cola.delChat(CHAT)[0]!.progreso);
+      onShare(0.4);
+      finish = () => resolve({ archivo, nombre: 'v.mp4', mime: 'video/mp4', width: 720, height: 1280, durationMs: 30_000 });
+    });
+    const going = cola.encolar(CHAT, new File(['x'], 'v.mov', { type: 'video/quicktime' }), {});
+    finish();
+    await going;
+    expect(shown[0]).toBe(0.2);
+    expect(shown[1]).toBeCloseTo(0.7);
+    expect(deps.subir).toHaveBeenCalledWith(expect.objectContaining({ nombre: 'v.mp4', mime: 'video/mp4', durationMs: 30_000 }));
+  });
+
+  it('what an earlier page left is told apart: making its video light may be what closed it', async () => {
+    const { cola, deps } = armar();
+    await cola.retomar([{ clientKey: 'de-antes', chatId: CHAT, archivo: foto(), nombre: 'v.mp4', mime: 'video/mp4', vista: null, queuedAt: 'x', preparando: true }]);
+    expect(deps.preparar).toHaveBeenCalledWith(expect.any(File), expect.objectContaining({ takenUp: true }));
+  });
 });

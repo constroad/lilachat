@@ -21,6 +21,13 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Pegar una imagen copiada: `useClipboardImage.ts`, `PasteImageChip.tsx`.
 - Reintento (26/11): 401, 408, 429, 502, 503 y 504 vuelven a la cola (`isRetryableUploadStatus`); antes solo 503.
 - Subida con anillo de progreso: `mediaUpload.ts`, `AnilloDeSubida.tsx`, `progresoDeSubida.ts`, `colaDeArchivos.ts` + `colaDeArchivosMotor.ts`, `mensajeSubido.ts`. CHAT-MOTION d (16/12): el arco avanza animado entre los avisos de 4 %; la foto va a media opacidad y a 0,92 mientras sube, y queda plena y crece a su tamaño al enviarse (`UploadedPicture.tsx`, `uploadVisual`). Si falla, la burbuja muestra «Reintentar» sobre la foto.
+- Video liviano ANTES de subir (17/12, José: «que achique el video en el teléfono también»): un video de 4 MB o más se
+  convierte en el teléfono a mp4 H.264, lado largo ≤ 1280 y 2 Mbps, igual que la copia del server (`shared/src/lighterVideo.ts`).
+  Módulo nativo `app/modules/video-shrink` (Media3 Transformer 1.9.0, la MISMA versión de `expo-video`), de disco a disco;
+  `lighterVideo.ts` + `lighterVideoFlow.ts`. Uno a la vez. Va el original si ahorra menos de 30 %, si demora más de 1,5 veces lo que
+  dura (el tiempo con la app guardada no cuenta), si el teléfono no puede, con «HD» o con sello. El anillo usa 40 % para convertir.
+  Mientras convierte, el original ya está en la cola en disco (`lightening`): si la app se cierra, al volver va el original. En un chat
+  secreto no se guarda hasta sellarlo. Sin el módulo (APK anterior) va el original, como antes.
 - Subida reanudable por trozos (30/11, José: «si tenemos el paquete tus…»): `resumableUploads.ts` lee del disco un trozo de 4 MB por vez
   (`File.open` + `readBytes`, nunca el video entero en memoria) y lo manda por XHR. La dirección de cada subida a medias queda en
   AsyncStorage (`lilachat-subidas-reanudables`, por `clientKey`): un corte o cerrar la app sigue desde donde quedó.
@@ -122,6 +129,10 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Archivos en espera dentro del campo; el botón dice «Enviar» (13/11).
 - Pegar imagen: el texto escrito pasa como pie (`TypedCaption`, 11/11). Enter envía, Shift+Enter no.
 - Subida y compresión: `mediaUpload.ts`, `shrinkPhoto.ts`, `colaDeArchivos.ts`, `colaDeArchivosWeb.ts`, `progresoDeSubida.ts`, `AnilloDeSubida.tsx`.
+- Video liviano antes de subir (17/12): `lighterVideo.ts`, mismas reglas que el APK, con WebCodecs y `mediabunny` 1.66.0 (MPL-2.0,
+  gratis, sin modificar; se baja solo al convertir). Corre en la página, sin workers: la CSP no cambia. El sonido se copia tal cual. La
+  copia vive en memoria: si pesaría más de 200 MB, va el original. Lo que dejó otra página sin enviar (`takenUp`) va sin convertir. «HD»
+  aparece también con un video. La burbuja de un video en curso muestra el marco oscuro y el anillo (antes salía vacía).
 - Subida reanudable (30/11): el mismo motor que el APK, con trozos `Blob.slice` del archivo. La dirección vive en memoria
   (`memoryResumeStore`): un corte se reanuda mientras la pestaña siga abierta; al recargar, el archivo sube desde cero. Un 502/504 se reintenta como en el APK (`isRetryableUploadStatus`).
 - **Un archivo sin enviar sobrevive a cerrar la web** (16/12, `unsentFiles.ts` sobre `web/src/local/asideStore.ts`): cada
@@ -188,6 +199,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   `subir_al_drive` con el sello que quema el server; luego se ata a la unidad. Ver `obra-informes.md`.
 - Sello de la cámara del chat, quemado una vez al comprimir: `chatMediaStamp.ts` (foto), `videoStamp.ts` (video con ffmpeg, AAC).
 - Video liviano al llegar (12/12, `videoCompact.ts`): un video de 4 MB o más se guarda como copia mp4 H.264 con el lado largo ≤ 1280, ~2 Mbps, AAC 96k y el índice al principio (`faststart`), como WhatsApp, para que empiece mientras baja. Codificador de hardware de la Mac (`h264_videotoolbox`), `libx264` si no está, tope de 90 s. Si falla o no ahorra al menos 20 %, queda el original. La subida espera la copia. Cubre lo que sube el APK y la web; los videos ya enviados siguen como estaban. El mensaje guarda el tamaño y el tipo de lo guardado (`storedMime`: la copia es `video/mp4`). Medido en producción el 13/12: un clip 1080p de 14,4 MB quedó en 1,39 MB, servido con `Accept-Ranges`.
+- Video que ya llega liviano (17/12, `videoFacts.ts`): H.264, lado largo ≤ 1280 y hasta 2,8 Mbps no se vuelve a convertir. Si su índice
+  está al final, solo se mueve al principio (`ffmpegIndexFirst`, sin recodificar).
 - Videos YA enviados (13/12, `videoBackfill.ts`): con `VIDEO_BACKFILL_CHAT=<chatId>[,…]` en el entorno, el server al arrancar hace la copia liviana de cada video de 4 MB o más de ese chat, junto al original (`<nombre>_720.mp4`), y el mensaje pasa a apuntarla (url, tamaño, `video/mp4`) en una sola escritura. El original queda: un teléfono con la dirección vieja la sigue viendo. Uno tras otro, tope de 30 min por video. Una copia no se vuelve a copiar. Al terminar, el log dice que se quite la variable.
 - Primera página del PDF (17/11): `pdfThumbnail.ts` con `pdfjs-dist` y `@napi-rs/canvas`. Tope 15 s y 40 MB. Guarda `media.thumbUrl` y `media.pages`.
 - Relleno de PDF viejos: `pdfThumbnailBackfill.ts`. En la mini, desde la RAÍZ de la release: `node_modules/.bin/tsx server/src/pdfBackfillCli.ts` (sin `--apply` solo cuenta). `npm run pdf:miniaturas -w server` falla allí: corre en `server/` y `env.ts` no encuentra el `.env`, que Torre enlaza en la raíz.

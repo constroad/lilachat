@@ -4,12 +4,13 @@ import { mkdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { promisify } from 'node:util';
-import { buildMediaPath, buildStorageName } from '@lilachat/shared';
+import { buildMediaPath, buildStorageName, isLightVideo, type VideoFacts } from '@lilachat/shared';
 import type { Disco } from './disco.js';
 import { buildLilaUploader, type MediaUploader, type UploadOutcome, type UploadTarget, type UploadedMedia } from './mediaClient.js';
 import { MEDIA_PREFIX, mediaDisk } from './mediaDisk.js';
 import { pdfThumbnail as pdfFirstPage, type PdfThumbnail } from './pdfThumbnail.js';
-import { ffmpegCompactor, keepCompacted, shouldCompact, type VideoCompactor } from './videoCompact.js';
+import { ffmpegCompactor, ffmpegIndexFirst, keepCompacted, shouldCompact, type VideoCompactor } from './videoCompact.js';
+import { indexComesFirst, videoFactsOf } from './videoFacts.js';
 
 const run = promisify(execFile);
 const THUMB_SIDE = 640;
@@ -60,7 +61,7 @@ const nameWithHash = (storageName: string, hash: string): string => {
  * (before `medios:init` runs on the mini) uploads keep going to lila, so nobody
  * loses a photo during the move.
  */
-type LocalDeps = { disk: () => Disco | null; fallback: MediaUploader; videoThumbnail?: VideoThumbnailMaker; pdfThumbnail?: PdfThumbnailMaker; videoCompactor?: VideoCompactor; now?: () => Date };
+type LocalDeps = { disk: () => Disco | null; fallback: MediaUploader; videoThumbnail?: VideoThumbnailMaker; pdfThumbnail?: PdfThumbnailMaker; videoCompactor?: VideoCompactor; videoFacts?: (file: string) => Promise<VideoFacts | null>; videoIndexer?: VideoCompactor; now?: () => Date };
 
 /** Its picture, if it has one: a photo, a video's first frame, a PDF's first page (José 17/11) with its page count. */
 async function thumbnailOf(deps: LocalDeps, params: UploadTarget, source: string, target: string): Promise<{ made: boolean; pages?: number }> {
@@ -74,13 +75,27 @@ const asMp4 = (name: string): string => `${name.replace(/\.[^./]+$/, '')}.mp4`;
 
 type Kept = { file: string; bytes: number; name: string };
 
+const sizeOf = async (file: string): Promise<number> => (await stat(file).catch(() => ({ size: 0 }))).size;
+
+/** One the phone already made light (José 17/12) is never encoded again: at most its index moves to the front, so it starts while it downloads. */
+async function alreadyLight(deps: LocalDeps, received: { temporal: string; bytes: number }, name: string): Promise<Kept | null> {
+  if (!isLightVideo(await (deps.videoFacts ?? videoFactsOf)(received.temporal))) return null;
+  const original = { file: received.temporal, bytes: received.bytes, name };
+  if (await indexComesFirst(received.temporal)) return original;
+  const copy = `${received.temporal}.mp4`;
+  const bytes = (await (deps.videoIndexer ?? ffmpegIndexFirst)(received.temporal, copy)) ? await sizeOf(copy) : 0;
+  await rm(bytes ? received.temporal : copy, { force: true });
+  return bytes ? { file: copy, bytes, name: asMp4(name) } : original;
+}
+
 /** A heavy video becomes its light mp4 copy (`videoCompact.ts`, José 12/12); anything else, or a copy not worth it, stays as received. */
 async function lightVersion(deps: LocalDeps, kind: string, received: { temporal: string; bytes: number }, name: string): Promise<Kept> {
   const original = { file: received.temporal, bytes: received.bytes, name };
   if (!shouldCompact(kind, received.bytes)) return original;
+  const light = await alreadyLight(deps, received, name);
+  if (light) return light;
   const copy = `${received.temporal}.mp4`;
-  const made = await (deps.videoCompactor ?? ffmpegCompactor)(received.temporal, copy);
-  const copyBytes = made ? (await stat(copy).catch(() => ({ size: 0 }))).size : 0;
+  const copyBytes = (await (deps.videoCompactor ?? ffmpegCompactor)(received.temporal, copy)) ? await sizeOf(copy) : 0;
   if (!keepCompacted(received.bytes, copyBytes)) {
     await rm(copy, { force: true });
     return original;

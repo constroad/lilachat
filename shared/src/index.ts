@@ -386,6 +386,7 @@ export * from './plantExtras.js';
 export * from './dispatchTools.js';
 export * from './dispatchCalls.js';
 export * from './dispatchDesk.js';
+export * from './dispatchOffline.js';
 export * from './dispatchHost.js';
 export * from './dispatchShelf.js';
 export * from './plantActions.js';

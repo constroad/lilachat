@@ -366,7 +366,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     <KeptFormsBand jwt={credential.jwt} />
     <div className="relative flex min-h-0 flex-1">
       <WhatsNewDialog />
-      <DispatchScreenHost />
+      <DispatchScreenHost jwt={credential.jwt} />
       <WebCameraHost />
       {panel === 'both' ? (
         <AppRail

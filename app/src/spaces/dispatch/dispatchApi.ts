@@ -1,13 +1,15 @@
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
-import { DispatchDesk, dispatchToolsPath, DRIVE_VIDEO_SECONDS, driveFileRefusal, limaDay, ownRefusalOf, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type KeptUpload, type ThermometerShot, type UploadAsked } from '@lilachat/shared';
+import { DispatchDesk, dispatchToolsPath, DRIVE_VIDEO_SECONDS, driveFileRefusal, limaDay, ownRefusalOf, resumeDispatches, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type KeptUpload, type ThermometerShot, type UploadAsked } from '@lilachat/shared';
+import { loadCredential } from '../../auth/credentialStore';
 import { BASE_URL } from '../../api/client';
 import { jsonCall } from '../../api/jsonCall';
 import { shrinkPhotoFile } from '../../chat/shrinkPhoto';
 import { subirPorXhr } from '../../chat/subidaXhr';
 import { openCamera } from '../../chat/camara/cameraRequests';
 import { pickDriveFiles, prepared, preparedShot, sendToDrive } from '../clients/useDriveUpload';
-import { dropEvidence, evidenceWaiting, isVideoSource, keepEvidence, keptSource, uriOf, type EvidenceSource } from './uploadShelf';
+import { offlinePlant, plantsWaiting } from './plantMemory';
+import { dropEvidence, evidenceSpaces, evidenceWaiting, isVideoSource, keepEvidence, keptSource, uriOf, type EvidenceSource } from './uploadShelf';
 
 const portOf = ({ jwt, spaceId, chatId }: DispatchPlace): DispatchPort => ({
   async send(tool, args, requestId) {
@@ -18,7 +20,7 @@ const portOf = ({ jwt, spaceId, chatId }: DispatchPlace): DispatchPort => ({
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 });
 
-export const openDesk = (place: DispatchPlace): DispatchDesk => new DispatchDesk(portOf(place), limaDay(Date.now()));
+export const openDesk = (place: DispatchPlace): DispatchDesk => new DispatchDesk(offlinePlant(place.spaceId, portOf(place)), limaDay(Date.now()));
 
 const CREATED = 201;
 const OK = 200;
@@ -47,6 +49,14 @@ export const copyOf = (source: EvidenceSource): Promise<EvidenceSource> => keptS
 /** What an earlier visit to this screen left without sending. */
 export const keptUploads = async (place: DispatchPlace): Promise<KeptUpload[]> =>
   (await evidenceWaiting(place.spaceId)).map(({ id, dispatchId, thermometer, source }) => ({ id, dispatchId, asked: uploadOf(place, source, thermometer) }));
+
+/** The signal came back: what waits leaves by itself, also with «Despachos» closed. */
+export async function sendWaitingDispatches(): Promise<void> {
+  const credential = await loadCredential();
+  if (!credential) return;
+  const spaces = new Set([...(await plantsWaiting()), ...(await evidenceSpaces())]);
+  await resumeDispatches([...spaces].map((spaceId) => ({ jwt: credential.jwt, spaceId })), openDesk, keptUploads);
+}
 
 const ASKS = {
   evidence: { title: 'Evidencia del despacho', video: { maxSeconds: DRIVE_VIDEO_SECONDS } },

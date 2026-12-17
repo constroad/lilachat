@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react';
 import { closeDispatches, noticeMs, openDispatches, showsCompany, unitTitle, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch, type PlantPage } from '@lilachat/shared';
+import { sendWaitingDispatches } from './dispatchApi';
 import { CompanyBand } from './dispatchPieces';
+import { KeptPlantLine } from './KeptPlantLine';
 import { LabView } from './LabView';
 import { PlantMenu } from './PlantMenu';
 import { QueueView } from './QueueView';
@@ -69,6 +71,7 @@ export function DispatchScreen({ place, desk, onClose }: OpenDispatches & { onCl
           {dispatch || page ? null : <button type="button" aria-label="Actualizar" data-testid="despachos-actualizar" disabled={state.loading} onClick={() => void desk.load()} className={ROUND}><RefreshCw size={20} className={state.loading && queue ? 'animate-spin motion-reduce:animate-none' : ''} /></button>}
           {queue && !page ? <button type="button" aria-label="Acciones de planta" data-testid="acciones-de-planta" onClick={() => setMenu(true)} className={ROUND}><Menu size={22} /></button> : null}
         </header>
+        <KeptPlantLine desk={desk} state={state} />
         <Content place={place} desk={desk} state={state} dispatch={dispatch} canWrite={canWrite} page={page} />
         {state.notice ? <Notice desk={desk} notice={state.notice} /> : null}
         {menu ? <PlantMenu desk={desk} state={state} dispatch={dispatch} canWrite={canWrite} onPage={(next) => (setMenu(false), setPage(next))} onClose={() => setMenu(false)} /> : null}
@@ -79,7 +82,13 @@ export function DispatchScreen({ place, desk, onClose }: OpenDispatches & { onCl
 }
 
 /** Beside the camera's, at the root of the app: whoever opened it can be built again under it. */
-export function DispatchScreenHost() {
+export function DispatchScreenHost({ jwt }: { jwt: string }) {
   const open = useSyncExternalStore(watchOpenDispatches, openDispatches);
+  useEffect(() => {
+    const send = () => void sendWaitingDispatches(jwt).catch((error: unknown) => console.warn('[dispatch] what waits did not go:', error instanceof Error ? error.message : error));
+    send();
+    window.addEventListener('online', send);
+    return () => window.removeEventListener('online', send);
+  }, [jwt]);
   return open ? <DispatchScreen place={open.place} desk={open.desk} onClose={closeDispatches} /> : null;
 }

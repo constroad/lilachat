@@ -55,6 +55,12 @@ export async function forgetPlace(scope: CommandScope): Promise<void> {
   await remove(pathOf(ACTIONS + scopeKeyOf(scope)));
   await keepOnlyCopiesOf(scope, []);
 }
+/** Other work without signal that lives with the copies and leaves with them («Despachos»). */
+export const readKept = read;
+export const keepBeside = write;
+export const keptOwner = (): number => owner;
+export const keptFiles = async (): Promise<string[]> => (await FileSystem.readDirectoryAsync(FOLDER).catch(() => [])).filter((file) => file.endsWith(JSON_FILE)).map((file) => file.slice(0, -JSON_FILE.length));
+
 /** On logout. */
 export async function forgetFormCopies(): Promise<void> {
   owner += 1;

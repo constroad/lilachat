@@ -16,9 +16,10 @@ export const shelfOfBase = (base: BaseLocal) => ({
     await base.meta.bulkDelete(expired.map((entry) => `${PREFIX}${entry.id}`));
     return waiting;
   },
+  spaces: async (): Promise<string[]> => (await base.meta.where('clave').startsWith(PREFIX).toArray()).map((row) => (row.valor as EvidenceEntry).spaceId),
 });
 
-const NOTHING_KEPT = { keep: async () => undefined, drop: async () => undefined, waiting: async (): Promise<EvidenceEntry[]> => [] };
+const NOTHING_KEPT = { keep: async () => undefined, drop: async () => undefined, waiting: async (): Promise<EvidenceEntry[]> => [], spaces: async (): Promise<string[]> => [] };
 
 export function shelfHere(): ReturnType<typeof shelfOfBase> {
   const userId = loadPerfil()?.userId;

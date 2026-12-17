@@ -54,7 +54,17 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - **Fotos sin señal** (`dispatchShelf.ts`): cada foto se copia en el aparato hasta que sube o se descarta. La app la
   guarda en `documentDirectory/dispatch-uploads/`; la web, en la base local de la persona. Al volver a abrir Despachos
   suben solas, con su misma clave. La cola dice «Queda 1 foto por subir». Duran 7 días y se borran al cerrar sesión.
-  No suben con la pantalla cerrada.
+- **Sin señal (José 17/12, `dispatchOffline.ts`).** Entre la pantalla y la red: recuerda el día de hoy y la flota de cada
+  empresa ya abierta. En la cola y en la unidad dice «Sin señal · datos de las 07:40 · 3 cambios por enviar · para terminar
+  hace falta señal» (`KeptPlantLine`).
+  - **Quedan en cola**, en orden y cada uno con su `request_id`: comenzar, placa, conductor (también uno nuevo), planta y
+    temperatura. Las fotos ya quedaban. Lo que Portal rechaza queda a la vista con su motivo y «Entendido».
+  - **Necesitan señal y lo dicen:** terminar (genera el vale y avisa), cancelar, placa de emergencia, producción, tanques,
+    laboratorio y cierre. Terminar nunca se adelanta a lo que espera.
+  - Al volver la red, o al abrir Obrix, sale todo solo aunque Despachos esté cerrado (`sendWaitingDispatches`), también las
+    fotos. En el APK, con la app viva; la tarea de fondo todavía no lleva Despachos.
+  - Guardado junto a los formularios sin señal (`plantMemory.ts`): cerrar sesión lo borra; perder el acceso también.
+  - Una unidad que el teléfono nunca vio no se inventa. La hora de «comenzar» es la de llegada a Portal.
 - Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` trae una planta de mentira (`scripts/e2eDispatch.ts`):
   «MAL001» se rechaza y «LEN001» pierde la respuesta. En la app, `app/.maestro/dispatch.yaml` y después
   `dispatch-plant.yaml`, con el mismo arnés.

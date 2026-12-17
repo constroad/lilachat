@@ -26,7 +26,7 @@ const heard = (next: Network.NetworkState) => {
 Network.addNetworkStateListener(heard);
 void Network.getNetworkStateAsync().then(heard).catch(() => undefined);
 /** Not measured yet counts as online: the call itself has its limit. */
-const online = (): boolean => !reading || isOnline(reading);
+export const online = (): boolean => !reading || isOnline(reading);
 
 const NO_SESSION = { ok: false as const, message: 'Sin sesión.' };
 /** Read from the keychain at each call: the token renews itself while a form is open. */

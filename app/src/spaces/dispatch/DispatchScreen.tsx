@@ -2,11 +2,15 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react-native';
 import { closeDispatches, noticeMs, openDispatches, showsCompany, unitTitle, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch, type PlantPage } from '@lilachat/shared';
+import { alConectar, getSocket } from '../../chat/socketClient';
 import { Modal } from '../../ui/Modal';
 import { ABOVE_OVERLAYS } from '../../ui/overlay/OverlayHost';
+import { reportarError } from '../../ui/reportarError';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
+import { sendWaitingDispatches } from './dispatchApi';
 import { CompanyBand } from './dispatchPieces';
+import { KeptPlantLine } from './KeptPlantLine';
 import { LabView } from './LabView';
 import { PlantMenu } from './PlantMenu';
 import { QueueView } from './QueueView';
@@ -73,6 +77,7 @@ export function DispatchScreen({ place, desk, onClose }: OpenDispatches & { onCl
             {dispatch || page ? null : <Pressable testID="despachos-actualizar" accessibilityLabel="Actualizar" disabled={state.loading} onPress={() => void desk.load()} className={`${ROUND} ${state.loading ? 'opacity-40' : ''}`}><RefreshCw size={20} color={colors['on-surface']} /></Pressable>}
             {queue && !page ? <Pressable testID="acciones-de-planta" accessibilityLabel="Acciones de planta" onPress={() => setMenu(true)} className={ROUND}><Menu size={22} color={colors['on-surface']} /></Pressable> : null}
           </View>
+          <KeptPlantLine desk={desk} state={state} />
           <Content place={place} desk={desk} state={state} dispatch={dispatch} canWrite={canWrite} page={page} />
         </View>
       </View>
@@ -90,6 +95,12 @@ function NoticeLayer({ desk }: { desk: DispatchDesk }) {
 /** At the root of the session: whoever opened it can be built again under it (a turned phone). */
 export function DispatchScreenHost() {
   const open = useSyncExternalStore(watchOpenDispatches, openDispatches);
+  useEffect(() => {
+    const send = () => void sendWaitingDispatches().catch((error: unknown) => reportarError('sendWaitingDispatches', error));
+    if (getSocket()?.connected) send();
+    const stop = alConectar(send);
+    return () => void stop();
+  }, []);
   return open ? <DispatchScreen place={open.place} desk={open.desk} onClose={closeDispatches} /> : null;
 }
 export function DispatchNoticeHost() {

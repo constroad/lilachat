@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DispatchDesk, DispatchPlace, ThermometerShot } from '@lilachat/shared';
 
 const jsonCall = vi.fn();
+vi.mock('./plantMemory', () => ({ offlinePlant: (_space: string, port: unknown) => port, plantsWaiting: async () => [] }));
+vi.mock('../../auth/credentialStore', () => ({ loadCredential: async () => null }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 vi.mock('expo-file-system/legacy', () => ({ deleteAsync: async () => undefined, copyAsync: async () => undefined, cacheDirectory: 'file:///' }));
 vi.mock('../../api/client', () => ({ BASE_URL: 'https://qa' }));

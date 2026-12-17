@@ -1,4 +1,5 @@
 import { dispatchAnswerOf, dispatchUploadOf, isDispatchWrite, resendWaitMs, writtenDispatchOf, type DispatchAnswer, type DispatchFailure, type DispatchTool } from './dispatchTools.js';
+import type { KeptPlant } from './dispatchOffline.js';
 import type { DriveUpload } from './driveUpload.js';
 import { labOrdersOf } from './plantExtras.js';
 import { plantQueueOf, type PlantDispatch, type PlantQueue } from './plantDispatch.js';
@@ -12,6 +13,9 @@ export type DispatchPort = {
   send(tool: DispatchTool, args: Record<string, unknown>, requestId: string): Promise<unknown>;
   newId(): string;
   wait(ms: number): Promise<void>;
+  /** What waits on this device and since when its day is (`dispatchOffline`); without it, only the network. */
+  kept?(): KeptPlant;
+  discard?(id: string): Promise<void>;
 };
 const NOTHING_CAME = { error: 'no_answer', code: 'no_answer' };
 /** Nothing is at stake in a read: it gives up sooner and never talks about saving. */

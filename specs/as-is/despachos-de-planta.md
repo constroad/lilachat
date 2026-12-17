@@ -67,8 +67,8 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   avisar; «Terminar» dice qué se avisa. Se puede terminar sin haber comenzado aquí: la página de Portal también comienza.
 - **Laboratorio** (`LabView`): una foto va a uno o varios pedidos del día. Sin señal se guarda igual que las demás.
 - **Tanques** (`TanksView`): nivel en centímetros → galones y aditivo, cálculo de Portal. Avisar es otro toque.
-  «Calcular aditivo» sale solo en los de asfalto (`contenido: 'pen'`). Portal todavía no manda `contenido` (17/12): mientras
-  falte, sale en todos.
+  «Calcular aditivo» sale solo en los de asfalto (`contenido: 'pen'`). Portal lo manda desde el 17/12, visto
+  en Test; si faltara, sale en todos.
 - **Título de la unidad** (`unitTitle`): la carga mientras espera o se carga; la placa cuando ya salió. El cliente va en la
   franja de la empresa; con una sola empresa, bajo la carga. El diseño sale si el pedido lo tiene.
 - **Cierre** (`ClosingSheet`): sale solo con la última unidad del pedido. Con `sin_informe` se cierra solo y lo avisa. Responsable: quien despacha, reemplazable.

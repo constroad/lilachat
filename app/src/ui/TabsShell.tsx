@@ -8,7 +8,7 @@ import { connectSocket } from '../chat/socketClient';
 import { listenForNoticeSync } from '../chat/noticeSync';
 import { avisarMensaje, prepararAvisos } from '../chat/avisoLocal';
 import { usePushRegistration } from '../chat/pushRegistration';
-import { iniciarServicio } from '../../modules/servicio-socket/src';
+import { foregroundService } from '../chat/foregroundService';
 import { ChatListScreen } from '../chat/ChatListScreen';
 import { leerChatsGuardados } from '../chat/chatsGuardados';
 import { CoverableSpaceChats } from '../spaces/SpaceChatsScreen';
@@ -285,7 +285,7 @@ export function TabsShell({
    * **conceder el permiso después no la hace aparecer**. El servicio queda
    * corriendo e invisible — que es justo lo que se vio en el emulador
    * (27/08/2026): `isForeground=true` y la bandeja vacía. Volver a llamar a
-   * `iniciarServicio()` dispara otro `onStartCommand`, que la publica de nuevo.
+   * Holding it again triggers another `onStartCommand`, which publishes it again.
    *
    * **Vive en su propio efecto y no con el del socket** (27/08/2026): al
    * agregarle el interruptor, tenerlos juntos hacía que tocar el switch
@@ -297,7 +297,7 @@ export function TabsShell({
    */
   useEffect(() => {
     void prepararAvisos().then(() => {
-      if (segundoPlano) iniciarServicio();
+      if (segundoPlano) foregroundService.hold('connection');
     });
   }, [segundoPlano]);
 

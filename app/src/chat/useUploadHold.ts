@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { AppState } from 'react-native';
-import { detenerServicio, iniciarServicio } from '../../modules/servicio-socket/src';
 import { fieldQueueNow, subscribeFieldQueue } from '../spaces/clients/fieldQueueStore';
 import { reportQueue } from '../spaces/clients/reports/reportQueueStore';
 import { pendingFilesCount, suscribirArchivos } from './colaDeArchivos';
 import { pendingOutboxCount, subscribeOutbox } from './outboxStore';
+import { foregroundService } from './foregroundService';
 import { pauseSocket } from './socketClient';
 import { uploadHoldStep } from './uploadHold';
 
@@ -33,10 +33,10 @@ export function useUploadHold(active: boolean, permanent: boolean): { shouldPaus
       // Only in front: from the back Android refuses the service; the next time in front starts it.
       if (AppState.currentState !== 'active') return;
       holding.current = true;
-      iniciarServicio();
+      foregroundService.hold('uploads');
     } else if (step === 'release') {
       holding.current = false;
-      if (!permanent) detenerServicio();
+      foregroundService.release('uploads');
       if (AppState.currentState !== 'active' && !permanent) pauseSocket();
     }
   };

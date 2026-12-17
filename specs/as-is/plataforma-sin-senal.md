@@ -40,7 +40,7 @@
 | Informe nuevo de un tipo nunca abierto | Con señal, abrir «Servicios» deja listos los formularios de cada tipo | `reports/reportQueueStore.ts` › `prepareReportTypes` |
 | Informes de campo (secciones y fotos) | Cola propia, ver `obra-informes.md` | `spaces/clients/reports/reportQueueStore.ts` |
 | **Fotos, videos y documentos al Drive del servicio** | **Cola de campo**: se guardan en el teléfono y suben solos | `spaces/clients/fieldQueueStore.ts`, `useDriveUpload.ts`, `shared/fieldQueue.ts` |
-| **Subir con la app atrás** | Con algo pendiente, el socket no se pausa y el servicio en primer plano lo sostiene hasta terminar | `chat/useUploadHold.ts`, `uploadHold.ts` |
+| **Subir con la app atrás** | Con algo pendiente, el socket no se pausa y el servicio en primer plano lo sostiene hasta terminar. Se enciende y apaga solo por `serviceKeeper.ts`: nunca antes de 10 s de encenderlo, o Android cierra la app (17/12) | `chat/useUploadHold.ts`, `uploadHold.ts` |
 | **Subir con la app CERRADA** | El sistema despierta `lilachat-colas` con red (WorkManager, cada 15 min o más): si en el disco queda algo, conecta, todas las colas salen y se desconecta (8 min como mucho por vez) | `sync/drainInBackground.ts`, `backgroundDrainPlan.ts` |
 | Vuelta de la red | El socket reconecta en el acto (no espera hasta 30 s) y todas las colas salen | `App.tsx`, `chat/socketClient.ts` › `reconnectNow` |
 
@@ -212,9 +212,11 @@ visita no escribe nada.
 Un operador de planta no registró un ingreso de material porque no le llegaba el wifi. «Cuando tenga señal eso se sube».
 
 - **Cuáles** (`OFFLINE_FORMS`, `shared/formSends.ts`): ingreso de material, medir tanque, horómetro, consumo, gasto, gasto de
-  servicio y pago. Los demás
-  necesitan señal y lo dicen. **Asistencia y movimiento de material** esperan a que Inframaq y Portal registren la hora
-  real (`done_at`): hoy quedarían con la hora de llegada. Despachos tiene su propia cola: `despachos-de-planta.md` › «Sin señal».
+  servicio, pago y movimiento de material. Los demás necesitan señal y lo dicen. Despachos tiene su propia cola:
+  `despachos-de-planta.md` › «Sin señal».
+- **Movimiento de material** queda con la hora en que se hizo (`done_at`), no la del envío.
+- **Asistencia** todavía necesita señal: pasó sin red en la PWA y el APK con datos inventados, y falta probarla contra Portal. La firma toma la foto y la
+  ubicación en el momento del toque, sin red; la copia no trae las marcas del día. Dos firmas salen en el orden en que se hicieron.
 - **Plata:** las copias de pago y gasto se guardan solo si ese lugar le ofrece la acción a esa persona, y se borran cuando deja
   de ofrecerla. Donde agentes no abrió el reintento, una respuesta en duda queda «Por confirmar» y no se reenvía sola. Un pago
   abierto desde la Cobranza de un servicio necesita señal: su formulario viene con el servicio puesto y no tiene copia.

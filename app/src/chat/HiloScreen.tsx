@@ -384,7 +384,7 @@ export function HiloScreen(props: {
             <WritingField
               field={field}
               testID="input-hilo"
-              placeholder="Responder en el hilo…"
+              placeholder="Responder…"
               onFocusChange={setFocused}
               onCaret={(written, caret) => {
                 mentions.alCambiar(written, caret);

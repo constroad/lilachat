@@ -21,7 +21,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     audience: 'all',
     items: [
       'El ícono de Obrix se ve más grande.',
-      'Ajustes dice al pie si abriste el APK o la web instalada; la web instalada lleva el ícono blanco.',
+      'Ajustes dice al pie si abriste el APK o la web instalada (PWA).',
       'Sin señal puedes llenar casi todos los formularios (asistencia, gastos, pagos, materiales): se envían cuando vuelve.',
     ],
   },

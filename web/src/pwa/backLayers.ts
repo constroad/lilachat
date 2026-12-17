@@ -52,7 +52,8 @@ function settleSoon(waitMs = 0): void {
   if (settling) clearTimeout(settling);
   settling = setTimeout(() => {
     settling = null;
-    settle();
+    // The page may be gone by then (a tab closing, a test's window).
+    if (typeof history !== 'undefined') settle();
   }, waitMs);
 }
 /** After a Back, the time to take off the screen what it closed. One still open went back a step (a form's page) and gets its entry again. */

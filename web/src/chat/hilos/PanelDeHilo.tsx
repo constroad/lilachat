@@ -225,7 +225,7 @@ export function PanelDeHilo(props: {
             <WritingField
               field={field}
               testId="input-hilo"
-              placeholder="Responder en el hilo…"
+              placeholder="Responder…"
               mentions={!editing}
               onEnter={enviar}
               onEscape={editing ? stopEditing : undefined}

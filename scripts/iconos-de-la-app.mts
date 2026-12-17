@@ -55,10 +55,6 @@ const SALIDAS = [
   { carpeta: WEB_ICONS, archivo: 'badge-96.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'mono', escala: NOTIFICATION_SCALE }), lado: 96 },
   { carpeta: WEB_ICONS, archivo: 'icon-512.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 512 },
   { carpeta: WEB_ICONS, archivo: 'maskable-512.png', svg: svgDelLogo({ tamano: LIENZO, fondoCompleto: true, escala: MASKABLE_SCALE }), lado: 512 },
-  // The installed web beside the APK: same name, the mark on its white tile (José 17/12: «siempre debe decir Obrix, busca otra manera»).
-  { carpeta: WEB_ICONS, archivo: 'pwa-192.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'oscuro', conFondo: true }), lado: 192 },
-  { carpeta: WEB_ICONS, archivo: 'pwa-512.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'oscuro', conFondo: true }), lado: 512 },
-  { carpeta: WEB_ICONS, archivo: 'pwa-maskable-512.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'oscuro', fondoCompleto: true, escala: MASKABLE_SCALE }), lado: 512 },
   { carpeta: WEB_ICONS, archivo: 'apple-touch-icon.png', svg: svgDelLogo({ tamano: LIENZO, fondoCompleto: true }), lado: 180 },
 ];
 

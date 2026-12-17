@@ -42,8 +42,8 @@ function TankCard(props: Props & { tank: Tank }) {
         {full === null ? null : <View accessible accessibilityLabel={`${full} % lleno`} className="h-24 w-14 justify-end overflow-hidden rounded-2xl bg-outline/15"><View className="w-full bg-primary" style={{ height: `${full}%` }} /></View>}
         <View className="min-w-0 flex-1"><Text className="text-[18px] font-bold text-on-surface">{tank.name}</Text><Text className="mt-1 text-[24px] font-bold text-on-surface">{tank.gallons === null ? 'Sin medida' : gallonsLine(tank.gallons)}</Text>{tank.usableGal === null ? null : <Text className={`text-[14px] ${MUTED}`}>Utilizables {gallonsLine(tank.usableGal)}</Text>}</View>
       </View>
-      <Pressable testID={`aditivo-${tank.id}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} className={`min-h-[58px] flex-row items-center gap-3 px-[18px] ${DIVIDER}`}><Calculator size={20} color={colors['on-surface']} /><Text className="flex-1 text-[15px] font-bold text-on-surface">Calcular aditivo</Text><Arrow size={20} color={colors['on-surface']} /></Pressable>
-      {open ? <Additive {...props} /> : null}
+      {tank.takesAdditive ? <Pressable testID={`aditivo-${tank.id}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} className={`min-h-[58px] flex-row items-center gap-3 px-[18px] ${DIVIDER}`}><Calculator size={20} color={colors['on-surface']} /><Text className="flex-1 text-[15px] font-bold text-on-surface">Calcular aditivo</Text><Arrow size={20} color={colors['on-surface']} /></Pressable> : null}
+      {open && tank.takesAdditive ? <Additive {...props} /> : null}
     </View>
   );
 }

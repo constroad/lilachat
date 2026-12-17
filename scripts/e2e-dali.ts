@@ -251,7 +251,7 @@ function startHook() {
         // `E2E_THERMOMETER=off`: as agentes had it, answering at once that it does not read.
         // `late`: the first photo takes too long, the next ones are read.
         const off = process.env.E2E_THERMOMETER === 'off' || (process.env.E2E_THERMOMETER === 'late' && (thermometersAsked += 1) === 1);
-        setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ temperature_c: off ? null : 146, reason: off ? 'unavailable' : null })), off ? 0 : 2500);
+        setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ temperature_c: off ? null : 148.5, reason: off ? 'unavailable' : null })), off ? 0 : 2500);
         return;
       }
       if (event.type === 'dispatch.requested') {

@@ -32,6 +32,13 @@ describe('tanks', () => {
   });
 });
 
+describe('which tanks take additive', () => {
+  it('only the asphalt ones; while Portal does not say what a tank holds, it is offered as before', () => {
+    const tanks = tanksOf({ tanques: ['pen', 'gasohol', 'petroleum', 'thermal_oil', 'other', undefined].map((contenido, at) => ({ id: String(at), nombre: 'T', contenido })) })!;
+    expect(tanks.map((tank) => tank.takesAdditive)).toEqual([true, false, false, false, false, true]);
+  });
+});
+
 describe('the plant\'s clock', () => {
   it('hours and days in Lima, also past midnight UTC', () => {
     expect([limaTime('2026-12-16T13:14:00.000Z'), limaTime('x'), limaDay(Date.parse('2026-12-17T03:00:00Z'))]).toEqual(['08:14', '', '2026-12-16']);

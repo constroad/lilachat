@@ -54,6 +54,15 @@ describe('the plant beside its units', () => {
     expect(desk.state.notice?.message).toBe('Ya se había avisado este nivel.');
   });
 
+  it('an order without a plant report has nothing to close: it says so and the sheet goes; any other refusal keeps it', async () => {
+    const without = plant({ cerrar_informe_de_planta: { error: 'refused', code: 'sin_informe', message: 'x' } });
+    expect(await closePlantReport(without.desk, 'd1', { ...closingFor('Ana'), hadNotes: false }, 'Ana')).toBe(true);
+    expect(without.desk.state.notice).toEqual({ message: 'Este pedido no tiene un informe de planta que cerrar. El despacho ya está terminado.' });
+    const busy = plant({ cerrar_informe_de_planta: { error: 'refused', code: 'en_curso', message: 'Alguien está guardando ese informe.' } });
+    expect(await closePlantReport(busy.desk, 'd1', { ...closingFor('Ana'), hadNotes: false }, 'Ana')).toBe(false);
+    expect(busy.desk.state.notice?.failed).toBe(true);
+  });
+
   it('the closing sends another responsible only when it was changed', async () => {
     const { desk, calls } = plant({ cerrar_informe_de_planta: { data: { informes: 1 } } });
     await closePlantReport(desk, 'd1', { ...closingFor('Ana'), hadNotes: false }, 'Ana');

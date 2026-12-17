@@ -26,10 +26,14 @@ export async function tellAdditive(desk: DispatchDesk, companyId: string, tankId
   return answer?.ok === true;
 }
 
+const NO_REPORT = 'sin_informe';
+/** Whether the closing's sheet is over. An order without a plant report has nothing to close: it says so and goes too (Test, 17/12). */
 export async function closePlantReport(desk: DispatchDesk, dispatchId: string, draft: ClosingDraft, operator: string): Promise<boolean> {
   const answer = await desk.ask('cerrar_informe_de_planta', { despachoId: dispatchId, ...closingArgs(draft, operator) }, some);
+  const without = answer?.ok === false && answer.code === NO_REPORT;
+  if (without) desk.say({ message: 'Este pedido no tiene un informe de planta que cerrar. El despacho ya está terminado.' });
   if (answer?.ok) desk.say({ message: 'Informe de planta cerrado.' });
-  return answer?.ok === true;
+  return answer?.ok === true || without;
 }
 
 /** The number first, and its photo only with it: a photo looked at and discarded must not stay in Portal as evidence (E2E 16/12). */

@@ -11,6 +11,9 @@ export const UNIT_STEPS: readonly { step: UnitStep; label: string }[] = [
 /** «15 m³ · MAC-2»: what the unit carries, on its header and its card. */
 export const loadOf = (dispatch: Pick<PlantDispatch, 'm3' | 'mix'>): string => [`${dispatch.m3} m³`, dispatch.mix].filter(Boolean).join(' · ');
 
+/** The unit's title: by its load while it waits or loads, by its plate once it left (Test, 17/12: «1 m³» did not say which truck). */
+export const unitTitle = (dispatch: PlantDispatch): string => (dispatch.state === 'dispatched' && dispatch.truck ? dispatch.truck.plate : loadOf(dispatch));
+
 const hasDriver = (dispatch: PlantDispatch) => dispatch.driver?.complete === true;
 
 /** Where the person left it: opening it again goes to what is missing. */
@@ -97,6 +100,10 @@ export function temperatureToSave(draft: TemperatureDraft): { value: number; sou
   const value = typedTemperature(draft.typed);
   return value === null ? null : { value, source: value === draft.read ? 'photo' : 'manual' };
 }
+
+const FIGURE_DIGITS = 4;
+/** «148.5» does not fit where «146» does: it is drawn smaller instead of losing its last digit (Test, 17/12). */
+export const figureIsLong = (typed: string): boolean => typed.length > FIGURE_DIGITS;
 
 /** What the sheet says for a draft: a reading asks for a yes, a number by hand is saved. */
 export function temperatureWords(draft: TemperatureDraft): { title: string; button: string; save: ReturnType<typeof temperatureToSave> } {

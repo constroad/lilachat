@@ -58,6 +58,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` trae una planta de mentira (`scripts/e2eDispatch.ts`):
   «MAL001» se rechaza y «LEN001» pierde la respuesta. En la app, `app/.maestro/dispatch.yaml` y después
   `dispatch-plant.yaml`, con el mismo arnés.
+- La temperatura con decimales («148.5») se dibuja más chica (`figureIsLong`): antes perdía el último dígito.
 - **Termómetro**: la foto se ve grande junto al número. Mientras se lee (2 a 4 s) se puede escribir, y una lectura tardía
   nunca pisa lo escrito. La temperatura se guarda solo cuando la persona confirma, y recién ahí sube su foto: una
   descartada no queda en Portal (`saveTemperature`, E2E 16/12). Con agentes en `unavailable` se escribe a mano y la
@@ -66,7 +67,11 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   avisar; «Terminar» dice qué se avisa. Se puede terminar sin haber comenzado aquí: la página de Portal también comienza.
 - **Laboratorio** (`LabView`): una foto va a uno o varios pedidos del día. Sin señal se guarda igual que las demás.
 - **Tanques** (`TanksView`): nivel en centímetros → galones y aditivo, cálculo de Portal. Avisar es otro toque.
-- **Cierre** (`ClosingSheet`): sale solo con la última unidad del pedido. Responsable: quien despacha, reemplazable.
+  «Calcular aditivo» sale solo en los de asfalto (`contenido: 'pen'`). Portal todavía no manda `contenido` (17/12): mientras
+  falte, sale en todos.
+- **Título de la unidad** (`unitTitle`): la carga mientras espera o se carga; la placa cuando ya salió. El cliente va en la
+  franja de la empresa; con una sola empresa, bajo la carga. El diseño sale si el pedido lo tiene.
+- **Cierre** (`ClosingSheet`): sale solo con la última unidad del pedido. Con `sin_informe` se cierra solo y lo avisa. Responsable: quien despacha, reemplazable.
   Se puede omitir.
 - `sinSede: true` → «Planta sin asignar» en la fila y en la unidad, antes de comenzar. No bloquea.
 - `POST /api/workspaces/:id/dispatch/photo` guarda una foto que no es evidencia (un día) y devuelve `photo_id`; Más de 10 MB: 413 con el motivo (`formFileUpload.ts`).
@@ -78,6 +83,6 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - La lectura del termómetro está encendida en agentes desde el 16/12 a las 21:00 (19 de 22 bien, 1 mal). Cada foto se pide:
   `unavailable` también es un modelo que tardó, y antes una sola apagaba las siguientes hasta recargar.
 - Las herramientas no responden en producción hasta que José las apruebe en agentes. Sin el atajo publicado no se ve nada.
-- `produccion_de_planta`, `avisar_aditivo_de_tanque` y `terminar_despacho` mandan WhatsApp de verdad: sin probar contra el
-  Portal real hasta que se autorice la prueba en el espacio Test.
+- `produccion_de_planta`, `avisar_aditivo_de_tanque` y `terminar_despacho` mandan WhatsApp de verdad. Probados contra el
+  Portal real en el espacio Test el 17/12, en la web.
 - Sin probar en un teléfono real ni en un iPhone.

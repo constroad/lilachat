@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Check, Minus, Plus, Search, UserPlus } from 'lucide-react-native';
-import { emergencyPlate, finishRows, licenseLine, matchDrivers, matchTrucks, saveTemperature, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
+import { emergencyPlate, figureIsLong, finishRows, licenseLine, matchDrivers, matchTrucks, saveTemperature, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Sheet } from '../../ui/Sheet';
 import { SheetTitle } from '../../ui/SheetMenu';
 import { useKeyboardState } from 'react-native-keyboard-controller';
@@ -115,7 +115,7 @@ export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: S
       {shot ? <Image testID="foto-a-confirmar" accessibilityLabel="Foto del termómetro" source={{ uri: shot.preview }} contentFit="contain" style={{ width: '100%', height: typing ? PHOTO_WHILE_TYPING : height * PHOTO_SHARE, borderRadius: 22, backgroundColor: colors.surface }} /> : null}
       <View className="flex-row items-center justify-center gap-3 py-4">
         <Pressable testID="temperatura-menos" accessibilityLabel="Bajar un grado" onPress={() => setDraft(temperatureStepped(draft, -1))} className={round}><Minus size={30} color={colors['on-surface']} /></Pressable>
-        <View className="flex-row items-baseline"><TextInput testID="temperatura" accessibilityLabel="Temperatura en grados" keyboardType="decimal-pad" selectTextOnFocus placeholder="—" placeholderTextColor={colors['on-surface-variant']} value={draft.typed} onChangeText={(text) => setDraft(temperatureTyped(draft, text))} style={FIGURE} className="min-w-[120px] p-0 text-center text-[52px] font-extrabold text-on-surface" /><Text className={`text-[24px] font-bold ${MUTED}`}>°C</Text></View>
+        <View className="flex-row items-baseline"><TextInput testID="temperatura" accessibilityLabel="Temperatura en grados" keyboardType="decimal-pad" selectTextOnFocus placeholder="—" placeholderTextColor={colors['on-surface-variant']} value={draft.typed} onChangeText={(text) => setDraft(temperatureTyped(draft, text))} style={FIGURE} className={`min-w-[128px] p-0 text-center ${figureIsLong(draft.typed) ? 'text-[40px]' : 'text-[52px]'} font-extrabold text-on-surface`} /><Text className={`text-[24px] font-bold ${MUTED}`}>°C</Text></View>
         <Pressable testID="temperatura-mas" accessibilityLabel="Subir un grado" onPress={() => setDraft(temperatureStepped(draft, 1))} className={round}><Plus size={30} color={colors['on-surface']} /></Pressable>
       </View>
       {hint ? <Text testID="aviso-lectura" accessibilityLiveRegion="polite" className={`pb-3 text-center text-[14px] ${MUTED}`}>{hint}</Text> : null}

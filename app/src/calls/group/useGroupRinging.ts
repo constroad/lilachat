@@ -23,23 +23,21 @@ const askRoom = (jwt: string, chatId: string): Promise<RoomAnswer> =>
     });
   });
 
-/**
- * A group call that rings like a 1:1 one (José 17/12): the phone's tone with the app in front, the native full
- * screen behind, and what was tapped on that notice. It gives up at 30 s, as the server's push does.
- */
-export function useGroupRinging(params: {
+type Ringing = {
   jwt: string;
   me: string;
   ring: GroupRing | null;
   setRing: (ring: GroupRing | null) => void;
-  /** I am in the group call, or on my way in. */
-  engaged: boolean;
+  inCall: boolean;
   /** A 1:1 call is on: nothing sounds over it. */
   otherCall: boolean;
-  join: (chatId: string, chatName: string, video: boolean) => Promise<void>;
+  /** Camera, microphone and the server: the group call itself. */
+  enter: (chatId: string, chatName: string, video: boolean) => Promise<void>;
   leave: () => void;
-}) {
-  const { jwt, me, ring, setRing } = params;
+};
+
+/** The phone's tone with the app in front, the native full screen behind; it gives up at 30 s, as the server's push does. */
+function useRingSound({ ring, setRing, quiet }: { ring: GroupRing | null; setRing: Ringing['setRing']; quiet: boolean }) {
   const [inFront, setInFront] = useState(AppState.currentState === 'active');
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => setInFront(next === 'active'));
@@ -52,7 +50,7 @@ export function useGroupRinging(params: {
     return () => clearTimeout(timer);
   }, [ring, setRing]);
 
-  const sounds = comoSuena({ sonandoEntrante: ring !== null && !params.engaged && !params.otherCall, appActiva: inFront });
+  const sounds = comoSuena({ sonandoEntrante: ring !== null && !quiet, appActiva: inFront });
   useEffect(() => {
     if (sounds === 'nada' || !ring) return;
     if (sounds === 'tono') {
@@ -67,36 +65,51 @@ export function useGroupRinging(params: {
     llamadaNativa.mostrar(noticeId, groupCallNoticeName(ring.chatName, ring.fromName), ring.video);
     return () => llamadaNativa.quitar(noticeId);
   }, [sounds, ring]);
+}
 
-  // The notice opened the app over the lock: once nothing rings nor is going on, it goes back behind it.
-  const [opening, setOpening] = useState(false);
-  const busy = ring !== null || params.engaged || opening;
+/** The notice opened the app over the lock: once nothing rings nor is going on, it goes back behind it. */
+function useLockRelease(busy: boolean, otherCall: boolean) {
   const wasBusy = useRef(false);
   useEffect(() => {
-    if (wasBusy.current && !busy && !params.otherCall) llamadaNativa.soltarBloqueo();
+    if (wasBusy.current && !busy && !otherCall) llamadaNativa.soltarBloqueo();
     wasBusy.current = busy;
-  }, [busy, params.otherCall]);
+  }, [busy, otherCall]);
+}
 
-  const latest = useRef(params);
-  latest.current = params;
+/** A group call that rings like a 1:1 one (José 17/12), and what was tapped on its notice. */
+export function useGroupRinging(params: Ringing) {
+  const { jwt, me, ring, setRing, enter } = params;
+  /** On my way in (permissions, camera, the server's answer), or asking for the room the notice named. */
+  const [pending, setPending] = useState(false);
+  useRingSound({ ring, setRing, quiet: params.inCall || pending || params.otherCall });
+  useLockRelease(ring !== null || params.inCall || pending, params.otherCall);
+  const leaveRef = useRef(params.leave);
+  leaveRef.current = params.leave;
+
+  /** Start or join the group's call. */
+  const join = useCallback(
+    async (chatId: string, chatName: string, video: boolean) => {
+      setPending(true);
+      setRing(null);
+      await enter(chatId, chatName, video).finally(() => setPending(false));
+    },
+    [enter, setRing]
+  );
 
   const open = useCallback(
     async (chatId: string, answer: boolean) => {
-      setOpening(true);
-      try {
-        const { room, chatName, names } = await askRoom(jwt, chatId);
-        if (!room || room.participants.length === 0) {
-          latest.current.setRing(null);
-          return Alert.alert('Llamada grupal', 'Esa llamada ya terminó.');
-        }
-        if (room.participants.includes(me)) return;
-        if (answer) await latest.current.join(chatId, chatName ?? 'Grupo', room.video);
-        else latest.current.setRing({ chatId, chatName, from: room.startedBy, fromName: names?.[room.startedBy] ?? null, video: room.video });
-      } finally {
-        setOpening(false);
+      setPending(true);
+      const { room, chatName, names } = await askRoom(jwt, chatId);
+      if (room && !room.participants.includes(me)) {
+        if (answer) return join(chatId, chatName ?? 'Grupo', room.video);
+        setRing({ chatId, chatName, from: room.startedBy, fromName: names?.[room.startedBy] ?? null, video: room.video });
+      } else if (!room) {
+        setRing(null);
+        Alert.alert('Llamada grupal', 'Esa llamada ya terminó.');
       }
+      setPending(false);
     },
-    [jwt, me]
+    [jwt, me, join, setRing]
   );
 
   /** What was tapped on a call notice; `false` when it is of a 1:1 call. */
@@ -105,12 +118,12 @@ export function useGroupRinging(params: {
       const step = groupNoticeStep(tap);
       if (!step) return false;
       if (step.action === 'answer' || step.action === 'show') void open(step.chatId, step.action === 'answer');
-      else if (step.action === 'ignore') latest.current.setRing(null);
-      else if (step.action === 'leave') latest.current.leave();
+      else if (step.action === 'ignore') setRing(null);
+      else if (step.action === 'leave') leaveRef.current();
       return true;
     },
-    [open]
+    [open, setRing]
   );
 
-  return { applyNotice };
+  return { join, applyNotice };
 }

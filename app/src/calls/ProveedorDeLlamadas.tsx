@@ -20,6 +20,7 @@ import { Users } from 'lucide-react-native';
 import { useColores } from '../ui/tema';
 import { useGroupCall } from './group/useGroupCall';
 import { GroupCallPill, GroupCallScreen } from './group/GroupCallScreen';
+import { useGroupRinging } from './group/useGroupRinging';
 import { GroupRingScreen } from './group/GroupRingScreen';
 
 type Llamadas = {
@@ -66,9 +67,10 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
   // José 19/11: each tap applies ONCE. This effect used to run on every render
   // (`aplicarAviso` changes with each one) and re-read the native pending tap.
   const [taps] = useState(() => createNoticeTapInbox(llamadaNativa.accionPendiente));
-  const group = useGroupCall({ jwt, me, otherCall: llamada.state !== null });
+  const group = useGroupCall({ jwt, me });
+  const ringing = useGroupRinging({ jwt, me, ring: group.ring, setRing: group.setRing, inCall: group.call !== null, otherCall: llamada.state !== null, enter: group.enter, leave: group.leave });
   const applyTap = (tap: CallNoticeTap) => {
-    if (!group.applyNotice(tap)) aplicarAviso(tap);
+    if (!ringing.applyNotice(tap)) aplicarAviso(tap);
   };
   const applyTapRef = useRef(applyTap);
   applyTapRef.current = applyTap;
@@ -124,11 +126,11 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
     () => ({
       llamar: (chatId, nombre, conVideo) => void llamarConHook(chatId, nombre, conVideo),
       hayLlamada,
-      callGroup: (chatId, name, video) => void group.join(chatId, name, video),
+      callGroup: (chatId, name, video) => void ringing.join(chatId, name, video),
       groupRooms: group.rooms,
       refreshGroupRoom: group.refreshRoom,
     }),
-    [llamarConHook, hayLlamada, group.join, group.rooms, group.refreshRoom]
+    [llamarConHook, hayLlamada, ringing.join, group.rooms, group.refreshRoom]
   );
   const ringChatName = group.ring ? (group.ring.chatName || chatsEnMemoria()?.find((uno) => uno.id === group.ring?.chatId)?.name || '') : '';
 
@@ -137,7 +139,7 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
       {children}
       <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={onRootLayout} />
       {group.ring && !llamada.state && !inGroupCall ? (
-        <GroupRingScreen ring={group.ring} chatName={ringChatName} onIgnore={group.ignoreRing} onJoin={() => void group.join(group.ring!.chatId, ringChatName || 'Grupo', group.ring!.video)} />
+        <GroupRingScreen ring={group.ring} chatName={ringChatName} onIgnore={() => group.setRing(null)} onJoin={() => void ringing.join(group.ring!.chatId, ringChatName || 'Grupo', group.ring!.video)} />
       ) : null}
       {inGroupCall && groupMinimized ? <GroupCallPill group={group} onRestore={() => setGroupMinimized(false)} /> : null}
       {inGroupCall && !groupMinimized ? <GroupCallScreen group={group} me={me} onMinimize={() => setGroupMinimized(true)} /> : null}

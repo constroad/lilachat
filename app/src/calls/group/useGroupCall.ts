@@ -10,7 +10,6 @@ import { obtenerIceServers, type ServidorIce } from '../iceServers';
 import { reportarError } from '../../ui/reportarError';
 import { switchCameraTrack } from '../cameraSwitch';
 import type { GroupRing } from './groupCallView';
-import { useGroupRinging } from './useGroupRinging';
 import { Alert } from '../../ui/ask/alert';
 
 type Sdp = { type: 'offer' | 'answer'; sdp: string };
@@ -33,10 +32,8 @@ async function askPermissions(video: boolean): Promise<boolean> {
  * other at once. The server only carries the signals; audio and video go
  * phone to phone, through the same TURN as the 1:1 call.
  */
-export function useGroupCall(params: { jwt: string; me: string; otherCall: boolean }) {
+export function useGroupCall(params: { jwt: string; me: string }) {
   const [call, setCall] = useState<GroupCallState | null>(null);
-  /** On my way in: permissions, camera and the server's answer. */
-  const [joining, setJoining] = useState(false);
   const [ring, setRing] = useState<GroupRing | null>(null);
   const [rooms, setRooms] = useState<ReadonlyMap<string, GroupCallRoom>>(new Map());
   const [names, setNames] = useState<Readonly<Record<string, string>>>({});
@@ -151,6 +148,7 @@ export function useGroupCall(params: { jwt: string; me: string; otherCall: boole
 
   /** The camera and mic, then an offer to each one already in it. */
   const enter = useCallback(async (chatId: string, chatName: string, video: boolean) => {
+    if (callRef.current) return;
     if (!(await askPermissions(video))) return Alert.alert('Llamada grupal', video ? 'Permite el micrófono y la cámara para la videollamada.' : 'Permite el micrófono para la llamada.');
     try {
       iceServers.current = await obtenerIceServers(params.jwt);
@@ -180,18 +178,6 @@ export function useGroupCall(params: { jwt: string; me: string; otherCall: boole
       Alert.alert('Llamada grupal', 'No se pudo abrir el micrófono o la cámara.');
     }
   }, [params.jwt, params.me, peerFor, cleanUp]);
-
-  /** Start or join the group's call. */
-  const join = useCallback(async (chatId: string, chatName: string, video: boolean) => {
-    if (callRef.current) return;
-    setJoining(true);
-    setRing(null);
-    try {
-      await enter(chatId, chatName, video);
-    } finally {
-      setJoining(false);
-    }
-  }, [enter]);
 
   const leave = useCallback(() => {
     const current = callRef.current;
@@ -227,12 +213,9 @@ export function useGroupCall(params: { jwt: string; me: string; otherCall: boole
     });
   }, [params.jwt]);
 
-  const ignoreRing = useCallback(() => setRing(null), []);
-  const { applyNotice } = useGroupRinging({ jwt: params.jwt, me: params.me, ring, setRing, engaged: call !== null || joining, otherCall: params.otherCall, join, leave });
-
   useEffect(() => () => cleanUp(), [cleanUp]);
 
-  return { call, ring, rooms, names, localStream, streams, muted, cameraOn, facing, switchCamera, join, leave, toggleMute, toggleCamera, refreshRoom, ignoreRing, applyNotice };
+  return { call, ring, rooms, names, localStream, streams, muted, cameraOn, facing, switchCamera, enter, leave, toggleMute, toggleCamera, refreshRoom, setRing };
 }
 
 export type GroupCall = ReturnType<typeof useGroupCall>;

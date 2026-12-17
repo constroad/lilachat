@@ -7,8 +7,8 @@ import { repartirPorToken } from './repartoDePush.js';
 import { sendWebPush } from './webPushSender.js';
 
 /**
- * A group call rings on the phone with the app closed or the screen locked (José 17/12: «sonó en la compu pero no en
- * mi telf»). Until then it only travelled by socket, and a sleeping phone has none.
+ * A group call rings on the phone with the app closed or the screen locked (José 17/12: the
+ * computer rang and the phone did not). Until then it only travelled by socket, and a sleeping phone has none.
  */
 export type GroupRingPush = { chatId: string; chatName: string | null; fromName: string | null; video: boolean; members: readonly string[] };
 

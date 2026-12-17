@@ -9,14 +9,16 @@ import { plantQueueOf, type PlantDispatch, type PlantQueue } from './plantDispat
  * with its SAME id, and what may have been saved is read instead of sent twice. PURE: the network comes by `port`.
  */
 export type DispatchPort = {
-  /** The server's answer as it came; null when nothing came back (no signal). */
-  send(tool: DispatchTool, args: Record<string, unknown>, requestId: string): Promise<unknown>;
+  /** The server's answer as it came; null when nothing came back (no signal). `doneAt`: when it was really done, for one that waited here. */
+  send(tool: DispatchTool, args: Record<string, unknown>, requestId: string, doneAt?: string): Promise<unknown>;
   newId(): string;
   wait(ms: number): Promise<void>;
   /** What waits on this device and since when its day is (`dispatchOffline`); without it, only the network. */
   kept?(): KeptPlant;
   discard?(id: string): Promise<void>;
 };
+/** The hour of a change that waited, and the phone's hour now: the server counts the time between them (`doneAtOf`). */
+export const waitedSince = (doneAt: string | undefined): { done_at?: string; sent_at?: string } => (doneAt ? { done_at: doneAt, sent_at: new Date().toISOString() } : {});
 const NOTHING_CAME = { error: 'no_answer', code: 'no_answer' };
 /** Nothing is at stake in a read: it gives up sooner and never talks about saving. */
 const READ_TRIES = 2;

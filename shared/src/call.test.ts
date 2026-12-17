@@ -33,13 +33,13 @@ describe('callHoldsScreen', () => {
   const active: CallState = { fase: 'activa', desde: 1, entrante: false, conectadaEn: 2 };
   const ended: CallState = { fase: 'terminada', desde: 1, entrante: false, conectadaEn: 2, terminadaEn: 3, motivo: 'colgada', porMi: true };
 
-  it('any call, voice or video, holds it from the moment it dials until it ends', () => {
+  it('any call, voice or video, holds it from the moment it dials or rings until it ends', () => {
+    expect(callHoldsScreen(ringing)).toBe(true);
     expect(callHoldsScreen(dialing)).toBe(true);
     expect(callHoldsScreen(active)).toBe(true);
   });
 
-  it('a call that only rings, is over or does not exist leaves the screen alone', () => {
-    expect(callHoldsScreen(ringing)).toBe(false);
+  it('a call that is over or does not exist leaves the screen alone', () => {
     expect(callHoldsScreen(ended)).toBe(false);
     expect(callHoldsScreen(null)).toBe(false);
   });

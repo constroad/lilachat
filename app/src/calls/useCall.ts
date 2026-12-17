@@ -20,6 +20,7 @@ import { esperaAntesDeRendirse, estadoDeMedios, type EstadoDeMedios } from './es
 import { announcesAnswering, comoSuena, inicioDelTimbre, necesitaServicioDeLlamada, queHacerConElAviso, suenaTonoDeLlamando } from './llamadaNativa';
 import { detenerTonoDeLlamando, iniciarTonoDeLlamando } from './tonoDeLlamando';
 import { llamadaNativa, type AccionDeAviso } from '../../modules/llamada-entrante/src';
+import { useLockRelease } from './useLockRelease';
 import type { CallNoticeTap } from '../../modules/llamada-entrante/src';
 import { reportarError } from '../ui/reportarError';
 import { requestCallPermissions } from './callPermissions';
@@ -303,9 +304,7 @@ export function useCall(params: { jwt: string; nombreDe: (chatId: string, autor?
   }, [sonandoEntrante, appActiva]);
 
   // Sin llamada, la app vuelve detrás del bloqueo.
-  useEffect(() => {
-    if (!state) llamadaNativa.soltarBloqueo();
-  }, [state]);
+  useLockRelease(state !== null);
 
   useEffect(() => {
     // `connectSocket` reusa el socket vivo (o lo crea): este hook se monta con

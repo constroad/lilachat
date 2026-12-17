@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { rescueUploads } from './uploadRescue.js';
 import {
   UPLOAD_CHUNK_BYTES,
   memoryResumeStore,
@@ -165,6 +166,7 @@ describe('xhrTransport', () => {
           Object.assign(xhr, { status: answer.status, responseText: answer.text ?? '' });
           xhr.onload?.();
         },
+        abort: () => undefined,
       };
       return xhr;
     };
@@ -193,5 +195,22 @@ describe('xhrTransport', () => {
       const broken = fakeXhr(failure);
       expect(await xhrTransport({ create: broken.create, readChunk: () => null, timeoutMs: 1 })({ method: 'HEAD', url: '/u', headers: {} }, () => undefined)).toBeNull();
     }
+  });
+
+  it('a piece hanging after a cut is dropped when the signal returns, and the file goes on from where the server is', async () => {
+    vi.useFakeTimers();
+    const aborted = vi.fn();
+    const hung = { ...fakeXhr('error').create(), send: () => undefined, abort: aborted };
+    const server = fakeTusServer();
+    let pieces = 0;
+    const transport: UploadTransport = (request, onSent) =>
+      request.method === 'PATCH' && (pieces += 1) === 1 ? xhrTransport({ create: () => hung, readChunk: () => null, timeoutMs: 300_000 })(request, onSent) : server.transport(request, onSent);
+    const sending = uploadResumable(deps(transport), bigFile(UPLOAD_CHUNK_BYTES), () => undefined);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(aborted).not.toHaveBeenCalled();
+    rescueUploads();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect([await sending, aborted.mock.calls.length, pieces]).toEqual([{ ok: true, uploadId: 'u1' }, 1, 2]);
+    vi.useRealTimers();
   });
 });

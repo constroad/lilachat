@@ -25,6 +25,11 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   (`File.open` + `readBytes`, nunca el video entero en memoria) y lo manda por XHR. La dirección de cada subida a medias queda en
   AsyncStorage (`lilachat-subidas-reanudables`, por `clientKey`): un corte o cerrar la app sigue desde donde quedó.
   Al descartar el archivo o cerrar sesión se olvida. El tamaño que se declara es el real del disco (`sizeOnDisk`).
+- Subida trabada tras un corte (José 17/12, `shared/src/uploadRescue.ts`): antes esperaba su techo (5 min; 10 en Drive) con la cola detrás.
+  Ahora se corta si ningún byte avanza en 30 s (60 s si el archivo va entero) y, al reconectar el socket, si lleva 5 s quieta (20 s entero).
+  Sigue con su misma clave: no duplica. Vale para chat, Drive, formularios y despachos (`subidaXhr.ts`, `xhrTransport`).
+  Si la señal vuelve a mitad de una pasada, lo que falló sale al terminar, sin su espera.
+  En la web (`signalReturn.ts`), lo que falló por señal vuelve a salir solo; antes pedía «Reintentar».
 - La foto aparece al instante en la burbuja mientras sube (20/10).
 - Responder con foto o archivo a un mensaje citado (10/11): `useAdjuntosDelChat.ts` lleva `replyToSeq`.
 

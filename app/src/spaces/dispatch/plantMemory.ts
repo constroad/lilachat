@@ -17,7 +17,7 @@ const ports = new Map<string, DispatchPort>();
 export function offlinePlant(spaceId: string, port: DispatchPort): DispatchPort {
   const key = `${keptOwner()} ${spaceId}`;
   ports.set(key, port);
-  const latest: DispatchPort = { newId: port.newId, wait: port.wait, send: (tool, args, id) => ports.get(key)!.send(tool, args, id) };
+  const latest: DispatchPort = { newId: port.newId, wait: port.wait, send: (...asked) => ports.get(key)!.send(...asked) };
   const plant = plants.get(key) ?? new OfflinePlant({ port: latest, memory: memoryOf(spaceId), online, today: () => limaDay(Date.now()) });
   plants.set(key, plant);
   return plant;

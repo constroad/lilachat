@@ -1,3 +1,4 @@
+import { signalReturned } from './signalReturn';
 import type { LiveLocation } from '@lilachat/shared';
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
@@ -156,6 +157,7 @@ export function useSocket(params: {
       setState((prev) => ({ ...prev, connected: true }));
       // Lo que cambió con el socket caído no se pierde: las tarjetas montadas se vuelven a pedir (W3c).
       refrescarTodas();
+      signalReturned();
     });
     // Una encuesta, un evento o un recordatorio del chat cambió: su tarjeta se vuelve a pedir (W3c).
     socket.on('ref.changed', (cambio: Parameters<typeof avisarTarjeta>[0]) => {

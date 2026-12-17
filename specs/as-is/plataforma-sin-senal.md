@@ -252,7 +252,7 @@ Un operador de planta no registró un ingreso de material porque no le llegaba e
 - **Dónde se guarda en el APK:** cada copia es un archivo en `documentDirectory/form-copies/` (`formVault.ts`; una fila de
   AsyncStorage no aguanta un formulario con sus listas). Los envíos van por la **cola de campo** (`app_form`,
   `formJobs.ts`): salen también con la app atrás o cerrada (`lilachat-colas`). Al volver la red no esperan su próximo
-  intento (`formJobsNow`). Las acciones de cada lugar viven ahí también (antes, en AsyncStorage). La franja
+  intento (`fieldJobsNow`: desde el 17/12 vale para todo lo de campo, no solo formularios). Las acciones de cada lugar viven ahí también (antes, en AsyncStorage). La franja
   (`KeptFormsFrame`) empuja la pantalla hacia abajo, no la tapa.
 - **Límites:** un formulario a medio llenar se pierde si la página se recarga antes de «Registrar». La primera vez en un
   teléfono hace falta haber abierto ese chat con señal.

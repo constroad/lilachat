@@ -62,11 +62,12 @@ export type CallState =
     };
 
 /**
- * The screen stays on in any call, voice or video, from dialing to hanging up.
+ * The screen stays on in any call, voice or video, from ringing to hanging up.
  * José, 04/11 (video) and 01/12 (voice): with the screen locked the call
- * dropped about 15 s later. A call that only rings has its own full-screen notice.
+ * dropped about 15 s later. Ringing too
+ * (17/12): the notice goes once it opened the app, and a locked phone turned its screen off at 10 s of a 30 s ring.
  */
-export const callHoldsScreen = (state: CallState | null): boolean => state?.fase === 'llamando' || state?.fase === 'activa';
+export const callHoldsScreen = (state: CallState | null): boolean => state !== null && state.fase !== 'terminada';
 
 export type CallEvent =
   | { tipo: 'contestada'; at: number }

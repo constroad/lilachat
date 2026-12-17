@@ -6,6 +6,7 @@ import { llamadaNativa } from '../../../modules/llamada-entrante/src';
 import { connectSocket } from '../../chat/socketClient';
 import { Alert } from '../../ui/ask/alert';
 import { comoSuena } from '../llamadaNativa';
+import { useLockRelease } from '../useLockRelease';
 import { groupNoticeStep, type GroupRing } from './groupCallView';
 
 const RING_VIBRATION = [0, 600, 1400];
@@ -65,15 +66,6 @@ function useRingSound({ ring, setRing, quiet }: { ring: GroupRing | null; setRin
     llamadaNativa.mostrar(noticeId, groupCallNoticeName(ring.chatName, ring.fromName), ring.video);
     return () => llamadaNativa.quitar(noticeId);
   }, [sounds, ring]);
-}
-
-/** The notice opened the app over the lock: once nothing rings nor is going on, it goes back behind it. */
-function useLockRelease(busy: boolean, otherCall: boolean) {
-  const wasBusy = useRef(false);
-  useEffect(() => {
-    if (wasBusy.current && !busy && !otherCall) llamadaNativa.soltarBloqueo();
-    wasBusy.current = busy;
-  }, [busy, otherCall]);
 }
 
 /** A group call that rings like a 1:1 one (José 17/12), and what was tapped on its notice. */

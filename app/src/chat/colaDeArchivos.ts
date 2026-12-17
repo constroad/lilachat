@@ -41,6 +41,8 @@ let cola: ArchivoEnCola[] = [];
 let progreso: { clientKey: string; ratio: number } | null = null;
 let hidratando: Promise<void> | null = null;
 let subiendo = false;
+/** The signal came back during a pass: its failure does not wait. */
+let signalBack = false;
 let reintento: ReturnType<typeof setTimeout> | null = null;
 const oyentes = new Set<() => void>();
 
@@ -252,6 +254,7 @@ function actualizar(clientKey: string, cambios: Partial<ArchivoEnCola>): void {
 export async function drenarArchivos(): Promise<void> {
   if (subiendo) return;
   subiendo = true;
+  signalBack = false;
   try {
     await hidratar();
     for (;;) {
@@ -305,7 +308,7 @@ export async function drenarArchivos(): Promise<void> {
       actualizar(archivo.clientKey, { intentos: archivo.intentos + 1 });
       avisar();
       await persistir();
-      programarReintento(decision.esperaMs);
+      programarReintento(signalBack ? 0 : decision.esperaMs);
       break;
     }
   } catch (error) {
@@ -324,7 +327,10 @@ function programarReintento(esperaMs: number): void {
 }
 
 /** Sale sola al conectar, esté abierto un chat o no. */
-alConectar(() => void drenarArchivos());
+alConectar(() => {
+  signalBack = true;
+  void drenarArchivos();
+});
 
 export async function reintentarArchivo(clientKey: string): Promise<void> {
   cola = cola.map((uno) => {

@@ -3,6 +3,7 @@ export * from './outbox.js';
 export * from './sync.js';
 export * from './media.js';
 export * from './resumableUpload.js';
+export * from './uploadRescue.js';
 export * from './chatUpload.js';
 export * from './chatDisplay.js';
 export * from './phone.js';

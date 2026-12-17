@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
-import { DispatchDesk, dispatchToolsPath, nameInMoment, saveMeasured, DRIVE_VIDEO_SECONDS, driveFileRefusal, limaDay, ownRefusalOf, resumeDispatches, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type KeptUpload, type ShotMoment, type TemperatureDraft, type ThermometerShot, type UploadAsked } from '@lilachat/shared';
+import { DispatchDesk, dispatchToolsPath, nameInMoment, saveMeasured, DRIVE_VIDEO_SECONDS, driveFileRefusal, limaDay, ownRefusalOf, resumeDispatches, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type KeptUpload, type ShotMoment, type TemperatureDraft, type ThermometerShot, type UploadAsked, waitedSince } from '@lilachat/shared';
 import { loadCredential } from '../../auth/credentialStore';
 import { BASE_URL } from '../../api/client';
 import { jsonCall } from '../../api/jsonCall';
@@ -13,8 +13,8 @@ import { offlinePlant, plantsWaiting } from './plantMemory';
 import { dropEvidence, evidenceSpaces, evidenceWaiting, isVideoSource, keepEvidence, keptSource, uriOf, type EvidenceSource } from './uploadShelf';
 
 const portOf = ({ jwt, spaceId, chatId }: DispatchPlace): DispatchPort => ({
-  async send(tool, args, requestId) {
-    const reply = await jsonCall<unknown>(`${BASE_URL}/api${dispatchToolsPath(spaceId)}`, jwt, { method: 'POST', body: JSON.stringify({ tool, args, request_id: requestId, ...(chatId ? { chat_id: chatId } : {}) }) });
+  async send(tool, args, requestId, doneAt) {
+    const reply = await jsonCall<unknown>(`${BASE_URL}/api${dispatchToolsPath(spaceId)}`, jwt, { method: 'POST', body: JSON.stringify({ tool, args, request_id: requestId, ...waitedSince(doneAt), ...(chatId ? { chat_id: chatId } : {}) }) });
     return reply.ok ? reply.data : ownRefusalOf(reply.status, reply.message);
   },
   newId: () => Crypto.randomUUID(),

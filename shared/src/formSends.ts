@@ -29,7 +29,12 @@ export function variantKey(fields: readonly FormField[], values: FormValues): st
   return picked.length ? JSON.stringify(picked) : null;
 }
 
-const limaDay = (ms: number): string => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
+const LIMA = { timeZone: 'America/Lima' } as const;
+const dayKey = new Intl.DateTimeFormat('en-CA', { ...LIMA, year: 'numeric', month: '2-digit', day: '2-digit' });
+const hourWords = new Intl.DateTimeFormat('es-PE', { ...LIMA, hour: '2-digit', minute: '2-digit', hour12: false });
+const dayWords = new Intl.DateTimeFormat('es-PE', { ...LIMA, day: '2-digit', month: '2-digit' });
+const momentWords = new Intl.DateTimeFormat('es-PE', { ...LIMA, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+const limaDay = (ms: number): string => dayKey.format(ms);
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /** What was true only when the copy was taken: how each person's day went, and, another day, the dates it proposed. */
@@ -51,8 +56,8 @@ export function agedForm(form: AppForm, savedAt: number, now: number): AppForm {
 /** «Sin señal · opciones guardadas hoy a las 07:40». */
 export function copyLine(savedAt: number, now: number): string {
   const at = new Date(savedAt);
-  const hour = at.toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false });
-  const day = limaDay(savedAt) === limaDay(now) ? 'hoy' : `el ${at.toLocaleDateString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit' })}`;
+  const hour = hourWords.format(at);
+  const day = limaDay(savedAt) === limaDay(now) ? 'hoy' : `el ${dayWords.format(at)}`;
   return `Sin señal · opciones guardadas ${day} a las ${hour}`;
 }
 
@@ -195,7 +200,7 @@ export function formJobRows(queue: readonly FieldJob[]): FormJobRow[] {
   return queue.filter((job) => job.kind === 'app_form').map((job) => ({
     key: job.key,
     title: job.label,
-    when: new Date(formSendOf(job).doneAt).toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }),
+    when: momentWords.format(new Date(formSendOf(job).doneAt)),
     state: job.doubt ? 'doubt' : job.refusal === FIELD_JOB_GAVE_UP ? 'stuck' : job.refusal ? 'refused' : 'waiting',
     text: job.refusal ?? 'Se envía solo al volver la señal.',
   }));

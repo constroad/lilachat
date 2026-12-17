@@ -1,6 +1,6 @@
 /**
- * The numbers of a photo under the fingers (José 17/12: «abro una imagen y no puedo pellizcar con 2 dedos para
- * hacer zoom»), the same as the app's (`app/src/chat/visor.ts`). Points are measured from the middle of the
+ * The numbers of a photo under the fingers (José 17/12: two fingers did nothing
+ * on the web), the same as the app's (`app/src/chat/visor.ts`). Points are measured from the middle of the
  * screen where the photo is. PURE: `TouchStage` reads the fingers and draws.
  */
 export type Point = { x: number; y: number };

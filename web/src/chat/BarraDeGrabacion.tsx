@@ -1,24 +1,61 @@
-import { Send, Trash2 } from 'lucide-react';
-import { duracionDeVoz } from '@lilachat/shared';
+import type { ReactNode } from 'react';
+import { Send, X } from 'lucide-react';
+import { DICTATION_TEXT, duracionDeVoz, type RecordingKind } from '@lilachat/shared';
+import { LiveWave, VoiceHalo } from './voice/VoiceLight';
+import { GlassButton, SendButton, WritingBar } from './writingBar/WritingBar';
 
-/**
- * While recording: the red dot, the time, discard and send, like WhatsApp Web.
- * One UI (José 15/12): the bar's same glass pill, and send round 50 in the accent.
- */
-export function BarraDeGrabacion(props: { ms: number; onCancelar: () => void; onEnviar: () => void }) {
+const PILL = 'flex min-h-[50px] min-w-0 flex-1 items-center gap-2.5 rounded-[25px] bg-surface/85 px-4 text-sm text-on-surface shadow-md backdrop-blur-xl';
+const KINDS: readonly { value: RecordingKind; label: string }[] = [{ value: 'audio', label: 'Audio' }, { value: 'text', label: 'Texto' }];
+
+/** «Audio | Texto» (José 17/12): chosen while it records, so a note asks nothing more. */
+function KindSwitch({ kind, onKind }: { kind: RecordingKind; onKind: (kind: RecordingKind) => void }) {
   return (
-    <div data-testid="barra-grabacion" className="flex items-end gap-2">
-      <span className="flex min-h-[50px] min-w-0 flex-1 items-center gap-2 rounded-[25px] bg-surface/85 px-[5px] text-sm text-on-surface shadow-md backdrop-blur-xl">
-        <button type="button" data-testid="btn-cancelar-grabacion" aria-label="Descartar la nota de voz" onClick={props.onCancelar} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-error hover:bg-error/5">
-          <Trash2 size={20} />
-        </button>
-        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-error" />
-        <span className="tabular-nums" aria-live="polite">{duracionDeVoz(props.ms)}</span>
-        <span className="truncate text-on-surface-variant">Grabando…</span>
-      </span>
-      <button type="button" data-testid="btn-enviar-grabacion" aria-label="Enviar la nota de voz" onClick={props.onEnviar} className="grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-primary text-on-primary shadow-md transition-transform active:scale-90">
-        <Send size={20} />
-      </button>
+    <div className="mb-2 flex flex-col items-center gap-1">
+      <div role="radiogroup" aria-label="Cómo enviar lo que dices" className="flex rounded-full bg-surface p-1 shadow-md">
+        {KINDS.map(({ value, label }) => (
+          <button key={value} type="button" role="radio" aria-checked={kind === value} data-testid={`grabar-como-${value}`} onClick={() => onKind(value)} className={`min-h-[44px] rounded-full px-5 text-[15px] transition-colors ${kind === value ? 'bg-on-surface text-surface' : 'text-on-surface-variant'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {kind === 'text' ? <p className="rounded-full bg-surface/85 px-3 py-0.5 text-[13px] text-on-surface-variant">{DICTATION_TEXT.hint}</p> : null}
+    </div>
+  );
+}
+
+/** While recording: out, the time with the live wave, and send, which beats with the voice. `kind` missing: audio only. */
+export function BarraDeGrabacion(props: { ms: number; kind?: RecordingKind; onKind: (kind: RecordingKind) => void; onCancelar: () => void; onEnviar: () => void }) {
+  return (
+    <div data-testid="barra-grabacion">
+      {props.kind ? <KindSwitch kind={props.kind} onKind={props.onKind} /> : null}
+      <WritingBar>
+        <GlassButton data-testid="btn-cancelar-grabacion" aria-label="Descartar la nota de voz" onClick={props.onCancelar} className="text-error"><X size={22} /></GlassButton>
+        <span className={PILL}>
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-error" />
+          <span className="font-semibold tabular-nums">{duracionDeVoz(props.ms)}</span>
+          <LiveWave />
+        </span>
+        <span className="relative shrink-0">
+          <VoiceHalo />
+          <SendButton data-testid="btn-enviar-grabacion" aria-label={props.kind === 'text' ? 'Escribir lo que dije' : 'Enviar la nota de voz'} onClick={props.onEnviar} className="relative"><Send size={20} /></SendButton>
+        </span>
+      </WritingBar>
+    </div>
+  );
+}
+
+/** A note on its way to words, or the one that could not be written: its audio is still here. */
+export function DictationBar(props: { failed?: string; onDiscard: () => void; onSendAudio: () => void }) {
+  const line: ReactNode = props.failed ?? DICTATION_TEXT.writing;
+  return (
+    <div data-testid="barra-dictado">
+      <WritingBar>
+        <GlassButton data-testid="btn-descartar-dictado" aria-label="Descartar la nota de voz" onClick={props.onDiscard} className="text-error"><X size={22} /></GlassButton>
+        <span className={`${PILL} flex-wrap justify-between py-1`}>
+          <span role="status" className={props.failed ? '' : 'motion-safe:animate-pulse'}>{line}</span>
+          {props.failed ? <button type="button" data-testid="btn-enviar-como-audio" onClick={props.onSendAudio} className="min-h-[44px] font-semibold text-primary">{DICTATION_TEXT.asAudio}</button> : null}
+        </span>
+      </WritingBar>
     </div>
   );
 }

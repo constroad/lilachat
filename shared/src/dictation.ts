@@ -1,0 +1,103 @@
+/**
+ * What somebody says, written in the field (José 17/12): they read it and send it themselves. PURE: the same rules and
+ * words in the app, the web and the server. The audio is never lost: what could not be written can go as a voice note.
+ */
+export const TRANSCRIBE_PATH = '/api/voice/transcribe';
+/** What agentes listens to at once. */
+export const DICTATION_MAX_MS = 3 * 60_000;
+export const DICTATION_MAX_BYTES = 6 * 1024 * 1024;
+/** Agentes hears one note at a time, so a busy moment takes long; past it the audio is offered. */
+export const DICTATION_WAIT_MS = 60_000;
+
+export type RecordingKind = 'audio' | 'text';
+export type Dictated = { ok: true; text: string } | { ok: false; message: string };
+
+export const DICTATION_TEXT = {
+  hint: 'Lila lo escribe y tú lo revisas.',
+  writing: 'Escribiendo lo que dijiste…',
+  asAudio: 'Enviar como audio',
+  noWords: 'No se escuchó ninguna palabra.',
+  tooLong: 'Se escriben notas de hasta 3 minutos.',
+  noSignal: 'Sin señal no se puede escribir.',
+  failed: 'No se pudo escribir lo que dijiste.',
+  secret: 'En un chat secreto la voz no sale del cifrado.',
+} as const;
+
+/** Why this note cannot even be asked, or null. */
+export const dictationRefusal = (note: { ms: number; bytes: number }): string | null => (note.ms > DICTATION_MAX_MS || note.bytes > DICTATION_MAX_BYTES ? DICTATION_TEXT.tooLong : null);
+
+/** The server's answer as the screen uses it; `status` 0: nothing came back. */
+export function dictatedOf(status: number, body: unknown): Dictated {
+  const { text, message } = (body && typeof body === 'object' ? body : {}) as { text?: unknown; message?: unknown };
+  if (status === 0) return { ok: false, message: DICTATION_TEXT.noSignal };
+  if (status !== 200 || typeof text !== 'string') return { ok: false, message: typeof message === 'string' && message ? message : DICTATION_TEXT.failed };
+  return text.trim() ? { ok: true, text: text.trim() } : { ok: false, message: DICTATION_TEXT.noWords };
+}
+
+/** After what was already written, never over it. */
+export const withDictated = (written: string, said: string): string => (written.trim() ? `${written.trimEnd()} ${said}` : said);
+
+export type DictationNote = { ms: number; bytes: number };
+export type DictationState<N> = { phase: 'writing' | 'failed'; note: N; message?: string } | { phase: 'said'; text: string };
+
+/**
+ * The notes being written, one per chat. It lives apart from the bar: somebody who goes to another chat meanwhile finds
+ * their words, or their audio, when they come back.
+ */
+export class DictationDesk<N extends DictationNote> {
+  private readonly states = new Map<string, DictationState<N>>();
+  private readonly listeners = new Set<() => void>();
+
+  subscribe = (listener: () => void): (() => void) => (this.listeners.add(listener), () => void this.listeners.delete(listener));
+  of = (chatId: string): DictationState<N> | null => this.states.get(chatId) ?? null;
+  private set(chatId: string, state: DictationState<N> | null): void {
+    if (state) this.states.set(chatId, state);
+    else this.states.delete(chatId);
+    this.listeners.forEach((listener) => listener());
+  }
+
+  async write(chatId: string, note: N, ask: (note: N) => Promise<Dictated>): Promise<void> {
+    const writing: DictationState<N> = { phase: 'writing', note };
+    this.set(chatId, writing);
+    const refusal = dictationRefusal(note);
+    const said: Dictated = refusal ? { ok: false, message: refusal } : await ask(note).catch(() => ({ ok: false as const, message: DICTATION_TEXT.failed }));
+    // Discarded meanwhile, or another note took its place.
+    if (this.of(chatId) !== writing) return;
+    this.set(chatId, said.ok ? { phase: 'said', text: said.text } : { phase: 'failed', note, message: said.message });
+  }
+  /** The words, once: the field has them from now on. */
+  takeWords(chatId: string): string | null {
+    const state = this.of(chatId);
+    if (state?.phase !== 'said') return null;
+    this.set(chatId, null);
+    return state.text;
+  }
+  /** Hands the words of this chat to its field, those that were waiting and the next ones. */
+  deliver(chatId: string, give: (text: string) => void): () => void {
+    const look = () => {
+      const words = this.takeWords(chatId);
+      if (words) give(words);
+    };
+    const stop = this.subscribe(look);
+    look();
+    return stop;
+  }
+  /** What the bar shows: a note being written, or one that could not be. */
+  pending = (chatId: string): Extract<DictationState<N>, { note: N }> | null => {
+    const state = this.of(chatId);
+    return state && state.phase !== 'said' ? state : null;
+  };
+  /** «Enviar como audio». */
+  takeNote(chatId: string): N | null {
+    const state = this.of(chatId);
+    if (!state || state.phase === 'said') return null;
+    this.set(chatId, null);
+    return state.note;
+  }
+  discard = (chatId: string): void => this.set(chatId, null);
+  /** Signed out: the next person finds nothing. */
+  forget(): void {
+    this.states.clear();
+    this.listeners.forEach((listener) => listener());
+  }
+}

@@ -13,6 +13,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { esVozUsable, ondaDesdeMuestras } from '@lilachat/shared';
 import { opcionesNativasDeGrabacion } from './opcionesDeGrabacion';
 import { recordingAudioMode } from './audioMode';
+import { feedVoice } from './voice/liveVoice';
 import { createRecordingWakeLock } from './recordingWakeLock';
 
 /** Con la medición del nivel encendida: de ahí sale la onda (FL9). Fija: el hook la compara. */
@@ -98,7 +99,10 @@ export function useGrabadorDeVoz() {
     let segundoMostrado = -1;
     const t = setInterval(() => {
       const nivel = grabadorRef.current?.getStatus().metering;
-      if (typeof nivel === 'number') muestras.current.push(nivel);
+      if (typeof nivel === 'number') {
+        muestras.current.push(nivel);
+        feedVoice(nivel);
+      }
       // La barra se redibuja solo cuando cambia el segundo que muestra.
       const ms = Date.now() - desde.current;
       if (Math.floor(ms / 1000) === segundoMostrado) return;

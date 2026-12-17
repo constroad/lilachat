@@ -127,6 +127,9 @@ html .EmojiPickerReact.EmojiPickerReact {
 /* The Obrix mark drawing itself (José 15/12/2026, `ui/ObrixMark.tsx`): blocks traced, filled, accent last;
    then a short pulse that stops by itself. Times come from `shared/markMotion.ts`. */
 /* The line over a voucher or a dipstick while it is read (José 16/12). */
+/* The light of the voice (José 17/12, `chat/voice/VoiceLight.tsx`): its stops are `LIGHT_LAYERS` of shared. */
+.voice-light-wide { background: radial-gradient(ellipse 60% 100% at 50% 100%, theme(colors.badge / 85%), theme(colors.badge / 38%) 42%, transparent 72%); }
+.voice-light-core { background: radial-gradient(ellipse 45% 100% at 50% 100%, theme(colors.badge / 75%), transparent 70%); }
 @keyframes form-scan { from { transform: translateY(0); } to { transform: translateY(96%); } }
 /* On the way in (José 16/12, prototype v9): two waves, a piece per digit, a shake, the company's logo beside it. */
 @keyframes obrix-wave { from { opacity: var(--obrix-wave-opacity); transform: scale(var(--obrix-wave-from)); } to { opacity: 0; transform: scale(var(--obrix-wave-to)); } }

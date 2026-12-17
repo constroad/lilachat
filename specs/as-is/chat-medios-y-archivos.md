@@ -89,6 +89,16 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Guardar y compartir: `guardarYCompartir.ts`. «Descargar» de un video guía a guardarlo en la app de la red (01/11).
 
 **Notas de voz**
+- **Luz, onda y «Audio | Texto» (José 17/12, prototipo «Hablar con Lila»; rama `claude/voz-obrix`, sin publicar ni probar en un teléfono).**
+  - Motor `shared/src/voiceLight.ts`: la luz `badge` sube desde el pie con el volumen (−50 dB es silencio, −12 la llena), sube rápido (28 % del camino
+    por cuadro de 60) y baja lento (7 %), igual a 60 y 120 cuadros. Solo opacidad y escala. Con «reducir movimiento», luz fija en 0,35.
+  - APK `app/src/chat/voice/` (`VoiceLight`, `LiveWave`, `VoiceHalo`, `RecordingBar`): todo en el hilo de UI (`liveVoice.ts`, módulo). Web `web/src/chat/voice/`: un bucle
+    de cuadros que se apaga solo. La luz va detrás de los mensajes; el grabador de los stickers no la enciende.
+  - «Audio | Texto» sale al grabar sin el dedo. Sostener y soltar siempre manda audio. Con Texto, `POST /api/voice/transcribe` (`voiceRoutes.ts`) pide las palabras a
+    agentes (`agentesListen.ts`, firmado) y quedan en el campo, detrás de lo ya escrito; nunca se envían solas.
+  - Si falla, no hay señal o pasa de 3 min: el motivo y «Enviar como audio» (`DictationDesk`, `shared/src/dictation.ts`). Cambiar de chat no pierde la nota; cerrar la app, sí.
+  - Un chat secreto no lo ofrece, y el server lo rechaza (409). Ni el audio ni las palabras van a logs. Freno: 20 por minuto y persona.
+  - Depende de una ruta de agentes que todavía no existe: hasta entonces, «Texto» siempre ofrece el audio. Los hilos del APK y de la web siguen sin micrófono.
 - Grabar como WhatsApp: `BotonDeVoz.tsx`, `useGrabadorDeVoz.ts`, gestos `gestoDeVoz.ts` (soltar envía, deslizar cancela, subir bloquea).
 - Opciones y modo de audio: `opcionesDeGrabacion.ts`, `audioMode.ts`.
 - La pantalla no se bloquea mientras grabas (pendiente 115): `recordingWakeLock.ts`.

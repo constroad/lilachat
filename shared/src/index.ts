@@ -78,6 +78,8 @@ export * from './textoDelComposer.js';
 export * from './composerField.js';
 export * from './enlaces.js';
 export * from './ondaDeVoz.js';
+export * from './voiceLight.js';
+export * from './dictation.js';
 export * from './vinculacion.js';
 export * from './mensajesFijados.js';
 export * from './tiposDeAgenda.js';

@@ -17,7 +17,7 @@ export const CONTACT_EMAIL = 'administracion@constroad.com';
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Política de privacidad de Obrix',
-  updatedOn: '19 de noviembre de 2026',
+  updatedOn: '17 de diciembre de 2026',
   intro: `Obrix es el chat de trabajo de ${CONTROLLER}: espacios por empresa, chats, llamadas, informes de campo y mapa de obra. Aquí explicamos qué datos usa la app (Android y web), para qué, con quién se comparten y cómo puedes borrarlos.`,
   sections: [
     {
@@ -57,6 +57,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'Las personas de tus chats y espacios ven tus mensajes, tu nombre, tu foto y, según tus ajustes, tu estado y tus confirmaciones de lectura.',
         'Servicio de acceso de ConstRoad (auth.constroad.com): envía tu código de ingreso por WhatsApp o por correo.',
         'Portal y Agentes de ConstRoad: si tu espacio tiene instaladas apps (por ejemplo Lila o Dali), reciben los mensajes, formularios e informes de ese espacio para responder, guardar informes y armar PDF. Lo que escribes a Lila puede procesarse con un proveedor de inteligencia artificial elegido por Agentes; hoy es Anthropic (Claude), en Estados Unidos.',
+        'Notas de voz que pides escribir: solo si eliges «Texto» al grabar, el audio va a Agentes de ConstRoad para convertirlo en palabras que tú revisas antes de enviar. Obrix no guarda ese audio. No existe en los chats secretos.',
         'Google Firebase Cloud Messaging (APK) y el servicio de avisos de tu navegador (web): llevan los avisos. Si dejas encendida la vista previa, el aviso incluye parte del mensaje; puedes apagarla en Ajustes › Privacidad.',
         'Cloudflare: cuando la conexión directa no es posible, la llamada pasa cifrada por su servidor de retransmisión (TURN). Cloudflare no puede ver ni oír la llamada.',
         'Mapas: OpenFreeMap entrega las teselas del mapa y OpenStreetMap (Nominatim) convierte coordenadas en direcciones y busca lugares. En Android, la dirección del sello la calcula primero el propio teléfono.',

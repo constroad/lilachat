@@ -1,3 +1,4 @@
+import { VoiceLight } from './voice/VoiceLight';
 import { useFunPlayback } from './nudge';
 import { useLastSeen } from './useLastSeen';
 import { usePresenceStatus } from '../presence/presenceStatus';
@@ -285,7 +286,8 @@ export function Conversation(props: {
         </div>
       ) : (
       // One UI (José 15/12): the wallpaper goes behind the messages AND the floating bar, as in the prototype.
-      <div data-testid="fondo-de-la-conversacion" className="relative flex min-h-0 flex-1 flex-col" style={wallpaper}>
+      <div data-testid="fondo-de-la-conversacion" className="relative isolate flex min-h-0 flex-1 flex-col" style={wallpaper}>
+      <VoiceLight />
       <BannerWithSession />
       {props.franja}
       {props.revealHeld && !visibleMessages?.length ? (

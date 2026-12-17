@@ -1,7 +1,7 @@
 import { StagedFilesWeb, type StagedFilesProps } from './StagedFilesWeb';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { MencionElegida, MencionEnMensaje } from '@lilachat/shared';
-import { formKeyOf } from '@lilachat/shared';
+import { formKeyOf, withDictated, type RecordingKind } from '@lilachat/shared';
 import type { WinkId } from '@lilachat/shared';
 
 import type { Mencionable } from './SugerenciasDeMencion';
@@ -12,7 +12,9 @@ import { launchText } from './motion/sendFlight';
 import { readDraft, saveDraft } from './chatDrafts';
 import { VistaPreviaAlEscribir } from './VistaPreviaAlEscribir';
 import { Mic, Plus, Send, X } from 'lucide-react';
-import { BarraDeGrabacion } from './BarraDeGrabacion';
+import { BarraDeGrabacion, DictationBar } from './BarraDeGrabacion';
+import { dictations, useDictation, writeNote } from './voice/dictate';
+import { turnVoiceLight } from './voice/liveVoice';
 import { useGrabadoraDeVoz, type NotaDeVozGrabada } from './useGrabadoraDeVoz';
 import type { StickerChat } from './stickers/EmojiStickerPanel';
 import { AttachMenu } from './AttachMenu';
@@ -132,7 +134,18 @@ function ComposerField({
     if (window.matchMedia?.('(pointer: fine)').matches) field.focus({ preventScroll: true });
   }, []);
   const voz = useGrabadoraDeVoz();
-  useHeldForm(voz.estado.fase === 'grabando');
+  const recording = voz.estado.fase === 'grabando';
+  const [kind, setKind] = useState<RecordingKind>('audio');
+  const dictation = useDictation(chatId, (said) => {
+    const written = withDictated(text, said);
+    field.edit(written, written.length);
+  });
+  useHeldForm(recording || dictation !== null);
+  useEffect(() => {
+    if (!recording) return undefined;
+    turnVoiceLight(true);
+    return () => turnVoiceLight(false);
+  }, [recording]);
   const emojiPanel = useEmojiPanel(field, stickers);
   // The birthday card's «Saludar» (pending 17) writes here.
   const insertRef = useRef(field.insert);
@@ -140,7 +153,9 @@ function ComposerField({
   useEffect(() => subscribeComposerInserts((inserted) => insertRef.current(inserted)), []);
   const terminarNota = async (cancelar: boolean) => {
     const nota = await voz.terminar(cancelar);
-    if (nota) onNotaDeVoz?.(nota);
+    if (!nota) return;
+    if (kind === 'text' && jwtParaEnlaces) void dictations.write(chatId, { ...nota, bytes: nota.file.size }, (note) => writeNote(jwtParaEnlaces, chatId, note));
+    else onNotaDeVoz?.(nota);
   };
   // A photo waiting in the field sends, like a text (José 13/11): the mic only with nothing to send.
   const showsMic = Boolean(onNotaDeVoz) && !text.trim() && !staged?.files.length && contexto?.tipo !== 'edicion';
@@ -264,7 +279,16 @@ function ComposerField({
         }}
       />
       {voz.estado.fase === 'grabando' ? (
-        <BarraDeGrabacion ms={voz.estado.ms} onCancelar={() => void terminarNota(true)} onEnviar={() => void terminarNota(false)} />
+        <BarraDeGrabacion ms={voz.estado.ms} kind={jwtParaEnlaces ? kind : undefined} onKind={setKind} onCancelar={() => void terminarNota(true)} onEnviar={() => void terminarNota(false)} />
+      ) : dictation ? (
+        <DictationBar
+          failed={dictation.phase === 'failed' ? dictation.message : undefined}
+          onDiscard={() => dictations.discard(chatId)}
+          onSendAudio={() => {
+            const note = dictations.takeNote(chatId);
+            if (note) onNotaDeVoz?.(note);
+          }}
+        />
       ) : (
       <WritingBar>
         {/* El «+» de WhatsApp: desde adentro del chat se arma un evento o una

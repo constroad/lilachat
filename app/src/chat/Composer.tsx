@@ -1,12 +1,11 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { beginInteraction, SEND_FRAME_WINDOW_MS, timed, useRenderCost } from '../diagnostico/frameMonitor';
-import { Camera, X } from 'lucide-react-native';
-import { duracionDeVoz, type MencionEnMensaje } from '@lilachat/shared';
+import { Camera } from 'lucide-react-native';
+import { withDictated, type MencionEnMensaje, type RecordingKind } from '@lilachat/shared';
 import type { MencionElegida } from '@lilachat/shared';
 import { draftToRestore, formKeyOf } from '@lilachat/shared';
-import { useColores } from '../ui/tema';
 import { precalentarPermisoDeVoz, useGrabadorDeVoz, type NotaGrabada } from './useGrabadorDeVoz';
 import { guardarBorrador, leerBorrador } from './borradores';
 import { useClipboardImage } from './useClipboardImage';
@@ -20,6 +19,9 @@ import { WritingField } from './writingBar/WritingField';
 import { useWritingField } from './writingBar/useWritingField';
 import type { FotoElegida } from './envioDeFotos';
 import { BotonDeVoz } from './BotonDeVoz';
+import { dictations, useDictation, writeNote } from './voice/dictate';
+import { turnVoiceLight } from './voice/liveVoice';
+import { DictationPill, KindSwitch, RecordingClock, RecordingPill, SendVoice } from './voice/RecordingBar';
 import type { DecisionDeVoz, mientrasSostiene } from './gestoDeVoz';
 import { useMenciones, type MentionableMember } from './useMenciones';
 import { SugerenciasDeMencion } from './SugerenciasDeMencion';
@@ -127,7 +129,6 @@ export const Composer = memo(function Composer(props: {
   modoSecreto?: 'bloqueado' | 'sealed';
 }) {
   useRenderCost('compositor');
-  const colores = useColores();
   const [focused, setFocused] = useState(false);
   const clipboard = useClipboardImage(focused, props.modoSecreto !== 'bloqueado' && Boolean(props.onPasteImage));
   /** What was written changed, typed or edited by the app (an emoji, a mention): the draft and the link card follow it. */
@@ -231,9 +232,24 @@ export const Composer = memo(function Composer(props: {
     [chatId],
   );
 
-  const mandarVoz = async (cancelar = false) => {
+  // A secret chat has no «Texto»: the voice would leave the encryption.
+  const { jwt } = props;
+  const canWrite = Boolean(jwt) && !props.modoSecreto;
+  const [kind, setKind] = useState<RecordingKind>('audio');
+  const sendVoice = async (cancelar = false, as: RecordingKind = 'audio') => {
     const nota = await voz.terminar({ cancelar });
-    if (nota) await props.onNotaDeVoz(nota);
+    if (!nota) return;
+    if (as === 'text' && jwt) await dictations.write(chatId, nota, (note) => writeNote(jwt, chatId, note));
+    else await props.onNotaDeVoz(nota);
+  };
+  // After the draft of a chat just opened is back in its field: the words go behind it.
+  const dictation = useDictation(chatId, (said) => void leerBorrador(chatId).then(() => {
+    const written = withDictated(field.latest(), said);
+    field.complete(written, written.length);
+  }));
+  const sendDictatedAudio = () => {
+    const note = dictations.takeNote(chatId);
+    if (note) void props.onNotaDeVoz(note);
   };
 
   // El micrófono sostenido (FL9, `gestoDeVoz`): mientras el dedo está apoyado,
@@ -242,7 +258,14 @@ export const Composer = memo(function Composer(props: {
   const [sosteniendo, setSosteniendo] = useState<ReturnType<typeof mientrasSostiene> | null>(null);
   const inicioDeVoz = useRef<Promise<void> | null>(null);
   const modoVoz = sosteniendo !== null ? 'sosteniendo' : voz.estado.fase === 'grabando' ? 'bloqueada' : 'normal';
-  useHeldWork(modoVoz !== 'normal');
+  useHeldWork(modoVoz !== 'normal' || dictation !== null);
+  const recording = voz.estado.fase === 'grabando';
+  const recordedMs = voz.estado.fase === 'grabando' ? voz.estado.ms : 0;
+  useEffect(() => {
+    if (!recording) return undefined;
+    turnVoiceLight(true);
+    return () => turnVoiceLight(false);
+  }, [recording]);
   const alEmpezarVoz = () => {
     setSosteniendo('normal');
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -251,8 +274,8 @@ export const Composer = memo(function Composer(props: {
   const alSoltarVoz = async (decision: DecisionDeVoz) => {
     setSosteniendo(null);
     await inicioDeVoz.current;
-    if (decision === 'cancelar') await mandarVoz(true);
-    else if (decision === 'enviar') await mandarVoz();
+    if (decision === 'cancelar') await sendVoice(true);
+    else if (decision === 'enviar') await sendVoice();
   };
 
   const sealedMode = props.modoSecreto === 'sealed';
@@ -381,6 +404,7 @@ export const Composer = memo(function Composer(props: {
       ) : null}
 
       {/* One UI (15/12, prototype `.comp`): the «+», the pill and the round button float over the chat's background. */}
+      {modoVoz === 'bloqueada' && canWrite ? <KindSwitch kind={kind} onKind={setKind} /> : null}
       <WritingBar bottom={props.margenPie}>
         {props.modoSecreto === 'bloqueado' ? (
           <StatusPill testID="composer-bloqueado" centered>
@@ -389,24 +413,10 @@ export const Composer = memo(function Composer(props: {
         ) : (
           <>
             {modoVoz === 'bloqueada' ? (
-              // Grabando sin el dedo: la barra ES la grabación —cancelar, el
-              // tiempo y mandar—. Un campo al lado invita a escribir mientras se habla.
-              <>
-                <GlassButton testID="btn-cancelar-voz" label="Cancelar la nota de voz" onPress={() => void mandarVoz(true)} icon={<X size={22} color={colores.error} />} />
-                <StatusPill>
-                  <View className="h-2.5 w-2.5 rounded-full bg-error" />
-                  <Text testID="tiempo-voz" className="text-base font-semibold text-on-surface">
-                    {duracionDeVoz(voz.estado.fase === 'grabando' ? voz.estado.ms : 0)}
-                  </Text>
-                  <Text className="text-[12px] text-on-surface-variant">Grabando…</Text>
-                </StatusPill>
-              </>
+              <RecordingPill ms={recordedMs} onCancel={() => void sendVoice(true)} />
             ) : modoVoz === 'sosteniendo' ? (
               <StatusPill testID="barra-sosteniendo-voz">
-                <View className="h-2.5 w-2.5 rounded-full bg-error" />
-                <Text testID="tiempo-voz" className="text-base font-semibold text-on-surface">
-                  {duracionDeVoz(voz.estado.fase === 'grabando' ? voz.estado.ms : 0)}
-                </Text>
+                <RecordingClock ms={recordedMs} />
                 <Text
                   testID="aviso-deslizar-voz"
                   className={`min-w-0 flex-1 text-right text-[12px] ${sosteniendo === 'cancelaria' ? 'font-semibold text-error' : 'text-on-surface-variant'}`}
@@ -419,14 +429,16 @@ export const Composer = memo(function Composer(props: {
                       : '‹ Desliza para cancelar · ↑ sin el dedo'}
                 </Text>
               </StatusPill>
+            ) : dictation ? (
+              <DictationPill failed={dictation.phase === 'failed' ? dictation.message : undefined} onDiscard={() => dictations.discard(chatId)} onSendAudio={sendDictatedAudio} />
             ) : (
               campoDeTexto
             )}
             {/* A la derecha, UN botón. El micrófono queda en el mismo lugar del
                 árbol mientras se sostiene: si se reemplazara, el gesto se cortaría. */}
             {modoVoz === 'bloqueada' ? (
-              <SendButton testID="btn-enviar-voz" label="Enviar la nota de voz" onPress={() => void mandarVoz()} />
-            ) : modoVoz === 'normal' && (forma.conTexto || sealedMode || hasStaged) ? (
+              <SendVoice kind={canWrite ? kind : 'audio'} onPress={() => void sendVoice(false, canWrite ? kind : 'audio')} />
+            ) : modoVoz === 'normal' && dictation ? null : modoVoz === 'normal' && (forma.conTexto || sealedMode || hasStaged) ? (
               <SendButton testID="btn-enviar" label="Enviar" idle={!forma.conTexto && !hasStaged} onPress={sendTimed} onLongPress={sealedMode ? undefined : () => props.onProgramar(field.latest().trim())} />
             ) : (
               <BotonDeVoz

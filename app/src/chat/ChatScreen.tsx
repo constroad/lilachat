@@ -8,6 +8,7 @@ import { ProgramadosDelChat } from './ProgramadosDelChat';
 import { ChatQueue } from './ChatQueue';
 import type { FlashListRef } from '@shopify/flash-list';
 import { ChatBottom, ChatKeyboardArea } from './ChatBottom';
+import { VoiceLight } from './voice/VoiceLight';
 import type { MencionEnMensaje } from '@lilachat/shared';
 import { chatHasActionPlace, clientHeaderSubtitle, personOfMember } from '@lilachat/shared';
 import { timed, useRenderCost } from '../diagnostico/frameMonitor';
@@ -446,7 +447,7 @@ export function ChatScreen({
 
       {debtChat.card}{prospectDoor.strip}{fijar.franja}{esGrupoChat ? <GroupCallStrip chatId={chatId} chatName={nombreVisible} me={credential.userId} /> : null}{channelWork.tabs}{visitDoor.strip}<ContactNoteBanner chatId={chatId} jwt={credential.jwt} note={grupo.contactNote} />
       </View>
-      <ChatKeyboardArea style={{ flex: 1, zIndex: 1 }}>
+      <ChatKeyboardArea style={{ flex: 1, zIndex: 1 }}><VoiceLight />
       {fijar.hoja}{channelWork.panel}
 
       {encrypted || esBorrador ? null : <BirthdayCard chatId={chatId} chatName={chatName} isGroup={esGrupoChat} me={credential.userId} messages={messages} names={nombresDelGrupo} photos={fotosDelGrupo} onReact={(emoji) => void send(emoji)} onGreet={(text) => composerRef.current?.insertEmoji(text)} />}

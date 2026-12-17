@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { esVozUsable, ondaDesdeMuestras } from '@lilachat/shared';
+import { feedVoice } from './voice/liveVoice';
 import { nivelEnDb, tipoDeGrabacion } from './nivelDeAudio';
 
 /** Cada cuánto se mide el nivel (ms): de ahí sale la onda, como en la app. */
@@ -48,7 +49,9 @@ export function useGrabadoraDeVoz() {
       };
       nueva.medidor = setInterval(() => {
         analizador.getFloatTimeDomainData(tramo);
-        nueva.muestras.push(nivelEnDb(tramo));
+        const nivel = nivelEnDb(tramo);
+        nueva.muestras.push(nivel);
+        feedVoice(nivel);
         setEstado({ fase: 'grabando', ms: Date.now() - nueva.desde });
       }, MEDIR_CADA_MS);
       sesion.current = nueva;

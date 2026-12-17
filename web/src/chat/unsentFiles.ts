@@ -1,4 +1,5 @@
 import { onSignalReturn } from '../signalReturn';
+import { dictations } from './voice/dictate';
 import { useEffect } from 'react';
 import type { TimemarkStampAsked } from '@lilachat/shared';
 import { dropAside, keepAside, readAside, type AsideEntry } from '../local/asideStore';
@@ -77,7 +78,10 @@ export function useUnsentFiles(queue: FileQueue, { jwt, userId, base }: { jwt: s
     const name = nombreDeLaBase(userId);
     if (!signedIn || owner === name) return;
     // Someone else used this tab before: their files are not mine to send.
-    if (owner) queue.vaciar();
+    if (owner) {
+      queue.vaciar();
+      dictations.forget();
+    }
     owner = name;
     void filesLeft(userId).then((files) => (owner === name ? queue.retomar(files) : undefined));
   }, [queue, signedIn, userId]);

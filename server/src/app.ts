@@ -20,6 +20,8 @@ import { buildPendientesRouter } from './pendientesRoutes.js';
 import { buildPushRouter } from './pushRoutes.js';
 import { buildBackupRouter } from './backupRoutes.js';
 import { buildAssistantRouter } from './assistantRoutes.js';
+import { buildVoiceRouter } from './voiceRoutes.js';
+import type { VoiceListener } from './agentesListen.js';
 import { buildCrashRouter } from './crashRoutes.js';
 import { buildWorkspaceRouter } from './workspaceRoutes.js';
 import { buildEmailInviteRouter } from './workspaceInviteRoutes.js';
@@ -126,6 +128,8 @@ export type AppDeps = {
   /** In tests: the GIF converter and the media reader of the animated stickers (`animatedStickerRoutes.ts`). */
   /** Where the resumable pieces of chat files wait (`mediaTus.ts`); tests pass a folder of their own. */
   uploadDirectory?: string;
+  /** Who writes what a voice note says: agentes (`agentesListen.ts`). */
+  listen?: VoiceListener;
   animatedStickers?: { convert?: GifConverter; fetchMedia?: MediaFetcher; fromVideo?: VideoStickerConverter; cutSound?: StickerSoundCutter; makeVideo?: StickerVideoMaker; readBytes?: (url: string) => Promise<Buffer | null>; speak?: StickerVoiceSpeaker };
   /** In tests: a fake yt-dlp/ffmpeg runner and a folder of their own (`stickerLinkRoutes.ts`). */
   stickerLinks?: StickerLinkRouterDeps;
@@ -231,6 +235,7 @@ export function buildApp(deps: AppDeps = {}): Express {
   app.use('/api/push', buildPushRouter());
   app.use('/api/backup', buildBackupRouter());
   app.use('/api/assistant', buildAssistantRouter());
+  app.use('/api/voice', buildVoiceRouter(deps.listen));
   // Sin sesión: una app que revienta al arrancar no llegó a tener una.
   app.use('/api/crash', buildCrashRouter());
   app.use('/api/contacts', buildContactRouter());

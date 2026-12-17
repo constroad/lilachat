@@ -111,6 +111,21 @@ describe('the FCM sender', () => {
     expect(errors).toHaveBeenCalledWith(expect.stringContaining('[push] FCM 404'));
   });
 
+  it('a request to come in also carries what the module of the app reads, so a tap Expo drops still opens it (emulator 16/12)', async () => {
+    const sent: Record<string, string>[] = [];
+    vi.stubGlobal('fetch', async (url: string, init: { body?: unknown }) => {
+      if (url.includes('oauth2')) return new Response(JSON.stringify({ access_token: 'qa-access', expires_in: 3600 }));
+      sent.push((JSON.parse(String(init.body)) as { message: { data: Record<string, string> } }).message.data);
+      return new Response('{}');
+    });
+    const spaceId = 'a'.repeat(24);
+    const notice = { tokens: [LIVE_TOKEN], title: 'Test', body: 'Ana quiere unirse' };
+    await sender.send({ ...notice, data: { chatId: '', seq: 0, tipo: 'solicitud', workspaceId: spaceId } });
+    await sender.send({ ...notice, data: { chatId: '', seq: 0, tipo: 'agenda', workspaceId: spaceId } });
+    expect(sent[0]).toEqual({ chatId: '', seq: '0', tipo: 'solicitud', workspaceId: spaceId, 'lilachat.mensaje.chatId': 'solicitud', 'lilachat.mensaje.workspaceId': spaceId });
+    expect(sent[1]).toEqual({ chatId: '', seq: '0', tipo: 'agenda', workspaceId: spaceId });
+  });
+
   it('says so when FCM does not answer, without printing the token', async () => {
     replyTo = async () => {
       throw new Error('The operation was aborted due to timeout');

@@ -128,7 +128,7 @@ describe('a form of the ⚡ without signal', () => {
 
   it('the forms of a place are kept ahead, once', async () => {
     vi.mocked(one.wire.prepare).mockResolvedValue([{ shortcut: row.key, response: { responseType: 'form', form: formOf() }, variants: [{ values: { duenoId: 'a' }, response: { responseType: 'form', form: formOf() } }] }]);
-    await one.desk.prepare(scope, [row, { ...row, key: 'registrar_asistencia' }]);
+    await one.desk.prepare(scope, [row, { ...row, key: 'crear_pedido' }]);
     await one.desk.prepare(scope, [row]);
     expect(one.wire.prepare).toHaveBeenCalledTimes(1);
     expect(one.wire.prepare).toHaveBeenCalledWith(scope, 'app', [row.key]);

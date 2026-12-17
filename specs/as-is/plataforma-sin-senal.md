@@ -212,9 +212,10 @@ visita no escribe nada.
 Un operador de planta no registró un ingreso de material porque no le llegaba el wifi. «Cuando tenga señal eso se sube».
 
 - **Cuáles** (`OFFLINE_FORMS`, `shared/formSends.ts`): ingreso de material, medir tanque, horómetro, consumo, gasto, gasto de
-  servicio y pago. Los demás
-  necesitan señal y lo dicen. **Asistencia y movimiento de material** esperan a que Inframaq y Portal registren la hora
-  real (`done_at`): hoy quedarían con la hora de llegada. Despachos tiene su propia cola: `despachos-de-planta.md` › «Sin señal».
+  servicio, pago, asistencia y movimiento de material. Los demás necesitan señal y lo dicen. Despachos tiene su propia cola:
+  `despachos-de-planta.md` › «Sin señal».
+- **Asistencia y movimiento** quedan con la hora en que se hicieron (`done_at`), no la del envío. La firma toma la foto y la
+  ubicación en el momento del toque, sin red; la copia no trae las marcas del día. Dos firmas salen en el orden en que se hicieron.
 - **Plata:** las copias de pago y gasto se guardan solo si ese lugar le ofrece la acción a esa persona, y se borran cuando deja
   de ofrecerla. Donde agentes no abrió el reintento, una respuesta en duda queda «Por confirmar» y no se reenvía sola. Un pago
   abierto desde la Cobranza de un servicio necesita señal: su formulario viene con el servicio puesto y no tiene copia.

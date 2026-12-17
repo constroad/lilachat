@@ -17,7 +17,7 @@ export const knownPaymentForm = () => payment({});
 
 const shortcut = (key: string, name: string) => ({ key, name, description: name });
 /** The payment has its button in a client's channel and never the ⚡: these two open the same form, empty or from a service. */
-export const FORM_SHORTCUTS = mode ? [shortcut('registrar_asistencia', 'Asistencia'), shortcut('registrar_recepcion_material', 'Ingreso de material'), shortcut('registrar_pago', 'Registrar pago'), shortcut('registrar_medida_tanque', 'Medir tanque'), shortcut('registrar_horometro', 'Registrar horómetro'), shortcut('registrar_gasto', 'Registrar un gasto'), shortcut('qa_pago', 'Registrar pago'), shortcut('qa_pago_del_servicio', 'Pago del servicio'), shortcut(KNOWN_PAYMENT, 'Pago desde la Cobranza')] : [];
+export const FORM_SHORTCUTS = mode ? [shortcut('registrar_asistencia', 'Asistencia'), shortcut('registrar_recepcion_material', 'Ingreso de material'), shortcut('registrar_pago', 'Registrar pago'), shortcut('registrar_medida_tanque', 'Medir tanque'), shortcut('registrar_horometro', 'Registrar horómetro'), shortcut('registrar_gasto', 'Registrar un gasto'), shortcut('registrar_movimiento_material', 'Mover material'), shortcut('qa_pago', 'Registrar pago'), shortcut('qa_pago_del_servicio', 'Pago del servicio'), shortcut(KNOWN_PAYMENT, 'Pago desde la Cobranza')] : [];
 
 const id = (n: number) => `6ad95d52d225a79c0800${String(n).padStart(4, '0')}`;
 const rows = (from: number, titles: string[]): Row[] => titles.map((title, index) => ({ const: id(from + index), title }));
@@ -99,7 +99,16 @@ function expense() {
   return form('registrar_gasto', 'Registrar un gasto', { servicioId: { type: 'string', title: 'Servicio', oneOf: dated(300, services) }, proyectoId: { type: 'string', title: 'Proyecto', oneOf: dated(320, PROJECTS) }, monto: { type: 'number', title: 'Monto', exclusiveMinimum: 0 } }, ['servicioId', 'monto']);
 }
 
-const FORMS: Record<string, (values: Values) => Record<string, unknown>> = { registrar_asistencia: attendance, registrar_recepcion_material: material, registrar_pago: payment, registrar_medida_tanque: tank, registrar_horometro: hourMeter, registrar_gasto: expense, qa_pago: payment, qa_pago_del_servicio: () => payment({ servicioId: id(301) }) };
+/** As Portal publishes it (17/12): no date, so its hour is the one of `done_at`. */
+const MOVES = { ingreso: 'Ingreso', salida: 'Salida', ajuste: 'Ajuste por conteo' };
+const movement = () => form('registrar_movimiento_material', 'Registrar un movimiento de material', {
+  materialId: { type: 'string', title: 'Material', oneOf: rows(210, MATERIALS[0]!) },
+  tipo: { type: 'string', enum: Object.keys(MOVES), title: 'Tipo', 'x-labels': MOVES },
+  cantidad: { type: 'number', title: 'Cantidad', exclusiveMinimum: 0, maximum: 100_000 },
+  nota: { type: 'string', title: 'Observación', maxLength: 300 },
+}, ['materialId', 'tipo', 'cantidad']);
+
+const FORMS: Record<string, (values: Values) => Record<string, unknown>> = { registrar_asistencia: attendance, registrar_recepcion_material: material, registrar_pago: payment, registrar_medida_tanque: tank, registrar_horometro: hourMeter, registrar_gasto: expense, registrar_movimiento_material: movement, qa_pago: payment, qa_pago_del_servicio: () => payment({ servicioId: id(301) }) };
 const MAX_CM = 300;
 
 /** A voucher as agentes answers it (16/12): `GET :hook/voucher-reply?as=partial` picks the next ones. */

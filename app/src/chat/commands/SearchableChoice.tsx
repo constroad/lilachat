@@ -25,7 +25,7 @@ export function SearchableChoice(props: { field: Choice; value: unknown; onChang
   const picked = props.field.options.find((option) => option.value === props.value);
   return (
     <>
-      <Pressable testID={`campo-${props.field.name}`} accessibilityRole="button" accessibilityLabel={picked ? `${props.field.label}: ${picked.label}${showsDates(props.field.options) ? `, ${optionDatesLine(picked)}` : ''}` : props.field.label} onPress={() => setOpen(true)} className={`min-h-[52px] flex-row items-center gap-3 rounded-xl border px-3 ${picked ? 'border-primary bg-primary/[0.06]' : 'border-outline/25 bg-background'}`}>
+      <Pressable testID={`campo-${props.field.name}`} accessibilityRole="button" accessibilityLabel={picked ? `${props.field.label}: ${picked.label}${showsDates(props.field.options) ? `, ${optionDatesLine(picked)}` : ''}` : props.field.label} onPress={() => setOpen(true)} className={`min-h-[52px] flex-row items-center gap-3 rounded-xl border px-3 ${picked && showsDates(props.field.options) ? 'py-2' : ''} ${picked ? 'border-primary bg-primary/[0.06]' : 'border-outline/25 bg-background'}`}>
         {picked ? (showsInitials(props.field) ? <Initials label={picked.label} /> : null) : props.compact ? null : <Search size={18} color={colors['on-surface-variant']} />}
         <View className="min-w-0 flex-1">
           <Text numberOfLines={props.compact || picked?.sub ? 1 : 2} adjustsFontSizeToFit={props.compact} minimumFontScale={COMPACT_MIN_SCALE} className={`text-[16px] ${picked ? 'font-semibold text-on-surface' : 'text-on-surface-variant'}`}>{picked ? picked.label : props.compact ? 'Elige…' : 'Elige de la lista'}</Text>

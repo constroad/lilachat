@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import multer from 'multer';
 import { Types } from 'mongoose';
 import { canManageMembers, normalizePeruPhone, toInternationalPhone, visitCardActionOf, type CommandScope } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Message } from '../chatModels.js';
@@ -10,7 +9,8 @@ import { WorkspaceMemberModel } from '../workspaceModels.js';
 import { commandGroupsOf, invokeAnswerCommand, invokeCardCommand, invokeCommand, invokeShortcut, shareCommandAnswer } from './botCommands.js';
 import { openChannelServiceLink } from './clientReports.js';
 import { pointOf, stampAskedOf } from './stampAsked.js';
-import { FORM_PHOTO_MAX_BYTES, formPlace, readSignedFile, storeFormPhoto, submitForm, type PhotoStampAsked } from './botForms.js';
+import { formPlace, readSignedFile, storeFormPhoto, submitForm, type PhotoStampAsked } from './botForms.js';
+import { receiveFormFile } from './formFileUpload.js';
 import { previewForm, refreshForm } from './botFormLive.js';
 import { readFormPhoto } from './botPhotoRead.js';
 import { appChannelsOf } from './botChannels.js';
@@ -108,8 +108,7 @@ export function buildBotUserRouter(): Router {
     res.json(outcome);
   }));
   // App forms (R160): the photo first, then the form; sending it is the person's confirmation.
-  const photo = multer({ storage: multer.memoryStorage(), limits: { fileSize: FORM_PHOTO_MAX_BYTES } });
-  router.post(['/chats/:chatId/commands/:commandId/files', '/workspaces/:id/commands/:commandId/files'], requireSession, photo.single('file'), asyncRoute(async (req, res) => {
+  router.post(['/chats/:chatId/commands/:commandId/files', '/workspaces/:id/commands/:commandId/files'], requireSession, receiveFormFile, asyncRoute(async (req, res) => {
     if (!req.file) return void res.status(400).json({ message: 'Falta la foto.' });
     const outcome = await storeFormPhoto(req.session!.userId, scopeOf(req), req.params.commandId!, req.file, stampAskedOf(req.body));
     if ('error' in outcome) return void res.status(outcome.status).json({ message: outcome.message });

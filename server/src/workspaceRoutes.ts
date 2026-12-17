@@ -33,7 +33,7 @@ import { clientReportDraft, openReportForm } from './bots/clientReports.js';
 import { saveUnloadOrder } from './bots/unloadOrder.js';
 import { openVisitForm, siteVisitDraft, visitDoorOf } from './bots/siteVisitDoor.js';
 import { dispatchDoorOf, runDispatchTool } from './bots/dispatchDoor.js';
-import { FORM_PHOTO_MAX_BYTES } from './bots/botForms.js';
+import { receiveFormFile } from './bots/formFileUpload.js';
 import { keepDispatchPhoto, readThermometer } from './bots/dispatchPhotos.js';
 import { liftRestrictionsOfAdmin, listBillingViewers, listClientAccess, setBillingViewer, setClientAccess } from './bots/clientBillingViewers.js';
 
@@ -196,8 +196,7 @@ export function buildWorkspaceRouter(uploader: MediaUploader = defaultMediaUploa
     res.set('Cache-Control', 'no-store').json(reply);
   }));
   // A photo that is not a unit's evidence: the one that starts the production, or the thermometer's to be read.
-  const dispatchPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: FORM_PHOTO_MAX_BYTES } });
-  router.post('/:id/dispatch/photo', dispatchPhoto.single('file'), handled(async (req, res) => {
+  router.post('/:id/dispatch/photo', receiveFormFile, handled(async (req, res) => {
     if (!req.file) return res.status(400).json({ message: 'Falta la foto.' });
     const reply = await keepDispatchPhoto(req.params.id!, me(req), req.body, req.file);
     if ('status' in reply) return res.status(reply.status).json({ error: reply.error, message: reply.message });

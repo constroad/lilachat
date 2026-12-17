@@ -66,7 +66,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - **Cierre** (`ClosingSheet`): sale solo con la última unidad del pedido. Responsable: quien despacha, reemplazable.
   Se puede omitir.
 - `sinSede: true` → «Planta sin asignar» en la fila y en la unidad, antes de comenzar. No bloquea.
-- `POST /api/workspaces/:id/dispatch/photo` guarda una foto que no es evidencia (un día) y devuelve `photo_id`;
+- `POST /api/workspaces/:id/dispatch/photo` guarda una foto que no es evidencia (un día) y devuelve `photo_id`; Más de 10 MB: 413 con el motivo (`formFileUpload.ts`).
   `POST …/dispatch/thermometer` pide su lectura a agentes. El servidor cambia `fotoId` por la dirección firmada y
   descarta cualquier `fotoUrl` que mande el teléfono (`bots/dispatchPhotos.ts`).
 

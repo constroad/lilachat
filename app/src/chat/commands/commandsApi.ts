@@ -51,7 +51,7 @@ async function fileSizeOf(uri: string): Promise<number | null> {
  * (28/10), then read from disk by the native multipart, never through JS memory.
  */
 export async function uploadFormPhoto(jwt: string, scope: CommandScope, commandId: string, photo: { uri: string; mime: string }, stamp?: FormPhotoStamp): Promise<FormPhotoUpload> {
-  const name = photo.mime === 'image/png' ? 'foto.png' : 'foto.jpg';
+  const name = photo.mime === 'application/pdf' ? 'voucher.pdf' : photo.mime === 'image/png' ? 'foto.png' : 'foto.jpg';
   // A stamped photo goes whole: the server shrinks it once while it burns the stamp (José 12/11).
   const whole = !phoneShrinksPhoto(stamp, await fileSizeOf(photo.uri), FORM_PHOTO_MAX_BYTES);
   const shrunk = await shrinkPhotoFile({ uri: photo.uri, mimeType: photo.mime, fileName: name }, { hd: whole });

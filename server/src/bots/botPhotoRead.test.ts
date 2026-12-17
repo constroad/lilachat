@@ -124,6 +124,13 @@ describe('a voucher in PDF', () => {
     expect(file.headers['content-type']).toContain('application/pdf');
     expect(Buffer.compare(file.body as Buffer, PDF)).toBe(0);
   });
+  it('over 10 MB says why and what to do, when the phone did not know its size; a photo says it as a photo', async () => {
+    const commandId = await open(payment({ 'x-accept': ['image', 'pdf'] }));
+    const heavy = Buffer.concat([PDF, Buffer.alloc(10 * 1024 * 1024)]);
+    expect((await send(commandId, heavy, 'application/pdf', 'voucher.pdf').expect(413)).body.message).toBe('El PDF pesa más de 10 MB. Elige uno más liviano.');
+    expect((await send(commandId, heavy).expect(413)).body.message).toBe('La foto pesa más de 10 MB. Elige una más liviana.');
+    await send(commandId, PDF, 'application/pdf', 'voucher.pdf').expect(201);
+  });
   it('is refused by a form that only takes pictures, and so is a file that only says it is a PDF', async () => {
     await send(await open(payment()), PDF, 'application/pdf', 'voucher.pdf').expect(400);
     await send(await open(payment({ 'x-accept': ['image', 'pdf'] })), Buffer.from('<html>'), 'application/pdf', 'x.pdf').expect(400);

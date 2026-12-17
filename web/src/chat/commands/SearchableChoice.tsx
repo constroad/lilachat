@@ -36,7 +36,7 @@ export function SearchableChoice({ field, value, onChange, compact }: { field: C
   };
   return (
     <div className="relative">
-      <button type="button" data-testid={`campo-${field.name}`} aria-expanded={open} onClick={() => setOpen((was) => !was)} className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left ${picked ? 'border-primary bg-primary/5' : 'border-outline/25 bg-background'}`}>
+      <button type="button" data-testid={`campo-${field.name}`} aria-expanded={open} onClick={() => setOpen((was) => !was)} className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left ${picked && dated ? 'py-2' : ''} ${picked ? 'border-primary bg-primary/5' : 'border-outline/25 bg-background'}`}>
         {picked ? (initials ? <Initials label={picked.label} /> : null) : compact ? null : <Search size={18} className="text-on-surface-variant" />}
         <span className="min-w-0 flex-1">
           <span className={`block ${compact || picked?.sub ? 'truncate' : 'line-clamp-2 break-words'} text-[15px] ${picked ? 'font-semibold' : 'text-on-surface-variant'}`}>{picked ? picked.label : compact ? 'Elige…' : 'Elige de la lista'}</span>

@@ -123,6 +123,20 @@ describe('the voucher', () => {
     await adding;
     expect(session.state).toMatchObject({ reading: null, values: { monto: '20' } });
   });
+  it('a PDF over 10 MB is refused on the spot: nothing goes up and what was there stays (Portal, 16/12)', async () => {
+    const session = new StepSession(payment);
+    const upload = vi.fn(uploaded('f9'));
+    const heavy = { uri: 'file://c.pdf', mime: 'application/pdf', name: 'c.pdf', size: 10 * 1024 * 1024 + 1 };
+    await session.addShot('voucherUrl', heavy, upload, async () => null);
+    expect(upload).not.toHaveBeenCalled();
+    expect(session.state).toMatchObject({ reading: null, errors: { voucherUrl: 'El PDF pesa más de 10 MB. Elige uno más liviano.' } });
+    expect(session.state.shots.voucherUrl ?? []).toEqual([]);
+    await session.addShot('voucherUrl', { ...heavy, size: 10 * 1024 * 1024 }, upload, async () => null);
+    expect(session.state.values.voucherUrl).toBe('f9');
+    expect(session.state.errors).toEqual({});
+    await session.addShot('voucherUrl', heavy, upload, async () => null);
+    expect(session.state.values.voucherUrl).toBe('f9');
+  });
   it('another voucher takes the place of the first one', async () => {
     const session = new StepSession(payment);
     await session.addShot('voucherUrl', shot(), uploaded(), async () => null);

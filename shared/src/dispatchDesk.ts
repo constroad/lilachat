@@ -37,11 +37,14 @@ export type DeskState = {
   tanks: Record<string, Tank[]>;
 };
 
-export type UploadAsked = { kind: DispatchFile['kind']; thermometer: boolean; preview: string; /** Straight to Portal with its permission. */ send(upload: DriveUpload, clientUploadId: string, onProgress: (ratio: number) => void): Promise<{ ok: boolean; message?: string }>; /** On the device until it lands or is discarded: closing the screen or the app loses no photo. */ keep?(id: string, dispatchId: string): Promise<void>; forget?(id: string): Promise<void> };
+/** `unanswered`: the connection fell before any answer, so it may or may not have landed. */
+export type UploadSent = { ok: boolean; message?: string; unanswered?: true };
+export type UploadAsked = { kind: DispatchFile['kind']; thermometer: boolean; preview: string; /** Straight to Portal with its permission. */ send(upload: DriveUpload, clientUploadId: string, onProgress: (ratio: number) => void): Promise<UploadSent>; /** On the device until it lands or is discarded: closing the screen or the app loses no photo. */ keep?(id: string, dispatchId: string): Promise<void>; forget?(id: string): Promise<void> };
 export type KeptUpload = { id: string; dispatchId: string; asked: UploadAsked };
 
 const NO_ACCESS = new Set(['dispatch_access_required', 'not_found']);
 const KEEP_WAIT_MS = 2_000;
+const RESEND_WAIT_MS = 2_000;
 const UPLOAD_WAITS = 'Sin conexión con Portal. Queda guardada aquí para subirla después.';
 const UPLOAD_FAILED = 'No se pudo subir. Toca para intentarlo de nuevo.';
 
@@ -241,12 +244,20 @@ export class DispatchDesk {
     this.asked.delete(id);
     this.set({ uploads: this.state.uploads.filter((one) => one.id !== id) });
   }
+  /** A fallen connection is tried once more by itself: its same key keeps one file in Portal even if the first did land (E2E 16/12). */
+  private async sendTwice(asked: UploadAsked, upload: DriveUpload, id: string): Promise<UploadSent> {
+    const send = () => asked.send(upload, id, (ratio) => this.change(id, { ratio }));
+    const first = await send();
+    if (first.ok || !first.unanswered) return first;
+    await this.port.wait(RESEND_WAIT_MS);
+    return send();
+  }
   private async sendUpload(id: string): Promise<boolean> {
     const asked = this.asked.get(id);
     const pending = this.state.uploads.find((one) => one.id === id);
     if (!asked || !pending) return false;
     const ticket = await askUpload(this.port, pending.dispatchId, pending.thermometer);
-    const sent = ticket.ok ? await asked.send(ticket.upload, id, (ratio) => this.change(id, { ratio })) : { ok: false, message: ticket.next === 'same' ? UPLOAD_WAITS : ticket.message };
+    const sent: UploadSent = ticket.ok ? await this.sendTwice(asked, ticket.upload, id) : { ok: false, message: ticket.next === 'same' ? UPLOAD_WAITS : ticket.message };
     if (!sent.ok) {
       this.change(id, { failed: sent.message ?? UPLOAD_FAILED });
       return false;

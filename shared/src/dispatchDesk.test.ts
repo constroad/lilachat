@@ -101,6 +101,15 @@ describe('the dispatches\' desk', () => {
     expect(send.mock.calls[0]![1]).toBe(send.mock.calls[1]![1]);
   });
 
+  it.each([[{ ok: false, message: 'Sin conexión', unanswered: true as const }, 2, true], [{ ok: false, message: 'Pesa demasiado' }, 1, false]])('%o: a fallen connection is tried once more by itself, a refusal is not', async (first, times, done) => {
+    const { desk, opened } = plant();
+    await opened();
+    const send = vi.fn().mockResolvedValueOnce(first).mockResolvedValue({ ok: true });
+    expect(await desk.upload({ kind: 'photo', thermometer: true, preview: 'a', send })).toBe(done);
+    expect(send).toHaveBeenCalledTimes(times);
+    expect(new Set(send.mock.calls.map((call) => call[1])).size).toBe(1);
+  });
+
   it('a removed photo can come back; a canceled unit returns to the queue', async () => {
     const { desk, opened, calls } = plant();
     await opened();

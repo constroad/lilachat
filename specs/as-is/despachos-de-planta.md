@@ -46,6 +46,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   girado el pie va al final del scroll; en tablet el contenido mide 720 como máximo.
 - El aviso sale bajo la cabecera, para no tapar «Volver» ni el menú. Un sí dura 4 s; un rechazo o un «Deshacer», 8 s
   (`noticeMs`, `shared/src/dispatchDesk.ts`).
+- Un envío cortado sin respuesta se repite solo una vez a los 2 s, con su misma clave (`sendTwice`); un rechazo no.
 - Una foto se ve mientras sube; si falla, «Reintentar» usa la misma clave. Quitar ofrece «Deshacer».
 - **Fotos sin señal** (`dispatchShelf.ts`): cada foto se copia en el aparato hasta que sube o se descarta. La app la
   guarda en `documentDirectory/dispatch-uploads/`; la web, en la base local de la persona. Al volver a abrir Despachos

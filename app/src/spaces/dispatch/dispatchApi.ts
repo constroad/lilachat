@@ -37,7 +37,7 @@ export function uploadOf(place: DispatchPlace, source: EvidenceSource, thermomet
       const refusal = driveFileRefusal(upload, facts);
       if (refusal) return { ok: false, message: refusal };
       const sent = await sendToDrive(upload, file, clientUploadId, onProgress, { jwt: place.jwt, chatId: place.chatId ?? '', spaceId: place.spaceId });
-      return sent.status === OK || sent.status === CREATED ? { ok: true } : { ok: false, ...(sent.message ? { message: sent.message } : {}) };
+      return sent.status === OK || sent.status === CREATED ? { ok: true } : { ok: false, ...(sent.message ? { message: sent.message } : {}), ...(sent.status === undefined ? { unanswered: true as const } : {}) };
     },
   };
 }

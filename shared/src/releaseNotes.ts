@@ -17,6 +17,15 @@ const MAX_VERSIONS_SHOWN = 3;
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '0.1.197',
+    audience: 'all',
+    items: [
+      'El ícono de Obrix se ve más grande.',
+      'Ajustes dice al pie si abriste el APK o la web instalada; la web instalada lleva el ícono blanco.',
+      'Sin señal puedes llenar ingreso de material, medir tanque, horómetro y consumo: se envían cuando vuelve.',
+    ],
+  },
+  {
     version: '0.1.196',
     audience: 'all',
     items: [

@@ -127,6 +127,8 @@ export function SettingsScreen(props: SettingsScreenProps) {
         <View className="items-center gap-1.5 py-2.5">
           <Logo tamano={36} />
           <Text className="text-[16px] font-bold text-on-surface">Obrix</Text>
+          {/* The PWA looks the same and says «PWA» here (José 17/12). */}
+          <Text testID="ajustes-cual-es" className="text-[13px] text-on-surface-variant">{`APK ${versionActual()}`}</Text>
         </View>
       </ScrollView>
     </>

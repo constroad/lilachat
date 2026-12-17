@@ -20,10 +20,14 @@ describe('LOGO', () => {
     expect(accent).toEqual(plain!.map((value) => LOGO.viewBox - value));
   });
 
-  it('fills two thirds of the tile (José 17/12: it looked small), with the same margin all around', () => {
+  it('fills 74 % of the tile (José 17/12: it still looked small at 66 %), and its corners stay inside a round mask', () => {
     const drawn = (LOGO.viewBox - 2 * LOGO.edge) / LOGO.viewBox;
-    expect(drawn).toBeGreaterThan(0.64);
-    expect(drawn).toBeLessThan(0.7);
+    expect(drawn).toBeGreaterThan(0.72);
+    expect(drawn).toBeLessThan(0.76);
+    // The rounded corner is the farthest point from the centre: M and the arc's radius come in the path.
+    const outer = Number(/A(\d+) \d+ 0 0 1/.exec(LOGO.pieces[0]!)![1]);
+    const reach = (LOGO.viewBox / 2 - LOGO.edge - outer) * Math.SQRT2 + outer;
+    expect(reach).toBeLessThan((LOGO.viewBox / 2) * 0.95);
   });
 });
 

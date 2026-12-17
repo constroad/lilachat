@@ -12,7 +12,7 @@ describe.each(['manifest.json', 'manifest-dark.json'])('%s', (file) => {
     expect([manifest.name, manifest.short_name]).toEqual(['Obrix', 'Obrix']);
     for (const { src } of manifest.icons) {
       expect(src).toMatch(/^\/icons\/pwa-/);
-      expect(existsSync(`${PUBLIC}${src}`)).toBe(true);
+      expect(existsSync(`${PUBLIC}${src.split('?')[0]}`)).toBe(true);
     }
   });
 });

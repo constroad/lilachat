@@ -107,4 +107,20 @@ describe('a form opened from a place that already knows an answer (José 06/11: 
     expect(asked.form.schema).not.toHaveProperty('required');
     expect(Object.keys(asked.form.schema.properties ?? {})).toEqual(['nota']);
   });
+
+  it('a payment opened from its service does not ask for a project: it is one or the other (production, 16/12)', () => {
+    // Arrange
+    const choice = (title: string, id: string) => ({ type: 'string', title, oneOf: [{ const: id, title: 'Uno' }] });
+    const payment: AppForm = { id: 'registrar_pago', title: 'Registrar un pago', schema: { type: 'object', required: ['monto'], properties: { servicioId: choice('Servicio', 'srv-1'), proyectoId: choice('Proyecto', 'pro-1'), monto: { type: 'number', title: 'Monto' } } } };
+    // Act
+    const ofService = withoutKnownFields(payment, { servicioId: 'srv-1' });
+    const ofProject = withoutKnownFields(payment, { proyectoId: 'pro-1' });
+    const ofNone = withoutKnownFields(payment, {});
+    // Assert
+    expect(Object.keys(ofService.form.schema.properties ?? {})).toEqual(['monto']);
+    expect(ofService.context).toEqual({ servicioId: 'srv-1' });
+    expect(Object.keys(ofProject.form.schema.properties ?? {})).toEqual(['monto']);
+    expect(ofProject.context).toEqual({ proyectoId: 'pro-1' });
+    expect(Object.keys(ofNone.form.schema.properties ?? {})).toEqual(['servicioId', 'proyectoId', 'monto']);
+  });
 });

@@ -1,5 +1,9 @@
 import type { ShortcutValues } from './appActions.js';
+import { PAYMENT_ACTION } from './appItems.js';
 import { formFields, validateFormValues, type AppForm, type FormField } from './appForms.js';
+
+/** Fields of an action that answer the same question: with one known, the others are not asked (a payment goes to a service OR a project). */
+const EITHER: Readonly<Record<string, readonly string[]>> = { [PAYMENT_ACTION]: ['servicioId', 'proyectoId'] };
 
 export type KnownAnswers = { form: AppForm; context: ShortcutValues };
 
@@ -18,6 +22,8 @@ export function withoutKnownFields(form: AppForm, known: ShortcutValues, confirm
   const answered = fields.filter((field) => field.name in known && !field.visibleIf && !dependedOn.has(field.name) && (confirmed.has(field.name) || accepts(field, known[field.name]!)));
   if (!answered.length || answered.length === fields.length) return { form, context: {} };
   const names = new Set(answered.map((field) => field.name));
+  const either = EITHER[form.id] ?? [];
+  if (either.some((name) => names.has(name))) either.forEach((name) => names.add(name));
   const properties = Object.fromEntries(Object.entries(form.schema.properties ?? {}).filter(([name]) => !names.has(name)));
   const required = form.schema.required?.filter((name) => !names.has(name));
   return { form: { ...form, schema: { ...form.schema, properties, ...(required ? { required } : {}) } }, context: Object.fromEntries(answered.map((field) => [field.name, known[field.name]!])) };

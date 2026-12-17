@@ -17,6 +17,16 @@ const MAX_VERSIONS_SHOWN = 3;
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '0.1.196',
+    audience: 'all',
+    items: [
+      'Logo nuevo de Obrix: dos piezas que encajan. El icono se ve más grande en tu pantalla de inicio.',
+      'Mientras la app carga, el logo se mueve.',
+      'En la web del celular ya puedes acercar las fotos con dos dedos.',
+      'En la web del celular, «Atrás» cierra el hilo o la foto y te deja en el chat.',
+    ],
+  },
+  {
     version: '0.1.195',
     audience: 'all',
     items: [

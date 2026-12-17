@@ -25,16 +25,15 @@ type Props = { front: boolean; /** The full camera blinks by itself. */ quiet?: 
 export const Lens = forwardRef<LensHandle, Props>(function Lens(props, ref) {
   const camera = useRef<CameraView>(null);
   useImperativeHandle(ref, () => ({
-    takePicture: async (onSaved) => {
-      if (!camera.current) return false;
-      try {
-        await camera.current.takePictureAsync({ quality: PHOTO_QUALITY, onPictureSaved: onSaved });
-        return true;
-      } catch (error) {
-        reportarError('Lens.takePicture', error);
-        return false;
-      }
-    },
+    /** A saved picture frees the lens too: the emulator's made-up photo never answers the quick way (E2E 17/12). */
+    takePicture: (onSaved) =>
+      new Promise<boolean>((free) => {
+        const view = camera.current;
+        if (!view) return free(false);
+        const onPictureSaved = (picture: CameraCapturedPicture) => (onSaved(picture), free(true));
+        const failed = (error: unknown) => (reportarError('Lens.takePicture', error), free(false));
+        view.takePictureAsync({ quality: PHOTO_QUALITY, onPictureSaved }).then(() => free(true), failed);
+      }),
     capture: async () => {
       const shot = await camera.current?.takePictureAsync({ quality: PHOTO_QUALITY }).catch((error: unknown) => (reportarError('Lens.capture', error), undefined));
       return shot?.uri ? { uri: shot.uri, mime: 'image/jpeg' } : null;

@@ -63,6 +63,8 @@ describe('the copy of a form', () => {
     expect(aged.schema.properties!.empleadoId).not.toHaveProperty('x-status');
     expect(aged.schema.properties!.fecha).not.toHaveProperty('default');
     expect(agedForm(form, NOW, NOW).schema.properties!.fecha).toHaveProperty('default');
+    const withHour = { ...form, schema: { ...form.schema, properties: { medidoEn: { type: 'string', format: 'date-time', default: '2026-12-17T06:00' } } } } as unknown as AppForm;
+    expect(agedForm(withHour, NOW, NOW).schema.properties!.medidoEn).not.toHaveProperty('default');
   });
 
   it('is kept per answer that reloads the form', () => {

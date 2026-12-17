@@ -225,7 +225,7 @@ Un operador de planta no registró un ingreso de material porque no le llegaba e
   (`POST …/form-copies` → `forms.prefetch` de agentes), como mucho cada 6 h; también se guarda cada uno al abrirlo. El de
   ingreso guarda una copia por empresa. Sin señal se abre la copia y dice «Sin señal · opciones guardadas hoy a las 07:40»;
   solo ofrece las empresas cuyas listas están guardadas. La copia no lleva el estado del día de cada trabajador, y otro
-  día no propone la fecha vieja.
+  día no propone la fecha vieja. Una hora nunca sale de la copia: es la de abrir el formulario.
 - **Sin señal es también un wifi que no responde:** con copia, el formulario se espera 6 s; la foto no retiene a nadie
   más de 5 s y el envío, 12 s.
 - **La foto** se achica en el teléfono y se guarda antes de subir, con su hora. Sin señal no hay lectura por IA: se

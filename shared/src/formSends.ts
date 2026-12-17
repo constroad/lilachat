@@ -37,11 +37,13 @@ const momentWords = new Intl.DateTimeFormat('es-PE', { ...LIMA, day: '2-digit', 
 const limaDay = (ms: number): string => dayKey.format(ms);
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
-/** What was true only when the copy was taken: how each person's day went, and, another day, the dates it proposed. */
+/** What was true only when the copy was taken: how each person's day went, the hours it proposed and, another day, its dates. */
 function agedProperty(property: FormSchemaProperty, anotherDay: boolean): FormSchemaProperty {
   const { 'x-status': _status, ...rest } = property;
-  const isDate = rest.type === 'string' && (rest.format === 'date' || rest.format === 'date-time');
-  if (!anotherDay || !isDate || rest['x-refresh']) return rest;
+  // An hour is old at once: a copy of 6:00 never dates at 6:00 what was done at 14:00 (agentes 17/12). It starts at now, like one without a default.
+  const isHour = rest.format === 'time' || rest.format === 'date-time';
+  const isOld = isHour || (anotherDay && rest.format === 'date');
+  if (rest.type !== 'string' || !isOld || rest['x-refresh']) return rest;
   const { default: _default, ...dateless } = rest;
   return dateless;
 }

@@ -22,7 +22,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       'El ícono de Obrix se ve más grande.',
       'Ajustes dice al pie si abriste el APK o la web instalada; la web instalada lleva el ícono blanco.',
-      'Sin señal puedes llenar ingreso de material, medir tanque, horómetro y consumo: se envían cuando vuelve.',
+      'Sin señal puedes llenar casi todos los formularios (asistencia, gastos, pagos, materiales): se envían cuando vuelve.',
     ],
   },
   {

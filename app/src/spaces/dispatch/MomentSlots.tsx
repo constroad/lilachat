@@ -10,6 +10,8 @@ import { EvidenceViewer } from './EvidenceViewer';
 import { FileTile, PendingTile, TILE_GAP, tileSize } from './FileTiles';
 
 const IN_ROW = 4;
+/** Turned or on a tablet the row is wide: the squares stop growing so the list below stays in sight. */
+const SLOT_MAX = 140;
 const FILL = { width: '100%' as const, height: '100%' as const };
 
 type GridProps = { desk: DispatchDesk; place: DispatchPlace; dispatch: PlantDispatch; canWrite: boolean; /** Without the camera's permission the number is still written. */ onByHand: () => void };
@@ -64,7 +66,7 @@ export function MomentSlots({ desk, place, dispatch, canWrite, onByHand }: GridP
   const others = slots.find((slot) => slot.key === 'other')!;
   const left = canWrite ? momentsLeftLine(dispatch, uploads) : null;
   const removable = canWrite && canRemoveFile(dispatch, files);
-  const quarter = Math.floor((width - TILE_GAP * (IN_ROW - 1)) / IN_ROW);
+  const quarter = Math.min(SLOT_MAX, Math.floor((width - TILE_GAP * (IN_ROW - 1)) / IN_ROW));
   const size = tileSize(width);
   const measure = (picture?: string) => void measureTemperature(desk, place, dispatch.temperature, picture).then((allowed) => allowed || onByHand());
   const take = (key: MomentSlot['key']) => (key === 'temperature' ? measure() : void (key === 'other' ? pickEvidence(desk, place, 'other') : shootEvidence(desk, place, key)));
@@ -81,7 +83,7 @@ export function MomentSlots({ desk, place, dispatch, canWrite, onByHand }: GridP
   return (
     <View onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)} className="gap-2.5">
       <Text className={`px-2.5 text-[13px] font-bold ${MUTED}`}>Fotos y videos · {dispatch.evidenceCount}</Text>
-      {width ? <View testID="evidencias" className="flex-row" style={{ gap: TILE_GAP }}>{slots.map(slotOf)}</View> : null}
+      {width ? <View testID="evidencias" className="flex-row justify-between" style={{ gap: TILE_GAP }}>{slots.map(slotOf)}</View> : null}
       {canWrite && width && others.files.length + others.uploads.length ? (
         <View testID="otras-fotos" className="flex-row flex-wrap" style={{ gap: TILE_GAP }}>
           {others.files.map(({ file, at }, index) => <FileTile key={file.id} file={file} at={index + 1} size={size} desk={desk} removable={removable} onOpen={() => setViewing(at)} />)}

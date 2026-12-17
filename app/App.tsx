@@ -452,7 +452,7 @@ function Contenido() {
       {boot.phase === 'loading' || (boot.phase === 'home' && profileGate.checking) ? (
         <View className="flex-1 items-center justify-center" testID="pantalla-cargando">
           {/* Android's splash shows the round icon; this one starts round and becomes the tile (José 15/12). */}
-          <ObrixMark tamano={SPLASH_MARK_DP} motion="fromSplash" pulse />
+          <ObrixMark tamano={SPLASH_MARK_DP} motion="fromSplash" waits />
         </View>
       ) : boot.phase === 'email' ? (
         // En tablet, la entrada centrada con ancho de formulario (FL10).

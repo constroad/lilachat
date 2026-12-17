@@ -4,41 +4,35 @@ import { vividPulse } from './tokens.js';
 
 /**
  * FL6: the mark in ONE geometry. Android, store and web icons and `<Logo>`
- * come from here. Since 15/12/2026 it is the Obrix one.
+ * come from here. Since 17/12/2026 it is Obrix's two pieces.
  */
 describe('LOGO', () => {
   it('sus colores salen de los tokens: ningún hex nuevo', () => {
     const allowed = new Set([...Object.values(vividPulse.colors.light), ...Object.values(vividPulse.colors.dark)]);
     for (const tone of Object.values(LOGO.tonos)) {
-      for (const color of [tone.tile, tone.block, tone.accent]) expect(allowed).toContain(color);
+      for (const color of [tone.tile, tone.piece, tone.accent]) expect(allowed).toContain(color);
     }
   });
 
-  it('is the prototype mark: a 32-unit tile with radius 10 and 6-unit blocks at 9 and 17', () => {
-    expect(LOGO.tileRadius / LOGO.viewBox).toBe(10 / 32);
-    expect(LOGO.block / LOGO.viewBox).toBe(6 / 32);
-    expect(LOGO.blocks.map(([x, y]) => [x / 32, y / 32])).toEqual([
-      [9, 9],
-      [17, 9],
-      [9, 17],
-    ]);
-    expect(LOGO.accentBlock.map((v) => v / 32)).toEqual([17, 17]);
+  it('is two pieces, one the other turned half a turn, and no grid of squares (the Windows logo)', () => {
+    const numbers = (piece: string) => [...piece.matchAll(/[MHV]\s*(\d+)(?: (\d+))?/g)].flatMap((found) => found.slice(1).filter(Boolean).map(Number));
+    const [plain, accent] = LOGO.pieces.map(numbers);
+    expect(accent).toEqual(plain!.map((value) => LOGO.viewBox - value));
   });
 
-  it('the blocks stay inside the adaptive icon safe zone (66 %)', () => {
-    const margin = (LOGO.viewBox * (1 - 0.66)) / 2;
-    const far = LOGO.accentBlock[0] + LOGO.block;
-    expect(LOGO.blocks[0][0]).toBeGreaterThan(margin);
-    expect(far).toBeLessThan(LOGO.viewBox - margin);
+  it('fills two thirds of the tile (José 17/12: it looked small), with the same margin all around', () => {
+    const drawn = (LOGO.viewBox - 2 * LOGO.edge) / LOGO.viewBox;
+    expect(drawn).toBeGreaterThan(0.64);
+    expect(drawn).toBeLessThan(0.7);
   });
 });
 
 describe('svgDelLogo', () => {
-  it('draws the three blocks and the accent one in the requested tone', () => {
+  it('draws the plain piece and the accent one in the requested tone', () => {
     const svg = svgDelLogo({ tamano: 64, tono: 'oscuro' });
 
     expect(svg).toContain(`width="64"`);
-    expect(svg.match(new RegExp(`fill="${LOGO.tonos.oscuro.block}"`, 'g'))).toHaveLength(3);
+    expect(svg.match(new RegExp(`fill="${LOGO.tonos.oscuro.piece}"`, 'g'))).toHaveLength(1);
     expect(svg).toContain(`fill="${LOGO.tonos.oscuro.accent}"`);
   });
 
@@ -60,8 +54,8 @@ describe('svgDelLogo', () => {
     expect(svgDelLogo({ tamano: 64 })).not.toContain('scale(');
   });
 
-  it('mono: every block is white, ready for Android to tint', () => {
+  it('mono: both pieces are white, ready for Android to tint', () => {
     const svg = svgDelLogo({ tamano: 64, tono: 'mono' });
-    expect(svg.match(new RegExp(`fill="${LOGO.tonos.mono.block}"`, 'g'))).toHaveLength(4);
+    expect(svg.match(new RegExp(`fill="${LOGO.tonos.mono.piece}"`, 'g'))).toHaveLength(2);
   });
 });

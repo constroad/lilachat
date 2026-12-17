@@ -5,53 +5,71 @@ import { vividPulse } from './tokens.js';
  * Android, store and web icons (`scripts/iconos-de-la-app.mts`) and the
  * `<Logo>` of the app and the web.
  *
- * Design 15/12/2026 (the One UI prototype José approved, `.stitch-work/out_o9/v5`):
- * a graphite rounded tile with four blocks, a building going up; three white
- * and the bottom-right one in the lilac accent. It replaces the two Lilachat
- * bubbles (17/10/2026).
- *
- * The prototype draws it in 32 units: tile radius 10, 6-unit blocks at 9 and
- * 17. Here it is 1024 (x32).
+ * Design 17/12/2026 (José chose «Dos piezas» among four): an O that two people
+ * put together, one L-shaped piece each. It replaces the four blocks of
+ * 15/12, which looked like the Windows logo and filled 44 % of the icon.
  */
 const { light, dark } = vividPulse.colors;
-const UNIT = 32;
+const SIDE = 1024;
+/** Where the drawing starts: it fills two thirds of the tile. */
+const EDGE = 176;
+const THICK = 168;
+/** How short each piece's long arm falls from the other side, where the other piece starts. */
+const STEP = 150;
+const OUTER = 132;
+const INNER = 56;
+
+/** One piece from the top left corner; `at` places each number, so the other one is the same turned half a turn. */
+function pieceFrom(at: (value: number) => number): string {
+  const [near, far] = [EDGE, SIDE - EDGE];
+  const inside = near + THICK;
+  return [
+    `M${at(near + OUTER)} ${at(near)}`,
+    `H${at(far - STEP)}`,
+    `V${at(inside)}`,
+    `H${at(inside + INNER)}`,
+    `A${INNER} ${INNER} 0 0 0 ${at(inside)} ${at(inside + INNER)}`,
+    `V${at(far - THICK)}`,
+    `H${at(near)}`,
+    `V${at(near + OUTER)}`,
+    `A${OUTER} ${OUTER} 0 0 1 ${at(near + OUTER)} ${at(near)}Z`,
+  ].join('');
+}
 
 export const LOGO = {
-  viewBox: 1024,
-  /** Corner radius of the tile (10 of 32). */
-  tileRadius: 10 * UNIT,
-  /** Side of each block (6 of 32). */
-  block: 6 * UNIT,
-  /** Top-left corner of the three plain blocks. */
-  blocks: [
-    [9 * UNIT, 9 * UNIT],
-    [17 * UNIT, 9 * UNIT],
-    [9 * UNIT, 17 * UNIT],
-  ],
-  /** Top-left corner of the accent block (bottom right). */
-  accentBlock: [17 * UNIT, 17 * UNIT],
+  viewBox: SIDE,
+  /** Corner radius of the tile. */
+  tileRadius: 256,
+  /** The drawing's box inside the tile: the same margin on the four sides. */
+  edge: EDGE,
+  /** The plain piece (top left) and the accent one (bottom right). */
+  pieces: [pieceFrom((value) => value), pieceFrom((value) => SIDE - value)],
   tonos: {
-    claro: { tile: light.logoTile, block: light.onLogoTile, accent: light.primary },
-    oscuro: { tile: dark.logoTile, block: dark.onLogoTile, accent: dark.brandPrimary },
-    /** White blocks: the base Android tints for themed icons. The tile is not drawn. */
-    mono: { tile: light.logoTile, block: light.surfaceContainerLowest, accent: light.surfaceContainerLowest },
+    // The accent is the one that reads on each tile: the light lilac on graphite, the deep one on white.
+    claro: { tile: light.logoTile, piece: light.onLogoTile, accent: dark.brandPrimary },
+    oscuro: { tile: dark.logoTile, piece: dark.onLogoTile, accent: light.primary },
+    /** White pieces: the base Android tints for themed icons. The tile is not drawn. */
+    mono: { tile: light.logoTile, piece: light.surfaceContainerLowest, accent: light.surfaceContainerLowest },
+  },
+  /** Without its tile, straight on the app's background (the loading screen). */
+  bare: {
+    claro: { piece: light.logoTile, accent: light.primary },
+    oscuro: { piece: dark.logoTile, accent: dark.brandPrimary },
   },
 } as const;
 
 export type TonoDeLogo = keyof typeof LOGO.tonos;
 
-/** The four blocks as SVG rects, for whoever has no React (the icon script). */
-function svgBlocks(tono: TonoDeLogo): string {
+/** The two pieces as SVG paths, for whoever has no React (the icon script). */
+function svgPieces(tono: TonoDeLogo): string {
   const colors = LOGO.tonos[tono];
-  const rect = ([x, y]: readonly [number, number], fill: string) =>
-    `<rect x="${x}" y="${y}" width="${LOGO.block}" height="${LOGO.block}" fill="${fill}"/>`;
-  return LOGO.blocks.map((at) => rect(at, colors.block)).join('') + rect(LOGO.accentBlock, colors.accent);
+  return `<path d="${LOGO.pieces[0]}" fill="${colors.piece}"/><path d="${LOGO.pieces[1]}" fill="${colors.accent}"/>`;
 }
 
 /**
  * The logo as a plain SVG. `conFondo` draws the tile (rounded, or full bleed
  * with `fondoCompleto`, for the maskable and apple-touch icons); without it
- * only the blocks remain, which is the foreground of Android's adaptive icon.
+ * only the pieces remain, which is the foreground of Android's adaptive icon.
  * `escala` < 1 shrinks the drawing toward the centre: the adaptive foreground
  * must live inside the 66 % the vendor mask does not crop.
  */
@@ -64,8 +82,8 @@ export function svgDelLogo(opciones: {
 }): string {
   const { tamano, tono = 'claro', conFondo = false, fondoCompleto = false, escala } = opciones;
   const side = LOGO.viewBox;
-  const blocks = svgBlocks(tono);
-  const drawing = escala ? `<g transform="translate(${side / 2} ${side / 2}) scale(${escala}) translate(${-side / 2} ${-side / 2})">${blocks}</g>` : blocks;
+  const pieces = svgPieces(tono);
+  const drawing = escala ? `<g transform="translate(${side / 2} ${side / 2}) scale(${escala}) translate(${-side / 2} ${-side / 2})">${pieces}</g>` : pieces;
   const radius = fondoCompleto ? '' : ` rx="${LOGO.tileRadius}"`;
   const tile = conFondo || fondoCompleto ? `<rect width="${side}" height="${side}"${radius} fill="${LOGO.tonos[tono].tile}"/>` : '';
   return `<svg width="${tamano}" height="${tamano}" viewBox="0 0 ${side} ${side}" xmlns="http://www.w3.org/2000/svg">${tile}${drawing}</svg>`;

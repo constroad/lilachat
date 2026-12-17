@@ -23,6 +23,7 @@ describe('Portal\'s dispatch tools', () => {
     ['unfinished', 'read', 'No sabemos si se guardó. Revisa cómo quedó antes de repetir.'],
     ['request_id_reused', 'read', 'Los datos cambiaron mientras se enviaban. Revisa cómo quedó.'],
     ['already_refused', 'new', 'Texto que vino.'],
+    ['sin_informe', 'stop', 'Este pedido no tiene un informe de planta que cerrar. Puedes omitirlo.'],
     ['invalid-input', 'new', 'Hay un dato que no es válido. Revísalo.'],
     ['invalid_arguments', 'new', 'Hay un dato que no es válido. Revísalo.'],
     ['ya_despachado', 'read', 'Texto que vino.'],

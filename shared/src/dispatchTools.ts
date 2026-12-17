@@ -53,6 +53,9 @@ const RULES: Record<string, Rule> = {
   sin_permiso: { next: 'stop' },
   sin_nombre: { next: 'stop' },
   ultima_evidencia: { next: 'stop' },
+  // Nobody to tell: the dispatch itself goes on (José's test company has no plant group, 16/12).
+  sin_grupo: { next: 'stop', message: 'Esta empresa no tiene un grupo de planta, así que no hay a quién avisar. Puedes seguir despachando.' },
+  sin_informe: { next: 'stop', message: 'Este pedido no tiene un informe de planta que cerrar. Puedes omitirlo.' },
 };
 const REFUSED: Rule = { next: 'new' };
 const DEFAULT_MESSAGE = 'No se guardó. Intenta de nuevo.';

@@ -43,7 +43,7 @@ describe('the plant beside its units', () => {
   it('without a plant group it says so and nothing is marked', async () => {
     const { desk, calls } = plant({ produccion_de_planta: { error: 'refused', code: 'sin_grupo', message: 'La empresa no tiene grupo de planta.' } });
     expect(await tellProduction(desk, 'a', { start: false })).toBe(false);
-    expect([desk.state.notice, desk.state.busy, calls.length]).toEqual([{ message: 'La empresa no tiene grupo de planta.', failed: true }, null, 1]);
+    expect([desk.state.notice, desk.state.busy, calls.length]).toEqual([{ message: 'Esta empresa no tiene un grupo de planta, así que no hay a quién avisar. Puedes seguir despachando.', failed: true }, null, 1]);
   });
 
   it('a tank\'s additive is calculated without writing and told apart', async () => {

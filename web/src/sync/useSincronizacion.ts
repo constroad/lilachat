@@ -4,7 +4,7 @@ import { showBrowserNoticeIfHidden } from '../notify/browserNotice';
 import type { Socket } from 'socket.io-client';
 import { api } from '../api';
 import { crearUltimaGana } from './ultimaGana';
-import { ignoreClosedBase, type BaseLocal } from '../local/baseLocal';
+import { ignoreClosedBase, usableBase, type BaseLocal } from '../local/baseLocal';
 import { descartarEnvio, drenarCola, encolarEnvio, reintentarEnvio } from '../local/colaDeEnvio';
 import { applyLinkCard, aplicarBorrado, aplicarEdicion, aplicarEntrante, aplicarReacciones, aplicarResumenDeHilo, guardarChats, guardarPagina } from '../local/mensajesLocales';
 import type { ChatMessage, ChatSummary } from '../chat/types';
@@ -60,7 +60,7 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
       return;
     }
     setChatsDelServidor(respuesta.data.chats.length);
-    if (cargas.vigente(turno)) await guardarChats(base, respuesta.data.chats).catch(ignoreClosedBase);
+    if (cargas.vigente(turno)) await guardarChats(await usableBase(base), respuesta.data.chats).catch(ignoreClosedBase);
   }, [base, jwt, manejar401, cargas]);
 
   const recargarPronto = useRecargaAgrupada(cargarChats);
@@ -144,7 +144,8 @@ function useAccionesDelChat(params: {
       const query = `limit=${TAMANO_DE_PAGINA}${antesDe ? `&beforeSeq=${antesDe}` : ''}`;
       const respuesta = await api<{ messages: ChatMessage[]; lastSeq: number }>(`/chats/${chatId}/messages?${query}`, { jwt });
       if (!respuesta.ok) return null;
-      await guardarPagina(base, chatId, respuesta.data.messages, antesDe ? undefined : respuesta.data.lastSeq);
+      // In the base that answers, like the list: reloading inside a chat wrote its page in a stuck one, and the chat said it had no messages (16/12).
+      await guardarPagina(await usableBase(base), chatId, respuesta.data.messages, antesDe ? undefined : respuesta.data.lastSeq);
       if (!antesDe) void pullHidden(base, jwt, chatId);
       return { hayMas: respuesta.data.messages.length >= TAMANO_DE_PAGINA, ultimo: respuesta.data.messages.at(-1) };
     },

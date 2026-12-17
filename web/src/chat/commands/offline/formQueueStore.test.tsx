@@ -11,7 +11,7 @@ vi.mock('../../../useSocket', () => ({ currentSocket: () => null }));
 /** José 17/12: what a plant worker registers without signal stays on the phone, outlives the page and goes once. */
 const row: ShortcutRow = { kind: 'shortcut', appId: 'app', appName: 'Inframaq', key: 'registrar_medida_tanque', name: 'Medir tanque' };
 const scope = { workspaceId: 's1' };
-const form = { id: row.key, title: 'Medir tanque', schema: { type: 'object', properties: { nivelCm: { type: 'number', title: 'Nivel' }, nota: { type: 'string', title: 'Nota' } }, required: ['nivelCm'] }, compact: true };
+const form = { id: row.key, title: 'Medir tanque', schema: { type: 'object', properties: { nivelCm: { type: 'number', title: 'Nivel' }, nota: { type: 'string', title: 'Nota' }, foto: { type: 'string', format: 'uri', title: 'Foto', 'x-input': 'photo' } }, required: ['nivelCm'] }, compact: true };
 const opened = { ok: true, data: { commandId: 'run1', appId: 'app', appName: 'Inframaq', outcome: 'form', response: { responseType: 'form', form } } as unknown as CommandOutcome };
 const NO_NETWORK = { ok: false, status: 0, message: 'Sin conexión' };
 const saved = { ok: true, outcome: { ...opened.data, outcome: 'ephemeral', response: { responseType: 'ephemeral', text: 'Listo' } } };
@@ -43,6 +43,8 @@ describe('the forms of the ⚡ without signal in the browser', () => {
   let aside: ReturnType<typeof fakeCaches>;
   beforeEach(() => {
     aside = fakeCaches();
+    URL.createObjectURL = () => 'blob:kept';
+    URL.revokeObjectURL = () => undefined;
     Object.values(calls).forEach((call) => call.mockReset());
     calls.runShortcut.mockResolvedValue(opened);
     calls.sendFormPhoto.mockResolvedValue({ ok: true, fileId: 'srv' });
@@ -85,6 +87,8 @@ describe('the forms of the ⚡ without signal in the browser', () => {
     expect(screen.getByTestId('registro-refused').textContent).toContain('Pasa del alto del tanque.');
     fireEvent.click(screen.getByTestId('btn-corregir-registro'));
     await waitFor(() => expect((screen.getByTestId('campo-nivelCm') as HTMLInputElement).value).toBe('40'));
+    expect(screen.getByTestId('tomar-foto').textContent).toContain('Cambiar foto');
+    expect(screen.getByTestId('tomar-foto').closest('.rounded-2xl')!.querySelector('img')).not.toBeNull();
     fireEvent.click(screen.getByTestId('btn-cerrar-overlay'));
     await waitFor(() => fireEvent.click(screen.getByTestId('franja-registros')));
     fireEvent.click(screen.getByTestId('btn-descartar-registro'));

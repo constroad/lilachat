@@ -255,6 +255,6 @@ function Field(props: { field: Exclude<FormField, { kind: 'list' }>; value: unkn
     case 'number': return <NumberField field={field} {...rest} />;
     case 'date': return <DateField field={field} {...rest} />;
     case 'location': return <LocationField field={field} {...rest} />;
-    case 'photo': return field.multiple ? <PhotoListField field={field} error={rest.error} onChange={rest.onChange} upload={upload} /> : <PhotoField field={field} {...rest} upload={upload} />;
+    case 'photo': return field.multiple ? <PhotoListField field={field} value={rest.value} error={rest.error} onChange={rest.onChange} upload={upload} /> : <PhotoField field={field} {...rest} upload={upload} />;
   }
 }

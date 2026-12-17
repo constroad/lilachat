@@ -211,9 +211,15 @@ visita no escribe nada.
 
 Un operador de planta no registró un ingreso de material porque no le llegaba el wifi. «Cuando tenga señal eso se sube».
 
-- **Cuáles** (`OFFLINE_FORMS`, `shared/formSends.ts`): ingreso de material, medir tanque, horómetro y consumo. Los demás
+- **Cuáles** (`OFFLINE_FORMS`, `shared/formSends.ts`): ingreso de material, medir tanque, horómetro, consumo, gasto, gasto de
+  servicio y pago. Los demás
   necesitan señal y lo dicen. **Asistencia y movimiento de material** esperan a que Inframaq y Portal registren la hora
-  real (`done_at`): hoy quedarían con la hora de llegada. Pagos, gastos y despachos van después.
+  real (`done_at`): hoy quedarían con la hora de llegada. Despachos va después.
+- **Plata:** las copias de pago y gasto se guardan solo si ese lugar le ofrece la acción a esa persona, y se borran cuando deja
+  de ofrecerla. Donde agentes no abrió el reintento, una respuesta en duda queda «Por confirmar» y no se reenvía sola. Un pago
+  abierto desde la Cobranza de un servicio necesita señal: su formulario viene con el servicio puesto y no tiene copia.
+- **«Corregir»** muestra otra vez las fotos que el envío ya tenía (`keptPhotos.ts`).
+- **Límite:** un campo que se carga al elegir otro y no es una lista con `x-refresh` llega vacío en la copia.
 - **Dónde:** PWA y APK desde el 17/12, con el mismo motor (`shared/formDesk.ts`).
 - **La copia.** Con señal, al abrir un chat o el ⚡ del espacio se piden los formularios de ese lugar con sus listas
   (`POST …/form-copies` → `forms.prefetch` de agentes), como mucho cada 6 h; también se guarda cada uno al abrirlo. El de
@@ -252,7 +258,9 @@ Un operador de planta no registró un ingreso de material porque no le llegaba e
 - **Formularios sin señal:** `shared/formSends.test.ts`, `formDesk.test.ts`; `server/bots/queuedForms.test.ts`;
   `web/commands/offline/formQueueStore.test.tsx`; `app/commands/offline/formDeskStore.test.ts`. E2E 17/12 (PWA de 390 px, server local, datos inventados): en frío y sin
   red, ingreso con foto, recarga y envío único al volver; respuesta perdida con recarga a mitad: un solo registro; wifi que
-  no responde; rechazo y «Corregir».
+  no responde; rechazo y «Corregir». APK (emulador, mismo server local): nunca abierto el formulario y sin red, ingreso con
+  foto, app cerrada y envío único al volver; wifi que no responde, rechazo y «Corregir»; horómetro enviado con el proceso
+  muerto y la app fuera de la pantalla. Falta un teléfono real y un iPhone.
 
 - **Shared:** `savedServiceAnswer.test.ts` (copia fresca, sin señal, negativa, copia rota, precarga,
   línea), `media.test.ts` (`isRetryableUploadStatus`).

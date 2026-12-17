@@ -9,11 +9,12 @@ import { Sheet } from '../../../ui/Sheet';
 import { useColores } from '../../../ui/tema';
 import { AppForm } from '../AppForm';
 import { useAppFormCalls } from '../useAppFormCalls';
+import { KeptPhotosContext } from './keptPhotos';
 import { forgetSent, formDesk, resendForm, useFormJobs, useSentForms } from './formDeskStore';
 
 const SENT_SHOWN_MS = 6000;
 const SHEET_MAX = '80%';
-type Fix = { answer: EphemeralAnswer; values: FormValues; scope: CommandScope };
+type Fix = { answer: EphemeralAnswer; values: FormValues; scope: CommandScope; photos: Record<string, string> };
 
 /**
  * What was registered without signal and is still on the phone (José 17/12), over every screen until it goes: how many
@@ -76,7 +77,7 @@ async function reopened(job: FieldJob): Promise<Fix | null> {
   const back = await formDesk.reopen(job);
   if (!back) return null;
   if (isStepForm(back.answer.response?.form)) restoreSession(back.answer, back.values, Object.fromEntries(Object.entries(back.files).map(([id, file]) => [id, { uri: file.ref, mime: file.mime, name: file.name }])));
-  return { answer: back.answer, values: back.values, scope: formSendOf(job).scope };
+  return { answer: back.answer, values: back.values, scope: formSendOf(job).scope, photos: Object.fromEntries(Object.entries(back.files).map(([id, file]) => [id, file.ref])) };
 }
 
 /** Throwing away what was done at the site cannot be undone, and sending a doubt again may write it twice: both ask first. */
@@ -123,5 +124,5 @@ function FixForm({ jwt, fix, onClose }: { jwt: string; fix: Fix; onClose: () => 
   useEffect(() => {
     if (!open) leave();
   }, [open]);
-  return open ? <AppForm answer={open} initial={fix.values} onSubmit={(values) => submitForm(open, values)} onUpload={(photo, stamp) => uploadPhoto(open.commandId, photo, stamp)} onRefresh={(draft) => refreshForm(open, draft)} onClose={leave} /> : null;
+  return open ? <KeptPhotosContext.Provider value={fix.photos}><AppForm answer={open} initial={fix.values} onSubmit={(values) => submitForm(open, values)} onUpload={(photo, stamp) => uploadPhoto(open.commandId, photo, stamp)} onRefresh={(draft) => refreshForm(open, draft)} onClose={leave} /></KeptPhotosContext.Provider> : null;
 }

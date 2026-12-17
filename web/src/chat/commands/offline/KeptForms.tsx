@@ -5,11 +5,12 @@ import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import { Overlay } from '../../../ui/Overlay';
 import { AppForm } from '../AppForm';
 import { useAppFormCalls } from '../useAppFormCalls';
+import { KeptPhotosContext } from './keptPhotos';
 import { discardForm, forgetSent, formDesk, keptPhotoUrl, resendForm, retryForm, useFormJobs, useSentForms } from './formQueueStore';
 
 const SENT_SHOWN_MS = 6000;
 const NO_COPY = 'Para corregirlo, abre antes ese formulario una vez con señal.';
-type Fix = { answer: EphemeralAnswer; values: FormValues; scope: CommandScope };
+type Fix = { answer: EphemeralAnswer; values: FormValues; scope: CommandScope; photos: Record<string, string> };
 
 /**
  * What was registered without signal and is still on the phone (José 17/12), over every screen until it goes: how many
@@ -52,11 +53,9 @@ export function KeptFormsBand({ jwt }: { jwt: string }) {
 async function reopened(job: FieldJob): Promise<Fix | null> {
   const back = await formDesk.reopen(job);
   if (!back) return null;
-  if (isStepForm(back.answer.response?.form)) {
-    const shots = await Promise.all(Object.entries(back.files).map(async ([id, file]) => [id, { uri: await keptPhotoUrl(file), mime: file.mime, name: file.name }] as const));
-    restoreSession(back.answer, back.values, Object.fromEntries(shots));
-  }
-  return { answer: back.answer, values: back.values, scope: formSendOf(job).scope };
+  const shots = Object.fromEntries(await Promise.all(Object.entries(back.files).map(async ([id, file]) => [id, { uri: await keptPhotoUrl(file), mime: file.mime, name: file.name }] as const)));
+  if (isStepForm(back.answer.response?.form)) restoreSession(back.answer, back.values, shots);
+  return { answer: back.answer, values: back.values, scope: formSendOf(job).scope, photos: Object.fromEntries(Object.entries(shots).map(([id, shot]) => [id, shot.uri])) };
 }
 
 const ACTION = 'min-h-11 rounded-full px-4 text-[14px] font-bold';
@@ -100,5 +99,5 @@ function FixForm({ jwt, fix, onClose }: { jwt: string; fix: Fix; onClose: () => 
     if (!answer) close();
   }, [answer]);
   if (!answer) return null;
-  return <AppForm answer={answer} initial={fix.values} onSubmit={(values) => calls.submitForm(answer, values)} onUpload={(file, stamp) => calls.uploadPhoto(answer.commandId, file, stamp)} onRefresh={(draft) => calls.refreshForm(answer, draft)} onClose={close} />;
+  return <KeptPhotosContext.Provider value={fix.photos}><AppForm answer={answer} initial={fix.values} onSubmit={(values) => calls.submitForm(answer, values)} onUpload={(file, stamp) => calls.uploadPhoto(answer.commandId, file, stamp)} onRefresh={(draft) => calls.refreshForm(answer, draft)} onClose={close} /></KeptPhotosContext.Provider>;
 }

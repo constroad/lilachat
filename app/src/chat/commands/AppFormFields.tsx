@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, Text, View } from 'react-native';
 import { Camera, Check, ClipboardList, Image as ImageIcon, LayoutGrid, LocateFixed, type LucideIcon } from 'lucide-react-native';
 import { geoPointOf, precisionLabel, type FormField, type GeoPoint, type FormPhotoStamp } from '@lilachat/shared';
+import { useKeptPhotos } from './offline/keptPhotos';
 import { pickFromGallery } from './galleryPick';
 import { Segmentado } from '../../ui/Segmentado';
 import { SearchableChoice } from './SearchableChoice';
@@ -237,7 +238,8 @@ export function CheckField({ field, value, error, onChange }: FieldProps<'check'
 
 export function PhotoField({ field, value, error, onChange, upload, opensCamera, onCameraDismissed }: FieldProps<'photo'> & { upload: PhotoUpload; opensCamera?: boolean; onCameraDismissed?: () => void }) {
   const colors = useColores();
-  const [preview, setPreview] = useState<string | null>(null);
+  const kept = useKeptPhotos();
+  const [preview, setPreview] = useState<string | null>(() => kept[String(value)] ?? null);
   const [status, setStatus] = useState<{ busy: boolean; message?: string }>({ busy: false });
   const [aiming, setAiming] = useState(false);
   const [viewing, setViewing] = useState(false);

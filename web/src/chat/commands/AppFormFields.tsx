@@ -4,6 +4,7 @@ import { stampOfFile } from '../camera/shotStamp';
 import { shootOrPick } from '../camera/cameraRequests';
 import { geoPointOf, mapTilesFor, precisionLabel, type FormField, type GeoPoint, fileStampOf, type FormPhotoStamp } from '@lilachat/shared';
 import { FieldError } from '../../ui/Overlay';
+import { useKeptPhotos } from './offline/keptPhotos';
 import { PlaceButton } from './PlaceButton';
 import { SearchableChoice } from './SearchableChoice';
 import { NumberInput } from '../../ui/NumberInput';
@@ -270,7 +271,8 @@ export function LocationField({ field, value, error, onChange }: FieldProps<'loc
 /** The photo goes up the moment it is picked; the form carries its id (`uploadFormPhoto`). */
 export function PhotoField({ field, value, error, onChange, upload }: FieldProps<'photo'> & { upload: (file: File, stamp?: FormPhotoStamp) => Promise<{ ok: true; fileId: string } | { ok: false; message: string }> }) {
   const input = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const kept = useKeptPhotos();
+  const [preview, setPreview] = useState<string | null>(() => kept[String(value)] ?? null);
   const [status, setStatus] = useState<{ busy: boolean; message?: string }>({ busy: false });
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);

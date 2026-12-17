@@ -87,6 +87,7 @@ describe('what travels', () => {
 
   it('only the forms agreed work offline', () => {
     expect(worksOffline({ kind: 'shortcut', key: 'registrar_medida_tanque' })).toBe(true);
+    expect(['registrar_pago', 'registrar_gasto', 'registrar_gasto_de_servicio'].every((key) => worksOffline({ kind: 'shortcut', key }))).toBe(true);
     expect(worksOffline({ kind: 'shortcut', key: 'registrar_asistencia' })).toBe(false);
     expect(worksOffline({ kind: 'command', key: 'registrar_medida_tanque' })).toBe(false);
   });

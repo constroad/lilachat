@@ -162,7 +162,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - `GET /api/workspaces/:id/apps`, `/available-apps` y `/app-directory` (directorio e-24).
 - `POST /api/workspaces/:id/apps/:appId/chat` abre el 1:1 con la app.
 - `GET /api/workspaces/:id/lila-chat` (17/12, `lilaChat.ts`): el chat propio con la Lila de agentes en ese espacio (el 1:1 con la app de desarrollador); 404 si no está.
-  Ahí un `/lila` deja su respuesta como mensaje de Lila (`keepsLilaAnswer`), y se puede leer en voz. Nunca cae a la Lila de Obrix.
+  Ahí un `/lila` guarda antes la línea de quien pregunta como su mensaje, sin `message.created` (`keepAskerLine`), y deja la respuesta como mensaje de Lila (`keepsLilaAnswer`), que se puede leer en voz. Nunca cae a la Lila de Obrix.
 - `GET .../apps/:appId/channels`, `.../link`, `POST .../scopes`, `DELETE /api/workspaces/:id/apps/:installationId`.
 - `workspace.apps.changed` avisa a los miembros que relean la lista (`botAnnounce.ts`).
 - `botRegistry.ts` guarda en memoria qué usuarios son bots, para no consultar por cada mensaje.

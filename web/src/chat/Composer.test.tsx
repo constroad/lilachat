@@ -194,17 +194,23 @@ describe("Composer: one's own chat with Lila (José 17/12)", () => {
   const commandsOf = (runIfCommand: (line: string) => Promise<boolean | 'not-command'>) =>
     ({ enabled: true, jwt: '', chatId: 'lila-dm', answers: [], dismiss: () => undefined, appAnswers: { showForm: () => undefined }, suggestions: [], activeCommand: null, prompt: null, onType: () => undefined, onKey: () => false, runIfCommand, actions: [], buttons: [], loadActions: () => undefined }) as unknown as NonNullable<Parameters<typeof Composer>[0]['commands']>;
 
-  it('a plain line stays as my message and goes to her as one /lila; a «/» line is only its command', async () => {
+  it('a plain line goes to her only as one /lila (the server keeps it as mine); a «/» line is only its command', async () => {
     const user = userEvent.setup();
     const run = vi.fn(async () => true as const);
     const onSend = vi.fn();
     render(composer({ chatId: 'lila-dm', commands: commandsOf(run), ownLila: 'agentes' }, onSend));
     await user.type(field(), 'cuánto cemento queda{Enter}');
-    expect(onSend).toHaveBeenCalledWith('cuánto cemento queda', undefined);
     expect(run).toHaveBeenCalledWith('/lila cuánto cemento queda');
     await user.type(field(), '/despacho 4{Enter}');
     expect(run).toHaveBeenLastCalledWith('/despacho 4');
-    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('without signal the line goes back to the field', async () => {
+    const user = userEvent.setup();
+    render(composer({ chatId: 'lila-dm', commands: commandsOf(vi.fn(async () => false as const)), ownLila: 'agentes' }));
+    await user.type(field(), 'hola{Enter}');
+    await vi.waitFor(() => expect(field().value).toBe('hola'));
   });
 
   it('elsewhere a plain line is only a message', async () => {

@@ -89,16 +89,6 @@ describe('talking with Lila (José 17/12)', () => {
     expect(asked).toHaveLength(1);
   });
 
-  it("in one's own chat with her, what one says stays there as one's message before she answers", async () => {
-    heard = ['¿Qué falta despachar?'];
-    const said: string[] = [];
-    render(<TalkBar commands={commandsFake()} appId="lila" onEnd={() => undefined} onSaid={(text) => said.push(`${text}|${asked.length}`)} />);
-    await waitFor(() => expect(recorder.started).toBe(1));
-    await speak();
-    await waitFor(() => expect(asked).toHaveLength(1));
-    expect(said).toEqual(['¿Qué falta despachar?|0']);
-  });
-
   it('without her voice she answers written and keeps listening', async () => {
     voice = false;
     heard = ['hola'];

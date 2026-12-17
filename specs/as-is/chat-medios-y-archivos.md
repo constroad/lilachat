@@ -105,8 +105,9 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
     Las respuestas son las efímeras de siempre («Solo tú lo ves»). Al cerrar, «Conversación de voz · N s» sobre la barra. El micrófono se cierra mientras ella habla.
   - Chat propio con Lila (José 17/12): el 1:1 con la app de Agentes del espacio abierto (`GET /api/workspaces/:id/lila-chat`, `lilaChat.ts`), fijo arriba
     en la lista del espacio (sección `lila` de `spaceSections`), solo de esa persona; cambia con el espacio y sin esa Lila no hay chat (nunca la de Obrix).
-    Ahí lo escrito sin «/» queda como mensaje propio y va como un `/lila` (`ownLilaLine`); su respuesta queda como mensaje de ella. El micrófono abre la
-    conversación de voz, y cada frase dicha queda también como mensaje propio. Cliente: `LilaChats` + `useLilaChat` (`shared/src/lilaChat.ts`), se olvida al salir.
+    Ahí lo escrito sin «/» sale solo como un `/lila` (`ownLilaLine`); el server guarda la línea como mensaje propio sin avisarle a la app (`keepAskerLine`:
+    sin `message.created`, una sola llamada) y su respuesta queda como mensaje de ella. Sin señal, el texto vuelve al campo. El micrófono abre la
+    conversación de voz, y cada frase dicha queda igual como mensaje propio. Cliente: `LilaChats` + `useLilaChat` (`shared/src/lilaChat.ts`), se olvida al salir.
   - Falta: las pruebas en pantalla (APK y PWA, claro y oscuro) contra agentes en Test.
   - Qué se ofrece lo dice el server (`GET /api/voice/kinds`, cada 10 min): «Texto» sale solo si agentes tiene la ruta y hay un espacio que firme. Sin eso no hay selector; luz y onda quedan igual.
     Otra opción del selector entra en `RecordingKind` (`dictation.ts`).

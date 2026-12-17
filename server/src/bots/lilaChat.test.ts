@@ -50,8 +50,9 @@ beforeEach(async () => {
   await Promise.all([UserModel, ChatModel, MessageModel, WorkspaceModel, WorkspaceMemberModel, BotAppModel, BotInstallationModel, BotCommandRunModel].map((model) => (model as unknown as mongoose.Model<unknown>).deleteMany({})));
   configureDevelopers(['lca_test_lila']);
   ana = (await UserModel.create({ phone: '51922222222', name: 'Ana' }))._id as Types.ObjectId;
-  [spaceId, bareSpace] = (await WorkspaceModel.create([{ name: 'Test', ownerId: ana, joinCode: 'TEST-1111' }, { name: 'Sin Lila', ownerId: ana, joinCode: 'TEST-2222' }])).map((space) => space._id);
-  await WorkspaceMemberModel.create([spaceId, bareSpace].map((workspaceId, at) => ({ workspaceId, userId: ana, phone: '51922222222', role: 'owner', status: 'active', ...(at ? {} : {}) })));
+  const spaces = await WorkspaceModel.create([{ name: 'Test', ownerId: ana, joinCode: 'TEST-1111' }, { name: 'Sin Lila', ownerId: ana, joinCode: 'TEST-2222' }]);
+  [spaceId, bareSpace] = [spaces[0]!._id as Types.ObjectId, spaces[1]!._id as Types.ObjectId];
+  for (const workspaceId of [spaceId, bareSpace]) await WorkspaceMemberModel.create({ workspaceId, userId: ana, phone: '51922222222', role: 'owner', status: 'active' });
   const bot = (await UserModel.create({ phone: 'bot-lila', name: 'Lila' }))._id as Types.ObjectId;
   const lila = await BotAppModel.create({ clientId: 'lca_test_lila', clientSecretHash: 'x', name: 'Lila', redirectUris: ['https://agentes.test/cb'], webhookUrl: hookUrl, commands: [{ command: 'lila', description: 'Pregúntale a Lila' }] });
   lilaId = lila._id;
@@ -71,8 +72,10 @@ describe('the own chat with Lila', () => {
     const { chatId } = (await request(app).get(`/api/workspaces/${spaceId}/lila-chat`).set(auth(ana))).body as { chatId: string };
     const asked = await request(app).post(`/api/chats/${chatId}/commands`).set(auth(ana)).send({ app_id: String(lilaId), command: 'lila', text: '¿cuántos cubos?', spoken: true }).expect(200);
     expect(asked.body).toMatchObject({ outcome: 'posted', response: { text: 'Hoy salieron 84 m³.' } });
-    expect(heard.filter((event) => event.type === 'command.invoked')).toHaveLength(1);
-    expect((await MessageModel.find({ chatId }).lean()).map((message) => message.body)).toEqual(['Hoy salieron 84 m³.']);
+    // One call: the asker's line is stored by the server, and the app never hears it as a message.
+    expect(heard.map((event) => event.type)).toEqual(['command.invoked']);
+    const kept = await MessageModel.find({ chatId }).sort({ seq: 1 }).lean();
+    expect(kept.map((message) => [String(message.senderId) === String(ana), message.body])).toEqual([[true, '¿cuántos cubos?'], [false, 'Hoy salieron 84 m³.']]);
     expect((await BotCommandRunModel.findById(asked.body.commandId).lean())?.answer).toEqual({ text: 'Hoy salieron 84 m³.' });
   });
 });

@@ -216,7 +216,8 @@ function ComposerField({
     }
     if (!value) return;
     // The text becomes its bubble right where it is and climbs to its place (CHAT-MOTION e).
-    if (!contexto && !(commands && value.startsWith('/'))) launchText(field.input.current, { text: value, quoting: false, withPhotos: false });
+    const toLila = ownLila ? ownLilaLine(value) : null;
+    if (!contexto && !toLila && !(commands && value.startsWith('/'))) launchText(field.input.current, { text: value, quoting: false, withPhotos: false });
     field.write('');
     const { ranges, outside } = field.takeMentions(value);
     const sendAsText = () => {
@@ -224,10 +225,11 @@ function ComposerField({
       if (outside.length > 0) onOutsideMentions?.(outside);
     };
     if (!commands) return sendAsText();
-    const toLila = ownLila ? ownLilaLine(value) : null;
+    // One's own chat with Lila: only the /lila goes; the server keeps my line there, so she is asked once.
     if (toLila) {
-      sendAsText();
-      return void commands.runIfCommand(toLila);
+      return void commands.runIfCommand(toLila).then((outcome) => {
+        if (outcome !== true) field.write(value);
+      });
     }
     void commands.runIfCommand(value).then((outcome) => {
       if (outcome === 'not-command') sendAsText();
@@ -295,7 +297,7 @@ function ComposerField({
         }}
       />
       {talkingWith && commands ? (
-        <TalkBar commands={commands} appId={talkingWith} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} onSaid={ownLila ? (said) => onSend(said) : undefined} />
+        <TalkBar commands={commands} appId={talkingWith} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} />
       ) : voz.estado.fase === 'grabando' ? (
         <BarraDeGrabacion ms={voz.estado.ms} kinds={kinds} kind={chosen} onKind={setKind} onCancelar={() => void terminarNota(true)} onEnviar={() => void terminarNota(false)} />
       ) : dictation ? (

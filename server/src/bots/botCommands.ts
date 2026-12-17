@@ -1,4 +1,4 @@
-import { keepsLilaAnswer } from './lilaChat.js';
+import { keepAskerLine, keepsLilaAnswer } from './lilaChat.js';
 import { Types } from 'mongoose';
 import { availableTo, canManageMembers, cardCommandsOf, COMMAND_LIMITS, DISPATCH_SHORTCUT, formLevelOf, isAckBody, itemSettingOf, mayUseItem, needsAdmin, parseSlashInput, PAYMENT_ACTION, rowIsForAnyone, SITE_VISIT_SHORTCUT, withoutKnownFields, shortcutValuesOf, validateCommandResponse, validateFormReply, type AppForm, type ShortcutAudience, type AppItemSetting, type BotCommand, type ItemPlace, type BotPost, type CommandGroup, type CommandNotice, type CommandOutcome, type CommandResponse, type CommandScope, type ShortcutValues, type WorkspaceRole, worksAt } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from '../chatModels.js';
@@ -284,6 +284,7 @@ async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unk
   // A private channel the admin named for this command lets the app in, so an in_channel answer lands there (18/11).
   if (chat && trigger.kind === 'command' && !trigger.fromCard) await joinChannelEnabledByAdmin(installation, chat._id, setting);
   const [run, user] = await Promise.all([runOf({ installationId: installation._id, ...(chat ? { chatId: chat._id } : {}), workspaceId: place.workspaceId, userId, command: name, formsLevel }, trigger, keyed), personOf(userId, installation.grantedScopes)]);
+  if (trigger.kind === 'command' && chat && keepsLilaAnswer(chat, name, installation.botUserId)) await keepAskerLine(chat, userId, run._id, trigger.text);
   // Slack's global shortcuts carry no channel either.
   const common = { command_id: String(run._id), channel: chat ? channelOf(chat) : null, user };
   const reply = trigger.kind === 'command'

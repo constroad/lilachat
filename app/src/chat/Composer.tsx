@@ -293,7 +293,8 @@ export const Composer = memo(function Composer(props: {
   const enviar = () => {
     const written = field.latest();
     // The text becomes its bubble right where it is and climbs to its place (CHAT-MOTION e).
-    const isCommand = Boolean(props.commands) && written.trimStart().startsWith('/');
+    const toLila = props.ownLila ? ownLilaLine(written) : null;
+    const isCommand = Boolean(props.commands) && (written.trimStart().startsWith('/') || Boolean(toLila));
     if (props.flies && !props.editando && !hasStaged && !isCommand) launchText(inputRef.current, { text: written, quoting: Boolean(props.respondiendoA), reducedMotion });
     limpiarCampo();
     programarBorrador();
@@ -321,10 +322,11 @@ export const Composer = memo(function Composer(props: {
         else if (outside.length > 0) props.onOutsideMentions?.(outside);
       });
     if (!props.commands) return sendAsText();
-    const toLila = props.ownLila ? ownLilaLine(written) : null;
+    // One's own chat with Lila: only the /lila goes; the server keeps my line there, so she is asked once.
     if (toLila) {
-      sendAsText();
-      return void props.commands.runIfCommand(toLila);
+      return void props.commands.runIfCommand(toLila).then((outcome) => {
+        if (outcome !== true) field.write(written);
+      });
     }
     // A «/» line waits for the space's commands before deciding (23/10: a fast «/clima» went to the channel as text).
     void props.commands.runIfCommand(written).then((outcome) => {
@@ -418,7 +420,7 @@ export const Composer = memo(function Composer(props: {
 
       {/* One UI (15/12, prototype `.comp`): the «+», the pill and the round button float over the chat's background. */}
       {talkLine && forma.vacio ? <Text testID="fin-de-conversacion" className="px-4 py-1 text-center text-[13px] text-on-surface-variant">{talkLine}</Text> : null}
-      {talkingWith && props.commands ? <TalkBar commands={props.commands} appId={talkingWith} bottom={props.margenPie} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} onSaid={props.ownLila ? (said) => void props.onEnviar(said) : undefined} /> : null}
+      {talkingWith && props.commands ? <TalkBar commands={props.commands} appId={talkingWith} bottom={props.margenPie} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} /> : null}
       {modoVoz === 'bloqueada' ? <KindSwitch kinds={kinds} kind={kind} onKind={setKind} /> : null}
       {talkingWith ? null : <WritingBar bottom={props.margenPie}>
         {props.modoSecreto === 'bloqueado' ? (

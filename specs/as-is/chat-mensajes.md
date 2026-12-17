@@ -177,6 +177,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Envío central: `chatService.ts › sendMessage` (membresía, `seq`, idempotencia por `clientKey`).
 - Rutas en `/api/chats` (`chatRoutes.ts`): `GET /:chatId/messages`, `POST /:chatId/read`, `GET /search`, `POST /:chatId/schedule`, `GET /scheduled`, `DELETE /scheduled/:id`, `GET /:chatId/messages/:seq/info`, `PUT /:chatId/disappearing`, `POST /:chatId/borrar-para-mi`.
 - Denuncias: `POST /api/reports` (`reportRoutes.ts`); con un mensaje guarda su copia como evidencia (`reports.ts`).
+- Editar un mensaje fijado avisa `chat.changed` (`refreshPinnedText` en `mensajesFijados.ts`, 17/12): la franja lee el texto de la lista de chats.
 - Otras rutas: `fijadosRoutes.ts` (`POST/DELETE /:chatId/fijados`), `hiddenMessages.ts` (`/:chatId/ocultos`), `reenvioRoutes.ts` (`POST /:chatId/reenviar`), `destacadosRoutes.ts` (`/api/chats/:chatId/destacados`, `/api/destacados`), `chatExportRoutes.ts` (`GET /:chatId/export`), `readAll.ts`.
 - Vista previa de enlaces: `GET /api/enlaces/vista-previa` (`vistaPreviaRoutes.ts`, `vistaPrevia.ts`, `traerVistaPrevia.ts`, `vistaPreviaPorSitio.ts`: YouTube, TikTok, Instagram, Facebook y Google Maps).
 - Programados: `scheduledMessages.ts` (tick con candado `sentAt`).

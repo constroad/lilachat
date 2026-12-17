@@ -1,15 +1,17 @@
 import { Types } from 'mongoose';
 import { uploadsOf, type BotUpload } from './botUploads.js';
-import { botCardSummary, botFilesSummary, normalizePeruPhone, SHARED_LOCATION_BODY, sharedContactBody, type BotCard, type BotClientRef, type BotPost, type BotUploadRef, type GalleryItem } from '@lilachat/shared';
+import { botCardSummary, botFilesSummary, normalizePeruPhone, SHARED_LOCATION_BODY, sharedContactBody, type BotCard, type BotClientRef, type BotPin, type BotPost, type BotUploadRef, type GalleryItem } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from '../chatModels.js';
 import { chatMemberIds, deleteMessage, sendMessage } from '../chatService.js';
 import { hideForEveryone } from '../hiddenMessages.js';
 import { createChecklistInChat } from '../checklistService.js';
 import { HiloInvalidoError } from '../hilos.js';
+import { refreshPinnedText } from '../mensajesFijados.js';
 import { UserModel } from '../models.js';
 import { notifyDeleted, notifyThread, publicarMensaje } from '../reparto.js';
 import { WorkspaceMemberModel } from '../workspaceModels.js';
 import { BotInstallationModel, type BotInstallation } from './botModels.js';
+import { applyBotPin, pinRefusal } from './botPins.js';
 import { channelOfPostedTopic } from './botTopics.js';
 import { chatOfClient } from './botClients.js';
 import { chatOfProspect, noteDaliPost } from './botProspects.js';
@@ -219,24 +221,43 @@ export async function postBotMessage(installation: Installation, post: BotPost, 
   if (known) return { status: 200, message: { id: known.messageId, chat_id: known.chatId, seq: known.seq } };
   const chatId = await resolveChat(installation, post.target);
   if (!(chatId instanceof Types.ObjectId)) return chatId;
+  const refused = post.pin ? await pinRefusal({ chatId, botUserId: installation.botUserId }) : null;
+  if (refused) return refused;
   const assignees = post.checklist ? await assigneesOf(installation, post.checklist) : new Map<string, Types.ObjectId>();
   if (!(assignees instanceof Map)) return assignees;
   const last = await publishAll(installation, chatId, post, assignees, sharedBy);
   if (!(last && 'seq' in last)) return last ?? fail(400, 'invalid_request', 'No se pudo publicar.');
   const entry = { key: post.idempotencyKey, messageId: String(last._id), chatId: String(last.chatId), seq: last.seq };
   await BotInstallationModel.updateOne({ _id: installation._id }, { $push: { recentKeys: { $each: [entry], $slice: -RECENT_KEYS_KEPT } } });
+  // After the key is kept: a retry answers above and neither pins twice nor renews the hours.
+  if (post.pin) await applyBotPin({ chatId: last.chatId, botUserId: installation.botUserId, seq: last.seq, pin: post.pin });
   return { status: 201, message: posted(last) };
 }
 
-/** A bot replaces the text or the card of ITS message: the card closed after the click. No push; the members see it change. */
-export async function updateBotMessage(installation: Installation, messageId: string, change: { text?: string; card?: BotCard; files?: GalleryItem[]; clientRef?: BotClientRef }, notify: (members: string[], edited: Record<string, unknown>) => void): Promise<{ message: PostedMessage } | BotApiError> {
+/** What a bot asks to change in its message. */
+export type BotMessageChange = { text?: string; card?: BotCard; files?: GalleryItem[]; clientRef?: BotClientRef; /** Pinned that long, or off the pins with `null`. */ pin?: BotPin | null };
+
+/** A bot replaces the text or the card of ITS message, or pins it: the card closed after the click. No push; the members see it change. */
+export async function updateBotMessage(installation: Installation, messageId: string, change: BotMessageChange, notify: (members: string[], edited: Record<string, unknown>) => void): Promise<{ message: PostedMessage } | BotApiError> {
   if (!Types.ObjectId.isValid(messageId)) return fail(404, 'message_not_found', 'Ese mensaje no existe.');
   const message = await MessageModel.findOne({ _id: messageId, senderId: installation.botUserId, deletedAt: { $exists: false } }).select('_id chatId seq body card files').lean<Message | null>();
   if (!message) return fail(404, 'message_not_found', 'Ese mensaje no existe o no es de este bot.');
+  const place = { chatId: message.chatId, botUserId: installation.botUserId };
+  const refused = change.pin === undefined ? null : await pinRefusal(place);
+  if (refused) return refused;
+  // Only `pin`: the message itself is not edited, so nobody is told it was.
+  const edited = change.text !== undefined || change.card || change.files ? await saveEdit(message, change, notify) : null;
+  if (change.pin !== undefined) await applyBotPin({ ...place, seq: message.seq, pin: change.pin });
+  else if (edited && edited.body !== message.body) await refreshPinnedText(message.chatId, message.seq);
+  return { message: posted(message) };
+}
+
+/** Keeps the edit and tells the members. */
+async function saveEdit(message: Message, change: BotMessageChange, notify: (members: string[], edited: Record<string, unknown>) => void) {
   const fields = { ...editedFields(message, change), ...(change.clientRef ? { clientRef: change.clientRef } : {}) };
   await MessageModel.updateOne({ _id: message._id }, { $set: fields });
   notify(await chatMemberIds(message.chatId), { chatId: String(message.chatId), seq: message.seq, ...fields });
-  return { message: posted(message) };
+  return fields;
 }
 
 /**

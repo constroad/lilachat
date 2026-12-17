@@ -1,7 +1,7 @@
 import express, { Router, type NextFunction, type Request, type Response } from 'express';
 import { commandContextOf } from './commandContext.js';
 import multer from 'multer';
-import { BOT_UPLOAD_MAX_BYTES, toInternationalPhone, validateAppManifest, validateBotCard, validateBotCommands, validateBotFiles, validateBotPost, validateVisitCard, clientRefOf, type BotClientRef } from '@lilachat/shared';
+import { BOT_UPLOAD_MAX_BYTES, botPinOf, toInternationalPhone, validateAppManifest, validateBotCard, validateBotCommands, validateBotFiles, validateBotPost, validateVisitCard, clientRefOf, type BotClientRef } from '@lilachat/shared';
 import { ChatModel, type Chat } from '../chatModels.js';
 import { crearLimiteDeIntentos } from '../limiteDeIntentos.js';
 import { UserModel } from '../models.js';
@@ -123,7 +123,7 @@ const storeFile = (uploader: MediaUploader) => async (req: Request, res: Respons
   res.status(201).json(uploadAnswerOf(stored.upload));
 };
 
-/** `PATCH /api/bots/messages/:id`: a bot replaces the text, the card or the files of ITS message. */
+/** `PATCH /api/bots/messages/:id`: a bot replaces the text, the card or the files of ITS message, or pins it. */
 type EditAsked = { ok: true; change: Parameters<typeof updateBotMessage>[2] } | { ok: false; message: string };
 
 /** What a bot asks to change in its message, or why it cannot. */
@@ -134,9 +134,11 @@ async function editAskedOf(req: Request): Promise<EditAsked> {
   if (card && !card.ok) return { ok: false, message: card.message };
   const files = body.files === undefined ? undefined : validateBotFiles(body.files);
   if (files && !files.ok) return { ok: false, message: files.message };
+  const pin = botPinOf(body.pin);
+  if (!pin.ok) return { ok: false, message: pin.message };
   const text = trimmedTextOf(body.text);
-  if (!text && !card && !files) return { ok: false, message: 'Manda text, card o files.' };
-  return { ok: true, change: { ...(text ? { text } : {}), ...cardAndFilesOf(card, files), ...(clientRef?.visitId ? { clientRef } : {}) } };
+  if (!text && !card && !files && pin.pin === undefined) return { ok: false, message: 'Manda text, card, files o pin.' };
+  return { ok: true, change: { ...(text ? { text } : {}), ...(pin.pin === undefined ? {} : { pin: pin.pin }), ...cardAndFilesOf(card, files), ...(clientRef?.visitId ? { clientRef } : {}) } };
 }
 
 const trimmedTextOf = (raw: unknown): string | undefined => (typeof raw === 'string' && raw.trim() ? raw.trim() : undefined);

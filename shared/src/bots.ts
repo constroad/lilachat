@@ -61,7 +61,9 @@ export type BotClientRef = { kind: string; serviceId?: string; recordId?: string
 export type BotAsContact = { name?: string; phone?: string; sentAt?: string };
 /** A WhatsApp vCard, forwarded as its own message (agentes 23/11): the server matches `phone` to a Lilachat user. */
 export type BotContact = { name: string; phone: string };
-export type BotPost = { target: BotTarget; text?: string; card?: BotCard; /** Photos and videos drawn as a person's album (José via agentes 09/11). */ files?: GalleryItem[]; /** Files of `POST /api/bots/files` (José 17/11): each one its own message, a document as a file card; an audio may carry its length and waveform (José 27/11). */ uploads?: BotUploadRef[]; checklist?: BotChecklist; /** A WhatsApp location, forwarded as its own message (agentes 23/11). */ location?: SharedLocation; contact?: BotContact; threadOf?: number; clientRef?: BotClientRef; mentionUserIds?: string[]; asContact?: BotAsContact; idempotencyKey: string };
+/** An app pins ITS message for some hours (José 17/12); it goes by itself. */
+export type BotPin = { hours: number };
+export type BotPost = { target: BotTarget; text?: string; card?: BotCard; /** Photos and videos drawn as a person's album (José via agentes 09/11). */ files?: GalleryItem[]; /** Files of `POST /api/bots/files` (José 17/11): each one its own message, a document as a file card; an audio may carry its length and waveform (José 27/11). */ uploads?: BotUploadRef[]; checklist?: BotChecklist; /** A WhatsApp location, forwarded as its own message (agentes 23/11). */ location?: SharedLocation; contact?: BotContact; threadOf?: number; clientRef?: BotClientRef; mentionUserIds?: string[]; asContact?: BotAsContact; /** It stays pinned in the chat that long (José 17/12). */ pin?: BotPin; idempotencyKey: string };
 export type BotPostError = { ok: false; error: 'invalid_request'; message: string };
 
 export const BOT_LIMITS = { text: 4000, idempotencyKey: 120, fields: 12, actions: 3, /** lv01: Marcar punto, Entrevista, Foto suelta, Terminar and the croquis (agentes 14/11). */ visitActions: 5, actionValue: 2000, kicker: 60, title: 120, subtitle: 120, footer: 120, status: 24, label: 40, value: 120, linkLabel: 40, actionLabel: 24, actionId: 40, url: 500, mentionUserIds: 10 };
@@ -209,6 +211,26 @@ export function clientRefOf(body: Record<string, unknown>): BotClientRef | null 
   return { kind: body.kind, ...(serviceId ? { serviceId } : {}), ...(recordId ? { recordId } : {}), ...(visitId ? { visitId } : {}) };
 }
 
+const PIN_HOURS = { min: 1, max: 72 };
+
+/** `pin` of a post or an edit: `{ hours }` from 1 to 72 pins, `null` unpins, absent says nothing. */
+export function botPinOf(raw: unknown): { ok: true; pin?: BotPin | null } | BotPostError {
+  if (raw === undefined) return { ok: true };
+  if (raw === null) return { ok: true, pin: null };
+  const { hours } = record(raw);
+  if (typeof hours !== 'number' || !(hours >= PIN_HOURS.min && hours <= PIN_HOURS.max)) return refuse(`pin va como { "hours": ${PIN_HOURS.min} a ${PIN_HOURS.max} } o null.`);
+  return { ok: true, pin: { hours } };
+}
+
+/** The `pin` of a post: only a group or a channel shows an app's pin, never a 1:1. `null` has nothing to unpin yet. */
+function postPinOf(raw: unknown, target: BotTarget): { ok: true; pin?: BotPin } | BotPostError {
+  const asked = botPinOf(raw);
+  if (!asked.ok) return asked;
+  if (!asked.pin) return { ok: true };
+  if ('userPhone' in target || 'userId' in target) return refuse('pin solo vale en un canal o grupo, no en un 1:1.');
+  return { ok: true, pin: asked.pin };
+}
+
 const WHATSAPP_NAME_MAX = 120;
 const isoDateOk = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
 
@@ -277,7 +299,9 @@ export function validateBotPost(raw: unknown): { ok: true; post: BotPost } | Bot
   if (text.length > BOT_LIMITS.text) return refuse(`El texto es demasiado largo (máximo ${BOT_LIMITS.text}).`);
   const contact = asContactOf(body, target.target);
   if (!contact.ok) return contact;
-  const post: BotPost = { target: target.target, ...(text ? { text } : {}), idempotencyKey, ...(contact.asContact ? { asContact: contact.asContact } : {}) };
+  const pin = postPinOf(body.pin, target.target);
+  if (!pin.ok) return pin;
+  const post: BotPost = { target: target.target, ...(text ? { text } : {}), idempotencyKey, ...(contact.asContact ? { asContact: contact.asContact } : {}), ...(pin.pin ? { pin: pin.pin } : {}) };
   if (body.card !== undefined) {
     const card = validatePostCard(body);
     if (!card.ok) return refuse(card.message);

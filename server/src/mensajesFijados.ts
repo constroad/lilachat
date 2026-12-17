@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
-import { actsAsMessage, agregarFijado, fijadosVigentes, memberMay, memberPermissionDenied, puedeFijarEnElChat, venceDelFijado } from '@lilachat/shared';
+import { actsAsMessage, agregarFijado, fijadosVigentes, memberMay, memberPermissionDenied, pinExpiry, puedeFijarEnElChat, venceDelFijado } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat } from './chatModels.js';
+import { avisarCambioDeChat } from './reparto.js';
 
 /**
  * Fijar mensajes arriba del chat (19/10). El permiso y los plazos los decide
@@ -33,6 +34,37 @@ const aGuardado = (uno: { seq: number; por: string; en: string; hasta: string })
 });
 const aMotor = (uno: FijadoGuardado) => ({ seq: uno.seq, por: String(uno.por), en: uno.en.toISOString(), hasta: uno.hasta.toISOString() });
 
+type WithPins = Pick<Chat, '_id' | 'fijados'>;
+
+/** The one way a pin is stored: on top, without the expired ones and up to the most a chat keeps. */
+async function savePin(chat: WithPins, pin: ReturnType<typeof aMotor>, now: number): Promise<void> {
+  const pins = agregarFijado((chat.fijados ?? []).map(aMotor), pin, now);
+  await ChatModel.updateOne({ _id: chat._id }, { $set: { fijados: pins.map(aGuardado) } });
+}
+
+/** A pin of some hours whose right to pin was already decided (an app and its own message, `bots/botPins.ts`). */
+export async function pinFor(params: { chat: WithPins; by: Types.ObjectId; seq: number; hours: number }): Promise<void> {
+  const now = Date.now();
+  await savePin(params.chat, { seq: params.seq, por: String(params.by), en: new Date(now).toISOString(), hasta: pinExpiry(params.hours, now) }, now);
+}
+
+/** Takes a pin off; `false` when it was not pinned. */
+export async function unpin(chatId: Types.ObjectId, seq: number): Promise<boolean> {
+  return (await ChatModel.updateOne({ _id: chatId, 'fijados.seq': seq }, { $pull: { fijados: { seq } } })).modifiedCount > 0;
+}
+
+/** Every member reads the chat again: the pins travel with the chat list. */
+export function tellPinsMoved(chat: Pick<Chat, '_id' | 'members'>): void {
+  for (const member of chat.members) avisarCambioDeChat(String(member.userId), String(chat._id));
+}
+
+/** A pinned message changed its text: the bar shows the one that came with the chat list, so the list is read again. */
+export async function refreshPinnedText(chatId: Types.ObjectId, seq: number): Promise<void> {
+  const chat = await ChatModel.findOne({ _id: chatId, 'fijados.seq': seq }).select('fijados members.userId').lean<Chat | null>();
+  const alive = fijadosVigentes((chat?.fijados ?? []).map(aMotor), Date.now());
+  if (chat && alive.some((pin) => pin.seq === seq)) tellPinsMoved(chat);
+}
+
 async function permiso(chatId: string, quien: Types.ObjectId): Promise<{ ok: true; chat: Chat } | { ok: false; status: 403; motivo: string }> {
   const chat = (await chatDelMiembro(chatId, quien)) as Chat | null;
   if (!chat) return { ok: false, status: 403, motivo: 'No estás en esa conversación.' };
@@ -55,16 +87,14 @@ export async function fijarMensaje(params: { chatId: string; quien: Types.Object
   if (!target) return { ok: false, status: 404, motivo: 'No encontramos ese mensaje.' };
   if (target.deletedAt || !actsAsMessage(target)) return { ok: false, status: 400, motivo: 'Ese mensaje no se puede fijar.' };
 
-  const nuevo = { seq: params.seq, por: String(params.quien), en: new Date(ahora).toISOString(), hasta };
-  const lista = agregarFijado((decision.chat.fijados ?? []).map(aMotor), nuevo, ahora);
-  await ChatModel.updateOne({ _id: decision.chat._id }, { $set: { fijados: lista.map(aGuardado) } });
+  await savePin(decision.chat, { seq: params.seq, por: String(params.quien), en: new Date(ahora).toISOString(), hasta }, ahora);
   return { ok: true, miembros: decision.chat.members.map((miembro) => String(miembro.userId)), encrypted: decision.chat.encrypted === true };
 }
 
 export async function desfijarMensaje(params: { chatId: string; quien: Types.ObjectId; seq: number }): Promise<Resultado> {
   const decision = await permiso(params.chatId, params.quien);
   if (!decision.ok) return decision;
-  await ChatModel.updateOne({ _id: decision.chat._id }, { $pull: { fijados: { seq: params.seq } } });
+  await unpin(decision.chat._id, params.seq);
   return { ok: true, miembros: decision.chat.members.map((miembro) => String(miembro.userId)), encrypted: decision.chat.encrypted === true };
 }
 

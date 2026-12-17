@@ -51,6 +51,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
   Contenido: `text`, `card`, `checklist` o `files`. `idempotency_key` obligatorio. 60 por minuto.
 - `thread_of` responde en un hilo. Un hilo ajeno da `400 invalid_thread` (07/11).
 - `PATCH /api/bots/messages/:id` reemplaza texto, tarjeta o álbum, y avisa `msg.edited`.
+- `pin: { hours } | null` en el `POST` y el `PATCH` (17/12, `botPins.ts`): de 1 a 72 horas, solo en canales y grupos, sin exigir que el bot sea admin y sin la línea «X fijó un mensaje». Solo `pin` en el `PATCH` no edita el mensaje.
 - `DELETE /api/bots/messages/:id` y `DELETE /api/bots/messages?idempotency_key=` (14/11). Desde el 27/11 no deja lápida: lo oculta para cada miembro (`hideForEveryone`, la lista de «Eliminar para mí»).
   Queda la lápida «Se eliminó este mensaje». Desde el 15/11 borrar libera la clave.
 - `files: [{ url, mime }]` de hosts de Constroad = álbum de fotos y videos (09/11).
@@ -350,7 +351,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 
 - Server: `server/src/bots/bots.test.ts` (29, punta a punta con webhook HTTP real),
   `botApps.test.ts` (14), `botAvailability.test.ts` (7), `botChannels.test.ts` (5),
-  `botListening.test.ts` (23, 20/11: +2 de `message.reply_to`), `botLoopback.test.ts` (3), `botThreadReply.test.ts` (4),
+  `botListening.test.ts` (23, 20/11: +2 de `message.reply_to`), `botLoopback.test.ts` (3), `botThreadReply.test.ts` (4), `botPins.test.ts` (9),
   `botTopics.test.ts` (9), `botUploads.test.ts` (7, 20/11: +1 de la forma de una foto posteada aparte), `botClients.test.ts` (12),
   `botClientTasks.test.ts` (7), `fake.test.ts` (10), `server/src/deleteAppCard.test.ts` (4).
 - Shared: `bots.test.ts` (28), `botBlocks.test.ts` (49), `botCardDesign.test.ts` (17),

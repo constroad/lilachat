@@ -182,6 +182,7 @@ espacio.
   "card": { … },                     // opcional, ver abajo
   "checklist": { … },                // opcional, ver abajo
   "thread_of": 42,                   // opcional: responde en el hilo de ese seq
+  "pin": { "hours": 24 },            // opcional: lo deja fijado arriba del chat, ver «Fijar»
   "idempotency_key": "pedido-1024-listo"
 }
 ```
@@ -196,6 +197,7 @@ espacio.
   canal del cliente: la tarjeta del pedido). Si no existe, está borrado o ya es
   una respuesta, contesta `400 invalid_thread` y no publica nada (07/11: antes
   era un 500).
+  El mensaje de un checklist también vale como raíz, incluido el que publicó el propio bot.
 - Errores: `400 invalid_request | invalid_thread`, `401 invalid_token`, `403 not_in_channel`
   (canal privado sin el bot), `404 channel_not_found | user_not_found`,
   `429 rate_limited` con `Retry-After` (60 por minuto por instalación).
@@ -229,8 +231,8 @@ tarjeta nacida sin refs (VIS-0070) gana sus botones en el próximo redibujo.
 
 ### `PATCH /api/bots/messages/:id`
 
-`{ "text"?: "…", "card"?: { … } }` reemplaza el texto o la tarjeta de un
-mensaje **de este bot**. Sirve para cerrar una tarjeta después del clic: sin
+`{ "text"?: "…", "card"?: { … }, "pin"?: { "hours": 24 } | null }` reemplaza el texto o la tarjeta de un
+mensaje **de este bot**, o lo fija. Sirve para cerrar una tarjeta después del clic: sin
 `actions` y con el estado «Confirmado por José». Responde `200 { "message":
 { … } }`.
 
@@ -244,6 +246,21 @@ mensaje **de este bot**. Sirve para cerrar una tarjeta después del clic: sin
 El responsable se busca por teléfono entre los miembros activos del espacio. Si
 no está: `400 { "error": "assignee_not_member", "phone": "51…" }`. Una tarea
 con responsable solo la marca esa persona o el bot (regla de la §86).
+
+### Fijar: `pin` (José 17/12)
+
+El bot deja **su** mensaje en la franja de fijados del chat. No necesita ser admin, solo estar en el canal o grupo.
+
+- `pin: { "hours": n }`, entero o decimal de 1 a 72. Al vencer sale solo. Fuera de rango, `400 invalid_request`.
+- `pin: null` desfija. En un `POST` no hace nada.
+- Solo en canales y grupos. En un 1:1 o un chat secreto, `400 invalid_request`, y no se publica ni se edita nada.
+- **`POST`:** con `checklist` fija su tarjeta; con varios archivos, el último (el mensaje que devuelve la respuesta).
+  Un reintento con la misma `idempotency_key` no lo fija otra vez ni renueva las horas.
+- **`PATCH`:** vale solo, sin `text`, `card` ni `files`. Entonces el mensaje no cambia, no dice «Editado» y nadie
+  recibe `msg.edited`. Repetirlo con horas renueva el plazo desde ese momento. También vale con el `id` del
+  mensaje de un checklist del bot.
+- No deja la línea «X fijó un mensaje». Cambiar el texto de un mensaje fijado cambia también la franja.
+- Un admin puede desfijarlo a mano. Un chat guarda hasta 50 fijados; el siguiente saca al más antiguo.
 
 ### `DELETE /api/bots/messages/:id`
 

@@ -212,10 +212,10 @@ visita no escribe nada.
 Un operador de planta no registró un ingreso de material porque no le llegaba el wifi. «Cuando tenga señal eso se sube».
 
 - **Cuáles** (`OFFLINE_FORMS`, `shared/formSends.ts`): ingreso de material, medir tanque, horómetro, consumo, gasto, gasto de
-  servicio, pago y movimiento de material. Los demás necesitan señal y lo dicen. Despachos tiene su propia cola:
+  servicio, pago, asistencia y movimiento de material. Los demás necesitan señal y lo dicen. Despachos tiene su propia cola:
   `despachos-de-planta.md` › «Sin señal».
-- **Movimiento de material** queda con la hora en que se hizo (`done_at`), no la del envío.
-- **Asistencia** todavía necesita señal: pasó sin red en la PWA y el APK con datos inventados, y falta probarla contra Portal. La firma toma la foto y la
+- **Asistencia y movimiento** quedan con la hora en que se hicieron (`done_at`), no la del envío. Probado contra Portal en TEST COMPANY
+  (17/12): cada envío mandado dos veces, un solo registro y la hora real. La firma toma la foto y la
   ubicación en el momento del toque, sin red; la copia no trae las marcas del día. Dos firmas salen en el orden en que se hicieron.
 - **Plata:** las copias de pago y gasto se guardan solo si ese lugar le ofrece la acción a esa persona, y se borran cuando deja
   de ofrecerla. Donde agentes no abrió el reintento, una respuesta en duda queda «Por confirmar» y no se reenvía sola. Un pago

@@ -9,7 +9,7 @@ import type { FormPhotoUpload } from './reportQueue.js';
  * wifi did not reach him). The phone keeps a copy of each form; what is sent is a FACT with its own key, kept on disk
  * with its photos, that leaves once when the network comes back. PURE: the app and the web give the disk and the wire.
  */
-export const OFFLINE_FORMS: ReadonlySet<string> = new Set(['registrar_recepcion_material', 'registrar_medida_tanque', 'registrar_horometro', 'registrar_consumo', 'registrar_gasto', 'registrar_gasto_de_servicio', 'registrar_pago', 'registrar_movimiento_material']);
+export const OFFLINE_FORMS: ReadonlySet<string> = new Set(['registrar_recepcion_material', 'registrar_medida_tanque', 'registrar_horometro', 'registrar_consumo', 'registrar_gasto', 'registrar_gasto_de_servicio', 'registrar_pago', 'registrar_asistencia', 'registrar_movimiento_material']);
 export const worksOffline = (row: Pick<ShortcutRow, 'kind' | 'key'>): boolean => row.kind === 'shortcut' && OFFLINE_FORMS.has(row.key);
 
 export const KEPT_TITLE = 'Guardado en el teléfono';

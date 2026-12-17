@@ -90,9 +90,7 @@ describe('what travels', () => {
   it('only the forms agreed work offline', () => {
     expect(worksOffline({ kind: 'shortcut', key: 'registrar_medida_tanque' })).toBe(true);
     expect(['registrar_pago', 'registrar_gasto', 'registrar_gasto_de_servicio'].every((key) => worksOffline({ kind: 'shortcut', key }))).toBe(true);
-    expect(worksOffline({ kind: 'shortcut', key: 'registrar_movimiento_material' })).toBe(true);
-    // Until a kept mark is tried against Portal (17/12).
-    expect(worksOffline({ kind: 'shortcut', key: 'registrar_asistencia' })).toBe(false);
+    expect(['registrar_asistencia', 'registrar_movimiento_material'].every((key) => worksOffline({ kind: 'shortcut', key }))).toBe(true);
     expect(worksOffline({ kind: 'shortcut', key: 'crear_pedido' })).toBe(false);
     expect(worksOffline({ kind: 'command', key: 'registrar_medida_tanque' })).toBe(false);
   });

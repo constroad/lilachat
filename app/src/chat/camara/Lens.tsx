@@ -32,10 +32,10 @@ export const Lens = forwardRef<LensHandle, Props>(function Lens(props, ref) {
         if (!view) return free(false);
         const onPictureSaved = (picture: CameraCapturedPicture) => (onSaved(picture), free(true));
         const failed = (error: unknown) => (reportarError('Lens.takePicture', error), free(false));
-        view.takePictureAsync({ quality: PHOTO_QUALITY, onPictureSaved }).then(() => free(true), failed);
+        view.takePictureAsync({ quality: PHOTO_QUALITY, shutterSound: false, onPictureSaved }).then(() => free(true), failed);
       }),
     capture: async () => {
-      const shot = await camera.current?.takePictureAsync({ quality: PHOTO_QUALITY }).catch((error: unknown) => (reportarError('Lens.capture', error), undefined));
+      const shot = await camera.current?.takePictureAsync({ quality: PHOTO_QUALITY, shutterSound: false }).catch((error: unknown) => (reportarError('Lens.capture', error), undefined));
       return shot?.uri ? { uri: shot.uri, mime: 'image/jpeg' } : null;
     },
     record: async (maxDuration) => (await camera.current?.recordAsync({ maxDuration }))?.uri ?? null,

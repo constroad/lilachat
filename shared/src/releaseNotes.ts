@@ -22,6 +22,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       'Los videos se achican en tu teléfono antes de subir: llegan más rápido y gastan menos datos.',
       'Puedes cancelar una foto, un video o un archivo mientras sube: toca la × sobre el círculo.',
+      'La cámara ya no suena al tomar una foto.',
     ],
   },
   {

@@ -1,7 +1,7 @@
 import { StagedFilesWeb, type StagedFilesProps } from './StagedFilesWeb';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { MencionElegida, MencionEnMensaje } from '@lilachat/shared';
-import { formKeyOf, withDictated, type RecordingKind } from '@lilachat/shared';
+import { formKeyOf, ownLilaLine, withDictated, type RecordingKind } from '@lilachat/shared';
 import type { WinkId } from '@lilachat/shared';
 
 import type { Mencionable } from './SugerenciasDeMencion';
@@ -74,7 +74,10 @@ function ComposerField({
   onEscribiendo,
   stickers,
   commands,
+  ownLila,
 }: {
+  /** One's own chat with Lila (José 17/12): her app; a plain line goes to her as `/lila`, and the mic talks with her. */
+  ownLila?: string;
   /** Whose draft the field holds and saves. */
   chatId: string;
   /** The «/» of a space's chat (§c-bis): the apps' commands and what they answered only to me. */
@@ -221,6 +224,11 @@ function ComposerField({
       if (outside.length > 0) onOutsideMentions?.(outside);
     };
     if (!commands) return sendAsText();
+    const toLila = ownLila ? ownLilaLine(value) : null;
+    if (toLila) {
+      sendAsText();
+      return void commands.runIfCommand(toLila);
+    }
     void commands.runIfCommand(value).then((outcome) => {
       if (outcome === 'not-command') sendAsText();
       else if (!outcome) field.write(value);
@@ -287,7 +295,7 @@ function ComposerField({
         }}
       />
       {talkingWith && commands ? (
-        <TalkBar commands={commands} appId={talkingWith} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} />
+        <TalkBar commands={commands} appId={talkingWith} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} onSaid={ownLila ? (said) => onSend(said) : undefined} />
       ) : voz.estado.fase === 'grabando' ? (
         <BarraDeGrabacion ms={voz.estado.ms} kinds={kinds} kind={chosen} onKind={setKind} onCancelar={() => void terminarNota(true)} onEnviar={() => void terminarNota(false)} />
       ) : dictation ? (
@@ -350,7 +358,7 @@ function ComposerField({
         </WritingPill>
 
         {showsMic ? (
-          <SendButton data-testid="btn-microfono" aria-label="Grabar una nota de voz" onClick={() => void voz.empezar()}>
+          <SendButton data-testid="btn-microfono" aria-label={ownLila && talks ? 'Hablar con Lila' : 'Grabar una nota de voz'} onClick={() => (ownLila && talks && commands ? setTalkingWith(ownLila) : void voz.empezar())}>
             <Mic size={22} />
           </SendButton>
         ) : (

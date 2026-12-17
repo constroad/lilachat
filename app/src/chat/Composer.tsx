@@ -3,7 +3,7 @@ import { Pressable, Text } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { beginInteraction, SEND_FRAME_WINDOW_MS, timed, useRenderCost } from '../diagnostico/frameMonitor';
 import { Camera } from 'lucide-react-native';
-import { withDictated, type MencionEnMensaje, type RecordingKind } from '@lilachat/shared';
+import { ownLilaLine, withDictated, type MencionEnMensaje, type RecordingKind } from '@lilachat/shared';
 import type { MencionElegida } from '@lilachat/shared';
 import { draftToRestore, formKeyOf } from '@lilachat/shared';
 import { precalentarPermisoDeVoz, useGrabadorDeVoz, type NotaGrabada } from './useGrabadorDeVoz';
@@ -78,6 +78,8 @@ export const Composer = memo(function Composer(props: {
   ref?: Ref<ComposerHandle>;
   /** De qué chat es el borrador que se guarda y se restaura (FL9). */
   chatId: string;
+  /** One's own chat with Lila (José 17/12): her app; a plain line goes to her as `/lila`, and the mic talks with her. */
+  ownLila?: string;
   respondiendoA: Respondiendo | null;
   onCancelarRespuesta: () => void;
   /** Editando un mensaje propio (José, 17/10/2026): el campo trae su texto. */
@@ -319,6 +321,11 @@ export const Composer = memo(function Composer(props: {
         else if (outside.length > 0) props.onOutsideMentions?.(outside);
       });
     if (!props.commands) return sendAsText();
+    const toLila = props.ownLila ? ownLilaLine(written) : null;
+    if (toLila) {
+      sendAsText();
+      return void props.commands.runIfCommand(toLila);
+    }
     // A «/» line waits for the space's commands before deciding (23/10: a fast «/clima» went to the channel as text).
     void props.commands.runIfCommand(written).then((outcome) => {
       if (outcome === 'not-command') sendAsText();
@@ -411,7 +418,7 @@ export const Composer = memo(function Composer(props: {
 
       {/* One UI (15/12, prototype `.comp`): the «+», the pill and the round button float over the chat's background. */}
       {talkLine && forma.vacio ? <Text testID="fin-de-conversacion" className="px-4 py-1 text-center text-[13px] text-on-surface-variant">{talkLine}</Text> : null}
-      {talkingWith && props.commands ? <TalkBar commands={props.commands} appId={talkingWith} bottom={props.margenPie} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} /> : null}
+      {talkingWith && props.commands ? <TalkBar commands={props.commands} appId={talkingWith} bottom={props.margenPie} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} onSaid={props.ownLila ? (said) => void props.onEnviar(said) : undefined} /> : null}
       {modoVoz === 'bloqueada' ? <KindSwitch kinds={kinds} kind={kind} onKind={setKind} /> : null}
       {talkingWith ? null : <WritingBar bottom={props.margenPie}>
         {props.modoSecreto === 'bloqueado' ? (
@@ -448,6 +455,8 @@ export const Composer = memo(function Composer(props: {
               <SendVoice kind={kind} onPress={() => void sendVoice(false, kind)} />
             ) : modoVoz === 'normal' && dictation ? null : modoVoz === 'normal' && (forma.conTexto || sealedMode || hasStaged) ? (
               <SendButton testID="btn-enviar" label="Enviar" idle={!forma.conTexto && !hasStaged} onPress={sendTimed} onLongPress={sealedMode ? undefined : () => props.onProgramar(field.latest().trim())} />
+            ) : props.ownLila && talks && props.commands ? (
+              <SendButton testID="btn-hablar-con-lila" label="Hablar con Lila" mic onPress={() => setTalkingWith(props.ownLila ?? null)} />
             ) : (
               <BotonDeVoz
                 deshabilitado={props.subiendo}

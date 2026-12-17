@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
-import { Check, Plus, Send, type LucideIcon } from 'lucide-react-native';
+import { Check, Mic, Plus, Send, type LucideIcon } from 'lucide-react-native';
 import { MOTION_MS } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 
@@ -80,13 +80,13 @@ export function GlassButton(props: { testID: string; label: string; onPress: () 
 const ICON_IN = ZoomIn.duration(MOTION_MS.thumbOut);
 
 /** Send, or keep an edit (`saves`). `idle`: seen but with nothing to send. */
-export function SendButton(props: { testID: string; label: string; onPress: () => void; onLongPress?: () => void; idle?: boolean; saves?: boolean }) {
+export function SendButton(props: { testID: string; label: string; onPress: () => void; onLongPress?: () => void; idle?: boolean; saves?: boolean; mic?: boolean }) {
   const colors = useColores();
   const reduced = useReducedMotion();
-  const Icon = props.saves ? Check : Send;
+  const Icon = props.mic ? Mic : props.saves ? Check : Send;
   return (
     <Pressable testID={props.testID} accessibilityLabel={props.label} disabled={props.idle} onPress={props.onPress} onLongPress={props.onLongPress} className={`${ROUND} bg-badge ${props.idle ? 'opacity-40' : ''}`}>
-      <Animated.View key={props.saves ? 'save' : 'send'} entering={reduced ? undefined : ICON_IN}>
+      <Animated.View key={props.mic ? 'mic' : props.saves ? 'save' : 'send'} entering={reduced ? undefined : ICON_IN}>
         <Icon size={21} color={colors['on-badge']} />
       </Animated.View>
     </Pressable>

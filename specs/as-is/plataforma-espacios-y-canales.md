@@ -129,6 +129,7 @@ Carpeta `app/src/spaces/`:
     tinta (`bg-on-surface`, negro en claro y claro en oscuro). La lista personal: chips
     con borde (el activo relleno de tinta), «Archivados» en su tarjeta y las filas en una.
 - Moverse: `SpaceSwitcherSheet` (e-06), `SpaceChatsScreen` (e-07, con secciones),
+- Chat propio con Lila (José 17/12, APK y web): arriba de las secciones va solo el 1:1 de esa persona con la Lila de Agentes del espacio (sección `lila` de `spaceSections`, `GET /api/workspaces/:id/lila-chat`); sale de «Apps». Sin esa Lila en el espacio, no hay fila. Detalle en `chat-medios-y-archivos.md`.
   `currentSpace.ts`, `seenSpaces.ts`, `spaceCache.ts`, `useSpaceChatsLive.ts`.
 - Lista del espacio en vivo (03/12): mensaje nuevo, mi leído y «Eliminar para todos» se aplican con `applyLiveChatEvent` (`shared/src/listaEnVivo.ts`), igual en la app (`useSpaceChatsLive.ts`) y en la web (`useSpacesWeb.tsx`). Un borrado deja «Se eliminó este mensaje» sin recargar. Una edición todavía no actualiza la vista previa.
 - Disco del navegador con límite (17/12): `useCached` y `prefetchSpace` esperan la copia guardada como mucho 1 s (`DISK_WAIT_MS`) y después piden al server igual; un IndexedDB trabado en el teléfono de José dejaba los espacios vacíos hasta deslizar. Las copias en memoria se olvidan solo al cambiar de PERSONA: cambiar la base por una en memoria (misma persona) ya no las borra.

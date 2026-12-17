@@ -94,7 +94,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
     por cuadro de 60) y baja lento (7 %), igual a 60 y 120 cuadros. Solo opacidad y escala. Con «reducir movimiento», luz fija en 0,35.
   - APK `app/src/chat/voice/` (`VoiceLight`, `LiveWave`, `VoiceHalo`, `RecordingBar`): todo en el hilo de UI (`liveVoice.ts`, módulo). Web `web/src/chat/voice/`: un bucle
     de cuadros que se apaga solo. La luz va detrás de los mensajes; el grabador de los stickers no la enciende.
-- **Hablar con Lila (José 17/12, prototipo aprobado; en curso, sin pantalla todavía).** Motor `shared/src/talkWithLila.ts`: la frase termina tras 1,2 s de silencio
+- **Hablar con Lila (José 17/12, prototipo aprobado; sin pruebas en pantalla todavía).** Motor `shared/src/talkWithLila.ts`: la frase termina tras 1,2 s de silencio
   (máximo 30 s; sin voz en 15 s se graba de nuevo), se escribe, va como `/lila` con `spoken: true` y la respuesta se lee con `POST /api/voice/say { commandId }`:
   solo una respuesta de Lila a esa misma persona (`agentesListen.ts › sayWithAgentes`). Sin voz (Voice Studio apagado) responde escrito y sigue escuchando.
   Una propuesta solo sale al canal con un «sí» dicho (`saidYes`) o un toque.
@@ -103,7 +103,11 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   - Entrada: ⚡ de un canal con `/lila` → «Hablar con Lila», primera y única fila de Lila (`withTalkRow`); escribir `/lila` sigue igual. La barra se vuelve
     `TalkBar` (APK y web, `voice/`): «Escuchando…» o lo dicho en cursiva, micrófono grande que late, silenciar su voz, «Enviar al canal» cuando hay propuesta y cerrar.
     Las respuestas son las efímeras de siempre («Solo tú lo ves»). Al cerrar, «Conversación de voz · N s» sobre la barra. El micrófono se cierra mientras ella habla.
-  - Falta: el chat propio con Lila fijo arriba, la propuesta de agentes (espera el sí de José por el costo de Haiku) y las pruebas en pantalla.
+  - Chat propio con Lila (José 17/12): el 1:1 con la app de Agentes del espacio abierto (`GET /api/workspaces/:id/lila-chat`, `lilaChat.ts`), fijo arriba
+    en la lista del espacio (sección `lila` de `spaceSections`), solo de esa persona; cambia con el espacio y sin esa Lila no hay chat (nunca la de Obrix).
+    Ahí lo escrito sin «/» queda como mensaje propio y va como un `/lila` (`ownLilaLine`); su respuesta queda como mensaje de ella. El micrófono abre la
+    conversación de voz, y cada frase dicha queda también como mensaje propio. Cliente: `LilaChats` + `useLilaChat` (`shared/src/lilaChat.ts`), se olvida al salir.
+  - Falta: las pruebas en pantalla (APK y PWA, claro y oscuro) contra agentes en Test.
   - Qué se ofrece lo dice el server (`GET /api/voice/kinds`, cada 10 min): «Texto» sale solo si agentes tiene la ruta y hay un espacio que firme. Sin eso no hay selector; luz y onda quedan igual.
     Otra opción del selector entra en `RecordingKind` (`dictation.ts`).
   - «Audio | Texto» sale al grabar sin el dedo. Sostener y soltar siempre manda audio. Con Texto, `POST /api/voice/transcribe` (`voiceRoutes.ts`) pide las palabras a

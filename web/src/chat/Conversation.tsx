@@ -13,6 +13,7 @@ import { Composer, type ContextoDelComposer } from './Composer';
 import type { ComponentProps } from 'react';
 import { CardCommandContext, OpenServiceContext, OrderCardContext, SeesMoneyContext, type CardCommand } from './botBlocks/cardCommand';
 import { useChatCommandsWithActions } from './commands/useChatCommands';
+import { useLilaChat } from './voice/dictate';
 import { AppCommandsBar, AppConversationHeader, type AppConversationTab } from '../spaces/apps/AppConversation';
 import { ChatHeaderMoreMenu } from './background/ChatHeaderMoreMenu';
 import { AppDetail } from '../spaces/apps/AppDetail';
@@ -204,6 +205,8 @@ export function Conversation(props: {
   // R31/10-B6: what passed its time is not drawn, even before the server sweeps it.
   const visibleMessages = useWithoutDisappeared(props.mensajes);
   const fun = useFunPlayback({ messages: visibleMessages, me: props.yo, chatId: chat.id, muted: Boolean(chat.muted), afterSeq: chat.lastSeq - chat.unread });
+  // One's own chat with the space's Lila (José 17/12): a plain line goes to her, and the mic talks with her.
+  const ownLila = useLilaChat(props.jwtParaEnlaces, chat.workspaceId);
   const commands = useChatCommandsWithActions({ jwt: props.jwtParaEnlaces, chatId: chat.id, workspaceId: chat.workspaceId, shareable: chat.kind === 'group', actionPlace: chatHasActionPlace({ workspaceId: chat.workspaceId, isGroup: chat.kind === 'group', appId: chat.appId }) });
   // José 31/10: a link is made in the chat, where its form opens and «Enviar al canal» can post it.
   const links = channelLinksOf(commands.buttons, (row, values) => {
@@ -349,6 +352,7 @@ export function Conversation(props: {
         onNotaDeVoz={props.onNotaDeVoz}
         onEscribiendo={props.onEscribiendo}
         commands={commands.enabled ? commands : undefined}
+        ownLila={ownLila?.chatId === chat.id ? ownLila.appId : undefined}
         stickers={props.jwtParaEnlaces ? { jwt: props.jwtParaEnlaces, me: props.yo, chatId: chat.id, chatName: chat.name ?? chat.phone ?? '', replyToSeq: props.replyingTo, onSent: props.replyingTo ? props.onCancelarContexto : undefined } : undefined}
       />
       )}

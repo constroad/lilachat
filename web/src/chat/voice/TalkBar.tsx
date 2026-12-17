@@ -8,8 +8,8 @@ import { VoiceHalo } from './VoiceLight';
 const ROUND = 'grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full shadow-md';
 
 /** While talking with Lila the bar is the microphone, her voice and the way out (prototype «Hablar con Lila»). */
-export function TalkBar(props: { commands: ChatCommands; appId: string; onEnd: (line: string) => void }) {
-  const talk = useLilaTalk(props.commands, props.appId, props.onEnd);
+export function TalkBar(props: { commands: ChatCommands; appId: string; onEnd: (line: string) => void; onSaid?: (text: string) => void }) {
+  const talk = useLilaTalk(props.commands, props.appId, props.onEnd, props.onSaid);
   const { phase, lines, proposal, voiceOff } = talk.view;
   const said = [...lines].reverse().find((line) => line.who === 'me');
   const status = talk.failed ?? (phase === 'listening' ? TALK_TEXT.listening : phase === 'speaking' ? null : TALK_TEXT.thinking);

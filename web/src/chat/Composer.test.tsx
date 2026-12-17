@@ -188,3 +188,31 @@ describe('Composer: photos waiting in the field', () => {
     expect(screen.getByTestId('adjuntos-en-espera').parentElement).toContainElement(screen.getByTestId('input-mensaje'));
   });
 });
+
+describe("Composer: one's own chat with Lila (José 17/12)", () => {
+  beforeEach(() => localStorage.clear());
+  const commandsOf = (runIfCommand: (line: string) => Promise<boolean | 'not-command'>) =>
+    ({ enabled: true, jwt: '', chatId: 'lila-dm', answers: [], dismiss: () => undefined, appAnswers: { showForm: () => undefined }, suggestions: [], activeCommand: null, prompt: null, onType: () => undefined, onKey: () => false, runIfCommand, actions: [], buttons: [], loadActions: () => undefined }) as unknown as NonNullable<Parameters<typeof Composer>[0]['commands']>;
+
+  it('a plain line stays as my message and goes to her as one /lila; a «/» line is only its command', async () => {
+    const user = userEvent.setup();
+    const run = vi.fn(async () => true as const);
+    const onSend = vi.fn();
+    render(composer({ chatId: 'lila-dm', commands: commandsOf(run), ownLila: 'agentes' }, onSend));
+    await user.type(field(), 'cuánto cemento queda{Enter}');
+    expect(onSend).toHaveBeenCalledWith('cuánto cemento queda', undefined);
+    expect(run).toHaveBeenCalledWith('/lila cuánto cemento queda');
+    await user.type(field(), '/despacho 4{Enter}');
+    expect(run).toHaveBeenLastCalledWith('/despacho 4');
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('elsewhere a plain line is only a message', async () => {
+    const user = userEvent.setup();
+    const run = vi.fn(async () => 'not-command' as const);
+    const onSend = vi.fn();
+    render(composer({ chatId: 'general', commands: commandsOf(run) }, onSend));
+    await user.type(field(), 'hola{Enter}');
+    expect(run).toHaveBeenCalledWith('hola');
+  });
+});

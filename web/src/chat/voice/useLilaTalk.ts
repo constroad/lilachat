@@ -37,15 +37,16 @@ async function playAnswer(jwt: string, answer: LilaAnswer, playing: { current: H
   }
 }
 
-function portsOf(commands: ChatCommands, appId: string, playing: { current: HTMLAudioElement | null }): TalkPorts<NotaDeVozGrabada> {
+function portsOf(commands: ChatCommands, appId: string, playing: { current: HTMLAudioElement | null }, said: (text: string) => void): TalkPorts<NotaDeVozGrabada> {
   const { jwt, chatId } = commands;
   return {
     hear: (note) => writeNote(jwt, chatId, { ...note, bytes: note.file.size }),
     async ask(text) {
-      let said: Awaited<ReturnType<typeof runCommand>> | null = null;
+      said(text);
+      let answered: Awaited<ReturnType<typeof runCommand>> | null = null;
       // As written: her answer is drawn with the others only I see.
-      await commands.appAnswers.track({ appName: 'Lila', command: LILA_TALK_COMMAND }, async () => (said = await runCommand(jwt, chatId, { appId, command: LILA_TALK_COMMAND, text, spoken: true })));
-      const reply = said as Awaited<ReturnType<typeof runCommand>> | null;
+      await commands.appAnswers.track({ appName: 'Lila', command: LILA_TALK_COMMAND }, async () => (answered = await runCommand(jwt, chatId, { appId, command: LILA_TALK_COMMAND, text, spoken: true })));
+      const reply = answered as Awaited<ReturnType<typeof runCommand>> | null;
       if (!reply?.ok) return { error: reply?.message || TALK_TEXT.failed };
       const now = lilaOutcomeOf(reply.data);
       if (now === 'posted') return { error: TALK_TEXT.failed };
@@ -60,16 +61,17 @@ function portsOf(commands: ChatCommands, appId: string, playing: { current: HTML
 
 /**
  * The conversation with Lila of a channel (José 17/12): the microphone listens while it is her turn to hear, each
- * phrase goes when one stops talking, and her voice plays while it does not listen.
+ * phrase goes when one stops talking, and her voice plays while it does not listen. In one's own chat with her,
+ * `onSaid` leaves each phrase there as one's own message.
  */
-export function useLilaTalk(commands: ChatCommands, appId: string, onEnd: (line: string) => void) {
+export function useLilaTalk(commands: ChatCommands, appId: string, onEnd: (line: string) => void, onSaid?: (text: string) => void) {
   const playing = useRef<HTMLAudioElement | null>(null);
   // One per opening: closing it (or leaving the chat) ends it, and a late answer changes nothing.
   const [talk, setTalk] = useState<LilaTalk<NotaDeVozGrabada> | null>(null);
-  const latest = useRef({ commands, appId });
-  latest.current = { commands, appId };
+  const latest = useRef({ commands, appId, onSaid });
+  latest.current = { commands, appId, onSaid };
   useEffect(() => {
-    const opened = new LilaTalk(portsOf(latest.current.commands, latest.current.appId, playing));
+    const opened = new LilaTalk(portsOf(latest.current.commands, latest.current.appId, playing, (text) => latest.current.onSaid?.(text)));
     setTalk(opened);
     turnVoiceLight(true);
     return () => {

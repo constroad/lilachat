@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLilaChat } from './voice/dictate';
 import { SpaceEmojisProvider } from '../spaces/customEmojis';
 import { OverlayHost } from '../ui/overlay/OverlayHost';
 import { useChannelWork } from './workPlan/ChannelWorkTabs';
@@ -182,6 +183,8 @@ export function ChatScreen({
   const debtChat = useDebtChat({ debtId, jwt: credential.jwt, selected: seleccion.mensajes, clearSelection: seleccion.soltar });
   const destacados = useDestacadosDelChat({ chatId, jwt: credential.jwt, secreto: Boolean(encrypted) });
   const { ocultos, ocultar } = useOcultos(chatId, credential.jwt);
+  // One's own chat with the space's Lila (José 17/12): a plain line goes to her, and the mic talks with her.
+  const ownLila = useLilaChat(credential.jwt, workspaceId);
   const commands = useChatCommandsWithActions({ jwt: credential.jwt, chatId, workspaceId, shareable: !esBorrador && !otherUserId, actionPlace: !esBorrador && chatHasActionPlace({ workspaceId, isGroup: !otherUserId, appId }) });
   const [verDetalle, setVerDetalle] = useState(false);
   const [detailSection, setDetailSection] = useState<DetailSection | null>(null);
@@ -505,6 +508,7 @@ export function ChatScreen({
         <Composer
           ref={composerRef}
           chatId={chatId}
+          ownLila={!encrypted && ownLila?.chatId === chatId ? ownLila.appId : undefined}
           respondiendoA={respuesta.respondiendoA}
           onCancelarRespuesta={cancelarRespuesta}
           editando={respuesta.editando}

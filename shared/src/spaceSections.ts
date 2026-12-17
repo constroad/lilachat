@@ -11,8 +11,8 @@ import { APP_ORIGIN_PATTERN, APP_WEB_URL } from './appHosts.js';
  * creates channels, not groups (pending 109, José 28/10), so it only lists
  * the ones made before. PURE.
  */
-export type SpaceSectionKey = 'channels' | 'groups' | 'directs' | 'apps' | `shared:${string}`;
-type SpaceChat = { kind: 'direct' | 'group' | 'notas'; name?: string; channel?: { visibility: string } | null; lastAt?: string; appId?: string; sharedFrom?: { workspaceId: string; name: string; logoUrl?: string } | null };
+export type SpaceSectionKey = 'lila' | 'channels' | 'groups' | 'directs' | 'apps' | `shared:${string}`;
+type SpaceChat = { id?: string; kind: 'direct' | 'group' | 'notas'; name?: string; channel?: { visibility: string } | null; lastAt?: string; appId?: string; sharedFrom?: { workspaceId: string; name: string; logoUrl?: string } | null };
 /** `space`: the owner of the channels of a `shared:<id>` section, for its name and logo (José 11/11). */
 export type SpaceSection<T> = { key: SpaceSectionKey; title: string; chats: T[]; space?: { id: string; name: string; logoUrl?: string } };
 
@@ -23,9 +23,13 @@ const byChannelName = (a: SpaceChat, b: SpaceChat) => {
   return compareNames(a.name ?? '', b.name ?? '');
 };
 
-export function spaceSections<T extends SpaceChat>(chats: readonly T[]): SpaceSection<T>[] {
+export function spaceSections<T extends SpaceChat>(all: readonly T[], ownLila?: string | null): SpaceSection<T>[] {
+  // One's own chat with Lila (José 17/12) goes first, on its own, and leaves «Apps».
+  const mine = ownLila ? all.filter((chat) => chat.id === ownLila) : [];
+  const chats = mine.length ? all.filter((chat) => chat.id !== ownLila) : all;
   const groups = chats.filter((chat) => chat.kind === 'group' && !chat.channel).sort(byRecent);
   return [
+    ...(mine.length ? [{ key: 'lila' as const, title: 'Lila', chats: mine }] : []),
     { key: 'channels', title: 'Canales', chats: chats.filter((chat) => chat.channel && !chat.sharedFrom).sort(byChannelName) },
     ...sharedSections(chats),
     ...(groups.length ? [{ key: 'groups' as const, title: 'Grupos', chats: groups }] : []),

@@ -8,9 +8,9 @@ import { useLilaTalk } from './useLilaTalk';
 import { VoiceHalo } from './VoiceLight';
 
 /** While talking with Lila the bar is the microphone, her voice and the way out (prototype «Hablar con Lila»). */
-export function TalkBar(props: { commands: ChatCommands; appId: string; bottom: number; onEnd: (line: string) => void }) {
+export function TalkBar(props: { commands: ChatCommands; appId: string; bottom: number; onEnd: (line: string) => void; onSaid?: (text: string) => void }) {
   const colors = useColores();
-  const talk = useLilaTalk(props.commands, props.appId, props.onEnd);
+  const talk = useLilaTalk(props.commands, props.appId, props.onEnd, props.onSaid);
   const { phase, lines, proposal, voiceOff } = talk.view;
   const said = [...lines].reverse().find((line) => line.who === 'me');
   const status = talk.denied ? 'Permite el micrófono para hablar con Lila.' : phase === 'listening' ? TALK_TEXT.listening : TALK_TEXT.thinking;

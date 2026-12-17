@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, AtSign, ChevronDown, ChevronRight, Copy, Hash, MessagesSquare, PanelLeftClose, Plus, Search, Settings, UserPlus, type LucideIcon } from 'lucide-react';
 import { SharedSectionTitle, ShareInvitesCard } from './SharedChannelsWeb';
 import { anyChatUnread, clientChatIds, requestsFor, spaceListReady, spaceSections, splitArchived, splitClients, unreadChatCount, type ActivityType, type ClientWorkspace, type SpaceSectionKey } from '@lilachat/shared';
@@ -22,6 +22,7 @@ import { readAllChats } from '../chat/readAllChats';
 import { CollapseButton, PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton, SpaceBrandPicture } from '../chat/phoneList/PhoneListHeader';
 import { DESKTOP_SECTION_LABEL, PHONE_LIST_CARD, PHONE_SECTION_LABEL } from '../chat/phoneList/phoneListLayout';
 import { useBackCloses } from '../pwa/useBackCloses';
+import { useLilaChat } from '../chat/voice/dictate';
 
 export type { WorkspaceLink } from './SpaceTitleMenu';
 
@@ -88,11 +89,20 @@ export function SpaceChatList(props: Props) {
   const [openArchivedClients, setOpenArchivedClients] = useState(false);
   const ready = spaceListReady({ chats, clients });
   const clientIds = useMemo(() => clientChatIds(clients ?? []), [clients]);
+  // One's own chat with the space's Lila (José 17/12): pinned on top; asked for the first time, the list brings it.
+  const lila = useLilaChat(props.jwt, space.id);
+  const lilaListed = !lila || !chats || chats.some((chat) => chat.id === lila.chatId);
+  const reloadedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (lilaListed || reloadedFor.current === lila?.chatId) return;
+    reloadedFor.current = lila?.chatId ?? null;
+    props.onRetry();
+  }, [lilaListed, lila?.chatId]);
   const sections = useMemo(() => {
     const text = query.trim().toLowerCase();
     const visible = split.shown.filter((chat) => !clientIds.has(chat.id) && (!text || (chat.name ?? chat.phone ?? '').toLowerCase().includes(text)));
-    return spaceSections(visible.map((chat) => ({ ...chat, lastAt: chat.lastMessage?.at })));
-  }, [split, query, clientIds]);
+    return spaceSections(visible.map((chat) => ({ ...chat, lastAt: chat.lastMessage?.at })), lila?.chatId);
+  }, [split, query, clientIds, lila?.chatId]);
   // The list's search reaches the live clients (ClientsSection pages them, José 29/10); «Archivados» has its own.
   const clientSplit = useMemo(() => splitClients(clients ?? [], (chats ?? []).map((chat) => ({ ...chat, lastAt: chat.lastMessage?.at }))), [clients, chats]);
   const toggle = (key: SpaceSectionKey) => setFolded((before) => {
@@ -143,7 +153,11 @@ export function SpaceChatList(props: Props) {
         ) : null}
         {props.jwt ? <ShareInvitesCard jwt={props.jwt} space={space} onAnswered={props.onRetry} /> : null}
         {ready && (chats?.length || query)
-          ? sections.map((section, index) => section.key === 'apps' ? (
+          ? sections.map((section, index) => section.key === 'lila' ? (
+              <div key="lila" data-testid="seccion-lila" className={`pt-1 ${card ?? ''}`}>
+                {section.chats.map((chat) => <ChatRow key={chat.id} chat={chat} yo={props.yo} seleccionado={chat.id === props.selectedChatId} onSelect={() => props.onOpenChat(chat)} onAccion={props.onAccion} />)}
+              </div>
+            ) : section.key === 'apps' ? (
               props.apps ? <AppsSection key="apps" chats={section.chats} apps={props.apps} folded={folded.has('apps')} onToggle={() => toggle('apps')} selectedChatId={props.selectedChatId} onOpenChat={props.onOpenChat} cardClass={card} /> : null
             ) : (
               <section key={section.key} data-testid={`seccion-${section.key}`} className={section.space ? sharedBlockClass(!sections[index + 1]?.space) : 'pt-1'}>

@@ -1,5 +1,5 @@
 import { onSignalReturn } from '../signalReturn';
-import { dictations, recordingKinds } from './voice/dictate';
+import { dictations, lilaChats, recordingKinds } from './voice/dictate';
 import { useEffect } from 'react';
 import type { TimemarkStampAsked } from '@lilachat/shared';
 import { dropAside, keepAside, readAside, type AsideEntry } from '../local/asideStore';
@@ -82,6 +82,7 @@ export function useUnsentFiles(queue: FileQueue, { jwt, userId, base }: { jwt: s
       queue.vaciar();
       dictations.forget();
       recordingKinds.forget();
+      lilaChats.forget();
     }
     owner = name;
     void filesLeft(userId).then((files) => (owner === name ? queue.retomar(files) : undefined));

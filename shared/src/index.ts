@@ -81,6 +81,7 @@ export * from './ondaDeVoz.js';
 export * from './voiceLight.js';
 export * from './dictation.js';
 export * from './talkWithLila.js';
+export * from './lilaChat.js';
 export * from './vinculacion.js';
 export * from './mensajesFijados.js';
 export * from './tiposDeAgenda.js';

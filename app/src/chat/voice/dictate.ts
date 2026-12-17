@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { DICTATION_WAIT_MS, dictatedOf, DictationDesk, dictationHooks, RecordingKinds, TRANSCRIBE_PATH, VOICE_KINDS_PATH, type Dictated } from '@lilachat/shared';
+import { DICTATION_WAIT_MS, dictatedOf, DictationDesk, dictationHooks, LilaChats, lilaChatHooks, lilaChatPath, RecordingKinds, TRANSCRIBE_PATH, VOICE_KINDS_PATH, type Dictated } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
 import { jsonCall } from '../../api/jsonCall';
 import { subirPorXhr } from '../subidaXhr';
@@ -24,3 +24,13 @@ export async function writeNote(jwt: string, chatId: string, note: NotaGrabada):
 }
 
 export const { useDictation, useRecordingKinds, useTalks } = dictationHooks({ useEffect, useRef, useSyncExternalStore }, dictations, recordingKinds, askKinds);
+
+/** Each person's own chat with the Agentes Lila of the space (José 17/12). */
+export const lilaChats = new LilaChats();
+const askLilaChat = async (jwt: string, spaceId: string): Promise<unknown> => {
+  const reply = await jsonCall<unknown>(`${BASE_URL}${lilaChatPath(spaceId)}`, jwt);
+  if (reply.ok) return reply.data;
+  if (reply.status === 404) return null;
+  throw new Error('lila chat not reached');
+};
+export const { useLilaChat } = lilaChatHooks({ useEffect, useSyncExternalStore }, lilaChats, askLilaChat);

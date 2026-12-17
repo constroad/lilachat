@@ -35,6 +35,8 @@ type Ringing = {
   /** Camera, microphone and the server: the group call itself. */
   enter: (chatId: string, chatName: string, video: boolean) => Promise<void>;
   leave: () => void;
+  /** The call its notice named is over, or I am already in it. */
+  onGone: () => void;
 };
 
 /** The phone's tone with the app in front, the native full screen behind; it gives up at 30 s, as the server's push does. */
@@ -77,6 +79,7 @@ export function useGroupRinging(params: Ringing) {
   useLockRelease(ring !== null || params.inCall || pending, params.otherCall);
   const leaveRef = useRef(params.leave);
   leaveRef.current = params.leave;
+  const { onGone } = params;
 
   /** Start or join the group's call. */
   const join = useCallback(
@@ -95,13 +98,15 @@ export function useGroupRinging(params: Ringing) {
       if (room && !room.participants.includes(me)) {
         if (answer) return join(chatId, chatName ?? 'Grupo', room.video);
         setRing({ chatId, chatName, from: room.startedBy, fromName: names?.[room.startedBy] ?? null, video: room.video });
-      } else if (!room) {
+      } else if (room) onGone();
+      else {
+        onGone();
         setRing(null);
         Alert.alert('Llamada grupal', 'Esa llamada ya terminó.');
       }
       setPending(false);
     },
-    [jwt, me, join, setRing]
+    [jwt, me, join, setRing, onGone]
   );
 
   /** What was tapped on a call notice; `false` when it is of a 1:1 call. */

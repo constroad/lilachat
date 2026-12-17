@@ -10,6 +10,7 @@ import { leyendaDeLlamada } from './estadoDeMedios';
 import type { EstadoDeMedios } from './estadoDeMedios';
 import type { CallState } from '@lilachat/shared';
 import { useCall, type AutorDeLlamada } from './useCall';
+import { NoticeCover, useNoticeCover } from './NoticeCover';
 import { useCallScreenHold } from './useCallScreenHold';
 import { createNoticeTapInbox } from './noticeTaps';
 import { llamadaNativa, type CallNoticeTap } from '../../modules/llamada-entrante/src';
@@ -68,8 +69,10 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
   // (`aplicarAviso` changes with each one) and re-read the native pending tap.
   const [taps] = useState(() => createNoticeTapInbox(llamadaNativa.accionPendiente));
   const group = useGroupCall({ jwt, me });
-  const ringing = useGroupRinging({ jwt, me, ring: group.ring, setRing: group.setRing, inCall: group.call !== null, otherCall: llamada.state !== null, enter: group.enter, leave: group.leave });
+  const { covered, cover, uncover } = useNoticeCover(llamada.state !== null || group.ring !== null || group.call !== null);
+  const ringing = useGroupRinging({ onGone: uncover, jwt, me, ring: group.ring, setRing: group.setRing, inCall: group.call !== null, otherCall: llamada.state !== null, enter: group.enter, leave: group.leave });
   const applyTap = (tap: CallNoticeTap) => {
+    if (tap.accion === 'abrir' || tap.accion === 'contestar') cover();
     if (!ringing.applyNotice(tap)) aplicarAviso(tap);
   };
   const applyTapRef = useRef(applyTap);
@@ -138,6 +141,7 @@ export function ProveedorDeLlamadas({ jwt, me, children, onOpenChat }: { jwt: st
     <LlamadasContext.Provider value={valor}>
       {children}
       <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={onRootLayout} />
+      {covered && !llamada.state && !group.ring && !inGroupCall ? <NoticeCover /> : null}
       {group.ring && !llamada.state && !inGroupCall ? (
         <GroupRingScreen ring={group.ring} chatName={ringChatName} onIgnore={() => group.setRing(null)} onJoin={() => void ringing.join(group.ring!.chatId, ringChatName || 'Grupo', group.ring!.video)} />
       ) : null}

@@ -176,6 +176,8 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
 - **La app vuelve detrás del bloqueo solo cuando algo terminó** (`useLockRelease`, 1:1 y grupal). Hasta
   el 17/12 también lo hacía al arrancar: con la app cerrada, la pantalla se encendía y se apagaba al
   segundo, antes de que llegara la llamada.
+- Mientras llega la llamada que abrió la app se ve «Cargando la llamada…» y no la lista de chats
+  (`NoticeCover`, hasta 8 s, 1:1 y grupal).
 - Quien abre por el aviso pide la sala con `groupcall.get`, que trae `chatName` y `names`.
 - Cuadrícula de hasta 2×2 con el nombre de cada uno; minimizada, la misma pastilla.
 - Guiños, stickers y girar la cámara también en grupales (29/10).

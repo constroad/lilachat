@@ -109,9 +109,8 @@ export function useSesion() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [perfil?.deviceId]);
 
-  // Sin sesión viva (sin red, o el server no contestaba): se reintenta al
-  // volver la red o la pestaña, y solo mientras falte (W4). Sin esto, si
-  // volvía el SERVER y no la red, nada avisaba y quedaba «Sin conexión».
+  // Without a live session (no network, or the server was not answering): it is asked again when the network
+  // or the tab comes back, and by itself while it is missing (W4), since nobody tells us the SERVER is back.
   // The next retry is counted from the END of the last one, so a slow answer is never asked twice.
   useEffect(() => {
     if (!perfil || jwt) return;

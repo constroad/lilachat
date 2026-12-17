@@ -68,7 +68,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   - Guardado junto a los formularios sin señal (`plantMemory.ts`): cerrar sesión lo borra; perder el acceso también.
   - La PWA abierta en frío sin red todavía no tiene sesión: Despachos abre igual y sigue con la que llega (`renewDesk`).
   - E2E 17/12 (PWA de 390 px, abierta en frío sin red, datos inventados): comenzar, placa, conductor y temperatura; recarga, y al
-    volver la red los cuatro llegan en orden. En el APK pasó lo mismo en el emulador (17/12): abierto en frío sin red, cuatro cambios, app cerrada, y al volver la red salieron solos sin abrir «Despachos». Falta probarlo contra Portal.
+    volver la red los cuatro llegan en orden. En el APK pasó lo mismo en el emulador (17/12): abierto en frío sin red, cuatro cambios, app cerrada, y al volver la red salieron solos sin abrir «Despachos». Contra Portal, en TEST COMPANY (17/12, PWA sin red con la página abierta): los cuatro llegaron una vez y en orden; el mismo `request_id` dos veces, un solo cambio.
   - Una unidad que el teléfono nunca vio no se inventa. «Comenzar» tarde no avisa a nadie; solo corre la alerta de «pedido
     abierto más de 18 h» (Portal, 17/12).
 - Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` trae una planta de mentira (`scripts/e2eDispatch.ts`):

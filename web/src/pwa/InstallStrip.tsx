@@ -28,7 +28,7 @@ function SettingsHint({ onGone }: { onGone: () => void }) {
 
 const PROGRESS_WORDS: Record<Exclude<InstallProgress, 'idle'>, { title: string; hint: string }> = {
   installing: { title: 'Instalando Obrix…', hint: 'Puede tardar un minuto.' },
-  installed: { title: 'Obrix quedó instalada', hint: 'Búscala en tus aplicaciones. Si también tienes el APK, son dos íconos iguales: en Ajustes, «Ayuda y versión» dice cuál abriste.' },
+  installed: { title: 'Obrix quedó instalada', hint: 'Búscala en tus aplicaciones: su ícono es el blanco. El negro es el del APK.' },
   unconfirmed: { title: 'No se pudo confirmar la instalación', hint: 'Si no ves el ícono nuevo, instálala desde el menú del navegador.' },
 };
 

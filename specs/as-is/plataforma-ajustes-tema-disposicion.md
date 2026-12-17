@@ -208,7 +208,7 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   - `pwa/installPrompt.ts`: captura `beforeinstallprompt` desde `main.tsx`. Tras «Instalar», la franja dice «Instalando Obrix…»,
     «Obrix quedó instalada» solo cuando el teléfono la tiene (`getInstalledRelatedApps`, hasta 90 s; por eso los dos
     manifiestos llevan `related_applications`), o «No se pudo confirmar la instalación» con los pasos (17/12). El APK y la PWA
-    conviven: son dos apps con el mismo ícono.
+    conviven, las dos como «Obrix»: la PWA lleva el ícono blanco y el APK el negro.
   - **Cuál está abierta** (17/12): «Ayuda y versión» dice `PWA 0.1.x`, `Web 0.1.x` (navegador) o `APK 0.1.x`.
   - `pwa/InstallStrip.tsx` dentro de la lista: iPhone «Ver cómo»; Android lleva al APK
     de LilaStore salvo que la cuenta ya lo tenga (`useHasAndroidApp.ts`,

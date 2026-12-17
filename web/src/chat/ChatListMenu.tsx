@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MoreVertical, type LucideIcon } from 'lucide-react';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 export type ChatListMenuAction = { id: string; label: string; icon: LucideIcon; run: () => void };
 
@@ -12,6 +13,7 @@ export function ChatListMenu({ actions }: { actions: readonly ChatListMenuAction
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  useBackCloses(open, () => setOpen(false));
   // A menu that only closes with its own button stays open over the list
   // while the person tries to tap a chat.
   useEffect(() => {

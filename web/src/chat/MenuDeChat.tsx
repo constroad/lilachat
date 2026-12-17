@@ -5,6 +5,7 @@ import { DEBT_DELETE_WARNING } from '@lilachat/shared';
 import { Overlay } from '../ui/Overlay';
 import { chatMenuOptions, type ChatAction } from './menuDelChat';
 import type { ChatSummary } from './types';
+import { MenuRoot } from '../ui/MenuRoot';
 
 /**
  * El menú de una fila de la lista (W3a, diseño `w3-web-lista.png`): la flecha
@@ -30,7 +31,7 @@ export function MenuDeChat({ chat, onAccion }: { chat: ChatSummary; onAccion: (c
   const options = chatMenuOptions(chat);
   return (
     <>
-      <DropdownMenu.Root modal={false}>
+      <MenuRoot modal={false}>
         <DropdownMenu.Trigger asChild>
           <button
             type="button"
@@ -66,7 +67,7 @@ export function MenuDeChat({ chat, onAccion }: { chat: ChatSummary; onAccion: (c
             })}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+      </MenuRoot>
       {confirmando ? (
         <ConfirmChatAction
           chat={chat}

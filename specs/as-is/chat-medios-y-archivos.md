@@ -219,6 +219,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 ## 4. Historia reciente
 
+- **17/12** · José: «abro una imagen y no puedo pellizcar con 2 dedos para hacer zoom». El visor de la web no tenía gestos. Ahora, con el dedo, hace lo mismo que el APK (`media/TouchStage.tsx`, números en `media/photoGestures.ts`): pellizcar hasta 4× con el punto entre los dedos fijo, doble toque a 2,5× donde se tocó, arrastrar con zoom, deslizar a la foto de al lado, arrastrar arriba o abajo para cerrar (el negro se va y se ve el chat) y un toque para esconder las barras. En el teléfono la foto ocupa todo el ancho y no hay flechas; con mouse no cambia nada. Un video solo desliza y cierra. Lo usan el chat, el Drive de un servicio y las evidencias de despacho.
+
 - **15/12 (One UI, lote 3):** la grilla de `MediaScreen.tsx`, el álbum (`AlbumGrid.tsx`, `BotFilesAlbum.tsx`), la tarjeta de archivo (`TarjetaDeArchivo.tsx`) y la hoja de adjuntar (`AttachSheet.tsx`) se miden con el ancho de su columna (`useAvailableWidth`, `ui/availableWidth.tsx`): con el riel y el chat al lado de la lista, el ancho de la ventana mentía.
 - **15/12 (One UI, lote 2): visores de imagen, video y PDF con el diseño del prototipo (`out_o9/v5`, `viewer()`).**
   - **Imagen y video, APK** (`VisorDeImagen.tsx`, `ui/viewerStyle.ts`):

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { goToChat, goToList, isPassing, putListUnder } from '../pwa/backLayers';
 import { moveScreen, screenMoveOf } from './motion/screenMove';
 import { chatDeLaRuta, rutaDelChat } from './rutaDelChat';
 
@@ -17,15 +18,21 @@ export function useChatDeLaUrl(): [string | null, (chatId: string | null) => voi
   }, []);
 
   useEffect(() => {
+    if (shown.current) putListUnder(rutaDelChat(null));
+  }, []);
+
+  useEffect(() => {
     // An iPhone's swipe back already slid the page: a second movement would repeat it.
-    const alNavegar = (event: PopStateEvent) => show(chatDeLaRuta(location.pathname, location.search), (event as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true);
+    const alNavegar = (event: PopStateEvent) => {
+      if (!isPassing()) show(chatDeLaRuta(location.pathname, location.search), (event as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true);
+    };
     window.addEventListener('popstate', alNavegar);
     return () => window.removeEventListener('popstate', alNavegar);
   }, [show]);
 
   const abrir = useCallback((siguiente: string | null) => {
     const ruta = rutaDelChat(siguiente);
-    if (location.pathname + location.search !== ruta) history.pushState(null, '', ruta);
+    if (location.pathname + location.search !== ruta) (siguiente ? goToChat(ruta, shown.current === null) : goToList(ruta));
     show(siguiente);
   }, [show]);
 

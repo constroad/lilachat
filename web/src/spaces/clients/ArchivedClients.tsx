@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Building2, ChevronRight, Info, Search, X } from 'lucide-react';
 import { ARCHIVED_RULE, CLIENT_LIVE_DAYS, filterArchivedClients, openServices, resolveChatPreview, shortDate, type ArchivedClientsFilter, type ClientEntry } from '@lilachat/shared';
 import type { ChatSummary } from '../../chat/types';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 type Entry = ClientEntry<ChatSummary>;
 const CHIPS: { key: ArchivedClientsFilter; label: string }[] = [
@@ -18,6 +19,7 @@ const lastLine = (chat: ChatSummary | null) => (chat?.lastMessage ? resolveChatP
  * design, without its invented «Espacio conectado»), rows on a phone.
  */
 export function ArchivedClients(props: { archived: Entry[]; onOpen: (chat: ChatSummary) => void; onClose: () => void; now?: Date }) {
+  useBackCloses(true, props.onClose);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ArchivedClientsFilter>('all');
   const now = useMemo(() => props.now ?? new Date(), [props.now]);

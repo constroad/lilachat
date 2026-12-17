@@ -182,6 +182,8 @@ caracteres (7916351), la única excepción al tope de 200.
 
 ## 4. Historia reciente
 
+- **17/12** · Web en el teléfono: «Atrás» cierra el punto, la entrevista y la visita, de a uno. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+
 - **11/11** IAA en iPhone con Medición de Apple, guiado (opción B, apagado hasta Portal).
 - **12/11** IAA abre en la web con «Quitar área».
 - **14/11** Visita técnica: motor puro, puerta del server, lv01–lv03 en web y APK,

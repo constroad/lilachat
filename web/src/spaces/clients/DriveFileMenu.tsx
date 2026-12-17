@@ -4,6 +4,7 @@ import { DRIVE_COPY_FAILED, DRIVE_FILE_COPIED, DRIVE_LINK_COPIED, driveFileActio
 import { useDismiss } from '../../ui/useDismiss';
 import { FileThumb } from './PortalFileViewer';
 import { useCompactShell } from './ServiceShellWeb';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 const ICONS: Record<DriveFileActionId, typeof Copy> = { open: Expand, copy_link: Link2, copy_file: Copy, share: Share2, phase: ArrowLeftRight, download: Download };
 
@@ -76,6 +77,7 @@ function runAction(id: DriveFileActionId, props: MenuProps) {
 
 /** Design cc-05 mobile: the file's sheet from the bottom, with its thumbnail, «fecha · carpeta · tamaño» and ✕. */
 function DriveFileSheetWeb(props: { file: ServiceFile; actions: DriveFileAction[]; onRun: (id: DriveFileActionId) => void; onClose: () => void }) {
+  useBackCloses(true, props.onClose);
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={props.onClose}>
       <div role="dialog" aria-modal="true" aria-label={props.file.name} data-testid="hoja-archivo-drive" onClick={(event) => event.stopPropagation()} className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-surface pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">

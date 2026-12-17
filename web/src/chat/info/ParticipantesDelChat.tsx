@@ -15,6 +15,7 @@ import { useAddCandidates } from './useAddCandidates';
 import { HistoryChoiceDialog } from './HistoryChoiceDialog';
 import { JoinClientChannelDialog } from '../../spaces/clients/ClientAccessWeb';
 import type { MemberAccess } from '@lilachat/shared';
+import { MenuRoot } from '../../ui/MenuRoot';
 
 const ETIQUETAS: Record<AccionDeMiembro, string> = { 'hacer-admin': 'Nombrar admin', 'dejar-admin': 'Quitar como admin', sacar: 'Sacar del grupo' };
 /** An app is taken out of the channel, and stays out until an admin adds it again (pending 91). */
@@ -77,7 +78,7 @@ export function ParticipantesDelChat(props: {
               {props.memberSpaces?.has(miembro.id) ? <span title="De otro espacio" className="max-w-[40%] shrink-0 truncate rounded-full bg-surface-variant px-2.5 py-0.5 text-[11px] font-extrabold text-on-surface-variant">{props.memberSpaces.get(miembro.id)}</span> : null}
               {miembro.rol === 'admin' ? <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-extrabold text-primary">Admin del grupo</span> : null}
               {miembro.acciones.length ? (
-                <DropdownMenu.Root modal={false}>
+                <MenuRoot modal={false}>
                   <DropdownMenu.Trigger asChild>
                     <button type="button" data-testid={`menu-participante-${miembro.id}`} aria-label={`Opciones de ${miembro.nombre}`} className="-mr-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-on-surface-variant opacity-60 hover:bg-surface focus:opacity-100 group-hover:opacity-100">
                       <ChevronDown size={18} />
@@ -97,7 +98,7 @@ export function ParticipantesDelChat(props: {
                       ))}
                     </DropdownMenu.Content>
                   </DropdownMenu.Portal>
-                </DropdownMenu.Root>
+                </MenuRoot>
               ) : null}
             </div>
           ))}

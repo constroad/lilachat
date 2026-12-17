@@ -8,6 +8,7 @@ import { PlantMenu } from './PlantMenu';
 import { QueueView } from './QueueView';
 import { TanksView } from './TanksView';
 import { UnitView } from './UnitView';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 const PAGE_TITLE: Record<PlantPage, string> = { lab: 'Fotos de laboratorio', tanks: 'Tanques' };
 const ROUND = 'grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-surface';
@@ -52,6 +53,7 @@ export function DispatchScreen({ place, desk, onClose }: OpenDispatches & { onCl
   const { queue } = state;
   const dispatch = desk.unit;
   const back = useCallback(() => (page ? setPage(null) : desk.state.unitId ? desk.close() : onClose()), [desk, onClose, page]);
+  useBackCloses(1 + Number(Boolean(page)) + Number(Boolean(state.unitId)), back);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && !document.querySelector(OVER_THE_SCREEN) && back();
     window.addEventListener('keydown', onKey);

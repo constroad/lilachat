@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useBackCloses } from '../pwa/useBackCloses';
 import type { MencionEnMensaje, WinkId } from '@lilachat/shared';
 import type { ResultadoDeAccion } from '../sync/envioPorSocket';
 import type { AccionSobreMensaje } from './contextoDeLaConversacion';
@@ -69,6 +70,12 @@ export function useAccionesSobreMensajes(params: {
     : respondiendo
       ? { tipo: 'respuesta', titulo: `Respondiendo a ${nombres.get(respondiendo.senderId) ?? 'Alguien'}`, texto: respondiendo.body ?? 'Archivo', clave: respondiendo.clientKey }
       : null;
+
+  // As in the app, Back first leaves the reply or the edit.
+  useBackCloses(contexto !== null, () => {
+    setRespondiendo(null);
+    setEditando(null);
+  });
 
   /** Lo que sale del campo: una edición, una respuesta o un mensaje nuevo. */
   const enviar = async (texto: string, menciones?: MencionEnMensaje[]) => {

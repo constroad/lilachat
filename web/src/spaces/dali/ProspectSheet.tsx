@@ -9,6 +9,7 @@ import { NextActionDialog } from './NextActionDialog';
 import { AttendsLine, Card, NextActionCard, OriginCard, ProfileCard, QuoteCard, ScoreCard, StageCard, UnderstoodCard } from './prospectSheetBlocks';
 import { ResultDialog } from './ResultDialog';
 import { sendChange, sendFieldConfirmation, sendHandBack, type ChangeOutcome, type SellerPatch } from './sellerDesk';
+import { MenuRoot } from '../../ui/MenuRoot';
 
 export type SheetProps = {
   jwt: string;
@@ -120,7 +121,7 @@ function AssigneeControl(props: { jwt: string; spaceId: string; me: string; pros
   };
   const mine = props.prospect.assignee.id === props.me;
   return (
-    <DropdownMenu.Root onOpenChange={load}>
+    <MenuRoot onOpenChange={load}>
       <DropdownMenu.Trigger asChild>
         <button type="button" data-testid="reasignar-prospecto" className="inline-flex h-9 items-center gap-1 rounded-lg border border-outline/30 px-3 text-[13px] font-semibold hover:bg-background">Reasignar <ChevronDown size={14} /></button>
       </DropdownMenu.Trigger>
@@ -135,7 +136,7 @@ function AssigneeControl(props: { jwt: string; spaceId: string; me: string; pros
           <MenuItem testId="soltar-prospecto" label="Dejarlo sin asignar" onSelect={() => props.onChange(null)} />
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    </MenuRoot>
   );
 }
 

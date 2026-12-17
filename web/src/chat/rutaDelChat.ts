@@ -1,3 +1,5 @@
+import { goToChat } from '../pwa/backLayers';
+
 /**
  * El chat abierto vive en la URL (`/c/<id>`, W1): así sirven atrás y adelante,
  * recargar deja el mismo chat y el aviso abre el correcto. `?chat=<id>` es el
@@ -15,6 +17,6 @@ export const rutaDelChat = (chatId: string | null): string => (chatId ? `/c/${ch
 
 /** Opens a chat from anywhere (pending 9: «Enviar mensaje» on a shared contact): the URL changes and `useChatDeLaUrl` follows it. */
 export function openChatFromAnywhere(chatId: string): void {
-  history.pushState(null, '', rutaDelChat(chatId));
+  goToChat(rutaDelChat(chatId), chatDeLaRuta(location.pathname, location.search) === null);
   window.dispatchEvent(new PopStateEvent('popstate'));
 }

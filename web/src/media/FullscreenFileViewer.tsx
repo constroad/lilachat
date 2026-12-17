@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Download, ExternalLink, X } from 'lucide-react';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 /** Prototype `.vb`: a round 40 button, on black or on the light bar. */
 const ICON_BUTTON = {
@@ -30,6 +31,7 @@ export function FullscreenFileViewer(props: {
   children: ReactNode;
 }) {
   const { onClose } = props;
+  useBackCloses(true, onClose);
   const tone = props.tone ?? 'dark';
   const button = ICON_BUTTON[tone];
   useEffect(() => {

@@ -19,6 +19,7 @@ import { readAllChats, scopeOf } from './readAllChats';
 import { ChatListMenu, type ChatListMenuAction } from './ChatListMenu';
 import { CollapseButton, LilachatBrandPicture, PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton } from './phoneList/PhoneListHeader';
 import { PHONE_LIST_CARD } from './phoneList/phoneListLayout';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 /**
  * El panel izquierdo del diseño web (W3a: `w3-web-lista.png`).
@@ -107,6 +108,8 @@ export function ChatList({
   const oneUi = Boolean(phone || desk);
   const [filtro, setFiltro] = useState<FiltroDeChats>('todos');
   const [verArchivados, setVerArchivados] = useState(false);
+  useBackCloses(Boolean(query), () => onQueryChange(''));
+  useBackCloses(verArchivados, () => setVerArchivados(false));
   const debtsShown = filtro === 'deudas' && !query.trim() && !verArchivados && onNewDebt;
   const myLists = useChatListsPanel({ jwt, chats, filter: filtro, onFilter: setFiltro });
   const shown = useMemo(() => buildChatList({ chats, filtro, texto: query, verArchivados, lista: myLists.activeChatIds }), [chats, filtro, query, verArchivados, myLists.activeChatIds]);

@@ -7,6 +7,7 @@ import { useConversacion, type AccionSobreMensaje } from './contextoDeLaConversa
 import { proofOf } from './debts/proofOf';
 import type { StickerAction } from './contextoDeLaConversacion';
 import type { MensajeEnPantalla } from './types';
+import { MenuRoot } from '../ui/MenuRoot';
 
 /**
  * El menú de un mensaje (W2), como WhatsApp Web: una flecha que aparece al
@@ -66,7 +67,7 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
   return (
     <>
       {/* Not modal: a modal one traps the focus while it closes and the field does not get it. */}
-      <DropdownMenu.Root modal={false}>
+      <MenuRoot modal={false}>
         <DropdownMenu.Trigger asChild>
           <button
             type="button"
@@ -117,7 +118,7 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
             {acciones.eliminarParaMi ? item('eliminar', <Trash2 size={16} />, 'Eliminar', true) : null}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+      </MenuRoot>
       {reporting ? <ReportDialog jwt={jwt} subject={{ target: 'message', chatId: chat.id, seq: mensaje.seq }} personName={nombres.get(mensaje.senderId) ?? 'esta persona'} onClose={() => setReporting(false)} /> : null}
     </>
   );

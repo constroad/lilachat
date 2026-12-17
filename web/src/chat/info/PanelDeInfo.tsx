@@ -18,6 +18,7 @@ import { IdentidadDelChat } from './IdentidadDelChat';
 import { armarInfo } from './infoDelChat';
 import { ParticipantesDelChat } from './ParticipantesDelChat';
 import { useEditarChat } from './useEditarChat';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 const NO_APPS: ReadonlySet<string> = new Set();
 
@@ -51,6 +52,7 @@ export function PanelDeInfo(props: {
   /** A space admin deleted the channel: it leaves the list and closes. */
   onChannelDeleted?: (chat: ChatSummary) => void;
 }) {
+  useBackCloses(true, props.onCerrar);
   const { chat, detalle } = props;
   const editar = useEditarChat({ chatId: chat.id, jwt: props.jwt, onCambio: props.onCambio, onAviso: props.onAviso });
   const [confirmando, setConfirmando] = useState<ChatAction | null>(null);

@@ -3,6 +3,7 @@ import { ArrowLeftRight, ChevronDown, Inbox, Settings2, UserCog, Users, type Luc
 import { canManageMembers, membersLabel, requestsFor, spaceSubtitle, type ClientWorkspace } from '@lilachat/shared';
 import { MENU_PANEL, MENU_ROW } from '../ui/menuStyle';
 import { SpaceLogo } from './SpaceLogo';
+import { MenuRoot } from '../ui/MenuRoot';
 
 export type WorkspaceLink = 'directory' | 'members' | 'requests' | 'settings';
 
@@ -44,7 +45,7 @@ export function SpaceTitleMenu(props: { space: ClientWorkspace; onOpen: (link: W
     return <button type="button" data-testid="titulo-espacio" aria-label="Cambiar de espacio" onClick={props.onSwitch} className={TITLE}><TitleBody space={space} pending={pending} elsewhere={props.elsewhere ?? 0} subtitle={props.subtitle} logo /></button>;
   }
   return (
-    <DropdownMenu.Root>
+    <MenuRoot>
       <DropdownMenu.Trigger asChild>
         <button type="button" data-testid="titulo-espacio" aria-label={`Menú de ${space.name}`} className={TITLE}><TitleBody space={space} pending={pending} elsewhere={0} subtitle={props.subtitle} logo={false} /></button>
       </DropdownMenu.Trigger>
@@ -57,7 +58,7 @@ export function SpaceTitleMenu(props: { space: ClientWorkspace; onOpen: (link: W
           <MenuRow Icon={ArrowLeftRight} label="Cambiar de espacio" onSelect={props.onSwitch} />
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    </MenuRoot>
   );
 }
 

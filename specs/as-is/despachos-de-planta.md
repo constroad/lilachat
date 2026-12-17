@@ -35,6 +35,8 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 
 ## 3. Pantallas
 
+- **17/12** · Web en el teléfono: «Atrás» en Despachos va de la unidad a la cola y de la cola al chat; el visor de evidencias tiene los gestos de `media/TouchStage.tsx`. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+
 - `dispatchDesk.ts` (shared) guarda el estado y hace las acciones, una a la vez; la app y la web solo lo dibujan.
   `dispatchHost.ts` mantiene la única pantalla abierta: girar el teléfono o cambiar el ancho no la cierra.
 - Web, `web/src/spaces/dispatch/`: `DispatchScreen` (en la raíz, `Shell.tsx`), `QueueView`, `UnitView`, `UnitSheets`,

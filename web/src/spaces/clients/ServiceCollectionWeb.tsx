@@ -6,12 +6,14 @@ import { usePortalFileViewer } from './PortalFileViewer';
 import { ServiceBillingWeb } from './ServiceBillingWeb';
 import { SpaceActionButtonWeb } from './SpaceActionButtonWeb';
 import { useServiceAsk, type ServiceAskTarget } from './useServiceAsk';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 /**
  * A service's «Cobranza», opened from «Cuenta» (José 05/11: the money in one
  * place, by service). A payment asks it again and refreshes the account.
  */
 export function ServiceCollectionWeb(props: { target: ServiceAskTarget; service: CollectionRow; onBack: () => void; onPaid: () => void }) {
+  useBackCloses(true, props.onBack);
   const { target, service, onPaid } = props;
   const [round, setRound] = useState(0);
   const paid = useCallback(() => {

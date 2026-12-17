@@ -21,6 +21,7 @@ import { PendingRequestsRow } from './PendingRequestsRow';
 import { readAllChats } from '../chat/readAllChats';
 import { CollapseButton, PhoneBrandButton, PhoneChatsHeading, PhoneListFrame, ProfileButton, SpaceBrandPicture } from '../chat/phoneList/PhoneListHeader';
 import { DESKTOP_SECTION_LABEL, PHONE_LIST_CARD, PHONE_SECTION_LABEL } from '../chat/phoneList/phoneListLayout';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 export type { WorkspaceLink } from './SpaceTitleMenu';
 
@@ -74,9 +75,11 @@ type Props = {
 export function SpaceChatList(props: Props) {
   const { space, chats } = props;
   const [query, setQuery] = useState('');
+  useBackCloses(Boolean(query), () => setQuery(''));
   const [folded, setFolded] = useState<ReadonlySet<SpaceSectionKey>>(new Set());
   const [copied, setCopied] = useState(false);
   const [openArchived, setOpenArchived] = useState(false);
+  useBackCloses(openArchived, () => setOpenArchived(false));
   // An archived chat leaves the sections, like in the personal list; «Archivados» shows them.
   const split = useMemo(() => splitArchived(chats ?? [], openArchived), [chats, openArchived]);
   // Pending 21: the client channels leave «Canales» for «Clientes» and its «Archivados».

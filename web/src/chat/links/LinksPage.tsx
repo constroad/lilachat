@@ -9,6 +9,7 @@ import type { LinkActions } from './LinkRows';
 import { CategoryColumn, LinkChips, LinkGroups, LinksEmpty, LinksError, LinksSkeleton, LinksTitle, LinksTopBar, OrderSelect } from './LinksPageParts';
 import { useWideScreen } from './linksChat';
 import { MoveLinkSheet } from './MoveLinkSheet';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 type Props = { jwt: string; chat: { id: string } & Parameters<typeof savedLinksLine>[1]; onClose: () => void };
 const NOTICE_MS = 2000;
@@ -24,6 +25,7 @@ export function LinksPage({ jwt, chat, onClose }: Props) {
   const [menu, setMenu] = useState(false);
   const { notes } = state;
   const filled = Boolean(notes?.items.length);
+  useBackCloses(query === null ? 1 : 2, () => (query === null ? onClose() : setQuery(null)));
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // A sheet or a player over the page closes itself first.

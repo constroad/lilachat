@@ -219,6 +219,8 @@ Tests: `shared/src/step*.test.ts`, `optionDates`, `photoReadings`, `heldForms`; 
 
 ## 4. Historia reciente
 
+- **17/12** · Web en el teléfono: «Atrás» en un formulario por pasos vuelve al paso anterior (`StepPage`, `depth`); en el primero, sale o pregunta. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+
 - **23/10** Comandos «/» por app con respuesta en el cuerpo o después. «Enviar al canal».
   Formularios, ⚡ del espacio, avisos por tema y habilitar por lugar. `x-visible-if`.
 - **23/10** Firma con cámara en vivo y ubicación del momento. «Conecta tu cuenta» dentro de Lilachat.

@@ -222,6 +222,8 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 
 ## 4. Historia reciente (16/10 → 03/12)
 
+- **17/12** · Web en el teléfono: «Atrás» cierra lo que está encima del chat (menús, «Información», enlaces, selección, respuesta o edición) antes de salir a la lista, como el APK. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+
 - **15/12 (One UI, lote 2, APK y web): la tarjeta de un bot va suelta, sin burbuja**, como `.gi` + `botCard()` del prototipo (José: «saca la tarjeta del bot de la burbuja como el prototipo»). En un grupo lleva al lado el avatar de 28 de quien la publicó, y ya no lleva el nombre del autor ni la hora fuera de la tarjeta; la hora que importa la dice la tarjeta misma («Actualizado…» o su pie).
   - **APK:** `cardGoesBare` en `burbuja.ts`, con test. `MessageRow.tsx` deja la burbuja sin color y con radio 20 parejo, y `BotCardView` recibe `bare`, sin margen.
   - **APK, arreglo del 15/12 (lote 3, visto en el emulador):** en un teléfono parado la columna de la burbuja medía como mucho el 80 % de la fila (unos 278 dp en uno de 411) y la tarjeta 320: se cortaba su lado derecho («Actualizado» sin la hora, «12» sin «m³»). Ahora la columna de una tarjeta de bot ocupa la fila entera, como la de un enlace guardado (`bubbleTakesWholeRow` en `burbuja.ts`, con test; `BubbleColumn` en `links/NoteLinkBubble.tsx`). En el panel de la tablet no pasaba porque la fila es más ancha.

@@ -10,6 +10,7 @@ import { usePortalFileViewer } from '../clients/PortalFileViewer';
 import { MarkPointWeb } from './MarkPointWeb';
 import { useVisit } from './useVisit';
 import type { VisitChatRef } from './visitsApi';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 type Props = { place: VisitChatRef; visitId?: string | null; onClose: () => void };
 type Visit = ReturnType<typeof useVisit>;
@@ -146,6 +147,7 @@ function Body({ visit, onMark, onPdf }: { visit: Visit; onMark: () => void; onPd
  * the same flow as the APK. Shown where the space admin turned the visit on.
  */
 export function VisitScreenWeb(props: Props) {
+  useBackCloses(true, props.onClose);
   const visit = useVisit(props.place, props.visitId ?? null);
   const files = usePortalFileViewer();
   const [marking, setMarking] = useState(false);

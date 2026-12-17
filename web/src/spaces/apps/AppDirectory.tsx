@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useBackCloses } from '../../pwa/useBackCloses';
 import { ArrowLeft, MessageSquare, Search } from 'lucide-react';
 import { directoryChips, filterDirectory, type ClientWorkspace, type DirectoryFilter } from '@lilachat/shared';
 import { AppBadge, AppLogo } from './AppLogo';
@@ -21,11 +22,13 @@ export function AppDirectory(props: { space: ClientWorkspace; apps: SpaceApps })
   /** A wide window always shows a detail (the first app until one is chosen); a narrow one opens on the list. */
   const detailed = chosen ?? all[0] ?? null;
   const admin = apps.directory?.canInstall ?? false;
+  const back = chosen && window.innerWidth < 768 ? () => setChosenId(null) : apps.closeDirectory;
+  useBackCloses(chosen && window.innerWidth < 768 ? 2 : 1, back);
 
   return (
     <div data-testid="directorio-apps" role="dialog" aria-label={`Apps de ${space.name}`} className="fixed inset-0 z-40 flex flex-col bg-background md:left-[72px]">
       <header className="flex items-center gap-3 border-b border-outline/15 bg-surface px-4 py-3">
-        <button type="button" aria-label="Volver" onClick={chosen && window.innerWidth < 768 ? () => setChosenId(null) : apps.closeDirectory} className="grid h-10 w-10 place-items-center rounded-full hover:bg-background md:hidden"><ArrowLeft size={20} /></button>
+        <button type="button" aria-label="Volver" onClick={back} className="grid h-10 w-10 place-items-center rounded-full hover:bg-background md:hidden"><ArrowLeft size={20} /></button>
         <p className="min-w-0 flex-1 truncate text-[15px]"><span className="font-semibold">{space.name}</span><span className="text-on-surface-variant"> / </span><span className="font-semibold text-primary">Directorio de apps</span></p>
         <button type="button" data-testid="volver-al-chat" onClick={apps.closeDirectory} className="hidden h-10 items-center gap-2 rounded-xl border border-outline/20 px-4 text-[14px] font-semibold hover:bg-background md:flex"><MessageSquare size={16} /> Volver al chat</button>
       </header>

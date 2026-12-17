@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { isSelectable, NO_SELECTION, selectRange, startSelection, toggleGroup, toggleSeq, type Selection } from './messageSelection';
 import type { MensajeEnPantalla } from '../types';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 /**
  * The choice lives outside React's state (as in the APK, 14/12): each row reads
@@ -63,6 +64,7 @@ export function useMessageSelection(chatId: string, messages: readonly MensajeEn
   useEffect(() => {
     return () => controller.clear();
   }, [chatId, controller]);
+  useBackCloses(selection.active, () => controller.clear());
   useEffect(() => {
     if (!selection.active) return;
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && controller.clear();

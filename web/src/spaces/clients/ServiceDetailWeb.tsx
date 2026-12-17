@@ -19,6 +19,7 @@ import { PortalEmbedWeb } from './reports/PortalEmbedWeb';
 import { ObservationsWeb } from './observations/ObservationsWeb';
 import type { LiftRow } from './workMap/WorkMapItems';
 import { AreasWeb } from './areas/AreasWeb';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 /** An order's sheet makes its link with what Portal's modal asks (José 31/10); other sheets have no button. */
 type OpenSheet = { tab: DetailTabKey; id: string };
@@ -109,6 +110,7 @@ const Takeover = ({ children }: { children: ReactNode }) => <div className="min-
  * when it opens.
  */
 export function ServiceDetailWeb(props: ServiceDetailProps) {
+  useBackCloses(true, props.onBack);
   const compact = useCompactShell();
   if (!props.driveOnly) return <ServiceRecordsDetail {...props} compact={compact} />;
   return <ServiceDriveOnly {...props} compact={compact} />;

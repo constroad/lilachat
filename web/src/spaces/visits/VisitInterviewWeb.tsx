@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, Check, ListChecks } from 'lucide-react';
 import { interviewOf, NO_INTERVIEW, type InterviewOption, type InterviewQuestion, type VisitDocument } from '@lilachat/shared';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 type Props = { document: VisitDocument; busy: boolean; onAnswer: (values: Record<string, string>) => void; onClose: () => void };
 
@@ -89,6 +90,7 @@ function QuestionCard({ question, busy, onChoose }: { question: InterviewQuestio
 
 /** The visit's interview (design lv03): every question as a card with big chips; one tap saves it. */
 export function VisitInterviewWeb(props: Props) {
+  useBackCloses(true, props.onClose);
   const list = useRef<HTMLDivElement>(null);
   const interview = interviewOf(props.document);
   const left = interview ? interview.total - interview.answered : 0;

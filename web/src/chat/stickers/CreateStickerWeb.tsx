@@ -4,6 +4,7 @@ import { BRUSH_SIZES, editSticker, initialEditorState, maskStroke, paletaDe, pho
 import type { ApiResult } from '../../api';
 import { drawSticker, exportSticker, layerBox, toLayerFrame } from './composeWeb';
 import { photoToCanvas, refineWeb, removeBackground } from './cutoutWeb';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 type Phase = 'picking' | 'cutting' | 'editing' | 'saving';
 type Size = keyof typeof STICKER_TEXT_SIZES;
@@ -72,6 +73,7 @@ function drawSelection(context: CanvasRenderingContext2D, layer: Layer) {
  * the app builds.
  */
 export function CreateStickerWeb(props: Props) {
+  useBackCloses(true, props.onClose);
   const fileRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag | null>(null);

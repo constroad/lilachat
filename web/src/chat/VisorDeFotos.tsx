@@ -3,8 +3,10 @@ import { ChevronLeft, ChevronRight, Download, Forward, PictureInPicture2, Sticke
 import { formatClock, formatDayLabel } from '@lilachat/shared';
 import type { MensajeEnPantalla } from './types';
 import { openMiniPlayer } from '../media/miniPlayer';
+import { TouchStage } from '../media/TouchStage';
 import { viewerPosition } from './viewerChrome';
 import { VIEWER_BUTTON, ViewerVideo } from './ViewerVideo';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 function ViewerAction({ action }: { action: { label: string; onPress: () => void } }) {
   return (
@@ -25,9 +27,12 @@ function ViewerAction({ action }: { action: { label: string; onPress: () => void
  * from 94 % when it opens (`oneui-viewer-in`).
  */
 export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number; onCambiar: (indice: number) => void; onCerrar: () => void; /** Takes the photo on screen out, where the opener allows it. */ onRemove?: () => void; /** A GIF of the chat becomes my animated sticker (pending 37); absent in a secret chat. */ onMakeSticker?: (foto: MensajeEnPantalla) => void; /** «Reenviar» to another chat or channel (José 06/12); absent where the message menu would not offer it. */ onForward?: (foto: MensajeEnPantalla) => void; /** A form's option seen in the viewer: «Elegir esta lectura» (design h-03). */ action?: { label: string; onPress: () => void }; /** What the opener adds under the photo on screen: «Antes / Después» in a service's Drive. */ footer?: ReactNode }) {
+  useBackCloses(true, props.onCerrar);
   const { fotos, indice, onCambiar, onCerrar } = props;
   const foto = fotos[indice];
   const video = useRef<HTMLVideoElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [bare, setBare] = useState(false);
   useEffect(() => {
     const alTeclear = (evento: KeyboardEvent) => {
       if (evento.key === 'Escape') onCerrar();
@@ -40,9 +45,13 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
   if (!foto?.media?.url) return null;
   const isVideo = Boolean(foto.media.mime?.startsWith('video/'));
   const position = viewerPosition({ index: indice, total: fotos.length, video: isVideo });
+  // A tap on the photo leaves it alone on the black, as in the app; a video keeps its bars.
+  const bars = `relative z-10 transition-opacity duration-150 ${bare && !isVideo ? 'pointer-events-none opacity-0' : 'opacity-[var(--viewer-fade,1)]'}`;
   return (
-    <div data-testid="visor-fotos" role="dialog" aria-label="Foto" className="oneui-viewer-in fixed inset-0 z-40 flex flex-col bg-black">
-      <header className="flex items-center gap-1.5 bg-gradient-to-b from-black/80 to-transparent px-2 pb-2.5 pt-3 text-white">
+    <div data-testid="visor-fotos" role="dialog" aria-label="Foto" ref={root} className="oneui-viewer-in fixed inset-0 z-40 flex flex-col overflow-hidden">
+      {/* The black goes as the photo is dragged out, and the chat shows behind. */}
+      <div aria-hidden className="absolute inset-0 bg-black transition-opacity duration-100 opacity-[var(--viewer-fade,1)]" />
+      <header className={`${bars} flex items-center gap-1.5 bg-gradient-to-b from-black/80 to-transparent px-2 pb-2.5 pt-[calc(12px+env(safe-area-inset-top))] text-white`}>
         <button type="button" aria-label="Cerrar" title="Cerrar" onClick={onCerrar} className={VIEWER_BUTTON}>
           <X size={22} />
         </button>
@@ -66,30 +75,34 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
           </button>
         ) : null}
       </header>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-14 pb-2">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center pb-2">
         {indice > 0 ? (
-          <button type="button" aria-label="Foto anterior" onClick={() => onCambiar(indice - 1)} className={`${VIEWER_BUTTON} absolute left-2`}>
+          <button type="button" aria-label="Foto anterior" onClick={() => onCambiar(indice - 1)} className={`${VIEWER_BUTTON} absolute left-2 z-10 [@media(pointer:coarse)]:hidden`}>
             <ChevronLeft size={26} />
           </button>
         ) : null}
-        <div className="absolute inset-y-0 bottom-2 left-14 right-14">
-          {isVideo ? (
-            // Videos too (José, 21/10: the viewer drew them as a broken image); One UI controls since 15/12.
-            <ViewerVideo key={foto.clientKey} videoRef={video} src={foto.media.url} poster={foto.media.thumbUrl} />
-          ) : (
-            <FullPhoto key={foto.clientKey} url={foto.media.url} thumb={foto.media.thumbUrl} alt={foto.body ?? 'Foto'} />
-          )}
+        <div className="absolute inset-y-0 bottom-2 left-14 right-14 [@media(pointer:coarse)]:inset-x-0">
+          <TouchStage at={indice} total={fotos.length} onMove={onCambiar} onClose={onCerrar} onTap={() => setBare((before) => !before)} zooms={!isVideo} root={root} preview={(at) => <PhotoPreview foto={fotos[at]} />}>
+            {isVideo ? (
+              // Videos too (José, 21/10: the viewer drew them as a broken image); One UI controls since 15/12.
+              <ViewerVideo key={foto.clientKey} videoRef={video} src={foto.media.url} poster={foto.media.thumbUrl} />
+            ) : (
+              <FullPhoto key={foto.clientKey} url={foto.media.url} thumb={foto.media.thumbUrl} alt={foto.body ?? 'Foto'} />
+            )}
+          </TouchStage>
         </div>
         {indice < fotos.length - 1 ? (
-          <button type="button" aria-label="Foto siguiente" onClick={() => onCambiar(indice + 1)} className={`${VIEWER_BUTTON} absolute right-2`}>
+          <button type="button" aria-label="Foto siguiente" onClick={() => onCambiar(indice + 1)} className={`${VIEWER_BUTTON} absolute right-2 z-10 [@media(pointer:coarse)]:hidden`}>
             <ChevronRight size={26} />
           </button>
         ) : null}
       </div>
-      {foto.body ? <p className="px-6 pb-2 text-center text-sm text-white">{foto.body}</p> : null}
-      {fotos.length > 1 ? <ThumbStrip fotos={fotos} indice={indice} onCambiar={onCambiar} /> : null}
-      {props.footer}
-      {props.action ? <ViewerAction action={props.action} /> : null}
+      <div data-testid="visor-pie" className={bars}>
+        {foto.body ? <p className="px-6 pb-2 text-center text-sm text-white">{foto.body}</p> : null}
+        {fotos.length > 1 ? <ThumbStrip fotos={fotos} indice={indice} onCambiar={onCambiar} /> : null}
+        {props.footer}
+        {props.action ? <ViewerAction action={props.action} /> : null}
+      </div>
     </div>
   );
 }
@@ -156,6 +169,13 @@ function ThumbStrip(props: { fotos: MensajeEnPantalla[]; indice: number; onCambi
       </div>
     </div>
   );
+}
+
+/** The photo beside the one in sight, while the finger brings it in. */
+function PhotoPreview({ foto }: { foto?: MensajeEnPantalla }) {
+  const isVideo = Boolean(foto?.media?.mime?.startsWith('video/'));
+  const src = foto?.media?.thumbUrl ?? (isVideo ? undefined : foto?.media?.url);
+  return src ? <img src={src} alt="" className="h-full w-full object-contain" /> : null;
 }
 
 /**

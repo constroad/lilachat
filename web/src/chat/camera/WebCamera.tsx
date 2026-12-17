@@ -6,6 +6,7 @@ import { frameOf, useCameraStream, useLensControls, useWebLiveStamp, useWebRecor
 import { ZoomColumn, usePinchZoom, useZoomSlider } from './WebZoom';
 import { shotNameOf, withStamp } from './shotStamp';
 import { useCurrentSpaceLogo } from '../../spaces/currentSpace';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 const LOGO_KEY = 'lilachat.camara.logo';
 const MS_PER_SECOND = 1000;
@@ -44,6 +45,7 @@ export function WebCamera(props: { ask: WebCameraAsk; onDone: (file: File | null
   const [logo, setLogo] = useState(readLogoPref);
   const spaceLogo = useCurrentSpaceLogo();
   const [taken, setTaken] = useState<Taken | null>(null);
+  useBackCloses(taken ? 2 : 1, () => (taken ? setTaken(null) : props.onDone(null)));
   const camera = useCameraStream(mode, facing);
   const live = useWebLiveStamp();
   const recorder = useWebRecorder(camera.stream, props.ask.video?.maxSeconds ?? 0);

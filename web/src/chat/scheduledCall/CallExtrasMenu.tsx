@@ -5,6 +5,7 @@ import { nextHalfHour, scheduledCallTitle } from '@lilachat/shared';
 import { api } from '../../api';
 import { HEADER_ICON } from '../headerIcon';
 import { FieldError, Overlay } from '../../ui/Overlay';
+import { MenuRoot } from '../../ui/MenuRoot';
 
 /** The reminder of a scheduled call: just before it, not an hour like an event. */
 const REMIND_MINUTES_BEFORE = 5;
@@ -100,7 +101,7 @@ export function CallExtrasMenu(props: { jwt: string; chat: { id: string; name: s
   const item = 'flex min-h-[40px] cursor-pointer items-center gap-3 rounded-md px-3 text-sm outline-none data-[highlighted]:bg-background';
   return (
     <>
-      <DropdownMenu.Root modal={false}>
+      <MenuRoot modal={false}>
         <DropdownMenu.Trigger asChild>
           <button type="button" data-testid="btn-mas-llamada" aria-label="Más opciones de llamada" title="Más opciones de llamada" className={`${HEADER_ICON} !w-7`}>
             <ChevronDown size={16} />
@@ -112,7 +113,7 @@ export function CallExtrasMenu(props: { jwt: string; chat: { id: string; name: s
             <DropdownMenu.Item data-testid="opcion-enlace-llamada" onSelect={() => setOpen('link')} className={item}><Link size={16} /> Crear enlace de llamada</DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+      </MenuRoot>
       {open === 'schedule' ? <ScheduleCallDialog jwt={props.jwt} chat={props.chat} onClose={() => setOpen(null)} /> : null}
       {open === 'link' ? <CallLinkDialog jwt={props.jwt} chat={props.chat} onClose={() => setOpen(null)} /> : null}
     </>

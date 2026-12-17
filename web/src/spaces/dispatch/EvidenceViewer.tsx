@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Download, Pencil, Play, Trash2, X } from 'lucide-react';
 import { limaTime, type DispatchDesk, type LabFile, type PendingUpload } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
+import { TouchStage } from '../../media/TouchStage';
 import { FIELD, MAIN_BUTTON } from './dispatchPieces';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 export const TILE = 'relative block aspect-square w-full overflow-hidden rounded-[22px] bg-surface';
 
@@ -36,20 +38,29 @@ export function PendingTile({ desk, upload }: { desk: DispatchDesk; upload: Pend
 
 /** One photo or video at full size (prototype `ver`): download, rename, remove. */
 export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; files: LabFile[]; at: number; onMove: (at: number) => void; onClose: () => void; canWrite: boolean }) {
+  useBackCloses(true, props.onClose);
   const { desk, files, at } = props;
   const file = files[at];
   const [asking, setAsking] = useState<'remove' | 'rename' | null>(null);
   const [name, setName] = useState('');
+  const root = useRef<HTMLDivElement>(null);
+  const [bare, setBare] = useState(false);
   if (!file) return null;
   const action = 'flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold disabled:opacity-40';
+  const bars = `relative z-10 transition-opacity duration-150 ${bare && file.kind !== 'video' ? 'pointer-events-none opacity-0' : 'opacity-[var(--viewer-fade,1)]'}`;
   const what = file.kind === 'video' ? 'este video' : 'esta foto';
   return (
-    <div role="dialog" aria-label={file.name} data-testid="visor-evidencia" className="oneui-viewer-in fixed inset-0 z-40 flex flex-col bg-black text-white">
-      <header className="flex items-center px-2 pb-2 pt-3"><button type="button" aria-label="Cerrar" onClick={props.onClose} className="grid h-11 w-11 place-items-center"><X size={22} /></button>
+    <div role="dialog" aria-label={file.name} data-testid="visor-evidencia" ref={root} className="oneui-viewer-in fixed inset-0 z-40 flex flex-col overflow-hidden text-white">
+      <div aria-hidden className="absolute inset-0 bg-black transition-opacity duration-100 opacity-[var(--viewer-fade,1)]" />
+      <header className={`${bars} flex items-center px-2 pb-2 pt-3`}><button type="button" aria-label="Cerrar" onClick={props.onClose} className="grid h-11 w-11 place-items-center"><X size={22} /></button>
         <span className="min-w-0 flex-1 text-center"><b className="block truncate">{file.name}</b><small className="opacity-70">{file.takenAt ? `${limaTime(file.takenAt)} · ` : ''}{at + 1} de {files.length}</small></span><span className="w-11" /></header>
-      <div className="grid min-h-0 flex-1 place-items-center">{file.kind === 'video' ? <video key={file.id} src={file.url} controls playsInline className="max-h-full max-w-full" /> : <img src={file.url} alt={file.name} className="max-h-full max-w-full object-contain" />}</div>
-      <div className="flex gap-2 overflow-x-auto p-3">{files.map((one, index) => <button key={one.id} type="button" aria-label={`Ver ${one.name}`} onClick={() => props.onMove(index)} className={`h-12 w-12 shrink-0 overflow-hidden rounded-xl ${index === at ? 'ring-2 ring-white' : 'opacity-60'}`}><img src={one.thumbUrl} alt="" className="h-full w-full object-cover" /></button>)}</div>
-      <div className="flex pb-[calc(10px+env(safe-area-inset-bottom))]">
+      <div className="relative min-h-0 flex-1">
+        <TouchStage at={at} total={files.length} onMove={props.onMove} onClose={props.onClose} onTap={() => setBare((before) => !before)} zooms={file.kind !== 'video'} root={root} preview={(index) => <img src={files[index]?.thumbUrl} alt="" className="h-full w-full object-contain" />}>
+          {file.kind === 'video' ? <video key={file.id} src={file.url} controls playsInline className="h-full w-full object-contain" /> : <img key={file.id} src={file.url} alt={file.name} className="h-full w-full object-contain" />}
+        </TouchStage>
+      </div>
+      <div className={`${bars} flex gap-2 overflow-x-auto p-3`}>{files.map((one, index) => <button key={one.id} type="button" aria-label={`Ver ${one.name}`} onClick={() => props.onMove(index)} className={`h-12 w-12 shrink-0 overflow-hidden rounded-xl ${index === at ? 'ring-2 ring-white' : 'opacity-60'}`}><img src={one.thumbUrl} alt="" className="h-full w-full object-cover" /></button>)}</div>
+      <div className={`${bars} flex pb-[calc(10px+env(safe-area-inset-bottom))]`}>
         <a href={file.downloadUrl} download={file.name} className={action}><Download size={20} />Descargar</a>
         {props.canWrite ? <button type="button" onClick={() => (setName(file.name), setAsking('rename'))} className={action}><Pencil size={20} />Renombrar</button> : null}
         {props.canWrite ? <button type="button" data-testid="visor-eliminar" disabled={!props.canRemove} onClick={() => setAsking('remove')} className={action}><Trash2 size={20} />Eliminar</button> : null}

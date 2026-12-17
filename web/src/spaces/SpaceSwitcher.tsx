@@ -5,6 +5,7 @@ import { ListCard } from '../ui/ListCard';
 import { Logo } from '../ui/Logo';
 import { SHEET_LOOK, SheetGrab } from '../ui/Overlay';
 import { SpaceLogo } from './SpaceLogo';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 const STATUS_PILL: Partial<Record<ClientWorkspace['status'], string>> = { pending: 'PENDIENTE', deactivated: 'SIN ACCESO' };
 const PICTURE_PX = 40;
@@ -16,6 +17,7 @@ const PICTURE_PX = 40;
  * one. Asks the list again when it opens.
  */
 export function SpaceSwitcher(props: { spaces: readonly ClientWorkspace[] | null; currentId: string | null; me: { name?: string | null; phone: string }; personalUnread: number; onPick: (spaceId: string | null) => void; onJoin: () => void; onCreate: () => void; onClose: () => void; onOpen: () => void }) {
+  useBackCloses(true, props.onClose);
   const { onOpen, onClose } = props;
   useEffect(() => {
     onOpen();

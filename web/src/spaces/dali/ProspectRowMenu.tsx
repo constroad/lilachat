@@ -1,6 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown, UserX } from 'lucide-react';
 import { NOT_CLIENT_LABEL } from '@lilachat/shared';
+import { MenuRoot } from '../../ui/MenuRoot';
 
 /**
  * A prospect row's menu (José 16/12), the one of the chat list's rows (`MenuDeChat`): the arrow shows with the mouse
@@ -8,7 +9,7 @@ import { NOT_CLIENT_LABEL } from '@lilachat/shared';
  */
 export function ProspectRowMenu(props: { id: string; onNotClient: () => void }) {
   return (
-    <DropdownMenu.Root modal={false}>
+    <MenuRoot modal={false}>
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
@@ -27,6 +28,6 @@ export function ProspectRowMenu(props: { id: string; onNotClient: () => void }) 
           </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    </MenuRoot>
   );
 }

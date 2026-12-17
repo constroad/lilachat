@@ -74,7 +74,7 @@ function StepsPage(props: StepFormProps & { preset: StepFormPreset; session: Ste
     </div>
   );
   return (
-    <StepPage testId={`formulario-${session.form.id}`} title={preset.title} progress={stepProgress(session.steps, state)} at={step?.key ?? 'review'} onBack={back} onClose={props.onClose} footer={footer}>
+    <StepPage testId={`formulario-${session.form.id}`} title={preset.title} progress={stepProgress(session.steps, state)} at={step?.key ?? 'review'} depth={1 + (step ? session.steps.indexOf(step) : session.steps.length)} onBack={back} onClose={props.onClose} footer={footer}>
       {step ? (
         <div key={step.key} data-testid={`paso-${step.key}`} className="flex flex-col gap-3">
           <AnsweredPills answers={answered} onOpen={(open) => session.open(open)} />

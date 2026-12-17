@@ -56,7 +56,7 @@ function SignPage(props: SigningProps) {
     </div>
   );
   return (
-    <StepPage testId={props.testId} title={props.title} at="sign" onBack={busy ? () => undefined : leavePerson} onClose={props.onClose} footer={footer}>
+    <StepPage testId={props.testId} title={props.title} at="sign" depth={cleared ? 2 : 1} onBack={busy ? () => undefined : leavePerson} onClose={props.onClose} footer={footer}>
       {person ? (
         <div data-testid="firmante-elegido" className="flex min-h-[76px] shrink-0 items-center gap-3 rounded-[26px] bg-surface pl-[18px] pr-2">
           <Avatar name={person.label} size={AVATAR} />

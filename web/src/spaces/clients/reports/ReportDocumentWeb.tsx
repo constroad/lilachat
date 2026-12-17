@@ -14,6 +14,7 @@ import { useFieldDocument } from './useFieldDocument';
 import { useReportForms } from './useReportForms';
 import { ReportSectionFormWeb, ReportUnitsLive, useUnitsFlow } from './useUnitsFlow';
 import { PdfLabel } from '../RecordSheetWeb';
+import { useBackCloses } from '../../../pwa/useBackCloses';
 
 type Props = { /** Who the person named before creating it (José 06/11). */ responsible?: string; target: ServiceAskTarget; chatId: string; service: SpaceClientService; type: string; /** The draft a row asked to continue. */ reportId?: string; portalUrl?: string; /** The channel's links: the work map's streets for a form that picks one. */ links?: ChannelLinks; onClose: (changed: boolean) => void };
 
@@ -108,6 +109,7 @@ function useReportPage(props: Props) {
   const view = reportViewOf(document.draft, itemsOf);
   // Inside the tramos, back goes to the hub; in the hub, back closes and the detail asks again if something was saved.
   const back = () => (itemsOf ? setItemsOf(null) : onClose(document.changed));
+  useBackCloses(itemsOf ? 2 : 1, back);
   const publish = () => {
     setPublishing(false);
     if (view.report) void forms.openPublish(view.report);

@@ -5,6 +5,7 @@ import { Avatar } from '../../ui/Avatar';
 import { useConversacion } from '../contextoDeLaConversacion';
 import type { MensajeEnPantalla } from '../types';
 import { ReactionGlyph } from './ReactionGlyph';
+import { MenuRoot } from '../../ui/MenuRoot';
 
 const TODAS = 'todas';
 /** Cuántos emojis distintos entran en la pastilla antes de resumir con «+N». */
@@ -25,7 +26,7 @@ export function PastillaDeReacciones({ mensaje, mio }: { mensaje: MensajeEnPanta
   const filas = [...(pestana === TODAS ? reacciones : reacciones.filter((una) => una.emoji === pestana))].sort((a, b) => Number(b.userId === yo) - Number(a.userId === yo));
   const nombreDe = (id: string) => (id === yo ? 'Tú' : (nombres.get(id) ?? 'Alguien'));
   return (
-    <DropdownMenu.Root modal={false} onOpenChange={(abierto) => abierto && setPestana(TODAS)}>
+    <MenuRoot modal={false} onOpenChange={(abierto) => abierto && setPestana(TODAS)}>
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
@@ -77,6 +78,6 @@ export function PastillaDeReacciones({ mensaje, mio }: { mensaje: MensajeEnPanta
           </div>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    </MenuRoot>
   );
 }

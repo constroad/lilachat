@@ -1,3 +1,4 @@
+import { useBackCloses } from '../pwa/useBackCloses';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Cake, X } from 'lucide-react';
@@ -21,6 +22,7 @@ export function BirthdayReminderStrip(props: { jwt?: string; userId?: string }) 
 function Strip({ jwt, userId }: { jwt: string; userId: string }) {
   const reminder = useBirthdayReminder(jwt, userId);
   const [editing, setEditing] = useState(false);
+  useBackCloses(editing, () => setEditing(false));
   if (!reminder.profile) return null;
   const saved = (profile: MyProfile) => {
     setEditing(false);

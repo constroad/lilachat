@@ -7,6 +7,7 @@ import { TaskDialog, type TaskEdit } from '../tarjetas/TaskDialog';
 import { attachEvidenceWeb, detachEvidenceWeb, toggleTaskWeb } from './evidenceWeb';
 import { useConfirm } from '../../ui/useConfirm';
 import { Rise, RowSeparator, RowTile, StatePill, TAB_BODY, TAB_CARD, TAB_ROW, TAB_SCROLL, TabLabel } from '../../spaces/clients/ClientTabPartsWeb';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 const NO_APPS: ReadonlySet<string> = new Set();
 
@@ -98,6 +99,7 @@ export function PendingWeb(props: { stages: readonly WorkStage[]; /** Who runs t
 
 /** A task of the job on the web (design e2-18): who, when, stage, evidence, activity, «Reasignar» and «Marcar como hecho». */
 export function TaskDetailWeb(props: { open: OpenTask; /** Who runs the plan; anyone else marks only their own task (José 06/11). */ admin: boolean; stages: readonly WorkStage[]; onChanged: () => void; onOpenMessage: (seq: number) => void; onClose: () => void }) {
+  useBackCloses(true, props.onClose);
   const { jwt, yo, nombres, chat, detalle } = useConversacion();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);

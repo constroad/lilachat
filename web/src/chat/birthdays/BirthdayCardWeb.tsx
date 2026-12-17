@@ -3,6 +3,7 @@ import { Crown, MessageSquare, X } from 'lucide-react';
 import { birthdayCardFor, limaDayKey } from '@lilachat/shared';
 import { Avatar } from '../../ui/Avatar';
 import { markBirthdayCardSeen, seenBirthdayCards } from './seenBirthdayCards';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 const QUICK_REACTIONS = ['🎂', '👏', '❤️', '🎉'] as const;
 /** The design's still confetti (`c1-app-cumpleanos`), in the brand's colors: nothing childish. */
@@ -43,6 +44,7 @@ export function BirthdayCardWeb(props: Props) {
     const found = birthdayCardFor(messages, { me, todayKey: limaDayKey(new Date()), seen: (seq) => seen.has(`${chatId}:${seq}`) });
     if (found) setShown((current) => (current?.chatId === chatId ? current : { chatId, ...found }));
   }, [chatId, me, messages]);
+  useBackCloses(Boolean(card), () => close());
 
   useEffect(() => {
     if (!card) return;

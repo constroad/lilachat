@@ -189,6 +189,8 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §93, §106, §165, §
 
 ## 4. Historia reciente
 
+- **17/12** · Web en el teléfono: «Atrás» cierra «Tu perfil» abierto desde el aviso de cumpleaños. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+
 - **17/10** · Perfil con nombre y foto; archivar, no leído.
 - **18/10** · «últ. vez» guardada al irse y pedida al abrir un 1:1.
 - **20/10** · Relay de contactos para la web.

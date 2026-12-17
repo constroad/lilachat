@@ -3,6 +3,7 @@ import { ChevronDown, Eye, List, Pin, PinOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { textoDelFijado } from '@lilachat/shared';
 import type { FijadoEnLista } from './types';
+import { MenuRoot } from '../ui/MenuRoot';
 
 /** Cuántos segmentos dibuja la barrita de la izquierda (con más fijados, se recorre de a cinco). */
 const SEGMENTOS = 5;
@@ -72,7 +73,7 @@ export function FranjaDeFijados(props: {
           </span>
         ) : null}
       </button>
-      <DropdownMenu.Root modal={false}>
+      <MenuRoot modal={false}>
         <DropdownMenu.Trigger asChild>
           <button type="button" data-testid="menu-fijado" aria-label="Opciones del mensaje fijado" className="grid h-9 w-9 place-items-center rounded-full border border-outline/15 text-on-surface-variant hover:bg-background">
             <ChevronDown size={16} />
@@ -95,7 +96,7 @@ export function FranjaDeFijados(props: {
             ) : null}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+      </MenuRoot>
     </div>
   );
 }

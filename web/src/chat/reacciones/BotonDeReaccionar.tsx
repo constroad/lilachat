@@ -7,6 +7,7 @@ import type { MensajeEnPantalla } from '../types';
 import { AddCustomEmojiDialog } from './AddCustomEmojiDialog';
 import { SpaceEmojiSection } from './SpaceEmojiSection';
 import { lazyChunk } from '../../ui/lazyChunk';
+import { MenuRoot } from '../../ui/MenuRoot';
 
 const PanelDeEmojis = lazyChunk(() => import('../PanelDeEmojis'));
 
@@ -26,7 +27,7 @@ export function BotonDeReaccionar({ mensaje, mio }: { mensaje: MensajeEnPantalla
   const elegir = (emoji: string) => onReaccionar(mensaje.seq, emoji === mia ? null : emoji);
   return (
     <>
-    <DropdownMenu.Root modal={false} open={open} onOpenChange={(abierto) => { setOpen(abierto); if (!abierto) setTodos(false); }}>
+    <MenuRoot modal={false} open={open} onOpenChange={(abierto) => { setOpen(abierto); if (!abierto) setTodos(false); }}>
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
@@ -75,7 +76,7 @@ export function BotonDeReaccionar({ mensaje, mio }: { mensaje: MensajeEnPantalla
           )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    </MenuRoot>
     {adding && chat.workspaceId ? <AddCustomEmojiDialog jwt={jwt} spaceId={chat.workspaceId} onClose={() => setAdding(false)} /> : null}
     </>
   );

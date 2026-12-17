@@ -279,6 +279,13 @@ fondo, «como un market».
 
 ## 4. Historia reciente
 
+- **17/12** · **Atrás en la web del teléfono** (José: «ingreso a un hilo, doy atrás y en lugar de volver al chat se sale»). Solo el panel de emojis registraba una entrada en el historial. Ahora todo lo que se abre encima es una capa (`web/src/pwa/backLayers.ts`, gancho `useBackCloses`):
+  - Con puntero `coarse`, el historial tiene tantas entradas de la misma dirección como capas abiertas (`state.over`). «Atrás» cierra la de arriba; cerrar con la × devuelve su entrada.
+  - Una pantalla con pasos dentro (carpetas, formulario) pide una entrada por paso desde que se abre: Chrome salta las que la página agrega sola después de un «Atrás».
+  - Lo llevan `Overlay`, `QuestionCard`, `useDismiss`, `ui/MenuRoot.tsx` (menús de Radix) y cada pantalla propia. **Una capa nueva que no use esas piezas llama a `useBackCloses`.** No lo llevan el bloqueo de pantalla, el ingreso ni las llamadas.
+  - La flecha del chat vuelve a la lista de la que se abrió (`state.above`), no agrega otra encima; un chat abierto por un aviso tiene la lista debajo.
+  - En una computadora el historial queda como estaba.
+
 - **18/10** · La app gira y tiene tablet (FL10).
 - **21/10** · Web: logo, modo oscuro, fondo de puntos, lista que se arrastra y se pliega;
   el riel como WhatsApp Web con Medios.

@@ -41,6 +41,7 @@ import { showsLinkSorting } from './links/linksChat';
 import { LinksHeaderButton } from './links/LinksHeaderButton';
 import { LinksPage } from './links/LinksPage';
 import { HEADER_ICON, HEADER_ICONS } from './headerIcon';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 /**
  * El panel derecho: cabecera, mensajes y composer.
@@ -167,6 +168,8 @@ export function Conversation(props: {
   const holdsPending = checklistHoldsPending(client?.access, hasStages, compact);
   // A tab the access no longer gives (an admin just restricted me) falls back to the chat.
   const shownTab = tabs.includes(channelTab) ? channelTab : 'chat';
+  // As in the app: from a channel's tab, Back goes to the chat.
+  useBackCloses(shownTab !== 'chat', () => setChannelTab('chat'));
   // José 19/11: an open service takes the screen on a phone; on a tablet or computer the channel's tabs stay above it.
   const [serviceOpen, setServiceOpen] = useState(false);
   const serviceFull = isClientChannel && shownTab === 'services' && serviceOpen && compact;

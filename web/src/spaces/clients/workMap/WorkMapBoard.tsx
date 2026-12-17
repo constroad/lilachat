@@ -29,6 +29,7 @@ import { AvancePanel } from './AvancePanel';
 import { ServiceCroquisFrame } from './ServiceCroquis';
 import { LayerChips } from './LayerChips';
 import { LayerSheet, RecordLayerButton } from './LayerSheet';
+import { useBackCloses } from '../../../pwa/useBackCloses';
 
 const WorkMapCanvas = lazyChunk(() => import('./WorkMapCanvas'));
 
@@ -90,6 +91,7 @@ function useFullScreen() {
     setExpanded(false);
     if (document.fullscreenElement) void document.exitFullscreen();
   };
+  useBackCloses(expanded, close);
   return { holder, expanded, open, close };
 }
 

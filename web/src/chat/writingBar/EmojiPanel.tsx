@@ -4,7 +4,6 @@ import { lazyChunk } from '../../ui/lazyChunk';
 import { useDismiss } from '../../ui/useDismiss';
 import { hasTouchKeyboard } from '../../ui/touchKeyboard';
 import { onKeyboardOpen } from '../../pwa/visualViewport';
-import { useBackCloses } from '../../pwa/useBackCloses';
 import { askGifsAvailable } from '../gifs/gifsApi';
 import { warmStickers } from '../stickers/useStickers';
 import type { StickerChat } from '../stickers/EmojiStickerPanel';
@@ -73,7 +72,6 @@ export function EmojiPanel(props: Props) {
   const docked = hasTouchKeyboard();
   const shown = useLeaving(open, docked);
   useDismiss(open, sheet, onClose, { ignore: keepOpen });
-  useBackCloses(open && docked, onClose);
   useEffect(() => {
     if (!open || !docked) return;
     return onKeyboardOpen(() => {

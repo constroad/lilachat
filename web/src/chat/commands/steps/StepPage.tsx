@@ -1,11 +1,13 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, X } from 'lucide-react';
+import { useBackCloses } from '../../../pwa/useBackCloses';
 
-type PageProps = { testId: string; title: string; /** 0 to 1; without it the header has no bar. */ progress?: number; onBack: () => void; onClose: () => void; footer?: ReactNode; /** No header: the closing screen. */ bare?: boolean; /** What is on screen: a new question starts at its top. */ at?: string; children: ReactNode };
+type PageProps = { testId: string; title: string; /** 0 to 1; without it the header has no bar. */ progress?: number; onBack: () => void; /** How many pages back to leave it, for the phone's Back. */ depth?: number; onClose: () => void; footer?: ReactNode; /** No header: the closing screen. */ bare?: boolean; /** What is on screen: a new question starts at its top. */ at?: string; children: ReactNode };
 
 /** The page of a form by steps (José 16/12, prototype v13): the whole window on a phone, a card in the middle on a computer. A turned phone is wide but low: the whole window too. */
 export function StepPage(props: PageProps) {
+  useBackCloses(props.depth ?? 1, props.onBack);
   const { onClose, at } = props;
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {

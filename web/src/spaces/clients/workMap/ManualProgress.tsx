@@ -6,6 +6,7 @@ import { lazyChunk } from '../../../ui/lazyChunk';
 import { readGpsOnce } from './useGpsWalk';
 import { AddProgressPhoto } from './AddProgressPhoto';
 import { RecordScreen, type RecordAnswer } from './RecordProgress';
+import { useBackCloses } from '../../../pwa/useBackCloses';
 
 const WorkMapCanvas = lazyChunk(() => import('./WorkMapCanvas'));
 
@@ -69,6 +70,7 @@ export function ManualProgress(props: Props) {
   const located = useLocatedStreet(layerMap);
   const [picked, setPicked] = useState<string | null>(props.streetId);
   const [choosing, setChoosing] = useState(false);
+  useBackCloses(true, props.onDone);
   const [sent, setSent] = useState<string | null>(null);
   const [recorded, setRecorded] = useState<RecordAnswer | null>(null);
   const stage = recordStageOf({ picked, located, choosing, sent });

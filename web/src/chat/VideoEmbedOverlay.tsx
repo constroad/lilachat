@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fitVideo, stickerLinkSourceOf, type VideoEmbed } from '@lilachat/shared';
 import { askStickerLink } from './stickers/stickerLinkAsk';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 /** Room for the bar on top and a margin around the video (px). */
 const CHROME = { width: 48, height: 120 };
@@ -15,6 +16,7 @@ const roomFor = () => ({ width: window.innerWidth - CHROME.width, height: window
  * closes it; «Abrir en …» goes to the site in a new tab.
  */
 export function VideoEmbedOverlay({ video, link, onClose }: { video: VideoEmbed; link: string; onClose: () => void }) {
+  useBackCloses(true, onClose);
   const canSticker = stickerLinkSourceOf(link) !== null;
   const [room, setRoom] = useState(roomFor);
   useEffect(() => {

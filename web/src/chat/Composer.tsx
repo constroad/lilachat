@@ -26,6 +26,7 @@ import { AppForm } from './commands/AppForm';
 import { ChatQuickActions } from './commands/ChatQuickActions';
 import { loadPerfil } from '../api';
 import type { TypedCaption } from './EnviarArchivos';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 /**
  * The chat's writing bar, floating on its wallpaper. The bar, the field and the
@@ -153,6 +154,7 @@ function ComposerField({
     onCancelarContexto?.();
   };
 
+  useBackCloses(menuAbierto, () => setMenuAbierto(false));
   useEffect(() => {
     if (!menuAbierto) return;
     const alTocarAfuera = (evento: MouseEvent) => {

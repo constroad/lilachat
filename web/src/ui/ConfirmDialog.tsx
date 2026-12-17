@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 type Props = {
   title: string;
@@ -17,6 +18,7 @@ type Props = {
  * It sits over any `Overlay`, and its Escape closes only it: the form under it stays open.
  */
 export function QuestionCard(props: { title: string; text?: string; onDismiss: () => void; children: ReactNode }) {
+  useBackCloses(true, props.onDismiss);
   const { onDismiss } = props;
   useEffect(() => {
     // Capture on the window runs before the Overlay's listener, and stopping it there keeps the form open.

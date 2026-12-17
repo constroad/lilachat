@@ -12,6 +12,7 @@ import { useDrivePaste } from './useDrivePaste';
 import { PhotoPhaseBar } from './PhotoPhaseBar';
 import { photoPhaseSender } from './workMap/workProgressSender';
 import { useServiceAsk, type ServiceAskTarget } from './useServiceAsk';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 const RECENT = 6;
 const SEARCH_MIN = 2;
@@ -224,6 +225,7 @@ export function ServiceDriveWeb(props: { target: ServiceAskTarget; service: Spac
   const phaseOf = usePhotoPhases(props, answer?.ok ? answer.value.files : NO_FILES);
   const viewer = usePortalFileViewer();
   const [folder, setFolder] = useState<readonly string[]>([]);
+  useBackCloses(folder.length, () => setFolder(folder.slice(0, -1)));
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<DriveKind>('all');
   const [layout, setLayout] = useState<DriveLayout>(readLayout);

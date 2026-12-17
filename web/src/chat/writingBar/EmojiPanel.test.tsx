@@ -82,8 +82,9 @@ describe('on a phone', () => {
 
   it('Android Back closes the panel', async () => {
     await openPanel();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
-    act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    history.back();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
     expect(screen.getByTestId('carita')).toHaveAttribute('aria-expanded', 'false');
   });
 });

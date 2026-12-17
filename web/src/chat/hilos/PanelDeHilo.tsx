@@ -17,6 +17,7 @@ import { hasTouchKeyboard } from '../../ui/touchKeyboard';
 import { EmojiPanel, useEmojiPanel } from '../writingBar/EmojiPanel';
 import { ComposerCameraButton } from '../camera/ComposerCameraButton';
 import type { TypedCaption } from '../EnviarArchivos';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 /** Lo escrito y no mandado en cada hilo, mientras la pestaña está abierta. */
 const borradores = new Map<string, string>();
@@ -52,6 +53,7 @@ export function PanelDeHilo(props: {
   onFiles?: (files: File[], alsoInChat: boolean, typed?: TypedCaption) => void;
 }) {
   const clave = `${props.chat.id}:${props.raiz.seq}`;
+  useBackCloses(true, props.onCerrar);
   const [enElChat, setEnElChat] = useState(false);
   const [editing, setEditing] = useState<MensajeEnPantalla | null>(null);
   const [notice, setNotice] = useState('');

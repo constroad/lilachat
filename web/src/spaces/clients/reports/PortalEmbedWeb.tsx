@@ -4,6 +4,7 @@ import { ChevronLeft, ExternalLink } from 'lucide-react';
 import { EMBED_FAILED, PORTAL_EMBED_ORIGINS, embedCloseRequest, embedCroquisChanged, embedErrorLine, embedEventOf, embedLinkOf, embedReportIdOf, embedTheme, reportEmbedCreatePath, reportEmbedPath, type EmbedBody, type EmbedCommand, type EmbedCreateRequest, type EmbedLink } from '@lilachat/shared';
 import { api } from '../../../api';
 import type { ServiceAskTarget } from '../useServiceAsk';
+import { useBackCloses } from '../../../pwa/useBackCloses';
 
 /**
  * Portal's canvas editor of a report, framed over the whole window (Portal
@@ -127,6 +128,7 @@ function StuckNotice({ onLeave }: { onLeave: () => void }) {
 }
 
 function useLeaveGuards(dirty: boolean, requestClose: () => void) {
+  useBackCloses(true, requestClose);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && requestClose();
     const onLeave = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };

@@ -209,6 +209,8 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 
 ## 4. Historia reciente
 
+- **17/12** · Web en el teléfono: «Atrás» en el directorio de apps va de la app a la lista y de la lista al chat. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
+
 - **21/10** Nace la API: OAuth con PKCE, mensajes y tarjetas, eventos firmados con reintentos, lectura y fake.
 - **23/10** Apps por manifiesto (sin una llave por app en Torre). Directorio, 1:1 con la app, consentimiento
   como Slack, disponibilidad por espacio, kit de bloques. Permisos `users:read.email` e `installed_by`.

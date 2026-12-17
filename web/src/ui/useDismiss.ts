@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 /** What a click may land on without closing the panel: a dialog or a menu it opened (portals live outside it). */
 const ALWAYS_IGNORED = '[role="dialog"], [data-radix-popper-content-wrapper]';
@@ -11,6 +12,7 @@ const ALWAYS_IGNORED = '[role="dialog"], [data-radix-popper-content-wrapper]';
 export function useDismiss(open: boolean, ref: RefObject<HTMLElement | null>, onClose: () => void, options: { ignore?: string; /** Escape goes one step back instead of closing (a page inside the panel). */ onEscape?: () => void } = {}): void {
   const latest = useRef({ onClose, ignore: options.ignore, onEscape: options.onEscape });
   latest.current = { onClose, ignore: options.ignore, onEscape: options.onEscape };
+  useBackCloses(open && options.onEscape ? 2 : open, options.onEscape ?? onClose);
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: MouseEvent) => {

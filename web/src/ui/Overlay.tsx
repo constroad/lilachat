@@ -2,6 +2,7 @@ import { useContext, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, X } from 'lucide-react';
 import { PageHostContext } from './pageHost';
+import { useBackCloses } from '../pwa/useBackCloses';
 
 /**
  * How the window is dressed. `plain`: a form. `sheet`: a list of choices, the
@@ -79,6 +80,7 @@ export function Overlay({
   tab?: boolean;
 }) {
   const host = useContext(PageHostContext);
+  useBackCloses(true, onClose);
   useEffect(() => {
     const alTeclear = (evento: KeyboardEvent) => {
       if (evento.key === 'Escape') onClose();

@@ -21,6 +21,7 @@ import { ProspectSheet, type SheetProps } from './ProspectSheet';
 import { readStored, ResizableAside } from './ResizableAside';
 import { sendListing } from './sellerDesk';
 import { useProspects } from './useProspects';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 export type DaliTab = 'inbox' | 'chats' | 'funnel' | 'panel' | 'review';
 const TABS: { key: DaliTab; label: string }[] = [
@@ -293,6 +294,7 @@ function PickOne() {
 
 /** Under the tab bar on a computer (the content dimmed behind); full screen on a phone. */
 function SidePanel({ phone, onClose, children }: { phone: boolean; onClose: () => void; children: ReactNode }) {
+  useBackCloses(true, onClose);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);

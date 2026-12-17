@@ -2,12 +2,14 @@ import type { LucideIcon } from 'lucide-react';
 import { Children, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_CATEGORY_NAME } from '@lilachat/shared';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 /**
  * The prototype's sheet (José 16/12, out_o9/v8 `.sheet`): off the edges, round all around, with cards of rows
  * inside. At the foot on a phone, in the middle on a computer. Escape or a click outside closes it.
  */
 export function LinkSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useBackCloses(true, onClose);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();

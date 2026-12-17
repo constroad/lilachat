@@ -6,6 +6,7 @@ import { stampOfFile } from '../../chat/camera/shotStamp';
 import { RouteMapWeb } from '../../chat/botBlocks/RouteMapWeb';
 import { EvidenceInput } from '../clients/ServiceDriveWeb';
 import { prepared, type DriveFile } from '../clients/useDriveUpload';
+import { useBackCloses } from '../../pwa/useBackCloses';
 
 /** `at`: when the place was read (ms), for the photo's chip «09:58 · GPS ±4 m». */
 type Place = { lat: number; lng: number; precisionM?: number; at?: number };
@@ -94,6 +95,7 @@ function PointsStrip({ document, n, place }: { document: VisitDocument; n: numbe
 
 /** «Marcar un punto» (design lv02): the photo, what it is, an optional measure and note, «Guardar punto N». */
 export function MarkPointWeb(props: Props) {
+  useBackCloses(true, props.onClose);
   const { shot, place, open, picker } = useShotAndPlace();
   const [type, setType] = useState('');
   const [measure, setMeasure] = useState('');

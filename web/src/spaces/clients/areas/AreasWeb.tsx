@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useBackCloses } from '../../../pwa/useBackCloses';
 import { ChevronLeft, ExternalLink, Ruler, Smartphone, Trash2 } from 'lucide-react';
 import { AREA_REMOVE_FAILED, AREA_REMOVED, AREA_TYPE, areaCardLines, areaRemoveAsk, areaRemoveRequest, areaTotalsLine, isRemovableArea, MEASURE_IN_APK, measureInApkLinks, readAreaDraft, reportTypeLabel, runStreetDelete, sendMapTool, STREET_DELETE_ASKING, STREET_DELETE_IDLE, type AdditionalArea, type AreaPhoto, type SpaceClientService, type StreetDeleteState, type WorkProgressResult } from '@lilachat/shared';
 import { isIos } from '../../../pwa/iosInstall';
@@ -104,6 +105,7 @@ export function AreasWeb(props: Props) {
   const report = draft?.ok ? draft.document : null;
   const to = useMemo(() => ({ target: props.target, chatId: props.chatId, serviceId: props.service.id }), [props.target, props.chatId, props.service.id]);
   const [changed, setChanged] = useState(false);
+  useBackCloses(true, () => props.onClose(changed));
   // A removed area leaves the table at once: the report is read again after Portal answers.
   const remove = useCallback(async (areaId: string) => {
     const result = await sendMapTool(observationWriteDeps(to, areaRemoveRequest(areaId)), {}, { sent: AREA_REMOVED, failed: AREA_REMOVE_FAILED });

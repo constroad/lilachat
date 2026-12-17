@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useBackCloses } from '../../pwa/useBackCloses';
 import { createPortal } from 'react-dom';
 import { Bell, BellRing, CheckCircle2, ChevronRight, MessageCircle, Phone, RotateCcw } from 'lucide-react';
 import { LOSS_REASON_LABEL, prospectNameOf, shownProspectPhone, stripReminderOf, type ProspectView } from '@lilachat/shared';
@@ -49,6 +50,7 @@ export function ProspectChat(props: Props & { children: (parts: ProspectChatPart
     props.onNotice(outcome.message);
     if (outcome.stale) reload();
   };
+  useBackCloses(Boolean(prospect) && open === 'sheet', () => setOpen(null));
   const take = async () => prospect && settle(await sendChange(props.jwt, props.spaceId, prospect, { assignee: 'me' }));
   const handBack = async () => prospect && settle(await sendHandBack(props.jwt, props.spaceId, prospect));
   const attends = prospect ? { prospect, now, onRemind: () => setOpen('next'), onTake: () => void take(), onHandBack: () => void handBack() } : null;

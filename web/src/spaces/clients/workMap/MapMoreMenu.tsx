@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArchiveRestore, Download, ExternalLink, Layers, Maximize2, MoreHorizontal, MoreVertical, Paintbrush, Pencil, PenLine, Plus, Route, Share2, TrendingUp, type LucideIcon } from 'lucide-react';
 import { mapMoreItems, type MapMoreKey, type MapScreenItem } from '@lilachat/shared';
+import { useBackCloses } from '../../../pwa/useBackCloses';
 
 const ICONS: Record<MapMoreKey, LucideIcon> = { share: Share2, screen: Maximize2, record: Pencil, avance: TrendingUp, croquis: PenLine, area: Route, draw: Plus, stages: Layers, works: Paintbrush, export: Download, open: ExternalLink, deleted: ArchiveRestore };
 /** The test ids the buttons had before they moved under «Más»: the E2E and the tutorials keep them. */
@@ -12,6 +13,7 @@ export function useDismiss(open: boolean, close: () => void) {
   const holder = useRef<HTMLDivElement>(null);
   const latest = useRef(close);
   latest.current = close;
+  useBackCloses(open, close);
   useEffect(() => {
     if (!open) return undefined;
     const closeOutside = (event: PointerEvent) => {

@@ -20,7 +20,7 @@ export function OwnedTextInput({ value, onChangeText, style, inputRef, inset, ..
     <TextInput
       key={turn.current}
       ref={inputRef}
-      defaultValue={value}
+      defaultValue={owned.current.mountedWith}
       onChangeText={(text) => {
         owned.current = typedText(owned.current, text);
         onChangeText(text);

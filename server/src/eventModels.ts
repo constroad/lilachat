@@ -52,6 +52,8 @@ export interface Reminder {
   repeat?: RepeatRule;
   active: boolean;
   remindedAt?: Date | null;
+  /** «Eliminar después de sonar» (José 17/12): `reminderCleanup.ts` deletes it an hour after `remindedAt`. Only with `once`. */
+  deleteAfter?: boolean;
   /** Where it happens (José 25/10): an address, coordinates or a map link; the alert opens it in Maps or Waze. */
   location?: string;
   /** Minutes before `startsAt` that it also rings (José 25/10), the longest first (`parseAdvance`). */
@@ -128,6 +130,7 @@ const reminderSchema = new Schema<Reminder>(
     repeat: { type: { every: Number, weekdays: { type: [Number], default: undefined }, monthDay: { type: String, enum: ['same', 'last'] }, day: Number }, _id: false, default: undefined },
     active: { type: Boolean, default: true },
     remindedAt: { type: Date, default: null },
+    deleteAfter: { type: Boolean, default: undefined },
     location: { type: String, trim: true },
     advance: { type: [Number], default: undefined },
     advanceSent: { type: [Number], default: undefined },
@@ -139,6 +142,8 @@ const reminderSchema = new Schema<Reminder>(
 );
 reminderSchema.index({ userId: 1, active: 1 });
 reminderSchema.index({ active: 1, startsAt: 1 });
+// The cleanup of the ones that rang (`reminderCleanup.ts`) runs every minute: only they are in it.
+reminderSchema.index({ remindedAt: 1 }, { partialFilterExpression: { deleteAfter: true } });
 
 const pollSchema = new Schema<Poll>(
   {

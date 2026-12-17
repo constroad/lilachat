@@ -44,6 +44,8 @@ export type AgendaReminder = {
   /** Weekdays, the month's last day, every N (pending 65). */
   repeat?: RepeatRule;
   active: boolean;
+  /** «Eliminar después de sonar» (José 17/12): of one that rings once; the server deletes it an hour after. */
+  deleteAfter?: boolean;
   /** Where it happens (José 25/10): an address, coordinates or a map link. */
   location?: string;
   /** Minutes before the start that it also rings (José 25/10), the longest first. */

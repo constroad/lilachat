@@ -31,6 +31,8 @@ type Recordatorio = {
   /** Minutes before the start that it rings in advance, and the ones that already rang (`reminderAdvance`). */
   advance: number[];
   advanceSent: number[];
+  /** Deleted an hour after ringing (José 17/12); only of one that rings once. */
+  deleteAfter: boolean;
 };
 type Evento = {
   title: string;
@@ -62,7 +64,7 @@ function opcional<T>(cuerpo: Record<string, unknown>, campo: keyof T & string, s
   else unset.push(campo);
 }
 
-export function cambiosDeRecordatorio(cuerpo: unknown, actual: { startsAt: Date }): Cambios<Recordatorio> {
+export function cambiosDeRecordatorio(cuerpo: unknown, actual: { startsAt: Date; recurrence?: Recurrence }): Cambios<Recordatorio> {
   const datos = comoObjeto(cuerpo);
   const set: Partial<Recordatorio> = {};
   const unset: string[] = [];
@@ -85,6 +87,12 @@ export function cambiosDeRecordatorio(cuerpo: unknown, actual: { startsAt: Date 
   if ('recurrence' in datos) {
     if (!RECURRENCES.includes(String(datos.recurrence))) return { ok: false, message: 'Repetición inválida.' };
     set.recurrence = datos.recurrence as Recurrence;
+  }
+  // Off is no field at all; one that repeats never goes away, whatever was asked.
+  if ('deleteAfter' in datos || (set.recurrence && set.recurrence !== 'once')) {
+    const once = (set.recurrence ?? actual.recurrence ?? 'once') === 'once';
+    if (once && datos.deleteAfter === true) set.deleteAfter = true;
+    else unset.push('deleteAfter');
   }
   // Pending 65: the repeat rule (weekdays, the month's last day, every N); an empty one is cleared.
   if ('repeat' in datos) {

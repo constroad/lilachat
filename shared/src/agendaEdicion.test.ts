@@ -13,7 +13,7 @@ describe('cambiosDeRecordatorio', () => {
   it('cambia título, nota y repetición', () => {
     const r = cambiosDeRecordatorio({ title: ' Tomar agua ', note: 'cada 2 h', recurrence: 'daily' }, actual);
 
-    expect(r).toEqual({ ok: true, set: { title: 'Tomar agua', note: 'cada 2 h', recurrence: 'daily' }, unset: [] });
+    expect(r).toEqual({ ok: true, set: { title: 'Tomar agua', note: 'cada 2 h', recurrence: 'daily' }, unset: ['deleteAfter'] });
   });
 
   /** Sin esto el cron ve `remindedAt` puesto y el aviso movido nunca suena. */
@@ -49,8 +49,17 @@ describe('cambiosDeRecordatorio', () => {
     const monthly = cambiosDeRecordatorio({ recurrence: 'monthly', repeat: { monthDay: 'last' } }, actual);
     const cleared = cambiosDeRecordatorio({ repeat: {} }, actual);
     // Assert
-    expect(monthly).toEqual({ ok: true, set: { recurrence: 'monthly', repeat: { monthDay: 'last' } }, unset: [] });
+    expect(monthly).toEqual({ ok: true, set: { recurrence: 'monthly', repeat: { monthDay: 'last' } }, unset: ['deleteAfter'] });
     expect(cleared).toEqual({ ok: true, set: {}, unset: ['repeat'] });
+  });
+
+  /** José 17/12: deleted after ringing, only of one that rings once. */
+  it('deleteAfter is kept while it rings once; off or repeating, it is cleared', () => {
+    expect(cambiosDeRecordatorio({ deleteAfter: true }, actual)).toEqual({ ok: true, set: { deleteAfter: true }, unset: [] });
+    expect(cambiosDeRecordatorio({ deleteAfter: false }, actual)).toEqual({ ok: true, set: {}, unset: ['deleteAfter'] });
+    expect(cambiosDeRecordatorio({ deleteAfter: 'true' }, actual)).toEqual({ ok: true, set: {}, unset: ['deleteAfter'] });
+    expect(cambiosDeRecordatorio({ deleteAfter: true, recurrence: 'weekly' }, actual)).toEqual({ ok: true, set: { recurrence: 'weekly' }, unset: ['deleteAfter'] });
+    expect(cambiosDeRecordatorio({ deleteAfter: true }, { ...actual, recurrence: 'daily' })).toEqual({ ok: true, set: {}, unset: ['deleteAfter'] });
   });
 
   /** José 25/10: the location of a reminder and its advance alerts (several). */

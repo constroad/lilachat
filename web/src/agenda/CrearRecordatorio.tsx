@@ -1,7 +1,7 @@
-import { ImagePlus } from 'lucide-react';
-import { aQuienSuena, MAX_LOCATION_LENGTH, type AgendaReminder } from '@lilachat/shared';
+import { ImagePlus, Trash2 } from 'lucide-react';
+import { aQuienSuena, DELETE_AFTER_TEXT, MAX_LOCATION_LENGTH, showsDeleteAfter, type AgendaReminder } from '@lilachat/shared';
 import { TextLink } from '../ui/form/FormActions';
-import { FormCard, FormLabel, FormText, RowCircle } from '../ui/form/FormCard';
+import { FormCard, FormLabel, FormSwitch, FormText, RowCircle } from '../ui/form/FormCard';
 import { useConfirm } from '../ui/useConfirm';
 import { AdvanceFieldWeb } from './AdvanceFieldWeb';
 import { AgendaFormPage } from './AgendaFormPage';
@@ -45,6 +45,7 @@ export function CrearRecordatorio({ jwt, chat, editando, onClose, onGuardado }: 
       <FormCard>
         <WhenRowWeb title="Cuándo" rowTestId="fila-cuando" inputTestId="fecha-recordatorio" value={draft.startsAt} pastAllowed={draft.recurrence !== 'once'} onChange={(startsAt) => change({ startsAt })} />
         <RepeatPickerWeb recurrence={draft.recurrence} rule={draft.repeat} startsAt={draft.startsAt} onChange={(recurrence, repeat) => change({ recurrence, repeat })} />
+        {showsDeleteAfter(draft) ? <FormSwitch testId="recordatorio-eliminar-despues" Icon={Trash2} {...DELETE_AFTER_TEXT} value={draft.deleteAfter} onChange={(deleteAfter) => change({ deleteAfter })} /> : null}
       </FormCard>
       <FormLabel>Avisar antes</FormLabel>
       <FormCard>

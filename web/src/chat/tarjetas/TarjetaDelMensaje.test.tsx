@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { avisarTarjeta } from '@lilachat/shared';
 import { TarjetaDelMensaje } from './TarjetaDelMensaje';
@@ -171,6 +171,17 @@ describe('el recordatorio en el chat (web)', () => {
     dibujar(mensaje('recordatorio', 'r2'), { onEditarRecordatorio });
     await userEvent.click(await screen.findByTestId('editar-recordatorio-r2'));
     expect(onEditarRecordatorio).toHaveBeenCalledWith(expect.objectContaining({ _id: 'r2', title: 'Pagar la luz' }));
+  });
+
+  it('deleted an hour after ringing (17/12), the card says so without reopening the chat', async () => {
+    const reminder = { _id: 'r3', title: 'Pagar el agua', startsAt: '2026-12-17T14:00:00.000Z', recurrence: 'once', active: false, deleteAfter: true, chatId: 'c1' };
+    respuestas['/agenda/reminders/r3'] = { status: 200, body: { reminder } };
+    dibujar(mensaje('recordatorio', 'r3'));
+    expect(await screen.findByText('Pagar el agua')).toBeTruthy();
+    respuestas['/agenda/reminders/r3'] = { status: 404, body: { message: 'no' } };
+    act(() => avisarTarjeta({ chatId: 'c1', tipo: 'recordatorio', id: 'r3' }));
+    expect(await screen.findByText('Este recordatorio ya no está.')).toBeTruthy();
+    expect(screen.queryByText('Pagar el agua')).toBeNull();
   });
 });
 

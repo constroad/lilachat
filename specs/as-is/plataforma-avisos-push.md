@@ -63,8 +63,15 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   cerrada queda en la barra: quitarla exigiría código nativo. Con el proceso muerto y la tarea viva, Expo
   puede perder el toque antes de cargar; por eso el push lleva además `lilachat.mensaje.chatId: 'solicitud'`
   y `lilachat.mensaje.workspaceId`, que el módulo propio recoge al reanudar (`pushSender.ts`,
-  `noticeDestination`). Sirve en los APK ya instalados. El aviso de agenda no lo lleva todavía. No hay un «no molestar» general que respetar:
+  `noticeDestination`). Sirve en los APK ya instalados. El aviso de agenda lleva `'agenda'` por lo mismo
+  (en el emulador se perdía 6 de 6 veces). No hay un «no molestar» general que respetar:
   el silencio y el horario son de cada chat.
+- **Avisos de la agenda** (`reminderCron.ts › sendAgendaNotice`): recordatorios, adelantos, eventos, cumpleaños de
+  mañana (`birthdays.ts`) y tareas asignadas (`taskReminders.ts`). El teléfono por FCM (los que dibujan la pantalla
+  completa, como datos) y el navegador por Web Push, uno por dispositivo. Hasta el 16/12 la suscripción del navegador
+  iba a FCM como si fuera un token y la web no recibía ninguno. En la web, cada aviso de agenda tiene su `tag`; tocarlo
+  abre su chat, o `/agenda` si es personal (`web/src/agenda/agendaLink.ts`). Un recordatorio o un evento caduca en el
+  servicio del navegador a los 10 min.
 - **Miniatura y avatares** en el push: foto del grupo o contacto, y del autor (§111, §113).
 
 ### APK

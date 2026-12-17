@@ -6,6 +6,8 @@ import { buildPushSender, type PushSender } from './pushSender.js';
 import { runScheduledTick } from './scheduledMessages.js';
 import { runDueSchedules } from './bots/botSchedules.js';
 import { avisarEnElChat } from './chatRoutes.js';
+import { splitPushTargets, type WebSubscription } from './pushTargets.js';
+import { sendWebPush } from './webPushSender.js';
 
 /**
  * El cron que dispara eventos y recordatorios (F5).
@@ -37,46 +39,57 @@ export function setReminderPushSender(next: PushSender): void {
 }
 
 /**
- * Un aviso de la agenda va a TODOS los teléfonos de la persona, esté o no en
+ * Un aviso de la agenda va a TODOS los teléfonos y navegadores de la persona, esté o no en
  * línea (auditoría 17/10/2026). Antes se filtraba a los desconectados, como un
  * mensaje de chat; pero un recordatorio no se «ve en pantalla» por estar en
  * línea —nada lo mandaba por el socket—, así que con la app abierta, la web
  * abierta o «Conexión permanente» encendida no llegaba nunca. La app lo
  * muestra con banner por el `tipo`.
  */
-export async function pushTo(userIds: string[], title: string, body: string, data: { chatId: string; seq: number }) {
+export async function pushTo(userIds: string[], title: string, body: string, data: AgendaData, webTtlSeconds?: number) {
   if (userIds.length === 0) return;
   const devices = await DeviceModel.find({
     userId: { $in: userIds },
     pushToken: { $exists: true, $ne: '' },
   })
-    .select('pushToken')
+    .select('pushToken platform')
     .lean();
-  if (devices.length === 0) return;
-  // Un token, un envío (José, 18/10: el recordatorio llegaba dos veces). El
-  // mismo teléfono puede figurar en dos devices después de reinstalar.
-  const tokens = [...new Set(devices.map((device) => device.pushToken!))];
-  await sender.send({ tokens, title, body, data: { ...data, tipo: 'agenda' } });
+  await sendAgendaNotice(devices, { title, body, data }, webTtlSeconds);
+}
+
+type AgendaData = { chatId: string; seq: number };
+
+/**
+ * Each device by its own way: the phone by FCM, the browser by Web Push. Until 16/12 the
+ * browser's subscription went to FCM as if it were a token, and no agenda notice reached the web.
+ * One token, one sending (José, 18/10: the reminder came twice): a phone reinstalled has two rows.
+ */
+async function sendAgendaNotice(devices: Parameters<typeof splitPushTargets>[0], notice: { title: string; body: string; data: AgendaData }, webTtlSeconds?: number): Promise<void> {
+  const targets = splitPushTargets(devices);
+  const tokens = [...new Set(targets.fcm)];
+  const browsers = [...new Map(targets.web.map((one): [string, WebSubscription] => [one.endpoint, one])).values()];
+  const data = { ...notice.data, tipo: 'agenda' as const };
+  await Promise.all([tokens.length > 0 ? sender.send({ tokens, title: notice.title, body: notice.body, data }) : undefined, sendWebPush(browsers, { title: notice.title, body: notice.body, data }, webTtlSeconds)]);
 }
 
 /** A reminder's data push lives this long: one that rings ten minutes late is already no use (pending 63). */
 const REMINDER_PUSH_TTL_S = 600;
 
 /**
- * A reminder rings on every phone of the person, like `pushTo`, but a phone
+ * A reminder rings on every phone and browser of the person, like `pushTo`, but a phone
  * that draws it full screen (pending 63, `REMINDER_NATIVE_CAPABILITY`) gets it
  * as data with what its big screen shows; the rest get the usual notice.
  */
 async function ringReminder(params: { userIds: string[]; title: string; note?: string; chat?: string; reminderId: string; data: { chatId: string; seq: number } }) {
   if (params.userIds.length === 0) return;
   const devices = await DeviceModel.find({ userId: { $in: params.userIds }, pushToken: { $exists: true, $ne: '' } })
-    .select('pushToken capacidades')
+    .select('pushToken platform capacidades')
     .lean();
   // A reminder that rang leaves a trace (agentes 30/10: «no sonó» could not be told from «sonó y el teléfono no lo mostró»).
-  console.log(`[recordatorios] suena ${params.reminderId}${params.chat ? ` en ${params.chat}` : ''}: ${params.userIds.length} personas, ${devices.length} teléfonos con aviso`);
+  console.log(`[recordatorios] suena ${params.reminderId}${params.chat ? ` en ${params.chat}` : ''}: ${params.userIds.length} personas, ${devices.length} dispositivos con aviso`);
   if (devices.length === 0) return;
   const native = sender.sendDatos ? new Set(devices.filter((device) => device.capacidades?.includes(REMINDER_NATIVE_CAPABILITY)).map((device) => device.pushToken!)) : new Set<string>();
-  const plain = [...new Set(devices.map((device) => device.pushToken!))].filter((token) => !native.has(token));
+  const plain = devices.filter((device) => !native.has(device.pushToken!));
   if (native.size) {
     await sender.sendDatos!({
       tokens: [...native],
@@ -86,7 +99,7 @@ async function ringReminder(params: { userIds: string[]; title: string; note?: s
   }
   if (plain.length) {
     const title = params.chat ? `${params.chat} · ${params.title}` : params.title;
-    await sender.send({ tokens: plain, title, body: params.note || 'Recordatorio', data: { ...params.data, tipo: 'agenda' } });
+    await sendAgendaNotice(plain, { title, body: params.note || 'Recordatorio', data: params.data }, REMINDER_PUSH_TTL_S);
   }
 }
 
@@ -127,7 +140,8 @@ export async function runReminderTick(now: Date = new Date()): Promise<{ events:
       event.attendees.map((attendee) => String(attendee.userId)),
       event.title,
       `Empieza en ${event.remindMinutesBefore} minutos`,
-      { chatId: String(event.chatId), seq: 0 }
+      { chatId: String(event.chatId), seq: 0 },
+      REMINDER_PUSH_TTL_S
     );
     // También en el chat del evento (José, 20/10), no solo en la barra del teléfono.
     await avisarSinTumbar({ chatId: String(event.chatId), quien: event.createdBy, evento: 'evento-pronto', valor: `${event.title} · empieza en ${event.remindMinutesBefore} minutos`, ref: { tipo: 'evento', id: String(event._id) } });

@@ -8,6 +8,7 @@ import { applyTheme, followSystemTheme, readThemeChoice } from './ui/tema';
 import { applyChatFont, readChatFont } from './ui/chatFont';
 import { catchJoinLink } from './spaces/pendingJoin';
 import { catchAppReturn } from './spaces/apps/pendingAppReturn';
+import { catchAgendaLink } from './agenda/agendaLink';
 import { catchRequestsLink } from './spaces/pendingRequests';
 import { catchCallLink } from './calls/pendingCallLink';
 import { catchInstallPrompt } from './pwa/installPrompt';
@@ -29,6 +30,7 @@ catchCallLink();
 catchAppReturn();
 // The notice of someone asking to come into a space (José 16/12).
 catchRequestsLink();
+catchAgendaLink();
 
 // The browser offers to install once per load, often before anyone signs in.
 catchInstallPrompt();

@@ -10,6 +10,7 @@ import { useSinConexion } from './pwa/conexion';
 import { SettingsPanel } from './settings/SettingsPanel';
 import { settingsSpaceOf } from './settings/settingsSpace';
 import type { Credential } from './api';
+import { agendaAsked, agendaOpened } from './agenda/agendaLink';
 import { AgendaOverlay } from './agenda/AgendaOverlay';
 import { PollsPage } from './agenda/PollsPage';
 import { CreateEventOverlay } from './agenda/CreateEventPanel';
@@ -98,7 +99,8 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   const width = useAnchoDeVentana();
   const [aviso, setAviso] = useState('');
   useDeletionCancelledNotice(setAviso);
-  const [creando, setCreando] = useState<Creando>(null);
+  const [creando, setCreando] = useState<Creando>(() => (agendaAsked() ? { tipo: 'agenda' } : null));
+  useEffect(agendaOpened, []);
   /** Ir a un mensaje de otro chat (un destacado de la lista global, 20/10). */
   const [irA, setIrA] = useState<{ chatId: string; seq: number; vez: number } | null>(null);
   const historial = useHistorialDelChat(selectedId);

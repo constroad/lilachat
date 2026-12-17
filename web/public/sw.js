@@ -79,6 +79,13 @@ async function primeroLaRed(pedido) {
   }
 }
 
+/** What replaces what. Requests to come in: one per space (José 16/12). The agenda: each reminder is its own. The rest: one per chat. */
+function tagOf({ title, data }) {
+  if (data?.tipo === 'solicitud') return `solicitud:${data.workspaceId}`;
+  if (data?.tipo === 'agenda') return `agenda:${data.chatId}:${title}`;
+  return data?.chatId || 'lilachat';
+}
+
 self.addEventListener('push', (evento) => {
   if (!evento.data) return;
   let payload = { title: 'Obrix', body: '' };
@@ -89,8 +96,7 @@ self.addEventListener('push', (evento) => {
       body: payload.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      // Requests to come in: one per space, and not mixed with the chats' (José 16/12).
-      tag: payload.data?.tipo === 'solicitud' ? `solicitud:${payload.data.workspaceId}` : payload.data?.chatId || 'lilachat',
+      tag: tagOf(payload),
       data: payload.data || {},
     })
   );
@@ -102,7 +108,7 @@ self.addEventListener('notificationclick', (evento) => {
   const isCall = evento.notification.data?.call === true;
   const chatId = evento.notification.data?.chatId;
   const { tipo, workspaceId } = evento.notification.data || {};
-  const url = tipo === 'solicitud' ? `/solicitudes/${workspaceId}` : chatId ? `/c/${chatId}` : '/';
+  const url = tipo === 'solicitud' ? `/solicitudes/${workspaceId}` : chatId ? `/c/${chatId}` : tipo === 'agenda' ? '/agenda' : '/';
   evento.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
       const abierta = ventanas.find((ventana) => ventana.url.startsWith(self.location.origin));

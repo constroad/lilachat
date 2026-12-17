@@ -74,6 +74,10 @@ describe('noticeDestination', () => {
     expect(noticeDestination({ tipo: 'agenda', chatId: CHAT_ID, seq: '4', hiloDe: '2', workspaceId: SPACE_ID })).toEqual({ tipo: 'agenda' });
   });
 
+  it('an agenda notice picked up by the app module after Expo dropped its tap opens the Agenda too (emulator 16/12)', () => {
+    expect(noticeDestination({ chatId: 'agenda', seq: '', hiloDe: '', workspaceId: '' })).toEqual({ tipo: 'agenda' });
+  });
+
   it('un prospecto o un chat directo de Dali trae a qué pestaña abrir (José 20/11, vía agentes)', () => {
     expect(noticeDestination({ chatId: CHAT_ID, workspaceId: SPACE_ID, daliTab: 'inbox' })).toEqual({ tipo: 'chat', chatId: CHAT_ID, workspaceId: SPACE_ID, daliTab: 'inbox' });
     expect(noticeDestination({ chatId: CHAT_ID, workspaceId: SPACE_ID, daliTab: 'chats' })).toEqual({ tipo: 'chat', chatId: CHAT_ID, workspaceId: SPACE_ID, daliTab: 'chats' });

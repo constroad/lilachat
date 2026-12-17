@@ -111,7 +111,7 @@ describe('the FCM sender', () => {
     expect(errors).toHaveBeenCalledWith(expect.stringContaining('[push] FCM 404'));
   });
 
-  it('a request to come in also carries what the module of the app reads, so a tap Expo drops still opens it (emulator 16/12)', async () => {
+  it('a request and an agenda notice also carry what the module of the app reads, so a tap Expo drops still opens them (emulator 16/12)', async () => {
     const sent: Record<string, string>[] = [];
     vi.stubGlobal('fetch', async (url: string, init: { body?: unknown }) => {
       if (url.includes('oauth2')) return new Response(JSON.stringify({ access_token: 'qa-access', expires_in: 3600 }));
@@ -121,9 +121,11 @@ describe('the FCM sender', () => {
     const spaceId = 'a'.repeat(24);
     const notice = { tokens: [LIVE_TOKEN], title: 'Test', body: 'Ana quiere unirse' };
     await sender.send({ ...notice, data: { chatId: '', seq: 0, tipo: 'solicitud', workspaceId: spaceId } });
-    await sender.send({ ...notice, data: { chatId: '', seq: 0, tipo: 'agenda', workspaceId: spaceId } });
+    await sender.send({ ...notice, data: { chatId: '', seq: 0, tipo: 'agenda' } });
+    await sender.send({ ...notice, data: { chatId: spaceId, seq: 4 } });
     expect(sent[0]).toEqual({ chatId: '', seq: '0', tipo: 'solicitud', workspaceId: spaceId, 'lilachat.mensaje.chatId': 'solicitud', 'lilachat.mensaje.workspaceId': spaceId });
-    expect(sent[1]).toEqual({ chatId: '', seq: '0', tipo: 'agenda', workspaceId: spaceId });
+    expect(sent[1]).toEqual({ chatId: '', seq: '0', tipo: 'agenda', 'lilachat.mensaje.chatId': 'agenda' });
+    expect(sent[2]).toEqual({ chatId: spaceId, seq: '4' });
   });
 
   it('says so when FCM does not answer, without printing the token', async () => {

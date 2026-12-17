@@ -63,9 +63,13 @@ export type WebPushPayload = {
   data: { chatId: string; seq: number; tipo?: string; workspaceId?: string; hiloDe?: string };
 };
 
+/** How long the browser's service keeps a notice for a computer that is off. */
+const WEB_PUSH_TTL_S = 60 * 60;
+
 export async function sendWebPush(
   subscriptions: WebSubscription[],
-  payload: WebPushPayload
+  payload: WebPushPayload,
+  ttlSeconds: number = WEB_PUSH_TTL_S
 ): Promise<void> {
   if (subscriptions.length === 0 || !asegurarConfig()) return;
 
@@ -74,7 +78,7 @@ export async function sendWebPush(
   await Promise.allSettled(
     subscriptions.map(async (subscription) => {
       try {
-        await webpush.sendNotification(subscription, cuerpo, { TTL: 60 * 60 });
+        await webpush.sendNotification(subscription, cuerpo, { TTL: ttlSeconds });
       } catch (error) {
         const status = (error as { statusCode?: number }).statusCode ?? 0;
         // La suscripción muerta se BORRA, no se reintenta para siempre.

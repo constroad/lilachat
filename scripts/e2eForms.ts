@@ -12,7 +12,7 @@ export const setFormsMode = (next: string | null): void => void (mode = next ===
 
 const shortcut = (key: string, name: string) => ({ key, name, description: name });
 /** The payment has its button in a client's channel and never the ⚡: these two open the same form, empty or from a service. */
-export const FORM_SHORTCUTS = mode ? [shortcut('registrar_asistencia', 'Asistencia'), shortcut('registrar_recepcion_material', 'Ingreso de material'), shortcut('registrar_pago', 'Registrar pago'), shortcut('registrar_medida_tanque', 'Medir tanque'), shortcut('registrar_horometro', 'Registrar horómetro'), shortcut('qa_pago', 'Registrar pago'), shortcut('qa_pago_del_servicio', 'Pago del servicio')] : [];
+export const FORM_SHORTCUTS = mode ? [shortcut('registrar_asistencia', 'Asistencia'), shortcut('registrar_recepcion_material', 'Ingreso de material'), shortcut('registrar_pago', 'Registrar pago'), shortcut('registrar_medida_tanque', 'Medir tanque'), shortcut('registrar_horometro', 'Registrar horómetro'), shortcut('registrar_gasto', 'Registrar un gasto'), shortcut('qa_pago', 'Registrar pago'), shortcut('qa_pago_del_servicio', 'Pago del servicio')] : [];
 
 const id = (n: number) => `6ad95d52d225a79c0800${String(n).padStart(4, '0')}`;
 const rows = (from: number, titles: string[]): Row[] => titles.map((title, index) => ({ const: id(from + index), title }));
@@ -87,7 +87,14 @@ const tank = () => form('registrar_medida_tanque', 'Registrar una medida de tanq
 /** One that was not approved: it keeps its sheet. */
 const hourMeter = () => form('registrar_horometro', 'Registrar horómetro', { equipoId: { type: 'string', title: 'Equipo', oneOf: rows(500, ['Planta QA', 'Cargador QA']) }, lectura: { type: 'number', title: 'Horómetro', minimum: 0, 'x-unit': 'h' }, fecha: { type: 'string', format: 'date', title: 'Día de la lectura' }, nota: { type: 'string', maxLength: 300, title: 'Nota' } }, ['equipoId', 'lectura']);
 
-const FORMS: Record<string, (values: Values) => Record<string, unknown>> = { registrar_asistencia: attendance, registrar_recepcion_material: material, registrar_pago: payment, registrar_medida_tanque: tank, registrar_horometro: hourMeter, qa_pago: payment, qa_pago_del_servicio: () => payment({ servicioId: id(301) }) };
+/** Not by steps either: its services and projects open the searchable list, with their dates (José 16/12). */
+function expense() {
+  const dated = (from: number, list: [string, string | null, string | null][]) => rows(from, list.map(([title]) => title)).map((row, index) => (mode === 'next' ? { ...row, 'x-start': list[index]![1], 'x-end': list[index]![2] } : row));
+  const services: [string, string | null, string | null][] = [...SERVICES.map(([title, , start, end]): [string, string | null, string | null] => [title, start, end]), ...Array.from({ length: 8 }, (_, index): [string, string | null, string | null] => [`Mantenimiento de la carretera central, tramo ${index + 1} QA`, `2026-0${index + 1}-10`, `2026-0${index + 1}-25`])];
+  return form('registrar_gasto', 'Registrar un gasto', { servicioId: { type: 'string', title: 'Servicio', oneOf: dated(300, services) }, proyectoId: { type: 'string', title: 'Proyecto', oneOf: dated(320, PROJECTS) }, monto: { type: 'number', title: 'Monto', exclusiveMinimum: 0 } }, ['servicioId', 'monto']);
+}
+
+const FORMS: Record<string, (values: Values) => Record<string, unknown>> = { registrar_asistencia: attendance, registrar_recepcion_material: material, registrar_pago: payment, registrar_medida_tanque: tank, registrar_horometro: hourMeter, registrar_gasto: expense, qa_pago: payment, qa_pago_del_servicio: () => payment({ servicioId: id(301) }) };
 const MAX_CM = 300;
 
 type EventData = { shortcut?: string; form_id?: string; kind?: string; values?: Values };

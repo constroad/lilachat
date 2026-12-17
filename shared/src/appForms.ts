@@ -6,6 +6,7 @@ import { textChipsOf } from './compactReportForms.js';
 import { dayStatusesOf, type DayStatus } from './dayStatus.js';
 import { takesPdf } from './formExtras.js';
 import { submitsOf, type FormSubmit } from './appFormSubmits.js';
+import { showsDates } from './optionDates.js';
 import { normalizeFormDate, startingMoment, type DateMode } from './formDates.js';
 import { choiceOptions, previewToolOf, refusalOf, type ChoiceOption } from './appFormOptions.js';
 /**
@@ -303,7 +304,7 @@ function choiceField(base: Base, property: FormSchemaProperty, options: ChoiceOp
 /** How a choice is drawn: side by side while it fits, a dropdown for records, long labels and long lists, else a list of rows. */
 function choiceLayout(options: ChoiceOption[]): { segmented: boolean; searchable: boolean; columns?: 2 } {
   // A list of records (carriers, quarries, sites; José, 24/10) is a dropdown even with three: side by side it squeezes long names.
-  const records = options.some((option) => RECORD_ID.test(option.value));
+  const records = showsDates(options) || options.some((option) => RECORD_ID.test(option.value));
   const longest = Math.max(0, ...options.map((option) => option.label.length));
   const fewEnough = options.length > 0 && options.length <= SEGMENTED_MAX;
   const segmented = !records && fewEnough && longest * options.length <= SEGMENTED_ROW_CHARS;

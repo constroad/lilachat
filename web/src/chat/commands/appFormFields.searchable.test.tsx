@@ -37,6 +37,28 @@ describe('a long list and a PIN in an app form', () => {
     expect(onChange).toHaveBeenCalledWith('69d9f1f2975db728c8790dd4');
   });
 
+  // José, 16/12: «en la lista de servicios y proyectos agrega las fechas»; seen missing in «Registrar un gasto».
+  it('services say their dates under the name, the newest first, and the one picked keeps its own', () => {
+    // Arrange
+    const services = [{ const: 's1', title: 'Parchado', 'x-start': '2026-10-05', 'x-end': '2026-10-12' }, { const: 's2', title: 'Losa', 'x-start': null, 'x-end': null }, { const: 's3', title: 'Los Olivos', description: 'Andina', 'x-start': '2026-12-02', 'x-end': null }];
+    const [service] = formFields({ id: 'registrar_gasto', title: 'Registrar un gasto', schema: { type: 'object', properties: { servicioId: { type: 'string', title: 'Servicio', oneOf: services } } } });
+    if (service?.kind !== 'choice') throw new Error('choice');
+    // Act
+    render(<ChoiceField field={service} value="s1" onChange={() => undefined} />);
+    fireEvent.click(screen.getByTestId('campo-servicioId'));
+    // Assert
+    expect(screen.getByTestId('fechas-servicioId').textContent).toBe('05/10/2026 al 12/10/2026');
+    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual(['Los OlivosAndinaDesde el 02/12/2026', 'Parchado05/10/2026 al 12/10/2026', 'LosaSin fechas']);
+  });
+
+  it('a list whose app sends no dates says nothing of them', () => {
+    if (person?.kind !== 'choice') throw new Error('choice');
+    render(<ChoiceField field={person} value="e0" onChange={() => undefined} />);
+    fireEvent.click(screen.getByTestId('campo-empleadoId'));
+    expect(screen.queryByTestId('fechas-empleadoId')).toBeNull();
+    expect(screen.queryByText('Sin fechas')).toBeNull();
+  });
+
   it('a long name is not cut to one line in the dropdown', () => {
     const [design] = formFields({ id: 'pedido', title: 'Pedido', schema: { type: 'object', properties: { diseno: { type: 'string', title: 'Diseño', enum: ['MAC-2 - Mezcla asfáltica en caliente para capa de rodadura', 'MAC-3 - Mezcla asfáltica para vías urbanas', 'Mac 1 - Diseno base para pruebas'] } } } });
     if (design?.kind !== 'choice') throw new Error('choice');

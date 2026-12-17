@@ -15,7 +15,9 @@ export type PlantPage = 'lab' | 'tanks';
 function Cubication({ desk, state, onClose }: Pick<Props, 'desk' | 'state' | 'onClose'>) {
   const [typed, setTyped] = useState('');
   const { queue } = state;
-  useEffect(() => void desk.loadEveryOptions(), [desk]);
+  useEffect(() => {
+    void desk.loadEveryOptions();
+  }, [desk]);
   const groups = (queue?.companies ?? []).map((company) => ({ company, trucks: matchTrucks(state.options[company.id]?.trucks ?? [], typed) })).filter((group) => group.trucks.length);
   return (
     <DispatchSheet title="Consultar cubicaje" testID="hoja-cubicaje" typing onClose={onClose}>

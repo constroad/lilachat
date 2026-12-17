@@ -41,7 +41,9 @@ function WhichOrders({ desk, place, lab, file, start, onAnother, onClose }: Omit
 export function LabView({ desk, place, state }: Props) {
   const [taken, setTaken] = useState<{ file: File; start: string[] } | null>(null);
   const [viewing, setViewing] = useState<{ orderId: string; at: number } | null>(null);
-  useEffect(() => void desk.loadLab(), [desk, state.day]);
+  useEffect(() => {
+    void desk.loadLab();
+  }, [desk, state.day]);
   const { lab } = state;
   if (!lab) return state.notice?.failed ? <button type="button" onClick={() => void desk.loadLab()} className={`${SOFT_BUTTON} m-4`}>Volver a leer</button> : <div className="px-4"><ListSkeleton rows={4} testId="laboratorio-cargando" /></div>;
   const several = showsCompany(lab);

@@ -17,12 +17,14 @@ export function ClosingSheet({ desk, dispatch, onClose }: { desk: DispatchDesk; 
   const [operator, setOperator] = useState(UNNAMED);
   const [draft, setDraft] = useState(() => closingFor(UNNAMED));
   const [changing, setChanging] = useState(false);
-  useEffect(() => void loadCredential().then((credential) => {
-    const name = credential?.name?.trim();
-    if (!name) return;
-    setOperator(name);
-    setDraft((before) => (before.responsible === UNNAMED ? { ...before, responsible: name } : before));
-  }), []);
+  useEffect(() => {
+    void loadCredential().then((credential) => {
+      const name = credential?.name?.trim();
+      if (!name) return;
+      setOperator(name);
+      setDraft((before) => (before.responsible === UNNAMED ? { ...before, responsible: name } : before));
+    });
+  }, []);
   const chip = (label: string, hadNotes: boolean) => {
     const on = draft.hadNotes === hadNotes;
     return <Pressable testID={hadNotes ? 'hubo-observaciones' : 'sin-observaciones'} accessibilityState={{ selected: on }} onPress={() => setDraft({ ...draft, hadNotes })} className={`min-h-[56px] flex-1 items-center justify-center rounded-full px-3 ${on ? 'bg-primary' : 'bg-surface'}`}><Text className={`text-[15px] font-bold ${on ? 'text-on-primary' : 'text-on-surface'}`}>{label}</Text></Pressable>;

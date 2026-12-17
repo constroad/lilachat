@@ -45,7 +45,9 @@ function TankCard(props: Props & { tank: Tank }) {
 
 function CompanyTanks({ named, ...props }: Props & { named: boolean }) {
   const { desk, state, company } = props;
-  useEffect(() => void desk.loadTanks(company.id), [desk, company.id]);
+  useEffect(() => {
+    void desk.loadTanks(company.id);
+  }, [desk, company.id]);
   const tanks = state.tanks[company.id];
   return (
     <section className="space-y-3">

@@ -50,7 +50,9 @@ function TankCard(props: Props & { tank: Tank }) {
 
 function CompanyTanks({ named, ...props }: Props & { named: boolean }) {
   const { desk, state, company } = props;
-  useEffect(() => void desk.loadTanks(company.id), [desk, company.id]);
+  useEffect(() => {
+    void desk.loadTanks(company.id);
+  }, [desk, company.id]);
   const tanks = state.tanks[company.id];
   const waiting = state.notice?.failed ? <SoftButton testID="tanques-reintentar" label="Volver a leer" onPress={() => void desk.loadTanks(company.id)} /> : <View testID="tanques-cargando" className={`${CARD} h-36 opacity-60`} />;
   return (

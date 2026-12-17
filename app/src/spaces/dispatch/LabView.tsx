@@ -74,7 +74,9 @@ export function LabView({ desk, place, state, bottom }: Props) {
   const [viewing, setViewing] = useState<{ orderId: string; at: number } | null>(null);
   const [width, setWidth] = useState(0);
   const { lab, day, notice } = state;
-  useEffect(() => void desk.loadLab(), [desk, day]);
+  useEffect(() => {
+    void desk.loadLab();
+  }, [desk, day]);
   if (!lab) return notice?.failed ? <View className="p-4"><SoftButton testID="laboratorio-reintentar" label="Volver a leer" onPress={() => void desk.loadLab()} /></View> : <View testID="laboratorio-cargando" className="gap-3 px-4"><View className={`${CARD} h-40 opacity-60`} /><View className={`${CARD} h-40 opacity-60`} /></View>;
   const fillable = labOrdersToFill(lab).map((order) => order.id);
   const take = (start: string[]) => void shoot(desk, 'laboratory').then((source) => source && setTaken({ source, start }));

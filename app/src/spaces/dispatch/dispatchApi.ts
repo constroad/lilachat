@@ -1,13 +1,12 @@
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
-import * as ImagePicker from 'expo-image-picker';
 import { DispatchDesk, dispatchToolsPath, DRIVE_VIDEO_SECONDS, driveFileRefusal, limaDay, ownRefusalOf, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type KeptUpload, type ThermometerShot, type UploadAsked } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
 import { jsonCall } from '../../api/jsonCall';
 import { shrinkPhotoFile } from '../../chat/shrinkPhoto';
 import { subirPorXhr } from '../../chat/subidaXhr';
 import { openCamera } from '../../chat/camara/cameraRequests';
-import { prepared, preparedShot, sendToDrive } from '../clients/useDriveUpload';
+import { pickDriveFiles, prepared, preparedShot, sendToDrive } from '../clients/useDriveUpload';
 import { dropEvidence, evidenceWaiting, isVideoSource, keepEvidence, keptSource, uriOf, type EvidenceSource } from './uploadShelf';
 
 const portOf = ({ jwt, spaceId, chatId }: DispatchPlace): DispatchPort => ({
@@ -105,9 +104,7 @@ async function readTemperature(place: DispatchPlace, source: EvidenceSource): Pr
 
 const GALLERY_MAX = 10;
 export async function pickEvidence(desk: DispatchDesk, place: DispatchPlace): Promise<void> {
-  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, selectionLimit: GALLERY_MAX });
-  if (picked.canceled) return;
-  for (const { uri, type, mimeType, fileName, fileSize, duration, width, height } of picked.assets) {
+  for (const { uri, type, mimeType, fileName, fileSize, duration, width, height } of await pickDriveFiles(GALLERY_MAX)) {
     void desk.upload(uploadOf(place, await copyOf({ asset: { uri, type, mimeType, fileName, fileSize, duration, width, height } }), false));
   }
 }

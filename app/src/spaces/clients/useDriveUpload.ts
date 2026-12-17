@@ -299,3 +299,9 @@ async function pickedUnitVideo(): Promise<{ source: DriveFile; facts: DriveFileF
   const asset = picked.canceled ? null : picked.assets[0];
   return asset ? prepared(asset) : null;
 }
+
+/** Several photos and videos of the gallery at once (the plant's evidences); none when it was closed. */
+export async function pickDriveFiles(limit: number): Promise<ImagePicker.ImagePickerAsset[]> {
+  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], quality: 1, allowsMultipleSelection: true, selectionLimit: limit });
+  return picked.canceled ? [] : picked.assets;
+}

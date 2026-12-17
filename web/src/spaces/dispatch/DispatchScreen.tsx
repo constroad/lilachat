@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react';
 import { closeDispatches, noticeMs, openDispatches, showsCompany, unitTitle, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch, type PlantPage } from '@lilachat/shared';
+import { onSignalReturn } from '../../signalReturn';
 import { renewDesk, sendWaitingDispatches } from './dispatchApi';
 import { CompanyBand } from './dispatchPieces';
 import { KeptPlantLine } from './KeptPlantLine';
@@ -89,8 +90,7 @@ export function DispatchScreenHost({ jwt }: { jwt: string }) {
     if (place) renewDesk(place);
     const send = () => void sendWaitingDispatches(jwt).catch((error: unknown) => console.warn('[dispatch] what waits did not go:', error instanceof Error ? error.message : error));
     send();
-    window.addEventListener('online', send);
-    return () => window.removeEventListener('online', send);
+    return onSignalReturn(send);
   }, [jwt]);
   return open ? <DispatchScreen place={place!} desk={open.desk} onClose={closeDispatches} /> : null;
 }

@@ -1,3 +1,4 @@
+import { onSignalReturn } from '../signalReturn';
 import { useEffect } from 'react';
 import type { TimemarkStampAsked } from '@lilachat/shared';
 import { dropAside, keepAside, readAside, type AsideEntry } from '../local/asideStore';
@@ -60,13 +61,14 @@ export async function filesLeft(userId: string): Promise<ArchivoPendiente[]> {
   return mine.flat().sort((a, b) => a.queuedAt.localeCompare(b.queuedAt));
 }
 
-type FileQueue = { configurar(options: { alConfirmar: (message: ChatMessage) => void }): void; retomar(files: ArchivoPendiente[]): Promise<void>; vaciar(): void };
+type FileQueue = { configurar(options: { alConfirmar: (message: ChatMessage) => void }): void; retomar(files: ArchivoPendiente[]): Promise<void>; signalReturned(): Promise<void>; vaciar(): void };
 
 /** Where the confirmed message goes and, once per person, what was left from before. */
 export function useUnsentFiles(queue: FileQueue, { jwt, userId, base }: { jwt: string; userId: string; base: BaseLocal | null }): void {
   useEffect(() => {
     queue.configurar({ alConfirmar: (message) => base && void aplicarEntrante(base, message) });
   }, [queue, base]);
+  useEffect(() => onSignalReturn(() => void queue.signalReturned()), [queue]);
   const signedIn = Boolean(jwt);
   useEffect(() => {
     const name = nombreDeLaBase(userId);

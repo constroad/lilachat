@@ -83,6 +83,10 @@ export function discardFieldJob(queue: readonly FieldJob[], key: string): { queu
   return { queue: queue.filter((one) => one.key !== key), dropped: queue.find((one) => one.key === key) ?? null };
 }
 
+/** The signal came back: what only lacked it does not wait for its next try. One its open form still holds is left alone. */
+export const fieldJobsNow = (queue: readonly FieldJob[], now: number): FieldJob[] =>
+  queue.map((job) => (!job.refusal && job.attempts > 0 && job.serverAttempts === 0 && job.nextAt > now ? { ...job, nextAt: now } : job));
+
 /** When the next pending job is due, or `null` when nothing waits. */
 export function fieldJobsWakeAt(queue: readonly FieldJob[]): number | null {
   const pending = queue.filter((one) => !one.refusal).map((one) => one.nextAt);

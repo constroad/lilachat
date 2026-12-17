@@ -35,6 +35,8 @@ export type ArchivoPendiente = {
   preparando: boolean;
   progreso?: number;
   fallo?: string;
+  /** Nobody refused it: it goes again by itself when the signal returns. */
+  lackedSignal?: boolean;
 };
 
 export type DatosDeSubida = Pick<ArchivoPendiente, 'archivo' | 'nombre' | 'chatId' | 'clientKey' | 'caption' | 'width' | 'height' | 'durationMs' | 'onda'> & {
@@ -103,7 +105,7 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
       if (resultado.mensaje) alConfirmar?.(resultado.mensaje);
       return sacar(archivo.clientKey);
     }
-    cambiar(archivo.clientKey, { fallo: resultado.message, progreso: undefined });
+    cambiar(archivo.clientKey, { fallo: resultado.message, progreso: undefined, lackedSignal: resultado.reintentable });
   }
 
   async function drenar(): Promise<void> {
@@ -125,6 +127,11 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
     encolar,
     async reintentar(clientKey: string) {
       cambiar(clientKey, { fallo: undefined });
+      await drenar();
+    },
+    /** The signal is back: what only lacked it goes, in its order and with its same key. */
+    async signalReturned() {
+      cola.filter((uno) => uno.fallo && uno.lackedSignal).forEach((uno) => cambiar(uno.clientKey, { fallo: undefined }));
       await drenar();
     },
     descartar: sacar,

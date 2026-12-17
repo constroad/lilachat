@@ -5,6 +5,7 @@ import { WorkspaceMemberModel } from '../workspaceModels.js';
 import type { CommandError } from './botCommands.js';
 import { callBotWebhook, recordLastDelivery, type BotEventType, type WebhookReply } from './botEvents.js';
 import { withProductionPhoto } from './dispatchPhotos.js';
+import { doneAtOf } from './queuedForms.js';
 import { itemDoorOf, type ItemDoor } from './itemDoor.js';
 
 /**
@@ -33,6 +34,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(v
 const record = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
 export const dispatchDoorOf = (workspaceId: string, chatId: unknown, userId: Types.ObjectId): Promise<ItemDoor | null> => itemDoorOf(DISPATCH_SHORTCUT, { workspaceId, chatId, userId, guests: false });
+
+/** What the phone takes without signal: it carries the hour it was really done, beside the arguments (agreed with agentes 17/12). */
+const WAITS_ON_PHONE: ReadonlySet<string> = new Set(['iniciar_despacho', 'preparar_despacho']);
 
 type Asked = { tool: string; args: Record<string, unknown>; requestId: string };
 function askedOf(body: Record<string, unknown>): Asked | CommandError {
@@ -76,12 +80,13 @@ export async function runDispatchTool(workspaceId: string, userId: Types.ObjectI
   const args = await withProductionPhoto(asked, door, userId);
   if ('status' in args) return args as CommandError;
   const user = await UserModel.findById(userId).select('name phone').lean();
+  const doneAt = WAITS_ON_PHONE.has(asked.tool) ? doneAtOf(body, Date.now()) : null;
   const channel = door.chatId ? { channel_id: String(door.chatId), channel: { id: String(door.chatId), kind: door.chatKind } } : {};
   const reply = await callBotWebhook(
     { ...door.installation, webhookUrl: door.app.webhookUrl },
     DISPATCH_EVENT,
     {
-      tool: asked.tool, args, request_id: asked.requestId, access: accessOf(door, userId), place: door.place, ...channel,
+      tool: asked.tool, args, request_id: asked.requestId, ...(doneAt ? { done_at: doneAt } : {}), access: accessOf(door, userId), place: door.place, ...channel,
       user: { id: String(userId), ...(user?.name ? { name: user.name } : {}), ...(user?.phone ? { phone: user.phone } : {}) },
     },
     ASK_TIMEOUT_MS

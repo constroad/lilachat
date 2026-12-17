@@ -1,7 +1,7 @@
 import type { LiveLocation } from '@lilachat/shared';
 import type { BotCard, GalleryItem, LinkCard } from '@lilachat/shared';
 import type { MencionEnMensaje, MessageRef, ResumenDeHiloEnCliente, Reaccion } from '@lilachat/shared';
-import { avisarTarjeta, refrescarTodas } from '@lilachat/shared';
+import { avisarTarjeta, refrescarTodas, rescueUploads } from '@lilachat/shared';
 import { io, type Socket } from 'socket.io-client';
 import { pausaDelSocket, queHacerConElSocket, type PausaDelSocket } from './servicioDeConexion';
 import { registrarError, registrarPerf } from '../diagnostico/diagnostico';
@@ -195,6 +195,7 @@ export function connectSocket(token: string): Socket {
   });
   socket.on('connect', () => {
     connectErrors.connected();
+    rescueUploads();
     for (const listener of alConectarListeners) listener();
     // Lo que cambió con el socket pausado: las tarjetas montadas se vuelven a pedir.
     refrescarTodas();

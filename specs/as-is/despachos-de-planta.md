@@ -59,6 +59,9 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   hace falta señal» (`KeptPlantLine`).
   - **Quedan en cola**, en orden y cada uno con su `request_id`: comenzar, placa, conductor (también uno nuevo), planta y
     temperatura. Las fotos ya quedaban. Lo que Portal rechaza queda a la vista con su motivo y «Entendido».
+  - **Hora real (17/12):** lo que esperó lleva `done_at` (el momento del toque) y `sent_at`; el server de Obrix cuenta lo que pasó
+    entre las dos (`doneAtOf`) y manda `done_at` ISO junto a `request_id`, fuera de `args`, solo en `iniciar_despacho` y
+    `preparar_despacho`. Agentes lo firma para Portal. La salida del vale es el momento de «Terminar», que necesita señal.
   - **Necesitan señal y lo dicen:** terminar (genera el vale y avisa), cancelar, placa de emergencia, producción, tanques,
     laboratorio y cierre. Terminar nunca se adelanta a lo que espera.
   - Al volver la red, o al abrir Obrix, sale todo solo aunque Despachos esté cerrado (`sendWaitingDispatches`), también las

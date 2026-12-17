@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
-import { discardFieldJob, enqueueFieldJob, fieldJobsWakeAt, formJobBlocked, formJobsNow, nextFieldJob, retryFieldJob, settleFieldJob, keysGoingWith, visitJobBlocked, type FieldJob, type FieldJobFile, type FieldJobKind, type FieldJobVerdict, type ResolvedVisits } from '@lilachat/shared';
+import { discardFieldJob, enqueueFieldJob, fieldJobsWakeAt, formJobBlocked, fieldJobsNow, nextFieldJob, retryFieldJob, settleFieldJob, keysGoingWith, visitJobBlocked, type FieldJob, type FieldJobFile, type FieldJobKind, type FieldJobVerdict, type ResolvedVisits } from '@lilachat/shared';
 import { loadCredential } from '../../auth/credentialStore';
 import { alConectar, getSocket } from '../../chat/socketClient';
 import { reportarError } from '../../ui/reportarError';
@@ -106,6 +106,8 @@ export function changeFieldJob(key: string, next: (job: FieldJob | null) => Fiel
 }
 
 let draining = false;
+/** The signal came back during a pass: what that pass left for later goes now. */
+let again = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 function scheduleWake(current: readonly FieldJob[]): void {
@@ -149,12 +151,17 @@ export function kickFieldQueue(): void {
     .catch((error: unknown) => reportarError('fieldQueueStore.drain', error))
     .finally(async () => {
       draining = false;
+      if (again) return hurry();
       // Offline nothing waits on a timer: the next connect starts it (no battery on a dead link).
       if (getSocket()?.connected) scheduleWake(await loaded());
     });
 }
 
-alConectar(() => void change((current) => formJobsNow(current, Date.now())).then(kickFieldQueue));
+function hurry(): void {
+  again = draining;
+  if (!draining) void change((current) => fieldJobsNow(current, Date.now())).then(kickFieldQueue);
+}
+alConectar(hurry);
 // A queue left from before the app closed starts on the first connect; reading it now paints the counts.
 void loaded().then(() => listeners.forEach((listener) => listener()));
 

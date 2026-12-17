@@ -12,17 +12,18 @@ function phone() {
   const disk = new Map<string, string>();
   const memory: PlantMemory = { read: async (key) => (disk.has(key) ? JSON.parse(disk.get(key)!) : null), write: async (key, value) => void disk.set(key, JSON.stringify(value)) };
   const net = { online: true, dead: false };
-  const heard: { tool: string; args: Raw; id: string }[] = [];
+  const heard: { tool: string; args: Raw; id: string; doneAt?: string }[] = [];
+  const clock = { at: '2026-12-16T12:40:00.000Z' };
   let unit: Raw = rawDispatch({ volquete: null, chofer: null, estado: 'pendiente', falta: [{ campo: 'unidadId', texto: 'Falta la unidad' }, { campo: 'temperatura', texto: 'Falta la temperatura' }] });
   const refuse: Record<string, unknown> = {};
   let ids = 0;
   const open = () => {
     const port = new OfflinePlant({
-      memory, online: () => net.online, today: () => DAY, now: () => Date.parse('2026-12-16T12:40:00.000Z'),
+      memory, online: () => net.online, today: () => DAY, now: () => Date.parse(clock.at),
       port: {
         newId: () => `r${(ids += 1)}`, wait: async () => undefined,
-        send: async (tool, args, id) => {
-          heard.push({ tool, args, id });
+        send: async (tool, args, id, doneAt) => {
+          heard.push({ tool, args, id, doneAt });
           if (net.dead) return null;
           if (refuse[tool]) return refuse[tool];
           if (tool === 'opciones_de_despacho') return { data: { volquetes: trucks, choferes: [{ id: 'c1', nombre: 'Chofer', licenciaFinal: '3766', completo: true }], plantas: [] } };
@@ -36,7 +37,7 @@ function phone() {
   };
   const writes = () => heard.filter((one) => one.tool !== 'cola_de_despachos' && one.tool !== 'opciones_de_despacho');
   const somebodyElse = (change: Raw) => void (unit = { ...unit, ...change });
-  return { open, net, refuse, writes, heard, somebodyElse };
+  return { open, net, clock, refuse, writes, heard, somebodyElse };
 }
 async function seen() {
   const here = phone();
@@ -74,6 +75,18 @@ describe('the dispatches without signal', () => {
     expect(new Set(writes().map((one) => one.id)).size).toBe(3);
     await again.desk.load();
     expect([writes().length, again.desk.state.kept.edits, again.desk.state.queue?.dispatches[0]?.truck?.plate]).toEqual([3, [], 'XYZ-987']);
+  });
+
+  it('each goes with the hour it was really done, and one sent on the spot with none (José 17/12)', async () => {
+    const { desk, net, clock, writes } = await seen();
+    await desk.start();
+    clock.at = '2026-12-16T13:05:00.000Z';
+    await desk.truck('t1');
+    clock.at = '2026-12-16T16:00:00.000Z';
+    net.online = true;
+    await desk.load();
+    await desk.truck('t2');
+    expect(writes().map((one) => one.doneAt)).toEqual(['2026-12-16T12:40:00.000Z', '2026-12-16T13:05:00.000Z', undefined]);
   });
 
   it('a wifi that does not answer keeps the change, and it goes again with the SAME id', async () => {

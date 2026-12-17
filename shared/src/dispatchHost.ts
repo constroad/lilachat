@@ -24,8 +24,10 @@ export const closeDispatches = (): void => change(null);
  * closed (José 17/12). One pass at a time.
  */
 let resuming = false;
+/** The signal came back in the middle of a pass: what failed at its start goes again at its end. */
+let again = false;
 export async function resumeDispatches(places: readonly DispatchPlace[], deskFor: (place: DispatchPlace) => DispatchDesk, keptUploads: (place: DispatchPlace) => Promise<KeptUpload[]>): Promise<void> {
-  if (resuming) return;
+  if (resuming) return void (again = true);
   resuming = true;
   try {
     for (const place of places) {
@@ -37,6 +39,9 @@ export async function resumeDispatches(places: readonly DispatchPlace[], deskFor
   } finally {
     resuming = false;
   }
+  if (!again) return;
+  again = false;
+  await resumeDispatches(places, deskFor, keptUploads);
 }
 
 /** For a ⚡: whether this row is «Despachos», which then opens here and never as the app's shortcut. */

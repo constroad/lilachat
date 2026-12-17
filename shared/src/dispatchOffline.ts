@@ -70,6 +70,7 @@ export class OfflinePlant implements DispatchPort {
   private flushing: Promise<void> | null = null;
 
   constructor(private readonly deps: OfflinePlantDeps) {}
+  private now = (): number => (this.deps.now ?? Date.now)();
   newId = (): string => this.deps.port.newId();
   wait = (ms: number): Promise<void> => this.deps.port.wait(ms);
   kept = (): KeptPlant => ({ savedAt: this.savedAt, edits: this.edits ?? [] });
@@ -105,7 +106,7 @@ export class OfflinePlant implements DispatchPort {
     if (stands === 'nobody') return false;
     if (stands === 'changed') return this.refuse(await mine(), CHANGED);
     for (let [edit] = await mine(); edit; [edit] = await mine()) {
-      const answer = await this.ask(edit.tool, edit.args, edit.id);
+      const answer = await this.ask(edit.tool, edit.args, edit.id, new Date(edit.at).toISOString());
       const code = codeOf(answer);
       if (answer === null || (code && PASSING.has(code))) return false;
       if (code && code !== ALREADY_STARTED) await this.refuse(ENDS_THE_UNIT.has(code) ? await mine() : [edit], String(record(answer).message || NEEDS_SIGNAL));
@@ -113,7 +114,7 @@ export class OfflinePlant implements DispatchPort {
     }
     return true;
   }
-  private ask = async (tool: DispatchTool, args: Raw, id: string): Promise<unknown> => (this.deps.online() ? ((await this.deps.port.send(tool, args, id)) ?? null) : null);
+  private ask = async (tool: DispatchTool, args: Raw, id: string, doneAt?: string): Promise<unknown> => (this.deps.online() ? ((await this.deps.port.send(tool, args, id, doneAt)) ?? null) : null);
   /** The last one to write wins in Portal, so it is read before: a late choice never covers somebody else's newer one. One of ours that did land, its answer lost, is not somebody else's. */
   private async standsAs([first, ...rest]: KeptEdit[]): Promise<'same' | 'changed' | 'nobody'> {
     if (!first) return 'same';
@@ -139,24 +140,26 @@ export class OfflinePlant implements DispatchPort {
 
   async send(tool: DispatchTool, args: Raw, requestId: string): Promise<unknown> {
     if (READS.has(tool)) return this.read(tool, args, requestId);
+    // The tap, not the end of a wait for a network that never answered.
+    const at = this.now();
     if (this.deps.online()) await this.flush();
     const ahead = (await this.waiting()).some((one) => one.dispatchId === args.despachoId);
     const answer = this.deps.online() && !ahead ? await this.deps.port.send(tool, args, requestId) : null;
     if (answer !== null && answer !== undefined) return answer;
-    if (WAITS.has(tool)) return this.keep(tool, args, requestId);
+    if (WAITS.has(tool)) return this.keep(tool, args, requestId, at);
     // Asked with network and nobody answered: the desk asks again with the same id, as always.
     if (this.deps.online() && !ahead) return null;
     return needsSignal(UPLOADS.has(tool) ? PHOTO_WAITS : tool === 'terminar_despacho' ? FINISH_NEEDS_SIGNAL : NEEDS_SIGNAL);
   }
 
-  private async keep(tool: DispatchTool, args: Raw, id: string): Promise<unknown> {
+  private async keep(tool: DispatchTool, args: Raw, id: string, at: number): Promise<unknown> {
     const dispatchId = String(args.despachoId ?? '');
     const saved = await this.deps.memory.read<SavedQueue>('queue').catch(() => null);
     const row = rows(saved?.raw.despachos).find((one) => one.id === dispatchId);
     // A unit this phone never saw whole: nothing to draw it with, so it is not taken as done.
     if (!row) return null;
     const edits = await this.loaded();
-    if (!edits.some((one) => one.id === id)) await this.change([...edits, { id, tool, dispatchId, args, seen: row, at: (this.deps.now ?? Date.now)() }]);
+    if (!edits.some((one) => one.id === id)) await this.change([...edits, { id, tool, dispatchId, args, seen: row, at }]);
     return { data: { despacho: this.drawn(row) }, code: KEPT_ON_PHONE };
   }
   private optionsOf = (row: Raw): Raw => record(this.options[String(record(row.empresa).id)]);

@@ -1,5 +1,6 @@
-import { DispatchDesk, dispatchToolsPath, driveFileRefusal, limaDay, ownRefusalOf, resumeDispatches, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type DriveUpload, type KeptUpload, type UploadAsked } from '@lilachat/shared';
+import { DispatchDesk, dispatchToolsPath, driveFileRefusal, limaDay, ownRefusalOf, resumeDispatches, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type DriveUpload, type KeptUpload, type UploadAsked, waitedSince } from '@lilachat/shared';
 import { api } from '../../api';
+import { fetchUpload } from '../../signalReturn';
 import { stampOfFile, withStamp } from '../../chat/camera/shotStamp';
 import { prepared, sendFor } from '../clients/useDriveUpload';
 import { offlinePlant, plantsWaiting } from './plantMemory';
@@ -15,8 +16,8 @@ function limit(): AbortSignal {
 
 /** Our server's answer, also a refusal of its own (`status` 403 or 404 bring their code); null when nothing came back. */
 const portOf = ({ jwt, spaceId, chatId }: DispatchPlace): DispatchPort => ({
-  async send(tool, args, requestId) {
-    const reply = await api<unknown>(dispatchToolsPath(spaceId), { jwt, signal: limit(), body: { tool, args, request_id: requestId, ...(chatId ? { chat_id: chatId } : {}) } });
+  async send(tool, args, requestId, doneAt) {
+    const reply = await api<unknown>(dispatchToolsPath(spaceId), { jwt, signal: limit(), body: { tool, args, request_id: requestId, ...waitedSince(doneAt), ...(chatId ? { chat_id: chatId } : {}) } });
     return reply.ok ? reply.data : ownRefusalOf(reply.status, reply.message);
   },
   newId: () => crypto.randomUUID(),
@@ -72,7 +73,7 @@ export async function keepPhoto(place: DispatchPlace, file: File): Promise<{ pho
   if (place.chatId) body.append('chat_id', place.chatId);
   Object.entries(stampFieldsOf(source.stamp)).forEach(([name, value]) => body.append(name, value));
   try {
-    const response = await fetch(`/api/workspaces/${place.spaceId}/dispatch/photo`, { method: 'POST', headers: { Authorization: `Bearer ${place.jwt}` }, body });
+    const response = await fetchUpload(`/api/workspaces/${place.spaceId}/dispatch/photo`, { method: 'POST', headers: { Authorization: `Bearer ${place.jwt}` }, body });
     const said = (await response.json().catch(() => ({}))) as { fileId?: string; message?: string };
     return response.ok && said.fileId ? { photoId: said.fileId } : { message: said.message ?? 'No se pudo subir la foto. Inténtalo de nuevo.' };
   } catch {

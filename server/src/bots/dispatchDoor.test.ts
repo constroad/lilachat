@@ -77,6 +77,16 @@ describe('a dispatch tool', () => {
     expect(JSON.stringify(answered.body)).not.toContain('expires_at');
   });
 
+  it('a start that waited without signal says when it was done, by the time between the phone\'s two hours; nothing else does', async () => {
+    const when = { done_at: '2026-01-01T07:00:00.000Z', sent_at: '2026-01-01T07:20:00.000Z' };
+    await run({ tool: 'iniciar_despacho', args: { despachoId: 'd1' }, ...when }).expect(200);
+    await run({ ...finish, ...when }).expect(200);
+    const [start, end] = received.map((one) => one.data!);
+    expect(Math.abs(Date.now() - 20 * 60_000 - Date.parse(String(start!.done_at)))).toBeLessThan(70_000);
+    expect(start!.args).toEqual({ despachoId: 'd1' });
+    expect(end).not.toHaveProperty('done_at');
+  });
+
   it('from the space\'s ⚡ there is no channel', async () => {
     await run(queue).expect(200);
     expect(received[0]?.data).toMatchObject({ place: 'space' });

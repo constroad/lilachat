@@ -3,6 +3,7 @@ import { attachUnitVideo, unitVideoLengthRefusal, UNIT_VIDEO_FAILED, unitVideoRe
 import { submitAppForm } from '../../chat/commands/commandsApi';
 import { shrinkPhotoBlob } from '../../chat/shrinkPhoto';
 import { stampOfFile } from '../../chat/camera/shotStamp';
+import { fetchUpload } from '../../signalReturn';
 import { currentSocket } from '../../useSocket';
 import { openReportForm } from './reports/reportsApi';
 import type { ServiceAskTarget } from './useServiceAsk';
@@ -25,7 +26,7 @@ async function sendToDrive(upload: TicketTarget, file: DriveFile, clientUploadId
   Object.entries(fields ?? {}).forEach(([name, value]) => body.append(name, value));
   body.append(upload.fileField, file.blob, file.name);
   try {
-    const response = await fetch(upload.url, { method: 'POST', body });
+    const response = await fetchUpload(upload.url, { method: 'POST', body });
     const { message, mediaId } = (await response.json().catch(() => ({}))) as { message?: unknown; mediaId?: unknown };
     return { status: response.status, ...(typeof message === 'string' ? { message } : {}), ...(typeof mediaId === 'string' ? { mediaId } : {}) };
   } catch {
@@ -48,7 +49,7 @@ async function sendStamped(upload: TicketTarget, file: DriveFile, clientUploadId
   Object.entries(stampFieldsOf(file.stamp)).forEach(([name, value]) => body.append(name, value));
   body.append('file', file.blob, file.name);
   try {
-    const response = await fetch('/api/stamped-forward', { method: 'POST', headers: { Authorization: `Bearer ${sender.jwt}` }, body });
+    const response = await fetchUpload('/api/stamped-forward', { method: 'POST', headers: { Authorization: `Bearer ${sender.jwt}` }, body });
     const { message, mediaId } = (await response.json().catch(() => ({}))) as { message?: unknown; mediaId?: unknown };
     return { status: response.status, ...(typeof message === 'string' ? { message } : {}), ...(typeof mediaId === 'string' ? { mediaId } : {}) };
   } catch {

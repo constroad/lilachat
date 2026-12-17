@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react-native';
-import { closeDispatches, loadOf, noticeMs, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch, type PlantPage } from '@lilachat/shared';
+import { closeDispatches, noticeMs, openDispatches, showsCompany, unitTitle, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch, type PlantPage } from '@lilachat/shared';
 import { Modal } from '../../ui/Modal';
 import { ABOVE_OVERLAYS } from '../../ui/overlay/OverlayHost';
 import { useColores } from '../../ui/tema';
@@ -69,7 +69,7 @@ export function DispatchScreen({ place, desk, onClose }: OpenDispatches & { onCl
         <View className="w-full flex-1 self-center" style={{ maxWidth: MAX_WIDTH }}>
           <View className="min-h-[56px] flex-row items-center px-2 pb-1" style={{ paddingTop: margins.cabecera }}>
             <Pressable testID="despachos-volver" accessibilityLabel="Volver" onPress={back} className={ROUND}><ArrowLeft size={22} color={colors['on-surface']} /></Pressable>
-            <Text accessibilityRole="header" numberOfLines={1} className="min-w-0 flex-1 text-[20px] font-bold text-on-surface">{page ? PAGE_TITLE[page] : dispatch ? loadOf(dispatch) : 'Despachos'}</Text>
+            <Text accessibilityRole="header" numberOfLines={1} className="min-w-0 flex-1 text-[20px] font-bold text-on-surface">{page ? PAGE_TITLE[page] : dispatch ? unitTitle(dispatch) : 'Despachos'}</Text>
             {dispatch || page ? null : <Pressable testID="despachos-actualizar" accessibilityLabel="Actualizar" disabled={state.loading} onPress={() => void desk.load()} className={`${ROUND} ${state.loading ? 'opacity-40' : ''}`}><RefreshCw size={20} color={colors['on-surface']} /></Pressable>}
             {queue && !page ? <Pressable testID="acciones-de-planta" accessibilityLabel="Acciones de planta" onPress={() => setMenu(true)} className={ROUND}><Menu size={22} color={colors['on-surface']} /></Pressable> : null}
           </View>

@@ -126,7 +126,8 @@ export function dispatchReply(asked: Asked): { status: number; body: Raw } {
 }
 /* The second batch: laboratory, production, tanks and the closing. Nobody is told anything. */
 const labFiles: (File & { orders: string[] })[] = [];
-const TANK = { id: 'tk1', nombre: 'Tanque 1', capacidadGal: 9000, nivelCm: 112, galones: 5400, utilizablesGal: 4100 };
+const TANK = { id: 'tk1', nombre: 'Tanque 1', capacidadGal: 9000, nivelCm: 112, galones: 5400, utilizablesGal: 4100, contenido: 'pen' };
+const DIESEL = { id: 'tk2', nombre: 'Diésel', capacidadGal: 3000, nivelCm: 60, galones: 1200, utilizablesGal: null, contenido: 'petroleum' };
 const KG_PER_GALLON = 16.64 / 5400;
 const GALLONS_PER_CM = 5400 / 112;
 function labDay(fecha: unknown): Raw {
@@ -145,7 +146,7 @@ function produce({ empresaId, accion, fotoUrl }: Raw): Raw {
   return { data: { produccion: now } };
 }
 function additive({ tanqueId, nivelCm }: Raw): Raw {
-  if (!tanqueId) return { data: { tanques: [TANK] } };
+  if (!tanqueId) return { data: { tanques: [TANK, DIESEL] } };
   if (Number(nivelCm) > 300) return refuse('dato_invalido', 'Ese nivel no cabe en el tanque.', { campo: 'nivelCm' });
   const galones = Math.round(Number(nivelCm) * GALLONS_PER_CM);
   return { data: { tanque: { id: TANK.id, nombre: TANK.nombre }, nivelCm, galones, aditivoKg: Math.round(galones * KG_PER_GALLON * 100) / 100 } };
@@ -155,7 +156,7 @@ const PLANT_TOOLS: Record<string, (args: Raw) => Raw> = {
   fotos_de_laboratorio: (args) => ({ data: labDay(args.fecha) }),
   subir_foto_de_laboratorio: (args) => ({ data: { upload: labTicket(args.pedidoIds) } }),
   produccion_de_planta: produce, aditivo_de_tanque: additive, avisar_aditivo_de_tanque: additive,
-  cerrar_informe_de_planta: (args) => ({ data: { despachoId: args.despachoId, informes: 1 } }),
+  cerrar_informe_de_planta: () => refuse('sin_informe', 'Ese pedido no tiene un informe de planta que cerrar.'),
 };
 
 function run(tool: string, args: Raw, unit: Unit | undefined): Raw {

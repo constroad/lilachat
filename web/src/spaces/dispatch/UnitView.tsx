@@ -27,12 +27,13 @@ type StepProps = Props & { options: DispatchOptions | undefined; open: (sheet: S
 const Hint = ({ children }: { children: ReactNode }) => <p className="flex gap-2 px-2 text-sm leading-5 text-on-surface-variant"><Info size={18} className="mt-px shrink-0" />{children}</p>;
 const LOOKUP = 'flex min-h-[64px] w-full items-center gap-3 rounded-[26px] bg-surface px-5 text-left text-[17px] font-semibold disabled:opacity-50';
 
-function Summary({ queue, dispatch }: { queue: PlantQueue; dispatch: PlantDispatch }) {
+/** The client goes on the company's band; without it, here. */
+function Summary({ queue, dispatch, showCompany }: Pick<Props, 'queue' | 'dispatch' | 'showCompany'>) {
   const { marks, line } = unitMarks(queue, dispatch);
   const tone = { out: 'bg-primary', this: 'bg-primary/40', waiting: 'bg-outline/20' } as const;
   return (
     <>
-      <div className="px-2"><h2 className="text-[26px] font-extrabold tracking-tight">{loadOf(dispatch)}</h2><SiteLine site={dispatch.site} /></div>
+      <div className="px-2"><h2 className="text-[26px] font-extrabold tracking-tight">{loadOf(dispatch)}</h2>{showCompany || !dispatch.client ? null : <p data-testid="cliente-del-despacho" className="text-[15px] font-semibold">{dispatch.client}</p>}<SiteLine site={dispatch.site} /></div>
       {dispatch.plant ? <span data-testid="planta-del-despacho" className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-surface px-4 text-sm font-bold"><Factory size={18} />{dispatch.plant.name}</span> : null}
       {dispatch.siteless ? <p className="px-2 text-sm font-semibold text-warning">Planta sin asignar. Confirma que el pedido sale de aquí antes de comenzar.</p> : null}
       <div className={`${CARD} px-[18px] py-4`}><b className="text-[15px]">Avance del pedido de hoy</b><div aria-hidden className="my-2.5 flex gap-1">{marks.map((mark, index) => <i key={index} className={`h-2 flex-1 rounded-full ${tone[mark]}`} />)}</div><span className="text-sm text-on-surface-variant">{line}</span></div>
@@ -152,21 +153,21 @@ function Steps(props: StepProps) {
   );
 }
 
-function Pending({ desk, state, queue, dispatch, canWrite }: Props) {
+function Pending({ desk, state, queue, dispatch, canWrite, showCompany }: Props) {
   return (
     <>
-      <Scroll><Summary queue={queue} dispatch={dispatch} /><div className={CARD}><InfoRow label="Se pedirá">Transporte, conductor, evidencias</InfoRow><InfoRow label="Al terminar">Vale PDF y aviso</InfoRow></div></Scroll>
+      <Scroll><Summary queue={queue} dispatch={dispatch} showCompany={showCompany} /><div className={CARD}><InfoRow label="Se pedirá">Transporte, conductor, evidencias</InfoRow><InfoRow label="Al terminar">Vale PDF y aviso</InfoRow></div></Scroll>
       {canWrite ? <Foot testId="comenzar-despacho" label={state.busy === 'start' ? 'Comenzando…' : 'Comenzar despacho'} disabled={Boolean(state.busy)} onPress={() => void desk.start()} /> : null}
     </>
   );
 }
 
 /** Already out, or somebody else's to load: what it has, and its photos. */
-function Out({ desk, place, queue, dispatch, canWrite, onTemperature }: Props & { onTemperature: (shot?: ThermometerShot) => void }) {
+function Out({ desk, place, queue, dispatch, canWrite, showCompany, onTemperature }: Props & { onTemperature: (shot?: ThermometerShot) => void }) {
   return (
     <Scroll>
       {dispatch.state === 'dispatched' ? <div data-testid="ya-despachado" className="flex items-center gap-3 rounded-[26px] bg-primary/10 px-[18px] py-4 text-primary"><CheckCircle2 size={26} /><span><b className="block text-[17px]">Despachado{dispatch.departedAt ? ` a las ${limaTime(dispatch.departedAt)}` : ''}</b>{dispatch.voucher ? <small className="text-sm">Vale {dispatch.voucher}</small> : null}</span></div> : null}
-      <Summary queue={queue} dispatch={dispatch} />
+      <Summary queue={queue} dispatch={dispatch} showCompany={showCompany} />
       <Checks dispatch={dispatch} />
       <TemperatureBox desk={desk} place={place} dispatch={dispatch} canWrite={canWrite} onEdit={onTemperature} />
       <EvidenceGrid desk={desk} place={place} dispatch={dispatch} canWrite={canWrite} />

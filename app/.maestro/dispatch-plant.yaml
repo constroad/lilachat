@@ -90,6 +90,10 @@ appId: com.lilachat.app
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: h2-tanques
+# Only asphalt takes additive.
+- assertVisible: "Diésel"
+- assertNotVisible:
+    id: "aditivo-tk2"
 - tapOn:
     id: "avisar-aditivo"
 - extendedWaitUntil:
@@ -200,7 +204,7 @@ appId: com.lilachat.app
 - tapOn:
     id: "btn-usar-foto"
 - extendedWaitUntil:
-    visible: "Sí, 146 °C"
+    visible: "Sí, 148.5 °C"
     timeout: 40000
 - waitForAnimationToEnd
 - takeScreenshot: j1-lectura
@@ -238,8 +242,15 @@ appId: com.lilachat.app
 - tapOn:
     id: "guardar-cierre"
 - extendedWaitUntil:
+    visible: "Este pedido no tiene un informe.*"
+    timeout: 20000
+- extendedWaitUntil:
     notVisible:
       id: "hoja-cierre"
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: k3-cerrado
+# The order has no plant report: the sheet went by itself, and the unit is named by its plate.
+- assertVisible: "XYZ-987"
+- assertVisible:
+    id: "ya-despachado"

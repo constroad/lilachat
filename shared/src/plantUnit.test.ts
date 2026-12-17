@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { plantDispatchOf, type PlantDispatch } from './plantDispatch.js';
 import { rawDispatch } from './plantDispatch.fixture.js';
-import { canFinish, canOpenStep, canRemoveFile, closingFor, closingIsReady, unitStepNow, emergencyPlate, finishRows, licenseLine, loadOf, matchDrivers, matchTrucks, missingLine, newDriverProblem, recentTrucks, stepIsDone, temperatureReading, temperatureStep, typedTemperature, unitChecks, withRecentTruck } from './plantUnit.js';
+import { canFinish, canOpenStep, canRemoveFile, closingFor, closingIsReady, unitStepNow, emergencyPlate, figureIsLong, finishRows, licenseLine, loadOf, matchDrivers, matchTrucks, missingLine, newDriverProblem, recentTrucks, stepIsDone, temperatureReading, temperatureStep, typedTemperature, unitChecks, unitTitle, withRecentTruck } from './plantUnit.js';
 
 const unit = (over: Record<string, unknown> = {}): PlantDispatch => plantDispatchOf(rawDispatch(over))!;
 const ready = () => unit({ temperatura: 146, temperaturaOrigen: 'foto', evidencias: 3, falta: [] });
 const truck = (id: string, plate: string) => ({ id, plate, m3: 15, measured: true });
+
+describe('how a unit is named', () => {
+  it('waiting or loading, by its load; already out, by its plate', () => {
+    expect([unit(), unit({ estado: 'despachado' }), unit({ estado: 'despachado', volquete: null })].map(unitTitle)).toEqual(['15 m³ · MAC-2', 'ABC-123', '15 m³ · MAC-2']);
+  });
+});
+
+describe('the thermometer\'s figure', () => {
+  it('one with decimals is drawn smaller, so its last digit is not cut', () => {
+    expect(['', '146', '148.5', '148,55'].map(figureIsLong)).toEqual([false, false, true, true]);
+  });
+});
 
 describe('the three steps', () => {
   it('opens on what is missing, and a step opens only after the ones before it', () => {

@@ -37,8 +37,8 @@ function TankCard(props: Props & { tank: Tank }) {
         {full === null ? null : <span role="img" aria-label={`${full} % lleno`} className="flex h-24 w-14 shrink-0 items-end overflow-hidden rounded-2xl bg-outline/15"><i className="block w-full bg-primary" style={{ height: `${full}%` }} /></span>}
         <span className="min-w-0"><b className="block text-lg">{tank.name}</b><b className="mt-1 block text-2xl tabular-nums">{tank.gallons === null ? 'Sin medida' : gallonsLine(tank.gallons)}</b>{tank.usableGal === null ? null : <small className="text-sm text-on-surface-variant">Utilizables {gallonsLine(tank.usableGal)}</small>}</span>
       </div>
-      <button type="button" aria-expanded={open} data-testid={`aditivo-${tank.id}`} onClick={() => setOpen(!open)} className="flex min-h-[58px] w-full items-center gap-3 border-t border-outline/15 px-[18px] text-left"><Calculator size={20} /><b className="flex-1 text-[15px]">Calcular aditivo</b><ChevronDown size={20} className={open ? 'rotate-180' : ''} /></button>
-      {open ? <Additive {...props} /> : null}
+      {tank.takesAdditive ? <button type="button" aria-expanded={open} data-testid={`aditivo-${tank.id}`} onClick={() => setOpen(!open)} className="flex min-h-[58px] w-full items-center gap-3 border-t border-outline/15 px-[18px] text-left"><Calculator size={20} /><b className="flex-1 text-[15px]">Calcular aditivo</b><ChevronDown size={20} className={open ? 'rotate-180' : ''} /></button> : null}
+      {open && tank.takesAdditive ? <Additive {...props} /> : null}
     </div>
   );
 }

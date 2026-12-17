@@ -21,12 +21,13 @@ const SHORT_WINDOW = 500;
 const PICTURE = { width: 80, height: 80, borderRadius: 18 };
 const SOURCE = { photo: 'Leída de la foto', manual: 'Escrita a mano' } as const;
 
-function Summary({ queue, dispatch }: { queue: PlantQueue; dispatch: PlantDispatch }) {
+/** The client goes on the company's band; without it, here. */
+function Summary({ queue, dispatch, showCompany }: Pick<Props, 'queue' | 'dispatch' | 'showCompany'>) {
   const colors = useColores();
   const { marks, line } = unitMarks(queue, dispatch);
   return (
     <>
-      <View className="px-2"><Text className="text-[26px] font-extrabold text-on-surface">{loadOf(dispatch)}</Text><SiteLine site={dispatch.site} /></View>
+      <View className="px-2"><Text className="text-[26px] font-extrabold text-on-surface">{loadOf(dispatch)}</Text>{showCompany || !dispatch.client ? null : <Text testID="cliente-del-despacho" className="text-[15px] font-semibold text-on-surface">{dispatch.client}</Text>}<SiteLine site={dispatch.site} /></View>
       {dispatch.plant ? <View testID="planta-del-despacho" className="min-h-[44px] flex-row items-center gap-2 self-start rounded-full bg-surface px-4"><Factory size={18} color={colors['on-surface']} /><Text className="text-[14px] font-bold text-on-surface">{dispatch.plant.name}</Text></View> : null}
       {dispatch.siteless ? <Text className="px-2 text-[14px] font-semibold text-warning">Planta sin asignar. Confirma que el pedido sale de aquí antes de comenzar.</Text> : null}
       <View className={`${CARD} px-[18px] py-4`}><Text className="text-[15px] font-bold text-on-surface">Avance del pedido de hoy</Text><View className="my-2.5 flex-row gap-1">{marks.map((mark, index) => <View key={index} className={`h-2 flex-1 rounded-full ${MARK_TONE[mark]}`} />)}</View><Text className={`text-[14px] ${MUTED}`}>{line}</Text></View>
@@ -99,23 +100,23 @@ function Steps(props: StepsProps) {
   );
 }
 
-function Waiting({ desk, state, queue, dispatch, canWrite, bottom }: Props) {
+function Waiting({ desk, state, queue, dispatch, canWrite, showCompany, bottom }: Props) {
   return (
     <>
-      <Scroll><Summary queue={queue} dispatch={dispatch} /><View className={CARD}><InfoRow first label="Se pedirá">Transporte, conductor, evidencias</InfoRow><InfoRow label="Al terminar">Vale PDF y aviso</InfoRow></View></Scroll>
+      <Scroll><Summary queue={queue} dispatch={dispatch} showCompany={showCompany} /><View className={CARD}><InfoRow first label="Se pedirá">Transporte, conductor, evidencias</InfoRow><InfoRow label="Al terminar">Vale PDF y aviso</InfoRow></View></Scroll>
       {canWrite ? <Foot testID="comenzar-despacho" label={state.busy === 'start' ? 'Comenzando…' : 'Comenzar despacho'} disabled={Boolean(state.busy)} bottom={bottom} onPress={() => void desk.start()} /> : null}
     </>
   );
 }
 
 /** Already out, or somebody else's to load: what it has, and its photos. */
-function Out({ desk, place, queue, dispatch, canWrite, bottom, onTemperature }: Props & { onTemperature: (shot?: ThermometerShot) => void }) {
+function Out({ desk, place, queue, dispatch, canWrite, showCompany, bottom, onTemperature }: Props & { onTemperature: (shot?: ThermometerShot) => void }) {
   const colors = useColores();
   const left = dispatch.departedAt ? ` a las ${limaTime(dispatch.departedAt)}` : '';
   return (
     <Scroll bottom={bottom}>
       {dispatch.state === 'dispatched' ? <View testID="ya-despachado" className="flex-row items-center gap-3 rounded-[26px] bg-primary/10 px-[18px] py-4"><CheckCircle2 size={26} color={colors.primary} /><View className="min-w-0 flex-1"><Text className="text-[17px] font-bold text-primary">Despachado{left}</Text>{dispatch.voucher ? <Text className="text-[14px] text-primary">Vale {dispatch.voucher}</Text> : null}</View></View> : null}
-      <Summary queue={queue} dispatch={dispatch} />
+      <Summary queue={queue} dispatch={dispatch} showCompany={showCompany} />
       <Checks dispatch={dispatch} />
       <TemperatureBox desk={desk} place={place} dispatch={dispatch} canWrite={canWrite} onEdit={onTemperature} />
       <EvidenceGrid desk={desk} place={place} dispatch={dispatch} canWrite={canWrite} />

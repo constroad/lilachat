@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react';
-import { closeDispatches, loadOf, noticeMs, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch, type PlantPage } from '@lilachat/shared';
+import { closeDispatches, noticeMs, openDispatches, showsCompany, unitTitle, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch, type PlantPage } from '@lilachat/shared';
 import { CompanyBand } from './dispatchPieces';
 import { LabView } from './LabView';
 import { PlantMenu } from './PlantMenu';
@@ -65,7 +65,7 @@ export function DispatchScreen({ place, desk, onClose }: OpenDispatches & { onCl
       <section role="dialog" aria-label="Despachos" data-testid="pantalla-despachos" className="relative flex h-full w-full flex-col overflow-hidden bg-list pt-[env(safe-area-inset-top)] text-on-surface sm:h-[92%] sm:max-w-2xl sm:rounded-[30px] sm:shadow-2xl dark:sm:ring-1 dark:sm:ring-outline/20">
         <header className="flex min-h-[62px] shrink-0 items-center gap-1 px-2">
           <button type="button" aria-label="Volver" data-testid="despachos-volver" onClick={back} className={ROUND}><ArrowLeft size={22} /></button>
-          <h2 className="min-w-0 flex-1 truncate text-xl font-bold">{page ? PAGE_TITLE[page] : dispatch ? loadOf(dispatch) : 'Despachos'}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-xl font-bold">{page ? PAGE_TITLE[page] : dispatch ? unitTitle(dispatch) : 'Despachos'}</h2>
           {dispatch || page ? null : <button type="button" aria-label="Actualizar" data-testid="despachos-actualizar" disabled={state.loading} onClick={() => void desk.load()} className={ROUND}><RefreshCw size={20} className={state.loading && queue ? 'animate-spin motion-reduce:animate-none' : ''} /></button>}
           {queue && !page ? <button type="button" aria-label="Acciones de planta" data-testid="acciones-de-planta" onClick={() => setMenu(true)} className={ROUND}><Menu size={22} /></button> : null}
         </header>

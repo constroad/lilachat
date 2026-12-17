@@ -98,6 +98,29 @@ describe('the plant beside its units', () => {
     expect(screen.queryByTestId('hoja-cierre')).toBeNull();
   });
 
+  it('without a plant report the closing goes by itself, saying why', async () => {
+    const { tap } = await opened({ terminar_despacho: { data: { despacho: rawDispatch({ ...ready, estado: 'despachado' }) } }, cerrar_informe_de_planta: { error: 'refused', code: 'sin_informe', message: 'x' } }, { ...single, despachos: [rawDispatch(ready)] });
+    await tap('despacho-d1');
+    await tap('terminar-despacho');
+    await tap('confirmar-salida');
+    await tap('sin-observaciones');
+    await tap('guardar-cierre');
+    expect(screen.queryByTestId('hoja-cierre')).toBeNull();
+    expect(screen.getByTestId('aviso-despachos')).toHaveTextContent('Este pedido no tiene un informe de planta que cerrar.');
+    expect(screen.getByRole('heading', { level: 2, name: 'ABC-123' })).toBeVisible();
+    expect(screen.getByTestId('cliente-del-despacho')).toHaveTextContent('Cliente de prueba');
+    expect(screen.getByText('15 m³ · MAC-2')).toBeVisible();
+  });
+
+  it('a tank that is not asphalt has no additive to calculate', async () => {
+    const { tap } = await opened({ aditivo_de_tanque: { data: { tanques: [{ id: 'pen', nombre: 'PEN', contenido: 'pen' }, { id: 'oil', nombre: 'Diésel', contenido: 'petroleum' }] } } });
+    await tap('acciones-de-planta');
+    await tap('accion-tanques');
+    expect(screen.getByTestId('aditivo-pen')).toBeVisible();
+    expect(screen.getByTestId('tanques')).toHaveTextContent('Diésel');
+    expect(screen.queryByTestId('aditivo-oil')).toBeNull();
+  });
+
   it('the production is offered where the person may write, and ending it tells the group once confirmed', async () => {
     const { tap, sent } = await opened({ produccion_de_planta: { data: { produccion: {} } } });
     expect(screen.queryByTestId('comenzar-produccion-b')).toBeNull();

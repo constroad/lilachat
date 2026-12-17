@@ -490,3 +490,26 @@ describe('a channel shared with another space: the role is the one in the space 
     });
   });
 });
+
+describe('the plant\'s dispatches (agentes 16/12)', () => {
+  const place = '?place=space';
+  const start = (as: Who) => request(app).post(`/api/workspaces/${spaceId}/shortcuts`).set(as).send({ app_id: appId, shortcut: 'cola_de_despachos' });
+  beforeEach(async () => {
+    await BotAppModel.updateOne({ _id: appId }, { $set: { shortcuts: [{ key: 'cola_de_despachos', name: 'Despachos', audience: 'everyone' }] } });
+    await BotInstallationModel.updateOne({ appId }, { $unset: { itemsV2: 1 } });
+    forgetBots();
+  });
+
+  it('are born off also in an installation that was not migrated', async () => {
+    expect([await offered(asJose, place), await offered(asAna, place)]).toEqual([[], []]);
+    await start(asAna).expect(403);
+  });
+
+  it('on for everyone, a guest of the space still has no way in', async () => {
+    await enable({ 'shortcut:cola_de_despachos': { global: true, who: { kind: 'everyone' } } });
+    await WorkspaceMemberModel.updateOne({ userId: luis }, { $set: { role: 'guest' } });
+    expect([await offered(asAna, place), await offered(asLuis, place)]).toEqual([['cola_de_despachos'], []]);
+    await start(asLuis).expect(403);
+    expect(heard).toHaveLength(0);
+  });
+});

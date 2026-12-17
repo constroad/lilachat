@@ -285,7 +285,7 @@ export function TabsShell({
    * **conceder el permiso después no la hace aparecer**. El servicio queda
    * corriendo e invisible — que es justo lo que se vio en el emulador
    * (27/08/2026): `isForeground=true` y la bandeja vacía. Volver a llamar a
-   * `hold('connection')` dispara otro `onStartCommand`, que la publica de nuevo.
+   * Holding it again triggers another `onStartCommand`, which publishes it again.
    *
    * **Vive en su propio efecto y no con el del socket** (27/08/2026): al
    * agregarle el interruptor, tenerlos juntos hacía que tocar el switch

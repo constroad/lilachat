@@ -1,8 +1,10 @@
+import type { ShotMoment } from './unitMoments.js';
+
 /**
  * The photos of the dispatches still on the device (José 16/12: no photo of a load is lost for lack of signal).
  * An index by space: the file itself is the device's. PURE; each platform reads and writes its own.
  */
-export type ShelfEntry<Source> = { id: string; spaceId: string; dispatchId: string; thermometer: boolean; keptAt: number; source: Source };
+export type ShelfEntry<Source> = { id: string; spaceId: string; dispatchId: string; thermometer: boolean; /** Which of the truck's photos it is; those kept before 17/12 have none. */ moment?: ShotMoment; keptAt: number; source: Source };
 
 /** Older than this, the load was closed long ago: it would only fail every time. */
 const KEPT_MS = 7 * 24 * 60 * 60_000;

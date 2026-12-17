@@ -72,3 +72,6 @@ export function SiteLine({ site }: { site: string }) {
     <Pressable onPress={() => setWhole(!whole)} className="min-h-[44px] justify-center"><Text numberOfLines={whole ? undefined : SITE_LINES} className={`text-[14px] leading-5 ${MUTED}`}>Obra: {site}</Text></Pressable>
   );
 }
+
+/** Which photos are left: a notice, never a stop. */
+export const MomentsLeft = ({ text }: { text: string }) => <View testID="fotos-que-faltan" className="rounded-[20px] bg-warning/15 px-4 py-3"><Text className="text-[14px] font-semibold leading-5 text-on-surface">{text}</Text></View>;

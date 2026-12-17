@@ -29,19 +29,19 @@ function useBlink() {
   return { blink, style: useAnimatedStyle(() => ({ opacity: light.value })) };
 }
 
-type Params = { lens: RefObject<LensHandle | null>; sound: boolean; maxSeconds?: number; look: StampLook; burst: BurstSession };
+type Params = { lens: RefObject<LensHandle | null>; sound: boolean; maxSeconds?: number; look: StampLook; burst: BurstSession; first?: TakenMedia };
 
 /**
  * The photo, the video, or a recent one picked from the strip. One shot waits for `retake`; in a burst each goes to who
  * asked and the shutter answers again as soon as the lens is free, while the last picture is still being saved.
  */
-export function useCapture({ lens, sound, maxSeconds, look, burst }: Params) {
+export function useCapture({ lens, sound, maxSeconds, look, burst, first }: Params) {
   const { blink, style: blinkStyle } = useBlink();
   const [shooting, setShooting] = useState(false);
   /** Two taps in the same instant take one. */
   const locked = useRef(false);
   const [saving, setSaving] = useState(0);
-  const [taken, setTaken] = useState<TakenMedia | null>(null);
+  const [taken, setTaken] = useState<TakenMedia | null>(first ?? null);
   const video = useVideoRecording(lens, sound, maxSeconds);
   const full = roomLeft(burst.shots, burst.max) - saving <= 0;
   const frozen = (takenAt: string) => (look.on ? { stamp: stampAt(look.live.point, Boolean(look.logoUrl), takenAt), seen: { stamp: look.live.stamp, logoUrl: look.logoUrl } } : {});

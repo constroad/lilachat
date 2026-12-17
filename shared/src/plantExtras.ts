@@ -1,3 +1,4 @@
+import type { PlantPace } from './unitMoments.js';
 import { tankColorOf } from './tankColor.js';
 import { plantCompanyOf, dispatchFileOf, plantOrderOf, type DispatchFile, type PlantCompany, type PlantOrder, type Production, type QueueCompany } from './plantDispatch.js';
 
@@ -96,12 +97,16 @@ export const labOrdersOf = (target: string): string[] | null => (target.startsWi
 
 /* Production */
 const PRODUCTION_LABEL: Record<Production['state'], string> = { idle: 'Producción sin iniciar', running: 'Producción en marcha', ended: 'Producción terminada' };
-/** How a company's production stands, and what the person may do now. It can end without having started here: the public page starts it too. */
-export function productionView({ production, canWrite }: QueueCompany, today: boolean): { title: string; detail: string; running: boolean; canStart: boolean; canEnd: boolean } {
-  const { state, since, by } = production;
+/**
+ * How a company's production stands, and what the person may do now (José 17/12): a truck on the move means it began, whoever told it,
+ * so «Comenzar» goes; «Terminar» waits for the last one to leave. */
+export function productionView({ production, canWrite }: QueueCompany, today: boolean, pace: PlantPace): { title: string; detail: string; running: boolean; canStart: boolean; canEnd: boolean } {
+  const { since, by } = production;
+  const state = production.state === 'idle' && pace.moving ? 'running' : production.state;
   const known = [since ? `${state === 'ended' ? 'A' : 'Desde'} las ${limaTime(since)}` : '', by ?? ''].filter(Boolean).join(' · ');
-  const open = canWrite && today && state !== 'ended';
-  return { title: PRODUCTION_LABEL[state], detail: known || (state === 'idle' ? 'Foto y aviso al grupo de planta' : ''), running: state === 'running', canStart: open && state === 'idle', canEnd: open };
+  const open = canWrite && today;
+  const waiting = state === 'idle' ? 'Foto y aviso al grupo de planta' : state === 'running' && !pace.allOut ? 'Se termina al salir la última unidad' : '';
+  return { title: PRODUCTION_LABEL[state], detail: known || waiting, running: state === 'running', canStart: open && state === 'idle', canEnd: open && state === 'running' && pace.allOut };
 }
 const PRODUCTION_REPEATED: Record<string, string> = { ya_iniciado: 'La producción ya estaba iniciada. No se avisó otra vez.', ya_terminado: 'La producción ya estaba terminada. No se avisó otra vez.' };
 export const productionNotice = (code: string | undefined): string => (code && PRODUCTION_REPEATED[code]) || 'Aviso enviado al grupo de planta.';

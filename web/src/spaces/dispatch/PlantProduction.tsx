@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Factory, Play } from 'lucide-react';
-import { productionView, tellProduction, type DispatchDesk, type DispatchPlace, type QueueCompany } from '@lilachat/shared';
+import { productionView, tellProduction, type DispatchDesk, type DispatchPlace, type PlantPace, type QueueCompany } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { keepPhoto } from './dispatchApi';
 import { CompanyMark, MAIN_BUTTON, SOFT_BUTTON } from './dispatchPieces';
-import { shoot } from './EvidenceGrid';
+import { shoot } from './evidenceCamera';
 
 type Props = { desk: DispatchDesk; place: DispatchPlace; company: QueueCompany; onClose: () => void };
 
@@ -43,11 +43,11 @@ function EndSheet({ desk, company, named, onClose }: Omit<Props, 'place'> & { na
   );
 }
 
-/** How a company's production stands, and its next step in sight (prototype `cola`). It can end without having started here: the public page starts it too. */
-export function Production({ desk, place, company, named, today }: Omit<Props, 'onClose'> & { named: boolean; today: boolean }) {
+/** How a company's production stands, and its next step in sight (prototype `cola`). */
+export function Production({ desk, place, company, named, today, pace }: Omit<Props, 'onClose'> & { named: boolean; today: boolean; pace: PlantPace }) {
   const [file, setFile] = useState<File | null>(null);
   const [ending, setEnding] = useState(false);
-  const { title, detail, running, canStart, canEnd } = productionView(company, today);
+  const { title, detail, running, canStart, canEnd } = productionView(company, today, pace);
   const take = () => shoot('production', setFile);
   return (
     <div className="space-y-2.5 border-t border-outline/15 px-4 py-3 first:border-t-0">
@@ -55,12 +55,8 @@ export function Production({ desk, place, company, named, today }: Omit<Props, '
         <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${running ? 'bg-primary/10 text-primary' : 'bg-surface-variant'}`}>{running ? <Play size={20} /> : <Factory size={20} />}</span>
         <span className="min-w-0 flex-1">{named ? <CompanyMark company={company} /> : null}<b className="block text-[16px]">{title}</b>{detail ? <small className="block truncate text-[13px] text-on-surface-variant">{detail}</small> : null}</span>
       </div>
-      {canEnd ? (
-        <div className="flex gap-2">
-          {canStart ? <button type="button" data-testid={`comenzar-produccion-${company.id}`} onClick={take} className={`${MAIN_BUTTON} min-h-[48px] flex-[1.4] text-[15px]`}>Comenzar</button> : null}
-          <button type="button" data-testid={`terminar-produccion-${company.id}`} onClick={() => setEnding(true)} className={`${SOFT_BUTTON} min-h-[48px] flex-1`}>Terminar</button>
-        </div>
-      ) : null}
+      {canStart ? <button type="button" data-testid={`comenzar-produccion-${company.id}`} onClick={take} className={MAIN_BUTTON}>Comenzar producción</button> : null}
+      {canEnd ? <button type="button" data-testid={`terminar-produccion-${company.id}`} onClick={() => setEnding(true)} className={MAIN_BUTTON}>Finalizar producción</button> : null}
       {file ? <StartSheet key={file.lastModified} desk={desk} place={place} company={company} file={file} named={named} onAnother={take} onClose={() => setFile(null)} /> : null}
       {ending ? <EndSheet desk={desk} company={company} named={named} onClose={() => setEnding(false)} /> : null}
     </div>

@@ -4,7 +4,9 @@ import { useWebCameraAsk, type WebCameraAsk } from './cameraRequests';
 import { frameOf, useCameraStream, useLensControls, useWebLiveStamp, useWebRecorder, type CameraMode } from './useWebCamera';
 import { usePinchZoom, useZoomSlider, ZoomPills } from './WebZoom';
 import { BurstThumb, TakenSheet } from './BurstShots';
-import { Chips, DoneButton, HintPill, ModeTabs, ReviewBar, ShutterRow, StampOverlay, TopBar } from './CameraControls';
+import { Chips, DoneButton, HintPill, ModeTabs, ReviewBar, ShutterRow, StampOverlay, TopBar, WIDE } from './CameraControls';
+import { GLASS } from './glass';
+import { MeasurePanel, type WebMeasure } from './MeasurePanel';
 import { shotNameOf, withStamp } from './shotStamp';
 import { useBurst, type Burst } from './useBurst';
 import { useCurrentSpaceLogo } from '../../spaces/currentSpace';
@@ -12,7 +14,10 @@ import { useBackCloses } from '../../pwa/useBackCloses';
 
 const DENIED = 'Para tomar la foto, la cámara tiene que estar prendida. Permite la cámara en el navegador.';
 const LOGO_KEY = 'lilachat.camara.logo';
-type Taken = { blob: Blob; url: string; takenAt: string };
+/** Without `blob`: the one already kept, opened to correct its number. */
+type Taken = { blob: Blob | null; url: string; takenAt: string };
+const keptPicture = (url: string | undefined): Taken | null => (url ? { blob: null, url, takenAt: '' } : null);
+const isFilmed = (taken: Taken | null): boolean => taken?.blob?.type.startsWith('video/') === true;
 type Facing = 'environment' | 'user';
 
 function readLogoPref(): boolean {
@@ -65,7 +70,8 @@ function useShooting(ask: WebCameraAsk, onShot: (blob: Blob, takenAt: string) =>
  * one while it compresses. One photo is reviewed before it is used; with `burst` it stays open and each shot leaves at once.
  */
 export function WebCamera({ ask, onDone }: { ask: WebCameraAsk; onDone: (file: File | null) => void }) {
-  const [taken, setTaken] = useState<Taken | null>(null);
+  const [taken, setTaken] = useState<Taken | null>(() => keptPicture(ask.measure?.picture));
+  const [writing, setWriting] = useState(false);
   const [looking, setLooking] = useState(false);
   const [blinks, setBlinks] = useState(0);
   const gallery = useRef<HTMLInputElement>(null);
@@ -80,9 +86,9 @@ export function WebCamera({ ask, onDone }: { ask: WebCameraAsk; onDone: (file: F
   const lens = useLensControls(camera.stream);
   const zoomSlider = useZoomSlider();
   const pinch = usePinchZoom(lens, zoomSlider);
-  useEffect(() => () => void (taken && URL.revokeObjectURL(taken.url)), [taken]);
+  useEffect(() => () => void (taken?.blob && URL.revokeObjectURL(taken.url)), [taken]);
   // The phone's Back undoes one thing at a time: the recording stops (and is kept), the review closes, then the camera.
-  useBackCloses(taken || recorder.recording ? 2 : 1, () => (recorder.recording ? recorder.stop() : taken ? setTaken(null) : onDone(null)));
+  useBackCloses(taken || writing || recorder.recording ? 2 : 1, () => (recorder.recording ? recorder.stop() : writing ? setWriting(false) : taken ? setTaken(null) : onDone(null)));
   const pick = (files: File[]) => (ask.burst ? files.forEach(burst.take) : files[0] && onDone(files[0]));
   return (
     <div data-testid="camara-web" role="dialog" aria-modal="true" aria-label={ask.title} className="fixed inset-0 z-[90] overflow-hidden bg-black text-white">
@@ -90,11 +96,11 @@ export function WebCamera({ ask, onDone }: { ask: WebCameraAsk; onDone: (file: F
       {blinks ? <i key={blinks} aria-hidden className="camera-blink pointer-events-none absolute inset-0 bg-white opacity-0" /> : null}
       {/* Over the picture and never over each other: upright one under the other, sideways the controls in a column on the right. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col gap-3 pb-[max(16px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] pt-[max(12px,env(safe-area-inset-top))] landscape:flex-row">
-        <OverPicture ask={ask} shooting={shooting} lens={lens} reviewing={taken !== null} />
+        <OverPicture ask={ask} shooting={shooting} lens={lens} reviewing={taken !== null} kept={taken !== null && !taken.blob} />
         <div className="pointer-events-auto mx-auto flex w-full max-w-[460px] shrink-0 flex-col items-center justify-end gap-2.5 landscape:mx-0 landscape:w-[300px] landscape:gap-1.5">
-          {taken
-            ? <ReviewBar video={taken.blob.type.startsWith('video/')} onRetake={() => setTaken(null)} onUse={() => onDone(shooting.fileOf(taken.blob, taken.takenAt))} />
-            : <LiveControls ask={ask} shooting={shooting} burst={burst} zoom={<ZoomPills lens={lens} slider={zoomSlider} />} onLook={() => setLooking(true)} onGallery={() => gallery.current?.click()} onClose={() => onDone(null)} />}
+          {taken || writing
+            ? <AfterShot ask={ask} taken={taken} fileOf={shooting.fileOf} onBack={() => (setTaken(null), setWriting(false))} onDone={onDone} />
+            : <LiveControls ask={ask} shooting={shooting} burst={burst} zoom={<ZoomPills lens={lens} slider={zoomSlider} />} onLook={() => setLooking(true)} onGallery={() => gallery.current?.click()} onByHand={ask.measure && (() => setWriting(true))} onClose={() => onDone(null)} />}
         </div>
       </div>
       {looking ? <TakenSheet burst={burst} onClose={() => setLooking(false)} /> : null}
@@ -107,7 +113,7 @@ export function WebCamera({ ask, onDone }: { ask: WebCameraAsk; onDone: (file: F
 type Shooting = ReturnType<typeof useShooting>;
 
 /** What is written over the picture: the title or the clock, the flash, the chips, the logo and the live stamp. */
-function OverPicture({ ask, shooting, lens, reviewing }: { ask: WebCameraAsk; shooting: Shooting; lens: ReturnType<typeof useLensControls>; reviewing: boolean }) {
+function OverPicture({ ask, shooting, lens, reviewing, kept }: { ask: WebCameraAsk; shooting: Shooting; lens: ReturnType<typeof useLensControls>; reviewing: boolean; /** Its stamp is already burned in. */ kept: boolean }) {
   const { camera, live, logo, recorder } = shooting;
   const clock = recorder.recording ? recordingLabel(recorder.elapsedMs, ask.video?.maxSeconds) : null;
   const chips = !reviewing && !recorder.recording && camera.state === 'live';
@@ -115,25 +121,39 @@ function OverPicture({ ask, shooting, lens, reviewing }: { ask: WebCameraAsk; sh
     <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-2">
       <div className="space-y-2">
         <TopBar title={ask.title} clock={clock} flash={lens.canTorch && !reviewing ? { on: lens.torch, toggle: lens.toggleTorch } : null} />
-        <div className="flex items-start justify-between gap-2">{chips ? <Chips point={live.point} logo={logo} onLogo={shooting.toggleLogo} /> : <span />}<LogoPicture shown={logo && camera.state !== 'denied'} /></div>
+        <div className="flex items-start justify-between gap-2">{chips ? <Chips point={live.point} logo={logo} onLogo={shooting.toggleLogo} /> : <span />}<LogoPicture shown={logo && camera.state !== 'denied' && !kept} /></div>
       </div>
-      {camera.state === 'denied' ? null : <StampOverlay stamp={live.stamp} />}
+      {camera.state === 'denied' || kept ? null : <StampOverlay stamp={live.stamp} />}
     </div>
   );
 }
 
-type LiveControlsProps = { ask: WebCameraAsk; shooting: Shooting; burst: Burst; zoom: ReactNode; onLook: () => void; onGallery: () => void; onClose: () => void };
+/** With something taken, or a number to write: it is measured, or looked at before it is used. */
+function AfterShot({ ask, taken, fileOf, onBack, onDone }: { ask: WebCameraAsk; taken: Taken | null; fileOf: Shooting['fileOf']; onBack: () => void; onDone: (file: File | null) => void }) {
+  const file = taken?.blob ? fileOf(taken.blob, taken.takenAt) : null;
+  if (ask.measure) return <Measuring key={taken?.url ?? 'hand'} measure={ask.measure} file={file} backLabel={taken ? 'Repetir' : 'Volver'} onBack={onBack} onSaved={() => onDone(null)} />;
+  return <ReviewBar video={isFilmed(taken)} onRetake={onBack} onUse={() => onDone(file)} />;
+}
+
+/** One reading per photo; over the one already kept, or by hand, nothing is read. */
+function Measuring({ measure, file, ...rest }: { measure: WebMeasure; file: File | null; backLabel: string; onBack: () => void; onSaved: () => void }) {
+  const [shot] = useState(() => (file ? measure.read(file) : null));
+  return <MeasurePanel measure={measure} shot={shot} {...rest} />;
+}
+
+type LiveControlsProps = { ask: WebCameraAsk; shooting: Shooting; burst: Burst; zoom: ReactNode; onLook: () => void; onGallery: () => void; onByHand?: (() => void) | undefined; onClose: () => void };
 /** From top to bottom: what there is to say, the zoom, the shutter, «Foto | Video» and the way out. */
-function LiveControls({ ask, shooting, burst, zoom, onLook, onGallery, onClose }: LiveControlsProps) {
+function LiveControls({ ask, shooting, burst, zoom, onLook, onGallery, onByHand, onClose }: LiveControlsProps) {
   const { state } = shooting.camera;
   const { recording } = shooting.recorder;
   const { shots, full, newest } = burst;
   return (
     <>
-      <HintPill text={state === 'denied' ? DENIED : burstHint(shots, ask.burst?.max)} />
+      <HintPill text={state === 'denied' ? DENIED : burstHint(shots, ask.burst?.max) ?? ask.hint ?? null} />
       {state === 'live' ? zoom : null}
       <ShutterRow mode={shooting.mode} recording={recording} resting={state !== 'live' || (full && !recording)} thumb={shots.length ? <BurstThumb shots={shots} flying={newest} onOpen={onLook} /> : null} onShoot={() => void shooting.shoot()} onFlip={shooting.flip} onGallery={ask.gallery === false ? undefined : onGallery} />
       {ask.video && !recording ? <ModeTabs mode={shooting.mode} onMode={shooting.setMode} /> : null}
+      {onByHand ? <button type="button" data-testid="temperatura-a-mano" onClick={onByHand} className={`${WIDE} ${GLASS}`}>Escribir a mano</button> : null}
       {recording ? null : <DoneButton label={doneLabel(shots)} taken={shots.length > 0} onClick={onClose} />}
     </>
   );
@@ -148,7 +168,7 @@ function LogoPicture({ shown }: { shown: boolean }) {
 /** Edge to edge, with a soft shade where the controls go. */
 function ShotOrLive(props: { camera: ReturnType<typeof useCameraStream>; taken: Taken | null; facing: Facing; pinch: ReturnType<typeof usePinchZoom> }) {
   const mirror = props.facing === 'user' ? '-scale-x-100' : '';
-  const filmed = props.taken?.blob.type.startsWith('video/');
+  const filmed = isFilmed(props.taken);
   return (
     // touch-none: two fingers zoom the lens, not the page.
     <div className="absolute inset-0 touch-none" {...(props.taken ? {} : props.pinch)}>

@@ -41,7 +41,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - `dispatchDesk.ts` (shared) guarda el estado y hace las acciones, una a la vez; la app y la web solo lo dibujan.
   `dispatchHost.ts` mantiene la única pantalla abierta: girar el teléfono o cambiar el ancho no la cierra.
 - Web, `web/src/spaces/dispatch/`: `DispatchScreen` (en la raíz, `Shell.tsx`), `QueueView`, `UnitView`, `UnitSheets`,
-  `EvidenceGrid`, `PlantMenu`. Se abre desde el ⚡ del espacio y el de un chat.
+  `MomentSlots`, `evidenceCamera.ts`, `PlantMenu`. Se abre desde el ⚡ del espacio y el de un chat.
 - La empresa se ve en la fila, en una franja fija durante toda la unidad y en la hoja de salida (José 16/12). Con una
   sola empresa no se dibuja. Con `puedeEscribir: false` no hay acciones.
 - App, `app/src/spaces/dispatch/`: las mismas piezas, más `UnitSteps` y `EvidenceViewer`. `DispatchScreenHost` vive en
@@ -77,13 +77,20 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   «MAL001» se rechaza y «LEN001» pierde la respuesta. En la app, `app/.maestro/dispatch.yaml` y después
   `dispatch-plant.yaml`, con el mismo arnés.
 - La temperatura con decimales («148.5») se dibuja más chica (`figureIsLong`): antes perdía el último dígito.
-- **Termómetro**: la foto se ve grande junto al número. Mientras se lee (2 a 4 s) se puede escribir, y una lectura tardía
+- **Termómetro**: se toma, se lee, se corrige (+, −, o escribiendo) y se guarda dentro de la cámara, sobre su foto
+  (`MeasurePanel`, José 17/12). Al tocar la temperatura guardada se abre sobre su misma foto. «Escribir a mano» está en la
+  cámara; sin permiso de cámara, o en una computadora, sale la hoja. Mientras se lee (2 a 4 s) se puede escribir, y una lectura tardía
   nunca pisa lo escrito. La temperatura se guarda solo cuando la persona confirma, y recién ahí sube su foto: una
   descartada no queda en Portal (`saveTemperature`, E2E 16/12). Con agentes en `unavailable` se escribe a mano y la
   foto siguiente se vuelve a pedir.
-- **Producción** (`PlantProduction`): una fila por empresa en la cola. «Comenzar» pide la foto y la muestra antes de
-  avisar; «Terminar» dice qué se avisa. Se puede terminar sin haber comenzado aquí: la página de Portal también comienza.
+- **Producción** (`PlantProduction`): una fila por empresa en la cola. «Comenzar producción» pide la foto y la muestra antes de
+  avisar. Con un viaje en curso o despachado ya está en marcha y no se ofrece; «Finalizar producción» sale recién con
+  todas las unidades de la empresa despachadas (`productionView` y `paceOf`, José 17/12).
 - **Laboratorio** (`LabView`): una foto va a uno o varios pedidos del día. Sin señal se guarda igual que las demás.
+- **Fotos por momento (José 17/12, `shared/src/unitMoments.ts` y `MomentSlots`):** Ingreso, Temperatura, Salida y Otras, dos por
+  fila en cualquier pantalla. Foto o video en todos menos la temperatura. «Otras» tiene Cámara y Galería a la vista; las de
+  antes salen ahí. El momento va al inicio del nombre del archivo («Ingreso-…», «Salida-…»), que Portal conserva;
+  renombrar no lo quita. Con una foto se puede terminar; las que faltan se avisan en el paso 3 y en la hoja de salida.
 - **Evidencias seguidas (José 17/12):** la cámara queda abierta y cada toma sube sola, sin revisión (`desk.uploadForBurst`,
   una tras otra). Quitarla desde la cámara la descarta si espera y la borra en Portal si ya llegó, por el `mediaId` de la
   respuesta o el único archivo nuevo; si no se sabe cuál es, dice «Quítala desde la lista». El termómetro sigue siendo una.

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, Check, Truck } from 'lucide-react';
-import { companyChips, leftToSendLine, limaDay, unitStepNow, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DispatchDesk, type DispatchPlace, type DeskState, type PlantDispatch, type PlantQueue, type QueueSegment } from '@lilachat/shared';
+import { companyChips, leftToSendLine, limaDay, unitStepNow, limaTime, loadOf, orderProgress, queueDays, queueCounts, paceOf, queueScreenOf, showsCompany, type DispatchDesk, type DispatchPlace, type DeskState, type PlantDispatch, type PlantQueue, type QueueSegment } from '@lilachat/shared';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { ListSkeleton } from '../../ui/ListCard';
 import { Overlay } from '../../ui/Overlay';
@@ -104,7 +104,7 @@ export function QueueView({ desk, place, state }: { desk: DispatchDesk; place: D
     <div className="space-y-3 pb-6">
       <Strip queue={queue} dayLabel={dayLabel} onDay={() => setDays(true)} />
       {left ? <button type="button" data-testid="fotos-por-subir" onClick={() => void desk.retryUploads()} className="flex min-h-[56px] w-full items-center justify-between rounded-[26px] bg-error/10 px-[18px] text-[15px] font-bold text-error">{left}<span className="underline">Reintentar</span></button> : null}
-      {queue.companies.length ? <div className={CARD}>{queue.companies.map((company) => <Production key={company.id} desk={desk} place={place} company={company} named={several} today={state.day === limaDay(now)} />)}</div> : null}
+      {queue.companies.length ? <div className={CARD}>{queue.companies.map((company) => <Production key={company.id} desk={desk} place={place} company={company} named={several} today={state.day === limaDay(now)} pace={paceOf(queue, company.id)} />)}</div> : null}
       <Progress queue={queue} companyId={companyId} />
       <SegmentedTabs active={segment} onChange={setSegment} segments={[{ key: 'queue', label: 'En cola', count: counts.waiting, testId: 'ver-en-cola' }, { key: 'dispatched', label: 'Despachados', count: counts.dispatched, testId: 'ver-despachados' }]} />
       {several ? (

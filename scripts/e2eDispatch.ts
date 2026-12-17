@@ -186,7 +186,9 @@ export function receiveEvidence(url: string, body: string): boolean {
     return true;
   }
   if (!unit || !key) return false;
-  if (!landed.has(key)) unit.files.push(fileOf(clase, /Content-Type: video\//i.test(body) ? 'video' : 'foto'));
+  // The moment goes in the name, and Portal keeps it.
+  const kept = /filename="([^"]+)"/.exec(body)?.[1];
+  if (!landed.has(key)) unit.files.push({ ...fileOf(clase, /Content-Type: video\//i.test(body) ? 'video' : 'foto'), ...(kept && clase !== 'termometro' ? { nombre: kept } : {}) });
   landed.add(key);
   return true;
 }

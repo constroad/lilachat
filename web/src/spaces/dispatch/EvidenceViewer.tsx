@@ -21,14 +21,14 @@ export function FileTile({ file, desk, removable, onOpen }: { file: LabFile; des
   );
 }
 
-export function PendingTile({ desk, upload }: { desk: DispatchDesk; upload: PendingUpload }) {
+export function PendingTile({ desk, upload, shape = TILE, title }: { desk: DispatchDesk; upload: PendingUpload; shape?: string; /** The moment it is for. */ title?: string }) {
   return (
-    <span className="block">
-      <span className={TILE}>
+    <span className="block" data-testid="subiendo">
+      <span className={shape}>
         {upload.kind === 'video' ? <video src={upload.preview} muted className="h-full w-full object-cover opacity-50" /> : <img src={upload.preview} alt="" className="h-full w-full object-cover opacity-50" />}
         {upload.failed
           ? <button type="button" data-testid="reintentar-subida" onClick={() => void desk.retryUpload(upload.id)} className="absolute inset-0 grid place-items-center bg-black/55 p-2 text-center text-[13px] font-bold text-white">Reintentar</button>
-          : <span className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-center text-xs font-bold text-white">Subiendo…</span>}
+          : <span className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-center text-xs font-bold text-white">{title ? `${title} · ` : ''}Subiendo…</span>}
         {upload.failed ? <button type="button" aria-label="Descartar" onClick={() => desk.discardUpload(upload.id)} className="absolute right-0 top-0 grid h-11 w-11 place-items-center text-white"><X size={18} /></button> : null}
       </span>
       {upload.failed ? <span className="mt-1 block text-[12px] leading-4 text-error">{upload.failed}</span> : null}

@@ -125,28 +125,34 @@ appId: com.lilachat.app
     id: "siguiente-paso"
 - waitForAnimationToEnd
 - takeScreenshot: e4-evidencias
+# The number by hand, inside the same camera (José 17/12).
+- tapOn:
+    id: "lugar-temperature"
+- extendedWaitUntil:
+    visible:
+      id: "temperatura-a-mano"
+    timeout: 30000
 - tapOn:
     id: "temperatura-a-mano"
 - waitForAnimationToEnd
 - takeScreenshot: e5-temperatura
-
-# The photo, with Obrix's camera.
 - tapOn:
     id: "temperatura-mas"
 - tapOn:
     id: "guardar-temperatura"
 - extendedWaitUntil:
-    visible:
-      id: "corregir-temperatura"
+    visible: "A mano, sin foto"
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: f1-temperatura
+
+# The truck comes in: its place opens Obrix's camera.
 - scrollUntilVisible:
     element:
-      id: "tomar-foto"
+      id: "lugar-arrival"
     visibilityPercentage: 40
 - tapOn:
-    id: "tomar-foto"
+    id: "lugar-arrival"
 - waitForAnimationToEnd
 - takeScreenshot: f2-camara
 - extendedWaitUntil:
@@ -190,14 +196,24 @@ appId: com.lilachat.app
     id: "btn-listo-camara"
 - extendedWaitUntil:
     visible:
-      id: "evidencia-1"
+      id: "ver-arrival"
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: f4-subida
+- scrollUntilVisible:
+    element:
+      id: "fotos-que-faltan"
+    visibilityPercentage: 60
+- assertVisible: "Falta la foto de temperatura y salida. Puedes terminar igual."
 
 # Removed, and back.
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: "quitar-arrival"
+    visibilityPercentage: 60
 - tapOn:
-    id: "quitar-1"
+    id: "quitar-arrival"
 - extendedWaitUntil:
     visible:
       id: "deshacer"
@@ -206,7 +222,7 @@ appId: com.lilachat.app
     id: "deshacer"
 - extendedWaitUntil:
     visible:
-      id: "evidencia-1"
+      id: "ver-arrival"
     timeout: 15000
 
 # Leaving, with the company on the sheet.

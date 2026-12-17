@@ -28,6 +28,7 @@ export type { TakenMedia } from './cameraTypes';
 
 /** What draws over the shot once taken: where it goes and how to take it again. */
 export type TakenStep = { taken: TakenMedia; retake: () => void; layout: CameraLayout; insets: Insets };
+export type ByHandStep = Pick<TakenStep, 'layout' | 'insets'> & { back: () => void };
 export type CameraProps = {
   testID: string;
   /** The pill at the top: «Para: Planta» in the chat, the report's name in a form. */
@@ -46,6 +47,10 @@ export type CameraProps = {
   plain?: boolean;
   /** It stays open and gives each shot at once: nothing is reviewed and `renderTaken` is not called. */
   burst?: Burst<TakenMedia>;
+  /** It opens over this one, already taken; taking it again goes to the lens. */
+  first?: TakenMedia;
+  /** «Escribir a mano»: what takes the controls' place, with the lens still on. */
+  byHand?: (step: ByHandStep) => ReactNode;
   onGallery?: () => void;
   onClose: () => void;
   renderTaken: (step: TakenStep) => ReactNode;
@@ -86,14 +91,15 @@ function CameraBody(props: CameraProps & { backRef: { current: (() => void) | nu
   const [flash, setFlash] = useState<FlashMode>('auto');
   const [sound, setSound] = useState(true);
   const [panel, setPanel] = useState(0);
+  const [writing, setWriting] = useState(false);
   const look = useStampLook(!props.plain);
   const burst = useBurst(props.burst);
-  const capture = useCapture({ lens, sound, maxSeconds: props.video?.maxSeconds, look, burst });
+  const capture = useCapture({ lens, sound, maxSeconds: props.video?.maxSeconds, look, burst, first: props.first });
   const recent = useRecent(Boolean(props.recent));
   const leaving = useLeaving(capture.saving, props.onClose);
   const sheet = useTakenSheet();
   const { taken } = capture;
-  props.backRef.current = () => void (sheet.back() || backStep(props, capture, leaving.leave));
+  props.backRef.current = () => void (sheet.back() || (writing ? setWriting(false) : backStep(props, capture, leaving.leave)));
   const frame = stampFrameOf(screen, layout, panel, insets);
   const right = layout.landscape && !(taken && !props.showShot) ? frame.rightInset : 0;
   return (
@@ -105,8 +111,8 @@ function CameraBody(props: CameraProps & { backRef: { current: (() => void) | nu
           {look.on && !taken ? <CameraChips logoOn={look.logoOn} logoUrl={look.spaceLogo} precision={look.live.point?.precision ?? null} sound={props.soundChip && mode === 'video' && !capture.recording ? { on: sound, onToggle: () => setSound((before) => !before) } : undefined} /> : null}
         </CameraTop>
       )}
-      {taken ? props.renderTaken({ taken, retake: capture.retake, layout, insets }) : permission.denied ? <NoPermission layout={layout} insets={insets} blocked={permission.blocked} onAsk={permission.ask} onClose={props.onClose} /> : (
-        <CameraControls layout={layout} insets={insets} screen={screen} mode={mode} onMode={props.video ? setMode : undefined} zoom={zoom} recent={mode === 'picture' ? recent : []} capture={capture} burst={burst} hint={props.hint} leaving={leaving.on} onFlip={() => setFront((before) => !before)} onGallery={props.onGallery} onSeeTaken={sheet.open} onDone={leaving.leave} onHeight={setPanel} />
+      {taken ? props.renderTaken({ taken, retake: capture.retake, layout, insets }) : permission.denied ? <NoPermission layout={layout} insets={insets} blocked={permission.blocked} onAsk={permission.ask} onClose={props.onClose} /> : writing && props.byHand ? props.byHand({ layout, insets, back: () => setWriting(false) }) : (
+        <CameraControls layout={layout} insets={insets} screen={screen} mode={mode} onMode={props.video ? setMode : undefined} zoom={zoom} recent={mode === 'picture' ? recent : []} capture={capture} burst={burst} hint={props.hint} leaving={leaving.on} onFlip={() => setFront((before) => !before)} onGallery={props.onGallery} onByHand={props.byHand && (() => setWriting(true))} onSeeTaken={sheet.open} onDone={leaving.leave} onHeight={setPanel} />
       )}
       {sheet.shown ? <TakenSheet burst={burst} screen={screen} bottom={insets.bottom} big={sheet.big} onBig={sheet.setBig} onClose={sheet.close} /> : null}
     </View>

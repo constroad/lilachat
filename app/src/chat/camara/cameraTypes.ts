@@ -1,4 +1,4 @@
-import type { BurstReceipt, Timemark, TimemarkStampAsked } from '@lilachat/shared';
+import type { BurstReceipt, TemperatureDraft, ThermometerShot, Timemark, TimemarkStampAsked } from '@lilachat/shared';
 
 /** What the camera took, or a recent one picked from its strip. */
 export type TakenMedia = {
@@ -17,4 +17,6 @@ export type TakenMedia = {
 };
 /** The camera stays open and gives each shot at once (José 17/12); `max`: how many more fit. */
 export type Burst<Shot> = { max?: number; onShot: (shot: Shot) => BurstReceipt };
+/** A number the photo shows, read and corrected over it (a thermometer). `save`: why not, or null once saved. */
+export type CameraMeasure<Shot> = { saved: number | null; /** Its photo, already kept: it opens over it. */ picture?: string; read: (shot: Shot) => ThermometerShot; save: (draft: TemperatureDraft, shot: ThermometerShot | null) => Promise<string | null> };
 export const isVideo = (taken: Pick<TakenMedia, 'mime'>): boolean => taken.mime.startsWith('video/');

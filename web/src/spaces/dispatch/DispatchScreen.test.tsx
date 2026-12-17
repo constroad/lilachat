@@ -47,6 +47,31 @@ describe('whose dispatch it is', () => {
   });
 });
 
+describe('its photos by moment (José 17/12)', () => {
+  const photo = (id: string, nombre: string, clase = 'evidencia') => ({ id, nombre, tipo: 'foto', clase, url: `https://x/${id}.jpg`, miniaturaUrl: `https://x/${id}s.jpg`, descargaUrl: 'https://x/d' });
+  it('each in its place with what is left said, and one is enough to finish', async () => {
+    const queue = { despachos: [rawDispatch(ready)] };
+    const { tap } = await opened({ cola_de_despachos: { data: rawQueue({ ...queue, archivos: [photo('a', 'Ingreso-1.jpg'), photo('b', 'Carga')] }) } }, queue);
+    await tap('despacho-d1');
+    expect(screen.getByTestId('ver-arrival')).toBeVisible();
+    expect(screen.getByTestId('lugar-temperature')).toHaveTextContent('146 °CA mano, sin foto');
+    expect(screen.getByTestId('lugar-exit')).toHaveTextContent('Salida');
+    expect(within(screen.getByTestId('lugar-other')).getByTestId('elegir-de-galeria')).toBeVisible();
+    expect(within(screen.getByTestId('otras-fotos')).getByTestId('evidencia-b')).toBeVisible();
+    expect(screen.getByTestId('fotos-que-faltan')).toHaveTextContent('Falta la foto de temperatura y salida. Puedes terminar igual.');
+    await tap('terminar-despacho');
+    expect(within(screen.getByTestId('hoja-de-salida').parentElement!).getByTestId('fotos-que-faltan')).toBeVisible();
+    expect(screen.getByTestId('confirmar-salida')).toBeEnabled();
+  });
+
+  it('with trucks moving nobody starts a production, nor ends it before the last one leaves', async () => {
+    await opened({}, { empresas: [{ ...rawQueue().empresas[0], produccion: { estado: 'sin_iniciar' } }], despachos: [rawDispatch(), rawDispatch({ id: 'd2', estado: 'despachado' })] });
+    expect(screen.getByText('Producción en marcha')).toBeVisible();
+    expect(screen.queryByTestId('comenzar-produccion-a')).toBeNull();
+    expect(screen.queryByTestId('terminar-produccion-a')).toBeNull();
+  });
+});
+
 describe('a unit', () => {
   it('cannot leave until Portal says nothing is missing, and says what is', async () => {
     const { tap } = await opened({}, { despachos: [rawDispatch()] });
@@ -141,7 +166,7 @@ describe('the plant beside its units', () => {
   });
 
   it('the production is offered where the person may write, and ending it tells the group once confirmed', async () => {
-    const { tap, sent } = await opened({ produccion_de_planta: { data: { produccion: {} } } });
+    const { tap, sent } = await opened({ produccion_de_planta: { data: { produccion: {} } } }, { despachos: [rawDispatch({ ...ready, estado: 'despachado' })] });
     expect(screen.queryByTestId('comenzar-produccion-b')).toBeNull();
     await tap('terminar-produccion-a');
     expect(sent.some((one) => one.tool === 'produccion_de_planta')).toBe(false);

@@ -19,12 +19,13 @@ export function CameraPanel(props: { testID?: string; layout: CameraLayout; inse
   );
 }
 
-type ButtonProps = { testID: string; label: string; icon?: ReactNode; /** White: what the person came to do. Glass: going back. */ filled: boolean; busy?: boolean; hidden?: boolean; className?: string; onPress: () => void };
+const DISABLED = 0.5;
+type ButtonProps = { testID: string; label: string; icon?: ReactNode; /** White: what the person came to do. Glass: going back. */ filled: boolean; busy?: boolean; disabled?: boolean; hidden?: boolean; className?: string; onPress: () => void };
 
 /** The camera's buttons, at least 56 high: white filled or glass (José 17/12: «Listo» must look like a button). */
 export function PanelButton(props: ButtonProps) {
   return (
-    <Pressable testID={props.testID} accessibilityRole="button" disabled={props.busy || props.hidden} onPress={props.onPress} className={`w-full flex-row items-center justify-center gap-2.5 rounded-full px-4 ${props.filled ? 'bg-white' : GLASS} ${props.className ?? ''}`} style={{ minHeight: ROW.button, opacity: props.hidden ? 0 : 1 }}>
+    <Pressable testID={props.testID} accessibilityRole="button" disabled={props.busy || props.disabled || props.hidden} onPress={props.onPress} className={`w-full flex-row items-center justify-center gap-2.5 rounded-full px-4 ${props.filled ? 'bg-white' : GLASS} ${props.className ?? ''}`} style={{ minHeight: ROW.button, opacity: props.hidden ? 0 : props.disabled ? DISABLED : 1 }}>
       {props.busy ? <ActivityIndicator color={props.filled ? DARK_TEXT : 'white'} /> : props.icon}
       <Text numberOfLines={1} maxFontSizeMultiplier={FONT_GROWTH} className="shrink text-[17px] font-bold" style={{ color: props.filled ? DARK_TEXT : 'white' }}>{props.label}</Text>
     </Pressable>

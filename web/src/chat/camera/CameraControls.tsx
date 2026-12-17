@@ -5,7 +5,7 @@ import { GLASS, OVER_PICTURE } from './glass';
 import type { CameraMode } from './useWebCamera';
 
 const ROUND = `grid h-12 w-12 shrink-0 place-items-center rounded-full ${GLASS}`;
-const WIDE = 'flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[28px] px-4 text-[17px] font-bold';
+export const WIDE = 'flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[28px] px-4 text-[17px] font-bold';
 
 /** What is asked, or the clock while it records, and the flash. The ways out are below and the phone's Back. */
 export function TopBar(props: { title: string; clock: string | null; flash: { on: boolean; toggle: () => void } | null }) {

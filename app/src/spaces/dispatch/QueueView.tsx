@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { ArrowRight, Check, Truck } from 'lucide-react-native';
-import { companyChips, unitStepNow, leftToSendLine, limaDay, limaTime, loadOf, orderProgress, queueDays, queueCounts, queueScreenOf, showsCompany, type DeskState, type DispatchDesk, type DispatchPlace, type PlantDispatch, type PlantQueue, type QueueSegment } from '@lilachat/shared';
+import { companyChips, unitStepNow, leftToSendLine, limaDay, limaTime, loadOf, orderProgress, queueDays, queueCounts, paceOf, queueScreenOf, showsCompany, type DeskState, type DispatchDesk, type DispatchPlace, type PlantDispatch, type PlantQueue, type QueueSegment } from '@lilachat/shared';
 import { Segmentado } from '../../ui/Segmentado';
 import { Sheet } from '../../ui/Sheet';
 import { SheetTitle } from '../../ui/SheetMenu';
@@ -114,7 +114,7 @@ export function QueueView({ desk, place, state, bottom }: { desk: DispatchDesk; 
     <ScrollView testID="cola-de-despachos" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24, gap: 12 }}>
       <Strip queue={queue} dayLabel={dayLabel} onDay={() => setDays(true)} />
       {left ? <Pressable testID="fotos-por-subir" onPress={() => void desk.retryUploads()} className="min-h-[56px] flex-row items-center justify-between rounded-[26px] bg-error/10 px-[18px]"><Text className="text-[15px] font-bold text-error">{left}</Text><Text className="text-[15px] font-bold text-error underline">Reintentar</Text></Pressable> : null}
-      {queue.companies.length ? <View className={CARD}>{queue.companies.map((company, index) => <Production key={company.id} desk={desk} place={place} company={company} named={several} first={index === 0} today={state.day === limaDay(now)} />)}</View> : null}
+      {queue.companies.length ? <View className={CARD}>{queue.companies.map((company, index) => <Production key={company.id} desk={desk} place={place} company={company} named={several} first={index === 0} today={state.day === limaDay(now)} pace={paceOf(queue, company.id)} />)}</View> : null}
       <Progress queue={queue} companyId={companyId} />
       <Segmentado valor={segment} onCambiar={setSegment} opciones={[{ key: 'queue', etiqueta: 'En cola', cuenta: counts.waiting, testID: 'ver-en-cola' }, { key: 'dispatched', etiqueta: 'Despachados', cuenta: counts.dispatched, testID: 'ver-despachados' }]} />
       {several ? (

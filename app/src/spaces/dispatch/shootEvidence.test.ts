@@ -16,7 +16,7 @@ vi.mock('../../api/jsonCall', () => ({ jsonCall: vi.fn() }));
 vi.mock('../../chat/shrinkPhoto', () => ({}));
 vi.mock('../../chat/subidaXhr', () => ({}));
 vi.mock('../../chat/camara/cameraRequests', () => ({ openCamera: (ask: unknown) => openCamera(ask) }));
-vi.mock('../clients/useDriveUpload', () => ({ pickDriveFiles: async () => [], preparedShot: async (shot: CapturedShot) => ({ source: { uri: shot.uri }, facts: { mime: 'image/jpeg' } }), sendToDrive: (...args: unknown[]) => sendToDrive(...args) }));
+vi.mock('../clients/useDriveUpload', () => ({ pickDriveFiles: async () => [], preparedShot: async (shot: CapturedShot) => ({ source: { uri: shot.uri, name: 'foto-1.jpeg' }, facts: { mime: 'image/jpeg' } }), sendToDrive: (...args: unknown[]) => sendToDrive(...args) }));
 vi.mock('./uploadShelf', () => ({
   uriOf: (source: { shot: { uri: string } }) => source.shot.uri,
   isVideoSource: () => false,
@@ -42,7 +42,7 @@ describe('the evidence camera that stays open (José 17/12)', () => {
     openCamera.mockImplementation(async (ask: CameraAsk) => (expect(ask.burst?.onShot(shot)).toBe(receipt), null));
     sendToDrive.mockResolvedValue({ status: 201, mediaId: 'm1' });
     // Act
-    await shootEvidence(desk, place);
+    await shootEvidence(desk, place, 'arrival');
     const kept = asked[0]!.keep?.('u1', 'd1');
     const sent = asked[0]!.send(ticket, 'u1', vi.fn());
     const forgotten = asked[0]!.forget?.('u1');
@@ -51,8 +51,8 @@ describe('the evidence camera that stays open (José 17/12)', () => {
     await Promise.all([kept, forgotten]);
     // Assert: Portal's id comes back, so it can be taken back later.
     expect(await sent).toEqual({ ok: true, fileId: 'm1' });
-    expect(keepEvidence).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1', dispatchId: 'd1', source: { shot: { ...shot, uri: 'file:///kept.jpg' } } }));
-    expect(sendToDrive.mock.calls[0]![1]).toEqual({ uri: 'file:///kept.jpg' });
+    expect(keepEvidence).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1', dispatchId: 'd1', moment: 'arrival', source: { shot: { ...shot, uri: 'file:///kept.jpg' } } }));
+    expect(sendToDrive.mock.calls[0]![1]).toEqual({ uri: 'file:///kept.jpg', name: 'Ingreso-1.jpeg' });
     expect(dropEvidence).toHaveBeenCalledWith({ id: 'u1', source: { shot: { ...shot, uri: 'file:///kept.jpg' } } });
     expect(keepEvidence.mock.invocationCallOrder[0]!).toBeLessThan(dropEvidence.mock.invocationCallOrder[0]!);
   });
@@ -60,7 +60,7 @@ describe('the evidence camera that stays open (José 17/12)', () => {
   it('without the permission it says so and takes nothing', async () => {
     const say = vi.fn();
     openCamera.mockResolvedValue('denied');
-    await shootEvidence({ say } as unknown as DispatchDesk, place);
+    await shootEvidence({ say } as unknown as DispatchDesk, place, 'exit');
     expect(say).toHaveBeenCalledWith({ message: 'Obrix necesita permiso para usar la cámara.', failed: true });
   });
 });

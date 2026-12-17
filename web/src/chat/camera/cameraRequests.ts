@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import type { BurstReceipt } from '@lilachat/shared';
+import type { WebMeasure } from './MeasurePanel';
 import { cameraEnvironment, liveCameraFits } from './shotStamp';
 
 /** The camera stays open and hands over each shot at once; with `max`, the shutter rests when they are in. */
 export type WebBurst = { max?: number; onShot: (file: File) => BurstReceipt };
-export type WebCameraAsk = { title: string; /** «Foto» / «Video» with this ceiling; `first` opens on «Video». */ video?: { maxSeconds: number; first?: boolean }; /** `false`: only what is shot now. */ gallery?: boolean; /** Several without closing (José 17/12); without it, one that is reviewed. */ burst?: WebBurst };
+export type WebCameraAsk = { title: string; /** What to aim at. */ hint?: string; /** The number this photo shows: read, corrected and saved without leaving the camera. */ measure?: WebMeasure; /** «Foto» / «Video» with this ceiling; `first` opens on «Video». */ video?: { maxSeconds: number; first?: boolean }; /** `false`: only what is shot now. */ gallery?: boolean; /** Several without closing (José 17/12); without it, one that is reviewed. */ burst?: WebBurst };
 type Pending = WebCameraAsk & { /** A new ask is a new camera, never the one before with its shots. */ id: number; finish: (file: File | null) => void };
 
 let pending: Pending | null = null;

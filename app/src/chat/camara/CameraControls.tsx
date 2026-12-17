@@ -35,6 +35,7 @@ type Props = {
   leaving: boolean;
   onFlip: () => void;
   onGallery?: () => void;
+  onByHand?: () => void;
   onSeeTaken: () => void;
   onDone: () => void;
   onHeight: (height: number) => void;
@@ -45,7 +46,6 @@ export function CameraControls(props: Props) {
   const { layout, capture, burst } = props;
   const { recording } = capture;
   const hint = burstHint(burst.shots, burst.max) ?? props.hint ?? null;
-  const taken = burst.shots.length > 0;
   return (
     <CameraPanel testID={layout.landscape ? 'columna-de-camara' : undefined} layout={layout} insets={props.insets} onHeight={props.onHeight}>
       {burst.on || props.hint ? <PanelHint text={recording ? null : hint} /> : null}
@@ -53,8 +53,19 @@ export function CameraControls(props: Props) {
       <ZoomRow zoom={props.zoom} chipWidth={layout.chipWidth} width={layout.panelWidth} />
       <ShutterRow {...props} />
       {props.onMode ? <View pointerEvents={recording ? 'none' : 'auto'} style={{ opacity: recording ? 0 : 1 }}><ModeSwitch mode={props.mode} onMode={props.onMode} /></View> : null}
-      <PanelButton testID="btn-listo-camara" label={props.leaving ? LEAVING : doneLabel(burst.shots)} icon={taken ? <DoneMark /> : undefined} filled={taken} busy={props.leaving} hidden={recording} onPress={props.onDone} />
+      <WayOut {...props} />
     </CameraPanel>
+  );
+}
+
+/** «Escribir a mano», for a number, and the button that closes. */
+function WayOut({ burst, capture, leaving, onByHand, onDone }: Props) {
+  const taken = burst.shots.length > 0;
+  return (
+    <>
+      {onByHand ? <PanelButton testID="temperatura-a-mano" label="Escribir a mano" filled={false} onPress={onByHand} /> : null}
+      <PanelButton testID="btn-listo-camara" label={leaving ? LEAVING : doneLabel(burst.shots)} icon={taken ? <DoneMark /> : undefined} filled={taken} busy={leaving} hidden={capture.recording} onPress={onDone} />
+    </>
   );
 }
 

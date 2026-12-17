@@ -5,7 +5,7 @@ import { Overlay } from '../../ui/Overlay';
 import { ListSkeleton } from '../../ui/ListCard';
 import { uploadOf } from './dispatchApi';
 import { CARD, CompanyMark, MAIN_BUTTON, SOFT_BUTTON } from './dispatchPieces';
-import { shoot } from './EvidenceGrid';
+import { shoot } from './evidenceCamera';
 import { EvidenceViewer, FileTile, PendingTile, TILE } from './EvidenceViewer';
 
 type Props = { desk: DispatchDesk; place: DispatchPlace; state: DeskState };

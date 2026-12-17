@@ -63,4 +63,7 @@ export function SiteLine({ site }: { site: string }) {
   );
 }
 
+/** Which photos are left: a notice, never a stop. */
+export const MomentsLeft = ({ text }: { text: string }) => <p data-testid="fotos-que-faltan" className="rounded-[20px] bg-warning/15 px-4 py-3 text-sm font-semibold leading-5">{text}</p>;
+
 export const PickedCheck = () => <Check size={22} className="shrink-0 text-primary" />;

@@ -8,6 +8,7 @@ import { dispatchOptionsOf, type DispatchFile, type DispatchOptions, type PlantD
 import { labDayOf, labOrdersOf, tanksOf, type LabDay, type Tank } from './plantExtras.js';
 import { withDispatch } from './plantQueueView.js';
 import type { NewDriver } from './plantUnit.js';
+import { renamedInMoment, type ShotMoment } from './unitMoments.js';
 
 /**
  * What the dispatches' screen holds and does, the same in the app and the web, which only draw it. One write at a
@@ -21,7 +22,7 @@ const NOTICE_MS = 4_000;
 /** A refusal is read and a removed photo may come back: those stay longer than a plain «listo». */
 const LONG_NOTICE_MS = 8_000;
 export const noticeMs = ({ failed, undo }: DeskNotice): number => (failed || undo ? LONG_NOTICE_MS : NOTICE_MS);
-export type PendingUpload = { id: string; dispatchId: string; kind: DispatchFile['kind']; thermometer: boolean; /** The phone's own copy, drawn while it goes. */ preview: string; ratio: number; failed?: string };
+export type PendingUpload = { id: string; dispatchId: string; kind: DispatchFile['kind']; thermometer: boolean; moment?: ShotMoment; /** The phone's own copy, drawn while it goes. */ preview: string; ratio: number; failed?: string };
 export type DeskState = {
   day: string;
   queue: PlantQueue | null;
@@ -45,7 +46,7 @@ export type DeskState = {
 
 /** `unanswered`: the connection fell before any answer, so it may or may not have landed. */
 export type UploadSent = { ok: boolean; message?: string; unanswered?: true; /** The file's id in Portal (`mediaId` of its answer), to take it back. */ fileId?: string };
-export type UploadAsked = { kind: DispatchFile['kind']; thermometer: boolean; preview: string; /** Straight to Portal with its permission. */ send(upload: DriveUpload, clientUploadId: string, onProgress: (ratio: number) => void): Promise<UploadSent>; /** On the device until it lands or is discarded: closing the screen or the app loses no photo. */ keep?(id: string, dispatchId: string): Promise<void>; forget?(id: string): Promise<void> };
+export type UploadAsked = { kind: DispatchFile['kind']; thermometer: boolean; moment?: ShotMoment; preview: string; /** Straight to Portal with its permission. */ send(upload: DriveUpload, clientUploadId: string, onProgress: (ratio: number) => void): Promise<UploadSent>; /** On the device until it lands or is discarded: closing the screen or the app loses no photo. */ keep?(id: string, dispatchId: string): Promise<void>; forget?(id: string): Promise<void> };
 export type KeptUpload = { id: string; dispatchId: string; asked: UploadAsked };
 
 const NO_ACCESS = new Set(['dispatch_access_required', 'not_found']);
@@ -239,7 +240,10 @@ export class DispatchDesk {
     return true;
   }
   undoRemove = (fileId: string): Promise<boolean> => this.changeFile(fileId, 'restaurar');
-  renameFile = (fileId: string, name: string): Promise<boolean> => this.changeFile(fileId, 'renombrar', name.trim());
+  renameFile(fileId: string, name: string): Promise<boolean> {
+    const file = this.unit?.files?.find((one) => one.id === fileId);
+    return this.changeFile(fileId, 'renombrar', file ? renamedInMoment(file, name.trim()) : name.trim());
+  }
 
   /** A photo or a video of the open unit, or of the laboratory's orders (`labTarget`). It is drawn at once; Portal's own takes its place when it lands. */
   async upload(asked: UploadAsked, target: string | null = this.state.unitId): Promise<boolean> {
@@ -288,7 +292,7 @@ export class DispatchDesk {
   }
   private draw({ id, dispatchId, asked }: KeptUpload): void {
     this.asked.set(id, asked);
-    this.set({ uploads: [...this.state.uploads, { id, dispatchId, kind: asked.kind, thermometer: asked.thermometer, preview: asked.preview, ratio: 0 }] });
+    this.set({ uploads: [...this.state.uploads, { id, dispatchId, kind: asked.kind, thermometer: asked.thermometer, ...(asked.moment ? { moment: asked.moment } : {}), preview: asked.preview, ratio: 0 }] });
   }
   /** What another day, or a closed app, left without sending: one by one, each with its same key. */
   async resume(kept: readonly KeptUpload[]): Promise<void> {

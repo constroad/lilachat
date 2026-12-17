@@ -1,4 +1,4 @@
-import { DispatchDesk, dispatchToolsPath, driveFileRefusal, limaDay, ownRefusalOf, resumeDispatches, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type DriveUpload, type KeptUpload, type UploadAsked } from '@lilachat/shared';
+import { DispatchDesk, dispatchToolsPath, driveFileRefusal, limaDay, nameInMoment, ownRefusalOf, resumeDispatches, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type DriveUpload, type KeptUpload, type ShotMoment, type UploadAsked } from '@lilachat/shared';
 import { api } from '../../api';
 import { stampOfFile, withStamp } from '../../chat/camera/shotStamp';
 import { prepared, sendFor } from '../clients/useDriveUpload';
@@ -33,19 +33,20 @@ const accepted = (status?: number) => status !== undefined && status >= HTTP_OK_
 export const renewDesk = (place: DispatchPlace): void => void offlinePlant(place.spaceId, portOf(place));
 
 /** A file of the phone on its way to Portal, small and with its stamp when the camera put one. */
-export function uploadOf(place: DispatchPlace, file: File, thermometer: boolean): UploadAsked {
+export function uploadOf(place: DispatchPlace, file: File, thermometer: boolean, moment?: ShotMoment): UploadAsked {
   const shelf = shelfHere();
   return {
     kind: file.type.startsWith('video/') ? 'video' : 'photo',
     thermometer,
+    ...(moment ? { moment } : {}),
     preview: URL.createObjectURL(file),
-    keep: (id, dispatchId) => shelf.keep({ id, spaceId: place.spaceId, dispatchId, thermometer, keptAt: Date.now(), source: { file, stamp: stampOfFile(file) } }),
+    keep: (id, dispatchId) => shelf.keep({ id, spaceId: place.spaceId, dispatchId, thermometer, ...(moment ? { moment } : {}), keptAt: Date.now(), source: { file, stamp: stampOfFile(file) } }),
     forget: (id) => shelf.drop(id),
     async send(upload: DriveUpload, clientUploadId: string) {
       const { source, facts } = await prepared(file);
       const refusal = driveFileRefusal(upload, facts);
       if (refusal) return { ok: false, message: refusal };
-      const sent = await sendFor({ jwt: place.jwt, chatId: place.chatId ?? '', spaceId: place.spaceId })(upload, source, clientUploadId);
+      const sent = await sendFor({ jwt: place.jwt, chatId: place.chatId ?? '', spaceId: place.spaceId })(upload, { ...source, name: nameInMoment(source.name, moment) }, clientUploadId);
       return accepted(sent.status) ? { ok: true, ...(sent.mediaId ? { fileId: sent.mediaId } : {}) } : { ok: false, ...(sent.message ? { message: sent.message } : {}), ...(sent.status === undefined ? { unanswered: true as const } : {}) };
     },
   };
@@ -53,8 +54,8 @@ export function uploadOf(place: DispatchPlace, file: File, thermometer: boolean)
 
 /** What an earlier visit to this screen left without sending, each shot with its stamp again. */
 export const keptUploads = async (place: DispatchPlace): Promise<KeptUpload[]> =>
-  (await shelfHere().waiting(place.spaceId)).map(({ id, dispatchId, thermometer, source }) => ({
-    id, dispatchId, asked: uploadOf(place, source.stamp ? withStamp(source.file, source.stamp) : source.file, thermometer),
+  (await shelfHere().waiting(place.spaceId)).map(({ id, dispatchId, thermometer, moment, source }) => ({
+    id, dispatchId, asked: uploadOf(place, source.stamp ? withStamp(source.file, source.stamp) : source.file, thermometer, moment),
   }));
 
 /** The network came back, or the page did: what waits leaves by itself, also with «Despachos» closed. */

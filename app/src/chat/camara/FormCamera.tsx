@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { RotateCcw } from 'lucide-react-native';
@@ -6,9 +6,10 @@ import type { TimemarkStampAsked } from '@lilachat/shared';
 import { reportarError } from '../../ui/reportarError';
 import { CropEditor } from '../crop/CropEditor';
 import type { FotoElegida } from '../envioDeFotos';
-import { Camera, type TakenMedia, type TakenStep } from './Camera';
+import { Camera, type ByHandStep, type TakenMedia, type TakenStep } from './Camera';
 import { CameraPanel, DoneMark, PanelButton } from './CameraPanel';
-import { isVideo, type Burst } from './cameraTypes';
+import { isVideo, type Burst, type CameraMeasure } from './cameraTypes';
+import { MeasurePanel } from './MeasurePanel';
 
 export type CameraShot = { uri: string; mime: string; /** A video's length, for the ticket's limit. */ seconds?: number };
 export type CapturedShot = CameraShot & { stamp: TimemarkStampAsked };
@@ -22,6 +23,8 @@ export type CameraAsk = {
   burst?: Burst<CapturedShot>;
   /** A picture with this shape (width over height) and no stamp: after the shot comes the crop. */
   crop?: { aspect: number };
+  /** The number this photo shows: read, corrected and saved without leaving the camera. */
+  measure?: CameraMeasure<CapturedShot>;
   /** The gallery's button: the camera closes first. */
   onGallery?: () => void;
 };
@@ -49,7 +52,9 @@ const capturedOf = (taken: TakenMedia): CapturedShot => ({ uri: taken.uri, mime:
  * with its stamp, then «Repetir» or «Usar foto»; a burst goes straight to who asked; a picture is cropped.
  */
 export function FormCamera({ ask, onFinish }: { ask: CameraAsk; onFinish: (shot: CapturedShot | null) => void }) {
-  const { burst, crop, onGallery } = ask;
+  const { burst, crop, measure, onGallery } = ask;
+  const [first] = useState(() => (measure?.picture ? { uri: measure.picture, mime: 'image/jpeg', fileName: '', takenAt: '' } : undefined));
+  const done = () => onFinish(null);
   return (
     <Camera
       testID="camara-formulario"
@@ -60,10 +65,18 @@ export function FormCamera({ ask, onFinish }: { ask: CameraAsk; onFinish: (shot:
       {...(ask.video ? { video: ask.video } : {})}
       {...(burst ? { burst: { max: burst.max, onShot: (taken: TakenMedia) => burst.onShot(capturedOf(taken)) } } : {})}
       {...(onGallery ? { onGallery: () => (onFinish(null), onGallery()) } : {})}
-      onClose={() => onFinish(null)}
-      renderTaken={(step) => crop ? <CropTaken step={step} aspect={crop.aspect} onDone={onFinish} /> : <ReviewButtons step={step} onUse={() => onFinish(capturedOf(step.taken))} />}
+      {...(first ? { first } : {})}
+      {...(measure ? { byHand: ({ layout, insets, back }: ByHandStep) => <MeasurePanel layout={layout} insets={insets} measure={measure} shot={null} backLabel="Volver" onBack={back} onSaved={done} /> } : {})}
+      onClose={done}
+      renderTaken={(step) => measure ? <MeasureTaken step={step} measure={measure} own={step.taken === first} onSaved={done} /> : crop ? <CropTaken step={step} aspect={crop.aspect} onDone={onFinish} /> : <ReviewButtons step={step} onUse={() => onFinish(capturedOf(step.taken))} />}
     />
   );
+}
+
+/** One reading per photo; over the one already kept nothing is read again. */
+function MeasureTaken({ step, measure, own, onSaved }: { step: TakenStep; measure: CameraMeasure<CapturedShot>; own: boolean; onSaved: () => void }) {
+  const [shot] = useState(() => (own ? null : measure.read(capturedOf(step.taken))));
+  return <MeasurePanel layout={step.layout} insets={step.insets} measure={measure} shot={shot} backLabel="Repetir" onBack={step.retake} onSaved={onSaved} />;
 }
 
 /** Designs cam-03/cam-06: the shot with its stamp, then «Repetir» or «Usar foto» / «Usar video». */

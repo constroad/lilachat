@@ -171,3 +171,35 @@ describe('one photo', () => {
     expect(closed).toHaveBeenCalledWith(null);
   });
 });
+
+// José 17/12: «en la misma pantalla debería permitirme editar y no cerrar la foto y abrir otra pantalla».
+describe('a number read and corrected over its photo', () => {
+  const measureOf = (over: object = {}) => ({ saved: null, read: vi.fn(() => ({ preview: 'blob:x', reading: Promise.resolve({ value: 146, message: '' }), keep: vi.fn() })), save: vi.fn(async (): Promise<string | null> => null), ...over });
+
+  it('the shot stays, its number is proposed, corrected and saved, and only then it closes', async () => {
+    const measure = measureOf();
+    const { closed } = await opened({ title: 'Temperatura', gallery: false, measure });
+    await shoot();
+    expect(screen.getByTestId('revision-foto')).toBeVisible();
+    expect(await screen.findByText('Sí, 146 °C')).toBeVisible();
+    fireEvent.change(screen.getByTestId('temperatura'), { target: { value: '151' } });
+    expect(measure.save).not.toHaveBeenCalled();
+    await tap('guardar-temperatura');
+    expect(measure.save).toHaveBeenCalledWith(expect.objectContaining({ typed: '151' }), expect.objectContaining({ preview: 'blob:x' }));
+    expect(measure.read).toHaveBeenCalledTimes(1);
+    expect(closed).toHaveBeenCalledWith(null);
+  });
+
+  it('not saved: it says why and everything stays; by hand and over the kept photo nothing is read', async () => {
+    const measure = measureOf({ saved: 148, picture: 'https://x/t.jpg', save: vi.fn(async () => 'Sin conexión con Portal.') });
+    const { closed } = await opened({ title: 'Temperatura', gallery: false, measure });
+    expect(screen.getByTestId('revision-foto')).toHaveAttribute('src', 'https://x/t.jpg');
+    expect(screen.getByTestId('temperatura')).toHaveValue('148');
+    await tap('guardar-temperatura');
+    expect(screen.getByTestId('aviso-lectura')).toHaveTextContent('Sin conexión con Portal.');
+    await tap('volver-a-tomar');
+    await tap('temperatura-a-mano');
+    expect(screen.getByTestId('temperatura')).toHaveValue('148');
+    expect([measure.read.mock.calls.length, closed.mock.calls.length]).toEqual([0, 0]);
+  });
+});

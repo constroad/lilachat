@@ -382,6 +382,7 @@ export * from './commandPrompt.js';
 export * from './appAnswerSteps.js';
 export * from './plantQueueView.js';
 export * from './plantUnit.js';
+export * from './unitMoments.js';
 export * from './plantExtras.js';
 export * from './tankColor.js';
 export * from './cameraBurst.js';

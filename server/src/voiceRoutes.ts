@@ -3,7 +3,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import multer from 'multer';
 import { Types } from 'mongoose';
 import { DICTATION_MAX_BYTES, DICTATION_TEXT, dictationRefusal } from '@lilachat/shared';
-import { listenWithAgentes, type HeardOutcome, type VoiceListener } from './agentesListen.js';
+import { canListenWithAgentes, listenWithAgentes, type HeardOutcome, type VoiceListener } from './agentesListen.js';
 import { ChatModel } from './chatModels.js';
 import { asyncRoute, requireSession } from './requireSession.js';
 
@@ -47,9 +47,12 @@ async function chatRefusal(chatId: unknown, userId: Types.ObjectId): Promise<{ s
   return chat.encrypted ? { status: 409, message: DICTATION_TEXT.secret } : null;
 }
 
-export function buildVoiceRouter(listen: VoiceListener = listenWithAgentes): Router {
+export function buildVoiceRouter(listen: VoiceListener = listenWithAgentes, canListen: (userId: string) => Promise<boolean> = canListenWithAgentes): Router {
   const router = Router();
   router.use(requireSession);
+  router.get('/kinds', asyncRoute(async (req, res) => {
+    res.json({ kinds: (await canListen(String(req.session!.userId))) ? ['audio', 'text'] : ['audio'] });
+  }));
   router.post('/transcribe', audioFile, asyncRoute(async (req, res) => {
     const { userId } = req.session!;
     const { chatId, ms } = (req.body ?? {}) as { chatId?: unknown; ms?: unknown };

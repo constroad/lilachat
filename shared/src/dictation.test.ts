@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DICTATION_MAX_MS, DICTATION_TEXT, DictationDesk, dictatedOf, dictationRefusal, withDictated } from './dictation.js';
+import { DICTATION_MAX_MS, DICTATION_TEXT, DictationDesk, dictatedOf, dictationRefusal, recordingChoices, RecordingKinds, withDictated } from './dictation.js';
 
 describe('what is said, written in the field (José 17/12)', () => {
   it('only words are a yes: nothing said, a failure or no signal say so', () => {
@@ -61,5 +61,19 @@ describe('the notes being written', () => {
     wire.answer({ text: 'tarde' });
     await writing;
     expect(desk.of('planta')).toBeNull();
+  });
+});
+
+describe('what a recording may become', () => {
+  it('only audio until the server offers more; what this version does not know is left out, and it is not asked all the time', async () => {
+    const kinds = new RecordingKinds();
+    expect(recordingChoices(kinds.now())).toEqual([]);
+    await kinds.refresh(() => Promise.reject(new Error('offline')), 0);
+    await kinds.refresh(async () => ({ kinds: ['audio', 'text', 'telepathy'] }), 1);
+    expect(recordingChoices(kinds.now())).toEqual([{ value: 'audio', label: 'Audio' }, { value: 'text', label: 'Texto' }]);
+    await kinds.refresh(async () => ({ kinds: ['audio'] }), 2);
+    expect(kinds.now()).toEqual(['audio', 'text']);
+    await kinds.refresh(async () => ({ kinds: ['audio'] }), 11 * 60_000);
+    expect(kinds.now()).toEqual(['audio']);
   });
 });

@@ -1,18 +1,19 @@
 import type { ReactNode } from 'react';
 import { Send, X } from 'lucide-react';
-import { DICTATION_TEXT, duracionDeVoz, type RecordingKind } from '@lilachat/shared';
+import { DICTATION_TEXT, duracionDeVoz, recordingChoices, type RecordingKind } from '@lilachat/shared';
 import { LiveWave, VoiceHalo } from './voice/VoiceLight';
 import { GlassButton, SendButton, WritingBar } from './writingBar/WritingBar';
 
 const PILL = 'flex min-h-[50px] min-w-0 flex-1 items-center gap-2.5 rounded-[25px] bg-surface/85 px-4 text-sm text-on-surface shadow-md backdrop-blur-xl';
-const KINDS: readonly { value: RecordingKind; label: string }[] = [{ value: 'audio', label: 'Audio' }, { value: 'text', label: 'Texto' }];
 
 /** «Audio | Texto» (José 17/12): chosen while it records, so a note asks nothing more. */
-function KindSwitch({ kind, onKind }: { kind: RecordingKind; onKind: (kind: RecordingKind) => void }) {
+function KindSwitch({ kinds, kind, onKind }: { kinds: readonly RecordingKind[]; kind: RecordingKind; onKind: (kind: RecordingKind) => void }) {
+  const choices = recordingChoices(kinds);
+  if (!choices.length) return null;
   return (
     <div className="mb-2 flex flex-col items-center gap-1">
       <div role="radiogroup" aria-label="Cómo enviar lo que dices" className="flex rounded-full bg-surface p-1 shadow-md">
-        {KINDS.map(({ value, label }) => (
+        {choices.map(({ value, label }) => (
           <button key={value} type="button" role="radio" aria-checked={kind === value} data-testid={`grabar-como-${value}`} onClick={() => onKind(value)} className={`min-h-[44px] rounded-full px-5 text-[15px] transition-colors ${kind === value ? 'bg-on-surface text-surface' : 'text-on-surface-variant'}`}>
             {label}
           </button>
@@ -23,11 +24,11 @@ function KindSwitch({ kind, onKind }: { kind: RecordingKind; onKind: (kind: Reco
   );
 }
 
-/** While recording: out, the time with the live wave, and send, which beats with the voice. `kind` missing: audio only. */
-export function BarraDeGrabacion(props: { ms: number; kind?: RecordingKind; onKind: (kind: RecordingKind) => void; onCancelar: () => void; onEnviar: () => void }) {
+/** While recording: out, the time with the live wave, and send, which beats with the voice.*/
+export function BarraDeGrabacion(props: { ms: number; kinds: readonly RecordingKind[]; kind: RecordingKind; onKind: (kind: RecordingKind) => void; onCancelar: () => void; onEnviar: () => void }) {
   return (
     <div data-testid="barra-grabacion">
-      {props.kind ? <KindSwitch kind={props.kind} onKind={props.onKind} /> : null}
+      <KindSwitch kinds={props.kinds} kind={props.kind} onKind={props.onKind} />
       <WritingBar>
         <GlassButton data-testid="btn-cancelar-grabacion" aria-label="Descartar la nota de voz" onClick={props.onCancelar} className="text-error"><X size={22} /></GlassButton>
         <span className={PILL}>

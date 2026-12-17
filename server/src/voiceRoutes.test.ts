@@ -4,8 +4,8 @@ import type { AddressInfo } from 'node:net';
 import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { DICTATION_TEXT, TRANSCRIBE_PATH } from '@lilachat/shared';
-import { listenWithAgentes, type VoiceListener } from './agentesListen.js';
+import { DICTATION_TEXT, TRANSCRIBE_PATH, VOICE_KINDS_PATH } from '@lilachat/shared';
+import { canListenWithAgentes, listenWithAgentes, type VoiceListener } from './agentesListen.js';
 import { buildApp } from './app.js';
 import { configureDevelopers } from './bots/botApps.js';
 import { BotAppModel, BotInstallationModel } from './bots/botModels.js';
@@ -80,6 +80,7 @@ describe('agentes writes it', () => {
       let raw = '';
       req.on('data', (chunk: Buffer) => (raw += chunk.toString()));
       req.on('end', () => {
+        if (!req.headers['x-lilachat-signature']) return void res.writeHead(401).end();
         heard.push({ path: req.url, signed: req.headers['x-lilachat-signature'] === eventSignature('s3', Number(req.headers['x-lilachat-timestamp']), raw), body: JSON.parse(raw) as Record<string, unknown> });
         res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify({ text: 'palabras privadas' }));
       });
@@ -105,6 +106,9 @@ describe('agentes writes it', () => {
     status = 429;
     expect(await listenWithAgentes(voice)).toEqual({ ok: false, reason: 'busy' });
     expect(await listenWithAgentes({ ...voice, userId: String(stranger) })).toEqual({ ok: false, reason: 'unavailable' });
+    expect([await canListenWithAgentes(String(ana)), await canListenWithAgentes(String(stranger))]).toEqual([true, false]);
+    const offered = async (who: Types.ObjectId) => (await request(app).get(VOICE_KINDS_PATH).set(auth(who)).expect(200)).body;
+    expect([await offered(ana), await offered(stranger)]).toEqual([{ kinds: ['audio', 'text'] }, { kinds: ['audio'] }]);
     const logged = JSON.stringify(logs.flatMap((log) => log.mock.calls));
     expect(logged).not.toContain('palabras');
     logs.forEach((log) => log.mockRestore());

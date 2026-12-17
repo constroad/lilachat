@@ -1,18 +1,18 @@
 import { Pressable, Text, View } from 'react-native';
 import { X } from 'lucide-react-native';
-import { DICTATION_TEXT, duracionDeVoz, type RecordingKind } from '@lilachat/shared';
+import { DICTATION_TEXT, duracionDeVoz, recordingChoices, type RecordingKind } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { GlassButton, SendButton, StatusPill } from '../writingBar/WritingBar';
 import { LiveWave, VoiceHalo } from './VoiceLight';
 
-const KINDS: readonly { value: RecordingKind; label: string }[] = [{ value: 'audio', label: 'Audio' }, { value: 'text', label: 'Texto' }];
-
 /** «Audio | Texto» (José 17/12): chosen while it records without the finger, so a note asks nothing more. */
-export function KindSwitch({ kind, onKind }: { kind: RecordingKind; onKind: (kind: RecordingKind) => void }) {
+export function KindSwitch({ kinds, kind, onKind }: { kinds: readonly RecordingKind[]; kind: RecordingKind; onKind: (kind: RecordingKind) => void }) {
+  const choices = recordingChoices(kinds);
+  if (!choices.length) return null;
   return (
     <View className="items-center gap-1 pb-1">
       <View accessibilityRole="radiogroup" className="flex-row rounded-full bg-surface p-1 shadow-sm">
-        {KINDS.map(({ value, label }) => (
+        {choices.map(({ value, label }) => (
           <Pressable key={value} testID={`grabar-como-${value}`} accessibilityRole="radio" accessibilityState={{ checked: kind === value }} onPress={() => onKind(value)} className={`min-h-[44px] justify-center rounded-full px-5 ${kind === value ? 'bg-on-surface' : ''}`}>
             <Text className={`text-[15px] ${kind === value ? 'text-surface' : 'text-on-surface-variant'}`}>{label}</Text>
           </Pressable>

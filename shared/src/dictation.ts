@@ -3,6 +3,8 @@
  * words in the app, the web and the server. The audio is never lost: what could not be written can go as a voice note.
  */
 export const TRANSCRIBE_PATH = '/api/voice/transcribe';
+/** What a recording may become right now: `{ kinds }`. */
+export const VOICE_KINDS_PATH = '/api/voice/kinds';
 /** What agentes listens to at once. */
 export const DICTATION_MAX_MS = 3 * 60_000;
 export const DICTATION_MAX_BYTES = 6 * 1024 * 1024;
@@ -10,6 +12,39 @@ export const DICTATION_MAX_BYTES = 6 * 1024 * 1024;
 export const DICTATION_WAIT_MS = 95_000;
 
 export type RecordingKind = 'audio' | 'text';
+const KIND_LABEL: Record<RecordingKind, string> = { audio: 'Audio', text: 'Texto' };
+export const isRecordingKind = (value: unknown): value is RecordingKind => typeof value === 'string' && Object.hasOwn(KIND_LABEL, value);
+/** The choices while recording, in their order; with only audio there is nothing to choose. */
+export const recordingChoices = (kinds: readonly RecordingKind[]): { value: RecordingKind; label: string }[] => (kinds.length > 1 ? kinds.map((value) => ({ value, label: KIND_LABEL[value] })) : []);
+
+const ONLY_AUDIO: readonly RecordingKind[] = ['audio'];
+const KINDS_LAST_MS = 10 * 60_000;
+/**
+ * What the server says a recording may become, so that a choice which always fails is never offered and a new one shows
+ * up without another release. Until it answers, only audio; without signal, the last it said.
+ */
+export class RecordingKinds {
+  private kinds = ONLY_AUDIO;
+  private askedAt = -Infinity;
+  private readonly listeners = new Set<() => void>();
+
+  subscribe = (listener: () => void): (() => void) => (this.listeners.add(listener), () => void this.listeners.delete(listener));
+  now = (): readonly RecordingKind[] => this.kinds;
+  async refresh(ask: () => Promise<unknown>, nowMs = Date.now()): Promise<void> {
+    if (nowMs - this.askedAt < KINDS_LAST_MS) return;
+    this.askedAt = nowMs;
+    const said = await ask().catch(() => null);
+    const kinds = said && typeof said === 'object' ? (said as { kinds?: unknown }).kinds : null;
+    if (!Array.isArray(kinds)) return void (this.askedAt = -Infinity);
+    this.kinds = [...ONLY_AUDIO, ...kinds.filter(isRecordingKind).filter((kind) => kind !== 'audio')];
+    this.listeners.forEach((listener) => listener());
+  }
+  /** Signed out: the next person asks again. */
+  forget(): void {
+    [this.kinds, this.askedAt] = [ONLY_AUDIO, -Infinity];
+  }
+}
+
 export type Dictated = { ok: true; text: string } | { ok: false; message: string };
 
 export const DICTATION_TEXT = {

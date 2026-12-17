@@ -19,7 +19,7 @@ import { WritingField } from './writingBar/WritingField';
 import { useWritingField } from './writingBar/useWritingField';
 import type { FotoElegida } from './envioDeFotos';
 import { BotonDeVoz } from './BotonDeVoz';
-import { dictations, useDictation, writeNote } from './voice/dictate';
+import { dictations, useDictation, useRecordingKinds, writeNote } from './voice/dictate';
 import { turnVoiceLight } from './voice/liveVoice';
 import { DictationPill, KindSwitch, RecordingClock, RecordingPill, SendVoice } from './voice/RecordingBar';
 import type { DecisionDeVoz, mientrasSostiene } from './gestoDeVoz';
@@ -234,8 +234,9 @@ export const Composer = memo(function Composer(props: {
 
   // A secret chat has no «Texto»: the voice would leave the encryption.
   const { jwt } = props;
-  const canWrite = Boolean(jwt) && !props.modoSecreto;
-  const [kind, setKind] = useState<RecordingKind>('audio');
+  const kinds = useRecordingKinds(props.modoSecreto ? undefined : jwt);
+  const [picked, setKind] = useState<RecordingKind>('audio');
+  const kind = kinds.includes(picked) ? picked : 'audio';
   const sendVoice = async (cancelar = false, as: RecordingKind = 'audio') => {
     const nota = await voz.terminar({ cancelar });
     if (!nota) return;
@@ -404,7 +405,7 @@ export const Composer = memo(function Composer(props: {
       ) : null}
 
       {/* One UI (15/12, prototype `.comp`): the «+», the pill and the round button float over the chat's background. */}
-      {modoVoz === 'bloqueada' && canWrite ? <KindSwitch kind={kind} onKind={setKind} /> : null}
+      {modoVoz === 'bloqueada' ? <KindSwitch kinds={kinds} kind={kind} onKind={setKind} /> : null}
       <WritingBar bottom={props.margenPie}>
         {props.modoSecreto === 'bloqueado' ? (
           <StatusPill testID="composer-bloqueado" centered>
@@ -437,7 +438,7 @@ export const Composer = memo(function Composer(props: {
             {/* A la derecha, UN botón. El micrófono queda en el mismo lugar del
                 árbol mientras se sostiene: si se reemplazara, el gesto se cortaría. */}
             {modoVoz === 'bloqueada' ? (
-              <SendVoice kind={canWrite ? kind : 'audio'} onPress={() => void sendVoice(false, canWrite ? kind : 'audio')} />
+              <SendVoice kind={kind} onPress={() => void sendVoice(false, kind)} />
             ) : modoVoz === 'normal' && dictation ? null : modoVoz === 'normal' && (forma.conTexto || sealedMode || hasStaged) ? (
               <SendButton testID="btn-enviar" label="Enviar" idle={!forma.conTexto && !hasStaged} onPress={sendTimed} onLongPress={sealedMode ? undefined : () => props.onProgramar(field.latest().trim())} />
             ) : (

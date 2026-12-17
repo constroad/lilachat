@@ -37,3 +37,21 @@ export const listenWithAgentes: VoiceListener = async ({ audio, fileName, ms, us
     return { ok: false, reason: 'unavailable' };
   }
 };
+
+const PROBE_TIMEOUT_MS = 3_000;
+const GOOD_FOR_MS = 10 * 60_000;
+const BAD_FOR_MS = 60_000;
+const probed = new Map<string, { until: number; there: boolean }>();
+
+/** Whether agentes can write this person's notes: a space of theirs signs, and its door is there (unsigned, it answers 401). */
+export async function canListenWithAgentes(userId: string): Promise<boolean> {
+  const door = await lilaDoorFor([userId]);
+  if (!door) return false;
+  const url = new URL(LISTEN_PATH, door.webhookUrl).href;
+  const known = probed.get(url);
+  if (known && known.until > Date.now()) return known.there;
+  const status = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) }).then((response) => response.status, () => 0);
+  const there = status === 401;
+  probed.set(url, { there, until: Date.now() + (there ? GOOD_FOR_MS : BAD_FOR_MS) });
+  return there;
+}

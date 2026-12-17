@@ -1,9 +1,16 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { DICTATION_WAIT_MS, dictatedOf, DictationDesk, TRANSCRIBE_PATH, type Dictated } from '@lilachat/shared';
+import { DICTATION_WAIT_MS, dictatedOf, DictationDesk, RecordingKinds, TRANSCRIBE_PATH, VOICE_KINDS_PATH, type Dictated, type RecordingKind } from '@lilachat/shared';
+import { api } from '../../api';
 import type { NotaDeVozGrabada } from '../useGrabadoraDeVoz';
 
 export type DictatedNote = NotaDeVozGrabada & { bytes: number };
 export const dictations = new DictationDesk<DictatedNote>();
+export const recordingKinds = new RecordingKinds();
+
+const askKinds = async (jwt: string): Promise<unknown> => {
+  const reply = await api<unknown>(VOICE_KINDS_PATH.replace(/^\/api/, ''), { jwt });
+  return reply.ok ? reply.data : null;
+};
 
 export async function writeNote(jwt: string, chatId: string, note: DictatedNote): Promise<Dictated> {
   const body = new FormData();
@@ -28,4 +35,13 @@ export function useDictation(chatId: string, onWords: (text: string) => void) {
   give.current = onWords;
   useEffect(() => dictations.deliver(chatId, (words) => give.current(words)), [chatId]);
   return useSyncExternalStore(dictations.subscribe, () => dictations.pending(chatId));
+}
+
+/** What a recording may become for this person; asked at most every ten minutes. */
+export function useRecordingKinds(jwt: string | undefined): readonly RecordingKind[] {
+  const kinds = useSyncExternalStore(recordingKinds.subscribe, recordingKinds.now);
+  useEffect(() => {
+    if (jwt) void recordingKinds.refresh(() => askKinds(jwt));
+  }, [jwt]);
+  return jwt ? kinds : [];
 }

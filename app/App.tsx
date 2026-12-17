@@ -33,7 +33,7 @@ import { NavegacionDeSesion } from './src/ui/NavegacionDeSesion';
 import { conCredencialNueva, entraSinEsperar, withRefreshedSession } from './src/auth/arranque';
 import { useSessionRenewal } from './src/auth/useSessionRenewal';
 import { connectSocket, disconnectSocket, pauseSocket, resumeSocket } from './src/chat/socketClient';
-import { dictations } from './src/chat/voice/dictate';
+import { dictations, recordingKinds } from './src/chat/voice/dictate';
 import { useReconnectWhenNetworkReturns, useRehydrateOnConnect } from './src/chat/useConnectionRecovery';
 import { useUploadHold } from './src/chat/useUploadHold';
 import { leerChatsGuardados, olvidarChats } from './src/chat/chatsGuardados';
@@ -86,7 +86,7 @@ async function forgetRevokedSession(): Promise<void> {
     clearCredential(),
     olvidarCola(),
     olvidarArchivos(),
-    forgetReportQueue(), Promise.resolve(dictations.forget()),
+    forgetReportQueue(), Promise.resolve(dictations.forget()), Promise.resolve(recordingKinds.forget()),
     olvidarChats(),
     forgetAllSpaces(),
     Promise.resolve(forgetClientsOfChats()),

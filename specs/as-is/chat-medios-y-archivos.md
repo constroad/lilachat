@@ -94,12 +94,14 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
     por cuadro de 60) y baja lento (7 %), igual a 60 y 120 cuadros. Solo opacidad y escala. Con «reducir movimiento», luz fija en 0,35.
   - APK `app/src/chat/voice/` (`VoiceLight`, `LiveWave`, `VoiceHalo`, `RecordingBar`): todo en el hilo de UI (`liveVoice.ts`, módulo). Web `web/src/chat/voice/`: un bucle
     de cuadros que se apaga solo. La luz va detrás de los mensajes; el grabador de los stickers no la enciende.
+  - Qué se ofrece lo dice el server (`GET /api/voice/kinds`, cada 10 min): «Texto» sale solo si agentes tiene la ruta y hay un espacio que firme. Sin eso no hay selector; luz y onda quedan igual.
+    Otra opción del selector entra en `RecordingKind` (`dictation.ts`).
   - «Audio | Texto» sale al grabar sin el dedo. Sostener y soltar siempre manda audio. Con Texto, `POST /api/voice/transcribe` (`voiceRoutes.ts`) pide las palabras a
     agentes (`agentesListen.ts`, firmado) y quedan en el campo, detrás de lo ya escrito; nunca se envían solas.
   - Si falla, no hay señal o pasa de 3 min: el motivo y «Enviar como audio» (`DictationDesk`, `shared/src/dictation.ts`). Cambiar de chat no pierde la nota; cerrar la app, sí.
   - Un chat secreto no lo ofrece, y el server lo rechaza (409). Ni el audio ni las palabras van a logs. Freno: 20 por minuto y persona.
   - Agentes lo escucha con whisper en la mini de ConstRoad (`/v1/voice/transcribe`, en vivo 17/12, 3c0c03a): sin proveedor de afuera ni costo, y no guarda nada. Va de a uno,
-    en la misma fila que Dali: se espera hasta 95 s. Sin probar contra él todavía. Los hilos del APK y de la web siguen sin micrófono.
+    en la misma fila que Dali: se espera hasta 95 s. En la mini: 4 s de audio en 1,4 s; 57 s en 3,7 s. Los nombres de lugares pueden salir mal («Lurín» → «Lourine»). Falta el E2E firmado. Los hilos del APK y de la web siguen sin micrófono.
 - Grabar como WhatsApp: `BotonDeVoz.tsx`, `useGrabadorDeVoz.ts`, gestos `gestoDeVoz.ts` (soltar envía, deslizar cancela, subir bloquea).
 - Opciones y modo de audio: `opcionesDeGrabacion.ts`, `audioMode.ts`.
 - La pantalla no se bloquea mientras grabas (pendiente 115): `recordingWakeLock.ts`.

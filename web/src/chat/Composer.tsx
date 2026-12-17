@@ -13,7 +13,7 @@ import { readDraft, saveDraft } from './chatDrafts';
 import { VistaPreviaAlEscribir } from './VistaPreviaAlEscribir';
 import { Mic, Plus, Send, X } from 'lucide-react';
 import { BarraDeGrabacion, DictationBar } from './BarraDeGrabacion';
-import { dictations, useDictation, writeNote } from './voice/dictate';
+import { dictations, useDictation, useRecordingKinds, writeNote } from './voice/dictate';
 import { turnVoiceLight } from './voice/liveVoice';
 import { useGrabadoraDeVoz, type NotaDeVozGrabada } from './useGrabadoraDeVoz';
 import type { StickerChat } from './stickers/EmojiStickerPanel';
@@ -136,6 +136,8 @@ function ComposerField({
   const voz = useGrabadoraDeVoz();
   const recording = voz.estado.fase === 'grabando';
   const [kind, setKind] = useState<RecordingKind>('audio');
+  const kinds = useRecordingKinds(jwtParaEnlaces);
+  const chosen = kinds.includes(kind) ? kind : 'audio';
   const dictation = useDictation(chatId, (said) => {
     const written = withDictated(text, said);
     field.edit(written, written.length);
@@ -154,7 +156,7 @@ function ComposerField({
   const terminarNota = async (cancelar: boolean) => {
     const nota = await voz.terminar(cancelar);
     if (!nota) return;
-    if (kind === 'text' && jwtParaEnlaces) void dictations.write(chatId, { ...nota, bytes: nota.file.size }, (note) => writeNote(jwtParaEnlaces, chatId, note));
+    if (chosen === 'text' && jwtParaEnlaces) void dictations.write(chatId, { ...nota, bytes: nota.file.size }, (note) => writeNote(jwtParaEnlaces, chatId, note));
     else onNotaDeVoz?.(nota);
   };
   // A photo waiting in the field sends, like a text (José 13/11): the mic only with nothing to send.
@@ -279,7 +281,7 @@ function ComposerField({
         }}
       />
       {voz.estado.fase === 'grabando' ? (
-        <BarraDeGrabacion ms={voz.estado.ms} kind={jwtParaEnlaces ? kind : undefined} onKind={setKind} onCancelar={() => void terminarNota(true)} onEnviar={() => void terminarNota(false)} />
+        <BarraDeGrabacion ms={voz.estado.ms} kinds={kinds} kind={chosen} onKind={setKind} onCancelar={() => void terminarNota(true)} onEnviar={() => void terminarNota(false)} />
       ) : dictation ? (
         <DictationBar
           failed={dictation.phase === 'failed' ? dictation.message : undefined}

@@ -12,7 +12,7 @@ vi.mock('../useGrabadoraDeVoz', () => ({
   },
 }));
 import { Composer } from '../Composer';
-import { dictations } from './dictate';
+import { dictations, recordingKinds } from './dictate';
 import { feedVoice, liveVoice } from './liveVoice';
 
 const onNote = vi.fn();
@@ -25,6 +25,8 @@ describe('«Audio | Texto» while recording (José 17/12)', () => {
     localStorage.clear();
     onNote.mockReset();
     dictations.forget();
+    recordingKinds.forget();
+    return recordingKinds.refresh(async () => ({ kinds: ['audio', 'text'] }));
   });
   afterEach(() => void vi.unstubAllGlobals());
 
@@ -68,6 +70,14 @@ describe('«Audio | Texto» while recording (José 17/12)', () => {
     await tap('btn-enviar-grabacion');
     expect(await screen.findByText(DICTATION_TEXT.noSignal)).toBeInTheDocument();
     expect(screen.getByTestId('btn-enviar-como-audio')).toBeInTheDocument();
+  });
+
+  it('while nobody can write notes, recording is the same with only audio', async () => {
+    recordingKinds.forget();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ kinds: ['audio'] }), { status: 200 })));
+    render(bar());
+    await tap('btn-microfono');
+    expect([screen.queryByTestId('grabar-como-audio'), screen.queryByTestId('onda-en-vivo') === null]).toEqual([null, false]);
   });
 
   it('where nothing may leave the chat, there is no choice', async () => {

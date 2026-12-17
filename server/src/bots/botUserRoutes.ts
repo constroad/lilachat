@@ -82,7 +82,7 @@ export function buildBotUserRouter(): Router {
   router.post(['/chats/:chatId/commands', '/workspaces/:id/commands'], requireSession, asyncRoute(async (req, res) => {
     const userId = req.session!.userId;
     if (!commandTries.permitir(String(userId))) return void res.status(429).set('Retry-After', '60').json({ message: 'Más de 20 comandos por minuto. Espera un momento.' });
-    const outcome = await invokeCommand(userId, scopeOf(req), { appId: req.body?.app_id, command: req.body?.command, text: req.body?.text, forms: req.body?.forms });
+    const outcome = await invokeCommand(userId, scopeOf(req), { appId: req.body?.app_id, command: req.body?.command, text: req.body?.text, forms: req.body?.forms, spoken: req.body?.spoken });
     if ('error' in outcome) return void res.status(outcome.status).json({ error: outcome.error, message: outcome.message });
     res.json(outcome);
   }));

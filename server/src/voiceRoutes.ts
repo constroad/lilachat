@@ -3,7 +3,9 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import multer from 'multer';
 import { Types } from 'mongoose';
 import { DICTATION_MAX_BYTES, DICTATION_TEXT, dictationRefusal } from '@lilachat/shared';
-import { canListenWithAgentes, listenWithAgentes, type HeardOutcome, type VoiceListener } from './agentesListen.js';
+import { answerSpeech } from '@lilachat/shared';
+import { canListenWithAgentes, listenWithAgentes, sayWithAgentes, type HeardOutcome, type VoiceListener, type VoiceSpeaker } from './agentesListen.js';
+import { BotCommandRunModel } from './bots/botModels.js';
 import { ChatModel } from './chatModels.js';
 import { asyncRoute, requireSession } from './requireSession.js';
 
@@ -11,6 +13,8 @@ import { asyncRoute, requireSession } from './requireSession.js';
  * A voice note as words for its own author (José 17/12). Nothing is stored here: the audio lives in memory for this
  * request. A secret chat is refused: its voice would leave the encryption.
  */
+/** Lila's command (`bots/commandContext.ts`): only her answers are read aloud. */
+const LILA_COMMAND = 'lila';
 const WINDOW_MS = 60_000;
 /** Talking with Lila is a turn every few seconds; agentes hears one at a time. */
 const MAX_PER_WINDOW = 20;
@@ -47,7 +51,9 @@ async function chatRefusal(chatId: unknown, userId: Types.ObjectId): Promise<{ s
   return chat.encrypted ? { status: 409, message: DICTATION_TEXT.secret } : null;
 }
 
-export function buildVoiceRouter(listen: VoiceListener = listenWithAgentes, canListen: (userId: string) => Promise<boolean> = canListenWithAgentes): Router {
+export type VoiceDeps = { listen?: VoiceListener; canListen?: (userId: string) => Promise<boolean>; say?: VoiceSpeaker };
+
+export function buildVoiceRouter({ listen = listenWithAgentes, canListen = canListenWithAgentes, say = sayWithAgentes }: VoiceDeps = {}): Router {
   const router = Router();
   router.use(requireSession);
   router.get('/kinds', asyncRoute(async (req, res) => {
@@ -67,6 +73,18 @@ export function buildVoiceRouter(listen: VoiceListener = listenWithAgentes, canL
     const heard = await listen({ audio: req.file.buffer, fileName, ms: length, userId: String(userId), requestId: randomUUID() });
     if (!heard.ok) return void res.status(REFUSALS[heard.reason].status).json({ message: REFUSALS[heard.reason].message });
     res.set('Cache-Control', 'no-store').json({ text: heard.text });
+  }));
+  // Lila's voice reads only an answer of hers to this very person, never a text the phone writes.
+  router.post('/say', asyncRoute(async (req, res) => {
+    const { userId } = req.session!;
+    const commandId = String(req.body?.commandId ?? '');
+    const run = Types.ObjectId.isValid(commandId) ? await BotCommandRunModel.findOne({ _id: commandId, userId, command: LILA_COMMAND }).select('installationId answer').lean() : null;
+    const text = run?.answer ? answerSpeech(run.answer) : '';
+    if (!run || !text) return void res.status(404).json({ message: 'Esa respuesta no está.' });
+    if (!allowed(`say:${userId}`)) return void res.status(429).json({ message: 'Son muchas respuestas seguidas.' });
+    const audio = await say({ text, userId: String(userId), installationId: run.installationId });
+    if (!audio) return void res.status(503).json({ message: 'La voz de Lila no está disponible ahora.' });
+    res.set({ 'Content-Type': 'audio/mp4', 'Cache-Control': 'no-store' }).send(audio);
   }));
   return router;
 }

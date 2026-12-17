@@ -34,6 +34,8 @@ Contrato: `specs/BOTS-API.spec.md` §c-bis a §c-vicies, §c-octodecies (formula
   La efímera llega por socket (`command.response`).
 - Un formulario enviado espera hasta 8 s la respuesta por `/respond` en la misma llamada (`lateAnswers.ts`).
 - «Enviar al canal» una efímera: `POST /api/chats/:chatId/commands/:commandId/share`. 409 si `shareable: false`.
+- **Hablado (17/12, sin publicar):** `POST /api/chats/:id/commands` con `spoken: true` lo pasa a la app en `command.invoked`. La app puede contestar efímero con
+  `proposal: { line }`: armó algo y pregunta; se guarda con la respuesta y solo sale al canal con el mismo «Enviar al canal». Agentes lo usará al aprobar José.
 - Corridas en `botcommandruns`, con `failure { at, error }` una semana.
 
 **Acciones** (`botUserRoutes.ts`).

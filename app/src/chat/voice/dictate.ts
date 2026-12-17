@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { DICTATION_WAIT_MS, dictatedOf, DictationDesk, RecordingKinds, TRANSCRIBE_PATH, VOICE_KINDS_PATH, type Dictated, type RecordingKind } from '@lilachat/shared';
+import { DICTATION_WAIT_MS, dictatedOf, DictationDesk, dictationHooks, RecordingKinds, TRANSCRIBE_PATH, VOICE_KINDS_PATH, type Dictated } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
 import { jsonCall } from '../../api/jsonCall';
 import { subirPorXhr } from '../subidaXhr';
@@ -23,19 +23,4 @@ export async function writeNote(jwt: string, chatId: string, note: NotaGrabada):
   return reply.tipo === 'fallo' ? dictatedOf(0, null) : dictatedOf(reply.status, reply.payload);
 }
 
-/** This chat's note on its way to words. */
-export function useDictation(chatId: string, onWords: (text: string) => void) {
-  const give = useRef(onWords);
-  give.current = onWords;
-  useEffect(() => dictations.deliver(chatId, (words) => give.current(words)), [chatId]);
-  return useSyncExternalStore(dictations.subscribe, () => dictations.pending(chatId));
-}
-
-/** What a recording may become for this person; asked at most every ten minutes. */
-export function useRecordingKinds(jwt: string | undefined): readonly RecordingKind[] {
-  const kinds = useSyncExternalStore(recordingKinds.subscribe, recordingKinds.now);
-  useEffect(() => {
-    if (jwt) void recordingKinds.refresh(() => askKinds(jwt));
-  }, [jwt]);
-  return jwt ? kinds : [];
-}
+export const { useDictation, useRecordingKinds } = dictationHooks({ useEffect, useRef, useSyncExternalStore }, dictations, recordingKinds, askKinds);

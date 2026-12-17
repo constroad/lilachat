@@ -94,6 +94,10 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
     por cuadro de 60) y baja lento (7 %), igual a 60 y 120 cuadros. Solo opacidad y escala. Con «reducir movimiento», luz fija en 0,35.
   - APK `app/src/chat/voice/` (`VoiceLight`, `LiveWave`, `VoiceHalo`, `RecordingBar`): todo en el hilo de UI (`liveVoice.ts`, módulo). Web `web/src/chat/voice/`: un bucle
     de cuadros que se apaga solo. La luz va detrás de los mensajes; el grabador de los stickers no la enciende.
+- **Hablar con Lila (José 17/12, prototipo aprobado; en curso, sin pantalla todavía).** Motor `shared/src/talkWithLila.ts`: la frase termina tras 1,2 s de silencio
+  (máximo 30 s; sin voz en 15 s se graba de nuevo), se escribe, va como `/lila` con `spoken: true` y la respuesta se lee con `POST /api/voice/say { commandId }`:
+  solo una respuesta de Lila a esa misma persona (`agentesListen.ts › sayWithAgentes`). Sin voz (Voice Studio apagado) responde escrito y sigue escuchando.
+  Una propuesta solo sale al canal con un «sí» dicho (`saidYes`) o un toque.
   - Qué se ofrece lo dice el server (`GET /api/voice/kinds`, cada 10 min): «Texto» sale solo si agentes tiene la ruta y hay un espacio que firme. Sin eso no hay selector; luz y onda quedan igual.
     Otra opción del selector entra en `RecordingKind` (`dictation.ts`).
   - «Audio | Texto» sale al grabar sin el dedo. Sostener y soltar siempre manda audio. Con Texto, `POST /api/voice/transcribe` (`voiceRoutes.ts`) pide las palabras a

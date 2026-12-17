@@ -30,7 +30,7 @@ export type CommandGroup = { appId: string; appName: string; commands: BotComman
 export type CommandResponseType = 'ephemeral' | 'in_channel' | 'form';
 /** `shareable: false` (agentes, 23/10: debts, payments, payroll): no «Enviar al canal». */
 /** `nothingToReport` (schedules, agentes 28/10): the report still comes, and a schedule «solo si hay algo» posts nothing. */
-export type CommandResponse = { responseType: CommandResponseType; text?: string; card?: BotCard; form?: AppForm; shareable?: false; nothingToReport?: true; /** Never stored: `deliverResponse` keeps only the text and the card. */ upload?: DriveUpload; /** The app's structured answer as it came (agentes 07/11: Portal's `structuredContent`); never stored. */ data?: Record<string, unknown>; open?: OpenPage };
+export type CommandResponse = { responseType: CommandResponseType; text?: string; card?: BotCard; form?: AppForm; shareable?: false; nothingToReport?: true; /** Never stored: `deliverResponse` keeps only the text and the card. */ upload?: DriveUpload; /** The app's structured answer as it came (agentes 07/11: Portal's `structuredContent`); never stored. */ data?: Record<string, unknown>; open?: OpenPage; /** Built but not posted (José 17/12, said aloud): it goes to the channel only after a yes, with «Enviar al canal». */ proposal?: { line: string } };
 
 /** `data`: characters of the JSON an app may attach to an answer (agentes 07/11, the map's deleted list). */
 export const COMMAND_LIMITS = { commands: 25, name: 32, description: 100, usageHint: 60, text: 4000, input: 2000, data: 64_000 };
@@ -104,7 +104,8 @@ export function validateCommandResponse(raw: unknown): { ok: true; response: Com
   const open = body.open === undefined || body.open === null ? null : openPageOf(body.open);
   if (body.open && !open) return { ok: false, message: 'La respuesta lleva un «open» inválido: { url: https, expires_at: ISO o null }.' };
   const data = dataOf(body.data);
-  return { ok: true, response: { responseType, ...(text ? { text } : {}), ...(card ? { card } : {}), ...(upload ? { upload } : {}), ...(data ? { data } : {}), ...(open ? { open } : {}), ...(body.shareable === false ? { shareable: false as const } : {}), ...(body.nothing_to_report === true ? { nothingToReport: true as const } : {}) } };
+  const proposalLine = responseType === 'ephemeral' ? line(record(body.proposal).line, COMMAND_LIMITS.description) : '';
+  return { ok: true, response: { responseType, ...(proposalLine ? { proposal: { line: proposalLine } } : {}), ...(text ? { text } : {}), ...(card ? { card } : {}), ...(upload ? { upload } : {}), ...(data ? { data } : {}), ...(open ? { open } : {}), ...(body.shareable === false ? { shareable: false as const } : {}), ...(body.nothing_to_report === true ? { nothingToReport: true as const } : {}) } };
 }
 
 /**

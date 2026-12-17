@@ -53,7 +53,7 @@ export type BotCommandRun = {
   command: string;
   responses: number;
   /** The last answer only the asker saw: «Enviar al canal» posts it (José, 23/10). */
-  answer?: { text?: string; card?: unknown; shareable?: false };
+  answer?: { text?: string; card?: unknown; shareable?: false; /** Said aloud (17/12): read with its question for the yes. */ proposal?: { line: string } };
   /** The form the app asked for (R160): what was sent is checked against THIS, never against what the phone says. */
   form?: AppForm;
   /** The form was sent and answered: a retry of it gets that answer again instead of «no pidió un formulario» (16/12). */

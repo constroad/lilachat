@@ -136,3 +136,28 @@ export class DictationDesk<N extends DictationNote> {
     this.listeners.forEach((listener) => listener());
   }
 }
+
+/** The few React hooks these need, handed by the app or the web: shared does not depend on React. */
+type Hooks = {
+  useEffect: (effect: () => void | (() => void), deps: readonly unknown[]) => void;
+  useRef: <T>(value: T) => { current: T };
+  useSyncExternalStore: <T>(subscribe: (listener: () => void) => () => void, snapshot: () => T) => T;
+};
+/** The same two hooks in the app and the web: this chat's note on its way to words, and what a recording may become. */
+export function dictationHooks<N extends DictationNote>(react: Hooks, dictations: DictationDesk<N>, kinds: RecordingKinds, askKinds: (jwt: string) => Promise<unknown>) {
+  return {
+    useDictation(chatId: string, onWords: (text: string) => void) {
+      const give = react.useRef(onWords);
+      give.current = onWords;
+      react.useEffect(() => dictations.deliver(chatId, (words) => give.current(words)), [chatId]);
+      return react.useSyncExternalStore(dictations.subscribe, () => dictations.pending(chatId));
+    },
+    useRecordingKinds(jwt: string | undefined): readonly RecordingKind[] {
+      const offered = react.useSyncExternalStore(kinds.subscribe, kinds.now);
+      react.useEffect(() => {
+        if (jwt) void kinds.refresh(() => askKinds(jwt));
+      }, [jwt]);
+      return jwt ? offered : [];
+    },
+  };
+}

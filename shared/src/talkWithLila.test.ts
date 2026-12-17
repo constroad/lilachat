@@ -1,0 +1,114 @@
+import { describe, expect, it, vi } from 'vitest';
+import { answerSpeech, LilaTalk, NEW_PHRASE, phraseStep, saidNo, saidYes, speakable, talkLengthLine, TALK_TEXT, TALK_TIMES, type PhraseClock, type TalkPorts } from './talkWithLila.js';
+
+const run = (readings: readonly number[], step = 100) => {
+  let clock: PhraseClock = NEW_PHRASE;
+  for (const [index, db] of readings.entries()) {
+    const next = phraseStep(clock, db, step);
+    clock = next.clock;
+    if (next.verdict !== 'go-on') return { at: (index + 1) * step, verdict: next.verdict };
+  }
+  return { at: readings.length * step, verdict: 'go-on' };
+};
+const loud = (ms: number) => Array.from({ length: ms / 100 }, () => -20);
+const quiet = (ms: number) => Array.from({ length: ms / 100 }, () => -70);
+
+describe('a phrase ends when one stops talking', () => {
+  it('a second and a bit of quiet after the voice', () => {
+    expect(run([...quiet(500), ...loud(2000), ...quiet(3000)])).toEqual({ at: 500 + 2000 + TALK_TIMES.phraseEndsAfterMs, verdict: 'phrase' });
+  });
+  it('a short pause in the middle is not the end', () => {
+    expect(run([...loud(1000), ...quiet(800), ...loud(1000), ...quiet(100)]).verdict).toBe('go-on');
+  });
+  it('a cough is no phrase; long silence starts the recording again; a long speech is cut in pieces', () => {
+    expect(run([...loud(200), ...quiet(2000)]).verdict).toBe('go-on');
+    expect(run(quiet(TALK_TIMES.quietRestartMs))).toEqual({ at: TALK_TIMES.quietRestartMs, verdict: 'restart' });
+    expect(run(loud(TALK_TIMES.longestPhraseMs))).toEqual({ at: TALK_TIMES.longestPhraseMs, verdict: 'phrase' });
+  });
+});
+
+describe('what is said and read', () => {
+  it('a yes publishes; a yes with a no, a no or another question does not', () => {
+    expect(['Sí, envíalos', 'si', 'Dale', 'Envíalos al canal', 'ok perfecto'].map(saidYes)).toEqual([true, true, true, true, true]);
+    expect(['Sí, pero todavía no', 'No', '¿Y cuántos son?', 'Silvia dijo que sí'].map(saidYes)).toEqual([false, false, false, false]);
+    expect([saidNo('no, espera'), saidNo('nosotros también')]).toEqual([true, false]);
+  });
+  it('Lila reads no addresses nor marks, and stops at a sentence', () => {
+    expect(speakable('**Listo**: https://x.pe/a ver')).toBe('Listo: el enlace ver');
+    const long = `${'Primera frase larga. '.repeat(40)}`;
+    expect(speakable(long).length).toBeLessThanOrEqual(600);
+    expect(speakable(long).endsWith('.')).toBe(true);
+  });
+  it('a card is read by its title and fields, and a proposal adds its question once', () => {
+    expect(answerSpeech({ card: { title: 'Pedido 1234', fields: [{ label: 'Cliente', value: 'Ana' }, { label: 'Cubos', value: 30 }] } })).toBe('Pedido 1234. Cliente: Ana');
+    expect(answerSpeech({ text: 'Armé los enlaces', proposal: { line: '¿Los envío al canal?' } })).toBe('Armé los enlaces. ¿Los envío al canal?');
+    expect(answerSpeech({ text: 'Listo. ¿Los envío al canal?', proposal: { line: '¿Los envío al canal?' } })).toBe('Listo. ¿Los envío al canal?');
+  });
+
+  it('the line that stays in the chat', () => {
+    expect([talkLengthLine(400), talkLengthLine(14_200), talkLengthLine(72_000)]).toEqual(['Conversación de voz · 1 s', 'Conversación de voz · 14 s', 'Conversación de voz · 1 min 12 s']);
+  });
+});
+
+type Note = string;
+function ports(over: Partial<TalkPorts<Note>> = {}) {
+  const asked: string[] = [];
+  const shared: string[] = [];
+  const base: TalkPorts<Note> = {
+    hear: async (note) => ({ ok: true, text: note }),
+    ask: async (text) => (asked.push(text), text.includes('enlaces') ? { commandId: 'c1', text: 'Listo, armé los enlaces del pedido. ¿Los envío al canal?', proposal: true } : { commandId: 'c2', text: 'Hoy salieron 84 m³.' }),
+    speak: async () => true,
+    share: async (id) => (shared.push(id), true),
+  };
+  return { ports: { ...base, ...over }, asked, shared };
+}
+
+describe('a conversation with Lila', () => {
+  it('asks, reads the answer and listens again', async () => {
+    const wire = ports();
+    const talk = new LilaTalk(wire.ports, 0);
+    await talk.phrase('¿Cuántos cubos salieron?');
+    expect(talk.now()).toMatchObject({ phase: 'listening', lines: [{ who: 'me', text: '¿Cuántos cubos salieron?' }, { who: 'lila', text: 'Hoy salieron 84 m³.' }] });
+    expect(talk.close(14_000)).toBe('Conversación de voz · 14 s');
+    await talk.phrase('otra');
+    expect(wire.asked).toHaveLength(1);
+  });
+
+  it('what she built goes to the channel only after a yes (José 17/12: places are heard wrong)', async () => {
+    const wire = ports();
+    const talk = new LilaTalk(wire.ports);
+    await talk.phrase('Crea los enlaces del pedido de mañana');
+    expect([talk.now().proposal?.commandId, wire.shared]).toEqual(['c1', []]);
+    await talk.phrase('Sí, envíalos');
+    expect([wire.shared, wire.asked.length, talk.now().lines.at(-1)?.text]).toEqual([['c1'], 1, TALK_TEXT.posted]);
+  });
+
+  it('a no or another question leaves it unsent', async () => {
+    const wire = ports();
+    const talk = new LilaTalk(wire.ports);
+    await talk.phrase('crea los enlaces');
+    await talk.phrase('no, espera');
+    await talk.phrase('crea los enlaces');
+    await talk.phrase('¿Cuántos son?');
+    expect([wire.shared, wire.asked]).toEqual([[], ['crea los enlaces', 'crea los enlaces', '¿Cuántos son?']]);
+  });
+
+  it('without her voice she answers written, asks the yes in writing, and keeps listening', async () => {
+    const speak = vi.fn(async () => false);
+    const wire = ports({ speak });
+    const talk = new LilaTalk(wire.ports);
+    await talk.phrase('crea los enlaces');
+    await talk.phrase('¿y cuántos?');
+    expect([talk.now().phase, talk.now().voiceOff, speak.mock.calls.length, talk.now().lines.map((line) => line.who)]).toEqual(['listening', true, 1, ['me', 'lila', 'note', 'me', 'lila']]);
+  });
+
+  it('a phrase not heard, or Lila failing, is said and it listens again', async () => {
+    const wire = ports({ hear: async () => ({ ok: false, message: TALK_TEXT.heardNothing }), ask: async () => ({ error: '' }) });
+    const talk = new LilaTalk(wire.ports);
+    await talk.phrase('x');
+    expect(talk.now()).toMatchObject({ phase: 'listening', lines: [{ who: 'note', text: TALK_TEXT.heardNothing }] });
+    const failing = new LilaTalk(ports({ ask: async () => ({ error: '' }) }).ports);
+    await failing.phrase('hola');
+    expect(failing.now().lines.at(-1)).toEqual({ who: 'note', text: TALK_TEXT.failed });
+  });
+});

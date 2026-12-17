@@ -5,7 +5,8 @@ import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { DICTATION_TEXT, TRANSCRIBE_PATH, VOICE_KINDS_PATH } from '@lilachat/shared';
-import { canListenWithAgentes, listenWithAgentes, type VoiceListener } from './agentesListen.js';
+import { canListenWithAgentes, listenWithAgentes, type VoiceListener, type VoiceSpeaker } from './agentesListen.js';
+import { BotCommandRunModel } from './bots/botModels.js';
 import { buildApp } from './app.js';
 import { configureDevelopers } from './bots/botApps.js';
 import { BotAppModel, BotInstallationModel } from './bots/botModels.js';
@@ -21,7 +22,8 @@ let mongo: MongoMemoryServer;
 const ana = new Types.ObjectId();
 const stranger = new Types.ObjectId();
 const listen = vi.fn<VoiceListener>();
-const app = buildApp({ listen });
+const say = vi.fn<VoiceSpeaker>();
+const app = buildApp({ voice: { listen, say } });
 const auth = (userId: Types.ObjectId) => ({ Authorization: `Bearer ${signSession({ userId: String(userId), deviceId: 'd', email: 'x' })}` });
 const chatOf = async (encrypted = false) => String((await ChatModel.create({ kind: 'group', name: 'planta', encrypted, members: [{ userId: ana, role: 'admin' }] }))._id);
 const send = (chatId: string, { who = ana, ms = 5000, mime = 'audio/m4a' } = {}) =>
@@ -68,6 +70,27 @@ describe('a voice note as words', () => {
     const chat = await chatOf();
     for (let turn = 0; turn < 20; turn += 1) await send(chat).expect(200);
     await send(chat).expect(429);
+  });
+});
+
+describe('Lila reads her answer aloud', () => {
+  const runOf = (answer: Record<string, unknown>, who = ana, command = 'lila') => BotCommandRunModel.create({ installationId: new Types.ObjectId(), userId: who, command, responses: 1, answer, expiresAt: new Date(Date.now() + 60_000) });
+  const asks = (commandId: unknown, who = ana) => request(app).post('/api/voice/say').set(auth(who)).send({ commandId: String(commandId) });
+
+  it('only an answer of Lila to this very person, with the question of a proposal', async () => {
+    say.mockReset().mockResolvedValue(Buffer.from('m4a'));
+    const mine = await runOf({ text: 'Armé los enlaces', proposal: { line: '¿Los envío al canal?' } });
+    const reply = await asks(mine._id).expect(200);
+    expect([reply.headers['content-type'], say.mock.calls[0]?.[0].text]).toEqual(['audio/mp4', 'Armé los enlaces. ¿Los envío al canal?']);
+    await asks(mine._id, stranger).expect(404);
+    await asks((await runOf({ text: 'clima' }, ana, 'clima'))._id).expect(404);
+    await asks('nada').expect(404);
+    expect(say).toHaveBeenCalledTimes(1);
+  });
+
+  it('without her voice it says so: the answer stays written', async () => {
+    say.mockReset().mockResolvedValue(null);
+    await asks((await runOf({ text: 'Hola' }))._id).expect(503);
   });
 });
 

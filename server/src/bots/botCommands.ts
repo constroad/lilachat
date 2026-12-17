@@ -166,7 +166,7 @@ export async function deliverResponse(installation: BotInstallation, run: RunOfA
     if (!('error' in posted)) return { ...base, outcome: 'posted' };
   }
   // Kept for «Enviar al canal»: only the asker saw it.
-  await BotCommandRunModel.updateOne({ _id: run._id }, { $set: { answer: { ...(response.text ? { text: response.text } : {}), ...(response.card ? { card: response.card } : {}), ...(response.shareable === false ? { shareable: false } : {}) } } });
+  await BotCommandRunModel.updateOne({ _id: run._id }, { $set: { answer: { ...(response.text ? { text: response.text } : {}), ...(response.card ? { card: response.card } : {}), ...(response.shareable === false ? { shareable: false } : {}), ...(response.proposal ? { proposal: response.proposal } : {}) } } });
   return { ...base, outcome: 'ephemeral', response: { ...response, responseType: 'ephemeral' } };
 }
 
@@ -204,7 +204,7 @@ export function judgeReply(reply: WebhookReply, command: string, installationId:
 
 /** What the person did: typed a command, or tapped an action of the «+» (R160, design e-29). */
 /** `fromCard`: a tap on a row or a button of a card the app posted in this chat; `anyone`: a row it opened to every member. */
-type Trigger = { kind: 'command'; command: string; text: string; fromCard?: boolean; anyone?: boolean } | { kind: 'shortcut'; key: string; values?: ShortcutValues };
+type Trigger = { kind: 'command'; command: string; text: string; fromCard?: boolean; anyone?: boolean; /** Said aloud to Lila (José 17/12): the app proposes instead of posting. */ spoken?: true } | { kind: 'shortcut'; key: string; values?: ShortcutValues };
 
 /** The app already chose this place by posting the card, so its row only asks who may use the command. */
 const mayRun = (trigger: Trigger, name: string, setting: Parameters<typeof availableTo>[2], place: Parameters<typeof availableTo>[3], person: Parameters<typeof availableTo>[4]): boolean =>
@@ -283,7 +283,7 @@ async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unk
   // Slack's global shortcuts carry no channel either.
   const common = { command_id: String(run._id), channel: chat ? channelOf(chat) : null, user };
   const reply = trigger.kind === 'command'
-    ? await callBotWebhook({ ...installation, webhookUrl: app.webhookUrl }, 'command.invoked', { ...common, command: name, text: trigger.text }, answerTimeoutMs)
+    ? await callBotWebhook({ ...installation, webhookUrl: app.webhookUrl }, 'command.invoked', { ...common, command: name, text: trigger.text, ...(trigger.spoken ? { spoken: true } : {}) }, answerTimeoutMs)
     : await callBotWebhook({ ...installation, webhookUrl: app.webhookUrl }, 'shortcut.invoked', { ...common, shortcut: name, ...(trigger.values ? { values: trigger.values } : {}) }, answerTimeoutMs);
   const base: Base = { commandId: String(run._id), appId: String(app._id), appName: app.name };
   const judged = judgeReply(reply, name, installation._id, base);
@@ -296,9 +296,9 @@ async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unk
 const formsLevelOf = (raw: unknown): number => (typeof raw === 'number' && Number.isInteger(raw) && raw > 1 ? raw : 1);
 export const OUTDATED_FORM_MESSAGE = 'Actualiza Obrix para llenar este formulario.';
 
-export function invokeCommand(userId: Types.ObjectId, scope: CommandScope, input: { appId: unknown; command: unknown; text: unknown; forms?: unknown }): Promise<CommandOutcome | CommandError> {
+export function invokeCommand(userId: Types.ObjectId, scope: CommandScope, input: { appId: unknown; command: unknown; text: unknown; forms?: unknown; spoken?: unknown }): Promise<CommandOutcome | CommandError> {
   const text = typeof input.text === 'string' ? input.text.trim().slice(0, COMMAND_LIMITS.input) : '';
-  return invokeApp(userId, scope, input.appId, { kind: 'command', command: typeof input.command === 'string' ? input.command : '', text }, formsLevelOf(input.forms));
+  return invokeApp(userId, scope, input.appId, { kind: 'command', command: typeof input.command === 'string' ? input.command : '', text, ...(input.spoken === true ? { spoken: true as const } : {}) }, formsLevelOf(input.forms));
 }
 
 /**

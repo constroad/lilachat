@@ -17,6 +17,14 @@ const MAX_VERSIONS_SHOWN = 3;
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '0.1.198',
+    audience: 'all',
+    items: [
+      'Los videos se achican en tu teléfono antes de subir: llegan más rápido y gastan menos datos.',
+      'Puedes cancelar una foto, un video o un archivo mientras sube: toca la × sobre el círculo.',
+    ],
+  },
+  {
     version: '0.1.197',
     audience: 'all',
     items: [

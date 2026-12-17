@@ -1,3 +1,5 @@
+import type { PlantPace } from './unitMoments.js';
+import { tankColorOf } from './tankColor.js';
 import { plantCompanyOf, dispatchFileOf, plantOrderOf, type DispatchFile, type PlantCompany, type PlantOrder, type Production, type QueueCompany } from './plantDispatch.js';
 
 /** The rest of the plant's page (prototype `lab`, `tanques`, `fin`): laboratory photos, tanks and production. PURE. */
@@ -38,7 +40,7 @@ export const toggleOrder = (chosen: readonly string[], orderId: string): string[
 export const labOrdersToFill = (lab: LabDay): LabOrder[] => lab.orders.filter((order) => lab.companies.some((company) => company.id === order.companyId && company.canWrite));
 
 /* Tanks */
-export type Tank = { id: string; name: string; capacityGal: number | null; levelCm: number | null; gallons: number | null; usableGal: number | null; /** Only asphalt does; unknown while Portal does not say what the tank holds, and then it is offered. */ takesAdditive: boolean };
+export type Tank = { id: string; name: string; capacityGal: number | null; levelCm: number | null; gallons: number | null; usableGal: number | null; /** Only asphalt does; unknown while Portal does not say what the tank holds, and then it is offered. */ takesAdditive: boolean; /** Its own, from Portal; null: the theme's. */ color: string | null };
 export type TankAdditive = { gallons: number; additiveKg: number };
 
 /** Portal's `contentType` of an asphalt tank. */
@@ -48,7 +50,7 @@ export function tanksOf(raw: unknown): Tank[] | null {
   if (!Array.isArray(tanques)) return null;
   return tanques.map(record).flatMap((tank) =>
     text(tank.id) && text(tank.nombre)
-      ? [{ id: text(tank.id), name: text(tank.nombre), capacityGal: amount(tank.capacidadGal), levelCm: amount(tank.nivelCm), gallons: amount(tank.galones), usableGal: amount(tank.utilizablesGal), takesAdditive: !text(tank.contenido) || text(tank.contenido) === ASPHALT }]
+      ? [{ id: text(tank.id), name: text(tank.nombre), capacityGal: amount(tank.capacidadGal), levelCm: amount(tank.nivelCm), gallons: amount(tank.galones), usableGal: amount(tank.utilizablesGal), takesAdditive: !text(tank.contenido) || text(tank.contenido) === ASPHALT, color: tankColorOf(tank.color) }]
       : []
   );
 }
@@ -95,12 +97,16 @@ export const labOrdersOf = (target: string): string[] | null => (target.startsWi
 
 /* Production */
 const PRODUCTION_LABEL: Record<Production['state'], string> = { idle: 'Producción sin iniciar', running: 'Producción en marcha', ended: 'Producción terminada' };
-/** How a company's production stands, and what the person may do now. It can end without having started here: the public page starts it too. */
-export function productionView({ production, canWrite }: QueueCompany, today: boolean): { title: string; detail: string; running: boolean; canStart: boolean; canEnd: boolean } {
-  const { state, since, by } = production;
+/**
+ * How a company's production stands, and what the person may do now (José 17/12): a truck on the move means it began, whoever told it,
+ * so «Comenzar» goes; «Terminar» waits for the last one to leave. */
+export function productionView({ production, canWrite }: QueueCompany, today: boolean, pace: PlantPace): { title: string; detail: string; running: boolean; canStart: boolean; canEnd: boolean } {
+  const { since, by } = production;
+  const state = production.state === 'idle' && pace.moving ? 'running' : production.state;
   const known = [since ? `${state === 'ended' ? 'A' : 'Desde'} las ${limaTime(since)}` : '', by ?? ''].filter(Boolean).join(' · ');
-  const open = canWrite && today && state !== 'ended';
-  return { title: PRODUCTION_LABEL[state], detail: known || (state === 'idle' ? 'Foto y aviso al grupo de planta' : ''), running: state === 'running', canStart: open && state === 'idle', canEnd: open };
+  const open = canWrite && today;
+  const waiting = state === 'idle' ? 'Foto y aviso al grupo de planta' : state === 'running' && !pace.allOut ? 'Se termina al salir la última unidad' : '';
+  return { title: PRODUCTION_LABEL[state], detail: known || waiting, running: state === 'running', canStart: open && state === 'idle', canEnd: open && state === 'running' && pace.allOut };
 }
 const PRODUCTION_REPEATED: Record<string, string> = { ya_iniciado: 'La producción ya estaba iniciada. No se avisó otra vez.', ya_terminado: 'La producción ya estaba terminada. No se avisó otra vez.' };
 export const productionNotice = (code: string | undefined): string => (code && PRODUCTION_REPEATED[code]) || 'Aviso enviado al grupo de planta.';

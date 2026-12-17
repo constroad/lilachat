@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ZoomColumn, useZoomSlider } from './WebZoom';
+import { ZoomPills, useZoomSlider } from './WebZoom';
 
 type Lens = { range: { min: number; max: number } | null; zoom: number; setZoom: (ratio: number) => void };
 
 function Harness(props: { lens: Lens }) {
   const slider = useZoomSlider();
-  return <ZoomColumn lens={props.lens} slider={slider} />;
+  return <ZoomPills lens={props.lens} slider={slider} />;
 }
 
 // José 25/11: «como la cámara de Samsung: .6, 1, 2, 3, 5, 10 y un slider».

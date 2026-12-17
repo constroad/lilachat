@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { activeZoomChip, sliderToZoom, zoomChipsFor, zoomFromPinch, zoomLabel, zoomToSlider, type ZoomRange } from '@lilachat/shared';
+import { GLASS } from './glass';
 
 /**
  * Zoom of the web camera (José 25/11: like Samsung's camera): the chips this lens reaches, a slider
@@ -52,25 +53,25 @@ export function usePinchZoom(lens: Lens, slider: Slider) {
   };
 }
 
-/** Right edge, a bit above the middle (as the APK): the chips, or the slider while it is in use. */
-export function ZoomColumn(props: { lens: Lens; slider: Slider }) {
+/** Centered over the shutter (José 17/12): the chips in one glass pill, or the slider while it is in use. */
+export function ZoomPills(props: { lens: Lens; slider: Slider }) {
   const { range } = props.lens;
   const chips = zoomChipsFor(range);
   if (!range || !chips.length) return null;
   return (
-    <div data-testid="zoom-camara" className="absolute right-4 top-[26%] flex flex-col items-center">
-      {props.slider.visible ? <ZoomSlider lens={props.lens} range={range} slider={props.slider} /> : <ChipColumn lens={props.lens} chips={chips} slider={props.slider} />}
+    <div data-testid="zoom-camara" className={`flex max-w-full items-center rounded-full p-[3px] ${GLASS}`}>
+      {props.slider.visible ? <ZoomSlider lens={props.lens} range={range} slider={props.slider} /> : <ChipRow lens={props.lens} chips={chips} slider={props.slider} />}
     </div>
   );
 }
 
-function ChipColumn(props: { lens: Lens; chips: ReturnType<typeof zoomChipsFor>; slider: Slider }) {
+function ChipRow(props: { lens: Lens; chips: ReturnType<typeof zoomChipsFor>; slider: Slider }) {
   const active = activeZoomChip(props.chips, props.lens.zoom);
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
   const release = () => void (press.current && clearTimeout(press.current));
   useEffect(() => release, []);
   return (
-    <div className="flex flex-col-reverse items-center gap-2">
+    <div className="rail-scroll flex gap-0.5 overflow-x-auto">
       {props.chips.map((chip) => (
         <button
           key={chip.label}
@@ -83,7 +84,7 @@ function ChipColumn(props: { lens: Lens; chips: ReturnType<typeof zoomChipsFor>;
           onPointerUp={release}
           onPointerLeave={release}
           onContextMenu={(event) => event.preventDefault()}
-          className={`grid h-10 min-w-10 select-none place-items-center rounded-full px-2 text-[13px] font-bold ${chip === active ? 'bg-black/80 text-warning' : 'bg-black/45 text-white'}`}
+          className={`grid h-11 min-w-11 shrink-0 select-none place-items-center rounded-full px-1 text-[14px] font-bold tabular-nums ${chip === active ? 'bg-white text-black' : 'text-white'}`}
         >
           {!active && chip.ratio === 1 ? zoomLabel(props.lens.zoom) : chip.label}
         </button>
@@ -92,13 +93,12 @@ function ChipColumn(props: { lens: Lens; chips: ReturnType<typeof zoomChipsFor>;
   );
 }
 
-/** Vertical, the closest zoom on top; logarithmic, like the phone's. */
+/** The closest zoom on the right; logarithmic, like the phone's. */
 function ZoomSlider(props: { lens: Lens; range: ZoomRange; slider: Slider }) {
   const position = Math.round(zoomToSlider(props.lens.zoom, props.range) * SLIDER_STEPS);
   return (
-    <div className="flex flex-col items-center gap-2">
-      <span data-testid="zoom-lectura" className="rounded-full bg-black/80 px-3 py-1 text-[14px] font-bold text-warning">{zoomLabel(props.lens.zoom)}</span>
-      <span className="text-[11px] font-semibold">{zoomLabel(props.range.max)}</span>
+    <div className="flex h-11 items-center gap-2 pl-1 pr-3 text-[12px] font-semibold tabular-nums">
+      <span data-testid="zoom-lectura" className="min-w-11 rounded-full bg-white px-2 py-2 text-center text-[14px] font-bold text-black">{zoomLabel(props.lens.zoom)}</span>
       <input
         type="range"
         data-testid="zoom-slider"
@@ -108,9 +108,9 @@ function ZoomSlider(props: { lens: Lens; range: ZoomRange; slider: Slider }) {
         value={position}
         onChange={(event) => (props.lens.setZoom(sliderToZoom(Number(event.target.value) / SLIDER_STEPS, props.range)), props.slider.show())}
         onPointerDown={props.slider.show}
-        className="h-60 w-11 cursor-pointer accent-warning [direction:rtl] [writing-mode:vertical-lr]"
+        className="h-11 w-36 min-w-0 cursor-pointer accent-white"
       />
-      <span className="text-[11px] font-semibold">{zoomLabel(props.range.min)}</span>
+      <span>{zoomLabel(props.range.max)}</span>
     </div>
   );
 }

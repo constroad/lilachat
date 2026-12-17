@@ -217,7 +217,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - **21/10** Nace la API: OAuth con PKCE, mensajes y tarjetas, eventos firmados con reintentos, lectura y fake.
 - **23/10** Apps por manifiesto (sin una llave por app en Torre). Directorio, 1:1 con la app, consentimiento
   como Slack, disponibilidad por espacio, kit de bloques. Permisos `users:read.email` e `installed_by`.
-- **23/10** Bloque `weather` (/clima por horas). Tanque con detalle al tocarlo (24/10).
+- **23/10** Bloque `weather` (/clima por horas). Tanque con detalle al tocarlo (24/10) y con el color que le puso la empresa (`color`, 17/12).
 - **25/10** La instalación guarda quién cambió qué tema de canal.
 - **28/10** Escuchar el canal, ediciones, borrados y archivos (`channels:history`). Webhooks por loopback.
 - **29/10** Canal por cliente: `PUT /api/bots/clients`, destino `client`, `kind` y `refs`.

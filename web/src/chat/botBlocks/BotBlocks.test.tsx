@@ -29,6 +29,19 @@ describe('BotCardView with the kit', () => {
   });
 });
 
+describe('the color of a tank (José 17/12)', () => {
+  it('paints the liquid; the verdict keeps its own', () => {
+    const tank = { name: 'GASOHOL #2', level: 0.5, value: '42 cm', tone: 'warn', status: 'Stock medio' };
+    const tanks = validateBotCard({ title: 'Tanques', fields: [], blocks: [{ type: 'tank', items: [{ ...tank, color: '#16A34A' }, { ...tank, name: 'PEN #1' }] }] });
+    if (!tanks.ok) throw new Error(tanks.message);
+    render(<BotCardView card={tanks.card} chatId="c" seq={1} jwt="j" />);
+    const liquid = (name: string) => screen.getByRole('img', { name: `${name}: 50 %` }).querySelectorAll('rect')[1]!;
+    expect(liquid('GASOHOL #2')).toHaveAttribute('fill', '#16a34a');
+    expect(liquid('PEN #1')).toHaveClass('fill-warning');
+    expect(screen.getAllByTestId('tanque-estado')).toHaveLength(2);
+  });
+});
+
 describe('people on a card (José, 04/11: initials alone say nothing)', () => {
   const attendance = validateBotCard({
     kicker: 'ASISTENCIA',

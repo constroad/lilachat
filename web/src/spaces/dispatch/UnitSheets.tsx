@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Minus, Plus, Search, UserPlus } from 'lucide-react';
-import { emergencyPlate, figureIsLong, finishRows, licenseLine, matchDrivers, matchTrucks, saveTemperature, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
+import { LoaderCircle, Minus, Plus, Search, UserPlus } from 'lucide-react';
+import { emergencyPlate, figureIsLong, finishRows, licenseLine, matchDrivers, matchTrucks, momentsLeftLine, saveTemperature, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
-import { BADGE, CARD, CompanyMark, FIELD, InfoRow, MAIN_BUTTON, PickedCheck, SOFT_BUTTON } from './dispatchPieces';
+import { BADGE, CARD, CompanyMark, FIELD, InfoRow, MAIN_BUTTON, MomentsLeft, PickedCheck, SOFT_BUTTON } from './dispatchPieces';
 
 type SheetProps = { desk: DispatchDesk; dispatch: PlantDispatch; onClose: () => void };
 const ROW = 'flex min-h-[62px] w-full items-center gap-3 border-t border-outline/15 px-[18px] py-2 text-left first:border-t-0 hover:bg-on-surface/5 disabled:opacity-50';
@@ -76,10 +76,11 @@ export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: S
   const [draft, setDraft] = useState(() => temperatureDraft(dispatch.temperature, shot ? 'photo' : 'nothing'));
   const [opened] = useState(draft.typed);
   const [hint, setHint] = useState('');
+  const [reading, setReading] = useState(false);
   useEffect(() => {
     if (!shot) return undefined;
     setDraft(temperatureDraft(null, 'photo'));
-    return watchReading(shot, { hint: setHint, read: (value) => setDraft((before) => temperatureRead(before, value)) });
+    return watchReading(shot, { hint: setHint, busy: setReading, read: (value) => setDraft((before) => temperatureRead(before, value)) });
   }, [shot]);
   const { title, button, save } = temperatureWords(draft);
   const round = 'grid h-16 w-16 shrink-0 place-items-center rounded-full bg-surface';
@@ -91,9 +92,9 @@ export function TemperatureSheet({ desk, dispatch, shot, onAnother, onClose }: S
         <label className="flex items-baseline gap-1"><input data-testid="temperatura" inputMode="decimal" aria-label="Temperatura en grados" placeholder="—" value={draft.typed} onChange={(event) => setDraft(temperatureTyped(draft, event.target.value))} className={`w-32 bg-transparent text-center ${figureIsLong(draft.typed) ? 'text-[40px]' : 'text-[52px]'} font-extrabold tabular-nums tracking-tight outline-none`} /><small className="text-2xl font-bold text-on-surface-variant">°C</small></label>
         <button type="button" aria-label="Subir un grado" onClick={() => setDraft(temperatureStepped(draft, 1))} className={round}><Plus size={28} /></button>
       </div>
-      {hint ? <p role="status" data-testid="aviso-lectura" className="pb-3 text-center text-sm text-on-surface-variant">{hint}</p> : null}
+      {hint || reading ? <p role="status" data-testid="aviso-lectura" className="flex items-center justify-center gap-2 pb-3 text-center text-sm text-on-surface-variant">{reading ? <><LoaderCircle size={18} className="animate-spin motion-reduce:animate-none" />Leyendo el número…</> : hint}</p> : null}
       <button type="button" data-testid="guardar-temperatura" disabled={Boolean(desk.state.busy) || !save} onClick={() => void saveTemperature(desk, draft, shot).then((done) => done && onClose())} className={MAIN_BUTTON}>{button}</button>
-      {shot ? <button type="button" onClick={onAnother} className={`${SOFT_BUTTON} mt-2 w-full`}>Otra foto</button> : null}
+      <button type="button" data-testid="elegir-termometro" onClick={onAnother} className={`${SOFT_BUTTON} mt-2 w-full`}>{shot ? 'Otra foto' : 'Foto del termómetro'}</button>
     </Overlay>
   );
 }
@@ -113,6 +114,7 @@ export function PlantSheet({ desk, dispatch, options, onClose }: SheetProps & { 
 /** The last look (prototype `salida`): the company first, since José could not tell whose unit it was (16/12). */
 export function FinishSheet({ desk, dispatch, showCompany, onLast, onClose }: SheetProps & { showCompany: boolean; /** The order has no more units: its closing. */ onLast: () => void }) {
   const busy = desk.state.busy === 'finish';
+  const left = momentsLeftLine(dispatch, desk.state.uploads);
   return (
     <Overlay look="sheet" title="¿Unidad lista para salir?" onClose={onClose}>
       <p className="px-2 pb-3 text-sm text-on-surface-variant">Revisa antes de confirmar. Esto genera el vale.</p>
@@ -120,6 +122,7 @@ export function FinishSheet({ desk, dispatch, showCompany, onLast, onClose }: Sh
         {showCompany ? <InfoRow label="Empresa"><CompanyMark company={dispatch.company} /></InfoRow> : null}
         {finishRows(dispatch).map((row) => <InfoRow key={row.label} label={row.label}>{row.value}</InfoRow>)}
       </div>
+      {left ? <div className="pt-3"><MomentsLeft text={left} /></div> : null}
       <p className="px-3 py-3 text-center text-[13px] text-on-surface-variant">Se genera el vale PDF y se avisa al grupo de planta</p>
       <button type="button" data-testid="confirmar-salida" disabled={busy} onClick={() => void desk.finish().then((done) => (done?.last ? onLast() : onClose()))} className={MAIN_BUTTON}>{busy ? 'Confirmando…' : 'Confirmar salida'}</button>
       <button type="button" onClick={onClose} className="mt-1 min-h-[48px] w-full text-[15px] font-bold">Todavía no</button>

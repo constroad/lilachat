@@ -226,7 +226,7 @@ El responsable de un informe, la nota de una observación, la de su levantamient
   (`stageScopeFor`, `taskActionsFor`).
 - **Fila de Pendientes (José 19/11, cc-06):** casilla para marcar y botón de cámara para subir evidencia sin abrir
   el detalle, solo donde `taskActionsFor` deja marcar. La foto va por la misma puerta que el detalle: web
-  `attachEvidenceWeb` (achicada al estándar de Portal; en el celular el selector abre la cámara), APK
+  `attachEvidenceWeb` (achicada al estándar de Portal; en el celular abre la cámara de Obrix, 17/12), APK
   `attachEvidence` con `source: 'camera'` (la cámara de la app con su sello; el server la achica una vez al
   quemar el sello). Web `chat/workPlan/WorkListsWeb.tsx` › `PendingRowWeb`, APK `WorkListsPanels.tsx` › `PendingRow`.
 - Recordatorios por tarea (`ChecklistItem.advance`) y el interruptor del espacio

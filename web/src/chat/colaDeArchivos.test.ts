@@ -40,6 +40,17 @@ describe('cola de archivos de la web', () => {
     expect(deps.subir).toHaveBeenCalledWith(expect.objectContaining({ target: { replyToSeq: 12, hiloDe: 40, enElChat: true } }));
   });
 
+  it('what only lacked signal goes by itself when it returns, with its same key; a refused one does not (José 17/12)', async () => {
+    const keys: string[] = [];
+    const answers = [{ ok: false as const, message: 'Sin conexión.', reintentable: true }, { ok: false as const, message: 'Muy pesado.', reintentable: false }];
+    const { cola } = armar(async ({ clientKey }) => (keys.push(clientKey), answers.shift() ?? { ok: true as const }));
+    await cola.encolar(CHAT, foto(), {});
+    await cola.encolar(CHAT, foto(), {});
+    await cola.signalReturned();
+    expect(keys).toEqual(['clave-1', 'clave-2', 'clave-1']);
+    expect(cola.delChat(CHAT).map((one) => one.fallo)).toEqual(['Muy pesado.']);
+  });
+
   it('al subir, entrega el confirmado ANTES de quitar la pendiente', async () => {
     const { cola } = armar();
     const vistos: number[] = [];

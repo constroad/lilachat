@@ -53,17 +53,13 @@ appId: com.lilachat.app
     notVisible:
       id: "hoja-iniciar-produccion"
     timeout: 40000
-- tapOn:
+- waitForAnimationToEnd
+# Begun: it is not offered again, and it ends only with its last truck out (José 17/12).
+- assertNotVisible:
+    id: "comenzar-produccion-bbbbbbbbbbbbbbbbbbbbbbbb"
+- assertNotVisible:
     id: "terminar-produccion-bbbbbbbbbbbbbbbbbbbbbbbb"
-- waitForAnimationToEnd
-- takeScreenshot: g3-fin
-- tapOn:
-    id: "avisar-fin"
-- extendedWaitUntil:
-    visible: "Producción terminada"
-    timeout: 20000
-- waitForAnimationToEnd
-- takeScreenshot: g4-terminada
+- takeScreenshot: g3-en-marcha
 
 # Tanks.
 - tapOn:
@@ -190,19 +186,13 @@ appId: com.lilachat.app
     id: "siguiente-paso"
 - waitForAnimationToEnd
 - tapOn:
-    id: "foto-del-termometro"
+    id: "tomar-temperature"
 - extendedWaitUntil:
     visible:
       id: "btn-disparar"
     timeout: 30000
 - tapOn:
     id: "btn-disparar"
-- extendedWaitUntil:
-    visible:
-      id: "btn-usar-foto"
-    timeout: 60000
-- tapOn:
-    id: "btn-usar-foto"
 - extendedWaitUntil:
     visible: "Sí, 148.5 °C"
     timeout: 40000
@@ -211,14 +201,27 @@ appId: com.lilachat.app
 - tapOn:
     id: "guardar-temperatura"
 - extendedWaitUntil:
-    visible: "Leída de la foto"
-    timeout: 20000
-- extendedWaitUntil:
     visible:
-      id: "evidencia-1"
+      id: "ver-temperature"
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: j2-evidencias
+# Over its own photo, without taking it again.
+- tapOn:
+    id: "ver-temperature"
+- extendedWaitUntil:
+    visible:
+      id: "medida-en-camara"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: j3-corregir
+- tapOn:
+    id: "temperatura-mas"
+- tapOn:
+    id: "guardar-temperatura"
+- extendedWaitUntil:
+    visible: "149.5°"
+    timeout: 20000
 - tapOn:
     id: "terminar-despacho"
 - extendedWaitUntil:
@@ -250,7 +253,22 @@ appId: com.lilachat.app
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: k3-cerrado
-# The order has no plant report: the sheet went by itself, and the unit is named by its plate.
-- assertVisible: "XYZ-987"
-- assertVisible:
+# The order has no plant report: the sheet went by itself, and the queue is back.
+- assertNotVisible:
     id: "ya-despachado"
+# With every truck of the company out, its production can end.
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: "terminar-produccion-aaaaaaaaaaaaaaaaaaaaaaaa"
+    visibilityPercentage: 60
+- tapOn:
+    id: "terminar-produccion-aaaaaaaaaaaaaaaaaaaaaaaa"
+- waitForAnimationToEnd
+- takeScreenshot: k4-fin
+- tapOn:
+    id: "avisar-fin"
+- extendedWaitUntil:
+    visible: "Producción terminada"
+    timeout: 20000
+- takeScreenshot: k5-terminada

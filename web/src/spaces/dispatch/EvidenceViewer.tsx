@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Download, Pencil, Play, Trash2, X } from 'lucide-react';
-import { limaTime, type DispatchDesk, type LabFile, type PendingUpload } from '@lilachat/shared';
+import { Camera, Download, Pencil, Play, Trash2, X } from 'lucide-react';
+import { limaTime, waitsForSignal, type DispatchDesk, type LabFile, type PendingUpload } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { TouchStage } from '../../media/TouchStage';
 import { FIELD, MAIN_BUTTON } from './dispatchPieces';
@@ -21,9 +21,10 @@ export function FileTile({ file, desk, removable, onOpen }: { file: LabFile; des
   );
 }
 
-export function PendingTile({ desk, upload }: { desk: DispatchDesk; upload: PendingUpload }) {
+export function PendingTile({ desk, upload, title }: { desk: DispatchDesk; upload: PendingUpload; /** The moment it is for. */ title?: string }) {
+  if (waitsForSignal(upload)) return <KeptTile upload={upload} title={title} />;
   return (
-    <span className="block">
+    <span className="block" data-testid="subiendo">
       <span className={TILE}>
         {upload.kind === 'video' ? <video src={upload.preview} muted className="h-full w-full object-cover opacity-50" /> : <img src={upload.preview} alt="" className="h-full w-full object-cover opacity-50" />}
         {upload.failed
@@ -31,13 +32,28 @@ export function PendingTile({ desk, upload }: { desk: DispatchDesk; upload: Pend
           : <span className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-center text-xs font-bold text-white">Subiendo…</span>}
         {upload.failed ? <button type="button" aria-label="Descartar" onClick={() => desk.discardUpload(upload.id)} className="absolute right-0 top-0 grid h-11 w-11 place-items-center text-white"><X size={18} /></button> : null}
       </span>
+      {title ? <b className="mt-1.5 block truncate text-center text-[13px] tracking-tight">{title}</b> : null}
       {upload.failed ? <span className="mt-1 block text-[12px] leading-4 text-error">{upload.failed}</span> : null}
     </span>
   );
 }
 
+/** Kept on this device without signal (E2E 17/12): it is no error, it goes by itself when the signal is back. */
+function KeptTile({ upload, title }: { upload: PendingUpload; title?: string }) {
+  return (
+    <span className="block text-center" data-testid="guardada-sin-senal">
+      <span className={TILE}>
+        {upload.kind === 'video' ? <video src={upload.preview} muted className="h-full w-full object-cover opacity-60" /> : <img src={upload.preview} alt="" className="h-full w-full object-cover opacity-60" />}
+        <span className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-xs font-bold text-white">Sin señal</span>
+      </span>
+      {title ? <b className="mt-1.5 block truncate text-[13px] tracking-tight">{title}</b> : null}
+      <small className="block truncate text-[12px] text-on-surface-variant">Se sube sola</small>
+    </span>
+  );
+}
+
 /** One photo or video at full size (prototype `ver`): download, rename, remove. */
-export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; files: LabFile[]; at: number; onMove: (at: number) => void; onClose: () => void; canWrite: boolean }) {
+export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; files: LabFile[]; at: number; onMove: (at: number) => void; onClose: () => void; canWrite: boolean; /** One more of the same moment. */ onAnother?: (at: number) => void }) {
   useBackCloses(true, props.onClose);
   const { desk, files, at } = props;
   const file = files[at];
@@ -62,6 +78,7 @@ export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; 
       <div className={`${bars} flex gap-2 overflow-x-auto p-3`}>{files.map((one, index) => <button key={one.id} type="button" aria-label={`Ver ${one.name}`} onClick={() => props.onMove(index)} className={`h-12 w-12 shrink-0 overflow-hidden rounded-xl ${index === at ? 'ring-2 ring-white' : 'opacity-60'}`}><img src={one.thumbUrl} alt="" className="h-full w-full object-cover" /></button>)}</div>
       <div className={`${bars} flex pb-[calc(10px+env(safe-area-inset-bottom))]`}>
         <a href={file.downloadUrl} download={file.name} className={action}><Download size={20} />Descargar</a>
+        {props.canWrite && props.onAnother ? <button type="button" data-testid="visor-otra" onClick={() => (props.onClose(), props.onAnother?.(at))} className={action}><Camera size={20} />Tomar otra</button> : null}
         {props.canWrite ? <button type="button" onClick={() => (setName(file.name), setAsking('rename'))} className={action}><Pencil size={20} />Renombrar</button> : null}
         {props.canWrite ? <button type="button" data-testid="visor-eliminar" disabled={!props.canRemove} onClick={() => setAsking('remove')} className={action}><Trash2 size={20} />Eliminar</button> : null}
       </div>

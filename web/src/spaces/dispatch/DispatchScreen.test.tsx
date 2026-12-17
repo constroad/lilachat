@@ -47,6 +47,31 @@ describe('whose dispatch it is', () => {
   });
 });
 
+describe('its photos by moment (José 17/12)', () => {
+  const photo = (id: string, nombre: string, clase = 'evidencia') => ({ id, nombre, tipo: 'foto', clase, url: `https://x/${id}.jpg`, miniaturaUrl: `https://x/${id}s.jpg`, descargaUrl: 'https://x/d' });
+  it('each in its place with what is left said, and one is enough to finish', async () => {
+    const queue = { despachos: [rawDispatch(ready)] };
+    const { tap } = await opened({ cola_de_despachos: { data: rawQueue({ ...queue, archivos: [photo('a', 'Ingreso-1.jpg'), photo('b', 'Carga')] }) } }, queue);
+    await tap('despacho-d1');
+    expect(screen.getByTestId('ver-arrival')).toBeVisible();
+    expect(screen.getByTestId('lugar-temperature')).toHaveTextContent('146°TemperaturaA mano');
+    expect(screen.getByTestId('lugar-exit')).toHaveTextContent('Salida');
+    expect(within(screen.getByTestId('lugar-other')).getByTestId('elegir-de-galeria')).toBeVisible();
+    expect(within(screen.getByTestId('otras-fotos')).getByTestId('evidencia-b')).toBeVisible();
+    expect(screen.getByTestId('fotos-que-faltan')).toHaveTextContent('Falta la foto de temperatura y salida. Puedes terminar igual.');
+    await tap('terminar-despacho');
+    expect(within(screen.getByTestId('hoja-de-salida').parentElement!).getByTestId('fotos-que-faltan')).toBeVisible();
+    expect(screen.getByTestId('confirmar-salida')).toBeEnabled();
+  });
+
+  it('with trucks moving nobody starts a production, nor ends it before the last one leaves', async () => {
+    await opened({}, { empresas: [{ ...rawQueue().empresas[0], produccion: { estado: 'sin_iniciar' } }], despachos: [rawDispatch(), rawDispatch({ id: 'd2', estado: 'despachado' })] });
+    expect(screen.queryByText(/Producción/)).toBeNull();
+    expect(screen.queryByTestId('comenzar-produccion-a')).toBeNull();
+    expect(screen.queryByTestId('terminar-produccion-a')).toBeNull();
+  });
+});
+
 describe('a unit', () => {
   it('cannot leave until Portal says nothing is missing, and says what is', async () => {
     const { tap } = await opened({}, { despachos: [rawDispatch()] });
@@ -107,9 +132,28 @@ describe('the plant beside its units', () => {
     await tap('guardar-cierre');
     expect(screen.queryByTestId('hoja-cierre')).toBeNull();
     expect(screen.getByTestId('aviso-despachos')).toHaveTextContent('Este pedido no tiene un informe de planta que cerrar.');
+    expect(screen.getByTestId('ver-en-cola')).toBeVisible();
+    expect(screen.queryByTestId('ya-despachado')).toBeNull();
+  });
+
+  it('a unit that already left is named by its plate, with its client and its load', async () => {
+    const { tap } = await opened({}, { ...single, despachos: [rawDispatch({ ...ready, estado: 'despachado' })] });
+    await tap('ver-despachados');
+    await tap('despacho-d1');
     expect(screen.getByRole('heading', { level: 2, name: 'ABC-123' })).toBeVisible();
     expect(screen.getByTestId('cliente-del-despacho')).toHaveTextContent('Cliente de prueba');
     expect(screen.getByText('15 m³ · MAC-2')).toBeVisible();
+  });
+
+  it('each tank is filled with the color its company gave it, and with the accent without one', async () => {
+    const full = { capacidadGal: 100, galones: 50 };
+    const { tap } = await opened({ aditivo_de_tanque: { data: { tanques: [{ id: 'a', nombre: 'Gasohol', color: '#16A34A', ...full }, { id: 'b', nombre: 'PEN', ...full }] } } });
+    await tap('acciones-de-planta');
+    await tap('accion-tanques');
+    const [own, plain] = screen.getAllByRole('img', { name: '50 % lleno' }).map((drawing) => drawing.firstElementChild!);
+    expect(own).toHaveStyle({ backgroundColor: '#16a34a' });
+    expect(own).not.toHaveClass('bg-primary');
+    expect(plain).toHaveClass('bg-primary');
   });
 
   it('a tank that is not asphalt has no additive to calculate', async () => {
@@ -122,7 +166,7 @@ describe('the plant beside its units', () => {
   });
 
   it('the production is offered where the person may write, and ending it tells the group once confirmed', async () => {
-    const { tap, sent } = await opened({ produccion_de_planta: { data: { produccion: {} } } });
+    const { tap, sent } = await opened({ produccion_de_planta: { data: { produccion: {} } } }, { despachos: [rawDispatch({ ...ready, estado: 'despachado' })] });
     expect(screen.queryByTestId('comenzar-produccion-b')).toBeNull();
     await tap('terminar-produccion-a');
     expect(sent.some((one) => one.tool === 'produccion_de_planta')).toBe(false);

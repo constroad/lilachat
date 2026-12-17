@@ -55,5 +55,6 @@ describe('the extras of an option', () => {
     expect(read({ 'x-level': 0.62 }).level).toBe(0.62);
     expect(read({ 'x-level': 1.4 }).level).toBeUndefined();
     expect(read({ 'x-level': '0.5' }).level).toBeUndefined();
+    expect([read({ 'x-color': '#16A34A' }).color, read({ 'x-color': 'verde' }).color]).toEqual(['#16a34a', undefined]);
   });
 });

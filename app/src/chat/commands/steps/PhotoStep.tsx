@@ -5,9 +5,12 @@ import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat
 import { Camera, FileText, Image as ImageIcon, X } from 'lucide-react-native';
 import type { FormField, FormPhotoStamp, PhotoProposal, StepFile, StepSession, StepShot } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
-import { CAMERA_DENIED, cameraAllowed, FormCamera } from '../../camara/FormCamera';
+import { openCamera, type CapturedShot } from '../../camara/cameraRequests';
+import { CAMERA_DENIED } from '../../camara/FormCamera';
 import type { PhotoUpload } from '../AppFormFields';
 import { pickFromGallery } from '../galleryPick';
+import { uploadInTurn } from '../useUploadsInTurn';
+import { stepReceiptOf } from './stepBurst';
 import { BigOption, IconSquare, TextLink } from './stepPieces';
 
 type PhotoDefinition = Extract<FormField, { kind: 'photo' }>;
@@ -19,19 +22,18 @@ const SCAN_MS = 1200;
 const SCAN_LINE = 4;
 const PDF = 'application/pdf';
 
-/** The camera, the gallery and the files of a photo question; each shot goes up at once. */
-export function useStepPhotos(field: PhotoDefinition, { session, upload, read }: StepPhotoDeps) {
-  const [aiming, setAiming] = useState(false);
+/** The camera, the gallery and the files of a photo question; each shot goes up at once. With `room` for more than one, the camera stays open (José 17/12). */
+export function useStepPhotos(field: PhotoDefinition, { session, upload, read }: StepPhotoDeps, room = 1) {
   const [denied, setDenied] = useState(false);
-  const add = (file: StepFile, stamp?: FormPhotoStamp) => void session.addShot(field.name, file, () => upload({ uri: file.uri, mime: file.mime }, stamp), read);
+  const add = (file: StepFile, stamp?: FormPhotoStamp) => stepReceiptOf(session, field.name, file, () => uploadInTurn(upload)({ uri: file.uri, mime: file.mime }, stamp), read);
+  const addShot = ({ uri, mime, stamp }: CapturedShot) => add({ uri, mime }, stamp);
   const shoot = async () => {
     Keyboard.dismiss();
-    const allowed = await cameraAllowed();
-    setDenied(!allowed);
-    setAiming(allowed);
+    const shot = await openCamera({ title: field.label, ...(room > 1 ? { burst: { max: room, onShot: addShot } } : {}), ...(field.gallery ? { onGallery: () => void gallery() } : {}) });
+    setDenied(shot === 'denied');
+    if (shot && shot !== 'denied') addShot(shot);
   };
   const gallery = async () => {
-    setAiming(false);
     const picked = await pickFromGallery(Boolean(field.plainGallery));
     if (picked) add(picked.shot, picked.stamp);
   };
@@ -40,18 +42,7 @@ export function useStepPhotos(field: PhotoDefinition, { session, upload, read }:
     const asset = picked.canceled ? undefined : picked.assets[0];
     if (asset) add({ uri: asset.uri, mime: PDF, name: asset.name, size: asset.size });
   };
-  const camera = aiming ? (
-    <FormCamera
-      title={field.label}
-      onShot={(shot, stamp) => {
-        setAiming(false);
-        add(shot, stamp);
-      }}
-      onClose={() => setAiming(false)}
-      {...(field.gallery ? { onGallery: () => void gallery() } : {})}
-    />
-  ) : null;
-  return { shoot: () => void shoot(), gallery: () => void gallery(), file: () => void file(), camera, problem: denied ? CAMERA_DENIED : undefined };
+  return { shoot: () => void shoot(), gallery: () => void gallery(), file: () => void file(), problem: denied ? CAMERA_DENIED : undefined };
 }
 type Photos = ReturnType<typeof useStepPhotos>;
 
@@ -79,7 +70,7 @@ function RemoveButton(props: { testID: string; onPress: () => void }) {
 
 /** The photos of the load: two per row, each with its X, and another one while they fit. */
 export function PhotosStep({ field, deps, shots }: { field: PhotoDefinition; deps: StepPhotoDeps; shots: readonly StepShot[] }) {
-  const photos = useStepPhotos(field, deps);
+  const photos = useStepPhotos(field, deps, field.max - shots.length);
   return (
     <>
       <View className="flex-row flex-wrap justify-between gap-y-2.5">
@@ -93,7 +84,6 @@ export function PhotosStep({ field, deps, shots }: { field: PhotoDefinition; dep
       </View>
       {shots.length < field.max ? <SnapButton field={field} photos={photos} again={shots.length > 0} /> : null}
       {photos.problem ? <Text className="px-3 text-[16px] text-error">{photos.problem}</Text> : null}
-      {photos.camera}
     </>
   );
 }
@@ -134,7 +124,6 @@ export function VoucherStep({ field, deps, shot, reading, scanning }: { field: P
       {field.gallery ? <BigOption testID={`galeria-${field.name}`} title="Elegir una imagen" lines={['Captura de Yape o del banco']} lead={<IconSquare icon={ImageIcon} />} onPress={photos.gallery} /> : null}
       {field.pdf ? <BigOption testID={`archivo-${field.name}`} title="Elegir un archivo" lines={['PDF del banco']} lead={<IconSquare icon={FileText} />} onPress={photos.file} /> : null}
       {photos.problem ? <Text className="px-3 text-[16px] text-error">{photos.problem}</Text> : null}
-      {photos.camera}
     </>
   );
 }

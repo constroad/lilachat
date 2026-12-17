@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ClipboardPaste, Cloud, CloudUpload, External
 import { DRIVE_PASTE_HINT, driveNoticeDone, DRIVE_DOCUMENT_ACCEPT, DRIVE_VIDEO_SECONDS, OBSERVATION_VIDEO_SECONDS, filesOfKind, photoMarkOf, withPhotoMark, type DriveKind, type DriveLayout, type DriveUploadOption, type PhotoMark, driveFileLine, driveFolders, driveFoldersLabel, driveKindCounts, filesInFolder, searchServiceFiles, type ServiceFile, type SpaceClientService, type ViewableFile } from '@lilachat/shared';
 import { FileThumb, usePortalFileViewer } from './PortalFileViewer';
 import { cameraEnvironment } from '../../chat/camera/shotStamp';
+import { inTurns } from '../../chat/camera/inTurns';
 import { openWebCamera, shootOrPick, type PickerHandle } from '../../chat/camera/cameraRequests';
 import { useDriveUpload } from './useDriveUpload';
 import { DriveActionsWeb, DriveGridWeb, DriveKindChipsWeb, DriveLayoutToggleWeb, FolderCardsWeb } from './DriveParts';
@@ -134,7 +135,9 @@ function useDriveUploads(upload: ReturnType<typeof useDriveUpload>) {
   const documents = useRef<HTMLInputElement>(null);
   // Any device with a camera, a computer's webcam too (José 13/11, design drv-03 on desktop).
   const camera = cameraEnvironment().media;
-  const shoot = (video: boolean) => void openWebCamera({ title: video ? 'Video al Drive' : 'Foto al Drive', video: { maxSeconds: DRIVE_VIDEO_SECONDS, first: video } }).then((file) => file && upload.send(file));
+  // The camera stays open (José 17/12): each shot goes up in its turn. The Drive gives no way to take one back from here.
+  const [inOrder] = useState(inTurns);
+  const shoot = (video: boolean) => void openWebCamera({ title: video ? 'Video al Drive' : 'Foto al Drive', video: { maxSeconds: DRIVE_VIDEO_SECONDS, first: video }, burst: { onShot: (file) => ({ sent: inOrder(() => upload.send(file)) }) } });
   const options: DriveUploadOption['id'][] = camera ? ['photo', 'video', 'gallery', 'document'] : ['gallery', 'document'];
   const pick = (option: DriveUploadOption['id']) => {
     if (option === 'photo' || option === 'video') return shoot(option === 'video');
@@ -281,7 +284,7 @@ export const EvidenceInput = forwardRef<PickerHandle, { testId: string; kind: 'p
   const input = useRef<HTMLInputElement>(null);
   const ask = { title: props.title ?? (props.kind === 'video' ? 'Video de la observación' : 'Foto de la observación'), ...(props.kind === 'video' ? { video: { maxSeconds: props.maxSeconds ?? OBSERVATION_VIDEO_SECONDS, first: true } } : {}) };
   useImperativeHandle(ref, () => ({ click: () => shootOrPick(ask, { gallery: props.fromLibrary }, () => input.current?.click(), props.onFile) }));
-  return <input ref={input} data-testid={props.testId} type="file" accept={props.kind === 'video' ? 'video/*' : 'image/*'} {...(props.fromLibrary ? {} : { capture: 'environment' as const })} hidden onChange={(event) => { props.onFile(event.target.files?.[0]); event.target.value = ''; }} />;
+  return <input ref={input} data-testid={props.testId} type="file" accept={props.kind === 'video' ? 'video/*' : 'image/*'} hidden onChange={(event) => { props.onFile(event.target.files?.[0]); event.target.value = ''; }} />;
 });
 
 /** A KMZ or KML for «Importar» of the map (o-12). */

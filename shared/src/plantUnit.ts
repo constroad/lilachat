@@ -23,7 +23,7 @@ export function unitStepNow(dispatch: PlantDispatch): UnitStep {
 }
 
 /** Portal decides (`falta`): the phone never finishes on its own idea of what is complete. */
-export const canFinish = (dispatch: PlantDispatch): boolean => dispatch.state === 'progress' && dispatch.missing.length === 0;
+export const canFinish = (dispatch: Pick<PlantDispatch, 'state' | 'missing'>): boolean => dispatch.state === 'progress' && dispatch.missing.length === 0;
 
 export const stepIsDone = (dispatch: PlantDispatch, step: UnitStep): boolean => (step === 1 ? Boolean(dispatch.truck) : step === 2 ? hasDriver(dispatch) : canFinish(dispatch));
 
@@ -56,6 +56,13 @@ export function finishRows(dispatch: PlantDispatch): { label: string; value: str
 
 /** What still stops it, in Portal's words, under the greyed button. */
 export const missingLine = (missing: readonly MissingField[]): string => missing.map((one) => one.text).join('. ');
+
+/** Under «Terminar despacho». What is still going up stops nothing: it lands by itself, also once the truck left (José 17/12). */
+export function finishLine(dispatch: PlantDispatch, uploading: number): string {
+  if (!canFinish(dispatch)) return uploading && dispatch.missing.every((one) => one.field === 'evidencia') ? 'Subiendo la primera foto…' : missingLine(dispatch.missing);
+  if (uploading) return uploading === 1 ? '1 archivo sigue subiendo solo' : `${uploading} archivos siguen subiendo solos`;
+  return 'Se genera el vale y se avisa al grupo';
+}
 
 /* Temperature */
 export const TEMPERATURE_START = 140;
@@ -116,13 +123,15 @@ export function temperatureWords(draft: TemperatureDraft): { title: string; butt
 export type ThermometerShot = { preview: string; reading: Promise<{ value: number | null; message: string }>; keep(): void };
 const SHOWS_READING_MS = 1_000;
 /** Says it is being read only when it takes: turned off it answers at once, and nobody sees a wait that leads nowhere. Returns how to stop. */
-export function watchReading({ reading }: Pick<ThermometerShot, 'reading'>, show: { hint: (text: string) => void; read: (value: number) => void }): () => void {
+export function watchReading({ reading }: Pick<ThermometerShot, 'reading'>, show: { hint: (text: string) => void; read: (value: number) => void; /** It is being worked out right now: something has to move (José 17/12). */ busy?: (on: boolean) => void }): () => void {
   let here = true;
   show.hint('');
+  show.busy?.(true);
   const slow = setTimeout(() => show.hint('Leyendo el número… También puedes escribirlo.'), SHOWS_READING_MS);
   void reading.then(({ value, message }) => {
     clearTimeout(slow);
     if (!here) return;
+    show.busy?.(false);
     show.hint(message);
     if (value !== null) show.read(value);
   });

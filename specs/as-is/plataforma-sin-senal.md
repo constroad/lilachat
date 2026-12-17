@@ -40,8 +40,8 @@
 | Informe nuevo de un tipo nunca abierto | Con señal, abrir «Servicios» deja listos los formularios de cada tipo | `reports/reportQueueStore.ts` › `prepareReportTypes` |
 | Informes de campo (secciones y fotos) | Cola propia, ver `obra-informes.md` | `spaces/clients/reports/reportQueueStore.ts` |
 | **Fotos, videos y documentos al Drive del servicio** | **Cola de campo**: se guardan en el teléfono y suben solos | `spaces/clients/fieldQueueStore.ts`, `useDriveUpload.ts`, `shared/fieldQueue.ts` |
-| **Subir con la app atrás** | Con algo pendiente, el socket no se pausa y el servicio en primer plano lo sostiene hasta terminar. Se enciende y apaga solo por `serviceKeeper.ts`: nunca antes de 10 s de encenderlo, o Android cierra la app (17/12) | `chat/useUploadHold.ts`, `uploadHold.ts` |
-| **Subir con la app CERRADA** | El sistema despierta `lilachat-colas` con red (WorkManager, cada 15 min o más): si en el disco queda algo, conecta, todas las colas salen y se desconecta (8 min como mucho por vez) | `sync/drainInBackground.ts`, `backgroundDrainPlan.ts` |
+| **Subir con la app atrás** | Con algo pendiente, el socket no se pausa y el servicio en primer plano lo sostiene hasta terminar. Cuentan también las fotos de Despachos (`deskUploads.ts`). Se enciende y apaga solo por `serviceKeeper.ts`: nunca antes de 10 s de encenderlo, o Android cierra la app (17/12) | `chat/useUploadHold.ts`, `uploadHold.ts` |
+| **Subir con la app CERRADA** | El sistema despierta `lilachat-colas` con red (WorkManager, cada 15 min o más): si en el disco queda algo, conecta, todas las colas salen, también las fotos y cambios de Despachos, y se desconecta (8 min como mucho por vez) | `sync/drainInBackground.ts`, `backgroundDrainPlan.ts` |
 | Vuelta de la red | El socket reconecta en el acto (no espera hasta 30 s) y todas las colas salen | `App.tsx`, `chat/socketClient.ts` › `reconnectNow` |
 
 ### Detalle del servicio guardado (26/11)
@@ -252,7 +252,7 @@ Un operador de planta no registró un ingreso de material porque no le llegaba e
 - **Dónde se guarda en el APK:** cada copia es un archivo en `documentDirectory/form-copies/` (`formVault.ts`; una fila de
   AsyncStorage no aguanta un formulario con sus listas). Los envíos van por la **cola de campo** (`app_form`,
   `formJobs.ts`): salen también con la app atrás o cerrada (`lilachat-colas`). Al volver la red no esperan su próximo
-  intento (`formJobsNow`). Las acciones de cada lugar viven ahí también (antes, en AsyncStorage). La franja
+  intento (`fieldJobsNow`: desde el 17/12 vale para todo lo de campo, no solo formularios). Las acciones de cada lugar viven ahí también (antes, en AsyncStorage). La franja
   (`KeptFormsFrame`) empuja la pantalla hacia abajo, no la tapa.
 - **Límites:** un formulario a medio llenar se pierde si la página se recarga antes de «Registrar». La primera vez en un
   teléfono hace falta haber abierto ese chat con señal.

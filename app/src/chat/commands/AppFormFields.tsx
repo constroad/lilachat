@@ -10,7 +10,8 @@ import { useColores } from '../../ui/tema';
 import { MapSnippet } from '../location/MapSnippet';
 import { PlaceButton } from './PlaceButton';
 import { useCurrentLocation } from '../location/useCurrentLocation';
-import { CAMERA_DENIED, cameraAllowed, FormCamera, type CameraShot } from '../camara/FormCamera';
+import { CAMERA_DENIED, type CameraShot } from '../camara/FormCamera';
+import { openCamera } from '../camara/cameraRequests';
 import { VisorDeFoto } from '../../ui/VisorDeFoto';
 import { OwnedTextInput } from './steps/OwnedTextInput';
 
@@ -215,7 +216,7 @@ export function LocationField({ field, error, onChange, width }: FieldProps<'loc
   );
 }
 
-/** «Tomar foto» of something (the tape measure, a delivery note): the rear camera, and it goes up at once; the form carries its id. A signature uses `LiveSelfie`, not this. */
+/** «Tomar foto» of something (the tape measure, a delivery note): the rear camera, and it goes up at once; the form carries its id. A signature uses `SelfieRing`, not this. */
 /** A box to mark, the whole row its target. */
 export function CheckField({ field, value, error, onChange }: FieldProps<'check'>) {
   const colors = useColores();
@@ -241,19 +242,19 @@ export function PhotoField({ field, value, error, onChange, upload, opensCamera,
   const kept = useKeptPhotos();
   const [preview, setPreview] = useState<string | null>(() => kept[String(value)] ?? null);
   const [status, setStatus] = useState<{ busy: boolean; message?: string }>({ busy: false });
-  const [aiming, setAiming] = useState(false);
   const [viewing, setViewing] = useState(false);
   const take = async () => {
-    if (await cameraAllowed()) {
-      setAiming(true);
-    } else setStatus({ busy: false, message: CAMERA_DENIED });
+    let toGallery = false;
+    const shot = await openCamera({ title: field.label, ...(field.gallery ? { onGallery: () => ((toGallery = true), void fromGallery()) } : {}) });
+    if (shot === 'denied') return setStatus({ busy: false, message: CAMERA_DENIED });
+    if (shot) return keep(shot, async () => shot.stamp);
+    if (!toGallery && !preview) onCameraDismissed?.();
   };
   // A report's photo goes straight to the camera (José 06/11): the form waits behind it, with the rest.
   useEffect(() => {
     if (opensCamera) void take();
   }, []);
   const keep = async (shot: CameraShot, stampOf: () => Promise<FormPhotoStamp | undefined>) => {
-    setAiming(false);
     setPreview(shot.uri);
     setStatus({ busy: true });
     onChange(undefined);
@@ -264,10 +265,6 @@ export function PhotoField({ field, value, error, onChange, upload, opensCamera,
   const fromGallery = async () => {
     const picked = await pickFromGallery(Boolean(field.plainGallery));
     if (picked) await keep(picked.shot, async () => picked.stamp);
-  };
-  const dismiss = () => {
-    setAiming(false);
-    if (!preview) onCameraDismissed?.();
   };
   return (
     <View className="flex-row items-center gap-4 rounded-2xl border border-outline/15 p-3">
@@ -289,7 +286,6 @@ export function PhotoField({ field, value, error, onChange, upload, opensCamera,
         ) : null}
         <ErrorLine text={status.message ?? error} />
       </View>
-      {aiming ? <FormCamera title={field.label} onShot={(shot, stamp) => void keep(shot, async () => stamp)} onClose={dismiss} onGallery={field.gallery ? () => (setAiming(false), void fromGallery()) : undefined} /> : null}
       <VisorDeFoto foto={viewing ? preview : null} titulo={field.label} onCerrar={() => setViewing(false)} />
     </View>
   );

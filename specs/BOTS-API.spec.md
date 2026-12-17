@@ -577,6 +577,8 @@ es global y un comando no; los dos funcionan en todos los canales.
   lo vuelve a abrir con esos errores. Si ya se cerró: 409 `form_closed`.
 - Tanque: `status` (hasta 24 caracteres, en palabras) además de `tone`; el %
   lo calcula Lilachat de `level`.
+- Tanque: `color` (`#rrggbb`, opcional, 17/12), el que la empresa le puso: pinta el líquido, también en el
+  detalle. `tone` sigue en el estado escrito. Sin `color`, o si no es un hex, el líquido va por `tone`.
 
 ## c-octies) Permisos (scopes) y quién instaló (0.1.165)
 
@@ -742,7 +744,7 @@ lo dibujan con `PictureChoiceField`.
 - `x-start`, `x-end` en una opción (`AAAA-MM-DD`): se ven bajo el título. `x-end: null` es
   «Desde…» y las dos en `null`, «Sin fechas». Sin las claves no se dice nada. La lista sale de la más
   reciente a la más antigua.
-- `x-level` en una opción (0 a 1): cuán lleno está un tanque.
+- `x-level` en una opción (0 a 1): cuán lleno está un tanque. `x-color` (`#rrggbb`, 17/12): el color que le puso la empresa.
 - `x-status` en el campo de la persona que firma: `{ <id>: { marcas: { ingreso: "07:02" }, siguiente,
   firmaRefrigerio, turnosCerradosHoy, turnoAbierto?: { desde, fecha, deAyer } } }`. Nunca en canales, grupos ni
   para invitados.

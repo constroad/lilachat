@@ -26,7 +26,7 @@ export function ChatCamera(props: Props) {
       onGallery={props.onGaleria}
       onClose={props.onCerrar}
       takenBack={takenBack}
-      renderTaken={(taken, retake) => <SendTaken taken={taken} backRef={sendScreenBack} onCancel={retake} onSend={(fotos, opciones) => (props.onEnviar(fotos, opciones), props.onCerrar())} />}
+      renderTaken={({ taken, retake }) => <SendTaken taken={taken} backRef={sendScreenBack} onCancel={retake} onSend={(fotos, opciones) => (props.onEnviar(fotos, opciones), props.onCerrar())} />}
     />
   );
 }

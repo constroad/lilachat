@@ -125,53 +125,103 @@ appId: com.lilachat.app
     id: "siguiente-paso"
 - waitForAnimationToEnd
 - takeScreenshot: e4-evidencias
+# The number by hand, inside the same camera (José 17/12).
+- tapOn:
+    id: "tomar-temperature"
+- extendedWaitUntil:
+    visible:
+      id: "temperatura-a-mano"
+    timeout: 30000
 - tapOn:
     id: "temperatura-a-mano"
 - waitForAnimationToEnd
 - takeScreenshot: e5-temperatura
-
-# The photo, with Obrix's camera.
 - tapOn:
     id: "temperatura-mas"
 - tapOn:
     id: "guardar-temperatura"
 - extendedWaitUntil:
-    visible:
-      id: "corregir-temperatura"
+    visible: "A mano"
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: f1-temperatura
+
+# The truck comes in: its place opens Obrix's camera.
 - scrollUntilVisible:
     element:
-      id: "tomar-foto"
+      id: "lugar-arrival"
     visibilityPercentage: 40
 - tapOn:
-    id: "tomar-foto"
+    id: "tomar-arrival"
 - waitForAnimationToEnd
 - takeScreenshot: f2-camara
 - extendedWaitUntil:
     visible:
       id: "btn-disparar"
     timeout: 30000
+# It stays open (José 17/12): two shots in a row go up by themselves, one is taken back, and «Listo» closes.
 - tapOn:
     id: "btn-disparar"
 - extendedWaitUntil:
     visible:
-      id: "btn-usar-foto"
+      id: "miniatura-camara"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Ya subieron, puedes tomar otra"
+    timeout: 60000
+- tapOn:
+    id: "btn-disparar"
+- extendedWaitUntil:
+    visible: "Listo · 2 fotos"
     timeout: 60000
 - takeScreenshot: f3-foto
+- extendedWaitUntil:
+    visible: "Ya subieron, puedes tomar otra"
+    timeout: 60000
 - tapOn:
-    id: "btn-usar-foto"
+    id: "miniatura-camara"
 - extendedWaitUntil:
     visible:
-      id: "evidencia-1"
+      id: "lo-que-tomaste"
+    timeout: 10000
+- takeScreenshot: f3b-lo-que-tomaste
+- tapOn:
+    id: "quitar-toma-2"
+- tapOn:
+    id: "seguir-tomando"
+- extendedWaitUntil:
+    visible: "Listo · 1 foto"
+    timeout: 10000
+- tapOn:
+    id: "btn-listo-camara"
+- extendedWaitUntil:
+    visible:
+      id: "ver-arrival"
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: f4-subida
+- scrollUntilVisible:
+    element:
+      id: "fotos-que-faltan"
+    visibilityPercentage: 60
+- assertVisible: "Falta la foto de temperatura y salida. Puedes terminar igual."
 
 # Removed, and back.
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: "ver-arrival"
+    visibilityPercentage: 60
 - tapOn:
-    id: "quitar-1"
+    id: "ver-arrival"
+- extendedWaitUntil:
+    visible:
+      id: "visor-eliminar"
+    timeout: 10000
+- tapOn:
+    id: "visor-eliminar"
+- tapOn:
+    id: "confirmar-eliminar"
 - extendedWaitUntil:
     visible:
       id: "deshacer"
@@ -180,7 +230,7 @@ appId: com.lilachat.app
     id: "deshacer"
 - extendedWaitUntil:
     visible:
-      id: "evidencia-1"
+      id: "ver-arrival"
     timeout: 15000
 
 # Leaving, with the company on the sheet.
@@ -193,7 +243,9 @@ appId: com.lilachat.app
 - assertVisible: "Empresa A"
 - tapOn:
     id: "confirmar-salida"
+# Back to the queue, with the plate that left.
 - extendedWaitUntil:
-    visible:
-      id: "ya-despachado"
+    visible: ".*salió. Vale generado."
     timeout: 20000
+- assertNotVisible:
+    id: "ya-despachado"

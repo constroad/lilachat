@@ -1,5 +1,6 @@
 import { bytesToBase64 } from './e2ee.js';
 import { isRetryableUploadStatus } from './media.js';
+import { PIECE_PATIENCE, watchUpload, WHOLE_PATIENCE } from './uploadRescue.js';
 
 /**
  * A chat file going up in resumable pieces: the tus 1.0.0 protocol, spoken to
@@ -179,6 +180,7 @@ export type XhrLike = {
   setRequestHeader(name: string, value: string): void;
   getResponseHeader(name: string): string | null;
   send(body?: unknown): void;
+  abort(): void;
 };
 
 /** `readChunk`: the platform's piece of the file (a `Blob` slice on the web, the bytes on the phone). */
@@ -189,10 +191,23 @@ export function xhrTransport(options: { create: () => XhrLike; readChunk: (range
       xhr.open(request.method, request.url);
       xhr.timeout = options.timeoutMs;
       Object.entries(request.headers).forEach(([name, value]) => xhr.setRequestHeader(name, value));
-      xhr.upload.onprogress = (event) => onSent(event.loaded);
-      xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText ?? '', header: (name) => xhr.getResponseHeader(name) });
-      xhr.onerror = () => resolve(null);
-      xhr.ontimeout = () => resolve(null);
+      const finish = (reply: UploadReply | null) => {
+        watched.done();
+        resolve(reply);
+      };
+      // With a body of its own it is the last step: the server may be saving a big video.
+      const watched = watchUpload(request.body === undefined ? PIECE_PATIENCE : WHOLE_PATIENCE, () => {
+        resolve(null);
+        xhr.abort();
+      }, request.body !== undefined);
+      const size = request.range ? request.range.end - request.range.start : 0;
+      xhr.upload.onprogress = (event) => {
+        watched.moved(event.loaded >= size);
+        onSent(event.loaded);
+      };
+      xhr.onload = () => finish({ status: xhr.status, text: xhr.responseText ?? '', header: (name) => xhr.getResponseHeader(name) });
+      xhr.onerror = () => finish(null);
+      xhr.ontimeout = () => finish(null);
       xhr.send(request.range ? options.readChunk(request.range) : request.body ?? null);
     });
 }

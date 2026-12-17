@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Factory, Play } from 'lucide-react-native';
-import { productionView, tellProduction, type DispatchDesk, type DispatchPlace, type QueueCompany } from '@lilachat/shared';
+import { productionView, tellProduction, type DispatchDesk, type DispatchPlace, type PlantPace, type QueueCompany } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { keepPhoto, shoot } from './dispatchApi';
 import { CompanyMark, DIVIDER, MainButton, MUTED, SoftButton } from './dispatchPieces';
@@ -49,12 +49,12 @@ function EndSheet({ desk, company, named, onClose }: Omit<Props, 'place'>) {
   );
 }
 
-/** How a company's production stands, and its next step in sight (prototype `cola`). It can end without having started here: the public page starts it too. */
-export function Production({ desk, place, company, named, first, today }: Omit<Props, 'onClose'> & { first: boolean; today: boolean }) {
+/** How a company's production stands, and its next step in sight (prototype `cola`). */
+export function Production({ desk, place, company, named, first, today, pace }: Omit<Props, 'onClose'> & { first: boolean; today: boolean; pace: PlantPace }) {
   const colors = useColores();
   const [photo, setPhoto] = useState<EvidenceSource | null>(null);
   const [ending, setEnding] = useState(false);
-  const { title, detail, running, canStart, canEnd } = productionView(company, today);
+  const { title, detail, running, canStart, canEnd } = productionView(company, today, pace);
   const Icon = running ? Play : Factory;
   const take = () => void shoot(desk, 'production').then((taken) => taken && setPhoto(taken));
   return (
@@ -63,10 +63,10 @@ export function Production({ desk, place, company, named, first, today }: Omit<P
         <View className={`h-11 w-11 items-center justify-center rounded-full ${running ? 'bg-primary/10' : 'bg-surface-variant'}`}><Icon size={20} color={running ? colors.primary : colors['on-surface']} /></View>
         <View className="min-w-0 flex-1">{named ? <CompanyMark company={company} /> : null}<Text className="text-[16px] font-bold text-on-surface">{title}</Text>{detail ? <Text numberOfLines={1} className={`text-[13px] ${MUTED}`}>{detail}</Text> : null}</View>
       </View>
-      {canEnd ? (
-        <View className="flex-row gap-2">
-          {canStart ? <View className="flex-[1.4] flex-row"><MainButton testID={`comenzar-produccion-${company.id}`} label="Comenzar" onPress={take} /></View> : null}
-          <View className="flex-1"><SoftButton testID={`terminar-produccion-${company.id}`} label="Terminar" onPress={() => setEnding(true)} /></View>
+      {canStart || canEnd ? (
+        <View>
+          {canStart ? <View className="flex-1 flex-row"><MainButton testID={`comenzar-produccion-${company.id}`} label="Comenzar producción" onPress={take} /></View> : null}
+          {canEnd ? <View className="flex-row"><MainButton testID={`terminar-produccion-${company.id}`} label="Finalizar producción" onPress={() => setEnding(true)} /></View> : null}
         </View>
       ) : null}
       {photo ? <StartSheet desk={desk} place={place} company={company} named={named} photo={photo} onAnother={take} onClose={() => setPhoto(null)} /> : null}

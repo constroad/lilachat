@@ -1,7 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Play, X } from 'lucide-react-native';
-import { limaTime, type DispatchDesk, type LabFile, type PendingUpload } from '@lilachat/shared';
+import { limaTime, waitsForSignal, type DispatchDesk, type LabFile, type PendingUpload } from '@lilachat/shared';
+import { MUTED } from './dispatchPieces';
 
 export const TILE_GAP = 8;
 const TILE_WIDE = 150;
@@ -15,17 +16,33 @@ export function tileSize(width: number): number {
 }
 
 /** On its way to Portal, or waiting on the phone for signal. */
-export function PendingTile({ desk, upload, size }: { desk: DispatchDesk; upload: PendingUpload; size: number }) {
+export function PendingTile({ desk, upload, size, title }: { desk: DispatchDesk; upload: PendingUpload; size: number; /** The moment it is for. */ title?: string }) {
+  if (waitsForSignal(upload)) return <KeptTile upload={upload} size={size} title={title} />;
   return (
     <View style={{ width: size }}>
       <View style={{ height: size }} className="overflow-hidden rounded-[22px] bg-surface">
         <Image source={{ uri: upload.preview }} style={[FILL, { opacity: 0.5 }]} contentFit="cover" />
         {upload.failed
           ? <Pressable testID="reintentar-subida" onPress={() => void desk.retryUpload(upload.id)} className="absolute inset-0 items-center justify-center bg-black/55"><Text className="text-[14px] font-bold text-white">Reintentar</Text></Pressable>
-          : <View className="absolute inset-x-0 bottom-0 bg-black/60 py-1"><Text className="text-center text-[12px] font-bold text-white">{upload.ratio > 0 ? `Subiendo ${Math.round(upload.ratio * 100)} %` : 'Subiendo…'}</Text></View>}
+          : <View className="absolute inset-x-0 bottom-0 bg-black/60 py-1"><Text className="text-center text-[12px] font-bold text-white">{upload.ratio > 0 ? `${title ? '' : 'Subiendo '}${Math.round(upload.ratio * 100)} %` : 'Subiendo…'}</Text></View>}
         {upload.failed ? <Pressable accessibilityLabel="Descartar" onPress={() => desk.discardUpload(upload.id)} className="absolute right-0 top-0 h-11 w-11 items-center justify-center"><X size={18} color="white" /></Pressable> : null}
       </View>
+      {title ? <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} className="mt-1.5 text-center text-[13px] font-bold text-on-surface">{title}</Text> : null}
       {upload.failed ? <Text className="mt-1 text-[12px] leading-4 text-error">{upload.failed}</Text> : null}
+    </View>
+  );
+}
+
+/** Kept on the phone without signal (E2E 17/12): it is no error, it goes by itself when the signal is back. */
+function KeptTile({ upload, size, title }: { upload: PendingUpload; size: number; title?: string }) {
+  return (
+    <View testID="guardada-sin-senal" style={{ width: size }}>
+      <View style={{ height: size }} className="overflow-hidden rounded-[22px] bg-surface">
+        <Image source={{ uri: upload.preview }} style={[FILL, { opacity: 0.6 }]} contentFit="cover" />
+        <View className="absolute inset-x-0 bottom-0 bg-black/60 py-1"><Text maxFontSizeMultiplier={1.1} className="text-center text-[12px] font-bold text-white">Sin señal</Text></View>
+      </View>
+      {title ? <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} className="mt-1.5 text-center text-[13px] font-bold text-on-surface">{title}</Text> : null}
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className={`text-center text-[12px] ${MUTED}`}>Se sube sola</Text>
     </View>
   );
 }

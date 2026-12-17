@@ -44,6 +44,13 @@ export async function saveTemperature(desk: DispatchDesk, draft: TemperatureDraf
   return true;
 }
 
+/** From the camera, over the photo: why it was not saved, or null. A number that did not change writes nothing. */
+export async function saveMeasured(desk: DispatchDesk, draft: TemperatureDraft, shot: ThermometerShot | null): Promise<string | null> {
+  const unit = desk.unit;
+  if (!shot && unit && unit.temperature !== null && temperatureToSave(draft)?.value === unit.temperature) return null;
+  return (await saveTemperature(desk, draft, shot)) ? null : desk.state.notice?.message ?? 'No se guardó. Inténtalo de nuevo.';
+}
+
 /** «Consultar cubicaje»: the plates that match, under the company they belong to. */
 export function trucksByCompany({ queue, options }: Pick<DeskState, 'queue' | 'options'>, typed: string): { company: QueueCompany; trucks: DispatchTruck[] }[] {
   return (queue?.companies ?? []).map((company) => ({ company, trucks: matchTrucks(options[company.id]?.trucks ?? [], typed) })).filter((group) => group.trucks.length);

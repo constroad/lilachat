@@ -18,8 +18,8 @@ export function IconSquare(props: { icon?: LucideIcon; initials?: string }) {
 }
 
 /** How full a tank is, drawn when the app sends it. */
-export function TankLevel({ level }: { level: number }) {
-  return <span aria-hidden className="flex h-[60px] w-11 shrink-0 items-end overflow-hidden rounded-[14px] bg-background"><span className="block w-full bg-primary" style={{ height: `${Math.round(level * 100)}%` }} /></span>;
+export function TankLevel({ level, color }: { level: number; color?: string }) {
+  return <span aria-hidden className="flex h-[60px] w-11 shrink-0 items-end overflow-hidden rounded-[14px] bg-background"><span className={`block w-full ${color ? '' : 'bg-primary'}`} style={{ height: `${Math.round(level * 100)}%`, ...(color ? { backgroundColor: color } : {}) }} /></span>;
 }
 
 export function BigOption(props: { testId: string; title: string; lines?: readonly string[]; dates?: string; lead?: ReactNode; picked?: boolean; disabled?: boolean; onClick: () => void }) {

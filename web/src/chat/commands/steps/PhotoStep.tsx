@@ -1,8 +1,10 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Camera, FileText, Image as ImageIcon, Loader2, X } from 'lucide-react';
-import { fileStampOf, type FormField, type FormPhotoStamp, type PhotoProposal, type StepSession, type StepShot } from '@lilachat/shared';
-import { cameraEnvironment, liveCameraFits, stampOfFile } from '../../camera/shotStamp';
-import { openWebCamera } from '../../camera/cameraRequests';
+import { fileStampOf, type BurstReceipt, type FormField, type FormPhotoStamp, type PhotoProposal, type StepSession, type StepShot } from '@lilachat/shared';
+import { stampOfFile } from '../../camera/shotStamp';
+import { shootOrPick } from '../../camera/cameraRequests';
+import { photoFieldAsk } from '../photoFieldAsk';
+import { inTurns } from '../../camera/inTurns';
 import { BigOption, IconSquare, TextLink } from './stepPieces';
 
 type PhotoDefinition = Extract<FormField, { kind: 'photo' }>;
@@ -12,22 +14,30 @@ const PICTURES = 'image/jpeg,image/png,image/webp,image/heic';
 const PDF = 'application/pdf';
 
 /** The camera, the pictures and the files of a photo question; each goes up at once. */
-export function useStepPhotos(field: PhotoDefinition, { session, upload, read }: StepPhotoDeps) {
+export function useStepPhotos(field: PhotoDefinition, { session, upload, read }: StepPhotoDeps, /** The tape and the voucher are one picture that is read; the rest fill what fits. */ several = false) {
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const document = useRef<HTMLInputElement>(null);
-  const add = (file: File | null | undefined) => {
-    if (!file) return;
+  const [send] = useState(inTurns);
+  const shotsNow = () => session.snapshot().shots[field.name] ?? [];
+  const addOne = (file: File): BurstReceipt => {
     const stamp = file.type === PDF ? undefined : (stampOfFile(file) ?? fileStampOf(field, file.lastModified));
-    void session.addShot(field.name, { uri: URL.createObjectURL(file), mime: file.type || 'image/jpeg', size: file.size, name: file.type === PDF ? file.name : undefined }, () => upload(file, stamp), read);
+    const before = shotsNow().at(-1)?.key;
+    const landed = session.addShot(field.name, { uri: URL.createObjectURL(file), mime: file.type || 'image/jpeg', size: file.size, name: file.type === PDF ? file.name : undefined }, () => send(() => upload(file, stamp)), read);
+    // The session draws it at once, last; one it refused was never there.
+    const key = shotsNow().at(-1)?.key;
+    if (!key || key === before) return { sent: Promise.resolve(false) };
+    return { sent: landed.then(() => shotsNow().some((shot) => shot.key === key && shot.fileId !== null)), remove: () => session.removeShot(field.name, key) };
   };
-  const picker = (ref: typeof camera, testId: string, accept: string, capture?: 'environment') => <input ref={ref} type="file" data-testid={testId} accept={accept} capture={capture} className="hidden" onChange={(event) => { add(event.target.files?.[0]); event.target.value = ''; }} />;
+  const add = (file: File | null | undefined) => void (file && addOne(file));
+  const room = several ? field.max - shotsNow().length : 1;
+  const picker = (ref: typeof camera, testId: string, accept: string) => <input ref={ref} type="file" data-testid={testId} accept={accept} className="hidden" onChange={(event) => { add(event.target.files?.[0]); event.target.value = ''; }} />;
   return {
-    /** Obrix's own camera on a phone; the system's, or the file picker on a computer, where there is none. */
-    shoot: () => (liveCameraFits(cameraEnvironment(), { gallery: false }) ? void openWebCamera({ title: field.label }).then(add) : camera.current?.click()),
+    /** Obrix's camera on a phone, open until the last one that fits (José 17/12); the file picker on a computer. */
+    shoot: () => shootOrPick(photoFieldAsk(field, room, addOne), {}, () => camera.current?.click(), add),
     gallery: () => gallery.current?.click(),
     file: () => document.current?.click(),
-    inputs: <>{picker(camera, `archivo-${field.name}`, PICTURES, 'environment')}{picker(gallery, `imagen-${field.name}`, PICTURES)}{field.pdf ? picker(document, `pdf-${field.name}`, PDF) : null}</>,
+    inputs: <>{picker(camera, `archivo-${field.name}`, PICTURES)}{picker(gallery, `imagen-${field.name}`, PICTURES)}{field.pdf ? picker(document, `pdf-${field.name}`, PDF) : null}</>,
   };
 }
 type Photos = ReturnType<typeof useStepPhotos>;
@@ -48,7 +58,7 @@ const RemoveButton = (props: { testId: string; onClick: () => void }) => <button
 
 /** The photos of the load: two per row, each with its X, and another one while they fit. */
 export function PhotosStep({ field, deps, shots }: { field: PhotoDefinition; deps: StepPhotoDeps; shots: readonly StepShot[] }) {
-  const photos = useStepPhotos(field, deps);
+  const photos = useStepPhotos(field, deps, field.multiple);
   return (
     <>
       {shots.length ? (

@@ -155,6 +155,7 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 - **29/10:** Checklist, Archivos y Pendientes solo en canales de cliente, con evidencia por tarea.
 - **30/10:** una raíz de hilo que es tarjeta se ve como su tarjeta; cada recordatorio que suena deja una línea de registro.
 - **06/11:** solo admins en Checklist, Pendientes para todos y recordatorios por tarea. Una app suma tareas a la etapa Ejecución.
+- **17/12:** en la web del celular esa cámara es la de Obrix, no la del sistema.
 - **19/11:** cada fila de Pendientes del canal de cliente lleva casilla y cámara (diseño cc-06), con los permisos
   de `taskActionsFor`; la foto va por la puerta de evidencia de siempre (`evidenceWeb.ts`, `evidenceUpload.ts`
   con `source: 'camera'`). `toggleTaskWeb` / `toggleTask` son la única llamada a `/toggle` (fila y detalle).

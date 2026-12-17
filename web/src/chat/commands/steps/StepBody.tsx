@@ -85,7 +85,7 @@ function OptionList(props: { field: ChoiceField; step: FormStep; value: unknown;
         const icon = words?.icon ?? step.icon;
         const recent = option.value === props.recents[0] && step.recent;
         const lines = [option.sub ?? words?.sub, recent || undefined].filter((line): line is string => Boolean(line));
-        const lead = option.level !== undefined ? <TankLevel level={option.level} /> : option.thumb ? <img src={option.thumb} alt="" className="h-[52px] w-[52px] shrink-0 rounded-[18px] object-cover" /> : icon === 'owner' ? <IconSquare initials={option.label} /> : <IconSquare icon={optionIcon(icon)} />;
+        const lead = option.level !== undefined ? <TankLevel level={option.level} color={option.color} /> : option.thumb ? <img src={option.thumb} alt="" className="h-[52px] w-[52px] shrink-0 rounded-[18px] object-cover" /> : icon === 'owner' ? <IconSquare initials={option.label} /> : <IconSquare icon={optionIcon(icon)} />;
         return <BigOption key={option.value} testId={`opcion-${field.name}-${option.value}`} title={option.label} lines={lines} dates={dated ? optionDatesLine(option) : undefined} lead={lead} picked={props.value === option.value} disabled={option.disabled} onClick={() => props.onPick(option.value)} />;
       })}
       {shown.length ? null : <Hint>{`No hay ninguno con «${query}»`}</Hint>}

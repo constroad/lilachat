@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { voucherReadingOf, type AppForm as FormDefinition, type EphemeralAnswer, type FormSchemaProperty, type FormSubmitOutcome, type FormValues, type PhotoProposal } from '@lilachat/shared';
 import { AppForm } from '../AppForm';
+import { pendingForTest } from '../../camera/cameraRequests';
 
 /** The four forms José approved on 16/12, asked one question per screen (prototype v13). */
 const ID = (n: number) => String(n).padStart(24, '0');
@@ -134,6 +135,30 @@ describe('ingreso de material', () => {
     await waitFor(() => expect(screen.getByTestId('btn-continuar').textContent).toBe('Continuar'));
     tap('btn-continuar');
   };
+  it('on a phone the photos of the load are taken without closing the camera, and one can be taken back (José 17/12)', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { mediaDevices: { getUserMedia: vi.fn() } }));
+    open(materialOpened, { refresh });
+    tap(`opcion-duenoId-${ID(1)}`);
+    await waitFor(() => screen.getByText('Arena'));
+    fireEvent.click(screen.getByText('Arena'));
+    tap(`opcion-transportistaId-${ID(50)}`);
+    tap(`opcion-canteraId-${ID(60)}`);
+    type('campo-fletero', 'ABC-123');
+    tap('btn-continuar');
+    tap('rapida-18');
+    tap('campo-fotos');
+    const burst = pendingForTest()!.burst!;
+    const shot = (name: string) => burst.onShot(new File(['x'], name, { type: 'image/jpeg' }));
+    const [first, second] = await act(async () => [shot('a.jpg'), shot('b.jpg')]);
+    expect(await first!.sent).toBe(true);
+    expect(await second!.sent).toBe(true);
+    expect(screen.getAllByAltText(/^Foto /)).toHaveLength(2);
+    act(() => first!.remove!());
+    expect(screen.getAllByAltText(/^Foto /)).toHaveLength(1);
+    act(() => pendingForTest()!.finish(null));
+    vi.unstubAllGlobals();
+  });
   it('the owner first, then the lists of that owner, and the review with everything', async () => {
     open(materialOpened, { refresh });
     expect(question()).toBe('¿De quién es el material?');

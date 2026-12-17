@@ -87,7 +87,7 @@ function OptionList(props: { field: ChoiceField; step: FormStep; value: unknown;
         const icon = words?.icon ?? step.icon;
         const recent = option.value === props.recents[0] && step.recent;
         const lines = [option.sub ?? words?.sub, recent || undefined].filter((line): line is string => Boolean(line));
-        const lead = option.level !== undefined ? <TankLevel level={option.level} /> : option.thumb ? <Image source={{ uri: option.thumb }} style={{ width: 52, height: 52, borderRadius: 18 }} /> : icon === 'owner' ? <IconSquare initials={option.label} /> : <IconSquare icon={optionIcon(icon)} />;
+        const lead = option.level !== undefined ? <TankLevel level={option.level} color={option.color} /> : option.thumb ? <Image source={{ uri: option.thumb }} style={{ width: 52, height: 52, borderRadius: 18 }} /> : icon === 'owner' ? <IconSquare initials={option.label} /> : <IconSquare icon={optionIcon(icon)} />;
         return <BigOption key={option.value} testID={`opcion-${field.name}-${option.value}`} title={option.label} lines={lines} dates={dated ? optionDatesLine(option) : undefined} lead={lead} picked={props.value === option.value} disabled={option.disabled} onPress={() => props.onPick(option.value)} />;
       })}
       {shown.length ? null : <Hint>{`No hay ninguno con «${query}»`}</Hint>}
@@ -114,7 +114,7 @@ function GaugeStep({ step, session, state, deps }: BodyProps) {
     if (asked.current && state.reading === null && blank) input.current?.focus();
     asked.current = state.reading === 'waiting' || state.reading === 'reading';
   }, [state.reading, blank]);
-  if (!shots.length) return <><SnapButton field={photo} photos={photos} />{error}{photos.camera}</>;
+  if (!shots.length) return <><SnapButton field={photo} photos={photos} />{error}</>;
   const round = 'h-[76px] w-[76px] items-center justify-center rounded-full bg-surface';
   return (
     <>
@@ -135,7 +135,7 @@ function GaugeStep({ step, session, state, deps }: BodyProps) {
       {shots.length > 1 ? <Hint>{`${shots.length} fotos de la wincha`}</Hint> : null}
       {!reading && shots.length < photo.max ? <TextLink testID={`campo-${photo.name}`} label="Agregar otra foto" onPress={photos.shoot} /> : null}
       {error}
-      {photos.camera}
+      
     </>
   );
 }

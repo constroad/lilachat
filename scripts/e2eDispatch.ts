@@ -104,7 +104,7 @@ function changeFile(args: Raw): Raw {
 }
 const ticketOf = (unit: Unit, clase: unknown) => ({ url: `${QA_PORTAL}${EVIDENCE_PATH}${unit.id}.${clase === 'termometro' ? 'termometro' : 'evidencia'}`, method: 'POST', fields: {}, fileField: 'file', expiresAt: new Date(Date.now() + TICKET_MS).toISOString(), maxBytes: 50 * MB, maxSeconds: 60, mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'video/mp4'] });
 
-type Asked = { tool: string; args: Raw; request_id: string; access?: { shortcut?: string; expires_at?: string } };
+type Asked = { tool: string; args: Raw; request_id: string; done_at?: string; access?: { shortcut?: string; expires_at?: string } };
 const done = new Map<string, { args: string; reply: Raw }>();
 const late = new Set<string>();
 
@@ -118,6 +118,8 @@ export function dispatchReply(asked: Asked): { status: number; body: Raw } {
   const unit = units.find((one) => one.id === args.despachoId);
   if (args.despachoId && !unit) return { status: 422, body: refuse('no_existe', 'Ese despacho no existe.') };
   const reply = run(tool, args, unit);
+  // To check that what waited without signal arrives once and with its own hour.
+  if (tool !== 'cola_de_despachos' && tool !== 'opciones_de_despacho') console.log(`[e2e-dispatch] ${new Date().toISOString()} ${tool} ${asked.request_id.slice(0, 8)} done_at=${asked.done_at ?? '-'} ${reply.error ? 'refused' : 'ok'}`);
   if (reply.error) return { status: 422, body: reply };
   if (tool !== 'cola_de_despachos') done.set(asked.request_id, { args: JSON.stringify(args), reply });
   // Saved, but its answer is lost on the way: the same id must find it.
@@ -127,7 +129,7 @@ export function dispatchReply(asked: Asked): { status: number; body: Raw } {
 /* The second batch: laboratory, production, tanks and the closing. Nobody is told anything. */
 const labFiles: (File & { orders: string[] })[] = [];
 const TANK = { id: 'tk1', nombre: 'Tanque 1', capacidadGal: 9000, nivelCm: 112, galones: 5400, utilizablesGal: 4100, contenido: 'pen' };
-const DIESEL = { id: 'tk2', nombre: 'Diésel', capacidadGal: 3000, nivelCm: 60, galones: 1200, utilizablesGal: null, contenido: 'petroleum' };
+const DIESEL = { id: 'tk2', nombre: 'Diésel', capacidadGal: 3000, nivelCm: 60, galones: 1200, utilizablesGal: null, contenido: 'petroleum', color: '#E24B4A' };
 const KG_PER_GALLON = 16.64 / 5400;
 const GALLONS_PER_CM = 5400 / 112;
 function labDay(fecha: unknown): Raw {
@@ -186,7 +188,9 @@ export function receiveEvidence(url: string, body: string): boolean {
     return true;
   }
   if (!unit || !key) return false;
-  if (!landed.has(key)) unit.files.push(fileOf(clase, /Content-Type: video\//i.test(body) ? 'video' : 'foto'));
+  // The moment goes in the name, and Portal keeps it.
+  const kept = /filename="([^"]+)"/.exec(body)?.[1];
+  if (!landed.has(key)) unit.files.push({ ...fileOf(clase, /Content-Type: video\//i.test(body) ? 'video' : 'foto'), ...(kept && clase !== 'termometro' ? { nombre: kept } : {}) });
   landed.add(key);
   return true;
 }

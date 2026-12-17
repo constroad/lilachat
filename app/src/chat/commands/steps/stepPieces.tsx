@@ -29,10 +29,11 @@ export function IconSquare(props: { icon?: LucideIcon; initials?: string }) {
 }
 
 /** How full a tank is, drawn when the app sends it. */
-export function TankLevel({ level }: { level: number }) {
+export function TankLevel({ level, color }: { level: number; color?: string }) {
+  const colors = useColores();
   return (
     <View className="h-[60px] w-11 justify-end overflow-hidden rounded-[14px] bg-background">
-      <View className="w-full bg-primary" style={{ height: `${Math.round(level * 100)}%` }} />
+      <View className="w-full" style={{ height: `${Math.round(level * 100)}%`, backgroundColor: color ?? colors.primary }} />
     </View>
   );
 }

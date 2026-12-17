@@ -1,22 +1,24 @@
 import { Pressable, Text, View } from 'react-native';
+import { ROW } from './cameraLayout';
+import { FONT_GROWTH } from './glass';
 
 export type CameraMode = 'picture' | 'video';
-/** The recording red of designs cam-04/cam-05. */
-export const RECORD_RED = '#dc2626';
+const SHADE = { textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 } as const;
 
-/** FOTO / VIDEO under the stamp (design cam-04); in the right column when the phone is held sideways. */
-export function ModeSwitch(props: { mode: CameraMode; onMode: (mode: CameraMode) => void; /** Held sideways it sits in the right column, one above the other. */ vertical?: boolean }) {
-  const option = (mode: CameraMode, label: string) => (
-    <Pressable testID={`modo-${mode}`} accessibilityRole="tab" accessibilityState={{ selected: props.mode === mode }} onPress={() => props.onMode(mode)} className="items-center px-4 py-1">
-      <Text className="text-[15px] font-bold tracking-widest" style={{ color: 'white', opacity: props.mode === mode ? 1 : 0.55 }}>{label}</Text>
-      <View className="mt-1 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: props.mode === mode ? (mode === 'video' ? RECORD_RED : 'white') : 'transparent' }} />
-    </Pressable>
-  );
+/** «Foto» / «Video» under the shutter: the chosen one in a translucent pill (prototype `.cm`). */
+export function ModeSwitch(props: { mode: CameraMode; onMode: (mode: CameraMode) => void }) {
+  const option = (mode: CameraMode, label: string) => {
+    const on = props.mode === mode;
+    return (
+      <Pressable testID={`modo-${mode}`} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={4} onPress={() => props.onMode(mode)} className={`h-full justify-center rounded-full px-5 ${on ? 'bg-white/20' : ''}`}>
+        <Text maxFontSizeMultiplier={FONT_GROWTH} className="text-[15px] font-bold" style={[{ color: 'white' }, on ? null : SHADE]}>{label}</Text>
+      </Pressable>
+    );
+  };
   return (
-    <View className={props.vertical ? 'items-center gap-3' : 'mb-2 flex-row justify-center gap-4'}>
-      {option('picture', 'FOTO')}
-      {option('video', 'VIDEO')}
+    <View accessibilityRole="tablist" className="flex-row justify-center gap-1.5" style={{ height: ROW.modes }}>
+      {option('picture', 'Foto')}
+      {option('video', 'Video')}
     </View>
   );
 }
-

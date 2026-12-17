@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Check, Loader2, MapPin } from 'lucide-react';
-import { filterChoiceOptions, geoPointOf, liveSelfieFieldOf, pickSigner, SEARCHABLE_FROM, signerFieldOf, signerLine, signingChoices, signingPlaceLine, signingView, type FormField, type GeoPoint, type StepSession, type StepSessionState } from '@lilachat/shared';
+import { Camera, Check, Loader2 } from 'lucide-react';
+import { filterChoiceOptions, geoPointOf, liveSelfieFieldOf, pickSigner, SEARCHABLE_FROM, signerFieldOf, signerLine, signingChoices, signingView, type FormField, type GeoPoint, type StepSession, type StepSessionState } from '@lilachat/shared';
 import { Avatar } from '../../../ui/Avatar';
-import type { LiveSelfieHandle } from '../LiveSelfie';
+import { SelfieRing, type SelfieHandle } from '../../camera/SelfieRing';
+import { SigningClock } from '../SigningClock';
 import { useLiveSigning } from '../useLiveSigning';
-import { usePlaceName, type PlaceLookup } from '../usePlaceName';
+import type { PlaceLookup } from '../usePlaceName';
 import type { StepUpload } from './PhotoStep';
-import { RoundSelfie } from './RoundSelfie';
 import { BigInput, BigOption, Hint, Question, SearchBox, StepButton, StepError, TextLink } from './stepPieces';
 import { StepPage } from './StepPage';
 
@@ -14,9 +14,7 @@ type ChoiceField = Extract<FormField, { kind: 'choice' }>;
 type SigningProps = { title: string; testId: string; session: StepSession; state: StepSessionState; waiting: boolean; /** What the app says about this person («Primero firma la salida de ayer»). */ note?: string; onUpload: StepUpload; onPlace?: PlaceLookup; onSend: (prepare: ReturnType<typeof useLiveSigning>) => void; onClose: () => void };
 
 const AVATAR = 52;
-const CLOCK_TICK_MS = 5_000;
 const LOCATION_TIMEOUT_MS = 12_000;
-const CLOCK = new Intl.DateTimeFormat('es-PE', { hour: 'numeric', minute: '2-digit', hour12: false });
 
 /** Attendance (José 16/12): who, then one tap that takes the photo and signs. The APK's twin has the same names. */
 export function SigningPage(props: SigningProps) {
@@ -44,7 +42,7 @@ function WhoPage(props: SigningProps & { signer: ChoiceField }) {
 
 function SignPage(props: SigningProps) {
   const { session, state } = props;
-  const selfie = useRef<LiveSelfieHandle>(null);
+  const selfie = useRef<SelfieHandle>(null);
   const [live, location] = useMemo(() => [liveSelfieFieldOf(session.fields)!, session.fields.find((field) => field.kind === 'location')!], [session.fields]);
   const signing = useLiveSigning({ live, locationName: location.name, selfie, upload: props.onUpload });
   const { mark, note, person, rest, looking, busy, label, disabled, errors, cleared } = signingView(session, state, { waiting: props.waiting, phase: signing.phaseLabel });
@@ -66,7 +64,7 @@ function SignPage(props: SigningProps) {
       ) : null}
       {props.note || note ? <p data-testid="aviso-de-la-firma" className="rounded-[26px] bg-surface px-[18px] py-4 text-[17px] font-bold">{props.note || note}</p> : null}
       {mark ? <Marks field={mark} value={state.values[mark.name]} looking={looking} disabled={busy} onPick={(value) => session.type({ [mark.name]: value })} /> : null}
-      <div className="flex flex-col items-center gap-2"><RoundSelfie ref={selfie} testId={`campo-${live.name}`} /><ClockAndPlace onPlace={props.onPlace} /></div>
+      <div className="flex flex-col items-center gap-2"><SelfieRing ref={selfie} testId={`campo-${live.name}`} /><ClockAndPlace onPlace={props.onPlace} /></div>
       {rest.map((field) => <SigningField key={field.name} field={field} session={session} state={state} />)}
     </StepPage>
   );
@@ -93,26 +91,15 @@ function Marks(props: { field: ChoiceField; value: unknown; looking: boolean; di
 
 /** The hour and the place of now; the signing reads the place again at the tap. */
 function ClockAndPlace({ onPlace }: { onPlace?: PlaceLookup }) {
-  const [now, setNow] = useState(() => new Date());
   const [point, setPoint] = useState<GeoPoint | null>(null);
   const [denied, setDenied] = useState(false);
-  const place = usePlaceName(point, onPlace);
   const locate = () => {
     if (!navigator.geolocation) return setDenied(true);
     setDenied(false);
     navigator.geolocation.getCurrentPosition((position) => setPoint(geoPointOf(position.coords)), () => setDenied(true), { enableHighAccuracy: true, timeout: LOCATION_TIMEOUT_MS, maximumAge: 0 });
   };
-  useEffect(() => {
-    locate();
-    const timer = setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <div className="flex max-w-full flex-col items-center">
-      <p className="text-[40px] font-extrabold leading-tight tabular-nums tracking-[-0.03em]">{CLOCK.format(now)}</p>
-      {denied ? <TextLink testId="btn-reintentar-ubicacion" label="Permite la ubicación para firmar. Reintentar" onClick={locate} /> : <p data-testid="lugar-de-la-firma" className="flex items-center gap-1.5 px-3 text-center text-[15px] text-on-surface-variant"><MapPin size={18} className="shrink-0" />{signingPlaceLine(point, place)}</p>}
-    </div>
-  );
+  useEffect(locate, []);
+  return <SigningClock point={point} onPlace={onPlace}>{denied ? <TextLink testId="btn-reintentar-ubicacion" label="Permite la ubicación para firmar. Reintentar" onClick={locate} /> : null}</SigningClock>;
 }
 
 /** What else the app asks to sign: the activities when leaving, an employee's PIN in Portal's kiosk. */

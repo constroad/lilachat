@@ -1,3 +1,4 @@
+import { tankColorOf } from './tankColor.js';
 import type { FormField, FormSchema, FormSchemaProperty, FormValues } from './appForms.js';
 import { optionDatesOf, type OptionDates } from './optionDates.js';
 import { BLOCK_LIMITS, validateBotBlocks, type BotBlock } from './botBlocks.js';
@@ -25,6 +26,8 @@ export type ChoiceOption = {
   dates?: OptionDates;
   /** `x-level`: how full a tank is, 0 to 1. */
   level?: number;
+  /** `x-color`: the company's color for that tank (`#rrggbb`). */
+  color?: string;
 };
 
 export const OPTION_LIMITS = { options: 300, label: 60, photos: 6, url: 500 };
@@ -56,7 +59,8 @@ function extrasOf(raw: Record<string, unknown>): Omit<ChoiceOption, 'value' | 'l
   const match = Object.fromEntries(Object.entries(record(raw['x-match'])).filter(([, value]) => typeof value === 'string' || typeof value === 'number').map(([key, value]) => [key, String(value)]));
   const dates = optionDatesOf(raw);
   const level = raw['x-level'];
-  return { ...(sub ? { sub } : {}), ...(dates ? { dates } : {}), ...(typeof level === 'number' && level >= 0 && level <= 1 ? { level } : {}), ...(thumb ? { thumb } : {}), ...(photos.length ? { photos } : {}), ...(Object.keys(match).length ? { match } : {}), ...(raw['x-disabled'] === true ? { disabled: true as const } : {}) };
+  const color = tankColorOf(raw['x-color']);
+  return { ...(sub ? { sub } : {}), ...(dates ? { dates } : {}), ...(typeof level === 'number' && level >= 0 && level <= 1 ? { level } : {}), ...(color ? { color } : {}), ...(thumb ? { thumb } : {}), ...(photos.length ? { photos } : {}), ...(Object.keys(match).length ? { match } : {}), ...(raw['x-disabled'] === true ? { disabled: true as const } : {}) };
 }
 
 /**

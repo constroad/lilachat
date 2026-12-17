@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera, Loader2, X } from 'lucide-react';
-import { fileStampOf, formShotFiles, type FormPhotoStamp, type FormField } from '@lilachat/shared';
+import { fileStampOf, formShotFiles, type BurstReceipt, type FormPhotoStamp, type FormField } from '@lilachat/shared';
 import { usePortalFileViewer } from '../../spaces/clients/PortalFileViewer';
 import { useKeptPhotos } from './offline/keptPhotos';
 import { stampOfFile } from '../camera/shotStamp';
 import { shootOrPick } from '../camera/cameraRequests';
+import { photoFieldAsk } from './photoFieldAsk';
+import { inTurns } from '../camera/inTurns';
 
 type PhotoList = Extract<FormField, { kind: 'photo' }>;
 type Shot = { key: string; preview: string; fileId: string | null };
@@ -13,39 +15,58 @@ type Upload = (file: File, stamp?: FormPhotoStamp) => Promise<{ ok: true; fileId
 /** What the form already had: only a refused send opened again («Corregir»). */
 const shotsKept = (value: unknown, kept: Readonly<Record<string, string>>): Shot[] => (Array.isArray(value) ? value : []).flatMap((id: string) => (kept[id] ? [{ key: id, preview: kept[id], fileId: id }] : []));
 
-/**
- * Several photos (José, 24/10: the tank tape and the material receipt): add,
- * remove any and add again. Each goes up at once; the form carries the ids in
- * order. The APK's twin is `PhotoListField` there.
- */
-export function PhotoListField({ field, value, error, onChange, upload }: { field: PhotoList; value?: unknown; error?: string; onChange: (value: unknown) => void; upload: Upload }) {
-  const input = useRef<HTMLInputElement>(null);
+/** The photos of one field and what goes up, one after another. They may land with the camera still open, so the list of now is kept beside the drawn one. */
+function usePhotoList({ field, value, onChange, upload }: { field: PhotoList; value?: unknown; onChange: (value: unknown) => void; upload: Upload }) {
   const kept = useKeptPhotos();
   const [shots, setShots] = useState<Shot[]>(() => shotsKept(value, kept));
   const [message, setMessage] = useState<string | undefined>();
-  const publish = (next: Shot[]) => {
-    const ids = next.map((shot) => shot.fileId).filter((id): id is string => id !== null);
-    onChange(ids.length ? ids : undefined);
-  };
-  const add = async (files: FileList | File[] | null) => {
-    const room = field.max - shots.length;
-    const picked = Array.from(files ?? []).slice(0, room).map((file) => ({ file, shot: { key: `${Date.now()}-${file.name}`, preview: URL.createObjectURL(file), fileId: null } as Shot }));
-    if (!picked.length) return;
-    setMessage(undefined);
-    let current = [...shots, ...picked.map((one) => one.shot)];
-    setShots(current);
-    for (const { file, shot } of picked) {
-      const uploaded = await upload(file, stampOfFile(file) ?? fileStampOf(field, file.lastModified));
-      current = uploaded.ok ? current.map((one) => (one.key === shot.key ? { ...one, fileId: uploaded.fileId } : one)) : current.filter((one) => one.key !== shot.key);
-      if (!uploaded.ok) setMessage(uploaded.message);
-      setShots(current);
-      publish(current);
-    }
+  const now = useRef(shots);
+  const props = useRef({ onChange, upload });
+  useEffect(() => void (props.current = { onChange, upload }));
+  const [send] = useState(inTurns);
+  const count = useRef(0);
+  const change = (next: Shot[]) => setShots((now.current = next));
+  const publish = () => {
+    const ids = now.current.map((shot) => shot.fileId).filter((id): id is string => id !== null);
+    props.current.onChange(ids.length ? ids : undefined);
   };
   const remove = (key: string) => {
-    const next = shots.filter((shot) => shot.key !== key);
-    setShots(next);
-    publish(next);
+    change(now.current.filter((shot) => shot.key !== key));
+    publish();
+  };
+  const goUp = async (file: File, key: string): Promise<boolean> => {
+    // Taken back before its turn: nothing to send.
+    if (!now.current.some((shot) => shot.key === key)) return false;
+    const uploaded = await props.current.upload(file, stampOfFile(file) ?? fileStampOf(field, file.lastModified));
+    if (!uploaded.ok) setMessage(uploaded.message);
+    change(uploaded.ok ? now.current.map((one) => (one.key === key ? { ...one, fileId: uploaded.fileId } : one)) : now.current.filter((one) => one.key !== key));
+    publish();
+    return uploaded.ok;
+  };
+  const addOne = (file: File): BurstReceipt => {
+    const key = `${(count.current += 1)}-${file.name}`;
+    change([...now.current, { key, preview: URL.createObjectURL(file), fileId: null }]);
+    return { sent: send(() => goUp(file, key)), remove: () => remove(key) };
+  };
+  const room = field.max - shots.length;
+  /** A new round forgets what the last one said; within a round, a photo that failed stays said. */
+  const clear = () => setMessage(undefined);
+  const add = (files: FileList | File[] | null) => Array.from(files ?? []).slice(0, field.max - now.current.length).forEach(addOne);
+  return { shots, message, clear, room, add, addOne, remove };
+}
+
+/**
+ * Several photos (José, 24/10: the tank tape and the material receipt): add,
+ * remove any and add again. Each goes up at once; the form carries the ids in
+ * order. With room for more than one the camera stays open (José 17/12).
+ * The APK's twin is `PhotoListField` there.
+ */
+export function PhotoListField({ field, value, error, onChange, upload }: { field: PhotoList; value?: unknown; error?: string; onChange: (value: unknown) => void; upload: Upload }) {
+  const input = useRef<HTMLInputElement>(null);
+  const { shots, message, clear, room, add, addOne, remove } = usePhotoList({ field, value, onChange, upload });
+  const shoot = () => {
+    clear();
+    shootOrPick(photoFieldAsk(field, room, addOne), { gallery: field.plainGallery }, () => input.current?.click(), (file) => add([file]));
   };
   const uploading = shots.some((shot) => shot.fileId === null);
   // A tap opens the photo big, swiping through the rest (Wilson via José 09/11); the X still removes it.
@@ -65,12 +86,12 @@ export function PhotoListField({ field, value, error, onChange, upload }: { fiel
           </div>
         ))}
         {shots.length >= field.max ? null : (
-          <button type="button" data-testid={`campo-${field.name}`} disabled={uploading} onClick={() => shootOrPick({ title: field.label }, field, () => input.current?.click(), (file) => void add([file]))} className="grid h-20 w-20 place-items-center rounded-xl border-2 border-dashed border-outline/30 text-primary disabled:opacity-50">
+          <button type="button" data-testid={`campo-${field.name}`} disabled={uploading} onClick={shoot} className="grid h-20 w-20 place-items-center rounded-xl border-2 border-dashed border-outline/30 text-primary disabled:opacity-50">
             <span className="flex flex-col items-center gap-0.5 text-[12px] font-semibold"><Camera size={20} />{shots.length ? 'Otra' : 'Agregar'}</span>
           </button>
         )}
       </div>
-      <input ref={input} data-testid={`archivo-${field.name}`} type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic" capture={field.gallery ? undefined : 'environment'} className="hidden" onChange={(event) => { void add(event.target.files); event.target.value = ''; }} />
+      <input ref={input} data-testid={`archivo-${field.name}`} type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic" className="hidden" onChange={(event) => { add(event.target.files); event.target.value = ''; }} />
       {viewer.viewer}
       {message ?? error ? <p role="alert" className="mt-1 text-[12px] text-error">{message ?? error}</p> : null}
     </div>

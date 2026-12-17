@@ -1,5 +1,6 @@
 import type { DispatchDesk, KeptUpload } from './dispatchDesk.js';
 import { DISPATCH_SHORTCUT } from './plantDispatch.js';
+import { limaDay } from './plantExtras.js';
 
 /**
  * The one «Despachos» on screen. It lives apart from whoever opened it: turning the phone or changing the window's
@@ -24,12 +25,23 @@ export const closeDispatches = (): void => change(null);
  * closed (José 17/12). One pass at a time.
  */
 let resuming = false;
+/** With the screen closed, one desk per space and day: it remembers what already landed between passes. */
+const idle = new Map<string, DispatchDesk>();
+function idleDesk(place: DispatchPlace, deskFor: (place: DispatchPlace) => DispatchDesk): DispatchDesk {
+  const had = idle.get(place.spaceId);
+  if (had && had.state.day === limaDay(Date.now())) return had;
+  const desk = deskFor(place);
+  idle.set(place.spaceId, desk);
+  return desk;
+}
+/** The signal came back in the middle of a pass: what failed at its start goes again at its end. */
+let again = false;
 export async function resumeDispatches(places: readonly DispatchPlace[], deskFor: (place: DispatchPlace) => DispatchDesk, keptUploads: (place: DispatchPlace) => Promise<KeptUpload[]>): Promise<void> {
-  if (resuming) return;
+  if (resuming) return void (again = true);
   resuming = true;
   try {
     for (const place of places) {
-      const desk = current?.place.spaceId === place.spaceId ? current.desk : deskFor(place);
+      const desk = current?.place.spaceId === place.spaceId ? current.desk : idleDesk(place, deskFor);
       await desk.load();
       await desk.retryUploads();
       await desk.resume(await keptUploads(place));
@@ -37,6 +49,9 @@ export async function resumeDispatches(places: readonly DispatchPlace[], deskFor
   } finally {
     resuming = false;
   }
+  if (!again) return;
+  again = false;
+  await resumeDispatches(places, deskFor, keptUploads);
 }
 
 /** For a ⚡: whether this row is «Despachos», which then opens here and never as the app's shortcut. */

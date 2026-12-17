@@ -68,7 +68,10 @@ export function useUnsentFiles(queue: FileQueue, { jwt, userId, base }: { jwt: s
   useEffect(() => {
     queue.configurar({ alConfirmar: (message) => base && void aplicarEntrante(base, message) });
   }, [queue, base]);
-  useEffect(() => onSignalReturn(() => void queue.signalReturned()), [queue]);
+  useEffect(() => {
+    const stop = onSignalReturn(() => void queue.signalReturned());
+    return stop;
+  }, [queue]);
   const signedIn = Boolean(jwt);
   useEffect(() => {
     const name = nombreDeLaBase(userId);

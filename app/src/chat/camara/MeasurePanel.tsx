@@ -33,7 +33,10 @@ export function MeasurePanel({ layout, insets, measure, shot, backLabel, onBack,
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState(false);
   const keyboard = useKeyboardState();
-  useEffect(() => (shot ? watchReading(shot, { hint: setHint, busy: setReading, read: (value) => setDraft((before) => temperatureRead(before, value)) }) : undefined), [shot]);
+  useEffect(() => {
+    if (!shot) return;
+    return watchReading(shot, { hint: setHint, busy: setReading, read: (value) => setDraft((before) => temperatureRead(before, value)) });
+  }, [shot]);
   const { title, button, save } = temperatureWords(draft);
   const keep = async () => {
     setSaving(true);

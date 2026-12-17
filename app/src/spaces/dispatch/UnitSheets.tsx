@@ -17,7 +17,10 @@ const FIGURE = { fontVariant: ['tabular-nums' as const], includeFontPadding: fal
 /** The floating card every sheet of this screen is. `typing`: it rises with the keyboard. */
 export function DispatchSheet(props: { title: string; testID: string; typing?: boolean; onClose: () => void; children: ReactNode }) {
   // A sheet that typed takes its keyboard with it: left open, it ate the next tap on the queue (E2E 17/12).
-  useEffect(() => (props.typing ? () => Keyboard.dismiss() : undefined), [props.typing]);
+  useEffect(() => {
+    if (!props.typing) return;
+    return () => Keyboard.dismiss();
+  }, [props.typing]);
   return (
     <Sheet visible onClose={props.onClose} testID={props.testID} tone="background" className="px-3" dragArea="handle" keyboard={props.typing ? 'avoid' : 'dismiss'} bottomRoom={14}>
       <SheetTitle onClose={props.onClose}>{props.title}</SheetTitle>

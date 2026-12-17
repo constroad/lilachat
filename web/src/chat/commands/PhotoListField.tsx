@@ -22,7 +22,9 @@ function usePhotoList({ field, value, onChange, upload }: { field: PhotoList; va
   const [message, setMessage] = useState<string | undefined>();
   const now = useRef(shots);
   const props = useRef({ onChange, upload });
-  useEffect(() => void (props.current = { onChange, upload }));
+  useEffect(() => {
+    props.current = { onChange, upload };
+  });
   const [send] = useState(inTurns);
   const count = useRef(0);
   const change = (next: Shot[]) => setShots((now.current = next));

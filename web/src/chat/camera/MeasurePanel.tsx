@@ -18,7 +18,10 @@ export function MeasurePanel(props: { measure: WebMeasure; /** Being read; null 
   const [hint, setHint] = useState('');
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState(false);
-  useEffect(() => (shot ? watchReading(shot, { hint: setHint, busy: setReading, read: (value) => setDraft((before) => temperatureRead(before, value)) }) : undefined), [shot]);
+  useEffect(() => {
+    if (!shot) return;
+    return watchReading(shot, { hint: setHint, busy: setReading, read: (value) => setDraft((before) => temperatureRead(before, value)) });
+  }, [shot]);
   const { title, button, save } = temperatureWords(draft);
   const keep = async () => {
     setSaving(true);

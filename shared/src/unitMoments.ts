@@ -1,4 +1,5 @@
 import type { PendingUpload } from './dispatchDesk.js';
+import { canFinish } from './plantUnit.js';
 import type { DispatchFile, PlantDispatch, PlantQueue } from './plantDispatch.js';
 
 /**
@@ -41,13 +42,13 @@ export function slotsOf(files: readonly DispatchFile[], uploads: readonly Pendin
 }
 
 /** Said, never a stop (José 17/12): one photo is enough to leave. Null with nothing yet, when Portal's own line asks for the first. */
-export function momentsLeftLine(dispatch: Pick<PlantDispatch, 'id' | 'files'>, uploads: readonly PendingUpload[]): string | null {
+export function momentsLeftLine(dispatch: Pick<PlantDispatch, 'id' | 'files' | 'state' | 'missing'>, uploads: readonly PendingUpload[]): string | null {
   const slots = slotsOf(dispatch.files ?? [], uploads.filter((one) => one.dispatchId === dispatch.id));
   const empty = slots.filter((slot) => slot.key !== 'other' && !slot.files.length && !slot.uploads.length);
   if (!dispatch.files || empty.length === 0 || slots.every((slot) => !slot.files.length && !slot.uploads.length)) return null;
   const names = empty.map((slot) => slot.title.toLowerCase());
   const last = names.pop();
-  return `Falta la foto de ${names.length ? `${names.join(', ')} y ${last}` : last}. Puedes terminar igual.`;
+  return `Falta la foto de ${names.length ? `${names.join(', ')} y ${last}` : last}.${canFinish(dispatch) ? ' Puedes terminar igual.' : ''}`;
 }
 
 /** Where a company's trucks stand today: with one moving, the production began; only with none left can it end (José 17/12). */

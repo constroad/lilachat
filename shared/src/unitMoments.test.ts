@@ -7,7 +7,7 @@ import { momentOfFile, momentsLeftLine, nameInMoment, paceOf, renamedInMoment, s
 
 const file = (id: string, name: string, thermometer = false): DispatchFile => ({ id, name, kind: 'photo', thermometer, url: 'u', thumbUrl: 't', downloadUrl: 'd' });
 const upload = (over: Partial<PendingUpload>): PendingUpload => ({ id: 'u1', dispatchId: 'd1', kind: 'photo', thermometer: false, preview: 'p', ratio: 0, ...over });
-const unitWith = (files: DispatchFile[] | null) => ({ ...plantDispatchOf(rawDispatch())!, files });
+const unitWith = (files: DispatchFile[] | null) => ({ ...plantDispatchOf(rawDispatch({ falta: [] }))!, files });
 
 describe('a truck\'s photos, each in its moment', () => {
   it('the moment goes in the name Portal keeps, and comes back from it', () => {
@@ -34,6 +34,8 @@ describe('a truck\'s photos, each in its moment', () => {
   it('says which are left and never asks for the first one, which Portal does', () => {
     expect(momentsLeftLine(unitWith([]), [])).toBeNull();
     expect(momentsLeftLine(unitWith(null), [])).toBeNull();
+    // It cannot leave yet, or it already left: only what is missing.
+    expect(momentsLeftLine({ ...unitWith([file('a', 'Ingreso-1.jpg'), file('b', 't', true)]), state: 'dispatched' }, [])).toBe('Falta la foto de salida.');
     expect(momentsLeftLine(unitWith([file('a', 'Carga')]), [])).toBe('Falta la foto de ingreso, temperatura y salida. Puedes terminar igual.');
     expect(momentsLeftLine(unitWith([file('a', 'Ingreso-1.jpg'), file('b', 't', true)]), [upload({ dispatchId: 'another', moment: 'exit' })])).toBe('Falta la foto de salida. Puedes terminar igual.');
     expect(momentsLeftLine(unitWith([file('a', 'Ingreso-1.jpg'), file('b', 't', true)]), [upload({ moment: 'exit' })])).toBeNull();

@@ -23,7 +23,7 @@ export function unitStepNow(dispatch: PlantDispatch): UnitStep {
 }
 
 /** Portal decides (`falta`): the phone never finishes on its own idea of what is complete. */
-export const canFinish = (dispatch: PlantDispatch): boolean => dispatch.state === 'progress' && dispatch.missing.length === 0;
+export const canFinish = (dispatch: Pick<PlantDispatch, 'state' | 'missing'>): boolean => dispatch.state === 'progress' && dispatch.missing.length === 0;
 
 export const stepIsDone = (dispatch: PlantDispatch, step: UnitStep): boolean => (step === 1 ? Boolean(dispatch.truck) : step === 2 ? hasDriver(dispatch) : canFinish(dispatch));
 

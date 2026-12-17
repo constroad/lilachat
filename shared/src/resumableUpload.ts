@@ -25,15 +25,18 @@ const OFFSET_CONFLICT = 409;
 const GONE_STATUSES: ReadonlySet<number> = new Set([403, 404, 410]);
 const NO_ANSWER = 'Sin conexión. Se reintenta solo.';
 const FAILED = 'No se pudo subir el archivo.';
+const CALLED_OFF = 'Se canceló el envío.';
 
 export type UploadRange = { start: number; end: number };
-export type UploadRequest = { method: 'POST' | 'HEAD' | 'PATCH'; url: string; headers: Record<string, string>; range?: UploadRange; body?: string };
+export type UploadRequest = { method: 'POST' | 'HEAD' | 'PATCH' | 'DELETE'; url: string; headers: Record<string, string>; range?: UploadRange; body?: string };
 export type UploadReply = { status: number; text: string; header: (name: string) => string | null };
-/** Sends one request; null when no answer came back (network, timeout). `onSent`: bytes of the body sent so far. */
-export type UploadTransport = (request: UploadRequest, onSent: (bytes: number) => void) => Promise<UploadReply | null>;
+/** The part of `AbortSignal` this needs; both platforms have it. */
+export type StopSignal = { readonly aborted: boolean; addEventListener(type: 'abort', listener: () => void, options?: { once?: boolean }): void; removeEventListener(type: 'abort', listener: () => void): void };
+/** Sends one request; null when no answer came back (network, timeout, or `stop`). `onSent`: bytes of the body sent so far. */
+export type UploadTransport = (request: UploadRequest, onSent: (bytes: number) => void, stop?: StopSignal) => Promise<UploadReply | null>;
 /** Where an upload's address is kept between attempts, by the file's own key. */
 export type ResumeStore = { get(key: string): Promise<string | null>; set(key: string, url: string): Promise<void>; forget(key: string): Promise<void> };
-export type ResumableDeps = { endpoint: string; token: string; transport: UploadTransport; store: ResumeStore; wait?: (ms: number) => Promise<void> };
+export type ResumableDeps = { endpoint: string; token: string; transport: UploadTransport; store: ResumeStore; wait?: (ms: number) => Promise<void>; /** Called off by the person who sends it. */ stop?: StopSignal };
 /** `metadata` values are ASCII (ids and keys): the file's name travels later, with the message. */
 export type ResumableFile = { key: string; size: number; metadata: Record<string, string> };
 export type UploadFailure = { ok: false; reason: string; retryable: boolean };
@@ -115,7 +118,7 @@ async function locate(context: Context, file: ResumableFile): Promise<Located | 
 
 async function sendPiece(context: Context, url: string, offset: number, end: number, onSent: (bytes: number) => void): Promise<UploadReply | null> {
   const headers = { ...baseHeaders(context), 'Upload-Offset': String(offset), 'Content-Type': 'application/offset+octet-stream' };
-  return context.transport({ method: 'PATCH', url, headers, range: { start: offset, end } }, onSent);
+  return context.transport({ method: 'PATCH', url, headers, range: { start: offset, end } }, onSent, context.stop);
 }
 
 /** A piece that did not land: it ends this attempt (and how), or it is worth sending again. */
@@ -135,6 +138,7 @@ async function sendPieces(context: Context, file: ResumableFile, at: Located, on
   let offset = at.offset;
   let misses = 0;
   while (offset < file.size) {
+    if (context.stop?.aborted) return null;
     const from = offset;
     const reply = await sendPiece(context, at.url, from, Math.min(file.size, from + UPLOAD_CHUNK_BYTES), (bytes) => onProgress((from + bytes) / file.size));
     const next = reply?.status === PIECE_STORED ? offsetOf(reply) : null;
@@ -152,12 +156,20 @@ async function sendPieces(context: Context, file: ResumableFile, at: Located, on
   return null;
 }
 
+/** What was already up leaves the server; without signal it expires there by itself. */
+async function callOff(context: Context, file: ResumableFile, url: string): Promise<UploadFailure> {
+  await context.store.forget(file.key);
+  await context.transport({ method: 'DELETE', url, headers: baseHeaders(context) }, noProgress);
+  return { ok: false, reason: CALLED_OFF, retryable: false };
+}
+
 /** The whole file on the server, resumed from wherever an earlier attempt stopped. */
 export async function uploadResumable(deps: ResumableDeps, file: ResumableFile, onProgress: (ratio: number) => void): Promise<ResumableOutcome> {
   const context: Context = { ...deps, wait: deps.wait ?? sleep };
   const located = await locate(context, file);
   if ('ok' in located) return located;
   const failure = await sendPieces(context, file, located, onProgress);
+  if (context.stop?.aborted) return callOff(context, file, located.url);
   if (failure) return failure;
   onProgress(1);
   return { ok: true, uploadId: located.url.split('/').pop() ?? '' };
@@ -176,6 +188,8 @@ export type XhrLike = {
   onload: (() => void) | null;
   onerror: (() => void) | null;
   ontimeout: (() => void) | null;
+  onabort?: (() => void) | null;
+  abort(): void;
   open(method: string, url: string): void;
   setRequestHeader(name: string, value: string): void;
   getResponseHeader(name: string): string | null;
@@ -185,8 +199,13 @@ export type XhrLike = {
 
 /** `readChunk`: the platform's piece of the file (a `Blob` slice on the web, the bytes on the phone). */
 export function xhrTransport(options: { create: () => XhrLike; readChunk: (range: UploadRange) => unknown; timeoutMs: number }): UploadTransport {
-  return (request, onSent) =>
-    new Promise((resolve) => {
+  return (request, onSent, stop) =>
+    new Promise((settle) => {
+      const abort = () => xhr.abort();
+      const resolve = (reply: UploadReply | null) => {
+        stop?.removeEventListener('abort', abort);
+        settle(reply);
+      };
       const xhr = options.create();
       xhr.open(request.method, request.url);
       xhr.timeout = options.timeoutMs;
@@ -208,6 +227,8 @@ export function xhrTransport(options: { create: () => XhrLike; readChunk: (range
       xhr.onload = () => finish({ status: xhr.status, text: xhr.responseText ?? '', header: (name) => xhr.getResponseHeader(name) });
       xhr.onerror = () => finish(null);
       xhr.ontimeout = () => finish(null);
+      xhr.onabort = () => finish(null);
+      stop?.addEventListener('abort', abort, { once: true });
       xhr.send(request.range ? options.readChunk(request.range) : request.body ?? null);
     });
 }

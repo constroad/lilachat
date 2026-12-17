@@ -41,6 +41,7 @@ function fakeTusServer(options: { refuseCreation?: { status: number; text: strin
     if (options.loseUploads) uploads.clear();
     const stored = uploads.get(request.url.split('/').pop() ?? '');
     if (!stored) return reply(404);
+    if (request.method === 'DELETE') return uploads.delete(request.url.split('/').pop() ?? ''), reply(204);
     if (request.method === 'HEAD') return reply(200, { 'upload-offset': String(stored.offset), 'upload-length': String(stored.length) });
     return patch(request, stored, onSent);
   };
@@ -212,5 +213,26 @@ describe('xhrTransport', () => {
     await vi.advanceTimersByTimeAsync(2_000);
     expect([await sending, aborted.mock.calls.length, pieces]).toEqual([{ ok: true, uploadId: 'u1' }, 1, 2]);
     vi.useRealTimers();
+  });
+});
+
+describe('an upload called off half way (17/12)', () => {
+  it('stops at once, takes away what was up and keeps no address to resume', async () => {
+    const server = fakeTusServer();
+    const store = memoryResumeStore();
+    const stop = new AbortController();
+    const outcome = await uploadResumable({ ...deps(server.transport, store), stop: stop.signal }, bigFile(UPLOAD_CHUNK_BYTES * 3), (ratio) => ratio > 0.3 && stop.abort());
+    expect(outcome).toEqual({ ok: false, reason: 'Se canceló el envío.', retryable: false });
+    expect(server.log.filter((line) => line.startsWith('PATCH'))).toHaveLength(1);
+    expect(server.uploads.size).toBe(0);
+    expect(await store.get('clave-1')).toBeNull();
+  });
+
+  it('the request on its way is cut, not waited for', async () => {
+    const xhr: Partial<XhrLike> & { abort: () => void } = { upload: { onprogress: null }, open: () => undefined, setRequestHeader: () => undefined, send: () => undefined, abort: () => xhr.onabort?.() };
+    const stop = new AbortController();
+    const going = xhrTransport({ create: () => xhr as XhrLike, readChunk: () => null, timeoutMs: 1 })({ method: 'PATCH', url: 'x', headers: {}, range: { start: 0, end: 1 } }, () => undefined, stop.signal);
+    stop.abort();
+    expect(await going).toBeNull();
   });
 });

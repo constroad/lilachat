@@ -4,7 +4,7 @@ import { isRetryableUploadStatus, type MediaKind } from './media.js';
 import { sealedMediaSize } from './mediaCrypto.js';
 import { messageTargetFields, type MessageTarget } from './messageTarget.js';
 import { stampFieldsOf } from './photoStamp.js';
-import { RESUMABLE_UPLOAD_PATH, failureOf, uploadResumable, type ResumeStore, type UploadFailure, type UploadTransport } from './resumableUpload.js';
+import { RESUMABLE_UPLOAD_PATH, failureOf, uploadResumable, type ResumeStore, type StopSignal, type UploadFailure, type UploadTransport } from './resumableUpload.js';
 
 /**
  * A chat file from the phone or the browser: its bytes go up in resumable
@@ -58,7 +58,7 @@ export function chatUploadFieldsOf(params: ChatUploadFields): Record<string, str
 /** The ceiling the tus server applies to a declared size: a sealed file carries one tag per chunk. */
 export const declaredSizeCeiling = (maxBytes: number, sealed: boolean): number => (sealed ? sealedMediaSize(maxBytes) : maxBytes);
 
-export type ChatFileDeps = { origin: string; token: string; transport: UploadTransport; store: ResumeStore; wait?: (ms: number) => Promise<void> };
+export type ChatFileDeps = { origin: string; token: string; transport: UploadTransport; store: ResumeStore; wait?: (ms: number) => Promise<void>; /** Only until the last byte is up: from there the message is already being made. */ stop?: StopSignal };
 /** `answered`: the server's answer to the message (2xx or a refusal); `failed`: the bytes did not reach it. */
 export type SentChatFile = { kind: 'answered'; status: number; text: string } | (UploadFailure & { kind: 'failed' });
 

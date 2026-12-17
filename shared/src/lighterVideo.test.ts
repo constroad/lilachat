@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIGHTER_VIDEO, createPaceJudge, isLightVideo, joinedShare, lighterVideoTarget, mayShrinkVideo, worthSending } from './lighterVideo.js';
+import { LIGHTER_VIDEO, canCallOff, createPaceJudge, isLightVideo, joinedShare, lighterVideoTarget, mayShrinkVideo, worthSending } from './lighterVideo.js';
 
 const MB = 1024 * 1024;
 /** A phone's gallery clip: 1080p at 17 Mbps. */
@@ -91,6 +91,13 @@ describe('one ring for making it lighter and for sending it', () => {
     expect(joinedShare(0.4, 0.5)).toBeCloseTo(0.7);
     expect(joinedShare(0.4, 1)).toBe(1);
     expect(joinedShare(undefined, 0.5)).toBe(0.5);
+  });
+});
+
+describe('calling it off', () => {
+  it('only while something is left to send', () => {
+    expect([undefined, 0, 0.4, 0.99].every(canCallOff)).toBe(true);
+    expect(canCallOff(1)).toBe(false);
   });
 });
 

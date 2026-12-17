@@ -28,6 +28,9 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   dura (el tiempo con la app guardada no cuenta), si el teléfono no puede, con «HD» o con sello. El anillo usa 40 % para convertir.
   Mientras convierte, el original ya está en la cola en disco (`lightening`): si la app se cierra, al volver va el original. En un chat
   secreto no se guarda hasta sellarlo. Sin el módulo (APK anterior) va el original, como antes.
+- Cancelar una subida (17/12): la × en el centro del anillo, también mientras el video se achica. Corta el trozo en curso, saca lo que ya
+  estaba en el server (`DELETE` de tus; sin señal vence a las 24 h) y sigue el próximo. Desde que subió el último byte ya no se puede
+  (`canCallOff`): el mensaje se está creando. `colaDeArchivos.ts › cancelFile`.
 - Subida reanudable por trozos (30/11, José: «si tenemos el paquete tus…»): `resumableUploads.ts` lee del disco un trozo de 4 MB por vez
   (`File.open` + `readBytes`, nunca el video entero en memoria) y lo manda por XHR. La dirección de cada subida a medias queda en
   AsyncStorage (`lilachat-subidas-reanudables`, por `clientKey`): un corte o cerrar la app sigue desde donde quedó.
@@ -133,6 +136,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   gratis, sin modificar; se baja solo al convertir). Corre en la página, sin workers: la CSP no cambia. El sonido se copia tal cual. La
   copia vive en memoria: si pesaría más de 200 MB, va el original. Lo que dejó otra página sin enviar (`takenUp`) va sin convertir. «HD»
   aparece también con un video. La burbuja de un video en curso muestra el marco oscuro y el anillo (antes salía vacía).
+- Cancelar una subida (17/12): la misma × y las mismas reglas que el APK (`CancelUpload.tsx`, `colaDeArchivos.ts › cancel`). Un documento
+  en curso muestra su nombre, el anillo y la × (antes, burbuja vacía).
 - Subida reanudable (30/11): el mismo motor que el APK, con trozos `Blob.slice` del archivo. La dirección vive en memoria
   (`memoryResumeStore`): un corte se reanuda mientras la pestaña siga abierta; al recargar, el archivo sube desde cero. Un 502/504 se reintenta como en el APK (`isRetryableUploadStatus`).
 - **Un archivo sin enviar sobrevive a cerrar la web** (16/12, `unsentFiles.ts` sobre `web/src/local/asideStore.ts`): cada

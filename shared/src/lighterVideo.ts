@@ -69,6 +69,9 @@ export const MAKING_SHARE = 0.4;
 /** The ring while it goes up, from where making it lighter left it. */
 export const joinedShare = (from: number | undefined, share: number): number => (from ?? 0) + share * (1 - (from ?? 0));
 
+/** Until every byte is up it can be called off; from there the server is already making the message. */
+export const canCallOff = (share: number | undefined): boolean => (share ?? 0) < 1;
+
 export type VideoFacts = { codec: string; width: number; height: number; kbps: number };
 /** What the encoder may overshoot its target by. */
 const LIGHT_KBPS = 2_800;

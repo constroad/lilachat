@@ -7,7 +7,7 @@ import { reportarError } from '../ui/reportarError';
 import { decidirSubida, paraPersistir, siguienteArchivo, type ArchivoEnCola } from './colaDeArchivosMotor';
 import { fromDisk, keepsLocalCopy } from './colaDeArchivosMotor';
 import { uploadMedia, type SealedUpload } from './mediaUpload';
-import { createMediaKey, joinedShare, serializeMediaSecret, validateMedia, type Envelope } from '@lilachat/shared';
+import { canCallOff, createMediaKey, joinedShare, serializeMediaSecret, validateMedia, type Envelope } from '@lilachat/shared';
 import { File } from 'expo-file-system';
 import { sealFile } from '../crypto/sealedFiles';
 import { rememberOpened } from './secretMediaFiles';
@@ -40,6 +40,13 @@ const CARPETA = `${FileSystem.documentDirectory ?? ''}cola-archivos/`;
 let cola: ArchivoEnCola[] = [];
 /** 0→1 of each file being made light or going up: one can be prepared while another uploads. */
 const shares = new Map<string, number>();
+/** What calls off the one being made light or going up. */
+const stops = new Map<string, AbortController>();
+function signalOf(clientKey: string): AbortSignal {
+  const stop = stops.get(clientKey) ?? new AbortController();
+  stops.set(clientKey, stop);
+  return stop.signal;
+}
 let hidratando: Promise<void> | null = null;
 let subiendo = false;
 /** The signal came back during a pass: its failure does not wait. */
@@ -221,12 +228,14 @@ type Prepared = Awaited<ReturnType<typeof prepararArchivo>> & { durationMs?: num
  * next start would send it in clear.
  */
 async function lightenVideo(prepared: Prepared, { clientKey, hd, stamped, secret }: { clientKey: string; hd: boolean; stamped: boolean; secret: boolean }): Promise<Prepared> {
-  if (!canShrinkVideo({ ...prepared, hd, stamped })) return prepared;
+  // Called off while it was being copied: there is nothing to make light.
+  const waiting = cola.some((uno) => uno.clientKey === clientKey);
+  if (!waiting || !canShrinkVideo({ ...prepared, hd, stamped })) return prepared;
   if (!secret) {
     actualizar(clientKey, { ...prepared, preparando: false, lightening: true });
     await persistir();
   }
-  const light = await makeLighterVideo({ ...prepared, id: clientKey, target: `${CARPETA}${clientKey}-light.mp4` }, (share) => report(clientKey, share));
+  const light = await makeLighterVideo({ ...prepared, id: clientKey, target: `${CARPETA}${clientKey}-light.mp4` }, (share) => report(clientKey, share), signalOf(clientKey));
   if (!light) return prepared;
   await FileSystem.deleteAsync(prepared.uri, { idempotent: true }).catch(() => undefined);
   return light;
@@ -263,6 +272,7 @@ async function sacar(clientKey: string, opciones: { confirmado?: boolean } = {})
   const archivo = cola.find((uno) => uno.clientKey === clientKey);
   cola = cola.filter((uno) => uno.clientKey !== clientKey);
   shares.delete(clientKey);
+  stops.delete(clientKey);
   // Sent or discarded: the address of its unfinished upload is no use; the server lets the pieces expire.
   await phoneResumeStore.forget(clientKey);
   // Lo que subió conserva su copia para la burbuja; lo descartado, no.
@@ -309,6 +319,7 @@ export async function drenarArchivos(): Promise<void> {
         target: archivo.target,
         sealed: archivo.sealed,
         stamp: archivo.stamp,
+        signal: signalOf(archivo.clientKey),
         onProgress: (ratio) => report(archivo.clientKey, joinedShare(made, ratio)),
       });
       shares.delete(archivo.clientKey);
@@ -369,11 +380,20 @@ export async function reintentarArchivo(clientKey: string): Promise<void> {
 
 export const descartarArchivo = (clientKey: string): Promise<void> => sacar(clientKey);
 
+/** The × over the ring (17/12). Once every byte is up the message is being made: it is left alone. */
+export async function cancelFile(clientKey: string): Promise<void> {
+  if (!canCallOff(shares.get(clientKey))) return;
+  stops.get(clientKey)?.abort();
+  await sacar(clientKey);
+}
+
 /** Al cerrar sesión: lo que quedó sin subir es de quien se fue. */
 export async function olvidarArchivos(): Promise<void> {
   cola = [];
   copiasConfirmadas.clear();
   shares.clear();
+  stops.forEach((stop) => stop.abort());
+  stops.clear();
   if (reintento) clearTimeout(reintento);
   reintento = null;
   avisar();

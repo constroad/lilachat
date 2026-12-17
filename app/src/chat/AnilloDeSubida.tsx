@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
-import { CircleAlert, RotateCw } from 'lucide-react-native';
-import { MOTION_CURVES, motionDuration, uploadVisual } from '@lilachat/shared';
+import { CircleAlert, RotateCw, X } from 'lucide-react-native';
+import { MOTION_CURVES, canCallOff, motionDuration, uploadVisual } from '@lilachat/shared';
 import { anilloDeSubida } from './progresoDeSubida';
 
 /** The ring and its disc (dp): readable from afar. */
@@ -58,13 +58,27 @@ function ArcoDeProgreso({ fraccion }: { fraccion: number }) {
  * (`UploadedPicture`); a failure adds a dark layer so the white words read and,
  * with `onRetry`, the retry button.
  */
-export function AnilloDeSubida({ razon, fallido, textoDelFallo, onRetry }: { razon: number; fallido: boolean; textoDelFallo: string; onRetry?: () => void }) {
+type RingProps = {
+  razon: number;
+  fallido: boolean;
+  textoDelFallo: string;
+  onRetry?: () => void;
+  /** The × in the middle (17/12), like WhatsApp: only while something is left to send. */
+  onCancel?: () => void;
+};
+
+export function AnilloDeSubida({ razon, fallido, textoDelFallo, onRetry, onCancel }: RingProps) {
   const { fraccion, girando } = anilloDeSubida(razon);
   const visual = uploadVisual(fallido ? 'failed' : 'sending', fraccion);
   return (
     <View className="absolute inset-0 items-center justify-center" style={fallido ? { backgroundColor: FAILED_SCRIM } : undefined}>
       <View className="items-center justify-center rounded-full" style={{ width: DIAMETRO, height: DIAMETRO, backgroundColor: 'rgba(0,0,0,0.45)' }}>
         {fallido ? <CircleAlert size={26} color="white" /> : girando ? <ActivityIndicator color="white" /> : <ArcoDeProgreso fraccion={fraccion} />}
+        {!fallido && onCancel && canCallOff(razon) ? (
+          <Pressable testID="cancelar-subida" accessibilityRole="button" accessibilityLabel="Cancelar el envío" onPress={onCancel} hitSlop={8} className="absolute inset-0 items-center justify-center">
+            <X size={18} color="white" />
+          </Pressable>
+        ) : null}
       </View>
       {fallido ? (
         <Text className="mt-1 text-[11px] font-semibold" style={{ color: 'white' }}>

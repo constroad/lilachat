@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import { createSerialRunner, mayShrinkVideo } from '@lilachat/shared';
+import { createSerialRunner, mayShrinkVideo, type StopSignal } from '@lilachat/shared';
 import { videoShrink } from '../../modules/video-shrink/src';
 import { lighterVideoWith, type HeavyVideo, type LightVideo, type VideoEngine } from './lighterVideoFlow';
 
@@ -24,7 +24,17 @@ const engineOf = (native: NonNullable<typeof videoShrink>): VideoEngine => ({
 export const canShrinkVideo = (file: { mimeType: string; sizeBytes: number; hd: boolean; stamped: boolean }): boolean => Boolean(videoShrink) && mayShrinkVideo(file);
 
 /** The light copy in `target`, or null: the original goes. One video at a time. */
-export function makeLighterVideo(video: HeavyVideo, onShare: (share: number) => void): Promise<LightVideo | null> {
+export function makeLighterVideo(video: HeavyVideo, onShare: (share: number) => void, stop: StopSignal): Promise<LightVideo | null> {
   const native = videoShrink;
-  return native ? oneAtATime(() => lighterVideoWith(engineOf(native), video, onShare)) : Promise.resolve(null);
+  if (!native) return Promise.resolve(null);
+  return oneAtATime(async () => {
+    if (stop.aborted) return null;
+    const cancel = () => void native.cancel(video.id);
+    stop.addEventListener('abort', cancel, { once: true });
+    try {
+      return await lighterVideoWith(engineOf(native), video, onShare);
+    } finally {
+      stop.removeEventListener('abort', cancel);
+    }
+  });
 }

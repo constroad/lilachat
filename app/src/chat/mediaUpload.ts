@@ -1,4 +1,4 @@
-import { isRetryableUploadStatus, resolveMediaKind, sendChatFile, validateMedia, type Envelope, type MessageTarget, type SentChatFile, type TimemarkStampAsked } from '@lilachat/shared';
+import { isRetryableUploadStatus, resolveMediaKind, sendChatFile, validateMedia, type Envelope, type MessageTarget, type SentChatFile, type StopSignal, type TimemarkStampAsked } from '@lilachat/shared';
 import { mensajeSubido } from './mensajeSubido';
 import { phoneResumeStore, phoneTransport, sizeOnDisk } from './resumableUploads';
 import type { ServerMessage } from './socketClient';
@@ -51,14 +51,16 @@ export async function uploadMedia(params: {
   sealed?: SealedUpload;
   /** The chat camera's stamp (José 12/11). */
   stamp?: TimemarkStampAsked;
+  /** Called off by the person who sends it (17/12). */
+  signal?: StopSignal;
 }): Promise<UploadResult> {
   // The SAME check as the server (shared engine): the person learns before waiting for an upload that would die at the end.
   const validation = validateMedia({ mimeType: params.mimeType, sizeBytes: params.sizeBytes });
   if (!validation.ok) return { ok: false, reason: validation.reason, retryable: false };
 
-  const { onProgress, sealed, uri, sizeBytes, token, ...fields } = params;
+  const { onProgress, sealed, uri, sizeBytes, token, signal, ...fields } = params;
   const source = sealed ?? { uri, sizeBytes };
-  const deps = { origin: BASE_URL, token, transport: phoneTransport(source.uri), store: phoneResumeStore };
+  const deps = { origin: BASE_URL, token, transport: phoneTransport(source.uri), store: phoneResumeStore, stop: signal };
   const sent = await sendChatFile(deps, { size: sizeOnDisk(source.uri, source.sizeBytes), fields: { ...fields, sealed } }, onProgress ?? (() => undefined));
   return resultOf(sent);
 }

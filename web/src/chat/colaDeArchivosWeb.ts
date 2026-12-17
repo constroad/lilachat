@@ -17,11 +17,11 @@ export function usarJwtParaSubir(jwt: string): void {
  * the server's size (`makeLighterVideo`, 17/12), the SAME rules as the app.
  * With «HD», a light one, a browser that cannot or a failure, the original.
  */
-async function preparar(archivo: File, { hd, takenUp, onShare }: OpcionesDePreparar): Promise<Preparado> {
+async function preparar(archivo: File, { hd, takenUp, onShare, signal }: OpcionesDePreparar): Promise<Preparado> {
   const original = async () => ({ archivo: archivo as Blob, nombre: archivo.name, mime: archivo.type, ...(await medidasDeImagen(archivo)) });
   // A shot of the camera goes whole with its stamp: the server shrinks it once while it burns it (as from the APK).
   if (stampOfFile(archivo)) return original();
-  const video = await makeLighterVideo(archivo, archivo.name, { hd: hd || takenUp, onShare });
+  const video = await makeLighterVideo(archivo, archivo.name, { hd: hd || takenUp, onShare, signal });
   if (video) return { archivo: video.blob, nombre: video.name, mime: video.mime, width: video.width, height: video.height, durationMs: video.durationMs };
   const shrunk = await shrinkPhotoBlob(archivo, archivo.name, { hd });
   return shrunk.blob === archivo ? original() : { archivo: shrunk.blob, nombre: shrunk.name, mime: shrunk.mime, width: shrunk.width, height: shrunk.height };

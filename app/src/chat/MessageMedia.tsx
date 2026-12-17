@@ -1,14 +1,15 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
-import { CircleAlert, Play } from 'lucide-react-native';
-import { bubbleCropAnchor, isAnimatedImage } from '@lilachat/shared';
+import { CircleAlert, Play, X } from 'lucide-react-native';
+import { bubbleCropAnchor, canCallOff, isAnimatedImage } from '@lilachat/shared';
 import { useAnimatedStop } from './stickers/StickerMessage';
 import { FileCard } from './TarjetaDeArchivo';
 import { NotaDeVoz } from './NotaDeVoz';
 import { etiquetaDeSubida } from './progresoDeSubida';
 import { AnilloDeSubida } from './AnilloDeSubida';
 import { copiaLocalDe, reintentarArchivo } from './colaDeArchivos';
+import { cancelFile } from './colaDeArchivos';
 import { UploadedPicture, useSteadyUri } from './UploadedPicture';
 import { isThumblessVideo, miniaturaDe } from './filasDelChat';
 import { isFileMime, isPending, isVoiceMime, photoStyle, type Row } from './rowKinds';
@@ -159,7 +160,7 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
               </View>
             </View>
           ) : null}
-          {isPending(item) ? <AnilloDeSubida razon={item.progreso ?? 0} fallido={!subida.girando} textoDelFallo={subida.texto} onRetry={() => void reintentarArchivo(item.clientKey)} /> : null}
+          {isPending(item) ? <AnilloDeSubida razon={item.progreso ?? 0} fallido={!subida.girando} textoDelFallo={subida.texto} onRetry={() => void reintentarArchivo(item.clientKey)} onCancel={() => void cancelFile(item.clientKey)} /> : null}
         </Pressable>
       ) : null}
 
@@ -181,6 +182,11 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
               {subida.texto}
             </Text>
           </View>
+          {subida.girando && canCallOff(item.progreso) ? (
+            <Pressable testID="cancelar-subida" accessibilityRole="button" accessibilityLabel="Cancelar el envío" onPress={() => void cancelFile(item.clientKey)} hitSlop={8} className="h-9 w-9 items-center justify-center">
+              <X size={18} color={ink.spinner} />
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </>

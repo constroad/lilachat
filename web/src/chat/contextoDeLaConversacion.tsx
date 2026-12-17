@@ -38,6 +38,8 @@ export type ContextoDeLaConversacion = {
   onAccion: (mensaje: MensajeEnPantalla, accion: AccionSobreMensaje) => void;
   /** Abrir una foto en el visor del chat. */
   onVerFoto: (mensaje: MensajeEnPantalla) => void;
+  /** Calls off a file going up (17/12): the × over its ring. */
+  onCancelUpload?: (clientKey: string) => void;
   /** A PDF opens in the web's own viewer (José, 21/10). */
   onVerPdf?: (mensaje: MensajeEnPantalla) => void;
   /** «Saludar 👋» on «X se unió a Lilachat» (José, 21/10), until I write something after it. */

@@ -138,6 +138,14 @@ describe('a finished upload becomes the message', () => {
     expect(head.headers['upload-offset']).toBe('0');
   });
 
+  it('an upload called off half way leaves the server; only its owner may take it away (17/12)', async () => {
+    const location = (await create(PNG.length).expect(201)).headers.location as string;
+    await request(app).delete(location).set(asBeto).set('Tus-Resumable', '1.0.0').expect(404);
+    await request(app).delete(location).set(asAna).set('Tus-Resumable', '1.0.0').expect(204);
+    await request(app).head(location).set(asAna).set('Tus-Resumable', '1.0.0').expect(404);
+    expect((await readdir(directory)).filter((name) => location.endsWith(name))).toEqual([]);
+  });
+
   it('an unfinished upload is not a message', async () => {
     const created = await create(PNG.length * 2).expect(201);
     const uploadId = (created.headers.location as string).split('/').pop();

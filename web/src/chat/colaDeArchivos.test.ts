@@ -118,4 +118,41 @@ describe('cola de archivos de la web', () => {
     await cola.retomar([{ clientKey: 'de-antes', chatId: CHAT, archivo: foto(), nombre: 'v.mp4', mime: 'video/mp4', vista: null, queuedAt: 'x', preparando: true }]);
     expect(deps.preparar).toHaveBeenCalledWith(expect.any(File), expect.objectContaining({ takenUp: true }));
   });
+
+  it('the × calls off the one going up and the next one goes (17/12)', async () => {
+    let signal: AbortSignal | undefined;
+    const upload = vi.fn((datos: Parameters<DependenciasDeLaCola['subir']>[0]): ReturnType<DependenciasDeLaCola['subir']> => {
+      if (datos.clientKey !== 'clave-1') return Promise.resolve({ ok: true });
+      signal = datos.signal!;
+      datos.onProgreso(0.5);
+      return new Promise((resolve) => datos.signal!.addEventListener('abort', () => resolve({ ok: false, message: 'Se canceló el envío.', reintentable: false })));
+    });
+    const { cola } = armar(upload);
+    void cola.encolar(CHAT, foto(), {});
+    void cola.encolar(CHAT, foto(), {});
+    await vi.waitFor(() => expect(signal).toBeDefined());
+    cola.cancel('clave-1');
+    expect(signal!.aborted).toBe(true);
+    expect(cola.tiene('clave-1')).toBe(false);
+    await vi.waitFor(() => expect(cola.delChat(CHAT)).toHaveLength(0));
+    expect(upload).toHaveBeenCalledTimes(2);
+  });
+
+  it('called off while its video was being made light, it never goes up', async () => {
+    const { cola, deps } = armar();
+    deps.preparar = (archivo, { signal }) => new Promise((resolve) => signal.addEventListener('abort', () => resolve({ archivo, nombre: 'v.mov', mime: 'video/quicktime' })));
+    const going = cola.encolar(CHAT, foto(), {});
+    cola.cancel('clave-1');
+    await going;
+    expect(deps.subir).not.toHaveBeenCalled();
+    expect(cola.delChat(CHAT)).toHaveLength(0);
+  });
+
+  it('with every byte up it is too late: the message is being made', async () => {
+    const { cola } = armar(vi.fn((datos) => (datos.onProgreso(1), new Promise<never>(() => undefined))));
+    void cola.encolar(CHAT, foto(), {});
+    await vi.waitFor(() => expect(cola.delChat(CHAT)[0]?.progreso).toBe(1));
+    cola.cancel('clave-1');
+    expect(cola.tiene('clave-1')).toBe(true);
+  });
 });

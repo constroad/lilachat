@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { joinedShare, type MessageTarget } from '@lilachat/shared';
+import { canCallOff, joinedShare, type MessageTarget } from '@lilachat/shared';
 import type { ChatMessage, MensajeEnPantalla } from './types';
 
 /**
@@ -45,13 +45,14 @@ export type DatosDeSubida = Pick<ArchivoPendiente, 'archivo' | 'nombre' | 'chatI
   albumId?: ArchivoPendiente['albumId'];
   target?: ArchivoPendiente['target'];
   onProgreso: (razon: number) => void;
+  signal?: AbortSignal;
 };
 export type ResultadoDeSubida = { ok: true; mensaje?: ChatMessage } | { ok: false; message: string; reintentable: boolean };
 
 /** What the ring has to move before drawing again. */
 const VISIBLE_STEP = 0.02;
 
-export type OpcionesDePreparar = { hd: boolean; takenUp: boolean; onShare: (share: number) => void };
+export type OpcionesDePreparar = { hd: boolean; takenUp: boolean; onShare: (share: number) => void; signal: AbortSignal };
 export type Preparado = { archivo: Blob; nombre: string; mime: string; width?: number; height?: number; durationMs?: number };
 
 export type DependenciasDeLaCola = {
@@ -73,6 +74,13 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
   let cola: ArchivoPendiente[] = [];
   let subiendo = false;
   let alConfirmar: ((mensaje: ChatMessage) => void) | undefined;
+  /** What calls off the one being prepared or going up. */
+  const stops = new Map<string, AbortController>();
+  const signalOf = (clientKey: string): AbortSignal => {
+    const stop = stops.get(clientKey) ?? new AbortController();
+    stops.set(clientKey, stop);
+    return stop.signal;
+  };
   const oyentes = new Set<() => void>();
   const avisar = () => oyentes.forEach((oyente) => oyente());
   const cambiar = (clientKey: string, cambios: Partial<ArchivoPendiente>) => {
@@ -83,6 +91,7 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
     const archivo = cola.find((uno) => uno.clientKey === clientKey);
     if (archivo?.vista) deps.revocarVista(archivo.vista);
     cola = cola.filter((uno) => uno.clientKey !== clientKey);
+    stops.delete(clientKey);
     deps.soltar?.(clientKey);
     avisar();
   };
@@ -103,7 +112,7 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
   async function prepareAndSend({ clientKey, archivo, hd, takenUp }: ArchivoPendiente): Promise<void> {
     const onShare = (progreso: number) => worthTelling(clientKey, progreso) && cambiar(clientKey, { progreso });
     try {
-      cambiar(clientKey, { ...(await deps.preparar(archivo as File, { hd: Boolean(hd), takenUp: Boolean(takenUp), onShare })), preparando: false });
+      cambiar(clientKey, { ...(await deps.preparar(archivo as File, { hd: Boolean(hd), takenUp: Boolean(takenUp), onShare, signal: signalOf(clientKey) })), preparando: false });
     } catch {
       // It could not be compressed: it goes as it is.
       cambiar(clientKey, { preparando: false });
@@ -114,7 +123,7 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
   async function subirUno(archivo: ArchivoPendiente): Promise<void> {
     // The ring goes on from where making it light left it.
     const onProgreso = (share: number) => cambiar(archivo.clientKey, { progreso: joinedShare(archivo.progreso, share) });
-    const sent = await deps.subir({ ...archivo, onProgreso });
+    const sent = await deps.subir({ ...archivo, onProgreso, signal: signalOf(archivo.clientKey) });
     if (sent.ok) {
       if (sent.mensaje) alConfirmar?.(sent.mensaje);
       return sacar(archivo.clientKey);
@@ -149,6 +158,13 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
       await drenar();
     },
     descartar: sacar,
+    /** The × over the ring (17/12). Once every byte is up the message is being made: it is left alone. */
+    cancel(clientKey: string) {
+      const waiting = cola.find((uno) => uno.clientKey === clientKey);
+      if (!waiting || !canCallOff(waiting.progreso)) return;
+      stops.get(clientKey)?.abort();
+      sacar(clientKey);
+    },
     /** What an earlier page could not send (`filesLeft`). */
     async retomar(archivos: ArchivoPendiente[]) {
       const missing = archivos.filter((uno) => !cola.some((otro) => otro.clientKey === uno.clientKey));

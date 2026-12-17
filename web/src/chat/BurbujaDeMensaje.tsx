@@ -30,6 +30,7 @@ import { ConversacionContext, useConversacion } from './contextoDeLaConversacion
 import type { ChatSummary, MensajeEnPantalla } from './types';
 import { Avatar } from '../ui/Avatar';
 import { AlbumGridWeb } from './AlbumGridWeb';
+import { CancelUpload, FileGoingUp } from './CancelUpload';
 import { MediaTimeOverlay, PictureInBubble } from './PictureInBubble';
 import { storedLinkOf, StoredLinkInBubble } from './links/StoredLinkInBubble';
 
@@ -401,14 +402,17 @@ function SharedLines({ mensaje, edge }: { mensaje: MensajeEnPantalla; edge: bool
 
 /** The album, GIF, photo or video, PDF or file of a message. */
 function MessageMedia({ mensaje, album, edge = false, overlay }: Omit<ContentProps, 'mio'>) {
-  const { onVerFoto, onVerPdf } = useConversacion();
+  const { onVerFoto, onVerPdf, onCancelUpload } = useConversacion();
   const media = mensaje.media;
   const beside = edge ? '' : 'mb-1';
   const time = overlay ? <MediaTimeOverlay>{overlay}</MediaTimeOverlay> : null;
   if (album) return <div className={`relative ${beside}`}><AlbumGridWeb items={album} onOpen={onVerFoto} />{time}</div>;
-  // A video on its way has no frame to show yet: without this its bubble was empty for as long as it took (17/12).
-  const videoGoingUp = mensaje.estado === 'enviando' && Boolean(media?.mime?.startsWith('video/'));
-  if (!media || (!media.url && !videoGoingUp)) return null;
+  if (!media) return null;
+  const goingUp = mensaje.estado === 'enviando';
+  const isVideo = Boolean(media.mime?.startsWith('video/'));
+  // What goes up without a picture to show had an empty bubble for as long as it took (17/12).
+  if (!media.url && goingUp && !isVideo && !media.mime?.startsWith('audio/')) return <FileGoingUp message={mensaje} onCancel={onCancelUpload} />;
+  if (!media.url && !(goingUp && isVideo)) return null;
   const url = media.url ?? '';
   if (isAnimatedImage(media.mime) && !mensaje.estado) {
     return <div className={`relative ${beside}`}><GifInBubble testId={`gif-${mensaje.clientKey}`} url={url} alt={mensaje.body ?? 'GIF'} width={media.width} height={media.height} onOpen={() => onVerFoto(mensaje)} />{time}</div>;
@@ -416,7 +420,7 @@ function MessageMedia({ mensaje, album, edge = false, overlay }: Omit<ContentPro
   if (isPdfMedia(media)) return <PdfCardWeb media={{ ...media, url }} testId={`pdf-${mensaje.clientKey}`} {...(onVerPdf && !mensaje.estado ? { onOpen: () => onVerPdf(mensaje) } : {})} />;
   if (media.mime?.startsWith('image/') || media.mime?.startsWith('video/') || media.thumbUrl) {
     // A video looked like a photo (José, 21/10): the play over its frame; a video lila made no thumbnail for (22/10): a dark frame.
-    return <div className={beside}><PictureInBubble testId={`foto-${mensaje.clientKey}`} media={{ ...media, url }} alt={mensaje.body ?? 'Foto'} uploading={mensaje.estado === 'enviando'} progress={mensaje.progreso} onOpen={() => !mensaje.estado && onVerFoto(mensaje)} overlay={overlay} /></div>;
+    return <div className={`relative ${beside}`}><PictureInBubble testId={`foto-${mensaje.clientKey}`} media={{ ...media, url }} alt={mensaje.body ?? 'Foto'} uploading={goingUp} progress={mensaje.progreso} onOpen={() => !mensaje.estado && onVerFoto(mensaje)} overlay={overlay} />{goingUp ? <CancelUpload clientKey={mensaje.clientKey} progress={mensaje.progreso} onCancel={onCancelUpload} /> : null}</div>;
   }
   // José 17/11: a KML opened as text in another tab. `download` keeps it a download with its own name; a file on another host still opens in a new tab.
   return (

@@ -54,6 +54,12 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - **Fotos sin señal** (`dispatchShelf.ts`): cada foto se copia en el aparato hasta que sube o se descarta. La app la
   guarda en `documentDirectory/dispatch-uploads/`; la web, en la base local de la persona. Al volver a abrir Despachos
   suben solas, con su misma clave. La cola dice «Queda 1 foto por subir». Duran 7 días y se borran al cerrar sesión.
+- **Foto guardada sin señal no es un error (E2E 17/12).** La cámara dice «Sin señal: se suben solas al volver» y el
+  cuadro dice «Sin señal · Se sube sola», sin «Reintentar» en rojo (`waitsForSignal`, estado `kept` de la ráfaga). Al volver
+  la señal sube una vez: lo que ya subió y se lee otra vez del teléfono no se manda de nuevo, y con la pantalla cerrada las
+  pasadas del mismo día usan un solo escritorio por espacio (`dispatchHost.idleDesk`). Antes quedaba un cuadro fantasma
+  «Reintentar» que ya no tenía archivo. Probado en el emulador: comenzar, placa y conductor sin señal llegaron una vez,
+  cada uno con la hora del toque (`done_at`).
 - **Sin señal (José 17/12, `dispatchOffline.ts`).** Entre la pantalla y la red: recuerda el día de hoy y la flota de cada
   empresa ya abierta. En la cola y en la unidad dice «Sin señal · datos de las 07:40 · 3 cambios por enviar · para terminar
   hace falta señal» (`KeptPlantLine`).

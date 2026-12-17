@@ -13,7 +13,7 @@ export function useBurst(burst: Burst<TakenMedia> | undefined) {
     const receipt = burst.onShot(taken);
     receipts.current.set(key, receipt);
     setShots((before) => addShot(before, { key, uri: taken.uri, video: isVideo(taken) }));
-    const settle = (sent: boolean) => setShots((before) => settleShot(before, key, sent));
+    const settle = (sent: boolean | 'kept') => setShots((before) => settleShot(before, key, sent));
     receipt.sent.then(settle, (error: unknown) => {
       reportarError('Camera.burst', error);
       settle(false);

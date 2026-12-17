@@ -53,6 +53,8 @@ const NO_ACCESS = new Set(['dispatch_access_required', 'not_found']);
 const KEEP_WAIT_MS = 2_000;
 const RESEND_WAIT_MS = 2_000;
 const UPLOAD_WAITS = 'Sin conexión con Portal. Queda guardada aquí para subirla después.';
+/** Kept here for lack of signal: not a failure, it goes by itself when the signal is back. */
+export const waitsForSignal = (upload: PendingUpload): boolean => upload.failed === UPLOAD_WAITS;
 const UPLOAD_FAILED = 'No se pudo subir. Toca para intentarlo de nuevo.';
 /** Nobody can say which file of the unit it became: the person, who sees them, does. */
 const REMOVE_BY_HAND = 'Quítala desde la lista';
@@ -257,9 +259,11 @@ export class DispatchDesk {
     const target = this.state.unitId;
     if (!target) return { sent: Promise.resolve(false) };
     const { id, kept } = this.take(asked, target);
-    const send = async () => {
+    const send = async (): Promise<boolean | 'kept'> => {
       await kept;
-      return this.sendUpload(id);
+      const landed = await this.sendUpload(id);
+      const left = this.state.uploads.find((one) => one.id === id);
+      return !landed && left && waitsForSignal(left) ? 'kept' : landed;
     };
     const failed = () => (this.change(id, { failed: UPLOAD_FAILED }), false);
     return { sent: this.sendInTurn(send).catch(failed), remove: () => this.takeBack(id, asked.kind) };
@@ -296,7 +300,9 @@ export class DispatchDesk {
   }
   /** What another day, or a closed app, left without sending: one by one, each with its same key. */
   async resume(kept: readonly KeptUpload[]): Promise<void> {
-    const waiting = kept.filter((one) => !this.asked.has(one.id));
+    // One that landed is read again while its copy is still being let go: it is let go again, never sent twice (E2E 17/12).
+    kept.filter((one) => this.landed.has(one.id)).forEach((one) => void one.asked.forget?.(one.id).catch(() => undefined));
+    const waiting = kept.filter((one) => !this.asked.has(one.id) && !this.landed.has(one.id));
     waiting.forEach((one) => this.draw(one));
     for (const one of waiting) await this.sendUpload(one.id);
   }

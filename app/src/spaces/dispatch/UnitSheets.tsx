@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Check, Minus, Plus, Search, UserPlus } from 'lucide-react-native';
 import { emergencyPlate, figureIsLong, finishRows, licenseLine, matchDrivers, matchTrucks, momentsLeftLine, saveTemperature, temperatureDraft, temperatureStepped, temperatureTyped, temperatureWords, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Sheet } from '../../ui/Sheet';
@@ -16,6 +16,8 @@ const FIGURE = { fontVariant: ['tabular-nums' as const], includeFontPadding: fal
 
 /** The floating card every sheet of this screen is. `typing`: it rises with the keyboard. */
 export function DispatchSheet(props: { title: string; testID: string; typing?: boolean; onClose: () => void; children: ReactNode }) {
+  // A sheet that typed takes its keyboard with it: left open, it ate the next tap on the queue (E2E 17/12).
+  useEffect(() => (props.typing ? () => Keyboard.dismiss() : undefined), [props.typing]);
   return (
     <Sheet visible onClose={props.onClose} testID={props.testID} tone="background" className="px-3" dragArea="handle" keyboard={props.typing ? 'avoid' : 'dismiss'} bottomRoom={14}>
       <SheetTitle onClose={props.onClose}>{props.title}</SheetTitle>

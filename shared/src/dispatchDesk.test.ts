@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DispatchDesk } from './dispatchDesk.js';
+import { DispatchDesk, waitsForSignal } from './dispatchDesk.js';
 import { rawDispatch, rawQueue } from './plantDispatch.fixture.js';
 
 type Raw = Record<string, unknown>;
@@ -66,6 +66,19 @@ describe('the dispatches\' desk', () => {
     answers.subir_evidencia_de_despacho = () => null;
     expect(await desk.upload({ kind: 'photo', thermometer: false, preview: 'a', send: async () => ({ ok: true }) })).toBe(false);
     expect(desk.state.uploads[0]?.failed).toBe('Sin conexión con Portal. Queda guardada aquí para subirla después.');
+    expect(waitsForSignal(desk.state.uploads[0]!)).toBe(true);
+  });
+
+  it('a shot of the open camera taken without signal is kept, not failed (E2E 17/12)', async () => {
+    const { desk, answers, opened } = plant();
+    await opened();
+    await desk.open('d1');
+    answers.subir_evidencia_de_despacho = () => null;
+    const receipt = desk.uploadForBurst({ kind: 'photo', thermometer: false, preview: 'a', send: async () => ({ ok: true }) });
+    expect(await receipt.sent).toBe('kept');
+    answers.subir_evidencia_de_despacho = () => ({ error: 'x', code: 'x', message: 'No se pudo.' });
+    const refused = desk.uploadForBurst({ kind: 'photo', thermometer: false, preview: 'b', send: async () => ({ ok: true }) });
+    expect(await refused.sent).toBe(false);
   });
 
   it('what was left on the device goes by itself with its same key, once, and a full disk stops no photo', async () => {
@@ -80,6 +93,18 @@ describe('the dispatches\' desk', () => {
     await desk.retryUploads();
     expect([desk.state.uploads, send.mock.calls.length, forget.mock.calls]).toEqual([[], 2, [['left-1']]]);
     expect(await desk.upload({ kind: 'photo', thermometer: false, preview: 'b', send, keep: async () => Promise.reject(new Error('full')) })).toBe(true);
+  });
+
+  it('a photo that already landed and is read again from the phone goes no second time (E2E 17/12)', async () => {
+    const { desk, opened } = plant();
+    await opened();
+    const send = vi.fn(async () => ({ ok: true }));
+    const forget = vi.fn(async () => undefined);
+    const kept = { id: 'left-2', dispatchId: 'd1', asked: { kind: 'photo' as const, thermometer: false, preview: 'file://a', send, forget } };
+    await desk.resume([kept]);
+    // Its copy on the phone was not gone yet when the signal came back again.
+    await desk.resume([kept]);
+    expect([send.mock.calls.length, desk.state.uploads, forget.mock.calls.length]).toEqual([1, [], 2]);
   });
 
   it('a refusal is said and the unit stays as Portal has it', async () => {

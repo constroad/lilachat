@@ -5,7 +5,7 @@ import { useBackCloses } from '../../pwa/useBackCloses';
 import { GLASS } from './glass';
 import type { Burst } from './useBurst';
 
-const STATE_LABEL: Record<BurstState, string> = { sending: 'Subiendo', sent: 'Subida', failed: 'No subió' };
+const STATE_LABEL: Record<BurstState, string> = { sending: 'Subiendo', sent: 'Subida', kept: 'Sin señal', failed: 'No subió' };
 const nameOf = (shot: BurstShot, index: number) => `${shot.video ? 'el video' : 'la foto'} ${index + 1}`;
 
 function Picture({ shot, className }: { shot: BurstShot; className: string }) {

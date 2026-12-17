@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Camera, Download, Pencil, Play, Trash2, X } from 'lucide-react';
-import { limaTime, type DispatchDesk, type LabFile, type PendingUpload } from '@lilachat/shared';
+import { limaTime, waitsForSignal, type DispatchDesk, type LabFile, type PendingUpload } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { TouchStage } from '../../media/TouchStage';
 import { FIELD, MAIN_BUTTON } from './dispatchPieces';
@@ -22,6 +22,7 @@ export function FileTile({ file, desk, removable, onOpen }: { file: LabFile; des
 }
 
 export function PendingTile({ desk, upload, title }: { desk: DispatchDesk; upload: PendingUpload; /** The moment it is for. */ title?: string }) {
+  if (waitsForSignal(upload)) return <KeptTile upload={upload} title={title} />;
   return (
     <span className="block" data-testid="subiendo">
       <span className={TILE}>
@@ -33,6 +34,20 @@ export function PendingTile({ desk, upload, title }: { desk: DispatchDesk; uploa
       </span>
       {title ? <b className="mt-1.5 block truncate text-center text-[13px] tracking-tight">{title}</b> : null}
       {upload.failed ? <span className="mt-1 block text-[12px] leading-4 text-error">{upload.failed}</span> : null}
+    </span>
+  );
+}
+
+/** Kept on this device without signal (E2E 17/12): it is no error, it goes by itself when the signal is back. */
+function KeptTile({ upload, title }: { upload: PendingUpload; title?: string }) {
+  return (
+    <span className="block text-center" data-testid="guardada-sin-senal">
+      <span className={TILE}>
+        {upload.kind === 'video' ? <video src={upload.preview} muted className="h-full w-full object-cover opacity-60" /> : <img src={upload.preview} alt="" className="h-full w-full object-cover opacity-60" />}
+        <span className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-xs font-bold text-white">Sin señal</span>
+      </span>
+      {title ? <b className="mt-1.5 block truncate text-[13px] tracking-tight">{title}</b> : null}
+      <small className="block truncate text-[12px] text-on-surface-variant">Se sube sola</small>
     </span>
   );
 }

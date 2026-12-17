@@ -20,6 +20,9 @@ describe('the camera that stays open (José 17/12)', () => {
     expect(burstHint(first)).toBe('Se suben solas, puedes seguir');
     expect(burstHint(settleShot(first, 'b', true))).toBe('Ya subieron, puedes tomar otra');
     expect(burstHint(settleShot(first, 'b', false))).toBe('Una no subió. Ábrelas para verla');
+    // Kept on the phone without signal is not a failure: it goes by itself when the signal is back.
+    expect(burstHint(settleShot(first, 'b', 'kept'))).toBe('Sin señal: se suben solas al volver');
+    expect(settleShot(first, 'b', 'kept').find((shot) => shot.key === 'b')?.state).toBe('kept');
   });
 
   it('with a ceiling it stops there, and taking one back makes room', () => {

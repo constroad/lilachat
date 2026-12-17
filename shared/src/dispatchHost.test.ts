@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DispatchDesk } from './dispatchDesk.js';
 import { closeDispatches, openDispatches, opensDispatches, resumeDispatches, watchOpenDispatches } from './dispatchHost.js';
+import { limaDay } from './plantExtras.js';
 
 describe('the one «Despachos» on screen', () => {
   const place = { jwt: 'j', spaceId: 's' };
@@ -25,7 +26,7 @@ describe('the one «Despachos» on screen', () => {
   it('a signal that returns in the middle of a pass gets another one when it ends', async () => {
     let free = () => undefined as void;
     const load = vi.fn(() => new Promise<void>((resolve) => (free = () => resolve())));
-    const desk = { load, retryUploads: async () => undefined, resume: async () => undefined } as unknown as DispatchDesk;
+    const desk = { load, retryUploads: async () => undefined, resume: async () => undefined, state: { day: limaDay(Date.now()) } } as unknown as DispatchDesk;
     const pass = resumeDispatches([place], () => desk, async () => []);
     await resumeDispatches([place], () => desk, async () => []);
     expect(load).toHaveBeenCalledTimes(1);
@@ -34,5 +35,14 @@ describe('the one «Despachos» on screen', () => {
     free();
     await pass;
     expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('with the screen closed, the passes of the same day share one desk: what landed is not read again as new (E2E 17/12)', async () => {
+    const desk = { load: async () => undefined, retryUploads: async () => undefined, resume: async () => undefined, state: { day: limaDay(Date.now()) } } as unknown as DispatchDesk;
+    const deskFor = vi.fn(() => desk);
+    const other = { jwt: 'j', spaceId: 'reuse' };
+    await resumeDispatches([other], deskFor, async () => []);
+    await resumeDispatches([other], deskFor, async () => []);
+    expect(deskFor).toHaveBeenCalledTimes(1);
   });
 });

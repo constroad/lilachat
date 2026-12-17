@@ -12,7 +12,7 @@ const GAP = 8;
 const FLOAT_GAP = 10;
 const MAX_WIDTH = 560;
 const GRID_SHARE = 0.4;
-const STATE_LABEL: Record<BurstState, string> = { sending: 'Subiendo…', sent: 'Lista', failed: 'No subió' };
+const STATE_LABEL: Record<BurstState, string> = { sending: 'Subiendo…', sent: 'Lista', kept: 'Sin señal', failed: 'No subió' };
 const FILL = { width: '100%' as const, height: '100%' as const };
 
 type Props = { burst: BurstSession; screen: Size; bottom: number; /** The one seen big; the camera's «back» closes it first. */ big: string | null; onBig: (key: string | null) => void; onClose: () => void };

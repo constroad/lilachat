@@ -6,8 +6,8 @@ appId: com.lilachat.app
 ---
 - tapOn: {id: "pestana-chats"}
 - waitForAnimationToEnd: {timeout: 3000}
-- scrollUntilVisible: {element: {text: "Dali, .*"}, timeout: 15000}
-- tapOn: {text: "Dali, .*"}
+- extendedWaitUntil: {visible: "DA, Dali, .*", timeout: 15000}
+- tapOn: "DA, Dali, .*"
 - extendedWaitUntil: {visible: {id: "btn-acciones-chat"}, timeout: 20000}
 - tapOn: {id: "btn-acciones-chat"}
 - scrollUntilVisible: {element: {id: "accion-chat-registrar_pago"}, timeout: 10000}

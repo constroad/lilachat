@@ -9,6 +9,9 @@ export function cleanDecimalText(text: string): string {
   return kept.slice(0, separator + 1) + kept.slice(separator + 1).replace(/[.,]/g, '');
 }
 
+/** A form's number as it is typed: digits, its comma or dot and the minus sign. What it means is read when it is checked (`validateFormValues`). */
+export const typedNumberText = (text: string): string => text.replace(/[^0-9.,-]/g, '');
+
 export function decimalOf(text: string): number | null {
   const plain = text.trim().replace(',', '.');
   if (plain === '' || plain === '.') return null;

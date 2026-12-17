@@ -176,6 +176,23 @@ guarda y lo que lee Portal no cambian.
 - `sectionAt` ahora pasa el `example` de una sección de primer nivel (antes solo el de un tramo).
 - Sin chip «EJEMPLO»: no se sabe qué valores vinieron del ejemplo.
 
+### Escribir y corregir en obra (17/12, antes de una imprimación real)
+
+- **APK, corregir un texto ya escrito.** Un `TextInput` con `value` recibe su texto de vuelta en cada tecla y el cursor
+  no avanza: en medio de «JR CONCHUCOS», «ABC» quedaba «CBA». El tramo llega escrito por el GPS, así que se corrige
+  siempre. Los campos del informe, el responsable, las notas de observaciones y del álbum y `DecimalInput` escriben con
+  `OwnedTextInput` (`inset` conserva el relleno de la caja). Lo fija `steps/editedInPlace.test.ts`. Escribir al final
+  nunca falló. Los demás campos de la app (nombres de calles y capas del mapa, buscadores) siguen con `value`.
+- **Web, la coma.** `type="number"` descarta la coma sin avisar donde el navegador escribe con punto: «250,5» g se
+  guardaba como 2505. Los números de un formulario usan `web/src/ui/NumberInput.tsx` (texto, teclado decimal); coma o
+  punto valen, los lee `validateFormValues`.
+- **E2E local con las reglas reales de Portal:** `scripts/e2eReports.ts` (`E2E_REPORTS_URL`) pone un canal de cliente con
+  un miembro de campo sin cuenta de Portal y manda cada evento a un puente que corre las herramientas de Portal en
+  memoria. CTL-IMP completo en APK y web a 390 px: tramo, bandeja, camión, foto con GPS y hora, sin señal con la app
+  cerrada, publicar, PDF y tarjeta.
+- **CON-CAP no se publica desde Obrix** (17/12): `RULES_BY_TYPE` de Portal no lo tiene y responde «Ese tipo de informe
+  todavía no se publica desde aquí». Se llena bien y queda en borrador. Pendiente de Portal.
+
 ### Cola sin señal (los dos clientes)
 
 - Todo guardado y toda foto pasan por la cola, con señal o sin ella. «Publicar» exige red.

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { AlertTriangle, ArrowRight, CheckCircle2, Circle, ImageOff, Play, ZoomIn } from 'lucide-react-native';
 import { ALBUM_BROKEN_PHOTO, ALBUM_CANCEL, ALBUM_CLOSES_UNIT, ALBUM_MESSAGE_LABEL, ALBUM_MESSAGE_MAX, ALBUM_SENDING, albumClosesUnit, albumCountLine, albumCountOf, albumMessageCounter, albumMessageShown, capAlbumMessage, albumReviewTitle, albumSelection, albumSendLabel, freshAlbumMarks, markAlbumPhotoBroken, toggleAlbumPhoto, unitAlbumOf, type AlbumPhoto, type AlbumSend, type FinishBlock, type RepeatItem } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { Sheet } from '../../../ui/Sheet';
 import { useAvailableWidth } from '../../../ui/availableWidth';
+import { OwnedTextInput } from '../../../chat/commands/steps/OwnedTextInput';
 
 type Props = { item: RepeatItem | null; onSend: (item: RepeatItem, urls: string[], message: string) => Promise<AlbumSend>; /** Portal's text, for the notice once it went. */ onSent: (message: string) => void; onClose: () => void; onView: (item: RepeatItem, url: string) => void; /** José 20/11: the unit before it in line has not left; nothing is sent. */ block?: FinishBlock | null; onGo?: (itemId: string) => void };
 
@@ -77,7 +78,7 @@ function MessageField({ value, onChange, disabled }: { value: string; onChange: 
         <Text className="text-[13px] font-semibold text-on-surface">{ALBUM_MESSAGE_LABEL}</Text>
         {counter ? <Text testID="album-mensaje-contador" className="text-[12px] text-on-surface-variant">{counter}</Text> : null}
       </View>
-      <TextInput testID="album-mensaje" accessibilityLabel={ALBUM_MESSAGE_LABEL} value={value} onChangeText={(text) => onChange(capAlbumMessage(text))} maxLength={ALBUM_MESSAGE_MAX} multiline numberOfLines={2} editable={!disabled} textAlignVertical="top" className="max-h-[84px] min-h-[56px] rounded-xl border border-outline/25 bg-background px-3 py-2 text-[14px] text-on-surface" />
+      <OwnedTextInput inset testID="album-mensaje" accessibilityLabel={ALBUM_MESSAGE_LABEL} value={value} onChangeText={(text) => onChange(capAlbumMessage(text))} maxLength={ALBUM_MESSAGE_MAX} multiline numberOfLines={2} editable={!disabled} textAlignVertical="top" className="max-h-[84px] min-h-[56px] rounded-xl border border-outline/25 bg-background px-3 py-2 text-[14px] text-on-surface" />
     </View>
   );
 }

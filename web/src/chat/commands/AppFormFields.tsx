@@ -6,6 +6,7 @@ import { geoPointOf, mapTilesFor, precisionLabel, type FormField, type GeoPoint,
 import { FieldError } from '../../ui/Overlay';
 import { PlaceButton } from './PlaceButton';
 import { SearchableChoice } from './SearchableChoice';
+import { NumberInput } from '../../ui/NumberInput';
 
 const MAP = { width: 320, height: 120 };
 const PIN = 26;
@@ -195,8 +196,7 @@ export function NumberField({ field, value, error, onChange }: FieldProps<'numbe
     <div>
       <Label field={field} />
       <div className="flex items-center gap-2">
-        {/* The mouse wheel must not change a measurement while the page scrolls. */}
-        <input data-testid={`campo-${field.name}`} type="number" inputMode={field.integer ? 'numeric' : 'decimal'} min={field.min} max={field.max} step={field.integer ? 1 : 'any'} value={typeof value === 'number' || typeof value === 'string' ? value : ''} onWheel={(event) => event.currentTarget.blur()} onChange={(event) => onChange(event.target.value === '' ? undefined : event.target.value)} className={inputClass} />
+        <NumberInput data-testid={`campo-${field.name}`} integer={field.integer} value={value} onText={(text) => onChange(text === '' ? undefined : text)} className={inputClass} />
         {field.unit ? <span className="shrink-0 text-[14px] font-semibold text-on-surface-variant">{field.unit}</span> : null}
       </div>
       {field.help ? <p className="mt-1 text-[12px] text-on-surface-variant">{field.help}</p> : null}

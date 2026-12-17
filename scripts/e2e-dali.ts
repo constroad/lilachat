@@ -26,10 +26,12 @@ import { ChatModel } from '../server/src/chatModels.js';
 import { DeviceModel, UserModel } from '../server/src/models.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../server/src/workspaceModels.js';
 import { BotAppModel, BotInstallationModel } from '../server/src/bots/botModels.js';
+import { ClientChannelModel } from '../server/src/bots/botClients.js';
 import { ProspectChannelModel } from '../server/src/bots/botProspects.js';
 import { seedLinkChats } from './e2eLinks.js';
 import { DISPATCH_ITEM, dispatchReply, EVIDENCE_PATH, receiveEvidence } from './e2eDispatch.js';
 import { FORM_SHORTCUTS, formsAnswer, formsDelayMs, KNOWN_PAYMENT, KNOWN_SERVICE, knownPaymentForm, pickVoucher, setFormsMode } from './e2eForms.js';
+import { reportAnswer, REPORT_CLIENT, REPORTS_ON, seedReportClient } from './e2eReports.js';
 import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
@@ -103,7 +105,10 @@ const knowledge = {
 
 const events: { type?: string; data?: unknown }[] = [];
 const deviceSecrets = new Map<string, string>();
+/** Who signed in on each device: the field member has a phone of their own (900000011). */
+const devicePhones = new Map<string, string>();
 let session = '{}';
+let memberSession = '{}';
 
 /** constroad-auth for the APK's real code screen: any phone gets «sent», only 424242 verifies. */
 function fakeAuth(url: string, body: Record<string, string>): [number, Record<string, string>] {
@@ -112,10 +117,11 @@ function fakeAuth(url: string, body: Record<string, string>): [number, Record<st
     if (body.codigo !== QA_CODE) return [400, { codigo: 'codigo_invalido' }];
     const secreto = randomBytes(24).toString('base64url');
     deviceSecrets.set(body.deviceId ?? '', secreto);
+    devicePhones.set(body.deviceId ?? '', /9\d{8}$/.exec(body.destino ?? '')?.[0] ?? QA_PHONE);
     return [200, { secreto }];
   }
   const device = /^\/auth\/v1\/dispositivos\/([^/]+)\/validar$/.exec(url)?.[1];
-  if (device && deviceSecrets.get(decodeURIComponent(device)) === body.secreto) return [200, { companyId: 'constroad', identidad: QA_PHONE, app: 'lilachat' }];
+  if (device && deviceSecrets.get(decodeURIComponent(device)) === body.secreto) return [200, { companyId: 'constroad', identidad: devicePhones.get(decodeURIComponent(device)) ?? QA_PHONE, app: 'lilachat' }];
   return [401, { codigo: 'dispositivo_invalido' }];
 }
 
@@ -179,8 +185,8 @@ function startHook() {
     req.on('data', (chunk: Buffer) => (raw += chunk.toString()));
     req.on('end', () => {
       // The browser of the E2E reads its QA session here, so the values never travel through a chat.
-      if (req.method === 'GET' && req.url === '/session') {
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(session);
+      if (req.method === 'GET' && req.url?.startsWith('/session')) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(req.url.includes('as=member') ? memberSession : session);
         return;
       }
       // The forms by steps as the products publish them today, or with what is coming (`e2eForms.ts`).
@@ -259,6 +265,12 @@ function startHook() {
         res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
         return;
       }
+      // A client's field reports, answered by Portal's own tools (`e2eReports.ts`, José 17/12).
+      if (REPORTS_ON && (event.type?.startsWith('client.') || event.type === 'form.submitted')) {
+        const post = (urlPath: string, body: unknown, method?: string) => call(urlPath, { body, method, auth: TOKEN });
+        void reportAnswer(event.type, event.data as unknown as Record<string, unknown>, post, QUOTE_PDF_URL).then((reply) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(reply ?? answerEvent(raw))), (error: unknown) => res.writeHead(502).end(String(error)));
+        return;
+      }
       const answer = JSON.stringify(answerEvent(raw));
       setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(answer), (QUICK_ACTIONS ? /command\.invoked|shortcut\.invoked/ : /command\.invoked/).test(raw) ? QUOTE_ANSWER_MS : formsDelayMs(raw));
     });
@@ -325,7 +337,7 @@ function seeds(): Seed[] {
 
 /** The space «Dali · Constroad QA»: José QA (owner, 900000099), Rosa and Marco, and Dali installed with its token. */
 async function seedSpace() {
-  const [jose, rosa, marco, bot] = await UserModel.create([{ phone: QA_PHONE, name: 'José QA', birthday: { day: 17, month: 3 } }, { phone: '900000011', name: 'Rosa Quispe' }, { phone: '900000012', name: 'Marco Salas' }, { phone: 'bot-dali-qa', name: 'Dali' }]);
+  const [jose, rosa, marco, bot] = await UserModel.create([{ phone: QA_PHONE, name: 'José QA', birthday: { day: 17, month: 3 } }, { phone: '900000011', name: 'Rosa Quispe', birthday: { day: 4, month: 8 } }, { phone: '900000012', name: 'Marco Salas' }, { phone: 'bot-dali-qa', name: 'Dali' }]);
   const space = await WorkspaceModel.create({ name: 'Dali · Constroad QA', ownerId: jose!._id, joinCode: 'DALI-QA01' });
   await WorkspaceMemberModel.create([
     { workspaceId: space._id, userId: jose!._id, phone: QA_PHONE, role: 'owner', status: 'active' },
@@ -333,13 +345,18 @@ async function seedSpace() {
     { workspaceId: space._id, userId: marco!._id, phone: '900000012', role: 'member', status: 'active' },
   ]);
   const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length || FORM_SHORTCUTS.length ? { shortcuts: [...FORM_SHORTCUTS, ...SHORTCUTS] } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [...(QUICK_ACTIONS ? QA_COMMANDS : []), { command: 'cotizacion', description: 'El PDF de una cotización' }] });
-  const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: ['prospects:write', 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
+  const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: [...(REPORTS_ON ? [] : ['prospects:write']), 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
   // As an installation marks it: its 1:1 is the chat with an app, with its ⚡.
   await UserModel.updateOne({ _id: bot!._id }, { $set: { app: { appId: app._id, installationId: installation._id, workspaceId: space._id } } });
   const secret = randomBytes(24).toString('base64url');
   const deviceId = `vinculado-${randomBytes(8).toString('hex')}`;
   await DeviceModel.create({ deviceId, userId: jose!._id, platform: 'web', vinculadoPor: 'e2e', secretoHash: sha256(secret), nombre: 'E2E Dali', sesionTemporal: false, lastSeenAt: new Date() });
   const quotes = await ChatModel.create({ kind: 'group', name: 'cotizaciones-qa', workspaceId: space._id, channel: { visibility: 'public' }, members: [{ userId: jose!._id, role: 'admin' }, { userId: bot!._id, role: 'member' }], lastSeq: 0 });
+  // Rosa's own web session (`GET /session?as=member`): a field member, to see the channel without being an admin.
+  const memberSecret = randomBytes(24).toString('base64url');
+  const memberDevice = `vinculado-${randomBytes(8).toString('hex')}`;
+  await DeviceModel.create({ deviceId: memberDevice, userId: rosa!._id, platform: 'web', vinculadoPor: 'e2e', secretoHash: sha256(memberSecret), nombre: 'E2E Rosa', sesionTemporal: false, lastSeenAt: new Date() });
+  memberSession = JSON.stringify({ perfil: { userId: String(rosa!._id), phone: '51900000011', name: 'Rosa Quispe', deviceId: memberDevice }, credential: { deviceId: memberDevice, deviceSecret: memberSecret } });
   return { quotesChatId: String(quotes._id), jose: jose!, rosa: rosa!, marco: marco!, space, deviceId, secret };
 }
 
@@ -418,6 +435,13 @@ async function clientDocument() {
   await call(`/bots/prospects/${encodeURIComponent(P(8))}`, { method: 'PUT', body: { ...paola.body, last_activity_at: ago(4 * HOUR), fields }, auth: TOKEN });
 }
 
+/** The client's channel, with Rosa inside as the field member: in the space, no admin, no Portal account. */
+async function seedReports(ids: Seeded): Promise<void> {
+  await seedReportClient((urlPath, body, method) => call(urlPath, { body, method, auth: TOKEN }));
+  const channel = await ClientChannelModel.findOne({ clientId: REPORT_CLIENT }).select('chatId').lean();
+  await ChatModel.updateOne({ _id: channel!.chatId }, { $push: { members: { userId: ids.rosa._id, role: 'member' } } });
+}
+
 async function main() {
   process.env.JWT_SECRET = JWT_SECRET;
   mkdirSync(MEDIA_ROOT, { recursive: true });
@@ -437,11 +461,15 @@ async function main() {
   await mongoose.connect(uri);
   await waitForServer();
   const ids = await seedSpace();
-  await putProspects();
-  await sellerDecisions(ids);
-  await fileInChat(ids);
-  await clientDocument();
+  // A space with prospects is Dali's, and draws no client channels: the reports get a plain one.
+  if (!REPORTS_ON) {
+    await putProspects();
+    await sellerDecisions(ids);
+    await fileInChat(ids);
+    await clientDocument();
+  }
   await quoteCards(ids.quotesChatId);
+  if (REPORTS_ON) await seedReports(ids);
   await seedLinkChats(ids, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://10.0.2.2:${HOOK_PORT}` });
   session = JSON.stringify({ perfil: { userId: String(ids.jose._id), phone: `51${QA_PHONE}`, name: 'José QA', deviceId: ids.deviceId }, credential: { deviceId: ids.deviceId, deviceSecret: ids.secret }, spaceId: String(ids.space._id), quotesChatId: ids.quotesChatId });
   writeFileSync(path.join(OUT_DIR, 'session.json'), session);

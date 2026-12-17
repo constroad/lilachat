@@ -3,6 +3,7 @@ import { AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronUp, Info } from
 import { isBlankAnswer, openRoleOf, OPTIONAL_SAMPLE_LABEL, OPTIONAL_SAMPLE_TAG, roleCardsNote, sectionSlug, SAMPLES_NOTE, sampleColumnsOf, sampleRowMessage, sampleRowsOf, sampleTagOf, type FormField, type FormValues, type RoleCard, type SampleRow } from '@lilachat/shared';
 import { FieldError } from '../../ui/Overlay';
 import { Label } from './AppFormFields';
+import { NumberInput } from '../../ui/NumberInput';
 
 /**
  * The compact pieces of a CTL-IMP section (design imp-01/02/03, José 19/11): the lane as chips and the
@@ -73,13 +74,13 @@ function SampleRowWeb(props: { row: SampleRow; values: FormValues; errors: Recor
   );
 }
 
-/** A 44 px box with its unit inside; the mouse wheel never changes a measurement. */
+/** A 44 px box with its unit inside. */
 function SampleInput(props: { field: Extract<FormField, { kind: 'number' }>; value: unknown; invalid: boolean; onChange: (value: unknown) => void }) {
   const { field } = props;
   return (
     <label className={`flex h-11 min-w-0 items-center rounded-lg border bg-background px-2 focus-within:border-primary ${props.invalid ? 'border-error' : 'border-outline/25'}`}>
       <span className="sr-only">{field.label}</span>
-      <input data-testid={`campo-${field.name}`} aria-label={field.label} type="number" inputMode={field.integer ? 'numeric' : 'decimal'} min={field.min} max={field.max} step={field.integer ? 1 : 'any'} placeholder="—" aria-invalid={props.invalid} value={typeof props.value === 'number' || typeof props.value === 'string' ? props.value : ''} onWheel={(event) => event.currentTarget.blur()} onChange={(event) => props.onChange(event.target.value === '' ? undefined : event.target.value)} className="w-full min-w-0 bg-transparent text-right text-[15px] tabular-nums outline-none placeholder:text-center placeholder:text-on-surface-variant" />
+      <NumberInput data-testid={`campo-${field.name}`} aria-label={field.label} integer={field.integer} placeholder="—" aria-invalid={props.invalid} value={props.value} onText={(text) => props.onChange(text === '' ? undefined : text)} className="w-full min-w-0 bg-transparent text-right text-[15px] tabular-nums outline-none placeholder:text-center placeholder:text-on-surface-variant" />
       {field.unit ? <span className="ml-1 hidden shrink-0 text-[12px] text-on-surface-variant min-[400px]:inline">{field.unit}</span> : null}
     </label>
   );

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { CheckCircle2, LocateFixed } from 'lucide-react-native';
 import { gpsLine, OBSERVATION_NOTE_MAX, observationPlace, REGISTRY_TYPE, registerAction, registerRequest, reportTypeLabel, type ObservationDocument } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { BottomAction, CaptureButtons, CapturedRow, ObservationHeader, ObservationMapView, SectionTitle } from './ObservationParts';
 import { startObservation, useEvidence, useFieldPlace, useObservationWrite, type ObservationTarget } from './useObservations';
+import { OwnedTextInput } from '../../../chat/commands/steps/OwnedTextInput';
 
 type Started = Extract<Awaited<ReturnType<typeof startObservation>>, { shot: unknown }>;
 
@@ -58,7 +59,7 @@ export function NewObservationScreen(props: { to: ObservationTarget; report: Obs
         <PlaceCard report={props.report} place={place.place} />
         <View className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3">
           <SectionTitle title="¿Qué se observa?" side="Opcional" />
-          <TextInput testID="nota-observacion" value={note} onChangeText={setNote} maxLength={OBSERVATION_NOTE_MAX} multiline placeholder="Qué se ve, dónde y cuánto" placeholderTextColor={colors['on-surface-variant']} className="min-h-[96px] rounded-xl border border-outline/20 bg-background p-3 text-[16px] text-on-surface" textAlignVertical="top" />
+          <OwnedTextInput inset testID="nota-observacion" value={note} onChangeText={setNote} maxLength={OBSERVATION_NOTE_MAX} multiline placeholder="Qué se ve, dónde y cuánto" placeholderTextColor={colors['on-surface-variant']} className="min-h-[96px] rounded-xl border border-outline/20 bg-background p-3 text-[16px] text-on-surface" textAlignVertical="top" />
           <Text className="text-[12px] text-on-surface-variant">Para dictar sin sacarte los guantes, toca el micrófono del teclado.</Text>
         </View>
       </ScrollView>

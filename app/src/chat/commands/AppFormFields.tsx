@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Pressable, Text, View } from 'react-native';
 import { Camera, Check, ClipboardList, Image as ImageIcon, LayoutGrid, LocateFixed, type LucideIcon } from 'lucide-react-native';
 import { geoPointOf, precisionLabel, type FormField, type GeoPoint, type FormPhotoStamp } from '@lilachat/shared';
 import { pickFromGallery } from './galleryPick';
@@ -11,6 +11,7 @@ import { PlaceButton } from './PlaceButton';
 import { useCurrentLocation } from '../location/useCurrentLocation';
 import { CAMERA_DENIED, cameraAllowed, FormCamera, type CameraShot } from '../camara/FormCamera';
 import { VisorDeFoto } from '../../ui/VisorDeFoto';
+import { OwnedTextInput } from './steps/OwnedTextInput';
 
 const MAP_HEIGHT = 120;
 const SELFIE = 80;
@@ -149,7 +150,7 @@ export function TypedField({ field, value, error, onChange }: FieldProps<'text' 
     <View>
       <Label field={field} />
       <View className="flex-row items-center gap-2">
-        <TextInput
+        <OwnedTextInput inset
           testID={`campo-${field.name}`}
           value={text}
           onChangeText={(next) => onChange(next === '' ? undefined : next)}

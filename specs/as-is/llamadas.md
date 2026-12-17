@@ -163,8 +163,17 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
   `groupcall.signal {to, kind}`, `groupcall.get`, `groupcall.reaction`,
   `groupcall.reaction.ack`. Hacia los clientes: `groupcall.state`, `groupcall.ring` (cuando
   la sala nace, con `chatName`), `groupcall.left`. Código: `server/src/groupCallSocket.ts`.
-- En el chat: franja «Videollamada en curso · N personas · Unirse». Al nacer, una tarjeta
-  con Ignorar / Unirse (no un timbre a pantalla completa).
+- En el chat: franja «Videollamada en curso · N personas · Unirse».
+- **Al nacer suena como una 1:1 (José 17/12).** En la app, pantalla completa con tono, Rechazar y
+  deslizar para contestar (`GroupRingScreen`, `useGroupRinging`), 30 s. En la web, la tarjeta con
+  Ignorar / Unirse.
+- **Con el teléfono bloqueado o la app cerrada**, el server manda un push solo-datos
+  (`server/src/groupCallPush.ts`) y el módulo nativo de la 1:1 enciende la pantalla. El aviso lleva
+  `chatId = group:<chatId>` (`groupCallNoticeId`): así la app sabe que el toque es de una grupal
+  (`groupNoticeStep`). Solo lo recibe quien declara `llamada-grupal-nativa`; los demás, el aviso
+  común y solo sin conexión. Deja de sonar en los teléfonos de quien entra, y en todos cuando la
+  sala queda vacía. Rechazar es solo de ese teléfono. Silenciar el grupo no calla la llamada.
+- Quien abre por el aviso pide la sala con `groupcall.get`, que trae `chatName` y `names`.
 - Cuadrícula de hasta 2×2 con el nombre de cada uno; minimizada, la misma pastilla.
 - Guiños, stickers y girar la cámara también en grupales (29/10).
 
@@ -290,6 +299,7 @@ depende de Portal ni de Inframaq.
 - **Sin confirmar en un teléfono real:** que la videollamada ya no se corte al cambiar de
   app con el PiP y el servicio de cámara (según as-is 0.1.170), y el reinicio de ICE del
   19/11 entre dos teléfonos (bloquear, cambiar de app, pasar de wifi a datos).
+- Grupales: sin servicio «Llamada en curso»: con la app de fondo Android puede cortar el audio.
 - Grupales: el server saca a quien pierde el socket (`dropSocket`) y no hay reinicio de ICE.
 - **Fuera de alcance (deuda, según spec §159):** programar y enlace en grupos, pasar a
   video a mitad de la llamada, más de 4 personas (pide un SFU), «Agregar persona» a una 1:1.

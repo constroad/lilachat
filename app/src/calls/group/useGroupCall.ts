@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PermissionsAndroid, Platform, Vibration } from 'react-native';
+import { PermissionsAndroid, Platform } from 'react-native';
 import { setAudioModeAsync } from 'expo-audio';
 import { RTCPeerConnection, RTCIceCandidate, RTCSessionDescription, mediaDevices, type MediaStream } from 'react-native-webrtc';
 import type RTCIceCandidateEvent from 'react-native-webrtc/lib/typescript/RTCIceCandidateEvent';
@@ -10,6 +10,7 @@ import { obtenerIceServers, type ServidorIce } from '../iceServers';
 import { reportarError } from '../../ui/reportarError';
 import { switchCameraTrack } from '../cameraSwitch';
 import type { GroupRing } from './groupCallView';
+import { useGroupRinging } from './useGroupRinging';
 import { Alert } from '../../ui/ask/alert';
 
 type Sdp = { type: 'offer' | 'answer'; sdp: string };
@@ -17,8 +18,6 @@ type Candidate = { candidate: string; sdpMid: string | null; sdpMLineIndex: numb
 type Signal = { chatId: string; from: string; kind: 'offer' | 'answer' | 'ice'; data: Sdp | Candidate };
 type Peer = { pc: RTCPeerConnection; remoteReady: boolean; pending: Candidate[] };
 export type GroupCallState = { chatId: string; chatName: string; video: boolean; participants: string[]; startedAt: number | null };
-
-const RING_VIBRATION = [0, 600, 1400];
 
 async function askPermissions(video: boolean): Promise<boolean> {
   if (Platform.OS !== 'android') return true;
@@ -34,8 +33,10 @@ async function askPermissions(video: boolean): Promise<boolean> {
  * other at once. The server only carries the signals; audio and video go
  * phone to phone, through the same TURN as the 1:1 call.
  */
-export function useGroupCall(params: { jwt: string; me: string }) {
+export function useGroupCall(params: { jwt: string; me: string; otherCall: boolean }) {
   const [call, setCall] = useState<GroupCallState | null>(null);
+  /** On my way in: permissions, camera and the server's answer. */
+  const [joining, setJoining] = useState(false);
   const [ring, setRing] = useState<GroupRing | null>(null);
   const [rooms, setRooms] = useState<ReadonlyMap<string, GroupCallRoom>>(new Map());
   const [names, setNames] = useState<Readonly<Record<string, string>>>({});
@@ -131,7 +132,6 @@ export function useGroupCall(params: { jwt: string; me: string }) {
     const onRing = (frame: GroupRing) => {
       if (callRef.current) return;
       setRing(frame);
-      Vibration.vibrate(RING_VIBRATION);
     };
     const onLeft = (frame: { chatId: string; userId: string }) => {
       if (frame.chatId === callRef.current?.chatId) dropPeer(frame.userId);
@@ -149,11 +149,8 @@ export function useGroupCall(params: { jwt: string; me: string }) {
     };
   }, [params.jwt, onSignal, dropPeer]);
 
-  /** Start or join the group's call: the camera and mic, then an offer to each one already in it. */
-  const join = useCallback(async (chatId: string, chatName: string, video: boolean) => {
-    if (callRef.current) return;
-    setRing(null);
-    Vibration.cancel();
+  /** The camera and mic, then an offer to each one already in it. */
+  const enter = useCallback(async (chatId: string, chatName: string, video: boolean) => {
     if (!(await askPermissions(video))) return Alert.alert('Llamada grupal', video ? 'Permite el micrófono y la cámara para la videollamada.' : 'Permite el micrófono para la llamada.');
     try {
       iceServers.current = await obtenerIceServers(params.jwt);
@@ -183,6 +180,18 @@ export function useGroupCall(params: { jwt: string; me: string }) {
       Alert.alert('Llamada grupal', 'No se pudo abrir el micrófono o la cámara.');
     }
   }, [params.jwt, params.me, peerFor, cleanUp]);
+
+  /** Start or join the group's call. */
+  const join = useCallback(async (chatId: string, chatName: string, video: boolean) => {
+    if (callRef.current) return;
+    setJoining(true);
+    setRing(null);
+    try {
+      await enter(chatId, chatName, video);
+    } finally {
+      setJoining(false);
+    }
+  }, [enter]);
 
   const leave = useCallback(() => {
     const current = callRef.current;
@@ -218,14 +227,12 @@ export function useGroupCall(params: { jwt: string; me: string }) {
     });
   }, [params.jwt]);
 
-  const ignoreRing = useCallback(() => {
-    Vibration.cancel();
-    setRing(null);
-  }, []);
+  const ignoreRing = useCallback(() => setRing(null), []);
+  const { applyNotice } = useGroupRinging({ jwt: params.jwt, me: params.me, ring, setRing, engaged: call !== null || joining, otherCall: params.otherCall, join, leave });
 
   useEffect(() => () => cleanUp(), [cleanUp]);
 
-  return { call, ring, rooms, names, localStream, streams, muted, cameraOn, facing, switchCamera, join, leave, toggleMute, toggleCamera, refreshRoom, ignoreRing };
+  return { call, ring, rooms, names, localStream, streams, muted, cameraOn, facing, switchCamera, join, leave, toggleMute, toggleCamera, refreshRoom, ignoreRing, applyNotice };
 }
 
 export type GroupCall = ReturnType<typeof useGroupCall>;

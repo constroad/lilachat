@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callStageOf, groupCallCaption, ringText, tilesOf } from './groupCallView';
+import { callStageOf, groupCallCaption, ringText, tilesOf, groupNoticeStep } from './groupCallView';
 
 /** Pending 56 (José, 29/10): group calls. */
 describe('ringText', () => {
@@ -45,4 +45,18 @@ describe('groupCallCaption', () => {
     expect(groupCallCaption(1, null)).toBe('1 persona · Conectando…');
     expect(groupCallCaption(3, 252)).toBe('3 personas · 04:12');
   });
+});
+
+describe('a tap on a call notice', () => {
+  it('of a group: answer, show, ignore or leave its call', () => {
+    const step = (accion: string) => groupNoticeStep({ chatId: 'group:g1', accion });
+    expect(step('contestar')).toEqual({ chatId: 'g1', action: 'answer' });
+    expect(step('abrir')).toEqual({ chatId: 'g1', action: 'show' });
+    expect(step('rechazar')).toEqual({ chatId: 'g1', action: 'ignore' });
+    expect(step('colgar')).toEqual({ chatId: 'g1', action: 'leave' });
+    // «answering» comes right before «contestar»: nothing to do yet.
+    expect(step('answering')).toEqual({ chatId: 'g1', action: 'none' });
+  });
+
+  it('of a 1:1 call is not ours', () => expect(groupNoticeStep({ chatId: 'c1', accion: 'contestar' })).toBeNull());
 });

@@ -1,8 +1,18 @@
+import { groupChatOfNotice } from '@lilachat/shared';
+
 /**
  * What the group call screen shows (pending 56). PURE: the hook keeps the
  * streams, this decides the order of the tiles and the words.
  */
 export type GroupRing = { chatId: string; chatName?: string | null; from: string; fromName: string | null; video: boolean };
+
+/** What a tap on a call notice asks of the group's call; `null` when the notice is of a 1:1 call. */
+export function groupNoticeStep(tap: { chatId: string; accion: string }): { chatId: string; action: 'answer' | 'show' | 'ignore' | 'leave' | 'none' } | null {
+  const chatId = groupChatOfNotice(tap.chatId);
+  if (!chatId) return null;
+  const actions = { contestar: 'answer', abrir: 'show', rechazar: 'ignore', colgar: 'leave' } as const;
+  return { chatId, action: actions[tap.accion as keyof typeof actions] ?? 'none' };
+}
 
 /** «Ana te invita a una videollamada» over «Obra km 12». */
 export function ringText(ring: GroupRing, chatName: string): { title: string; subtitle: string } {

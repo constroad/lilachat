@@ -18,6 +18,10 @@ export type GroupCallDeps = {
   nameOf: (userId: string) => Promise<string | null>;
   /** The line in the chat when the call ends. */
   writeEnd: (chatId: string, end: GroupCallEnd, members: string[]) => Promise<void>;
+  /** The call is born: the phones of the others ring, asleep or not. */
+  ringPhones?: (ring: { chatId: string; chatName: string | null; fromName: string | null; video: boolean; members: string[] }) => void;
+  /** These people joined, or nobody is left: their phones stop. */
+  stopPhones?: (chatId: string, userIds: string[]) => void;
   now?: () => number;
 };
 
@@ -62,8 +66,11 @@ export function createGroupCallHub(deps: GroupCallDeps) {
     await announce(input.chatId, access.members);
     if (joined.created) {
       const fromName = (await namesOf(joined.room))[input.userId] || null;
-      for (const member of access.members) if (member !== input.userId) deps.emitToUser(member, 'groupcall.ring', { chatId: input.chatId, chatName: access.name ?? null, from: input.userId, fromName, video: input.video });
-    }
+      const others = access.members.filter((member) => member !== input.userId);
+      const ring = { chatId: input.chatId, chatName: access.name ?? null, fromName, video: input.video };
+      for (const member of others) deps.emitToUser(member, 'groupcall.ring', { ...ring, from: input.userId });
+      deps.ringPhones?.({ ...ring, members: others });
+    } else deps.stopPhones?.(input.chatId, [input.userId]);
     return { ok: true, room: joined.room, peers: joined.peers, names: await namesOf(joined.room) };
   }
 
@@ -85,6 +92,7 @@ export function createGroupCallHub(deps: GroupCallDeps) {
       if (socketId) deps.emitToSocket(socketId, 'groupcall.left', { chatId: input.chatId, userId: input.userId });
     }
     await announce(input.chatId, members);
+    if (!left.room) deps.stopPhones?.(input.chatId, members.filter((member) => member !== room.startedBy));
     if (left.ended) await deps.writeEnd(input.chatId, left.ended, members);
   }
 
@@ -116,13 +124,20 @@ export function createGroupCallHub(deps: GroupCallDeps) {
     return (await deps.access(chatId, userId)) ? (rooms.get(chatId) ?? null) : null;
   }
 
+  /** The same with the words to show it: a phone opened by its notice knows neither the group nor who called. */
+  async function describe(chatId: string, userId: string): Promise<{ room: GroupCallRoom | null; chatName: string | null; names: GroupCallNames }> {
+    const access = await deps.access(chatId, userId);
+    const room = access ? (rooms.get(chatId) ?? null) : null;
+    return { room, chatName: access?.name ?? null, names: await namesOf(room) };
+  }
+
   /** The socket went away: it leaves every room it was in. */
   async function dropSocket(socketId: string, userId: string): Promise<void> {
     const chatIds = [...sockets.entries()].filter(([, bySocket]) => bySocket.get(userId) === socketId).map(([chatId]) => chatId);
     for (const chatId of chatIds) await leave({ socketId, userId, chatId });
   }
 
-  return { join, leave, signal, relay, roomOf, dropSocket };
+  return { join, leave, signal, relay, roomOf, describe, dropSocket };
 }
 
 export type GroupCallHub = ReturnType<typeof createGroupCallHub>;

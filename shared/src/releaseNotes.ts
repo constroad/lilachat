@@ -20,6 +20,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     version: '0.1.197',
     audience: 'all',
     items: [
+      'Las llamadas de grupo suenan en tu teléfono aunque esté bloqueado: deslizas para contestar o rechazas.',
       'El ícono de Obrix se ve más grande.',
       'Ajustes dice al pie si abriste el APK o la web instalada (PWA).',
       'Un recordatorio de una sola vez se puede borrar solo después de sonar.',

@@ -5,6 +5,7 @@ import { ChatModel } from './chatModels.js';
 import { UserModel } from './models.js';
 import { escribirAviso } from './chatService.js';
 import { publicarAviso } from './reparto.js';
+import { pushGroupRing, stopGroupRing } from './groupCallPush.js';
 import { createGroupCallHub, type GroupCallHub } from './groupCalls.js';
 
 /** The real hub (pending 56): chats from the base, frames by socket, the line in the chat at the end. */
@@ -20,6 +21,8 @@ export function buildGroupCallHub(io: Server, userRoom: (userId: string) => stri
     },
     emitToUser: (userId, event, frame) => void io.to(userRoom(userId)).emit(event, frame),
     emitToSocket: (socketId, event, frame) => void io.to(socketId).emit(event, frame),
+    ringPhones: (ring) => void pushGroupRing(ring),
+    stopPhones: (chatId, userIds) => void stopGroupRing(chatId, userIds),
     nameOf: async (userId) => (await UserModel.findById(userId).select('name').lean<{ name?: string } | null>())?.name ?? null,
     writeEnd: async (chatId, end, members) => {
       const recorded = valorDeLlamada({ video: end.video, segundos: end.seconds, personas: end.people });
@@ -64,7 +67,7 @@ export function registerGroupCallEvents(socket: Socket, userId: string, hub: Gro
     if (key) hub.relay({ userId, chatId: chatIdOf(frame), event: 'groupcall.reaction.ack', frame: { key } });
   });
   socket.on('groupcall.get', (frame: unknown, ack?: Ack) => {
-    void hub.roomOf(chatIdOf(frame), userId).then((room) => ack?.({ ok: true, room }), (error) => fail(ack, error));
+    void hub.describe(chatIdOf(frame), userId).then((call) => ack?.({ ok: true, ...call }), (error) => fail(ack, error));
   });
   socket.on('disconnect', () => void hub.dropSocket(socket.id, userId).catch((error) => console.warn('[llamada grupal] al salir:', error)));
 }

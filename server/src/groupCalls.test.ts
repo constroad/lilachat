@@ -7,6 +7,8 @@ function setup(chats: Record<string, GroupChatAccess> = { g1: { members: ['a', '
   const toUser: { userId: string; event: string; frame: Record<string, unknown> }[] = [];
   const toSocket: { socketId: string; event: string; frame: Record<string, unknown> }[] = [];
   const ends: { chatId: string; end: GroupCallEnd }[] = [];
+  const ringing: { chatName: string | null; fromName: string | null; members: string[] }[] = [];
+  const stopped: { chatId: string; userIds: string[] }[] = [];
   let clock = 1_000;
   const hub = createGroupCallHub({
     access: async (chatId, userId) => (chats[chatId]?.members.includes(userId) ? chats[chatId]! : null),
@@ -14,9 +16,11 @@ function setup(chats: Record<string, GroupChatAccess> = { g1: { members: ['a', '
     emitToSocket: (socketId, event, frame) => toSocket.push({ socketId, event, frame: frame as Record<string, unknown> }),
     nameOf: async (userId) => `Nombre ${userId}`,
     writeEnd: async (chatId, end) => void ends.push({ chatId, end }),
+    ringPhones: (ring) => void ringing.push(ring),
+    stopPhones: (chatId, userIds) => void stopped.push({ chatId, userIds }),
     now: () => clock,
   });
-  return { hub, toUser, toSocket, ends, tick: (ms: number) => (clock += ms) };
+  return { hub, toUser, toSocket, ends, ringing, stopped, tick: (ms: number) => (clock += ms) };
 }
 
 describe('joining a group call', () => {
@@ -116,3 +120,32 @@ describe('winks and stickers in a group call (pending 4)', () => {
   });
 });
 
+
+/** José 17/12: a group call rang on the computer and not on the locked phone. */
+describe('the phones of a group call', () => {
+  it('ring once, when the call is born; who joins stops only their own', async () => {
+    const { hub, ringing, stopped } = setup();
+    await hub.join({ socketId: 's-a', userId: 'a', chatId: 'g1', video: true });
+    await hub.join({ socketId: 's-b', userId: 'b', chatId: 'g1', video: true });
+    expect(ringing).toEqual([{ chatId: 'g1', chatName: 'obra-km-12', fromName: 'Nombre a', video: true, members: ['b', 'c', 'd', 'e'] }]);
+    expect(stopped).toEqual([{ chatId: 'g1', userIds: ['b'] }]);
+  });
+
+  it('all stop when the room empties, not while someone is still in it', async () => {
+    const { hub, stopped } = setup();
+    await hub.join({ socketId: 's-a', userId: 'a', chatId: 'g1', video: false });
+    await hub.join({ socketId: 's-b', userId: 'b', chatId: 'g1', video: false });
+    stopped.length = 0;
+    await hub.leave({ socketId: 's-a', userId: 'a', chatId: 'g1' });
+    expect(stopped).toEqual([]);
+    await hub.leave({ socketId: 's-b', userId: 'b', chatId: 'g1' });
+    expect(stopped).toEqual([{ chatId: 'g1', userIds: ['b', 'c', 'd', 'e'] }]);
+  });
+
+  it('a phone opened by the notice learns the group and who is in it; a stranger learns nothing', async () => {
+    const { hub } = setup();
+    await hub.join({ socketId: 's-a', userId: 'a', chatId: 'g1', video: true });
+    expect(await hub.describe('g1', 'c')).toMatchObject({ chatName: 'obra-km-12', names: { a: 'Nombre a' }, room: { startedBy: 'a', video: true } });
+    expect(await hub.describe('g1', 'z')).toEqual({ room: null, chatName: null, names: {} });
+  });
+});

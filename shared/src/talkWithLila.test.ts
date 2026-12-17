@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { answerSpeech, LilaTalk, NEW_PHRASE, phraseStep, saidNo, saidYes, speakable, talkLengthLine, TALK_TEXT, TALK_TIMES, type PhraseClock, type TalkPorts } from './talkWithLila.js';
+import { answerSpeech, lilaOutcomeOf, LilaTalk, withTalkRow, NEW_PHRASE, phraseStep, saidNo, saidYes, speakable, talkLengthLine, TALK_TEXT, TALK_TIMES, type PhraseClock, type TalkPorts } from './talkWithLila.js';
 
 const run = (readings: readonly number[], step = 100) => {
   let clock: PhraseClock = NEW_PHRASE;
@@ -10,8 +10,8 @@ const run = (readings: readonly number[], step = 100) => {
   }
   return { at: readings.length * step, verdict: 'go-on' };
 };
-const loud = (ms: number) => Array.from({ length: ms / 100 }, () => -20);
-const quiet = (ms: number) => Array.from({ length: ms / 100 }, () => -70);
+const loud = (ms: number) => Array.from({ length: ms / 100 }, () => 0.8);
+const quiet = (ms: number) => Array.from({ length: ms / 100 }, () => 0.05);
 
 describe('a phrase ends when one stops talking', () => {
   it('a second and a bit of quiet after the voice', () => {
@@ -110,5 +110,20 @@ describe('a conversation with Lila', () => {
     const failing = new LilaTalk(ports({ ask: async () => ({ error: '' }) }).ports);
     await failing.phrase('hola');
     expect(failing.now().lines.at(-1)).toEqual({ who: 'note', text: TALK_TEXT.failed });
+  });
+});
+
+describe('Lila in the ⚡ and her answers', () => {
+  const row = (key: string, kind: 'command' | 'shortcut' = 'command') => ({ kind, appId: 'a1', appName: 'Lila', key, name: `/${key}` });
+  it('one entry of hers, first, that opens the conversation; without Lila nothing changes', () => {
+    const rows = withTalkRow([row('cubicar', 'shortcut'), row('lila'), row('clima')]);
+    expect(rows.map((one) => [one.key, one.name, 'talk' in one])).toEqual([['lila', 'Hablar con Lila', true], ['cubicar', '/cubicar', false], ['clima', '/clima', false]]);
+    expect(withTalkRow([row('clima')])).toEqual([row('clima')]);
+  });
+  it('an answer, a proposal, a late one and a failure', () => {
+    const base = { commandId: 'c1', appId: 'a1', appName: 'Lila' };
+    expect(lilaOutcomeOf({ ...base, outcome: 'ephemeral', response: { responseType: 'ephemeral', text: 'Hola' } })).toEqual({ commandId: 'c1', text: 'Hola' });
+    expect(lilaOutcomeOf({ ...base, outcome: 'ephemeral', response: { responseType: 'ephemeral', card: { title: 'Enlaces', fields: [] }, proposal: { line: '¿Los envío?' } } })).toEqual({ commandId: 'c1', text: 'Enlaces', proposal: true });
+    expect([lilaOutcomeOf({ ...base, outcome: 'pending' }), lilaOutcomeOf({ ...base, outcome: 'failed', message: 'No.' })]).toEqual(['pending', { error: 'No.' }]);
   });
 });

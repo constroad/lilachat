@@ -26,6 +26,17 @@ describe('ChatQuickActions', () => {
     expect(order()).toEqual(['e', 'a', 'b', 'c', 'd']);
   });
 
+  it('Lila has one entry, first, and it opens the conversation (José 17/12)', () => {
+    const lila: ShortcutRow = { kind: 'command', appId: 'a9', appName: 'Lila', key: 'lila', name: '/lila' };
+    const onTalk = vi.fn();
+    render(<ChatQuickActions commands={commandsWith([consumo, lila])} onWriteCommand={vi.fn()} onTalk={onTalk} />);
+    fireEvent.click(screen.getByTestId('btn-acciones-chat'));
+    const rows = [...document.querySelectorAll('[data-testid^="accion-chat-"]')].map((row) => row.getAttribute('data-testid'));
+    expect(rows).toEqual(['accion-chat-hablar-con-lila', 'accion-chat-registrar_consumo']);
+    fireEvent.click(screen.getByTestId('accion-chat-hablar-con-lila'));
+    expect(onTalk).toHaveBeenCalledWith('a9');
+  });
+
   it('a chat with no actions shows no ⚡', () => {
     // Arrange / Act
     render(<ChatQuickActions commands={commandsWith([])} onWriteCommand={vi.fn()} />);

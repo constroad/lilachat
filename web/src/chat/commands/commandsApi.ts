@@ -6,8 +6,9 @@ import { shrinkPhotoBlob } from '../shrinkPhoto';
 export const spaceCommands = (jwt: string, spaceId: string, place: CommandsPlace) =>
   api<{ groups: CommandGroup[] }>(`/workspaces/${spaceId}/commands?${place === 'space' ? 'place=space' : `chat=${place.chatId}`}`, { jwt });
 
-export const runCommand = (jwt: string, chatId: string, input: { appId: string; command: string; text: string }) =>
-  api<CommandOutcome>(`/chats/${chatId}/commands`, { jwt, body: { app_id: input.appId, command: input.command, text: input.text, forms: FORMS_LEVEL } });
+/** `spoken`: said aloud to Lila (José 17/12); she proposes instead of posting. */
+export const runCommand = (jwt: string, chatId: string, input: { appId: string; command: string; text: string; spoken?: boolean }) =>
+  api<CommandOutcome>(`/chats/${chatId}/commands`, { jwt, body: { app_id: input.appId, command: input.command, text: input.text, forms: FORMS_LEVEL, ...(input.spoken ? { spoken: true } : {}) } });
 
 /** A row of an answer only I saw (José 15/11): the server checks the line against the answer it kept. */
 export const runAnswerCommand = (jwt: string, chatId: string, input: { commandId: string; line: string }) =>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pressable } from 'react-native';
-import { Zap } from 'lucide-react-native';
-import { commandToWrite, isSiteVisitShortcut, opensDispatches } from '@lilachat/shared';
+import { Pressable, Text, View } from 'react-native';
+import { AudioLines, Zap } from 'lucide-react-native';
+import { commandToWrite, isSiteVisitShortcut, isTalkRow, opensDispatches, withTalkRow } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { keptUploads, openDesk } from '../../spaces/dispatch/dispatchApi';
 import { QuickActionsSheet } from './QuickActionsSheet';
@@ -15,11 +15,13 @@ import type { ChatCommands } from './useChatCommands';
  * hollow like the camera beside it, no amber (José 16/12, option B of the prototype).
  */
 /** `onStartVisit`: «Visita técnica» opens the visit's screen here (José 14/11), never the app's shortcut. */
-export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand: (text: string) => void; onStartVisit?: () => void }) {
+export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand: (text: string) => void; onStartVisit?: () => void; /** «Hablar con Lila» (José 17/12): first, and her only entry. */ onTalk?: (appId: string) => void }) {
   const colors = useColores();
   const [open, setOpen] = useState(false);
   const { actions, appAnswers, jwt, spaceId, chatId } = props.commands;
   if (!actions.length) return null;
+  const [first, ...rest] = props.onTalk ? withTalkRow(actions) : actions;
+  const talk = first && isTalkRow(first) ? first : null;
   return (
     <>
       <Pressable testID="btn-acciones-chat" accessibilityLabel="Acciones rápidas" onPress={() => setOpen(true)} android_ripple={{ color: colors.outline, borderless: true, radius: 20 }} className="h-[50px] w-11 items-center justify-center">
@@ -28,7 +30,7 @@ export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand
       <QuickActionsSheet
         visible={open}
         title="Acciones rápidas"
-        rows={actions}
+        rows={talk ? rest : actions}
         loading={false}
         failed={false}
         emptyText=""
@@ -44,7 +46,17 @@ export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand
           else void appAnswers.runAction(row);
         }}
         onClose={() => setOpen(false)}
-      />
+      >
+        {talk ? (
+          <Pressable testID="accion-chat-hablar-con-lila" accessibilityRole="button" onPress={() => { setOpen(false); props.onTalk?.(talk.appId); }} className="min-h-[62px] flex-row items-center gap-3.5 rounded-[26px] bg-surface px-4 py-2">
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-badge"><AudioLines size={20} color={colors['on-badge']} /></View>
+            <View className="min-w-0 flex-1">
+              <Text className="text-base font-bold text-on-surface">{talk.name}</Text>
+              <Text numberOfLines={1} className="text-[13px] text-on-surface-variant">{talk.description}</Text>
+            </View>
+          </Pressable>
+        ) : null}
+      </QuickActionsSheet>
     </>
   );
 }

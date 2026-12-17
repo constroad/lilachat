@@ -16,6 +16,9 @@ const FADE_MS = 1500;
 let drawn = false;
 let leaving: ReturnType<typeof setTimeout> | undefined;
 let kept: number[] = [];
+/** Who reads each level on the JS side: the end of a phrase while talking with Lila. */
+const levelListeners = new Set<(level: number) => void>();
+export const watchVoiceLevel = (listener: (level: number) => void): (() => void) => (levelListeners.add(listener), () => void levelListeners.delete(listener));
 const listeners = new Set<() => void>();
 const setDrawn = (next: boolean) => {
   if (drawn === next) return;
@@ -28,6 +31,7 @@ export function feedVoice(db: number): void {
   const level = voiceLevelOf(db);
   kept = pushLevel(kept, level);
   voiceLevel.value = level;
+  levelListeners.forEach((listener) => listener(level));
   // Full from the start: each bar keeps its place, and the empty ones are not drawn.
   voiceBars.value = [...Array.from({ length: LIVE_BARS - kept.length }, () => -1), ...kept];
 }

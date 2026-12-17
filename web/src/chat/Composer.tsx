@@ -15,6 +15,7 @@ import { Mic, Plus, Send, X } from 'lucide-react';
 import { BarraDeGrabacion, DictationBar } from './BarraDeGrabacion';
 import { dictations, useDictation, useRecordingKinds, writeNote } from './voice/dictate';
 import { turnVoiceLight } from './voice/liveVoice';
+import { TalkBar } from './voice/TalkBar';
 import { useGrabadoraDeVoz, type NotaDeVozGrabada } from './useGrabadoraDeVoz';
 import type { StickerChat } from './stickers/EmojiStickerPanel';
 import { AttachMenu } from './AttachMenu';
@@ -135,6 +136,9 @@ function ComposerField({
   }, []);
   const voz = useGrabadoraDeVoz();
   const recording = voz.estado.fase === 'grabando';
+  /** Talking with Lila: the app that answers; and the line it leaves once over. */
+  const [talkingWith, setTalkingWith] = useState<string | null>(null);
+  const [talkLine, setTalkLine] = useState('');
   const [kind, setKind] = useState<RecordingKind>('audio');
   const kinds = useRecordingKinds(jwtParaEnlaces);
   const chosen = kinds.includes(kind) ? kind : 'audio';
@@ -242,6 +246,7 @@ function ComposerField({
       <OverTheBar>
       {avisoDeMencion}
       {contexto ? <ContextStrip kind={contexto.tipo} title={contexto.titulo} text={contexto.texto} testId={`franja-${contexto.tipo}`} cancelTestId="btn-cancelar-franja" onCancel={cancelarContexto} /> : null}
+      {talkLine && !text ? <p data-testid="fin-de-conversacion" className="px-2 py-1 text-center text-[13px] text-on-surface-variant">{talkLine}</p> : null}
       {jwtParaEnlaces && contexto?.tipo !== 'edicion' ? <VistaPreviaAlEscribir texto={text} jwt={jwtParaEnlaces} /> : null}
       {voz.estado.fase === 'error' ? (
         <p role="alert" className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-error/5 px-3 py-2 text-[13px] text-error">
@@ -280,7 +285,9 @@ function ComposerField({
           if (elegidos.length) onElegirArchivos(elegidos);
         }}
       />
-      {voz.estado.fase === 'grabando' ? (
+      {talkingWith && commands ? (
+        <TalkBar commands={commands} appId={talkingWith} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} />
+      ) : voz.estado.fase === 'grabando' ? (
         <BarraDeGrabacion ms={voz.estado.ms} kinds={kinds} kind={chosen} onKind={setKind} onCancelar={() => void terminarNota(true)} onEnviar={() => void terminarNota(false)} />
       ) : dictation ? (
         <DictationBar
@@ -321,7 +328,7 @@ function ComposerField({
           trail={
             <>
               {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). It steps aside while something is written, as in the app (16/12). */}
-              {commands && !text ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} /> : null}
+              {commands && !text ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} onTalk={jwtParaEnlaces ? setTalkingWith : undefined} /> : null}
               <ComposerCameraButton onShot={(file) => onElegirArchivos([file])} />
             </>
           }

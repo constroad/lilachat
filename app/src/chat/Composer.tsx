@@ -21,6 +21,7 @@ import type { FotoElegida } from './envioDeFotos';
 import { BotonDeVoz } from './BotonDeVoz';
 import { dictations, useDictation, useRecordingKinds, writeNote } from './voice/dictate';
 import { turnVoiceLight } from './voice/liveVoice';
+import { TalkBar } from './voice/TalkBar';
 import { DictationPill, KindSwitch, RecordingClock, RecordingPill, SendVoice } from './voice/RecordingBar';
 import type { DecisionDeVoz, mientrasSostiene } from './gestoDeVoz';
 import { useMenciones, type MentionableMember } from './useMenciones';
@@ -261,6 +262,9 @@ export const Composer = memo(function Composer(props: {
   const modoVoz = sosteniendo !== null ? 'sosteniendo' : voz.estado.fase === 'grabando' ? 'bloqueada' : 'normal';
   useHeldWork(modoVoz !== 'normal' || dictation !== null);
   const recording = voz.estado.fase === 'grabando';
+  /** Talking with Lila: the app that answers; and the line it leaves once over. */
+  const [talkingWith, setTalkingWith] = useState<string | null>(null);
+  const [talkLine, setTalkLine] = useState('');
   const recordedMs = voz.estado.fase === 'grabando' ? voz.estado.ms : 0;
   useEffect(() => {
     if (!recording) return undefined;
@@ -336,7 +340,7 @@ export const Composer = memo(function Composer(props: {
           forma.vacio ? (
             <>
               {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). It steps aside while typing (José 16/12). */}
-              {props.commands ? <ChatQuickActions commands={props.commands} onWriteCommand={writeCommand} onStartVisit={props.onStartVisit} /> : null}
+              {props.commands ? <ChatQuickActions commands={props.commands} onWriteCommand={writeCommand} onStartVisit={props.onStartVisit} onTalk={jwt ? setTalkingWith : undefined} /> : null}
               <PillButton testID="btn-camara" label="Tomar una foto" Icon={Camera} onPress={props.onCamara} disabled={props.subiendo} />
             </>
           ) : null
@@ -405,8 +409,10 @@ export const Composer = memo(function Composer(props: {
       ) : null}
 
       {/* One UI (15/12, prototype `.comp`): the «+», the pill and the round button float over the chat's background. */}
+      {talkLine && forma.vacio ? <Text testID="fin-de-conversacion" className="px-4 py-1 text-center text-[13px] text-on-surface-variant">{talkLine}</Text> : null}
+      {talkingWith && props.commands ? <TalkBar commands={props.commands} appId={talkingWith} bottom={props.margenPie} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} /> : null}
       {modoVoz === 'bloqueada' ? <KindSwitch kinds={kinds} kind={kind} onKind={setKind} /> : null}
-      <WritingBar bottom={props.margenPie}>
+      {talkingWith ? null : <WritingBar bottom={props.margenPie}>
         {props.modoSecreto === 'bloqueado' ? (
           <StatusPill testID="composer-bloqueado" centered>
             <Text className="text-center text-[13px] text-on-surface-variant">Esperando la clave del chat secreto…</Text>
@@ -451,7 +457,7 @@ export const Composer = memo(function Composer(props: {
             )}
           </>
         )}
-      </WritingBar>
+      </WritingBar>}
 
       {voz.estado.fase === 'sin-permiso' || voz.estado.fase === 'error' ? (
         <Pressable onPress={voz.limpiarAviso} className="px-4 pb-2">

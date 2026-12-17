@@ -52,6 +52,8 @@ describe('an answer\'s text beside its card', () => {
 
 describe('command response', () => {
   it('ephemeral by default, with text or a card', () => {
+    expect(validateCommandResponse({ text: 'Listo', proposal: { line: '¿Los envío al canal?' } })).toEqual({ ok: true, response: { responseType: 'ephemeral', text: 'Listo', proposal: { line: '¿Los envío al canal?' } } });
+    expect(validateCommandResponse({ response_type: 'in_channel', text: 'Listo', proposal: { line: 'x' } })).toEqual({ ok: true, response: { responseType: 'in_channel', text: 'Listo' } });
     expect(validateCommandResponse({ text: 'Lurín: 24 °C' })).toEqual({ ok: true, response: { responseType: 'ephemeral', text: 'Lurín: 24 °C' } });
     // Agentes 07/11: the map's tools answer with Portal's structured data too (deleted streets and stretches, a new street's id).
     expect(validateCommandResponse({ text: 'Borrados', data: { calles: [{ calleId: 's1' }] } })).toEqual({ ok: true, response: { responseType: 'ephemeral', text: 'Borrados', data: { calles: [{ calleId: 's1' }] } } });

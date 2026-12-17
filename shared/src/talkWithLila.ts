@@ -1,4 +1,5 @@
-import { voiceLevelOf } from './voiceLight.js';
+import type { ShortcutRow } from './appActions.js';
+import type { CommandOutcome, CommandResponse } from './botCommands.js';
 
 /**
  * «Hablar con Lila» (José 17/12, prototype approved): what is said goes to Lila as the `/lila` of today, only the
@@ -23,9 +24,9 @@ export type PhraseClock = { voicedMs: number; quietMs: number; totalMs: number }
 export const NEW_PHRASE: PhraseClock = { voicedMs: 0, quietMs: 0, totalMs: 0 };
 export type PhraseVerdict = 'go-on' | 'phrase' | 'restart';
 
-/** One reading of the recorder (dB), `elapsedMs` after the last one. */
-export function phraseStep(clock: PhraseClock, db: number, elapsedMs: number): { clock: PhraseClock; verdict: PhraseVerdict } {
-  const voiced = voiceLevelOf(db) >= VOICE_LEVEL;
+/** One reading of the recorder (0 silence, 1 loud: `voiceLevelOf`), `elapsedMs` after the last one. */
+export function phraseStep(clock: PhraseClock, level: number, elapsedMs: number): { clock: PhraseClock; verdict: PhraseVerdict } {
+  const voiced = level >= VOICE_LEVEL;
   const next = { voicedMs: clock.voicedMs + (voiced ? elapsedMs : 0), quietMs: voiced ? 0 : clock.quietMs + elapsedMs, totalMs: clock.totalMs + elapsedMs };
   const said = next.voicedMs >= TALK_TIMES.shortestPhraseMs;
   if (said && (next.quietMs >= TALK_TIMES.phraseEndsAfterMs || next.totalMs >= TALK_TIMES.longestPhraseMs)) return { clock: next, verdict: 'phrase' };
@@ -192,3 +193,28 @@ export class LilaTalk<N> {
     return line;
   }
 }
+
+/** Lila's command: what is said goes as if written after it. */
+export const LILA_TALK_COMMAND = 'lila';
+export const TALK_ROW_NAME = 'Hablar con Lila';
+export type TalkRow = ShortcutRow & { talk: true };
+export const isTalkRow = (row: ShortcutRow): row is TalkRow => (row as Partial<TalkRow>).talk === true;
+
+/** The ⚡ with Lila (José 17/12): one entry of hers, first, and it opens the conversation. Writing `/lila` stays as it is. */
+export function withTalkRow(rows: readonly ShortcutRow[]): ShortcutRow[] {
+  const lila = rows.find((row) => row.kind === 'command' && row.key === LILA_TALK_COMMAND);
+  if (!lila) return [...rows];
+  const talk: TalkRow = { kind: 'command', appId: lila.appId, appName: lila.appName, ...(lila.avatarUrl ? { avatarUrl: lila.avatarUrl } : {}), key: LILA_TALK_COMMAND, name: TALK_ROW_NAME, description: 'Le hablas y te responde con su voz. Solo tú lo ves.', talk: true };
+  return [talk, ...rows.filter((row) => row !== lila)];
+}
+
+/** What came back for one phrase: her answer, or what to say instead. `pending` waits for the late answer on the socket. */
+export function lilaAnswerOf(commandId: string, response: CommandResponse | undefined): LilaAnswer | { error: string } {
+  if (!response) return { error: TALK_TEXT.failed };
+  const text = answerSpeechText(response);
+  return text ? { commandId, text, ...(response.proposal ? { proposal: true } : {}) } : { error: TALK_TEXT.failed };
+}
+export const lilaOutcomeOf = (outcome: CommandOutcome): LilaAnswer | { error: string } | 'pending' | 'posted' =>
+  outcome.outcome === 'pending' ? 'pending' : outcome.outcome === 'posted' ? 'posted' : outcome.outcome === 'failed' ? { error: outcome.message || TALK_TEXT.failed } : lilaAnswerOf(outcome.commandId, outcome.response);
+/** What is written in the conversation of what she answered. */
+const answerSpeechText = (response: CommandResponse): string => (response.text?.trim() || response.card?.title || '').trim();

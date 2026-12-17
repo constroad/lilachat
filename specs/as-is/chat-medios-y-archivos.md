@@ -98,6 +98,10 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   (máximo 30 s; sin voz en 15 s se graba de nuevo), se escribe, va como `/lila` con `spoken: true` y la respuesta se lee con `POST /api/voice/say { commandId }`:
   solo una respuesta de Lila a esa misma persona (`agentesListen.ts › sayWithAgentes`). Sin voz (Voice Studio apagado) responde escrito y sigue escuchando.
   Una propuesta solo sale al canal con un «sí» dicho (`saidYes`) o un toque.
+  - Entrada: ⚡ de un canal con `/lila` → «Hablar con Lila», primera y única fila de Lila (`withTalkRow`); escribir `/lila` sigue igual. La barra se vuelve
+    `TalkBar` (APK y web, `voice/`): «Escuchando…» o lo dicho en cursiva, micrófono grande que late, silenciar su voz, «Enviar al canal» cuando hay propuesta y cerrar.
+    Las respuestas son las efímeras de siempre («Solo tú lo ves»). Al cerrar, «Conversación de voz · N s» sobre la barra. El micrófono se cierra mientras ella habla.
+  - Falta: el chat propio con Lila fijo arriba, la propuesta de agentes (espera el sí de José por el costo de Haiku) y las pruebas en pantalla.
   - Qué se ofrece lo dice el server (`GET /api/voice/kinds`, cada 10 min): «Texto» sale solo si agentes tiene la ruta y hay un espacio que firme. Sin eso no hay selector; luz y onda quedan igual.
     Otra opción del selector entra en `RecordingKind` (`dictation.ts`).
   - «Audio | Texto» sale al grabar sin el dedo. Sostener y soltar siempre manda audio. Con Texto, `POST /api/voice/transcribe` (`voiceRoutes.ts`) pide las palabras a

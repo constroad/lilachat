@@ -25,3 +25,11 @@ describe('a text already written is corrected in place', () => {
     expect(sourceOf(path)).not.toMatch(/<TextInput\b/);
   });
 });
+
+describe('a form closed with its X', () => {
+  it('puts the keyboard away before it leaves: the hidden composer took it and covered the next section (17/12)', () => {
+    const sheet = sourceOf('chat/commands/AppFormSheet.tsx');
+    expect(sheet).toMatch(/const leave = \(\) => \{\s*Keyboard\.dismiss\(\);\s*props\.onClose\(\);/);
+    expect(sheet).toContain("style: 'destructive', onPress: leave");
+  });
+});

@@ -119,9 +119,15 @@ export function AppFormSheet(props: SheetProps) {
   // Sent and answered later (consensus 24/10): «Enviando…» until the answer closes it or the errors come back here.
   const waiting = props.answer.waiting === true;
   const evidence = evidenceLine(fields);
+  // Without it Android hands the keyboard to the chat's composer, hidden behind, and it covered the next section opened (E2E 17/12).
+  const leave = () => {
+    Keyboard.dismiss();
+    props.onClose();
+  };
   const close = () => {
-    if (!typedSomething(fields, state.values, state.prefilled)) return props.onClose();
-    Alert.alert('¿Descartar el formulario?', 'Lo que llenaste no se envía.', [{ text: 'Seguir llenando', style: 'cancel' }, { text: 'Descartar', style: 'destructive', onPress: props.onClose }]);
+    Keyboard.dismiss();
+    if (!typedSomething(fields, state.values, state.prefilled)) return leave();
+    Alert.alert('¿Descartar el formulario?', 'Lo que llenaste no se envía.', [{ text: 'Seguir llenando', style: 'cancel' }, { text: 'Descartar', style: 'destructive', onPress: leave }]);
   };
   // José 06/11: the name first, like Portal; until then only the place keeps reading, and the camera stays off.
   const step = signingStepOf(fields, state.values);

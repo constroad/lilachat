@@ -183,6 +183,8 @@ guarda y lo que lee Portal no cambian.
   siempre. Los campos del informe, el responsable, las notas de observaciones y del álbum y `DecimalInput` escriben con
   `OwnedTextInput` (`inset` conserva el relleno de la caja). Lo fija `steps/editedInPlace.test.ts`. Escribir al final
   nunca falló. Los demás campos de la app (nombres de calles y capas del mapa, buscadores) siguen con `value`.
+- **APK, el teclado al cerrar.** Cerrar un formulario con la X guarda antes el teclado (`AppFormSheet`, `leave`). Android se
+  lo daba al cuadro del chat, oculto detrás, y tapaba la sección que se abría después.
 - **Web, la coma.** `type="number"` descarta la coma sin avisar donde el navegador escribe con punto: «250,5» g se
   guardaba como 2505. Los números de un formulario usan `web/src/ui/NumberInput.tsx` (texto, teclado decimal); coma o
   punto valen, los lee `validateFormValues`.

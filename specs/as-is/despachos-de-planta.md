@@ -64,6 +64,9 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   - Al volver la red, o al abrir Obrix, sale todo solo aunque Despachos esté cerrado (`sendWaitingDispatches`), también las
     fotos. En el APK, con la app viva; la tarea de fondo todavía no lleva Despachos.
   - Guardado junto a los formularios sin señal (`plantMemory.ts`): cerrar sesión lo borra; perder el acceso también.
+  - La PWA abierta en frío sin red todavía no tiene sesión: Despachos abre igual y sigue con la que llega (`renewDesk`).
+  - E2E 17/12 (PWA de 390 px, abierta en frío sin red, datos inventados): comenzar, placa, conductor y temperatura; recarga, y al
+    volver la red los cuatro llegan en orden. Falta probarlo en el APK y contra Portal.
   - Una unidad que el teléfono nunca vio no se inventa. La hora de «comenzar» es la de llegada a Portal.
 - Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` trae una planta de mentira (`scripts/e2eDispatch.ts`):
   «MAL001» se rechaza y «LEN001» pierde la respuesta. En la app, `app/.maestro/dispatch.yaml` y después

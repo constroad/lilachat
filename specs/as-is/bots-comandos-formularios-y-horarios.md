@@ -358,3 +358,4 @@ Tests: `shared/src/step*.test.ts`, `optionDates`, `photoReadings`, `heldForms`; 
 Las cifras entre paréntesis son casos `it(...)` contados el 17/11.
 
 **25/11:** `OpenServiceContext` (`web/src/chat/botBlocks/cardCommand.ts`) acepta un `reportId` opcional: la tarjeta «INFORME» abre ese informe en «Informes» (ver `obra-canal-cliente-y-tutoriales.md`).
+- **17/12** · «Despachos» abre desde el ⚡ de un chat aunque la página todavía no tenga sesión (sin señal): `despachos-de-planta.md` › «Sin señal».

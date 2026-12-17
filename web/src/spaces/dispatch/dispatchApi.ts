@@ -29,6 +29,9 @@ const HTTP_OK_FROM = 200;
 const HTTP_OK_TO = 300;
 const accepted = (status?: number) => status !== undefined && status >= HTTP_OK_FROM && status < HTTP_OK_TO;
 
+/** Opened without signal there is no token yet: the open screen goes on with the one that came. */
+export const renewDesk = (place: DispatchPlace): void => void offlinePlant(place.spaceId, portOf(place));
+
 /** A file of the phone on its way to Portal, small and with its stamp when the camera put one. */
 export function uploadOf(place: DispatchPlace, file: File, thermometer: boolean): UploadAsked {
   const shelf = shelfHere();

@@ -214,7 +214,7 @@ Un operador de planta no registró un ingreso de material porque no le llegaba e
 - **Cuáles** (`OFFLINE_FORMS`, `shared/formSends.ts`): ingreso de material, medir tanque, horómetro, consumo, gasto, gasto de
   servicio y pago. Los demás
   necesitan señal y lo dicen. **Asistencia y movimiento de material** esperan a que Inframaq y Portal registren la hora
-  real (`done_at`): hoy quedarían con la hora de llegada. Despachos va después.
+  real (`done_at`): hoy quedarían con la hora de llegada. Despachos tiene su propia cola: `despachos-de-planta.md` › «Sin señal».
 - **Plata:** las copias de pago y gasto se guardan solo si ese lugar le ofrece la acción a esa persona, y se borran cuando deja
   de ofrecerla. Donde agentes no abrió el reintento, una respuesta en duda queda «Por confirmar» y no se reenvía sola. Un pago
   abierto desde la Cobranza de un servicio necesita señal: su formulario viene con el servicio puesto y no tiene copia.

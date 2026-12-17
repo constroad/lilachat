@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react';
 import { closeDispatches, noticeMs, openDispatches, showsCompany, unitTitle, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch, type PlantPage } from '@lilachat/shared';
-import { sendWaitingDispatches } from './dispatchApi';
+import { renewDesk, sendWaitingDispatches } from './dispatchApi';
 import { CompanyBand } from './dispatchPieces';
 import { KeptPlantLine } from './KeptPlantLine';
 import { LabView } from './LabView';
@@ -84,11 +84,13 @@ export function DispatchScreen({ place, desk, onClose }: OpenDispatches & { onCl
 /** Beside the camera's, at the root of the app: whoever opened it can be built again under it. */
 export function DispatchScreenHost({ jwt }: { jwt: string }) {
   const open = useSyncExternalStore(watchOpenDispatches, openDispatches);
+  const place = open && { ...open.place, jwt: jwt || open.place.jwt };
   useEffect(() => {
+    if (place) renewDesk(place);
     const send = () => void sendWaitingDispatches(jwt).catch((error: unknown) => console.warn('[dispatch] what waits did not go:', error instanceof Error ? error.message : error));
     send();
     window.addEventListener('online', send);
     return () => window.removeEventListener('online', send);
   }, [jwt]);
-  return open ? <DispatchScreen place={open.place} desk={open.desk} onClose={closeDispatches} /> : null;
+  return open ? <DispatchScreen place={place!} desk={open.desk} onClose={closeDispatches} /> : null;
 }

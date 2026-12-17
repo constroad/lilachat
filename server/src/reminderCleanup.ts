@@ -12,13 +12,13 @@ const MAX_PER_PASS = 50;
 export async function deleteRungReminders(now: Date): Promise<number> {
   const rung = { deleteAfter: true, recurrence: 'once', active: false, remindedAt: { $ne: null, $lte: new Date(now.getTime() - HOUR_MS) } } as const;
   const found = await ReminderModel.find(rung).sort({ remindedAt: 1 }).limit(MAX_PER_PASS).select('chatId').lean();
-  let deleted = 0;
-  for (const reminder of found) {
-    // Asked again with the same conditions: someone may have just turned it on.
-    const { deletedCount } = await ReminderModel.deleteOne({ ...rung, _id: reminder._id });
-    if (deletedCount === 0) continue;
-    deleted += 1;
-    void avisarCambioDeTarjeta({ chatId: reminder.chatId, tipo: 'recordatorio', id: reminder._id });
-  }
-  return deleted;
+  // Each asked again with the same conditions: someone may have just turned it on.
+  const deleted = await Promise.all(
+    found.map(async (reminder) => {
+      const { deletedCount } = await ReminderModel.deleteOne({ ...rung, _id: reminder._id });
+      if (deletedCount > 0) void avisarCambioDeTarjeta({ chatId: reminder.chatId, tipo: 'recordatorio', id: reminder._id });
+      return deletedCount > 0;
+    })
+  );
+  return deleted.filter(Boolean).length;
 }

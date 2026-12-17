@@ -64,6 +64,31 @@ function opcional<T>(cuerpo: Record<string, unknown>, campo: keyof T & string, s
   else unset.push(campo);
 }
 
+/** Changing the advances (or the hour) re-arms them: none counts as already rung. */
+function changeAdvance(data: Record<string, unknown>, set: Partial<Recordatorio>, unset: string[]): void {
+  if (!('advance' in data)) return;
+  const advance = parseAdvance(data.advance);
+  if (advance.length > 0) set.advance = advance;
+  else unset.push('advance');
+  set.advanceSent = [];
+}
+
+/** Off is no field at all; one that repeats never goes away, whatever was asked. */
+function changeDeleteAfter(data: Record<string, unknown>, set: Partial<Recordatorio>, unset: string[], current: Recurrence = 'once'): void {
+  const repeatsNow = set.recurrence !== undefined && set.recurrence !== 'once';
+  if (!('deleteAfter' in data) && !repeatsNow) return;
+  if ((set.recurrence ?? current) === 'once' && data.deleteAfter === true) set.deleteAfter = true;
+  else unset.push('deleteAfter');
+}
+
+/** Pending 65: the repeat rule (weekdays, the month's last day, every N); an empty one is cleared. */
+function changeRepeat(data: Record<string, unknown>, set: Partial<Recordatorio>, unset: string[]): void {
+  if (!('repeat' in data)) return;
+  const rule = parseRepeatRule(data.repeat);
+  if (rule) Object.assign(set, { repeat: rule });
+  else unset.push('repeat');
+}
+
 export function cambiosDeRecordatorio(cuerpo: unknown, actual: { startsAt: Date; recurrence?: Recurrence }): Cambios<Recordatorio> {
   const datos = comoObjeto(cuerpo);
   const set: Partial<Recordatorio> = {};
@@ -77,29 +102,13 @@ export function cambiosDeRecordatorio(cuerpo: unknown, actual: { startsAt: Date;
   opcional<Recordatorio>(datos, 'note', set, unset);
   opcional<Recordatorio>(datos, 'location', set, unset);
   if ((set.location?.length ?? 0) > MAX_LOCATION_LENGTH) return { ok: false, message: 'La ubicación es muy larga.' };
-  // Changing the advances (or the hour, below) re-arms them: none counts as already rung.
-  if ('advance' in datos) {
-    const advance = parseAdvance(datos.advance);
-    if (advance.length > 0) set.advance = advance;
-    else unset.push('advance');
-    set.advanceSent = [];
-  }
+  changeAdvance(datos, set, unset);
   if ('recurrence' in datos) {
     if (!RECURRENCES.includes(String(datos.recurrence))) return { ok: false, message: 'Repetición inválida.' };
     set.recurrence = datos.recurrence as Recurrence;
   }
-  // Off is no field at all; one that repeats never goes away, whatever was asked.
-  if ('deleteAfter' in datos || (set.recurrence && set.recurrence !== 'once')) {
-    const once = (set.recurrence ?? actual.recurrence ?? 'once') === 'once';
-    if (once && datos.deleteAfter === true) set.deleteAfter = true;
-    else unset.push('deleteAfter');
-  }
-  // Pending 65: the repeat rule (weekdays, the month's last day, every N); an empty one is cleared.
-  if ('repeat' in datos) {
-    const rule = parseRepeatRule(datos.repeat);
-    if (rule) Object.assign(set, { repeat: rule });
-    else unset.push('repeat');
-  }
+  changeDeleteAfter(datos, set, unset, actual.recurrence);
+  changeRepeat(datos, set, unset);
   if ('startsAt' in datos) {
     const inicio = fecha(datos.startsAt);
     if (!inicio) return { ok: false, message: 'Elige cuándo.' };

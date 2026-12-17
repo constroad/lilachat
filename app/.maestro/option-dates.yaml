@@ -1,0 +1,26 @@
+# The dates of services and projects in a form that is not by steps (José 16/12). Nothing is sent.
+#
+# Before: as `step-forms.yaml`, with `E2E_FORMS=next` and a channel «general» open.
+appId: com.lilachat.app
+---
+- tapOn: {id: "btn-acciones-chat"}
+- scrollUntilVisible: {element: {id: "accion-chat-registrar_gasto"}, timeout: 10000}
+- tapOn: {id: "accion-chat-registrar_gasto"}
+- extendedWaitUntil: {visible: {id: "campo-servicioId"}, timeout: 15000}
+- tapOn: {id: "campo-servicioId"}
+- extendedWaitUntil: {visible: "02/12/2026 al 18/12/2026", timeout: 10000}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: od1-services
+- inputText: "losa"
+- extendedWaitUntil: {visible: "Sin fechas", timeout: 10000}
+- takeScreenshot: od2-search
+- tapOn: {text: "Losa deportiva QA.*"}
+- extendedWaitUntil: {visible: {id: "fechas-servicioId"}, timeout: 10000}
+- tapOn: {id: "campo-proyectoId"}
+- extendedWaitUntil: {visible: "Desde el 10/11/2026", timeout: 10000}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: od3-projects
+- tapOn: {text: "Mejoramiento Huachipa QA.*"}
+- extendedWaitUntil: {visible: "01/09/2026 al 30/11/2026", timeout: 10000}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: od4-picked

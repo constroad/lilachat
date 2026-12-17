@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { choiceOptions, type ChoiceOption } from './appFormOptions.js';
-import { newestFirst, optionDatesLine, showsDates } from './optionDates.js';
+import { formFields } from './appForms.js';
+import { inListOrder, newestFirst, optionDatesLine, showsDates } from './optionDates.js';
 
 const option = (value: string, start?: string | null, end?: string | null): ChoiceOption => ({ value, label: value, ...(start !== undefined || end !== undefined ? { dates: { ...(start ? { start } : {}), ...(end ? { end } : {}) } } : {}) });
 
@@ -29,6 +30,14 @@ describe('the dates of a service or a project (José 16/12)', () => {
   it('without dates the order of the product stays', () => {
     const list = [option('b'), option('a')];
     expect(newestFirst(list).map((one) => one.value)).toEqual(['b', 'a']);
+    expect(inListOrder(list).map((one) => one.value)).toEqual(['b', 'a']);
+    expect(inListOrder([option('old', '2026-01-05'), option('new', '2026-12-02')]).map((one) => one.value)).toEqual(['new', 'old']);
+  });
+
+  it('two short services with dates are a list, never buttons side by side that would leave them out', () => {
+    const fieldOf = (extra: Record<string, unknown>) => formFields({ id: 'gasto', title: 'Gasto', schema: { type: 'object', properties: { obra: { type: 'string', oneOf: [{ const: 'a', title: 'Uno', ...extra }, { const: 'b', title: 'Dos' }] } } } })[0];
+    expect(fieldOf({ 'x-start': '2026-12-02' })).toMatchObject({ searchable: true, segmented: false });
+    expect(fieldOf({})).toMatchObject({ searchable: false, segmented: true });
   });
 });
 

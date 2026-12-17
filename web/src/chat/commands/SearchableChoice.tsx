@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
-import { showsInitials, SEARCHABLE_FROM, filterChoiceOptions, matchSpan, type ChoiceOption, type FormField } from '@lilachat/shared';
+import { showsInitials, SEARCHABLE_FROM, filterChoiceOptions, inListOrder, matchSpan, optionDatesLine, showsDates, type ChoiceOption, type FormField } from '@lilachat/shared';
 
 type Choice = Extract<FormField, { kind: 'choice' }>;
 
@@ -20,7 +20,8 @@ export function SearchableChoice({ field, value, onChange, compact }: { field: C
   const search = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const picked = field.options.find((option) => option.value === value);
-  const shown = useMemo(() => filterChoiceOptions(field.options, query), [field.options, query]);
+  const dated = showsDates(field.options);
+  const shown = useMemo(() => filterChoiceOptions(inListOrder(field.options), query), [field.options, query]);
   // A search box over three rows is noise (José, 24/10: the carriers and quarries are dropdowns even when short).
   const withSearch = field.options.length > SEARCHABLE_FROM;
   useEffect(() => {
@@ -40,6 +41,7 @@ export function SearchableChoice({ field, value, onChange, compact }: { field: C
         <span className="min-w-0 flex-1">
           <span className={`block ${compact || picked?.sub ? 'truncate' : 'line-clamp-2 break-words'} text-[15px] ${picked ? 'font-semibold' : 'text-on-surface-variant'}`}>{picked ? picked.label : compact ? 'Elige…' : 'Elige de la lista'}</span>
           {picked?.sub ? <span className="block truncate text-[12px] text-on-surface-variant">{picked.sub}</span> : null}
+          {picked && dated ? <DatesLine testId={`fechas-${field.name}`} option={picked} /> : null}
         </span>
         <ChevronDown size={18} className="text-on-surface-variant" />
       </button>
@@ -62,6 +64,7 @@ export function SearchableChoice({ field, value, onChange, compact }: { field: C
                   <span className="min-w-0 flex-1">
                     <Highlighted label={option.label} query={query} clamp={!option.sub} />
                     {option.sub ? <span className="block truncate text-[12px] text-on-surface-variant">{option.sub}</span> : null}
+                    {dated ? <DatesLine option={option} /> : null}
                   </span>
                   {option.value === value ? <Check size={18} className="text-primary" /> : null}
                 </button>
@@ -80,6 +83,11 @@ function Highlighted({ label, query, clamp }: { label: string; query: string; cl
   const className = `block ${clamp ? 'line-clamp-2 break-words' : 'truncate'} text-[15px] font-semibold`;
   if (!span) return <span className={className}>{label}</span>;
   return <span className={className}>{label.slice(0, span.start)}<span className="text-primary">{label.slice(span.start, span.end)}</span>{label.slice(span.end)}</span>;
+}
+
+/** When a service or a project runs, under its name (José 16/12). */
+function DatesLine({ option, testId }: { option: ChoiceOption; testId?: string }) {
+  return <span data-testid={testId} className="block truncate text-[13px] tabular-nums text-on-surface-variant">{optionDatesLine(option)}</span>;
 }
 
 function Initials({ label }: { label: string }) {

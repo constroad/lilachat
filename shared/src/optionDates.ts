@@ -27,6 +27,9 @@ export function optionDatesLine(option: Pick<ChoiceOption, 'dates'>): string {
 /** Whether the list says its dates: with one option that brings them, the rest say «Sin fechas». */
 export const showsDates = (options: readonly Pick<ChoiceOption, 'dates'>[]): boolean => options.some((option) => option.dates !== undefined);
 
+/** The options as a list offers them: by date when they bring one, else as the product sent them. */
+export const inListOrder = (options: readonly ChoiceOption[]): ChoiceOption[] => (showsDates(options) ? newestFirst(options) : [...options]);
+
 const dayToSort = (option: Pick<ChoiceOption, 'dates'>): string => option.dates?.start ?? option.dates?.end ?? '';
 
 /** The newest first and the undated last; the product's order breaks the ties. */

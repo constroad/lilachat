@@ -165,7 +165,7 @@ cuatro. Sin `x-status` (canales, grupos, invitados) hay solo nombres.
 
 | Clave | Dónde | Para qué |
 | --- | --- | --- |
-| `x-start`, `x-end` | opción de `oneOf` | Fechas de un servicio o proyecto. `null` = «Sin fechas». Ordena del más reciente al más antiguo |
+| `x-start`, `x-end` | opción de `oneOf` | Fechas de un servicio o proyecto. `null` = «Sin fechas». Ordena del más reciente al más antiguo. Vale en los pasos y en el selector de los demás formularios (`SearchableChoice.tsx`), también en la opción elegida; una lista con fechas nunca va como botones |
 | `x-level` | opción de `oneOf` | Cuán lleno está un tanque, de 0 a 1 |
 | `x-status` | campo de la persona | `{ <id>: { marcas, siguiente, firmaRefrigerio, turnosCerradosHoy, turnoAbierto } }` |
 | `x-accept: ["image","pdf"]` | campo de foto | El voucher también en PDF. El server comprueba que sea un PDF |

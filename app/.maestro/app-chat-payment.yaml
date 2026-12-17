@@ -1,0 +1,36 @@
+# «Registrar pago» in the ⚡ of the chat with the app (José 16/12): an admin chooses the service or the project, both
+# with their dates, and the review says where it goes before saving.
+#
+# Before: the harness with `E2E_FORMS=next`, signed in, and `curl http://127.0.0.1:4013/app-chat`.
+appId: com.lilachat.app
+---
+- tapOn: {id: "pestana-chats"}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {text: "Dali, .*"}, timeout: 15000}
+- tapOn: {text: "Dali, .*"}
+- extendedWaitUntil: {visible: {id: "btn-acciones-chat"}, timeout: 20000}
+- tapOn: {id: "btn-acciones-chat"}
+- scrollUntilVisible: {element: {id: "accion-chat-registrar_pago"}, timeout: 10000}
+- takeScreenshot: ap1-menu
+- tapOn: {id: "accion-chat-registrar_pago"}
+- extendedWaitUntil: {visible: "Primero, el voucher", timeout: 20000}
+- tapOn: "Tomar foto"
+- extendedWaitUntil: {visible: {id: "camara-formulario"}, timeout: 15000}
+- tapOn: {id: "btn-disparar"}
+- tapOn: {id: "btn-usar-foto"}
+- extendedWaitUntil: {visible: "Revisa lo que leímos", timeout: 25000}
+- tapOn: {id: "btn-continuar"}
+- extendedWaitUntil: {visible: {id: "lista-proyectoId"}, timeout: 15000}
+- assertVisible: "02/12/2026 al 18/12/2026"
+- takeScreenshot: ap2-services
+- tapOn: {id: "lista-proyectoId"}
+- assertVisible: "Desde el 10/11/2026"
+- takeScreenshot: ap3-projects
+- tapOn: "Planta nueva Lurín QA"
+- extendedWaitUntil: {visible: "Revisa y guarda", timeout: 15000}
+- assertVisible: "Planta nueva Lurín QA"
+- takeScreenshot: ap4-review
+- tapOn: {id: "btn-enviar-formulario"}
+- extendedWaitUntil: {visible: {id: "formulario-listo"}, timeout: 20000}
+- assertVisible: "Planta nueva Lurín QA"
+- takeScreenshot: ap5-done

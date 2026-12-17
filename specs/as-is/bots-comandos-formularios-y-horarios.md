@@ -40,6 +40,11 @@ Contrato: `specs/BOTS-API.spec.md` §c-bis a §c-vicies, §c-octodecies (formula
   se quita antes de mostrarlo (`shared/src/appFormKnown.ts`). Un pago abierto desde su servicio tampoco pregunta el
   proyecto: es uno u otro. Lo que el lugar ya sabía se lee en «Revisa y guarda» y en el cierre (`form.known`), sin «Cambiar».
 
+- **Registrar un pago** (16/12) se abre en dos lugares: la Cobranza de un servicio y el ⚡ del chat con la app Portal, donde
+  se elige el servicio o el proyecto. En el chat es solo de los administradores del espacio, sin encenderlo y digan lo que
+  digan los interruptores; en un canal, de nadie (Portal rechaza montos en un grupo). El servidor responde 403 a un
+  invitado siempre, y a quien no es administrador si el pago no dice ya su servicio (`needsAdmin`, `availableTo`).
+
 **Filas y botones que corren un comando**.
 - `POST /api/chats/:chatId/card-commands { seq, line, forms }`: la línea exacta de esa tarjeta.
 - `POST .../commands/:commandId/line`: la línea de una respuesta «Solo tú ves esto» (15/11).

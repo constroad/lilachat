@@ -171,7 +171,7 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
     [jwt, chatId, removeAnswer]
   );
   /** The chat's ⚡ (R31/10): its actions, asked on open in a channel or the chat with an app. */
-  const actions = useMemo(() => quickActionRows(groups), [groups]);
+  const actions = useMemo(() => quickActionRows(groups, 'chat'), [groups]);
   /** A client channel's buttons (José 01/11): links and the service report, out of the ⚡. */
   const buttons = useMemo(() => channelButtonRows(groups), [groups]);
   // «Visita técnica» opens the visit's «Datos» (José 14/11); every other row is the app's.

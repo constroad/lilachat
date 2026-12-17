@@ -3,7 +3,7 @@ import { answerOfOutcome, type CommandGroup, type CommandOutcome, type Ephemeral
 import type { AppForm, FormField, FormValues, GeoPoint } from './appForms.js';
 import { liveSelfieFieldOf } from './appForms.js';
 import { cutAtWord } from './textCut.js';
-import { CLIENT_LINK_ACTION, clientChannelButtonOf, hasOwnSpacePlace, SERVICE_LINK_ACTION } from './appItems.js';
+import { CLIENT_LINK_ACTION, clientChannelButtonOf, hasOwnSpacePlace, PAYMENT_ACTION, SERVICE_LINK_ACTION } from './appItems.js';
 import { MAP_LINK_FAILED, serviceMapUrl, type ServiceMapDeps, type ServiceMapResult } from './serviceMap.js';
 
 /**
@@ -27,10 +27,13 @@ const hasPlaceOfItsOwn = (key: string) => hasOwnSpacePlace('shortcut', key) || B
 /**
  * A ⚡, the space's or a chat's: the actions and the commands, app by app. One list
  * (José 06/11: a ⚡ and a «/» that showed different things took the field's room).
+ * The payment is also in the ⚡ of the app's own chat, to choose its service or project there: the server lists it
+ * in a chat only to an admin and only in that one (José 16/12).
  */
-export function quickActionRows(groups: readonly CommandGroup[]): ShortcutRow[] {
+export function quickActionRows(groups: readonly CommandGroup[], of: 'space' | 'chat' = 'space'): ShortcutRow[] {
+  const isHere = (key: string) => !hasPlaceOfItsOwn(key) || (of === 'chat' && key === PAYMENT_ACTION);
   return groups.flatMap((group) => [
-    ...(group.shortcuts ?? []).filter((shortcut) => !hasPlaceOfItsOwn(shortcut.key)).map((shortcut) => ({ kind: 'shortcut' as const, ...appOf(group), ...shortcut })),
+    ...(group.shortcuts ?? []).filter((shortcut) => isHere(shortcut.key)).map((shortcut) => ({ kind: 'shortcut' as const, ...appOf(group), ...shortcut })),
     ...group.commands.map((entry) => ({ kind: 'command' as const, ...appOf(group), key: entry.command, name: `/${entry.command}`, description: entry.description, ...(entry.usageHint ? { usageHint: entry.usageHint } : {}) })),
   ]);
 }

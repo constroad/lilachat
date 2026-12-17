@@ -250,6 +250,10 @@ describe('the client\'s channel buttons stay out of the ⚡ (José 01/11)', () =
     expect(quickActionRows(portal).map((row) => row.key)).toEqual(['registrar_consumo']);
       });
 
+  it('the payment has its row in the ⚡ of the app\'s own chat, where the server lists it only to an admin (José 16/12)', () => {
+    expect(quickActionRows(portal, 'chat').map((row) => row.key)).toEqual(['registrar_pago', 'registrar_consumo']);
+  });
+
   it('the buttons read them from their own list, and the payment still finds its row', () => {
     // Act
     const buttons = channelButtonRows(portal);

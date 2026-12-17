@@ -86,7 +86,7 @@ const CLIENT_CHANNEL_BUTTONS = new Map<string, ChannelButton>([
   [CLIENT_LINK_ACTION, { line: '«Enlace del cliente» y el del pedido', runsFrom: 'channel' }],
   [SERVICE_LINK_ACTION, { line: '«Enlace del servicio»', runsFrom: 'channel' }],
   [SERVICE_REPORT_ACTION, { line: '«Generar informe de servicio» en Informes', runsFrom: 'space' }],
-  [PAYMENT_ACTION, { line: '«Registrar pago» en Cobranza', runsFrom: 'space' }],
+  [PAYMENT_ACTION, { line: '«Registrar pago» en Cobranza, y para los administradores en el ⚡ del chat con la app', runsFrom: 'space' }],
 ]);
 
 export const clientChannelButtonOf = (kind: AppItemKind, key: string): ChannelButton | undefined => (kind === 'shortcut' ? CLIENT_CHANNEL_BUTTONS.get(key) : undefined);
@@ -103,12 +103,17 @@ export function worksAt(kind: AppItemKind, key: string, setting: AppItemSetting,
  * May this person use the item at this place: who may, and where it works.
  * In the app's own chat a space admin has everything, on or off (José 02/11:
  * «en ese chat siempre se verán todos los comandos», only for admins); a
- * member, what is on for the 1:1 and allowed to them.
+ * member, what is on for the 1:1 and allowed to them, never the payment:
+ * it is the admins' there and nobody's in a channel (José 16/12).
  */
 export function availableTo(kind: AppItemKind, key: string, setting: AppItemSetting, place: ItemPlace, person: { userId: string; spaceAdmin: boolean }): boolean {
   if (place === 'direct' && person.spaceAdmin) return true;
+  if (kind === 'shortcut' && key === PAYMENT_ACTION && place !== 'space') return false;
   return mayUseItem(setting, person) && worksAt(kind, key, setting, place);
 }
+
+/** A payment whose service is not known yet lists every service and project: only a space admin opens it, whatever the place. */
+export const needsAdmin = (key: string, values: Readonly<Record<string, unknown>> | undefined): boolean => key === PAYMENT_ACTION && !values?.servicioId;
 
 /** «Encendido» in «Comandos y acciones» (design d-01): it works somewhere; a client channel's button always does. */
 export function itemIsOn(setting: AppItemSetting & { kind?: AppItemKind; key?: string }): boolean {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_OFF, allOffSettings, availableTo, clientChannelButtonOf, enabledAt, itemIsOn, itemPlacesLine, itemKey, itemSettingOf, mayUseItem, placesLineOf, sameItemSetting, spacePlaceOf, validateItemSettings, worksAt } from './appItems.js';
+import { ALL_OFF, allOffSettings, availableTo, needsAdmin, clientChannelButtonOf, enabledAt, itemIsOn, itemPlacesLine, itemKey, itemSettingOf, mayUseItem, placesLineOf, sameItemSetting, spacePlaceOf, validateItemSettings, worksAt } from './appItems.js';
 
 /** Which commands and actions of an app work where, and for whom (José, 23/10 and 28/10: everything starts off). */
 const PLANTA = '6ad8b0cb30ce97957f4acc04';
@@ -197,7 +197,7 @@ describe('the buttons of a client\'s channel (José 01/11: «ya lo aprobé» and
     const row = { ...ALL_OFF, kind: 'shortcut' as const, key: 'registrar_pago', name: 'Registrar pago' };
     // Act / Assert
     expect(itemIsOn(row)).toBe(true);
-    expect(placesLineOf(row, names)).toBe('Funciona en el canal de cada cliente: «Registrar pago» en Cobranza');
+    expect(placesLineOf(row, names)).toBe('Funciona en el canal de cada cliente: «Registrar pago» en Cobranza, y para los administradores en el ⚡ del chat con la app');
     expect(placesLineOf({ ...row, key: 'crear_cliente', global: true }, names)).toBe('Funciona en el selector de clientes');
     expect(itemIsOn({ ...row, key: 'registrar_consumo' })).toBe(false);
   });
@@ -236,5 +236,31 @@ describe('the plant\'s dispatches are born off (agentes, 16/12)', () => {
   it('once on it is for admins, until the admin chooses who', () => {
     const on = itemSettingOf({ [itemKey('shortcut', 'cola_de_despachos')]: { global: true } }, 'shortcut', 'cola_de_despachos', true, 'everyone');
     expect([mayUseItem(on, { userId: 'a', spaceAdmin: true }), mayUseItem(on, { userId: 'b', spaceAdmin: false })]).toEqual([true, false]);
+  });
+});
+
+describe('the payment in the app\'s own chat (José 16/12: a payment of a project had no place to open)', () => {
+  const admin = { userId: 'a1', spaceAdmin: true };
+  const member = { userId: 'm1', spaceAdmin: false };
+  const open = { ...ALL_OFF, global: true, channels: 'all' as const, direct: true, who: { kind: 'everyone' as const } };
+
+  it('is for space admins only, whatever the switches say', () => {
+    expect(availableTo('shortcut', 'registrar_pago', ALL_OFF, 'direct', admin)).toBe(true);
+    expect(availableTo('shortcut', 'registrar_pago', open, 'direct', member)).toBe(false);
+    expect(availableTo('shortcut', 'registrar_gasto', open, 'direct', member)).toBe(true);
+  });
+  it('never in a channel: Portal refuses amounts inside a group', () => {
+    expect(availableTo('shortcut', 'registrar_pago', open, { chatId: PLANTA }, admin)).toBe(false);
+    expect(availableTo('shortcut', 'registrar_pago', { ...ALL_OFF, channels: [PLANTA] }, { chatId: PLANTA, client: true }, admin)).toBe(false);
+  });
+  it('from a service\'s Cobranza it stays as it was: who the admin chose', () => {
+    expect(availableTo('shortcut', 'registrar_pago', open, 'space', member)).toBe(true);
+    expect(availableTo('shortcut', 'registrar_pago', ALL_OFF, 'space', member)).toBe(false);
+  });
+  it('without knowing what is paid, only an admin', () => {
+    expect(needsAdmin('registrar_pago', undefined)).toBe(true);
+    expect(needsAdmin('registrar_pago', { nota: 'x' })).toBe(true);
+    expect(needsAdmin('registrar_pago', { servicioId: PLANTA })).toBe(false);
+    expect(needsAdmin('registrar_gasto', undefined)).toBe(false);
   });
 });

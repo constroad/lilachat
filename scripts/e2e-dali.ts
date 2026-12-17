@@ -166,6 +166,13 @@ async function openKnownPayment(): Promise<void> {
   await call(`/bots/commands/${asked.commandId}/respond`, { body: knownPaymentForm(), auth: TOKEN });
 }
 
+async function openAppChat(): Promise<unknown> {
+  const { signSession } = await import('../server/src/sessions.js');
+  const { perfil, spaceId } = JSON.parse(session) as { perfil: { userId: string; deviceId: string }; spaceId: string };
+  const app = await BotAppModel.findOne({ 'shortcuts.key': KNOWN_PAYMENT }).select('_id').lean();
+  return call(`/workspaces/${spaceId}/apps/${String(app!._id)}/chat`, { body: {}, auth: signSession({ userId: perfil.userId, deviceId: perfil.deviceId, email: 'qa@example.com' }) });
+}
+
 function startHook() {
   createServer((req, res) => {
     let raw = '';
@@ -185,6 +192,11 @@ function startHook() {
       // José QA taps «Registrar pago» from a service, in #general: the form opens there without asking what it is for (José 16/12).
       if (req.url === '/known-payment') {
         void openKnownPayment().then(() => res.writeHead(204).end(), (error: unknown) => res.writeHead(502).end(String(error)));
+        return;
+      }
+      // The chat with the app, where an admin has «Registrar pago» in the ⚡ (José 16/12).
+      if (req.url === '/app-chat') {
+        void openAppChat().then((chat) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(chat)), (error: unknown) => res.writeHead(502).end(String(error)));
         return;
       }
       if (req.url?.startsWith('/voucher-reply?')) {
@@ -321,7 +333,9 @@ async function seedSpace() {
     { workspaceId: space._id, userId: marco!._id, phone: '900000012', role: 'member', status: 'active' },
   ]);
   const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length || FORM_SHORTCUTS.length ? { shortcuts: [...FORM_SHORTCUTS, ...SHORTCUTS] } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [...(QUICK_ACTIONS ? QA_COMMANDS : []), { command: 'cotizacion', description: 'El PDF de una cotización' }] });
-  await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: ['prospects:write', 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
+  const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: ['prospects:write', 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
+  // As an installation marks it: its 1:1 is the chat with an app, with its ⚡.
+  await UserModel.updateOne({ _id: bot!._id }, { $set: { app: { appId: app._id, installationId: installation._id, workspaceId: space._id } } });
   const secret = randomBytes(24).toString('base64url');
   const deviceId = `vinculado-${randomBytes(8).toString('hex')}`;
   await DeviceModel.create({ deviceId, userId: jose!._id, platform: 'web', vinculadoPor: 'e2e', secretoHash: sha256(secret), nombre: 'E2E Dali', sesionTemporal: false, lastSeenAt: new Date() });

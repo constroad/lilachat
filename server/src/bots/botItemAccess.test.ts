@@ -186,6 +186,40 @@ describe('the buttons of a client\'s channel need no switch (José 01/11: «ya l
   });
 });
 
+describe('the payment from the chat with the app (José 16/12): admins only, and the server says it', () => {
+  const press = (as: Who, scope: string, values?: Record<string, unknown>) => request(app).post(`${scope}/shortcuts`).set(as).send({ app_id: appId, shortcut: 'registrar_pago', ...(values ? { values } : {}) });
+  const open = { 'shortcut:registrar_pago': { global: true, channels: 'all', direct: true, who: { kind: 'everyone' } } };
+  beforeEach(async () => {
+    await BotAppModel.updateOne({ _id: appId }, { $push: { shortcuts: { key: 'registrar_pago', name: 'Registrar un pago' } } });
+    forgetBots();
+  });
+
+  it('an admin has it there with every switch off; a member and a guest do not, with every switch on', async () => {
+    const [own, anas, luiss] = [await directOf(asJose), await directOf(asAna), await directOf(asLuis)];
+    expect(await offered(asJose, `?chat=${own}`)).toContain('registrar_pago');
+    await press(asJose, `/api/chats/${own}`).expect(200);
+    await enable(open);
+    await WorkspaceMemberModel.updateOne({ workspaceId: spaceId, userId: luis }, { $set: { role: 'guest' } });
+    expect(await offered(asAna, `?chat=${anas}`)).not.toContain('registrar_pago');
+    heard = [];
+    await press(asAna, `/api/chats/${anas}`).expect(403);
+    await press(asLuis, `/api/chats/${luiss}`).expect(403);
+    expect(heard).toEqual([]);
+  });
+
+  it('nobody in a channel; and from the space a member needs the service, a guest not even so', async () => {
+    await enable(open);
+    const service = { servicioId: '6a55249f52bccc1e40b75b87' };
+    expect(await offered(asJose, `?chat=${planta}`)).not.toContain('registrar_pago');
+    await press(asJose, `/api/chats/${planta}`).expect(403);
+    await press(asAna, `/api/workspaces/${spaceId}`).expect(403);
+    await press(asAna, `/api/workspaces/${spaceId}`, service).expect(200);
+    await WorkspaceMemberModel.updateOne({ workspaceId: spaceId, userId: ana }, { $set: { role: 'guest' } });
+    expect(await offered(asAna, '?place=space')).not.toContain('registrar_pago');
+    await press(asAna, `/api/workspaces/${spaceId}`, service).expect(403);
+  });
+});
+
 describe('the admin\'s «Comandos y acciones»', () => {
   it('reads direct and who for each item; only an admin saves; people must be members of the space', async () => {
     const rows = (await request(app).get(items()).set(asAna).expect(200)).body.items;

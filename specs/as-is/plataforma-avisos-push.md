@@ -120,7 +120,7 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   `notificationsOffer.ts`). En iPhone sin instalar avisa que hace falta instalar.
   En el teléfono el texto va a lo ancho y los dos botones debajo (17/12: salía en siete líneas).
 - **Aviso del navegador** con la pestaña abierta: `notify/browserNotice.ts`.
-- **Service worker** (`web/public/sw.js`): `push` muestra la notificación;
+- **Service worker** (`web/public/sw.js`): `push` muestra la notificación, con la silueta `icons/badge-96.png` como ícono chico (17/12);
   `notificationclick` abre el chat.
 - **Sonido** (`sonidos/sonidoDeMensaje.ts`): tono sintetizado con Web Audio. Suena lo que
   no estoy mirando; no lo mío, ni lo silenciado, ni avisos del sistema. Se despierta con

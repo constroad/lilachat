@@ -307,6 +307,9 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 
 - **16/12**: un invitado ve en un canal compartido los comandos que el espacio dueño dejó para todos, también mirando
   desde su propio espacio (`commandGroupsOf`). Detalle en `bots-comandos-formularios-y-horarios.md` §4.
+- **16/12**: `registrar_pago` se abre también desde el 1:1 con la app Portal, solo para administradores. `invokeApp` responde
+  403 `not_allowed_here`, sin llamar a la app, a un invitado, a un miembro en ese chat o sin un servicio ya elegido, y a
+  cualquiera en un canal. Detalle en `bots-comandos-formularios-y-horarios.md`, «Registrar un pago».
 
 ## 5. Diseños de Stitch relacionados
 

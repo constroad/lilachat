@@ -3,6 +3,7 @@ import { medidasDeImagen } from './EnviarArchivos';
 import { subirArchivo } from './mediaUpload';
 import { shrinkPhotoBlob } from './shrinkPhoto';
 import { stampOfFile } from './camera/shotStamp';
+import { dropFile, keepFile } from './unsentFiles';
 
 /** El JWT vigente: se renueva en memoria y la cola lo lee al subir. */
 let jwtVigente = '';
@@ -30,4 +31,6 @@ export const colaDeArchivosWeb = crearColaDeArchivos({
   revocarVista: (url) => URL.revokeObjectURL(url),
   uuid: () => crypto.randomUUID(),
   ahora: () => new Date().toISOString(),
+  guardar: keepFile,
+  soltar: dropFile,
 });

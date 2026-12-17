@@ -19,8 +19,7 @@ import { PhotoViewer } from './VisorDeFotos';
 import { PdfViewer } from './PdfViewer';
 import type { MensajeEnPantalla } from './types';
 import { comoMensaje, usePendientesDeArchivos } from './colaDeArchivos';
-import { colaDeArchivosWeb, usarJwtParaSubir } from './colaDeArchivosWeb';
-import { aplicarEntrante } from '../local/mensajesLocales';
+import { colaDeArchivosWeb } from './colaDeArchivosWeb';
 import { useHilosWeb } from './hilos/useHilosWeb';
 import { useVoiceNoteQueue } from './useVoiceNoteQueue';
 import { PanelDeHilo } from './hilos/PanelDeHilo';
@@ -110,7 +109,7 @@ export function ConversacionConAcciones(
   }
 ) {
   const { chat, yo, sync, onAviso } = props;
-  const mensajes = useConArchivosPendientes(props.mensajes, chat.id, yo, props.jwt, props.base);
+  const mensajes = useConArchivosPendientes(props.mensajes, chat.id, yo);
   // E3: el chat sin las respuestas de los hilos; el hilo abierto, en su panel.
   const hilos = useHilosWeb({ chatId: chat.id, jwt: props.jwt, base: props.base, yo, mensajes });
   // El detalle se relee si cambian los miembros, el nombre o la foto (llega con la
@@ -463,15 +462,9 @@ export function ConversacionConAcciones(
  * lo pendiente va al final en el orden en que se mandó, y lo que ya llegó
  * confirmado (por el socket o por la respuesta) no sale dos veces.
  */
-function useConArchivosPendientes(mensajes: MensajeEnPantalla[] | null, chatId: string, yo: string, jwt: string, base: BaseLocal | null): MensajeEnPantalla[] | null {
+function useConArchivosPendientes(mensajes: MensajeEnPantalla[] | null, chatId: string, yo: string): MensajeEnPantalla[] | null {
   const pendientes = usePendientesDeArchivos(colaDeArchivosWeb, chatId);
   const gifsOnTheirWay = useGifsInFlight(chatId);
-  useEffect(() => {
-    usarJwtParaSubir(jwt);
-  }, [jwt]);
-  useEffect(() => {
-    colaDeArchivosWeb.configurar({ alConfirmar: (mensaje) => base && void aplicarEntrante(base, mensaje) });
-  }, [base]);
   return useMemo(() => {
     if (!mensajes || (pendientes.length === 0 && gifsOnTheirWay.length === 0)) return mensajes;
     const confirmadas = new Set(mensajes.map((uno) => uno.clientKey));

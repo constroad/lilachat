@@ -109,8 +109,13 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Pegar imagen: el texto escrito pasa como pie (`TypedCaption`, 11/11). Enter envía, Shift+Enter no.
 - Subida y compresión: `mediaUpload.ts`, `shrinkPhoto.ts`, `colaDeArchivos.ts`, `colaDeArchivosWeb.ts`, `progresoDeSubida.ts`, `AnilloDeSubida.tsx`.
 - Subida reanudable (30/11): el mismo motor que el APK, con trozos `Blob.slice` del archivo. La dirección vive en memoria
-  (`memoryResumeStore`): un corte se reanuda mientras la pestaña siga abierta; al recargar, el archivo pendiente se pierde
-  como antes. Un 502/504 se reintenta como en el APK (`isRetryableUploadStatus`).
+  (`memoryResumeStore`): un corte se reanuda mientras la pestaña siga abierta; al recargar, el archivo sube desde cero. Un 502/504 se reintenta como en el APK (`isRetryableUploadStatus`).
+- **Un archivo sin enviar sobrevive a cerrar la web** (16/12, `unsentFiles.ts` sobre `web/src/local/asideStore.ts`): cada
+  uno se guarda en Cache Storage con su pie, hilo, álbum y sello hasta enviarse o descartarse. No usa IndexedDB, así que
+  sirve también cuando la base no abre. Al abrir otra página se retoma solo, con la misma `clientKey`; la pestaña que lo
+  envía tiene su candado y otra no lo repite. Cerrar sesión o «Borrar la copia» lo borra. Si el navegador no lo acepta,
+  la franja `local/UnsavedBand.tsx` dice qué falta enviar y el navegador pregunta antes de cerrar (un teléfono no
+  pregunta al deslizar la app: ahí solo avisa la franja). No cubre los segundos en que la foto se comprime.
 - Burbuja: `BurbujaDeMensaje.tsx`, estilo de foto `photoBubbleStyle.ts`; una foto vertical sale entera (04/11).
 - Álbum: `AlbumGridWeb.tsx`. Visor: `VisorDeFotos.tsx` (foto, video y PDF, sin negro).
 - «Reenviar» en el visor (06/12): botón `visor-reenviar`. Cierra el visor y abre `DialogoReenviar`: el diálogo (`Overlay`, z-30) quedaría debajo del visor (z-40).

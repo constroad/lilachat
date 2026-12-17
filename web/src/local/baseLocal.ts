@@ -1,6 +1,7 @@
 import Dexie, { type DexieOptions, type Table } from 'dexie';
 import type { OutboxItem } from '@lilachat/shared';
 import type { ChatMessage, ChatSummary } from '../chat/types';
+import { dropAside, forgetAside, readAside } from './asideStore';
 import { dropUnsent, forgetUnsent, keepUnsent, readUnsent } from './unsentCopy';
 
 /**
@@ -66,7 +67,15 @@ export const BASE_OPEN_WAIT_MS = 4000;
  * José's phone a base that never opened left his chats empty and said nothing,
  * also after closing the app (16/12): Chrome stays alive behind it.
  */
-export async function usableBase(base: BaseLocal, waitMs = BASE_OPEN_WAIT_MS): Promise<BaseLocal> {
+export function usableBase(base: BaseLocal, waitMs = BASE_OPEN_WAIT_MS): Promise<BaseLocal> {
+  // Asked once per base: the chats and the report queue get the same answer, and the same base in memory.
+  const asked = usable.get(base) ?? findUsable(base, waitMs);
+  usable.set(base, asked);
+  return asked;
+}
+const usable = new WeakMap<BaseLocal, Promise<BaseLocal>>();
+
+async function findUsable(base: BaseLocal, waitMs: number): Promise<BaseLocal> {
   let wait: ReturnType<typeof setTimeout> | undefined;
   const stuck = new Promise<never>((_, refuse) => {
     wait = setTimeout(() => refuse(new Error('the browser did not answer')), waitMs);
@@ -75,6 +84,7 @@ export async function usableBase(base: BaseLocal, waitMs = BASE_OPEN_WAIT_MS): P
     // Opened is not enough: a base can open and never answer a read.
     await Promise.race([base.open().then(() => base.meta.count()), stuck]);
     await Promise.race([bringUnsent(base), stuck]);
+    await bringReports(base);
     return base;
   } catch (error) {
     // Signing out closes it on purpose: there is nothing to replace.
@@ -83,7 +93,10 @@ export async function usableBase(base: BaseLocal, waitMs = BASE_OPEN_WAIT_MS): P
     const { IDBFactory, IDBKeyRange } = await import('fake-indexeddb');
     const inMemory = new BaseLocal(base.name, { indexedDB: new IDBFactory(), IDBKeyRange });
     copyQueueOutside(inMemory);
+    // It is the answer already: asking again would bring back what was sent meanwhile.
+    usable.set(inMemory, Promise.resolve(inMemory));
     await bringUnsent(inMemory);
+    await bringReports(inMemory);
     // Signed out meanwhile: it is not put back.
     if (abiertas.get(base.name) !== base) return base;
     abiertas.set(base.name, inMemory);
@@ -109,6 +122,33 @@ async function bringUnsent(base: BaseLocal): Promise<void> {
   }
 }
 
+/** The reports' part of `meta` (`reportQueueStore`) that a base in memory keeps outside under this prefix. */
+export const REPORT_ASIDE = 'report:';
+export const REPORT_QUEUE_KEY = 'report-queue';
+/** The other storage answers in a moment; if it does not, the chats do not wait for it. */
+const ASIDE_WAIT_MS = 2000;
+
+/** The unsent reports an earlier page left outside go back in, after what this base already had. Never throws. */
+async function bringReports(base: BaseLocal): Promise<void> {
+  const late = new Promise<[]>((resolve) => setTimeout(() => resolve([]), ASIDE_WAIT_MS));
+  const left = (await Promise.race([readAside(base.name), late])).filter((one) => one.key.startsWith(REPORT_ASIDE));
+  try {
+    for (const { key, info, blob } of left) {
+      const clave = key.slice(REPORT_ASIDE.length);
+      await base.meta.put({ clave, valor: clave === REPORT_QUEUE_KEY ? withoutRepeats((await base.meta.get(clave))?.valor, info) : (blob ?? info) });
+    }
+    if (!base.inMemory) left.forEach((one) => void dropAside(base.name, one.key));
+  } catch (error) {
+    console.warn('[base] the unsent reports stay outside:', error instanceof Error ? error.message : error);
+  }
+}
+
+/** Both lists of saves; one in the two is the one left outside, which is newer. */
+function withoutRepeats(here: unknown, outside: unknown): { clientKey: string }[] {
+  const listOf = (value: unknown) => (Array.isArray(value) ? (value as { clientKey: string }[]) : []);
+  return [...new Map([...listOf(here), ...listOf(outside)].map((save) => [save.clientKey, save])).values()];
+}
+
 /**
  * Cerrar sesión: la base se borra entera. El historial no se hereda en un
  * navegador, y lo próximo que pase puede ser que otra persona abra la pestaña.
@@ -125,4 +165,6 @@ export async function borrarBaseDe(userId: string): Promise<void> {
   abiertas.get(nombre)?.close();
   abiertas.delete(nombre);
   await Dexie.delete(nombre);
+  // Last and with a limit: a storage that does not answer cannot keep the session open.
+  await Promise.race([forgetAside(nombre), new Promise((resolve) => setTimeout(resolve, ASIDE_WAIT_MS))]);
 }

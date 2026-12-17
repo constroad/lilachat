@@ -10,8 +10,8 @@ import type { ChatMessage, MensajeEnPantalla } from './types';
  * una clave nueva en cada intento). Al subir, el mensaje confirmado se entrega
  * ANTES de quitar la pendiente: sin hueco aunque el socket esté caído.
  *
- * Vive en memoria: al recargar la pestaña lo pendiente se pierde (un `File`
- * no sobrevive), igual que en WhatsApp Web.
+ * Lo pendiente sobrevive a la pestaña (16/12): `guardar` lo deja fuera de la
+ * página y `retomar` lo devuelve a la cola al abrir otra (`unsentFiles.ts`).
  */
 export type ArchivoPendiente = {
   clientKey: string;
@@ -49,6 +49,9 @@ export type DependenciasDeLaCola = {
   revocarVista: (url: string) => void;
   uuid: () => string;
   ahora: () => string;
+  /** Each file waiting is kept outside the page, and let go when sent or discarded. */
+  guardar?: (archivo: ArchivoPendiente) => void;
+  soltar?: (clientKey: string) => void;
 };
 
 export type OpcionesDeEnvio = { caption?: string; hd?: boolean; durationMs?: number; onda?: number[]; albumId?: string; target?: MessageTarget };
@@ -67,12 +70,14 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
     const archivo = cola.find((uno) => uno.clientKey === clientKey);
     if (archivo?.vista) deps.revocarVista(archivo.vista);
     cola = cola.filter((uno) => uno.clientKey !== clientKey);
+    deps.soltar?.(clientKey);
     avisar();
   };
+  const vistaDe = (archivo: Blob) => (archivo.type.startsWith('image/') ? deps.crearVista(archivo) : null);
 
   async function encolar(chatId: string, archivo: File, opciones: OpcionesDeEnvio): Promise<void> {
     const clientKey = deps.uuid();
-    const vista = archivo.type.startsWith('image/') ? deps.crearVista(archivo) : null;
+    const vista = vistaDe(archivo);
     const { hd, ...datos } = opciones;
     cola = [...cola, { clientKey, chatId, archivo, nombre: archivo.name, mime: archivo.type, vista, queuedAt: deps.ahora(), preparando: true, ...datos }];
     avisar();
@@ -82,6 +87,9 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
       // Si no se pudo preparar (comprimir), va como está.
       cambiar(clientKey, { preparando: false });
     }
+    const listo = cola.find((uno) => uno.clientKey === clientKey);
+    // Discarded while it was being prepared: there is nothing to keep.
+    if (listo) deps.guardar?.(listo);
     await drenar();
   }
 
@@ -116,6 +124,20 @@ export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
       await drenar();
     },
     descartar: sacar,
+    /** What an earlier page could not send (`filesLeft`). */
+    async retomar(archivos: ArchivoPendiente[]) {
+      const nuevos = archivos.filter((uno) => !cola.some((otro) => otro.clientKey === uno.clientKey));
+      if (nuevos.length === 0) return;
+      cola = [...nuevos.map((uno) => ({ ...uno, vista: vistaDe(uno.archivo) })), ...cola];
+      avisar();
+      await drenar();
+    },
+    /** Another person in this tab. */
+    vaciar() {
+      cola.forEach((uno) => uno.vista && deps.revocarVista(uno.vista));
+      cola = [];
+      avisar();
+    },
     delChat: (chatId: string) => cola.filter((uno) => uno.chatId === chatId),
     tiene: (clientKey: string) => cola.some((uno) => uno.clientKey === clientKey),
     configurar(opciones: { alConfirmar?: (mensaje: ChatMessage) => void }) {

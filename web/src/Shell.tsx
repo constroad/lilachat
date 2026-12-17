@@ -32,6 +32,9 @@ import { useChatDeLaUrl } from './chat/useChatDeLaUrl';
 import { useOpenChatWhenReady } from './chat/useOpenChatWhenReady';
 import { clampListWidth, LIST_DEFAULT_WIDTH, resolveVisiblePanel } from './layout';
 import { useBaseLocal, useChatsLocales, useMensajesEnPantalla } from './local/useBaseLocal';
+import { UnsavedBand } from './local/UnsavedBand';
+import { colaDeArchivosWeb, usarJwtParaSubir } from './chat/colaDeArchivosWeb';
+import { useUnsentFiles } from './chat/unsentFiles';
 import { useOpenPageSettled } from './chat/openReveal';
 import { useChatOpenWarmup } from './sync/useChatOpenWarmup';
 import { puedeAbrirSocket } from './sesionLista';
@@ -92,6 +95,8 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   const yo = credential.userId;
   const base = useBaseLocal(yo);
   useReportQueueStart(credential.jwt, yo);
+  useEffect(() => usarJwtParaSubir(credential.jwt), [credential.jwt]);
+  useUnsentFiles(colaDeArchivosWeb, { jwt: credential.jwt, userId: yo, base });
   const chatsGuardados = useChatsLocales(base);
   const [selectedId, abrirChat] = useChatDeLaUrl();
   const [linkedChatId] = useState(selectedId);
@@ -352,6 +357,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     <PageHostContext.Provider value={pageHost}>
     <div className="flex h-full flex-col">
     <OfflineBand shown={sinConexion} />
+    <UnsavedBand />
     <div className="relative flex min-h-0 flex-1">
       <WhatsNewDialog />
       <DispatchScreenHost />

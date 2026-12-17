@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { createReportQueue, noticeOf, type FieldDocument, type KeptPhoto, type ReportRef, type ReportSave, type ReportVault, type ReportWire } from '@lilachat/shared';
 import { submitAppForm, uploadFormPhoto } from '../../../chat/commands/commandsApi';
-import { baseDe, ignoreClosedBase } from '../../../local/baseLocal';
+import { dropAside, keepAside } from '../../../local/asideStore';
+import { baseDe, ignoreClosedBase, REPORT_ASIDE, REPORT_QUEUE_KEY as QUEUE_KEY, usableBase } from '../../../local/baseLocal';
+import { markSafe, watchKeeping } from '../../../local/unsavedWork';
 import { currentSocket } from '../../../useSocket';
 import { askReportDraft, openReportForm } from './reportsApi';
 
@@ -9,24 +11,49 @@ import { askReportDraft, openReportForm } from './reportsApi';
  * The browser's side of the report queue (`shared/reportQueue`): the saves, the
  * last document and each photo in the person's own local base, which logout
  * deletes whole. Two tabs share it, so only the one holding the lock sends.
+ * With that base in memory, each write is also kept outside (`asideStore`).
  */
-const QUEUE_KEY = 'report-queue';
 const DOCUMENT_PREFIX = 'report-document:';
 const PHOTO_PREFIX = 'report-photo:';
 const SEND_LOCK = 'lilachat-report-queue';
 
 let session: { jwt: string; userId: string | null } | null = null;
 const previews = new Map<string, string>();
-const metaOf = () => (session?.userId ? baseDe(session.userId).meta : null);
+/** The base that answers: asking a stuck one kept the queue waiting for the whole session (16/12). */
+const baseNow = async () => (session?.userId ? usableBase(baseDe(session.userId)) : null);
 
 /** Logging out closes the base under whatever is reading it: that is nothing to keep, not an error. */
-const readMeta = (key: string) =>
-  Promise.resolve(metaOf()?.get(key)).catch((error: unknown) => {
+async function readMeta(key: string) {
+  const base = await baseNow();
+  return base?.meta.get(key).catch((error: unknown) => {
     ignoreClosedBase(error);
     return undefined;
   });
-const writeMeta = (key: string, value: unknown): Promise<void> => Promise.resolve(metaOf()?.put({ clave: key, valor: value })).then(() => undefined, ignoreClosedBase);
-const removeMeta = (key: string): Promise<void> => Promise.resolve(metaOf()?.delete(key)).catch(ignoreClosedBase);
+}
+
+async function writeMeta(key: string, value: unknown): Promise<void> {
+  const base = await baseNow();
+  if (!base) return;
+  await base.meta.put({ clave: key, valor: value }).then(() => undefined, ignoreClosedBase);
+  if (!base.inMemory) return;
+  const aside = REPORT_ASIDE + key;
+  // Not waited for: the queue goes on whatever that storage takes to answer.
+  if (Array.isArray(value) && value.length === 0) return letGo(base.name, aside);
+  const kept = value instanceof Blob ? keepAside(base.name, aside, null, value) : keepAside(base.name, aside, value);
+  // A document is a copy of what Portal has: only what is not sent can be lost.
+  if (!key.startsWith(DOCUMENT_PREFIX)) void watchKeeping(aside, 'report', kept);
+}
+
+function letGo(baseName: string, aside: string): void {
+  markSafe(aside);
+  void dropAside(baseName, aside);
+}
+
+async function removeMeta(key: string): Promise<void> {
+  const base = await baseNow();
+  await base?.meta.delete(key).catch(ignoreClosedBase);
+  if (base?.inMemory) letGo(base.name, REPORT_ASIDE + key);
+}
 
 async function photoBlobOf(ref: string): Promise<Blob | null> {
   const kept = await readMeta(`${PHOTO_PREFIX}${ref}`);

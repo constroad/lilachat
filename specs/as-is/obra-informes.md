@@ -220,6 +220,9 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
   `ReportDocumentWeb.tsx`, `ReportSectionsWeb.tsx`, `ReportUnitsWeb.tsx`,
   `ReportItemsWeb.tsx`, `PublishDialog.tsx`, `reportQueueStore.ts`, `useReportDraftRead.ts`,
   `useUnitsFlow.tsx`).
+- Cola sin enviar (16/12): espera a la base que responde (`usableBase`); antes, una base trabada la dejaba quieta
+  toda la sesión. Con la base en memoria, guardados, fotos y documentos se copian en Cache Storage
+  (`web/src/local/asideStore.ts`) y vuelven a la cola al abrir otra página, sin repetirse (`clientKey`).
 - **Editor 2.0 de Portal embebido** (`PortalEmbedWeb.tsx`, desde 11/11). En la web
   ancha (≥ 1024 px, `EMBED_MIN_WIDTH_PX`) un informe con `editor: 'v2'` abre el lienzo
   de Portal en un `iframe`. Crear en el editor: `EMBED_CREATE_TYPES` (los 8 tipos de

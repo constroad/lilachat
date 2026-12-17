@@ -1,4 +1,5 @@
 import type { OutboxItem } from '@lilachat/shared';
+import { markSafe, markUnsaved } from './unsavedWork';
 
 /**
  * The messages not sent yet, kept in `localStorage` while the local base cannot
@@ -6,19 +7,22 @@ import type { OutboxItem } from '@lilachat/shared';
  * (`usableBase`). Without it, closing the app lost them. One key per message,
  * so two tabs never overwrite each other. Sending one twice is harmless: the
  * server knows its `clientKey`.
- * **Never throws**: with the storage full or blocked, the message still goes to the queue.
+ * **Never throws**: with the storage full or blocked, the message still goes to the queue, and the person is told (`UnsavedBand`).
  */
 const prefixOf = (baseName: string) => `lilachat.unsent.${baseName}.`;
 
 export function keepUnsent(baseName: string, item: OutboxItem): void {
   try {
     localStorage.setItem(prefixOf(baseName) + item.clientKey, JSON.stringify(item));
+    markSafe(item.clientKey);
   } catch (error) {
+    markUnsaved(item.clientKey, 'message', 'refused');
     console.warn('[outbox] the unsent message has no copy:', error instanceof Error ? error.message : error);
   }
 }
 
 export function dropUnsent(baseName: string, clientKey: string): void {
+  markSafe(clientKey);
   try {
     localStorage.removeItem(prefixOf(baseName) + clientKey);
   } catch {

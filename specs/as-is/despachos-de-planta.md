@@ -44,6 +44,8 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - App, `app/src/spaces/dispatch/`: las mismas piezas, más `UnitSteps` y `EvidenceViewer`. `DispatchScreenHost` vive en
   `NavegacionDeSesion` y el aviso en su propia capa (`ABOVE_OVERLAYS`), encima de una hoja abierta. En un teléfono
   girado el pie va al final del scroll; en tablet el contenido mide 720 como máximo.
+- El aviso sale bajo la cabecera, para no tapar «Volver» ni el menú. Un sí dura 4 s; un rechazo o un «Deshacer», 8 s
+  (`noticeMs`, `shared/src/dispatchDesk.ts`).
 - Una foto se ve mientras sube; si falla, «Reintentar» usa la misma clave. Quitar ofrece «Deshacer».
 - **Fotos sin señal** (`dispatchShelf.ts`): cada foto se copia en el aparato hasta que sube o se descarta. La app la
   guarda en `documentDirectory/dispatch-uploads/`; la web, en la base local de la persona. Al volver a abrir Despachos

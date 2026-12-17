@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react';
-import { closeDispatches, loadOf, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch } from '@lilachat/shared';
+import { closeDispatches, loadOf, noticeMs, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch } from '@lilachat/shared';
 import { CompanyBand } from './dispatchPieces';
 import { LabView } from './LabView';
 import { PlantMenu, type PlantPage } from './PlantMenu';
@@ -10,20 +10,19 @@ import { TanksView } from './TanksView';
 import { UnitView } from './UnitView';
 
 const PAGE_TITLE: Record<PlantPage, string> = { lab: 'Fotos de laboratorio', tanks: 'Tanques' };
-const NOTICE_MS = 8_000;
 const ROUND = 'grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-surface';
 const OVER_THE_SCREEN = '[data-testid="overlay"],[data-testid="visor-evidencia"]';
 
 /** What just happened. Over everything, also an open sheet: a refused plate was said behind it (E2E 16/12). A removed photo can come back from here. */
 function Notice({ desk, notice }: { desk: DispatchDesk; notice: DeskNotice }) {
   useEffect(() => {
-    const timer = setTimeout(() => desk.say(null), NOTICE_MS);
+    const timer = setTimeout(() => desk.say(null), noticeMs(notice));
     return () => clearTimeout(timer);
   }, [desk, notice]);
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-4 top-[calc(12px+env(safe-area-inset-top))] z-50 flex justify-center"><div role={notice.failed ? 'alert' : 'status'} data-testid="aviso-despachos" className="pointer-events-auto flex min-h-[52px] w-full max-w-md items-center gap-3 rounded-[22px] bg-on-surface px-5 py-2 text-[15px] font-semibold text-background shadow-xl">
+    <div className="pointer-events-none fixed inset-x-4 top-[calc(66px+env(safe-area-inset-top))] z-50 flex justify-center"><div role={notice.failed ? 'alert' : 'status'} data-testid="aviso-despachos" className="flex min-h-[52px] w-full max-w-md items-center gap-3 rounded-[22px] bg-on-surface px-5 py-2 text-[15px] font-semibold text-background shadow-xl">
       <span className="flex-1">{notice.message}</span>
-      {notice.undo ? <button type="button" data-testid="deshacer" onClick={() => void desk.undoRemove(notice.undo!)} className="min-h-[44px] font-extrabold underline">Deshacer</button> : null}
+      {notice.undo ? <button type="button" data-testid="deshacer" onClick={() => void desk.undoRemove(notice.undo!)} className="pointer-events-auto min-h-[44px] font-extrabold underline">Deshacer</button> : null}
     </div></div>,
     document.body,
   );

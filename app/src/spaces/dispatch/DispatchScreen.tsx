@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ArrowLeft, Menu, RefreshCw } from 'lucide-react-native';
-import { closeDispatches, loadOf, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch } from '@lilachat/shared';
+import { closeDispatches, loadOf, noticeMs, openDispatches, showsCompany, watchOpenDispatches, type DeskNotice, type DeskState, type DispatchDesk, type OpenDispatches, type PlantDispatch } from '@lilachat/shared';
 import { Modal } from '../../ui/Modal';
 import { ABOVE_OVERLAYS } from '../../ui/overlay/OverlayHost';
 import { useColores } from '../../ui/tema';
@@ -14,7 +14,8 @@ import { TanksView } from './TanksView';
 import { UnitView } from './UnitView';
 
 const PAGE_TITLE: Record<PlantPage, string> = { lab: 'Fotos de laboratorio', tanks: 'Tanques' };
-const NOTICE_MS = 8_000;
+/** Below the header, so «Volver» and the plant's menu stay in reach while it shows (E2E 16/12). */
+const HEADER = 56;
 const ROUND = 'h-12 w-12 items-center justify-center rounded-full';
 /** On a tablet or a turned phone the screen keeps a readable width, in the middle. */
 const MAX_WIDTH = 720;
@@ -23,11 +24,11 @@ const MAX_WIDTH = 720;
 function Notice({ desk, notice }: { desk: DispatchDesk; notice: DeskNotice }) {
   const margins = useMargenes();
   useEffect(() => {
-    const timer = setTimeout(() => desk.say(null), NOTICE_MS);
+    const timer = setTimeout(() => desk.say(null), noticeMs(notice));
     return () => clearTimeout(timer);
   }, [desk, notice]);
   return (
-    <View accessibilityRole="alert" accessibilityLiveRegion="polite" testID="aviso-despachos" style={[ABOVE_OVERLAYS, { top: margins.cabecera + 8 }]} className="absolute inset-x-4 min-h-[56px] flex-row items-center gap-3 rounded-[22px] bg-on-surface px-5 py-2">
+    <View pointerEvents="box-none" accessibilityRole="alert" accessibilityLiveRegion="polite" testID="aviso-despachos" style={[ABOVE_OVERLAYS, { top: margins.cabecera + HEADER }]} className="absolute inset-x-4 min-h-[56px] flex-row items-center gap-3 rounded-[22px] bg-on-surface px-5 py-2">
       <Text className="min-w-0 flex-1 text-[15px] font-semibold text-background">{notice.message}</Text>
       {notice.undo ? <Pressable testID="deshacer" onPress={() => void desk.undoRemove(notice.undo!)} className="min-h-[48px] justify-center"><Text className="text-[15px] font-extrabold text-background underline">Deshacer</Text></Pressable> : null}
     </View>

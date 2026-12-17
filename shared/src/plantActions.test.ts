@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DispatchDesk } from './dispatchDesk.js';
+import { DispatchDesk, noticeMs } from './dispatchDesk.js';
 import { closePlantReport, saveTemperature, tankAdditive, tellAdditive, tellProduction } from './plantActions.js';
 import { labOrdersOf, labTarget } from './plantExtras.js';
 import { closingFor, temperatureDraft, temperatureRead, temperatureStepped, temperatureToSave, temperatureTyped } from './plantUnit.js';
@@ -84,5 +84,9 @@ describe('the temperature beside its photo', () => {
     expect(temperatureRead(written, 146)).toEqual(written);
     expect(temperatureToSave(temperatureDraft(null, 'nothing'))).toEqual({ value: 140, source: 'manual' });
     expect(temperatureStepped(temperatureDraft(null, 'photo'), 1).typed).toBe('140');
+  });
+
+  it('a refusal stays on the screen longer than a plain yes', () => {
+    expect(noticeMs({ message: 'x', failed: true })).toBeGreaterThan(noticeMs({ message: 'x' }));
   });
 });

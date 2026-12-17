@@ -13,6 +13,10 @@ import type { NewDriver } from './plantUnit.js';
  */
 export type DeskBusy = 'start' | 'save' | 'finish' | 'cancel' | 'file' | 'plant';
 export type DeskNotice = { message: string; failed?: true; /** The file just removed, which «Deshacer» brings back. */ undo?: string };
+const NOTICE_MS = 4_000;
+/** A refusal is read and a removed photo may come back: those stay longer than a plain «listo». */
+const LONG_NOTICE_MS = 8_000;
+export const noticeMs = ({ failed, undo }: DeskNotice): number => (failed || undo ? LONG_NOTICE_MS : NOTICE_MS);
 export type PendingUpload = { id: string; dispatchId: string; kind: DispatchFile['kind']; thermometer: boolean; /** The phone's own copy, drawn while it goes. */ preview: string; ratio: number; failed?: string };
 export type DeskState = {
   day: string;

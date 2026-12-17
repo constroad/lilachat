@@ -6,11 +6,7 @@
 appId: com.lilachat.app
 ---
 - launchApp
-- runFlow:
-    when:
-      visible: "Dali · Constroad QA"
-    commands:
-      - tapOn: "Dali · Constroad QA"
+# The space stays chosen from the flow before.
 - extendedWaitUntil:
     visible:
       id: "btn-acciones-espacio"

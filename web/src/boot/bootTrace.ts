@@ -1,9 +1,10 @@
-import { api } from '../api';
+import { WEB_BUILD } from '../ui/webVersion';
 
 /**
  * How the app opened, on the phone that opened it (José 17/12: the PWA took 40 s to show the chats and nothing
  * said where). Times since the page started, first time each thing happened. Sent once, only when the chats
- * took over 5 s, as one line of the server's log: no names, no messages, no device.
+ * took over 5 s, as one line of the server's log: no names, no messages, no device. Without a session too: a
+ * session that does not renew is the slow case itself.
  */
 export type BootMark =
   | 'renewal-asked'
@@ -40,8 +41,8 @@ export function bootReport(seen: ReadonlyMap<BootMark, number>, now: number): Re
   return Object.fromEntries([...seen].sort((a, b) => a[1] - b[1]));
 }
 
-/** Called when the chats show, and once more when the wait gives up. */
-export function sendBootTrace(jwt: string): void {
+/** Called when the chats show, and once more when the wait gives up. `linked`: a browser linked by QR. */
+export function sendBootTrace(linked: boolean): void {
   if (sent) return;
   const report = bootReport(marks, Math.round(performance.now()));
   if (!report) {
@@ -50,7 +51,8 @@ export function sendBootTrace(jwt: string): void {
   }
   sent = true;
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
-  void api('/chats/boot-trace', { jwt, body: { marks: report, standalone } });
+  const body = JSON.stringify({ marks: report, standalone, build: WEB_BUILD.commit, linked });
+  void fetch('/api/boot-trace', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => undefined);
 }
 
 if (typeof document !== 'undefined') {

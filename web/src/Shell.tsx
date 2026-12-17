@@ -177,7 +177,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   }, [credential.jwt]);
   const sync = useSincronizacion({ base, yo, jwt: credential.jwt, socket: socket.socket, conectado: socket.connected, manejar401, chatAbierto: selectedId });
   const chatsGuardados = shownChats(localChats, sync.serverChats);
-  useBootTrace(credential.jwt, Boolean(chatsGuardados?.length));
+  useBootTrace(Boolean(chatsGuardados?.length));
   eventos.current = sync.eventos;
 
   const mensajes = useMensajesEnPantalla(base, selectedId, historial.limite, yo);

@@ -1,4 +1,5 @@
 import { buildStampedForwardRouter } from './stampedForward.js';
+import { buildBootTraceRouter, watchSlowRequests } from './bootTraceRoute.js';
 import { buildChatExportRouter } from './chatExportRoutes.js';
 import { buildReadAllRouter } from './readAll.js';
 import { buildLinkSortingRouter } from './linkSortingRoutes.js';
@@ -164,7 +165,10 @@ export function buildApp(deps: AppDeps = {}): Express {
   // OTA updates (agentes 25/10/2026): BEFORE the global JSON parser, because an asset can arrive as `application/json`
   // and the parser would swallow its body. Public for the phones, `OTA_PUBLISH_TOKEN` for the publisher.
   app.use('/api/ota', buildOtaRouter({ disk: mediaDisk, token: () => process.env.OTA_PUBLISH_TOKEN, certificate: otaCertificate, log: (line) => console.log(line) }));
+  // A slow opening of the web, with or without a session (José 17/12): before the 1 MB parser, with its own of 1 KB.
+  app.use('/api/boot-trace', buildBootTraceRouter());
   app.use(express.json({ limit: '1mb' }));
+  app.use(watchSlowRequests);
   app.use('/api', jsonWithoutCache);
 
   app.get('/api/health', (_req, res) => {

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useBootTraceGiveUp } from './boot/useBootTrace';
 import { profileGateScreen, type MyProfile } from '@lilachat/shared';
 import { AdminUsersScreen } from './admin/AdminUsersScreen';
 import { AccessScreens } from './auth/AccessScreens';
@@ -29,6 +30,7 @@ import { LegalPage, legalPageHere } from './legal/LegalPage';
  * en blanco justo al terminar de entrar (§16).
  */
 export function App() {
+  useBootTraceGiveUp();
   const sesion = useSesion();
   const emailLink = useEmailLink();
   const emailHint = useEmailHint();

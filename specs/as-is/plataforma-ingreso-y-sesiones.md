@@ -138,8 +138,11 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
     Lo mismo la lista de espacios (`useMySpaces`) y los chats de un espacio (`useRetryWhileFailed`).
   - **Traza de un arranque lento** (17/12): si la lista de chats tarda más de 5 s en verse, la web manda
     una vez sus marcas de tiempo (renovación, base, socket, lista pedida, filas pintadas, ida y vuelta
-    de la app) a `POST /api/chats/boot-trace`, que deja una línea `[web-boot]` en el log con el final del
-    id del usuario y nada más (`web/src/boot/bootTrace.ts`, `server/src/bootTraceRoute.ts`).
+    de la app) a `POST /api/boot-trace`, pública (sin sesión también, 1 KB, pocas por IP y minuto), que
+    deja una línea `[web-boot]` con las marcas, el sha del bundle, si es PWA y si es una web vinculada; sin
+    usuario ni dispositivo (`web/src/boot/bootTrace.ts`, `server/src/bootTraceRoute.ts`). Sin chats a los
+    90 s, manda lo que haya. El server además deja `[slow]` por cada `POST /api/auth/session` (también de
+    una web vinculada) o `GET /api/chats` que pase de 2 s o no termine en 2xx: ruta, status, ms y vinculado.
   - **La lista del server se pinta sin esperar a la base** (17/12): mientras la base local no tenga
     chats, la pantalla muestra la lista que trajo `GET /chats` (`sync/shownChats.ts`); en un teléfono
     que escribe lento en IndexedDB la lista ya no espera esa escritura. La traza marca `list-saved`.

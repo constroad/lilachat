@@ -40,7 +40,6 @@ import { defaultMediaUploader } from './localMediaUploader.js';
 import { avisarCambioDeChat, publicarAviso } from './socket.js';
 import { setDisappearing } from './disappearingMessages.js';
 import { requireSession } from './requireSession.js';
-import { postBootTrace } from './bootTraceRoute.js';
 import { multerDeAvatar, subirFotoRedonda } from './subirAvatar.js';
 import { infoDeMensaje } from './infoDeMensaje.js';
 import { chatDetail } from './chatDetail.js';
@@ -583,9 +582,6 @@ export function buildChatRouter(uploader: MediaUploader = defaultMediaUploader()
    * el usuario: cada aparato tiene el suyo, y notificar al token de un teléfono
    * que se cambió de dueño es peor que no notificar.
    */
-  // A slow opening of the web, in one line of the log (José 17/12).
-  router.post('/boot-trace', postBootTrace);
-
   router.post('/push-token', async (req, res) => {
     const pushToken = String(req.body?.pushToken ?? '').trim();
     if (!pushToken) return res.status(400).json({ message: 'Falta el token.' });

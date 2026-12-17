@@ -24,7 +24,9 @@ export function tabsFor(place: BarPlace): readonly Tab[] {
   return TABS[place];
 }
 
-/** Switching between personal and a space, a tab the new bar does not have goes back to Chats; Ajustes exists in all. */
-export function tabAfterModeChange(tab: Tab, place: BarPlace): Tab {
-  return tab === 'ajustes' || tabsFor(place).includes(tab) ? tab : 'chats';
+/** Switching between personal and a space, a tab the new bar does not have goes back to Chats; Ajustes exists in all. `asked` is
+ * the tab a notice just opened: at a cold start the app goes from personal to its remembered space right after, and that
+ * change sent the Agenda back to Chats (emulator 16/12, six in six). */
+export function tabAfterModeChange(tab: Tab, place: BarPlace, asked?: Tab | null): Tab {
+  return tab === 'ajustes' || tab === asked || tabsFor(place).includes(tab) ? tab : 'chats';
 }

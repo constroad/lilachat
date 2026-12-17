@@ -32,6 +32,12 @@ describe('bottom tabs', () => {
     expect(tabAfterModeChange('mentions', 'space')).toBe('chats');
   });
 
+  it('the Agenda a notice opened stays when the start enters its space; any other change still goes to Chats (16/12)', () => {
+    expect(tabAfterModeChange('agenda', 'space', 'agenda')).toBe('agenda');
+    expect(tabAfterModeChange('encuestas', 'space', 'agenda')).toBe('chats');
+    expect(tabAfterModeChange('agenda', 'space', null)).toBe('chats');
+  });
+
   it('a tab both modes have stays, Ajustes and Llamadas included', () => {
     expect(tabAfterModeChange('ajustes', 'space')).toBe('ajustes');
     expect(tabAfterModeChange('ajustes', 'personal')).toBe('ajustes');

@@ -121,8 +121,12 @@ export function TabsShell({
   }, [credential.jwt, chatAbierto]);
   useAlVolver(true, () => void refreshPendingInChats(credential.jwt));
   const cuentasDeLaBarra = { agenda: pendientes.eventos, encuestas: pendientes.encuestas };
+  /** The tab a notice opened, until the person picks another. */
+  const askedTab = useRef<Tab | null>(null);
   useEffect(() => {
-    if (pestanaPedida) setTab(pestanaPedida.tab);
+    if (!pestanaPedida) return;
+    askedTab.current = pestanaPedida.tab;
+    setTab(pestanaPedida.tab);
   }, [pestanaPedida]);
   const [creating, setCreating] = useState<'poll' | null>(null);
   const [choosingAgenda, setChoosingAgenda] = useState(false);
@@ -165,10 +169,13 @@ export function TabsShell({
   }, [chatAbierto]);
   // Entering or leaving a space changes the bar: a tab the new one does not have goes back to Chats.
   useEffect(() => {
-    setTab((current) => tabAfterModeChange(current, barPlace));
+    setTab((current) => tabAfterModeChange(current, barPlace, askedTab.current));
   }, [barPlace]);
   /** In a space, Directorio is a tab of its own (22/10, like Slack): mounted once, no window that slides in. */
-  const onTab = (next: Tab) => setTab(next);
+  const onTab = (next: Tab) => {
+    askedTab.current = null;
+    setTab(next);
+  };
   /** Mis grupos, para la agenda: un evento con la misma gente va al que ya existe (FL10). */
   const grupos = useMemo(
     () => chats.filter((chat) => chat.kind === 'group' && chat.memberIds.includes(credential.userId)).map((chat) => ({ id: chat.id, memberIds: chat.memberIds })),

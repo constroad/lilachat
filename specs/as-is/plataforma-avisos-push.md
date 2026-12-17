@@ -64,7 +64,8 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   puede perder el toque antes de cargar; por eso el push lleva además `lilachat.mensaje.chatId: 'solicitud'`
   y `lilachat.mensaje.workspaceId`, que el módulo propio recoge al reanudar (`pushSender.ts`,
   `noticeDestination`). Sirve en los APK ya instalados. El aviso de agenda lleva `'agenda'` por lo mismo
-  (en el emulador se perdía 6 de 6 veces). No hay un «no molestar» general que respetar:
+  (en el emulador se perdía 6 de 6 veces), y la pestaña que abre un aviso se mantiene cuando el arranque entra al
+  espacio recordado (`bottomTabs.ts › tabAfterModeChange`): ese cambio devolvía la Agenda a Chats. No hay un «no molestar» general que respetar:
   el silencio y el horario son de cada chat.
 - **Avisos de la agenda** (`reminderCron.ts › sendAgendaNotice`): recordatorios, adelantos, eventos, cumpleaños de
   mañana (`birthdays.ts`) y tareas asignadas (`taskReminders.ts`). El teléfono por FCM (los que dibujan la pantalla

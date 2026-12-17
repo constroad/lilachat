@@ -127,6 +127,11 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
     Un 401 automático nunca lo llama: si `/auth/session` responde 401, la sesión se olvida
     solo en ese navegador (`olvidarAqui`). Un segundo 401 con el mismo token corta ese
     pedido y nada más. Antes, un doble 401 pasajero desvinculaba la web para siempre.
+  - **Renovación con límite** (17/12, José: la PWA quedó cargando más de 20 s). Sin JWT no cargan ni
+    los chats ni los espacios. `POST /auth/session` se corta a los 8 s (`SESSION_TIMEOUT_MS`) y se
+    repite a 1, 2, 4, 8 y 15 s; al volver la red o la pestaña, enseguida. Antes no tenía límite, los
+    reintentos esperaban ese mismo pedido y un solo fallo costaba 15 s. El server anota cada
+    renovación que falla o tarda más de 2 s (`[auth] renovación`), sin datos de la persona.
   - **Varias webs a la vez:** vincular otra no toca las demás (test «vincular una segunda
     web NO cierra la primera»). Una sesión temporal (sin «Mantener la sesión») que lleva
     más de 24 h sin uso se borra al contar el tope de 4 (`contarVinculados`): su cookie ya

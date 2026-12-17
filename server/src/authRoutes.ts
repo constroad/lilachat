@@ -44,8 +44,18 @@ const REGISTRO_ABIERTO = true;
 /**
  * Answers from constroad-auth that are NOT a refusal: no answer, no config, its per-IP rate limit (Lilachat
  * calls from one IP, so an anonymous flood would hit everyone) and a 5xx without its JSON. They retry (503).
+ * Its base down (`sin_base`) and OUR service key refused are not the person's fault either: read as a
+ * refusal, they signed everyone out.
  */
-const RETRYABLE_AUTH_CODES = new Set(['sin_respuesta', 'sin_configurar', 'demasiadas_peticiones', 'error']);
+const RETRYABLE_AUTH_CODES = new Set(['sin_respuesta', 'sin_configurar', 'demasiadas_peticiones', 'error', 'sin_base', 'sin_llave', 'llave_invalida']);
+
+/** Past this a renewal is worth a line in the log: the screen is empty while it waits. */
+const SLOW_RENEWAL_MS = 2_000;
+/** Incident 17/12: the log said nothing about renewals, so a 503 could be neither confirmed nor ruled out. */
+function logRenewal(outcome: string, startedAt: number): void {
+  const took = Date.now() - startedAt;
+  if (outcome !== 'ok' || took > SLOW_RENEWAL_MS) console.warn(`[auth] renovación ${outcome} en ${took} ms`);
+}
 
 /** The service did not refuse the code: it did not answer, and that is a retry. */
 function refuseCode(res: Response, codigo: string) {
@@ -269,7 +279,9 @@ export function buildAuthRouter(authClient: AuthClient): Router {
     }
     // Una web vinculada con el QR (W5) es nuestra: constroad-auth no la conoce.
     if (esDispositivoVinculado(deviceId)) return linkedSession(req, res, deviceId, deviceSecret);
+    const startedAt = Date.now();
     const validated = await authClient.validateDevice(deviceId, deviceSecret);
+    logRenewal(validated.ok ? 'ok' : validated.codigo, startedAt);
     if (!validated.ok) return refusedSession(req, res, deviceId, validated.codigo);
     const identity = String(validated.valor.identidad ?? '');
     const { user, via } = await sessionUserOf(identity, deviceId);

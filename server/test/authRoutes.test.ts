@@ -214,7 +214,7 @@ describe('POST /api/auth/session', () => {
    * code requests could make it answer 429 to every renewal. A rate limit (or a 5xx without its JSON) is
    * not a revocation: it retries, and nobody is signed out.
    */
-  it.each(['demasiadas_peticiones', 'error'])('the service answered «%s»: 503, never 401', async (codigo) => {
+  it.each(['demasiadas_peticiones', 'error', 'sin_base', 'llave_invalida'])('the service answered «%s»: 503, never 401', async (codigo) => {
     // Arrange
     const limited = fakeAuthClient({ validateDevice: () => Promise.resolve({ ok: false, codigo }) });
     // Act

@@ -197,6 +197,11 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   todavía no está habilitado.»; sin red, «No se pudo abrir el editor de croquis. Prueba de nuevo.».
   También sale en «Todavía no hay calles», bajo «Importar».
 
+### Notas y nombres que se corrigen (APK, 17/12)
+
+El responsable de un informe, la nota de una observación, la de su levantamiento y el mensaje del álbum escriben con
+`OwnedTextInput`: se corrigen en medio sin que las letras salgan al revés. Detalle en `obra-informes.md`.
+
 ### Cuenta, cobranza y valorización (solo quien ve montos)
 
 - «Cuenta» es el único lugar con plata (José 05/11). «Cobranza por servicio» lista

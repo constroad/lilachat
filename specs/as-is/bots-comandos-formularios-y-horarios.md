@@ -133,6 +133,14 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 - `web/src/chat/tarjetas/` también guarda tarjetas de la info del chat que no son de un bot:
   `ChecklistsCard.tsx` y `RemindersCard.tsx` (27/11). Están documentadas en `chat-agenda-encuestas-checklists.md`.
 
+### Texto y números que se escriben (17/12)
+
+- **APK:** los campos de texto y número de un formulario (`TypedField`, las bandejas, las filas de una lista) escriben con
+  `steps/OwnedTextInput.tsx`, como los pasos. Con `value`, corregir en medio de un texto ponía las letras al revés.
+  `inset` deja el relleno de la caja. Lo fija `steps/editedInPlace.test.ts`.
+- **Web:** un número se escribe en `web/src/ui/NumberInput.tsx`: texto con teclado decimal, coma o punto. `type="number"`
+  perdía la coma («250,5» → 2505). El formulario manda lo escrito y `validateFormValues` lo lee.
+
 ### Formularios por pasos (16/12, prototipo v13 aprobado por José)
 
 Cuatro formularios se llenan con una pregunta por pantalla: asistencia, ingreso de material, registrar un pago y medir

@@ -1,7 +1,7 @@
 /**
  * The field reports of a client's channel in the local E2E (José 17/12, the day before a prime coat is controlled on
  * site). The client and its service are put through the real bots API; every report event goes to a bridge that runs
- * Portal's own tools over reports kept in memory (`E2E_REPORTS_URL`, no base, no Drive, no WhatsApp).
+ * Portal's own tools over reports kept in memory (`E2E_REPORTS_URL`: nothing is stored nor sent to WhatsApp).
  */
 const BRIDGE = process.env.E2E_REPORTS_URL ?? '';
 export const REPORTS_ON = Boolean(BRIDGE);

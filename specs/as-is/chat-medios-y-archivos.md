@@ -98,7 +98,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
     agentes (`agentesListen.ts`, firmado) y quedan en el campo, detrás de lo ya escrito; nunca se envían solas.
   - Si falla, no hay señal o pasa de 3 min: el motivo y «Enviar como audio» (`DictationDesk`, `shared/src/dictation.ts`). Cambiar de chat no pierde la nota; cerrar la app, sí.
   - Un chat secreto no lo ofrece, y el server lo rechaza (409). Ni el audio ni las palabras van a logs. Freno: 20 por minuto y persona.
-  - Depende de una ruta de agentes que todavía no existe: hasta entonces, «Texto» siempre ofrece el audio. Los hilos del APK y de la web siguen sin micrófono.
+  - Agentes lo escucha con whisper en la mini de ConstRoad (`/v1/voice/transcribe`, en vivo 17/12, 3c0c03a): sin proveedor de afuera ni costo, y no guarda nada. Va de a uno,
+    en la misma fila que Dali: se espera hasta 95 s. Sin probar contra él todavía. Los hilos del APK y de la web siguen sin micrófono.
 - Grabar como WhatsApp: `BotonDeVoz.tsx`, `useGrabadorDeVoz.ts`, gestos `gestoDeVoz.ts` (soltar envía, deslizar cancela, subir bloquea).
 - Opciones y modo de audio: `opcionesDeGrabacion.ts`, `audioMode.ts`.
 - La pantalla no se bloquea mientras grabas (pendiente 115): `recordingWakeLock.ts`.

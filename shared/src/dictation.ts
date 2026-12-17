@@ -6,8 +6,8 @@ export const TRANSCRIBE_PATH = '/api/voice/transcribe';
 /** What agentes listens to at once. */
 export const DICTATION_MAX_MS = 3 * 60_000;
 export const DICTATION_MAX_BYTES = 6 * 1024 * 1024;
-/** Agentes hears one note at a time, so a busy moment takes long; past it the audio is offered. */
-export const DICTATION_WAIT_MS = 60_000;
+/** Agentes hears one note at a time and gives each up to 90 s; Cloudflare cuts at 100. Past it the audio is offered. */
+export const DICTATION_WAIT_MS = 95_000;
 
 export type RecordingKind = 'audio' | 'text';
 export type Dictated = { ok: true; text: string } | { ok: false; message: string };

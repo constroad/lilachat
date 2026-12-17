@@ -6,7 +6,7 @@ import { lilaDoorFor } from './agentesModel.js';
  * installation of a space of that person. Obrix holds no model and no key. Neither the audio nor the words are logged.
  */
 const LISTEN_PATH = '/v1/voice/transcribe';
-const LISTEN_TIMEOUT_MS = 55_000;
+const LISTEN_TIMEOUT_MS = 90_000;
 
 export type VoiceToHear = { audio: Buffer; fileName: string; ms: number; userId: string; requestId: string };
 export type HeardOutcome = { ok: true; text: string } | { ok: false; reason: 'unavailable' | 'busy' | 'refused' };

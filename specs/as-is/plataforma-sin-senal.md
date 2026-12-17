@@ -40,7 +40,7 @@
 | Informe nuevo de un tipo nunca abierto | Con señal, abrir «Servicios» deja listos los formularios de cada tipo | `reports/reportQueueStore.ts` › `prepareReportTypes` |
 | Informes de campo (secciones y fotos) | Cola propia, ver `obra-informes.md` | `spaces/clients/reports/reportQueueStore.ts` |
 | **Fotos, videos y documentos al Drive del servicio** | **Cola de campo**: se guardan en el teléfono y suben solos | `spaces/clients/fieldQueueStore.ts`, `useDriveUpload.ts`, `shared/fieldQueue.ts` |
-| **Subir con la app atrás** | Con algo pendiente, el socket no se pausa y el servicio en primer plano lo sostiene hasta terminar | `chat/useUploadHold.ts`, `uploadHold.ts` |
+| **Subir con la app atrás** | Con algo pendiente, el socket no se pausa y el servicio en primer plano lo sostiene hasta terminar. Se enciende y apaga solo por `serviceKeeper.ts`: nunca antes de 10 s de encenderlo, o Android cierra la app (17/12) | `chat/useUploadHold.ts`, `uploadHold.ts` |
 | **Subir con la app CERRADA** | El sistema despierta `lilachat-colas` con red (WorkManager, cada 15 min o más): si en el disco queda algo, conecta, todas las colas salen y se desconecta (8 min como mucho por vez) | `sync/drainInBackground.ts`, `backgroundDrainPlan.ts` |
 | Vuelta de la red | El socket reconecta en el acto (no espera hasta 30 s) y todas las colas salen | `App.tsx`, `chat/socketClient.ts` › `reconnectNow` |
 

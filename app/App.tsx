@@ -72,7 +72,7 @@ import {
   leerSegundoPlano,
   SEGUNDO_PLANO_POR_DEFECTO,
 } from './src/settings/preferencias';
-import { detenerServicio, iniciarServicio } from './modules/servicio-socket/src';
+import { foregroundService } from './src/chat/foregroundService';
 import { forgetEvidence } from './src/spaces/dispatch/uploadShelf';
 import type { ChatSummary } from './src/api/client';
 import { ANCHO_MAXIMO_DE_FORMULARIO } from './src/ui/disposicion';
@@ -280,8 +280,8 @@ function Contenido() {
       estado: AppState.currentState,
       enSegundoPlano: segundoPlano,
     });
-    if (decision === 'encender') iniciarServicio();
-    else detenerServicio();
+    if (decision === 'encender') foregroundService.hold('connection');
+    else foregroundService.release('connection');
   }, [haySesion, segundoPlano]);
 
   /**

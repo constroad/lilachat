@@ -25,8 +25,17 @@ import { borrarBaseDe } from '../local/baseLocal';
  * - cerrar sesión borra la cookie, la base local y el perfil.
  * - Logging out also forgets the drafts.
  */
-/** Sin sesión viva, cada cuánto se vuelve a probar (solo con la pestaña al frente). */
-const REINTENTO_DE_SESION_MS = 15_000;
+/**
+ * Without a live session nothing loads, so the first retries come fast (José 17/12: one failed renewal
+ * cost 15 s of empty screen). After the last step it stays there: no hammering of a server that is down.
+ */
+const SESSION_RETRY_STEPS_MS = [1_000, 2_000, 4_000, 8_000, 15_000];
+/** Spreads the browsers that lost the server in the same second (a deploy). */
+const RETRY_SPREAD = 0.3;
+const retryDelayOf = (attempt: number): number => {
+  const step = SESSION_RETRY_STEPS_MS[Math.min(attempt, SESSION_RETRY_STEPS_MS.length - 1)]!;
+  return step * (1 + Math.random() * RETRY_SPREAD);
+};
 
 export function useSesion() {
   const [perfil, setPerfil] = useState<Perfil | null>(loadPerfil);
@@ -101,22 +110,42 @@ export function useSesion() {
   }, [perfil?.deviceId]);
 
   // Sin sesión viva (sin red, o el server no contestaba): se reintenta al
-  // volver la red o la pestaña, y cada tanto mientras falte (W4). Sin esto, si
+  // volver la red o la pestaña, y solo mientras falte (W4). Sin esto, si
   // volvía el SERVER y no la red, nada avisaba y quedaba «Sin conexión».
+  // The next retry is counted from the END of the last one, so a slow answer is never asked twice.
   useEffect(() => {
     if (!perfil || jwt) return;
-    const reintentar = () => {
-      if (document.visibilityState === 'visible') void renovar();
+    let alive = true;
+    let attempt = 0;
+    let clock: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      if (!alive) return;
+      clearTimeout(clock);
+      clock = setTimeout(retry, retryDelayOf(attempt));
+      attempt += 1;
     };
-    const reloj = setInterval(reintentar, REINTENTO_DE_SESION_MS);
-    window.addEventListener('online', reintentar);
-    document.addEventListener('visibilitychange', reintentar);
+    const retry = () => {
+      if (document.visibilityState === 'visible') void renovar().then((token) => { if (!token) schedule(); }, schedule);
+      else schedule();
+    };
+    const retryNow = () => {
+      attempt = 0;
+      clearTimeout(clock);
+      retry();
+    };
+    // The opening renewal is already on its way: this waits for that same one.
+    retry();
+    window.addEventListener('online', retryNow);
+    document.addEventListener('visibilitychange', retryNow);
     return () => {
-      clearInterval(reloj);
-      window.removeEventListener('online', reintentar);
-      document.removeEventListener('visibilitychange', reintentar);
+      alive = false;
+      clearTimeout(clock);
+      window.removeEventListener('online', retryNow);
+      document.removeEventListener('visibilitychange', retryNow);
     };
-  }, [perfil, jwt, renovar]);
+    // Only who signed in and whether there is a token: a renamed profile must not restart the steps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [perfil?.deviceId, jwt, renovar]);
 
   /**
    * Un 401 de la API: renovar una vez por token o salir. Devuelve el token

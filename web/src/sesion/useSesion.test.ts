@@ -100,3 +100,52 @@ describe('useSesion: cerrar sesión', () => {
     await waitFor(() => expect(salidas).toBe(1));
   });
 });
+
+describe('useSesion: a renewal that fails or never answers (José 17/12: the PWA stayed loading over 20 s)', () => {
+  const answerSession = (answer: (attempt: number, signal?: AbortSignal | null) => Promise<Response>) =>
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (!String(url).includes('/auth/session')) return new Response('{}', { status: 200 });
+      renovaciones += 1;
+      return answer(renovaciones, init?.signal);
+    }));
+  const signedIn = () => new Response(JSON.stringify({ jwt: 'jwt-ok' }), { status: 200 });
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('a 503 is asked again in about a second, not in 15', async () => {
+    answerSession(async (attempt) => (attempt === 1 ? new Response('{}', { status: 503 }) : signedIn()));
+    const { result } = renderHook(() => useSesion());
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_500); });
+    expect(result.current.credential?.jwt).toBe('jwt-ok');
+    expect(renovaciones).toBe(2);
+  });
+
+  it('one that never answers is cut at 8 s and a fresh one goes out', async () => {
+    answerSession((attempt, signal) =>
+      attempt === 1
+        ? new Promise((_, refuse) => signal?.addEventListener('abort', () => refuse(new Error('aborted'))))
+        : Promise.resolve(signedIn()));
+    const { result } = renderHook(() => useSesion());
+    await act(async () => { await vi.advanceTimersByTimeAsync(7_900); });
+    expect(renovaciones).toBe(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_600); });
+    expect(result.current.credential?.jwt).toBe('jwt-ok');
+    expect(localStorage.getItem('lilachat.perfil')).not.toBeNull();
+  });
+
+  it('a server that stays down is not hammered: the retries space out', async () => {
+    answerSession(async () => new Response('{}', { status: 503 }));
+    renderHook(() => useSesion());
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(renovaciones).toBeGreaterThanOrEqual(5);
+    expect(renovaciones).toBeLessThanOrEqual(8);
+  });
+
+  it('with the token in hand it stops asking', async () => {
+    answerSession(async () => signedIn());
+    renderHook(() => useSesion());
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(renovaciones).toBe(1);
+  });
+});

@@ -116,6 +116,7 @@ export async function refreshSession(
 ): Promise<{ ok: true; jwt: string; user?: { name: string | null } } | { ok: false; revocado: boolean }> {
   const result = await api<{ jwt: string; user?: { name: string | null } }>('/auth/session', {
     body: { cliente: 'web', ...(secretoViejo ?? {}) },
+    timeoutMs: SESSION_TIMEOUT_MS,
   });
   if (result.ok) return { ok: true, jwt: result.data.jwt, user: result.data.user };
   return { ok: false, revocado: result.status === 401 };
@@ -135,6 +136,11 @@ const SLOW_CONNECTION = 'La conexión está lenta. Inténtalo de nuevo.';
  * waits: an upload or a new report may take longer.
  */
 const READ_TIMEOUT_MS = 30_000;
+/**
+ * José 17/12: without a token neither the chats nor the spaces load, and this POST had no limit: one that
+ * never answered held every retry behind it. It is cut short; `useSesion` asks again.
+ */
+export const SESSION_TIMEOUT_MS = 8_000;
 
 type Deadline = { signal: AbortSignal; timedOut: () => boolean; clear: () => void };
 /** The caller's signal plus a timer, without `AbortSignal.any` (older Safari in installed PWAs). */
@@ -163,12 +169,13 @@ async function readJson(response: Response): Promise<{ message?: string } | unde
 
 export async function api<T>(
   path: string,
-  options: { method?: string; body?: unknown; jwt?: string; signal?: AbortSignal } = {}
+  options: { method?: string; body?: unknown; jwt?: string; signal?: AbortSignal; timeoutMs?: number } = {}
 ): Promise<ApiResult<T>> {
   // An empty token is a call that needs the session before it is ready: the hook asks again when the token arrives.
   if (options.jwt === '') return { ok: false, status: 401, message: NO_SESSION };
   const method = options.method ?? (options.body ? 'POST' : 'GET');
-  const deadline = method === 'GET' ? deadlineOf(options.signal, READ_TIMEOUT_MS) : null;
+  const timeoutMs = options.timeoutMs ?? (method === 'GET' ? READ_TIMEOUT_MS : null);
+  const deadline = timeoutMs === null ? null : deadlineOf(options.signal, timeoutMs);
   try {
     const response = await fetch(`/api${path}`, {
       signal: deadline?.signal ?? options.signal,

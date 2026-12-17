@@ -123,6 +123,10 @@ export const renewedFormJob = (job: FieldJob, key: string, now: number): FieldJo
 export const formJobBlocked = (job: FieldJob, queue: readonly FieldJob[]): boolean =>
   job.kind === 'app_form' && queue.some((other) => other.key !== job.key && other.kind === 'app_form' && !other.refusal && other.createdAt < job.createdAt && formSendOf(other).formId === formSendOf(job).formId);
 
+/** The signal came back: what only lacked it does not wait for its next try. One its open form still holds is left alone. */
+export const formJobsNow = (queue: readonly FieldJob[], now: number): FieldJob[] =>
+  queue.map((job) => (job.kind === 'app_form' && !job.refusal && job.attempts > 0 && job.serverAttempts === 0 && job.nextAt > now ? { ...job, nextAt: now } : job));
+
 export type WireReply<T> = { ok: true; data: T } | { ok: false; status?: number; message?: string };
 /** `answered`: the app had already taken this very send; nothing is sent again. */
 export type QueuedOpen = CommandOutcome & { answered?: true };
@@ -196,6 +200,7 @@ export async function sendFormJob(job: FieldJob, wire: FormSendWire, now: () => 
 
 /** `stuck`: many tries and nobody refused it; `refused`: the app said why, and the same data would be refused again. */
 export type FormJobRow = { key: string; title: string; when: string; state: 'waiting' | 'stuck' | 'refused' | 'doubt'; text: string };
+export const FORM_JOB_TITLE: Record<FormJobRow['state'], string> = { waiting: 'Por enviar', stuck: 'No se pudo enviar', refused: 'No se registró', doubt: 'Por confirmar' };
 export function formJobRows(queue: readonly FieldJob[]): FormJobRow[] {
   return queue.filter((job) => job.kind === 'app_form').map((job) => ({
     key: job.key,

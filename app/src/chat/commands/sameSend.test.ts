@@ -12,6 +12,8 @@ vi.mock('react-native', () => ({ Keyboard: { dismiss: () => undefined } }));
 vi.mock('../socketClient', () => ({ connectSocket: () => ({ on: () => undefined, off: () => undefined }) }));
 const submitAppForm = vi.fn<(jwt: string, scope: unknown, commandId: string, values: unknown) => Promise<FormSubmitReply>>();
 vi.mock('./commandsApi', () => ({ runShortcut: vi.fn(), previewAppForm: vi.fn(), refreshAppForm: vi.fn(), submitAppForm, uploadFormPhoto: vi.fn(), readFormPlace: vi.fn() }));
+// A form the phone keeps has its own key and its own tests (`offline/`).
+vi.mock('./offline/formDeskStore', () => ({ formDesk: { handles: () => false, close: async () => undefined } }));
 const { useAppAnswers } = await import('./useAppAnswers');
 const { useAppFormState } = await import('./useAppFormState');
 

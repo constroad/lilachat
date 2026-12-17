@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { channelButtonRows, commandOf, commandPromptOf, isSiteVisitShortcut, matchCommands, parseSlashInput, promisesPdf, quickActionRows, slashQuery, unknownCommandMessage, visitDraftResultOf, writtenCommand, type CardContext, type CommandGroup } from '@lilachat/shared';
 import { getSocket } from '../socketClient';
 import { runAnswerCommand, runCardCommand, runCommand, shareCommandAnswer, spaceCommands } from './commandsApi';
 import { useAppAnswers } from './useAppAnswers';
-import { spaceDiskKey } from '../../spaces/spaceCache';
+import { actionsWithCopy } from './offline/formDeskStore';
 import { prefetchVisitTemplate } from '../../spaces/visits/visitCopies';
 import { askVisitDraft } from '../../spaces/visits/visitsApi';
 import { afterChatOpening } from '../chatOpening';
@@ -16,17 +15,6 @@ export type ChatCommands = ReturnType<typeof useChatCommands>;
  * time a line starts with a slash (never polled); the answers only I see live
  * here and die with the screen, like Slack's.
  */
-/** A saved list, or `null` when missing or broken. */
-function savedGroupsOf(raw: string | null): CommandGroup[] | null {
-  if (!raw) return null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as CommandGroup[]) : null;
-  } catch {
-    return null;
-  }
-}
-
 export function useChatCommands(params: { jwt: string; chatId: string; workspaceId?: string | null; /** A channel or a group: what only I saw can be sent there. */ shareable?: boolean }) {
   const { jwt, chatId, workspaceId } = params;
   const [groups, setGroups] = useState<CommandGroup[]>([]);
@@ -44,16 +32,11 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
     if (loaded.current) return loaded.current;
     inflight.current ??= spaceCommands(jwt, workspaceId, { chatId }).then(async (result) => {
       inflight.current = null; // a failure asks again on the next slash
-      const savedKey = spaceDiskKey(`${workspaceId}:commands:${chatId}`);
-      if (!result.ok) {
-        // Without signal the ⚡ shows what this chat offered last time (José 26/11: «Visita técnica» at the site).
-        const saved = savedGroupsOf(await AsyncStorage.getItem(savedKey).catch(() => null));
-        if (saved) setGroups(saved);
-        return saved;
-      }
+      // Without signal the ⚡ shows what this chat offered last time (José 26/11 and 17/12).
+      const offered = await actionsWithCopy({ chatId }, result);
+      if (offered) setGroups(offered);
+      if (!result.ok) return offered;
       loaded.current = result.data.groups;
-      setGroups(result.data.groups);
-      AsyncStorage.setItem(savedKey, JSON.stringify(result.data.groups)).catch(() => undefined);
       if (quickActionRows(result.data.groups).some(isSiteVisitShortcut)) {
         prefetchVisitTemplate(workspaceId, () => askVisitDraft({ jwt, spaceId: workspaceId, chatId }, null), (reply) => {
           const draft = visitDraftResultOf(reply);

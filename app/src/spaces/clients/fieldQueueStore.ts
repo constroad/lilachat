@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
-import { discardFieldJob, enqueueFieldJob, fieldJobsWakeAt, nextFieldJob, retryFieldJob, settleFieldJob, keysGoingWith, visitJobBlocked, type FieldJob, type FieldJobFile, type FieldJobKind, type FieldJobVerdict, type ResolvedVisits } from '@lilachat/shared';
+import { discardFieldJob, enqueueFieldJob, fieldJobsWakeAt, formJobBlocked, formJobsNow, nextFieldJob, retryFieldJob, settleFieldJob, keysGoingWith, visitJobBlocked, type FieldJob, type FieldJobFile, type FieldJobKind, type FieldJobVerdict, type ResolvedVisits } from '@lilachat/shared';
 import { loadCredential } from '../../auth/credentialStore';
 import { alConectar, getSocket } from '../../chat/socketClient';
 import { reportarError } from '../../ui/reportarError';
@@ -76,6 +76,8 @@ function change(next: (current: FieldJob[]) => FieldJob[]): Promise<void> {
   return writing;
 }
 
+const blocked = (job: FieldJob, current: readonly FieldJob[]): boolean => visitJobBlocked(job, current, resolved) || formJobBlocked(job, current);
+
 const dropFiles = (files: readonly FieldJobFile[]) => Promise.all(files.map((file) => FileSystem.deleteAsync(file.ref, { idempotent: true }).catch(() => undefined)));
 
 /** A file out of the camera's cache into the queue's folder; the copy is what the job sends. */
@@ -94,6 +96,15 @@ export async function enqueueFieldWork(job: FieldJob, replaces: readonly string[
   kickFieldQueue();
 }
 
+/** One job written, replaced or taken out (`null`) by whoever owns it, its files untouched; it does not start a pass. */
+export function changeFieldJob(key: string, next: (job: FieldJob | null) => FieldJob | null): Promise<void> {
+  return change((current) => {
+    const job = next(current.find((one) => one.key === key) ?? null);
+    const rest = current.filter((one) => one.key !== key);
+    return job ? [...rest, job].sort((one, other) => one.createdAt - other.createdAt) : rest;
+  });
+}
+
 let draining = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -101,7 +112,7 @@ function scheduleWake(current: readonly FieldJob[]): void {
   if (timer) clearTimeout(timer);
   timer = null;
   // A job waiting for another (a visit's creation) wakes nothing: its creation's own retry does.
-  const wakeAt = fieldJobsWakeAt(current.filter((one) => !visitJobBlocked(one, current, resolved)));
+  const wakeAt = fieldJobsWakeAt(current.filter((one) => !blocked(one, current)));
   if (wakeAt !== null) timer = setTimeout(kickFieldQueue, Math.max(GAP_MS, wakeAt - Date.now()));
 }
 
@@ -123,7 +134,7 @@ async function drain(): Promise<void> {
   for (;;) {
     if (!getSocket()?.connected) return;
     const current = await loaded();
-    const job = nextFieldJob(current, Date.now(), (one) => visitJobBlocked(one, current, resolved));
+    const job = nextFieldJob(current, Date.now(), (one) => blocked(one, current));
     if (!job) return;
     await runOne(job);
     await new Promise((resolve) => setTimeout(resolve, GAP_MS));
@@ -143,7 +154,7 @@ export function kickFieldQueue(): void {
     });
 }
 
-alConectar(kickFieldQueue);
+alConectar(() => void change((current) => formJobsNow(current, Date.now())).then(kickFieldQueue));
 // A queue left from before the app closed starts on the first connect; reading it now paints the counts.
 void loaded().then(() => listeners.forEach((listener) => listener()));
 

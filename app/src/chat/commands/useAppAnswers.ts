@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { answerOfOutcome, noticeIsFor, replaceAnswer, withAnswer, withNotice, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { answerOfOutcome, noticeIsFor, replaceAnswer, withAnswer, withNotice, worksOffline, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import type { JsonResult } from '../../api/jsonCall';
 import { connectSocket } from '../socketClient';
 import { useAnswerTimeouts } from './useAnswerTimeouts';
@@ -7,6 +7,7 @@ import { useAppFormCalls } from './useAppFormCalls';
 import { useHeldAnswers } from './useHeldAnswers';
 import { usePageOpener } from './usePageOpener';
 import { runShortcut } from './commandsApi';
+import { formDesk } from './offline/formDeskStore';
 
 export type AppAnswers = ReturnType<typeof useAppAnswers>;
 
@@ -54,7 +55,9 @@ export function useAppAnswers(params: { jwt: string; scope: CommandScope | null;
   }, [pages]);
 
   const runAction = useCallback(
-    (row: ShortcutRow, values?: ShortcutValues) => (scopeRef.current ? track({ ...(row.kind === 'command' ? { appName: row.appName, command: row.key } : { appName: row.appName, command: '', action: row.name }), ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}), ...(values ? {} : { row, fileTap: { at: Date.now(), promised: false, page: true as const } }) }, () => runShortcut(jwt, scopeRef.current!, row, values)) : Promise.resolve(false)),
+    (row: ShortcutRow, values?: ShortcutValues) => (scopeRef.current ? track({ ...(row.kind === 'command' ? { appName: row.appName, command: row.key } : { appName: row.appName, command: '', action: row.name }), ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}), ...(values ? {} : { row, fileTap: { at: Date.now(), promised: false, page: true as const } }) }, 
+      // Its copy opens when there is no signal (José 17/12).
+      () => (worksOffline(row) ? formDesk.open(scopeRef.current!, row, values) : runShortcut(jwt, scopeRef.current!, row, values))) : Promise.resolve(false)),
     [jwt, track]
   );
   const forms = useAppFormCalls({ jwt, scope: scopeRef, setAnswers, setOpenFormId });
@@ -67,6 +70,7 @@ export function useAppAnswers(params: { jwt: string; scope: CommandScope | null;
       if (!scopeRef.current || !noticeIsFor(answersRef.current, notice, scopeRef.current)) return;
       const tap = answersRef.current.find((entry) => entry.commandId === notice.commandId)?.fileTap;
       if (await pages.follow({ state: 'answered', response: notice.response }, tap)) return removeAnswer(notice.commandId);
+      if (notice.response.form) await formDesk.adopt(notice.commandId, notice.response);
       setAnswers((list) => withNotice(list, notice));
       if (notice.response.form) setOpenFormId(notice.commandId);
     };
@@ -77,6 +81,7 @@ export function useAppAnswers(params: { jwt: string; scope: CommandScope | null;
   }, [key, jwt, pages, removeAnswer]);
 
   const dismiss = useCallback((commandId: string) => {
+    void formDesk.close(commandId);
     setAnswers((list) => list.filter((entry) => entry.commandId !== commandId));
     setOpenFormId((open) => (open === commandId ? null : open));
   }, []);

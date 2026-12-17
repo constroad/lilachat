@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CloudUpload, TriangleAlert } from 'lucide-react';
-import { formJobRows, formJobsLine, formSendOf, isStepForm, restoreSession, type CommandScope, type EphemeralAnswer, type FieldJob, type FormJobRow, type FormValues } from '@lilachat/shared';
+import { FORM_JOB_TITLE, formJobRows, formJobsLine, formSendOf, isStepForm, restoreSession, type CommandScope, type EphemeralAnswer, type FieldJob, type FormJobRow, type FormValues } from '@lilachat/shared';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import { Overlay } from '../../../ui/Overlay';
 import { AppForm } from '../AppForm';
@@ -60,8 +60,6 @@ async function reopened(job: FieldJob): Promise<Fix | null> {
 }
 
 const ACTION = 'min-h-11 rounded-full px-4 text-[14px] font-bold';
-const STATE_TITLE: Record<FormJobRow['state'], string> = { waiting: 'Por enviar', stuck: 'No se pudo enviar', refused: 'No se registró', doubt: 'Por confirmar' };
-
 function KeptFormsSheet(props: { rows: readonly FormJobRow[]; notice: string; onFix: (key: string) => void; onClose: () => void }) {
   const [discarding, setDiscarding] = useState<FormJobRow | null>(null);
   const [resending, setResending] = useState<FormJobRow | null>(null);
@@ -72,7 +70,7 @@ function KeptFormsSheet(props: { rows: readonly FormJobRow[]; notice: string; on
         {props.rows.map((row) => (
           <li key={row.key} data-testid={`registro-${row.state}`} className="rounded-[22px] bg-surface p-4">
             <p className="flex items-baseline justify-between gap-3"><span className="font-bold">{row.title}</span><span className="shrink-0 text-[13px] text-on-surface-variant">{row.when}</span></p>
-            <p className={`mt-1 text-[14px] ${row.state === 'waiting' ? 'text-on-surface-variant' : 'text-error'}`}>{STATE_TITLE[row.state]}. {row.text}</p>
+            <p className={`mt-1 text-[14px] ${row.state === 'waiting' ? 'text-on-surface-variant' : 'text-error'}`}>{FORM_JOB_TITLE[row.state]}. {row.text}</p>
             <div className="mt-2 flex flex-wrap justify-end gap-1">
               <button type="button" data-testid="btn-descartar-registro" onClick={() => setDiscarding(row)} className={`${ACTION} text-on-surface-variant`}>{row.state === 'doubt' ? 'Ya está registrado' : 'Descartar'}</button>
               {row.state === 'stuck' ? <button type="button" data-testid="btn-reintentar-registro" onClick={() => void retryForm(row.key)} className={`${ACTION} bg-primary/10 text-primary`}>Reintentar</button> : null}

@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Keyboard, Pressable, Text, View } from 'react
 import * as DocumentPicker from 'expo-document-picker';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Camera, FileText, Image as ImageIcon, X } from 'lucide-react-native';
-import type { FormField, FormPhotoStamp, PhotoProposal, StepSession, StepShot } from '@lilachat/shared';
+import type { FormField, FormPhotoStamp, PhotoProposal, StepFile, StepSession, StepShot } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { CAMERA_DENIED, cameraAllowed, FormCamera } from '../../camara/FormCamera';
 import type { PhotoUpload } from '../AppFormFields';
@@ -23,7 +23,7 @@ const PDF = 'application/pdf';
 export function useStepPhotos(field: PhotoDefinition, { session, upload, read }: StepPhotoDeps) {
   const [aiming, setAiming] = useState(false);
   const [denied, setDenied] = useState(false);
-  const add = (file: Pick<StepShot, 'uri' | 'mime' | 'name'>, stamp?: FormPhotoStamp) => void session.addShot(field.name, file, () => upload({ uri: file.uri, mime: file.mime }, stamp), read);
+  const add = (file: StepFile, stamp?: FormPhotoStamp) => void session.addShot(field.name, file, () => upload({ uri: file.uri, mime: file.mime }, stamp), read);
   const shoot = async () => {
     Keyboard.dismiss();
     const allowed = await cameraAllowed();
@@ -38,7 +38,7 @@ export function useStepPhotos(field: PhotoDefinition, { session, upload, read }:
   const file = async () => {
     const picked = await DocumentPicker.getDocumentAsync({ type: PDF, copyToCacheDirectory: true, multiple: false });
     const asset = picked.canceled ? undefined : picked.assets[0];
-    if (asset) add({ uri: asset.uri, mime: PDF, name: asset.name });
+    if (asset) add({ uri: asset.uri, mime: PDF, name: asset.name, size: asset.size });
   };
   const camera = aiming ? (
     <FormCamera

@@ -19,7 +19,7 @@ export function useStepPhotos(field: PhotoDefinition, { session, upload, read }:
   const add = (file: File | null | undefined) => {
     if (!file) return;
     const stamp = file.type === PDF ? undefined : (stampOfFile(file) ?? fileStampOf(field, file.lastModified));
-    void session.addShot(field.name, { uri: URL.createObjectURL(file), mime: file.type || 'image/jpeg', name: file.type === PDF ? file.name : undefined }, () => upload(file, stamp), read);
+    void session.addShot(field.name, { uri: URL.createObjectURL(file), mime: file.type || 'image/jpeg', size: file.size, name: file.type === PDF ? file.name : undefined }, () => upload(file, stamp), read);
   };
   const picker = (ref: typeof camera, testId: string, accept: string, capture?: 'environment') => <input ref={ref} type="file" data-testid={testId} accept={accept} capture={capture} className="hidden" onChange={(event) => { add(event.target.files?.[0]); event.target.value = ''; }} />;
   return {

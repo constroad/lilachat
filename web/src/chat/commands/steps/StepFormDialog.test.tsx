@@ -195,6 +195,17 @@ describe('registrar un pago', () => {
     expect(screen.getByTestId('revision').textContent).toContain('ProyectoPlanta Lurín');
   });
 
+  it('a PDF over 10 MB is said as soon as it is picked, and a lighter one goes on', async () => {
+    open(payment({ voucherUrl: { type: 'string', 'x-input': 'photo', 'x-gallery': true, 'x-accept': ['image', 'pdf'] } }), { read });
+    const heavy = new File(['x'], 'banco.pdf', { type: 'application/pdf' });
+    Object.defineProperty(heavy, 'size', { value: 10 * 1024 * 1024 + 1 });
+    takePhoto('pdf-voucherUrl', heavy);
+    expect(screen.getByText('El PDF pesa más de 10 MB. Elige uno más liviano.')).toBeTruthy();
+    expect(question()).toBe('Primero, el voucher');
+    takePhoto('pdf-voucherUrl', new File(['x'], 'banco.pdf', { type: 'application/pdf' }));
+    await waitFor(() => expect(question()).toBe('Revisa lo que leímos'));
+  });
+
   it('each service says its dates, the newest first', async () => {
     open(payment(), { read });
     await toTarget();

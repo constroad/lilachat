@@ -2,11 +2,14 @@ import { formFields, initialValues, validateFormValues, type AppForm, type FormF
 import { draftValues, keptAfterRefresh } from './appFormOptions.js';
 import type { FormSubmitOutcome } from './appActions.js';
 import { withReading, type VoucherReading } from './photoReadings.js';
+import { pdfProblem } from './formExtras.js';
 import { cleanAmount, listsAreStale, type FormFileInfo, type ReadingPhase } from './stepAnswers.js';
 import { answerStep, currentStep, goBack, openStep, openStepOfErrors, STEPS_START, stepErrorsOf, stepFormOf, stepsOf, type FormStep, type StepState } from './stepForms.js';
 
 /** A photo or a file of the form; `fileId` is null while it goes up. */
 export type StepShot = { key: string; uri: string; mime: string; name?: string; fileId: string | null };
+/** What was just picked; `size` in bytes when the device says it. */
+export type StepFile = Pick<StepShot, 'uri' | 'mime' | 'name'> & { size?: number };
 export type PhotoProposal = { kind: 'voucher'; voucher: VoucherReading } | { kind: 'tape'; levelCm: number } | null;
 type PhotoField = Extract<FormField, { kind: 'photo' }>;
 type UploadReply = { ok: true; fileId: string } | { ok: false; message: string };
@@ -132,10 +135,12 @@ export class StepSession {
   }
 
   /** A photo goes up as soon as it is taken; the first one of a step that reads it proposes its answer. */
-  async addShot(name: string, file: Pick<StepShot, 'uri' | 'mime' | 'name'>, upload: () => Promise<UploadReply>, read: (fileId: string) => Promise<PhotoProposal>): Promise<void> {
+  async addShot(name: string, { size, ...file }: StepFile, upload: () => Promise<UploadReply>, read: (fileId: string) => Promise<PhotoProposal>): Promise<void> {
     const field = this.fields.find((one) => one.name === name);
     if (field?.kind !== 'photo') return;
-    const kept = field.multiple ? [...(this.state.shots[name] ?? [])] : [];
+    const problem = pdfProblem({ mime: file.mime, size });
+    if (problem) return this.update({ errors: { ...this.state.errors, [name]: problem } });
+    const kept = this.keptShots(field);
     const shot: StepShot = { ...file, key: `shot-${(this.shotCount += 1)}`, fileId: null };
     const step = this.steps.find((one) => one.fields.includes(field));
     const reads = kept.length === 0 && (step?.look === 'gauge' || step?.look === 'voucher');
@@ -147,6 +152,10 @@ export class StepSession {
     if (fileId === null || !reads || !step) return;
     const proposal = turn === this.readingTurn ? await read(fileId).catch(() => null) : null;
     if (turn === this.readingTurn) this.propose(step, proposal);
+  }
+  /** A new photo joins the others, or takes the place of the only one. */
+  private keptShots(field: PhotoField): readonly StepShot[] {
+    return field.multiple ? (this.state.shots[field.name] ?? []) : [];
   }
   private startReading(): number {
     const turn = (this.readingTurn += 1);

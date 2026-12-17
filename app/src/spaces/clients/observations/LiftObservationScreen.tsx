@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { Camera, CheckCircle2, MapPin } from 'lucide-react-native';
 import { approximateLine, evidenceFiles, liftAction, liftRequest, OBSERVATION_NOTE_MAX, observationPlace, registeredLine, STATUS_PILLS, type Observation, type ObservationDocument } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
@@ -7,6 +7,7 @@ import { Pill } from '../reports/ReportSections';
 import { useFileViewer } from '../useFileViewer';
 import { BottomAction, CaptureButtons, CapturedRow, MediaRow, ObservationHeader, ObservationMapView, SectionTitle } from './ObservationParts';
 import { useEvidence, useObservationWrite, type ObservationTarget } from './useObservations';
+import { OwnedTextInput } from '../../../chat/commands/steps/OwnedTextInput';
 
 const MAP_HEIGHT = 150;
 
@@ -44,7 +45,7 @@ function AfterCard(props: { observation: Observation; evidence: ReturnType<typeo
       <CapturedRow items={evidence.items} onRemove={evidence.remove} />
       <CaptureButtons disabled={props.busy} onTake={(kind) => void evidence.take(kind)} />
       {evidence.message ? <Text className="text-[13px] text-error">{evidence.message}</Text> : null}
-      <TextInput testID="nota-levantamiento" value={props.note} onChangeText={props.onNote} maxLength={OBSERVATION_NOTE_MAX} multiline placeholder="Cómo se corrigió (opcional)" placeholderTextColor={colors['on-surface-variant']} className="min-h-[72px] rounded-xl border border-outline/20 bg-background p-3 text-[16px] text-on-surface" textAlignVertical="top" />
+      <OwnedTextInput inset testID="nota-levantamiento" value={props.note} onChangeText={props.onNote} maxLength={OBSERVATION_NOTE_MAX} multiline placeholder="Cómo se corrigió (opcional)" placeholderTextColor={colors['on-surface-variant']} className="min-h-[72px] rounded-xl border border-outline/20 bg-background p-3 text-[16px] text-on-surface" textAlignVertical="top" />
     </View>
   );
 }

@@ -35,11 +35,30 @@ export async function keepAside(baseName: string, key: string, info: unknown, bl
   }
 }
 
-export async function readAside(baseName: string): Promise<AsideEntry[]> {
+/** `prefix`: only those keys, so nobody reads files it did not ask for. */
+export async function readAside(baseName: string, prefix = ''): Promise<AsideEntry[]> {
   try {
     const store = await caches.open(storeOf(baseName));
-    const entries = await Promise.all((await store.keys()).map(async (request) => entryOf(request.url, await store.match(request))));
+    const entries = await Promise.all((await store.keys()).filter((request) => keyOf(request.url).startsWith(prefix)).map(async (request) => entryOf(request.url, await store.match(request))));
     return entries.flatMap((entry) => entry ?? []);
+  } catch {
+    return [];
+  }
+}
+
+/** One entry; `null` when there is none. */
+export async function readOneAside(baseName: string, key: string): Promise<AsideEntry | null> {
+  try {
+    return await entryOf(urlOf(key), await (await caches.open(storeOf(baseName))).match(urlOf(key)));
+  } catch {
+    return null;
+  }
+}
+
+/** The keys alone, without reading what they hold. */
+export async function asideKeys(baseName: string): Promise<string[]> {
+  try {
+    return (await (await caches.open(storeOf(baseName))).keys()).map((request) => keyOf(request.url));
   } catch {
     return [];
   }

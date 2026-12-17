@@ -46,6 +46,19 @@ describe('CTL-IMP trays as compact rows (design imp-01/imp-03, José 19/11)', ()
     expect(screen.getByTestId('bandeja-3')).toHaveTextContent(OPTIONAL_SAMPLE_TAG);
   });
 
+  it('a weight with a comma keeps it: the browser dropped it and «250,5» was saved as 2505 (José 17/12)', async () => {
+    // Arrange
+    const { onSubmit } = open('bandejas');
+    // Act
+    fireEvent.change(screen.getByTestId('campo-pesoSin1'), { target: { value: '250,5' } });
+    fireEvent.change(screen.getByTestId('campo-pesoCon1'), { target: { value: '480' } });
+    fireEvent.change(screen.getByTestId('campo-area1'), { target: { value: '0,178' } });
+    fireEvent.click(screen.getByTestId('btn-enviar-formulario'));
+    // Assert
+    expect(screen.getByTestId('campo-pesoSin1')).toHaveAttribute('inputmode', 'decimal');
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ pesoSin1: '250,5', pesoCon1: '480', area1: '0,178' }));
+  });
+
   it('typing in a row updates its state, and «Guardar» sends what a plain number field sends', async () => {
     // Arrange
     const { onSubmit } = open('bandejas');

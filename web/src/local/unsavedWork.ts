@@ -2,9 +2,10 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * What would be lost if the page closed now (José 16/12): not sent, and not kept by the browser.
+ * A `form` is one open with something written: it says nothing, but nothing reloads over it.
  * `saving` is being written; `refused` the browser did not take, and only sending it saves it.
  */
-export type UnsavedKind = 'file' | 'message' | 'report';
+export type UnsavedKind = 'file' | 'message' | 'report' | 'form';
 type Unsaved = { kind: UnsavedKind; state: 'saving' | 'refused' };
 
 let works: ReadonlyMap<string, Unsaved> = new Map();
@@ -43,7 +44,7 @@ const counted = (count: number, one: string, many: string) => (count === 0 ? [] 
 export function refusedText(all: Iterable<Unsaved> = works.values()): string {
   const kinds = [...all].filter((one) => one.state === 'refused').map((one) => one.kind);
   const of = (kind: UnsavedKind) => kinds.filter((one) => one === kind).length;
-  const parts = [...counted(of('file'), 'archivo', 'archivos'), ...counted(of('message'), 'mensaje', 'mensajes'), ...(of('report') ? ['los cambios de un informe'] : [])];
+  const parts = [...counted(of('file'), 'archivo', 'archivos'), ...counted(of('message'), 'mensaje', 'mensajes'), ...counted(of('form'), 'registro', 'registros'), ...(of('report') ? ['los cambios de un informe'] : [])];
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}` : (parts[0] ?? '');
 }
 

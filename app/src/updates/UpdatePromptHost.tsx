@@ -6,13 +6,18 @@ import { useLlamadas } from '../calls/ProveedorDeLlamadas';
 import { pendingFilesCount } from '../chat/colaDeArchivos';
 import { pendingOutboxCount } from '../chat/outboxStore';
 import { useColores } from '../ui/tema';
+import { ABOVE_OVERLAYS } from '../ui/overlay/OverlayHost';
+import { openOverlays, subscribeOverlays } from '../ui/overlays';
 import { useMargenes } from '../ui/useMargenes';
 import { restartDecision } from './applyPolicy';
-import { APK_PROMPT, apkNoticeNow, DISMISS_LABEL, RESTART_BLOCKED, RESTART_PROMPT, subscribeApkNotice, updatePromptOf, type UpdatePrompt } from './updatePrompt';
+import { workAtRisk } from './heldWork';
+import { APK_PROMPT, apkNoticeNow, DISMISS_LABEL, RESTART_BLOCKED, RESTART_PROMPT, WORK_AT_RISK, subscribeApkNotice, updatePromptOf, type UpdatePrompt } from './updatePrompt';
 import { Alert } from '../ui/ask/alert';
 
 /** Below the screen's own header, so the pill never covers the back arrow or the title. */
 const HEADER_CLEARANCE_DP = 60;
+/** Over every sheet and panel (José 17/12: inside a space almost everything is one, and it hid there), under the app lock. */
+const PILL_LAYER = { zIndex: ABOVE_OVERLAYS.zIndex - 1, elevation: ABOVE_OVERLAYS.elevation - 1 };
 
 /**
  * The update prompt over any screen, Spaces included (José 28/11): a compact pill under the
@@ -24,17 +29,20 @@ export function UpdatePromptHost({ bandOnScreen, onGoToList }: { bandOnScreen: b
   const { isUpdatePending } = Updates.useUpdates();
   const { hayLlamada } = useLlamadas();
   const apk = useSyncExternalStore(subscribeApkNotice, apkNoticeNow);
+  const open = useSyncExternalStore(subscribeOverlays, openOverlays);
   const [restartDismissed, setRestartDismissed] = useState(false);
-  const prompt = updatePromptOf({ otaPending: isUpdatePending, restartDismissed, inCall: hayLlamada, apk, bandOnScreen });
+  const prompt = updatePromptOf({ otaPending: isUpdatePending, restartDismissed, inCall: hayLlamada, apk, bandOnScreen, openOverlays: open });
   if (!prompt) return null;
 
   const onAction = () => {
+    // The installer closes the app too: a half-filled form is never thrown away by an update.
+    if (workAtRisk() > 0) return Alert.alert(RESTART_PROMPT.text, WORK_AT_RISK);
     if (prompt.kind === 'apk') {
       onGoToList();
       apkNoticeNow()?.update();
       return;
     }
-    const decision = restartDecision({ updatePending: isUpdatePending, callInProgress: hayLlamada, unsentMessages: pendingOutboxCount(), unsentFiles: pendingFilesCount() });
+    const decision = restartDecision({ updatePending: isUpdatePending, callInProgress: hayLlamada, unsentMessages: pendingOutboxCount(), unsentFiles: pendingFilesCount(), atRisk: 0 });
     if (decision === 'unsent') Alert.alert(RESTART_PROMPT.text, RESTART_BLOCKED);
     else if (decision === 'apply') void Updates.reloadAsync();
   };
@@ -53,7 +61,7 @@ function UpdatePill({ prompt, onAction, onDismiss }: { prompt: NonNullable<Updat
   const label = restart ? RESTART_PROMPT.text : mandatory ? APK_PROMPT.mandatory : APK_PROMPT.suggested(prompt.version);
   const Icon = restart ? RefreshCw : ArrowDownToLine;
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: margins.cabecera + HEADER_CLEARANCE_DP }} className="items-center px-4">
+    <View pointerEvents="box-none" style={{ ...PILL_LAYER, position: 'absolute', left: 0, right: 0, top: margins.cabecera + HEADER_CLEARANCE_DP }} className="items-center px-4">
       <View testID="aviso-actualizacion-global" className="flex-row items-center gap-2 rounded-full border border-outline/15 bg-surface py-1 pl-3 pr-1 shadow-sm">
         <Icon size={14} color={colors.primary} />
         <Text className="text-[13px] font-semibold text-on-surface" numberOfLines={1}>{label}</Text>

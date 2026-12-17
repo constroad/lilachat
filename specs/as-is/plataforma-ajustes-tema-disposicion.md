@@ -192,8 +192,9 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
 - **Cabecera de la lista en el teléfono** (15/12, `chat/phoneList/`): la marca y un
   «Chats» de 32 px con «N sin leer» se desplazan con la lista; la barra compacta con
   «Chats» entra con un fundido que sigue al scroll (15/12 noche, sin salto). Personal: logo de Lilachat + «Obrix» + flecha (abre el
-  selector de espacios; nunca «Personal»); a la derecha el ⋮ de siempre (`ChatListMenu.tsx`)
-  y el avatar. Un espacio: ver `plataforma-espacios-y-canales.md`. Sin el botón de tema
+  selector de espacios; nunca «Personal»); a la derecha solo
+  el avatar: el ⋮ (`ChatListMenu.tsx`) queda en el escritorio. En el teléfono el lápiz abre «Nuevo chat» con grupo, borrador y
+  deuda, y «No leídos» trae «Marcar todo como leído», como el APK (17/12). Un espacio: ver `plataforma-espacios-y-canales.md`. Sin el botón de tema
   (está en Ajustes › Apariencia) ni el lápiz (pasó a la barra).
 - **Shell móvil** (solo con `pointer: coarse`, 05/11):
   - `pwa/visualViewport.ts`: `--app-height` y `data-keyboard` para el teclado; `--keyboard-now` y `--keyboard-last` para el panel de emojis (16/12).
@@ -204,7 +205,11 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   - `pwa/pullToRefresh.tsx`: deslizar para actualizar.
   - `pwa/conexion.ts`: un corte corto no muestra cartel.
 - **Instalar la PWA:**
-  - `pwa/installPrompt.ts`: captura `beforeinstallprompt` desde `main.tsx`.
+  - `pwa/installPrompt.ts`: captura `beforeinstallprompt` desde `main.tsx`. Tras «Instalar», la franja dice «Instalando Obrix…»,
+    «Obrix quedó instalada» solo cuando el teléfono la tiene (`getInstalledRelatedApps`, hasta 90 s; por eso los dos
+    manifiestos llevan `related_applications`), o «No se pudo confirmar la instalación» con los pasos (17/12). El APK y la PWA
+    conviven, las dos como «Obrix»: la PWA lleva el ícono blanco y el APK el negro.
+  - **Cuál está abierta** (17/12): «Ayuda y versión» dice `PWA 0.1.x`, `Web 0.1.x` (navegador) o `APK 0.1.x`.
   - `pwa/InstallStrip.tsx` dentro de la lista: iPhone «Ver cómo»; Android lleva al APK
     de LilaStore salvo que la cuenta ya lo tenga (`useHasAndroidApp.ts`,
     `GET /api/me/android-app`); en computadora no sale.

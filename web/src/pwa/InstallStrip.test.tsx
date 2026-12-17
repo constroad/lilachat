@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ENLACE_DE_DESCARGA } from '@lilachat/shared';
 import { InstallStrip } from './InstallStrip';
 import { InstallRow } from './IphoneInstallGuide';
-import { catchInstallPrompt } from './installPrompt';
+import { catchInstallPrompt, forgetInstall } from './installPrompt';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 6) Chrome/130.0 Mobile Safari/537.36';
@@ -21,7 +21,10 @@ function serverSays(body: unknown, status = 200) {
 
 afterEach(() => {
   // The module keeps the browser's offer: it does not pass to the next test.
-  act(() => void window.dispatchEvent(new Event('appinstalled')));
+  act(() => {
+    window.dispatchEvent(new Event('appinstalled'));
+    forgetInstall();
+  });
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -92,7 +95,8 @@ describe('InstallStrip', () => {
     expect(await screen.findByTestId('franja-instalar')).toHaveTextContent('Instala Obrix en este teléfono');
     await userEvent.click(screen.getByTestId('btn-franja-instalar'));
     await waitFor(() => expect(prompt).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByTestId('franja-instalar')).toBeNull());
+    expect(await screen.findByTestId('instalacion-installing')).toHaveTextContent('Instalando Obrix');
+    expect(screen.queryByTestId('franja-instalar')).toBeNull();
   });
 
   it('installed and later uninstalled, it is offered again (José 16/12); refused, it waits', async () => {
@@ -105,6 +109,7 @@ describe('InstallStrip', () => {
     await userEvent.click(await screen.findByTestId('btn-franja-instalar'));
     await waitFor(() => expect(screen.queryByTestId('franja-instalar')).toBeNull());
     unmount();
+    act(forgetInstall);
     render(<InstallStrip jwt="jwt" />);
     offerWith('dismissed');
     await userEvent.click(await screen.findByTestId('btn-franja-instalar'));

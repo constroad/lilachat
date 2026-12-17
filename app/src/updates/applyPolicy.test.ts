@@ -8,6 +8,7 @@ const idleReturn: ApplyContext = {
   callInProgress: false,
   unsentMessages: 0,
   unsentFiles: 0,
+  atRisk: 0,
 };
 
 describe('shouldApplyUpdateNow (OTA applies only when nobody is using the app)', () => {
@@ -40,6 +41,11 @@ describe('shouldApplyUpdateNow (OTA applies only when nobody is using the app)',
 
   it('never reloads during a call', () => {
     expect(shouldApplyUpdateNow({ ...idleReturn, callInProgress: true })).toBe('in-call');
+  });
+
+  it('never reloads over something open: a form may be half filled, whoever asks (José 17/12)', () => {
+    expect(shouldApplyUpdateNow({ ...idleReturn, atRisk: 1 })).toBe('at-risk');
+    expect(restartDecision({ ...idleReturn, atRisk: 1 })).toBe('at-risk');
   });
 
   it('never reloads with a message still waiting in the outbox', () => {
@@ -80,7 +86,7 @@ describe('shouldCheckForUpdate (a quiet check, never a hammer)', () => {
 });
 
 describe('restartDecision («Reiniciar» from the prompt, José 28/11)', () => {
-  const asked = { updatePending: true, callInProgress: false, unsentMessages: 0, unsentFiles: 0 };
+  const asked = { updatePending: true, callInProgress: false, unsentMessages: 0, unsentFiles: 0, atRisk: 0 };
 
   it('restarts at once, with no absence needed', () => {
     expect(restartDecision(asked)).toBe('apply');

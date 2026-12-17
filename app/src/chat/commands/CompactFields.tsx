@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronUp, Info } from 'lucide-react-native';
 import { isBlankAnswer, openRoleOf, OPTIONAL_SAMPLE_LABEL, OPTIONAL_SAMPLE_TAG, roleCardsNote, sectionSlug, SAMPLES_NOTE, sampleColumnsOf, sampleRowMessage, sampleRowsOf, sampleTagOf, type FormField, type FormValues, type RoleCard, type SampleRow } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { ErrorLine, Label } from './AppFormFields';
+import { OwnedTextInput } from './steps/OwnedTextInput';
 
 /**
  * The compact pieces of a CTL-IMP section (design imp-01/02/03, José 19/11): the lane as chips and the
@@ -97,7 +98,7 @@ function SampleInput(props: { field: Extract<FormField, { kind: 'number' }>; val
   const text = typeof props.value === 'string' || typeof props.value === 'number' ? String(props.value) : '';
   return (
     <View className={`h-11 min-w-0 flex-1 flex-row items-center rounded-lg border bg-background px-2 ${props.invalid ? 'border-error' : 'border-outline/25'}`}>
-      <TextInput testID={`campo-${field.name}`} accessibilityLabel={field.label} value={text} placeholder="—" placeholderTextColor={colors['on-surface-variant']} keyboardType={field.integer ? 'number-pad' : 'decimal-pad'} onChangeText={(next) => props.onChange(next === '' ? undefined : next)} className="min-w-0 flex-1 py-0 text-right text-[15px] text-on-surface" style={{ fontVariant: ['tabular-nums'] }} />
+      <OwnedTextInput inset testID={`campo-${field.name}`} accessibilityLabel={field.label} value={text} placeholder="—" placeholderTextColor={colors['on-surface-variant']} keyboardType={field.integer ? 'number-pad' : 'decimal-pad'} onChangeText={(next) => props.onChange(next === '' ? undefined : next)} className="min-w-0 flex-1 py-0 text-right text-[15px] text-on-surface" style={{ fontVariant: ['tabular-nums'] }} />
       {field.unit ? <Text className="ml-1 text-[11px] text-on-surface-variant">{field.unit}</Text> : null}
     </View>
   );

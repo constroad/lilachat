@@ -4,6 +4,9 @@
 
 
 - **Sin señal (26/11):** la lista de acciones de cada chat (el ⚡) se guarda en el teléfono (`lilachat:space-cache:<espacio>:commands:<chat>`) y se muestra sin red; si ofrece «Visita técnica», se guarda también la plantilla de la visita (`plataforma-sin-senal.md`).
+- **Formularios sin señal (17/12, PWA):** ingreso de material, medir tanque, horómetro y consumo se abren desde su copia y se envían al volver la red, una sola vez (`commands/offline/`, `shared/formDesk.ts`, `server/src/bots/queuedForms.ts`). Detalle: `plataforma-sin-senal.md` §3-ter.
+- **Códigos de agentes al responder un formulario (17/12):** con `errors`, `unavailable` (no se guardó, se reenvía tras `retry_after_s`) y `unconfirmed` (nadie sabe si se guardó, no se reenvía solo) pasan al cliente junto a `rate_limited`.
+
 ## 1. Qué es
 
 Es cómo una persona le pide algo a una app instalada.
@@ -132,6 +135,14 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 - `tarjetas/TarjetaDelMensaje.tsx` dibuja también el movimiento de una deuda personal (`ref.tipo: 'deuda'`, 10/12): `web/src/chat/debts/DebtMovementCard.tsx`, ver `chat-notas.md`.
 - `web/src/chat/tarjetas/` también guarda tarjetas de la info del chat que no son de un bot:
   `ChecklistsCard.tsx` y `RemindersCard.tsx` (27/11). Están documentadas en `chat-agenda-encuestas-checklists.md`.
+
+### Texto y números que se escriben (17/12)
+
+- **APK:** los campos de texto y número de un formulario (`TypedField`, las bandejas, las filas de una lista) escriben con
+  `steps/OwnedTextInput.tsx`, como los pasos. Con `value`, corregir en medio de un texto ponía las letras al revés.
+  `inset` deja el relleno de la caja. Lo fija `steps/editedInPlace.test.ts`.
+- **Web:** un número se escribe en `web/src/ui/NumberInput.tsx`: texto con teclado decimal, coma o punto. `type="number"`
+  perdía la coma («250,5» → 2505). El formulario manda lo escrito y `validateFormValues` lo lee.
 
 ### Formularios por pasos (16/12, prototipo v13 aprobado por José)
 
@@ -347,3 +358,4 @@ Tests: `shared/src/step*.test.ts`, `optionDates`, `photoReadings`, `heldForms`; 
 Las cifras entre paréntesis son casos `it(...)` contados el 17/11.
 
 **25/11:** `OpenServiceContext` (`web/src/chat/botBlocks/cardCommand.ts`) acepta un `reportId` opcional: la tarjeta «INFORME» abre ese informe en «Informes» (ver `obra-canal-cliente-y-tutoriales.md`).
+- **17/12** · «Despachos» abre desde el ⚡ de un chat aunque la página todavía no tenga sesión (sin señal): `despachos-de-planta.md` › «Sin señal».

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { answerOfOutcome, noticeIsFor, replaceAnswer, withAnswer, withNotice, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { answerOfOutcome, noticeIsFor, replaceAnswer, withAnswer, withNotice, worksOffline, type CardContext, type CommandNotice, type CommandOutcome, type CommandScope, type FileTap, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import type { ApiResult } from '../../api';
 import { currentSocket } from '../../useSocket';
 import { runShortcut } from './commandsApi';
+import { formDesk } from './offline/formQueueStore';
 import { useSocketTurn } from '../../socketTurn';
 import { useAnswerTimeouts } from './useAnswerTimeouts';
 import { useAppFormCalls } from './useAppFormCalls';
@@ -57,11 +58,17 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
   }, [pages]);
 
   const runAction = useCallback((row: ShortcutRow, values?: ShortcutValues) => {
-    if (!jwt || !scope) return Promise.resolve(false);
+    const offline = worksOffline(row);
+    if (!scope || (!jwt && !offline)) return Promise.resolve(false);
     if (row.link && !values) pages.prepare(preparePage());
     const named = row.kind === 'command' ? { command: row.key } : { command: '', action: row.name };
     const start = { appName: row.appName, ...named, ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}), ...(values ? {} : { row, fileTap: { at: Date.now(), promised: false, page: true as const } }) };
-    return track(start, () => runShortcut(jwt, scope, row, values));
+    // Its copy opens when there is no signal (José 17/12).
+    const openKept = async (): Promise<ApiResult<CommandOutcome>> => {
+      const reply = await formDesk.open(scope, row, values);
+      return reply.ok ? reply : { ok: false, status: reply.status ?? 0, message: reply.message ?? 'Sin conexión. Revisa tu internet.' };
+    };
+    return track(start, () => (offline ? openKept() : runShortcut(jwt!, scope, row, values)));
   }, [jwt, scope, track, pages]);
 
   const forms = useAppFormCalls({ jwt, scope: scopeRef, setAnswers, setOpenFormId });
@@ -74,6 +81,7 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
       if (!scopeRef.current || !noticeIsFor(answersRef.current, notice, scopeRef.current)) return;
       const tap = answersRef.current.find((entry) => entry.commandId === notice.commandId)?.fileTap;
       if (await pages.follow({ state: 'answered', response: notice.response }, tap)) return removeAnswer(notice.commandId);
+      if (notice.response.form) await formDesk.adopt(notice.commandId, notice.response);
       setAnswers((list) => withNotice(list, notice));
       if (notice.response.form) setOpenFormId(notice.commandId);
     };
@@ -84,6 +92,7 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
   }, [key, jwt, socketTurn, pages, removeAnswer]);
 
   const dismiss = useCallback((commandId: string) => {
+    void formDesk.close(commandId);
     setAnswers((list) => list.filter((entry) => entry.commandId !== commandId));
     setOpenFormId((open) => (open === commandId ? null : open));
   }, []);

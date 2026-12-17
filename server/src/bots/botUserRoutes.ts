@@ -12,6 +12,7 @@ import { pointOf, stampAskedOf } from './stampAsked.js';
 import { formPlace, readSignedFile, storeFormPhoto, submitForm, type PhotoStampAsked } from './botForms.js';
 import { receiveFormFile } from './formFileUpload.js';
 import { previewForm, refreshForm } from './botFormLive.js';
+import { doneAtOf, formCopiesOf, keyedRunOf, openQueuedForm } from './queuedForms.js';
 import { readFormPhoto } from './botPhotoRead.js';
 import { appChannelsOf } from './botChannels.js';
 import { acceptAppScopes, revokeInstallation } from './botInstall.js';
@@ -34,6 +35,7 @@ const isId = (value: unknown): value is string => typeof value === 'string' && T
 const ONE_MINUTE_MS = 60_000;
 const COMMANDS_PER_MINUTE = 20;
 const PHOTO_READS_PER_MINUTE = 10;
+const FORM_COPIES_PER_MINUTE = 6;
 
 async function adminOf(workspaceId: string, userId: Types.ObjectId): Promise<boolean> {
   if (!isId(workspaceId)) return false;
@@ -66,6 +68,7 @@ export function buildBotUserRouter(): Router {
   const router = Router();
   const commandTries = crearLimiteDeIntentos({ maximo: COMMANDS_PER_MINUTE, ventanaMs: ONE_MINUTE_MS });
   const photoReads = crearLimiteDeIntentos({ maximo: PHOTO_READS_PER_MINUTE, ventanaMs: ONE_MINUTE_MS });
+  const formCopies = crearLimiteDeIntentos({ maximo: FORM_COPIES_PER_MINUTE, ventanaMs: ONE_MINUTE_MS });
   // The composer's «/» (§c-bis): asked once per space when the line starts with a slash, never polled.
   // `?chat=<id>` for a chat's «/» and «+», `?place=space` for the ⚡: only what the admin enabled there (R160).
   router.get('/workspaces/:id/commands', requireSession, asyncRoute(async (req, res) => {
@@ -103,9 +106,20 @@ export function buildBotUserRouter(): Router {
     const userId = req.session!.userId;
     if (!commandTries.permitir(String(userId))) return void res.status(429).set('Retry-After', '60').json({ message: 'Más de 20 acciones por minuto. Espera un momento.' });
     const input = { appId: req.body?.app_id, shortcut: req.body?.shortcut, forms: req.body?.forms, values: req.body?.values };
-    const outcome = (await openChannelServiceLink(userId, req.params.chatId, input)) ?? (await invokeShortcut(userId, scopeOf(req), input));
+    const outcome = (await openChannelServiceLink(userId, req.params.chatId, input)) ?? (await invokeShortcut(userId, scopeOf(req), input, keyedRunOf(userId, req.body?.send_key)));
     if ('error' in outcome) return void res.status(outcome.status).json({ error: outcome.error, message: outcome.message });
     res.json(outcome);
+  }));
+  // A form the phone kept without signal (José 17/12): its run by the phone's key, and the copies it keeps ahead.
+  router.post(['/chats/:chatId/queued-forms', '/workspaces/:id/queued-forms'], requireSession, asyncRoute(async (req, res) => {
+    const outcome = await openQueuedForm(req.session!.userId, scopeOf(req), req.body ?? {});
+    if ('errors' in outcome) return void res.status(outcome.status).json({ errors: outcome.errors });
+    if ('error' in outcome) return void res.status(outcome.status).json({ error: outcome.error, message: outcome.message });
+    res.json(outcome);
+  }));
+  router.post(['/chats/:chatId/form-copies', '/workspaces/:id/form-copies'], requireSession, asyncRoute(async (req, res) => {
+    if (!formCopies.permitir(String(req.session!.userId))) return void res.status(429).set('Retry-After', '60').json({ message: 'Espera un momento.' });
+    res.set('Cache-Control', 'no-store').json({ forms: await formCopiesOf(req.session!.userId, scopeOf(req), req.body ?? {}) });
   }));
   // App forms (R160): the photo first, then the form; sending it is the person's confirmation.
   router.post(['/chats/:chatId/commands/:commandId/files', '/workspaces/:id/commands/:commandId/files'], requireSession, receiveFormFile, asyncRoute(async (req, res) => {
@@ -131,7 +145,7 @@ export function buildBotUserRouter(): Router {
     res.set('Cache-Control', 'no-store').json(outcome);
   }));
   router.post(['/chats/:chatId/commands/:commandId/form', '/workspaces/:id/commands/:commandId/form'], requireSession, asyncRoute(async (req, res) => {
-    const outcome = await submitForm(req.session!.userId, scopeOf(req), req.params.commandId!, req.body?.values);
+    const outcome = await submitForm(req.session!.userId, scopeOf(req), req.params.commandId!, req.body?.values, doneAtOf(req.body, Date.now()));
     if ('errors' in outcome) return void res.status(outcome.status).json({ errors: outcome.errors, ...(outcome.code ? { code: outcome.code } : {}), ...(outcome.retryAfterS ? { retry_after_s: outcome.retryAfterS } : {}) });
     if ('error' in outcome) return void res.status(outcome.status).json({ message: outcome.message });
     res.json(outcome);

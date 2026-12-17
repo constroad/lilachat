@@ -64,7 +64,7 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 - Los recordatorios, eventos, cumpleaños y tareas asignadas avisan también en el navegador (16/12, ver
   `plataforma-avisos-push.md`). Tocar uno personal abre `/agenda`, que lleva a esta pantalla (`agendaLink.ts`).
 
-- Crear encuesta: `agenda/CreatePollPanel.tsx › CreatePollOverlay` (lógica en `useNewPoll.ts`): lo mismo y con el mismo cuerpo que el APK, también «Resultados anónimos»; hasta 10 opciones; salir con algo escrito pregunta (16/12).
+- Crear encuesta: `agenda/CreatePollPanel.tsx › CreatePollOverlay` (lógica en `useNewPoll.ts`; título grande dentro de la página, como evento y recordatorio): lo mismo y con el mismo cuerpo que el APK, también «Resultados anónimos»; hasta 10 opciones; salir con algo escrito pregunta (16/12).
 - Encuestas: `agenda/PollsPage.tsx` (`PollsPage`, la página que abre la barra del celular; `PollList`, la lista, también en la pestaña «Encuestas» de `AgendaOverlay`, donde el «+» crea una encuesta), con `PollBallot.tsx` y `usePollActions.ts` (votar, cerrar, eliminar), que también usa la tarjeta del chat.
 - Formularios (16/12, los mismos del APK y con el mismo cuerpo): página común `agenda/AgendaFormPage.tsx` con `useAskToClose.tsx` (salir con algo escrito pregunta) y `useTopEscape.ts` (Escape cierra solo lo de encima). Piezas: `WhenRowWeb.tsx`, `PlaceRowWeb.tsx`, `NoteFieldWeb.tsx`, `GuestsCard.tsx`.
 - Crear, editar y cancelar un evento: `agenda/CreateEventPanel.tsx › CreateEventOverlay` (lógica en `useEventFormWeb.ts`): nombre, descripción, inicio, hora de fin, lugar, invitados, «Avisar 1 hora antes» y «Pueden invitar a otros».
@@ -190,6 +190,7 @@ La cola de tarjetas y la línea de Pendientes están en `bots-asistente-rutinas-
 - **APK:** `agenda/alarmView.test.ts`, `agenda/openPlace.test.ts`.
 - **Web:** `agenda/CreatePanels`, `agenda/PollsPage`, `agenda/EventForm`, `agenda/AgendaOverlay`, `agenda/CreateChecklist`, `agenda/CrearRecordatorio`, `agenda/RepeatPickerWeb`, `agenda/LineaDePendientes`,
   `chat/tarjetas/TaskDialog`, `chat/tarjetas/TarjetaDelMensaje`, `chat/LineaDeSistema`.
+- **«Nuevo chat» en la web** (`NewChatOverlay` de `CreatePanels`, 17/12): además de los contactos y «Tú», trae «Nuevo grupo», «Nuevo borrador» y «Nueva deuda», como el APK.
 - **Maestro:** ninguno.
 
 **25/11:** `useServiceFocus` (`app/src/chat/workPlan/ChannelWorkTabs.tsx`) guarda también el `reportId` de una tarjeta «INFORME» y lo pasa a «Servicios» (ver `obra-canal-cliente-y-tutoriales.md`).

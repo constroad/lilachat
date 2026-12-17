@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Camera, Loader2, X } from 'lucide-react';
 import { fileStampOf, formShotFiles, type FormPhotoStamp, type FormField } from '@lilachat/shared';
 import { usePortalFileViewer } from '../../spaces/clients/PortalFileViewer';
+import { useKeptPhotos } from './offline/keptPhotos';
 import { stampOfFile } from '../camera/shotStamp';
 import { shootOrPick } from '../camera/cameraRequests';
 
@@ -9,14 +10,18 @@ type PhotoList = Extract<FormField, { kind: 'photo' }>;
 type Shot = { key: string; preview: string; fileId: string | null };
 type Upload = (file: File, stamp?: FormPhotoStamp) => Promise<{ ok: true; fileId: string } | { ok: false; message: string }>;
 
+/** What the form already had: only a refused send opened again («Corregir»). */
+const shotsKept = (value: unknown, kept: Readonly<Record<string, string>>): Shot[] => (Array.isArray(value) ? value : []).flatMap((id: string) => (kept[id] ? [{ key: id, preview: kept[id], fileId: id }] : []));
+
 /**
  * Several photos (José, 24/10: the tank tape and the material receipt): add,
  * remove any and add again. Each goes up at once; the form carries the ids in
  * order. The APK's twin is `PhotoListField` there.
  */
-export function PhotoListField({ field, error, onChange, upload }: { field: PhotoList; error?: string; onChange: (value: unknown) => void; upload: Upload }) {
+export function PhotoListField({ field, value, error, onChange, upload }: { field: PhotoList; value?: unknown; error?: string; onChange: (value: unknown) => void; upload: Upload }) {
   const input = useRef<HTMLInputElement>(null);
-  const [shots, setShots] = useState<Shot[]>([]);
+  const kept = useKeptPhotos();
+  const [shots, setShots] = useState<Shot[]>(() => shotsKept(value, kept));
   const [message, setMessage] = useState<string | undefined>();
   const publish = (next: Shot[]) => {
     const ids = next.map((shot) => shot.fileId).filter((id): id is string => id !== null);

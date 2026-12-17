@@ -30,9 +30,11 @@ El nombre visible y el logo de la app de chat de ConstRoad. Desde el **15/12/202
     y `notification-icon.png`.
   - El ícono chico de las notificaciones de llamada, por densidad
     (`app/modules/llamada-entrante/android/src/main/res/drawable-*/notification_icon.png`).
-  - Web (`web/public/icons/`): `icon-192.png`, `icon-512.png`, `maskable-512.png` (al 95 %: la máscara redonda no corta las puntas) y
+  - Web (`web/public/icons/`): `icon-192.png`, `icon-512.png`, `badge-96.png` (solo la silueta: el ícono chico del aviso en Android; con el fondo salía un cuadrado blanco, 17/12), `maskable-512.png` (al 95 %: la máscara redonda no corta las puntas) y
     `apple-touch-icon.png` (a sangre) y la tarjeta al compartir `og-1200x630.png`.
-- El manifest y el `index.html` piden los íconos con `?v=2`: al cambiar el dibujo se sube el número, o el navegador
+- **La PWA instalada lleva la marca sobre su baldosa blanca** (`pwa-192.png`, `pwa-512.png`, `pwa-maskable-512.png`, tono `oscuro` de `LOGO`), para no
+  confundirla con el APK, que la lleva negra; las dos se llaman «Obrix» (José 17/12). El iPhone, que no tiene APK, sigue con `apple-touch-icon.png`.
+- El `index.html` pide los íconos con `?v=2`: al cambiar el dibujo se sube el número, o el navegador
   y la PWA instalada se quedan con el viejo.
 - El ícono y el nombre del APK son **nativos**: una OTA no los cambia, hace falta un APK nuevo.
 

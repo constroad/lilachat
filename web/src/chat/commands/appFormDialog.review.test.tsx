@@ -51,7 +51,7 @@ describe('«Corregir datos» is a header the person opens', () => {
     expect(screen.queryByTestId('campo-monto')).toBeNull();
     fireEvent.click(screen.getByTestId(HEADER));
     expect(screen.getByTestId(HEADER)).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('campo-monto')).toHaveValue(100);
+    expect(screen.getByTestId('campo-monto')).toHaveValue('100');
     fireEvent.click(screen.getByTestId(HEADER));
     expect(screen.queryByTestId('campo-monto')).toBeNull();
   });
@@ -61,7 +61,7 @@ describe('«Corregir datos» is a header the person opens', () => {
     delete properties.monto!.default;
     draw(review(properties));
     expect(screen.getByTestId(HEADER)).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('campo-monto')).toHaveValue(null);
+    expect(screen.getByTestId('campo-monto')).toHaveValue('');
   });
 
   it('opens by itself when the app refuses a field inside, and says why under it', async () => {

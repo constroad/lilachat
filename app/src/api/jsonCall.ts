@@ -9,12 +9,12 @@ const NO_CONNECTION = 'Sin conexión. Inténtalo de nuevo.';
 
 export type JsonResult<T> = { ok: true; data: T } | { ok: false; message?: string; status?: number };
 
-export async function jsonCall<T>(url: string, jwt: string, init: RequestInit = {}): Promise<JsonResult<T>> {
+export async function jsonCall<T>(url: string, jwt: string, init: RequestInit = {}, limitMs = TIMEOUT_MS): Promise<JsonResult<T>> {
   try {
     const response = await fetch(url, {
       ...init,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}`, ...buildHeader(), ...(init.headers ?? {}) },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(limitMs),
     });
     const payload = await readJson(response);
     if (!response.ok) {

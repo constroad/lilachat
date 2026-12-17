@@ -1,24 +1,36 @@
-import { DispatchDesk, dispatchToolsPath, driveFileRefusal, limaDay, ownRefusalOf, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type DriveUpload, type KeptUpload, type UploadAsked } from '@lilachat/shared';
+import { DispatchDesk, dispatchToolsPath, driveFileRefusal, limaDay, ownRefusalOf, resumeDispatches, stampFieldsOf, temperatureReading, type DispatchPlace, type DispatchPort, type DriveUpload, type KeptUpload, type UploadAsked } from '@lilachat/shared';
 import { api } from '../../api';
 import { stampOfFile, withStamp } from '../../chat/camera/shotStamp';
 import { prepared, sendFor } from '../clients/useDriveUpload';
+import { offlinePlant, plantsWaiting } from './plantMemory';
 import { shelfHere } from './uploadShelf';
+
+/** A little over what our server waits for Portal; past it, it is a wifi that does not answer. */
+const ANSWER_MS = 20_000;
+function limit(): AbortSignal {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ANSWER_MS);
+  return controller.signal;
+}
 
 /** Our server's answer, also a refusal of its own (`status` 403 or 404 bring their code); null when nothing came back. */
 const portOf = ({ jwt, spaceId, chatId }: DispatchPlace): DispatchPort => ({
   async send(tool, args, requestId) {
-    const reply = await api<unknown>(dispatchToolsPath(spaceId), { jwt, body: { tool, args, request_id: requestId, ...(chatId ? { chat_id: chatId } : {}) } });
+    const reply = await api<unknown>(dispatchToolsPath(spaceId), { jwt, signal: limit(), body: { tool, args, request_id: requestId, ...(chatId ? { chat_id: chatId } : {}) } });
     return reply.ok ? reply.data : ownRefusalOf(reply.status, reply.message);
   },
   newId: () => crypto.randomUUID(),
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 });
 
-export const openDesk = (place: DispatchPlace): DispatchDesk => new DispatchDesk(portOf(place), limaDay(Date.now()));
+export const openDesk = (place: DispatchPlace): DispatchDesk => new DispatchDesk(offlinePlant(place.spaceId, portOf(place)), limaDay(Date.now()));
 
 const HTTP_OK_FROM = 200;
 const HTTP_OK_TO = 300;
 const accepted = (status?: number) => status !== undefined && status >= HTTP_OK_FROM && status < HTTP_OK_TO;
+
+/** Opened without signal there is no token yet: the open screen goes on with the one that came. */
+export const renewDesk = (place: DispatchPlace): void => void offlinePlant(place.spaceId, portOf(place));
 
 /** A file of the phone on its way to Portal, small and with its stamp when the camera put one. */
 export function uploadOf(place: DispatchPlace, file: File, thermometer: boolean): UploadAsked {
@@ -44,6 +56,13 @@ export const keptUploads = async (place: DispatchPlace): Promise<KeptUpload[]> =
   (await shelfHere().waiting(place.spaceId)).map(({ id, dispatchId, thermometer, source }) => ({
     id, dispatchId, asked: uploadOf(place, source.stamp ? withStamp(source.file, source.stamp) : source.file, thermometer),
   }));
+
+/** The network came back, or the page did: what waits leaves by itself, also with «Despachos» closed. */
+export async function sendWaitingDispatches(jwt: string): Promise<void> {
+  if (!jwt || !navigator.onLine) return;
+  const spaces = new Set([...(await plantsWaiting()), ...(await shelfHere().spaces())]);
+  await resumeDispatches([...spaces].map((spaceId) => ({ jwt, spaceId })), openDesk, keptUploads);
+}
 
 /** The photo that starts the production, kept in Obrix: our server hands Portal its signed address. */
 export async function keepPhoto(place: DispatchPlace, file: File): Promise<{ photoId: string } | { message: string }> {

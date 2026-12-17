@@ -8,7 +8,7 @@ export function backupValue(state: EstadoDeRespaldo, now: number): string {
   return state.ultimoRespaldoEn === null ? 'Pendiente' : haceCuanto(state.ultimoRespaldoEn, now);
 }
 
-/** «Ayuda y versión»: the version waiting to be installed, or the one running. */
+/** «Ayuda y versión»: the version waiting to be installed, or the one running. «APK»: the PWA looks the same and says «PWA» (José 17/12). */
 export function versionValue(check: ResultadoDelChequeo | null, installed: string): string {
-  return check?.estado === 'hay-nueva' ? `Nueva ${check.version}` : installed;
+  return check?.estado === 'hay-nueva' ? `Nueva ${check.version}` : `APK ${installed}`;
 }

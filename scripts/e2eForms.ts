@@ -117,11 +117,13 @@ export const pickVoucher = (name: string): boolean => {
   return name in VOUCHERS;
 };
 
-type EventData = { shortcut?: string; form_id?: string; kind?: string; values?: Values };
+type EventData = { shortcut?: string; shortcuts?: string[]; form_id?: string; kind?: string; values?: Values };
 /** Null when the event is not one of these. */
 export function formsAnswer(type: string | undefined, data: EventData | undefined): Record<string, unknown> | null {
   if (!mode || !data) return null;
   if (type === 'shortcut.invoked') return FORMS[data.shortcut ?? '']?.(data.values ?? {}) ?? null;
+  // What the phone keeps for when there is no signal (José 17/12): each form, and the material's with each company.
+  if (type === 'forms.prefetch') return { forms: (data.shortcuts ?? []).filter((key) => FORMS[key]).map((key) => ({ shortcut: key, ...FORMS[key]!({}), ...(key === 'registrar_recepcion_material' ? { variants: [200, 201].map((owner) => ({ values: { duenoId: id(owner) }, ...material({ duenoId: id(owner) }) })) } : {}) })) };
   if (type === 'photo.read.requested') {
     if (mode === 'today') return data.kind === 'voucher' ? { ...NOTHING_READ, reason: 'unavailable' } : { level_cm: null, reason: 'unavailable' };
     return data.kind === 'voucher' ? voucher : { level_cm: 112, reason: null };

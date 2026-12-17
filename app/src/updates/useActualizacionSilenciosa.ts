@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import * as Updates from 'expo-updates';
 import { pendingFilesCount } from '../chat/colaDeArchivos';
 import { pendingOutboxCount } from '../chat/outboxStore';
+import { workAtRisk } from './heldWork';
 import { CHECK_EVERY_MS, shouldApplyUpdateNow, shouldCheckForUpdate } from './applyPolicy';
 
 /**
@@ -42,6 +43,7 @@ export function useActualizacionSilenciosa(callInProgress: boolean): void {
       callInProgress: latest.current.callInProgress,
       unsentMessages: pendingOutboxCount(),
       unsentFiles: pendingFilesCount(),
+      atRisk: workAtRisk(),
     });
     if (decision !== 'apply' || reloading.current) return false;
     reloading.current = true;

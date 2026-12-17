@@ -1,3 +1,4 @@
+import { useHeldForm } from '../ui/useAskToClose';
 import { ContactNoteBannerWeb } from '../routines/ContactNoteBannerWeb';
 import type { MessageTarget, NotificationLevel, WinkId } from '@lilachat/shared';
 import { alreadyGreeted, newAlbumId, peopleNamesOf, viewerForwardSteps } from '@lilachat/shared';
@@ -147,6 +148,7 @@ export function ConversacionConAcciones(
   const [archivos, setArchivos] = useState<{ files: File[]; target: MessageTarget; typed?: TypedCaption } | null>(null);
   /** José 13/11: picked files wait inside the composer; the dialog is their one preview. */
   const [staged, setStaged] = useState<File[]>([]);
+  useHeldForm(staged.length > 0);
   const [fotoAbierta, setFotoAbierta] = useState<number | null>(null);
   // Photos, GIFs and videos; never a sticker (José, 22/10: they showed up while swiping).
   const viewerPhotos = useMemo(() => (mensajes ?? []).filter(opensInPhotoViewer), [mensajes]);

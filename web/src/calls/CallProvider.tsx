@@ -1,3 +1,4 @@
+import { NOTICE_BADGE } from '../notify/browserNotice';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { callHoldsScreen, type CallState } from '@lilachat/shared';
 import { CallOverlay } from './CallOverlay';
@@ -52,7 +53,7 @@ function useIncomingCallNotice(ringing: boolean, chatId: string | null, title: s
     if (document.visibilityState !== 'hidden' || Notification.permission !== 'granted') return;
     const tag = `llamada-${chatId}`;
     let fallback: Notification | null = null;
-    const options: NotificationOptions = { body: 'Abre Obrix para contestar.', icon: NOTICE_ICON, tag, requireInteraction: true, data: { call: true } };
+    const options: NotificationOptions = { body: 'Abre Obrix para contestar.', icon: NOTICE_ICON, badge: NOTICE_BADGE, tag, requireInteraction: true, data: { call: true } };
     const shown = navigator.serviceWorker?.getRegistration().then((registration) => {
       if (registration) return registration.showNotification(title, options).then(() => registration);
       fallback = new Notification(title, options);

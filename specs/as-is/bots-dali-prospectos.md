@@ -281,7 +281,7 @@ remitentes posibles, así que cada mensaje trae el suyo.
 - **16/11** Contrato y servidor fase 2: lo que Dali sabe en el PUT, el escritorio del vendedor y preguntar a Dali.
 - **17/11** Pantallas web (`0053a7c8`) y del APK (`5978413e`).
 - **17/11** Índices de `prospectchannels` en producción. El espacio usa el avatar de Dali como logo.
-- **17/11** Cabecera de una fila en la computadora. Pastillas que nunca cortan una palabra. Aviso de versión nueva.
+- **17/11** Cabecera de una fila en la computadora. Pastillas que nunca cortan una palabra. Aviso de versión nueva (desde el 17/12 no es de la cabecera de Dali: sale sobre cualquier pantalla, `plataforma-versiones-ota-respaldo.md`).
 - **17/11** Fase 2b (`36206b42`): subidas del bot, archivos como del prospecto, tarjeta de documentos,
   datos por confirmar.
 - **17/11** Fase 3 (`e5d3f680`): el vendedor confirma o corrige lo leído, y el lote del KML en la ficha.

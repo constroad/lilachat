@@ -39,6 +39,7 @@ import { leerChatsGuardados, olvidarChats } from './src/chat/chatsGuardados';
 import { forgetAllSpaces } from './src/spaces/spaceCache';
 import { forgetDebts } from './src/chat/debts/debtStore';
 import { forgetClientsOfChats } from './src/spaces/clients/useSpaceClients';
+import { forgetFormCopies } from './src/chat/commands/offline/formVault';
 import { forgetFieldQueue } from './src/spaces/clients/fieldQueueStore';
 // The field queue's senders register on import: a queue left from before the app closed needs them at the first connect.
 import './src/spaces/clients/useDriveUpload';
@@ -89,6 +90,7 @@ async function forgetRevokedSession(): Promise<void> {
     forgetAllSpaces(),
     Promise.resolve(forgetClientsOfChats()),
     forgetFieldQueue(),
+    forgetFormCopies(),
     forgetEvidence(),
     forgetMySpaces(),
     Promise.resolve(forgetPendingInChats()),
@@ -494,6 +496,7 @@ function Contenido() {
             void forgetAllSpaces();
             forgetClientsOfChats();
             void forgetFieldQueue();
+            void forgetFormCopies();
             void forgetMySpaces();
             forgetPendingInChats();
             forgetDebts();

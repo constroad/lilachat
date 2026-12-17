@@ -6,11 +6,15 @@ import { useFileViewer } from '../../spaces/clients/useFileViewer';
 import { useColores } from '../../ui/tema';
 import { CAMERA_DENIED, cameraAllowed, FormCamera, type CameraShot } from '../camara/FormCamera';
 import type { PhotoUpload } from './AppFormFields';
+import { useKeptPhotos } from './offline/keptPhotos';
 import { pickFromGallery } from './galleryPick';
 
 type PhotoList = Extract<FormField, { kind: 'photo' }>;
 type Shot = { key: string; uri: string; fileId: string | null };
 const THUMB = 84;
+
+/** What the form already had: only a refused send opened again («Corregir»). */
+const shotsKept = (value: unknown, kept: Readonly<Record<string, string>>): Shot[] => (Array.isArray(value) ? value : []).flatMap((id: string) => (kept[id] ? [{ key: id, uri: kept[id], fileId: id }] : []));
 
 /**
  * Several photos (José, 24/10: the tank tape and the material receipt): take
@@ -18,9 +22,10 @@ const THUMB = 84;
  * form carries the list of ids in the order taken. The web's twin is
  * `PhotoListField` there.
  */
-export function PhotoListField(props: { field: PhotoList; error?: string; onChange: (value: unknown) => void; upload: PhotoUpload }) {
+export function PhotoListField(props: { field: PhotoList; value?: unknown; error?: string; onChange: (value: unknown) => void; upload: PhotoUpload }) {
   const colors = useColores();
-  const [shots, setShots] = useState<Shot[]>([]);
+  const kept = useKeptPhotos();
+  const [shots, setShots] = useState<Shot[]>(() => shotsKept(props.value, kept));
   const [message, setMessage] = useState<string | undefined>();
   const report = (next: Shot[]) => {
     setShots(next);

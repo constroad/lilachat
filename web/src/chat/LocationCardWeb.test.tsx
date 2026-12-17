@@ -18,6 +18,11 @@ describe('a shared location on the web (pending 11)', () => {
     expect(screen.getByTestId('tarjeta-ubicacion').textContent).not.toContain('Precisión');
   });
 
+  it('the time goes beside the second line (José 17/12)', () => {
+    render(<LocationCardWeb location={{ lat: 1, lng: 2, address: 'Av. Larco 1150' }} mio time={<span>8:08</span>} />);
+    expect(screen.getByText('8:08').parentElement!.textContent).toBe('Av. Larco 11508:08');
+  });
+
   afterEach(() => vi.unstubAllGlobals());
 
   it('a live one says until when, and its author can stop it', async () => {
@@ -25,7 +30,7 @@ describe('a shared location on the web (pending 11)', () => {
     vi.stubGlobal('fetch', fetchMock);
     const liveUntil = new Date(Date.now() + 15 * 60_000).toISOString();
     render(<LocationCardWeb location={{ lat: 1, lng: 2, liveUntil }} mio live={{ jwt: 'jwt-de-prueba', chatId: '6720f0a1b2c3d4e5f6a7b8c9', seq: 42 }} />);
-    expect(screen.getByTestId('estado-tiempo-real').textContent).toMatch(/^En tiempo real · hasta /);
+    expect(screen.getByTestId('detalle-ubicacion').textContent).toMatch(/^Hasta las? /);
     fireEvent.click(screen.getByTestId('btn-dejar-de-compartir'));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/chats/6720f0a1b2c3d4e5f6a7b8c9/locations/42/stop', expect.objectContaining({ method: 'POST' })));
   });
@@ -38,7 +43,7 @@ describe('a shared location on the web (pending 11)', () => {
 
   it('an ended one says so, without the button', () => {
     render(<LocationCardWeb location={{ lat: 1, lng: 2, liveUntil: new Date(Date.now() + 60_000).toISOString(), endedAt: new Date().toISOString() }} mio live={{ jwt: 'jwt-de-prueba', chatId: '6720f0a1b2c3d4e5f6a7b8c9', seq: 42 }} />);
-    expect(screen.getByTestId('estado-tiempo-real').textContent).toBe('Ya no comparte su ubicación');
+    expect(screen.getByTestId('detalle-ubicacion').textContent).toBe('Ya no comparte su ubicación');
     expect(screen.queryByTestId('btn-dejar-de-compartir')).toBeNull();
   });
 

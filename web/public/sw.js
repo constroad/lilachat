@@ -94,8 +94,9 @@ self.addEventListener('push', (evento) => {
   evento.waitUntil(
     self.registration.showNotification(payload.title || 'Obrix', {
       body: payload.body || '',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      icon: '/icons/icon-192.png?v=2',
+      // Android paints the badge by its transparency alone: the icon, with its tile, came out as a white square (José 17/12).
+      badge: '/icons/badge-96.png',
       tag: tagOf(payload),
       data: payload.data || {},
     })

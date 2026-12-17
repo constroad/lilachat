@@ -12,7 +12,11 @@ import { spaceCommands } from '../../chat/commands/commandsApi';
 import { runVisitShortcut } from '../visits/visitShortcut';
 import { keptUploads, openDesk } from '../dispatch/dispatchApi';
 import { useAppAnswers } from '../../chat/commands/useAppAnswers';
+import { actionsWithCopy } from '../../chat/commands/offline/formQueueStore';
 import { useSocketTurn } from '../../socketTurn';
+
+/** After the space has painted its chats. */
+const READ_AHEAD_MS = 6000;
 
 /**
  * The space's ⚡ (R160, design e-30; José, 23/10: it belongs to the space,
@@ -26,6 +30,7 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
   const [open, setOpen] = useState(false);
   const [groups, setGroups] = useState<CommandGroup[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const fromCopy = useRef(false);
   const scope = useMemo(() => ({ workspaceId: spaceId }), [spaceId]);
   const answers = useAppAnswers({ jwt, scope, hold: 'space', onPageOpened: () => setOpen(false) });
   const rows = useMemo(() => quickActionRows(groups ?? []), [groups]);
@@ -33,12 +38,21 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
   const load = useCallback(async () => {
     setFailed(false);
     const result = await spaceCommands(jwt, spaceId, 'space');
-    if (result.ok) setGroups(result.data.groups);
+    const offered = await actionsWithCopy({ workspaceId: spaceId }, result);
+    if (offered) setGroups(offered);
     else setFailed(true);
+    // From the copy: the next time it opens it asks again.
+    fromCopy.current = !result.ok;
   }, [jwt, spaceId]);
   useEffect(() => {
     setGroups(null);
   }, [spaceId]);
+  // Read ahead, once per space: the first time without signal the ⚡ has to have something to open (José 17/12).
+  useEffect(() => {
+    if (!jwt) return undefined;
+    const timer = setTimeout(() => void load(), READ_AHEAD_MS);
+    return () => clearTimeout(timer);
+  }, [jwt, load]);
   const openRef = useRef(open);
   openRef.current = open;
   // A manifest changed: the list already read is stale. With the sheet open it is
@@ -66,7 +80,7 @@ export function SpaceQuickActions(props: { jwt: string; spaceId: string; spaceNa
 
   const show = () => {
     setOpen(true);
-    if (!groups) void load();
+    if (!groups || fromCopy.current) void load();
   };
   const run = (row: ShortcutRow) => {
     if (opensDispatches(row, { jwt, spaceId }, openDesk, keptUploads)) return setOpen(false);

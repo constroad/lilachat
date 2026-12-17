@@ -124,13 +124,15 @@ export function isAckBody(raw: unknown): boolean {
  * or `{ errors }`, a message per field and `"_"` for the whole form (it stays
  * open with them, agentes 23/10).
  */
-export type FormReplyErrors = { ok: true; errors: Record<string, string>; /** `rate_limited`: agentes' «too many calls» (06/11), the caller waits `retryAfterS` instead of refusing. `submit_in_progress`: the same form is still being saved (16/12), not an error. */ code?: 'rate_limited' | 'submit_in_progress'; retryAfterS?: number };
+export type FormReplyErrors = { ok: true; errors: Record<string, string>; /** `rate_limited`: agentes' «too many calls» (06/11), the caller waits `retryAfterS` instead of refusing. `submit_in_progress`: the same form is still being saved (16/12), not an error. `unavailable`: nothing was saved, the same form goes again later; `unconfirmed`: nobody knows whether it was saved (17/12). */ code?: FormReplyCode; retryAfterS?: number };
 
+export type FormReplyCode = 'rate_limited' | 'submit_in_progress' | 'unavailable' | 'unconfirmed';
+const REPLY_CODES: readonly unknown[] = ['rate_limited', 'submit_in_progress', 'unavailable', 'unconfirmed'];
 /** The codes agentes sends beside the errors, with `retry_after_s`; any other one stays a plain error. */
 function replyCodeOf(raw: Record<string, unknown>): Pick<FormReplyErrors, 'code' | 'retryAfterS'> {
-  if (raw.code !== 'rate_limited' && raw.code !== 'submit_in_progress') return {};
+  if (!REPLY_CODES.includes(raw.code)) return {};
   const seconds = typeof raw.retry_after_s === 'number' && Number.isFinite(raw.retry_after_s) && raw.retry_after_s > 0 ? Math.ceil(raw.retry_after_s) : undefined;
-  return { code: raw.code, ...(seconds ? { retryAfterS: seconds } : {}) };
+  return { code: raw.code as FormReplyCode, ...(seconds ? { retryAfterS: seconds } : {}) };
 }
 
 export function validateFormReply(raw: unknown): FormReplyErrors | { ok: true; response: CommandResponse } | { ok: false; message: string } {
@@ -237,7 +239,7 @@ export type EphemeralAnswer = {
   /** The action of the ⚡ it came from: the closing screen asks for it again («Firma otra persona»). */
   row?: ShortcutRow;
   /** A form by steps the app already took: its page stays with «Asistencia firmada» until the person leaves it (José 16/12). */
-  finished?: { text?: string };
+  finished?: { text?: string; /** It did not go yet: it is on the phone and leaves with the network (17/12). */ kept?: true };
 };
 export type FileTap = { at: number; /** The button said it opens a PDF: the viewer opens before the answer. */ promised: boolean; /** An action of the ⚡: an answer that is only a page opens it (`pageAnswer`, José 16/12). */ page?: true };
 export const EPHEMERAL_KEPT = 3;
@@ -287,11 +289,11 @@ export const formKeyOf = (answer: Pick<EphemeralAnswer, 'commandId' | 'response'
 export const closesOnItsPage = (form: Pick<EphemeralAnswer, 'state' | 'response'>, reply: CommandResponse | undefined): boolean => form.state === 'form' && isStepForm(form.response?.form) && !reply?.card && !reply?.form;
 
 /** The app took the form: its page says so, with the app's line. */
-export const finishForm = (list: readonly EphemeralAnswer[], commandId: string, reply: CommandResponse | undefined): EphemeralAnswer[] =>
+export const finishForm = (list: readonly EphemeralAnswer[], commandId: string, reply: CommandResponse | undefined, kept = false): EphemeralAnswer[] =>
   list.map((entry) => {
     if (entry.commandId !== commandId) return entry;
     const { waiting: _waiting, errors: _errors, ...form } = entry;
-    return { ...form, finished: reply?.text ? { text: reply.text } : {} };
+    return { ...form, finished: { ...(reply?.text ? { text: reply.text } : {}), ...(kept ? { kept: true as const } : {}) } };
   });
 
 /** A notice from the socket: it answers its pending command, or arrives on its own if that one was dismissed. */

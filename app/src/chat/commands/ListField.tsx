@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Check, CircleAlert, CircleCheck, Plus, Trash2 } from 'lucide-react-native';
 import { formRows, itemPath, newItem, optionsForRow, rowAmounts, rowTitleOf, sharePercent, splitBalanced, splitLineOf, splitRows, togglePick, typedAfterEdit, visibleFields, type ChoiceOption, type FormField, type FormValues, type ItemField, type ListSplit } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { ErrorLine, Label } from './AppFormFields';
+import { OwnedTextInput } from './steps/OwnedTextInput';
 
 type ListOfItems = Extract<FormField, { kind: 'list' }>;
 /** An item's fields to fill: its title field is not edited, and each choice offers only this row's options (`x-match`). */
@@ -286,7 +287,7 @@ function RowCell(props: { field: ItemField; testID: string; value: unknown; inva
   const text = typeof props.value === 'string' || typeof props.value === 'number' ? String(props.value) : '';
   return (
     <View className={`h-12 flex-1 flex-row items-center rounded-xl border bg-background px-3 ${props.invalid ? 'border-error' : 'border-outline/25'}`}>
-      <TextInput
+      <OwnedTextInput inset
         testID={props.testID}
         accessibilityLabel={field.label}
         value={text}

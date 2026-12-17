@@ -10,7 +10,7 @@ const NO_INSET = { paddingHorizontal: 0 };
  * went to the start: correcting «112» to «400» left «00412» (E2E 16/12). What changes from outside (a reading, «+»,
  * a quick answer) mounts it again with the new text.
  */
-export function OwnedTextInput({ value, onChangeText, style, inputRef, ...input }: Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & { inputRef?: Ref<TextInput>; value: string; onChangeText: (text: string) => void }) {
+export function OwnedTextInput({ value, onChangeText, style, inputRef, inset, ...input }: Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & { inputRef?: Ref<TextInput>; /** A box with its own padding keeps it. */ inset?: boolean; value: string; onChangeText: (text: string) => void }) {
   const owned = useRef(ownedText(value));
   const turn = useRef(0);
   const received = receivedText(owned.current, value);
@@ -20,13 +20,13 @@ export function OwnedTextInput({ value, onChangeText, style, inputRef, ...input 
     <TextInput
       key={turn.current}
       ref={inputRef}
-      defaultValue={value}
+      defaultValue={owned.current.mountedWith}
       onChangeText={(text) => {
         owned.current = typedText(owned.current, text);
         onChangeText(text);
       }}
       {...input}
-      style={[NO_INSET, style]}
+      style={inset ? style : [NO_INSET, style]}
     />
   );
 }

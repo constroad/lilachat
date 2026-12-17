@@ -1,6 +1,7 @@
 import { askUpload, callDispatch, readDispatch, readQueue, writeDispatch, type DispatchPort, type DispatchWriteAnswer } from './dispatchCalls.js';
 import { changedFileOf, isDispatchWrite, type DispatchAnswer, type DispatchFailure, type DispatchTool } from './dispatchTools.js';
 import type { DriveUpload } from './driveUpload.js';
+import { DISPATCH_KEPT_LINE, KEPT_ON_PHONE, type KeptPlant } from './dispatchOffline.js';
 import { dispatchOptionsOf, type DispatchFile, type DispatchOptions, type PlantDispatch, type PlantQueue } from './plantDispatch.js';
 import { labDayOf, labOrdersOf, tanksOf, type LabDay, type Tank } from './plantExtras.js';
 import { withDispatch } from './plantQueueView.js';
@@ -13,6 +14,7 @@ import type { NewDriver } from './plantUnit.js';
  */
 export type DeskBusy = 'start' | 'save' | 'finish' | 'cancel' | 'file' | 'plant';
 export type DeskNotice = { message: string; failed?: true; /** The file just removed, which «Deshacer» brings back. */ undo?: string };
+const NOTHING_KEPT: KeptPlant = { savedAt: null, edits: [] };
 const NOTICE_MS = 4_000;
 /** A refusal is read and a removed photo may come back: those stay longer than a plain «listo». */
 const LONG_NOTICE_MS = 8_000;
@@ -35,6 +37,8 @@ export type DeskState = {
   lab: LabDay | null;
   /** By company; asked each time the screen opens. */
   tanks: Record<string, Tank[]>;
+  /** What waits on this device without signal. */
+  kept: KeptPlant;
 };
 
 /** `unanswered`: the connection fell before any answer, so it may or may not have landed. */
@@ -54,7 +58,7 @@ export class DispatchDesk {
   private asked = new Map<string, UploadAsked>();
 
   constructor(private readonly port: DispatchPort, day: string) {
-    this.state = { day, queue: null, loading: false, failed: null, closed: null, unitId: null, options: {}, busy: null, notice: null, uploads: [], lab: null, tanks: {} };
+    this.state = { day, queue: null, loading: false, failed: null, closed: null, unitId: null, options: {}, busy: null, notice: null, uploads: [], lab: null, tanks: {}, kept: NOTHING_KEPT };
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -63,7 +67,7 @@ export class DispatchDesk {
   };
   readonly snapshot = (): DeskState => this.state;
   private set(change: Partial<DeskState>): void {
-    this.state = { ...this.state, ...change };
+    this.state = { ...this.state, ...change, kept: this.port.kept?.() ?? NOTHING_KEPT };
     this.listeners.forEach((listener) => listener());
   }
 
@@ -86,6 +90,12 @@ export class DispatchDesk {
 
   private closeIfRefused(answer: DispatchFailure): void {
     if (NO_ACCESS.has(answer.code)) this.set({ closed: answer.message, queue: null, unitId: null });
+  }
+
+  /** A change Portal did not take, once read. */
+  async discardEdit(id: string): Promise<void> {
+    await this.port.discard?.(id);
+    await this.load();
   }
 
   /** Opens a unit: its photos come only when one is asked for, and its company's options with them. */
@@ -148,6 +158,7 @@ export class DispatchDesk {
     const answer = await writeDispatch(this.port, tool, id, args);
     this.set({ busy: null });
     if (answer.dispatch) this.put(answer.dispatch);
+    if (answer.ok && answer.code === KEPT_ON_PHONE) this.say({ message: DISPATCH_KEPT_LINE });
     if (!answer.ok) {
       this.set({ notice: { message: answer.message, failed: true } });
       this.closeIfRefused(answer);

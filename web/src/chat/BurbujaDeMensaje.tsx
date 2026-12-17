@@ -81,15 +81,18 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
   const author = props.conAutor ? <AuthorName senderId={mensaje.senderId} clientKey={mensaje.clientKey} prospectName={mensaje.prospect?.name} /> : null;
   const threadQuote = mensaje.hiloDe !== undefined && mensaje.enElChat && !mensaje.deletedAt ? <ThreadQuote root={mensaje.hiloDe} mine={mio && !link} /> : null;
   const replyQuote = mensaje.replyToSeq && !mensaje.deletedAt ? <CitaDelMensaje seq={mensaje.replyToSeq} mio={mio && !link} /> : null;
-  const footer = mensaje.estado === 'fallido' || timeOver ? null : <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} inBubble />;
+  const footer = mensaje.estado === 'fallido' || timeOver || (mensaje.kind === 'location' && !mensaje.deletedAt) ? null : <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} inBubble />;
   // One UI (José 15/12, prototype `.gi`): in a group the other's first message carries their 28 photo, the rest its room.
   const withAvatar = props.chat.kind === 'group' && !mio;
   // The tail (radius 6) on the last bubble of a run, on the sender's side; a picture filling its bubble has none.
   const tail = !ultimoDelGrupo || edge ? '' : mio ? 'rounded-br-[6px]' : 'rounded-bl-[6px]';
   // A bot's card goes bare beside the avatar (prototype `.gi` + `botCard()`, José 15/12); deleted or quoting, it keeps a bubble.
   // On a phone a card takes the row up to one button: beside three hidden ones it was 219 px of 384 (José 16/12).
-  const phoneWide = Boolean((mensaje.card || mensaje.ref) && !mensaje.deletedAt);
-  const bareCard = Boolean(mensaje.card) && !mensaje.deletedAt && !threadQuote && !replyQuote;
+  const place = mensaje.kind === 'location' && mensaje.location && !mensaje.deletedAt;
+  const phoneWide = Boolean((mensaje.card || mensaje.ref || place) && !mensaje.deletedAt);
+  // A shared location too, with the time in its own row (José 17/12); «Reenviado» over it needs the bubble.
+  const bareCard = Boolean(mensaje.card || (place && !mensaje.forwarded && !mensaje.sharedBy)) && !mensaje.deletedAt && !threadQuote && !replyQuote;
+  const placeTime = place ? <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} onCard /> : undefined;
   return (
     // The prototype's `.gi` puts the avatar at the foot of a bare card.
     <div data-testid={`mensaje-${mensaje.clientKey}`} className={`group flex ${bareCard ? 'items-end' : 'items-start'} gap-1 ${agrupado ? 'mt-0.5' : 'mt-2'} ${mio ? 'flex-row-reverse' : ''}`}>
@@ -103,8 +106,8 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
           <LinkMessage mensaje={mensaje} link={link} mio={mio} tail={tail} heading={<>{author}{threadQuote}{replyQuote}<SharedLines mensaje={mensaje} edge={false} /></>} footer={footer} />
         ) : bareCard ? (
           // A bot's card goes bare beside the avatar, as the prototype's `.gi` + `botCard()` (José 15/12): no bubble, no name, no clock.
-          <div data-testid={`tarjeta-suelta-${mensaje.clientKey}`} className="w-screen max-w-full">
-            <MessageContent mensaje={mensaje} mio={mio} album={props.album} edge={false} />
+          <div data-testid={`tarjeta-suelta-${mensaje.clientKey}`} className={place ? 'max-w-full' : 'w-screen max-w-full'}>
+            <MessageContent mensaje={mensaje} mio={mio} album={props.album} edge={false} overlay={placeTime} />
           </div>
         ) : mensaje.kind === 'sticker' && mensaje.media?.url && !mensaje.deletedAt ? (
           <StickerMessage
@@ -123,7 +126,7 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
         >
           {/* Borrado: solo la lápida, sin la cita (como WhatsApp). Over a picture they keep the text's inset. */}
           {author || threadQuote || replyQuote ? <div className={edge ? 'px-1.5 pb-1 pt-0.5' : undefined}>{author}{threadQuote}{replyQuote}</div> : null}
-          <MessageContent mensaje={mensaje} mio={mio} album={props.album} edge={edge} overlay={timeOver ? <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} overMedia /> : undefined} />
+          <MessageContent mensaje={mensaje} mio={mio} album={props.album} edge={edge} overlay={timeOver ? <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} overMedia /> : placeTime} />
           {/* The time and ticks inside the bubble, like WhatsApp (José 25/11: outside it doubled every gap); it floats onto the text's last line when it fits. */}
           {footer && edge ? <div className="px-1.5">{footer}</div> : footer}
         </div>
@@ -341,7 +344,7 @@ function fillsBubble(message: MensajeEnPantalla, album?: readonly MensajeEnPanta
   return Boolean(media.mime?.startsWith('image/') || media.mime?.startsWith('video/') || media.thumbUrl);
 }
 
-type ContentProps = { mensaje: MensajeEnPantalla; mio: boolean; album?: readonly MensajeEnPantalla[]; /** The picture fills the bubble: the text keeps its own inset. */ edge?: boolean; /** The time over a captionless picture. */ overlay?: ReactNode };
+type ContentProps = { mensaje: MensajeEnPantalla; mio: boolean; album?: readonly MensajeEnPantalla[]; /** The picture fills the bubble: the text keeps its own inset. */ edge?: boolean; /** The time over a captionless picture, or in a location's row. */ overlay?: ReactNode };
 
 function MessageContent({ mensaje, mio, album, edge = false, overlay }: ContentProps) {
   const { nombres, jwt, chat } = useConversacion();
@@ -367,7 +370,7 @@ function MessageContent({ mensaje, mio, album, edge = false, overlay }: ContentP
     <>
       {shared}
       <MessageMedia mensaje={mensaje} album={album} edge={edge} overlay={overlay} />
-      <MessageTail mensaje={mensaje} mio={mio} edge={edge} />
+      <MessageTail mensaje={mensaje} mio={mio} edge={edge} time={overlay} />
     </>
   );
 }
@@ -409,7 +412,7 @@ function MessageMedia({ mensaje, album, edge = false, overlay }: Omit<ContentPro
 }
 
 /** The link card, a shared contact or location, or the text (a picture's caption keeps its inset). */
-function MessageTail({ mensaje, mio, edge }: { mensaje: MensajeEnPantalla; mio: boolean; edge: boolean }) {
+function MessageTail({ mensaje, mio, edge, time }: { mensaje: MensajeEnPantalla; mio: boolean; edge: boolean; time?: ReactNode }) {
   const { nombres, yo, jwt, chat } = useConversacion();
   // José 18/11: a notes chat with its links sorted draws the card the server stored, not the generic preview.
   const stored = storedLinkOf(mensaje, chat);
@@ -424,7 +427,7 @@ function MessageTail({ mensaje, mio, edge }: { mensaje: MensajeEnPantalla; mio: 
         <ContactCardWeb contact={mensaje.contact} mio={mio} jwt={jwt} yo={yo} />
       ) : mensaje.kind === 'location' && mensaje.location ? (
         // A shared location (pending 11): the map card; its `body` is only «Ubicación».
-        <LocationCardWeb location={mensaje.location} mio={mio} live={{ jwt, chatId: chat.id, seq: mensaje.seq }} />
+        <LocationCardWeb location={mensaje.location} mio={mio} time={time} live={{ jwt, chatId: chat.id, seq: mensaje.seq }} />
       ) : words.text ? (
         <TextoDelMensaje clave={mensaje.clientKey} texto={words.text} menciones={words.mentions} nombres={nombres} yo={yo} mio={mio} />
       ) : null}

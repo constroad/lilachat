@@ -47,6 +47,8 @@ export async function dropEvidence(entry: Pick<EvidenceEntry, 'id' | 'source'>):
   await FileSystem.deleteAsync(uriOf(entry.source), { idempotent: true });
 }
 
+export const evidenceSpaces = async (): Promise<string[]> => (await read()).map((entry) => entry.spaceId);
+
 /** What this space left without sending; the expired ones go with their files. */
 export async function evidenceWaiting(spaceId: string): Promise<EvidenceEntry[]> {
   const { waiting, expired } = shelfOf(await read(), spaceId, Date.now());

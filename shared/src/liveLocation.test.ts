@@ -33,7 +33,8 @@ describe('live location', () => {
 
   it('says until when, or that it ended', () => {
     const clock = (iso: string) => iso.slice(11, 16);
-    expect(liveCaption({ liveUntil: '2026-10-28T16:00:00Z' }, now, clock)).toBe('En tiempo real · hasta 16:00');
+    expect(liveCaption({ liveUntil: '2026-10-28T16:00:00Z' }, now, clock)).toBe('Hasta las 16:00');
+    expect(liveCaption({ liveUntil: '2026-10-28T16:00:00Z' }, now, () => '01:30 p. m.')).toBe('Hasta la 01:30 p. m.');
     expect(liveCaption({ liveUntil: '2026-10-28T16:00:00Z', endedAt: '2026-10-28T15:01:00Z' }, now, clock)).toBe('Ya no comparte su ubicación');
     expect(liveCaption({}, now, clock)).toBeNull();
   });

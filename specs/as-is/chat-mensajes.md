@@ -16,7 +16,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 ### APK (`app/src/chat/`)
 
 **Pantalla y lista**
-- Pantalla del chat: `ChatScreen.tsx`, cabecera `EncabezadoDelChat.tsx`, menú ⋮ `ChatMenuSheet.tsx` (hoja con un ícono por opción, 16/12) + `chatHeaderMenu.ts`. `HeaderDropdown.tsx` queda para la flecha de llamar y el ⋮ de la lista.
+- Pantalla del chat: `ChatScreen.tsx`, cabecera `EncabezadoDelChat.tsx`, menú ⋮ `ChatMenuSheet.tsx` (hoja con un ícono por opción, 16/12) + `chatHeaderMenu.ts`. `HeaderDropdown.tsx` queda para la flecha de llamar y el ⋮ de la lista. En la web del teléfono la lista no lleva ⋮ (17/12): se crea desde el lápiz y «No leídos» trae «Marcar todo como leído» (`ChatList.tsx`).
 - **Información del chat** (16/12, prototipo `info`): foto de 92, nombre, «Canal de CONSTROAD · 12 miembros» (`shared/src/chatInfoLine.ts`) y una tarjeta con las acciones que el chat admite: Llamar, Video, Buscar (solo APK: la web aún no busca dentro del chat) y Silenciar, también en grupos y canales. Debajo, tarjetas, y Miembros · Media · Ajustes como control segmentado. Piezas: APK `DetailActions.tsx`, `ActionCard.tsx`, `ChatSettingsTab.tsx`, `useMuteSetting.ts`; web `chat/info/ChatInfoActions.tsx`, `ChatSettingsTab.tsx`. `DetailTabBar` del APK queda para la ficha de una app.
 - Lista de mensajes: `ListaDeMensajes.tsx`, filas `MessageRow.tsx` / `FlatMessageRow.tsx` (modo Slack), celdas `messageCells.ts`, `useDibujarFila.tsx`.
 - Ventana y paginación: `useChatWindow.ts`, `messageWindowRows.ts`, `paginacion.ts`, `storedRows.ts`.
@@ -222,6 +222,8 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 
 ## 4. Historia reciente (16/10 → 03/12)
 
+- **17/12** · **Tarjeta de ubicación según el prototipo** (`out_o9/v5`, `.media`; José: «sale horrible, no se parece en nada»), APK y web. Va suelta, sin burbuja, sobre `surface`: mapa de lado a lado (260×130) con el marcador rojo, título, una línea («Hasta las 9:00», la dirección o la precisión) con la hora y los checks, y «Abrir en Maps» / «Abrir en Waze» en una fila. En oscuro el mapa también es oscuro (filtro sobre los mosaicos, `DARK_MAP`). Con cita, «Reenviado» o «Compartido por» conserva la burbuja. Medidas y textos en `shared/src/locationCard.ts`. La hoja del APK (`ShareLocationSheet`) usa las piezas de One UI sobre el fondo de hoja (`tone="background"`: sobre `surface` sus botones no se veían).
+- **17/12** · La web ya **envía** la ubicación: «+» → «Ubicación» (`ShareLocationDialog`, `useBrowserPlace`), por `POST /chats/:id/locations`. En tiempo real solo desde el APK, que sigue enviando cerrado. En un chat secreto no aparece.
 - **17/12** · Web en el teléfono: «Atrás» cierra lo que está encima del chat (menús, «Información», enlaces, selección, respuesta o edición) antes de salir a la lista, como el APK. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
 
 - **15/12 (One UI, lote 2, APK y web): la tarjeta de un bot va suelta, sin burbuja**, como `.gi` + `botCard()` del prototipo (José: «saca la tarjeta del bot de la burbuja como el prototipo»). En un grupo lleva al lado el avatar de 28 de quien la publicó, y ya no lleva el nombre del autor ni la hora fuera de la tarjeta; la hora que importa la dice la tarjeta misma («Actualizado…» o su pie).

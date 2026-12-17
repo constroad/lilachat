@@ -50,10 +50,13 @@ export function shouldSendLiveUpdate(last: (SharedLocation & { at: number }) | n
 }
 
 /** The line under the map: until when, or that it ended. `clock` formats a time in the reader's zone. */
+/** «Hasta las 9:00», «Hasta la 1:00 p. m.»: the title over it already says it is in real time. */
+const untilLine = (time: string): string => `Hasta ${/^0?1:/.test(time) ? 'la' : 'las'} ${time}`;
+
 export function liveCaption(location: Pick<LiveLocation, 'liveUntil' | 'endedAt'>, now: Date, clock: (iso: string) => string): string | null {
   const state = liveState(location, now);
   if (state === 'fixed') return null;
-  return state === 'live' ? `En tiempo real · hasta ${clock(location.liveUntil!)}` : 'Ya no comparte su ubicación';
+  return state === 'live' ? untilLine(clock(location.liveUntil!)) : 'Ya no comparte su ubicación';
 }
 
 /** Three keep-alives missed: the phone sharing lost its signal (pending 12) (ms). */

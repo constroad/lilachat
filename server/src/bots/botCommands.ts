@@ -6,7 +6,7 @@ import { WorkspaceMemberModel } from '../workspaceModels.js';
 import { callBotWebhook, isRestarting, recordLastDelivery, type WebhookReply } from './botEvents.js';
 import { postBotMessage } from './botMessages.js';
 import { announceAppChanged, announceLater } from './botAnnounce.js';
-import { BotAppModel, BotCommandRunModel, BotInstallationModel, type BotCommandRun, type BotInstallation } from './botModels.js';
+import { BotAppModel, BotCommandRunModel, BotInstallationModel, type BotApp, type BotCommandRun, type BotInstallation } from './botModels.js';
 import { channelOf, personOf } from './botTriggers.js';
 import { configureLateAnswers, settleLateAnswer } from './lateAnswers.js';
 import { deliverScheduledAnswer } from './botScheduleDelivery.js';
@@ -225,30 +225,61 @@ async function placeOf(userId: Types.ObjectId, scope: CommandScope): Promise<{ c
   return { chat: null, workspaceId: new Types.ObjectId(scope.workspaceId) };
 }
 
-async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unknown, trigger: Trigger, formsLevel: number): Promise<CommandOutcome | CommandError> {
-  const name = trigger.kind === 'command' ? trigger.command : trigger.key;
-  const notFound = () => fail(404, 'command_not_found', trigger.kind === 'command' ? `No hay un comando /${name} en este espacio.` : 'Esa acción ya no está en este espacio.');
-  if (!isId(appId)) return notFound();
+/** The run of one send of the phone: its id comes from the phone's key, so opening it again is the same run. */
+export type KeyedRun = { id: Types.ObjectId; ttlMs?: number };
+async function keyedRun(_id: Types.ObjectId, draft: Partial<BotCommandRun>): Promise<BotCommandRun> {
+  const run = await BotCommandRunModel.findOneAndUpdate({ _id, userId: draft.userId }, { $set: { ...draft, keyed: true }, $setOnInsert: { responses: 0 } }, { upsert: true, returnDocument: 'after' }).lean();
+  return run as BotCommandRun;
+}
+
+/** One use of a command or an action, with what the place it was tapped from knows. */
+async function runOf(use: Pick<BotCommandRun, 'installationId' | 'userId' | 'command' | 'formsLevel' | 'chatId'> & { workspaceId: Types.ObjectId }, trigger: Trigger, keyed?: KeyedRun): Promise<BotCommandRun> {
+  const placeValues = trigger.kind === 'shortcut' ? trigger.values : undefined;
+  const known = placeValues ? { placeValues, placeConfirmed: use.chatId ? await placeConfirmedValues(use.workspaceId, use.chatId, placeValues) : [] } : {};
+  const draft = { ...use, trigger: trigger.kind, ...(trigger.kind === 'command' && trigger.text ? { text: trigger.text } : {}), ...known, expiresAt: new Date(Date.now() + (keyed?.ttlMs ?? COMMAND_TTL_MS)) };
+  return keyed ? keyedRun(keyed.id, draft) : (await BotCommandRunModel.create(draft)).toObject();
+}
+
+type Allowed = { place: NonNullable<Awaited<ReturnType<typeof placeOf>>>; app: { _id: Types.ObjectId; name: string; webhookUrl: string }; installation: BotInstallation; setting: ReturnType<typeof itemSettingOf> };
+const nameOf = (trigger: Trigger): string => (trigger.kind === 'command' ? trigger.command : trigger.key);
+const unknownItem = (trigger: Trigger) => fail(404, 'command_not_found', trigger.kind === 'command' ? `No hay un comando /${nameOf(trigger)} en este espacio.` : 'Esa acción ya no está en este espacio.');
+
+/** What the app declares with that name. */
+function declaredBy(app: Pick<BotApp, 'commands' | 'shortcuts'> | null, trigger: Trigger) {
+  const name = nameOf(trigger);
+  if (trigger.kind === 'command') return { shortcut: undefined, offered: Boolean(app?.commands?.some((entry) => entry.command === name)) };
+  const shortcut = app?.shortcuts?.find((entry) => entry.key === name);
+  return { shortcut, offered: Boolean(shortcut) };
+}
+
+/** The app, its installation and the place, when this person may use it there; or why not. */
+async function allowedUse(userId: Types.ObjectId, scope: CommandScope, appId: unknown, trigger: Trigger): Promise<Allowed | CommandError> {
+  const name = nameOf(trigger);
+  if (!isId(appId)) return unknownItem(trigger);
   // In parallel where nothing depends on the other: each trip to the vault counts while the person waits.
   const [place, app] = await Promise.all([placeOf(userId, scope), BotAppModel.findById(appId).select('name commands shortcuts webhookUrl').lean()]);
   if (!place) return 'chatId' in scope ? fail(404, 'chat_not_found', 'Ese chat no existe.') : fail(404, 'space_not_found', 'Ese espacio no existe.');
-  const offered = trigger.kind === 'command' ? app?.commands?.some((entry) => entry.command === name) : app?.shortcuts?.some((entry) => entry.key === name);
+  const { shortcut, offered } = declaredBy(app, trigger);
   const installation = app && offered ? await BotInstallationModel.findOne({ appId: app._id, workspaceId: place.workspaceId, revokedAt: { $exists: false } }).lean() : null;
-  if (!app || !installation) return notFound();
-  const audience = trigger.kind === 'shortcut' ? app.shortcuts?.find((entry) => entry.key === name)?.audience : undefined;
-  const setting = itemSettingOf(installation.itemSettings, trigger.kind, name, !installation.itemsV2, audience);
+  if (!app || !installation) return unknownItem(trigger);
+  const setting = itemSettingOf(installation.itemSettings, trigger.kind, name, !installation.itemsV2, shortcut?.audience);
   // Checked here, not only in the menu: an old client or a direct call skips the menu (§2.2).
   const [member, clientChat] = await Promise.all([activeMemberOf(place.chat, place.workspaceId, userId), place.chat ? isClientChat(place.chat._id) : false]);
-  const label = trigger.kind === 'command' ? `/${name}` : `«${app.shortcuts?.find((entry) => entry.key === name)?.name ?? name}»`;
-  if (!member || isClosedTo(trigger, member) || !mayRun(trigger, name, setting, itemPlaceOf(place.chat, installation, clientChat), { userId: String(userId), spaceAdmin: canManageMembers(member.role) })) return notAllowedHere(label);
+  const may = member && !isClosedTo(trigger, member) && mayRun(trigger, name, setting, itemPlaceOf(place.chat, installation, clientChat), { userId: String(userId), spaceAdmin: canManageMembers(member.role) });
+  return may ? { place, app, installation, setting } : notAllowedHere(shortcut ? `«${shortcut.name}»` : `/${name}`);
+}
+
+async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unknown, trigger: Trigger, formsLevel: number, keyed?: KeyedRun): Promise<CommandOutcome | CommandError> {
+  const allowed = await allowedUse(userId, scope, appId, trigger);
+  if ('error' in allowed) return allowed;
+  const { place, app, installation, setting } = allowed;
+  const name = nameOf(trigger);
   // A failed run stays a week: its `failure` is how a «no pudo responder» gets explained (23/10).
   void BotCommandRunModel.deleteMany({ $or: [{ expiresAt: { $lt: new Date() }, failure: { $exists: false } }, { expiresAt: { $lt: new Date(Date.now() - FAILED_RUN_KEPT_MS) } }] }).catch((error: unknown) => console.error('[bots] no se pudieron purgar comandos vencidos:', error instanceof Error ? error.message : error));
   const { chat } = place;
   // A private channel the admin named for this command lets the app in, so an in_channel answer lands there (18/11).
   if (chat && trigger.kind === 'command' && !trigger.fromCard) await joinChannelEnabledByAdmin(installation, chat._id, setting);
-  const placeValues = trigger.kind === 'shortcut' ? trigger.values : undefined;
-  const placeConfirmed = placeValues && chat ? await placeConfirmedValues(place.workspaceId, chat._id, placeValues) : [];
-  const [run, user] = await Promise.all([BotCommandRunModel.create({ installationId: installation._id, ...(chat ? { chatId: chat._id } : {}), workspaceId: place.workspaceId, userId, command: name, formsLevel, trigger: trigger.kind, ...(trigger.kind === 'command' && trigger.text ? { text: trigger.text } : {}), ...(placeValues ? { placeValues, placeConfirmed } : {}), expiresAt: new Date(Date.now() + COMMAND_TTL_MS) }), personOf(userId, installation.grantedScopes)]);
+  const [run, user] = await Promise.all([runOf({ installationId: installation._id, ...(chat ? { chatId: chat._id } : {}), workspaceId: place.workspaceId, userId, command: name, formsLevel }, trigger, keyed), personOf(userId, installation.grantedScopes)]);
   // Slack's global shortcuts carry no channel either.
   const common = { command_id: String(run._id), channel: chat ? channelOf(chat) : null, user };
   const reply = trigger.kind === 'command'
@@ -257,7 +288,7 @@ async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unk
   const base: Base = { commandId: String(run._id), appId: String(app._id), appName: app.name };
   const judged = judgeReply(reply, name, installation._id, base);
   if (!('accepted' in judged)) return judged;
-  const [outcome] = await Promise.all([deliverResponse(installation, { ...run.toObject(), responses: 1 }, chat, judged.accepted, base), BotCommandRunModel.updateOne({ _id: run._id }, { $inc: { responses: 1 } })]);
+  const [outcome] = await Promise.all([deliverResponse(installation, { ...run, responses: run.responses + 1 }, chat, judged.accepted, base), BotCommandRunModel.updateOne({ _id: run._id }, { $inc: { responses: 1 } })]);
   return outcome;
 }
 
@@ -314,10 +345,10 @@ export async function invokeAnswerCommand(userId: Types.ObjectId, scope: Command
  * An action of the «+»: the app hears `shortcut.invoked` and answers like a command, usually with its form.
  * `values`: what the place it was tapped from already knows (agentes 31/10: the link of a client or an order).
  */
-export async function invokeShortcut(userId: Types.ObjectId, scope: CommandScope, input: { appId: unknown; shortcut: unknown; forms?: unknown; values?: unknown }): Promise<CommandOutcome | CommandError> {
+export async function invokeShortcut(userId: Types.ObjectId, scope: CommandScope, input: { appId: unknown; shortcut: unknown; forms?: unknown; values?: unknown }, keyed?: KeyedRun): Promise<CommandOutcome | CommandError> {
   const values = shortcutValuesOf(input.values);
   if (values === null) return fail(400, 'invalid_request', 'values va como un objeto de textos cortos, números o sí/no.');
-  return invokeApp(userId, scope, input.appId, { kind: 'shortcut', key: typeof input.shortcut === 'string' ? input.shortcut : '', ...(values ? { values } : {}) }, formsLevelOf(input.forms));
+  return invokeApp(userId, scope, input.appId, { kind: 'shortcut', key: typeof input.shortcut === 'string' ? input.shortcut : '', ...(values ? { values } : {}) }, formsLevelOf(input.forms), keyed);
 }
 
 /** The late answer: once per call, five at most, within 15 minutes of the command. */
@@ -327,7 +358,7 @@ export async function respondToCommand(installation: BotInstallation, commandId:
   if (formReply.ok && 'errors' in formReply) return respondWithErrors(installation, commandId, formReply.errors);
   const valid = validateCommandResponse(raw);
   if (!valid.ok) return fail(400, 'invalid_request', valid.message);
-  const run = await BotCommandRunModel.findOneAndUpdate({ _id: commandId, installationId: installation._id, expiresAt: { $gt: new Date() }, responses: { $lt: RESPONSES_PER_COMMAND } }, { $inc: { responses: 1 } }, { returnDocument: 'after' }).lean();
+  const run = await BotCommandRunModel.findOneAndUpdate({ _id: commandId, installationId: installation._id, expiresAt: { $gt: new Date() }, $or: [{ responses: { $lt: RESPONSES_PER_COMMAND } }, { keyed: true }] }, { $inc: { responses: 1 } }, { returnDocument: 'after' }).lean();
   if (!run) {
     const existing = await BotCommandRunModel.findOne({ _id: commandId, installationId: installation._id }).select('expiresAt').lean();
     if (!existing) return fail(404, 'command_not_found', 'Ese comando no existe o es de otra app.');
@@ -364,6 +395,8 @@ async function respondWithErrors(installation: BotInstallation, commandId: strin
   if (!run?.form) return fail(409, 'form_closed', 'Ese formulario ya no está abierto: los errores van mientras la persona espera su respuesta.');
   const app = await BotAppModel.findById(installation.appId).select('name').lean();
   const where = run.chatId ? { chatId: String(run.chatId) } : { workspaceId: String(run.workspaceId ?? installation.workspaceId) };
+  // Refused: opened again, its lists are asked again.
+  await BotCommandRunModel.updateOne({ _id: run._id }, { $unset: { submittedAt: 1 } });
   notifyAsker(String(run.userId), { ...where, commandId, appId: String(installation.appId), appName: app?.name ?? 'App', response: { responseType: 'form', form: run.form }, errors });
   settleLateAnswer(commandId, { status: 422, errors });
   return { response_type: 'form' };

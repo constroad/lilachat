@@ -33,6 +33,8 @@ import { useOpenChatWhenReady } from './chat/useOpenChatWhenReady';
 import { clampListWidth, LIST_DEFAULT_WIDTH, resolveVisiblePanel } from './layout';
 import { useBaseLocal, useChatsLocales, useMensajesEnPantalla } from './local/useBaseLocal';
 import { UnsavedBand } from './local/UnsavedBand';
+import { useFormQueueStart } from './chat/commands/offline/formQueueStore';
+import { KeptFormsBand } from './chat/commands/offline/KeptForms';
 import { colaDeArchivosWeb, usarJwtParaSubir } from './chat/colaDeArchivosWeb';
 import { useUnsentFiles } from './chat/unsentFiles';
 import { useOpenPageSettled } from './chat/openReveal';
@@ -95,6 +97,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   const yo = credential.userId;
   const base = useBaseLocal(yo);
   useReportQueueStart(credential.jwt, yo);
+  useFormQueueStart(credential.jwt, yo);
   useEffect(() => {
     usarJwtParaSubir(credential.jwt);
   }, [credential.jwt]);
@@ -360,9 +363,10 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     <div className="flex h-full flex-col">
     <OfflineBand shown={sinConexion} />
     <UnsavedBand />
+    <KeptFormsBand jwt={credential.jwt} />
     <div className="relative flex min-h-0 flex-1">
       <WhatsNewDialog />
-      <DispatchScreenHost />
+      <DispatchScreenHost jwt={credential.jwt} />
       <WebCameraHost />
       {panel === 'both' ? (
         <AppRail
@@ -463,7 +467,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
       {creando?.tipo === 'llamadas' ? <CallsHistory jwt={credential.jwt} chats={[...chats, ...(spaceChatsShown ?? [])]} onOpen={(chatId) => { if (panel !== 'both') setCreando(null); abrirChat(chatId); }} onClose={() => setCreando(null)} /> : null}
       {creando?.tipo === 'borrador' ? <NuevoBorrador jwt={credential.jwt} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
       {creando?.tipo === 'nuevaDeuda' ? <NewDebtDialog jwt={credential.jwt} onClose={() => setCreando(null)} onCreated={alCrear} onNotice={setAviso} /> : null}
-      {creando?.tipo === 'chat' ? <NewChatOverlay jwt={credential.jwt} kind={creando.kind} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
+      {creando?.tipo === 'chat' ? <NewChatOverlay key={creando.kind} jwt={credential.jwt} kind={creando.kind} others={{ onGroup: () => setCreando({ tipo: 'chat', kind: 'group' }), onDraft: () => setCreando({ tipo: 'borrador' }), onDebt: () => setCreando({ tipo: 'nuevaDeuda' }) }} onClose={() => setCreando(null)} onCreated={alCrear} /> : null}
       {creando?.tipo === 'agenda' && creando.pestana ? <PollsPage jwt={credential.jwt} me={yo} onCreate={() => setCreando({ tipo: 'encuesta', chat: null })} onClose={() => setCreando(null)} /> : null}
       {creando?.tipo === 'agenda' && !creando.pestana ? (
         <AgendaOverlay

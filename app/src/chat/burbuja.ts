@@ -55,8 +55,8 @@ export const AVATAR_DE_AUTOR = 28;
  * A bot's card goes bare in the chat, beside the avatar (prototype `.gi` + `botCard()`, José 15/12): no
  * bubble, no name, no clock. Deleted, it is a tombstone in a bubble; quoting something, the quote needs one.
  */
-export function cardGoesBare(params: { hasCard: boolean; deleted: boolean; quotes: boolean }): boolean {
-  return params.hasCard && !params.deleted && !params.quotes;
+export function cardGoesBare(params: { hasCard: boolean; deleted: boolean; quotes: boolean; /** «Reenviado» or who shared it: that line needs the bubble. */ hasLineAbove?: boolean }): boolean {
+  return params.hasCard && !params.deleted && !params.quotes && !params.hasLineAbove;
 }
 
 /**

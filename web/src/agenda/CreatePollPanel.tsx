@@ -5,6 +5,7 @@ import { ContactPicker } from '../contacts/ContactPicker';
 import { Cta } from '../ui/form/FormActions';
 import { FormCard, FormError, FormLabel, FormRow, FormStack, FormSwitch, FormText, RowCircle } from '../ui/form/FormCard';
 import { Overlay } from '../ui/Overlay';
+import { useHeldForm } from '../ui/useAskToClose';
 import { useConfirm } from '../ui/useConfirm';
 import { useContacts, type TargetChat } from './targetChat';
 import { useNewPoll, type NewPoll } from './useNewPoll';
@@ -31,8 +32,9 @@ export function CreatePollOverlay({ jwt, chat, onClose, onCreated }: Props) {
     </div>
   );
   return (
-    <Overlay look="page" title="Nueva encuesta" onClose={askToClose} footer={footer}>
+    <Overlay look="page" title="Nueva encuesta" heading="" onClose={askToClose} footer={footer}>
       <FormStack>
+        <h2 className="text-balance px-2 pb-1 text-[30px] font-extrabold leading-[1.12] tracking-[-0.02em]">Nueva encuesta</h2>
         <FormCard>
           <FormText big testId="pregunta-encuesta" placeholder="¿Qué quieres preguntar?" value={draft.question} onChange={(event) => poll.change({ set: 'question', text: event.target.value })} />
         </FormCard>
@@ -58,6 +60,7 @@ export function CreatePollOverlay({ jwt, chat, onClose, onCreated }: Props) {
 /** Leaving with something written asks first. Stable: `Overlay` listens to Escape with it. */
 function useAskToClose(poll: NewPoll, onClose: () => void) {
   const { ask, dialog } = useConfirm();
+  useHeldForm(poll.started);
   const now = useRef({ poll, onClose });
   now.current = { poll, onClose };
   const askToClose = useCallback(() => {

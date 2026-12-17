@@ -40,5 +40,7 @@ export function stampAskedOf(body: unknown): PhotoStampAsked | undefined {
   if (fields.stamp === TIMEMARK_STAMP) return timemarkAsked(fields);
   if (fields.stamp !== '1') return undefined;
   const location = pointOf(fields);
-  return location ? { location } : {};
+  // A signing sent later by the phone's queue says when its selfie was taken (José 17/12).
+  const takenAt = takenAtFrom(fields.takenAt, new Date());
+  return { ...(location ? { location } : {}), ...(takenAt ? { takenAt } : {}) };
 }

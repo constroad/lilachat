@@ -3,6 +3,7 @@ import { channelButtonRows, commandOf, commandPromptOf, matchCommands, parseSlas
 import { currentSocket } from '../../useSocket';
 import { runAnswerCommand, runCardCommand, runCommand, shareCommandAnswer, spaceCommands } from './commandsApi';
 import { useAppAnswers } from './useAppAnswers';
+import { actionsWithCopy } from './offline/formQueueStore';
 import { runVisitShortcut } from '../../spaces/visits/visitShortcut';
 import { useSocketTurn } from '../../socketTurn';
 
@@ -27,18 +28,19 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
   const { track, say, removeAnswer } = appAnswers;
   const loaded = useRef<CommandGroup[] | null>(null);
   const inflight = useRef<Promise<CommandGroup[] | null> | null>(null);
-  const enabled = Boolean(workspaceId && jwt);
+  // Opened without signal there is no token yet: the ⚡ shows what this chat offered last (José 17/12).
+  const enabled = Boolean(workspaceId && jwt !== undefined);
 
   /** Asked once, at the first slash; the send waits for it (a fast «/clima» + Enter went to the channel as text, 23/10). */
   const load = useCallback(async (): Promise<CommandGroup[] | null> => {
-    if (!workspaceId || !jwt) return null;
+    if (!workspaceId || jwt === undefined) return null;
     if (loaded.current) return loaded.current;
-    inflight.current ??= spaceCommands(jwt, workspaceId, { chatId }).then((result) => {
+    inflight.current ??= spaceCommands(jwt, workspaceId, { chatId }).then(async (result) => {
+      const groups = await actionsWithCopy({ chatId }, result);
       inflight.current = null; // a failure asks again on the next slash
-      if (!result.ok) return null;
-      loaded.current = result.data.groups;
-      setGroups(result.data.groups);
-      return result.data.groups;
+      if (result.ok) loaded.current = result.data.groups;
+      if (groups) setGroups(groups);
+      return result.ok ? groups : null;
     });
     return inflight.current;
   }, [jwt, workspaceId, chatId]);

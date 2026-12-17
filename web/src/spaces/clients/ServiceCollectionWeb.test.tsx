@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useFormQueueStart } from '../../chat/commands/offline/formQueueStore';
 import { ServiceCollectionWeb } from './ServiceCollectionWeb';
 
 /** José 05/11: Cobranza moved from each service to «Cuenta», by service. */
@@ -9,7 +11,12 @@ const service = { id: 'srv-318', name: 'Pavimentación Av. Los Álamos', isCredi
 const detail = { service: { id: 'srv-318', name: 'Pavimentación Av. Los Álamos' }, orders: [{ id: 'o1', status: { label: 'Entregado', tone: 'ok' }, invoice: 'F001-9', invoiceUrl: 'https://lila.constroad.com/f9.pdf' }], dispatches: [], reports: [], totals: { orders: 1, dispatches: 0, reports: 0 } };
 const billing = { isCredit: true, dueAt: '2099-01-10', total: 1000, collected: 250, pending: 750, items: [{ name: 'Transporte a obra', total: 600, invoiced: true }], payments: [] };
 const answerWith = (space: object, extra: (url: string) => object | null = () => null) => vi.fn(async (url: string) => new Response(JSON.stringify(extra(String(url)) ?? (String(url).includes('/commands?place=space') ? space : { detail: { ...detail, billing } })), { status: 200 }));
-const show = (onPaid = vi.fn()) => render(<ServiceCollectionWeb target={target} service={service} onBack={() => undefined} onPaid={onPaid} />);
+/** As under the shell: the payment goes by the forms that also work without signal, which know who signs. */
+function Signed({ children }: { children: ReactNode }) {
+  useFormQueueStart(target.jwt, 'u1');
+  return children;
+}
+const show = (onPaid = vi.fn()) => render(<Signed><ServiceCollectionWeb target={target} service={service} onBack={() => undefined} onPaid={onPaid} /></Signed>);
 
 describe('ServiceCollectionWeb', () => {
   it('shows the credit, what is pending, the invoices and the line items', async () => {

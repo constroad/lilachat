@@ -20,6 +20,7 @@ import { iniciarCronometro } from '../diagnostico/diagnostico';
 import { DispatchNoticeHost, DispatchScreenHost } from '../spaces/dispatch/DispatchScreen';
 import { OverlayHost } from './overlay/OverlayHost';
 import { beginInteraction, OPEN_CHAT_FRAME_WINDOW_MS } from '../diagnostico/frameMonitor';
+import { KeptFormsFrame } from '../chat/commands/offline/KeptForms';
 import { TabsShell } from './TabsShell';
 import { FullScreenCallsPrompt } from './FullScreenCallsPrompt';
 import { CallLinkOpener } from '../chat/scheduledCall/CallLinkOpener';
@@ -203,6 +204,7 @@ export function NavegacionDeSesion(props: {
     <WhatsNewHost />
     <ChatBackgroundHost jwt={props.credential.jwt} />
     <SilentUpdateHost />
+    <KeptFormsFrame jwt={props.credential.jwt}>
     <NavigationContainer ref={navegacion} theme={tema} onStateChange={announceOpenChat}>
       <Stack.Navigator
         screenOptions={{
@@ -257,6 +259,7 @@ export function NavegacionDeSesion(props: {
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>
+    </KeptFormsFrame>
     {/* José 28/11: the update prompt over any screen, Spaces channels included. */}
     <DispatchScreenHost />
     <UpdatePromptHost bandOnScreen={tabOnScreen === 'chats' && (dosPaneles || props.chatAbierto === null)} onGoToList={goToList} />

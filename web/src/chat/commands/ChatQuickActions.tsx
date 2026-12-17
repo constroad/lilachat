@@ -31,7 +31,7 @@ export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand
               testPrefix="accion-chat"
               onPick={(row) => {
                 setOpen(false);
-                if (opensDispatches(row, jwt && spaceId ? { jwt, spaceId, chatId } : null, openDesk, keptUploads)) return;
+                if (opensDispatches(row, spaceId ? { jwt: jwt ?? '', spaceId, chatId } : null, openDesk, keptUploads)) return;
                 const line = commandToWrite(row);
                 if (line) props.onWriteCommand(line);
                 else void props.commands.runRow(row);

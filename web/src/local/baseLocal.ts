@@ -122,6 +122,9 @@ async function bringUnsent(base: BaseLocal): Promise<void> {
   }
 }
 
+/** The forms of the ⚡ kept for when there is no signal, apart: their photos are never read with the reports (`commands/offline`). */
+export const formsAsideOf = (baseName: string): string => `${baseName}-forms`;
+
 /** The reports' part of `meta` (`reportQueueStore`) that a base in memory keeps outside under this prefix. */
 export const REPORT_ASIDE = 'report:';
 export const REPORT_QUEUE_KEY = 'report-queue';
@@ -166,5 +169,5 @@ export async function borrarBaseDe(userId: string): Promise<void> {
   abiertas.delete(nombre);
   await Dexie.delete(nombre);
   // Last and with a limit: a storage that does not answer cannot keep the session open.
-  await Promise.race([forgetAside(nombre), new Promise((resolve) => setTimeout(resolve, ASIDE_WAIT_MS))]);
+  await Promise.race([Promise.all([forgetAside(nombre), forgetAside(formsAsideOf(nombre))]), new Promise((resolve) => setTimeout(resolve, ASIDE_WAIT_MS))]);
 }

@@ -78,6 +78,13 @@ export class StepSession {
     return currentStep(this.steps, this.state);
   }
 
+  /** A send that came back to be fixed: its answers and photos are in place, to be looked at from the review. */
+  restore(values: FormValues, shots: Readonly<Record<string, Omit<StepShot, 'key' | 'fileId'>>>): void {
+    const list = (value: unknown): StepShot[] => (Array.isArray(value) ? value : [value]).flatMap((id) => (typeof id === 'string' && shots[id] ? [{ ...shots[id], key: `shot-${(this.shotCount += 1)}`, fileId: id }] : []));
+    const photos = this.fields.filter((field) => field.kind === 'photo').map((field) => [field.name, list(values[field.name])] as const);
+    this.update({ values: { ...this.state.values, ...values }, shots: Object.fromEntries(photos), confirmed: this.steps.filter((step) => !step.waiting).map((step) => step.key) });
+  }
+
   /** The app sent the form again: what was written stays while it is still offered. */
   setForm(form: AppForm): void {
     if (form === this.form) return;

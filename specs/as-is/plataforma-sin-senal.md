@@ -32,6 +32,7 @@
 | Lista del Drive | Copia del disco | igual |
 | **Visita técnica** (datos, entrevista, puntos, fotos y videos, terminar) | **Cola de campo** + copia en el teléfono; ver §3-bis | `spaces/visits/useVisit.ts`, `visitJobs.ts`, `shared/visitOffline.ts` |
 | ⚡ de un chat | La última lista de acciones guardada | `chat/commands/useChatCommands.ts` |
+| **Formularios del ⚡ (PWA y APK)** | **Se abre la copia y el envío queda en cola**; ver §3-ter | `web/` y `app/src/chat/commands/offline/`, `shared/formDesk.ts` |
 | **Pendientes y checklist del canal** | El plan guardado; marcar y subir evidencia van por la cola de campo | `chat/workPlan/useWorkPlan.ts`, `evidenceUpload.ts`, `shared/taskOffline.ts` |
 | **Observaciones (REG-OBS, LEV-OBS) e IAA** | El informe guardado; registrar, levantar y medir un área van por la cola de campo | `spaces/clients/fieldWriteJobs.ts`, `shared/fieldWrites.ts` |
 | **Mapa de la obra** | El último mapa que dibujó Portal (sin «Abrir en Portal» sin red) | `spaces/clients/ServiceMapPanel.tsx` |
@@ -175,7 +176,7 @@ visita no escribe nada.
   Una visita nueva sin enviar sale en «Visitas abiertas» (`localVisitRows`).
 - **Plantilla lista antes de salir:** al cargar el ⚡ de un chat que ofrece «Visita técnica» se pide
   la visita sin id (no escribe en Portal) y se guarda, como mucho cada 6 h por espacio.
-- **El ⚡ sin señal:** la lista de acciones de cada chat se guarda (`useChatCommands`); sin red el ⚡
+- **El ⚡ sin señal:** la lista de acciones de cada chat se guarda (§3-ter); sin red el ⚡
   muestra la última.
 - Las secciones se llenan con el formulario dibujado en el teléfono desde el esquema de la visita
   (`visitSectionForm`), no con una corrida de la app de Portal.
@@ -206,7 +207,60 @@ visita no escribe nada.
   Abierto: el video sube (Portal responde < 300) pero el documento de la visita no lo lista ni lo cuenta
   (`cifras.videos`): pedido a la sesión de Portal.
 
+## 3-ter. Los formularios del ⚡ sin señal (José 17/12)
+
+Un operador de planta no registró un ingreso de material porque no le llegaba el wifi. «Cuando tenga señal eso se sube».
+
+- **Cuáles** (`OFFLINE_FORMS`, `shared/formSends.ts`): ingreso de material, medir tanque, horómetro, consumo, gasto, gasto de
+  servicio y pago. Los demás
+  necesitan señal y lo dicen. **Asistencia y movimiento de material** esperan a que Inframaq y Portal registren la hora
+  real (`done_at`): hoy quedarían con la hora de llegada. Despachos tiene su propia cola: `despachos-de-planta.md` › «Sin señal».
+- **Plata:** las copias de pago y gasto se guardan solo si ese lugar le ofrece la acción a esa persona, y se borran cuando deja
+  de ofrecerla. Donde agentes no abrió el reintento, una respuesta en duda queda «Por confirmar» y no se reenvía sola. Un pago
+  abierto desde la Cobranza de un servicio necesita señal: su formulario viene con el servicio puesto y no tiene copia.
+- **«Corregir»** muestra otra vez las fotos que el envío ya tenía (`keptPhotos.ts`).
+- **Límite:** un campo que se carga al elegir otro y no es una lista con `x-refresh` llega vacío en la copia.
+- **Dónde:** PWA y APK desde el 17/12, con el mismo motor (`shared/formDesk.ts`).
+- **La copia.** Con señal, al abrir un chat o el ⚡ del espacio se piden los formularios de ese lugar con sus listas
+  (`POST …/form-copies` → `forms.prefetch` de agentes), como mucho cada 6 h; también se guarda cada uno al abrirlo. El de
+  ingreso guarda una copia por empresa. Sin señal se abre la copia y dice «Sin señal · opciones guardadas hoy a las 07:40»;
+  solo ofrece las empresas cuyas listas están guardadas. La copia no lleva el estado del día de cada trabajador, y otro
+  día no propone la fecha vieja. Una hora nunca sale de la copia: es la de abrir el formulario.
+- **Sin señal es también un wifi que no responde:** con copia, el formulario se espera 6 s; la foto no retiene a nadie
+  más de 5 s y el envío, 12 s.
+- **La foto** se achica en el teléfono y se guarda antes de subir, con su hora. Sin señal no hay lectura por IA: se
+  escribe a mano.
+- **El envío** se guarda en el teléfono ANTES de salir (`shared/formDesk.ts`). Si no llega la respuesta, o la página se
+  cierra a la mitad, la cola lo termina: «Guardado en el teléfono. Se envía al volver la señal».
+- **Nunca dos veces.** Cada formulario nace con la clave de su envío. El `_id` de su corrida en el server sale de persona y
+  clave (`server/src/bots/queuedForms.ts`), así que todo reintento lleva el mismo `command_id`, y agentes escribe una vez
+  por `command_id` y valores durante 30 días. La corrida vive 29 días desde el envío. Ya enviado una vez, no se vuelven a
+  pedir sus listas (podrían no ofrecer lo que ese envío ya usó).
+- **La hora** es la de cuando se tocó «Registrar» (`done_at`). El teléfono manda su hora de entonces y la de ahora, y el
+  server cuenta el tiempo entre las dos: un reloj mal puesto no mueve nada.
+- **Franja sobre toda la app** (`KeptForms.tsx`): «1 registro por enviar» o, en rojo, «1 registro por revisar». Al tocarla:
+  lo rechazado con su motivo, «Corregir» (abre el formulario con lo que tenía) y «Descartar»; lo que nadie sabe si se
+  guardó («Por confirmar», `unconfirmed`) nunca se reenvía solo. Con muchos intentos sin éxito, «Reintentar».
+- **Sale** al volver la red, al volver a la página, al abrir la PWA y en cada reintento. Con la PWA cerrada no sale. Los del
+  mismo formulario van en el orden en que se hicieron. Con dos pestañas, envía una sola.
+- **Dónde se guarda en la web:** Cache Storage (`commands/offline/formVault.ts`), porque IndexedDB a veces no abre en un
+  teléfono. Cerrar sesión lo borra todo. Perder una acción o el lugar borra sus copias.
+- **Dónde se guarda en el APK:** cada copia es un archivo en `documentDirectory/form-copies/` (`formVault.ts`; una fila de
+  AsyncStorage no aguanta un formulario con sus listas). Los envíos van por la **cola de campo** (`app_form`,
+  `formJobs.ts`): salen también con la app atrás o cerrada (`lilachat-colas`). Al volver la red no esperan su próximo
+  intento (`formJobsNow`). Las acciones de cada lugar viven ahí también (antes, en AsyncStorage). La franja
+  (`KeptFormsFrame`) empuja la pantalla hacia abajo, no la tapa.
+- **Límites:** un formulario a medio llenar se pierde si la página se recarga antes de «Registrar». La primera vez en un
+  teléfono hace falta haber abierto ese chat con señal.
+
 ## 4. Pruebas
+
+- **Formularios sin señal:** `shared/formSends.test.ts`, `formDesk.test.ts`; `server/bots/queuedForms.test.ts`;
+  `web/commands/offline/formQueueStore.test.tsx`; `app/commands/offline/formDeskStore.test.ts`. E2E 17/12 (PWA de 390 px, server local, datos inventados): en frío y sin
+  red, ingreso con foto, recarga y envío único al volver; respuesta perdida con recarga a mitad: un solo registro; wifi que
+  no responde; rechazo y «Corregir». APK (emulador, mismo server local): nunca abierto el formulario y sin red, ingreso con
+  foto, app cerrada y envío único al volver; wifi que no responde, rechazo y «Corregir»; horómetro enviado con el proceso
+  muerto y la app fuera de la pantalla. Falta un teléfono real y un iPhone.
 
 - **Shared:** `savedServiceAnswer.test.ts` (copia fresca, sin señal, negativa, copia rota, precarga,
   línea), `media.test.ts` (`isRetryableUploadStatus`).

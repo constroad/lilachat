@@ -10,6 +10,8 @@ type Params = {
   fields: readonly FormField[];
   /** What the app refused, back with the form (a late answer). */
   refused?: Errors;
+  /** What a refused send had, over what the form brings. */
+  initial?: FormValues;
   signing: Signing;
   onSubmit: (values: FormValues) => Promise<FormSubmitOutcome>;
   /** Brings the first field with an error into sight. */
@@ -21,10 +23,10 @@ type Params = {
  * field and the line by the button, and the send. The web's
  * `useAppFormState` is its twin.
  */
-export function useAppFormState({ fields, refused, signing, onSubmit, reveal }: Params) {
+export function useAppFormState({ fields, refused, initial, signing, onSubmit, reveal }: Params) {
   // What the app prefilled (agentes, 23/10: the verified phone) and today's date (José, 24/10); read once, so «now» is one instant.
   const prefilled = useMemo(() => initialValues(fields), [fields]);
-  const [values, setValues] = useState<FormValues>(prefilled);
+  const [values, setValues] = useState<FormValues>(() => ({ ...prefilled, ...initial }));
   // The app sent the form again (a new period, or its late answer): what the person typed or picked stays while it
   // is still offered; what they left as the form offered it takes the new default (Portal 17/11: the quote's email).
   const shownFields = useRef(fields);

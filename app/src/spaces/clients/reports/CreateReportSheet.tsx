@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { ChevronRight, ClipboardCheck, Droplets, FileSignature, FileText, Hammer, Layers, ScanSearch, Square, Stamp, Truck, UserCheck, type LucideIcon } from 'lucide-react-native';
 import { asksResponsible, fieldPickerReportTypes, opensInApp, reportTypeLabel, SERVICE_REPORT_PICK, withServiceReport, type ReportTypeOption } from '@lilachat/shared';
 import { loadCredential } from '../../../auth/credentialStore';
 import { Sheet } from '../../../ui/Sheet';
 import { useColores } from '../../../ui/tema';
+import { OwnedTextInput } from '../../../chat/commands/steps/OwnedTextInput';
 
 const ICONS: Record<string, LucideIcon> = { 'CTL-IMP': Droplets, IAA: Square, 'CTL-PIS': Truck, 'CON-CAP': Layers, 'RCP-CAM': UserCheck, 'REG-OBS': ScanSearch, 'LEV-OBS': ClipboardCheck, 'FRE-PAV': Hammer, 'SOL-IMP': FileSignature, 'APR-ADI': Stamp, [SERVICE_REPORT_PICK]: FileText };
 
@@ -35,7 +36,7 @@ function ResponsibleStep(props: { code: string; name: string; people: readonly s
     <View testID="responsable-de-informe" className="gap-3 pb-2">
       <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-primary">{reportTypeLabel(props.code)}</Text>
       <Text className="text-[22px] font-bold text-on-surface">¿Quién es el responsable?</Text>
-      <TextInput testID="responsable-nombre" value={props.name} onChangeText={props.onName} placeholder="Nombre del responsable" accessibilityLabel="Responsable del informe" className="min-h-[52px] rounded-xl border border-outline/25 bg-surface px-4 text-[16px] text-on-surface" />
+      <OwnedTextInput inset testID="responsable-nombre" value={props.name} onChangeText={props.onName} placeholder="Nombre del responsable" accessibilityLabel="Responsable del informe" className="min-h-[52px] rounded-xl border border-outline/25 bg-surface px-4 text-[16px] text-on-surface" />
       {props.people.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }} className="flex-grow-0">
           {props.people.map((person) => (

@@ -1,13 +1,18 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DispatchDesk, type DispatchTool } from '@lilachat/shared';
 import { companyA, rawDispatch, rawQueue } from '../../../../shared/src/plantDispatch.fixture';
 import { DispatchScreen } from './DispatchScreen';
 
 /** The plant's dispatches on the web (José 16/12, prototype `out_o9/v13`). */
 type Raw = Record<string, unknown>;
-afterEach(cleanup);
+// The queue of the fixture is today's: the next day it was «Ayer», and nothing could be ended.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T15:00:00-05:00') }));
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 async function opened(answers: Partial<Record<DispatchTool, Raw>> = {}, queue: Raw = {}) {
   const sent: { tool: string; args: Raw }[] = [];

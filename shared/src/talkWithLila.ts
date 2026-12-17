@@ -208,13 +208,13 @@ export function withTalkRow(rows: readonly ShortcutRow[]): ShortcutRow[] {
   return [talk, ...rows.filter((row) => row !== lila)];
 }
 
-/** What came back for one phrase: her answer, or what to say instead. `pending` waits for the late answer on the socket. */
+/** What came back for one phrase (in the own chat with Lila it is `posted`, with her words): her answer, or what to say instead. `pending` waits for the late answer on the socket. */
 export function lilaAnswerOf(commandId: string, response: CommandResponse | undefined): LilaAnswer | { error: string } {
   if (!response) return { error: TALK_TEXT.failed };
   const text = answerSpeechText(response);
   return text ? { commandId, text, ...(response.proposal ? { proposal: true } : {}) } : { error: TALK_TEXT.failed };
 }
 export const lilaOutcomeOf = (outcome: CommandOutcome): LilaAnswer | { error: string } | 'pending' | 'posted' =>
-  outcome.outcome === 'pending' ? 'pending' : outcome.outcome === 'posted' ? 'posted' : outcome.outcome === 'failed' ? { error: outcome.message || TALK_TEXT.failed } : lilaAnswerOf(outcome.commandId, outcome.response);
+  outcome.outcome === 'pending' ? 'pending' : outcome.outcome === 'posted' ? (outcome.response ? lilaAnswerOf(outcome.commandId, outcome.response) : 'posted') : outcome.outcome === 'failed' ? { error: outcome.message || TALK_TEXT.failed } : lilaAnswerOf(outcome.commandId, outcome.response);
 /** What is written in the conversation of what she answered. */
 const answerSpeechText = (response: CommandResponse): string => (response.text?.trim() || response.card?.title || '').trim();

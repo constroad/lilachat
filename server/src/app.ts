@@ -68,6 +68,7 @@ import { buildReenvioRouter } from './reenvioRoutes.js';
 import { buildHilosRouter } from './hilosRoutes.js';
 import { buildBotAppsRouter, buildBotRouter, buildBotSpacesRouter, buildOAuthRouter } from './bots/botRoutes.js';
 import { buildBotFilesRouter, buildBotUserRouter } from './bots/botUserRoutes.js';
+import { buildLilaChatRouter } from './bots/lilaChat.js';
 import { buildProspectRouter } from './bots/prospectRoutes.js';
 import { buildScheduleRouter } from './bots/botScheduleRoutes.js';
 import { buildFileViewRouter } from './fileViewRoutes.js';
@@ -193,6 +194,7 @@ export function buildApp(deps: AppDeps = {}): Express {
   app.use('/api/bots/files', buildBotFilesRouter());
   app.use('/api/bots', buildBotRouter(notifyEdited, deps.mediaUploader));
   app.use('/api', buildBotUserRouter());
+  app.use('/api', buildLilaChatRouter());
   app.use('/api', buildProspectRouter());
   app.use('/api', buildScheduleRouter());
   app.use('/api', buildDestacadosRouter());

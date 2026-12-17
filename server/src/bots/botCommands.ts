@@ -1,3 +1,4 @@
+import { keepsLilaAnswer } from './lilaChat.js';
 import { Types } from 'mongoose';
 import { availableTo, canManageMembers, cardCommandsOf, COMMAND_LIMITS, DISPATCH_SHORTCUT, formLevelOf, isAckBody, itemSettingOf, mayUseItem, needsAdmin, parseSlashInput, PAYMENT_ACTION, rowIsForAnyone, SITE_VISIT_SHORTCUT, withoutKnownFields, shortcutValuesOf, validateCommandResponse, validateFormReply, type AppForm, type ShortcutAudience, type AppItemSetting, type BotCommand, type ItemPlace, type BotPost, type CommandGroup, type CommandNotice, type CommandOutcome, type CommandResponse, type CommandScope, type ShortcutValues, type WorkspaceRole, worksAt } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from '../chatModels.js';
@@ -146,7 +147,7 @@ function inChannelTarget(chat: ChatOfCommand, installation: Pick<BotInstallation
   return chat.members.some((member) => String(member.userId) === String(installation.botUserId)) ? { userId: String(askerId) } : null;
 }
 
-type RunOfAnswer = Pick<BotCommandRun, '_id' | 'userId' | 'responses' | 'formsLevel' | 'placeValues' | 'placeConfirmed'>;
+type RunOfAnswer = Pick<BotCommandRun, '_id' | 'userId' | 'command' | 'responses' | 'formsLevel' | 'placeValues' | 'placeConfirmed'>;
 
 /** The form the asker gets, without what the place knew; kept to check what is sent against it (`botForms.ts`). */
 async function deliverForm(run: RunOfAnswer, response: CommandResponse & { form: AppForm }, base: Base): Promise<CommandOutcome> {
@@ -160,10 +161,13 @@ async function deliverForm(run: RunOfAnswer, response: CommandResponse & { form:
 /** `chat` is null for the space's ⚡: an in_channel answer has nowhere to go and stays for the asker. */
 export async function deliverResponse(installation: BotInstallation, run: RunOfAnswer, chat: ChatOfCommand | null, response: CommandResponse, base: Base): Promise<CommandOutcome> {
   if (response.responseType === 'form' && response.form) return deliverForm(run, { ...response, form: response.form }, base);
-  const target = response.responseType === 'in_channel' && chat ? inChannelTarget(chat, installation, run.userId) : null;
+  const kept = keepsLilaAnswer(chat, run.command, installation.botUserId);
+  const target = (response.responseType === 'in_channel' || kept) && chat ? inChannelTarget(chat, installation, run.userId) : null;
   if (target) {
     const posted = await postBotMessage(installation, { target, ...(response.text ? { text: response.text } : {}), ...(response.card ? { card: response.card } : {}), idempotencyKey: `cmd:${run._id}:${run.responses}` });
-    if (!('error' in posted)) return { ...base, outcome: 'posted' };
+    // In the 1:1 with Lila her answer stays as her message, and it can still be read aloud.
+    if (kept && !('error' in posted)) await BotCommandRunModel.updateOne({ _id: run._id }, { $set: { answer: { ...(response.text ? { text: response.text } : {}), ...(response.card ? { card: response.card } : {}) } } });
+    if (!('error' in posted)) return { ...base, outcome: 'posted', ...(kept ? { response } : {}) };
   }
   // Kept for «Enviar al canal»: only the asker saw it.
   await BotCommandRunModel.updateOne({ _id: run._id }, { $set: { answer: { ...(response.text ? { text: response.text } : {}), ...(response.card ? { card: response.card } : {}), ...(response.shareable === false ? { shareable: false } : {}), ...(response.proposal ? { proposal: response.proposal } : {}) } } });

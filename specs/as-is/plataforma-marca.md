@@ -6,56 +6,53 @@ El nombre visible y el logo de la app de chat de ConstRoad. Desde el **15/12/202
 **Obrix** (antes Lilachat). José eligió el nombre y el logo en el prototipo One UI
 (`.stitch-work/out_o9/v5/index.html`, opción «Nombre: Obrix», color «Grafito + lila»).
 
-**Fecha de corte:** 15/12/2026.
+**Fecha de corte:** 17/12/2026.
 
 ## 2. Qué hace hoy
 
 ### Logo
 
-- **Una sola geometría** en `shared/src/marca.ts` (`LOGO`, `svgDelLogo`): una baldosa grafito de
-  esquinas redondeadas con cuatro bloques; tres blancos y el de abajo a la derecha en el acento
-  lila. El prototipo lo dibuja en 32 unidades (radio 10, bloques de 6 en 9 y 17); acá va en 1024.
-- **Colores de los tokens**, sin hex sueltos: `logoTile` y `onLogoTile` en `shared/src/tokens.ts`
-  (claro: baldosa grafito y bloques blancos; oscuro: baldosa clara y bloques casi negros) y el
-  acento `primary` (claro) o `brandPrimary` (oscuro). El test `marca.test.ts` lo exige.
+- **Una sola geometría** en `shared/src/marca.ts` (`LOGO.pieces`, `svgDelLogo`): una O armada con **dos piezas en L**,
+  una neutra (arriba a la izquierda) y otra lila (abajo a la derecha), que es la misma girada media vuelta.
+  José la eligió el **17/12/2026** entre cuatro propuestas: los cuatro bloques del 15/12 se parecían al logo de Windows
+  y ocupaban el 44 % del ícono («se ve muy pequeño»). Ahora el dibujo ocupa el 66 %, como el de Lilachat. El test exige
+  las dos cosas. **Falta buscarla en Indecopi antes de registrarla:** nadie revisó registros de marcas.
+- **Colores de los tokens**, sin hex sueltos: `logoTile` y `onLogoTile` en `shared/src/tokens.ts` y el lila que se lee
+  sobre cada baldosa (el claro sobre grafito, el profundo sobre blanco). `LOGO.bare` es el dibujo sin baldosa, para la
+  pantalla de carga.
 - El riel de la web no tiene colores propios desde el 16/12: usa el fondo de la lista y el acento, en los dos modos
   (se quitaron `rail`, `onRail`, `railActive` y `onRailActive`).
 - `<Logo>` lo dibuja igual en el APK (`app/src/ui/Logo.tsx`) y en la web (`web/src/ui/Logo.tsx`).
 - **Íconos generados, nunca a mano:** `npx tsx scripts/iconos-de-la-app.mts` escribe:
-  - APK (`app/assets/`): `icon.png`, `android-icon-foreground.png` (solo bloques, en el 66 % central),
-    `android-icon-background.png` (grafito liso), `android-icon-monochrome.png` (bloques blancos,
+  - APK (`app/assets/`): `icon.png`, `android-icon-foreground.png` (solo las piezas, en el 66 % central),
+    `android-icon-background.png` (grafito liso), `android-icon-monochrome.png` (piezas blancas,
     para el ícono temático), `splash-icon.png`, `favicon.png`, `store-icon.png` (el que sube LilaStore)
     y `notification-icon.png`.
   - El ícono chico de las notificaciones de llamada, por densidad
     (`app/modules/llamada-entrante/android/src/main/res/drawable-*/notification_icon.png`).
-  - Web (`web/public/icons/`): `icon-192.png`, `icon-512.png`, `maskable-512.png` y
+  - Web (`web/public/icons/`): `icon-192.png`, `icon-512.png`, `maskable-512.png` (al 95 %: la máscara redonda no corta las puntas) y
     `apple-touch-icon.png` (a sangre) y la tarjeta al compartir `og-1200x630.png`.
+- El manifest y el `index.html` piden los íconos con `?v=2`: al cambiar el dibujo se sube el número, o el navegador
+  y la PWA instalada se quedan con el viejo.
 - El ícono y el nombre del APK son **nativos**: una OTA no los cambia, hace falta un APK nuevo.
 
-### Logo animado (José 15/12/2026, como el de Kasalia)
+### Logo animado (José 17/12/2026: «si me vas a hacer esperar, al menos muéstrame una animación del logo»)
 
-- **Un solo guion** en `shared/src/markMotion.ts`: cada bloque blanco se traza (contorno metido medio
-  trazo hacia adentro, así el dibujo terminado es el logo quieto), se rellena, y el acento aparece al
-  final creciendo de 0,9 a 1. Todo termina en ~1,1 s. Después, si se pide, **3 pulsos** de opacidad y
-  se queda quieto: nunca una animación sin fin (Maestro no asienta). Con «reducir movimiento», el logo
-  completo desde el primer cuadro.
-- **Web** (`web/src/ui/ObrixMark.tsx` + keyframes `obrix-*` en `index.css`): se dibuja en el ingreso
-  por correo y en «Vincular» (`EmailSignIn.tsx`, `PantallaDeVincular.tsx`) y en la espera del perfil
-  (`BootSplash.tsx`, `pantalla-cargando`, con pulso). `<Logo>` es el `ObrixMark` quieto.
-- **APK** (`app/src/ui/ObrixMark.tsx`, Reanimated + react-native-svg; `strokeDashoffset` con
-  `withTiming`): se dibuja en el ingreso (`PhoneScreen`, `WorkspaceEntryScreen`). En el arranque
-  (`pantalla-cargando` de `App.tsx`) empieza **redondo, como el ícono del splash nativo** de Android
-  (160 dp, `SPLASH_MARK_DP`, siempre grafito, también en modo oscuro), se vuelve baldosa en 420 ms y
-  pulsa 3 veces. Medido en el emulador (15/12): splash nativo → ~2 s de ventana gris mientras carga el
-  JS (ya pasaba antes) → la marca → la lista.
+- **Un solo guion** en `shared/src/markMotion.ts`: las dos piezas entran desde esquinas opuestas y encajan (0,6 s).
+  Mientras la app espera se separan, giran media vuelta, encajan, y vuelven (`LOOP_STOPS`, 4 s por vuelta). Nunca sin fin
+  (Maestro no asienta): como mucho un minuto. Con «reducir movimiento», el logo quieto desde el primer cuadro.
+- **Web, antes del JavaScript:** la PWA mostraba casi dos segundos de pantalla quieta mientras bajaba el código.
+  `bootMark` dibuja el logo moviéndose dentro del propio `index.html` (plugin `boot-screen` de `web/vite.config.ts`,
+  con sus keyframes y estilos en un `<style>`). Cuando llega React, `BootSplash` sigue desde el mismo punto
+  (`bootMarkAge.ts`), sin volver a empezar. Antes de eso Android muestra su propia pantalla con el ícono quieto: no se puede animar.
+- **Web, el resto** (`web/src/ui/ObrixMark.tsx`): entra en el ingreso y en «Vincular». `<Logo>` es el quieto.
+- **APK** (`app/src/ui/ObrixMark.tsx`, Reanimated): cada pieza es una capa. En el arranque empieza **redondo, como el
+  splash nativo** (160 dp, siempre grafito), se vuelve baldosa en 420 ms y sigue con la espera. El splash nativo y el
+  ícono cambian recién con un APK nuevo; la OTA solo cambia lo de adentro.
 
-- **En el ingreso responde a la persona (José 16/12, prototipo `out_o9/v9`):** `markFeedback` en
-  `shared/src/markMotion.ts`, con test. Al terminar de dibujarse suelta **dos ondas** que se apagan solas;
-  cada dígito del código hace saltar un bloque (`hopBlockOf`); mientras la petición está en camino los
-  bloques se turnan y son el indicador de carga (se detienen con la respuesta y, si nunca llega, a los
-  60 s); con un código malo se sacude. Con «reducir movimiento», nada de eso. Se pide con `answer` en
-  `ObrixMark` (web: keyframes `obrix-wave/hop/busy/shake`; APK: `app/src/ui/markAnswer.tsx`); sin
-  `answer`, el logo es el de siempre.
+- **En el ingreso responde a la persona (José 16/12, prototipo `out_o9/v9`):** `markFeedback`, con test. Al encajar suelta
+  **dos ondas**; cada dígito del código hace saltar una pieza y luego la otra (`hopPieceOf`); mientras la petición está en
+  camino hace la espera; con un código malo se sacude. Se pide con `answer` en `ObrixMark` (APK: `app/src/ui/markAnswer.tsx`).
 
 - **Cabecera (José 15/12: «¿por qué no veo la animación cuando recargo?»):** el logo de la lista de
   chats se dibuja **una vez por carga de página o arranque de la app** (`claimOpeningDraw` en
@@ -119,7 +116,6 @@ Si cambia, se cortan las apps instaladas y las sesiones:
 
 ## 4. Pruebas
 
-**Unit:** `shared/src/appHosts.test.ts` y `server/src/canonicalHost.test.ts` (la dirección y el alias); los tests de textos de shared, server, app y web esperan «Obrix»; `shared/src/marca.test.ts` (geometría del prototipo, colores de tokens, zona
-segura del adaptativo, variante a sangre y monocroma); `shared/src/markMotion.test.ts` (orden, fin,
-reducir movimiento, morph del splash); `web/src/ui/ObrixMark.test.tsx` (quieto, dibujado, sin
-movimiento, pulso finito).
+**Unit:** `shared/src/appHosts.test.ts` y `server/src/canonicalHost.test.ts` (la dirección y el alias); los tests de textos de shared, server, app y web esperan «Obrix»; `shared/src/marca.test.ts` (dos piezas iguales giradas, tamaño, colores de tokens, variante a sangre y monocroma); `shared/src/markMotion.test.ts` (fin, vuelta sin salto, página antes del código,
+reducir movimiento, morph del splash); `web/src/ui/ObrixMark.test.tsx` (quieto, entrando, sin
+movimiento, espera finita).

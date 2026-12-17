@@ -1,60 +1,51 @@
 import { describe, expect, it } from 'vitest';
 import { LOGO } from './marca.js';
-import { MARK_STROKE, blockOutlines, hopBlockOf, markFeedback, markTimeline, splashMorph } from './markMotion.js';
+import { bootMark, hopPieceOf, LOOP_STOPS, markAnimations, markFeedback, markKeyframes, markTimeline, splashMorph } from './markMotion.js';
 
-/**
- * The Obrix mark drawing itself (José 15/12/2026, like Kasalia's): the three
- * blocks are traced, then filled, then the accent block appears. One timeline
- * for the web (CSS) and the APK (Reanimated), so both move the same.
- */
-describe('blockOutlines', () => {
-  it('one outline per plain block, in reading order', () => {
-    const outlines = blockOutlines();
-    expect(outlines).toHaveLength(LOGO.blocks.length);
-    outlines.forEach((outline, index) => {
-      const [x, y] = LOGO.blocks[index];
-      expect(outline.d.startsWith(`M${x + MARK_STROKE / 2} ${y + MARK_STROKE / 2}`)).toBe(true);
-    });
+/** José 17/12/2026: the two pieces come in, fit and, while one waits, part, turn and fit again. */
+describe('markTimeline', () => {
+  it('they fit in under a second and then the wait starts', () => {
+    const { enter, loop, drawnMs } = markTimeline({ reducedMotion: false });
+    expect(drawnMs).toBeLessThan(1000);
+    expect(loop.delay).toBe(enter.ms);
   });
 
-  it('the stroke stays inside the block: the finished drawing is the static logo, not a bigger one', () => {
-    const [outline] = blockOutlines();
-    const numbers = outline.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
-    const xs = numbers.filter((_, index) => index % 2 === 0);
-    const [x] = LOGO.blocks[0];
-    expect(Math.min(...xs) - MARK_STROKE / 2).toBe(x);
-    expect(Math.max(...xs) + MARK_STROKE / 2).toBe(x + LOGO.block);
+  it('the wait is finite: at most a minute', () => {
+    const { loop } = markTimeline({ reducedMotion: false });
+    expect(Number.isFinite(loop.cycles)).toBe(true);
+    expect(loop.cycles * loop.ms).toBeLessThanOrEqual(60_000);
   });
 
-  it('knows its own length, which the dash animation needs (react-native-svg has no pathLength)', () => {
-    for (const outline of blockOutlines()) expect(outline.length).toBe(4 * (LOGO.block - MARK_STROKE));
+  it('each turn ends as it began, together and upright: the next one does not jump', () => {
+    for (const stops of Object.values(LOOP_STOPS)) {
+      expect(stops.at).toHaveLength(stops.value.length);
+      expect([...stops.at]).toEqual([...stops.at].sort((one, other) => one - other));
+    }
+    expect([LOOP_STOPS.apart.value[0], LOOP_STOPS.apart.value.at(-1)]).toEqual([0, 0]);
+    expect(LOOP_STOPS.turn.value.at(-1)! % 360).toBe(0);
+  });
+
+  it('with reduced motion nothing moves', () => {
+    const timeline = markTimeline({ reducedMotion: true });
+    expect([timeline.drawnMs, timeline.loop.cycles]).toEqual([0, 0]);
+    expect(markAnimations(timeline, { enters: true, waits: true })).toEqual({ piece: '', turn: '' });
   });
 });
 
-describe('markTimeline', () => {
-  it('traces the blocks one after the other, then fills each one, then shows the accent last', () => {
-    const { blocks, accent } = markTimeline({ reducedMotion: false });
-    for (let index = 1; index < blocks.length; index++) expect(blocks[index].drawDelay).toBeGreaterThan(blocks[index - 1].drawDelay);
-    for (const block of blocks) expect(block.fillDelay).toBeGreaterThan(block.drawDelay);
-    const lastTraced = Math.max(...blocks.map((block) => block.drawDelay + block.drawMs));
-    expect(accent.delay).toBeGreaterThanOrEqual(lastTraced);
-    expect(accent.fromScale).toBeLessThan(1);
+describe('the page before its script (José 17/12: almost two seconds of a still icon)', () => {
+  const boot = bootMark({ light: '#f3f3f5', dark: '#000000' });
+
+  it('has both pieces, their keyframes and the two modes, and nothing endless', () => {
+    for (const piece of LOGO.pieces) expect(boot.html).toContain(piece);
+    for (const name of ['obrix-enter', 'obrix-part', 'obrix-turn']) expect(markKeyframes()).toContain(`@keyframes ${name}`);
+    expect(boot.css).toContain('.dark .obrix-boot');
+    expect(boot.css).toContain('prefers-reduced-motion');
+    expect(boot.css).not.toContain('infinite');
   });
 
-  it('is finite and short: the drawing ends in under 1.5 s and the waiting pulse stops by itself', () => {
-    const { drawnMs, pulse } = markTimeline({ reducedMotion: false });
-    expect(drawnMs).toBeLessThan(1500);
-    expect(pulse.cycles).toBeGreaterThan(0);
-    expect(pulse.cycles).toBeLessThanOrEqual(3);
-    expect(pulse.minOpacity).toBeGreaterThan(0.4);
-  });
-
-  it('with reduced motion nothing moves: the logo is there from the first frame', () => {
-    const { blocks, accent, pulse, drawnMs } = markTimeline({ reducedMotion: true });
-    for (const block of blocks) expect([block.drawDelay, block.drawMs, block.fillDelay, block.fillMs]).toEqual([0, 0, 0, 0]);
-    expect([accent.delay, accent.ms, accent.fromScale]).toEqual([0, 0, 1]);
-    expect(pulse.cycles).toBe(0);
-    expect(drawnMs).toBe(0);
+  it('what React draws goes on from where the page was', () => {
+    const { turn } = markAnimations(markTimeline({ reducedMotion: false }), { enters: true, waits: true, startedMs: 1700 });
+    expect(turn).toContain('ease-in-out -1100ms');
   });
 });
 
@@ -73,7 +64,7 @@ describe('splashMorph', () => {
 
 /**
  * The way in (José 16/12/2026, prototype `out_o9/v9`): the mark answers the person. Two waves when it
- * is drawn, a block that jumps per digit, the blocks as the loading sign and a shake on a wrong code.
+ * is drawn, a piece that jumps per digit and a shake on a wrong code.
  */
 describe('markFeedback', () => {
   const moving = markFeedback({ reducedMotion: false });
@@ -89,19 +80,6 @@ describe('markFeedback', () => {
     }
   });
 
-  it('while it validates, each of the four blocks takes its turn inside one cycle', () => {
-    const { busy } = moving;
-    expect(busy.delays).toHaveLength(LOGO.blocks.length + 1);
-    expect(new Set(busy.delays).size).toBe(busy.delays.length);
-    for (const delay of busy.delays) expect(delay).toBeLessThan(busy.ms);
-  });
-
-  it('the loading sign is capped: a request that never answers does not leave a loop alive', () => {
-    const { busy } = moving;
-    expect(Number.isFinite(busy.cycles)).toBe(true);
-    expect(busy.cycles * busy.ms).toBeLessThanOrEqual(60_000);
-  });
-
   it('the shake and the jump are short, and the shake ends where it started', () => {
     expect(moving.shake.offsets.at(-1)).toBe(0);
     expect(moving.shake.ms).toBeLessThan(500);
@@ -112,20 +90,19 @@ describe('markFeedback', () => {
   it('with reduced motion there is nothing to play', () => {
     const still = markFeedback({ reducedMotion: true });
     expect(still.waves).toEqual([]);
-    expect(still.busy.cycles).toBe(0);
     expect([still.hop.ms, still.shake.ms, still.pair.ms, still.cells.ms]).toEqual([0, 0, 0, 0]);
   });
 });
 
-describe('hopBlockOf', () => {
-  it('each digit jumps the next block, the accent on the fourth, and then starts over', () => {
-    expect([1, 2, 3, 4, 5, 6].map((digits, index) => hopBlockOf({ before: index, digits }))).toEqual([0, 1, 2, 3, 0, 1]);
+describe('hopPieceOf', () => {
+  it('each digit jumps one piece and then the other', () => {
+    expect([1, 2, 3, 4].map((digits, index) => hopPieceOf({ before: index, digits }))).toEqual([0, 1, 0, 1]);
   });
 
   it('erasing, an empty code or the same code jump nothing', () => {
-    expect(hopBlockOf({ before: 3, digits: 2 })).toBeNull();
-    expect(hopBlockOf({ before: 1, digits: 0 })).toBeNull();
-    expect(hopBlockOf({ before: 2, digits: 2 })).toBeNull();
+    expect(hopPieceOf({ before: 3, digits: 2 })).toBeNull();
+    expect(hopPieceOf({ before: 1, digits: 0 })).toBeNull();
+    expect(hopPieceOf({ before: 2, digits: 2 })).toBeNull();
   });
 });
 

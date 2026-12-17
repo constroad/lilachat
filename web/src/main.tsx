@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { AppBoundary } from './ui/ErrorBoundary';
 import './index.css';
+import { noteBootMark } from './ui/bootMarkAge';
 import { prepararSonidos } from './sonidos/sonidoDeMensaje';
 import { applyTheme, followSystemTheme, readThemeChoice } from './ui/tema';
 import { applyChatFont, readChatFont } from './ui/chatFont';
@@ -39,6 +40,7 @@ catchInstallPrompt();
 followVisualViewport();
 followTouchHold();
 
+noteBootMark();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppBoundary>

@@ -33,14 +33,16 @@ const LIENZO = 1024;
 
 const fondoPlano = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LIENZO} ${LIENZO}"><rect width="${LIENZO}" height="${LIENZO}" fill="${LOGO.tonos.claro.tile}"/></svg>`;
 
-/** The notification silhouette: the blocks span 44 % of the canvas, x1.8 takes them to ~80 %. */
-const NOTIFICATION_SCALE = 1.8;
+/** The notification silhouette: the pieces span two thirds of the canvas, x1.3 takes them to ~85 %. */
+const NOTIFICATION_SCALE = 1.3;
+/** A round mask keeps the middle 80 % of a web icon: the corners of the pieces stay inside. */
+const MASKABLE_SCALE = 0.95;
 
 const SALIDAS = [
   { carpeta: ASSETS, archivo: 'icon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 1024 },
   { carpeta: ASSETS, archivo: 'android-icon-foreground.png', svg: svgDelLogo({ tamano: LIENZO, escala: ZONA_SEGURA }), lado: 1024 },
   { carpeta: ASSETS, archivo: 'android-icon-background.png', svg: fondoPlano, lado: 1024 },
-  // Android 13+ tints the whole silhouette: white blocks.
+  // Android 13+ tints the whole silhouette: white pieces.
   { carpeta: ASSETS, archivo: 'android-icon-monochrome.png', svg: svgDelLogo({ tamano: LIENZO, tono: 'mono', escala: ZONA_SEGURA }), lado: 1024 },
   { carpeta: ASSETS, archivo: 'splash-icon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 512 },
   { carpeta: ASSETS, archivo: 'favicon.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 96 },
@@ -50,7 +52,7 @@ const SALIDAS = [
   // Web (manifest.json, index.html). iOS rounds the apple-touch one itself: full bleed.
   { carpeta: WEB_ICONS, archivo: 'icon-192.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 192 },
   { carpeta: WEB_ICONS, archivo: 'icon-512.png', svg: svgDelLogo({ tamano: LIENZO, conFondo: true }), lado: 512 },
-  { carpeta: WEB_ICONS, archivo: 'maskable-512.png', svg: svgDelLogo({ tamano: LIENZO, fondoCompleto: true }), lado: 512 },
+  { carpeta: WEB_ICONS, archivo: 'maskable-512.png', svg: svgDelLogo({ tamano: LIENZO, fondoCompleto: true, escala: MASKABLE_SCALE }), lado: 512 },
   { carpeta: WEB_ICONS, archivo: 'apple-touch-icon.png', svg: svgDelLogo({ tamano: LIENZO, fondoCompleto: true }), lado: 180 },
 ];
 

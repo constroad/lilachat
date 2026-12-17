@@ -1,60 +1,28 @@
-import { useEffect, useMemo, useRef } from 'react';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
-import { LOGO, hopBlockOf, type MarkFeedback, type MarkWave } from '@lilachat/shared';
+import { useEffect, useRef } from 'react';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import { LOGO, hopPieceOf, type MarkFeedback, type MarkWave } from '@lilachat/shared';
 
 /**
- * How the mark answers on the way in (José 16/12, `shared/markMotion.ts`): a block per digit, the
- * blocks as the loading sign, a shake on a wrong code. Everything ends by itself or with the request.
+ * How the mark answers on the way in (José 16/12, `shared/markMotion.ts`): a piece per digit,
+ * a shake on a wrong code. Everything ends by itself or with the request.
  */
 export type MarkAnswer = { digits?: number; busy?: boolean; failed?: boolean };
 
 const IN_OUT = Easing.inOut(Easing.ease);
 const OUT = Easing.out(Easing.ease);
-/** In the cycle of «busy» a block goes down, comes back and waits for the others (prototype `ob-run`). */
-const BUSY_DOWN = 0.3;
 
-export type BlockBeat = { scale: SharedValue<number>; opacity: SharedValue<number> };
-
-/** The beat of block `index` (3 is the accent): 1 at rest. */
-export function useBlockBeat(index: number, feedback: MarkFeedback, { digits = 0, busy = false }: MarkAnswer): BlockBeat {
+/** How big piece `index` is now: it jumps with its digit, 1 at rest. */
+export function usePieceHop(index: number, feedback: MarkFeedback, { digits = 0 }: MarkAnswer): SharedValue<number> {
   const scale = useSharedValue(1);
-  const opacity = useSharedValue(1);
   const before = useRef(digits);
-  const { hop, busy: run } = feedback;
-
+  const { hop } = feedback;
   useEffect(() => {
-    const hopped = hopBlockOf({ before: before.current, digits });
+    const hopped = hopPieceOf({ before: before.current, digits });
     before.current = digits;
     if (hopped !== index || hop.ms === 0) return;
     scale.value = withSequence(withTiming(hop.scale, { duration: hop.ms * 0.4, easing: OUT }), withTiming(1, { duration: hop.ms * 0.6, easing: OUT }));
   }, [digits, hop, index, scale]);
-
-  useEffect(() => {
-    if (!busy || run.cycles === 0) return undefined;
-    const cycle = (low: number) =>
-      withDelay(
-        run.delays[index] ?? 0,
-        withRepeat(
-          withSequence(
-            withTiming(low, { duration: run.ms * BUSY_DOWN, easing: IN_OUT }),
-            withTiming(1, { duration: run.ms * BUSY_DOWN, easing: IN_OUT }),
-            withTiming(1, { duration: run.ms * (1 - BUSY_DOWN * 2) })
-          ),
-          run.cycles,
-          false
-        )
-      );
-    scale.value = cycle(run.minScale);
-    opacity.value = cycle(run.minOpacity);
-    return () => {
-      cancelAnimation(scale);
-      cancelAnimation(opacity);
-      scale.value = withTiming(1, { duration: run.ms * BUSY_DOWN });
-      opacity.value = withTiming(1, { duration: run.ms * BUSY_DOWN });
-    };
-  }, [busy, index, opacity, run, scale]);
-
-  return useMemo(() => ({ scale, opacity }), [scale, opacity]);
+  return scale;
 }
 
 /** Side to side once when a code is refused. */

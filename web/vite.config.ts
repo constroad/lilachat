@@ -4,6 +4,8 @@ import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { bootMark } from '../shared/src/markMotion';
+import { vividPulse } from '../shared/src/tokens';
 
 /**
  * El dev server hace de proxy a Express: así el navegador ve UN solo origen y
@@ -51,11 +53,18 @@ function themeColors(): Plugin {
   };
 }
 
+/** The mark moving in the page itself while the script is on its way (José 17/12). */
+function bootScreen(): Plugin {
+  const boot = bootMark({ light: vividPulse.colors.light.background, dark: vividPulse.colors.dark.background });
+  // After Vite's own steps: they would take the style out to a file that arrives late.
+  return { name: 'boot-screen', transformIndexHtml: { order: 'post', handler: (html) => ({ html: html.replace('%BOOT_MARK%', boot.html), tags: [{ tag: 'style', children: boot.css, injectTo: 'head' }] }) } };
+}
+
 /** The Express the dev server proxies to; another port when 4003 is taken (`LILACHAT_API_PORT=4033`). */
 const API_TARGET = `http://127.0.0.1:${process.env.LILACHAT_API_PORT || 4003}`;
 
 export default defineConfig({
-  plugins: [react(), themeColors()],
+  plugins: [react(), themeColors(), bootScreen()],
   define: { __WEB_VERSION__: JSON.stringify(webBuild()) },
   resolve: {
     alias: {

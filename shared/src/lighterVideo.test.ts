@@ -67,6 +67,15 @@ describe('a phone that cannot keep up sends the original', () => {
     expect(after(2_000, 0.05)).toBe(true);
   });
 
+  /** 17/12, emulator: ~2 s opening the encoder counted as if the whole video went at that pace. */
+  it('what it takes to open the encoder does not count as its pace', () => {
+    const { after } = judgeAt(20);
+    expect(after(2_000, 0)).toBe(false);
+    expect(after(1_500, 0.01)).toBe(false);
+    // From there 5 % each half second: 10 s more for 20 s of video.
+    expect(Array.from({ length: 19 }, (_, step) => after(500, 0.01 + (step + 1) * 0.05)).some(Boolean)).toBe(false);
+  });
+
   it('one that keeps up goes on to the end', () => {
     const { after } = judgeAt(30);
     expect(Array.from({ length: 10 }, (_, step) => after(2_000, (step + 1) / 10)).some(Boolean)).toBe(false);

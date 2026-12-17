@@ -25,7 +25,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   convierte en el teléfono a mp4 H.264, lado largo ≤ 1280 y 2 Mbps, igual que la copia del server (`shared/src/lighterVideo.ts`).
   Módulo nativo `app/modules/video-shrink` (Media3 Transformer 1.9.0, la MISMA versión de `expo-video`), de disco a disco;
   `lighterVideo.ts` + `lighterVideoFlow.ts`. Uno a la vez. Va el original si ahorra menos de 30 %, si demora más de 1,5 veces lo que
-  dura (el tiempo con la app guardada no cuenta), si el teléfono no puede, con «HD» o con sello. El anillo usa 40 % para convertir.
+  dura (ni abrir el codificador ni el tiempo con la app guardada cuentan), si el teléfono no puede, con «HD» o con sello. El anillo usa 40 % para convertir. Cancelar el que se convierte suelta al siguiente de la cola.
   Mientras convierte, el original ya está en la cola en disco (`lightening`): si la app se cierra, al volver va el original. En un chat
   secreto no se guarda hasta sellarlo. Sin el módulo (APK anterior) va el original, como antes.
 - Cancelar una subida (17/12): la × en el centro del anillo, también mientras el video se achica. Corta el trozo en curso, saca lo que ya

@@ -49,17 +49,20 @@ export function lighterVideoTarget(video: VideoShape, limits: { maxBytes?: numbe
 /** A longer silence than this is the app put away, not a slow phone. */
 const LONGEST_STEP_MS = 2_000;
 
-/** Told how far it got, whether the phone is too slow for it to be worth it. */
+/** Told how far it got, whether the phone is too slow for it to be worth it. Its pace counts from the first frame: opening the encoder takes a moment of its own. */
 export function createPaceJudge(seconds: number, now: () => number = Date.now): (share: number) => boolean {
   const limitMs = seconds * LIGHTER_VIDEO.patience * 1_000;
   let last = now();
   let workedMs = 0;
+  let first: { share: number; workedMs: number } | null = null;
   return (share) => {
     const at = now();
     workedMs += Math.min(LONGEST_STEP_MS, at - last);
     last = at;
+    if (!first && share > 0) first = { share, workedMs };
     if (workedMs <= LIGHTER_VIDEO.judgeAfterMs) return false;
-    return workedMs / Math.min(1, Math.max(share, 0.001)) > limitMs;
+    const pace = first && share > first.share ? (share - first.share) / (workedMs - first.workedMs) : 0;
+    return workedMs + (pace ? (1 - Math.min(1, share)) / pace : 0) > limitMs;
   };
 }
 

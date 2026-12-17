@@ -385,6 +385,8 @@ export async function cancelFile(clientKey: string): Promise<void> {
   if (!canCallOff(shares.get(clientKey))) return;
   stops.get(clientKey)?.abort();
   await sacar(clientKey);
+  // One being made light holds the line without uploading: whoever waited behind it goes now.
+  void drenarArchivos();
 }
 
 /** Al cerrar sesión: lo que quedó sin subir es de quien se fue. */

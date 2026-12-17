@@ -22,6 +22,16 @@ export function porcentajeDeSubida(razon: number): number {
   return Math.min(100, Math.round(razon * 100));
 }
 
+/** How many times React Native counts each byte (`ProgressRequestBody`: once per byte and again per block). */
+const TIMES_COUNTED = 2;
+
+/**
+ * What really went up of a piece, from what React Native's XHR reports. With
+ * the double count a light video looked whole with half of its first piece
+ * sent, and the × that calls it off went away (17/12).
+ */
+export const bytesSentByPhone = (reported: number, pieceBytes: number): number => Math.min(reported / TIMES_COUNTED, pieceBytes);
+
 /**
  * El texto de la etiqueta.
  *

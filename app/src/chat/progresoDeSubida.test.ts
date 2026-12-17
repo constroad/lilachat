@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anilloDeSubida, etiquetaDeSubida, porcentajeDeSubida, textoDeSubida, valeAvisarProgreso } from './progresoDeSubida';
+import { anilloDeSubida, bytesSentByPhone, etiquetaDeSubida, porcentajeDeSubida, textoDeSubida, valeAvisarProgreso } from './progresoDeSubida';
 
 describe('porcentajeDeSubida', () => {
   it('convierte la razón a porcentaje', () => {
@@ -93,5 +93,17 @@ describe('anilloDeSubida', () => {
   it('sin medir todavía, gira (no dice 0 % para siempre)', () => {
     expect(anilloDeSubida(Number.NaN)).toEqual({ fraccion: 0, girando: true });
     expect(anilloDeSubida(0)).toEqual({ fraccion: 0, girando: true });
+  });
+});
+
+/** 17/12: the × over the ring went away with a third of a light video sent. */
+describe('bytesSentByPhone', () => {
+  it('React Native reports each byte twice', () => {
+    expect(bytesSentByPhone(2_000, 4_000)).toBe(1_000);
+    expect(bytesSentByPhone(8_000, 4_000)).toBe(4_000);
+  });
+
+  it('never more than the piece', () => {
+    expect(bytesSentByPhone(9_000, 4_000)).toBe(4_000);
   });
 });

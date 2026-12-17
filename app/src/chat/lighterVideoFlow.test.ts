@@ -53,7 +53,7 @@ describe('a gallery video made light on the phone (José 17/12)', () => {
         new Promise((_, reject) => {
           for (let step = 0; step < 6; step += 1) {
             now += 1_000;
-            onShare(0.01);
+            onShare(0.002 * (step + 1));
           }
           reject(new Error('canceled'));
         }),

@@ -2245,3 +2245,42 @@ a 1,5×/2×, quería **3×**, y las filas de la tarjeta no se podían tocar para
   `Linking.openURL`, como un adjunto. Lleva la misma «›» de una fila que corre un comando.
 - **Una fila con `command` y `url` se queda con `command`**: el `url` se descarta al validar.
 - Una Lilachat anterior dibuja la fila quieta.
+
+## c-quatertricies. Formularios sin señal: `forms.prefetch`, `done_at` y códigos de respuesta (José 17/12)
+
+El teléfono llena la acción rápida sin red y la envía al volver. La app ve el mismo `command_id` en cada intento.
+
+**`forms.prefetch`** (evento firmado, 20 s, hasta 4 MB de respuesta). Obrix pide formularios por adelantado; no abre
+nada ni crea un `command_id`:
+
+```json
+{ "user": { "id": "…" }, "channel": { "id": "…" }, "shortcuts": ["registrar_recepcion_material"] }
+```
+
+```json
+{ "forms": [{ "shortcut": "registrar_recepcion_material", "text": "…", "form": {},
+  "variants": [{ "values": { "empresa": "…" }, "form": {} }] }] }
+```
+
+- `form` es la misma respuesta que da `shortcut.invoked`, con sus listas. `variants` (hasta 20) son las recargas de
+  `x-refresh`: `values` es el campo tecleado que la produce.
+- La app devuelve solo lo que esa persona puede usar; lo que falte, el teléfono lo dice («no hay copia»).
+- Obrix solo pide las claves de `OFFLINE_FORMS` que esa persona ve en ese lugar. `channel` es null en el espacio.
+
+**`form.submitted` con `done_at`** (ISO, solo si se llenó sin señal): la hora en que se registró en el teléfono. Es
+distinta de la hora en que llega. Va de 30 días atrás a 5 minutos adelante; el servidor la calcula con la diferencia
+entre dos horas del mismo teléfono, así que un reloj mal puesto no la mueve.
+
+**Respuesta con `errors` y `code`:**
+
+| `code` | Qué pasó | Qué hace Obrix |
+|---|---|---|
+| `unavailable` (+ `retry_after_s`) | No se registró: el sistema no responde | Reintenta solo |
+| `submit_in_progress` | El intento anterior sigue | Reintenta solo |
+| `rate_limited` | Muchos seguidos | Reintenta solo |
+| `unconfirmed` | Pudo registrarse o no | No reintenta: «Por confirmar» |
+| sin `code` | Rechazado | Muestra el motivo; la persona corrige o descarta |
+
+**Rutas del cliente:** `POST …/queued-forms` abre el envío guardado con `send_key` (uuid del teléfono) y
+`POST …/form-copies` trae las copias (6 por minuto). El `command_id` sale de persona y clave: repetir la clave no
+abre otro envío. Vive 30 días.

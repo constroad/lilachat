@@ -22,6 +22,9 @@ export function keptSession(answer: EphemeralAnswer): StepSession {
   return session;
 }
 
+/** Before a form that came back to be fixed is drawn. */
+export const restoreSession = (answer: EphemeralAnswer, ...kept: Parameters<StepSession['restore']>): void => keptSession(answer).restore(...kept);
+
 /** «Continuar» where the answer is typed or taken; `null` where a choice moves on by itself. */
 export function continueButtonOf(step: FormStep, state: StepSessionState): { label: string; busy: boolean; disabled: boolean } | null {
   const movesAlone = step.look === 'voucher' || step.look === 'target' || step.fields[0]?.kind === 'choice';

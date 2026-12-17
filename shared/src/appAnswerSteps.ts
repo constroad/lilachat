@@ -14,7 +14,7 @@ type Answers = readonly EphemeralAnswer[];
 export function answersAfterSubmit(list: Answers, sent: EphemeralAnswer, outcome: FormSubmitOutcome): EphemeralAnswer[] {
   if (!outcome.done) return outcome.waiting ? markWaiting(list, sent.commandId) : [...list];
   // A form by steps says it on its own page; a card or the next form goes as always.
-  if (closesOnItsPage(sent, outcome.answer?.response)) return finishForm(list, sent.commandId, outcome.answer?.response);
+  if (closesOnItsPage(sent, outcome.answer?.response)) return finishForm(list, sent.commandId, outcome.answer?.response, outcome.kept);
   const label = sent.action ? { action: sent.action } : {};
   // The next form (the code after the destination) still belongs to the same card.
   const card = sent.context ? { context: sent.context } : {};

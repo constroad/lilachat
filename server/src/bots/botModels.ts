@@ -58,6 +58,10 @@ export type BotCommandRun = {
   form?: AppForm;
   /** The form was sent and answered: a retry of it gets that answer again instead of «no pidió un formulario» (16/12). */
   formAnswered?: true;
+  /** Opened with the phone's key of one send (José 17/12, without signal): `_id` comes from that key (`sendRunId`), so a resend is always this run and never a second record. */
+  keyed?: true;
+  /** The form went to the app with this key: opening it again asks the app nothing, its lists may no longer offer what was just saved. */
+  submittedAt?: Date;
   /** When the form's photos got their signed address: a resend keeps the same one (16/12). */
   photosSignedAt?: Date;
   /** What the asker's Lilachat draws (`forms`, 28/10): 2 with lists; absent = 1. */
@@ -230,6 +234,8 @@ const commandRunSchema = new Schema<BotCommandRun>(
     answer: { type: Schema.Types.Mixed },
     form: { type: Schema.Types.Mixed },
     formAnswered: { type: Boolean },
+    keyed: { type: Boolean },
+    submittedAt: { type: Date },
     photosSignedAt: { type: Date },
     formsLevel: { type: Number },
     trigger: { type: String },

@@ -297,6 +297,8 @@ export * from './listIndex.js';
 export * from './serviceAsk.js';
 export * from './savedServiceAnswer.js';
 export * from './fieldQueue.js';
+export * from './formSends.js';
+export * from './formDesk.js';
 export * from './visitOffline.js';
 export * from './taskOffline.js';
 export * from './fieldWrites.js';

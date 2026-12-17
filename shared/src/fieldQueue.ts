@@ -9,7 +9,7 @@ import type { TimemarkStampAsked } from './appActions.js';
  * comes back. The steps a job already finished (a photo's `mediaId`) are kept,
  * so a retry never repeats them. PURE: the phone gives the disk and the wire.
  */
-export const FIELD_JOB_KINDS = ['drive_file', 'map_progress', 'observation', 'task_evidence', 'visit_section', 'visit_point', 'visit_photo', 'visit_finish', 'task_toggle', 'unit_video'] as const;
+export const FIELD_JOB_KINDS = ['drive_file', 'map_progress', 'observation', 'task_evidence', 'visit_section', 'visit_point', 'visit_photo', 'visit_finish', 'task_toggle', 'unit_video', 'app_form'] as const;
 export type FieldJobKind = (typeof FIELD_JOB_KINDS)[number];
 
 export type FieldJobFile = { key: string; ref: string; name: string; mime: string; sizeBytes?: number; seconds?: number; stamp?: TimemarkStampAsked };
@@ -30,12 +30,14 @@ export type FieldJob = {
   nextAt: number;
   done: Record<string, string>;
   refusal?: string;
+  /** The app does not know whether it was saved: it is never sent again by itself («Por confirmar»). */
+  doubt?: true;
 };
 
 export type FieldJobVerdict =
   | { outcome: 'done' }
   | { outcome: 'retry'; /** The server answered (busy, rate limit, a generic failure). */ reached: boolean; afterMs?: number; done?: Record<string, string> }
-  | { outcome: 'refuse'; message: string; done?: Record<string, string> };
+  | { outcome: 'refuse'; message: string; doubt?: true; done?: Record<string, string> };
 
 /** A server that answers and keeps failing stops here, so a lasting refusal never loops for hours. */
 export const FIELD_JOB_SERVER_TRIES = 8;
@@ -55,7 +57,7 @@ export const nextFieldJob = (queue: readonly FieldJob[], now: number, blocked: (
 
 function settled(job: FieldJob, verdict: Exclude<FieldJobVerdict, { outcome: 'done' }>, now: number): FieldJob {
   const done = { ...job.done, ...(verdict.done ?? {}) };
-  if (verdict.outcome === 'refuse') return { ...job, done, refusal: verdict.message };
+  if (verdict.outcome === 'refuse') return { ...job, done, refusal: verdict.message, ...(verdict.doubt ? { doubt: true as const } : {}) };
   const serverAttempts = job.serverAttempts + (verdict.reached ? 1 : 0);
   if (serverAttempts >= FIELD_JOB_SERVER_TRIES) return { ...job, done, serverAttempts, refusal: FIELD_JOB_GAVE_UP };
   const attempts = job.attempts + 1;
@@ -71,7 +73,7 @@ export function settleFieldJob(queue: readonly FieldJob[], key: string, verdict:
 export function retryFieldJob(queue: readonly FieldJob[], key: string, now: number): FieldJob[] {
   return queue.map((one) => {
     if (one.key !== key) return one;
-    const { refusal: _refusal, ...rest } = one;
+    const { refusal: _refusal, doubt: _doubt, ...rest } = one;
     return { ...rest, attempts: 0, serverAttempts: 0, nextAt: now };
   });
 }

@@ -14,7 +14,7 @@ export function fakeCaches() {
   const open = vi.fn(async (name: string) => {
     const store = stores.get(name) ?? new Map<string, FakeResponse>();
     stores.set(name, store);
-    return { put: async (url: string, response: FakeResponse) => void store.set(url, response), keys: async () => [...store.keys()].map((url) => ({ url })), match: async ({ url }: { url: string }) => store.get(url), delete: async (url: string) => store.delete(url) };
+    return { put: async (url: string, response: FakeResponse) => void store.set(url, response), keys: async () => [...store.keys()].map((url) => ({ url })), match: async (asked: { url: string } | string) => store.get(typeof asked === 'string' ? asked : asked.url), delete: async (url: string) => store.delete(url) };
   });
   vi.stubGlobal('Response', FakeResponse);
   vi.stubGlobal('caches', { open, delete: async (name: string) => stores.delete(name) });

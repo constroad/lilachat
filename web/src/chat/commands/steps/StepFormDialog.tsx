@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { answerText, chipLabelOf, continueButtonOf, doneLines, isSigningForm, releaseSession, signerFieldOf, stepFormOf, stepIsReady, stepLabel, stepProgress, stepQuestion, type EphemeralAnswer, type FormStep, type FormSubmitOutcome, type FormValues, type PhotoProposal, type StepFormPreset, type StepSession, type StepSessionState } from '@lilachat/shared';
+import { answerText, KEPT_TITLE, chipLabelOf, continueButtonOf, doneLines, isSigningForm, releaseSession, signerFieldOf, stepFormOf, stepIsReady, stepLabel, stepProgress, stepQuestion, type EphemeralAnswer, type FormStep, type FormSubmitOutcome, type FormValues, type PhotoProposal, type StepFormPreset, type StepSession, type StepSessionState } from '@lilachat/shared';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import type { PlaceLookup } from '../usePlaceName';
 import type { useLiveSigning } from '../useLiveSigning';
@@ -46,7 +46,7 @@ export function StepFormDialog(props: StepFormProps) {
   const close = useCallback(() => (session.isTouched() ? setLeaving(true) : leave()), [session, answer, onClose]);
   const send = (signing?: ReturnType<typeof useLiveSigning>) => void session.send({ submit: props.onSubmit, ...(signing ? { placeholders: signing.placeholders, prepare: signing.prepare } : {}) });
   const signs = isSigningForm(session.form);
-  if (answer.finished) return <Finished {...props} session={session} state={state} preset={signs ? null : preset} said={answer.finished.text} onRemember={() => recents.remember(session)} onLeave={leave} />;
+  if (answer.finished) return <Finished {...props} session={session} state={state} preset={signs ? null : preset} said={answer.finished.kept ? answer.finished.text?.replace(`${KEPT_TITLE}. `, '') : answer.finished.text} kept={answer.finished.kept} onRemember={() => recents.remember(session)} onLeave={leave} />;
   return (
     <>
       {signs || !preset
@@ -93,8 +93,8 @@ function StepFooter({ step, session, state }: { step: FormStep; session: StepSes
   return button && <StepButton testId="btn-continuar" {...button} onClick={() => session.confirm(step)} />;
 }
 
-function Finished(props: StepFormProps & { session: StepSession; state: StepSessionState; preset: StepFormPreset | null; said?: string; onRemember: () => void; onLeave: () => void }) {
-  const { preset, session, state } = props;
+function Finished(props: StepFormProps & { session: StepSession; state: StepSessionState; preset: StepFormPreset | null; said?: string; kept?: boolean; onRemember: () => void; onLeave: () => void }) {
+  const { preset, session, state, kept } = props;
   const [repeating, setRepeating] = useState(false);
   useEffect(props.onRemember, []);
   const repeat = async () => {
@@ -103,13 +103,13 @@ function Finished(props: StepFormProps & { session: StepSession; state: StepSess
     props.onLeave();
   };
   const again = props.onRepeat ? { label: preset?.again ?? 'Firma otra persona', onClick: () => void repeat(), busy: repeating } : undefined;
-  if (preset) return <DonePage title={preset.done} lines={doneLines(session.form, session.steps, state.values, { now: new Date(), files: session.files(), known: session.form.known })} said={props.said} main={{ label: 'Listo', onClick: props.onLeave }} other={again} onClose={props.onLeave} />;
+  if (preset) return <DonePage title={kept ? KEPT_TITLE : preset.done} lines={doneLines(session.form, session.steps, state.values, { now: new Date(), files: session.files(), known: session.form.known })} said={props.said} main={{ label: 'Listo', onClick: props.onLeave }} other={again} onClose={props.onLeave} />;
   const signer = signerFieldOf(session.fields);
   const person = signer?.options.find((option) => option.value === state.values[signer.name])?.label;
   const mark = session.fields.flatMap((field) => (field.kind === 'choice' && field.name !== signer?.name ? field.options.filter((option) => option.value === state.values[field.name]) : []))[0];
   const lines = [person, mark && chipLabelOf(mark)].filter((line): line is string => Boolean(line));
   // A device passed from hand to hand: the next person first.
   return again && signer
-    ? <DonePage title="Asistencia firmada" lines={lines} said={props.said} main={again} other={{ label: 'Terminar', onClick: props.onLeave }} onClose={props.onLeave} />
-    : <DonePage title="Asistencia firmada" lines={lines} said={props.said} main={{ label: 'Listo', onClick: props.onLeave }} onClose={props.onLeave} />;
+    ? <DonePage title={kept ? KEPT_TITLE : 'Asistencia firmada'} lines={lines} said={props.said} main={again} other={{ label: 'Terminar', onClick: props.onLeave }} onClose={props.onLeave} />
+    : <DonePage title={kept ? KEPT_TITLE : 'Asistencia firmada'} lines={lines} said={props.said} main={{ label: 'Listo', onClick: props.onLeave }} onClose={props.onLeave} />;
 }

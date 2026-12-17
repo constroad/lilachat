@@ -148,12 +148,12 @@ export type FormSubmitReply = { ok: true; outcome: CommandOutcome } | { ok: fals
 
 /** The HTTP refusal of a sent form as the app and the web read it: the app's errors, agentes' rate limit, or the server's message. */
 export function formSubmitFailure(status: number, body: { errors?: Record<string, string>; message?: string; code?: string; retry_after_s?: number }, fallback: string): FormSubmitReply {
-  const rate = body.code === 'rate_limited' ? { code: body.code, ...(typeof body.retry_after_s === 'number' ? { retryAfterS: body.retry_after_s } : {}) } : {};
+  const rate = body.code === 'rate_limited' || body.code === 'unavailable' || body.code === 'unconfirmed' ? { code: body.code, ...(typeof body.retry_after_s === 'number' ? { retryAfterS: body.retry_after_s } : {}) } : {};
   if (body.errors) return { ok: false, status, errors: body.errors, ...rate };
   return { ok: false, status, message: body.message ?? fallback };
 }
 /** `waiting`: the app answers later by `/respond`; the form stays open with «Enviando…» until then (consensus 24/10). */
-export type FormSubmitOutcome = { done: true; answer: EphemeralAnswer | null } | { done: false; errors: Record<string, string>; message?: string; waiting?: true };
+export type FormSubmitOutcome = { done: true; answer: EphemeralAnswer | null; /** On the phone, not sent yet. */ kept?: true } | { done: false; errors: Record<string, string>; message?: string; waiting?: true };
 
 export function formSubmitOutcome(reply: FormSubmitReply, command: string): FormSubmitOutcome {
   if (!reply.ok) return { done: false, errors: reply.errors ?? {}, ...(reply.message ? { message: reply.message } : {}) };

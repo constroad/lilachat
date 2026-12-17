@@ -1,5 +1,5 @@
 import mongoose, { Types, type Model } from 'mongoose';
-import { ACTION_KEY, FORM_PHOTO_MAX_BYTES, formFields, isAckBody, isDraftSubmit, photoHourLines, photoStampLines, submitChosen, timemarkOf, trueImageMime, validateFormReply, validateFormValues, type AppForm, type CommandOutcome, type CommandResponse, type CommandScope, type FormField, type FormValues, type GeoPoint, type ShotLabel } from '@lilachat/shared';
+import { ACTION_KEY, FORM_PHOTO_MAX_BYTES, formFields, isAckBody, isDraftSubmit, photoHourLines, photoStampLines, submitChosen, timemarkOf, trueImageMime, validateFormReply, validateFormValues, type AppForm, type CommandOutcome, type CommandResponse, type CommandScope, type FormReplyCode, type FormField, type FormValues, type GeoPoint, type ShotLabel } from '@lilachat/shared';
 import { ChatModel, MessageModel } from '../chatModels.js';
 import { readMediaBytes, type UploadOutcome } from '../mediaClient.js';
 import { defaultMediaUploader } from '../localMediaUploader.js';
@@ -172,14 +172,22 @@ export async function storeFormPhoto(userId: Types.ObjectId, scope: CommandScope
   return keepSignedPhoto(userId, { owner: run._id, folder: String(run.chatId ?? run.workspaceId), spaceOf: spaceOfRun(run) }, file, { pdf: isFormPdf(run.form!, file), ...(burn ? { burn } : {}), ...(stamp ? { taken: stamp } : {}) });
 }
 
+type SignedRun = Pick<BotCommandRun, '_id' | 'photosSignedAt' | 'keyed'>;
+/** Under the 15 minutes the address lives, with time left for the app to download. */
+const SIGNED_REUSE_MS = 8 * 60_000;
+
 /**
  * When the photos of this form were first signed. A resend signs with the same instant, so the
  * address does not change: the app saves once per command AND values, and a new address was a
  * second expense (16/12). The run lasts as long as the address, so it never expires before it.
  */
-async function photosSignedAt(run: Pick<BotCommandRun, '_id' | 'photosSignedAt'>): Promise<number> {
-  if (run.photosSignedAt) return run.photosSignedAt.getTime();
+async function photosSignedAt(run: SignedRun): Promise<number> {
+  const at = run.photosSignedAt?.getTime();
+  // A send of the queue can go hours later: the app would get a dead address. Its write is known by the run, not by the photo.
+  const stale = run.keyed === true && at !== undefined && Date.now() - at > SIGNED_REUSE_MS;
+  if (at !== undefined && !stale) return at;
   const _id = run._id;
+  if (stale) await BotCommandRunModel.updateOne({ _id }, { $unset: { photosSignedAt: 1 } });
   await BotCommandRunModel.updateOne({ _id, photosSignedAt: { $exists: false } }, { $set: { photosSignedAt: new Date() } });
   const signed = await BotCommandRunModel.findById(_id).select('photosSignedAt').lean();
   return (signed?.photosSignedAt ?? new Date()).getTime();
@@ -190,7 +198,7 @@ async function photosSignedAt(run: Pick<BotCommandRun, '_id' | 'photosSignedAt'>
  * its signed address, and where and when it was taken apart (José 13/11). One
  * read for all the form's files.
  */
-async function withSignedPhotos(run: Pick<BotCommandRun, '_id' | 'photosSignedAt'>, fields: readonly FormField[], raw: Record<string, unknown>) {
+async function withSignedPhotos(run: SignedRun, fields: readonly FormField[], raw: Record<string, unknown>) {
   const files = await FormFileModel.find({ runId: run._id }).select('_id point takenAt').lean();
   const signedAt = files.length ? await photosSignedAt(run) : 0;
   const byId = new Map(files.map((file) => [String(file._id), file]));
@@ -202,7 +210,7 @@ async function withSignedPhotos(run: Pick<BotCommandRun, '_id' | 'photosSignedAt
 }
 
 /** 429: agentes' «too many calls» (06/11), with its code and the seconds to wait, so the report queue waits instead of refusing. */
-export type FormOutcome = CommandOutcome | { status: 422 | 429; errors: Record<string, string>; code?: 'rate_limited'; retryAfterS?: number };
+export type FormOutcome = CommandOutcome | { status: 422 | 429; errors: Record<string, string>; code?: FormReplyCode; retryAfterS?: number };
 type OpenRun = Exclude<Awaited<ReturnType<typeof openRun>>, ReturnType<typeof fail>>;
 
 /** Who a form talks to: the installation, its chat, the asker as the app sees them; 410 once the app is gone. */
@@ -224,10 +232,12 @@ const photosOf = (photos: ReturnType<typeof photosAmong>, values: FormValues) =>
   return sent.length ? { photos: sent } : {};
 };
 
+/** Agentes knows a `command_id` for 30 days from its first try (17/12); past them a resend would write again. */
+export const KEYED_SEND_TTL_MS = 29 * 24 * 60 * 60_000;
 const CLOSE_FORM = { $inc: { responses: 1 }, $set: { formAnswered: true }, $unset: { form: 1 } } as const;
 
 /** The reply of a sent form got lost and the person tapped again (16/12): the app already saved it, so it is not called twice. */
-async function answeredBefore(userId: Types.ObjectId, commandId: string): Promise<FormOutcome | null> {
+export async function answeredBefore(userId: Types.ObjectId, commandId: string): Promise<FormOutcome | null> {
   const run = await BotCommandRunModel.findOne({ _id: commandId, userId, formAnswered: true, form: { $exists: false } }).lean();
   const party = run ? await formParty(run, commandId) : null;
   if (!run || !party || 'error' in party) return null;
@@ -266,7 +276,15 @@ async function sendUntilSaved(send: () => ReturnType<typeof callBotWebhook>): Re
   return reply;
 }
 
-export async function submitForm(userId: Types.ObjectId, scope: CommandScope, commandId: string, raw: unknown): Promise<FormOutcome | ReturnType<typeof fail>> {
+/** From here the app may have it: the phone can ask again with its key for as long as agentes remembers it. */
+async function noteSubmit(run: Pick<BotCommandRun, '_id' | 'keyed'>): Promise<void> {
+  if (run.keyed) await BotCommandRunModel.updateOne({ _id: run._id }, { $set: { submittedAt: new Date(), expiresAt: new Date(Date.now() + KEYED_SEND_TTL_MS) } });
+}
+
+/** Who and where of a field report's section or a visit's write, beside the answers. */
+const servedOf = (run: OpenRun) => (run.service ? { client_id: run.service.clientId, service_id: run.service.serviceId } : run.visit ? { channel_id: run.visit.channelId, place: run.visit.place } : {});
+
+export async function submitForm(userId: Types.ObjectId, scope: CommandScope, commandId: string, raw: unknown, doneAt: string | null = null): Promise<FormOutcome | ReturnType<typeof fail>> {
   const run = await openRun(userId, scope, commandId);
   if ('error' in run) return (run.error === 'no_form' ? await answeredBefore(userId, commandId) : null) ?? run;
   const fields = formFields(run.form!);
@@ -285,8 +303,8 @@ export async function submitForm(userId: Types.ObjectId, scope: CommandScope, co
   try {
     // A field report's section (05/11): the server's context rides with the answers, and the checked service beside them.
     const values = { ...(checked.values as FormValues), ...(run.context ?? {}), ...(action ? { [ACTION_KEY]: action.id } : {}) };
-    const service = run.service ? { client_id: run.service.clientId, service_id: run.service.serviceId } : run.visit ? { channel_id: run.visit.channelId, place: run.visit.place } : {};
-    const event = { form_id: run.form!.id, command_id: commandId, values, ...photosOf(photos, values), ...service, channel: chat ? channelOf(chat) : null, user };
+    const event = { form_id: run.form!.id, command_id: commandId, values, ...photosOf(photos, values), ...servedOf(run), channel: chat ? channelOf(chat) : null, user, ...(doneAt ? { done_at: doneAt } : {}) };
+    await noteSubmit(run);
     const reply = await sendUntilSaved(() => callBotWebhook({ ...installation, webhookUrl: app.webhookUrl }, 'form.submitted', event, commandAnswerTimeout()));
     const outcome = await answerOf(reply, { installation, run, chat, base });
     return 'outcome' in outcome && outcome.outcome === 'pending' ? ((await late.within()) ?? outcome) : outcome;
@@ -315,7 +333,11 @@ async function answerOf(reply: Awaited<ReturnType<typeof callBotWebhook>>, ctx: 
   }
   // Still being saved after the tries: «Enviando…», and after a while «revisa antes de volver a enviarlo»; nobody says it failed.
   if ('errors' in judged && judged.code === 'submit_in_progress') return { ...ctx.base, outcome: 'pending' };
-  if ('errors' in judged) return judged.code ? { status: 429, errors: judged.errors, code: 'rate_limited', ...(judged.retryAfterS ? { retryAfterS: judged.retryAfterS } : {}) } : { status: 422, errors: judged.errors };
+  if ('errors' in judged) {
+    // Refused for sure: opened again, its lists are asked again.
+    if (judged.code !== 'unconfirmed') await BotCommandRunModel.updateOne({ _id: ctx.run._id }, { $unset: { submittedAt: 1 } });
+    return { status: judged.code === 'rate_limited' ? 429 : 422, errors: judged.errors, ...(judged.code ? { code: judged.code } : {}), ...(judged.retryAfterS ? { retryAfterS: judged.retryAfterS } : {}) };
+  }
   await BotCommandRunModel.updateOne({ _id: ctx.run._id }, CLOSE_FORM);
   return deliverResponse(ctx.installation, ctx.run, ctx.chat, judged.response, ctx.base);
 }

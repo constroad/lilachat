@@ -4,6 +4,9 @@
 
 
 - **Sin señal (26/11):** la lista de acciones de cada chat (el ⚡) se guarda en el teléfono (`lilachat:space-cache:<espacio>:commands:<chat>`) y se muestra sin red; si ofrece «Visita técnica», se guarda también la plantilla de la visita (`plataforma-sin-senal.md`).
+- **Formularios sin señal (17/12, PWA):** ingreso de material, medir tanque, horómetro y consumo se abren desde su copia y se envían al volver la red, una sola vez (`commands/offline/`, `shared/formDesk.ts`, `server/src/bots/queuedForms.ts`). Detalle: `plataforma-sin-senal.md` §3-ter.
+- **Códigos de agentes al responder un formulario (17/12):** con `errors`, `unavailable` (no se guardó, se reenvía tras `retry_after_s`) y `unconfirmed` (nadie sabe si se guardó, no se reenvía solo) pasan al cliente junto a `rate_limited`.
+
 ## 1. Qué es
 
 Es cómo una persona le pide algo a una app instalada.

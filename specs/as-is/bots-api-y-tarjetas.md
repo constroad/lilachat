@@ -2,6 +2,8 @@
 
 > **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`.
 
+- **`forms.prefetch` y `done_at` (17/12):** `forms.prefetch` pide a la app varios formularios con sus listas, sin abrir ninguna corrida, para que el teléfono los tenga sin señal. `form.submitted` lleva `done_at` (ISO) cuando el envío salió de la cola del teléfono. Contrato en `specs/BOTS-API.spec.md` §c-quatertricies; detalle en `plataforma-sin-senal.md` §3-ter.
+
 ## 1. Qué es
 
 Es la puerta por donde las apps de agentes (Lila, Dali, Portal, Inframaq, Pulso…) entran a Lilachat.

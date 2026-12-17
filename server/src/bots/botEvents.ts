@@ -12,7 +12,7 @@ import { eventSignature } from './botSecrets.js';
  * Retries are timers in this process, not a poll of the database: at boot,
  * `resumeBotDeliveries` sets the timers of what was left pending.
  */
-export type BotEventType = 'message.created' | 'message.edited' | 'message.deleted' | 'button.click' | 'checklist.item.toggled' | 'app.uninstalled' | 'command.invoked' | 'form.submitted' | 'form.preview.requested' | 'photo.read.requested' | 'shortcut.invoked' | 'link.status' | 'link.revoke' | 'client.files.requested' | 'client.service.requested' | 'client.account.requested' | 'client.report.requested' | 'client.report.draft.requested' | 'client.report.embed.requested' | 'visit.draft.requested' | 'dispatch.requested' | 'prospect.updated' | 'prospect.follow_up.approved' | 'prospect.handback' | 'prospect.listing.requested' | 'prospect.field.confirmed' | 'dali.knowledge.requested' | 'dali.faq.add' | 'quote.embed.requested' | 'llm.task.requested';
+export type BotEventType = 'message.created' | 'message.edited' | 'message.deleted' | 'button.click' | 'checklist.item.toggled' | 'app.uninstalled' | 'command.invoked' | 'form.submitted' | 'form.preview.requested' | 'photo.read.requested' | 'forms.prefetch' | 'shortcut.invoked' | 'link.status' | 'link.revoke' | 'client.files.requested' | 'client.service.requested' | 'client.account.requested' | 'client.report.requested' | 'client.report.draft.requested' | 'client.report.embed.requested' | 'visit.draft.requested' | 'dispatch.requested' | 'prospect.updated' | 'prospect.follow_up.approved' | 'prospect.handback' | 'prospect.listing.requested' | 'prospect.field.confirmed' | 'dali.knowledge.requested' | 'dali.faq.add' | 'quote.embed.requested' | 'llm.task.requested';
 export type WebhookReply = { status: number | null; body: unknown; error?: string };
 
 const ATTEMPT_TIMEOUT_MS = 10_000;
@@ -23,6 +23,8 @@ const ERROR_MAX = 200;
  * (Globofast 09/11): above what agentes reads (512 KiB), so its cut never breaks the JSON here.
  */
 const REPLY_MAX_BYTES = 600_000;
+/** Several forms at once, each with the lists of up to 12 companies (17/12): only for the phone that keeps them. */
+const COPIES_MAX_BYTES = 4_000_000;
 let retryDelaysMs: readonly number[] = [10_000, 60_000, 300_000, 1_800_000];
 
 /** Tests shorten the waits. */
@@ -147,7 +149,7 @@ async function postOnce(installation: Pick<BotInstallation, '_id' | 'signingSecr
 async function postReply(url: string, headers: Record<string, string>, body: string, timeoutMs: number): Promise<WebhookReply> {
   try {
     const response = await fetch(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(timeoutMs) });
-    const text = (await response.text()).slice(0, REPLY_MAX_BYTES);
+    const text = (await response.text()).slice(0, headers['X-Lilachat-Event'] === 'forms.prefetch' ? COPIES_MAX_BYTES : REPLY_MAX_BYTES);
     let parsed: unknown = null;
     try {
       parsed = text.trim() ? JSON.parse(text) : null;

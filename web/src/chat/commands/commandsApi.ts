@@ -1,4 +1,4 @@
-import { FORMS_LEVEL, type FieldConditions, commandScopePath, formSubmitFailure, stampFieldsOf, phoneShrinksPhoto, FORM_PHOTO_MAX_BYTES, type CommandGroup, type CommandOutcome, type CommandScope, type FormPhotoStamp, type FormPhotoUpload, type FormSubmitReply, type FormValues, type GeoPoint, type CommandsPlace, type PhotoProposal, type PreviewReply, type ShortcutValues } from '@lilachat/shared';
+import { FORMS_LEVEL, type FieldConditions, commandScopePath, formSubmitFailure, stampFieldsOf, phoneShrinksPhoto, FORM_PHOTO_MAX_BYTES, formSendOf, type CommandGroup, type FieldJob, type PreparedForm, type QueuedOpen, type CommandOutcome, type CommandScope, type FormPhotoStamp, type FormPhotoUpload, type FormSubmitReply, type FormValues, type GeoPoint, type CommandsPlace, type PhotoProposal, type PreviewReply, type ShortcutValues } from '@lilachat/shared';
 import { api } from '../../api';
 import { shrinkPhotoBlob } from '../shrinkPhoto';
 
@@ -24,13 +24,21 @@ export const shareCommandAnswer = (jwt: string, chatId: string, commandId: strin
 const pathOf = (scope: CommandScope) => commandScopePath(scope).replace(/^\/api/, '');
 
 /** An action of the space's ⚡ or a chat's «+» (R160); a global command from the ⚡ goes with no text. `values`: what the place it was tapped from knows. */
-export const runShortcut = (jwt: string, scope: CommandScope, input: { kind: 'shortcut' | 'command'; appId: string; key: string }, values?: ShortcutValues) =>
+export const runShortcut = (jwt: string, scope: CommandScope, input: { kind: 'shortcut' | 'command'; appId: string; key: string }, values?: ShortcutValues, /** The key of what will be sent with it, and how long to wait (`offline/`). */ send?: { key: string; signal?: AbortSignal }) =>
   input.kind === 'command'
     ? api<CommandOutcome>(`${pathOf(scope)}/commands`, { jwt, body: { app_id: input.appId, command: input.key, text: '', forms: FORMS_LEVEL } })
-    : api<CommandOutcome>(`${pathOf(scope)}/shortcuts`, { jwt, body: { app_id: input.appId, shortcut: input.key, forms: FORMS_LEVEL, ...(values ? { values } : {}) } });
+    : api<CommandOutcome>(`${pathOf(scope)}/shortcuts`, { jwt, body: { app_id: input.appId, shortcut: input.key, forms: FORMS_LEVEL, ...(values ? { values } : {}), ...(send ? { send_key: send.key } : {}) }, ...(send?.signal ? { signal: send.signal } : {}) });
+
+/** A form kept without signal: its run by its own key, however many times it is opened (José 17/12). */
+export function openQueuedForm(jwt: string, job: FieldJob, signal: AbortSignal) {
+  const { scope, row, values, placeValues } = formSendOf(job);
+  return api<QueuedOpen>(`${pathOf(scope)}/queued-forms`, { jwt, signal, body: { app_id: row.appId, shortcut: row.key, forms: FORMS_LEVEL, send_key: job.key, draft: values, ...(placeValues ? { values: placeValues } : {}) } });
+}
+/** The forms of a place with their lists, for this browser to keep. */
+export const askFormCopies = (jwt: string, scope: CommandScope, appId: string, shortcuts: readonly string[], signal: AbortSignal) => api<{ forms: PreparedForm[] }>(`${pathOf(scope)}/form-copies`, { jwt, signal, body: { app_id: appId, shortcuts } });
 
 /** `x-refresh`: the app sends the form again for this draft, on the same command (agentes 2483da7). */
-export const refreshAppForm = (jwt: string, scope: CommandScope, commandId: string, values: FormValues) => api<CommandOutcome>(`${pathOf(scope)}/commands/${commandId}/refresh`, { jwt, body: { values } });
+export const refreshAppForm = (jwt: string, scope: CommandScope, commandId: string, values: FormValues, signal?: AbortSignal) => api<CommandOutcome>(`${pathOf(scope)}/commands/${commandId}/refresh`, { jwt, body: { values }, ...(signal ? { signal } : {}) });
 
 /** `x-preview`: the app's summary of the draft; an empty one when it cannot answer. */
 export const previewAppForm = (jwt: string, scope: CommandScope, commandId: string, values: FormValues) => api<PreviewReply>(`${pathOf(scope)}/commands/${commandId}/preview`, { jwt, body: { values } });
@@ -62,12 +70,17 @@ export async function uploadFormPhoto(jwt: string, scope: CommandScope, commandI
   const name = file instanceof File ? file.name : 'foto.jpg';
   // A stamped photo goes whole: the server shrinks it once while it burns the stamp (José 12/11).
   const photo = await shrinkPhotoBlob(file, name, { hd: !phoneShrinksPhoto(stamp, file.size, FORM_PHOTO_MAX_BYTES) });
+  // A signing's selfie: the server burns its hour and this place into it (pending 94).
+  return sendFormPhoto(jwt, scope, commandId, photo, stampFieldsOf(stamp));
+}
+
+/** A photo as it is, with what the server burns into it. */
+export async function sendFormPhoto(jwt: string, scope: CommandScope, commandId: string, photo: { blob: Blob; name: string }, stampFields: Record<string, string>, signal?: AbortSignal): Promise<FormPhotoUpload> {
   const body = new FormData();
   body.append('file', photo.blob, photo.name);
-  // A signing's selfie: the server burns its hour and this place into it (pending 94).
-  Object.entries(stampFieldsOf(stamp)).forEach(([name, value]) => body.append(name, value));
+  Object.entries(stampFields).forEach(([name, value]) => body.append(name, value));
   try {
-    const response = await fetch(`${commandScopePath(scope)}/commands/${commandId}/files`, { method: 'POST', headers: { Authorization: `Bearer ${jwt}` }, body });
+    const response = await fetch(`${commandScopePath(scope)}/commands/${commandId}/files`, { method: 'POST', headers: { Authorization: `Bearer ${jwt}` }, body, signal });
     const data = (await response.json().catch(() => ({}))) as { fileId?: string; message?: string };
     return response.ok && data.fileId ? { ok: true, fileId: data.fileId } : { ok: false, status: response.status, message: data.message ?? 'No se pudo subir la foto.' };
   } catch {
@@ -92,9 +105,10 @@ export async function readPhotoOfForm(jwt: string, scope: CommandScope, commandI
 }
 
 /** Sending is the person's confirmation; a 422 brings what to fix, field by field. */
-export async function submitAppForm(jwt: string, scope: CommandScope, commandId: string, values: FormValues): Promise<FormSubmitReply> {
+export async function submitAppForm(jwt: string, scope: CommandScope, commandId: string, values: FormValues, kept: { /** When it was done, for one sent later by the queue. */ doneAt?: string; signal?: AbortSignal } = {}): Promise<FormSubmitReply> {
   try {
-    const response = await fetch(`${commandScopePath(scope)}/commands/${commandId}/form`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ values }) });
+    const when = kept.doneAt ? { done_at: kept.doneAt, sent_at: new Date().toISOString() } : {};
+    const response = await fetch(`${commandScopePath(scope)}/commands/${commandId}/form`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ values, ...when }), signal: kept.signal });
     const data = (await response.json().catch(() => ({}))) as CommandOutcome & { errors?: Record<string, string>; message?: string; code?: string; retry_after_s?: number };
     if (response.ok) return { ok: true, outcome: data };
     return formSubmitFailure(response.status, data, 'No se pudo enviar.');

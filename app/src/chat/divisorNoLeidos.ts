@@ -59,3 +59,24 @@ export function neighboursForGrouping<Row extends object>(
     next: startsAfterDivider(next) ? undefined : next,
   };
 }
+
+/** Room between the bands floating over the list and the divider placed under them. */
+export const DIVIDER_GAP_DP = 16;
+/** Without floating bands, the divider sits this far from the top. */
+const DIVIDER_TOP_DP = 96;
+
+/**
+ * Where the divider goes: just under what floats over the top of the list («Ponme al día», threads). At 15 % of the
+ * screen, the first unread sat under the band and was never seen (José 18/12, video of #planta).
+ */
+export function dividerPlacement(index: number, coverDp: number): { index: number; animated: false; viewPosition: 0; viewOffset: number } {
+  return { index, animated: false, viewPosition: 0, viewOffset: -(coverDp > 0 ? coverDp + DIVIDER_GAP_DP : DIVIDER_TOP_DP) };
+}
+
+/**
+ * Whether the divider found on the rows loaded is the real one: they reach back to what was read. With more unread
+ * than a page (José 18/12), the first loaded row is not the first unread; the older page comes a moment later.
+ */
+export function dividerIsFinal(firstLoadedSeq: number, readSeq: number): boolean {
+  return firstLoadedSeq <= readSeq + 1;
+}

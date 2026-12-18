@@ -65,7 +65,7 @@ export function buildAssistantRouter(): Router {
       const resultado = await catchUp({
         chatId,
         userId: req.session!.userId,
-        sinceSeq: receipt?.readSeq ?? 0,
+        sinceSeq: catchUpSince(receipt?.readSeq ?? 0, req.body?.sinceSeq),
       });
 
       if (!resultado.ok) {
@@ -127,4 +127,14 @@ export function buildAssistantRouter(): Router {
   }));
 
   return router;
+}
+
+/**
+ * From where Lila summarizes: my read mark, or where it was when the chat opened if the app says so. Opening the chat
+ * marks it read before anyone taps «Ponme al día», and Lila answered «no te perdiste nada» (José 18/12). Only ever
+ * further back than the mark, never past it.
+ */
+export function catchUpSince(readSeq: number, askedSince: unknown): number {
+  const asked = typeof askedSince === 'number' && Number.isInteger(askedSince) && askedSince >= 0 ? askedSince : null;
+  return asked === null ? readSeq : Math.min(asked, readSeq);
 }

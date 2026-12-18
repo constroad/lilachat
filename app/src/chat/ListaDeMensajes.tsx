@@ -149,7 +149,7 @@ export function ListaDeMensajes(props: {
   const reportFold = useReportFoldScroll();
   const lastRow = rows.at(-1);
   const lastMineKey = !lastRow ? undefined : isPending(lastRow) || String(lastRow.senderId) === props.yo ? claveDeFila(lastRow) : null;
-  const { alScrollear, alEmpezarArrastre, alTerminarArrastre, startFling, endFling, alCambiarTamaño, abajoLejos, nuevosAbajo, releaseFromEnd, goToEnd, onSettled } = useFinalDeLaConversacion(
+  const { following, alScrollear, alEmpezarArrastre, alTerminarArrastre, startFling, endFling, alCambiarTamaño, abajoLejos, nuevosAbajo, releaseFromEnd, goToEnd, onSettled } = useFinalDeLaConversacion(
     listaRef,
     props.mensajes,
     props.yo,
@@ -245,8 +245,9 @@ export function ListaDeMensajes(props: {
         // `autoscrollToBottomThreshold`: si se está cerca del final (20 % de la
         // pantalla), lo que llega o se manda baja la lista solo, como
         // WhatsApp. Leyendo arriba, no mueve nada. Off while opening (emulator, 16/12): half built, the list thinks it
-        // is at the end, and the next piece of the chat took it from the unread divider to the bottom.
-        maintainVisibleContentPosition={inWindow ? { startRenderingFromBottom: false } : { startRenderingFromBottom: true, ...(props.holdPosition || !settled ? {} : { autoscrollToBottomThreshold: 0.2 }) }}
+        // is at the end, and the next piece of the chat took it from the unread divider to the bottom. Off too while the
+        // list does not follow its end (José 18/12): placed at the divider, a picture loading must not take it down.
+        maintainVisibleContentPosition={inWindow ? { startRenderingFromBottom: false } : { startRenderingFromBottom: true, ...(props.holdPosition || !settled || !following ? {} : { autoscrollToBottomThreshold: 0.2 }) }}
         onScroll={(event) => timed('scroll', () => {
           reportFold(event.nativeEvent);
           return alScrollear(event);

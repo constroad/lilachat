@@ -17,12 +17,18 @@ const tappedUnreadOf = (chatId: string): number => {
   return tapped && Date.now() - tapped.at < TAP_VALID_MS ? tapped.unread : 0;
 };
 
+/** What was unread when this chat opened: its summary, or what the tapped row said before opening read it. */
+export function useUnreadAtOpen(chatId: string, unread: number | undefined): number {
+  const [atOpen] = useState(() => Math.max(unread ?? 0, tappedUnreadOf(chatId)));
+  return atOpen;
+}
+
 /**
  * «N mensajes no leídos» on the web (IA link 346), as the APK draws it: placed once, with what was unread when the chat
  * opened and the first messages that arrive; reading does not move it.
  */
 export function useUnreadDivider(chatId: string, messages: readonly { seq: number; senderId: string }[], me: string, unread: number | undefined): UnreadDivider | null {
-  const [atOpen] = useState(() => Math.max(unread ?? 0, tappedUnreadOf(chatId)));
+  const atOpen = useUnreadAtOpen(chatId, unread);
   const taken = useRef<UnreadDivider | null | undefined>(undefined);
   if (taken.current === undefined && messages.length > 0) {
     taken.current = unreadDividerOf(messages.map((message) => ({ id: String(message.seq), mine: message.senderId === me })), atOpen);

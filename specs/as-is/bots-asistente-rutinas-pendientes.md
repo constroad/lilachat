@@ -85,13 +85,13 @@ de la llave de release. Es público a propósito.
 - Cola: `web/src/chat/queue/useChatQueue.ts`, `pendingInChats.ts`.
 - Pendientes: `web/src/agenda/LineaDePendientes.tsx` (lista + detalle del evento, §166).
 - Evidencia: `web/src/chat/workPlan/evidenceWeb.ts`, `WorkListsWeb.tsx`.
-- Asistente: no hay «Ponme al día» en la web. Verificado (solo `app/src/chat/CatchUpBanner.tsx` llama a
-  `catch-up`). `/lila` funciona igual, porque es un mensaje.
+- Asistente: `web/src/chat/CatchUpBanner.tsx` («Ponme al día», 18/12, el mismo diseño que el APK; flota sobre la
+  conversación en `Conversation.tsx`). `/lila` funciona igual, porque es un mensaje.
 - Ausente: no hay ajuste en la web. Verificado.
 
 ### APK
 
-- Asistente: `app/src/chat/CatchUpBanner.tsx` («Ponme al día»).
+- Asistente: `app/src/chat/CatchUpBanner.tsx` («Ponme al día»). Manda `sinceSeq`, lo leído al abrir: abrir el chat lo marca leído y Lila contestaba «no te perdiste nada» (18/12). El server toma el menor entre eso y su marca (`catchUpSince`, `assistantRoutes.ts`).
 - Ausente: `app/src/settings/AutoRespuestaAjuste.tsx`.
 - Rutinas: `app/src/chat/RoutinesCard.tsx` (Ajustes del detalle), `ContactNoteBanner.tsx`, `routinesApi.ts`.
 - Cola: `app/src/chat/useChatQueue.ts`, `pendingInChats.ts`.
@@ -101,7 +101,7 @@ de la llave de release. Es público a propósito.
 
 ## 3. Diferencias APK vs web
 
-- «Ponme al día» del asistente: solo APK.
+- «Ponme al día»: igual en APK y web desde el 18/12. En la web el chat abre al final, así que leer hasta el final no la pliega; se va con × o «Listo».
 - Ajuste de ausente: solo APK. El server responde igual, la configure quien la configure.
 - Pendientes: el APK tiene su pantalla en la Agenda. La web, lista y detalle lado a lado (§166).
 - Rutinas: tarjeta en Ajustes del detalle (APK) o fila en el panel de info (web). Mismo motor.

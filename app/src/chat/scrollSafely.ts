@@ -1,7 +1,7 @@
 import type { FlatList } from 'react-native';
 import { indexInRange } from '@lilachat/shared';
 
-type ScrollParams = { index: number; animated?: boolean; viewPosition?: number };
+type ScrollParams = { index: number; animated?: boolean; viewPosition?: number; viewOffset?: number };
 
 /**
  * `scrollToIndex` that counts the rows the list holds NOW: FlatList throws «out of range»

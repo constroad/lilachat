@@ -485,7 +485,7 @@ async function main() {
   await quoteCards(ids.quotesChatId);
   if (REPORTS_ON) await seedReports(ids);
   await seedLinkChats(ids, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://10.0.2.2:${HOOK_PORT}` });
-  setMotionContext({ api: API, token: TOKEN, quotesChatId: ids.quotesChatId, people: { rosa: ids.rosa, marco: ids.marco } });
+  setMotionContext({ api: API, token: TOKEN, quotesChatId: ids.quotesChatId, people: { rosa: ids.rosa, marco: ids.marco }, photosDir: process.env.E2E_PHOTOS_DIR || OUT_DIR });
   session = JSON.stringify({ perfil: { userId: String(ids.jose._id), phone: `51${QA_PHONE}`, name: 'José QA', deviceId: ids.deviceId }, credential: { deviceId: ids.deviceId, deviceSecret: ids.secret }, spaceId: String(ids.space._id), quotesChatId: ids.quotesChatId });
   writeFileSync(path.join(OUT_DIR, 'session.json'), session);
   console.log(`[e2e-dali] listo: datos sembrados; sesión y eventos en ${OUT_DIR}`);

@@ -42,8 +42,11 @@ export function useFinalDeLaConversacion<T>(
   const showArrow = useCallback(() => {
     if (onScreen.current) setAbajoLejos(posicion.awayFromEnd());
   }, [posicion]);
+  /** Whether the list follows its end, as state: FlashList's own autoscroll is on only then. */
+  const [following, setFollowing] = useState(true);
   const fijarCerca = useCallback((cerca: boolean) => {
     cercaDelFinal.current = cerca;
+    setFollowing(cerca);
     // The UI thread needs it too: closing the emoji panel at the end, the content comes down with it.
     if (contentAtEnd.value !== cerca) contentAtEnd.value = cerca;
     showArrow();
@@ -153,6 +156,7 @@ export function useFinalDeLaConversacion<T>(
   const releaseFromEnd = useCallback(() => {
     posicion.releaseFromEnd();
     cercaDelFinal.current = false;
+    setFollowing(false);
     contentAtEnd.value = false;
     setReachedEnd(false);
   }, [posicion]);
@@ -165,7 +169,7 @@ export function useFinalDeLaConversacion<T>(
     listaRef.current?.scrollToEnd({ animated: true });
   }, [posicion, listaRef, fijarCerca]);
   const shownBelow = downButtonCount({ away: abajoLejos, reachedEnd, unreadSinceOpen: unreadBelow(mensajes, yo, readSeqAtOpen), arrivedWhileAway: nuevosAbajo });
-  return { alScrollear, alEmpezarArrastre, alTerminarArrastre, startFling, endFling, alCambiarTamaño, abajoLejos, nuevosAbajo: shownBelow, releaseFromEnd, goToEnd, onSettled };
+  return { following, alScrollear, alEmpezarArrastre, alTerminarArrastre, startFling, endFling, alCambiarTamaño, abajoLejos, nuevosAbajo: shownBelow, releaseFromEnd, goToEnd, onSettled };
 }
 
 type EventoDeScroll = NativeSyntheticEvent<NativeScrollEvent>;

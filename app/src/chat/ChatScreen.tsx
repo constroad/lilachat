@@ -22,7 +22,7 @@ import type { AgendaReminder } from '../agenda/agendaApi';
 import { CatchUpBanner } from './CatchUpBanner';
 import { ThreadRepliesBanner } from './ThreadRepliesBanner';
 import { useOpeningHold } from './useOpeningHold';
-import { cuantosParaPonerAlDia } from './ponerAlDia';
+import { catchUpCount } from '@lilachat/shared';
 import { SecretChatBanner } from '../crypto/SecretChatBanner';
 import { useSecretChat } from '../crypto/useSecretChat';
 import { previewDeMensaje } from './MessageRow';
@@ -267,7 +267,8 @@ export function ChatScreen({
   );
   const { open: openPdf, viewer: pdfViewer } = usePdfViewer(viewable.messages);
 
-  const { divisorSeq, noLeidos: noLeidosAlAbrir, irAlInicio, placedLate } = useDivisorNoLeidos({ rows, yo: credential.userId, noLeidos: unread, leidoHasta: readSeq, listaRef });
+  const bandsHeight = useRef(0);
+  const { divisorSeq, noLeidos: noLeidosAlAbrir, irAlInicio, placedLate } = useDivisorNoLeidos({ rows, yo: credential.userId, noLeidos: unread, leidoHasta: readSeq, listaRef, coverTop: bandsHeight });
   const openingHold = useOpeningHold({ detailReady: !esGrupoChat || grupo.detailReady, unread, readSeq, messages, lastSeqAtOpen: lastSeqInicial, serverPageReady });
 
   const releaseRef = useRef<() => void>(() => undefined);
@@ -309,7 +310,7 @@ export function ChatScreen({
     [ventana.messages, credential.userId, esGrupoChat, nombreVisible, nombresDelGrupo]
   );
   // «Ponme al día» con sentido: 10 o más mensajes ajenos de verdad (José, 18/10).
-  const paraPonerAlDia = useMemo(() => cuantosParaPonerAlDia(messages, unread, credential.userId), [messages, unread, credential.userId]);
+  const catchUpUnread = useMemo(() => catchUpCount(messages, unread, credential.userId), [messages, unread, credential.userId]);
   const [leyoHastaElFinal, setLeyoHastaElFinal] = useState(false);
   const leidoHasta = Math.max(othersReadSeq, othersRead);
   const entregadoHasta = Math.max(othersDeliveredSeq, othersDelivered);
@@ -471,8 +472,8 @@ export function ChatScreen({
       {/* En un chat cifrado NO hay «ponme al día»: Lila no puede leerlo. Its band reserves its place from the start. */}
       {encrypted ? <SecretChatBanner session={secreto} /> : null}
       {/* The other bands float over the top of the list (José 12/12): arriving late, they pushed the conversation down. */}
-      <View className="flex-1"><View pointerEvents="box-none" className="absolute left-0 right-0 top-0 z-10">
-      {encrypted ? null : <CatchUpBanner chatId={chatId} credential={credential} unread={paraPonerAlDia} leido={leyoHastaElFinal} />}
+      <View className="flex-1"><View pointerEvents="box-none" className="absolute left-0 right-0 top-0 z-10" onLayout={(event) => { bandsHeight.current = event.nativeEvent.layout.height; }}>
+      {encrypted ? null : <CatchUpBanner chatId={chatId} credential={credential} unread={catchUpUnread} leido={leyoHastaElFinal} sinceSeq={readSeq} />}
       {encrypted || hilos.abierto !== null ? null : (
         <ThreadRepliesBanner threads={hilos.withNewReplies} rootText={(root) => messages.find((one) => one.seq === root)?.body} nameOf={(id) => nombresDeReacciones.get(id)} onOpen={hilos.abrir} />
       )}

@@ -26,7 +26,7 @@ import { ChatBackdrop, ListaDeMensajes, useChatBackgroundStyle } from './ListaDe
 import { screensMoveTogether } from './motion/screenMove';
 import { noteChatClosed } from './lastChatClosed';
 import { ChannelTile, ClientTile } from '../ui/ChannelTile';
-import { avatarToneOf } from '@lilachat/shared';
+import { avatarToneOf, catchUpCount } from '@lilachat/shared';
 import { useWithoutDisappeared } from './useWithoutDisappeared';
 import { useWorkPlanWeb, WorkPlanWeb } from './workPlan/WorkPlanWeb';
 import { mapDepsOf } from '../spaces/clients/ServiceMapWeb';
@@ -45,6 +45,8 @@ import { LinksHeaderButton } from './links/LinksHeaderButton';
 import { LinksPage } from './links/LinksPage';
 import { HEADER_ICON, HEADER_ICONS } from './headerIcon';
 import { useBackCloses } from '../pwa/useBackCloses';
+import { CatchUpBanner } from './CatchUpBanner';
+import { useUnreadAtOpen } from './unreadDividerView';
 
 /**
  * El panel derecho: cabecera, mensajes y composer.
@@ -140,6 +142,7 @@ export function Conversation(props: {
   spaceApps?: SpaceApps;
 }) {
   const { chat } = props;
+  const unreadAtOpen = useUnreadAtOpen(chat.id, chat.unread);
   const [appTab, setAppTab] = useState<AppConversationTab>('messages');
   // Pending 21: a space's channel has «Chat · Checklist»; the checklist takes the place of the messages.
   const isChannel = Boolean(chat.workspaceId && chat.kind === 'group' && !props.app && !chat.encrypted);
@@ -296,6 +299,12 @@ export function Conversation(props: {
       <VoiceLight />
       <BannerWithSession />
       {props.franja}
+      {props.jwtParaEnlaces && !chat.encrypted && visibleMessages?.length ? (
+        // Over the messages (prototype 18/12): it comes and goes without moving the list.
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
+          <CatchUpBanner chatId={chat.id} jwt={props.jwtParaEnlaces} unread={catchUpCount(visibleMessages, unreadAtOpen, props.yo)} sinceSeq={visibleMessages.at(-unreadAtOpen - 1)?.seq} />
+        </div>
+      ) : null}
       {props.revealHeld && !visibleMessages?.length ? (
         <ChatBackdrop />
       ) : visibleMessages === null ? (

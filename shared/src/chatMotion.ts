@@ -40,6 +40,8 @@ export const MOTION_MS = {
   pictureSettle: 260,
   /** The band's count rolls to its new number, and its check comes in. */
   liveMark: 240,
+  /** «Ponme al día» folds up and leaves (José 18/12, prototype): over the list, never moving it. */
+  catchUpFold: 180,
 } as const;
 
 export type MotionName = keyof typeof MOTION_MS;
@@ -76,6 +78,7 @@ export const MOTION_CURVE: Record<MotionName, CurveName> = {
   sendShift: 'standard',
   pictureSettle: 'decelerate',
   liveMark: 'decelerate',
+  catchUpFold: 'accelerate',
 };
 
 /** How far (dp) a message rises as it arrives: someone else's, and one's own that did not fly (a photo). */

@@ -173,6 +173,9 @@ sesión «ui-lote-2», que rediseña esa pantalla al mismo tiempo.
   200 ms, tres a los 400, vuelta de 590 ms lento-rápido-lento, 2,3-3,8 dp). Abre su alto en 160 ms;
   se va en un cuadro al llegar el mensaje. La misma órbita, con la palabra y los segundos, es la espera
   de una app o de Lila (`shared/waitLine.ts`).
+- **«Ponme al día» (18/12, prototipo aprobado por José):** flota sobre la lista y nunca la mueve. Al pedirlo,
+  la misma órbita con «Lila está leyendo el chat…» y los segundos. Se va plegándose desde su borde de arriba
+  (escala 0,92 × 0,6 y fundido, 180 ms, curva «se va»; `MOTION_MS.catchUpFold`). Antes desaparecía en un cuadro.
 
 ## 5. Antes y después
 

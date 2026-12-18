@@ -102,6 +102,9 @@ export class PosicionEnLaLista {
 
   /** The opening is over: placed at a divider with nothing below it, the list is at its end and follows it. */
   settle(): void {
+    // Let go by the program and not measured yet (no scroll event came): «not away» there is only «unknown». Sticking
+    // made the first picture that loaded seconds later take the list from the divider to the end (José 18/12, #planta).
+    if (this.soltada && this.alto === 0) return;
     if (!this.awayFromEnd()) this.stickToEnd();
   }
 

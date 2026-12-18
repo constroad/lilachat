@@ -266,4 +266,13 @@ describe('PosicionEnLaLista.settle', () => {
     expect(position.alCambiarTamaño(3080)).toBeUndefined();
     expect(position.awayFromEnd()).toBe(true);
   });
+
+  it('let go at the divider before any scroll event: a picture that loads later does not take it to the end (José 18/12)', () => {
+    const position = new PosicionEnLaLista();
+    position.alCambiarTamaño(8460);
+    position.releaseFromEnd();
+    position.settle();
+    expect(position.followsEnd()).toBe(false);
+    expect(position.alCambiarTamaño(8900)).toBeUndefined();
+  });
 });

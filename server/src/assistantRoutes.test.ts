@@ -96,6 +96,18 @@ describe('POST /api/assistant/catch-up', () => {
     expect(respuesta.body.messageCount).toBe(2);
   });
 
+  it('opening the chat already read it: it summarizes from where I was when it opened (José 18/12)', async () => {
+    await ReceiptModel.create({ chatId, userId: yo, readSeq: 3 });
+    const respuesta = await request(app)
+      .post('/api/assistant/catch-up')
+      .set('Authorization', `Bearer ${jwtDe(yo)}`)
+      .send({ chatId: String(chatId), sinceSeq: 1 });
+
+    expect(respuesta.status).toBe(200);
+    expect(pedidos.at(-1)?.prompt).toContain('Llevo arroz con pato');
+    expect(pedidos.at(-1)?.prompt).not.toContain('Nos vemos el domingo');
+  });
+
   /**
    * LA prueba de la fase. Un extraño con sesión válida no puede pedir el
    * resumen de un chat ajeno — y sobre todo, **no se llama al modelo**: si se

@@ -113,6 +113,7 @@ export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; m
     const visible = split.shown.filter((chat) => !clientIds.has(chat.id) && (!query.trim() || title(chat).toLowerCase().includes(query.trim().toLowerCase())));
     return spaceSections(visible.map((chat) => ({ ...chat, lastAt: chat.lastMessage?.at })), lila?.chatId);
   }, [split, query, title, clientIds, lila?.chatId]);
+  const lilaSection = sections.find((section) => section.key === 'lila');
   // The list's search reaches the clients too; ClientsSection pages them (José 29/10).
   const clientSplit = useMemo(() => splitClients(clients ?? [], (chats ?? []).map((chat) => ({ ...chat, lastAt: chat.lastMessage?.at }))), [clients, chats]);
   const toggle = (key: SpaceSectionKey) => setFolded((before) => {
@@ -178,15 +179,17 @@ export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; m
         </View>
       ) : null}
       {ready && chats?.length === 0 && !query ? appsSection([]) : null}
+      {/* On top of everything, «Clientes» included (José 17/12). */}
+      {ready && lilaSection ? (
+      <View testID="seccion-lila">
+        {lilaSection.chats.map((chat) => <FilaDeChat key={chat.id} chat={chat} titulo={title(chat)} miUserId={props.myUserId} marcado={selection.selected.has(chat.id)} enLinea={false} escribiendo={false} onTocar={tapRow} onMantener={selection.toggle} open={chat.id === props.openChatId} />)}
+      </View>
+      ) : null}
       {ready ? <ClientsSection jwt={props.jwt} spaceId={space.id} live={clientSplit.live} query={query} archived={clientSplit.archived} archivedUnread={clientSplit.archivedUnread} folded={foldedClients} onToggle={() => setFoldedClients((before) => !before)} openChatId={props.openChatId} onOpen={onOpenChat} onArchived={() => setOpenArchivedClients(true)} /> : null}
       {openArchivedClients ? <ArchivedClientsScreen archived={clientSplit.archived} onClose={() => setOpenArchivedClients(false)} onOpen={(chat) => { setOpenArchivedClients(false); onOpenChat(chat); }} /> : null}
       <ShareInvitesCard jwt={props.jwt} space={space} onAnswered={() => void load()} />
       {ready && (chats?.length || query)
-        ? sections.map((section) => section.key === 'lila' ? (
-            <View key="lila" testID="seccion-lila">
-              {section.chats.map((chat) => <FilaDeChat key={chat.id} chat={chat} titulo={title(chat)} miUserId={props.myUserId} marcado={selection.selected.has(chat.id)} enLinea={false} escribiendo={false} onTocar={tapRow} onMantener={selection.toggle} open={chat.id === props.openChatId} />)}
-            </View>
-          ) : section.key === 'apps' ? (
+        ? sections.map((section) => section.key === 'lila' ? null : section.key === 'apps' ? (
             appsSection(section.chats)
           ) : (
             <SectionCard key={section.key} section={section} folded={folded.has(section.key)} onToggle={() => toggle(section.key)} onNewDirect={props.onNewDirect} onChannels={props.onChannels}>

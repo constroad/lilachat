@@ -108,7 +108,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
     en la lista del espacio (sección `lila` de `spaceSections`), solo de esa persona; cambia con el espacio y sin esa Lila no hay chat (nunca la de Obrix).
     Ahí lo escrito sin «/» sale solo como un `/lila` (`ownLilaLine`); el server guarda la línea como mensaje propio sin avisarle a la app (`keepAskerLine`:
     sin `message.created`, una sola llamada) y su respuesta queda como mensaje de ella. Sin señal, el texto vuelve al campo. El micrófono abre la
-    conversación de voz, y cada frase dicha queda igual como mensaje propio. Cliente: `LilaChats` + `useLilaChat` (`shared/src/lilaChat.ts`), se olvida al salir.
+    conversación de voz, y cada frase dicha queda igual como mensaje propio. Ahí la barra de comandos de la app no muestra «/lila».
+  - E2E local: `E2E_VOICE=1 npx tsx scripts/e2e-dali.ts` (`scripts/e2eVoice.ts`) instala a Lila y responde sus puertas de voz como agentes. Cliente: `LilaChats` + `useLilaChat` (`shared/src/lilaChat.ts`), se olvida al salir.
   - Falta: las pruebas en pantalla (APK y PWA, claro y oscuro) contra agentes en Test.
   - Qué se ofrece lo dice el server (`GET /api/voice/kinds`, cada 10 min): «Texto» sale solo si agentes tiene la ruta y hay un espacio que firme. Sin eso no hay selector; luz y onda quedan igual.
     Otra opción del selector entra en `RecordingKind` (`dictation.ts`).

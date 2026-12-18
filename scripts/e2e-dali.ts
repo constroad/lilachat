@@ -33,6 +33,7 @@ import { DISPATCH_ITEM, dispatchReply, EVIDENCE_PATH, receiveEvidence } from './
 import { FORM_SHORTCUTS, formsAnswer, formsDelayMs, KNOWN_PAYMENT, KNOWN_SERVICE, knownPaymentForm, pickVoucher, setFormsMode } from './e2eForms.js';
 import { reportAnswer, REPORT_CLIENT, REPORTS_ON, seedReportClient } from './e2eReports.js';
 import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.js';
+import { LILA_CLIENT_ID, LILA_EVENTS_PATH, voiceDoor, VOICE_ON } from './e2eVoice.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
 /** The QA session (a device secret of the in-memory database) and the events stay outside the repo. */
@@ -184,6 +185,7 @@ function startHook() {
     let raw = '';
     req.on('data', (chunk: Buffer) => (raw += chunk.toString()));
     req.on('end', () => {
+      if (VOICE_ON && voiceDoor(req, raw, res, OUT_DIR)) return;
       // The browser of the E2E reads its QA session here, so the values never travel through a chat.
       if (req.method === 'GET' && req.url?.startsWith('/session')) {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(req.url.includes('as=member') ? memberSession : session);
@@ -346,6 +348,7 @@ async function seedSpace() {
   ]);
   const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length || FORM_SHORTCUTS.length ? { shortcuts: [...FORM_SHORTCUTS, ...SHORTCUTS] } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [...(QUICK_ACTIONS ? QA_COMMANDS : []), { command: 'cotizacion', description: 'El PDF de una cotización' }] });
   const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: [...(REPORTS_ON ? [] : ['prospects:write']), 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
+  if (VOICE_ON) await installLila(space._id, jose!._id);
   // As an installation marks it: its 1:1 is the chat with an app, with its ⚡.
   await UserModel.updateOne({ _id: bot!._id }, { $set: { app: { appId: app._id, installationId: installation._id, workspaceId: space._id } } });
   const secret = randomBytes(24).toString('base64url');
@@ -358,6 +361,14 @@ async function seedSpace() {
   await DeviceModel.create({ deviceId: memberDevice, userId: rosa!._id, platform: 'web', vinculadoPor: 'e2e', secretoHash: sha256(memberSecret), nombre: 'E2E Rosa', sesionTemporal: false, lastSeenAt: new Date() });
   memberSession = JSON.stringify({ perfil: { userId: String(rosa!._id), phone: '51900000011', name: 'Rosa Quispe', deviceId: memberDevice }, credential: { deviceId: memberDevice, deviceSecret: memberSecret } });
   return { quotesChatId: String(quotes._id), jose: jose!, rosa: rosa!, marco: marco!, space, deviceId, secret };
+}
+
+/** Agentes' Lila in the QA space, with her `/lila` (`e2eVoice.ts`). */
+async function installLila(spaceId: unknown, installedBy: unknown) {
+  const bot = await UserModel.create({ phone: 'bot-lila-qa', name: 'Lila' });
+  const app = await BotAppModel.create({ clientId: LILA_CLIENT_ID, clientSecretHash: 'x', name: 'Lila', redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}${LILA_EVENTS_PATH}`, commands: [{ command: 'lila', description: 'Pregúntale a Lila' }] });
+  const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: spaceId, botUserId: bot._id, tokenHash: sha256(`${TOKEN}-lila`), signingSecret: 'qa-lila-secret', installedBy, grantedScopes: ['chat:write'] });
+  await UserModel.updateOne({ _id: bot._id }, { $set: { app: { appId: app._id, installationId: installation._id, workspaceId: spaceId } } });
 }
 
 type Seeded = Awaited<ReturnType<typeof seedSpace>>;

@@ -103,6 +103,8 @@ export function SpaceChatList(props: Props) {
     const visible = split.shown.filter((chat) => !clientIds.has(chat.id) && (!text || (chat.name ?? chat.phone ?? '').toLowerCase().includes(text)));
     return spaceSections(visible.map((chat) => ({ ...chat, lastAt: chat.lastMessage?.at })), lila?.chatId);
   }, [split, query, clientIds, lila?.chatId]);
+  // On top of everything, «Clientes» included (José 17/12).
+  const lilaSection = sections.find((section) => section.key === 'lila');
   // The list's search reaches the live clients (ClientsSection pages them, José 29/10); «Archivados» has its own.
   const clientSplit = useMemo(() => splitClients(clients ?? [], (chats ?? []).map((chat) => ({ ...chat, lastAt: chat.lastMessage?.at }))), [clients, chats]);
   const toggle = (key: SpaceSectionKey) => setFolded((before) => {
@@ -148,16 +150,17 @@ export function SpaceChatList(props: Props) {
             </div>
           </div>
         ) : null}
+        {ready && lilaSection ? (
+          <div data-testid="seccion-lila" className={`pt-1 ${card ?? ''}`}>
+            {lilaSection.chats.map((chat) => <ChatRow key={chat.id} chat={chat} yo={props.yo} seleccionado={chat.id === props.selectedChatId} onSelect={() => props.onOpenChat(chat)} onAccion={props.onAccion} />)}
+          </div>
+        ) : null}
         {ready ? (
           <ClientsSection jwt={props.jwt} spaceId={space.id} live={clientSplit.live} query={query} archived={clientSplit.archived} archivedUnread={clientSplit.archivedUnread} folded={foldedClients} onToggle={() => setFoldedClients((before) => !before)} selectedChatId={props.selectedChatId} onOpen={props.onOpenChat} onArchived={() => setOpenArchivedClients(true)} cardClass={card} />
         ) : null}
         {props.jwt ? <ShareInvitesCard jwt={props.jwt} space={space} onAnswered={props.onRetry} /> : null}
         {ready && (chats?.length || query)
-          ? sections.map((section, index) => section.key === 'lila' ? (
-              <div key="lila" data-testid="seccion-lila" className={`pt-1 ${card ?? ''}`}>
-                {section.chats.map((chat) => <ChatRow key={chat.id} chat={chat} yo={props.yo} seleccionado={chat.id === props.selectedChatId} onSelect={() => props.onOpenChat(chat)} onAccion={props.onAccion} />)}
-              </div>
-            ) : section.key === 'apps' ? (
+          ? sections.map((section, index) => section.key === 'lila' ? null : section.key === 'apps' ? (
               props.apps ? <AppsSection key="apps" chats={section.chats} apps={props.apps} folded={folded.has('apps')} onToggle={() => toggle('apps')} selectedChatId={props.selectedChatId} onOpenChat={props.onOpenChat} cardClass={card} /> : null
             ) : (
               <section key={section.key} data-testid={`seccion-${section.key}`} className={section.space ? sharedBlockClass(!sections[index + 1]?.space) : 'pt-1'}>

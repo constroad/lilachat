@@ -8,7 +8,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState,
 import { ArrowLeft, Phone, Search, Video } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
 import type { AgendaReminder, DirectoryApp, MencionElegida, MencionEnMensaje, WinkId } from '@lilachat/shared';
-import { channelLinksOf, chatHasActionPlace, clientHeaderSubtitle, formatUltimaVez, presenceLine, type PresenceStatus, memberCountLabel } from '@lilachat/shared';
+import { channelLinksOf, LILA_TALK_COMMAND, chatHasActionPlace, clientHeaderSubtitle, formatUltimaVez, presenceLine, type PresenceStatus, memberCountLabel } from '@lilachat/shared';
 import { Composer, type ContextoDelComposer } from './Composer';
 import type { ComponentProps } from 'react';
 import { CardCommandContext, OpenServiceContext, OrderCardContext, SeesMoneyContext, type CardCommand } from './botBlocks/cardCommand';
@@ -325,7 +325,7 @@ export function Conversation(props: {
       ) : (
       <>
       {props.queue}
-      {props.app ? <AppCommandsBar commands={props.app.commands} /> : null}
+      {props.app ? <AppCommandsBar commands={ownLila?.chatId === chat.id ? props.app.commands.filter((one) => one.command !== LILA_TALK_COMMAND) : props.app.commands} /> : null}
       {isChannel && client ? <ArchivedComposerNote client={client} /> : null}
       {props.sendLock ? (
         <p data-testid="solo-admins-escriben" className="border-t border-outline/15 bg-surface px-4 py-4 text-center text-[13px] text-on-surface-variant">{props.sendLock}</p>

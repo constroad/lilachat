@@ -23,9 +23,14 @@ function useBoxSize(element: RefObject<HTMLElement>): Size | null {
   return size;
 }
 
-function usePhotoUrl(file: File): string {
-  const url = useMemo(() => URL.createObjectURL(file), [file]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+function usePhotoUrl(file: File): string | undefined {
+  // Made and revoked by the same effect: a second mount (StrictMode) gets an address of its own.
+  const [url, setUrl] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    const made = URL.createObjectURL(file);
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
   return url;
 }
 

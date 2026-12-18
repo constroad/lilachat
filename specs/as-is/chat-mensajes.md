@@ -54,6 +54,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
   contenedor de `ListaDeMensajes` y la APK en `FondoDelChat.tsx`: los dos quietos al hacer scroll. La web suma un ⋮
   en la cabecera del chat (`chat/background/ChatHeaderMoreMenu.tsx`) con «Fondo del chat».
 - Línea «Reenviado» (`ForwardedLabel.tsx`, 13/11).
+- Línea de quién pidió la respuesta de una app (`sharedBy`, APK `MessageRow` y web `SharedLines`): «Ana usó /clima» para un comando, «Pedido por Ana» para una acción del «+» (`shortcut`, 18/12). Va arriba de la tarjeta, 12 px y apagada; un horario no la lleva. Detalle en `bots-api-y-tarjetas.md`.
 
 **Compositor**
 - **Formularios del ⚡ de un chat (16/12):** el `Composer` los abre con `AppForm`. Si es uno por pasos, girar el teléfono no pierde lo escrito (`bots-comandos-formularios-y-horarios.md`).

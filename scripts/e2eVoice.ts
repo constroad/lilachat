@@ -34,6 +34,8 @@ function voiceFile(outDir: string): string | null {
 function lilaAnswer(data: { text?: string; spoken?: boolean; channel?: { kind?: string } }): Record<string, unknown> {
   const text = data.text ?? '';
   asked.push({ kind: 'lila', text, spoken: data.spoken === true });
+  // `/lila tarjeta` in a channel: her answer is a card for everyone, as Portal's client link (José 18/12: who asked for it?).
+  if (/tarjeta/i.test(text) && data.channel?.kind !== 'direct') return { response_type: 'in_channel', card: { title: '🔗 Enlace del cliente · CONSORCIO SUR', fields: [{ label: 'Muestra', value: 'resumen, producción' }] } };
   const links = /enlace/i.test(text);
   const proposal = links && data.spoken && data.channel?.kind !== 'direct' ? { proposal: { line: '¿Lo envío al canal?' } } : {};
   return { response_type: 'ephemeral', text: links ? 'Armé los enlaces del pedido de mañana: planta 7:00, obra 8:30.' : 'Hoy salieron 84 m³ en 12 viajes.', ...proposal };

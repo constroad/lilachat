@@ -367,9 +367,12 @@ async function seedSpace() {
 }
 
 /** Agentes' Lila in the QA space, with her `/lila` (`e2eVoice.ts`). */
+/** `E2E_LILA_CREATED=1`: as in Inframaq (18/12), the space has only an app agentes created that answers /lila, not agentes' own. */
 async function installLila(spaceId: unknown, installedBy: unknown) {
-  const bot = await UserModel.create({ phone: 'bot-lila-qa', name: 'Lila' });
-  const app = await BotAppModel.create({ clientId: LILA_CLIENT_ID, clientSecretHash: 'x', name: 'Lila', redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}${LILA_EVENTS_PATH}`, commands: [{ command: 'lila', description: 'Pregúntale a Lila' }] });
+  const bot = await UserModel.create({ phone: 'bot-lila-qa', name: process.env.E2E_LILA_CREATED === '1' ? 'Inframaq' : 'Lila' });
+  const lila = { clientSecretHash: 'x', redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}${LILA_EVENTS_PATH}`, commands: [{ command: 'lila', description: 'Pregúntale a Lila' }] };
+  const developer = await BotAppModel.create({ ...lila, clientId: LILA_CLIENT_ID, name: 'Lila' });
+  const app = process.env.E2E_LILA_CREATED === '1' ? await BotAppModel.create({ ...lila, clientId: 'lca_inframaq_qa', name: 'Inframaq', ownerAppId: developer._id, key: 'inframaq' }) : developer;
   const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: spaceId, botUserId: bot._id, tokenHash: sha256(`${TOKEN}-lila`), signingSecret: 'qa-lila-secret', installedBy, grantedScopes: ['chat:write'] });
   await UserModel.updateOne({ _id: bot._id }, { $set: { app: { appId: app._id, installationId: installation._id, workspaceId: spaceId } } });
 }

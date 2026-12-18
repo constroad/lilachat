@@ -1,24 +1,17 @@
-import { WINK_ART, WINK_PROPS, winkTileIsProp, type CharacterWink, type WinkArt, type WinkPropId } from '@lilachat/shared';
-
-/** The art of a sketch's tile: its character (or another one, the dog under the rain), or its prop for a wink without one (the water balloon). */
-export function tileArt(wink: CharacterWink): WinkArt | undefined {
-  if (winkTileIsProp(wink)) return WINK_PROPS[wink.tile as WinkPropId];
-  return WINK_ART[(wink.tile ?? wink.id) as keyof typeof WINK_ART];
-}
+import { Suspense } from 'react';
+import type { CharacterWink } from '@lilachat/shared';
+import { lazyChunk } from '../ui/lazyChunk';
 
 /**
- * The still tile of a sketch in the «Guiños» panel. The markup is generated
- * from the Stitch sheets into `shared/winkArt` (plain shapes, tested: no
- * scripts); the sketch itself plays in `WinkSketch`.
+ * The wink characters' art is a fifth of the web's main script (José 17/12: the PWA took 4 s to start on his
+ * phone): it comes in its own piece the first time a tile is drawn, with an empty square of the same size meanwhile.
  */
+const WinkCharacterArt = lazyChunk(() => import('./WinkCharacterArt'));
+
 export function WinkCharacter({ wink, size }: { wink: CharacterWink; size: number }) {
-  const art = tileArt(wink);
-  if (!art) return null;
-  const [, , width = 1, height = 1] = art.viewBox.split(' ').map(Number);
   return (
-    <svg viewBox={art.viewBox} width={size} height={(size * height) / width} aria-hidden="true">
-      {art.defs ? <defs dangerouslySetInnerHTML={{ __html: art.defs }} /> : null}
-      <g dangerouslySetInnerHTML={{ __html: art.parts.map((part) => part.markup).join('') }} />
-    </svg>
+    <Suspense fallback={<span className="inline-block" style={{ width: size, height: size }} aria-hidden="true" />}>
+      <WinkCharacterArt wink={wink} size={size} />
+    </Suspense>
   );
 }

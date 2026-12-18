@@ -109,6 +109,9 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 - Menú del mensaje: «Guardar en Mis stickers», «Agregar a favoritos», «Convertir en sticker animado» (`MenuDelMensaje.tsx`).
 - GIF: `gifs/GifPanel.tsx`, `GifInBubble.tsx` (se mueve y se detiene), `gifsApi.ts`, `gifsInFlight.ts`.
 - Guiños: `WinkPanel.tsx`, `WinkOverlay.tsx`, `WinkCharacter.tsx`, `WinkSketch.tsx`, `sketchFrames.ts`, `winkSounds.ts`.
+  El arte (`WinkCharacterArt.tsx`, `WinkSketchArt.tsx`, con `winkArt.ts`) llega en su propia pieza la primera vez que se
+  dibuja un guiño: era 420 KB del script principal de la web (17/12, la PWA tardaba 4 s en arrancar). Para saber si un
+  dibujo es un objeto basta `winkPropIds.ts`, generado junto con `winkArt.ts`.
   - Los botones del guiño en su componente; se borra desde su menú (01/11).
   - El guiño de otro chat ya no suena al cambiar de chat (21/10).
 - Zumbido: mueve toda la ventana y suena (`nudge.tsx`).

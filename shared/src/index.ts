@@ -113,6 +113,7 @@ export * from './winks.js';
 export * from './funLedger.js';
 export * from './winkDances.js';
 export * from './winkArt.js';
+export * from './winkPropIds.js';
 export * from './winkTimeline.js';
 export * from './winkSketches.js';
 export * from './checklists.js';

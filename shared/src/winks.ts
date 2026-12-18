@@ -1,4 +1,5 @@
-import { WINK_PROPS, type WinkArtId, type WinkPropId } from './winkArt.js';
+import type { WinkArtId, WinkPropId } from './winkArt.js';
+import { WINK_PROP_IDS } from './winkPropIds.js';
 import { WINK_SKETCHES } from './winkSketches.js';
 import { seasonOf, type WinkSeason } from './winkSeasons.js';
 import type { ScreenEffect } from './winkTimeline.js';
@@ -167,7 +168,7 @@ export function isWinkId(value: unknown): value is WinkId {
 
 /** A wink drawn by a prop (the water balloon), not by a character: its tile is drawn bigger. */
 export function winkTileIsProp(wink: CharacterWink): boolean {
-  return Boolean(wink.tile && wink.tile in WINK_PROPS);
+  return Boolean(wink.tile && WINK_PROP_IDS.has(wink.tile));
 }
 
 /** The panel's groups (pending 73): the season's winks first when it is on, then the usual three; out of season they are not offered. */

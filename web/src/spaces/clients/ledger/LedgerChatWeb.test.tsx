@@ -103,15 +103,15 @@ describe('Obrix in «Cuenta» of a service', () => {
     expect(sent.find((call) => call.url.endsWith('/form'))!.body).toMatchObject({ values: { deQue: 'servicio', estado: 'por_pagar', monto: 180, descripcion: 'Combustible de la camioneta', fotos: ['f1'] } });
   });
 
-  it('a voucher that is not read asks the amount; a correction by voice changes it before the yes', async () => {
+  it('a voucher that is not read says so and asks the amount; what is said is «Anoté», never «Leí»', async () => {
     reading = null;
     await show();
     say('Adelanto del cliente');
     await waitFor(() => expect(obrix()).toHaveLength(1));
     photo();
-    await waitFor(() => expect(obrix().at(-1)).toBe('¿De cuánto es?'));
+    await waitFor(() => expect(obrix().at(-1)).toBe('No pude leer el voucher. Dime el monto y la fecha.'));
     say('Son 4,500 soles');
-    await waitFor(() => expect(obrix().at(-1)).toContain('S/ 4,500.00'));
+    await waitFor(() => expect(obrix().at(-1)).toContain('Anoté S/ 4,500.00'));
     say('Sí');
     await waitFor(() => expect(sent.find((call) => call.url.endsWith('/form'))?.body).toMatchObject({ values: { monto: 4500 } }));
   });

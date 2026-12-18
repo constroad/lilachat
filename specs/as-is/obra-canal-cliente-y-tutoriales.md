@@ -228,15 +228,22 @@ El responsable de un informe, la nota de una observación, la de su levantamient
     y **la barra fija abajo** (`LedgerBar.tsx`: «+» galería, caja con la cámara dentro, micrófono o enviar). Lo registrado sale como **tarjeta
     del hilo** (`LedgerCard`, `shared/src/ledgerCard.ts`: «Adelanto registrado + S/ 5,000.00», cómo se pagó, y «queda en Pagos/Gastos»;
     sin señal dice «guardado» y que se registra al volver la conexión). Archivos: `ledger/LedgerChat.tsx`, `LedgerThread.tsx`, `LedgerBar.tsx` (APK) y su gemelo web.
-  - Entiende lo dicho con reglas locales, sin modelo (`shared/src/ledgerTalk.ts`: monto solo con «S/» o «soles», «5 mil soles», «ayer/hoy/anteayer»,
-    adelanto o gasto, «por devolver» = reembolsable, operación dígito a dígito). Nunca escribe en Portal por su cuenta: arma el borrador,
-    **lo lee y pregunta «¿Lo registro?»**; solo un «sí» o el botón lo envía. Lo que falta se pregunta, se escribe o se dicta; la foto del voucher se lee
-    con `photo.read.requested` (`kind: 'voucher'`, también para `registrar_gasto`) y es una propuesta que la persona corrige.
+  - Entiende lo dicho con reglas locales, sin modelo (`shared/src/ledgerTalk.ts`: monto solo con «S/» o «soles», «5 mil soles» (o un número suelto cuando se pregunta el monto),
+    el día como «ayer/hoy/anteayer», «17 de diciembre (de este año / de 2026)», «17/12» o «17/12/2026» (sin año es este año, o el pasado si falta poco para que empiece
+    el siguiente; un día que no existe o que no llegó no se toma), adelanto o gasto, «por devolver» = reembolsable, operación dígito a dígito). Un día **no** es un monto
+    («17 de diciembre» nunca es S/ 17). El concepto no lleva lo que se le dice a Obrix («regístralo como…», «que me tienen que reembolsar a mí», «¿me escuchas?», «gracias»)
+    ni el día; junta la frase más larga con las que la siguen con «en/de/para/por/con…» y se corta en palabra a 120 caracteres. Nunca escribe en Portal por su cuenta: arma el borrador,
+    **lo lee y pregunta «¿Lo registro?»**; solo un «sí» o el botón lo envía. Lo que falta se pregunta, se escribe o se dicta.
+  - **La foto del comprobante (José 18/12, en producción «no sabe el monto ni la fecha»):** la de un adelanto se lee con `photo.read.requested` `kind: 'voucher'` (pagos recibidos); la de un
+    gasto se pide a la vez como `kind: 'expense'` (factura, boleta o ticket: total con IGV, fecha de emisión, descripción; agentes `b837fb6`, espera 13 s) y como `voucher` (por si es una
+    transferencia o un Yape), y se juntan (`mergeReadings`: gana lo que leyó el comprobante, la transferencia completa método y operación). La descripción llena el concepto si nadie lo dijo.
+    «Leí S/ …» se dice solo si el monto salió del comprobante; si lo dijo la persona, «Anoté S/ …». Si el comprobante no dio monto, Obrix lo dice («No pude leer el voucher. Dime el monto y la fecha.») y acepta ambos en una frase.
+    Es una propuesta que la persona corrige.
   - El envío es el formulario de siempre de Portal (`registrar_pago` / `registrar_gasto`, `runAction` del espacio, con la cola sin señal
     de `formDesk`): lo valida Portal, y si lo rechaza o falta algo la tarjeta abre el formulario real con lo ya cargado (`LedgerDesk`,
     `shared/src/ledgerDesk.ts`; valores de `ledgerForm.ts`: solo los campos que el formulario trae, la descripción cortada en palabra).
   - Voz: micrófono abierto de ida y vuelta (`useLedgerTalk.ts` sobre `LilaTalk` + `useTalkRecorder`); Obrix contesta con voz y sugerencias
-    (`POST /api/voice/say-line`, ver `bots-api-y-tarjetas.md`), «eso es todo» o «cierra el micrófono» lo apaga. El micrófono solo sale si el
+    (`POST /api/voice/say-line`, ver `bots-api-y-tarjetas.md`; el audio de las líneas fijas se guarda 6 h para contestar al instante, y la voz dice la confirmación más corta: sin los dígitos de la operación ni un concepto largo, que están en pantalla), «eso es todo» o «cierra el micrófono» lo apaga. El micrófono solo sale si el
     espacio tiene `lilaChat` prendido y agentes ofrece voz (`useTalks`); sin voz se sigue por texto.
   - Solo sale a quien puede correr `registrar_pago` o `registrar_gasto` en el espacio; si no hay ninguna, no se dibuja el botón.
   - Tras registrar, el cuadro de éxito del formulario de Portal no se abre (taparía la conversación y la voz): un formulario normal (el gasto) deja su tarjeta de Portal en la conversación; uno por pasos (el pago) no deja tarjeta de Portal y Obrix dice «Listo, registrado»; la cobranza de la página se refresca detrás.

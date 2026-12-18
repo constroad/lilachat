@@ -169,10 +169,10 @@ consumo, cubicaje) siguen en su hoja.
 - **«El último que usaste»** se guarda en el aparato (`lilachat:form-recents`): transportista, cantera y placas.
 
 **Leer una foto** (`server/src/bots/botPhotoRead.ts`): `POST …/commands/:commandId/read { fileId }` manda a agentes
-`photo.read.requested { kind: 'voucher' | 'tape', file, user: { id } }`, espera 8 s y devuelve una propuesta limpia o
+`photo.read.requested { kind: 'voucher' | 'tape' | 'expense', file, user: { id } }`, espera 8 s (13 s el comprobante de un gasto) y devuelve una propuesta limpia o
 `null`. Solo la foto de ese formulario, solo si el formulario la lee, hasta 10 por minuto. `askPhotoRead` es la función
 base, sin comando: la usa cualquier otra pantalla (`thermometer`).
-- **Voucher de un gasto (18/12):** `registrar_gasto` también lee su foto como `voucher` si el formulario trae un campo de fotos (`EXPENSE_FORM` en `botPhotoRead.ts`); un formulario de fotos que no es de voucher ni de wincha sigue dando 409. Lo usa el chat de Obrix de la cobranza (`obra-canal-cliente-y-tutoriales.md`).
+- **Comprobante de un gasto (18/12):** `registrar_gasto` lee su foto si el formulario trae un campo de fotos (`EXPENSE_FORM` en `botPhotoRead.ts`) pidiendo a la vez `expense` (factura, boleta, ticket: `{ amount, currency, date, payee, document, description, reason }`, total con IGV y día de emisión; `expenseReadingOf`) y `voucher` (transferencia, Yape) y juntando las dos (`mergeReadings`, gana `expense`). El `voucher` solo dice «no es un pago» ante una factura, por eso solo no sirve para gastos; un formulario de fotos que no es de voucher ni de wincha sigue dando 409. Lo usa el chat de Obrix de la cobranza (`obra-canal-cliente-y-tutoriales.md`).
 - Es siempre una propuesta con la foto a la vista. Lo que la persona escribe no se pisa con una lectura que llega tarde.
 - «Leyendo…» sale solo si tarda más de 1,2 s. Apagada (`unavailable`), contesta enseguida y se pasa a escribir a mano,
   sin error. En el tanque, el número queda enfocado.

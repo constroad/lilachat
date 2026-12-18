@@ -74,7 +74,7 @@ describe('the conversation', () => {
     const { state, effects } = ready('Adelanto del cliente, segunda armada');
     expect(state.phase).toBe('confirming');
     expect(said(effects)).toEqual(['askVoucher', 'confirm']);
-    expect(ledgerLineText(lines(effects).at(-1)!, NOW)).toBe('Leí S/ 5,000.00 del 18 de diciembre, transferencia, operación 0 0 4 5 1 2. Lo registro como adelanto: segunda armada. ¿Lo registro?');
+    expect(ledgerLineText(lines(effects).at(-1)!)).toBe('Leí S/ 5,000.00 del 18 de diciembre, transferencia, operación 0 0 4 5 1 2. Lo registro como adelanto: segunda armada. ¿Lo registro?');
   });
   it('an expense still asks what kind, in what it was spent and who paid it', () => {
     const first = run(NEW_LEDGER, { t: 'voucher', reading: { amount: 180, date: '2026-12-18' } });
@@ -151,11 +151,11 @@ describe('the conversation', () => {
 
 describe('what Obrix says', () => {
   it('the money is written with its cents, and the saved line is short', () => {
-    expect(ledgerLineText({ id: 'confirm', facts: { kind: 'payment', amount: 1236, date: '2026-12-18' } }, NOW)).toContain('S/ 1,236.00');
-    expect(ledgerLineText({ id: 'saved' }, NOW)).toBe('Listo, registrado. ¿Algo más?');
+    expect(ledgerLineText({ id: 'confirm', facts: { kind: 'payment', amount: 1236, date: '2026-12-18' } })).toContain('S/ 1,236.00');
+    expect(ledgerLineText({ id: 'saved' })).toBe('Listo, registrado. ¿Algo más?');
   });
   it('an expense to be returned says so', () => {
-    expect(ledgerLineText({ id: 'confirm', facts: { kind: 'expense', amount: 180, date: '2026-12-18', concept: 'Combustible de la camioneta', reimbursable: true } }, NOW)).toBe('Leí S/ 180.00 del 18 de diciembre. Lo registro como gasto reembolsable a tu nombre: combustible de la camioneta. ¿Lo registro?');
+    expect(ledgerLineText({ id: 'confirm', facts: { kind: 'expense', amount: 180, date: '2026-12-18', concept: 'Combustible de la camioneta', reimbursable: true } })).toBe('Leí S/ 180.00 del 18 de diciembre. Lo registro como gasto reembolsable a tu nombre: combustible de la camioneta. ¿Lo registro?');
   });
 });
 
@@ -172,8 +172,8 @@ describe('a line that comes from outside', () => {
     expect(ledgerLineOf({ id: 'confirm', facts: { amount: -5, reference: '12ab', concept: '<script>', method: 'x'.repeat(41), date: 'mañana' } })).toEqual({ id: 'confirm' });
   });
   it('what a message said is never read aloud', () => {
-    expect(ledgerSpeechText({ id: 'failed', facts: { message: 'Portal dijo: contraseña 1234' } }, NOW)).toBe('No se pudo registrar. Dime «sí» para intentarlo de nuevo.');
-    expect(ledgerLineText({ id: 'failed', facts: { message: 'Portal no respondió.' } }, NOW)).toContain('Portal no respondió.');
+    expect(ledgerSpeechText({ id: 'failed', facts: { message: 'Portal dijo: contraseña 1234' } })).toBe('No se pudo registrar. Dime «sí» para intentarlo de nuevo.');
+    expect(ledgerLineText({ id: 'failed', facts: { message: 'Portal no respondió.' } })).toContain('Portal no respondió.');
   });
 });
 
@@ -182,9 +182,123 @@ describe('an action that is off in the space', () => {
     const first = run(NEW_LEDGER, { t: 'heard', text: 'Gasto de peaje' }, { t: 'voucher', reading: { amount: 12 } });
     const off = run(first.state, { t: 'unavailable', kind: 'expense' });
     expect(said(off.effects)).toEqual(['noAction']);
-    expect(ledgerLineText(lines(off.effects)[0]!, NOW)).toBe('Los gastos no están activos en este espacio. Puedo registrar el adelanto del cliente.');
+    expect(ledgerLineText(lines(off.effects)[0]!)).toBe('Los gastos no están activos en este espacio. Puedo registrar el adelanto del cliente.');
     expect(off.state.draft.kind).toBeUndefined();
     expect(off.state.draft.hasVoucher).toBe(true);
     expect(said(run(off.state, { t: 'heard', text: 'Entonces es un adelanto del cliente' }).effects)).toEqual(['confirm']);
+  });
+});
+
+/* José's real phone (18/12): what he said and what the engine made of it. */
+const JOSE_FIRST = 'Es un gasto de servicio que me tienen que reembolsar a mí. Registralo como gasto de servicio por visitas a subsanaciones de parches en la hora de Pachacamac, en la última fase. ¿Me escuchas?';
+const JOSE_DATE = 'Está en la foto, la fecha. Es del 17 de diciembre de este año.';
+
+describe('what José really said', () => {
+  it('the kind, who paid and what it was: the command words and the question to Obrix are not the concept', () => {
+    expect(ledgerHeardOf(JOSE_FIRST, NOW)).toEqual({ kind: 'expense', reimbursable: true, concept: 'Visitas a subsanaciones de parches en la hora de Pachacamac, en la última fase' });
+  });
+  it('a day in the figures is not an amount: «17 de diciembre» is the 17th, never S/ 17', () => {
+    expect(ledgerHeardOf(JOSE_DATE, NOW, 'amount')).toEqual({ date: '2026-12-17' });
+  });
+  it('the amount and the day in one answer', () => {
+    expect(ledgerHeardOf('Son 371.69, del 17/12', NOW, 'amount')).toEqual({ amount: 371.69, date: '2026-12-17' });
+  });
+  it('the concept never carries the day', () => {
+    expect(ledgerHeardOf('Gasto de combustible del 17 de diciembre', NOW).concept).toBe('Combustible');
+  });
+  it('thanks and courtesy are no concept', () => {
+    expect(ledgerHeardOf('Gasto de peaje, gracias, ¿me escuchas?', NOW).concept).toBe('Peaje');
+  });
+  it('a long concept is cut at a word, within what the form takes', () => {
+    const long = `Gasto de ${'reparación de la camioneta de la obra '.repeat(6)}`;
+    const concept = ledgerHeardOf(long, NOW).concept!;
+    expect(concept.length).toBeLessThanOrEqual(120);
+    expect(long.toLowerCase()).toContain(concept.toLowerCase().slice(0, 30));
+  });
+});
+
+describe('the day, said in the ways one says it', () => {
+  const dayOf = (text: string) => ledgerHeardOf(`Gasto ${text}`, NOW, 'amount').date;
+  it('day and month, written or with slashes; the year is this one unless it is said', () => {
+    expect(dayOf('del 17 de diciembre')).toBe('2026-12-17');
+    expect(dayOf('el 3 de enero')).toBe('2026-01-03');
+    expect(dayOf('17/12')).toBe('2026-12-17');
+    expect(dayOf('17/12/2026')).toBe('2026-12-17');
+    expect(dayOf('17-12-26')).toBe('2026-12-17');
+    expect(dayOf('del 20 de diciembre de 2025')).toBe('2025-12-20');
+    expect(dayOf('del 17 de diciembre de este año')).toBe('2026-12-17');
+  });
+  it('a day that does not exist, or has not come, is no day', () => {
+    expect(dayOf('del 31 de febrero')).toBeUndefined();
+    expect(dayOf('del 20 de diciembre')).toBeUndefined();
+    expect(dayOf('del 20 de diciembre de 2026')).toBeUndefined();
+    expect(dayOf('del 13/13')).toBeUndefined();
+  });
+  it('the end of the year said at the start of the next one is last year', () => {
+    const january = ledgerHeardOf('Gasto del 28 de diciembre', new Date('2027-01-03T17:00:00Z'));
+    expect(january.date).toBe('2026-12-28');
+  });
+});
+
+describe('a voucher that could not be read', () => {
+  const expense = [{ t: 'heard' as const, text: JOSE_FIRST }, { t: 'voucher' as const, reading: null }];
+  it('says it could not read it, instead of asking as if nothing happened', () => {
+    const first = run(NEW_LEDGER, ...expense);
+    expect(first.state.asked).toBe('amount');
+    expect(said(first.effects).at(-1)).toBe('askAmountUnread');
+    expect(ledgerLineText({ id: 'askAmountUnread' })).toBe('No pude leer el voucher. Dime el monto y la fecha.');
+  });
+  it('the amount and the day said in one answer go to the confirmation, which says it was not read', () => {
+    const { state, effects } = run(NEW_LEDGER, ...expense, { t: 'heard', text: 'Son 371.69 soles, del 17 de diciembre' });
+    expect(state.phase).toBe('confirming');
+    expect(state.draft).toMatchObject({ amount: 371.69, date: '2026-12-17', kind: 'expense', reimbursable: true });
+    const line = ledgerLineText(lines(effects).at(-1)!);
+    expect(line.startsWith('Anoté S/ 371.69 del 17 de diciembre.')).toBe(true);
+    expect(line).not.toContain('Leí');
+  });
+  it('only the day: asks the amount again, plainly', () => {
+    const { state, effects } = run(NEW_LEDGER, ...expense, { t: 'heard', text: JOSE_DATE });
+    expect(state.draft.date).toBe('2026-12-17');
+    expect(said(effects).at(-1)).toBe('askAmount');
+  });
+  it('a part that was read is not lost, and a read amount is «Leí»', () => {
+    const { state, effects } = run(NEW_LEDGER, ...expense, { t: 'voucher', reading: { amount: 371.69, date: '2026-12-17' } });
+    expect(state.phase).toBe('confirming');
+    expect(ledgerLineText(lines(effects).at(-1)!).startsWith('Leí S/ 371.69 del 17 de diciembre.')).toBe(true);
+  });
+  it('an amount that was said and changed after reading is «Anoté»', () => {
+    const read = run(NEW_LEDGER, { t: 'heard', text: 'Adelanto del cliente' }, { t: 'voucher', reading: { amount: 5000, date: '2026-12-18' } });
+    const fixed = run(read.state, { t: 'heard', text: 'Son 4,500 soles' });
+    expect(ledgerLineText(lines(fixed.effects).at(-1)!).startsWith('Anoté S/ 4,500.00')).toBe(true);
+  });
+});
+
+describe('what the receipt of an expense says', () => {
+  it('its description is the concept when nobody said one; what was said wins', () => {
+    const base = { ...NEW_LEDGER.draft, kind: 'expense' as const };
+    expect(withVoucher(base, { amount: 371.69, description: 'Diesel B5 S50 17.393 GLL' }).concept).toBe('Diesel B5 S50 17.393 GLL');
+    expect(withVoucher({ ...base, concept: 'Combustible' }, { amount: 371.69, description: 'Diesel B5 S50 17.393 GLL' }).concept).toBe('Combustible');
+  });
+  it('an advance takes no concept from a receipt', () => {
+    expect(withVoucher({ ...NEW_LEDGER.draft, kind: 'payment' }, { amount: 100, description: 'Diesel' }).concept).toBeUndefined();
+  });
+  it('the whole expense: receipt read, the person says who paid, and it asks to confirm', () => {
+    const first = run(NEW_LEDGER, { t: 'heard', text: 'Es un gasto' }, { t: 'voucher', reading: { amount: 371.69, date: '2026-12-17', description: 'Diesel B5 S50 17.393 GLL' } });
+    expect(said(first.effects).at(-1)).toBe('askReimbursable');
+    const paid = run(first.state, { t: 'heard', text: 'Lo pagué yo' });
+    expect(ledgerLineText(lines(paid.effects).at(-1)!)).toBe('Leí S/ 371.69 del 17 de diciembre. Lo registro como gasto reembolsable a tu nombre: diesel B5 S50 17.393 GLL. ¿Lo registro?');
+  });
+});
+
+describe('what Obrix says aloud is shorter than what the screen writes', () => {
+  const facts = { kind: 'expense' as const, amount: 371.69, date: '2026-12-17', method: 'Transferencia', reference: '004512', concept: 'Visitas a subsanaciones de parches en la hora de Pachacamac, en la última fase', reimbursable: true, read: true };
+  it('the screen has the operation and the whole concept', () => {
+    expect(ledgerLineText({ id: 'confirm', facts })).toBe('Leí S/ 371.69 del 17 de diciembre, transferencia, operación 0 0 4 5 1 2. Lo registro como gasto reembolsable a tu nombre: visitas a subsanaciones de parches en la hora de Pachacamac, en la última fase. ¿Lo registro?');
+  });
+  it('the voice leaves out the digits and a long concept: it is on the screen, and each second of voice is a second of waiting', () => {
+    expect(ledgerSpeechText({ id: 'confirm', facts })).toBe('Leí S/ 371.69 del 17 de diciembre, transferencia. Lo registro como gasto reembolsable a tu nombre. ¿Lo registro?');
+  });
+  it('a short concept is said', () => {
+    expect(ledgerSpeechText({ id: 'confirm', facts: { ...facts, concept: 'Peaje', reference: undefined } })).toBe('Leí S/ 371.69 del 17 de diciembre, transferencia. Lo registro como gasto reembolsable a tu nombre: peaje. ¿Lo registro?');
   });
 });

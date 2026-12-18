@@ -26,8 +26,12 @@ const VOUCHERS: Record<string, Raw> = {
   usual: { ...NOTHING, amount: 5000, currency: 'PEN', date: '2026-12-18', method: 'transferencia', operation: '004512' },
   dollars: { ...NOTHING, amount: 1200, currency: 'USD', date: '2026-12-18', method: 'transferencia' },
   none: { ...NOTHING, reason: 'unreadable' },
+  /** The fuel invoice José photographed on 18/12: the payment reader says it is no payment; the receipt reader reads it. */
+  invoice: { ...NOTHING, reason: 'not_voucher' },
 };
+const INVOICE: Raw = { amount: 371.69, currency: 'PEN', date: '2026-12-17', payee: 'OPERGESAC', document: 'F002-0008916', description: 'Diesel B5 S50 · 17.393 GLL', reason: null };
 let voucher = VOUCHERS.usual!;
+let invoiceOn = false;
 
 type Entry = { kind: 'payment' | 'expense'; values: Raw; at: string };
 const entries: Entry[] = [];
@@ -89,7 +93,7 @@ export function ledgerAnswer(type: string | undefined, data: Raw | undefined): R
     case 'client.service.requested': return { service: { id: LEDGER_SERVICE, name: SERVICE_NAME, status: 'in_progress' }, orders: [], dispatches: [], reports: [], billing: billing() };
     case 'shortcut.invoked': return formOf(data);
     case 'forms.prefetch': return { forms: [] };
-    case 'photo.read.requested': return data.kind === 'voucher' ? voucher : { level_cm: null, reason: 'unavailable' };
+    case 'photo.read.requested': return data.kind === 'voucher' ? voucher : data.kind === 'expense' ? (invoiceOn ? INVOICE : { ...NOTHING, reason: 'not_receipt' }) : { level_cm: null, reason: 'unavailable' };
     case 'form.submitted': return isLedgerForm(data.form_id) ? submitted(data) : null;
     default: return null;
   }
@@ -101,7 +105,10 @@ export const ledgerDelayMs = (raw: string): number => (!LEDGER_ON ? 0 : raw.incl
 /** `GET /ledger`: what was registered; `?voucher=` picks what the next voucher says. */
 export function ledgerSwitches(search: URLSearchParams): { entries: Entry[]; collected: number } {
   const next = search.get('voucher');
-  if (next && VOUCHERS[next]) voucher = VOUCHERS[next]!;
+  if (next && VOUCHERS[next]) {
+    voucher = VOUCHERS[next]!;
+    invoiceOn = next === 'invoice';
+  }
   return { entries, collected: collected() };
 }
 

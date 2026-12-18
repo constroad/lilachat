@@ -18,7 +18,9 @@ let hook: Server;
 let hookUrl = '';
 const app = buildApp({});
 const received: { type: string; data: Record<string, unknown> }[] = [];
-let reply: { status: number; body: unknown } = { status: 200, body: {} };
+type Reply = { status: number; body: unknown };
+/** One answer for every kind, or one per kind. */
+let reply: Reply | ((kind: string) => Reply) = { status: 200, body: {} };
 const stored = new Map<string, Buffer>();
 let ana: Types.ObjectId;
 let spaceId: Types.ObjectId;
@@ -39,7 +41,8 @@ beforeAll(async () => {
     req.on('data', (chunk) => (body += chunk));
     req.on('end', () => {
       received.push({ type: String(req.headers['x-lilachat-event']), data: JSON.parse(body).data });
-      res.writeHead(reply.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(reply.body));
+      const answer = typeof reply === 'function' ? reply(String(JSON.parse(body).data.kind)) : reply;
+      res.writeHead(answer.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer.body));
     });
   });
   await new Promise<void>((resolve) => hook.listen(0, '127.0.0.1', resolve));
@@ -115,12 +118,48 @@ describe('reading the photo of a form', () => {
     expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: null });
   });
 
-  it('the comprobante of an expense is a voucher too (Cuenta, 18/12): its list of photos, read as one', async () => {
-    const commandId = await open(expense());
-    const { fileId } = (await send(commandId).expect(201)).body;
-    reply = { status: 200, body: { amount: 180, currency: 'PEN', date: '2026-12-18', method: 'efectivo', operation: null, reason: null } };
-    expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'voucher', voucher: { amount: 180, date: '2026-12-18', method: 'Efectivo' } } });
-    expect(received[0]).toMatchObject({ type: 'photo.read.requested', data: { kind: 'voucher' } });
+  describe('the comprobante of an expense (Cuenta, 18/12)', () => {
+    const INVOICE = { amount: 371.69, currency: 'PEN', date: '2026-12-17', payee: 'OPERGESAC', document: 'F002-0008916', description: 'Diesel B5 S50 · 17.393 GLL', reason: null };
+    const NOT_A_PAYMENT = { amount: null, currency: null, date: null, method: null, operation: null, reason: 'not_voucher' };
+    const asked = () => received.map((one) => one.data.kind).sort();
+
+    it('an invoice is read as a receipt: the total, the day it was issued and what was bought', async () => {
+      const commandId = await open(expense());
+      const { fileId } = (await send(commandId).expect(201)).body;
+      reply = (kind) => ({ status: 200, body: kind === 'expense' ? INVOICE : NOT_A_PAYMENT });
+      expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'voucher', voucher: { amount: 371.69, date: '2026-12-17', description: 'Diesel B5 S50 17.393 GLL' } } });
+      expect(asked()).toEqual(['expense', 'voucher']);
+    });
+    it('a transfer slip, which is no receipt, still gives its amount, method and operation', async () => {
+      const commandId = await open(expense());
+      const { fileId } = (await send(commandId).expect(201)).body;
+      reply = (kind) => ({ status: 200, body: kind === 'expense' ? { amount: null, date: null, description: null, reason: 'not_receipt' } : { amount: 180, currency: 'PEN', date: '2026-12-18', method: 'efectivo', operation: null, reason: null } });
+      expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'voucher', voucher: { amount: 180, date: '2026-12-18', method: 'Efectivo' } } });
+    });
+    it('the receipt wins in what it read and the slip fills what it did not', async () => {
+      const commandId = await open(expense());
+      const { fileId } = (await send(commandId).expect(201)).body;
+      reply = (kind) => ({ status: 200, body: kind === 'expense' ? { amount: 371.69, date: null, description: 'Diesel', reason: null } : { amount: 372, currency: 'PEN', date: '2026-12-18', method: 'Yape', operation: '00123', reason: null } });
+      expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'voucher', voucher: { amount: 371.69, date: '2026-12-18', method: 'Yape', reference: '00123', description: 'Diesel' } } });
+    });
+    it('the old reader alone still works while the receipt one is off or fails', async () => {
+      const commandId = await open(expense());
+      const { fileId } = (await send(commandId).expect(201)).body;
+      reply = (kind) => (kind === 'expense' ? { status: 500, body: {} } : { status: 200, body: { amount: 180, currency: 'PEN', date: '2026-12-18', method: null, operation: null, reason: null } });
+      expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'voucher', voucher: { amount: 180, date: '2026-12-18' } } });
+    });
+    it('neither reads it: no reading, never an error on screen', async () => {
+      const commandId = await open(expense());
+      const { fileId } = (await send(commandId).expect(201)).body;
+      reply = { status: 200, body: { amount: null, date: null, reason: 'unreadable' } };
+      expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: null });
+    });
+    it('a payment is still read as a voucher only, and a tape as a tape', async () => {
+      const commandId = await open(payment());
+      const { fileId } = (await send(commandId).expect(201)).body;
+      await read(commandId, fileId).expect(200);
+      expect(asked()).toEqual(['voucher']);
+    });
   });
   it('an expense form with no photo field has nothing to read', async () => {
     const commandId = await open({ id: 'registrar_gasto', title: 'Gasto', schema: { type: 'object', properties: { monto: { type: 'number' } }, required: ['monto'] } });

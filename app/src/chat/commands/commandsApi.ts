@@ -110,8 +110,8 @@ export async function readFormPlace(jwt: string, scope: CommandScope, commandId:
   }
 }
 
-/** A little over what the server waits for agentes. */
-const PHOTO_READ_WAIT_MS = 12_000;
+/** A little over what the server waits for agentes (13 s for a receipt). */
+const PHOTO_READ_WAIT_MS = 15_000;
 /** What agentes reads from a photo of the form, as a proposal (José 16/12); `null` for anything else: the person types it. */
 export async function readPhotoOfForm(jwt: string, scope: CommandScope, commandId: string, fileId: string): Promise<PhotoProposal> {
   const abort = new AbortController();

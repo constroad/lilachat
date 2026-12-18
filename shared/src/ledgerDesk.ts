@@ -191,7 +191,7 @@ export class LedgerDesk<F> {
   private async run(effects: readonly LedgerEffect[]): Promise<LedgerTurn> {
     const turn: LedgerTurn = { said: [], close: false };
     for (const effect of effects) {
-      if (effect.t === 'say') turn.said.push(this.push({ who: 'obrix', text: ledgerLineText(effect.line, this.ports.now()), line: effect.line }));
+      if (effect.t === 'say') turn.said.push(this.push({ who: 'obrix', text: ledgerLineText(effect.line), line: effect.line }));
       if (effect.t === 'close') turn.close = true;
       if (effect.t === 'submit') {
         const written = await this.submit(effect.draft);

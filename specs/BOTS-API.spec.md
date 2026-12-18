@@ -752,9 +752,10 @@ lo dibujan con `PictureChoiceField`.
   el servidor rechaza un PDF; con ella, comprueba que el archivo lo sea.
 
 **Leer una foto** (16/12): el evento `photo.read.requested` lleva
-`{ kind: "voucher" | "tape" | "thermometer", file: { url, mime }, user: { id } }`. `voucher` responde
-`{ amount, currency, date, method, operation, reason }` y `tape` `{ level_cm, reason }`; cada dato o `null`.
-Obrix espera 8 s; sin respuesta, la persona escribe el dato. Detalle en `as-is/bots-comandos-formularios-y-horarios.md`.
+`{ kind: "voucher" | "tape" | "thermometer" | "expense", file: { url, mime }, user: { id } }`. `voucher` responde
+`{ amount, currency, date, method, operation, reason }`, `tape` `{ level_cm, reason }` y `expense` (18/12, el comprobante de un gasto: factura, boleta o ticket)
+`{ amount, currency, date, payee, document, description, reason }`; cada dato o `null`.
+Obrix espera 8 s (13 s para `expense`); sin respuesta, la persona escribe el dato. Detalle en `as-is/bots-comandos-formularios-y-horarios.md`.
 
 **Varias opciones**: `type: array` con `items.oneOf` (o `items.enum`) es un multi-select
 de filas con casilla. `minItems` es el mínimo («Elige al menos una.»); el máximo, todas.

@@ -100,11 +100,13 @@ describe('what can go wrong', () => {
     expect(desk.now().draft.hasVoucher).toBe(false);
   });
 
-  it('a voucher that is not read goes on: the amount is asked', async () => {
+  it('a voucher that is not read goes on: it says so and asks the amount and the day', async () => {
     const { desk } = setup({ reading: null });
     await desk.hear('Adelanto del cliente');
     const turn = await desk.attach('v.jpg', 'blob:5');
-    expect(turn.said.map((line) => line.line?.id)).toEqual(['askAmount']);
+    expect(turn.said.map((line) => line.line?.id)).toEqual(['askAmountUnread']);
+    const again = await desk.hear('mmm');
+    expect(again.said.map((line) => line.line?.id)).toEqual(['askAmount']);
   });
 
   it('a refused form keeps the draft, says why, and the next «sí» opens a new form', async () => {

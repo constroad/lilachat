@@ -2,6 +2,7 @@ import { limaDayKey } from './birthdays.js';
 import type { VoucherReading } from './photoReadings.js';
 import { moneyOf } from './serviceBilling.js';
 import { saidNo, saidYes } from './talkWithLila.js';
+import { cutAtWord } from './textCut.js';
 
 /**
  * Talking with Obrix inside a service's «Cuenta» (José 18/12): an advance of the client or an expense of the work,
@@ -24,6 +25,12 @@ export type LedgerDraft = {
   hasVoucher: boolean;
   /** The voucher is not in soles: its amount must be said. */
   dollars: boolean;
+  /** The amount is the voucher's reading, not what was said: the confirmation says «Leí» only then. */
+  amountRead?: true;
+  /** The voucher gave no amount: said once, then asked as always. */
+  unread?: true;
+  /** What a receipt says it was, kept in case the kind is said after the photo. */
+  described?: string;
 };
 export type LedgerAsk = 'kind' | 'voucher' | 'amount' | 'concept' | 'reimbursable' | 'fix';
 export type LedgerPhase = 'idle' | 'collecting' | 'confirming' | 'saving' | 'saved';
@@ -66,22 +73,104 @@ function amountOf(words: string, asked: LedgerAsk | undefined): number | undefin
   return asked === 'amount' ? moneyNumber(BARE_NUMBER.exec(words)?.[1] ?? '') : undefined;
 }
 
+/* ---- the day: «hoy», «ayer», «17 de diciembre (de este año)», «17/12/2026» ---- */
+const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const MONTH_WORDS = [...MONTH_NAMES, 'setiembre'].join('|');
+/** Written on the words `plain` leaves (no accents, lowercase): «el 17 de diciembre», «del 3 de enero de 2026», «17 de diciembre de este año». */
+const WRITTEN_DATE = `\\b(?:(?:del|el) )?(\\d{1,2}) de (${MONTH_WORDS})(?: (?:de|del|en) (\\d{4})| de (este|ese) ano)?\\b`;
+const NUMERIC_DATE = '\\b(?:(?:del|el) )?(\\d{1,2})[/-](\\d{1,2})(?:[/-](\\d{4}|\\d{2}))?\\b';
+/** Past this many days back, a day said without its year is not last year's but a mistake. */
+const LAST_YEAR_REACH_DAYS = 180;
+
+type DayParts = { day: number; month: number; year?: number };
+function dayPartsOf(words: string, thisYear: number): DayParts | undefined {
+  const written = new RegExp(WRITTEN_DATE).exec(words);
+  if (written) {
+    const month = MONTH_NAMES.indexOf(written[2] === 'setiembre' ? 'septiembre' : written[2]!) + 1;
+    return { day: Number(written[1]), month, ...(written[3] ? { year: Number(written[3]) } : written[4] ? { year: thisYear } : {}) };
+  }
+  const numeric = new RegExp(NUMERIC_DATE).exec(words);
+  if (!numeric) return undefined;
+  const year = numeric[3] ? (numeric[3].length === 2 ? 2000 + Number(numeric[3]) : Number(numeric[3])) : undefined;
+  return { day: Number(numeric[1]), month: Number(numeric[2]), ...(year ? { year } : {}) };
+}
+
+function realDay(year: number, month: number, day: number): string | undefined {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return undefined;
+  const at = new Date(Date.UTC(year, month - 1, day));
+  return at.getUTCMonth() === month - 1 && at.getUTCDate() === day ? at.toISOString().slice(0, 10) : undefined;
+}
+
+const daysBetween = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+/** A day that exists and has come. Said without a year: this one, or last one a few days into the next year. */
+function explicitDay(words: string, today: string): string | undefined {
+  const thisYear = Number(today.slice(0, 4));
+  const parts = dayPartsOf(words, thisYear);
+  if (!parts) return undefined;
+  const day = realDay(parts.year ?? thisYear, parts.month, parts.day);
+  if (day && day <= today) return day;
+  if (parts.year !== undefined) return undefined;
+  const before = realDay(thisYear - 1, parts.month, parts.day);
+  return before && daysBetween(before, today) <= LAST_YEAR_REACH_DAYS ? before : undefined;
+}
+
 const addDays = (day: string, days: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 function dayOf(words: string, now: Date): string | undefined {
   const today = limaDayKey(now);
+  const said = explicitDay(words, today);
+  if (said) return said;
   if (/\banteayer\b/.test(words)) return addDays(today, -2);
   if (/\bayer\b/.test(words)) return addDays(today, -1);
   return /\bhoy\b/.test(words) ? today : undefined;
 }
 
-/** What one says with the filler words and the figures out: nothing left means it only named the kind. */
-const KIND_PREFIX = /^(es |son |un |una |el |la |registra(me|r)? |anota(me|r)? )*(gastos?|compras?|adelantos?|abonos?|depositos?|pagos?)( reembolsables?| no reembolsables?)?( del cliente| de cliente)?( de insumos?)?\s*(de |en |por )?/;
-const LEFTOVERS = [/(?:s\/\.?\s*|\b)[\d.,]+\s*(mil)?\s*(soles?)?/g, /\b(de |del )?(hoy|ayer|anteayer)\b/g, NOT_RETURNED, RETURNED, /\b(lo |la )?(pago|pague|compre)( yo)?\b/g, /\b(la |lo )?(empresa)\b/g];
+/** The words without the days in them: «17 de diciembre» is not S/ 17. */
+const withoutDates = (words: string): string => words.replace(new RegExp(WRITTEN_DATE, 'g'), ' ').replace(new RegExp(NUMERIC_DATE, 'g'), ' ');
 
-/** The part of a clause that says WHAT it was (not the kind, nor who paid, nor how much), as it was written. */
-function conceptOf(clause: string): string | undefined {
-  let words = plain(clause);
-  const original = clause.trim();
+/** What one says with the filler words and the figures out: nothing left means it only named the kind. */
+const KIND_PREFIX = /^(es |son |un |una |el |la |registra(me|r)? |anota(me|r)? )*(gastos?|compras?|adelantos?|abonos?|depositos?|pagos?)( reembolsables?| no reembolsables?)?( del cliente| de cliente)?( de insumos?)?( de servicio| del servicio| de obra| del proyecto)?\s*(de |en |por )?/;
+const LEFTOVERS = [/(?:s\/\.?\s*|\b)[\d.,]+\s*(mil)?\s*(soles?)?/g, NOT_RETURNED, RETURNED, /\b(lo |la )?(pago|pague|compre)( yo)?\b/g, /\b(la |lo )?(empresa)\b/g];
+
+/**
+ * What is said TO Obrix and not ABOUT the expense (a command, a «who pays me back» clause, a question to Obrix, thanks;
+ * José's phone, 18/12), and the days: none of it is the concept. Written on the folded text, erased from the original.
+ */
+const NOT_CONCEPT = [
+  /¿?\s*\b(?:me )?(?:escuchas|oyes|entiendes|copias)\b\s*[?!]?/g,
+  /\b(?:(?:oye|hey|hola) )?(?:obrix|orbix)\b/g,
+  /\b(?:muchas )?gracias\b/g,
+  /\bpor favor\b/g,
+  /\b(?:registr|anot|apunt)(?:a|e|ar)(?:me|lo|la|melo|mela)?\b(?: esto)?(?: como)?/g,
+  /\bque (?:me )?(?:tienen|deben|van)(?: de| a| que)* (?:reembolsar|devolver|pagar)\w*(?: a mi)?/g,
+  /\b(?:de |del )?(?:hoy|ayer|anteayer)\b/g,
+  new RegExp(WRITTEN_DATE, 'g'),
+  new RegExp(NUMERIC_DATE, 'g'),
+];
+
+/** The text as the folded one lines up with it: without accents and in lowercase, the same length. */
+const folded = (text: string): string => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** The clause as written, without what is not the concept. */
+function cleanClause(clause: string): string {
+  let text = clause.normalize('NFC');
+  for (const pattern of NOT_CONCEPT) {
+    const lower = folded(text);
+    if (lower.length !== text.length) break;
+    let kept = '';
+    let from = 0;
+    for (const match of lower.matchAll(pattern)) {
+      kept += text.slice(from, match.index);
+      from = match.index + match[0].length;
+    }
+    text = `${kept}${text.slice(from)}`;
+  }
+  return text.replace(/\s+/g, ' ').replace(/^[\s,;.:¿?¡!]+|[\s,;.:¿?¡!]+$/g, '');
+}
+
+/** The part of a clause (already clean) that says WHAT it was (not the kind, nor who paid, nor how much), as it was written. */
+function conceptOf(original: string): string | undefined {
+  let words = plain(original);
   if (!words) return undefined;
   words = words.replace(KIND_PREFIX, '');
   const hadFigures = /^[\d.,]+\s*(mil)?\s*(soles?)?$/.test(words) || /^(s\/\.?\s*)[\d.,]+$/.test(words);
@@ -91,7 +180,7 @@ function conceptOf(clause: string): string | undefined {
   if (!words || /^(si|no|ok|listo|dale|gracias|hola|buenas|buenos dias|buenas tardes)$/.test(words)) return undefined;
   // Back to the words as written: from the first letter that survived.
   const start = plain(original).indexOf(words.split(' ')[0]!);
-  const text = (start >= 0 ? original.slice(start) : words).replace(/\b(de |del )?(hoy|ayer|anteayer)\b/gi, '').replace(/\s+/g, ' ').replace(/[\s,;.:]+$/, '').trim();
+  const text = (start >= 0 ? original.slice(start) : words).replace(/\s+/g, ' ').replace(/[\s,;.:]+$/, '').trim();
   return text ? `${text.charAt(0).toLocaleUpperCase('es')}${text.slice(1)}` : undefined;
 }
 
@@ -113,10 +202,23 @@ function returnedOf(words: string, asked: LedgerAsk | undefined): boolean | unde
   return /\b(empresa|oficina|caja)\b/.test(words) ? false : undefined;
 }
 
-/** The concept: the longest of the clauses that say WHAT it was; asked for it, the whole answer is it. */
+/** What the form takes of a description. */
+const MAX_CONCEPT = 120;
+/** A clause that goes on with the last one: «…, en la última fase». */
+const CONTINUES = /^(en|de|del|para|por|con|durante) /;
+
+const longestOf = (items: readonly (string | undefined)[]): number => items.reduce((best, item, index) => (item && (best < 0 || item.length > (items[best]?.length ?? 0)) ? index : best), -1);
+
+/** The concept: the longest of the clauses that say WHAT it was, with the ones that go on with it; asked for it, the whole answer is it. */
 function conceptIn(text: string, accepts: boolean): string | undefined {
   if (!accepts) return undefined;
-  return text.split(SEPARATORS).map(conceptOf).filter((clause): clause is string => Boolean(clause)).sort((a, b) => b.length - a.length)[0];
+  const clauses = text.split(SEPARATORS).map(cleanClause);
+  const concepts = clauses.map(conceptOf);
+  const best = longestOf(concepts);
+  if (best < 0) return undefined;
+  const goesOn: string[] = [];
+  for (let at = best + 1; at < clauses.length && concepts[at] && CONTINUES.test(plain(clauses[at]!)); at += 1) goesOn.push(clauses[at]!);
+  return cutAtWord([concepts[best]!, ...goesOn].join(', '), MAX_CONCEPT);
 }
 
 /** What one said, as a draft's parts. Nothing understood is `{}`: a value is never made up. */
@@ -126,25 +228,36 @@ export function ledgerHeardOf(text: string, now: Date, asked?: LedgerAsk, around
   const kind = kindOf(words);
   const reimbursable = returnedOf(words, asked);
   const accepts = (kind !== undefined || around !== undefined || asked === 'concept') && asked !== 'reimbursable' && asked !== 'amount';
-  return defined({ kind, amount: amountOf(words, asked), date: dayOf(words, now), reimbursable: kind === 'payment' ? undefined : reimbursable, concept: conceptIn(text, accepts) });
+  return defined({ kind, amount: amountOf(withoutDates(words), asked), date: dayOf(words, now), reimbursable: kind === 'payment' ? undefined : reimbursable, concept: conceptIn(text, accepts) });
 }
 
 /* ---- the draft ---- */
 export function withHeard(draft: LedgerDraft, heard: Heard): LedgerDraft {
-  return { ...draft, ...heard };
+  const { unread: _unread, amountRead: _read, ...rest } = draft;
+  const next: LedgerDraft = { ...rest, ...(heard.amount === undefined && draft.amountRead ? { amountRead: true as const } : {}), ...heard };
+  if (next.kind === 'expense' && !next.concept && next.described) return { ...next, concept: next.described };
+  if (next.kind === 'payment' && next.concept !== undefined && next.concept === next.described) {
+    const { concept: _receipt, ...without } = next;
+    return without;
+  }
+  return next;
 }
 
 /** The voucher's reading fills what was not said; what was said wins. A voucher in dollars never fills the soles. */
 export function withVoucher(draft: LedgerDraft, reading: VoucherReading | null): LedgerDraft {
   const dollars = reading?.dollars === true;
+  const readAmount = draft.amount === undefined && reading?.amount !== undefined && !dollars ? reading.amount : undefined;
+  const described = reading?.description;
   return {
     ...draft,
     hasVoucher: true,
     dollars,
-    ...(draft.amount === undefined && reading?.amount !== undefined && !dollars ? { amount: reading.amount } : {}),
+    ...(readAmount !== undefined ? { amount: readAmount, amountRead: true as const } : {}),
+    ...(draft.amount === undefined && readAmount === undefined && !dollars ? { unread: true as const } : {}),
     ...(draft.date === undefined && reading?.date ? { date: reading.date } : {}),
     ...(draft.method === undefined && reading?.method ? { method: reading.method } : {}),
     ...(draft.reference === undefined && reading?.reference ? { reference: reading.reference } : {}),
+    ...(described ? { described, ...(draft.concept === undefined && draft.kind === 'expense' ? { concept: described } : {}) } : {}),
   };
 }
 
@@ -159,29 +272,31 @@ export function ledgerMissing(draft: LedgerDraft): Exclude<LedgerAsk, 'fix'> | n
 }
 
 /* ---- what Obrix says ---- */
-export type LedgerLineId = 'hello' | 'askWhat' | 'askKind' | 'askVoucher' | 'askAmount' | 'askAmountSoles' | 'askConcept' | 'askReimbursable' | 'askFix' | 'confirm' | 'saved' | 'failed' | 'dropped' | 'bye' | 'noAction' | 'queued';
-export type LedgerFacts = { kind?: LedgerKind; amount?: number; date?: string; method?: string; reference?: string; concept?: string; reimbursable?: boolean; message?: string };
+export type LedgerLineId = 'hello' | 'askWhat' | 'askKind' | 'askVoucher' | 'askAmount' | 'askAmountSoles' | 'askAmountUnread' | 'askConcept' | 'askReimbursable' | 'askFix' | 'confirm' | 'saved' | 'failed' | 'dropped' | 'bye' | 'noAction' | 'queued';
+export type LedgerFacts = { kind?: LedgerKind; amount?: number; date?: string; method?: string; reference?: string; concept?: string; reimbursable?: boolean; /** The amount is what the voucher says; when it is false, it is what was said. */ read?: boolean; message?: string };
 /** A line is its id and the facts it names: the server builds what it says aloud from them, never from free text. */
 export type LedgerLine = { id: LedgerLineId; facts?: LedgerFacts };
 
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DAY = /^\d{4}-(\d{2})-(\d{2})$/;
 const spokenDay = (day: string): string => {
   const match = DAY.exec(day);
-  return match ? `${Number(match[2])} de ${MONTHS[Number(match[1]) - 1] ?? ''}` : day;
+  return match ? `${Number(match[2])} de ${MONTH_NAMES[Number(match[1]) - 1] ?? ''}` : day;
 };
 const lowerFirst = (text: string) => `${text.charAt(0).toLocaleLowerCase('es')}${text.slice(1)}`;
 
-function confirmText(facts: LedgerFacts, now: Date): string {
+/** The voice says a concept of this many characters; a longer one is on the screen. */
+const SPOKEN_CONCEPT_MAX = 30;
+
+/** What the screen writes at the confirmation; `spoken` is the shorter one the voice reads (no digits of an operation, no long concept). */
+function confirmText(facts: LedgerFacts, spoken = false): string {
   const read = [
-    facts.amount === undefined ? 'Leí el voucher' : `Leí ${moneyOf(facts.amount)}`,
+    facts.amount === undefined ? 'Leí el voucher' : `${facts.read === false ? 'Anoté' : 'Leí'} ${moneyOf(facts.amount)}`,
     facts.date ? ` del ${spokenDay(facts.date)}` : '',
     facts.method ? `, ${facts.method.toLocaleLowerCase('es')}` : '',
-    facts.reference && /^\d{1,12}$/.test(facts.reference) ? `, operación ${facts.reference.split('').join(' ')}` : '',
+    !spoken && facts.reference && /^\d{1,12}$/.test(facts.reference) ? `, operación ${facts.reference.split('').join(' ')}` : '',
     '. ',
   ].join('');
-  const note = facts.concept ? `: ${lowerFirst(facts.concept)}` : '';
-  void now;
+  const note = facts.concept && (!spoken || facts.concept.length <= SPOKEN_CONCEPT_MAX) ? `: ${lowerFirst(facts.concept)}` : '';
   const what = facts.kind === 'payment' ? `adelanto${note}` : `gasto ${facts.reimbursable ? 'reembolsable a tu nombre' : 'pagado por la empresa'}${note}`;
   return `${read}Lo registro como ${what}. ¿Lo registro?`;
 }
@@ -193,6 +308,7 @@ const TEXT: Record<Exclude<LedgerLineId, 'confirm' | 'failed' | 'noAction'>, str
   askVoucher: 'Manda la foto del voucher y lo leo.',
   askAmount: '¿De cuánto es?',
   askAmountSoles: 'El voucher está en dólares. ¿Cuánto es en soles?',
+  askAmountUnread: 'No pude leer el voucher. Dime el monto y la fecha.',
   askConcept: '¿En qué se gastó?',
   askReimbursable: '¿Lo pagaste tú y hay que reembolsarte, o lo pagó la empresa?',
   askFix: '¿Qué corrijo?',
@@ -203,15 +319,15 @@ const TEXT: Record<Exclude<LedgerLineId, 'confirm' | 'failed' | 'noAction'>, str
 };
 
 /** What the screen writes. */
-export function ledgerLineText(line: LedgerLine, now: Date): string {
-  if (line.id === 'confirm') return confirmText(line.facts ?? {}, now);
+export function ledgerLineText(line: LedgerLine): string {
+  if (line.id === 'confirm') return confirmText(line.facts ?? {});
   if (line.id === 'noAction') return line.facts?.kind === 'expense' ? 'Los gastos no están activos en este espacio. Puedo registrar el adelanto del cliente.' : 'Registrar pagos no está activo para ti en este espacio.';
   if (line.id === 'failed') return line.facts?.message ? `No se pudo registrar: ${line.facts.message} Dime «sí» para intentarlo de nuevo.` : 'No se pudo registrar. Dime «sí» para intentarlo de nuevo.';
   return TEXT[line.id];
 }
 
 /** What the voice reads: the same, but a message that came from outside is never read aloud. */
-export const ledgerSpeechText = (line: LedgerLine, now: Date): string => ledgerLineText(line.id === 'failed' ? { id: 'failed' } : line, now);
+export const ledgerSpeechText = (line: LedgerLine): string => (line.id === 'confirm' ? confirmText(line.facts ?? {}, true) : ledgerLineText(line.id === 'failed' ? { id: 'failed' } : line));
 
 /* ---- the conversation ---- */
 export type LedgerEvent = { t: 'heard'; text: string } | { t: 'voucher'; reading: VoucherReading | null } | { t: 'saved'; /** Kept on the phone: it goes out when the signal is back. */ kept?: true } | { t: 'failed'; message: string } | { t: 'unavailable'; kind: LedgerKind };
@@ -225,14 +341,21 @@ const factsOf = (draft: LedgerDraft): LedgerFacts => ({
   ...(draft.reference ? { reference: draft.reference } : {}),
   ...(draft.concept ? { concept: draft.concept } : {}),
   ...(draft.reimbursable !== undefined ? { reimbursable: draft.reimbursable } : {}),
+  ...(draft.amount !== undefined ? { read: draft.amountRead === true } : {}),
 });
 const say = (id: LedgerLineId, facts?: LedgerFacts): LedgerEffect => ({ t: 'say', line: facts ? { id, facts } : { id } });
 const ASK_LINE: Record<Exclude<LedgerAsk, 'fix'>, LedgerLineId> = { kind: 'askKind', voucher: 'askVoucher', amount: 'askAmount', concept: 'askConcept', reimbursable: 'askReimbursable' };
 
+/** What to ask: the amount of a voucher in dollars, or of one that could not be read, has its own words. */
+function askLineOf(asked: Exclude<LedgerAsk, 'fix'>, draft: LedgerDraft): LedgerLineId {
+  if (asked !== 'amount') return ASK_LINE[asked];
+  return draft.dollars ? 'askAmountSoles' : draft.unread ? 'askAmountUnread' : ASK_LINE.amount;
+}
+
 /** After a change: ask what is missing, or ask to confirm. A payment without a day takes today's. */
 function move(draft: LedgerDraft, now: Date): { state: LedgerState; effects: LedgerEffect[] } {
   const asked = ledgerMissing(draft);
-  if (asked) return { state: { phase: 'collecting', draft, asked }, effects: [say(asked === 'amount' && draft.dollars ? 'askAmountSoles' : ASK_LINE[asked])] };
+  if (asked) return { state: { phase: 'collecting', draft, asked }, effects: [say(askLineOf(asked, draft))] };
   const complete = { ...draft, date: draft.date ?? limaDayKey(now) };
   return { state: { phase: 'confirming', draft: complete }, effects: [say('confirm', factsOf(complete))] };
 }
@@ -285,7 +408,7 @@ export function ledgerNext(state: LedgerState, event: LedgerEvent, now: Date): S
 /** «Eso es todo», as one says it. */
 export const saidLedgerClose = (text: string): boolean => LEDGER_CLOSE_WORDS.test(plain(text));
 
-const LINE_IDS: readonly LedgerLineId[] = ['hello', 'askWhat', 'askKind', 'askVoucher', 'askAmount', 'askAmountSoles', 'askConcept', 'askReimbursable', 'askFix', 'confirm', 'saved', 'failed', 'dropped', 'bye', 'noAction', 'queued'];
+const LINE_IDS: readonly LedgerLineId[] = ['hello', 'askWhat', 'askKind', 'askVoucher', 'askAmount', 'askAmountSoles', 'askAmountUnread', 'askConcept', 'askReimbursable', 'askFix', 'confirm', 'saved', 'failed', 'dropped', 'bye', 'noAction', 'queued'];
 const MAX_SOLES = 100_000_000;
 const SAFE_WORDS = /^[\p{L}\p{N} .,\-/()%]{1,120}$/u;
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
@@ -299,6 +422,7 @@ const FACT_PARSERS: { [K in keyof LedgerFacts]-?: (value: unknown) => LedgerFact
   reference: (value) => (typeof value === 'string' && /^\d{1,12}$/.test(value) ? value : undefined),
   concept: (value) => safeText(value, 120),
   reimbursable: (value) => (typeof value === 'boolean' ? value : undefined),
+  read: (value) => (typeof value === 'boolean' ? value : undefined),
   // What came from outside is never read aloud.
   message: () => undefined,
 };

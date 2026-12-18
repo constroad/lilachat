@@ -9,8 +9,8 @@ import type { StepLook } from './stepFormPresets.js';
  */
 export type ReadingKind = 'voucher' | 'tape';
 /** Every photo agentes reads: a dispatch's thermometer too, from its own screen. */
-export type PhotoReadKind = ReadingKind | 'thermometer';
-export type VoucherReading = { amount?: number; date?: string; method?: string; reference?: string; /** The amount is not in soles: it is never put in a field of soles. */ dollars?: true };
+export type PhotoReadKind = ReadingKind | 'thermometer' | 'expense';
+export type VoucherReading = { amount?: number; date?: string; method?: string; reference?: string; /** What an expense's receipt says was bought. */ description?: string; /** The amount is not in soles: it is never put in a field of soles. */ dollars?: true };
 
 /** What the photo of a step shows; `null` when nothing is read from it. */
 export const readingKindOf = (look: StepLook | undefined): ReadingKind | null => (look === 'voucher' ? 'voucher' : look === 'gauge' ? 'tape' : null);
@@ -35,6 +35,38 @@ export function voucherReadingOf(raw: unknown): VoucherReading | null {
     ...(wordOf(operation) ? { reference: wordOf(operation) } : {}),
   };
   return Object.keys(reading).length ? reading : null;
+}
+
+const DESCRIPTION_MAX = 60;
+/** What the form takes in a description: the marks a receipt prints between words («·», «|») are spaces. */
+const describedAs = (raw: unknown): string => wordOf(raw).replace(/[^\p{L}\p{N} .,\-/()%]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, DESCRIPTION_MAX).trim();
+
+/**
+ * `{ amount, currency, date, payee, document, description, reason }` of an expense's receipt (invoice, boleta, ticket;
+ * agentes `kind: 'expense'`, 18/12): its total with taxes, the day it was issued and what was bought. The reading of a
+ * voucher cannot do it: it reads payments RECEIVED and says an invoice is not one.
+ */
+export function expenseReadingOf(raw: unknown): VoucherReading | null {
+  const { amount, currency, date, description } = recordOf(raw);
+  const day = normalizeFormDate(date, 'date');
+  const dollars = wordOf(currency) !== '' && wordOf(currency) !== SOLES;
+  const bought = describedAs(description);
+  const reading: VoucherReading = {
+    ...(isPositive(amount) && !dollars ? { amount } : {}),
+    ...(dollars ? { dollars } : {}),
+    ...(day ? { date: day } : {}),
+    ...(bought ? { description: bought } : {}),
+  };
+  return Object.keys(reading).length ? reading : null;
+}
+
+/** Two readings of one photo: the first wins in what it read, the second fills the rest. Soles never come from a reading of another currency. */
+export function mergeReadings(first: VoucherReading | null, second: VoucherReading | null): VoucherReading | null {
+  if (!first || !second) return first ?? second;
+  const firstSaysMoney = first.amount !== undefined || first.dollars === true;
+  const money = firstSaysMoney ? { amount: first.amount, dollars: first.dollars } : { amount: second.amount, dollars: second.dollars };
+  const merged = Object.fromEntries(Object.entries({ ...second, ...first, ...money }).filter(([, value]) => value !== undefined));
+  return merged as VoucherReading;
 }
 
 export function tapeReadingOf(raw: unknown, limits: { min?: number; max?: number }): number | null {

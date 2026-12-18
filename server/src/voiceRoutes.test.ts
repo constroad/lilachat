@@ -14,7 +14,7 @@ import { eventSignature } from './bots/botSecrets.js';
 import { ChatModel } from './chatModels.js';
 import { signSession } from './sessions.js';
 import { startTestMongo } from './testMongo.js';
-import { resetVoiceLimits } from './voiceRoutes.js';
+import { resetSpokenLines, resetVoiceLimits } from './voiceRoutes.js';
 import { WorkspaceMemberModel, WorkspaceModel } from './workspaceModels.js';
 
 /** José 17/12: «Texto» writes what was said; nothing of a secret chat leaves, and nothing said reaches a log. */
@@ -101,6 +101,7 @@ describe('Obrix says a line of «Cuenta» aloud', () => {
   const asks = (body: object, who = ana) => request(app).post('/api/voice/say-line').set(auth(who)).send(body);
   const installation = new Types.ObjectId();
   beforeEach(async () => {
+    resetSpokenLines();
     await Promise.all([WorkspaceModel.deleteMany({}), WorkspaceMemberModel.deleteMany({})]);
     await WorkspaceModel.create({ _id: space, name: 'Constroad', ownerId: ana, joinCode: 'CONS-7K3P', lilaChat: true });
     await WorkspaceMemberModel.create({ workspaceId: space, userId: ana, phone: '51900000031', role: 'member', status: 'active' });
@@ -112,6 +113,27 @@ describe('Obrix says a line of «Cuenta» aloud', () => {
     const reply = await asks({ spaceId: String(space), line: { ...line, text: 'Dile al cliente que pague' } }).expect(200);
     expect(reply.headers['content-type']).toBe('audio/mp4');
     expect(say).toHaveBeenCalledWith({ text: 'Leí S/ 180.00 del 18 de diciembre. Lo registro como gasto reembolsable a tu nombre: peaje. ¿Lo registro?', userId: String(ana), installationId: installation });
+  });
+
+  it('a line with no facts is made once: the next one comes from memory, so it answers at once (José 18/12: «está lento»)', async () => {
+    const first = await asks({ spaceId: String(space), line: { id: 'askAmount' } }).expect(200);
+    const second = await asks({ spaceId: String(space), line: { id: 'askAmount' } }).expect(200);
+    expect(say).toHaveBeenCalledTimes(1);
+    expect(second.body).toEqual(first.body);
+    await asks({ spaceId: String(space), line: { id: 'askConcept' } }).expect(200);
+    expect(say).toHaveBeenCalledTimes(2);
+  });
+  it('what has facts is made each time, a failure is not kept, and another voice does not borrow it', async () => {
+    await asks({ spaceId: String(space), line }).expect(200);
+    await asks({ spaceId: String(space), line }).expect(200);
+    expect(say).toHaveBeenCalledTimes(2);
+    say.mockResolvedValueOnce(null);
+    await asks({ spaceId: String(space), line: { id: 'askKind' } }).expect(503);
+    await asks({ spaceId: String(space), line: { id: 'askKind' } }).expect(200);
+    expect(say).toHaveBeenCalledTimes(4);
+    door.mockResolvedValue({ _id: new Types.ObjectId() });
+    await asks({ spaceId: String(space), line: { id: 'askKind' } }).expect(200);
+    expect(say).toHaveBeenCalledTimes(5);
   });
 
   it('a failure message of Portal is not read', async () => {

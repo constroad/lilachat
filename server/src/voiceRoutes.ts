@@ -42,6 +42,27 @@ function allowed(userId: string, now = Date.now()): boolean {
 }
 export const resetVoiceLimits = (): void => asked.clear();
 
+/**
+ * The audio of a line with no facts is the same for everyone: made once per voice and kept for a while (José 18/12, in
+ * production: «está lento»; each line went to the voice, a Mac behind a tunnel). What has facts is made each time.
+ */
+const SPOKEN_LINES_MAX = 40;
+const SPOKEN_LINE_MS = 6 * 60 * 60_000;
+const spoken = new Map<string, { audio: Buffer; at: number }>();
+export const resetSpokenLines = (): void => spoken.clear();
+function spokenLine(key: string, now = Date.now()): Buffer | null {
+  const kept = spoken.get(key);
+  return kept && now - kept.at < SPOKEN_LINE_MS ? kept.audio : null;
+}
+function keepSpokenLine(key: string, audio: Buffer, now = Date.now()): void {
+  spoken.delete(key);
+  spoken.set(key, { audio, at: now });
+  for (const oldest of spoken.keys()) {
+    if (spoken.size <= SPOKEN_LINES_MAX) break;
+    spoken.delete(oldest);
+  }
+}
+
 const REFUSALS: Record<Extract<HeardOutcome, { ok: false }>['reason'], { status: number; message: string }> = {
   unavailable: { status: 503, message: DICTATION_TEXT.failed },
   busy: { status: 429, message: 'Hay muchas notas en espera. Prueba en un minuto.' },
@@ -104,7 +125,10 @@ export function buildVoiceRouter({ listen = listenWithAgentes, offers = agentesO
     if (!line) return void res.status(400).json({ message: 'Esa línea no es de Obrix.' });
     if (!allowed(`say:${userId}`)) return void res.status(429).json({ message: 'Son muchas respuestas seguidas.' });
     const installation = await door(spaceId);
-    const audio = installation ? await say({ text: ledgerSpeechText(line, new Date()), userId: String(userId), installationId: installation._id }) : null;
+    const key = installation && !line.facts ? `${installation._id}:${line.id}` : null;
+    const kept = key ? spokenLine(key) : null;
+    const audio = kept ?? (installation ? await say({ text: ledgerSpeechText(line), userId: String(userId), installationId: installation._id }) : null);
+    if (key && audio && !kept) keepSpokenLine(key, audio);
     if (!audio) return void res.status(503).json({ message: 'La voz de Obrix no está disponible ahora.' });
     res.set({ 'Content-Type': 'audio/mp4', 'Cache-Control': 'no-store' }).send(audio);
   }));

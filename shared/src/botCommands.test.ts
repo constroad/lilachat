@@ -129,7 +129,9 @@ describe('composer', () => {
     expect(matchCommands(both, '')[0]?.commands.map((entry) => entry.command)).toEqual(['obrix']);
     expect(matchCommands(both, 'li')[0]?.commands.map((entry) => entry.command)).toEqual(['lila']);
     const onlyOld: CommandGroup[] = [{ appId: 'lila', appName: 'Lila', commands: [{ command: 'lila', description: 'Pregúntale' }] }];
-    expect(matchCommands(onlyOld, '')[0]?.commands.map((entry) => entry.command)).toEqual(['lila']);
+    expect(matchCommands(onlyOld, '')[0]?.commands.map((entry) => entry.command)).toEqual(['obrix']);
+    expect(matchCommands(onlyOld, 'ob')[0]?.commands.map((entry) => entry.command)).toEqual(['obrix']);
+    expect(commandOf(onlyOld, '/obrix hola')).toEqual({ appId: 'lila', command: 'obrix', text: 'hola' });
   });
 });
 

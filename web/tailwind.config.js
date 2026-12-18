@@ -86,7 +86,7 @@ export default {
       borderRadius: { lg: `${radius.lg}px`, xl: `${radius.xl}px`, card: `${radius.card}px`, thumb: `${radius.thumb}px` },
       fontFamily: { sans: [typography.fontFamily, 'system-ui', '-apple-system', 'sans-serif'] },
       // La barra del QR (W5): se vacía hasta el próximo token.
-      keyframes: { vaciar: { from: { transform: 'scaleX(1)' }, to: { transform: 'scaleX(0)' } } },
+      keyframes: { vaciar: { from: { transform: 'scaleX(1)' }, to: { transform: 'scaleX(0)' } }, 'prompt-rise': { from: { opacity: '0', transform: 'translateY(6px)' }, to: { opacity: '1', transform: 'none' } } },
     },
   },
   plugins: [

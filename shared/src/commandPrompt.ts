@@ -20,9 +20,10 @@ export type CommandPrompt = { command: string; title: string; line: string; ques
 
 /** Null for a command that needs nothing more: there is nothing to say about it. */
 export function commandPromptOf(groups: readonly CommandGroup[], command: string | null): CommandPrompt | null {
-  const entry = command ? groups.flatMap((group) => group.commands).find((one) => one.command === command) : undefined;
+  const all = groups.flatMap((group) => group.commands);
+  const entry = command ? (all.find((one) => one.command === command) ?? (command === 'obrix' ? all.find((one) => one.command === 'lila') : undefined)) : undefined;
   if (!entry) return null;
-  if (isAssistantCommand(entry.command)) return { command: entry.command, title: 'Pregúntale a Obrix', line: 'Responde solo para ti', questions: LILA_QUESTIONS };
+  if (isAssistantCommand(entry.command)) return { command: command === 'obrix' ? 'obrix' : entry.command, title: 'Obrix', line: 'Pregunta lo que quieras · solo tú lo ves', questions: LILA_QUESTIONS };
   return entry.usageHint ? { command: entry.command, title: entry.description, line: `Ejemplo: /${entry.command} ${entry.usageHint}`, questions: [] } : null;
 }
 

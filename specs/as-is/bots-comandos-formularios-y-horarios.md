@@ -366,3 +366,4 @@ Las cifras entre paréntesis son casos `it(...)` contados el 17/11.
 
 **25/11:** `OpenServiceContext` (`web/src/chat/botBlocks/cardCommand.ts`) acepta un `reportId` opcional: la tarjeta «INFORME» abre ese informe en «Informes» (ver `obra-canal-cliente-y-tutoriales.md`).
 - **17/12** · «Despachos» abre desde el ⚡ de un chat aunque la página todavía no tenga sesión (sin señal): `despachos-de-planta.md` › «Sin señal».
+- **18/12 · Panel de `/obrix` (prototipo aprobado por José, «Panel de /obrix · prototipo»), APK y web:** una sola tarjeta: arriba la marca, «Obrix», «Pregunta lo que quieras · solo tú lo ves» y una × que borra el comando; abajo las preguntas como filas de 48 px con una flecha. Sin el cuadro de destellos ni las pastillas. Entra subiendo 6 px en 180 ms y nada más se mueve. `/obrix` en una app que solo declara `/lila` muestra el mismo panel y la lista de «/» lo nombra `/obrix` (`commandOf`, `matchCommands`, `commandPromptOf`).

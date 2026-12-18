@@ -161,7 +161,9 @@ export const sharedByLine = (sharedBy: { name: string; command: string; shortcut
 /** The app whose command this line is, with what goes after it; null when no app of the space has it. */
 export function commandOf(groups: readonly CommandGroup[], input: string): { appId: string; command: string; text: string } | null {
   const parsed = parseSlashInput(input);
-  const group = parsed ? groups.find((one) => one.commands.some((entry) => entry.command === parsed.command)) : undefined;
+  const has = (command: string) => groups.find((one) => one.commands.some((entry) => entry.command === command));
+  // `/obrix` reaches an app that still declares only `/lila`: the server hands it the old name (José 18/12).
+  const group = parsed ? (has(parsed.command) ?? (parsed.command === 'obrix' ? has('lila') : undefined)) : undefined;
   return parsed && group ? { appId: group.appId, ...parsed } : null;
 }
 
@@ -188,7 +190,12 @@ export function slashQuery(input: string): string | null {
 export function matchCommands(groups: readonly CommandGroup[], query: string): CommandGroup[] {
   const wanted = query.toLowerCase();
   // `/lila` is the silent alias of `/obrix` (José 18/12): listed only to who is typing it.
-  const visible = groups.map((group) => (group.commands.some((entry) => entry.command === 'obrix') && !wanted.startsWith('li') ? { ...group, commands: group.commands.filter((entry) => entry.command !== 'lila') } : group));
+  const renamed = (group: CommandGroup): CommandGroup => {
+    if (wanted.startsWith('li') || !group.commands.some((entry) => entry.command === 'lila')) return group;
+    const hasNew = group.commands.some((entry) => entry.command === 'obrix');
+    return { ...group, commands: hasNew ? group.commands.filter((entry) => entry.command !== 'lila') : group.commands.map((entry) => (entry.command === 'lila' ? { ...entry, command: 'obrix' } : entry)) };
+  };
+  const visible = groups.map(renamed);
   if (!wanted) return visible.filter((group) => group.commands.length > 0);
   return visible
     .map((group) => {

@@ -24,7 +24,9 @@ describe('writtenCommand: the command already chosen, while its text is being wr
 
 describe('commandPromptOf: the card over the bar for that command', () => {
   it('Lila invites to ask and offers questions', () => {
-    expect(commandPromptOf(groups, 'lila')).toEqual({ command: 'lila', title: 'Pregúntale a Obrix', line: 'Responde solo para ti', questions: LILA_QUESTIONS });
+    expect(commandPromptOf(groups, 'lila')).toEqual({ command: 'lila', title: 'Obrix', line: 'Pregunta lo que quieras · solo tú lo ves', questions: LILA_QUESTIONS });
+    // José 18/12: `/obrix` on an app that only declares `/lila` gets the same card, and writes `/obrix`.
+    expect(commandPromptOf(groups, 'obrix')).toMatchObject({ command: 'obrix', title: 'Obrix' });
   });
 
   it('a command that takes a text shows how it is written', () => {

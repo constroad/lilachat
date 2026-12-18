@@ -114,7 +114,7 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 - **Service worker** (`web/public/sw.js`, registrado por `pwa/serviceWorker.ts` solo en
   producción): precarga el shell, assets cache-first, push y clic. Al abrir, la app guardada responde en el acto y la
   red la renueva detrás para la próxima vez (17/12: esperar la red dejaba hasta 4 s el ícono quieto de Android antes del
-  logo que se mueve); sin app guardada, la red con 4 s de espera. La versión nueva se activa al tocar «Recargar».
+  logo que se mueve); sin app guardada, la red con 4 s de espera. La versión nueva se activa al tocar «Recargar». «Recargar» siempre pasa por `activarVersionNueva` (18/12: con solo la señal del bundle nuevo hacía un `reload` simple y el worker en espera no se activaba, la banda quedaba en «Instalando…»): le pide `activar` al worker en espera y, si el mando no cambia en 4 s, recarga igual.
 - **Versión visible:** commit corto en Ajustes (`webVersion.ts`, `__WEB_VERSION__`).
 - **Chunks diferidos** que fallan tras recargar: `lazyChunk.ts`.
 - **Novedades:** `ui/WhatsNewDialog.tsx`.

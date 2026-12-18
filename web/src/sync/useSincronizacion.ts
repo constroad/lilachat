@@ -158,9 +158,11 @@ function useAccionesDelChat(params: {
       const query = `limit=${TAMANO_DE_PAGINA}${antesDe ? `&beforeSeq=${antesDe}` : ''}`;
       const respuesta = await api<{ messages: ChatMessage[]; lastSeq: number }>(`/chats/${chatId}/messages?${query}`, { jwt });
       if (!respuesta.ok) return null;
+      markBoot('messages');
       if (!antesDe) setServerPage({ chatId, messages: respuesta.data.messages });
       // In the base that answers, like the list: reloading inside a chat wrote its page in a stuck one, and the chat said it had no messages (16/12).
       await guardarPagina(await usableBase(base), chatId, respuesta.data.messages, antesDe ? undefined : respuesta.data.lastSeq);
+      markBoot('messages-saved');
       if (!antesDe) void pullHidden(base, jwt, chatId);
       return { hayMas: respuesta.data.messages.length >= TAMANO_DE_PAGINA, ultimo: respuesta.data.messages.at(-1) };
     },

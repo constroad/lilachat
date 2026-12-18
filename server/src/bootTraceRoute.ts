@@ -6,7 +6,7 @@ import { esDispositivoVinculado } from '@lilachat/shared';
  * where). Without a session too: the slow case is often the one whose session does not renew. One line in the
  * log with the times, the bundle and whether the browser was linked by QR; never a user, a name or a device.
  */
-const KNOWN_MARKS = new Set(['renewal-asked', 'renewal-ok', 'renewal-failed', 'base-disk', 'base-memory', 'socket', 'list-fetched', 'list-failed', 'list-saved', 'rows', 'hidden', 'visible']);
+const KNOWN_MARKS = new Set(['renewal-asked', 'renewal-ok', 'renewal-failed', 'base-disk', 'base-memory', 'socket', 'list-fetched', 'list-failed', 'list-saved', 'rows', 'space-list', 'messages', 'messages-saved', 'hidden', 'visible']);
 const MAX_MS = 10 * 60_000;
 const BUILD = /^[0-9a-f]{6,40}$/;
 /** Per IP and minute: a page sends one; more is noise or abuse. */

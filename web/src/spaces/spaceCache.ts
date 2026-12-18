@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { applyMyReads, createSessionCache, requestFor, type ActivityItem, type ActivityType, type CacheEntry, type ClientChannel, type ClientWorkspaceMember, type SessionCache } from '@lilachat/shared';
 import type { ApiResult } from '../api';
+import { markBoot } from '../boot/bootTrace';
 import type { ChatSummary } from '../chat/types';
 import type { BaseLocal } from '../local/baseLocal';
 import { spaceActivity, spaceChannels, spaceChats, spaceMembers } from './spacesApi';
@@ -90,6 +91,7 @@ export function rememberMyRead(chatId: string, seq: unknown): void {
 
 export const fetchSpaceChats = (jwt: string, spaceId: string) => async (): Promise<SpaceChatsPage> => {
   const page = dataOf(await spaceChats(jwt, spaceId));
+  markBoot('space-list');
   // A server before 22/10 sends the chips' counts apart.
   const activity = page.activity ?? dataOf(await spaceActivity(jwt, spaceId, { countsOnly: true })).unread;
   return rememberSpaceChats({ chats: applyMyReads(page.chats, myReads), activity });

@@ -17,10 +17,13 @@ export type BootMark =
   | 'list-failed'
   | 'list-saved'
   | 'rows'
+  | 'space-list'
+  | 'messages'
+  | 'messages-saved'
   | 'hidden'
   | 'visible';
 
-export const BOOT_MARKS: readonly BootMark[] = ['renewal-asked', 'renewal-ok', 'renewal-failed', 'base-disk', 'base-memory', 'socket', 'list-fetched', 'list-failed', 'list-saved', 'rows', 'hidden', 'visible'];
+export const BOOT_MARKS: readonly BootMark[] = ['renewal-asked', 'renewal-ok', 'renewal-failed', 'base-disk', 'base-memory', 'socket', 'list-fetched', 'list-failed', 'list-saved', 'rows', 'space-list', 'messages', 'messages-saved', 'hidden', 'visible'];
 /** Under this the opening was fine and nothing is sent. */
 export const SLOW_BOOT_MS = 5_000;
 /** Without chats by then, what there is goes anyway. */
@@ -50,6 +53,15 @@ export function sendBootTrace(linked: boolean): void {
     return;
   }
   sent = true;
+  postTrace(report, linked);
+  // What comes after the chats (the base's write, a space's list, a chat's messages) goes once more, later (17/12).
+  setTimeout(() => postTrace(Object.fromEntries([...marks].sort((a, b) => a[1] - b[1])), linked), LATE_TRACE_MS);
+}
+
+/** The second line of a slow opening, with every mark seen by then. */
+export const LATE_TRACE_MS = 30_000;
+
+function postTrace(report: Record<string, number>, linked: boolean): void {
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
   const body = JSON.stringify({ marks: report, standalone, build: WEB_BUILD.commit, linked });
   void fetch('/api/boot-trace', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => undefined);

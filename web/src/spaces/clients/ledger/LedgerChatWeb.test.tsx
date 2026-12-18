@@ -70,8 +70,9 @@ describe('Obrix in «Cuenta» of a service', () => {
     expect(form.url).toContain('/commands/c1/form');
     expect(form.body).toMatchObject({ values: { servicioId: 's1srv', monto: 5000, fecha: '2026-12-18', metodo: 'Transferencia', referencia: '004512', nota: 'Segunda armada', voucherUrl: ['f1'] } });
     expect(onSaved).toHaveBeenCalledTimes(1);
-    // Portal's own card stays: what it registered.
-    expect(await screen.findByText('Pago registrado: S/ 5,000.00')).toBeInTheDocument();
+    // The success page of Portal's form does not cover the conversation (or the voice): Obrix says it was registered.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pago registrado: S/ 5,000.00')).not.toBeInTheDocument();
   });
 
   it('an expense to be returned is «por pagar»; the voucher is read in the form of the expense', async () => {

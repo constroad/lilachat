@@ -229,6 +229,7 @@ El responsable de un informe, la nota de una observación, la de su levantamient
     (`POST /api/voice/say-line`, ver `bots-api-y-tarjetas.md`), «eso es todo» o «cierra el micrófono» lo apaga. El micrófono solo sale si el
     espacio tiene `lilaChat` prendido y agentes ofrece voz (`useTalks`); sin voz se sigue por texto.
   - Solo sale a quien puede correr `registrar_pago` o `registrar_gasto` en el espacio; si no hay ninguna, no se dibuja.
+  - APK: la conversación es una ventana propia (340 dp) que sigue la última línea, y la página sube sobre el teclado (`KeyboardAvoidingView` + `useFocusedField` en `ServiceCollectionView`, como `FormPage`): sin eso el campo quedaba tapado. El voucher entra por «Cámara» (la de la app) o «Galería» (sin sello, como una captura de transferencia). Tras registrar, el cuadro de éxito del formulario de Portal no se abre (taparía la conversación y la voz): un formulario normal (el gasto) deja su tarjeta de Portal en la conversación; uno por pasos (el pago) no deja tarjeta y Obrix dice «Listo, registrado»; la cobranza se refresca.
   - **Límites de hoy (verificados):** las respuestas son efímeras y privadas («Solo tú lo ves»), así que el resto del equipo no ve la conversación,
     solo el movimiento ya guardado en la cobranza; Portal no deja registrar pagos dentro de un grupo, por eso corre desde el espacio.
     La voz solo existe con Voice Studio de agentes (sin Kokoro ni `say` de la Mac: devuelve 503 y la tarjeta sigue en texto). No hay orden de compra
@@ -447,7 +448,7 @@ está desactualizado.
   sale vacía (según spec).
 - El server todavía manda `quotes` y `billing` a quien ve montos, por los APK sin la OTA.
 - VAL-SRV y LIQ-SRV en el editor 2.0: pendiente de Portal (según spec §15).
-- **Chat de Obrix de la cobranza en APK y tablet:** escrito y con tipos y lint en verde, sin prueba de render ni Maestro (el APK no tiene render de pruebas); falta verlo en el emulador y en un teléfono (cámara, galería y micrófono abierto).
+- **Chat de Obrix de la cobranza, lo probado (18/12):** web (Chrome del arnés, claro y oscuro, escritorio y celular) y APK en el emulador de teléfono: adelanto con voucher por cámara, gasto «por pagar» con voucher ilegible, micrófono abierto (web con micrófono simulado; en el APK solo se vio «Escuchando…», sin frases dichas). **No probado:** tablet, la galería del APK, voz real con Voice Studio, un teléfono de verdad. El APK no tiene render de pruebas: lo cubre `app/.maestro/cuenta-obrix.yaml` con el arnés `E2E_LEDGER=1` (`scripts/e2eLedger.ts`).
 - **Alerta a administración al crear un pedido** no existe (solo `order.created` al canal del cliente): depende de agentes/Portal.
 
 ## 7. Tutoriales del canal de cliente

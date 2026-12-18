@@ -37,6 +37,16 @@ describe('the desk over the answers of a place', () => {
     expect(turn.said.length).toBeGreaterThan(0);
   });
 
+  it('keeps Portal\'s confirmation as a card: the dialog that submitting opens is closed', async () => {
+    const { desk, answers } = place({ answer: formAnswer('cmd-1') });
+    await desk.attach('voucher.jpg');
+    await desk.hear('adelanto de S/ 100');
+    (answers.showForm as ReturnType<typeof vi.fn>).mockClear();
+    await desk.hear('sí');
+    expect(answers.submitForm).toHaveBeenCalled();
+    expect(answers.showForm).toHaveBeenCalledWith(null);
+  });
+
   it('does not open a kind the person cannot run', async () => {
     const { desk, answers } = place({ rows: { expense: row('registrar_gasto') } });
     await desk.attach('voucher.jpg');

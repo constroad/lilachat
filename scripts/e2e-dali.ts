@@ -32,6 +32,7 @@ import { seedLinkChats } from './e2eLinks.js';
 import { DISPATCH_ITEM, dispatchReply, EVIDENCE_PATH, receiveEvidence } from './e2eDispatch.js';
 import { FORM_SHORTCUTS, formsAnswer, formsDelayMs, KNOWN_PAYMENT, KNOWN_SERVICE, knownPaymentForm, pickVoucher, setFormsMode } from './e2eForms.js';
 import { reportAnswer, REPORT_CLIENT, REPORTS_ON, seedReportClient } from './e2eReports.js';
+import { LEDGER_ON, LEDGER_SHORTCUTS, ledgerAnswer, ledgerDelayMs, ledgerSwitches, seedLedgerClient } from './e2eLedger.js';
 import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.js';
 import { LILA_CLIENT_ID, LILA_EVENTS_PATH, voiceDoor, VOICE_ON } from './e2eVoice.js';
 import { motionDoor, setMotionContext } from './e2eMotion.js';
@@ -210,6 +211,10 @@ function startHook() {
         void openAppChat().then((chat) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(chat)), (error: unknown) => res.writeHead(502).end(String(error)));
         return;
       }
+      if (LEDGER_ON && req.url?.startsWith('/ledger')) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(JSON.stringify(ledgerSwitches(new URL(req.url, 'http://stub').searchParams)));
+        return;
+      }
       if (req.url?.startsWith('/voucher-reply?')) {
         res.writeHead(pickVoucher(new URL(req.url, 'http://stub').searchParams.get('as') ?? '') ? 204 : 404).end();
         return;
@@ -268,6 +273,12 @@ function startHook() {
       if (event.type === 'dispatch.requested') {
         const { status, body } = dispatchReply(event.data!);
         res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+        return;
+      }
+      // «Cuenta» of a service with Obrix: Portal's collection and its two forms (`e2eLedger.ts`, José 18/12).
+      const ledger = ledgerAnswer(event.type, event.data as unknown as Record<string, unknown>);
+      if (ledger) {
+        setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(ledger)), ledgerDelayMs(raw));
         return;
       }
       // A client's field reports, answered by Portal's own tools (`e2eReports.ts`, José 17/12).
@@ -350,8 +361,8 @@ async function seedSpace() {
     { workspaceId: space._id, userId: rosa!._id, phone: '900000011', role: 'member', status: 'active' },
     { workspaceId: space._id, userId: marco!._id, phone: '900000012', role: 'member', status: 'active' },
   ]);
-  const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length || FORM_SHORTCUTS.length ? { shortcuts: [...FORM_SHORTCUTS, ...SHORTCUTS] } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [...(QUICK_ACTIONS ? QA_COMMANDS : []), { command: 'cotizacion', description: 'El PDF de una cotización' }] });
-  const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: [...(REPORTS_ON ? [] : ['prospects:write']), 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
+  const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length || FORM_SHORTCUTS.length || LEDGER_SHORTCUTS.length ? { shortcuts: [...(LEDGER_ON ? LEDGER_SHORTCUTS : FORM_SHORTCUTS), ...SHORTCUTS] } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [...(QUICK_ACTIONS ? QA_COMMANDS : []), { command: 'cotizacion', description: 'El PDF de una cotización' }] });
+  const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: [...(REPORTS_ON || LEDGER_ON ? [] : ['prospects:write']), 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
   if (VOICE_ON) await installLila(space._id, jose!._id);
   // As an installation marks it: its 1:1 is the chat with an app, with its ⚡.
   await UserModel.updateOne({ _id: bot!._id }, { $set: { app: { appId: app._id, installationId: installation._id, workspaceId: space._id } } });
@@ -480,7 +491,7 @@ async function main() {
   await waitForServer();
   const ids = await seedSpace();
   // A space with prospects is Dali's, and draws no client channels: the reports get a plain one.
-  if (!REPORTS_ON) {
+  if (!REPORTS_ON && !LEDGER_ON) {
     await putProspects();
     await sellerDecisions(ids);
     await fileInChat(ids);
@@ -488,6 +499,7 @@ async function main() {
   }
   await quoteCards(ids.quotesChatId);
   if (REPORTS_ON) await seedReports(ids);
+  if (LEDGER_ON) await seedLedgerClient((urlPath, body, method) => call(urlPath, { body, method, auth: TOKEN }));
   await seedLinkChats(ids, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://10.0.2.2:${HOOK_PORT}` });
   setMotionContext({ api: API, token: TOKEN, quotesChatId: ids.quotesChatId, people: { rosa: ids.rosa, marco: ids.marco }, photosDir: process.env.E2E_PHOTOS_DIR || OUT_DIR });
   session = JSON.stringify({ perfil: { userId: String(ids.jose._id), phone: `51${QA_PHONE}`, name: 'José QA', deviceId: ids.deviceId }, credential: { deviceId: ids.deviceId, deviceSecret: ids.secret }, spaceId: String(ids.space._id), quotesChatId: ids.quotesChatId });

@@ -58,6 +58,8 @@ function runOf<F>(live: { current: LedgerLive<F> }, answer: EphemeralAnswer): Le
     },
     submit: async (values) => {
       const sent = await live.current.answers.submitForm(answer, values);
+      // Portal's confirmation stays as a card in the chat: a dialog over it would cover the conversation (and the voice).
+      if (sent.done) live.current.answers.showForm(null);
       return sent.done ? { done: true, ...(sent.kept ? { kept: true as const } : {}) } : { done: false, errors: sent.errors, ...(sent.message ? { message: sent.message } : {}) };
     },
     showForm: () => live.current.answers.showForm(id),

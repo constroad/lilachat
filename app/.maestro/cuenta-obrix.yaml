@@ -1,0 +1,48 @@
+# Obrix in «Cuenta» of a service (José 18/12): an advance of the client, said by text and with the voucher shot by the camera,
+# read, confirmed and registered through Portal's own form.
+#
+# Before: `E2E_LEDGER=1 E2E_VOICE=1 E2E_LILA_CHAT=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/), Metro up, the debug
+# build pointing at it (EXPO_PUBLIC_API_URL=http://10.0.2.2:4003), signed in as in `dali.yaml`, and the service «Asfaltado Av.
+# Los Álamos QA» open in «Cuenta» of «CLIENTE QA-CUENTA» (Cuenta tab → its row). Camera and microphone allowed.
+#
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/cuenta-obrix.yaml
+#
+# What was registered: `curl http://127.0.0.1:4013/ledger` (a payment of 5000, «Segunda armada», the service, the voucher).
+appId: com.lilachat.app
+---
+- tapOn:
+    id: "obrix-cuenta-entrada"
+- inputText: "Adelanto del cliente, segunda armada"
+- tapOn:
+    id: "obrix-cuenta-enviar"
+- extendedWaitUntil:
+    visible: "Manda la foto del voucher y lo leo\\."
+    timeout: 15000
+- tapOn:
+    id: "obrix-cuenta-adjuntar"
+- tapOn:
+    id: "obrix-cuenta-camara"
+- extendedWaitUntil:
+    visible:
+      id: "btn-disparar"
+    timeout: 20000
+- tapOn:
+    id: "btn-disparar"
+- extendedWaitUntil:
+    visible:
+      id: "btn-usar-foto"
+    timeout: 20000
+- tapOn:
+    id: "btn-usar-foto"
+# The voucher is read by the stub: its amount, date, method and operation come back in Obrix's words.
+- extendedWaitUntil:
+    visible: ".*¿Lo registro\\?"
+    timeout: 30000
+- tapOn:
+    id: "obrix-cuenta-entrada"
+- inputText: "sí"
+- tapOn:
+    id: "obrix-cuenta-enviar"
+- extendedWaitUntil:
+    visible: "Listo, registrado.*"
+    timeout: 25000

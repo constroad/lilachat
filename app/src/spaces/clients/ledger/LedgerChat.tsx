@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Camera, Image as ImageIcon, Mic, Paperclip, SendHorizontal, Sparkles, Volume2, VolumeX, X } from 'lucide-react-native';
 import { formKeyOf, hasLedgerAction, TALK_TEXT, type CollectionRow, type LedgerLineView } from '@lilachat/shared';
 import { AppForm } from '../../../chat/commands/AppForm';
 import { EphemeralAnswers } from '../../../chat/commands/EphemeralAnswers';
 import { pickFromGallery } from '../../../chat/commands/galleryPick';
 import { OwnedTextInput } from '../../../chat/commands/steps/OwnedTextInput';
+import { useTellFocus } from '../../../ui/form/useFocusedField';
 import { openCamera } from '../../../chat/camara/cameraRequests';
 import { CAMERA_DENIED } from '../../../chat/camara/FormCamera';
 import { useLilaChat, useTalks } from '../../../chat/voice/dictate';
@@ -18,6 +19,8 @@ import { useLedgerTalk } from './useLedgerTalk';
 
 const EXAMPLES = ['Adelanto del cliente', 'Gasto reembolsable: ', 'Compra de insumos: '];
 const THUMB = 160;
+/** The conversation is a window of its own: it never pushes the input out of the screen, and follows the last line. */
+const LINES_MAX_HEIGHT = 340;
 
 /** One line of the conversation: what I said (right, my bubble), what Obrix said (left), or a note. */
 function Line({ line }: { line: LedgerLineView }) {
@@ -94,6 +97,7 @@ type Chat = ReturnType<typeof useLedgerChat>;
 /** The box to write in, the voucher's button and the microphone (or send when there is text). */
 function Entry(props: { chat: Chat; talk: ReturnType<typeof useLedgerTalk>; talkOn: boolean; text: string; setText: (text: string) => void }) {
   const colors = useColores();
+  const tellFocus = useTellFocus();
   const { chat, talk, text, setText } = props;
   const [choosing, setChoosing] = useState(false);
   const send = async () => {
@@ -114,7 +118,7 @@ function Entry(props: { chat: Chat; talk: ReturnType<typeof useLedgerTalk>; talk
         <Pressable testID="obrix-cuenta-adjuntar" accessibilityRole="button" accessibilityLabel="Adjuntar el voucher" onPress={() => setChoosing((open) => !open)} className="h-11 w-11 items-center justify-center rounded-full bg-background">
           <Paperclip size={20} color={colors['on-surface']} />
         </Pressable>
-        <OwnedTextInput inset testID="obrix-cuenta-entrada" value={text} onChangeText={setText} placeholder="Adelanto o gasto…" placeholderTextColor={colors['on-surface-variant']} accessibilityLabel="Escríbele a Obrix" returnKeyType="send" blurOnSubmit={false} onSubmitEditing={() => void send()} className="h-11 min-w-0 flex-1 rounded-full bg-background px-4 text-[15px] text-on-surface" />
+        <OwnedTextInput inset testID="obrix-cuenta-entrada" value={text} onChangeText={setText} onFocus={tellFocus} placeholder="Adelanto o gasto…" placeholderTextColor={colors['on-surface-variant']} accessibilityLabel="Escríbele a Obrix" returnKeyType="send" blurOnSubmit={false} onSubmitEditing={() => void send()} className="h-11 min-w-0 flex-1 rounded-full bg-background px-4 text-[15px] text-on-surface" />
         {sending ? (
           <Pressable testID="obrix-cuenta-enviar" accessibilityRole="button" accessibilityLabel="Enviar" disabled={!text.trim()} onPress={() => void send()} className={`h-11 w-11 items-center justify-center rounded-full bg-badge ${text.trim() ? '' : 'opacity-40'}`}>
             <SendHorizontal size={20} color={colors['on-badge']} />
@@ -136,6 +140,7 @@ function Entry(props: { chat: Chat; talk: ReturnType<typeof useLedgerTalk>; talk
  * may run neither the payment nor the expense.
  */
 export function LedgerChat(props: { target: ServiceAskTarget; chatId?: string; service: CollectionRow; onSaved: () => void }) {
+  const colors = useColores();
   const { jwt, spaceId } = props.target;
   const chat = useLedgerChat({ jwt, spaceId, serviceId: props.service.id, onSaved: props.onSaved });
   // The voice costs: only where the space turned its assistant on, and where agentes can hear and speak.
@@ -145,13 +150,14 @@ export function LedgerChat(props: { target: ServiceAskTarget; chatId?: string; s
   const talk = useLedgerTalk({ jwt, spaceId, chatId: props.chatId ?? '', desk: chat.desk });
   const [text, setText] = useState('');
   const { view } = chat;
+  const scroll = useRef<ScrollView>(null);
   const seconds = useSeconds(view.busy);
   if (!hasLedgerAction(chat.rows)) return null;
   const open = chat.answers.openForm;
   return (
     <View testID="chat-obrix-cuenta" className={`${TAB_CARD} gap-2 p-3`}>
       <View className="flex-row items-center gap-3">
-        <View className="h-10 w-10 items-center justify-center rounded-[14px] bg-on-surface"><Sparkles size={20} color="#ffffff" /></View>
+        <View className="h-10 w-10 items-center justify-center rounded-[14px] bg-on-surface"><Sparkles size={20} color={colors.background} /></View>
         <View className="min-w-0 flex-1">
           <Text className="text-[16px] font-bold text-on-surface">Obrix</Text>
           <Text className="text-[13px] text-on-surface-variant">Solo tú lo ves · adelantos y gastos de este servicio</Text>
@@ -159,7 +165,7 @@ export function LedgerChat(props: { target: ServiceAskTarget; chatId?: string; s
       </View>
       {view.lines.length === 0 ? <Text className="px-1 text-[14px] text-on-surface-variant">Dime si es un adelanto del cliente o un gasto, y manda la foto del voucher. Lo leo y te pregunto antes de registrarlo.</Text> : null}
       {view.lines.length ? (
-        <View testID="obrix-cuenta-lineas" accessibilityLiveRegion="polite" className="gap-2">
+        <ScrollView ref={scroll} testID="obrix-cuenta-lineas" nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: LINES_MAX_HEIGHT }} contentContainerStyle={{ gap: 8 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
           {view.lines.map((line) => <Line key={line.key} line={line} />)}
           {view.busy ? (
             <View testID="obrix-cuenta-trabajando" className="flex-row items-center gap-2 px-2">
@@ -167,7 +173,7 @@ export function LedgerChat(props: { target: ServiceAskTarget; chatId?: string; s
               <Text className="text-[13px] text-on-surface-variant">{`Obrix está trabajando… ${Math.max(1, seconds)} s`}</Text>
             </View>
           ) : null}
-        </View>
+        </ScrollView>
       ) : null}
       <EphemeralAnswers answers={chat.cards} onDismiss={chat.answers.dismiss} onOpenForm={chat.answers.showForm} chatId="" jwt={jwt} embedded />
       {talk.talking ? <TalkPanel talk={talk} /> : null}

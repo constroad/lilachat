@@ -1,5 +1,5 @@
 import { useReportQueueStart } from './spaces/clients/reports/reportQueueStore';
-import { shownChats } from './sync/shownChats';
+import { shownChats, shownMessages } from './sync/shownChats';
 import { useBootTrace } from './boot/useBootTrace';
 import { DispatchScreenHost } from './spaces/dispatch/DispatchScreen';
 import { WebCameraHost } from './chat/camera/WebCamera';
@@ -180,7 +180,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   useBootTrace(Boolean(chatsGuardados?.length));
   eventos.current = sync.eventos;
 
-  const mensajes = useMensajesEnPantalla(base, selectedId, historial.limite, yo);
+  const onScreen = shownMessages(useMensajesEnPantalla(base, selectedId, historial.limite, yo), sync.serverPageOf(selectedId));
   const sinConexion = useSinConexion(socket.connected, true);
   // The creator's users panel (José, 21/10): asked the first time Ajustes opens.
   const superadmin = useSuperadmin(credential.jwt, aviso === 'ajustes');
@@ -191,12 +191,12 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   useOpenChatWhenReady({ chatId: selectedId, ready: Boolean(credential.jwt), open: (chatId) => void sync.abrirChat(chatId).then((pagina) => historial.alAbrir(pagina?.hayMas ?? true)).finally(() => markOpenSettled(chatId)) });
 
   const cargarAnteriores = useCallback(() => {
-    const primero = mensajes?.find((uno) => !uno.estado)?.seq;
-    if (!selectedId || !primero) return;
-    // Ya está el primero del chat: no hay nada antes que pedir.
-    if (primero <= 1) return historial.alAbrir(false);
-    historial.cargar(() => sync.traerPagina(selectedId, primero));
-  }, [mensajes, selectedId, historial, sync]);
+    const first = onScreen?.find((one) => !one.estado)?.seq;
+    if (!selectedId || !first) return;
+    // The chat's first message is here: there is nothing before it to ask for.
+    if (first <= 1) return historial.alAbrir(false);
+    historial.cargar(() => sync.traerPagina(selectedId, first));
+  }, [onScreen, selectedId, historial, sync]);
 
   // TODOS los chats, archivados incluidos: la lista arma lo visible (W3a) y un
   // archivado abierto sigue siendo el chat de la derecha.
@@ -312,7 +312,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
   const conversationOf = (prospectParts?: ProspectChatParts) => selected ? (
     <ConversacionConAcciones
       chat={selected}
-      mensajes={mensajes}
+      mensajes={onScreen}
       openSettled={openSettled}
       yo={yo}
       jwt={credential.jwt}

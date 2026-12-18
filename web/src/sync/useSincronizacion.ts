@@ -147,6 +147,8 @@ function useAccionesDelChat(params: {
   cargarChats: () => Promise<void>;
 }) {
   const { base, jwt, yo, socket, drenar, cargarChats } = params;
+  /** The open chat's newest page as the server gave it, shown until the base has it (`shownMessages`). */
+  const [serverPage, setServerPage] = useState<{ chatId: string; messages: ChatMessage[] } | null>(null);
 
   /** Una página del server, conciliada con la base. Devuelve si quedan más atrás. */
   const traerPagina = useCallback(
@@ -156,6 +158,7 @@ function useAccionesDelChat(params: {
       const query = `limit=${TAMANO_DE_PAGINA}${antesDe ? `&beforeSeq=${antesDe}` : ''}`;
       const respuesta = await api<{ messages: ChatMessage[]; lastSeq: number }>(`/chats/${chatId}/messages?${query}`, { jwt });
       if (!respuesta.ok) return null;
+      if (!antesDe) setServerPage({ chatId, messages: respuesta.data.messages });
       // In the base that answers, like the list: reloading inside a chat wrote its page in a stuck one, and the chat said it had no messages (16/12).
       await guardarPagina(await usableBase(base), chatId, respuesta.data.messages, antesDe ? undefined : respuesta.data.lastSeq);
       if (!antesDe) void pullHidden(base, jwt, chatId);
@@ -269,6 +272,7 @@ function useAccionesDelChat(params: {
     reintentar,
     descartar,
     marcarLeido: (chatId: string, seq: number) => marcarLeido(socket.current, chatId, seq),
+    serverPageOf: (chatId: string | null) => (chatId && serverPage?.chatId === chatId ? serverPage.messages : null),
   };
 }
 

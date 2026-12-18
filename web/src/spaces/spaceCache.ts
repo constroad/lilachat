@@ -109,11 +109,21 @@ export function membersChanged(spaceId: string): void {
   memberListsCache.expire(`${spaceId}:member-lists`);
 }
 
+/** A phone reads its disk in milliseconds; past this the server is asked without it (José 17/12: a stuck IndexedDB held the request forever). */
+export const DISK_WAIT_MS = 1000;
+function withinDiskWait<T>(read: Promise<T>): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), DISK_WAIT_MS);
+  });
+  return Promise.race([read.catch(() => undefined), late]).finally(() => clearTimeout(timer));
+}
+
 const fromDisk = new Set<string>();
 async function hydrateFromDisk<T>(cache: SessionCache<T>, key: string): Promise<void> {
   if (fromDisk.has(key) || !disk) return;
   fromDisk.add(key);
-  const row = await disk.meta.get(`${DISK_PREFIX}${key}`).catch(() => undefined);
+  const row = await withinDiskWait(disk.meta.get(`${DISK_PREFIX}${key}`));
   const saved = row?.valor as { value?: T; fetchedAt?: number } | undefined;
   if (saved?.value === undefined || typeof saved.fetchedAt !== 'number') return;
   cache.hydrate(key, saved.value, saved.fetchedAt);

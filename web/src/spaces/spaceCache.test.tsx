@@ -106,3 +106,29 @@ describe('a chat changed outside the list on screen', () => {
   });
 });
 
+
+/** José 17/12: on his phone the spaces showed only after pulling to refresh. */
+describe('a stuck or swapped local base', () => {
+  const stuckBase = (name: string) =>
+    ({
+      name,
+      meta: {
+        get: () => new Promise(() => undefined),
+        put: async () => undefined,
+        where: () => ({ startsWith: () => ({ delete: async () => 0 }) }),
+      },
+    }) as unknown as BaseLocal;
+
+  it('a disk that never answers does not hold the request to the server', async () => {
+    const { result } = renderHook(() => useSpacesWeb(params(TOKEN, stuckBase('stuck-1'))));
+    await waitFor(() => expect(result.current.chats?.map((one) => one.id)).toEqual(['general']), { timeout: 3000 });
+  });
+
+  it('the same person\'s base swapped for one in memory keeps the space on screen', async () => {
+    const { result, rerender } = renderHook((base: BaseLocal) => useSpacesWeb(params(TOKEN, base)), { initialProps: baseThatSaw([], 10 * 60_000) });
+    await waitFor(() => expect(result.current.chats?.map((one) => one.id)).toEqual(['general']), { timeout: 3000 });
+    rerender(baseThatSaw([], 10 * 60_000));
+    await settle();
+    expect(result.current.chats?.map((one) => one.id)).toEqual(['general']);
+  });
+});

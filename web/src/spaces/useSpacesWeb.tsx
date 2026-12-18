@@ -100,12 +100,18 @@ export function useSpacesWeb(params: { jwt: string; myUserId: string; /** The se
   // The spaces' screens keep what they saw in this person's base; another person starts empty (22/10).
   useEffect(() => {
     setSpaceCacheDisk(params.base ?? null);
-    return () => {
-      setSpaceCacheDisk(null);
+    return () => setSpaceCacheDisk(null);
+  }, [params.base]);
+  // Forgotten only when the PERSON changes: the same person's base swapped for one in memory (a stuck IndexedDB)
+  // emptied every space screen, which asked again only on a pull (José 17/12).
+  const baseName = params.base?.name ?? null;
+  useEffect(
+    () => () => {
       forgetAllSpaces();
       forgetMySpaces();
-    };
-  }, [params.base]);
+    },
+    [baseName]
+  );
   // Entering a space: its directory, mentions and channels are on their way before anyone clicks.
   useEffect(() => {
     if (spaceId) prefetchSpace(jwt, spaceId);

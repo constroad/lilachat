@@ -146,6 +146,8 @@ y `specs/ARCHITECTURE.spec.md` §5, §5.1, §5.2 y §6.4.
   - **La lista del server se pinta sin esperar a la base** (17/12): mientras la base local no tenga
     chats, la pantalla muestra la lista que trajo `GET /chats` (`sync/shownChats.ts`); en un teléfono
     que escribe lento en IndexedDB la lista ya no espera esa escritura. La traza marca `list-saved`.
+    Lo mismo con un chat abierto (`shownMessages`): mientras la base no tiene un mensaje confirmado del chat,
+    se ve la última página que dio el server; «no hay mensajes» solo sale si el server también lo dijo (17/12).
   - **Varias webs a la vez:** vincular otra no toca las demás (test «vincular una segunda
     web NO cierra la primera»). Una sesión temporal (sin «Mantener la sesión») que lleva
     más de 24 h sin uso se borra al contar el tope de 4 (`contarVinculados`): su cookie ya

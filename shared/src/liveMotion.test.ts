@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandMark, LIVE_FILL_MS, liveCardKey, livePartKey, liveStep } from './liveMotion.js';
+import { bandMark, createLiveEntries, LIVE_ENTRY_CAP, LIVE_FILL_MS, LIVE_STAGGER_MS, liveCardKey, liveEntryKey, livePartKey, liveStep } from './liveMotion.js';
 
 describe('a value that changes live', () => {
   it('does not move the first time it is seen (opening, history, scroll)', () => {
@@ -39,4 +39,50 @@ it('only a card of the conversation has a key; a block part hangs from it', () =
   expect(livePartKey('c1:7', 2, 'tank:T1')).toBe('c1:7:2:tank:T1');
   expect(livePartKey(null, 2, 'bar')).toBeNull();
   expect(livePartKey('c1:7', null, 'bar')).toBeNull();
+});
+
+describe('a card that appears (José 18/12)', () => {
+  it('fills its parts once, one after the other', () => {
+    const entries = createLiveEntries();
+    expect(entries.claim('c:5:0:tank:A', 1000)).toBe(0);
+    expect(entries.claim('c:5:0:tank:B', 1000)).toBe(LIVE_STAGGER_MS);
+    expect(entries.claim('c:5:0:tank:C', 1000)).toBe(2 * LIVE_STAGGER_MS);
+  });
+
+  it('never again: scrolling back, a re-render or a recycled cell shows it as it is', () => {
+    const entries = createLiveEntries();
+    entries.claim('c:5:0:bar', 1000);
+    expect(entries.claim('c:5:0:bar', 5000)).toBeNull();
+  });
+
+  it('a second render of the same mount gets the same answer', () => {
+    const entries = createLiveEntries();
+    expect(entries.claim('a', 1000)).toBe(0);
+    expect(entries.claim('b', 1000)).toBe(LIVE_STAGGER_MS);
+    expect(entries.claim('b', 1010)).toBe(LIVE_STAGGER_MS);
+  });
+
+  it('a card that appears later starts at once', () => {
+    const entries = createLiveEntries();
+    entries.claim('a', 1000);
+    entries.claim('b', 1000);
+    expect(entries.claim('c', 3000)).toBe(0);
+  });
+
+  it('caps the fills running at once; the rest show as they are', () => {
+    const entries = createLiveEntries();
+    for (let index = 0; index < LIVE_ENTRY_CAP; index += 1) expect(entries.claim(`t${index}`, 1000)).not.toBeNull();
+    expect(entries.claim('over', 1000)).toBeNull();
+    expect(entries.claim('later', 1000 + LIVE_STAGGER_MS * LIVE_ENTRY_CAP + LIVE_FILL_MS)).toBe(0);
+  });
+
+  it('without a key nothing fills', () => {
+    expect(createLiveEntries().claim(null, 1000)).toBeNull();
+  });
+
+  it('the key of a message, of a thread reply and of an answer only for me', () => {
+    expect(liveEntryKey('c1', 7)).toBe('c1:7');
+    expect(liveEntryKey('c1', 0, 'cmd-9')).toBe('c1:answer:cmd-9');
+    expect(liveEntryKey('c1', 0)).toBeNull();
+  });
 });

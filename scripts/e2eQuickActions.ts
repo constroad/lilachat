@@ -27,6 +27,15 @@ const TANK_FORM = { id: 'medida', title: 'Medida de tanque', schema: { type: 'ob
 
 type Invoked = { shortcut?: string; command?: string };
 
+const QA_TANKS = [
+  { name: 'Aceite térmico', value: '12 cm', sub: '23,7 gl disponibles', level: 0.16, tone: 'info', status: 'Sin umbral' },
+  { name: 'Cummins nuevo', value: '36 cm', sub: '23,9 gl disponibles', level: 0.39, tone: 'info', status: 'Sin umbral' },
+  { name: 'Cummins prod.', value: '11,5 cm', sub: '65,8 gl disponibles', level: 0.12, tone: 'warn', min: 0.2, status: 'Bajo el mínimo' },
+  { name: 'Infra Pen #1', value: '74,5 cm', sub: '1.900,2 gl', level: 0.27, tone: 'ok', min: 0.2, status: 'Saludable' },
+  { name: 'Infra Pen #3', value: '76 cm', sub: '1.041,1 gl', level: 0.36, tone: 'warn', min: 0.4, status: 'Bajo el mínimo' },
+  { name: 'Infra Highway', value: '112 cm', sub: '253 gl disponibles', level: 0.94, tone: 'info', status: 'Sin umbral' },
+];
+
 /** Null when the event is not one of these. */
 export function quickActionAnswer(type: string | undefined, data: Invoked | undefined): Record<string, unknown> | null {
   const own = (reply: Record<string, unknown>) => ({ response_type: 'ephemeral', ...reply });
@@ -35,7 +44,8 @@ export function quickActionAnswer(type: string | undefined, data: Invoked | unde
   if (type === 'shortcut.invoked') return own({ text: 'Esta acción es de prueba.' });
   if (type !== 'command.invoked') return null;
   if (data?.command === 'lila') return own({ text: 'Hoy hay 7 viajes: 4 ya salieron y 3 están en cola. El siguiente es BXI-843, 15 m³ para Constructora Andina.' });
-  if (data?.command === 'tanques') return own({ card: { title: 'Tanques', fields: [{ label: 'Tanque 1', value: '5 400 gl' }, { label: 'Tanque 2', value: '1 250 gl' }] } });
+  // Like Inframaq's /tanques (José 18/12): six tanks that fill on appearing, the verdict after the fill.
+  if (data?.command === 'tanques') return own({ card: { kicker: 'Líquidos y tanques', title: 'Tanques ahora', blocks: [{ type: 'tank', items: QA_TANKS }] } });
   if (data?.command === 'planilla') return own({ text: 'Solo un administrador puede ver la planilla.', shareable: false });
   return QA_COMMANDS.some((entry) => entry.command === data?.command) ? own({ text: `Respuesta de prueba de /${data?.command}` }) : null;
 }

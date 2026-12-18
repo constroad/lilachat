@@ -3,7 +3,8 @@
  * wait long enough to count seconds. Doors of the harness's hook (`e2e-dali.ts`), all in #cotizaciones-qa:
  *
  *   /motion/typing?who=rosa,marco&on=1   Rosa (and Marco) write there, as from their phones; `on=0` stops
- *   /motion/card?m3=5&t1=0.8&t2=0.4      Dali posts the card the first time, then edits it with these values; `&pin=1` pins it
+ *   /motion/card?m3=5&t1=0.8&t2=0.4      Dali posts the card the first time, then edits it with these values; `&pin=1` pins it;
+ *                                         `&new=1` posts another one (it fills on appearing, José 18/12)
  *   /motion/photos?n=8&dims=0             Rosa posts n photos; without their size the bubble grows when the picture arrives,
  *                                         which this stub sends 1.5 s late (as a slow phone network does), like a site's photos
  *
@@ -68,6 +69,7 @@ function cardOf(search: URLSearchParams) {
 
 async function card(search: URLSearchParams, call: Call): Promise<unknown> {
   const body = { card: cardOf(search), ...(search.get('pin') === '1' ? { pin: true } : {}) };
+  if (search.get('new') === '1') cardId = null;
   if (cardId) return call(`/bots/messages/${cardId}`, { method: 'PATCH', body, auth: context!.token });
   const answer = (await call('/bots/messages', { body: { card: body.card, channel_id: context!.quotesChatId, idempotency_key: `qa-motion-${Date.now()}` }, auth: context!.token })) as { message: { id: string } };
   cardId = answer.message.id;

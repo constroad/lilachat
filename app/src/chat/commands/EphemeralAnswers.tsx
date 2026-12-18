@@ -129,7 +129,7 @@ function AnswerBody(props: Props & { answer: EphemeralAnswer }) {
         // The card brings its own side room: without this its text would start further in than the answer's.
         <View className="-mx-3.5 -my-2">
           <AccionesDeTarjetaContext.Provider value={{ runLine: props.onRunAnswerLine ? (line) => props.onRunAnswerLine!(answer.commandId, line) : props.onRunLine }}>
-            <BotCardView card={{ ...answer.response.card, actions: [] }} chatId={props.chatId} seq={0} jwt={props.jwt} />
+            <BotCardView card={{ ...answer.response.card, actions: [] }} chatId={props.chatId} seq={0} answerId={answer.commandId} jwt={props.jwt} />
           </AccionesDeTarjetaContext.Provider>
         </View>
       ) : null}

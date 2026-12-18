@@ -104,10 +104,10 @@ function AnswerBody(props: Props & { answer: EphemeralAnswer }) {
         <div className="-mx-3.5 -my-2">
           {props.onRunAnswerLine ? (
             <CardCommandContext.Provider value={(line) => props.onRunAnswerLine!(answer.commandId, line)}>
-              <BotCardView card={{ ...answer.response.card, actions: [] }} chatId={props.chatId} seq={0} jwt={props.jwt} />
+              <BotCardView card={{ ...answer.response.card, actions: [] }} chatId={props.chatId} seq={0} answerId={answer.commandId} jwt={props.jwt} />
             </CardCommandContext.Provider>
           ) : (
-            <BotCardView card={{ ...answer.response.card, actions: [] }} chatId={props.chatId} seq={0} jwt={props.jwt} />
+            <BotCardView card={{ ...answer.response.card, actions: [] }} chatId={props.chatId} seq={0} answerId={answer.commandId} jwt={props.jwt} />
           )}
         </div>
       ) : null}

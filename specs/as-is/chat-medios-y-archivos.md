@@ -253,6 +253,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 ## 4. Historia reciente
 
+- **17/12** · José (PWA en Android): «cuando abro una imagen se ve la siguiente». La tira de miniaturas se centraba con `scrollIntoView`, que también desplaza al visor (`overflow-hidden` se puede desplazar por código), y la foto de al lado, que espera a la derecha para el deslizamiento, entraba a la vista. Ahora la tira calcula su propio desplazamiento (`viewerChrome.ts › stripScrollFor`), el visor es `overflow-clip` y el escenario `overflow-x-clip` (`TouchStage.tsx`), así que nada lo desplaza. Vale para el chat, el Drive de un servicio y las evidencias de despacho.
 - **17/12** · José: «abro una imagen y no puedo pellizcar con 2 dedos para hacer zoom». El visor de la web no tenía gestos. Ahora, con el dedo, hace lo mismo que el APK (`media/TouchStage.tsx`, gestos en `media/stageGestures.ts`, números en `media/photoGestures.ts`): pellizcar hasta 4× con el punto entre los dedos fijo, doble toque a 2,5× donde se tocó, arrastrar con zoom, deslizar a la foto de al lado, arrastrar arriba o abajo para cerrar (el negro se va y se ve el chat) y un toque para esconder las barras. En el teléfono la foto ocupa todo el ancho y no hay flechas; con mouse no cambia nada. Un video solo desliza y cierra. Lo usan el chat, el Drive de un servicio y las evidencias de despacho.
   - Con algo escrito sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?» también en el comentario de una foto por enviar.
 

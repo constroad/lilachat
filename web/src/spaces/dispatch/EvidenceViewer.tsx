@@ -66,7 +66,7 @@ export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; 
   const bars = `relative z-10 transition-opacity duration-150 ${bare && file.kind !== 'video' ? 'pointer-events-none opacity-0' : 'opacity-[var(--viewer-fade,1)]'}`;
   const what = file.kind === 'video' ? 'este video' : 'esta foto';
   return (
-    <div role="dialog" aria-label={file.name} data-testid="visor-evidencia" ref={root} className="oneui-viewer-in fixed inset-0 z-40 flex flex-col overflow-hidden text-white">
+    <div role="dialog" aria-label={file.name} data-testid="visor-evidencia" ref={root} className="oneui-viewer-in fixed inset-0 z-40 flex flex-col overflow-clip text-white">
       <div aria-hidden className="absolute inset-0 bg-black transition-opacity duration-100 opacity-[var(--viewer-fade,1)]" />
       <header className={`${bars} flex items-center px-2 pb-2 pt-3`}><button type="button" aria-label="Cerrar" onClick={props.onClose} className="grid h-11 w-11 place-items-center"><X size={22} /></button>
         <span className="min-w-0 flex-1 text-center"><b className="block truncate">{file.name}</b><small className="opacity-70">{file.takenAt ? `${limaTime(file.takenAt)} · ` : ''}{at + 1} de {files.length}</small></span><span className="w-11" /></header>

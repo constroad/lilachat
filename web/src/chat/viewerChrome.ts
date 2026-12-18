@@ -44,3 +44,13 @@ export function progressFraction(current: number, duration: number): number {
   if (!(duration > 0) || !Number.isFinite(duration) || !Number.isFinite(current)) return 0;
   return Math.min(1, Math.max(0, current / duration));
 }
+
+/**
+ * How far the thumbnail strip scrolls to have the one in sight in its middle, within its ends. Not
+ * `scrollIntoView`: it scrolls every box around the strip too, the viewer among them, and on a phone the next
+ * photo, waiting beside it, came into sight (José 17/12).
+ */
+export function stripScrollFor(strip: { thumbLeft: number; thumbWidth: number; stripWidth: number; contentWidth: number }): number {
+  const centred = strip.thumbLeft + strip.thumbWidth / 2 - strip.stripWidth / 2;
+  return Math.max(0, Math.min(centred, strip.contentWidth - strip.stripWidth));
+}

@@ -58,4 +58,19 @@ describe('VisorDeFotos', () => {
     expect(screen.getByTestId('visor-video-velocidad')).toHaveTextContent('1×');
     expect(screen.getByTestId('visor-posicion')).toHaveTextContent('Video');
   });
+
+  it('José 17/12: the strip centres its thumbnail by itself; the viewer never scrolls and shows the next photo beside', () => {
+    // Arrange
+    // jsdom has no scrollIntoView: it is lent for this test only.
+    const scrolled = vi.fn();
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrolled, configurable: true });
+    const photos = [7, 8, 9].map((seq) => ({ ...photo('image/jpeg'), seq, clientKey: `k${seq}` }) as MensajeEnPantalla);
+    // Act
+    render(<PhotoViewer fotos={photos} indice={1} onCambiar={vi.fn()} onCerrar={vi.fn()} />);
+    // Assert
+    expect(scrolled).not.toHaveBeenCalled();
+    expect(screen.getByTestId('visor-fotos').className).toContain('overflow-clip');
+    expect(screen.getByTestId('visor-escenario').className).toContain('overflow-x-clip');
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
 });

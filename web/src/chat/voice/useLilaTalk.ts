@@ -14,9 +14,8 @@ const noWatch = () => () => undefined;
 /** A late answer of Lila: agentes takes a while on a hard question. */
 const LATE_ANSWER_MS = 60_000;
 
-/** Lila's voice for her answer, played to its end; false when there is none. */
-async function playAnswer(jwt: string, answer: LilaAnswer, playing: { current: HTMLAudioElement | null }): Promise<boolean> {
-  const response = await fetch('/api/voice/say', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ commandId: answer.commandId }) }).catch(() => null);
+/** Her voice as the server sent it, played to its end; false when there is none. */
+export async function playSpoken(response: Response | null, playing: { current: HTMLAudioElement | null }): Promise<boolean> {
   if (!response?.ok) return false;
   const address = URL.createObjectURL(await response.blob());
   const audio = new Audio(address);
@@ -35,6 +34,12 @@ async function playAnswer(jwt: string, answer: LilaAnswer, playing: { current: H
     playing.current = null;
     URL.revokeObjectURL(address);
   }
+}
+
+/** Lila's voice for her answer, played to its end; false when there is none. */
+async function playAnswer(jwt: string, answer: LilaAnswer, playing: { current: HTMLAudioElement | null }): Promise<boolean> {
+  const response = await fetch('/api/voice/say', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ commandId: answer.commandId }) }).catch(() => null);
+  return playSpoken(response, playing);
 }
 
 function portsOf(commands: ChatCommands, appId: string, playing: { current: HTMLAudioElement | null }): TalkPorts<NotaDeVozGrabada> {
@@ -79,6 +84,26 @@ export function useLilaTalk(commands: ChatCommands, appId: string, onEnd: (line:
     };
   }, []);
   const view = useSyncExternalStore(talk?.subscribe ?? noWatch, talk?.now ?? opening);
+  const { recording, failed } = useTalkRecorder(talk, view);
+
+  return {
+    view,
+    recording,
+    failed,
+    mute: (off: boolean) => {
+      if (off) playing.current?.pause();
+      talk?.mute(off);
+    },
+    post: () => void talk?.post(),
+    close: () => onEnd(talk?.close() ?? talkLengthLine(0)),
+  };
+}
+
+/**
+ * The microphone of a conversation (José 17/12): it listens while it is her turn to hear, each phrase goes when one stops
+ * talking, and it is closed while she speaks, so it never hears her own voice.
+ */
+export function useTalkRecorder(talk: LilaTalk<NotaDeVozGrabada> | null, view: TalkView): { recording: boolean; failed: string | null } {
   const recorder = useGrabadoraDeVoz();
   const mic = useRef(recorder);
   mic.current = recorder;
@@ -104,16 +129,5 @@ export function useLilaTalk(commands: ChatCommands, appId: string, onEnd: (line:
       else if (step.verdict === 'restart') void mic.current.terminar(true);
     });
   }, [recording, talk]);
-
-  return {
-    view,
-    recording,
-    failed: recorder.estado.fase === 'error' ? recorder.estado.motivo : null,
-    mute: (off: boolean) => {
-      if (off) playing.current?.pause();
-      talk?.mute(off);
-    },
-    post: () => void talk?.post(),
-    close: () => onEnd(talk?.close() ?? talkLengthLine(0)),
-  };
+  return { recording, failed: recorder.estado.fase === 'error' ? recorder.estado.motivo : null };
 }

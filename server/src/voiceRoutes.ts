@@ -2,12 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
 import { Types } from 'mongoose';
-import { DICTATION_MAX_BYTES, DICTATION_TEXT, dictationRefusal } from '@lilachat/shared';
+import { DICTATION_MAX_BYTES, DICTATION_TEXT, dictationRefusal, ledgerLineOf, ledgerSpeechText } from '@lilachat/shared';
 import { answerSpeech } from '@lilachat/shared';
 import { agentesOffers, listenWithAgentes, sayWithAgentes, type HeardOutcome, type VoiceListener, type VoiceSpeaker } from './agentesListen.js';
+import { lilaDoorInSpace } from './agentesModel.js';
 import { BotCommandRunModel } from './bots/botModels.js';
+import { lilaChatOn } from './bots/lilaChat.js';
 import { ChatModel } from './chatModels.js';
 import { asyncRoute, requireSession } from './requireSession.js';
+import { WorkspaceMemberModel } from './workspaceModels.js';
 
 /**
  * A voice note as words for its own author (José 17/12). Nothing is stored here: the audio lives in memory for this
@@ -51,9 +54,9 @@ async function chatRefusal(chatId: unknown, userId: Types.ObjectId): Promise<{ s
   return chat.encrypted ? { status: 409, message: DICTATION_TEXT.secret } : null;
 }
 
-export type VoiceDeps = { listen?: VoiceListener; offers?: typeof agentesOffers; say?: VoiceSpeaker };
+export type VoiceDeps = { listen?: VoiceListener; offers?: typeof agentesOffers; say?: VoiceSpeaker; /** The installation that says a line of a space; agentes' own by default. */ door?: typeof lilaDoorInSpace };
 
-export function buildVoiceRouter({ listen = listenWithAgentes, offers = agentesOffers, say = sayWithAgentes }: VoiceDeps = {}): Router {
+export function buildVoiceRouter({ listen = listenWithAgentes, offers = agentesOffers, say = sayWithAgentes, door = lilaDoorInSpace }: VoiceDeps = {}): Router {
   const router = Router();
   router.use(requireSession);
   router.get('/kinds', asyncRoute(async (req, res) => {
@@ -86,6 +89,22 @@ export function buildVoiceRouter({ listen = listenWithAgentes, offers = agentesO
     if (!run || !text) return void res.status(404).json({ message: 'Esa respuesta no está.' });
     if (!allowed(`say:${userId}`)) return void res.status(429).json({ message: 'Son muchas respuestas seguidas.' });
     const audio = await say({ text, userId: String(userId), installationId: run.installationId });
+    if (!audio) return void res.status(503).json({ message: 'La voz de Obrix no está disponible ahora.' });
+    res.set({ 'Content-Type': 'audio/mp4', 'Cache-Control': 'no-store' }).send(audio);
+  }));
+  // A line of «Cuenta» (José 18/12): Obrix says what the screen writes. The SERVER builds the words from the facts of the
+  // line, so this is no way to make her read a text the phone wrote; and it costs, so only where the space turned it on.
+  router.post('/say-line', asyncRoute(async (req, res) => {
+    const { userId } = req.session!;
+    const spaceId = String(req.body?.spaceId ?? '');
+    const member = Types.ObjectId.isValid(spaceId) ? await WorkspaceMemberModel.exists({ workspaceId: spaceId, userId, status: 'active' }) : null;
+    if (!member) return void res.status(403).json({ message: 'No eres parte de este espacio.' });
+    if (!(await lilaChatOn(spaceId))) return void res.status(403).json({ message: 'Hablar con Obrix no está activo en este espacio.' });
+    const line = ledgerLineOf(req.body?.line);
+    if (!line) return void res.status(400).json({ message: 'Esa línea no es de Obrix.' });
+    if (!allowed(`say:${userId}`)) return void res.status(429).json({ message: 'Son muchas respuestas seguidas.' });
+    const installation = await door(spaceId);
+    const audio = installation ? await say({ text: ledgerSpeechText(line, new Date()), userId: String(userId), installationId: installation._id }) : null;
     if (!audio) return void res.status(503).json({ message: 'La voz de Obrix no está disponible ahora.' });
     res.set({ 'Content-Type': 'audio/mp4', 'Cache-Control': 'no-store' }).send(audio);
   }));

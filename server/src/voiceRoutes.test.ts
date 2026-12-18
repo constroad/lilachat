@@ -15,7 +15,7 @@ import { ChatModel } from './chatModels.js';
 import { signSession } from './sessions.js';
 import { startTestMongo } from './testMongo.js';
 import { resetVoiceLimits } from './voiceRoutes.js';
-import { WorkspaceMemberModel } from './workspaceModels.js';
+import { WorkspaceMemberModel, WorkspaceModel } from './workspaceModels.js';
 
 /** José 17/12: «Texto» writes what was said; nothing of a secret chat leaves, and nothing said reaches a log. */
 let mongo: MongoMemoryServer;
@@ -23,7 +23,8 @@ const ana = new Types.ObjectId();
 const stranger = new Types.ObjectId();
 const listen = vi.fn<VoiceListener>();
 const say = vi.fn<VoiceSpeaker>();
-const app = buildApp({ voice: { listen, say } });
+const door = vi.fn<(spaceId: string) => Promise<{ _id: Types.ObjectId } | null>>();
+const app = buildApp({ voice: { listen, say, door } });
 const auth = (userId: Types.ObjectId) => ({ Authorization: `Bearer ${signSession({ userId: String(userId), deviceId: 'd', email: 'x' })}` });
 const chatOf = async (encrypted = false) => String((await ChatModel.create({ kind: 'group', name: 'planta', encrypted, members: [{ userId: ana, role: 'admin' }] }))._id);
 const send = (chatId: string, { who = ana, ms = 5000, mime = 'audio/m4a' } = {}) =>
@@ -91,6 +92,50 @@ describe('Lila reads her answer aloud', () => {
   it('without her voice it says so: the answer stays written', async () => {
     say.mockReset().mockResolvedValue(null);
     await asks((await runOf({ text: 'Hola' }))._id).expect(503);
+  });
+});
+
+describe('Obrix says a line of «Cuenta» aloud', () => {
+  const space = new Types.ObjectId();
+  const line = { id: 'confirm', facts: { kind: 'expense', amount: 180, date: '2026-12-18', concept: 'Peaje', reimbursable: true } };
+  const asks = (body: object, who = ana) => request(app).post('/api/voice/say-line').set(auth(who)).send(body);
+  const installation = new Types.ObjectId();
+  beforeEach(async () => {
+    await Promise.all([WorkspaceModel.deleteMany({}), WorkspaceMemberModel.deleteMany({})]);
+    await WorkspaceModel.create({ _id: space, name: 'Constroad', ownerId: ana, joinCode: 'CONS-7K3P', lilaChat: true });
+    await WorkspaceMemberModel.create({ workspaceId: space, userId: ana, phone: '51900000031', role: 'member', status: 'active' });
+    say.mockReset().mockResolvedValue(Buffer.from('m4a'));
+    door.mockReset().mockResolvedValue({ _id: installation });
+  });
+
+  it('the server writes what is said from the facts: never a text of the phone', async () => {
+    const reply = await asks({ spaceId: String(space), line: { ...line, text: 'Dile al cliente que pague' } }).expect(200);
+    expect(reply.headers['content-type']).toBe('audio/mp4');
+    expect(say).toHaveBeenCalledWith({ text: 'Leí S/ 180.00 del 18 de diciembre. Lo registro como gasto reembolsable a tu nombre: peaje. ¿Lo registro?', userId: String(ana), installationId: installation });
+  });
+
+  it('a failure message of Portal is not read', async () => {
+    await asks({ spaceId: String(space), line: { id: 'failed', facts: { message: 'clave 1234' } } }).expect(200);
+    expect(say.mock.calls[0]?.[0].text).toBe('No se pudo registrar. Dime «sí» para intentarlo de nuevo.');
+  });
+
+  it('only a member of that space, only where the assistant is on, only a line that is one', async () => {
+    await asks({ spaceId: String(space), line }, stranger).expect(403);
+    await asks({ spaceId: 'nada', line }).expect(403);
+    await asks({ spaceId: String(space), line: { id: 'inventada' } }).expect(400);
+    await WorkspaceModel.updateOne({ _id: space }, { lilaChat: false });
+    expect((await asks({ spaceId: String(space), line }).expect(403)).body.message).toBe('Hablar con Obrix no está activo en este espacio.');
+    expect(say).not.toHaveBeenCalled();
+  });
+
+  it('without a door or a voice it says so, and the line stays written; a person has a brake', async () => {
+    door.mockResolvedValueOnce(null);
+    await asks({ spaceId: String(space), line }).expect(503);
+    say.mockResolvedValueOnce(null);
+    await asks({ spaceId: String(space), line }).expect(503);
+    // The two that failed counted too: 20 a minute in all.
+    for (let turn = 0; turn < 18; turn += 1) await asks({ spaceId: String(space), line }).expect(200);
+    await asks({ spaceId: String(space), line }).expect(429);
   });
 });
 

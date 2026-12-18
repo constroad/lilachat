@@ -214,6 +214,25 @@ El responsable de un informe, la nota de una observación, la de su levantamient
   espacio, `useSpaceActionRun`), crea la liquidación **LIQ-SRV**
   («Liquidación Final del Servicio»). VAL-SRV y LIQ-SRV entrarán al editor 2.0 después.
 - Quién ve montos por cliente: `GET|PUT /api/workspaces/:id/clients/:clientId/billing-viewers`.
+- **Chat de Obrix en la cobranza de un servicio (José 18/12, web hoy; APK y tablet pendientes).** Bajo «Registrar pago»
+  (`ServiceCollectionWeb`) va una tarjeta «Obrix · Solo tú lo ves» (`spaces/clients/ledger/LedgerChatWeb.tsx`) para registrar
+  **pagos del cliente (adelantos, valorizaciones)** y **gastos del servicio** (incluidos los «por pagar», que son los reembolsables),
+  escribiendo, hablando o enviando la foto del voucher. Es el chat del equipo de oficina con Obrix: no refleja el WhatsApp del cliente.
+  - Entiende lo dicho con reglas locales, sin modelo (`shared/src/ledgerTalk.ts`: monto solo con «S/» o «soles», «5 mil soles», «ayer/hoy/anteayer»,
+    adelanto o gasto, «por devolver» = reembolsable, operación dígito a dígito). Nunca escribe en Portal por su cuenta: arma el borrador,
+    **lo lee y pregunta «¿Lo registro?»**; solo un «sí» o el botón lo envía. Lo que falta se pregunta, se escribe o se dicta; la foto del voucher se lee
+    con `photo.read.requested` (`kind: 'voucher'`, también para `registrar_gasto`) y es una propuesta que la persona corrige.
+  - El envío es el formulario de siempre de Portal (`registrar_pago` / `registrar_gasto`, `runAction` del espacio, con la cola sin señal
+    de `formDesk`): lo valida Portal, y si lo rechaza o falta algo la tarjeta abre el formulario real con lo ya cargado (`LedgerDesk`,
+    `shared/src/ledgerDesk.ts`; valores de `ledgerForm.ts`: solo los campos que el formulario trae, la descripción cortada en palabra).
+  - Voz: micrófono abierto de ida y vuelta (`useLedgerTalk.ts` sobre `LilaTalk` + `useTalkRecorder`); Obrix contesta con voz y sugerencias
+    (`POST /api/voice/say-line`, ver `bots-api-y-tarjetas.md`), «eso es todo» o «cierra el micrófono» lo apaga. El micrófono solo sale si el
+    espacio tiene `lilaChat` prendido y agentes ofrece voz (`useTalks`); sin voz se sigue por texto.
+  - Solo sale a quien puede correr `registrar_pago` o `registrar_gasto` en el espacio; si no hay ninguna, no se dibuja.
+  - **Límites de hoy (verificados):** las respuestas son efímeras y privadas («Solo tú lo ves»), así que el resto del equipo no ve la conversación,
+    solo el movimiento ya guardado en la cobranza; Portal no deja registrar pagos dentro de un grupo, por eso corre desde el espacio.
+    La voz solo existe con Voice Studio de agentes (sin Kokoro ni `say` de la Mac: devuelve 503 y la tarjeta sigue en texto). No hay orden de compra
+    ni clima como herramienta de Portal.
 - Sin la marca de montos se quitan factura, precio, crédito y pagos de un pedido
   (`withoutMoney`), y los pagos y cotizaciones de las tarjetas (`isMoneyRecord`).
 
@@ -249,6 +268,7 @@ Los contadores de no leídos de cada cliente van en `badge` con blanco, como en 
 `ServiceStagesWeb.tsx`, `ClientAccessWeb.tsx`, `ClientPickerWeb.tsx`, `ArchivedClients.tsx`,
 `RecordSheetWeb.tsx`, `SpaceActionButtonWeb.tsx`, `ClientChannelParts.tsx`,
 `useSpaceClients.ts`, `useServiceAsk.ts`, `useSpaceAction.ts`, `useReportPdf.ts`, `ServiceLinkSheetWeb.tsx`.
+`ledger/` (`LedgerChatWeb.tsx`, `useLedgerChat.ts`, `useLedgerTalk.ts`: el chat de Obrix de la cobranza, 18/12).
 
 ### APK
 
@@ -283,6 +303,7 @@ en la cabecera del Drive y las acciones del mapa en su barra, justo bajo la barr
 `serviceAsk.ts`, `serviceBilling.ts`, `serviceDetail.ts`, `serviceDetailSheet.ts`,
 `serviceStages.ts`, `spaceClients.ts`, `appFormKnown.ts`
 (`withoutKnownFields`: el formulario no pregunta lo que el lugar sabe).
+El chat de la cobranza (18/12): `ledgerTalk.ts` (conversación), `ledgerForm.ts` (valores del formulario), `ledgerDesk.ts` (corrida), con `ledgerTalk.test.ts`, `ledgerForm.test.ts` y `ledgerDesk.test.ts`.
 
 ### Dependencias
 
@@ -426,6 +447,8 @@ está desactualizado.
   sale vacía (según spec).
 - El server todavía manda `quotes` y `billing` a quien ve montos, por los APK sin la OTA.
 - VAL-SRV y LIQ-SRV en el editor 2.0: pendiente de Portal (según spec §15).
+- **Chat de Obrix de la cobranza en APK y tablet:** pendiente (hoy solo web/PWA); el motor (`ledgerDesk`) ya es común.
+- **Alerta a administración al crear un pedido** no existe (solo `order.created` al canal del cliente): depende de agentes/Portal.
 
 ## 7. Tutoriales del canal de cliente
 
@@ -483,6 +506,7 @@ Un Control de imprimación con fotos ubicadas y dos días de avance aprobado (o-
   `ServiceCollectionWeb.test.tsx`, `ClientAccessWeb.test.tsx`, `ClientPickerWeb.test.tsx`,
   `useSpaceClients.test.tsx`, `clients.test.tsx`.
 - **APK:** sin tests de render del canal del cliente.
+- **Web (18/12):** `ledger/LedgerChatWeb.test.tsx` (adelanto, gasto por pagar, voucher sin leer, rechazo de Portal, acción apagada, sin micrófono).
 - **Maestro:** sin flujo del canal del cliente.
 - **E2E:** el grabador en modo `--ensayo` y los E2E manuales en Test documentados en los specs.
 - **27/11** Editor de calle del APK: banda neutra en modo oscuro y punto de «Mi ubicación» (detalle en `obra-mapa.md`).

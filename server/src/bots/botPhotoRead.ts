@@ -11,11 +11,14 @@ import type { CommandError } from './botCommands.js';
  * types it as always. Nothing is kept here, nor sent to the product.
  */
 export const PHOTO_READ_TIMEOUT_MS = 8000;
+const EXPENSE_FORM = 'registrar_gasto';
 export type PhotoReading = { reading: { kind: 'voucher'; voucher: VoucherReading } | { kind: 'tape'; levelCm: number } | null };
 type Refused = { status: CommandError['status'] | 422; error: string; message: string };
 
 /** What this form's photo can be read as: only the steps that ask for it, so no other form spends a reading. */
 function kindFor(form: AppForm): { kind: ReadingKind; limits: { min?: number; max?: number } } | null {
+  // The comprobante of an expense said in «Cuenta» (José 18/12) is a voucher, though its form is not by steps.
+  if (form.id === EXPENSE_FORM) return formFields(form).some((field) => field.kind === 'photo') ? { kind: 'voucher', limits: {} } : null;
   const preset = stepFormOf(form);
   const step = preset ? stepsOf(preset, formFields(form)).find((one) => readingKindOf(one.look)) : undefined;
   const kind = readingKindOf(step?.look);

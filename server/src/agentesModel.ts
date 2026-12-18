@@ -57,6 +57,15 @@ export async function lilaDoorFor(memberIds: readonly string[]): Promise<Door | 
   return installation && app?.webhookUrl ? { _id: installation._id, workspaceId: installation.workspaceId, signingSecret: installation.signingSecret, webhookUrl: app.webhookUrl } : null;
 }
 
+/** A live installation of an agentes app in ONE space (its voice reads there: the switch and the cost are the space's). */
+export async function lilaDoorInSpace(spaceId: string): Promise<{ _id: Types.ObjectId } | null> {
+  if (!Types.ObjectId.isValid(spaceId)) return null;
+  const apps = await agentesApps();
+  if (apps.length === 0) return null;
+  const installation = await BotInstallationModel.findOne({ appId: { $in: apps.map((app) => app._id) }, workspaceId: spaceId, revokedAt: { $exists: false } }).select('_id').lean();
+  return installation ? { _id: installation._id } : null;
+}
+
 /** agentes answers `{ ok: true, json, text }` or `{ ok: false, code }`; `off` means it has no model configured. */
 export function modelAnswerOf(reply: WebhookReply): ModelAnswer {
   const body = reply.status === 200 && reply.body && typeof reply.body === 'object' ? (reply.body as { ok?: unknown; json?: unknown; text?: unknown; code?: unknown }) : null;

@@ -113,6 +113,31 @@ describe('a conversation with Lila', () => {
   });
 });
 
+describe('something said without a phrase', () => {
+  it('a line that comes by itself (a voucher read) is spoken in her turn, and it listens again', async () => {
+    const speak = vi.fn(async () => true);
+    const talk = new LilaTalk(ports({ speak }).ports);
+    await talk.announce({ commandId: '', text: 'Leí S/ 180.00.' });
+    expect(speak).toHaveBeenCalledWith({ commandId: '', text: 'Leí S/ 180.00.' });
+    expect(talk.now()).toMatchObject({ phase: 'listening', lines: [] });
+  });
+  it('not while one is speaking or hearing a phrase: it waits for nothing and changes nothing', async () => {
+    const speak = vi.fn(async () => true);
+    let release = () => undefined;
+    const talk = new LilaTalk(ports({ hear: () => new Promise((resolve) => (release = () => resolve({ ok: true, text: 'hola' }))), speak }).ports);
+    const hearing = talk.phrase('nota');
+    await talk.announce({ commandId: '', text: 'x' });
+    expect(speak).not.toHaveBeenCalled();
+    release();
+    await hearing;
+  });
+  it('without her voice it stays written and the voice stays off', async () => {
+    const talk = new LilaTalk(ports({ speak: async () => false }).ports);
+    await talk.announce({ commandId: '', text: 'x' });
+    expect(talk.now().voiceOff).toBe(true);
+  });
+});
+
 describe('Lila in the ⚡ and her answers', () => {
   const row = (key: string, kind: 'command' | 'shortcut' = 'command') => ({ kind, appId: 'a1', appName: 'Lila', key, name: `/${key}` });
   it('one entry of hers, first, that opens the conversation; without Lila nothing changes', () => {

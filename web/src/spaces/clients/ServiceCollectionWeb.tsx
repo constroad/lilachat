@@ -3,6 +3,7 @@ import { ArrowLeft, Plus } from 'lucide-react';
 import { invoicesOf, PAYMENT_ACTION, serviceValuesOf, type CollectionRow } from '@lilachat/shared';
 import { TAB_CARD } from './ClientTabPartsWeb';
 import { usePortalFileViewer } from './PortalFileViewer';
+import { LedgerChatWeb } from './ledger/LedgerChatWeb';
 import { ServiceBillingWeb } from './ServiceBillingWeb';
 import { SpaceActionButtonWeb } from './SpaceActionButtonWeb';
 import { useServiceAsk, type ServiceAskTarget } from './useServiceAsk';
@@ -12,7 +13,7 @@ import { useBackCloses } from '../../pwa/useBackCloses';
  * A service's «Cobranza», opened from «Cuenta» (José 05/11: the money in one
  * place, by service). A payment asks it again and refreshes the account.
  */
-export function ServiceCollectionWeb(props: { target: ServiceAskTarget; service: CollectionRow; onBack: () => void; onPaid: () => void }) {
+export function ServiceCollectionWeb(props: { target: ServiceAskTarget; service: CollectionRow; onBack: () => void; onPaid: () => void; /** The client's channel: it lets Obrix hear a voice note (the transcription goes by a chat the person belongs to). */ chatId?: string }) {
   useBackCloses(true, props.onBack);
   const { target, service, onPaid } = props;
   const [round, setRound] = useState(0);
@@ -31,6 +32,7 @@ export function ServiceCollectionWeb(props: { target: ServiceAskTarget; service:
         <h2 className="min-w-0 flex-1 text-[16px] font-bold">{service.name}</h2>
       </button>
       <SpaceActionButtonWeb jwt={target.jwt} spaceId={target.spaceId} values={serviceValuesOf(service.id)} onAnswered={paid} actionKey={PAYMENT_ACTION} label="Registrar pago" testId="registrar-pago" Icon={Plus} />
+      <LedgerChatWeb target={target} chatId={props.chatId} service={service} onSaved={paid} />
       {answer === null ? <div data-testid="cobranza-cargando" className={`h-48 animate-pulse ${TAB_CARD}`} /> : null}
       {detail?.billing ? <ServiceBillingWeb billing={detail.billing} invoices={invoicesOf(detail)} onOpenFile={viewer.open} /> : null}
       {detail && !detail.billing ? <p className={`${TAB_CARD} p-4 text-sm text-on-surface-variant`}>Este servicio todavía no tiene cobranza.</p> : null}

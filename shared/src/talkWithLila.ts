@@ -1,5 +1,6 @@
 import type { ShortcutRow } from './appActions.js';
 import type { CommandOutcome, CommandResponse } from './botCommands.js';
+import type { LedgerLine } from './ledgerTalk.js';
 
 /**
  * «Hablar con Lila» (José 17/12, prototype approved): what is said goes to Lila as the `/lila` of today, only the
@@ -91,7 +92,7 @@ export const TALK_TEXT = {
 
 export type TalkPhase = 'listening' | 'hearing' | 'thinking' | 'speaking' | 'closed';
 /** One answer of Lila; `proposal`: she built something that only goes to the channel with a yes. */
-export type LilaAnswer = { commandId: string; text: string; proposal?: boolean };
+export type LilaAnswer = { commandId: string; text: string; proposal?: boolean; /** «Cuenta»: the line Obrix says, for the server to build her voice from its facts. */ line?: LedgerLine };
 export type TalkPorts<N> = {
   /** What was said, written (whisper by agentes). */
   hear: (note: N) => Promise<{ ok: true; text: string } | { ok: false; message: string }>;
@@ -167,6 +168,15 @@ export class LilaTalk<N> {
     const spoke = this.view.voiceOff ? false : await this.ports.speak(answer).catch(() => false);
     if (!spoke && !this.view.voiceOff) this.set({ voiceOff: true });
     if (answer.proposal && !spoke) this.say({ who: 'note', text: TALK_TEXT.askPost });
+    this.set({ phase: 'listening' });
+  }
+
+  /** A line that comes by itself (the voucher was read): spoken in her turn, only while nothing else is going on. */
+  async announce(answer: LilaAnswer): Promise<void> {
+    if (this.view.phase !== 'listening') return;
+    this.set({ phase: 'speaking' });
+    const spoke = this.view.voiceOff ? false : await this.ports.speak(answer).catch(() => false);
+    if (!spoke && !this.view.voiceOff) this.set({ voiceOff: true });
     this.set({ phase: 'listening' });
   }
 

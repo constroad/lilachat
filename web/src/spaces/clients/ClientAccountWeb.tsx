@@ -120,7 +120,7 @@ function AccountBody({ account, services, onOpenService }: { account: ClientAcco
  * collection, overdue first. The one place with money (José 05/11): a service
  * opens its Cobranza here, and «Servicios» carries none.
  */
-export function ClientAccountWeb(props: { target: ServiceAskTarget; services: readonly SpaceClientService[] }) {
+export function ClientAccountWeb(props: { target: ServiceAskTarget; services: readonly SpaceClientService[]; /** The client's channel, for Obrix's microphone in a service's «Cuenta». */ chatId?: string }) {
   const [round, setRound] = useState(0);
   const [opened, setOpened] = useState<CollectionRow | null>(null);
   const answer = useServiceAsk('account', props.target, props.target.clientId, round);
@@ -128,7 +128,7 @@ export function ClientAccountWeb(props: { target: ServiceAskTarget; services: re
   return (
     <div data-testid="cuenta-cliente" className={TAB_SCROLL}>
       <div className={TAB_BODY}>
-        {opened ? <ServiceCollectionWeb target={props.target} service={opened} onBack={() => setOpened(null)} onPaid={askAgain} /> : null}
+        {opened ? <ServiceCollectionWeb target={props.target} service={opened} onBack={() => setOpened(null)} onPaid={askAgain} chatId={props.chatId} /> : null}
         {!opened && answer === null ? <div data-testid="cuenta-cargando" className={`h-40 animate-pulse ${TAB_CARD}`} /> : null}
         {!opened && answer?.ok ? <AccountBody account={answer.value} services={props.services} onOpenService={setOpened} /> : null}
         {!opened && answer && !answer.ok ? <p data-testid="cuenta-fallo" className={`${TAB_CARD} p-4 text-sm font-semibold`}>{answer.message}</p> : null}

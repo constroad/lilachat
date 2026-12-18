@@ -109,6 +109,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
     Ahí lo escrito sin «/» sale solo como un `/lila` (`ownLilaLine`); el server guarda la línea como mensaje propio sin avisarle a la app (`keepAskerLine`:
     sin `message.created`, una sola llamada) y su respuesta queda como mensaje de ella. Sin señal, el texto vuelve al campo. El micrófono abre la
     conversación de voz, y cada frase dicha queda igual como mensaje propio. Ahí la barra de comandos de la app no muestra «/lila».
+  - Micrófono y grabadora compartidos (18/12): `useLilaTalk.ts` expone `useTalkRecorder` (grabadora + bucle de frases) y `playSpoken`; `LilaTalk.announce` dice una línea propia solo si está escuchando. Los usa también el chat de Obrix de la cobranza (`obra-canal-cliente-y-tutoriales.md`), con otra puerta de voz (`/api/voice/say-line`). El comportamiento de «Hablar con Lila» no cambia.
   - E2E local: `E2E_VOICE=1 npx tsx scripts/e2e-dali.ts` (`scripts/e2eVoice.ts`) instala a Lila y responde sus puertas de voz como agentes. Cliente: `LilaChats` + `useLilaChat` (`shared/src/lilaChat.ts`), se olvida al salir.
   - Falta: las pruebas en pantalla (APK y PWA, claro y oscuro) contra agentes en Test.
   - Qué se ofrece lo dice el server (`GET /api/voice/kinds`, cada 10 min): «Texto» sale solo si agentes tiene la ruta y hay un espacio que firme. Sin eso no hay selector; luz y onda quedan igual.

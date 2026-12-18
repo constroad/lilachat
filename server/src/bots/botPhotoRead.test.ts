@@ -28,6 +28,7 @@ const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 0xff, 0xd9]);
 const PDF = Buffer.from('%PDF-1.4\nQA\n%%EOF');
 const photos = { type: 'array', 'x-input': 'photo', minItems: 1 };
 const payment = (extra = {}) => ({ id: 'registrar_pago', title: 'Pago', schema: { type: 'object', properties: { voucherUrl: { type: 'string', 'x-input': 'photo', 'x-gallery': true, ...extra }, monto: { type: 'number' }, fecha: { type: 'string', format: 'date' } }, required: ['voucherUrl', 'monto', 'fecha'] } });
+const expense = () => ({ id: 'registrar_gasto', title: 'Gasto', schema: { type: 'object', properties: { monto: { type: 'number' }, descripcion: { type: 'string' }, fotos: { ...photos, items: { type: 'string', format: 'uri' }, maxItems: 6 } }, required: ['monto', 'descripcion', 'fotos'] } });
 const tank = { id: 'registrar_medida_tanque', title: 'Tanque', schema: { type: 'object', properties: { nivelCm: { type: 'number', minimum: 0, maximum: 200 }, fotos: photos }, required: ['nivelCm', 'fotos'] } };
 
 beforeAll(async () => {
@@ -114,6 +115,19 @@ describe('reading the photo of a form', () => {
     expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: null });
   });
 
+  it('the comprobante of an expense is a voucher too (Cuenta, 18/12): its list of photos, read as one', async () => {
+    const commandId = await open(expense());
+    const { fileId } = (await send(commandId).expect(201)).body;
+    reply = { status: 200, body: { amount: 180, currency: 'PEN', date: '2026-12-18', method: 'efectivo', operation: null, reason: null } };
+    expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'voucher', voucher: { amount: 180, date: '2026-12-18', method: 'Efectivo' } } });
+    expect(received[0]).toMatchObject({ type: 'photo.read.requested', data: { kind: 'voucher' } });
+  });
+  it('an expense form with no photo field has nothing to read', async () => {
+    const commandId = await open({ id: 'registrar_gasto', title: 'Gasto', schema: { type: 'object', properties: { monto: { type: 'number' } }, required: ['monto'] } });
+    await read(commandId, 'x').expect(409);
+    expect(received).toEqual([]);
+  });
+
   it('only the photo of this form, only by who opened it, only in the forms that read one', async () => {
     const commandId = await open(payment());
     const other = await open(payment());
@@ -121,7 +135,7 @@ describe('reading the photo of a form', () => {
     await read(commandId, fileId).expect(404);
     await read(commandId, 'x').expect(404);
     await read(other, fileId, new Types.ObjectId()).expect(404);
-    const plain = await open({ ...payment(), id: 'registrar_gasto' });
+    const plain = await open({ ...payment(), id: 'registrar_horometro' });
     await read(plain, (await send(plain)).body.fileId).expect(409);
     expect(received).toEqual([]);
   });

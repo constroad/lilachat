@@ -6,11 +6,14 @@ import { Overlay } from './Overlay';
 import { __resetWebUpdate, markWorkerWaiting } from './webUpdate';
 
 const activate = vi.fn();
+let newBundle = false;
+vi.mock('./newVersion', () => ({ useNewWebVersion: () => newBundle, WEB_VERSION_RECHECK_MS: 30 * 60_000 }));
 vi.mock('../pwa/serviceWorker', () => ({ activarVersionNueva: () => activate() }));
 
 describe('NewVersionBand (pending 61)', () => {
   afterEach(() => {
     __resetWebUpdate();
+    newBundle = false;
     activate.mockReset();
   });
 
@@ -32,6 +35,20 @@ describe('NewVersionBand (pending 61)', () => {
     expect(activate).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('btn-recargar-version').textContent).toBe('Actualizando…');
     expect((screen.getByTestId('btn-recargar-version') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('with only the new-bundle signal (no waiting flag) «Recargar» still goes through the worker door, never a bare reload (José 18/12: stuck on «Instalando…»)', () => {
+    // Arrange
+    newBundle = true;
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload });
+    render(<NewVersionBand />);
+    // Act
+    fireEvent.click(screen.getByTestId('btn-recargar-version'));
+    // Assert
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it('a second click while updating does nothing more', () => {

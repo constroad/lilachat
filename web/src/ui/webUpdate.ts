@@ -36,9 +36,9 @@ export function useWebUpdate(): { available: boolean; updating: boolean; update:
   const update = () => {
     if (updating) return;
     setUpdating(true);
-    // The waiting worker takes over and reloads; without one, a plain reload brings the new bundle.
-    if (waiting) activarVersionNueva();
-    else window.location.reload();
+    // Always through the worker's door (18/12: with only the new bundle signal, a plain reload left a waiting worker
+    // waiting and the band stuck on «Instalando…»): it finds the waiting worker itself, and reloads when there is none.
+    activarVersionNueva();
   };
   return { available: waiting || newBundle, updating, update };
 }

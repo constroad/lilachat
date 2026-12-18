@@ -42,16 +42,16 @@ export function catchUpShows(count: number, phase: CatchUpPhase): boolean {
 
 /** Where it folds to before it leaves: from its top edge, a little narrower and much shorter. */
 export const CATCH_UP_FOLD = { scaleX: 0.92, scaleY: 0.6 } as const;
-export const CATCH_UP_WAIT_TEXT = 'Lila está leyendo el chat…';
+export const CATCH_UP_WAIT_TEXT = 'Obrix está leyendo el chat…';
 export const CATCH_UP_ONLY_YOU = 'Solo tú lo ves';
-export const CATCH_UP_FAILED = 'Lila no pudo responder ahora.';
-export const CATCH_UP_OFFLINE = 'Sin conexión con Lila. Inténtalo de nuevo.';
+export const CATCH_UP_FAILED = 'Obrix no pudo responder ahora.';
+export const CATCH_UP_OFFLINE = 'Sin conexión con Obrix. Inténtalo de nuevo.';
 /** The request's cap: the seconds stop with it. */
 export const CATCH_UP_TIMEOUT_MS = 40_000;
 
 /** The band's line: how many, and what Lila is doing once asked. */
 export function catchUpLine(count: number, phase: CatchUpPhase): { title: string; detail: string } {
-  return { title: `${count} sin leer`, detail: phase === 'loading' || phase === 'summary' ? ' · Lila te pone al día' : '' };
+  return { title: `${count} sin leer`, detail: phase === 'loading' || phase === 'summary' ? ' · Obrix te pone al día' : '' };
 }
 
 /** The real seconds Lila has been reading, from 1 s; nothing before. */

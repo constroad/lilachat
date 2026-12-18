@@ -71,7 +71,7 @@ describe('catchUpShows', () => {
 describe('catchUpLine and catchUpSeconds', () => {
   it('says how many, and that Lila is on it once asked', () => {
     expect(catchUpLine(18, 'offered')).toEqual({ title: '18 sin leer', detail: '' });
-    expect(catchUpLine(18, 'loading').detail).toBe(' · Lila te pone al día');
+    expect(catchUpLine(18, 'loading').detail).toBe(' · Obrix te pone al día');
   });
 
   it('counts real seconds from 1 s', () => {

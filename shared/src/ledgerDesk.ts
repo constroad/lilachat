@@ -1,4 +1,5 @@
 import type { FormField, FormValues } from './appForms.js';
+import { ledgerCardOf, type LedgerCard } from './ledgerCard.js';
 import { ledgerProblemsOf, ledgerValuesOf } from './ledgerForm.js';
 import { ledgerLineText, ledgerNext, NEW_LEDGER, type LedgerDraft, type LedgerEffect, type LedgerEvent, type LedgerKind, type LedgerLine, type LedgerPhase, type LedgerState } from './ledgerTalk.js';
 import type { VoucherReading } from './photoReadings.js';
@@ -33,7 +34,7 @@ export type LedgerPorts<F> = {
   saved: () => void;
 };
 
-export type LedgerLineView = { key: number; who: 'me' | 'obrix' | 'note'; text: string; /** What Obrix said, for her voice. */ line?: LedgerLine; /** The picture of a voucher sent. */ thumb?: string };
+export type LedgerLineView = { key: number; /** When it was said, in ms: the thread's time under a card. */ at: number; who: 'me' | 'obrix' | 'note'; text: string; /** What Obrix said, for her voice. */ line?: LedgerLine; /** The picture of a voucher sent. */ thumb?: string; /** What was written, as a card of the thread (not read aloud). */ card?: LedgerCard };
 export type LedgerView = { lines: readonly LedgerLineView[]; phase: LedgerPhase; draft: LedgerDraft; /** Something is going up, being read or being saved. */ busy: boolean };
 /** What a turn left: what Obrix said (to read aloud) and whether the person closed the conversation. */
 export type LedgerTurn = { said: LedgerLineView[]; close: boolean };
@@ -61,8 +62,8 @@ export class LedgerDesk<F> {
     this.view = { ...this.view, ...change };
     this.listeners.forEach((listener) => listener());
   }
-  private push(line: Omit<LedgerLineView, 'key'>): LedgerLineView {
-    const added = { key: this.nextKey++, ...line };
+  private push(line: Omit<LedgerLineView, 'key' | 'at'>): LedgerLineView {
+    const added = { key: this.nextKey++, at: this.ports.now().getTime(), ...line };
     this.emit({ lines: [...this.view.lines, added] });
     return added;
   }
@@ -143,7 +144,7 @@ export class LedgerDesk<F> {
         return this.apply({ t: 'failed', message: `${firstOf(problems)} Complétalo en el formulario.` });
       }
       const outcome = await opened.run.submit(values);
-      if (outcome.done) return this.finish(kind, outcome.kept);
+      if (outcome.done) return this.finish(kind, draft, outcome.kept);
       this.forget(kind);
       return this.apply({ t: 'failed', message: outcome.message || firstOf(outcome.errors) || 'Portal no lo aceptó.' });
     } catch {
@@ -163,10 +164,12 @@ export class LedgerDesk<F> {
   }
 
   /** Written: its form already answered with Portal's card, which stays on screen; any other form left open goes. */
-  private async finish(kind: LedgerKind, kept?: true): Promise<LedgerTurn> {
+  private async finish(kind: LedgerKind, draft: LedgerDraft, kept?: true): Promise<LedgerTurn> {
     this.runs.delete(kind);
     this.close();
     this.ports.saved();
+    const card = ledgerCardOf(draft, this.ports.now(), kept);
+    if (card) this.push({ who: 'obrix', text: `${card.title} ${card.amount}`, card });
     return this.apply({ t: 'saved', ...(kept ? { kept } : {}) });
   }
 

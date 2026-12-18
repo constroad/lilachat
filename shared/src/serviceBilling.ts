@@ -8,6 +8,8 @@ import { limaDayKey } from './birthdays.js';
  */
 export type BillingItem = { name: string; total?: number; invoiced: boolean };
 export type BillingPayment = { date: string; amount: number; method?: string; reference?: string; voucherUrl?: string };
+/** An expense of the service (José 18/12). `reimbursable`: paid by the person, to be returned to them («por pagar» in Portal). */
+export type BillingExpense = { date: string; amount: number; description: string; reimbursable: boolean; by?: string; voucherUrl?: string };
 export type ServiceBilling = {
   /** What the service expects to collect (Portal's Finanzas tab). */
   total?: number;
@@ -19,6 +21,8 @@ export type ServiceBilling = {
   detractionRate?: number;
   items: BillingItem[];
   payments: BillingPayment[];
+  /** Absent when Portal does not send the expenses: then the list is not drawn. */
+  expenses?: BillingExpense[];
 };
 export type DueTone = 'warn' | 'error';
 
@@ -56,6 +60,13 @@ const paymentOf = (raw: Raw): BillingPayment | null => {
   return date && paid ? defined({ date, amount: paid, method: text(raw.method), reference: text(raw.reference), voucherUrl: https(raw.voucher_url) }) : null;
 };
 
+const expenseOf = (raw: Raw): BillingExpense | null => {
+  const date = dayOnly(raw.date);
+  const spent = positive(raw.amount);
+  const description = text(raw.description);
+  return date && spent && description ? defined({ date, amount: spent, description, reimbursable: raw.status === 'por_pagar' || raw.reimbursable === true, by: text(raw.by), voucherUrl: https(raw.voucher_url) }) : null;
+};
+
 /** agentes' `billing`, validated; `null` when it is not an object. A billing with no payment yet is still a billing. */
 export function billingOf(value: unknown): ServiceBilling | null {
   const raw = record(value);
@@ -70,8 +81,12 @@ export function billingOf(value: unknown): ServiceBilling | null {
     detractionRate: positive(raw.detraction_rate),
     items: listOf(raw.items, itemOf),
     payments: listOf(raw.payments, paymentOf),
+    expenses: Array.isArray(raw.expenses) ? listOf(raw.expenses, expenseOf) : undefined,
   });
 }
+
+/** What the service's expenses add up to. */
+export const expensesTotal = (billing: ServiceBilling): number => cents((billing.expenses ?? []).reduce((sum, one) => sum + one.amount, 0));
 
 const cents = (value: number) => Math.round(value * PERCENT) / PERCENT;
 const rateOf = (rate: number) => (rate > 1 ? rate / PERCENT : rate);

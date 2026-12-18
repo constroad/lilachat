@@ -226,6 +226,19 @@ html .EmojiPickerReact button.epr-emoji { border-radius: 12px; }
   .oneui-stk-rise { animation: oneui-stk-rise 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
 }
 
+/* Obrix's chat over a service (José 18/12, prototype `sheetup` and `dlgin`): a sheet that comes up 40 % on a phone, a
+   dialog that grows from 96 % from `sm`; a new movement card pops in. With reduced motion nothing moves. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes obrix-sheet-up { from { transform: translateY(40%); opacity: 0; } }
+  @keyframes obrix-dialog-in { from { transform: scale(0.96); opacity: 0; } }
+  @keyframes obrix-card-pop { from { transform: scale(0.94); opacity: 0; } }
+  .obrix-chat-modal { animation: obrix-sheet-up 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .obrix-card-pop { animation: obrix-card-pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @media (min-width: 640px) {
+    .obrix-chat-modal { animation: obrix-dialog-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  }
+}
+
 /* The camera that stays open (José 17/12, prototype `.blink`, `.fly`): the screen blinks and the shot flies to its
    thumbnail, down to the left of the shutter. With reduced motion it is just there. */
 .camera-fly { opacity: 0; --fly-x: 133px; --fly-y: -250px; }

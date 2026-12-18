@@ -3,7 +3,7 @@ import type { UnitDischarge } from './workMapDischarges.js';
 import { dischargesOf } from './workMapProgress.js';
 import { mapPhotosOf, type MapPhoto } from './workMapPhotos.js';
 import { photoMarksOf, type PhotoMark } from './photoPhase.js';
-import { billingOf, type ServiceBilling } from './serviceBilling.js';
+import { billingOf, type BillingExpense, type ServiceBilling } from './serviceBilling.js';
 /**
  * The detail of a client's service (José, 30/10: there was no way to see a
  * service's reports, orders and dispatches): agentes answers
@@ -365,6 +365,10 @@ export function longDayOf(date: string): string {
   const year = DATE_ONLY.exec(date)?.[1];
   return year ? `${dayOf(date)} ${year}` : date;
 }
+
+/** «18 dic · Pagado por la empresa · Registró Rosa Díaz»: the day, who paid it (only said when it was the company) and who registered it. */
+export const expenseLine = (expense: BillingExpense, now: Date): string =>
+  [dayWithYearOf(expense.date, now), expense.reimbursable ? undefined : 'Pagado por la empresa', expense.by ? `Registró ${expense.by}` : undefined].filter(Boolean).join(' · ');
 
 /** «28 oct» this year in Lima, «28 oct 2025» from another one: an old date must not read as recent (José, 05/11). */
 export function dayWithYearOf(date: string, now: Date): string {

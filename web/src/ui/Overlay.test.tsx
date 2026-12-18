@@ -36,4 +36,19 @@ describe('Overlay', () => {
     // Assert
     expect(onClose).toHaveBeenCalledTimes(3);
   });
+
+  it('a chat window names its own close button, and keeps the backdrop that closes it', () => {
+    // Arrange
+    const onClose = vi.fn();
+    render(<Overlay title="Obrix" look="chat" closeLabel="Cerrar el chat" closeTestId="cerrar-chat" onClose={onClose}><p>Hilo</p></Overlay>);
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar el chat' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    // Assert
+    expect(screen.getByTestId('cerrar-chat')).toBeInTheDocument();
+    expect(screen.queryByTestId('btn-cerrar-overlay')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(2);
+    // The thread scrolls inside the window: its body does not scroll by itself.
+    expect(screen.getByText('Hilo').parentElement?.className).toContain('overflow-hidden');
+  });
 });

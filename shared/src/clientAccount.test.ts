@@ -104,8 +104,14 @@ describe('services to collect', () => {
 
   it('a service’s line says its total and what was collected', () => {
     const [first, , third] = clientAccountOf(withServices)!.services!;
-    expect(accountServiceLine(first!)).toBe('Total S/ 90,000.00 · Cobrado S/ 40,000.00');
-    expect(accountServiceLine(third!)).toBe('Total S/ 500.00');
+    expect(accountServiceLine(first!, NOW)).toBe('Total S/ 90,000.00 · Cobrado S/ 40,000.00');
+    expect(accountServiceLine(third!, NOW)).toBe('Total S/ 500.00');
+  });
+
+  it('with its day it leads the line: this year without the year, another one with it (José 18/12)', () => {
+    const [first] = clientAccountOf(withServices)!.services!;
+    expect(accountServiceLine({ ...first!, startedAt: '2026-10-12' }, NOW)).toBe('12 oct · Total S/ 90,000.00 · Cobrado S/ 40,000.00');
+    expect(accountServiceLine({ ...first!, startedAt: '2025-10-12' }, NOW)).toBe('12 oct 2025 · Total S/ 90,000.00 · Cobrado S/ 40,000.00');
   });
 });
 
@@ -115,7 +121,7 @@ describe('collectionByService (José 05/11: Cobranza lives in Cuenta, by service
   const debts = [{ id: 's2', name: 'Imprimación Av. Lima', pending: 500, isCredit: false }, { id: 's3', pending: 900, isCredit: true, dueAt: '2020-01-01' }];
   const now = new Date('2026-11-05T15:00:00Z');
 
-  it('what owes goes first, overdue on top; the rest of the channel\'s services follow without amounts', () => {
+  it('with no dates, what owes goes first, overdue on top; the rest of the channel\'s services follow without amounts', () => {
     expect(collectionByService(debts, channel, now).map((row) => row.id)).toEqual(['s3', 's2', 's1']);
     expect(collectionByService(debts, channel, now)[2]).toEqual({ id: 's1', name: 'Pavimentación', isCredit: false });
   });
@@ -133,6 +139,35 @@ describe('collectionByService (José 05/11: Cobranza lives in Cuenta, by service
   it('without debts it is the channel\'s services; without either, nothing', () => {
     expect(collectionByService(undefined, channel, now)).toHaveLength(3);
     expect(collectionByService(undefined, [], now)).toEqual([]);
+  });
+
+  /** José 18/12: the list says each service's date and goes from the newest to the oldest. */
+  describe('by the service\'s date, newest first (José 18/12)', () => {
+    const dated = [
+      { id: 's1', name: 'Pavimentación', started_at: '2026-03-10' },
+      { id: 's2', name: 'Imprimación', started_at: '2026-10-02T14:00:00.000Z' },
+      { id: 's3', name: 'Bacheo' },
+      { id: 's4', name: 'Sellado', started_at: '2025-12-30' },
+    ];
+
+    it('the newest comes first, whatever its debt; a service without a date goes last', () => {
+      expect(collectionByService(debts, dated, now).map((row) => row.id)).toEqual(['s2', 's1', 's4', 's3']);
+    });
+
+    it('each row carries its day, cut to the calendar day even when Portal sends an instant', () => {
+      const rows = collectionByService(debts, dated, now);
+      expect(rows.map((row) => row.startedAt)).toEqual(['2026-10-02', '2026-03-10', '2025-12-30', undefined]);
+    });
+
+    it('two services of the same day keep the order of what owes: overdue first', () => {
+      const same = [{ id: 's1', name: 'A', started_at: '2026-05-01' }, { id: 's3', name: 'C', started_at: '2026-05-01' }];
+      // `s2` is a debt of a service this channel does not list: no day, so it follows the dated ones.
+      expect(collectionByService(debts, same, now).map((row) => row.id)).toEqual(['s3', 's1', 's2']);
+    });
+
+    it('a debt whose service the channel does not list has no date and goes after the dated ones', () => {
+      expect(collectionByService([{ id: 's9', pending: 1, isCredit: false }], dated, now).map((row) => row.id)).toEqual(['s2', 's1', 's4', 's9', 's3']);
+    });
   });
 });
 

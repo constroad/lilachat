@@ -12,6 +12,14 @@ export const LEDGER_ON = process.env.E2E_LEDGER === '1';
 export const LEDGER_CLIENT = '64b7f0c2a1b2c3d4e5f60801';
 export const LEDGER_SERVICE = '64b7f0c2a1b2c3d4e5f60818';
 const SERVICE_NAME = 'Asfaltado Av. Los Álamos QA';
+/** Three services of the client, given oldest first: the app lists them newest first with their day (José 18/12). */
+const OTHER_SERVICES = [
+  { id: '64b7f0c2a1b2c3d4e5f60820', name: 'Sellado de juntas Av. Faucett QA', started_at: '2026-03-14', total: 9800 },
+  { id: '64b7f0c2a1b2c3d4e5f60819', name: 'Bacheo Jr. Las Palmeras QA', started_at: '2026-10-28', total: 12600 },
+];
+const MAIN_STARTED = '2026-12-10';
+/** An expense that was already there, so «Gastos» is never empty before the test registers its own. */
+const SEED_EXPENSE = { date: '2026-12-17', amount: 45, description: 'Peaje', status: 'pagado', by: 'Rosa Díaz' };
 const TOTAL = 48_000;
 const NOTHING = { amount: null, currency: null, date: null, method: null, operation: null, reason: null };
 const VOUCHERS: Record<string, Raw> = {
@@ -64,7 +72,7 @@ function submitted(data: Raw): Raw {
   return { response_type: 'ephemeral', text: `${what} · ${SERVICE_NAME}`, shareable: false };
 }
 
-const billing = () => ({ total: TOTAL, is_credit: false, collected: collected(), pending: TOTAL - collected(), items: [{ name: 'Asfaltado en caliente', total: TOTAL, invoiced: false }], payments: entries.filter((one) => one.kind === 'payment').map((one) => ({ date: String(one.values.fecha ?? '2026-12-18'), amount: Number(one.values.monto), method: one.values.metodo, reference: one.values.referencia })) });
+const billing = () => ({ total: TOTAL, is_credit: false, collected: collected(), pending: TOTAL - collected(), items: [{ name: 'Asfaltado en caliente', total: TOTAL, invoiced: false }], payments: entries.filter((one) => one.kind === 'payment').map((one) => ({ date: String(one.values.fecha ?? '2026-12-18'), amount: Number(one.values.monto), method: one.values.metodo, reference: one.values.referencia })), expenses: [...entries.filter((one) => one.kind === 'expense').map((one) => ({ date: String(one.values.fecha ?? '2026-12-18'), amount: Number(one.values.monto), description: String(one.values.descripcion ?? 'Gasto'), status: one.values.estado, by: 'QA' })).reverse(), SEED_EXPENSE] });
 
 const isLedgerForm = (id: unknown): boolean => id === 'registrar_pago' || id === 'registrar_gasto';
 const formOf = (data: Raw): Raw | null => {
@@ -77,7 +85,7 @@ const formOf = (data: Raw): Raw | null => {
 export function ledgerAnswer(type: string | undefined, data: Raw | undefined): Raw | null {
   if (!LEDGER_ON || !data) return null;
   switch (type) {
-    case 'client.account.requested': return { client: { id: LEDGER_CLIENT, name: 'CLIENTE QA-CUENTA' }, services: [{ id: LEDGER_SERVICE, name: SERVICE_NAME, total: TOTAL, collected: collected(), pending: TOTAL - collected(), is_credit: false }], quotes: [], credit_orders: [], pending: TOTAL - collected(), totals: { services: 1, quotes: 0, credit_orders: 0 } };
+    case 'client.account.requested': return { client: { id: LEDGER_CLIENT, name: 'CLIENTE QA-CUENTA' }, services: [...OTHER_SERVICES.map((one) => ({ id: one.id, name: one.name, total: one.total, collected: one.total, pending: 0, is_credit: false })), { id: LEDGER_SERVICE, name: SERVICE_NAME, total: TOTAL, collected: collected(), pending: TOTAL - collected(), is_credit: false }], quotes: [], credit_orders: [], pending: TOTAL - collected(), totals: { services: 3, quotes: 0, credit_orders: 0 } };
     case 'client.service.requested': return { service: { id: LEDGER_SERVICE, name: SERVICE_NAME, status: 'in_progress' }, orders: [], dispatches: [], reports: [], billing: billing() };
     case 'shortcut.invoked': return formOf(data);
     case 'forms.prefetch': return { forms: [] };
@@ -100,5 +108,5 @@ export function ledgerSwitches(search: URLSearchParams): { entries: Entry[]; col
 /** The client's channel as Portal opens it: the QA admin is inside and sees money. */
 export async function seedLedgerClient(post: Post): Promise<void> {
   if (!LEDGER_ON) return;
-  await post(`/bots/clients/${LEDGER_CLIENT}`, { name: 'CLIENTE QA-CUENTA', last_activity_at: new Date().toISOString(), last_order_at: null, services: [{ id: LEDGER_SERVICE, name: SERVICE_NAME, status: 'in_progress' }] }, 'PUT');
+  await post(`/bots/clients/${LEDGER_CLIENT}`, { name: 'CLIENTE QA-CUENTA', last_activity_at: new Date().toISOString(), last_order_at: null, services: [...OTHER_SERVICES.map((one) => ({ id: one.id, name: one.name, status: 'in_progress', started_at: one.started_at })), { id: LEDGER_SERVICE, name: SERVICE_NAME, status: 'in_progress', started_at: MAIN_STARTED }] }, 'PUT');
 }

@@ -62,6 +62,35 @@ describe('ServiceCollectionWeb', () => {
     expect(screen.queryByTestId('registrar-pago')).toBeNull();
   });
 
+  it('«Registrar con Obrix» waits at the foot of the page and opens Obrix\'s chat as a window, not as a card on the page', async () => {
+    // Arrange
+    const groups = [{ appId: 'p1', appName: 'Portal', commands: [], shortcuts: [{ key: 'registrar_pago', name: 'Registrar pago' }] }];
+    vi.stubGlobal('fetch', answerWith({ groups }));
+    show();
+    // Assert: the button is at the foot of the page, after the sections, and no card of chat sits among them
+    const cta = await screen.findByTestId('registrar-con-obrix');
+    const page = screen.getByTestId('cobranza-servicio');
+    await screen.findByTestId('pagos');
+    expect(page.lastElementChild).toBe(cta);
+    expect(screen.queryByTestId('chat-obrix-cuenta')).toBeNull();
+    // Act
+    fireEvent.click(cta);
+    // Assert
+    expect(await screen.findByRole('dialog', { name: 'Obrix' })).toBeInTheDocument();
+    expect(page.contains(screen.getByTestId('chat-obrix-cuenta'))).toBe(false);
+  });
+
+  it('no «Registrar con Obrix» when that person may run neither the payment nor the expense', async () => {
+    // Arrange
+    const fetchMock = answerWith({ groups: [] });
+    vi.stubGlobal('fetch', fetchMock);
+    // Act
+    show();
+    // Assert
+    await screen.findByTestId('pagos');
+    expect(screen.queryByTestId('registrar-con-obrix')).toBeNull();
+  });
+
   it('a service with nothing to collect says so', async () => {
     // Arrange
     vi.stubGlobal('fetch', answerWith({ groups: [] }, (url) => (url.endsWith('/billing') ? { detail } : null)));

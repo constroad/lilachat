@@ -1,5 +1,5 @@
 import { FileText, Receipt } from 'lucide-react';
-import { billingSummary, dayOf, dueStatus, longDayOf, moneyOf, type BillingItem, type BillingPayment, type InvoiceRow, type ServiceBilling } from '@lilachat/shared';
+import { billingSummary, dayOf, dueStatus, expenseLine, expensesTotal, longDayOf, moneyOf, type BillingExpense, type BillingItem, type BillingPayment, type InvoiceRow, type ServiceBilling } from '@lilachat/shared';
 import type { OpenSheetFile } from './RecordSheetWeb';
 import { DETAIL_TONE } from './tones';
 
@@ -77,6 +77,41 @@ function Payments({ payments }: { payments: BillingPayment[] }) {
   );
 }
 
+/** One expense of the service (José 18/12, prototype `.mrow`): its tile, what it was, the day and who paid it, and the amount, marked when it is to be returned. */
+function ExpenseRow({ expense, index, now }: { expense: BillingExpense; index: number; now: Date }) {
+  return (
+    <li data-testid="gasto" className="flex items-center gap-3 py-2.5">
+      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-surface-variant"><Receipt size={19} /></span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-bold leading-tight">{expense.description}</p>
+        <p className="truncate text-[12.5px] text-on-surface-variant">{expenseLine(expense, now)}</p>
+        {expense.voucherUrl ? <a href={expense.voucherUrl} target="_blank" rel="noreferrer" data-testid={`comprobante-gasto-${index}`} className="mt-0.5 inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline"><Receipt size={14} /> Comprobante</a> : null}
+      </div>
+      <p className="flex shrink-0 flex-col items-end text-[15px] font-extrabold tabular-nums">
+        {moneyOf(expense.amount)}
+        {expense.reimbursable ? <em data-testid="gasto-por-devolver" className="text-[11.5px] font-bold not-italic text-warning">Por devolver</em> : null}
+      </p>
+    </li>
+  );
+}
+
+/** What the service spent, under its payments. Not drawn when Portal does not send the expenses. */
+function Expenses({ billing }: { billing: ServiceBilling }) {
+  const { expenses } = billing;
+  if (!expenses) return null;
+  const now = new Date();
+  return (
+    <section data-testid="gastos" className="rounded-xl border border-outline/15 bg-surface p-4">
+      <Kicker>{`Gastos · ${moneyOf(expensesTotal(billing))}`}</Kicker>
+      {expenses.length ? (
+        <ul className="mt-2 divide-y divide-outline/10">
+          {expenses.map((expense, index) => <ExpenseRow key={`${expense.date}-${index}`} expense={expense} index={index} now={now} />)}
+        </ul>
+      ) : <p className="mt-2 text-sm text-on-surface-variant">Todavía no hay gastos registrados.</p>}
+    </section>
+  );
+}
+
 /** José 30/10 night: «¿las facturas van en cobranza?» — yes, each order's invoice, opened in the viewer. */
 function Invoices({ invoices, onOpenFile }: { invoices: InvoiceRow[]; onOpenFile?: OpenSheetFile }) {
   if (!invoices.length) return null;
@@ -104,6 +139,7 @@ export function ServiceBillingWeb({ billing, invoices = [], onOpenFile }: { bill
       <Invoices invoices={invoices} onOpenFile={onOpenFile} />
       <Items items={billing.items} />
       <Payments payments={billing.payments} />
+      <Expenses billing={billing} />
     </div>
   );
 }

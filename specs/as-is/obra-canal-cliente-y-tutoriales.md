@@ -205,7 +205,9 @@ El responsable de un informe, la nota de una observación, la de su levantamient
 ### Cuenta, cobranza y valorización (solo quien ve montos)
 
 - «Cuenta» es el único lugar con plata (José 05/11). «Cobranza por servicio» lista
-  primero lo que se debe, por urgencia (`collectionByService`). Cada servicio abre su
+  los servicios **del más reciente al más antiguo y cada fila dice su fecha** (José 18/12:
+  `collectionByService`, el `started_at` del servicio; sin fecha van al final, y a igual fecha manda la
+  urgencia: lo vencido primero; `accountServiceLine` antepone «12 oct» o «12 oct 2025»). Cada servicio abre su
   Cobranza con «Registrar pago».
 - Cuenta del cliente (f-08): todas las cotizaciones y pedidos a crédito, vencido primero.
 - **Valorización = informe de servicio** (José 31/10). Se quitó la pestaña
@@ -214,10 +216,18 @@ El responsable de un informe, la nota de una observación, la de su levantamient
   espacio, `useSpaceActionRun`), crea la liquidación **LIQ-SRV**
   («Liquidación Final del Servicio»). VAL-SRV y LIQ-SRV entrarán al editor 2.0 después.
 - Quién ve montos por cliente: `GET|PUT /api/workspaces/:id/clients/:clientId/billing-viewers`.
-- **Chat de Obrix en la cobranza de un servicio (José 18/12, web, APK y tablet).** Bajo «Registrar pago»
-  (`ServiceCollectionWeb`) va una tarjeta «Obrix · Solo tú lo ves» (web `spaces/clients/ledger/LedgerChatWeb.tsx`, APK y tablet `ledger/LedgerChat.tsx`) para registrar
-  **pagos del cliente (adelantos, valorizaciones)** y **gastos del servicio** (incluidos los «por pagar», que son los reembolsables),
-  escribiendo, hablando o enviando la foto del voucher. Es el chat del equipo de oficina con Obrix: no refleja el WhatsApp del cliente.
+- **Chat de Obrix en la cobranza de un servicio (José 18/12, web, APK y tablet; prototipo aprobado «Obrix asistente» v5).** Sobre la
+  página del servicio va el botón fijo **«Registrar con Obrix»** (`registrar-con-obrix`; web `ServiceCollectionWeb`, APK/tablet `ledger/LedgerChat.tsx`
+  `LedgerButton`) que abre el chat como **ventana modal**: hoja en el teléfono (`ui/Sheet`, 91 % de alto, sube con el teclado) y diálogo
+  centrado en tablet y web. Es para registrar **pagos del cliente (adelantos, valorizaciones)** y **gastos del servicio** (incluidos los
+  «por pagar», que son los reembolsables), escribiendo, hablando o enviando la foto del voucher. **Solo tú ves la conversación** (es
+  efímera: al cerrar la ventana se pierde); el equipo ve el movimiento en las listas «Pagos» y «Gastos» con quién lo registró. No refleja el WhatsApp del cliente.
+  - La ventana: cabecera (marca de Obrix, «Solo tú lo ves · {servicio}», ✕), el aviso «Solo tú ves esta conversación. El equipo ve el
+    movimiento en Pagos y Gastos.», el hilo (bienvenida de Obrix mientras no se dijo nada; mis burbujas a la derecha, las de Obrix a la
+    izquierda con su marca; el voucher como miniatura), sugerencias («Adelanto del cliente», «Gasto reembolsable», «Compra de insumos»)
+    y **la barra fija abajo** (`LedgerBar.tsx`: «+» galería, caja con la cámara dentro, micrófono o enviar). Lo registrado sale como **tarjeta
+    del hilo** (`LedgerCard`, `shared/src/ledgerCard.ts`: «Adelanto registrado + S/ 5,000.00», cómo se pagó, y «queda en Pagos/Gastos»;
+    sin señal dice «guardado» y que se registra al volver la conexión). Archivos: `ledger/LedgerChat.tsx`, `LedgerThread.tsx`, `LedgerBar.tsx` (APK) y su gemelo web.
   - Entiende lo dicho con reglas locales, sin modelo (`shared/src/ledgerTalk.ts`: monto solo con «S/» o «soles», «5 mil soles», «ayer/hoy/anteayer»,
     adelanto o gasto, «por devolver» = reembolsable, operación dígito a dígito). Nunca escribe en Portal por su cuenta: arma el borrador,
     **lo lee y pregunta «¿Lo registro?»**; solo un «sí» o el botón lo envía. Lo que falta se pregunta, se escribe o se dicta; la foto del voucher se lee
@@ -228,111 +238,12 @@ El responsable de un informe, la nota de una observación, la de su levantamient
   - Voz: micrófono abierto de ida y vuelta (`useLedgerTalk.ts` sobre `LilaTalk` + `useTalkRecorder`); Obrix contesta con voz y sugerencias
     (`POST /api/voice/say-line`, ver `bots-api-y-tarjetas.md`), «eso es todo» o «cierra el micrófono» lo apaga. El micrófono solo sale si el
     espacio tiene `lilaChat` prendido y agentes ofrece voz (`useTalks`); sin voz se sigue por texto.
-  - Solo sale a quien puede correr `registrar_pago` o `registrar_gasto` en el espacio; si no hay ninguna, no se dibuja.
-  - APK: la conversación es una ventana propia (340 dp) que sigue la última línea, y la página sube sobre el teclado (`KeyboardAvoidingView` + `useFocusedField` en `ServiceCollectionView`, como `FormPage`): sin eso el campo quedaba tapado. El voucher entra por «Cámara» (la de la app) o «Galería» (sin sello, como una captura de transferencia). Tras registrar, el cuadro de éxito del formulario de Portal no se abre (taparía la conversación y la voz): un formulario normal (el gasto) deja su tarjeta de Portal en la conversación; uno por pasos (el pago) no deja tarjeta y Obrix dice «Listo, registrado»; la cobranza se refresca.
-  - **Límites de hoy (verificados):** las respuestas son efímeras y privadas («Solo tú lo ves»), así que el resto del equipo no ve la conversación,
-    solo el movimiento ya guardado en la cobranza; Portal no deja registrar pagos dentro de un grupo, por eso corre desde el espacio.
-    La voz solo existe con Voice Studio de agentes (sin Kokoro ni `say` de la Mac: devuelve 503 y la tarjeta sigue en texto). No hay orden de compra
-    ni clima como herramienta de Portal.
-- Sin la marca de montos se quitan factura, precio, crédito y pagos de un pedido
-  (`withoutMoney`), y los pagos y cotizaciones de las tarjetas (`isMoneyRecord`).
-
-### Checklist por etapas y Pendientes
-
-- El plan de la obra son checklists del canal con número de etapa (siete al iniciar).
-  Las tareas de un pedido entran a «Ejecución» por `POST /api/bots/clients/:clientId/tasks`
-  (Agentes, `order.created`). Hasta 300 tareas por etapa.
-- Leer es de todos; tocar no. Un no admin solo marca su tarea y sube evidencia
-  (`stageScopeFor`, `taskActionsFor`).
-- **Fila de Pendientes (José 19/11, cc-06):** casilla para marcar y botón de cámara para subir evidencia sin abrir
-  el detalle, solo donde `taskActionsFor` deja marcar. La foto va por la misma puerta que el detalle: web
-  `attachEvidenceWeb` (achicada al estándar de Portal; en el celular abre la cámara de Obrix, 17/12), APK
-  `attachEvidence` con `source: 'camera'` (la cámara de la app con su sello; el server la achica una vez al
-  quemar el sello). Web `chat/workPlan/WorkListsWeb.tsx` › `PendingRowWeb`, APK `WorkListsPanels.tsx` › `PendingRow`.
-- Recordatorios por tarea (`ChecklistItem.advance`) y el interruptor del espacio
-  «Avisar a los responsables de tareas» (`Workspace.taskNotices`, apagado por defecto).
-
-### Accesos y archivados
-
-- Los accesos por miembro son una tarjeta más de la información del canal, en «Miembros» (web `ClientAccessWeb.tsx`, 16/12).
-- Accesos por miembro (`ClientAccess`): `services` y lectura de marcas viejas. Las apps
-  instaladas no salen en Accesos ni como responsables.
-- Archivados: regla por antigüedad del último pedido, buscador por nombre o RUC (f-02, f-03).
-
-### Web/PWA
-
-Los contadores de no leídos de cada cliente van en `badge` con blanco, como en toda la lista (16/12).
-
-`web/src/spaces/clients/`: `ClientsSection.tsx` (filas con línea fina entre ellas, nombre en negrita de 16; 16/12), `ServiceShellWeb.tsx` (cabecera, barra, `SectionActions`,
-`useCompactShell`), `ServiceListsWeb.tsx` (tarjetas de pedidos e informes), `ServiceDetailWeb.tsx`,
-`ClientAccountWeb.tsx`, `ServiceCollectionWeb.tsx`, `ServiceBillingWeb.tsx`,
-`ServiceStagesWeb.tsx`, `ClientAccessWeb.tsx`, `ClientPickerWeb.tsx`, `ArchivedClients.tsx`,
-`RecordSheetWeb.tsx`, `SpaceActionButtonWeb.tsx`, `ClientChannelParts.tsx`,
-`useSpaceClients.ts`, `useServiceAsk.ts`, `useSpaceAction.ts`, `useReportPdf.ts`, `ServiceLinkSheetWeb.tsx`.
-`ledger/` (`LedgerChatWeb.tsx`, `useLedgerChat.ts`, `useLedgerTalk.ts`: el chat de Obrix de la cobranza, 18/12).
-
-### APK
-
-`app/src/spaces/clients/`: `ClientsSection.tsx` (filas en `ui/CardRows.tsx`, con línea fina entre ellas; 16/12), `ServiceShell.tsx` (cabecera y barra), `ServiceLists.tsx`
-(tarjetas de pedidos e informes), `ServiceDetailView.tsx`,
-`ClientAccountPanel.tsx`, `ServiceCollectionView.tsx`, `ServiceBilling.tsx`,
-`ServiceStages.tsx`, `ClientAccess.tsx`, `ClientPicker.tsx`, `ArchivedClientsScreen.tsx`,
-`RecordSheet.tsx`, `SpaceActionButton.tsx`, `ClientChannelParts.tsx`, `useSpaceClients.ts`,
-`useServiceAsk.ts`, `useSpaceAction.ts`, `useReportPdf.ts`, `ServiceLinkSheet.tsx`, `ledger/` (`LedgerChat.tsx`, `useLedgerChat.ts`, `useLedgerTalk.ts`: el chat de Obrix de la cobranza, 18/12; cámara o galería para el voucher, mismas piezas de `shared`).
-
-APK y la gramática de 19/11: el teléfono (ancho < 768 dp o alto < 500 dp, `serviceTakesScreen`, así un
-teléfono apaisado sigue igual) abre el servicio a pantalla completa con flecha; la tablet deja la cabecera
-del chat y las pestañas del canal arriba (`ChannelWorkTabs.tsx`, `useWindowDimensions`). «Crear informe» va al
-tope de la lista de Informes, como en la web (28/11). **Diferencia con la web:** RN no tiene portales, así que Pegar, cámara y Subir siguen
-en la cabecera del Drive y las acciones del mapa en su barra, justo bajo la barra de pestañas. Checklist con
-«Pendientes · Plan» en el teléfono: `chat/workPlan/ChecklistSegments.tsx`.
-
-### Server
-
-- Lecturas: `…/services/:serviceId/detail` (`client.service.requested`), `…/billing`
-  (`need: 'money'`), `/clients/:clientId/account` (`client.account.requested`),
-  `…/reports/:reportId/pdf` (`client.report.requested`). Archivos:
-  `server/src/bots/clientFiles.ts`, `clientBillingViewers.ts`, rutas en `workspaceRoutes.ts`.
-- Canales y servicios desde Agentes: `server/src/bots/botClients.ts`; tareas:
-  `bots/botClientTasks.ts`.
-- Plan: `server/src/workStageRoutes.ts` (`GET|POST /api/checklists/stages`) y
-  `taskEvidenceRoutes.ts` (`POST|DELETE /api/checklists/:id/items/:itemId/evidence`).
-
-### Shared
-
-`clientAccess.ts`, `clientChannels.ts`, `clientAccount.ts`, `clientTasks.ts`,
-`serviceAsk.ts`, `serviceBilling.ts`, `serviceDetail.ts`, `serviceDetailSheet.ts`,
-`serviceStages.ts`, `spaceClients.ts`, `appFormKnown.ts`
-(`withoutKnownFields`: el formulario no pregunta lo que el lugar sabe).
-El chat de la cobranza (18/12): `ledgerTalk.ts` (conversación), `ledgerForm.ts` (valores del formulario), `ledgerDesk.ts` (corrida), `ledgerAnswers.ts` (la corrida sobre las respuestas de un lugar, el micrófono abierto y los ganchos comunes de web y APK), con sus `.test.ts`.
-
-### Dependencias
-
-- **Portal:** datos de servicios, pedidos, informes, cobranza, cuenta y liquidación.
-  Portal deja a un miembro sin usuario de Portal ver Detalle y PDF de los 8 tipos
-  públicos (`MEMBER_TOOLS`, 8de4995f). Cuenta y Drive siguen cerrados a esa persona.
-- **Agentes:** crea los canales, publica tarjetas (las de pago no se publican, 6feb8c1),
-  responde las preguntas y firma el rol.
-
-- Quitar una foto del informe desde el visor (27/11) pregunta con el diálogo propio de la app (`useConfirm`,
-  sobre el visor), no con `window.confirm`. `ViewerRemoval.remove` es asíncrono: el visor se cierra al confirmar.
-
-## 3. Diferencias APK vs web
-
-| Tema | Web/PWA | APK |
-| --- | --- | --- |
-| Servicio a pantalla completa | Solo bajo 768 px; arriba, pestañas del canal visibles | Solo en teléfono (< 768 dp) |
-| Volver | «‹ Servicios» o flecha | «‹ Servicios» o flecha, y BACK de Android |
-| Acciones de sección | En la barra (portal) | Ver § APK |
-| Informes en la web ancha | Editor 2.0 de Portal | Formulario propio |
-
-## 4. Historia reciente
-
-- **18/12** · La franja de fotos que esperan en el teléfono (`FieldQueueStrip`) baja su cuenta con cada envío y, al llegar a 0 sin rechazos, muestra «Todo enviado» con un check 3 s (`BandLine`, `bandMark`). Con un rechazado, nunca check.
-
-- **17/12** · Web en el teléfono: «Atrás» en el canal de un cliente sale de a uno: foto, carpeta del Drive, Drive, servicio, «Servicios», Chat y lista. Igual en Cobranza, informes, observaciones, áreas y mapa ampliado. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
-  - Con algo escrito o tomado sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?»: observaciones, álbum y formularios de informe; el avance a mano conserva su propia pregunta.
-
+  - Solo sale a quien puede correr `registrar_pago` o `registrar_gasto` en el espacio; si no hay ninguna, no se dibuja el botón.
+  - Tras registrar, el cuadro de éxito del formulario de Portal no se abre (taparía la conversación y la voz): un formulario normal (el gasto) deja su tarjeta de Portal en la conversación; uno por pasos (el pago) no deja tarjeta de Portal y Obrix dice «Listo, registrado»; la cobranza de la página se refresca detrás.
+  - **Gastos del servicio (José 18/12):** la página del servicio lista sus gastos junto a sus pagos («Gastos · S/ total», con «Por devolver» en los
+    reembolsables; `ServiceBilling.tsx` / `ServiceBillingWeb.tsx`). **Contrato pendiente con agentes y Portal:** vienen en
+    `billing.expenses` de `client.service.requested`: `[{ date: 'YYYY-MM-DD', amount, description, status: 'pagado'|'por_pagar', by?, voucher_url? }]`
+    (`billingOf` en `shared/src/serviceBilling.ts`). Mientras Portal no los envíe la sección no se dibuja; `[]` dice «Todavía no hay gastos registrados.»
 - **15/12 (One UI, lote 3):** `ServiceCard.tsx`, `ServiceLists.tsx`, `reports/ReportUnitsView.tsx` y `reports/UnitAlbumSheet.tsx` toman el ancho medido de su columna (`useAvailableWidth`, `ui/availableWidth.tsx`) para decidir columnas, miniaturas y si el servicio ocupa la pantalla: en tablet el chat va al lado de la lista y la ventana miente.
 - **15/12** · **One UI, lote 2: las pestañas del canal del cliente** (Chat · Cuenta · Servicios · Checklist · Pendientes) siguen el prototipo `out_o9/v5`, en el APK y en la web. Quién ve cada pestaña no cambia.
   - **Barra** (APK `chat/workPlan/ChannelWorkTabs.tsx`, web `spaces/clients/ChannelTabsWeb.tsx`, que sale de `Conversation.tsx`): píldoras de 34 con ícono, con desplazamiento horizontal; la abierta en `bg-primary/10 text-primary`.
@@ -448,7 +359,7 @@ está desactualizado.
   sale vacía (según spec).
 - El server todavía manda `quotes` y `billing` a quien ve montos, por los APK sin la OTA.
 - VAL-SRV y LIQ-SRV en el editor 2.0: pendiente de Portal (según spec §15).
-- **Chat de Obrix de la cobranza, lo probado (18/12):** web (Chrome del arnés, claro y oscuro, escritorio y celular) y APK en el emulador de teléfono: adelanto con voucher por cámara, gasto «por pagar» con voucher ilegible, micrófono abierto (web con micrófono simulado; en el APK solo se vio «Escuchando…», sin frases dichas). **No probado:** tablet, la galería del APK, voz real con Voice Studio, un teléfono de verdad. El APK no tiene render de pruebas: lo cubre `app/.maestro/cuenta-obrix.yaml` con el arnés `E2E_LEDGER=1` (`scripts/e2eLedger.ts`).
+- **Chat de Obrix de la cobranza, lo probado (18/12, arnés local `E2E_LEDGER=1`, no producción):** web en el Chrome del arnés a 430 px y a 1180 px (lista con fecha y del más nuevo al más viejo aunque el servidor los mande al revés; página del servicio con «Gastos»; botón → ventana; adelanto por texto + voucher subido → tarjeta «Adelanto registrado + S/ 5,000.00 … queda en Pagos»; gasto «por devolver» → su tarjeta y su fila con «Por devolver»; al cerrar, la cobranza detrás dice 10 % cobrado) y APK en el emulador de teléfono con `app/.maestro/cuenta-obrix.yaml` de punta a punta (botón, bienvenida, texto, cámara, voucher leído, «sí», tarjeta, cerrar, 10 % cobrado), con el teclado arriba la hoja sube y la barra queda sobre él, y en tablet (1600×2560) la hoja flota dentro del panel del chat. **No probado:** el micrófono abierto dentro de la ventana nueva (se probó en la tarjeta anterior), el «+» de galería del APK, el gasto en el APK, la cola sin señal, voz real de Voice Studio, un teléfono de verdad, y «Gastos» con datos reales de Portal (el contrato `billing.expenses` sigue pendiente).
 - **Alerta a administración al crear un pedido** no existe (solo `order.created` al canal del cliente): depende de agentes/Portal.
 
 ## 7. Tutoriales del canal de cliente

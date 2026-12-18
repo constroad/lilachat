@@ -85,6 +85,7 @@ export * from './ledgerTalk.js';
 export * from './ledgerForm.js';
 export * from './ledgerDesk.js';
 export * from './ledgerAnswers.js';
+export * from './ledgerCard.js';
 export * from './lilaChat.js';
 export * from './vinculacion.js';
 export * from './mensajesFijados.js';

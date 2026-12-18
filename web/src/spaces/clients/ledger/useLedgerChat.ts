@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ledgerDeskOf, ledgerHooks } from '@lilachat/shared';
+import { ledgerDeskOf, ledgerHooks, type LedgerRows } from '@lilachat/shared';
 import { spaceCommands } from '../../../chat/commands/commandsApi';
 import { useAppAnswers } from '../../../chat/commands/useAppAnswers';
 
 export const { useLedgerRows, useSeconds } = ledgerHooks({ useEffect, useState }, spaceCommands);
 
-export type LedgerChatProps = { jwt: string; spaceId: string; serviceId: string; /** After a registration: the figures are asked again. */ onSaved: () => void };
+export type LedgerChatProps = { jwt: string; spaceId: string; serviceId: string; /** What this person may run: the page read them to offer the chat, the chat does not ask again. */ rows: LedgerRows | null; /** After a registration: the figures are asked again. */ onSaved: () => void };
 
 /**
  * Obrix in a service's «Cuenta» on the web (José 18/12): the desk of `@lilachat/shared` with Portal's own forms behind it.
  * The forms run from the space, so their answers are private («Solo tú lo ves»), as the payment's button always was.
  */
-export function useLedgerChat({ jwt, spaceId, serviceId, onSaved }: LedgerChatProps) {
-  const rows = useLedgerRows(jwt, spaceId);
+export function useLedgerChat({ jwt, spaceId, serviceId, rows, onSaved }: LedgerChatProps) {
   const scope = useMemo(() => ({ workspaceId: spaceId }), [spaceId]);
   const answers = useAppAnswers({ jwt, scope });
   // The desk holds one set of ports for its whole life; these always point at the latest.
@@ -23,7 +22,6 @@ export function useLedgerChat({ jwt, spaceId, serviceId, onSaved }: LedgerChatPr
   // Leaving the screen, or changing service: what was left open goes.
   useEffect(() => () => desk.close(), [desk]);
   const view = useSyncExternalStore(desk.subscribe, desk.now);
-  // Portal's own cards (the payment registered, who did it); the open forms are not drawn here.
-  const cards = answers.answers.filter((answer) => answer.state !== 'form' && answer.state !== 'pending');
-  return { desk, view, rows, answers, cards };
+  // Portal's own confirmation card is not drawn: the thread has Obrix's card of what was written (`LedgerCard`), and a refusal is said by Obrix.
+  return { desk, view, rows, answers };
 }

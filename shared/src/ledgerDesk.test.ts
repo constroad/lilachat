@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { formFields, type AppForm } from './appForms.js';
 import { LedgerDesk, type LedgerPorts, type LedgerRun } from './ledgerDesk.js';
 import type { LedgerKind } from './ledgerTalk.js';
+import { ledgerCardOf } from './ledgerCard.js';
 import type { VoucherReading } from './photoReadings.js';
 
 const NOW = new Date('2026-12-18T17:00:00Z');
@@ -54,6 +55,7 @@ describe('an advance, said and with its voucher', () => {
     expect(lines.map((line) => line.who)).toEqual(['me', 'obrix', 'me', 'obrix']);
     expect(lines[2]).toMatchObject({ thumb: 'blob:1' });
     expect(new Set(lines.map((line) => line.key)).size).toBe(4);
+    expect(lines.every((line) => line.at === NOW.getTime())).toBe(true);
   });
 });
 
@@ -185,5 +187,63 @@ describe('closing', () => {
     await Promise.all([desk.attach('a.jpg', 'blob:a').then(() => order.push('a')), desk.hear('Adelanto del cliente').then(() => order.push('b'))]);
     expect(order).toEqual(['a', 'b']);
     expect(open).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** The thread shows what was written as a card of its own, like a movement in the prototype (José 18/12). */
+describe('the card of what was written', () => {
+  const cards = (desk: LedgerDesk<string>) => desk.now().lines.flatMap((line) => (line.card ? [line.card] : []));
+
+  it('an advance leaves its card before Obrix says it is registered, and the card is not read aloud', async () => {
+    const { desk } = setup();
+    await desk.hear('Adelanto del cliente, segunda armada');
+    await desk.attach('v.jpg', 'blob:1');
+    const yes = await desk.hear('Sí');
+    expect(cards(desk)).toEqual([{ kind: 'payment', title: 'Adelanto registrado', amount: '+ S/ 5,000.00', detail: 'Transferencia · op. 004512 · 18 dic · Segunda armada', tone: 'ok' }]);
+    const order = desk.now().lines.map((line) => (line.card ? 'card' : line.who));
+    expect(order.slice(-2)).toEqual(['card', 'obrix']);
+    expect(yes.said.every((line) => !line.card)).toBe(true);
+  });
+
+  it('an expense to be returned says so beside the amount', async () => {
+    const { desk } = setup({ reading: null });
+    await desk.hear('Gasto reembolsable, cemento');
+    await desk.attach('v.jpg', 'blob:3');
+    await desk.hear('S/ 350');
+    await desk.hear('Sí');
+    expect(cards(desk)).toEqual([{ kind: 'expense', title: 'Gasto por devolver registrado', amount: 'S/ 350.00', detail: '18 dic · Cemento', note: 'por devolver', tone: 'warn' }]);
+  });
+
+  it('a refused form leaves no card; the one that goes through leaves one', async () => {
+    const submit = vi.fn<LedgerRun<string>['submit']>().mockResolvedValueOnce({ done: false, errors: {}, message: 'No.' }).mockResolvedValue({ done: true });
+    const { desk } = setup({ submit });
+    await desk.hear('Adelanto del cliente');
+    await desk.attach('v.jpg', 'blob:6');
+    await desk.hear('Sí');
+    expect(cards(desk)).toHaveLength(0);
+    await desk.hear('Sí');
+    expect(cards(desk)).toHaveLength(1);
+  });
+
+  it('without signal the card says it was kept on the phone', async () => {
+    const { desk } = setup({ submit: async () => ({ done: true, kept: true }) });
+    await desk.hear('Adelanto del cliente');
+    await desk.attach('v.jpg', 'blob:12');
+    await desk.hear('Sí');
+    expect(cards(desk)[0]).toMatchObject({ title: 'Adelanto guardado', detail: expect.stringContaining('Sin señal') });
+  });
+});
+
+describe('ledgerCardOf', () => {
+  const now = new Date('2026-12-18T17:00:00Z');
+  it('has no card without an amount or a kind', () => {
+    expect(ledgerCardOf({ hasVoucher: false, dollars: false }, now)).toBeNull();
+    expect(ledgerCardOf({ kind: 'payment', hasVoucher: false, dollars: false }, now)).toBeNull();
+  });
+  it('a day of another year says the year', () => {
+    expect(ledgerCardOf({ kind: 'payment', amount: 10, date: '2025-11-02', hasVoucher: true, dollars: false }, now)?.detail).toBe('2 nov 2025');
+  });
+  it('an expense paid by the company is not marked to return', () => {
+    expect(ledgerCardOf({ kind: 'expense', amount: 80.5, concept: 'Peaje', reimbursable: false, hasVoucher: true, dollars: false }, now)).toEqual({ kind: 'expense', title: 'Gasto registrado', amount: 'S/ 80.50', detail: 'Peaje', tone: 'plain' });
   });
 });

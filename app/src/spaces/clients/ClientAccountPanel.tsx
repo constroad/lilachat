@@ -61,7 +61,7 @@ function DebtRow(props: { index: number; testID: string; icon: LucideIcon; title
 
 const CreditRow = ({ order, index }: { order: CreditOrder; index: number }) => <DebtRow index={index} testID={`credito-${order.id}`} icon={Truck} title={order.product ?? 'Pedido'} line={creditOrderLine(order, new Date())} dueAt={order.dueAt} pending={order.pending} status={order.status} />;
 
-const ServiceRow = ({ service, index, onOpen }: { service: CollectionRow; index: number; onOpen: () => void }) => <DebtRow index={index} testID={`servicio-por-cobrar-${service.id}`} icon={ReceiptText} title={service.name} line={accountServiceLine(service)} dueAt={service.dueAt} pending={service.pending} onOpen={onOpen} />;
+const ServiceRow = ({ service, index, onOpen }: { service: CollectionRow; index: number; onOpen: () => void }) => <DebtRow index={index} testID={`servicio-por-cobrar-${service.id}`} icon={ReceiptText} title={service.name} line={accountServiceLine(service, new Date())} dueAt={service.dueAt} pending={service.pending} onOpen={onOpen} />;
 
 /** A quote (prototype `clientTab('cuenta')`): the red PDF tile, its state as a tinted pill; one tap opens its PDF. */
 function QuoteRow(props: { quote: AccountQuote; index: number; onOpen: () => void }) {

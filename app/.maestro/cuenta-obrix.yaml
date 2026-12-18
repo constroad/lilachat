@@ -1,5 +1,6 @@
-# Obrix in «Cuenta» of a service (José 18/12): an advance of the client, said by text and with the voucher shot by the camera,
-# read, confirmed and registered through Portal's own form.
+# Obrix in «Cuenta» of a service (José 18/12): the button «Registrar con Obrix» opens his chat as a sheet; an advance of the client,
+# said by text and with the voucher shot by the camera, read, confirmed and registered through Portal's own form; closing the
+# sheet shows it in the service's page.
 #
 # Before: `E2E_LEDGER=1 E2E_VOICE=1 E2E_LILA_CHAT=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/), Metro up, the debug
 # build pointing at it (EXPO_PUBLIC_API_URL=http://10.0.2.2:4003), signed in as in `dali.yaml`, and the service «Asfaltado Av.
@@ -11,6 +12,12 @@
 appId: com.lilachat.app
 ---
 - tapOn:
+    id: "registrar-con-obrix"
+- extendedWaitUntil:
+    visible:
+      id: "obrix-cuenta-bienvenida"
+    timeout: 15000
+- tapOn:
     id: "obrix-cuenta-entrada"
 - inputText: "Adelanto del cliente, segunda armada"
 - tapOn:
@@ -18,8 +25,6 @@ appId: com.lilachat.app
 - extendedWaitUntil:
     visible: "Manda la foto del voucher y lo leo\\."
     timeout: 15000
-- tapOn:
-    id: "obrix-cuenta-adjuntar"
 - tapOn:
     id: "obrix-cuenta-camara"
 - extendedWaitUntil:
@@ -46,3 +51,9 @@ appId: com.lilachat.app
 - extendedWaitUntil:
     visible: "Listo, registrado.*"
     timeout: 25000
+# The sheet closes and the page behind has the payment: 5,000 of 48,000 is 10 %.
+- tapOn:
+    id: "obrix-cuenta-cerrar"
+- extendedWaitUntil:
+    visible: ".*10 % cobrado.*"
+    timeout: 20000

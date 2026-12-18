@@ -17,27 +17,49 @@ const LOOK = {
     panel: 'max-h-[92%] rounded-t-2xl bg-surface sm:rounded-2xl',
     header: 'border-b border-outline/15 px-4 py-3',
     title: 'text-base font-bold tracking-tight',
-    body: 'px-4 py-4',
+    body: 'overflow-y-auto px-4 py-4',
     footer: 'border-t border-outline/15 px-4 py-3',
+    width: 'sm:max-w-md',
+    closeHover: 'hover:bg-background',
   },
   sheet: {
     backdrop: 'p-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] sm:p-4',
     panel: 'max-h-[85%] rounded-[30px] bg-sheet text-on-surface',
     header: 'py-1 pl-5 pr-2 sm:pt-3',
     title: 'text-lg font-extrabold',
-    body: 'px-3 pb-3.5',
+    body: 'overflow-y-auto px-3 pb-3.5',
     footer: 'px-5 pb-3.5',
+    width: 'sm:max-w-md',
+    closeHover: 'hover:bg-surface',
   },
   page: {
     backdrop: 'p-0 sm:p-4',
     panel: 'h-full bg-list pt-[env(safe-area-inset-top)] sm:h-auto sm:max-h-[92%] sm:rounded-[30px] sm:pt-0 dark:sm:ring-1 dark:sm:ring-outline/20',
     header: 'min-h-[62px] px-2 py-1.5 sm:pb-2 sm:pl-5 sm:pt-3',
     title: 'text-xl font-bold',
-    body: 'px-3 pb-[calc(40px+env(safe-area-inset-bottom))] sm:pb-5',
+    body: 'overflow-y-auto px-3 pb-[calc(40px+env(safe-area-inset-bottom))] sm:pb-5',
     footer: 'px-4 pb-4',
+    width: 'sm:max-w-md',
+    closeHover: 'hover:bg-surface',
+  },
+  /**
+   * A chat in a window (José 18/12, prototype `svcchat`): a sheet at 91 % of what the screen leaves on a phone (the
+   * backdrop already ends above the keyboard), a dialog at 86 % from `sm`. The body is a column: the thread scrolls
+   * inside it and the writing bar stays at its foot. It enters unless the person asked for less motion (`index.css`).
+   */
+  chat: {
+    backdrop: 'p-0 sm:p-4',
+    panel: 'obrix-chat-modal h-[91%] rounded-t-[28px] bg-chat-bg text-on-surface sm:h-[86%] sm:rounded-[28px] [@media(max-height:480px)]:!h-full dark:sm:ring-1 dark:sm:ring-outline/20',
+    header: 'border-b border-outline/15 pb-2 pl-4 pr-3 pt-3.5',
+    title: 'text-base font-bold',
+    body: 'flex flex-col overflow-hidden',
+    footer: '',
+    width: 'sm:max-w-[600px]',
+    closeHover: 'bg-surface hover:bg-on-surface/10',
   },
 } as const;
 export type OverlayLook = keyof typeof LOOK;
+
 
 /** A sheet that places itself (the space switcher hangs from the list's corner) is dressed the same. */
 export const SHEET_LOOK = LOOK.sheet;
@@ -66,6 +88,8 @@ export function Overlay({
   look = 'plain',
   tab = false,
   unsaved = false,
+  closeLabel,
+  closeTestId,
 }: {
   title: string;
   /** The title on screen, when it is not the window's name for a screen reader. Empty: the content brings its own. */
@@ -82,6 +106,9 @@ export function Overlay({
   tab?: boolean;
   /** Something was written or taken and is not saved: every way out of it (Back, Escape, the X, a tap outside) asks first. */
   unsaved?: boolean;
+  /** What the close button says to a screen reader when «Cerrar» is not enough («Cerrar el chat»). */
+  closeLabel?: string;
+  closeTestId?: string;
 }) {
   const { askToClose: onClose, dialog } = useAskToClose({ changed: unsaved, saving: false }, leave);
   const host = useContext(PageHostContext);
@@ -122,15 +149,15 @@ export function Overlay({
         role="dialog"
         aria-label={title}
         onClick={(evento) => evento.stopPropagation()}
-        className={`relative flex w-full flex-col overflow-hidden shadow-2xl ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} ${style.panel}`}
+        className={`relative flex w-full flex-col overflow-hidden shadow-2xl ${wide ? 'sm:max-w-2xl' : style.width} ${style.panel}`}
       >
         {look === 'sheet' ? <SheetGrab /> : null}
         <header className={`flex gap-2 ${style.header} ${header ? 'items-start' : 'items-center'}`}>
           {heads}
-          <span className={`contents ${bar ? 'max-sm:hidden' : ''}`}><CloseButton onClose={onClose} backArrow={look === 'page' && !header ? 'phone' : 'never'} hover={look === 'plain' ? 'hover:bg-background' : 'hover:bg-surface'} /></span>
+          <span className={`contents ${bar ? 'max-sm:hidden' : ''}`}><CloseButton onClose={onClose} backArrow={look === 'page' && !header ? 'phone' : 'never'} hover={style.closeHover} label={closeLabel} testId={closeTestId} /></span>
         </header>
 
-        <div className={`min-h-0 flex-1 overflow-y-auto ${style.body} ${bar ? 'max-sm:pb-[calc(96px+env(safe-area-inset-bottom))]' : ''}`}>{children}</div>
+        <div className={`min-h-0 flex-1 ${style.body} ${bar ? 'max-sm:pb-[calc(96px+env(safe-area-inset-bottom))]' : ''}`}>{children}</div>
 
         {footer ? <div className={style.footer}>{footer}</div> : null}
         {bar ? <div className="sm:hidden">{bar}</div> : null}
@@ -149,9 +176,9 @@ const CLOSE_STYLE = {
   never: 'text-on-surface-variant',
 } as const;
 
-function CloseButton({ onClose, backArrow, hover }: { onClose: () => void; backArrow: keyof typeof CLOSE_STYLE; hover: string }) {
+function CloseButton({ onClose, backArrow, hover, label, testId }: { onClose: () => void; backArrow: keyof typeof CLOSE_STYLE; hover: string; label?: string; testId?: string }) {
   return (
-    <button type="button" data-testid="btn-cerrar-overlay" aria-label="Cerrar" onClick={onClose} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${hover} ${CLOSE_STYLE[backArrow]}`}>
+    <button type="button" data-testid={testId ?? 'btn-cerrar-overlay'} aria-label={label ?? 'Cerrar'} onClick={onClose} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${hover} ${CLOSE_STYLE[backArrow]}`}>
       {backArrow === 'never' ? null : <ArrowLeft size={22} className={backArrow === 'phone' ? 'sm:hidden' : undefined} />}
       {backArrow === 'always' ? null : <X size={20} className={backArrow === 'phone' ? 'hidden sm:block' : undefined} />}
     </button>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { billingOf, billingSummary, dueStatus, moneyOf } from './serviceBilling.js';
-import { detailTabs, longDayOf, serviceDetailOf } from './serviceDetail.js';
+import { billingOf, billingSummary, dueStatus, expensesTotal, moneyOf } from './serviceBilling.js';
+import { detailTabs, expenseLine, longDayOf, serviceDetailOf } from './serviceDetail.js';
 
 /** A service's collection (design f-05), as agentes answers it inside `client.service.requested` (shape closed with Portal e7d3ffd7). */
 const raw = {
@@ -101,5 +101,53 @@ describe('the detail carries it', () => {
   it('a due day reads with its year', () => {
     expect(longDayOf('2026-11-15')).toBe('15 nov 2026');
     expect(longDayOf('pronto')).toBe('pronto');
+  });
+});
+
+/** José 18/12: a service lists its expenses beside its payments. Portal sends them in `billing.expenses` (a contract still to close with agentes). */
+describe('the service\'s expenses', () => {
+  const withExpenses = {
+    ...raw,
+    expenses: [
+      { date: '2026-12-18', amount: 45, description: 'Peaje', status: 'pagado', by: 'Rosa Díaz' },
+      { date: '2026-12-09', amount: 495.5, description: 'Petróleo de la camioneta', status: 'por_pagar', by: 'Mario Quispe', voucher_url: 'https://lila.constroad.com/files/g1.jpg' },
+      { date: 'ayer', amount: 5, description: 'No cuenta' },
+      { date: '2026-12-10', amount: 0, description: 'Sin monto' },
+      { date: '2026-12-11', amount: 10 },
+    ],
+  };
+
+  it('keeps the valid ones: a day, an amount and what it was', () => {
+    expect(billingOf(withExpenses)!.expenses).toEqual([
+      { date: '2026-12-18', amount: 45, description: 'Peaje', reimbursable: false, by: 'Rosa Díaz' },
+      { date: '2026-12-09', amount: 495.5, description: 'Petróleo de la camioneta', reimbursable: true, by: 'Mario Quispe', voucherUrl: 'https://lila.constroad.com/files/g1.jpg' },
+    ]);
+  });
+
+  it('«por pagar» or a reimbursable mark means to be returned to the person', () => {
+    const one = (extra: object) => billingOf({ ...raw, expenses: [{ date: '2026-12-18', amount: 10, description: 'x', ...extra }] })!.expenses![0]!.reimbursable;
+    expect(one({ status: 'por_pagar' })).toBe(true);
+    expect(one({ reimbursable: true })).toBe(true);
+    expect(one({ status: 'pagado' })).toBe(false);
+    expect(one({})).toBe(false);
+  });
+
+  it('a billing that does not say its expenses has none to show; one that says «none» shows an empty list', () => {
+    expect(billingOf(raw)!.expenses).toBeUndefined();
+    expect(billingOf({ ...raw, expenses: [] })!.expenses).toEqual([]);
+    expect(billingOf({ ...raw, expenses: 'x' })!.expenses).toBeUndefined();
+  });
+
+  it('adds them up, and a billing without expenses adds none', () => {
+    expect(expensesTotal(billingOf(withExpenses)!)).toBe(540.5);
+    expect(expensesTotal(billingOf(raw)!)).toBe(0);
+  });
+
+  it('the line says the day, who paid it and who registered it', () => {
+    const now = new Date('2026-12-18T17:00:00Z');
+    const [paid, returned] = billingOf(withExpenses)!.expenses!;
+    expect(expenseLine(paid!, now)).toBe('18 dic · Pagado por la empresa · Registró Rosa Díaz');
+    expect(expenseLine(returned!, now)).toBe('9 dic · Registró Mario Quispe');
+    expect(expenseLine({ ...paid!, date: '2025-12-18', by: undefined }, now)).toBe('18 dic 2025 · Pagado por la empresa');
   });
 });

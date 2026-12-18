@@ -3,7 +3,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import { Image } from 'expo-image';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { Crop, Video, X } from 'lucide-react-native';
+import { Crop, Pencil, Video, X } from 'lucide-react-native';
 import { armarEnvioDeFotos, quitarFoto, type FotoAEnviar, type FotoElegida } from './envioDeFotos';
 import { sendTitleOf } from './envioDeFotos';
 import { shotsKeyOf } from './envioDeFotos';
@@ -13,6 +13,7 @@ import { SendButton, WritingBar, WritingPill } from './writingBar/WritingBar';
 import { WritingField } from './writingBar/WritingField';
 import { useWritingField } from './writingBar/useWritingField';
 import { CropEditor } from './crop/CropEditor';
+import { DrawEditor } from './draw/DrawEditor';
 import { VideoPreview } from './camara/VideoPreview';
 import { StampedPreview } from './camara/StampedPreview';
 
@@ -40,6 +41,8 @@ export function EnviarFotos(props: {
   const [hd, setHd] = useState(false);
   /** The photo being cropped (01/11, like WhatsApp). */
   const [cropping, setCropping] = useState<FotoElegida | null>(null);
+  /** The photo being drawn on (José 17/12), over this screen like the crop. */
+  const [drawing, setDrawing] = useState<FotoElegida | null>(null);
 
   // Cada vez que se abre con fotos nuevas, arranca de cero. By the shots, not the array: the camera
   // hands a new list on each render and the caption being typed was wiped (José 13/11).
@@ -50,16 +53,17 @@ export function EnviarFotos(props: {
     setPies({});
     setHd(false);
     setCropping(null);
+    setDrawing(null);
     // The shots, by their key: the list itself is new on every render of the camera.
   }, [shotsKey]);
   const { backRef } = props;
   useEffect(() => {
     if (!backRef) return;
-    backRef.current = cropping ? () => setCropping(null) : null;
+    backRef.current = cropping ? () => setCropping(null) : drawing ? () => setDrawing(null) : null;
     return () => {
       backRef.current = null;
     };
-  }, [backRef, cropping]);
+  }, [backRef, cropping, drawing]);
 
   const vista = fotos[actual];
   // The field shows the caption of the picture in view; what is typed is kept by picture.
@@ -72,9 +76,10 @@ export function EnviarFotos(props: {
   }, [uri, shotsKey]);
   const esVideo = (foto?: FotoElegida) => Boolean(foto?.mimeType?.startsWith('video/'));
 
-  // The cut photo takes the place of the original and keeps its caption.
+  // The cut (or drawn on) photo takes the place of the original and keeps its caption.
   const onCropped = (original: FotoElegida, cropped: FotoElegida) => {
     setCropping(null);
+    setDrawing(null);
     if (cropped.uri === original.uri) return;
     setFotos((before) => before.map((photo) => (photo.uri === original.uri ? cropped : photo)));
     setPies(({ [original.uri]: caption, ...rest }) => (caption === undefined ? rest : { ...rest, [cropped.uri]: caption }));
@@ -100,6 +105,11 @@ export function EnviarFotos(props: {
         {vista && !esVideo(vista) ? (
           <Pressable testID="btn-recortar" accessibilityLabel="Recortar y girar" onPress={() => setCropping(vista)} className="h-11 w-11 items-center justify-center">
             <Crop size={22} color="white" />
+          </Pressable>
+        ) : null}
+        {vista && !esVideo(vista) ? (
+          <Pressable testID="btn-dibujar" accessibilityLabel="Dibujar sobre la foto" onPress={() => setDrawing(vista)} className="h-11 w-11 items-center justify-center">
+            <Pencil size={22} color="white" />
           </Pressable>
         ) : null}
         <Pressable
@@ -174,12 +184,13 @@ export function EnviarFotos(props: {
         <SendButton testID="btn-enviar-fotos" label="Enviar" onPress={() => props.onEnviar(armarEnvioDeFotos(fotos, pies), { hd })} />
       </WritingBar>
       {cropping ? <CropEditor photo={cropping} onCancel={() => setCropping(null)} onDone={(cropped) => onCropped(cropping, cropped)} /> : null}
+      {drawing ? <DrawEditor photo={drawing} onCancel={() => setDrawing(null)} onDone={(drawn) => onCropped(drawing, drawn)} /> : null}
     </KeyboardAvoidingView>
   );
   if (props.embebido) return props.fotos.length > 0 ? <View className="absolute inset-0">{contenido}</View> : null;
   return (
     // Fundido y no deslizamiento (20/10): desde la cámara, la foto aparece en el acto.
-    <Modal visible={props.fotos.length > 0} animationType="fade" onRequestClose={() => (cropping ? setCropping(null) : props.onCancelar())}>
+    <Modal visible={props.fotos.length > 0} animationType="fade" onRequestClose={() => (cropping ? setCropping(null) : drawing ? setDrawing(null) : props.onCancelar())}>
       {contenido}
     </Modal>
   );

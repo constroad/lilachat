@@ -46,17 +46,22 @@ export function RatioBar(props: { aspect: number | null; onPick: (aspect: number
   );
 }
 
-/** What is happening, and «Listo». */
-export function CropFooter(props: { failed: boolean; busy: boolean; ready: boolean; onDone: () => void }) {
+/** What the footer says while editing, saving and after a failure. */
+export type FooterTexts = { idle: string; busy: string; failed: string };
+const CROP_TEXTS: FooterTexts = { idle: 'Arrastra las esquinas para recortar', busy: 'Recortando…', failed: 'No se pudo recortar. Inténtalo de nuevo.' };
+
+/** What is happening, and «Listo». The pencil uses it too, with its own words. */
+export function CropFooter(props: { failed: boolean; busy: boolean; ready: boolean; onDone: () => void; texts?: FooterTexts; doneTestID?: string }) {
+  const texts = props.texts ?? CROP_TEXTS;
   const colors = useColores();
   const margins = useMargenes();
   const enabled = props.ready && !props.busy;
   return (
     <View className="flex-row items-center px-4 pt-1" style={{ paddingBottom: margins.pie + 8 }}>
       <Text className="flex-1 text-[13px]" style={{ color: props.failed ? colors.error : 'rgba(255,255,255,0.7)' }}>
-        {props.failed ? 'No se pudo recortar. Inténtalo de nuevo.' : props.busy ? 'Recortando…' : 'Arrastra las esquinas para recortar'}
+        {props.failed ? texts.failed : props.busy ? texts.busy : texts.idle}
       </Text>
-      <Pressable testID="btn-listo-recorte" disabled={!enabled} onPress={props.onDone} className="min-h-[44px] items-center justify-center rounded-full bg-primary px-6" style={{ opacity: enabled ? 1 : 0.6 }}>
+      <Pressable testID={props.doneTestID ?? 'btn-listo-recorte'} disabled={!enabled} onPress={props.onDone} className="min-h-[44px] items-center justify-center rounded-full bg-primary px-6" style={{ opacity: enabled ? 1 : 0.6 }}>
         <Text className="text-[15px] font-semibold" style={{ color: colors['on-primary'] }}>Listo</Text>
       </Pressable>
     </View>

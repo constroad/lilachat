@@ -4,7 +4,8 @@ import { Image } from 'expo-image';
 import { reportarError } from '../../ui/reportarError';
 import type { FotoElegida } from '../envioDeFotos';
 import { aspectCrop, dragCrop, fitContain, handleAt, nextRotation, toFraction, type Handle, type Rect, type Rotation } from '@lilachat/shared';
-import { cropPhoto, loadCropPreview, type CropPreview } from './cropPhoto';
+import { cropPhoto, type CropPreview } from './cropPhoto';
+import { useCropPreview } from './useCropPreview';
 import { CropFrame } from './CropFrame';
 import { CropFooter, CropHeader, RatioBar } from './CropControls';
 
@@ -83,27 +84,6 @@ export function CropEditor(props: { photo: FotoElegida; /** One shape and no oth
       <CropFooter failed={failed || previewFailed} busy={busy} ready={crop !== null} onDone={() => void finish()} />
     </View>
   );
-}
-
-/** The small copy the screen draws, released when the editor closes. */
-function useCropPreview(photo: FotoElegida): { preview: CropPreview | null; failed: boolean } {
-  const [preview, setPreview] = useState<CropPreview | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    let loaded: CropPreview | null = null;
-    loadCropPreview(photo)
-      .then((result) => (alive ? setPreview((loaded = result)) : result.release()))
-      .catch((error: unknown) => {
-        reportarError('CropEditor.preview', error);
-        if (alive) setFailed(true);
-      });
-    return () => {
-      alive = false;
-      loaded?.release();
-    };
-  }, [photo]);
-  return { preview, failed };
 }
 
 /**

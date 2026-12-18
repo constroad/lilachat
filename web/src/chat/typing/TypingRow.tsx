@@ -9,11 +9,11 @@ export type Typist = { id: string; name: string; foto?: string };
  * (up to three) and the dots, no words; the header keeps saying it. Its height opens in 160 ms; it goes in one frame,
  * when their message takes its place. The APK twin is `app/src/chat/typing/TypingRow.tsx`.
  */
-export function TypingRow({ who }: { who: readonly Typist[] }) {
+export function TypingRow({ who, onOpened }: { who: readonly Typist[]; /** Its height finished opening: the list at the end follows it. */ onOpened?: () => void }) {
   const ids = typingFaces(who.map((one) => one.id));
   const faces = ids.map((id) => who.find((one) => one.id === id)!);
   return (
-    <div data-testid="escribiendo" role="status" aria-label={`${faces.map((one) => one.name).join(', ')} ${faces.length > 1 ? 'están' : 'está'} escribiendo`} className="overflow-hidden" style={{ animation: `motion-typing-open ${cssMotion('typingFade')} both` }}>
+    <div data-testid="escribiendo" role="status" aria-label={`${faces.map((one) => one.name).join(', ')} ${faces.length > 1 ? 'están' : 'está'} escribiendo`} className="overflow-hidden" onAnimationEnd={(event) => event.target === event.currentTarget && onOpened?.()} style={{ animation: `motion-typing-open ${cssMotion('typingFade')} both` }}>
       <div className="flex h-9 items-center gap-2 pt-1.5">
         <span className="flex">
           {faces.map((one, index) => (

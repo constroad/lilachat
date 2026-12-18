@@ -34,6 +34,7 @@ import { FORM_SHORTCUTS, formsAnswer, formsDelayMs, KNOWN_PAYMENT, KNOWN_SERVICE
 import { reportAnswer, REPORT_CLIENT, REPORTS_ON, seedReportClient } from './e2eReports.js';
 import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.js';
 import { LILA_CLIENT_ID, LILA_EVENTS_PATH, voiceDoor, VOICE_ON } from './e2eVoice.js';
+import { motionDoor, setMotionContext } from './e2eMotion.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
 /** The QA session (a device secret of the in-memory database) and the events stay outside the repo. */
@@ -186,6 +187,8 @@ function startHook() {
     req.on('data', (chunk: Buffer) => (raw += chunk.toString()));
     req.on('end', () => {
       if (VOICE_ON && voiceDoor(req, raw, res, OUT_DIR)) return;
+      // Writing, a card that changes and a long wait, live (`e2eMotion.ts`, José 17/12).
+      if (motionDoor(req, res, call)) return;
       // The browser of the E2E reads its QA session here, so the values never travel through a chat.
       if (req.method === 'GET' && req.url?.startsWith('/session')) {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end(req.url.includes('as=member') ? memberSession : session);
@@ -482,6 +485,7 @@ async function main() {
   await quoteCards(ids.quotesChatId);
   if (REPORTS_ON) await seedReports(ids);
   await seedLinkChats(ids, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://10.0.2.2:${HOOK_PORT}` });
+  setMotionContext({ api: API, token: TOKEN, quotesChatId: ids.quotesChatId, people: { rosa: ids.rosa, marco: ids.marco } });
   session = JSON.stringify({ perfil: { userId: String(ids.jose._id), phone: `51${QA_PHONE}`, name: 'José QA', deviceId: ids.deviceId }, credential: { deviceId: ids.deviceId, deviceSecret: ids.secret }, spaceId: String(ids.space._id), quotesChatId: ids.quotesChatId });
   writeFileSync(path.join(OUT_DIR, 'session.json'), session);
   console.log(`[e2e-dali] listo: datos sembrados; sesión y eventos en ${OUT_DIR}`);

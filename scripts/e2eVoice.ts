@@ -13,6 +13,8 @@ export const VOICE_ON = process.env.E2E_VOICE === '1';
 /** The one id the server takes as agentes' developer app (`botApps.ts`). */
 export const LILA_CLIENT_ID = 'lca_lnkjg6KXzr_GBiF-YG3V';
 export const LILA_EVENTS_PATH = '/lila/events';
+/** How late Lila answers /lila; `E2E_LILA_DELAY_MS=25000` to watch the wait count its seconds (José 17/12). */
+const LILA_DELAY_MS = Number(process.env.E2E_LILA_DELAY_MS) || 900;
 
 let said: string[] = ['¿Cuántos cubos salieron hoy?', 'Crea los enlaces del pedido de mañana', 'Sí, envíalos'];
 let voiceOff = false;
@@ -65,7 +67,7 @@ const say: Door = (req, _raw, res, outDir) => {
 const lilaEvents: Door = (_req, raw, res) => {
   const event = JSON.parse(raw || '{}') as { type?: string; data?: Parameters<typeof lilaAnswer>[0] & { command?: string } };
   const answer = event.type === 'command.invoked' && event.data?.command === 'lila' ? lilaAnswer(event.data) : {};
-  setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer)), event.type === 'command.invoked' ? 900 : 0);
+  setTimeout(() => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer)), event.type === 'command.invoked' ? LILA_DELAY_MS : 0);
 };
 
 const DOORS: Record<string, Door> = {

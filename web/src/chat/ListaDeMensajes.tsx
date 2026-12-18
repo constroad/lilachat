@@ -101,7 +101,11 @@ export function ListaDeMensajes(props: Props) {
   const newBelow = lejos ? unreadBelow(mensajes, yo, seenSeq) : 0;
   const lastMessage = mensajes.at(-1);
   const lastMineKey = !lastMessage ? undefined : lastMessage.senderId === yo ? lastMessage.clientKey || `seq-${lastMessage.seq}` : null;
-  useFollowTheEnd({ pegado, intent, bajar, alto: virtualizador.getTotalSize(), cantidad: filas.length, chatId: chat.id, lastMineKey });
+  // Someone writing grows the end too (José 17/12): whoever is at the end follows the row, whoever reads above stays.
+  useFollowTheEnd({ pegado, intent, bajar, alto: virtualizador.getTotalSize() + props.escribiendo.length, cantidad: filas.length, chatId: chat.id, lastMineKey });
+  const followTyping = () => {
+    if (pegado.current && intent.current() !== 'up') bajar();
+  };
   const layerRef = useRef<HTMLDivElement>(null);
   const scrolledTo = useRef(0);
   const lastRow = rowKeys.at(-1);
@@ -207,7 +211,7 @@ export function ListaDeMensajes(props: Props) {
             );
           })}
         </div>
-        {props.escribiendo.length ? <TypingRow who={props.escribiendo} /> : null}
+        {props.escribiendo.length ? <TypingRow who={props.escribiendo} onOpened={followTyping} /> : null}
       </div>
       {lejos ? (
         <button type="button" data-testid="btn-bajar" aria-label={newBelow ? `Ir al último mensaje, ${newBelow} sin leer` : 'Ir al último mensaje'} onClick={props.ventana ? props.ventana.onIrAlUltimo : goToEnd} className="absolute bottom-3 right-4 grid h-10 w-10 place-items-center rounded-full border border-outline/15 bg-surface text-on-surface-variant shadow-md hover:bg-background">

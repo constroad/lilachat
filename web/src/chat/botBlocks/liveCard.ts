@@ -9,6 +9,8 @@ export const LiveBlockIndex = createContext<number | null>(null);
 export function useLiveFrom(part: string, value: number): number | null {
   const memo = useRef<LiveMemo>(null);
   const step = liveStep(memo.current, livePartKey(useContext(LiveCardKey), useContext(LiveBlockIndex), part), value);
-  useLayoutEffect(() => void (memo.current = step.memo));
+  useLayoutEffect(() => {
+    memo.current = step.memo;
+  });
   return step.from;
 }

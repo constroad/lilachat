@@ -288,13 +288,18 @@ async function allowedUse(userId: Types.ObjectId, scope: CommandScope, appId: un
   return may ? { place, app, installation, setting, trigger } : notAllowedHere(shortcut ? `«${shortcut.name}»` : `/${name}`);
 }
 
-async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unknown, asked: Trigger, formsLevel: number, keyed?: KeyedRun): Promise<CommandOutcome | CommandError> {
+/** Talking to the assistant by voice costs: only in a space whose admin turned it on (José 18/12). Typed, it works as always. */
+async function allowedWithVoice(userId: Types.ObjectId, scope: CommandScope, appId: unknown, asked: Trigger): Promise<Allowed | CommandError> {
   const allowed = await allowedUse(userId, scope, appId, asked);
+  if ('error' in allowed || allowed.trigger.kind !== 'command' || !allowed.trigger.spoken) return allowed;
+  return (await lilaChatOn(allowed.place.workspaceId)) ? allowed : fail(403, 'assistant_off', 'Hablar con Obrix no está activo en este espacio.');
+}
+
+async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unknown, asked: Trigger, formsLevel: number, keyed?: KeyedRun): Promise<CommandOutcome | CommandError> {
+  const allowed = await allowedWithVoice(userId, scope, appId, asked);
   if ('error' in allowed) return allowed;
   const { place, app, installation, setting, trigger } = allowed;
   const name = nameOf(trigger);
-  // Talking to the assistant by voice costs: only in a space whose admin turned it on (José 18/12). Typed, it works as always.
-  if (trigger.kind === 'command' && trigger.spoken && !(await lilaChatOn(place.workspaceId))) return fail(403, 'assistant_off', 'Hablar con Obrix no está activo en este espacio.');
   // A failed run stays a week: its `failure` is how a «no pudo responder» gets explained (23/10).
   void BotCommandRunModel.deleteMany({ $or: [{ expiresAt: { $lt: new Date() }, failure: { $exists: false } }, { expiresAt: { $lt: new Date(Date.now() - FAILED_RUN_KEPT_MS) } }] }).catch((error: unknown) => console.error('[bots] no se pudieron purgar comandos vencidos:', error instanceof Error ? error.message : error));
   const { chat } = place;

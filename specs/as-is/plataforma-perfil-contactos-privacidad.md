@@ -268,3 +268,4 @@ entrar, purga, idempotencia, traspaso), `shared/src/accountDeletion.test.ts`,
 `web/src/account/*.test.ts*` (3), `app/src/api/accountDeletionApi.test.ts`.
 
 **Maestro:** ninguno.
+- **18/12:** el asistente se llama Obrix en los textos de esta parte (el aviso del chat secreto: «Obrix no puede leerlo»).

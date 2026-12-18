@@ -110,7 +110,13 @@ export function ChatBottom(props: {
 
   return (
     <>
-      <Animated.View style={barStyle}>{props.children}</Animated.View>
+      <Animated.View style={barStyle}>
+        {/* The chat's own background behind the bar and what floats over it (José 18/12, #planta): lifted by the
+            keyboard or the panel, the bar rides over the list, and a card scrolled there showed between the «+»,
+            the pill and the send button. Without the keyboard the list already ends above it: nothing changes. */}
+        <View pointerEvents="none" testID="fondo-de-la-barra" className="absolute inset-0 bg-fondo-chat" />
+        {props.children}
+      </Animated.View>
       {used ? (
         <Animated.View testID="zona-panel-emojis" pointerEvents={open ? 'auto' : 'none'} className="absolute bottom-0 left-0 right-0" style={[{ height, paddingHorizontal: PANEL_SIDE_GAP, paddingTop: PANEL_TOP_GAP, paddingBottom: Math.max(PANEL_SIDE_GAP, margins.pie) }, panelStyle]}>
           <View className="flex-1 overflow-hidden rounded-[30px] bg-sheet shadow-lg">

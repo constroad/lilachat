@@ -358,6 +358,8 @@ export function HiloScreen(props: {
           />
         ) : null}
         <KeyboardStickyView offset={{ closed: 0, opened: margenes.pie }}>
+        {/* Lifted by the keyboard, the bar rides over the replies: the thread's background keeps them from showing between its buttons (18/12). */}
+        <View pointerEvents="none" className="absolute inset-0 bg-background" />
         {attach.pasteChip}
         {props.notice}
         <SugerenciasDeMencion

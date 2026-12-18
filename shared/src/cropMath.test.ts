@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aspectCrop, dragCrop, fitContain, handleAt, isWholeImage, nextRotation, toFraction, toPixels } from './cropMath';
+import { aspectCrop, dragCrop, fitContain, handleAt, isWholeImage, nextRotation, toFraction, toPixels } from './cropMath.js';
 
 /** Cropping a photo before sending it, like WhatsApp (José 01/11: «no hay forma de recortar la imagen»). */
 const bounds = { x: 0, y: 100, width: 400, height: 300 };

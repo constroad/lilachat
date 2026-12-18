@@ -1,11 +1,15 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
+import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedProps, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { Layer, Point, Rect as Frame } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
+import { PenOverlay, StrokeLines } from '../draw/PenLayers';
+
+/** A line saved without its width (older stickers) draws at this share of the side. */
+const DEFAULT_STROKE_WIDTH = 0.02;
 
 /** One UI (José 15/12, prototype `.chk`): a dark checkerboard of 12 px squares on the black editor. */
 const CHECKER = 12;
@@ -15,12 +19,8 @@ const CANVAS_RADIUS = 22;
 const BOX_PADDING = 8;
 const HANDLE = 22;
 const ROTATE_HANDLE_GAP = 26;
-/** Minimum pencil step (fraction of the side) so a stroke is not thousands of points. */
-const PEN_STEP = 0.004;
 /** How visible the whole photo is behind the cutout while restoring (Telegram shows it faded). */
 const BACKDROP_OPACITY = 0.35;
-
-const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 export type LayerTransform = { x: number; y: number; scale: number; rotation: number };
 
@@ -36,17 +36,6 @@ function Checkers({ width, height }: { width: number; height: number }) {
         </Pattern>
       </Defs>
       <Rect width={width} height={height} fill="url(#checkers)" />
-    </Svg>
-  );
-}
-
-const strokePath = (points: Point[], side: number) => points.map((point, index) => `${index ? 'L' : 'M'}${(point.x * side).toFixed(1)} ${(point.y * side).toFixed(1)}`).join(' ');
-
-/** A drawn line: a full-size SVG that does not take touches. */
-function StrokeView({ layer, side }: { layer: Layer; side: number }) {
-  return (
-    <Svg width={side} height={side} style={{ position: 'absolute' }} pointerEvents="none">
-      <Path d={strokePath(layer.points ?? [], side)} stroke={layer.color} strokeWidth={(layer.width ?? 0.02) * side} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </Svg>
   );
 }
@@ -183,40 +172,6 @@ function LayerView(props: { layer: Layer; side: number; selected: boolean; guide
   );
 }
 
-/** The pencil: a finger line drawn live, handed over when the finger lifts. */
-function PenOverlay({ side, color, width, onStroke }: { side: number; color: string; width: number; onStroke: (points: Point[]) => void }) {
-  const points = useSharedValue<Point[]>([]);
-  const path = useSharedValue('');
-  const draw = Gesture.Pan()
-    .minDistance(0)
-    .onBegin((event) => {
-      points.value = [{ x: event.x / side, y: event.y / side }];
-      path.value = `M${event.x} ${event.y}`;
-    })
-    .onUpdate((event) => {
-      const last = points.value[points.value.length - 1];
-      const next = { x: event.x / side, y: event.y / side };
-      if (last && Math.hypot(next.x - last.x, next.y - last.y) < PEN_STEP) return;
-      points.value = [...points.value, next];
-      path.value = `${path.value} L${event.x} ${event.y}`;
-    })
-    .onFinalize(() => {
-      runOnJS(onStroke)(points.value);
-      points.value = [];
-      path.value = '';
-    });
-  const animatedProps = useAnimatedProps(() => ({ d: path.value }));
-  return (
-    <GestureDetector gesture={draw}>
-      <View testID="lienzo-lapiz" style={{ position: 'absolute', width: side, height: side }}>
-        <Svg width={side} height={side} pointerEvents="none">
-          <AnimatedPath animatedProps={animatedProps} stroke={color} strokeWidth={width * side} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        </Svg>
-      </View>
-    </GestureDetector>
-  );
-}
-
 /**
  * The editor canvas (design `s1-app-crear-sticker`): a tall checkered card
  * with the square sticker in the middle, the photo, the layers on top and,
@@ -263,7 +218,7 @@ export function StickerCanvas(props: {
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: side / 2 - 0.5, left: 0, height: 1, width: side, backgroundColor: colors.primary }, horizontalStyle]} />
         {props.layers.map((layer) =>
           layer.kind === 'stroke' ? (
-            <StrokeView key={layer.id} layer={layer} side={side} />
+            <StrokeLines key={layer.id} lines={[{ color: layer.color, width: layer.width ?? DEFAULT_STROKE_WIDTH, points: layer.points ?? [] }]} size={{ width: side, height: side }} />
           ) : (
             <LayerView
               key={layer.id}
@@ -277,7 +232,7 @@ export function StickerCanvas(props: {
             />
           )
         )}
-        {props.pen ? <PenOverlay side={side} color={props.pen.color} width={props.pen.width} onStroke={props.onStroke} /> : null}
+        {props.pen ? <PenOverlay size={{ width: side, height: side }} color={props.pen.color} width={props.pen.width} onStroke={props.onStroke} /> : null}
       </View>
       {props.busy ? <ActivityIndicator testID="sticker-aplicando" color={colors.primary} style={{ position: 'absolute', right: 16, top: 16 }} /> : null}
       {props.cutoutBadge ? (

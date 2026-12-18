@@ -16,7 +16,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Clip ordenado (diseño `m-01`): `AttachSheet.tsx`, con «Fotos recientes» primero (13/11) y la galería entera (pendiente 113). Desde el 16/12 las opciones van en una sola cuadrícula de cuatro por fila con íconos de color sólido (prototipo `adjuntar`).
 - Varios a la vez (pendiente 112): `attachSelection.ts`, `useAdjuntosDelChat.ts`, `useArchivosDelChat.ts`.
 - Vista previa antes de enviar con pie y «HD»: `EnviarFotos.tsx`, `envioDeFotos.ts`, `shrinkPhoto.ts`. El pie usa el campo del chat (`writingBar/`, 16/12), uno por foto. La × de una miniatura en espera ya no abarca su centro: tocarla la abre (`StagedStrip.tsx`).
-- Recortar y girar antes de enviar (01/11, como WhatsApp): `crop/CropEditor.tsx`, `CropFrame.tsx`, `cropMath.ts`, `cropPhoto.ts`.
+- Recortar y girar antes de enviar (01/11, como WhatsApp): `crop/CropEditor.tsx`, `CropFrame.tsx`, `cropPhoto.ts`, `useCropPreview.ts`; los números del marco en `shared/src/cropMath.ts` (17/12, antes en el APK).
+- Dibujar antes de enviar (17/12, José: «dibujar trazos tanto en el apk como en el pwa»): en «Enviar fotos» (la vista que abre tocar una miniatura del campo, o la cámara), el lápiz junto a «Recortar» abre `draw/DrawEditor.tsx` encima, como el recorte: cinco colores, tres grosores y «Deshacer», los mismos de la web (`shared/src/photoMarkup.ts`). La foto de pantalla es la copia chica del recorte; el trazo en vivo es el lápiz del editor de stickers, ahora compartido (`draw/PenLayers.tsx`, también lo usa `StickerCanvas.tsx`). «Listo» pinta los trazos en la foto a tamaño real con un WebView oculto que corre un canvas (`draw/useStrokeBurner.tsx`, `burnerPage.ts`): el APK no tiene Skia ni captura de vistas y un módulo nativo nuevo no sale por OTA; `react-native-webview` ya está en el APK. Un HEIC pasa antes a JPEG con `expo-image-manipulator`. La foto pintada reemplaza a la elegida, conserva su pie y su sello (lo quema el server) y sigue por la misma cola. Atrás cierra el dibujo, no la foto.
 - Fotos elegidas esperan como miniaturas dentro del campo (13/11): `StagedStrip.tsx`. Desde el 15/12 (`specs/CHAT-MOTION.spec.md`, lote c) cada miniatura nueva crece de 0,6 a 1 con fundido (240 ms, 30 ms entre una y otra), la que se quita se achica (180 ms) y las demás cierran el hueco, y la franja abre su alto en 240 ms: el texto baja suave. Los tiempos salen de `shared/src/chatMotion.ts`.
 - Pegar una imagen copiada: `useClipboardImage.ts`, `PasteImageChip.tsx`.
 - Reintento (26/11): 401, 408, 429, 502, 503 y 504 vuelven a la cola (`isRetryableUploadStatus`); antes solo 503.
@@ -160,6 +161,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Clip: `AttachMenu.tsx` (diseño `m-01`): la misma cuadrícula, con las cinco opciones de la web; la explicación de cada una es su `title` (16/12).
 - Diálogo de envío con pie, «HD» y quitar: `EnviarArchivos.tsx` (`SendFilesDialog`), `stagedFiles.ts`, `StagedFilesWeb.tsx`. El pie y enviar son la barra del chat (`writingBar/`, 16/12). Desde el 15/12 (CHAT-MOTION c) las miniaturas de `StagedFilesWeb` crecen al llegar (30 ms entre una y otra), la que se quita se achica 180 ms antes de irse y la franja abre su alto; cada archivo tiene una clave estable, así quitar uno no reanima los siguientes. El anillo web (`AnilloDeSubida.tsx`) anima su arco, y la foto va a media opacidad hasta enviarse (`PictureInBubble.tsx`, lote d). Keyframes `motion-*` en `index.css`, tiempos de `shared/src/chatMotion.ts`.
 - Archivos en espera dentro del campo; el botón dice «Enviar» (13/11).
+- Editar una foto antes de enviarla (17/12, José: «no puedo tocar el thumbnail para editarlo o recortar»): tocar la miniatura de una foto JPEG, PNG o WebP en el campo abre `media/photoEdit/PhotoEditorWeb.tsx` (cargado aparte, `lazyChunk`). «Dibujar»: cinco colores, tres grosores y «Deshacer»; «Recortar»: esquinas, bordes o el marco entero, y «Restablecer». «Listo» dibuja la foto en un canvas a su tamaño real (`paintMarkup.ts › renderEditedPhoto`, `createImageBitmap` respeta el EXIF), con los trazos y el recorte de `shared/src/photoMarkup.ts`, y la editada reemplaza a la elegida en la misma cola de subida (`ConversacionConAcciones.tsx`). Un GIF, un video o un documento siguen abriendo el diálogo de envío. Sin giro (el APK sí lo tiene). Atrás del teléfono cierra el editor.
 - Pegar imagen: el texto escrito pasa como pie (`TypedCaption`, 11/11). Enter envía, Shift+Enter no.
 - Subida y compresión: `mediaUpload.ts`, `shrinkPhoto.ts`, `colaDeArchivos.ts`, `colaDeArchivosWeb.ts`, `progresoDeSubida.ts`, `AnilloDeSubida.tsx`.
 - Video liviano antes de subir (17/12): `lighterVideo.ts`, mismas reglas que el APK, con WebCodecs y `mediabunny` 1.66.0 (MPL-2.0,
@@ -260,6 +262,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Video embebido: `videoEmbed.ts`. Visor de archivos: `fileViewer.ts`.
 - Biblioteca y pestañas: `mediaLibrary.ts`, `mediasDelChat.ts`. Almacenamiento: `storage.ts`.
 - Cifrado de medios: `mediaCrypto.ts`.
+- Editar una foto antes de enviarla (17/12): `cropMath.ts` (el marco del recorte, movido desde el APK para que lo use la web) y `photoMarkup.ts` (trazos y recorte como fracciones de la foto entera, deshacer, `markupPlan` que los lleva a los píxeles reales, `canEditPhoto`).
 - Subida reanudable (30/11): `resumableUpload.ts` (cliente tus 1.0.0 puro: crear, HEAD, PATCH por trozos de 4 MB, reanudar,
   reenviar un trozo perdido hasta 3 veces con espera, `xhrTransport` común al APK y la web) y `chatUpload.ts` (campos del mensaje
   `chatUploadFieldsOf`, `sendChatFile` = trozos + `POST /api/media/complete`).
@@ -268,7 +271,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 | Función | APK | Web |
 | --- | --- | --- |
-| Recortar y girar antes de enviar | Sí (`crop/`) | No |
+| Recortar antes de enviar | Sí, también girar (`crop/`) | Sí, sin girar (`media/photoEdit/`, 17/12) |
+| Dibujar trazos antes de enviar | Sí (`draw/`, 17/12) | Sí (`media/photoEdit/`, 17/12) |
 | Zoom con dos dedos y doble toque en el PDF | Sí (`pdfLayout.ts`) | Visor del navegador |
 | Abrir/Descargar con otra app | Sí (`fileActions.ts`) | Descarga con nombre |
 | Medios de chats secretos | Cifrados de punta a punta | No abre chats secretos |
@@ -281,6 +285,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 ## 4. Historia reciente
 
+- **17/12** · José: «no puedo tocar el thumbnail para editarlo o recortar; así mismo debería dibujar trazos tanto en el APK como en el PWA». Web: la miniatura de una foto en el campo abre el editor (`media/photoEdit/`), con dibujar y recortar. APK: «Enviar fotos» suma el lápiz (`draw/`). Mismo motor en `shared/src/photoMarkup.ts`; la foto sale a tamaño real.
+- **17/12** · José (PWA en Android): «cuando abro una imagen se ve la siguiente». La tira de miniaturas se centraba con `scrollIntoView`, que también desplaza al visor (`overflow-hidden` se puede desplazar por código), y la foto de al lado, que espera a la derecha para el deslizamiento, entraba a la vista. Ahora la tira calcula su propio desplazamiento (`viewerChrome.ts › stripScrollFor`), el visor es `overflow-clip` y el escenario `overflow-x-clip` (`TouchStage.tsx`), así que nada lo desplaza. Vale para el chat, el Drive de un servicio y las evidencias de despacho.
 - **17/12** · José: «abro una imagen y no puedo pellizcar con 2 dedos para hacer zoom». El visor de la web no tenía gestos. Ahora, con el dedo, hace lo mismo que el APK (`media/TouchStage.tsx`, gestos en `media/stageGestures.ts`, números en `media/photoGestures.ts`): pellizcar hasta 4× con el punto entre los dedos fijo, doble toque a 2,5× donde se tocó, arrastrar con zoom, deslizar a la foto de al lado, arrastrar arriba o abajo para cerrar (el negro se va y se ve el chat) y un toque para esconder las barras. En el teléfono la foto ocupa todo el ancho y no hay flechas; con mouse no cambia nada. Un video solo desliza y cierra. Lo usan el chat, el Drive de un servicio y las evidencias de despacho.
   - Con algo escrito sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?» también en el comentario de una foto por enviar.
 
@@ -373,7 +379,7 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
 - **Disco de los trozos:** sin `CHAT_UPLOAD_TMP`, esperan en el disco de arranque de la mini hasta 24 h. Si se llena, apuntarlo al USB.
 - **Nota de voz sin tope propio:** antes tenía 25 MB como defensa ante una grabación olvidada en el bolsillo; ahora rige 1 GB.
 
-- **Web sin recorte ni giro antes de enviar.** Verificado en código (`EnviarArchivos.tsx` no tiene recorte).
+- **Web sin giro antes de enviar.** Recorta y dibuja desde el 17/12 (`media/photoEdit/`), pero no gira.
 - **PDF en la web sin zoom propio:** depende del visor del navegador. Verificado en código (`PdfViewer.tsx`).
 - **Backlog 67 / F12.3 dice que la media de chats secretos viaja en claro.** El código ya la cifra desde el 29/10 (`sealedUpload.ts`, `secretMedia.ts`). El backlog quedó sin tachar. Verificado en código.
 - **Relleno de miniaturas de PDF viejos:** corrido el 18/11 por lila-2 (release `20261118-000140-18cc63cc`): 48 sin miniatura, 33 dibujadas, 15 no porque piden contraseña (pdf.js no los abre). Quedan solo con el nombre.

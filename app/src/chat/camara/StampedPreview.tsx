@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
-import type { Timemark } from '@lilachat/shared';
-import { fitContain } from '../crop/cropMath';
+import { fitContain, type Timemark } from '@lilachat/shared';
 import { StampOverlay } from './StampOverlay';
 
 /** The stamp a shot showed when it was taken: «Enviar» shows it the same (José 13/11). */

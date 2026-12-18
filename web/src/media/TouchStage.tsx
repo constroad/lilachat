@@ -11,6 +11,7 @@ type Props = StageProps & {
 /**
  * Where a viewer shows its photo. On a phone it answers as the app's: two fingers or two taps to zoom, one to
  * move around it, sideways for the next one, up or down to leave, and a tap for the bars. A mouse does none of it.
+ * Its sides clip (José 17/12): the photos waiting beside it never add width that a scroll could bring into sight.
  */
 export function TouchStage(props: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -27,7 +28,7 @@ export function TouchStage(props: Props) {
   const touch = window.matchMedia?.('(pointer: coarse)').matches === true;
   const beside = touch ? [props.at - 1, props.at + 1].filter((at) => at >= 0 && at < props.total) : [];
   return (
-    <div ref={box} data-testid="visor-escenario" className="absolute inset-0 touch-none select-none" onPointerDown={gestures.down} onPointerMove={gestures.move} onPointerUp={gestures.up} onPointerCancel={gestures.up}>
+    <div ref={box} data-testid="visor-escenario" className="absolute inset-0 touch-none select-none overflow-x-clip" onPointerDown={gestures.down} onPointerMove={gestures.move} onPointerUp={gestures.up} onPointerCancel={gestures.up}>
       <div ref={track} className="absolute inset-0">
         {beside.map((at) => (
           <div key={at} aria-hidden className="pointer-events-none absolute inset-y-0 w-full" style={{ left: at < props.at ? `calc(-100% - ${GAP}px)` : `calc(100% + ${GAP}px)` }}>

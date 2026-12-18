@@ -89,6 +89,8 @@ export * from './pendientes.js';
 export * from './destacados.js';
 export * from './stickers.js';
 export * from './stickerEditor.js';
+export * from './cropMath.js';
+export * from './photoMarkup.js';
 export * from './stickerMask.js';
 export * from './agendaRelay.js';
 export * from './workspaces.js';

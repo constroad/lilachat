@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextPlaybackRate, pdfViewerSubtitle, PDF_OPENING_TEXT, playbackRateLabel, progressFraction, videoTimeLabel, viewerPosition } from './viewerChrome';
+import { nextPlaybackRate, pdfViewerSubtitle, PDF_OPENING_TEXT, playbackRateLabel, progressFraction, stripScrollFor, videoTimeLabel, viewerPosition } from './viewerChrome';
 
 /** The One UI viewer on the web (José 15/12, prototype `out_o9/v5` `viewer()`). */
 describe('viewerPosition', () => {
@@ -46,5 +46,19 @@ describe('video controls', () => {
     expect(progressFraction(12, 48)).toBe(0.25);
     expect(progressFraction(60, 48)).toBe(1);
     expect(progressFraction(5, Number.NaN)).toBe(0);
+  });
+});
+
+/** José 17/12: `scrollIntoView` also scrolled the viewer itself, and the next photo showed beside. */
+describe('stripScrollFor', () => {
+  it('puts the thumbnail in the middle of the strip', () => {
+    expect(stripScrollFor({ thumbLeft: 500, thumbWidth: 44, stripWidth: 300, contentWidth: 1000 })).toBe(372);
+  });
+  it('never before the start nor past the end', () => {
+    expect(stripScrollFor({ thumbLeft: 10, thumbWidth: 44, stripWidth: 300, contentWidth: 1000 })).toBe(0);
+    expect(stripScrollFor({ thumbLeft: 950, thumbWidth: 44, stripWidth: 300, contentWidth: 1000 })).toBe(700);
+  });
+  it('a strip that fits does not scroll', () => {
+    expect(stripScrollFor({ thumbLeft: 100, thumbWidth: 44, stripWidth: 300, contentWidth: 200 })).toBe(0);
   });
 });

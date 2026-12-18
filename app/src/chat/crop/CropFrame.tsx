@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import type { Rect } from './cropMath';
+import type { Rect } from '@lilachat/shared';
 
 const CORNER_LENGTH = 22;
 const CORNER_THICKNESS = 3;

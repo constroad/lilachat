@@ -4,7 +4,7 @@ import { formatClock, formatDayLabel } from '@lilachat/shared';
 import type { MensajeEnPantalla } from './types';
 import { openMiniPlayer } from '../media/miniPlayer';
 import { TouchStage } from '../media/TouchStage';
-import { viewerPosition } from './viewerChrome';
+import { stripScrollFor, viewerPosition } from './viewerChrome';
 import { VIEWER_BUTTON, ViewerVideo } from './ViewerVideo';
 import { useBackCloses } from '../pwa/useBackCloses';
 
@@ -48,7 +48,7 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
   // A tap on the photo leaves it alone on the black, as in the app; a video keeps its bars.
   const bars = `relative z-10 transition-opacity duration-150 ${bare && !isVideo ? 'pointer-events-none opacity-0' : 'opacity-[var(--viewer-fade,1)]'}`;
   return (
-    <div data-testid="visor-fotos" role="dialog" aria-label="Foto" ref={root} className="oneui-viewer-in fixed inset-0 z-40 flex flex-col overflow-hidden">
+    <div data-testid="visor-fotos" role="dialog" aria-label="Foto" ref={root} className="oneui-viewer-in fixed inset-0 z-40 flex flex-col overflow-clip">
       {/* The black goes as the photo is dragged out, and the chat shows behind. */}
       <div aria-hidden className="absolute inset-0 bg-black transition-opacity duration-100 opacity-[var(--viewer-fade,1)]" />
       <header className={`${bars} flex items-center gap-1.5 bg-gradient-to-b from-black/80 to-transparent px-2 pb-2.5 pt-[calc(12px+env(safe-area-inset-top))] text-white`}>
@@ -142,11 +142,15 @@ function ViewerMediaActions(props: { foto: MensajeEnPantalla; video: RefObject<H
 /** Prototype `.vthumbs`: 44 × 44, radius 12; the one in sight bright with a white ring, the rest at .55. */
 function ThumbStrip(props: { fotos: MensajeEnPantalla[]; indice: number; onCambiar: (indice: number) => void }) {
   const current = useRef<HTMLButtonElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    current.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+    const thumb = current.current;
+    const box = strip.current;
+    if (!thumb || !box) return;
+    box.scrollLeft = stripScrollFor({ thumbLeft: thumb.offsetLeft, thumbWidth: thumb.offsetWidth, stripWidth: box.clientWidth, contentWidth: box.scrollWidth });
   }, [props.indice]);
   return (
-    <div data-testid="visor-tira" className="shrink-0 overflow-x-auto px-2.5 py-2.5 [scrollbar-width:none]">
+    <div ref={strip} data-testid="visor-tira" className="relative shrink-0 overflow-x-auto px-2.5 py-2.5 [scrollbar-width:none]">
       {/* Centred while it fits; once wider than the screen it scrolls from the first one (justify-center would cut the start). */}
       <div className="mx-auto flex w-max gap-1.5">
       {props.fotos.map((foto, index) => {

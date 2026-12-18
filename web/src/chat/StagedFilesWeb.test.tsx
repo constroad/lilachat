@@ -39,3 +39,29 @@ describe('StagedFilesWeb motion (CHAT-MOTION c)', () => {
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 });
+
+/** José 17/12: «no puedo tocar el thumbnail para editarlo o recortar». */
+describe('StagedFilesWeb: a picked photo opens its editor', () => {
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:thumb');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it('a photo goes to the editor by its index; a GIF or a document to the preview', () => {
+    // Arrange
+    const onEdit = vi.fn();
+    const onPreview = vi.fn();
+    const files = [pdf('a.pdf'), new File(['x'], 'b.jpg', { type: 'image/jpeg' }), new File(['x'], 'c.gif', { type: 'image/gif' })];
+    render(<StagedFilesWeb files={files} onRemove={() => undefined} onPreview={onPreview} onEdit={onEdit} />);
+    const thumbs = screen.getAllByTestId('adjunto-en-espera');
+    // Act
+    fireEvent.click(thumbs[1]!);
+    fireEvent.click(thumbs[0]!);
+    fireEvent.click(thumbs[2]!);
+    // Assert
+    expect(onEdit).toHaveBeenCalledWith(1);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onPreview).toHaveBeenCalledTimes(2);
+    expect(thumbs[1]).toHaveAttribute('title', 'Editar la foto');
+  });
+});

@@ -1,5 +1,6 @@
 package expo.modules.videoshrink
 
+import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
@@ -14,6 +15,7 @@ import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 import java.io.File
 
+private const val FRAME_QUALITY = 80
 private const val MS_PER_SECOND = 1_000.0
 private const val QUARTER_TURN = 90
 private const val HALF_TURN = 180
@@ -46,6 +48,8 @@ class VideoShrinkModule : Module() {
 
     AsyncFunction("probe") { uri: String -> probe(uri) }
 
+    AsyncFunction("frame") { uri: String, maxSide: Int -> frame(uri, maxSide) }
+
     AsyncFunction("shrink") { request: ShrinkRequest, promise: Promise ->
       val target = File(requireNotNull(Uri.parse(request.target).path) { "No target path" })
       val job = ShrinkJob(
@@ -71,6 +75,27 @@ class VideoShrinkModule : Module() {
 
     OnDestroy {
       Handler(Looper.getMainLooper()).post { jobs.values.toList().forEach { job -> job.cancel() } }
+    }
+  }
+
+  /**
+   * One frame of a local video as a small JPEG in the cache, answered as its `file://` address. Showing the video itself
+   * in an image made the image loader read the whole file into memory (E2E 17/12: 90 MB per thumbnail, then a crash).
+   */
+  private fun frame(uri: String, maxSide: Int): String {
+    val target = File(context.cacheDir, "video-frames/${uri.hashCode().toUInt()}-$maxSide.jpg")
+    if (target.length() > 0) return Uri.fromFile(target).toString()
+    val reader = MediaMetadataRetriever()
+    try {
+      reader.setDataSource(context, Uri.parse(uri))
+      val picture = reader.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, maxSide, maxSide)
+        ?: throw CodedException("ERR_NO_FRAME", "The video has no frame to show", null)
+      target.parentFile?.mkdirs()
+      target.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, FRAME_QUALITY, it) }
+      picture.recycle()
+      return Uri.fromFile(target).toString()
+    } finally {
+      reader.release()
     }
   }
 

@@ -6,7 +6,8 @@ import { albumGrid } from '@lilachat/shared';
 import { miniaturaDe } from './filasDelChat';
 import type { ChatMessage } from './useChat';
 import { openFromBubble } from './photoOrigin';
-import { useAvailableWidth } from '../ui/availableWidth';
+import { useAvailableWidth } from '../ui/availableWidth';import { useVideoFrame } from './useVideoFrame';
+
 
 /** The album's share of the screen width (pending 70). */
 const ALBUM_SHARE = 0.75;
@@ -50,7 +51,7 @@ export function AlbumGrid(props: { items: readonly ChatMessage[]; selecting?: bo
             delayLongPress={350}
             style={{ position: 'absolute', left: across.offset, top: down.offset, ...frame }}
           >
-            {thumb ? <Image source={{ uri: thumb }} recyclingKey={item.clientKey} contentFit="cover" style={frame} /> : <View style={frame} className="bg-black" />}
+            <AlbumPicture uri={thumb} mime={item.media?.mime} recyclingKey={item.clientKey} frame={frame} />
             {item.media?.mime?.startsWith('video/') && !tile.more ? (
               <View className="absolute inset-0 items-center justify-center">
                 <View className="h-11 w-11 items-center justify-center rounded-full bg-black/50">
@@ -68,4 +69,10 @@ export function AlbumGrid(props: { items: readonly ChatMessage[]; selecting?: bo
       })}
     </View>
   );
+}
+
+/** A tile's picture; a video still on the phone shows one of its frames, never the whole file in an image (E2E 17/12). */
+function AlbumPicture(props: { uri?: string; mime?: string; recyclingKey?: string; frame: { width: number; height: number } }) {
+  const picture = useVideoFrame(props.uri, props.mime);
+  return picture ? <Image source={{ uri: picture }} recyclingKey={props.recyclingKey} contentFit="cover" style={props.frame} /> : <View style={props.frame} className="bg-black" />;
 }

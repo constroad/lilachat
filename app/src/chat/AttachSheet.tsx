@@ -9,7 +9,8 @@ import { useColores } from '../ui/tema';
 import { reportarError } from '../ui/reportarError';
 import { appendGalleryPage, mediaAccessFrom, toggleSelection, toPickedPhoto, type GalleryItem, type MediaAccess } from './attachSelection';
 import type { FotoElegida } from './envioDeFotos';
-import { useAvailableWidth } from '../ui/availableWidth';
+import { useAvailableWidth } from '../ui/availableWidth';import { useVideoFrame } from './useVideoFrame';
+
 
 /** Photos and videos per page: the first one is WhatsApp's first screen, the rest load while scrolling (pending 113). */
 const MEDIA_PAGE = 60;
@@ -256,9 +257,11 @@ function OptionGrid(props: { options: readonly Option[]; onPick: (action: () => 
 /** A photo or video to pick: its order number when picked, the duration of a video. */
 function MediaTile(props: { asset: Asset; side: number; order: number; rounded?: boolean; onPress: () => void }) {
   const { asset, side, order } = props;
+  // A video tile shows one frame: the video itself in an image is read whole into memory (E2E 17/12).
+  const frame = useVideoFrame(asset.uri, asset.mediaType === 'video' ? 'video/*' : undefined);
   return (
     <Pressable testID={`attach-media-${asset.id}`} onPress={props.onPress} style={{ width: side, height: side }} className={props.rounded ? 'overflow-hidden rounded-2xl' : ''}>
-      <Image source={{ uri: asset.uri }} style={{ width: side, height: side, opacity: order >= 0 ? 0.75 : 1 }} contentFit="cover" recyclingKey={asset.id} />
+      {frame ? <Image source={{ uri: frame }} style={{ width: side, height: side, opacity: order >= 0 ? 0.75 : 1 }} contentFit="cover" recyclingKey={asset.id} /> : <View style={{ width: side, height: side }} className="bg-black" />}
       {asset.mediaType === 'video' ? <Text className="absolute bottom-1 left-1.5 text-[11px] font-semibold text-white" style={{ textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>▶ {formatDuration(asset.duration)}</Text> : null}
       <View className={`absolute right-1.5 top-1.5 h-6 w-6 items-center justify-center rounded-full border-2 border-white ${order >= 0 ? 'bg-primary' : 'bg-black/20'}`}>
         {order >= 0 ? <Text className="text-[12px] font-bold text-white">{order + 1}</Text> : null}

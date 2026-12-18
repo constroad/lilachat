@@ -14,6 +14,8 @@ declare class VideoShrinkNative extends NativeModule<Events> {
    */
   shrink(request: ShrinkRequest): Promise<{ bytes: number }>;
   cancel(id: string): Promise<void>;
+  /** One frame of a local video as a small JPEG in the cache (`file://`); `maxSide` in pixels. */
+  frame(uri: string, maxSide: number): Promise<string>;
 }
 
 /**

@@ -15,6 +15,7 @@ import { isThumblessVideo, miniaturaDe } from './filasDelChat';
 import { isFileMime, isPending, isVoiceMime, photoStyle, type Row } from './rowKinds';
 import { useColores } from '../ui/tema';
 import { openFromBubble } from './photoOrigin';
+import { useVideoFrame } from './useVideoFrame';
 
 /** Full photos already asked for on a touch: a scroll over the same photo does not ask again. */
 const prefetched = new Set<string>();
@@ -59,7 +60,9 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
   const gifStop = useAnimatedStop(gif && !isPending(item) ? item.media?.url : undefined, gif);
   const ink = flat ? { box: 'bg-primary/10', title: 'text-on-surface', hint: 'text-on-surface-variant', spinner: colores.primary } : { box: 'bg-on-burbuja-propia/20', title: 'text-on-burbuja-propia', hint: 'text-on-burbuja-propia-suave', spinner: colores['on-burbuja-propia'] };
   const picture = pictureOf(item);
-  const steady = useSteadyUri(item.clientKey, picture?.uri, isPending(item));
+  // A video on the phone is drawn by one of its frames, never given to the image whole (E2E 17/12).
+  const frame = useVideoFrame(picture?.uri, isPending(item) ? item.mediaMime : item.media?.mime);
+  const steady = useSteadyUri(item.clientKey, frame ?? undefined, isPending(item));
   return (
     <>
       {!isPending(item) && item.media && isVoiceMime(item.media.mime) ? (

@@ -6,7 +6,8 @@ import { Play, X } from 'lucide-react-native';
 import { MOTION_CURVES, THUMB_FROM_SCALE, arrivedKeys, motionDuration, thumbEnterDelay } from '@lilachat/shared';
 import { useColores } from '../ui/tema';
 import type { FotoElegida } from './envioDeFotos';
-import { useHeldWork } from '../updates/heldWork';
+import { useHeldWork } from '../updates/heldWork';import { useVideoFrame } from './useVideoFrame';
+
 
 export type StagedPhotos = {
   items: FotoElegida[];
@@ -89,7 +90,7 @@ export function StagedStrip(props: { staged: StagedPhotos }) {
             layout={layout}
           >
             <Pressable testID="adjunto-en-espera" accessibilityLabel="Ver antes de enviar" onPress={props.staged.preview} style={{ width: THUMB, height: THUMB }} className="overflow-hidden rounded-xl bg-surface-variant">
-              <Image source={{ uri: shot.uri }} style={{ width: THUMB, height: THUMB }} contentFit="cover" transition={motionDuration('imageFade', reduced)} />
+              <StagedPicture uri={shot.uri} mime={shot.mimeType ?? undefined} reduced={reduced} />
               {shot.mimeType?.startsWith('video/') ? (
                 <View className="absolute inset-0 items-center justify-center">
                   <Play size={20} color={colors['on-primary']} fill={colors['on-primary']} />
@@ -104,4 +105,10 @@ export function StagedStrip(props: { staged: StagedPhotos }) {
       </ScrollView>
     </Animated.View>
   );
+}
+
+/** A picked photo, or one frame of a picked video: the video itself in an image is read whole into memory (E2E 17/12). */
+function StagedPicture(props: { uri: string; mime?: string; reduced: boolean }) {
+  const frame = useVideoFrame(props.uri, props.mime);
+  return frame ? <Image source={{ uri: frame }} style={{ width: THUMB, height: THUMB }} contentFit="cover" transition={motionDuration('imageFade', props.reduced)} /> : null;
 }

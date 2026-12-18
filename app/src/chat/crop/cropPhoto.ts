@@ -1,6 +1,6 @@
 import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
 import type { FotoElegida } from '../envioDeFotos';
-import { isWholeImage, toPixels, type Rect, type Rotation } from './cropMath';
+import { isWholeImage, toPixels, type Rect, type Rotation } from '@lilachat/shared';
 
 /** Wide enough for a phone screen: the crop screen draws this, never the 12 MP photo (~48 MB decoded). */
 const PREVIEW_WIDTH = 1080;

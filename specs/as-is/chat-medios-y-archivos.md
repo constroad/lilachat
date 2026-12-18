@@ -132,6 +132,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Clip: `AttachMenu.tsx` (diseño `m-01`): la misma cuadrícula, con las cinco opciones de la web; la explicación de cada una es su `title` (16/12).
 - Diálogo de envío con pie, «HD» y quitar: `EnviarArchivos.tsx` (`SendFilesDialog`), `stagedFiles.ts`, `StagedFilesWeb.tsx`. El pie y enviar son la barra del chat (`writingBar/`, 16/12). Desde el 15/12 (CHAT-MOTION c) las miniaturas de `StagedFilesWeb` crecen al llegar (30 ms entre una y otra), la que se quita se achica 180 ms antes de irse y la franja abre su alto; cada archivo tiene una clave estable, así quitar uno no reanima los siguientes. El anillo web (`AnilloDeSubida.tsx`) anima su arco, y la foto va a media opacidad hasta enviarse (`PictureInBubble.tsx`, lote d). Keyframes `motion-*` en `index.css`, tiempos de `shared/src/chatMotion.ts`.
 - Archivos en espera dentro del campo; el botón dice «Enviar» (13/11).
+- Editar una foto antes de enviarla (17/12, José: «no puedo tocar el thumbnail para editarlo o recortar»): tocar la miniatura de una foto JPEG, PNG o WebP en el campo abre `media/photoEdit/PhotoEditorWeb.tsx` (cargado aparte, `lazyChunk`). «Dibujar»: cinco colores, tres grosores y «Deshacer»; «Recortar»: esquinas, bordes o el marco entero, y «Restablecer». «Listo» dibuja la foto en un canvas a su tamaño real (`paintMarkup.ts › renderEditedPhoto`, `createImageBitmap` respeta el EXIF), con los trazos y el recorte de `shared/src/photoMarkup.ts`, y la editada reemplaza a la elegida en la misma cola de subida (`ConversacionConAcciones.tsx`). Un GIF, un video o un documento siguen abriendo el diálogo de envío. Sin giro (el APK sí lo tiene). Atrás del teléfono cierra el editor.
 - Pegar imagen: el texto escrito pasa como pie (`TypedCaption`, 11/11). Enter envía, Shift+Enter no.
 - Subida y compresión: `mediaUpload.ts`, `shrinkPhoto.ts`, `colaDeArchivos.ts`, `colaDeArchivosWeb.ts`, `progresoDeSubida.ts`, `AnilloDeSubida.tsx`.
 - Video liviano antes de subir (17/12): `lighterVideo.ts`, mismas reglas que el APK, con WebCodecs y `mediabunny` 1.66.0 (MPL-2.0,
@@ -232,6 +233,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Video embebido: `videoEmbed.ts`. Visor de archivos: `fileViewer.ts`.
 - Biblioteca y pestañas: `mediaLibrary.ts`, `mediasDelChat.ts`. Almacenamiento: `storage.ts`.
 - Cifrado de medios: `mediaCrypto.ts`.
+- Editar una foto antes de enviarla (17/12): `cropMath.ts` (el marco del recorte, movido desde el APK para que lo use la web) y `photoMarkup.ts` (trazos y recorte como fracciones de la foto entera, deshacer, `markupPlan` que los lleva a los píxeles reales, `canEditPhoto`).
 - Subida reanudable (30/11): `resumableUpload.ts` (cliente tus 1.0.0 puro: crear, HEAD, PATCH por trozos de 4 MB, reanudar,
   reenviar un trozo perdido hasta 3 veces con espera, `xhrTransport` común al APK y la web) y `chatUpload.ts` (campos del mensaje
   `chatUploadFieldsOf`, `sendChatFile` = trozos + `POST /api/media/complete`).
@@ -240,7 +242,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 | Función | APK | Web |
 | --- | --- | --- |
-| Recortar y girar antes de enviar | Sí (`crop/`) | No |
+| Recortar antes de enviar | Sí, también girar (`crop/`) | Sí, sin girar (`media/photoEdit/`, 17/12) |
+| Dibujar trazos antes de enviar | Sí (`draw/`, 17/12) | Sí (`media/photoEdit/`, 17/12) |
 | Zoom con dos dedos y doble toque en el PDF | Sí (`pdfLayout.ts`) | Visor del navegador |
 | Abrir/Descargar con otra app | Sí (`fileActions.ts`) | Descarga con nombre |
 | Medios de chats secretos | Cifrados de punta a punta | No abre chats secretos |
@@ -346,7 +349,7 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
 - **Disco de los trozos:** sin `CHAT_UPLOAD_TMP`, esperan en el disco de arranque de la mini hasta 24 h. Si se llena, apuntarlo al USB.
 - **Nota de voz sin tope propio:** antes tenía 25 MB como defensa ante una grabación olvidada en el bolsillo; ahora rige 1 GB.
 
-- **Web sin recorte ni giro antes de enviar.** Verificado en código (`EnviarArchivos.tsx` no tiene recorte).
+- **Web sin giro antes de enviar.** Recorta y dibuja desde el 17/12 (`media/photoEdit/`), pero no gira.
 - **PDF en la web sin zoom propio:** depende del visor del navegador. Verificado en código (`PdfViewer.tsx`).
 - **Backlog 67 / F12.3 dice que la media de chats secretos viaja en claro.** El código ya la cifra desde el 29/10 (`sealedUpload.ts`, `secretMedia.ts`). El backlog quedó sin tachar. Verificado en código.
 - **Relleno de miniaturas de PDF viejos:** corrido el 18/11 por lila-2 (release `20261118-000140-18cc63cc`): 48 sin miniatura, 33 dibujadas, 15 no porque piden contraseña (pdf.js no los abre). Quedan solo con el nombre.

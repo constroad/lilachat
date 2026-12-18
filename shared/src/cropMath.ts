@@ -4,7 +4,8 @@
  * photo as shown; what gets cut travels as a fraction of the photo, so the
  * preview and the full-size file never have to agree on pixels.
  */
-export type Rect = { x: number; y: number; width: number; height: number };
+import type { Rect } from './stickerEditor.js';
+
 export type Handle = 'tl' | 'tr' | 'bl' | 'br' | 't' | 'b' | 'l' | 'r' | 'move';
 export type CropLimits = { minSize: number; aspect: number | null };
 export type Rotation = 0 | 90 | 180 | 270;

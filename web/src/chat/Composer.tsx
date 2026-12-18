@@ -290,7 +290,7 @@ function ComposerField({
 
         {/* The pill (One UI): the photos waiting AND the text, as in the APK (José 13/11), with the emoji inside on the left and the camera on the right. */}
         <WritingPill
-          strip={staged?.files.length ? <StagedFilesWeb files={staged.files} onRemove={staged.onRemove} onPreview={staged.onPreview} /> : null}
+          strip={staged?.files.length ? <StagedFilesWeb files={staged.files} onRemove={staged.onRemove} onPreview={staged.onPreview} onEdit={staged.onEdit} /> : null}
           lead={<EmojiButton testId="btn-emojis" open={emojiPanel.open} onToggle={emojiPanel.toggle} />}
           trail={
             <>

@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileText, Play, X } from 'lucide-react';
-import { MOTION_MS, arrivedKeys, cssMotion, thumbEnterDelay } from '@lilachat/shared';
+import { MOTION_MS, arrivedKeys, canEditPhoto, cssMotion, thumbEnterDelay } from '@lilachat/shared';
 
 export type StagedFilesProps = {
   files: File[];
   onRemove: (index: number) => void;
   /** Opens the one preview (`SendFilesDialog`): caption, HD, remove. */
   onPreview: () => void;
+  /** A photo's thumbnail opens its editor (José 17/12): cut it and draw on it. Without it, the preview. */
+  onEdit?: (index: number) => void;
 };
 
 /** A stable key per picked file: removing one does not re-key (and re-animate) the ones after it. */
@@ -39,6 +41,7 @@ export function StagedFilesWeb(props: StagedFilesProps) {
     shown.current = keys;
   });
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
+  const editable = (file: File) => Boolean(props.onEdit) && canEditPhoto(file.type);
   const remove = (index: number) => {
     const key = keys[index];
     if (!key || leaving.has(key)) return;
@@ -67,7 +70,7 @@ export function StagedFilesWeb(props: StagedFilesProps) {
             : undefined;
         return (
           <div key={key} className="relative h-16 w-16 shrink-0" style={motion ? { animation: motion } : undefined}>
-            <button type="button" data-testid="adjunto-en-espera" title="Ver antes de enviar" onClick={props.onPreview} className="h-16 w-16 overflow-hidden rounded-lg border border-outline/20 bg-surface-variant">
+            <button type="button" data-testid="adjunto-en-espera" title={editable(file) ? 'Editar la foto' : 'Ver antes de enviar'} onClick={() => (editable(file) ? props.onEdit?.(index) : props.onPreview())} className="h-16 w-16 overflow-hidden rounded-lg border border-outline/20 bg-surface-variant">
               {urls[index] && file.type.startsWith('image/') ? <img src={urls[index]!} alt={file.name} className="h-full w-full object-cover" /> : null}
               {urls[index] && file.type.startsWith('video/') ? (
                 <span className="relative block h-full w-full">

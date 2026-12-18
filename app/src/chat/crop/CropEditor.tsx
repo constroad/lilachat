@@ -3,7 +3,7 @@ import { ActivityIndicator, PanResponder, View } from 'react-native';
 import { Image } from 'expo-image';
 import { reportarError } from '../../ui/reportarError';
 import type { FotoElegida } from '../envioDeFotos';
-import { aspectCrop, dragCrop, fitContain, handleAt, nextRotation, toFraction, type Handle, type Rect, type Rotation } from './cropMath';
+import { aspectCrop, dragCrop, fitContain, handleAt, nextRotation, toFraction, type Handle, type Rect, type Rotation } from '@lilachat/shared';
 import { cropPhoto, loadCropPreview, type CropPreview } from './cropPhoto';
 import { CropFrame } from './CropFrame';
 import { CropFooter, CropHeader, RatioBar } from './CropControls';

@@ -74,6 +74,8 @@ type PropsDeConversacion = ComponentProps<typeof Conversation>;
 /** The clip editor for a chat's GIF, loaded when the message menu asks for it. */
 const GifStickerDialog = lazyChunk(() => import('./stickers/GifStickerDialog'));
 const LinkStickerDialog = lazyChunk(() => import('./stickers/LinkStickerDialog'));
+/** Cutting and drawing on a picked photo (José 17/12), loaded when a thumbnail asks for it. */
+const PhotoEditorWeb = lazyChunk(() => import('../media/photoEdit/PhotoEditorWeb'));
 
 /**
  * La conversación con todo lo que se hace sobre sus mensajes (W2): el menú de
@@ -148,6 +150,8 @@ export function ConversacionConAcciones(
   const [archivos, setArchivos] = useState<{ files: File[]; target: MessageTarget; typed?: TypedCaption } | null>(null);
   /** José 13/11: picked files wait inside the composer; the dialog is their one preview. */
   const [staged, setStaged] = useState<File[]>([]);
+  // The picked photo being edited: the edited one takes its place, by the file itself.
+  const [editingPhoto, setEditingPhoto] = useState<File | null>(null);
   useHeldForm(staged.length > 0);
   const [fotoAbierta, setFotoAbierta] = useState<number | null>(null);
   // Photos, GIFs and videos; never a sticker (José, 22/10: they showed up while swiping).
@@ -304,7 +308,7 @@ export function ConversacionConAcciones(
         avisoDeMencion={<>{props.composerHint}<OutsideMentionNotice outside={outsideMentions} /></>}
         jwtParaEnlaces={chat.encrypted ? undefined : props.jwt}
         onElegirArchivos={(files) => setStaged((current) => stageFiles(current, files))}
-        staged={staged.length ? { files: staged, onRemove: (index) => setStaged((current) => current.filter((_, at) => at !== index)), onPreview: () => setArchivos({ files: staged, target: replyTarget() }), onSend: (caption) => subir(staged, caption, false) } : undefined}
+        staged={staged.length ? { files: staged, onRemove: (index) => setStaged((current) => current.filter((_, at) => at !== index)), onPreview: () => setArchivos({ files: staged, target: replyTarget() }), onEdit: (index) => setEditingPhoto(staged[index] ?? null), onSend: (caption) => subir(staged, caption, false) } : undefined}
         onNotaDeVoz={(nota) => void colaDeArchivosWeb.encolar(chat.id, nota.file, { durationMs: nota.ms, onda: nota.onda, hd: true })}
         mensajes={ventana.window ? windowOnScreen(ventana.window, hilos.visibles ?? []) : hilos.visibles}
         hayAnteriores={ventana.window ? ventana.window.hasOlder : props.hayAnteriores}
@@ -440,6 +444,11 @@ export function ConversacionConAcciones(
         />
       ) : null}
       {archivos ? <SendFilesDialog archivos={archivos.files} initialCaption={archivos.typed?.text} onCerrar={() => setArchivos(null)} onEnviar={subir} /> : null}
+      {editingPhoto ? (
+        <Suspense fallback={null}>
+          <PhotoEditorWeb file={editingPhoto} onCancel={() => setEditingPhoto(null)} onDone={(edited) => (setStaged((current) => current.map((file) => (file === editingPhoto ? edited : file))), setEditingPhoto(null))} />
+        </Suspense>
+      ) : null}
       {fotoAbierta !== null ? <PhotoViewer fotos={viewerPhotos} indice={fotoAbierta} onCambiar={setFotoAbierta} onCerrar={() => setFotoAbierta(null)} onMakeSticker={chat.encrypted ? undefined : (foto) => void saveGif({ chatId: chat.id, seq: foto.seq }).then(onAviso)} onForward={forwardFromViewer} /> : null}
       {personCard.element}
       {gifSticker ? (

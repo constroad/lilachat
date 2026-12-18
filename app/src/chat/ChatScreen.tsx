@@ -130,6 +130,7 @@ export function ChatScreen({
   const sesionLista = encrypted && secreto.estado === 'listo' ? secreto : null;
   useLimpiarAvisoDelChat(chatId);
   const acuseDeLaLista = useAcuseVivo(chatId);
+  const [mediaError, setMediaError] = useState('');
   const {
     eliminar,
     editar,
@@ -148,6 +149,7 @@ export function ChatScreen({
     hayAnteriores,
     cargarAnteriores, serverPageReady,
   } = useChat({
+    onActionFailed: setMediaError,
     chatId,
     token: credential.jwt,
     miUserId: credential.userId,
@@ -162,7 +164,6 @@ export function ChatScreen({
   const composerRef = useRef<ComposerHandle>(null);
   // Dali's quick replies (IA link 346) write into the field from the composer's note.
   useEffect(() => subscribeComposerInserts((text) => composerRef.current?.insertEmoji(text)), []);
-  const [mediaError, setMediaError] = useState('');
   /** Respondiendo (deslizando sobre un mensaje) o editando uno propio. */
   const respuesta = useRespuestaYEdicion({ editar, onError: setMediaError });
 
@@ -256,7 +257,7 @@ export function ChatScreen({
    */
   const listaRef = useRef<FlashListRef<MessageCell> | null>(null);
   // The rows on screen: the live end, or a window around an old message (pending 44).
-  const clipSharing = useClipSharing({ jwt: credential.jwt, chatId, encrypted: Boolean(encrypted), onError: setMediaError });
+  const clipSharing = useClipSharing({ chatId, encrypted: Boolean(encrypted), onError: setMediaError });
   const ventana = useChatWindow({ jwt: credential.jwt, chatId, encrypted: Boolean(encrypted), messages, hilos, ocultos, archivosEnCola, listaRef, onNoEsta: setMediaError, onThread: hilos.abrir });
   const rows = ventana.rows;
   /** The chat's photos for the viewer: the full file and the resolved author. */

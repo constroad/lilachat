@@ -1,7 +1,7 @@
 import type { LiveLocation } from '@lilachat/shared';
 import type { BotCard, GalleryItem, LinkCard } from '@lilachat/shared';
 import type { MencionEnMensaje, MessageRef, ResumenDeHiloEnCliente, Reaccion } from '@lilachat/shared';
-import { avisarTarjeta, refrescarTodas, rescueUploads } from '@lilachat/shared';
+import { actionSendOutcome, avisarTarjeta, isActionKind, refrescarTodas, rescueUploads, type OutboxItem, type SendOutcome } from '@lilachat/shared';
 import { io, type Socket } from 'socket.io-client';
 import { pausaDelSocket, queHacerConElSocket, type PausaDelSocket } from './servicioDeConexion';
 import { registrarError, registrarPerf } from '../diagnostico/diagnostico';
@@ -269,6 +269,24 @@ export function sostenerPorLlamada(activa: boolean): void {
 
 export function getSocket(): Socket | null {
   return socket;
+}
+
+const ACTION_EVENT = { react: 'msg.react', edit: 'msg.edit', delete: 'msg.delete' } as const;
+
+/**
+ * A queued reaction, edit or delete of a sent message (José 18/12). The server answers `{ ok, motivo }`; no ack
+ * is not a refusal — the action is idempotent, so it is asked again.
+ */
+export async function sendActionOverSocket(item: OutboxItem): Promise<SendOutcome> {
+  const live = socket;
+  const target = item.target;
+  if (!live?.connected || !target || !isActionKind(item.kind)) return { status: 'unreachable' };
+  const frame = { chatId: item.chatId, seq: target.seq, ...(item.kind === 'react' ? { emoji: target.emoji ?? null } : {}), ...(item.kind === 'edit' ? { body: target.body ?? '', madeAt: item.queuedAt } : {}) };
+  try {
+    return actionSendOutcome(item, (await live.timeout(12_000).emitWithAck(ACTION_EVENT[item.kind], frame)) as { ok?: boolean; motivo?: string; status?: number });
+  } catch {
+    return { status: 'unreachable' };
+  }
 }
 
 /**

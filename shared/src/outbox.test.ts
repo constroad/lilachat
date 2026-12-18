@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { editClockOf } from './editarMensaje.js';
 import {
   applyEffect,
+  actionSendOutcome,
+  applyQueuedActions,
+  buildActionOutboxItem,
+  buildContactOutboxItem,
+  buildForwardOutboxItem,
+  buildGifOutboxItem,
   buildLocationOutboxItem,
+  buildStickerOutboxItem,
+  enqueueAction,
+  isHttpKind,
   buildOutboxItem,
   descartarDeLaCola,
   enqueue,
@@ -295,5 +305,66 @@ describe('a location in the queue (José 18/12: offline it failed instead of que
   it('a 400 fails only this one; a 401 fails the session', () => {
     expect(resolveOutcome(place, locationSendOutcome({ ok: false, status: 400, message: 'En un chat secreto todavía no se comparte la ubicación.' }))).toEqual({ action: 'fail', clientKey: 'loc-1', reason: 'En un chat secreto todavía no se comparte la ubicación.' });
     expect(resolveOutcome(place, locationSendOutcome({ ok: false, status: 401 })).action).toBe('fail-all');
+  });
+});
+
+describe('stickers, contacts and actions in the queue (José 18/12: every send type works offline)', () => {
+  const sticker = buildStickerOutboxItem({ chatId: 'c1', clientKey: 's1', stickerId: 'st9', replyToSeq: 4, hiloDe: 2, enElChat: true, queuedAt: '2026-12-18T15:00:00.000Z' });
+  const react = (clientKey: string, emoji: string | null, seq = 7) => buildActionOutboxItem({ chatId: 'c1', clientKey, kind: 'react', target: { seq, emoji }, queuedAt: '2026-12-18T15:01:00.000Z' });
+  const edit = (clientKey: string, body: string) => buildActionOutboxItem({ chatId: 'c1', clientKey, kind: 'edit', target: { seq: 7, body }, queuedAt: '2026-12-18T15:02:00.000Z' });
+  const removal = (clientKey: string) => buildActionOutboxItem({ chatId: 'c1', clientKey, kind: 'delete', target: { seq: 7 }, queuedAt: '2026-12-18T15:03:00.000Z' });
+
+  it('a sticker keeps its reply and thread, a contact its name and phone', () => {
+    expect(sticker).toMatchObject({ kind: 'sticker', stickerId: 'st9', replyToSeq: 4, hiloDe: 2, enElChat: true });
+    expect(buildContactOutboxItem({ chatId: 'c1', clientKey: 'k', name: 'Carla', phone: '+51999', queuedAt: 'x' })).toMatchObject({ kind: 'contact', contact: { name: 'Carla', phone: '+51999' } });
+    expect(buildGifOutboxItem({ chatId: 'c1', clientKey: 'g1', gifId: 'abc', replyToSeq: 3, queuedAt: 'x' })).toEqual({ clientKey: 'g1', chatId: 'c1', kind: 'gif', gifId: 'abc', replyToSeq: 3, queuedAt: 'x', attempts: 0 });
+    expect(buildForwardOutboxItem({ chatId: 'c2', clientKey: 'f1', from: 'c1', seq: 5, queuedAt: 'x' })).toMatchObject({ kind: 'forward', forward: { from: 'c1', seq: 5 } });
+    expect(isHttpKind('forward') && isHttpKind('gif') && isHttpKind('sticker') && isHttpKind('contact') && isHttpKind('location') && !isHttpKind('text')).toBe(true);
+  });
+
+  it('only the last reaction and the last edit of a message stay queued', () => {
+    const queue = enqueueAction(enqueueAction(enqueueAction([], react('r1', '👍')), react('r2', '❤️')), react('r3', '👍', 9));
+    expect(queue.map((q) => q.clientKey)).toEqual(['r2', 'r3']);
+    expect(enqueueAction(enqueueAction([], edit('e1', 'uno')), edit('e2', 'dos')).map((q) => q.clientKey)).toEqual(['e2']);
+  });
+
+  it('a delete drops the queued reaction and edit, and nothing queues over it', () => {
+    const queue = enqueueAction(enqueueAction(enqueueAction([], react('r1', '👍')), edit('e1', 'uno')), removal('d1'));
+    expect(queue.map((q) => q.clientKey)).toEqual(['d1']);
+    expect(enqueueAction(queue, react('r2', '👍')).map((q) => q.clientKey)).toEqual(['d1']);
+  });
+
+  it('a failed action is never replaced: it is the person’s to retry', () => {
+    const failed = { ...react('r1', '👍'), fallo: 'No.' };
+    expect(enqueueAction([failed], react('r2', '❤️')).map((q) => q.clientKey)).toEqual(['r1', 'r2']);
+  });
+
+  it('the ack becomes an outcome: ok sends, no ack waits, a refusal fails, deleting twice is fine', () => {
+    expect(actionSendOutcome(react('r1', '👍'), { ok: true })).toEqual({ status: 'sent', seq: 7 });
+    expect(actionSendOutcome(react('r1', '👍'), null)).toEqual({ status: 'unreachable' });
+    expect(resolveOutcome(edit('e1', 'x'), actionSendOutcome(edit('e1', 'x'), { ok: false, motivo: 'Pasaron más de 15 minutos: ya no se puede editar.' })).action).toBe('fail');
+    expect(actionSendOutcome(removal('d1'), { ok: false, motivo: 'Ese mensaje ya estaba eliminado.' })).toEqual({ status: 'duplicate', seq: 7 });
+  });
+
+  it('the screen sees the queued actions at once, and only on the message they target', () => {
+    const messages = [
+      { chatId: 'c1', seq: 7, body: 'hola', reacciones: [{ userId: 'otro', emoji: '😀' }] },
+      { chatId: 'c1', seq: 8, body: 'otro' },
+    ];
+    const reacted = applyQueuedActions(messages, [react('r1', '👍')], 'yo');
+    expect(reacted[0]?.reacciones).toEqual([{ userId: 'otro', emoji: '😀' }, { userId: 'yo', emoji: '👍', en: '2026-12-18T15:01:00.000Z' }]);
+    expect(reacted[1]).toBe(messages[1]);
+    expect(applyQueuedActions(messages, [react('r1', null)], 'yo')[0]?.reacciones).toEqual([{ userId: 'otro', emoji: '😀' }]);
+    expect(applyQueuedActions(messages, [edit('e1', 'nuevo')], 'yo')[0]).toMatchObject({ body: 'nuevo', editedAt: '2026-12-18T15:02:00.000Z' });
+    expect(applyQueuedActions(messages, [removal('d1')], 'yo')[0]).toMatchObject({ deletedAt: '2026-12-18T15:03:00.000Z', body: undefined });
+    expect(applyQueuedActions(messages, [{ ...removal('d1'), fallo: 'No.' }], 'yo')).toBe(messages);
+  });
+
+  it('the edit window counts from when it was made, never from the future or a day ago', () => {
+    const now = Date.parse('2026-12-18T15:30:00.000Z');
+    expect(editClockOf('2026-12-18T15:05:00.000Z', now)).toBe(Date.parse('2026-12-18T15:05:00.000Z'));
+    expect(editClockOf('2026-12-18T16:00:00.000Z', now)).toBe(now);
+    expect(editClockOf('2026-12-17T10:00:00.000Z', now)).toBe(now);
+    expect(editClockOf(undefined, now)).toBe(now);
   });
 });

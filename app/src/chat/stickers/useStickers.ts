@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useStickerVoiceDoor } from './stickerVoiceDoor';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { addRecentSticker, packLibrary, STICKER_PACKS, type LibrarySticker } from '@lilachat/shared';
+import { addRecentSticker, buildStickerOutboxItem, packLibrary, STICKER_PACKS, type LibrarySticker } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
-import { addMediaInFlight, HANDOVER_MS, removeMediaInFlight, stickerAsQueuedFile } from '../gifs/gifsInFlight';
+import { queueMessage } from '../outboxStore';
 import { isEmojiPanelOpen, subscribeEmojiPanel } from '../emojiPanel';
 import { beginInteraction, SEND_FRAME_WINDOW_MS } from '../../diagnostico/frameMonitor';
-import { createStickerFromVideo, keepFromMessage, keepFromPack, listStickers, removeSticker, sendSticker, setFavorite, setStickerSound, uploadSticker, type ApiOutcome, type SavedSoundUpload, type StickerTarget, type VideoStickerUpload } from './stickersApi';
+import { createStickerFromVideo, keepFromMessage, keepFromPack, listStickers, removeSticker, setFavorite, setStickerSound, uploadSticker, type ApiOutcome, type SavedSoundUpload, type StickerTarget, type VideoStickerUpload } from './stickersApi';
 
 const RECENTS_KEY = 'lilachat.stickers.recientes';
 /**
@@ -110,18 +110,19 @@ export function useStickers(jwt: string) {
   const send = async (chatId: string, sticker: LibrarySticker, target?: StickerTarget) => {
     beginInteraction('enviar-sticker', SEND_FRAME_WINDOW_MS);
     markUsed(sticker.id);
-    const clientKey = `st-${sticker.id}-${Date.now().toString(36)}`;
-    // In the chat at once (José, 02/11: «aún se siente tosco»): it showed up after the server's round
-    // trip. A sticker that goes only to a thread waits there, not in the chat.
-    const inChat = target?.hiloDe === undefined || target.enElChat === true;
-    if (inChat) addMediaInFlight(chatId, stickerAsQueuedFile(sticker, chatId, clientKey, new Date().toISOString()));
-    const response = await sendSticker(jwt, chatId, sticker.id, clientKey, target);
-    if (!response.ok) {
-      removeMediaInFlight(clientKey);
-      setError(response.reason);
-      return false;
-    }
-    setTimeout(() => removeMediaInFlight(clientKey), HANDOVER_MS);
+    // It goes through the send queue like a text (José 18/12): in the chat at once with its clock, and without
+    // signal it waits there and leaves on reconnect. A sticker that goes only to a thread waits there.
+    await queueMessage(
+      buildStickerOutboxItem({
+        chatId,
+        clientKey: `st-${sticker.id}-${Date.now().toString(36)}`,
+        stickerId: sticker.id,
+        preview: { url: sticker.url, mime: sticker.mime, width: sticker.width, height: sticker.height },
+        replyToSeq: target?.replyToSeq,
+        hiloDe: target?.hiloDe,
+        enElChat: target?.enElChat,
+      })
+    );
     return true;
   };
 

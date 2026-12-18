@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Mic, Search } from 'lucide-react';
-import { GIF_SUGGESTIONS, type GifResult, type MessageTarget } from '@lilachat/shared';
-import { newGifKey, searchGifs, sendGif } from './gifsApi';
-import { addGifInFlight, removeGifInFlight } from './gifsInFlight';
+import { buildGifOutboxItem, GIF_SUGGESTIONS, type GifResult, type MessageTarget } from '@lilachat/shared';
+import { queueOutbox } from '../../local/queueDoor';
+import { newGifKey, searchGifs } from './gifsApi';
 import { riseOf } from '../stickers/panelMotion';
-
-/** After the server answered, the pending bubble waits this much for the real one before going. */
-const HANDOVER_MS = 5_000;
 
 const SEARCH_DEBOUNCE_MS = 400;
 const PAGE = 24;
@@ -46,16 +43,11 @@ export function GifPanel(props: { jwt: string; chatId: string; /** An answer or 
   const send = async (gif: GifResult) => {
     setError(null);
     const clientKey = newGifKey();
-    // In the chat at once, as GIPHY's preview «sending» (22/10): the server takes a few seconds to store it.
-    addGifInFlight(props.chatId, clientKey, gif, props.target);
-    const result = await sendGif(props.jwt, props.chatId, gif.id, clientKey, props.target);
-    if (!result.ok) {
-      removeGifInFlight(clientKey);
-      return setError(result.message);
-    }
+    // Through the send queue like a text (José 18/12): in the chat at once as GIPHY's preview with its clock; the
+    // server takes a few seconds to store it, and without signal it waits there and leaves on reconnect.
+    const queued = await queueOutbox(buildGifOutboxItem({ chatId: props.chatId, clientKey, gifId: gif.id, preview: { url: gif.sharpUrl ?? gif.previewUrl, mime: 'image/gif', width: gif.width || undefined, height: gif.height || undefined }, ...props.target }));
+    if (!queued) return setError('Todavía se está abriendo el chat. Inténtalo de nuevo.');
     props.onSent?.();
-    // The conversation already drops it when the real message arrives; this only tidies up.
-    window.setTimeout(() => removeGifInFlight(clientKey), HANDOVER_MS);
   };
   return (
     <div data-testid="panel-gif" className="flex h-full min-h-0 flex-col">

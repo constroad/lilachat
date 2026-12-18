@@ -1,5 +1,7 @@
 import {
-  enqueue,
+  aplicarReaccion,
+  enqueueAction,
+  isActionKind,
   nextPending,
   resolveOutcome,
   type OutboxEffect,
@@ -26,7 +28,12 @@ export async function encolarEnvio(base: BaseLocal, item: OutboxItem): Promise<v
   keepUnsent(base.name, item);
   await base.transaction('rw', base.cola, async () => {
     const actual = await base.cola.toArray();
-    if (enqueue(actual, item) !== actual) await base.cola.put(item);
+    const next = enqueueAction(actual, item);
+    if (next === actual) return;
+    // The last word wins: a new reaction or edit of a message replaces the queued one (`enqueueAction`).
+    const quedan = new Set(next.map((uno) => uno.clientKey));
+    for (const uno of actual) if (!quedan.has(uno.clientKey)) await base.cola.delete(uno.clientKey);
+    await base.cola.put(item);
   });
   if (!base.inMemory) dropUnsent(base.name, item.clientKey);
 }
@@ -55,15 +62,37 @@ function confirmado(item: OutboxItem, seq: number, yo: string): ChatMessage {
   };
 }
 
+/** A confirmed reaction, edit or delete lands in the base at once; the echo only repeats it. */
+async function applyConfirmedAction(base: BaseLocal, item: OutboxItem, yo: string): Promise<void> {
+  const target = item.target;
+  if (!target) return;
+  const key: [string, number] = [item.chatId, target.seq];
+  if (item.kind === 'react') {
+    const found = await base.mensajes.get(key);
+    if (found) await base.mensajes.update(key, { reacciones: aplicarReaccion(found.reacciones, yo, target.emoji ?? null, item.queuedAt) });
+  } else if (item.kind === 'edit' && target.body) {
+    await base.mensajes.update(key, { body: target.body, editedAt: item.queuedAt });
+  } else if (item.kind === 'delete') {
+    const found = await base.mensajes.get(key);
+    if (found) {
+      const { body: _body, media: _media, envelope: _envelope, ...rest } = found;
+      await base.mensajes.put({ ...rest, deletedAt: item.queuedAt });
+    }
+  }
+}
+
 async function aplicarEfecto(base: BaseLocal, item: OutboxItem, efecto: OutboxEffect, yo: string): Promise<void> {
   await base.transaction('rw', base.cola, base.mensajes, async () => {
     if (efecto.action === 'confirm') {
       await base.cola.delete(item.clientKey);
+      if (isActionKind(item.kind)) return applyConfirmedAction(base, item, yo);
       const yaEsta = await base.mensajes.get([item.chatId, efecto.seq]);
       // A 409 confirms with no `seq` (0): the message comes with its `msg.new`.
-      if (!yaEsta && efecto.seq > 0) await base.mensajes.put(confirmado(item, efecto.seq, yo));
+      if (!yaEsta && efecto.seq > 0 && (item.kind === 'text' || item.kind === 'location')) await base.mensajes.put(confirmado(item, efecto.seq, yo));
     } else if (efecto.action === 'fail') {
-      await base.cola.update(item.clientKey, { fallo: efecto.reason });
+      // A refused reaction, edit or delete has no bubble to mark «No se envió»: it leaves and the reason is said.
+      if (isActionKind(item.kind)) await base.cola.delete(item.clientKey);
+      else await base.cola.update(item.clientKey, { fallo: efecto.reason });
     } else if (efecto.action === 'retry') {
       await base.cola.update(item.clientKey, { attempts: item.attempts + 1 });
     } else {
@@ -85,6 +114,8 @@ export function drenarCola(params: {
   base: BaseLocal;
   yo: string;
   enviar: (item: OutboxItem) => Promise<SendOutcome>;
+  /** An action the server refused for good: why (José 18/12). */
+  alFallarAccion?: (motivo: string) => void;
 }): Promise<{ reintentarEn?: number }> {
   const actual = enCurso.get(params.base);
   if (actual) return actual;
@@ -93,12 +124,13 @@ export function drenarCola(params: {
   return corrida;
 }
 
-async function drenar({ base, yo, enviar }: Parameters<typeof drenarCola>[0]): Promise<{ reintentarEn?: number }> {
+async function drenar({ base, yo, enviar, alFallarAccion }: Parameters<typeof drenarCola>[0]): Promise<{ reintentarEn?: number }> {
   for (;;) {
     const siguiente = nextPending(enOrden(await base.cola.toArray()));
     if (!siguiente) return {};
     const efecto = resolveOutcome(siguiente, await enviar(siguiente).catch((): SendOutcome => ({ status: 'unreachable' })));
     await aplicarEfecto(base, siguiente, efecto, yo);
+    if (efecto.action === 'fail' && isActionKind(siguiente.kind)) alFallarAccion?.(efecto.reason);
     if (efecto.action === 'retry') return { reintentarEn: efecto.delayMs };
     if (efecto.action === 'fail-all') return {};
   }

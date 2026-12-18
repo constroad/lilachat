@@ -2,16 +2,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   applyEffect,
   descartarDeLaCola,
-  enqueue,
+  enqueueAction,
+  isActionKind,
+  isHttpKind,
   nextPending,
   reintentarEnLaCola,
   resolveOutcome,
   type OutboxItem,
 } from '@lilachat/shared';
-import { alConectar, sendOverSocket } from './socketClient';
+import { alConectar, sendActionOverSocket, sendOverSocket } from './socketClient';
+import { sendQueuedHttp } from './sendQueuedHttp';
 import { anotarEnvio } from './reenviar/frecuenciasDeEnvio';
 import { measureWork, timed } from '../diagnostico/frameMonitor';
-import { sendQueuedLocation } from './location/sendQueuedLocation';
 
 /**
  * La cola de salida, PERSISTIDA.
@@ -31,6 +33,16 @@ let draining = false;
 /** El reintento programado: uno solo, el próximo. */
 let reintento: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<(items: OutboxItem[]) => void>();
+const failureListeners = new Set<(reason: string) => void>();
+
+/**
+ * A reaction, edit or delete the server refused for good (the 15 minutes passed, the message is gone): there is
+ * no bubble to mark «No se envió», so the queue drops it and the open chat says why.
+ */
+export function subscribeActionFailures(listener: (reason: string) => void): () => void {
+  failureListeners.add(listener);
+  return () => failureListeners.delete(listener);
+}
 
 /** Store con SUSCRIPTORES: sin esto, la pantalla no se entera de los cambios
  *  y el mensaje sigue viéndose «pendiente» aunque ya se confirmó. */
@@ -80,11 +92,11 @@ export function hydrateOutbox(): Promise<void> {
 
 export async function queueMessage(item: OutboxItem): Promise<void> {
   const startedAt = performance.now();
-  queue = enqueue(queue, item);
+  queue = enqueueAction(queue, item);
   notify();
   measureWork('cola', performance.now() - startedAt);
   // Los «Chats frecuentes» al reenviar salen de acá (20/10).
-  void anotarEnvio(item.chatId);
+  if (!isActionKind(item.kind)) void anotarEnvio(item.chatId);
   await persist();
   void drainOutbox();
 }
@@ -137,8 +149,9 @@ export async function drainOutbox(): Promise<DrainReport> {
       const item = nextPending(queue);
       if (!item) break;
 
-      // A location leaves over HTTP, in its place in the line (José 18/12).
-      const outcome = item.kind === 'location' ? await sendQueuedLocation(item) : await sendOverSocket({
+      // A location, sticker or contact leaves over HTTP and a reaction, edit or delete by its own event, all in
+      // their place in the line (José 18/12).
+      const outcome = isHttpKind(item.kind) ? await sendQueuedHttp(item) : isActionKind(item.kind) ? await sendActionOverSocket(item) : await sendOverSocket({
         chatId: item.chatId,
         clientKey: item.clientKey,
         body: item.body,
@@ -169,6 +182,12 @@ export async function drainOutbox(): Promise<DrainReport> {
       if (effect.action === 'fail') {
         // Queda en pantalla como «No se envió»; la cola sigue con el resto.
         report.failed.push(effect.reason);
+        if (isActionKind(item.kind)) {
+          queue = descartarDeLaCola(queue, item.clientKey);
+          notify();
+          await persist();
+          for (const listener of failureListeners) listener(effect.reason);
+        }
         continue;
       }
       if (effect.action === 'fail-all') {
@@ -207,4 +226,5 @@ export function __resetOutbox(): void {
   if (reintento) clearTimeout(reintento);
   reintento = null;
   listeners.clear();
+  failureListeners.clear();
 }

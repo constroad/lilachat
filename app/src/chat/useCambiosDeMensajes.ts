@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
-import { aplicarReaccion, type Reaccion } from '@lilachat/shared';
+import { useEffect, type Dispatch, type SetStateAction } from 'react';
+import type { Reaccion } from '@lilachat/shared';
 import { marcarBorradoGuardado, marcarReaccionesGuardadas, saveEditedMessage } from './mensajesGuardados';
 import { editedMessageOf, type LinkChange, type MessageEdit } from './editedMessage';
 import { getSocket } from './socketClient';
@@ -15,16 +15,13 @@ function ponerReacciones(setMessages: Fijar, chatId: string, seq: number, reacci
 }
 
 /**
- * Lo que le pasa a un mensaje YA enviado (salió de `useChat`, que pasaba de 600
- * líneas): borrado para todos, editado y reacciones (20/10). Lo borrado y lo
- * editado esperan el eco del server; la reacción se pinta al tocar (como
- * WhatsApp) y vuelve atrás si el server dice que no. La lista que llega por
- * `msg.reacciones` siempre gana: es la verdad del server.
+ * What happens to a message ALREADY sent (it left `useChat`, which grew past 600 lines): deleted for everyone,
+ * edited and reactions (20/10). All of it arrives through the server's echo; what the person does without
+ * signal is painted by the queue (`applyQueuedActions`, José 18/12). The list in `msg.reacciones` always wins:
+ * it is the server's truth.
  */
-export function useCambiosDeMensajes(params: { chatId: string; token: string; yo: string; setMessages: Fijar; mensajes: readonly ChatMessage[] }) {
-  const { chatId, token, yo, setMessages } = params;
-  const mensajesRef = useRef(params.mensajes);
-  mensajesRef.current = params.mensajes;
+export function useCambiosDeMensajes(params: { chatId: string; token: string; setMessages: Fijar }) {
+  const { chatId, token, setMessages } = params;
 
   useEffect(() => {
     const socket = getSocket();
@@ -66,24 +63,4 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; yo
     };
   }, [chatId, token, setMessages]);
 
-  /** `emoji` la pone o la cambia; `null` la quita. */
-  const reaccionar = useCallback(
-    (seq: number, emoji: string | null): Promise<RespuestaDeReaccion> => {
-      const socket = getSocket();
-      if (!socket?.connected) return Promise.resolve({ ok: false, motivo: 'Sin conexión: la reacción no se envió.' });
-      const antes = mensajesRef.current.find((m) => m.seq === seq)?.reacciones;
-      ponerReacciones(setMessages, chatId, seq, aplicarReaccion(antes, yo, emoji, new Date().toISOString()));
-      return new Promise((resolve) => {
-        socket.timeout(8000).emit('msg.react', { chatId, seq, emoji }, (error: unknown, r: unknown) => {
-          const respuesta = (r ?? {}) as { ok?: boolean; motivo?: string };
-          if (!error && respuesta.ok) return resolve({ ok: true });
-          ponerReacciones(setMessages, chatId, seq, antes ?? []);
-          resolve({ ok: false, motivo: respuesta.motivo ?? 'No se pudo reaccionar.' });
-        });
-      });
-    },
-    [chatId, yo, setMessages]
-  );
-
-  return { reaccionar };
 }

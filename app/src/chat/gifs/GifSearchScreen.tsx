@@ -20,7 +20,7 @@ export function GifSearchScreen(props: { visible: boolean; jwt: string; chatId: 
   const margins = useMargenes();
   const [text, setText] = useState('');
   const search = useGifSearch(props.jwt, text.trim());
-  const { send, error } = useGifSend(props.jwt, props.chatId, props.target, props.onSent);
+  const { send, error } = useGifSend(props.chatId, props.target, props.onSent);
   useEffect(() => {
     if (props.visible) setText('');
   }, [props.visible]);

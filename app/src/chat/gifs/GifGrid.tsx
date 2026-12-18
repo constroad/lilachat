@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { GIF_SUGGESTIONS, type GifResult, type MessageTarget } from '@lilachat/shared';
+import { buildGifOutboxItem, GIF_SUGGESTIONS, type GifResult, type MessageTarget } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { itemEntering } from '../stickers/panelEntering';
-import { searchGifs, sendGif } from './gifsApi';
-import { addMediaInFlight, gifAsQueuedFile, HANDOVER_MS, removeMediaInFlight } from './gifsInFlight';
+import { searchGifs } from './gifsApi';
+import { queueMessage } from '../outboxStore';
 import { beginInteraction, SEND_FRAME_WINDOW_MS } from '../../diagnostico/frameMonitor';
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -41,23 +41,15 @@ export function useGifSearch(jwt: string, q: string) {
 
 /** Sends a GIF and shows it in the chat at once; answers the error to show, if any. */
 /** `target`: the answer or the thread, read when the GIF is tapped (José 10/11); `onSent` closes the quote. */
-export function useGifSend(jwt: string, chatId: string, target?: () => MessageTarget, onSent?: () => void) {
+export function useGifSend(chatId: string, target?: () => MessageTarget, onSent?: () => void) {
   const [error, setError] = useState<string | null>(null);
   const send = async (gif: GifResult) => {
     setError(null);
     beginInteraction('enviar-gif', SEND_FRAME_WINDOW_MS);
     const clientKey = `gif-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    // In the chat at once, as GIPHY's preview «sending» (22/10): the server takes a few seconds to store it.
-    const where = target?.() ?? {};
-    addMediaInFlight(chatId, gifAsQueuedFile(gif, chatId, clientKey, new Date().toISOString(), where));
-    const result = await sendGif(jwt, chatId, gif.id, clientKey, where);
-    if (!result.ok) {
-      removeMediaInFlight(clientKey);
-      setError(result.message ?? 'No se pudo mandar el GIF.');
-      return false;
-    }
-    // The real message arrived by the socket by now (or arrives in a moment): it takes the bubble's place.
-    setTimeout(() => removeMediaInFlight(clientKey), HANDOVER_MS);
+    // Through the send queue like a text (José 18/12): in the chat at once with GIPHY's preview and its clock;
+    // without signal it waits there and leaves on reconnect.
+    await queueMessage(buildGifOutboxItem({ chatId, clientKey, gifId: gif.id, preview: { url: gif.sharpUrl ?? gif.previewUrl, mime: 'image/gif', width: gif.width || undefined, height: gif.height || undefined }, ...(target?.() ?? {}) }));
     onSent?.();
     return true;
   };

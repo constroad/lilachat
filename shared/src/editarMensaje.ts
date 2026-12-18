@@ -30,3 +30,19 @@ export function puedeEditar(params: {
   }
   return { permitido: true };
 }
+
+/** An offline edit may wait for the signal, but not forever: past this the window is the server's clock. */
+export const OFFLINE_EDIT_GRACE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The «now» the 15-minute window is measured at (José 18/12: edits queue without signal). An edit made inside
+ * the window and sent later counts from when it was made (`madeAt`, the phone's clock); a missing, future or
+ * day-old time falls back to the server's own clock (a phone clock set back can widen the window by at most that day,
+ * and only over the person's own text).
+ */
+export function editClockOf(madeAt: unknown, serverNow: number): number {
+  if (typeof madeAt !== 'string') return serverNow;
+  const made = new Date(madeAt).getTime();
+  if (!Number.isFinite(made) || made > serverNow || serverNow - made > OFFLINE_EDIT_GRACE_MS) return serverNow;
+  return made;
+}

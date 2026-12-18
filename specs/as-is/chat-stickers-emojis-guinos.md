@@ -61,7 +61,7 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
 
 **GIF** (`gifs/`)
 - Pestaña GIF con GIPHY: `GifPanel.tsx`, `GifGrid.tsx`, búsqueda a pantalla completa `GifSearchScreen.tsx`, `gifsApi.ts`, `gifOptions.ts`.
-- La burbuja aparece al instante mientras el server guarda el GIF: `gifsInFlight.ts`.
+- La burbuja aparece al instante mientras el server guarda el GIF, y sin señal espera con su reloj: el GIF y el sticker van a la cola de envío (`shared/outbox.ts`, 18/12; `gifsInFlight` ya no existe).
 - GIF animado en la burbuja; en la lista dice «GIF», no «Foto».
 - Responder con un GIF a un mensaje citado (10/11). GIF nítidos con la versión de 200 px (10/11).
 - Web (26/11): el GIF llena su burbuja como una foto, 300 px de ancho con 3 px de borde; sin texto lleva la hora encima (ver `chat-mensajes.md`).
@@ -107,7 +107,7 @@ Tono adulto: nada chibi ni infantil (decisión de José, §74).
   - En el chat llega silenciado con un botón de parlante (`StickerMessage.tsx`); al tocarlo suena 3 veces seguidas (`stickerSoundLoop.ts`), uno a la vez en la página.
 - «Convertir en sticker animado» sobre un GIF del chat abre ese mismo modal con el GIF (`GifStickerDialog.tsx`, `fetchGifFile`), para ponerle sonido.
 - Menú del mensaje: «Guardar en Mis stickers», «Agregar a favoritos», «Convertir en sticker animado» (`MenuDelMensaje.tsx`).
-- GIF: `gifs/GifPanel.tsx`, `GifInBubble.tsx` (se mueve y se detiene), `gifsApi.ts`, `gifsInFlight.ts`.
+- GIF: `gifs/GifPanel.tsx`, `GifInBubble.tsx` (se mueve y se detiene), `gifsApi.ts`.
 - Guiños: `WinkPanel.tsx`, `WinkOverlay.tsx`, `WinkCharacter.tsx`, `WinkSketch.tsx`, `sketchFrames.ts`, `winkSounds.ts`.
   El arte (`WinkCharacterArt.tsx`, `WinkSketchArt.tsx`, con `winkArt.ts`) llega en su propia pieza la primera vez que se
   dibuja un guiño: era 420 KB del script principal de la web (17/12, la PWA tardaba 4 s en arrancar). Para saber si un
@@ -278,7 +278,7 @@ Lo demás (paquetes, Mis stickers, favoritos, GIF, guiños, temporadas, zumbido,
   `customEmojis`, `emojiShortcode`, `reacciones`, `lottie/svgToLottie`, `lottie/rigToLottie` (`shared/src/**/*.test.ts`).
 - **Server:** `stickers` (incluye `from-video`), `soundSticker` (ffmpeg real), `animatedSticker`, `zumbido`, `stickerLinkFetch` (ffmpeg real: tira y clip cuadrado con sonido), `stickerLinkRoutes` (yt-dlp falso, sin red) (`server/src/*.test.ts`).
 - **APK:** `stickers/stickerLinkFlow`, `stickers/stickerSource`, `stickers/chatGifEditor`, `stickers/videoStickerTrim`, `videoStickerSound`, `stickerSoundController`, `stickers/stickerSoundStatus`, `disposeSoundPlayer`, `emojiPanel`, `emojiPanel/emojiLayout`, `emojiPanel/panelBody`, `stickers/stickerPanelRows`, `winkPlay`, `funSeen`, `funAvailable`, `stickers/stickersApi`,
-  `stickers/stickerRenderers`, `gifs/gifsInFlight`, `gifs/gifOptions`.
+  `stickers/stickerRenderers`, `gifs/gifOptions`.
 - **Web:** `stickers/LinkStickerDialog` (hoja, error en línea, ±0,1 s, vista previa firmada, «Siguiente»), `stickers/videoSticker`, `stickerSoundLoop`, `CreateStickerFromVideo`, `stickers/StickerPanel`, `StickerMessage`, `LottieSticker`, `lottieFiles`, `stickersApi`, `mask`,
-  `gifs/GifPanel`, `gifs/gifsInFlight`, `nudge`, `funPlayback`, `funSeen`, `sketchFrames`, `reacciones/customEmojis`.
+  `gifs/GifPanel`, `nudge`, `funPlayback`, `funSeen`, `sketchFrames`, `reacciones/customEmojis`.
 - **Maestro:** ninguno.

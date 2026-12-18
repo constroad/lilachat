@@ -150,11 +150,10 @@ siempre. 400, 403, 413 y el resto siguen siendo «este archivo no va».
 | Qué | Por qué hoy falla | Lote |
 | --- | --- | --- |
 | Chats secretos | La clave del otro no se guarda | aparte |
-| Editar y borrar mensajes | Sin señal no se mandan: lo dice al instante («Sin señal. Edita o borra el mensaje cuando vuelva la red.»); con señal esperan 8 s la respuesta (`chat/pedidosDeMensaje.ts`, 26/11). No van a la cola: el server tiene ventana de edición y un borrado tardío confundiría | queda así |
-| Contacto compartido (APK) | `useShareContact.ts` llama a `POST /chats/:id/contacts` directo: sin red dice «No se pudo compartir el contacto.» | próximo |
-| Sticker | `stickersApi.ts` › `sendSticker` va directo por HTTP | próximo |
-| Reenviar fotos y archivos, mensaje programado | `POST /chats/:id/reenviar` y `/schedule` directos | próximo |
-| Zumbido y guiño | `nudge.tsx` emite `msg.send` por el socket sin cola: sin red avisa y no queda | queda así |
+| Editar y borrar mensajes | **Ya van a la cola desde el 18/12** (§3-quater): se ven al instante y salen al volver la red | — |
+| Zumbido y guiño | `nudge.tsx` (APK) y `sendNudgeBySocket` (web) emiten `msg.send` por el socket sin cola: sin red avisan y no quedan. Un zumbido que llega tarde no tiene sentido | queda así |
+| Programar un mensaje (`/schedule`) | Lo agenda el server con su reloj: pide señal y lo dice | queda así |
+| Crear el chat «Tú» al reenviar, buscar GIFs, abrir el contacto del teléfono | Piden red (o el selector del sistema) antes de encolar | queda así |
 | Publicar un informe, PDF, «Terminar unidad» | Los hace Portal en el momento: exigen red y lo dicen | queda así |
 
 ## 3-bis. La visita técnica sin señal (26/11)
@@ -262,28 +261,55 @@ Un operador de planta no registró un ingreso de material porque no le llegaba e
 - **Límites:** un formulario a medio llenar se pierde si la página se recarga antes de «Registrar». La primera vez en un
   teléfono hace falta haber abierto ese chat con señal.
 
-## 3-quater. La ubicación sin señal (José 18/12)
+## 3-quater. Todo lo que se manda sin señal (José 18/12)
 
 José, sin señal («Conectando…»): su texto quedó con el reloj, pero al compartir la ubicación salió «No se pudo compartir la
-ubicación.». `useClipSharing` llamaba a `POST /chats/:id/locations` directo; la web (`ShareLocationDialog`), igual.
+ubicación.». Después pidió que **todo** funcione sin red, en chats individuales, canales e hilos. La auditoría encontró que
+solo el texto, las fotos, los videos, las notas de voz y los archivos usaban cola; el resto llamaba directo al server.
 
-- **Ahora entra a la cola del texto** (`buildLocationOutboxItem`, `kind: 'location'`): la hoja se cierra al instante y la
-  tarjeta del mapa queda en el chat con el reloj, en su lugar entre los demás pendientes. Se guarda solo lat, lng y precisión;
-  el mapa sale de las teselas (sin red, el fondo gris con el pin) y el nombre o la dirección los resuelve el server después.
-- **Sale por HTTP**, no por el socket: al vaciar la cola, un ítem `location` va a `POST /chats/:id/locations` con su
-  `clientKey` (`sendQueuedLocation.ts` en el APK, `web/sync/sendLocationByHttp.ts`). `locationSendOutcome` traduce la respuesta:
-  sin red o 5xx se reintenta; 201 con `duplicate` y un 409 confirman (en la web, un 409 sin `seq` no escribe un mensaje 0: llega
-  por `msg.new`); 400 la deja «No se envió»; 401, la sesión.
+| Qué se manda | Antes | Ahora |
+| --- | --- | --- |
+| Texto, respuesta, hilo, @mención | cola | cola (igual) |
+| Foto, video, nota de voz, archivo | cola de archivos | cola de archivos (igual; probado con la red cortada) |
+| **Ubicación** (fija y en tiempo real) | HTTP directo | cola, `kind: 'location'` |
+| **Sticker** | HTTP directo | cola, `kind: 'sticker'` |
+| **GIF** (elegido con señal, enviado sin ella) | HTTP directo | cola, `kind: 'gif'` |
+| **Reenviar** un mensaje a otro chat | HTTP directo | cola, `kind: 'forward'` |
+| **Contacto** (APK) | HTTP directo | cola, `kind: 'contact'` |
+| **Reacción, edición, borrar para todos** | solo con señal | cola, `kind: 'react' \| 'edit' \| 'delete'` |
+
+- **Una sola cola** (`shared/outbox.ts`, APK `chat/outboxStore.ts`, web `local/colaDeEnvio.ts`): FIFO, `clientKey` que no cambia en los
+  reintentos, 409 o `duplicate` = enviado, 5xx o sin red = reintento, 400 = «No se envió». Salen por HTTP (`isHttpKind`:
+  ubicación, sticker, GIF, reenvío, contacto; `chat/sendQueuedHttp.ts` y `web/sync/sendQueuedByHttp.ts`) o por su evento del
+  socket (`isActionKind`: `msg.react`, `msg.edit`, `msg.delete`).
+- **Se ve al instante.** Lo que se manda queda en el chat con el reloj: la ubicación como su tarjeta (el mapa sale de las
+  teselas; sin red, fondo gris con el pin), el sticker y el GIF con su imagen, el contacto como «👤 Nombre», el reenvío como
+  «↪ Reenviado» hasta que llega el mensaje real. Una reacción, edición o borrado se pinta sobre su mensaje
+  (`applyQueuedActions`) y el eco del server lo reemplaza.
+- **Solo cuenta la última palabra** (`enqueueAction`): una reacción nueva reemplaza a la que esperaba sobre ese mensaje, una
+  edición a la edición, y borrar descarta lo que esperaba (y nada se encola sobre un borrado).
+- **Los 15 minutos de editar** se miden desde que la persona editó, no desde que hubo red: el frame lleva `madeAt` y el server usa
+  `editClockOf` (si falta, es futuro o pasó más de un día, cuenta su propio reloj).
+- **Un rechazo definitivo** de una acción (pasó el plazo, el mensaje ya no existe) no tiene burbuja que marcar: sale de la cola y
+  el chat lo dice en su banda de aviso (APK `onActionFailed`, web `alFallarAccion`). Borrar lo ya borrado cuenta como hecho.
 - **En tiempo real:** los minutos viajan en la cola; la ventana empieza cuando el server la recibe, y el teléfono empieza a
   seguirla en ese momento, esté abierto el chat o salga con la app cerrada (`lilachat-colas`).
-- **Web:** la cola de IndexedDB hace lo mismo; el diálogo ya no muestra error del server.
+- **Web:** la cola de IndexedDB hace lo mismo. Stickers, GIFs y reenvíos entran por `local/queueDoor.ts`, la puerta que abre el
+  hook de sincronización. Se quitó el «GIF en camino» aparte (`gifsInFlight`): la cola ya lo dibuja.
+- **Límites:** un GIF solo se puede elegir con señal (se busca en GIPHY); el contacto lo elige el selector del teléfono, y la
+  web no comparte contactos.
 
 ## 4. Pruebas
 
-- **Ubicación sin señal:** `shared/outbox.test.ts` (encolar, orden tras el texto, reintento, 409, 400, 401),
-  `app/chat/rowKindsShared.test.ts`, `web/local/colaDeEnvio.test.ts`, `enPantalla.test.ts`, `ShareLocationDialog.test.tsx`.
-  E2E 18/12 (emulador, canal general de Test, wifi y datos apagados con la app abierta): fija y de 15 min quedan con el reloj y
-  llegan con el check al volver la red; la de tiempo real queda siguiendo al teléfono. Borradas para todos después.
+- **Todo sin señal:** `shared/outbox.test.ts` (encolar, orden tras el texto, reintento, 409, 400, 401, última palabra, vista
+  encima de los mensajes, reloj de editar), `app/chat/sendQueuedHttp.test.ts`, `app/chat/rowKindsShared.test.ts`,
+  `web/local/colaDeEnvio.test.ts`, `enPantalla.test.ts`, `web/sync/sendQueuedByHttp.test.ts`, `ShareLocationDialog.test.tsx`,
+  `GifPanel.test.tsx`, `forwardTo.test.ts`.
+  E2E 18/12 (emulador, wifi y datos apagados con la app abierta, «Conectando…»): en el chat 1:1 reacción ❤️, edición, sticker y
+  texto quedan con el reloj o pintados y llegan al volver la red; borrar para todos deja la lápida al instante y sale al volver.
+  En el canal general: ubicación fija y de 15 min (queda siguiendo al teléfono), nota de voz y foto quedan con el reloj y
+  llegan. Web (obrix.constroad.com, modo sin conexión): ubicación llega al volver. Sin probar en emulador: GIF (se elige con
+  señal), contacto (selector del sistema) y reenviar; los cubren las pruebas de arriba.
 
 - **Formularios sin señal:** `shared/formSends.test.ts`, `formDesk.test.ts`; `server/bots/queuedForms.test.ts`;
   `web/commands/offline/formQueueStore.test.tsx`; `app/commands/offline/formDeskStore.test.ts`. E2E 17/12 (PWA de 390 px, server local, datos inventados): en frío y sin

@@ -1,4 +1,4 @@
-import { buildLocationOutboxItem, type LiveLocation, type SharedLocation } from '@lilachat/shared';
+import { buildActionOutboxItem, buildLocationOutboxItem, isActionKind, isHttpKind, type LiveLocation, type OutboxItem, type SharedLocation } from '@lilachat/shared';
 import { markBoot } from '../boot/bootTrace';
 import { useRetryUntilLoaded } from './firstLoadRetry';
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
@@ -10,9 +10,10 @@ import { ignoreClosedBase, usableBase, type BaseLocal } from '../local/baseLocal
 import { descartarEnvio, drenarCola, encolarEnvio, reintentarEnvio } from '../local/colaDeEnvio';
 import { applyLinkCard, aplicarBorrado, aplicarEdicion, aplicarEntrante, aplicarReacciones, aplicarResumenDeHilo, guardarChats, guardarPagina } from '../local/mensajesLocales';
 import type { ChatMessage, ChatSummary } from '../chat/types';
-import { accionPorSocket, enviarPorSocket, pedirSincronizacion, type ResultadoDeAccion } from './envioPorSocket';
+import { sendActionBySocket, enviarPorSocket, pedirSincronizacion, type ResultadoDeAccion } from './envioPorSocket';
 import { sendNudgeBySocket, sendWinkBySocket } from './envioPorSocket';
-import { sendLocationByHttp } from './sendLocationByHttp';
+import { sendQueuedByHttp } from './sendQueuedByHttp';
+import { openQueueDoor } from '../local/queueDoor';
 import { hideManyLocally, ocultar } from '../local/ocultos';
 import { aplicarAcuseALista, aplicarBorradoALista, aplicarEdicionALista, aplicarMensajeALista, aplicarReaccion, debeAvisarEscribiendo, type AcuseEnVivo, type CursoresEnVivo, type MencionEnMensaje, type Reaccion } from '@lilachat/shared';
 import type { BotCard, GalleryItem } from '@lilachat/shared';
@@ -39,6 +40,8 @@ type Params = {
   manejar401: () => Promise<string | null>;
   /** El chat abierto: lo que llega ahí, con la pestaña a la vista, ya se lee. */
   chatAbierto?: string | null;
+  /** A queued reaction, edit or delete the server refused for good: the screen says why (José 18/12). */
+  alFallarAccion?: (motivo: string) => void;
 };
 
 /**
@@ -49,7 +52,7 @@ type Params = {
  * - Enviar = encolar y drenar; sin red queda en la cola (IndexedDB) y sale al
  *   volver la red, el socket o la pestaña.
  */
-export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401, chatAbierto = null }: Params) {
+export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401, chatAbierto = null, alFallarAccion }: Params) {
   const cargas = useMemo(crearUltimaGana, []);
   /** How many chats the server said I have, after the first good load (the welcome e-01 waits for it). */
   const [chatsDelServidor, setChatsDelServidor] = useState<number | null>(null);
@@ -79,7 +82,7 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
   }, [loadList]);
 
   const recargarPronto = useRecargaAgrupada(reloadChats);
-  const drenar = useDrenado(base, yo, socket, jwt);
+  const drenar = useDrenado(base, yo, socket, jwt, alFallarAccion);
 
   useRetryUntilLoaded(loadList, Boolean(base && jwt));
 
@@ -92,6 +95,21 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
     })().catch(ignoreClosedBase);
   }, [conectado, base, socket, drenar, reloadChats]);
 
+  const eventos = useEventosEnVivo({ base, yo, chatAbierto, recargarPronto });
+
+  // José 18/11: `msg.link` rewrites the stored card, so the bubble of a notes chat redraws from the local base.
+  useEffect(() => {
+    if (!base) return undefined;
+    return subscribeMessageLink((change) => void applyLinkCard(base, change).catch(ignoreClosedBase));
+  }, [base]);
+
+  const acciones = useAccionesDelChat({ base, jwt, yo, socket, drenar, cargarChats: reloadChats });
+  const avisarEscribiendo = useAvisoDeEscribiendo(socket);
+  return { eventos, cargarChats: reloadChats, chatsDelServidor, serverChats, invalidarCargas: cargas.invalidar, avisarEscribiendo, ...acciones };
+}
+
+/** What the socket says, written into the local base and the chat list (the handlers `useSocket` calls). */
+function useEventosEnVivo({ base, yo, chatAbierto, recargarPronto }: { base: BaseLocal | null; yo: string; chatAbierto: string | null; recargarPronto: () => void }) {
   const abiertoRef = useRef(chatAbierto);
   abiertoRef.current = chatAbierto;
   /** Lo que cada miembro acusó en vivo, por chat (el mínimo de un grupo lo necesita). */
@@ -126,16 +144,7 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
       onHidden: (dato: { chatId: string; seqs: number[] }) => base && void hideManyLocally(base, dato.chatId, dato.seqs),
     };
   }, [base, yo, recargarPronto]);
-
-  // José 18/11: `msg.link` rewrites the stored card, so the bubble of a notes chat redraws from the local base.
-  useEffect(() => {
-    if (!base) return undefined;
-    return subscribeMessageLink((change) => void applyLinkCard(base, change).catch(ignoreClosedBase));
-  }, [base]);
-
-  const acciones = useAccionesDelChat({ base, jwt, yo, socket, drenar, cargarChats: reloadChats });
-  const avisarEscribiendo = useAvisoDeEscribiendo(socket);
-  return { eventos, cargarChats: reloadChats, chatsDelServidor, serverChats, invalidarCargas: cargas.invalidar, avisarEscribiendo, ...acciones };
+  return eventos;
 }
 
 /** Abrir, paginar, enviar, reintentar y descartar. */
@@ -194,6 +203,15 @@ function useAccionesDelChat(params: {
     [base, drenar]
   );
 
+  // Stickers, GIFs and forwards queue from far away through this door.
+  useEffect(() => {
+    if (!base) return undefined;
+    return openQueueDoor(async (item) => {
+      await encolarEnvio(base, item);
+      void drenar();
+    });
+  }, [base, drenar]);
+
   /** «Enviar ubicación» (José 18/12): to the queue like a text, so without signal it waits with its clock. */
   const sendLocation = useCallback(
     async (chatId: string, location: SharedLocation) => {
@@ -221,36 +239,23 @@ function useAccionesDelChat(params: {
     [base, drenar]
   );
 
-  /** Editar lo propio (15 min, lo decide el server): se ve al instante si acepta. */
-  const editar = useCallback(
-    async (chatId: string, seq: number, body: string): Promise<ResultadoDeAccion> => {
-      const resultado = await accionPorSocket(socket.current, 'msg.edit', { chatId, seq, body });
-      if (resultado.ok && base) await aplicarEdicion(base, { chatId, seq, body, editedAt: resultado.editedAt ?? new Date().toISOString() });
-      return resultado;
+  /**
+   * Editing, reacting and deleting for everyone queue like a text (José 18/12): the screen changes at once and
+   * the request leaves when there is signal. What the server refuses for good (the 15 minutes passed, the
+   * message is gone) comes back through `alFallarAccion`.
+   */
+  const encolarAccion = useCallback(
+    async (chatId: string, kind: 'react' | 'edit' | 'delete', target: { seq: number; emoji?: string | null; body?: string }): Promise<ResultadoDeAccion> => {
+      if (!base) return { ok: false, motivo: 'Todavía se está abriendo. Inténtalo de nuevo.' };
+      await encolarEnvio(base, buildActionOutboxItem({ chatId, clientKey: crypto.randomUUID(), kind, target }));
+      void drenar();
+      return { ok: true };
     },
-    [base, socket]
+    [base, drenar]
   );
-
-  /** Reaccionar (20/10): se pinta al tocar y vuelve atrás si el server dice que no. */
-  const reaccionar = useCallback(
-    async (chatId: string, seq: number, emoji: string | null): Promise<ResultadoDeAccion> => {
-      const antes = base ? (await base.mensajes.get([chatId, seq]))?.reacciones : undefined;
-      if (base) await aplicarReacciones(base, { chatId, seq, reacciones: aplicarReaccion(antes, yo, emoji, new Date().toISOString()) });
-      const resultado = await accionPorSocket(socket.current, 'msg.react', { chatId, seq, emoji });
-      if (!resultado.ok && base) await aplicarReacciones(base, { chatId, seq, reacciones: antes ?? [] });
-      return resultado;
-    },
-    [base, socket, yo]
-  );
-
-  const eliminarParaTodos = useCallback(
-    async (chatId: string, seq: number): Promise<ResultadoDeAccion> => {
-      const resultado = await accionPorSocket(socket.current, 'msg.delete', { chatId, seq });
-      if (resultado.ok && base) await aplicarBorrado(base, { chatId, seq, deletedAt: new Date().toISOString() });
-      return resultado;
-    },
-    [base, socket]
-  );
+  const editar = useCallback((chatId: string, seq: number, body: string) => encolarAccion(chatId, 'edit', { seq, body }), [encolarAccion]);
+  const reaccionar = useCallback((chatId: string, seq: number, emoji: string | null) => encolarAccion(chatId, 'react', { seq, emoji }), [encolarAccion]);
+  const eliminarParaTodos = useCallback((chatId: string, seq: number) => encolarAccion(chatId, 'delete', { seq }), [encolarAccion]);
 
   const eliminarParaMi = useCallback(async (chatId: string, seq: number) => {
     if (base) await ocultar(base, chatId, seq);
@@ -349,18 +354,20 @@ function useRecargaAgrupada(recargar: () => Promise<void>): () => void {
  * Drenar la cola, y volver a intentar solo: al volver la red o la pestaña, y
  * con el tiempo que diga el motor si quedó algo — nunca con la pestaña oculta.
  */
-function useDrenado(base: BaseLocal | null, yo: string, socket: MutableRefObject<Socket | null>, jwt: string): () => Promise<void> {
+function useDrenado(base: BaseLocal | null, yo: string, socket: MutableRefObject<Socket | null>, jwt: string, alFallarAccion?: (motivo: string) => void): () => Promise<void> {
   const reintento = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const drenar = useCallback(async () => {
     if (!base || !yo) return;
     if (reintento.current) clearTimeout(reintento.current);
-    // A location leaves over HTTP, in its place in the line (José 18/12).
-    const { reintentarEn } = await drenarCola({ base, yo, enviar: (item) => (item.kind === 'location' ? sendLocationByHttp(jwt, item) : enviarPorSocket(socket.current, item)) });
+    // A location, sticker, GIF or forward leaves over HTTP and a reaction, edit or delete by its own event, all in
+    // their place in the line (José 18/12).
+    const deliver = (item: OutboxItem) => (isHttpKind(item.kind) ? sendQueuedByHttp(jwt, item) : isActionKind(item.kind) ? sendActionBySocket(socket.current, item) : enviarPorSocket(socket.current, item));
+    const { reintentarEn } = await drenarCola({ base, yo, enviar: deliver, alFallarAccion });
     if (reintentarEn && document.visibilityState === 'visible') {
       reintento.current = setTimeout(() => void drenar(), reintentarEn);
     }
-  }, [base, yo, socket, jwt]);
+  }, [base, yo, socket, jwt, alFallarAccion]);
 
   useEffect(() => {
     const alVolver = () => {

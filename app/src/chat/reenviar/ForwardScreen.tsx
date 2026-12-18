@@ -4,9 +4,8 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '../../ui/Modal';
 import * as Crypto from 'expo-crypto';
 import { ArrowLeft, Check, NotebookPen, Search, Send } from 'lucide-react-native';
-import { alternarDestino, buildOutboxItem, destinosDeReenvio, MAXIMO_DE_DESTINOS, nombreDeContacto } from '@lilachat/shared';
+import { alternarDestino, buildForwardOutboxItem, buildOutboxItem, destinosDeReenvio, MAXIMO_DE_DESTINOS, nombreDeContacto } from '@lilachat/shared';
 import type { ChatParaReenviar, Frecuencias, PasoDeReenvio } from '@lilachat/shared';
-import { reenviarMensajeA } from '../../api/client';
 import { createChat } from '../../contacts/contactsApi';
 import { agendaPorTelefono } from '../../contacts/agendaEnMemoria';
 import { Avatar } from '../../ui/Avatar';
@@ -174,7 +173,7 @@ async function resolveTarget(id: string, params: SendParams): Promise<string | n
 /** Each message on its own and in order: text by the outbox, a photo or file of the chat by reference, a shared file by the file queue. */
 async function sendTo(chatId: string, params: SendParams): Promise<boolean> {
   for (const step of params.steps) {
-    if (!(await sendStep(chatId, step, params))) return false;
+    if (!(await sendStep(chatId, step))) return false;
   }
   if (!(await queueSharedFiles(chatId, params.files ?? []))) {
     params.onError('No se pudo preparar un archivo compartido.');
@@ -184,14 +183,14 @@ async function sendTo(chatId: string, params: SendParams): Promise<boolean> {
   return true;
 }
 
-async function sendStep(chatId: string, step: PasoDeReenvio, params: SendParams): Promise<boolean> {
+async function sendStep(chatId: string, step: PasoDeReenvio): Promise<boolean> {
   if (step.tipo === 'texto') {
     await queueText(chatId, step.texto);
     return true;
   }
-  const forwarded = await reenviarMensajeA(params.token, chatId, { desde: step.chatId, seq: step.seq, clientKey: Crypto.randomUUID() });
-  if (!forwarded.ok) params.onError(forwarded.message ?? 'No se pudo reenviar.');
-  return forwarded.ok;
+  // Through the send queue like a text (José 18/12): without signal it waits with its clock and leaves on reconnect.
+  await queueMessage(buildForwardOutboxItem({ chatId, clientKey: Crypto.randomUUID(), from: step.chatId, seq: step.seq }));
+  return true;
 }
 
 async function queueText(chatId: string, text: string): Promise<void> {

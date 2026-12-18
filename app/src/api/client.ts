@@ -100,6 +100,14 @@ export const quitarFotoDePerfil = (token: string) =>
 export const shareContact = (token: string, chatId: string, contact: { name: string; phone: string; clientKey: string; replyToSeq?: number }) =>
   authed<{ duplicate: boolean }>('POST', `/api/chats/${chatId}/contacts`, token, contact);
 
+/** A sticker through the send queue (José 18/12): the status is kept, so the queue tells a refusal from no signal. */
+export const sendQueuedSticker = (token: string, chatId: string, sticker: { stickerId: string; clientKey: string; replyToSeq?: number; hiloDe?: number; enElChat?: boolean }) =>
+  authed<{ message: ServerMessage; duplicate: boolean }>('POST', `/api/chats/${chatId}/stickers`, token, sticker);
+
+/** A GIF through the send queue (José 18/12), with its status kept. */
+export const sendQueuedGif = (token: string, chatId: string, gif: { gifId: string; clientKey: string; replyToSeq?: number; hiloDe?: number; enElChat?: boolean }) =>
+  authed<{ message: ServerMessage; duplicate: boolean }>('POST', '/api/gifs/send', token, { chatId, ...gif });
+
 /** «Almacenamiento» (pending 13): what each of my chats weighs and the files over 5 MB. */
 export const getStorageReport = (token: string) => get<StorageReport>('/api/me/storage', token);
 

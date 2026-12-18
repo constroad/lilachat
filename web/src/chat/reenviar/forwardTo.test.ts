@@ -4,15 +4,20 @@ import type { MensajeEnPantalla } from '../types';
 
 const apiMock = vi.hoisted(() => vi.fn());
 vi.mock('../../api', () => ({ api: apiMock }));
+const queueMock = vi.hoisted(() => vi.fn());
+vi.mock('../../local/queueDoor', () => ({ queueOutbox: queueMock }));
 const { forwardedNotice, forwardTo } = await import('./forwardTo');
 
 const message = (seq: number) => ({ chatId: 'origen', seq, clientKey: `k${seq}` }) as MensajeEnPantalla;
 const syncWith = () => ({ enviarTexto: vi.fn(async () => undefined) }) as unknown as AccionesDeSync;
-const forwarded = () => apiMock.mock.calls.filter(([path]) => String(path).endsWith('/reenviar')).map(([path, options]) => `${path}#${options.body.seq}`);
+// José 18/12: a forward goes into the send queue (by reference), so it waits without signal.
+const forwarded = () => queueMock.mock.calls.map(([item]) => `/chats/${item.chatId}/reenviar#${item.forward.seq}`);
 
 describe('forwardTo', () => {
   beforeEach(() => {
     apiMock.mockReset();
+    queueMock.mockReset();
+    queueMock.mockResolvedValue(true);
     apiMock.mockResolvedValue({ ok: true, data: { chatId: 'mio' } });
   });
 
@@ -33,14 +38,11 @@ describe('forwardTo', () => {
     expect(forwarded()).toEqual(['/chats/mio/reenviar#3']);
   });
 
-  it('stops at the first refusal and says why', async () => {
-    // Arrange
-    apiMock.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, message: 'Sin permiso' });
+  it('stops when the queue is not open yet and says so', async () => {
+    queueMock.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     const sync = syncWith();
-    // Act
     const reason = await forwardTo({ jwt: 'j', targets: ['a'], originals: [message(1), message(2), message(3)], note: 'nota', sync });
-    // Assert
-    expect(reason).toBe('Sin permiso');
+    expect(reason).toBe('Todavía se está abriendo el chat. Inténtalo de nuevo.');
     expect(forwarded()).toHaveLength(2);
     expect(sync.enviarTexto).not.toHaveBeenCalled();
   });

@@ -433,6 +433,7 @@ export function attachSocket(httpServer: HttpServer, options: { minimumBuild?: M
           seq: Number(payload.seq ?? 0),
           userId: new Types.ObjectId(userId),
           body: typeof payload.body === 'string' ? payload.body : '',
+          madeAt: payload.madeAt,
         });
         if (!resultado.ok) {
           ack?.({ ok: false, motivo: resultado.motivo });

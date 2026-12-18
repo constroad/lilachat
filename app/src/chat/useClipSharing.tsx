@@ -10,9 +10,9 @@ import { ShareLocationSheet } from './location/ShareLocationSheet';
  * the phone book and the current location. Not in a secret chat, where these
  * messages would travel unsealed.
  */
-export function useClipSharing(params: { jwt: string; chatId: string; encrypted: boolean; onError: (message: string) => void }) {
-  const { jwt, chatId, encrypted, onError } = params;
-  const shareContactFromClip = useShareContact({ jwt, chatId, onError });
+export function useClipSharing(params: { chatId: string; encrypted: boolean; onError: (message: string) => void }) {
+  const { chatId, encrypted, onError } = params;
+  const shareContactFromClip = useShareContact({ chatId, onError });
   const [locating, setLocating] = useState(false);
   // José 18/12: it goes into the outbox like a text, so without signal it waits with its clock and leaves on
   // reconnect; the queue starts a live one once the server has it (`sendQueuedLocation`).

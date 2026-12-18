@@ -14,7 +14,10 @@ import {
 import * as Crypto from 'expo-crypto';
 import {
   advanceCursors,
+  applyQueuedActions,
+  buildActionOutboxItem,
   buildOutboxItem,
+  isActionKind,
   conciliarPagina,
   esAcuseDeOtro,
   mismoValor,
@@ -28,8 +31,7 @@ import {
   type OutboxItem,
 } from '@lilachat/shared';
 import { connectSocket, getSocket, type ServerMessage } from './socketClient';
-import { pedirEditar, pedirEliminar } from './pedidosDeMensaje';
-import { drainOutbox, hydrateOutbox, queueMessage, subscribeOutbox } from './outboxStore';
+import { drainOutbox, hydrateOutbox, queueMessage, subscribeActionFailures, subscribeOutbox } from './outboxStore';
 import { registerChatSeal, suscribirConfirmados } from './colaDeArchivos';
 import { withOpenedText } from './secretMedia';
 import { secretFileOf, useSecretFilesVersion } from './secretMediaFiles';
@@ -101,6 +103,8 @@ export function useChat(params: {
   acuseDe?: readonly string[];
   baseLeido?: number;
   baseEntregado?: number;
+  /** A queued reaction, edit or delete the server refused for good: the screen says why (José 18/12). */
+  onActionFailed?: (reason: string) => void;
 }) {
   // Born from the memory of the last visit (FL12, §49 #2) or, outside it, from
   // the disk read in this same render (plan 1, F5a): the chat slides in painted
@@ -134,10 +138,17 @@ export function useChat(params: {
   }, [params.chatId, params.seal]);
   // A sealed photo or video is drawn once its decrypted copy is on the phone (pending 67).
   const secretFiles = useSecretFilesVersion();
+  // Reactions, edits and deletes waiting for the signal, shown as if they had already left (José 18/12).
+  const [queuedActions, setQueuedActions] = useState<OutboxItem[]>([]);
   const visibles = useMemo(
-    () => messages.map((message) => (message.envelope ? withOpenedText(message, params.open?.(message.envelope) ?? null, secretFileOf) : message)),
+    () =>
+      applyQueuedActions(
+        messages.map((message) => (message.envelope ? withOpenedText(message, params.open?.(message.envelope) ?? null, secretFileOf) : message)),
+        queuedActions,
+        params.miUserId
+      ),
     // `secretFiles` is the store's version: a copy that became ready re-derives the list.
-    [messages, params.open, secretFiles]
+    [messages, params.open, secretFiles, queuedActions, params.miUserId]
   );
   const [pending, setPending] = useState<PendingMessage[]>([]);
   // Born from the live socket: starting at `false` flashed the offline notice in the header on every open (20/10).
@@ -369,14 +380,20 @@ export function useChat(params: {
 
     const unsubscribe = subscribeOutbox((items: OutboxItem[]) => {
       if (!alive) return;
-      const delChat = items
-          .filter((item) => item.chatId === params.chatId)
+      const ofChat = items.filter((item) => item.chatId === params.chatId);
+      const actions = ofChat.filter((item) => isActionKind(item.kind) && !item.fallo);
+      setQueuedActions((before) => (before.length === actions.length && before.every((one, at) => one === actions[at]) ? before : actions));
+      const delChat = ofChat
+          // A reaction, edit or delete draws on its message, not as a bubble of its own.
+          .filter((item) => !isActionKind(item.kind))
           .map((item) => ({
             clientKey: item.clientKey,
             // En un chat cifrado el item NO trae texto: se usa la vista local.
             // Si la app se reinició y ya no está, se dice «🔒 Cifrado» en vez
             // de dejar la burbuja vacía, que parece un mensaje roto.
-            body: item.kind === 'location' ? SHARED_LOCATION_BODY : item.body ?? vistaLocal.current.get(item.clientKey) ?? '🔒 Cifrado',
+            body: item.kind === 'location' ? SHARED_LOCATION_BODY : item.kind === 'contact' ? `👤 ${item.contact?.name ?? ''}` : item.kind === 'forward' ? '↪ Reenviado' : item.kind === 'sticker' || item.kind === 'gif' ? undefined : item.body ?? vistaLocal.current.get(item.clientKey) ?? '🔒 Cifrado',
+            // A waiting sticker draws as a sticker (its image may already be on the phone).
+            ...(item.preview ? { ...(item.kind === 'sticker' ? { sticker: true } : {}), mediaUri: item.preview.url, mediaMime: item.preview.mime, mediaAncho: item.preview.width, mediaAlto: item.preview.height } : {}),
             // José 18/12: a queued place draws as its card, with the clock, until it leaves.
             ...(item.location ? { location: { lat: item.location.lat, lng: item.location.lng, accuracy: item.location.accuracy } } : {}),
             queuedAt: item.queuedAt,
@@ -515,7 +532,7 @@ export function useChat(params: {
   // E3: el chip de cada raíz al día, en vivo y al reconectar.
   useResumenesDeHilos({ chatId: params.chatId, token: params.token, setMessages });
   // Borrado, editado y reacciones de lo ya enviado.
-  const { reaccionar } = useCambiosDeMensajes({ chatId: params.chatId, token: params.token, yo: params.miUserId, setMessages, mensajes: messages });
+  useCambiosDeMensajes({ chatId: params.chatId, token: params.token, setMessages });
 
   /**
    * Enviar = ENCOLAR. Nunca se manda directo: así el camino con red y el camino
@@ -567,13 +584,31 @@ export function useChat(params: {
   const avisarEscribiendo = useAvisoDeEscribiendo(params.chatId);
 
   // `visibles`, no `messages`: la pantalla recibe lo ya descifrado.
-  const eliminar = useCallback((seq: number) => pedirEliminar(params.chatId, seq), [params.chatId]);
-  const editar = useCallback((seq: number, body: string) => pedirEditar(params.chatId, seq, body), [params.chatId]);
+  // Reacting, editing and deleting QUEUE like a text (José 18/12): the screen changes at once and the request
+  // leaves when there is signal. The server's refusal, if any, comes back through `onActionFailed`.
+  const queueAction = useCallback(
+    async (kind: 'react' | 'edit' | 'delete', target: { seq: number; emoji?: string | null; body?: string }) => {
+      await queueMessage(buildActionOutboxItem({ chatId: params.chatId, clientKey: Crypto.randomUUID(), kind, target }));
+      return { ok: true as const };
+    },
+    [params.chatId]
+  );
+  const eliminar = useCallback((seq: number) => queueAction('delete', { seq }), [queueAction]);
+  const editar = useCallback((seq: number, body: string) => queueAction('edit', { seq, body }), [queueAction]);
+  const reaccionarEnCola = useCallback((seq: number, emoji: string | null) => queueAction('react', { seq, emoji }), [queueAction]);
+  const { onActionFailed } = params;
+  useEffect(() => {
+    if (!onActionFailed) return undefined;
+    const stop = subscribeActionFailures(onActionFailed);
+    return () => {
+      stop();
+    };
+  }, [onActionFailed]);
 
   return {
     eliminar,
     editar,
-    reaccionar,
+    reaccionar: reaccionarEnCola,
     messages: visibles,
     pending,
     connected,

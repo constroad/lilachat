@@ -25,6 +25,14 @@
 import type { MencionEnMensaje } from './menciones.js';
 import type { LiveLocationMinutes } from './liveLocation.js';
 import type { SharedLocation } from './sharedLocation.js';
+import { aplicarReaccion, type Reaccion } from './reacciones.js';
+
+/** What a queued reaction, edit or delete does to message `seq`. `emoji: null` removes the reaction; `body` is the new text. */
+export type QueuedTarget = { seq: number; emoji?: string | null; body?: string };
+export type ActionKind = 'react' | 'edit' | 'delete';
+export const isActionKind = (kind: OutboxItem['kind']): kind is ActionKind => kind === 'react' || kind === 'edit' || kind === 'delete';
+/** The kinds that leave over HTTP with their own `clientKey` (the rest of the messages go over the socket). */
+export const isHttpKind = (kind: OutboxItem['kind']): boolean => kind === 'location' || kind === 'sticker' || kind === 'gif' || kind === 'forward' || kind === 'contact';
 
 /**
  * A place waiting to leave (José 18/12: without signal it failed outright instead of queuing). Only the
@@ -37,10 +45,22 @@ export type OutboxItem = {
   /** Idempotencia: nace acá y no cambia jamás. */
   clientKey: string;
   chatId: string;
-  kind: 'text' | 'image' | 'video' | 'file' | 'location';
+  kind: 'text' | 'image' | 'video' | 'file' | 'location' | 'sticker' | 'gif' | 'forward' | 'contact' | 'react' | 'edit' | 'delete';
   body?: string;
   /** `kind: 'location'`: it leaves over HTTP (`POST /chats/:id/locations`), not over the socket. */
   location?: QueuedLocation;
+  /** `kind: 'sticker'`: over HTTP (`POST /chats/:id/stickers`); `replyToSeq`, `hiloDe` and `enElChat` travel on the item. */
+  stickerId?: string;
+  /** `kind: 'forward'`: a message of another chat (`from`, `seq`) sent here by reference (`POST /chats/:id/reenviar`). */
+  forward?: { from: string; seq: number };
+  /** `kind: 'gif'`: over HTTP (`POST /gifs/send`), the same way. */
+  gifId?: string;
+  /** How a waiting sticker or GIF draws without signal (its image may already be cached). */
+  preview?: { url: string; mime?: string; width?: number; height?: number };
+  /** `kind: 'contact'`: over HTTP (`POST /chats/:id/contacts`). */
+  contact?: { name: string; phone: string };
+  /** `react` / `edit` / `delete` of an already sent message (José 18/12): over the socket, `seq` is the target. */
+  target?: QueuedTarget;
   /**
    * El sobre cifrado, en los chats secretos (F9). **Excluyente con `body`**: la
    * cola vive en disco, así que guardar los dos dejaría el texto legible en el
@@ -234,10 +254,102 @@ export type LocationSendResult =
  * `clientKey`: success, like a duplicate (rule 2); it carries no `seq`, so it confirms with 0 and the
  * message arrives through `msg.new`.
  */
-export function locationSendOutcome(result: LocationSendResult): SendOutcome {
+/** The same answer for every message that leaves over HTTP (location, sticker, contact). */
+export function httpSendOutcome(result: LocationSendResult): SendOutcome {
   if (result.ok) return result.duplicate ? { status: 'duplicate', seq: result.seq } : { status: 'sent', seq: result.seq };
   if (result.status === 'network') return { status: 'unreachable' };
   if (result.status === 401) return { status: 'unauthorized' };
   if (result.status === 409) return { status: 'duplicate', seq: 0 };
   return { status: 'rejected', httpStatus: result.status, message: result.message };
 }
+
+const queuedAtOf = (queuedAt: string | undefined) => queuedAt ?? new Date().toISOString();
+
+/** A sticker to send: the server reuses its file; the `clientKey` makes a retry a duplicate. */
+export function buildStickerOutboxItem(params: { chatId: string; clientKey: string; stickerId: string; preview?: OutboxItem['preview']; replyToSeq?: number; hiloDe?: number; enElChat?: boolean; queuedAt?: string }): OutboxItem {
+  return {
+    clientKey: params.clientKey,
+    chatId: params.chatId,
+    kind: 'sticker',
+    stickerId: params.stickerId,
+    ...(params.preview ? { preview: params.preview } : {}),
+    ...(params.replyToSeq !== undefined ? { replyToSeq: params.replyToSeq } : {}),
+    ...(params.hiloDe !== undefined ? { hiloDe: params.hiloDe, ...(params.enElChat ? { enElChat: true } : {}) } : {}),
+    queuedAt: queuedAtOf(params.queuedAt),
+    attempts: 0,
+  };
+}
+
+/** A GIF to send: the server downloads it from GIPHY; the `clientKey` makes a retry a duplicate. */
+export function buildGifOutboxItem(params: { chatId: string; clientKey: string; gifId: string; preview?: OutboxItem['preview']; replyToSeq?: number; hiloDe?: number; enElChat?: boolean; queuedAt?: string }): OutboxItem {
+  const { stickerId: _unused, ...gif } = buildStickerOutboxItem({ ...params, stickerId: params.gifId });
+  return { ...gif, kind: 'gif', gifId: params.gifId };
+}
+
+/** A message of another chat forwarded here by reference (the server copies it, files included). */
+export function buildForwardOutboxItem(params: { chatId: string; clientKey: string; from: string; seq: number; queuedAt?: string }): OutboxItem {
+  return { clientKey: params.clientKey, chatId: params.chatId, kind: 'forward', forward: { from: params.from, seq: params.seq }, queuedAt: queuedAtOf(params.queuedAt), attempts: 0 };
+}
+
+/** A contact card to send. */
+export function buildContactOutboxItem(params: { chatId: string; clientKey: string; name: string; phone: string; queuedAt?: string }): OutboxItem {
+  return { clientKey: params.clientKey, chatId: params.chatId, kind: 'contact', contact: { name: params.name, phone: params.phone }, queuedAt: queuedAtOf(params.queuedAt), attempts: 0 };
+}
+
+/** A reaction, an edit or a delete of a message that already has its `seq`. */
+export function buildActionOutboxItem(params: { chatId: string; clientKey: string; kind: ActionKind; target: QueuedTarget; queuedAt?: string }): OutboxItem {
+  return { clientKey: params.clientKey, chatId: params.chatId, kind: params.kind, target: params.target, queuedAt: queuedAtOf(params.queuedAt), attempts: 0 };
+}
+
+const sameTarget = (a: OutboxItem, b: OutboxItem) => isActionKind(a.kind) && a.chatId === b.chatId && a.target?.seq === b.target?.seq;
+
+/**
+ * Queue an action over a message. Only the last word counts: a new reaction replaces the queued one on that
+ * message, a new edit the queued edit, and a delete drops the queued reaction and edit (and a second delete).
+ * A failed item (`fallo`) is the person's to retry or discard, so it is never replaced.
+ */
+export function enqueueAction(queue: OutboxItem[], item: OutboxItem): OutboxItem[] {
+  if (!isActionKind(item.kind)) return enqueue(queue, item);
+  const replaced = (queued: OutboxItem) => !queued.fallo && sameTarget(queued, item) && (item.kind === 'delete' || queued.kind === item.kind);
+  // A reaction or an edit over a message whose delete is queued would only be refused by the server.
+  if (item.kind !== 'delete' && queue.some((queued) => !queued.fallo && queued.kind === 'delete' && sameTarget(queued, item))) return queue;
+  return enqueue(queue.filter((queued) => !replaced(queued)), item);
+}
+
+/** What the server answered to a socket action (`{ ok, motivo }`), as the queue reads it. */
+export function actionSendOutcome(item: OutboxItem, ack: { ok?: boolean; motivo?: string; status?: number } | null): SendOutcome {
+  const seq = item.target?.seq ?? 0;
+  if (ack?.ok) return { status: 'sent', seq };
+  if (!ack) return { status: 'unreachable' };
+  // Deleting what is already deleted is the fact the person wanted: a lost answer must not turn into «No se envió».
+  if (item.kind === 'delete' && /ya estaba eliminado/i.test(ack.motivo ?? '')) return { status: 'duplicate', seq };
+  return { status: 'rejected', httpStatus: ack.status ?? 400, message: ack.motivo };
+}
+
+type Overlaid = { chatId: string; seq: number; senderId?: unknown; body?: string; reacciones?: Reaccion[]; deletedAt?: string; editedAt?: string; media?: unknown; envelope?: unknown };
+
+/**
+ * The messages as the person already sees them: the queued reactions, edits and deletes applied over what the
+ * server last said. The echo (`msg.reacciones`, `msg.edited`, `msg.deleted`) replaces it once the action leaves.
+ */
+export function applyQueuedActions<T extends Overlaid>(messages: readonly T[], queue: readonly OutboxItem[], me: string): T[] {
+  const actions = queue.filter((item) => isActionKind(item.kind) && !item.fallo && item.target);
+  if (actions.length === 0) return messages as T[];
+  return messages.map((message) => {
+    let result = message;
+    for (const item of actions) {
+      if (item.chatId !== message.chatId || item.target?.seq !== message.seq) continue;
+      if (item.kind === 'delete') {
+        result = { ...result, deletedAt: item.queuedAt, body: undefined, media: undefined, envelope: undefined, reacciones: undefined };
+      } else if (item.kind === 'edit' && !result.deletedAt && item.target.body) {
+        result = { ...result, body: item.target.body, editedAt: item.queuedAt };
+      } else if (item.kind === 'react' && !result.deletedAt) {
+        result = { ...result, reacciones: aplicarReaccion(result.reacciones, me, item.target.emoji ?? null, item.queuedAt) };
+      }
+    }
+    return result;
+  });
+}
+
+/** @see httpSendOutcome */
+export const locationSendOutcome = httpSendOutcome;

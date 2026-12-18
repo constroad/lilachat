@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { GifPanel } from './GifPanel';
 import { GifInBubble } from './GifInBubble';
+import { openQueueDoor } from '../../local/queueDoor';
 
 const gif = (id: string) => ({ id, title: `GIF ${id}`, previewUrl: `https://media.giphy.com/media/${id}/100w.webp`, width: 200, height: 150 });
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -20,6 +21,8 @@ describe('GIF panel (web)', () => {
       calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       return url.includes('/gifs/send') ? json({ message: {} }) : json({ gifs: url.includes('q=Gracias') ? [gif('g2')] : [gif('g1')] });
     });
+    const queued: { kind: string; gifId?: string; chatId: string; preview?: { url: string } }[] = [];
+    const closeDoor = openQueueDoor(async (item) => void queued.push(item));
     render(<GifPanel jwt="jwt" chatId="chat1" />);
     await screen.findByTestId('gif-g1');
     expect(calls[0]?.url).toContain('/api/gifs/search?q=&offset=0');
@@ -27,7 +30,10 @@ describe('GIF panel (web)', () => {
     fireEvent.click(screen.getByTestId('chip-gif-Gracias'));
     await screen.findByTestId('gif-g2');
     fireEvent.click(screen.getByTestId('gif-g2'));
-    await waitFor(() => expect(calls.find((call) => call.url.endsWith('/api/gifs/send'))?.body).toMatchObject({ chatId: 'chat1', gifId: 'g2' }));
+    // José 18/12: a GIF goes to the send queue like a text, with its preview, so it waits without signal.
+    await waitFor(() => expect(queued[0]).toMatchObject({ kind: 'gif', chatId: 'chat1', gifId: 'g2', preview: { url: gif('g2').previewUrl } }));
+    expect(calls.some((call) => call.url.endsWith('/api/gifs/send'))).toBe(false);
+    closeDoor();
   });
 
   it('GIPHY not answering is said, not an empty grid', async () => {

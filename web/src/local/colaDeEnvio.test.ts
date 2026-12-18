@@ -168,3 +168,51 @@ describe('a location in the web queue (José 18/12: offline it failed instead of
     expect(await mensajesDelChat(base, 'c1', 50)).toEqual([]);
   });
 });
+
+describe('reactions, edits and deletes in the web queue (José 18/12)', () => {
+  const accion = (clientKey: string, kind: 'react' | 'edit' | 'delete', target: OutboxItem['target'], queuedAt = '2026-12-18T15:00:00.000Z'): OutboxItem => ({ clientKey, chatId: 'c1', kind, target, queuedAt, attempts: 0 });
+  const guardado = { chatId: 'c1', seq: 7, senderId: 'u1', clientKey: 'k7', kind: 'text', body: 'hola', at: '2026-12-18T14:55:00.000Z' };
+
+  it('only the last reaction of a message stays queued, and it lands in the base when it leaves', async () => {
+    nuevaBase();
+    await base.mensajes.put(guardado);
+    await encolarEnvio(base, accion('r1', 'react', { seq: 7, emoji: '👍' }));
+    await encolarEnvio(base, accion('r2', 'react', { seq: 7, emoji: '❤️' }));
+    expect((await base.cola.toArray()).map((q) => q.clientKey)).toEqual(['r2']);
+    await drenarCola({ base, yo: 'u1', enviar: server([{ status: 'sent', seq: 7 }]).enviar });
+    expect(await base.cola.count()).toBe(0);
+    expect((await base.mensajes.get(['c1', 7]))?.reacciones).toEqual([{ userId: 'u1', emoji: '❤️', en: '2026-12-18T15:00:00.000Z' }]);
+  });
+
+  it('an edit and a delete reach the saved message once confirmed', async () => {
+    nuevaBase();
+    await base.mensajes.put(guardado);
+    await encolarEnvio(base, accion('e1', 'edit', { seq: 7, body: 'chau' }));
+    await drenarCola({ base, yo: 'u1', enviar: server([{ status: 'sent', seq: 7 }]).enviar });
+    expect(await base.mensajes.get(['c1', 7])).toMatchObject({ body: 'chau', editedAt: '2026-12-18T15:00:00.000Z' });
+    await encolarEnvio(base, accion('d1', 'delete', { seq: 7 }, '2026-12-18T15:10:00.000Z'));
+    await drenarCola({ base, yo: 'u1', enviar: server([{ status: 'sent', seq: 7 }]).enviar });
+    const lapida = await base.mensajes.get(['c1', 7]);
+    expect(lapida?.deletedAt).toBe('2026-12-18T15:10:00.000Z');
+    expect(lapida?.body).toBeUndefined();
+  });
+
+  it('a refused action leaves the queue and says why, without blocking the next', async () => {
+    nuevaBase();
+    await encolarEnvio(base, accion('e1', 'edit', { seq: 7, body: 'tarde' }, '2026-12-18T15:00:00.000Z'));
+    await encolarEnvio(base, envio('txt', '2026-12-18T15:01:00.000Z'));
+    const motivos: string[] = [];
+    const respuesta = server([{ status: 'rejected', httpStatus: 400, message: 'Pasaron más de 15 minutos: ya no se puede editar.' }, { status: 'sent', seq: 8 }]);
+    await drenarCola({ base, yo: 'u1', enviar: respuesta.enviar, alFallarAccion: (motivo) => motivos.push(motivo) });
+    expect(motivos).toEqual(['Pasaron más de 15 minutos: ya no se puede editar.']);
+    expect(respuesta.recibidos).toEqual(['e1', 'txt']);
+    expect(await base.cola.count()).toBe(0);
+  });
+
+  it('a sticker waiting for the signal is never written as a message of its own', async () => {
+    nuevaBase();
+    await encolarEnvio(base, { clientKey: 's1', chatId: 'c1', kind: 'sticker', stickerId: 'st9', queuedAt: '2026-12-18T15:00:00.000Z', attempts: 0 });
+    await drenarCola({ base, yo: 'u1', enviar: server([{ status: 'sent', seq: 9 }]).enviar });
+    expect(await mensajesDelChat(base, 'c1', 50)).toEqual([]);
+  });
+});

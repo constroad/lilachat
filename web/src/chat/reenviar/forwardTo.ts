@@ -1,4 +1,6 @@
+import { buildForwardOutboxItem } from '@lilachat/shared';
 import { api } from '../../api';
+import { queueOutbox } from '../../local/queueDoor';
 import type { AccionesDeSync } from '../useAccionesSobreMensajes';
 import type { MensajeEnPantalla } from '../types';
 import { NEW_SELF_TARGET } from './forwardTargetGroups';
@@ -14,8 +16,9 @@ export async function forwardTo(params: { jwt: string; targets: readonly string[
     const chatId = await resolveTarget(target, params.jwt);
     if (!chatId.ok) return chatId.reason;
     for (const original of params.originals) {
-      const answer = await api(`/chats/${chatId.id}/reenviar`, { jwt: params.jwt, body: { desde: original.chatId, seq: original.seq, clientKey: crypto.randomUUID() } });
-      if (!answer.ok) return answer.message;
+      // Through the send queue like a text (José 18/12): without signal it waits with its clock.
+      const queued = await queueOutbox(buildForwardOutboxItem({ chatId: chatId.id, clientKey: crypto.randomUUID(), from: original.chatId, seq: original.seq }));
+      if (!queued) return 'Todavía se está abriendo el chat. Inténtalo de nuevo.';
     }
     if (params.note) await params.sync.enviarTexto(chatId.id, params.note);
   }

@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import * as Contacts from 'expo-contacts/legacy';
 import * as Crypto from 'expo-crypto';
-import { shareContact } from '../../api/client';
+import { buildContactOutboxItem } from '@lilachat/shared';
+import { queueMessage } from '../outboxStore';
 import { pickContactNumber } from './pickNumber';
 
 /**
@@ -9,14 +10,14 @@ import { pickContactNumber } from './pickNumber';
  * picker (it needs no permission of ours), then the card goes to the chat.
  * The message arrives through the socket like any other.
  */
-export function useShareContact(params: { jwt: string; chatId: string; onError: (message: string) => void }) {
-  const { jwt, chatId, onError } = params;
+export function useShareContact(params: { chatId: string; onError: (message: string) => void }) {
+  const { chatId, onError } = params;
   return useCallback(async () => {
     const picked = await Contacts.presentContactPickerAsync().catch(() => null);
     if (!picked) return;
     const phone = pickContactNumber(picked.phoneNumbers);
     if (!phone) return onError('Ese contacto no tiene un teléfono.');
-    const sent = await shareContact(jwt, chatId, { name: picked.name ?? phone, phone, clientKey: Crypto.randomUUID() });
-    if (!sent.ok) onError(sent.message ?? 'No se pudo compartir el contacto.');
-  }, [jwt, chatId, onError]);
+    // Through the send queue like a text (José 18/12): without signal it waits with its clock.
+    await queueMessage(buildContactOutboxItem({ chatId, clientKey: Crypto.randomUUID(), name: picked.name ?? phone, phone }));
+  }, [chatId, onError]);
 }

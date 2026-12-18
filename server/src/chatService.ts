@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import {
   puedeEditar,
+  editClockOf,
   puedeEliminar,
   busquedaValida,
   escaparRegex,
@@ -399,6 +400,8 @@ export async function editMessage(params: {
   seq: number;
   userId: Types.ObjectId;
   body: string;
+  /** When the person edited it (an edit queued without signal): the 15-minute window counts from then. */
+  madeAt?: unknown;
 }): Promise<{ ok: true; message: Message; previous: Message } | { ok: false; motivo: string }> {
   const chat = await ChatModel.findOne({ _id: params.chatId, 'members.userId': params.userId })
     .select('encrypted')
@@ -415,7 +418,7 @@ export async function editMessage(params: {
     eliminado: Boolean(mensaje.deletedAt),
     secreto: Boolean(chat.encrypted),
     enviadoEn: mensaje.at,
-    ahora: Date.now(),
+    ahora: editClockOf(params.madeAt, Date.now()),
   });
   if (!decision.permitido) return { ok: false, motivo: decision.motivo };
 

@@ -1,5 +1,5 @@
 import type { Socket } from 'socket.io-client';
-import type { OutboxItem, SendOutcome, WinkId } from '@lilachat/shared';
+import { actionSendOutcome, isActionKind, type OutboxItem, type SendOutcome, type WinkId } from '@lilachat/shared';
 import type { LoteDeSincronizacion } from './sincronizar';
 
 /** Más que esto sin acuse es «sin respuesta»: se reintenta con la misma clave. */
@@ -33,6 +33,20 @@ export async function enviarPorSocket(socket: Socket | null, item: OutboxItem): 
     return resultadoDelAck(acuse);
   } catch {
     // Timeout: el mensaje pudo haber llegado. La clave evita el duplicado.
+    return { status: 'unreachable' };
+  }
+}
+
+const ACTION_EVENT = { react: 'msg.react', edit: 'msg.edit', delete: 'msg.delete' } as const;
+
+/** A queued reaction, edit or delete (José 18/12). The server answers `{ ok, motivo }`; no ack is asked again. */
+export async function sendActionBySocket(socket: Socket | null, item: OutboxItem): Promise<SendOutcome> {
+  const target = item.target;
+  if (!socket?.connected || !target || !isActionKind(item.kind)) return { status: 'unreachable' };
+  const frame = { chatId: item.chatId, seq: target.seq, ...(item.kind === 'react' ? { emoji: target.emoji ?? null } : {}), ...(item.kind === 'edit' ? { body: target.body ?? '', madeAt: item.queuedAt } : {}) };
+  try {
+    return actionSendOutcome(item, (await socket.timeout(ESPERA_DEL_ACUSE_MS).emitWithAck(ACTION_EVENT[item.kind], frame)) as { ok?: boolean; motivo?: string; status?: number });
+  } catch {
     return { status: 'unreachable' };
   }
 }

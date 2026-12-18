@@ -21,7 +21,7 @@ export function GifPanel(props: { jwt: string; chatId: string; target?: () => Me
   const [chip, setChip] = useState('');
   const [searching, setSearching] = useState(false);
   const search = useGifSearch(props.jwt, chip);
-  const { send, error } = useGifSend(props.jwt, props.chatId, props.target, props.onSent);
+  const { send, error } = useGifSend(props.chatId, props.target, props.onSent);
   const [held, setHeld] = useState<GifResult | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const openSoundSticker = useMemo(() => createGiphySoundStickerOpener(setOpening), []);

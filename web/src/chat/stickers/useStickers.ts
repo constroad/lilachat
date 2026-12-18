@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { addRecentSticker, packLibrary, STICKER_PACKS, type LibrarySticker } from '@lilachat/shared';
+import { addRecentSticker, buildStickerOutboxItem, packLibrary, STICKER_PACKS, type LibrarySticker } from '@lilachat/shared';
+import { queueOutbox } from '../../local/queueDoor';
 import { useStickerVoiceDoor } from './stickerVoiceDoor';
-import { createStickerFromVideo, keepFromMessage, keepFromPack, listStickers, removeSticker, sendSticker, setFavorite, setStickerSound, stickerFromGif, uploadGifSticker, uploadSticker, type StickerTarget, type VideoStickerRequest } from './stickersApi';
+import { createStickerFromVideo, keepFromMessage, keepFromPack, listStickers, removeSticker, setFavorite, setStickerSound, stickerFromGif, uploadGifSticker, uploadSticker, type StickerTarget, type VideoStickerRequest } from './stickersApi';
 import type { SoundRequest } from './videoSticker';
 
 /**
@@ -84,9 +85,21 @@ export function useStickers(jwt: string, owner: string) {
   }, [jwt, owner]);
 
   const send = useCallback(async (chatId: string, sticker: LibrarySticker, target?: StickerTarget) => {
-    const response = await sendSticker(jwt, chatId, sticker.id, `st-${sticker.id}-${Date.now().toString(36)}`, target);
-    if (!response.ok) {
-      update({ error: response.message });
+    // Through the send queue like a text (José 18/12): in the chat at once with its clock, and without signal it
+    // waits there and leaves on reconnect.
+    const queued = await queueOutbox(
+      buildStickerOutboxItem({
+        chatId,
+        clientKey: `st-${sticker.id}-${Date.now().toString(36)}`,
+        stickerId: sticker.id,
+        preview: { url: sticker.url, mime: sticker.mime, width: sticker.width, height: sticker.height },
+        replyToSeq: target?.replyToSeq,
+        hiloDe: target?.hiloDe,
+        enElChat: target?.enElChat,
+      })
+    );
+    if (!queued) {
+      update({ error: 'Todavía se está abriendo el chat. Inténtalo de nuevo.' });
       return false;
     }
     const recents = addRecentSticker(store.recents, sticker.id);

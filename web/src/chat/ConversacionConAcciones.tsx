@@ -62,7 +62,6 @@ import { useVisitDoor } from '../spaces/visits/useVisitDoor';
 import { useVisitCardActions } from '../spaces/visits/VisitCardActions';
 import { VisitActionContext } from '../spaces/visits/visitActionContext';
 import { ChatQueue } from './queue/ChatQueue';
-import { gifAsPendingMessage, useGifsInFlight } from './gifs/gifsInFlight';
 import { useMessageWindow } from './useMessageWindow';
 import { windowOnScreen } from './windowOnScreen';
 import { BirthdayCardWeb } from './birthdays/BirthdayCardWeb';
@@ -478,7 +477,6 @@ export function ConversacionConAcciones(
  */
 function useConArchivosPendientes(mensajes: MensajeEnPantalla[] | null, chatId: string, yo: string, jwt: string, base: BaseLocal | null): MensajeEnPantalla[] | null {
   const pendientes = usePendientesDeArchivos(colaDeArchivosWeb, chatId);
-  const gifsOnTheirWay = useGifsInFlight(chatId);
   useEffect(() => {
     usarJwtParaSubir(jwt);
   }, [jwt]);
@@ -486,12 +484,12 @@ function useConArchivosPendientes(mensajes: MensajeEnPantalla[] | null, chatId: 
     colaDeArchivosWeb.configurar({ alConfirmar: (mensaje) => base && void aplicarEntrante(base, mensaje) });
   }, [base]);
   return useMemo(() => {
-    if (!mensajes || (pendientes.length === 0 && gifsOnTheirWay.length === 0)) return mensajes;
+    if (!mensajes || pendientes.length === 0) return mensajes;
     const confirmadas = new Set(mensajes.map((uno) => uno.clientKey));
-    const enCola = [...pendientes.map((uno) => comoMensaje(uno, yo)), ...gifsOnTheirWay.map((one) => gifAsPendingMessage(one, yo))].filter((uno) => !confirmadas.has(uno.clientKey));
+    const enCola = pendientes.map((uno) => comoMensaje(uno, yo)).filter((uno) => !confirmadas.has(uno.clientKey));
     const listos = mensajes.filter((uno) => !uno.estado);
     const enviando = [...mensajes.filter((uno) => uno.estado), ...enCola].sort((a, b) => a.at.localeCompare(b.at));
     return [...listos, ...enviando];
-  }, [mensajes, pendientes, gifsOnTheirWay, yo]);
+  }, [mensajes, pendientes, yo]);
 }
 

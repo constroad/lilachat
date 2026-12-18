@@ -227,6 +227,7 @@ Lo demás (editar, borrar, reenviar, fijar, destacar, info, reacciones, mencione
 
 ## 4. Historia reciente (16/10 → 03/12)
 
+- **18/12** · La fila (`FilaDeChat` con `app.obrix`) y la cabecera del chat propio con el asistente dicen «Obrix», con su marca y «Tu asistente · solo tú lo ves», no el nombre de la app que lo atiende (`ChatScreen` → `EncabezadoDelChat` → `AppChatHeader` con `ownObrix`; web `Conversation`).
 - **17/12** · La foto del grupo y la de perfil salen de la cámara única de Obrix y se recortan con `CropEditor` en su proporción (`fotoDeGrupo.ts`).
 - **17/12** · **Tarjeta de ubicación según el prototipo** (`out_o9/v5`, `.media`; José: «sale horrible, no se parece en nada»), APK y web. Va suelta, sin burbuja, sobre `surface`: mapa de lado a lado (260×130) con el marcador rojo, título, una línea («Hasta las 9:00», la dirección o la precisión) con la hora y los checks, y «Abrir en Maps» / «Abrir en Waze» en una fila. En oscuro el mapa también es oscuro (filtro sobre los mosaicos, `DARK_MAP`). Con cita, «Reenviado» o «Compartido por» conserva la burbuja. Medidas y textos en `shared/src/locationCard.ts`. La hoja del APK (`ShareLocationSheet`) usa las piezas de One UI sobre el fondo de hoja (`tone="background"`: sobre `surface` sus botones no se veían).
 - **17/12** · La web ya **envía** la ubicación: «+» → «Ubicación» (`ShareLocationDialog`, `useBrowserPlace`), por `POST /chats/:id/locations`. En tiempo real solo desde el APK, que sigue enviando cerrado. En un chat secreto no aparece.

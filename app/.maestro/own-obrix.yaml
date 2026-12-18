@@ -1,0 +1,57 @@
+# José 18/12: the person's own Obrix chat shows in «Apps» as «Obrix» (its mark and «Tu asistente · solo tú lo ves»),
+# not as the app behind it, and so does its header; a plain line goes as /obrix and gets an answer.
+#
+#   E2E_REPORTS_URL=http://127.0.0.1:9 E2E_VOICE=1 E2E_LILA_CREATED=1 E2E_LILA_CHAT=1 E2E_OUT_DIR=<tmp>/e2e npx tsx scripts/e2e-dali.ts
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/own-obrix.yaml
+appId: com.lilachat.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "btn-entrar-telefono"
+    timeout: 180000
+- tapOn:
+    id: "btn-entrar-telefono"
+- tapOn:
+    id: "input-telefono"
+- inputText: "900000099"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Escribe el código"
+    timeout: 30000
+- inputText: "424242"
+- extendedWaitUntil:
+    visible: "Dali · Constroad QA"
+    timeout: 30000
+- tapOn: "Dali · Constroad QA"
+- runFlow:
+    when:
+      visible: "Entendido"
+    commands:
+      - tapOn: "Entendido"
+- scrollUntilVisible:
+    element: "Tu asistente · solo tú lo ves"
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: "logo-obrix-lista"
+- assertVisible: "Obrix"
+- assertNotVisible: "Inframaq"
+- takeScreenshot: own-obrix-row
+- tapOn: "Tu asistente · solo tú lo ves"
+- extendedWaitUntil:
+    visible:
+      id: "titulo-cabecera-app"
+      text: "Obrix"
+    timeout: 15000
+- assertVisible: "Tu asistente · solo tú lo ves"
+- tapOn:
+    id: "input-mensaje"
+- inputText: "cuantos cubos salieron hoy"
+- tapOn:
+    id: "btn-enviar"
+- extendedWaitUntil:
+    visible: "Hoy salieron.*"
+    timeout: 20000
+- takeScreenshot: own-obrix-chat

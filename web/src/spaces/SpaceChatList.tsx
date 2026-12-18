@@ -154,7 +154,7 @@ export function SpaceChatList(props: Props) {
         {props.jwt ? <ShareInvitesCard jwt={props.jwt} space={space} onAnswered={props.onRetry} /> : null}
         {ready && (chats?.length || query)
           ? sections.map((section, index) => section.key === 'apps' ? (
-              props.apps ? <AppsSection key="apps" chats={section.chats} apps={props.apps} folded={folded.has('apps')} onToggle={() => toggle('apps')} selectedChatId={props.selectedChatId} onOpenChat={props.onOpenChat} cardClass={card} /> : null
+              props.apps ? <AppsSection key="apps" chats={section.chats} apps={props.apps} folded={folded.has('apps')} onToggle={() => toggle('apps')} selectedChatId={props.selectedChatId} onOpenChat={props.onOpenChat} cardClass={card} ownChatId={lila?.chatId} /> : null
             ) : (
               <section key={section.key} data-testid={`seccion-${section.key}`} className={section.space ? sharedBlockClass(!sections[index + 1]?.space) : 'pt-1'}>
                 <div className="flex items-center pr-2">

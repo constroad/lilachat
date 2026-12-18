@@ -143,6 +143,19 @@ describe('AppsSection (design e-23)', () => {
     render(<AppsSection chats={[]} apps={apps} folded={false} onToggle={() => undefined} selectedChatId="c9" onOpenChat={() => undefined} />);
     expect(screen.getByTestId('app-fila-a1')).toHaveAttribute('aria-current', 'true');
   });
+
+  it("the person's own Obrix chat shows as «Obrix» with its line; the other app rows keep their name (José 18/12)", () => {
+    const apps = appsOf({ directory: { apps: [inframaq, { ...pulso, installation: { ...installation, installationId: 'i2', botUserId: 'bot2' } }], canInstall: true } });
+    const own = { id: 'c1', kind: 'direct', name: 'Portal', appId: 'a1', unread: 0, memberIds: [], lastSeq: 2, othersReadSeq: 0, othersDeliveredSeq: 0, lastMessage: null } as unknown as ChatSummary;
+    const other = { ...own, id: 'c2', name: 'Pulso', appId: 'a2' } as ChatSummary;
+    const onOpenChat = vi.fn();
+    render(<AppsSection chats={[own, other]} apps={apps} folded={false} onToggle={() => undefined} selectedChatId={null} onOpenChat={onOpenChat} ownChatId="c1" />);
+    fireEvent.click(screen.getByTestId('app-fila-obrix'));
+    expect(onOpenChat).toHaveBeenCalledWith(own);
+    expect(screen.getByTestId('app-fila-obrix')).toHaveTextContent('ObrixTu asistente · solo tú lo ves');
+    expect(screen.queryByText('Portal')).toBeNull();
+    expect(screen.getByTestId('app-fila-a2')).toHaveTextContent('Pulso');
+  });
 });
 
 describe('AppLogo', () => {
@@ -162,6 +175,13 @@ describe('the 1:1 with an app (design e-26)', () => {
     expect(screen.getByText('de Agentes ConstRoad')).toBeInTheDocument();
     expect(onTab).toHaveBeenCalledWith('info');
     expect(screen.queryByTestId('btn-llamada')).toBeNull();
+  });
+
+  it("the person's own Obrix chat heads as «Obrix», with no «APP» nor who made it (José 18/12)", () => {
+    render(<AppConversationHeader app={inframaq} tab="messages" onTab={() => undefined} showBack={false} onBack={() => undefined} ownObrix />);
+    expect(screen.getByTestId('titulo-del-chat')).toHaveTextContent('Obrix');
+    expect(screen.getByText('Tu asistente · solo tú lo ves')).toBeInTheDocument();
+    expect(screen.queryByText('de Agentes ConstRoad')).toBeNull();
   });
 
   it('its commands over the bar', () => {

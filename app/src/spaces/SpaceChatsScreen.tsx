@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useState, type ComponentProps, t
 import { useLilaChat } from '../chat/voice/dictate';
 import { BackHandler, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import { Archive, AtSign, ChevronDown, ChevronRight, Hash, Link2, MessagesSquare, Plus, Search, UserPlus } from 'lucide-react-native';
-import { anyChatUnread, clientChatIds, formatChatTimestamp, nombreDeContacto, resolveChatPreview, spaceListReady, spaceSections, splitArchived, splitClients, type ActivityType, type ClientWorkspace, type SpaceSection as SpaceSectionOf, type SpaceSectionKey } from '@lilachat/shared';
+import { OWN_OBRIX, anyChatUnread, clientChatIds, isOwnObrixChat, formatChatTimestamp, nombreDeContacto, resolveChatPreview, spaceListReady, spaceSections, splitArchived, splitClients, type ActivityType, type ClientWorkspace, type SpaceSection as SpaceSectionOf, type SpaceSectionKey } from '@lilachat/shared';
 import type { ChatSummary } from '../api/client';
 import { PendingRequestsRow } from './PendingRequestsRow';
 import { BarraDeSeleccionDeChats } from '../chat/BarraDeSeleccionDeChats';
@@ -133,7 +133,7 @@ export function SpaceChatsScreen(props: { space: ClientWorkspace; jwt: string; m
         openChatId={props.openChatId}
         onToggle={() => toggle('apps')}
         onExplore={() => props.onExploreApps?.()}
-        renderChat={(chat, app) => <FilaDeChat key={chat.id} chat={chat} titulo={app?.name ?? title(chat)} miUserId={props.myUserId} marcado={selection.selected.has(chat.id)} enLinea={false} escribiendo={false} onTocar={tapRow} onMantener={selection.toggle} open={chat.id === props.openChatId} app={{ avatarUrl: app?.avatarUrl }} />}
+        renderChat={(chat, app) => <FilaDeChat key={chat.id} chat={chat} titulo={isOwnObrixChat(chat.id, lila) ? OWN_OBRIX.name : app?.name ?? title(chat)} miUserId={props.myUserId} marcado={selection.selected.has(chat.id)} enLinea={false} escribiendo={false} onTocar={tapRow} onMantener={selection.toggle} open={chat.id === props.openChatId} app={{ avatarUrl: app?.avatarUrl, obrix: isOwnObrixChat(chat.id, lila) }} />}
       />
     ) : null;
 

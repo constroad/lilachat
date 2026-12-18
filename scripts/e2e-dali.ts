@@ -343,7 +343,8 @@ function seeds(): Seed[] {
 /** The space «Dali · Constroad QA»: José QA (owner, 900000099), Rosa and Marco, and Dali installed with its token. */
 async function seedSpace() {
   const [jose, rosa, marco, bot] = await UserModel.create([{ phone: QA_PHONE, name: 'José QA', birthday: { day: 17, month: 3 } }, { phone: '900000011', name: 'Rosa Quispe', birthday: { day: 4, month: 8 } }, { phone: '900000012', name: 'Marco Salas' }, { phone: 'bot-dali-qa', name: 'Dali' }]);
-  const space = await WorkspaceModel.create({ name: 'Dali · Constroad QA', ownerId: jose!._id, joinCode: 'DALI-QA01' });
+  // `E2E_LILA_CHAT=1`: «Chat y voz con Obrix» on, as in Constroad (José 18/12): each one's own Obrix chat in «Apps».
+  const space = await WorkspaceModel.create({ name: 'Dali · Constroad QA', ownerId: jose!._id, joinCode: 'DALI-QA01', ...(process.env.E2E_LILA_CHAT === '1' ? { lilaChat: true } : {}) });
   await WorkspaceMemberModel.create([
     { workspaceId: space._id, userId: jose!._id, phone: QA_PHONE, role: 'owner', status: 'active' },
     { workspaceId: space._id, userId: rosa!._id, phone: '900000011', role: 'member', status: 'active' },

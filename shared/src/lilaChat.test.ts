@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LilaChats, lilaChatPath, ownLilaLine } from './lilaChat.js';
+import { LilaChats, OWN_OBRIX, isOwnObrixChat, lilaChatPath, ownLilaLine } from './lilaChat.js';
 import { spaceSections } from './spaceSections.js';
 
 describe("each person's own chat with Lila (José 17/12)", () => {
@@ -39,5 +39,13 @@ describe("each person's own chat with Lila (José 17/12)", () => {
     expect(sections[0]?.key).toBe('channels');
     expect(sections.find((one) => one.key === 'apps')?.chats.map((chat) => chat.id)).toEqual(['c1', 'c2']);
     expect(spaceSections(chats).find((one) => one.key === 'apps')?.chats.map((chat) => chat.id)).toEqual(['c2', 'c1']);
+  });
+
+  it('the own chat shows as «Obrix», the assistant only the person sees; other app chats keep their name (José 18/12)', () => {
+    expect(OWN_OBRIX).toEqual({ name: 'Obrix', subtitle: 'Tu asistente · solo tú lo ves' });
+    expect(isOwnObrixChat('c1', { chatId: 'c1', appId: 'a1' })).toBe(true);
+    expect(isOwnObrixChat('c2', { chatId: 'c1', appId: 'a1' })).toBe(false);
+    expect(isOwnObrixChat('c1', null)).toBe(false);
+    expect(isOwnObrixChat(undefined, { chatId: 'c1', appId: 'a1' })).toBe(false);
   });
 });

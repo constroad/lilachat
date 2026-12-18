@@ -374,7 +374,7 @@ function MessageContent({ mensaje, mio, album, edge = false, overlay }: ContentP
   }
   const shared = <SharedLines mensaje={mensaje} edge={edge} />;
   // A bot's card (Lila): its summary in `body` is for the list and notices; here the card itself.
-  if (mensaje.card) return <>{shared}<BotCardView card={mensaje.card} chatId={chat.id} seq={mensaje.seq} jwt={jwt} {...(mensaje.clientRef?.visitId ? { visitId: mensaje.clientRef.visitId } : {})} clientRef={mensaje.clientRef} {...(chat.workspaceId ? { workspaceId: chat.workspaceId } : {})} /></>;
+  if (mensaje.card) return <>{shared}<BotCardView still={mensaje.hiloDe !== undefined} card={mensaje.card} chatId={chat.id} seq={mensaje.seq} jwt={jwt} {...(mensaje.clientRef?.visitId ? { visitId: mensaje.clientRef.visitId } : {})} clientRef={mensaje.clientRef} {...(chat.workspaceId ? { workspaceId: chat.workspaceId } : {})} /></>;
   if (mensaje.files?.length) return <>{shared}<BotFilesAlbum seq={mensaje.seq} files={mensaje.files} /></>;
   const media = mensaje.media;
   if (media?.url && media.mime?.startsWith('audio/')) {

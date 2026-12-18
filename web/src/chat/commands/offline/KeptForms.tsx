@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CloudUpload, TriangleAlert } from 'lucide-react';
-import { FORM_JOB_TITLE, formJobRows, formJobsLine, formSendOf, isStepForm, restoreSession, type CommandScope, type EphemeralAnswer, type FieldJob, type FormJobRow, type FormValues } from '@lilachat/shared';
+import { Check, CloudUpload, TriangleAlert } from 'lucide-react';
+import { bandMark, cssMotion, FORM_JOB_TITLE, formJobRows, formJobsLine, formSendOf, isStepForm, restoreSession, type BandMark, type CommandScope, type EphemeralAnswer, type FieldJob, type FormJobRow, type FormValues } from '@lilachat/shared';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import { Overlay } from '../../../ui/Overlay';
 import { AppForm } from '../AppForm';
@@ -34,20 +34,41 @@ export function KeptFormsBand({ jwt }: { jwt: string }) {
     setFix(opened);
     setOpen(false);
   };
-  const stuck = rows.some((row) => row.state !== 'waiting');
+  const stuckCount = rows.filter((row) => row.state !== 'waiting').length;
+  const mark = bandMark({ waiting: rows.length - stuckCount, stuck: stuckCount, sent: sent.length > 0 });
+  const stuck = mark === 'alert';
   const line = formJobsLine(rows) || (sent.length ? `Enviado: ${sent.at(-1)!.label}` : '');
+  const live = useSeenBefore();
   return (
     <>
       {line ? (
         <button type="button" data-testid="franja-registros" aria-live="polite" onClick={() => setOpen(rows.length > 0)} className={`flex min-h-11 shrink-0 items-center justify-center gap-2 px-4 py-1.5 text-[14px] font-semibold ${stuck ? 'bg-error text-background' : 'bg-primary text-on-primary'}`}>
-          {stuck ? <TriangleAlert size={17} className="shrink-0" aria-hidden /> : <CloudUpload size={17} className="shrink-0" aria-hidden />}
-          <span className="truncate">{line}</span>
+          <BandIcon key={mark} mark={mark} live={live} />
+          <span key={line} className="truncate tabular-nums" style={live ? { animation: `motion-word-rise ${cssMotion('liveMark')} both` } : undefined}>{line}</span>
         </button>
       ) : null}
       {open && rows.length ? <KeptFormsSheet rows={rows} notice={notice} onFix={(key) => void correct(jobs.find((job) => job.key === key)!)} onClose={() => setOpen(false)} /> : null}
       {fix ? <FixForm key={fix.answer.commandId} jwt={jwt} fix={fix} onClose={() => setFix(null)} /> : null}
     </>
   );
+}
+
+/**
+ * The band's mark (José 17/12): a cloud while some wait, a check that grows in once all went, never a check with one
+ * refused (`bandMark`). The count rises into place as it goes down. Only what changes live moves.
+ */
+function BandIcon({ mark, live }: { mark: BandMark; live: boolean }) {
+  const Icon = mark === 'done' ? Check : mark === 'alert' ? TriangleAlert : CloudUpload;
+  return <Icon size={17} data-testid={`franja-marca-${mark}`} className="shrink-0" aria-hidden style={live && mark === 'done' ? { animation: `motion-mark-grow ${cssMotion('liveMark')} both` } : undefined} />;
+}
+
+/** False on the first render: the band as it was when the screen opened does not move. */
+function useSeenBefore(): boolean {
+  const seen = useRef(false);
+  useEffect(() => {
+    seen.current = true;
+  }, []);
+  return seen.current;
 }
 
 async function reopened(job: FieldJob): Promise<Fix | null> {

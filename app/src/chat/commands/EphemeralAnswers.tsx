@@ -10,7 +10,7 @@ import { useColores } from '../../ui/tema';
 import { AccionesDeTarjetaContext } from '../accionesDeTarjeta';
 import { BotCardView } from '../BotCardView';
 import { TextoConEnlaces } from '../TextoConEnlaces';
-import { WaitingDots } from './WaitingDots';
+import { WaitLine } from './WaitLine';
 
 const APP_AVATAR = 40;
 const PILL = 'min-h-[44px] justify-center overflow-hidden rounded-full bg-background px-4';
@@ -113,7 +113,7 @@ function AnswerBody(props: Props & { answer: EphemeralAnswer }) {
   const { answer } = props;
   return (
     <View className="pb-3.5" style={{ gap: 12 }}>
-      {answer.state === 'pending' ? <WaitingDots testID="efimera-pensando" label={ephemeralSummary(answer)} /> : null}
+      {answer.state === 'pending' ? <WaitLine testID="efimera-pensando" answer={answer} /> : null}
       {answer.state === 'failed' ? <Text className="px-0.5 text-[16px] leading-6 text-error">{answer.message}</Text> : null}
       {answer.state === 'form' && props.onOpenForm ? (
         <Pressable testID="btn-abrir-formulario" accessibilityRole="button" onPress={() => props.onOpenForm!(answer.commandId)} className={`${PILL} self-start`}>

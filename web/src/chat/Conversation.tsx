@@ -1,4 +1,5 @@
 import { VoiceLight } from './voice/VoiceLight';
+import type { Typist } from './typing/TypingRow';
 import { useFunPlayback } from './nudge';
 import { useLastSeen } from './useLastSeen';
 import { usePresenceStatus } from '../presence/presenceStatus';
@@ -66,6 +67,8 @@ export function Conversation(props: {
   mensajes: MensajeEnPantalla[] | null;
   yo: string;
   typingName: string | null;
+  /** Whoever writes, with their face, for the row at the end of the list (José 17/12). */
+  typist?: Typist | null;
   onBack: () => void;
   onSend: (text: string, menciones?: MencionEnMensaje[]) => void;
   /** En grupos: a quién se puede @mencionar (W2). */
@@ -305,7 +308,7 @@ export function Conversation(props: {
           chat={chat}
           mensajes={visibleMessages}
           yo={props.yo}
-          escribiendo={Boolean(props.typingName)}
+          escribiendo={props.typist ? [props.typist] : []}
           hayAnteriores={props.hayAnteriores}
           onCargarAnteriores={props.onCargarAnteriores}
           onReintentar={props.onReintentar}

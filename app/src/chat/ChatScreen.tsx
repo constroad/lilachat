@@ -65,6 +65,7 @@ import { usePresenceStatus } from './presenceStatus';
 import { useDibujarFila, type MessageCell } from './useDibujarFila';
 import { useUltimaVez } from './useUltimaVez';
 import { ListaDeMensajes } from './ListaDeMensajes';
+import { TypingRow } from './typing/TypingRow';
 import { useRespuestaYEdicion } from './useRespuestaYEdicion';
 import { useAtrasDelChat } from './useAtrasDelChat';
 import { useMensajeFallido } from './useMensajeFallido';
@@ -488,6 +489,7 @@ export function ChatScreen({
           hayAnteriores={ventana.inWindow ? ventana.hasOlder : hayAnteriores}
           onLlegoAlFinal={() => setLeyoHastaElFinal(true)}
           sinSubir={sinSubir} hold={openingHold}
+          pie={escribiendo.size > 0 && !ventana.inWindow ? <TypingRow ids={[...escribiendo]} faceOf={(id) => fotosDelGrupo.get(id) ?? (id === otherUserId ? fotoVisible : undefined)} nameOf={(id) => nombresDelGrupo.get(id) ?? chatName} /> : null}
         />
       </NoteLinksContext.Provider></AccionesDeTarjetaContext.Provider></View>
 

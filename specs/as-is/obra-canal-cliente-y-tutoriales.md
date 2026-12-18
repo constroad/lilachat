@@ -306,6 +306,8 @@ en la cabecera del Drive y las acciones del mapa en su barra, justo bajo la barr
 
 ## 4. Historia reciente
 
+- **18/12** · La franja de fotos que esperan en el teléfono (`FieldQueueStrip`) baja su cuenta con cada envío y, al llegar a 0 sin rechazos, muestra «Todo enviado» con un check 3 s (`BandLine`, `bandMark`). Con un rechazado, nunca check.
+
 - **17/12** · Web en el teléfono: «Atrás» en el canal de un cliente sale de a uno: foto, carpeta del Drive, Drive, servicio, «Servicios», Chat y lista. Igual en Cobranza, informes, observaciones, áreas y mapa ampliado. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
   - Con algo escrito o tomado sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?»: observaciones, álbum y formularios de informe; el avance a mano conserva su propia pregunta.
 

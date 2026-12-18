@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { CloudUpload } from 'lucide-react-native';
-import { fieldJobsOfService, fieldQueueLine } from '@lilachat/shared';
+import { bandMark, fieldJobsOfService, fieldQueueLine } from '@lilachat/shared';
+import { BandLine } from '../../chat/commands/offline/BandLine';
 import { useColores } from '../../ui/tema';
 import { discardFieldWork, fieldQueueNow, retryFieldWork, subscribeFieldQueue } from './fieldQueueStore';
 import { Alert } from '../../ui/ask/alert';
@@ -14,6 +14,24 @@ function askDiscard(key: string, label: string): void {
   ]);
 }
 
+/** How long «Todo enviado» stays once the last one went: the check is seen, then the strip goes. */
+const DONE_SHOWN_MS = 3000;
+
+/** The count reached 0 live, with nothing refused: a check for a moment (José 17/12). Never when it opens empty. */
+function useAllWent(waiting: number, refused: number): boolean {
+  const before = useRef(waiting);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const went = before.current > 0 && waiting === 0 && refused === 0;
+    before.current = waiting;
+    if (!went) return setDone(false);
+    setDone(true);
+    const timer = setTimeout(() => setDone(false), DONE_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [waiting, refused]);
+  return done;
+}
+
 /**
  * What of this service waits on the phone (José 26/11): «3 por subir · se suben solos con señal»,
  * and each refused one with Portal's words, «Reintentar» and «Descartar». Nothing when it is empty.
@@ -24,13 +42,14 @@ export function FieldQueueStrip({ serviceId, alsoIds = [] }: { serviceId: string
   const summaries = [...new Set([serviceId, ...alsoIds])].map((id) => fieldJobsOfService(jobs, id));
   const waiting = summaries.reduce((total, one) => total + one.waiting, 0);
   const refused = summaries.flatMap((one) => one.refused);
-  if (!waiting && !refused.length) return null;
+  const done = useAllWent(waiting, refused.length);
+  if (!waiting && !refused.length && !done) return null;
+  const mark = bandMark({ waiting, stuck: refused.length, sent: done });
   return (
     <View testID="cola-de-campo" className="gap-2 rounded-xl border border-outline/15 bg-surface-variant px-3 py-2">
-      {waiting ? (
-        <View className="flex-row items-center gap-2">
-          <CloudUpload size={16} color={colors['on-surface-variant']} />
-          <Text testID="cola-de-campo-esperando" className="flex-1 text-[13px] text-on-surface-variant">{fieldQueueLine(waiting)}</Text>
+      {waiting || (done && !refused.length) ? (
+        <View testID={waiting ? 'cola-de-campo-esperando' : 'cola-de-campo-enviado'} accessibilityLiveRegion="polite" className="flex-row items-center">
+          <BandLine line={waiting ? fieldQueueLine(waiting) : 'Todo enviado'} mark={mark === 'alert' ? 'upload' : mark} ink={colors['on-surface-variant']} />
         </View>
       ) : null}
       {refused.map((job) => (

@@ -15,6 +15,8 @@ import { BotCardDetail } from './botBlocks/BotCardDetail';
 import { TONE_COLOR } from './botBlocks/tones';
 import { cardWidthOf } from './cardWidth';
 import { useAvailableWidth } from '../ui/availableWidth';
+import { LiveCardKey } from './botBlocks/liveCard';
+import { liveCardKey } from '@lilachat/shared';
 
 /** A card of text only (One UI, prototype `botCard`: 286 wide): narrower than one with blocks, and never thinner than this. */
 const CARD_TEXT_WIDTH = 286;
@@ -259,7 +261,7 @@ function OpenReportButton({ onPress }: { onPress: () => void }) {
 /** The card's frame: a visit's lv01 box or the One UI surface of radius 20; bare in the chat, no margin around it. */
 const cardFrameClass = (bare: boolean, visit: boolean) => `${bare ? '' : 'm-1 '}overflow-hidden bg-surface ${visit ? 'rounded-[10px] border border-outline/15' : 'rounded-[20px]'}`;
 
-export function BotCardView(props: { card: BotCard; chatId: string; seq: number; jwt: string; visitId?: string; /** The message's Portal refs: an «INFORME» card opens its report (José 25/11). */ clientRef?: { kind?: string; serviceId?: string; recordId?: string }; /** Bare in the chat, out of any bubble (prototype `botCard()`, José 15/12): no margin around it. */ bare?: boolean }) {
+export function BotCardView(props: { card: BotCard; chatId: string; seq: number; jwt: string; visitId?: string; /** The message's Portal refs: an «INFORME» card opens its report (José 25/11). */ clientRef?: { kind?: string; serviceId?: string; recordId?: string }; /** Bare in the chat, out of any bubble (prototype `botCard()`, José 15/12): no margin around it. */ bare?: boolean; /** A thread's reply shows as it is: only the conversation's cards move when they change (José 17/12). */ still?: boolean }) {
   const { card } = props;
   const colors = useColores();
   // The kit (§118.4): the detail opens in a sheet with the data that came with the message.
@@ -287,6 +289,7 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
     void Linking.openURL(address.url);
   };
   return (
+    <LiveCardKey.Provider value={liveCardKey(props.chatId, props.seq, props.still)}>
     <AccionesDeTarjetaContext.Provider value={{ ...actions, runLine: runRow }}>
     <View testID="tarjeta-bot" className={cardFrameClass(Boolean(props.bare), visit)} style={{ minWidth: Math.min(CARD_MIN_FILL, width), maxWidth: card.blocks ? width : Math.min(CARD_TEXT_WIDTH, width), width: card.blocks ? width : undefined }}>
       {card.accent ? <View testID="tarjeta-acento" style={{ height: ACCENT_HEIGHT, backgroundColor: colors[ACCENT_COLOR(card.accent)] }} /> : null}
@@ -302,5 +305,6 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
       {card.link || card.url ? files.viewer : null}
     </View>
     </AccionesDeTarjetaContext.Provider>
+    </LiveCardKey.Provider>
   );
 }

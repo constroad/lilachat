@@ -38,6 +38,8 @@ export const MOTION_MS = {
   sendShift: 200,
   /** A picture that was uploading becomes full once sent. */
   pictureSettle: 260,
+  /** The band's count rolls to its new number, and its check comes in. */
+  liveMark: 240,
 } as const;
 
 export type MotionName = keyof typeof MOTION_MS;
@@ -73,6 +75,7 @@ export const MOTION_CURVE: Record<MotionName, CurveName> = {
   sendFlight: 'standard',
   sendShift: 'standard',
   pictureSettle: 'decelerate',
+  liveMark: 'decelerate',
 };
 
 /** How far (dp) a message rises as it arrives: someone else's, and one's own that did not fly (a photo). */

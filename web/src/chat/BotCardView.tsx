@@ -1,4 +1,6 @@
 import { useContext, useState, type ReactNode } from 'react';
+import { LiveCardKey } from './botBlocks/liveCard';
+import { liveCardKey } from '@lilachat/shared';
 import { Camera, Check, ChevronRight, CircleCheck, Copy, FileText, ImagePlus, ListChecks, Map as MapIcon, MapPin, type LucideIcon } from 'lucide-react';
 import { cardActionLayout, cardContextOf, visitBlocksOf, visitCardActionOf, visitKickerParts, formatClock, isOrderCard, reportCardTargetOf, viewableLinkOf, type BotCard, type CardAccent, type CardAction, type CardActionStyle, type CardContext, type CardTone, type VisitCardAction } from '@lilachat/shared';
 import { BotBlocksView } from './botBlocks/BotBlocksView';
@@ -294,7 +296,7 @@ function OpenReportButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-export function BotCardView(props: { card: BotCard; chatId: string; seq: number; jwt: string; visitId?: string; /** The message's Portal refs: an «INFORME» card opens its report (José 25/11). */ clientRef?: { kind?: string; serviceId?: string; recordId?: string }; /** `open: { route: 'quote-embed' }` (José via agentes 20/11): which space it asks the link to. */ workspaceId?: string }) {
+export function BotCardView(props: { card: BotCard; chatId: string; seq: number; jwt: string; visitId?: string; /** The message's Portal refs: an «INFORME» card opens its report (José 25/11). */ clientRef?: { kind?: string; serviceId?: string; recordId?: string }; /** `open: { route: 'quote-embed' }` (José via agentes 20/11): which space it asks the link to. */ workspaceId?: string; /** A thread's reply shows as it is: only the conversation's cards move when they change (José 17/12). */ still?: boolean }) {
   const { card } = props;
   const { sent, error, tap } = useCardActionTap(props.chatId, props.jwt, props.seq);
   const [quoteEmbedId, setQuoteEmbedId] = useState<string | null>(null);
@@ -317,6 +319,7 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
   };
   const visit = Boolean(props.visitId);
   return (
+    <LiveCardKey.Provider value={liveCardKey(props.chatId, props.seq, props.still)}>
     <CardCommandContext.Provider value={runRow}>
     <div data-testid="tarjeta-bot" onClick={(event) => openCardUrl(card, event.target, openAddress)} className={`mb-1 w-[calc(100%-0.5rem)] overflow-hidden bg-surface text-on-surface ${visit ? 'max-w-sm rounded-[10px] border border-outline/15' : `rounded-[20px] ${card.blocks ? 'max-w-sm' : 'max-w-[286px]'}`} ${card.url ? 'cursor-pointer' : ''}`}>
       {card.accent ? <div data-testid="tarjeta-acento" aria-hidden className={`h-1 ${ACCENT_BAR(card.accent)}`} /> : null}
@@ -327,5 +330,6 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
     </div>
     {files.viewer}
     </CardCommandContext.Provider>
+    </LiveCardKey.Provider>
   );
 }

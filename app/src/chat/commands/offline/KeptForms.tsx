@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CloudUpload, TriangleAlert } from 'lucide-react-native';
-import { FORM_JOB_TITLE, formJobRows, formJobsLine, formSendOf, isStepForm, restoreSession, type CommandScope, type EphemeralAnswer, type FieldJob, type FormJobRow, type FormValues } from '@lilachat/shared';
+import { bandMark, FORM_JOB_TITLE, formJobRows, formJobsLine, formSendOf, isStepForm, restoreSession, type BandMark, type CommandScope, type EphemeralAnswer, type FieldJob, type FormJobRow, type FormValues } from '@lilachat/shared';
 import { discardFieldWork, retryFieldWork } from '../../../spaces/clients/fieldQueueStore';
 import { Alert } from '../../../ui/ask/alert';
 import { Sheet } from '../../../ui/Sheet';
@@ -10,6 +9,7 @@ import { useColores } from '../../../ui/tema';
 import { AppForm } from '../AppForm';
 import { useAppFormCalls } from '../useAppFormCalls';
 import { KeptPhotosContext } from './keptPhotos';
+import { BandLine } from './BandLine';
 import { forgetSent, formDesk, resendForm, useFormJobs, useSentForms } from './formDeskStore';
 
 const SENT_SHOWN_MS = 6000;
@@ -40,10 +40,11 @@ export function KeptFormsFrame({ jwt, children }: { jwt: string; children: React
     setFix(opened);
   };
   const line = formJobsLine(rows) || (sent.length ? `Enviado: ${sent.at(-1)!.label}` : '');
-  const stuck = rows.some((row) => row.state !== 'waiting');
+  const stuck = rows.filter((row) => row.state !== 'waiting').length;
+  const mark = bandMark({ waiting: rows.length - stuck, stuck, sent: sent.length > 0 });
   return (
     <View className="flex-1 bg-background">
-      {line ? <Band line={line} stuck={stuck} top={insets.top} onPress={() => setOpen(rows.length > 0)} /> : null}
+      {line ? <Band line={line} mark={mark} top={insets.top} onPress={() => setOpen(rows.length > 0)} /> : null}
       <SafeAreaInsetsContext.Provider value={line ? { ...insets, top: 0 } : insets}>
         <View className="flex-1">{children}</View>
       </SafeAreaInsetsContext.Provider>
@@ -59,15 +60,14 @@ export function KeptFormsFrame({ jwt, children }: { jwt: string; children: React
 }
 const LIST = { paddingHorizontal: 12, paddingBottom: 8, gap: 10 };
 
-function Band({ line, stuck, top, onPress }: { line: string; stuck: boolean; top: number; onPress: () => void }) {
+function Band({ line, mark, top, onPress }: { line: string; mark: BandMark; top: number; onPress: () => void }) {
   const colors = useColores();
+  const stuck = mark === 'alert';
   const ink = stuck ? colors.background : colors['on-primary'];
-  const Icon = stuck ? TriangleAlert : CloudUpload;
   return (
     <View style={{ paddingTop: top }}>
-      <Pressable testID="franja-registros" accessibilityRole="button" accessibilityLiveRegion="polite" onPress={onPress} className={`min-h-[44px] flex-row items-center justify-center gap-2 px-4 ${stuck ? 'bg-error' : 'bg-primary'}`}>
-        <Icon size={17} color={ink} />
-        <Text numberOfLines={1} style={{ color: ink }} className="shrink text-[14px] font-semibold">{line}</Text>
+      <Pressable testID="franja-registros" accessibilityRole="button" accessibilityLabel={line} accessibilityLiveRegion="polite" onPress={onPress} className={`min-h-[44px] flex-row items-center justify-center px-4 ${stuck ? 'bg-error' : 'bg-primary'}`}>
+        <BandLine line={line} mark={mark} ink={ink} />
       </Pressable>
     </View>
   );

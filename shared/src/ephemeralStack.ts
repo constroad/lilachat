@@ -1,5 +1,6 @@
 import type { EphemeralAnswer } from './botCommands.js';
 import { botCardSummary } from './bots.js';
+import { waitWords } from './waitLine.js';
 
 /**
  * «Solo tú ves esto» as a stack of chips, like Claude's (José, 28/10, pending
@@ -28,7 +29,7 @@ export const ephemeralLabel = (answer: Pick<EphemeralAnswer, 'action' | 'command
 
 /** What a folded chip says in one line. */
 export function ephemeralSummary(answer: EphemeralAnswer): string {
-  if (answer.state === 'pending') return `${answer.appName} está trabajando…`;
+  if (answer.state === 'pending') return waitWords(answer);
   if (answer.state === 'failed') return answer.message ?? `${answer.appName} no pudo responder.`;
   if (answer.state === 'form') return `Abrir «${answer.response?.form?.title ?? 'formulario'}»`;
   const firstLine = answer.response?.text?.split('\n').map((line) => line.trim()).find(Boolean);

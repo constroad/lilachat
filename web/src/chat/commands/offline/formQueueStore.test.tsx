@@ -71,6 +71,7 @@ describe('the forms of the ⚡ without signal in the browser', () => {
     await waitFor(() => expect(aside.kept().filter((key) => !key.startsWith('copy:'))).toEqual([]));
     render(<second.KeptFormsBand jwt="jwt" />);
     expect(screen.getByTestId('franja-registros').textContent).toContain('Enviado: Medir tanque');
+    expect(screen.getByTestId('franja-marca-done')).toBeInTheDocument();
   });
 
   it('what the app refuses is seen with its reason, and can be discarded with its photo', async () => {
@@ -83,6 +84,8 @@ describe('the forms of the ⚡ without signal in the browser', () => {
     expect(screen.getByTestId('franja-registros').textContent).toBe('1 registro por enviar');
     await act(async () => void window.dispatchEvent(new Event('online')));
     await waitFor(() => expect(screen.getByTestId('franja-registros').textContent).toBe('1 registro por revisar'), { timeout: 6000 });
+    // One refused is never a check (José 17/12).
+    expect(screen.getByTestId('franja-marca-alert')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('franja-registros'));
     expect(screen.getByTestId('registro-refused').textContent).toContain('Pasa del alto del tanque.');
     fireEvent.click(screen.getByTestId('btn-corregir-registro'));

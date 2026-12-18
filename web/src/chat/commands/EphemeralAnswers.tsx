@@ -7,6 +7,7 @@ import { AppLogo } from '../../spaces/apps/AppLogo';
 import { BotCardView } from '../BotCardView';
 import { CardCommandContext } from '../botBlocks/cardCommand';
 import { LinkedText } from '../LinkedText';
+import { WaitLine } from './WaitLine';
 
 type Props = { answers: readonly EphemeralAnswer[]; onDismiss: (commandId: string) => void; onShare?: (commandId: string) => Promise<string | null>; onOpenForm?: (commandId: string) => void; /** A row of an answer runs as that app's row (José 15/11). */ onRunAnswerLine?: (commandId: string, line: string) => void; chatId: string; jwt: string };
 
@@ -90,11 +91,7 @@ function AnswerBody(props: Props & { answer: EphemeralAnswer }) {
   const { answer } = props;
   return (
     <div className="space-y-3 pb-3.5">
-      {answer.state === 'pending' ? (
-        <p data-testid="efimera-pensando" role="status" aria-label={ephemeralSummary(answer)} className="flex gap-1.5 px-1 pb-1 pt-2">
-          {[0, 1, 2].map((dot) => <span key={dot} aria-hidden className="h-2 w-2 animate-bounce rounded-full bg-primary motion-reduce:animate-none" style={{ animationDelay: `${dot * 0.15}s` }} />)}
-        </p>
-      ) : null}
+      {answer.state === 'pending' ? <WaitLine answer={answer} /> : null}
       {answer.state === 'failed' ? <p role="alert" className="px-0.5 text-base leading-6 text-error">{answer.message}</p> : null}
       {answer.state === 'form' && props.onOpenForm ? (
         <button type="button" data-testid="btn-abrir-formulario" onClick={() => props.onOpenForm!(answer.commandId)} className={PILL}>

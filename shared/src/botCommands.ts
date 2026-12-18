@@ -241,6 +241,8 @@ export type EphemeralAnswer = {
   row?: ShortcutRow;
   /** A form by steps the app already took: its page stays with «Asistencia firmada» until the person leaves it (José 16/12). */
   finished?: { text?: string; /** It did not go yet: it is on the phone and leaves with the network (17/12). */ kept?: true };
+  /** When it was asked (ms): a still-pending answer counts the real seconds (`waitLine`, José 17/12). */
+  since?: number;
 };
 export type FileTap = { at: number; /** The button said it opens a PDF: the viewer opens before the answer. */ promised: boolean; /** An action of the ⚡: an answer that is only a page opens it (`pageAnswer`, José 16/12). */ page?: true };
 export const EPHEMERAL_KEPT = 3;
@@ -276,7 +278,9 @@ export function replaceAnswer(list: readonly EphemeralAnswer[], placeholderId: s
   if (settled) return list.filter((entry) => entry.commandId !== placeholderId).map((entry) => (entry.commandId === answer.commandId && !entry.command ? { ...entry, ...tap, command: answer.command, ...(answer.action ? { action: answer.action } : {}) } : entry));
   // The logo the placeholder knew stays with the answer that replaces it.
   const logo = list[index]?.avatarUrl;
-  const withLogo = answer ? { ...answer, ...tap, ...(logo && !answer.avatarUrl ? { avatarUrl: logo } : {}) } : null;
+  // A pending answer keeps counting from when it was asked, not from when the server said it is working.
+  const since = answer?.state === 'pending' && list[index]?.since !== undefined ? { since: list[index]!.since } : {};
+  const withLogo = answer ? { ...answer, ...tap, ...since, ...(logo && !answer.avatarUrl ? { avatarUrl: logo } : {}) } : null;
   if (index < 0) return withLogo ? withAnswer(list, withLogo) : [...list];
   const rest = list.filter((entry, at) => at !== index && entry.commandId !== withLogo?.commandId);
   if (!withLogo) return rest;

@@ -39,7 +39,7 @@ export function useAppAnswers(params: { jwt?: string; scope: CommandScope | null
     const label = start.action ? { action: start.action } : {};
     const logo = start.avatarUrl ? { avatarUrl: start.avatarUrl } : {};
     const card = { ...(start.context ? { context: start.context } : {}), ...(start.row ? { row: start.row } : {}) };
-    setAnswers((list) => withAnswer(list, { commandId: placeholderId, appName: start.appName, command: start.command, ...label, ...logo, ...(start.fileTap ? { fileTap: start.fileTap } : {}), state: 'pending' }));
+    setAnswers((list) => withAnswer(list, { commandId: placeholderId, appName: start.appName, command: start.command, ...label, ...logo, ...(start.fileTap ? { fileTap: start.fileTap } : {}), state: 'pending', since: Date.now() }));
     const askedFrom = pages.place;
     const result = await call();
     if (!result.ok) {

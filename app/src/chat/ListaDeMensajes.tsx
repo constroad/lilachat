@@ -141,6 +141,8 @@ export function ListaDeMensajes(props: {
   releaseRef?: MutableRefObject<() => void>;
   /** A jump's hold on its message (`useIrAMensaje`): kept when the content changes size, dropped by a finger. */
   anchor?: { keep: () => void; drop: () => void };
+  /** Who is writing, at the end where their message will land (`TypingRow`); null when nobody is. */
+  pie?: ReactElement | null;
 }) {
   const colores = useColores();
   const { listaRef, rows } = props;
@@ -278,6 +280,7 @@ export function ListaDeMensajes(props: {
             </Text>
           ) : null
         }
+        ListFooterComponent={props.pie ?? null}
         keyExtractor={cellKey}
         contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8 }}
         renderItem={renderCell}

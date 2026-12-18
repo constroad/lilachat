@@ -13,6 +13,8 @@ import { BlockTank } from './BlockTank';
 import { BlockWeather } from './BlockWeather';
 import { useCardCommand } from './cardCommand';
 import { TONE } from './tones';
+import { LiveBarFill } from './LiveFill';
+import { LiveBlockIndex } from './liveCard';
 
 type PeopleBlock = Extract<BotBlock, { type: 'people' }>;
 
@@ -146,7 +148,7 @@ function Block({ block }: { block: BotBlock }) {
         <div data-testid="bloque-progreso">
           {/* Without a label the card's title is the headline (design r155): only the share is left above the bar. */}
           <div className="flex items-baseline justify-between gap-2">{block.label ? <span className="min-w-0 break-words text-[15px] font-semibold">{block.label}: <span className="text-primary">{block.value}</span> de {block.max}</span> : <span />}<span className="shrink-0 whitespace-nowrap text-[12px] text-on-surface-variant">{percent} %</span></div>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-variant"><div className={`h-full rounded-full ${TONE[block.tone === 'neutral' ? 'info' : block.tone].bar}`} style={{ width: `${percent}%` }} /></div>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-variant"><LiveBarFill share={block.max > 0 ? block.value / block.max : 0} className={TONE[block.tone === 'neutral' ? 'info' : block.tone].bar} /></div>
         </div>
       );
     }
@@ -183,5 +185,13 @@ function Block({ block }: { block: BotBlock }) {
 
 /** The kit's blocks (§118.4), one under the other with the card's rhythm. */
 export function BotBlocksView({ blocks, detail = false }: { blocks: readonly BotBlock[]; detail?: boolean }) {
-  return <div className="flex flex-col gap-3">{blocks.map((block, index) => (detail && block.type === 'people' ? <PeopleList key={`${block.type}-${index}`} block={block} /> : <Block key={`${block.type}-${index}`} block={block} />))}</div>;
+  return (
+    <div className="flex flex-col gap-3">
+      {blocks.map((block, index) => (
+        <LiveBlockIndex.Provider key={`${block.type}-${index}`} value={detail ? null : index}>
+          {detail && block.type === 'people' ? <PeopleList block={block} /> : <Block block={block} />}
+        </LiveBlockIndex.Provider>
+      ))}
+    </div>
+  );
 }

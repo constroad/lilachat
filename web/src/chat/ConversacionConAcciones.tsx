@@ -288,6 +288,7 @@ export function ConversacionConAcciones(
         sendLock={sendLock}
         // En un grupo, quién escribe (el socket trae su id).
         typingName={props.typingName ? nombres.get(props.typingName) ?? 'Alguien' : null}
+        typist={props.typingName ? { id: props.typingName, name: nombres.get(props.typingName) ?? 'Alguien', foto: photos.get(props.typingName) ?? (chat.kind === 'direct' ? chat.avatarUrl : undefined) } : null}
         onEscribiendo={() => sync.avisarEscribiendo(chat.id)}
         contexto={acciones.contexto}
         onCancelarContexto={acciones.cancelarContexto}

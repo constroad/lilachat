@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react-native';
 import Svg, { Ellipse, Line, Rect } from 'react-native-svg';
-import { tankDeltaTrend, tankFill, tankPercent, type TankItem } from '@lilachat/shared';
+import { tankDeltaTrend, tankPercent, type TankItem } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { TONE_CLASS, TONE_COLOR } from './tones';
 import { PantallaEnModal } from '../../ui/PantallaEnModal';
 import { BotBlocksView } from './BotBlocksView';
+import { LiveTankLiquid } from './LiveFill';
 
 const BODY = { width: 44, height: 76 };
 
@@ -15,13 +16,12 @@ export function TankDrawing({ tank, scale = 1 }: { tank: TankItem; scale?: numbe
   const colors = useColores();
   const width = BODY.width * scale;
   const height = BODY.height * scale;
-  const fill = tankFill(tank.level, height);
   const minY = tank.min !== undefined ? height - tank.min * height : null;
   const lid = 5 * scale;
   return (
     <Svg width={width + 2} height={height + lid * 2 + 2} viewBox={`-1 ${-lid - 1} ${width + 2} ${height + lid * 2 + 2}`}>
       <Rect x={0} y={0} width={width} height={height} rx={4 * scale} fill={colors['surface-variant']} stroke={colors.outline} strokeWidth={1} />
-      {fill.height > 0 ? <Rect x={1} y={fill.y} width={width - 2} height={fill.height} rx={3 * scale} fill={tank.color ?? colors[TONE_COLOR[tank.tone === 'neutral' ? 'info' : tank.tone]]} /> : null}
+      <LiveTankLiquid name={tank.name} level={tank.level} width={width} height={height} radius={3 * scale} color={tank.color ?? colors[TONE_COLOR[tank.tone === 'neutral' ? 'info' : tank.tone]]} />
       <Ellipse cx={width / 2} cy={0} rx={width / 2} ry={lid} fill={colors.surface} stroke={colors.outline} strokeWidth={1} />
       {minY !== null ? <Line x1={-1} x2={width + 1} y1={minY} y2={minY} stroke={colors.error} strokeWidth={1} strokeDasharray="3 3" /> : null}
     </Svg>

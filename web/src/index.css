@@ -307,6 +307,10 @@ html .emoji-dock .epr-category-nav { padding-top: 4px; padding-bottom: 4px; }
   @keyframes motion-thumb-in { from { transform: scale(0.6); opacity: 0; } }
   @keyframes motion-thumb-out { to { transform: scale(0.6); opacity: 0; } }
   @keyframes motion-strip-open { from { max-height: 0; } to { max-height: 80px; } }
+  /* «Está escribiendo» opens its row's height (typingFade); a band's new count rises 4 px (ORBIT.wordIn); its check grows in (liveMark). */
+  @keyframes motion-typing-open { from { max-height: 0; opacity: 0; } to { max-height: 36px; opacity: 1; } }
+  @keyframes motion-word-rise { from { transform: translateY(4px); opacity: 0; } }
+  @keyframes motion-mark-grow { from { transform: scale(0.6); opacity: 0; } }
   @keyframes motion-rise { from { translate: var(--motion-shift, 0px) var(--motion-rise, 18px); opacity: 0; } }
   .motion-ring-arc { transition: stroke-dashoffset 240ms cubic-bezier(0.4, 0, 0.2, 1); }
   .motion-picture { transition: opacity 260ms cubic-bezier(0.22, 0.61, 0.36, 1), scale 260ms cubic-bezier(0.22, 0.61, 0.36, 1); }

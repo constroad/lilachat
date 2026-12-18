@@ -251,6 +251,12 @@ describe('replaceAnswer (the «working…» card while the command leaves)', () 
     const answered = { commandId: 'c9', appName: 'Inframaq', command: 'clima', state: 'answered' as const, response: { responseType: 'ephemeral' as const, text: '24 °C' } };
     expect(replaceAnswer([{ ...sending, avatarUrl: 'https://x/logo.svg' }], 'sending-1', answered)).toEqual([{ ...answered, avatarUrl: 'https://x/logo.svg' }]);
   });
+  it('a pending answer keeps the seconds of its placeholder; a settled one drops them', () => {
+    const pending = { commandId: 'c9', appName: 'Inframaq', command: 'clima', state: 'pending' as const };
+    expect(replaceAnswer([{ ...sending, since: 1000 }], 'sending-1', pending)[0]?.since).toBe(1000);
+    const answered = { commandId: 'c9', appName: 'Inframaq', command: 'clima', state: 'answered' as const, response: { responseType: 'ephemeral' as const, text: '24 °C' } };
+    expect(replaceAnswer([{ ...sending, since: 1000 }], 'sending-1', answered)[0]?.since).toBeUndefined();
+  });
   it('a placeholder already dismissed: the answer still arrives at the end', () => {
     expect(replaceAnswer([other], 'sending-1', { ...sending, commandId: 'c9' }).map((one) => one.commandId)).toEqual(['c0', 'c9']);
   });

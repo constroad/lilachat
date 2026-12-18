@@ -543,7 +543,7 @@ function BurbujaDelHilo(props: { mensaje: Respuesta; mia: boolean; autor: string
       <Pressable testID={`respuesta-${mensaje.clientKey}`} onLongPress={props.onLongPress} delayLongPress={350} className={`max-w-[92%] overflow-hidden rounded-2xl ${mia ? 'self-end bg-burbuja-propia' : 'self-start bg-burbuja-ajena'}`}>
         {!mia && props.conAutor ? <Text className="px-3 pt-1.5 text-[13px] font-semibold" style={{ color: colorAutor }}>{props.autor}</Text> : null}
         {botContent.kind === 'card' ? (
-          <BotCardView card={botContent.card} chatId={mensaje.chatId} seq={mensaje.seq} jwt={props.jwt} visitId={mensaje.clientRef?.visitId} clientRef={mensaje.clientRef} />
+          <BotCardView still card={botContent.card} chatId={mensaje.chatId} seq={mensaje.seq} jwt={props.jwt} visitId={mensaje.clientRef?.visitId} clientRef={mensaje.clientRef} />
         ) : (
           <BotFilesAlbum seq={mensaje.seq} files={botContent.files} />
         )}

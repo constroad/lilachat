@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CommandGroup, EphemeralAnswer } from '@lilachat/shared';
 import { Composer } from '../Composer';
@@ -74,11 +74,25 @@ describe('EphemeralAnswers', () => {
     // Assert
     expect(screen.getAllByText('Solo tú lo ves')).toHaveLength(1);
     expect(screen.getByText('Tanque 1: 81 %')).toBeInTheDocument();
-    expect(screen.getByText('Inframaq está trabajando…')).toBeInTheDocument();
+    expect(screen.getByText('Consultando el clima…')).toBeInTheDocument();
     expect(screen.getByText('Portal no pudo responder.')).toBeInTheDocument();
     expect(screen.queryByTestId('efimera-pensando')).toBeNull();
     expect(onDismiss).toHaveBeenCalledWith('c3');
     expect(screen.queryByTestId('btn-enviar-al-canal')).toBeNull();
+  });
+
+  it('open and still working, it says who works and the real seconds, never three bare dots (José 17/12)', () => {
+    vi.useFakeTimers({ now: 20_000 });
+    try {
+      render(<EphemeralAnswers answers={[{ commandId: 'l1', appName: 'Lila', command: 'lila', state: 'pending', since: 8_000 }]} onDismiss={vi.fn()} chatId="c1" jwt="jwt" />);
+      expect(screen.getByTestId('efimera-pensando')).toHaveAccessibleName('Lila está trabajando…');
+      expect(screen.getByTestId('efimera-pensando-segundos')).toHaveTextContent('12 s');
+      act(() => vi.advanceTimersByTime(9_000));
+      expect(screen.getByTestId('efimera-pensando-segundos')).toHaveTextContent('21 s');
+      expect(screen.getByText('Demora un poco más de lo usual')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('tapping a folded chip opens it and folds the open one; «Cerrar todas» dismisses every answer', () => {

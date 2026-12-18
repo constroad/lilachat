@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react';
 import { Overlay } from '../../ui/Overlay';
 import { BotBlocksView } from './BotBlocksView';
-import { tankDeltaTrend, tankFill, tankPercent, type TankItem } from '@lilachat/shared';
+import { tankDeltaTrend, tankPercent, type TankItem } from '@lilachat/shared';
 import { TONE } from './tones';
+import { LiveTankLiquid } from './LiveFill';
 
 const BODY = { width: 44, height: 76 };
 const FILL: Record<TankItem['tone'], string> = { ok: 'fill-en-linea', warn: 'fill-warning', error: 'fill-error', info: 'fill-primary', neutral: 'fill-primary' };
@@ -13,13 +14,12 @@ const FILL: Record<TankItem['tone'], string> = { ok: 'fill-en-linea', warn: 'fil
 function TankDrawing({ tank, scale = 1 }: { tank: TankItem; scale?: number }) {
   const width = BODY.width * scale;
   const height = BODY.height * scale;
-  const fill = tankFill(tank.level, height);
   const lid = 5 * scale;
   const minY = tank.min !== undefined ? height - tank.min * height : null;
   return (
     <svg width={width + 2} height={height + lid * 2 + 2} viewBox={`-1 ${-lid - 1} ${width + 2} ${height + lid * 2 + 2}`} role="img" aria-label={`${tank.name}: ${Math.round(tank.level * 100)} %`} className="shrink-0">
       <rect x={0} y={0} width={width} height={height} rx={4 * scale} className="fill-surface-variant stroke-outline" strokeWidth={1} />
-      {fill.height > 0 ? <rect x={1} y={fill.y} width={width - 2} height={fill.height} rx={3 * scale} {...(tank.color ? { fill: tank.color } : { className: FILL[tank.tone] })} /> : null}
+      <LiveTankLiquid name={tank.name} level={tank.level} width={width} height={height} radius={3 * scale} paint={tank.color ? { fill: tank.color } : { className: FILL[tank.tone] }} />
       <ellipse cx={width / 2} cy={0} rx={width / 2} ry={lid} className="fill-surface stroke-outline" strokeWidth={1} />
       {minY !== null ? <line x1={-1} x2={width + 1} y1={minY} y2={minY} className="stroke-error" strokeWidth={1} strokeDasharray="3 3" /> : null}
     </svg>

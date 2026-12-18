@@ -16,6 +16,8 @@ import { BlockMap } from './BlockMap';
 import { BlockTank } from './BlockTank';
 import { BlockWeather } from './BlockWeather';
 import { TONE_CLASS, TONE_COLOR } from './tones';
+import { LiveBarFill } from './LiveFill';
+import { LiveBlockIndex } from './liveCard';
 
 const PEOPLE_SIZE = 26;
 const MARK_PHOTO_SIZE = 48;
@@ -178,7 +180,7 @@ function Block({ block }: { block: BotBlock }) {
             <Text className="text-[12px] text-on-surface-variant">{Math.round((block.value / block.max) * 100)} %</Text>
           </View>
           <View className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-variant">
-            <View className="h-full rounded-full" style={{ width: `${Math.round((block.value / block.max) * 100)}%`, backgroundColor: colors[TONE_COLOR[block.tone === 'neutral' ? 'info' : block.tone]] }} />
+            <LiveBarFill share={block.max > 0 ? block.value / block.max : 0} color={colors[TONE_COLOR[block.tone === 'neutral' ? 'info' : block.tone]]} />
           </View>
         </View>
       );
@@ -225,7 +227,11 @@ export function BotBlocksView({ blocks, detail = false }: { blocks: readonly Bot
   const inVisit = useContext(InVisitCardContext);
   return (
     <View className="gap-3">
-      {blocks.map((block, index) => (detail && block.type === 'people' ? <PeopleList key={`${block.type}-${index}`} block={block} /> : <CardBlock key={`${block.type}-${index}`} block={block} inVisit={inVisit} />))}
+      {blocks.map((block, index) => (
+        <LiveBlockIndex.Provider key={`${block.type}-${index}`} value={detail ? null : index}>
+          {detail && block.type === 'people' ? <PeopleList block={block} /> : <CardBlock block={block} inVisit={inVisit} />}
+        </LiveBlockIndex.Provider>
+      ))}
     </View>
   );
 }

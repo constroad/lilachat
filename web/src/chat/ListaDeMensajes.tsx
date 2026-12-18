@@ -1,4 +1,5 @@
 import { useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { TypingRow, type Typist } from './typing/TypingRow';
 import { useShowWhenSettled } from './openReveal';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown } from 'lucide-react';
@@ -22,7 +23,8 @@ type Props = {
   chat: ChatSummary;
   mensajes: MensajeEnPantalla[];
   yo: string;
-  escribiendo: boolean;
+  /** Who is writing now, shown at the end (`TypingRow`); empty when nobody is. */
+  escribiendo: readonly Typist[];
   hayAnteriores: boolean;
   onCargarAnteriores: () => void;
   onReintentar: (clientKey: string) => void;
@@ -205,7 +207,7 @@ export function ListaDeMensajes(props: Props) {
             );
           })}
         </div>
-        {props.escribiendo ? <Escribiendo /> : null}
+        {props.escribiendo.length ? <TypingRow who={props.escribiendo} /> : null}
       </div>
       {lejos ? (
         <button type="button" data-testid="btn-bajar" aria-label={newBelow ? `Ir al último mensaje, ${newBelow} sin leer` : 'Ir al último mensaje'} onClick={props.ventana ? props.ventana.onIrAlUltimo : goToEnd} className="absolute bottom-3 right-4 grid h-10 w-10 place-items-center rounded-full border border-outline/15 bg-surface text-on-surface-variant shadow-md hover:bg-background">
@@ -236,18 +238,6 @@ function ChipDeDia({ at }: { at: string }) {
   return (
     <div className="my-2.5 flex justify-center">
       <span className="rounded-full bg-surface px-3 py-1 text-[12px] font-bold text-on-surface-variant shadow-sm">{formatDayLabel(at)}</span>
-    </div>
-  );
-}
-
-function Escribiendo() {
-  return (
-    <div data-testid="escribiendo" className="mt-3 inline-flex rounded-[20px] rounded-bl-[6px] bg-burbuja-ajena px-4 py-3">
-      <span className="flex gap-1">
-        {[0, 1, 2].map((punto) => (
-          <span key={punto} className="h-1.5 w-1.5 animate-bounce rounded-full bg-outline" style={{ animationDelay: `${punto * 120}ms` }} />
-        ))}
-      </span>
     </div>
   );
 }

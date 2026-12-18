@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { channelButtonRows, commandOf, commandPromptOf, isSiteVisitShortcut, matchCommands, parseSlashInput, promisesPdf, quickActionRows, slashQuery, unknownCommandMessage, visitDraftResultOf, writtenCommand, type CardContext, type CommandGroup } from '@lilachat/shared';
+import { channelButtonRows, commandOf, commandPromptOf, isAsking, promptWhileAsking, isSiteVisitShortcut, matchCommands, parseSlashInput, promisesPdf, quickActionRows, slashQuery, unknownCommandMessage, visitDraftResultOf, writtenCommand, type CardContext, type CommandGroup } from '@lilachat/shared';
 import { getSocket } from '../socketClient';
 import { runAnswerCommand, runCardCommand, runCommand, shareCommandAnswer, spaceCommands } from './commandsApi';
 import { useAppAnswers } from './useAppAnswers';
@@ -21,6 +21,7 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
   const [query, setQuery] = useState<string | null>(null);
   /** The command already chosen, while its text is written: the card over the bar. */
   const [written, setWritten] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const scope = useMemo(() => ({ chatId }), [chatId]);
   const appAnswers = useAppAnswers({ jwt, scope: workspaceId ? scope : null, hold: 'chat' });
   const loaded = useRef<CommandGroup[] | null>(null);
@@ -64,6 +65,7 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
       if (next !== null || chosen) void load();
       setQuery((current) => (current === next ? current : next));
       setWritten(chosen);
+      setAsking(isAsking(text));
     },
     [workspaceId, load]
   );
@@ -151,7 +153,7 @@ export function useChatCommands(params: { jwt: string; chatId: string; workspace
   const actions = useMemo(() => quickActionRows(groups, 'chat'), [groups]);
   /** A client channel's buttons (José 01/11): links and the service report, out of the ⚡. */
   const buttons = useMemo(() => channelButtonRows(groups), [groups]);
-  const prompt = useMemo(() => commandPromptOf(groups, written), [groups, written]);
+  const prompt = useMemo(() => promptWhileAsking(commandPromptOf(groups, written), asking), [groups, written, asking]);
   const shareable = params.shareable;
   // Stable while nothing changes, like `useAppAnswers`: the memoized bar receives it (F4, 02/11).
   return useMemo(

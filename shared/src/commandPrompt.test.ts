@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CommandGroup, EphemeralAnswer } from './botCommands.js';
-import { answerTitleOf, commandPromptOf, LILA_QUESTIONS, writtenCommand } from './commandPrompt.js';
+import { answerTitleOf, commandPromptOf, isAsking, promptWhileAsking, LILA_QUESTIONS, writtenCommand } from './commandPrompt.js';
 
 const groups: CommandGroup[] = [{ appId: 'a1', appName: 'Inframaq', commands: [
   { command: 'lila', description: 'Pregúntale por pedidos, tanques o material' },
@@ -48,5 +48,15 @@ describe('answerTitleOf: who answers', () => {
     expect(answerTitleOf(answer('obrix'))).toEqual({ name: 'Obrix', asked: '', isLila: true });
     expect(answerTitleOf(answer('tanques'))).toEqual({ name: 'Inframaq', asked: '/tanques', isLila: false });
     expect(answerTitleOf(answer('', 'Cubicar'))).toEqual({ name: 'Inframaq', asked: 'Cubicar', isLila: false });
+  });
+});
+
+describe('promptWhileAsking (José 18/12)', () => {
+  it('once something is asked after /obrix, the card only says how to send it', () => {
+    const prompt = { command: 'obrix', title: 'Obrix', line: 'Pregunta lo que quieras · solo tú lo ves', questions: ['¿Qué sale hoy?'] };
+    expect(isAsking('/obrix ')).toBe(false);
+    expect(isAsking('/obrix hola')).toBe(true);
+    expect(promptWhileAsking(prompt, true)).toEqual({ ...prompt, line: 'Envía con la flecha · solo tú lo ves', questions: [] });
+    expect(promptWhileAsking(prompt, false)).toBe(prompt);
   });
 });

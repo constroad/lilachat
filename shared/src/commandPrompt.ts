@@ -27,6 +27,13 @@ export function commandPromptOf(groups: readonly CommandGroup[], command: string
   return entry.usageHint ? { command: entry.command, title: entry.description, line: `Ejemplo: /${entry.command} ${entry.usageHint}`, questions: [] } : null;
 }
 
+/** «/obrix algo»: something is being asked, so the card only says how to send it (José 18/12, prototype «Panel de /obrix»). */
+export const isAsking = (input: string): boolean => /^\/\S+\s+\S/.test(input);
+
+export function promptWhileAsking(prompt: CommandPrompt | null, asking: boolean): CommandPrompt | null {
+  return prompt && asking && isAssistantCommand(prompt.command) ? { ...prompt, line: 'Envía con la flecha · solo tú lo ves', questions: [] } : prompt;
+}
+
 export function answerTitleOf(answer: EphemeralAnswer): { name: string; asked: string; isLila: boolean } {
   const isLila = isAssistantCommand(answer.command) && !answer.action;
   return isLila ? { name: 'Obrix', asked: '', isLila } : { name: answer.appName, asked: ephemeralLabel(answer), isLila };

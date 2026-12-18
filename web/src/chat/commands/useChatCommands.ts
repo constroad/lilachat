@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { channelButtonRows, commandOf, commandPromptOf, matchCommands, parseSlashInput, promisesPdf, quickActionRows, slashQuery, unknownCommandMessage, writtenCommand, type CardContext, type CommandGroup, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
+import { channelButtonRows, commandOf, commandPromptOf, isAsking, promptWhileAsking, matchCommands, parseSlashInput, promisesPdf, quickActionRows, slashQuery, unknownCommandMessage, writtenCommand, type CardContext, type CommandGroup, type ShortcutRow, type ShortcutValues } from '@lilachat/shared';
 import { currentSocket } from '../../useSocket';
 import { runAnswerCommand, runCardCommand, runCommand, shareCommandAnswer, spaceCommands } from './commandsApi';
 import { useAppAnswers } from './useAppAnswers';
@@ -21,6 +21,7 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
   const [active, setActive] = useState(0);
   /** The command already chosen, while its text is written: the card over the bar. */
   const [written, setWritten] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const scope = useMemo(() => ({ chatId }), [chatId]);
   const appAnswers = useAppAnswers({ jwt, scope: workspaceId ? scope : null, hold: 'chat' });
   // José 05/11: `appAnswers` is a new object on every render, its functions are not. `runCardLine` goes up to the
@@ -60,6 +61,7 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
       if (next !== null || chosen) void load();
       setQuery((current) => (current === next ? current : next));
       setWritten(chosen);
+      setAsking(isAsking(text));
       setActive(0);
     },
     [enabled, load]
@@ -178,7 +180,7 @@ export function useChatCommands(params: { jwt?: string; chatId: string; workspac
   const buttons = useMemo(() => channelButtonRows(groups), [groups]);
   // «Visita técnica» opens the visit's «Datos» (José 14/11); every other row is the app's.
   const runRow = (row: ShortcutRow, values?: ShortcutValues) => runVisitShortcut(row, jwt && workspaceId ? { jwt, spaceId: workspaceId, chatId } : null, track) ?? appAnswers.runAction(row, values);
-  const prompt = useMemo(() => commandPromptOf(groups, written), [groups, written]);
+  const prompt = useMemo(() => promptWhileAsking(commandPromptOf(groups, written), asking), [groups, written, asking]);
   return { runRow, enabled, suggestions, prompt, activeCommand: flat[Math.min(active, flat.length - 1)] ?? null, onType, onKey, runIfCommand, runCardLine, runAnswerLine, answers: appAnswers.answers, dismiss: appAnswers.dismiss, appAnswers, actions, buttons, loadActions: load, share: params.shareable ? share : undefined, jwt: jwt ?? '', chatId, ...(workspaceId ? { spaceId: workspaceId } : {}) };
 }
 

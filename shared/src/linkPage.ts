@@ -26,7 +26,7 @@ export function linkTitleOf(link: LinkCard): string {
   if (link.status === 'unreadable') return `${link.platform === 'web' ? siteOf(link.url) : PLATFORM_NAME[link.platform]} no deja ver este enlace`;
   if (link.commentBait) return `Solo pide comentar ${link.commentBait}, no trae contenido`;
   if (link.text?.trim()) return link.text.trim();
-  return link.status === 'pending' ? 'Lila lo está leyendo…' : bareUrlOf(link.url);
+  return link.status === 'pending' ? 'Obrix lo está leyendo…' : bareUrlOf(link.url);
 }
 
 /** «Instagram · estudio.motor»: its network and who posted it (a web page without author, its site). */

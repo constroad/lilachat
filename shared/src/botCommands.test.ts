@@ -123,6 +123,14 @@ describe('composer', () => {
     expect(matchCommands(groups, 'asis').map((group) => group.appName)).toEqual(['Portal']);
     expect(matchCommands(groups, 'zzz')).toEqual([]);
   });
+
+  it('/lila, the old name of /obrix, is listed only to who is typing it (José 18/12)', () => {
+    const both: CommandGroup[] = [{ appId: 'inframaq', appName: 'Inframaq', commands: [{ command: 'obrix', description: 'Pregúntale a Obrix' }, { command: 'lila', description: 'Igual que /obrix' }] }];
+    expect(matchCommands(both, '')[0]?.commands.map((entry) => entry.command)).toEqual(['obrix']);
+    expect(matchCommands(both, 'li')[0]?.commands.map((entry) => entry.command)).toEqual(['lila']);
+    const onlyOld: CommandGroup[] = [{ appId: 'lila', appName: 'Lila', commands: [{ command: 'lila', description: 'Pregúntale' }] }];
+    expect(matchCommands(onlyOld, '')[0]?.commands.map((entry) => entry.command)).toEqual(['lila']);
+  });
 });
 
 describe('ephemeral answers', () => {

@@ -40,6 +40,6 @@ export function categoryActionAllowed(input: { chat: CategoriesChat; role: 'admi
 /** The line under «Categorías» in the chat's settings (web and APK). */
 export function categoriesSettingHint(input: { canChange: boolean; justTurnedOn: boolean }): string {
   if (!input.canChange) return 'Solo los admins del canal pueden cambiarlo. Todos pueden mover un enlace de categoría.';
-  if (input.justTurnedOn) return 'Lila lee los enlaces del chat y los ordena. Tarda uno o dos minutos.';
-  return 'Lila ordena los enlaces del chat por categoría. Tú la puedes cambiar.';
+  if (input.justTurnedOn) return 'Obrix lee los enlaces del chat y los ordena. Tarda uno o dos minutos.';
+  return 'Obrix ordena los enlaces del chat por categoría. Tú la puedes cambiar.';
 }

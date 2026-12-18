@@ -10,7 +10,7 @@ export const lilaChatPath = (spaceId: string) => `/api/workspaces/${encodeURICom
 /** What is written there goes to her as `/lila`; a «/» line is a command of its own. */
 export function ownLilaLine(text: string): string | null {
   const line = text.trim();
-  return line && !line.startsWith('/') ? `/lila ${line}` : null;
+  return line && !line.startsWith('/') ? `/obrix ${line}` : null;
 }
 
 const isLilaChat = (said: unknown): said is LilaChat =>

@@ -187,8 +187,10 @@ export function slashQuery(input: string): string | null {
 /** The suggestions, still grouped by app: the ones that start with the query first, then the ones that contain it. */
 export function matchCommands(groups: readonly CommandGroup[], query: string): CommandGroup[] {
   const wanted = query.toLowerCase();
-  if (!wanted) return groups.filter((group) => group.commands.length > 0);
-  return groups
+  // `/lila` is the silent alias of `/obrix` (José 18/12): listed only to who is typing it.
+  const visible = groups.map((group) => (group.commands.some((entry) => entry.command === 'obrix') && !wanted.startsWith('li') ? { ...group, commands: group.commands.filter((entry) => entry.command !== 'lila') } : group));
+  if (!wanted) return visible.filter((group) => group.commands.length > 0);
+  return visible
     .map((group) => {
       const starts = group.commands.filter((entry) => entry.command.startsWith(wanted));
       const contains = group.commands.filter((entry) => !entry.command.startsWith(wanted) && entry.command.includes(wanted));

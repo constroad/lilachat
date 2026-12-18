@@ -24,7 +24,7 @@ describe('writtenCommand: the command already chosen, while its text is being wr
 
 describe('commandPromptOf: the card over the bar for that command', () => {
   it('Lila invites to ask and offers questions', () => {
-    expect(commandPromptOf(groups, 'lila')).toEqual({ command: 'lila', title: 'Pregúntale a Lila', line: 'Responde solo para ti', questions: LILA_QUESTIONS });
+    expect(commandPromptOf(groups, 'lila')).toEqual({ command: 'lila', title: 'Pregúntale a Obrix', line: 'Responde solo para ti', questions: LILA_QUESTIONS });
   });
 
   it('a command that takes a text shows how it is written', () => {
@@ -42,7 +42,8 @@ describe('answerTitleOf: who answers', () => {
   const answer = (command: string, action?: string): EphemeralAnswer => ({ commandId: 'c', appName: 'Inframaq', command, state: 'answered', ...(action ? { action } : {}) });
 
   it('Lila signs her own answers; the rest, their app and what was asked', () => {
-    expect(answerTitleOf(answer('lila'))).toEqual({ name: 'Lila', asked: '', isLila: true });
+    expect(answerTitleOf(answer('lila'))).toEqual({ name: 'Obrix', asked: '', isLila: true });
+    expect(answerTitleOf(answer('obrix'))).toEqual({ name: 'Obrix', asked: '', isLila: true });
     expect(answerTitleOf(answer('tanques'))).toEqual({ name: 'Inframaq', asked: '/tanques', isLila: false });
     expect(answerTitleOf(answer('', 'Cubicar'))).toEqual({ name: 'Inframaq', asked: 'Cubicar', isLila: false });
   });

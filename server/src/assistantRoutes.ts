@@ -41,7 +41,7 @@ export function buildAssistantRouter(): Router {
 
   router.use((req, res, next) => {
     if (!permitir(String(req.session!.userId))) {
-      res.status(429).json({ message: 'Dale un respiro a Lila. Prueba en un minuto.' });
+      res.status(429).json({ message: 'Dale un respiro a Obrix. Prueba en un minuto.' });
       return;
     }
     next();

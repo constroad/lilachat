@@ -200,7 +200,7 @@ describe("Composer: one's own chat with Lila (José 17/12)", () => {
     const onSend = vi.fn();
     render(composer({ chatId: 'lila-dm', commands: commandsOf(run), ownLila: 'agentes' }, onSend));
     await user.type(field(), 'cuánto cemento queda{Enter}');
-    expect(run).toHaveBeenCalledWith('/lila cuánto cemento queda');
+    expect(run).toHaveBeenCalledWith('/obrix cuánto cemento queda');
     await user.type(field(), '/despacho 4{Enter}');
     expect(run).toHaveBeenLastCalledWith('/despacho 4');
     expect(onSend).not.toHaveBeenCalled();

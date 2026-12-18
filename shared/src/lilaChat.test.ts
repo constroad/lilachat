@@ -4,7 +4,7 @@ import { spaceSections } from './spaceSections.js';
 
 describe("each person's own chat with Lila (José 17/12)", () => {
   it('a plain line goes to her as /lila; a command or nothing stays as it is', () => {
-    expect(ownLilaLine('  cuánto cemento queda ')).toBe('/lila cuánto cemento queda');
+    expect(ownLilaLine('  cuánto cemento queda ')).toBe('/obrix cuánto cemento queda');
     expect(ownLilaLine('/despacho 4')).toBeNull();
     expect(ownLilaLine('   ')).toBeNull();
   });

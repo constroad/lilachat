@@ -42,7 +42,7 @@ export type NotesLinks = {
 function confirmSorting(turnOn: boolean, onYes: () => void) {
   Alert.alert(
     turnOn ? 'Ordenar enlaces por categoría' : 'Dejar de ordenar enlaces',
-    turnOn ? 'Lila lee tus enlaces y los ordena. Tarda uno o dos minutos.' : 'Los enlaces nuevos ya no se ordenan. Tus categorías se guardan por si lo vuelves a encender.',
+    turnOn ? 'Obrix lee tus enlaces y los ordena. Tarda uno o dos minutos.' : 'Los enlaces nuevos ya no se ordenan. Tus categorías se guardan por si lo vuelves a encender.',
     [{ text: 'Cancelar', style: 'cancel' }, { text: turnOn ? 'Ordenar' : 'Dejar de ordenar', onPress: onYes }],
     { cancelable: true }
   );

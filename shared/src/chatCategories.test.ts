@@ -64,6 +64,6 @@ describe('categoriesSettingHint', () => {
   it('says who decides', () => {
     expect(categoriesSettingHint({ canChange: false, justTurnedOn: false })).toMatch(/Solo los admins/);
     expect(categoriesSettingHint({ canChange: true, justTurnedOn: true })).toMatch(/uno o dos minutos/);
-    expect(categoriesSettingHint({ canChange: true, justTurnedOn: false })).toMatch(/Lila/);
+    expect(categoriesSettingHint({ canChange: true, justTurnedOn: false })).toMatch(/Obrix/);
   });
 });

@@ -71,7 +71,7 @@ describe('talking with Lila (José 17/12)', () => {
     expect(screen.getByTestId('lo-dicho')).toHaveTextContent(TALK_TEXT.listening);
     await speak();
     await waitFor(() => expect(recorder.started).toBe(2));
-    expect(asked).toEqual([{ app_id: 'lila', command: 'lila', text: '¿Cuántos cubos salieron?', forms: expect.any(Number), spoken: true }]);
+    expect(asked).toEqual([{ app_id: 'lila', command: 'obrix', text: '¿Cuántos cubos salieron?', forms: expect.any(Number), spoken: true }]);
     fireEvent.click(screen.getByTestId('btn-terminar-conversacion'));
     expect(onEnd).toHaveBeenCalledWith(expect.stringMatching(/^Conversación de voz · \d+ s$/));
   });

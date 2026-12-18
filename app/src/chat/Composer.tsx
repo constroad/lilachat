@@ -460,7 +460,7 @@ export const Composer = memo(function Composer(props: {
             ) : modoVoz === 'normal' && dictation ? null : modoVoz === 'normal' && (forma.conTexto || sealedMode || hasStaged) ? (
               <SendButton testID="btn-enviar" label="Enviar" idle={!forma.conTexto && !hasStaged} onPress={sendTimed} onLongPress={sealedMode ? undefined : () => props.onProgramar(field.latest().trim())} />
             ) : props.ownLila && talks && props.commands ? (
-              <SendButton testID="btn-hablar-con-lila" label="Hablar con Lila" mic onPress={() => setTalkingWith(props.ownLila ?? null)} />
+              <SendButton testID="btn-hablar-con-lila" label="Hablar con Obrix" mic onPress={() => setTalkingWith(props.ownLila ?? null)} />
             ) : (
               <BotonDeVoz
                 deshabilitado={props.subiendo}

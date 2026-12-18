@@ -363,7 +363,7 @@ function ComposerField({
         </WritingPill>
 
         {showsMic ? (
-          <SendButton data-testid="btn-microfono" aria-label={ownLila && talks ? 'Hablar con Lila' : 'Grabar una nota de voz'} onClick={() => (ownLila && talks && commands ? setTalkingWith(ownLila) : void voz.empezar())}>
+          <SendButton data-testid="btn-microfono" aria-label={ownLila && talks ? 'Hablar con Obrix' : 'Grabar una nota de voz'} onClick={() => (ownLila && talks && commands ? setTalkingWith(ownLila) : void voz.empezar())}>
             <Mic size={22} />
           </SendButton>
         ) : (

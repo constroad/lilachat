@@ -102,7 +102,7 @@ export function SecretChatBanner({ session }: { session: SecretSession }) {
               En este chat
             </Text>
             {[
-              'Lila no puede resumirlo ni responder aquí.',
+              'Obrix no puede resumirlo ni responder aquí.',
               'El respaldo lo guarda cifrado: no se lee sin este teléfono.',
               'Si pierdes el teléfono, se pierde la conversación.',
             ].map((linea) => (

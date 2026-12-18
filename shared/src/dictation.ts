@@ -52,7 +52,7 @@ export class RecordingKinds {
 export type Dictated = { ok: true; text: string } | { ok: false; message: string };
 
 export const DICTATION_TEXT = {
-  hint: 'Lila lo escribe y tú lo revisas.',
+  hint: 'Obrix lo escribe y tú lo revisas.',
   writing: 'Escribiendo lo que dijiste…',
   asAudio: 'Enviar como audio',
   noWords: 'No se escuchó ninguna palabra.',

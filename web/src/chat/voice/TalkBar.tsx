@@ -24,7 +24,7 @@ export function TalkBar(props: { commands: ChatCommands; appId: string; onEnd: (
       </span>
       <p className="text-[13px] text-on-surface-variant">{TALK_TEXT.onlyYou}</p>
       <div className="flex w-full items-center justify-between">
-        <GlassButton data-testid="btn-voz-de-lila" aria-label={voiceOff ? 'Encender la voz de Lila' : 'Silenciar la voz de Lila'} aria-pressed={!voiceOff} onClick={() => talk.mute(!voiceOff)} className={voiceOff ? 'opacity-50' : ''}>
+        <GlassButton data-testid="btn-voz-de-lila" aria-label={voiceOff ? 'Encender la voz de Obrix' : 'Silenciar la voz de Obrix'} aria-pressed={!voiceOff} onClick={() => talk.mute(!voiceOff)} className={voiceOff ? 'opacity-50' : ''}>
           {voiceOff ? <VolumeX size={22} /> : <Volume2 size={22} />}
         </GlassButton>
         {proposal ? (

@@ -43,12 +43,12 @@ export class NotAMemberError extends Error {
  */
 export class EncryptedChatError extends Error {
   constructor() {
-    super('Este chat está cifrado: Lila no puede leerlo.');
+    super('Este chat está cifrado: Obrix no puede leerlo.');
   }
 }
 
 const PERSONA =
-  'Eres Lila, la asistente de un chat familiar peruano. Respondes en español, ' +
+  'Eres Obrix, el asistente de un chat familiar peruano. Respondes en español, ' +
   'en tono cercano y breve —dos o tres frases salvo que te pidan más—. ' +
   'Hablas de la conversación que te muestran y NUNCA inventas datos que no ' +
   'estén ahí: si no aparece, dices que no lo ves en el chat.';

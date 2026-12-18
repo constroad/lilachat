@@ -24,7 +24,7 @@ describe('what a link says', () => {
     expect(linkTitleOf(card({ commentBait: 'GUIA' }))).toBe('Solo pide comentar GUIA, no trae contenido');
     expect(linkTitleOf(card({ status: 'unreadable', text: undefined }))).toBe('Instagram no deja ver este enlace');
     expect(linkTitleOf(card({ status: 'unreadable', platform: 'web', url: 'https://www.a.pe/x' }))).toBe('a.pe no deja ver este enlace');
-    expect(linkTitleOf(card({ status: 'pending', text: undefined }))).toBe('Lila lo está leyendo…');
+    expect(linkTitleOf(card({ status: 'pending', text: undefined }))).toBe('Obrix lo está leyendo…');
     expect(linkTitleOf(card({ text: undefined, url: 'https://www.a.pe/guia/' }))).toBe('a.pe/guia');
   });
 

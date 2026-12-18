@@ -56,7 +56,7 @@ function portsOf(commands: ChatCommands, appId: string, playing: Playing): TalkP
     async ask(text) {
       let said: Awaited<ReturnType<typeof runCommand>> | null = null;
       // As written: her answer is drawn with the others only I see.
-      await commands.appAnswers.track({ appName: 'Lila', command: LILA_TALK_COMMAND }, async () => (said = await runCommand(jwt, chatId, { appId, command: LILA_TALK_COMMAND, text, spoken: true })));
+      await commands.appAnswers.track({ appName: 'Obrix', command: LILA_TALK_COMMAND }, async () => (said = await runCommand(jwt, chatId, { appId, command: LILA_TALK_COMMAND, text, spoken: true })));
       const reply = said as Awaited<ReturnType<typeof runCommand>> | null;
       if (!reply?.ok) return { error: reply?.message || TALK_TEXT.failed };
       const now = lilaOutcomeOf(reply.data);

@@ -33,7 +33,7 @@ export function buildAssistantClient(ask: ModelAsker = askAgentes): AssistantCli
       const answer = await ask(memberIds, { task, system, input: prompt });
       if (!answer.ok) {
         return answer.reason === 'not_configured'
-          ? { ok: false, code: 'sin_configurar', message: 'Lila no tiene un modelo configurado todavía.' }
+          ? { ok: false, code: 'sin_configurar', message: 'Obrix no tiene un modelo configurado todavía.' }
           : { ok: false, code: 'rechazado', message: 'El asistente no pudo responder.' };
       }
       const text = answer.text.trim();

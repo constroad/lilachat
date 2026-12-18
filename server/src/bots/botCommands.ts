@@ -1,6 +1,6 @@
 import { keepAskerLine, keepsLilaAnswer, lilaChatOn } from './lilaChat.js';
 import { Types } from 'mongoose';
-import { availableTo, canManageMembers, cardCommandsOf, COMMAND_LIMITS, DISPATCH_SHORTCUT, formLevelOf, isAckBody, itemSettingOf, mayUseItem, needsAdmin, parseSlashInput, PAYMENT_ACTION, rowIsForAnyone, SITE_VISIT_SHORTCUT, withoutKnownFields, shortcutValuesOf, validateCommandResponse, validateFormReply, type AppForm, type ShortcutAudience, type AppItemSetting, type BotCommand, type ItemPlace, type BotPost, type CommandGroup, type CommandNotice, type CommandOutcome, type CommandResponse, type CommandScope, type ShortcutValues, type WorkspaceRole, worksAt } from '@lilachat/shared';
+import { ASSISTANT_ALIAS, LILA_TALK_COMMAND, availableTo, canManageMembers, cardCommandsOf, COMMAND_LIMITS, DISPATCH_SHORTCUT, formLevelOf, isAckBody, itemSettingOf, mayUseItem, needsAdmin, parseSlashInput, PAYMENT_ACTION, rowIsForAnyone, SITE_VISIT_SHORTCUT, withoutKnownFields, shortcutValuesOf, validateCommandResponse, validateFormReply, type AppForm, type ShortcutAudience, type AppItemSetting, type BotCommand, type ItemPlace, type BotPost, type CommandGroup, type CommandNotice, type CommandOutcome, type CommandResponse, type CommandScope, type ShortcutValues, type WorkspaceRole, worksAt } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from '../chatModels.js';
 import { activeInAny, spaceIdsWithAccess } from '../sharedChannels.js';
 import { WorkspaceMemberModel } from '../workspaceModels.js';
@@ -251,7 +251,14 @@ async function runOf(use: Pick<BotCommandRun, 'installationId' | 'userId' | 'com
   return keyed ? keyedRun(keyed.id, draft) : (await BotCommandRunModel.create(draft)).toObject();
 }
 
-type Allowed = { place: NonNullable<Awaited<ReturnType<typeof placeOf>>>; app: { _id: Types.ObjectId; name: string; webhookUrl: string }; installation: BotInstallation; setting: ReturnType<typeof itemSettingOf> };
+type Allowed = { place: NonNullable<Awaited<ReturnType<typeof placeOf>>>; app: { _id: Types.ObjectId; name: string; webhookUrl: string }; installation: BotInstallation; setting: ReturnType<typeof itemSettingOf>; /** As the app knows it: `/obrix` becomes `/lila` for an app that only declares the old name. */ trigger: Trigger };
+
+/** `/obrix` is the assistant's command in Obrix (José 18/12); an app of agentes that still declares only `/lila` gets that. */
+function withAssistantAlias(app: Pick<BotApp, 'commands'> | null, trigger: Trigger): Trigger {
+  if (trigger.kind !== 'command' || trigger.command !== LILA_TALK_COMMAND) return trigger;
+  const declares = (command: string) => Boolean(app?.commands?.some((entry) => entry.command === command));
+  return !declares(LILA_TALK_COMMAND) && declares(ASSISTANT_ALIAS) ? { ...trigger, command: ASSISTANT_ALIAS } : trigger;
+}
 const nameOf = (trigger: Trigger): string => (trigger.kind === 'command' ? trigger.command : trigger.key);
 const unknownItem = (trigger: Trigger) => fail(404, 'command_not_found', trigger.kind === 'command' ? `No hay un comando /${nameOf(trigger)} en este espacio.` : 'Esa acción ya no está en este espacio.');
 
@@ -264,11 +271,12 @@ function declaredBy(app: Pick<BotApp, 'commands' | 'shortcuts'> | null, trigger:
 }
 
 /** The app, its installation and the place, when this person may use it there; or why not. */
-async function allowedUse(userId: Types.ObjectId, scope: CommandScope, appId: unknown, trigger: Trigger): Promise<Allowed | CommandError> {
-  const name = nameOf(trigger);
-  if (!isId(appId)) return unknownItem(trigger);
+async function allowedUse(userId: Types.ObjectId, scope: CommandScope, appId: unknown, asked: Trigger): Promise<Allowed | CommandError> {
+  if (!isId(appId)) return unknownItem(asked);
   // In parallel where nothing depends on the other: each trip to the vault counts while the person waits.
   const [place, app] = await Promise.all([placeOf(userId, scope), BotAppModel.findById(appId).select('name commands shortcuts webhookUrl').lean()]);
+  const trigger = withAssistantAlias(app, asked);
+  const name = nameOf(trigger);
   if (!place) return 'chatId' in scope ? fail(404, 'chat_not_found', 'Ese chat no existe.') : fail(404, 'space_not_found', 'Ese espacio no existe.');
   const { shortcut, offered } = declaredBy(app, trigger);
   const installation = app && offered ? await BotInstallationModel.findOne({ appId: app._id, workspaceId: place.workspaceId, revokedAt: { $exists: false } }).lean() : null;
@@ -277,13 +285,13 @@ async function allowedUse(userId: Types.ObjectId, scope: CommandScope, appId: un
   // Checked here, not only in the menu: an old client or a direct call skips the menu (§2.2).
   const [member, clientChat] = await Promise.all([activeMemberOf(place.chat, place.workspaceId, userId), place.chat ? isClientChat(place.chat._id) : false]);
   const may = member && !isClosedTo(trigger, member) && mayRun(trigger, name, setting, itemPlaceOf(place.chat, installation, clientChat), { userId: String(userId), spaceAdmin: canManageMembers(member.role) });
-  return may ? { place, app, installation, setting } : notAllowedHere(shortcut ? `«${shortcut.name}»` : `/${name}`);
+  return may ? { place, app, installation, setting, trigger } : notAllowedHere(shortcut ? `«${shortcut.name}»` : `/${name}`);
 }
 
-async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unknown, trigger: Trigger, formsLevel: number, keyed?: KeyedRun): Promise<CommandOutcome | CommandError> {
-  const allowed = await allowedUse(userId, scope, appId, trigger);
+async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unknown, asked: Trigger, formsLevel: number, keyed?: KeyedRun): Promise<CommandOutcome | CommandError> {
+  const allowed = await allowedUse(userId, scope, appId, asked);
   if ('error' in allowed) return allowed;
-  const { place, app, installation, setting } = allowed;
+  const { place, app, installation, setting, trigger } = allowed;
   const name = nameOf(trigger);
   // Talking to the assistant by voice costs: only in a space whose admin turned it on (José 18/12). Typed, it works as always.
   if (trigger.kind === 'command' && trigger.spoken && !(await lilaChatOn(place.workspaceId))) return fail(403, 'assistant_off', 'Hablar con Obrix no está activo en este espacio.');

@@ -78,15 +78,15 @@ export function talkLengthLine(ms: number): string {
 
 export const TALK_TEXT = {
   listening: 'Escuchando…',
-  thinking: 'Lila está pensando…',
+  thinking: 'Obrix está pensando…',
   onlyYou: 'Solo tú lo ves',
-  noVoice: 'Lila responde por escrito: su voz no está disponible ahora.',
+  noVoice: 'Obrix responde por escrito: su voz no está disponible ahora.',
   askPost: '¿Lo envío al canal?',
   posted: 'Enviado al canal.',
   notPosted: 'No lo envié al canal.',
   postFailed: 'No se pudo enviar al canal.',
   heardNothing: 'No se escuchó. Habla de nuevo.',
-  failed: 'Lila no pudo responder. Habla de nuevo.',
+  failed: 'Obrix no pudo responder. Habla de nuevo.',
 } as const;
 
 export type TalkPhase = 'listening' | 'hearing' | 'thinking' | 'speaking' | 'closed';
@@ -194,18 +194,24 @@ export class LilaTalk<N> {
   }
 }
 
-/** Lila's command: what is said goes as if written after it. */
-export const LILA_TALK_COMMAND = 'lila';
-export const TALK_ROW_NAME = 'Hablar con Lila';
+/**
+ * The assistant's command: what is said goes as if written after it. In Obrix it is `/obrix` (José 18/12); `/lila`
+ * stays as its silent alias, and the server sends `obrix` as `lila` to an app that only declares the old name.
+ */
+export const LILA_TALK_COMMAND = 'obrix';
+export const ASSISTANT_ALIAS = 'lila';
+export const isAssistantCommand = (command: string | undefined | null): boolean => command === LILA_TALK_COMMAND || command === ASSISTANT_ALIAS;
+export const TALK_ROW_NAME = 'Hablar con Obrix';
 export type TalkRow = ShortcutRow & { talk: true };
 export const isTalkRow = (row: ShortcutRow): row is TalkRow => (row as Partial<TalkRow>).talk === true;
 
 /** The ⚡ with Lila (José 17/12): one entry of hers, first, and it opens the conversation. Writing `/lila` stays as it is. */
 export function withTalkRow(rows: readonly ShortcutRow[]): ShortcutRow[] {
-  const lila = rows.find((row) => row.kind === 'command' && row.key === LILA_TALK_COMMAND);
+  const mine = rows.filter((row) => row.kind === 'command' && isAssistantCommand(row.key));
+  const lila = mine.find((row) => row.key === LILA_TALK_COMMAND) ?? mine[0];
   if (!lila) return [...rows];
   const talk: TalkRow = { kind: 'command', appId: lila.appId, appName: lila.appName, ...(lila.avatarUrl ? { avatarUrl: lila.avatarUrl } : {}), key: LILA_TALK_COMMAND, name: TALK_ROW_NAME, description: 'Le hablas y te responde con su voz. Solo tú lo ves.', talk: true };
-  return [talk, ...rows.filter((row) => row !== lila)];
+  return [talk, ...rows.filter((row) => !mine.includes(row))];
 }
 
 /** What came back for one phrase (in the own chat with Lila it is `posted`, with her words): her answer, or what to say instead. `pending` waits for the late answer on the socket. */

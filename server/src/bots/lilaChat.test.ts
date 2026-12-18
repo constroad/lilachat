@@ -109,4 +109,12 @@ describe('the own chat with Lila', () => {
     expect(turned.body.workspace.lilaChat).toBe(true);
     await request(app).get(`/api/workspaces/${spaceId}/lila-chat`).set(auth(ana)).expect(200);
   });
+
+  it('/obrix is the command (José 18/12): an app that only declares /lila hears it as /lila, and her answer stays', async () => {
+    const { chatId } = (await request(app).get(`/api/workspaces/${spaceId}/lila-chat`).set(auth(ana))).body as { chatId: string };
+    const asked = await request(app).post(`/api/chats/${chatId}/commands`).set(auth(ana)).send({ app_id: String(lilaId), command: 'obrix', text: '¿cuántos cubos?' }).expect(200);
+    expect(asked.body.outcome).toBe('posted');
+    expect(heard.map((event) => [event.type, event.data?.command])).toEqual([['command.invoked', 'lila']]);
+    expect(await MessageModel.countDocuments({ chatId })).toBe(2);
+  });
 });

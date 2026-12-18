@@ -263,7 +263,7 @@ export function NewChatScreen({
                       testID="switch-secreto"
                       icono={Lock}
                       titulo="Chat secreto"
-                      detalle="Cifrado de punta a punta. Lila no puede leerlo y no se recupera si pierdes el teléfono."
+                      detalle="Cifrado de punta a punta. Obrix no puede leerlo y no se recupera si pierdes el teléfono."
                       onPress={() => setSecreto((valor) => !valor)}
                       derecha={<Interruptor value={secreto} onValueChange={setSecreto} />}
                     />

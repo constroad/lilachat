@@ -117,7 +117,10 @@ describe('Lila in the ⚡ and her answers', () => {
   const row = (key: string, kind: 'command' | 'shortcut' = 'command') => ({ kind, appId: 'a1', appName: 'Lila', key, name: `/${key}` });
   it('one entry of hers, first, that opens the conversation; without Lila nothing changes', () => {
     const rows = withTalkRow([row('cubicar', 'shortcut'), row('lila'), row('clima')]);
-    expect(rows.map((one) => [one.key, one.name, 'talk' in one])).toEqual([['lila', 'Hablar con Lila', true], ['cubicar', '/cubicar', false], ['clima', '/clima', false]]);
+    expect(rows.map((one) => [one.key, one.name, 'talk' in one])).toEqual([['obrix', 'Hablar con Obrix', true], ['cubicar', '/cubicar', false], ['clima', '/clima', false]]);
+    // José 18/12: `/obrix` and its alias `/lila` make one entry, the new name.
+    const both = withTalkRow([row('obrix'), row('lila'), row('clima')]);
+    expect(both.map((one) => [one.key, one.name])).toEqual([['obrix', 'Hablar con Obrix'], ['clima', '/clima']]);
     expect(withTalkRow([row('clima')])).toEqual([row('clima')]);
   });
   it('an answer, a proposal, a late one and a failure', () => {

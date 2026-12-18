@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
-import { LILA_TALK_COMMAND } from '@lilachat/shared';
+import { ASSISTANT_ALIAS, isAssistantCommand, LILA_TALK_COMMAND } from '@lilachat/shared';
 import { asyncRoute, requireSession } from '../requireSession.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
 import { developerAppClientIds } from './botApps.js';
@@ -29,7 +29,7 @@ async function lilaInstallationOf(spaceId: string): Promise<{ appId: Types.Objec
   ]);
   if (!installations.length || !developers.length) return null;
   const developerIds = developers.map((app) => app._id);
-  const apps = await BotAppModel.find({ _id: { $in: installations.map((entry) => entry.appId) }, 'commands.command': LILA_TALK_COMMAND, $or: [{ _id: { $in: developerIds } }, { ownerAppId: { $in: developerIds } }] }).select('_id').lean();
+  const apps = await BotAppModel.find({ _id: { $in: installations.map((entry) => entry.appId) }, 'commands.command': { $in: [LILA_TALK_COMMAND, ASSISTANT_ALIAS] }, $or: [{ _id: { $in: developerIds } }, { ownerAppId: { $in: developerIds } }] }).select('_id').lean();
   const lilas = new Set(apps.map((app) => String(app._id)));
   const isDeveloper = (appId: Types.ObjectId) => developerIds.some((id) => String(id) === String(appId));
   const chosen = installations.find((entry) => lilas.has(String(entry.appId)) && isDeveloper(entry.appId)) ?? installations.find((entry) => lilas.has(String(entry.appId)));
@@ -50,7 +50,7 @@ export async function lilaChatOf(spaceId: string, userId: Types.ObjectId): Promi
 
 /** A `/lila` in the person's 1:1 with Lila: her answer is kept there as her message, only they are in it. */
 export const keepsLilaAnswer = (chat: ChatOfCommand | null, command: string, botUserId: Types.ObjectId): boolean =>
-  command === LILA_TALK_COMMAND && chat?.kind === 'direct' && chat.members.length === 2 && chat.members.some((member) => String(member.userId) === String(botUserId));
+  isAssistantCommand(command) && chat?.kind === 'direct' && chat.members.length === 2 && chat.members.some((member) => String(member.userId) === String(botUserId));
 
 /**
  * The asker's line in that chat, stored by the server as their message before she is asked: the client sends only
@@ -66,7 +66,7 @@ export function buildLilaChatRouter(): Router {
   const router = Router();
   router.get('/workspaces/:id/lila-chat', requireSession, asyncRoute(async (req, res) => {
     const chat = await lilaChatOf(req.params.id!, req.session!.userId);
-    if (!chat) return void res.status(404).json({ message: 'Lila no está en este espacio.' });
+    if (!chat) return void res.status(404).json({ message: 'Obrix no está activo en este espacio.' });
     res.json(chat);
   }));
   return router;

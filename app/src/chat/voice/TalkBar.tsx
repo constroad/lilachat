@@ -13,7 +13,7 @@ export function TalkBar(props: { commands: ChatCommands; appId: string; bottom: 
   const talk = useLilaTalk(props.commands, props.appId, props.onEnd);
   const { phase, lines, proposal, voiceOff } = talk.view;
   const said = [...lines].reverse().find((line) => line.who === 'me');
-  const status = talk.denied ? 'Permite el micrófono para hablar con Lila.' : phase === 'listening' ? TALK_TEXT.listening : TALK_TEXT.thinking;
+  const status = talk.denied ? 'Permite el micrófono para hablar con Obrix.' : phase === 'listening' ? TALK_TEXT.listening : TALK_TEXT.thinking;
   return (
     <View testID="barra-hablar-con-lila" className="items-center gap-3 px-2.5 pt-2" style={{ paddingBottom: props.bottom }}>
       <Text testID="lo-dicho" accessibilityLiveRegion="polite" className="min-h-[52px] max-w-[310px] text-center text-lg italic text-on-surface-variant">
@@ -25,7 +25,7 @@ export function TalkBar(props: { commands: ChatCommands; appId: string; bottom: 
       </View>
       <Text className="text-[13px] text-on-surface-variant">{TALK_TEXT.onlyYou}</Text>
       <View className="w-full flex-row items-center justify-between">
-        <GlassButton testID="btn-voz-de-lila" label={voiceOff ? 'Encender la voz de Lila' : 'Silenciar la voz de Lila'} onPress={() => talk.mute(!voiceOff)} icon={voiceOff ? <VolumeX size={22} color={colors['on-surface-variant']} /> : <Volume2 size={22} color={colors['on-surface']} />} />
+        <GlassButton testID="btn-voz-de-lila" label={voiceOff ? 'Encender la voz de Obrix' : 'Silenciar la voz de Obrix'} onPress={() => talk.mute(!voiceOff)} icon={voiceOff ? <VolumeX size={22} color={colors['on-surface-variant']} /> : <Volume2 size={22} color={colors['on-surface']} />} />
         {proposal ? (
           <Pressable testID="btn-enviar-propuesta" accessibilityRole="button" onPress={talk.post} className="min-h-[44px] justify-center rounded-full bg-badge px-5">
             <Text className="text-[15px] font-semibold text-on-badge">Enviar al canal</Text>

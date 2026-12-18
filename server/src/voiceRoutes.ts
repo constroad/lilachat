@@ -14,7 +14,7 @@ import { asyncRoute, requireSession } from './requireSession.js';
  * request. A secret chat is refused: its voice would leave the encryption.
  */
 /** Lila's command (`bots/commandContext.ts`): only her answers are read aloud. */
-const LILA_COMMAND = 'lila';
+const LILA_COMMANDS = ['obrix', 'lila'];
 const WINDOW_MS = 60_000;
 /** Talking with Lila is a turn every few seconds; agentes hears one at a time. */
 const MAX_PER_WINDOW = 20;
@@ -81,12 +81,12 @@ export function buildVoiceRouter({ listen = listenWithAgentes, offers = agentesO
   router.post('/say', asyncRoute(async (req, res) => {
     const { userId } = req.session!;
     const commandId = String(req.body?.commandId ?? '');
-    const run = Types.ObjectId.isValid(commandId) ? await BotCommandRunModel.findOne({ _id: commandId, userId, command: LILA_COMMAND }).select('installationId answer').lean() : null;
+    const run = Types.ObjectId.isValid(commandId) ? await BotCommandRunModel.findOne({ _id: commandId, userId, command: { $in: LILA_COMMANDS } }).select('installationId answer').lean() : null;
     const text = run?.answer ? answerSpeech(run.answer) : '';
     if (!run || !text) return void res.status(404).json({ message: 'Esa respuesta no está.' });
     if (!allowed(`say:${userId}`)) return void res.status(429).json({ message: 'Son muchas respuestas seguidas.' });
     const audio = await say({ text, userId: String(userId), installationId: run.installationId });
-    if (!audio) return void res.status(503).json({ message: 'La voz de Lila no está disponible ahora.' });
+    if (!audio) return void res.status(503).json({ message: 'La voz de Obrix no está disponible ahora.' });
     res.set({ 'Content-Type': 'audio/mp4', 'Cache-Control': 'no-store' }).send(audio);
   }));
   return router;

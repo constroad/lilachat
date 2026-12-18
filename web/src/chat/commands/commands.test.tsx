@@ -165,7 +165,7 @@ describe('the command already chosen (prototype `comandos`)', () => {
 
   it('an answer of Lila is signed by her, not by the app that carries her', () => {
     render(<EphemeralAnswers answers={[{ commandId: 'c1', appName: 'Inframaq', command: 'lila', state: 'answered', response: { responseType: 'ephemeral', text: 'Hoy hay 7 viajes' } }]} onDismiss={() => undefined} chatId="c1" jwt="jwt" />);
-    expect(screen.getByText('Lila')).toBeInTheDocument();
+    expect(screen.getByText('Obrix')).toBeInTheDocument();
     expect(screen.queryByText('Inframaq')).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ describe('«Categorías» in the chat settings (José 18/11, any chat since 30/1
     // Act
     fireEvent.click(screen.getByTestId('interruptor-ordenar-enlaces'));
     // Assert
-    await waitFor(() => expect(screen.getByTestId('fila-ordenar-enlaces')).toHaveTextContent('Lila lee los enlaces del chat y los ordena. Tarda uno o dos minutos.'));
+    await waitFor(() => expect(screen.getByTestId('fila-ordenar-enlaces')).toHaveTextContent('Obrix lee los enlaces del chat y los ordena. Tarda uno o dos minutos.'));
     expect(screen.getByTestId('fila-ordenar-enlaces')).toHaveTextContent('Categorías');
     expect(fetchMock).toHaveBeenCalledWith('/api/chats/n1/link-sorting', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ enabled: true }) }));
     expect(screen.getByTestId('interruptor-ordenar-enlaces')).toBeChecked();

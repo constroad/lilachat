@@ -9,12 +9,13 @@ import type { CommandError } from './botCommands.js';
  * channel's text; this door gives the recent messages ONLY for a live /lila run of an app of agentes, in the chat
  * where it was asked, with the asker's membership as the permission (the same reader as Lilachat's assistant).
  */
-export const CONTEXT_COMMAND = 'lila';
+/** `/obrix`, and `/lila`, its old name (José 18/12). */
+export const CONTEXT_COMMANDS: readonly string[] = ['obrix', 'lila'];
 
 export type CommandContext = { chat: { name: string }; messages: { from: string; text: string }[] };
 
 const fail = (status: CommandError['status'], error: string, message: string): CommandError => ({ status, error, message });
-const notAContextCommand = () => fail(403, 'not_a_context_command', 'Solo /lila de Lila lee el chat donde se pidió.');
+const notAContextCommand = () => fail(403, 'not_a_context_command', 'Solo /obrix lee el chat donde se pidió.');
 
 /** The app is agentes' Lila or one of the apps it made (§0-bis). */
 async function isAgentesApp(appId: Types.ObjectId): Promise<boolean> {
@@ -31,8 +32,8 @@ export async function commandContextOf(installation: Pick<BotInstallation, '_id'
   const run = await BotCommandRunModel.findOne({ _id: commandId, installationId: installation._id }).select('chatId userId command expiresAt').lean();
   if (!run) return fail(404, 'command_not_found', 'Ese comando no existe o es de otra app.');
   if (run.expiresAt.getTime() <= Date.now()) return fail(410, 'command_expired', 'Pasaron más de 15 minutos: ese comando ya no lee el chat.');
-  if (run.command !== CONTEXT_COMMAND || !(await isAgentesApp(installation.appId))) return notAContextCommand();
-  if (!run.chatId) return fail(409, 'no_chat', '/lila se usa dentro de un chat.');
+  if (!CONTEXT_COMMANDS.includes(run.command) || !(await isAgentesApp(installation.appId))) return notAContextCommand();
+  if (!run.chatId) return fail(409, 'no_chat', '/obrix se usa dentro de un chat.');
   try {
     const { chatName, messages } = await contextOf(run.chatId, run.userId);
     return { chat: { name: chatName }, messages: messages.map((message) => ({ from: message.from, text: message.body })) };

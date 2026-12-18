@@ -214,8 +214,8 @@ El responsable de un informe, la nota de una observación, la de su levantamient
   espacio, `useSpaceActionRun`), crea la liquidación **LIQ-SRV**
   («Liquidación Final del Servicio»). VAL-SRV y LIQ-SRV entrarán al editor 2.0 después.
 - Quién ve montos por cliente: `GET|PUT /api/workspaces/:id/clients/:clientId/billing-viewers`.
-- **Chat de Obrix en la cobranza de un servicio (José 18/12, web hoy; APK y tablet pendientes).** Bajo «Registrar pago»
-  (`ServiceCollectionWeb`) va una tarjeta «Obrix · Solo tú lo ves» (`spaces/clients/ledger/LedgerChatWeb.tsx`) para registrar
+- **Chat de Obrix en la cobranza de un servicio (José 18/12, web, APK y tablet).** Bajo «Registrar pago»
+  (`ServiceCollectionWeb`) va una tarjeta «Obrix · Solo tú lo ves» (web `spaces/clients/ledger/LedgerChatWeb.tsx`, APK y tablet `ledger/LedgerChat.tsx`) para registrar
   **pagos del cliente (adelantos, valorizaciones)** y **gastos del servicio** (incluidos los «por pagar», que son los reembolsables),
   escribiendo, hablando o enviando la foto del voucher. Es el chat del equipo de oficina con Obrix: no refleja el WhatsApp del cliente.
   - Entiende lo dicho con reglas locales, sin modelo (`shared/src/ledgerTalk.ts`: monto solo con «S/» o «soles», «5 mil soles», «ayer/hoy/anteayer»,
@@ -277,7 +277,7 @@ Los contadores de no leídos de cada cliente van en `badge` con blanco, como en 
 `ClientAccountPanel.tsx`, `ServiceCollectionView.tsx`, `ServiceBilling.tsx`,
 `ServiceStages.tsx`, `ClientAccess.tsx`, `ClientPicker.tsx`, `ArchivedClientsScreen.tsx`,
 `RecordSheet.tsx`, `SpaceActionButton.tsx`, `ClientChannelParts.tsx`, `useSpaceClients.ts`,
-`useServiceAsk.ts`, `useSpaceAction.ts`, `useReportPdf.ts`, `ServiceLinkSheet.tsx`.
+`useServiceAsk.ts`, `useSpaceAction.ts`, `useReportPdf.ts`, `ServiceLinkSheet.tsx`, `ledger/` (`LedgerChat.tsx`, `useLedgerChat.ts`, `useLedgerTalk.ts`: el chat de Obrix de la cobranza, 18/12; cámara o galería para el voucher, mismas piezas de `shared`).
 
 APK y la gramática de 19/11: el teléfono (ancho < 768 dp o alto < 500 dp, `serviceTakesScreen`, así un
 teléfono apaisado sigue igual) abre el servicio a pantalla completa con flecha; la tablet deja la cabecera
@@ -303,7 +303,7 @@ en la cabecera del Drive y las acciones del mapa en su barra, justo bajo la barr
 `serviceAsk.ts`, `serviceBilling.ts`, `serviceDetail.ts`, `serviceDetailSheet.ts`,
 `serviceStages.ts`, `spaceClients.ts`, `appFormKnown.ts`
 (`withoutKnownFields`: el formulario no pregunta lo que el lugar sabe).
-El chat de la cobranza (18/12): `ledgerTalk.ts` (conversación), `ledgerForm.ts` (valores del formulario), `ledgerDesk.ts` (corrida), con `ledgerTalk.test.ts`, `ledgerForm.test.ts` y `ledgerDesk.test.ts`.
+El chat de la cobranza (18/12): `ledgerTalk.ts` (conversación), `ledgerForm.ts` (valores del formulario), `ledgerDesk.ts` (corrida), `ledgerAnswers.ts` (la corrida sobre las respuestas de un lugar, el micrófono abierto y los ganchos comunes de web y APK), con sus `.test.ts`.
 
 ### Dependencias
 
@@ -447,7 +447,7 @@ está desactualizado.
   sale vacía (según spec).
 - El server todavía manda `quotes` y `billing` a quien ve montos, por los APK sin la OTA.
 - VAL-SRV y LIQ-SRV en el editor 2.0: pendiente de Portal (según spec §15).
-- **Chat de Obrix de la cobranza en APK y tablet:** pendiente (hoy solo web/PWA); el motor (`ledgerDesk`) ya es común.
+- **Chat de Obrix de la cobranza en APK y tablet:** escrito y con tipos y lint en verde, sin prueba de render ni Maestro (el APK no tiene render de pruebas); falta verlo en el emulador y en un teléfono (cámara, galería y micrófono abierto).
 - **Alerta a administración al crear un pedido** no existe (solo `order.created` al canal del cliente): depende de agentes/Portal.
 
 ## 7. Tutoriales del canal de cliente

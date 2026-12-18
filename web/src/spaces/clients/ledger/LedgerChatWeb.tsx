@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Mic, Paperclip, SendHorizontal, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
-import { formKeyOf, TALK_TEXT, type CollectionRow, type LedgerLineView } from '@lilachat/shared';
+import { formKeyOf, hasLedgerAction, TALK_TEXT, type CollectionRow, type LedgerLineView } from '@lilachat/shared';
 import { loadPerfil } from '../../../api';
 import { AppForm } from '../../../chat/commands/AppForm';
 import { EphemeralAnswers } from '../../../chat/commands/EphemeralAnswers';
@@ -8,22 +8,11 @@ import { useLilaChat, useTalks } from '../../../chat/voice/dictate';
 import { VoiceHalo } from '../../../chat/voice/VoiceLight';
 import { TAB_CARD } from '../ClientTabPartsWeb';
 import type { ServiceAskTarget } from '../useServiceAsk';
-import { hasAction, useLedgerChat } from './useLedgerChat';
+import { useLedgerChat, useSeconds } from './useLedgerChat';
 import { useLedgerTalk } from './useLedgerTalk';
 
 const PICTURES = 'image/jpeg,image/png,image/webp,image/heic,application/pdf';
 const EXAMPLES = ['Adelanto del cliente', 'Gasto reembolsable: ', 'Compra de insumos: '];
-
-function useSeconds(active: boolean): number {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    if (!active) return setSeconds(0);
-    const since = Date.now();
-    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - since) / 1000)), 500);
-    return () => clearInterval(timer);
-  }, [active]);
-  return seconds;
-}
 
 /** One line of the conversation: what I said (right, my bubble), what Obrix said (left), or a note. */
 function Line({ line }: { line: LedgerLineView }) {
@@ -83,7 +72,7 @@ export function LedgerChatWeb(props: { target: ServiceAskTarget; chatId?: string
   useEffect(() => {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
   }, [view.lines.length]);
-  if (!hasAction(chat.rows)) return null;
+  if (!hasLedgerAction(chat.rows)) return null;
 
   const send = async (event?: FormEvent) => {
     event?.preventDefault();

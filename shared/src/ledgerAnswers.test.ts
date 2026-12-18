@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { AppForm } from './appForms.js';
+import type { EphemeralAnswer } from './botCommands.js';
+import type { ShortcutRow } from './appActions.js';
+import { ledgerDeskOf, type LedgerAnswers, type LedgerLive } from './ledgerAnswers.js';
+
+const row = (key: string): ShortcutRow => ({ kind: 'shortcut', appId: 'portal', appName: 'Portal', key, name: key });
+const payment = { id: 'registrar_pago', title: 'Pago', schema: { type: 'object', required: ['monto'], properties: { servicioId: { type: 'string', title: 'Servicio', oneOf: [{ const: 's1', title: 'Asfaltado' }] }, monto: { type: 'number', title: 'Monto' } } } } as AppForm;
+const formAnswer = (commandId: string): EphemeralAnswer => ({ commandId, appName: 'Portal', command: 'registrar_pago', state: 'form', response: { text: '', form: payment } as EphemeralAnswer['response'] });
+
+/** The answers of a place: running the action leaves the form in the list, at once or `after` ms later, as the socket does. */
+function place(options: { answer?: EphemeralAnswer | { state: 'failed' }; ran?: boolean; rows?: LedgerLive<string>['rows'] } = {}) {
+  const list: EphemeralAnswer[] = [{ commandId: 'old', appName: 'Portal', command: 'x', state: 'answered' }];
+  const answers: LedgerAnswers<string> = {
+    get answers() { return list; },
+    runAction: vi.fn(async () => {
+      if (options.answer) list.push(options.answer.state === 'failed' ? { commandId: 'bad', appName: 'Portal', command: 'registrar_pago', state: 'failed' } : options.answer);
+      return options.ran ?? true;
+    }),
+    uploadPhoto: vi.fn(async (_id, file) => ({ ok: true as const, fileId: `up-${file}` })),
+    readPhoto: vi.fn(async () => ({ kind: 'voucher' as const, voucher: { amount: 100 } })),
+    submitForm: vi.fn(async () => ({ done: true as const, answer: null })),
+    showForm: vi.fn(),
+    dismiss: vi.fn(),
+  };
+  const onSaved = vi.fn();
+  const live = { current: { rows: options.rows === undefined ? { payment: row('registrar_pago') } : options.rows, answers, onSaved } };
+  return { desk: ledgerDeskOf(live, 's1'), answers, live, onSaved };
+}
+
+describe('the desk over the answers of a place', () => {
+  it('runs the action with the service filled in and uses the form Portal answered without opening its dialog', async () => {
+    const { desk, answers } = place({ answer: formAnswer('cmd-1') });
+    const turn = await desk.attach('voucher.jpg');
+    expect(answers.runAction).toHaveBeenCalledWith(expect.objectContaining({ key: 'registrar_pago' }), { servicioId: 's1' });
+    expect(answers.showForm).toHaveBeenCalledWith(null);
+    expect(turn.said.length).toBeGreaterThan(0);
+  });
+
+  it('does not open a kind the person cannot run', async () => {
+    const { desk, answers } = place({ rows: { expense: row('registrar_gasto') } });
+    await desk.attach('voucher.jpg');
+    expect(answers.runAction).not.toHaveBeenCalled();
+  });
+
+  it('gives up when the action did not run or the app failed', async () => {
+    const notRun = place({ ran: false });
+    await notRun.desk.attach('voucher.jpg');
+    expect(notRun.answers.showForm).not.toHaveBeenCalled();
+    const failed = place({ answer: { state: 'failed' } });
+    await failed.desk.attach('voucher.jpg');
+    expect(failed.answers.showForm).toHaveBeenCalledWith(null);
+  });
+});

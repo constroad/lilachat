@@ -139,13 +139,13 @@ function AccountBody({ account, services, onOpenService }: { account: ClientAcco
  * carries none. Asked when it opens; what Portal does not send is what that
  * person may not see.
  */
-export function ClientAccountPanel(props: { target: ServiceAskTarget; services: readonly SpaceClientService[] }) {
+export function ClientAccountPanel(props: { target: ServiceAskTarget; services: readonly SpaceClientService[]; /** The channel's chat, for Obrix's voice in a service's collection. */ chatId?: string }) {
   const [round, setRound] = useState(0);
   const [opened, setOpened] = useState<CollectionRow | null>(null);
   const answer = useServiceAsk('account', props.target, props.target.clientId, round);
   const askAgain = useCallback(() => setRound((count) => count + 1), []);
   const back = useCallback(() => setOpened(null), []);
-  if (opened) return <ServiceCollectionView target={props.target} service={opened} onBack={back} onPaid={askAgain} />;
+  if (opened) return <ServiceCollectionView target={props.target} service={opened} {...(props.chatId ? { chatId: props.chatId } : {})} onBack={back} onPaid={askAgain} />;
   return (
     <ScrollView keyboardShouldPersistTaps="handled" testID="cuenta-cliente" contentContainerStyle={TAB_BODY}>
       {answer === null ? <View testID="cuenta-cargando" className="h-40 rounded-[26px] bg-surface" /> : null}

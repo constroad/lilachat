@@ -5,6 +5,7 @@ import { invoicesOf, PAYMENT_ACTION, serviceValuesOf, type CollectionRow } from 
 import { useColores } from '../../ui/tema';
 import { TAB_BODY, TAB_CARD } from './ClientTabParts';
 import { ServiceBilling } from './ServiceBilling';
+import { LedgerChat } from './ledger/LedgerChat';
 import { SpaceActionButton } from './SpaceActionButton';
 import { useFileViewer } from './useFileViewer';
 import { useServiceAsk, type ServiceAskTarget } from './useServiceAsk';
@@ -13,8 +14,8 @@ import { useServiceAsk, type ServiceAskTarget } from './useServiceAsk';
  * A service's «Cobranza», opened from «Cuenta» (José 05/11: the money in one
  * place, by service). A payment asks it again and refreshes the account.
  */
-export function ServiceCollectionView(props: { target: ServiceAskTarget; service: CollectionRow; onBack: () => void; onPaid: () => void }) {
-  const { target, service, onBack, onPaid } = props;
+export function ServiceCollectionView(props: { target: ServiceAskTarget; /** The channel's chat: Obrix's voice hears through it. */ chatId?: string; service: CollectionRow; onBack: () => void; onPaid: () => void }) {
+  const { target, chatId, service, onBack, onPaid } = props;
   const colors = useColores();
   const [round, setRound] = useState(0);
   const paid = useCallback(() => {
@@ -40,6 +41,7 @@ export function ServiceCollectionView(props: { target: ServiceAskTarget; service
         <Text className="min-w-0 flex-1 text-[16px] font-bold text-on-surface" numberOfLines={2}>{service.name}</Text>
       </Pressable>
       <SpaceActionButton jwt={target.jwt} spaceId={target.spaceId} values={serviceValuesOf(service.id)} onAnswered={paid} actionKey={PAYMENT_ACTION} label="Registrar pago" testID="registrar-pago" Icon={Plus} />
+      <LedgerChat target={target} service={service} onSaved={paid} {...(chatId ? { chatId } : {})} />
       {answer === null ? <View testID="cobranza-cargando" className="h-48 rounded-[26px] bg-surface" /> : null}
       {detail?.billing ? <ServiceBilling billing={detail.billing} invoices={invoicesOf(detail)} onOpenFile={files.open} /> : null}
       {detail && !detail.billing ? <Text className="rounded-[26px] bg-surface p-4 text-[14px] text-on-surface-variant">Este servicio todavía no tiene cobranza.</Text> : null}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { LilaTalk, type LedgerDesk, type LedgerLine, type LedgerTurn, type LilaAnswer, type TalkPorts, type TalkView } from '@lilachat/shared';
+import { ledgerTalkPorts, LilaTalk, type LedgerDesk, type LedgerLine, type LedgerTurn, type TalkView } from '@lilachat/shared';
 import type { NotaDeVozGrabada } from '../../../chat/useGrabadoraDeVoz';
 import { writeNote } from '../../../chat/voice/dictate';
 import { playSpoken, useTalkRecorder } from '../../../chat/voice/useLilaTalk';
@@ -14,11 +14,6 @@ async function playLine(jwt: string, spaceId: string, line: LedgerLine, playing:
   const response = await fetch('/api/voice/say-line', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ spaceId, line }) }).catch(() => null);
   return playSpoken(response, playing);
 }
-
-const answerOf = (turn: LedgerTurn): LilaAnswer => {
-  const last = turn.said.at(-1);
-  return { commandId: '', text: turn.said.map((line) => line.text).join(' '), ...(last?.line ? { line: last.line } : {}) };
-};
 
 export type LedgerTalkParams = { jwt: string; spaceId: string; chatId: string; desk: LedgerDesk<File> };
 
@@ -44,16 +39,7 @@ export function useLedgerTalk({ jwt, spaceId, chatId, desk }: LedgerTalkParams) 
 
   const start = useCallback(() => {
     if (talkRef.current) return;
-    const ports: TalkPorts<NotaDeVozGrabada> = {
-      hear: (note) => writeNote(jwt, chatId, { ...note, bytes: note.file.size }),
-      ask: async (text) => {
-        const turn = await desk.hear(text);
-        closing.current = closing.current || turn.close;
-        return answerOf(turn);
-      },
-      speak: (answer) => (answer.line ? playLine(jwt, spaceId, answer.line, playing) : Promise.resolve(true)),
-      share: async () => false,
-    };
+    const ports = ledgerTalkPorts<NotaDeVozGrabada, File>(desk, (note) => writeNote(jwt, chatId, { ...note, bytes: note.file.size }), (line) => playLine(jwt, spaceId, line, playing), closing);
     const opened = new LilaTalk(ports);
     talkRef.current = opened;
     turnVoiceLight(true);

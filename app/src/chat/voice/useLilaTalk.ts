@@ -20,14 +20,13 @@ const OPENING: TalkView = { phase: 'listening', lines: [], proposal: null, voice
 const opening = () => OPENING;
 const noWatch = () => () => undefined;
 
-type Playing = { current: { stop: () => void } | null };
+export type Playing = { current: { stop: () => void } | null };
 
-/** Lila's voice for her answer, played to its end from the cache; false when there is none. */
-async function playAnswer(jwt: string, answer: LilaAnswer, playing: Playing): Promise<boolean> {
-  const uri = `${FileSystem.cacheDirectory}lila-${answer.commandId}.m4a`;
+/** Her voice as the server sent it, played to its end from the cache; false when there is none. */
+export async function playSpoken(response: Response | null, name: string, playing: Playing): Promise<boolean> {
+  if (!response?.ok) return false;
+  const uri = `${FileSystem.cacheDirectory}${name}.m4a`;
   try {
-    const response = await fetch(`${BASE_URL}/api/voice/say`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ commandId: answer.commandId }), signal: AbortSignal.timeout(SAY_TIMEOUT_MS) });
-    if (!response.ok) return false;
     await FileSystem.writeAsStringAsync(uri, audioBase64Of(await response.arrayBuffer()), { encoding: FileSystem.EncodingType.Base64 });
     const player = createAudioPlayer(uri);
     await new Promise<void>((resolve) => {
@@ -47,6 +46,12 @@ async function playAnswer(jwt: string, answer: LilaAnswer, playing: Playing): Pr
     playing.current = null;
     void FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
   }
+}
+
+/** Lila's voice for her answer, played to its end from the cache; false when there is none. */
+async function playAnswer(jwt: string, answer: LilaAnswer, playing: Playing): Promise<boolean> {
+  const response = await fetch(`${BASE_URL}/api/voice/say`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }, body: JSON.stringify({ commandId: answer.commandId }), signal: AbortSignal.timeout(SAY_TIMEOUT_MS) }).catch(() => null);
+  return playSpoken(response, `lila-${answer.commandId}`, playing);
 }
 
 function portsOf(commands: ChatCommands, appId: string, playing: Playing): TalkPorts<NotaGrabada> {
@@ -87,6 +92,25 @@ export function useLilaTalk(commands: ChatCommands, appId: string, onEnd: (line:
     };
   }, []);
   const view = useSyncExternalStore(talk?.subscribe ?? noWatch, talk?.now ?? opening);
+  const { denied } = useTalkRecorder(talk, view);
+
+  return {
+    view,
+    denied,
+    mute: (off: boolean) => {
+      if (off) playing.current?.stop();
+      talk?.mute(off);
+    },
+    post: () => void talk?.post(),
+    close: () => onEnd(talk?.close() ?? talkLengthLine(0)),
+  };
+}
+
+/**
+ * The microphone of a conversation (José 17/12): it listens while it is her turn to hear, each phrase goes when one stops
+ * talking, and it is closed while she speaks, so it never hears her own voice.
+ */
+export function useTalkRecorder(talk: LilaTalk<NotaGrabada> | null, view: TalkView): { recording: boolean; denied: boolean } {
   const recorder = useGrabadorDeVoz();
   const mic = useRef(recorder);
   mic.current = recorder;
@@ -112,15 +136,5 @@ export function useLilaTalk(commands: ChatCommands, appId: string, onEnd: (line:
       else if (step.verdict === 'restart') void mic.current.terminar({ cancelar: true });
     });
   }, [recording, talk]);
-
-  return {
-    view,
-    denied: recorder.estado.fase === 'sin-permiso',
-    mute: (off: boolean) => {
-      if (off) playing.current?.stop();
-      talk?.mute(off);
-    },
-    post: () => void talk?.post(),
-    close: () => onEnd(talk?.close() ?? talkLengthLine(0)),
-  };
+  return { recording, denied: recorder.estado.fase === 'sin-permiso' };
 }

@@ -144,7 +144,7 @@ function ChannelPanels(props: { fullScreen: boolean; layout: ChannelLayout; onSe
           <ClientServices onServiceOpen={props.onServiceOpen} compact={props.layout.compact} client={client} records={props.records} target={target} members={props.people} me={params.yo} links={props.links} focusSeq={props.focusSeq} onFocused={props.clearFocus} focusServiceId={props.focusServiceId} focusReportId={props.focusReportId} onServiceFocused={props.clearServiceFocus} />
         </View>
       ) : null}
-      {shown === 'account' && target ? <View className="bg-fondo-chat" style={cover}><ClientAccountPanel target={target} services={client.services} /></View> : null}
+      {shown === 'account' && target ? <View className="bg-fondo-chat" style={cover}><ClientAccountPanel target={target} services={client.services} chatId={params.chatId} /></View> : null}
       {shown === 'checklist' ? (
         <View className="bg-fondo-chat" style={cover}>
           {props.layout.holdsPending ? (

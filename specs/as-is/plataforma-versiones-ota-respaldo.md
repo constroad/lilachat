@@ -189,6 +189,11 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 - **28/11** · El aviso de versión y el «Reiniciar» de una OTA bajada salen sobre cualquier
   pantalla. Antes la banda vivía solo arriba de la lista de Chats: quien trabaja dentro de
   un canal no la veía, y una OTA bajada esperaba 10 min fuera de la app sin envíos.
+- **17/12** · APK 0.1.198 (199) publicado desde `243d2294` (sha256 `f2e1317b…5547b42b63`,
+  runtime `61c830af`, versión mínima sin cambio en 196). Smoke sobre la 0.1.197 instalada:
+  24 de 25 aperturas en frío limpias, 12 de ellas con logcat completo (cero FATAL, ANR, OOM y
+  JS; PSS 227 MB). Una apertura del tercer smoke falló **sin causa conocida**: corría a la vez
+  el emulador de otra sesión y su log no se guardó. No se reprodujo.
 
 ## 5. Diseños de Stitch
 

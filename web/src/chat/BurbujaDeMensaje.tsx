@@ -14,6 +14,7 @@ import { NotaDeVoz } from './NotaDeVoz';
 import { useVistaPrevia } from './useVistaPrevia';
 import { ChipDeHilo } from './hilos/ChipDeHilo';
 import { MenuDelMensaje } from './MenuDelMensaje';
+import { useLongPressMessage } from './messagePress';
 import { BotCardView } from './BotCardView';
 import { BotonDeReaccionar } from './reacciones/BotonDeReaccionar';
 import { BotonDeHilo } from './BotonDeHilo';
@@ -97,7 +98,7 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
   const placeTime = place ? <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} onCard /> : undefined;
   return (
     // The prototype's `.gi` puts the avatar at the foot of a bare card.
-    <div data-testid={`mensaje-${mensaje.clientKey}`} className={`group flex ${bareCard ? 'items-end' : 'items-start'} gap-1 ${agrupado ? 'mt-0.5' : 'mt-2'} ${mio ? 'flex-row-reverse' : ''}`}>
+    <HeldRow clientKey={mensaje.clientKey} enabled={!mensaje.estado} className={`group flex ${bareCard ? 'items-end' : 'items-start'} gap-1 ${agrupado ? 'mt-0.5' : 'mt-2'} ${mio ? 'flex-row-reverse' : ''}`}>
       {withAvatar ? agrupado ? <span aria-hidden className="w-7 shrink-0" /> : <BubbleAvatar message={mensaje} /> : null}
       {/* A saved link of a notes chat takes the whole row, as in design nl-02 (review 18/11: its pill was cut at 68 %). One UI: 80 %. */}
       <div className={`flex ${wideLink ? 'flex-1' : phoneWide ? 'max-sm:flex-1 sm:max-w-[80%]' : 'max-w-[80%]'} min-w-0 flex-col ${mio ? 'items-end' : 'items-start'}`}>
@@ -148,9 +149,19 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
         <BotonDeHilo mensaje={mensaje} />
         <MenuDelMensaje mensaje={mensaje} mio={mio} />
       </div>
-    </div>
+    </HeldRow>
   );
 });
+
+/** A message's row: held with a finger, its menu opens (`messagePress`); on a touch screen its text is not selected. */
+function HeldRow({ clientKey, enabled, className, children }: { clientKey: string; enabled: boolean; className: string; children: ReactNode }) {
+  const press = useLongPressMessage(clientKey, enabled);
+  return (
+    <div data-testid={`mensaje-${clientKey}`} className={`${className} [-webkit-touch-callout:none] [@media(pointer:coarse)]:select-none`} {...press}>
+      {children}
+    </div>
+  );
+}
 
 /**
  * A saved link in a chat with categories (José 16/12, prototype out_o9/v8): its card, with no bubble behind. The
@@ -194,7 +205,7 @@ function FlatMessage(props: Props) {
   const link = storedLinkOf(mensaje, props.chat);
   const plainRow = !link && !(mensaje.ref && !mensaje.deletedAt) && !(mensaje.kind === 'sticker' && mensaje.media?.url && !mensaje.deletedAt);
   return (
-    <div data-testid={`mensaje-${mensaje.clientKey}`} className={`group relative flex items-start gap-3 rounded-lg px-1 hover:bg-background/60 ${agrupado ? 'mt-0.5' : 'mt-3'}`}>
+    <HeldRow clientKey={mensaje.clientKey} enabled={!mensaje.estado} className={`group relative flex items-start gap-3 rounded-lg px-1 hover:bg-background/60 ${agrupado ? 'mt-0.5' : 'mt-3'}`}>
       {agrupado ? (
         <span className="w-9 shrink-0 pt-1 text-right text-[10px] text-on-surface-variant opacity-0 group-hover:opacity-100">{formatClock(mensaje.at)}</span>
       ) : (
@@ -238,7 +249,7 @@ function FlatMessage(props: Props) {
         <BotonDeHilo mensaje={mensaje} />
         <MenuDelMensaje mensaje={mensaje} mio={mine} />
       </div>
-    </div>
+    </HeldRow>
   );
 }
 

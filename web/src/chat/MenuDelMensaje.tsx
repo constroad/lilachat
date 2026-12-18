@@ -1,7 +1,8 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Bookmark, CheckSquare, ChevronDown, Copy, CornerUpLeft, Flag, Forward, HandCoins, Heart, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Sticker, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { REPORT_ACTION_LABEL, accionesDeMensaje, actsAsMessage, canReportMessage, forwardsByReference, puedeEditar } from '@lilachat/shared';
+import { EMOJIS_RAPIDOS, REPORT_ACTION_LABEL, accionesDeMensaje, actsAsMessage, canReportMessage, forwardsByReference, miReaccion, puedeEditar } from '@lilachat/shared';
+import { pressMessage, useHeld } from './messagePress';
 import { ReportDialog } from '../reports/ReportDialog';
 import { useConversacion, type AccionSobreMensaje } from './contextoDeLaConversacion';
 import { proofOf } from './debts/proofOf';
@@ -19,6 +20,8 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
   const { chat, yo, jwt, nombres, detalle, isAppOf, onAccion, puedeFijar, fijados, onAbrirHilo, destacados, onStickerAction, onRegisterPayment, selection } = useConversacion();
   // «Denunciar» (Google Play, José 19/11): someone else's live message, not an app's card.
   const [reporting, setReporting] = useState(false);
+  const held = useHeld(mensaje.clientKey);
+  const [own, setOwn] = useState(false);
   if (mensaje.estado) return null;
   const canReport = canReportMessage({ mine: mio, deleted: Boolean(mensaje.deletedAt), kind: mensaje.kind }) && !isAppOf?.(mensaje.senderId);
   const secreto = Boolean(chat.encrypted);
@@ -67,7 +70,7 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
   return (
     <>
       {/* Not modal: a modal one traps the focus while it closes and the field does not get it. */}
-      <MenuRoot modal={false}>
+      <MenuRoot modal={false} open={own || held} onOpenChange={(next) => { setOwn(next); if (!next) pressMessage(null); }}>
         <DropdownMenu.Trigger asChild>
           <button
             type="button"
@@ -88,6 +91,7 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
             onCloseAutoFocus={(evento) => evento.preventDefault()}
             className="z-40 min-w-[200px] rounded-xl border border-outline/15 bg-surface p-1 shadow-lg"
           >
+            {held ? <QuickReactions mensaje={mensaje} /> : null}
             {acciones.responder ? item('responder', <CornerUpLeft size={16} />, 'Responder') : null}
             {acciones.hilo && onAbrirHilo ? item('hilo', <MessagesSquare size={16} />, 'Responder en hilo') : null}
             {acciones.copiar ? item('copiar', <Copy size={16} />, 'Copiar') : null}
@@ -121,5 +125,27 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
       </MenuRoot>
       {reporting ? <ReportDialog jwt={jwt} subject={{ target: 'message', chatId: chat.id, seq: mensaje.seq }} personName={nombres.get(mensaje.senderId) ?? 'esta persona'} onClose={() => setReporting(false)} /> : null}
     </>
+  );
+}
+
+/** Held on a touch screen (José 17/12): the six quick reactions on top of the menu, as the APK. */
+function QuickReactions({ mensaje }: { mensaje: MensajeEnPantalla }) {
+  const { yo, onReaccionar } = useConversacion();
+  if (!onReaccionar || mensaje.deletedAt || !actsAsMessage(mensaje)) return null;
+  const mine = miReaccion(mensaje.reacciones, yo);
+  return (
+    <div data-testid="reacciones-al-mantener" className="mb-1 flex items-center justify-between gap-0.5 border-b border-outline/15 px-1 pb-1">
+      {EMOJIS_RAPIDOS.map((emoji) => (
+        <DropdownMenu.Item
+          key={emoji}
+          data-testid={`reaccion-mantener-${emoji}`}
+          aria-label={emoji === mine ? `Quitar ${emoji}` : `Reaccionar con ${emoji}`}
+          onSelect={() => onReaccionar(mensaje.seq, emoji === mine ? null : emoji)}
+          className={`grid h-10 w-10 cursor-pointer select-none place-items-center rounded-full text-[22px] outline-none data-[highlighted]:bg-background ${emoji === mine ? 'bg-primary/15' : ''}`}
+        >
+          {emoji}
+        </DropdownMenu.Item>
+      ))}
+    </div>
   );
 }

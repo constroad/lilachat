@@ -2,7 +2,8 @@
  * El service worker de Lilachat Web (W4). Reglas:
  * 1. Lo sirve el server por `/service-worker` sin extensión ni caché; él pone la VERSION.
  * 2. Cache-first ONLY for `/assets/*` (hashed, they never change) and `/stickers/*` (the packs; each version has its own cache).
- * 3. Navegación: red con 4 s de espera; sin red, la app guardada (los chats salen de IndexedDB).
+ * 3. Navigation: the saved app at once, refreshed behind for the next opening (José 17/12: waiting for the network kept
+ *    the phone's still icon up to 4 s, before the moving mark). Without a saved one, the network with a 4 s wait.
  * 4. La API y el socket NUNCA pasan por acá: los datos sin red viven en IndexedDB.
  * 5. La versión nueva espera hasta que la página pide `{ tipo: 'activar' }` («Recargar»).
  * 6. Los avisos push abren el chat; si la app ya está abierta, la enfocan.
@@ -57,7 +58,7 @@ self.addEventListener('fetch', (evento) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io')) return;
   // The packs' stickers keep their name between versions: this version's cache brings them again on each deploy.
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/stickers/')) return evento.respondWith(primeroLaCache(pedido));
-  if (pedido.mode === 'navigate') evento.respondWith(primeroLaRed(pedido));
+  if (pedido.mode === 'navigate') evento.respondWith(savedAppFirst(pedido, evento));
 });
 
 async function primeroLaCache(pedido) {
@@ -66,6 +67,17 @@ async function primeroLaCache(pedido) {
   const respuesta = await fetch(pedido);
   if (respuesta.ok) (await caches.open(CACHE)).put(pedido, respuesta.clone());
   return respuesta;
+}
+
+/**
+ * The saved app when there is one, and the network brings the newest for the next opening. The saved app and its
+ * files came together, so it opens as it does without a signal; a new version still arrives by its own worker.
+ */
+async function savedAppFirst(pedido, evento) {
+  const saved = await caches.match(SHELL);
+  if (!saved) return primeroLaRed(pedido);
+  evento.waitUntil(primeroLaRed(pedido).catch(() => undefined));
+  return saved;
 }
 
 /** La red con tope de espera; si no contesta, la app guardada (toda ruta es la misma SPA). */

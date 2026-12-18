@@ -55,3 +55,34 @@ describe('service worker static routes', () => {
     await expect(Promise.all(waits)).resolves.toBeDefined();
   });
 });
+
+/** José 17/12: the installed PWA showed the phone's still icon while the page waited for the network. */
+describe('opening the installed app', () => {
+  function navigatingWorker(saved: Response | undefined, network: () => Promise<Response>) {
+    const handlers: Record<string, Handler> = {};
+    const self = { addEventListener: (type: string, handler: Handler) => { handlers[type] = handler; }, location: { origin: 'https://obrix.constroad.com' }, registration: {}, clients: {} };
+    const put = vi.fn(async () => undefined);
+    const caches = { match: async () => saved, open: async () => ({ put }), keys: async () => [] };
+    new Function('self', 'caches', 'fetch', 'Request', script)(self, caches, vi.fn(network), class {});
+    return { handlers, put };
+  }
+  const navigate = (handlers: Record<string, Handler>) => {
+    let answer: Promise<Response> | undefined;
+    const behind: Promise<unknown>[] = [];
+    handlers.fetch!({ request: { method: 'GET', url: 'https://obrix.constroad.com/c/1', mode: 'navigate' }, respondWith: (response: Promise<Response>) => (answer = response), waitUntil: (work: Promise<unknown>) => behind.push(work) });
+    return { answer: answer!, behind };
+  };
+
+  it('the saved app answers at once and the network refreshes it behind', async () => {
+    const { handlers, put } = navigatingWorker(new Response('saved'), async () => new Response('fresh'));
+    const { answer, behind } = navigate(handlers);
+    expect(await (await answer).text()).toBe('saved');
+    await Promise.all(behind);
+    expect(put).toHaveBeenCalled();
+  });
+
+  it('without a saved app it goes to the network', async () => {
+    const { handlers } = navigatingWorker(undefined, async () => new Response('fresh'));
+    expect(await (await navigate(handlers).answer).text()).toBe('fresh');
+  });
+});

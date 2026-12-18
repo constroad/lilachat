@@ -112,8 +112,9 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   un solo aviso «Hay una versión nueva», sobre cualquier pantalla (Personal, espacios, chat, hilo, formulario) desde `App.tsx`: píldora bajo la cabecera (17/12; antes solo en la lista de Personal y en Dali). «Ahora no» lo aparta 30 min. Dos señales: el SW que espera y el `index.html`
   publicado. Se pregunta al volver a la pestaña y, con ella al frente, cada 30 min. «Recargar» no recarga si hay un formulario con algo escrito (`useHeldForm`, dentro de `useAskToClose`), archivos en el campo, una nota de voz grabándose o algo sin enviar (`local/unsavedWork.ts`): lo dice.
 - **Service worker** (`web/public/sw.js`, registrado por `pwa/serviceWorker.ts` solo en
-  producción): precarga el shell, assets cache-first, navegación con 4 s de espera,
-  push y clic. La versión nueva se activa al tocar «Recargar».
+  producción): precarga el shell, assets cache-first, push y clic. Al abrir, la app guardada responde en el acto y la
+  red la renueva detrás para la próxima vez (17/12: esperar la red dejaba hasta 4 s el ícono quieto de Android antes del
+  logo que se mueve); sin app guardada, la red con 4 s de espera. La versión nueva se activa al tocar «Recargar».
 - **Versión visible:** commit corto en Ajustes (`webVersion.ts`, `__WEB_VERSION__`).
 - **Chunks diferidos** que fallan tras recargar: `lazyChunk.ts`.
 - **Novedades:** `ui/WhatsNewDialog.tsx`.

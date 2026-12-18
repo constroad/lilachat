@@ -78,4 +78,22 @@ describe('the own chat with Lila', () => {
     expect(kept.map((message) => [String(message.senderId) === String(ana), message.body])).toEqual([[true, '¿cuántos cubos?'], [false, 'Hoy salieron 84 m³.']]);
     expect((await BotCommandRunModel.findById(asked.body.commandId).lean())?.answer).toEqual({ text: 'Hoy salieron 84 m³.' });
   });
+
+  it('a space with only an app agentes created that answers /lila (Inframaq, 18/12) gets its chat; one without /lila does not', async () => {
+    const otherBot = (await UserModel.create({ phone: 'bot-inframaq', name: 'Inframaq' }))._id as Types.ObjectId;
+    const quietBot = (await UserModel.create({ phone: 'bot-quiet', name: 'Quiet' }))._id as Types.ObjectId;
+    const [inframaq, quiet] = await BotAppModel.create([
+      { clientId: 'lca_inframaq', clientSecretHash: 'x', name: 'Inframaq', redirectUris: [], webhookUrl: hookUrl, ownerAppId: lilaId, key: 'inframaq', commands: [{ command: 'lila', description: 'Pregúntale a Lila' }] },
+      { clientId: 'lca_quiet', clientSecretHash: 'x', name: 'Quiet', redirectUris: [], webhookUrl: hookUrl, ownerAppId: lilaId, key: 'quiet', commands: [{ command: 'clima', description: 'Clima' }] },
+    ]);
+    await BotInstallationModel.create([
+      { appId: quiet!._id, workspaceId: bareSpace, botUserId: quietBot, tokenHash: 'q', signingSecret: 's', installedBy: ana },
+      { appId: inframaq!._id, workspaceId: bareSpace, botUserId: otherBot, tokenHash: 'i', signingSecret: 's', installedBy: ana },
+    ]);
+    const chat = (await request(app).get(`/api/workspaces/${bareSpace}/lila-chat`).set(auth(ana)).expect(200)).body;
+    expect([chat.appId, chat.botUserId]).toEqual([String(inframaq!._id), String(otherBot)]);
+    // The developer app itself still wins where both are installed.
+    await BotInstallationModel.create({ appId: inframaq!._id, workspaceId: spaceId, botUserId: otherBot, tokenHash: 'i2', signingSecret: 's', installedBy: ana });
+    expect((await request(app).get(`/api/workspaces/${spaceId}/lila-chat`).set(auth(ana)).expect(200)).body.appId).toBe(String(lilaId));
+  });
 });

@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
-import type { CommandNotice } from '@lilachat/shared';
+import { sharedByLine, type CommandNotice } from '@lilachat/shared';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { MongoMemoryServer } from 'mongodb-memory-server';
@@ -419,6 +419,15 @@ describe('an app answers a command with a form', () => {
     expect(received).toEqual([{ type: 'shortcut.invoked', data: expect.objectContaining({ shortcut: 'marcar_asistencia', command_id: opened.body.commandId, user: expect.objectContaining({ name: 'Ana', phone: '51987654321' }), channel: expect.objectContaining({ id: String(channel) }) }) }]);
     expect(received[0]!.data).not.toHaveProperty('command');
     await request(app).post(`/api/chats/${channel}/shortcuts`).set(asAna).send({ app_id: await appId(), shortcut: 'otra' }).expect(404);
+  });
+
+  it('the card an action of the «+» posts in the channel says who asked for it (José 18/12: «Enlace del cliente» had no author)', async () => {
+    await BotAppModel.updateOne({ clientId: 'lca_inframaq' }, { $set: { shortcuts: [{ key: 'enlace_cliente', name: 'Enlace del cliente' }] } });
+    answer = json({ response_type: 'in_channel', card: { title: 'Enlace del cliente · CONSORCIO SUR' } });
+    expect((await request(app).post(`/api/chats/${channel}/shortcuts`).set(asAna).send({ app_id: await appId(), shortcut: 'enlace_cliente' }).expect(200)).body.outcome).toBe('posted');
+    const posted = await MessageModel.findOne({ chatId: channel }).lean();
+    expect(posted?.sharedBy).toMatchObject({ name: 'Ana', command: 'enlace_cliente', shortcut: true });
+    expect(sharedByLine(posted!.sharedBy!)).toBe('Pedido por Ana');
   });
 
   it('an action tapped from a place that already knows something carries it as values (agentes 31/10: the link of a client or an order); a bad shape is refused', async () => {

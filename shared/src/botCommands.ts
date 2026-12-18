@@ -152,8 +152,11 @@ export function parseSlashInput(input: string): { command: string; text: string 
   return { command: name.toLowerCase(), text: (rest ?? '').trim() };
 }
 
-/** On top of an app's answer that who asked sent to the channel (José, 23/10), like Slack's «usó /giphy». */
-export const sharedByLine = (sharedBy: { name: string; command: string }): string => `${sharedBy.name} usó /${sharedBy.command}`;
+/**
+ * On top of an app's answer in a channel, who asked for it (José, 23/10, like Slack's «usó /giphy»; 18/12 every
+ * answer to a person's command or action, not only a shared one): a typed command names itself, an action of the «+» says «Pedido por».
+ */
+export const sharedByLine = (sharedBy: { name: string; command: string; shortcut?: boolean }): string => (sharedBy.shortcut ? `Pedido por ${sharedBy.name}` : `${sharedBy.name} usó /${sharedBy.command}`);
 
 /** The app whose command this line is, with what goes after it; null when no app of the space has it. */
 export function commandOf(groups: readonly CommandGroup[], input: string): { appId: string; command: string; text: string } | null {

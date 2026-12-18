@@ -44,7 +44,7 @@ export type ServerMessage = {
   /** A Dali prospect wrote it on WhatsApp (§c-prospectos, 16/11): their name, not the bot's that delivered it. */
   prospect?: { name: string; phone: string; sentAt?: string; adTitle?: string };
   /** An app's answer sent to the channel by who asked: «José usó /clima» on top. */
-  sharedBy?: { name: string; command: string };
+  sharedBy?: { name: string; command: string; shortcut?: boolean };
   /** José 13/11: a copy forwarded from another chat. */
   forwarded?: boolean;
   /** A notes chat's link card, sorted by category (José 18/11): Lila reads it and picks its category. */

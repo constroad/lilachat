@@ -17,15 +17,30 @@ import type { ChatOfCommand } from './botCommands.js';
  */
 export type LilaChat = { chatId: string; appId: string; botUserId: string };
 
+/**
+ * The app that is Lila in this space: of its live installations, the ones answering `/lila` that are agentes' own
+ * developer app or an app it created (`ownerAppId`, like Inframaq's or Portal's, 18/12). The developer app wins;
+ * among the created ones, the oldest installation, then the lowest id: the same chat every time. Never Obrix's own Lila.
+ */
+async function lilaInstallationOf(spaceId: string): Promise<{ appId: Types.ObjectId; installation: { workspaceId: Types.ObjectId; botUserId: Types.ObjectId } } | null> {
+  const [installations, developers] = await Promise.all([
+    BotInstallationModel.find({ workspaceId: spaceId, revokedAt: { $exists: false } }).select('appId workspaceId botUserId createdAt').sort({ createdAt: 1, _id: 1 }).lean(),
+    BotAppModel.find({ clientId: { $in: developerAppClientIds() } }).select('_id').lean(),
+  ]);
+  if (!installations.length || !developers.length) return null;
+  const developerIds = developers.map((app) => app._id);
+  const apps = await BotAppModel.find({ _id: { $in: installations.map((entry) => entry.appId) }, 'commands.command': LILA_TALK_COMMAND, $or: [{ _id: { $in: developerIds } }, { ownerAppId: { $in: developerIds } }] }).select('_id').lean();
+  const lilas = new Set(apps.map((app) => String(app._id)));
+  const isDeveloper = (appId: Types.ObjectId) => developerIds.some((id) => String(id) === String(appId));
+  const chosen = installations.find((entry) => lilas.has(String(entry.appId)) && isDeveloper(entry.appId)) ?? installations.find((entry) => lilas.has(String(entry.appId)));
+  return chosen ? { appId: chosen.appId, installation: chosen } : null;
+}
+
 export async function lilaChatOf(spaceId: string, userId: Types.ObjectId): Promise<LilaChat | null> {
   if (!Types.ObjectId.isValid(spaceId)) return null;
-  const [member, lila] = await Promise.all([
-    WorkspaceMemberModel.exists({ workspaceId: spaceId, userId, status: 'active' }),
-    BotAppModel.findOne({ clientId: { $in: developerAppClientIds() } }).select('_id').lean(),
-  ]);
-  const installation = member && lila ? await BotInstallationModel.findOne({ workspaceId: spaceId, appId: lila._id, revokedAt: { $exists: false } }).select('workspaceId botUserId').lean() : null;
-  if (!installation || !lila) return null;
-  return { chatId: String(await directWith(installation, userId)), appId: String(lila._id), botUserId: String(installation.botUserId) };
+  const [member, lila] = await Promise.all([WorkspaceMemberModel.exists({ workspaceId: spaceId, userId, status: 'active' }), lilaInstallationOf(spaceId)]);
+  if (!member || !lila) return null;
+  return { chatId: String(await directWith(lila.installation, userId)), appId: String(lila.appId), botUserId: String(lila.installation.botUserId) };
 }
 
 /** A `/lila` in the person's 1:1 with Lila: her answer is kept there as her message, only they are in it. */

@@ -141,7 +141,8 @@ export interface Message {
   /** A bot's photos and videos, drawn as a person's album (José via agentes 09/11); `body` says how many. */
   files?: GalleryItem[];
   /** An app's answer to a command, sent to the channel by who asked (José, 23/10): drawn as «José usó /clima» on top. */
-  sharedBy?: { userId: Types.ObjectId; name: string; command: string };
+  /** Who asked for an app's answer posted in a channel: «Ana usó /clima», or «Pedido por Ana» for an action of the «+» (`shortcut`). */
+  sharedBy?: { userId: Types.ObjectId; name: string; command: string; shortcut?: true };
   /** José 13/11: a copy of another chat's message, shown «Reenviado» like WhatsApp. */
   forwarded?: boolean;
   /** A message an app posted to a client's channel (pending 21, §157): what it is about. */
@@ -349,7 +350,7 @@ const messageSchema = new Schema<Message>(
     card: { type: Schema.Types.Mixed },
     // Validated by `validateBotFiles` (shared): Constroad hosts, images and videos, up to 20.
     files: { type: Schema.Types.Mixed, default: undefined },
-    sharedBy: { userId: Schema.Types.ObjectId, name: String, command: String },
+    sharedBy: { userId: Schema.Types.ObjectId, name: String, command: String, shortcut: Boolean },
     forwarded: { type: Boolean },
     clientRef: { type: new Schema({ kind: String, serviceId: String, recordId: String, visitId: String }, { _id: false }), default: undefined },
     prospect: { type: new Schema({ name: String, phone: String, sentAt: String, adTitle: String }, { _id: false }), default: undefined },

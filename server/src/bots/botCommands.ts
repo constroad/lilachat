@@ -147,7 +147,14 @@ function inChannelTarget(chat: ChatOfCommand, installation: Pick<BotInstallation
   return chat.members.some((member) => String(member.userId) === String(installation.botUserId)) ? { userId: String(askerId) } : null;
 }
 
-type RunOfAnswer = Pick<BotCommandRun, '_id' | 'userId' | 'command' | 'responses' | 'formsLevel' | 'placeValues' | 'placeConfirmed'>;
+type RunOfAnswer = Pick<BotCommandRun, '_id' | 'userId' | 'command' | 'responses' | 'formsLevel' | 'placeValues' | 'placeConfirmed' | 'trigger' | 'schedule'>;
+
+/** Who asked, on top of an answer posted in a channel (José 18/12: «Enlace del cliente» arrived with no author). A schedule's post has no asker. */
+async function askerOf(run: RunOfAnswer, target: BotPost['target']): Promise<Message['sharedBy'] | undefined> {
+  if (!('channelId' in target) || run.schedule) return undefined;
+  const person = await personOf(run.userId);
+  return { userId: run.userId, name: person.name ?? 'Alguien', command: run.command, ...(run.trigger === 'command' ? {} : { shortcut: true as const }) };
+}
 
 /** The form the asker gets, without what the place knew; kept to check what is sent against it (`botForms.ts`). */
 async function deliverForm(run: RunOfAnswer, response: CommandResponse & { form: AppForm }, base: Base): Promise<CommandOutcome> {
@@ -164,7 +171,7 @@ export async function deliverResponse(installation: BotInstallation, run: RunOfA
   const kept = keepsLilaAnswer(chat, run.command, installation.botUserId);
   const target = (response.responseType === 'in_channel' || kept) && chat ? inChannelTarget(chat, installation, run.userId) : null;
   if (target) {
-    const posted = await postBotMessage(installation, { target, ...(response.text ? { text: response.text } : {}), ...(response.card ? { card: response.card } : {}), idempotencyKey: `cmd:${run._id}:${run.responses}` });
+    const posted = await postBotMessage(installation, { target, ...(response.text ? { text: response.text } : {}), ...(response.card ? { card: response.card } : {}), idempotencyKey: `cmd:${run._id}:${run.responses}` }, await askerOf(run, target));
     // In the 1:1 with Lila her answer stays as her message, and it can still be read aloud.
     if (kept && !('error' in posted)) await BotCommandRunModel.updateOne({ _id: run._id }, { $set: { answer: { ...(response.text ? { text: response.text } : {}), ...(response.card ? { card: response.card } : {}) } } });
     if (!('error' in posted)) return { ...base, outcome: 'posted', ...(kept ? { response } : {}) };

@@ -166,6 +166,9 @@ describe('invoking', () => {
     expect((await invoke(channel, { app_id: appId, command: 'clima', text: '' }).expect(200)).body.outcome).toBe('posted');
     const posted = await MessageModel.findOne({ chatId: channel }).lean();
     expect(posted?.card?.title).toBe('Clima de hoy');
+    // José 18/12: a card in a channel says who asked for it.
+    expect(posted?.sharedBy).toMatchObject({ name: 'Ana', command: 'clima' });
+    expect(posted?.sharedBy?.shortcut).toBeUndefined();
   });
 
   it('in_channel in a 1:1 between people only reaches the asker', async () => {

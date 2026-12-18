@@ -188,6 +188,9 @@ describe('sharedByLine', () => {
   it('who sent the answer and with which command', () => {
     expect(sharedByLine({ name: 'José Zamora', command: 'clima' })).toBe('José Zamora usó /clima');
   });
+  it('an action of the «+» names who asked, not its key (José 18/12)', () => {
+    expect(sharedByLine({ name: 'Ana', command: 'enlace_cliente', shortcut: true })).toBe('Pedido por Ana');
+  });
 });
 
 describe('a «working…» card always ends (José, 23/10: «se queda congelado Inframaq está trabajando»)', () => {

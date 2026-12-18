@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { activarVersionNueva, ESPERA_DEL_MANDO_MS } from './serviceWorker';
+import { activarVersionNueva, CONTROL_WAIT_MS } from './serviceWorker';
 
 /** «Recargar» must reach the waiting worker and never leave the band stuck (José 18/12). */
 function fakeWorker(registration: { waiting: { postMessage: ReturnType<typeof vi.fn> } | null }) {
@@ -34,7 +34,7 @@ describe('activarVersionNueva', () => {
     activarVersionNueva();
     await vi.advanceTimersByTimeAsync(0);
     expect(reload).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(ESPERA_DEL_MANDO_MS);
+    await vi.advanceTimersByTimeAsync(CONTROL_WAIT_MS);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

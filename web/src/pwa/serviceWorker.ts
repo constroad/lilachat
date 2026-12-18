@@ -30,8 +30,8 @@ export function registrarServiceWorker(alHaberVersionNueva: () => void): void {
     .catch((error: unknown) => console.warn('[sw] no se pudo registrar:', error));
 }
 
-/** Sin cambio de mando en este tiempo, se recarga igual: la banda no se queda en «Instalando…» (José 18/12). */
-export const ESPERA_DEL_MANDO_MS = 4000;
+/** Without a change of control in this time it reloads anyway: the band never stays on «Instalando…» (José 18/12). */
+export const CONTROL_WAIT_MS = 4000;
 
 /** «Recargar»: la versión que espera toma el mando y la página se recarga una vez. */
 export function activarVersionNueva(): void {
@@ -46,6 +46,6 @@ export function activarVersionNueva(): void {
     const esperando = registro?.waiting ?? null;
     if (!esperando) return recargar();
     esperando.postMessage({ tipo: 'activar' });
-    setTimeout(recargar, ESPERA_DEL_MANDO_MS);
+    setTimeout(recargar, CONTROL_WAIT_MS);
   });
 }

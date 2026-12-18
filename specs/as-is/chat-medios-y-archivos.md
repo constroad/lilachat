@@ -120,7 +120,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   - Agentes lo escucha con whisper en la mini de ConstRoad (`/v1/voice/transcribe`, en vivo 17/12, 3c0c03a): sin proveedor de afuera ni costo, y no guarda nada. Va de a uno,
     en la misma fila que Dali: se espera hasta 95 s. En la mini: 4 s de audio en 1,4 s; 57 s en 3,7 s. Los nombres de lugares pueden salir mal («Lurín» → «Lourine»). Falta el E2E firmado. Los hilos del APK y de la web siguen sin micrófono.
 - Grabar como WhatsApp: `BotonDeVoz.tsx`, `useGrabadorDeVoz.ts`, gestos `gestoDeVoz.ts` (soltar envía, deslizar cancela, subir bloquea).
-- Opciones y modo de audio: `opcionesDeGrabacion.ts`, `audioMode.ts`.
+- Opciones y modo de audio: `opcionesDeGrabacion.ts`, `audioMode.ts`. Grabar con la pantalla bloqueada pide el permiso de avisos en Android 13+: sin él (`needsForegroundRecording`), la nota se graba igual, en primer plano (17/12: antes el micrófono no hacía nada).
 - La pantalla no se bloquea mientras grabas (pendiente 115): `recordingWakeLock.ts`.
 - Burbuja con onda: `NotaDeVoz.tsx`, `VoiceNoteView.tsx`, `notaDeVozMotor.ts`, caché `voiceNoteCache.ts`, nombre `voiceNoteName.ts`.
 - Sigue sonando fuera del chat con barra arriba (22/10): `NowPlayingBar.tsx`, `voicePlayer.ts`, `releasePlayer.ts`.

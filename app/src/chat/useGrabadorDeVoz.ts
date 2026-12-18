@@ -12,7 +12,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { esVozUsable, ondaDesdeMuestras } from '@lilachat/shared';
 import { opcionesNativasDeGrabacion } from './opcionesDeGrabacion';
-import { recordingAudioMode } from './audioMode';
+import { needsForegroundRecording, recordingAudioMode } from './audioMode';
 import { feedVoice } from './voice/liveVoice';
 import { createRecordingWakeLock } from './recordingWakeLock';
 
@@ -127,7 +127,11 @@ export function useGrabadorDeVoz() {
       // And with the screen locked it keeps recording (20/10).
       await setAudioModeAsync(recordingAudioMode(true));
       const grabador = obtenerGrabador();
-      await grabador.prepareToRecordAsync();
+      await grabador.prepareToRecordAsync().catch(async (error: unknown) => {
+        if (!needsForegroundRecording(error)) throw error;
+        await setAudioModeAsync(recordingAudioMode(true, false));
+        await grabador.prepareToRecordAsync();
+      });
       muestras.current = [];
       grabador.record();
       wakeLock.hold();

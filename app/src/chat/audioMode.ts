@@ -8,9 +8,15 @@ import type { AudioMode } from 'expo-audio';
  */
 export const playbackAudioMode = (): Partial<AudioMode> => ({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
 
-export const recordingAudioMode = (recording: boolean): Partial<AudioMode> => ({
+export const recordingAudioMode = (recording: boolean, background = true): Partial<AudioMode> => ({
   allowsRecording: recording,
   playsInSilentMode: true,
   shouldPlayInBackground: true,
-  allowsBackgroundRecording: recording,
+  allowsBackgroundRecording: recording && background,
 });
+
+/**
+ * Recording in the background needs the notifications permission on Android 13+ (its notice shows while it records):
+ * someone who denied it still records, in the foreground (17/12: the microphone did nothing at all).
+ */
+export const needsForegroundRecording = (error: unknown): boolean => error instanceof Error && error.message.includes('POST_NOTIFICATIONS');

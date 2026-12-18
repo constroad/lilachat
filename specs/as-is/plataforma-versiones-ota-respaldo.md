@@ -176,6 +176,13 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   el server en medio de la subida. El candado `app-probada` cuenta cada intento, así que cada corte
   costó otra prueba de arranque. Desde entonces `/api/health` dice el `sha` del release, `ota-publish`
   no sube nada hasta que el server corra el HEAD (tope 10 min) y cada asset reintenta un 502/503/504.
+- **18/12** · OTA `0e6729b0` (git 140f101, runtime 61c830af = APK 199): voz y editor de fotos. **Trampa del
+  fingerprint:** Expo guarda la RUTA de cada módulo nativo, no solo su contenido. El mismo commit resolvía
+  `fbf09d24` en el checkout principal (su `app/node_modules` propio) y `61c830af` en un worktree que ve
+  `app/node_modules` por symlink, igual que el build del APK; la guarda «cambió algo nativo» frenó la OTA sin
+  haber cambio nativo. Se publica desde donde resuelve el runtime del APK (comprobar con
+  `npx expo-updates runtimeversion:resolve --platform android` en `app/`). El candado `app-probada` toma el
+  sello de `rn-smoke` del repo del `cd` que va después de `;` o `&&`.
 - **15/12 (noche)** · **Ningún teléfono con 0.1.194 recibía los OTA.** El APK publicado (LilaStore
   6b21fa85, sha256 `dd536eb4…`) trae `assets/fingerprint` = `20a385af…`; `--record-apk` había anotado
   en `app/ota-runtime.json` el runtime que resolvía el checkout (`361abfb1`), y los OTA `eee7e90a`,

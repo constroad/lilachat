@@ -75,9 +75,12 @@ function ComposerField({
   stickers,
   commands,
   ownLila,
+  talkOn,
 }: {
   /** One's own chat with Lila (José 17/12): her app; a plain line goes to her as `/lila`, and the mic talks with her. */
   ownLila?: string;
+  /** The space turned the assistant on (José 18/12: it costs): only then «Hablar con…» in the ⚡. */
+  talkOn?: boolean;
   /** Whose draft the field holds and saves. */
   chatId: string;
   /** The «/» of a space's chat (§c-bis): the apps' commands and what they answered only to me. */
@@ -339,7 +342,7 @@ function ComposerField({
           trail={
             <>
               {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). It steps aside while something is written, as in the app (16/12). */}
-              {commands && !text ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} onTalk={talks ? setTalkingWith : undefined} /> : null}
+              {commands && !text ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} onTalk={talks && talkOn ? setTalkingWith : undefined} /> : null}
               <ComposerCameraButton onShot={(file) => onElegirArchivos([file])} />
             </>
           }

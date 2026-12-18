@@ -50,7 +50,7 @@ beforeEach(async () => {
   await Promise.all([UserModel, ChatModel, MessageModel, WorkspaceModel, WorkspaceMemberModel, BotAppModel, BotInstallationModel, BotCommandRunModel].map((model) => (model as unknown as mongoose.Model<unknown>).deleteMany({})));
   configureDevelopers(['lca_test_lila']);
   ana = (await UserModel.create({ phone: '51922222222', name: 'Ana' }))._id as Types.ObjectId;
-  const spaces = await WorkspaceModel.create([{ name: 'Test', ownerId: ana, joinCode: 'TEST-1111' }, { name: 'Sin Lila', ownerId: ana, joinCode: 'TEST-2222' }]);
+  const spaces = await WorkspaceModel.create([{ name: 'Test', ownerId: ana, joinCode: 'TEST-1111', lilaChat: true }, { name: 'Sin Lila', ownerId: ana, joinCode: 'TEST-2222', lilaChat: true }]);
   [spaceId, bareSpace] = [spaces[0]!._id as Types.ObjectId, spaces[1]!._id as Types.ObjectId];
   for (const workspaceId of [spaceId, bareSpace]) await WorkspaceMemberModel.create({ workspaceId, userId: ana, phone: '51922222222', role: 'owner', status: 'active' });
   const bot = (await UserModel.create({ phone: 'bot-lila', name: 'Lila' }))._id as Types.ObjectId;
@@ -95,5 +95,18 @@ describe('the own chat with Lila', () => {
     // The developer app itself still wins where both are installed.
     await BotInstallationModel.create({ appId: inframaq!._id, workspaceId: spaceId, botUserId: otherBot, tokenHash: 'i2', signingSecret: 's', installedBy: ana });
     expect((await request(app).get(`/api/workspaces/${spaceId}/lila-chat`).set(auth(ana)).expect(200)).body.appId).toBe(String(lilaId));
+  });
+
+  it('costs, so it is off until an admin turns it on (José 18/12): no own chat and no voice; typed /lila still works', async () => {
+    await request(app).patch(`/api/workspaces/${spaceId}`).set(auth(ana)).send({ lilaChat: false }).expect(200);
+    await request(app).get(`/api/workspaces/${spaceId}/lila-chat`).set(auth(ana)).expect(404);
+    const general = await ChatModel.create({ kind: 'group', name: 'general', workspaceId: spaceId, channel: { visibility: 'public' }, members: [{ userId: ana, role: 'admin' }], lastSeq: 0 });
+    const spoken = await request(app).post(`/api/chats/${general._id}/commands`).set(auth(ana)).send({ app_id: String(lilaId), command: 'lila', text: 'hola', spoken: true }).expect(403);
+    expect(spoken.body.error).toBe('assistant_off');
+    expect(heard).toEqual([]);
+    await request(app).post(`/api/chats/${general._id}/commands`).set(auth(ana)).send({ app_id: String(lilaId), command: 'lila', text: 'hola' }).expect(200);
+    const turned = await request(app).patch(`/api/workspaces/${spaceId}`).set(auth(ana)).send({ lilaChat: true }).expect(200);
+    expect(turned.body.workspace.lilaChat).toBe(true);
+    await request(app).get(`/api/workspaces/${spaceId}/lila-chat`).set(auth(ana)).expect(200);
   });
 });

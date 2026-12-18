@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { Types } from 'mongoose';
 import { LILA_TALK_COMMAND } from '@lilachat/shared';
 import { asyncRoute, requireSession } from '../requireSession.js';
-import { WorkspaceMemberModel } from '../workspaceModels.js';
+import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
 import { developerAppClientIds } from './botApps.js';
 import { directWith } from './botMessages.js';
 import { sendMessage } from '../chatService.js';
@@ -36,10 +36,15 @@ async function lilaInstallationOf(spaceId: string): Promise<{ appId: Types.Objec
   return chosen ? { appId: chosen.appId, installation: chosen } : null;
 }
 
+/** The space's switch (José 18/12): the assistant costs and nobody pays yet, so only where an admin turned it on. */
+export async function lilaChatOn(spaceId: string | Types.ObjectId): Promise<boolean> {
+  return Boolean(await WorkspaceModel.exists({ _id: spaceId, lilaChat: true }));
+}
+
 export async function lilaChatOf(spaceId: string, userId: Types.ObjectId): Promise<LilaChat | null> {
   if (!Types.ObjectId.isValid(spaceId)) return null;
-  const [member, lila] = await Promise.all([WorkspaceMemberModel.exists({ workspaceId: spaceId, userId, status: 'active' }), lilaInstallationOf(spaceId)]);
-  if (!member || !lila) return null;
+  const [member, on, lila] = await Promise.all([WorkspaceMemberModel.exists({ workspaceId: spaceId, userId, status: 'active' }), lilaChatOn(spaceId), lilaInstallationOf(spaceId)]);
+  if (!member || !on || !lila) return null;
   return { chatId: String(await directWith(lila.installation, userId)), appId: String(lila.appId), botUserId: String(lila.installation.botUserId) };
 }
 

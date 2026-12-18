@@ -365,6 +365,7 @@ export function Conversation(props: {
         onEscribiendo={props.onEscribiendo}
         commands={commands.enabled ? commands : undefined}
         ownLila={ownLila?.chatId === chat.id ? ownLila.appId : undefined}
+        talkOn={Boolean(ownLila)}
         stickers={props.jwtParaEnlaces ? { jwt: props.jwtParaEnlaces, me: props.yo, chatId: chat.id, chatName: chat.name ?? chat.phone ?? '', replyToSeq: props.replyingTo, onSent: props.replyingTo ? props.onCancelarContexto : undefined } : undefined}
       />
       )}

@@ -22,6 +22,7 @@ export function SpaceSettingsDialog(props: { space: ClientWorkspace; jwt: string
   const [rubro, setRubro] = useState(space.rubro ?? '');
   const [approval, setApproval] = useState(space.joinPolicy === 'approval');
   const [taskNotices, setTaskNotices] = useState(space.taskNotices === true);
+  const [lilaChat, setLilaChat] = useState(space.lilaChat === true);
   const [code, setCode] = useState(space.joinCode);
   const [logoUrl, setLogoUrl] = useState(space.logoUrl);
   const [error, setError] = useState('');
@@ -29,7 +30,7 @@ export function SpaceSettingsDialog(props: { space: ClientWorkspace; jwt: string
   const [deleting, setDeleting] = useState(false);
   const confirm = useConfirm();
   const clean = name.trim();
-  const changed = clean !== space.name || rubro !== (space.rubro ?? '') || approval !== (space.joinPolicy === 'approval') || taskNotices !== (space.taskNotices === true);
+  const changed = clean !== space.name || rubro !== (space.rubro ?? '') || approval !== (space.joinPolicy === 'approval') || taskNotices !== (space.taskNotices === true) || lilaChat !== (space.lilaChat === true);
 
   const save = async (change: Parameters<typeof updateSpace>[2]) => {
     setBusy(true);
@@ -63,7 +64,7 @@ export function SpaceSettingsDialog(props: { space: ClientWorkspace; jwt: string
   if (deleting) return <DeleteSpaceDialog space={space} jwt={props.jwt} onDeleted={() => props.onDeleted?.()} onClose={() => setDeleting(false)} />;
   return (
     <Overlay title="Ajustes del espacio" onClose={props.onClose} footer={
-      <PrimaryButton testId="ajustes-espacio-guardar" disabled={!clean || !changed || busy} onClick={() => void save({ name: clean, rubro: rubro || undefined, joinPolicy: approval ? 'approval' : 'open', taskNotices })}>
+      <PrimaryButton testId="ajustes-espacio-guardar" disabled={!clean || !changed || busy} onClick={() => void save({ name: clean, rubro: rubro || undefined, joinPolicy: approval ? 'approval' : 'open', taskNotices, lilaChat })}>
         <span className="flex items-center gap-2"><Check size={16} /> Guardar</span>
       </PrimaryButton>
     }>
@@ -95,7 +96,7 @@ export function SpaceSettingsDialog(props: { space: ClientWorkspace; jwt: string
         {SPACE_RUBROS.map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
       <JoinSection code={code} approval={approval} busy={busy} onNewCode={() => void newCode()} onApproval={() => setApproval((before) => !before)} />
-      <NoticesSection on={taskNotices} onToggle={() => setTaskNotices((before) => !before)} />
+      <NoticesSection on={taskNotices} onToggle={() => setTaskNotices((before) => !before)} obrix={lilaChat} onObrix={() => setLilaChat((before) => !before)} />
       <IntegrationsSection jwt={props.jwt} spaceId={space.id} onOpenApp={props.onOpenApp} />
       <DangerZone space={space} onDelete={() => setDeleting(true)} />
     </Overlay>
@@ -126,11 +127,13 @@ function SettingSwitch(props: { testId: string; title: string; hint: string; on:
 }
 
 /** «Avisos»: born off, like anything that reaches a person (José 06/11). */
-function NoticesSection(props: { on: boolean; onToggle: () => void }) {
+function NoticesSection(props: { on: boolean; onToggle: () => void; obrix: boolean; onObrix: () => void }) {
   return (
     <>
       <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant">Avisos</p>
       <SettingSwitch testId="ajustes-avisos-tareas" title="Avisar a los responsables de tareas" hint="Les llega un aviso de Obrix al asignarles una tarea y 2 horas antes de que venza." on={props.on} onToggle={props.onToggle} />
+      {/* José 18/12: the assistant costs and nobody pays yet, so it is born off. */}
+      <SettingSwitch testId="ajustes-obrix" title="Chat y voz con Obrix" hint="Cada persona tiene su chat con Obrix en «Apps» y le puede hablar. Tiene costo: actívalo solo donde se use." on={props.obrix} onToggle={props.onObrix} />
     </>
   );
 }

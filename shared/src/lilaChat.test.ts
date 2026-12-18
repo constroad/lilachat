@@ -30,14 +30,14 @@ describe("each person's own chat with Lila (José 17/12)", () => {
     expect(chats.of('w1')).toBeUndefined();
   });
 
-  it('pinned first in its space, out of «Apps»', () => {
+  it('a row of «Apps», first there; never pinned on top (José 18/12)', () => {
     const chats = [
       { id: 'c1', kind: 'direct' as const, appId: 'a1', name: 'Lila', lastAt: '2026-12-01' },
       { id: 'c2', kind: 'direct' as const, appId: 'a2', name: 'Otra', lastAt: '2026-12-02' },
     ];
     const sections = spaceSections(chats, 'c1');
-    expect(sections[0]).toMatchObject({ key: 'lila', chats: [{ id: 'c1' }] });
-    expect(sections.find((one) => one.key === 'apps')?.chats.map((chat) => chat.id)).toEqual(['c2']);
-    expect(spaceSections(chats).some((one) => one.key === 'lila')).toBe(false);
+    expect(sections[0]?.key).toBe('channels');
+    expect(sections.find((one) => one.key === 'apps')?.chats.map((chat) => chat.id)).toEqual(['c1', 'c2']);
+    expect(spaceSections(chats).find((one) => one.key === 'apps')?.chats.map((chat) => chat.id)).toEqual(['c2', 'c1']);
   });
 });

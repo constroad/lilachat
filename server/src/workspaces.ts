@@ -63,7 +63,7 @@ export function toClientWorkspace(workspace: Workspace, member: Pick<WorkspaceMe
     role: member.role,
     status: member.status,
     // The code is for those who can invite; a member asks an admin.
-    ...(canManageMembers(member.role) ? { joinCode: workspace.joinCode, taskNotices: workspace.taskNotices === true } : {}),
+    ...(canManageMembers(member.role) ? { joinCode: workspace.joinCode, taskNotices: workspace.taskNotices === true, lilaChat: workspace.lilaChat === true } : {}),
     // Hidden here, he only reads: the clients keep it out of the switcher (José 13/11, `hiddenMembers.ts`).
     ...(member.hidden ? { incognito: true } : {}),
   };
@@ -288,7 +288,7 @@ export async function rejectRequest(workspaceId: string, actorId: Types.ObjectId
   noticeSpacesChanged([target.userId, ...(await adminIdsOf(actor.workspaceId))]);
 }
 
-export async function updateWorkspace(workspaceId: string, actorId: Types.ObjectId, change: { name?: unknown; rubro?: unknown; joinPolicy?: unknown; newCode?: unknown; taskNotices?: unknown }) {
+export async function updateWorkspace(workspaceId: string, actorId: Types.ObjectId, change: { name?: unknown; rubro?: unknown; joinPolicy?: unknown; newCode?: unknown; taskNotices?: unknown; lilaChat?: unknown }) {
   const actor = await actorIn(workspaceId, actorId);
   if (!canManageMembers(actor.role)) throw new WorkspaceError(403, ONLY_ADMINS);
   const current = await WorkspaceModel.findById(actor.workspaceId).lean<Workspace | null>();
@@ -301,6 +301,7 @@ export async function updateWorkspace(workspaceId: string, actorId: Types.Object
   const policy = asPolicy(change.joinPolicy);
   if (policy) set.joinPolicy = policy;
   if (typeof change.taskNotices === 'boolean') set.taskNotices = change.taskNotices;
+  if (typeof change.lilaChat === 'boolean') set.lilaChat = change.lilaChat;
   if (change.newCode === true) set.joinCode = await uniqueCode(name ?? current.name);
   const updated = await WorkspaceModel.findOneAndUpdate({ _id: current._id }, { $set: set }, { returnDocument: 'after' }).lean<Workspace>();
   if (!updated) throw new WorkspaceError(404, NOT_FOUND);

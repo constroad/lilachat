@@ -512,6 +512,7 @@ export function ChatScreen({
           ref={composerRef}
           chatId={chatId}
           ownLila={!encrypted && ownLila?.chatId === chatId ? ownLila.appId : undefined}
+          talkOn={Boolean(ownLila)}
           respondiendoA={respuesta.respondiendoA}
           onCancelarRespuesta={cancelarRespuesta}
           editando={respuesta.editando}

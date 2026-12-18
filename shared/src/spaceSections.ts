@@ -11,7 +11,7 @@ import { APP_ORIGIN_PATTERN, APP_WEB_URL } from './appHosts.js';
  * creates channels, not groups (pending 109, José 28/10), so it only lists
  * the ones made before. PURE.
  */
-export type SpaceSectionKey = 'lila' | 'channels' | 'groups' | 'directs' | 'apps' | `shared:${string}`;
+export type SpaceSectionKey = 'channels' | 'groups' | 'directs' | 'apps' | `shared:${string}`;
 type SpaceChat = { id?: string; kind: 'direct' | 'group' | 'notas'; name?: string; channel?: { visibility: string } | null; lastAt?: string; appId?: string; sharedFrom?: { workspaceId: string; name: string; logoUrl?: string } | null };
 /** `space`: the owner of the channels of a `shared:<id>` section, for its name and logo (José 11/11). */
 export type SpaceSection<T> = { key: SpaceSectionKey; title: string; chats: T[]; space?: { id: string; name: string; logoUrl?: string } };
@@ -24,18 +24,16 @@ const byChannelName = (a: SpaceChat, b: SpaceChat) => {
 };
 
 export function spaceSections<T extends SpaceChat>(all: readonly T[], ownLila?: string | null): SpaceSection<T>[] {
-  // One's own chat with Lila (José 17/12) goes first, on its own, and leaves «Apps».
-  const mine = ownLila ? all.filter((chat) => chat.id === ownLila) : [];
-  const chats = mine.length ? all.filter((chat) => chat.id !== ownLila) : all;
-  const groups = chats.filter((chat) => chat.kind === 'group' && !chat.channel).sort(byRecent);
+  const groups = all.filter((chat) => chat.kind === 'group' && !chat.channel).sort(byRecent);
+  // One's own chat with Lila is a row of «Apps», first there (José 18/12: pinned on top it confused people).
+  const ownFirst = (a: T, b: T) => Number(b.id === ownLila) - Number(a.id === ownLila) || byRecent(a, b);
   return [
-    ...(mine.length ? [{ key: 'lila' as const, title: 'Lila', chats: mine }] : []),
-    { key: 'channels', title: 'Canales', chats: chats.filter((chat) => chat.channel && !chat.sharedFrom).sort(byChannelName) },
-    ...sharedSections(chats),
+    { key: 'channels', title: 'Canales', chats: all.filter((chat) => chat.channel && !chat.sharedFrom).sort(byChannelName) },
+    ...sharedSections(all),
     ...(groups.length ? [{ key: 'groups' as const, title: 'Grupos', chats: groups }] : []),
-    { key: 'directs', title: 'Mensajes directos', chats: chats.filter((chat) => chat.kind === 'direct' && !chat.appId).sort(byRecent) },
+    { key: 'directs', title: 'Mensajes directos', chats: all.filter((chat) => chat.kind === 'direct' && !chat.appId).sort(byRecent) },
     // The 1:1s with apps, like Slack's «Apps» (design e-23): the list adds the installed apps not talked to yet.
-    { key: 'apps', title: 'Apps', chats: chats.filter((chat) => chat.kind === 'direct' && chat.appId).sort(byRecent) },
+    { key: 'apps', title: 'Apps', chats: all.filter((chat) => chat.kind === 'direct' && chat.appId).sort(ownFirst) },
   ];
 }
 

@@ -96,6 +96,8 @@ export type ClientWorkspace = {
   joinCode?: string;
   /** Pushes to whoever gets a task and two hours before it is due (José 06/11); born off. */
   taskNotices?: boolean;
+  /** The own chat with the assistant and its voice (José 18/12); born off, only for who manages the space. */
+  lilaChat?: boolean;
   members: number;
   unreadChats: number;
   /** For those who approve: requests waiting (design `e1-11`). */

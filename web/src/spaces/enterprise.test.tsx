@@ -142,6 +142,16 @@ describe('SpaceSettingsDialog (e1-12)', () => {
     await waitFor(() => expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ taskNotices: true }));
   });
 
+  it('the chat and voice with Obrix are born off and an admin turns them on (José 18/12: it costs)', async () => {
+    answer('/workspaces/w1', { workspace: space({ lilaChat: true }) }, 200, 'PATCH');
+    render(<SpaceSettingsDialog space={space()} jwt="t" onSaved={() => undefined} onClose={() => undefined} />);
+    const toggle = screen.getByTestId('ajustes-obrix');
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(toggle);
+    await userEvent.click(screen.getByTestId('ajustes-espacio-guardar'));
+    await waitFor(() => expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ lilaChat: true }));
+  });
+
   it('saves the name, trade and approval; «Cambiar código» asks for a new one', async () => {
     answer('/workspaces/w1', { workspace: space({ name: 'QA Obra Norte', joinCode: 'QAOB-NEW1' }) }, 200, 'PATCH');
     render(<SpaceSettingsDialog space={space()} jwt="t" onSaved={() => undefined} onClose={() => undefined} />);
@@ -152,7 +162,7 @@ describe('SpaceSettingsDialog (e1-12)', () => {
     await userEvent.click(screen.getByTestId('ajustes-espacio-guardar'));
     // Integraciones also asks for the space's apps when it opens: the saves are found by method, not by position.
     const patches = () => calls.filter((call) => call.method === 'PATCH');
-    await waitFor(() => expect(patches()[0]?.body).toEqual({ name: 'QA Obra Norte', rubro: 'Maquinaria', joinPolicy: 'open', taskNotices: false }));
+    await waitFor(() => expect(patches()[0]?.body).toEqual({ name: 'QA Obra Norte', rubro: 'Maquinaria', joinPolicy: 'open', taskNotices: false, lilaChat: false }));
     await userEvent.click(screen.getByTestId('ajustes-cambiar-codigo'));
     await userEvent.click(screen.getByTestId('btn-confirmar'));
     await waitFor(() => expect(patches()[1]?.body).toEqual({ newCode: true }));

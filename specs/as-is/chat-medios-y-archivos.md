@@ -104,7 +104,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   - Entrada: ⚡ de un canal con `/lila` → «Hablar con Lila», primera y única fila de Lila (`withTalkRow`); escribir `/lila` sigue igual. La barra se vuelve
     `TalkBar` (APK y web, `voice/`): «Escuchando…» o lo dicho en cursiva, micrófono grande que late, silenciar su voz, «Enviar al canal» cuando hay propuesta y cerrar.
     Las respuestas son las efímeras de siempre («Solo tú lo ves»). Al cerrar, «Conversación de voz · N s» sobre la barra. El micrófono se cierra mientras ella habla.
-  - Chat propio con Lila (José 17/12): el 1:1 con la app de Agentes del espacio abierto (`GET /api/workspaces/:id/lila-chat`, `lilaChat.ts`), fijo arriba
+  - Chat propio con Lila (José 17/12): el 1:1 con la app de Agentes del espacio abierto (`GET /api/workspaces/:id/lila-chat`, `lilaChat.ts`), primera fila de «Apps» desde el 18/12 y solo con el interruptor del espacio prendido (ver `plataforma-espacios-y-canales.md`)
     en la lista del espacio (sección `lila` de `spaceSections`), solo de esa persona; cambia con el espacio y sin esa Lila no hay chat (nunca la de Obrix).
     Ahí lo escrito sin «/» sale solo como un `/lila` (`ownLilaLine`); el server guarda la línea como mensaje propio sin avisarle a la app (`keepAskerLine`:
     sin `message.created`, una sola llamada) y su respuesta queda como mensaje de ella. Sin señal, el texto vuelve al campo. El micrófono abre la

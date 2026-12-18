@@ -20,6 +20,8 @@ export type Workspace = {
   joinPolicy: JoinPolicy;
   /** Pushes about tasks to their person (José 06/11); born off. */
   taskNotices?: boolean;
+  /** Each person's own chat with the assistant and talking to it by voice (José 18/12): it costs, so born off and an admin turns it on. */
+  lilaChat?: boolean;
   /** Its #general (José, 22/10): every active member is in it and «X se unió al espacio» lands there (`workspaceGeneral.ts`). */
   generalChatId?: Types.ObjectId;
   /** Deleted by its owner (José 10/11): gone for everyone, its data kept (`workspaceDelete.ts`). */
@@ -76,6 +78,7 @@ const workspaceSchema = new Schema<Workspace>(
     joinCode: { type: String, required: true },
     joinPolicy: { type: String, enum: ['open', 'approval'], default: 'approval' },
     taskNotices: { type: Boolean, default: false },
+    lilaChat: { type: Boolean, default: false },
     generalChatId: { type: Schema.Types.ObjectId },
     deletedAt: { type: Date },
     deletedBy: { type: Schema.Types.ObjectId },

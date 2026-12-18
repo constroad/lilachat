@@ -1,4 +1,4 @@
-import { keepAskerLine, keepsLilaAnswer } from './lilaChat.js';
+import { keepAskerLine, keepsLilaAnswer, lilaChatOn } from './lilaChat.js';
 import { Types } from 'mongoose';
 import { availableTo, canManageMembers, cardCommandsOf, COMMAND_LIMITS, DISPATCH_SHORTCUT, formLevelOf, isAckBody, itemSettingOf, mayUseItem, needsAdmin, parseSlashInput, PAYMENT_ACTION, rowIsForAnyone, SITE_VISIT_SHORTCUT, withoutKnownFields, shortcutValuesOf, validateCommandResponse, validateFormReply, type AppForm, type ShortcutAudience, type AppItemSetting, type BotCommand, type ItemPlace, type BotPost, type CommandGroup, type CommandNotice, type CommandOutcome, type CommandResponse, type CommandScope, type ShortcutValues, type WorkspaceRole, worksAt } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Chat, type Message } from '../chatModels.js';
@@ -285,6 +285,8 @@ async function invokeApp(userId: Types.ObjectId, scope: CommandScope, appId: unk
   if ('error' in allowed) return allowed;
   const { place, app, installation, setting } = allowed;
   const name = nameOf(trigger);
+  // Talking to the assistant by voice costs: only in a space whose admin turned it on (José 18/12). Typed, it works as always.
+  if (trigger.kind === 'command' && trigger.spoken && !(await lilaChatOn(place.workspaceId))) return fail(403, 'assistant_off', 'Hablar con Obrix no está activo en este espacio.');
   // A failed run stays a week: its `failure` is how a «no pudo responder» gets explained (23/10).
   void BotCommandRunModel.deleteMany({ $or: [{ expiresAt: { $lt: new Date() }, failure: { $exists: false } }, { expiresAt: { $lt: new Date(Date.now() - FAILED_RUN_KEPT_MS) } }] }).catch((error: unknown) => console.error('[bots] no se pudieron purgar comandos vencidos:', error instanceof Error ? error.message : error));
   const { chat } = place;

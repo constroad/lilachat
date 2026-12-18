@@ -80,6 +80,8 @@ export const Composer = memo(function Composer(props: {
   chatId: string;
   /** One's own chat with Lila (José 17/12): her app; a plain line goes to her as `/lila`, and the mic talks with her. */
   ownLila?: string;
+  /** The space turned the assistant on (José 18/12: it costs): only then «Hablar con…» in the ⚡. */
+  talkOn?: boolean;
   respondiendoA: Respondiendo | null;
   onCancelarRespuesta: () => void;
   /** Editando un mensaje propio (José, 17/10/2026): el campo trae su texto. */
@@ -350,7 +352,7 @@ export const Composer = memo(function Composer(props: {
           forma.vacio ? (
             <>
               {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). It steps aside while typing (José 16/12). */}
-              {props.commands ? <ChatQuickActions commands={props.commands} onWriteCommand={writeCommand} onStartVisit={props.onStartVisit} onTalk={talks ? setTalkingWith : undefined} /> : null}
+              {props.commands ? <ChatQuickActions commands={props.commands} onWriteCommand={writeCommand} onStartVisit={props.onStartVisit} onTalk={talks && props.talkOn ? setTalkingWith : undefined} /> : null}
               <PillButton testID="btn-camara" label="Tomar una foto" Icon={Camera} onPress={props.onCamara} disabled={props.subiendo} />
             </>
           ) : null

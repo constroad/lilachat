@@ -8,7 +8,7 @@ import { ConversacionContext } from './contextoDeLaConversacion';
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, Phone, Search, Video } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
-import type { AgendaReminder, DirectoryApp, MencionElegida, MencionEnMensaje, WinkId } from '@lilachat/shared';
+import type { AgendaReminder, DirectoryApp, MencionElegida, MencionEnMensaje, SharedLocation, WinkId } from '@lilachat/shared';
 import { channelLinksOf, isAssistantCommand, isOwnObrixChat, chatHasActionPlace, clientHeaderSubtitle, formatUltimaVez, presenceLine, type PresenceStatus, memberCountLabel } from '@lilachat/shared';
 import { Composer, type ContextoDelComposer } from './Composer';
 import type { ComponentProps } from 'react';
@@ -73,6 +73,8 @@ export function Conversation(props: {
   typist?: Typist | null;
   onBack: () => void;
   onSend: (text: string, menciones?: MencionEnMensaje[]) => void;
+  /** «Enviar ubicación» into the queue (José 18/12). */
+  onShareLocation?: (location: SharedLocation) => Promise<void>;
   /** En grupos: a quién se puede @mencionar (W2). */
   mencionables?: Mencionable[];
   /** Who can be a report's responsible: the people here, never an app. */
@@ -345,6 +347,7 @@ export function Conversation(props: {
       <Composer
         chatId={chat.id}
         onSend={props.onSend}
+        onShareLocation={props.onShareLocation}
         onCreateEvent={props.onCreateEvent}
         onCreatePoll={props.onCreatePoll}
         onCreateReminder={props.onCreateReminder}

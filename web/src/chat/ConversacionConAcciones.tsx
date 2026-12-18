@@ -318,6 +318,7 @@ export function ConversacionConAcciones(
         viewId={ventana.viewId}
         onReintentar={(clave) => (colaDeArchivosWeb.tiene(clave) ? void colaDeArchivosWeb.reintentar(clave) : props.onReintentar(clave))}
         onDescartar={(clave) => (colaDeArchivosWeb.tiene(clave) ? colaDeArchivosWeb.descartar(clave) : props.onDescartar(clave))}
+        onShareLocation={sync.sendLocation ? (location) => sync.sendLocation!(chat.id, location) : undefined}
         onSend={(texto, menciones) => {
           // Writing goes back to the end, like WhatsApp.
           closeWindow();

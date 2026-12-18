@@ -164,8 +164,8 @@ function FlatRow(props: {
             <BotCardView card={item.card} chatId={item.chatId} seq={item.seq} jwt={props.jwt} visitId={item.clientRef?.visitId} clientRef={item.clientRef} />
           ) : !isPending(item) && item.files?.length ? (
             <BotFilesAlbum seq={item.seq} files={item.files} />
-          ) : !isPending(item) && sharedLocationOf(item) ? (
-            <LocationCard location={sharedLocationOf(item)!} mine={mine} live={props.jwt ? { jwt: props.jwt, chatId: item.chatId, seq: item.seq } : undefined} selecting={props.selecting} onSelect={select} />
+          ) : sharedLocationOf(item) ? (
+            <LocationCard location={sharedLocationOf(item)!} mine={mine} live={props.jwt && !isPending(item) ? { jwt: props.jwt, chatId: item.chatId, seq: item.seq } : undefined} selecting={props.selecting} onSelect={select} />
           ) : sharedContactOf(item) && props.jwt ? (
             <ContactCard contact={sharedContactOf(item)!} mine={false} jwt={props.jwt} myUserId={props.myUserId} />
           ) : item.body ? (

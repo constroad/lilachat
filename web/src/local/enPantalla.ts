@@ -1,4 +1,4 @@
-import type { OutboxItem } from '@lilachat/shared';
+import { SHARED_LOCATION_BODY, type OutboxItem } from '@lilachat/shared';
 import type { ChatMessage, MensajeEnPantalla } from '../chat/types';
 
 /**
@@ -18,7 +18,9 @@ export function juntarConPendientes(confirmados: ChatMessage[], cola: OutboxItem
         senderId: yo,
         clientKey: item.clientKey,
         kind: item.kind,
-        body: item.body,
+        body: item.kind === 'location' ? SHARED_LOCATION_BODY : item.body,
+        // José 18/12: a queued place draws as its card, with the clock, until it leaves.
+        ...(item.location ? { location: { lat: item.location.lat, lng: item.location.lng, accuracy: item.location.accuracy } } : {}),
         menciones: item.menciones,
         replyToSeq: item.replyToSeq,
         ...(item.hiloDe !== undefined ? { hiloDe: item.hiloDe } : {}),

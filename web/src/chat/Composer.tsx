@@ -2,7 +2,7 @@ import { StagedFilesWeb, type StagedFilesProps } from './StagedFilesWeb';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { MencionElegida, MencionEnMensaje } from '@lilachat/shared';
 import { formKeyOf, ownLilaLine, withDictated, type RecordingKind } from '@lilachat/shared';
-import type { WinkId } from '@lilachat/shared';
+import type { SharedLocation, WinkId } from '@lilachat/shared';
 
 import type { Mencionable } from './SugerenciasDeMencion';
 import { useWritingField } from './writingBar/useWritingField';
@@ -54,6 +54,7 @@ export function Composer(props: ComponentProps<typeof ComposerField>) {
 function ComposerField({
   chatId,
   onSend,
+  onShareLocation,
   onCreateEvent,
   onCreatePoll,
   onNudge,
@@ -102,6 +103,8 @@ function ComposerField({
   /** Cada tecla: los demás ven «escribiendo». */
   onEscribiendo?: () => void;
   onSend: (text: string, menciones?: MencionEnMensaje[]) => void;
+  /** «Enviar ubicación» into the queue (José 18/12): without signal it waits with its clock. */
+  onShareLocation?: (location: SharedLocation) => Promise<void>;
   onCreateEvent: () => void;
   onCreatePoll: () => void;
   /** The MSN nudge and winks (backlog 3): in a 1:1, or in a group whose admin allows them. */
@@ -332,7 +335,7 @@ function ComposerField({
               onCreateChecklist={onCreateChecklist}
             />
           ) : null}
-          {locating && jwtParaEnlaces ? <ShareLocationDialog jwt={jwtParaEnlaces} chatId={chatId} onClose={() => setLocating(false)} /> : null}
+          {locating && onShareLocation ? <ShareLocationDialog onSend={onShareLocation} onClose={() => setLocating(false)} /> : null}
         </div>
 
         {/* The pill (One UI): the photos waiting AND the text, as in the APK (José 13/11), with the emoji inside on the left and the camera on the right. */}

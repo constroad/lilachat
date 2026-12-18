@@ -48,6 +48,7 @@ function confirmado(item: OutboxItem, seq: number, yo: string): ChatMessage {
     clientKey: item.clientKey,
     kind: item.kind,
     body: item.body,
+    ...(item.location ? { location: { lat: item.location.lat, lng: item.location.lng, accuracy: item.location.accuracy } } : {}),
     menciones: item.menciones,
     replyToSeq: item.replyToSeq,
     at: item.queuedAt,
@@ -59,7 +60,8 @@ async function aplicarEfecto(base: BaseLocal, item: OutboxItem, efecto: OutboxEf
     if (efecto.action === 'confirm') {
       await base.cola.delete(item.clientKey);
       const yaEsta = await base.mensajes.get([item.chatId, efecto.seq]);
-      if (!yaEsta) await base.mensajes.put(confirmado(item, efecto.seq, yo));
+      // A 409 confirms with no `seq` (0): the message comes with its `msg.new`.
+      if (!yaEsta && efecto.seq > 0) await base.mensajes.put(confirmado(item, efecto.seq, yo));
     } else if (efecto.action === 'fail') {
       await base.cola.update(item.clientKey, { fallo: efecto.reason });
     } else if (efecto.action === 'retry') {

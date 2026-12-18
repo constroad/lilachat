@@ -144,3 +144,27 @@ describe('reintentar y descartar un fallido', () => {
     expect(await base.cola.count()).toBe(0);
   });
 });
+
+describe('a location in the web queue (José 18/12: offline it failed instead of queuing)', () => {
+  const place: OutboxItem = { clientKey: 'loc', chatId: 'c1', kind: 'location', location: { lat: -12.1, lng: -77 }, queuedAt: '2026-12-18T15:00:00.000Z', attempts: 0 };
+
+  it('waits without network behind the text, then leaves in order and lands with its place', async () => {
+    nuevaBase();
+    await encolarEnvio(base, envio('txt', '2026-12-18T14:59:00.000Z'));
+    await encolarEnvio(base, place);
+    expect((await drenarCola({ base, yo: 'u1', enviar: server([]).enviar })).reintentarEn).toBeGreaterThan(0);
+    expect(await base.cola.count()).toBe(2);
+    const vuelta = server([{ status: 'sent', seq: 1 }, { status: 'sent', seq: 2 }]);
+    await drenarCola({ base, yo: 'u1', enviar: vuelta.enviar });
+    expect(vuelta.recibidos).toEqual(['txt', 'loc']);
+    expect((await mensajesDelChat(base, 'c1', 50)).find((m) => m.seq === 2)?.location).toEqual({ lat: -12.1, lng: -77, accuracy: undefined });
+  });
+
+  it('a confirm with no seq (409) leaves the queue and writes no message 0', async () => {
+    nuevaBase();
+    await encolarEnvio(base, place);
+    await drenarCola({ base, yo: 'u1', enviar: server([{ status: 'duplicate', seq: 0 }]).enviar });
+    expect(await base.cola.count()).toBe(0);
+    expect(await mensajesDelChat(base, 'c1', 50)).toEqual([]);
+  });
+});

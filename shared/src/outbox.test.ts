@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyEffect,
+  buildLocationOutboxItem,
   buildOutboxItem,
   descartarDeLaCola,
   enqueue,
+  locationSendOutcome,
   nextPending,
   reintentarEnLaCola,
   resolveOutcome,
@@ -253,5 +255,45 @@ describe('buildOutboxItem', () => {
     expect(
       buildOutboxItem({ chatId: 'c1', clientKey: 'k1', text: '   ', queuedAt: 'x' })
     ).toBeNull();
+  });
+});
+
+describe('a location in the queue (José 18/12: offline it failed instead of queuing)', () => {
+  const place = buildLocationOutboxItem({
+    chatId: 'c1',
+    clientKey: 'loc-1',
+    location: { lat: -12.0464, lng: -77.0428, accuracy: 12, name: 'Obra', address: 'Av. Lima' },
+    queuedAt: '2026-12-18T15:00:00.000Z',
+  });
+
+  it('keeps only the coordinates: name and address resolve later', () => {
+    expect(place).toEqual({ clientKey: 'loc-1', chatId: 'c1', kind: 'location', location: { lat: -12.0464, lng: -77.0428, accuracy: 12 }, queuedAt: '2026-12-18T15:00:00.000Z', attempts: 0 });
+  });
+
+  it('a live one carries its minutes', () => {
+    const live = buildLocationOutboxItem({ chatId: 'c1', clientKey: 'loc-2', location: { lat: 1, lng: 2 }, liveMinutes: 60, queuedAt: '2026-12-18T15:00:00.000Z' });
+    expect(live.location).toEqual({ lat: 1, lng: 2, liveMinutes: 60 });
+  });
+
+  it('enters the queue behind the queued text, in order', () => {
+    const queue = enqueue(enqueue([], item({ clientKey: 'txt' })), place);
+    expect(nextPending(queue)?.clientKey).toBe('txt');
+    expect(nextPending(applyEffect(queue, { action: 'confirm', clientKey: 'txt', seq: 9 }))?.clientKey).toBe('loc-1');
+  });
+
+  it('without network it stays and retries, it does not fail', () => {
+    expect(resolveOutcome(place, locationSendOutcome({ ok: false, status: 'network' }))).toEqual({ action: 'retry', clientKey: 'loc-1', delayMs: 1_000 });
+    expect(resolveOutcome(place, locationSendOutcome({ ok: false, status: 503 })).action).toBe('retry');
+  });
+
+  it('sent, duplicate and 409 confirm it', () => {
+    expect(resolveOutcome(place, locationSendOutcome({ ok: true, seq: 40, duplicate: false }))).toEqual({ action: 'confirm', clientKey: 'loc-1', seq: 40 });
+    expect(resolveOutcome(place, locationSendOutcome({ ok: true, seq: 40, duplicate: true }))).toEqual({ action: 'confirm', clientKey: 'loc-1', seq: 40 });
+    expect(resolveOutcome(place, locationSendOutcome({ ok: false, status: 409 })).action).toBe('confirm');
+  });
+
+  it('a 400 fails only this one; a 401 fails the session', () => {
+    expect(resolveOutcome(place, locationSendOutcome({ ok: false, status: 400, message: 'En un chat secreto todavía no se comparte la ubicación.' }))).toEqual({ action: 'fail', clientKey: 'loc-1', reason: 'En un chat secreto todavía no se comparte la ubicación.' });
+    expect(resolveOutcome(place, locationSendOutcome({ ok: false, status: 401 })).action).toBe('fail-all');
   });
 });

@@ -1,4 +1,4 @@
-import type { LiveLocation } from '@lilachat/shared';
+import { buildLocationOutboxItem, type LiveLocation, type SharedLocation } from '@lilachat/shared';
 import { markBoot } from '../boot/bootTrace';
 import { useRetryUntilLoaded } from './firstLoadRetry';
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
@@ -12,6 +12,7 @@ import { applyLinkCard, aplicarBorrado, aplicarEdicion, aplicarEntrante, aplicar
 import type { ChatMessage, ChatSummary } from '../chat/types';
 import { accionPorSocket, enviarPorSocket, pedirSincronizacion, type ResultadoDeAccion } from './envioPorSocket';
 import { sendNudgeBySocket, sendWinkBySocket } from './envioPorSocket';
+import { sendLocationByHttp } from './sendLocationByHttp';
 import { hideManyLocally, ocultar } from '../local/ocultos';
 import { aplicarAcuseALista, aplicarBorradoALista, aplicarEdicionALista, aplicarMensajeALista, aplicarReaccion, debeAvisarEscribiendo, type AcuseEnVivo, type CursoresEnVivo, type MencionEnMensaje, type Reaccion } from '@lilachat/shared';
 import type { BotCard, GalleryItem } from '@lilachat/shared';
@@ -78,7 +79,7 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
   }, [loadList]);
 
   const recargarPronto = useRecargaAgrupada(reloadChats);
-  const drenar = useDrenado(base, yo, socket);
+  const drenar = useDrenado(base, yo, socket, jwt);
 
   useRetryUntilLoaded(loadList, Boolean(base && jwt));
 
@@ -193,6 +194,16 @@ function useAccionesDelChat(params: {
     [base, drenar]
   );
 
+  /** «Enviar ubicación» (José 18/12): to the queue like a text, so without signal it waits with its clock. */
+  const sendLocation = useCallback(
+    async (chatId: string, location: SharedLocation) => {
+      if (!base) return;
+      await encolarEnvio(base, buildLocationOutboxItem({ chatId, clientKey: crypto.randomUUID(), location, queuedAt: new Date().toISOString() }));
+      void drenar();
+    },
+    [base, drenar]
+  );
+
   /** The MSN nudge (backlog 3). */
   const sendNudge = useCallback((chatId: string) => sendNudgeBySocket(socket.current, chatId), [socket]);
   /** A wink (José, 21/10). */
@@ -264,6 +275,7 @@ function useAccionesDelChat(params: {
     abrirChat,
     traerPagina,
     enviarTexto,
+    sendLocation,
     sendNudge,
     sendWink,
     reenviar,
@@ -337,17 +349,18 @@ function useRecargaAgrupada(recargar: () => Promise<void>): () => void {
  * Drenar la cola, y volver a intentar solo: al volver la red o la pestaña, y
  * con el tiempo que diga el motor si quedó algo — nunca con la pestaña oculta.
  */
-function useDrenado(base: BaseLocal | null, yo: string, socket: MutableRefObject<Socket | null>): () => Promise<void> {
+function useDrenado(base: BaseLocal | null, yo: string, socket: MutableRefObject<Socket | null>, jwt: string): () => Promise<void> {
   const reintento = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const drenar = useCallback(async () => {
     if (!base || !yo) return;
     if (reintento.current) clearTimeout(reintento.current);
-    const { reintentarEn } = await drenarCola({ base, yo, enviar: (item) => enviarPorSocket(socket.current, item) });
+    // A location leaves over HTTP, in its place in the line (José 18/12).
+    const { reintentarEn } = await drenarCola({ base, yo, enviar: (item) => (item.kind === 'location' ? sendLocationByHttp(jwt, item) : enviarPorSocket(socket.current, item)) });
     if (reintentarEn && document.visibilityState === 'visible') {
       reintento.current = setTimeout(() => void drenar(), reintentarEn);
     }
-  }, [base, yo, socket]);
+  }, [base, yo, socket, jwt]);
 
   useEffect(() => {
     const alVolver = () => {

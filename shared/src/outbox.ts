@@ -23,13 +23,24 @@
  */
 
 import type { MencionEnMensaje } from './menciones.js';
+import type { LiveLocationMinutes } from './liveLocation.js';
+import type { SharedLocation } from './sharedLocation.js';
+
+/**
+ * A place waiting to leave (José 18/12: without signal it failed outright instead of queuing). Only the
+ * coordinates: the name and address resolve on the server, the map draws from them. `liveMinutes` = a live
+ * location, which starts following the phone once the server confirms it.
+ */
+export type QueuedLocation = { lat: number; lng: number; accuracy?: number; liveMinutes?: LiveLocationMinutes };
 
 export type OutboxItem = {
   /** Idempotencia: nace acá y no cambia jamás. */
   clientKey: string;
   chatId: string;
-  kind: 'text' | 'image' | 'video' | 'file';
+  kind: 'text' | 'image' | 'video' | 'file' | 'location';
   body?: string;
+  /** `kind: 'location'`: it leaves over HTTP (`POST /chats/:id/locations`), not over the socket. */
+  location?: QueuedLocation;
   /**
    * El sobre cifrado, en los chats secretos (F9). **Excluyente con `body`**: la
    * cola vive en disco, así que guardar los dos dejaría el texto legible en el
@@ -192,4 +203,41 @@ export function buildOutboxItem(params: {
 
   const envelope = params.seal(text);
   return envelope ? { ...base, envelope } : null;
+}
+
+/** A location to queue: the same `clientKey` travels on every retry, so a lost answer never sends it twice. */
+export function buildLocationOutboxItem(params: {
+  chatId: string;
+  clientKey: string;
+  location: SharedLocation;
+  liveMinutes?: LiveLocationMinutes;
+  queuedAt: string;
+}): OutboxItem {
+  const { lat, lng, accuracy } = params.location;
+  return {
+    clientKey: params.clientKey,
+    chatId: params.chatId,
+    kind: 'location',
+    location: { lat, lng, ...(accuracy !== undefined ? { accuracy } : {}), ...(params.liveMinutes ? { liveMinutes: params.liveMinutes } : {}) },
+    queuedAt: params.queuedAt,
+    attempts: 0,
+  };
+}
+
+/** What the location route answered, as the app and the web read it. */
+export type LocationSendResult =
+  | { ok: true; seq: number; duplicate: boolean }
+  | { ok: false; status: number | 'network'; message?: string };
+
+/**
+ * The location route's answer as the queue reads it. A 409 is the server saying it already has this
+ * `clientKey`: success, like a duplicate (rule 2); it carries no `seq`, so it confirms with 0 and the
+ * message arrives through `msg.new`.
+ */
+export function locationSendOutcome(result: LocationSendResult): SendOutcome {
+  if (result.ok) return result.duplicate ? { status: 'duplicate', seq: result.seq } : { status: 'sent', seq: result.seq };
+  if (result.status === 'network') return { status: 'unreachable' };
+  if (result.status === 401) return { status: 'unauthorized' };
+  if (result.status === 409) return { status: 'duplicate', seq: 0 };
+  return { status: 'rejected', httpStatus: result.status, message: result.message };
 }

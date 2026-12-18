@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useBackCloses } from '../pwa/useBackCloses';
-import type { MencionEnMensaje, WinkId } from '@lilachat/shared';
+import type { MencionEnMensaje, SharedLocation, WinkId } from '@lilachat/shared';
 import type { ResultadoDeAccion } from '../sync/envioPorSocket';
 import type { AccionSobreMensaje } from './contextoDeLaConversacion';
 import type { ContextoDelComposer } from './Composer';
@@ -9,6 +9,8 @@ import { copiarTexto } from './copiarTexto';
 
 export type AccionesDeSync = {
   enviarTexto: (chatId: string, body: string, extra?: { replyToSeq?: number; menciones?: MencionEnMensaje[]; hiloDe?: number; enElChat?: boolean }) => Promise<void>;
+  /** «Enviar ubicación» through the queue (José 18/12). */
+  sendLocation?: (chatId: string, location: SharedLocation) => Promise<void>;
   editar: (chatId: string, seq: number, body: string) => Promise<ResultadoDeAccion>;
   reaccionar: (chatId: string, seq: number, emoji: string | null) => Promise<ResultadoDeAccion>;
   eliminarParaTodos: (chatId: string, seq: number) => Promise<ResultadoDeAccion>;

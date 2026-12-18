@@ -15,6 +15,11 @@ describe('a shared location or contact draws its card in every layout (28/10: th
     expect(sharedLocationOf({ pending: true, clientKey: 'k1', queuedAt: '2026-10-28T21:15:00.000Z' } as Row)).toBeUndefined();
   });
 
+  it('a queued location (José 18/12: offline) is its card already, with the clock', () => {
+    const place = { lat: -12.0464, lng: -77.0428, accuracy: 5 };
+    expect(sharedLocationOf({ pending: true, clientKey: 'k2', queuedAt: '2026-12-18T15:00:00.000Z', body: 'Ubicación', location: place } as Row)).toEqual(place);
+  });
+
   it('a contact message gives its contact, and nothing once deleted', () => {
     const contact = { name: 'Carla Ríos', phones: ['+51902049935'] };
     expect(sharedContactOf(row({ kind: 'contact', contact }))).toEqual(contact);

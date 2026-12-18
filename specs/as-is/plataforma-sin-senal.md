@@ -25,6 +25,7 @@
 | Mensajes de un chat | Los guardados en SQLite (abiertos antes, llegados en vivo o hidratados) | `chat/mensajesGuardados.ts` |
 | Hidratador de historiales | Corre al arrancar y otra vez al reconectar (como mucho cada 10 min) | `App.tsx`, `chat/networkReturn.ts` |
 | Texto | Cola `lilachat-outbox`, sale al conectar | `chat/outboxStore.ts` |
+| **Ubicación (fija y en tiempo real)** | **La misma cola que el texto** desde el 18/12; ver §3-quater | `chat/useClipSharing.tsx`, `location/sendQueuedLocation.ts`, `shared/outbox.ts` |
 | Fotos, videos, voz y archivos del chat | Cola `lilachat-cola-archivos`, copia en `documentDirectory/cola-archivos/` | `chat/colaDeArchivos.ts` |
 | Espacios, chats del espacio y canales de cliente | Copia del disco por espacio (`lilachat:space-cache:`) | `spaces/spaceCache.ts` |
 | Pestaña «Servicios» de un chat abierto sin pasar por la lista del espacio | El cliente sale de las listas guardadas de todos los espacios | `spaces/clients/useSpaceClients.ts` |
@@ -150,6 +151,10 @@ siempre. 400, 403, 413 y el resto siguen siendo «este archivo no va».
 | --- | --- | --- |
 | Chats secretos | La clave del otro no se guarda | aparte |
 | Editar y borrar mensajes | Sin señal no se mandan: lo dice al instante («Sin señal. Edita o borra el mensaje cuando vuelva la red.»); con señal esperan 8 s la respuesta (`chat/pedidosDeMensaje.ts`, 26/11). No van a la cola: el server tiene ventana de edición y un borrado tardío confundiría | queda así |
+| Contacto compartido (APK) | `useShareContact.ts` llama a `POST /chats/:id/contacts` directo: sin red dice «No se pudo compartir el contacto.» | próximo |
+| Sticker | `stickersApi.ts` › `sendSticker` va directo por HTTP | próximo |
+| Reenviar fotos y archivos, mensaje programado | `POST /chats/:id/reenviar` y `/schedule` directos | próximo |
+| Zumbido y guiño | `nudge.tsx` emite `msg.send` por el socket sin cola: sin red avisa y no queda | queda así |
 | Publicar un informe, PDF, «Terminar unidad» | Los hace Portal en el momento: exigen red y lo dicen | queda así |
 
 ## 3-bis. La visita técnica sin señal (26/11)
@@ -257,7 +262,28 @@ Un operador de planta no registró un ingreso de material porque no le llegaba e
 - **Límites:** un formulario a medio llenar se pierde si la página se recarga antes de «Registrar». La primera vez en un
   teléfono hace falta haber abierto ese chat con señal.
 
+## 3-quater. La ubicación sin señal (José 18/12)
+
+José, sin señal («Conectando…»): su texto quedó con el reloj, pero al compartir la ubicación salió «No se pudo compartir la
+ubicación.». `useClipSharing` llamaba a `POST /chats/:id/locations` directo; la web (`ShareLocationDialog`), igual.
+
+- **Ahora entra a la cola del texto** (`buildLocationOutboxItem`, `kind: 'location'`): la hoja se cierra al instante y la
+  tarjeta del mapa queda en el chat con el reloj, en su lugar entre los demás pendientes. Se guarda solo lat, lng y precisión;
+  el mapa sale de las teselas (sin red, el fondo gris con el pin) y el nombre o la dirección los resuelve el server después.
+- **Sale por HTTP**, no por el socket: al vaciar la cola, un ítem `location` va a `POST /chats/:id/locations` con su
+  `clientKey` (`sendQueuedLocation.ts` en el APK, `web/sync/sendLocationByHttp.ts`). `locationSendOutcome` traduce la respuesta:
+  sin red o 5xx se reintenta; 201 con `duplicate` y un 409 confirman (en la web, un 409 sin `seq` no escribe un mensaje 0: llega
+  por `msg.new`); 400 la deja «No se envió»; 401, la sesión.
+- **En tiempo real:** los minutos viajan en la cola; la ventana empieza cuando el server la recibe, y el teléfono empieza a
+  seguirla en ese momento, esté abierto el chat o salga con la app cerrada (`lilachat-colas`).
+- **Web:** la cola de IndexedDB hace lo mismo; el diálogo ya no muestra error del server.
+
 ## 4. Pruebas
+
+- **Ubicación sin señal:** `shared/outbox.test.ts` (encolar, orden tras el texto, reintento, 409, 400, 401),
+  `app/chat/rowKindsShared.test.ts`, `web/local/colaDeEnvio.test.ts`, `enPantalla.test.ts`, `ShareLocationDialog.test.tsx`.
+  E2E 18/12 (emulador, canal general de Test, wifi y datos apagados con la app abierta): fija y de 15 min quedan con el reloj y
+  llegan con el check al volver la red; la de tiempo real queda siguiendo al teléfono. Borradas para todos después.
 
 - **Formularios sin señal:** `shared/formSends.test.ts`, `formDesk.test.ts`; `server/bots/queuedForms.test.ts`;
   `web/commands/offline/formQueueStore.test.tsx`; `app/commands/offline/formDeskStore.test.ts`. E2E 17/12 (PWA de 390 px, server local, datos inventados): en frío y sin

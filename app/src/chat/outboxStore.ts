@@ -11,6 +11,7 @@ import {
 import { alConectar, sendOverSocket } from './socketClient';
 import { anotarEnvio } from './reenviar/frecuenciasDeEnvio';
 import { measureWork, timed } from '../diagnostico/frameMonitor';
+import { sendQueuedLocation } from './location/sendQueuedLocation';
 
 /**
  * La cola de salida, PERSISTIDA.
@@ -136,7 +137,8 @@ export async function drainOutbox(): Promise<DrainReport> {
       const item = nextPending(queue);
       if (!item) break;
 
-      const outcome = await sendOverSocket({
+      // A location leaves over HTTP, in its place in the line (José 18/12).
+      const outcome = item.kind === 'location' ? await sendQueuedLocation(item) : await sendOverSocket({
         chatId: item.chatId,
         clientKey: item.clientKey,
         body: item.body,

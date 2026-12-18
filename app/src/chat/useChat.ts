@@ -20,6 +20,8 @@ import {
   mismoValor,
   mergeBySeq,
   tramoContiguoAntesDe,
+  SHARED_LOCATION_BODY,
+  type SharedLocation,
   type Cursors,
   type MencionEnMensaje,
   type Envelope,
@@ -70,6 +72,8 @@ export type PendingMessage = {
   progreso?: number;
   /** A sticker on its way (02/11): drawn as a sticker, not as a photo bubble. */
   sticker?: boolean;
+  /** A place waiting to leave (José 18/12): drawn as its map card, with the clock. */
+  location?: SharedLocation;
   /** E3: respuesta pendiente en el hilo de este `seq`. */
   hiloDe?: number;
   enElChat?: boolean;
@@ -372,7 +376,9 @@ export function useChat(params: {
             // En un chat cifrado el item NO trae texto: se usa la vista local.
             // Si la app se reinició y ya no está, se dice «🔒 Cifrado» en vez
             // de dejar la burbuja vacía, que parece un mensaje roto.
-            body: item.body ?? vistaLocal.current.get(item.clientKey) ?? '🔒 Cifrado',
+            body: item.kind === 'location' ? SHARED_LOCATION_BODY : item.body ?? vistaLocal.current.get(item.clientKey) ?? '🔒 Cifrado',
+            // José 18/12: a queued place draws as its card, with the clock, until it leaves.
+            ...(item.location ? { location: { lat: item.location.lat, lng: item.location.lng, accuracy: item.location.accuracy } } : {}),
             queuedAt: item.queuedAt,
             pending: true as const,
             fallo: item.fallo,

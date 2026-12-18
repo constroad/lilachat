@@ -59,3 +59,10 @@ describe('juntarConPendientes', () => {
     expect(tambienAlChat?.enElChat).toBe(true);
   });
 });
+
+describe('a queued location on screen (José 18/12)', () => {
+  it('draws as its card, sending, with «Ubicación» as its text', () => {
+    const [pendiente] = juntarConPendientes([], [enCola('loc', { kind: 'location', body: undefined, location: { lat: 1, lng: 2, accuracy: 9, liveMinutes: 15 } })], 'u1');
+    expect(pendiente).toMatchObject({ kind: 'location', body: 'Ubicación', location: { lat: 1, lng: 2, accuracy: 9 }, estado: 'enviando' });
+  });
+});

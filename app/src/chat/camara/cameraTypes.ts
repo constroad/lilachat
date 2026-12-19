@@ -18,5 +18,5 @@ export type TakenMedia = {
 /** The camera stays open and gives each shot at once (José 17/12); `max`: how many more fit. */
 export type Burst<Shot> = { max?: number; onShot: (shot: Shot) => BurstReceipt };
 /** A number the photo shows, read and corrected over it (a thermometer). `save`: why not, or null once saved. */
-export type CameraMeasure<Shot> = { saved: number | null; /** Its photo, already kept: it opens over it. */ picture?: string; read: (shot: Shot) => ThermometerShot; save: (draft: TemperatureDraft, shot: ThermometerShot | null) => Promise<string | null> };
+export type CameraMeasure<Shot> = { saved: number | null; /** Its photo, already kept: it opens over it. */ picture?: string; /** A photo of the gallery, already being read: it opens over it (José 18/12). */ given?: ThermometerShot; read: (shot: Shot) => ThermometerShot; save: (draft: TemperatureDraft, shot: ThermometerShot | null) => Promise<string | null> };
 export const isVideo = (taken: Pick<TakenMedia, 'mime'>): boolean => taken.mime.startsWith('video/');

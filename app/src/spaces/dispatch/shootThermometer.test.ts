@@ -4,6 +4,7 @@ import type { CameraAsk } from '../../chat/camara/cameraRequests';
 
 const jsonCall = vi.fn();
 const openCamera = vi.fn();
+const pickDriveFiles = vi.fn();
 vi.mock('./plantMemory', () => ({ offlinePlant: (_space: string, port: unknown) => port, plantsWaiting: async () => [] }));
 vi.mock('../../auth/credentialStore', () => ({ loadCredential: async () => null }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
@@ -13,10 +14,10 @@ vi.mock('../../api/jsonCall', () => ({ jsonCall: (...args: unknown[]) => jsonCal
 vi.mock('../../chat/shrinkPhoto', () => ({ shrinkPhotoFile: async (photo: object) => ({ ...photo, temporary: false }) }));
 vi.mock('../../chat/subidaXhr', () => ({ subirPorXhr: async () => ({ tipo: 'respuesta', payload: { fileId: 'f1' } }) }));
 vi.mock('../../chat/camara/cameraRequests', () => ({ openCamera: (ask: unknown) => openCamera(ask) }));
-vi.mock('../clients/useDriveUpload', () => ({}));
-vi.mock('./uploadShelf', () => ({ uriOf: () => 'file:///a.jpg' }));
+vi.mock('../clients/useDriveUpload', () => ({ pickDriveFiles: (...args: unknown[]) => pickDriveFiles(...args) }));
+vi.mock('./uploadShelf', () => ({ uriOf: () => 'file:///a.jpg', keptSource: async (source: unknown) => source }));
 
-import { measureTemperature } from './dispatchApi';
+import { measureTemperature, measureFromGallery } from './dispatchApi';
 
 const place = { jwt: 'qa', spaceId: 's1' } as DispatchPlace;
 const shoot = async () => {
@@ -42,5 +43,28 @@ describe('the thermometer read by agentes', () => {
     jsonCall.mockResolvedValueOnce({ ok: true, data: { temperature_c: 146, reason: null } });
     expect(await (await shoot()).reading).toEqual({ value: 146, message: '' });
     expect(jsonCall).toHaveBeenCalledTimes(2);
+  });
+
+  it('a thermometer photo from the gallery is read and opens over the panel where the number is corrected (José 18/12)', async () => {
+    let gallery: (() => void) | undefined;
+    openCamera.mockImplementationOnce(async (ask: CameraAsk) => ((gallery = ask.onGallery), null));
+    await measureTemperature({} as unknown as DispatchDesk, place, null);
+    expect(gallery).toBeTypeOf('function');
+    jsonCall.mockResolvedValue({ ok: true, data: { temperature_c: 150, reason: null } });
+    pickDriveFiles.mockResolvedValueOnce([{ uri: 'file:///g.jpg', type: 'image', mimeType: 'image/jpeg' }]);
+    openCamera.mockResolvedValueOnce(null);
+    await measureFromGallery({} as unknown as DispatchDesk, place, 146);
+    const ask = openCamera.mock.calls.at(-1)![0] as CameraAsk;
+    expect(ask.measure).toMatchObject({ saved: 146, picture: 'file:///g.jpg' });
+    expect((await ask.measure!.given!.reading).value).toBe(150);
+  });
+
+  it('a video is refused: the thermometer goes with a photo', async () => {
+    const say = vi.fn();
+    pickDriveFiles.mockResolvedValueOnce([{ uri: 'file:///v.mp4', type: 'video' }]);
+    const before = openCamera.mock.calls.length;
+    await measureFromGallery({ say } as unknown as DispatchDesk, place, null);
+    expect(say).toHaveBeenCalledWith(expect.objectContaining({ failed: true }));
+    expect(openCamera.mock.calls.length).toBe(before);
   });
 });

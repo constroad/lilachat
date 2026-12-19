@@ -100,10 +100,21 @@ const readingOf = (desk: DispatchDesk, place: DispatchPlace, shot: CapturedShot)
   // The upload deletes its copy once it lands: the camera and the reading stay with its own.
   return { preview: shot.uri, reading: readTemperature(place, source), keep: () => void copyOf(source).then((copy) => desk.upload(uploadOf(place, copy, true))) };
 };
-/** Taken, read, corrected and saved in the camera itself (José 17/12); over `picture`, the one it already has. False: no permission for the camera. */
+/** A thermometer photo from the gallery is read like a shot of the camera, over the same panel where the number is corrected (José 18/12). */
+export async function measureFromGallery(desk: DispatchDesk, place: DispatchPlace, saved: number | null): Promise<void> {
+  const [asset] = await pickDriveFiles(1);
+  if (!asset) return;
+  if (asset.type === 'video') return desk.say({ message: 'El termómetro va con una foto, no con un video.', failed: true });
+  const { uri, type, mimeType, fileName, fileSize, duration, width, height } = asset;
+  const source: EvidenceSource = { asset: { uri, type, mimeType, fileName, fileSize, duration, width, height } };
+  const given: ThermometerShot = { preview: uri, reading: readTemperature(place, source), keep: () => void copyOf(source).then((copy) => desk.upload(uploadOf(place, copy, true))) };
+  await openCamera({ ...ASKS.thermometer, measure: { saved, picture: uri, given, read: (shot) => readingOf(desk, place, shot), save: (draft, kept) => saveMeasured(desk, draft, kept) } });
+}
+
+/** Taken, read, corrected and saved in the camera itself (José 17/12); over `picture`, the one it already has. False: no permission for the camera. The gallery button reads a photo of the phone the same way. */
 export async function measureTemperature(desk: DispatchDesk, place: DispatchPlace, saved: number | null, picture?: string): Promise<boolean> {
   const measure = { saved, ...(picture ? { picture } : {}), read: (shot: CapturedShot) => readingOf(desk, place, shot), save: (draft: TemperatureDraft, shot: ThermometerShot | null) => saveMeasured(desk, draft, shot) };
-  return (await openCamera({ ...ASKS.thermometer, measure })) !== 'denied';
+  return (await openCamera({ ...ASKS.thermometer, measure, onGallery: () => void measureFromGallery(desk, place, saved) })) !== 'denied';
 }
 
 const PHOTO_TIMEOUT_MS = 60_000;

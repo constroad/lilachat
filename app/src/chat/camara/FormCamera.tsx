@@ -75,7 +75,7 @@ export function FormCamera({ ask, onFinish }: { ask: CameraAsk; onFinish: (shot:
 
 /** One reading per photo; over the one already kept nothing is read again. */
 function MeasureTaken({ step, measure, own, onSaved }: { step: TakenStep; measure: CameraMeasure<CapturedShot>; own: boolean; onSaved: () => void }) {
-  const [shot] = useState(() => (own ? null : measure.read(capturedOf(step.taken))));
+  const [shot] = useState(() => measure.given ?? (own ? null : measure.read(capturedOf(step.taken))));
   return <MeasurePanel layout={step.layout} insets={step.insets} measure={measure} shot={shot} backLabel="Repetir" onBack={step.retake} onSaved={onSaved} />;
 }
 

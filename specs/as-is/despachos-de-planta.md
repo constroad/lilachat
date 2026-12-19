@@ -94,6 +94,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   nunca pisa lo escrito. La temperatura se guarda solo cuando la persona confirma, y recién ahí sube su foto: una
   descartada no queda en Portal (`saveTemperature`, E2E 16/12). Con agentes en `unavailable` se escribe a mano y la
   foto siguiente se vuelve a pedir.
+- **Termómetro desde la galería (José 18/12, APK).** La cámara del termómetro tiene el botón de galería: elige una foto del teléfono (un video se rechaza), se lee con la misma lectura de agentes y se abre sobre el mismo panel donde se corrige (+, −, escribir); recién al confirmar sube como foto del termómetro (`measureFromGallery`, `CameraMeasure.given`). Antes la galería solo agregaba una foto suelta que no se leía.
 - **Producción** (`PlantProduction`): una fila por empresa en la cola. «Comenzar producción» pide la foto y la muestra antes de
   avisar. Con un viaje en curso o despachado ya está en marcha y no hay fila (`productionToDo`): basta el avance por pedido; «Finalizar producción» sale recién con
   todas las unidades de la empresa despachadas (`productionView` y `paceOf`, José 17/12).

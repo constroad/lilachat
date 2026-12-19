@@ -1,3 +1,4 @@
+import type { FijadoEnLista } from '../api/client';
 import type { Credential } from '../auth/credentialStore';
 
 /** Lo que recibe la conversación (salió de `ChatScreen`, que llegaba a 600 líneas). */
@@ -40,6 +41,8 @@ export type PropsDelChat = {
   linksSorted?: boolean;
   /** A notes chat that is a personal debt (José 10/12): its summary, its payments and its movement cards. */
   debtId?: string;
+  /** The pinned messages of the summary it was opened from (`pinnedAtOpen`). */
+  pinnedFromEntry?: FijadoEnLista[];
   /** A chat of a company space (E1): its groups and channels always read in the Slack format. */
   workspaceId?: string;
   /** A 1:1 with an app (design e-26): the head is the app's. */

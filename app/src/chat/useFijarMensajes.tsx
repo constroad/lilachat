@@ -9,6 +9,8 @@ import { HojaDeFijarMensaje } from './HojaDeFijarMensaje';
 import { ListaDeFijados } from './fijados/ListaDeFijados';
 import { getSocket } from './socketClient';
 import { afterChatOpening } from './chatOpening';
+import { pinnedAtOpen } from './pinnedAtOpen';
+import { spaceChatsCache } from '../spaces/spaceCache';
 
 const fijadosDe = (chats: { id: string; fijados?: FijadoEnLista[] }[] | null, chatId: string): FijadoEnLista[] =>
   fijadosVigentes(chats?.find((chat) => chat.id === chatId)?.fijados, Date.now());
@@ -23,6 +25,8 @@ export function useFijarMensajes(params: {
   jwt: string;
   /** A chat of a space is not in the personal list: its pinned messages come from its space's list (José, 25/10). */
   workspaceId?: string;
+  /** The pins of the summary the chat was opened from: the band is there on the first frame (José 18/12). */
+  pinnedFromEntry?: FijadoEnLista[];
   puedeFijar: boolean;
   /** El texto descifrado de un mensaje propio del teléfono (chats secretos). */
   textoLocal: (seq: number) => string | undefined;
@@ -33,7 +37,9 @@ export function useFijarMensajes(params: {
   onError: (texto: string) => void;
 }) {
   const { chatId, jwt, workspaceId, onError } = params;
-  const [fijados, setFijados] = useState<FijadoEnLista[]>(() => fijadosDe(chatsEnMemoria(), chatId));
+  const [fijados, setFijados] = useState<FijadoEnLista[]>(() =>
+    pinnedAtOpen(chatId, params.pinnedFromEntry, [chatsEnMemoria(), workspaceId ? spaceChatsCache.get(`${workspaceId}:chats`).value?.chats : null], Date.now())
+  );
   const [pidiendo, setPidiendo] = useState<number | null>(null);
   const [verLista, setVerLista] = useState(false);
 

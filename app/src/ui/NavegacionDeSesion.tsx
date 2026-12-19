@@ -316,6 +316,7 @@ function PantallaDeChat({
       // enteraba de que era un grupo (sin nombres de autor) y el botón de
       // llamar llamaba a un miembro cualquiera.
       otherUserId={chat.kind === 'direct' ? (chat.memberIds.find((id) => id !== credential.userId) ?? null) : null}
+      pinnedFromEntry={chat.fijados}
       esBorrador={chat.kind === 'notas'} linksSorted={chat.linksSorted === true} debtId={chat.debtId}
       workspaceId={chat.workspaceId} appId={chat.appId} prospect={chat.prospect}
       onBack={onBack}

@@ -82,6 +82,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
     volver la red los cuatro llegan en orden. En el APK pasó lo mismo en el emulador (17/12): abierto en frío sin red, cuatro cambios, app cerrada, y al volver la red salieron solos sin abrir «Despachos». Contra Portal, en TEST COMPANY (17/12, PWA sin red con la página abierta): los cuatro llegaron una vez y en orden; el mismo `request_id` dos veces, un solo cambio.
   - Una unidad que el teléfono nunca vio no se inventa. «Comenzar» tarde no avisa a nadie; solo corre la alerta de «pedido
     abierto más de 18 h» (Portal, 17/12).
+- **«Sin señal» solo sin enlace (José 18/12).** `online()` de la app usa `hasLink` (`isConnected !== false`), no `isInternetReachable`: un wifi que Android no «valida» (falla su sonda de Google) marcaba sin señal con el servidor respondiendo y nadie podía iniciar. Con red y sin respuesta, `dispatchOffline` dice «Despachos no respondió. Inténtalo de nuevo.», nunca «Sin señal».
 - Prueba: `E2E_QUICK_ACTIONS=1 npx tsx scripts/e2e-dali.ts` trae una planta de mentira (`scripts/e2eDispatch.ts`):
   «MAL001» se rechaza y «LEN001» pierde la respuesta. En la app, `app/.maestro/dispatch.yaml` y después
   `dispatch-plant.yaml`, con el mismo arnés.

@@ -6,7 +6,7 @@ import { FormDesk, quickActionRows, renewedFormJob, type CommandGroup, type Comm
 import type { JsonResult } from '../../../api/jsonCall';
 import { loadCredential } from '../../../auth/credentialStore';
 import { changeFieldJob, fieldQueueNow, kickFieldQueue, onFieldJobDone, subscribeFieldQueue } from '../../../spaces/clients/fieldQueueStore';
-import { isOnline } from '../../networkReturn';
+import { hasLink } from '../../networkReturn';
 import { askFormCopies, refreshAppForm, runShortcut, submitAppForm } from '../commandsApi';
 import { uploadKept } from './formJobs';
 import { forgetPlace, keepActions, keepFormPhoto, keepOnlyCopiesOf, readActions, readCopy, writeCopy } from './formVault';
@@ -25,8 +25,8 @@ const heard = (next: Network.NetworkState) => {
 };
 Network.addNetworkStateListener(heard);
 void Network.getNetworkStateAsync().then(heard).catch(() => undefined);
-/** Not measured yet counts as online: the call itself has its limit. */
-export const online = (): boolean => !reading || isOnline(reading);
+/** Not measured yet counts as online, and so does wifi Android calls «not validated»: the call itself has its limit. */
+export const online = (): boolean => !reading || hasLink(reading);
 
 const NO_SESSION = { ok: false as const, message: 'Sin sesión.' };
 /** Read from the keychain at each call: the token renews itself while a form is open. */

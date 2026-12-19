@@ -37,6 +37,8 @@ const codeOf = (answer: unknown): string | null => {
   const { error, code } = record(answer);
   return error ? String(code ?? error) : null;
 };
+/** Said only without a network; with one, nobody answering is the server's, never «signal». */
+const NO_REPLY = 'Despachos no respondió. Inténtalo de nuevo.';
 const needsSignal = (message: string) => ({ error: 'needs_signal', code: 'needs_signal', message });
 const LICENSE_END = 4;
 
@@ -207,9 +209,9 @@ export class OfflinePlant implements DispatchPort {
   private async remembered(tool: DispatchTool, args: Raw): Promise<unknown> {
     if (tool === 'opciones_de_despacho') {
       const data = this.options[(await this.companyOf(args.despachoId)) ?? ''];
-      return data ? { data } : needsSignal('Sin señal. Las placas y los conductores de esta empresa todavía no están en el teléfono.');
+      return data ? { data } : needsSignal(!this.deps.online() ? 'Sin señal. Las placas y los conductores de esta empresa todavía no están en el teléfono.' : NO_REPLY);
     }
-    if (tool !== 'cola_de_despachos') return needsSignal(NEEDS_SIGNAL);
+    if (tool !== 'cola_de_despachos') return needsSignal(this.deps.online() ? NO_REPLY : NEEDS_SIGNAL);
     const saved = await this.deps.memory.read<SavedQueue>('queue').catch(() => null);
     if (!saved || (args.fecha !== undefined && args.fecha !== saved.raw.fecha)) return null;
     this.savedAt = saved.at;

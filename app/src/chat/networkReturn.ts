@@ -8,6 +8,12 @@ export type NetworkReading = { isConnected?: boolean; isInternetReachable?: bool
 /** Online = connected and not known to be without internet (`null` = not measured yet). */
 export const isOnline = (reading: NetworkReading): boolean => reading.isConnected === true && reading.isInternetReachable !== false;
 
+/**
+ * The device has a link, whatever Android's own «validated» check says (José 18/12: wifi that fails Google's
+ * probe reports `isInternetReachable: false` while our server answers). Only «no link» is no signal; the call has its own limit.
+ */
+export const hasLink = (reading: NetworkReading): boolean => reading.isConnected !== false;
+
 /** Only the step from offline to online counts; the first reading is not a return. */
 export function networkCameBack(before: boolean | null, now: NetworkReading): { online: boolean; cameBack: boolean } {
   const online = isOnline(now);

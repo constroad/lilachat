@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shouldRehydrate, isOnline, REHYDRATE_EVERY_MS, networkCameBack } from './networkReturn';
+import { hasLink, shouldRehydrate, isOnline, REHYDRATE_EVERY_MS, networkCameBack } from './networkReturn';
 
 describe('isOnline', () => {
   it('connected with internet, or not measured yet, is online', () => {
@@ -39,5 +39,14 @@ describe('shouldRehydrate', () => {
 
   it('not again sooner', () => {
     expect(shouldRehydrate(NOW - REHYDRATE_EVERY_MS + 1, NOW)).toBe(false);
+  });
+});
+
+describe('hasLink', () => {
+  it('wifi that Android has not validated still has a link; only no link is no signal', () => {
+    expect(hasLink({ isConnected: true, isInternetReachable: false })).toBe(true);
+    expect(hasLink({ isConnected: true, isInternetReachable: null })).toBe(true);
+    expect(hasLink({})).toBe(true);
+    expect(hasLink({ isConnected: false })).toBe(false);
   });
 });

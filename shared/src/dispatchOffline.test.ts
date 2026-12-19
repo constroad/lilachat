@@ -160,3 +160,17 @@ describe('the dispatches without signal', () => {
     expect(after.desk.state.queue).toBeNull();
   });
 });
+
+describe('a server that does not answer is never «sin señal»', () => {
+  it('with a network and nobody answering, the options say Despachos did not answer; without one, they say signal', async () => {
+    const here = phone();
+    const { port } = here.open();
+    here.net.dead = true;
+    const asked = { despachoId: 'd1' };
+    const withNetwork = (await port.send('opciones_de_despacho', asked, 'r-a')) as { message: string };
+    expect(withNetwork.message).toBe('Despachos no respondió. Inténtalo de nuevo.');
+    here.net.online = false;
+    const without = (await port.send('opciones_de_despacho', asked, 'r-b')) as { message: string };
+    expect(without.message).toMatch(/^Sin señal/);
+  });
+});

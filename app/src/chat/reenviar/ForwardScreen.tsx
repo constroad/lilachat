@@ -71,7 +71,7 @@ export function ForwardScreen(props: ForwardScreenProps) {
         <PickerHeader title={props.title ?? 'Reenviar a'} summary={props.summary} chosenCount={picker.chosen.length} topInset={insets.cabecera} onClose={props.onClose} />
         <View className="mx-4 my-3 flex-row items-center gap-2 rounded-full bg-surface-variant/60 px-4">
           <Search size={18} color={colors['on-surface-variant']} />
-          <TextInput testID="input-buscar-reenviar" value={picker.query} onChangeText={picker.setQuery} placeholder="Buscar chats o contactos" placeholderTextColor={colors['on-surface-variant']} className="min-h-[44px] flex-1 text-[15px] text-on-surface" />
+          <TextInput testID="input-buscar-reenviar" defaultValue={picker.query} onChangeText={picker.setQuery} placeholder="Buscar chats o contactos" placeholderTextColor={colors['on-surface-variant']} className="min-h-[44px] flex-1 text-[15px] text-on-surface" />
         </View>
         <FlatList
           // It gives up its height to the bar when the keyboard opens.
@@ -237,7 +237,7 @@ function SendBar(props: { names: string[]; note: string; onNote: (text: string) 
         <Text testID="elegidos-reenviar" numberOfLines={1} className="text-[14px] font-semibold text-on-surface">
           {props.names.join(', ')}
         </Text>
-        <TextInput testID="input-mensaje-reenviar" value={props.note} onChangeText={props.onNote} placeholder="Añadir un mensaje…" placeholderTextColor={colors['on-surface-variant']} className="min-h-[40px] text-[14px] text-on-surface" />
+        <TextInput testID="input-mensaje-reenviar" defaultValue={props.note} onChangeText={props.onNote} placeholder="Añadir un mensaje…" placeholderTextColor={colors['on-surface-variant']} className="min-h-[40px] text-[14px] text-on-surface" />
       </View>
       <Pressable testID="btn-enviar-reenviar" accessibilityLabel="Enviar" disabled={props.sending} onPress={props.onSend} className={`h-14 w-14 items-center justify-center rounded-full bg-primary ${props.sending ? 'opacity-60' : ''}`}>
         <Send size={22} color={colors['on-primary']} />

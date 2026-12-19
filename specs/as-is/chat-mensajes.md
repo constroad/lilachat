@@ -92,7 +92,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Lo borrado se vacía de verdad: texto, sobre y archivo (`camposDeLapida`).
 - La vista previa de la lista dice «Se eliminó este mensaje» (`TEXTO_ELIMINADO`, en cursiva) en vivo, al que borró y al otro. Lista personal: `ChatListScreen.tsx` con `aplicarBorradoALista`. Lista de un espacio y bandeja de Dali: `spaces/useSpaceChatsLive.ts` escucha `msg.deleted` desde el 03/12 y aplica `applyLiveChatEvent` (`shared/src/listaEnVivo.ts`).
 - Eliminar para mí: se oculta en todos mis dispositivos (13/11): `ocultos.ts`, `hiddenRows.ts`.
-- Reenviar: `reenviar/ForwardScreen.tsx` (frecuentes, recientes y elegidos), `frecuenciasDeEnvio.ts`.
+- Reenviar: `reenviar/ForwardScreen.tsx` (frecuentes, recientes y elegidos), `frecuenciasDeEnvio.ts`. Sus dos campos (buscar y «Añadir un mensaje…») usan `defaultValue`, no `value` (José 18/12: con `value` el teclado devolvía texto viejo y corregir una palabra en medio lo desordenaba).
   También desde el visor de fotos y videos (06/12): ver `chat-medios-y-archivos.md`.
 - Compartir hacia Lilachat desde otra app: `reenviar/IncomingShareHost.tsx`, `incomingShare.ts`.
   - 10/12 (José: «me abre el teclado pero ya no veo el input»): la barra «Añadir un mensaje…» de «Compartir en» y «Reenviar a» sube con el teclado (`KeyboardAvoidingView` en `ForwardScreen.tsx`). De borde a borde la ventana no se encoge sola, y era la única pantalla con campo al pie sin él.

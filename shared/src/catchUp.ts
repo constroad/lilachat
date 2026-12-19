@@ -26,11 +26,12 @@ export type CatchUpPhase = 'offered' | 'loading' | 'summary' | 'folding' | 'gone
 export type CatchUpEvent = 'ask' | 'answer' | 'close' | 'readToEnd' | 'folded';
 
 /** What each event does. Reading to the end folds only an offer: a summary asked for stays until «Listo». */
-export function catchUpNext(phase: CatchUpPhase, event: CatchUpEvent): CatchUpPhase {
+export function catchUpNext(phase: CatchUpPhase, event: CatchUpEvent, count = CATCH_UP_MIN): CatchUpPhase {
   if (event === 'ask') return phase === 'offered' ? 'loading' : phase;
   if (event === 'answer') return phase === 'loading' ? 'summary' : phase;
   if (event === 'folded') return phase === 'folding' ? 'gone' : phase;
-  if (event === 'readToEnd') return phase === 'offered' ? 'folding' : phase;
+  // An offer that was never drawn just goes: folding it drew «0 sin leer» on reaching the end (José 18/12).
+  if (event === 'readToEnd') return phase === 'offered' ? (catchUpShows(count, phase) ? 'folding' : 'gone') : phase;
   return phase === 'folding' || phase === 'gone' ? phase : 'folding';
 }
 

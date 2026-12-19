@@ -94,7 +94,7 @@ export function CatchUpBanner({
   // Opening marks the chat read and the count drops to 0: the offer keeps what was unread when it was made.
   const count = useRef(0);
   if (phase === 'offered' && unread > count.current) count.current = unread;
-  const send = (event: CatchUpEvent) => setPhase((now) => catchUpNext(now, event));
+  const send = (event: CatchUpEvent) => setPhase((now) => catchUpNext(now, event, count.current));
   useEffect(() => {
     if (leido) send('readToEnd');
   }, [leido]);

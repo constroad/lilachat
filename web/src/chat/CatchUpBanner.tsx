@@ -61,7 +61,7 @@ export function CatchUpBanner({ chatId, jwt, unread, sinceSeq }: { chatId: strin
   const [text, setText] = useState('');
   const count = useRef(0);
   if (phase === 'offered' && unread > count.current) count.current = unread;
-  const send = (event: CatchUpEvent) => setPhase((now) => catchUpNext(now, event));
+  const send = (event: CatchUpEvent) => setPhase((now) => catchUpNext(now, event, count.current));
   const band = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = band.current;

@@ -102,6 +102,7 @@ de la llave de release. Es público a propósito.
 ## 3. Diferencias APK vs web
 
 - «Ponme al día»: igual en APK y web desde el 18/12. En la web el chat abre al final, así que leer hasta el final no la pliega; se va con × o «Listo».
+- Llegar al final pliega la oferta solo si se estaba viendo (10 o más sin leer, `catchUpNext(phase, event, count)` en `shared/src/catchUp.ts`). Sin oferta, se va sin dibujarse: antes, en un canal con pocos no leídos (José 18/12, espacio Test, #planta), volver al final dibujaba «0 sin leer · Ponme al día» mientras se plegaba y empujaba la franja de hilos. Probado en el emulador (9 no leídos, subir y volver al final: no aparece); la web usa el mismo motor y no se probó a mano.
 - Ajuste de ausente: solo APK. El server responde igual, la configure quien la configure.
 - Pendientes: el APK tiene su pantalla en la Agenda. La web, lista y detalle lado a lado (§166).
 - Rutinas: tarjeta en Ajustes del detalle (APK) o fila en el panel de info (web). Mismo motor.

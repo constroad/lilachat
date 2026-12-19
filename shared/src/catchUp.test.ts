@@ -52,6 +52,13 @@ describe('catchUpNext', () => {
     expect(catchUpNext('summary', 'readToEnd')).toBe('summary');
   });
 
+  it('an offer never shown goes away without folding: no «0 sin leer» flash on reaching the end (José 18/12)', () => {
+    expect(catchUpNext('offered', 'readToEnd', 0)).toBe('gone');
+    expect(catchUpNext('offered', 'readToEnd', CATCH_UP_MIN - 1)).toBe('gone');
+    expect(catchUpNext('offered', 'readToEnd', CATCH_UP_MIN)).toBe('folding');
+    expect(catchUpShows(0, catchUpNext('offered', 'readToEnd', 0))).toBe(false);
+  });
+
   it('closing while Lila reads folds it too, and a late answer does not bring it back', () => {
     const folding = catchUpNext('loading', 'close');
     expect(folding).toBe('folding');

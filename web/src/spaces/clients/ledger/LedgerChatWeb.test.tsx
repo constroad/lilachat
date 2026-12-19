@@ -1,8 +1,24 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EstadoDeGrabadora, NotaDeVozGrabada } from '../../../chat/useGrabadoraDeVoz';
+
+/** The recorder, without a microphone: a tap records, and stopping it gives a note of 3 s (or nothing when discarded). */
+const recorder = { started: 0, stopped: [] as boolean[] };
+vi.mock('../../../chat/useGrabadoraDeVoz', () => ({
+  useGrabadoraDeVoz: () => {
+    const [estado, setEstado] = useState<EstadoDeGrabadora>({ fase: 'quieta' });
+    return {
+      estado,
+      empezar: async () => (recorder.started += 1, setEstado({ fase: 'grabando', ms: 7000 })),
+      terminar: async (cancelar: boolean): Promise<NotaDeVozGrabada | null> => (recorder.stopped.push(cancelar), setEstado({ fase: 'quieta' }), cancelar ? null : { file: new File(['s'], 'n.webm', { type: 'audio/webm' }), ms: 3000, onda: [] }),
+      limpiarError: () => undefined,
+    };
+  },
+}));
 import { pendingForTest } from '../../../chat/camera/cameraRequests';
 import { useFormQueueStart } from '../../../chat/commands/offline/formQueueStore';
+import { lilaChats, recordingKinds } from '../../../chat/voice/dictate';
 import { RegisterWithObrixWeb } from './RegisterWithObrixWeb';
 
 /**
@@ -25,16 +41,20 @@ let reading: unknown = READ;
 /** The payment's form asks for a field that Obrix cannot fill: it has to be completed in Portal's own form. */
 let asksBank = false;
 let submitReply: { status: number; body: unknown } = DONE;
+/** The space's assistant is on and agentes hears and speaks: the microphone and Obrix's voice are offered. */
+let voice = false;
+/** What agentes writes from a voice note. */
+let heard = '';
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
 function Signed({ children }: { children: ReactNode }) {
   useFormQueueStart(target.jwt, 'u1');
   return children;
 }
-const page = (onSaved = vi.fn()) => render(<Signed><RegisterWithObrixWeb target={target} service={service} onSaved={onSaved} /></Signed>);
+const page = (onSaved = vi.fn(), chatId?: string) => render(<Signed><RegisterWithObrixWeb target={target} chatId={chatId} service={service} onSaved={onSaved} /></Signed>);
 /** The page with its button, and the window opened through it. */
-const show = async (onSaved = vi.fn()) => {
-  page(onSaved);
+const show = async (onSaved = vi.fn(), chatId?: string) => {
+  page(onSaved, chatId);
   fireEvent.click(await screen.findByTestId('registrar-con-obrix'));
   await screen.findByTestId('chat-obrix-cuenta');
 };
@@ -43,7 +63,13 @@ const say = (text: string) => {
   fireEvent.change(screen.getByTestId('obrix-cuenta-entrada'), { target: { value: text } });
   fireEvent.click(screen.getByTestId('obrix-cuenta-enviar'));
 };
-const photo = (name = 'voucher.jpg') => fireEvent.change(screen.getByTestId('obrix-cuenta-archivo'), { target: { files: [new File(['x'], name, { type: 'image/jpeg' })] } });
+const photo = (name = 'voucher.jpg', type = 'image/jpeg') => fireEvent.change(screen.getByTestId('obrix-cuenta-archivo'), { target: { files: [new File(['x'], name, { type })] } });
+/** The voucher alone, as one message. */
+const sendPhoto = (name?: string) => {
+  photo(name);
+  fireEvent.click(screen.getByTestId('obrix-cuenta-enviar'));
+};
+const calls = (end: string) => sent.filter((call) => call.url.endsWith(end));
 const obrix = () => screen.queryAllByTestId('obrix-cuenta-obrix').map((line) => line.textContent);
 
 beforeEach(() => {
@@ -51,11 +77,23 @@ beforeEach(() => {
   reading = READ;
   asksBank = false;
   submitReply = DONE;
+  [voice, heard, recorder.started, recorder.stopped.length] = [false, '', 0, 0];
+  recordingKinds.forget();
+  lilaChats.forget();
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+    setTimeout(() => this.onended?.(new Event('ended')), 0);
+    return Promise.resolve();
+  });
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
   groups = [{ appId: 'p1', appName: 'Portal', commands: [], shortcuts: [{ key: 'registrar_pago', name: 'Registrar pago' }, { key: 'registrar_gasto', name: 'Registrar gasto' }] }];
   vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:v', revokeObjectURL: () => undefined }));
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const body = init?.body && typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null;
     sent.push({ url: String(url), body });
+    if (voice && String(url).endsWith('/voice/kinds')) return json(200, { kinds: ['audio'], talk: true });
+    if (voice && String(url).endsWith('/lila-chat')) return json(200, { chatId: 'lc1', appId: 'lila' });
+    if (String(url).endsWith('/voice/transcribe')) return json(200, { text: heard });
+    if (String(url).endsWith('/voice/say-line')) return new Response('m4a', { status: 200 });
     if (String(url).includes('/commands?place=space')) return json(200, { groups });
     if (String(url).endsWith('/shortcuts')) return json(200, { commandId: body?.shortcut === 'registrar_gasto' ? 'c2' : 'c1', appId: 'p1', appName: 'Portal', outcome: 'form', response: { responseType: 'ephemeral', form: body?.shortcut === 'registrar_gasto' ? expenseForm : paymentFormOf(asksBank) } });
     if (String(url).endsWith('/files')) return json(201, { fileId: 'f1' });
@@ -64,7 +102,10 @@ beforeEach(() => {
     return json(404, {});
   }));
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('Obrix in «Cuenta» of a service', () => {
   it('an advance: says it, sends the voucher, confirms, and writes with Portal\'s form, only after the yes', async () => {
@@ -72,7 +113,7 @@ describe('Obrix in «Cuenta» of a service', () => {
     await show(onSaved);
     say('Adelanto del cliente, segunda armada');
     await waitFor(() => expect(obrix()).toEqual(['Manda la foto del voucher y lo leo.']));
-    photo();
+    sendPhoto();
     await waitFor(() => expect(obrix().at(-1)).toBe('Leí S/ 5,000.00 del 18 de diciembre, transferencia, operación 0 0 4 5 1 2. Lo registro como adelanto: segunda armada. ¿Lo registro?'));
     // Nothing is written until the yes.
     expect(sent.some((call) => call.url.endsWith('/form'))).toBe(false);
@@ -95,7 +136,7 @@ describe('Obrix in «Cuenta» of a service', () => {
     await show();
     say('Gasto reembolsable, combustible de la camioneta, lo pagué yo');
     await waitFor(() => expect(obrix()).toEqual(['Manda la foto del voucher y lo leo.']));
-    photo('boleta.jpg');
+    sendPhoto('boleta.jpg');
     await waitFor(() => expect(obrix().at(-1)).toContain('Lo registro como gasto reembolsable a tu nombre: combustible de la camioneta. ¿Lo registro?'));
     say('Sí');
     await waitFor(() => expect(sent.some((call) => call.url.endsWith('/form'))).toBe(true));
@@ -108,7 +149,7 @@ describe('Obrix in «Cuenta» of a service', () => {
     await show();
     say('Adelanto del cliente');
     await waitFor(() => expect(obrix()).toHaveLength(1));
-    photo();
+    sendPhoto();
     await waitFor(() => expect(obrix().at(-1)).toBe('No pude leer el voucher. Dime el monto y la fecha.'));
     say('Son 4,500 soles');
     await waitFor(() => expect(obrix().at(-1)).toContain('Anoté S/ 4,500.00'));
@@ -121,7 +162,7 @@ describe('Obrix in «Cuenta» of a service', () => {
     await show();
     say('Adelanto del cliente');
     await waitFor(() => expect(obrix()).toHaveLength(1));
-    photo();
+    sendPhoto();
     await waitFor(() => expect(obrix().at(-1)).toContain('¿Lo registro?'));
     say('Sí');
     await waitFor(() => expect(obrix().at(-1)).toContain('No se pudo registrar'));
@@ -133,7 +174,7 @@ describe('Obrix in «Cuenta» of a service', () => {
     await show();
     say('Gasto de peaje');
     await waitFor(() => expect(obrix()).toEqual(['Manda la foto del voucher y lo leo.']));
-    photo();
+    sendPhoto();
     await waitFor(() => expect(obrix().at(-1)).toBe('Los gastos no están activos en este espacio. Puedo registrar el adelanto del cliente.'));
   });
 
@@ -212,7 +253,7 @@ describe('the window of Obrix over the service', () => {
     await show();
     const thread = screen.getByTestId('obrix-cuenta-lineas');
     const entry = screen.getByTestId('obrix-cuenta-entrada');
-    expect(entry).toHaveAttribute('placeholder', 'Adelanto o gasto…');
+    expect(entry).toHaveAttribute('placeholder', 'Escribe o graba un audio…');
     for (const control of [entry, screen.getByTestId('obrix-cuenta-adjuntar'), screen.getByTestId('obrix-cuenta-camara'), screen.getByTestId('obrix-cuenta-enviar')]) expect(thread).not.toContainElement(control);
     expect(screen.getByTestId('obrix-cuenta-adjuntar')).toHaveAccessibleName('Adjuntar el voucher');
     expect(screen.getByTestId('obrix-cuenta-camara')).toHaveAccessibleName('Tomar la foto del voucher');
@@ -241,6 +282,10 @@ describe('the window of Obrix over the service', () => {
       fireEvent.click(screen.getByTestId('obrix-cuenta-camara'));
       expect(pendingForTest()?.title).toBe('Voucher');
       pendingForTest()!.finish(new File(['x'], 'foto.jpg', { type: 'image/jpeg' }));
+      // What it shoots waits over the bar, like a picked file, until «Enviar».
+      await screen.findByTestId('obrix-cuenta-adjunto');
+      expect(calls('/files')).toHaveLength(0);
+      fireEvent.click(screen.getByTestId('obrix-cuenta-enviar'));
       await waitFor(() => expect(obrix().at(-1)).toContain('¿Lo registro?'));
       expect(screen.getByAltText('Voucher')).toBeInTheDocument();
     } finally {
@@ -253,7 +298,7 @@ describe('the window of Obrix over the service', () => {
     await show();
     say('Adelanto del cliente, segunda armada');
     await waitFor(() => expect(obrix()).toHaveLength(1));
-    photo();
+    sendPhoto();
     await waitFor(() => expect(obrix().at(-1)).toContain('¿Lo registro?'));
     expect(screen.queryByTestId('obrix-cuenta-tarjeta')).toBeNull();
     say('Sí');
@@ -272,7 +317,7 @@ describe('the window of Obrix over the service', () => {
     await show();
     say('Gasto reembolsable, combustible de la camioneta, lo pagué yo');
     await waitFor(() => expect(obrix()).toHaveLength(1));
-    photo('boleta.jpg');
+    sendPhoto('boleta.jpg');
     await waitFor(() => expect(obrix().at(-1)).toContain('¿Lo registro?'));
     say('Sí');
     const card = await screen.findByTestId('obrix-cuenta-tarjeta');
@@ -288,7 +333,7 @@ describe('the window of Obrix over the service', () => {
     await show();
     say('Adelanto del cliente');
     await waitFor(() => expect(obrix()).toHaveLength(1));
-    photo();
+    sendPhoto();
     await waitFor(() => expect(obrix().at(-1)).toContain('¿Lo registro?'));
     say('Sí');
     const form = await screen.findByTestId('formulario-registrar_pago');
@@ -302,5 +347,116 @@ describe('the window of Obrix over the service', () => {
     expect(screen.getByTestId('chat-obrix-cuenta')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('chat-obrix-cuenta')).toBeNull();
+  });
+});
+
+describe('one message, as a chat: the voucher and the words go together (José 18/12)', () => {
+  const READ_ADVANCE = 'Leí S/ 5,000.00 del 18 de diciembre, transferencia, operación 0 0 4 5 1 2. Lo registro como adelanto: segunda armada. ¿Lo registro?';
+  const type = (text: string) => fireEvent.change(screen.getByTestId('obrix-cuenta-entrada'), { target: { value: text } });
+  const sayLines = () => calls('/voice/say-line');
+  /** The window where the space's assistant is on: the microphone is the round button once the voice is known. */
+  const showWithVoice = async () => {
+    voice = true;
+    await show(vi.fn(), 'c9');
+    await screen.findByTestId('obrix-cuenta-hablar');
+  };
+
+  it('a photo picked and words typed wait until «Enviar», and then Obrix answers once', async () => {
+    await show();
+    photo();
+    type('Adelanto del cliente, segunda armada');
+    expect(screen.getByTestId('obrix-cuenta-adjunto')).toContainElement(screen.getByAltText('Voucher por enviar'));
+    expect(calls('/files')).toHaveLength(0);
+    expect(screen.queryAllByTestId('obrix-cuenta-mio')).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('obrix-cuenta-enviar'));
+    await waitFor(() => expect(obrix()).toEqual([READ_ADVANCE]));
+    const mine = screen.getAllByTestId('obrix-cuenta-mio');
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toHaveTextContent('Adelanto del cliente, segunda armada');
+    expect(within(mine[0]!).getByAltText('Voucher')).toBeInTheDocument();
+    // The bar is clear again.
+    expect(screen.queryByTestId('obrix-cuenta-adjunto')).toBeNull();
+    expect(screen.getByTestId('obrix-cuenta-entrada')).toHaveValue('');
+  });
+
+  it('Enter sends what is waiting', async () => {
+    await show();
+    photo();
+    type('Adelanto del cliente, segunda armada');
+    fireEvent.submit(screen.getByTestId('obrix-cuenta-entrada').closest('form')!);
+    await waitFor(() => expect(obrix()).toEqual([READ_ADVANCE]));
+  });
+
+  it('a waiting photo can be taken out, and a PDF waits with its name', async () => {
+    await show();
+    photo();
+    expect(screen.getByTestId('obrix-cuenta-enviar')).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar la foto' }));
+    expect(screen.queryByTestId('obrix-cuenta-adjunto')).toBeNull();
+    expect(screen.getByTestId('obrix-cuenta-enviar')).toBeDisabled();
+    photo('factura.pdf', 'application/pdf');
+    expect(screen.getByTestId('obrix-cuenta-adjunto')).toHaveTextContent('factura.pdf');
+    expect(screen.queryByAltText('Voucher por enviar')).toBeNull();
+    expect(calls('/files')).toHaveLength(0);
+  });
+
+  it('a recorded note goes with the waiting photo as one message, and Obrix answers aloud', async () => {
+    heard = 'Adelanto del cliente, segunda armada';
+    await showWithVoice();
+    expect(screen.getByTestId('obrix-cuenta-hablar')).toHaveAccessibleName('Grabar un audio para Obrix');
+    photo();
+    fireEvent.click(screen.getByTestId('obrix-cuenta-hablar'));
+    expect(await screen.findByTestId('obrix-cuenta-grabando')).toHaveTextContent('Grabando 0:07');
+    expect(screen.queryByTestId('obrix-cuenta-entrada')).toBeNull();
+    fireEvent.click(screen.getByTestId('obrix-cuenta-enviar'));
+    await waitFor(() => expect(obrix()).toEqual([READ_ADVANCE]));
+    expect(recorder.stopped).toEqual([false]);
+    expect(calls('/voice/transcribe')).toHaveLength(1);
+    expect(screen.getAllByTestId('obrix-cuenta-mio')).toHaveLength(1);
+    expect(screen.getByTestId('obrix-cuenta-mio')).toHaveTextContent('Adelanto del cliente, segunda armada');
+    await waitFor(() => expect(sayLines()).toHaveLength(1));
+    expect(sayLines()[0]!.body).toMatchObject({ spaceId: 's1', line: expect.objectContaining({ id: expect.any(String) }) });
+  });
+
+  it('a note that could not be written says why and keeps the photo', async () => {
+    heard = '';
+    await showWithVoice();
+    photo();
+    fireEvent.click(screen.getByTestId('obrix-cuenta-hablar'));
+    fireEvent.click(await screen.findByTestId('obrix-cuenta-enviar'));
+    expect(await screen.findByTestId('obrix-cuenta-aviso')).toHaveTextContent('No se escuchó ninguna palabra.');
+    expect(screen.getByTestId('obrix-cuenta-adjunto')).toBeInTheDocument();
+    expect(screen.queryAllByTestId('obrix-cuenta-mio')).toHaveLength(0);
+    expect(calls('/files')).toHaveLength(0);
+  });
+
+  it('the X throws the note away and nothing is sent', async () => {
+    await showWithVoice();
+    fireEvent.click(screen.getByTestId('obrix-cuenta-hablar'));
+    fireEvent.click(await screen.findByTestId('obrix-cuenta-cancelar-audio'));
+    await waitFor(() => expect(recorder.stopped).toEqual([true]));
+    expect(await screen.findByTestId('obrix-cuenta-hablar')).toBeInTheDocument();
+    expect(calls('/voice/transcribe')).toHaveLength(0);
+  });
+
+  it('with the voice muted Obrix answers only in writing', async () => {
+    await showWithVoice();
+    const toggle = screen.getByTestId('obrix-cuenta-voz');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle).toHaveAccessibleName('Encender la voz de Obrix');
+    say('Adelanto del cliente');
+    await waitFor(() => expect(obrix()).toEqual(['Manda la foto del voucher y lo leo.']));
+    expect(sayLines()).toHaveLength(0);
+  });
+
+  it('where the assistant is off there is no microphone and no voice: it only sends', async () => {
+    await show(vi.fn(), 'c9');
+    say('Adelanto del cliente');
+    await waitFor(() => expect(obrix()).toEqual(['Manda la foto del voucher y lo leo.']));
+    expect(screen.queryByTestId('obrix-cuenta-hablar')).toBeNull();
+    expect(screen.queryByTestId('obrix-cuenta-voz')).toBeNull();
+    expect(sayLines()).toHaveLength(0);
   });
 });

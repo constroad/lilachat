@@ -302,3 +302,13 @@ describe('what Obrix says aloud is shorter than what the screen writes', () => {
     expect(ledgerSpeechText({ id: 'confirm', facts: { ...facts, concept: 'Peaje', reference: undefined } })).toBe('Leí S/ 371.69 del 17 de diciembre, transferencia. Lo registro como gasto reembolsable a tu nombre: peaje. ¿Lo registro?');
   });
 });
+
+describe('José, second try (18/12)', () => {
+  it('«un pago de servicio» of fuel, to be returned, is an expense: a payment of the client is never returned', () => {
+    expect(ledgerHeardOf('Es un pago de servicio, ya te lo había dicho, ya es un comprobante por concepto de consumo de combustible para las visitas al resane, reembolsable a José Zamora. ¿Lo tienes?', NOW)).toEqual({ kind: 'expense', reimbursable: true, concept: 'Consumo de combustible para las visitas al resane' });
+  });
+  it('the advance of the client stays an advance', () => {
+    expect(ledgerHeardOf('Pago del cliente, segunda armada', NOW).kind).toBe('payment');
+    expect(ledgerHeardOf('Un pago', NOW).kind).toBe('payment');
+  });
+});

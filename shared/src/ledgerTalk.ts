@@ -140,6 +140,10 @@ const NOT_CONCEPT = [
   /¿?\s*\b(?:me )?(?:escuchas|oyes|entiendes|copias)\b\s*[?!]?/g,
   /\b(?:(?:oye|hey|hola) )?(?:obrix|orbix)\b/g,
   /\b(?:muchas )?gracias\b/g,
+  /\bya te lo (?:habia|he) dicho\b/g,
+  /¿?\s*\b(?:lo|la) tienes\b\s*[?!]?/g,
+  /\b(?:ya )?(?:es )?(?:un |el )?comprobante\b(?: por concepto de| de| por)?/g,
+  /\bpor concepto de\b/g,
   /\bpor favor\b/g,
   /\b(?:registr|anot|apunt)(?:a|e|ar)(?:me|lo|la|melo|mela)?\b(?: esto)?(?: como)?/g,
   /\bque (?:me )?(?:tienen|deben|van)(?: de| a| que)* (?:reembolsar|devolver|pagar)\w*(?: a mi)?/g,
@@ -187,10 +191,14 @@ function conceptOf(original: string): string | undefined {
 type Heard = Partial<Omit<LedgerDraft, 'hasVoucher' | 'dollars'>>;
 const defined = (heard: Heard): Heard => Object.fromEntries(Object.entries(heard).filter(([, value]) => value !== undefined)) as Heard;
 
+/** The client's own payment; a bare «pago» may be the payment of an expense («un pago de servicio» of fuel, José 18/12). */
+const CLIENT_PAYMENT = /\b(adelanto|adelantos|abono|abonos|deposito|depositos|pago del cliente|pago de cliente)\b/;
+
 function kindOf(words: string): LedgerKind | undefined {
-  const payment = PAYMENT_WORDS.test(words);
-  if (payment && !/\b(gasto|gastos|compra|insumos?)\b/.test(words)) return 'payment';
-  return EXPENSE_WORDS.test(words) ? 'expense' : payment ? 'payment' : undefined;
+  if (CLIENT_PAYMENT.test(words) && !/\b(gasto|gastos|compra|insumos?)\b/.test(words)) return 'payment';
+  // What is returned to whoever paid it is an expense: a payment of the client is never returned.
+  if (EXPENSE_WORDS.test(words) || RETURNED.test(words) || NOT_RETURNED.test(words)) return 'expense';
+  return PAYMENT_WORDS.test(words) ? 'payment' : undefined;
 }
 
 /** Who paid it: said, or answered when it was asked. */

@@ -225,7 +225,7 @@ El responsable de un informe, la nota de una observación, la de su levantamient
   - La ventana: cabecera (marca de Obrix, «Solo tú lo ves · {servicio}», ✕), el aviso «Solo tú ves esta conversación. El equipo ve el
     movimiento en Pagos y Gastos.», el hilo (bienvenida de Obrix mientras no se dijo nada; mis burbujas a la derecha, las de Obrix a la
     izquierda con su marca; el voucher como miniatura), sugerencias («Adelanto del cliente», «Gasto reembolsable», «Compra de insumos»)
-    y **la barra fija abajo** (`LedgerBar.tsx`: «+» galería, caja con la cámara dentro, micrófono o enviar). Lo registrado sale como **tarjeta
+    y **la barra fija abajo** (`LedgerBar.tsx`: «+» galería, caja con la cámara dentro, grabar un audio o enviar). Lo registrado sale como **tarjeta
     del hilo** (`LedgerCard`, `shared/src/ledgerCard.ts`: «Adelanto registrado + S/ 5,000.00», cómo se pagó, y «queda en Pagos/Gastos»;
     sin señal dice «guardado» y que se registra al volver la conexión). Archivos: `ledger/LedgerChat.tsx`, `LedgerThread.tsx`, `LedgerBar.tsx` (APK) y su gemelo web.
   - Entiende lo dicho con reglas locales, sin modelo (`shared/src/ledgerTalk.ts`: monto solo con «S/» o «soles», «5 mil soles» (o un número suelto cuando se pregunta el monto),
@@ -242,9 +242,14 @@ El responsable de un informe, la nota de una observación, la de su levantamient
   - El envío es el formulario de siempre de Portal (`registrar_pago` / `registrar_gasto`, `runAction` del espacio, con la cola sin señal
     de `formDesk`): lo valida Portal, y si lo rechaza o falta algo la tarjeta abre el formulario real con lo ya cargado (`LedgerDesk`,
     `shared/src/ledgerDesk.ts`; valores de `ledgerForm.ts`: solo los campos que el formulario trae, la descripción cortada en palabra).
-  - Voz: micrófono abierto de ida y vuelta (`useLedgerTalk.ts` sobre `LilaTalk` + `useTalkRecorder`); Obrix contesta con voz y sugerencias
-    (`POST /api/voice/say-line`, ver `bots-api-y-tarjetas.md`; el audio de las líneas fijas se guarda 6 h para contestar al instante, y la voz dice la confirmación más corta: sin los dígitos de la operación ni un concepto largo, que están en pantalla), «eso es todo» o «cierra el micrófono» lo apaga. El micrófono solo sale si el
-    espacio tiene `lilaChat` prendido y agentes ofrece voz (`useTalks`); sin voz se sigue por texto.
+  - **Como un chat normal (José 18/12, tras probarlo en su teléfono: «está muy torpe», el micrófono abierto quedaba prendido y contestaba dos veces):**
+    ya no hay micrófono abierto. La foto (galería «+» o cámara) **espera sobre la barra** (`PendingPhoto`, testID `obrix-cuenta-adjunto`, ✕ para quitarla);
+    el botón redondo **graba un audio** cuando no hay nada que enviar (`obrix-cuenta-hablar`; mientras graba, «Grabando 0:07» con 🗑 para descartarlo) y es
+    **Enviar** cuando hay texto, foto o audio. Enviar manda todo junto en **un mensaje** (`LedgerDesk.send({ text, file, thumb })`): el audio se vuelve
+    palabras (`writeNote`), la foto se lee sabiendo lo dicho, y Obrix contesta **una vez**, por escrito y en voz (`useLedgerVoice`/say-line, con un botón
+    para silenciarla en la cabecera, `obrix-cuenta-voz`; el audio de las líneas fijas se guarda 6 h y la confirmación hablada es más corta que la escrita). La voz solo sale si el espacio tiene `lilaChat` prendido y agentes ofrece voz (`useTalks`); sin voz,
+    no hay botón de grabar y se escribe. Una foto mandada antes de decir el tipo se lee en el formulario del gasto (lee factura y transferencia) y, si
+    resulta adelanto, se sube al del pago al registrar. «Un pago de servicio» de combustible «reembolsable» es gasto: un pago del cliente nunca se reembolsa.
   - Solo sale a quien puede correr `registrar_pago` o `registrar_gasto` en el espacio; si no hay ninguna, no se dibuja el botón.
   - Tras registrar, el cuadro de éxito del formulario de Portal no se abre (taparía la conversación y la voz): un formulario normal (el gasto) deja su tarjeta de Portal en la conversación; uno por pasos (el pago) no deja tarjeta de Portal y Obrix dice «Listo, registrado»; la cobranza de la página se refresca detrás.
   - **Gastos del servicio (José 18/12):** la página del servicio lista sus gastos junto a sus pagos («Gastos · S/ total», con «Por devolver» en los

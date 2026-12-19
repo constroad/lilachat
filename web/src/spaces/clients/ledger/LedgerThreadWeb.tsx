@@ -13,8 +13,8 @@ export function ObrixTile({ size }: { size: keyof typeof MARK_PX }) {
   return <span aria-hidden className="grid shrink-0 place-items-center"><Logo size={MARK_PX[size]} /></span>;
 }
 
-/** The window's header (prototype `.mhead`): who it is, that only the person sees it, and which service. */
-export function ChatHeader({ serviceName }: { serviceName: string }) {
+/** The window's header (prototype `.mhead`): who it is, that only the person sees it, which service, and `aside` at its end. */
+export function ChatHeader({ serviceName, aside }: { serviceName: string; aside?: ReactNode }) {
   return (
     <div className="flex h-11 min-w-0 items-center gap-2.5">
       <ObrixTile size="header" />
@@ -22,6 +22,7 @@ export function ChatHeader({ serviceName }: { serviceName: string }) {
         <b className="block text-[16px] leading-tight">Obrix</b>
         <span className="block truncate text-[12.5px] text-on-surface-variant">{`Solo tú lo ves · ${serviceName}`}</span>
       </span>
+      {aside}
     </div>
   );
 }

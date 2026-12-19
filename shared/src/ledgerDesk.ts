@@ -95,6 +95,36 @@ export class LedgerDesk<F> {
     });
   }
 
+  /**
+   * One message, as a chat sends it (José 18/12, «mejor como un chat normal»): what was written or said and the photo go
+   * together, the photo is read knowing what was said, and Obrix answers once.
+   */
+  send(message: { text?: string; file?: F; thumb?: string }): Promise<LedgerTurn> {
+    const text = message.text?.trim() ?? '';
+    const file = message.file;
+    if (file === undefined) return text ? this.hear(text) : Promise.resolve({ said: [], close: false });
+    return this.queue(async () => {
+      this.push({ who: 'me', text: text || 'Voucher', ...(message.thumb ? { thumb: message.thumb } : {}) });
+      const before = text ? await this.heardQuietly(text) : null;
+      if (before) return before;
+      this.emit({ busy: true });
+      try {
+        return await this.readVoucher(file);
+      } finally {
+        this.emit({ busy: false });
+      }
+    });
+  }
+
+  /** The words of a message with a photo: only the draft changes, the answer is the photo's. A yes or a goodbye still acts. */
+  private async heardQuietly(text: string): Promise<LedgerTurn | null> {
+    const step = ledgerNext(this.state, { t: 'heard', text }, this.ports.now());
+    if (step.effects.some((effect) => effect.t !== 'say')) return this.apply({ t: 'heard', text });
+    this.state = step.state;
+    this.emit({ phase: step.state.phase, draft: step.state.draft });
+    return null;
+  }
+
   /** Leaves: the forms it opened are dismissed. */
   close(): void {
     this.runs.forEach(({ run }) => run.close());
@@ -112,10 +142,13 @@ export class LedgerDesk<F> {
     return opened;
   }
 
-  /** The voucher is read in the form of the kind it is for, or in the payment's while that is not known. */
+  /**
+   * The voucher is read in the form of the kind it is for. While that is not known, in the expense's, which reads an invoice
+   * and a transfer alike (José 18/12: read in the payment's, a fuel invoice gave nothing); where expenses are off, in the payment's.
+   */
   private async readVoucher(file: F): Promise<LedgerTurn> {
-    const kind = this.state.draft.kind ?? 'payment';
-    const opened = await this.ensure(kind);
+    const kind = this.state.draft.kind ?? 'expense';
+    const opened = (await this.ensure(kind)) ?? (this.state.draft.kind ? null : await this.ensure('payment'));
     if (!opened) return this.apply({ t: 'unavailable', kind });
     const up = await opened.run.upload(file).catch((): LedgerUpload => ({ ok: false, message: CONNECTION_LOST }));
     if (!up.ok) {

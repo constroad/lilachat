@@ -1,5 +1,5 @@
 # Obrix in «Cuenta» of a service (José 18/12): the button «Registrar con Obrix» opens his chat as a sheet; an advance of the client,
-# said by text and with the voucher shot by the camera, read, confirmed and registered through Portal's own form; closing the
+# said by text with the voucher shot by the camera in ONE message, read, confirmed and registered through Portal's own form; closing the
 # sheet shows it in the service's page.
 #
 # Before: `E2E_LEDGER=1 E2E_VOICE=1 E2E_LILA_CHAT=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/), Metro up, the debug
@@ -17,14 +17,7 @@ appId: com.lilachat.app
     visible:
       id: "obrix-cuenta-bienvenida"
     timeout: 15000
-- tapOn:
-    id: "obrix-cuenta-entrada"
-- inputText: "Adelanto del cliente, segunda armada"
-- tapOn:
-    id: "obrix-cuenta-enviar"
-- extendedWaitUntil:
-    visible: "Manda la foto del voucher y lo leo\\."
-    timeout: 15000
+# As any chat (José 18/12): the photo waits over the bar, the words go with it, and Obrix answers once.
 - tapOn:
     id: "obrix-cuenta-camara"
 - extendedWaitUntil:
@@ -39,6 +32,15 @@ appId: com.lilachat.app
     timeout: 20000
 - tapOn:
     id: "btn-usar-foto"
+- extendedWaitUntil:
+    visible:
+      id: "obrix-cuenta-adjunto"
+    timeout: 15000
+- tapOn:
+    id: "obrix-cuenta-entrada"
+- inputText: "Adelanto del cliente, segunda armada"
+- tapOn:
+    id: "obrix-cuenta-enviar"
 # The voucher is read by the stub: its amount, date, method and operation come back in Obrix's words.
 - extendedWaitUntil:
     visible: ".*¿Lo registro\\?"

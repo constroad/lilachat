@@ -49,6 +49,7 @@ describe('the desk over the answers of a place', () => {
 
   it('does not open a kind the person cannot run', async () => {
     const { desk, answers } = place({ rows: { expense: row('registrar_gasto') } });
+    await desk.hear('Adelanto del cliente');
     await desk.attach('voucher.jpg');
     expect(answers.runAction).not.toHaveBeenCalled();
   });

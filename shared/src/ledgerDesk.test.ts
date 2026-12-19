@@ -70,15 +70,20 @@ describe('an expense to be returned', () => {
     expect(runs.expense!.submit).toHaveBeenCalledWith(expect.objectContaining({ deQue: 'servicio', estado: 'por_pagar', monto: 180, descripcion: 'Combustible de la camioneta', fotos: ['id-boleta.jpg'] }));
   });
 
-  it('a voucher sent before the kind is read in the payment, and goes up again to the expense when it turns out to be one', async () => {
+  it('a voucher sent before the kind is read in the expense (which reads an invoice and a transfer alike), and goes up to the payment when it turns out to be one', async () => {
     const { desk, runs } = setup({ reading: { amount: 180, date: '2026-12-18' } });
     const first = await desk.attach('boleta.jpg', 'blob:2');
     expect(first.said.map((line) => line.line?.id)).toEqual(['askKind']);
-    await desk.hear('Es un gasto, combustible');
-    await desk.hear('Lo pagué yo');
+    expect(runs.expense!.read).toHaveBeenCalled();
+    await desk.hear('Adelanto del cliente');
     await desk.hear('Sí');
-    expect(runs.expense!.upload).toHaveBeenCalledWith('boleta.jpg');
-    expect(runs.expense!.submit).toHaveBeenCalledWith(expect.objectContaining({ fotos: ['id-boleta.jpg'], estado: 'por_pagar' }));
+    expect(runs.payment!.upload).toHaveBeenCalledWith('boleta.jpg');
+    expect(runs.payment!.submit).toHaveBeenCalledWith(expect.objectContaining({ monto: 180, voucherUrl: ['id-boleta.jpg'] }));
+  });
+  it('where expenses are off, a voucher before the kind is read in the payment', async () => {
+    const { desk, runs } = setup({ off: ['expense'] });
+    await desk.attach('v.jpg', 'blob:2');
+    expect(runs.payment!.read).toHaveBeenCalled();
   });
 });
 
@@ -247,5 +252,31 @@ describe('ledgerCardOf', () => {
   });
   it('an expense paid by the company is not marked to return', () => {
     expect(ledgerCardOf({ kind: 'expense', amount: 80.5, concept: 'Peaje', reimbursable: false, hasVoucher: true, dollars: false }, now)).toEqual({ kind: 'expense', title: 'Gasto registrado', amount: 'S/ 80.50', detail: 'Peaje', tone: 'plain' });
+  });
+});
+
+describe('one message with the photo and the words together (José 18/12: «como un chat normal»)', () => {
+  const JOSE = 'Es un pago de servicio, ya te lo había dicho, ya es un comprobante por concepto de consumo de combustible para las visitas al resane, reembolsable a José Zamora. ¿Lo tienes?';
+  it('reads the photo knowing what was said, and Obrix answers once', async () => {
+    const { desk, runs } = setup({ reading: { amount: 371.69, date: '2026-12-17' } });
+    const turn = await desk.send({ text: JOSE, file: 'factura.jpg', thumb: 'blob:f' });
+    expect(turn.said.map((line) => line.line?.id)).toEqual(['confirm']);
+    expect(runs.expense!.upload).toHaveBeenCalledWith('factura.jpg');
+    expect(desk.now().draft).toMatchObject({ kind: 'expense', reimbursable: true, amount: 371.69, date: '2026-12-17', concept: 'Consumo de combustible para las visitas al resane' });
+    const lines = desk.now().lines;
+    expect(lines.map((line) => line.who)).toEqual(['me', 'obrix']);
+    expect(lines[0]).toMatchObject({ text: JOSE, thumb: 'blob:f' });
+  });
+  it('only words, or only the photo, are a message too', async () => {
+    const { desk } = setup();
+    expect((await desk.send({ text: 'Adelanto del cliente' })).said.map((line) => line.line?.id)).toEqual(['askVoucher']);
+    expect((await desk.send({ file: 'v.jpg', thumb: 'blob:v' })).said.map((line) => line.line?.id)).toEqual(['confirm']);
+    expect(await desk.send({ text: '  ' })).toEqual({ said: [], close: false });
+  });
+  it('a «sí» with a photo still saves, and the photo goes after', async () => {
+    const { desk, runs } = setup();
+    await desk.send({ text: 'Adelanto del cliente', file: 'v.jpg' });
+    await desk.send({ text: 'Sí' });
+    expect(runs.payment!.submit).toHaveBeenCalledTimes(1);
   });
 });

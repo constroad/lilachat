@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
-import { Lock, Sparkles, X } from 'lucide-react-native';
-import { formKeyOf, hasLedgerAction, type CollectionRow, type LedgerRows } from '@lilachat/shared';
+import { Lock, Sparkles, Volume2, VolumeX, X } from 'lucide-react-native';
+import { DICTATION_TEXT, formKeyOf, hasLedgerAction, type CollectionRow, type LedgerRows } from '@lilachat/shared';
 import { AppForm } from '../../../chat/commands/AppForm';
 import { pickFromGallery } from '../../../chat/commands/galleryPick';
 import { openCamera } from '../../../chat/camara/cameraRequests';
@@ -11,10 +11,11 @@ import { Logo } from '../../../ui/Logo';
 import { Sheet } from '../../../ui/Sheet';
 import { useColores } from '../../../ui/tema';
 import type { ServiceAskTarget } from '../useServiceAsk';
-import { LedgerBar, Suggestions, TalkPanel } from './LedgerBar';
+import { LedgerBar, PendingPhoto, Suggestions } from './LedgerBar';
 import { Line, Welcome } from './LedgerThread';
-import { useLedgerChat, useSeconds, type LedgerPhoto } from './useLedgerChat';
-import { useLedgerTalk } from './useLedgerTalk';
+import { useLedgerChat, useSeconds } from './useLedgerChat';
+import { useLedgerMessage } from './useLedgerMessage';
+import { useLedgerVoice } from './useLedgerVoice';
 
 type ChatProps = { target: ServiceAskTarget; chatId?: string; service: CollectionRow; rows: LedgerRows | null; onSaved: () => void };
 
@@ -34,8 +35,21 @@ export function LedgerButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** The sheet's top: Obrix's mark, whose chat this is, and the way out. */
-function SheetHeader(props: { service: string; onClose: () => void }) {
+type Voice = ReturnType<typeof useLedgerVoice>;
+
+/** Her voice on or off, where she speaks. */
+function VoiceToggle({ voice }: { voice: Voice }) {
+  const colors = useColores();
+  if (!voice.on) return null;
+  return (
+    <Pressable testID="obrix-cuenta-voz" accessibilityRole="button" accessibilityLabel={voice.muted ? 'Encender la voz de Obrix' : 'Silenciar la voz de Obrix'} accessibilityState={{ selected: !voice.muted }} onPress={() => voice.mute(!voice.muted)} className={`h-11 w-11 items-center justify-center rounded-full bg-surface ${voice.muted ? 'opacity-50' : ''}`}>
+      {voice.muted ? <VolumeX size={20} color={colors['on-surface']} /> : <Volume2 size={20} color={colors['on-surface']} />}
+    </Pressable>
+  );
+}
+
+/** The sheet's top: Obrix's mark, whose chat this is, her voice, and the way out. */
+function SheetHeader(props: { service: string; voice: Voice; onClose: () => void }) {
   const colors = useColores();
   return (
     <View className="flex-row items-center gap-2.5 border-b border-outline/10 pb-2">
@@ -44,6 +58,7 @@ function SheetHeader(props: { service: string; onClose: () => void }) {
         <Text className="text-[16px] font-bold text-on-surface">Obrix</Text>
         <Text className="text-[12.5px] text-on-surface-variant" numberOfLines={1}>{`Solo tú lo ves · ${props.service}`}</Text>
       </View>
+      <VoiceToggle voice={props.voice} />
       <Pressable testID="obrix-cuenta-cerrar" accessibilityRole="button" accessibilityLabel="Cerrar el chat" onPress={props.onClose} className="h-11 w-11 items-center justify-center rounded-full bg-surface">
         <X size={20} color={colors['on-surface']} />
       </Pressable>
@@ -61,6 +76,16 @@ function Notice() {
   );
 }
 
+/** Obrix at work (reading, saving) or the note becoming words: how long it has taken. */
+function Working({ writing, seconds }: { writing: boolean; seconds: number }) {
+  return (
+    <View testID="obrix-cuenta-trabajando" className="flex-row items-center gap-2 px-2">
+      <ActivityIndicator size="small" />
+      <Text className="text-[13px] text-on-surface-variant">{writing ? DICTATION_TEXT.writing : `Obrix está trabajando… ${Math.max(1, seconds)} s`}</Text>
+    </View>
+  );
+}
+
 /** The conversation, as it is mounted when the sheet opens and dropped when it closes: the forms it opened go with it. */
 function LedgerSheet(props: ChatProps & { onClose: () => void }) {
   const { jwt, spaceId } = props.target;
@@ -68,57 +93,38 @@ function LedgerSheet(props: ChatProps & { onClose: () => void }) {
   // The voice costs: only where the space turned its assistant on, and where agentes can hear and speak.
   const ownLila = useLilaChat(jwt, spaceId);
   const canHear = useTalks(jwt);
-  const talkOn = Boolean(ownLila) && canHear && Boolean(props.chatId);
-  const talk = useLedgerTalk({ jwt, spaceId, chatId: props.chatId ?? '', desk: chat.desk });
-  const [text, setText] = useState('');
-  const [notice, setNotice] = useState<string | null>(null);
+  const voiceOn = Boolean(ownLila) && canHear && Boolean(props.chatId);
+  const voice = useLedgerVoice({ jwt, spaceId, on: voiceOn });
+  const message = useLedgerMessage({ jwt, chatId: props.chatId ?? '', desk: chat.desk, onAnswer: voice.speak, onRecord: voice.hush });
   const scroll = useRef<ScrollView>(null);
   const { view } = chat;
   const seconds = useSeconds(view.busy);
 
-  const send = async () => {
-    const said = text.trim();
-    if (!said) return;
-    setText('');
-    await talk.announce(await chat.desk.hear(said));
-  };
-  const attach = async (photo: LedgerPhoto) => {
-    setNotice(null);
-    await talk.announce(await chat.desk.attach(photo, photo.mime.startsWith('image/') ? photo.uri : undefined));
-  };
   const fromCamera = async () => {
     const shot = await openCamera({ title: 'Voucher' });
-    if (shot === 'denied') setNotice(CAMERA_DENIED);
-    else if (shot) await attach({ uri: shot.uri, mime: shot.mime });
+    if (shot === 'denied') message.setNotice(CAMERA_DENIED);
+    else if (shot) message.setPhoto({ uri: shot.uri, mime: shot.mime });
   };
   const fromGallery = async () => {
     // A transfer's receipt is a screenshot, so it goes unstamped.
     const picked = await pickFromGallery(true);
-    if (picked) await attach(picked.shot);
+    if (picked) message.setPhoto(picked.shot);
   };
   const open = chat.answers.openForm;
   const quiet = !view.lines.some((line) => line.who === 'me');
   return (
     <View testID="chat-obrix-cuenta" className="flex-1 gap-2 px-1">
-      <SheetHeader service={props.service.name} onClose={props.onClose} />
+      <SheetHeader service={props.service.name} voice={voice} onClose={props.onClose} />
       <Notice />
       <ScrollView ref={scroll} testID="obrix-cuenta-lineas" className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingVertical: 4 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
         {view.lines.length === 0 ? <Welcome /> : null}
         {view.lines.map((line) => <Line key={line.key} line={line} />)}
-        {view.busy ? (
-          <View testID="obrix-cuenta-trabajando" className="flex-row items-center gap-2 px-2">
-            <ActivityIndicator size="small" />
-            <Text className="text-[13px] text-on-surface-variant">{`Obrix está trabajando… ${Math.max(1, seconds)} s`}</Text>
-          </View>
-        ) : null}
+        {view.busy || message.writing ? <Working writing={message.writing} seconds={seconds} /> : null}
       </ScrollView>
-      {notice ? <Text className="px-2 text-[13px] text-error">{notice}</Text> : null}
-      {talk.talking ? <TalkPanel talk={talk} /> : (
-        <>
-          {quiet ? <Suggestions onPick={setText} /> : null}
-          <LedgerBar text={text} onText={setText} onSend={() => void send()} onGallery={() => void fromGallery()} onCamera={() => void fromCamera()} onTalk={talk.start} canTalk={talkOn} />
-        </>
-      )}
+      {message.notice ? <Text className="px-2 text-[13px] text-error">{message.notice}</Text> : null}
+      {quiet && !message.photo ? <Suggestions onPick={message.setText} /> : null}
+      {message.photo ? <PendingPhoto photo={message.photo} onRemove={() => message.setPhoto(null)} /> : null}
+      <LedgerBar text={message.text} onText={message.setText} onSend={() => void message.send()} onGallery={() => void fromGallery()} onCamera={() => void fromCamera()} hasPhoto={Boolean(message.photo)} recordingMs={message.recordingMs} onRecord={() => void message.record()} onDiscard={message.discard} canRecord={voiceOn} />
       {open ? (
         <AppForm key={formKeyOf(open)} answer={open} onReadPhoto={(fileId) => chat.answers.readPhoto(open.commandId, fileId)} onSubmit={(values) => chat.answers.submitForm(open, values)} onUpload={(photo, stamp) => chat.answers.uploadPhoto(open.commandId, photo, stamp)} onRefresh={(draft) => chat.answers.refreshForm(open, draft)} onPreview={(draft) => chat.answers.previewForm(open, draft)} onClose={() => chat.answers.dismiss(open.commandId)} />
       ) : null}

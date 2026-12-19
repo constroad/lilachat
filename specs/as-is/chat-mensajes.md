@@ -446,3 +446,5 @@ La banda «Ana respondió en un hilo · Ver» no tiene diseño de Stitch (decisi
 `dialogoEliminar.appCard`, `destacados/destacados`, `info/ExportChatRow`, `info/DisappearingRow`, `copiarTexto`.
 
 **Maestro:** ninguno propio de mensajes. `app/.maestro/multiseleccion.yaml` es de la lista de chats.
+
+- **`hasLink` (José 18/12).** Junto a `isOnline` (que sigue gobernando la recuperación del socket), `hasLink` dice si hay enlace sin mirar la validación de Android; lo usan los formularios y Despachos sin señal.

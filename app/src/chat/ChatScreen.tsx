@@ -11,7 +11,7 @@ import type { FlashListRef } from '@shopify/flash-list';
 import { ChatBottom, ChatKeyboardArea } from './ChatBottom';
 import { VoiceLight } from './voice/VoiceLight';
 import type { MencionEnMensaje } from '@lilachat/shared';
-import { chatHasActionPlace, clientHeaderSubtitle, isOwnObrixChat, personOfMember } from '@lilachat/shared';
+import { chatHasActionPlace, clientHeaderSubtitle, personOfMember } from '@lilachat/shared';
 import { timed, useRenderCost } from '../diagnostico/frameMonitor';
 import { useFunActions } from './nudge';
 import { useCallBack } from './useCallBack';
@@ -443,7 +443,7 @@ export function ChatScreen({
           subtitulo={channelWork.client ? clientHeaderSubtitle(grupo.members.length) : subtitulo} grupo={esGrupoChat} cliente={Boolean(channelWork.client)}
           otroEscribe={otroEscribe}
           puedeLlamar={esGrupoChat ? !encrypted && !fueraDelGrupo : Boolean(otherUserId) && grupo.roles.get(otherUserId ?? '')?.role !== 'app'}
-          onVolver={onBack} app={appId ? { appId, spaceId: workspaceId, jwt: credential.jwt, ownObrix: isOwnObrixChat(chatId, ownLila) } : undefined}
+          onVolver={onBack} app={appId ? { appId, spaceId: workspaceId, jwt: credential.jwt } : undefined}
           onAbrirDetalle={() => setVerDetalle(true)}
           onLlamar={(conVideo) => (esGrupoChat ? callGroup(chatId, nombreVisible, conVideo) : llamar(chatId, chatName, conVideo))}
           onProgramarLlamada={() => setCreando('scheduled-call')} onEnlaceDeLlamada={() => offerCallLink({ jwt: credential.jwt, chatId, chatName: nombreVisible })}

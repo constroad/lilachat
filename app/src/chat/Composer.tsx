@@ -3,7 +3,7 @@ import { Pressable, Text } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { beginInteraction, SEND_FRAME_WINDOW_MS, timed, useRenderCost } from '../diagnostico/frameMonitor';
 import { Camera } from 'lucide-react-native';
-import { ownLilaLine, withDictated, type MencionEnMensaje, type RecordingKind } from '@lilachat/shared';
+import { ownLilaLine, talkButtonShows, withDictated, type MencionEnMensaje, type RecordingKind } from '@lilachat/shared';
 import type { MencionElegida } from '@lilachat/shared';
 import { draftToRestore, formKeyOf } from '@lilachat/shared';
 import { precalentarPermisoDeVoz, useGrabadorDeVoz, type NotaGrabada } from './useGrabadorDeVoz';
@@ -14,6 +14,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { StagedStrip, type StagedPhotos } from './StagedStrip';
 import { useHeldWork } from '../updates/heldWork';
 import { launchText } from './SendFlightLayer';
+import { TalkWithObrixButton } from './TalkWithObrixButton';
 import { GlassButton, PillButton, SendButton, StatusPill, WritingBar, WritingPill } from './writingBar/WritingBar';
 import { WritingField } from './writingBar/WritingField';
 import { useWritingField } from './writingBar/useWritingField';
@@ -352,7 +353,7 @@ export const Composer = memo(function Composer(props: {
           forma.vacio ? (
             <>
               {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). It steps aside while typing (José 16/12). */}
-              {props.commands ? <ChatQuickActions commands={props.commands} onWriteCommand={writeCommand} onStartVisit={props.onStartVisit} onTalk={talks && props.talkOn ? setTalkingWith : undefined} /> : null}
+              {props.commands ? <ChatQuickActions commands={props.commands} onWriteCommand={writeCommand} onStartVisit={props.onStartVisit} onTalk={talks && props.talkOn ? setTalkingWith : undefined} talkIsButton={Boolean(props.ownLila)} /> : null}
               <PillButton testID="btn-camara" label="Tomar una foto" Icon={Camera} onPress={props.onCamara} disabled={props.subiendo} />
             </>
           ) : null
@@ -423,6 +424,7 @@ export const Composer = memo(function Composer(props: {
       {/* One UI (15/12, prototype `.comp`): the «+», the pill and the round button float over the chat's background. */}
       {talkLine && forma.vacio ? <Text testID="fin-de-conversacion" className="px-4 py-1 text-center text-[13px] text-on-surface-variant">{talkLine}</Text> : null}
       {talkingWith && props.commands ? <TalkBar commands={props.commands} appId={talkingWith} bottom={props.margenPie} onEnd={(line) => { setTalkingWith(null); setTalkLine(line); }} /> : null}
+      {talkButtonShows({ ownChat: Boolean(props.ownLila), talks, hasCommands: Boolean(props.commands), empty: forma.vacio && !hasStaged && !props.editando, busy: talkingWith !== null || modoVoz !== 'normal' || dictation !== null }) ? <TalkWithObrixButton onPress={() => setTalkingWith(props.ownLila ?? null)} /> : null}
       {modoVoz === 'bloqueada' ? <KindSwitch kinds={kinds} kind={kind} onKind={setKind} /> : null}
       {talkingWith ? null : <WritingBar bottom={props.margenPie}>
         {props.modoSecreto === 'bloqueado' ? (

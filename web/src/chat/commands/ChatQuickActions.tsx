@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AudioLines, Zap } from 'lucide-react';
-import { commandToWrite, isTalkRow, opensDispatches, withTalkRow } from '@lilachat/shared';
+import { commandToWrite, isTalkRow, opensDispatches, withoutAssistantRows, withTalkRow } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { AppActionList } from './AppActionList';
 import { keptUploads, openDesk } from '../../spaces/dispatch/dispatchApi';
@@ -13,14 +13,15 @@ import type { ChatCommands } from './useChatCommands';
  * command that needs its text goes to the field; the rest run from here. Grey and
  * hollow like the camera beside it, no amber (José 16/12, option B of the prototype).
  */
-export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand: (text: string) => void; /** «Hablar con Lila» (José 17/12): first, and her only entry. */ onTalk?: (appId: string) => void }) {
+export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand: (text: string) => void; /** «Hablar con Obrix» (José 17/12): first, and her only entry. */ onTalk?: (appId: string) => void; /** The own chat: the pill «Hablar con Obrix» is the way in, her rows are not listed (José 18/12). */ talkIsButton?: boolean }) {
   const [open, setOpen] = useState(false);
   const { actions, appAnswers } = props.commands;
   const { jwt, spaceId, chatId } = props.commands;
-  if (!actions.length) return null;
-  const [first, ...rest] = props.onTalk ? withTalkRow(actions) : actions;
+  const listed = props.talkIsButton ? withoutAssistantRows(actions) : actions;
+  if (!listed.length) return null;
+  const [first, ...rest] = props.onTalk && !props.talkIsButton ? withTalkRow(listed) : listed;
   const talk = first && isTalkRow(first) ? first : null;
-  const rows = talk ? rest : actions;
+  const rows = talk ? rest : listed;
   return (
     <>
       <button type="button" data-testid="btn-acciones-chat" aria-label="Acciones rápidas" title="Acciones rápidas" onClick={() => setOpen(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-background">

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EstadoDeGrabadora, NotaDeVozGrabada } from '../../../chat/useGrabadoraDeVoz';
@@ -458,5 +458,82 @@ describe('one message, as a chat: the voucher and the words go together (José 1
     expect(screen.queryByTestId('obrix-cuenta-hablar')).toBeNull();
     expect(screen.queryByTestId('obrix-cuenta-voz')).toBeNull();
     expect(sayLines()).toHaveLength(0);
+  });
+});
+
+/** A recognizer that the test can make hear things: «Hey Obrix» starts a note, as the microphone does. */
+class Hearing {
+  static live: Hearing[] = [];
+  lang = '';
+  continuous = false;
+  interimResults = false;
+  onresult: ((event: { resultIndex: number; results: unknown[][] }) => void) | null = null;
+  onerror: (() => void) | null = null;
+  onend: (() => void) | null = null;
+  constructor() {
+    Hearing.live.push(this);
+  }
+  start() {}
+  abort() {}
+  hear(transcript: string) {
+    this.onresult?.({ resultIndex: 0, results: [[{ transcript }]] });
+  }
+}
+
+describe('«Hey Obrix» in the window of «Cuenta»', () => {
+  const showWithVoice = async () => {
+    voice = true;
+    await show(vi.fn(), 'c9');
+    await screen.findByTestId('obrix-cuenta-hablar');
+  };
+  beforeEach(() => {
+    Hearing.live = [];
+    localStorage.clear();
+    vi.stubGlobal('webkitSpeechRecognition', Hearing);
+  });
+
+  it('is a chip, off by default, that the person turns on and remembers; nothing listens until then', async () => {
+    await showWithVoice();
+    const chip = screen.getByTestId('obrix-cuenta-hey');
+    expect(chip).toHaveAttribute('aria-pressed', 'false');
+    expect(chip).toHaveAccessibleName('Activar el comando «Hey Obrix»');
+    expect(chip).toHaveAttribute('title', 'Escucha solo con esta ventana abierta');
+    expect(Hearing.live).toHaveLength(0);
+    fireEvent.click(chip);
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    expect(chip).toHaveAccessibleName('Apagar el comando «Hey Obrix»');
+    expect(localStorage.getItem('lilachat.heyObrix')).toBe('1');
+    expect(Hearing.live).toHaveLength(1);
+  });
+
+  it('hearing «hey Obrix» starts the note like the microphone and sends nothing by itself', async () => {
+    localStorage.setItem('lilachat.heyObrix', '1');
+    await showWithVoice();
+    await waitFor(() => expect(Hearing.live).toHaveLength(1));
+    act(() => Hearing.live[0]!.hear('hey obrix'));
+    expect(await screen.findByTestId('obrix-cuenta-grabando')).toBeInTheDocument();
+    expect(recorder.started).toBe(1);
+    expect(calls('/voice/transcribe')).toHaveLength(0);
+    expect(sent.some((call) => call.url.endsWith('/form'))).toBe(false);
+  });
+
+  it('is not drawn where the browser cannot recognize speech', async () => {
+    vi.stubGlobal('webkitSpeechRecognition', undefined);
+    await showWithVoice();
+    expect(screen.queryByTestId('obrix-cuenta-hey')).toBeNull();
+  });
+
+  it('is not drawn where the voice is off', async () => {
+    await show(vi.fn(), 'c9');
+    expect(screen.queryByTestId('obrix-cuenta-hey')).toBeNull();
+  });
+
+  it('stops listening when the window closes', async () => {
+    localStorage.setItem('lilachat.heyObrix', '1');
+    const abort = vi.spyOn(Hearing.prototype, 'abort');
+    await showWithVoice();
+    await waitFor(() => expect(Hearing.live).toHaveLength(1));
+    close();
+    await waitFor(() => expect(abort).toHaveBeenCalled());
   });
 });

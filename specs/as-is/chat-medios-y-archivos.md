@@ -101,7 +101,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   Una propuesta solo sale al canal con un «sí» dicho (`saidYes`) o un toque.
   - Solo sale cuando agentes toma lo hablado sin publicarlo: `GET /api/voice/kinds` trae `talk`, que mira la puerta `/v1/voice/spoken` de agentes (401 sin firma).
     Hasta entonces la fila no aparece: por voz nada se publica sin «sí». Ninguna llamada de pago se suma: es el mismo `/lila` que escrito (José 17/12).
-  - Entrada: ⚡ de un canal con `/lila` → «Hablar con Lila», primera y única fila de Lila (`withTalkRow`); escribir `/lila` sigue igual. La barra se vuelve
+  - Entrada: en el chat propio con el asistente, la píldora «Hablar con Obrix» (`hablar-con-obrix`) sobre la barra, con el campo vacío (18/12, `talkButtonShows`; el ⚡ de ese chat ya no trae la fila); en un canal con `/lila`, el ⚡ → «Hablar con Obrix», primera y única fila de Lila (`withTalkRow`); escribir `/lila` sigue igual. La barra se vuelve
     `TalkBar` (APK y web, `voice/`): «Escuchando…» o lo dicho en cursiva, micrófono grande que late, silenciar su voz, «Enviar al canal» cuando hay propuesta y cerrar.
     Las respuestas son las efímeras de siempre («Solo tú lo ves»). Al cerrar, «Conversación de voz · N s» sobre la barra. El micrófono se cierra mientras ella habla.
   - Chat propio con Lila (José 17/12): el 1:1 con la app de Agentes del espacio abierto (`GET /api/workspaces/:id/lila-chat`, `lilaChat.ts`), primera fila de «Apps» desde el 18/12 y solo con el interruptor del espacio prendido (ver `plataforma-espacios-y-canales.md`)

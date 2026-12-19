@@ -66,7 +66,7 @@ export function EncabezadoDelChat(props: {
   /** The ⋮'s options (José, 21/10: it opened the same as the avatar). */
   menu: ChatHeaderMenu;
   /** A 1:1 with an app: its own head (design e-26) once the space's directory knows it. */
-  app?: { appId: string; spaceId?: string; jwt: string; /** The person's own Obrix chat (José 18/12). */ ownObrix?: boolean };
+  app?: { appId: string; spaceId?: string; jwt: string };
   /** A client's channel (pending 21, design f-03): the building and its name without «#». */
   cliente?: boolean;
   /** A Dali prospect's channel (dl-02): its pieces replace the avatar, the line, the calls and the ⋮; no «#» either. */
@@ -84,7 +84,7 @@ export function EncabezadoDelChat(props: {
   const shownName = props.nombre.replace(/^# /, '');
   const channel = !props.cliente && !props.prospectHeader && props.nombre.startsWith('# ');
   const showBack = chatHeaderShowsBack(inSidePanel);
-  if (directoryApp) return <AppChatHeader app={directoryApp} spaceId={props.app?.spaceId} jwt={props.app?.jwt} connected={props.conectado} menu={props.menu} links={props.links} onBack={props.onVolver} ownObrix={props.app?.ownObrix} />;
+  if (directoryApp) return <AppChatHeader app={directoryApp} spaceId={props.app?.spaceId} jwt={props.app?.jwt} connected={props.conectado} menu={props.menu} links={props.links} onBack={props.onVolver} />;
   // One UI (José 15/12, prototype `.hd`): 62 dp on the screen's background, round 42 dp buttons, the
   // chat's picture (a person's circle, a channel's tile in its tone, a client's tile in ink) and its name.
   return (

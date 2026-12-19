@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ArrowLeft, Info, MoreVertical } from 'lucide-react-native';
-import { OWN_OBRIX, type DirectoryApp } from '@lilachat/shared';
-import { Logo } from '../../ui/Logo';
+import type { DirectoryApp } from '@lilachat/shared';
 import { ChatMenuSheet } from '../../chat/ChatMenuSheet';
 import type { ChatHeaderMenu } from '../../chat/useChatHeaderMenu';
 import { Segmentado } from '../../ui/Segmentado';
@@ -38,14 +37,7 @@ export function useAppOfChat(params: { appId?: string; spaceId?: string; jwt: st
  * calls: an app is not called. The ⋮ keeps the chat's options (search, mute),
  * which the design leaves out but a noisy app needs.
  */
-/** The line under the name: connecting, the own Obrix chat's line, or who made the app. */
-function headerLineOf(connected: boolean, ownObrix: boolean | undefined, developer: string | undefined): string {
-  if (!connected) return 'Conectando…';
-  if (ownObrix) return OWN_OBRIX.subtitle;
-  return developer ? `de ${developer}` : 'App del espacio';
-}
-
-export function AppChatHeader(props: { app: DirectoryApp; spaceId?: string; jwt?: string; connected: boolean; menu: ChatHeaderMenu; /** Its saved links, if this chat sorts them. */ links?: ReactNode; onBack: () => void; /** The person's own Obrix chat: Obrix's mark, name and line (José 18/12). */ ownObrix?: boolean }) {
+export function AppChatHeader(props: { app: DirectoryApp; spaceId?: string; jwt?: string; connected: boolean; menu: ChatHeaderMenu; /** Its saved links, if this chat sorts them. */ links?: ReactNode; onBack: () => void }) {
   const inSidePanel = useInSidePanel();
   const colors = useColores();
   const margins = useMargenes();
@@ -64,13 +56,13 @@ export function AppChatHeader(props: { app: DirectoryApp; spaceId?: string; jwt?
             <ArrowLeft size={22} color={colors['on-surface']} />
           </Pressable>
         ) : null}
-        {props.ownObrix ? <Logo tamano={HEADER_LOGO_SIZE} /> : <AppLogo avatarUrl={app.avatarUrl} size={HEADER_LOGO_SIZE} />}
+        <AppLogo avatarUrl={app.avatarUrl} size={HEADER_LOGO_SIZE} />
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center gap-1.5">
-            <Text testID="titulo-cabecera-app" numberOfLines={1} className="shrink text-base font-bold text-on-surface">{props.ownObrix ? OWN_OBRIX.name : app.name}</Text>
-            {props.ownObrix ? null : <AppBadge />}
+            <Text testID="titulo-cabecera-app" numberOfLines={1} className="shrink text-base font-bold text-on-surface">{app.name}</Text>
+            <AppBadge />
           </View>
-          <Text testID={props.connected ? undefined : 'estado-conexion'} numberOfLines={1} className="text-xs text-on-surface-variant">{headerLineOf(props.connected, props.ownObrix, app.developer)}</Text>
+          <Text testID={props.connected ? undefined : 'estado-conexion'} numberOfLines={1} className="text-xs text-on-surface-variant">{props.connected ? (app.developer ? `de ${app.developer}` : 'App del espacio') : 'Conectando…'}</Text>
         </View>
         {props.links}
         <Pressable testID="btn-info-app" accessibilityLabel={`Información de ${app.name}`} onPress={() => setTab('info')} className="h-11 w-11 items-center justify-center">

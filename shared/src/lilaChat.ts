@@ -13,13 +13,6 @@ export function ownLilaLine(text: string): string | null {
   return line && !line.startsWith('/') ? `/obrix ${line}` : null;
 }
 
-/** How that chat shows in «Apps» and in its header: as Obrix, not as the app behind it (José 18/12). */
-export const OWN_OBRIX = { name: 'Obrix', subtitle: 'Tu asistente · solo tú lo ves' } as const;
-
-/** This chat is the person's own Obrix chat of its space. */
-export const isOwnObrixChat = (chatId: string | undefined, lila: LilaChat | null | undefined): boolean =>
-  Boolean(chatId && lila && lila.chatId === chatId);
-
 const isLilaChat = (said: unknown): said is LilaChat =>
   Boolean(said) && typeof (said as LilaChat).chatId === 'string' && typeof (said as LilaChat).appId === 'string';
 

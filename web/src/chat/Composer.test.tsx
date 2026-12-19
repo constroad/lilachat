@@ -1,8 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Composer } from './Composer';
 import type { ContextoDelComposer } from './Composer';
+
+vi.mock('./voice/dictate', async (importOriginal) => ({ ...(await importOriginal<typeof import('./voice/dictate')>()), useTalks: (jwt?: string) => Boolean(jwt) }));
+vi.mock('./voice/TalkBar', () => ({ TalkBar: ({ appId }: { appId: string }) => <div data-testid="barra-de-conversacion">{appId}</div> }));
 
 const ANA = { id: 'u-ana', nombre: 'Ana' };
 const EDITING: ContextoDelComposer = { tipo: 'edicion', titulo: 'Editando', texto: 'mensaje viejo', clave: 'k1' };
@@ -211,6 +214,26 @@ describe("Composer: one's own chat with Lila (José 17/12)", () => {
     render(composer({ chatId: 'lila-dm', commands: commandsOf(vi.fn(async () => false as const)), ownLila: 'agentes' }));
     await user.type(field(), 'hola{Enter}');
     await vi.waitFor(() => expect(field().value).toBe('hola'));
+  });
+
+  it('the pill «Hablar con Obrix» shows in the own chat while the field is empty, and opens the talk (José 18/12)', async () => {
+    const user = userEvent.setup();
+    render(composer({ chatId: 'lila-dm', commands: commandsOf(vi.fn(async () => true as const)), ownLila: 'agentes', jwtParaEnlaces: 'jwt' }));
+    expect(screen.getByTestId('hablar-con-obrix')).toHaveTextContent('Hablar con Obrix');
+    await user.type(field(), 'hola');
+    expect(screen.queryByTestId('hablar-con-obrix')).toBeNull();
+    await user.clear(field());
+    await user.click(screen.getByTestId('hablar-con-obrix'));
+    expect(screen.getByTestId('barra-de-conversacion')).toHaveTextContent('agentes');
+    expect(screen.queryByTestId('hablar-con-obrix')).toBeNull();
+  });
+
+  it('no pill elsewhere, nor in the own chat when the talk is not available', () => {
+    render(composer({ chatId: 'general', commands: commandsOf(vi.fn(async () => true as const)), jwtParaEnlaces: 'jwt' }));
+    expect(screen.queryByTestId('hablar-con-obrix')).toBeNull();
+    cleanup();
+    render(composer({ chatId: 'lila-dm', commands: commandsOf(vi.fn(async () => true as const)), ownLila: 'agentes' }));
+    expect(screen.queryByTestId('hablar-con-obrix')).toBeNull();
   });
 
   it('elsewhere a plain line is only a message', async () => {

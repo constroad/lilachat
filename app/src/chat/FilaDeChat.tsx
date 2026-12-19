@@ -4,7 +4,6 @@ import { Image } from 'expo-image';
 import Animated from 'react-native-reanimated';
 import { BarChart3, Bell, BellOff, CalendarDays, Camera, Check, CheckCheck, ClipboardCheck, FileText, Lock, Mic, NotebookPen, Pin, Sticker, Video, type LucideIcon } from 'lucide-react-native';
 import {
-  OWN_OBRIX,
   formatChatTimestamp,
   nombreDeContacto,
   resolveChatPreview,
@@ -20,7 +19,6 @@ import { usePendingInChat } from './pendingInChats';
 import { useFunInRow } from './nudge';
 import { Avatar } from '../ui/Avatar';
 import { AppBadge, AppLogo } from '../spaces/apps/AppLogo';
-import { Logo } from '../ui/Logo';
 import { winkTileSource } from './winkTiles';
 import { useColores } from '../ui/tema';
 
@@ -62,7 +60,7 @@ export const FilaDeChat = memo(function FilaDeChat(props: {
   /** This chat is open on screen: it plays its own nudges, the row does not. */
   open?: boolean;
   /** A 1:1 with an app (design e-23): its square logo and the «APP» mark. */
-  app?: { avatarUrl?: string; /** The person's own Obrix chat: Obrix's mark and line, no «APP» (José 18/12). */ obrix?: boolean };
+  app?: { avatarUrl?: string };
 }) {
   const colores = useColores();
   const { chat } = props;
@@ -85,9 +83,7 @@ export const FilaDeChat = memo(function FilaDeChat(props: {
       className={`min-h-[68px] flex-row items-center gap-3 px-4 py-2 ${props.marcado ? 'bg-primary/10' : ''}`}
     >
       <View style={{ width: LIST_AVATAR_SIZE, height: LIST_AVATAR_SIZE }} className="shrink-0">
-        {props.app?.obrix ? (
-          <View testID="logo-obrix-lista" className="h-full w-full items-center justify-center"><Logo tamano={LIST_AVATAR_SIZE - 6} /></View>
-        ) : props.app ? (
+        {props.app ? (
           <AppLogo avatarUrl={props.app.avatarUrl ?? chat.avatarUrl} size={LIST_AVATAR_SIZE} />
         ) : (
           <Avatar
@@ -127,7 +123,7 @@ export const FilaDeChat = memo(function FilaDeChat(props: {
           <Text className={`min-w-0 text-base font-bold text-on-surface ${props.app ? 'shrink' : 'flex-1'}`} numberOfLines={1}>
             {props.titulo}
           </Text>
-          {props.app && !props.app.obrix ? <AppBadge /> : null}
+          {props.app ? <AppBadge /> : null}
           {props.app ? <View className="flex-1" /> : null}
           {/* Hora RELATIVA como el diseño (reloj hoy, «Ayer», el día,
               la fecha), y en ACENTO cuando hay sin leer: en el diseño la
@@ -157,7 +153,6 @@ export const FilaDeChat = memo(function FilaDeChat(props: {
             la fila, que es donde lo había puesto la primera versión. */}
         <View className="mt-0.5 flex-row items-center gap-2">
           {(() => {
-            if (props.app?.obrix) return <Text testID="subtitulo-obrix" numberOfLines={1} className="min-w-0 flex-1 text-[14px] text-on-surface-variant">{OWN_OBRIX.subtitle}</Text>;
             // EN UN CHAT SECRETO LA LISTA NO MUESTRA EL ÚLTIMO MENSAJE.
             //
             // No es una decisión de estilo: el server manda el sobre, no

@@ -1,7 +1,7 @@
 import { StagedFilesWeb, type StagedFilesProps } from './StagedFilesWeb';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { MencionElegida, MencionEnMensaje } from '@lilachat/shared';
-import { formKeyOf, ownLilaLine, withDictated, type RecordingKind } from '@lilachat/shared';
+import { formKeyOf, ownLilaLine, talkButtonShows, withDictated, type RecordingKind } from '@lilachat/shared';
 import type { SharedLocation, WinkId } from '@lilachat/shared';
 
 import type { Mencionable } from './SugerenciasDeMencion';
@@ -16,6 +16,7 @@ import { BarraDeGrabacion, DictationBar } from './BarraDeGrabacion';
 import { dictations, useDictation, useRecordingKinds, useTalks, writeNote } from './voice/dictate';
 import { turnVoiceLight } from './voice/liveVoice';
 import { TalkBar } from './voice/TalkBar';
+import { TalkWithObrixButton } from './TalkWithObrixButton';
 import { useGrabadoraDeVoz, type NotaDeVozGrabada } from './useGrabadoraDeVoz';
 import type { StickerChat } from './stickers/EmojiStickerPanel';
 import { AttachMenu } from './AttachMenu';
@@ -274,6 +275,7 @@ function ComposerField({
         </p>
       ) : null}
       </OverTheBar>
+      {talkButtonShows({ ownChat: Boolean(ownLila), talks, hasCommands: Boolean(commands), empty: !text && !staged?.files.length && contexto?.tipo !== 'edicion', busy: talkingWith !== null || recording || dictation !== null }) ? <TalkWithObrixButton onPress={() => setTalkingWith(ownLila ?? null)} /> : null}
       {commands?.appAnswers.openForm ? (
         <AppForm
           key={formKeyOf(commands.appAnswers.openForm)}
@@ -345,7 +347,7 @@ function ComposerField({
           trail={
             <>
               {/* The ⚡ of a channel or the chat with an app: its actions and its commands, one button (José 06/11). It steps aside while something is written, as in the app (16/12). */}
-              {commands && !text ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} onTalk={talks && talkOn ? setTalkingWith : undefined} /> : null}
+              {commands && !text ? <ChatQuickActions commands={commands} onWriteCommand={writeCommand} onTalk={talks && talkOn ? setTalkingWith : undefined} talkIsButton={Boolean(ownLila)} /> : null}
               <ComposerCameraButton onShot={(file) => onElegirArchivos([file])} />
             </>
           }

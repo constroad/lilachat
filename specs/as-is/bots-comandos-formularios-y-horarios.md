@@ -113,6 +113,7 @@ Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 - Compositor «/» y panel: `useChatCommands.ts`, `CommandPanel.tsx`, `commandsApi.ts`.
 - Respuestas: `EphemeralAnswers.tsx`, `useAppAnswers.ts`, `useAnsweredSince.ts`.
 - ⚡ del chat: `ChatQuickActions.tsx`, dentro de la barra de escribir, al lado de la cámara: gris y sin
+  **En el chat propio con la app (el 1:1 con Portal, 18/12)** el ⚡ ya no trae las filas del asistente («Hablar con Obrix», `/obrix`, `/lila`): las reemplaza el botón «Hablar con Obrix» (`TalkWithObrixButton.tsx`, testID `hablar-con-obrix`) sobre la barra, que abre el mismo panel de voz (`talkButtonShows`, `withoutAssistantRows` en `talkWithLila.ts`). En otros chats con el asistente la fila sigue.
   relleno como ella (José 16/12, opción B de `out_o9/v7`; antes ámbar). Sale solo si el chat tiene
   acciones y se esconde al escribir, igual que en el APK. «+» del canal: `AppActionList.tsx`. ⚡ del espacio:
   `web/src/spaces/apps/SpaceQuickActions.tsx`.

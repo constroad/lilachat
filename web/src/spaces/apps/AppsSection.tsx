@@ -1,7 +1,6 @@
 import { ChevronDown, ChevronRight, LayoutGrid, Plus } from 'lucide-react';
 import { DESKTOP_SECTION_LABEL, PHONE_SECTION_LABEL } from '../../chat/phoneList/phoneListLayout';
-import { OWN_OBRIX, installedWithoutChat, type DirectoryApp } from '@lilachat/shared';
-import { Logo } from '../../ui/Logo';
+import { installedWithoutChat, type DirectoryApp } from '@lilachat/shared';
 import type { ChatSummary } from '../../chat/types';
 import { AppBadge, AppLogo } from './AppLogo';
 import type { SpaceApps } from './useSpaceApps';
@@ -11,7 +10,7 @@ import type { SpaceApps } from './useSpaceApps';
  * as compact as the direct messages, plus the installed apps not talked to
  * yet. «Explorar apps» and «+» open the directory.
  */
-export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; folded: boolean; onToggle: () => void; selectedChatId: string | null; onOpenChat: (chat: ChatSummary) => void; /** Its rows in a card (the phone list, José 15/12). */ cardClass?: string; /** The person's own Obrix chat: drawn as Obrix (José 18/12). */ ownChatId?: string }) {
+export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; folded: boolean; onToggle: () => void; selectedChatId: string | null; onOpenChat: (chat: ChatSummary) => void; /** Its rows in a card (the phone list, José 15/12). */ cardClass?: string }) {
   const installed = (props.apps.directory?.apps ?? []).filter((app) => app.installation);
   const appOf = (appId?: string) => installed.find((app) => app.appId === appId) ?? props.apps.directory?.apps.find((app) => app.appId === appId);
   const withoutChat = installedWithoutChat(installed, props.chats);
@@ -20,18 +19,6 @@ export function AppsSection(props: { chats: ChatSummary[]; apps: SpaceApps; fold
     const unread = chat ? chat.unread : 0;
     const chatId = chat?.id ?? (app ? props.apps.openedChats[app.appId] : undefined);
     const selected = Boolean(chatId) && chatId === props.selectedChatId;
-    if (chat && chat.id === props.ownChatId) {
-      return (
-        <button key={key} type="button" data-testid="app-fila-obrix" aria-current={selected} onClick={onOpen} className={`flex min-h-[52px] w-full items-center gap-2.5 px-4 py-1.5 text-left ${selected ? 'bg-primary/10' : 'hover:bg-background'}`}>
-          <span aria-hidden className="flex shrink-0"><Logo size={28} /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-base font-bold">{OWN_OBRIX.name}</span>
-            <span className="block truncate text-[12px] text-on-surface-variant">{OWN_OBRIX.subtitle}</span>
-          </span>
-          {unread > 0 ? <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-badge px-1.5 text-xs font-bold text-on-badge">{unread}</span> : null}
-        </button>
-      );
-    }
     return (
       <button key={key} type="button" data-testid={`app-fila-${app?.appId ?? key}`} aria-current={selected} onClick={onOpen} className={`flex h-11 w-full items-center gap-2.5 px-4 text-left ${selected ? 'bg-primary/10' : 'hover:bg-background'}`}>
         <AppLogo avatarUrl={app?.avatarUrl} size={24} rounded="rounded-md" />

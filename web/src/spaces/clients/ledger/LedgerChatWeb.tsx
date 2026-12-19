@@ -5,13 +5,14 @@ import { AppForm } from '../../../chat/commands/AppForm';
 import { useLilaChat, useTalks } from '../../../chat/voice/dictate';
 import { Overlay } from '../../../ui/Overlay';
 import type { ServiceAskTarget } from '../useServiceAsk';
-import { VoiceToggle } from './LedgerBarPartsWeb';
+import { HeyObrixChip, VoiceToggle } from './LedgerBarPartsWeb';
 import { Composer, Suggestions } from './LedgerComposerWeb';
 import { ChatHeader, Thread } from './LedgerThreadWeb';
 import { useLedgerChat, useSeconds } from './useLedgerChat';
 import { useLedgerMessage } from './useLedgerMessage';
 import { useLedgerVoice } from './useLedgerVoice';
 import { useVoiceNote } from './useVoiceNote';
+import { useHeyObrixChoice, useWakeWord } from './useWakeWord';
 
 type ChatProps = {
   target: ServiceAskTarget;
@@ -39,6 +40,16 @@ export function LedgerChatWeb(props: ChatProps) {
   const voice = useLedgerVoice({ jwt, spaceId, on: voiceOn });
   const recorder = useVoiceNote(jwt, props.chatId ?? '');
   const note = voiceOn ? recorder : null;
+  const hey = useHeyObrixChoice();
+  // «Hey Obrix» starts a note as the mic does; it listens only while it is on, voice is on and nothing speaks or records.
+  const wake = useWakeWord({
+    enabled: hey.on && voiceOn && !recorder.recording && !voice.speaking,
+    onWake: () => {
+      voice.stop();
+      recorder.start();
+    },
+    onDenied: () => hey.choose(false),
+  });
   const message = useLedgerMessage({ desk: chat.desk, note: recorder, speak: voice.speak });
   const input = useRef<HTMLInputElement>(null);
   const { view } = chat;
@@ -53,7 +64,9 @@ export function LedgerChatWeb(props: ChatProps) {
     message.setText(example);
     input.current?.focus();
   };
-  const header = <ChatHeader serviceName={props.service.name} aside={voiceOn ? <VoiceToggle muted={voice.muted} onToggle={voice.toggleMute} /> : null} />;
+  const heyChip = voiceOn && wake.supported ? <HeyObrixChip on={hey.on} onToggle={() => hey.choose(!hey.on)} /> : null;
+  const aside = voiceOn ? <>{heyChip}<VoiceToggle muted={voice.muted} onToggle={voice.toggleMute} /></> : null;
+  const header = <ChatHeader serviceName={props.service.name} aside={aside} />;
   return (
     // Portal's form opens over this window: while it does, Escape and Back belong to it (it is drawn after, so it is above).
     <Overlay title="Obrix" look="chat" header={header} closeLabel="Cerrar el chat" closeTestId="obrix-cuenta-cerrar" onClose={open ? () => undefined : props.onClose}>

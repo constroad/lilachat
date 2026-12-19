@@ -1,5 +1,5 @@
 import { countdownLabel } from '@lilachat/shared';
-import { FileText, Volume2, VolumeX, X } from 'lucide-react';
+import { FileText, Mic, Volume2, VolumeX, X } from 'lucide-react';
 import { VoiceHalo } from '../../../chat/voice/VoiceLight';
 import type { PendingFile } from './useLedgerMessage';
 
@@ -40,6 +40,16 @@ export function VoiceToggle({ muted, onToggle }: { muted: boolean; onToggle: () 
   return (
     <button type="button" data-testid="obrix-cuenta-voz" aria-label={muted ? 'Encender la voz de Obrix' : 'Silenciar la voz de Obrix'} aria-pressed={!muted} onClick={onToggle} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-on-surface hover:bg-on-surface/5 ${muted ? 'opacity-50' : ''}`}>
       {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+    </button>
+  );
+}
+
+/** «Hey Obrix» on or off, in the window's header: honest about it (it listens only while this window is open). Off until chosen. */
+export function HeyObrixChip({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" data-testid="obrix-cuenta-hey" aria-pressed={on} aria-label={on ? 'Apagar el comando «Hey Obrix»' : 'Activar el comando «Hey Obrix»'} title="Escucha solo con esta ventana abierta" onClick={onToggle} className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-bold ${on ? 'bg-badge text-on-badge' : 'bg-surface text-on-surface-variant'}`}>
+      <Mic size={14} />
+      Hey Obrix
     </button>
   );
 }

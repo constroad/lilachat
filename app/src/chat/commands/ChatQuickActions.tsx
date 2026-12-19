@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { AudioLines, Zap } from 'lucide-react-native';
-import { commandToWrite, isSiteVisitShortcut, isTalkRow, opensDispatches, withTalkRow } from '@lilachat/shared';
+import { commandToWrite, isSiteVisitShortcut, isTalkRow, opensDispatches, withoutAssistantRows, withTalkRow } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { keptUploads, openDesk } from '../../spaces/dispatch/dispatchApi';
 import { QuickActionsSheet } from './QuickActionsSheet';
@@ -15,12 +15,13 @@ import type { ChatCommands } from './useChatCommands';
  * hollow like the camera beside it, no amber (José 16/12, option B of the prototype).
  */
 /** `onStartVisit`: «Visita técnica» opens the visit's screen here (José 14/11), never the app's shortcut. */
-export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand: (text: string) => void; onStartVisit?: () => void; /** «Hablar con Lila» (José 17/12): first, and her only entry. */ onTalk?: (appId: string) => void }) {
+export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand: (text: string) => void; onStartVisit?: () => void; /** «Hablar con Obrix» (José 17/12): first, and her only entry. */ onTalk?: (appId: string) => void; /** The own chat: the pill «Hablar con Obrix» is the way in, her rows are not listed (José 18/12). */ talkIsButton?: boolean }) {
   const colors = useColores();
   const [open, setOpen] = useState(false);
   const { actions, appAnswers, jwt, spaceId, chatId } = props.commands;
-  if (!actions.length) return null;
-  const [first, ...rest] = props.onTalk ? withTalkRow(actions) : actions;
+  const listed = props.talkIsButton ? withoutAssistantRows(actions) : actions;
+  if (!listed.length) return null;
+  const [first, ...rest] = props.onTalk && !props.talkIsButton ? withTalkRow(listed) : listed;
   const talk = first && isTalkRow(first) ? first : null;
   return (
     <>
@@ -30,7 +31,7 @@ export function ChatQuickActions(props: { commands: ChatCommands; onWriteCommand
       <QuickActionsSheet
         visible={open}
         title="Acciones rápidas"
-        rows={talk ? rest : actions}
+        rows={talk ? rest : listed}
         loading={false}
         failed={false}
         emptyText=""

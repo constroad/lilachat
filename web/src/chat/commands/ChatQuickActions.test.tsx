@@ -37,6 +37,13 @@ describe('ChatQuickActions', () => {
     expect(onTalk).toHaveBeenCalledWith('a9');
   });
 
+  it('in the own chat the pill is the way in: no «Hablar con Obrix» row nor her command, the others stay (José 18/12)', () => {
+    const obrix: ShortcutRow = { kind: 'command', appId: 'a9', appName: 'Portal', key: 'obrix', name: '/obrix' };
+    render(<ChatQuickActions commands={commandsWith([consumo, obrix])} onWriteCommand={vi.fn()} onTalk={vi.fn()} talkIsButton />);
+    fireEvent.click(screen.getByTestId('btn-acciones-chat'));
+    expect([...document.querySelectorAll('[data-testid^="accion-chat-"]')].map((row) => row.getAttribute('data-testid'))).toEqual(['accion-chat-registrar_consumo']);
+  });
+
   it('a chat with no actions shows no ⚡', () => {
     // Arrange / Act
     render(<ChatQuickActions commands={commandsWith([])} onWriteCommand={vi.fn()} />);

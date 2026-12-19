@@ -20,12 +20,14 @@ export function useLedgerVoice({ jwt, spaceId, on }: LedgerVoiceParams) {
   const playing = useRef<HTMLAudioElement | null>(null);
   const round = useRef(0);
   const [muted, setMuted] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const mutedNow = useRef(muted);
   mutedNow.current = muted;
 
   const stop = useCallback(() => {
     round.current += 1;
     playing.current?.pause();
+    setSpeaking(false);
   }, []);
   useEffect(() => stop, [stop]);
 
@@ -34,10 +36,12 @@ export function useLedgerVoice({ jwt, spaceId, on }: LedgerVoiceParams) {
     stop();
     const mine = round.current;
     const still = () => round.current === mine && !mutedNow.current;
+    setSpeaking(true);
     for (const said of turn.said) {
-      if (!still()) return;
+      if (!still()) break;
       if (said.line) await playLine(jwt, spaceId, said.line, playing, still);
     }
+    if (round.current === mine) setSpeaking(false);
   }, [jwt, spaceId, on, stop]);
 
   const toggleMute = useCallback(() => {
@@ -47,5 +51,5 @@ export function useLedgerVoice({ jwt, spaceId, on }: LedgerVoiceParams) {
     setMuted(next);
   }, [stop]);
 
-  return { on, muted, speak, toggleMute };
+  return { on, muted, speaking, speak, stop, toggleMute };
 }

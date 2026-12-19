@@ -211,6 +211,7 @@ export class LilaTalk<N> {
 export const LILA_TALK_COMMAND = 'obrix';
 export const ASSISTANT_ALIAS = 'lila';
 export const isAssistantCommand = (command: string | undefined | null): boolean => command === LILA_TALK_COMMAND || command === ASSISTANT_ALIAS;
+/** The name of the way in: the pill of the own chat and the ⚡ row of the others. */
 export const TALK_ROW_NAME = 'Hablar con Obrix';
 export type TalkRow = ShortcutRow & { talk: true };
 export const isTalkRow = (row: ShortcutRow): row is TalkRow => (row as Partial<TalkRow>).talk === true;
@@ -223,6 +224,17 @@ export function withTalkRow(rows: readonly ShortcutRow[]): ShortcutRow[] {
   const talk: TalkRow = { kind: 'command', appId: lila.appId, appName: lila.appName, ...(lila.avatarUrl ? { avatarUrl: lila.avatarUrl } : {}), key: LILA_TALK_COMMAND, name: TALK_ROW_NAME, description: 'Le hablas y te responde con su voz. Solo tú lo ves.', talk: true };
   return [talk, ...rows.filter((row) => !mine.includes(row))];
 }
+
+/** The ⚡ of the own assistant chat (the pill «Hablar con Obrix» is its way in): her rows are not listed, the other commands are. */
+export const withoutAssistantRows = (rows: readonly ShortcutRow[]): ShortcutRow[] => rows.filter((row) => !(row.kind === 'command' && isAssistantCommand(row.key)));
+
+/**
+ * The pill «Hablar con Obrix» (José 18/12): in the person's own chat with the assistant, where the talk is available
+ * (the space has it on, not a secret chat, the chat has its commands), while the field is empty and nothing else holds
+ * the bar (a recording, a dictation or the talk itself).
+ */
+export const talkButtonShows = (now: { ownChat: boolean; talks: boolean; hasCommands: boolean; empty: boolean; busy: boolean }): boolean =>
+  now.ownChat && now.talks && now.hasCommands && now.empty && !now.busy;
 
 /** What came back for one phrase (in the own chat with Lila it is `posted`, with her words): her answer, or what to say instead. `pending` waits for the late answer on the socket. */
 export function lilaAnswerOf(commandId: string, response: CommandResponse | undefined): LilaAnswer | { error: string } {

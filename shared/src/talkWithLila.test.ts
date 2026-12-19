@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { answerSpeech, lilaOutcomeOf, LilaTalk, withTalkRow, NEW_PHRASE, phraseStep, saidNo, saidYes, speakable, talkLengthLine, TALK_TEXT, TALK_TIMES, type PhraseClock, type TalkPorts } from './talkWithLila.js';
+import { answerSpeech, lilaOutcomeOf, LilaTalk, talkButtonShows, withoutAssistantRows, withTalkRow, NEW_PHRASE, phraseStep, saidNo, saidYes, speakable, talkLengthLine, TALK_TEXT, TALK_TIMES, type PhraseClock, type TalkPorts } from './talkWithLila.js';
 
 const run = (readings: readonly number[], step = 100) => {
   let clock: PhraseClock = NEW_PHRASE;
@@ -147,6 +147,16 @@ describe('Lila in the ⚡ and her answers', () => {
     const both = withTalkRow([row('obrix'), row('lila'), row('clima')]);
     expect(both.map((one) => [one.key, one.name])).toEqual([['obrix', 'Hablar con Obrix'], ['clima', '/clima']]);
     expect(withTalkRow([row('clima')])).toEqual([row('clima')]);
+  });
+  it('the own chat lists no assistant row (the pill is its way in); the other commands stay', () => {
+    expect(withoutAssistantRows([row('obrix'), row('lila'), row('clima'), row('cubicar', 'shortcut')]).map((one) => one.key)).toEqual(['clima', 'cubicar']);
+    expect(withoutAssistantRows([row('clima')])).toEqual([row('clima')]);
+  });
+  it('the pill «Hablar con Obrix» shows only in the own chat, with the talk on, the field empty and the bar free', () => {
+    const base = { ownChat: true, talks: true, hasCommands: true, empty: true, busy: false };
+    expect(talkButtonShows(base)).toBe(true);
+    for (const off of ['ownChat', 'talks', 'hasCommands', 'empty'] as const) expect(talkButtonShows({ ...base, [off]: false })).toBe(false);
+    expect(talkButtonShows({ ...base, busy: true })).toBe(false);
   });
   it('an answer, a proposal, a late one and a failure', () => {
     const base = { commandId: 'c1', appId: 'a1', appName: 'Lila' };

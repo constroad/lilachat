@@ -42,9 +42,15 @@ const ALWAYS_BORN_OFF: ReadonlySet<string> = new Set([itemKey('shortcut', DISPAT
 /** Before the migration to all off (José's go, §2.1): actions global, every channel, the 1:1 open, anyone, as it was. */
 const legacyOf = (kind: AppItemKind): AppItemSetting => ({ global: kind === 'shortcut', channels: 'all', direct: true, who: { kind: 'everyone' } });
 
+/**
+ * A command renamed keeps the admin's choice made under its old name (José 19/12: «para todos» was saved for `/lila`,
+ * the command became `/obrix`, and a member of a shared channel lost it). The new name wins once it has its own.
+ */
+const RENAMED_COMMANDS: Readonly<Record<string, string>> = { obrix: 'lila' };
+
 /** `legacy`: an installation not migrated yet keeps the old defaults, so deploying does not switch anything off by itself. */
 export function itemSettingOf(stored: StoredItemSettings | undefined, kind: AppItemKind, key: string, legacy = false, audience?: ShortcutAudience): AppItemSetting {
-  const saved = stored?.[itemKey(kind, key)] ?? {};
+  const saved = stored?.[itemKey(kind, key)] ?? (kind === 'command' ? stored?.[itemKey(kind, RENAMED_COMMANDS[key] ?? key)] : undefined) ?? {};
   const bornOff = ALWAYS_BORN_OFF.has(itemKey(kind, key));
   const base = legacy && !bornOff ? legacyOf(kind) : ALL_OFF;
   const suggested: ItemWho = !legacy && !bornOff && audience === 'everyone' ? { kind: 'everyone' } : base.who;

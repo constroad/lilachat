@@ -7,6 +7,18 @@ const CAJA = '6ad8b0cb30ce97957f4acc05';
 const ANA = '6ad8b0cb30ce97957f4acc06';
 const LUIS = '6ad8b0cb30ce97957f4acc07';
 
+describe('a renamed command keeps its setting', () => {
+  const lila = { global: false, channels: ['c1'], direct: false, who: { kind: 'everyone' as const } };
+  it('/obrix reads what the admin saved for /lila until it has its own', () => {
+    expect(itemSettingOf({ 'command:lila': lila }, 'command', 'obrix')).toEqual(lila);
+    expect(itemSettingOf({ 'command:lila': lila, 'command:obrix': { who: { kind: 'admins' } } }, 'command', 'obrix').who).toEqual({ kind: 'admins' });
+  });
+  it('other commands and shortcuts do not borrow', () => {
+    expect(itemSettingOf({ 'command:lila': lila }, 'command', 'clima')).toEqual(ALL_OFF);
+    expect(itemSettingOf({ 'command:lila': lila }, 'shortcut', 'obrix')).toEqual(ALL_OFF);
+  });
+});
+
 describe('the audience an app suggests for its shortcut (José, 04/11: attendance for all, tanks for whoever we choose)', () => {
   it('fills «Quién puede usarlo» with everyone, and it still starts off', () => {
     expect(itemSettingOf(undefined, 'shortcut', 'marcar_asistencia', false, 'everyone')).toEqual({ ...ALL_OFF, who: { kind: 'everyone' } });

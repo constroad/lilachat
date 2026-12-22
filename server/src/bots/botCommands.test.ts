@@ -212,6 +212,26 @@ describe('a channel shared with another space (José 11/11, like Slack Connect)'
     const outcome = await invoke(channel, { app_id: appId, command: 'clima', text: '' }, asGuest).expect(200);
     expect(outcome.body).toMatchObject({ outcome: 'ephemeral', response: { text: 'Lurín: 24 °C' } });
   });
+
+  // Nikole, 22/12, web, Globofast › administracion: «No tienes permiso para usar /obrix aquí». Inframaq's admin saved
+  // «para todos» in that channel under `command:lila`; the command became `/obrix` and had no setting of its own.
+  it('a guest uses /obrix where the admin opened /lila before the rename, with the settings production has', async () => {
+    const { appId, token } = await install();
+    await request(app).put('/api/bots/commands').set(asBot(token)).send({ commands: [{ command: 'obrix', description: 'Pregúntale a Obrix' }, { command: 'lila', description: 'Pregúntale a Obrix' }] }).expect(200);
+    const forEveryoneHere = { global: false, channels: [String(channel)], direct: false, who: { kind: 'everyone' } };
+    await BotInstallationModel.updateOne({ appId }, { $set: { itemsV2: true, itemSettings: { 'command:lila': forEveryoneHere } } });
+    const guestSpace = (await WorkspaceModel.create({ name: 'Globofast', ownerId: jose, joinCode: 'GLOB-5678' }))._id;
+    const guest = (await UserModel.create({ phone: '911222444', name: 'Nikole' }))._id;
+    await WorkspaceMemberModel.create({ workspaceId: guestSpace, userId: guest, phone: '51911222444', role: 'admin', status: 'active' });
+    await SharedChannelModel.create({ chatId: channel, ownerWorkspaceId: spaceId, workspaceId: guestSpace, status: 'active', invitedBy: jose, acceptedBy: jose });
+    await ChatModel.updateOne({ _id: channel }, { $set: { 'channel.shared': true }, $push: { members: { userId: guest, role: 'member' } } });
+    answer = json(200, { text: 'Hola, Nikole' });
+    const asGuest = asUser(() => guest);
+    const menu = (await request(app).get(`/api/workspaces/${guestSpace}/commands?chat=${channel}`).set(asGuest).expect(200)).body.groups;
+    expect(menu[0].commands.map((entry: { command: string }) => entry.command)).toEqual(['obrix', 'lila']);
+    const outcome = await request(app).post(`/api/chats/${channel}/commands`).set(asGuest).send({ app_id: appId, command: 'obrix', text: 'hola' }).expect(200);
+    expect(outcome.body).toMatchObject({ outcome: 'ephemeral', response: { text: 'Hola, Nikole' } });
+  });
 });
 
 describe('an app restarting in a deploy (agentes, 23/10: a 502 while it came back up)', () => {

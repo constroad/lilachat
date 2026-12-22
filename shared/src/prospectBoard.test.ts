@@ -206,8 +206,14 @@ describe('unreadFirst (José 23/11: scroll para adivinar cuál no leyó)', () =>
     expect(unreadFirst(chats).map((chat) => chat.id)).toEqual(['c2', 'c4', 'c1', 'c3']);
   });
 
-  it('is stable: the recency order already in the list survives within each group', () => {
+  it('is stable: without dates the order of the list survives within each group', () => {
     expect(unreadFirst([{ id: 'c1', unread: 0 }, { id: 'c2', unread: 0 }])).toEqual([{ id: 'c1', unread: 0 }, { id: 'c2', unread: 0 }]);
+  });
+
+  it('orders each group by the latest message, since the server lists them as they were made; a chat marked unread is unread (José 22/12)', () => {
+    const at = (day: number) => ({ lastMessage: { at: `2026-12-${String(day).padStart(2, '0')}T10:00:00Z` } });
+    const chats = [{ id: 'made-first', unread: 0, ...at(1) }, { id: 'unread-old', unread: 2, ...at(5) }, { id: 'read-new', unread: 0, ...at(22) }, { id: 'marked', unread: 0, markedUnread: true, ...at(3) }, { id: 'unread-new', unread: 1, ...at(21) }];
+    expect(unreadFirst(chats).map((chat) => chat.id)).toEqual(['unread-new', 'unread-old', 'marked', 'read-new', 'made-first']);
   });
 
   it('with nothing unread or an empty list, the order does not change', () => {

@@ -129,6 +129,7 @@ Carpeta `app/src/spaces/`:
     tinta (`bg-on-surface`, negro en claro y claro en oscuro). La lista personal: chips
     con borde (el activo relleno de tinta), «Archivados» en su tarjeta y las filas en una.
 - Moverse: `SpaceSwitcherSheet` (e-06), `SpaceChatsScreen` (e-07, con secciones),
+- Orden de la pestaña «Chats» del espacio (José 22/12, lo vio en Dali en el APK): en cada sección lo que tiene algo sin leer (o «Marcar como no leído») va primero, y luego lo más reciente (`unreadThenRecent` de `shared/src/chatOrder.ts`, igual en el APK y la web). Canales: sin leer primero, luego #general y por nombre (`spaceSections`). «Clientes»: sin leer primero, luego el último movimiento, para que «Ver más» no esconda uno sin leer (`splitClients`). El server lista los chats en el orden en que se crearon: el orden lo pone siempre la pantalla.
 - Chat propio con el asistente (José 17/12; desde el 18/12 ya no va fijo arriba: confundía): es la primera fila de «Apps» (`spaceSections`, `GET /api/workspaces/:id/lila-chat`). Solo existe si un admin prendió «Chat y voz con Obrix» en Ajustes del espacio (`lilaChat` del espacio, nace apagado porque tiene costo; en producción solo Constroad) y la app de Agentes con `/lila` está instalada. Apagado, tampoco sale «Hablar con Obrix» (la píldora del chat propio ni la fila del ⚡) y el server rechaza la voz (`assistant_off`); escribir `/lila …` sigue igual. Detalle en `chat-medios-y-archivos.md`.
   `currentSpace.ts`, `seenSpaces.ts`, `spaceCache.ts`, `useSpaceChatsLive.ts`.
 - Lista del espacio en vivo (03/12): mensaje nuevo, mi leído y «Eliminar para todos» se aplican con `applyLiveChatEvent` (`shared/src/listaEnVivo.ts`), igual en la app (`useSpaceChatsLive.ts`) y en la web (`useSpacesWeb.tsx`). Un borrado deja «Se eliminó este mensaje» sin recargar. Una edición todavía no actualiza la vista previa.
@@ -223,6 +224,7 @@ Las reglas de permisos son las mismas: vienen de `shared` y el server las aplica
 
 ## 4. Historia reciente
 
+- **22/12** · La pestaña «Chats» de cada espacio pone primero lo sin leer y luego lo más reciente, en cada sección y en «Clientes» (APK y web).
 - **17/12** · Web en el teléfono: «Atrás» cierra el selector de espacios, los archivados y la búsqueda de la lista. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
   - Con algo escrito o tomado sin guardar, salir (Atrás, Escape, la × o tocar fuera) pregunta «¿Descartar lo que escribiste?» al crear un canal o un espacio.
 

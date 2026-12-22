@@ -32,6 +32,11 @@ describe('splitClients', () => {
     expect(split.archivedUnread).toBe(1);
     expect([...clientChatIds(clients)]).toEqual(['chat-a', 'chat-b', 'chat-c', 'chat-d']);
   });
+  it('a client with something unread goes first, then the newest, so «Ver más» never hides it (José 22/12)', () => {
+    const clients = [client('new', { last_activity_at: daysAgo(0) }), client('old', { last_activity_at: daysAgo(20) }), client('mid', { last_activity_at: daysAgo(3) })];
+    const split = splitClients(clients, [chat('old', 2), { ...chat('mid'), markedUnread: true }]);
+    expect(split.live.map((entry) => entry.client.id)).toEqual(['mid', 'old', 'new']);
+  });
   it('a client with only quotes (no order, no service) is not listed, unless its channel has something unread (José, 30/10)', () => {
     // Arrange
     const quoted = client('q', { orders_total: 0, last_order_at: null });

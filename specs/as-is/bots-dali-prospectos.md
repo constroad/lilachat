@@ -126,9 +126,11 @@ remitentes posibles, así que cada mensaje trae el suyo.
   (equipo + prospecto `listing:'chat'`) y `whatsappGroups` (`chat.whatsapp === true`). Única fuente de
   verdad para web y APK; sin WhatsApp en el espacio, `whatsappGroups` sale vacío y no cambia nada visible.
 - `unreadFirst` (`prospectBoard.ts`, 23/11, pedido vía agentes: «scroll para adivinar cuál no leyó»): los
-  chats con algo sin leer van primero dentro de cada sección de `daliChatSections` (`DaliSpace.tsx`, web y
-  APK), ordenamiento estable — conserva la recencia que ya traía la lista dentro de cada grupo. Nunca toca
-  el orden de Bandeja, que no pasa por `daliChatSections`.
+  chats con algo sin leer (o marcados como no leídos) van primero dentro de cada sección de `daliChatSections`
+  (`DaliSpace.tsx`, web y APK), y dentro de cada grupo el último mensaje más reciente (`unreadThenRecent`,
+  22/12). Antes era un orden estable sobre la lista del server, que viene en el orden en que se crearon los
+  chats, no por fecha: los leídos salían desordenados y un chat marcado como no leído quedaba entre ellos.
+  Nunca toca el orden de Bandeja, que no pasa por `daliChatSections`.
 - Conflictos: `prospectChange.ts` (409 → «Alguien lo cambió antes que tú…»).
 - **Bandeja One UI (lote 4, 16/12/2026, prototipo `out_o9/v5`, `daliInbox()`)**: `prospectInboxView.ts`, una sola
   fuente para web y APK.

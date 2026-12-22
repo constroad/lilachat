@@ -1,4 +1,5 @@
 import { CLIENT_LIVE_DAYS, type ArchivedAgeGroup, type ClientServiceStatus } from './clientChannels.js';
+import { unreadOnTop } from './chatOrder.js';
 import { memberCountLabel } from './flatLayout.js';
 import { isMoneyRecord, type MyClientAccess } from './clientAccess.js';
 import type { ServiceFacts } from './serviceFacts.js';
@@ -29,7 +30,7 @@ export type SpaceClient = {
   /** José 30/10 night: the tabs and stages I see, and whether I see money. An older server leaves it out. */
   access?: MyClientAccess;
 };
-type ClientChat = { id: string; unread: number; lastAt?: string };
+type ClientChat = { id: string; unread: number; markedUnread?: boolean | undefined; lastAt?: string };
 export type ClientEntry<T extends ClientChat> = { client: SpaceClient; chat: T | null };
 export type ArchivedClientsFilter = 'all' | 'unread' | 'recent';
 
@@ -61,13 +62,15 @@ const lastMovement = <T extends ClientChat>(entry: ClientEntry<T>) => Math.max(D
  */
 const isListed = <T extends ClientChat>(entry: ClientEntry<T>) => entry.client.orders_total > 0 || entry.client.services.length > 0 || (entry.chat?.unread ?? 0) > 0;
 
-/** Live and archived clients with their chat (only the ones whose channel this person is in), the newest first. */
+const NO_CHAT = { unread: 0 };
+
+/** Live and archived clients with their chat (only the ones whose channel this person is in): something unread first (José 22/12), then the newest. */
 export function splitClients<T extends ClientChat>(clients: readonly SpaceClient[], chats: readonly T[]): { live: ClientEntry<T>[]; archived: ClientEntry<T>[]; archivedUnread: number } {
   const chatById = new Map(chats.map((chat) => [chat.id, chat]));
   const entries = clients
     .map((client) => ({ client, chat: chatById.get(client.chat_id) ?? null }))
     .filter(isListed)
-    .sort((a, b) => lastMovement(b) - lastMovement(a));
+    .sort((a, b) => unreadOnTop(a.chat ?? NO_CHAT, b.chat ?? NO_CHAT) || lastMovement(b) - lastMovement(a));
   const archived = entries.filter((entry) => !entry.client.live);
   return { live: entries.filter((entry) => entry.client.live), archived, archivedUnread: archived.filter((entry) => (entry.chat?.unread ?? 0) > 0).length };
 }

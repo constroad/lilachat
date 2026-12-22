@@ -115,7 +115,8 @@ describe('SpaceChatList', () => {
   it('channels, groups and direct messages in sections, folded with the arrow, with the code to copy at the foot', async () => {
     const onOpenChat = vi.fn();
     render(list([chat('c1', { name: 'planta', channel: { visibility: 'public' }, unread: 3 }), chat('c2', { name: 'general', channel: { visibility: 'public' } }), chat('g1', { name: 'Compras de obra' }), chat('d1', { kind: 'direct', name: 'Ana Torres' })], { onOpenChat }));
-    expect(await screen.findByTestId('seccion-channels')).toHaveTextContent(/general.*planta/);
+    // #planta has 3 unread: it goes before #general (José 22/12: unread first in every section).
+    expect(await screen.findByTestId('seccion-channels')).toHaveTextContent(/planta.*general/);
     expect(screen.getByTestId('seccion-groups')).toHaveTextContent('Compras de obra');
     expect(screen.getByTestId('seccion-directs')).toHaveTextContent('Ana Torres');
     expect(screen.getByTestId('titulo-espacio')).toHaveTextContent('3 miembros · Construcción');

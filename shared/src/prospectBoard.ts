@@ -1,4 +1,5 @@
 import { compareNames } from './compareText.js';
+import { unreadThenRecent, type OrderedChat } from './chatOrder.js';
 import { shownProspectPhone, type ProspectAttendedBy, type ProspectSource } from './prospects.js';
 import { PROSPECT_STAGES, type ProspectField, type ProspectFollowUpDraft, type ProspectIntent, type ProspectKind, type ProspectQuestion, type ProspectQuote, type ProspectService, type ProspectStage } from './prospectInsight.js';
 import type { LossReason, NextActionKind, ProspectOutcome } from './prospectSeller.js';
@@ -112,9 +113,13 @@ export function daliChatSections<T extends DaliChatRef>(chats: readonly T[], pro
   return { directs, whatsappGroups };
 }
 
-/** The Chats tab, unread first (José 23/11: scrolling to guess which one is unread); stable, so recency keeps ordering within each group. */
-export function unreadFirst<T extends { unread: number }>(chats: readonly T[]): T[] {
-  return [...chats].sort((a, b) => (b.unread > 0 ? 1 : 0) - (a.unread > 0 ? 1 : 0));
+/**
+ * The Chats tab, unread first (José 23/11: scrolling to guess which one is unread), then the latest activity. The
+ * server lists the chats as they were made, not by date: a stable sort over it left the read ones out of order
+ * and a chat marked unread among them (José 22/12).
+ */
+export function unreadFirst<T extends OrderedChat>(chats: readonly T[]): T[] {
+  return [...chats].sort(unreadThenRecent);
 }
 
 export type DaliTabUnread = { inbox: number; chats: number };

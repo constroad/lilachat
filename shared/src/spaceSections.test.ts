@@ -33,6 +33,27 @@ describe('spaceSections', () => {
     ]);
   });
 
+  it('in every section what has something unread goes first, then the newest; one\'s own Lila stays first in «Apps» (José 22/12)', () => {
+    const unread = (id: string, kind: 'direct' | 'group', at: string, extra: Parameters<typeof chat>[3] & { markedUnread?: boolean } = {}) => ({ ...chat(id, kind, at, extra), unread: extra.markedUnread ? 0 : 1 });
+    const sections = spaceSections(
+      [
+        ...chats.map((one) => ({ ...one, unread: 0 })),
+        unread('d-old', 'direct', '2026-10-01T08:00:00Z', { name: 'Rosa' }),
+        unread('d-marked', 'direct', '2026-10-02T08:00:00Z', { name: 'Raúl', markedUnread: true }),
+        unread('c-zeta', 'group', '2026-10-01T08:00:00Z', { name: 'zeta', channel: { visibility: 'public' } }),
+        unread('a-old', 'direct', '2026-10-01T08:00:00Z', { name: 'Vieja', appId: 'app-vieja' }),
+        { ...chat('lila', 'direct', '2026-09-01T08:00:00Z', { name: 'Obrix', appId: 'app-lila' }), unread: 0 },
+      ],
+      'lila',
+    );
+    expect(sections.map((section) => [section.key, section.chats.map((one) => one.id)])).toEqual([
+      ['channels', ['c-zeta', 'c-general', 'c-admin', 'c-flota']],
+      ['groups', ['g2', 'g1']],
+      ['directs', ['d-marked', 'd-old', 'd1', 'd2']],
+      ['apps', ['lila', 'a-old', 'a-portal', 'a-pulso']],
+    ]);
+  });
+
   it('a group made before the rule still shows in its section', () => {
     const sections = spaceSections([chat('g1', 'group', '2026-10-21T09:30:00Z', { name: 'Choferes' })]);
     expect(sections.find((section) => section.key === 'groups')?.chats.map((one) => one.id)).toEqual(['g1']);

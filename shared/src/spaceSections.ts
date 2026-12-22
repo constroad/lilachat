@@ -1,7 +1,8 @@
 import { ENLACE_DE_DESCARGA } from './invitacion.js';
 import { normalizeJoinCode } from './workspaces.js';
-import { compareNames, compareOrdinal } from './compareText.js';
+import { compareNames } from './compareText.js';
 import { APP_ORIGIN_PATTERN, APP_WEB_URL } from './appHosts.js';
+import { unreadOnTop, unreadThenRecent } from './chatOrder.js';
 
 /**
  * The chats of a company space by sections, like Slack (designs `s-03` and
@@ -9,29 +10,31 @@ import { APP_ORIGIN_PATTERN, APP_WEB_URL } from './appHosts.js';
  * (#general first), the rest by their last activity. Every section shows,
  * even empty (channels keep their «Agregar canal»), except groups: a space
  * creates channels, not groups (pending 109, José 28/10), so it only lists
- * the ones made before. PURE.
+ * the ones made before. In every section what has something unread goes
+ * first (José 22/12: he scrolled to find it). PURE.
  */
 export type SpaceSectionKey = 'channels' | 'groups' | 'directs' | 'apps' | `shared:${string}`;
-type SpaceChat = { id?: string; kind: 'direct' | 'group' | 'notas'; name?: string; channel?: { visibility: string } | null; lastAt?: string; appId?: string; sharedFrom?: { workspaceId: string; name: string; logoUrl?: string } | null };
+type SpaceChat = { id?: string; kind: 'direct' | 'group' | 'notas'; name?: string; unread?: number; markedUnread?: boolean | undefined; channel?: { visibility: string } | null; lastAt?: string; appId?: string; sharedFrom?: { workspaceId: string; name: string; logoUrl?: string } | null };
 /** `space`: the owner of the channels of a `shared:<id>` section, for its name and logo (José 11/11). */
 export type SpaceSection<T> = { key: SpaceSectionKey; title: string; chats: T[]; space?: { id: string; name: string; logoUrl?: string } };
 
-const byRecent = (a: SpaceChat, b: SpaceChat) => compareOrdinal(b.lastAt ?? '', a.lastAt ?? '');
 const byChannelName = (a: SpaceChat, b: SpaceChat) => {
+  const unread = unreadOnTop(a, b);
+  if (unread) return unread;
   if (a.name === 'general') return -1;
   if (b.name === 'general') return 1;
   return compareNames(a.name ?? '', b.name ?? '');
 };
 
 export function spaceSections<T extends SpaceChat>(all: readonly T[], ownLila?: string | null): SpaceSection<T>[] {
-  const groups = all.filter((chat) => chat.kind === 'group' && !chat.channel).sort(byRecent);
+  const groups = all.filter((chat) => chat.kind === 'group' && !chat.channel).sort(unreadThenRecent);
   // One's own chat with Lila is a row of «Apps», first there (José 18/12: pinned on top it confused people).
-  const ownFirst = (a: T, b: T) => Number(b.id === ownLila) - Number(a.id === ownLila) || byRecent(a, b);
+  const ownFirst = (a: T, b: T) => Number(b.id === ownLila) - Number(a.id === ownLila) || unreadThenRecent(a, b);
   return [
     { key: 'channels', title: 'Canales', chats: all.filter((chat) => chat.channel && !chat.sharedFrom).sort(byChannelName) },
     ...sharedSections(all),
     ...(groups.length ? [{ key: 'groups' as const, title: 'Grupos', chats: groups }] : []),
-    { key: 'directs', title: 'Mensajes directos', chats: all.filter((chat) => chat.kind === 'direct' && !chat.appId).sort(byRecent) },
+    { key: 'directs', title: 'Mensajes directos', chats: all.filter((chat) => chat.kind === 'direct' && !chat.appId).sort(unreadThenRecent) },
     // The 1:1s with apps, like Slack's «Apps» (design e-23): the list adds the installed apps not talked to yet.
     { key: 'apps', title: 'Apps', chats: all.filter((chat) => chat.kind === 'direct' && chat.appId).sort(ownFirst) },
   ];

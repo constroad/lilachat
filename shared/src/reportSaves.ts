@@ -3,7 +3,8 @@ import type { FormSubmitReply, TimemarkStampAsked } from './appActions.js';
 import type { ViewableFile } from './fileViewer.js';
 import type { CommandNotice, EphemeralAnswer } from './botCommands.js';
 import { applySavedSection, carriedValuesOf, sectionAt, sectionFormOf, type DocumentSection, type FieldDocument, type FormSection, type RepeatItem, type RepeatSection, type SectionPath, type SectionTemplate } from './fieldDocument.js';
-import { PUBLISH_LABEL, REPORT_KEEPER, sectionBadge, type DevicePlace } from './reportCreation.js';
+import { PUBLISH_LABEL, REPORT_KEEPER, reportTypeLabel, sectionBadge, type DevicePlace } from './reportCreation.js';
+import type { ServiceReport } from './serviceDetail.js';
 
 /**
  * What a field report keeps on the phone until Portal has it (spec
@@ -386,4 +387,30 @@ export function queueLine(count: number, offline: boolean): string {
   const noun = count === 1 ? 'cambio' : 'cambios';
   if (!offline) return `${count} ${noun} enviándose`;
   return `${count} ${noun} sin enviar. ${count === 1 ? 'Sale solo' : 'Salen solos'} cuando vuelva la señal.`;
+}
+
+const LOCAL_REPORT_PREFIX = 'local:';
+const UNSENT_STATUS = { label: 'Sin enviar', tone: 'warn' as const };
+
+/**
+ * The service's reports born on this device and not made in Portal yet: their saves wait with no report id
+ * (Portal APK E2E 22/12: without a row, a report created offline could not be reopened after the app closed).
+ */
+export function unsentReportsOf(queue: readonly ReportSave[], service: Pick<ReportRef, 'spaceId' | 'clientId' | 'serviceId'>): ServiceReport[] {
+  const born = queue.filter((one) => one.reportId === null && one.ref.spaceId === service.spaceId && one.ref.clientId === service.clientId && one.ref.serviceId === service.serviceId);
+  const types = [...new Set(born.map((one) => one.ref.type))];
+  return types.map((type) => {
+    const label = reportTypeLabel(type);
+    const first = born.find((one) => one.ref.type === type)!;
+    return { id: `${LOCAL_REPORT_PREFIX}${type}`, title: label, typeLabel: label, status: UNSENT_STATUS, date: first.queuedAt.slice(0, 10) };
+  });
+}
+
+/** A row of `unsentReportsOf` opens its type, where the queue's saves draw it. */
+export const localReportOf = (id: string): { type: string } | null => (id.startsWith(LOCAL_REPORT_PREFIX) ? { type: id.slice(LOCAL_REPORT_PREFIX.length) } : null);
+
+/** The service's detail with the reports born here on top: a row to reopen each one (and the tab counts them). */
+export function withUnsentReports<D extends { reports: ServiceReport[]; totals: { reports: number } }>(detail: D, unsent: readonly ServiceReport[]): D {
+  if (!unsent.length) return detail;
+  return { ...detail, reports: [...unsent, ...detail.reports], totals: { ...detail.totals, reports: detail.totals.reports + unsent.length } };
 }

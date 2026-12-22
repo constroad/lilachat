@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fieldDocumentOf, type FieldDocument, type SectionPath } from './fieldDocument';
-import { applySave, blankDocumentOf, documentWithQueue, judgeFailure, judgeNotice, judgeReply, RATE_LIMIT_WAIT_MS, landedBefore, newItemOf, nextSave, pendingOf, removablePhotoId, photoRemovalLine, photoViewOf, photosLine, queueLine, queueSave, reportFormAnswer, reportKeyOf, dataRowLine, reportSaveOf, resolveItem, savesOf, sectionPhotos, sectionRowLine, sentMarkOf, withoutSave, type ReportRef, type ReportSave } from './reportSaves';
+import { applySave, localReportOf, unsentReportsOf, withUnsentReports, blankDocumentOf, documentWithQueue, judgeFailure, judgeNotice, judgeReply, RATE_LIMIT_WAIT_MS, landedBefore, newItemOf, nextSave, pendingOf, removablePhotoId, photoRemovalLine, photoViewOf, photosLine, queueLine, queueSave, reportFormAnswer, reportKeyOf, dataRowLine, reportSaveOf, resolveItem, savesOf, sectionPhotos, sectionRowLine, sentMarkOf, withoutSave, type ReportRef, type ReportSave } from './reportSaves';
 
 const photosForm = { type: 'object', properties: { foto: { type: 'string', title: 'Foto', 'x-input': 'photo' }, descripcion: { type: 'string', title: 'Descripción', maxLength: 200 } }, required: ['foto'] };
 const textForm = (name: string) => ({ type: 'object', properties: { [name]: { type: 'string', title: name } }, required: [name] });
@@ -454,3 +454,27 @@ describe('photoRemovalLine', () => {
   });
 });
 
+
+/** Portal APK E2E 22/12: a report born without signal did not show in «Informes», so it could not be reopened. */
+describe('unsentReportsOf', () => {
+  const service = { spaceId: 's1', clientId: 'c1', serviceId: 'sv1' };
+  const save = (clientKey: string, type: string, reportId: string | null, serviceId = 'sv1'): ReportSave => ({ clientKey, ref: { spaceId: 's1', clientId: 'c1', chatId: 'ch1', serviceId, type }, reportId, path: { sectionId: 'general', itemId: null, key: 'general' }, title: 'Datos generales', values: {}, queuedAt: '2026-12-22T15:00:00.000Z', attempts: 0 });
+
+  it('one row per type born here, never one Portal already made, nor another service\'s', () => {
+    const rows = unsentReportsOf([save('a', 'CTL-IMP', null), save('b', 'CTL-IMP', null), save('c', 'CTL-PIS', 'r9'), save('d', 'CTL-IMP', null, 'sv2')], service);
+    expect(rows).toEqual([{ id: 'local:CTL-IMP', title: 'Control de imprimación', typeLabel: 'Control de imprimación', status: { label: 'Sin enviar', tone: 'warn' }, date: '2026-12-22' }]);
+  });
+
+  it('the rows go on top of the service\'s list and count in its tab', () => {
+    const detail = { reports: [{ id: 'r1', title: 'Control de pista', status: { label: 'Borrador', tone: 'warn' as const } }], totals: { reports: 1 } };
+    const merged = withUnsentReports(detail, unsentReportsOf([save('a', 'CTL-IMP', null)], service));
+    expect(merged.reports.map((one) => one.id)).toEqual(['local:CTL-IMP', 'r1']);
+    expect(merged.totals.reports).toBe(2);
+    expect(withUnsentReports(detail, [])).toBe(detail);
+  });
+
+  it('the row opens its type to continue', () => {
+    expect(localReportOf('local:CTL-IMP')).toEqual({ type: 'CTL-IMP' });
+    expect(localReportOf('r9')).toBeNull();
+  });
+});

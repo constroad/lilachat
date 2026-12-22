@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, FilePlus } from 'lucide-react';
-import { LIFTING_TYPE, AREA_TYPE, createsInEmbed, draftToContinue, embedCreateRequest, opensEmbed, reportTypeLabel, isObservationType, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, type ChannelLinks, type DetailTabKey, type ServiceTabKey, type EmbedCreateRequest, type ServiceAskResult, type ServiceDetail, type ServiceReport, type ServiceTabItem, type SpaceClientService } from '@lilachat/shared';
+import { LIFTING_TYPE, AREA_TYPE, createsInEmbed, draftToContinue, localReportOf, unsentReportsOf, withUnsentReports, embedCreateRequest, opensEmbed, reportTypeLabel, isObservationType, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, type ChannelLinks, type DetailTabKey, type ServiceTabKey, type EmbedCreateRequest, type ServiceAskResult, type ServiceDetail, type ServiceReport, type ServiceTabItem, type SpaceClientService } from '@lilachat/shared';
 import { usePortalFileViewer } from './PortalFileViewer';
+import { useReportQueueState } from './reports/useReportQueueState';
 import { RecordSheetWeb } from './RecordSheetWeb';
 import { ServiceDriveWeb } from './ServiceDriveWeb';
 import { ServiceListWeb } from './ServiceListsWeb';
@@ -38,7 +39,10 @@ type ListProps = { detail: ServiceDetail; target: ServiceAskTarget; serviceId: s
 
 /** Pedidos or Informes: the list, its sheets on top and what Portal has beyond the 100 it sent. */
 function ServiceLists(props: ListProps) {
-  const { detail, tab } = props;
+  const { tab } = props;
+  // A report born without signal has its row until Portal makes it (Portal APK E2E 22/12).
+  const queue = useReportQueueState();
+  const detail = useMemo(() => withUnsentReports(props.detail, unsentReportsOf(queue.saves, { spaceId: props.target.spaceId, clientId: props.target.clientId, serviceId: props.serviceId })), [props.detail, queue.saves, props.target.spaceId, props.target.clientId, props.serviceId]);
   const viewer = usePortalFileViewer();
   // An order's sheet opens its dispatches on top (José 01/11); closing goes back one.
   const [opened, setOpened] = useState<OpenSheet[]>(() => openingSheets(detail, props.startOrderId));
@@ -47,6 +51,8 @@ function ServiceLists(props: ListProps) {
   const sheet = top ? detailSheet(detail, top.tab, top.id) : null;
   const reportPdf = useReportPdf(props.target, props.serviceId);
   const openRow = (id: string) => {
+    const local = tab === 'reports' ? localReportOf(id) : null;
+    if (local) return props.onContinueReport({ type: local.type, reportId: '' });
     // Portal 11/11, José 12/11: on a wide window a report its canvas edits opens there, draft or not.
     const row = tab === 'reports' ? detail.reports.find((one) => one.id === id) : undefined;
     const draft = row ? draftToContinue(detail, id) : null;
@@ -155,6 +161,11 @@ function ServiceRecordsDetail(props: ServiceDetailProps & { compact: boolean }) 
   const [round, setRound] = useState(0);
   const askAgain = useCallback(() => setRound((count) => count + 1), []);
   const answer = useServiceAsk('detail', props.target, props.service.id, round);
+  // Something reached Portal (the queue drained after the signal came back): the list and its counts are asked again.
+  const { revision } = useReportQueueState();
+  useEffect(() => {
+    if (revision > 0) askAgain();
+  }, [revision, askAgain]);
   const [tab, setTab] = useState<ServiceTabKey>(props.startReportId ? 'reports' : 'orders');
   // The order's card opens its sheet once; coming back from another tab does not open it again.
   const [startOrderId, setStartOrderId] = useState(props.startOrderId);

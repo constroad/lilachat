@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
-import { AREA_TYPE, createReportQueue, fieldPickerReportTypes, isObservationType, noticeOf, reportTypeKeyOf, type FieldDocument, type KeptPhoto, type ReportRef, type ReportSave, type ReportVault, type ReportWire } from '@lilachat/shared';
+import { AREA_TYPE, createReportQueue, fieldPickerReportTypes, isObservationType, noticeOf, type FieldDocument, type KeptPhoto, type ReportRef, type ReportSave, type ReportVault, type ReportWire } from '@lilachat/shared';
 import { loadCredential } from '../../../auth/credentialStore';
 import { submitAppForm, uploadFormPhoto } from '../../../chat/commands/commandsApi';
 import { alConectar, getSocket } from '../../../chat/socketClient';
@@ -59,6 +59,8 @@ export const reportSavesOnDisk = () => vault.load();
 
 /** Each time the socket connects: at start, and when the signal comes back. */
 alConectar(() => void reportQueue.kick());
+// Without signal the socket never connects: the disk is read anyway, so a report born offline reopens (Portal APK E2E 22/12).
+void reportQueue.hydrate();
 
 export async function keepReportPhoto(photo: { uri: string; mime: string }): Promise<KeptPhoto> {
   await FileSystem.makeDirectoryAsync(PHOTOS_FOLDER, { intermediates: true }).catch(() => undefined);
@@ -82,9 +84,10 @@ const preparedSpaces = new Set<string>();
 
 /**
  * Every field report type ready to start without signal (José 26/11): a type this phone never opened has no
- * forms to fill offline. With signal, the space's first open service reads each missing type once (a new
+ * forms to fill offline. With signal, the space's first open service reads each type once per process (a new
  * report's read creates nothing in Portal; the first section does) and the queue keeps it as the type's forms.
- * Observations and IAA have their own screens and documents: they are not prepared here.
+ * A type already on the phone is read again too (Portal APK E2E 22/12: the new «Ubicación del punto» and «Clima»
+ * never arrived to a phone that had the old forms). Observations and IAA have their own screens: not prepared here.
  */
 export async function prepareReportTypes(ref: Omit<ReportRef, 'type'>, seesMoney: boolean): Promise<void> {
   if (preparedSpaces.has(ref.spaceId)) return;
@@ -92,7 +95,6 @@ export async function prepareReportTypes(ref: Omit<ReportRef, 'type'>, seesMoney
   for (const option of fieldPickerReportTypes(seesMoney)) {
     if (!option.opensHere || isObservationType(option.code) || option.code === AREA_TYPE) continue;
     const typed: ReportRef = { ...ref, type: option.code };
-    if (await vault.loadDocument(reportTypeKeyOf(typed))) continue;
     const opened = await reportQueue.documentOf(typed, null);
     // A type Portal refuses here is skipped; no signal (only the phone's copy) stops it, and the next visit tries again.
     if (opened.ok && opened.offline) {

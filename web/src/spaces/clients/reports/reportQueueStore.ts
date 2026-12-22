@@ -134,6 +134,8 @@ export function useReportQueueStart(jwt: string, userId: string | null): void {
     // Without a token yet (the PWA opened cold without signal, Portal E2E 22/12) the person's base still reads: the kept
     // report opens, and nothing goes out until the session arrives.
     session = jwt || userId ? { jwt, userId } : null;
+    // The disk is read without signal too: a report born offline reopens (Portal APK E2E 22/12).
+    if (userId) void reportQueue.hydrate();
     if (!jwt) return undefined;
     void reportQueue.kick();
     const kick = () => void reportQueue.kick();

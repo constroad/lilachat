@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createReportQueue, PHOTO_REMOVAL_FAILED } from './reportQueue';
-import { docOf, fakePortal, fakeVault, general, newTramo, NOW, ref, type Tramo } from './reportQueue.fixture';
+import { docOf, fakePortal, fakeVault, general, newTramo, NOW, ref, saveOf, type Tramo } from './reportQueue.fixture';
+import { reportTypeKeyOf } from './reportSaves';
 import type { DevicePlace } from './reportCreation';
 import { createReportScreen, NO_GPS_PHOTO, PHOTO_PLACE_WAIT_MS, REFRESH_RETRIES, REFRESH_RETRY_MS, type ReportScreenState } from './reportScreen';
 import type { FieldDocument, FormSection, RepeatSection, SectionPath } from './fieldDocument';
@@ -77,6 +78,23 @@ describe('opening', () => {
     await queue.idle();
     await vi.advanceTimersByTimeAsync(0);
     expect(screen.snapshot().draft).toMatchObject({ ok: false });
+  });
+
+  it('a report born without signal reopens after the app closed, still without signal, with its saves (Portal APK E2E 22/12)', async () => {
+    // Arrange: the type's forms and two saves on disk; no pass of the queue ran since the app opened
+    const portal = fakePortal({ id: null, tramos: [] });
+    portal.state.offline = true;
+    const disk = fakeVault([saveOf(docOf(null, []), general, 'g1', { campo: 'MC-30' }), saveOf(docOf(null, []), newTramo, 't1', { tramo: 'Jr QA' })]);
+    disk.kept.documents.set(reportTypeKeyOf(ref), docOf(null, []));
+    const queue = createReportQueue({ wire: portal.wire, vault: disk.vault, gapMs: 0 });
+    const screen = createReportScreen<Source>({ queue, keepPhoto: async () => ({ ref: '', mime: '', preview: '' }), dropPhoto: async () => undefined, personName: () => null, placeNow: async () => ({ at: NOW }), newKey: () => 'k', now: () => NOW }, ref);
+    // Act
+    screen.subscribe(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    // Assert
+    expect(screen.snapshot().saves.map((one) => one.clientKey)).toEqual(['g1', 't1']);
+    const tramos = documentOf(screen.snapshot()).sections.find((one) => one.id === 'tramos') as RepeatSection;
+    expect(tramos.items).toHaveLength(1);
   });
 
   it('stops listening when the screen goes, and the id learnt rides with the next ask', async () => {

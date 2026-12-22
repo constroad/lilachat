@@ -313,6 +313,7 @@ export function createReportScreen<P>(deps: ReportScreenDeps<P>, ref: ReportRef,
       listeners.add(listener);
       if (!stopListening) {
         stopListening = deps.queue.subscribe(feed.onQueue);
+        void deps.queue.hydrate();
         feed.onQueue();
         void feed.ask();
       }

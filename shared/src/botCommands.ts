@@ -330,7 +330,17 @@ const SENDING = 'sending-';
  * service's buttons): each takes only what it started, or what arrives while
  * one is still being sent, since the answer can beat its own request (#80).
  */
+/** The commands a queue sent on its own (the field report's saves and photos): their late answers are the queue's, not the chat's. */
+const quiet = new Set<string>();
+/** Enough for a long day in the field; the oldest go first. */
+const QUIET_KEPT = 500;
+export function keepQuiet(commandId: string): void {
+  quiet.add(commandId);
+  if (quiet.size > QUIET_KEPT) quiet.delete(quiet.values().next().value as string);
+}
+
 export function noticeIsFor(list: readonly EphemeralAnswer[], notice: CommandNotice, scope: CommandScope): boolean {
+  if (quiet.has(notice.commandId)) return false;
   if ('chatId' in scope) return notice.chatId === scope.chatId;
   if (notice.chatId || notice.workspaceId !== scope.workspaceId) return false;
   return list.some((entry) => entry.commandId === notice.commandId || entry.commandId.startsWith(SENDING));

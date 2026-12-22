@@ -233,6 +233,12 @@ guarda y lo que lee Portal no cambian.
     - cada control llegó con su punto y ±5/6 m;
     - clima y temperatura salieron de la lectura guardada;
     - la foto llegó con `precisionM`.
+- **Informe nacido sin señal (Portal, E2E del APK, 22/12):**
+  - La cola lee el disco al abrir la app, aunque no haya señal (`queue.hydrate`, en las dos `reportQueueStore`). Antes solo lo leía una pasada, cuando conectaba el socket, y un informe creado sin señal se reabría vacío, sin su contador.
+  - «Informes» lista arriba, con «Sin enviar», cada tipo con guardados sin id de Portal (`unsentReportsOf`, `withUnsentReports`). La fila abre ese tipo (`localReportOf`), donde la cola lo dibuja.
+  - Cuando algo llega a Portal (sube `revision` de la cola), el detalle del servicio se vuelve a pedir y la lista y su conteo se actualizan solos.
+  - Con señal, el APK vuelve a leer una vez por proceso los formularios de cada tipo, aunque ya los tenga (`prepareReportTypes`). Así llegan los campos nuevos de Portal, como «Ubicación del punto» o «Clima».
+  - Las respuestas tardías de lo que manda la cola (guardados, fotos, quitar una foto, álbum) no aparecen como burbuja «Solo tú lo ves» en el chat (`keepQuiet`, `noticeIsFor`).
 - Web: solo envía la pestaña con el candado (Web Locks).
 - Al cerrar sesión se borra todo (`forgetReportQueue`; en la web, la base entera).
 

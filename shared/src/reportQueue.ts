@@ -1,6 +1,6 @@
 import type { FormSubmitReply } from './appActions.js';
 import type { FormValues } from './appForms.js';
-import { WRITE_GIVE_UP_MS, type CommandNotice, type CommandOutcome } from './botCommands.js';
+import { keepQuiet, WRITE_GIVE_UP_MS, type CommandNotice, type CommandOutcome } from './botCommands.js';
 import type { FieldDocument } from './fieldDocument.js';
 import { retryDelayMs } from './outbox.js';
 import { DRAFT_FAILED, readReportDraft, removePhotoRequest, sectionFormRequest, unitAlbumRequest, type DevicePlace, type RemovePhotoRequest, type ReportDraftBody, type SectionFormRequest, type UnitAlbumRequest } from './reportCreation.js';
@@ -148,6 +148,8 @@ async function send({ wire, store, pace }: QueueCore, save: ReportSave, document
   const opened = await wire.open(save.ref, sectionFormRequest(document, path, save.place, save.photo ? save.clientKey : undefined, Boolean(save.photo?.stamp)));
   if (!opened.ok) return judgeFailure(opened);
   const { commandId } = opened.data;
+  // Its late answer is this queue's: the open chat does not draw it as a bubble.
+  keepQuiet(commandId);
   const uploaded = save.photo ? await wire.upload(save.ref, commandId, save.photo) : null;
   if (uploaded && !uploaded.ok) return judgeFailure(uploaded);
   const values = save.photo && uploaded?.ok ? { ...save.values, [save.photo.field]: uploaded.fileId } : save.values;
@@ -161,6 +163,7 @@ async function askRemoval({ wire, pace }: QueueCore, ref: ReportRef, reportId: s
   const opened = await wire.open(ref, removePhotoRequest(reportId, photoId));
   if (!opened.ok) return judgeFailure(opened);
   const { commandId } = opened.data;
+  keepQuiet(commandId);
   const verdict = judgeReply(await wire.submit(ref, commandId, {}));
   return verdict.kind === 'wait' ? judgeNotice(await wire.notice(commandId)) : verdict;
 }
@@ -174,6 +177,7 @@ async function askAlbum({ wire, pace }: QueueCore, ref: ReportRef, request: Unit
   const opened = await wire.open(ref, request);
   if (!opened.ok) return albumRefused(judgeFailure(opened));
   const { commandId } = opened.data;
+  keepQuiet(commandId);
   const reply = await wire.submit(ref, commandId, {});
   const verdict = judgeReply(reply);
   if (verdict.kind === 'confirm') return albumSent(reply.ok ? reply.outcome.response?.text : undefined);
@@ -328,9 +332,19 @@ export function createReportQueue({ vault, wire, exclusive = (task) => task(), g
     return pass;
   }
 
+  let hydrated: Promise<void> | null = null;
+
   return {
     snapshot: store.snapshot,
     subscribe: store.subscribe,
+    /**
+     * What is on the disk, read once without sending (Portal APK E2E 22/12): a report born without signal and reopened
+     * after the app closed showed blank, because only a pass (when the socket connects) ever read the disk.
+     */
+    hydrate(): Promise<void> {
+      hydrated ??= store.change((saves) => saves).catch(() => undefined);
+      return hydrated;
+    },
     async add(save: ReportSave): Promise<void> {
       await store.change((saves) => queueSave(saves, save));
       void run();

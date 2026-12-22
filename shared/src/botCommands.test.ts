@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerOfOutcome, answerTextShown, COMMAND_LIMITS, formKeyOf, unknownCommandMessage, giveUpPending, giveUpWaiting, isAckBody, markWaiting, commandOf, matchCommands, noticeIsFor, replaceAnswer, sharedByLine, validateFormReply, parseSlashInput, slashQuery, validateBotCommands, validateCommandResponse, withAnswer, withNotice, type CommandGroup, type CommandNotice, type EphemeralAnswer } from './botCommands.js';
+import { answerOfOutcome, answerTextShown, keepQuiet, COMMAND_LIMITS, formKeyOf, unknownCommandMessage, giveUpPending, giveUpWaiting, isAckBody, markWaiting, commandOf, matchCommands, noticeIsFor, replaceAnswer, sharedByLine, validateFormReply, parseSlashInput, slashQuery, validateBotCommands, validateCommandResponse, withAnswer, withNotice, type CommandGroup, type CommandNotice, type EphemeralAnswer } from './botCommands.js';
 
 /** The slash commands contract, `specs/BOTS-API.spec.md` §c. */
 describe('command registry', () => {
@@ -166,6 +166,12 @@ describe('a late answer goes to the place that asked (01/11: the service report 
   it('in a chat, any answer of that chat, even one already dismissed', () => {
     expect(noticeIsFor([], { ...notice, chatId: 'x' }, { chatId: 'x' })).toBe(true);
     expect(noticeIsFor([asked], { ...notice, chatId: 'y' }, { chatId: 'x' })).toBe(false);
+  });
+
+  it('never one a queue sent on its own: the queue reads it (Portal APK E2E 22/12: «Foto agregada.» stayed in the chat)', () => {
+    keepQuiet('c-queue');
+    expect(noticeIsFor([], { ...notice, commandId: 'c-queue', chatId: 'x' }, { chatId: 'x' })).toBe(false);
+    expect(noticeIsFor([], { ...notice, commandId: 'c-other', chatId: 'x' }, { chatId: 'x' })).toBe(true);
   });
 
   it('in the space, only the place that started that command', () => {

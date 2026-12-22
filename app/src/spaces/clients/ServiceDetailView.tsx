@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { ExternalLink, FilePlus } from 'lucide-react-native';
-import { LIFTING_TYPE, AREA_TYPE, savedAnswerLine, draftToContinue, isObservationType, CLIENT_SERVICE_STATUS_LABELS, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, portalMapTabUrl, type ChannelLinks, type DetailTabKey, type ServiceAskResult, type ServiceTabItem, type ServiceTabKey, type ServiceDetail, type ShownServiceAnswer, type SpaceClientService } from '@lilachat/shared';
+import { LIFTING_TYPE, AREA_TYPE, savedAnswerLine, draftToContinue, localReportOf, unsentReportsOf, withUnsentReports, isObservationType, CLIENT_SERVICE_STATUS_LABELS, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, portalMapTabUrl, type ChannelLinks, type DetailTabKey, type ServiceAskResult, type ServiceTabItem, type ServiceTabKey, type ServiceDetail, type ShownServiceAnswer, type SpaceClientService } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import type { ViewableFile } from '@lilachat/shared';
 import { RecordSheet } from './RecordSheet';
@@ -22,6 +22,7 @@ import { useReportPdf } from './useReportPdf';
 import { useServiceAsk, type ServiceAskTarget } from './useServiceAsk';
 import { CreateReportSheet } from './reports/CreateReportSheet';
 import { ReportDocumentScreen } from './reports/ReportDocumentScreen';
+import { useReportQueueState } from './reports/useReportQueueState';
 import { ObservationsScreen } from './observations/ObservationsScreen';
 import type { LiftRow } from './workMap/WorkMapItems';
 import { AreasScreen } from './areas/AreasScreen';
@@ -60,13 +61,18 @@ type ListProps = { detail: ServiceDetail; target: ServiceAskTarget; serviceId: s
 
 /** Pedidos or Informes: the list, its sheets on top and what Portal has beyond the 100 it sent. */
 function ServiceLists(props: ListProps) {
-  const { detail, tab } = props;
+  const { tab } = props;
+  // A report born without signal has its row until Portal makes it (Portal APK E2E 22/12).
+  const queue = useReportQueueState();
+  const detail = useMemo(() => withUnsentReports(props.detail, unsentReportsOf(queue.saves, { spaceId: props.target.spaceId, clientId: props.target.clientId, serviceId: props.serviceId })), [props.detail, queue.saves, props.target.spaceId, props.target.clientId, props.serviceId]);
   // An order's sheet opens its dispatches on top (José 01/11); closing goes back one.
   const [opened, setOpened] = useState<OpenSheet[]>(() => openingSheets(detail, props.startOrderId));
   const reportPdf = useReportPdf(props.target, props.serviceId, props.onOpenFile);
   const top = opened.at(-1);
   const sheet = top ? detailSheet(detail, top.tab, top.id) : null;
   const openRow = (id: string) => {
+    const local = tab === 'reports' ? localReportOf(id) : null;
+    if (local) return props.onContinueReport({ type: local.type, reportId: '' });
     const draft = tab === 'reports' ? draftToContinue(detail, id) : null;
     if (draft) props.onContinueReport(draft);
     else setOpened([{ tab, id }]);
@@ -210,6 +216,11 @@ function ServiceRecordsDetail(props: ServiceDetailProps) {
   const [round, setRound] = useState(0);
   const askAgain = useCallback(() => setRound((count) => count + 1), []);
   const answer = useServiceAsk('detail', props.target, props.service.id, round);
+  // Something reached Portal (the queue drained after the signal came back): the list and its counts are asked again.
+  const { revision } = useReportQueueState();
+  useEffect(() => {
+    if (revision > 0) askAgain();
+  }, [revision, askAgain]);
   // What writes by the field queue deep in the tabs (the map's «Registrar avance») finds its service here.
   const scope = useMemo(() => ({ target: props.target, chatId: props.chatId, serviceId: props.service.id }), [props.target, props.chatId, props.service.id]);
   const files = useFileViewer();

@@ -377,3 +377,5 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
   Los flujos de bots son los de Dali (ver ese as-is).
 
 Las cifras entre paréntesis son casos `it(...)` contados el 17/11.
+
+- **22/12 · precisión de la foto de un informe.** `clientReports.ts` toma `precisionM` (metros, ≥ 0, redondeado) junto a `lat`/`lng` y lo pasa en el contexto de la herramienta de foto. Sin punto no viaja. Un valor negativo o no numérico es un 400.

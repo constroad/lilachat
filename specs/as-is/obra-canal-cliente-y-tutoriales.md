@@ -459,6 +459,7 @@ Un Control de imprimación con fotos ubicadas y dos días de avance aprobado (o-
   `useSpaceClients.test.tsx`, `clients.test.tsx`.
 - **APK:** sin tests de render del canal del cliente.
 - **22/12 · imprimación sin señal:**
+  - `devicePlace.ts` (APK y web): la foto lleva también la precisión del GPS en metros enteros (`precisionM`).
   - Web: los clientes del espacio se guardan por persona (`useSpaceClients.ts`, base local `meta`), así que sin señal el canal sigue siendo canal de cliente.
   - El hub del informe (`ReportDocumentWeb.tsx`, `ReportDocumentScreen.tsx`) arma la tarjeta de una sección repetida con `repeatCardOf`: el rango entero y el peor veredicto.
 - **Web (18/12):** `ledger/LedgerChatWeb.test.tsx` (adelanto, gasto por pagar, voucher sin leer, rechazo de Portal, acción apagada, sin micrófono).

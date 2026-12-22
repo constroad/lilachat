@@ -228,6 +228,11 @@ guarda y lo que lee Portal no cambian.
     - el clima, a 5 km o menos y por 3 h;
     - se guarda una sola lectura en el teléfono o el navegador (`keptConditions.ts`) y se borra al cerrar sesión.
   - El punto de cada control (`bandejas`: `lat`, `lng`, `precisionM`, con `x-input: gps`) lo llena la lectura al abrir el formulario (`useFieldAutofill`), también sin señal. Un tramo nuevo no lo hereda.
+  - Si Portal ya trae `general.ubicacion` con el lugar del servicio («Lima»), Obrix no la cambia: solo llena lo que está vacío.
+  - E2E 22/12 con el arnés y Portal 6a9689ed4, en web y APK (lilarte-tablet), con la app reabierta sin señal:
+    - cada control llegó con su punto y ±5/6 m;
+    - clima y temperatura salieron de la lectura guardada;
+    - la foto llegó con `precisionM`.
 - Web: solo envía la pestaña con el candado (Web Locks).
 - Al cerrar sesión se borra todo (`forgetReportQueue`; en la web, la base entera).
 

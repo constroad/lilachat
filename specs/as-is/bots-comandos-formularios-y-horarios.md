@@ -5,6 +5,8 @@
 
 - **Sin señal (26/11):** la lista de acciones de cada chat (el ⚡) se guarda en el teléfono (`lilachat:space-cache:<espacio>:commands:<chat>`) y se muestra sin red; si ofrece «Visita técnica», se guarda también la plantilla de la visita (`plataforma-sin-senal.md`).
 - **Formularios sin señal (17/12, PWA):** ingreso de material, medir tanque, horómetro y consumo se abren desde su copia y se envían al volver la red, una sola vez (`commands/offline/`, `shared/formDesk.ts`, `server/src/bots/queuedForms.ts`). Detalle: `plataforma-sin-senal.md` §3-ter.
+  Desde un lugar que ya sabe una respuesta (el gasto del servicio en «Cuenta», 22/12) se guarda una copia por lugar
+  (`placedCopyKey`) al abrirlo con señal; la poda de copias la trata como de su formulario (`copyOwnerOf`).
 - **Códigos de agentes al responder un formulario (17/12):** con `errors`, `unavailable` (no se guardó, se reenvía tras `retry_after_s`) y `unconfirmed` (nadie sabe si se guardó, no se reenvía solo) pasan al cliente junto a `rate_limited`.
 
 ## 1. Qué es

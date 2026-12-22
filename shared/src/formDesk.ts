@@ -3,7 +3,7 @@ import { formSubmitOutcome, type FormSubmitOutcome, type FormSubmitReply, type S
 import { formFields, type FormValues } from './appForms.js';
 import type { FieldJob, FieldJobFile } from './fieldQueue.js';
 import type { FormPhotoUpload } from './reportQueue.js';
-import { copyIsOld, copyOfPrepared, datedFields, formCopyKey, gotNoAnswer, isLocalPhoto, KEPT_LINE, localPhotoId, localPhotosOf, newFormJob, NO_COPY_LINE, offlineRunId, openedCopy, placedCopy, variantKey, willPass, withPhotoIds, worksOffline, type FormSend, type PhotoFields, type PreparedForm, type SavedForm, type WireReply } from './formSends.js';
+import { copyIsOld, copyOfPrepared, datedFields, formCopyKey, gotNoAnswer, isLocalPhoto, KEPT_LINE, localPhotoId, localPhotosOf, newFormJob, NO_COPY_LINE, offlineRunId, openedCopy, placedCopy, placedCopyKey, variantKey, willPass, withPhotoIds, worksOffline, type FormSend, type PhotoFields, type PreparedForm, type SavedForm, type WireReply } from './formSends.js';
 
 /**
  * The open forms that also work without signal (José 17/12). Each one is born with the key of its send; its photos
@@ -104,7 +104,8 @@ export class FormDesk<F> {
     const { wire, newKey } = this.deps;
     const asked: Asked = { scope, row, sendKey: newKey(), ...(values ? { values } : {}) };
     // Opened from a place that fills part of it, the copy is the same form without what the place answers (`placedCopy`).
-    const copy = await this.readCopy(formCopyKey(scope, row));
+    const placed = values ? await this.readCopy(placedCopyKey(scope, row, values)) : null;
+    const copy = placed ?? (await this.readCopy(formCopyKey(scope, row)));
     if (copy && !wire.online()) return this.openCopy(asked, copy);
     const reply = await wire.open(scope, row, values, asked.sendKey, copy ? OPEN_LIMIT_MS : undefined);
     if (reply.ok) return this.opened(asked, reply.data, copy);
@@ -127,7 +128,9 @@ export class FormDesk<F> {
   }
   /** The new copy keeps the lists of each company already saved. */
   private async renewCopy({ scope, row, values }: Asked, response: CommandResponse, before: SavedForm | null): Promise<void> {
-    if (!values) await this.writeCopy(formCopyKey(scope, row), { savedAt: this.now(), appId: row.appId, appName: row.appName, response, variants: before?.variants ?? {} });
+    // From a place, the form as that place opens it: without what it answers, and with its own lists.
+    if (values) await this.writeCopy(placedCopyKey(scope, row, values), { savedAt: this.now(), appId: row.appId, appName: row.appName, response, variants: {} });
+    else await this.writeCopy(formCopyKey(scope, row), { savedAt: this.now(), appId: row.appId, appName: row.appName, response, variants: before?.variants ?? {} });
   }
 
   /** The app answered later, by the socket: the form belongs to the action that asked for it, with its key. */

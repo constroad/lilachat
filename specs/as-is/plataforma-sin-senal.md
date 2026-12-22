@@ -240,7 +240,10 @@ Un operador de planta no registró un ingreso de material porque no le llegaba e
   usa la misma copia (`placedCopy`, `shared/formSends.ts`): las listas guardadas para esa respuesta si las hay, y sin los
   campos que el lugar ya contesta (el servicio); esos viajan con el envío (`placeValues`), como con señal. Sin copia dice
   «Sin señal. Este formulario todavía no está guardado…» también desde un lugar (antes, ese caso no se guardaba nunca y
-  Obrix decía «los gastos no están activos»).
+  Obrix decía «los gastos no están activos»). Como nadie contesta todavía `forms.prefetch` (ni agentes ni Portal, 22/12),
+  el formulario que un lugar abre con señal se guarda también, **una copia por lugar** (`placedCopyKey`: la clave del
+  formulario + `@servicioId=…`); vive y se va con la copia de su formulario (`copyOwnerOf` en `keepOnlyCopiesOf`). Así,
+  basta registrar una vez con señal en ese servicio para que el siguiente gasto funcione sin señal.
 - **Sin señal es también un wifi que no responde:** con copia, el formulario se espera 6 s; la foto no retiene a nadie
   más de 5 s y el envío, 12 s.
 - **La foto** se achica en el teléfono y se guarda antes de subir, con su hora. Sin señal no hay lectura por IA: se

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { agedForm, copyLine, datedFields, formJobBlocked, formJobRows, formJobsLine, localPhotoId, localPhotosOf, newFormJob, renewedFormJob, sendFormJob, variantKey, withPhotoIds, worksOffline, type FormSend, type FormSendWire } from './formSends';
+import { agedForm, copyLine, copyOwnerOf, placedCopyKey, datedFields, formJobBlocked, formJobRows, formJobsLine, localPhotoId, localPhotosOf, newFormJob, renewedFormJob, sendFormJob, variantKey, withPhotoIds, worksOffline, type FormSend, type FormSendWire } from './formSends';
 import { enqueueFieldJob, settleFieldJob } from './fieldQueue';
 import { formFields, type AppForm } from './appForms';
 
@@ -122,5 +122,14 @@ describe('the queue of forms', () => {
     expect(formJobsLine(rows)).toBe('1 registro por enviar · 1 registro por revisar');
     expect(renewedFormJob(doubt, 'k9', NOW + 5)).toMatchObject({ key: 'k9', createdAt: NOW });
     expect(renewedFormJob(doubt, 'k9', NOW + 5).doubt).toBeUndefined();
+  });
+});
+
+describe('the copy of a form as a place opens it (José 22/12)', () => {
+  it('has its own name, and belongs to the form\'s copy: it goes when the form is no longer offered', () => {
+    const key = placedCopyKey({ workspaceId: 's1' }, { appId: 'portal', key: 'registrar_gasto_de_servicio' }, { servicioId: '64b7f0c2a1b2c3d4e5f60818' });
+    expect(key).toBe('s-s1.portal.registrar_gasto_de_servicio@servicioId=64b7f0c2a1b2c3d4e5f60818');
+    expect(copyOwnerOf(`copy-${key}.json`)).toBe('copy-s-s1.portal.registrar_gasto_de_servicio.json');
+    expect(copyOwnerOf('copy-s-s1.portal.registrar_pago.json')).toBe('copy-s-s1.portal.registrar_pago.json');
   });
 });

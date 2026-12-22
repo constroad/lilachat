@@ -1,4 +1,4 @@
-import { formCopyKey, scopeKeyOf, type CommandGroup, type CommandScope, type FieldJob, type FieldJobFile, type SavedForm, type ShortcutRow } from '@lilachat/shared';
+import { copyOwnerOf, formCopyKey, scopeKeyOf, type CommandGroup, type CommandScope, type FieldJob, type FieldJobFile, type SavedForm, type ShortcutRow } from '@lilachat/shared';
 import { asideKeys, dropAside, keepAside, readAside, readOneAside } from '../../../local/asideStore';
 import { formsAsideOf, nombreDeLaBase } from '../../../local/baseLocal';
 import { markSafe, watchKeeping } from '../../../local/unsavedWork';
@@ -58,7 +58,7 @@ export function createBrowserVault(userId: string) {
   async function keepOnlyCopiesOf(scope: CommandScope, rows: readonly ShortcutRow[]): Promise<void> {
     const offered = new Set(rows.map((row) => COPY + formCopyKey(scope, row)));
     const here = `${COPY}${scopeKeyOf(scope)}.`;
-    await Promise.all((await asideKeys(store)).filter((key) => key.startsWith(here) && !offered.has(key)).map((key) => dropAside(store, key)));
+    await Promise.all((await asideKeys(store)).filter((key) => key.startsWith(here) && !offered.has(copyOwnerOf(key))).map((key) => dropAside(store, key)));
   }
   /** The place is gone for this person. */
   async function forgetPlace(scope: CommandScope): Promise<void> {

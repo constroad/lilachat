@@ -32,6 +32,8 @@ const VOUCHERS: Record<string, Raw> = {
 const INVOICE: Raw = { amount: 371.69, currency: 'PEN', date: '2026-12-17', payee: 'OPERGESAC', document: 'F002-0008916', description: 'Diesel B5 S50 · 17.393 GLL', reason: null };
 let voucher = VOUCHERS.usual!;
 let invoiceOn = false;
+/** `?prefetch=off`: as in production, where nobody answers `forms.prefetch` yet. */
+let prefetchOn = true;
 
 type Entry = { kind: 'payment' | 'expense'; values: Raw; at: string };
 const entries: Entry[] = [];
@@ -108,7 +110,7 @@ export function ledgerAnswer(type: string | undefined, data: Raw | undefined): R
     case 'client.service.requested': return { service: { id: LEDGER_SERVICE, name: SERVICE_NAME, status: 'in_progress' }, orders: [], dispatches: [], reports: [], billing: billing() };
     case 'shortcut.invoked': return formOf(data);
     // The copies the phone keeps for «Cuenta» without signal (José 22/12), as Portal answers them.
-    case 'forms.prefetch': return { forms: (Array.isArray(data.shortcuts) ? data.shortcuts : []).flatMap((shortcut) => { const answer = formOf({ shortcut }); return answer ? [{ shortcut, form: answer.form }] : []; }) };
+    case 'forms.prefetch': return { forms: (prefetchOn && Array.isArray(data.shortcuts) ? data.shortcuts : []).flatMap((shortcut) => { const answer = formOf({ shortcut }); return answer ? [{ shortcut, form: answer.form }] : []; }) };
     case 'photo.read.requested': return data.kind === 'voucher' ? voucher : data.kind === 'expense' ? (invoiceOn ? INVOICE : { ...NOTHING, reason: 'not_receipt' }) : { level_cm: null, reason: 'unavailable' };
     case 'form.submitted': return isLedgerForm(data.form_id) ? submitted(data) : null;
     default: return null;
@@ -118,8 +120,10 @@ export function ledgerAnswer(type: string | undefined, data: Raw | undefined): R
 /** How long Portal takes: long enough to see the «trabajando» line. */
 export const ledgerDelayMs = (raw: string): number => (!LEDGER_ON ? 0 : raw.includes('photo.read.requested') ? 1800 : raw.includes('shortcut.invoked') ? 600 : 0);
 
-/** `GET /ledger`: what was registered; `?voucher=` picks what the next voucher says. */
+/** `GET /ledger`: what was registered; `?voucher=` picks what the next voucher says; `?prefetch=off` answers no form copies. */
 export function ledgerSwitches(search: URLSearchParams): { entries: Entry[]; collected: number } {
+  const prefetch = search.get('prefetch');
+  if (prefetch) prefetchOn = prefetch !== 'off';
   const next = search.get('voucher');
   if (next && VOUCHERS[next]) {
     voucher = VOUCHERS[next]!;

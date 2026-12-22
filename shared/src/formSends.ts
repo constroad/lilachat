@@ -23,6 +23,15 @@ export type SavedForm = { savedAt: number; appId: string; appName: string; respo
 
 export const scopeKeyOf = (scope: CommandScope): string => ('chatId' in scope ? `c-${scope.chatId}` : `s-${scope.workspaceId}`);
 export const formCopyKey = (scope: CommandScope, row: Pick<ShortcutRow, 'appId' | 'key'>): string => `${scopeKeyOf(scope)}.${row.appId}.${row.key}`;
+/**
+ * The copy of a form as a place opens it (a service's «Cuenta», José 22/12): nobody answers `forms.prefetch` for it, so
+ * the form opened with network is the one kept, one per place. It lives and leaves with the form's own copy.
+ */
+const PLACED = '@';
+export const placedCopyKey = (scope: CommandScope, row: Pick<ShortcutRow, 'appId' | 'key'>, values: ShortcutValues): string =>
+  `${formCopyKey(scope, row)}${PLACED}${Object.entries(values).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([name, value]) => `${name}=${String(value)}`.replace(/[^\w=-]/g, '_')).join('&')}`;
+/** The name of a kept copy as the form's own: a place's copy goes when its form is no longer offered. */
+export const copyOwnerOf = (name: string): string => name.replace(/@[\w=&-]*/, '');
 
 /** The answers that reload a form, as the key of its copy; `null` while none of them is picked. */
 export function variantKey(fields: readonly FormField[], values: FormValues): string | null {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FormDesk, type FormDeskDeps } from './formDesk';
-import { formCopyKey, type SavedForm } from './formSends';
+import { formCopyKey, placedCopyKey, type SavedForm } from './formSends';
 import type { FieldJob } from './fieldQueue';
 import type { AppForm } from './appForms';
 import type { ShortcutRow } from './appActions';
@@ -76,6 +76,17 @@ describe('a form of the ⚡ without signal', () => {
     expect(Object.keys(answer.response?.form?.schema.properties ?? {})).toEqual(['materialId']);
     expect(await one.desk.submit(answer, { materialId: 'arena' })).toMatchObject({ done: true, kept: true });
     expect([...one.jobs.values()]).toMatchObject([{ payload: { values: { materialId: 'arena' }, placeValues: { duenoId: 'a' } } }]);
+  });
+
+  it('opened from a place with network, that form is kept for that place: nobody prepares it ahead (José 22/12)', async () => {
+    vi.mocked(one.wire.open).mockResolvedValueOnce(formReply(formOf({ monto: { type: 'number', title: 'Monto' } })));
+    await one.desk.open(scope, row, { duenoId: 'a' });
+    expect(one.copies.has(placedCopyKey(scope, row, { duenoId: 'a' }))).toBe(true);
+    expect(one.copies.has(formCopyKey(scope, row))).toBe(false);
+    vi.mocked(one.wire.open).mockResolvedValue(NO_ANSWER);
+    const answer = answerOf(await one.desk.open(scope, row, { duenoId: 'a' }));
+    expect(Object.keys(answer.response?.form?.schema.properties ?? {})).toEqual(['monto']);
+    expect(await one.desk.submit(answer, { monto: 45 })).toMatchObject({ done: true, kept: true });
   });
 
   it('opened from a place, a form never kept says so too', async () => {

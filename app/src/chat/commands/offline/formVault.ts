@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import { formCopyKey, scopeKeyOf, type CommandGroup, type CommandScope, type FieldJobFile, type SavedForm, type ShortcutRow } from '@lilachat/shared';
+import { copyOwnerOf, formCopyKey, scopeKeyOf, type CommandGroup, type CommandScope, type FieldJobFile, type SavedForm, type ShortcutRow } from '@lilachat/shared';
 import { keepFieldFile } from '../../../spaces/clients/fieldQueueStore';
 import { shrinkPhotoFile } from '../../shrinkPhoto';
 
@@ -48,7 +48,7 @@ export async function keepOnlyCopiesOf(scope: CommandScope, rows: readonly Short
   const offered = new Set(rows.map((row) => `${COPY}${formCopyKey(scope, row)}${JSON_FILE}`));
   const here = `${COPY}${scopeKeyOf(scope)}.`;
   const files = await FileSystem.readDirectoryAsync(FOLDER).catch(() => []);
-  await Promise.all(files.filter((file) => file.startsWith(here) && !offered.has(file)).map((file) => remove(FOLDER + file)));
+  await Promise.all(files.filter((file) => file.startsWith(here) && !offered.has(copyOwnerOf(file))).map((file) => remove(FOLDER + file)));
 }
 /** The place is gone for this person. */
 export async function forgetPlace(scope: CommandScope): Promise<void> {

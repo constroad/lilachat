@@ -248,6 +248,7 @@ El responsable de un informe, la nota de una observación, la de su levantamient
     la foto queda en el teléfono y se envía al volver la señal», nota de la pantalla), Obrix pide monto y fecha, y tras el «sí»
     la tarjeta dice «Gasto por devolver guardado · Sin señal: se registra al volver la conexión». Al volver la señal sale solo,
     una vez, con la foto, la partida y el servicio. Si no hay copia, la nota lo dice (no «los gastos no están activos»).
+    En producción nadie contesta `forms.prefetch` aún: la copia del servicio se guarda al primer registro con señal en él.
   - **Voucher en PDF (José 22/12):** en el APK el «+» abre un menú «Foto de la galería» / «Archivo PDF» (testIDs
     `obrix-cuenta-galeria`, `obrix-cuenta-pdf`); la web ya aceptaba PDF. El PDF espera sobre la barra («PDF listo para
     enviar») y va con el mensaje; como el gasto de Portal toma solo fotos, el servidor guarda la foto de su primera página

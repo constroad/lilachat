@@ -47,16 +47,19 @@ export function glideBy(bubbleHeight: number): number {
   return bubbleHeight + ROW_EXTRA_DP;
 }
 
-/** What of the glide the scroll has not covered yet: the lift the transform draws. PURE (worklet). */
-export function glideLift(want: number, scrolled: number): number {
+/**
+ * Where the glide ends once the content held its size: on the row FlashList mounted. It mounts the row
+ * first at an estimated height and measures it after, so before that nothing follows it. PURE (worklet).
+ */
+export function glideSettlesOn(target: number, grown: number): number {
   'worklet';
-  return Math.max(0, want - scrolled);
+  return grown > 0 && Math.abs(grown - target) > 0.5 ? grown : target;
 }
 
-/** The glide ended and the scroll covered it: the real row shows where the bubble lands. PURE (worklet). */
-export function glideCaughtUp(want: number, target: number, scrolled: number): boolean {
+/** The glide ended and the row it stands on is mounted: the real row shows where the bubble lands. PURE (worklet). */
+export function glideCaughtUp(want: number, target: number, grown: number): boolean {
   'worklet';
-  return target > 0 && want >= target - 0.5 && scrolled >= target - 0.5;
+  return target > 0 && want >= target - 0.5 && grown >= target - 0.5;
 }
 
 export class SendFlight {

@@ -1,11 +1,13 @@
 import { Easing, makeMutable, runOnUI, withTiming } from 'react-native-reanimated';
 import { MOTION_CURVES } from '@lilachat/shared';
+import { ROOM_CAP_MS, glideSettlesOn } from './sendFlight';
 
 /**
  * The conversation lifted with the text in flight (CHAT-MOTION e), on the UI thread, from the tap
- * (José 22/12). FlashList grows its content only when the JS thread is free, so the scroll cannot
- * make the room in time: a transform lifts the list (`glideLift` of what the scroll has not covered)
- * and the scroll takes its place when it comes (`useScrollConTeclado`).
+ * (José 22/12). FlashList grows its content only when the JS thread is free, so a room at the end of
+ * the content, as tall as the glide, gives the scroll where to go at once; the row mounts into it unseen.
+ * Only the scroll moves the list: a transform that handed over to it showed a frame out of step, and a
+ * room that shrank as the row came cut the scroll short when FlashList then measured the row smaller.
  */
 export const glide = {
   /** How far the list should be lifted now, in px: it runs from 0 to `target` with the bubble. */
@@ -14,11 +16,11 @@ export const glide = {
   target: makeMutable(0),
   /** The scroll offset when the glide began; -1 while idle. */
   from: makeMutable(-1),
-  /** What the scroll has covered of it, for `finishGlide`. */
-  scrolled: makeMutable(0),
-  /** The transform the list draws: what the scroll has not covered yet. */
-  lift: makeMutable(0),
-  /** How much the content grew since the glide began (the real row, once FlashList has it); 0 until then. */
+  /** How much the content grew since the glide began, measured on the committed views (the real row). */
+  grown: makeMutable(0),
+  /** The content's height when the glide began, measured between its two marks (`ListaDeMensajes`). */
+  content0: makeMutable(-1),
+  /** The room at the end of the content the scroll stands on: the whole glide, until it ends. */
   room: makeMutable(0),
   /** The flight was told the scroll took the lift's place. */
   told: makeMutable(false),
@@ -35,50 +37,58 @@ const standard = Easing.bezier(...MOTION_CURVES.standard);
 
 /** Who hears that the scroll took the lift's place (the flight, so its row shows where it lands). */
 export const glideListeners = { caught: () => {} };
+/** The open chat's scroll runs the glide frame by frame only while there is one (`useScrollConTeclado`). */
+export const glideDriver = { run: (_on: boolean) => {} };
 export const glideCaught = () => glideListeners.caught();
+/**
+ * From the tap until the glide is over, only the glide scrolls the list (`useScrollConTeclado`); never
+ * past the flight's cap, so a glide nobody ended (the chat closed mid-flight) cannot keep the list still.
+ */
+let ownedUntil = 0;
+export const glideOwnsScroll = () => Date.now() < ownedUntil;
 
 /** The list starts its lift with the bubble's own time and curve; a second text adds its row on top. */
 export function startGlide(by: number, durationMs: number): void {
   const chained = content.atStart >= 0;
   if (!chained) content.atStart = content.height;
+  clearTimeout(stopTimer);
+  ownedUntil = Date.now() + ROOM_CAP_MS + SETTLE_MS;
+  glideDriver.run(true);
   runOnUI((add: number, duration: number, fresh: boolean) => {
     'worklet';
     if (fresh) {
-      glide.room.value = 0;
+      glide.grown.value = 0;
       glide.told.value = false;
+      glide.content0.value = -1;
+      glide.from.value = -1;
     }
     const target = glide.want.value > 0 ? glide.target.value + add : add;
     glide.target.value = target;
+    // The room goes first, so the scroll has it from its first frame; it stays until the glide ends.
+    glide.room.value = target;
     glide.want.value = withTiming(target, { duration, easing: standard });
   })(by, durationMs, !chained);
 }
 
-/**
- * The list measured its content (`onContentSizeChange`). During a glide, what it grew is the room the
- * scroll can take over, in the same UI frame as the lift gives it back (`useScrollConTeclado`).
- */
+/** The list measured its content (`onContentSizeChange`): once it stops changing, the row is in. */
 export function contentMeasured(height: number): void {
   content.height = height;
   if (content.atStart < 0) return;
-  const grown = Math.max(0, height - content.atStart);
-  runOnUI((value: number) => {
-    'worklet';
-    glide.room.value = value;
-  })(grown);
-  // Once it stops changing, that is the row: a lift above it comes down to it, then the row may show.
+  // Once it stops changing, that is the row: the glide settles on it, then the row may show.
   clearTimeout(stable);
   stable = setTimeout(() => {
-    runOnUI(lowerToRoom)();
+    runOnUI(settleOnRow)();
     stable = setTimeout(glideCaught, SETTLE_MS + 10);
   }, CONTENT_STABLE_MS);
 }
 
-function lowerToRoom(): void {
+function settleOnRow(): void {
   'worklet';
-  const room = glide.room.value;
-  if (room <= 0 || glide.want.value <= 0 || room >= glide.target.value - 0.5) return;
-  glide.target.value = room;
-  glide.want.value = withTiming(room, { duration: SETTLE_MS, easing: standard });
+  const target = glide.target.value;
+  const on = glideSettlesOn(target, glide.grown.value);
+  if (glide.want.value <= 0 || on === target) return;
+  glide.target.value = on;
+  glide.want.value = withTiming(on, { duration: SETTLE_MS, easing: standard });
 }
 
 /** The glide is over: the next one measures its room from the content as it is then. */
@@ -87,8 +97,8 @@ export function glideOver(): void {
 }
 
 /**
- * The flight ended: the scroll keeps what it took and the lift is given back. A flight that left at its
- * cap with nothing taken (no row came) brings the list down instead of jumping.
+ * The flight ended: the scroll stays on the row and the room goes. Standing past the row (it came shorter,
+ * or never came at the cap), the list comes down to it first instead of jumping.
  */
 export function finishGlide(): void {
   glideOver();
@@ -96,12 +106,12 @@ export function finishGlide(): void {
   runOnUI(() => {
     'worklet';
     if (glide.want.value <= 0) return;
-    const covered = Math.max(0, glide.scrolled.value);
+    const covered = Math.max(0, glide.grown.value);
     const reset = () => {
       'worklet';
       glide.want.value = 0;
       glide.target.value = 0;
-      glide.lift.value = 0;
+      glide.room.value = 0;
     };
     if (covered >= glide.want.value - 0.5) return reset();
     glide.target.value = covered;
@@ -109,5 +119,12 @@ export function finishGlide(): void {
       if (done) reset();
     });
   })();
+  clearTimeout(stopTimer);
+  stopTimer = setTimeout(() => {
+    ownedUntil = 0;
+    glideDriver.run(false);
+  }, SETTLE_MS + 100);
 }
+
+let stopTimer: ReturnType<typeof setTimeout> | undefined;
 

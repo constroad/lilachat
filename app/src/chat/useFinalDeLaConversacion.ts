@@ -81,10 +81,9 @@ export function useFinalDeLaConversacion<T>(
       // A message that arrives live glides in (CHAT-MOTION e): the ones above go up with it instead of jumping.
       // With a text in flight the list is lifted on the UI thread (`sendGlide`), which also scrolls it.
       if (decision === 'seguir') {
-        const flying = sendFlight.glides();
+        // With a text in flight the glide owns the scroll: it takes the lift's place as the row mounts.
         const glide = liveArrivals.justArrived(Date.now());
-        // With a text in flight the scroll takes the lift's place gliding; the lift gives back what it covers.
-        requestAnimationFrame(() => listaRef.current?.scrollToEnd({ animated: flying || glide }));
+        if (!sendFlight.glides()) requestAnimationFrame(() => listaRef.current?.scrollToEnd({ animated: glide }));
       }
       if (decision) fijarCerca(true);
       // Let go but at the end, the size alone says whether something is left below (José, 16/12).

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MOTION_MS } from '@lilachat/shared';
-import { FLIGHT_CAP_MS, ROOM_CAP_MS, ROOM_SETTLE_MS, ROW_EXTRA_DP, ROW_SETTLE_MS, ROW_SHOW_MS, SendFlight, glideBy, glideCaughtUp, glideLift } from './sendFlight';
+import { FLIGHT_CAP_MS, ROOM_CAP_MS, ROOM_SETTLE_MS, ROW_EXTRA_DP, ROW_SETTLE_MS, ROW_SHOW_MS, SendFlight, glideBy, glideCaughtUp, glideSettlesOn } from './sendFlight';
 
 const start = { text: 'Hola', field: { x: 60, y: 6, width: 200, height: 50 }, barHeight: 72, glides: true };
 
@@ -58,11 +58,14 @@ describe('SendFlight (CHAT-MOTION e)', () => {
     // FlashList's second pass: the row shows a beat after the scroll took the lift.
     expect(flights.endsIn(600)).toBe(ROOM_SETTLE_MS);
   });
-  it('the lift is what the scroll has not covered; it is caught up once the glide ended and the scroll reached it', () => {
-    expect(glideLift(30, 0)).toBe(30);
-    expect(glideLift(30, 12)).toBe(18);
-    // A scroll that goes past the lift (the row came taller) moves the list itself.
-    expect(glideLift(30, 45)).toBe(0);
+  it('the glide settles on the row only once its size held, up or down; nothing if it already fits', () => {
+    expect(glideSettlesOn(40, 46)).toBe(46);
+    expect(glideSettlesOn(40, 34)).toBe(34);
+    expect(glideSettlesOn(40, 40.3)).toBe(40);
+    // No row came (the send failed before FlashList had it): the flight's cap brings the list down.
+    expect(glideSettlesOn(40, 0)).toBe(40);
+  });
+  it('the glide is caught up once it ended and the row it stands on is mounted', () => {
     expect(glideCaughtUp(20, 40, 40)).toBe(false);
     expect(glideCaughtUp(40, 40, 39.8)).toBe(true);
     expect(glideCaughtUp(40, 40, 20)).toBe(false);

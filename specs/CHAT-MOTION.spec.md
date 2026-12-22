@@ -155,9 +155,9 @@ sesión «ui-lote-2», que rediseña esa pantalla al mismo tiempo.
   campo y sube a su lugar en 320 ms; llega a su columna a los 200 ms
   (`SendFlightLayer.tsx`). **Sale en el toque (22/12):** la subida de la burbuja y la de la
   lista corren en el hilo de UI desde el cuadro en que se dibuja la burbuja, con el mismo tiempo
-  y curva. La lista sube con una transformación (`sendGlide`), porque FlashList agranda su
-  contenido recién cuando el hilo de JS queda libre; el scroll toma el lugar de la
-  transformación cuando llega la fila y la burbuja no se cambia por la fila hasta entonces. Va en una capa **sobre la barra de escribir**, dentro del
+  y curva. La lista sube con el scroll sobre un espacio al final del contenido (`sendGlide`),
+  porque FlashList agranda su contenido recién cuando el hilo de JS queda libre; la fila se monta
+  en ese espacio sin verse y la burbuja no se cambia por la fila hasta entonces. Va en una capa **sobre la barra de escribir**, dentro del
   marco que el teclado y el panel de emojis levantan: no mide la ventana y no la
   recorta nadie. Aparece antes de que la lista dibuje la fila. La fila real espera
   invisible y toma su lugar al aterrizar (`sendFlight.ts`, puro con test). Si la fila
@@ -218,12 +218,24 @@ Corrección:
 - **APK:** la burbuja sube y la lista se levanta en el hilo de UI desde el commit que dibuja la
   burbuja (la fila entra en ese commit: la cola se escribe sincrónica). Primero se intentó con el
   scroll y no se movía: instrumentado en el emulador, FlashList agrandó su contenido entre 0,4 y 4 s
-  después del toque, según la carga. Ahora la lista sube con una transformación del alto de la fila
-  (`glideBy`: la burbuja más 13 dp, medido) y, cuando FlashList crece, el scroll toma su lugar: la
-  transformación es lo que el scroll todavía no cubrió (`glideLift`, `useScrollConTeclado`). La
-  burbuja espera en su lugar hasta entonces (`roomReady`, tope 5 s), así su fila nunca falta.
-  Mientras vuela, `alEnviar` y el «mío nuevo» no hacen su propio `scrollToEnd`. Leyendo arriba no
-  hay levantamiento: la lista baja como antes.
+  después del toque, según la carga. Ahora, desde el toque, el pie de la lista tiene un espacio del
+  alto de la fila (`glideBy`: la burbuja más 13 dp, medido) y el scroll sube sobre él cuadro a cuadro
+  (`useScrollConTeclado`); la fila se monta en ese espacio. Se mide entre dos marcas del contenido
+  en las vistas ya confirmadas, no con `onContentSizeChange`. La burbuja espera en su lugar hasta
+  entonces (`roomReady`, tope 5 s), así su fila nunca falta. Leyendo arriba no hay levantamiento.
+- **El relevo (José 22/12: «quita el parpadeo de un cuadro»).** La primera versión subía la lista
+  con una transformación y el scroll la relevaba cuando llegaba la fila: transformación y scroll se
+  aplican en cuadros distintos, y la lista bajaba un cuadro (≈ 12 dp) en uno de cada tres envíos.
+  Relevarla de a 4 dp por cuadro dejó un temblor de ±4 dp. Ahora solo el scroll mueve la lista. Dos
+  trampas medidas en el emulador: (1) FlashList monta la fila primero con un alto estimado y la mide
+  después; si el espacio se achicaba al montarse, el scroll quedaba corto un cuadro. El espacio queda
+  entero hasta que termina el vuelo, y la lista se ajusta a la fila recién cuando el contenido dejó
+  de cambiar 300 ms (`glideSettlesOn`). (2) El autoscroll de FlashList queda pendiente desde antes
+  del toque (apagar `autoscrollToBottomThreshold` no lo borra) y su `scrollToEnd` iba al final del
+  espacio, una fila de más: la lista subía un cuadro. Mientras dura el vuelo, el scroll es del vuelo
+  (`glideOwnsScroll`): `scrollTo` y `scrollToEnd` desde JS no hacen nada, con un tope igual al del
+  vuelo. 5 envíos seguidos: ningún cuadro hacia abajo y ninguna burbuja que desaparezca. Lo único
+  que se mueve después es el ajuste suave a la fila ya medida (unos 11 dp, 150 ms).
 - **Web:** la fila pendiente esperaba a IndexedDB (escribir y releer la cola): 100-160 ms en una
   computadora y 390-615 ms con la CPU a 4× (un teléfono), con el campo ya vacío y nada en pantalla.
   Ahora el texto se dibuja desde la memoria (`local/justQueued.ts`) en el mismo commit del toque, con

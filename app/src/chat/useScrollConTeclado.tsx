@@ -1,9 +1,9 @@
 import { createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ForwardedRef } from 'react';
 import type { LayoutChangeEvent, ScrollViewProps } from 'react-native';
 import { KeyboardChatScrollView, KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
-import Reanimated, { makeMutable, runOnJS, scrollTo, withTiming, useAnimatedReaction, useAnimatedRef, useScrollViewOffset, useSharedValue, type SharedValue } from 'react-native-reanimated';
-import { glideCaughtUp, glideLift } from './sendFlight';
-import { glide, glideCaught } from './sendGlide';
+import Reanimated, { makeMutable, measure, runOnJS, scrollTo, useAnimatedReaction, useAnimatedRef, useFrameCallback, useScrollViewOffset, useSharedValue, type AnimatedRef, type SharedValue } from 'react-native-reanimated';
+import { glideCaughtUp } from './sendFlight';
+import { glide, glideCaught, glideDriver, glideOwnsScroll } from './sendGlide';
 import { offsetWhileDropping } from './panelDrop';
 import { useOverlayLevel } from '../ui/Modal';
 import { coveredAbove, subscribeOverlays } from '../ui/overlays';
@@ -16,11 +16,33 @@ const NOT_AT_END = makeMutable(false);
  * without moving anything; `lift` is how much the content goes up while it
  * appears. Without a provider (the thread), none.
  */
-/** `glides`: this list is the one the text in flight lifts (`sendGlide`); the thread's is not. */
-type Room = { held: SharedValue<number>; lift: SharedValue<number>; drop: SharedValue<number>; atEnd: SharedValue<boolean>; glides: boolean };
-export const BottomRoom = createContext<Room>({ held: NO_ROOM, lift: NO_ROOM, drop: NO_ROOM, atEnd: NOT_AT_END, glides: false });
+/** The first and last mark of the content, on the list the text in flight lifts (`sendGlide`); the thread has none. */
+export type ContentMarks = { top: AnimatedRef<Reanimated.View>; end: AnimatedRef<Reanimated.View> };
+type Room = { held: SharedValue<number>; lift: SharedValue<number>; drop: SharedValue<number>; atEnd: SharedValue<boolean>; marks?: ContentMarks };
+export const BottomRoom = createContext<Room>({ held: NO_ROOM, lift: NO_ROOM, drop: NO_ROOM, atEnd: NOT_AT_END });
 
 type ScrollRef = ComponentRef<typeof KeyboardChatScrollView>;
+
+type ScrollCalls = { scrollTo?: (...args: unknown[]) => void; scrollToEnd?: (...args: unknown[]) => void };
+const LEFT_TO_GLIDE = Symbol('leftToGlide');
+
+/**
+ * While a sent text glides (`sendGlide`), the scroll is the glide's: a `scrollToEnd` from FlashList (its
+ * autoscroll left pending before the tap) or from the screen went to the end of the glide's room, a row
+ * past it, and the list jumped up for a frame until the glide brought it back (emulator, 22/12).
+ */
+function leaveScrollToGlide(node: ScrollRef): void {
+  const calls = node as unknown as ScrollCalls & { [LEFT_TO_GLIDE]?: true };
+  if (calls[LEFT_TO_GLIDE]) return;
+  for (const name of ['scrollTo', 'scrollToEnd'] as const) {
+    const call = calls[name];
+    if (typeof call !== 'function') continue;
+    calls[name] = (...args: unknown[]) => {
+      if (!glideOwnsScroll()) call.apply(node, args);
+    };
+  }
+  calls[LEFT_TO_GLIDE] = true;
+}
 
 /**
  * The content goes up with the emoji panel like with the keyboard: «offset at
@@ -31,7 +53,7 @@ function useFollowLift(room: Room, forwarded: ForwardedRef<ScrollRef>) {
   const scrollRef = useAnimatedRef<Reanimated.ScrollView>();
   const offset = useScrollViewOffset(scrollRef);
   const start = useSharedValue(0);
-  const { lift, drop, atEnd, glides: follows } = room;
+  const { lift, drop, atEnd, marks } = room;
   useAnimatedReaction(
     () => lift.value,
     (current, previous) => {
@@ -40,42 +62,35 @@ function useFollowLift(room: Room, forwarded: ForwardedRef<ScrollRef>) {
       scrollTo(scrollRef, 0, start.value + current, false);
     }
   );
-  // The text just sent: the list is lifted by a transform from the tap (`sendGlide`). Once FlashList grew
-  // (`glide.room`, JS, maybe late) the scroll takes the lift's place: the lift is what the scroll has
-  // not covered yet, read from its offset, whoever moved it.
-  useAnimatedReaction(
-    () => [glide.want.value, glide.room.value, offset.value] as const,
-    ([want, room, at]) => {
-      if (want <= 0 || !follows) {
-        if (glide.lift.value !== 0) glide.lift.value = 0;
-        if (want <= 0 && follows) {
-          glide.from.value = -1;
-          glide.room.value = 0;
-        }
-        return;
-      }
-      if (glide.from.value < 0) glide.from.value = at;
-      const from = glide.from.value;
-      // FlashList tells the new size before its content is mounted: the scroll may not move yet, so the
-      // lift gives back only what the scroll really covered (its offset), and the scroll is asked again.
-      const ours = from + Math.min(room, want);
-      if (room > 0 && at < ours - 0.5) scrollTo(scrollRef, 0, ours, false);
-      const scrolled = at - from;
-      glide.scrolled.value = scrolled;
-      glide.lift.value = glideLift(want, scrolled);
-      const target = glide.target.value;
-      // The row came out taller than the bubble said: the lift follows it up. Lower is decided once the
-      // content stops changing (`contentMeasured`): FlashList first grows by an estimate, then by the row.
-      if (want >= target - 0.5 && room > target + 0.5) {
-        glide.target.value = room;
-        glide.want.value = withTiming(room, { duration: 150 });
-        return;
-      }
-      if (glide.told.value || !glideCaughtUp(want, target, scrolled)) return;
-      glide.told.value = true;
-      runOnJS(glideCaught)();
-    }
-  );
+  // The text just sent lifts the list from the tap (`sendGlide`): the scroll alone moves it, standing on
+  // the room at the end of the content. The row is measured between the two marks of the content on the
+  // committed views: FlashList reports its size from JS, sometimes before the row is there.
+  const frame = useFrameCallback(() => {
+    'worklet';
+    const want = glide.want.value;
+    if (want <= 0 || !marks) return;
+    const top = measure(marks.top);
+    const end = measure(marks.end);
+    const height = top && end ? end.pageY - top.pageY : -1;
+    if (glide.from.value < 0) glide.from.value = offset.value;
+    if (glide.content0.value < 0 && height >= 0) glide.content0.value = height;
+    const grown = height >= 0 && glide.content0.value >= 0 ? Math.max(0, height - glide.content0.value) : 0;
+    glide.grown.value = grown;
+    // Every frame, also when `want` holds: a scroll cut short by a room not laid out yet comes back.
+    scrollTo(scrollRef, 0, glide.from.value + want, false);
+    // A row other than the bubble said is followed once the content stops changing (`contentMeasured`).
+    if (glide.told.value || !glideCaughtUp(want, glide.target.value, grown)) return;
+    glide.told.value = true;
+    runOnJS(glideCaught)();
+  }, false);
+  useEffect(() => {
+    if (!marks) return;
+    glideDriver.run = (on) => frame.setActive(on);
+    return () => {
+      glideDriver.run = () => {};
+      frame.setActive(false);
+    };
+  }, [frame, marks]);
   // Closing at the end, the content comes down with the panel on this thread (-1 = not following).
   const dropFrom = useSharedValue(-1);
   const dropRoom = useSharedValue(0);
@@ -93,6 +108,7 @@ function useFollowLift(room: Room, forwarded: ForwardedRef<ScrollRef>) {
   );
   return useCallback(
     (node: ScrollRef | null) => {
+      if (node && marks) leaveScrollToGlide(node);
       scrollRef(node as Reanimated.ScrollView | null);
       if (typeof forwarded === 'function') forwarded(node);
       else if (forwarded) forwarded.current = node;

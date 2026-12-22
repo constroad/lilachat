@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement, type RefObject, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type RefObject, type MutableRefObject } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedRef, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { BottomRoom, useScrollConTeclado } from './useScrollConTeclado';
 import { useBottomLiftStyle } from './ChatBottom';
 import { contentAtEnd, contentDrop, contentLift, roomHeld } from './emojiPanel';
@@ -22,6 +22,7 @@ import { useReportFoldScroll } from './HeaderFold';
 import { ArriveLive } from './ArriveLive';
 import { liveArrivals } from './liveArrivals';
 import { contentMeasured, glide } from './sendGlide';
+import { sendFlight } from './sendFlight';
 
 /** The conversation fades in once placed (José 14/12): from 0 to 1 in one frame read as a jump. */
 const REVEAL_FADE_MS = 120;
@@ -37,8 +38,8 @@ function useRevealFade(revealed: boolean) {
   return useAnimatedStyle(() => ({ opacity: opacity.value }));
 }
 
-/** The emoji panel's room under the conversation (`emojiPanel`), and the glide of a text in flight (`sendGlide`). */
-const EMOJI_PANEL_ROOM = { held: roomHeld, lift: contentLift, drop: contentDrop, atEnd: contentAtEnd, glides: true };
+/** A mark of zero height at one end of the content: the glide measures the mounted content between two (`sendGlide`). */
+const CONTENT_MARK = { height: 0 };
 /**
  * The list is shown once it is placed (José, 20/10 and 21/10: on entering it
  * painted, then jumped). It waits for its first layout AND for its content
@@ -209,14 +210,20 @@ export function ListaDeMensajes(props: {
   // The long-press menu dims this area, not the header (`MessageMenuOverlay`).
   const listRef = useAnchorRef('list', props.chatId);
   const revealStyle = useRevealFade(revealed);
-  // The text in flight lifts the conversation from the tap, before FlashList has its row (`sendGlide`).
-  const glideStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -glide.lift.value }] }));
+  // The room at the end the scroll lifts the conversation into, from the tap, before FlashList has the row (`sendGlide`).
+  const glideRoomStyle = useAnimatedStyle(() => ({ height: glide.room.value }));
+  const contentTop = useAnimatedRef<Animated.View>();
+  const contentEnd = useAnimatedRef<Animated.View>();
+  // The emoji panel's room under the conversation (`emojiPanel`), and the marks the text in flight measures.
+  const room = useMemo(
+    () => ({ held: roomHeld, lift: contentLift, drop: contentDrop, atEnd: contentAtEnd, marks: { top: contentTop, end: contentEnd } }),
+    [contentTop, contentEnd]
+  );
   return (
     <Animated.View ref={listRef} collapsable={false} style={{ flex: 1 }}>
       <FondoDelChat />
-      <Animated.View className="flex-1 overflow-hidden" style={revealStyle}>
-      <BottomRoom.Provider value={EMOJI_PANEL_ROOM}>
-      <Animated.View className="flex-1" style={glideStyle}>
+      <Animated.View className="flex-1" style={revealStyle}>
+      <BottomRoom.Provider value={room}>
       <FlashList
         /**
          * Se vuelve a montar al pasar de vacía a con filas (18/10, emulador). En
@@ -251,7 +258,7 @@ export function ListaDeMensajes(props: {
         // WhatsApp. Leyendo arriba, no mueve nada. Off while opening (emulator, 16/12): half built, the list thinks it
         // is at the end, and the next piece of the chat took it from the unread divider to the bottom. Off too while the
         // list does not follow its end (José 18/12): placed at the divider, a picture loading must not take it down.
-        maintainVisibleContentPosition={inWindow ? { startRenderingFromBottom: false } : { startRenderingFromBottom: true, ...(props.holdPosition || !settled || !following ? {} : { autoscrollToBottomThreshold: 0.2 }) }}
+        maintainVisibleContentPosition={inWindow ? { startRenderingFromBottom: false } : { startRenderingFromBottom: true, ...(props.holdPosition || !settled || !following || sendFlight.glides() ? {} : { autoscrollToBottomThreshold: 0.2 }) }}
         onScroll={(event) => timed('scroll', () => {
           reportFold(event.nativeEvent);
           return alScrollear(event);
@@ -274,7 +281,9 @@ export function ListaDeMensajes(props: {
         }
         scrollEventThrottle={100}
         ListHeaderComponent={
-          props.cargandoAnteriores ? (
+          <>
+          <Animated.View ref={contentTop} collapsable={false} style={CONTENT_MARK} />
+          {props.cargandoAnteriores ? (
             <View className="items-center py-3" testID="cargando-anteriores">
               <ActivityIndicator color={colores.primary} />
             </View>
@@ -284,15 +293,21 @@ export function ListaDeMensajes(props: {
             <Text className="py-3 text-center text-[11px] text-on-surface-variant">
               Este es el principio de la conversación
             </Text>
-          ) : null
+          ) : null}
+          </>
         }
-        ListFooterComponent={props.pie ?? null}
+        ListFooterComponent={
+          <>
+            {props.pie ?? null}
+            <Animated.View ref={contentEnd} collapsable={false} style={CONTENT_MARK} />
+            <Animated.View style={glideRoomStyle} />
+          </>
+        }
         keyExtractor={cellKey}
         contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8 }}
         renderItem={renderCell}
         getItemType={cellType}
       />
-      </Animated.View>
       </BottomRoom.Provider>
       </Animated.View>
       {abajoLejos || inWindow ? (

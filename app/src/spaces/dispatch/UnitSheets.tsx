@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Check, Minus, Plus, Search, UserPlus } from 'lucide-react-native';
-import { emergencyPlate, figureIsLong, finishRows, licenseLine, matchDrivers, matchTrucks, momentsLeftLine, saveTemperature, temperatureDraft, temperatureStepped, temperatureTyped, temperatureWords, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
+import { cubicLine, emergencyPlate, figureIsLong, finishRows, licenseLine, matchDrivers, matchTrucks, momentsLeftLine, saveTemperature, temperatureDraft, temperatureStepped, temperatureTyped, temperatureWords, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Sheet } from '../../ui/Sheet';
 import { SheetTitle } from '../../ui/SheetMenu';
 import { useKeyboardState } from 'react-native-keyboard-controller';
@@ -40,7 +40,7 @@ export function Finder(props: { value: string; placeholder: string; testID: stri
 }
 
 export const TruckBadge = ({ m3, measured }: { m3: number | null; measured: boolean }) => (
-  <View className={`rounded-full px-3 py-1 ${measured ? 'bg-primary/10' : 'bg-warning/15'}`}><Text className={`text-[13px] font-bold ${measured ? 'text-primary' : 'text-warning'}`}>{measured && m3 !== null ? `${m3} m³` : 'Sin cubicaje'}</Text></View>
+  <View className={`rounded-full px-3 py-1 ${measured ? 'bg-primary/10' : 'bg-warning/15'}`}><Text className={`text-[13px] font-bold ${measured ? 'text-primary' : 'text-warning'}`}>{measured && m3 !== null ? cubicLine(m3) : 'Sin cubicaje'}</Text></View>
 );
 
 /** The status bar, the sheet's title and its search, which the keyboard must not push out of the screen. */

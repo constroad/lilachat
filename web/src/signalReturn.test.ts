@@ -22,3 +22,35 @@ it('hands over the whole answer', async () => {
   const answer = await fetchUpload('/x', { method: 'POST' });
   expect([answer.status, await answer.json()]).toEqual([201, { mediaId: 'm1' }]);
 });
+
+it('a small file that never gets an answer is cut in about half a minute, not ten (a stale connection, Test 22/12)', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(new Error('cut')))));
+    const small = new FormData();
+    small.append('file', new Blob([new Uint8Array(40_000)]), 'ingreso.jpg');
+    const sending = fetchUpload('/x', { method: 'POST', body: small });
+    const caught = sending.catch((error: Error) => error.message);
+    await vi.advanceTimersByTimeAsync(35_000);
+    expect(await caught).toBe('cut');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('a bigger file gets the time a slow network needs before it is cut', async () => {
+  vi.useFakeTimers();
+  try {
+    let cut = false;
+    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_resolve, reject) => init.signal!.addEventListener('abort', () => ((cut = true), reject(new Error('cut'))))));
+    const video = new FormData();
+    video.append('file', new Blob([new Uint8Array(4_000_000)]), 'salida.mp4');
+    void fetchUpload('/x', { method: 'POST', body: video }).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(cut).toBe(false);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(cut).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});

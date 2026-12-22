@@ -8,8 +8,10 @@ export const UNIT_STEPS: readonly { step: UnitStep; label: string }[] = [
   { step: 3, label: 'Evidencias' },
 ];
 
+/** «24.21 m³»: Portal measures a truck to the micron; a person reads two decimals at most (Test 22/12). */
+export const cubicLine = (m3: number): string => `${Math.round(m3 * 100) / 100} m³`;
 /** «15 m³ · MAC-2»: what the unit carries, on its header and its card. */
-export const loadOf = (dispatch: Pick<PlantDispatch, 'm3' | 'mix'>): string => [`${dispatch.m3} m³`, dispatch.mix].filter(Boolean).join(' · ');
+export const loadOf = (dispatch: Pick<PlantDispatch, 'm3' | 'mix'>): string => [cubicLine(dispatch.m3), dispatch.mix].filter(Boolean).join(' · ');
 
 /** The unit's title: by its load while it waits or loads, by its plate once it left (Test, 17/12: «1 m³» did not say which truck). */
 export const unitTitle = (dispatch: PlantDispatch): string => (dispatch.state === 'dispatched' && dispatch.truck ? dispatch.truck.plate : loadOf(dispatch));
@@ -32,7 +34,7 @@ export const canOpenStep = (dispatch: PlantDispatch, step: UnitStep): boolean =>
 
 export type CheckRow = { label: string; value: string; done: boolean };
 const files = (count: number) => `${count} ${count === 1 ? 'archivo' : 'archivos'}`;
-export const truckLine = (truck: DispatchTruck): string => `${truck.plate}, ${truck.measured && truck.m3 !== null ? `${truck.m3} m³` : 'sin cubicaje'}`;
+export const truckLine = (truck: DispatchTruck): string => `${truck.plate}, ${truck.measured && truck.m3 !== null ? cubicLine(truck.m3) : 'sin cubicaje'}`;
 
 export function unitChecks(dispatch: PlantDispatch): CheckRow[] {
   const { truck, driver, temperature, evidenceCount } = dispatch;

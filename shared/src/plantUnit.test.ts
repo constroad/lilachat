@@ -41,6 +41,11 @@ describe('the three steps', () => {
     expect(finishRows(ready()).map((row) => row.value)).toEqual(['ABC-123, 15.42 m³', 'Chofer de prueba', '15 m³ · MAC-2 · 146 °C', '3 archivos']);
     expect(loadOf({ m3: 15, mix: '' })).toBe('15 m³');
   });
+
+  it('a measured truck shows two decimals at most (Test 22/12: «CVB-567, 24.207216000000003 m³»)', () => {
+    expect(finishRows(unit({ volquete: { id: 't', placa: 'CVB-567', m3: 24.207216000000003, cubicado: true } }))[0]!.value).toBe('CVB-567, 24.21 m³');
+    expect(loadOf({ m3: 24.5000001, mix: 'MAC-2' })).toBe('24.5 m³ · MAC-2');
+  });
 });
 
 describe('temperature', () => {

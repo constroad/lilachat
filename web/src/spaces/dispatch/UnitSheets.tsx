@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { LoaderCircle, Minus, Plus, Search, UserPlus } from 'lucide-react';
-import { emergencyPlate, figureIsLong, finishRows, licenseLine, matchDrivers, matchTrucks, momentsLeftLine, saveTemperature, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
+import { cubicLine, emergencyPlate, figureIsLong, finishRows, licenseLine, matchDrivers, matchTrucks, momentsLeftLine, saveTemperature, temperatureDraft, temperatureRead, temperatureStepped, temperatureTyped, temperatureWords, watchReading, type ThermometerShot, type DispatchDesk, type DispatchOptions, type PlantDispatch } from '@lilachat/shared';
 import { Overlay } from '../../ui/Overlay';
 import { BADGE, CARD, CompanyMark, FIELD, InfoRow, MAIN_BUTTON, MomentsLeft, PickedCheck, SOFT_BUTTON } from './dispatchPieces';
 
@@ -17,7 +17,7 @@ export function Finder(props: { value: string; placeholder: string; testId: stri
 }
 
 export const TruckBadge = ({ m3, measured }: { m3: number | null; measured: boolean }) => (
-  <span className={`${BADGE} ${measured ? 'bg-primary/10 text-primary' : 'bg-warning/15 text-warning'}`}>{measured && m3 !== null ? `${m3} m³` : 'Sin cubicaje'}</span>
+  <span className={`${BADGE} ${measured ? 'bg-primary/10 text-primary' : 'bg-warning/15 text-warning'}`}>{measured && m3 !== null ? cubicLine(m3) : 'Sin cubicaje'}</span>
 );
 
 /** Every sheet that writes closes only when Portal took it: refused, it stays with what was typed. */

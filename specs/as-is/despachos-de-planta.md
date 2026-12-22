@@ -128,3 +128,13 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
 - `produccion_de_planta`, `avisar_aditivo_de_tanque` y `terminar_despacho` mandan WhatsApp de verdad. Probados contra el
   Portal real en el espacio Test el 17/12, en la web.
 - Sin probar en un teléfono real ni en un iPhone.
+- **E2E en Test, 22/12 (agentes `1919aeb`):** pedido de 3 unidades; dos en la web (Chrome de José) y una en el APK 199
+  (emulador `lilachat-qa`), con producción, termómetro (foto, galería y a mano), video, cierre y fin de producción.
+  #planta tuvo UNA tarjeta «Pedido · N unidades» redibujada en su lugar (25 → 50 → 75 de 75 m³), sin mensajes nuevos;
+  fotos, video, vale y certificado de cubicaje llegaron al hilo del pedido en el canal del cliente.
+  - **Subida colgada (web):** la primera foto tras un rato sin tráfico a Portal quedó en «Subiendo…» ~4 min (conexión
+    vieja de Chrome; curl al mismo permiso respondía en 1 s). `fetchUpload` ahora corta a los 30 s más lo que el archivo
+    pide a ~160 kbps (`uploadDeadlineMs`, tope 10 min) y `sendTwice` la reenvía con su misma clave.
+  - **m³ sin redondear:** «CVB-567, 24.207216000000003 m³» en el paso 3 y la hoja de salida. `cubicLine` deja dos
+    decimales como máximo (fila, hoja e insignia del volquete, app y web). El APK lo recibe con la próxima OTA.
+  - Las fotos de cámara del emulador salen negras (límite conocido del emulador, no de Obrix).

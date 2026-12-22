@@ -278,6 +278,17 @@ describe('the tramos card of the hub (Portal E2E 22/12: it only said the first t
     expect(repeatCardOf({ ...one, items: [] }).summary).toEqual(['Sin tramos todavía']);
   });
 
+  it('between two of the same tone, the farthest from its limit is the worst, and two tramos of one street are told by their number (APK E2E 22/12)', () => {
+    // Arrange
+    const rated = (id: string, rate: string): Item => ({ ...tramo(id, '1+000', '1+100', 'x', 'warn'), title: 'JR QA', summary: [`${rate} lt/m² · Riego escaso (mín. 0.7)`], results: [{ label: 'Tasa de bandejas', value: `${rate} lt/m²`, tone: 'warn' }] });
+    const section = { ...tramos(), items: [rated('1', '0,54'), rated('2', '0,18')] };
+    // Act
+    const card = repeatCardOf(section);
+    // Assert
+    expect(card.summary[2]).toBe('Tramo 2: 0,18 lt/m² · Riego escaso (mín. 0.7)');
+    expect(card.results[0]?.value).toBe('0,18 lt/m²');
+  });
+
   it('what Portal says of all the tramos wins over any one of them', () => {
     const results = [{ label: 'Carros', value: '3', tone: 'neutral' as const }];
     expect(repeatCardOf({ ...tramos(), results, items: [tramo('1', '0+000', '0+100', 'Dentro de rango', 'ok')] }).results).toEqual(results);

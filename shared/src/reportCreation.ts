@@ -210,6 +210,17 @@ const WARN_WEIGHT = TONE_WEIGHT.warn;
 const weightOf = (item: RepeatItem): number => Math.max(-1, ...item.results.map((one) => TONE_WEIGHT[one.tone]));
 /** Portal's lines of a tramo: «0+000 a 0+100» and «0.45 lt/m² · Dentro de rango». */
 const verdictOf = (item: RepeatItem): string | undefined => item.summary.find((line) => line.includes(' · '));
+/** «0,18 lt/m² · Riego escaso (mín. 0.7)» → 0.74: how far past its limit, so the worst of one tone is told apart. */
+function distanceOf(item: RepeatItem): number {
+  const line = verdictOf(item) ?? '';
+  const limit = /\((mín|máx)\.\s*(-?\d+(?:[.,]\d+)?)\)/.exec(line);
+  const value = /-?\d+(?:[.,]\d+)?/.exec(line);
+  if (!limit || !value) return 0;
+  const [bound, measured] = [Number(limit[2]!.replace(',', '.')), Number(value[0].replace(',', '.'))];
+  if (!bound) return 0;
+  return (limit[1] === 'mín' ? bound - measured : measured - bound) / Math.abs(bound);
+}
+const worseThan = (item: RepeatItem, pick: RepeatItem): boolean => weightOf(item) > weightOf(pick) || (weightOf(item) === weightOf(pick) && distanceOf(item) > distanceOf(pick));
 function rangeOf(item: RepeatItem): { from: string; to: string } | null {
   const values = item.sections.find((one) => one.id === 'ubicacion')?.values ?? {};
   const [from, to] = [String(values.progresivaDesde ?? '').trim(), String(values.progresivaHasta ?? '').trim()];
@@ -227,8 +238,11 @@ export function repeatCardOf(section: RepeatSection): { summary: string[]; resul
   const ranges = section.items.map(rangeOf).filter((one): one is { from: string; to: string } => one !== null);
   const range = ranges.length ? `${ranges[0]!.from} a ${ranges[ranges.length - 1]!.to}`.trim() : null;
   const judged = section.items.filter((item) => verdictOf(item));
-  const worst = judged.reduce<RepeatItem | undefined>((pick, item) => (!pick || weightOf(item) > weightOf(pick) ? item : pick), undefined);
-  const named = worst && section.items.length > 1 && weightOf(worst) >= WARN_WEIGHT ? `${worst.title}: ` : '';
+  const worst = judged.reduce<RepeatItem | undefined>((pick, item) => (!pick || worseThan(item, pick) ? item : pick), undefined);
+  // Two tramos of one street: the number tells them apart.
+  const shared = worst ? section.items.filter((item) => item.title === worst.title).length > 1 : false;
+  const label = worst && shared ? `${section.itemTitle} ${section.items.indexOf(worst) + 1}` : worst?.title;
+  const named = worst && section.items.length > 1 && weightOf(worst) >= WARN_WEIGHT ? `${label}: ` : '';
   const summary = [itemsLine(section), ...(range ? [range] : []), ...(worst ? [`${named}${verdictOf(worst)}`] : [])];
   return { summary, results: section.results.length ? section.results : (worst ?? section.items[0])?.results ?? [] };
 }

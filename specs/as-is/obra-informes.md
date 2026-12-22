@@ -210,12 +210,15 @@ guarda y lo que lee Portal no cambian.
     antes una foto seguía «Pendiente de enviar» con la cola vacía hasta volver a abrir el informe. Cada cambio de la
     cola tiene sus reintentos de lectura, y un reintento viejo nunca pisa una lectura más nueva.
   - La tarjeta «Tramos» del hub dice el rango entero (primer «de» a último «hasta») y el peor veredicto con su tramo
-    («Tramo 2: 0.9 lt/m² · Riego pasado (máx. 0.7)»), no solo el primero (`repeatCardOf`, `reportCreation.ts`).
+    («Tramo 2: 0.9 lt/m² · Riego pasado (máx. 0.7)»), no solo el primero (`repeatCardOf`, `reportCreation.ts`). Entre dos
+    del mismo tono gana el más lejos de su límite («(mín. 0.7)» o «(máx. 0.7)»), y dos tramos de la misma calle se
+    nombran por su número.
   - Web abierta en frío sin señal (sin token en memoria): el detalle del servicio dice «Sin señal. Lo guardado en este
     teléfono se abre igual.» sin llamar a la API (`useServiceAsk.ts`) y la cola de informes lee el borrador guardado
     con solo el usuario (`reportQueueStore.ts`: sin token, cada envío cuenta como «sin red», nunca como 401).
   - E2E web 22/12 (arnés local con las herramientas reales de Portal): CTL-IMP MC-30 de 2 tramos y uno con Emulsión
-    creado sin señal, llenados sin señal, publicados al volver; Portal recibió peso específico 0.93 y 1.
+    creado sin señal, llenados sin señal, publicados al volver; Portal recibió peso específico 0.93 y 1. Lo mismo en
+    el APK (lilarte-tablet, bundle de la rama): cerrar y abrir sin señal, el borrador local se reabre con «Crear informe».
 - Web: solo envía la pestaña con el candado (Web Locks).
 - Al cerrar sesión se borra todo (`forgetReportQueue`; en la web, la base entera).
 

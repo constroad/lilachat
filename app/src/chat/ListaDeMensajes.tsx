@@ -21,8 +21,7 @@ import { notifyListDrag, useAnchorRef } from './messageAnchors';
 import { useReportFoldScroll } from './HeaderFold';
 import { ArriveLive } from './ArriveLive';
 import { liveArrivals } from './liveArrivals';
-import { sendFlight } from './sendFlight';
-import { sendGlide } from './sendGlide';
+import { contentMeasured, glide } from './sendGlide';
 
 /** The conversation fades in once placed (José 14/12): from 0 to 1 in one frame read as a jump. */
 const REVEAL_FADE_MS = 120;
@@ -39,7 +38,7 @@ function useRevealFade(revealed: boolean) {
 }
 
 /** The emoji panel's room under the conversation (`emojiPanel`), and the glide of a text in flight (`sendGlide`). */
-const EMOJI_PANEL_ROOM = { held: roomHeld, lift: contentLift, drop: contentDrop, atEnd: contentAtEnd, glide: sendGlide };
+const EMOJI_PANEL_ROOM = { held: roomHeld, lift: contentLift, drop: contentDrop, atEnd: contentAtEnd, glides: true };
 /**
  * The list is shown once it is placed (José, 20/10 and 21/10: on entering it
  * painted, then jumped). It waits for its first layout AND for its content
@@ -151,8 +150,6 @@ export function ListaDeMensajes(props: {
   const reportFold = useReportFoldScroll();
   const lastRow = rows.at(-1);
   const lastMineKey = !lastRow ? undefined : isPending(lastRow) || String(lastRow.senderId) === props.yo ? claveDeFila(lastRow) : null;
-  // How far the next text's glide goes depends on it (`glideBy`): under one of mine the row sits closer.
-  sendFlight.tailIsMine = typeof lastMineKey === 'string';
   const { following, alScrollear, alEmpezarArrastre, alTerminarArrastre, startFling, endFling, alCambiarTamaño, abajoLejos, nuevosAbajo, releaseFromEnd, goToEnd, onSettled } = useFinalDeLaConversacion(
     listaRef,
     props.mensajes,
@@ -212,11 +209,14 @@ export function ListaDeMensajes(props: {
   // The long-press menu dims this area, not the header (`MessageMenuOverlay`).
   const listRef = useAnchorRef('list', props.chatId);
   const revealStyle = useRevealFade(revealed);
+  // The text in flight lifts the conversation from the tap, before FlashList has its row (`sendGlide`).
+  const glideStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -glide.lift.value }] }));
   return (
     <Animated.View ref={listRef} collapsable={false} style={{ flex: 1 }}>
       <FondoDelChat />
-      <Animated.View className="flex-1" style={revealStyle}>
+      <Animated.View className="flex-1 overflow-hidden" style={revealStyle}>
       <BottomRoom.Provider value={EMOJI_PANEL_ROOM}>
+      <Animated.View className="flex-1" style={glideStyle}>
       <FlashList
         /**
          * Se vuelve a montar al pasar de vacía a con filas (18/10, emulador). En
@@ -266,6 +266,7 @@ export function ListaDeMensajes(props: {
         onMomentumScrollEnd={endFling}
         onContentSizeChange={(width, height) =>
           timed('tamano', () => {
+            contentMeasured(height);
             onSize(height);
             alCambiarTamaño(width, height);
             props.anchor?.keep();
@@ -291,6 +292,7 @@ export function ListaDeMensajes(props: {
         renderItem={renderCell}
         getItemType={cellType}
       />
+      </Animated.View>
       </BottomRoom.Provider>
       </Animated.View>
       {abajoLejos || inWindow ? (

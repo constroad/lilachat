@@ -79,10 +79,12 @@ export function useFinalDeLaConversacion<T>(
       // cuadro DESPUÉS: en el mismo evento la lista todavía no acomodó el alto
       // nuevo y el salto no hacía nada (emulador, 19/10: quedaba en 8 dp).
       // A message that arrives live glides in (CHAT-MOTION e): the ones above go up with it instead of jumping.
-      // The text in flight glides the list itself, on the UI thread: a second scroll would pull against it.
-      if (decision === 'seguir' && !sendFlight.glides()) {
+      // With a text in flight the list is lifted on the UI thread (`sendGlide`), which also scrolls it.
+      if (decision === 'seguir') {
+        const flying = sendFlight.glides();
         const glide = liveArrivals.justArrived(Date.now());
-        requestAnimationFrame(() => listaRef.current?.scrollToEnd({ animated: glide }));
+        // With a text in flight the scroll takes the lift's place gliding; the lift gives back what it covers.
+        requestAnimationFrame(() => listaRef.current?.scrollToEnd({ animated: flying || glide }));
       }
       if (decision) fijarCerca(true);
       // Let go but at the end, the size alone says whether something is left below (José, 16/12).
@@ -143,21 +145,11 @@ export function useFinalDeLaConversacion<T>(
     if (!follow) return;
     posicion.stickToEnd();
     fijarCerca(true);
+    // The text in flight takes the list to its end itself, on the curve (`sendGlide`).
     if (sendFlight.glides()) return;
     const timer = setTimeout(() => listaRef.current?.scrollToEnd({ animated: true }), FOLLOW_MINE_MS);
     return () => clearTimeout(timer);
   }, [lastMineKey, listaRef, fijarCerca, posicion]);
-
-  // A flight that glided the list is over: if its row came out taller than the bubble said, the end is
-  // still a few px below. One glide to it (nothing moves if it is already there).
-  useEffect(() => {
-    let glided = false;
-    return sendFlight.subscribe(() => {
-      const now = sendFlight.glides();
-      if (glided && !now && cercaDelFinal.current) requestAnimationFrame(() => listaRef.current?.scrollToEnd({ animated: true }));
-      glided = now;
-    });
-  }, [listaRef]);
 
   /** Placed away from the end by the program (the unread divider): do not follow the end until the person gets there. */
   const releaseFromEnd = useCallback(() => {

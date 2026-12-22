@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MOTION_MS } from '@lilachat/shared';
-import { FLIGHT_CAP_MS, ROW_GAP, ROW_SETTLE_MS, ROW_SHOW_MS, SendFlight, glideBy } from './sendFlight';
+import { FLIGHT_CAP_MS, ROOM_CAP_MS, ROOM_SETTLE_MS, ROW_EXTRA_DP, ROW_SETTLE_MS, ROW_SHOW_MS, SendFlight, glideBy, glideCaughtUp, glideLift } from './sendFlight';
 
 const start = { text: 'Hola', field: { x: 60, y: 6, width: 200, height: 50 }, barHeight: 72, glides: true };
 
@@ -27,7 +27,7 @@ describe('SendFlight (CHAT-MOTION e)', () => {
   });
   it('climbs from the tap: it ends a climb after it, never waiting for the list (José 22/12)', () => {
     const flights = new SendFlight();
-    flights.begin(start, 0);
+    flights.begin({ ...start, glides: false }, 0);
     // Its row was drawn in the same commit as the bubble, ≈ 1 frame in.
     flights.claim('me1', 16);
     expect(flights.endsIn(16)).toBe(MOTION_MS.sendFlight + ROW_SETTLE_MS - 16);
@@ -35,7 +35,7 @@ describe('SendFlight (CHAT-MOTION e)', () => {
   });
   it('a row that comes after the climb shows once drawn; without one, the flight leaves at the cap', () => {
     const flights = new SendFlight();
-    flights.begin(start, 0);
+    flights.begin({ ...start, glides: false }, 0);
     expect(flights.endsIn(0)).toBe(FLIGHT_CAP_MS);
     flights.claim('me1', 700);
     expect(flights.endsIn(700)).toBe(ROW_SHOW_MS);
@@ -49,9 +49,27 @@ describe('SendFlight (CHAT-MOTION e)', () => {
     flights.end(flights.current()!.id);
     expect(flights.glides()).toBe(false);
   });
-  it('the list glides by the new row: the bubble and its top padding', () => {
-    expect(glideBy(40, true)).toBe(40 + ROW_GAP.underMine);
-    expect(glideBy(40, false)).toBe(40 + ROW_GAP.apart);
+  it('with the list lifted, the bubble stays on its place until the scroll took the lift (FlashList grows late)', () => {
+    const flights = new SendFlight();
+    flights.begin(start, 0);
+    flights.claim('me1', 16);
+    expect(flights.endsIn(400)).toBe(ROOM_CAP_MS - 400);
+    flights.roomReady(600);
+    // FlashList's second pass: the row shows a beat after the scroll took the lift.
+    expect(flights.endsIn(600)).toBe(ROOM_SETTLE_MS);
+  });
+  it('the lift is what the scroll has not covered; it is caught up once the glide ended and the scroll reached it', () => {
+    expect(glideLift(30, 0)).toBe(30);
+    expect(glideLift(30, 12)).toBe(18);
+    // A scroll that goes past the lift (the row came taller) moves the list itself.
+    expect(glideLift(30, 45)).toBe(0);
+    expect(glideCaughtUp(20, 40, 40)).toBe(false);
+    expect(glideCaughtUp(40, 40, 39.8)).toBe(true);
+    expect(glideCaughtUp(40, 40, 20)).toBe(false);
+    expect(glideCaughtUp(0, 0, 0)).toBe(false);
+  });
+  it('the list glides by the new row: the bubble and what a row adds, measured', () => {
+    expect(glideBy(35.4)).toBe(35.4 + ROW_EXTRA_DP);
   });
   it('a second text releases the first row; the end of the first does not end the second', () => {
     const flights = new SendFlight();

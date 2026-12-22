@@ -8,8 +8,11 @@ import { MOTION_MS, type FieldRect } from '@lilachat/shared';
  *
  * It leaves on the tap (José 22/12: «se siente lento»). It used to wait over the
  * field until the list began making room, ≈ 200 ms of a JS thread busy with the
- * send; now the bubble and the list (`glides`) move on the UI thread from the
- * first frame and the row only has to be there when they land.
+ * send. Now the bubble climbs and the list is lifted by a transform (`glides`,
+ * `sendGlide`) on the UI thread from the first frame: FlashList grows its content
+ * only when JS is free (up to seconds on a loaded phone), so the scroll cannot
+ * make the room in time. The scroll takes the lift's place when it comes, and the
+ * bubble stays on its place until it did (`roomReady`), so its row is never missing.
  */
 export type Flight = {
   id: number;
@@ -27,12 +30,33 @@ export const ROW_SETTLE_MS = 60;
 export const ROW_SHOW_MS = 32;
 /** A flight whose row never came (a failed send, a busy phone) leaves on its own. */
 export const FLIGHT_CAP_MS = 1500;
-/** The top padding of a row (`MessageRow`): under one of mine it sits close (pt-0.5), else apart (pt-3). */
-export const ROW_GAP = { underMine: 2, apart: 12 } as const;
+/** A list lifted by the glide waits this long at most for the scroll to take the lift's place. */
+export const ROOM_CAP_MS = 5000;
+/** FlashList lays a new row out in two passes: the row shows once the second one is in. */
+export const ROOM_SETTLE_MS = 100;
+/**
+ * What a text row takes besides its bubble: its top padding (`MessageRow`, pt-3) and the half pixel of
+ * its border, measured on the emulator (22/12): 12.6 dp with one line and with two, under a message of
+ * mine or not (a pending row does not join the block above). A little more than less: a lift that came
+ * out short leaves the bubble on the message before, one a bit long just comes down at the end.
+ */
+export const ROW_EXTRA_DP = 13;
 
 /** How far the list glides up: the new row's height, told by the bubble before the row is drawn. */
-export function glideBy(bubbleHeight: number, underMine: boolean): number {
-  return bubbleHeight + (underMine ? ROW_GAP.underMine : ROW_GAP.apart);
+export function glideBy(bubbleHeight: number): number {
+  return bubbleHeight + ROW_EXTRA_DP;
+}
+
+/** What of the glide the scroll has not covered yet: the lift the transform draws. PURE (worklet). */
+export function glideLift(want: number, scrolled: number): number {
+  'worklet';
+  return Math.max(0, want - scrolled);
+}
+
+/** The glide ended and the scroll covered it: the real row shows where the bubble lands. PURE (worklet). */
+export function glideCaughtUp(want: number, target: number, scrolled: number): boolean {
+  'worklet';
+  return target > 0 && want >= target - 0.5 && scrolled >= target - 0.5;
 }
 
 export class SendFlight {
@@ -40,10 +64,10 @@ export class SendFlight {
   private rowKey: string | null = null;
   private rowAt: number | null = null;
   private isLanded = false;
+  private isRoomReady = false;
+  private roomAt: number | null = null;
   private listeners = new Set<() => void>();
   private nextId = 1;
-  /** Whether the conversation's last row is mine (`ListaDeMensajes` tells it on each render). */
-  tailIsMine = false;
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -57,6 +81,16 @@ export class SendFlight {
     this.rowKey = null;
     this.rowAt = null;
     this.isLanded = false;
+    this.isRoomReady = !start.glides;
+    this.roomAt = null;
+    this.notify();
+  }
+
+  /** The scroll took the lift's place (`sendGlide`): the row is drawn where the bubble is. */
+  roomReady(now: number): void {
+    if (!this.flight || this.isRoomReady) return;
+    this.isRoomReady = true;
+    this.roomAt = now;
     this.notify();
   }
 
@@ -81,7 +115,8 @@ export class SendFlight {
   /** How long until the flight ends: its climb from the tap and its row drawn, or the cap without a row. */
   endsIn(now: number): number {
     if (!this.flight) return 0;
-    const end = this.rowAt === null ? this.flight.at + FLIGHT_CAP_MS : Math.max(this.flight.at + MOTION_MS.sendFlight + ROW_SETTLE_MS, this.rowAt + ROW_SHOW_MS);
+    if (!this.isRoomReady) return Math.max(0, this.flight.at + (this.rowAt === null ? FLIGHT_CAP_MS : ROOM_CAP_MS) - now);
+    const end = this.rowAt === null ? this.flight.at + FLIGHT_CAP_MS : Math.max(this.flight.at + MOTION_MS.sendFlight + ROW_SETTLE_MS, this.rowAt + ROW_SHOW_MS, this.roomAt === null ? 0 : this.roomAt + ROOM_SETTLE_MS);
     return Math.max(0, end - now);
   }
 

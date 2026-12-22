@@ -154,9 +154,10 @@ sesión «ui-lote-2», que rediseña esa pantalla al mismo tiempo.
 - **Enviar texto (#8).** Al tocar enviar, la burbuja se dibuja encima del texto del
   campo y sube a su lugar en 320 ms; llega a su columna a los 200 ms
   (`SendFlightLayer.tsx`). **Sale en el toque (22/12):** la subida de la burbuja y la de la
-  lista (`sendGlide`, el alto de la fila nueva) corren en el hilo de UI desde el cuadro en que
-  se dibuja la burbuja, con el mismo tiempo y curva; mientras vuela, nada más baja la lista
-  (`sendFlight.glides()`). Va en una capa **sobre la barra de escribir**, dentro del
+  lista corren en el hilo de UI desde el cuadro en que se dibuja la burbuja, con el mismo tiempo
+  y curva. La lista sube con una transformación (`sendGlide`), porque FlashList agranda su
+  contenido recién cuando el hilo de JS queda libre; el scroll toma el lugar de la
+  transformación cuando llega la fila y la burbuja no se cambia por la fila hasta entonces. Va en una capa **sobre la barra de escribir**, dentro del
   marco que el teclado y el panel de emojis levantan: no mide la ventana y no la
   recorta nadie. Aparece antes de que la lista dibuje la fila. La fila real espera
   invisible y toma su lugar al aterrizar (`sendFlight.ts`, puro con test). Si la fila
@@ -214,12 +215,15 @@ Video de José (APK, 360×780, cuadros variables hasta 120 fps), dos envíos med
 
 Corrección:
 
-- **APK:** la burbuja sube y la lista se desliza (`sendGlide`, en `useScrollConTeclado`) en el hilo de
-  UI desde el commit que dibuja la burbuja y su fila (la fila entra en el mismo commit: la cola se
-  escribe sincrónica). La lista sube el alto de la burbuja más el margen de la fila
-  (`glideBy`: 2 px bajo un mensaje mío, 12 si no). Mientras vuela, `alEnviar`, el seguimiento del
-  final y el «mío nuevo» no hacen su propio `scrollToEnd`; al terminar, uno solo corrige lo que falte.
-  Leyendo arriba no hay deslizamiento: la lista baja como antes.
+- **APK:** la burbuja sube y la lista se levanta en el hilo de UI desde el commit que dibuja la
+  burbuja (la fila entra en ese commit: la cola se escribe sincrónica). Primero se intentó con el
+  scroll y no se movía: instrumentado en el emulador, FlashList agrandó su contenido entre 0,4 y 4 s
+  después del toque, según la carga. Ahora la lista sube con una transformación del alto de la fila
+  (`glideBy`: la burbuja más 13 dp, medido) y, cuando FlashList crece, el scroll toma su lugar: la
+  transformación es lo que el scroll todavía no cubrió (`glideLift`, `useScrollConTeclado`). La
+  burbuja espera en su lugar hasta entonces (`roomReady`, tope 5 s), así su fila nunca falta.
+  Mientras vuela, `alEnviar` y el «mío nuevo» no hacen su propio `scrollToEnd`. Leyendo arriba no
+  hay levantamiento: la lista baja como antes.
 - **Web:** la fila pendiente esperaba a IndexedDB (escribir y releer la cola): 100-160 ms en una
   computadora y 390-615 ms con la CPU a 4× (un teléfono), con el campo ya vacío y nada en pantalla.
   Ahora el texto se dibuja desde la memoria (`local/justQueued.ts`) en el mismo commit del toque, con

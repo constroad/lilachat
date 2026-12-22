@@ -5,7 +5,7 @@ import { MOTION_CURVES, MOTION_MS, flightAt, flightEnd, flightStart, formatClock
 import { radiosDeBurbuja } from './burbuja';
 import { contentAtEnd } from './emojiPanel';
 import { glideBy, sendFlight, type Flight } from './sendFlight';
-import { sendGlide } from './sendGlide';
+import { finishGlide, glideListeners, startGlide } from './sendGlide';
 import { TextoConHora } from './TextoConHora';
 
 /** The list's side and bottom padding (`ListaDeMensajes`, `contentContainerStyle`). */
@@ -88,7 +88,7 @@ function FlyingBubble({ flight, me, width, barHeight }: { flight: Flight; me: st
       size.value = { width: bubbleWidth, height: bubbleHeight };
       shift.value = withTiming(1, { duration: MOTION_MS.sendShift, easing: standard });
       climb.value = withTiming(1, { duration: MOTION_MS.sendFlight, easing: standard });
-      if (flight.glides) glideList(glideBy(bubbleHeight, sendFlight.tailIsMine));
+      if (flight.glides) startGlide(glideBy(bubbleHeight), MOTION_MS.sendFlight);
     });
   }, [size, shift, climb, flight.glides]);
   useSwapWithRow(flight.id);
@@ -106,19 +106,8 @@ function FlyingBubble({ flight, me, width, barHeight }: { flight: Flight; me: st
   );
 }
 
-/** Where the glide in course is going: a second text sent while it runs goes on from there. */
-const glide = { target: 0, endsAt: 0 };
-
-/** The conversation goes up by the new row with the bubble's own time and curve; it rests at 0. */
-function glideList(by: number): void {
-  const now = Date.now();
-  glide.target = now < glide.endsAt ? glide.target + by : by;
-  glide.endsAt = now + MOTION_MS.sendFlight;
-  const glideTarget = glide.target;
-  sendGlide.value = withTiming(glideTarget, { duration: MOTION_MS.sendFlight, easing: standard }, (finished) => {
-    if (finished) sendGlide.value = 0;
-  });
-}
+// The scroll took the lift's place: the flight's row is drawn where the bubble is, so it may land.
+glideListeners.caught = () => sendFlight.roomReady(Date.now());
 
 /** Ends the flight when its row is in place: again each time the store says something changed. */
 function useSwapWithRow(id: number): void {
@@ -128,7 +117,10 @@ function useSwapWithRow(id: number): void {
       clearTimeout(timer);
       timer = setTimeout(() => {
         sendFlight.land(id);
-        timer = setTimeout(() => sendFlight.end(id), SWAP_MS);
+        timer = setTimeout(() => {
+          finishGlide();
+          sendFlight.end(id);
+        }, SWAP_MS);
       }, sendFlight.endsIn(Date.now()));
     };
     plan();

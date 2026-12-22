@@ -514,6 +514,25 @@ describe('the GPS never holds the photo (José 06/11: «pasan segundos y recién
     test.stop();
   });
 
+  it('a point that arrives after the photo went to the queue rides with it, before it leaves (lilachat 22/12)', async () => {
+    // Arrange
+    let answer: (place: DevicePlace) => void = () => undefined;
+    const test = screenWith(start, () => new Promise<DevicePlace>((resolve) => { answer = resolve; }));
+    await settled(test);
+    test.screen.openSection(photosPath);
+    await test.screen.upload({ uri: 'a.jpg' });
+    test.portal.state.offline = true;
+    const sending = test.screen.submit({ foto: 'kept-a.jpg' });
+    await vi.advanceTimersByTimeAsync(PHOTO_PLACE_WAIT_MS);
+    expect(await sending).toMatchObject({ done: true });
+    // Act
+    answer({ lat: -12.05, lng: -77.04, precisionM: 7, at: '2026-11-05T15:00:09.000Z' });
+    await vi.advanceTimersByTimeAsync(0);
+    // Assert: the hour stays the capture's
+    expect(test.screen.snapshot().saves[0]).toMatchObject({ place: { lat: -12.05, lng: -77.04, precisionM: 7, at: NOW } });
+    test.stop();
+  });
+
   it('a section that needs the place waits for it, however long the phone takes', async () => {
     // Arrange
     let answer: (place: DevicePlace) => void = () => undefined;

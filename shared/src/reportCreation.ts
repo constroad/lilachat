@@ -155,7 +155,7 @@ export function readAreaDraft(body: ReportDraftBody | null): AreaDraftResult {
 }
 
 /** Where and when a photo was taken; the place may be missing, the hour may not (server `placeOf`). */
-export type DevicePlace = { lat?: number; lng?: number; at: string };
+export type DevicePlace = { lat?: number; lng?: number; /** The GPS accuracy in whole meters, with the point (lilachat 22/12). */ precisionM?: number; at: string };
 /** The button under a place field (José, 06/11). */
 export const PLACE_BUTTON = { take: 'Usar mi ubicación', taking: 'Buscando tu ubicación…', failed: 'No se pudo leer tu ubicación. Revisa el permiso y el GPS.' };
 /** What a place field holds: the same link to the map the service's own place has. */

@@ -375,7 +375,8 @@ function withDeviceFields(form: AppForm, personName?: string): AppForm {
   const member = properties[MEMBER_FIELD];
   const place = properties[PLACE_FIELD];
   if (member && personName && member.default === undefined) properties[MEMBER_FIELD] = { ...member, default: personName };
-  if (place) properties[PLACE_FIELD] = { ...place, 'x-input': 'place' };
+  // A place Portal marks with its own input (`place-street`: the GPS street, filled and editable) keeps it.
+  if (place && place['x-input'] === undefined) properties[PLACE_FIELD] = { ...place, 'x-input': 'place' };
   return { ...form, schema: { ...form.schema, properties } };
 }
 

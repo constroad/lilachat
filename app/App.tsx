@@ -21,6 +21,7 @@ import { olvidarCola } from './src/chat/outboxStore';
 import { olvidarArchivos } from './src/chat/colaDeArchivos';
 import { olvidarBorradores } from './src/chat/borradores';
 import { forgetReportQueue } from './src/spaces/clients/reports/reportQueueStore';
+import { forgetKeptConditions } from './src/chat/commands/keptConditions';
 import {
   clearCredential,
   loadCredential,
@@ -98,6 +99,7 @@ async function forgetRevokedSession(): Promise<void> {
     Promise.resolve(forgetPendingInChats()),
     Promise.resolve(forgetDebts()),
     olvidarMensajes(),
+    forgetKeptConditions(),
     olvidarBorradores(),
     olvidarPassphrase(),
     olvidarLibro(),

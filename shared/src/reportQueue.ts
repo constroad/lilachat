@@ -3,7 +3,7 @@ import type { FormValues } from './appForms.js';
 import { WRITE_GIVE_UP_MS, type CommandNotice, type CommandOutcome } from './botCommands.js';
 import type { FieldDocument } from './fieldDocument.js';
 import { retryDelayMs } from './outbox.js';
-import { DRAFT_FAILED, readReportDraft, removePhotoRequest, sectionFormRequest, unitAlbumRequest, type RemovePhotoRequest, type ReportDraftBody, type SectionFormRequest, type UnitAlbumRequest } from './reportCreation.js';
+import { DRAFT_FAILED, readReportDraft, removePhotoRequest, sectionFormRequest, unitAlbumRequest, type DevicePlace, type RemovePhotoRequest, type ReportDraftBody, type SectionFormRequest, type UnitAlbumRequest } from './reportCreation.js';
 import { ALBUM_SEND_FAILED, ALBUM_SENT } from './unitAlbum.js';
 import { blankDocumentOf, isUnreachable, judgeFailure, judgeNotice, judgeReply, landedBefore, newItemOf, nextSave, queueSave, reportKeyOf, reportTypeKeyOf, resolveItem, sentMarkOf, withoutSave, type QueuedPhoto, type ReportRef, type ReportSave, type SaveVerdict, type SentMark } from './reportSaves.js';
 
@@ -336,6 +336,12 @@ export function createReportQueue({ vault, wire, exclusive = (task) => task(), g
       void run();
     },
     discard: (clientKey: string) => discardSave(core, clientKey),
+    /** A photo's point that arrived after it was queued (lilachat 22/12): it rides along if the photo has not left yet. */
+    async placeLate(clientKey: string, place: DevicePlace): Promise<void> {
+      const located = place.lat !== undefined && place.lng !== undefined;
+      if (!located) return;
+      await store.editSave(clientKey, (one) => (one.place && one.place.lat === undefined ? { ...one, place: { ...place, at: one.place.at } } : one));
+    },
     /** What is on the disk, on its way: at start, after a restart, when the signal comes back. */
     kick: run,
     /** Resolves when no pass is running. */

@@ -267,7 +267,10 @@ function createFormSession<P>(deps: ReportScreenDeps<P>, ref: ReportRef, reportN
       }
       const split = splitPhotoMeasure(document, opened.path, values, (dataPath) => arrivalHourOf(document, dataPath, deps.now()) ?? clockHourOf(deps.now()));
       try {
-        await deps.queue.add(saveOf(document, opened.path, split.photoValues, field && held && place ? { field, kept: held.kept, place, stamp: held.stamp } : null));
+        const save = saveOf(document, opened.path, split.photoValues, field && held && place ? { field, kept: held.kept, place, stamp: held.stamp } : null);
+        await deps.queue.add(save);
+        // The 3 s gave up on the GPS, not the reading: its point still rides with the photo while it waits (lilachat 22/12).
+        if (held?.place && place && !hasFix(place)) void held.place.then((late) => (hasFix(late) ? deps.queue.placeLate(save.clientKey, late) : undefined)).catch(() => undefined);
         // José 20/11: the measure typed on the photo is the unit's data, saved right after it.
         if (split.data) await deps.queue.add(saveOf(document, split.data.path, split.data.values, null));
       } catch {

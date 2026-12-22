@@ -1,4 +1,5 @@
-import { FORMS_LEVEL, type FieldConditions, commandScopePath, formSubmitFailure, stampFieldsOf, phoneShrinksPhoto, FORM_PHOTO_MAX_BYTES, formSendOf, type CommandGroup, type FieldJob, type PhotoFields, type PreparedForm, type QueuedOpen, type CommandOutcome, type CommandScope, type FormPhotoStamp, type FormPhotoUpload, type FormSubmitReply, type FormValues, type GeoPoint, type CommandsPlace, type PhotoProposal, type PreviewReply, type ShortcutValues } from '@lilachat/shared';
+import { FORMS_LEVEL, withKeptConditions, type FieldConditions, commandScopePath, formSubmitFailure, stampFieldsOf, phoneShrinksPhoto, FORM_PHOTO_MAX_BYTES, formSendOf, type CommandGroup, type FieldJob, type PhotoFields, type PreparedForm, type QueuedOpen, type CommandOutcome, type CommandScope, type FormPhotoStamp, type FormPhotoUpload, type FormSubmitReply, type FormValues, type GeoPoint, type CommandsPlace, type PhotoProposal, type PreviewReply, type ShortcutValues } from '@lilachat/shared';
+import { keptConditionsStore } from './keptConditions';
 import { BASE_URL } from '../../api/client';
 import { jsonCall } from '../../api/jsonCall';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -89,7 +90,10 @@ export async function sendFormPhoto(jwt: string, scope: CommandScope, commandId:
 }
 
 /** The street and the weather where the phone is, for a report's «Información de control» (José 12/11); `null` when they do not arrive. */
-export async function readFieldConditions(jwt: string, point: GeoPoint): Promise<FieldConditions | null> {
+export const readFieldConditions = (jwt: string, point: GeoPoint): Promise<FieldConditions | null> => withKeptConditions((asked) => askFieldConditions(jwt, asked), keptConditionsStore)(point);
+
+/** Without signal the last answer of this place and hour fills them (lilachat 22/12): `withKeptConditions`. */
+async function askFieldConditions(jwt: string, point: GeoPoint): Promise<FieldConditions | null> {
   const query = new URLSearchParams({ lat: String(point.lat), lng: String(point.lng) });
   try {
     const response = await fetch(`${BASE_URL}/api/field-conditions?${query}`, { headers: { Authorization: `Bearer ${jwt}` } });

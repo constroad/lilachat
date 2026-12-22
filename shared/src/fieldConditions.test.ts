@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formFields, type AppForm } from './appForms.js';
-import { conditionKindsOf, conditionValues, shiftOf, weatherLabelOf } from './fieldConditions.js';
+import { conditionKindsOf, conditionValues, shiftOf, weatherLabelOf, withKeptConditions, type FieldConditions, type KeptConditions } from './fieldConditions.js';
 
 /**
  * José 12/11, on CTL-PIS «Información de control»: the shift and the weather should come by themselves
@@ -107,5 +107,38 @@ describe('temperature and clock (CTL-IMP)', () => {
     // Assert
     expect(filled).toEqual({});
     expect(conditionKindsOf(fields)).toEqual({ horaInicio: 'clock', temperaturaAmbiente: 'temperature', ubicacion: 'street' });
+  });
+});
+
+/** lilachat 22/12: without signal the street and the weather come from the last reading the server answered. */
+describe('withKeptConditions', () => {
+  const site = { lat: -12.0464, lng: -77.0428, precision: 5 };
+  const answered: FieldConditions = { street: 'Jr. Conchucos', weather: 'Nublado · 18 °C' };
+  const memoryStore = () => {
+    let kept: KeptConditions | null = null;
+    return { read: async () => kept, write: async (next: KeptConditions) => void (kept = next), peek: () => kept };
+  };
+
+  it('keeps what the server answered and gives it back when the signal is gone', async () => {
+    const store = memoryStore();
+    let online = true;
+    const ask = withKeptConditions(async () => (online ? answered : null), store, () => 1_000);
+    expect(await ask(site)).toEqual(answered);
+    online = false;
+    expect(await ask({ ...site, lat: site.lat + 0.0005 })).toEqual(answered);
+  });
+
+  it('far from the kept reading only the weather holds, and an old one gives nothing', async () => {
+    const store = memoryStore();
+    await store.write({ lat: site.lat, lng: site.lng, at: 0, conditions: answered });
+    const far = { ...site, lat: site.lat + 0.01 };
+    expect(await withKeptConditions(async () => null, store, () => 1_000)(far)).toEqual({ street: null, weather: 'Nublado · 18 °C' });
+    expect(await withKeptConditions(async () => null, store, () => 4 * 3_600_000)(site)).toBeNull();
+  });
+
+  it('a lookup that throws reads as no signal', async () => {
+    const store = memoryStore();
+    await store.write({ lat: site.lat, lng: site.lng, at: 0, conditions: answered });
+    expect(await withKeptConditions(async () => { throw new TypeError('offline'); }, store, () => 1)(site)).toEqual(answered);
   });
 });

@@ -116,7 +116,7 @@ function pageOf(raw: unknown): number | null | 'invalid' {
   return typeof raw === 'number' && Number.isInteger(raw) && raw >= 1 ? raw : 'invalid';
 }
 
-type Place = { lat?: number; lng?: number; at: string };
+type Place = { lat?: number; lng?: number; /** The GPS accuracy in whole meters: Portal draws the margin on the pin (lilachat 22/12). */ precisionM?: number; at: string };
 type OpenInput =
   | { kind: 'section'; type: string; path: SectionPath; reportId: string | null; tramoId: string | null; place: Place | null; /** The save's own key: Portal tells a photo sent twice from a second one. */ clientKey: string | null; /** The photo carries Lilachat's stamp: Portal neither stamps nor re-encodes it (José 12/11). */ sealed: boolean }
   | { kind: 'publish'; reportId: string }
@@ -149,7 +149,9 @@ function placeOf(raw: Record<string, unknown>): Place | null | 'invalid' {
   if (raw.lat === undefined && raw.lng === undefined) return { at };
   const [lat, lng] = [Number(raw.lat), Number(raw.lng)];
   const placed = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-  return placed ? { lat, lng, at } : 'invalid';
+  const precision = raw.precisionM === undefined ? undefined : Number(raw.precisionM);
+  if (precision !== undefined && !(Number.isFinite(precision) && precision >= 0)) return 'invalid';
+  return placed ? { lat, lng, at, ...(precision !== undefined ? { precisionM: Math.round(precision) } : {}) } : 'invalid';
 }
 
 const removalOf = (reportId: string, photoId: string): OpenInput | null => (reportId && photoId ? { kind: 'remove_photo', reportId, photoId } : null);
@@ -191,10 +193,10 @@ function contextFor(form: AppForm, serviceId: string, input: Extract<OpenInput, 
   if (TYPED_SAVE_TOOLS.includes(form.id)) return { context: { servicioId: serviceId, tipo: input.type, seccion: terms.sectionForm, ...row } };
   if (SITE_PART_SAVE_TOOLS.includes(form.id)) return { context: { servicioId: serviceId, seccion: terms.sectionForm, ...row } };
   if (!reportId || !tramoId || !input.place) return fail(400, 'invalid_request', 'Una foto necesita el informe, el tramo y la hora de la captura.');
-  const { lat, lng, at } = input.place;
+  const { lat, lng, precisionM, at } = input.place;
   const placed = lat !== undefined && lng !== undefined;
   if (terms.requireLocation && !placed) return fail(400, 'invalid_request', 'Esta foto necesita la ubicación del teléfono.');
-  return { context: { servicioId: serviceId, informeId: reportId, tramoId, at, ...(placed ? { lat, lng } : {}), ...kindedPhotoKeys(form, input, photoKind), ...(input.clientKey ? { clientKey: input.clientKey } : {}) } };
+  return { context: { servicioId: serviceId, informeId: reportId, tramoId, at, ...(placed ? { lat, lng, ...(precisionM !== undefined ? { precisionM } : {}) } : {}), ...kindedPhotoKeys(form, input, photoKind), ...(input.clientKey ? { clientKey: input.clientKey } : {}) } };
 }
 
 /**

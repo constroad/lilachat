@@ -162,6 +162,8 @@ describe('what the phone asks the server', () => {
 
     expect(sectionFormRequest(fresh, { sectionId: 'general', itemId: null, key: 'general' })).not.toHaveProperty('report_id');
     expect(sectionFormRequest(document(), { sectionId: 'tramos', itemId: 't1', key: 'fotos' }, { lat: -12.1, lng: -77, at: '2026-11-05T15:00:00.000Z' })).toMatchObject({ lat: -12.1, lng: -77, at: '2026-11-05T15:00:00.000Z' });
+    // lilachat 22/12: the accuracy goes too, so Portal draws the photo pin's margin.
+    expect(sectionFormRequest(document(), { sectionId: 'tramos', itemId: 't1', key: 'fotos' }, { lat: -12.1, lng: -77, precisionM: 6, at: '2026-11-05T15:00:00.000Z' })).toMatchObject({ precisionM: 6 });
   });
 
   it('publishing needs a report that exists', () => {

@@ -219,6 +219,15 @@ guarda y lo que lee Portal no cambian.
   - E2E web 22/12 (arnés local con las herramientas reales de Portal): CTL-IMP MC-30 de 2 tramos y uno con Emulsión
     creado sin señal, llenados sin señal, publicados al volver; Portal recibió peso específico 0.93 y 1. Lo mismo en
     el APK (lilarte-tablet, bundle de la rama): cerrar y abrir sin señal, el borrador local se reabre con «Crear informe».
+- **GPS y condiciones de CTL-IMP (lilachat 22/12, contrato Portal a02e13a6):**
+  - Cada foto lleva la precisión del GPS en metros enteros (`DevicePlace.precisionM`, los dos `devicePlace.ts`). El server la pasa como `precisionM` junto al punto (`clientReports.ts`) y Portal dibuja el margen del pin.
+  - Una foto que salió sin punto tras los 3 s (`PHOTO_PLACE_WAIT_MS`) sigue leyendo. Si el punto llega antes de que la foto salga de la cola, viaja con ella y la hora queda la de la captura (`queue.placeLate`).
+  - `general.ubicacion` con `x-input: place-street` se llena sola con la calle del GPS y se puede editar. Obrix ya no la cambia a `place` (el botón queda solo para la que no trae input).
+  - Calle, clima y temperatura sin señal salen de la última lectura que respondió el server (`withKeptConditions`, `fieldConditions.ts`):
+    - la calle vale a 150 m o menos;
+    - el clima, a 5 km o menos y por 3 h;
+    - se guarda una sola lectura en el teléfono o el navegador (`keptConditions.ts`) y se borra al cerrar sesión.
+  - El punto de cada control (`bandejas`: `lat`, `lng`, `precisionM`, con `x-input: gps`) lo llena la lectura al abrir el formulario (`useFieldAutofill`), también sin señal. Un tramo nuevo no lo hereda.
 - Web: solo envía la pestaña con el candado (Web Locks).
 - Al cerrar sesión se borra todo (`forgetReportQueue`; en la web, la base entera).
 

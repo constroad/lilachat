@@ -212,6 +212,18 @@ describe('the photo and «Publicar» as forms', () => {
     expect(run?.context).toEqual({ servicioId: 'srv-318', informeId: '6aed0a1b2c3d4e5f60718293', tramoId: 't1', lat: -12.0464, lng: -77.0428, at: '2026-11-05T15:00:00.000Z' });
   });
 
+  it('the GPS accuracy rides with the point, in whole meters, so Portal draws its margin (lilachat 22/12)', async () => {
+    answers['client.report.draft.requested'] = { status: 200, body: filled };
+    await draftOf(ana).expect(200);
+
+    const opened = await openOf(ana, { kind: 'section', type: 'CTL-IMP', section_id: 'tramos', item_id: 't1', key: 'fotos', lat: -12.0464, lng: -77.0428, precisionM: 6.4, at: '2026-11-05T15:00:00.000Z' }).expect(200);
+    const loose = await openOf(ana, { kind: 'section', type: 'CTL-IMP', section_id: 'tramos', item_id: 't1', key: 'fotos', precisionM: 6, at: '2026-11-05T15:00:00.000Z' }).expect(200);
+
+    expect((await BotCommandRunModel.findById(opened.body.commandId).lean())?.context).toMatchObject({ lat: -12.0464, lng: -77.0428, precisionM: 6 });
+    expect((await BotCommandRunModel.findById(loose.body.commandId).lean())?.context).not.toHaveProperty('precisionM');
+    await openOf(ana, { kind: 'section', type: 'CTL-IMP', section_id: 'tramos', item_id: 't1', key: 'fotos', lat: -12.0464, lng: -77.0428, precisionM: -3, at: '2026-11-05T15:00:00.000Z' }).expect(400);
+  });
+
   it('a photo without the hour of the capture is refused', async () => {
     answers['client.report.draft.requested'] = { status: 200, body: filled };
     await draftOf(ana).expect(200);

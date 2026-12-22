@@ -1,4 +1,5 @@
-import type { FormField, FormValues } from './appForms.js';
+import { haversineMeters } from '@constroad/shared/obra';
+import type { FormField, FormValues, GeoPoint } from './appForms.js';
 import { formatFormDate } from './formDates.js';
 
 /**
@@ -134,5 +135,36 @@ export function subscribeConditionsFill(latest: LatestForm, locate: FillRun['loc
   if (ask) void fillConditions({ fields: latest.current.fields, current: () => latest.current.values, fill: (next) => latest.current.fill(next), locate, ask, open: () => open });
   return () => {
     open = false;
+  };
+}
+
+/** The last reading the server answered, kept on the device for a site without signal (lilachat 22/12). */
+export type KeptConditions = { lat: number; lng: number; at: number; conditions: FieldConditions };
+export type ConditionsStore = { read: () => Promise<KeptConditions | null>; write: (kept: KeptConditions) => Promise<void> };
+/** The street is the one under the GPS: a kept one holds only this close. */
+export const KEPT_STREET_REACH_M = 150;
+/** The weather of the same part of town. */
+export const KEPT_WEATHER_REACH_M = 5_000;
+/** And of the same morning or afternoon. */
+export const KEPT_FOR_MS = 3 * 3_600_000;
+
+/** What a kept reading still says of this point and hour; null when nothing holds. PURE. */
+export function keptConditionsFor(kept: KeptConditions | null, point: { lat: number; lng: number }, now: number): FieldConditions | null {
+  if (!kept || now - kept.at > KEPT_FOR_MS) return null;
+  const distance = haversineMeters(kept, point);
+  const street = distance <= KEPT_STREET_REACH_M ? kept.conditions.street : null;
+  const weather = distance <= KEPT_WEATHER_REACH_M ? kept.conditions.weather : null;
+  return street || weather ? { street, weather } : null;
+}
+
+/** The server's lookup that keeps each answer and, without signal, answers with the kept one. */
+export function withKeptConditions(ask: (point: GeoPoint) => Promise<FieldConditions | null>, store: ConditionsStore, now: () => number = Date.now): (point: GeoPoint) => Promise<FieldConditions | null> {
+  return async (point) => {
+    const answered = await ask(point).catch(() => null);
+    if (answered && (answered.street || answered.weather)) {
+      await store.write({ lat: point.lat, lng: point.lng, at: now(), conditions: answered }).catch(() => undefined);
+      return answered;
+    }
+    return keptConditionsFor(await store.read().catch(() => null), point, now()) ?? answered;
   };
 }

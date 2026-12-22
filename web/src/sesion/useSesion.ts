@@ -14,6 +14,7 @@ import {
 import { olvidarCache } from '../chat/cacheLocal';
 import { forgetDrafts } from '../chat/chatDrafts';
 import { borrarBaseDe } from '../local/baseLocal';
+import { forgetKeptConditions } from '../chat/commands/keptConditions';
 
 /**
  * La sesión de la web (W1 → W0 endurecida, 19/10):
@@ -50,6 +51,7 @@ export function useSesion() {
     const userId = perfil?.userId;
     clearPerfil();
     olvidarCache({ alSalir: true });
+    forgetKeptConditions();
     forgetDrafts();
     if (userId) void borrarBaseDe(userId);
     setPerfil(null);

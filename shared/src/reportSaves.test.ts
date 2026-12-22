@@ -367,6 +367,12 @@ describe('the report form on the phone', () => {
       expect(propertiesOf(reportFormAnswer(withGeneral({}), generalPath))?.ubicacion).toMatchObject({ 'x-input': 'place' });
     });
 
+    it('a place Portal marks with the GPS street keeps it: it fills itself and stays editable (lilachat 22/12)', () => {
+      const streetForm = { ...generalForm, properties: { ...generalForm.properties, ubicacion: { type: 'string', title: 'Ubicación', 'x-input': 'place-street' } } };
+      const document = fieldDocumentOf({ ...body, forms: { ...body.forms, general: streetForm }, sections: [{ ...body.sections[0], values: {} }, ...body.sections.slice(1)] })!;
+      expect(propertiesOf(reportFormAnswer(document, generalPath))?.ubicacion).toMatchObject({ 'x-input': 'place-street' });
+    });
+
     it('a tramo\'s section with the same name stays as it is', () => {
       expect(propertiesOf(reportFormAnswer(parsed(), bandejas, { personName: 'Ana Torres' }))?.responsable).toBeUndefined();
     });

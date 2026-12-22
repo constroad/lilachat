@@ -366,7 +366,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 | `cam-02-camara-horizontal` | Implementado en el APK | `camara/Camera.tsx`; web no lo cita |
 | `cam-03-revision` | Implementado | `camara/FormCamera.tsx`, `Camera.tsx`; web `WebCamera.tsx` |
 | `cam-04-video-listo` | Implementado | `camara/ModeSwitch.tsx`, `CamaraDelChat.tsx` |
-| `cam-05-video-grabando` | Implementado | `camara/useVideoRecording.ts`, `shared/src/videoClock.ts` |
+| `cam-05-video-grabando` | Implementado | `camara/useVideoRecording.ts`, `shared/src/videoClock.ts`, `camara/videoTake.ts` |
 | `cam-06-video-revision` | Implementado | `camara/VideoPreview.tsx` |
 | `visor-archivos` | Implementado | `VisorDeImagen.tsx`, `pdf/PdfViewerScreen.tsx` |
 | `busqueda-archivos` | Implementado | `app/src/media/MediaScreen.tsx`, `web/src/media/MediaDialog.tsx` |
@@ -412,3 +412,4 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
   - `app/.maestro/chat-pdf.yaml`: tarjeta con la página y «4 páginas · 3.3 KB · PDF», visor «1 / 4», doble toque a «200 %» y de vuelta a «100 %» (verde el 18/11). El pellizco se mandó aparte con `adb root` + `sendevent`.
 
 - **Cámara con medida (José 18/12).** `CameraMeasure.given` abre la cámara de formularios sobre una foto de la galería ya en lectura (el termómetro de Despachos); sin `given`, lee la foto que se toma.
+- **Grabación (22/12, «Video recording failed: Unknown error»).** Es el `ERROR_NO_VALID_DATA` de CameraX: detener antes de que lleguen los primeros cuadros (reproducido en el emulador: cambiar a Video, grabar y detener a los 0,8 s), y expo-camera lo dice «Unknown error». Ahora detener antes de 1,5 s espera hasta ahí (`stopWaitMs`); un segundo toque mientras arranca detiene en vez de iniciar otra (antes daba «A recording is already in progress» y dejaba una grabación huérfana); y un fallo se dice en palabras sobre el obturador por 5 s (`videoFailureOf`): «El video salió vacío…», «Obrix necesita el micrófono…» (sin alerta) o «No se pudo grabar el video…». E2E en el emulador con el bundle nuevo: los dos casos dan un video real.

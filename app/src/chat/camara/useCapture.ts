@@ -64,13 +64,13 @@ export function useCapture({ lens, sound, maxSeconds, look, burst, first }: Para
     if (!free || burst.on) lock(false);
   };
   const record = async () => {
-    if (video.recording) return video.stop();
+    if (video.busy()) return video.stop();
     if (full) return;
     const recorded = await video.start();
     if (recorded) keep({ uri: recorded.uri, mime: VIDEO_MIME, fileName: `video-${Date.now()}.mp4`, takenAt: recorded.startedAt, seconds: Math.round((Date.now() - Date.parse(recorded.startedAt)) / MS_PER_SECOND), ...frozen(recorded.startedAt) });
   };
   const pick = (asset: Asset) => setTaken({ uri: asset.uri, mime: PHOTO_MIME, fileName: asset.filename, width: asset.width, height: asset.height, takenAt: new Date(asset.creationTime).toISOString() });
   const retake = () => ((locked.current = false), setTaken(null), setShooting(false));
-  return { blinkStyle, shooting, saving, full, taken, recording: video.recording, elapsedMs: video.elapsedMs, stopRecording: video.stop, shoot, record, pick, retake };
+  return { blinkStyle, shooting, saving, full, taken, recording: video.recording, elapsedMs: video.elapsedMs, videoProblem: video.problem, stopRecording: video.stop, shoot, record, pick, retake };
 }
 export type Capture = ReturnType<typeof useCapture>;

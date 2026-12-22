@@ -112,7 +112,7 @@ function CameraBody(props: CameraProps & { backRef: { current: (() => void) | nu
         </CameraTop>
       )}
       {taken ? props.renderTaken({ taken, retake: capture.retake, layout, insets }) : permission.denied ? <NoPermission layout={layout} insets={insets} blocked={permission.blocked} onAsk={permission.ask} onClose={props.onClose} /> : writing && props.byHand ? props.byHand({ layout, insets, back: () => setWriting(false) }) : (
-        <CameraControls layout={layout} insets={insets} screen={screen} mode={mode} onMode={props.video ? setMode : undefined} zoom={zoom} recent={mode === 'picture' ? recent : []} capture={capture} burst={burst} hint={props.hint} leaving={leaving.on} onFlip={() => setFront((before) => !before)} onGallery={props.onGallery} onByHand={props.byHand && (() => setWriting(true))} onSeeTaken={sheet.open} onDone={leaving.leave} onHeight={setPanel} />
+        <CameraControls layout={layout} insets={insets} screen={screen} mode={mode} onMode={props.video ? setMode : undefined} zoom={zoom} recent={mode === 'picture' ? recent : []} capture={capture} burst={burst} hint={capture.videoProblem ?? props.hint} leaving={leaving.on} onFlip={() => setFront((before) => !before)} onGallery={props.onGallery} onByHand={props.byHand && (() => setWriting(true))} onSeeTaken={sheet.open} onDone={leaving.leave} onHeight={setPanel} />
       )}
       {sheet.shown ? <TakenSheet burst={burst} screen={screen} bottom={insets.bottom} big={sheet.big} onBig={sheet.setBig} onClose={sheet.close} /> : null}
     </View>

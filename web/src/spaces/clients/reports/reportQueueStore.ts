@@ -93,15 +93,27 @@ const vault: ReportVault = {
 const NO_SESSION = { ok: false as const, message: 'Sin sesión.' };
 const targetOf = (ref: ReportRef, jwt: string) => ({ jwt, spaceId: ref.spaceId, clientId: ref.clientId });
 
+/** The token to send with; none yet is the same as no signal (no status), never a 401 that would empty the queue. */
+const tokenNow = (): string | null => session?.jwt || null;
+
 const wire: ReportWire = {
-  read: async (ref, reportId) => (session ? askReportDraft(targetOf(ref, session.jwt), ref.serviceId, ref.type, reportId) : NO_SESSION),
-  open: async (ref, request) => (session ? openReportForm(targetOf(ref, session.jwt), ref.serviceId, request) : NO_SESSION),
-  async upload(ref, commandId, photo) {
-    const blob = await photoBlobOf(photo.ref);
-    if (!session || !blob) return NO_SESSION;
-    return uploadFormPhoto(session.jwt, { chatId: ref.chatId }, commandId, blob, photo.stamp);
+  read: async (ref, reportId) => {
+    const jwt = tokenNow();
+    return jwt ? askReportDraft(targetOf(ref, jwt), ref.serviceId, ref.type, reportId) : NO_SESSION;
   },
-  submit: async (ref, commandId, values) => (session ? submitAppForm(session.jwt, { chatId: ref.chatId }, commandId, values) : NO_SESSION),
+  open: async (ref, request) => {
+    const jwt = tokenNow();
+    return jwt ? openReportForm(targetOf(ref, jwt), ref.serviceId, request) : NO_SESSION;
+  },
+  async upload(ref, commandId, photo) {
+    const [jwt, blob] = [tokenNow(), await photoBlobOf(photo.ref)];
+    if (!jwt || !blob) return NO_SESSION;
+    return uploadFormPhoto(jwt, { chatId: ref.chatId }, commandId, blob, photo.stamp);
+  },
+  submit: async (ref, commandId, values) => {
+    const jwt = tokenNow();
+    return jwt ? submitAppForm(jwt, { chatId: ref.chatId }, commandId, values) : NO_SESSION;
+  },
   notice: (commandId) => noticeOf(currentSocket(), commandId),
 };
 
@@ -114,13 +126,15 @@ function exclusive(task: () => Promise<void>): Promise<unknown> {
 export const reportQueue = createReportQueue({ vault, wire, exclusive });
 
 /** The live session's token, for what reads beside the queue (the camera's address). */
-export const reportSessionJwt = (): string | null => session?.jwt ?? null;
+export const reportSessionJwt = (): string | null => session?.jwt || null;
 
 /** The session the queue sends with, and what was left on the disk on its way; it tries again when the network is back. */
 export function useReportQueueStart(jwt: string, userId: string | null): void {
   useEffect(() => {
-    session = jwt ? { jwt, userId } : null;
-    if (!session) return undefined;
+    // Without a token yet (the PWA opened cold without signal, Portal E2E 22/12) the person's base still reads: the kept
+    // report opens, and nothing goes out until the session arrives.
+    session = jwt || userId ? { jwt, userId } : null;
+    if (!jwt) return undefined;
     void reportQueue.kick();
     const kick = () => void reportQueue.kick();
     window.addEventListener('online', kick);

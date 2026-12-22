@@ -496,7 +496,8 @@ function ClientServicesPanel(props: { people: readonly string[]; client: NonNull
   // One target per channel: the screens under it ask Portal again when it changes, not at every message.
   const { jwt, spaceId } = props;
   const clientId = props.client.id;
-  const target = useMemo(() => (jwt && spaceId ? { jwt, spaceId, clientId } : null), [jwt, spaceId, clientId]);
+  // Without a token yet (opened cold without signal) the services still open, from what the phone kept (Portal E2E 22/12).
+  const target = useMemo(() => (spaceId ? { jwt: jwt ?? '', spaceId, clientId } : null), [jwt, spaceId, clientId]);
   return <ClientServices people={props.people} client={props.client} records={records} focusSeq={props.focusSeq} onFocused={props.onFocused} focusServiceId={props.focusServiceId} focusReportId={props.focusReportId} onServiceFocused={props.onServiceFocused} target={target} links={props.links} onServiceOpen={props.onServiceOpen} />;
 }
 

@@ -71,3 +71,30 @@ describe('a report not sent yet, on a browser whose base does not open', () => {
     await waitFor(() => expect(work.hasUnsavedWork()).toBe(false));
   });
 });
+
+/** Portal E2E 22/12: the PWA opened cold without signal has no token yet; the report kept on the phone must still open. */
+describe('a page opened without signal, before the session renews', () => {
+  beforeEach(() => {
+    reads.ask.mockReset();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('reads the kept report from the person\'s base and asks the server nothing', async () => {
+    // Arrange: the report was kept while there was signal.
+    vi.resetModules();
+    const base = await import('../../../local/baseLocal');
+    const kept = { id: 'r1', type: 'CTL-IMP', title: 'Control de imprimación', status: 'draft', forms: {}, sections: [], publish: { label: 'Publicar', missing: [], warnings: [] } };
+    const ref = { spaceId: 's', clientId: 'c', chatId: 'ch', serviceId: 'sv', type: 'CTL-IMP' };
+    const store = await import('./reportQueueStore');
+    const own = await base.usableBase(base.baseDe('cold'));
+    // Act
+    renderHook(() => store.useReportQueueStart('', 'cold'));
+    const queueKey = (await import('@lilachat/shared')).reportKeyOf(ref);
+    await own.meta.put({ clave: `report-document:${queueKey}`, valor: kept });
+    const read = await store.reportQueue.documentOf(ref, null);
+    // Assert
+    expect(read).toMatchObject({ ok: true, offline: true, document: { id: 'r1' } });
+    expect(reads.ask).not.toHaveBeenCalled();
+  });
+});

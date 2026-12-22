@@ -211,6 +211,11 @@ guarda y lo que lee Portal no cambian.
     cola tiene sus reintentos de lectura, y un reintento viejo nunca pisa una lectura más nueva.
   - La tarjeta «Tramos» del hub dice el rango entero (primer «de» a último «hasta») y el peor veredicto con su tramo
     («Tramo 2: 0.9 lt/m² · Riego pasado (máx. 0.7)»), no solo el primero (`repeatCardOf`, `reportCreation.ts`).
+  - Web abierta en frío sin señal (sin token en memoria): el detalle del servicio dice «Sin señal. Lo guardado en este
+    teléfono se abre igual.» sin llamar a la API (`useServiceAsk.ts`) y la cola de informes lee el borrador guardado
+    con solo el usuario (`reportQueueStore.ts`: sin token, cada envío cuenta como «sin red», nunca como 401).
+  - E2E web 22/12 (arnés local con las herramientas reales de Portal): CTL-IMP MC-30 de 2 tramos y uno con Emulsión
+    creado sin señal, llenados sin señal, publicados al volver; Portal recibió peso específico 0.93 y 1.
 - Web: solo envía la pestaña con el candado (Web Locks).
 - Al cerrar sesión se borra todo (`forgetReportQueue`; en la web, la base entera).
 

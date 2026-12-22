@@ -86,3 +86,46 @@ describe('opening the installed app', () => {
     expect(await (await navigate(handlers).answer).text()).toBe('fresh');
   });
 });
+
+/** Offline E2E 22/12: a cold start without signal lost the theme and the boot watchdog, the two scripts outside `/assets/`. */
+describe('the shell scripts outside /assets/', () => {
+  function scriptWorker(saved: Response | undefined, network: () => Promise<Response>, shell = '<html><script src="/tema-inicial.js"></script><script src="/arranque.js"></script><script src="/assets/index-a1.js"></script></html>') {
+    const handlers: Record<string, Handler> = {};
+    const self = { addEventListener: (type: string, handler: Handler) => { handlers[type] = handler; }, location: { origin: 'https://obrix.constroad.com' }, registration: {}, clients: {} };
+    const put = vi.fn(async () => undefined);
+    const addAll = vi.fn(async () => undefined);
+    const caches = { match: async () => saved, open: async () => ({ put, addAll }), keys: async () => [] };
+    const fetchOf = vi.fn(async (request: unknown) => (typeof request === 'object' && request && (request as { url?: string }).url === '/' ? new Response(shell) : network()));
+    new Function('self', 'caches', 'fetch', 'Request', script)(self, caches, fetchOf, class { constructor(readonly url: string) {} });
+    return { handlers, addAll, put };
+  }
+  const ask = (handlers: Record<string, Handler>, path: string) => {
+    let answer: Promise<Response> | undefined;
+    handlers.fetch!({ request: { method: 'GET', url: `https://obrix.constroad.com${path}`, mode: 'no-cors' }, respondWith: (response: Promise<Response>) => (answer = response), waitUntil: () => undefined });
+    return answer;
+  };
+
+  it('the install keeps them with the app', async () => {
+    const { handlers, addAll } = scriptWorker(undefined, async () => new Response(''));
+    const waits: Promise<unknown>[] = [];
+    handlers.install!({ waitUntil: (promise: Promise<unknown>) => waits.push(promise) });
+    await Promise.all(waits);
+    expect(addAll).toHaveBeenCalledWith(['/tema-inicial.js', '/arranque.js', '/assets/index-a1.js']);
+  });
+
+  it('without signal the kept one answers', async () => {
+    const { handlers } = scriptWorker(new Response('kept'), async () => { throw new TypeError('offline'); });
+    expect(await (await ask(handlers, '/arranque.js')!).text()).toBe('kept');
+  });
+
+  it('with signal the network answers and refreshes the kept one', async () => {
+    const { handlers, put } = scriptWorker(new Response('kept'), async () => new Response('fresh'));
+    expect(await (await ask(handlers, '/tema-inicial.js')!).text()).toBe('fresh');
+    expect(put).toHaveBeenCalled();
+  });
+
+  it('the worker itself is never kept', () => {
+    const { handlers } = scriptWorker(undefined, async () => new Response(''));
+    expect(ask(handlers, '/sw.js')).toBeUndefined();
+  });
+});

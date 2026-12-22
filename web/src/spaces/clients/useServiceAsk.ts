@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { isUnreachable, readServiceAsk, serviceAskPath, type ServiceAskBody, type ServiceAskKind, type ServiceAskResult, type ServiceAskValue } from '@lilachat/shared';
 import { api } from '../../api';
 
+const OFFLINE_LINE = 'Sin señal. Lo guardado en este teléfono se abre igual.';
+
 export type ServiceAskTarget = { jwt: string; spaceId: string; clientId: string };
 
 /**
@@ -14,6 +16,11 @@ export function useServiceAsk<K extends ServiceAskKind>(kind: K, target: Service
   useEffect(() => {
     if (round === 0) setAnswer(null);
     if (!serviceId) return undefined;
+    // No token yet (the PWA opened cold without signal): the same as no signal, never «Sin sesión» (Portal E2E 22/12).
+    if (!jwt) {
+      setAnswer({ ...readServiceAsk(kind, { message: OFFLINE_LINE }), offline: true } as ServiceAskResult<ServiceAskValue<K>>);
+      return undefined;
+    }
     const controller = new AbortController();
     void api<ServiceAskBody>(serviceAskPath(spaceId, clientId, serviceId, kind), { jwt, signal: controller.signal }).then((response) => {
       if (controller.signal.aborted) return;

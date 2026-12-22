@@ -2,6 +2,7 @@
  * El service worker de Lilachat Web (W4). Reglas:
  * 1. Lo sirve el server por `/service-worker` sin extensión ni caché; él pone la VERSION.
  * 2. Cache-first ONLY for `/assets/*` (hashed, they never change) and `/stickers/*` (the packs; each version has its own cache).
+ *    The shell's scripts outside `/assets/` (theme, boot watchdog) keep their name: the network first, the kept one without signal.
  * 3. Navigation: the saved app at once, refreshed behind for the next opening (José 17/12: waiting for the network kept
  *    the phone's still icon up to 4 s, before the moving mark). Without a saved one, the network with a 4 s wait.
  * 4. La API y el socket NUNCA pasan por acá: los datos sin red viven en IndexedDB.
@@ -12,6 +13,8 @@ const VERSION = '__VERSION__';
 const CACHE = `lilachat-${VERSION}`;
 const SHELL = '/';
 const ESPERA_DE_RED_MS = 4000;
+/** `/tema-inicial.js`, `/arranque.js`: one level, outside `/assets/`; never the worker itself. */
+const isShellScript = (path) => /^\/[^/]+\.js$/.test(path) && path !== '/sw.js';
 
 /**
  * E2E 12/11: a request waited 48 s for this worker to wake up, and the worker does nothing with it.
@@ -32,8 +35,8 @@ self.addEventListener('install', (evento) => {
       const respuesta = await fetch(new Request(SHELL, { cache: 'reload' }));
       await cache.put(SHELL, respuesta.clone());
       const html = await respuesta.text();
-      const archivos = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((coincidencia) => coincidencia[1]);
-      await cache.addAll(archivos);
+      const files = [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((found) => found[1]).filter((path) => path.startsWith('/assets/') || isShellScript(path));
+      await cache.addAll(files);
     })()
   );
 });
@@ -58,8 +61,19 @@ self.addEventListener('fetch', (evento) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io')) return;
   // The packs' stickers keep their name between versions: this version's cache brings them again on each deploy.
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/stickers/')) return evento.respondWith(primeroLaCache(pedido));
+  if (isShellScript(url.pathname)) return evento.respondWith(networkThenKept(pedido));
   if (pedido.mode === 'navigate') evento.respondWith(savedAppFirst(pedido, evento));
 });
+
+async function networkThenKept(pedido) {
+  try {
+    const respuesta = await fetch(pedido);
+    if (respuesta.ok) (await caches.open(CACHE)).put(pedido, respuesta.clone());
+    return respuesta;
+  } catch {
+    return (await caches.match(pedido)) ?? Response.error();
+  }
+}
 
 async function primeroLaCache(pedido) {
   const guardada = await caches.match(pedido);

@@ -20,6 +20,7 @@
 | Qué | Sin señal | Dónde |
 | --- | --- | --- |
 | Arranque con sesión guardada | Entra a la lista; solo un 401 real cierra la sesión | `App.tsx`, `auth/arranque.ts` |
+| **Arranque de la PWA sin señal** (22/12) | El service worker guarda con la app los scripts de fuera de `/assets/` (`/tema-inicial.js`, `/arranque.js`): primero la red, sin señal el guardado | `web/public/sw.js` |
 | Lista de chats | La copia del disco (hasta 50), también si la red falla antes que el disco | `chat/ChatListScreen.tsx`, `chat/chatsGuardados.ts` |
 | Selectores de chat (formularios, barra de audio) | La misma copia | `ui/TabsShell.tsx` |
 | Mensajes de un chat | Los guardados en SQLite (abiertos antes, llegados en vivo o hidratados) | `chat/mensajesGuardados.ts` |

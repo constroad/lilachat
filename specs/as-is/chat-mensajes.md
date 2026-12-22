@@ -453,3 +453,4 @@ La banda «Ana respondió en un hilo · Ver» no tiene diseño de Stitch (decisi
 **Maestro:** ninguno propio de mensajes. `app/.maestro/multiseleccion.yaml` es de la lista de chats.
 
 - **`hasLink` (José 18/12).** Junto a `isOnline` (que sigue gobernando la recuperación del socket), `hasLink` dice si hay enlace sin mirar la validación de Android; lo usan los formularios y Despachos sin señal.
+- **Canal de cliente sin señal en la web (22/12).** `Conversation.tsx` pasa el usuario a `useClientsOfChannelSpace`, que lee los clientes guardados, así que el canal conserva su ícono y sus pestañas. «Servicios» se abre también sin token en memoria (arranque en frío sin señal): el servicio responde desde lo guardado.

@@ -1,10 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Linking } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { marcarPreguntado, queHacerConElPermiso, yaSePregunto } from '../ui/permisos';
 import { useAlVolver } from '../ui/useAlVolver';
 import { CAPACIDAD_LLAMADA_NATIVA, GROUP_CALL_NATIVE_CAPABILITY, READ_NOTICE_CAPABILITY, REMINDER_NATIVE_CAPABILITY, CAPACIDAD_MENSAJE_NATIVO } from '@lilachat/shared';
 import { llamadaNativa } from '../../modules/llamada-entrante/src';
 import { pushTokenSendDue, type PushStatus, type SentPushToken } from './pushTokenSend';
+import { pushReportDue } from './pushOffNotice';
+import { registrarError } from '../diagnostico/diagnostico';
 
 /**
  * Registro del token de push (F4).
@@ -23,9 +27,43 @@ const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com
 
 let lastSent: SentPushToken | null = null;
 let status: PushStatus | null = null;
+const listeners = new Set<(next: PushStatus | null) => void>();
+const REPORTED_KEY = 'lilachat.push.reported';
 
-/** What happened to this phone's registration, for Diagnóstico. */
+/** What happened to this phone's registration, for Diagnóstico and the mute-phone band. */
 export const pushStatus = (): PushStatus | null => status;
+
+/** The registration as React state: the band leaves on its own once the phone is reachable again. */
+export function usePushStatus(): PushStatus | null {
+  const [current, setCurrent] = useState(status);
+  useEffect(() => {
+    listeners.add(setCurrent);
+    setCurrent(status);
+    return () => {
+      listeners.delete(setCurrent);
+    };
+  }, []);
+  return current;
+}
+
+/**
+ * Nikole (22/12): a mute phone left no trace anywhere, so «she gets nothing» could not be told apart from a server
+ * bug. It goes to LilaStore's phone errors once per kind (`pushReportDue`).
+ */
+async function reportMutePhone(next: PushStatus, error?: unknown): Promise<void> {
+  const last = await AsyncStorage.getItem(REPORTED_KEY).catch(() => null);
+  if (!pushReportDue(last, next)) return;
+  await AsyncStorage.setItem(REPORTED_KEY, next.kind).catch(() => undefined);
+  const why = next.kind === 'denied' ? `notifications_denied canAskAgain=${next.canAskAgain}` : `push_token_failed ${error instanceof Error ? error.message : String(error ?? '')}`;
+  void registrarError(new Error(why), 'push');
+}
+
+function setStatus(next: PushStatus, error?: unknown): void {
+  status = next;
+  for (const listener of listeners) listener(next);
+  if (next.kind === 'sent') void AsyncStorage.removeItem(REPORTED_KEY).catch(() => undefined);
+  else void reportMutePhone(next, error);
+}
 
 export async function registerPushToken(jwt: string): Promise<'ok' | 'denied' | 'unsupported'> {
   /**
@@ -52,14 +90,19 @@ export async function registerPushToken(jwt: string): Promise<'ok' | 'denied' | 
   if (decision === 'pedir') await marcarPreguntado('notificaciones');
   const granted = decision === 'usar' || (decision === 'pedir' && (await Notifications.requestPermissionsAsync()).granted);
   if (!granted) {
-    status = { kind: 'denied', at: Date.now() };
+    // Read again: the dialog just answered may have turned «ask» into «only from the settings».
+    const after = decision === 'pedir' ? await Notifications.getPermissionsAsync() : existing;
+    setStatus({ kind: 'denied', at: Date.now(), canAskAgain: after.canAskAgain });
     return 'denied';
   }
 
   try {
     const token = await Notifications.getDevicePushTokenAsync();
     const pushToken = String(token.data ?? '');
-    if (!pushToken) return 'unsupported';
+    if (!pushToken) {
+      setStatus({ kind: 'failed', at: Date.now() }, new Error('empty token'));
+      return 'unsupported';
+    }
     if (!pushTokenSendDue(lastSent, pushToken, jwt, Date.now())) return 'ok';
 
     const response = await fetch(`${BASE_URL}/api/chats/push-token`, {
@@ -76,19 +119,42 @@ export async function registerPushToken(jwt: string): Promise<'ok' | 'denied' | 
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
-      status = { kind: 'refused', at: Date.now(), status: response.status };
+      setStatus({ kind: 'refused', at: Date.now(), status: response.status });
       return 'unsupported';
     }
     lastSent = { token: pushToken, jwt, at: Date.now() };
-    status = { kind: 'sent', at: lastSent.at };
+    setStatus({ kind: 'sent', at: lastSent.at });
     return 'ok';
   } catch (error) {
     // Sin proyecto de Firebase, `getDevicePushTokenAsync` lanza. Es config
     // faltante, no un bug de la app: se dice y se sigue.
     console.warn('[push] no se pudo registrar el token:', error);
-    status = { kind: 'failed', at: Date.now() };
+    setStatus({ kind: 'failed', at: Date.now() }, error);
     return 'unsupported';
   }
+}
+
+/**
+ * «Activar» on the mute-phone band (22/12): asks when Android still shows its dialog, otherwise opens this app's
+ * settings. Coming back from them is a return to the app, and `usePushRegistration` registers again on its own.
+ */
+export async function enablePushNotices(jwt: string): Promise<void> {
+  const current = await Notifications.getPermissionsAsync();
+  if (!current.granted && !current.canAskAgain) {
+    await Linking.openSettings();
+    return;
+  }
+  if (!current.granted) {
+    const answer = await Notifications.requestPermissionsAsync();
+    if (!answer.granted) {
+      setStatus({ kind: 'denied', at: Date.now(), canAskAgain: answer.canAskAgain });
+      // Expo may still say «can ask» for a blocked permission; Android then answers without a dialog. The person
+      // tapped «Activar»: the same tap lands in the settings instead of doing nothing (E2E 22/12).
+      if (!answer.canAskAgain) await Linking.openSettings();
+      return;
+    }
+  }
+  await registerPushToken(jwt);
 }
 
 /**

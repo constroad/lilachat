@@ -79,6 +79,12 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
 
 - **Registro del token** (`app/src/chat/pushRegistration.ts`): al entrar, al rotar y al
   volver a la app, también dentro de un espacio (05/11).
+- **Teléfono mudo** (22/12): si el permiso de avisos está negado o el teléfono no dio token,
+  la pestaña Chats muestra la banda «Los avisos están apagados» (`chat/PushOffBand.tsx`,
+  motor `chat/pushOffNotice.ts`). «Activar» vuelve a pedir el permiso si Android aún muestra
+  el diálogo; si ya no, abre los ajustes de la app, y al volver el token se registra solo.
+  «Ahora no» la oculta 3 días. Cada teléfono mudo deja UNA línea en los errores de LilaStore
+  (origen `push`: `notifications_denied` o `push_token_failed`), una vez por tipo.
 - **Aviso nativo** (`app/modules/llamada-entrante/.../AvisoDeMensaje.kt`):
   - Recibe el push de datos aunque la app esté cerrada.
   - Desde 0.1.189: primero dibuja el texto sin red, después confirma la entrega,
@@ -170,6 +176,13 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
 - **15/12** · El aviso «de la 1:21 a las 2:24» y el contador de 25: la app concilia los avisos
   nativos con el server al volver; el resumen se reconstruye cuando Android ya aplicó la
   cancelación; el APK 0.1.195 limpia lo leído en otro lado con la app cerrada.
+- **22/12** · Nikole (Globofast) no recibía avisos en el teléfono. Causa: sus dos ingresos
+  en Android (19/11 y 16/12) quedaron sin token de push en la base, igual que todo ingreso
+  en Android desde el 19/11 (Jensen, José Leopoldo, José Pachas). El permiso se pide una sola
+  vez, al entrar a la lista y justo después del de contactos; un «no» dejaba el teléfono mudo
+  para siempre y nada en pantalla lo decía. Probado en el emulador con instalación limpia: con
+  «Permitir» el token llega; con «No permitir» no hay token. Arreglo: la banda de teléfono
+  mudo y el reporte a LilaStore.
 
 ### 15/12 · Aviso «atrasado» y contador falso: cadena de causa
 

@@ -36,7 +36,7 @@ describe('pushStatusLine', () => {
   });
 
   it('says the permission is off', () => {
-    expect(pushStatusLine({ kind: 'denied', at: NOW }, NOW)).toBe('Avisos: sin permiso en este teléfono');
+    expect(pushStatusLine({ kind: 'denied', at: NOW, canAskAgain: true }, NOW)).toBe('Avisos: sin permiso en este teléfono');
   });
 
   it('says the server refused it, with the code', () => {

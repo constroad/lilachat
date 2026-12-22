@@ -110,6 +110,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - «Escribiendo…»: `useAvisoDeEscribiendo.ts`, `useEscribiendoDelChat.ts`.
 - Última vez: `useUltimaVez.ts`, subtítulo `useChatSubtitle.ts`.
 - Lo leído en otro dispositivo apaga el aviso del teléfono: `noticeSync.ts` (16/11).
+- Teléfono sin avisos (permiso negado o sin token): banda «Los avisos están apagados» sobre la lista, `PushOffBand.tsx` + `pushOffNotice.ts` (22/12). Detalle en `plataforma-avisos-push.md`.
 
 **Del chat**
 - Buscar en el chat: `BuscadorDelChat.tsx`, `useBuscarEnChat.ts`, `ResultadosDeMensajes.tsx`.

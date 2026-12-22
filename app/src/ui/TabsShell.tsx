@@ -8,6 +8,7 @@ import { connectSocket } from '../chat/socketClient';
 import { listenForNoticeSync } from '../chat/noticeSync';
 import { avisarMensaje, prepararAvisos } from '../chat/avisoLocal';
 import { usePushRegistration } from '../chat/pushRegistration';
+import { PushOffBand } from '../chat/PushOffBand';
 import { foregroundService } from '../chat/foregroundService';
 import { ChatListScreen } from '../chat/ChatListScreen';
 import { leerChatsGuardados } from '../chat/chatsGuardados';
@@ -470,6 +471,8 @@ export function TabsShell({
             onAbrirTienda={actualizaciones.abrirTienda}
             onDescartar={actualizaciones.descartarAviso}
           />
+          {/* A mute phone says so (22/12): one «no» to the permission used to leave it without notices for good. */}
+          <PushOffBand jwt={credential.jwt} />
           {/* «Chats» and «N sin leer» (One UI, 15/12): inside each list's scroll (`ChatsListTopContext`), so it
               folds with the finger; Dali's list does not scroll with it, so there it stays above. */}
           {espacios.current?.prospects ? <ChatsLargeTitle unread={listUnread} /> : null}

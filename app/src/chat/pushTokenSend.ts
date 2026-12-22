@@ -6,7 +6,9 @@ const MINUTE_MS = 60_000;
 export type SentPushToken = { token: string; jwt: string; at: number };
 
 export type PushStatus =
-  | { kind: 'sent' | 'denied' | 'failed'; at: number }
+  | { kind: 'sent' | 'failed'; at: number }
+  /** `canAskAgain`: whether Android still shows its dialog, or only the phone settings can turn it on. */
+  | { kind: 'denied'; at: number; canAskAgain: boolean }
   | { kind: 'refused'; at: number; status: number };
 
 /** Each return to the app asks; only a new token, a new session or the wait being over reaches the server. */

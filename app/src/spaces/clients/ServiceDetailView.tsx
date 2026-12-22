@@ -217,7 +217,7 @@ function ServiceRecordsDetail(props: ServiceDetailProps) {
   const askAgain = useCallback(() => setRound((count) => count + 1), []);
   const answer = useServiceAsk('detail', props.target, props.service.id, round);
   // Something reached Portal (the queue drained after the signal came back): the list and its counts are asked again.
-  const { revision } = useReportQueueState();
+  const { revision, saves: queued } = useReportQueueState();
   useEffect(() => {
     if (revision > 0) askAgain();
   }, [revision, askAgain]);
@@ -247,7 +247,8 @@ function ServiceRecordsDetail(props: ServiceDetailProps) {
   if (report && isObservationType(report.type)) return <ObservationsScreen target={props.target} chatId={props.chatId} serviceId={props.service.id} service={props.service} type={report.type} {...(report.reportId ? { reportId: report.reportId } : {})} {...(report.lift ? { lift: report.lift } : {})} portalUrl={portalUrl} onClose={closeReport} />;
   if (report?.type === AREA_TYPE) return <AreasScreen to={{ target: props.target, chatId: props.chatId, serviceId: props.service.id }} service={props.service} links={props.links} {...(report.reportId ? { reportId: report.reportId } : {})} onClose={closeReport} />;
   if (report) return <ReportDocumentScreen target={props.target} chatId={props.chatId} service={props.service} type={report.type} {...(report.reportId ? { reportId: report.reportId } : {})} {...(report.responsible ? { responsible: report.responsible } : {})} portalUrl={portalUrl} links={props.links} onClose={closeReport} />;
-  const tabs = answer?.ok ? serviceTabs(answer.value, Boolean(props.seesDrive), Boolean(props.links)) : [];
+  // The tab counts the reports born here too, as its list shows them.
+  const tabs = answer?.ok ? serviceTabs(withUnsentReports(answer.value, unsentReportsOf(queued, { spaceId: props.target.spaceId, clientId: props.target.clientId, serviceId: props.service.id })), Boolean(props.seesDrive), Boolean(props.links)) : [];
   // José 20/11 (design mapa-v2): the map takes the rest of the screen and moves, outside the scroll.
   const mapOpen = tab === 'map' && Boolean(props.links) && Boolean(answer?.ok);
   const body = <ServiceBody {...props} answer={answer} onRetry={askAgain} tab={tab} startTab={startTab} startReportId={startReportId} onOpenFile={files.open} onReported={askAgain} onCreate={() => setPicker(true)} reportPanel={serviceReport.panel} onContinueReport={setReport} onLift={(lift) => setReport({ type: LIFTING_TYPE, lift })} />;

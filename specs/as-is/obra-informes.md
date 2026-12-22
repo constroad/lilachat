@@ -239,6 +239,12 @@ guarda y lo que lee Portal no cambian.
   - Cuando algo llega a Portal (sube `revision` de la cola), el detalle del servicio se vuelve a pedir y la lista y su conteo se actualizan solos.
   - Con señal, el APK vuelve a leer una vez por proceso los formularios de cada tipo, aunque ya los tenga (`prepareReportTypes`). Así llegan los campos nuevos de Portal, como «Ubicación del punto» o «Clima».
   - Las respuestas tardías de lo que manda la cola (guardados, fotos, quitar una foto, álbum) no aparecen como burbuja «Solo tú lo ves» en el chat (`keepQuiet`, `noticeIsFor`).
+  - E2E en el APK (lilarte-tablet, arnés con Portal de main):
+    - creado sin señal, se cerró la app y se reabrió sin señal;
+    - apareció «Sin enviar» y el informe se reabrió con sus 3 cambios;
+    - se agregó una foto, volvió la señal y todo quedó «Lista»;
+    - se publicó, la lista pasó sola a «Publicado» y no quedó la burbuja en el chat.
+  - Quedan de Portal: el camión hereda la lectura inicial, la longitud y el ancho, y sale «Lista» sin lectura final (`stateOf`: los heredados no van como `seeded`).
 - Web: solo envía la pestaña con el candado (Web Locks).
 - Al cerrar sesión se borra todo (`forgetReportQueue`; en la web, la base entera).
 

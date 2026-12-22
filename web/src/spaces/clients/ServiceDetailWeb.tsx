@@ -162,7 +162,7 @@ function ServiceRecordsDetail(props: ServiceDetailProps & { compact: boolean }) 
   const askAgain = useCallback(() => setRound((count) => count + 1), []);
   const answer = useServiceAsk('detail', props.target, props.service.id, round);
   // Something reached Portal (the queue drained after the signal came back): the list and its counts are asked again.
-  const { revision } = useReportQueueState();
+  const { revision, saves: queued } = useReportQueueState();
   useEffect(() => {
     if (revision > 0) askAgain();
   }, [revision, askAgain]);
@@ -191,7 +191,8 @@ function ServiceRecordsDetail(props: ServiceDetailProps & { compact: boolean }) 
   // «Editar croquis» in Portal's editor draws this same map over it; closing it redraws the croquis.
   const croquisMap = answer?.ok && channelLinks ? (done: () => void) => <MapWorkspace admin={props.seesMoney} crumbs={<BackToReport onBack={done} />} detail={answer.value} service={props.service} links={doorMapLinks(channelLinks, props.target, props.chatId, props.service.id)} target={props.target} chatId={props.chatId} /> : undefined;
   if (flows.report) return <ReportTakeover {...props} report={flows.report} portalUrl={portalUrl} onClose={flows.closeReport} />;
-  const tabs = answer?.ok ? serviceTabs(answer.value, Boolean(props.seesDrive), Boolean(props.links)) : [];
+  // The tab counts the reports born here too, as its list shows them.
+  const tabs = answer?.ok ? serviceTabs(withUnsentReports(answer.value, unsentReportsOf(queued, { spaceId: props.target.spaceId, clientId: props.target.clientId, serviceId: props.service.id })), Boolean(props.seesDrive), Boolean(props.links)) : [];
   return (
     <ServiceShellWeb service={props.service} clientName={props.clientName} compact={props.compact} tabs={tabs} tab={tab} onTab={pickTab} onBack={props.onBack} onShare={share.onShare} portalUrl={portalUrl} flush={mapOpen}>
       <ServiceBody {...props} answer={answer} tab={tab} mapOpen={mapOpen} startOrderId={startOrderId} startReportId={startReportId} askAgain={askAgain} flows={flows} reportPanel={serviceReport.panel} />

@@ -279,6 +279,7 @@ solo el texto, las fotos, los videos, las notas de voz y los archivos usaban col
 | **Reacción, edición, borrar para todos** | solo con señal | cola, `kind: 'react' \| 'edit' \| 'delete'` |
 
 - **Una sola cola** (`shared/outbox.ts`, APK `chat/outboxStore.ts`, web `local/colaDeEnvio.ts`): FIFO, `clientKey` que no cambia en los
+  En la web, un texto encolado se dibuja desde `local/justQueued.ts` hasta que la base lo muestra (misma `clientKey`; si la escritura falla, se quita) (22/12).
   reintentos, 409 o `duplicate` = enviado, 5xx o sin red = reintento, 400 = «No se envió». Salen por HTTP (`isHttpKind`:
   ubicación, sticker, GIF, reenvío, contacto; `chat/sendQueuedHttp.ts` y `web/sync/sendQueuedByHttp.ts`) o por su evento del
   socket (`isActionKind`: `msg.react`, `msg.edit`, `msg.delete`).

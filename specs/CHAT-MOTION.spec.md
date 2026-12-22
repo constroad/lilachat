@@ -153,8 +153,10 @@ sesión «ui-lote-2», que rediseña esa pantalla al mismo tiempo.
 
 - **Enviar texto (#8).** Al tocar enviar, la burbuja se dibuja encima del texto del
   campo y sube a su lugar en 320 ms; llega a su columna a los 200 ms
-  (`SendFlightLayer.tsx`). Espera sobre el campo a que la lista empiece a hacerle sitio y
-  sube con ella: subiendo sola, en un teléfono lento caía sobre el mensaje anterior. Va en una capa **sobre la barra de escribir**, dentro del
+  (`SendFlightLayer.tsx`). **Sale en el toque (22/12):** la subida de la burbuja y la de la
+  lista (`sendGlide`, el alto de la fila nueva) corren en el hilo de UI desde el cuadro en que
+  se dibuja la burbuja, con el mismo tiempo y curva; mientras vuela, nada más baja la lista
+  (`sendFlight.glides()`). Va en una capa **sobre la barra de escribir**, dentro del
   marco que el teclado y el panel de emojis levantan: no mide la ventana y no la
   recorta nadie. Aparece antes de que la lista dibuje la fila. La fila real espera
   invisible y toma su lugar al aterrizar (`sendFlight.ts`, puro con test). Si la fila
@@ -192,12 +194,37 @@ OTA `76e621a1`; «después», este código, puesto en el emulador antes de publi
 
 - Con la Mac cargada (16-18) entrar llegó a 2,5 s: los tiempos del emulador sirven para comparar,
   no como cifra de un teléfono.
-- La burbuja espera sobre el campo lo que tarde el hilo de JS en dibujar la fila (≈ 230 ms en el
-  emulador).
+- La burbuja esperaba sobre el campo lo que tardara el hilo de JS en dibujar la fila (≈ 230 ms en el
+  emulador). Corregido el 22/12 (§5-bis).
 - Comprobado: borrador restaurado y enviado con y sin texto agregado (el campo queda vacío y de una
   línea), texto de varias líneas, dos envíos seguidos.
 - Pendiente: un teléfono real, el AVD de gama baja y la tablet.
 - Los OTA del 16/12 de madrugada (`38d7e793`, `a6f9f6af`, `07c93d00`) eran del runtime 20a385af.
+
+## 5-bis. «Enviar se siente lento» (José, 22/12)
+
+Video de José (APK, 360×780, cuadros variables hasta 120 fps), dos envíos medidos cuadro a cuadro:
+
+- El campo se vacía y la burbuja aparece sobre él en el mismo cuadro (o uno después).
+- **Después, quieta ≈ 190-210 ms**: esperaba a que la lista empezara a hacer sitio, y eso pasaba
+  recién cuando el hilo de JS terminaba con el envío (evento de tamaño → `requestAnimationFrame` →
+  `scrollToEnd` → re-render de la burbuja → `withTiming`; más 120 ms fijos en otro camino).
+- Luego la lista **saltaba** en un cuadro (≈ 56 px) y la burbuja llegaba en 2-3 cuadros a ≈ 15 fps.
+  En total ≈ 400 ms desde el toque, con 200 de ellos sin movimiento.
+
+Corrección:
+
+- **APK:** la burbuja sube y la lista se desliza (`sendGlide`, en `useScrollConTeclado`) en el hilo de
+  UI desde el commit que dibuja la burbuja y su fila (la fila entra en el mismo commit: la cola se
+  escribe sincrónica). La lista sube el alto de la burbuja más el margen de la fila
+  (`glideBy`: 2 px bajo un mensaje mío, 12 si no). Mientras vuela, `alEnviar`, el seguimiento del
+  final y el «mío nuevo» no hacen su propio `scrollToEnd`; al terminar, uno solo corrige lo que falte.
+  Leyendo arriba no hay deslizamiento: la lista baja como antes.
+- **Web:** la fila pendiente esperaba a IndexedDB (escribir y releer la cola): 100-160 ms en una
+  computadora y 390-615 ms con la CPU a 4× (un teléfono), con el campo ya vacío y nada en pantalla.
+  Ahora el texto se dibuja desde la memoria (`local/justQueued.ts`) en el mismo commit del toque, con
+  su misma `clientKey`, y cede a la base cuando esta lo muestra: la burbuja sale 2-11 ms después de
+  vaciarse el campo (headless, 1× y 4×).
 
 ## 6. Estado
 

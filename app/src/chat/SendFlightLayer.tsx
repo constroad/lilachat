@@ -3,7 +3,9 @@ import { StyleSheet, View, type TextInput } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { MOTION_CURVES, MOTION_MS, flightAt, flightEnd, flightStart, formatClock, textFlies } from '@lilachat/shared';
 import { radiosDeBurbuja } from './burbuja';
-import { sendFlight, type Flight } from './sendFlight';
+import { contentAtEnd } from './emojiPanel';
+import { glideBy, sendFlight, type Flight } from './sendFlight';
+import { sendGlide } from './sendGlide';
 import { TextoConHora } from './TextoConHora';
 
 /** The list's side and bottom padding (`ListaDeMensajes`, `contentContainerStyle`). */
@@ -29,7 +31,8 @@ export function launchText(field: TextInput | null, input: { text: string; quoti
   // The bar lifts both alike, so their difference holds with the keyboard up (`measureLayout` only takes an ancestor).
   layer.measureInWindow((layerX, layerY) => {
     field.measureInWindow((x, y, width, height) => {
-      sendFlight.begin({ text: input.text.trim(), field: { x: x - layerX, y: y - layerY, width, height }, barHeight: frame.height }, Date.now());
+      // At the end, the list glides with the bubble; reading above, it is taken down as before (`alEnviar`).
+      sendFlight.begin({ text: input.text.trim(), field: { x: x - layerX, y: y - layerY, width, height }, barHeight: frame.height, glides: contentAtEnd.value }, Date.now());
     });
   });
 }
@@ -78,17 +81,16 @@ function FlyingBubble({ flight, me, width, barHeight }: { flight: Flight; me: st
   const size = useSharedValue({ width: 0, height: 0 });
   const shift = useSharedValue(0);
   const climb = useSharedValue(0);
+  // It leaves on its first frame (José 22/12): the climb and the list's glide run on the UI thread from
+  // here, the commit that draws the bubble (and its row), not after the JS thread is done with the send.
   useLayoutEffect(() => {
     ref.current?.measure((_x, _y, bubbleWidth, bubbleHeight) => {
       size.value = { width: bubbleWidth, height: bubbleHeight };
+      shift.value = withTiming(1, { duration: MOTION_MS.sendShift, easing: standard });
+      climb.value = withTiming(1, { duration: MOTION_MS.sendFlight, easing: standard });
+      if (flight.glides) glideList(glideBy(bubbleHeight, sendFlight.tailIsMine));
     });
-  }, [size]);
-  const climbs = useSyncExternalStore(sendFlight.subscribe, () => sendFlight.climbs());
-  useEffect(() => {
-    if (!climbs) return;
-    shift.value = withTiming(1, { duration: MOTION_MS.sendShift, easing: standard });
-    climb.value = withTiming(1, { duration: MOTION_MS.sendFlight, easing: standard });
-  }, [climbs, shift, climb]);
+  }, [size, shift, climb, flight.glides]);
   useSwapWithRow(flight.id);
   const start = flightStart({ field: flight.field, fieldPadTop: FIELD_PAD_TOP, bubblePadX: BUBBLE_PAD.x, bubblePadTop: BUBBLE_PAD.top });
   const style = useAnimatedStyle(() => {
@@ -102,6 +104,20 @@ function FlyingBubble({ flight, me, width, barHeight }: { flight: Flight; me: st
       <TextoConHora texto={flight.text} yo={me} id="vuelo" meta={{ hora: formatClock(at), mia: true, entrega: 'pending', id: 'vuelo' }} />
     </Animated.View>
   );
+}
+
+/** Where the glide in course is going: a second text sent while it runs goes on from there. */
+const glide = { target: 0, endsAt: 0 };
+
+/** The conversation goes up by the new row with the bubble's own time and curve; it rests at 0. */
+function glideList(by: number): void {
+  const now = Date.now();
+  glide.target = now < glide.endsAt ? glide.target + by : by;
+  glide.endsAt = now + MOTION_MS.sendFlight;
+  const glideTarget = glide.target;
+  sendGlide.value = withTiming(glideTarget, { duration: MOTION_MS.sendFlight, easing: standard }, (finished) => {
+    if (finished) sendGlide.value = 0;
+  });
 }
 
 /** Ends the flight when its row is in place: again each time the store says something changed. */

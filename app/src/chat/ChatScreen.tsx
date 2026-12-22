@@ -45,6 +45,7 @@ import { useSharedForViewer } from './useSharedForViewer';
 import { EncabezadoDelChat } from './EncabezadoDelChat';
 import { ChatPushIn } from './ChatOpeningMotion';
 import { SendFlightLayer } from './SendFlightLayer';
+import { sendFlight } from './sendFlight';
 import { HeaderFoldProvider } from './HeaderFold';
 import { EnviarFotos } from './EnviarFotos';
 import { useChatAttachments } from './useAdjuntosDelChat';
@@ -204,8 +205,8 @@ export function ChatScreen({
   const alEnviar = useCallback(
     async (texto: string, respondeA?: number, menciones?: (texto: string) => MencionEnMensaje[]) => {
       cancelarRespuesta();
-      // Lo que mando yo SIEMPRE se ve: aunque estuviera leyendo arriba.
-      requestAnimationFrame(() => timed('ir-al-final', () => listaRef.current?.scrollToEnd({ animated: true })));
+      // Lo que mando yo SIEMPRE se ve: aunque estuviera leyendo arriba. At the end, the text in flight glides it.
+      if (!sendFlight.glides()) requestAnimationFrame(() => timed('ir-al-final', () => listaRef.current?.scrollToEnd({ animated: true })));
       const resultado = await send(texto, respondeA, menciones);
       // Si NO se pudo cifrar, no salió y se dice: en un chat con candado, callar engaña.
       if (resultado?.ok) return true;

@@ -10,6 +10,7 @@ import {
 } from '@lilachat/shared';
 import type { BaseLocal } from './baseLocal';
 import { dropUnsent, keepUnsent } from './unsentCopy';
+import { justQueued } from './justQueued';
 import type { ChatMessage } from '../chat/types';
 
 /**
@@ -26,6 +27,8 @@ const enOrden = (cola: OutboxItem[]) => [...cola].sort((a, b) => a.queuedAt.loca
 export async function encolarEnvio(base: BaseLocal, item: OutboxItem): Promise<void> {
   // First outside the base: while the browser does not answer, this write waits, and the base in memory picks it up from there.
   keepUnsent(base.name, item);
+  // Drawn at once, before the base answers: the row and its flight do not wait for IndexedDB (José 22/12).
+  justQueued.add(item);
   await base.transaction('rw', base.cola, async () => {
     const actual = await base.cola.toArray();
     const next = enqueueAction(actual, item);
@@ -34,6 +37,9 @@ export async function encolarEnvio(base: BaseLocal, item: OutboxItem): Promise<v
     const quedan = new Set(next.map((uno) => uno.clientKey));
     for (const uno of actual) if (!quedan.has(uno.clientKey)) await base.cola.delete(uno.clientKey);
     await base.cola.put(item);
+  }).catch((error: unknown) => {
+    justQueued.drop(item.clientKey);
+    throw error;
   });
   if (!base.inMemory) dropUnsent(base.name, item.clientKey);
 }

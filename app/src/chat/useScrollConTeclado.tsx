@@ -14,8 +14,8 @@ const NOT_AT_END = makeMutable(false);
  * without moving anything; `lift` is how much the content goes up while it
  * appears. Without a provider (the thread), none.
  */
-type Room = { held: SharedValue<number>; lift: SharedValue<number>; drop: SharedValue<number>; atEnd: SharedValue<boolean> };
-export const BottomRoom = createContext<Room>({ held: NO_ROOM, lift: NO_ROOM, drop: NO_ROOM, atEnd: NOT_AT_END });
+type Room = { held: SharedValue<number>; lift: SharedValue<number>; drop: SharedValue<number>; atEnd: SharedValue<boolean>; glide: SharedValue<number> };
+export const BottomRoom = createContext<Room>({ held: NO_ROOM, lift: NO_ROOM, drop: NO_ROOM, atEnd: NOT_AT_END, glide: NO_ROOM });
 
 type ScrollRef = ComponentRef<typeof KeyboardChatScrollView>;
 
@@ -28,13 +28,24 @@ function useFollowLift(room: Room, forwarded: ForwardedRef<ScrollRef>) {
   const scrollRef = useAnimatedRef<Reanimated.ScrollView>();
   const offset = useScrollViewOffset(scrollRef);
   const start = useSharedValue(0);
-  const { lift, drop, atEnd } = room;
+  const { lift, drop, atEnd, glide } = room;
   useAnimatedReaction(
     () => lift.value,
     (current, previous) => {
       if (previous === null || current <= 0) return;
       if (previous <= 0) start.value = offset.value;
       scrollTo(scrollRef, 0, start.value + current, false);
+    }
+  );
+  // The text just sent: the conversation glides up with its bubble from the tap (`sendGlide`), absolute
+  // from where it was. The row arrives in the same commit; a frame before it, the scroll clamps and catches up.
+  const glideFrom = useSharedValue(0);
+  useAnimatedReaction(
+    () => glide.value,
+    (current, previous) => {
+      if (previous === null || current <= 0) return;
+      if (previous <= 0) glideFrom.value = offset.value;
+      scrollTo(scrollRef, 0, glideFrom.value + current, false);
     }
   );
   // Closing at the end, the content comes down with the panel on this thread (-1 = not following).

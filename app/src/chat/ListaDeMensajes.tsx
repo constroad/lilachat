@@ -21,6 +21,8 @@ import { notifyListDrag, useAnchorRef } from './messageAnchors';
 import { useReportFoldScroll } from './HeaderFold';
 import { ArriveLive } from './ArriveLive';
 import { liveArrivals } from './liveArrivals';
+import { sendFlight } from './sendFlight';
+import { sendGlide } from './sendGlide';
 
 /** The conversation fades in once placed (José 14/12): from 0 to 1 in one frame read as a jump. */
 const REVEAL_FADE_MS = 120;
@@ -36,8 +38,8 @@ function useRevealFade(revealed: boolean) {
   return useAnimatedStyle(() => ({ opacity: opacity.value }));
 }
 
-/** The emoji panel's room under the conversation (`emojiPanel`). */
-const EMOJI_PANEL_ROOM = { held: roomHeld, lift: contentLift, drop: contentDrop, atEnd: contentAtEnd };
+/** The emoji panel's room under the conversation (`emojiPanel`), and the glide of a text in flight (`sendGlide`). */
+const EMOJI_PANEL_ROOM = { held: roomHeld, lift: contentLift, drop: contentDrop, atEnd: contentAtEnd, glide: sendGlide };
 /**
  * The list is shown once it is placed (José, 20/10 and 21/10: on entering it
  * painted, then jumped). It waits for its first layout AND for its content
@@ -149,6 +151,8 @@ export function ListaDeMensajes(props: {
   const reportFold = useReportFoldScroll();
   const lastRow = rows.at(-1);
   const lastMineKey = !lastRow ? undefined : isPending(lastRow) || String(lastRow.senderId) === props.yo ? claveDeFila(lastRow) : null;
+  // How far the next text's glide goes depends on it (`glideBy`): under one of mine the row sits closer.
+  sendFlight.tailIsMine = typeof lastMineKey === 'string';
   const { following, alScrollear, alEmpezarArrastre, alTerminarArrastre, startFling, endFling, alCambiarTamaño, abajoLejos, nuevosAbajo, releaseFromEnd, goToEnd, onSettled } = useFinalDeLaConversacion(
     listaRef,
     props.mensajes,

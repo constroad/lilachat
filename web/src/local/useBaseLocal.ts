@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { baseDe, usableBase, type BaseLocal } from './baseLocal';
 import { mensajesDelChat } from './mensajesLocales';
 import { juntarConPendientes } from './enPantalla';
 import { ocultosDe } from './ocultos';
+import { justQueued, withJustQueued } from './justQueued';
 import type { ChatSummary, MensajeEnPantalla } from '../chat/types';
 
 /** The base of who signed in, `null` without a session; one in memory if the browser does not open it (`usableBase`). */
@@ -38,9 +39,9 @@ export function useMensajesEnPantalla(
   limite: number,
   yo: string
 ): MensajeEnPantalla[] | null {
-  return useLiveQuery(
+  const read = useLiveQuery(
     async () => {
-      if (!base || !chatId) return [];
+      if (!base || !chatId) return { visibles: [], cola: [] };
       const [confirmados, cola, ocultos] = await Promise.all([
         mensajesDelChat(base, chatId, limite),
         base.cola.where('chatId').equals(chatId).toArray(),
@@ -48,9 +49,15 @@ export function useMensajesEnPantalla(
       ]);
       // «Eliminar para mí» (W2): se oculta en este navegador.
       const visibles = ocultos.size ? confirmados.filter((uno) => !ocultos.has(uno.seq)) : confirmados;
-      return juntarConPendientes(visibles, cola, yo);
+      return { visibles, cola };
     },
     [base, chatId, limite, yo],
     null
   );
+  // A text sent a moment ago shows from the tap, before the base answers (`justQueued`).
+  const fresh = useSyncExternalStore(justQueued.subscribe, justQueued.snapshot);
+  useEffect(() => {
+    if (read) justQueued.settle(read.cola.map((uno) => uno.clientKey), read.visibles.map((uno) => uno.clientKey));
+  }, [read]);
+  return useMemo(() => (read ? juntarConPendientes(read.visibles, chatId ? withJustQueued(read.cola, fresh, chatId) : read.cola, yo) : null), [read, fresh, chatId, yo]);
 }

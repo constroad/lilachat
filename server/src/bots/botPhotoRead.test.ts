@@ -31,6 +31,7 @@ const PDF = Buffer.from('%PDF-1.4\nQA\n%%EOF');
 const photos = { type: 'array', 'x-input': 'photo', minItems: 1 };
 const payment = (extra = {}) => ({ id: 'registrar_pago', title: 'Pago', schema: { type: 'object', properties: { voucherUrl: { type: 'string', 'x-input': 'photo', 'x-gallery': true, ...extra }, monto: { type: 'number' }, fecha: { type: 'string', format: 'date' } }, required: ['voucherUrl', 'monto', 'fecha'] } });
 const expense = () => ({ id: 'registrar_gasto', title: 'Gasto', schema: { type: 'object', properties: { monto: { type: 'number' }, descripcion: { type: 'string' }, fotos: { ...photos, items: { type: 'string', format: 'uri' }, maxItems: 6 } }, required: ['monto', 'descripcion', 'fotos'] } });
+const serviceExpense = () => ({ id: 'registrar_gasto_de_servicio', title: 'Gasto de servicio', schema: { type: 'object', properties: { monto: { type: 'number' }, descripcion: { type: 'string' }, fotos: { ...photos, items: { type: 'string', format: 'uri' }, maxItems: 6 } }, required: ['monto', 'descripcion', 'fotos'] } });
 const tank = { id: 'registrar_medida_tanque', title: 'Tanque', schema: { type: 'object', properties: { nivelCm: { type: 'number', minimum: 0, maximum: 200 }, fotos: photos }, required: ['nivelCm', 'fotos'] } };
 
 beforeAll(async () => {
@@ -127,7 +128,14 @@ describe('reading the photo of a form', () => {
       const commandId = await open(expense());
       const { fileId } = (await send(commandId).expect(201)).body;
       reply = (kind) => ({ status: 200, body: kind === 'expense' ? INVOICE : NOT_A_PAYMENT });
-      expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'voucher', voucher: { amount: 371.69, date: '2026-12-17', description: 'Diesel B5 S50 17.393 GLL' } } });
+      expect((await read(commandId, fileId).expect(200)).body).toEqual({ reading: { kind: 'voucher', voucher: { amount: 371.69, date: '2026-12-17', description: 'Diesel B5 S50 17.393 GLL', supplier: 'OPERGESAC · F002-0008916' } } });
+      expect(asked()).toEqual(['expense', 'voucher']);
+    });
+    it('the expense of a service (Finanzas of the service) reads its receipt the same way', async () => {
+      const commandId = await open(serviceExpense());
+      const { fileId } = (await send(commandId).expect(201)).body;
+      reply = (kind) => ({ status: 200, body: kind === 'expense' ? INVOICE : NOT_A_PAYMENT });
+      expect((await read(commandId, fileId).expect(200)).body.reading.voucher).toMatchObject({ amount: 371.69, supplier: 'OPERGESAC · F002-0008916' });
       expect(asked()).toEqual(['expense', 'voucher']);
     });
     it('a transfer slip, which is no receipt, still gives its amount, method and operation', async () => {

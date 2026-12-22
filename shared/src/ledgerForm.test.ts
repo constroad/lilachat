@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formFields, validateFormValues, type AppForm } from './appForms.js';
-import { LEDGER_ACTIONS, ledgerValuesOf, ledgerProblemsOf } from './ledgerForm.js';
+import { LEDGER_ACTIONS, SERVICE_EXPENSE_ACTION, ledgerValuesOf, ledgerProblemsOf } from './ledgerForm.js';
 import type { LedgerDraft } from './ledgerTalk.js';
 
 const NOW = new Date('2026-12-18T17:00:00Z');
@@ -37,6 +37,28 @@ const expense = (): AppForm => ({
       monto: { type: 'number', title: 'Monto', exclusiveMinimum: 0 },
       fecha: { type: 'string', format: 'date', title: 'Fecha' },
       descripcion: { type: 'string', title: 'Descripción', minLength: 1, maxLength: 40 },
+      fotos: { type: 'array', title: 'Comprobante', 'x-input': 'photo', items: { type: 'string', format: 'uri' }, minItems: 1, maxItems: 6 },
+      nota: { type: 'string', title: 'Nota', maxLength: 120 },
+    },
+  },
+} as AppForm);
+
+/** `registrar_gasto_de_servicio`: the expense in the service's own Finanzas (summary, Liquidación, «Gastos» of the page). */
+const serviceExpense = (partidas = [{ const: 'p1', title: 'Combustible' }]): AppForm => ({
+  id: 'registrar_gasto_de_servicio',
+  title: 'Registrar un gasto de un servicio',
+  schema: {
+    type: 'object',
+    required: ['servicioId', 'monto', 'descripcion', 'fotos'],
+    properties: {
+      servicioId: { type: 'string', title: 'Servicio', oneOf: SERVICE },
+      partidaId: { type: 'string', title: 'Partida', oneOf: partidas },
+      monto: { type: 'number', title: 'Monto', exclusiveMinimum: 0 },
+      fecha: { type: 'string', format: 'date', title: 'Fecha' },
+      descripcion: { type: 'string', title: 'Descripción', minLength: 1, maxLength: 120 },
+      estado: { type: 'string', enum: ['pagado', 'por_pagar'], default: 'pagado', title: 'Estado', 'x-labels': { pagado: 'Pagado', por_pagar: 'Por pagar' } },
+      metodo: { type: 'string', title: 'Medio de pago', maxLength: 60 },
+      referencia: { type: 'string', title: 'N.º de operación', maxLength: 60 },
       fotos: { type: 'array', title: 'Comprobante', 'x-input': 'photo', items: { type: 'string', format: 'uri' }, minItems: 1, maxItems: 6 },
       nota: { type: 'string', title: 'Nota', maxLength: 120 },
     },
@@ -91,5 +113,30 @@ describe('an expense as the form of the expense', () => {
   it('without a photo the form says what is missing', () => {
     const fields = formFields(expense());
     expect(ledgerProblemsOf(fields, ledgerValuesOf(fields, gas, { photoIds: [], serviceId: 's1' }, NOW))).toHaveProperty('fotos');
+  });
+});
+
+describe('an expense as the form of the service\'s own expense (José 22/12: «agrega el gasto del servicio»)', () => {
+  const diesel: LedgerDraft = { ...gas, concept: 'Diesel B5 S50 17.393 GLL', supplier: 'OPERGESAC · F002-0008916', method: 'Efectivo' };
+  it('the service tool is the preferred one for an expense; the project one stays as the fallback', () => {
+    expect(SERVICE_EXPENSE_ACTION).toBe('registrar_gasto_de_servicio');
+    expect(LEDGER_ACTIONS.expense).toBe('registrar_gasto');
+  });
+  it('fills the amount, day, description, who paid, how, the supplier in the note and the receipt', () => {
+    const fields = formFields(serviceExpense());
+    const values = ledgerValuesOf(fields, diesel, { photoIds: ['f1'], serviceId: 's1' }, NOW);
+    expect(values).toMatchObject({ servicioId: 's1', monto: 180, fecha: '2026-12-18', descripcion: 'Diesel B5 S50 17.393 GLL', estado: 'por_pagar', metodo: 'Efectivo', nota: 'OPERGESAC · F002-0008916', fotos: ['f1'] });
+    expect(values).not.toHaveProperty('deQue');
+    expect(ledgerProblemsOf(fields, values)).toEqual({});
+  });
+  it('the partida (category) is chosen when the service has only one; with several it is left to the person', () => {
+    const one = ledgerValuesOf(formFields(serviceExpense()), diesel, { photoIds: ['f1'], serviceId: 's1' }, NOW);
+    expect(one.partidaId).toBe('p1');
+    const many = ledgerValuesOf(formFields(serviceExpense([{ const: 'p1', title: 'Combustible' }, { const: 'p2', title: 'Peajes' }])), diesel, { photoIds: ['f1'], serviceId: 's1' }, NOW);
+    expect(many).not.toHaveProperty('partidaId');
+  });
+  it('a note longer than the form takes is cut at a word', () => {
+    const long = { ...diesel, supplier: `${'Inversiones y servicios generales '.repeat(5)}SAC` };
+    expect(String(ledgerValuesOf(formFields(serviceExpense()), long, { photoIds: ['f1'], serviceId: 's1' }, NOW).nota).length).toBeLessThanOrEqual(120);
   });
 });

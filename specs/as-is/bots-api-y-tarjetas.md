@@ -101,7 +101,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
   `message.deleted`, `button.click`, `checklist.item.toggled`, `app.uninstalled`, `prospect.*`
   (entre ellos `prospect.listing.requested`, «No es cliente», 16/12: `bots-dali-prospectos.md`).
 - Síncronos (se espera la respuesta): `command.invoked`, `shortcut.invoked`, `form.submitted`,
-  `form.preview.requested`, `photo.read.requested` (16/12, la foto de un voucher o de una wincha: `botPhotoRead.ts`), `link.status`, `link.revoke`, `dali.knowledge.requested`, `dali.faq.add`,
+  `form.preview.requested`, `photo.read.requested` (16/12, la foto de un voucher o de una wincha: `botPhotoRead.ts`; el comprobante de `registrar_gasto` y de `registrar_gasto_de_servicio` se pide a la vez como `expense` y `voucher`, y de la factura sale también el proveedor y su documento, que Obrix pone en la nota del gasto), `link.status`, `link.revoke`, `dali.knowledge.requested`, `dali.faq.add`,
   `visit.draft.requested` y los `client.*.requested` del canal del cliente.
 - `command.invoked` lleva `spoken: true` cuando la frase se dijo hablando con Lila (17/12). Una respuesta efímera puede traer `proposal: { line }`: la app armó algo que solo se publica con «Enviar al canal».
 - Códigos junto a `errors` en la respuesta a `form.submitted`: `rate_limited` sale como 429; `submit_in_progress` con `retry_after_s` (agentes 5a7bfdd, 16/12) no es un error: el server reenvía el mismo evento. Cualquier otro código se ignora y los `errors` se muestran.

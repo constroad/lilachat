@@ -239,7 +239,7 @@ El responsable de un informe, la nota de una observación, la de su levantamient
     transferencia o un Yape), y se juntan (`mergeReadings`: gana lo que leyó el comprobante, la transferencia completa método y operación). La descripción llena el concepto si nadie lo dijo.
     «Leí S/ …» se dice solo si el monto salió del comprobante; si lo dijo la persona, «Anoté S/ …». Si el comprobante no dio monto, Obrix lo dice («No pude leer el voucher. Dime el monto y la fecha.») y acepta ambos en una frase.
     Es una propuesta que la persona corrige.
-  - El envío es el formulario de siempre de Portal (`registrar_pago` / `registrar_gasto`, `runAction` del espacio, con la cola sin señal
+  - El envío es el formulario de siempre de Portal (`registrar_pago`; el gasto, **`registrar_gasto_de_servicio`** —el gasto en las Finanzas del propio servicio, que lee el resumen, la Liquidación y «Gastos» de su página— cuando Portal lo ofrece, y `registrar_gasto` si no (José 22/12: «solamente ingresos»). Del gasto de servicio se llenan monto, día, descripción, por pagar/pagado, medio de pago, la **nota con el proveedor y el número del documento** que imprime la factura («OPERGESAC · F002-0008916») y la **partida** solo si el servicio tiene una; con varias se deja a la persona en el formulario real, `runAction` del espacio, con la cola sin señal
     de `formDesk`): lo valida Portal, y si lo rechaza o falta algo la tarjeta abre el formulario real con lo ya cargado (`LedgerDesk`,
     `shared/src/ledgerDesk.ts`; valores de `ledgerForm.ts`: solo los campos que el formulario trae, la descripción cortada en palabra).
   - **Como un chat normal (José 18/12, tras probarlo en su teléfono: «está muy torpe», el micrófono abierto quedaba prendido y contestaba dos veces):**
@@ -261,8 +261,8 @@ El responsable de un informe, la nota de una observación, la de su levantamient
     puede usar su propio servicio (Chrome envía el audio a Google)**, por eso es opcional y empieza apagado. El permiso del micrófono lo pide el navegador.
   - Tras registrar, el cuadro de éxito del formulario de Portal no se abre (taparía la conversación y la voz): un formulario normal (el gasto) deja su tarjeta de Portal en la conversación; uno por pasos (el pago) no deja tarjeta de Portal y Obrix dice «Listo, registrado»; la cobranza de la página se refresca detrás.
   - **Gastos del servicio (José 18/12):** la página del servicio lista sus gastos junto a sus pagos («Gastos · S/ total», con «Por devolver» en los
-    reembolsables; `ServiceBilling.tsx` / `ServiceBillingWeb.tsx`). **Contrato pendiente con agentes y Portal:** vienen en
-    `billing.expenses` de `client.service.requested`: `[{ date: 'YYYY-MM-DD', amount, description, status: 'pagado'|'por_pagar', by?, voucher_url? }]`
+    reembolsables; `ServiceBilling.tsx` / `ServiceBillingWeb.tsx`). **Contrato con Portal y agentes (22/12):** vienen en
+    `billing.expenses` de `client.service.requested` (Portal 8ee905096: los egresos activos de las Finanzas del servicio, los 100 más nuevos, la comisión y el ITF como filas propias; agentes 8b1089c ya no los quita; sin `by`): `[{ date: 'YYYY-MM-DD', amount, description, status: 'pagado'|'por_pagar', voucher_url? }]`
     (`billingOf` en `shared/src/serviceBilling.ts`). Mientras Portal no los envíe la sección no se dibuja; `[]` dice «Todavía no hay gastos registrados.»
 - **15/12 (One UI, lote 3):** `ServiceCard.tsx`, `ServiceLists.tsx`, `reports/ReportUnitsView.tsx` y `reports/UnitAlbumSheet.tsx` toman el ancho medido de su columna (`useAvailableWidth`, `ui/availableWidth.tsx`) para decidir columnas, miniaturas y si el servicio ocupa la pantalla: en tablet el chat va al lado de la lista y la ventana miente.
 - **15/12** · **One UI, lote 2: las pestañas del canal del cliente** (Chat · Cuenta · Servicios · Checklist · Pendientes) siguen el prototipo `out_o9/v5`, en el APK y en la web. Quién ve cada pestaña no cambia.

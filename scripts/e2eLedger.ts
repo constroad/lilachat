@@ -38,7 +38,7 @@ const entries: Entry[] = [];
 const collected = (): number => entries.filter((one) => one.kind === 'payment').reduce((sum, one) => sum + Number(one.values.monto ?? 0), 0);
 
 const shortcut = (key: string, name: string) => ({ key, name, description: name });
-export const LEDGER_SHORTCUTS = LEDGER_ON ? [shortcut('registrar_pago', 'Registrar pago'), shortcut('registrar_gasto', 'Registrar un gasto')] : [];
+export const LEDGER_SHORTCUTS = LEDGER_ON ? [shortcut('registrar_pago', 'Registrar pago'), shortcut('registrar_gasto', 'Registrar un gasto'), shortcut('registrar_gasto_de_servicio', 'Gasto servicio')] : [];
 
 const service = { const: LEDGER_SERVICE, title: SERVICE_NAME };
 const photo = (title: string, extra: Raw) => ({ type: 'array', items: { type: 'string', format: 'uri' }, title, 'x-input': 'photo', ...extra });
@@ -65,6 +65,20 @@ const expense = (values: Raw) => form('registrar_gasto', 'Registrar un gasto', {
   nota: { type: 'string', title: 'Nota', maxLength: 300 },
 }, ['deQue', 'servicioId', 'monto', 'descripcion', 'fotos']);
 
+/** The expense of the service's own Finanzas (agentes 05/11): partida, how it was paid, the supplier in the note. */
+const serviceExpense = (values: Raw) => form('registrar_gasto_de_servicio', 'Registrar un gasto de un servicio', {
+  servicioId: { type: 'string', title: 'Servicio', oneOf: [service], ...(values.servicioId ? { default: values.servicioId } : {}) },
+  partidaId: { type: 'string', title: 'Partida', oneOf: [{ const: 'partida-combustible', title: 'Combustible' }] },
+  monto: { type: 'number', title: 'Monto', exclusiveMinimum: 0 },
+  fecha: { type: 'string', format: 'date', title: 'Fecha' },
+  descripcion: { type: 'string', title: 'Descripción', maxLength: 120 },
+  estado: { type: 'string', enum: ['pagado', 'por_pagar'], title: 'Estado', 'x-labels': { pagado: 'Pagado', por_pagar: 'Por pagar' } },
+  metodo: { type: 'string', title: 'Medio de pago', maxLength: 60 },
+  referencia: { type: 'string', title: 'N.º de operación', maxLength: 60 },
+  fotos: photo('Comprobante', { minItems: 1, maxItems: 6, 'x-gallery': true }),
+  nota: { type: 'string', title: 'Nota', maxLength: 120 },
+}, ['servicioId', 'monto', 'descripcion', 'fotos']);
+
 const money = (value: unknown) => `S/ ${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 
 function submitted(data: Raw): Raw {
@@ -78,10 +92,11 @@ function submitted(data: Raw): Raw {
 
 const billing = () => ({ total: TOTAL, is_credit: false, collected: collected(), pending: TOTAL - collected(), items: [{ name: 'Asfaltado en caliente', total: TOTAL, invoiced: false }], payments: entries.filter((one) => one.kind === 'payment').map((one) => ({ date: String(one.values.fecha ?? '2026-12-18'), amount: Number(one.values.monto), method: one.values.metodo, reference: one.values.referencia })), expenses: [...entries.filter((one) => one.kind === 'expense').map((one) => ({ date: String(one.values.fecha ?? '2026-12-18'), amount: Number(one.values.monto), description: String(one.values.descripcion ?? 'Gasto'), status: one.values.estado, by: 'QA' })).reverse(), SEED_EXPENSE] });
 
-const isLedgerForm = (id: unknown): boolean => id === 'registrar_pago' || id === 'registrar_gasto';
+const isLedgerForm = (id: unknown): boolean => id === 'registrar_pago' || id === 'registrar_gasto' || id === 'registrar_gasto_de_servicio';
 const formOf = (data: Raw): Raw | null => {
   const values = (data.values ?? {}) as Raw;
   if (data.shortcut === 'registrar_pago') return payment(values);
+  if (data.shortcut === 'registrar_gasto_de_servicio') return serviceExpense(values);
   return data.shortcut === 'registrar_gasto' ? expense(values) : null;
 };
 

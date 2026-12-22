@@ -31,6 +31,8 @@ export type LedgerDraft = {
   unread?: true;
   /** What a receipt says it was, kept in case the kind is said after the photo. */
   described?: string;
+  /** Who sold it, as the receipt prints it, with its document number: the expense's note. */
+  supplier?: string;
 };
 export type LedgerAsk = 'kind' | 'voucher' | 'amount' | 'concept' | 'reimbursable' | 'fix';
 export type LedgerPhase = 'idle' | 'collecting' | 'confirming' | 'saving' | 'saved';
@@ -146,7 +148,7 @@ const NOT_CONCEPT = [
   /\bpor concepto de\b/g,
   /\bpor favor\b/g,
   /\b(?:registr|anot|apunt)(?:a|e|ar)(?:me|lo|la|melo|mela)?\b(?: esto)?(?: como)?/g,
-  /\bque (?:me )?(?:tienen|deben|van)(?: de| a| que)* (?:reembolsar|devolver|pagar)\w*(?: a mi)?/g,
+  /\b(?:que )?(?:me )?(?:(?:lo|la|los|las) )?(?:tienen|deben|van|hay)(?: de| a| que)* (?:reembolsar|devolver|pagar)\w*(?: a mi)?/g,
   /\b(?:de |del )?(?:hoy|ayer|anteayer)\b/g,
   new RegExp(WRITTEN_DATE, 'g'),
   new RegExp(NUMERIC_DATE, 'g'),
@@ -265,6 +267,7 @@ export function withVoucher(draft: LedgerDraft, reading: VoucherReading | null):
     ...(draft.date === undefined && reading?.date ? { date: reading.date } : {}),
     ...(draft.method === undefined && reading?.method ? { method: reading.method } : {}),
     ...(draft.reference === undefined && reading?.reference ? { reference: reading.reference } : {}),
+    ...(draft.supplier === undefined && reading?.supplier ? { supplier: reading.supplier } : {}),
     ...(described ? { described, ...(draft.concept === undefined && draft.kind === 'expense' ? { concept: described } : {}) } : {}),
   };
 }

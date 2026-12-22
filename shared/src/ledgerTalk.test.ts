@@ -312,3 +312,17 @@ describe('José, second try (18/12)', () => {
     expect(ledgerHeardOf('Un pago', NOW).kind).toBe('payment');
   });
 });
+
+describe('how one asks to be paid back (José 22/12, COPSAC)', () => {
+  it.each([
+    'me lo tienen que reembolsar',
+    'que me tienen que reembolsar a mí',
+    'me lo deben devolver',
+    'hay que reembolsármelo',
+    'me lo tienen que devolver a mí',
+  ])('«%s» is who pays, not the concept', (phrase) => {
+    const heard = ledgerHeardOf(`Gasto del servicio de COPSAC, combustible de la volqueta, lo pagué yo, ${phrase}`, NOW);
+    expect(heard).toMatchObject({ kind: 'expense', reimbursable: true });
+    expect(heard.concept).toBe('Combustible de la volqueta');
+  });
+});

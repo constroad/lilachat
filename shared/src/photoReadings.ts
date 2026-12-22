@@ -10,7 +10,7 @@ import type { StepLook } from './stepFormPresets.js';
 export type ReadingKind = 'voucher' | 'tape';
 /** Every photo agentes reads: a dispatch's thermometer too, from its own screen. */
 export type PhotoReadKind = ReadingKind | 'thermometer' | 'expense';
-export type VoucherReading = { amount?: number; date?: string; method?: string; reference?: string; /** What an expense's receipt says was bought. */ description?: string; /** The amount is not in soles: it is never put in a field of soles. */ dollars?: true };
+export type VoucherReading = { amount?: number; date?: string; method?: string; reference?: string; /** What an expense's receipt says was bought. */ description?: string; /** Who sold it and the document's number, as the receipt prints them. */ supplier?: string; /** The amount is not in soles: it is never put in a field of soles. */ dollars?: true };
 
 /** What the photo of a step shows; `null` when nothing is read from it. */
 export const readingKindOf = (look: StepLook | undefined): ReadingKind | null => (look === 'voucher' ? 'voucher' : look === 'gauge' ? 'tape' : null);
@@ -47,15 +47,17 @@ const describedAs = (raw: unknown): string => wordOf(raw).replace(/[^\p{L}\p{N} 
  * voucher cannot do it: it reads payments RECEIVED and says an invoice is not one.
  */
 export function expenseReadingOf(raw: unknown): VoucherReading | null {
-  const { amount, currency, date, description } = recordOf(raw);
+  const { amount, currency, date, description, payee, document } = recordOf(raw);
   const day = normalizeFormDate(date, 'date');
   const dollars = wordOf(currency) !== '' && wordOf(currency) !== SOLES;
   const bought = describedAs(description);
+  const seller = [describedAs(payee), describedAs(document)].filter(Boolean).join(' · ');
   const reading: VoucherReading = {
     ...(isPositive(amount) && !dollars ? { amount } : {}),
     ...(dollars ? { dollars } : {}),
     ...(day ? { date: day } : {}),
     ...(bought ? { description: bought } : {}),
+    ...(seller ? { supplier: seller } : {}),
   };
   return Object.keys(reading).length ? reading : null;
 }

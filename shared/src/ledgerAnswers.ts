@@ -3,7 +3,7 @@ import type { FormValues } from './appForms.js';
 import { placedActionRow, serviceValuesOf, type FormSubmitOutcome, type ShortcutRow, type ShortcutValues } from './appActions.js';
 import type { CommandGroup, EphemeralAnswer } from './botCommands.js';
 import { LedgerDesk, type LedgerPorts, type LedgerRun, type LedgerTurn } from './ledgerDesk.js';
-import { LEDGER_ACTIONS } from './ledgerForm.js';
+import { LEDGER_ACTIONS, SERVICE_EXPENSE_ACTION } from './ledgerForm.js';
 import type { LedgerKind, LedgerLine } from './ledgerTalk.js';
 import type { FormPhotoUpload } from './reportQueue.js';
 import type { PhotoProposal } from './stepSession.js';
@@ -25,7 +25,7 @@ export type LedgerAnswers<F> = {
 };
 export type LedgerRows = Partial<Record<LedgerKind, ShortcutRow>>;
 /** The rows of the payment and of the expense that this person may run from the space. */
-export const ledgerRowsOf = (groups: readonly CommandGroup[]): LedgerRows => ({ payment: placedActionRow(groups, LEDGER_ACTIONS.payment), expense: placedActionRow(groups, LEDGER_ACTIONS.expense) });
+export const ledgerRowsOf = (groups: readonly CommandGroup[]): LedgerRows => ({ payment: placedActionRow(groups, LEDGER_ACTIONS.payment), expense: placedActionRow(groups, SERVICE_EXPENSE_ACTION) ?? placedActionRow(groups, LEDGER_ACTIONS.expense) });
 /** Whether this person may run any of the two: without one the chat is not drawn. */
 export const hasLedgerAction = (rows: LedgerRows | null): boolean => Boolean(rows?.payment || rows?.expense);
 /** What the desk reads each time it acts: the screen changes it on every render, the desk lives longer. */

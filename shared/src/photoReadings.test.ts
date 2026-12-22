@@ -49,7 +49,7 @@ describe('a voucher in the form', () => {
 describe('what agentes read from the receipt of an expense', () => {
   it('the fuel invoice of 17/12: the total with taxes, the day it was issued and what was bought', () => {
     const body = { amount: 371.69, currency: 'PEN', date: '2026-12-17', payee: 'OPERGESAC', document: 'F002-0008916', description: 'Diesel B5 S50 · 17.393 GLL', reason: null };
-    expect(expenseReadingOf(body)).toEqual({ amount: 371.69, date: '2026-12-17', description: 'Diesel B5 S50 17.393 GLL' });
+    expect(expenseReadingOf(body)).toEqual({ amount: 371.69, date: '2026-12-17', description: 'Diesel B5 S50 17.393 GLL', supplier: 'OPERGESAC · F002-0008916' });
   });
   it('dollars never fill the amount in soles, and a day that is not one is dropped', () => {
     expect(expenseReadingOf({ amount: 90, currency: 'USD', date: '17/12/2026', description: 'Cemento' })).toEqual({ dollars: true, description: 'Cemento' });

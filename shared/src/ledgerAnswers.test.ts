@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AppForm } from './appForms.js';
 import type { EphemeralAnswer } from './botCommands.js';
 import type { ShortcutRow } from './appActions.js';
-import { ledgerDeskOf, type LedgerAnswers, type LedgerLive } from './ledgerAnswers.js';
+import { ledgerDeskOf, ledgerRowsOf, type LedgerAnswers, type LedgerLive } from './ledgerAnswers.js';
 
 const row = (key: string): ShortcutRow => ({ kind: 'shortcut', appId: 'portal', appName: 'Portal', key, name: key });
 const payment = { id: 'registrar_pago', title: 'Pago', schema: { type: 'object', required: ['monto'], properties: { servicioId: { type: 'string', title: 'Servicio', oneOf: [{ const: 's1', title: 'Asfaltado' }] }, monto: { type: 'number', title: 'Monto' } } } } as AppForm;
@@ -61,5 +61,14 @@ describe('the desk over the answers of a place', () => {
     const failed = place({ answer: { state: 'failed' } });
     await failed.desk.attach('voucher.jpg');
     expect(failed.answers.showForm).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('the rows of the payment and of the expense of a place', () => {
+  const group = (keys: string[]) => [{ appId: 'portal', appName: 'Portal', shortcuts: keys.map((key) => ({ key, name: key })) }] as unknown as Parameters<typeof ledgerRowsOf>[0];
+  it('an expense runs the service one when Portal offers it, and the project one otherwise', () => {
+    expect(ledgerRowsOf(group(['registrar_pago', 'registrar_gasto', 'registrar_gasto_de_servicio'])).expense?.key).toBe('registrar_gasto_de_servicio');
+    expect(ledgerRowsOf(group(['registrar_gasto'])).expense?.key).toBe('registrar_gasto');
+    expect(ledgerRowsOf(group(['registrar_pago'])).expense).toBeUndefined();
   });
 });

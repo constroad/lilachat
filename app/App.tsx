@@ -65,6 +65,7 @@ import { RestaurarRespaldo } from './src/settings/RestaurarRespaldo';
 import type { ChatMessage } from './src/chat/useChat';
 import { decidirServicio } from './src/chat/servicioDeConexion';
 import { agendaPorTelefono, olvidarAgenda, precargarAgenda } from './src/contacts/agendaEnMemoria';
+import { firstPushAskSettled } from './src/chat/pushRegistration';
 import { nombreDeContacto, profileGateScreen } from '@lilachat/shared';
 import { ProveedorTema, useTema } from './src/ui/tema';
 import { ObrixMark, SPLASH_MARK_DP } from './src/ui/ObrixMark';
@@ -242,8 +243,10 @@ function Contenido() {
    * los contactos y no recién allí ponerme a cargar». Leerlos acá es leerlos
    * mientras mira la lista de chats — un rato en el que no está esperando nada.
    */
+  // After the notifications answer (22/12): asked together, theirs queued behind contacts and showed up later over the
+  // profile form, or never. A work chat without notices is worse than a list without names.
   useEffect(() => {
-    if (haySesion) void precargarAgenda();
+    if (haySesion) void firstPushAskSettled.then(() => precargarAgenda());
   }, [haySesion]);
 
   /**

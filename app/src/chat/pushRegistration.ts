@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
-import { marcarPreguntado, queHacerConElPermiso, yaSePregunto } from '../ui/permisos';
 import { useAlVolver } from '../ui/useAlVolver';
 import { CAPACIDAD_LLAMADA_NATIVA, GROUP_CALL_NATIVE_CAPABILITY, READ_NOTICE_CAPABILITY, REMINDER_NATIVE_CAPABILITY, CAPACIDAD_MENSAJE_NATIVO } from '@lilachat/shared';
 import { llamadaNativa } from '../../modules/llamada-entrante/src';
-import { pushTokenSendDue, type PushStatus, type SentPushToken } from './pushTokenSend';
+import { notificationPermissionStep, onePerSession, pushTokenSendDue, type PushStatus, type SentPushToken } from './pushTokenSend';
 import { pushReportDue } from './pushOffNotice';
 import { registrarError } from '../diagnostico/diagnostico';
 
@@ -19,15 +18,24 @@ import { registrarError } from '../diagnostico/diagnostico';
  *    antes de que la persona vea un solo mensaje se contesta que no, y en
  *    Android reabrir ese diálogo es imposible: hay que ir a Ajustes. Se llama
  *    once there is a session and the app is on screen, in Personal or a space.
- * 2. **Un permiso negado NO es un error.** La app funciona igual con la
- *    pantalla abierta; simplemente no avisa con el teléfono guardado. No se
- *    reintenta ni se molesta.
+ * 2. **A denied permission is NOT an error.** The app works the same with the
+ *    screen open; it just cannot notify with the phone put away. Since 22/12 it
+ *    is asked again on the next start while Android still shows its dialog
+ *    (twice), and the Chats band says the phone is mute.
  */
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://obrix.constroad.com';
 
 let lastSent: SentPushToken | null = null;
 let status: PushStatus | null = null;
 const listeners = new Set<(next: PushStatus | null) => void>();
+let markFirstDone: () => void = () => undefined;
+/**
+ * Settled once the first registration of this run has its answer (22/12): the contacts dialog waits for it at start, so
+ * the notifications one is not queued behind it and shown later over the profile form.
+ */
+export const firstPushAskSettled: Promise<void> = new Promise((resolve) => {
+  markFirstDone = resolve;
+});
 const REPORTED_KEY = 'lilachat.push.reported';
 
 /** What happened to this phone's registration, for Diagnóstico and the mute-phone band. */
@@ -65,7 +73,13 @@ function setStatus(next: PushStatus, error?: unknown): void {
   else void reportMutePhone(next, error);
 }
 
-export async function registerPushToken(jwt: string): Promise<'ok' | 'denied' | 'unsupported'> {
+const registerOncePerSession = onePerSession((jwt: string) => registerOnce(jwt).finally(markFirstDone));
+
+export function registerPushToken(jwt: string): Promise<'ok' | 'denied' | 'unsupported'> {
+  return registerOncePerSession(jwt);
+}
+
+async function registerOnce(jwt: string): Promise<'ok' | 'denied' | 'unsupported'> {
   /**
    * **No se descarta el emulador de antemano** (27/08/2026).
    *
@@ -78,21 +92,12 @@ export async function registerPushToken(jwt: string): Promise<'ok' | 'denied' | 
    * El `try/catch` de abajo ya cubre el caso de que no se pueda: se intenta y se
    * degrada, en vez de adivinar por el tipo de aparato.
    */
-  // Se pregunta UNA vez (nunca preguntado); después de un «no» no se insiste
-  // en cada arranque — se activa desde los ajustes del teléfono (FL8).
+  // Android decides how many times its dialog shows (twice); then «Abrir ajustes» on the band (22/12).
   const existing = await Notifications.getPermissionsAsync();
-  const decision = queHacerConElPermiso({
-    concedido: existing.granted,
-    puedePreguntar: existing.canAskAgain,
-    yaSePregunto: await yaSePregunto('notificaciones'),
-    loPidioLaPersona: false,
-  });
-  if (decision === 'pedir') await marcarPreguntado('notificaciones');
-  const granted = decision === 'usar' || (decision === 'pedir' && (await Notifications.requestPermissionsAsync()).granted);
-  if (!granted) {
-    // Read again: the dialog just answered may have turned «ask» into «only from the settings».
-    const after = decision === 'pedir' ? await Notifications.getPermissionsAsync() : existing;
-    setStatus({ kind: 'denied', at: Date.now(), canAskAgain: after.canAskAgain });
+  const step = notificationPermissionStep(existing);
+  const answer = step === 'ask' ? await Notifications.requestPermissionsAsync() : existing;
+  if (!answer.granted) {
+    setStatus({ kind: 'denied', at: Date.now(), canAskAgain: answer.canAskAgain });
     return 'denied';
   }
 

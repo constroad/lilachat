@@ -24,3 +24,30 @@ export function pushStatusLine(status: PushStatus | null, now: number): string {
   if (status.kind === 'refused') return `Avisos: el server no aceptó el registro (${status.status})`;
   return 'Avisos: no se pudo registrar';
 }
+
+/**
+ * What to do with the notifications permission on each start and return (22/12). No «asked» flag of our own: it was
+ * written before the dialog showed, so a dialog queued behind the contacts one and dropped, or a single «no», left the
+ * phone mute for good. Android shows the dialog twice at most and then reports `canAskAgain: false`.
+ */
+export function notificationPermissionStep(permission: { granted: boolean; canAskAgain: boolean }): 'use' | 'ask' | 'none' {
+  if (permission.granted) return 'use';
+  return permission.canAskAgain ? 'ask' : 'none';
+}
+
+/**
+ * One registration at a time (the dialog sends the app to the background, and its return must not queue a second
+ * dialog), but per session: a call with a renewed JWT runs once the stale one ends, instead of reusing its 401 (E2E 22/12).
+ */
+export function onePerSession<T>(run: (jwt: string) => Promise<T>): (jwt: string) => Promise<T> {
+  let current: { jwt: string; promise: Promise<T> } | null = null;
+  return (jwt) => {
+    if (current?.jwt === jwt) return current.promise;
+    const previous: Promise<unknown> = current ? current.promise.catch(() => undefined) : Promise.resolve();
+    const promise: Promise<T> = previous.then(() => run(jwt)).finally(() => {
+      if (current?.promise === promise) current = null;
+    });
+    current = { jwt, promise };
+    return promise;
+  };
+}

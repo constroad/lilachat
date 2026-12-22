@@ -79,6 +79,13 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
 
 - **Registro del token** (`app/src/chat/pushRegistration.ts`): al entrar, al rotar y al
   volver a la app, también dentro de un espacio (05/11).
+  - **El permiso** (22/12): sin marca propia de «ya se preguntó». En cada arranque y al volver,
+    con el permiso concedido se registra sin diálogo; sin él, se pide mientras Android aún
+    muestre su diálogo (dos veces) y después la banda ofrece «Abrir ajustes»
+    (`notificationPermissionStep` en `chat/pushTokenSend.ts`). Se pide ANTES que el de
+    contactos: la precarga de la agenda al arrancar espera `firstPushAskSettled`.
+  - Un registro a la vez, por sesión (`onePerSession`): el diálogo manda la app al fondo y la
+    vuelta no encola otro; un JWT renovado reintenta en vez de reusar el 401 del guardado.
 - **Teléfono mudo** (22/12): si el permiso de avisos está negado o el teléfono no dio token,
   la pestaña Chats muestra la banda «Los avisos están apagados» (`chat/PushOffBand.tsx`,
   motor `chat/pushOffNotice.ts`). «Activar» vuelve a pedir el permiso si Android aún muestra
@@ -183,6 +190,14 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §35, §45.28–§45.2
   para siempre y nada en pantalla lo decía. Probado en el emulador con instalación limpia: con
   «Permitir» el token llega; con «No permitir» no hay token. Arreglo: la banda de teléfono
   mudo y el reporte a LilaStore.
+  Revisión de la causa (mismo día, base de producción en lectura + emulador): los teléfonos con
+  el permiso concedido sí renuevan su token (su `updatedAt` sigue al `lastSeenAt`). Sin token:
+  10 de 27 Android activos desde el 08/12; 4 personas reales (Nikole, Jensen, José Leopoldo,
+  José Pachas) y 6 aparatos de prueba de José. Las 4 son personas nuevas que entraron por
+  correo desde el 09/11. En el emulador, una persona nueva ve primero el diálogo de contactos;
+  el de avisos queda en cola y sale recién después del formulario «Completa tu perfil», y la
+  app ya había marcado «preguntado» antes de mostrarlo: un «no» o un diálogo perdido no se
+  volvía a pedir nunca. Arreglo: avisos primero, sin marca propia, Android decide.
 
 ### 15/12 · Aviso «atrasado» y contador falso: cadena de causa
 

@@ -111,6 +111,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Última vez: `useUltimaVez.ts`, subtítulo `useChatSubtitle.ts`.
 - Lo leído en otro dispositivo apaga el aviso del teléfono: `noticeSync.ts` (16/11).
 - Teléfono sin avisos (permiso negado o sin token): banda «Los avisos están apagados» sobre la lista, `PushOffBand.tsx` + `pushOffNotice.ts` (22/12). Detalle en `plataforma-avisos-push.md`.
+- El permiso de avisos se pide antes que el de contactos y vuelve a pedirse en el arranque siguiente mientras Android muestre su diálogo (`notificationPermissionStep`, `onePerSession` en `pushTokenSend.ts`, 22/12).
 
 **Del chat**
 - Buscar en el chat: `BuscadorDelChat.tsx`, `useBuscarEnChat.ts`, `ResultadosDeMensajes.tsx`.

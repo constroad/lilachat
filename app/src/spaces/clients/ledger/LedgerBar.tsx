@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
-import { Camera, FileText, Mic, Plus, SendHorizontal, Trash2, X } from 'lucide-react-native';
+import { Camera, FileText, Image as ImageIcon, Mic, Plus, SendHorizontal, Trash2, X } from 'lucide-react-native';
 import { OwnedTextInput } from '../../../chat/commands/steps/OwnedTextInput';
 import { useTellFocus } from '../../../ui/form/useFocusedField';
+import { SheetRow } from '../../../ui/SheetMenu';
 import { useColores } from '../../../ui/tema';
 import type { LedgerPhoto } from './useLedgerChat';
 
@@ -31,7 +33,7 @@ export function PendingPhoto({ photo, onRemove }: { photo: LedgerPhoto; onRemove
     <View testID="obrix-cuenta-adjunto" className="flex-row items-center gap-2 self-start rounded-[14px] bg-surface p-1.5 pr-2">
       {picture ? <Image source={{ uri: photo.uri }} accessibilityLabel="Foto del voucher" className="rounded-[10px]" style={{ width: 48, height: 48 }} resizeMode="cover" /> : <FileText size={28} color={colors['on-surface-variant']} />}
       <Text className="text-[13px] font-semibold text-on-surface-variant">{picture ? 'Foto lista para enviar' : 'PDF listo para enviar'}</Text>
-      <Pressable testID="obrix-cuenta-quitar-adjunto" accessibilityRole="button" accessibilityLabel="Quitar la foto" onPress={onRemove} hitSlop={8} className="h-8 w-8 items-center justify-center rounded-full">
+      <Pressable testID="obrix-cuenta-quitar-adjunto" accessibilityRole="button" accessibilityLabel={picture ? 'Quitar la foto' : 'Quitar el PDF'} onPress={onRemove} hitSlop={8} className="h-8 w-8 items-center justify-center rounded-full">
         <X size={18} color={colors['on-surface']} />
       </Pressable>
     </View>
@@ -43,6 +45,8 @@ type BarProps = {
   onText: (text: string) => void;
   onSend: () => void;
   onGallery: () => void;
+  /** A PDF from the phone's files (José 22/12: «el voucher en foto o archivo pdf»). */
+  onPdf: () => void;
   onCamera: () => void;
   /** Something waits to go: a photo. */
   hasPhoto: boolean;
@@ -68,6 +72,20 @@ function RecordingBox(props: { ms: number; onDiscard: () => void }) {
   );
 }
 
+/** Where the voucher comes from: a picture of the gallery or a PDF of the phone's files (José 22/12). */
+function AttachMenu({ onGallery, onPdf, onClose }: { onGallery: () => void; onPdf: () => void; onClose: () => void }) {
+  const pick = (from: () => void) => () => {
+    onClose();
+    from();
+  };
+  return (
+    <View testID="obrix-cuenta-adjuntar-menu" className="absolute bottom-14 left-0 z-10 w-[240px] overflow-hidden rounded-[16px] border border-outline/20 bg-surface shadow-lg">
+      <SheetRow testID="obrix-cuenta-galeria" Icon={ImageIcon} label="Foto de la galería" onPress={pick(onGallery)} />
+      <SheetRow testID="obrix-cuenta-pdf" Icon={FileText} label="Archivo PDF" onPress={pick(onPdf)} />
+    </View>
+  );
+}
+
 /**
  * The bar of the chat, as in any chat (José 18/12): «+» for the gallery, the box with the camera inside, and the round
  * button: the microphone records a note while there is nothing to send, and it is send when there is text, a photo or a
@@ -79,10 +97,12 @@ export function LedgerBar(props: BarProps) {
   const recording = props.recordingMs !== null;
   const sends = recording || Boolean(props.text.trim()) || props.hasPhoto || !props.canRecord;
   const ready = recording || Boolean(props.text.trim()) || props.hasPhoto;
+  const [attaching, setAttaching] = useState(false);
   return (
     <View className="flex-row items-center gap-2">
-      <Pressable testID="obrix-cuenta-adjuntar" accessibilityRole="button" accessibilityLabel="Adjuntar el voucher de la galería" onPress={props.onGallery} className="h-12 w-12 items-center justify-center rounded-full bg-surface">
-        <Plus size={22} color={colors['on-surface']} />
+      {attaching ? <AttachMenu onGallery={props.onGallery} onPdf={props.onPdf} onClose={() => setAttaching(false)} /> : null}
+      <Pressable testID="obrix-cuenta-adjuntar" accessibilityRole="button" accessibilityLabel="Adjuntar el voucher: foto o PDF" accessibilityState={{ expanded: attaching }} onPress={() => setAttaching((open) => !open)} className="h-12 w-12 items-center justify-center rounded-full bg-surface">
+        {attaching ? <X size={22} color={colors['on-surface']} /> : <Plus size={22} color={colors['on-surface']} />}
       </Pressable>
       {recording ? <RecordingBox ms={props.recordingMs ?? 0} onDiscard={props.onDiscard} /> : (
         <View className="h-12 min-w-0 flex-1 flex-row items-center rounded-full bg-surface pl-4 pr-1">

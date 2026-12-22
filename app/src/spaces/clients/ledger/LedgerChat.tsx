@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
 import { Lock, Sparkles, Volume2, VolumeX, X } from 'lucide-react-native';
 import { DICTATION_TEXT, formKeyOf, hasLedgerAction, type CollectionRow, type LedgerRows } from '@lilachat/shared';
@@ -16,6 +17,8 @@ import { Line, Welcome } from './LedgerThread';
 import { useLedgerChat, useSeconds } from './useLedgerChat';
 import { useLedgerMessage } from './useLedgerMessage';
 import { useLedgerVoice } from './useLedgerVoice';
+
+const PDF = 'application/pdf';
 
 type ChatProps = { target: ServiceAskTarget; chatId?: string; service: CollectionRow; rows: LedgerRows | null; onSaved: () => void };
 
@@ -110,6 +113,12 @@ function LedgerSheet(props: ChatProps & { onClose: () => void }) {
     const picked = await pickFromGallery(true);
     if (picked) message.setPhoto(picked.shot);
   };
+  // An invoice that came by mail: the server reads its first page as the photo of the voucher.
+  const fromFiles = async () => {
+    const picked = await DocumentPicker.getDocumentAsync({ type: PDF, copyToCacheDirectory: true, multiple: false });
+    const asset = picked.canceled ? undefined : picked.assets[0];
+    if (asset) message.setPhoto({ uri: asset.uri, mime: PDF, name: asset.name });
+  };
   const open = chat.answers.openForm;
   const quiet = !view.lines.some((line) => line.who === 'me');
   return (
@@ -124,7 +133,7 @@ function LedgerSheet(props: ChatProps & { onClose: () => void }) {
       {message.notice ? <Text className="px-2 text-[13px] text-error">{message.notice}</Text> : null}
       {quiet && !message.photo ? <Suggestions onPick={message.setText} /> : null}
       {message.photo ? <PendingPhoto photo={message.photo} onRemove={() => message.setPhoto(null)} /> : null}
-      <LedgerBar text={message.text} onText={message.setText} onSend={() => void message.send()} onGallery={() => void fromGallery()} onCamera={() => void fromCamera()} hasPhoto={Boolean(message.photo)} recordingMs={message.recordingMs} onRecord={() => void message.record()} onDiscard={message.discard} canRecord={voiceOn} />
+      <LedgerBar text={message.text} onText={message.setText} onSend={() => void message.send()} onGallery={() => void fromGallery()} onPdf={() => void fromFiles()} onCamera={() => void fromCamera()} hasPhoto={Boolean(message.photo)} recordingMs={message.recordingMs} onRecord={() => void message.record()} onDiscard={message.discard} canRecord={voiceOn} />
       {open ? (
         <AppForm key={formKeyOf(open)} answer={open} onReadPhoto={(fileId) => chat.answers.readPhoto(open.commandId, fileId)} onSubmit={(values) => chat.answers.submitForm(open, values)} onUpload={(photo, stamp) => chat.answers.uploadPhoto(open.commandId, photo, stamp)} onRefresh={(draft) => chat.answers.refreshForm(open, draft)} onPreview={(draft) => chat.answers.previewForm(open, draft)} onClose={() => chat.answers.dismiss(open.commandId)} />
       ) : null}

@@ -38,7 +38,7 @@ export function useLedgerMessage({ desk, note, speak }: LedgerMessageParams) {
     setText('');
     setPending(null);
     setNotice(null);
-    await speak(await desk.send({ text: words, file: photo?.file, thumb: photo?.thumb }));
+    await speak(await desk.send({ text: words, file: photo?.file, thumb: photo?.thumb, ...(photo && !photo.thumb ? { doc: photo.file.name } : {}) }));
   };
   const send = async (event?: FormEvent) => {
     event?.preventDefault();

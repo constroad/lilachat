@@ -273,6 +273,12 @@ describe('one message with the photo and the words together (José 18/12: «como
     expect((await desk.send({ file: 'v.jpg', thumb: 'blob:v' })).said.map((line) => line.line?.id)).toEqual(['confirm']);
     expect(await desk.send({ text: '  ' })).toEqual({ said: [], close: false });
   });
+  it('a PDF goes with its name in my bubble: it has no picture (José 22/12)', async () => {
+    const { desk } = setup();
+    await desk.send({ text: 'Gasto de peaje', file: 'factura.pdf', doc: 'factura-opergesac.pdf' });
+    expect(desk.now().lines[0]).toMatchObject({ who: 'me', text: 'Gasto de peaje', doc: 'factura-opergesac.pdf' });
+    expect(desk.now().lines[0]).not.toHaveProperty('thumb');
+  });
   it('a «sí» with a photo still saves, and the photo goes after', async () => {
     const { desk, runs } = setup();
     await desk.send({ text: 'Adelanto del cliente', file: 'v.jpg' });

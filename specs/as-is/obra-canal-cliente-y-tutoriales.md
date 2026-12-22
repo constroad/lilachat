@@ -248,6 +248,19 @@ El responsable de un informe, la nota de una observación, la de su levantamient
     la foto queda en el teléfono y se envía al volver la señal», nota de la pantalla), Obrix pide monto y fecha, y tras el «sí»
     la tarjeta dice «Gasto por devolver guardado · Sin señal: se registra al volver la conexión». Al volver la señal sale solo,
     una vez, con la foto, la partida y el servicio. Si no hay copia, la nota lo dice (no «los gastos no están activos»).
+  - **Voucher en PDF (José 22/12):** en el APK el «+» abre un menú «Foto de la galería» / «Archivo PDF» (testIDs
+    `obrix-cuenta-galeria`, `obrix-cuenta-pdf`); la web ya aceptaba PDF. El PDF espera sobre la barra («PDF listo para
+    enviar») y va con el mensaje; como el gasto de Portal toma solo fotos, el servidor guarda la foto de su primera página
+    y esa es la que se lee y llega a Portal.
+    Enviado, mi burbuja muestra el nombre del PDF (`obrix-cuenta-pdf-enviado`), como un chat muestra un documento.
+  - **Lo que se escribe o se dice, de una vez (José 22/12, auditoría «lo torpe»; `shared/src/ledgerWords.ts`):** el concepto
+    ya no arrastra lo que sigue (antes volvía al texto original desde la primera palabra y dejaba «350 soles del servicio de
+    copsac»): se borran el monto, el servicio («del servicio de COPSAC»), quién pagó, cómo («pagado por transferencia»,
+    «con mi tarjeta») y las palabras sueltas de los bordes («el peaje» → «Peaje»), conservando tildes y mayúsculas. El monto
+    se entiende también en palabras («ciento veinte soles», «dos mil quinientos soles») y, con el tipo dicho, un número
+    sin «soles» que no cuenta otra cosa («adelanto 5000»; «20 bolsas» o «3 viajes» no son monto; dos números sueltos no se
+    adivinan). El medio de pago dicho (tarjeta, transferencia, Yape, Plin, efectivo, depósito, cheque, con su banco) llena
+    `metodo` y gana al del voucher.
   - **Como un chat normal (José 18/12, tras probarlo en su teléfono: «está muy torpe», el micrófono abierto quedaba prendido y contestaba dos veces):**
     ya no hay micrófono abierto. La foto (galería «+» o cámara) **espera sobre la barra** (`PendingPhoto`, testID `obrix-cuenta-adjunto`, ✕ para quitarla);
     el botón redondo **graba un audio** cuando no hay nada que enviar (`obrix-cuenta-hablar`; mientras graba, «Grabando 0:07» con 🗑 para descartarlo) y es

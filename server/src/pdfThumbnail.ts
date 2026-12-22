@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 /**
  * The first page of a PDF as a JPEG (José 17/11: «no se muestra el preview o thumbnail en pdf»), like WhatsApp's
@@ -13,25 +13,54 @@ const MAX_PDF_BYTES = 40 * 1024 * 1024;
 
 export type PdfThumbnail = { made: true; pages: number } | { made: false };
 
-async function render(pdfPath: string, thumbPath: string): Promise<PdfThumbnail> {
-  const bytes = await readFile(pdfPath);
-  if (bytes.length > MAX_PDF_BYTES) return { made: false };
+/** Page 1 drawn `width` wide on white paper, as a JPEG, and how many pages the PDF has. */
+async function drawFirstPage(bytes: Buffer, width: number, quality: number): Promise<{ jpeg: Buffer; pages: number }> {
   const [{ getDocument }, { createCanvas }, { default: sharp }] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), import('@napi-rs/canvas'), import('sharp')]);
   const document = await getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, verbosity: 0 }).promise;
   try {
     const page = await document.getPage(1);
     const unscaled = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: THUMB_WIDTH / unscaled.width });
+    const viewport = page.getViewport({ scale: width / unscaled.width });
     const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
     const context = canvas.getContext('2d');
     // A page draws on white paper; a transparent canvas would turn into black in the JPEG.
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: context as unknown as CanvasRenderingContext2D, viewport }).promise;
-    await sharp(await canvas.encode('png')).jpeg({ quality: THUMB_QUALITY, mozjpeg: true }).toFile(thumbPath);
-    return { made: true, pages: document.numPages };
+    return { jpeg: await sharp(await canvas.encode('png')).jpeg({ quality, mozjpeg: true }).toBuffer(), pages: document.numPages };
   } finally {
     await document.destroy();
+  }
+}
+
+async function render(pdfPath: string, thumbPath: string): Promise<PdfThumbnail> {
+  const bytes = await readFile(pdfPath);
+  if (bytes.length > MAX_PDF_BYTES) return { made: false };
+  const { jpeg, pages } = await drawFirstPage(bytes, THUMB_WIDTH, THUMB_QUALITY);
+  await writeFile(thumbPath, jpeg);
+  return { made: true, pages };
+}
+
+/** A receipt's page 1 is read by its figures: wide enough for the small print of an invoice. */
+const VOUCHER_WIDTH = 1600;
+const VOUCHER_QUALITY = 85;
+/**
+ * A PDF voucher as the photo of its first page (José 22/12: «el voucher en foto o archivo pdf»), for a form that takes
+ * only photos (Portal's expense). `null` when it does not open (damaged, with a password) or takes too long.
+ */
+export async function pdfPagePhoto(bytes: Buffer): Promise<Buffer | null> {
+  if (bytes.length > MAX_PDF_BYTES) return null;
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), RENDER_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([drawFirstPage(bytes, VOUCHER_WIDTH, VOUCHER_QUALITY).then(({ jpeg }) => jpeg), timeout]);
+  } catch (error) {
+    console.warn(`[pdf] voucher page not drawn: ${(error as Error).message}`);
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

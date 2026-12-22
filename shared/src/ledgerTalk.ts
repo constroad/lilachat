@@ -3,6 +3,7 @@ import type { VoucherReading } from './photoReadings.js';
 import { moneyOf } from './serviceBilling.js';
 import { saidNo, saidYes } from './talkWithLila.js';
 import { cutAtWord } from './textCut.js';
+import { BARE_FIGURE, bareFigures, CLIENT_PAID, erased, everywhere, METHOD, methodOf, SERVICE_REF, SPOKEN_SOLES, withoutEdgeWords, withSpokenFigures } from './ledgerWords.js';
 
 /**
  * Talking with Obrix inside a service's «Cuenta» (José 18/12): an advance of the client or an expense of the work,
@@ -43,7 +44,7 @@ const plain = (text: string): string => text.normalize('NFD').replace(/[̀-ͯ]/g
 
 /* ---- what was said ---- */
 const PAYMENT_WORDS = /\b(adelanto|adelantos|abono|abonos|deposito|depositos|pago del cliente|pago de cliente|un pago|el pago)\b/;
-const EXPENSE_WORDS = /\b(gasto|gastos|compra|compre|compras|insumo|insumos|combustible|peaje|peajes|petroleo|gasolina|alquiler|viaticos|materiales|flete|almuerzo)\b/;
+const EXPENSE_WORDS = /\b(gasto|gastos|gaste|gastamos|compra|compre|compras|insumo|insumos|combustible|peaje|peajes|petroleo|gasolina|alquiler|viaticos|materiales|flete|almuerzo)\b/;
 const NOT_RETURNED = /\b(no (es |son )?reembolsable|no reembols\w+|(la|lo|las|los) pago la empresa|pagado por la empresa|pago la empresa|de la empresa|caja chica)\b/;
 const RETURNED = /\b(reembols\w+|(lo|la) pague yo|pague yo|de mi bolsillo|me (lo |la )?deben|por devolver|devolver\w*|devuelv\w+|puse yo|adelante yo)\b/;
 /** Said to close: written the way `plain` leaves it (no accents, lowercase). */
@@ -66,13 +67,18 @@ export function moneyNumber(raw: string): number | undefined {
   return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
-function amountOf(words: string, asked: LedgerAsk | undefined): number | undefined {
+/** «S/ 350», «350 soles», «3 mil soles», «ciento veinte soles»; with the kind said, the one number that is not a count («adelanto 5000»). */
+function amountOf(said: string, asked: LedgerAsk | undefined, kindSaid: boolean): number | undefined {
+  const words = withSpokenFigures(said);
   for (const pattern of MONEY_MARKED) {
     const match = pattern.exec(words);
     const value = match ? moneyNumber(match[1]!) : undefined;
     if (value !== undefined) return match![2] === 'mil' ? value * 1000 : value;
   }
-  return asked === 'amount' ? moneyNumber(BARE_NUMBER.exec(words)?.[1] ?? '') : undefined;
+  if (asked === 'amount') return moneyNumber(BARE_NUMBER.exec(words)?.[1] ?? '');
+  const bare = kindSaid ? bareFigures(words) : [];
+  const value = bare.length === 1 ? moneyNumber(bare[0]!.raw) : undefined;
+  return value !== undefined && bare[0]!.thousands ? value * 1000 : value;
 }
 
 /* ---- the day: «hoy», «ayer», «17 de diciembre (de este año)», «17/12/2026» ---- */
@@ -131,8 +137,11 @@ function dayOf(words: string, now: Date): string | undefined {
 const withoutDates = (words: string): string => words.replace(new RegExp(WRITTEN_DATE, 'g'), ' ').replace(new RegExp(NUMERIC_DATE, 'g'), ' ');
 
 /** What one says with the filler words and the figures out: nothing left means it only named the kind. */
-const KIND_PREFIX = /^(es |son |un |una |el |la |registra(me|r)? |anota(me|r)? )*(gastos?|compras?|adelantos?|abonos?|depositos?|pagos?)( reembolsables?| no reembolsables?)?( del cliente| de cliente)?( de insumos?)?( de servicio| del servicio| de obra| del proyecto)?\s*(de |en |por )?/;
-const LEFTOVERS = [/(?:s\/\.?\s*|\b)[\d.,]+\s*(mil)?\s*(soles?)?/g, NOT_RETURNED, RETURNED, /\b(lo |la )?(pago|pague|compre)( yo)?\b/g, /\b(la |lo )?(empresa)\b/g];
+const KIND_PREFIX = /^(es |son |un |una |el |la |registra(me|r)? |anota(me|r)? )*(gastos?|compras?|adelantos?|abonos?|depositos?|pagos?)( reembolsables?| no reembolsables?)?( del cliente| de cliente)?( de insumos?)?( de servicio| del servicio| de obra| del proyecto)?\s*(de |en |por )?/g;
+/** The money said with its mark («S/ 350», «350 soles», «3 mil soles», in words too): never the concept. */
+const MONEY_SAID = /(?<![\w/-])(?:s\/\.?\s*\d[\d.,]*(?![\d.,])(?: mil\b)?|\d[\d.,]*(?![\d.,]) ?(?:mil )?(?:nuevos )?soles?\b)/g;
+/** What says who paid, how and for which service: never the concept. */
+const NOT_WHAT = [SERVICE_REF, CLIENT_PAID, KIND_PREFIX, MONEY_SAID, SPOKEN_SOLES, METHOD, everywhere(NOT_RETURNED), everywhere(RETURNED), /\b(lo |la )?(pago|pague|compre)( yo)?\b/g, /\b(la |lo )?(empresa)\b/g];
 
 /**
  * What is said TO Obrix and not ABOUT the expense (a command, a «who pays me back» clause, a question to Obrix, thanks;
@@ -154,40 +163,16 @@ const NOT_CONCEPT = [
   new RegExp(NUMERIC_DATE, 'g'),
 ];
 
-/** The text as the folded one lines up with it: without accents and in lowercase, the same length. */
-const folded = (text: string): string => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
 /** The clause as written, without what is not the concept. */
-function cleanClause(clause: string): string {
-  let text = clause.normalize('NFC');
-  for (const pattern of NOT_CONCEPT) {
-    const lower = folded(text);
-    if (lower.length !== text.length) break;
-    let kept = '';
-    let from = 0;
-    for (const match of lower.matchAll(pattern)) {
-      kept += text.slice(from, match.index);
-      from = match.index + match[0].length;
-    }
-    text = `${kept}${text.slice(from)}`;
-  }
-  return text.replace(/\s+/g, ' ').replace(/^[\s,;.:¿?¡!]+|[\s,;.:¿?¡!]+$/g, '');
-}
+const cleanClause = (clause: string): string => erased(clause, NOT_CONCEPT).replace(/^[\s,;.:¿?¡!]+|[\s,;.:¿?¡!]+$/g, '');
 
-/** The part of a clause (already clean) that says WHAT it was (not the kind, nor who paid, nor how much), as it was written. */
-function conceptOf(original: string): string | undefined {
-  let words = plain(original);
-  if (!words) return undefined;
-  words = words.replace(KIND_PREFIX, '');
-  const hadFigures = /^[\d.,]+\s*(mil)?\s*(soles?)?$/.test(words) || /^(s\/\.?\s*)[\d.,]+$/.test(words);
-  const keepsDigits = /\d/.test(words) && !MONEY_MARKED.some((pattern) => pattern.test(words));
-  if (!keepsDigits || hadFigures) for (const pattern of LEFTOVERS) words = words.replace(pattern, ' ');
-  words = words.replace(/\b(de|del|en|por|para|la|el|lo|es|son|yo|mi|me)\b/g, (word, offset: number) => (offset === 0 || offset >= words.trimEnd().length - word.length ? ' ' : word)).replace(/\s+/g, ' ').trim();
-  if (!words || /^(si|no|ok|listo|dale|gracias|hola|buenas|buenos dias|buenas tardes)$/.test(words)) return undefined;
-  // Back to the words as written: from the first letter that survived.
-  const start = plain(original).indexOf(words.split(' ')[0]!);
-  const text = (start >= 0 ? original.slice(start) : words).replace(/\s+/g, ' ').replace(/[\s,;.:]+$/, '').trim();
-  return text ? `${text.charAt(0).toLocaleUpperCase('es')}${text.slice(1)}` : undefined;
+/** The part of a clause (already clean) that says WHAT it was (not the kind, who paid, how, nor how much), as it was written. */
+function conceptOf(clause: string, amount: number | undefined): string | undefined {
+  const sameAmount = { pattern: BARE_FIGURE, when: (match: RegExpMatchArray) => amount !== undefined && moneyNumber(match[1]!) !== undefined && moneyNumber(match[1]!)! * (match[2] ? 1000 : 1) === amount };
+  const left = withoutEdgeWords(erased(clause, [...NOT_WHAT, sameAmount]));
+  const words = plain(left);
+  if (!words || /^[\d.,\s]+$/.test(words) || /^(si|no|ok|listo|dale|gracias|hola|buenas|buenos dias|buenas tardes)$/.test(words)) return undefined;
+  return `${left.charAt(0).toLocaleUpperCase('es')}${left.slice(1)}`;
 }
 
 type Heard = Partial<Omit<LedgerDraft, 'hasVoucher' | 'dollars'>>;
@@ -220,10 +205,10 @@ const CONTINUES = /^(en|de|del|para|por|con|durante) /;
 const longestOf = (items: readonly (string | undefined)[]): number => items.reduce((best, item, index) => (item && (best < 0 || item.length > (items[best]?.length ?? 0)) ? index : best), -1);
 
 /** The concept: the longest of the clauses that say WHAT it was, with the ones that go on with it; asked for it, the whole answer is it. */
-function conceptIn(text: string, accepts: boolean): string | undefined {
+function conceptIn(text: string, accepts: boolean, amount: number | undefined): string | undefined {
   if (!accepts) return undefined;
   const clauses = text.split(SEPARATORS).map(cleanClause);
-  const concepts = clauses.map(conceptOf);
+  const concepts = clauses.map((clause) => conceptOf(clause, amount));
   const best = longestOf(concepts);
   if (best < 0) return undefined;
   const goesOn: string[] = [];
@@ -238,7 +223,8 @@ export function ledgerHeardOf(text: string, now: Date, asked?: LedgerAsk, around
   const kind = kindOf(words);
   const reimbursable = returnedOf(words, asked);
   const accepts = (kind !== undefined || around !== undefined || asked === 'concept') && asked !== 'reimbursable' && asked !== 'amount';
-  return defined({ kind, amount: amountOf(withoutDates(words), asked), date: dayOf(words, now), reimbursable: kind === 'payment' ? undefined : reimbursable, concept: conceptIn(text, accepts) });
+  const amount = amountOf(withoutDates(words), asked, kind !== undefined);
+  return defined({ kind, amount, date: dayOf(words, now), reimbursable: kind === 'payment' ? undefined : reimbursable, method: methodOf(words), concept: conceptIn(text, accepts, amount) });
 }
 
 /* ---- the draft ---- */

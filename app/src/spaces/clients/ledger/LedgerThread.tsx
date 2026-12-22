@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Image, Text, View } from 'react-native';
-import { ArrowDownLeft, Receipt } from 'lucide-react-native';
+import { ArrowDownLeft, FileText, Receipt } from 'lucide-react-native';
 import { formatClock, type LedgerCard, type LedgerLineView } from '@lilachat/shared';
 import { Logo } from '../../../ui/Logo';
 import { useColores } from '../../../ui/tema';
@@ -50,13 +50,25 @@ function MovementCard({ card, at }: { card: LedgerCard; at: number }) {
   );
 }
 
-/** What I said: my bubble on the right, with the voucher's picture when I sent one. */
+/** A PDF sent: its name, as a chat shows a document. */
+function SentPdf({ name }: { name: string }) {
+  const colors = useColores();
+  return (
+    <View testID="obrix-cuenta-pdf-enviado" className="mb-1 flex-row items-center gap-2 rounded-[12px] bg-on-burbuja-propia/10 px-2.5 py-2">
+      <FileText size={20} color={colors['on-burbuja-propia']} />
+      <Text className="min-w-0 flex-shrink text-[14px] font-semibold text-on-burbuja-propia" numberOfLines={1}>{name}</Text>
+    </View>
+  );
+}
+
+/** What I said: my bubble on the right, with the voucher's picture (or the PDF's name) when I sent one. */
 function MyLine({ line }: { line: LedgerLineView }) {
   return (
     <View className="items-end">
       <View testID="obrix-cuenta-mio" className="max-w-[85%] rounded-[20px] bg-burbuja-propia px-3 py-2">
         {line.thumb ? <Image source={{ uri: line.thumb }} accessibilityLabel="Voucher" className="mb-1 rounded-[14px]" style={THUMB} resizeMode="cover" /> : null}
-        {line.thumb && line.text === 'Voucher' ? null : <Text className="text-[15px] leading-[20px] text-on-burbuja-propia">{line.text}</Text>}
+        {line.doc ? <SentPdf name={line.doc} /> : null}
+        {(line.thumb || line.doc) && line.text === 'Voucher' ? null : <Text className="text-[15px] leading-[20px] text-on-burbuja-propia">{line.text}</Text>}
       </View>
     </View>
   );

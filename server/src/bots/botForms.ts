@@ -9,6 +9,7 @@ import { commandAnswerTimeout, deliverResponse, recordRunFailure, restartingMess
 import { BotAppModel, BotCommandRunModel, BotInstallationModel, type BotCommandRun } from './botModels.js';
 import { channelOf, personOf } from './botTriggers.js';
 import { shrinkPhotoBuffer } from '../photoShrink.js';
+import { pdfPagePhoto } from '../pdfThumbnail.js';
 import { stampPhoto, stampTimemark } from './photoStamp.js';
 import { spaceStampLogo } from './spaceStampLogo.js';
 import { placeNameOf } from '../placeName.js';
@@ -48,19 +49,22 @@ export const FORM_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image
 const PDF_TYPE = 'application/pdf';
 const PDF_HEAD = '%PDF-';
 /** A PDF only where the form says it takes one (`x-accept`: a payment's voucher), and only when its bytes are one. */
+const isPdfBytes = (buffer: Buffer): boolean => buffer.subarray(0, PDF_HEAD.length).toString('latin1') === PDF_HEAD;
 const isFormPdf = (form: AppForm, file: { mimetype: string; buffer: Buffer }): boolean =>
-  file.mimetype === PDF_TYPE && file.buffer.subarray(0, PDF_HEAD.length).toString('latin1') === PDF_HEAD && formFields(form).some((field) => field.kind === 'photo' && field.pdf);
+  file.mimetype === PDF_TYPE && isPdfBytes(file.buffer) && formFields(form).some((field) => field.kind === 'photo' && field.pdf);
 const isId = (value: unknown): value is string => typeof value === 'string' && Types.ObjectId.isValid(value);
 const fail = (status: CommandError['status'] | 422, error: string, message: string) => ({ status, error, message });
 
 type Upload = (params: { chatId: string; fileName: string; mimeType: string; bytes: Buffer }) => Promise<UploadOutcome>;
 let upload: Upload = (params) => defaultMediaUploader().upload({ ...params, kind: params.mimeType === PDF_TYPE ? 'file' : 'image' });
 let read: (url: string) => Promise<Buffer | null> = readMediaBytes;
+let pagePhoto: (bytes: Buffer) => Promise<Buffer | null> = pdfPagePhoto;
 
-/** Tests keep the photos in memory. */
-export function configureFormFiles(deps: { upload?: Upload; read?: (url: string) => Promise<Buffer | null> }): void {
+/** Tests keep the photos in memory, and draw a PDF's page without pdf.js. */
+export function configureFormFiles(deps: { upload?: Upload; read?: (url: string) => Promise<Buffer | null>; pagePhoto?: (bytes: Buffer) => Promise<Buffer | null> }): void {
   if (deps.upload) upload = deps.upload;
   if (deps.read) read = deps.read;
+  if (deps.pagePhoto) pagePhoto = deps.pagePhoto;
 }
 
 /** The file behind a signed address (`botFiles.ts`): a form's photo, a chat file not deleted since or a chat PDF's page 1; 404 for a bad one, 410 once it expired. */
@@ -164,10 +168,21 @@ export async function keepSignedPhoto(userId: Types.ObjectId, place: { owner: Ty
   return { fileId: String(stored._id) };
 }
 
-export async function storeFormPhoto(userId: Types.ObjectId, scope: CommandScope, commandId: string, file: PhotoFile, stamp?: PhotoStampAsked): Promise<{ fileId: string } | ReturnType<typeof fail>> {
+/**
+ * A PDF voucher where the form takes only photos (Portal's expense; José 22/12: «el voucher en foto o archivo pdf»): the
+ * photo of its first page, which the app reads and keeps like any other. One that does not open stays as it came, and is refused.
+ */
+async function asFormFile(form: AppForm, file: PhotoFile): Promise<PhotoFile> {
+  if (file.mimetype !== PDF_TYPE || !isPdfBytes(file.buffer) || isFormPdf(form, file)) return file;
+  const page = await pagePhoto(file.buffer);
+  return page ? { originalname: `${file.originalname.replace(/\.pdf$/i, '')}.jpg`, mimetype: 'image/jpeg', size: page.length, buffer: page } : file;
+}
+
+export async function storeFormPhoto(userId: Types.ObjectId, scope: CommandScope, commandId: string, sent: PhotoFile, stamp?: PhotoStampAsked): Promise<{ fileId: string } | ReturnType<typeof fail>> {
   const run = await openRun(userId, scope, commandId);
   if ('error' in run) return run;
   const burn = portalStampsIt(run.context, stamp) ? undefined : stamp;
+  const file = await asFormFile(run.form!, sent);
   // The media folder is the chat's, or the space's for the ⚡.
   return keepSignedPhoto(userId, { owner: run._id, folder: String(run.chatId ?? run.workspaceId), spaceOf: spaceOfRun(run) }, file, { pdf: isFormPdf(run.form!, file), ...(burn ? { burn } : {}), ...(stamp ? { taken: stamp } : {}) });
 }

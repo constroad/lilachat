@@ -5,7 +5,7 @@ import { actionsWithCopy } from '../../../chat/commands/offline/formDeskStore';
 import { useAppAnswers } from '../../../chat/commands/useAppAnswers';
 
 /** A voucher's photo as the phone holds it: on disk, with its type. */
-export type LedgerPhoto = { uri: string; mime: string };
+export type LedgerPhoto = { uri: string; mime: string; /** A PDF's name, for the bubble. */ name?: string };
 
 /** What the space offers, kept for a «Cuenta» opened without signal; its forms are kept ahead too, as the ⚡ keeps them (José 22/12). */
 async function keptSpaceCommands(jwt: string, spaceId: string, place: 'space') {

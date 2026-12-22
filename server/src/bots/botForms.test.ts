@@ -87,6 +87,8 @@ beforeAll(async () => {
       return { ok: true, media: { url, sizeBytes: bytes.length, storageName: 'x.jpg' } };
     },
     read: async (url) => stored.get(url) ?? null,
+    // The first page of a PDF voucher, without pdf.js: a «factura» draws, anything else does not.
+    pagePhoto: async (bytes) => (bytes.toString('latin1').includes('factura') ? sharp({ create: { width: 64, height: 90, channels: 3, background: '#ffffff' } }).jpeg().toBuffer() : null),
   });
 });
 afterAll(async () => {
@@ -139,6 +141,16 @@ describe('an app answers a command with a form', () => {
     // Assert
     expect(missing.body.errors).toEqual({ accion: 'Elige una de las opciones.', ubicacion: 'Falta tu ubicación.', foto: 'Falta la foto.' });
     expect(received).toEqual([]);
+  });
+
+  it('a PDF where the form takes only photos goes as the picture of its first page (José 22/12: «el voucher en foto o archivo pdf»)', async () => {
+    const commandId = await openForm();
+    const sent = (pdf: string) => request(app).post(`/api/chats/${channel}/commands/${commandId}/files`).set(asAna).attach('file', Buffer.from(pdf), { filename: 'factura.pdf', contentType: 'application/pdf' });
+    const { fileId } = (await sent('%PDF-1.4 factura').expect(201)).body;
+    expect(await FormFileModel.findById(fileId).lean()).toMatchObject({ mime: 'image/jpeg' });
+    // One that does not open (damaged, with a password) is refused as before, and so is a «PDF» that is not one.
+    await sent('%PDF-1.4 roto').expect(400);
+    await sent('no es un pdf factura').expect(400);
   });
 
   it('the photo goes to Lilachat; the app hears form.submitted with a signed address it can download once within 15 minutes', async () => {

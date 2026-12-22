@@ -398,6 +398,9 @@ describe('one message, as a chat: the voucher and the words go together (José 1
     expect(screen.getByTestId('obrix-cuenta-adjunto')).toHaveTextContent('factura.pdf');
     expect(screen.queryByAltText('Voucher por enviar')).toBeNull();
     expect(calls('/files')).toHaveLength(0);
+    // Sent, my bubble keeps its name: a PDF has no picture (José 22/12).
+    fireEvent.click(screen.getByTestId('obrix-cuenta-enviar'));
+    expect(await screen.findByTestId('obrix-cuenta-pdf-enviado')).toHaveTextContent('factura.pdf');
   });
 
   it('a recorded note goes with the waiting photo as one message, and Obrix answers aloud', async () => {

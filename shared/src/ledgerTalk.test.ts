@@ -210,7 +210,7 @@ describe('what José really said', () => {
     expect(ledgerHeardOf('Gasto de peaje, gracias, ¿me escuchas?', NOW).concept).toBe('Peaje');
   });
   it('a long concept is cut at a word, within what the form takes', () => {
-    const long = `Gasto de ${'reparación de la camioneta de la obra '.repeat(6)}`;
+    const long = `Gasto de ${'reparación de la camioneta de la planta '.repeat(6)}`;
     const concept = ledgerHeardOf(long, NOW).concept!;
     expect(concept.length).toBeLessThanOrEqual(120);
     expect(long.toLowerCase()).toContain(concept.toLowerCase().slice(0, 30));
@@ -324,5 +324,30 @@ describe('how one asks to be paid back (José 22/12, COPSAC)', () => {
     const heard = ledgerHeardOf(`Gasto del servicio de COPSAC, combustible de la volqueta, lo pagué yo, ${phrase}`, NOW);
     expect(heard).toMatchObject({ kind: 'expense', reimbursable: true });
     expect(heard.concept).toBe('Combustible de la volqueta');
+  });
+});
+
+describe('what one writes or says in one go (José 22/12: «audita lo torpe»)', () => {
+  it.each([
+    ['gasto de combustible 350 soles del servicio de copsac, lo pagué con mi tarjeta, me lo reembolsan', { kind: 'expense', amount: 350, reimbursable: true, method: 'Tarjeta', concept: 'Combustible' }],
+    ['pagué el peaje 45 soles ayer', { kind: 'expense', amount: 45, date: '2026-12-17', concept: 'Peaje' }],
+    ['compra de cemento 20 bolsas 650 soles', { kind: 'expense', amount: 650, concept: 'Cemento 20 bolsas' }],
+    ['adelanto del cliente 5000 por transferencia BCP', { kind: 'payment', amount: 5000, method: 'Transferencia BCP' }],
+    ['el cliente nos depositó 3 mil soles', { kind: 'payment', amount: 3000 }],
+    ['gasté ciento veinte soles en almuerzo para la cuadrilla', { kind: 'expense', amount: 120, concept: 'Almuerzo para la cuadrilla' }],
+    ['son 1,250.50 soles de gasolina para la volqueta', { kind: 'expense', amount: 1250.5, concept: 'Gasolina para la volqueta' }],
+    ['gasto de 80 soles en ferretería, lo pagó la empresa', { kind: 'expense', amount: 80, reimbursable: false, concept: 'Ferretería' }],
+    ['Gasto del servicio de Aucallama: alquiler de rodillo, 1200 soles, pagado por transferencia', { kind: 'expense', amount: 1200, method: 'Transferencia', concept: 'Alquiler de rodillo' }],
+    ['quinientos soles de viáticos', { kind: 'expense', amount: 500, concept: 'Viáticos' }],
+    ['dos mil quinientos soles de flete, con yape', { kind: 'expense', amount: 2500, method: 'Yape', concept: 'Flete' }],
+    ['Gasto del servicio de Aucallama: peaje', { kind: 'expense', concept: 'Peaje' }],
+  ])('«%s»', (text, expected) => {
+    expect(ledgerHeardOf(text, NOW)).toEqual(expected);
+  });
+  it('an invoice number or a plate is no amount, and stays in the concept', () => {
+    expect(ledgerHeardOf('Gasto de repuestos para la volqueta ABC-123', NOW)).toEqual({ kind: 'expense', concept: 'Repuestos para la volqueta ABC-123' });
+  });
+  it('two bare numbers are not guessed', () => {
+    expect(ledgerHeardOf('Gasto de flete 450 y 300', NOW).amount).toBeUndefined();
   });
 });

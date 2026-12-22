@@ -36,7 +36,7 @@ export type LedgerPorts<F> = {
   saved: () => void;
 };
 
-export type LedgerLineView = { key: number; /** When it was said, in ms: the thread's time under a card. */ at: number; who: 'me' | 'obrix' | 'note'; text: string; /** What Obrix said, for her voice. */ line?: LedgerLine; /** The picture of a voucher sent. */ thumb?: string; /** What was written, as a card of the thread (not read aloud). */ card?: LedgerCard };
+export type LedgerLineView = { key: number; /** When it was said, in ms: the thread's time under a card. */ at: number; who: 'me' | 'obrix' | 'note'; text: string; /** What Obrix said, for her voice. */ line?: LedgerLine; /** The picture of a voucher sent. */ thumb?: string; /** The name of a PDF sent: it has no picture. */ doc?: string; /** What was written, as a card of the thread (not read aloud). */ card?: LedgerCard };
 export type LedgerView = { lines: readonly LedgerLineView[]; phase: LedgerPhase; draft: LedgerDraft; /** Something is going up, being read or being saved. */ busy: boolean };
 /** What a turn left: what Obrix said (to read aloud) and whether the person closed the conversation. */
 export type LedgerTurn = { said: LedgerLineView[]; close: boolean };
@@ -102,12 +102,12 @@ export class LedgerDesk<F> {
    * One message, as a chat sends it (José 18/12, «mejor como un chat normal»): what was written or said and the photo go
    * together, the photo is read knowing what was said, and Obrix answers once.
    */
-  send(message: { text?: string; file?: F; thumb?: string }): Promise<LedgerTurn> {
+  send(message: { text?: string; file?: F; thumb?: string; doc?: string }): Promise<LedgerTurn> {
     const text = message.text?.trim() ?? '';
     const file = message.file;
     if (file === undefined) return text ? this.hear(text) : Promise.resolve({ said: [], close: false });
     return this.queue(async () => {
-      this.push({ who: 'me', text: text || 'Voucher', ...(message.thumb ? { thumb: message.thumb } : {}) });
+      this.push({ who: 'me', text: text || 'Voucher', ...(message.thumb ? { thumb: message.thumb } : {}), ...(message.doc ? { doc: message.doc } : {}) });
       const before = text ? await this.heardQuietly(text) : null;
       if (before) return before;
       this.emit({ busy: true });

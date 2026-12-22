@@ -40,7 +40,7 @@ export function useLedgerMessage({ jwt, chatId, desk, onAnswer, onRecord }: Para
     setText('');
     setPhoto(null);
     setNotice(null);
-    await onAnswer(await desk.send({ text: words, ...(file ? { file, ...(file.mime.startsWith('image/') ? { thumb: file.uri } : {}) } : {}) }));
+    await onAnswer(await desk.send({ text: words, ...(file ? { file, ...(file.mime.startsWith('image/') ? { thumb: file.uri } : { doc: file.name ?? 'PDF' }) } : {}) }));
   };
 
   const record = async () => {

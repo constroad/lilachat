@@ -78,6 +78,10 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - `POST /api/bots/files`, multipart, campo `file`, hasta 16 MB.
 - La foto o el PDF que una persona pone en un formulario sube por `POST …/commands/:commandId/files` (`formFileUpload.ts`),
   hasta 10 MB. Si pasa, responde 413 con el motivo: «El PDF pesa más de 10 MB. Elige uno más liviano.»
+  Un PDF va tal cual solo donde el campo lo acepta (`x-accept` con «pdf», el voucher del pago). Donde el formulario
+  toma solo fotos (el gasto de Portal; José 22/12: «el voucher en foto o archivo pdf»), se guarda la **foto de su primera
+  página** (`pdfPagePhoto` de `pdfThumbnail.ts`, 1600 px, JPEG): la app la lee y la guarda como cualquier foto. Un PDF que
+  no se abre (dañado, con clave) o que no es PDF se rechaza como antes («La foto va en JPEG…»).
 - Acepta jpg, png, webp, mp4, audio (ogg/opus, mp4, mpeg — una nota de voz de WhatsApp, 23/11) y documentos
   pdf, kml, kmz, xlsx, xls, docx, doc, dwg, dxf y csv.
 - Un audio llega al chat como `kind: 'audio'` (igual que una nota de voz propia): web y APK ya dibujan

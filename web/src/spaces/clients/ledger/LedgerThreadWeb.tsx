@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { ArrowDownLeft, Lock, Receipt } from 'lucide-react';
+import { ArrowDownLeft, FileText, Lock, Receipt } from 'lucide-react';
 import { formatClock, type LedgerCard, type LedgerLineView } from '@lilachat/shared';
 import { Logo } from '../../../ui/Logo';
 
@@ -68,11 +68,17 @@ function MovementCard({ card, at }: { card: LedgerCard; at: number }) {
 /** One line of the conversation: what I said (right, my bubble), what Obrix said (left), what it wrote (a card) or a note. */
 function Line({ line }: { line: LedgerLineView }) {
   if (line.who === 'note') return <p data-testid="obrix-cuenta-nota" className="px-2 text-center text-[13px] text-on-surface-variant">{line.text}</p>;
-  const voucherOnly = Boolean(line.thumb) && line.text === 'Voucher';
+  const voucherOnly = Boolean(line.thumb || line.doc) && line.text === 'Voucher';
   if (line.who === 'me') {
     return (
       <div data-testid="obrix-cuenta-mio" className="max-w-[85%] self-end rounded-[20px] rounded-br-[6px] bg-burbuja-propia px-3.5 py-2 text-[15.5px] leading-[1.4] text-on-burbuja-propia">
         {line.thumb ? <img src={line.thumb} alt="Voucher" className={`max-h-[180px] rounded-[14px] object-cover ${voucherOnly ? '' : 'mb-1'}`} /> : null}
+        {line.doc ? (
+          <span data-testid="obrix-cuenta-pdf-enviado" className={`flex items-center gap-2 rounded-[12px] bg-on-burbuja-propia/10 px-2.5 py-2 text-[14px] font-semibold ${voucherOnly ? '' : 'mb-1'}`}>
+            <FileText size={18} aria-hidden="true" />
+            <span className="min-w-0 truncate">{line.doc}</span>
+          </span>
+        ) : null}
         {voucherOnly ? null : line.text}
       </div>
     );

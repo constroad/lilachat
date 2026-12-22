@@ -84,7 +84,7 @@ export function SpaceChatList(props: Props) {
   // An archived chat leaves the sections, like in the personal list; «Archivados» shows them.
   const split = useMemo(() => splitArchived(chats ?? [], openArchived), [chats, openArchived]);
   // Pending 21: the client channels leave «Canales» for «Clientes» and its «Archivados».
-  const clients = useSpaceClients(props.jwt, space.id, useMemo(() => (chats ?? []).filter((chat) => chat.kind === 'group').map((chat) => chat.id).join(','), [chats]));
+  const clients = useSpaceClients(props.jwt, space.id, useMemo(() => (chats ?? []).filter((chat) => chat.kind === 'group').map((chat) => chat.id).join(','), [chats]), props.yo);
   const [foldedClients, setFoldedClients] = useState(false);
   const [openArchivedClients, setOpenArchivedClients] = useState(false);
   const ready = spaceListReady({ chats, clients });

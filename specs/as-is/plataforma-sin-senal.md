@@ -29,6 +29,7 @@
 | Fotos, videos, voz y archivos del chat | Cola `lilachat-cola-archivos`, copia en `documentDirectory/cola-archivos/` | `chat/colaDeArchivos.ts` |
 | Espacios, chats del espacio y canales de cliente | Copia del disco por espacio (`lilachat:space-cache:`) | `spaces/spaceCache.ts` |
 | Pestaña «Servicios» de un chat abierto sin pasar por la lista del espacio | El cliente sale de las listas guardadas de todos los espacios | `spaces/clients/useSpaceClients.ts` |
+| **Canal de cliente en la web (PWA)** (22/12) | Los clientes de cada espacio se guardan en la base local de la persona (`meta`, `space-clients:<espacio>`); abierta sin señal, el canal conserva su ícono y sus pestañas (Servicios, Cuenta, Checklist) y la lista del espacio su sección «Clientes». Cerrar sesión borra la base | `web/src/spaces/clients/useSpaceClients.ts` |
 | **Detalle de un servicio** (pedidos, informes, mapa, Drive) | **Copia del disco** con la línea «Sin señal · datos guardados el …» y «Reintentar» | `spaces/clients/useServiceAsk.ts`, `savedServiceAnswers.ts`, `shared/savedServiceAnswer.ts` |
 | Lista del Drive | Copia del disco | igual |
 | **Visita técnica** (datos, entrevista, puntos, fotos y videos, terminar) | **Cola de campo** + copia en el teléfono; ver §3-bis | `spaces/visits/useVisit.ts`, `visitJobs.ts`, `shared/visitOffline.ts` |

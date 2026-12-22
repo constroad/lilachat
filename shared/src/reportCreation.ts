@@ -20,7 +20,7 @@ import type { UnitVideoRequest } from './unitVideos.js';
 import { FORMS_LEVEL } from './appForms.js';
 import type { EphemeralAnswer } from './botCommands.js';
 import type { DriveUploadRequest } from './driveUpload.js';
-import { fieldDocumentOf, type DocumentSection, type DocumentStatus, type FieldDocument, type RepeatSection, type SectionPath, type SectionState } from './fieldDocument.js';
+import { fieldDocumentOf, type DocumentSection, type DocumentStatus, type FieldDocument, type RepeatItem, type RepeatSection, type SectionPath, type SectionResult, type SectionState } from './fieldDocument.js';
 import { clientServicePath } from './serviceAsk.js';
 import { isObservationType, OBSERVATIONS_OPEN_HERE, observationDocumentOf, type ObservationDocument } from './observations.js';
 import type { ObservationLiftRequest, ObservationRegisterRequest } from './observationWrite.js';
@@ -203,6 +203,34 @@ export function itemsLine(section: RepeatSection): string {
   const count = section.items.length;
   if (count === 0) return `Sin ${pluralOf(unit)} todavía`;
   return `${count} ${count === 1 ? unit : pluralOf(unit)}`;
+}
+
+const TONE_WEIGHT: Record<SectionResult['tone'], number> = { neutral: 0, ok: 1, warn: 2, error: 3 };
+const WARN_WEIGHT = TONE_WEIGHT.warn;
+const weightOf = (item: RepeatItem): number => Math.max(-1, ...item.results.map((one) => TONE_WEIGHT[one.tone]));
+/** Portal's lines of a tramo: «0+000 a 0+100» and «0.45 lt/m² · Dentro de rango». */
+const verdictOf = (item: RepeatItem): string | undefined => item.summary.find((line) => line.includes(' · '));
+function rangeOf(item: RepeatItem): { from: string; to: string } | null {
+  const values = item.sections.find((one) => one.id === 'ubicacion')?.values ?? {};
+  const [from, to] = [String(values.progresivaDesde ?? '').trim(), String(values.progresivaHasta ?? '').trim()];
+  if (from || to) return { from, to };
+  const written = item.summary.find((line) => !line.includes(' · ') && line.includes(' a '))?.split(' a ');
+  return written?.length === 2 ? { from: written[0]!.trim(), to: written[1]!.trim() } : null;
+}
+
+/**
+ * The hub's card of a repeat: how many, the whole range (first «de» to last «hasta») and the worst verdict, with its
+ * tramo when there are more (Portal E2E 22/12: the card said only the first tramo, «Dentro de rango», over a
+ * «Riego pasado»). What Portal says of all the items wins over any one of them.
+ */
+export function repeatCardOf(section: RepeatSection): { summary: string[]; results: SectionResult[] } {
+  const ranges = section.items.map(rangeOf).filter((one): one is { from: string; to: string } => one !== null);
+  const range = ranges.length ? `${ranges[0]!.from} a ${ranges[ranges.length - 1]!.to}`.trim() : null;
+  const judged = section.items.filter((item) => verdictOf(item));
+  const worst = judged.reduce<RepeatItem | undefined>((pick, item) => (!pick || weightOf(item) > weightOf(pick) ? item : pick), undefined);
+  const named = worst && section.items.length > 1 && weightOf(worst) >= WARN_WEIGHT ? `${worst.title}: ` : '';
+  const summary = [itemsLine(section), ...(range ? [range] : []), ...(worst ? [`${named}${verdictOf(worst)}`] : [])];
+  return { summary, results: section.results.length ? section.results : (worst ?? section.items[0])?.results ?? [] };
 }
 
 /**

@@ -8,7 +8,7 @@ import { requiresLocation, type FieldDocument, type SectionPath } from './fieldD
 import type { DevicePlace, ReportDraftResult } from './reportCreation.js';
 import { PHOTO_REMOVAL_FAILED, type AlbumSend, type OpenedReport, type PhotoRemoval, type ReportQueue } from './reportQueue.js';
 import { ALBUM_SEND_FAILED } from './unitAlbum.js';
-import { documentWithQueue, reportFormAnswer, reportSaveOf, samePath, savesOf, type QueuedPhoto, type ReportFormContext, type ReportRef, type ReportSave } from './reportSaves.js';
+import { documentWithQueue, reportFormAnswer, withReached, reportSaveOf, samePath, savesOf, type QueuedPhoto, type ReportFormContext, type ReportRef, type ReportSave } from './reportSaves.js';
 import { exampleFillOf, exampleSectionsOf, type ExampleOutcome, type ExampleProgress } from './reportExamples.js';
 
 /**
@@ -101,7 +101,10 @@ function createDocumentFeed(queue: ReportQueue, ref: ReportRef, tell: () => void
     if (!read.ok && opened?.ok) {
       if (retries < REFRESH_RETRIES) {
         retries += 1;
-        setTimeout(() => void ask(), REFRESH_RETRY_MS);
+        // A newer read already went: an old retry never takes its place.
+        setTimeout(() => {
+          if (ticket === asking) void ask();
+        }, REFRESH_RETRY_MS);
       }
       return;
     }
@@ -120,6 +123,7 @@ function createDocumentFeed(queue: ReportQueue, ref: ReportRef, tell: () => void
       if (next.revision !== revision) {
         held = [...held, ...mine];
         revision = next.revision;
+        retries = 0;
         changed = true;
         void ask();
       }
@@ -131,8 +135,9 @@ function createDocumentFeed(queue: ReportQueue, ref: ReportRef, tell: () => void
       void ask();
     },
     view(): Omit<ReportScreenState, 'form' | 'place'> {
-      const shown = [...held.filter((one) => !mine.some((save) => save.clientKey === one.clientKey)), ...mine];
-      const draft: ReportDraftResult | null = opened?.ok ? { ok: true, document: documentWithQueue(opened.document, shown) } : opened;
+      const reached = held.filter((one) => !mine.some((save) => save.clientKey === one.clientKey));
+      // What reached Portal shows as sent, also while the document that has it has not arrived (Portal E2E 22/12).
+      const draft: ReportDraftResult | null = opened?.ok ? { ok: true, document: withReached(documentWithQueue(opened.document, [...reached, ...mine]), new Set(reached.map((one) => one.clientKey))) } : opened;
       const { sending, stalled } = queue.snapshot();
       return { draft, saves: mine, offline: Boolean(opened?.ok && opened.offline) || (stalled && mine.length > 0), sending, changed };
     },

@@ -318,6 +318,22 @@ describe('a new tramo opens where the last one ended', () => {
     expect(Object.values(bandejas?.schema.properties ?? {}).some((one) => one.default === '12+350')).toBe(false);
   });
 
+  it('offline, the tramo before says where it starts and lends its empty trays (Portal E2E 22/12)', () => {
+    // Arrange: the last tramo ended at 0+100 and its trays were weighed empty; Portal's `nextValues` is older.
+    const document = withNext({ progresivaDesde: '12+350' });
+    const tramos = document.sections[1] as RepeatSection;
+    const last = { ...tramos.items[0]!, sections: tramos.items[0]!.sections.map((one) => (one.id === 'ubicacion' ? { ...one, values: { progresivaDesde: '0+000', progresivaHasta: '0+100' } } : one.id === 'bandejas' ? { ...one, values: { pesoSin1: 210, pesoCon1: 300, area1: 0.09 } } : one)) };
+    const offline = { ...document, sections: document.sections.map((one) => (one.id === 'tramos' ? { ...tramos, items: [last] } : one)) };
+    // Act
+    const ubicacion = sectionFormOf(offline, newTramo);
+    const bandejas = sectionFormOf(offline, { ...newTramo, key: 'bandejas' });
+    // Assert
+    expect(ubicacion?.schema.properties?.progresivaDesde?.default).toBe('0+100');
+    expect(bandejas?.schema.properties?.pesoSin1?.default).toBe(210);
+    expect(bandejas?.schema.properties?.area1?.default).toBe(0.09);
+    expect(bandejas?.schema.properties?.pesoCon1?.default).toBeUndefined();
+  });
+
   it('leaves an existing tramo as it was saved, and ignores what is not a plain value', () => {
     // Arrange
     const document = withNext({ progresivaDesde: { km: 12 }, tramo: 'x'.repeat(500) });

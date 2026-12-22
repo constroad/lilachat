@@ -243,10 +243,30 @@ export function sectionAt(document: FieldDocument, path: SectionPath): Found | n
   const entry = section.template.find((one) => one.id === path.key);
   if (!entry) return null;
   const tool = { ...(entry.tool ? { tool: entry.tool } : {}), ...marksOf(entry) };
-  if (path.itemId === null) return { title: itemFormTitle(section.itemTitle, entry.title), form: entry.form, ...tool, values: valuesForForm(section.nextValues, document.forms[entry.form]) };
+  if (path.itemId === null) return { title: itemFormTitle(section.itemTitle, entry.title), form: entry.form, ...tool, values: { ...valuesForForm(section.nextValues, document.forms[entry.form]), ...carriedValuesOf(document, section.items[section.items.length - 1], entry) } };
   const item = section.items.find((one) => one.id === path.itemId);
   const saved = item?.sections.find((one) => one.id === path.key);
   return item && saved ? { title: itemFormTitle(item.title, entry.title), form: entry.form, ...tool, values: saved.values, ...(saved.example ? { example: saved.example } : {}) } : null;
+}
+
+/** CTL-IMP's trays weighed empty and their areas («pesoSin1», «area1»…): the next tramo uses the same ones. */
+const CARRIED_TRAYS: Record<string, { section: string; field: RegExp }> = { 'CTL-IMP': { section: 'bandejas', field: /^(pesoSin|area)\d$/ } };
+const isWritten = (value: unknown): boolean => value !== undefined && value !== null && String(value).trim() !== '';
+
+/**
+ * What a new item takes from the one before it, without waiting for Portal (Portal E2E 22/12: offline a new tramo
+ * opened blank). It starts where the last one ended, and a CTL-IMP keeps the empty trays and their areas, never their
+ * full weights. The same as Portal's own copy when it creates the tramo; Portal's `nextValues` is older than a tramo
+ * added offline, so this wins over it.
+ */
+export function carriedValuesOf(document: Pick<FieldDocument, 'type' | 'forms'>, previous: RepeatItem | undefined, entry: Pick<SectionTemplate, 'id' | 'form'>): FormValues {
+  if (!previous) return {};
+  const end = previous.sections.map((one) => one.values.progresivaHasta).find(isWritten);
+  const starts = end !== undefined && 'progresivaDesde' in (document.forms[entry.form]?.properties ?? {});
+  const trays = CARRIED_TRAYS[document.type];
+  const own = trays?.section === entry.id ? previous.sections.find((one) => one.id === entry.id)?.values ?? {} : {};
+  const kept = Object.entries(own).filter(([field, value]) => trays!.field.test(field) && isWritten(value));
+  return { ...(starts ? { progresivaDesde: end } : {}), ...Object.fromEntries(kept) } as FormValues;
 }
 
 /** The values Portal sent for a new item that this section's form has a field for. */

@@ -195,6 +195,34 @@ describe('photos', () => {
     expect(test.portal.state.tramos[0]?.photos).toBe(1);
   });
 
+  it('once the queue is empty no photo says «Pendiente de enviar», even if the reads after it fail (Portal E2E 22/12)', async () => {
+    // Arrange: a photo saved without signal; after it lands, every read of the screen is refused (a 429 of agentes).
+    const test = screenWith({ id: 'r1', tramos: [{ id: 't1', photos: 0 }] });
+    await settled(test);
+    test.portal.state.offline = true;
+    test.screen.openSection(photosPath);
+    await test.screen.upload({ uri: 'a.jpg' });
+    await test.screen.submit({ foto: 'kept-a.jpg', descripcion: 'Riego' });
+    await settled(test);
+    const read = test.portal.wire.read;
+    let landedReads = 0;
+    test.portal.wire.read = async (...args) => {
+      if (test.portal.state.tramos[0]?.photos === 1 && (landedReads += 1) > 1) return { ok: false, status: 429, message: 'Demasiadas consultas' };
+      return read(...args);
+    };
+    // Act
+    test.portal.state.offline = false;
+    await test.queue.kick();
+    await settled(test);
+    await vi.advanceTimersByTimeAsync(REFRESH_RETRY_MS * 10);
+    // Assert
+    const photos = tramosOf(test.screen.snapshot()).items[0]?.sections.find((one) => one.id === 'fotos');
+    expect(test.screen.snapshot().saves).toHaveLength(0);
+    expect(photos?.pending).toBeUndefined();
+    expect((photos?.values.fotos as { pending?: boolean }[] | undefined)?.some((one) => one.pending)).toBeFalsy();
+    test.stop();
+  });
+
   it('several in a row do not wait for each other', async () => {
     const test = screenWith({ id: 'r1', tramos: [{ id: 't1', photos: 0 }] });
     await settled(test);

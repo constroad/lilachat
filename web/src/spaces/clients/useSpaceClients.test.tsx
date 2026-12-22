@@ -1,14 +1,17 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SpaceClient } from '@lilachat/shared';
-import { useClientOfChat, useClientsOfChannelSpace } from './useSpaceClients';
+import { forgetKeptClients, useClientOfChat, useClientsOfChannelSpace, useSpaceClients } from './useSpaceClients';
 
 const askServer = vi.hoisted(() => vi.fn());
 vi.mock('../../api', async (original) => ({ ...(await original<typeof import('../../api')>()), api: askServer }));
 
 const clientChannel: SpaceClient = { id: 'c-1', chat_id: '6aecc7a454a328c01722f25a', name: 'Constructora Los Andes SAC', live: true, archived_since: null, last_activity_at: null, last_order_at: null, orders_total: 0, archived_group: 'recent' as SpaceClient['archived_group'], services: [] };
 
-beforeEach(() => askServer.mockReset());
+beforeEach(() => {
+  askServer.mockReset();
+  forgetKeptClients();
+});
 
 /**
  * E2E 12/11 at 430 px: reloading a client's channel showed a plain group, no «Cuenta» nor «Servicios».
@@ -19,7 +22,7 @@ describe('a client channel opened with no space list on screen', () => {
     // Arrange
     askServer.mockResolvedValue({ ok: true, data: { clients: [clientChannel] } });
     // Act
-    renderHook(() => useClientsOfChannelSpace('jwt', 'space-test', true));
+    renderHook(() => useClientsOfChannelSpace('jwt', 'space-test', true, 'u-1'));
     const { result } = renderHook(() => useClientOfChat(clientChannel.chat_id));
     // Assert
     await waitFor(() => expect(result.current?.name).toBe('Constructora Los Andes SAC'));
@@ -29,8 +32,53 @@ describe('a client channel opened with no space list on screen', () => {
 
   it('not a channel, or no session yet: nothing is asked', async () => {
     askServer.mockResolvedValue({ ok: true, data: { clients: [clientChannel] } });
-    renderHook(() => useClientsOfChannelSpace('jwt', 'space-other', false));
-    renderHook(() => useClientsOfChannelSpace(undefined, 'space-other', true));
+    renderHook(() => useClientsOfChannelSpace('jwt', 'space-other', false, 'u-1'));
+    renderHook(() => useClientsOfChannelSpace(undefined, 'space-other', true, 'u-1'));
     expect(askServer).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Portal E2E 22/12 (PWA reopened without signal): the client channel drew as a plain private group, padlock and no
+ * «Servicios», so the report draft could not be reached. The clients are kept in the person's own base.
+ */
+describe('a client channel opened again without signal', () => {
+  it('knows its client from what was kept the last time, with no answer from the server', async () => {
+    // Arrange: one visit with signal keeps the space's clients.
+    askServer.mockResolvedValue({ ok: true, data: { clients: [clientChannel] } });
+    renderHook(() => useClientsOfChannelSpace('jwt', 'space-kept', true, 'u-kept'));
+    await waitFor(() => expect(askServer).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Act: the page opens again (nothing in memory) and the server does not answer.
+    forgetKeptClients();
+    askServer.mockResolvedValue({ ok: false, status: 0, message: 'Sin conexión' });
+    renderHook(() => useClientsOfChannelSpace('jwt', 'space-kept', true, 'u-kept'));
+    const { result } = renderHook(() => useClientOfChat(clientChannel.chat_id));
+    // Assert
+    await waitFor(() => expect(result.current?.name).toBe('Constructora Los Andes SAC'));
+  });
+
+  it('the space list keeps its clients section when the server does not answer', async () => {
+    askServer.mockResolvedValue({ ok: true, data: { clients: [clientChannel] } });
+    const first = renderHook(() => useSpaceClients('jwt', 'space-list', 'a,b', 'u-list'));
+    await waitFor(() => expect(first.result.current).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    forgetKeptClients();
+    askServer.mockResolvedValue({ ok: false, status: 0, message: 'Sin conexión' });
+    const again = renderHook(() => useSpaceClients('jwt', 'space-list', 'a,b', 'u-list'));
+    await waitFor(() => expect(again.result.current?.[0]?.name).toBe('Constructora Los Andes SAC'));
+  });
+
+  it('another person in the same browser never sees them', async () => {
+    askServer.mockResolvedValue({ ok: true, data: { clients: [clientChannel] } });
+    renderHook(() => useClientsOfChannelSpace('jwt', 'space-mine', true, 'u-mine'));
+    await waitFor(() => expect(askServer).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    forgetKeptClients();
+    askServer.mockResolvedValue({ ok: false, status: 0, message: 'Sin conexión' });
+    renderHook(() => useClientsOfChannelSpace('jwt', 'space-mine', true, 'u-other'));
+    const { result } = renderHook(() => useClientOfChat(clientChannel.chat_id));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(result.current).toBeNull();
   });
 });

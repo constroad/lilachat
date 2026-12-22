@@ -167,7 +167,7 @@ export function Conversation(props: {
   }, []);
   // Pending 21 (design f-03): a client's channel adds «Servicios» and, archived, its banner.
   const client = useClientOfChat(chat.id);
-  useClientsOfChannelSpace(props.jwtParaEnlaces, chat.workspaceId, isChannel && !client);
+  useClientsOfChannelSpace(props.jwtParaEnlaces, chat.workspaceId, isChannel && !client, props.yo);
   // José 29/10: Checklist and Pendientes belong to a client's channel only.
   const isClientChannel = isChannel && Boolean(client);
   const workPlan = useWorkPlanWeb(props.jwtParaEnlaces ?? '', chat.id, isClientChannel && Boolean(props.jwtParaEnlaces));

@@ -75,6 +75,17 @@ describe('applySave', () => {
     expect(one).toMatchObject({ values: { peso: '9' }, state: 'partial', pending: 'k1' });
   });
 
+  it('a tramo not sent yet takes the empty trays and their areas of the one before, never its full weights (Portal E2E 22/12)', () => {
+    // Arrange: tramo 1 weighed its trays; tramo 2 is added without signal.
+    const queue = [saveAt(bandejas, 'k0', { pesoSin1: '210', pesoCon1: '300', area1: '0.09' }), saveAt(newTramo, 'k1', { tramo: 'Km 13' })];
+    // Act
+    const section = documentWithQueue(parsed(), queue).sections[1];
+    const item = section?.kind === 'repeat' ? section.items[1] : null;
+    // Assert
+    expect(item?.sections.find((one) => one.id === 'bandejas')).toMatchObject({ state: 'empty', values: { pesoSin1: '210', area1: '0.09' } });
+    expect(item?.sections.find((one) => one.id === 'bandejas')?.values).not.toHaveProperty('pesoCon1');
+  });
+
   it('a tramo not sent yet shows as one more, numbered, on the template', () => {
     const section = documentWithQueue(parsed(), [saveAt(newTramo, 'k1', { tramo: 'Km 13' })]).sections[1];
     const item = section?.kind === 'repeat' ? section.items[1] : null;

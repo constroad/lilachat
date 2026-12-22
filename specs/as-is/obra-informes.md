@@ -202,6 +202,15 @@ guarda y lo que lee Portal no cambian.
 - Sin red, 408, 429 y 5xx reintentan con espera creciente; 401 vacía la cola; el resto
   queda rechazado a la vista con «Corregir» y «Descartar».
 - Un tramo nuevo lleva id `local-<clave>` hasta que Portal da el suyo.
+- **Imprimación sin señal (Portal E2E 22/12, web 390 px y APK):**
+  - Un tramo nuevo empieza donde terminó el anterior («Progresiva de» = su «hasta») y un CTL-IMP copia las bandejas
+    vacías y sus áreas (`pesoSin1..3`, `area1..3`, nunca `pesoCon`), igual que Portal al crearlo, sin esperar la
+    respuesta (`carriedValuesOf`, `shared/src/fieldDocument.ts`). Gana sobre el `nextValues` de Portal, que es más viejo.
+  - Lo que ya llegó a Portal se ve enviado aunque fallen las lecturas que siguen (`withReached`, `reportScreen.ts`):
+    antes una foto seguía «Pendiente de enviar» con la cola vacía hasta volver a abrir el informe. Cada cambio de la
+    cola tiene sus reintentos de lectura, y un reintento viejo nunca pisa una lectura más nueva.
+  - La tarjeta «Tramos» del hub dice el rango entero (primer «de» a último «hasta») y el peor veredicto con su tramo
+    («Tramo 2: 0.9 lt/m² · Riego pasado (máx. 0.7)»), no solo el primero (`repeatCardOf`, `reportCreation.ts`).
 - Web: solo envía la pestaña con el candado (Web Locks).
 - Al cerrar sesión se borra todo (`forgetReportQueue`; en la web, la base entera).
 

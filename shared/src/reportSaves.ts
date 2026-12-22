@@ -2,7 +2,7 @@ import type { AppForm, FormSchemaProperty, FormValues } from './appForms.js';
 import type { FormSubmitReply, TimemarkStampAsked } from './appActions.js';
 import type { ViewableFile } from './fileViewer.js';
 import type { CommandNotice, EphemeralAnswer } from './botCommands.js';
-import { applySavedSection, sectionAt, sectionFormOf, type DocumentSection, type FieldDocument, type FormSection, type RepeatItem, type RepeatSection, type SectionPath, type SectionTemplate } from './fieldDocument.js';
+import { applySavedSection, carriedValuesOf, sectionAt, sectionFormOf, type DocumentSection, type FieldDocument, type FormSection, type RepeatItem, type RepeatSection, type SectionPath, type SectionTemplate } from './fieldDocument.js';
 import { PUBLISH_LABEL, REPORT_KEEPER, sectionBadge, type DevicePlace } from './reportCreation.js';
 
 /**
@@ -90,7 +90,9 @@ const emptySection = ({ id, title, form, required, tool, photoKind, requireLocat
 function withLocalItem(document: FieldDocument, path: SectionPath): FieldDocument {
   const sections = document.sections.map((section): DocumentSection => {
     if (section.id !== path.sectionId || section.kind !== 'repeat' || !path.itemId || section.items.some((one) => one.id === path.itemId)) return section;
-    return { ...section, items: [...section.items, { id: path.itemId, title: `${section.itemTitle} ${section.items.length + 1}`, summary: [], results: [], sections: section.template.map(emptySection) }] };
+    const previous = section.items[section.items.length - 1];
+    const carried = (template: SectionTemplate): FormSection => ({ ...emptySection(template), values: carriedValuesOf(document, previous, template) });
+    return { ...section, items: [...section.items, { id: path.itemId, title: `${section.itemTitle} ${section.items.length + 1}`, summary: [], results: [], sections: section.template.map(carried) }] };
   });
   return { ...document, sections };
 }
@@ -103,6 +105,25 @@ const photoListAt = (document: FieldDocument, path: SectionPath): unknown[] => {
 function withPendingPhoto(document: FieldDocument, save: ReportSave): FormValues {
   const preview = save.photo?.preview ?? '';
   return { [PHOTOS_VALUE]: [...photoListAt(document, save.path), { id: save.clientKey, url: preview, thumb_url: preview, descripcion: save.values.descripcion ?? '', pending: true }] } as FormValues;
+}
+
+/** A section once its saves reached Portal: no «Pendiente de enviar», and its photos no clock. */
+function reachedSection(section: FormSection, keys: ReadonlySet<string>): FormSection {
+  const photos = section.values[PHOTOS_VALUE];
+  const marked = Array.isArray(photos) && photos.some((one) => keys.has(String((one as { id?: unknown }).id)));
+  const values = marked ? ({ ...section.values, [PHOTOS_VALUE]: (photos as Record<string, unknown>[]).map((one) => (keys.has(String(one.id)) ? { ...one, pending: false } : one)) } as FormValues) : section.values;
+  const { pending, ...rest } = section;
+  return pending && keys.has(pending) ? { ...rest, values } : { ...section, values };
+}
+
+/**
+ * The document with saves that already reached Portal shown as such (Portal E2E 22/12: with the queue empty, a photo
+ * still said «Pendiente de enviar» until the report was opened again, because the reads after it failed).
+ */
+export function withReached(document: FieldDocument, keys: ReadonlySet<string>): FieldDocument {
+  if (!keys.size) return document;
+  const sections = document.sections.map((section): DocumentSection => (section.kind === 'form' ? reachedSection(section, keys) : { ...section, items: section.items.map((item) => ({ ...item, sections: item.sections.map((one) => reachedSection(one, keys)) })) }));
+  return { ...document, sections };
 }
 
 /** A save over the document: it shows at once, and the first one opens what Portal keeps closed until the report exists. */

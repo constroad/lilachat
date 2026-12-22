@@ -4,7 +4,7 @@ import { coveredAbove } from '../../../ui/overlays';
 import { readFieldConditions } from '../../../chat/commands/commandsApi';
 import { BackHandler, Linking, Pressable, ScrollView, Text, ToastAndroid, View } from 'react-native';
 import { AlertTriangle, ChevronLeft, ExternalLink } from 'lucide-react-native';
-import { wantsWorkStreets, type ChannelLinks, formKeyOf, isUnitsRepeat, PREVIEW_LABEL, itemsLine, pendingOf, photoViewOf, publishBlockers, publishFooterLine, reportTypeLabel, reportViewOf, sectionBadge, STATUS_BADGE, TAKE_ANOTHER_PHOTO, albumViewOf, finishBlockOf, unitAlbumOf, unloadQueueOf, type RepeatItem, type PhotoToView, type DocumentSection, type FieldDocument, type ReportDraftResult, type SectionPath, type SpaceClientService, type GeoPoint } from '@lilachat/shared';
+import { wantsWorkStreets, type ChannelLinks, formKeyOf, isUnitsRepeat, PREVIEW_LABEL, repeatCardOf, pendingOf, photoViewOf, publishBlockers, publishFooterLine, reportTypeLabel, reportViewOf, sectionBadge, STATUS_BADGE, TAKE_ANOTHER_PHOTO, albumViewOf, finishBlockOf, unitAlbumOf, unloadQueueOf, type RepeatItem, type PhotoToView, type DocumentSection, type FieldDocument, type ReportDraftResult, type SectionPath, type SpaceClientService, type GeoPoint } from '@lilachat/shared';
 import { AppFormSheet } from '../../../chat/commands/AppFormSheet';
 import { useWorkStreets } from './useWorkStreets';
 import { EphemeralAnswers } from '../../../chat/commands/EphemeralAnswers';
@@ -71,8 +71,8 @@ function HubCards({ report, onOpen, onOpenItems }: { report: FieldDocument; onOp
     const badge = sectionBadge(section.state, section.required, pendingOf(section));
     const open = section.enabled && !locked;
     if (section.kind === 'repeat') {
-      const first = section.items[0];
-      return <SectionCard key={section.id} testID={`seccion-${section.id}`} title={section.title} badge={badge} state={section.state} summary={[itemsLine(section), ...(first?.summary ?? [])]} results={section.results.length ? section.results : first?.results ?? []} onPress={open ? () => onOpenItems(section.id) : undefined} />;
+      const card = repeatCardOf(section);
+      return <SectionCard key={section.id} testID={`seccion-${section.id}`} title={section.title} badge={badge} state={section.state} summary={card.summary} results={card.results} onPress={open ? () => onOpenItems(section.id) : undefined} />;
     }
     return <SectionCard key={section.id} testID={`seccion-${section.id}`} title={section.title} badge={badge} state={section.state} summary={section.summary} results={section.results} onPress={open ? () => onOpen({ sectionId: section.id, itemId: null, key: section.id }) : undefined} />;
   };

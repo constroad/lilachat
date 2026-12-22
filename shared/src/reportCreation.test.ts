@@ -4,7 +4,7 @@ import { isFieldReport } from './clientAccess';
 import { fieldDocumentOf } from './fieldDocument';
 import { locationMapLink } from './sharedLocation';
 import { EMBED_CREATE_TYPES } from './portalEmbed';
-import { draftToContinue, EDITOR_REPORT_TYPE_OPTIONS, fieldPickerReportTypes, needsMoneyToCreate, offersReportType, opensInApp, itemsLine, emptyItemsHint, pickerReportTypes, removePhotoRequest, pageLine, placeFieldValue, progressLine, progressPercent, publishFormRequest, readObservationDraft, readReportDraft, REPORT_TYPE_OPTIONS, reportDraftPath, reportDraftRequest, openPublishForm, reportFormsPath, reportTypeLabel, reportViewOf, sectionBadge, sectionFormRequest, staleAnswerIds, STATUS_BADGE, SERVICE_REPORT_OPTION, SERVICE_REPORT_PICK, withServiceReport, type ReportTypeOption, type TrackStart } from './reportCreation';
+import { draftToContinue, EDITOR_REPORT_TYPE_OPTIONS, fieldPickerReportTypes, needsMoneyToCreate, offersReportType, opensInApp, itemsLine, repeatCardOf, emptyItemsHint, pickerReportTypes, removePhotoRequest, pageLine, placeFieldValue, progressLine, progressPercent, publishFormRequest, readObservationDraft, readReportDraft, REPORT_TYPE_OPTIONS, reportDraftPath, reportDraftRequest, openPublishForm, reportFormsPath, reportTypeLabel, reportViewOf, sectionBadge, sectionFormRequest, staleAnswerIds, STATUS_BADGE, SERVICE_REPORT_OPTION, SERVICE_REPORT_PICK, withServiceReport, type ReportTypeOption, type TrackStart } from './reportCreation';
 
 /** A CTL-IMP as Portal answers it, with one tramo whose photos go through their own tool. */
 const form = (title: string) => ({ type: 'object', properties: { campo: { type: 'string', title } } });
@@ -247,6 +247,40 @@ describe('what the cards say', () => {
     expect(itemsLine({ ...tramos(), itemTitle: 'Unidad', items: [] })).toBe('Sin unidades todavía');
     expect(itemsLine({ ...tramos(), itemTitle: 'Unidad', items: [tramos().items[0]!, tramos().items[0]!] })).toBe('2 unidades');
     expect(itemsLine({ ...tramos(), items: [tramos().items[0], tramos().items[0]] })).toBe('2 tramos');
+  });
+});
+
+describe('the tramos card of the hub (Portal E2E 22/12: it only said the first tramo)', () => {
+  type Item = ReturnType<typeof tramos>['items'][number];
+  const tramo = (id: string, from: string, to: string, verdict: string, tone: 'ok' | 'warn' | 'error'): Item => ({
+    id,
+    title: `Tramo ${id}`,
+    summary: [`${from} a ${to}`, `0.45 lt/m² · ${verdict}`],
+    results: [{ label: 'Tasa de bandejas', value: '0.45 lt/m²', tone }],
+    sections: [{ kind: 'form', id: 'ubicacion', title: 'Ubicación', required: true, enabled: true, state: 'done', summary: [], results: [], form: 'ubicacion', values: { progresivaDesde: from, progresivaHasta: to } }],
+  });
+
+  it('names the whole range and the worst verdict, with its tramo', () => {
+    // Arrange
+    const section = { ...tramos(), items: [tramo('1', '0+000', '0+100', 'Dentro de rango', 'ok'), tramo('2', '0+100', '0+220', 'Riego pasado (máx. 0.7)', 'warn')] };
+    // Act
+    const card = repeatCardOf(section);
+    // Assert
+    expect(card.summary).toEqual(['2 tramos', '0+000 a 0+220', 'Tramo 2: 0.45 lt/m² · Riego pasado (máx. 0.7)']);
+    expect(card.results).toEqual([{ label: 'Tasa de bandejas', value: '0.45 lt/m²', tone: 'warn' }]);
+  });
+
+  it('one tramo reads as before, and an offline tramo without values takes its range from its line', () => {
+    const one = { ...tramos(), items: [tramo('1', '0+000', '0+100', 'Dentro de rango', 'ok')] };
+    expect(repeatCardOf(one).summary).toEqual(['1 tramo', '0+000 a 0+100', '0.45 lt/m² · Dentro de rango']);
+    const blank: Item = { id: 'local-k', title: 'Tramo 2', summary: [], results: [], sections: [] };
+    expect(repeatCardOf({ ...one, items: [...one.items, blank] }).summary).toEqual(['2 tramos', '0+000 a 0+100', '0.45 lt/m² · Dentro de rango']);
+    expect(repeatCardOf({ ...one, items: [] }).summary).toEqual(['Sin tramos todavía']);
+  });
+
+  it('what Portal says of all the tramos wins over any one of them', () => {
+    const results = [{ label: 'Carros', value: '3', tone: 'neutral' as const }];
+    expect(repeatCardOf({ ...tramos(), results, items: [tramo('1', '0+000', '0+100', 'Dentro de rango', 'ok')] }).results).toEqual(results);
   });
 });
 

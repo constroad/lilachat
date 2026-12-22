@@ -242,6 +242,12 @@ El responsable de un informe, la nota de una observación, la de su levantamient
   - El envío es el formulario de siempre de Portal (`registrar_pago`; el gasto, **`registrar_gasto_de_servicio`** —el gasto en las Finanzas del propio servicio, que lee el resumen, la Liquidación y «Gastos» de su página— cuando Portal lo ofrece, y `registrar_gasto` si no (José 22/12: «solamente ingresos»). Del gasto de servicio se llenan monto, día, descripción, por pagar/pagado, medio de pago, la **nota con el proveedor y el número del documento** que imprime la factura («OPERGESAC · F002-0008916») y la **partida** solo si el servicio tiene una; con varias se deja a la persona en el formulario real, `runAction` del espacio, con la cola sin señal
     de `formDesk`): lo valida Portal, y si lo rechaza o falta algo la tarjeta abre el formulario real con lo ya cargado (`LedgerDesk`,
     `shared/src/ledgerDesk.ts`; valores de `ledgerForm.ts`: solo los campos que el formulario trae, la descripción cortada en palabra).
+  - **Sin señal (José 22/12, probado en el APK):** abrir «Cuenta» con señal guarda en el teléfono las acciones del espacio y
+    las copias del pago y del gasto (`keptSpaceCommands` en `useLedgerChat.ts` de app y web, el mismo `actionsWithCopy` del ⚡).
+    Sin señal la ventana abre esa copia del gasto o del pago del servicio: la foto queda en el teléfono y nadie la lee («Sin señal:
+    la foto queda en el teléfono y se envía al volver la señal», nota de la pantalla), Obrix pide monto y fecha, y tras el «sí»
+    la tarjeta dice «Gasto por devolver guardado · Sin señal: se registra al volver la conexión». Al volver la señal sale solo,
+    una vez, con la foto, la partida y el servicio. Si no hay copia, la nota lo dice (no «los gastos no están activos»).
   - **Como un chat normal (José 18/12, tras probarlo en su teléfono: «está muy torpe», el micrófono abierto quedaba prendido y contestaba dos veces):**
     ya no hay micrófono abierto. La foto (galería «+» o cámara) **espera sobre la barra** (`PendingPhoto`, testID `obrix-cuenta-adjunto`, ✕ para quitarla);
     el botón redondo **graba un audio** cuando no hay nada que enviar (`obrix-cuenta-hablar`; mientras graba, «Grabando 0:07» con 🗑 para descartarlo) y es

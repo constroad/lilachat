@@ -1,6 +1,7 @@
 import type { CommandOutcome, CommandResponse, CommandScope } from './botCommands.js';
 import type { FormSubmitReply, ShortcutRow, ShortcutValues } from './appActions.js';
 import { formFields, type AppForm, type FormField, type FormSchemaProperty, type FormValues } from './appForms.js';
+import { withoutKnownFields } from './appFormKnown.js';
 import { FIELD_JOB_GAVE_UP, newFieldJob, type FieldJob, type FieldJobFile, type FieldJobVerdict } from './fieldQueue.js';
 import type { FormPhotoUpload } from './reportQueue.js';
 
@@ -75,6 +76,18 @@ function offeringSaved(form: AppForm, variants: SavedForm['variants']): AppForm 
 export function openedCopy(copy: SavedForm, response: CommandResponse, now: number): CommandResponse {
   const line = copyLine(copy.savedAt, now);
   return { ...response, form: offeringSaved(agedForm(response.form!, copy.savedAt, now), copy.variants), text: response.text ? `${line}. ${response.text}` : line };
+}
+
+/**
+ * The copy as a place that already knows an answer opens it (a service's «Cuenta», José 22/12: an expense without signal
+ * said «los gastos no están activos»): the lists kept for that answer, without the fields the place answers. Those
+ * ride with the send (`placeValues`), as they do with network.
+ */
+export function placedCopy(copy: SavedForm, values: ShortcutValues | undefined, now: number): CommandResponse {
+  if (!values) return openedCopy(copy, copy.response, now);
+  const key = variantKey(formFields(copy.response.form!), values);
+  const opened = openedCopy(copy, (key && copy.variants[key]) || copy.response, now);
+  return { ...opened, form: withoutKnownFields(opened.form!, values, new Set(Object.keys(values))).form };
 }
 
 // ------------------------------------------------------------------ jobs

@@ -3,6 +3,7 @@ import type { FormValues } from './appForms.js';
 import { placedActionRow, serviceValuesOf, type FormSubmitOutcome, type ShortcutRow, type ShortcutValues } from './appActions.js';
 import type { CommandGroup, EphemeralAnswer } from './botCommands.js';
 import { LedgerDesk, type LedgerPorts, type LedgerRun, type LedgerTurn } from './ledgerDesk.js';
+import { isOfflineRun } from './formSends.js';
 import { LEDGER_ACTIONS, SERVICE_EXPENSE_ACTION } from './ledgerForm.js';
 import type { LedgerKind, LedgerLine } from './ledgerTalk.js';
 import type { FormPhotoUpload } from './reportQueue.js';
@@ -12,6 +13,8 @@ import type { LilaAnswer, TalkPorts } from './talkWithLila.js';
 /** How long Portal's form may take to come, by the request or by the socket. */
 const LATE_FORM_MS = 20_000;
 const FORM_POLL_MS = 60;
+/** An action that did not run paints its failed line on the next render. */
+const REFUSAL_PAINT_MS = 1500;
 
 /** What the chat of «Cuenta» needs of the answers of a place (`useAppAnswers` on the web and in the app). `F` is a photo as the platform holds it. */
 export type LedgerAnswers<F> = {
@@ -31,14 +34,15 @@ export const hasLedgerAction = (rows: LedgerRows | null): boolean => Boolean(row
 /** What the desk reads each time it acts: the screen changes it on every render, the desk lives longer. */
 export type LedgerLive<F> = { rows: LedgerRows | null; answers: LedgerAnswers<F>; onSaved: () => void };
 
-/** The form Portal answered for the action just run: at once, or a moment later by the socket. */
-async function formAfter<F>(live: { current: LedgerLive<F> }, before: ReadonlySet<string>): Promise<EphemeralAnswer | null> {
+/** The form Portal answered for the action just run: at once, or a moment later by the socket; or why it did not come. */
+async function formAfter<F>(live: { current: LedgerLive<F> }, before: ReadonlySet<string>, waitMs: number): Promise<EphemeralAnswer | { refused: string; commandId: string } | null> {
   const since = Date.now();
-  while (Date.now() - since < LATE_FORM_MS) {
+  while (Date.now() - since < waitMs) {
     const fresh = live.current.answers.answers.filter((answer) => !before.has(answer.commandId) && answer.state !== 'pending');
     const form = fresh.find((answer) => answer.state === 'form');
     if (form) return form;
-    if (fresh.some((answer) => answer.state === 'failed')) return null;
+    const failed = fresh.find((answer) => answer.state === 'failed');
+    if (failed) return { refused: failed.message ?? '', commandId: failed.commandId };
     await new Promise((resolve) => setTimeout(resolve, FORM_POLL_MS));
   }
   return null;
@@ -64,6 +68,7 @@ function runOf<F>(live: { current: LedgerLive<F> }, answer: EphemeralAnswer): Le
     },
     showForm: () => live.current.answers.showForm(id),
     close: () => live.current.answers.dismiss(id),
+    ...(isOfflineRun(id) ? { away: true } : {}),
   };
 }
 
@@ -78,9 +83,16 @@ export function ledgerDeskOf<F>(live: { current: LedgerLive<F> }, serviceId: str
     const row = rows?.[kind];
     if (!row) return null;
     const before = new Set(answers.answers.map((answer) => answer.commandId));
-    if (!(await answers.runAction(row, serviceValuesOf(serviceId)))) return null;
-    const answer = await formAfter(live, before);
-    live.current.answers.showForm(null);
+    const ran = await answers.runAction(row, serviceValuesOf(serviceId));
+    // Not run: its failed line («Sin señal…») comes with the next paint.
+    const answer = await formAfter(live, before, ran ? LATE_FORM_MS : REFUSAL_PAINT_MS);
+    if (ran) live.current.answers.showForm(null);
+    if (answer && 'refused' in answer) {
+      // Obrix says it in the thread: the failed line does not stay under it.
+      live.current.answers.dismiss(answer.commandId);
+      if (answer.refused) throw new Error(answer.refused);
+      return null;
+    }
     return answer ? runOf(live, answer) : null;
   };
   const ports: LedgerPorts<F> = { now: () => new Date(), serviceId, open, saved: () => live.current.onSaved() };

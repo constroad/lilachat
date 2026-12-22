@@ -236,6 +236,11 @@ Un operador de planta no registró un ingreso de material porque no le llegaba e
   ingreso guarda una copia por empresa. Sin señal se abre la copia y dice «Sin señal · opciones guardadas hoy a las 07:40»;
   solo ofrece las empresas cuyas listas están guardadas. La copia no lleva el estado del día de cada trabajador, y otro
   día no propone la fecha vieja. Una hora nunca sale de la copia: es la de abrir el formulario.
+- **Abierto desde un lugar que ya sabe una respuesta (José 22/12, el gasto de un servicio desde «Cuenta»):** sin señal
+  usa la misma copia (`placedCopy`, `shared/formSends.ts`): las listas guardadas para esa respuesta si las hay, y sin los
+  campos que el lugar ya contesta (el servicio); esos viajan con el envío (`placeValues`), como con señal. Sin copia dice
+  «Sin señal. Este formulario todavía no está guardado…» también desde un lugar (antes, ese caso no se guardaba nunca y
+  Obrix decía «los gastos no están activos»).
 - **Sin señal es también un wifi que no responde:** con copia, el formulario se espera 6 s; la foto no retiene a nadie
   más de 5 s y el envío, 12 s.
 - **La foto** se achica en el teléfono y se guarda antes de subir, con su hora. Sin señal no hay lectura por IA: se

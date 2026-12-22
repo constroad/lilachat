@@ -3,7 +3,7 @@ import { formSubmitOutcome, type FormSubmitOutcome, type FormSubmitReply, type S
 import { formFields, type FormValues } from './appForms.js';
 import type { FieldJob, FieldJobFile } from './fieldQueue.js';
 import type { FormPhotoUpload } from './reportQueue.js';
-import { copyIsOld, copyOfPrepared, datedFields, formCopyKey, gotNoAnswer, isLocalPhoto, KEPT_LINE, localPhotoId, localPhotosOf, newFormJob, NO_COPY_LINE, offlineRunId, openedCopy, variantKey, willPass, withPhotoIds, worksOffline, type FormSend, type PhotoFields, type PreparedForm, type SavedForm, type WireReply } from './formSends.js';
+import { copyIsOld, copyOfPrepared, datedFields, formCopyKey, gotNoAnswer, isLocalPhoto, KEPT_LINE, localPhotoId, localPhotosOf, newFormJob, NO_COPY_LINE, offlineRunId, openedCopy, placedCopy, variantKey, willPass, withPhotoIds, worksOffline, type FormSend, type PhotoFields, type PreparedForm, type SavedForm, type WireReply } from './formSends.js';
 
 /**
  * The open forms that also work without signal (José 17/12). Each one is born with the key of its send; its photos
@@ -103,18 +103,18 @@ export class FormDesk<F> {
   async open(scope: CommandScope, row: ShortcutRow, values?: ShortcutValues): Promise<WireReply<CommandOutcome>> {
     const { wire, newKey } = this.deps;
     const asked: Asked = { scope, row, sendKey: newKey(), ...(values ? { values } : {}) };
-    // Opened from a place that fills part of it, it is not the whole form: the copy is another one.
-    const copy = values ? null : await this.readCopy(formCopyKey(scope, row));
+    // Opened from a place that fills part of it, the copy is the same form without what the place answers (`placedCopy`).
+    const copy = await this.readCopy(formCopyKey(scope, row));
     if (copy && !wire.online()) return this.openCopy(asked, copy);
     const reply = await wire.open(scope, row, values, asked.sendKey, copy ? OPEN_LIMIT_MS : undefined);
     if (reply.ok) return this.opened(asked, reply.data, copy);
     if (copy && isAway(reply)) return this.openCopy(asked, copy);
-    return gotNoAnswer(reply) && !values ? { ...reply, message: NO_COPY_LINE } : reply;
+    return gotNoAnswer(reply) ? { ...reply, message: NO_COPY_LINE } : reply;
   }
   private openCopy(asked: Asked, copy: SavedForm): WireReply<CommandOutcome> {
     const commandId = offlineRunId(asked.sendKey);
     this.keepForm(commandId, asked, true);
-    return { ok: true, data: outcomeOf(asked.row, commandId, openedCopy(copy, copy.response, this.now())) };
+    return { ok: true, data: outcomeOf(asked.row, commandId, placedCopy(copy, asked.values, this.now())) };
   }
   private async opened(asked: Asked, data: CommandOutcome, before: SavedForm | null): Promise<WireReply<CommandOutcome>> {
     const response = formIn(data);

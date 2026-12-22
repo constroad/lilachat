@@ -69,6 +69,20 @@ describe('a form of the ⚡ without signal', () => {
     expect(one.wire.submit).not.toHaveBeenCalled();
   });
 
+  it('opened from a place without signal it is the copy of that answer, without the field the place answers, and the send keeps the place', async () => {
+    one.copies.set(formCopyKey(scope, row), { savedAt: Date.parse('2026-12-17T12:00:00Z'), appId: 'app', appName: 'Inframaq', response: { responseType: 'form', form: formOf() }, variants: { '[["duenoId","a"]]': { responseType: 'form', form: formOf({ materialId: { type: 'string', title: 'Material' } }) } } });
+    vi.mocked(one.wire.open).mockResolvedValue(NO_ANSWER);
+    const answer = answerOf(await one.desk.open(scope, row, { duenoId: 'a' }));
+    expect(Object.keys(answer.response?.form?.schema.properties ?? {})).toEqual(['materialId']);
+    expect(await one.desk.submit(answer, { materialId: 'arena' })).toMatchObject({ done: true, kept: true });
+    expect([...one.jobs.values()]).toMatchObject([{ payload: { values: { materialId: 'arena' }, placeValues: { duenoId: 'a' } } }]);
+  });
+
+  it('opened from a place, a form never kept says so too', async () => {
+    vi.mocked(one.wire.open).mockResolvedValue(NO_ANSWER);
+    expect(await one.desk.open(scope, row, { duenoId: 'a' })).toMatchObject({ ok: false, message: expect.stringContaining('todavía no está guardado') });
+  });
+
   it('a form never opened says so', async () => {
     vi.mocked(one.wire.open).mockResolvedValue(NO_ANSWER);
     expect(await one.desk.open(scope, row)).toMatchObject({ ok: false, message: expect.stringContaining('todavía no está guardado') });

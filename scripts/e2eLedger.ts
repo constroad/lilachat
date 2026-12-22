@@ -107,7 +107,8 @@ export function ledgerAnswer(type: string | undefined, data: Raw | undefined): R
     case 'client.account.requested': return { client: { id: LEDGER_CLIENT, name: 'CLIENTE QA-CUENTA' }, services: [...OTHER_SERVICES.map((one) => ({ id: one.id, name: one.name, total: one.total, collected: one.total, pending: 0, is_credit: false })), { id: LEDGER_SERVICE, name: SERVICE_NAME, total: TOTAL, collected: collected(), pending: TOTAL - collected(), is_credit: false }], quotes: [], credit_orders: [], pending: TOTAL - collected(), totals: { services: 3, quotes: 0, credit_orders: 0 } };
     case 'client.service.requested': return { service: { id: LEDGER_SERVICE, name: SERVICE_NAME, status: 'in_progress' }, orders: [], dispatches: [], reports: [], billing: billing() };
     case 'shortcut.invoked': return formOf(data);
-    case 'forms.prefetch': return { forms: [] };
+    // The copies the phone keeps for «Cuenta» without signal (José 22/12), as Portal answers them.
+    case 'forms.prefetch': return { forms: (Array.isArray(data.shortcuts) ? data.shortcuts : []).flatMap((shortcut) => { const answer = formOf({ shortcut }); return answer ? [{ shortcut, form: answer.form }] : []; }) };
     case 'photo.read.requested': return data.kind === 'voucher' ? voucher : data.kind === 'expense' ? (invoiceOn ? INVOICE : { ...NOTHING, reason: 'not_receipt' }) : { level_cm: null, reason: 'unavailable' };
     case 'form.submitted': return isLedgerForm(data.form_id) ? submitted(data) : null;
     default: return null;

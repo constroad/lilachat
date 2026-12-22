@@ -23,6 +23,8 @@ export type LedgerRun<F> = {
   showForm: () => void;
   /** Dismisses the form and what it left on screen. */
   close: () => void;
+  /** Its copy on the phone, opened without signal: what is sent waits for the signal. */
+  away?: boolean;
 };
 export type LedgerPorts<F> = {
   now: () => Date;
@@ -41,6 +43,7 @@ export type LedgerTurn = { said: LedgerLineView[]; close: boolean };
 
 const CONNECTION_LOST = 'Sin conexión. Revisa tu internet.';
 const NO_FORM = 'No se pudo abrir el formulario.';
+const AWAY_VOUCHER = 'Sin señal: la foto queda en el teléfono y se envía al volver la señal.';
 const firstOf = (errors: Record<string, string>): string => Object.values(errors)[0] ?? '';
 
 type Opened<F> = { run: LedgerRun<F>; fileId?: string };
@@ -132,11 +135,12 @@ export class LedgerDesk<F> {
     this.file = null;
   }
 
-  private async ensure(kind: LedgerKind): Promise<Opened<F> | null> {
+  /** The form of that kind; `null` where it is off; a message when it could not open (no signal and no copy on the phone). */
+  private async ensure(kind: LedgerKind): Promise<Opened<F> | string | null> {
     const known = this.runs.get(kind);
     if (known) return known;
-    const run = await this.ports.open(kind).catch(() => null);
-    if (!run) return null;
+    const run = await this.ports.open(kind).catch((error: unknown) => (error instanceof Error && error.message ? error.message : null));
+    if (!run || typeof run === 'string') return run;
     const opened = { run };
     this.runs.set(kind, opened);
     return opened;
@@ -149,15 +153,15 @@ export class LedgerDesk<F> {
   private async readVoucher(file: F): Promise<LedgerTurn> {
     const kind = this.state.draft.kind ?? 'expense';
     const opened = (await this.ensure(kind)) ?? (this.state.draft.kind ? null : await this.ensure('payment'));
+    if (typeof opened === 'string') return this.noted(opened);
     if (!opened) return this.apply({ t: 'unavailable', kind });
     const up = await opened.run.upload(file).catch((): LedgerUpload => ({ ok: false, message: CONNECTION_LOST }));
-    if (!up.ok) {
-      this.push({ who: 'note', text: up.message });
-      return { said: [], close: false };
-    }
+    if (!up.ok) return this.noted(up.message);
     this.file = file;
     opened.fileId = up.fileId;
-    const reading = await opened.run.read(up.fileId).catch(() => null);
+    // Without signal the photo stays on the phone and nobody reads it: the amount is said, and it all leaves with the signal.
+    if (opened.run.away) this.push({ who: 'note', text: AWAY_VOUCHER });
+    const reading = opened.run.away ? null : await opened.run.read(up.fileId).catch(() => null);
     return this.apply({ t: 'voucher', reading });
   }
 
@@ -167,7 +171,7 @@ export class LedgerDesk<F> {
     this.emit({ busy: true });
     try {
       const opened = await this.ensure(kind);
-      if (!opened) return this.apply({ t: 'failed', message: NO_FORM });
+      if (!opened || typeof opened === 'string') return this.apply({ t: 'failed', message: opened || NO_FORM });
       const up = await this.voucherIn(opened);
       if (up) return this.apply({ t: 'failed', message: up });
       const values = ledgerValuesOf(opened.run.fields, draft, { photoIds: opened.fileId ? [opened.fileId] : [], serviceId: this.ports.serviceId }, this.ports.now());
@@ -204,6 +208,12 @@ export class LedgerDesk<F> {
     const card = ledgerCardOf(draft, this.ports.now(), kept);
     if (card) this.push({ who: 'obrix', text: `${card.title} ${card.amount}`, card });
     return this.apply({ t: 'saved', ...(kept ? { kept } : {}) });
+  }
+
+  /** A line of the screen, not of Obrix: nothing is said aloud and the draft stays. */
+  private noted(text: string): LedgerTurn {
+    this.push({ who: 'note', text });
+    return { said: [], close: false };
   }
 
   /** A form that was refused or lost is not used again: the next try opens another. */

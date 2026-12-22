@@ -9,12 +9,12 @@ const payment = { id: 'registrar_pago', title: 'Pago', schema: { type: 'object',
 const formAnswer = (commandId: string): EphemeralAnswer => ({ commandId, appName: 'Portal', command: 'registrar_pago', state: 'form', response: { text: '', form: payment } as EphemeralAnswer['response'] });
 
 /** The answers of a place: running the action leaves the form in the list, at once or `after` ms later, as the socket does. */
-function place(options: { answer?: EphemeralAnswer | { state: 'failed' }; ran?: boolean; rows?: LedgerLive<string>['rows'] } = {}) {
+function place(options: { answer?: EphemeralAnswer | { state: 'failed'; message?: string }; ran?: boolean; rows?: LedgerLive<string>['rows'] } = {}) {
   const list: EphemeralAnswer[] = [{ commandId: 'old', appName: 'Portal', command: 'x', state: 'answered' }];
   const answers: LedgerAnswers<string> = {
     get answers() { return list; },
     runAction: vi.fn(async () => {
-      if (options.answer) list.push(options.answer.state === 'failed' ? { commandId: 'bad', appName: 'Portal', command: 'registrar_pago', state: 'failed' } : options.answer);
+      if (options.answer) list.push(options.answer.state === 'failed' ? { commandId: 'bad', appName: 'Portal', command: 'registrar_pago', state: 'failed', ...(options.answer.message ? { message: options.answer.message } : {}) } : options.answer);
       return options.ran ?? true;
     }),
     uploadPhoto: vi.fn(async (_id, file) => ({ ok: true as const, fileId: `up-${file}` })),
@@ -61,6 +61,22 @@ describe('the desk over the answers of a place', () => {
     const failed = place({ answer: { state: 'failed' } });
     await failed.desk.attach('voucher.jpg');
     expect(failed.answers.showForm).toHaveBeenCalledWith(null);
+  });
+
+  it('without signal and without the form on the phone it says so, not that expenses are off (José 22/12)', async () => {
+    const away = place({ answer: { state: 'failed', message: 'Sin señal. Este formulario todavía no está guardado en el teléfono: ábrelo una vez con señal.' }, ran: false, rows: { payment: row('registrar_pago'), expense: row('registrar_gasto_de_servicio') } });
+    const turn = await away.desk.send({ text: 'gasto del servicio, peaje', file: 'voucher.jpg' });
+    expect(turn.said).toEqual([]);
+    expect(away.desk.now().lines.at(-1)).toMatchObject({ who: 'note', text: expect.stringContaining('todavía no está guardado') });
+    expect(away.answers.dismiss).toHaveBeenCalledWith('bad');
+  });
+
+  it('its copy without signal keeps the photo on the phone, does not read it and asks the amount', async () => {
+    const { desk, answers } = place({ answer: formAnswer('offline-k1') });
+    const turn = await desk.send({ text: 'Adelanto del cliente', file: 'voucher.jpg' });
+    expect(answers.readPhoto).not.toHaveBeenCalled();
+    expect(desk.now().lines.some((line) => line.who === 'note' && line.text.startsWith('Sin señal: la foto queda en el teléfono'))).toBe(true);
+    expect(turn.said.at(-1)?.line?.id).toBe('askAmountUnread');
   });
 });
 

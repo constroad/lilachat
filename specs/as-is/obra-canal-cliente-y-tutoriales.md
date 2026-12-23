@@ -104,9 +104,11 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
 - **APK** (`app/src/spaces/clients/whatsapp/`): hace lo mismo que la web y usa los mismos testID. El banner va en el
   hueco `note`, sobre el composer, y sube con el teclado. Con más de un grupo se elige en una fila de chips. La
   pestaña («WhatsApp», icono `MessageCircle`) cubre la pantalla como «Cuenta»; su caja de texto usa
-  `KeyboardAvoidingView` y el ancho llega hasta 720 dp. Lee el GET otra vez cuando llega una foto, con
-  `client.whatsapp` y al reconectar el socket. El flujo de Maestro `app/.maestro/client-whatsapp.yaml` está escrito
-  y todavía no corrió.
+  un relleno inferior igual a la altura del teclado (`useReanimatedKeyboardAnimation`; el `KeyboardAvoidingView`
+  no subía dentro del panel superpuesto) y el ancho llega hasta 720 dp. Lee el GET otra vez cuando llega una foto, con
+  `client.whatsapp` y al reconectar el socket. El flujo de Maestro `app/.maestro/client-whatsapp.yaml` pasó completo
+  el 23/12 en el emulador (banner, Deshacer, marcas, pestaña con el teclado arriba, mensaje enviado, atrás); llega a
+  la pestaña deslizando la fila de pestañas a la izquierda.
 - **E2E local** (`E2E_DRIVE=1 npx tsx scripts/e2e-dali.ts`, `scripts/e2eDrive.ts`): «CONSORCIO QA-DRIVE» trae el grupo
   del cliente y uno propio en «Base granular». El Portal falso responde a las dos herramientas y deja lo que recibió
   en `<out>/whatsapp.json`. Web en verde el 23/12: el banner de 4 fotos y su «Sí» llegan a Portal con el servicio en

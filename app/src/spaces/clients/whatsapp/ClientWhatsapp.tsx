@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Check, Clock, Send, TriangleAlert } from 'lucide-react-native';
 import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, type WhatsappPending } from '@lilachat/shared';
@@ -157,8 +157,12 @@ export function ClientWhatsappPanel(props: PanelProps) {
   const list = useRef<ScrollView>(null);
   const bySeq = new Map(props.messages.map((one) => [one.seq, one]));
   const group = view ? choiceOf(view, null)?.group.name : undefined;
+  // The panel covers the chat, so the screen does not resize: it makes room for the keyboard itself, as the chat's bar
+  // does (`ChatBottom`); a KeyboardAvoidingView here left the box under the keyboard (Maestro 23/12).
+  const { height } = useReanimatedKeyboardAnimation();
+  const lift = useAnimatedStyle(() => ({ paddingBottom: -height.value }));
   return (
-    <KeyboardAvoidingView testID="pestana-whatsapp" behavior="padding" style={{ flex: 1 }}>
+    <Animated.View testID="pestana-whatsapp" style={[{ flex: 1 }, lift]}>
       <ScrollView ref={list} className="flex-1" contentContainerStyle={TAB_BODY} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}>
         <View className="gap-2" style={COLUMN}>
           {view === null ? <Text className="pt-10 text-center text-[14px] text-on-surface-variant">Cargando…</Text> : null}
@@ -170,6 +174,6 @@ export function ClientWhatsappPanel(props: PanelProps) {
       </ScrollView>
       {view && target && view.can_write ? <WriteBox view={view} target={target} onSent={props.onChanged} /> : null}
       {view && !view.can_write ? <Text testID="whatsapp-solo-admins" className="border-t border-outline/15 bg-background px-4 py-3 text-center text-[13px] text-on-surface-variant">{WHATSAPP_ADMIN_ONLY}</Text> : null}
-    </KeyboardAvoidingView>
+    </Animated.View>
   );
 }

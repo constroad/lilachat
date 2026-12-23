@@ -67,10 +67,10 @@ appId: com.lilachat.app
 - takeScreenshot: w3-enviado
 
 # The tab, last: the group on top and what went, as an entry with its thumbnails.
-- scrollUntilVisible:
-    element:
-      id: "pestana-canal-whatsapp"
-    direction: RIGHT
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
 - tapOn:
     id: "pestana-canal-whatsapp"
 - extendedWaitUntil:

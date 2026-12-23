@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { WHATSAPP_UNDO_MS, withAlbumMates, type WhatsappChoice, type WhatsappForwardStatus, type WhatsappOffer } from '@lilachat/shared';
+import { isWhatsappForwardable, WHATSAPP_UNDO_MS, whatsappCounts, withAlbumMates, type WhatsappChoice, type WhatsappCounts, type WhatsappForwardStatus, type WhatsappOffer } from '@lilachat/shared';
 import { useFloatingNotice } from '../../../ui/FloatingNotice';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { answerWhatsappOffer, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
@@ -22,19 +22,11 @@ export function choiceOf(view: ClientWhatsappView, key: string | null): Whatsapp
   return view.choices.find((one) => one.key === key) ?? view.choices.find((one) => one.key === view.default_key) ?? view.choices[0];
 }
 
-/** A photo or video of the chat that can go to the group: the server's own rule (`whatsappOffer` in shared). */
-export function isWhatsappForwardable(message: MensajeEnPantalla): boolean {
-  const media = message.media;
-  if (message.estado || message.deletedAt || !media?.mediaId || media.animated) return false;
-  if (message.kind === 'image') return Boolean(media.mime?.startsWith('image/'));
-  return message.kind === 'video' && Boolean(media.mime?.startsWith('video/'));
-}
+/** Already on the server, and what the server's own rule lets go: photos, videos and documents. */
+const canGo = (message: MensajeEnPantalla): boolean => !message.estado && isWhatsappForwardable(message);
 
-/** Photos and videos among these seqs, by the chat's own messages (one not loaded counts as a photo). */
-export function countsOf(seqs: readonly number[], bySeq: ReadonlyMap<number, MensajeEnPantalla>): { photos: number; videos: number } {
-  const videos = seqs.filter((seq) => bySeq.get(seq)?.kind === 'video').length;
-  return { photos: seqs.length - videos, videos };
-}
+/** How many of each kind among these seqs, by the chat's own messages (one not loaded counts as a photo). */
+export const countsOf = (seqs: readonly number[], bySeq: ReadonlyMap<number, MensajeEnPantalla>): WhatsappCounts => whatsappCounts(seqs.map((seq) => bySeq.get(seq)?.kind));
 
 const sortedUnique = (seqs: readonly number[]) => [...new Set(seqs)].sort((a, b) => a - b);
 
@@ -131,7 +123,7 @@ export function useWhatsappAsk({ view, target, chatId, messages, reload }: Param
     if (failed) form.patchFor(commit.key, { error: failed });
     else {
       ask.close(commit);
-      notify(`Enviadas a «${commit.choice.group.name}»`);
+      notify(`Enviado a «${commit.choice.group.name}»`);
     }
     reloadRef.current();
   });
@@ -216,7 +208,7 @@ function useMenuOffer({ view, messages, open }: { view: ClientWhatsappView | nul
       if (!view?.choices.length || !messages) return undefined;
       const all = withAlbumMates(chosen.map((one) => one.seq), messages).filter((seq) => {
         const message = bySeq.get(seq);
-        return Boolean(message && isWhatsappForwardable(message) && !ALREADY_GONE.includes(marks.get(seq)?.status));
+        return Boolean(message && canGo(message) && !ALREADY_GONE.includes(marks.get(seq)?.status));
       });
       return all.length ? () => void open(all) : undefined;
     },

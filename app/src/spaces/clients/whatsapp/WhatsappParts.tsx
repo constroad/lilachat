@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Check, ChevronDown, MessageCircle, Play } from 'lucide-react-native';
-import type { WhatsappChoice } from '@lilachat/shared';
+import { Check, ChevronDown, FileText, MessageCircle, Play } from 'lucide-react-native';
+import { whatsappFileTag, type WhatsappChoice } from '@lilachat/shared';
 import { Sheet } from '../../../ui/Sheet';
 import { SheetTitle } from '../../../ui/SheetMenu';
 import { useColores } from '../../../ui/tema';
@@ -27,16 +27,27 @@ export function WaIcon(props: { size?: number }) {
   );
 }
 
-type ThumbMessage = { seq: number; kind: string; clientKey?: string; media?: { thumbUrl?: string; url?: string; mime?: string } | null };
+type ThumbMessage = { seq: number; kind: string; clientKey?: string; media?: { thumbUrl?: string; url?: string; mime?: string; fileName?: string } | null };
 
-/** A photo or video of the chat, square, covered; a video without a picture is a dark square with its play. */
+/** A photo, video or document of the chat, square, covered; a document says its type, over its icon when it has no page. */
 export function MediaThumb(props: { message: ThumbMessage | undefined; side: number; radius: number }) {
   const media = props.message?.media ?? undefined;
-  const picture = useVideoFrame(media ? miniaturaDe(media) : undefined, media?.mime);
+  const colors = useColores();
+  const tag = props.message?.kind === 'file' ? whatsappFileTag(media) : null;
+  // A document only has a picture when the server drew its first page.
+  const own = tag ? media?.thumbUrl : media ? miniaturaDe(media) : undefined;
+  const picture = useVideoFrame(own, media?.mime);
   const frame = { width: props.side, height: props.side, borderRadius: props.radius };
   return (
     <View style={frame} className="overflow-hidden bg-on-surface/10">
       {picture ? <Image source={{ uri: picture }} recyclingKey={props.message?.clientKey} contentFit="cover" style={{ width: props.side, height: props.side }} /> : null}
+      {tag && picture ? <Text numberOfLines={1} className="absolute bottom-1 left-1 rounded-md bg-black/60 px-1 text-[9.5px] font-extrabold text-white">{tag}</Text> : null}
+      {tag && !picture ? (
+        <View className="flex-1 items-center justify-center gap-0.5 bg-primary/10">
+          <FileText size={Math.round(props.side * 0.36)} color={colors.primary} />
+          <Text numberOfLines={1} className="px-0.5 text-[9.5px] font-extrabold text-primary">{tag}</Text>
+        </View>
+      ) : null}
       {props.message?.kind === 'video' ? (
         <View className="absolute bottom-1 left-1 h-[18px] w-[18px] items-center justify-center rounded-full bg-black/60">
           <Play size={10} color="white" fill="white" />

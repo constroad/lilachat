@@ -14,6 +14,7 @@ const choices: WhatsappChoice[] = [{ key: OWN.id, group: OWN, serviceId: 'srv-32
 const bodyOf = (call: number) => JSON.parse(String((api.jsonCall.mock.calls[call] as [string, string, RequestInit])[2].body));
 const photo = (seq: number, extra: Record<string, unknown> = {}) => ({ seq, kind: 'image', media: { mediaId: `m${seq}`, mime: 'image/jpeg', thumbUrl: `t${seq}` }, ...extra });
 const video = (seq: number) => ({ seq, kind: 'video', media: { mediaId: `m${seq}`, mime: 'video/mp4' } });
+const pdf = (seq: number) => ({ seq, kind: 'file', media: { mediaId: `m${seq}`, mime: 'application/pdf', fileName: 'Valorización 3.pdf' } });
 
 beforeEach(() => api.jsonCall.mockReset());
 
@@ -35,12 +36,12 @@ const view = (extra: Partial<import('./clientWhatsappStore').ClientWhatsappView>
 
 describe('the send sheet: only by hand', () => {
   it('opens nothing on its own, even when the server offers photos or some wait', () => {
-    const offered = view({ offer: { seqs: [5, 6], photos: 2, videos: 0 }, pending: { seqs: [3], photos: 1, videos: 0 } });
+    const offered = view({ offer: { seqs: [5, 6], photos: 2, videos: 0, files: 0 }, pending: { seqs: [3], photos: 1, videos: 0, files: 0 } });
     expect(store.whatsappSheetSeqs(offered, null)).toBeNull();
     expect(store.whatsappSheetSeqs(offered, [])).toBeNull();
   });
   it('opens with what the admin chose, and not without a group to send to or a view (not an admin)', () => {
-    expect(store.whatsappSheetSeqs(view({ offer: { seqs: [5, 6], photos: 2, videos: 0 } }), [2])).toEqual([2]);
+    expect(store.whatsappSheetSeqs(view({ offer: { seqs: [5, 6], photos: 2, videos: 0, files: 0 } }), [2])).toEqual([2]);
     expect(store.whatsappSheetSeqs(view({ choices: [] }), [2])).toBeNull();
     expect(store.whatsappSheetSeqs(null, [2])).toBeNull();
   });
@@ -58,10 +59,15 @@ describe('the send sheet: only by hand', () => {
   });
   it('counts the picked photos and videos for its question, and draws the ones the chat has loaded', () => {
     const messages = [photo(5), video(6), photo(7), { seq: 8, kind: 'text' }];
-    expect(store.pickedCounts([5, 6, 7], messages)).toEqual({ photos: 2, videos: 1 });
-    expect(store.pickedCounts([5, 99], messages)).toEqual({ photos: 2, videos: 0 });
+    expect(store.pickedCounts([5, 6, 7], messages)).toEqual({ photos: 2, videos: 1, files: 0 });
+    expect(store.pickedCounts([5, 9], [...messages, pdf(9)])).toEqual({ photos: 1, videos: 0, files: 1 });
+    expect(store.pickedCounts([5, 99], messages)).toEqual({ photos: 2, videos: 0, files: 0 });
     expect(store.askItems([7, 5, 99, 8], messages).map((one) => one.seq)).toEqual([5, 7]);
-    expect(store.countsLine({ photos: 2, videos: 1 })).toBe('2 fotos · 1 video');
+  });
+  it('a tile says what it is, a document with its name', () => {
+    expect(store.tileLabel(photo(1))).toBe('Foto');
+    expect(store.tileLabel(video(1))).toBe('Video');
+    expect(store.tileLabel(pdf(1))).toBe('Archivo: Valorización 3.pdf');
   });
   it('says «Enviar N», and «Reintentar» after a failure', () => {
     expect(store.sendLabel(4, null)).toBe('Enviar 4');
@@ -142,13 +148,13 @@ describe('the bubble chips', () => {
 });
 
 describe('«Enviar al grupo de WhatsApp» on a message', () => {
-  it('is offered only when everything chosen is a person’s photo or video', () => {
-    expect(store.whatsappActionOffered([photo(1), video(2)])).toBe(true);
+  it('is offered only when everything chosen is a person’s photo, video or document', () => {
+    expect(store.whatsappActionOffered([photo(1), video(2), pdf(3)])).toBe(true);
     expect(store.whatsappActionOffered([photo(1), { seq: 2, kind: 'text' }])).toBe(false);
     expect(store.whatsappActionOffered([photo(1, { media: { mediaId: 'g', mime: 'image/gif', animated: true } })])).toBe(false);
     expect(store.whatsappActionOffered([photo(1, { deletedAt: '2026-12-23T10:00:00Z' })])).toBe(false);
     expect(store.whatsappActionOffered([photo(1, { bot: true })])).toBe(false);
-    expect(store.whatsappActionOffered([{ seq: 1, kind: 'file', media: { mediaId: 'f', mime: 'application/pdf' } }])).toBe(false);
+    expect(store.whatsappActionOffered([{ seq: 1, kind: 'file', media: { mediaId: 'f', mime: 'text/html', fileName: 'a.html' } }])).toBe(false);
     expect(store.whatsappActionOffered([])).toBe(false);
   });
   it('what has not gone (nor is going)', () => {
@@ -163,19 +169,20 @@ describe('what the tab says', () => {
     expect(store.filesLine({ files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'video' }] })).toBe('1 foto · 1 video');
     expect(store.filesLine({ files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'image' }] })).toBe('2 fotos');
     expect(store.filesLine({ files: [{ seq: 1, kind: 'video' }, { seq: 2, kind: 'video' }, { seq: 3, kind: 'video' }] })).toBe('3 videos');
+    expect(store.filesLine({ files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'file' }] })).toBe('1 foto · 1 archivo');
   });
   it('says who and when', () => {
     expect(store.entryMeta({ by: 'José', at: '2026-12-23T15:00:00.000Z' })).toMatch(/^José · 23 dic.*10:00/);
   });
-  it('the newest photo or video reads the view again; text does not', () => {
-    expect(store.lastMediaSeqOf([{ seq: 3, kind: 'image' }, { seq: 7, kind: 'video' }, { seq: 9, kind: 'text' }])).toBe(7);
+  it('the newest photo, video or document reads the view again; text does not', () => {
+    expect(store.lastMediaSeqOf([{ seq: 3, kind: 'image' }, { seq: 7, kind: 'video' }, { seq: 8, kind: 'file' }, { seq: 9, kind: 'text' }])).toBe(8);
     expect(store.lastMediaSeqOf([])).toBe(0);
   });
 });
 
 describe('the calls to the server', () => {
   it('reads the channel view with the session; a refusal (403, not an admin) is no view', async () => {
-    api.jsonCall.mockResolvedValue({ ok: true, data: { choices, default_key: GROUP.id, can_write: true, offer: null, pending: { seqs: [3], photos: 1, videos: 0 }, marks: [{ seq: 3, status: 'later' }], log: [] } });
+    api.jsonCall.mockResolvedValue({ ok: true, data: { choices, default_key: GROUP.id, can_write: true, offer: null, pending: { seqs: [3], photos: 1, videos: 0, files: 0 }, marks: [{ seq: 3, status: 'later' }], log: [] } });
     const view = await store.loadClientWhatsapp(target);
     expect(view?.pending?.seqs).toEqual([3]);
     expect(view?.marks).toEqual([{ seq: 3, status: 'later' }]);

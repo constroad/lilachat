@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, ToastAndroid, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Check, Plus, Send, TriangleAlert } from 'lucide-react-native';
-import { WHATSAPP_CAPTION_MAX, type WhatsappChoice } from '@lilachat/shared';
+import { WHATSAPP_CAPTION_MAX, whatsappCountsLine, type WhatsappChoice } from '@lilachat/shared';
 import { Sheet } from '../../../ui/Sheet';
 import { SheetTitle } from '../../../ui/SheetMenu';
 import { useColores } from '../../../ui/tema';
 import type { ChatMessage } from '../../../chat/useChat';
 import { GroupChip, MediaThumb, WaIcon } from './WhatsappParts';
-import { askItems, choiceOf, countsLine, pickedCounts, sendAfterUndo, sendLabel, sheetSendRequest, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
+import { askItems, choiceOf, pickedCounts, sendAfterUndo, sendLabel, sheetSendRequest, tileLabel, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
  * «Enviar al grupo de WhatsApp» by hand (José 23/12: a modal from the message, the admin sends it himself): only an
@@ -67,7 +67,7 @@ function useSendWithUndo(target: WhatsappTarget, seqs: readonly number[], onSent
           setError(failed);
           return;
         }
-        toast(`Enviadas a «${choice.group.name}»`);
+        toast(`Enviado a «${choice.group.name}»`);
         onSent();
       },
     });
@@ -110,7 +110,7 @@ function SendBody(props: BodyProps) {
       <SheetTitle onClose={props.onClose} closeTestID="hoja-whatsapp-cerrar">Enviar al grupo de WhatsApp</SheetTitle>
       <View className="flex-row items-center gap-3 px-1">
         <WaIcon size={34} />
-        <Text className="min-w-0 flex-1 text-[13px] font-semibold text-on-surface-variant">{chosen.length ? `${countsLine(pickedCounts(chosen, props.messages))} · toca una miniatura para dejarla fuera` : 'Elige al menos una'}</Text>
+        <Text className="min-w-0 flex-1 text-[13px] font-semibold text-on-surface-variant">{chosen.length ? `${whatsappCountsLine(pickedCounts(chosen, props.messages))} · toca una miniatura para dejarla fuera` : 'Elige al menos una'}</Text>
       </View>
       <PickRow items={askItems(seqs, props.messages)} picked={picked} busy={busy} onToggle={toggle} />
       <CaptionBox value={message} onChange={setMessage} />
@@ -168,7 +168,7 @@ function CaptionBox(props: { value: string; onChange: (text: string) => void }) 
         maxLength={WHATSAPP_CAPTION_MAX}
         multiline
         autoFocus
-        placeholder="Mensaje para el grupo, va con las fotos"
+        placeholder="Mensaje para el grupo, va con lo que envías"
         placeholderTextColor={colors['on-surface-variant']}
         className="max-h-28 min-h-[44px] rounded-2xl bg-surface-variant px-3 py-2.5 text-[14.5px] text-on-surface"
       />
@@ -214,7 +214,7 @@ function PickThumb(props: { message: ChatMessage; on: boolean; busy: boolean; on
   }, [props.on, reduced, level]);
   const style = useAnimatedStyle(() => ({ opacity: 0.42 + 0.58 * level.value, transform: [{ scale: 0.92 + 0.08 * level.value }] }));
   return (
-    <Pressable testID={`hoja-whatsapp-miniatura-${props.message.seq}`} onPress={props.onPress} disabled={props.busy} accessibilityRole="checkbox" accessibilityState={{ checked: props.on }} accessibilityLabel={props.message.kind === 'video' ? 'Video' : 'Foto'}>
+    <Pressable testID={`hoja-whatsapp-miniatura-${props.message.seq}`} onPress={props.onPress} disabled={props.busy} accessibilityRole="checkbox" accessibilityState={{ checked: props.on }} accessibilityLabel={tileLabel(props.message)}>
       <Animated.View style={style}>
         <MediaThumb message={props.message} side={THUMB} radius={14} />
         <View className={`absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full border-2 border-surface ${props.on ? 'bg-en-linea' : 'bg-black/40'}`}>

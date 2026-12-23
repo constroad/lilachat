@@ -22,12 +22,13 @@ const AT = new Date().toISOString();
 const media = (seq: number, mime: string): MensajeEnPantalla => ({ chatId: 'c1', seq, senderId: 'ana', clientKey: `k${seq}`, kind: mime.startsWith('video/') ? 'video' : 'image', media: { mediaId: `m${seq}`, url: `https://storage.test/${seq}`, thumbUrl: `https://storage.test/${seq}-t.jpg`, mime }, at: AT });
 const photo = (seq: number) => media(seq, 'image/jpeg');
 const video = (seq: number) => media(seq, 'video/mp4');
+const pdf = (seq: number): MensajeEnPantalla => ({ ...media(seq, 'application/pdf'), kind: 'file', media: { mediaId: `m${seq}`, url: `https://storage.test/${seq}`, mime: 'application/pdf', fileName: 'Valorización 3.pdf' } });
 const MESSAGES = [photo(1), video(2), photo(3), photo(4)];
 const view = (over: Partial<ClientWhatsappView> = {}): ClientWhatsappView => ({
   choices: [{ key: OWN.id, group: OWN, serviceId: 'srv-320', label: 'Aucallama' }, { key: GROUP.id, group: GROUP, label: 'Grupo del cliente' }],
   default_key: GROUP.id,
   can_write: true,
-  offer: { seqs: [1, 2], photos: 1, videos: 1 },
+  offer: { seqs: [1, 2], photos: 1, videos: 1, files: 0 },
   pending: null,
   marks: [],
   log: [],
@@ -112,7 +113,7 @@ describe('WhatsappOfferBanner', () => {
       { seqs: [2], answer: 'later' },
     ]);
     await act(async () => undefined);
-    expect(screen.getByTestId('aviso').textContent).toBe('Enviadas a «Aucallama · cliente»');
+    expect(screen.getByTestId('aviso').textContent).toBe('Enviado a «Aucallama · cliente»');
   });
 
   it('«Deshacer» sends nothing: all of them wait', async () => {
@@ -195,6 +196,23 @@ describe('«Enviar al grupo de WhatsApp» in the message menu', () => {
     expect(screen.getByTestId('banner-whatsapp-miniatura-3')).toBeInTheDocument();
   });
 
+  it('a PDF offers it too, asks about «este archivo» and shows its type and name (José 23/12, «para PDF y otros archivos»)', async () => {
+    render(<MenuWith message={pdf(6)} view={view({ offer: null })} admin />);
+    await openMenu('k6');
+    await userEvent.click(screen.getByTestId('btn-enviar-al-grupo'));
+    expect(question()).toContain('¿Enviamos este archivo al grupo de WhatsApp');
+    const tile = screen.getByTestId('banner-whatsapp-miniatura-6');
+    expect(tile.textContent).toContain('PDF');
+    expect(tile).toHaveAttribute('aria-label', 'Archivo 1: Valorización 3.pdf');
+  });
+
+  it('a page never offers it', async () => {
+    const page: MensajeEnPantalla = { ...pdf(7), media: { mediaId: 'm7', url: 'https://storage.test/7', mime: 'text/html', fileName: 'a.html' } };
+    render(<MenuWith message={page} view={view({ offer: null })} admin />);
+    await openMenu('k7');
+    expect(screen.queryByTestId('btn-enviar-al-grupo')).toBeNull();
+  });
+
   it('not when it is already there, not on a text, not for who is not an admin', async () => {
     const { unmount } = render(<MenuWith message={photo(3)} view={view({ offer: null, marks: [{ seq: 3, status: 'sent' }] })} admin />);
     await openMenu('k3');
@@ -238,9 +256,17 @@ describe('ClientWhatsappTab', () => {
     expect((screen.getByTestId('whatsapp-texto') as HTMLTextAreaElement).value).toBe('');
   });
 
+  it('a document that went shows its type, also when the chat has not loaded it', () => {
+    const files = [{ id: 'e3', kind: 'files' as const, files: [{ seq: 1, kind: 'image' }, { seq: 60, kind: 'file' }], group: GROUP.name, by: 'José', status: 'sent' as const, at: '2026-12-23T15:00:00.000Z' }];
+    render(tab({ log: files }));
+    const entry = screen.getByTestId('whatsapp-entrada-e3');
+    expect(entry.querySelector('[role="group"]')).toHaveAttribute('aria-label', '1 foto · 1 archivo');
+    expect(entry.textContent).toContain('Archivo');
+  });
+
   it('what waits has its card, and its «Enviar» goes to the chat with them', () => {
     const onSendPending = vi.fn();
-    render(tab({ pending: { seqs: [3, 4], photos: 2, videos: 0 } }, { onSendPending }));
+    render(tab({ pending: { seqs: [3, 4], photos: 2, videos: 0, files: 0 } }, { onSendPending }));
     expect(screen.getByTestId('whatsapp-pendientes').textContent).toContain('2 del chat sin enviar');
     expect(screen.queryByTestId('whatsapp-vacio')).toBeNull();
     fireEvent.click(screen.getByTestId('whatsapp-pendientes-enviar'));

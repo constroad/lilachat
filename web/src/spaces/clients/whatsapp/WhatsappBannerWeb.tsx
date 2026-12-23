@@ -1,14 +1,15 @@
 import { Check, Loader2, Plus, Send, TriangleAlert, X } from 'lucide-react';
-import { whatsappOfferQuestion, whatsappPendingLine, WHATSAPP_CAPTION_MAX, WHATSAPP_UNDO_MS, type WhatsappChoice } from '@lilachat/shared';
+import { readableFileName, whatsappOfferQuestion, whatsappPendingLine, WHATSAPP_CAPTION_MAX, WHATSAPP_UNDO_MS, type WhatsappChoice } from '@lilachat/shared';
 import { countsOf, type WhatsappAsk } from './useWhatsappAsk';
 import { createPortal } from 'react-dom';
+import type { MensajeEnPantalla } from '../../../chat/types';
 import { useBackCloses } from '../../../pwa/useBackCloses';
 import { GroupChooser, WA_FILLED, WhatsappThumb } from './WhatsappPartsWeb';
 import { WhatsappIcon } from './WhatsappIcon';
 
 /**
  * Over the composer of a client's channel, for a space's admin (José 23/12, approved prototype): the banner that asks
- * whether the channel's photos and videos go to the client's WhatsApp group — thumbnails to leave some out, an
+ * whether the channel's photos, videos and documents go to the client's WhatsApp group — thumbnails to leave some out, an
  * optional message, the group, «Ahora no» and «Enviar N» with 5 s to undo — and the pill of what «Ahora no» left.
  */
 const CARD = 'wa-rise mb-[env(safe-area-inset-bottom)] flex max-h-[85vh] w-full max-w-lg flex-col gap-2.5 overflow-y-auto rounded-[28px] bg-surface p-4 shadow-2xl';
@@ -49,7 +50,7 @@ function Caption({ ask, busy }: { ask: WhatsappAsk; busy: boolean }) {
         disabled={busy}
         value={ask.text}
         onChange={(event) => ask.setText(event.target.value)}
-        placeholder="Mensaje para el grupo, va con las fotos"
+        placeholder="Mensaje para el grupo, va con lo que envías"
         className="min-h-[44px] w-full resize-none rounded-2xl bg-on-surface/5 px-3 py-2.5 text-[14.5px] leading-snug text-on-surface outline-none placeholder:text-on-surface-variant focus-visible:ring-2 focus-visible:ring-primary"
       />
       <span className="block text-right text-[11.5px] text-on-surface-variant">{`${ask.text.length}/${WHATSAPP_CAPTION_MAX}`}</span>
@@ -60,6 +61,12 @@ function Caption({ ask, busy }: { ask: WhatsappAsk; busy: boolean }) {
 function mainLabel(busy: boolean, problem: string | null, count: number): string {
   if (busy) return 'Enviando…';
   return problem ? 'Reintentar' : `Enviar ${count}`;
+}
+
+/** «Foto 1», «Video 2», «Archivo 3: Valorización 3.pdf». */
+function tileLabel(message: MensajeEnPantalla | undefined, index: number): string {
+  if (message?.kind === 'file') return `Archivo ${index + 1}: ${readableFileName(message.media?.fileName)}`;
+  return `${message?.kind === 'video' ? 'Video' : 'Foto'} ${index + 1}`;
 }
 
 function AskBody({ ask, choice }: { ask: WhatsappAsk; choice: WhatsappChoice }) {
@@ -77,7 +84,7 @@ function AskBody({ ask, choice }: { ask: WhatsappAsk; choice: WhatsappChoice }) 
       </div>
       <div className="-mx-0.5 flex gap-1.5 overflow-x-auto p-0.5 [scrollbar-width:none]">
         {ask.seqs.map((seq, index) => (
-          <WhatsappThumb key={seq} testId={`banner-whatsapp-miniatura-${seq}`} message={ask.bySeq.get(seq)} picked={ask.picked.includes(seq)} onToggle={busy ? undefined : () => ask.toggle(seq)} label={`${ask.bySeq.get(seq)?.kind === 'video' ? 'Video' : 'Foto'} ${index + 1}`} className="h-[58px] w-[58px] rounded-[14px]" />
+          <WhatsappThumb key={seq} testId={`banner-whatsapp-miniatura-${seq}`} message={ask.bySeq.get(seq)} picked={ask.picked.includes(seq)} onToggle={busy ? undefined : () => ask.toggle(seq)} label={tileLabel(ask.bySeq.get(seq), index)} className="h-[58px] w-[58px] rounded-[14px]" />
         ))}
       </div>
       <Caption ask={ask} busy={busy} />

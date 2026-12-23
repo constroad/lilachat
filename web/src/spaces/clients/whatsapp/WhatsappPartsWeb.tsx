@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, ImageOff } from 'lucide-react';
-import { duracionDeVoz, type WhatsappChoice } from '@lilachat/shared';
+import { Check, ChevronDown, FileText, ImageOff } from 'lucide-react';
+import { duracionDeVoz, whatsappFileTag, type WhatsappChoice } from '@lilachat/shared';
 import { useDismiss } from '../../../ui/useDismiss';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { WhatsappIcon } from './WhatsappIcon';
 
 /**
  * The pieces the client's WhatsApp banner, pill and tab are drawn with (José 23/12, prototype `.th`, `.gchip`,
- * `.sheet .opt`, `.bwrap`): a thumbnail of a chat's photo or video, the group chip with its chooser, and the height
+ * `.sheet .opt`, `.bwrap`): a thumbnail of a chat's photo, video or document, the group chip with its chooser, and the height
  * that opens and closes. They only draw.
  */
 /** The «WhatsApp green» filled button (prototype `.bsi`): the online token, its ink dark in dark mode. */
@@ -17,19 +17,31 @@ export const WA_FILLED = 'bg-en-linea text-on-avatar dark:text-background';
 export function thumbOf(message: MensajeEnPantalla | undefined): string | null {
   const media = message?.media;
   if (!media) return null;
-  return media.thumbUrl || (media.mime?.startsWith('video/') ? null : (media.url ?? null));
+  return media.thumbUrl || (media.mime?.startsWith('image/') ? (media.url ?? null) : null);
 }
 
-type ThumbProps = { message: MensajeEnPantalla | undefined; className: string; /** The banner's: a check that toggles. */ picked?: boolean; onToggle?: () => void; testId?: string; label?: string };
+type ThumbProps = { message: MensajeEnPantalla | undefined; /** What it is when the chat has not loaded it. */ kind?: string; className: string; /** The banner's: a check that toggles. */ picked?: boolean; onToggle?: () => void; testId?: string; label?: string };
 
-export function WhatsappThumb({ message, className, picked, onToggle, testId, label }: ThumbProps) {
+/** A document without a page to show: its icon over its type. */
+const FileTile = ({ tag }: { tag: string }) => (
+  <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 bg-primary/10 text-primary">
+    <FileText size={18} aria-hidden />
+    <span className="max-w-full truncate px-0.5 text-[9.5px] font-extrabold leading-none">{tag}</span>
+  </span>
+);
+const BADGE = 'absolute bottom-1 left-1 rounded-md bg-black/60 px-1.5 text-[10.5px] font-extrabold text-white';
+
+export function WhatsappThumb({ message, kind, className, picked, onToggle, testId, label }: ThumbProps) {
   const source = thumbOf(message);
-  const video = message?.kind === 'video';
+  const shown = message?.kind ?? kind;
+  const video = shown === 'video';
+  const tag = shown === 'file' ? whatsappFileTag(message?.media) : null;
   const off = picked === false;
   const body = (
     <>
-      {source ? <img src={source} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center bg-on-surface/80 text-surface">{video ? null : <ImageOff size={16} aria-hidden />}</span>}
-      {video ? <span className="absolute bottom-1 left-1 rounded-md bg-black/60 px-1.5 text-[10.5px] font-extrabold text-white">{message?.media?.durationMs ? duracionDeVoz(message.media.durationMs) : 'Video'}</span> : null}
+      {source ? <img src={source} alt="" loading="lazy" className="h-full w-full object-cover" /> : tag ? <FileTile tag={tag} /> : <span className="grid h-full w-full place-items-center bg-on-surface/80 text-surface">{video ? null : <ImageOff size={16} aria-hidden />}</span>}
+      {source && tag ? <span className={BADGE}>{tag}</span> : null}
+      {video ? <span className={BADGE}>{message?.media?.durationMs ? duracionDeVoz(message.media.durationMs) : 'Video'}</span> : null}
       {picked !== undefined ? (
         <span className={`absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full border-2 border-white transition-colors ${off ? 'bg-black/40' : WA_FILLED}`}>
           <Check size={11} strokeWidth={3.4} aria-hidden className={off ? 'opacity-0' : ''} />

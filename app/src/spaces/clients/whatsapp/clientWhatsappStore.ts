@@ -1,4 +1,4 @@
-import { WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappPendingLine, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappMark, type WhatsappOffer, type WhatsappPending, type WhatsappSendRequest } from '@lilachat/shared';
+import { isWhatsappForwardable, readableFileName, WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappCounts, whatsappCountsLine, whatsappPendingLine, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappCounts, type WhatsappMark, type WhatsappOffer, type WhatsappPending, type WhatsappSendable, type WhatsappSendRequest } from '@lilachat/shared';
 import { BASE_URL } from '../../../api/client';
 import { jsonCall } from '../../../api/jsonCall';
 
@@ -44,17 +44,9 @@ export function whatsappSheetSeqs(view: Pick<ClientWhatsappView, 'choices'> | nu
   return view?.choices.length && opened?.length ? [...opened] : null;
 }
 
-type MediaMessage = { seq: number; kind: string; deletedAt?: string | null; bot?: boolean; media?: { mediaId?: string; mime?: string; animated?: boolean; thumbUrl?: string; url?: string } | null };
+type MediaMessage = WhatsappSendable & { seq: number; kind: string; media?: { thumbUrl?: string; url?: string } | null };
 
-/** A photo or video of a person (not a GIF, not a bot's): what can go to the group, as the server takes it. */
-export function isWhatsappForwardable(message: MediaMessage): boolean {
-  const media = message.media;
-  if (message.deletedAt || message.bot || !media?.mediaId || media.animated) return false;
-  if (message.kind === 'image') return Boolean(media.mime?.startsWith('image/'));
-  return message.kind === 'video' && Boolean(media.mime?.startsWith('video/'));
-}
-
-/** The selection bar offers «Enviar al grupo de WhatsApp» only when everything chosen is a photo or a video. */
+/** The selection bar offers «Enviar al grupo de WhatsApp» only when everything chosen can go: photos, videos and documents. */
 export const whatsappActionOffered = (messages: readonly MediaMessage[]): boolean => messages.length > 0 && messages.every(isWhatsappForwardable);
 
 /** The chat's own messages for a set, oldest first (the sheet's thumbnails); what is not loaded is left out. */
@@ -63,11 +55,16 @@ export function askItems<T extends MediaMessage>(seqs: readonly number[], messag
   return messages.filter((one) => wanted.has(one.seq) && one.media).sort((a, b) => a.seq - b.seq);
 }
 
-/** How many photos and videos are picked, for the question; a photo not loaded counts as a photo. */
-export function pickedCounts(seqs: readonly number[], messages: readonly MediaMessage[]): { photos: number; videos: number } {
+/** How many of each kind are picked; one not loaded counts as a photo. */
+export function pickedCounts(seqs: readonly number[], messages: readonly MediaMessage[]): WhatsappCounts {
   const kinds = new Map(messages.map((one) => [one.seq, one.kind]));
-  const videos = seqs.filter((seq) => kinds.get(seq) === 'video').length;
-  return { photos: seqs.length - videos, videos };
+  return whatsappCounts(seqs.map((seq) => kinds.get(seq)));
+}
+
+/** What a thumbnail is, for a screen reader: a document with its name. */
+export function tileLabel(message: MediaMessage): string {
+  if (message.kind === 'file') return `Archivo: ${readableFileName(message.media?.fileName)}`;
+  return message.kind === 'video' ? 'Video' : 'Foto';
 }
 
 const GONE: readonly string[] = ['sent', 'sending'];
@@ -121,21 +118,13 @@ export function sendAfterUndo(target: WhatsappTarget, body: WhatsappSendRequest,
   }, ms);
 }
 
-/** The newest photo or video of the chat: when it changes the view is read again. */
+/** The newest photo, video or document of the chat: when it changes the view is read again. */
 export function lastMediaSeqOf(messages: readonly { seq: number; kind: string }[]): number {
-  return messages.reduce((last, one) => (one.kind === 'image' || one.kind === 'video' ? Math.max(last, one.seq) : last), 0);
+  return messages.reduce((last, one) => (['image', 'video', 'file'].includes(one.kind) ? Math.max(last, one.seq) : last), 0);
 }
 
-/** «1 foto · 2 videos». */
-export function filesLine(entry: Pick<WhatsappLogEntry, 'files'>): string {
-  const photos = entry.files.filter((one) => one.kind === 'image').length;
-  return countsLine({ photos, videos: entry.files.length - photos });
-}
-
-/** «2 fotos», «1 foto · 1 video», «3 videos». */
-export function countsLine({ photos, videos }: { photos: number; videos: number }): string {
-  return [photos ? `${photos} ${photos === 1 ? 'foto' : 'fotos'}` : null, videos ? `${videos} ${videos === 1 ? 'video' : 'videos'}` : null].filter(Boolean).join(' · ');
-}
+/** «1 foto · 2 videos · 1 archivo». */
+export const filesLine = (entry: Pick<WhatsappLogEntry, 'files'>): string => whatsappCountsLine(whatsappCounts(entry.files.map((one) => one.kind)));
 
 const TIME = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 

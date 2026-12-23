@@ -14,11 +14,13 @@ export type WhatsappChoice = { key: string; group: WhatsappGroup; serviceId?: st
 export type WhatsappForwardStatus = 'sending' | 'sent' | 'later' | 'skipped' | 'failed';
 /** What happened to a photo or video of the channel with the group, on the message. */
 export type WhatsappForward = { status: WhatsappForwardStatus; by: string; at: string; group?: string; message?: string };
+/** How many of each kind go: `files` are PDFs and other documents (José 23/12). */
+export type WhatsappCounts = { photos: number; videos: number; files: number };
 /** What the banner asks about: these messages, how many of each. */
-export type WhatsappOffer = { seqs: number[]; photos: number; videos: number; sending?: true; failed?: string };
+export type WhatsappOffer = { seqs: number[] } & WhatsappCounts & { sending?: true; failed?: string };
 export type WhatsappAnswer = 'send' | 'later' | 'skip';
 /** What waits after «Ahora no», and the mark of each recent photo or video (its bubble's chip). */
-export type WhatsappPending = { seqs: number[]; photos: number; videos: number };
+export type WhatsappPending = { seqs: number[] } & WhatsappCounts;
 export type WhatsappMark = { seq: number; status: WhatsappForwardStatus; group?: string };
 export type WhatsappSendRequest = { seqs: number[]; answer: WhatsappAnswer; groupKey?: string; serviceId?: string; /** Optional text that goes with the files (José 23/12). */ message?: string };
 export type WhatsappTextRequest = { text: string; groupKey: string; serviceId?: string };
@@ -79,26 +81,50 @@ export function whatsappDefaultChoice(client: GroupedClient): WhatsappChoice | n
 
 export const hasWhatsappGroup = (client: GroupedClient): boolean => whatsappChoices(client).length > 0;
 
-type OfferMessage = { seq: number; kind?: string; at: string; deletedAt?: string | null; bot?: boolean; media?: { mediaId?: string; mime?: string; animated?: boolean } | null; whatsappForward?: WhatsappForward | null };
+type SendableMedia = { mediaId?: string; mime?: string; animated?: boolean; fileName?: string };
+export type WhatsappSendable = { kind?: string; deletedAt?: string | Date | null; bot?: boolean; media?: SendableMedia | null };
+type OfferMessage = WhatsappSendable & { seq: number; at: string; whatsappForward?: WhatsappForward | null };
 
-const isForwardable = (message: OfferMessage): boolean => {
+/** Pages and programs, which a client should never receive from the company. */
+const BLOCKED_MIME = /^(text\/html|application\/xhtml\+xml|image\/svg\+xml|text\/javascript|application\/(javascript|x-msdownload|x-msdos-program|x-msi|x-sh|x-apple-diskimage|java-archive|vnd\.android\.package-archive|vnd\.microsoft\.portable-executable))\b/i;
+const BLOCKED_NAME = /\.(html?|xhtml|shtml|svgz?|m?js|exe|msi|bat|cmd|com|scr|ps1|vbs|sh|apk|jar|dmg|pkg)$/i;
+
+/** A photo, a video or a document of a person: what can go to the group. The one rule of server, web and APK. */
+export function isWhatsappForwardable(message: WhatsappSendable): boolean {
   const media = message.media;
   if (message.deletedAt || message.bot || !media?.mediaId || media.animated) return false;
   if (message.kind === 'image') return Boolean(media.mime?.startsWith('image/'));
-  return message.kind === 'video' && Boolean(media.mime?.startsWith('video/'));
-};
+  if (message.kind === 'video') return Boolean(media.mime?.startsWith('video/'));
+  return message.kind === 'file' && !BLOCKED_MIME.test(media.mime ?? '') && !BLOCKED_NAME.test(media.fileName ?? '');
+}
+
+/** How many of each kind; a message not loaded counts as a photo. */
+export function whatsappCounts(kinds: readonly (string | undefined)[]): WhatsappCounts {
+  const videos = kinds.filter((one) => one === 'video').length;
+  const files = kinds.filter((one) => one === 'file').length;
+  return { photos: kinds.length - videos - files, videos, files };
+}
+
+const some = (count: number, one: string): string | null => (count ? `${count} ${one}${count === 1 ? '' : 's'}` : null);
+/** «2 fotos · 1 video · 1 archivo». */
+export const whatsappCountsLine = ({ photos, videos, files }: WhatsappCounts): string => [some(photos, 'foto'), some(videos, 'video'), some(files, 'archivo')].filter(Boolean).join(' · ');
+
+/** What a document's tile says: «PDF», «XLSX», else «Archivo». */
+export function whatsappFileTag(media: { fileName?: string; mime?: string } | null | undefined): string {
+  const extension = /\.([a-z0-9]{2,5})$/i.exec(media?.fileName?.trim() ?? '')?.[1];
+  if (extension) return extension.toUpperCase();
+  return media?.mime === 'application/pdf' ? 'PDF' : 'Archivo';
+}
+
 const ANSWERS: readonly (WhatsappForwardStatus | undefined)[] = ['sent', 'later', 'skipped'];
 const answered = (message: OfferMessage): boolean => ANSWERS.includes(message.whatsappForward?.status);
-const countOf = (messages: readonly OfferMessage[]) => {
-  const photos = messages.filter((one) => one.kind === 'image').length;
-  return { seqs: messages.map((one) => one.seq), photos, videos: messages.length - photos };
-};
+const countOf = (messages: readonly OfferMessage[]) => ({ seqs: messages.map((one) => one.seq), ...whatsappCounts(messages.map((one) => one.kind)) });
 
 /** The photos and videos posted after the last answer and in the last hours; null when there is nothing to ask. */
 export function whatsappOffer(messages: readonly OfferMessage[], now: number): WhatsappOffer | null {
   const sorted = [...messages].sort((a, b) => a.seq - b.seq);
   const lastAnswer = sorted.reduce((last, one) => (answered(one) ? one.seq : last), -1);
-  const asked = sorted.filter((one) => one.seq > lastAnswer && isForwardable(one) && !answered(one) && now - Date.parse(one.at) <= WHATSAPP_OFFER_WINDOW_MS).slice(-WHATSAPP_SEND_MAX);
+  const asked = sorted.filter((one) => one.seq > lastAnswer && one.kind !== 'file' && isWhatsappForwardable(one) && !answered(one) && now - Date.parse(one.at) <= WHATSAPP_OFFER_WINDOW_MS).slice(-WHATSAPP_SEND_MAX);
   if (!asked.length) return null;
   const failed = [...asked].reverse().find((one) => one.whatsappForward?.status === 'failed')?.whatsappForward?.message;
   const sending = asked.some((one) => one.whatsappForward?.status === 'sending');
@@ -107,7 +133,7 @@ export function whatsappOffer(messages: readonly OfferMessage[], now: number): W
 
 /** What «Ahora no» left this week, oldest first; null when nothing waits. */
 export function whatsappPending(messages: readonly OfferMessage[], now: number): WhatsappPending | null {
-  const waiting = [...messages].sort((a, b) => a.seq - b.seq).filter((one) => isForwardable(one) && one.whatsappForward?.status === 'later' && now - Date.parse(one.at) <= WHATSAPP_PENDING_WINDOW_MS);
+  const waiting = [...messages].sort((a, b) => a.seq - b.seq).filter((one) => isWhatsappForwardable(one) && one.whatsappForward?.status === 'later' && now - Date.parse(one.at) <= WHATSAPP_PENDING_WINDOW_MS);
   return waiting.length ? countOf(waiting) : null;
 }
 
@@ -116,14 +142,14 @@ export const whatsappPendingLine = (count: number): string => `${count} sin envi
 export const whatsappWaitingChip = 'Sin enviar al grupo';
 export const whatsappSentChip = (groupName: string): string => `En el grupo · ${groupName}`;
 
-function whatGoes(offer: Pick<WhatsappOffer, 'photos' | 'videos'>): string {
-  const total = offer.photos + offer.videos;
-  if (total === 1) return offer.photos ? 'esta foto' : 'este video';
-  if (!offer.videos) return `estas ${total} fotos`;
-  return offer.photos ? `estos ${total} archivos` : `estos ${total} videos`;
+function whatGoes({ photos, videos, files }: WhatsappCounts): string {
+  const total = photos + videos + files;
+  if (total === 1) return photos ? 'esta foto' : videos ? 'este video' : 'este archivo';
+  if (photos === total) return `estas ${total} fotos`;
+  return videos === total ? `estos ${total} videos` : `estos ${total} archivos`;
 }
 
-export const whatsappOfferQuestion = (offer: Pick<WhatsappOffer, 'photos' | 'videos'>, groupName: string): string => `¿Enviamos ${whatGoes(offer)} al grupo de WhatsApp con el cliente «${groupName}»?`;
+export const whatsappOfferQuestion = (counts: WhatsappCounts, groupName: string): string => `¿Enviamos ${whatGoes(counts)} al grupo de WhatsApp con el cliente «${groupName}»?`;
 export const whatsappSentLine = (count: number, groupName: string): string => `${count === 1 ? 'Enviado' : `${count} enviados`} al grupo «${groupName}»`;
 
 const keyOf = (raw: unknown): string | undefined => {

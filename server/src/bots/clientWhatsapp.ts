@@ -2,7 +2,9 @@ import { model, Schema, Types } from 'mongoose';
 import {
   canManageMembers,
   formRunAnswer,
+  isWhatsappForwardable,
   whatsappChoices,
+  whatsappCounts,
   whatsappDefaultChoice,
   whatsappOffer,
   whatsappSendRequestOf,
@@ -31,8 +33,8 @@ import { expectLateAnswer } from './lateAnswers.js';
 
 /**
  * The client's WhatsApp group from its channel (José 23/12, prototype «Obrix fotos al grupo de WhatsApp»): «Ahora no»
- * leaves them waiting a week (`later`); the banner's «Enviar» sends the channel's photos and videos to
- * the group through Portal (`enviar_archivos_al_grupo_del_cliente`), «No» only marks them; the «WhatsApp» tab lists
+ * leaves them waiting a week (`later`); the banner's «Enviar» sends the channel's photos, videos and
+ * documents to the group through Portal (`enviar_archivos_al_grupo_del_cliente`), «No» only marks them; the «WhatsApp» tab lists
  * what went and lets an admin write to the group as the company's number (`enviar_mensaje_al_grupo_del_cliente`).
  * Portal resolves the group again from the run's service (only `servicioId` goes, never `clienteId`: Portal takes one) and
  * agentes and Portal refuse anyone but an admin: here is the first lock, not the only one.
@@ -157,7 +159,7 @@ async function botIdsAmong(ids: readonly Types.ObjectId[]): Promise<Set<string>>
 }
 
 async function recentMedia(chatId: Types.ObjectId, now: Date): Promise<(ForwardMessage & { bot: boolean })[]> {
-  const found = await MessageModel.find({ chatId, at: { $gte: new Date(now.getTime() - WHATSAPP_PENDING_WINDOW_MS) }, kind: { $in: ['image', 'video'] } }).select('seq kind media deletedAt at senderId whatsappForward').lean<ForwardMessage[]>();
+  const found = await MessageModel.find({ chatId, at: { $gte: new Date(now.getTime() - WHATSAPP_PENDING_WINDOW_MS) }, kind: { $in: ['image', 'video', 'file'] } }).select('seq kind media deletedAt at senderId whatsappForward').lean<ForwardMessage[]>();
   const bots = await botIdsAmong([...new Set(found.map((one) => String(one.senderId)))].map((id) => new Types.ObjectId(id)));
   return found.map((one) => ({ ...one, bot: bots.has(String(one.senderId)) }));
 }
@@ -193,11 +195,11 @@ async function markForward(chatId: Types.ObjectId, seqs: readonly number[], mark
   await MessageModel.updateMany({ chatId, seq: { $in: seqs } }, { $set: { whatsappForward: mark } });
 }
 
-/** What the banner may answer: photos and videos of THIS channel sent by a person; null if any is not. */
+/** What may go: photos, videos and documents of THIS channel sent by a person; null if any is not. */
 async function forwardable(chatId: Types.ObjectId, seqs: readonly number[]): Promise<ForwardMessage[] | null> {
   const found = await MessageModel.find({ chatId, seq: { $in: seqs } }).select('seq kind media deletedAt at senderId whatsappForward').lean<ForwardMessage[]>();
   const bots = await botIdsAmong(found.map((one) => one.senderId));
-  const ok = found.length === seqs.length && found.every((one) => !one.deletedAt && !bots.has(String(one.senderId)) && one.media?.mediaId && ((one.kind === 'image' && one.media.mime?.startsWith('image/')) || (one.kind === 'video' && one.media.mime?.startsWith('video/'))));
+  const ok = found.length === seqs.length && found.every((one) => isWhatsappForwardable({ ...one, bot: bots.has(String(one.senderId)) }));
   return ok ? found.sort((a, b) => a.seq - b.seq) : null;
 }
 
@@ -205,20 +207,27 @@ async function nameOf(userId: Types.ObjectId): Promise<string> {
   return (await UserModel.findById(userId).select('name').lean())?.name ?? 'Alguien';
 }
 
-/** What ties the files of one send into one WhatsApp album; a file alone has none. */
+/** What ties the photos and videos of one send into one WhatsApp album; one alone, or a document, has none. */
 type Album = { id: string; fotos: number; videos: number };
 type Delivery = { asked: AskedService; where: Where; client: Client; choice: WhatsappChoice; album?: Album };
 
 function albumOf(entryId: Types.ObjectId, messages: readonly ForwardMessage[]): Album | undefined {
-  if (messages.length < 2) return undefined;
-  const videos = messages.filter((one) => one.kind === 'video').length;
-  return { id: String(entryId), fotos: messages.length - videos, videos };
+  const { photos, videos } = whatsappCounts(messages.map((one) => one.kind));
+  return photos + videos < 2 ? undefined : { id: String(entryId), fotos: photos, videos };
+}
+
+const PORTAL_KIND: Record<string, string> = { image: 'foto', video: 'video', file: 'archivo' };
+
+/** The file as Portal's tool takes it. A document always has a name: it is what the client reads in WhatsApp. */
+function fileOf(one: ForwardMessage) {
+  const nameless = one.media?.mime === 'application/pdf' ? 'archivo.pdf' : 'archivo';
+  const name = one.media?.fileName || (one.kind === 'file' ? nameless : undefined);
+  return { url: deps.fileUrl(one._id), tipo: PORTAL_KIND[one.kind] ?? 'archivo', ...(name ? { nombre: name } : {}) };
 }
 
 /** One file to the group: null when Portal says it went, else why not. */
 async function sendFile({ asked, where, client, choice, album }: Delivery, one: ForwardMessage, caption?: string): Promise<string | null> {
-  const file = { url: deps.fileUrl(one._id), tipo: one.kind === 'video' ? 'video' : 'foto', ...(one.media?.fileName ? { nombre: one.media.fileName } : {}) };
-  const answer = await formRunAnswer(deps.runner(asked, { ...where, serviceId: serviceFor(client, choice) }, WHATSAPP_FILES_TOOL, { archivos: [file], ...(caption ? { mensaje: caption } : {}), ...(album ? { album } : {}) }), WHATSAPP_SEND_FAILED).catch((error: unknown) => {
+  const answer = await formRunAnswer(deps.runner(asked, { ...where, serviceId: serviceFor(client, choice) }, WHATSAPP_FILES_TOOL, { archivos: [fileOf(one)], ...(caption ? { mensaje: caption } : {}), ...(album && one.kind !== 'file' ? { album } : {}) }), WHATSAPP_SEND_FAILED).catch((error: unknown) => {
     console.error('[client-whatsapp] envío fallido:', error instanceof Error ? error.message : error);
     return { message: WHATSAPP_SEND_FAILED };
   });
@@ -227,8 +236,8 @@ async function sendFile({ asked, where, client, choice, album }: Delivery, one: 
 
 /**
  * One run per file, in order: each photo keeps its own result, so a retry repeats only what did not go, and one run
- * never outlasts the 15 s agentes waits. The caption travels with the first file that goes, and every run names the
- * same album, so the group sees them together (José 23/12).
+ * never outlasts the 15 s agentes waits. The caption travels with the first file that goes, and every photo and video
+ * names the same album, so the group sees them together (José 23/12).
  */
 async function sendFiles(delivery: Delivery, messages: readonly ForwardMessage[], entryId: Types.ObjectId, caption?: string): Promise<void> {
   const { client, where, choice } = delivery;
@@ -259,7 +268,7 @@ export async function forwardToWhatsapp(workspaceId: string, clientId: string, u
   if (!asked || !client) return { status: 404, body: { ...notFound() } };
   if (!(await isAdmin(workspaceId, userId))) return forbidden();
   const messages = await forwardable(client.chatId, request.seqs);
-  if (!messages) return refuse(400, 'not_forwardable', 'Solo van al grupo las fotos y los videos del canal.');
+  if (!messages) return refuse(400, 'not_forwardable', 'Al grupo van las fotos, los videos y los documentos que envió una persona en este canal.');
   const now = deps.now();
   if (request.answer !== 'send') {
     // «Ahora no» waits a week in the pill and the tab; «skip» lets it go for good.

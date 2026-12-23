@@ -61,7 +61,7 @@ export function SeleccionDeMensaje(params: {
   appIds?: ReadonlySet<string>;
   /** «Guardar en el Drive» (José 22/12): only in a client's channel, for who sees its Drive, when all are savable. */
   onGuardarEnDrive?: (seqs: number[]) => void;
-  /** «Enviar al grupo de WhatsApp» (José 23/12): a client's channel with a group, for a space admin, on photos and videos. */
+  /** «Enviar al grupo de WhatsApp» (José 23/12): a client's channel with a group, for a space admin, on photos, videos and documents. */
   onEnviarAlGrupo?: (seqs: number[]) => void;
 }) {
   const colores = useColores();

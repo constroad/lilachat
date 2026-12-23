@@ -96,7 +96,7 @@ describe('GET whatsapp', () => {
     expect(reply.body.choices.map((one: { key: string; serviceId?: string; label: string }) => [one.label, one.serviceId ?? null])).toEqual([['Aucallama', 'srv-320'], ['Grupo del cliente', null]]);
     expect(reply.body.default_key).toBe(GROUP.id);
     expect(reply.body.can_write).toBe(true);
-    expect(reply.body.offer).toEqual({ seqs: [1, 2], photos: 1, videos: 1 });
+    expect(reply.body.offer).toEqual({ seqs: [1, 2], photos: 1, videos: 1, files: 0 });
     expect(reply.body.pending).toBeNull();
     expect(reply.body.marks).toEqual([]);
     expect(reply.body.log).toEqual([]);
@@ -161,6 +161,46 @@ describe('POST whatsapp/forward', () => {
     expect((await send()).status).toBe(202);
     await settle();
   });
+  describe('PDF and other files (José 23/12)', () => {
+    const PDF = { mediaId: 'd1', url: '/media/c/1.pdf', mime: 'application/pdf', fileName: 'Valorización 3.pdf' };
+    const post = (seqs: number[], message?: string) => request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs, answer: 'send', groupKey: GROUP.id, ...(message ? { message } : {}) });
+    beforeEach(async () => {
+      const recent = new Date(NOW.getTime() - 5 * 60_000);
+      await MessageModel.create([
+        { chatId, seq: 6, senderId: jose, clientKey: 'k6', kind: 'file', media: PDF, at: recent },
+        { chatId, seq: 7, senderId: jose, clientKey: 'k7', kind: 'image', media: { mediaId: 'i7', url: '/media/c/7.jpg', mime: 'image/jpeg' }, at: recent },
+        { chatId, seq: 8, senderId: jose, clientKey: 'k8', kind: 'file', media: { mediaId: 'h1', url: '/media/c/a.html', mime: 'text/html', fileName: 'a.html' }, at: recent },
+      ]);
+    });
+    it('a PDF goes as a file with its name and its message, and keeps its mark and its line in the tab', async () => {
+      expect((await post([6], 'La valorización')).status).toBe(202);
+      await settle();
+      expect(calls).toHaveLength(1);
+      expect(calls[0]!.context).toEqual({ archivos: [{ url: expect.stringContaining('/api/bots/files/'), tipo: 'archivo', nombre: 'Valorización 3.pdf' }], mensaje: 'La valorización' });
+      const after = (await request(app).get(base()).set(auth(jose))).body;
+      expect(after.marks).toEqual([{ seq: 6, status: 'sent', group: GROUP.name }]);
+      expect(after.log).toEqual([expect.objectContaining({ status: 'sent', files: [{ seq: 6, kind: 'file' }] })]);
+    });
+    it('with photos: only the photos name the album, and it does not count the file', async () => {
+      await post([1, 6, 7]);
+      await settle();
+      expect(calls.map((one) => (one.context.archivos as { tipo: string }[])[0]!.tipo)).toEqual(['foto', 'archivo', 'foto']);
+      expect(calls[0]!.context.album).toEqual({ id: expect.any(String), fotos: 2, videos: 0 });
+      expect(calls[2]!.context.album).toEqual(calls[0]!.context.album);
+      expect(calls[1]!.context).not.toHaveProperty('album');
+    });
+    it('one photo with a file has no album; a file without a name still has one', async () => {
+      await MessageModel.updateOne({ chatId, seq: 6 }, { $unset: { 'media.fileName': 1 } });
+      await post([6, 7]);
+      await settle();
+      expect(calls.some((one) => 'album' in one.context)).toBe(false);
+      expect((calls[0]!.context.archivos as { nombre: string }[])[0]!.nombre).toBe('archivo.pdf');
+    });
+    it('a page never goes, and nothing of that send does', async () => {
+      expect((await post([6, 8])).status).toBe(400);
+      expect(calls).toEqual([]);
+    });
+  });
   it('a service with its own group sends with that service', async () => {
     await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320' });
     await settle();
@@ -170,12 +210,12 @@ describe('POST whatsapp/forward', () => {
   it('«Ahora no» leaves them waiting: no banner, a pending list and a chip each; later they still go', async () => {
     expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'later' })).status).toBe(200);
     const after = (await request(app).get(base()).set(auth(jose))).body;
-    expect(after).toMatchObject({ offer: null, pending: { seqs: [1, 2], photos: 1, videos: 1 }, marks: [{ seq: 1, status: 'later' }, { seq: 2, status: 'later' }] });
+    expect(after).toMatchObject({ offer: null, pending: { seqs: [1, 2], photos: 1, videos: 1, files: 0 }, marks: [{ seq: 1, status: 'later' }, { seq: 2, status: 'later' }] });
     expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: GROUP.id })).status).toBe(202);
     await settle();
     const sent = (await request(app).get(base()).set(auth(jose))).body;
     expect(sent.marks).toEqual([{ seq: 1, status: 'sent', group: GROUP.name }, { seq: 2, status: 'later' }]);
-    expect((await request(app).get(base()).set(auth(jose))).body.pending).toEqual({ seqs: [2], photos: 0, videos: 1 });
+    expect((await request(app).get(base()).set(auth(jose))).body.pending).toEqual({ seqs: [2], photos: 0, videos: 1, files: 0 });
   });
   it('«No» marks them and asks nothing of Portal', async () => {
     const reply = await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'skip' });
@@ -187,7 +227,7 @@ describe('POST whatsapp/forward', () => {
     refusal = 'El cliente no tiene grupo de WhatsApp.';
     await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'send', groupKey: GROUP.id });
     await settle();
-    expect((await request(app).get(base()).set(auth(jose))).body.offer).toEqual({ seqs: [1, 2], photos: 1, videos: 1, failed: 'El cliente no tiene grupo de WhatsApp.' });
+    expect((await request(app).get(base()).set(auth(jose))).body.offer).toEqual({ seqs: [1, 2], photos: 1, videos: 1, files: 0, failed: 'El cliente no tiene grupo de WhatsApp.' });
   });
   it('only an admin; never a text, a bot photo, an unknown group or another chat', async () => {
     expect((await request(app).post(`${base()}/forward`).set(auth(ana)).send({ seqs: [1], answer: 'skip' })).status).toBe(403);

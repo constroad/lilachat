@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isWhatsappForwardable,
+  whatsappCounts,
+  whatsappCountsLine,
+  whatsappFileTag,
   WHATSAPP_OFFER_WINDOW_MS,
   whatsappChoices,
   whatsappDefaultChoice,
@@ -76,7 +80,7 @@ describe('the WhatsApp tab', () => {
 describe('whatsappOffer', () => {
   it('the photos and videos of the last hours nobody answered, oldest first', () => {
     const offer = whatsappOffer([photo(3, 30), video(4, 10), photo(5, 2)], NOW);
-    expect(offer).toEqual({ seqs: [3, 4, 5], photos: 2, videos: 1 });
+    expect(offer).toEqual({ seqs: [3, 4, 5], photos: 2, videos: 1, files: 0 });
   });
   it('leaves out what was answered, deleted, too old, a sticker or a document', () => {
     const messages = [
@@ -95,8 +99,8 @@ describe('whatsappOffer', () => {
     expect(whatsappOffer(messages, NOW)?.seqs).toEqual([3]);
   });
   it('a send in course or a failure still holds the banner, with what failed offered again', () => {
-    expect(whatsappOffer([photo(1, 2, { whatsappForward: { status: 'sending', by: 'u1', at: at(1) } })], NOW)).toEqual({ seqs: [1], photos: 1, videos: 0, sending: true });
-    expect(whatsappOffer([photo(1, 2, { whatsappForward: { status: 'failed', by: 'u1', at: at(1), message: 'Sin grupo' } })], NOW)).toEqual({ seqs: [1], photos: 1, videos: 0, failed: 'Sin grupo' });
+    expect(whatsappOffer([photo(1, 2, { whatsappForward: { status: 'sending', by: 'u1', at: at(1) } })], NOW)).toEqual({ seqs: [1], photos: 1, videos: 0, files: 0, sending: true });
+    expect(whatsappOffer([photo(1, 2, { whatsappForward: { status: 'failed', by: 'u1', at: at(1), message: 'Sin grupo' } })], NOW)).toEqual({ seqs: [1], photos: 1, videos: 0, files: 0, failed: 'Sin grupo' });
   });
 });
 
@@ -105,7 +109,7 @@ describe('whatsappPending', () => {
   it('«Ahora no» leaves them waiting a week, and the banner does not ask again', () => {
     const messages = [photo(1, 30, later(30)), video(2, 30), photo(3, 2)];
     messages[1] = { ...messages[1]!, ...later(30) } as never;
-    expect(whatsappPending(messages, NOW)).toEqual({ seqs: [1, 2], photos: 1, videos: 1 });
+    expect(whatsappPending(messages, NOW)).toEqual({ seqs: [1, 2], photos: 1, videos: 1, files: 0 });
     expect(whatsappOffer(messages, NOW)?.seqs).toEqual([3]);
     expect(whatsappPendingLine(2)).toBe('2 sin enviar al grupo');
   });
@@ -115,13 +119,54 @@ describe('whatsappPending', () => {
   });
 });
 
+describe('PDF and other files (José 23/12: «agrégalo para PDF y otros archivos»)', () => {
+  const file = (fileName: string, mime: string, extra: Record<string, unknown> = {}) => ({ seq: 9, kind: 'file', at: at(5), media: { mediaId: 'f9', mime, fileName }, ...extra });
+  it('a document of a person can go; so do its photos and videos, never a text, a voice note, a GIF or a bot message', () => {
+    expect(isWhatsappForwardable(file('Valorización 3.pdf', 'application/pdf'))).toBe(true);
+    expect(isWhatsappForwardable(file('metrados.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))).toBe(true);
+    expect(isWhatsappForwardable(file('plano.dwg', 'application/octet-stream'))).toBe(true);
+    expect(isWhatsappForwardable(photo(1))).toBe(true);
+    expect(isWhatsappForwardable(video(1))).toBe(true);
+    expect(isWhatsappForwardable({ seq: 1, kind: 'text', at: at(1) })).toBe(false);
+    expect(isWhatsappForwardable({ seq: 1, kind: 'audio', at: at(1), media: { mediaId: 'a', mime: 'audio/ogg' } })).toBe(false);
+    expect(isWhatsappForwardable(photo(1, 1, { media: { mediaId: 'g', mime: 'image/gif', animated: true } }))).toBe(false);
+    expect(isWhatsappForwardable(file('a.pdf', 'application/pdf', { bot: true }))).toBe(false);
+    expect(isWhatsappForwardable(file('a.pdf', 'application/pdf', { deletedAt: at(1) }))).toBe(false);
+  });
+  it('a page or a program never goes to a client, by its type or its name', () => {
+    expect(isWhatsappForwardable(file('a.html', 'text/html'))).toBe(false);
+    expect(isWhatsappForwardable(file('a', 'text/html; charset=utf-8'))).toBe(false);
+    expect(isWhatsappForwardable(file('logo.svg', 'image/svg+xml'))).toBe(false);
+    expect(isWhatsappForwardable(file('Setup.EXE', 'application/octet-stream'))).toBe(false);
+    expect(isWhatsappForwardable(file('app.apk', 'application/vnd.android.package-archive'))).toBe(false);
+  });
+  it('the server never offers one by itself, but one left for later waits', () => {
+    expect(whatsappOffer([file('a.pdf', 'application/pdf')], NOW)).toBeNull();
+    expect(whatsappPending([file('a.pdf', 'application/pdf', { whatsappForward: { status: 'later', by: 'u1', at: at(1) } })], NOW)).toEqual({ seqs: [9], photos: 0, videos: 0, files: 1 });
+  });
+  it('counts and names each kind', () => {
+    expect(whatsappCounts(['image', 'video', 'file', 'file', undefined])).toEqual({ photos: 2, videos: 1, files: 2 });
+    expect(whatsappCountsLine({ photos: 2, videos: 1, files: 1 })).toBe('2 fotos · 1 video · 1 archivo');
+    expect(whatsappCountsLine({ photos: 0, videos: 0, files: 3 })).toBe('3 archivos');
+    expect(whatsappFileTag({ fileName: 'Valorización 3.pdf', mime: 'application/pdf' })).toBe('PDF');
+    expect(whatsappFileTag({ fileName: 'sin extension', mime: 'application/pdf' })).toBe('PDF');
+    expect(whatsappFileTag({ fileName: 'raro.extensionlarga' })).toBe('Archivo');
+    expect(whatsappFileTag(undefined)).toBe('Archivo');
+  });
+  it('asks about it by its kind', () => {
+    expect(whatsappOfferQuestion({ photos: 0, videos: 0, files: 1 }, 'G')).toBe('¿Enviamos este archivo al grupo de WhatsApp con el cliente «G»?');
+    expect(whatsappOfferQuestion({ photos: 1, videos: 0, files: 1 }, 'G')).toBe('¿Enviamos estos 2 archivos al grupo de WhatsApp con el cliente «G»?');
+    expect(whatsappOfferQuestion({ photos: 0, videos: 0, files: 2 }, 'G')).toBe('¿Enviamos estos 2 archivos al grupo de WhatsApp con el cliente «G»?');
+  });
+});
+
 describe('whatsappOfferQuestion', () => {
   it('says what goes and where', () => {
-    expect(whatsappOfferQuestion({ seqs: [1], photos: 1, videos: 0 }, GROUP.name)).toBe('¿Enviamos esta foto al grupo de WhatsApp con el cliente «Obra Recapeo · Constroad»?');
-    expect(whatsappOfferQuestion({ seqs: [1], photos: 0, videos: 1 }, 'G')).toBe('¿Enviamos este video al grupo de WhatsApp con el cliente «G»?');
-    expect(whatsappOfferQuestion({ seqs: [1, 2, 3], photos: 3, videos: 0 }, 'G')).toBe('¿Enviamos estas 3 fotos al grupo de WhatsApp con el cliente «G»?');
-    expect(whatsappOfferQuestion({ seqs: [1, 2], photos: 0, videos: 2 }, 'G')).toBe('¿Enviamos estos 2 videos al grupo de WhatsApp con el cliente «G»?');
-    expect(whatsappOfferQuestion({ seqs: [1, 2], photos: 1, videos: 1 }, 'G')).toBe('¿Enviamos estos 2 archivos al grupo de WhatsApp con el cliente «G»?');
+    expect(whatsappOfferQuestion({ seqs: [1], photos: 1, videos: 0, files: 0 }, GROUP.name)).toBe('¿Enviamos esta foto al grupo de WhatsApp con el cliente «Obra Recapeo · Constroad»?');
+    expect(whatsappOfferQuestion({ seqs: [1], photos: 0, videos: 1, files: 0 }, 'G')).toBe('¿Enviamos este video al grupo de WhatsApp con el cliente «G»?');
+    expect(whatsappOfferQuestion({ seqs: [1, 2, 3], photos: 3, videos: 0, files: 0 }, 'G')).toBe('¿Enviamos estas 3 fotos al grupo de WhatsApp con el cliente «G»?');
+    expect(whatsappOfferQuestion({ seqs: [1, 2], photos: 0, videos: 2, files: 0 }, 'G')).toBe('¿Enviamos estos 2 videos al grupo de WhatsApp con el cliente «G»?');
+    expect(whatsappOfferQuestion({ seqs: [1, 2], photos: 1, videos: 1, files: 0 }, 'G')).toBe('¿Enviamos estos 2 archivos al grupo de WhatsApp con el cliente «G»?');
   });
 });
 

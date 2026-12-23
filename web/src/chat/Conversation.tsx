@@ -183,7 +183,7 @@ export function Conversation(props: {
   const hasWhatsapp = isClientChannel && client ? hasWhatsappGroup(client) : false;
   // Only a space's admin sees any of it (José 23/12): nobody else even asks (the server answers them 403).
   const whatsappTarget = hasWhatsapp && client?.access?.admin && props.jwtParaEnlaces && chat.workspaceId ? { jwt: props.jwtParaEnlaces, spaceId: chat.workspaceId, clientId: client.id } : null;
-  const lastMediaSeq = props.mensajes?.reduce((last, one) => (one.kind === 'image' || one.kind === 'video' ? Math.max(last, one.seq) : last), 0);
+  const lastMediaSeq = props.mensajes?.reduce((last, one) => (one.kind === 'image' || one.kind === 'video' || one.kind === 'file' ? Math.max(last, one.seq) : last), 0);
   const whatsapp = useClientWhatsapp(whatsappTarget, chat.id, lastMediaSeq);
   const tabs = client ? channelTabsFor(client.access, hasStages, compact, hasWhatsapp) : (['chat'] as ChannelTab[]);
   const holdsPending = checklistHoldsPending(client?.access, hasStages, compact);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Loader2, Send, TriangleAlert } from 'lucide-react';
-import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX } from '@lilachat/shared';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, whatsappCounts, whatsappCountsLine } from '@lilachat/shared';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { TAB_BODY, TAB_SCROLL } from '../ClientTabPartsWeb';
 import { writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
@@ -19,11 +19,7 @@ type Lookup = ReadonlyMap<number, MensajeEnPantalla>;
 
 const TIME = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-function filesLine(entry: WhatsappLogEntry): string {
-  const photos = entry.files.filter((one) => one.kind === 'image').length;
-  const videos = entry.files.length - photos;
-  return [photos ? `${photos} ${photos === 1 ? 'foto' : 'fotos'}` : null, videos ? `${videos} ${videos === 1 ? 'video' : 'videos'}` : null].filter(Boolean).join(' · ');
-}
+const filesLine = (entry: WhatsappLogEntry): string => whatsappCountsLine(whatsappCounts(entry.files.map((one) => one.kind)));
 
 function GroupHead({ name }: { name: string }) {
   return (
@@ -66,7 +62,7 @@ function LogEntry({ entry, bySeq }: { entry: WhatsappLogEntry; bySeq: Lookup }) 
     <li data-testid={`whatsapp-entrada-${entry.id}`} className="wa-entry-in ml-auto flex max-w-[84%] flex-col gap-1.5 rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
       {entry.kind === 'files' ? (
         <div role="group" aria-label={filesLine(entry)} className="grid grid-cols-[repeat(4,46px)] gap-[3px]">
-          {entry.files.map((file) => <WhatsappThumb key={file.seq} message={bySeq.get(file.seq)} className="h-[46px] w-[46px] rounded-lg" />)}
+          {entry.files.map((file) => <WhatsappThumb key={file.seq} message={bySeq.get(file.seq)} kind={file.kind} className="h-[46px] w-[46px] rounded-lg" />)}
         </div>
       ) : null}
       {entry.text ? <p className="whitespace-pre-wrap break-words text-[15px] text-on-surface">{entry.text}</p> : null}

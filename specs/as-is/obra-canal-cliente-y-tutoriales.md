@@ -46,10 +46,19 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   con sus 5 s para deshacer. APK: la misma ventana es una hoja (`WhatsappSendSheet.tsx`, `ui/Sheet` keyboard="avoid")
   que abre «Enviar al grupo» de la barra de selección; ahí «Deshacer» vuelve a elegir sin llamar al server y lo que
   se deja fuera no queda pendiente. Lo que sigue sobre banner y píldora describe la versión de la mañana del 23/12.
+- **PDF y otros archivos (José 23/12: «agrégalo para PDF y otros archivos»).** Un documento del canal (`kind: 'file'`)
+  se envía igual que una foto. La regla de qué puede ir es una sola, `isWhatsappForwardable` (shared), y la usan
+  server, web y APK: foto, video o documento de una persona, ya subido y sin eliminar. Quedan fuera los GIF, las notas
+  de voz, lo que mandan los bots, las páginas (html, svg, js) y los programas (exe, apk, msi…), por tipo o por nombre.
+  - A Portal va con `tipo: 'archivo'` y `nombre` siempre (es lo que lee el cliente; sin nombre, «archivo.pdf» o
+    «archivo»). Nunca lleva `album`: el álbum cuenta solo fotos y videos, y existe desde 2 de esos.
+  - La ventana pregunta «¿Enviamos este archivo / estos N archivos…?»; la miniatura es la primera página con su tipo
+    («PDF») o, sin página, un icono con el tipo (`whatsappFileTag`). La pestaña cuenta «1 foto · 1 archivo».
+  - El server no los ofrece solo (`whatsappOffer`). El tope es de Portal y lila: 10 MB por archivo, con su motivo.
 - **Una foto, un envío (23/12).** `sendFiles` llama a la herramienta de Portal una vez por archivo, en orden, y el
   mensaje opcional va con el primero que sale. Cada foto guarda su propio resultado: si una falla, las demás quedan
   `sent`, la línea de la pestaña dice «Salieron N de M. <motivo>» y el reintento repite solo la que falta.
-  Con 2 o más archivos, cada llamada lleva el mismo `album {id, fotos, videos}` (el id es la línea de la pestaña): lila
+  Con 2 o más fotos o videos, cada llamada de esas lleva el mismo `album {id, fotos, videos}` (el id es la línea de la pestaña): lila
   abre un álbum y el grupo los ve juntos. Lo que se reintenta va en un envío nuevo, fuera de ese álbum.
 - **Nunca dos veces (23/12):** `send` responde 409 «Ya se está enviando o ya está en el grupo» si alguna foto está
   `sent`, o `sending` desde hace menos de 10 minutos (`STALE_SENDING_MS`: un envío cortado por un reinicio se puede
@@ -81,7 +90,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   - `GET /api/workspaces/:id/clients/:clientId/whatsapp` devuelve `{choices, default_key, can_write, offer, pending, marks, log}` a
     un admin; a otro miembro del canal, 403; a quien no es del canal, 404.
   - `POST …/whatsapp/forward {seqs, answer: send|later|skip, groupKey, serviceId?, message?}`: solo un admin (si no, 403). Solo
-    acepta fotos y videos de personas de ese canal (si no, 400). «No» marca los mensajes
+    acepta fotos, videos y documentos de personas de ese canal (si no, 400). «No» marca los mensajes
     (`message.whatsappForward`) y responde 200. «Sí» los marca «sending», responde 202 y después llama a Portal
     (`enviar_archivos_al_grupo_del_cliente`, con `archivos: [{url firmada por 15 min, tipo, nombre?}]` y un `mensaje` opcional de hasta 1000 caracteres; el texto queda en la pestaña junto a las fotos. Solo va `servicioId`, nunca `clienteId`, porque Portal acepta uno solo) y los deja «sent» o
     «failed».

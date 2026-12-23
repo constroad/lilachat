@@ -3,8 +3,8 @@ import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { CheckCircle2, Trash2, X } from 'lucide-react-native';
 import { AREA_METHOD_LABELS, arDiagonalRows, areaEditRequest, isArWarning, savedTapesOf, zoneChipsOf, zoneCorrectionOf, zoneRemoveAsk, type AdditionalArea, type AreaDocument, type ZoneGeometry } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
-import { BottomAction, ObservationHeader } from '../observations/ObservationParts';
-import { ZONE_FIELD_CLASS, ZoneSection } from './ZoneSection';
+import { ObservationHeader } from '../observations/ObservationParts';
+import { ZONE_FIELD_CLASS, ZoneSection, ZoneBottomAction } from './ZoneSection';
 import type { ObservationTarget } from '../observations/useObservations';
 import { WholePhoto } from './ArPlanCard';
 import { useAreaEdit } from './useAreas';
@@ -128,7 +128,7 @@ export function ZoneEditScreen(props: Props) {
         {request ? <RemoveZone ask={zoneRemoveAsk(props.number, props.report.totals, area)} busy={write.busy} confirming={confirming} setConfirming={setConfirming} color={colors.error} onConfirm={() => write.run(() => props.onRemove(area.id))} /> : null}
         {line ? <Text testID="zona-editar-error" className="text-center text-[13px] font-semibold text-error">{line}</Text> : null}
       </ScrollView>
-      {typing || confirming || !request ? null : <BottomAction testID="guardar-cambios-zona" label="Guardar cambios" icon={<CheckCircle2 size={22} color={colors['on-primary']} />} busy={write.busy} note={zone.fault ? 'Corrige las winchas antes de guardar.' : null} onPress={() => void save()} />}
+      {typing || confirming || !request ? null : <ZoneBottomAction testID="guardar-cambios-zona" label="Guardar cambios" Icon={CheckCircle2} busy={write.busy} note={zone.fault ? 'Corrige las winchas antes de guardar.' : null} onPress={() => void save()} />}
     </View>
   );
 }

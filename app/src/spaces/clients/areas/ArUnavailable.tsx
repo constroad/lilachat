@@ -1,7 +1,9 @@
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, Text, View } from 'react-native';
 import { Camera, CameraOff, Settings, Smartphone } from 'lucide-react-native';
+import { Cta } from '../../../ui/form/FormActions';
 import { useColores } from '../../../ui/tema';
-import { BottomAction, ObservationHeader } from '../observations/ObservationParts';
+import { ObservationHeader } from '../observations/ObservationParts';
+import { ZoneBottomAction } from './ZoneSection';
 
 type Props = { state: string; kicker: string; zone: number; reportCode: string | null; onBack: () => void; onPhotoInstead: () => void };
 type Copy = { title: string; body: string };
@@ -21,7 +23,6 @@ const PHOTO_STEPS = ['Toma una foto de la zona desde arriba.', 'Toca sus esquina
  * zone summary are left out: the zone is not measured yet.
  */
 export function ArUnavailable(props: Props) {
-  const colors = useColores();
   const permission = props.state === 'no-permission';
   return (
     <View testID="ar-no-disponible" className="flex-1 bg-background">
@@ -30,7 +31,7 @@ export function ArUnavailable(props: Props) {
         <Text className="text-[13px] font-bold text-on-surface-variant">{permission ? 'Sin permiso de cámara' : 'Teléfono sin AR'}</Text>
         {permission ? <PermissionCard /> : <NoArCard copy={NO_AR[props.state] ?? NO_AR_DEFAULT} />}
       </ScrollView>
-      <BottomAction testID="medir-con-foto" label="Medir con foto + wincha" icon={<Camera size={22} color={colors['on-primary']} />} busy={false} note={props.reportCode ? `Se sumará al informe ${props.reportCode}` : null} onPress={props.onPhotoInstead} />
+      <ZoneBottomAction testID="medir-con-foto" label="Medir con foto + wincha" Icon={Camera} busy={false} note={props.reportCode ? `Se sumará al informe ${props.reportCode}` : null} onPress={props.onPhotoInstead} />
     </View>
   );
 }
@@ -45,10 +46,7 @@ function PermissionCard() {
       </View>
       <Text className="text-[22px] font-bold text-on-surface">{PERMISSION.title}</Text>
       <Text className="text-[15px] text-on-surface-variant">{PERMISSION.body}</Text>
-      <Pressable testID="abrir-ajustes" onPress={() => void Linking.openSettings()} className="h-14 flex-row items-center justify-center gap-2 rounded-2xl bg-primary">
-        <Settings size={20} color={colors['on-primary']} />
-        <Text className="text-[16px] font-bold text-on-primary">Abrir ajustes</Text>
-      </Pressable>
+      <Cta testID="abrir-ajustes" label="Abrir ajustes" Icon={Settings} onPress={() => void Linking.openSettings()} />
     </View>
   );
 }

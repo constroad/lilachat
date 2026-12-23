@@ -4,8 +4,8 @@ import * as Crypto from 'expo-crypto';
 import { CheckCircle2, RotateCcw } from 'lucide-react-native';
 import { AREA_METHOD_LABELS, areaCreateRequest, arAreaFigures, arPerimeterM, arShotLabels, arShotPanel, arSummaryChips, arMethodOf, arAreaOf, arDiagonalRows, arProblemLine, DEFAULT_LAYER_FLAGS, floorMapOf, isArWarning, layerCornersOf, movedZoneCorner, type ArPoint, type LayerPoint, type AreaDocument, type ZoneLayerFlags, type ZonePhotoLayer, zoneCoordsLine, zoneGeometryField, zoneGeometryWithLayer, zoneLayerOf, zoneSideTexts, zoneStampLayer, zoneSummaryLine } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
-import { BottomAction, ObservationHeader } from '../observations/ObservationParts';
-import { ZONE_FIELD_CLASS, ZoneSection } from './ZoneSection';
+import { ObservationHeader } from '../observations/ObservationParts';
+import { ZONE_FIELD_CLASS, ZoneSection, ZoneBottomAction } from './ZoneSection';
 import type { ObservationTarget } from '../observations/useObservations';
 import type { ArMeasured } from './ArMeasureScreen';
 import { ArPlanCard } from './ArPlanCard';
@@ -106,7 +106,7 @@ export function ArZoneScreen(props: Props) {
         </View>
       </ScrollView>
       {/* While a measure is typed, its own «Listo» is the only button (José 15/11: two big buttons at once). */}
-      {typing ? null : <BottomAction testID="guardar-zona" label="Guardar zona" icon={<CheckCircle2 size={22} color={colors['on-primary']} />} busy={write.busy} note={blocker ?? (props.report?.code ? `Se sumará al informe ${props.report.code}` : null)} onPress={() => (blocker ? undefined : void save())} />}
+      {typing ? null : <ZoneBottomAction testID="guardar-zona" label="Guardar zona" Icon={CheckCircle2} busy={write.busy} note={blocker ?? (props.report?.code ? `Se sumará al informe ${props.report.code}` : null)} onPress={() => (blocker ? undefined : void save())} />}
     </View>
   );
 }

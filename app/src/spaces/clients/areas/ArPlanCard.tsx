@@ -89,8 +89,8 @@ function Switch({ value, onChange }: { value: View3; onChange: (next: View3) => 
   return (
     <View className="flex-row rounded-full bg-background p-0.5">
       {(['photo', 'plan'] as const).map((option) => (
-        <Pressable key={option} testID={`vista-${option}`} onPress={() => onChange(option)} className={`h-8 justify-center rounded-full px-3.5 ${value === option ? 'bg-primary' : ''}`}>
-          <Text className={`text-[13px] font-bold ${value === option ? 'text-on-primary' : 'text-on-surface-variant'}`}>{option === 'photo' ? 'Foto' : 'Plano'}</Text>
+        <Pressable key={option} testID={`vista-${option}`} onPress={() => onChange(option)} className={`h-8 justify-center rounded-full px-3.5 ${value === option ? 'bg-on-surface' : ''}`}>
+          <Text className={`text-[13px] font-bold ${value === option ? 'text-surface' : 'text-on-surface-variant'}`}>{option === 'photo' ? 'Foto' : 'Plano'}</Text>
         </Pressable>
       ))}
     </View>

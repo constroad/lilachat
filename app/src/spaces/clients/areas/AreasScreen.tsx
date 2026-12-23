@@ -95,16 +95,16 @@ export function AreasScreen(props: Props) {
 function AreasFooter(props: { canPdf: boolean; asking: boolean; busy: boolean; onPdf: () => void; onMeasure: () => void }) {
   const colors = useColores();
   return (
-    <View className="flex-row gap-2 border-t border-outline/10 bg-surface px-4 pb-4 pt-3">
+    <View className="flex-row gap-2 bg-background px-4 pb-4 pt-2">
       {props.canPdf ? (
-        <Pressable testID="areas-ver-pdf" onPress={props.onPdf} disabled={props.asking} className={`min-h-[72px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 ${props.asking ? 'opacity-60' : ''}`}>
-          <FileText size={20} color={colors.primary} />
-          <Text className="text-[15px] font-semibold text-primary" numberOfLines={1}>{props.asking ? PREVIEW_ASKING : PREVIEW_LABEL}</Text>
+        <Pressable testID="areas-ver-pdf" onPress={props.onPdf} disabled={props.asking} className={`min-h-[54px] flex-1 flex-row items-center justify-center gap-2 rounded-full bg-surface px-4 ${props.asking ? 'opacity-60' : ''}`}>
+          <FileText size={20} color={colors['on-surface']} />
+          <Text className="text-[15px] font-bold text-on-surface" numberOfLines={1}>{props.asking ? PREVIEW_ASKING : PREVIEW_LABEL}</Text>
         </Pressable>
       ) : null}
-      <Pressable testID="medir-area" onPress={props.onMeasure} disabled={props.busy} className={`min-h-[72px] flex-[2] flex-row items-center justify-center gap-2 rounded-2xl bg-primary ${props.busy ? 'opacity-60' : ''}`}>
-        <Scan size={22} color={colors['on-primary']} />
-        <Text className="text-[17px] font-bold text-on-primary">Medir área</Text>
+      <Pressable testID="medir-area" onPress={props.onMeasure} disabled={props.busy} className={`min-h-[54px] flex-[2] flex-row items-center justify-center gap-2 rounded-full bg-on-surface px-4 ${props.busy ? 'opacity-60' : ''}`}>
+        <Scan size={22} color={colors.surface} />
+        <Text className="text-[16px] font-extrabold text-surface">Medir área</Text>
       </Pressable>
     </View>
   );

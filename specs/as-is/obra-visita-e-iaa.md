@@ -175,6 +175,10 @@ mapa, «Para la ejecución». En escritorio la visita se abrirá en el editor 2.
   sin borde (`ZoneSection`, `ZoneCardTitle`), campos rellenos (`ZONE_FIELD_CLASS`), interruptores como filas de
   `FormCard`, etiquetas en píldora sin mayúsculas. El contorno y las esquinas de la capa usan
   `primary-brand` del tema (antes un lila fijo). En la PWA, `AreasWeb.tsx` pasa a las mismas tarjetas de 26.
+  El botón principal de cada pantalla es el `Cta` tinta de One UI (grafito en claro, blanco en oscuro, como en
+  los chats; `ZoneBottomAction`), igual «Listo» de la wincha, «Medir área» y «Abrir ajustes»; «Foto / Plano»
+  marca la elegida en tinta. El lila queda solo para acentos (iconos, interruptores, contorno). José 23/12:
+  «¿el botón lila es el tema de Obrix?».
 - **Marcar donde se toca (José 23/12: «doy click o toco un punto y se marca otro punto»):** antes el toque
   en la cámara marcaba bajo la mira del centro, no bajo el dedo. Ahora `ar-tocar` es un responder
   (`useTouchMarking` en `ArMeasureScreen.tsx`): un toque rápido llama `addCornerAt(x, y)` (dp → px en

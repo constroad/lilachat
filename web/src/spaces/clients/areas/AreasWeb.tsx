@@ -25,7 +25,7 @@ function MeasureInApk({ iphone }: { iphone: boolean }) {
       <h3 className="mt-1 text-[22px] font-extrabold leading-tight">{MEASURE_IN_APK.title}</h3>
       <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">{MEASURE_IN_APK.why}</p>
       {iphone ? <p className="mt-2 text-sm font-semibold leading-relaxed">{MEASURE_IN_APK.iphone}</p> : null}
-      {links.open ? <a data-testid="medir-en-apk-abrir" href={links.open} className="mt-5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-primary text-base font-bold text-on-primary">{MEASURE_IN_APK.open} <ExternalLink size={16} /></a> : null}
+      {links.open ? <a data-testid="medir-en-apk-abrir" href={links.open} className="mt-5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-on-surface text-base font-extrabold text-surface">{MEASURE_IN_APK.open} <ExternalLink size={16} /></a> : null}
       {links.install ? <a data-testid="medir-en-apk-instalar" href={links.install} target="_blank" rel="noreferrer" className="mt-3 flex min-h-[44px] items-center justify-center text-center text-sm font-semibold text-primary">{MEASURE_IN_APK.install}</a> : null}
     </section>
   );

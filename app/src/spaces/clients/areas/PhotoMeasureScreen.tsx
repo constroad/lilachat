@@ -4,8 +4,8 @@ import * as Crypto from 'expo-crypto';
 import { Camera, CheckCircle2, Undo2 } from 'lucide-react-native';
 import { areaCreateRequest, isThicknessReading, photoAreaFigures, photoAreaOf, tapeKey, tapeMeters, THICKNESS_OUT_OF_RANGE, type AreaDocument, type PhotoPoint, type TapeKey, readingTyped } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
-import { BottomAction, ObservationHeader } from '../observations/ObservationParts';
-import { ZoneCardTitle as SectionTitle } from './ZoneSection';
+import { ObservationHeader } from '../observations/ObservationParts';
+import { ZoneCardTitle as SectionTitle, ZoneBottomAction } from './ZoneSection';
 import type { ObservationTarget } from '../observations/useObservations';
 import { PhotoCorners } from './PhotoCorners';
 import { TapeKeypad } from './TapeKeypad';
@@ -78,7 +78,7 @@ export function PhotoMeasureScreen(props: { to: ObservationTarget; report: AreaD
         {write.line ? <Text testID="area-escritura" className="text-center text-[13px] text-on-surface-variant">{write.line}</Text> : null}
         </View>
       </ScrollView>
-      {measure.editing ? null : <BottomAction testID="guardar-zona" label="Guardar zona" icon={<CheckCircle2 size={22} color={colors['on-primary']} />} busy={write.busy} note={pending ?? (props.report?.code ? `Se sumará al informe ${props.report.code}` : null)} onPress={() => (pending ? undefined : void save())} />}
+      {measure.editing ? null : <ZoneBottomAction testID="guardar-zona" label="Guardar zona" Icon={CheckCircle2} busy={write.busy} note={pending ?? (props.report?.code ? `Se sumará al informe ${props.report.code}` : null)} onPress={() => (pending ? undefined : void save())} />}
     </View>
   );
 }

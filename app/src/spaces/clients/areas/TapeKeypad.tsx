@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Check, Delete } from 'lucide-react-native';
 import type { TapeKey } from '@lilachat/shared';
+import { Cta } from '../../../ui/form/FormActions';
 import { useColores } from '../../../ui/tema';
 
 const ROWS: TapeKey[][] = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['.', '0', 'borrar']];
@@ -33,10 +34,7 @@ export function TapeKeypad(props: { title: string; typed: string; unit: 'm' | 'c
           ))}
         </View>
       ))}
-      <Pressable testID="wincha-listo" onPress={props.onDone} className="h-12 flex-row items-center justify-center gap-2 rounded-lg bg-primary">
-        <Check size={20} color={colors['on-primary']} />
-        <Text className="text-[17px] font-bold text-on-primary">Listo</Text>
-      </Pressable>
+      <Cta testID="wincha-listo" label="Listo" Icon={Check} onPress={props.onDone} />
     </View>
   );
 }

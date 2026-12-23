@@ -63,7 +63,7 @@ function useChannelTabBack(tab: Tab, setTab: (tab: Tab) => void): void {
  * the composer. An open service takes the whole chat, header included (José
  * 06/11), and its Drive lives there; the channel's files are in its media.
  */
-export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: string; channelName: string; yo: string; names: ReadonlyMap<string, string>; apps: ReadonlySet<string>; spaceId?: string; onOpenRecord?: (seq: number) => void; /** The client channel's buttons: a link is made with its action, in the chat (José 31/10). */ actions?: readonly ShortcutRow[]; runAction?: (row: ShortcutRow, values: ShortcutValues) => unknown; /** The chat's messages: its newest photo or video asks the WhatsApp banner again (José 23/12). */ messages?: readonly ChatMessage[] }): { tabs: ReactNode; panel: ReactNode; note: ReactNode; client: SpaceClient | null; /** An open service: the chat's header steps aside. */ fullScreen: boolean; /** José 23/12: the WhatsApp marks under the bubbles and the selection bar's «Enviar al grupo de WhatsApp». */ whatsapp: Pick<ChannelWhatsapp, 'marks' | 'sendToGroup'>; openOrderCard?: (seq: number) => void; openService?: (serviceId: string, reportId?: string) => void } {
+export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: string; channelName: string; yo: string; names: ReadonlyMap<string, string>; apps: ReadonlySet<string>; spaceId?: string; onOpenRecord?: (seq: number) => void; /** The client channel's buttons: a link is made with its action, in the chat (José 31/10). */ actions?: readonly ShortcutRow[]; runAction?: (row: ShortcutRow, values: ShortcutValues) => unknown; /** The chat's messages: the WhatsApp sheet's thumbnails, and its newest photo or video reads the marks again (José 23/12). */ messages?: readonly ChatMessage[] }): { tabs: ReactNode; panel: ReactNode; note: ReactNode; client: SpaceClient | null; /** An open service: the chat's header steps aside. */ fullScreen: boolean; /** José 23/12: the WhatsApp marks under the bubbles and the selection bar's «Enviar al grupo de WhatsApp». */ whatsapp: Pick<ChannelWhatsapp, 'marks' | 'sendToGroup'>; openOrderCard?: (seq: number) => void; openService?: (serviceId: string, reportId?: string) => void } {
   const [tab, setTab] = useState<Tab>('chat');
   const [serviceOpen, setServiceOpen] = useState(false);
   // An order's card sends to «Servicios» with its message; the panel clears it once it opened the order.
@@ -86,14 +86,14 @@ export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: 
   const paneWidth = useAvailableWidth();
   const compact = serviceTakesScreen(paneWidth, screen.height);
   useChannelTabBack(tab, setTab);
-  // José 23/12: the client's WhatsApp group — its tab, last, and the banner over the composer that offers the new photos and videos.
+  // José 23/12: the client's WhatsApp group — its tab, last, and the send sheet an admin opens by hand (never on its own).
   const channelWhatsapp = useChannelWhatsapp(params.enabled, client, target, params.chatId, params.messages);
-  const { hasWhatsapp, openAsk } = channelWhatsapp;
-  // The tab's «Enviar»: back to the chat, with the banner open on what waited.
+  const { hasWhatsapp, openSheet } = channelWhatsapp;
+  // The tab's «Enviar»: back to the chat, with the send sheet open on what waited.
   const sendPending = useCallback((seqs: number[]) => {
     setTab('chat');
-    openAsk(seqs);
-  }, [openAsk]);
+    openSheet(seqs);
+  }, [openSheet]);
   // José 29/10: Checklist and Pendientes belong to a client's channel only; José 06/11: the Checklist, to its admins.
   if (!params.enabled || !client) return { tabs: null, panel: null, note: null, client: null, openOrderCard: undefined, openService: undefined, fullScreen: false, whatsapp: { marks: null } };
   const counter = plan.summary && plan.summary.total ? `${plan.summary.done}/${plan.summary.total}` : null;
@@ -135,7 +135,7 @@ export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: 
   const note = (
     <>
       <ArchivedComposerNote client={client} />
-      {channelWhatsapp.note}
+      {channelWhatsapp.sheet}
     </>
   );
   return { tabs, panel, note, client, openOrderCard: allowed.includes('services') ? openOrderCard : undefined, openService: allowed.includes('services') ? openService : undefined, fullScreen, whatsapp: { marks: channelWhatsapp.marks, sendToGroup: channelWhatsapp.sendToGroup } };

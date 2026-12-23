@@ -1,11 +1,11 @@
-import { createElement, Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ToastAndroid } from 'react-native';
-import { hasWhatsappGroup, withAlbumMates, WHATSAPP_LOG_EVENT, type SpaceClient } from '@lilachat/shared';
+import { hasWhatsappGroup, WHATSAPP_LOG_EVENT, type SpaceClient } from '@lilachat/shared';
 import type { ChatMessage } from '../../../chat/useChat';
 import { alConectar, getSocket } from '../../../chat/socketClient';
-import { WhatsappBannerFrame, WhatsappPendingPill } from './WhatsappBanner';
+import { WhatsappSendSheet } from './WhatsappSendSheet';
 import type { WhatsappMarkContextValue } from './WhatsappMark';
-import { askSetOf, choiceOf, lastMediaSeqOf, loadClientWhatsapp, pillShows, seqsKey, unsentSeqs, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
+import { choiceOf, lastMediaSeqOf, loadClientWhatsapp, sheetSeqsFor, whatsappSheetSeqs, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
  * What the client's WhatsApp group holds for this channel (José 23/12): read when the channel opens, again when the
@@ -45,63 +45,37 @@ export function useClientWhatsapp(target: WhatsappTarget | null, chatId: string,
   return { view, reload: load };
 }
 
-/** An answered set stays hidden until the view says something new about it (another set, or a failure). */
-type Answered = { key: string; failed: string | undefined };
-
 /**
- * The banner's set and the pill (José 23/12): the server's offer, or what was opened by hand from the pill, the tab's
- * card or the message's menu; what was answered hides until the view catches up; the pill's × lasts this session.
+ * The send sheet (José 23/12): open only on what an admin chose by hand (the message's «Enviar al grupo», the tab's
+ * card); the server's offer and what waits never open it. «Cancelar» just closes it; a send closes it and reads again.
  */
-function useWhatsappAsk(view: ClientWhatsappView | null, reload: () => Promise<void>) {
+function useWhatsappSheet(view: ClientWhatsappView | null, reload: () => Promise<void>) {
   const [opened, setOpened] = useState<number[] | null>(null);
-  const [answered, setAnswered] = useState<Answered | null>(null);
-  const [pillHidden, setPillHidden] = useState<string | null>(null);
-  const offer = view?.offer ?? null;
-  const seqs = askSetOf(opened, offer);
-  const key = seqsKey(seqs);
-  const isOffer = !opened;
-  const failed = isOffer ? offer?.failed : undefined;
-  const hidden = answered !== null && answered.key === key && answered.failed === failed;
-  const bannerOpen = Boolean(view && seqs.length && !hidden);
-  const openAsk = useCallback((next: number[]) => {
-    setAnswered(null);
-    setOpened(next);
-  }, []);
-  const onAnswered = useCallback(() => {
-    setAnswered({ key, failed });
+  const seqs = whatsappSheetSeqs(view, opened);
+  const open = useCallback((next: readonly number[]) => setOpened([...next]), []);
+  const close = useCallback(() => setOpened(null), []);
+  const onSent = useCallback(() => {
     setOpened(null);
     void reload();
-  }, [key, failed, reload]);
-  return { seqs, isOffer, bannerOpen, openAsk, onAnswered, pillHidden, setPillHidden };
-}
-
-/** Over the composer: the pill with what waits (unless hidden or the banner is open), and the banner's frame. */
-function composerNote(view: ClientWhatsappView, target: WhatsappTarget, messages: readonly ChatMessage[], ask: ReturnType<typeof useWhatsappAsk>): ReactNode {
-  const pending = view.pending;
-  const hidePill = (seqs: number[]) => {
-    ask.setPillHidden(seqsKey(seqs));
-    ToastAndroid.show('Siguen en la pestaña WhatsApp', ToastAndroid.SHORT);
-  };
-  const pill = pending && pillShows(pending, ask.bannerOpen, ask.pillHidden) ? createElement(WhatsappPendingPill, { pending, messages, onOpen: () => ask.openAsk(pending.seqs), onHide: () => hidePill(pending.seqs) }) : null;
-  const banner = ask.bannerOpen ? { view, target, messages, seqs: ask.seqs, isOffer: ask.isOffer, onAnswered: ask.onAnswered } : null;
-  return createElement(Fragment, null, pill, createElement(WhatsappBannerFrame, { banner }));
+  }, [reload]);
+  return { seqs, open, close, onSent };
 }
 
 export type ChannelWhatsapp = {
   hasWhatsapp: boolean;
   whatsappTarget: WhatsappTarget | null;
   whatsapp: { view: ClientWhatsappView | null; reload: () => Promise<void> };
-  /** Over the composer: the banner, else the pill. */
-  note: ReactNode;
-  /** The banner with these photos (the tab's card, the message's menu). */
-  openAsk: (seqs: number[]) => void;
+  /** The send sheet (a modal: it renders wherever it is put); nothing shows until an admin opens it. */
+  sheet: ReactNode;
+  /** The send sheet with these photos (the tab's card). */
+  openSheet: (seqs: readonly number[]) => void;
   /** The chips under the bubbles; null for who has no view. */
   marks: WhatsappMarkContextValue | null;
-  /** «Enviar al grupo de WhatsApp» from the selection bar: the whole album, what has not gone yet. */
+  /** «Enviar al grupo de WhatsApp» from the selection bar (admins only): the sheet with the whole album, less what went. */
   sendToGroup?: (seqs: number[]) => void;
 };
 
-/** The channel's WhatsApp group (José 23/12): whether it has one, the banner and pill, the marks and the bar's action. */
+/** The channel's WhatsApp group (José 23/12): whether it has one, the send sheet, the marks and the bar's action. */
 export function useChannelWhatsapp(enabled: boolean, client: SpaceClient | null, target: WhatsappTarget | null, chatId: string, messages: readonly ChatMessage[] | undefined): ChannelWhatsapp {
   const hasWhatsapp = Boolean(enabled && target && client && hasWhatsappGroup(client));
   const whatsappTarget: WhatsappTarget | null = hasWhatsapp ? target : null;
@@ -109,20 +83,20 @@ export function useChannelWhatsapp(enabled: boolean, client: SpaceClient | null,
   const lastMediaSeq = useMemo(() => lastMediaSeqOf(list), [list]);
   const whatsapp = useClientWhatsapp(whatsappTarget, chatId, lastMediaSeq);
   const { view } = whatsapp;
-  const ask = useWhatsappAsk(view, whatsapp.reload);
-  const { openAsk } = ask;
+  const sendSheet = useWhatsappSheet(view, whatsapp.reload);
+  const openSheet = sendSheet.open;
   const defaultGroup = view ? (choiceOf(view, null)?.group.name ?? '') : '';
   const marks = useMemo<WhatsappMarkContextValue | null>(() => (view && whatsappTarget ? { marks: new Map(view.marks.map((one) => [one.seq, one])), group: defaultGroup } : null), [view, whatsappTarget, defaultGroup]);
   const viewMarks = view?.marks;
   const sendToGroup = useCallback(
     (seqs: number[]) => {
-      const left = unsentSeqs(withAlbumMates(seqs, list), viewMarks ?? []);
+      const left = sheetSeqsFor(seqs, list, viewMarks ?? []);
       if (!left.length) return ToastAndroid.show('Ya están todas en el grupo', ToastAndroid.SHORT);
-      openAsk(left);
+      openSheet(left);
     },
-    [list, viewMarks, openAsk]
+    [list, viewMarks, openSheet]
   );
-  const note = view && whatsappTarget ? composerNote(view, whatsappTarget, list, ask) : null;
+  const sheet = whatsappTarget ? createElement(WhatsappSendSheet, { view, target: whatsappTarget, messages: list, seqs: sendSheet.seqs, onClose: sendSheet.close, onSent: sendSheet.onSent }) : null;
   const canSend = Boolean(view && whatsappTarget && view.choices.length);
-  return { hasWhatsapp, whatsappTarget, whatsapp, note, openAsk, marks, sendToGroup: canSend ? sendToGroup : undefined };
+  return { hasWhatsapp, whatsappTarget, whatsapp, sheet, openSheet, marks, sendToGroup: canSend ? sendToGroup : undefined };
 }

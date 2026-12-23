@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, type WhatsappChoice, type WhatsappMark } from '@lilachat/shared';
 
-/** José 23/12 (approved prototype): the banner that offers the channel's photos to the client's group, the pill, the marks and the tab. */
+/** José 23/12: no banner nor pill — an admin's long-press opens the send sheet by hand; the marks and the tab stay. */
 const api = vi.hoisted(() => ({ jsonCall: vi.fn() }));
 vi.mock('../../../api/jsonCall', () => api);
 vi.mock('../../../api/client', () => ({ BASE_URL: 'https://obrix.test' }));
@@ -31,29 +31,37 @@ describe('which group a send goes to', () => {
   });
 });
 
-describe('the banner: what it asks about and what it posts', () => {
-  it('asks about what was opened by hand, else the server offer', () => {
-    const offer = { seqs: [5, 6], photos: 2, videos: 0 };
-    expect(store.askSetOf(null, offer)).toEqual([5, 6]);
-    expect(store.askSetOf([2], offer)).toEqual([2]);
-    expect(store.askSetOf(null, null)).toEqual([]);
+const view = (extra: Partial<import('./clientWhatsappStore').ClientWhatsappView> = {}) => ({ choices, default_key: GROUP.id, can_write: true, offer: null, pending: null, marks: [], log: [], ...extra });
+
+describe('the send sheet: only by hand', () => {
+  it('opens nothing on its own, even when the server offers photos or some wait', () => {
+    const offered = view({ offer: { seqs: [5, 6], photos: 2, videos: 0 }, pending: { seqs: [3], photos: 1, videos: 0 } });
+    expect(store.whatsappSheetSeqs(offered, null)).toBeNull();
+    expect(store.whatsappSheetSeqs(offered, [])).toBeNull();
   });
-  it('«Ahora no» leaves the whole set waiting', () => {
-    expect(store.laterRequest([7, 5, 6])).toEqual({ seqs: [5, 6, 7], answer: 'later' });
+  it('opens with what the admin chose, and not without a group to send to or a view (not an admin)', () => {
+    expect(store.whatsappSheetSeqs(view({ offer: { seqs: [5, 6], photos: 2, videos: 0 } }), [2])).toEqual([2]);
+    expect(store.whatsappSheetSeqs(view({ choices: [] }), [2])).toBeNull();
+    expect(store.whatsappSheetSeqs(null, [2])).toBeNull();
   });
-  it('«Enviar N» sends the picked ones with the message, and leaves the unpicked ones waiting', () => {
-    expect(store.bannerSendRequests([5, 6, 7, 8], new Set([5, 7, 8]), choices[1]!, 'Hoy en el tramo 2')).toEqual([
-      { seqs: [5, 7, 8], answer: 'send', groupKey: GROUP.id, message: 'Hoy en el tramo 2' },
-      { seqs: [6], answer: 'later' },
-    ]);
-    expect(store.bannerSendRequests([5, 6], new Set([5, 6]), choices[0]!, '')).toEqual([{ seqs: [5, 6], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320' }]);
-    expect(store.bannerSendRequests([5, 6], new Set(), choices[0]!, '')).toEqual([]);
+  it('the message action opens it with the whole album chosen, less what went or is going', () => {
+    const row = (seq: number, album?: string) => ({ seq, kind: 'image', senderId: 'u1', media: { album } });
+    const messages = [row(1), row(2, 'qa-album'), row(3, 'qa-album'), row(4, 'qa-album')];
+    expect(store.sheetSeqsFor([3], messages, [])).toEqual([2, 3, 4]);
+    expect(store.sheetSeqsFor([3], messages, [{ seq: 2, status: 'sent' }, { seq: 4, status: 'sending' }])).toEqual([3]);
+    expect(store.sheetSeqsFor([1], messages, [{ seq: 1, status: 'sent' }])).toEqual([]);
+  });
+  it('«Enviar N» sends only the picked ones with the message; the ones left out are not touched', () => {
+    expect(store.sheetSendRequest([5, 6, 7, 8], new Set([5, 7, 8]), choices[1]!, 'Hoy en el tramo 2')).toEqual({ seqs: [5, 7, 8], answer: 'send', groupKey: GROUP.id, message: 'Hoy en el tramo 2' });
+    expect(store.sheetSendRequest([5, 6], new Set([5, 6]), choices[0]!, '')).toEqual({ seqs: [5, 6], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320' });
+    expect(store.sheetSendRequest([5, 6], new Set(), choices[0]!, '')).toBeNull();
   });
   it('counts the picked photos and videos for its question, and draws the ones the chat has loaded', () => {
     const messages = [photo(5), video(6), photo(7), { seq: 8, kind: 'text' }];
     expect(store.pickedCounts([5, 6, 7], messages)).toEqual({ photos: 2, videos: 1 });
     expect(store.pickedCounts([5, 99], messages)).toEqual({ photos: 2, videos: 0 });
     expect(store.askItems([7, 5, 99, 8], messages).map((one) => one.seq)).toEqual([5, 7]);
+    expect(store.countsLine({ photos: 2, videos: 1 })).toBe('2 fotos · 1 video');
   });
   it('says «Enviar N», and «Reintentar» after a failure', () => {
     expect(store.sendLabel(4, null)).toBe('Enviar 4');
@@ -82,18 +90,41 @@ describe('the 5 s to undo', () => {
     expect(commit).not.toHaveBeenCalled();
     expect(window.cancel()).toBe(false);
   });
+  const body = { seqs: [5], answer: 'send' as const, groupKey: GROUP.id };
+  it('«Enviar» → 5 s → the POST, once, and the result says it went', async () => {
+    api.jsonCall.mockResolvedValue({ ok: true, data: { ok: true } });
+    const onPosting = vi.fn();
+    const onResult = vi.fn();
+    store.sendAfterUndo(target, body, { onPosting, onResult });
+    vi.advanceTimersByTime(WHATSAPP_UNDO_MS - 1);
+    expect(api.jsonCall).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(onPosting).toHaveBeenCalledTimes(1);
+    expect(api.jsonCall).toHaveBeenCalledTimes(1);
+    expect(api.jsonCall.mock.calls[0]?.[0]).toBe('https://obrix.test/api/workspaces/s1/clients/cli-cvs/whatsapp/forward');
+    expect(bodyOf(0)).toEqual(body);
+    await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith(null));
+  });
+  it('«Deshacer» (or closing the sheet) inside the 5 s posts nothing', () => {
+    const onResult = vi.fn();
+    const sending = store.sendAfterUndo(target, body, { onPosting: vi.fn(), onResult });
+    vi.advanceTimersByTime(4000);
+    expect(sending.cancel()).toBe(true);
+    vi.advanceTimersByTime(WHATSAPP_UNDO_MS);
+    expect(api.jsonCall).not.toHaveBeenCalled();
+    expect(onResult).not.toHaveBeenCalled();
+  });
+  it('a refusal reaches the sheet, to retry', async () => {
+    api.jsonCall.mockResolvedValue({ ok: false, status: 403, message: 'Solo un admin.' });
+    const onResult = vi.fn();
+    store.sendAfterUndo(target, body, { onPosting: vi.fn(), onResult });
+    vi.advanceTimersByTime(WHATSAPP_UNDO_MS);
+    await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith('Solo un admin.'));
+  });
 });
 
-describe('the pill and the bubble chips', () => {
+describe('the bubble chips', () => {
   const marks = (list: WhatsappMark[]) => new Map(list.map((one) => [one.seq, one]));
-  it('the pill shows what waits, unless the banner is open or it was hidden for those photos', () => {
-    const pending = { seqs: [3, 4], photos: 2, videos: 0 };
-    expect(store.pillShows(pending, false, null)).toBe(true);
-    expect(store.pillShows(pending, true, null)).toBe(false);
-    expect(store.pillShows(pending, false, '3,4')).toBe(false);
-    expect(store.pillShows({ ...pending, seqs: [3, 4, 5] }, false, '3,4')).toBe(true);
-    expect(store.pillShows(null, false, null)).toBe(false);
-  });
   it('a photo: «En el grupo · X» once sent, «Sin enviar al grupo» while it waits, nothing otherwise', () => {
     expect(store.markChips([1], marks([{ seq: 1, status: 'sent', group: 'Aucallama · obra' }]), GROUP.name)).toEqual([{ kind: 'sent', text: 'En el grupo · Aucallama · obra' }]);
     expect(store.markChips([1], marks([{ seq: 1, status: 'sent' }]), GROUP.name)).toEqual([{ kind: 'sent', text: `En el grupo · ${GROUP.name}` }]);
@@ -120,7 +151,7 @@ describe('«Enviar al grupo de WhatsApp» on a message', () => {
     expect(store.whatsappActionOffered([{ seq: 1, kind: 'file', media: { mediaId: 'f', mime: 'application/pdf' } }])).toBe(false);
     expect(store.whatsappActionOffered([])).toBe(false);
   });
-  it('opens the banner only with what has not gone (nor is going)', () => {
+  it('what has not gone (nor is going)', () => {
     const marks: WhatsappMark[] = [{ seq: 1, status: 'sent' }, { seq: 2, status: 'sending' }, { seq: 3, status: 'later' }, { seq: 4, status: 'failed' }];
     expect(store.unsentSeqs([1, 2, 3, 4, 5], marks)).toEqual([3, 4, 5]);
     expect(store.unsentSeqs([1, 2], marks)).toEqual([]);
@@ -154,19 +185,14 @@ describe('the calls to the server', () => {
     api.jsonCall.mockResolvedValue({ ok: false, status: 403, message: 'Solo un admin.' });
     expect(await store.loadClientWhatsapp(target)).toBeNull();
   });
-  it('answers the banner in order and stops at the first refusal', async () => {
+  it('forwards to the group: a refusal says the server message, else the generic one', async () => {
     api.jsonCall.mockResolvedValue({ ok: true, data: { ok: true } });
-    const bodies = store.bannerSendRequests([1, 2], new Set([1]), choices[1]!, 'Hola');
-    expect(await store.answerAll(target, bodies)).toBeNull();
-    expect(api.jsonCall.mock.calls[0]?.[0]).toBe('https://obrix.test/api/workspaces/s1/clients/cli-cvs/whatsapp/forward');
+    expect(await store.forwardToWhatsapp(target, store.forwardBody([1], 'send', choices[1]!, 'Hola'))).toBeNull();
     expect(bodyOf(0)).toEqual({ seqs: [1], answer: 'send', groupKey: GROUP.id, message: 'Hola' });
-    expect(bodyOf(1)).toEqual({ seqs: [2], answer: 'later' });
-    api.jsonCall.mockReset();
     api.jsonCall.mockResolvedValue({ ok: false, status: 403, message: 'Solo un admin.' });
-    expect(await store.answerAll(target, bodies)).toBe('Solo un admin.');
-    expect(api.jsonCall).toHaveBeenCalledTimes(1);
+    expect(await store.forwardToWhatsapp(target, store.forwardBody([1], 'send', choices[1]!))).toBe('Solo un admin.');
     api.jsonCall.mockResolvedValue({ ok: false, status: 500 });
-    expect(await store.answerWhatsappOffer(target, store.laterRequest([1]))).toBe(WHATSAPP_SEND_FAILED);
+    expect(await store.forwardToWhatsapp(target, store.forwardBody([1], 'send', choices[1]!))).toBe(WHATSAPP_SEND_FAILED);
   });
   it('writes to the group: a refusal says the server message', async () => {
     api.jsonCall.mockResolvedValue({ ok: true, data: { entry: {} } });

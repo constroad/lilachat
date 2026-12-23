@@ -29,7 +29,7 @@ function GroupHeader(props: { name: string }) {
   );
 }
 
-/** What «Ahora no» left (prototype `.pend`): its «Enviar» goes back to the chat with the banner open. */
+/** What «Ahora no» left (prototype `.pend`): its «Enviar» goes back to the chat with the send sheet open. */
 function PendingCard(props: { pending: WhatsappPending; messages: readonly ChatMessage[]; onSend: (seqs: number[]) => void }) {
   const colors = useColores();
   const bySeq = new Map(props.messages.map((one) => [one.seq, one]));

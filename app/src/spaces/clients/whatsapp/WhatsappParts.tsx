@@ -10,7 +10,7 @@ import { miniaturaDe } from '../../../chat/filasDelChat';
 import { useVideoFrame } from '../../../chat/useVideoFrame';
 
 /**
- * The pieces the banner, the pill and the «WhatsApp» tab share (José 23/12, prototype `.wa`, `.gchip`, `.sheet`,
+ * The pieces the send sheet and the «WhatsApp» tab share (José 23/12, prototype `.wa`, `.gchip`, `.sheet`,
  * `.th`): the green round icon, the group chip that opens «¿A qué grupo?» with 2+ groups, and a photo's thumbnail
  * drawn from the chat's own message, as its bubble draws it.
  */

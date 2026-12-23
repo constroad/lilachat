@@ -48,7 +48,7 @@ function StagesState({ stages }: { stages: ReturnType<typeof useSiteStages> }) {
   if (stages.failed) {
     return (
       <View className="flex-row items-center gap-2 rounded-xl bg-surface-variant px-3 py-2">
-        <Text className="flex-1 text-[13px] text-on-surface-variant">{stages.list ? 'Sin señal · etapas guardadas en el teléfono' : STAGE_TEXTS.loadFailed}</Text>
+        <Text className="flex-1 text-[13px] text-on-surface-variant">{stages.list ? STAGE_TEXTS.savedCopy : STAGE_TEXTS.loadFailed}</Text>
         <Pressable testID="etapas-reintentar" onPress={() => void stages.reload()} className="min-h-[44px] justify-center px-2">
           <Text className="text-[14px] font-semibold text-primary">{STAGE_TEXTS.retry}</Text>
         </Pressable>

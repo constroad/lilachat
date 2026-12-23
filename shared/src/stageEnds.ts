@@ -72,6 +72,7 @@ export const STAGE_TEXTS = {
   progressSaved: 'Avance guardado: el cliente ya lo ve.',
   queued: 'Guardado en el teléfono. Sale solo apenas haya señal.',
   loadFailed: 'No se pudieron cargar las etapas.',
+  savedCopy: 'No se pudieron cargar las etapas: se ve lo guardado en el teléfono.',
   retry: 'Reintentar',
   sendFailed: 'No se pudo guardar. Revisa tu señal y vuelve a intentarlo.',
 } as const;

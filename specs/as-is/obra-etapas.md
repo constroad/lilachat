@@ -38,7 +38,7 @@ etapas propias (solo una copia para ver sin señal).
 - **Sin señal**: toda escritura va por la cola de campo (`stage_write`), con señal o sin ella; lo encolado se
   ve al instante sobre la lista (`withQueuedStageWrites`, «· en cola»). Una etapa nacida sin señal se encuentra
   después por su nombre. La lista se guarda en el disco del espacio (`<espacio>:site-stages:<servicio>`) y sin
-  señal se ve con «Sin señal · etapas guardadas en el teléfono» y «Reintentar». Al llegar un trabajo, se pide de nuevo.
+  señal (o si Portal no responde) se ve con «No se pudieron cargar las etapas: se ve lo guardado en el teléfono.» y «Reintentar». Al llegar un trabajo, se pide de nuevo.
 - El manejador de la cola se registra en `App.tsx` y en `sync/drainInBackground.ts` (sale también con la app cerrada).
 
 ### Web/PWA (`web/src/spaces/clients/stages/`)

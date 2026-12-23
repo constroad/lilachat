@@ -11,6 +11,8 @@ import { setAppBuild, setAppUpdateId } from './src/api/appBuild';
 import { reportToServer, sendPendingReports } from './src/ui/reportarError';
 import { emptyUpdatesLog } from './src/updates/updatesLogFile';
 import { versionCodeActual } from './src/settings/versionApi';
+// Before any animated view mounts: a finished animation must not go back to its first style (the blank chat, José 23/12).
+import './src/ui/guardSettledStyles';
 import App from './App';
 // Live location (pending 11): the background task must exist before any fix arrives, even with the app closed.
 import './src/chat/location/liveLocationTask';

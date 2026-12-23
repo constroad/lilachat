@@ -151,7 +151,10 @@ el nombre que elige la persona; luego se puede mover a otro servicio o carpeta. 
   etiqueta, la hora va en su propio renglón. Tocarla abre «Cambiar en el Drive» con «Está en …» y «Ya está aquí».
 - **Web** (`web/src/chat/driveSave/`): lo mismo desde el menú del mensaje («Guardar en el Drive») o la barra de selección;
   la hoja es la de IA Links (`LinkSheet`: abajo en el celular, al centro en la computadora). Sin señal el pedido espera en
-  `localStorage` (`obrix.driveSave.queue`) y sale al reconectar; `msg.driveCopy` se guarda en la base local (`applyDriveCopy`).
+  `localStorage` (`obrix.driveSave.queue`) y sale al reconectar el socket o al volver la red del navegador; el menú de un álbum guarda todas sus fotos; `msg.driveCopy` se guarda en la base local (`applyDriveCopy`).
+- **E2E local** (`scripts/e2eDrive.ts`, `E2E_DRIVE=1 npx tsx scripts/e2e-dali.ts`): cliente «CONSORCIO QA-DRIVE» con tres
+  servicios, cuatro fotos en su canal y un Portal falso que guarda carpetas y mueve; `E2E_DRIVE_OLD_PORTAL=1` lo hace
+  rechazar `carpeta` y mover, como el Portal de hoy. Lo que queda en cada Drive va a `<out>/drive.json`.
 - **Depende de Portal** (pedido a su sesión el 22/12): `carpeta` en `subir_al_drive`, la herramienta
   `mover_archivo_de_servicio`, `id` y `folders` en `archivos_de_servicio`; y de agentes, dejar pasar `folders`. Sin eso,
   guardar en la raíz funciona y lo demás devuelve el rechazo de Portal.

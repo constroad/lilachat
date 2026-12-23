@@ -36,6 +36,7 @@ import { LEDGER_ON, LEDGER_SHORTCUTS, ledgerAnswer, ledgerDelayMs, ledgerSwitche
 import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.js';
 import { LILA_CLIENT_ID, LILA_EVENTS_PATH, voiceDoor, VOICE_ON } from './e2eVoice.js';
 import { motionDoor, setMotionContext } from './e2eMotion.js';
+import { DRIVE_ON, DRIVE_UPLOAD_PATH, driveAnswer, receiveDriveUpload, seedDriveClient } from './e2eDrive.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
 /** The QA session (a device secret of the in-memory database) and the events stay outside the repo. */
@@ -262,6 +263,12 @@ function startHook() {
         res.writeHead(receiveEvidence(req.url, raw) ? 201 : 410, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end('{}');
         return;
       }
+      // «Guardar en el Drive» (José 22/12): the file our server forwards to the made-up Portal's ticket.
+      if (req.url?.startsWith(DRIVE_UPLOAD_PATH)) {
+        const landed = receiveDriveUpload(req.url, raw);
+        res.writeHead(landed.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(landed.body));
+        return;
+      }
       const event = JSON.parse(raw || '{}') as { type?: string; data?: Parameters<typeof dispatchReply>[0] };
       if (event.type === 'photo.read.requested' && (event.data as { kind?: string }).kind === 'thermometer') {
         // `E2E_THERMOMETER=off`: as agentes had it, answering at once that it does not read.
@@ -273,6 +280,11 @@ function startHook() {
       if (event.type === 'dispatch.requested') {
         const { status, body } = dispatchReply(event.data!);
         res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+        return;
+      }
+      const drive = driveAnswer(event.type, event.data as unknown as Record<string, unknown>);
+      if (drive) {
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(drive));
         return;
       }
       // «Cuenta» of a service with Obrix: Portal's collection and its two forms (`e2eLedger.ts`, José 18/12).
@@ -362,7 +374,7 @@ async function seedSpace() {
     { workspaceId: space._id, userId: marco!._id, phone: '900000012', role: 'member', status: 'active' },
   ]);
   const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length || FORM_SHORTCUTS.length || LEDGER_SHORTCUTS.length ? { shortcuts: [...(LEDGER_ON ? LEDGER_SHORTCUTS : FORM_SHORTCUTS), ...SHORTCUTS] } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [...(QUICK_ACTIONS ? QA_COMMANDS : []), { command: 'cotizacion', description: 'El PDF de una cotización' }] });
-  const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: [...(REPORTS_ON || LEDGER_ON ? [] : ['prospects:write']), 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
+  const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: [...(REPORTS_ON || LEDGER_ON || DRIVE_ON ? [] : ['prospects:write']), 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
   if (VOICE_ON) await installLila(space._id, jose!._id);
   // As an installation marks it: its 1:1 is the chat with an app, with its ⚡.
   await UserModel.updateOne({ _id: bot!._id }, { $set: { app: { appId: app._id, installationId: installation._id, workspaceId: space._id } } });
@@ -491,7 +503,7 @@ async function main() {
   await waitForServer();
   const ids = await seedSpace();
   // A space with prospects is Dali's, and draws no client channels: the reports get a plain one.
-  if (!REPORTS_ON && !LEDGER_ON) {
+  if (!REPORTS_ON && !LEDGER_ON && !DRIVE_ON) {
     await putProspects();
     await sellerDecisions(ids);
     await fileInChat(ids);
@@ -500,6 +512,7 @@ async function main() {
   await quoteCards(ids.quotesChatId);
   if (REPORTS_ON) await seedReports(ids);
   if (LEDGER_ON) await seedLedgerClient((urlPath, body, method) => call(urlPath, { body, method, auth: TOKEN }));
+  await seedDriveClient((urlPath, body, method) => call(urlPath, { body, method, auth: TOKEN }), ids.jose._id, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://10.0.2.2:${HOOK_PORT}`, outDir: OUT_DIR });
   await seedLinkChats(ids, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://10.0.2.2:${HOOK_PORT}` });
   setMotionContext({ api: API, token: TOKEN, quotesChatId: ids.quotesChatId, people: { rosa: ids.rosa, marco: ids.marco }, photosDir: process.env.E2E_PHOTOS_DIR || OUT_DIR });
   session = JSON.stringify({ perfil: { userId: String(ids.jose._id), phone: `51${QA_PHONE}`, name: 'José QA', deviceId: ids.deviceId }, credential: { deviceId: ids.deviceId, deviceSecret: ids.secret }, spaceId: String(ids.space._id), quotesChatId: ids.quotesChatId });

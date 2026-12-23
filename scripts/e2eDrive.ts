@@ -1,0 +1,143 @@
+/**
+ * «Guardar en el Drive» in the local E2E (José 22/12): a client with three services, four photos already in its
+ * channel (three of them an album) and a made-up Portal that keeps each service's Drive in memory. It lists files and
+ * folders (`client.files.requested`), hands a ticket that carries the folder (`subir_al_drive`), takes the file at
+ * `https://qa-portal.constroad.com/api/public/service-drive-upload/…` (sent here by `e2eDispatchFetch.mjs`) and moves one
+ * (`mover_archivo_de_servicio`). `E2E_DRIVE=1` turns it on; `E2E_DRIVE_OLD_PORTAL=1` refuses `carpeta` and the move, as
+ * Portal does until it ships them. What each Drive holds is written to `<out>/drive.json` after every change.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import type { Types } from 'mongoose';
+import { ChatModel, MessageModel } from '../server/src/chatModels.js';
+import { ClientChannelModel } from '../server/src/bots/botClients.js';
+import { QA_PORTAL } from './e2eDispatch.js';
+
+export const DRIVE_ON = process.env.E2E_DRIVE === '1';
+const OLD_PORTAL = process.env.E2E_DRIVE_OLD_PORTAL === '1';
+export const DRIVE_CLIENT = '64b7f0c2a1b2c3d4e5f60901';
+export const DRIVE_UPLOAD_PATH = '/api/public/service-drive-upload/';
+const SERVICES = [
+  { id: '64b7f0c2a1b2c3d4e5f60941', name: 'Imprimación Av. Los Pinos', status: 'in_progress' },
+  { id: '64b7f0c2a1b2c3d4e5f60938', name: 'Base granular Jr. Lima', status: 'in_progress' },
+  { id: '64b7f0c2a1b2c3d4e5f60935', name: 'Bacheo Calle 8', status: 'completed' },
+];
+const TICKET_MS = 15 * 60_000;
+const MB = 1_048_576;
+const PHOTO_SIDE = 480;
+
+type DriveFile = { id: string; name: string; mime: string; folder: string };
+type Drive = { files: DriveFile[]; folders: Set<string> };
+type Raw = Record<string, unknown>;
+type Post = (path: string, body: unknown, method?: string) => Promise<unknown>;
+
+const drives = new Map<string, Drive>(SERVICES.map((one) => [one.id, { files: [], folders: new Set<string>() }]));
+let outDir = '';
+let nextId = 1;
+
+const pathKey = (folder: string) => folder.split('/').map((part) => part.trim()).filter(Boolean).join(' / ');
+function keepFolder(drive: Drive, folder: string): void {
+  const parts = pathKey(folder).split(' / ').filter(Boolean);
+  parts.forEach((_, index) => drive.folders.add(parts.slice(0, index + 1).join(' / ')));
+}
+
+function writeOut(): void {
+  if (!outDir) return;
+  const plain = Object.fromEntries([...drives].map(([id, drive]) => [id, { files: drive.files, folders: [...drive.folders].sort() }]));
+  writeFileSync(path.join(outDir, 'drive.json'), JSON.stringify(plain, null, 2));
+}
+
+/** Two folders and a file in the main service, so there is something to walk into. */
+function seedDrives(): void {
+  const main = drives.get(SERVICES[0]!.id)!;
+  ['Fotos de obra/20 dic', 'Fotos de obra/21 dic', 'Ensayos de laboratorio', 'Planos'].forEach((folder) => keepFolder(main, folder));
+  main.files.push({ id: `f${nextId++}`, name: 'riego-km1.jpg', mime: 'image/jpeg', folder: 'Fotos de obra / 20 dic' });
+  keepFolder(drives.get(SERVICES[1]!.id)!, 'Fotos de obra');
+  writeOut();
+}
+
+async function drawPhoto(file: string, sky: string, road: string): Promise<void> {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PHOTO_SIDE}" height="${PHOTO_SIDE}"><rect width="100%" height="45%" fill="${sky}"/><rect y="45%" width="100%" height="55%" fill="#cdb68f"/><polygon points="220,216 260,216 420,480 60,480" fill="${road}"/></svg>`;
+  writeFileSync(file, await sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toBuffer());
+}
+
+/** The client and its services through the real bots API, then four photos of the field in its channel. */
+export async function seedDriveClient(post: Post, me: Types.ObjectId, where: { mediaRoot: string; mediaUrl: string; outDir: string }): Promise<void> {
+  if (!DRIVE_ON) return;
+  outDir = where.outDir;
+  seedDrives();
+  await post(`/bots/clients/${DRIVE_CLIENT}`, { name: 'CONSORCIO QA-DRIVE', last_activity_at: new Date().toISOString(), last_order_at: null, services: SERVICES }, 'PUT');
+  const channel = await ClientChannelModel.findOne({ clientId: DRIVE_CLIENT }).select('chatId').lean();
+  if (!channel) throw new Error('El canal del cliente QA-DRIVE no se creó');
+  const folder = path.join(where.mediaRoot, 'qa');
+  mkdirSync(folder, { recursive: true });
+  const tones = [['#8fb8dc', '#55555a'], ['#a9c6df', '#1f1d1b'], ['#9cbcd8', '#4b4b50'], ['#b7cde0', '#2a2724']] as const;
+  await Promise.all(tones.map(([sky, road], index) => drawPhoto(path.join(folder, `drive-${index + 1}.jpg`), sky, road)));
+  const chat = await ChatModel.findByIdAndUpdate(channel.chatId, { $inc: { lastSeq: 5 } }, { returnDocument: 'after' }).lean();
+  const first = (chat?.lastSeq ?? 5) - 4;
+  const at = (minutes: number) => new Date(Date.now() - (60 - minutes) * 60_000);
+  const media = (index: number, album?: string) => ({ mediaId: `drive-${index}`, url: `${where.mediaUrl}/media/qa/drive-${index}.jpg`, thumbUrl: `${where.mediaUrl}/media/qa/drive-${index}.jpg`, mime: 'image/jpeg', width: PHOTO_SIDE, height: PHOTO_SIDE, ...(album ? { album } : {}) });
+  await MessageModel.create([
+    { chatId: channel.chatId, seq: first - 1, senderId: me, clientKey: 'qa-drive-0', kind: 'text', body: 'Ya llegó la imprimadora al tramo 2.', at: at(1) },
+    { chatId: channel.chatId, seq: first, senderId: me, clientKey: 'qa-drive-1', kind: 'image', media: media(1), at: at(2) },
+    { chatId: channel.chatId, seq: first + 1, senderId: me, clientKey: 'qa-drive-2', kind: 'image', media: media(2, 'qa-album'), at: at(3) },
+    { chatId: channel.chatId, seq: first + 2, senderId: me, clientKey: 'qa-drive-3', kind: 'image', media: media(3, 'qa-album'), at: at(3) },
+    { chatId: channel.chatId, seq: first + 3, senderId: me, clientKey: 'qa-drive-4', kind: 'image', media: media(4, 'qa-album'), at: at(3) },
+  ]);
+}
+
+const ticketToken = (serviceId: string, folder: string) => Buffer.from(JSON.stringify({ s: serviceId, f: folder })).toString('base64url');
+
+function ticketOf(serviceId: string, folder: string): Raw {
+  return { url: `${QA_PORTAL}${DRIVE_UPLOAD_PATH}${ticketToken(serviceId, folder)}`, method: 'POST', fields: {}, fileField: 'file', expiresAt: new Date(Date.now() + TICKET_MS).toISOString(), maxBytes: 50 * MB, maxSeconds: 60, mimeTypes: ['image/jpeg', 'image/png', 'video/mp4', 'application/pdf'] };
+}
+
+/** A file at the ticket's address: it lands in the ticket's service and folder, with the multipart's file name. */
+export function receiveDriveUpload(url: string, body: string): { status: number; body: Raw } {
+  try {
+    const { s, f } = JSON.parse(Buffer.from(url.slice(DRIVE_UPLOAD_PATH.length), 'base64url').toString()) as { s: string; f: string };
+    const drive = drives.get(s);
+    const name = /filename="([^"]+)"/.exec(body)?.[1];
+    if (!drive || !name) return { status: 400, body: { message: 'Sin archivo' } };
+    if (f) keepFolder(drive, f);
+    const file = { id: `f${nextId++}`, name, mime: /Content-Type: ([^\r\n]+)/.exec(body.slice(body.indexOf('filename=')))?.[1] ?? 'image/jpeg', folder: pathKey(f) };
+    drive.files.unshift(file);
+    writeOut();
+    return { status: 201, body: { mediaId: file.id, url: `${QA_PORTAL}/f/${file.id}` } };
+  } catch {
+    return { status: 410, body: { message: 'Ticket vencido' } };
+  }
+}
+
+function moveFile(values: Raw): Raw {
+  if (OLD_PORTAL) return { errors: { _: 'Portal todavía no mueve archivos.' } };
+  const from = drives.get(String(values.servicioId));
+  const file = from?.files.find((one) => one.id === values.archivoId);
+  const to = drives.get(String(values.servicioDestinoId));
+  if (!from || !file || !to) return { errors: { _: 'Ese archivo ya no está en el Drive.' } };
+  from.files = from.files.filter((one) => one !== file);
+  const folder = typeof values.carpeta === 'string' ? values.carpeta : '';
+  if (folder) keepFolder(to, folder);
+  to.files.unshift({ ...file, name: typeof values.nombre === 'string' ? values.nombre : file.name, folder: pathKey(folder) });
+  writeOut();
+  return { response_type: 'ephemeral', text: 'Archivo movido.' };
+}
+
+function formAnswer(data: Raw): Raw | null {
+  const values = (data.values ?? {}) as Raw;
+  if (data.form_id === 'mover_archivo_de_servicio') return moveFile(values);
+  if (data.form_id !== 'subir_al_drive' || !drives.has(String(values.servicioId))) return null;
+  if (OLD_PORTAL && values.carpeta) return { errors: { _: 'Portal todavía no acepta carpetas.' } };
+  return { response_type: 'ephemeral', text: 'Ya puedes enviar el archivo.', upload: ticketOf(String(values.servicioId), typeof values.carpeta === 'string' ? values.carpeta : '') };
+}
+
+/** The Drive's answer to an event of agentes' hook, or null when the event is not about it. */
+export function driveAnswer(type: string | undefined, data: Raw): Raw | null {
+  if (!DRIVE_ON) return null;
+  if (type === 'form.submitted') return formAnswer(data);
+  if (type !== 'client.files.requested' || data.client_id !== DRIVE_CLIENT) return null;
+  const drive = drives.get(String(data.service_id));
+  if (!drive) return null;
+  return { files: drive.files.map((one) => ({ id: one.id, name: one.name, mime: one.mime, url: `${QA_PORTAL}/f/${one.id}`, ...(one.folder ? { folder: one.folder } : {}), size_bytes: 1_200_000, modified_at: new Date().toISOString() })), drive_url: null, ...(OLD_PORTAL ? {} : { folders: [...drive.folders] }) };
+}

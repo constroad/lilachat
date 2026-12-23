@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { documentTypeOf, DRIVE_DOCUMENT_MIME_TYPES, DRIVE_PASTE_EMPTY, DRIVE_QUEUED, DRIVE_UPLOAD_DONE, driveJobLabel, newFieldJob, watchFieldRun, type BurstReceipt, type FieldJob, type FieldJobFile, type FieldRunWatch, DRIVE_VIDEO_SECONDS, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, OBSERVATION_VIDEO_SECONDS, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type EvidenceFile, type ManualPhotoUpload, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps, type AreaCreateRequest, type AreaEditRequest, type AreaRemoveRequest, stampFieldsOf, type GeoPoint, type ShotLabel, type TimemarkStampAsked, UNIT_VIDEO_CAMERA_TITLE, UNIT_VIDEO_SECONDS, unitVideoLengthRefusal } from '@lilachat/shared';
+import { documentTypeOf, DRIVE_DOCUMENT_MIME_TYPES, DRIVE_PASTE_EMPTY, DRIVE_QUEUED, DRIVE_UPLOAD_DONE, driveJobLabel, newFieldJob, watchFieldRun, type BurstReceipt, type FieldJob, type FieldJobFile, type FieldRunWatch, DRIVE_VIDEO_SECONDS, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, OBSERVATION_VIDEO_SECONDS, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type EvidenceFile, type ManualPhotoUpload, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps, type AreaCreateRequest, type AreaEditRequest, type AreaRemoveRequest, stampFieldsOf, type GeoPoint, type ShotLabel, type TimemarkStampAsked, type ZonePhotoLayer, UNIT_VIDEO_CAMERA_TITLE, UNIT_VIDEO_SECONDS, unitVideoLengthRefusal } from '@lilachat/shared';
 import * as FileSystem from 'expo-file-system/legacy';
 import { submitAppForm } from '../../chat/commands/commandsApi';
 import { openCamera, type CapturedShot } from '../../chat/camara/cameraRequests';
@@ -271,6 +271,13 @@ export async function arShotEvidence(uri: string, point: GeoPoint | null, logo: 
   const takenAt = new Date().toISOString();
   const ready = await preparedShot({ uri, mime: 'image/jpeg', stamp: { timemark: true, point, logo, takenAt } });
   return { file: { key: Crypto.randomUUID(), ...ready }, preview: { uri: ready.source.uri, mime: ready.facts.mime } };
+}
+
+/** José 22/12: the AR's clean shot with its zone as a layer, for the server to burn by its switches. */
+export function withZoneLayer(evidence: CapturedEvidence, zone: ZonePhotoLayer): CapturedEvidence {
+  const stamp = evidence.file.source.stamp;
+  if (!stamp) return evidence;
+  return { ...evidence, file: { ...evidence.file, source: { ...evidence.file.source, stamp: { ...stamp, zone } } } };
 }
 
 /** The AR shot with each side's meters for the server to burn (José 15/11); another photo goes as it is. */

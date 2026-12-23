@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { CheckCircle2, RotateCcw } from 'lucide-react-native';
-import { AREA_METHOD_LABELS, areaCreateRequest, arAreaFigures, arPerimeterM, arShotLabels, arShotPanel, arSummaryChips, arMethodOf, arAreaOf, arDiagonalRows, arProblemLine, isArWarning, type AreaDocument, zoneGeometryField } from '@lilachat/shared';
+import { AREA_METHOD_LABELS, areaCreateRequest, arAreaFigures, arPerimeterM, arShotLabels, arShotPanel, arSummaryChips, arMethodOf, arAreaOf, arDiagonalRows, arProblemLine, DEFAULT_LAYER_FLAGS, isArWarning, layerCornersOf, type AreaDocument, type ZoneLayerFlags, type ZonePhotoLayer, zoneCoordsLine, zoneGeometryField, zoneSideTexts, zoneSummaryLine } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { BottomAction, ObservationHeader, SectionTitle } from '../observations/ObservationParts';
 import type { ObservationTarget } from '../observations/useObservations';
@@ -12,7 +12,7 @@ import { useAreaWrite } from './useAreas';
 import { PlaceCard, ResultCard, ThicknessCard, usePlaceText, useReadings, useReveal, useZoneShot } from './ZoneParts';
 import { ProblemsCard, SidesCard, useSideTapes } from './ZoneSides';
 import type { ZonePlace } from './useZonePlace';
-import { withShotLabels, type CapturedEvidence } from '../useDriveUpload';
+import { withShotLabels, withZoneLayer, type CapturedEvidence } from '../useDriveUpload';
 
 type Props = { to: ObservationTarget; report: AreaDocument | null; zone: number; measured: ArMeasured; evidence: CapturedEvidence | null; place: ZonePlace; onRemeasure: () => void; onBack: () => void; onSaved: (reportId: string) => void };
 
@@ -26,6 +26,7 @@ export function ArZoneScreen(props: Props) {
   const colors = useColores();
   const [entryId] = useState(() => Crypto.randomUUID());
   const [note, setNote] = useState('');
+  const [flags, setFlags] = useState<ZoneLayerFlags>(DEFAULT_LAYER_FLAGS);
   const shot = useZoneShot(props.evidence);
   const placeText = usePlaceText(props.place.place);
   const tape = useSideTapes();
@@ -42,13 +43,17 @@ export function ArZoneScreen(props: Props) {
   const labels = frameShot ? arShotLabels(frameShot.corners, frameShot, result.sides) : [];
   // The figures go in a corner, never inside the zone (José 15/11, like his reference app).
   const panel = frameShot && result.areaM2 !== null ? arShotPanel({ areaM2: result.areaM2, perimeterM: arPerimeterM(result.sides) }) : [];
+  // José 22/12: on a clean AR frame the zone is a layer (outline always, meters outside, coordinates), drawn here and burned by the server.
+  const layerCorners = frameShot && props.measured.clean ? layerCornersOf(frameShot.corners, frameShot) : null;
+  const gpsPoint = props.place.point ?? shot.point;
+  const layer: ZonePhotoLayer | null = layerCorners && result.areaM2 !== null ? { corners: layerCorners, texts: zoneSideTexts(result.sides.map((side) => side.meters)), summary: zoneSummaryLine({ areaM2: result.areaM2, perimeterM: arPerimeterM(result.sides), volumeM3: result.volumeM3 }), coords: zoneCoordsLine(gpsPoint), ...flags } : null;
   const chips = result.areaM2 !== null ? arSummaryChips({ areaM2: result.areaM2, volumeM3: result.volumeM3, perimeterM: arPerimeterM(result.sides), sides: result.sides.length }) : [];
   const blocker = !shot.shot ? 'Toma la foto de la zona.' : fault ? arProblemLine(fault) : null;
   const save = async () => {
     if (typing || blocker || !result.canSave || !shot.shot) return;
     const gps = props.place.point ?? shot.point;
     const point = gps ? { lat: gps.lat, lng: gps.lng, precision: gps.precision } : null;
-    const reportId = await write.save(areaCreateRequest(props.report, entryId, arAreaFigures(result), point, arMethodOf(result), 'apk', zoneGeometryField(result)), { place: placeText.value.trim(), note }, [withShotLabels(shot.shot, labels, panel)]);
+    const reportId = await write.save(areaCreateRequest(props.report, entryId, arAreaFigures(result), point, arMethodOf(result), 'apk', zoneGeometryField(result)), { place: placeText.value.trim(), note }, [layer ? withZoneLayer(shot.shot, layer) : withShotLabels(shot.shot, labels, panel)]);
     if (reportId !== null) props.onSaved(reportId);
   };
   return (
@@ -61,7 +66,7 @@ export function ArZoneScreen(props: Props) {
             <TextInput testID="area-descripcion" value={note} onChangeText={setNote} placeholder="Bacheo localizado" placeholderTextColor={colors['on-surface-variant']} className="min-h-[48px] rounded-xl border border-outline/20 px-3 text-[15px] text-on-surface" />
           </View>
           <PlaceCard value={placeText.value} asking={props.place.asking} fromGps={Boolean(props.place.place) && !placeText.typed} onChange={placeText.set} />
-          <ArPlanCard points={props.measured.points} sides={result.sides} diagonals={arDiagonalRows(result).filter((row) => row.taped || (tape.editing?.kind === 'diagonal' && tape.editing.to === row.to))} editing={tape.editing?.kind === 'side' ? tape.editing.index : null} photo={shot.shot?.preview.uri ?? null} labels={labels} panel={panel} onRetake={() => void shot.take()} />
+          <ArPlanCard points={props.measured.points} sides={result.sides} diagonals={arDiagonalRows(result).filter((row) => row.taped || (tape.editing?.kind === 'diagonal' && tape.editing.to === row.to))} editing={tape.editing?.kind === 'side' ? tape.editing.index : null} photo={shot.shot?.preview.uri ?? null} labels={labels} panel={panel} layer={layer} place={placeText.value || null} photoSize={frameShot ? { width: frameShot.width, height: frameShot.height } : undefined} onFlags={setFlags} onRetake={() => void shot.take()} />
           {/* José 16/11: the thickness for the m³ right under the photo, not after every side. */}
           <ThicknessCard readings={thickness.readings} thicknessCm={result.thicknessCm} editing={thickness.editing} typed={thickness.typed} onAdd={thickness.add} onRemove={thickness.remove} onType={thickness.type} onDone={thickness.done} error={thickness.error} />
           <SidesCard sides={result.sides} rows={arDiagonalRows(result)} tape={tape} onShown={reveal.show} />

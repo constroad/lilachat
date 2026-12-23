@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Image, Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
-import { arCornerName, arPlanOf, type ArDiagonalRow, type ArPoint, type ArSide, type ShotLabel } from '@lilachat/shared';
+import { arCornerName, arPlanOf, type ArDiagonalRow, type ArPoint, type ArSide, type ShotLabel, type ZoneLayerFlags, type ZonePhotoLayer } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { decimals } from './ZoneParts';
+import { LayerSwitches, ZoneLayerPhoto } from './ZoneLayerPhoto';
 
 const PLAN_HEIGHT = 200;
 /** The AR frame is as tall as the phone: shown whole (José 15/11: «solo una parte cortada»), up to this height. */
@@ -18,7 +19,7 @@ const LABEL_BOX = { width: 132, height: 28 };
 const PANEL_INSET = 8;
 
 type View3 = 'photo' | 'plan';
-type Props = { points: readonly ArPoint[]; sides: readonly ArSide[]; diagonals?: readonly Pick<ArDiagonalRow, 'from' | 'to'>[]; editing: number | null; photo: string | null; labels?: readonly ShotLabel[]; panel?: readonly string[]; onRetake: () => void };
+type Props = { points: readonly ArPoint[]; sides: readonly ArSide[]; diagonals?: readonly Pick<ArDiagonalRow, 'from' | 'to'>[]; editing: number | null; photo: string | null; labels?: readonly ShotLabel[]; panel?: readonly string[]; /** José 22/12: the zone as a layer over the clean photo, with its switches. */ layer?: ZonePhotoLayer | null; place?: string | null; photoSize?: { width: number; height: number }; onFlags?: (flags: ZoneLayerFlags) => void; onRetake: () => void };
 
 /**
  * Design la-03's first card. José 15/11: «¿por qué no se ve la foto en el preview?»: the AR's
@@ -34,18 +35,24 @@ export function ArPlanCard(props: Props) {
         <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">{view === 'photo' ? 'Foto de la zona' : 'Plano desde arriba'}</Text>
         {props.photo ? <Switch value={view} onChange={setShown} /> : <Pressable testID="foto-zona-ar" onPress={props.onRetake} className="h-9 justify-center px-2"><Text className="text-[14px] font-semibold text-primary">Tomar foto</Text></Pressable>}
       </View>
-      {view === 'photo' && props.photo ? <WholePhoto uri={props.photo} labels={props.labels} panel={props.panel} /> : <Plan {...props} />}
-      <Text className="text-[12px] text-on-surface-variant">{props.photo ? 'Del AR, con el contorno marcado. Va al informe con la zona.' : 'Falta la foto de la zona.'}</Text>
+      {view === 'photo' && props.photo ? <PhotoView {...props} photo={props.photo} /> : <Plan {...props} />}
+      {view === 'photo' && props.layer && props.onFlags ? <LayerSwitches flags={props.layer} onChange={props.onFlags} /> : <Text className="text-[12px] text-on-surface-variant">{props.photo ? 'Del AR, con el contorno marcado. Va al informe con la zona.' : 'Falta la foto de la zona.'}</Text>}
     </View>
   );
 }
 
+/** The clean AR frame with its layer (APK with the layer), or the old photo with the trace burned. */
+function PhotoView(props: Props & { photo: string }) {
+  if (props.layer) return <ZoneLayerPhoto uri={props.photo} layer={props.layer} place={props.place} photoSize={props.photoSize} />;
+  return <WholePhoto uri={props.photo} labels={props.labels} panel={props.panel} />;
+}
+
 /** A photo at its own proportions, whole, on a dark band when it is taller than the card allows. */
-export function WholePhoto({ uri, testID = 'foto-zona-ar-vista', labels = [], panel = [] }: { uri: string; testID?: string; labels?: readonly ShotLabel[]; panel?: readonly string[] }) {
+export function WholePhoto({ uri, testID = 'foto-zona-ar-vista', labels = [], panel = [], maxHeight = PHOTO_MAX_HEIGHT }: { uri: string; testID?: string; labels?: readonly ShotLabel[]; panel?: readonly string[]; maxHeight?: number }) {
   const [ratio, setRatio] = useState(PORTRAIT_RATIO);
   return (
     <View className="items-center overflow-hidden rounded-xl bg-black">
-      <View style={{ width: '100%', aspectRatio: ratio, maxHeight: PHOTO_MAX_HEIGHT }}>
+      <View style={{ width: '100%', aspectRatio: ratio, maxHeight }}>
         <Image testID={testID} source={{ uri }} onLoad={(event) => { const { width, height } = event.nativeEvent.source; if (width > 0 && height > 0) setRatio(width / height); }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
         {labels.length || panel.length ? <PhotoLabels labels={labels} panel={panel} ratio={ratio} /> : null}
       </View>

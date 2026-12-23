@@ -76,6 +76,9 @@ function useRevealOnKeyboard(editing: boolean) {
   return { scroll, at };
 }
 
+/** The saved photo stays short, so the thickness and the result above it are seen without scrolling. */
+const EDIT_PHOTO_HEIGHT = 300;
+
 /**
  * Design la-06 (José 15/11: «¿cómo edito o borro?»): a saved zone's description and place, its
  * photo, the thickness (only for m³), the result, «Borrar zona» with its confirmation in place
@@ -109,17 +112,17 @@ export function ZoneEditScreen(props: Props) {
     <View className="flex-1 bg-background">
       <ObservationHeader kicker={`Editar · ${props.report.code ?? 'IAA'} · Zona ${props.number}`} title={place || `Zona ${props.number}`} onBack={() => (write.busy ? undefined : props.onBack())} />
       <ScrollView ref={reveal.scroll} testID="zona-editar-pantalla" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 24 }}>
-        <TextCard title="Descripción" testID="zona-editar-descripcion" value={note} saved={area.description} placeholder="Bacheo localizado" onChange={setNote} />
-        <TextCard title="Lugar" testID="zona-editar-lugar" value={place} saved={area.place} placeholder="Calle y número" onChange={setPlace} />
-        {photo ? <View className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3"><SectionTitle title="Foto de la zona" /><WholePhoto uri={photo.url} testID="zona-editar-foto" />{zone.changed ? <Text testID="foto-medidas-ar" className="text-[12px] text-on-surface-variant">{PHOTO_KEEPS_AR}</Text> : null}</View> : null}
-        {/* José 16/11: «no sé dónde colocar el espesor»: right under the photo, not after every side. */}
+        {/* José 23/12 («¿dónde edito para agregar el espesor y ver los m³?»): the thickness and the m³ first, above the photo. */}
         {thickness.saved !== null ? <SavedThickness value={thickness.saved} onDrop={thickness.dropSaved} /> : null}
         <View onLayout={(event) => { reveal.at.current = event.nativeEvent.layout.y; }}>
         <ThicknessCard readings={thickness.readings.readings} thicknessCm={thickness.readings.thicknessCm} editing={thickness.readings.editing} typed={thickness.readings.typed} onAdd={thickness.readings.add} onRemove={thickness.readings.remove} onType={thickness.readings.type} onDone={thickness.readings.done} error={thickness.readings.error} />
         </View>
+        <ResultCard line={resultLine(areaM2, thickness.thicknessCm)} method={AREA_METHOD_LABELS[zone.correction?.method ?? area.method ?? 'ar'] ?? '—'} hint={zone.fix ? 'Se recalcula al cambiar una wincha o el espesor' : 'Se recalcula al cambiar el espesor'} chips={zoneChipsOf({ ...area, areaM2 }, thickness.thicknessCm)} />
+        {photo ? <View className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3"><SectionTitle title="Foto de la zona" /><WholePhoto uri={photo.url} testID="zona-editar-foto" maxHeight={EDIT_PHOTO_HEIGHT} />{zone.changed ? <Text testID="foto-medidas-ar" className="text-[12px] text-on-surface-variant">{PHOTO_KEEPS_AR}</Text> : null}</View> : null}
+        <TextCard title="Descripción" testID="zona-editar-descripcion" value={note} saved={area.description} placeholder="Bacheo localizado" onChange={setNote} />
+        <TextCard title="Lugar" testID="zona-editar-lugar" value={place} saved={area.place} placeholder="Calle y número" onChange={setPlace} />
         {zone.fix ? <SidesCard sides={zone.fix.solution.sides} rows={arDiagonalRows({ plane: zone.geometry.corners, diagonals: zone.fix.solution.diagonals })} tape={zone.tape} onShown={() => undefined} /> : null}
         {zone.fix && zone.changed && zone.fix.solution.problems.length ? <ProblemsCard problems={zone.fix.solution.problems} /> : null}
-        <ResultCard line={resultLine(areaM2, thickness.thicknessCm)} method={AREA_METHOD_LABELS[zone.correction?.method ?? area.method ?? 'ar'] ?? '—'} hint={zone.fix ? 'Se recalcula al cambiar una wincha o el espesor' : 'Se recalcula al cambiar el espesor'} chips={zoneChipsOf({ ...area, areaM2 }, thickness.thicknessCm)} />
         {!request ? <Text testID="zona-no-editable" className="text-[13px] text-on-surface-variant">{area.method === 'foto-medida' ? 'Esta zona se midió en la oficina: se corrige en el Portal.' : 'No se sabe cómo se midió esta zona: se corrige en el Portal.'}</Text> : null}
         {request ? <RemoveZone ask={zoneRemoveAsk(props.number, props.report.totals, area)} busy={write.busy} confirming={confirming} setConfirming={setConfirming} color={colors.error} onConfirm={() => write.run(() => props.onRemove(area.id))} /> : null}
         {line ? <Text testID="zona-editar-error" className="text-center text-[13px] font-semibold text-error">{line}</Text> : null}

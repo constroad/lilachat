@@ -151,6 +151,28 @@ mapa, «Para la ejecución». En escritorio la visita se abrirá en el editor 2.
   Con `zone` ya no se queman `labels` ni `panel` (los quedan para APK viejos). Portal: contrato propuesto
   a su sesión el 23/12 (claves `foto`, `mostrarMedidas`, `mostrarCoordenadas` dentro de `geometria`);
   hasta que confirme, la capa no viaja en `geometria`.
+- **Marcar donde se toca (José 23/12: «doy click o toco un punto y se marca otro punto»):** antes el toque
+  en la cámara marcaba bajo la mira del centro, no bajo el dedo. Ahora `ar-tocar` es un responder
+  (`useTouchMarking` en `ArMeasureScreen.tsx`): un toque rápido llama `addCornerAt(x, y)` (dp → px en
+  `ArMeasureView.pixelsOf`) y el nativo hace el hit test en ESE punto (`aimOf(..., at)`, `rayOf` para el
+  piso extendido) y ancla la esquina ahí sin promedio. Mantener 200 ms llama `holdAt`: la mira sigue al
+  dedo y `LoupeOverlay.kt` dibuja una lupa (132 dp, ×2,6, cruz en el punto) arriba del dedo; al soltar
+  marca ahí. Un dedo que se desliza más de 10 dp antes no marca. El botón «+» sigue marcando en la mira.
+  Un APK sin `addCornerAt` marca en la mira (JS por OTA no rompe).
+- **Más rápido:** escaneo previo de 0,5 m² (antes 1, `AR_SCAN_AREA_M2` y `SCAN_AREA_M2`); ángulo recto
+  (`squareOf`: ±5° y solo si mueve el punto < 6 dp, `square` en el cuadro, guía «Ángulo recto · toca para
+  marcar»); cierre solo al reposar 650 ms en la esquina 1 (`useDwellClose`, anillo `ar-cierre-solo`), y
+  tras cerrar la foto se toma sola a los 600 ms (`closeAndShoot`), sin «Listo».
+- **Foto limpia:** `FrameShot.save` lee el cuadro ANTES del trazo cuando hay `Read`; la lectura dice
+  `clean: true`. Con foto limpia `ArZoneScreen` arma la capa (`layerCornersOf` + `zoneSideTexts` +
+  `zoneSummaryLine` + `zoneCoordsLine`) y la manda con `withZoneLayer`; `ArPlanCard` la muestra con
+  `ZoneLayerPhoto.tsx` (caja de 320 abierta en la zona, «Acercar a la zona» / «Ver foto completa»,
+  contorno siempre, píldoras fuera) y `LayerSwitches` («Mostrar medidas», «Coordenadas»).
+- **Editar zona:** el espesor y el resultado (m², m³) van primero, arriba de la foto (José 23/12: «¿dónde
+  edito para agregar el espesor y ver los m³?»); la foto guardada mide hasta 300 de alto.
+- **Pendiente:** los interruptores en «Editar zona», el informe y el PDF de Portal esperan su contrato
+  (la foto ya guardada trae los metros quemados según el interruptor al guardarla). Requiere APK nuevo
+  (cambio nativo), no solo OTA.
 
 **Web/PWA** (`web/src/spaces/clients/areas/AreasWeb.tsx`):
 - Banner la-11 «Se mide en el APK». «Abrir en el APK» es un `intent:` de Android que abre

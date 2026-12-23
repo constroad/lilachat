@@ -256,6 +256,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - **01/12** `thumbnail_url` en los archivos PDF que oye una app: la página 1 en JPEG, firmada como `url`.
 - **27/11** José: el audio de «Portal» salía en 0:00 con la onda plana y sin velocidad. `duration_ms` y `waveform`
   en `files`, y `url` en una fila de `rows` (spec §c-tretricies).
+- **23/12** Una foto con sello Timemark acepta `zone` (JSON con las claves de Portal: `foto.esquinas`, `foto.rotulos`, `foto.resumen`, `foto.coordenadas`, `mostrarMedidas`, `mostrarCoordenadas`; lo lee `zoneLayerOf` en `stampAsked.ts`). Con ella `photoStamp.ts` quema el contorno y las esquinas de la zona siempre, las píldoras de cada lado FUERA de la zona con línea guía solo con `mostrarMedidas`, y bajo el lugar las coordenadas y el resumen según su interruptor; deja de quemar `labels` y `panel`. Detalle en `obra-visita-e-iaa.md`.
 - **18/11** Una foto de formulario o de informe con sello Timemark acepta `place`: es la dirección del geocodificador del teléfono. El server la limpia y la quema (`placeOfShot`). Sin ella, la busca en Nominatim.
 - **19/11** El mapa de la obra pide `service_croquis` (`workMapForms`): el server abre la tool de Portal `abrir_croquis_de_servicio` con `{ servicioId }` y devuelve el enlace del croquis embebido. Solo lee: no escribe nada en Lilachat.
 - **20/11** Una acción de tarjeta puede traer `open: { route: 'service', service_id }`: Lilachat navega sola

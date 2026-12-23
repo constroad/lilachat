@@ -39,7 +39,10 @@ private const val MIN_CORNERS = 3
 private const val STEADY_HITS = 10
 private const val STEADY_METERS = 0.04f
 /** The floor to see before the first corner: the engine's `AR_SCAN_AREA_M2`. */
-private const val SCAN_AREA_M2 = 1.0
+private const val SCAN_AREA_M2 = 0.5
+/** José 23/12 (his reference app): near a right angle the side being drawn squares itself, but never moves the point more than this. */
+private const val SQUARE_DEGREES = 5.0
+private const val SQUARE_MAX_DP = 6f
 /** The scan's dotted floor: a dot every 25 cm, up to 4 m away, at most 500, recomputed every 15 frames. */
 private const val FLOOR_DOT_STEP = 0.25f
 private const val FLOOR_DOT_REACH = 4f
@@ -50,7 +53,8 @@ private const val MATRIX = 16
 
 /** A request from JS, answered on the GL thread with ARCore's own frame. */
 sealed class Command(val promise: Promise) {
-  class AddCorner(promise: Promise) : Command(promise)
+  /** `at`: the finger on the view, in its pixels (José 23/12: the corner goes where he touched); null marks under the reticle. */
+  class AddCorner(promise: Promise, val at: FloatArray? = null) : Command(promise)
   class Undo(promise: Promise) : Command(promise)
   class Read(promise: Promise) : Command(promise)
   class Clear(promise: Promise) : Command(promise)
@@ -79,6 +83,10 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
   private val background = BackgroundQuad()
   private val trace = TraceOverlay()
   private val labels = LabelOverlay(density)
+  private val loupe = LoupeOverlay(density)
+  /** The finger held on the camera (view pixels): the aim follows it and the loupe shows it; null aims at the center. */
+  @Volatile var touch: FloatArray? = null
+  private var squared = false
   /** The app's accent (its theme's primary), as GL's red, green, blue and alpha. */
   @Volatile var accent = floatArrayOf(0.42f, 0.22f, 0.83f, 1f)
   private var closed = false
@@ -130,6 +138,7 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
     background.create()
     trace.create()
     labels.create()
+    loupe.create()
     textureBound = null
   }
 
@@ -164,8 +173,9 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
     val tracking = camera.trackingState == TrackingState.TRACKING
     if (!tracking && corners.isNotEmpty()) stable = false
     if (corners.any { it.anchor.trackingState == TrackingState.STOPPED }) stable = false
-    aim = if (tracking) aimOf(frame, camera, session) else null
-    smoothed = aim?.let { smooth(it.pose) }
+    val held = touch
+    aim = if (tracking) aimOf(frame, camera, session, held)?.let { squareOf(it, camera) } else null
+    smoothed = aim?.let { if (held != null) floatArrayOf(it.pose.tx(), it.pose.ty(), it.pose.tz()) else smooth(it.pose) }
     keepSteady(aim?.pose)
     closing = isClosing()
     val viewProjection = viewProjectionOf(camera)
@@ -174,8 +184,11 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
     val shooting = pending.any { it is Command.Read }
     if (shooting && !closed) dropCornerOnFirst()
     if (frames++ % FLOOR_DOT_EVERY == 0) floorDots = floorDotsOf(session, camera.pose)
+    // José 22/12: the zone's photo is the camera alone; the outline and the meters go on as a layer.
+    val clean = if (shooting) FrameShot.save(width, height, shotFolder) else null
     drawTrace(viewProjection, shooting)
-    runCommands(pending, tracking, session, viewProjection)
+    if (held != null && !shooting) loupe.draw(held, aim?.let { projectedPixels(viewProjection, it.pose) }, width, height)
+    runCommands(pending, tracking, session, viewProjection, frame, camera, clean)
     closing = isClosing()
     snapshot(camera, tracking, viewProjection, session)
   }
@@ -352,12 +365,14 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
 
   fun requestGeometry() { geometryDirty = true }
 
-  /** The first upward floor hit under the screen's center; past the patch ARCore drew, the same floor's height. */
-  private fun aimOf(frame: Frame, camera: Camera, session: Session): Aim? {
-    val hit = frame.hitTest(width / 2f, height / 2f).firstOrNull { result ->
+  /** The first upward floor hit under a point of the view (the center by default); past the patch ARCore drew, the same floor's height. */
+  private fun aimOf(frame: Frame, camera: Camera, session: Session, at: FloatArray? = null): Aim? {
+    val x = at?.get(0) ?: (width / 2f)
+    val y = at?.get(1) ?: (height / 2f)
+    val hit = frame.hitTest(x, y).firstOrNull { result ->
       val plane = result.trackable as? Plane ?: return@firstOrNull false
       plane.type == Plane.Type.HORIZONTAL_UPWARD_FACING && plane.isPoseInPolygon(result.hitPose) && plane.subsumedBy == null
-    } ?: return extendedAim(camera, session)
+    } ?: return extendedAim(camera, session, x, y)
     val plane = hit.trackable as Plane
     return Aim(hit.hitPose, distanceBetween(camera.pose, hit.hitPose), plane, plane.centerPose.ty())
   }
@@ -368,9 +383,9 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
    * the hit test's own math (the center ray against a level plane) without the patch's outline;
    * the floor's height is the first corner's, or the biggest floor found.
    */
-  private fun extendedAim(camera: Camera, session: Session): Aim? {
+  private fun extendedAim(camera: Camera, session: Session, x: Float, y: Float): Aim? {
     val floorY = corners.firstOrNull()?.floorY ?: biggestFloor(session)?.centerPose?.ty() ?: return null
-    val ray = centerRayOf(camera) ?: return null
+    val ray = rayOf(camera, x, y) ?: return null
     val (origin, direction) = ray
     if (direction[1] > -MIN_RAY_DOWN) return null
     val t = (floorY - origin[1]) / direction[1]
@@ -383,28 +398,30 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
     .filter { it.type == Plane.Type.HORIZONTAL_UPWARD_FACING && it.trackingState == TrackingState.TRACKING && it.subsumedBy == null }
     .maxByOrNull { it.extentX * it.extentZ }
 
-  /** The ray through the screen's center, unprojected from the camera's own matrices (as the hit test does). */
-  private fun centerRayOf(camera: Camera): Pair<FloatArray, FloatArray>? {
+  /** The ray through a point of the view, unprojected from the camera's own matrices (as the hit test does). */
+  private fun rayOf(camera: Camera, x: Float, y: Float): Pair<FloatArray, FloatArray>? {
     val inverse = FloatArray(MATRIX)
     if (!Matrix.invertM(inverse, 0, viewProjectionOf(camera), 0)) return null
-    val near = unproject(inverse, -1f)
-    val far = unproject(inverse, 1f)
+    val ndcX = x / width * 2f - 1f
+    val ndcY = 1f - y / height * 2f
+    val near = unproject(inverse, ndcX, ndcY, -1f)
+    val far = unproject(inverse, ndcX, ndcY, 1f)
     val direction = FloatArray(3) { far[it] - near[it] }
     val norm = kotlin.math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2])
     if (norm == 0f) return null
     return near to FloatArray(3) { direction[it] / norm }
   }
 
-  private fun unproject(inverse: FloatArray, depth: Float): FloatArray {
+  private fun unproject(inverse: FloatArray, x: Float, y: Float, depth: Float): FloatArray {
     val world = FloatArray(4)
-    Matrix.multiplyMV(world, 0, inverse, 0, floatArrayOf(0f, 0f, depth, 1f), 0)
+    Matrix.multiplyMV(world, 0, inverse, 0, floatArrayOf(x, y, depth, 1f), 0)
     return FloatArray(3) { world[it] / world[3] }
   }
 
-  private fun runCommands(pending: List<Command>, tracking: Boolean, session: Session, viewProjection: FloatArray) {
+  private fun runCommands(pending: List<Command>, tracking: Boolean, session: Session, viewProjection: FloatArray, frame: Frame, camera: Camera, clean: File?) {
     for (command in pending) {
       when (command) {
-        is Command.AddCorner -> addCorner(command.promise, tracking, session)
+        is Command.AddCorner -> addCorner(command.promise, tracking, session, command.at?.let { at -> if (tracking) aimOf(frame, camera, session, at)?.let { squareOf(it, camera) } else null })
         is Command.Undo -> {
           // «Deshacer» on a closed zone opens it again; otherwise it takes the last corner off.
           if (closed) closed = false else corners.removeLastOrNull()?.anchor?.detach()
@@ -423,7 +440,7 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
           closed = false
           command.promise.resolve(corners.size)
         }
-        is Command.Read -> command.promise.resolve(reading(FrameShot.save(width, height, shotFolder), viewProjection))
+        is Command.Read -> command.promise.resolve(reading(clean, viewProjection))
         is Command.Clear -> {
           corners.forEach { it.anchor.detach() }
           corners.clear()
@@ -435,8 +452,9 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
     }
   }
 
-  private fun addCorner(promise: Promise, tracking: Boolean, session: Session) {
-    val target = aim
+  /** `touched`: the floor under the finger of a tap; the corner goes there exactly, not where the reticle is. */
+  private fun addCorner(promise: Promise, tracking: Boolean, session: Session, touched: Aim? = null) {
+    val target = touched ?: aim
     when {
       closed -> promise.reject("closed", "La zona ya está cerrada: toca «Listo» o deshaz para corregir.", null)
       !tracking -> promise.reject("not-tracking", "Mueve el teléfono despacio hasta que el AR reconozca el piso.", null)
@@ -444,8 +462,15 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
       target == null -> promise.reject("no-floor", "Apunta al piso: no hay piso reconocido en el centro.", null)
       target.distance > MAX_HIT_METERS -> promise.reject("far", "Acércate: la esquina está a más de 6 m.", null)
       closing || nearFirst(target.pose.tx(), target.pose.tz()) -> promise.reject("closing", "Toca para cerrar la zona.", null)
+      touched != null -> placeAt(promise, touched, session)
       else -> placeCorner(promise, target, session)
     }
+  }
+
+  private fun placeAt(promise: Promise, target: Aim, session: Session) {
+    corners.add(Corner(target.plane?.createAnchor(target.pose) ?: session.createAnchor(target.pose), target.floorY))
+    steady.clear()
+    promise.resolve(corners.size)
   }
 
   /** The corner goes where the steady hits average; if that lands on the first corner, it is the close. */
@@ -471,7 +496,9 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
     "photo" to photo?.let { "file://${it.absolutePath}" },
     "shot" to photo?.let { mapOf("corners" to corners.map { corner -> projected(viewProjection, corner.anchor.pose) }, "width" to width, "height" to height) },
     "points" to corners.map { corner -> corner.anchor.pose.let { mapOf("x" to it.tx().toDouble(), "y" to it.ty().toDouble(), "z" to it.tz().toDouble(), "floorY" to corner.floorY.toDouble()) } },
-    "stable" to (stable && corners.all { it.anchor.trackingState == TrackingState.TRACKING })
+    "stable" to (stable && corners.all { it.anchor.trackingState == TrackingState.TRACKING }),
+    // The photo is the camera alone (José 22/12): the app draws the zone on it as a layer.
+    "clean" to (photo != null)
   )
 
   private fun snapshot(camera: Camera, tracking: Boolean, viewProjection: FloatArray, session: Session) {
@@ -496,6 +523,8 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
       "corners" to corners.map { corner -> projected(viewProjection, corner.anchor.pose) },
       "aim" to target?.let { projected(viewProjection, it.pose) },
       "stable" to stable,
+      "square" to squared,
+      "touching" to (touch != null),
       "width" to width,
       "height" to height
     ))
@@ -522,6 +551,44 @@ class MeasureRenderer(private val sessionOf: () -> Session?, private val shotFol
     val x = (clip[0] / clip[3] + 1f) / 2f * width
     val y = (1f - clip[1] / clip[3]) / 2f * height
     return mapOf("x" to x.toDouble(), "y" to y.toDouble(), "visible" to (x in 0f..width.toFloat() && y in 0f..height.toFloat()))
+  }
+
+  /**
+   * Near a right angle with the last side, the aim squares itself (José 23/12, like his reference
+   * app), but only when that moves it less than 6 dp on the screen: the point must stay where it was seen.
+   */
+  private fun squareOf(target: Aim, camera: Camera): Aim {
+    squared = false
+    if (corners.size < 2 || closed) return target
+    val a = corners[corners.size - 2].anchor.pose
+    val b = corners.last().anchor.pose
+    val ux = b.tx() - a.tx()
+    val uz = b.tz() - a.tz()
+    val vx = target.pose.tx() - b.tx()
+    val vz = target.pose.tz() - b.tz()
+    val ul = kotlin.math.hypot(ux, uz)
+    val vl = kotlin.math.hypot(vx, vz)
+    if (ul < 0.05f || vl < 0.1f) return target
+    val angle = Math.toDegrees(kotlin.math.acos(((ux * vx + uz * vz) / (ul * vl)).coerceIn(-1f, 1f).toDouble()))
+    if (kotlin.math.abs(angle - 90.0) > SQUARE_DEGREES) return target
+    val nx = -uz / ul
+    val nz = ux / ul
+    val along = nx * vx + nz * vz
+    val pose = Pose.makeTranslation(b.tx() + nx * along, target.pose.ty(), b.tz() + nz * along)
+    val viewProjection = viewProjectionOf(camera)
+    val from = projectedPixels(viewProjection, target.pose) ?: return target
+    val to = projectedPixels(viewProjection, pose) ?: return target
+    if (kotlin.math.hypot(from[0] - to[0], from[1] - to[1]) > SQUARE_MAX_DP * density) return target
+    squared = true
+    return Aim(pose, distanceBetween(camera.pose, pose), target.plane, target.floorY)
+  }
+
+  /** A world point on the view in pixels (y down), or null behind the camera. */
+  private fun projectedPixels(viewProjection: FloatArray, pose: Pose): FloatArray? {
+    val clip = FloatArray(4)
+    Matrix.multiplyMV(clip, 0, viewProjection, 0, floatArrayOf(pose.tx(), pose.ty(), pose.tz(), 1f), 0)
+    if (clip[3] <= 0f) return null
+    return floatArrayOf((clip[0] / clip[3] + 1f) / 2f * width, (1f - clip[1] / clip[3]) / 2f * height)
   }
 
   /** The floor ARCore has seen so far, for the scan before the first corner. */

@@ -311,20 +311,26 @@ export const AR_MAX_AIM_M = 6;
 export const AR_SNAP_M = 0.15;
 
 /** One square meter of floor seen before the first corner: less and the first anchors drift (José 15/11). */
-export const AR_SCAN_AREA_M2 = 1;
+/** José 23/12 («registrar cada punto es lento»): half a square meter of floor is enough to start. */
+export const AR_SCAN_AREA_M2 = 0.5;
 export const arScanProgress = (floorM2: number | undefined): number => Math.min(1, Math.max(0, (floorM2 ?? 0) / AR_SCAN_AREA_M2));
 
-export type ArAimFrame = { state: string; floor: boolean; distance?: number | null; floorM2?: number; closing?: boolean; closed?: boolean };
+export type ArAimFrame = { state: string; floor: boolean; distance?: number | null; floorM2?: number; closing?: boolean; closed?: boolean; square?: boolean; touching?: boolean };
 
 /** The guide under the reticle (la-02): scan, then tap the screen; on the first corner, close. */
 export function arAimLine(frame: ArAimFrame, corners: number): string {
-  if (frame.closed) return 'Zona cerrada: revisa el contorno y toca «Listo», o «Deshacer» para corregir.';
+  // José 23/12: the zone closes and its photo is taken on its own, without «Listo».
+  if (frame.closed) return 'Zona cerrada · tomando la foto…';
   if (frame.state !== 'tracking') return 'Mueve el teléfono despacio, apuntando al piso.';
   if (!corners && arScanProgress(frame.floorM2) < 1) return 'Mueve el teléfono despacio sobre el piso para escanearlo.';
   if (!frame.floor) return 'Apunta al piso hasta que el círculo se llene.';
   if ((frame.distance ?? 0) > AR_MAX_AIM_M) return 'Acércate: la esquina está a más de 6 m.';
-  if (frame.closing) return 'Toca para cerrar la zona';
-  return corners >= MIN_CORNERS ? `Toca para marcar la esquina ${corners + 1}, o apunta a la 1 para cerrar` : `Toca la pantalla para marcar la esquina ${corners + 1}`;
+  if (frame.closing) return 'Sobre el punto 1: se cierra solo';
+  if (frame.touching) return 'Arrastra para afinar · suelta para marcar';
+  if (frame.square) return 'Ángulo recto · toca para marcar';
+  // José 23/12 («toco un punto y se marca otro»): the corner goes exactly under the finger.
+  if (!corners) return 'Toca justo en la esquina 1 · mantén para la lupa';
+  return corners >= MIN_CORNERS ? `Toca la esquina ${corners + 1}, o el punto 1 para cerrar` : `Toca la esquina ${corners + 1} · mantén para afinar`;
 }
 
 /** The side being drawn, as it grows while the phone moves. */

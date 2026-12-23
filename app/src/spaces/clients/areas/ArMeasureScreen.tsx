@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Pressable, Text, View, type GestureResponderEvent } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+
+const RingCircle = Animated.createAnimatedComponent(Circle);
 import * as ImagePicker from 'expo-image-picker';
 import { AlertTriangle, Check, Plus, RotateCcw, Spline, Undo2, X } from 'lucide-react-native';
 import { arAimLine, arLiveChips, arScanProgress, type ArPoint, type ShotCorner } from '@lilachat/shared';
@@ -10,12 +13,18 @@ import { ArUnavailable } from './ArUnavailable';
 import type { ZonePlace } from './useZonePlace';
 
 /** The corners, whether tracking held, and the AR's frame with the trace (`file://`) when it could be read. */
-export type ArMeasured = { points: ArPoint[]; stable: boolean; photo?: string; /** Where each corner sat on that frame: each side's meters go on the photo (José 15/11). */ shot?: ShotFrame };
+export type ArMeasured = { points: ArPoint[]; stable: boolean; /** The photo is the camera alone: the zone goes on as a layer (José 22/12). */ clean?: boolean; photo?: string; /** Where each corner sat on that frame: each side's meters go on the photo (José 15/11). */ shot?: ShotFrame };
 export type ShotFrame = { corners: ShotCorner[]; width: number; height: number };
 type Props = { kicker: string; zone: number; reportCode: string | null; place: ZonePlace; onBack: () => void; onMeasured: (measured: ArMeasured) => void; onPhotoInstead: () => void };
 type Gate = 'asking' | 'granted' | 'denied';
 
 const MIN_CORNERS = 3;
+/** José 23/12: a finger held this long shows the loupe; one that moves this far first is no tap. */
+const HOLD_MS = 200;
+const MOVE_DP = 10;
+/** Resting on the first corner this long closes the zone; the photo follows once the fill has shown. */
+const DWELL_MS = 650;
+const SHOOT_AFTER_MS = 600;
 
 /**
  * The camera permission before the AR opens: without it ARCore cannot start
@@ -62,8 +71,6 @@ function useCorners(handle: React.RefObject<ArMeasureHandle | null>, lastFrame: 
       setFailure(error instanceof Error ? error.message : 'No se pudo marcar la esquina.');
     }
   };
-  // Like José's reference app: the zone closes in the AR (filled, with its area) and «Listo» confirms it.
-  const close = () => run(async (view) => { await view.closeZone(); });
   const confirm = () => run(async (view) => {
     if (reading.current) return;
     reading.current = true;
@@ -76,20 +83,81 @@ function useCorners(handle: React.RefObject<ArMeasureHandle | null>, lastFrame: 
       reading.current = false;
     }
   });
+  // José 23/12: the zone closes and its photo is taken on its own, «Listo» only if he is quicker.
+  const closeAndShoot = async (view: ArMeasureHandle) => {
+    await view.closeZone();
+    setTimeout(() => { if (mounted.current) void confirm(); }, SHOOT_AFTER_MS);
+  };
+  const close = () => run(closeAndShoot);
   // A tap on the first corner closes the zone (José 15/11: a 5th corner there blocked the save).
-  const mark = () => run(async (view) => {
+  const add = (place: (view: ArMeasureHandle) => Promise<number>) => run(async (view) => {
     try {
-      setCount(await view.addCorner());
+      setCount(await place(view));
     } catch (error) {
       if ((error as { code?: string }).code !== 'closing') throw error;
-      await view.closeZone();
+      await closeAndShoot(view);
     }
   });
+  // José 23/12 («toco un punto y se marca otro»): the corner goes under the finger; an older APK marks under the reticle.
+  const markAt = (x: number, y: number) => add((view) => (view.addCornerAt ? view.addCornerAt(x, y) : view.addCorner()));
+  const mark = () => add((view) => view.addCorner());
   return {
-    count, failure, close, confirm, mark,
+    count, failure, close, confirm, mark, markAt,
     undo: () => run(async (view) => setCount(await view.undoCorner())),
     restart: () => run(async (view) => setCount(await view.clearCorners())),
   };
+}
+
+type Press = { x: number; y: number; held: boolean; moved: boolean; timer: ReturnType<typeof setTimeout> };
+
+/**
+ * José 23/12: a quick tap marks the corner exactly under the finger; a held finger shows a loupe
+ * (drawn natively) that follows it, and lifting marks there. A finger that slides first is no tap.
+ */
+function useTouchMarking(handle: React.RefObject<ArMeasureHandle | null>, canMark: () => boolean, markAt: (x: number, y: number) => void) {
+  const press = useRef<Press | null>(null);
+  const at = (event: GestureResponderEvent) => ({ x: event.nativeEvent.locationX, y: event.nativeEvent.locationY });
+  const end = (mark: boolean) => {
+    const done = press.current;
+    press.current = null;
+    if (!done) return;
+    clearTimeout(done.timer);
+    if (done.held) void handle.current?.release?.();
+    if (mark && !done.moved && canMark()) markAt(done.x, done.y);
+  };
+  return {
+    onStartShouldSetResponder: () => true,
+    onResponderGrant: (event: GestureResponderEvent) => {
+      const { x, y } = at(event);
+      const timer = setTimeout(() => {
+        const held = press.current;
+        if (!held || held.moved || !handle.current?.holdAt) return;
+        held.held = true;
+        void handle.current.holdAt(held.x, held.y);
+      }, HOLD_MS);
+      press.current = { x, y, held: false, moved: false, timer };
+    },
+    onResponderMove: (event: GestureResponderEvent) => {
+      const held = press.current;
+      if (!held) return;
+      const { x, y } = at(event);
+      if (held.held) { Object.assign(held, { x, y }); void handle.current?.holdAt?.(x, y); }
+      else if (Math.hypot(x - held.x, y - held.y) > MOVE_DP) held.moved = true;
+    },
+    onResponderRelease: () => end(true),
+    onResponderTerminate: () => end(false),
+  };
+}
+
+/** Resting the aim on the first corner closes the zone by itself (José 23/12, like his reference app). */
+function useDwellClose(frame: ArFrame | null, close: () => void) {
+  const ready = Boolean(frame?.closing && !frame.closed && !frame.touching);
+  useEffect(() => {
+    if (!ready) return undefined;
+    const timer = setTimeout(close, DWELL_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
+  return ready;
 }
 
 /**
@@ -107,19 +175,48 @@ export function ArMeasureScreen(props: Props) {
   const colors = useColores();
   const lastFrame = useRef<ArFrame | null>(null);
   const corners = useCorners(handle, lastFrame, props.onMeasured);
+  const canMark = () => !lastFrame.current?.closed && (corners.count > 0 || arScanProgress(lastFrame.current?.floorM2) >= 1);
+  const touchMarking = useTouchMarking(handle, canMark, corners.markAt);
+  const dwelling = useDwellClose(frame, () => void corners.close());
   const NativeView = ArMeasureView;
   const blocked = gate === 'denied' ? 'no-permission' : !NativeView ? 'unsupported' : frame && ['unsupported', 'declined', 'no-permission', 'error'].includes(frame.state) ? frame.state : null;
   if (blocked) return <ArUnavailable state={blocked} kicker={props.kicker} zone={props.zone} reportCode={props.reportCode} onBack={props.onBack} onPhotoInstead={props.onPhotoInstead} />;
   return (
     <View testID="medir-ar-pantalla" className="flex-1 bg-black" onLayout={(event) => setSize(event.nativeEvent.layout)}>
       {gate === 'granted' && NativeView ? <NativeView ref={handle} accent={colors.primary} style={{ flex: 1 }} onArFrame={(event) => { lastFrame.current = event.nativeEvent; setFrame(event.nativeEvent); }} /> : null}
-      <Pressable testID="ar-tocar" accessibilityLabel={frame?.closing ? 'Cerrar la zona' : 'Marcar esquina'} onPress={() => { if (!frame?.closed && (corners.count || arScanProgress(frame?.floorM2) >= 1)) void corners.mark(); }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+      <View testID="ar-tocar" accessible accessibilityRole="button" accessibilityLabel={frame?.closing ? 'Cerrar la zona' : 'Marcar esquina donde tocas'} {...touchMarking} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
       <ArOverlay frame={frame} size={size} />
+      {dwelling && frame ? <DwellRing frame={frame} size={size} /> : null}
       {frame?.state === 'tracking' && !corners.count && arScanProgress(frame.floorM2) < 1 ? <ScanCard progress={arScanProgress(frame.floorM2)} /> : null}
       <ArTopBar kicker={props.kicker} zone={props.zone} place={props.place} frame={frame} onBack={props.onBack} />
       {frame ? <LiveChips frame={frame} /> : null}
       {frame && !frame.stable && corners.count ? <TrackingLost onRestart={corners.restart} /> : null}
       <ArBottomBar frame={frame} count={corners.count} failure={corners.failure} onUndo={corners.undo} onMark={corners.mark} onClose={corners.close} onConfirm={corners.confirm} />
+    </View>
+  );
+}
+
+/** The ring that fills while the aim rests on the first corner: when it is full the zone closes. */
+function DwellRing({ frame, size }: { frame: ArFrame; size: { width: number; height: number } }) {
+  const colors = useColores();
+  const radius = 24;
+  const around = 2 * Math.PI * radius;
+  const fill = useRef(new Animated.Value(around)).current;
+  useEffect(() => {
+    const run = Animated.timing(fill, { toValue: 0, duration: DWELL_MS, easing: Easing.linear, useNativeDriver: false });
+    run.start();
+    return () => run.stop();
+  }, [fill]);
+  const aim = frame.aim;
+  if (!aim?.visible || !frame.width || !frame.height) return null;
+  const x = (aim.x / frame.width) * size.width;
+  const y = (aim.y / frame.height) * size.height;
+  return (
+    <View pointerEvents="none" testID="ar-cierre-solo" style={{ position: 'absolute', left: x - radius - 4, top: y - radius - 4 }}>
+      <Svg width={(radius + 4) * 2} height={(radius + 4) * 2}>
+        <Circle cx={radius + 4} cy={radius + 4} r={radius} stroke="white" strokeOpacity={0.35} strokeWidth={4} fill="none" />
+        <RingCircle cx={radius + 4} cy={radius + 4} r={radius} stroke={colors.primary} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${around}`} strokeDashoffset={fill} transform={`rotate(-90 ${radius + 4} ${radius + 4})`} />
+      </Svg>
     </View>
   );
 }

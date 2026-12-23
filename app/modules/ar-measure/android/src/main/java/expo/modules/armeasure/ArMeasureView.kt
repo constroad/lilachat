@@ -37,6 +37,9 @@ class ArMeasureView(context: Context, appContext: AppContext) : ExpoView(context
   private var running = false
   val renderer = MeasureRenderer({ session }, context.cacheDir, context.resources.displayMetrics.density) { snapshot -> post { onArFrame(snapshot) } }
 
+  /** A point JS gave in dp, in this view's pixels. */
+  fun pixelsOf(x: Double, y: Double): FloatArray = context.resources.displayMetrics.density.let { floatArrayOf((x * it).toFloat(), (y * it).toFloat()) }
+
   /** The theme's primary as `#rrggbb`; a value that does not parse keeps the last one. */
   fun setAccent(hex: String) {
     val color = runCatching { android.graphics.Color.parseColor(hex) }.getOrNull() ?: return

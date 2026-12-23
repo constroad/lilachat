@@ -43,6 +43,10 @@ class ArMeasureModule : Module() {
       Events("onArFrame")
       Prop("accent") { view: ArMeasureView, hex: String -> view.setAccent(hex) }
       AsyncFunction("addCorner") { view: ArMeasureView, promise: Promise -> view.renderer.post(Command.AddCorner(promise)) }
+      // José 23/12: the corner goes where the finger touched (dp from JS, pixels here), and a held finger shows the loupe.
+      AsyncFunction("addCornerAt") { view: ArMeasureView, x: Double, y: Double, promise: Promise -> view.renderer.post(Command.AddCorner(promise, view.pixelsOf(x, y))) }
+      AsyncFunction("holdAt") { view: ArMeasureView, x: Double, y: Double -> view.renderer.touch = view.pixelsOf(x, y) }
+      AsyncFunction("release") { view: ArMeasureView -> view.renderer.touch = null }
       AsyncFunction("undoCorner") { view: ArMeasureView, promise: Promise -> view.renderer.post(Command.Undo(promise)) }
       AsyncFunction("readCorners") { view: ArMeasureView, promise: Promise -> view.renderer.post(Command.Read(promise)) }
       AsyncFunction("clearCorners") { view: ArMeasureView, promise: Promise -> view.renderer.post(Command.Clear(promise)) }

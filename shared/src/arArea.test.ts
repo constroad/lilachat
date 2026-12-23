@@ -349,25 +349,28 @@ describe('closedRing (José 15/11: a 5th corner on the 1st closed the zone by ha
 });
 
 describe('the scan and the aim (José 15/11: scan first, tap the screen, close on the first corner)', () => {
-  it('fills the scan up to one square meter of floor', () => {
+  it('fills the scan up to half a square meter of floor (José 23/12: faster)', () => {
     expect(arScanProgress(undefined)).toBe(0);
-    expect(arScanProgress(0.25)).toBe(0.25);
+    expect(arScanProgress(0.25)).toBe(0.5);
     expect(arScanProgress(4)).toBe(1);
     expect(arScanProgress(-1)).toBe(0);
   });
 
   it('asks to scan before the first corner, then to tap the screen', () => {
     expect(arAimLine({ state: 'tracking', floor: true, distance: 2, floorM2: 0.3 }, 0)).toBe('Mueve el teléfono despacio sobre el piso para escanearlo.');
-    expect(arAimLine({ state: 'tracking', floor: true, distance: 2, floorM2: 1.2 }, 0)).toBe('Toca la pantalla para marcar la esquina 1');
-    expect(arAimLine({ state: 'tracking', floor: true, distance: 2, floorM2: 1.2 }, 3)).toBe('Toca para marcar la esquina 4, o apunta a la 1 para cerrar');
+    // José 23/12: the corner goes under the finger; held, a loupe shows the exact point.
+    expect(arAimLine({ state: 'tracking', floor: true, distance: 2, floorM2: 1.2, touching: true }, 1)).toBe('Arrastra para afinar · suelta para marcar');
+    expect(arAimLine({ state: 'tracking', floor: true, distance: 2, floorM2: 1.2, square: true }, 2)).toBe('Ángulo recto · toca para marcar');
+    expect(arAimLine({ state: 'tracking', floor: true, distance: 2, floorM2: 1.2 }, 0)).toBe('Toca justo en la esquina 1 · mantén para la lupa');
+    expect(arAimLine({ state: 'tracking', floor: true, distance: 2, floorM2: 1.2 }, 3)).toBe('Toca la esquina 4, o el punto 1 para cerrar');
   });
 
   it('with the zone closed in the AR, asks to confirm or undo (José 15/11: like his reference app)', () => {
-    expect(arAimLine({ state: 'tracking', floor: false, closed: true }, 4)).toBe('Zona cerrada: revisa el contorno y toca «Listo», o «Deshacer» para corregir.');
+    expect(arAimLine({ state: 'tracking', floor: false, closed: true }, 4)).toBe('Zona cerrada · tomando la foto…');
   });
 
   it('says it closes when the aim snapped to the first corner', () => {
-    expect(arAimLine({ state: 'tracking', floor: true, distance: 2, floorM2: 2, closing: true }, 4)).toBe('Toca para cerrar la zona');
+    expect(arAimLine({ state: 'tracking', floor: true, distance: 2, floorM2: 2, closing: true }, 4)).toBe('Sobre el punto 1: se cierra solo');
   });
 
   it('writes the live length in meters with a comma', () => {

@@ -49,6 +49,8 @@
       "app/src/spaces/clients/": "specs/as-is/obra-canal-cliente-y-tutoriales.md",
       "app/src/spaces/dali/": "specs/as-is/bots-dali-prospectos.md",
       "app/src/spaces/visits/": "specs/as-is/obra-visita-e-iaa.md",
+      "app/src/spaces/clients/areas/": "specs/as-is/obra-visita-e-iaa.md",
+      "app/modules/ar-measure/": "specs/as-is/obra-visita-e-iaa.md",
       "app/src/updates/": "specs/as-is/plataforma-versiones-ota-respaldo.md",
       "server/src/bots/": "specs/as-is/bots-api-y-tarjetas.md",
       "server/src/ota/": "specs/as-is/plataforma-versiones-ota-respaldo.md",

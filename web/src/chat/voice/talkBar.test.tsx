@@ -1,14 +1,16 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TALK_TEXT } from '@lilachat/shared';
 import type { EstadoDeGrabadora, NotaDeVozGrabada } from '../useGrabadoraDeVoz';
 import type { ChatCommands } from '../commands/useChatCommands';
 
-const recorder = { started: 0, stopped: [] as boolean[] };
+/** `hearing` comes with the render that listens to the voice, after `started`: on a loaded machine, much after. */
+const recorder = { started: 0, stopped: [] as boolean[], hearing: false };
 vi.mock('../useGrabadoraDeVoz', () => ({
   useGrabadoraDeVoz: () => {
     const [estado, setEstado] = useState<EstadoDeGrabadora>({ fase: 'quieta' });
+    useEffect(() => void (recorder.hearing = estado.fase === 'grabando'), [estado]);
     return {
       estado,
       empezar: async () => (recorder.started += 1, setEstado({ fase: 'grabando', ms: 0 })),
@@ -31,8 +33,9 @@ function commandsFake(): ChatCommands {
   } as unknown as ChatCommands;
 }
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
-/** One phrase said: a second of voice and the quiet after it. */
+/** One phrase said, once the bar hears: a second of voice and the quiet after it. */
 async function speak() {
+  await waitFor(() => expect(recorder.hearing).toBe(true));
   vi.useFakeTimers({ toFake: ['Date'] });
   for (let tick = 0; tick < 30; tick += 1) {
     vi.setSystemTime(Date.now() + 100);
@@ -44,7 +47,7 @@ async function speak() {
 describe('talking with Lila (José 17/12)', () => {
   let voice = true;
   beforeEach(() => {
-    [asked.length, shared.length, recorder.started, recorder.stopped.length, voice] = [0, 0, 0, 0, true];
+    [asked.length, shared.length, recorder.started, recorder.stopped.length, recorder.hearing, voice] = [0, 0, 0, 0, false, true];
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
       setTimeout(() => this.onended?.(new Event('ended')), 0);
       return Promise.resolve();

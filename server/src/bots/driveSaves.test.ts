@@ -27,7 +27,12 @@ const app = buildApp();
 const auth = (userId: Types.ObjectId) => ({ Authorization: `Bearer ${signSession({ userId: String(userId), deviceId: `d-${userId}`, email: 'x@x.com' })}` });
 const save = (who: Types.ObjectId, body: object) => request(app).post(`/api/workspaces/${spaceId}/clients/cli-cvs/drive-saves`).set(auth(who)).send(body);
 const ticket: DriveUpload = { url: 'https://constroad.com/api/public/service-drive-upload/t1', method: 'POST', fields: { a: '1' }, fileField: 'file', expiresAt: '2099-01-01T00:00:00.000Z', maxBytes: 50_000_000, maxSeconds: 60, mimeTypes: ['image/jpeg', 'video/mp4'] };
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Waits for the background upload to finish: a fixed 30 ms lost the race while the whole suite ran (23/12). */
+async function settle(): Promise<void> {
+  await pause(30);
+  for (let tries = 0; tries < 100 && (await MessageModel.exists({ 'driveCopy.status': 'saving' })); tries += 1) await pause(20);
+}
 
 function fakeRunner(_asked: unknown, where: { serviceId: string }, tool: string, context: Record<string, string>): FormRunDeps {
   calls.push({ tool, serviceId: where.serviceId, context });

@@ -124,6 +124,14 @@ describe('saving chat files to a service Drive', () => {
     expect(moved.body.copies[0].driveCopy).toEqual(expect.objectContaining({ serviceId: 'srv-320', folder: ['Planos'], name: 'Riego final', status: 'done', mediaId: 'm-1' }));
   });
 
+  it('a move to the root says so: without a folder Portal would keep the old one', async () => {
+    await save(jose, { seqs: [1], serviceId: 'srv-318', folder: ['Fotos'], names: ['Riego'] });
+    await settle();
+    calls = [];
+    await save(jose, { seqs: [1], serviceId: 'srv-318', folder: [], names: ['Riego'] }).expect(200);
+    expect(calls[0]?.context).toEqual(expect.objectContaining({ carpeta: '' }));
+  });
+
   it('Portal refusing the move leaves the file where it was and says why', async () => {
     await save(jose, { seqs: [1], serviceId: 'srv-318', folder: ['Fotos'], names: ['Riego'] });
     await settle();

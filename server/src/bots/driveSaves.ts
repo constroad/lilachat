@@ -132,7 +132,8 @@ async function moveStep(step: Step, place: DrivePlace, where: Where): Promise<st
   const from = step.from!;
   const asked = await findAskedService(where.workspaceId, where.clientId, from.serviceId, where.userId, 'drive');
   if (!asked) return 'Ese archivo está en un servicio que ya no ves.';
-  const context = { archivoId: from.mediaId!, servicioDestinoId: place.serviceId, nombre: fileNameOf(step.message, step.name), ...folderContextOf(place.folder) };
+  // A move always names its folder: without `carpeta` Portal keeps the old one, so the root is `''` (Portal 22/12).
+  const context = { archivoId: from.mediaId!, servicioDestinoId: place.serviceId, nombre: fileNameOf(step.message, step.name), carpeta: place.folder.join('/') };
   const answer = await formRunAnswer(deps.runner(asked, { ...where, serviceId: from.serviceId }, DRIVE_MOVE_TOOL, context), DRIVE_SAVE_FAILED);
   return 'message' in answer ? answer.message : null;
 }

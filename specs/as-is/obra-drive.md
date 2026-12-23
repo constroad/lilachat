@@ -161,9 +161,13 @@ el nombre que elige la persona; luego se puede mover a otro servicio o carpeta. 
   rechazar `carpeta` y mover, como el Portal de hoy. Lo que queda en cada Drive va a `<out>/drive.json`. En el APK lo
   recorre `app/.maestro/drive-save.yaml` (guardar en carpeta nueva con otro nombre, mover a otro servicio desde la etiqueta,
   álbum de tres con un nombre); verde el 22/12 en el emulador.
-- **Depende de Portal** (pedido a su sesión el 22/12): `carpeta` en `subir_al_drive`, la herramienta
-  `mover_archivo_de_servicio`, `id` y `folders` en `archivos_de_servicio`; y de agentes, dejar pasar `folders`. Sin eso,
-  guardar en la raíz funciona y lo demás devuelve el rechazo de Portal.
+- **Portal** (en producción desde e8fd23b8a, 22/12): `carpeta` en `subir_al_drive` («A/B», busca o crea, sin
+  mayúsculas ni tildes), la herramienta `mover_archivo_de_servicio` (sin `carpeta` deja la que tenía, por eso mover a la raíz
+  manda `carpeta: ''`; responde `{archivoId, servicioId, carpeta, nombre}`), e `id` y `folders` («A / B», vacías incluidas)
+  en `archivos_de_servicio`. Portal solo pide que el destino sea de la empresa: que sea del cliente lo cuida Obrix. agentes
+  (22/12) deja pasar `folders` y trata `mover_archivo_de_servicio` como escritura del servicio; **falta que José apruebe**
+  en el panel de aprobaciones de agentes el esquema nuevo de `subir_al_drive` y la herramienta nueva. Hasta entonces guardar
+  en la raíz funciona y lo demás devuelve el rechazo.
 
 ## 3. Diferencias APK vs web
 

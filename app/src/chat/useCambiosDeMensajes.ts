@@ -73,11 +73,10 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; se
   }, [chatId, token, setMessages]);
 
   // What the phone itself wrote of a Drive copy (queued without signal, or put back after a refusal).
-  useEffect(
-    () =>
-      onLocalDriveCopy((copyChatId, seq, driveCopy) => {
-        if (copyChatId === chatId) setMessages((current) => current.map((m) => (m.seq === seq ? editedMessageOf(m, { driveCopy }) : m)));
-      }),
-    [chatId, setMessages]
-  );
+  useEffect(() => {
+    const stop = onLocalDriveCopy((copyChatId, seq, driveCopy) => {
+      if (copyChatId === chatId) setMessages((current) => current.map((m) => (m.seq === seq ? editedMessageOf(m, { driveCopy }) : m)));
+    });
+    return stop;
+  }, [chatId, setMessages]);
 }

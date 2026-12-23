@@ -38,23 +38,17 @@ export function countsOf(seqs: readonly number[], bySeq: ReadonlyMap<number, Men
 
 const sortedUnique = (seqs: readonly number[]) => [...new Set(seqs)].sort((a, b) => a - b);
 
-/** Which seqs the banner asks about: what someone opened, else the offer nobody answered here (a failed one comes back). */
-function useAskSet(offer: WhatsappOffer | null, chatId: string) {
+/**
+ * Which seqs the send dialog asks about: only what an admin opened from a photo's menu or the tab's card. The
+ * server's offer no longer opens anything by itself (José 23/12: «quita el banner», the send is by hand).
+ */
+function useAskSet(chatId: string) {
   const [manual, setManual] = useState<{ chatId: string; seqs: number[] } | null>(null);
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  const offerKey = offer ? `${chatId}:${offer.seqs.join(',')}` : '';
-  const manualSeqs = manual?.chatId === chatId ? manual.seqs : null;
-  const offerSeqs = offer && (offer.failed || offerKey !== dismissed) ? offer.seqs : null;
-  const seqs = manualSeqs ?? offerSeqs;
-  const fromOffer = !manualSeqs && Boolean(offerSeqs);
-  const key = manualSeqs ? `${chatId}:${manualSeqs.join(',')}:manual` : offerSeqs ? offerKey : '';
+  const seqs = manual?.chatId === chatId ? manual.seqs : null;
+  const key = seqs ? `${chatId}:${seqs.join(',')}:manual` : '';
   const open = useCallback((chosen: readonly number[]) => setManual({ chatId, seqs: sortedUnique(chosen) }), [chatId]);
-  /** Answered: a set someone opened closes; the offer stays hidden until the server sends another. */
-  const close = useCallback((answered: { fromOffer: boolean; key: string }) => {
-    setManual(null);
-    if (answered.fromOffer) setDismissed(answered.key);
-  }, []);
-  return { seqs, fromOffer, key, open, close };
+  const close = useCallback((_answered?: unknown) => setManual(null), []);
+  return { seqs, fromOffer: false, key, open, close };
 }
 
 type Form = { key: string; unpicked: ReadonlySet<number>; text: string; captionOpen: boolean; error: string | null };
@@ -128,7 +122,7 @@ type Params = { view: ClientWhatsappView | null; target: WhatsappTarget | null; 
 export function useWhatsappAsk({ view, target, chatId, messages, reload }: Params) {
   const [groupKey, setGroupKey] = useState<string | null>(null);
   const [notice, notify] = useFloatingNotice();
-  const ask = useAskSet(view?.offer ?? null, chatId);
+  const ask = useAskSet(chatId);
   const form = useAskForm(ask.key);
   const pill = usePillHidden(chatId);
   const reloadRef = useRef(reload);
@@ -161,6 +155,10 @@ export function useWhatsappAsk({ view, target, chatId, messages, reload }: Param
     if (!ask.seqs || !target || !choice || !picked.length || !idle) return;
     undoSend.start({ chatId, target, seqs: picked, rest: ask.seqs.filter((seq) => !picked.includes(seq)), choice, message: form.current.text.trim(), fromOffer: ask.fromOffer, key: ask.key });
   };
+  /** «Cancelar»: the dialog closes and nothing is recorded; the photos stay as they were. */
+  const dismiss = () => {
+    if (idle) ask.close();
+  };
   const undo = () => {
     const frozen = undoSend.cancel();
     if (!frozen) return;
@@ -171,7 +169,7 @@ export function useWhatsappAsk({ view, target, chatId, messages, reload }: Param
   const menu = useMenuOffer({ view, messages, open });
   const mine = undoSend.commit?.chatId === chatId ? undoSend.commit : null;
   return {
-    view, choice, choices: view?.choices ?? [], notice, open, later, send, undo, offerFor: menu.offerFor, bySeq: menu.bySeq, marks: menu.marks,
+    view, choice, choices: view?.choices ?? [], notice, open, later, send, undo, dismiss, offerFor: menu.offerFor, bySeq: menu.bySeq, marks: menu.marks,
     ...shownSet(mine, ask.seqs, picked, undoSend.phase),
     ...bannerState({ view, target, choice, ask, form: form.current, pillHidden: pill.hidden, frozen: Boolean(mine) }),
     toggle: (seq: number) => (idle ? form.toggle(seq) : undefined),
@@ -188,7 +186,7 @@ export function useWhatsappAsk({ view, target, chatId, messages, reload }: Param
 type BannerInputs = { view: ClientWhatsappView | null; target: WhatsappTarget | null; choice: WhatsappChoice | undefined; ask: { seqs: number[] | null; fromOffer: boolean }; form: Form; pillHidden: boolean; frozen: boolean };
 
 /** Whether the banner or the pill shows, and the server's own state of the offer (being sent, or why it failed). */
-function bannerState({ view, target, choice, ask, form, pillHidden, frozen }: BannerInputs) {
+function bannerState({ view, target, choice, ask, form, frozen }: BannerInputs) {
   const ready = Boolean(view && choice && target);
   const shown = ready && (frozen || Boolean(ask.seqs));
   const offer = ask.fromOffer ? (view?.offer ?? null) : null;
@@ -199,7 +197,7 @@ function bannerState({ view, target, choice, ask, form, pillHidden, frozen }: Ba
     text: form.text,
     captionOpen: form.captionOpen,
     pending: view?.pending ?? null,
-    pillShown: ready && !shown && !pillHidden && Boolean(view?.pending?.seqs.length),
+    pillShown: false,
   };
 }
 

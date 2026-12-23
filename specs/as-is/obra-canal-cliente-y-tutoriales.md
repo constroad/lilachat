@@ -37,6 +37,13 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
 «Pendientes». Quién ve cada pestaña no cambia (`channelTabs`).
 
 ### WhatsApp del cliente (José 23/12, fase 1)
+
+- **Sin banner automático (José 23/12, tarde: «quita el banner… al tocar el mensaje que me salte el modal»).** Nada
+  se abre solo: la oferta del server (`offer`) y la píldora de pendientes ya no se muestran. Lo único que envía es
+  «Enviar al grupo de WhatsApp» en el menú de una foto o un video (solo admins), o «Enviar» en la tarjeta de la
+  pestaña: abre una **ventana** (web: diálogo centrado `fondo-whatsapp` + `banner-whatsapp`, `role=dialog`) con las
+  miniaturas, el mensaje opcional, el grupo, «Cancelar» (cierra sin guardar nada; reemplaza «Ahora no») y «Enviar N»
+  con sus 5 s para deshacer. Lo que sigue sobre banner y píldora describe la versión de la mañana del 23/12.
 - **El grupo.** Es el de `notifications.whatsAppAlerts[0]` del servicio en Portal y, si el servicio no tiene, el del
   cliente. Nunca es el grupo admin de la empresa. agentes (4f08932) manda `whatsapp_group {id, name}` en
   `PUT /api/bots/clients/:clientId`, el del cliente y el de cada servicio. Obrix lo guarda: si llega sin grupo, se

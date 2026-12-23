@@ -1,11 +1,11 @@
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConversacionContext, type ContextoDeLaConversacion } from '../../../chat/contextoDeLaConversacion';
 import { MenuDelMensaje } from '../../../chat/MenuDelMensaje';
 import type { ChatSummary, MensajeEnPantalla } from '../../../chat/types';
-import { ClientWhatsappTab, WhatsappOfferBanner, WhatsappPendingPill } from './ClientWhatsappWeb';
+import { ClientWhatsappTab, WhatsappOfferBanner } from './ClientWhatsappWeb';
 import { useClientWhatsapp, type ClientWhatsappView } from './clientWhatsappStore';
 import { useWhatsappAsk } from './useWhatsappAsk';
 import { WhatsappMarkChip, WhatsappMarksContext } from './WhatsappMarkChipWeb';
@@ -42,17 +42,26 @@ function Banner(props: { view: ClientWhatsappView; chatId?: string; messages?: M
   const ask = useWhatsappAsk({ view: props.view, target, chatId: props.chatId ?? 'c1', messages: props.messages ?? MESSAGES, reload });
   return (
     <>
-      <WhatsappPendingPill ask={ask} />
+      <button type="button" data-testid="abrir" onClick={() => ask.open([1, 2])} />
       <WhatsappOfferBanner ask={ask} />
       <p data-testid="aviso">{ask.notice}</p>
     </>
   );
 }
 const question = () => screen.getByTestId('banner-whatsapp').textContent;
+const openDialog = () => fireEvent.click(screen.getByTestId('abrir'));
 
 describe('WhatsappOfferBanner', () => {
+  it('the server offer opens nothing by itself: only an admin opening some does (José 23/12, «quita el banner»)', () => {
+    render(<Banner view={view()} />);
+    expect(screen.queryByTestId('banner-whatsapp')).toBeNull();
+    openDialog();
+    expect(screen.getByRole('dialog', { name: 'Enviar al grupo de WhatsApp' })).toBeInTheDocument();
+  });
+
   it('asks about the picked ones only: a thumbnail toggles, and none picked cannot send', () => {
     render(<Banner view={view()} />);
+    openDialog();
     expect(question()).toContain('¿Enviamos estos 2 archivos al grupo de WhatsApp con el cliente «Recapeo · Constroad»?');
     expect(question()).toContain('Toca una miniatura para dejarla fuera');
     fireEvent.click(screen.getByTestId('banner-whatsapp-miniatura-2'));
@@ -66,16 +75,17 @@ describe('WhatsappOfferBanner', () => {
     expect(question()).toContain('¿Enviamos este video al grupo');
   });
 
-  it('«Ahora no» leaves every one of them waiting and the banner goes', async () => {
+  it('«Cancelar» or a tap outside closes it and records nothing', () => {
     const fetchMock = reply(200, { ok: true });
     vi.stubGlobal('fetch', fetchMock);
     render(<Banner view={view()} />);
-    fireEvent.click(screen.getByTestId('banner-whatsapp-miniatura-1'));
+    openDialog();
     fireEvent.click(screen.getByTestId('banner-whatsapp-no'));
-    await waitFor(() => expect(bodies(fetchMock)).toEqual([{ seqs: [1, 2], answer: 'later' }]));
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/api/workspaces/s1/clients/cli-cvs/whatsapp/forward');
-    expect(screen.getByTestId('aviso').textContent).toBe('Quedan pendientes: decide cuando quieras');
-    await waitFor(() => expect(screen.queryByTestId('banner-whatsapp')).toBeNull());
+    expect(screen.queryByTestId('banner-whatsapp')).toBeNull();
+    openDialog();
+    fireEvent.click(screen.getByTestId('fondo-whatsapp'));
+    expect(screen.queryByTestId('banner-whatsapp')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('«Enviar» posts nothing for 5 s, then the picked ones with the message and the group, and the rest wait', async () => {
@@ -83,6 +93,7 @@ describe('WhatsappOfferBanner', () => {
     const fetchMock = reply(202, { ok: true });
     vi.stubGlobal('fetch', fetchMock);
     render(<Banner view={view()} />);
+    openDialog();
     fireEvent.click(screen.getByTestId('banner-whatsapp-miniatura-2'));
     fireEvent.click(screen.getByTestId('banner-whatsapp-agregar-mensaje'));
     fireEvent.change(screen.getByTestId('banner-whatsapp-mensaje'), { target: { value: '  Avance del tramo 2  ' } });
@@ -109,6 +120,7 @@ describe('WhatsappOfferBanner', () => {
     const fetchMock = reply(200, { ok: true });
     vi.stubGlobal('fetch', fetchMock);
     render(<Banner view={view()} />);
+    openDialog();
     fireEvent.click(screen.getByTestId('banner-whatsapp-miniatura-2'));
     fireEvent.click(screen.getByTestId('banner-whatsapp-si'));
     await act(async () => vi.advanceTimersByTime(2000));
@@ -122,44 +134,12 @@ describe('WhatsappOfferBanner', () => {
     vi.useFakeTimers();
     vi.stubGlobal('fetch', reply(502, { message: 'Portal no respondió.' }));
     render(<Banner view={view()} />);
+    openDialog();
     fireEvent.click(screen.getByTestId('banner-whatsapp-si'));
     await act(async () => vi.advanceTimersByTime(5000));
     await act(async () => undefined);
     expect(screen.getByTestId('banner-whatsapp-error').textContent).toContain('Portal no respondió.');
     expect(screen.getByTestId('banner-whatsapp-si').textContent).toBe('Reintentar');
-  });
-
-  it('the server sending shows «Enviando…»; a failed one says why; nothing to ask, no banner', () => {
-    const { rerender } = render(<Banner view={view({ offer: { seqs: [1], photos: 1, videos: 0, sending: true } })} />);
-    expect(screen.getByTestId('banner-whatsapp-si').textContent).toBe('Enviando…');
-    expect(screen.getByTestId('banner-whatsapp-no')).toBeDisabled();
-    rerender(<Banner view={view({ offer: { seqs: [1], photos: 1, videos: 0, failed: 'El cliente no tiene grupo.' } })} />);
-    expect(screen.getByTestId('banner-whatsapp-error').textContent).toContain('El cliente no tiene grupo.');
-    expect(screen.getByTestId('banner-whatsapp-si').textContent).toBe('Reintentar');
-    const other = render(<Banner chatId="c-otro" view={view({ offer: null })} />);
-    expect(within(other.container).queryByTestId('banner-whatsapp')).toBeNull();
-  });
-});
-
-describe('WhatsappPendingPill', () => {
-  const waiting = view({ offer: null, pending: { seqs: [3, 4], photos: 2, videos: 0 } });
-
-  it('says how many wait and «Enviar» opens the banner with them', () => {
-    render(<Banner chatId="c-pill" view={waiting} />);
-    expect(screen.getByTestId('pildora-whatsapp').textContent).toContain('2 sin enviar al grupo');
-    expect(screen.queryByTestId('banner-whatsapp')).toBeNull();
-    fireEvent.click(screen.getByTestId('pildora-whatsapp-enviar'));
-    expect(screen.getByTestId('banner-whatsapp-miniatura-3')).toBeInTheDocument();
-    expect(screen.getByTestId('banner-whatsapp-miniatura-4')).toBeInTheDocument();
-    expect(question()).toContain('¿Enviamos estas 2 fotos');
-    expect(screen.queryByTestId('pildora-whatsapp')).toBeNull();
-  });
-
-  it('× hides it for now and says where they are', () => {
-    render(<Banner chatId="c-pill-x" view={waiting} />);
-    fireEvent.click(screen.getByTestId('pildora-whatsapp-ocultar'));
-    expect(screen.queryByTestId('pildora-whatsapp')).toBeNull();
-    expect(screen.getByTestId('aviso').textContent).toBe('Siguen en la pestaña WhatsApp');
   });
 });
 

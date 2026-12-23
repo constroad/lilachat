@@ -1,7 +1,9 @@
 import { Check, Loader2, Plus, Send, TriangleAlert, X } from 'lucide-react';
 import { whatsappOfferQuestion, whatsappPendingLine, WHATSAPP_CAPTION_MAX, WHATSAPP_UNDO_MS, type WhatsappChoice } from '@lilachat/shared';
 import { countsOf, type WhatsappAsk } from './useWhatsappAsk';
-import { GroupChooser, OpensFromComposer, WA_FILLED, WhatsappThumb } from './WhatsappPartsWeb';
+import { createPortal } from 'react-dom';
+import { useBackCloses } from '../../../pwa/useBackCloses';
+import { GroupChooser, WA_FILLED, WhatsappThumb } from './WhatsappPartsWeb';
 import { WhatsappIcon } from './WhatsappIcon';
 
 /**
@@ -9,7 +11,7 @@ import { WhatsappIcon } from './WhatsappIcon';
  * whether the channel's photos and videos go to the client's WhatsApp group — thumbnails to leave some out, an
  * optional message, the group, «Ahora no» and «Enviar N» with 5 s to undo — and the pill of what «Ahora no» left.
  */
-const CARD = 'wa-rise mb-2 flex flex-col gap-2.5 rounded-[24px] border border-en-linea/35 bg-surface py-3 pl-3.5 pr-3 shadow-lg';
+const CARD = 'wa-rise mb-[env(safe-area-inset-bottom)] flex max-h-[85vh] w-full max-w-lg flex-col gap-2.5 overflow-y-auto rounded-[28px] bg-surface p-4 shadow-2xl';
 const SECONDARY = 'h-9 rounded-full px-3 text-[13.5px] font-bold text-on-surface-variant hover:bg-on-surface/5 disabled:opacity-50';
 
 function UndoRow({ ask }: { ask: WhatsappAsk }) {
@@ -87,8 +89,8 @@ function AskBody({ ask, choice }: { ask: WhatsappAsk; choice: WhatsappChoice }) 
       <div className="flex flex-wrap items-center gap-2">
         <GroupChooser choices={ask.choices} choice={choice} onChange={ask.setGroup} testId="banner-whatsapp-grupo" />
         <span className="flex-1" />
-        <button type="button" data-testid="banner-whatsapp-no" disabled={busy} onClick={ask.later} className={SECONDARY}>
-          Ahora no
+        <button type="button" data-testid="banner-whatsapp-no" disabled={busy} onClick={ask.dismiss} className={SECONDARY}>
+          Cancelar
         </button>
         <button type="button" data-testid="banner-whatsapp-si" disabled={busy || !count} onClick={ask.send} className={`flex h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-extrabold transition-transform active:scale-[0.96] disabled:opacity-50 ${WA_FILLED}`}>
           {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Send size={16} aria-hidden />}
@@ -99,13 +101,24 @@ function AskBody({ ask, choice }: { ask: WhatsappAsk; choice: WhatsappChoice }) 
   );
 }
 
+/**
+ * The send dialog (José 23/12: «al tocar el mensaje que me salte el modal… quita el banner»): opened only from a
+ * photo's menu or the tab's card, over the chat, for an admin. «Cancelar» or a tap outside closes it untouched.
+ */
 export function WhatsappOfferBanner({ ask }: { ask: WhatsappAsk }) {
-  return (
-    <OpensFromComposer open={ask.shown}>
-      <section data-testid="banner-whatsapp" aria-live="polite" aria-label="Enviar al grupo de WhatsApp" className={CARD}>
+  const asking = ask.phase === 'ask';
+  useBackCloses(ask.shown && asking, ask.dismiss);
+  if (!ask.shown) return null;
+  return createPortal(
+    <div data-testid="fondo-whatsapp" className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-2.5 sm:items-center sm:p-4" onClick={(event) => {
+      event.stopPropagation();
+      if (asking) ask.dismiss();
+    }}>
+      <section role="dialog" aria-modal="true" data-testid="banner-whatsapp" aria-live="polite" aria-label="Enviar al grupo de WhatsApp" onClick={(event) => event.stopPropagation()} className={CARD}>
         {ask.phase === 'undo' ? <UndoRow ask={ask} /> : ask.choice ? <AskBody ask={ask} choice={ask.choice} /> : null}
       </section>
-    </OpensFromComposer>
+    </div>,
+    document.body,
   );
 }
 

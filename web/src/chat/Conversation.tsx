@@ -34,7 +34,7 @@ import { PendingWeb, TaskDetailWeb, type OpenTask } from './workPlan/WorkListsWe
 import { ClientAccountWeb } from '../spaces/clients/ClientAccountWeb';
 import { channelTabsFor, checklistHoldsPending, hasWhatsappGroup, pendingTasks, type ChannelLinks, type ChannelTab, type WorkStage } from '@lilachat/shared';
 import { useClientWhatsapp } from '../spaces/clients/whatsapp/clientWhatsappStore';
-import { ClientWhatsappTab, WhatsappOfferBanner, WhatsappPendingPill } from '../spaces/clients/whatsapp/ClientWhatsappWeb';
+import { ClientWhatsappTab, WhatsappOfferBanner } from '../spaces/clients/whatsapp/ClientWhatsappWeb';
 import { useWhatsappAsk } from '../spaces/clients/whatsapp/useWhatsappAsk';
 import { WhatsappMarksContext, type WhatsappMarksValue } from '../spaces/clients/whatsapp/WhatsappMarkChipWeb';
 import { FloatingNotice } from '../ui/FloatingNotice';
@@ -368,7 +368,6 @@ export function Conversation(props: {
       {props.queue}
       {props.app ? <AppCommandsBar commands={ownLila?.chatId === chat.id ? props.app.commands.filter((one) => !isAssistantCommand(one.command)) : props.app.commands} /> : null}
       {isChannel && client ? <ArchivedComposerNote client={client} /> : null}
-      {whatsappTarget ? <WhatsappPendingPill ask={whatsappAsk} /> : null}
       {whatsappTarget ? <WhatsappOfferBanner ask={whatsappAsk} /> : null}
       {props.sendLock ? (
         <p data-testid="solo-admins-escriben" className="border-t border-outline/15 bg-surface px-4 py-4 text-center text-[13px] text-on-surface-variant">{props.sendLock}</p>

@@ -46,10 +46,15 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   con sus 5 s para deshacer. APK: la misma ventana es una hoja (`WhatsappSendSheet.tsx`, `ui/Sheet` keyboard="avoid")
   que abre «Enviar al grupo» de la barra de selección; ahí «Deshacer» vuelve a elegir sin llamar al server y lo que
   se deja fuera no queda pendiente. Lo que sigue sobre banner y píldora describe la versión de la mañana del 23/12.
-- **Nunca dos veces (23/12):** `POST …/whatsapp/forward` con `send` responde 409 «Ya se está enviando o ya está en el
-  grupo» si alguna foto ya está `sending` o `sent`, y reclama las fotos en una sola escritura (`updateMany` con
-  `$nin`), así dos envíos a la vez publican uno. Un envío `failed` sí se reintenta. Salió de una foto que llegó dos
-  veces al grupo de prueba.
+- **Una foto, un envío (23/12).** `sendFiles` llama a la herramienta de Portal una vez por archivo, en orden, y el
+  mensaje opcional va con el primero que sale. Cada foto guarda su propio resultado: si una falla, las demás quedan
+  `sent`, la línea de la pestaña dice «Salieron N de M. <motivo>» y el reintento repite solo la que falta.
+- **Nunca dos veces (23/12):** `send` responde 409 «Ya se está enviando o ya está en el grupo» si alguna foto está
+  `sent`, o `sending` desde hace menos de 10 minutos (`STALE_SENDING_MS`: un envío cortado por un reinicio se puede
+  repetir). Las fotos se reclaman en una sola escritura, así dos envíos a la vez publican uno.
+- **«Enviado» falso hasta el arreglo de Portal (23/12):** con Portal 82a54c20a la herramienta respondía OK y lila no
+  mandaba la foto («0 sent, 1 failed»). Las fotos marcadas `sent` en ese lapso no llegaron al grupo.
+  `scripts/release-whatsapp-forwards.ts` (dry-run, `--apply`) las pasa a `failed` para poder enviarlas otra vez.
 - **El grupo.** Es el de `notifications.whatsAppAlerts[0]` del servicio en Portal y, si el servicio no tiene, el del
   cliente. Nunca es el grupo admin de la empresa. agentes (4f08932) manda `whatsapp_group {id, name}` en
   `PUT /api/bots/clients/:clientId`, el del cliente y el de cada servicio. Obrix lo guarda: si llega sin grupo, se

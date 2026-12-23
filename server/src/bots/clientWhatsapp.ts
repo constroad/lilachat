@@ -42,7 +42,8 @@ export const WHATSAPP_FILES_TOOL = 'enviar_archivos_al_grupo_del_cliente';
 export const WHATSAPP_TEXT_TOOL = 'enviar_mensaje_al_grupo_del_cliente';
 const FORMS_LEVEL = 1;
 const WHATSAPP_ALREADY_SENT = 'Ya se está enviando o ya está en el grupo: no se envía dos veces.';
-const GONE: WhatsappForward['status'][] = ['sending', 'sent'];
+/** Longer than the longest batch (20 files, 15 s each). */
+const STALE_SENDING_MS = 10 * 60_000;
 const LOG_LIMIT = 100;
 const NOTHING: { type: 'object'; properties: Record<string, never> } = { type: 'object', properties: {} };
 
@@ -204,19 +205,41 @@ async function nameOf(userId: Types.ObjectId): Promise<string> {
   return (await UserModel.findById(userId).select('name').lean())?.name ?? 'Alguien';
 }
 
-async function sendFiles(asked: AskedService, where: Where, client: Client, choice: WhatsappChoice, messages: readonly ForwardMessage[], entryId: Types.ObjectId, caption?: string): Promise<void> {
-  const files = messages.map((one) => ({ url: deps.fileUrl(one._id), tipo: one.kind === 'video' ? 'video' : 'foto', ...(one.media?.fileName ? { nombre: one.media.fileName } : {}) }));
-  const answer = await formRunAnswer(deps.runner(asked, { ...where, serviceId: serviceFor(client, choice) }, WHATSAPP_FILES_TOOL, { archivos: files, ...(caption ? { mensaje: caption } : {}) }), WHATSAPP_SEND_FAILED).catch((error: unknown) => {
+type Delivery = { asked: AskedService; where: Where; client: Client; choice: WhatsappChoice };
+
+/** One file to the group: null when Portal says it went, else why not. */
+async function sendFile({ asked, where, client, choice }: Delivery, one: ForwardMessage, caption?: string): Promise<string | null> {
+  const file = { url: deps.fileUrl(one._id), tipo: one.kind === 'video' ? 'video' : 'foto', ...(one.media?.fileName ? { nombre: one.media.fileName } : {}) };
+  const answer = await formRunAnswer(deps.runner(asked, { ...where, serviceId: serviceFor(client, choice) }, WHATSAPP_FILES_TOOL, { archivos: [file], ...(caption ? { mensaje: caption } : {}) }), WHATSAPP_SEND_FAILED).catch((error: unknown) => {
     console.error('[client-whatsapp] envío fallido:', error instanceof Error ? error.message : error);
     return { message: WHATSAPP_SEND_FAILED };
   });
-  const at = deps.now();
-  const failed = 'message' in answer ? answer.message : null;
-  const seqs = messages.map((one) => one.seq);
-  await markForward(client.chatId, seqs, { status: failed ? 'failed' : 'sent', by: String(where.userId), at: at.toISOString(), group: choice.group.name, ...(failed ? { message: failed } : {}) });
-  await ClientWhatsappEntryModel.updateOne({ _id: entryId }, { $set: { status: failed ? 'failed' : 'sent', at, ...(failed ? { message: failed } : {}) } });
+  return 'message' in answer ? answer.message : null;
+}
+
+/**
+ * One run per file, in order: each photo keeps its own result, so a retry repeats only what did not go, and one run
+ * never outlasts the 15 s agentes waits. The caption travels with the first file that goes.
+ */
+async function sendFiles(delivery: Delivery, messages: readonly ForwardMessage[], entryId: Types.ObjectId, caption?: string): Promise<void> {
+  const { client, where, choice } = delivery;
+  const reasons: string[] = [];
+  let pendingCaption = caption;
+  for (const one of messages) {
+    const failed = await sendFile(delivery, one, pendingCaption);
+    if (failed) reasons.push(failed);
+    else pendingCaption = undefined;
+    await markForward(client.chatId, [one.seq], { status: failed ? 'failed' : 'sent', by: String(where.userId), at: deps.now().toISOString(), group: choice.group.name, ...(failed ? { message: failed } : {}) });
+    await tell(client.chatId, where.clientId);
+  }
+  const went = messages.length - reasons.length;
+  const message = went && reasons.length ? `Salieron ${went} de ${messages.length}. ${reasons[0]}` : reasons[0];
+  await ClientWhatsappEntryModel.updateOne({ _id: entryId }, { $set: { status: message ? 'failed' : 'sent', at: deps.now(), ...(message ? { message } : {}) } });
   await tell(client.chatId, where.clientId);
 }
+
+/** Already in the group, or on its way: a «sending» older than `STALE_SENDING_MS` was cut by a restart and may go again. */
+const isGone = (mark: WhatsappForward | undefined, staleBefore: string): boolean => mark?.status === 'sent' || (mark?.status === 'sending' && mark.at > staleBefore);
 
 /** `POST …/whatsapp/forward`: the banner's «Sí» (202, it goes after the answer) or «No» (200). */
 export async function forwardToWhatsapp(workspaceId: string, clientId: string, userId: Types.ObjectId, raw: unknown): Promise<Reply> {
@@ -237,17 +260,20 @@ export async function forwardToWhatsapp(workspaceId: string, clientId: string, u
   }
   const choice = choicesOf(client).find((one) => one.key === request.groupKey && (!request.serviceId || one.serviceId === request.serviceId || !one.serviceId));
   if (!choice) return refuse(400, 'unknown_group', 'Ese grupo ya no es de este cliente.');
-  if (messages.some((one) => one.whatsappForward && GONE.includes(one.whatsappForward.status))) return refuse(409, 'already_sent', WHATSAPP_ALREADY_SENT);
+  const staleBefore = new Date(now.getTime() - STALE_SENDING_MS).toISOString();
+  if (messages.some((one) => isGone(one.whatsappForward, staleBefore))) return refuse(409, 'already_sent', WHATSAPP_ALREADY_SENT);
   // Claimed in one write: only the seqs not already sending or sent; any other means a second «send» (two taps, two
   // tabs, a retry racing the first), which never posts twice.
   const claimed = await MessageModel.updateMany(
-    { chatId: client.chatId, seq: { $in: request.seqs }, 'whatsappForward.status': { $nin: GONE } },
+    { chatId: client.chatId, seq: { $in: request.seqs }, $nor: [{ 'whatsappForward.status': 'sent' }, { 'whatsappForward.status': 'sending', 'whatsappForward.at': { $gt: staleBefore } }] },
     { $set: { whatsappForward: { status: 'sending', by: String(userId), at: now.toISOString(), group: choice.group.name } } }
   );
   if (claimed.modifiedCount !== request.seqs.length) return refuse(409, 'already_sent', WHATSAPP_ALREADY_SENT);
   const entry = await ClientWhatsappEntryModel.create({ workspaceId: new Types.ObjectId(workspaceId), clientId, kind: 'files', ...(request.message ? { text: request.message } : {}), files: messages.map((one) => ({ seq: one.seq, kind: one.kind })), groupKey: choice.key, groupName: choice.group.name, byId: userId, byName: await nameOf(userId), status: 'sending', at: now });
   await tell(client.chatId, clientId);
-  void sendFiles(asked, { workspaceId, clientId, userId }, client, choice, messages, entry._id, request.message);
+  void sendFiles({ asked, where: { workspaceId, clientId, userId }, client, choice }, messages, entry._id, request.message).catch((error: unknown) => {
+    console.error('[client-whatsapp] envío interrumpido:', error instanceof Error ? error.message : error);
+  });
   return { status: 202, body: { ok: true } };
 }
 

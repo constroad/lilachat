@@ -23,17 +23,25 @@ let chatId: Types.ObjectId;
 let calls: { tool: string; serviceId: string; context: Record<string, unknown> }[] = [];
 let emitted: { event: string; frame: Record<string, unknown> }[] = [];
 let refusal: string | null = null;
+/** Which call Portal refuses (1 = the first); null refuses all of them. */
+let refusedCall: number | null = null;
 const NOW = new Date('2026-12-23T15:00:00.000Z');
 const GROUP = { id: '120363000000000001@g.us', name: 'Recapeo · Constroad' };
 const OWN = { id: '120363000000000002@g.us', name: 'Aucallama · cliente' };
 const app = buildApp();
 const auth = (userId: Types.ObjectId) => ({ Authorization: `Bearer ${signSession({ userId: String(userId), deviceId: `d-${userId}`, email: 'x@x.com' })}` });
 const base = () => `/api/workspaces/${spaceId}/clients/cli-cvs/whatsapp`;
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Until every batch has its result: the files go one by one after the answer. */
+async function settle(): Promise<void> {
+  await pause(30);
+  for (let tries = 0; tries < 100 && (await ClientWhatsappEntryModel.exists({ status: 'sending' })); tries += 1) await pause(20);
+  await pause(20);
+}
 
 function fakeRunner(_asked: unknown, where: { serviceId: string }, tool: string, context: Record<string, unknown>): FormRunDeps {
   calls.push({ tool, serviceId: where.serviceId, context });
-  const outcome: CommandOutcome = refusal
+  const outcome: CommandOutcome = refusal && (refusedCall === null || refusedCall === calls.length)
     ? { commandId: 'c1', appId: 'a', appName: 'Portal', outcome: 'failed', message: refusal }
     : { commandId: 'c1', appId: 'a', appName: 'Portal', outcome: 'ephemeral', response: { responseType: 'ephemeral', text: 'Enviado' } };
   return { open: async () => ({ ok: true, data: { ...outcome, outcome: 'form' } }), submit: async () => ({ ok: true, outcome }), notice: async () => null };
@@ -54,6 +62,7 @@ beforeEach(async () => {
   calls = [];
   emitted = [];
   refusal = null;
+  refusedCall = null;
   await Promise.all([UserModel, ChatModel, MessageModel, WorkspaceModel, WorkspaceMemberModel, BotAppModel, BotInstallationModel, ClientChannelModel, ClientWhatsappEntryModel].map((model) => (model as unknown as mongoose.Model<unknown>).deleteMany({})));
   [jose, ana, outsider] = (await UserModel.create([{ phone: '51902049935', name: 'José' }, { phone: '51922222222', name: 'Ana' }, { phone: '51911111111', name: 'Otro' }])).map((user) => user._id) as [Types.ObjectId, Types.ObjectId, Types.ObjectId];
   spaceId = (await WorkspaceModel.create({ name: 'Test', ownerId: jose, joinCode: 'TEST-7K3P' }))._id;
@@ -103,11 +112,13 @@ describe('POST whatsapp/forward', () => {
     const reply = await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'send', groupKey: GROUP.id, message: 'Avance del tramo 2' });
     expect(reply.status).toBe(202);
     await settle();
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
     expect(calls[0]!.tool).toBe(WHATSAPP_FILES_TOOL);
     expect(calls[0]!.serviceId).toBe('srv-318');
     expect(calls[0]!.context).not.toHaveProperty('clienteId');
-    expect(calls[0]!.context).toMatchObject({ mensaje: 'Avance del tramo 2', archivos: [{ url: expect.stringContaining('https://obrix.example.com/api/bots/files/'), tipo: 'foto', nombre: 'obra.jpg' }, { url: expect.any(String), tipo: 'video' }] });
+    expect(calls[0]!.context).toMatchObject({ mensaje: 'Avance del tramo 2', archivos: [{ url: expect.stringContaining('https://obrix.example.com/api/bots/files/'), tipo: 'foto', nombre: 'obra.jpg' }] });
+    expect(calls[1]!.context).toMatchObject({ archivos: [{ url: expect.any(String), tipo: 'video' }] });
+    expect(calls[1]!.context).not.toHaveProperty('mensaje');
     const marks = (await MessageModel.find({ chatId, seq: { $in: [1, 2] } }).sort({ seq: 1 }).lean()).map((one) => (one as { whatsappForward?: { status: string; group?: string } }).whatsappForward);
     expect(marks).toEqual([expect.objectContaining({ status: 'sent', group: GROUP.name }), expect.objectContaining({ status: 'sent' })]);
     expect((await request(app).get(base()).set(auth(jose))).body.offer).toBeNull();
@@ -115,7 +126,7 @@ describe('POST whatsapp/forward', () => {
     expect(log).toEqual([expect.objectContaining({ kind: 'files', text: 'Avance del tramo 2', status: 'sent', group: GROUP.name, by: 'José', files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'video' }] })]);
     expect(emitted.map((one) => one.event)).toContain('client.whatsapp');
   });
-  it('a second «send» of the same photos is refused: nothing goes twice (TEST 23/12, a photo reached the group twice)', async () => {
+  it('a second «send» of the same photos is refused: nothing goes twice (TEST 23/12, the tab listed one photo twice)', async () => {
     const send = () => request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: GROUP.id });
     const [first, second] = await Promise.all([send(), send()]);
     expect([first.status, second.status].sort()).toEqual([202, 409]);
@@ -123,6 +134,30 @@ describe('POST whatsapp/forward', () => {
     expect(calls).toHaveLength(1);
     expect((await send()).status).toBe(409);
     expect(calls).toHaveLength(1);
+  });
+  it('one that does not go keeps its own reason, the caption moves to the next, and the retry repeats only that one', async () => {
+    refusal = 'Pesa más de 10 MB.';
+    refusedCall = 1;
+    const send = (seqs: number[]) => request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs, answer: 'send', groupKey: GROUP.id, message: 'Avance' });
+    await send([1, 2]);
+    await settle();
+    expect(calls[1]!.context).toMatchObject({ mensaje: 'Avance' });
+    const after = (await request(app).get(base()).set(auth(jose))).body;
+    expect(after.marks).toEqual([expect.objectContaining({ seq: 1, status: 'failed' }), expect.objectContaining({ seq: 2, status: 'sent' })]);
+    expect(after.log).toEqual([expect.objectContaining({ status: 'failed', message: 'Salieron 1 de 2. Pesa más de 10 MB.' })]);
+    expect((await send([1, 2])).status).toBe(409);
+    expect((await send([1])).status).toBe(202);
+    await settle();
+    expect(calls).toHaveLength(3);
+  });
+  it('a send cut by a restart does not block the photo for good', async () => {
+    const sendingSince = (minutes: number) => MessageModel.updateOne({ chatId, seq: 1 }, { $set: { whatsappForward: { status: 'sending', by: String(jose), at: new Date(NOW.getTime() - minutes * 60_000).toISOString() } } });
+    const send = () => request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: GROUP.id });
+    await sendingSince(2);
+    expect((await send()).status).toBe(409);
+    await sendingSince(11);
+    expect((await send()).status).toBe(202);
+    await settle();
   });
   it('a service with its own group sends with that service', async () => {
     await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320' });

@@ -1,4 +1,5 @@
 import { CLIENT_ID } from './bots.js';
+import { compareNamesNumeric } from './compareText.js';
 import { documentTypeOf } from './driveUpload.js';
 import { folderPathOf, type ServiceFile } from './serviceFiles.js';
 import type { ClientServiceStatus } from './clientChannels.js';
@@ -60,7 +61,7 @@ export function driveChildFolders(files: readonly ServiceFile[], folders: readon
   files.forEach((file) => see(folderPathOf(file), 1));
   folders.forEach((folder) => see(segmentsOf(folder), 0));
   made.forEach((path) => see(path, 0));
-  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => compareNamesNumeric(a.name, b.name));
 }
 
 /** Characters a Drive or a disk refuses, and the spaces they leave, out. */

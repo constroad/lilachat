@@ -22,4 +22,9 @@ describe('compareNames and compareOrdinal', () => {
     const { compareNamesLoose } = await import('./compareText.js');
     expect(compareNamesLoose('José', 'jose')).toBe(0);
   });
+
+  it('the numeric variant puts «Tramo 2» before «Tramo 10»', async () => {
+    const { compareNamesNumeric } = await import('./compareText.js');
+    expect(['Tramo 10', 'Tramo 2', 'Ensayos'].sort(compareNamesNumeric)).toEqual(['Ensayos', 'Tramo 2', 'Tramo 10']);
+  });
 });

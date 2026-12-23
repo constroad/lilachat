@@ -169,8 +169,9 @@ el nombre que elige la persona; luego se puede mover a otro servicio o carpeta. 
 - **E2E contra Portal real** (23/12, web en vivo 08d932c2, espacio Test, «Constructora Los Andes SAC» de TEST COMPANY): una
   foto guardada en una carpeta nueva de «Recapeo Av. Colonial» con otro nombre (la carpeta nació en Portal), y movida desde la
   etiqueta a la raíz de «test chosica 2» con otro nombre: en Portal quedó un solo archivo, en la raíz, y la pestaña Drive del
-  servicio lo mostró. Limpio: archivo y carpeta borrados en Portal, el mensaje «Eliminar para todos». La foto de QA no traía
-  GPS, así que la ubicación no se comprobó contra Portal.
+  servicio lo mostró. Limpio: archivo y carpeta borrados en Portal, el mensaje «Eliminar para todos». Con una foto con GPS de Lima
+  en su EXIF, guardada en «test chosica 2»: el archivo de Portal es igual byte por byte (mismo SHA-256), GPS incluido. La
+  ubicación va en el EXIF de la foto, no en los metadatos de Portal. Limpio igual.
 
 ## 3. Diferencias APK vs web
 

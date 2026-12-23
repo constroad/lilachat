@@ -15,6 +15,7 @@ import { isObservationFormKind, observationFormInputOf, observationFormPrepared,
 import { AREA_FORM_KINDS, areaFormInputOf, areaFormPrepared, isAreaFormKind, type AreaFormInput } from './areaForms.js';
 import { withUnloadOrder } from './unloadOrder.js';
 import { isWorkMapFormInput, isWorkMapFormKind, workMapFormInputOf, workMapFormPrepared, type WorkMapFormContext, type WorkMapFormInput } from './workMapForms.js';
+import { isSiteStageFormInput, isSiteStageFormKind, siteStageFormInputOf, siteStageFormPrepared, type SiteStageFormContext, type SiteStageFormInput } from './siteStageForms.js';
 
 /**
  * A field report filled from the client's channel (José 05/11/2026, spec
@@ -131,6 +132,7 @@ type OpenInput =
   | WorkStreetDeleteInput
   | PhotoPhaseInput
   | WorkMapFormInput
+  | SiteStageFormInput
   | ObservationFormInput
   | AreaFormInput;
 
@@ -169,6 +171,7 @@ function openInputOf(input: unknown): OpenInput | null {
   if (raw.kind === 'unit_album') return unitAlbumInputOf(raw);
   if (raw.kind === 'unit_video') return unitVideoInputOf(raw);
   if (isWorkMapFormKind(raw.kind)) return workMapFormInputOf(raw);
+  if (isSiteStageFormKind(raw.kind)) return siteStageFormInputOf(raw);
   if (isObservationFormKind(raw.kind)) return observationFormInputOf(raw);
   if (isAreaFormKind(raw.kind)) return areaFormInputOf(raw);
   const reportId = text(raw.report_id, 64);
@@ -182,7 +185,7 @@ function openInputOf(input: unknown): OpenInput | null {
   return { kind: 'section', type: raw.type, path, reportId: reportId || null, tramoId: tramoId || null, place, clientKey: clientKey || null, sealed: raw.sello_lilachat === true };
 }
 
-type Prepared = { form: AppForm; context: Record<string, string | number | boolean | string[]> | StreetContext | WorkMapFormContext | PhotoPhaseContext | UnitAlbumContext };
+type Prepared = { form: AppForm; context: Record<string, string | number | boolean | string[]> | StreetContext | WorkMapFormContext | SiteStageFormContext | PhotoPhaseContext | UnitAlbumContext };
 
 type PhotoTerms = { reportId: string | null; tramoId: string | null; /** Portal's `seccion` is the form the person filled, not the template entry (`datos` → `unidad` in CTL-PIS; equal in CTL-IMP). */ sectionForm: string; /** The section's `tipoFoto` (CTL-PIS) and whether it refuses a capture without a fix. */ photoKind?: string; requireLocation: boolean };
 
@@ -230,6 +233,7 @@ function prepared(workspaceId: string, clientId: string, serviceId: string, user
   if (input.kind === 'unit_album') return unitAlbumPrepared(serviceId, input);
   if (input.kind === 'unit_video') return unitVideoPrepared(serviceId, input);
   if (isWorkMapFormInput(input)) return workMapFormPrepared(serviceId, input);
+  if (isSiteStageFormInput(input)) return siteStageFormPrepared(serviceId, input);
   if (input.kind === 'observation_register' || input.kind === 'observation_lift') return observationFormPrepared(serviceId, input);
   if (isAreaInput(input)) return areaFormPrepared(serviceId, input);
   if (input.kind === 'service_link') return { form: { id: SERVICE_LINK_ACTION, title: 'Enlace del servicio', submitLabel: 'Crear enlace', schema: SERVICE_LINK_FORM }, context: { servicioId: serviceId } };

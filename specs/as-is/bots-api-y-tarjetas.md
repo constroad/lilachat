@@ -382,3 +382,4 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 Las cifras entre paréntesis son casos `it(...)` contados el 17/11.
 
 - **22/12 · precisión de la foto de un informe.** `clientReports.ts` toma `precisionM` (metros, ≥ 0, redondeado) junto a `lat`/`lng` y lo pasa en el contexto de la herramienta de foto. Sin punto no viaja. Un valor negativo o no numérico es un 400.
+- **23/12 · etapas desde el campo.** `siteStageForms.ts`: `work_stages`, `work_stage_ends` y `work_stage_progress` por la puerta de los informes abren `etapas_de_obra`, `fijar_extremos_de_etapa` y `marcar_avance_de_etapa` (un extremo por envío, el punto como objeto `{lat, lng, precisionM}` en el contexto; `context` del modelo lo admite). Detalle en `obra-etapas.md`.

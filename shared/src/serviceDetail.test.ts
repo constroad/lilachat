@@ -150,8 +150,8 @@ describe('the dispatches live inside their order (José 01/11: «por servicio pu
     const withoutMap = serviceDetailOf(body)!;
     // Assert
     expect(withMap.service.hasMap).toBe(true);
-    expect(serviceTabs(withMap, true, true).map((tab) => tab.key)).toEqual(['orders', 'reports', 'map', 'drive']);
-    expect(serviceTabs(withoutMap, false, true).map((tab) => tab.key)).toEqual(['orders', 'reports', 'map']);
+    expect(serviceTabs(withMap, true, true).map((tab) => tab.key)).toEqual(['orders', 'reports', 'map', 'stages', 'drive']);
+    expect(serviceTabs(withoutMap, false, true).map((tab) => tab.key)).toEqual(['orders', 'reports', 'map', 'stages']);
     expect(serviceTabs(withMap, true, false).map((tab) => tab.key)).toEqual(['orders', 'reports', 'drive']);
   });
 

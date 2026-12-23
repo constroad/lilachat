@@ -7,6 +7,7 @@ import type { WorkDeletedRequest, WorkRestoreRequest } from './workDeleted.js';
 import type { WorkPendingRequest, WorkResolveRequest } from './workPending.js';
 import type { WorkByApproveRequest, WorkUndoRequest } from './workByApprove.js';
 import type { WorkProgressPhotoRequest } from './workProgressPhoto.js';
+import type { WorkStageEndsRequest, WorkStageProgressRequest, WorkStagesRequest } from './stageEnds.js';
 import type { LayerDeleteRequest, LayerEditRequest } from './workLayerEdit.js';
 import type { WorkManualProgressRequest } from './workManualProgress.js';
 import type { WorkProgressLinkRequest } from './workProgressLink.js';
@@ -165,7 +166,7 @@ export type PublishFormRequest = { kind: 'publish'; report_id: string; forms: nu
 export type RemovePhotoRequest = { kind: 'remove_photo'; report_id: string; photo_id: string; forms: number };
 /** «Terminar unidad» (José 19/11): the reviewed photos of a unit to the client's group, by Portal's `enviar_fotos_de_unidad`. */
 export type UnitAlbumRequest = { kind: 'unit_album'; report_id: string; tramo_id: string; fotos: string[]; /** The group's header; absent when empty, so Portal writes its own. */ mensaje?: string; forms: number };
-export type ReportFormRequest = SectionFormRequest | PublishFormRequest | RemovePhotoRequest | UnitAlbumRequest | UnitVideoRequest | DriveUploadRequest | WorkProgressRequest | WorkStreetRequest | WorkStreetDeleteRequest | ServiceLinkRequest | ServiceCroquisRequest | WorkScopeRequest | WorkScopeDeleteRequest | WorkStageRequest | WorkTagRequest | WorkRestoreRequest | WorkDeletedRequest | WorkManualProgressRequest | WorkProgressLinkRequest | WorkImportRequest | WorkProgressPdfRequest | WorkMapInReportRequest | PhotoPhaseRequest | LayerEditRequest | LayerDeleteRequest | WorkPendingRequest | WorkResolveRequest | WorkByApproveRequest | WorkUndoRequest | WorkProgressPhotoRequest | ObservationRegisterRequest | ObservationLiftRequest | AreaCreateRequest | AreaEditRequest | AreaRemoveRequest;
+export type ReportFormRequest = SectionFormRequest | PublishFormRequest | RemovePhotoRequest | UnitAlbumRequest | UnitVideoRequest | DriveUploadRequest | WorkProgressRequest | WorkStreetRequest | WorkStreetDeleteRequest | ServiceLinkRequest | ServiceCroquisRequest | WorkScopeRequest | WorkScopeDeleteRequest | WorkStageRequest | WorkTagRequest | WorkRestoreRequest | WorkDeletedRequest | WorkManualProgressRequest | WorkProgressLinkRequest | WorkImportRequest | WorkProgressPdfRequest | WorkMapInReportRequest | PhotoPhaseRequest | LayerEditRequest | LayerDeleteRequest | WorkPendingRequest | WorkResolveRequest | WorkByApproveRequest | WorkUndoRequest | WorkProgressPhotoRequest | ObservationRegisterRequest | ObservationLiftRequest | AreaCreateRequest | AreaEditRequest | AreaRemoveRequest | WorkStagesRequest | WorkStageEndsRequest | WorkStageProgressRequest;
 
 /** What `POST …/reports/forms` takes to open a section: its path, the report once it exists, and what this app can draw. */
 export function sectionFormRequest(document: FieldDocument, path: SectionPath, place?: DevicePlace | null, clientKey?: string, sealed?: boolean): SectionFormRequest {

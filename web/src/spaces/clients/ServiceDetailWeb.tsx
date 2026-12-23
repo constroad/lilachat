@@ -8,6 +8,7 @@ import { ServiceDriveWeb } from './ServiceDriveWeb';
 import { ServiceListWeb } from './ServiceListsWeb';
 import { ServiceShellWeb, useCompactShell } from './ServiceShellWeb';
 import { MapWorkspace } from './workMap/MapWorkspace';
+import { SiteStagesWeb } from './stages/SiteStagesWeb';
 import { doorMapLinks, serviceLinkSender } from './workMap/workProgressSender';
 import { ServiceLinkSheetWeb } from './ServiceLinkSheetWeb';
 import { ServiceStagesWeb } from './ServiceStagesWeb';
@@ -221,6 +222,7 @@ function ServiceBody(props: BodyProps) {
   if (!answer.ok) return <DetailFailure answer={answer} onCreate={() => flows.setPicker(true)} />;
   if (props.mapOpen && props.links) return <MapWorkspace onLift={(lift) => flows.setReport({ type: LIFTING_TYPE, lift })} admin={props.seesMoney} detail={answer.value} service={props.service} links={doorMapLinks(props.links, props.target, props.chatId, props.service.id)} target={props.target} chatId={props.chatId} />;
   if (tab === 'drive') return <ServiceDriveWeb target={props.target} service={props.service} chatId={props.chatId} marks={answer.value.photoMarks} />;
+  if (tab === 'stages' && props.links) return <SiteStagesWeb where={{ target: props.target, chatId: props.chatId, serviceId: props.service.id }} />;
   if (tab !== 'orders' && tab !== 'reports') return null;
   return <ServiceLists detail={answer.value} target={props.target} serviceId={props.service.id} links={props.links} seesMoney={props.seesMoney} admin={Boolean(props.admin)} tab={tab} startOrderId={tab === 'orders' ? props.startOrderId : undefined} startReportId={tab === 'reports' ? props.startReportId : undefined} onReported={props.askAgain} onCreateReport={() => flows.setPicker(true)} reportPanel={props.reportPanel} onContinueReport={flows.setReport} onOpenEmbed={flows.setFramed} />;
 }

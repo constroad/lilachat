@@ -17,6 +17,7 @@ import '../spaces/visits/visitJobs';
 import '../chat/workPlan/evidenceUpload';
 import '../spaces/clients/fieldWriteJobs';
 import '../spaces/clients/workMap/manualProgressJobs';
+import '../spaces/clients/stages/stageJobs';
 import '../spaces/clients/reports/unitVideoJobs';
 import '../chat/commands/offline/formJobs';
 

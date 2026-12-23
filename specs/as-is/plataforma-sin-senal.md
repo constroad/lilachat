@@ -40,6 +40,7 @@
 | **Observaciones (REG-OBS, LEV-OBS) e IAA** | El informe guardado; registrar, levantar y medir un área van por la cola de campo | `spaces/clients/fieldWriteJobs.ts`, `shared/fieldWrites.ts` |
 | **Mapa de la obra** | El último mapa que dibujó Portal (sin «Abrir en Portal» sin red) | `spaces/clients/ServiceMapPanel.tsx` |
 | **«Registrar avance»** | Avance y fotos en un trabajo de la cola; la foto sube al Drive primero, con su clave | `workMap/manualProgressJobs.ts` |
+| **Etapas: inicio, fin y avance** (23/12) | Cada extremo y cada avance es un trabajo `stage_write` de la cola; la lista guardada se ve sin señal | `clients/stages/stageJobs.ts`, ver `obra-etapas.md` |
 | Informe nuevo de un tipo nunca abierto | Con señal, abrir «Servicios» deja listos los formularios de cada tipo | `reports/reportQueueStore.ts` › `prepareReportTypes` |
 | Informes de campo (secciones y fotos) | Cola propia, ver `obra-informes.md` | `spaces/clients/reports/reportQueueStore.ts` |
 | **Fotos, videos y documentos al Drive del servicio** | **Cola de campo**: se guardan en el teléfono y suben solos | `spaces/clients/fieldQueueStore.ts`, `useDriveUpload.ts`, `shared/fieldQueue.ts` |

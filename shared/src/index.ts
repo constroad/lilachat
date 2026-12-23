@@ -259,6 +259,7 @@ export * from './workStreetWalk.js';
 export * from './workDeleted.js';
 export * from './workPending.js';
 export * from './workByApprove.js';
+export * from './stageEnds.js';
 export * from './workAutoApprove.js';
 export * from './workScopeDraft.js';
 export * from './workManualProgress.js';

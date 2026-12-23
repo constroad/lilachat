@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { BackHandler, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { ExternalLink, FilePlus } from 'lucide-react-native';
 import { LIFTING_TYPE, AREA_TYPE, savedAnswerLine, draftToContinue, localReportOf, unsentReportsOf, withUnsentReports, isObservationType, CLIENT_SERVICE_STATUS_LABELS, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, portalMapTabUrl, type ChannelLinks, type DetailTabKey, type ServiceAskResult, type ServiceTabItem, type ServiceTabKey, type ServiceDetail, type ShownServiceAnswer, type SpaceClientService } from '@lilachat/shared';
+import { SiteStagesPanel } from './stages/SiteStagesPanel';
 import { useColores } from '../../ui/tema';
 import type { ViewableFile } from '@lilachat/shared';
 import { RecordSheet } from './RecordSheet';
@@ -207,6 +208,7 @@ function ServiceBody(props: BodyProps) {
   const serviceId = service.id;
   if (tab === 'drive') return <ServiceDrive target={target} service={service} chatId={props.chatId} onBack={props.onBack} marks={detail.photoMarks} />;
   if (tab === 'map' && props.links) return <ServiceMapPanel jwt={target.jwt} links={doorMapLinks(props.links, target, props.chatId, serviceId)} target={{ kind: 'service', clientId: target.clientId, serviceId }} title={service.name} badge={<Text className={`rounded-full border px-2 py-0.5 text-[11px] font-bold uppercase ${STATUS_TONE[service.status]}`}>{CLIENT_SERVICE_STATUS_LABELS[service.status]}</Text>} drawUrl={portalMapTabUrl(detail.service.url)} discharges={detail.discharges} mapPhotos={detail.mapPhotos} start={detail.service.location} send={workProgressSender(target, props.chatId, serviceId)} drawStreet={workStreetSender(target, props.chatId, serviceId)} deleteStreet={workStreetDeleteSender(target, props.chatId, serviceId)} editMap={mapEditSender(target, props.chatId, serviceId)} admin={props.seesMoney} uploadPhoto={mapPhotoUploader(target, props.chatId, serviceId)} uploadTrace={mapTraceUploader(target, props.chatId, serviceId)} mapInReport={detail.service.mapInReport} onLift={props.onLift} />;
+  if (tab === 'stages' && props.links) return <SiteStagesPanel scope={{ target, chatId: props.chatId, serviceId }} />;
   if (tab !== 'orders' && tab !== 'reports') return null;
   return <ServiceLists detail={detail} target={target} serviceId={serviceId} tab={tab} links={props.links} seesMoney={props.seesMoney} admin={Boolean(props.admin)} startOrderId={tab === 'orders' && props.startTab === 'orders' ? props.startOrderId : undefined} startReportId={tab === 'reports' ? props.startReportId : undefined} onOpenFile={props.onOpenFile} onReported={props.onReported} onCreate={props.onCreate} reportPanel={props.reportPanel} onContinueReport={props.onContinueReport} />;
 }

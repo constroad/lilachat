@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insidePolygon, layerCornersOf, layerCornersOn, layoutZoneLabels, rectTouchesPolygon, rectsOverlap, ZONE_LAYER_TO_PORTAL, zoneBurnLabels, zoneCoordsLine, zoneFrameOf, zoneGeometryWithLayer, zoneLayerFields, zoneLayerOf, zoneSideTexts, zoneStampLayer, zoneStampLines, zoneSummaryLine, type ZonePhotoLayer } from './zonePhotoLayer.js';
+import { insidePolygon, layerCornersOf, layerCornersOn, layoutZoneLabels, rectTouchesPolygon, rectsOverlap, ZONE_LAYER_TO_PORTAL, zoneBurnLabels, zoneCoordsLine, zoneFrameOf, zoneGeometryWithLayer, zoneLayerFields, zoneLayerOf, zonePanelBox, zoneSideTexts, zoneStampLayer, zoneStampLines, zoneSummaryLine, type ZonePhotoLayer } from './zonePhotoLayer.js';
 
 /** José's zone 1 in Aucallama (22/12): a 0,49 m² pothole, small in the middle of a portrait frame. */
 const frame = { width: 390, height: 844 };
@@ -90,11 +90,22 @@ describe('the stamp lines', () => {
     expect(zoneSummaryLine({ areaM2: 0.49, perimeterM: 3.41, volumeM3: 0.0245 })).toBe('Área 0,49 m² · Perímetro 3,41 m · 0,025 m³');
   });
 
-  it('adds each line only while its switch is on', () => {
+  it('writes the thickness beside its m³', () => {
+    expect(zoneSummaryLine({ areaM2: 0.49, perimeterM: 3.41, volumeM3: 0.0098, thicknessCm: 2 })).toBe('Área 0,49 m² · Perímetro 3,41 m · Esp. 2 cm · 0,010 m³');
+  });
+
+  it('puts the figures first and always, the coordinates only while their switch is on', () => {
     const layer = { summary: 'Área 0,49 m²', coords: '−11,56312, −77,17024 · ±4 m' };
-    expect(zoneStampLines({ ...layer, showMeasures: true, showCoords: true })).toEqual(['−11,56312, −77,17024 · ±4 m', 'Área 0,49 m²']);
-    expect(zoneStampLines({ ...layer, showMeasures: false, showCoords: true })).toEqual(['−11,56312, −77,17024 · ±4 m']);
-    expect(zoneStampLines({ ...layer, showMeasures: true, showCoords: false })).toEqual(['Área 0,49 m²']);
+    expect(zoneStampLines({ ...layer, showCoords: true })).toEqual(['Área 0,49 m²', '−11,56312, −77,17024 · ±4 m']);
+    expect(zoneStampLines({ ...layer, showCoords: false })).toEqual(['Área 0,49 m²']);
+  });
+
+  it('counts the panel’s height from its wrapped rows', () => {
+    const one = zonePanelBox({ summary: 'Área 0,49 m²', coords: null, showCoords: false }, { width: 1000, height: 2000 })!;
+    const two = zonePanelBox({ summary: 'Área 0,49 m²', coords: '−11,56312, −77,17024 · ±4 m', showCoords: true }, { width: 1000, height: 2000 })!;
+    expect(one.x).toBe(0);
+    expect(two.height - one.height).toBeCloseTo(50, 5);
+    expect(zonePanelBox({ summary: '', coords: null, showCoords: false }, { width: 1000, height: 2000 })).toBeNull();
   });
 });
 
@@ -152,11 +163,15 @@ describe('Portal’s final shape (23/12: strict v1, aspect required, pills with 
     });
   });
 
-  it('keeps the geometry as it was until Portal ships the layer, and burns everything meanwhile', () => {
+  it('rides the geometry now that Portal draws it (211e564be), and the server burns everything when it does not fit', () => {
     const geometry = '{"v":1,"esquinas":[],"lados":[]}';
-    expect(ZONE_LAYER_TO_PORTAL).toBe(false);
-    expect(zoneGeometryWithLayer(geometry, layer)).toBe(geometry);
-    expect(zoneStampLayer(layer, geometry)).toEqual(layer);
+    expect(ZONE_LAYER_TO_PORTAL).toBe(true);
+    const sent = zoneGeometryWithLayer(geometry, layer)!;
+    expect(JSON.parse(sent)).toMatchObject({ v: 1, mostrarMedidas: true });
+    expect(zoneStampLayer(layer, sent)).toMatchObject({ showMeasures: false, showCoords: false, summary: '' });
+    const huge = JSON.stringify({ v: 1, esquinas: [], lados: [], nota: 'x'.repeat(4090) });
+    expect(zoneGeometryWithLayer(huge, layer)).toBe(huge);
+    expect(zoneStampLayer(layer, huge)).toEqual(layer);
   });
 
   it('once the geometry carries the layer, the server burns only the outline', () => {

@@ -204,6 +204,15 @@ describe('the AR zone layer burned on the photo', () => {
     expect(Math.min(...above)).toBeGreaterThan(200);
   });
 
+  it('burns the figures in a panel at the top left, and none once Portal draws them', async () => {
+    // Act
+    const own = await pixels((await stampTimemark(await whiteOf(600, 800), stamp, null, { zone })).bytes);
+    const portal = await pixels((await stampTimemark(await whiteOf(600, 800), stamp, null, { zone: { ...zone, summary: '', showCoords: false } })).bytes);
+    // Assert: the panel's dark box sits at the top left, clear of the zone.
+    expect(own(20, 20)).toBeLessThan(90);
+    expect(portal(20, 20)).toBeGreaterThan(240);
+  });
+
   it('the upload\'s zone reaches the stamp only when it is sane', () => {
     const field = JSON.stringify({ foto: { esquinas: corners, rotulos: zone.texts, resumen: zone.summary, coordenadas: zone.coords }, mostrarMedidas: false, mostrarCoordenadas: true });
     expect(stampAskedOf({ stamp: 'timemark', logo: '0', zone: field })).toMatchObject({ timemark: { zone: { ...zone, showMeasures: false } } });

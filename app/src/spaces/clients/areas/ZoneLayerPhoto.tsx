@@ -10,10 +10,11 @@ import { useColores } from '../../../ui/tema';
 const BOX_HEIGHT = 320;
 const PILL_FONT = 11;
 const LAYER_COLOR = '#c4b3ff';
+const PANEL_FIGURES = '#e3d9ff';
 const ZOOM_MS = 320;
-const ZOOM_BUTTON = { x: 0, y: 0, width: 150, height: 48 };
-/** The stamp's lines at the bottom: what the switches add, kept clear of the pills. */
-const STAMP_LINE = 16;
+/** The zoom is an icon at the bottom right; the place rides the bottom band beside it. */
+const ZOOM_SIZE = 40;
+const STAMP_HEIGHT = 30;
 
 /** The zoom eases from the whole photo to the zone and back, a few frames, never a spring. */
 function useZoom(start: number) {
@@ -49,8 +50,8 @@ type Props = { uri: string; layer: ZonePhotoLayer; place?: string | null; photoS
 
 /**
  * José 22/12: the clean photo of the zone with its measures as a layer. The outline always shows;
- * each side's meters sit outside the zone with a leader line («Mostrar medidas»); the coordinates
- * and the figures go at the bottom, as the server will burn them. A tap opens on the zone or the whole.
+ * each side's meters sit outside the zone with a leader line («Mostrar medidas»); the figures and the
+ * coordinates in a panel at the top left, as the server and Portal draw them. A tap opens on the zone or the whole.
  */
 export function ZoneLayerPhoto(props: Props) {
   const [box, setBox] = useState({ width: 0, height: BOX_HEIGHT });
@@ -60,8 +61,11 @@ export function ZoneLayerPhoto(props: Props) {
   const at = photo && box.width ? zoneFrameOf({ corners: props.layer.corners, photo, box, zoom: zoom.zoom }) : null;
   const corners = at && photo ? layerCornersOn(props.layer.corners, photo, at) : [];
   const lines = zoneStampLines(props.layer);
-  const stamp = { x: 0, y: box.height - (lines.length + (props.place ? 1 : 0)) * STAMP_LINE - 16, width: box.width * 0.9, height: box.height };
-  const labels = props.layer.showMeasures && corners.length ? layoutZoneLabels({ corners, texts: props.layer.texts, frame: box, fontPx: PILL_FONT, avoid: [stamp, ZOOM_BUTTON] }) : [];
+  // José 23/12: the pills never sit on the panel; its box is measured, since its lines wrap.
+  const [panel, setPanel] = useState({ x: 0, y: 0, width: 0, height: 0 });
+  const stamp = { x: 0, y: box.height - STAMP_HEIGHT, width: box.width, height: STAMP_HEIGHT };
+  const zoomButton = { x: box.width - ZOOM_SIZE - 12, y: box.height - ZOOM_SIZE - 12, width: ZOOM_SIZE + 12, height: ZOOM_SIZE + 12 };
+  const labels = props.layer.showMeasures && corners.length ? layoutZoneLabels({ corners, texts: props.layer.texts, frame: box, fontPx: PILL_FONT, avoid: [stamp, zoomButton, ...(lines.length ? [panel] : [])] }) : [];
   const ring = corners.map((p) => `${p.x},${p.y}`).join(' ');
   const near = zoom.zoom > 0.5;
   return (
@@ -78,10 +82,10 @@ export function ZoneLayerPhoto(props: Props) {
           {labels.map((label) => <Pill key={label.text} text={label.text} box={label.box} />)}
         </Svg>
       ) : null}
-      <ZoneStamp place={props.place} lines={lines} />
-      <Pressable testID="acercar-zona" onPress={zoom.toggle} accessibilityLabel={near ? 'Ver la foto completa' : 'Acercar a la zona'} className="absolute left-2 top-2 h-10 flex-row items-center gap-1.5 rounded-full bg-black/60 px-3">
-        {near ? <Maximize2 size={16} color="white" /> : <Minimize2 size={16} color="white" />}
-        <Text className="text-[12px] font-bold text-white">{near ? 'Ver foto completa' : 'Acercar a la zona'}</Text>
+      <ZonePanel lines={lines} onBox={setPanel} />
+      <ZoneStamp place={props.place} />
+      <Pressable testID="acercar-zona" onPress={zoom.toggle} accessibilityLabel={near ? 'Ver la foto completa' : 'Acercar a la zona'} style={{ width: ZOOM_SIZE, height: ZOOM_SIZE }} className="absolute bottom-2 right-2 items-center justify-center rounded-full bg-black/60">
+        {near ? <Maximize2 size={18} color="white" /> : <Minimize2 size={18} color="white" />}
       </Pressable>
     </View>
   );
@@ -96,13 +100,34 @@ function Pill({ text, box }: { text: string; box: { x: number; y: number; width:
   );
 }
 
-/** The bottom lines as the stamp will carry them: the place, then the coordinates and the figures by their switches. */
-function ZoneStamp({ place, lines }: { place?: string | null; lines: readonly string[] }) {
-  if (!place && !lines.length) return null;
+/**
+ * José 23/12 («todo ese resumen debería verse en la misma foto»): the figures at the top left inside the
+ * photo, as Portal and the server draw them; the coordinates under them while their switch is on.
+ */
+function ZonePanel({ lines, onBox }: { lines: readonly string[]; onBox: (box: { x: number; y: number; width: number; height: number }) => void }) {
+  if (!lines.length) return null;
+  const measured = (event: LayoutChangeEvent) => {
+    const { x, y, width, height } = event.nativeEvent.layout;
+    onBox({ x: 0, y: 0, width: x + width + 6, height: y + height + 6 });
+  };
   return (
-    <View pointerEvents="none" testID="sello-zona" className="absolute inset-x-0 bottom-0 gap-0.5 bg-black/45 px-3 pb-2 pt-1.5">
-      {place ? <Text className="text-[12px] font-bold text-white" numberOfLines={1}>{place}</Text> : null}
-      {lines.map((line) => <Text key={line} className="text-[11.5px] font-semibold text-white" style={{ fontVariant: ['tabular-nums'] }} numberOfLines={1}>{line}</Text>)}
+    <View pointerEvents="none" testID="resumen-zona" onLayout={measured} className="absolute left-2 top-2 max-w-[78%] gap-0.5 rounded-lg bg-black/70 px-2.5 py-1.5">
+      {lines.map((line, index) => (
+        <View key={line} className="flex-row items-start gap-1">
+          {index > 0 ? <MapPin size={11} color="white" style={{ marginTop: 2 }} /> : null}
+          <Text className="flex-shrink text-[11.5px] font-bold" style={{ color: index === 0 ? PANEL_FIGURES : 'white', fontVariant: ['tabular-nums'] }}>{line}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The bottom band as the stamp will carry it: the place, left of the zoom. */
+function ZoneStamp({ place }: { place?: string | null }) {
+  if (!place) return null;
+  return (
+    <View pointerEvents="none" testID="sello-zona" style={{ height: STAMP_HEIGHT }} className="absolute inset-x-0 bottom-0 justify-center bg-black/45 pl-3 pr-14">
+      <Text className="text-[12px] font-bold text-white" numberOfLines={1}>{place}</Text>
     </View>
   );
 }

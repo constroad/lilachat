@@ -1,5 +1,5 @@
 import { shrinkPhotoBuffer, type ShrunkPhoto } from '../photoShrink.js';
-import { layerCornersOn, timemarkLayoutOf, timemarkLogoBoxOf, zoneBurnLabels, zoneStampLines, type ShotLabel, type Timemark, type ZonePhotoLayer } from '@lilachat/shared';
+import { layerCornersOn, PANEL_FONT_SHARE, timemarkLayoutOf, timemarkLogoBoxOf, zoneBurnLabels, zonePanelBox, zoneStampLines, type ShotLabel, type Timemark, type ZonePhotoLayer } from '@lilachat/shared';
 
 /** The band takes this share of the height, and the text this share of the width (readable on a phone). */
 const BAND_SHARE = 0.17;
@@ -83,6 +83,21 @@ function zoneLayerSvg(width: number, height: number, zone: ZonePhotoLayer, size:
 }
 
 /** The figures at the top right, under the logo when there is one, like José's reference app. */
+/**
+ * The zone's panel at the top left, as Portal draws it (23/12): the figures always, the coordinates by
+ * their switch. Burned only when Portal will not draw it (the layer did not fit in its geometry).
+ */
+function zonePanelSvg(width: number, height: number, zone: ZonePhotoLayer): string {
+  const box = zonePanelBox(zone, { width, height });
+  if (!box) return '';
+  const font = Math.round(width * PANEL_FONT_SHARE);
+  const inset = Math.round(width * 0.025);
+  const perRow = Math.max(8, Math.floor((width * 0.78 - font * 1.4) / (font * 0.56)));
+  const rows = zoneStampLines(zone).flatMap((line) => line.match(new RegExp(`.{1,${perRow}}(\\s|$)`, 'g')) ?? [line]).map((row) => row.trim());
+  const text = rows.map((row, index) => `<text x="${inset + Math.round(font * 0.7)}" y="${Math.round(inset + font * 0.7 + font * (index + 0.95) * 1.25)}" font-family="Helvetica, Arial, sans-serif" font-size="${font}" font-weight="700" fill="${index === 0 ? '#e3d9ff' : '#ffffff'}">${escapeXml(row)}</text>`).join('');
+  return `<rect x="${inset}" y="${inset}" width="${Math.round(box.width - inset - font * 0.5)}" height="${Math.round(box.height - inset - font * 0.5)}" rx="${Math.round(font * 0.6)}" fill="#101012" fill-opacity="0.78"/>${text}`;
+}
+
 function panelSvg(width: number, top: number, lines: readonly string[], size: number, margin: number): string {
   if (!lines.length) return '';
   const pad = Math.round(size * 0.7);
@@ -96,7 +111,8 @@ function panelSvg(width: number, top: number, lines: readonly string[], size: nu
 export function timemarkSvg(width: number, height: number, stamp: Timemark, logo: StampLogo, marks: ShotMarks = {}): Buffer {
   const look = timemarkLayoutOf(width, height);
   // A zone's own lines (its coordinates and figures, each with its switch) replace the stamp's fallback coordinates.
-  const lines = (marks.zone ? [stamp.address, ...zoneStampLines(marks.zone)] : [stamp.address, stamp.coords]).filter((line): line is string => Boolean(line));
+  // A zone's figures and coordinates go in its own panel at the top left (José 23/12), not under the place.
+  const lines = (marks.zone ? [stamp.address] : [stamp.address, stamp.coords]).filter((line): line is string => Boolean(line));
   const left = look.margin;
   const box = timemarkLogoBoxOf(width, height);
   const bottom = height - look.margin;
@@ -115,6 +131,7 @@ export function timemarkSvg(width: number, height: number, stamp: Timemark, logo
     marks.zone ? '' : panelSvg(width, logo ? box.y + box.size + Math.round(look.margin / 2) : look.margin, marks.panel ?? [], look.lineSize, look.margin),
     marks.zone ? '' : labelPillsSvg(width, height, marks.labels ?? [], look.lineSize),
     marks.zone ? zoneLayerSvg(width, height, marks.zone, look.lineSize) : '',
+    marks.zone ? zonePanelSvg(width, height, marks.zone) : '',
     logo ? `<image x="${box.x}" y="${box.y}" width="${box.size}" height="${box.size}" href="${logo.dataUri}" preserveAspectRatio="xMidYMid slice" clip-path="url(#logo)"/>` : '',
   ];
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}">${parts.join('')}</svg>`);

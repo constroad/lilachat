@@ -46,7 +46,7 @@ export function ArZoneScreen(props: Props) {
   // José 22/12: on a clean AR frame the zone is a layer (outline always, meters outside, coordinates), drawn here and burned by the server.
   const layerCorners = frameShot && props.measured.clean ? layerCornersOf(frameShot.corners, frameShot) : null;
   const gpsPoint = props.place.point ?? shot.point;
-  const layer: ZonePhotoLayer | null = layerCorners && result.areaM2 !== null ? { corners: layerCorners, texts: zoneSideTexts(result.sides.map((side) => side.meters)), summary: zoneSummaryLine({ areaM2: result.areaM2, perimeterM: arPerimeterM(result.sides), volumeM3: result.volumeM3 }), coords: zoneCoordsLine(gpsPoint), aspect: frameShot ? frameShot.width / frameShot.height : 1, ...flags } : null;
+  const layer: ZonePhotoLayer | null = layerCorners && result.areaM2 !== null ? { corners: layerCorners, texts: zoneSideTexts(result.sides.map((side) => side.meters)), summary: zoneSummaryLine({ areaM2: result.areaM2, perimeterM: arPerimeterM(result.sides), volumeM3: result.volumeM3, thicknessCm: result.thicknessCm }), coords: zoneCoordsLine(gpsPoint), aspect: frameShot ? frameShot.width / frameShot.height : 1, ...flags } : null;
   const chips = result.areaM2 !== null ? arSummaryChips({ areaM2: result.areaM2, volumeM3: result.volumeM3, perimeterM: arPerimeterM(result.sides), sides: result.sides.length }) : [];
   const blocker = !shot.shot ? 'Toma la foto de la zona.' : fault ? arProblemLine(fault) : null;
   const save = async () => {

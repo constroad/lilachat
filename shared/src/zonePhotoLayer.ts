@@ -120,11 +120,13 @@ const STAMP_LINE_EM = 1.35;
 export function zoneBurnLabels(layer: ZonePhotoLayer, frame: { width: number; height: number }): PlacedLabel[] {
   const look = timemarkLayoutOf(frame.width, frame.height);
   const logo = timemarkLogoBoxOf(frame.width, frame.height);
-  const lines = 1 + zoneStampLines(layer).length;
-  const stampTop = frame.height - look.margin - lines * look.lineSize * STAMP_LINE_EM - look.lineSize * 0.4 - look.hourSize * 1.1;
+  // The stamp burns only the hour, the date and the place now: the figures and the coordinates go in the panel.
+  const stampTop = frame.height - look.margin - look.lineSize * STAMP_LINE_EM - look.lineSize * 0.4 - look.hourSize * 1.1;
+  const panel = zonePanelBox(layer, frame);
   const avoid = [
     { x: 0, y: stampTop, width: frame.width * 0.9, height: frame.height - stampTop },
     { x: logo.x - look.margin, y: 0, width: frame.width - logo.x + look.margin, height: logo.y + logo.size + look.margin },
+    ...(panel ? [panel] : []),
   ];
   const corners = layerCornersOn(layer.corners, frame, { scale: 1, ox: 0, oy: 0 });
   return layoutZoneLabels({ corners, texts: layer.texts, frame, fontPx: Math.max(MIN_PILL_PX, Math.round(look.lineSize * BURN_PILL_SHARE)), avoid });
@@ -176,17 +178,41 @@ export function zoneCoordsLine(point: Pick<GeoPoint, 'lat' | 'lng' | 'precision'
   return `${minus(comma(point.lat, COORD_DECIMALS))}, ${minus(comma(point.lng, COORD_DECIMALS))}${precision}`;
 }
 
-/** «Área 0,49 m² · Perímetro 3,41 m», with «· 0,025 m³» once there is a thickness. */
-export function zoneSummaryLine(figures: { areaM2: number; perimeterM: number | null; volumeM3?: number | null }): string {
-  return [`Área ${comma(figures.areaM2, 2)} m²`, ...(figures.perimeterM ? [`Perímetro ${comma(figures.perimeterM, 2)} m`] : []), ...(figures.volumeM3 ? [`${comma(figures.volumeM3, 3)} m³`] : [])].join(' · ');
+/** «Área 0,49 m² · Perímetro 3,41 m», with «· Esp. 2 cm · 0,010 m³» once there is a thickness (José 23/12: «no me muestra el m³ ni la altura»). */
+export function zoneSummaryLine(figures: { areaM2: number; perimeterM: number | null; volumeM3?: number | null; thicknessCm?: number | null }): string {
+  const thickness = figures.thicknessCm && figures.volumeM3 ? [`Esp. ${comma(figures.thicknessCm, 1).replace(/,0$/, '')} cm`, `${comma(figures.volumeM3, 3)} m³`] : figures.volumeM3 ? [`${comma(figures.volumeM3, 3)} m³`] : [];
+  return [`Área ${comma(figures.areaM2, 2)} m²`, ...(figures.perimeterM ? [`Perímetro ${comma(figures.perimeterM, 2)} m`] : []), ...thickness].join(' · ');
 }
 
 /** Each side's pill text, «1 · 0,62 m», with the length that wins (the tape over the AR). */
 export const zoneSideTexts = (meters: readonly number[]): string[] => meters.map((value, index) => `${index + 1} · ${comma(value, 2)} m`);
 
-/** The lines the stamp adds under the place: the coordinates, then the figures, each only while its switch is on. */
-export function zoneStampLines(layer: Pick<ZonePhotoLayer, 'summary' | 'coords' | 'showMeasures' | 'showCoords'>): string[] {
-  return [...(layer.showCoords && layer.coords ? [layer.coords] : []), ...(layer.showMeasures && layer.summary ? [layer.summary] : [])];
+/**
+ * The panel at the photo's top left (José 23/12: «todo ese resumen debería verse en la misma foto»):
+ * the figures always, then the coordinates while their switch is on. «Mostrar medidas» only hides the side pills.
+ */
+export function zoneStampLines(layer: Pick<ZonePhotoLayer, 'summary' | 'coords' | 'showCoords'>): string[] {
+  return [...(layer.summary ? [layer.summary] : []), ...(layer.showCoords && layer.coords ? [layer.coords] : [])];
+}
+
+/** Portal's panel (23/12): top left, 4 % of the width for its type, at most 78 % wide, padding 0.7 em, rows of 1.25 em. */
+export const PANEL_FONT_SHARE = 0.04;
+const PANEL_WIDTH_SHARE = 0.78;
+const PANEL_INSET_SHARE = 0.025;
+const PANEL_PAD_EM = 0.7;
+const PANEL_ROW_EM = 1.25;
+const PANEL_CHAR_EM = 0.56;
+
+/** The panel's box on a photo: its lines wrap at its width, so its height is counted, not guessed. */
+export function zonePanelBox(layer: Pick<ZonePhotoLayer, 'summary' | 'coords' | 'showCoords'>, frame: { width: number; height: number }): LayerRect | null {
+  const lines = zoneStampLines(layer);
+  if (!lines.length) return null;
+  const font = frame.width * PANEL_FONT_SHARE;
+  const width = frame.width * PANEL_WIDTH_SHARE;
+  const perRow = Math.max(8, Math.floor((width - font * PANEL_PAD_EM * 2) / (font * PANEL_CHAR_EM)));
+  const rows = lines.reduce((sum, line) => sum + Math.ceil(line.length / perRow), 0);
+  const inset = frame.width * PANEL_INSET_SHARE;
+  return { x: 0, y: 0, width: inset + width + font * 0.5, height: inset + font * (PANEL_PAD_EM * 2 + rows * PANEL_ROW_EM) + font * 0.5 };
 }
 
 /** The corners on the photo as fractions, from the AR's frame in pixels; null unless every corner is on the photo. */
@@ -249,9 +275,9 @@ function saneShape(photo: Raw): { corners: LayerPoint[]; texts: string[] } | nul
 
 /**
  * Portal draws the zone's meters and coordinates itself once it ships the layer (23/12): then the
- * geometry carries it and the server burns only the outline. Off until Portal sends its deployed sha.
+ * geometry carries it and the server burns only the outline. Portal shipped it on 23/12 (211e564be).
  */
-export const ZONE_LAYER_TO_PORTAL = false;
+export const ZONE_LAYER_TO_PORTAL = true;
 const GEOMETRY_MAX = 4096;
 
 /** The zone's geometry with its layer, when Portal takes it and it fits its 4 096 characters; else as it was. */
@@ -264,7 +290,7 @@ export function zoneGeometryWithLayer(geometry: string | undefined, layer: ZoneP
 }
 
 /** What the server burns: everything while it is ours to draw; only the outline once Portal draws the rest. */
-export const zoneStampLayer = (layer: ZonePhotoLayer, geometrySent: string | undefined): ZonePhotoLayer => (geometrySent && zoneLayerOf(geometrySent) ? { ...layer, showMeasures: false, showCoords: false } : layer);
+export const zoneStampLayer = (layer: ZonePhotoLayer, geometrySent: string | undefined): ZonePhotoLayer => (geometrySent && zoneLayerOf(geometrySent) ? { ...layer, showMeasures: false, showCoords: false, summary: '' } : layer);
 
 /** Back from `geometria` (a string or parsed): the layer when it is sane, else null (an old zone, a photo without corners). */
 export function zoneLayerOf(raw: unknown): ZonePhotoLayer | null {

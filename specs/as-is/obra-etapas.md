@@ -80,4 +80,4 @@ El APK encola (funciona sin señal); la web manda en el acto. La web lleva el av
 
 ## 6. Pruebas
 
-- `shared/src/stageEnds.test.ts` (17), `server/src/bots/siteStageForms.test.ts` (7).
+- `shared/src/stageEnds.test.ts` (17), `server/src/bots/siteStageForms.test.ts` (7), `web/src/spaces/clients/stages/SiteStagesWeb.test.tsx` (2).

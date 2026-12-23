@@ -31,7 +31,8 @@ type Installation = Pick<BotInstallation, '_id' | 'appId' | 'workspaceId' | 'bot
 type ClientsError = { status: 400 | 404; error: string; message: string };
 
 const restrictedSchema = new Schema<RestrictedMember>({ userId: { type: Schema.Types.ObjectId, required: true }, tabs: { type: [String], default: [] }, stages: { type: [String], default: [] } }, { _id: false });
-const serviceSchema = new Schema<ClientService>({ id: String, name: String, status: String, stage: String, stageLabel: String, progress: Number, url: String, closedAt: String, startedAt: String, ordersCount: Number, reportsCount: Number, stagesTotal: Number, lastActivity: { type: new Schema({ at: String, text: String }, { _id: false }), default: undefined } }, { _id: false });
+const groupSchema = new Schema({ id: String, name: String }, { _id: false });
+const serviceSchema = new Schema<ClientService>({ whatsappGroup: { type: groupSchema, default: undefined }, id: String, name: String, status: String, stage: String, stageLabel: String, progress: Number, url: String, closedAt: String, startedAt: String, ordersCount: Number, reportsCount: Number, stagesTotal: Number, lastActivity: { type: new Schema({ at: String, text: String }, { _id: false }), default: undefined } }, { _id: false });
 const clientChannelSchema = new Schema<ClientChannel>(
   {
     workspaceId: { type: Schema.Types.ObjectId, required: true },
@@ -45,6 +46,7 @@ const clientChannelSchema = new Schema<ClientChannel>(
     lastOrderAt: { type: String, default: null },
     ordersTotal: { type: Number, default: 0 },
     services: { type: [serviceSchema], default: [] },
+    whatsappGroup: { type: groupSchema, default: undefined },
     billingViewers: { type: [Schema.Types.ObjectId], default: [] },
     restrictedMembers: { type: [restrictedSchema], default: [] },
   },
@@ -110,7 +112,8 @@ export async function upsertClientChannel(installation: Installation, clientId: 
   const key = { workspaceId: installation.workspaceId, appId: installation.appId, clientId };
   const existing = await ClientChannelModel.findOne(key).lean<ClientChannel | null>();
   if (existing) {
-    await ClientChannelModel.updateOne({ _id: existing._id }, { $set: valid.state });
+    // A group taken away in Portal leaves the tab: the state carries none, so it is unset (José 23/12).
+    await ClientChannelModel.updateOne({ _id: existing._id }, { $set: valid.state, ...(valid.state.whatsappGroup ? {} : { $unset: { whatsappGroup: 1 } }) });
     if (existing.name !== valid.state.name) await ChatModel.updateOne({ _id: existing.chatId }, { $set: { name: valid.state.name } });
     await addMissingAdmins(installation.workspaceId, existing.chatId);
     return { status: 200, client: toWire({ ...existing, ...valid.state }, now) };
@@ -145,6 +148,7 @@ function serviceToWire(one: ClientService) {
     ...(one.progress !== undefined ? { progress: one.progress } : {}),
     ...(one.url ? { url: one.url } : {}),
     ...(one.startedAt ? { started_at: one.startedAt } : {}),
+    ...(one.whatsappGroup ? { whatsapp_group: { id: one.whatsappGroup.id, name: one.whatsappGroup.name } } : {}),
     ...serviceFactsFromWire(one),
   };
 }
@@ -155,7 +159,7 @@ export async function listClients(workspaceId: string, userId: Types.ObjectId, n
   const isAdmin = canManageMembers(actor.role);
   const spaceId = new Types.ObjectId(workspaceId);
   const mine = await ChatModel.find({ workspaceId: spaceId, 'members.userId': userId }).select('_id').lean();
-  const docs = await ClientChannelModel.find({ workspaceId: spaceId, chatId: { $in: mine.map((chat) => chat._id) } }).select('clientId chatId name ruc driveUrl lastActivityAt lastOrderAt ordersTotal services billingViewers restrictedMembers').lean<ClientChannel[]>();
+  const docs = await ClientChannelModel.find({ workspaceId: spaceId, chatId: { $in: mine.map((chat) => chat._id) } }).select('clientId chatId name ruc driveUrl lastActivityAt lastOrderAt ordersTotal services billingViewers restrictedMembers whatsappGroup').lean<ClientChannel[]>();
   const clients = docs.map((doc) => ({
     ...toWire(doc, now),
     chat_id: String(doc.chatId),
@@ -169,6 +173,8 @@ export async function listClients(workspaceId: string, userId: Types.ObjectId, n
     services: doc.services.map(serviceToWire),
     // José 30/10 night: which tabs and stages I see, and whether I see money.
     access: accessOf(doc, userId, isAdmin),
+    // José 23/12: the client's WhatsApp group, for the channel's «WhatsApp» tab.
+    ...(doc.whatsappGroup ? { whatsapp_group: { id: doc.whatsappGroup.id, name: doc.whatsappGroup.name } } : {}),
   }));
   const lastActivity = (one: { last_activity_at: string | null }) => (one.last_activity_at ? Date.parse(one.last_activity_at) : 0);
   return clients.sort((a, b) => Number(b.live) - Number(a.live) || lastActivity(b) - lastActivity(a));

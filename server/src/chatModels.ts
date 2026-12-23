@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model, type QueryFilter, type Types } from 'mongoose';
-import type { BotCard, DriveCopy, GalleryItem, LinkCard, MessageRef } from '@lilachat/shared';
+import type { BotCard, DriveCopy, GalleryItem, LinkCard, MessageRef, WhatsappForward } from '@lilachat/shared';
 import { HIGHLIGHTED_NOTICE_EVENTS } from '@lilachat/shared';
 
 /**
@@ -245,6 +245,8 @@ export interface Message {
   link?: LinkCard;
   /** Where its photo, video or document was kept in a client's service Drive (José 22/12, `driveSaves.ts`). */
   driveCopy?: DriveCopy;
+  /** Whether its photo or video went to the client's WhatsApp group, or was left out (José 23/12, `clientWhatsapp.ts`). */
+  whatsappForward?: WhatsappForward;
   at: Date;
 }
 
@@ -371,6 +373,10 @@ const messageSchema = new Schema<Message>(
         { serviceId: String, folder: [String], name: String, status: { type: String, enum: ['queued', 'saving', 'done', 'failed'] }, by: String, at: String, mediaId: String, message: String },
         { _id: false }
       ),
+      default: undefined,
+    },
+    whatsappForward: {
+      type: new Schema({ status: { type: String, enum: ['sending', 'sent', 'skipped', 'failed'] }, by: String, at: String, group: String, message: String }, { _id: false }),
       default: undefined,
     },
     envelope: {

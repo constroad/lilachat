@@ -31,6 +31,7 @@ import { clientRecords, listClients } from './bots/botClients.js';
 import { clientAccount, clientReportEmbed, clientReportEmbedNew, clientReportPdf, clientServiceBilling, clientServiceDetail, clientServiceFiles } from './bots/clientFiles.js';
 import { clientReportDraft, openReportForm } from './bots/clientReports.js';
 import { saveToDrive } from './bots/driveSaves.js';
+import { clientWhatsapp, forwardToWhatsapp, writeToWhatsapp } from './bots/clientWhatsapp.js';
 import { saveUnloadOrder } from './bots/unloadOrder.js';
 import { openVisitForm, siteVisitDraft, visitDoorOf } from './bots/siteVisitDoor.js';
 import { dispatchDoorOf, runDispatchTool } from './bots/dispatchDoor.js';
@@ -166,6 +167,19 @@ export function buildWorkspaceRouter(uploader: MediaUploader = defaultMediaUploa
   // José 22/12: a photo, video or document of the client's channel kept in a service's Drive, or moved there.
   router.post('/:id/clients/:clientId/drive-saves', handled(async (req, res) => {
     const reply = await saveToDrive(req.params.id!, req.params.clientId!, me(req), req.body);
+    res.status(reply.status).json(reply.body);
+  }));
+  // José 23/12: the client's WhatsApp group — the banner's Sí/No and the «WhatsApp» tab, admins write.
+  router.get('/:id/clients/:clientId/whatsapp', handled(async (req, res) => {
+    const reply = await clientWhatsapp(req.params.id!, req.params.clientId!, me(req));
+    res.status(reply.status).json(reply.body);
+  }));
+  router.post('/:id/clients/:clientId/whatsapp/forward', handled(async (req, res) => {
+    const reply = await forwardToWhatsapp(req.params.id!, req.params.clientId!, me(req), req.body);
+    res.status(reply.status).json(reply.body);
+  }));
+  router.post('/:id/clients/:clientId/whatsapp/messages', handled(async (req, res) => {
+    const reply = await writeToWhatsapp(req.params.id!, req.params.clientId!, me(req), req.body);
     res.status(reply.status).json(reply.body);
   }));
   // José 20/11: the unloading order of a control de pista, kept here and shared by every device of the channel.

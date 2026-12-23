@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import {
+  WHATSAPP_OFFER_WINDOW_MS,
+  whatsappChoices,
+  whatsappDefaultChoice,
+  whatsappForwardOf,
+  whatsappGroupOf,
+  whatsappOffer,
+  whatsappOfferQuestion,
+  whatsappSendRequestOf,
+  whatsappTextOf,
+} from './clientWhatsapp.js';
+import { channelTabs } from './clientAccess.js';
+import { validateClientState } from './clientChannels.js';
+
+const GROUP = { id: '120363000000000001@g.us', name: 'Obra Recapeo · Constroad' };
+const OTHER = { id: '120363000000000002@g.us', name: 'Aucallama · cliente' };
+const NOW = Date.parse('2026-12-23T15:00:00Z');
+const at = (minutesAgo: number) => new Date(NOW - minutesAgo * 60_000).toISOString();
+const photo = (seq: number, minutesAgo = 5, extra: Record<string, unknown> = {}) => ({ seq, kind: 'image', at: at(minutesAgo), media: { mediaId: `m${seq}`, mime: 'image/jpeg' }, ...extra });
+const video = (seq: number, minutesAgo = 5) => ({ seq, kind: 'video', at: at(minutesAgo), media: { mediaId: `v${seq}`, mime: 'video/mp4' } });
+
+describe('whatsappGroupOf', () => {
+  it('keeps a group jid with its name', () => {
+    expect(whatsappGroupOf(GROUP)).toEqual(GROUP);
+    expect(whatsappGroupOf({ id: ` ${GROUP.id} `, name: '  Obra  ' })).toEqual({ id: GROUP.id, name: 'Obra' });
+  });
+  it('refuses a person, a missing name or anything else', () => {
+    expect(whatsappGroupOf({ id: '51999999999@s.whatsapp.net', name: 'José' })).toBeNull();
+    expect(whatsappGroupOf({ id: GROUP.id, name: '' })).toBeNull();
+    expect(whatsappGroupOf(null)).toBeNull();
+    expect(whatsappGroupOf('x')).toBeNull();
+  });
+});
+
+describe('the client state carries the groups', () => {
+  const base = { name: 'COPSAC', last_activity_at: null, last_order_at: null, services: [{ id: 's1', name: 'Aucallama', status: 'pending', whatsapp_group: OTHER }, { id: 's2', name: 'Recapeo', status: 'in_progress', whatsapp_group: null }] };
+  it('the client one and each service one, a broken one left out', () => {
+    const valid = validateClientState({ ...base, whatsapp_group: GROUP });
+    expect(valid.ok && valid.state.whatsappGroup).toEqual(GROUP);
+    expect(valid.ok && valid.state.services.map((one) => one.whatsappGroup ?? null)).toEqual([OTHER, null]);
+    const broken = validateClientState({ ...base, whatsapp_group: { id: 'nope', name: 'x' } });
+    expect(broken.ok && 'whatsappGroup' in broken.state).toBe(false);
+  });
+});
+
+describe('whatsappChoices', () => {
+  const client = { whatsapp_group: GROUP, services: [{ id: 's1', name: 'Aucallama', status: 'pending' as const, whatsapp_group: OTHER }, { id: 's2', name: 'Recapeo', status: 'in_progress' as const }, { id: 's3', name: 'Viejo', status: 'completed' as const, whatsapp_group: OTHER }] };
+  it('one per group: a service with its own, then the client one for the rest', () => {
+    expect(whatsappChoices(client)).toEqual([
+      { key: OTHER.id, group: OTHER, serviceId: 's1', label: 'Aucallama' },
+      { key: GROUP.id, group: GROUP, label: 'Grupo del cliente' },
+    ]);
+  });
+  it('none without any group', () => {
+    expect(whatsappChoices({ services: [{ id: 's1', name: 'A', status: 'pending' as const }] })).toEqual([]);
+  });
+  it('the default is the group of a service in course, else the client one, else the first', () => {
+    expect(whatsappDefaultChoice(client)?.key).toBe(GROUP.id);
+    expect(whatsappDefaultChoice({ services: client.services })?.key).toBe(OTHER.id);
+    expect(whatsappDefaultChoice({ services: [] })).toBeNull();
+  });
+});
+
+describe('the WhatsApp tab', () => {
+  it('shows only when the client has a group, for everyone in the channel', () => {
+    expect(channelTabs({ money: false }, false, true)).toContain('whatsapp');
+    expect(channelTabs({ money: false }, false, false)).not.toContain('whatsapp');
+    expect(channelTabs({ money: true, admin: true }, true, true).at(-1)).toBe('whatsapp');
+  });
+});
+
+describe('whatsappOffer', () => {
+  it('the photos and videos of the last hours nobody answered, oldest first', () => {
+    const offer = whatsappOffer([photo(3, 30), video(4, 10), photo(5, 2)], NOW);
+    expect(offer).toEqual({ seqs: [3, 4, 5], photos: 2, videos: 1 });
+  });
+  it('leaves out what was answered, deleted, too old, a sticker or a document', () => {
+    const messages = [
+      photo(1, 2, { whatsappForward: { status: 'sent', by: 'u1', at: at(1) } }),
+      photo(2, 2, { whatsappForward: { status: 'skipped', by: 'u1', at: at(1) } }),
+      photo(3, 2, { deletedAt: at(1) }),
+      photo(4, WHATSAPP_OFFER_WINDOW_MS / 60_000 + 1),
+      photo(5, 2, { media: { mediaId: 'g', mime: 'image/gif', animated: true } }),
+      { seq: 6, kind: 'file', at: at(2), media: { mediaId: 'f', mime: 'application/pdf', fileName: 'a.pdf' } },
+      photo(7, 2, { bot: true }),
+    ];
+    expect(whatsappOffer(messages, NOW)).toBeNull();
+  });
+  it('nothing new after the last answer: an old photo does not come back', () => {
+    const messages = [photo(1, 20), photo(2, 10, { whatsappForward: { status: 'skipped', by: 'u1', at: at(9) } }), photo(3, 2)];
+    expect(whatsappOffer(messages, NOW)?.seqs).toEqual([3]);
+  });
+  it('a send in course or a failure still holds the banner, with what failed offered again', () => {
+    expect(whatsappOffer([photo(1, 2, { whatsappForward: { status: 'sending', by: 'u1', at: at(1) } })], NOW)).toEqual({ seqs: [1], photos: 1, videos: 0, sending: true });
+    expect(whatsappOffer([photo(1, 2, { whatsappForward: { status: 'failed', by: 'u1', at: at(1), message: 'Sin grupo' } })], NOW)).toEqual({ seqs: [1], photos: 1, videos: 0, failed: 'Sin grupo' });
+  });
+});
+
+describe('whatsappOfferQuestion', () => {
+  it('says what goes and where', () => {
+    expect(whatsappOfferQuestion({ seqs: [1], photos: 1, videos: 0 }, GROUP.name)).toBe('¿Enviamos esta foto al grupo de WhatsApp con el cliente «Obra Recapeo · Constroad»?');
+    expect(whatsappOfferQuestion({ seqs: [1], photos: 0, videos: 1 }, 'G')).toBe('¿Enviamos este video al grupo de WhatsApp con el cliente «G»?');
+    expect(whatsappOfferQuestion({ seqs: [1, 2, 3], photos: 3, videos: 0 }, 'G')).toBe('¿Enviamos estas 3 fotos al grupo de WhatsApp con el cliente «G»?');
+    expect(whatsappOfferQuestion({ seqs: [1, 2], photos: 0, videos: 2 }, 'G')).toBe('¿Enviamos estos 2 videos al grupo de WhatsApp con el cliente «G»?');
+    expect(whatsappOfferQuestion({ seqs: [1, 2], photos: 1, videos: 1 }, 'G')).toBe('¿Enviamos estos 2 archivos al grupo de WhatsApp con el cliente «G»?');
+  });
+});
+
+describe('the requests', () => {
+  it('a send or a skip of some messages, to a choice', () => {
+    expect(whatsappSendRequestOf({ seqs: [3, 3, 1], answer: 'send', groupKey: GROUP.id, serviceId: 's1' })).toEqual({ seqs: [1, 3], answer: 'send', groupKey: GROUP.id, serviceId: 's1' });
+    expect(whatsappSendRequestOf({ seqs: [2], answer: 'skip' })).toEqual({ seqs: [2], answer: 'skip' });
+    expect(whatsappSendRequestOf({ seqs: [], answer: 'send', groupKey: GROUP.id })).toBeNull();
+    expect(whatsappSendRequestOf({ seqs: [1], answer: 'send' })).toBeNull();
+    expect(whatsappSendRequestOf({ seqs: Array.from({ length: 21 }, (_, i) => i + 1), answer: 'skip' })).toBeNull();
+  });
+  it('a text, trimmed, up to 4096', () => {
+    expect(whatsappTextOf({ text: '  Hola  ', groupKey: GROUP.id })).toEqual({ text: 'Hola', groupKey: GROUP.id });
+    expect(whatsappTextOf({ text: ' ', groupKey: GROUP.id })).toBeNull();
+    expect(whatsappTextOf({ text: 'x'.repeat(4097), groupKey: GROUP.id })).toBeNull();
+  });
+  it('reads a stored forward mark', () => {
+    expect(whatsappForwardOf({ status: 'sent', by: 'u1', at: at(1), group: 'G' })).toEqual({ status: 'sent', by: 'u1', at: at(1), group: 'G' });
+    expect(whatsappForwardOf({ status: 'odd' })).toBeNull();
+  });
+});

@@ -291,6 +291,7 @@ export * from './blockedContacts.js';
 export * from './liveLocation.js';
 export * from './locationCard.js';
 export * from './clientChannels.js';
+export * from './clientWhatsapp.js';
 export * from './spaceClients.js';
 export * from './mediaCrypto.js';
 export * from './groupCall.js';

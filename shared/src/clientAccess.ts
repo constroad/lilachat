@@ -7,7 +7,7 @@
  */
 export const RESTRICTABLE_TABS = ['services', 'files', 'checklist'] as const;
 export type RestrictableTab = (typeof RESTRICTABLE_TABS)[number];
-export type ChannelTab = 'chat' | 'account' | 'services' | 'checklist' | 'pending';
+export type ChannelTab = 'chat' | 'account' | 'services' | 'checklist' | 'pending' | 'whatsapp';
 /** A restricted member: the tabs they see besides the chat, and the checklist stages they see whole. */
 export type MemberAccess = { tabs: RestrictableTab[]; stages: string[] };
 /** My access in a client's channel (`SpaceClient.access`). No `restricted` = the whole channel. */
@@ -19,7 +19,7 @@ export type StageScope = 'full' | 'own';
 /** What an admin can open to a member. `files` and `checklist` stay in `RESTRICTABLE_TABS` only to read older marks: the Drive is for everyone (José 07/11). */
 export const MEMBER_TABS = ['services'] as const;
 
-export const CHANNEL_TAB_LABELS: Record<ChannelTab | RestrictableTab, string> = { chat: 'Chat', account: 'Cuenta', services: 'Servicios', files: 'Drive', checklist: 'Checklist', pending: 'Pendientes' };
+export const CHANNEL_TAB_LABELS: Record<ChannelTab | RestrictableTab, string> = { chat: 'Chat', account: 'Cuenta', services: 'Servicios', files: 'Drive', checklist: 'Checklist', pending: 'Pendientes', whatsapp: 'WhatsApp' };
 /** What each restrictable tab gives, for the access editor. */
 export const RESTRICTABLE_TAB_HINTS: Record<(typeof MEMBER_TABS)[number], string> = {
   services: 'Pedidos, despachos e informes, sin montos',
@@ -51,12 +51,14 @@ export const canSeeTab = (access: MyClientAccess | undefined, tab: RestrictableT
  * lives inside each service, so a member who only has the Drive goes through «Servicios». The checklist
  * is for admins; «Pendientes» is for everyone in the channel, who mark there what was assigned to them.
  */
-export function channelTabs(access: MyClientAccess | undefined, hasStages: boolean): ChannelTab[] {
+/** José 23/12: «WhatsApp», last, only when the client or a service has a group; everyone reads it, an admin writes. */
+export function channelTabs(access: MyClientAccess | undefined, hasStages: boolean, hasWhatsapp = false): ChannelTab[] {
   const tabs: ChannelTab[] = ['chat'];
   if (access?.money) tabs.push('account');
   if (canSeeTab(access, 'services') || access?.restricted?.tabs.includes('files')) tabs.push('services');
   if (access?.admin) tabs.push('checklist');
   if (hasStages) tabs.push('pending');
+  if (hasWhatsapp) tabs.push('whatsapp');
   return tabs;
 }
 

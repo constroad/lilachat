@@ -1,5 +1,6 @@
 import { limaDayKey } from './birthdays.js';
 import { serviceFactsFromWire, type ServiceFacts } from './serviceFacts.js';
+import { whatsappGroupOf, type WhatsappGroup } from './clientWhatsapp.js';
 
 /**
  * A channel per client of the company (pending 21, §157; José, 29/10): live
@@ -17,9 +18,9 @@ const MAX_URL = 1000;
 
 export const CLIENT_SERVICE_STATUSES = ['pending', 'in_progress', 'completed', 'rejected'] as const;
 export type ClientServiceStatus = (typeof CLIENT_SERVICE_STATUSES)[number];
-export type ClientService = { id: string; name: string; status: ClientServiceStatus; stage: string; stageLabel: string; progress?: number; url?: string; closedAt?: string; /** The day it started, `YYYY-MM-DD` (José 31/10: the list showed no date). */ startedAt?: string } & ServiceFacts;
+export type ClientService = { id: string; name: string; status: ClientServiceStatus; stage: string; stageLabel: string; progress?: number; url?: string; closedAt?: string; /** The day it started, `YYYY-MM-DD` (José 31/10: the list showed no date). */ startedAt?: string; /** Its own WhatsApp group in Portal (José 23/12). */ whatsappGroup?: WhatsappGroup } & ServiceFacts;
 /** `lastOrderAt` and `ordersTotal` are only shown; `lastActivityAt` decides. */
-export type ClientState = { name: string; ruc?: string; /** The client's Drive folder in the Portal (José, 29/10: «no veo el Drive»). */ driveUrl?: string; lastActivityAt: string | null; lastOrderAt: string | null; ordersTotal: number; services: ClientService[] };
+export type ClientState = { name: string; ruc?: string; /** The client's Drive folder in the Portal (José, 29/10: «no veo el Drive»). */ driveUrl?: string; lastActivityAt: string | null; lastOrderAt: string | null; ordersTotal: number; services: ClientService[]; /** The client's WhatsApp group in Portal (José 23/12): its channel's «WhatsApp» tab. */ whatsappGroup?: WhatsappGroup };
 export type ArchivedAgeGroup = '2-6' | '6+';
 
 export function isClientChannelLive(state: Pick<ClientState, 'lastActivityAt'>, now: Date): boolean {
@@ -70,9 +71,10 @@ function validateService(raw: unknown): { ok: true; service: ClientService } | R
   const startedAt = dayOrNull(body.started_at);
   if (startedAt === undefined) return refuse('started_at va como día, AAAA-MM-DD.');
   const url = typeof body.url === 'string' ? body.url.trim().slice(0, MAX_URL) : '';
+  const whatsappGroup = whatsappGroupOf(body.whatsapp_group);
   return {
     ok: true,
-    service: { id, name, status: body.status as ClientServiceStatus, stage: text(body.stage), stageLabel: text(body.stage_label), ...(progress !== undefined ? { progress } : {}), ...(url.startsWith('https://') ? { url } : {}), ...(closedAt ? { closedAt } : {}), ...(startedAt ? { startedAt } : {}), ...serviceFactsFromWire(body) },
+    service: { id, name, status: body.status as ClientServiceStatus, stage: text(body.stage), stageLabel: text(body.stage_label), ...(progress !== undefined ? { progress } : {}), ...(url.startsWith('https://') ? { url } : {}), ...(closedAt ? { closedAt } : {}), ...(startedAt ? { startedAt } : {}), ...(whatsappGroup ? { whatsappGroup } : {}), ...serviceFactsFromWire(body) },
   };
 }
 
@@ -96,5 +98,6 @@ export function validateClientState(raw: unknown): { ok: true; state: ClientStat
   const ruc = text(body.ruc);
   const driveUrl = typeof body.drive_url === 'string' ? body.drive_url.trim().slice(0, MAX_URL) : '';
   const ordersTotal = Number.isInteger(body.orders_total) && Number(body.orders_total) >= 0 ? Number(body.orders_total) : 0;
-  return { ok: true, state: { name, ...(ruc ? { ruc } : {}), ...(driveUrl.startsWith('https://') ? { driveUrl } : {}), lastActivityAt, lastOrderAt, ordersTotal, services } };
+  const whatsappGroup = whatsappGroupOf(body.whatsapp_group);
+  return { ok: true, state: { name, ...(ruc ? { ruc } : {}), ...(driveUrl.startsWith('https://') ? { driveUrl } : {}), lastActivityAt, lastOrderAt, ordersTotal, services, ...(whatsappGroup ? { whatsappGroup } : {}) } };
 }

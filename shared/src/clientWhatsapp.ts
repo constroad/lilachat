@@ -1,0 +1,135 @@
+/**
+ * The client's WhatsApp group from its channel (José 23/12): after photos or videos land in a client's channel an
+ * admin is asked, on a banner that stays until someone answers, whether they go to the client's group too; a
+ * «WhatsApp» tab, only when the client or a service has a group in Portal, shows what went and lets an admin write
+ * to the group as the company's number (lila-app). The group is the service's in Portal, else the client's, never the
+ * company's admin group (Portal decides; agentes passes `whatsapp_group {id, name}`). Reading the group comes later.
+ * PURE: server, app, web.
+ */
+export type WhatsappGroup = { id: string; name: string };
+/** One group to send to: a service's own one (with its service) or the client's. */
+export type WhatsappChoice = { key: string; group: WhatsappGroup; serviceId?: string; label: string };
+export type WhatsappForwardStatus = 'sending' | 'sent' | 'skipped' | 'failed';
+/** What happened to a photo or video of the channel with the group, on the message. */
+export type WhatsappForward = { status: WhatsappForwardStatus; by: string; at: string; group?: string; message?: string };
+/** What the banner asks about: these messages, how many of each. */
+export type WhatsappOffer = { seqs: number[]; photos: number; videos: number; sending?: true; failed?: string };
+export type WhatsappSendRequest = { seqs: number[]; answer: 'send' | 'skip'; groupKey?: string; serviceId?: string };
+export type WhatsappTextRequest = { text: string; groupKey: string; serviceId?: string };
+
+/** Only what was posted in the last hours is offered: an old photo never asks again (and the banner starts empty). */
+export const WHATSAPP_OFFER_WINDOW_MS = 12 * 3_600_000;
+export const WHATSAPP_SEND_MAX = 20;
+export const WHATSAPP_TEXT_MAX = 4096;
+export const WHATSAPP_SEND_FAILED = 'No se pudo enviar al grupo de WhatsApp. Prueba otra vez.';
+export const WHATSAPP_ADMIN_ONLY = 'Solo un admin del espacio escribe al grupo como la empresa.';
+export const WHATSAPP_CLIENT_GROUP_LABEL = 'Grupo del cliente';
+export const WHATSAPP_FORWARD_EVENT = 'msg.whatsappForward';
+export const WHATSAPP_LOG_EVENT = 'client.whatsapp';
+
+const GROUP_JID = /^[A-Za-z0-9._:-]{1,100}@g\.us$/;
+const NAME_MAX = 120;
+const STATUSES: readonly WhatsappForwardStatus[] = ['sending', 'sent', 'skipped', 'failed'];
+const OPEN: readonly string[] = ['pending', 'in_progress'];
+
+const record = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {});
+const trimmed = (raw: unknown, max: number): string => (typeof raw === 'string' ? raw.trim().slice(0, max) : '');
+
+/** A group as agentes sends it; null for a person's chat, a missing name or anything else. */
+export function whatsappGroupOf(raw: unknown): WhatsappGroup | null {
+  const body = record(raw);
+  const id = trimmed(body.id, 120);
+  const name = trimmed(body.name, NAME_MAX);
+  return GROUP_JID.test(id) && name ? { id, name } : null;
+}
+
+type GroupedService = { id: string; name: string; status: string; whatsapp_group?: WhatsappGroup };
+type GroupedClient = { whatsapp_group?: WhatsappGroup; services: readonly GroupedService[] };
+
+/** Where an open service's own group goes first, then the client's for the rest; each group once. */
+export function whatsappChoices(client: GroupedClient): WhatsappChoice[] {
+  const choices: WhatsappChoice[] = [];
+  const add = (choice: WhatsappChoice) => {
+    if (!choices.some((one) => one.key === choice.key)) choices.push(choice);
+  };
+  client.services.filter((one) => OPEN.includes(one.status) && one.whatsapp_group).forEach((one) => add({ key: one.whatsapp_group!.id, group: one.whatsapp_group!, serviceId: one.id, label: one.name }));
+  if (client.whatsapp_group) add({ key: client.whatsapp_group.id, group: client.whatsapp_group, label: WHATSAPP_CLIENT_GROUP_LABEL });
+  return choices;
+}
+
+/** The group of the service in course (its own, else the client's), else the client's, else the first. */
+export function whatsappDefaultChoice(client: GroupedClient): WhatsappChoice | null {
+  const choices = whatsappChoices(client);
+  const working = client.services.find((one) => one.status === 'in_progress');
+  const key = working?.whatsapp_group?.id ?? client.whatsapp_group?.id;
+  return choices.find((one) => one.key === key) ?? choices[0] ?? null;
+}
+
+export const hasWhatsappGroup = (client: GroupedClient): boolean => whatsappChoices(client).length > 0;
+
+type OfferMessage = { seq: number; kind?: string; at: string; deletedAt?: string | null; bot?: boolean; media?: { mediaId?: string; mime?: string; animated?: boolean } | null; whatsappForward?: WhatsappForward | null };
+
+const isForwardable = (message: OfferMessage): boolean => {
+  const media = message.media;
+  if (message.deletedAt || message.bot || !media?.mediaId || media.animated) return false;
+  if (message.kind === 'image') return Boolean(media.mime?.startsWith('image/'));
+  return message.kind === 'video' && Boolean(media.mime?.startsWith('video/'));
+};
+const answered = (message: OfferMessage): boolean => message.whatsappForward?.status === 'sent' || message.whatsappForward?.status === 'skipped';
+
+/** The photos and videos posted after the last answer and in the last hours; null when there is nothing to ask. */
+export function whatsappOffer(messages: readonly OfferMessage[], now: number): WhatsappOffer | null {
+  const sorted = [...messages].sort((a, b) => a.seq - b.seq);
+  const lastAnswer = sorted.reduce((last, one) => (answered(one) ? one.seq : last), -1);
+  const asked = sorted.filter((one) => one.seq > lastAnswer && isForwardable(one) && !answered(one) && now - Date.parse(one.at) <= WHATSAPP_OFFER_WINDOW_MS).slice(-WHATSAPP_SEND_MAX);
+  if (!asked.length) return null;
+  const photos = asked.filter((one) => one.kind === 'image').length;
+  const failed = [...asked].reverse().find((one) => one.whatsappForward?.status === 'failed')?.whatsappForward?.message;
+  const sending = asked.some((one) => one.whatsappForward?.status === 'sending');
+  return { seqs: asked.map((one) => one.seq), photos, videos: asked.length - photos, ...(sending ? { sending: true as const } : {}), ...(!sending && failed ? { failed } : {}) };
+}
+
+function whatGoes(offer: Pick<WhatsappOffer, 'photos' | 'videos'>): string {
+  const total = offer.photos + offer.videos;
+  if (total === 1) return offer.photos ? 'esta foto' : 'este video';
+  if (!offer.videos) return `estas ${total} fotos`;
+  return offer.photos ? `estos ${total} archivos` : `estos ${total} videos`;
+}
+
+export const whatsappOfferQuestion = (offer: Pick<WhatsappOffer, 'photos' | 'videos'>, groupName: string): string => `¿Enviamos ${whatGoes(offer)} al grupo de WhatsApp con el cliente «${groupName}»?`;
+export const whatsappSentLine = (count: number, groupName: string): string => `${count === 1 ? 'Enviado' : `${count} enviados`} al grupo «${groupName}»`;
+
+const keyOf = (raw: unknown): string | undefined => {
+  const key = trimmed(raw, 120);
+  return GROUP_JID.test(key) ? key : undefined;
+};
+const serviceOf = (raw: unknown): string | undefined => trimmed(raw, 64) || undefined;
+
+/** The banner's answer: those messages (each once, oldest first, up to 20) and, to send, the group. */
+export function whatsappSendRequestOf(raw: unknown): WhatsappSendRequest | null {
+  const body = record(raw);
+  const seqs = Array.isArray(body.seqs) ? [...new Set(body.seqs.filter((one): one is number => Number.isInteger(one) && one > 0))].sort((a, b) => a - b) : [];
+  if (!seqs.length || seqs.length > WHATSAPP_SEND_MAX || (body.answer !== 'send' && body.answer !== 'skip')) return null;
+  if (body.answer === 'skip') return { seqs, answer: 'skip' };
+  const groupKey = keyOf(body.groupKey);
+  const serviceId = serviceOf(body.serviceId);
+  return groupKey ? { seqs, answer: 'send', groupKey, ...(serviceId ? { serviceId } : {}) } : null;
+}
+
+/** A message for the group, as an admin wrote it in the tab. */
+export function whatsappTextOf(raw: unknown): WhatsappTextRequest | null {
+  const body = record(raw);
+  const text = typeof body.text === 'string' ? body.text.trim() : '';
+  const groupKey = keyOf(body.groupKey);
+  const serviceId = serviceOf(body.serviceId);
+  return text && text.length <= WHATSAPP_TEXT_MAX && groupKey ? { text, groupKey, ...(serviceId ? { serviceId } : {}) } : null;
+}
+
+export function whatsappForwardOf(raw: unknown): WhatsappForward | null {
+  const body = record(raw);
+  const status = body.status as WhatsappForwardStatus;
+  if (!STATUSES.includes(status) || typeof body.by !== 'string' || typeof body.at !== 'string') return null;
+  const group = trimmed(body.group, NAME_MAX);
+  const message = trimmed(body.message, 300);
+  return { status, by: body.by, at: body.at, ...(group ? { group } : {}), ...(message ? { message } : {}) };
+}

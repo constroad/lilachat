@@ -24,8 +24,8 @@ export function checklistHoldsPending(access: MyClientAccess | undefined, hasSta
 }
 
 /** The channel's tabs as drawn: the same as `channelTabs`, less «Pendientes» when the checklist holds it. */
-export function channelTabsFor(access: MyClientAccess | undefined, hasStages: boolean, compact: boolean): ChannelTab[] {
-  const tabs = channelTabs(access, hasStages);
+export function channelTabsFor(access: MyClientAccess | undefined, hasStages: boolean, compact: boolean, hasWhatsapp = false): ChannelTab[] {
+  const tabs = channelTabs(access, hasStages, hasWhatsapp);
   return checklistHoldsPending(access, hasStages, compact) ? tabs.filter((tab) => tab !== 'pending') : tabs;
 }
 

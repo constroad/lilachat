@@ -3,6 +3,7 @@ import { unreadOnTop } from './chatOrder.js';
 import { memberCountLabel } from './flatLayout.js';
 import { isMoneyRecord, type MyClientAccess } from './clientAccess.js';
 import type { ServiceFacts } from './serviceFacts.js';
+import type { WhatsappGroup } from './clientWhatsapp.js';
 
 /**
  * The client channels of a space as the list shows them (pending 21, §157;
@@ -11,7 +12,7 @@ import type { ServiceFacts } from './serviceFacts.js';
  * search, chips and age groups. The server says live or archived; this only
  * joins each client with its chat and filters. PURE.
  */
-export type SpaceClientService = { id: string; name: string; status: ClientServiceStatus; stage_label: string; progress?: number; url?: string; started_at?: string } & ServiceFacts;
+export type SpaceClientService = { id: string; name: string; status: ClientServiceStatus; stage_label: string; progress?: number; url?: string; started_at?: string; /** Its own WhatsApp group (José 23/12). */ whatsapp_group?: WhatsappGroup } & ServiceFacts;
 /** One item of `GET /api/workspaces/:id/clients`. */
 export type SpaceClient = {
   id: string;
@@ -29,6 +30,8 @@ export type SpaceClient = {
   services: SpaceClientService[];
   /** José 30/10 night: the tabs and stages I see, and whether I see money. An older server leaves it out. */
   access?: MyClientAccess;
+  /** The client's WhatsApp group (José 23/12): with a service's own one, the «WhatsApp» tab. */
+  whatsapp_group?: WhatsappGroup;
 };
 type ClientChat = { id: string; unread: number; markedUnread?: boolean | undefined; lastAt?: string };
 export type ClientEntry<T extends ClientChat> = { client: SpaceClient; chat: T | null };

@@ -1,0 +1,160 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose, { Types } from 'mongoose';
+import request from 'supertest';
+import type { CommandOutcome, FormRunDeps } from '@lilachat/shared';
+import { startTestMongo } from '../testMongo.js';
+import { buildApp } from '../app.js';
+import { UserModel } from '../models.js';
+import { ChatModel, MessageModel } from '../chatModels.js';
+import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
+import { signSession } from '../sessions.js';
+import { BotAppModel, BotInstallationModel } from './botModels.js';
+import { ClientChannelModel } from './botClients.js';
+import { ClientWhatsappEntryModel, configureClientWhatsapp, WHATSAPP_FILES_TOOL, WHATSAPP_TEXT_TOOL } from './clientWhatsapp.js';
+
+/** José 23/12: the client's WhatsApp group from its channel — the banner's Sí/No and the «WhatsApp» tab, admins only. */
+let mongo: MongoMemoryServer;
+let jose: Types.ObjectId;
+let ana: Types.ObjectId;
+let outsider: Types.ObjectId;
+let spaceId: Types.ObjectId;
+let chatId: Types.ObjectId;
+let calls: { tool: string; serviceId: string; context: Record<string, unknown> }[] = [];
+let emitted: { event: string; frame: Record<string, unknown> }[] = [];
+let refusal: string | null = null;
+const NOW = new Date('2026-12-23T15:00:00.000Z');
+const GROUP = { id: '120363000000000001@g.us', name: 'Recapeo · Constroad' };
+const OWN = { id: '120363000000000002@g.us', name: 'Aucallama · cliente' };
+const app = buildApp();
+const auth = (userId: Types.ObjectId) => ({ Authorization: `Bearer ${signSession({ userId: String(userId), deviceId: `d-${userId}`, email: 'x@x.com' })}` });
+const base = () => `/api/workspaces/${spaceId}/clients/cli-cvs/whatsapp`;
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+function fakeRunner(_asked: unknown, where: { serviceId: string }, tool: string, context: Record<string, unknown>): FormRunDeps {
+  calls.push({ tool, serviceId: where.serviceId, context });
+  const outcome: CommandOutcome = refusal
+    ? { commandId: 'c1', appId: 'a', appName: 'Portal', outcome: 'failed', message: refusal }
+    : { commandId: 'c1', appId: 'a', appName: 'Portal', outcome: 'ephemeral', response: { responseType: 'ephemeral', text: 'Enviado' } };
+  return { open: async () => ({ ok: true, data: { ...outcome, outcome: 'form' } }), submit: async () => ({ ok: true, outcome }), notice: async () => null };
+}
+
+beforeAll(async () => {
+  mongo = await startTestMongo();
+  await mongoose.connect(mongo.getUri('lilachat_client_whatsapp_test'));
+  configureClientWhatsapp({ runner: fakeRunner as never, emit: (_members, event, frame) => emitted.push({ event, frame: frame as never }), now: () => NOW, fileUrl: (id) => `https://obrix.example.com/api/bots/files/${id}` });
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongo.stop();
+});
+
+beforeEach(async () => {
+  calls = [];
+  emitted = [];
+  refusal = null;
+  await Promise.all([UserModel, ChatModel, MessageModel, WorkspaceModel, WorkspaceMemberModel, BotAppModel, BotInstallationModel, ClientChannelModel, ClientWhatsappEntryModel].map((model) => (model as unknown as mongoose.Model<unknown>).deleteMany({})));
+  [jose, ana, outsider] = (await UserModel.create([{ phone: '51902049935', name: 'José' }, { phone: '51922222222', name: 'Ana' }, { phone: '51911111111', name: 'Otro' }])).map((user) => user._id) as [Types.ObjectId, Types.ObjectId, Types.ObjectId];
+  spaceId = (await WorkspaceModel.create({ name: 'Test', ownerId: jose, joinCode: 'TEST-7K3P' }))._id;
+  await WorkspaceMemberModel.create([
+    { workspaceId: spaceId, userId: jose, phone: '51902049935', role: 'owner', status: 'active' },
+    { workspaceId: spaceId, userId: ana, phone: '51922222222', role: 'member', status: 'active' },
+    { workspaceId: spaceId, userId: outsider, phone: '51911111111', role: 'member', status: 'active' },
+  ]);
+  const appDoc = await BotAppModel.create({ clientId: 'lca_portal', clientSecretHash: 'x', name: 'Portal', redirectUris: ['https://agentes.example.com/cb'], webhookUrl: 'https://agentes.example.com/hook' });
+  const installation = await BotInstallationModel.create({ appId: appDoc._id, workspaceId: spaceId, botUserId: new Types.ObjectId(), tokenHash: 'h1', signingSecret: 'secret', installedBy: jose });
+  const botUser = (await UserModel.create({ phone: 'bot-portal', name: 'Portal', app: { appId: appDoc._id, installationId: installation._id, workspaceId: spaceId } }))._id;
+  chatId = (await ChatModel.create({ kind: 'group', name: 'constructora-via-sur', workspaceId: spaceId, channel: { visibility: 'private' }, members: [{ userId: botUser, role: 'member' }, { userId: jose, role: 'admin' }, { userId: ana, role: 'member' }], lastSeq: 5 }))._id;
+  await ClientChannelModel.create({
+    workspaceId: spaceId, appId: appDoc._id, clientId: 'cli-cvs', chatId, name: 'Constructora Vía Sur', whatsappGroup: GROUP,
+    services: [{ id: 'srv-318', name: 'Recapeo', status: 'in_progress' }, { id: 'srv-320', name: 'Aucallama', status: 'pending', whatsappGroup: OWN }],
+  });
+  const recent = new Date(NOW.getTime() - 10 * 60_000);
+  await MessageModel.create([
+    { chatId, seq: 1, senderId: jose, clientKey: 'k1', kind: 'image', media: { mediaId: 'i1', url: '/media/c/1.jpg', mime: 'image/jpeg', fileName: 'obra.jpg' }, at: recent },
+    { chatId, seq: 2, senderId: ana, clientKey: 'k2', kind: 'video', media: { mediaId: 'v1', url: '/media/c/2.mp4', mime: 'video/mp4' }, at: recent },
+    { chatId, seq: 3, senderId: jose, clientKey: 'k3', kind: 'text', body: 'hola', at: recent },
+    { chatId, seq: 4, senderId: botUser, clientKey: 'k4', kind: 'image', media: { mediaId: 'b1', url: '/media/c/b.jpg', mime: 'image/jpeg' }, at: recent },
+    { chatId, seq: 5, senderId: jose, clientKey: 'k5', kind: 'image', media: { mediaId: 'i0', url: '/media/c/0.jpg', mime: 'image/jpeg' }, at: new Date(NOW.getTime() - 13 * 3_600_000) },
+  ]);
+});
+
+describe('GET whatsapp', () => {
+  it('an admin gets the groups, the default and the banner of the photos and videos people sent', async () => {
+    const reply = await request(app).get(base()).set(auth(jose));
+    expect(reply.status).toBe(200);
+    expect(reply.body.choices.map((one: { key: string; serviceId?: string; label: string }) => [one.label, one.serviceId ?? null])).toEqual([['Aucallama', 'srv-320'], ['Grupo del cliente', null]]);
+    expect(reply.body.default_key).toBe(GROUP.id);
+    expect(reply.body.can_write).toBe(true);
+    expect(reply.body.offer).toEqual({ seqs: [1, 2], photos: 1, videos: 1 });
+    expect(reply.body.log).toEqual([]);
+  });
+  it('a member reads the tab, without banner nor writing; someone outside the channel gets 404', async () => {
+    const member = await request(app).get(base()).set(auth(ana));
+    expect(member.body).toMatchObject({ can_write: false, offer: null });
+    expect((await request(app).get(base()).set(auth(outsider))).status).toBe(404);
+  });
+});
+
+describe('POST whatsapp/forward', () => {
+  it('«Sí» sends them with the client group through Portal, and the banner goes', async () => {
+    const reply = await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'send', groupKey: GROUP.id });
+    expect(reply.status).toBe(202);
+    await settle();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.tool).toBe(WHATSAPP_FILES_TOOL);
+    expect(calls[0]!.serviceId).toBe('srv-318');
+    expect(calls[0]!.context).toMatchObject({ clienteId: 'cli-cvs', archivos: [{ url: expect.stringContaining('https://obrix.example.com/api/bots/files/'), tipo: 'foto', nombre: 'obra.jpg' }, { url: expect.any(String), tipo: 'video' }] });
+    const marks = (await MessageModel.find({ chatId, seq: { $in: [1, 2] } }).sort({ seq: 1 }).lean()).map((one) => (one as { whatsappForward?: { status: string; group?: string } }).whatsappForward);
+    expect(marks).toEqual([expect.objectContaining({ status: 'sent', group: GROUP.name }), expect.objectContaining({ status: 'sent' })]);
+    expect((await request(app).get(base()).set(auth(jose))).body.offer).toBeNull();
+    const log = (await request(app).get(base()).set(auth(ana))).body.log;
+    expect(log).toEqual([expect.objectContaining({ kind: 'files', status: 'sent', group: GROUP.name, by: 'José', files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'video' }] })]);
+    expect(emitted.map((one) => one.event)).toContain('client.whatsapp');
+  });
+  it('a service with its own group sends with that service', async () => {
+    await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320' });
+    await settle();
+    expect(calls[0]!.serviceId).toBe('srv-320');
+  });
+  it('«No» marks them and asks nothing of Portal', async () => {
+    const reply = await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'skip' });
+    expect(reply.status).toBe(200);
+    expect(calls).toEqual([]);
+    expect((await request(app).get(base()).set(auth(jose))).body.offer).toBeNull();
+  });
+  it('a refusal of Portal leaves them failed and the banner says so', async () => {
+    refusal = 'El cliente no tiene grupo de WhatsApp.';
+    await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'send', groupKey: GROUP.id });
+    await settle();
+    expect((await request(app).get(base()).set(auth(jose))).body.offer).toEqual({ seqs: [1, 2], photos: 1, videos: 1, failed: 'El cliente no tiene grupo de WhatsApp.' });
+  });
+  it('only an admin; never a text, a bot photo, an unknown group or another chat', async () => {
+    expect((await request(app).post(`${base()}/forward`).set(auth(ana)).send({ seqs: [1], answer: 'skip' })).status).toBe(403);
+    expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [3], answer: 'skip' })).status).toBe(400);
+    expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [4], answer: 'skip' })).status).toBe(400);
+    expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: '999@g.us' })).status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('POST whatsapp/messages', () => {
+  it('an admin writes to the group as the company; it stays in the tab', async () => {
+    const reply = await request(app).post(`${base()}/messages`).set(auth(jose)).send({ text: '  Mañana 7 a. m. empezamos  ', groupKey: GROUP.id });
+    expect(reply.status).toBe(200);
+    expect(calls[0]).toMatchObject({ tool: WHATSAPP_TEXT_TOOL, serviceId: 'srv-318', context: { clienteId: 'cli-cvs', mensaje: 'Mañana 7 a. m. empezamos' } });
+    expect(reply.body.entry).toMatchObject({ kind: 'text', text: 'Mañana 7 a. m. empezamos', status: 'sent', group: GROUP.name, by: 'José' });
+    expect((await request(app).get(base()).set(auth(ana))).body.log).toHaveLength(1);
+  });
+  it('a refusal comes back as it is, and nothing is kept', async () => {
+    refusal = 'Solo un administrador del espacio…';
+    const reply = await request(app).post(`${base()}/messages`).set(auth(jose)).send({ text: 'Hola', groupKey: GROUP.id });
+    expect(reply.status).toBe(502);
+    expect(reply.body.message).toBe('Solo un administrador del espacio…');
+    expect(await ClientWhatsappEntryModel.countDocuments()).toBe(0);
+  });
+  it('a member cannot write', async () => {
+    expect((await request(app).post(`${base()}/messages`).set(auth(ana)).send({ text: 'Hola', groupKey: GROUP.id })).status).toBe(403);
+  });
+});

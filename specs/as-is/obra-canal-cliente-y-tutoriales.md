@@ -36,6 +36,40 @@ quien tiene Checklist y Pendientes ve una sola pestaña «Checklist» con el seg
 Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist conserva su pestaña
 «Pendientes». Quién ve cada pestaña no cambia (`channelTabs`).
 
+### WhatsApp del cliente (José 23/12, fase 1)
+- **El grupo.** Es el de `notifications.whatsAppAlerts[0]` del servicio en Portal y, si el servicio no tiene, el del
+  cliente. Nunca es el grupo admin de la empresa. agentes (4f08932) manda `whatsapp_group {id, name}` en
+  `PUT /api/bots/clients/:clientId`, el del cliente y el de cada servicio. Obrix lo guarda: si llega sin grupo, se
+  borra el que había (`$unset`). Lo expone en `GET …/clients` como `whatsapp_group`, en el cliente y en cada servicio.
+- **Opciones** (`shared/src/clientWhatsapp.ts`, `whatsappChoices`): primero el grupo propio de cada servicio abierto,
+  después «Grupo del cliente»; cada grupo aparece una sola vez. Por defecto va el del servicio en curso; si no hay,
+  el del cliente; si no, el primero.
+- **Pestaña «WhatsApp»** (`channelTabs(…, hasWhatsapp)`): va al final y solo aparece si hay algún grupo. Todos los
+  del canal la leen; solo un admin del espacio escribe, porque escribe como el número de la empresa en lila-app
+  (decisión de José).
+- **Banner** (`whatsappOffer`): lo arma el server desde las fotos y los videos de personas de las últimas 12 horas.
+  Toma los posteriores a la última respuesta, hasta 20. Lo ve un admin y no se va hasta que alguien responde «Sí» o
+  «No». La pregunta es «¿Enviamos esta foto / estas 3 fotos / estos 2 archivos al grupo de WhatsApp con el cliente
+  «X»?». Mientras se envía queda en «enviando»; si Portal rechaza, vuelve con el motivo.
+- **Server** (`server/src/bots/clientWhatsapp.ts`):
+  - `GET /api/workspaces/:id/clients/:clientId/whatsapp` devuelve `{choices, default_key, can_write, offer, log}` a
+    quien es miembro del canal; a cualquier otro, 404.
+  - `POST …/whatsapp/forward {seqs, answer: send|skip, groupKey, serviceId?}`: solo un admin (si no, 403). Solo
+    acepta fotos y videos de personas de ese canal (si no, 400). «No» marca los mensajes
+    (`message.whatsappForward`) y responde 200. «Sí» los marca «sending», responde 202 y después llama a Portal
+    (`enviar_archivos_al_grupo_del_cliente`, con `archivos: [{url firmada, tipo, nombre?}]`) y los deja «sent» o
+    «failed».
+  - `POST …/whatsapp/messages {text ≤ 4096, groupKey, serviceId?}`: solo un admin. Llama a
+    `enviar_mensaje_al_grupo_del_cliente` y espera la respuesta. Si Portal rechaza, devuelve 502 con su mensaje y no
+    guarda nada.
+  - Cada envío queda en `ClientWhatsappEntry` (texto o archivos, grupo, quién, estado). La pestaña muestra los
+    últimos 100. Cada cambio avisa por el socket a los miembros del canal con `client.whatsapp {chatId, clientId}`.
+  - La herramienta corre bajo el servicio de la opción elegida o, para el grupo del cliente, bajo un servicio sin
+    grupo propio (el que está en curso primero). Así Portal llega al mismo grupo.
+- **Falta:** leer el grupo (fase 2). Necesita que lila-app reenvíe los mensajes del grupo; no trae historial. Se
+  prueba en TEST COMPANY antes de prenderlo. Portal tiene que confirmar las dos herramientas y José aprobarlas en
+  agentes.
+
 ### Servicios (cc-01)
 
 - Sin cabecera (la pestaña ya dice «Servicios»; José 28/11). Un solo botón ⋮ de 44 dp en la fila de

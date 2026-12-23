@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, ToastAndroid, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import * as Clipboard from 'expo-clipboard';
-import { Copy, CornerUpLeft, EllipsisVertical, Flag, FolderUp, Forward, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Trash2, X } from 'lucide-react-native';
+import { Copy, CornerUpLeft, EllipsisVertical, Flag, FolderUp, Forward, Info, MessageCircle, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Trash2, X } from 'lucide-react-native';
 import { DRIVE_SAVE_ACTION, REPORT_ACTION_LABEL, canReportMessage, isDriveSavable, puedeEditar } from '@lilachat/shared';
 import { accionesDeMensaje, accionesDeVarios, forwardsByReference, planDeReenvio, textoParaCopiar } from '@lilachat/shared';
 import { ForwardScreen } from './reenviar/ForwardScreen';
@@ -15,6 +15,7 @@ import { repartirAcciones, type AccionDeBarra } from './barraDeSeleccion';
 import type { DestacadosDelChat } from './destacados/useDestacadosDelChat';
 import { useAvailableWidth } from '../ui/availableWidth';
 import { Alert } from '../ui/ask/alert';
+import { whatsappActionOffered } from '../spaces/clients/whatsapp/clientWhatsappStore';
 
 const avisar = (texto: string) => ToastAndroid.show(texto, ToastAndroid.SHORT);
 
@@ -60,6 +61,8 @@ export function SeleccionDeMensaje(params: {
   appIds?: ReadonlySet<string>;
   /** «Guardar en el Drive» (José 22/12): only in a client's channel, for who sees its Drive, when all are savable. */
   onGuardarEnDrive?: (seqs: number[]) => void;
+  /** «Enviar al grupo de WhatsApp» (José 23/12): a client's channel with a group, for a space admin, on photos and videos. */
+  onEnviarAlGrupo?: (seqs: number[]) => void;
 }) {
   const colores = useColores();
   const margenes = useMargenes();
@@ -135,6 +138,7 @@ export function SeleccionDeMensaje(params: {
     acciones.responder ? 'responder' : null,
     acciones.hilo && params.onAbrirHilo ? 'hilo' : null,
     params.onGuardarEnDrive && mensajes.every((one) => isDriveSavable(one)) ? 'drive' : null,
+    params.onEnviarAlGrupo && whatsappActionOffered(mensajes) ? 'whatsapp' : null,
     acciones.destacar && params.destacados ? 'destacar' : null,
     acciones.fijar ? 'fijar' : null,
     acciones.reenviar ? 'reenviar' : null,
@@ -191,6 +195,15 @@ export function SeleccionDeMensaje(params: {
       icono: <FolderUp size={20} color={colores.primary} />,
       onPress: () => {
         params.onGuardarEnDrive?.(seqs);
+        params.onCancelar();
+      },
+    },
+    whatsapp: {
+      testID: 'btn-enviar-al-grupo',
+      etiqueta: 'Enviar al grupo de WhatsApp',
+      icono: <MessageCircle size={20} color={colores['en-linea']} />,
+      onPress: () => {
+        params.onEnviarAlGrupo?.(seqs);
         params.onCancelar();
       },
     },

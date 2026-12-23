@@ -1,6 +1,6 @@
-# The client's WhatsApp group from its channel (José 23/12): the banner over the composer offers the channel's new
-# photos to the group and «Sí, enviar» sends them; the «WhatsApp» tab lists what went and an admin writes to the group
-# as the company.
+# The client's WhatsApp group from its channel (José 23/12, approved prototype): the banner over the composer offers the
+# channel's new photos to the group with their thumbnails; «Enviar N» gives 5 s to «Deshacer» and then sends them; the
+# «WhatsApp» tab lists what went and an admin writes to the group as the company.
 #
 # Before: `E2E_DRIVE=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/), its client «CONSORCIO QA-DRIVE» with a
 # WhatsApp group and a recent photo in its channel, and the QA build pointing at it
@@ -40,22 +40,33 @@ appId: com.lilachat.app
       - tapOn:
           point: "96%,92%"
 
-# The banner asks over the composer; «Sí, enviar» sends and it goes away.
+# The banner asks over the composer with the photos' thumbnails; «Enviar N» opens the undo window, and once it ends
+# (5 s) the photos go and the banner sinks away.
 - extendedWaitUntil:
     visible:
       id: "banner-whatsapp"
     timeout: 20000
 - assertVisible: "¿Enviamos .* al grupo de WhatsApp con el cliente «.*»\\?"
+- assertVisible: "Toca una miniatura para dejarla fuera"
+- assertVisible:
+    id: "banner-whatsapp-miniatura-.*"
+- assertVisible: "Enviar \\d+"
 - takeScreenshot: w1-banner
 - tapOn:
     id: "banner-whatsapp-si"
 - extendedWaitUntil:
+    visible:
+      id: "banner-whatsapp-deshacer"
+    timeout: 5000
+- assertVisible: "Enviando \\d+ a «.*»"
+- takeScreenshot: w2-deshacer
+- extendedWaitUntil:
     notVisible:
       id: "banner-whatsapp"
     timeout: 30000
-- takeScreenshot: w2-enviado
+- takeScreenshot: w3-enviado
 
-# The tab, last: what went is there.
+# The tab, last: the group on top and what went, as an entry with its thumbnails.
 - scrollUntilVisible:
     element:
       id: "pestana-canal-whatsapp"
@@ -66,11 +77,12 @@ appId: com.lilachat.app
     visible:
       id: "pestana-whatsapp"
     timeout: 10000
+- assertVisible: "Grupo de WhatsApp del cliente.*"
 - extendedWaitUntil:
-    visible: "1 foto.*"
+    visible:
+      id: "whatsapp-entrada-.*"
     timeout: 20000
-- assertVisible: ".* · Enviado"
-- takeScreenshot: w3-pestana
+- takeScreenshot: w4-pestana
 
 # An admin writes to the group; the box rises with the keyboard and the message lands in the list.
 # The emulator's keyboard sometimes eats the first letter while it opens: typed again until it reads right.
@@ -84,7 +96,7 @@ appId: com.lilachat.app
       - assertVisible:
           id: "whatsapp-texto"
           text: "Llegamos 7 a. m."
-- takeScreenshot: w4-teclado
+- takeScreenshot: w5-teclado
 - tapOn:
     id: "whatsapp-enviar"
 # The box empties only once the server said it went; then the text is the entry's alone.
@@ -99,7 +111,7 @@ appId: com.lilachat.app
 - assertNotVisible:
     id: "whatsapp-error"
 - hideKeyboard
-- takeScreenshot: w5-escrito
+- takeScreenshot: w6-escrito
 
 # BACK goes to the chat first.
 - back

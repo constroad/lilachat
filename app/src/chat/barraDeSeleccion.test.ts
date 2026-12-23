@@ -56,3 +56,12 @@ describe('con «Denunciar»', () => {
     expect(repartirAcciones(['reenviar', 'drive', 'destacar', 'responder', 'eliminar'], 600).visibles).toEqual(['responder', 'drive', 'destacar', 'reenviar', 'eliminar']);
   });
 });
+
+/** José 23/12: «Enviar al grupo de WhatsApp» goes beside «Guardar en el Drive». */
+describe('con «Enviar al grupo de WhatsApp»', () => {
+  it('va después del Drive y antes de destacar; eliminar sigue a la vista', () => {
+    const { visibles, enMenu } = repartirAcciones(['responder', 'drive', 'whatsapp', 'destacar', 'reenviar', 'eliminar'], 420);
+    expect([...visibles, ...enMenu]).toEqual(['responder', 'drive', 'whatsapp', 'destacar', 'reenviar', 'eliminar']);
+    expect(repartirAcciones(['responder', 'drive', 'whatsapp', 'destacar', 'reenviar', 'eliminar'], 300).visibles).toContain('eliminar');
+  });
+});

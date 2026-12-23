@@ -1,95 +1,100 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { MessageCircle, Send, TriangleAlert } from 'lucide-react-native';
-import { whatsappOfferQuestion, WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, type WhatsappChoice } from '@lilachat/shared';
+import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { Check, Clock, Send, TriangleAlert } from 'lucide-react-native';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, type WhatsappPending } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { TAB_BODY } from '../ClientTabParts';
-import { answerWhatsappOffer, choiceOf, entryMeta, filesLine, groupOf, offerAnswer, sendLabel, STATUS_WORD, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
+import type { ChatMessage } from '../../../chat/useChat';
+import { COLUMN, GroupChip, MediaThumb, WaIcon } from './WhatsappParts';
+import { choiceOf, entryMeta, filesLine, groupOf, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
- * The client's WhatsApp group on the phone (José 23/12), as on the web: the banner over the composer that asks an
- * admin whether the channel's new photos and videos go to the group too (it stays until someone answers), and the
- * «WhatsApp» tab with what went and, for an admin, a box to write to the group as the company.
+ * The «WhatsApp» tab of a client's channel (José 23/12, approved prototype `.wlist` and `.wcomp`), only for the
+ * space's admins: the group, what «Ahora no» left waiting, what went (photos as a grid with their optional message,
+ * and texts), and a box to write to the group as the company that rises with the keyboard.
  */
-const COLUMN = { width: '100%', maxWidth: 720, alignSelf: 'center' } as const;
+const LOG_THUMB = 46;
 
-/** With more than one group, a chip per group; the chosen one in the theme's ink. */
-function GroupPicker(props: { choices: readonly WhatsappChoice[]; value: string; onChange: (key: string) => void; testID: string }) {
-  if (props.choices.length < 2) return null;
+function GroupHeader(props: { name: string }) {
   return (
-    <ScrollView testID={props.testID} horizontal showsHorizontalScrollIndicator={false} className="flex-grow-0" contentContainerStyle={{ gap: 6 }} keyboardShouldPersistTaps="handled">
-      {props.choices.map((one) => {
-        const on = one.key === props.value;
-        return (
-          <Pressable key={one.key} testID={`${props.testID}-${one.key}`} onPress={() => props.onChange(one.key)} accessibilityRole="radio" accessibilityState={{ selected: on }} hitSlop={{ top: 5, bottom: 5 }} className={`h-[34px] justify-center rounded-[17px] border px-3 ${on ? 'border-on-surface bg-on-surface' : 'border-outline/25'}`}>
-            <Text numberOfLines={1} className={`text-[13px] font-bold ${on ? 'text-surface' : 'text-on-surface'}`}>{`${one.group.name} · ${one.label}`}</Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <View className="flex-row items-center gap-2.5 rounded-[20px] bg-surface px-3 py-2.5">
+      <WaIcon size={40} />
+      <View className="min-w-0 flex-1">
+        <Text numberOfLines={1} className="text-[14.5px] font-bold text-on-surface">{props.name}</Text>
+        <Text className="text-[12.5px] text-on-surface-variant">Grupo de WhatsApp del cliente · lo que escriben ahí llegará aquí pronto</Text>
+      </View>
+    </View>
   );
 }
 
-export function WhatsappOfferBanner(props: { view: ClientWhatsappView | null; target: WhatsappTarget | null }) {
+/** What «Ahora no» left (prototype `.pend`): its «Enviar» goes back to the chat with the banner open. */
+function PendingCard(props: { pending: WhatsappPending; messages: readonly ChatMessage[]; onSend: (seqs: number[]) => void }) {
   const colors = useColores();
-  const { view, target } = props;
-  const [key, setKey] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const offer = view?.offer;
-  const choice = view ? choiceOf(view, key) : undefined;
-  if (!view || !offer || !target || !choice) return null;
-  const answer = async (kind: 'send' | 'skip') => {
-    setBusy(true);
-    setError(null);
-    const failed = await answerWhatsappOffer(target, offerAnswer(offer.seqs, kind, choice));
-    setBusy(false);
-    if (failed) setError(failed);
-  };
-  const sending = Boolean(offer.sending) || busy;
-  const problem = error ?? offer.failed;
+  const bySeq = new Map(props.messages.map((one) => [one.seq, one]));
   return (
-    <View className="px-3 pb-2">
-    <View testID="banner-whatsapp" accessibilityLiveRegion="polite" className="gap-2.5 rounded-[22px] border border-en-linea/30 bg-surface px-4 py-3" style={COLUMN}>
-      <View className="flex-row items-start gap-3">
-        <View className="mt-0.5 h-9 w-9 items-center justify-center rounded-full bg-en-linea/15">
-          <MessageCircle size={19} color={colors['en-linea']} />
-        </View>
-        <Text className="min-w-0 flex-1 text-[14px] font-bold leading-snug text-on-surface">{whatsappOfferQuestion(offer, choice.group.name)}</Text>
-      </View>
-      {problem ? (
-        <View testID="banner-whatsapp-error" className="flex-row items-center gap-1.5">
-          <TriangleAlert size={14} color={colors.error} />
-          <Text className="min-w-0 flex-1 text-[13px] text-error">{problem}</Text>
-        </View>
-      ) : null}
-      <GroupPicker choices={view.choices} value={choice.key} onChange={setKey} testID="banner-whatsapp-grupo" />
-      <View className="flex-row items-center justify-end gap-2">
-        <Pressable testID="banner-whatsapp-no" disabled={sending} onPress={() => void answer('skip')} accessibilityRole="button" className={`h-10 justify-center rounded-full px-4 ${sending ? 'opacity-50' : ''}`}>
-          <Text className="text-[13px] font-bold text-on-surface-variant">No</Text>
-        </Pressable>
-        <Pressable testID="banner-whatsapp-si" disabled={sending} onPress={() => void answer('send')} accessibilityRole="button" className={`h-10 flex-row items-center gap-1.5 rounded-full bg-primary px-4 ${sending ? 'opacity-60' : ''}`}>
-          {sending ? <ActivityIndicator size="small" color={colors['on-primary']} /> : <Send size={15} color={colors['on-primary']} />}
-          <Text className="text-[13px] font-bold text-on-primary">{sendLabel(sending, problem)}</Text>
+    <Animated.View entering={FadeIn.duration(300)} testID="whatsapp-pendientes" className="gap-2.5 rounded-[20px] border border-dashed border-en-linea/45 bg-surface px-3 py-3">
+      <View className="flex-row items-center gap-2">
+        <Clock size={18} color={colors['on-surface-variant']} />
+        <Text className="min-w-0 flex-1 text-[14px] font-bold text-on-surface">{`${props.pending.seqs.length} del chat sin enviar`}</Text>
+        <Pressable testID="whatsapp-pendientes-enviar" onPress={() => props.onSend(props.pending.seqs)} accessibilityRole="button" className="h-9 flex-row items-center gap-1.5 rounded-full bg-en-linea px-4">
+          <Send size={15} color={colors.surface} />
+          <Text className="text-[13.5px] font-extrabold text-surface">Enviar</Text>
         </Pressable>
       </View>
-    </View>
-    </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-grow-0" contentContainerStyle={{ gap: 6 }} keyboardShouldPersistTaps="handled">
+        {props.pending.seqs.map((seq) => <MediaThumb key={seq} message={bySeq.get(seq)} side={50} radius={12} />)}
+      </ScrollView>
+      <Text className="text-[12.5px] text-on-surface-variant">Se quedan aquí 7 días. También: mantén presionada la foto en el chat.</Text>
+    </Animated.View>
   );
 }
 
-function LogEntry(props: { entry: WhatsappLogEntry }) {
+/** A clock turning while the entry goes (still with reduced motion). */
+function SendingClock() {
+  const colors = useColores();
+  const reduced = useReducedMotion();
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    if (reduced) return undefined;
+    turn.value = withRepeat(withTiming(360, { duration: 800, easing: Easing.linear }), -1);
+    return () => cancelAnimation(turn);
+  }, [reduced, turn]);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
+  return (
+    <Animated.View style={style}>
+      <Clock size={14} color={colors['on-surface-variant']} />
+    </Animated.View>
+  );
+}
+
+function StatusMark(props: { status: WhatsappLogEntry['status'] }) {
+  const colors = useColores();
+  if (props.status === 'sending') return <SendingClock />;
+  if (props.status === 'failed') return <TriangleAlert size={14} color={colors.error} />;
+  return <Check size={15} strokeWidth={2.6} color={colors['en-linea']} />;
+}
+
+const STATUS_LABEL: Record<WhatsappLogEntry['status'], string> = { sending: 'Enviando…', sent: 'Enviado', failed: 'No se pudo enviar' };
+
+/** One's own bubble tinted WhatsApp green: the photos as a grid of four per row and their message, or the text. */
+function LogEntry(props: { entry: WhatsappLogEntry; bySeq: ReadonlyMap<number, ChatMessage> }) {
   const { entry } = props;
   return (
-    <View testID={`whatsapp-entrada-${entry.id}`} className="max-w-[85%] gap-1 self-end rounded-[20px] rounded-br-md bg-primary/10 px-3.5 py-2.5">
-      {entry.kind === 'text' ? <Text selectable className="text-[15px] text-on-surface">{entry.text}</Text> : <Text className="text-[15px] font-bold text-on-surface">{filesLine(entry)}</Text>}
-      <Text className="text-[12px] text-on-surface-variant">
-        {entryMeta(entry)}
-        <Text className={entry.status === 'failed' ? 'text-error' : ''}>{STATUS_WORD[entry.status]}</Text>
-      </Text>
-      {entry.message ? <Text className="text-[12px] text-error">{entry.message}</Text> : null}
-    </View>
+    <Animated.View entering={FadeIn.duration(300)} testID={`whatsapp-entrada-${entry.id}`} accessibilityLabel={entry.kind === 'files' ? filesLine(entry) : undefined} className="max-w-[84%] gap-1.5 self-end rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
+      {entry.kind === 'files' ? (
+        <View className="flex-row flex-wrap" style={{ gap: 3, maxWidth: LOG_THUMB * 4 + 9 }}>
+          {entry.files.map((one) => <MediaThumb key={one.seq} message={props.bySeq.get(one.seq) ?? { seq: one.seq, kind: one.kind }} side={LOG_THUMB} radius={8} />)}
+        </View>
+      ) : null}
+      {entry.text ? <Text selectable className="text-[15px] text-on-surface">{entry.text}</Text> : null}
+      <View className="flex-row items-center justify-end gap-1.5" accessibilityLabel={STATUS_LABEL[entry.status]}>
+        <Text className="text-[11.5px] text-on-surface-variant">{entryMeta(entry)}</Text>
+        <StatusMark status={entry.status} />
+      </View>
+      {entry.status === 'failed' && entry.message ? <Text className="text-[12px] text-error">{entry.message}</Text> : null}
+    </Animated.View>
   );
 }
 
@@ -114,15 +119,15 @@ function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; onS
     props.onSent();
   };
   return (
-    <View className="border-t border-outline/15 bg-surface px-3 py-2.5">
-      <View className="gap-2" style={COLUMN}>
-        <View className="flex-row flex-wrap items-center gap-2">
-          <Text className="text-[12px] text-on-surface-variant">Escribes como la empresa en</Text>
-          {props.view.choices.length > 1 ? null : <Text className="text-[12px] font-bold text-on-surface">{choice.group.name}</Text>}
+    <View className="border-t border-outline/15 bg-background px-2.5 pb-3 pt-2">
+      <View className="gap-1.5" style={COLUMN}>
+        <View className="flex-row items-center gap-1.5 px-1.5">
+          <Text numberOfLines={1} className="shrink-0 text-[12.5px] text-on-surface-variant">Escribes como la empresa en</Text>
+          <View className="min-w-0 shrink">
+            <GroupChip choices={props.view.choices} choice={choice} onChange={setKey} testID="whatsapp-grupo" compact />
+          </View>
         </View>
-        <GroupPicker choices={props.view.choices} value={choice.key} onChange={setKey} testID="whatsapp-grupo" />
-        {error ? <Text testID="whatsapp-error" className="text-[13px] text-error">{error}</Text> : null}
-        <View className="flex-row items-end gap-2">
+        <View className="flex-row items-end gap-1.5">
           <TextInput
             testID="whatsapp-texto"
             accessibilityLabel="Mensaje para el grupo"
@@ -132,36 +137,39 @@ function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; onS
             multiline
             placeholder="Mensaje para el grupo"
             placeholderTextColor={colors['on-surface-variant']}
-            className="max-h-40 min-h-[44px] flex-1 rounded-[22px] bg-on-surface/5 px-4 py-2.5 text-[15px] text-on-surface"
+            className="max-h-[110px] min-h-[48px] flex-1 rounded-[24px] bg-surface px-4 py-3 text-[15.5px] text-on-surface"
           />
-          <Pressable testID="whatsapp-enviar" accessibilityRole="button" accessibilityLabel="Enviar al grupo" disabled={empty || busy} onPress={() => void send()} className={`h-11 w-11 items-center justify-center rounded-full bg-primary ${empty || busy ? 'opacity-50' : ''}`}>
-            {busy ? <ActivityIndicator size="small" color={colors['on-primary']} /> : <Send size={18} color={colors['on-primary']} />}
+          <Pressable testID="whatsapp-enviar" accessibilityRole="button" accessibilityLabel="Enviar al grupo" disabled={empty || busy} onPress={() => void send()} className={`h-12 w-12 items-center justify-center rounded-full bg-en-linea ${empty || busy ? 'opacity-40' : ''}`}>
+            {busy ? <ActivityIndicator size="small" color={colors.surface} /> : <Send size={19} color={colors.surface} />}
           </Pressable>
         </View>
+        {error ? <Text testID="whatsapp-error" className="px-2 text-[13px] text-error">{error}</Text> : null}
       </View>
     </View>
   );
 }
 
-/** The «WhatsApp» tab: what went to the group, newest at the bottom, and the box that rises with the keyboard. */
-export function ClientWhatsappPanel(props: { view: ClientWhatsappView | null; target: WhatsappTarget | null; onChanged: () => void }) {
+type PanelProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; messages: readonly ChatMessage[]; onChanged: () => void; onSendPending: (seqs: number[]) => void };
+
+/** The «WhatsApp» tab: the group, what waits, what went (newest at the bottom), and the box that rises with the keyboard. */
+export function ClientWhatsappPanel(props: PanelProps) {
   const { view, target } = props;
   const list = useRef<ScrollView>(null);
+  const bySeq = new Map(props.messages.map((one) => [one.seq, one]));
+  const group = view ? choiceOf(view, null)?.group.name : undefined;
   return (
     <KeyboardAvoidingView testID="pestana-whatsapp" behavior="padding" style={{ flex: 1 }}>
       <ScrollView ref={list} className="flex-1" contentContainerStyle={TAB_BODY} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}>
         <View className="gap-2" style={COLUMN}>
           {view === null ? <Text className="pt-10 text-center text-[14px] text-on-surface-variant">Cargando…</Text> : null}
-          {view && !view.log.length ? (
-            <Text testID="whatsapp-vacio" className="pt-10 text-center text-[14px] text-on-surface-variant">
-              Aquí queda lo que se envía al grupo de WhatsApp del cliente. Pronto también se verá lo que escriben en el grupo.
-            </Text>
-          ) : null}
-          {view?.log.map((entry) => <LogEntry key={entry.id} entry={entry} />)}
+          {group ? <GroupHeader name={group} /> : null}
+          {view?.pending ? <PendingCard pending={view.pending} messages={props.messages} onSend={props.onSendPending} /> : null}
+          {view && !view.log.length && !view.pending ? <Text testID="whatsapp-vacio" className="px-6 pt-8 text-center text-[14px] text-on-surface-variant">Aquí queda lo que se envía al grupo de WhatsApp del cliente.</Text> : null}
+          {view?.log.map((entry) => <LogEntry key={entry.id} entry={entry} bySeq={bySeq} />)}
         </View>
       </ScrollView>
       {view && target && view.can_write ? <WriteBox view={view} target={target} onSent={props.onChanged} /> : null}
-      {view && !view.can_write ? <Text testID="whatsapp-solo-admins" className="border-t border-outline/15 bg-surface px-4 py-3 text-center text-[13px] text-on-surface-variant">{WHATSAPP_ADMIN_ONLY}</Text> : null}
+      {view && !view.can_write ? <Text testID="whatsapp-solo-admins" className="border-t border-outline/15 bg-background px-4 py-3 text-center text-[13px] text-on-surface-variant">{WHATSAPP_ADMIN_ONLY}</Text> : null}
     </KeyboardAvoidingView>
   );
 }

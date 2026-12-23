@@ -91,6 +91,7 @@ import { offerCallLink } from './scheduledCall/callLinks';
 import { BirthdayCard } from './birthdays/BirthdayCard';
 import { NoteLinksContext } from './links/NoteLinkBubble';
 import { DriveChipContext } from './driveSave/DriveChip';
+import { WhatsappMarkContext } from '../spaces/clients/whatsapp/WhatsappMark';
 import { useDriveSave } from './driveSave/useDriveSave';
 import { useNotesLinks } from './links/useNotesLinks';
 import { useDebtChat } from './debts/useDebtChat';
@@ -430,6 +431,7 @@ export function ChatScreen({
           nombreDe={nombreDe}
           appIds={grupo.appIds}
           onGuardarEnDrive={encrypted ? undefined : driveSave.onSave}
+          onEnviarAlGrupo={encrypted ? undefined : channelWork.whatsapp.sendToGroup}
         />
       ) : busqueda.activo ? (
         <BuscadorDelChat
@@ -487,7 +489,7 @@ export function ChatScreen({
         <ThreadRepliesBanner threads={hilos.withNewReplies} rootText={(root) => messages.find((one) => one.seq === root)?.body} nameOf={(id) => nombresDeReacciones.get(id)} onOpen={hilos.abrir} />
       )}
       </View>
-      <AccionesDeTarjetaContext.Provider value={accionesDeTarjeta}><NoteLinksContext.Provider value={notesLinks.bubble}><DriveChipContext.Provider value={driveSave.chipContext}>
+      <AccionesDeTarjetaContext.Provider value={accionesDeTarjeta}><NoteLinksContext.Provider value={notesLinks.bubble}><DriveChipContext.Provider value={driveSave.chipContext}><WhatsappMarkContext.Provider value={channelWork.whatsapp.marks}>
         <ListaDeMensajes
           listaRef={listaRef}
           rows={rows} cells={cells} mensajes={messages}
@@ -501,7 +503,7 @@ export function ChatScreen({
           sinSubir={sinSubir} hold={openingHold}
           pie={escribiendo.size > 0 && !ventana.inWindow ? <TypingRow ids={[...escribiendo]} faceOf={(id) => fotosDelGrupo.get(id) ?? (id === otherUserId ? fotoVisible : undefined)} nameOf={(id) => nombresDelGrupo.get(id) ?? chatName} /> : null}
         />
-      </DriveChipContext.Provider></NoteLinksContext.Provider></AccionesDeTarjetaContext.Provider></View>
+      </WhatsappMarkContext.Provider></DriveChipContext.Provider></NoteLinksContext.Provider></AccionesDeTarjetaContext.Provider></View>
 
       <ChatBottom coveredMargin={sinSubir} composerRef={composerRef} chat={{ jwt: credential.jwt, id: chatId, name: nombreVisible, withStickers: !encrypted, onWink: fun.onWink, onNudge: fun.onNudge }}>
       {mediaError ? (

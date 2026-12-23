@@ -78,6 +78,17 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   «Reintentar». La pestaña (`ClientWhatsappTab`) lista lo enviado («1 foto · 1 video», «José · grupo · hora ·
   Enviado»). Un admin tiene una caja para escribir: Enter envía, Shift+Enter hace salto de línea. Los demás ven
   «Solo un admin del espacio escribe al grupo como la empresa.».
+- **APK, diseño aprobado** (`WhatsappBanner.tsx`, `WhatsappParts.tsx`, `WhatsappMark.tsx`, `useClientWhatsapp.ts`):
+  - El banner trae las miniaturas (`miniaturaDe` + `useVideoFrame`) y se toca una para dejarla fuera. Tiene un
+    mensaje opcional con contador `n/1000`, el chip del grupo (hoja «¿A qué grupo?» con 2 o más grupos), «Ahora no»
+    (`later` para todo el grupo de fotos) y «Enviar N».
+  - «Enviar N» abre 5 s con «Enviando N a «grupo»» y «Deshacer»; recién después manda `send` con las elegidas y
+    `later` con las demás. Si se sale del chat en esos 5 s, se cancela.
+  - La píldora sobre el composer muestra 3 miniaturas, «N sin enviar al grupo», «Enviar» y ×.
+  - La marca bajo la foto o el álbum sale de `marks`; la hora pasa a su propia línea.
+  - La barra de selección suma la acción `whatsapp` (`btn-enviar-al-grupo`, después de Drive) con todo el álbum
+    (`withAlbumMates`).
+  - El verde de WhatsApp es el token `en-linea`.
 - **APK** (`app/src/spaces/clients/whatsapp/`): hace lo mismo que la web y usa los mismos testID. El banner va en el
   hueco `note`, sobre el composer, y sube con el teclado. Con más de un grupo se elige en una fila de chips. La
   pestaña («WhatsApp», icono `MessageCircle`) cubre la pantalla como «Cuenta»; su caja de texto usa

@@ -45,6 +45,7 @@ import { StickerMessage } from './stickers/StickerMessage';
 import { Avatar } from '../ui/Avatar';
 import { MessageMedia } from './MessageMedia';
 import { AlbumGrid } from './AlbumGrid';
+import { DriveChipRow, useHasDriveChip } from './driveSave/DriveChip';
 import { BotCardView } from './BotCardView';
 import { drawsAsCard, drawsAsFunLine, hasBotCard, isFileMime, isPending, sharedContactOf, sharedLocationOf, type Row } from './rowKinds';
 import { showGifOptions } from './gifs/gifOptions';
@@ -156,6 +157,9 @@ function FilaDeMensaje({
   const mentions = isPending(item) ? undefined : item.menciones;
   const words = noteLink ? wordsBesideLink(item.body, mentions) : { text: item.body ?? '', mentions };
   const bubbleRef = useAnchorRef('bubble', isPending(item) ? null : anchorKey(item.chatId, item.seq));
+  // José 22/12: a photo kept in a service's Drive says where under it; the time then takes its own row.
+  const driveItems = isPending(item) ? null : (album ?? [item]);
+  const withDriveChip = useHasDriveChip(driveItems);
   // Which photo of an album is showing: on the first one, swiping right replies (pending 70).
 
   // Los avisos del grupo no son burbujas de nadie: van centrados, chiquitos y
@@ -259,7 +263,7 @@ function FilaDeMensaje({
   const lugarDeLaHora = dondeVaLaHora({
     conTexto: Boolean(item.body) && !botCard && !contacto && !sharedLocation,
     eliminado: !isPending(item) && Boolean(item.deletedAt),
-    fotoVisible: esFotoVisible(item),
+    fotoVisible: esFotoVisible(item) && !withDriveChip,
   });
   // A photo or video alone draws as the prototype's `.media` (radius 18, no tail); with a name or a quote, a bubble.
   const radios = radiosDeBurbuja({ mia: mine, conAnterior: grouped, conSiguiente: nextGrouped, soloMedia: lugarDeLaHora === 'sobre-la-foto' && !conAutor && !citado });
@@ -384,6 +388,7 @@ function FilaDeMensaje({
           {noteLink ? null : heading}
           {album ? <AlbumGrid items={album} selecting={enSeleccion} onSelect={onSeleccionar} onOpen={onVerImagen} /> : <MessageMedia item={item} mine={mine} selecting={enSeleccion} onSelect={onSeleccionar} onOpen={onVerImagen} onGifTap={jwt && !isPending(item) ? (seq) => showGifOptions({ jwt, chatId: item.chatId, seq, url: item.media?.url ?? '', onOpen: () => onVerImagen?.(seq) }) : undefined} author={{ name: mine ? 'Tú' : (nombreAutor ?? ''), photo: fotoAutor }} />}
 
+          {withDriveChip ? <DriveChipRow items={driveItems} mine={mine} /> : null}
           {noteLink ? null : sharedLine}
           {!isPending(item) && item.deletedAt ? (
             /**

@@ -90,6 +90,8 @@ import { useClipSharing } from './useClipSharing';
 import { offerCallLink } from './scheduledCall/callLinks';
 import { BirthdayCard } from './birthdays/BirthdayCard';
 import { NoteLinksContext } from './links/NoteLinkBubble';
+import { DriveChipContext } from './driveSave/DriveChip';
+import { useDriveSave } from './driveSave/useDriveSave';
 import { useNotesLinks } from './links/useNotesLinks';
 import { useDebtChat } from './debts/useDebtChat';
 import { useChatOpeningGate, useFirstUse } from './chatMountHelpers';
@@ -246,6 +248,8 @@ export function ChatScreen({
   // Fuera del grupo no se listan miembros: ya no es «QA Ana, Vos».
   const otherStatus = usePresenceStatus(otherUserId);
   const channelWork = useChannelWork({ enabled: Boolean(workspaceId && esGrupoChat && !appId && !encrypted), jwt: credential.jwt, chatId, channelName: nombreVisible, yo: credential.userId, names: nombresDelGrupo, apps: grupo.appIds, spaceId: workspaceId, onOpenRecord: (seq) => saltarA(seq, 'Ese registro está más arriba: sube para cargarlo.'), actions: commands.buttons, runAction: commands.appAnswers.runAction });
+  // José 22/12: «Guardar en el Drive» of a client's channel: the bar's action, the bubble's chip and its sheet.
+  const driveSave = useDriveSave({ client: channelWork.client, spaceId: workspaceId, jwt: credential.jwt, chatId, me: credential.userId, messages });
   // José 13/11: the technical visit, from its channel or the 1:1 with the app (off until he turns it on).
   const visitDoor = useVisitDoor({ jwt: credential.jwt, spaceId: workspaceId, chatId });
   const prospectDoor = useProspectDoor({ jwt: credential.jwt, spaceId: workspaceId, chatId, me: credential.userId, name: nombreVisible, enabled: Boolean(prospect) }); // A Dali prospect's channel (dl-02).
@@ -425,6 +429,7 @@ export function ChatScreen({
           destacados={encrypted ? undefined : destacados}
           nombreDe={nombreDe}
           appIds={grupo.appIds}
+          onGuardarEnDrive={encrypted ? undefined : driveSave.onSave}
         />
       ) : busqueda.activo ? (
         <BuscadorDelChat
@@ -482,7 +487,7 @@ export function ChatScreen({
         <ThreadRepliesBanner threads={hilos.withNewReplies} rootText={(root) => messages.find((one) => one.seq === root)?.body} nameOf={(id) => nombresDeReacciones.get(id)} onOpen={hilos.abrir} />
       )}
       </View>
-      <AccionesDeTarjetaContext.Provider value={accionesDeTarjeta}><NoteLinksContext.Provider value={notesLinks.bubble}>
+      <AccionesDeTarjetaContext.Provider value={accionesDeTarjeta}><NoteLinksContext.Provider value={notesLinks.bubble}><DriveChipContext.Provider value={driveSave.chipContext}>
         <ListaDeMensajes
           listaRef={listaRef}
           rows={rows} cells={cells} mensajes={messages}
@@ -496,7 +501,7 @@ export function ChatScreen({
           sinSubir={sinSubir} hold={openingHold}
           pie={escribiendo.size > 0 && !ventana.inWindow ? <TypingRow ids={[...escribiendo]} faceOf={(id) => fotosDelGrupo.get(id) ?? (id === otherUserId ? fotoVisible : undefined)} nameOf={(id) => nombresDelGrupo.get(id) ?? chatName} /> : null}
         />
-      </NoteLinksContext.Provider></AccionesDeTarjetaContext.Provider></View>
+      </DriveChipContext.Provider></NoteLinksContext.Provider></AccionesDeTarjetaContext.Provider></View>
 
       <ChatBottom coveredMargin={sinSubir} composerRef={composerRef} chat={{ jwt: credential.jwt, id: chatId, name: nombreVisible, withStickers: !encrypted, onWink: fun.onWink, onNudge: fun.onNudge }}>
       {mediaError ? (
@@ -536,7 +541,7 @@ export function ChatScreen({
           modoSecreto={encrypted ? (sesionLista ? 'sealed' : 'bloqueado') : undefined}
         />
       )}
-      <SendFlightLayer me={credential.userId} /></ChatBottom>
+      <SendFlightLayer me={credential.userId} /></ChatBottom>{driveSave.sheet}
 
       {used.camara ? <ChatCamera visible={camara.abierta} nombreDelChat={nombreVisible} onEnviar={(lista, opciones) => void camara.enviar(lista, opciones)} onGaleria={camara.aLaGaleria} onCerrar={camara.cerrar} /> : null}
       {used.fotos ? <EnviarFotos fotos={fotosElegidas} onCancelar={cerrarFotos} onEnviar={(lista, opciones) => void alEnviarFotos(lista, opciones)} /> : null}

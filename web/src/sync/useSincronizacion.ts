@@ -8,7 +8,7 @@ import { api } from '../api';
 import { crearUltimaGana } from './ultimaGana';
 import { ignoreClosedBase, usableBase, type BaseLocal } from '../local/baseLocal';
 import { descartarEnvio, drenarCola, encolarEnvio, reintentarEnvio } from '../local/colaDeEnvio';
-import { applyLinkCard, aplicarBorrado, aplicarEdicion, aplicarEntrante, aplicarReacciones, aplicarResumenDeHilo, guardarChats, guardarPagina } from '../local/mensajesLocales';
+import { applyDriveCopy, applyLinkCard, aplicarBorrado, aplicarEdicion, aplicarEntrante, aplicarReacciones, aplicarResumenDeHilo, guardarChats, guardarPagina } from '../local/mensajesLocales';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 import { sendActionBySocket, enviarPorSocket, pedirSincronizacion, type ResultadoDeAccion } from './envioPorSocket';
 import { sendNudgeBySocket, sendWinkBySocket } from './envioPorSocket';
@@ -24,6 +24,7 @@ import { anotarEnvio } from '../chat/reenviar/frecuenciasDeEnvio';
 import { debeSonarEnLaWeb, sonarMensaje } from '../sonidos/sonidoDeMensaje';
 import { isSpaceChat } from '../spaces/spaceCache';
 import { subscribeMessageLink } from '../chat/links/linkNotesStore';
+import { drainDriveSaves, subscribeDriveCopy } from '../chat/driveSave/driveSaveStore';
 import { newestPageOnce } from '../chat/chatWarmup';
 
 /** Una página del historial: lo que entra en pantalla y algo más. */
@@ -102,6 +103,15 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
     if (!base) return undefined;
     return subscribeMessageLink((change) => void applyLinkCard(base, change).catch(ignoreClosedBase));
   }, [base]);
+
+  // José 22/12: a Drive copy (the server's, or one this page wrote) redraws the bubble; back online, what waited goes.
+  useEffect(() => {
+    if (!base) return undefined;
+    return subscribeDriveCopy((change) => void applyDriveCopy(base, change).catch(ignoreClosedBase));
+  }, [base]);
+  useEffect(() => {
+    if (conectado && jwt) void drainDriveSaves(jwt);
+  }, [conectado, jwt]);
 
   const acciones = useAccionesDelChat({ base, jwt, yo, socket, drenar, cargarChats: reloadChats });
   const avisarEscribiendo = useAvisoDeEscribiendo(socket);

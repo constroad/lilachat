@@ -26,4 +26,14 @@ describe('an edited message', () => {
     expect(sorted).toMatchObject({ body: 'Visita técnica', card: { title: 'Antes' }, link: { status: 'ready', categoryId: '673b1f0e9d2c4a0012ab34c1' } });
     expect(sorted).not.toHaveProperty('editedAt');
   });
+
+  it('a Drive copy (`msg.driveCopy`, José 22/12) changes only where the photo went; null takes it away', () => {
+    // Arrange
+    const copy = { serviceId: 'srv-318', folder: ['Fotos de obra'], name: 'Riego', status: 'done' as const, by: 'u1', at: '2026-12-22T14:00:00.000Z' };
+    // Act
+    const kept = editedMessageOf(message, { driveCopy: copy });
+    // Assert
+    expect(kept).toMatchObject({ body: 'Visita técnica', driveCopy: copy });
+    expect(editedMessageOf(kept, { driveCopy: null }).driveCopy).toBeUndefined();
+  });
 });

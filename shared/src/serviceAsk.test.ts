@@ -20,6 +20,7 @@ describe('readServiceAsk', () => {
   it('the files with the Drive link', () => {
     const files = [{ name: 'a.pdf', mime: 'application/pdf', url: 'https://x/a' }];
     expect(readServiceAsk('files', { files, drive_url: 'https://drive/1' })).toEqual({ ok: true, value: { files, driveUrl: 'https://drive/1' } });
+    expect(readServiceAsk('files', { files, drive_url: null, folders: ['Planos'] })).toEqual({ ok: true, value: { files, driveUrl: null, folders: ['Planos'] } });
   });
 
   it('the detail as the server validated it', () => {

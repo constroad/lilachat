@@ -1,5 +1,5 @@
 import Dexie from 'dexie';
-import { conciliarPagina, seqsQueSobran, type Cursors, type LinkCard, type Reaccion } from '@lilachat/shared';
+import { conciliarPagina, seqsQueSobran, type Cursors, type DriveCopy, type LinkCard, type Reaccion } from '@lilachat/shared';
 import type { BaseLocal } from './baseLocal';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 
@@ -113,6 +113,11 @@ export async function aplicarResumenDeHilo(base: BaseLocal, { chatId, raiz, hilo
 /** Reacciones (20/10): la lista que manda el server reemplaza la guardada. */
 export async function aplicarReacciones(base: BaseLocal, { chatId, seq, reacciones }: { chatId: string; seq: number; reacciones: Reaccion[] }): Promise<void> {
   await base.mensajes.where('[chatId+seq]').equals([chatId, seq]).modify({ reacciones });
+}
+
+/** `msg.driveCopy` (José 22/12): where a photo went in a service's Drive; null takes it away. */
+export async function applyDriveCopy(base: BaseLocal, { chatId, seq, driveCopy }: { chatId: string; seq: number; driveCopy: DriveCopy | null }): Promise<void> {
+  await base.mensajes.where('[chatId+seq]').equals([chatId, seq]).modify({ driveCopy: driveCopy ?? undefined });
 }
 
 /** `msg.link` (José 18/11): a link's stored card changed (read, moved, retried) and the bubble redraws. */

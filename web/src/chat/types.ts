@@ -1,4 +1,4 @@
-import type { LinkCard, LiveLocation } from '@lilachat/shared';
+import type { DriveCopy, LinkCard, LiveLocation } from '@lilachat/shared';
 import type { BotCard, GalleryItem } from '@lilachat/shared';
 import type { MencionEnMensaje, NotificationLevel, OutboxItem, Reaccion, ResumenDeHiloEnCliente, VistaDelFijado } from '@lilachat/shared';
 
@@ -115,6 +115,8 @@ export type ChatMessage = {
   forwarded?: boolean;
   /** The stored card of a link in a notes chat with links sorted (José 18/11): category, author, text. */
   link?: LinkCard;
+  /** Where its photo, video or document was kept in a client's service Drive (José 22/12). */
+  driveCopy?: DriveCopy;
   /** El sobre de un chat secreto: llega EN VEZ de `body`. La web no lo abre. */
   envelope?: { v: number; nonce: string; ciphertext: string };
   ref?: MessageRef;

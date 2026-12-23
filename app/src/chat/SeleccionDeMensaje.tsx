@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, ToastAndroid, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import * as Clipboard from 'expo-clipboard';
-import { Copy, CornerUpLeft, EllipsisVertical, Flag, Forward, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Trash2, X } from 'lucide-react-native';
-import { REPORT_ACTION_LABEL, canReportMessage, puedeEditar } from '@lilachat/shared';
+import { Copy, CornerUpLeft, EllipsisVertical, Flag, FolderUp, Forward, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Trash2, X } from 'lucide-react-native';
+import { DRIVE_SAVE_ACTION, REPORT_ACTION_LABEL, canReportMessage, isDriveSavable, puedeEditar } from '@lilachat/shared';
 import { accionesDeMensaje, accionesDeVarios, forwardsByReference, planDeReenvio, textoParaCopiar } from '@lilachat/shared';
 import { ForwardScreen } from './reenviar/ForwardScreen';
 import { useMargenes } from '../ui/useMargenes';
@@ -58,6 +58,8 @@ export function SeleccionDeMensaje(params: {
   /** Report someone else's message (Google Play, José 19/11): the author's name and the chat's apps, which are not reported. */
   nombreDe?: (userId: string) => string;
   appIds?: ReadonlySet<string>;
+  /** «Guardar en el Drive» (José 22/12): only in a client's channel, for who sees its Drive, when all are savable. */
+  onGuardarEnDrive?: (seqs: number[]) => void;
 }) {
   const colores = useColores();
   const margenes = useMargenes();
@@ -132,6 +134,7 @@ export function SeleccionDeMensaje(params: {
   const disponibles = [
     acciones.responder ? 'responder' : null,
     acciones.hilo && params.onAbrirHilo ? 'hilo' : null,
+    params.onGuardarEnDrive && mensajes.every((one) => isDriveSavable(one)) ? 'drive' : null,
     acciones.destacar && params.destacados ? 'destacar' : null,
     acciones.fijar ? 'fijar' : null,
     acciones.reenviar ? 'reenviar' : null,
@@ -179,6 +182,15 @@ export function SeleccionDeMensaje(params: {
       onPress: () => {
         if (acciones.fijar === 'desfijar') params.onDesfijar(mensaje.seq);
         else params.onFijar(mensaje.seq);
+        params.onCancelar();
+      },
+    },
+    drive: {
+      testID: 'btn-guardar-en-drive',
+      etiqueta: DRIVE_SAVE_ACTION,
+      icono: <FolderUp size={20} color={colores.primary} />,
+      onPress: () => {
+        params.onGuardarEnDrive?.(seqs);
         params.onCancelar();
       },
     },

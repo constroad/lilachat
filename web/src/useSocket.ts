@@ -6,6 +6,7 @@ import { io, type Socket } from 'socket.io-client';
 import type { Reaccion } from '@lilachat/shared';
 import { announceChatListsChanged } from './chat/chatLists/chatListsEvents';
 import { receiveLinksChanged, receiveMessageLink } from './chat/links/linkNotesStore';
+import { receiveDriveCopy } from './chat/driveSave/driveSaveStore';
 import { receivePresence, receivePresenceSnapshot } from './presence/presenceStatus';
 import { announceSocketTurn } from './socketTurn';
 
@@ -206,6 +207,8 @@ export function useSocket(params: {
     socket.on('msg.hidden', (data: { chatId: string; seqs: number[] }) => handlers.current.onHidden?.(data));
     // José 18/11: a notes chat's link card and its categories; the store tells the local base and the open view.
     socket.on('msg.link', receiveMessageLink);
+    // José 22/12: where a photo of a client's channel went in a service's Drive.
+    socket.on('msg.driveCopy', receiveDriveCopy);
     socket.on('chat.links.changed', receiveLinksChanged);
 
     // El snapshot llega al conectar y trae a TODOS los que ya están en línea.

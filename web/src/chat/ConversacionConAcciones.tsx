@@ -38,6 +38,11 @@ import { NEW_SELF_TARGET } from './reenviar/forwardTargetGroups';
 import { forwardedNotice, forwardTo } from './reenviar/forwardTo';
 import type { ForwardSpace } from './reenviar/useSpaceTargets';
 import { orderedBatch } from './seleccion/messageSelection';
+import { DriveChipWebContext } from './driveSave/DriveChipWeb';
+import { useDriveSaveWeb } from './driveSave/useDriveSaveWeb';
+
+/** An action that also ends the selection; none when there is no action. */
+const withClear = (action: (() => void) | undefined, clear: () => void) => (action ? () => { action(); clear(); } : undefined);
 import { SelectionBar } from './seleccion/SelectionBar';
 import { useMessageSelection } from './seleccion/useMessageSelection';
 import { useAccionesSobreMensajes, type AccionesDeSync } from './useAccionesSobreMensajes';
@@ -264,9 +269,11 @@ export function ConversacionConAcciones(
   // Nudges and winks: in a 1:1 (not the chat with yourself), or a group whose admin allows them (José, 21/10).
   const funAllowed = chat.kind === 'direct' ? !chat.propio : chat.kind === 'group' && chat.funAllowed === true;
   const sendWink = useCallback((wink: WinkId) => void sync.sendWink(chat.id, wink).then((result) => result.ok || onAviso(result.motivo)), [sync, chat.id, onAviso]);
+  // José 22/12: «Guardar en el Drive» of a client's channel: menu, selection, the bubble's chip and its sheet.
+  const driveSave = useDriveSaveWeb({ chatId: chat.id, spaceId: chat.workspaceId, jwt: props.jwt, me: yo, messages: mensajes ?? null, encrypted: Boolean(chat.encrypted), onNotice: onAviso });
   const contexto = useMemo<ContextoDeLaConversacion>(
-    () => ({ yo, jwt: props.jwt, chat, detalle, nombres, photos, citado, onAccion, onVerFoto: openPhoto, onViewPerson: showPerson, onVerPdf: setPdfAbierto, onCancelUpload: colaDeArchivosWeb.cancel, onGreet: greet, canGreet, puedeFijar, fijados: seqsFijados, onAbrirHilo: chat.encrypted ? undefined : abrirHilo, hiloConNuevas: hilos.hiloConNuevas, onReaccionar: chat.encrypted ? undefined : onReaccionar, onEditarRecordatorio: editReminder, destacados: destacados.seqs, onStickerAction: chat.encrypted ? undefined : onStickerAction, flat: listLook, badgeOf, isAppOf, onReturnWink: funAllowed ? sendWink : undefined, onRegisterPayment: debtChat.onRegisterPayment, selection: chat.encrypted ? undefined : selecting.controller }),
-    [yo, props.jwt, chat, detalle, nombres, photos, citado, onAccion, openPhoto, showPerson, greet, canGreet, puedeFijar, seqsFijados, abrirHilo, hilos.hiloConNuevas, onReaccionar, editReminder, destacados.seqs, onStickerAction, listLook, badgeOf, isAppOf, funAllowed, sendWink, debtChat.onRegisterPayment, selecting.controller]
+    () => ({ yo, jwt: props.jwt, chat, detalle, nombres, photos, citado, onAccion, onVerFoto: openPhoto, onViewPerson: showPerson, onVerPdf: setPdfAbierto, onCancelUpload: colaDeArchivosWeb.cancel, onGreet: greet, canGreet, puedeFijar, fijados: seqsFijados, onAbrirHilo: chat.encrypted ? undefined : abrirHilo, hiloConNuevas: hilos.hiloConNuevas, onReaccionar: chat.encrypted ? undefined : onReaccionar, onEditarRecordatorio: editReminder, destacados: destacados.seqs, onStickerAction: chat.encrypted ? undefined : onStickerAction, flat: listLook, badgeOf, isAppOf, onReturnWink: funAllowed ? sendWink : undefined, onRegisterPayment: debtChat.onRegisterPayment, onSaveToDrive: driveSave.offerFor, selection: chat.encrypted ? undefined : selecting.controller }),
+    [yo, props.jwt, chat, detalle, nombres, photos, citado, onAccion, openPhoto, showPerson, greet, canGreet, puedeFijar, seqsFijados, abrirHilo, hilos.hiloConNuevas, onReaccionar, editReminder, destacados.seqs, onStickerAction, listLook, badgeOf, isAppOf, funAllowed, sendWink, debtChat.onRegisterPayment, driveSave.offerFor, selecting.controller]
   );
 
   // Calls: a 1:1 with a person, never with yourself or an installed app (a bot does not answer).
@@ -276,7 +283,7 @@ export function ConversacionConAcciones(
   const groupCall = chat.kind === 'group' && !chat.encrypted && chat.memberIds.includes(yo);
   const onCall = canCall ? (video: boolean) => calls.call(chat.id, chat.name ?? chat.phone ?? 'Llamada', video) : groupCall ? (video: boolean) => calls.callGroup(chat.id, chat.name ?? 'Grupo', video) : undefined;
   return (
-    <ConversacionContext.Provider value={contexto}>
+    <ConversacionContext.Provider value={contexto}><DriveChipWebContext.Provider value={driveSave.chip}>
       {/* The visit card's buttons (lv01) open in the chat and in its threads. */}
       <VisitActionContext.Provider value={visitCard.open}>
       <Conversation
@@ -422,7 +429,7 @@ export function ConversacionConAcciones(
           onAviso={onAviso}
         />
       ) : null}
-      {selecting.selection.active ? <SelectionBar count={selecting.selection.seqs.size} onClose={selecting.controller.clear} onForward={() => acciones.reenviarVarios(orderedBatch(mensajes ?? [], selecting.selection.seqs))} /> : null}
+      {selecting.selection.active ? <SelectionBar count={selecting.selection.seqs.size} onClose={selecting.controller.clear} onForward={() => acciones.reenviarVarios(orderedBatch(mensajes ?? [], selecting.selection.seqs))} onSaveToDrive={withClear(driveSave.offerFor(orderedBatch(mensajes ?? [], selecting.selection.seqs)), selecting.controller.clear)} /> : null}{driveSave.sheet}
       {acciones.reenviando ? (
         <DialogoReenviar
           jwt={props.jwt}
@@ -466,7 +473,7 @@ export function ConversacionConAcciones(
       {chat.encrypted ? null : <BirthdayCardWeb chatId={chat.id} chatName={chat.name ?? ''} isGroup={chat.kind === 'group'} me={yo} messages={mensajes ?? []} names={nombres} photos={photos} onReact={(emoji) => void sync.enviarTexto(chat.id, emoji)} onGreet={insertIntoComposer} />}
       {acciones.viendoInfo ? <DialogoInfo chatId={chat.id} mensaje={acciones.viendoInfo} jwt={props.jwt} onCerrar={acciones.cerrarInfo} /> : null}
       </VisitActionContext.Provider>
-    </ConversacionContext.Provider>
+    </DriveChipWebContext.Provider></ConversacionContext.Provider>
   );
 }
 

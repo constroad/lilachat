@@ -8,7 +8,7 @@ import { useBackCloses } from '../../pwa/useBackCloses';
  * The prototype's sheet (José 16/12, out_o9/v8 `.sheet`): off the edges, round all around, with cards of rows
  * inside. At the foot on a phone, in the middle on a computer. Escape or a click outside closes it.
  */
-export function LinkSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function LinkSheet({ title, onClose, children, testId = 'hoja-enlaces' }: { title: string; onClose: () => void; children: ReactNode; testId?: string }) {
   useBackCloses(true, onClose);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -19,7 +19,7 @@ export function LinkSheet({ title, onClose, children }: { title: string; onClose
   }, [onClose]);
   return createPortal(
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 p-2.5 sm:items-center" onClick={onClose}>
-      <div data-testid="hoja-enlaces" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()} className="max-h-[85%] w-full max-w-[440px] space-y-2.5 overflow-y-auto rounded-[30px] bg-sheet px-3 pb-3.5 pt-2.5 text-on-surface shadow-2xl">
+      <div data-testid={testId} role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()} className="max-h-[85%] w-full max-w-[440px] space-y-2.5 overflow-y-auto rounded-[30px] bg-sheet px-3 pb-3.5 pt-2.5 text-on-surface shadow-2xl">
         <span aria-hidden className="mx-auto block h-1 w-9 rounded-full bg-outline/25" />
         {children}
       </div>
@@ -46,7 +46,7 @@ export function SheetRow({ testId, label, icon: Icon, onClick, filled, accent, d
 }
 
 /** A name and its button, for a new category or another name for one. `onSave` answers why it could not be saved. */
-export function NameRow({ testId, initial = '', action, onSave }: { testId: string; initial?: string; action: string; onSave: (name: string) => Promise<string | null> }) {
+export function NameRow({ testId, initial = '', action, onSave, placeholder = 'Nombre de la categoría', maxLength = MAX_CATEGORY_NAME }: { testId: string; initial?: string; action: string; onSave: (name: string) => Promise<string | null>; placeholder?: string; maxLength?: number }) {
   const [name, setName] = useState(initial);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
@@ -62,7 +62,7 @@ export function NameRow({ testId, initial = '', action, onSave }: { testId: stri
   return (
     <div>
       <div className="flex h-[52px] items-center pl-[18px] pr-2">
-        <input autoFocus data-testid={testId} aria-label="Nombre de la categoría" value={name} maxLength={MAX_CATEGORY_NAME} placeholder="Nombre de la categoría" onChange={(event) => setName(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && void save()} className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-on-surface-variant" />
+        <input autoFocus data-testid={testId} aria-label={placeholder} value={name} maxLength={maxLength} placeholder={placeholder} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && void save()} className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-on-surface-variant" />
         <button type="button" data-testid={`${testId}-guardar`} disabled={blocked} onClick={() => void save()} className="h-11 shrink-0 rounded-full px-3 text-[15px] font-bold text-primary disabled:opacity-40">{action}</button>
       </div>
       {problem ? <p data-testid="problema-enlaces" className="px-[18px] pb-3 text-[13px] text-error">{problem}</p> : null}

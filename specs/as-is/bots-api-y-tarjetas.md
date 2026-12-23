@@ -4,6 +4,8 @@
 
 - **`forms.prefetch` y `done_at` (17/12):** `forms.prefetch` pide a la app varios formularios con sus listas, sin abrir ninguna corrida, para que el teléfono los tenga sin señal. `form.submitted` lleva `done_at` (ISO) cuando el envío salió de la cola del teléfono. Contrato en `specs/BOTS-API.spec.md` §c-quatertricies; detalle en `plataforma-sin-senal.md` §3-ter.
 
+- **Corridas que abre el server (22/12):** `createServiceRun` (`bots/clientReports.ts`) crea la corrida de la app del cliente para un servicio, la del teléfono (`openReportForm`) y la del propio server. «Guardar en el Drive» (`bots/driveSaves.ts`) la usa para `subir_al_drive` (con `carpeta`) y `mover_archivo_de_servicio`, y la envía con `submitForm` como la persona que lo pidió. Detalle en `obra-drive.md` §2-bis.
+
 ## 1. Qué es
 
 Es la puerta por donde las apps de agentes (Lila, Dali, Portal, Inframaq, Pulso…) entran a Lilachat.

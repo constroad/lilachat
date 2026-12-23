@@ -140,6 +140,18 @@ el nombre que elige la persona; luego se puede mover a otro servicio o carpeta. 
 - **Shared** `shared/src/driveSave.ts`: validación del pedido, nombres (`driveSaveNames`: «Riego (1)», «Riego (2)»),
   nombre original estilo cámara en hora de Lima (`originalDriveName`), carpetas hijas con las vacías y las creadas aquí
   (`driveChildFolders`), etiqueta de la burbuja (`driveCopyChip`), destino por defecto (`driveSaveTargetOf`).
+- **APK** (`app/src/chat/driveSave/`): en el canal del cliente, toque largo en la foto (o varias) → ícono de carpeta con
+  flecha en la barra de selección (`drive` en `barraDeSeleccion.ts`, junto a responder; solo si todas son guardables y quien
+  mira ve el Drive) → hoja `DriveSaveSheet` (servicios en tarjetas, migas «Drive › …», carpetas con su conteo y
+  «Nueva carpeta aquí», nombre con su extensión o «un nombre para todos» con «Riego (1)…», nota de GPS y botón
+  «Guardar en «22 dic»»). Abre en el último servicio y carpeta usados (`obrix:drive-save:<cliente>` en AsyncStorage) o en el
+  servicio en curso. El pedido va por la cola de campo (`drive_save`): con señal sale al toque, sin señal la burbuja dice
+  «En cola · …» y sale sola; un rechazo devuelve el archivo a donde estaba con un aviso. La etiqueta bajo la foto o el
+  álbum (`DriveChip.tsx`) dice «Servicio › carpeta» con ruedita, reloj, check o «No se guardó · Toca para reintentar»; con
+  etiqueta, la hora va en su propio renglón. Tocarla abre «Cambiar en el Drive» con «Está en …» y «Ya está aquí».
+- **Web** (`web/src/chat/driveSave/`): lo mismo desde el menú del mensaje («Guardar en el Drive») o la barra de selección;
+  la hoja es la de IA Links (`LinkSheet`: abajo en el celular, al centro en la computadora). Sin señal el pedido espera en
+  `localStorage` (`obrix.driveSave.queue`) y sale al reconectar; `msg.driveCopy` se guarda en la base local (`applyDriveCopy`).
 - **Depende de Portal** (pedido a su sesión el 22/12): `carpeta` en `subir_al_drive`, la herramienta
   `mover_archivo_de_servicio`, `id` y `folders` en `archivos_de_servicio`; y de agentes, dejar pasar `folders`. Sin eso,
   guardar en la raíz funciona y lo demás devuelve el rechazo de Portal.

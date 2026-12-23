@@ -63,6 +63,8 @@ export type ContextoDeLaConversacion = {
   onReturnWink?: (wink: WinkId) => void;
   /** «Registrar como pago» on a file of a debt's chat (José 10/12). Without it (another chat, a debt already paid), the menu does not offer it. */
   onRegisterPayment?: (mensaje: MensajeEnPantalla) => void;
+  /** «Guardar en el Drive» (José 22/12): the action for these messages, when all can go to the channel's Drive. */
+  onSaveToDrive?: (chosen: readonly MensajeEnPantalla[]) => (() => void) | undefined;
   /** Choosing several messages to forward (José 14/12). Without it (a thread panel), rows are never checkable. */
   selection?: MessageSelectionController;
 };

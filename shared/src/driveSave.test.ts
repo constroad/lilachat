@@ -5,6 +5,7 @@ import {
   driveCopyChip,
   driveCopyOf,
   driveFileNameOf,
+  driveSaveButton,
   driveSaveNames,
   driveSaveRequestOf,
   driveSaveTargetOf,
@@ -142,6 +143,14 @@ describe('driveSaveTargetOf', () => {
   it('same place compares service and path', () => {
     expect(sameDrivePlace({ serviceId: 'a', folder: ['x'] }, { serviceId: 'a', folder: ['x'] })).toBe(true);
     expect(sameDrivePlace({ serviceId: 'a', folder: ['x'] }, { serviceId: 'a', folder: [] })).toBe(false);
+  });
+});
+
+describe('driveSaveButton', () => {
+  it('names the folder, or the Drive at its root', () => {
+    expect(driveSaveButton({ serviceId: 's', folder: ['Fotos', '22 dic'] }, false)).toBe('Guardar en «22 dic»');
+    expect(driveSaveButton({ serviceId: 's', folder: [] }, false)).toBe('Guardar en el Drive del servicio');
+    expect(driveSaveButton({ serviceId: 's', folder: [] }, true)).toBe('Mover al Drive del servicio');
   });
 });
 

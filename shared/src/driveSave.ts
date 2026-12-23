@@ -201,5 +201,9 @@ export function driveSaveTitle(mimes: readonly string[]): string {
   return `${kinds.length} archivos · ${said}`;
 }
 
-/** The button: «Guardar en «22 dic»» or, at the root, «Guardar en el Drive del servicio». */
-export const driveSaveButton = (place: DrivePlace, moving: boolean): string => `${moving ? 'Mover a' : 'Guardar en'} ${place.folder.length ? `«${place.folder[place.folder.length - 1]}»` : 'el Drive del servicio'}`;
+/** The button: «Guardar en «22 dic»» or, at the root, «Guardar en el Drive del servicio» («Mover al…»). */
+export function driveSaveButton(place: DrivePlace, moving: boolean): string {
+  const folder = place.folder[place.folder.length - 1];
+  if (folder) return `${moving ? 'Mover a' : 'Guardar en'} «${folder}»`;
+  return moving ? 'Mover al Drive del servicio' : 'Guardar en el Drive del servicio';
+}

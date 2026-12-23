@@ -1,7 +1,8 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
 import type { Reaccion } from '@lilachat/shared';
 import { marcarBorradoGuardado, marcarReaccionesGuardadas, saveEditedMessage } from './mensajesGuardados';
-import { editedMessageOf, type LinkChange, type MessageEdit } from './editedMessage';
+import { onLocalDriveCopy } from './driveSave/driveSaveStore';
+import { editedMessageOf, type DriveCopyChange, type LinkChange, type MessageEdit } from './editedMessage';
 import { getSocket } from './socketClient';
 import type { ChatMessage } from './useChat';
 
@@ -47,6 +48,12 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; se
       setMessages((current) => current.map((m) => (m.seq === frame.seq ? editedMessageOf(m, { link: frame.link }) : m)));
       void saveEditedMessage(chatId, frame.seq, { link: frame.link });
     };
+    // Where a photo went in a service's Drive (José 22/12): every member's bubble says it.
+    const onDriveCopy = (frame: DriveCopyChange & { chatId: string; seq: number }) => {
+      if (!vivo || frame.chatId !== chatId) return;
+      setMessages((current) => current.map((m) => (m.seq === frame.seq ? editedMessageOf(m, { driveCopy: frame.driveCopy }) : m)));
+      void saveEditedMessage(chatId, frame.seq, { driveCopy: frame.driveCopy });
+    };
     const onReacciones = (frame: { chatId: string; seq: number; reacciones: Reaccion[] }) => {
       if (vivo && frame.chatId === chatId && Array.isArray(frame.reacciones)) ponerReacciones(setMessages, chatId, frame.seq, frame.reacciones);
     };
@@ -54,13 +61,23 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; se
     socket.on('msg.edited', onEdited);
     socket.on('msg.reacciones', onReacciones);
     socket.on('msg.link', onLink);
+    socket.on('msg.driveCopy', onDriveCopy);
     return () => {
       vivo = false;
       socket.off('msg.deleted', onDeleted);
       socket.off('msg.edited', onEdited);
       socket.off('msg.reacciones', onReacciones);
       socket.off('msg.link', onLink);
+      socket.off('msg.driveCopy', onDriveCopy);
     };
   }, [chatId, token, setMessages]);
 
+  // What the phone itself wrote of a Drive copy (queued without signal, or put back after a refusal).
+  useEffect(
+    () =>
+      onLocalDriveCopy((copyChatId, seq, driveCopy) => {
+        if (copyChatId === chatId) setMessages((current) => current.map((m) => (m.seq === seq ? editedMessageOf(m, { driveCopy }) : m)));
+      }),
+    [chatId, setMessages]
+  );
 }

@@ -35,7 +35,7 @@ export function SheetRow({ testID, label, Icon, onPress, filled, accent, disable
 }
 
 /** A name and its button, for a new category or another name for one. `check` says why it cannot be saved. */
-export function NameRow({ testID, initial = '', action, check, onSave }: { testID: string; initial?: string; action: string; check: (name: string) => string | null; onSave: (name: string) => Promise<string | null> }) {
+export function NameRow({ testID, initial = '', action, check, onSave, placeholder = 'Nombre de la categoría', maxLength = MAX_CATEGORY_NAME }: { testID: string; initial?: string; action: string; check: (name: string) => string | null; onSave: (name: string) => Promise<string | null>; placeholder?: string; maxLength?: number }) {
   const colors = useColores();
   const [name, setName] = useState(initial);
   const [problem, setProblem] = useState('');
@@ -51,7 +51,7 @@ export function NameRow({ testID, initial = '', action, check, onSave }: { testI
   return (
     <View>
       <View className="min-h-[52px] flex-row items-center pl-[18px] pr-1.5">
-        <TextInput testID={testID} autoFocus value={name} onChangeText={setName} onSubmitEditing={() => void save()} maxLength={MAX_CATEGORY_NAME} placeholder="Nombre de la categoría" placeholderTextColor={colors['on-surface-variant']} className="min-h-[52px] min-w-0 flex-1 text-[15px] text-on-surface" />
+        <TextInput testID={testID} autoFocus value={name} onChangeText={setName} onSubmitEditing={() => void save()} maxLength={maxLength} placeholder={placeholder} placeholderTextColor={colors['on-surface-variant']} className="min-h-[52px] min-w-0 flex-1 text-[15px] text-on-surface" />
         <Pressable testID={`${testID}-guardar`} accessibilityRole="button" disabled={busy} onPress={() => void save()} className={`min-h-[48px] justify-center px-3 ${busy ? 'opacity-50' : ''}`}>
           <Text className="text-[15px] font-bold text-primary">{action}</Text>
         </Pressable>

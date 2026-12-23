@@ -51,4 +51,8 @@ describe('con «Denunciar»', () => {
     expect(visibles).toContain('eliminar');
     expect(enMenu.at(-1)).toBe('denunciar');
   });
+
+  it('«Guardar en el Drive» va junto a responder, antes de destacar (José 22/12)', () => {
+    expect(repartirAcciones(['reenviar', 'drive', 'destacar', 'responder', 'eliminar'], 600).visibles).toEqual(['responder', 'drive', 'destacar', 'reenviar', 'eliminar']);
+  });
 });

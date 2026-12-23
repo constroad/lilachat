@@ -111,6 +111,8 @@ describe('the requests', () => {
   it('a send or a skip of some messages, to a choice', () => {
     expect(whatsappSendRequestOf({ seqs: [3, 3, 1], answer: 'send', groupKey: GROUP.id, serviceId: 's1' })).toEqual({ seqs: [1, 3], answer: 'send', groupKey: GROUP.id, serviceId: 's1' });
     expect(whatsappSendRequestOf({ seqs: [2], answer: 'skip' })).toEqual({ seqs: [2], answer: 'skip' });
+    expect(whatsappSendRequestOf({ seqs: [1], answer: 'send', groupKey: GROUP.id, message: '  Avance del tramo 2  ' })).toEqual({ seqs: [1], answer: 'send', groupKey: GROUP.id, message: 'Avance del tramo 2' });
+    expect(whatsappSendRequestOf({ seqs: [1], answer: 'send', groupKey: GROUP.id, message: 'x'.repeat(1001) })).toBeNull();
     expect(whatsappSendRequestOf({ seqs: [], answer: 'send', groupKey: GROUP.id })).toBeNull();
     expect(whatsappSendRequestOf({ seqs: [1], answer: 'send' })).toBeNull();
     expect(whatsappSendRequestOf({ seqs: Array.from({ length: 21 }, (_, i) => i + 1), answer: 'skip' })).toBeNull();

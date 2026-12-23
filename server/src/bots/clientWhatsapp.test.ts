@@ -99,18 +99,19 @@ describe('GET whatsapp', () => {
 
 describe('POST whatsapp/forward', () => {
   it('«Sí» sends them with the client group through Portal, and the banner goes', async () => {
-    const reply = await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'send', groupKey: GROUP.id });
+    const reply = await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'send', groupKey: GROUP.id, message: 'Avance del tramo 2' });
     expect(reply.status).toBe(202);
     await settle();
     expect(calls).toHaveLength(1);
     expect(calls[0]!.tool).toBe(WHATSAPP_FILES_TOOL);
     expect(calls[0]!.serviceId).toBe('srv-318');
-    expect(calls[0]!.context).toMatchObject({ clienteId: 'cli-cvs', archivos: [{ url: expect.stringContaining('https://obrix.example.com/api/bots/files/'), tipo: 'foto', nombre: 'obra.jpg' }, { url: expect.any(String), tipo: 'video' }] });
+    expect(calls[0]!.context).not.toHaveProperty('clienteId');
+    expect(calls[0]!.context).toMatchObject({ mensaje: 'Avance del tramo 2', archivos: [{ url: expect.stringContaining('https://obrix.example.com/api/bots/files/'), tipo: 'foto', nombre: 'obra.jpg' }, { url: expect.any(String), tipo: 'video' }] });
     const marks = (await MessageModel.find({ chatId, seq: { $in: [1, 2] } }).sort({ seq: 1 }).lean()).map((one) => (one as { whatsappForward?: { status: string; group?: string } }).whatsappForward);
     expect(marks).toEqual([expect.objectContaining({ status: 'sent', group: GROUP.name }), expect.objectContaining({ status: 'sent' })]);
     expect((await request(app).get(base()).set(auth(jose))).body.offer).toBeNull();
     const log = (await request(app).get(base()).set(auth(ana))).body.log;
-    expect(log).toEqual([expect.objectContaining({ kind: 'files', status: 'sent', group: GROUP.name, by: 'José', files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'video' }] })]);
+    expect(log).toEqual([expect.objectContaining({ kind: 'files', text: 'Avance del tramo 2', status: 'sent', group: GROUP.name, by: 'José', files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'video' }] })]);
     expect(emitted.map((one) => one.event)).toContain('client.whatsapp');
   });
   it('a service with its own group sends with that service', async () => {
@@ -143,7 +144,7 @@ describe('POST whatsapp/messages', () => {
   it('an admin writes to the group as the company; it stays in the tab', async () => {
     const reply = await request(app).post(`${base()}/messages`).set(auth(jose)).send({ text: '  Mañana 7 a. m. empezamos  ', groupKey: GROUP.id });
     expect(reply.status).toBe(200);
-    expect(calls[0]).toMatchObject({ tool: WHATSAPP_TEXT_TOOL, serviceId: 'srv-318', context: { clienteId: 'cli-cvs', mensaje: 'Mañana 7 a. m. empezamos' } });
+    expect(calls[0]).toMatchObject({ tool: WHATSAPP_TEXT_TOOL, serviceId: 'srv-318', context: { mensaje: 'Mañana 7 a. m. empezamos' } });
     expect(reply.body.entry).toMatchObject({ kind: 'text', text: 'Mañana 7 a. m. empezamos', status: 'sent', group: GROUP.name, by: 'José' });
     expect((await request(app).get(base()).set(auth(ana))).body.log).toHaveLength(1);
   });

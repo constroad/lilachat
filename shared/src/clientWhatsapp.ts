@@ -14,13 +14,15 @@ export type WhatsappForwardStatus = 'sending' | 'sent' | 'skipped' | 'failed';
 export type WhatsappForward = { status: WhatsappForwardStatus; by: string; at: string; group?: string; message?: string };
 /** What the banner asks about: these messages, how many of each. */
 export type WhatsappOffer = { seqs: number[]; photos: number; videos: number; sending?: true; failed?: string };
-export type WhatsappSendRequest = { seqs: number[]; answer: 'send' | 'skip'; groupKey?: string; serviceId?: string };
+export type WhatsappSendRequest = { seqs: number[]; answer: 'send' | 'skip'; groupKey?: string; serviceId?: string; /** Optional text that goes with the files (José 23/12). */ message?: string };
 export type WhatsappTextRequest = { text: string; groupKey: string; serviceId?: string };
 
 /** Only what was posted in the last hours is offered: an old photo never asks again (and the banner starts empty). */
 export const WHATSAPP_OFFER_WINDOW_MS = 12 * 3_600_000;
 export const WHATSAPP_SEND_MAX = 20;
 export const WHATSAPP_TEXT_MAX = 4096;
+/** The optional text that goes with the files, as Portal takes it. */
+export const WHATSAPP_CAPTION_MAX = 1000;
 export const WHATSAPP_SEND_FAILED = 'No se pudo enviar al grupo de WhatsApp. Prueba otra vez.';
 export const WHATSAPP_ADMIN_ONLY = 'Solo un admin del espacio escribe al grupo como la empresa.';
 export const WHATSAPP_CLIENT_GROUP_LABEL = 'Grupo del cliente';
@@ -113,7 +115,9 @@ export function whatsappSendRequestOf(raw: unknown): WhatsappSendRequest | null 
   if (body.answer === 'skip') return { seqs, answer: 'skip' };
   const groupKey = keyOf(body.groupKey);
   const serviceId = serviceOf(body.serviceId);
-  return groupKey ? { seqs, answer: 'send', groupKey, ...(serviceId ? { serviceId } : {}) } : null;
+  const message = typeof body.message === 'string' ? body.message.trim() : '';
+  if (!groupKey || message.length > WHATSAPP_CAPTION_MAX) return null;
+  return { seqs, answer: 'send', groupKey, ...(serviceId ? { serviceId } : {}), ...(message ? { message } : {}) };
 }
 
 /** A message for the group, as an admin wrote it in the tab. */

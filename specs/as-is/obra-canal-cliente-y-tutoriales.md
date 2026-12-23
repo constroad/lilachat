@@ -52,12 +52,13 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   «No». La pregunta es «¿Enviamos esta foto / estas 3 fotos / estos 2 archivos al grupo de WhatsApp con el cliente
   «X»?». Mientras se envía queda en «enviando»; si Portal rechaza, vuelve con el motivo.
 - **Server** (`server/src/bots/clientWhatsapp.ts`):
+  - Contrato acordado con Portal el 23/12. Portal valida que cada url sea de Obrix y se la pasa a lila `/images`, sin volver a alojarla.
   - `GET /api/workspaces/:id/clients/:clientId/whatsapp` devuelve `{choices, default_key, can_write, offer, log}` a
     quien es miembro del canal; a cualquier otro, 404.
-  - `POST …/whatsapp/forward {seqs, answer: send|skip, groupKey, serviceId?}`: solo un admin (si no, 403). Solo
+  - `POST …/whatsapp/forward {seqs, answer: send|skip, groupKey, serviceId?, message?}`: solo un admin (si no, 403). Solo
     acepta fotos y videos de personas de ese canal (si no, 400). «No» marca los mensajes
     (`message.whatsappForward`) y responde 200. «Sí» los marca «sending», responde 202 y después llama a Portal
-    (`enviar_archivos_al_grupo_del_cliente`, con `archivos: [{url firmada, tipo, nombre?}]`) y los deja «sent» o
+    (`enviar_archivos_al_grupo_del_cliente`, con `archivos: [{url firmada por 15 min, tipo, nombre?}]` y un `mensaje` opcional de hasta 1000 caracteres; el texto queda en la pestaña junto a las fotos. Solo va `servicioId`, nunca `clienteId`, porque Portal acepta uno solo) y los deja «sent» o
     «failed».
   - `POST …/whatsapp/messages {text ≤ 4096, groupKey, serviceId?}`: solo un admin. Llama a
     `enviar_mensaje_al_grupo_del_cliente` y espera la respuesta. Si Portal rechaza, devuelve 502 con su mensaje y no

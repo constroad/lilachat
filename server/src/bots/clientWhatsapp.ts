@@ -41,6 +41,8 @@ import { expectLateAnswer } from './lateAnswers.js';
 export const WHATSAPP_FILES_TOOL = 'enviar_archivos_al_grupo_del_cliente';
 export const WHATSAPP_TEXT_TOOL = 'enviar_mensaje_al_grupo_del_cliente';
 const FORMS_LEVEL = 1;
+const WHATSAPP_ALREADY_SENT = 'Ya se está enviando o ya está en el grupo: no se envía dos veces.';
+const GONE: WhatsappForward['status'][] = ['sending', 'sent'];
 const LOG_LIMIT = 100;
 const NOTHING: { type: 'object'; properties: Record<string, never> } = { type: 'object', properties: {} };
 
@@ -192,7 +194,7 @@ async function markForward(chatId: Types.ObjectId, seqs: readonly number[], mark
 
 /** What the banner may answer: photos and videos of THIS channel sent by a person; null if any is not. */
 async function forwardable(chatId: Types.ObjectId, seqs: readonly number[]): Promise<ForwardMessage[] | null> {
-  const found = await MessageModel.find({ chatId, seq: { $in: seqs } }).select('seq kind media deletedAt at senderId').lean<ForwardMessage[]>();
+  const found = await MessageModel.find({ chatId, seq: { $in: seqs } }).select('seq kind media deletedAt at senderId whatsappForward').lean<ForwardMessage[]>();
   const bots = await botIdsAmong(found.map((one) => one.senderId));
   const ok = found.length === seqs.length && found.every((one) => !one.deletedAt && !bots.has(String(one.senderId)) && one.media?.mediaId && ((one.kind === 'image' && one.media.mime?.startsWith('image/')) || (one.kind === 'video' && one.media.mime?.startsWith('video/'))));
   return ok ? found.sort((a, b) => a.seq - b.seq) : null;
@@ -235,7 +237,14 @@ export async function forwardToWhatsapp(workspaceId: string, clientId: string, u
   }
   const choice = choicesOf(client).find((one) => one.key === request.groupKey && (!request.serviceId || one.serviceId === request.serviceId || !one.serviceId));
   if (!choice) return refuse(400, 'unknown_group', 'Ese grupo ya no es de este cliente.');
-  await markForward(client.chatId, request.seqs, { status: 'sending', by: String(userId), at: now.toISOString(), group: choice.group.name });
+  if (messages.some((one) => one.whatsappForward && GONE.includes(one.whatsappForward.status))) return refuse(409, 'already_sent', WHATSAPP_ALREADY_SENT);
+  // Claimed in one write: only the seqs not already sending or sent; any other means a second «send» (two taps, two
+  // tabs, a retry racing the first), which never posts twice.
+  const claimed = await MessageModel.updateMany(
+    { chatId: client.chatId, seq: { $in: request.seqs }, 'whatsappForward.status': { $nin: GONE } },
+    { $set: { whatsappForward: { status: 'sending', by: String(userId), at: now.toISOString(), group: choice.group.name } } }
+  );
+  if (claimed.modifiedCount !== request.seqs.length) return refuse(409, 'already_sent', WHATSAPP_ALREADY_SENT);
   const entry = await ClientWhatsappEntryModel.create({ workspaceId: new Types.ObjectId(workspaceId), clientId, kind: 'files', ...(request.message ? { text: request.message } : {}), files: messages.map((one) => ({ seq: one.seq, kind: one.kind })), groupKey: choice.key, groupName: choice.group.name, byId: userId, byName: await nameOf(userId), status: 'sending', at: now });
   await tell(client.chatId, clientId);
   void sendFiles(asked, { workspaceId, clientId, userId }, client, choice, messages, entry._id, request.message);

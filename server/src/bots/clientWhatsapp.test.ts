@@ -115,6 +115,15 @@ describe('POST whatsapp/forward', () => {
     expect(log).toEqual([expect.objectContaining({ kind: 'files', text: 'Avance del tramo 2', status: 'sent', group: GROUP.name, by: 'José', files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'video' }] })]);
     expect(emitted.map((one) => one.event)).toContain('client.whatsapp');
   });
+  it('a second «send» of the same photos is refused: nothing goes twice (TEST 23/12, a photo reached the group twice)', async () => {
+    const send = () => request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: GROUP.id });
+    const [first, second] = await Promise.all([send(), send()]);
+    expect([first.status, second.status].sort()).toEqual([202, 409]);
+    await settle();
+    expect(calls).toHaveLength(1);
+    expect((await send()).status).toBe(409);
+    expect(calls).toHaveLength(1);
+  });
   it('a service with its own group sends with that service', async () => {
     await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320' });
     await settle();

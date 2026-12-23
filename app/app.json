@@ -2,7 +2,7 @@
   "expo": {
     "name": "Obrix",
     "slug": "lilachat",
-    "version": "0.1.198",
+    "version": "0.1.199",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,7 +18,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.lilachat.app",
-      "versionCode": 199,
+      "versionCode": 200,
       "permissions": [
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.POST_NOTIFICATIONS",

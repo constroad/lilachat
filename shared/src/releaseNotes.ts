@@ -17,6 +17,16 @@ const MAX_VERSIONS_SHOWN = 3;
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '0.1.199',
+    audience: 'all',
+    items: [
+      'Área adicional con AR: mueves cada esquina con lupa y tocas una medida para corregirla con la wincha.',
+      'Puedes ocultar las medidas sobre la foto: queda el contorno y tampoco salen en el informe.',
+      'En el canal del cliente, el pedido tiene dos hilos: el de planta y el de obra, con las fotos de cada unidad.',
+      'Guarda una foto o un video del chat en el Drive del servicio, o envíalo al grupo de WhatsApp con un mensaje si quieres.',
+    ],
+  },
+  {
     version: '0.1.198',
     audience: 'all',
     items: [

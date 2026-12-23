@@ -49,6 +49,8 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
 - **Una foto, un envío (23/12).** `sendFiles` llama a la herramienta de Portal una vez por archivo, en orden, y el
   mensaje opcional va con el primero que sale. Cada foto guarda su propio resultado: si una falla, las demás quedan
   `sent`, la línea de la pestaña dice «Salieron N de M. <motivo>» y el reintento repite solo la que falta.
+  Con 2 o más archivos, cada llamada lleva el mismo `album {id, fotos, videos}` (el id es la línea de la pestaña): lila
+  abre un álbum y el grupo los ve juntos. Lo que se reintenta va en un envío nuevo, fuera de ese álbum.
 - **Nunca dos veces (23/12):** `send` responde 409 «Ya se está enviando o ya está en el grupo» si alguna foto está
   `sent`, o `sending` desde hace menos de 10 minutos (`STALE_SENDING_MS`: un envío cortado por un reinicio se puede
   repetir). Las fotos se reclaman en una sola escritura, así dos envíos a la vez publican uno.

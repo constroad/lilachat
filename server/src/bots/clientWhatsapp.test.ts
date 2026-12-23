@@ -119,6 +119,8 @@ describe('POST whatsapp/forward', () => {
     expect(calls[0]!.context).toMatchObject({ mensaje: 'Avance del tramo 2', archivos: [{ url: expect.stringContaining('https://obrix.example.com/api/bots/files/'), tipo: 'foto', nombre: 'obra.jpg' }] });
     expect(calls[1]!.context).toMatchObject({ archivos: [{ url: expect.any(String), tipo: 'video' }] });
     expect(calls[1]!.context).not.toHaveProperty('mensaje');
+    expect(calls[0]!.context.album).toEqual({ id: expect.stringMatching(/^[0-9a-f]{24}$/), fotos: 1, videos: 1 });
+    expect(calls[1]!.context.album).toEqual(calls[0]!.context.album);
     const marks = (await MessageModel.find({ chatId, seq: { $in: [1, 2] } }).sort({ seq: 1 }).lean()).map((one) => (one as { whatsappForward?: { status: string; group?: string } }).whatsappForward);
     expect(marks).toEqual([expect.objectContaining({ status: 'sent', group: GROUP.name }), expect.objectContaining({ status: 'sent' })]);
     expect((await request(app).get(base()).set(auth(jose))).body.offer).toBeNull();
@@ -163,6 +165,7 @@ describe('POST whatsapp/forward', () => {
     await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320' });
     await settle();
     expect(calls[0]!.serviceId).toBe('srv-320');
+    expect(calls[0]!.context).not.toHaveProperty('album');
   });
   it('«Ahora no» leaves them waiting: no banner, a pending list and a chip each; later they still go', async () => {
     expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'later' })).status).toBe(200);

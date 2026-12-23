@@ -205,12 +205,20 @@ async function nameOf(userId: Types.ObjectId): Promise<string> {
   return (await UserModel.findById(userId).select('name').lean())?.name ?? 'Alguien';
 }
 
-type Delivery = { asked: AskedService; where: Where; client: Client; choice: WhatsappChoice };
+/** What ties the files of one send into one WhatsApp album; a file alone has none. */
+type Album = { id: string; fotos: number; videos: number };
+type Delivery = { asked: AskedService; where: Where; client: Client; choice: WhatsappChoice; album?: Album };
+
+function albumOf(entryId: Types.ObjectId, messages: readonly ForwardMessage[]): Album | undefined {
+  if (messages.length < 2) return undefined;
+  const videos = messages.filter((one) => one.kind === 'video').length;
+  return { id: String(entryId), fotos: messages.length - videos, videos };
+}
 
 /** One file to the group: null when Portal says it went, else why not. */
-async function sendFile({ asked, where, client, choice }: Delivery, one: ForwardMessage, caption?: string): Promise<string | null> {
+async function sendFile({ asked, where, client, choice, album }: Delivery, one: ForwardMessage, caption?: string): Promise<string | null> {
   const file = { url: deps.fileUrl(one._id), tipo: one.kind === 'video' ? 'video' : 'foto', ...(one.media?.fileName ? { nombre: one.media.fileName } : {}) };
-  const answer = await formRunAnswer(deps.runner(asked, { ...where, serviceId: serviceFor(client, choice) }, WHATSAPP_FILES_TOOL, { archivos: [file], ...(caption ? { mensaje: caption } : {}) }), WHATSAPP_SEND_FAILED).catch((error: unknown) => {
+  const answer = await formRunAnswer(deps.runner(asked, { ...where, serviceId: serviceFor(client, choice) }, WHATSAPP_FILES_TOOL, { archivos: [file], ...(caption ? { mensaje: caption } : {}), ...(album ? { album } : {}) }), WHATSAPP_SEND_FAILED).catch((error: unknown) => {
     console.error('[client-whatsapp] envío fallido:', error instanceof Error ? error.message : error);
     return { message: WHATSAPP_SEND_FAILED };
   });
@@ -219,7 +227,8 @@ async function sendFile({ asked, where, client, choice }: Delivery, one: Forward
 
 /**
  * One run per file, in order: each photo keeps its own result, so a retry repeats only what did not go, and one run
- * never outlasts the 15 s agentes waits. The caption travels with the first file that goes.
+ * never outlasts the 15 s agentes waits. The caption travels with the first file that goes, and every run names the
+ * same album, so the group sees them together (José 23/12).
  */
 async function sendFiles(delivery: Delivery, messages: readonly ForwardMessage[], entryId: Types.ObjectId, caption?: string): Promise<void> {
   const { client, where, choice } = delivery;
@@ -271,7 +280,7 @@ export async function forwardToWhatsapp(workspaceId: string, clientId: string, u
   if (claimed.modifiedCount !== request.seqs.length) return refuse(409, 'already_sent', WHATSAPP_ALREADY_SENT);
   const entry = await ClientWhatsappEntryModel.create({ workspaceId: new Types.ObjectId(workspaceId), clientId, kind: 'files', ...(request.message ? { text: request.message } : {}), files: messages.map((one) => ({ seq: one.seq, kind: one.kind })), groupKey: choice.key, groupName: choice.group.name, byId: userId, byName: await nameOf(userId), status: 'sending', at: now });
   await tell(client.chatId, clientId);
-  void sendFiles({ asked, where: { workspaceId, clientId, userId }, client, choice }, messages, entry._id, request.message).catch((error: unknown) => {
+  void sendFiles({ asked, where: { workspaceId, clientId, userId }, client, choice, album: albumOf(entry._id, messages) }, messages, entry._id, request.message).catch((error: unknown) => {
     console.error('[client-whatsapp] envío interrumpido:', error instanceof Error ? error.message : error);
   });
   return { status: 202, body: { ok: true } };

@@ -356,6 +356,7 @@ export * from './photoArea.js';
 export * from './arArea.js';
 export * from './zoneAdjust.js';
 export * from './zoneGeometry.js';
+export * from './zonePhotoLayer.js';
 export * from './additionalArea.js';
 export * from './portalEmbed.js';
 export * from './videoClock.js';

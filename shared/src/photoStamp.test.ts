@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_STAMP } from './appActions';
 import { exifTakenAtOf, fileStampOf, galleryStampOf, phoneShrinksPhoto, stampFieldsOf, takenAtFrom } from './photoStamp';
+import { zoneLayerOf } from './zonePhotoLayer';
 
 /** José 06/11: the photo of a tank or a material carries its date, hour and place, from the camera or from the gallery. */
 const point = { lat: -12.0464, lng: -77.0428, precision: 8 };
@@ -113,5 +114,11 @@ describe('the AR photo\'s meters travel with its stamp (José 15/11)', () => {
     expect(stampFieldsOf({ timemark: true, point: null, logo: false, labels })).toEqual({ stamp: 'timemark', logo: '0', labels: JSON.stringify(labels) });
     expect(stampFieldsOf({ timemark: true, point: null, logo: false, labels: [] })).toEqual({ stamp: 'timemark', logo: '0' });
     expect(stampFieldsOf({ timemark: true, point: null, logo: false, panel: ['Área 2,27 m²'] })).toEqual({ stamp: 'timemark', logo: '0', panel: '["Área 2,27 m²"]' });
+  });
+
+  it('the zone layer (José 22/12) goes as one field the server reads back whole', () => {
+    const zone = { corners: [{ x: 0.4, y: 0.4 }, { x: 0.6, y: 0.4 }, { x: 0.5, y: 0.6 }], texts: ['1 · 0,62 m', '2 · 0,95 m', '3 · 0,29 m'], summary: 'Área 0,49 m²', coords: '−11,56312, −77,17024 · ±4 m', showMeasures: false, showCoords: true };
+    const fields = stampFieldsOf({ timemark: true, point: null, logo: false, zone });
+    expect(zoneLayerOf(fields.zone)).toEqual(zone);
   });
 });

@@ -1,4 +1,4 @@
-import { cleanPlace, HOUR_STAMP, TIMEMARK_STAMP, shotLabelsOf, shotPanelOf, takenAtFrom, type GeoPoint } from '@lilachat/shared';
+import { cleanPlace, HOUR_STAMP, TIMEMARK_STAMP, shotLabelsOf, shotPanelOf, takenAtFrom, zoneLayerOf, type GeoPoint } from '@lilachat/shared';
 import { placeNameOf } from '../placeName.js';
 import type { PhotoStampAsked } from './botForms.js';
 
@@ -16,7 +16,8 @@ function timemarkAsked(fields: Record<string, unknown>): PhotoStampAsked {
   const labels = shotLabelsOf(fields.labels);
   const panel = shotPanelOf(fields.panel);
   const place = cleanPlace(fields.place);
-  return { timemark: { logo: fields.logo === '1', ...(labels.length ? { labels } : {}), ...(panel.length ? { panel } : {}) }, ...(location ? { location } : {}), ...(takenAt ? { takenAt } : {}), ...(place ? { place } : {}) };
+  const zone = zoneLayerOf(fields.zone);
+  return { timemark: { logo: fields.logo === '1', ...(labels.length ? { labels } : {}), ...(panel.length ? { panel } : {}), ...(zone ? { zone } : {}) }, ...(location ? { location } : {}), ...(takenAt ? { takenAt } : {}), ...(place ? { place } : {}) };
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { ShotLabel } from './arArea.js';
+import type { ZonePhotoLayer } from './zonePhotoLayer.js';
 import { answerOfOutcome, type CommandGroup, type CommandOutcome, type EphemeralAnswer } from './botCommands.js';
 import type { AppForm, FormField, FormValues, GeoPoint } from './appForms.js';
 import { liveSelfieFieldOf } from './appForms.js';
@@ -210,7 +211,7 @@ export type GalleryStamp = { takenAt: string };
 /** The report camera's Timemark-like stamp (José 12/11): the server burns the hour, the date, the place of the reading and, with its chip on, the space's logo. */
 /** A camera reading with the address the phone's geocoder gave for it (José 18/11). */
 export type ShotPoint = GeoPoint & { place?: string };
-export type TimemarkStampAsked = { timemark: true; point: ShotPoint | null; logo: boolean; /** A report photo the queue sends later carries the hour it was taken. */ takenAt?: string; /** An AR zone's photo: each side's meters at its middle (José 15/11). */ labels?: readonly ShotLabel[]; /** …and its figures in a corner. */ panel?: readonly string[]; /** The phone geocoder's address (José 18/11); without it the server looks it up. */ place?: string };
+export type TimemarkStampAsked = { timemark: true; point: ShotPoint | null; logo: boolean; /** A report photo the queue sends later carries the hour it was taken. */ takenAt?: string; /** An AR zone's photo: each side's meters at its middle (José 15/11). */ labels?: readonly ShotLabel[]; /** …and its figures in a corner. */ panel?: readonly string[]; /** The phone geocoder's address (José 18/11); without it the server looks it up. */ place?: string; /** José 22/12: an AR zone as a layer (outline always, meters outside only while shown, coordinates). */ zone?: ZonePhotoLayer };
 export type FormPhotoStamp = GeoPoint | typeof HOUR_STAMP | GalleryStamp | TimemarkStampAsked;
 
 /**

@@ -1,5 +1,5 @@
 import mongoose, { Types, type Model } from 'mongoose';
-import { ACTION_KEY, FORM_PHOTO_MAX_BYTES, formFields, isAckBody, isDraftSubmit, photoHourLines, photoStampLines, submitChosen, timemarkOf, trueImageMime, validateFormReply, validateFormValues, type AppForm, type CommandOutcome, type CommandResponse, type CommandScope, type FormReplyCode, type FormField, type FormValues, type GeoPoint, type ShotLabel } from '@lilachat/shared';
+import { ACTION_KEY, FORM_PHOTO_MAX_BYTES, formFields, isAckBody, isDraftSubmit, photoHourLines, photoStampLines, submitChosen, timemarkOf, trueImageMime, validateFormReply, validateFormValues, type AppForm, type CommandOutcome, type CommandResponse, type CommandScope, type FormReplyCode, type FormField, type FormValues, type GeoPoint, type ShotLabel, type ZonePhotoLayer } from '@lilachat/shared';
 import { ChatModel, MessageModel } from '../chatModels.js';
 import { readMediaBytes, type UploadOutcome } from '../mediaClient.js';
 import { defaultMediaUploader } from '../localMediaUploader.js';
@@ -92,7 +92,7 @@ export async function openRun(userId: Types.ObjectId, scope: CommandScope, comma
 }
 
 /** A signing brings the place the form has; a camera photo only asks for the hour (José 06/11: tank and materials). */
-export type PhotoStampAsked = { location?: GeoPoint; hourOnly?: true; /** A photo of the gallery: its own date, not the upload's. */ takenAt?: Date; /** The phone geocoder's address for a camera shot (José 18/11). */ place?: string; /** The report camera's Timemark-like stamp (José 12/11), with the space's logo when asked. */ timemark?: { logo: boolean; /** An AR zone's photo: each side's meters (José 15/11). */ labels?: ShotLabel[]; panel?: string[] } };
+export type PhotoStampAsked = { location?: GeoPoint; hourOnly?: true; /** A photo of the gallery: its own date, not the upload's. */ takenAt?: Date; /** The phone geocoder's address for a camera shot (José 18/11). */ place?: string; /** The report camera's Timemark-like stamp (José 12/11), with the space's logo when asked. */ timemark?: { logo: boolean; /** An AR zone's photo: each side's meters (José 15/11). */ labels?: ShotLabel[]; panel?: string[]; /** José 22/12: the zone as a layer (outline always, meters outside, coordinates), with its switches. */ zone?: ZonePhotoLayer } };
 
 async function stampLinesOf({ location, hourOnly, takenAt }: PhotoStampAsked): Promise<readonly string[]> {
   const at = takenAt ?? new Date();

@@ -141,6 +141,17 @@ mapa, «Para la ejecución». En escritorio la visita se abrirá en el editor 2.
   foto conserva los metros del AR quemados (propuesta de Lilachat, José aún no confirma).
 - Espesor: lecturas en chips, promedio entre 1 y 50 cm. Opcional: la zona es m² por defecto.
 
+- **Medidas como capa (José 22–23/12, Aucallama; prototipo aprobado https://claude.ai/artifact/HkkUg7QPHLJdXcyu83coMF):**
+  motor `shared/src/zonePhotoLayer.ts`. La zona viaja como capa (`ZonePhotoLayer`: esquinas en fracciones de
+  la foto, el texto de cada lado, el resumen «Área · Perímetro · m³», las coordenadas con 5 decimales y ±m,
+  y los interruptores `mostrarMedidas` / `mostrarCoordenadas`). `layoutZoneLabels` pone cada píldora FUERA
+  de la zona con línea guía, sin tapar el sello ni el logo. El campo `zone` del sello (`stampFieldsOf`) la
+  lleva al server; `photoStamp.ts` quema el contorno y las esquinas SIEMPRE, las píldoras solo con
+  «Mostrar medidas», y bajo el lugar del sello las coordenadas y el resumen, cada uno con su interruptor.
+  Con `zone` ya no se queman `labels` ni `panel` (los quedan para APK viejos). Portal: contrato propuesto
+  a su sesión el 23/12 (claves `foto`, `mostrarMedidas`, `mostrarCoordenadas` dentro de `geometria`);
+  hasta que confirme, la capa no viaja en `geometria`.
+
 **Web/PWA** (`web/src/spaces/clients/areas/AreasWeb.tsx`):
 - Banner la-11 «Se mide en el APK». «Abrir en el APK» es un `intent:` de Android que abre
   la app en su inicio; si no está, va a LilaStore (`measureInApkLinks`). En un iPhone dice

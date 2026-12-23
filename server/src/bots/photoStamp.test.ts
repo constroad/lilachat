@@ -173,3 +173,40 @@ describe('portalStampsIt', () => {
     expect([tank, hourOnly, none]).toEqual([false, false, false]);
   });
 });
+
+/** José 22/12 (Aucallama): the zone's outline always, its meters OUTSIDE it, and the coordinates in the stamp. */
+describe('the AR zone layer burned on the photo', () => {
+  const stamp = { hour: '17:53', date: '22/12/2026', weekday: 'martes', address: 'Jardines de Aucallama', coords: null };
+  const whiteOf = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: '#ffffff' } }).jpeg().toBuffer();
+  const corners = [{ x: 0.4, y: 0.4 }, { x: 0.6, y: 0.4 }, { x: 0.6, y: 0.55 }, { x: 0.4, y: 0.55 }];
+  const zone = { corners, texts: ['1 · 0,62 m', '2 · 0,95 m', '3 · 0,62 m', '4 · 0,95 m'], summary: 'Área 0,59 m² · Perímetro 3,14 m', coords: '−11,56312, −77,17024 · ±4 m', showMeasures: true, showCoords: true };
+  const pixels = async (bytes: Buffer) => {
+    const { data, info } = await sharp(bytes).raw().toBuffer({ resolveWithObject: true });
+    return (x: number, y: number) => data[(y * info.width + x) * info.channels]!;
+  };
+
+  it('draws the outline and leaves the inside of the zone clean, with the pills outside', async () => {
+    // Act
+    const at = await pixels((await stampTimemark(await whiteOf(600, 800), stamp, null, { zone })).bytes);
+    // Assert: the top side is drawn, the middle of the zone stays white, a pill sits above the zone.
+    expect(at(300, 320)).toBeLessThan(200);
+    expect(at(300, 380)).toBeGreaterThan(240);
+    const above = Array.from({ length: 60 }, (_, i) => at(300, 260 + i));
+    expect(Math.min(...above)).toBeLessThan(90);
+  });
+
+  it('with «Mostrar medidas» off keeps the outline and burns no pill', async () => {
+    // Act
+    const at = await pixels((await stampTimemark(await whiteOf(600, 800), stamp, null, { zone: { ...zone, showMeasures: false } })).bytes);
+    // Assert
+    expect(at(300, 320)).toBeLessThan(200);
+    const above = Array.from({ length: 60 }, (_, i) => at(300, 250 + i));
+    expect(Math.min(...above)).toBeGreaterThan(200);
+  });
+
+  it('the upload\'s zone reaches the stamp only when it is sane', () => {
+    const field = JSON.stringify({ foto: { esquinas: corners, rotulos: zone.texts, resumen: zone.summary, coordenadas: zone.coords }, mostrarMedidas: false, mostrarCoordenadas: true });
+    expect(stampAskedOf({ stamp: 'timemark', logo: '0', zone: field })).toMatchObject({ timemark: { zone: { ...zone, showMeasures: false } } });
+    expect(stampAskedOf({ stamp: 'timemark', logo: '0', zone: '{"foto":{"esquinas":[]}}' })).toEqual({ timemark: { logo: false } });
+  });
+});

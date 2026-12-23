@@ -1,5 +1,5 @@
 import { shrinkPhotoBuffer, type ShrunkPhoto } from '../photoShrink.js';
-import { timemarkLayoutOf, timemarkLogoBoxOf, type ShotLabel, type Timemark } from '@lilachat/shared';
+import { layerCornersOn, layoutZoneLabels, timemarkLayoutOf, timemarkLogoBoxOf, zoneStampLines, type LayerRect, type ShotLabel, type Timemark, type ZonePhotoLayer } from '@lilachat/shared';
 
 /** The band takes this share of the height, and the text this share of the width (readable on a phone). */
 const BAND_SHARE = 0.17;
@@ -54,7 +54,29 @@ function labelPillsSvg(width: number, height: number, labels: readonly ShotLabel
 }
 
 /** An AR zone's marks (José 15/11): each side's meters on the photo and the figures in a corner. */
-export type ShotMarks = { labels?: readonly ShotLabel[]; panel?: readonly string[] };
+export type ShotMarks = { labels?: readonly ShotLabel[]; panel?: readonly string[]; zone?: ZonePhotoLayer };
+
+const LAYER_COLOR = '#c4b3ff';
+/** The zone's pills a little under the stamp's line: a small pothole must still show between them. */
+const ZONE_PILL_SHARE = 0.8;
+
+/**
+ * José 22/12 (Aucallama, «los chips tapan el bache»): the zone's outline and corners always, with a
+ * dark edge so it reads on dirt; each side's meters OUTSIDE the zone with a leader line, only while
+ * «Mostrar medidas» is on, clear of the stamp and the logo.
+ */
+function zoneLayerSvg(width: number, height: number, zone: ZonePhotoLayer, size: number, avoid: readonly LayerRect[]): string {
+  const corners = layerCornersOn(zone.corners, { width, height }, { scale: 1, ox: 0, oy: 0 });
+  const line = Math.max(2, Math.round(size / 6));
+  const ring = corners.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(' ');
+  const outline = `<polygon points="${ring}" fill="none" stroke="#000000" stroke-opacity="0.5" stroke-width="${line + 3}" stroke-linejoin="round"/><polygon points="${ring}" fill="none" stroke="${LAYER_COLOR}" stroke-width="${line}" stroke-linejoin="round"/>`;
+  const dots = corners.map((p) => `<circle cx="${Math.round(p.x)}" cy="${Math.round(p.y)}" r="${line * 1.6}" fill="#ffffff" stroke="${LAYER_COLOR}" stroke-width="${line * 0.7}"/>`).join('');
+  if (!zone.showMeasures) return outline + dots;
+  const placed = layoutZoneLabels({ corners, texts: zone.texts, frame: { width, height }, fontPx: size, avoid });
+  const leaders = placed.filter((label) => label.leader).map(({ anchor, end }) => `<line x1="${Math.round(anchor.x)}" y1="${Math.round(anchor.y)}" x2="${Math.round(end.x)}" y2="${Math.round(end.y)}" stroke="#000000" stroke-opacity="0.55" stroke-width="${line + 1.5}"/><line x1="${Math.round(anchor.x)}" y1="${Math.round(anchor.y)}" x2="${Math.round(end.x)}" y2="${Math.round(end.y)}" stroke="#ffffff" stroke-width="${Math.max(1, line / 2)}"/>`).join('');
+  const pills = placed.map(({ box, text }) => `<rect x="${Math.round(box.x)}" y="${Math.round(box.y)}" width="${Math.round(box.width)}" height="${Math.round(box.height)}" rx="${Math.round(box.height / 2)}" fill="#111111" fill-opacity="0.85" stroke="#ffffff" stroke-opacity="0.9" stroke-width="${Math.max(1, Math.round(size / 12))}"/><text x="${Math.round(box.x + box.width / 2)}" y="${Math.round(box.y + box.height / 2 + size * 0.36)}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="${size}" font-weight="700" fill="#ffffff">${escapeXml(text)}</text>`).join('');
+  return outline + leaders + dots + pills;
+}
 
 /** The figures at the top right, under the logo when there is one, like José's reference app. */
 function panelSvg(width: number, top: number, lines: readonly string[], size: number, margin: number): string {
@@ -69,7 +91,8 @@ function panelSvg(width: number, top: number, lines: readonly string[], size: nu
 
 export function timemarkSvg(width: number, height: number, stamp: Timemark, logo: StampLogo, marks: ShotMarks = {}): Buffer {
   const look = timemarkLayoutOf(width, height);
-  const lines = [stamp.address, stamp.coords].filter((line): line is string => Boolean(line));
+  // A zone's own lines (its coordinates and figures, each with its switch) replace the stamp's fallback coordinates.
+  const lines = (marks.zone ? [stamp.address, ...zoneStampLines(marks.zone)] : [stamp.address, stamp.coords]).filter((line): line is string => Boolean(line));
   const left = look.margin;
   const box = timemarkLogoBoxOf(width, height);
   const bottom = height - look.margin;
@@ -85,8 +108,9 @@ export function timemarkSvg(width: number, height: number, stamp: Timemark, logo
     text(barX + look.bar * 3, hourBase - look.hourSize * 0.4, look.lineSize, 700, stamp.date),
     text(barX + look.bar * 3, hourBase - look.hourSize * 0.02, look.lineSize, 500, stamp.weekday, 0.85),
     ...lines.map((line, index) => text(left, hourBase + look.lineSize * 1.35 * (index + 1), index === 0 ? look.lineSize : look.smallSize, index === 0 ? 600 : 500, line, index === 0 ? 1 : 0.85)),
-    panelSvg(width, logo ? box.y + box.size + Math.round(look.margin / 2) : look.margin, marks.panel ?? [], look.lineSize, look.margin),
-    labelPillsSvg(width, height, marks.labels ?? [], look.lineSize),
+    marks.zone ? '' : panelSvg(width, logo ? box.y + box.size + Math.round(look.margin / 2) : look.margin, marks.panel ?? [], look.lineSize, look.margin),
+    marks.zone ? '' : labelPillsSvg(width, height, marks.labels ?? [], look.lineSize),
+    marks.zone ? zoneLayerSvg(width, height, marks.zone, Math.max(MIN_FONT_PX, Math.round(look.lineSize * ZONE_PILL_SHARE)), [{ x: 0, y: hourBase - look.hourSize * 1.1, width: width * 0.9, height: height - hourBase + look.hourSize * 1.1 }, { x: box.x - look.margin, y: 0, width: width - box.x + look.margin, height: box.y + box.size + look.margin }]) : '',
     logo ? `<image x="${box.x}" y="${box.y}" width="${box.size}" height="${box.size}" href="${logo.dataUri}" preserveAspectRatio="xMidYMid slice" clip-path="url(#logo)"/>` : '',
   ];
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}">${parts.join('')}</svg>`);

@@ -1,6 +1,7 @@
 import { HOUR_STAMP, type FormPhotoStamp, type GalleryStamp } from './appActions.js';
 import type { GeoPoint } from './appForms.js';
 import { shotLabelsField, shotPanelField } from './arArea.js';
+import { zoneLayerFields, type ZonePhotoLayer } from './zonePhotoLayer.js';
 
 /**
  * What a form's photo asks the server to burn into it (José 06/11: the tank and the materials carry
@@ -61,11 +62,13 @@ const panelFieldOf = (panel: readonly string[] | undefined): Record<string, stri
 
 const placeFieldOf = (place: string | undefined): Record<string, string> => (place ? { place } : {});
 
+const zoneFieldOf = (zone: ZonePhotoLayer | undefined): Record<string, string> => (zone ? { zone: JSON.stringify(zoneLayerFields(zone)) } : {});
+
 /** The fields of the upload that ask for the stamp. */
 export function stampFieldsOf(stamp: FormPhotoStamp | undefined): Record<string, string> {
   if (!stamp) return {};
   if (stamp === HOUR_STAMP) return { stamp: HOUR_STAMP };
-  if ('timemark' in stamp) return { stamp: TIMEMARK_STAMP, logo: stamp.logo ? '1' : '0', ...(stamp.point ? pointFields(stamp.point) : {}), ...(stamp.takenAt ? { takenAt: stamp.takenAt } : {}), ...labelsFieldOf(stamp.labels), ...panelFieldOf(stamp.panel), ...placeFieldOf(stamp.place ?? stamp.point?.place) };
+  if ('timemark' in stamp) return { stamp: TIMEMARK_STAMP, logo: stamp.logo ? '1' : '0', ...(stamp.point ? pointFields(stamp.point) : {}), ...(stamp.takenAt ? { takenAt: stamp.takenAt } : {}), ...labelsFieldOf(stamp.labels), ...panelFieldOf(stamp.panel), ...zoneFieldOf(stamp.zone), ...placeFieldOf(stamp.place ?? stamp.point?.place) };
   if ('takenAt' in stamp) return { stamp: 'taken', takenAt: stamp.takenAt };
   return { stamp: '1', ...pointFields(stamp) };
 }

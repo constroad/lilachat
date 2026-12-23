@@ -48,6 +48,7 @@ import { useWritingField } from './writingBar/useWritingField';
 import { ComposerContextBar } from './ComposerContextBar';
 import { useThreadListEnd } from './useThreadListEnd';
 import { Alert } from '../ui/ask/alert';
+import { threadViewOf, type ThreadLane } from './threadLane';
 
 /** Side of a sticker reply in the thread (dp). */
 const STICKER_IN_THREAD = 120;
@@ -112,9 +113,14 @@ export function HiloScreen(props: {
   runLine?: AccionesDeTarjeta['runLine'];
   /** A reply refused for good (José 06/12): the chat's own «No se envió» choice, retry or discard. */
   onFailed?: (clientKey: string, reason: string) => void;
+  /** One lane of a card's thread (José 23/12): only its replies, under the row's title, and no composer. */
+  lane?: ThreadLane;
+  /** Opens a thread, in a lane or whole: a lane row of the root switches the lane, «Ver todo el hilo» drops it. */
+  onOpenThread?: (root: number, lane?: ThreadLane) => void;
 }) {
-  const tarjetas = useMemo(() => ({ runLine: props.runLine }), [props.runLine]);
-  const photoViewer = useThreadPhotoViewer({ root: props.raiz, replies: props.respuestas, me: props.yo, isGroup: props.esGrupo, names: props.nombres, chatName: props.chatName, onDelete: props.onDelete, forward: { chatId: props.chatId, jwt: props.jwt } });
+  const tarjetas = useMemo(() => ({ runLine: props.runLine, openThread: props.onOpenThread }), [props.runLine, props.onOpenThread]);
+  const view = threadViewOf(props.respuestas, props.lane);
+  const photoViewer = useThreadPhotoViewer({ root: props.raiz, replies: view.replies, me: props.yo, isGroup: props.esGrupo, names: props.nombres, chatName: props.chatName, onDelete: props.onDelete, forward: { chatId: props.chatId, jwt: props.jwt } });
   const colores = useColores();
   const margenes = useMargenes();
   // El teclado tapa el margen de la barra de navegación: la barra de escribir sube eso menos (20/10:
@@ -136,7 +142,7 @@ export function HiloScreen(props: {
   const { input } = field;
   const [focused, setFocused] = useState(false);
   // Photos, videos and files into the thread (José 06/12), with the chat's own clip, camera, paste and queue.
-  const attach = useThreadAttachments({ chatId: props.chatId, chatName: props.chatName, root: props.raiz?.seq ?? null, alsoInChat: enElChat, canPaste: threadCanPaste({ focused, editing: Boolean(editing), open: props.raiz !== null }), onSpent: () => setEnElChat(false), onError: setNotice });
+  const attach = useThreadAttachments({ chatId: props.chatId, chatName: props.chatName, root: props.raiz?.seq ?? null, alsoInChat: enElChat, canPaste: threadCanPaste({ focused, editing: Boolean(editing), open: props.raiz !== null && view.composer }), onSpent: () => setEnElChat(false), onError: setNotice });
   const mentions = useMenciones(props.mencionables);
   // «:hug» offers the emojis by name, as in the chat composer (José 17/11).
   const emojis = useEmojiShortcode();
@@ -152,7 +158,7 @@ export function HiloScreen(props: {
     setNotice('');
     setCreatingChecklist(false);
   }, [clave]);
-  const wantsKeyboard = Boolean(props.raiz && props.focusInput);
+  const wantsKeyboard = Boolean(props.raiz && props.focusInput && view.composer);
   useEffect(() => {
     if (!wantsKeyboard) return;
     // After the modal slides in: a focus during the animation is dropped on Android.
@@ -160,16 +166,17 @@ export function HiloScreen(props: {
     return () => clearTimeout(timer);
   }, [wantsKeyboard, clave]);
   // Las hojas viven DENTRO del modal del hilo: las del chat quedarían detrás.
-  const reacciones = useReaccionesEnPantalla({ mensajes: props.respuestas, reaccionar: props.reaccionar, yo: props.yo, nombres: props.nombres, fotos: props.fotos, alReaccionar: () => setBarraEn(null) });
-  const filas: Respuesta[] = [...props.respuestas, ...props.pendientes];
+  const reacciones = useReaccionesEnPantalla({ mensajes: view.replies, reaccionar: props.reaccionar, yo: props.yo, nombres: props.nombres, fotos: props.fotos, alReaccionar: () => setBarraEn(null) });
+  // A lane shows what the app sent there; what I am sending goes to the whole thread.
+  const rows: Respuesta[] = view.composer ? [...view.replies, ...props.pendientes] : [...view.replies];
   // From a notice: the tapped reply comes into view and is highlighted for a moment, like a quote in the chat.
   const [highlighted, setHighlighted] = useState<number | null>(null);
   /** Which opening already jumped, so a reply arriving later does not pull the list back. */
   const jumpedKey = useRef<string | null>(null);
-  const replyIndex = replyRowOf(filas, props.highlightReply);
+  const replyIndex = replyRowOf(rows, props.highlightReply);
   // The second pass runs later: the rows may have shrunk by then (`scrollToIndex out of range`, 06/11).
-  const latestRows = useRef(filas);
-  latestRows.current = filas;
+  const latestRows = useRef(rows);
+  latestRows.current = rows;
   useEffect(() => {
     if (props.raiz === null) jumpedKey.current = null;
     const key = `${clave}:${props.highlightReply}`;
@@ -256,20 +263,22 @@ export function HiloScreen(props: {
             <ArrowLeft size={22} color={colores['on-surface']} />
           </Pressable>
           <View className="min-w-0 flex-1">
-            <Text className="text-[17px] font-semibold text-on-surface">Hilo</Text>
+            <Text testID="titulo-hilo" className="text-[17px] font-semibold text-on-surface" numberOfLines={1}>{view.title}</Text>
             <Text className="text-[12px] text-on-surface-variant" numberOfLines={1}>
               {props.chatName}
             </Text>
           </View>
-          <Pressable testID="btn-checklist-hilo" accessibilityLabel="Crear un checklist en el hilo" onPress={() => { Keyboard.dismiss(); setCreatingChecklist(true); }} className="h-11 w-11 items-center justify-center">
-            <ClipboardCheck size={21} color={colores['on-surface-variant']} />
-          </Pressable>
+          {view.composer ? (
+            <Pressable testID="btn-checklist-hilo" accessibilityLabel="Crear un checklist en el hilo" onPress={() => { Keyboard.dismiss(); setCreatingChecklist(true); }} className="h-11 w-11 items-center justify-center">
+              <ClipboardCheck size={21} color={colores['on-surface-variant']} />
+            </Pressable>
+          ) : null}
         </View>
         {props.raiz ? (
           <FlatList
             ref={lista}
             renderScrollComponent={(propsDelScroll) => <ScrollConTeclado {...propsDelScroll} />}
-            data={filas}
+            data={rows}
             keyExtractor={(fila) => fila.clientKey}
             contentContainerStyle={{ padding: 12, gap: 8 }}
             // Shown once, already at the end, with the server's replies in (José 12/12).
@@ -281,10 +290,11 @@ export function HiloScreen(props: {
             {...listEnd.gestures}
             onScrollToIndexFailed={(fallo) => setTimeout(() => lista.current?.scrollToOffset({ offset: fallo.averageItemLength * fallo.index, animated: false }), 100)}
             ListHeaderComponent={flat ? (
-              <FlatThreadRoot root={props.raiz} name={props.nombres.get(String(props.raiz.senderId)) ?? nombreDe(String(props.raiz.senderId))} photo={props.fotos.get(String(props.raiz.senderId))} badge={badgeOf(String(props.raiz.senderId))} count={props.respuestas.length} myUserId={props.yo} names={props.nombres} jwt={props.jwt} onOpenPhoto={photoViewer.open} />
+              <FlatThreadRoot root={props.raiz} name={props.nombres.get(String(props.raiz.senderId)) ?? nombreDe(String(props.raiz.senderId))} photo={props.fotos.get(String(props.raiz.senderId))} badge={badgeOf(String(props.raiz.senderId))} count={view.replies.length} myUserId={props.yo} names={props.nombres} jwt={props.jwt} onOpenPhoto={photoViewer.open} />
             ) : (
-              <ThreadHeader root={props.raiz} name={nombreDe(String(props.raiz.senderId))} photo={props.fotos.get(String(props.raiz.senderId))} count={props.respuestas.length} jwt={props.jwt} me={props.yo} names={props.nombres} onOpenPhoto={photoViewer.open} />
+              <ThreadHeader root={props.raiz} name={nombreDe(String(props.raiz.senderId))} photo={props.fotos.get(String(props.raiz.senderId))} count={view.replies.length} jwt={props.jwt} me={props.yo} names={props.nombres} onOpenPhoto={photoViewer.open} />
             )}
+            ListEmptyComponent={view.empty ? <Text testID="carril-vacio" className="py-6 text-center text-[13px] text-on-surface-variant">{view.empty}</Text> : null}
             renderItem={({ item, index }) => {
               const mia = esPendiente(item) || String(item.senderId) === props.yo;
               const confirmada = esPendiente(item) ? null : item;
@@ -298,7 +308,7 @@ export function HiloScreen(props: {
                     ) : null}
                     <FlatMessageRow
                       item={item}
-                      previous={filas[index - 1]}
+                      previous={rows[index - 1]}
                       myUserId={props.yo}
                       jwt={props.jwt}
                       linkPreview
@@ -357,6 +367,15 @@ export function HiloScreen(props: {
             }}
           />
         ) : null}
+        {view.composer ? null : (
+          // A lane is the app's reel: nothing is written here, the whole thread is one tap away.
+          <View className="items-center border-t border-outline/10 bg-background px-4 pt-1" style={{ paddingBottom: margenes.pie }}>
+            <Pressable testID="btn-ver-todo-el-hilo" accessibilityRole="button" onPress={() => props.raiz && props.onOpenThread?.(props.raiz.seq)} className="min-h-[44px] justify-center rounded-full px-4">
+              <Text className="text-[14px] font-semibold text-primary">Ver todo el hilo</Text>
+            </Pressable>
+          </View>
+        )}
+        {view.composer ? (
         <KeyboardStickyView offset={{ closed: 0, opened: margenes.pie }}>
         {/* Lifted by the keyboard, the bar rides over the replies: the thread's background keeps them from showing between its buttons (18/12). */}
         <View pointerEvents="none" className="absolute inset-0 bg-background" />
@@ -401,6 +420,7 @@ export function HiloScreen(props: {
           <Text className="text-[13px] text-on-surface-variant">También enviar al chat</Text>
         </Pressable>
         </KeyboardStickyView>
+        ) : null}
       </View>
       </ChatKeyboardArea>
       {reacciones.hojas}
@@ -451,6 +471,8 @@ function ThreadRootBody(props: { root: ChatMessage; jwt: string; me: string; nam
   const { root } = props;
   if (isCardRoot(root, props.jwt)) return <TarjetaDelChat item={root} mia={false} jwt={props.jwt} yo={props.me} everyName={props.names} />;
   if (root.deletedAt) return <Text className={props.textClass}>Se eliminó este mensaje</Text>;
+  // An app's card, so its lane rows switch the lane here (José 23/12: the order's plant and site threads).
+  if (root.card) return <BotCardView card={root.card} chatId={root.chatId} seq={root.seq} jwt={props.jwt} visitId={root.clientRef?.visitId} clientRef={root.clientRef} />;
   return (
     <>
       {root.media ? <MessageMedia item={root} mine={false} flat onOpen={props.onOpenPhoto} /> : null}

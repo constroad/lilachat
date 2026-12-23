@@ -5,9 +5,11 @@ import { Camera, Check, ChevronRight, CircleCheck, Copy, FileText, ImagePlus, Li
 import { cardActionLayout, cardContextOf, visitBlocksOf, visitCardActionOf, visitKickerParts, formatClock, isOrderCard, reportCardTargetOf, viewableLinkOf, type BotCard, type CardAccent, type CardAction, type CardActionStyle, type CardContext, type CardTone, type VisitCardAction } from '@lilachat/shared';
 import { BotBlocksView } from './botBlocks/BotBlocksView';
 import { BotCardDetail } from './botBlocks/BotCardDetail';
-import { CardCommandContext, OpenServiceContext, OrderCardContext, SeesMoneyContext, useCardCommand, type CardCommand } from './botBlocks/cardCommand';
+import { CardCommandContext, CardLaneContext, OpenServiceContext, OrderCardContext, SeesMoneyContext, useCardCommand, type CardCommand } from './botBlocks/cardCommand';
 import { TONE as BLOCK_TONE } from './botBlocks/tones';
 import { copiarTexto } from './copiarTexto';
+import { ConversacionContext } from './contextoDeLaConversacion';
+import type { ThreadLane } from './hilos/threadLane';
 import { QuoteEmbedWeb } from './QuoteEmbedWeb';
 import { usePortalFileViewer } from '../spaces/clients/PortalFileViewer';
 import { InVisitCardContext, VisitActionContext } from '../spaces/visits/visitActionContext';
@@ -305,6 +307,9 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
   const run = useCardCommand();
   const openOrder = useContext(OrderCardContext);
   const openService = useContext(OpenServiceContext);
+  // A row with a lane opens THIS card's thread in that lane (José 23/12); a thread's reply or an answer only for me has none.
+  const openThread = useContext(ConversacionContext)?.onAbrirHilo;
+  const openLane = openThread && !props.still && props.seq > 0 ? (lane: ThreadLane) => openThread(props.seq, lane) : null;
   const runRow = run ? (line: string, _seq?: number, _context?: CardContext, label?: string) => run(line, props.seq, cardContextOf(card) ?? undefined, label) : null;
   const openVisit = useContext(VisitActionContext);
   const press = (action: CardAction) => pressOf(action, { openService, openQuoteEmbed: setQuoteEmbedId, openVisit, visitId: props.visitId, runRow, tap: (id) => void tap(id) });
@@ -322,6 +327,7 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
     <LiveCardKey.Provider value={liveCardKey(props.chatId, props.seq, props.still)}>
     <LiveEntryKey.Provider value={liveEntryKey(props.chatId, props.seq, props.answerId)}>
     <CardCommandContext.Provider value={runRow}>
+    <CardLaneContext.Provider value={openLane}>
     <div data-testid="tarjeta-bot" onClick={(event) => openCardUrl(card, event.target, openAddress)} className={`mb-1 w-[calc(100%-0.5rem)] overflow-hidden bg-surface text-on-surface ${visit ? 'max-w-sm rounded-[10px] border border-outline/15' : `rounded-[20px] ${card.blocks ? 'max-w-sm' : 'max-w-[286px]'}`} ${card.url ? 'cursor-pointer' : ''}`}>
       {card.accent ? <div data-testid="tarjeta-acento" aria-hidden className={`h-1 ${ACCENT_BAR(card.accent)}`} /> : null}
       <CardBody card={card} seq={props.seq} visitId={props.visitId} openOrder={openOrder} onShowDetail={() => setDetailOpen(true)} onOpen={openAddress} />
@@ -330,6 +336,7 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
       <CardOverlays card={card} visitId={props.visitId} error={error} detailOpen={detailOpen} onCloseDetail={() => setDetailOpen(false)} quoteEmbedId={quoteEmbedId} onCloseQuoteEmbed={() => setQuoteEmbedId(null)} workspaceId={props.workspaceId} chatId={props.chatId} jwt={props.jwt} />
     </div>
     {files.viewer}
+    </CardLaneContext.Provider>
     </CardCommandContext.Provider>
     </LiveEntryKey.Provider>
     </LiveCardKey.Provider>

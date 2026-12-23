@@ -18,6 +18,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
   - Sin leer: borde y fondo de marca, pastilla «Nuevo»; el lector dice «Hay respuestas sin leer» (16/11).
   - Lo alimentan `useHilosEnElChat.ts`, `useResumenesDeHilos.ts` y la instantánea por chat `hilosVistos.ts › seenThreadsOf`.
 - **Pantalla del hilo:** `HiloScreen.tsx` (diseño `e3-app-hilo`).
+- **Carriles: dos hilos en una tarjeta (23/12).** La tarjeta del pedido del cliente trae un hilo de planta y uno de obra. Una fila con `lane` de una tarjeta de app (en el chat, en su detalle o en la raíz del hilo abierto) abre el hilo de ESA tarjeta en ese carril: `useHilosEnElChat › abrir(seq, { lane, title })`, que llega por `accionesDeTarjeta › openThread` / `openLane`. `HiloScreen` muestra la raíz (la tarjeta, no su resumen) y solo `repliesOfLane` (`threadLane.ts › threadViewOf`), con el título de la fila. Sin barra de escribir, adjuntos, pegar ni checklist: abajo, «Ver todo el hilo» lo reabre entero. Carril vacío: «Todavía no hay nada aquí.». El chip y abrir sin carril siguen como siempre.
   - Raíz arriba con su tarjeta, su foto o su archivo y el pie (`ThreadRootBody`, 13/11).
   - Respuestas con la misma burbuja del chat; con «grupos como lista», filas planas (`FlatMessageRow.tsx`, diseño `s-02`). Desde el 25/11 un espacio también dibuja burbujas. **28/11**: la burbuja de una respuesta de bot dibuja su tarjeta (`BotCardView`, p. ej. el progreso) o su álbum (`BotFilesAlbum`) en vez del `body`, que es solo el resumen para la lista y los avisos (`threadBotContentOf` en `app/src/chat/threadReply.ts`). El cambio del 25/11 (3d0af72a) sacó los hilos de espacio de `FlatMessageRow`, que sí dibujaba la tarjeta, y en el APK se leían «4 fotos y 1 video» y «Avance del pedido». La web ya usaba `BurbujaDeMensaje` y quedó cubierta con un test.
   - Respuesta con foto, nota de voz o archivo: `ThreadMediaReply.tsx`, `threadReply.ts › isThreadMediaReply` (13/11).
@@ -49,6 +50,7 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 ### Web/PWA (`web/src/chat/`)
 
 - En un teléfono (16/12): abrir un hilo no levanta el teclado, enviar no lo cierra y el panel de emojis va en el lugar del teclado, como en el chat (detalle en `plataforma-fluidez-y-planes.md` › Plan 3).
+- **Carriles: dos hilos en una tarjeta (23/12).** Igual que en el APK: una fila con `lane` (en la tarjeta, su detalle o la raíz del panel) abre ese carril del hilo de la tarjeta (`CardLaneContext` → `onAbrirHilo(seq, { lane, title })` → `useHilosWeb › carril`). `PanelDeHilo` muestra la raíz como tarjeta, solo las respuestas del carril (`hilos/threadLane.ts › threadViewOf`) con el título de la fila, y en vez de la barra «Ver todo el hilo». Carril vacío: «Todavía no hay nada aquí.».
 - Panel del hilo como tercera columna a la derecha: `hilos/PanelDeHilo.tsx` (diseño `e3-web-hilo`). Desde el 16/12 su barra es la del chat (`writingBar/`): «+» para adjuntar, emoji y cámara dentro de la píldora, campo que crece y el panel de emojis como hoja propia, que sigue abierto al elegir uno.
 - En el panel no se eligen varios mensajes (14/12): el panel quita `selection` del contexto, así «Seleccionar» no sale y las respuestas nunca muestran casilla. Reenviar una respuesta sigue siendo de a una desde su menú.
   - En el teléfono, un modal abre encima del hilo (12/11).
@@ -102,6 +104,8 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 | Checklist en el hilo | Sí | Sí |
 
 ## 4. Historia reciente
+
+- **23/12** · Carriles: dos hilos en una tarjeta (José: la tarjeta del pedido del cliente lleva un hilo de planta, por unidad fotos, videos, vale, guía y cubicaje, y uno de obra, las 4 fotos de recepción). Un hilo sigue siendo uno: la respuesta de una app trae `thread_lane` (se guarda como `hiloCarril`) y una fila de la tarjeta con `lane` abre ese carril, solo lectura, con «Ver todo el hilo». APK (OTA, solo JS) y web. Archivos: `shared/src/threadLanes.ts`, `app/src/chat/threadLane.ts`, `web/src/chat/hilos/threadLane.ts`.
 
 - **17/12** · Web en el teléfono: «Atrás» cierra el hilo y deja el chat abierto (`PanelDeHilo` usa `useBackCloses`). José: «ingreso a un hilo, doy atrás y … se sale y vuelve al home». Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
   - Editando una respuesta, «Atrás» primero deja la edición.

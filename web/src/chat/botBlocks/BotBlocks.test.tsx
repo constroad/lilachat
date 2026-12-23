@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { validateBotCard } from '@lilachat/shared';
 import { BotCardView } from '../BotCardView';
 import { CardCommandContext } from './cardCommand';
+import { ConversacionContext, type ContextoDeLaConversacion } from '../contextoDeLaConversacion';
 
 /** The card kit on the web (§118.4, designs r155-*): a drawn tank, bars, the update time and the detail. */
 const card = validateBotCard({
@@ -327,5 +328,51 @@ describe('a card on a narrow phone', () => {
     expect(screen.getByTestId('bloque-chips')).toHaveClass('flex-wrap');
     expect(screen.getByText('administracion@inversionesportales.com').parentElement).toHaveClass('col-span-2');
     expect(screen.getByText('17 dic').parentElement).not.toHaveClass('col-span-2');
+  });
+});
+
+describe('a row with a lane opens that lane of the card\'s thread (José 23/12: the order\'s plant and site threads)', () => {
+  const order = validateBotCard({
+    title: 'PEDIDO · 260 m³',
+    fields: [],
+    blocks: [{ type: 'rows', rows: [{ label: 'Hilo de planta', value: '3 unidades', lane: 'planta' }, { label: 'Obra', value: '1', lane: 'obra', command: '/pedido obra' }, { label: 'Hilo de obra', value: '2 unidades', lane: 'obra' }] }],
+    detail: { title: 'Pedido', blocks: [{ type: 'rows', rows: [{ label: 'Hilo de obra', value: '2', lane: 'obra' }] }] },
+  });
+  const renderCard = (onAbrirHilo: ContextoDeLaConversacion['onAbrirHilo'], props: { still?: boolean } = {}) => {
+    if (!order.ok) throw new Error(order.message);
+    const conversation = { onAbrirHilo } as unknown as ContextoDeLaConversacion;
+    render(<ConversacionContext.Provider value={conversation}><CardCommandContext.Provider value={vi.fn()}><BotCardView card={order.card} chatId="c" seq={12} jwt="j" {...props} /></CardCommandContext.Provider></ConversacionContext.Provider>);
+  };
+
+  it('opens this card\'s thread in the lane, titled with the row', () => {
+    const open = vi.fn();
+    renderCard(open);
+    fireEvent.click(screen.getByTestId('fila-carril-0'));
+    expect(open).toHaveBeenCalledWith(12, { lane: 'planta', title: 'Hilo de planta' });
+  });
+
+  it('a command wins over the lane', () => {
+    const open = vi.fn();
+    renderCard(open);
+    expect(screen.queryByTestId('fila-carril-1')).toBeNull();
+    expect(screen.getByTestId('fila-comando-1')).toBeInTheDocument();
+  });
+
+  it('from the detail too, which closes first', () => {
+    const open = vi.fn();
+    renderCard(open);
+    fireEvent.click(screen.getByTestId('tarjeta-ver-detalle'));
+    fireEvent.click(within(screen.getByTestId('detalle-tarjeta')).getByTestId('fila-carril-0'));
+    expect(open).toHaveBeenCalledWith(12, { lane: 'obra', title: 'Hilo de obra' });
+    expect(screen.queryByTestId('detalle-tarjeta')).toBeNull();
+  });
+
+  it('a thread\'s reply or a chat without threads keeps the row as plain text', () => {
+    renderCard(vi.fn(), { still: true });
+    expect(screen.queryByTestId('fila-carril-0')).toBeNull();
+    cleanup();
+    renderCard(undefined);
+    expect(screen.queryByTestId('fila-carril-0')).toBeNull();
+    expect(screen.getByText('Hilo de planta')).toBeInTheDocument();
   });
 });

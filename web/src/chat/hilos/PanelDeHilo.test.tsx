@@ -283,4 +283,60 @@ describe('PanelDeHilo', () => {
     expect(screen.getByTestId('tarjeta-cabecera')).toBeInTheDocument();
     expect(screen.queryByText('4 fotos y 1 video')).toBeNull();
   });
+
+  // José 23/12: the client's order card carries a plant thread and a site thread.
+  describe('a lane of a card\'s thread', () => {
+    const orderRoot = { ...raiz, seq: 1, body: 'PEDIDO · 260 m³', card: { title: 'PEDIDO · 260 m³', fields: [], blocks: [{ type: 'rows', rows: [{ label: 'Hilo de planta', value: '3', tone: 'neutral', lane: 'planta' }, { label: 'Hilo de obra', value: '1', tone: 'neutral', lane: 'obra' }] }] } } as unknown as MensajeEnPantalla;
+    const plant = { ...respuesta, seq: 2, clientKey: 'p2', body: 'Vale de la unidad 1', senderId: 'w', hiloCarril: 'planta' } as MensajeEnPantalla;
+    const site = { ...respuesta, seq: 3, clientKey: 'o3', body: 'Recepción en obra', senderId: 'w', hiloCarril: 'obra' } as MensajeEnPantalla;
+    const person = { ...respuesta, seq: 4, clientKey: 'y4', body: 'Gracias' } as MensajeEnPantalla;
+    const renderPanel = (props: { lane?: { lane: string; title: string }; onWholeThread?: () => void; respuestas?: MensajeEnPantalla[]; onAbrirHilo?: ContextoDeLaConversacion['onAbrirHilo'] }) => {
+      Element.prototype.scrollIntoView = vi.fn();
+      render(
+        <ConversacionContext.Provider value={{ ...conversation, onAbrirHilo: props.onAbrirHilo ?? vi.fn() }}>
+          <PanelDeHilo chat={chat} raiz={orderRoot} respuestas={props.respuestas ?? [plant, site, person]} lane={props.lane} onWholeThread={props.onWholeThread} yo="yo" nombres={new Map()} onEnviar={vi.fn()} onReintentar={vi.fn()} onDescartar={vi.fn()} onEdit={vi.fn()} onCerrar={vi.fn()} />
+        </ConversacionContext.Provider>
+      );
+    };
+
+    it('shows the root card, then only that lane\'s replies under the row\'s title, with no composer', () => {
+      renderPanel({ lane: { lane: 'planta', title: 'Hilo de planta' } });
+      expect(screen.getByTestId('titulo-hilo')).toHaveTextContent('Hilo de planta');
+      expect(within(screen.getByTestId('raiz-del-hilo')).getByTestId('tarjeta-bot')).toBeInTheDocument();
+      expect(screen.getByText('Vale de la unidad 1')).toBeInTheDocument();
+      expect(screen.queryByText('Recepción en obra')).toBeNull();
+      expect(screen.queryByText('Gracias')).toBeNull();
+      expect(screen.queryByTestId('input-hilo')).toBeNull();
+      expect(screen.queryByTestId('btn-adjuntar-hilo')).toBeNull();
+      expect(screen.queryByTestId('btn-checklist-hilo')).toBeNull();
+    });
+
+    it('«Ver todo el hilo» asks for the whole thread', () => {
+      const whole = vi.fn();
+      renderPanel({ lane: { lane: 'obra', title: 'Hilo de obra' }, onWholeThread: whole });
+      fireEvent.click(screen.getByTestId('btn-ver-todo-el-hilo'));
+      expect(whole).toHaveBeenCalledTimes(1);
+    });
+
+    it('an empty lane says so', () => {
+      renderPanel({ lane: { lane: 'obra', title: 'Hilo de obra' }, respuestas: [plant] });
+      expect(screen.getByTestId('carril-vacio')).toHaveTextContent('Todavía no hay nada aquí.');
+    });
+
+    it('a lane row of the root switches the lane of this same thread', () => {
+      const open = vi.fn();
+      renderPanel({ lane: { lane: 'planta', title: 'Hilo de planta' }, onAbrirHilo: open });
+      fireEvent.click(screen.getByTestId('fila-carril-1'));
+      expect(open).toHaveBeenCalledWith(1, { lane: 'obra', title: 'Hilo de obra' });
+    });
+
+    it('without a lane it is the whole thread, as always', () => {
+      renderPanel({});
+      expect(screen.getByTestId('titulo-hilo')).toHaveTextContent('Hilo');
+      expect(screen.getByText('Gracias')).toBeInTheDocument();
+      expect(screen.getByText('Recepción en obra')).toBeInTheDocument();
+      expect(screen.getByTestId('input-hilo')).toBeInTheDocument();
+      expect(screen.queryByTestId('btn-ver-todo-el-hilo')).toBeNull();
+    });
+  });
 });

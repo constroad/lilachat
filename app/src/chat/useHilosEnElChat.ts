@@ -8,6 +8,7 @@ import type { ChatMessage, PendingMessage } from './useChat';
 import { filaDeArchivoEnCola } from './filasDelChat';
 import { pendingOfThread } from './threadReply';
 import type { useArchivosDelChat } from './useArchivosDelChat';
+import type { ThreadLane } from './threadLane';
 
 /**
  * Los hilos dentro de la conversación (E3, 20/10): qué se ve en el chat (las
@@ -29,13 +30,17 @@ export function useHilosEnElChat(params: {
 }) {
   const { chatId, yo, jwt, messages, pending, queued, openThread, requestedAt } = params;
   const [abierto, setAbierto] = useState<number | null>(null);
+  /** Only one lane of a card's thread (José 23/12); `null`: the whole thread, as always. */
+  const [carril, setCarril] = useState<ThreadLane | null>(null);
   /** Opened by «Responder» (pending 110): the reply field takes the keyboard. */
   const [typing, setTyping] = useState(false);
   const [remotas, setRemotas] = useState<ChatMessage[]>([]);
   /** The root as the server has it: a thread opened from a notice may be older than the window the chat loaded. */
   const [raizRemota, setRaizRemota] = useState<ChatMessage | null>(null);
   useEffect(() => {
-    if (openThread !== undefined) setAbierto(openThread);
+    if (openThread === undefined) return;
+    setAbierto(openThread);
+    setCarril(null);
   }, [openThread, requestedAt]);
   const [, setVersion] = useState(0);
   /** The server answered for the open thread (José 12/12: its replies arrived after it showed and it jumped). */
@@ -93,16 +98,23 @@ export function useHilosEnElChat(params: {
     hiloConNuevas: threadHasNew,
     withNewReplies,
     abierto,
-    abrir: useCallback((seq: number) => {
+    carril,
+    abrir: useCallback((seq: number, lane?: ThreadLane) => {
       setTyping(false);
       setAbierto(seq);
+      // Only a real lane: a caller that hands over anything else opens the whole thread.
+      setCarril(typeof lane?.lane === 'string' ? lane : null);
     }, []),
     escribirEn: useCallback((seq: number) => {
       setTyping(true);
       setAbierto(seq);
+      setCarril(null);
     }, []),
     focusInput: typing,
-    cerrar: useCallback(() => setAbierto(null), []),
+    cerrar: useCallback(() => {
+      setAbierto(null);
+      setCarril(null);
+    }, []),
     raiz: abierto === null ? null : (messages.find((mensaje) => mensaje.seq === abierto) ?? (raizRemota?.seq === abierto ? raizRemota : null)),
     respuestas,
     remoteLoaded,

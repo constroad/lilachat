@@ -253,7 +253,7 @@ export function ChatScreen({
   // José 13/11: the technical visit, from its channel or the 1:1 with the app (off until he turns it on).
   const visitDoor = useVisitDoor({ jwt: credential.jwt, spaceId: workspaceId, chatId });
   const prospectDoor = useProspectDoor({ jwt: credential.jwt, spaceId: workspaceId, chatId, me: credential.userId, name: nombreVisible, enabled: Boolean(prospect) }); // A Dali prospect's channel (dl-02).
-  const accionesDeTarjeta = useMemo(() => ({ editarRecordatorio: puedeEditarRecordatorios ? (recordatorio: AgendaReminder) => setCreando({ recordatorio }) : undefined, callBack: callBack.actions, runLine, openOrderCard: channelWork.openOrderCard, openVisit: visitDoor.openVisit, openService: channelWork.openService, seesMoney: Boolean(channelWork.client?.access?.money) }), [puedeEditarRecordatorios, callBack.actions, runLine, channelWork.openOrderCard, channelWork.openService, channelWork.client?.access?.money, visitDoor.openVisit]);
+  const accionesDeTarjeta = useMemo(() => ({ editarRecordatorio: puedeEditarRecordatorios ? (recordatorio: AgendaReminder) => setCreando({ recordatorio }) : undefined, callBack: callBack.actions, runLine, openOrderCard: channelWork.openOrderCard, openVisit: visitDoor.openVisit, openService: channelWork.openService, seesMoney: Boolean(channelWork.client?.access?.money), openThread: encrypted ? undefined : hilos.abrir }), [encrypted, hilos.abrir, puedeEditarRecordatorios, callBack.actions, runLine, channelWork.openOrderCard, channelWork.openService, channelWork.client?.access?.money, visitDoor.openVisit]);
   const subtitulo = useChatSubtitle({ fueraDelGrupo, esBorrador, esGrupo: esGrupoChat, workspaceId, escriben: [...escribiendo], otroEnLinea, otroEstado: otherStatus, ultimaVez, nombres: nombresDelGrupo, totalMembers: grupo.members.length, yo: credential.userId });
   const fotoVisible = infoPropia.avatarUrl ?? chatAvatarUrl;
 
@@ -547,6 +547,7 @@ export function ChatScreen({
       {used.fotos ? <EnviarFotos fotos={fotosElegidas} onCancelar={cerrarFotos} onEnviar={(lista, opciones) => void alEnviarFotos(lista, opciones)} /> : null}
       {used.hilo ? (<HiloScreen
         raiz={hilos.raiz} highlightReply={highlightReply} focusInput={hilos.focusInput}
+        lane={hilos.carril ?? undefined} onOpenThread={hilos.abrir}
         chatId={chatId}
         chatName={chatName}
         yo={credential.userId} jwt={credential.jwt}

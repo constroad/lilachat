@@ -9,6 +9,7 @@ import { VisitFigures, VisitText } from '../../spaces/visits/VisitCardBlocks';
 import { Avatar } from '../../ui/Avatar';
 import { useColores } from '../../ui/tema';
 import { useAccionesDeTarjeta } from '../accionesDeTarjeta';
+import { threadLaneFor } from '../threadLane';
 import { BlockChart } from './BlockChart';
 import { BlockSection, BlockStat, BlockTiles } from './BlockDesign';
 import { BlockGallery } from './BlockGallery';
@@ -127,10 +128,11 @@ function RowBody({ row, tappable }: { row: RowsBlock['rows'][number]; tappable: 
 
 /**
  * Rows for the detail: label and value, an optional mini bar and a second line (districts, today's readings, who is missing).
- * One with a command runs it on a tap (José, 05/11); one with a link opens it like an attachment does (José 27/11).
+ * One with a command runs it on a tap (José, 05/11); one with a lane opens that lane of the card's thread (José 23/12);
+ * one with a link opens it like an attachment does (José 27/11).
  */
 function Rows({ rows }: { rows: RowsBlock['rows'] }) {
-  const { runLine } = useAccionesDeTarjeta();
+  const { runLine, openLane } = useAccionesDeTarjeta();
   return (
     <View testID="bloque-filas">
       {rows.map((row, index) => {
@@ -138,6 +140,8 @@ function Rows({ rows }: { rows: RowsBlock['rows'] }) {
         const frame = `min-h-[44px] justify-center py-2 ${index ? 'border-t border-outline/10' : ''}`;
         const { command, url } = row;
         if (runLine && command) return <Pressable key={key} testID={`fila-comando-${index}`} accessibilityRole="button" accessibilityLabel={row.label} onPress={() => runLine(command)} className={frame}><RowBody row={row} tappable /></Pressable>;
+        const lane = command ? undefined : threadLaneFor(row.lane, row.label);
+        if (openLane && lane) return <Pressable key={key} testID={`fila-carril-${index}`} accessibilityRole="button" accessibilityLabel={row.label} onPress={() => openLane(lane)} className={frame}><RowBody row={row} tappable /></Pressable>;
         if (url && !command) return <Pressable key={key} testID={`fila-enlace-${index}`} accessibilityRole="link" accessibilityLabel={row.label} onPress={() => void Linking.openURL(url)} className={frame}><RowBody row={row} tappable /></Pressable>;
         return <View key={key} className={frame}><RowBody row={row} tappable={false} /></View>;
       })}

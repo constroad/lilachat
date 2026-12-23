@@ -23,6 +23,7 @@ import { comoMensaje, usePendientesDeArchivos } from './colaDeArchivos';
 import { colaDeArchivosWeb, usarJwtParaSubir } from './colaDeArchivosWeb';
 import { aplicarEntrante } from '../local/mensajesLocales';
 import { useHilosWeb } from './hilos/useHilosWeb';
+import type { ThreadLane } from './hilos/threadLane';
 import { useVoiceNoteQueue } from './useVoiceNoteQueue';
 import { PanelDeHilo } from './hilos/PanelDeHilo';
 import { CardCommandContext, type CardCommand } from './botBlocks/cardCommand';
@@ -214,9 +215,9 @@ export function ConversacionConAcciones(
   const nombreDe = useCallback((id: string) => (id === yo ? 'Tú' : (nombres.get(id) ?? 'Alguien')), [yo, nombres]);
   const textoLocal = useCallback((seq: number) => citado(seq)?.body, [citado]);
   const abrirHilo = useCallback(
-    (seq: number) => {
+    (seq: number, lane?: ThreadLane) => {
       setInfoAbierta(false);
-      hilos.abrir(seq);
+      hilos.abrir(seq, lane);
     },
     [hilos.abrir]
   );
@@ -370,6 +371,8 @@ export function ConversacionConAcciones(
           chat={chat}
           raiz={hilos.raiz}
           respuestas={hilos.respuestas}
+          lane={hilos.carril ?? undefined}
+          onWholeThread={() => hilos.abrir(hilos.raiz!.seq)}
           yo={yo}
           nombres={nombres}
           photos={photos}

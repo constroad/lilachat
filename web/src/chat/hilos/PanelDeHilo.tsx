@@ -18,6 +18,7 @@ import { EmojiPanel, useEmojiPanel } from '../writingBar/EmojiPanel';
 import { ComposerCameraButton } from '../camera/ComposerCameraButton';
 import type { TypedCaption } from '../EnviarArchivos';
 import { useBackCloses } from '../../pwa/useBackCloses';
+import { threadViewOf, type ThreadLane } from './threadLane';
 
 /** Lo escrito y no mandado en cada hilo, mientras la pestaña está abierta. */
 const borradores = new Map<string, string>();
@@ -32,6 +33,10 @@ export function PanelDeHilo(props: {
   chat: ChatSummary;
   raiz: MensajeEnPantalla;
   respuestas: MensajeEnPantalla[];
+  /** One lane of a card's thread (José 23/12): only its replies, under the row's title, and no composer. */
+  lane?: ThreadLane;
+  /** «Ver todo el hilo» from a lane: the same thread, whole, with its composer. */
+  onWholeThread?: () => void;
   yo: string;
   nombres: ReadonlyMap<string, string>;
   photos?: ReadonlyMap<string, string>;
@@ -53,6 +58,7 @@ export function PanelDeHilo(props: {
   onFiles?: (files: File[], alsoInChat: boolean, typed?: TypedCaption) => void;
 }) {
   const clave = `${props.chat.id}:${props.raiz.seq}`;
+  const view = threadViewOf(props.respuestas, props.lane);
   useBackCloses(true, props.onCerrar);
   const [enElChat, setEnElChat] = useState(false);
   const [editing, setEditing] = useState<MensajeEnPantalla | null>(null);
@@ -99,14 +105,14 @@ export function PanelDeHilo(props: {
     // Opening a thread puts the cursor in its reply field, as in Slack: typing never lands in the main chat (pending 110).
     // On a phone it would raise the keyboard over the thread just opened (José 16/12).
     if (!hasTouchKeyboard()) field.focus();
-  }, [clave]);
+  }, [clave, props.lane?.lane]);
   // Braces on purpose: recent Chrome returns a Promise from scrollIntoView, and a returned value is taken as the cleanup.
   useEffect(() => {
     fin.current?.scrollIntoView?.({ block: 'end' });
-  }, [props.respuestas.length]);
+  }, [view.replies.length]);
   const nombreDe = (id: string) => (id === props.yo ? 'Tú' : (props.nombres.get(id) ?? 'Alguien'));
   const canAttach = Boolean(props.onFiles) && !editing;
-  const cuantas = props.respuestas.filter((uno) => !uno.estado).length;
+  const cuantas = view.replies.filter((uno) => !uno.estado).length;
 
   const stopEditing = () => {
     setEditing(null);
@@ -138,10 +144,10 @@ export function PanelDeHilo(props: {
     <aside data-testid="panel-hilo" className="fixed inset-0 z-30 flex flex-col bg-background lg:static lg:z-auto lg:w-[400px] lg:shrink-0 lg:border-l lg:border-outline/15">
       <header className="flex items-center gap-3 border-b border-outline/15 bg-surface px-3 py-3">
         <div className="min-w-0 flex-1 pl-1">
-          <h2 className="text-base font-semibold">Hilo</h2>
+          <h2 data-testid="titulo-hilo" className="truncate text-base font-semibold">{view.title}</h2>
           <p className="truncate text-[12px] text-on-surface-variant">{props.chat.name ?? props.chat.phone ?? 'Conversación'}</p>
         </div>
-        {props.chat.encrypted ? null : (
+        {props.chat.encrypted || !view.composer ? null : (
           <button type="button" data-testid="btn-checklist-hilo" aria-label="Crear un checklist en el hilo" title="Checklist en el hilo" onClick={() => setCreatingChecklist(true)} className="grid h-11 w-11 place-items-center rounded-full text-on-surface-variant hover:bg-background">
             <ClipboardCheck size={19} />
           </button>
@@ -162,8 +168,9 @@ export function PanelDeHilo(props: {
             {props.raiz.deletedAt ? 'Se eliminó este mensaje' : props.raiz.ref ? (
               // A reminder, poll, event or checklist opens its thread as its card (Wilson, 30/10: it read as plain text).
               <ConversacionContext.Provider value={threadContext}><TarjetaDelMensaje mensaje={props.raiz} mio={false} conAutor={false} /></ConversacionContext.Provider>
-            ) : props.raiz.media ? (
-              // A photo or a file is what the chat shows, with its caption (José 13/11: the voucher's thread read «Archivo»).
+            ) : props.raiz.media || props.raiz.card ? (
+              // A photo or a file is what the chat shows, with its caption (José 13/11: the voucher's thread read «Archivo»);
+              // an app's card too, so its lane rows switch the lane here (José 23/12).
               <ConversacionContext.Provider value={threadContext}><MessageContent mensaje={props.raiz} mio={false} /></ConversacionContext.Provider>
             ) : props.raiz.body ? <TextoDelMensaje clave={`raiz-${props.raiz.clientKey}`} texto={props.raiz.body} menciones={props.raiz.menciones} nombres={props.nombres} yo={props.yo} mio={false} /> : ''}
           </div>
@@ -174,17 +181,18 @@ export function PanelDeHilo(props: {
           <span className="h-px flex-1 bg-outline/15" />
         </div>
         <ConversacionContext.Provider value={threadContext}>
-        {props.respuestas.map((mensaje, indice) => {
-          const anterior = props.respuestas[indice - 1];
+        {view.empty ? <p data-testid="carril-vacio" className="py-6 text-center text-[13px] text-on-surface-variant">{view.empty}</p> : null}
+        {view.replies.map((mensaje, indice) => {
+          const previousReply = view.replies[indice - 1];
           const mio = mensaje.senderId === props.yo;
           return (
             <BurbujaDeMensaje
               key={mensaje.clientKey}
               mensaje={mensaje}
               mio={mio}
-              agrupado={anterior?.senderId === mensaje.senderId}
+              agrupado={previousReply?.senderId === mensaje.senderId}
               ultimoDelGrupo
-              conAutor={props.chat.kind === 'group' && !mio && anterior?.senderId !== mensaje.senderId}
+              conAutor={props.chat.kind === 'group' && !mio && previousReply?.senderId !== mensaje.senderId}
               chat={props.chat}
               flat={threadContext.flat}
               onReintentar={props.onReintentar}
@@ -196,6 +204,7 @@ export function PanelDeHilo(props: {
         <div ref={fin} />
         {creatingChecklist ? <CreateChecklistOverlay jwt={parent.jwt} chatId={props.chat.id} threadOf={props.raiz.seq} onClose={() => setCreatingChecklist(false)} /> : null}
       </div>
+      {view.composer ? (
       <footer className="flex flex-col px-2.5 pb-3 pt-1.5">
         <EmojiPanel
           open={emojiPanel.open}
@@ -242,6 +251,14 @@ export function PanelDeHilo(props: {
           También enviar al chat
         </label>
       </footer>
+      ) : (
+        // A lane is the app's reel: nothing is written here, the whole thread is one tap away.
+        <footer className="flex justify-center border-t border-outline/15 px-3 py-2">
+          <button type="button" data-testid="btn-ver-todo-el-hilo" onClick={props.onWholeThread} className="min-h-[44px] rounded-full px-4 text-[13px] font-semibold text-primary hover:bg-surface">
+            Ver todo el hilo
+          </button>
+        </footer>
+      )}
     </aside>
   );
 }

@@ -171,7 +171,7 @@ async function publishText(installation: Installation, chatId: Types.ObjectId, p
     ...(post.location && !slot ? { location: post.location } : {}),
     ...(contact ? { contact } : {}),
     ...(sharedBy ? { sharedBy } : {}),
-    ...(post.threadOf ? { hiloDe: post.threadOf } : {}),
+    ...(post.threadOf ? { hiloDe: post.threadOf, ...(post.threadLane ? { hiloCarril: post.threadLane } : {}) } : {}),
   });
   const extra = extraOf(post, prospect);
   if (Object.keys(extra).length && !result.duplicate) await MessageModel.updateOne({ _id: result.message._id }, { $set: extra });

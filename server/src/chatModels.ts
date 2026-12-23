@@ -216,6 +216,8 @@ export interface Message {
   hiloDe?: number;
   /** La respuesta del hilo se ve también en el chat («También enviar al chat»). */
   enElChat?: boolean;
+  /** The lane of an app's reply inside its thread (José 23/12: the order's plant and site threads, `threadLanes.ts`). */
+  hiloCarril?: string;
   /** En la RAÍZ: cuántas respuestas, la última y los 3 últimos que respondieron. */
   hilo?: ResumenDeHilo;
   /** Reacciones (20/10): una por persona, en el orden en que llegaron. */
@@ -412,6 +414,7 @@ const messageSchema = new Schema<Message>(
     },
     hiloDe: { type: Number },
     enElChat: { type: Boolean },
+    hiloCarril: { type: String },
     hilo: { type: new Schema({ respuestas: { type: Number, default: 0 }, ultimaEn: Date, ultimaSeq: Number, autores: { type: [String], default: undefined } }, { _id: false }) },
     reacciones: {
       type: [new Schema({ userId: { type: String, required: true }, emoji: { type: String, required: true }, en: { type: Date, required: true } }, { _id: false })],

@@ -102,6 +102,8 @@ export async function sendMessage(params: {
   /** E3: respuesta en el hilo de este `seq` (`hilos.ts`). */
   hiloDe?: number;
   enElChat?: boolean;
+  /** Its lane inside the thread: only an app's reply carries one (`bots/botMessages.ts`). */
+  hiloCarril?: string;
   /** The wink of a `guino` message (`ensureFunAllowed` validated it). */
   wink?: string;
   /** A shared contact (pending 9, `contactShareRoutes.ts` validated it). */
@@ -190,7 +192,7 @@ export async function sendMessage(params: {
       ...(params.location && !params.envelope ? { location: params.location } : {}),
       replyToSeq: params.replyToSeq,
       ...(menciones.length > 0 ? { menciones } : {}),
-      ...(params.hiloDe !== undefined ? { hiloDe: params.hiloDe, ...(params.enElChat ? { enElChat: true } : {}) } : {}),
+      ...(params.hiloDe !== undefined ? { hiloDe: params.hiloDe, ...(params.enElChat ? { enElChat: true } : {}), ...(params.hiloCarril ? { hiloCarril: params.hiloCarril } : {}) } : {}),
       autoReply: params.autoReply ?? false,
       ...(disappearsAt ? { disappearsAt } : {}),
       at: new Date(),

@@ -14,6 +14,7 @@ import { BotBlocksView } from './botBlocks/BotBlocksView';
 import { BotCardDetail } from './botBlocks/BotCardDetail';
 import { TONE_COLOR } from './botBlocks/tones';
 import { cardWidthOf } from './cardWidth';
+import type { ThreadLane } from './threadLane';
 import { useAvailableWidth } from '../ui/availableWidth';
 import { LiveCardKey, LiveEntryKey } from './botBlocks/liveCard';
 import { liveCardKey, liveEntryKey } from '@lilachat/shared';
@@ -267,7 +268,9 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
   // The kit (§118.4): the detail opens in a sheet with the data that came with the message.
   const [detailOpen, setDetailOpen] = useState(false);
   const actions = useAccionesDeTarjeta();
-  const { runLine, openVisit, openService } = actions;
+  const { runLine, openVisit, openService, openThread } = actions;
+  // A row with a lane opens THIS card's thread in that lane (José 23/12); a thread's reply or an answer only for me has none.
+  const openLane = openThread && !props.still && props.seq > 0 ? (lane: ThreadLane) => openThread(props.seq, lane) : undefined;
   const runRow = runLine ? (line: string, _seq?: number, _context?: CardContext, label?: string) => runLine(line, props.seq, cardContextOf(card) ?? undefined, label) : undefined;
   const { sent, error, tap } = useCardActionTap(props.chatId, props.jwt, props.seq);
   // A button with a `command` runs its line and the card stays open: its form can be closed.
@@ -291,7 +294,7 @@ export function BotCardView(props: { card: BotCard; chatId: string; seq: number;
   return (
     <LiveCardKey.Provider value={liveCardKey(props.chatId, props.seq, props.still)}>
     <LiveEntryKey.Provider value={liveEntryKey(props.chatId, props.seq, props.answerId)}>
-    <AccionesDeTarjetaContext.Provider value={{ ...actions, runLine: runRow }}>
+    <AccionesDeTarjetaContext.Provider value={{ ...actions, runLine: runRow, openLane }}>
     <View testID="tarjeta-bot" className={cardFrameClass(Boolean(props.bare), visit)} style={{ minWidth: Math.min(CARD_MIN_FILL, width), maxWidth: card.blocks ? width : Math.min(CARD_TEXT_WIDTH, width), width: card.blocks ? width : undefined }}>
       {card.accent ? <View testID="tarjeta-acento" style={{ height: ACCENT_HEIGHT, backgroundColor: colors[ACCENT_COLOR(card.accent)] }} /> : null}
       <CardBody card={card} onOpen={openAddress}>

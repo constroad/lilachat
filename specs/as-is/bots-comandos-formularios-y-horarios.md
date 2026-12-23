@@ -97,6 +97,8 @@ Contrato: `specs/BOTS-API.spec.md` §c-bis a §c-vicies, §c-octodecies (formula
 **Tu cuenta en la app** (`botLink.ts`): `GET/DELETE /api/workspaces/:id/apps/:appId/link`.
 Pregunta a la app por `link.status` y `link.revoke`. Lilachat no guarda nada.
 
+- **Fila con `lane` (23/12):** en una tarjeta, `command` gana; si no hay, una fila con `lane` abre el hilo de la tarjeta en ese carril (APK `BotBlocksView`/`BotCardDetail`, web igual; el detalle se cierra primero) y su `url` se ignora. Ver `chat-hilos.md`.
+
 ### Shared
 
 - `botCommands.ts`: lista «/», parseo, resultados.

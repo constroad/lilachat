@@ -99,6 +99,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - Una fila o un botón con `command` corre esa línea para quien toca (05/11). Ver el archivo de comandos.
 - Una fila con `url` (https, hasta 500, sin cortar) se abre al tocarla, en la tarjeta y en su detalle (27/11):
   pestaña nueva en la web, `Linking.openURL` en el APK, con la «›» de siempre. Con `command` gana `command`.
+- Una fila con `lane` abre el hilo de la tarjeta mostrando solo las respuestas de ese carril (`thread_lane` en el POST; 23/12, la tarjeta del pedido del cliente: planta y obra). Con `command` gana `command`; con `lane` se descarta `url`.
 - Una tarjeta pesa hasta 16 KB con su detalle. Los textos no se cortan con «…» (`upToWord`).
 
 **Eventos hacia la app** (`botEvents.ts`, `botTriggers.ts`, `botLoopback.ts`).

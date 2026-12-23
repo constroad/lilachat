@@ -1,3 +1,4 @@
+import { threadLaneOf } from './threadLanes.js';
 import { cutAtWord } from './textCut.js';
 import { uploadIdsOf, type BotUploadRef } from './botUploads.js';
 import { normalizePeruPhone } from './phone.js';
@@ -63,7 +64,7 @@ export type BotAsContact = { name?: string; phone?: string; sentAt?: string };
 export type BotContact = { name: string; phone: string };
 /** An app pins ITS message for some hours (José 17/12); it goes by itself. */
 export type BotPin = { hours: number };
-export type BotPost = { target: BotTarget; text?: string; card?: BotCard; /** Photos and videos drawn as a person's album (José via agentes 09/11). */ files?: GalleryItem[]; /** Files of `POST /api/bots/files` (José 17/11): each one its own message, a document as a file card; an audio may carry its length and waveform (José 27/11). */ uploads?: BotUploadRef[]; checklist?: BotChecklist; /** A WhatsApp location, forwarded as its own message (agentes 23/11). */ location?: SharedLocation; contact?: BotContact; threadOf?: number; clientRef?: BotClientRef; mentionUserIds?: string[]; asContact?: BotAsContact; /** It stays pinned in the chat that long (José 17/12). */ pin?: BotPin; idempotencyKey: string };
+export type BotPost = { target: BotTarget; text?: string; card?: BotCard; /** Photos and videos drawn as a person's album (José via agentes 09/11). */ files?: GalleryItem[]; /** Files of `POST /api/bots/files` (José 17/11): each one its own message, a document as a file card; an audio may carry its length and waveform (José 27/11). */ uploads?: BotUploadRef[]; checklist?: BotChecklist; /** A WhatsApp location, forwarded as its own message (agentes 23/11). */ location?: SharedLocation; contact?: BotContact; threadOf?: number; /** Its lane inside that thread (José 23/12, `threadLanes.ts`). */ threadLane?: string; clientRef?: BotClientRef; mentionUserIds?: string[]; asContact?: BotAsContact; /** It stays pinned in the chat that long (José 17/12). */ pin?: BotPin; idempotencyKey: string };
 export type BotPostError = { ok: false; error: 'invalid_request'; message: string };
 
 export const BOT_LIMITS = { text: 4000, idempotencyKey: 120, fields: 12, actions: 3, /** lv01: Marcar punto, Entrevista, Foto suelta, Terminar and the croquis (agentes 14/11). */ visitActions: 5, actionValue: 2000, kicker: 60, title: 120, subtitle: 120, footer: 120, status: 24, label: 40, value: 120, linkLabel: 40, actionLabel: 24, actionId: 40, url: 500, mentionUserIds: 10 };
@@ -333,6 +334,11 @@ export function validateBotPost(raw: unknown): { ok: true; post: BotPost } | Bot
     post.contact = { name: cleaned.name, phone: cleaned.phone };
   }
   if (Number.isInteger(body.thread_of) && Number(body.thread_of) > 0) post.threadOf = Number(body.thread_of);
+  if (body.thread_lane !== undefined) {
+    const lane = threadLaneOf(body.thread_lane);
+    if (!lane || !post.threadOf) return refuse('thread_lane va con thread_of y es una palabra corta en minúsculas («planta», «obra»).');
+    post.threadLane = lane;
+  }
   const mentionUserIds = (Array.isArray(body.mention_user_ids) ? body.mention_user_ids : [])
     .filter((one): one is string => typeof one === 'string' && one.length > 0 && one.length <= 64)
     .slice(0, BOT_LIMITS.mentionUserIds);

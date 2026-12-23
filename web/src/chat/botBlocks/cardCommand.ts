@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { CardContext } from '@lilachat/shared';
+import type { ThreadLane } from '../hilos/threadLane';
 
 /**
  * Runs a row's line, with the `seq` of its card when it is stored and what a form shows of that card (design gst-02);
@@ -10,6 +11,9 @@ export type CardCommand = (line: string, seq?: number, context?: CardContext, la
 export const CardCommandContext = createContext<CardCommand | null>(null);
 
 export const useCardCommand = () => useContext(CardCommandContext);
+
+/** A row with a `lane` opens its card's thread in that lane (José 23/12); `null` where the card has no thread to open. */
+export const CardLaneContext = createContext<((lane: ThreadLane) => void) | null>(null);
 
 /** Opens the order of a card's message in «Servicios»; `null` outside a client's channel. */
 export const OrderCardContext = createContext<((seq: number) => void) | null>(null);

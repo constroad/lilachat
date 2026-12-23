@@ -3,6 +3,7 @@ import type { AgendaReminder, WinkId } from '@lilachat/shared';
 import type { DetalleDelChat } from './useDetalleDelChat';
 import type { MessageSelectionController } from './seleccion/useMessageSelection';
 import type { ChatSummary, MensajeEnPantalla } from './types';
+import type { ThreadLane } from './hilos/threadLane';
 
 /** Lo que se puede pedir sobre un mensaje desde su menú (W2). */
 export type AccionSobreMensaje = 'responder' | 'hilo' | 'copiar' | 'reenviar' | 'seleccionar' | 'editar' | 'info' | 'eliminar' | 'fijar' | 'desfijar' | 'destacar' | 'quitarDestacado';
@@ -49,7 +50,8 @@ export type ContextoDeLaConversacion = {
   puedeFijar: boolean;
   fijados: ReadonlySet<number>;
   /** E3: abrir el hilo de una raíz, y si tiene respuestas que no vi. Sin esto (en el panel del hilo), no hay chip. */
-  onAbrirHilo?: (seq: number) => void;
+  /** `lane`: only that lane of a card's thread, without the composer (José 23/12). */
+  onAbrirHilo?: (seq: number, lane?: ThreadLane) => void;
   hiloConNuevas?: (seq: number) => boolean;
   /** Reaccionar (20/10). Sin esto (chat secreto), no hay botón. */
   onReaccionar?: (seq: number, emoji: string | null) => void;

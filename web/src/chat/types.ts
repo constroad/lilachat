@@ -124,6 +124,8 @@ export type ChatMessage = {
   /** E3: respuesta en el hilo de este `seq`; `enElChat` = también en el chat. */
   hiloDe?: number;
   enElChat?: boolean;
+  /** An app's reply in a lane of its card's thread («planta», «obra»; José 23/12). */
+  hiloCarril?: string;
   /** En la raíz: el resumen de su hilo. */
   hilo?: ResumenDeHiloEnCliente;
   /** Reacciones (20/10): una por persona. */

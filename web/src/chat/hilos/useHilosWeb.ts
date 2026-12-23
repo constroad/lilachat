@@ -5,6 +5,7 @@ import { aplicarResumenDeHilo } from '../../local/mensajesLocales';
 import { announceActivityRead } from '../../spaces/spaceCache';
 import type { BaseLocal } from '../../local/baseLocal';
 import type { ChatMessage, MensajeEnPantalla } from '../types';
+import type { ThreadLane } from './threadLane';
 
 const CLAVE_VISTOS = 'lilachat-hilos-vistos';
 
@@ -37,6 +38,8 @@ function guardarVisto(chatId: string, raiz: number, hasta: number): boolean {
 export function useHilosWeb(params: { chatId: string; jwt: string; base: BaseLocal | null; yo: string; mensajes: MensajeEnPantalla[] | null }) {
   const { chatId, jwt, base, yo, mensajes } = params;
   const [abierto, setAbierto] = useState<number | null>(null);
+  /** Only one lane of a card's thread (José 23/12); `null`: the whole thread, as always. */
+  const [carril, setCarril] = useState<ThreadLane | null>(null);
   const [remotas, setRemotas] = useState<ChatMessage[]>([]);
   // This chat's read marks as state: a thread read redraws its chip (José 16/11: the dot never went out).
   const [seenOfChat, setSeenOfChat] = useState(() => leerVistos()[chatId] ?? {});
@@ -48,6 +51,7 @@ export function useHilosWeb(params: { chatId: string; jwt: string; base: BaseLoc
   );
   useEffect(() => {
     setAbierto(null);
+    setCarril(null);
     setSeenOfChat(leerVistos()[chatId] ?? {});
   }, [chatId]);
 
@@ -104,8 +108,15 @@ export function useHilosWeb(params: { chatId: string; jwt: string; base: BaseLoc
   return {
     visibles,
     abierto,
-    abrir: setAbierto,
-    cerrar: useCallback(() => setAbierto(null), []),
+    carril,
+    abrir: useCallback((seq: number, lane?: ThreadLane) => {
+      setAbierto(seq);
+      setCarril(lane ?? null);
+    }, []),
+    cerrar: useCallback(() => {
+      setAbierto(null);
+      setCarril(null);
+    }, []),
     raiz: abierto === null ? null : (mensajes?.find((uno) => uno.seq === abierto && !uno.estado) ?? null),
     respuestas,
     hiloConNuevas,

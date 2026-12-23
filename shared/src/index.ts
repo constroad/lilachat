@@ -119,6 +119,7 @@ export * from './photoSizing.js';
 export * from './lighterVideo.js';
 export * from './listaEnVivo.js';
 export * from './hilos.js';
+export * from './threadLanes.js';
 export * from './reacciones.js';
 export * from './reenvio.js';
 export * from './winks.js';

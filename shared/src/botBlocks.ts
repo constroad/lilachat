@@ -1,3 +1,4 @@
+import { threadLaneOf } from './threadLanes.js';
 import { tankColorOf } from './tankColor.js';
 import type { CardTone } from './bots.js';
 import type { ViewableFile } from './fileViewer.js';
@@ -30,7 +31,7 @@ export type BotBlock =
    * `command`: the line a person would type; tapping the row runs it (José, 05/11).
    * `mid`: a muted middle column («24,43 gl/m³»); `before`: the previous value, struck through (Stitch a10).
    */
-  | { type: 'rows'; rows: { label: string; value: string; sub?: string; mid?: string; before?: string; bar?: number; tone: CardTone; command?: string; anyone?: boolean; /** https only: a tap opens it (José 27/11: a video, a prospect's channel); `command` wins when both come. */ url?: string }[] }
+  | { type: 'rows'; rows: { label: string; value: string; sub?: string; mid?: string; before?: string; bar?: number; tone: CardTone; command?: string; anyone?: boolean; /** https only: a tap opens it (José 27/11: a video, a prospect's channel); `command` wins when both come. */ url?: string; /** A tap opens this card's thread showing only that lane (José 23/12: the order's plant and site threads); `command` wins, then the lane, then `url`. */ lane?: string }[] }
   /** The inset figure (Stitch a10): a caption on top, the label on the left and the big value on the right. */
   | { type: 'stat'; caption?: string; label: string; value: string; unit?: string }
   /** A section header with a text on the right («Combustible … Consumo total en planta»). */
@@ -247,6 +248,7 @@ function withRowLink(row: Record<string, unknown>, command: string | undefined):
 function rowOf(item: unknown): Extract<BotBlock, { type: 'rows' }>['rows'][number] {
   const row = record(item);
   const command = withCommand(row);
+  const lane = command.command ? undefined : threadLaneOf(row.lane);
   return {
     label: text(row.label, BLOCK_LIMITS.label),
     value: text(row.value, BLOCK_LIMITS.text),
@@ -256,7 +258,7 @@ function rowOf(item: unknown): Extract<BotBlock, { type: 'rows' }>['rows'][numbe
     ...(row.bar !== undefined ? { bar: clamp01(row.bar) } : {}),
     tone: tone(row.tone),
     ...command,
-    ...withRowLink(row, command.command),
+    ...(lane ? { lane } : withRowLink(row, command.command)),
   };
 }
 

@@ -129,6 +129,8 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
   La web hace lo mismo en la info del chat (`web/src/chat/info/ChatSharedSection.tsx`); los álbumes de una app
   (Inframaq) salen foto por foto. Lógica pura común: `shared/src/chatShared.ts`.
 
+- **Carriles del hilo de una tarjeta (23/12, APK y web):** una fila de una tarjeta de app con `lane` abre el hilo de esa tarjeta mostrando solo las respuestas de ese carril (`hiloCarril`), sin barra de escribir y con «Ver todo el hilo». La raíz del hilo ahora dibuja la tarjeta entera (antes, solo su resumen), así sus filas cambian de carril. Detalle en `chat-hilos.md`.
+
 ### Web/PWA (`web/src/chat/`)
 
 - **Si el navegador no abre la base local** en 4 s (o no contesta una lectura), la web sigue con una en memoria que llena el servidor (`web/src/local/baseLocal.ts › usableBase`, 16/12). La pantalla solo lee de la base: trabada, los chats personales quedaban vacíos sin aviso, también al cerrar y abrir la app, porque Chrome sigue vivo. Lo que estaba en cola en la base trabada sale cuando esa base vuelve a abrir. **Un texto sin enviar no se pierde al cerrar la app** (16/12): mientras la base no contesta o la cola vive en memoria, cada mensaje tiene una copia en `localStorage` (`web/src/local/unsentCopy.ts`), que se borra al enviarse, descartarse o cerrar sesión. Cada vez que se abre la página se vuelve a probar la base del teléfono: si abre, la copia pasa a ella; si no, vuelve a la cola en memoria. Enviarlo dos veces no lo duplica (`clientKey`). Los adjuntos a medio subir y los informes de obra sin enviar se guardan aparte, en Cache Storage (`asideStore.ts`, ver `chat-medios-y-archivos.md` y `obra-informes.md`). La lista y la página del chat que llegan antes de que se decida qué base usar se escriben en la que responde (`useSincronizacion.ts`); antes, recargar dentro de un chat lo mostraba vacío. Lo que el navegador no acepta guardar lo dice la franja `UnsavedBand.tsx`, con pregunta al cerrar.
@@ -176,6 +178,8 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Temporales: `info/DisappearingRow.tsx`, `useWithoutDisappeared.ts`.
 - Exportar chat: `info/ExportChatRow.tsx`.
 - Título de la pestaña con no leídos: `tituloDeLaPestana.ts`.
+
+- **Carriles del hilo de una tarjeta (23/12, APK y web):** una fila de una tarjeta de app con `lane` abre el hilo de esa tarjeta mostrando solo las respuestas de ese carril (`hiloCarril`), sin barra de escribir y con «Ver todo el hilo». La raíz del hilo ahora dibuja la tarjeta entera (antes, solo su resumen), así sus filas cambian de carril. Detalle en `chat-hilos.md`.
 
 ### Server (`server/src/`)
 

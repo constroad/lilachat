@@ -11,6 +11,7 @@ import type { ServiceScope } from '../serviceScope';
 import { enqueueStageWrite } from './stageJobs';
 import { useLiveFix } from './useLiveFix';
 import { useSiteStages } from './useSiteStages';
+import { useStageEndsExit } from './stageEndsSlot';
 
 /** Which stage is open: by its id once Portal has it, by its name while it is born on the phone. */
 type Picked = { id: string | null; name: string };
@@ -35,10 +36,24 @@ export function SiteStagesPanel({ scope }: { scope: ServiceScope }) {
   if (open) return <StageScreen scope={scope} stage={open} onPicked={setPicked} onBack={() => { setPicked(null); setDraft(null); }} />;
   return (
     <View testID="etapas-obra" className="w-full max-w-[720px] gap-3 self-center">
+      <ExitRow />
       <StagesState stages={stages} />
       <StageRows stages={all} onPick={setPicked} />
       {stages.list || stages.failed ? <NewStageButton onPress={startNew} /> : null}
     </View>
+  );
+}
+
+/** Inside the map's «Etapas»: the one way back to its cards (José 23/12: no second «volver»). */
+function ExitRow() {
+  const exit = useStageEndsExit();
+  const colors = useColores();
+  if (!exit) return null;
+  return (
+    <Pressable testID="etapas-gps-volver" onPress={exit} className="min-h-[44px] flex-row items-center gap-1 self-start pr-3">
+      <ChevronLeft size={20} color={colors.primary} />
+      <Text className="text-[15px] font-semibold text-primary">{STAGE_TEXTS.backToMap}</Text>
+    </Pressable>
   );
 }
 

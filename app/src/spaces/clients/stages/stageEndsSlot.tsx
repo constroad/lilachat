@@ -6,3 +6,7 @@ import { createContext, useContext, type ReactNode } from 'react';
  */
 export const StageEndsSlot = createContext<ReactNode>(null);
 export const useStageEnds = (): ReactNode => useContext(StageEndsSlot);
+
+/** The way back to the map's «Etapas» cards: the stage list shows it, so only one «volver» is on screen. */
+export const StageEndsExit = createContext<(() => void) | null>(null);
+export const useStageEndsExit = (): (() => void) | null => useContext(StageEndsExit);

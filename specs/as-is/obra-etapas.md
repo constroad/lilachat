@@ -15,7 +15,8 @@ etapas propias (solo una copia para ver sin señal).
 - **Dentro del mapa, no en una pestaña propia** (José 23/12: «es lo mismo, vamos a definir inicio y fin de la
   obra»). En «Mapa» › «⋯» › «Etapas» (la hoja «Partir la obra»), arriba, el botón «Fijar inicio y fin con GPS»
   (`etapas-gps-abrir`) cambia la hoja a esta pantalla; «Volver a las etapas» (`etapas-gps-volver`) regresa a las
-  tarjetas. El servicio la entrega por `StageEndsSlot` (`clients/stages/stageEndsSlot.tsx`): APK en
+  tarjetas. Ese «volver» está solo en la lista (`StageEndsExit`); dentro de una etapa queda únicamente «Etapas», para que
+  nunca haya dos «volver» juntos (E2E del APK, 23/12). El servicio la entrega por `StageEndsSlot` (`clients/stages/stageEndsSlot.tsx`): APK en
   `ServiceDetailView` → `WorkLayersSheet`, web en `MapWorkspace` → `WorkLayers`. Sin pestaña «Etapas» en `serviceTabs`.
 - **Lista**: cada etapa con «812 m · Imprimación 50 % · Carpeta 0 %», o «Sin inicio ni fin», «Inicio fijado · falta
   el fin», «Inicio y fin fijados · se traza con señal». Abajo, «Nueva etapa»: nace como «Etapa N» (el número

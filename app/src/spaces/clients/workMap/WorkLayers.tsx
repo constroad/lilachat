@@ -1,12 +1,12 @@
 import { randomUUID } from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ChevronLeft, Crosshair, Paintbrush, Plus, Undo2 } from 'lucide-react-native';
+import { Crosshair, Paintbrush, Plus, Undo2 } from 'lucide-react-native';
 import { BRUSH_QUEUE_IDLE, STAGE_TEXTS, brushLinesOf, brushTitle, createdOrRefusal, percentLabel, sendWorkStage, stageCardsOf, startBrushQueue, workMapView, workRowsOf, workStageRequest, type Brush, type MapEditSend, type StageCard, type WorkMap, type WorkRow } from '@lilachat/shared';
 import { Modal } from '../../../ui/Modal';
 import { useColores } from '../../../ui/tema';
 import { useMargenes } from '../../../ui/useMargenes';
-import { useStageEnds } from '../stages/stageEndsSlot';
+import { StageEndsExit, useStageEnds } from '../stages/stageEndsSlot';
 import { PanelSheet, SHEET_LABEL } from './CutChips';
 import { NewLabel } from './ScopeForm';
 import { useLayerActions } from './LayerActions';
@@ -78,14 +78,13 @@ export function NewLayerButton(props: { testID: string; label: string; onPress: 
   );
 }
 
-/** One wide button: the field's GPS start and end of a stage (José 23/12), or the way back to the cards. */
-function StageEndsButton(props: { testID: string; back?: boolean; onPress: () => void }) {
+/** One wide button: the field's GPS start and end of a stage (José 23/12). */
+function StageEndsButton(props: { onPress: () => void }) {
   const colors = useColores();
-  const Icon = props.back ? ChevronLeft : Crosshair;
   return (
-    <Pressable testID={props.testID} onPress={props.onPress} className={props.back ? 'min-h-[44px] flex-row items-center gap-1 self-start pr-3' : 'min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl bg-primary px-4'}>
-      <Icon size={20} color={props.back ? colors.primary : colors['on-primary']} />
-      <Text className={props.back ? 'text-[15px] font-semibold text-primary' : 'text-[16px] font-bold text-on-primary'}>{props.back ? STAGE_TEXTS.backToMap : STAGE_TEXTS.openFromMap}</Text>
+    <Pressable testID="etapas-gps-abrir" onPress={props.onPress} className="min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl bg-primary px-4">
+      <Crosshair size={20} color={colors['on-primary']} />
+      <Text className="text-[16px] font-bold text-on-primary">{STAGE_TEXTS.openFromMap}</Text>
     </Pressable>
   );
 }
@@ -100,8 +99,7 @@ export function WorkLayersSheet(props: SheetProps) {
   if (stages && onSite && stageEnds) {
     return (
       <PanelSheet open onClose={close} testID="mapa-etapas" keyboard="avoid">
-        <StageEndsButton testID="etapas-gps-volver" back onPress={() => setOnSite(false)} />
-        {stageEnds}
+        <StageEndsExit.Provider value={() => setOnSite(false)}>{stageEnds}</StageEndsExit.Provider>
       </PanelSheet>
     );
   }
@@ -117,7 +115,7 @@ function LayerCards(props: SheetProps & { onSite?: () => void }) {
         <Text className="text-[12px] font-bold uppercase tracking-[1.5px] text-primary">{stages ? 'Partir la obra' : 'Qué se hace en cada calle'}</Text>
         <Text className="text-[22px] font-bold text-on-surface">{stages ? 'Etapas' : 'Trabajos'}</Text>
       </View>
-      {props.onSite ? <StageEndsButton testID="etapas-gps-abrir" onPress={props.onSite} /> : null}
+      {props.onSite ? <StageEndsButton onPress={props.onSite} /> : null}
       {stages ? cards.map((card) => <StageCardView key={card.id} card={card} map={props.map} send={props.send} onBrush={() => props.onBrush({ kind: 'stage', id: card.id })} />) : workRowsOf(props.map).map((row) => <WorkRowView key={row.id} row={row} map={props.map} send={props.send} onBrush={() => props.onBrush({ kind: 'work', id: row.id })} />)}
       {stages
         ? <NewLabel testID="etapa" placeholder="Nueva etapa" onCreate={(name) => createdOrRefusal(props.send(workStageRequest(name), sendWorkStage))} />

@@ -177,7 +177,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   Portal). En el celular, en TODAS las pestañas, una sola fila (auditoría 20/11, ped-v2): flecha atrás,
   nombre y debajo «CLIENTE · 40 %» (`serviceSlimLine`), enlace y «⋯»; sin chip de estado ni barra. Sin migas (se quitó
   `ServiceCrumbs`). BACK de Android vuelve a Servicios.
-- **Una sola barra subrayada** (`serviceTabs`): Pedidos N · Informes N · Mapa · Drive (el inicio y fin por GPS de cada etapa va dentro de «Mapa» › «Etapas», 23/12, ver `obra-etapas.md`); el número
+- **Una sola barra subrayada** (`serviceTabs`): Pedidos N · Informes N · Mapa · Drive (el inicio y fin por GPS de cada etapa va dentro de «Mapa» › «Etapas», 23/12, ver `obra-etapas.md`; ahí un solo «volver» a la vez, lo pone la lista); el número
   va aparte (`ServiceTabItem.count`). La barra en sí nunca lleva botones de una sección (auditoría
   20/11: «Crear informe» y Pegar/cámara/Subir la empujaban a una segunda fila en computadora):
   «Crear informe» es UN botón ancho al tope de la lista de Informes (José 28/11: «se siente duplicado»;

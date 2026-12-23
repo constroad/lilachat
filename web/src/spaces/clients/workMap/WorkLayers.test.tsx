@@ -2,7 +2,13 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import { describe, expect, it, vi } from 'vitest';
 import type { MapEditSend, WorkMap } from '@lilachat/shared';
 import { useBrush, WorkLayers } from './WorkLayers';
-import { StageEndsSlot } from '../stages/stageEndsSlot';
+import { StageEndsSlot, useStageEndsExit } from '../stages/stageEndsSlot';
+
+/** Stands for the GPS stage list: like it, it shows the one way back the sheet hands it. */
+function GpsList() {
+  const exit = useStageEndsExit();
+  return <div data-testid="etapas-obra">{exit ? <button type="button" data-testid="etapas-gps-volver" onClick={exit}>Volver</button> : null}</div>;
+}
 
 /** o-04 «Etapas» and o-05 «Trabajos» (audit 08/11 item 2): cards, and the brush that paints streets. */
 const line = [{ lat: -12, lng: -77 }, { lat: -12, lng: -76.998 }];
@@ -34,7 +40,7 @@ describe('WorkLayers', () => {
 
   it('opens the GPS start and end of a stage inside the map\'s «Etapas», and goes back to the cards (José 23/12: no tab of its own)', () => {
     // Arrange
-    render(<StageEndsSlot.Provider value={<p data-testid="etapas-obra">GPS</p>}><WorkLayers map={map} kind="stages" send={ok} brush={null} onBrush={vi.fn()} onNewLayer={vi.fn()} onClose={vi.fn()} /></StageEndsSlot.Provider>);
+    render(<StageEndsSlot.Provider value={<GpsList />}><WorkLayers map={map} kind="stages" send={ok} brush={null} onBrush={vi.fn()} onNewLayer={vi.fn()} onClose={vi.fn()} /></StageEndsSlot.Provider>);
     // Act
     fireEvent.click(screen.getByTestId('etapas-gps-abrir'));
     // Assert

@@ -4,11 +4,19 @@ import { ChevronLeft, Crosshair, MoreHorizontal, Plus } from 'lucide-react';
 import { STAGE_AMOUNTS, STAGE_TEXTS, draftStage, fixLineOf, fixProblemOf, nextStageName, progressProblemOf, stageEndsRequest, stageLineOf, stageProgressRequest, stageStepOf, stageWriteDone, type SiteStage, type StageEnd, type StageFix, type WorkStageWrite } from '@lilachat/shared';
 import { MenuRoot } from '../../../ui/MenuRoot';
 import { MENU_PANEL, MENU_ROW } from '../../../ui/menuStyle';
+import { useStageEndsExit } from './stageEndsSlot';
 import { useBrowserFix, useSiteStagesWeb, type SiteStagesWeb as Stages, type StageWhere } from './useSiteStagesWeb';
 
 type Picked = { id: string | null; name: string };
 const isPicked = (stage: SiteStage, picked: Picked) => (picked.id && stage.id ? stage.id === picked.id : stage.name.trim().toLowerCase() === picked.name.trim().toLowerCase());
 const newKey = (): string => crypto.randomUUID();
+
+/** Inside the map's «Etapas»: the one way back to its cards (José 23/12: no second «volver»). */
+function ExitRow() {
+  const exit = useStageEndsExit();
+  if (!exit) return null;
+  return <button type="button" data-testid="etapas-gps-volver" onClick={exit} className="flex min-h-[44px] items-center gap-1 self-start pr-3 text-[15px] font-semibold text-primary"><ChevronLeft size={20} />{STAGE_TEXTS.backToMap}</button>;
+}
 
 /**
  * «Etapas» of a service on the web (José 23/12, the same as the APK): the list, and one stage at a time with
@@ -28,6 +36,7 @@ export function SiteStagesWeb({ where }: { where: StageWhere }) {
   if (open) return <StageView stages={stages} stage={open} onBack={() => { setPicked(null); setDraft(null); }} />;
   return (
     <div data-testid="etapas-obra" className="mx-auto flex w-full max-w-[720px] flex-col gap-3">
+      <ExitRow />
       <StagesState stages={stages} />
       {all.length ? (
         <ul className="overflow-hidden rounded-2xl bg-surface ring-1 ring-outline/10 [&>*+*]:border-t [&>*+*]:border-outline/15">

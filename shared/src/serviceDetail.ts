@@ -64,7 +64,7 @@ export type ServiceDetail = {
 };
 export type DetailTabKey = 'orders' | 'dispatches' | 'reports';
 /** A tab of an open service: Portal's lists and, for whoever may see them, its map and its Drive (José 06/11). */
-export type ServiceTabKey = DetailTabKey | 'map' | 'stages' | 'drive';
+export type ServiceTabKey = DetailTabKey | 'map' | 'drive';
 
 const LIST_MAX = 100;
 const TIME_ZONE = 'America/Lima';
@@ -355,8 +355,8 @@ export function detailTabs(detail: ServiceDetail): { key: DetailTabKey; label: s
 /** «Mapa» for everyone who can open the service, with streets or not: a service without them is where they are drawn (José 07/11, design o-10). */
 export type ServiceTabItem = { key: ServiceTabKey; label: string; count?: number };
 export function serviceTabs(detail: ServiceDetail, seesDrive: boolean, seesMap = false): ServiceTabItem[] {
-  // José 23/12: «Etapas» beside the map, for the same people: the field fixes each stage's ends and marks its progress.
-  const map = seesMap ? [{ key: 'map' as const, label: 'Mapa' }, { key: 'stages' as const, label: 'Etapas' }] : [];
+  // José 23/12: a stage's start, end and progress live inside «Mapa» › «Etapas», never in a tab of their own.
+  const map = seesMap ? [{ key: 'map' as const, label: 'Mapa' }] : [];
   const drive = seesDrive ? [{ key: 'drive' as const, label: 'Drive' }] : [];
   return [...detailTabs(detail), ...map, ...drive];
 }

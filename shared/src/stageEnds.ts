@@ -49,7 +49,9 @@ export const STAGE_AMOUNTS: ReadonlyArray<{ pct: number; label: string }> = [
 ];
 
 export const STAGE_TEXTS = {
-  tab: 'Etapas',
+  /** The button inside the map's «Etapas» (José 23/12: no tab of its own). */
+  openFromMap: 'Fijar inicio y fin con GPS',
+  backToMap: 'Volver a las etapas',
   empty: 'La obra no tiene etapas. Crea la primera y fija su inicio donde estás.',
   newStage: 'Nueva etapa',
   fixStart: 'Fijar el inicio aquí',

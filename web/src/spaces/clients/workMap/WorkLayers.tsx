@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Paintbrush, Plus, X } from 'lucide-react';
-import { BRUSH_QUEUE_IDLE, brushLinesOf, createdOrRefusal, percentLabel, sendWorkStage, stageCardsOf, startBrushQueue, workRowsOf, workStageRequest, type Brush, type BrushQueue, type MapEditSend, type WorkMapLine, type StageCard, type WorkMap, type WorkMapPoint, type WorkRow } from '@lilachat/shared';
+import { ChevronLeft, Crosshair, Paintbrush, Plus, X } from 'lucide-react';
+import { BRUSH_QUEUE_IDLE, STAGE_TEXTS, brushLinesOf, createdOrRefusal, percentLabel, sendWorkStage, stageCardsOf, startBrushQueue, workRowsOf, workStageRequest, type Brush, type BrushQueue, type MapEditSend, type WorkMapLine, type StageCard, type WorkMap, type WorkMapPoint, type WorkRow } from '@lilachat/shared';
 import { NewLabel } from './ScopeForm';
 import { LayerActions } from './LayerActions';
 import { KICKER } from './WorkMapPanel';
+import { useStageEnds } from '../stages/stageEndsSlot';
 
 export type LayersKind = 'stages' | 'works';
 const NO_LINES: WorkMapLine[] = [];
@@ -83,6 +84,12 @@ function Works(props: Omit<Props, 'kind' | 'onClose'>) {
 /** «Etapas» (o-04) and «Trabajos» (o-05): what each covers, and the brush to paint them on streets. */
 export function WorkLayers(props: Props) {
   const stages = props.kind === 'stages';
+  const stageEnds = useStageEnds();
+  // José 23/12: the GPS start and end of a stage live here, in the map's «Etapas», not in a tab of their own.
+  const [onSite, setOnSite] = useState(false);
+  const body = stages && onSite && stageEnds
+    ? <><button type="button" data-testid="etapas-gps-volver" onClick={() => setOnSite(false)} className="mt-3 flex h-10 items-center gap-1 text-[14px] font-semibold text-primary"><ChevronLeft size={18} />{STAGE_TEXTS.backToMap}</button><div className="mt-2">{stageEnds}</div></>
+    : <>{stages && stageEnds ? <button type="button" data-testid="etapas-gps-abrir" onClick={() => setOnSite(true)} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[15px] font-bold text-on-primary"><Crosshair size={18} />{STAGE_TEXTS.openFromMap}</button> : null}{stages ? <Stages {...props} /> : <Works {...props} />}</>;
   return (
     <div data-testid={stages ? 'mapa-etapas' : 'mapa-trabajos'} className="min-h-0 flex-1 overflow-y-auto bg-background p-4 md:p-5">
       <div className="flex items-start justify-between gap-2 border-b border-outline/15 pb-4">
@@ -92,7 +99,7 @@ export function WorkLayers(props: Props) {
         </div>
         <button type="button" aria-label="Cerrar" onClick={props.onClose} className="flex h-9 w-9 items-center justify-center rounded-xl border border-outline/20 text-on-surface"><X size={16} /></button>
       </div>
-      {stages ? <Stages {...props} /> : <Works {...props} />}
+      {body}
     </div>
   );
 }

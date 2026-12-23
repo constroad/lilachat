@@ -2,6 +2,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import { describe, expect, it, vi } from 'vitest';
 import type { MapEditSend, WorkMap } from '@lilachat/shared';
 import { useBrush, WorkLayers } from './WorkLayers';
+import { StageEndsSlot } from '../stages/stageEndsSlot';
 
 /** o-04 «Etapas» and o-05 «Trabajos» (audit 08/11 item 2): cards, and the brush that paints streets. */
 const line = [{ lat: -12, lng: -77 }, { lat: -12, lng: -76.998 }];
@@ -29,6 +30,25 @@ describe('WorkLayers', () => {
     fireEvent.click(screen.getByTestId('etapa-brocha-e1'));
     // Assert
     expect(onBrush).toHaveBeenCalledWith({ kind: 'stage', id: 'e1' });
+  });
+
+  it('opens the GPS start and end of a stage inside the map\'s «Etapas», and goes back to the cards (José 23/12: no tab of its own)', () => {
+    // Arrange
+    render(<StageEndsSlot.Provider value={<p data-testid="etapas-obra">GPS</p>}><WorkLayers map={map} kind="stages" send={ok} brush={null} onBrush={vi.fn()} onNewLayer={vi.fn()} onClose={vi.fn()} /></StageEndsSlot.Provider>);
+    // Act
+    fireEvent.click(screen.getByTestId('etapas-gps-abrir'));
+    // Assert
+    expect(screen.getByTestId('etapas-obra')).toBeInTheDocument();
+    expect(screen.queryByTestId('etapa-e1')).toBeNull();
+    // Act
+    fireEvent.click(screen.getByTestId('etapas-gps-volver'));
+    // Assert
+    expect(screen.getByTestId('etapa-e1')).toBeInTheDocument();
+  });
+
+  it('shows no GPS button in «Trabajos» nor without a service to fix it on', () => {
+    render(<StageEndsSlot.Provider value={<p>GPS</p>}><WorkLayers map={map} kind="works" send={ok} brush={null} onBrush={vi.fn()} onNewLayer={vi.fn()} onClose={vi.fn()} /></StageEndsSlot.Provider>);
+    expect(screen.queryByTestId('etapas-gps-abrir')).toBeNull();
   });
 
   it('numbers the works and paints one with the brush', () => {

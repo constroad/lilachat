@@ -89,6 +89,16 @@ describe('rows and tabs', () => {
     expect(row!.line).toBe('24 m³ · 12 oct · 1 despacho · Obra Grau');
   });
 
+  it('a dispatch brings its papers (Portal 23/12): the voucher, the guide\'s mime and the signed certificate, https only', () => {
+    const papers = { vale_url: 'https://lila.constroad.com/v/1.pdf', guide_mime: 'image/jpeg', certificate_url: 'https://www.constroad.com/public/cubicaje/certificado/t' };
+    const unsafe = { vale_url: 'http://inseguro/v.pdf', guide_mime: 'text/html', certificate_url: 'javascript:alert(1)' };
+    const [good, bad] = serviceDetailOf({ ...body, dispatches: [{ ...body.dispatches[0], ...papers }, { ...body.dispatches[0], id: 'd2', ...unsafe }] })!.dispatches;
+    expect(good).toMatchObject({ valeUrl: papers.vale_url, guideMime: 'image/jpeg', certificateUrl: papers.certificate_url });
+    expect(bad).not.toHaveProperty('valeUrl');
+    expect(bad).not.toHaveProperty('guideMime');
+    expect(bad).not.toHaveProperty('certificateUrl');
+  });
+
   it('a dispatch reads the plate, then quantity · day and hour in Lima · driver, with its guide', () => {
     const detail = serviceDetailOf({ ...body, dispatches: [{ ...body.dispatches[0], driver: 'Rosa Quispe' }] })!;
     expect(detailRows(detail, 'dispatches')[0]).toEqual({ id: 'd1', title: 'ABC-123', line: '12 m³ · 12 oct, 9:05 a. m. · Rosa Quispe', status: { label: 'En ruta', tone: 'info' }, file: { url: 'https://lila.constroad.com/g/1', label: 'Guía' } });
@@ -108,7 +118,7 @@ describe('rows and tabs', () => {
     expect(moreInPortal(3, 3)).toBeNull();
     // An empty list says it itself (01/11: «Mostrando 0 de 1» under «Todavía no hay informes»).
     expect(moreInPortal(0, 1)).toBeNull();
-    expect(detailTabs(serviceDetailOf(body)!).map((tab) => `${tab.label} ${tab.count}`)).toEqual(['Pedidos 148', 'Informes 1']);
+    expect(detailTabs(serviceDetailOf(body)!).map((tab) => `${tab.label} ${tab.count}`)).toEqual(['Planta 148', 'Informes 1']);
     // José 05/11: even for whoever sees money, the service has no money tab.
     expect(detailTabs({ ...serviceDetailOf(body)!, quotes: [], totals: { orders: 0, dispatches: 0, reports: 0, quotes: 2 } }).map((tab) => tab.key)).toEqual(['orders', 'reports']);
   });
@@ -132,7 +142,7 @@ describe('the dispatches live inside their order (José 01/11: «por servicio pu
     // Act
     const withDrive = serviceTabs(detail, true);
     // Assert
-    expect(withDrive.map((tab) => tab.label)).toEqual(['Pedidos', 'Informes', 'Drive']);
+    expect(withDrive.map((tab) => tab.label)).toEqual(['Planta', 'Informes', 'Drive']);
     expect(withDrive.map((tab) => tab.count)).toEqual([148, 1, undefined]);
     expect(serviceTabs(detail, false).map((tab) => tab.key)).toEqual(['orders', 'reports']);
   });

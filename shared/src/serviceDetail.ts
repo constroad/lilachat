@@ -39,7 +39,13 @@ export type ServiceOrder = {
 export type DispatchPicture = { url: string; thumbUrl?: string; mime: string; name?: string };
 /** The truck's cubicaje as the client reads it: «Volquete cubica X m³», its shape and measures. */
 export type DispatchCubicage = { m3?: number; shape?: string; dimensions: { label: string; value: string }[] };
-export type ServiceDispatch = { id: string; orderId?: string; at?: string; plate?: string; driver?: string; quantity?: number; unit?: string; status: DetailStatus; guideUrl?: string; guideNumber?: string; url?: string; pictures?: DispatchPicture[]; cubicage?: DispatchCubicage };
+/** A remission guide is a PDF or a photo of the paper (Portal `guiaMimeOf`, 23/12). */
+export type GuideMime = 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/webp';
+/**
+ * `valeUrl`, `guideMime` and `certificateUrl`: the unit's papers (José 23/12: tapping a dispatch did not show its voucher,
+ * guide or cubicage certificate). The certificate is Portal's signed page, not a file.
+ */
+export type ServiceDispatch = { id: string; orderId?: string; at?: string; plate?: string; driver?: string; quantity?: number; unit?: string; status: DetailStatus; guideUrl?: string; guideMime?: GuideMime; guideNumber?: string; valeUrl?: string; certificateUrl?: string; url?: string; pictures?: DispatchPicture[]; cubicage?: DispatchCubicage };
 export type ServiceReport = { id: string; title: string; typeLabel?: string; date?: string; status: DetailStatus; pdfUrl?: string; url?: string; /** Portal edits it in its canvas: on a wide window it opens framed (`portalEmbed`). */ editor?: 'v2'; /** Who created it (José 12/11). */ createdBy?: string };
 export type QuoteItem = { name: string; quantity?: number; unit?: string; unitPrice?: number; total?: number };
 export type ServiceQuote = { id: string; code?: string; date?: string; total?: number; status: DetailStatus; url?: string; items?: QuoteItem[]; pdfUrl?: string };
@@ -135,6 +141,8 @@ function cubicageOf(value: unknown): DispatchCubicage | undefined {
   const cubicage = { ...defined({ m3: count(raw.m3) || undefined, shape: text(raw.shape) }), dimensions: Array.isArray(raw.dimensions) ? raw.dimensions.flatMap(dimensionOf) : [] };
   return cubicage.m3 !== undefined || cubicage.shape || cubicage.dimensions.length ? cubicage : undefined;
 }
+const GUIDE_MIMES: readonly GuideMime[] = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+const guideMimeOf = (value: unknown): GuideMime | undefined => (GUIDE_MIMES.includes(value as GuideMime) ? (value as GuideMime) : undefined);
 const dispatchOf = (raw: Raw): ServiceDispatch =>
   defined({
     id: text(raw.id)!,
@@ -146,7 +154,10 @@ const dispatchOf = (raw: Raw): ServiceDispatch =>
     unit: text(raw.unit),
     status: statusOf(raw),
     guideUrl: https(raw.guide_url),
+    guideMime: guideMimeOf(raw.guide_mime),
     guideNumber: text(raw.guide_number),
+    valeUrl: https(raw.vale_url),
+    certificateUrl: https(raw.certificate_url),
     url: https(raw.url),
     pictures: Array.isArray(raw.pictures) ? raw.pictures.flatMap(pictureOf).slice(0, PICTURES_MAX) : undefined,
     cubicage: cubicageOf(raw.cubicage),
@@ -270,7 +281,7 @@ const dispatchCount = (count: number) => (count ? `${count} ${count === 1 ? 'des
 const orderRow = (order: ServiceOrder, dispatches: number): DetailRow => ({ id: order.id, title: order.product ?? 'Pedido', line: joined([amount(order.quantity, order.unit), order.date ? dayOf(order.date) : 'sin fecha', dispatchCount(dispatches), order.site]), status: order.status, ...urlOf(order.url) });
 const dispatchesOf = (detail: Pick<ServiceDetail, 'dispatches'>, orderId: string) => detail.dispatches.filter((one) => one.orderId === orderId);
 
-/** The dispatches whose order did not come (Portal sends up to 100 of each): listed apart in «Pedidos», not lost. */
+/** The dispatches whose order did not come (Portal sends up to 100 of each): listed apart in «Planta», not lost. */
 export function orphanDispatchesOf(detail: Pick<ServiceDetail, 'orders' | 'dispatches'>): DetailRow[] {
   const orders = new Set(detail.orders.map((order) => order.id));
   return detail.dispatches.filter((one) => !one.orderId || !orders.has(one.orderId)).map(dispatchRow);
@@ -331,7 +342,8 @@ export function detailRows(detail: ServiceDetail, tab: DetailTabKey): DetailRow[
 /** «Mostrando 100 de 148» when Portal has more than it sent; the rest is in Portal. An empty list says it itself. */
 export const moreInPortal = (shown: number, total: number): string | null => (total > shown && shown > 0 ? `Mostrando ${shown} de ${total}` : null);
 
-const TAB_NAMES: Record<DetailTabKey, string> = { orders: 'Pedidos', dispatches: 'Despachos', reports: 'Informes' };
+/** José 23/12: the orders' section reads «Planta» (what left the plant for the service); its key stays `orders`. */
+const TAB_NAMES: Record<DetailTabKey, string> = { orders: 'Planta', dispatches: 'Despachos', reports: 'Informes' };
 
 /** What an empty tab says. */
 export const DETAIL_EMPTY: Record<DetailTabKey, string> = { orders: 'Este servicio todavía no tiene pedidos.', dispatches: 'Todavía no hay despachos.', reports: 'Todavía no hay informes.' };

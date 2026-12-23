@@ -198,6 +198,15 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   la ficha del pedido.
 - «Registrar pago» de Cobranza abre el formulario por pasos (16/12): primero el voucher, con el servicio ya puesto. Detalle en `bots-comandos-formularios-y-horarios.md`.
 - Sin acción «Foto» en el despacho: Lilachat no tiene camino para subir fotos a un despacho.
+- **23/12** · La sección «Pedidos» del servicio se llama **«Planta»** (José: APK y web; la clave sigue siendo
+  `orders`, `TAB_NAMES` en `shared/src/serviceDetail.ts`). No cambian la etapa «Pedidos» de `ServiceStages`, la
+  cifra «Pedidos» de la tarjeta del servicio ni «Pedidos asociados al servicio (N)».
+- **23/12** · **Papeles de cada despacho en el detalle** (José: «cuando toco un despacho no veo el vale, la guía, el
+  PDF de cubicaje»). Hasta hoy el detalle traía de cada despacho solo `guide_url` (sin mime), las fotos y el
+  cubicaje como datos; el vale y el certificado no llegaban. `serviceDetailOf` ya lee `vale_url`, `guide_mime`
+  (PDF o foto jpeg/png/webp) y `certificate_url` (la página firmada `/public/cubicaje/certificado/<token>` de
+  Portal, no un PDF), solo https. Los mandan Portal `67b4ee07e` y agentes `407e997` (ramas
+  `feat/dispatch-papers-detail`, sin push). La ficha rediseñada que los muestra espera el prototipo de José.
 - El bloque «Etapas · N de 5» sigue arriba (solo admins): siempre trae las líneas de cada etapa.
 - **Miniaturas del despacho** (José 20/11). Caben 3 en el celular (< 768 px) y 5 en tablet y
   computadora (`DISPATCH_THUMB_SLOTS`, `dispatchThumbSlotsFor`). Con más, el último lugar es «+K»

@@ -200,7 +200,7 @@ describe('ServiceDetailWeb', () => {
     expect(screen.getByTestId('fila-o1')).toHaveTextContent('120 m³ · 22 oct');
     expect(screen.getByTestId('fila-o1')).toHaveTextContent('Entregado');
     expect(screen.getByTestId('detalle-servicio')).toHaveTextContent('Etapa: Ejecución');
-    expect(screen.getByTestId('pestana-detalle-orders')).toHaveTextContent('Pedidos148');
+    expect(screen.getByTestId('pestana-detalle-orders')).toHaveTextContent('Planta148');
     // José 30/10: progress comes from Portal, stage by stage; 30/10 night: folded in the progress card.
     expect(screen.getByTestId('etapas-servicio')).toHaveTextContent(/Etapas · \d+ de \d+/);
     expect(screen.queryByTestId('etapa-orders-done')).toBeNull();

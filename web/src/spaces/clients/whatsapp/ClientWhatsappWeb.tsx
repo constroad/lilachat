@@ -1,73 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, MessageCircle, Send, TriangleAlert } from 'lucide-react';
-import { whatsappOfferQuestion, WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, type WhatsappChoice } from '@lilachat/shared';
+import { Check, Clock, Loader2, Send, TriangleAlert } from 'lucide-react';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX } from '@lilachat/shared';
+import type { MensajeEnPantalla } from '../../../chat/types';
 import { TAB_BODY, TAB_SCROLL } from '../ClientTabPartsWeb';
-import { answerWhatsappOffer, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
+import { writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
+import { choiceOf } from './useWhatsappAsk';
+import { GroupChooser, WA_FILLED, WhatsappThumb } from './WhatsappPartsWeb';
+import { WhatsappIcon } from './WhatsappIcon';
 
 /**
- * The client's WhatsApp group on the web (José 23/12): the banner over the composer that asks an admin whether the
- * channel's new photos and videos go to the group too (it stays until someone answers), and the «WhatsApp» tab with
- * what went and, for an admin, a box to write to the group as the company.
+ * The «WhatsApp» tab of a client's channel, only for a space's admin (José 23/12, approved prototype): the group,
+ * what «Ahora no» left (its «Enviar» goes back to the chat with the banner), what went, and a box to write to the
+ * group as the company.
  */
-function choiceOf(view: ClientWhatsappView, key: string | null): WhatsappChoice | undefined {
-  return view.choices.find((one) => one.key === key) ?? view.choices.find((one) => one.key === view.default_key) ?? view.choices[0];
-}
+export { WhatsappOfferBanner, WhatsappPendingPill } from './WhatsappBannerWeb';
 
-function GroupPicker(props: { choices: readonly WhatsappChoice[]; value: string; onChange: (key: string) => void; testId: string }) {
-  if (props.choices.length < 2) return null;
-  return (
-    <select data-testid={props.testId} aria-label="Grupo de WhatsApp" value={props.value} onChange={(event) => props.onChange(event.target.value)} className="h-9 max-w-full rounded-full bg-on-surface/5 px-3 text-[13px] font-bold text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary">
-      {props.choices.map((one) => (
-        <option key={one.key} value={one.key}>{`${one.group.name} · ${one.label}`}</option>
-      ))}
-    </select>
-  );
-}
-
-export function WhatsappOfferBanner(props: { view: ClientWhatsappView | null; target: WhatsappTarget | null }) {
-  const { view, target } = props;
-  const [key, setKey] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const offer = view?.offer;
-  if (!view || !offer || !target) return null;
-  const choice = choiceOf(view, key);
-  if (!choice) return null;
-  const answer = async (kind: 'send' | 'skip') => {
-    setBusy(true);
-    setError(null);
-    const failed = await answerWhatsappOffer(target, { seqs: offer.seqs, answer: kind, ...(kind === 'send' ? { groupKey: choice.key, ...(choice.serviceId ? { serviceId: choice.serviceId } : {}) } : {}) });
-    setBusy(false);
-    if (failed) setError(failed);
-  };
-  const sending = offer.sending || busy;
-  const problem = error ?? offer.failed;
-  return (
-    <section data-testid="banner-whatsapp" aria-live="polite" className="mx-3 mb-2 flex flex-col gap-2.5 rounded-[22px] border border-en-linea/30 bg-surface px-4 py-3 shadow-sm">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-en-linea/15 text-en-linea">
-          <MessageCircle size={19} aria-hidden />
-        </span>
-        <p className="min-w-0 flex-1 text-[14px] font-bold leading-snug text-on-surface">{whatsappOfferQuestion(offer, choice.group.name)}</p>
-      </div>
-      {problem ? (
-        <p data-testid="banner-whatsapp-error" className="flex items-center gap-1.5 text-[13px] text-error">
-          <TriangleAlert size={14} aria-hidden /> {problem}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <GroupPicker choices={view.choices} value={choice.key} onChange={setKey} testId="banner-whatsapp-grupo" />
-        <button type="button" data-testid="banner-whatsapp-no" disabled={sending} onClick={() => void answer('skip')} className="h-9 rounded-full px-4 text-[13px] font-bold text-on-surface-variant hover:bg-on-surface/5 disabled:opacity-50">
-          No
-        </button>
-        <button type="button" data-testid="banner-whatsapp-si" disabled={sending} onClick={() => void answer('send')} className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-bold text-on-primary active:scale-[0.975] disabled:opacity-60">
-          {sending ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Send size={15} aria-hidden />}
-          {sending ? 'Enviando…' : problem ? 'Reintentar' : 'Sí, enviar'}
-        </button>
-      </div>
-    </section>
-  );
-}
+type Lookup = ReadonlyMap<number, MensajeEnPantalla>;
 
 const TIME = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
@@ -77,16 +25,54 @@ function filesLine(entry: WhatsappLogEntry): string {
   return [photos ? `${photos} ${photos === 1 ? 'foto' : 'fotos'}` : null, videos ? `${videos} ${videos === 1 ? 'video' : 'videos'}` : null].filter(Boolean).join(' · ');
 }
 
-const STATUS_WORD: Record<WhatsappLogEntry['status'], string> = { sending: 'Enviando…', sent: 'Enviado', failed: 'No se pudo enviar' };
-
-function LogEntry(props: { entry: WhatsappLogEntry }) {
-  const { entry } = props;
+function GroupHead({ name }: { name: string }) {
   return (
-    <li data-testid={`whatsapp-entrada-${entry.id}`} className="ml-auto flex max-w-[85%] flex-col gap-1 rounded-[20px] rounded-br-md bg-primary/10 px-3.5 py-2.5">
-      {entry.kind === 'text' ? <p className="whitespace-pre-wrap break-words text-[15px] text-on-surface">{entry.text}</p> : <p className="text-[15px] font-bold text-on-surface">{filesLine(entry)}</p>}
-      <p className="text-[12px] text-on-surface-variant">
-        {`${entry.by} · ${entry.group} · ${TIME.format(new Date(entry.at))} · `}
-        <span className={entry.status === 'failed' ? 'text-error' : ''}>{STATUS_WORD[entry.status]}</span>
+    <div className="flex items-center gap-2.5 rounded-[20px] bg-surface px-3 py-2.5">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-en-linea/15 text-en-linea"><WhatsappIcon size={20} /></span>
+      <div className="min-w-0">
+        <b className="block truncate text-[14.5px] leading-tight text-on-surface">{name}</b>
+        <small className="block text-[12.5px] text-on-surface-variant">Grupo de WhatsApp del cliente · lo que escriben ahí llegará aquí pronto</small>
+      </div>
+    </div>
+  );
+}
+
+function PendingCard({ seqs, bySeq, onSend }: { seqs: readonly number[]; bySeq: Lookup; onSend: () => void }) {
+  return (
+    <div data-testid="whatsapp-pendientes" className="oneui-chat-rise flex flex-col gap-2.5 rounded-[20px] border border-dashed border-en-linea/45 bg-surface px-3 py-3">
+      <div className="flex items-center gap-2">
+        <Clock size={20} aria-hidden className="shrink-0 text-on-surface-variant" />
+        <b className="min-w-0 flex-1 text-[14px] text-on-surface">{`${seqs.length} del chat sin enviar`}</b>
+        <button type="button" data-testid="whatsapp-pendientes-enviar" onClick={onSend} className={`flex h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-extrabold transition-transform active:scale-[0.96] ${WA_FILLED}`}>
+          <Send size={16} aria-hidden /> Enviar
+        </button>
+      </div>
+      <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+        {seqs.map((seq) => <WhatsappThumb key={seq} message={bySeq.get(seq)} className="h-[50px] w-[50px] rounded-xl" />)}
+      </div>
+      <small className="text-[12.5px] text-on-surface-variant">Se quedan aquí 7 días. También: mantén presionada la foto en el chat o usa el menú de la foto en el chat.</small>
+    </div>
+  );
+}
+
+function StatusMark({ status }: { status: WhatsappLogEntry['status'] }) {
+  if (status === 'sending') return <Clock size={15} aria-label="Enviando…" className="shrink-0 animate-spin text-on-surface-variant motion-reduce:animate-none" />;
+  if (status === 'failed') return <TriangleAlert size={15} aria-label="No se pudo enviar" className="shrink-0 text-error" />;
+  return <Check size={15} aria-label="Enviado" className="shrink-0 text-en-linea" />;
+}
+
+function LogEntry({ entry, bySeq }: { entry: WhatsappLogEntry; bySeq: Lookup }) {
+  return (
+    <li data-testid={`whatsapp-entrada-${entry.id}`} className="wa-entry-in ml-auto flex max-w-[84%] flex-col gap-1.5 rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
+      {entry.kind === 'files' ? (
+        <div role="group" aria-label={filesLine(entry)} className="grid grid-cols-[repeat(4,46px)] gap-[3px]">
+          {entry.files.map((file) => <WhatsappThumb key={file.seq} message={bySeq.get(file.seq)} className="h-[46px] w-[46px] rounded-lg" />)}
+        </div>
+      ) : null}
+      {entry.text ? <p className="whitespace-pre-wrap break-words text-[15px] text-on-surface">{entry.text}</p> : null}
+      <p className="flex items-center justify-end gap-1.5 text-[11.5px] text-on-surface-variant">
+        {`${entry.by} · ${TIME.format(new Date(entry.at))}`}
+        <StatusMark status={entry.status} />
       </p>
       {entry.message ? <p className="text-[12px] text-error">{entry.message}</p> : null}
     </li>
@@ -112,14 +98,13 @@ function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; onS
     props.onSent();
   };
   return (
-    <div className="shrink-0 border-t border-outline/15 bg-surface px-3 py-2.5">
-      <div className="mx-auto flex max-w-3xl flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-[12px] text-on-surface-variant">
+    <div className="shrink-0 border-t border-outline/15 bg-background px-3 pb-3 pt-2">
+      <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap px-1.5 text-[12.5px] text-on-surface-variant">
           <span>Escribes como la empresa en</span>
-          {props.view.choices.length > 1 ? <GroupPicker choices={props.view.choices} value={choice.key} onChange={setKey} testId="whatsapp-grupo" /> : <b className="text-on-surface">{choice.group.name}</b>}
+          <GroupChooser choices={props.view.choices} choice={choice} onChange={setKey} testId="whatsapp-grupo" compact />
         </div>
-        {error ? <p data-testid="whatsapp-error" className="text-[13px] text-error">{error}</p> : null}
-        <div className="flex items-end gap-2">
+        <div className="flex items-end gap-1.5">
           <textarea
             data-testid="whatsapp-texto"
             aria-label="Mensaje para el grupo"
@@ -134,18 +119,38 @@ function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; onS
               }
             }}
             placeholder="Mensaje para el grupo"
-            className="max-h-40 min-h-[44px] flex-1 resize-none rounded-[22px] bg-on-surface/5 px-4 py-2.5 text-[15px] text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="max-h-[110px] min-h-[48px] flex-1 resize-none rounded-[24px] bg-surface px-4 py-3 text-[15.5px] text-on-surface outline-none placeholder:text-on-surface-variant focus-visible:ring-2 focus-visible:ring-primary"
           />
-          <button type="button" data-testid="whatsapp-enviar" aria-label="Enviar al grupo" disabled={!text.trim() || busy} onClick={() => void send()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-on-primary disabled:opacity-50">
-            {busy ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Send size={18} aria-hidden />}
+          <button type="button" data-testid="whatsapp-enviar" aria-label="Enviar al grupo" disabled={!text.trim() || busy} onClick={() => void send()} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full transition-transform active:scale-[0.94] disabled:opacity-40 ${WA_FILLED}`}>
+            {busy ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Send size={20} aria-hidden />}
           </button>
         </div>
+        {error ? <p data-testid="whatsapp-error" className="px-1.5 text-[13px] text-error">{error}</p> : null}
       </div>
     </div>
   );
 }
 
-export function ClientWhatsappTab(props: { view: ClientWhatsappView | null; target: WhatsappTarget | null; onChanged: () => void }) {
+type TabProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; bySeq: Lookup; onChanged: () => void; /** The pending card's «Enviar»: the chat tab, with the banner on those. */ onSendPending: (seqs: number[]) => void };
+
+function TabBody({ view, bySeq, onSendPending }: Omit<TabProps, 'target' | 'onChanged'> & { view: ClientWhatsappView }) {
+  const head = choiceOf(view, null);
+  const pending = view.pending;
+  return (
+    <>
+      {head ? <GroupHead name={head.group.name} /> : null}
+      {pending?.seqs.length ? <PendingCard seqs={pending.seqs} bySeq={bySeq} onSend={() => onSendPending(pending.seqs)} /> : null}
+      {!view.log.length && !pending?.seqs.length ? (
+        <p data-testid="whatsapp-vacio" className="pt-8 text-center text-[14px] text-on-surface-variant">
+          Aquí queda lo que se envía al grupo de WhatsApp del cliente.
+        </p>
+      ) : null}
+      {view.log.length ? <ul className="flex flex-col gap-2 pt-1">{view.log.map((entry) => <LogEntry key={entry.id} entry={entry} bySeq={bySeq} />)}</ul> : null}
+    </>
+  );
+}
+
+export function ClientWhatsappTab(props: TabProps) {
   const { view, target } = props;
   const end = useRef<HTMLDivElement | null>(null);
   const count = view?.log.length ?? 0;
@@ -156,13 +161,7 @@ export function ClientWhatsappTab(props: { view: ClientWhatsappView | null; targ
     <div data-testid="pestana-whatsapp" className="flex min-h-0 flex-1 flex-col">
       <div className={TAB_SCROLL}>
         <div className={TAB_BODY}>
-          {view === null ? <p className="pt-10 text-center text-sm text-on-surface-variant">Cargando…</p> : null}
-          {view && !view.log.length ? (
-            <p data-testid="whatsapp-vacio" className="pt-10 text-center text-[14px] text-on-surface-variant">
-              Aquí queda lo que se envía al grupo de WhatsApp del cliente. Pronto también se verá lo que escriben en el grupo.
-            </p>
-          ) : null}
-          {view?.log.length ? <ul className="flex flex-col gap-2 pt-2">{view.log.map((entry) => <LogEntry key={entry.id} entry={entry} />)}</ul> : null}
+          {view === null ? <p className="pt-10 text-center text-sm text-on-surface-variant">Cargando…</p> : <TabBody view={view} bySeq={props.bySeq} onSendPending={props.onSendPending} />}
           <div ref={end} />
         </div>
       </div>

@@ -132,7 +132,7 @@ function moveFile(values: Raw): Raw {
 
 /** As Portal: the files are fetched from Obrix's signed address (their bytes are counted here) and «sent». */
 function sendToGroup(tool: string, values: Raw): Raw {
-  const sent: Raw = { tool, servicioId: values.servicioId, clienteId: values.clienteId, at: new Date().toISOString(), ...(tool === 'enviar_mensaje_al_grupo_del_cliente' ? { mensaje: values.mensaje } : { archivos: values.archivos }) };
+  const sent: Raw = { tool, servicioId: values.servicioId, clienteId: values.clienteId, at: new Date().toISOString(), mensaje: values.mensaje, ...(tool === 'enviar_mensaje_al_grupo_del_cliente' ? {} : { archivos: values.archivos }) };
   whatsappSent.push(sent);
   const files = Array.isArray(values.archivos) ? (values.archivos as { url?: string }[]) : [];
   void Promise.all(files.map(async (one) => (one.url ? (await fetch(one.url).then((reply) => reply.arrayBuffer()).catch(() => new ArrayBuffer(0))).byteLength : 0))).then((sizes) => {

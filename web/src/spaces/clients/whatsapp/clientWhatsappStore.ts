@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { WHATSAPP_SEND_FAILED, type WhatsappChoice, type WhatsappOffer } from '@lilachat/shared';
+import { WHATSAPP_SEND_FAILED, type WhatsappAnswer, type WhatsappChoice, type WhatsappMark, type WhatsappOffer, type WhatsappPending } from '@lilachat/shared';
 import { api } from '../../../api';
 
 /**
  * The client's WhatsApp group on the web (José 23/12): what `GET …/clients/:clientId/whatsapp` says — the groups,
- * the banner for an admin, what went — read again when the server says `client.whatsapp` or a photo lands.
+ * the banner for an admin, what «Ahora no» left, each recent photo's mark, what went — read again when the server
+ * says `client.whatsapp` or a photo lands. Only a space's admin gets it: any other answer (403) is no view at all.
  */
 export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: { seq: number; kind: string }[]; group: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
-export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; log: WhatsappLogEntry[] };
+export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[] };
 export type WhatsappTarget = { jwt: string; spaceId: string; clientId: string };
 
 const listeners = new Set<(chatId: string) => void>();
@@ -26,7 +27,7 @@ export function useClientWhatsapp(target: WhatsappTarget | null, chatId: string,
   const load = useCallback(async () => {
     if (!path || !jwt) return;
     const reply = await api<ClientWhatsappView>(path, { jwt });
-    if (reply.ok) setView(reply.data);
+    setView(reply.ok ? { ...reply.data, pending: reply.data.pending ?? null, marks: reply.data.marks ?? [] } : null);
   }, [path, jwt]);
   useEffect(() => {
     setView(null);
@@ -46,8 +47,8 @@ export function useClientWhatsapp(target: WhatsappTarget | null, chatId: string,
   return { view, reload: load };
 }
 
-/** The banner's answer; the server says the rest by the socket. Null when it went, else what to show. */
-export async function answerWhatsappOffer(target: WhatsappTarget, body: { seqs: number[]; answer: 'send' | 'skip'; groupKey?: string; serviceId?: string }): Promise<string | null> {
+/** The banner's answer (`later`: «Ahora no», it waits a week); the server says the rest by the socket. Null when it went, else what to show. */
+export async function answerWhatsappOffer(target: WhatsappTarget, body: { seqs: number[]; answer: WhatsappAnswer; groupKey?: string; serviceId?: string; message?: string }): Promise<string | null> {
   const reply = await api(`${pathOf(target)}/forward`, { method: 'POST', body, jwt: target.jwt });
   return reply.ok ? null : (reply.message ?? WHATSAPP_SEND_FAILED);
 }

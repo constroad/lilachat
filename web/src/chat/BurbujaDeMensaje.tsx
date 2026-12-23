@@ -28,6 +28,7 @@ import { NudgeLine, WinkLine } from './nudge';
 import { StickerMessage } from './stickers/StickerMessage';
 import { ConversacionContext, useConversacion } from './contextoDeLaConversacion';
 import { DriveChipWeb } from './driveSave/DriveChipWeb';
+import { WhatsappMarkChip } from '../spaces/clients/whatsapp/WhatsappMarkChipWeb';
 import type { ChatSummary, MensajeEnPantalla } from './types';
 import { Avatar } from '../ui/Avatar';
 import { AlbumGridWeb } from './AlbumGridWeb';
@@ -386,6 +387,7 @@ function MessageContent({ mensaje, mio, album, edge = false, overlay }: ContentP
       {shared}
       <MessageMedia mensaje={mensaje} album={album} edge={edge} overlay={overlay} />
       <DriveChipWeb mensaje={mensaje} album={album} mio={mio} edge={edge} />
+      <WhatsappMarkChip mensaje={mensaje} album={album} mio={mio} edge={edge} />
       <MessageTail mensaje={mensaje} mio={mio} edge={edge} time={overlay} />
     </>
   );

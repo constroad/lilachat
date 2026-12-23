@@ -9,6 +9,8 @@ import { proofOf } from './debts/proofOf';
 import type { StickerAction } from './contextoDeLaConversacion';
 import type { MensajeEnPantalla } from './types';
 import { MenuRoot } from '../ui/MenuRoot';
+import { useWhatsappMarks } from '../spaces/clients/whatsapp/WhatsappMarkChipWeb';
+import { WhatsappIcon } from '../spaces/clients/whatsapp/WhatsappIcon';
 
 /**
  * El menú de un mensaje (W2), como WhatsApp Web: una flecha que aparece al
@@ -104,6 +106,7 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
                 <FolderUp size={16} /> Guardar en el Drive
               </DropdownMenu.Item>
             ) : null}
+            <SendToGroupItem mensaje={mensaje} />
             {canBePayment ? (
               <DropdownMenu.Item data-testid="accion-registrar-pago" onSelect={() => onRegisterPayment?.(mensaje)} className="flex min-h-[40px] cursor-pointer select-none items-center gap-3 rounded-lg px-3 text-sm outline-none data-[highlighted]:bg-background">
                 <HandCoins size={16} />
@@ -131,6 +134,20 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
       </MenuRoot>
       {reporting ? <ReportDialog jwt={jwt} subject={{ target: 'message', chatId: chat.id, seq: mensaje.seq }} personName={nombres.get(mensaje.senderId) ?? 'esta persona'} onClose={() => setReporting(false)} /> : null}
     </>
+  );
+}
+
+/**
+ * «Enviar al grupo de WhatsApp» (José 23/12): a photo or video, the whole album, to the client's group. Only an admin's
+ * channel with a group provides it, and only while some are not there yet. Mounted with the open menu: it reads the album.
+ */
+function SendToGroupItem({ mensaje }: { mensaje: MensajeEnPantalla }) {
+  const send = useWhatsappMarks()?.offerFor([mensaje]);
+  if (!send) return null;
+  return (
+    <DropdownMenu.Item data-testid="btn-enviar-al-grupo" onSelect={send} className="flex min-h-[40px] cursor-pointer select-none items-center gap-3 rounded-lg px-3 text-sm font-bold text-en-linea outline-none data-[highlighted]:bg-background">
+      <WhatsappIcon size={16} /> Enviar al grupo de WhatsApp
+    </DropdownMenu.Item>
   );
 }
 

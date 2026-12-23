@@ -34,7 +34,10 @@ import { PendingWeb, TaskDetailWeb, type OpenTask } from './workPlan/WorkListsWe
 import { ClientAccountWeb } from '../spaces/clients/ClientAccountWeb';
 import { channelTabsFor, checklistHoldsPending, hasWhatsappGroup, pendingTasks, type ChannelLinks, type ChannelTab, type WorkStage } from '@lilachat/shared';
 import { useClientWhatsapp } from '../spaces/clients/whatsapp/clientWhatsappStore';
-import { ClientWhatsappTab, WhatsappOfferBanner } from '../spaces/clients/whatsapp/ClientWhatsappWeb';
+import { ClientWhatsappTab, WhatsappOfferBanner, WhatsappPendingPill } from '../spaces/clients/whatsapp/ClientWhatsappWeb';
+import { useWhatsappAsk } from '../spaces/clients/whatsapp/useWhatsappAsk';
+import { WhatsappMarksContext, type WhatsappMarksValue } from '../spaces/clients/whatsapp/WhatsappMarkChipWeb';
+import { FloatingNotice } from '../ui/FloatingNotice';
 import { useClientOfChat, useClientsOfChannelSpace } from '../spaces/clients/useSpaceClients';
 import { ArchivedClientBanner, ArchivedComposerNote, ClientServices } from '../spaces/clients/ClientChannelParts';
 import { useCompactShell } from '../spaces/clients/ServiceShellWeb';
@@ -178,7 +181,8 @@ export function Conversation(props: {
   const hasStages = Boolean(workPlan.stages?.length);
   // José 23/12: the client's WhatsApp group — its tab and the banner that offers the channel's new photos and videos.
   const hasWhatsapp = isClientChannel && client ? hasWhatsappGroup(client) : false;
-  const whatsappTarget = hasWhatsapp && client && props.jwtParaEnlaces && chat.workspaceId ? { jwt: props.jwtParaEnlaces, spaceId: chat.workspaceId, clientId: client.id } : null;
+  // Only a space's admin sees any of it (José 23/12): nobody else even asks (the server answers them 403).
+  const whatsappTarget = hasWhatsapp && client?.access?.admin && props.jwtParaEnlaces && chat.workspaceId ? { jwt: props.jwtParaEnlaces, spaceId: chat.workspaceId, clientId: client.id } : null;
   const lastMediaSeq = props.mensajes?.reduce((last, one) => (one.kind === 'image' || one.kind === 'video' ? Math.max(last, one.seq) : last), 0);
   const whatsapp = useClientWhatsapp(whatsappTarget, chat.id, lastMediaSeq);
   const tabs = client ? channelTabsFor(client.access, hasStages, compact, hasWhatsapp) : (['chat'] as ChannelTab[]);
@@ -219,6 +223,18 @@ export function Conversation(props: {
   const otherStatus = usePresenceStatus(otherId);
   // R31/10-B6: what passed its time is not drawn, even before the server sweeps it.
   const visibleMessages = useWithoutDisappeared(props.mensajes);
+  // José 23/12: the banner's ask set, the pill, each photo's chip and its menu item — only for an admin (the GET answers only them).
+  const whatsappAsk = useWhatsappAsk({ view: whatsapp.view, target: whatsappTarget, chatId: chat.id, messages: visibleMessages, reload: whatsapp.reload });
+  const whatsappGroupName = whatsappTarget ? whatsappAsk.choice?.group.name : undefined;
+  const { marks: whatsappMarkMap, offerFor: whatsappOfferFor } = whatsappAsk;
+  const whatsappMarks = useMemo<WhatsappMarksValue | null>(
+    () => (whatsappGroupName ? { marks: whatsappMarkMap, groupName: whatsappGroupName, offerFor: whatsappOfferFor } : null),
+    [whatsappGroupName, whatsappMarkMap, whatsappOfferFor]
+  );
+  const sendPendingFromTab = (seqs: number[]) => {
+    setChannelTab('chat');
+    whatsappAsk.open(seqs);
+  };
   const fun = useFunPlayback({ messages: visibleMessages, me: props.yo, chatId: chat.id, muted: Boolean(chat.muted), afterSeq: chat.lastSeq - chat.unread });
   // One's own chat with the space's Lila (José 17/12): a plain line goes to her, and the mic talks with her.
   const ownLila = useLilaChat(props.jwtParaEnlaces, chat.workspaceId);
@@ -283,7 +299,7 @@ export function Conversation(props: {
       ) : isClientChannel && client && shownTab === 'account' && props.jwtParaEnlaces && chat.workspaceId ? (
         <ClientAccountWeb target={{ jwt: props.jwtParaEnlaces, spaceId: chat.workspaceId, clientId: client.id }} services={client.services} chatId={chat.id} />
       ) : isClientChannel && client && shownTab === 'whatsapp' ? (
-        <ClientWhatsappTab view={whatsapp.view} target={whatsappTarget} onChanged={() => void whatsapp.reload()} />
+        <ClientWhatsappTab view={whatsapp.view} target={whatsappTarget} bySeq={whatsappAsk.bySeq} onChanged={() => void whatsapp.reload()} onSendPending={sendPendingFromTab} />
       ) : isClientChannel && client && shownTab === 'services' ? (
         <ClientServicesPanel people={props.people ?? []} client={client} jwt={props.jwtParaEnlaces} spaceId={chat.workspaceId} links={links} focusSeq={focusSeq} onFocused={clearFocus} focusServiceId={focusServiceId} focusReportId={focusReportId} onServiceFocused={clearServiceFocus} onServiceOpen={setServiceOpen} />
       ) : props.app && appTab === 'info' ? (
@@ -323,6 +339,7 @@ export function Conversation(props: {
       ) : visibleMessages.length === 0 ? (
         <p className="min-h-0 flex-1 pt-10 text-center text-sm text-on-surface-variant">Todavía no hay mensajes. Escribe el primero.</p>
       ) : (
+        <WhatsappMarksContext.Provider value={whatsappMarks}>
         <ListaDeMensajes
           key={`${chat.id}-${props.viewId ?? 0}`}
           chat={chat}
@@ -339,6 +356,7 @@ export function Conversation(props: {
           ventana={props.ventana}
           hidden={props.revealHeld}
         />
+        </WhatsappMarksContext.Provider>
       )}
       {serviceFull ? null : chat.encrypted ? (
         // La web no tiene sobre propio todavía (§54.4): escribir acá saldría en claro.
@@ -350,7 +368,8 @@ export function Conversation(props: {
       {props.queue}
       {props.app ? <AppCommandsBar commands={ownLila?.chatId === chat.id ? props.app.commands.filter((one) => !isAssistantCommand(one.command)) : props.app.commands} /> : null}
       {isChannel && client ? <ArchivedComposerNote client={client} /> : null}
-      {whatsappTarget ? <WhatsappOfferBanner view={whatsapp.view} target={whatsappTarget} /> : null}
+      {whatsappTarget ? <WhatsappPendingPill ask={whatsappAsk} /> : null}
+      {whatsappTarget ? <WhatsappOfferBanner ask={whatsappAsk} /> : null}
       {props.sendLock ? (
         <p data-testid="solo-admins-escriben" className="border-t border-outline/15 bg-surface px-4 py-4 text-center text-[13px] text-on-surface-variant">{props.sendLock}</p>
       ) : (
@@ -386,6 +405,7 @@ export function Conversation(props: {
       )}
       </div>
       )}
+      <FloatingNotice text={whatsappAsk.notice} testId="aviso-whatsapp" />
       {linksOpen && linksJwt ? <LinksPage jwt={linksJwt} chat={{ id: chat.id, kind: chat.kind, name: chat.name ?? chat.phone ?? '' }} onClose={closeLinks} /> : null}
     </section>
     </SeesMoneyContext.Provider>

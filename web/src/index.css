@@ -329,3 +329,19 @@ html .emoji-dock .epr-category-nav { padding-top: 4px; padding-bottom: 4px; }
   .motion-picture { transition: opacity 260ms cubic-bezier(0.22, 0.61, 0.36, 1), scale 260ms cubic-bezier(0.22, 0.61, 0.36, 1); }
 }
 @keyframes obrix-drive-in { from { opacity: 0; transform: translateX(24px); } }
+
+/* The client's WhatsApp group (José 23/12, approved prototype `rise`, `pillin`, `okp`, `msgin`): the banner rises
+   from the composer 22 px from 97 % (its height opens and closes with `grid-template-rows`, ClientWhatsappWeb), the
+   pill pops in from 80 %, the undo check grows, a log bubble rises. With reduced motion nothing moves. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes wa-rise { from { opacity: 0; transform: translateY(22px) scale(0.97); } }
+  @keyframes wa-pill-in { from { opacity: 0; transform: translateY(10px) scale(0.8); } }
+  @keyframes wa-pop { 0% { transform: scale(0.3); } 70% { transform: scale(1.15); } }
+  @keyframes wa-entry-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+  .wa-rise { transform-origin: bottom center; animation: wa-rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .wa-pill-in { animation: wa-pill-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .wa-pop { animation: wa-pop 0.36s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .wa-entry-in { animation: wa-entry-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .wa-collapse { transition: grid-template-rows 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .wa-thumb { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s; }
+}

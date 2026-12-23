@@ -78,6 +78,18 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   «Reintentar». La pestaña (`ClientWhatsappTab`) lista lo enviado («1 foto · 1 video», «José · grupo · hora ·
   Enviado»). Un admin tiene una caja para escribir: Enter envía, Shift+Enter hace salto de línea. Los demás ven
   «Solo un admin del espacio escribe al grupo como la empresa.».
+- **Web, diseño aprobado** (`useWhatsappAsk.ts`, `WhatsappBannerWeb.tsx`, `WhatsappPartsWeb.tsx`,
+  `WhatsappMarkChipWeb.tsx`, `WhatsappIcon.tsx`):
+  - Hace lo mismo que el APK. Solo se pide la vista cuando `client.access.admin`.
+  - El plazo de 5 s vive en `Conversation`: cambiar de pestaña no lo corta. Primero va `send`; las fotos que se
+    dejaron fuera pasan a `later` solo si el envío salió.
+  - «Deshacer» deja todo pendiente («No se envió nada: quedan pendientes»).
+  - El menú del mensaje trae «Enviar al grupo de WhatsApp» (`btn-enviar-al-grupo`) solo si queda algo del álbum
+    sin enviar.
+  - La animación está en `index.css`, dentro de `prefers-reduced-motion: no-preference`.
+  - E2E local en verde el 23/12. Con una foto quitada y un mensaje, «Enviar 3» mostró «Deshacer»; a los 5 s llegaron
+    3 archivos a Portal y quedó 1 pendiente, con la píldora, la tarjeta y la marca «2 en el grupo · 1 sin enviar».
+    Desde la tarjeta salió la que faltaba; un texto llegó al grupo; el menú ya no ofrece una foto enviada.
 - **APK, diseño aprobado** (`WhatsappBanner.tsx`, `WhatsappParts.tsx`, `WhatsappMark.tsx`, `useClientWhatsapp.ts`):
   - El banner trae las miniaturas (`miniaturaDe` + `useVideoFrame`) y se toca una para dejarla fuera. Tiene un
     mensaje opcional con contador `n/1000`, el chip del grupo (hoja «¿A qué grupo?» con 2 o más grupos), «Ahora no»

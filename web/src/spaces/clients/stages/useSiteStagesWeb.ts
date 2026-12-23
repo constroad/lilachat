@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { sendStageList, sendStageWrite, workStagesOf, workStagesRequest, type SiteStageList, type StageFix, type WorkStageWrite } from '@lilachat/shared';
+import { sendStageList, sendStageWrite, withLandedEnds, workStagesOf, workStagesRequest, type SiteStageList, type StageFix, type WorkStageWrite } from '@lilachat/shared';
 import { mapEditSender } from '../workMap/workProgressSender';
 import type { ServiceAskTarget } from '../useServiceAsk';
 
@@ -15,13 +15,17 @@ export function useSiteStagesWeb(where: StageWhere): SiteStagesWeb {
   const [list, setList] = useState<SiteStageList | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Ends Portal kept that its list does not carry yet (`withLandedEnds`). */
+  const [landed, setLanded] = useState<WorkStageWrite[]>([]);
   const alive = useRef(true);
   const send = useCallback(() => mapEditSender(where.target, where.chatId, where.serviceId), [where.target, where.chatId, where.serviceId]);
   const reload = useCallback(() => {
     void send()(workStagesRequest(), sendStageList).then((answer) => {
       if (!alive.current) return;
-      if (answer.ok) setList(workStagesOf(answer.data));
-      setFailed(!answer.ok);
+      // An answer without data is agentes not handing Portal's list over: never read as «no stages».
+      const read = answer.ok && answer.data !== undefined;
+      if (read) setList(workStagesOf(answer.data));
+      setFailed(!read);
     }, () => alive.current && setFailed(true));
   }, [send]);
   useEffect(() => {
@@ -36,10 +40,11 @@ export function useSiteStagesWeb(where: StageWhere): SiteStagesWeb {
     const answer = await send()(request, sendStageWrite).catch(() => null);
     if (alive.current) setBusy(false);
     if (!answer?.ok) return answer?.message ?? 'No se pudo guardar. Revisa tu señal y vuelve a intentarlo.';
+    if (request.kind === 'work_stage_ends') setLanded((previous) => [...previous, request]);
     reload();
     return null;
   }, [send, reload]);
-  return { list, failed, busy, reload, write };
+  return { list: list && withLandedEnds(list, landed), failed, busy, reload, write };
 }
 
 /** The browser's position while the stage is open, with its margin; `denied` when the person said no. */

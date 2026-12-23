@@ -147,6 +147,12 @@ export function fixProblemOf(fix: StageFix | null): string | null {
   return null;
 }
 
+/** Why the progress cannot be marked yet; null when it can. Without a width Portal has no m² and refuses the share. */
+export function progressProblemOf(stage: SiteStage): string | null {
+  if (stage.widthM === null) return 'Falta el ancho de la vía de la etapa: la oficina lo pone en Portal.';
+  return stage.partidas.length ? null : STAGE_TEXTS.noPartidas;
+}
+
 export const workStagesRequest = (): WorkStagesRequest => ({ kind: 'work_stages', forms: FORMS_LEVEL });
 
 const wirePointOf = (fix: StageFix): WirePoint => ({ lat: fix.lat, lng: fix.lng, ...(fix.accuracyM !== null ? { precision_m: Math.round(fix.accuracyM) } : {}) });
@@ -201,6 +207,20 @@ const isStageWrite = (raw: unknown): raw is WorkStageWrite => {
   const kind = objectOf(raw).kind;
   return kind === 'work_stage_ends' || kind === 'work_stage_progress';
 };
+
+/**
+ * Ends Portal already kept that its list does not carry yet (an undrawn stage lists only its name until Portal's
+ * next release): only a missing end of a stage still waiting is filled, and Portal's own answer always wins.
+ */
+export function withLandedEnds(list: SiteStageList, writes: readonly WorkStageWrite[]): SiteStageList {
+  const ends = writes.filter((write): write is WorkStageEndsRequest => write.kind === 'work_stage_ends');
+  const landed = (stage: SiteStage, which: StageEnd): StageFix | null => {
+    const point = ends.filter((write) => sameStage(stage, write) && write[which]).at(-1)?.[which];
+    return point ? fixFromWire(point) : null;
+  };
+  const stages = list.stages.map((stage) => (stage.drawn ? stage : { ...stage, start: stage.start ?? landed(stage, 'start'), end: stage.end ?? landed(stage, 'end') }));
+  return { stages };
+}
 
 /** The stage writes among a queue's payloads (`{ request }`), for `withQueuedStageWrites`. */
 export const stageWritesOf = (payloads: readonly unknown[]): WorkStageWrite[] => payloads.flatMap((payload) => {

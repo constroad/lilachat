@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { ChevronLeft, Crosshair, Flag, MapPin, MoreHorizontal, Plus } from 'lucide-react-native';
-import { STAGE_AMOUNTS, STAGE_TEXTS, draftStage, fixLineOf, fixProblemOf, nextStageName, stageEndsRequest, stageLineOf, stageProgressRequest, stageStepOf, stageWriteDone, type SiteStage, type StageEnd, type StageFix, type WorkStageWrite } from '@lilachat/shared';
+import { STAGE_AMOUNTS, STAGE_TEXTS, draftStage, fixLineOf, fixProblemOf, nextStageName, progressProblemOf, stageEndsRequest, stageLineOf, stageProgressRequest, stageStepOf, stageWriteDone, type SiteStage, type StageEnd, type StageFix, type WorkStageWrite } from '@lilachat/shared';
 import { CardRows } from '../../../ui/CardRows';
 import { Sheet } from '../../../ui/Sheet';
 import { SheetRow, SheetTitle } from '../../../ui/SheetMenu';
@@ -104,7 +104,8 @@ function StageScreen(props: { scope: ServiceScope; stage: SiteStage; onPicked: (
     if (problem || !live.fix) return setNotice(problem);
     void queue(stageEndsRequest(stage, which, live.fix, Crypto.randomUUID()));
   };
-  const onMain = () => (step === 'progress' ? setMarking(true) : step === 'waiting' ? undefined : fixEnd(step));
+  const blocker = step === 'progress' ? progressProblemOf(stage) : problem;
+  const onMain = () => (blocker ? setNotice(blocker) : step === 'progress' ? setMarking(true) : step === 'waiting' ? undefined : fixEnd(step));
   return (
     <View testID="etapa-pantalla" className="w-full max-w-[720px] gap-4 self-center">
       <View className="flex-row items-center">
@@ -126,11 +127,11 @@ function StageScreen(props: { scope: ServiceScope; stage: SiteStage; onPicked: (
       <FixCard fix={live.fix} stage={stage} />
       {STEP_HINT[step] ? <Text className="text-[15px] text-on-surface">{STEP_HINT[step]}</Text> : null}
       {step !== 'waiting' ? (
-        <Pressable testID="etapa-accion" onPress={onMain} className={`min-h-[64px] items-center justify-center rounded-2xl px-4 ${step !== 'progress' && problem ? 'bg-surface-variant' : 'bg-primary'}`}>
-          <Text className={`text-[17px] font-bold ${step !== 'progress' && problem ? 'text-on-surface-variant' : 'text-on-primary'}`}>{STEP_LABEL[step]}</Text>
+        <Pressable testID="etapa-accion" onPress={onMain} className={`min-h-[64px] items-center justify-center rounded-2xl px-4 ${blocker ? 'bg-surface-variant' : 'bg-primary'}`}>
+          <Text className={`text-[17px] font-bold ${blocker ? 'text-on-surface-variant' : 'text-on-primary'}`}>{STEP_LABEL[step]}</Text>
         </Pressable>
       ) : null}
-      {step !== 'progress' && problem ? <Text testID="etapa-problema" className="text-[14px] text-on-surface-variant">{problem}</Text> : null}
+      {blocker ? <Text testID="etapa-problema" className="text-[14px] text-on-surface-variant">{blocker}</Text> : null}
       {notice ? <Text testID="etapa-aviso" className="text-[14px] font-semibold text-on-surface">{notice}</Text> : null}
       <Sheet visible={more} onClose={() => setMore(false)} tone="background" testID="etapa-menu">
         <SheetTitle onClose={() => setMore(false)} closeTestID="etapa-menu-cerrar">{stage.name}</SheetTitle>

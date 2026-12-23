@@ -25,6 +25,12 @@ etapas propias (solo una copia para ver sin señal).
 - **Marcar avance**: partida (las de m² que Portal manda en la etapa, con su % actual) y cuánto: 25 %, 50 %, 75 % o
   «Toda la etapa». La fecha es el día de Lima del toque. Marcar otra vez la misma partida reemplaza, no suma.
   Sin informe de respaldo desde el campo (lo pone la oficina en Portal).
+- **Sin ancho no hay avance**: una etapa trazada sin `anchoM` dice «Falta el ancho de la vía de la etapa: la oficina
+  lo pone en Portal.» y el botón queda apagado (`progressProblemOf`); Portal rechazaría la marca con 409.
+- **Extremo ya guardado que Portal todavía no lista** (`withLandedEnds`): hasta que `sinTrazar` traiga `inicio`/`fin`,
+  el teléfono recuerda los extremos que llegaron (APK en disco, `<espacio>:site-stages-landed:<servicio>`, hasta 20;
+  web en memoria) y los pone solo donde Portal no dice nada. Así, al volver, la etapa pide el fin y no otra vez el inicio.
+- Una respuesta de la lista sin `data` (agentes no la entrega) se lee como fallo, nunca como «sin etapas».
 
 ### APK (`app/src/spaces/clients/stages/`)
 
@@ -61,7 +67,7 @@ GPS, los pedidos, la proyección de lo encolado y los textos. `workStages.ts` es
 
 - **Portal** guarda y valida todo, traza la vía (OSRM) y calcula m² y %. `sinTrazar` debe traer el `inicio` ya fijado
   (pedido a Portal el 23/12) para que, al volver a abrir, se vea «falta el fin».
-- **Agentes**: las tres herramientas deben estar en `WORK_MAP_WRITES` (servicio forzado y `data` de vuelta) y
+- **Agentes**: las tres herramientas deben estar en `WORK_MAP_WRITES` de agentes (`core/notices/work-map.ts`: servicio forzado y `data` de vuelta; es del repo de agentes, no de Portal) y
   **José las aprueba** en agentes.constroad.com/monitor/herramientas. Mientras no estén aprobadas, la lista dice
   «No se pudieron cargar las etapas» y la cola reintenta sola cada 10 min.
 
@@ -80,4 +86,4 @@ El APK encola (funciona sin señal); la web manda en el acto. La web lleva el av
 
 ## 6. Pruebas
 
-- `shared/src/stageEnds.test.ts` (17), `server/src/bots/siteStageForms.test.ts` (7), `web/src/spaces/clients/stages/SiteStagesWeb.test.tsx` (2).
+- `shared/src/stageEnds.test.ts` (20), `server/src/bots/siteStageForms.test.ts` (7), `web/src/spaces/clients/stages/SiteStagesWeb.test.tsx` (2).

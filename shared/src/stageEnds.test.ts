@@ -3,12 +3,14 @@ import {
   STAGE_AMOUNTS,
   fixLineOf,
   fixProblemOf,
+  progressProblemOf,
   nextStageName,
   stageEndsRequest,
   stageLineOf,
   stagePartidasOf,
   stageProgressRequest,
   stageStepOf,
+  withLandedEnds,
   withQueuedStageWrites,
   workStagesOf,
   workStagesRequest,
@@ -66,6 +68,14 @@ describe('stageStepOf: one thing at a time', () => {
 
   it('waits for the signal when both ends are on the phone but Portal has not drawn it', () => {
     expect(stageStepOf({ ...second, end: { lat: -11.55, lng: -77.19, accuracyM: 5 } })).toBe('waiting');
+  });
+});
+
+describe('progressProblemOf', () => {
+  it('says the width is missing before Portal refuses the share (no m² without it)', () => {
+    expect(progressProblemOf(first)).toBeNull();
+    expect(progressProblemOf({ ...first, widthM: null })).toBe('Falta el ancho de la vía de la etapa: la oficina lo pone en Portal.');
+    expect(progressProblemOf({ ...first, partidas: [] })).toBe('El servicio no tiene partidas de m² para marcar.');
   });
 });
 
@@ -135,6 +145,22 @@ describe('withQueuedStageWrites: what waits on the phone shows at once', () => {
   it('replaces a partida share, never adds to it', () => {
     const next = withQueuedStageWrites(list, [stageProgressRequest(first, 'p1', 100, new Date(), 'k')]);
     expect(next.stages[0]!.partidas[0]).toEqual({ partidaId: 'p1', name: 'Imprimación asfáltica MC-30', pct: 100, pending: true });
+  });
+});
+
+describe('withLandedEnds: an end Portal kept but does not list yet', () => {
+  const fix = { lat: -11.55, lng: -77.19, accuracyM: 5 };
+  it('keeps the start of a stage still waiting for its end, so the screen asks for the end', () => {
+    const next = withLandedEnds(list, [stageEndsRequest(third, 'start', fix, 'k')]);
+    expect(next.stages[2]).toMatchObject({ start: { lat: -11.55, lng: -77.19, accuracyM: 5 } });
+    expect(next.stages[2]).not.toHaveProperty('pending');
+    expect(stageStepOf(next.stages[2]!)).toBe('end');
+  });
+
+  it('never overrides what Portal says nor touches a drawn stage', () => {
+    const next = withLandedEnds(list, [stageEndsRequest(second, 'start', fix, 'k'), stageEndsRequest(first, 'end', fix, 'k2')]);
+    expect(next.stages[1]!.start).toEqual({ lat: -11.549, lng: -77.1905, accuracyM: 6 });
+    expect(next.stages[0]!.end).toEqual(first.end);
   });
 });
 

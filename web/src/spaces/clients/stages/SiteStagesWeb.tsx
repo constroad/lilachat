@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronLeft, Crosshair, MoreHorizontal, Plus } from 'lucide-react';
-import { STAGE_AMOUNTS, STAGE_TEXTS, draftStage, fixLineOf, fixProblemOf, nextStageName, stageEndsRequest, stageLineOf, stageProgressRequest, stageStepOf, stageWriteDone, type SiteStage, type StageEnd, type StageFix, type WorkStageWrite } from '@lilachat/shared';
+import { STAGE_AMOUNTS, STAGE_TEXTS, draftStage, fixLineOf, fixProblemOf, nextStageName, progressProblemOf, stageEndsRequest, stageLineOf, stageProgressRequest, stageStepOf, stageWriteDone, type SiteStage, type StageEnd, type StageFix, type WorkStageWrite } from '@lilachat/shared';
 import { MenuRoot } from '../../../ui/MenuRoot';
 import { MENU_PANEL, MENU_ROW } from '../../../ui/menuStyle';
 import { useBrowserFix, useSiteStagesWeb, type SiteStagesWeb as Stages, type StageWhere } from './useSiteStagesWeb';
@@ -82,8 +82,9 @@ function StageView(props: { stages: Stages; stage: SiteStage; onBack: () => void
     if (problem || !live.fix) return setNotice(problem);
     void send(stageEndsRequest(stage, which, live.fix, newKey()));
   };
-  const onMain = () => (step === 'progress' ? setMarking(true) : step === 'waiting' ? undefined : fixEnd(step));
-  const blocked = step !== 'progress' && Boolean(problem);
+  const blocker = step === 'progress' ? progressProblemOf(stage) : problem;
+  const blocked = Boolean(blocker);
+  const onMain = () => (blocker ? setNotice(blocker) : step === 'progress' ? setMarking(true) : step === 'waiting' ? undefined : fixEnd(step));
   return (
     <div data-testid="etapa-pantalla" className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
       <div className="flex items-center">
@@ -100,7 +101,7 @@ function StageView(props: { stages: Stages; stage: SiteStage; onBack: () => void
       {step !== 'waiting' && !marking ? (
         <button type="button" data-testid="etapa-accion" disabled={stages.busy} onClick={onMain} className={`min-h-[64px] rounded-2xl px-4 text-[17px] font-bold disabled:opacity-60 ${blocked ? 'bg-surface-variant text-on-surface-variant' : 'bg-primary text-on-primary'}`}>{STEP_LABEL[step]}</button>
       ) : null}
-      {blocked ? <p data-testid="etapa-problema" className="text-sm text-on-surface-variant">{problem}</p> : null}
+      {blocked ? <p data-testid="etapa-problema" className="text-sm text-on-surface-variant">{blocker}</p> : null}
       {marking ? <ProgressPanel stage={stage} busy={stages.busy} onCancel={() => setMarking(false)} onSave={(partidaId, pct) => { setMarking(false); void send(stageProgressRequest(stage, partidaId, pct, new Date(), newKey())); }} /> : null}
       {notice ? <p data-testid="etapa-aviso" role="status" className="text-sm font-semibold">{notice}</p> : null}
     </div>

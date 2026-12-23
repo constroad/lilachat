@@ -24,7 +24,7 @@ describe('the bubble says where the photo went', () => {
     const open = vi.fn();
     render(<DriveChipWebContext.Provider value={{ services, open }}><DriveChipWeb mensaje={photo(3, { driveCopy: copy })} mio edge /></DriveChipWebContext.Provider>);
     fireEvent.click(screen.getByTestId('drive-chip-3'));
-    expect(screen.getByText('Imprimación Av. Los Pinos › Fotos de obra › 22 dic')).toBeTruthy();
+    expect(screen.getByText('Fotos de obra › 22 dic · Imprimación Av. Los Pinos')).toBeTruthy();
     expect(open).toHaveBeenCalledWith([3]);
   });
 
@@ -57,7 +57,7 @@ describe('the sheet', () => {
 
   it('a photo already there opens where it is and does not save it again unchanged', async () => {
     draw([photo(3, { driveCopy: copy })]);
-    expect(screen.getByTestId('drive-esta-en').textContent).toContain('Fotos de obra › 22 dic');
+    expect(screen.getByTestId('drive-esta-en').textContent).toContain('Fotos de obra › 22 dic · Imprimación');
     await waitFor(() => expect((screen.getByTestId('btn-guardar-drive') as HTMLButtonElement).disabled).toBe(true));
     fireEvent.click(screen.getByTestId('drive-servicio-s38'));
     expect(screen.getByTestId('btn-guardar-drive').textContent).toContain('Mover al Drive del servicio');

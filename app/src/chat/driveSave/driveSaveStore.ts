@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ToastAndroid } from 'react-native';
-import { DRIVE_SAVE_ACTION, DRIVE_SAVE_FAILED, driveCopyOf, newFieldJob, type DriveCopy, type DrivePlace, type DriveSaveMemory, type DriveSaveRequest, type FieldJob, type FieldJobScope, type FieldJobVerdict } from '@lilachat/shared';
+import { DRIVE_SAVE_ACTION, DRIVE_SAVE_FAILED, driveCopyOf, newFieldJob, pendingDriveCopies, type DriveCopy, type DrivePlace, type DriveSaveMemory, type DriveSaveRequest, type FieldJob, type FieldJobScope, type FieldJobVerdict } from '@lilachat/shared';
 import { BASE_URL } from '../../api/client';
 import { jsonCall } from '../../api/jsonCall';
 import { enqueueFieldWork, registerFieldHandler } from '../../spaces/clients/fieldQueueStore';
@@ -13,7 +13,7 @@ import { saveEditedMessage } from '../mensajesGuardados';
  */
 
 /** What the job carries: the request and where each file was before, to put it back on a refusal. */
-export type DriveSavePayload = { request: DriveSaveRequest; previous: Record<string, DriveCopy | null> };
+export type DriveSavePayload = { request: DriveSaveRequest; previous: Record<string, DriveCopy | null>; by?: string };
 type CopyListener = (chatId: string, seq: number, copy: DriveCopy | null) => void;
 
 const listeners = new Set<CopyListener>();
@@ -32,13 +32,16 @@ function putLocalCopy(chatId: string, seq: number, copy: DriveCopy | null): void
 const say = (text: string) => ToastAndroid.show(text, ToastAndroid.LONG);
 
 async function sendDriveSave(job: FieldJob, jwt: string): Promise<FieldJobVerdict> {
-  const { request, previous } = job.payload as DriveSavePayload;
+  const { request, previous, by } = job.payload as DriveSavePayload;
   const { spaceId, clientId, chatId } = job.scope;
+  // «Guardando» now that it goes: what waited «en cola» says so before the server's «done» (it may come first).
+  pendingDriveCopies({ request, previous, by: by ?? '', status: 'saving', at: new Date().toISOString() }).forEach(({ seq, copy }) => putLocalCopy(chatId, seq, copy));
   const reply = await jsonCall<{ copies?: { seq: number; driveCopy: unknown }[] }>(`${BASE_URL}/api/workspaces/${spaceId}/clients/${clientId}/drive-saves`, jwt, { method: 'POST', body: JSON.stringify(request) });
   if (reply.ok) {
+    // Only what is final: a «saving» here can land after the socket already said «done» (E2E 22/12).
     (reply.data.copies ?? []).forEach((one) => {
       const copy = driveCopyOf(one.driveCopy);
-      if (copy) putLocalCopy(chatId, one.seq, copy);
+      if (copy?.status === 'done') putLocalCopy(chatId, one.seq, copy);
     });
     return { outcome: 'done' };
   }
@@ -54,13 +57,8 @@ registerFieldHandler('drive_save', sendDriveSave);
 /** Paints the bubbles at once and queues the request; `online` says «guardando» rather than «en cola». */
 export async function queueDriveSave(input: { scope: FieldJobScope; request: DriveSaveRequest; previous: DriveSavePayload['previous']; me: string; online: boolean }): Promise<void> {
   const { scope, request, previous, me, online } = input;
-  const at = new Date().toISOString();
-  request.seqs.forEach((seq, index) => {
-    const before = previous[String(seq)];
-    const mediaId = before?.status === 'done' ? before.mediaId : undefined;
-    putLocalCopy(scope.chatId, seq, { serviceId: request.serviceId, folder: request.folder, name: request.names[index] ?? '', status: online ? 'saving' : 'queued', by: me, at, ...(mediaId ? { mediaId } : {}) });
-  });
-  await enqueueFieldWork(newFieldJob({ key: request.key ?? `drive-save-${scope.chatId}-${Date.now()}`, kind: 'drive_save', scope, label: DRIVE_SAVE_ACTION, payload: { request, previous }, files: [], now: Date.now() }));
+  pendingDriveCopies({ request, previous, by: me, status: online ? 'saving' : 'queued', at: new Date().toISOString() }).forEach(({ seq, copy }) => putLocalCopy(scope.chatId, seq, copy));
+  await enqueueFieldWork(newFieldJob({ key: request.key ?? `drive-save-${scope.chatId}-${Date.now()}`, kind: 'drive_save', scope, label: DRIVE_SAVE_ACTION, payload: { request, previous, by: me }, files: [], now: Date.now() }));
 }
 
 const memoryKey = (clientId: string) => `obrix:drive-save:${clientId}`;

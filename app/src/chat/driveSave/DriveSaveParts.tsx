@@ -113,7 +113,7 @@ export function NameBox(props: { single: boolean; value: string; onChange: (valu
   return (
     <Animated.View entering={FadeIn.duration(180)} className="gap-2 rounded-[22px] bg-surface p-3">
       <View className="min-h-[46px] flex-row items-center rounded-[14px] bg-surface-variant px-3">
-        <TextInput testID="drive-nombre" value={props.value} onChangeText={props.onChange} maxLength={DRIVE_NAME_MAX} placeholder={props.single ? 'Nombre del archivo' : 'Un nombre para todos (opcional)'} placeholderTextColor={colors['on-surface-variant']} className="min-w-0 flex-1 text-[16px] text-on-surface" />
+        <TextInput testID="drive-nombre" selectTextOnFocus value={props.value} onChangeText={props.onChange} maxLength={DRIVE_NAME_MAX} placeholder={props.single ? 'Nombre del archivo' : 'Un nombre para todos (opcional)'} placeholderTextColor={colors['on-surface-variant']} className="min-w-0 flex-1 text-[16px] text-on-surface" />
         {props.single ? <Text className="text-[15px] font-semibold text-on-surface-variant">{`.${props.extension}`}</Text> : null}
       </View>
       {props.preview ? <Text testID="drive-nombres-vista" className="px-1 text-[13px] text-on-surface-variant">{props.preview}</Text> : null}

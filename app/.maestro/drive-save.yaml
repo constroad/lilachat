@@ -1,0 +1,163 @@
+# «Guardar en el Drive» from a client's channel (José 22/12, prototype «Obrix guardar en el Drive»): a photo is saved into a
+# folder made right there with another name, moved to another service by its chip, and an album goes with one name for all.
+#
+# Before: `E2E_DRIVE=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/), the QA build pointing at it
+# (EXPO_PUBLIC_API_URL=http://10.0.2.2:<E2E_API_PORT>). It signs in itself.
+#
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/drive-save.yaml
+#
+# What each Drive holds: `<out>/drive.json` of the harness.
+appId: com.lilachat.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "btn-entrar-telefono"
+    timeout: 60000
+- tapOn:
+    id: "btn-entrar-telefono"
+- tapOn:
+    id: "input-telefono"
+- inputText: "900000099"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Escribe el código"
+    timeout: 20000
+- inputText: "424242"
+- extendedWaitUntil:
+    visible: "Dali · Constroad QA"
+    timeout: 20000
+- tapOn: "Abrir Dali.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 20000
+- tapOn: "CONSORCIO QA-DRIVE"
+- extendedWaitUntil:
+    visible:
+      id: "burbuja-1"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+
+# One photo: a long press, the Drive's button, into «Fotos de obra», a new «22 dic», another name, saved.
+- longPressOn:
+    id: "burbuja-1"
+- tapOn:
+    id: "btn-guardar-en-drive"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-guardar-drive"
+    timeout: 10000
+- takeScreenshot: d1-hoja
+- tapOn:
+    id: "drive-carpeta-Fotos de obra"
+- tapOn:
+    id: "drive-nueva-carpeta"
+- inputText: "22 dic"
+- tapOn:
+    id: "drive-nueva-carpeta-nombre-guardar"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "drive-nombre"
+    direction: DOWN
+# The emulator's keyboard sometimes eats the first letter while it opens: typed again until it reads right.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: "drive-nombre"
+      - eraseText: 40
+      - inputText: "Riego km 2"
+      - assertVisible:
+          id: "drive-nombre"
+          text: "Riego km 2"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "btn-guardar-drive"
+    direction: DOWN
+- assertVisible: "Guardar en «22 dic»"
+- takeScreenshot: d2-carpeta-nueva
+- tapOn:
+    id: "btn-guardar-drive"
+- extendedWaitUntil:
+    visible: "En el Drive, guardado: Fotos de obra › 22 dic.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "drive-chip-1"
+    timeout: 5000
+- takeScreenshot: d3-guardada
+
+# Its chip: where it is, «Ya está aquí», then to another service.
+- tapOn:
+    id: "drive-chip-1"
+- extendedWaitUntil:
+    visible:
+      id: "drive-esta-en"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Ya está aquí"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "drive-servicio-64b7f0c2a1b2c3d4e5f60938"
+    direction: UP
+- tapOn:
+    id: "drive-servicio-64b7f0c2a1b2c3d4e5f60938"
+- tapOn:
+    id: "drive-carpeta-Fotos de obra"
+- scrollUntilVisible:
+    element:
+      id: "btn-guardar-drive"
+    direction: DOWN
+- tapOn:
+    id: "btn-guardar-drive"
+- extendedWaitUntil:
+    visible: "En el Drive, guardado: Fotos de obra · Base granular.*"
+    timeout: 30000
+- takeScreenshot: d4-movida
+
+# The album: a long press chooses its three photos; one name for all.
+- longPressOn:
+    id: "album-foto-2"
+- tapOn:
+    id: "btn-guardar-en-drive"
+- extendedWaitUntil:
+    visible: "3 archivos · 3 fotos"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "drive-nombre"
+    direction: DOWN
+# The emulator's keyboard sometimes eats the first letter while it opens: typed again until it reads right.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: "drive-nombre"
+      - eraseText: 40
+      - inputText: "Riego tramo 2"
+      - assertVisible:
+          id: "drive-nombre"
+          text: "Riego tramo 2"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "btn-guardar-drive"
+    direction: DOWN
+- assertVisible: "Quedan como «Riego tramo 2 \\(1\\)» … «Riego tramo 2 \\(3\\)»"
+- tapOn:
+    id: "btn-guardar-drive"
+- extendedWaitUntil:
+    visible:
+      id: "drive-chip-2"
+      text: "En el Drive, guardado: Fotos de obra · Base granular.*"
+    timeout: 30000
+- takeScreenshot: d5-album

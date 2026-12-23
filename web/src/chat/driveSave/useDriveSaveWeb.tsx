@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { canSeeDrive, isDriveSavable, type DriveCopy, type DrivePlace } from '@lilachat/shared';
+import { canSeeDrive, isDriveSavable, withAlbumMates, type DriveCopy, type DrivePlace } from '@lilachat/shared';
 import { useClientOfChat } from '../../spaces/clients/useSpaceClients';
 import type { MensajeEnPantalla } from '../types';
 import type { DriveChipWebValue } from './DriveChipWeb';
@@ -14,9 +14,8 @@ type Params = { chatId: string; spaceId: string | undefined; jwt: string; me: st
 
 /** An album is one card on the web: its menu saves every photo of it. */
 function withAlbums(chosen: readonly MensajeEnPantalla[], messages: readonly MensajeEnPantalla[]): MensajeEnPantalla[] {
-  const albums = new Set(chosen.map((one) => one.media?.album).filter(Boolean));
-  const extra = albums.size ? messages.filter((one) => one.media?.album && albums.has(one.media.album)) : [];
-  return [...new Map([...chosen, ...extra].map((one) => [one.seq, one])).values()].sort((a, b) => a.seq - b.seq);
+  const seqs = withAlbumMates(chosen.map((one) => one.seq), messages);
+  return messages.filter((one) => seqs.includes(one.seq));
 }
 
 const useOnline = () => {

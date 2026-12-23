@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ToastAndroid } from 'react-native';
-import { canSeeDrive, type DriveCopy, type DrivePlace, type DriveSaveMemory, type SpaceClient } from '@lilachat/shared';
+import { canSeeDrive, withAlbumMates, type DriveCopy, type DrivePlace, type DriveSaveMemory, type SpaceClient } from '@lilachat/shared';
 import { useIsOffline } from '../useOpeningHold';
 import type { ChatMessage } from '../useChat';
 import type { DriveChipContextValue } from './DriveChip';
@@ -19,13 +19,24 @@ export function useDriveSave({ client, spaceId, jwt, chatId, me, messages }: Par
   const [memory, setMemory] = useState<DriveSaveMemory | null>(null);
   const allowed = Boolean(spaceId && client && client.services.length && canSeeDrive(client.access));
   const clientId = client?.id;
-  useEffect(() => {
-    if (!clientId) return;
-    void readDriveMemory(clientId).then(setMemory);
-  }, [clientId, openSeqs]);
-  const open = useCallback((seqs: number[]) => setOpenSeqs(seqs), []);
+  // The sheet opens where the last save went: the memory is read first, so its first render already has it.
+  const open = useCallback(
+    (seqs: number[]) => {
+      if (!clientId) return;
+      void readDriveMemory(clientId).then((remembered) => {
+        setMemory(remembered);
+        setOpenSeqs(seqs);
+      });
+    },
+    [clientId]
+  );
   const chipContext = useMemo<DriveChipContextValue | null>(() => (allowed && client ? { services: client.services, open } : null), [allowed, client, open]);
-  const items = useMemo(() => (openSeqs ? messages.filter((one) => openSeqs.includes(one.seq)).sort((a, b) => a.seq - b.seq) : null), [openSeqs, messages]);
+  // An album is one card: choosing it by its first photo takes all of them (E2E 22/12: it saved only that one).
+  const items = useMemo(() => {
+    if (!openSeqs) return null;
+    const seqs = withAlbumMates(openSeqs, messages);
+    return messages.filter((one) => seqs.includes(one.seq)).sort((a, b) => a.seq - b.seq);
+  }, [openSeqs, messages]);
   const save = (place: DrivePlace, names: string[]) => {
     if (!client || !items?.length) return;
     const previous: Record<string, DriveCopy | null> = Object.fromEntries(items.map((one) => [String(one.seq), one.driveCopy ?? null]));

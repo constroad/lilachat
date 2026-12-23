@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { albumGrid, albumLayout, isAlbumId, newAlbumId } from './albums.js';
+import { albumGrid, albumLayout, isAlbumId, newAlbumId, withAlbumMates } from './albums.js';
 
 const photo = (seq: number, album?: string, extra: Record<string, unknown> = {}) => ({ seq, senderId: 'ana', kind: 'image', media: { album }, ...extra });
 
@@ -110,3 +110,13 @@ describe('the album as a grid, like WhatsApp (pending 81, José 23/10)', () => {
     expect(albumGrid(0)).toEqual([]);
   });
 });
+
+describe('withAlbumMates', () => {
+  it('takes every photo of an album chosen by any of its photos, and leaves a lone message alone', () => {
+    const rows = [photo(1), photo(2, 'al1234567'), photo(3, 'al1234567'), photo(4, 'al1234567'), photo(5)];
+    expect(withAlbumMates([2], rows)).toEqual([2, 3, 4]);
+    expect(withAlbumMates([4, 1], rows)).toEqual([1, 2, 3, 4]);
+    expect(withAlbumMates([5], rows)).toEqual([5]);
+  });
+});
+

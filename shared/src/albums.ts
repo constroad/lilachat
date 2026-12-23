@@ -66,6 +66,21 @@ export function albumLayout(rows: readonly AlbumCandidate[]): Map<number, AlbumR
 }
 
 /** A tile of the album's square, in fractions of its side; the last one may carry «+N». */
+/**
+ * The chosen messages plus the rest of each album they belong to: an album is one card, so choosing it (by its first
+ * photo or any other) takes every photo of it («Guardar en el Drive», José 22/12). Sorted, each seq once.
+ */
+export function withAlbumMates(seqs: readonly number[], rows: readonly AlbumCandidate[]): number[] {
+  const layout = albumLayout(rows);
+  const all = new Set<number>();
+  seqs.forEach((seq) => {
+    const role = layout.get(seq);
+    const head = role?.role === 'member' ? layout.get(role.head) : role;
+    (head?.role === 'head' ? head.seqs : [seq]).forEach((one) => all.add(one));
+  });
+  return [...all].sort((a, b) => a - b);
+}
+
 export type AlbumTile = { index: number; x: number; y: number; w: number; h: number; more?: number };
 
 /** The bubble shows at most a 2×2; the rest are in the viewer behind «+N». */

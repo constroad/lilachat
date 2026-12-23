@@ -151,11 +151,14 @@ export function driveCopyOf(raw: unknown): DriveCopy | null {
 
 export const sameDrivePlace = (a: DrivePlace, b: DrivePlace): boolean => a.serviceId === b.serviceId && a.folder.length === b.folder.length && startsWith(a.folder, b.folder);
 
-/** «Imprimación Av. Los Pinos › Fotos de obra › 22 dic»; the service's name if it is still listed. */
+/**
+ * «Fotos de obra › 22 dic · Imprimación Av. Los Pinos»: the folder first, which is what a long service name cut on a
+ * phone hid (E2E 22/12), then the service if it is still listed.
+ */
 export function drivePlaceLabel(place: DrivePlace, services: readonly { id: string; name: string }[]): string {
   const service = services.find((one) => one.id === place.serviceId)?.name;
-  const parts = [service, ...place.folder].filter(Boolean);
-  return parts.length ? parts.join(' › ') : 'Drive del servicio';
+  const folder = place.folder.join(' › ');
+  return [folder, service].filter(Boolean).join(' · ') || 'Drive del servicio';
 }
 
 /** A save the server never finished (it restarted mid-way): after this it reads as failed, and a tap retries it. */
@@ -206,4 +209,17 @@ export function driveSaveButton(place: DrivePlace, moving: boolean): string {
   const folder = place.folder[place.folder.length - 1];
   if (folder) return `${moving ? 'Mover a' : 'Guardar en'} «${folder}»`;
   return moving ? 'Mover al Drive del servicio' : 'Guardar en el Drive del servicio';
+}
+
+/**
+ * The copies a request paints before the server answers: «en cola» without signal, «guardando» when it goes. A file
+ * already in the Drive keeps its `mediaId`, so a move is still a move.
+ */
+export function pendingDriveCopies(input: { request: DriveSaveRequest; previous: Record<string, DriveCopy | null>; by: string; status: 'queued' | 'saving'; at: string }): { seq: number; copy: DriveCopy }[] {
+  const { request, previous, by, status, at } = input;
+  return request.seqs.map((seq, index) => {
+    const before = previous[String(seq)];
+    const mediaId = before?.status === 'done' ? before.mediaId : undefined;
+    return { seq, copy: { serviceId: request.serviceId, folder: request.folder, name: request.names[index] ?? '', status, by, at, ...(mediaId ? { mediaId } : {}) } };
+  });
 }

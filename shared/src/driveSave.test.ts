@@ -15,6 +15,7 @@ import {
   originalDriveName,
   sameDrivePlace,
   type DriveCopy,
+  pendingDriveCopies,
 } from './driveSave.js';
 
 const copy = (over: Partial<DriveCopy> = {}): DriveCopy => ({ serviceId: 's41', folder: ['Fotos de obra', '22 dic'], name: 'Riego km 2', status: 'done', by: 'u1', at: '2026-12-22T14:00:00.000Z', ...over });
@@ -106,10 +107,10 @@ describe('driveCopyOf', () => {
 describe('driveCopyChip', () => {
   const services = [{ id: 's41', name: 'Imprimación Av. Los Pinos' }];
   it('names the service and the folder, and says how it is going', () => {
-    expect(driveCopyChip([copy()], 1, services)).toEqual({ label: 'Imprimación Av. Los Pinos › Fotos de obra › 22 dic', state: 'done' });
+    expect(driveCopyChip([copy()], 1, services)).toEqual({ label: 'Fotos de obra › 22 dic · Imprimación Av. Los Pinos', state: 'done' });
     expect(driveCopyChip([copy({ status: 'saving' }), copy()], 2, services, Date.parse('2026-12-22T14:01:00.000Z'))?.state).toBe('saving');
     expect(driveCopyChip([copy({ status: 'failed' })], 1, services)).toEqual({ label: 'No se guardó en el Drive · Toca para reintentar', state: 'failed' });
-    expect(driveCopyChip([copy({ folder: [] })], 1, [])).toEqual({ label: 'Drive del servicio', state: 'done' });
+    expect(driveCopyChip([copy()], 1, [])).toEqual({ label: 'Fotos de obra › 22 dic', state: 'done' });
   });
   it('an album with its photos in different places counts them', () => {
     expect(driveCopyChip([copy(), copy({ folder: ['Planos'] }), undefined], 3, services)).toEqual({ label: '2 de 3 en el Drive', state: 'done' });
@@ -121,7 +122,7 @@ describe('driveCopyChip', () => {
     expect(driveCopyChip([copy({ status: 'saving' })], 1, services, at + 16 * 60_000)?.state).toBe('failed');
   });
   it('waiting for signal is said as such', () => {
-    expect(driveCopyChip([copy({ status: 'queued' })], 1, services)).toEqual({ label: 'En cola · Imprimación Av. Los Pinos › Fotos de obra › 22 dic', state: 'queued' });
+    expect(driveCopyChip([copy({ status: 'queued' })], 1, services)).toEqual({ label: 'En cola · Fotos de obra › 22 dic · Imprimación Av. Los Pinos', state: 'queued' });
   });
 });
 
@@ -162,3 +163,16 @@ describe('driveSaveTitle', () => {
     expect(driveSaveTitle(['application/pdf', 'image/png'])).toBe('2 archivos · 1 foto y 1 documento');
   });
 });
+
+describe('pendingDriveCopies', () => {
+  it('paints each file where it goes and keeps the Drive id of one already there', () => {
+    const request = { seqs: [1, 2], serviceId: 's2', folder: ['Fotos'], names: ['A', 'B'] };
+    const done = { serviceId: 's1', folder: [], name: 'A', status: 'done' as const, by: 'u', at: 'x', mediaId: 'm1' };
+    const copies = pendingDriveCopies({ request, previous: { '1': done, '2': null }, by: 'u', status: 'queued', at: 't' });
+    expect(copies).toEqual([
+      { seq: 1, copy: { serviceId: 's2', folder: ['Fotos'], name: 'A', status: 'queued', by: 'u', at: 't', mediaId: 'm1' } },
+      { seq: 2, copy: { serviceId: 's2', folder: ['Fotos'], name: 'B', status: 'queued', by: 'u', at: 't' } },
+    ]);
+  });
+});
+

@@ -136,7 +136,7 @@ function NameBox({ form, extension }: { form: Form; extension: string }) {
   return (
     <div className="space-y-2 rounded-[22px] bg-surface p-3">
       <label className="flex min-h-[46px] items-center rounded-[14px] border-2 border-transparent bg-background px-3 focus-within:border-primary">
-        <input data-testid="drive-nombre" value={form.text} maxLength={DRIVE_NAME_MAX} onChange={(event) => form.setText(event.target.value)} placeholder={form.single ? 'Nombre del archivo' : 'Un nombre para todos (opcional)'} aria-label={form.single ? 'Nombre del archivo' : 'Nombre para todos'} className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-on-surface-variant" />
+        <input data-testid="drive-nombre" value={form.text} onFocus={(event) => event.currentTarget.select()} maxLength={DRIVE_NAME_MAX} onChange={(event) => form.setText(event.target.value)} placeholder={form.single ? 'Nombre del archivo' : 'Un nombre para todos (opcional)'} aria-label={form.single ? 'Nombre del archivo' : 'Nombre para todos'} className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-on-surface-variant" />
         {form.single ? <span className="text-[15px] font-semibold text-on-surface-variant">.{extension}</span> : null}
       </label>
       {preview ? <p data-testid="drive-nombres-vista" className="px-1 text-[13px] text-on-surface-variant">{preview}</p> : null}

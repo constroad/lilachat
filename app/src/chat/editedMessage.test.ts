@@ -34,6 +34,6 @@ describe('an edited message', () => {
     const kept = editedMessageOf(message, { driveCopy: copy });
     // Assert
     expect(kept).toMatchObject({ body: 'Visita técnica', driveCopy: copy });
-    expect(editedMessageOf(kept, { driveCopy: null }).driveCopy).toBeUndefined();
+    expect(editedMessageOf(kept, { driveCopy: null })).toMatchObject({ driveCopy: undefined });
   });
 });

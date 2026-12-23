@@ -21,6 +21,9 @@ export function useHasDriveChip(items: readonly ChipItem[] | null): boolean {
   return Boolean(context && items?.some((one) => one.driveCopy));
 }
 
+/** What a screen reader says of each state (and what the E2E waits for). */
+const STATE_WORD: Record<string, string> = { done: 'guardado', saving: 'guardando', queued: 'en cola', failed: 'no se pudo guardar' };
+
 function StateMark({ state, ink, colors }: { state: string; ink: string; colors: Colores }) {
   if (state === 'saving') return <ActivityIndicator size="small" color={ink} />;
   if (state === 'queued') return <Clock size={ICON} color={colors.warning} />;
@@ -42,7 +45,7 @@ export function DriveChipRow({ items, mine }: { items: readonly ChipItem[] | nul
   const seqs = items.filter((one) => one.driveCopy).map((one) => one.seq);
   return (
     <Animated.View entering={FadeInDown.duration(220)} className="px-1 pt-1.5">
-      <Pressable testID={`drive-chip-${items[0]!.seq}`} accessibilityRole="button" accessibilityLabel={`En el Drive: ${chip.label}. Tocar para cambiar`} onPress={() => context.open(seqs)} className={`min-h-[34px] flex-row items-center gap-2 rounded-xl px-2.5 py-1.5 ${mine ? 'bg-white/10' : 'bg-black/5'}`}>
+      <Pressable testID={`drive-chip-${items[0]!.seq}`} accessibilityRole="button" accessibilityLabel={`En el Drive, ${STATE_WORD[chip.state] ?? chip.state}: ${chip.label}. Tocar para cambiar`} onPress={() => context.open(seqs)} className={`min-h-[34px] flex-row items-center gap-2 rounded-xl px-2.5 py-1.5 ${mine ? 'bg-white/10' : 'bg-black/5'}`}>
         <Folder size={ICON} color={ink} />
         <Text numberOfLines={1} className={`min-w-0 flex-1 text-[13px] font-bold ${mine ? 'text-on-burbuja-propia' : 'text-on-surface'}`}>{chip.label}</Text>
         <StateMark state={chip.state} ink={ink} colors={colors} />

@@ -5,6 +5,10 @@ import { SERVICE_FILES_MAX, driveFolders, filesInFolder, searchServiceFiles, ser
 const file = (name: string, folder?: string, extra: object = {}) => ({ name, mime: 'application/pdf', url: `https://lila.constroad.com/f/${name}`, ...(folder ? { folder } : {}), ...extra });
 
 describe('serviceFilesOf', () => {
+  it('keeps the folders Portal lists, empty ones too; drops what is not text', () => {
+    expect(serviceFilesOf({ files: [], drive_url: null, folders: ['Planos', 'Fotos / 22 dic', 3, ''] })).toEqual({ files: [], driveUrl: null, folders: ['Planos', 'Fotos / 22 dic'] });
+  });
+
   it('keeps valid https files and the Drive link; drops the rest', () => {
     const reply = serviceFilesOf({
       files: [file('a.pdf', 'Informes'), { name: 'b.jpg', mime: 'image/jpeg', url: 'http://inseguro/b.jpg' }, { mime: 'x', url: 'https://x/y' }, file('c.jpg', 'Fotos / Día 1', { thumb_url: 'https://x/t.jpg', size_bytes: 2048, modified_at: '2026-10-29T10:00:00Z' })],

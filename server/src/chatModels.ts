@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model, type QueryFilter, type Types } from 'mongoose';
-import type { BotCard, GalleryItem, LinkCard, MessageRef } from '@lilachat/shared';
+import type { BotCard, DriveCopy, GalleryItem, LinkCard, MessageRef } from '@lilachat/shared';
 import { HIGHLIGHTED_NOTICE_EVENTS } from '@lilachat/shared';
 
 /**
@@ -241,6 +241,8 @@ export interface Message {
   autoReply?: boolean;
   /** The card of the link of a notes chat sorted by category (José 18/11, `linkSorting.ts`). */
   link?: LinkCard;
+  /** Where its photo, video or document was kept in a client's service Drive (José 22/12, `driveSaves.ts`). */
+  driveCopy?: DriveCopy;
   at: Date;
 }
 
@@ -358,6 +360,13 @@ const messageSchema = new Schema<Message>(
     link: {
       type: new Schema(
         { url: String, platform: String, format: String, status: String, author: String, text: String, imageUrl: String, commentBait: String, categoryId: String, categoryBy: { type: String, enum: ['lila', 'user'] } },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+    driveCopy: {
+      type: new Schema(
+        { serviceId: String, folder: [String], name: String, status: { type: String, enum: ['queued', 'saving', 'done', 'failed'] }, by: String, at: String, mediaId: String, message: String },
         { _id: false }
       ),
       default: undefined,

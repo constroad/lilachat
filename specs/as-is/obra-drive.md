@@ -38,7 +38,7 @@ que Portal guarda en el Drive de ese servicio: fotos, videos y documentos.
   Abrir vista previa, Copiar enlace, Copiar archivo (solo imágenes: el portapapeles del navegador lleva PNG;
   la web la redibuja a PNG), Compartir (donde hay hoja de compartir: `navigator.share` en la web, `Share` en
   el APK), «Marcar como antes / después» con «Vincula esta foto al reporte fotográfico» (solo foto con id;
-  abre el visor con su barra) y Descargar. «Mover a carpeta» del diseño no está: Portal no tiene herramienta.
+  abre el visor con su barra) y Descargar. «Mover a carpeta» del diseño no está aquí; desde el chat sí (§2-bis).
 - **Celular = hoja inferior** (José 19/11, cc-05 móvil): bajo 768 px (`useCompactShell`) el «⋮» abre una hoja
   desde abajo con miniatura, nombre, «Hoy 09:40 · carpeta · 1.8 MB» (`driveSheetLine`) y ✕; en la
   computadora sigue el menú flotante. Es el mismo componente en el Drive del servicio y en «Medios».
@@ -114,6 +114,35 @@ que Portal guarda en el Drive de ese servicio: fotos, videos y documentos.
 
 Portal guarda los archivos y emite el boleto (documentos desde 7822bc25). Agentes
 filtraba los tipos del boleto y no dejaba pasar PDF; lo corrigió en a636426 (13/11).
+
+## 2-bis. Guardar en el Drive desde el chat (José 22/12)
+
+Prototipo aprobado «Obrix guardar en el Drive» (https://claude.ai/artifact/EBFujeAttQ36RbwV1kWyNA). En el canal del cliente,
+una foto, un video o un documento ya enviado se guarda en el Drive de uno de los servicios del cliente, en una carpeta y con
+el nombre que elige la persona; luego se puede mover a otro servicio o carpeta. Es el «Mover a» de IA Links.
+
+- **Carpetas por RUTA**, no por id (`["Fotos de obra", "22 dic"]`): Portal busca o crea cada nivel, así sirve sin señal y
+  una carpeta nueva no existe en Portal hasta que algo se guarda en ella.
+- **Server a server** (`server/src/bots/driveSaves.ts`, `POST /api/workspaces/:id/clients/:clientId/drive-saves`
+  `{seqs, serviceId, folder, names, key?}`): el teléfono solo manda el pedido; el server lee el archivo de NUESTRO disco
+  (`readMediaBytes`), pide el boleto a `subir_al_drive` con `carpeta` («A/B», solo si no es la raíz) y lo sube con el nombre
+  elegido y su extensión (`driveFileNameOf`). Responde 202 con la copia «saving» y sube después, uno a uno.
+- **El mensaje guarda dónde quedó**: `message.driveCopy {serviceId, folder, name, status, by, at, mediaId?, message?}`
+  (`queued` solo en el teléfono, `saving`, `done`, `failed`). Cada cambio va a todos los miembros como `msg.driveCopy`
+  `{chatId, seq, driveCopy}`. Un `saving` de más de 15 min se lee como fallido (`isStaleSaving`: el server se reinició).
+- **Mover** = si ya está `done` con `mediaId`, no se sube otra vez: `mover_archivo_de_servicio`
+  `{servicioId (el de origen), archivoId, servicioDestinoId, carpeta?, nombre}` en la misma petición (200); si Portal lo
+  rechaza, 409 con su motivo y el archivo queda donde estaba. Pedirlo igual a como ya está no hace nada.
+- **Permiso**: el Drive del servicio destino (y del de origen al mover), `findAskedService(..., 'drive')`; solo mensajes de
+  ESE canal, que sean foto, video o documento (`isDriveSavable`: no stickers, notas de voz ni borrados).
+- `GET …/services/:serviceId/files` deja pasar `folders` (todas las carpetas como «A / B», vacías incluidas) cuando Portal
+  las manda (`serviceFilesOf`).
+- **Shared** `shared/src/driveSave.ts`: validación del pedido, nombres (`driveSaveNames`: «Riego (1)», «Riego (2)»),
+  nombre original estilo cámara en hora de Lima (`originalDriveName`), carpetas hijas con las vacías y las creadas aquí
+  (`driveChildFolders`), etiqueta de la burbuja (`driveCopyChip`), destino por defecto (`driveSaveTargetOf`).
+- **Depende de Portal** (pedido a su sesión el 22/12): `carpeta` en `subir_al_drive`, la herramienta
+  `mover_archivo_de_servicio`, `id` y `folders` en `archivos_de_servicio`; y de agentes, dejar pasar `folders`. Sin eso,
+  guardar en la raíz funciona y lo demás devuelve el rechazo de Portal.
 
 ## 3. Diferencias APK vs web
 

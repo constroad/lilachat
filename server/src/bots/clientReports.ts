@@ -2,7 +2,7 @@ import mongoose, { Types, type Model } from 'mongoose';
 import { AREA_TYPE, areaDocumentOf, AREAS_OPEN_HERE, isObservationType, needsMoneyToCreate, observationDocumentOf, OBSERVATIONS_OPEN_HERE, type AreaDocument, type ObservationDocument } from '@lilachat/shared';
 import { channelValuesOf, CLIENT_ID, SERVICE_LINK_ACTION, fieldDocumentOf, withoutGroupSend, formLevelOf, photoKindOf, requiresLocation, SECTION_TOOL, sectionAt, sectionFormOf, type AppForm, type CommandOutcome, type FieldDocument, type FormSchema, type SectionPath } from '@lilachat/shared';
 import { OUTDATED_FORM_MESSAGE, type CommandError } from './botCommands.js';
-import { askAboutService, findAskedService, notFound, type AskOutcome, type NotFound, type ServiceAsk } from './clientFiles.js';
+import { askAboutService, findAskedService, notFound, type AskOutcome, type AskedService, type NotFound, type ServiceAsk } from './clientFiles.js';
 import { BotAppModel, BotCommandRunModel, BotInstallationModel } from './botModels.js';
 import { ClientChannelModel } from './botClients.js';
 import { workProgressInputOf, workProgressPrepared, type WorkProgressInput } from './workProgressForm.js';
@@ -253,6 +253,14 @@ export async function openReportForm(workspaceId: string, clientId: string, serv
   if ('error' in ready) return ready;
   const formsLevel = typeof (input as { forms?: unknown }).forms === 'number' ? Number((input as { forms: number }).forms) : DEFAULT_FORMS_LEVEL;
   if (formLevelOf(ready.form) > formsLevel) return fail(409, 'outdated_app', OUTDATED_FORM_MESSAGE);
+  return createServiceRun(asked, { workspaceId, clientId, serviceId, userId, formsLevel }, ready);
+}
+
+type RunWhere = { workspaceId: string; clientId: string; serviceId: string; userId: Types.ObjectId; formsLevel: number };
+
+/** A run of the client's app for one of its services, ready to be sent: the phone's forms, or the server's own («Guardar en el Drive», 22/12). */
+export async function createServiceRun(asked: AskedService, where: RunWhere, ready: Pick<Prepared, 'form' | 'context'>): Promise<CommandOutcome | CommandError> {
+  const { workspaceId, clientId, serviceId, userId, formsLevel } = where;
   const [installation, app] = await Promise.all([
     BotInstallationModel.findOne({ appId: asked.client.appId, workspaceId: new Types.ObjectId(workspaceId), revokedAt: { $exists: false } }).select('_id').lean(),
     BotAppModel.findById(asked.client.appId).select('name').lean(),

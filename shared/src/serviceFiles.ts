@@ -7,12 +7,14 @@ import { instantDayOf } from './serviceDetail.js';
  */
 /** `id`: Portal's file id (cffb259b), the `fotoId` that marks it «antes» or «después». */
 export type ServiceFile = { id?: string; name: string; mime: string; url: string; sizeBytes?: number; thumbUrl?: string; folder?: string; modifiedAt?: string };
-export type ServiceFiles = { files: ServiceFile[]; driveUrl: string | null };
+/** `folders`: every folder of the service as «A / B», empty ones too (Portal, for «Guardar en el Drive», 22/12). */
+export type ServiceFiles = { files: ServiceFile[]; driveUrl: string | null; folders?: string[] };
 
 export const SERVICE_FILES_MAX = 200;
 const FILE_ID_MAX = 64;
 const SEARCH_MIN = 2;
 const FOLDER_SEPARATOR = '/';
+const FOLDER_TEXT_MAX = 600;
 
 const isHttps = (value: unknown): value is string => typeof value === 'string' && value.startsWith('https://');
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
@@ -37,10 +39,11 @@ function fileOf(raw: unknown): ServiceFile | null {
 
 /** agentes' 200 body, validated: only https files, at most 200, newest first as they come. `null` if it is not that shape. */
 export function serviceFilesOf(body: unknown): ServiceFiles | null {
-  const input = body as { files?: unknown; drive_url?: unknown } | null;
+  const input = body as { files?: unknown; drive_url?: unknown; folders?: unknown } | null;
   if (!input || !Array.isArray(input.files)) return null;
   const files = input.files.map(fileOf).filter((one): one is ServiceFile => one !== null).slice(0, SERVICE_FILES_MAX);
-  return { files, driveUrl: isHttps(input.drive_url) ? input.drive_url : null };
+  const folders = Array.isArray(input.folders) ? input.folders.map((one) => text(one)).filter((one): one is string => Boolean(one) && one!.length <= FOLDER_TEXT_MAX).slice(0, SERVICE_FILES_MAX) : [];
+  return { files, driveUrl: isHttps(input.drive_url) ? input.drive_url : null, ...(folders.length ? { folders } : {}) };
 }
 
 /** A file's folder, as the path's own segments (trimmed, empty ones out); `[]` = loose, no folder at all. */

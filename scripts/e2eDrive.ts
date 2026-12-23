@@ -18,9 +18,12 @@ export const DRIVE_ON = process.env.E2E_DRIVE === '1';
 const OLD_PORTAL = process.env.E2E_DRIVE_OLD_PORTAL === '1';
 export const DRIVE_CLIENT = '64b7f0c2a1b2c3d4e5f60901';
 export const DRIVE_UPLOAD_PATH = '/api/public/service-drive-upload/';
+/** José 23/12: the client's WhatsApp group, and a service with its own one, so the banner and the tab have somewhere to send. */
+const CLIENT_GROUP = { id: '120363400000000001@g.us', name: 'QA-DRIVE · Constroad' };
+const SERVICE_GROUP = { id: '120363400000000002@g.us', name: 'Base granular · cliente' };
 const SERVICES = [
   { id: '64b7f0c2a1b2c3d4e5f60941', name: 'Imprimación Av. Los Pinos', status: 'in_progress' },
-  { id: '64b7f0c2a1b2c3d4e5f60938', name: 'Base granular Jr. Lima', status: 'in_progress' },
+  { id: '64b7f0c2a1b2c3d4e5f60938', name: 'Base granular Jr. Lima', status: 'in_progress', whatsapp_group: SERVICE_GROUP },
   { id: '64b7f0c2a1b2c3d4e5f60935', name: 'Bacheo Calle 8', status: 'completed' },
 ];
 const TICKET_MS = 15 * 60_000;
@@ -33,6 +36,8 @@ type Raw = Record<string, unknown>;
 type Post = (path: string, body: unknown, method?: string) => Promise<unknown>;
 
 const drives = new Map<string, Drive>(SERVICES.map((one) => [one.id, { files: [], folders: new Set<string>() }]));
+/** What reached the client's WhatsApp group: `<out>/whatsapp.json`, and whether each file's address answered. */
+const whatsappSent: Raw[] = [];
 let outDir = '';
 let nextId = 1;
 
@@ -44,6 +49,7 @@ function keepFolder(drive: Drive, folder: string): void {
 
 function writeOut(): void {
   if (!outDir) return;
+  writeFileSync(path.join(outDir, 'whatsapp.json'), JSON.stringify(whatsappSent, null, 2));
   const plain = Object.fromEntries([...drives].map(([id, drive]) => [id, { files: drive.files, folders: [...drive.folders].sort() }]));
   writeFileSync(path.join(outDir, 'drive.json'), JSON.stringify(plain, null, 2));
 }
@@ -67,7 +73,7 @@ export async function seedDriveClient(post: Post, me: Types.ObjectId, where: { m
   if (!DRIVE_ON) return;
   outDir = where.outDir;
   seedDrives();
-  await post(`/bots/clients/${DRIVE_CLIENT}`, { name: 'CONSORCIO QA-DRIVE', last_activity_at: new Date().toISOString(), last_order_at: null, services: SERVICES }, 'PUT');
+  await post(`/bots/clients/${DRIVE_CLIENT}`, { name: 'CONSORCIO QA-DRIVE', last_activity_at: new Date().toISOString(), last_order_at: null, services: SERVICES, whatsapp_group: CLIENT_GROUP }, 'PUT');
   const channel = await ClientChannelModel.findOne({ clientId: DRIVE_CLIENT }).select('chatId').lean();
   if (!channel) throw new Error('El canal del cliente QA-DRIVE no se creó');
   const folder = path.join(where.mediaRoot, 'qa');
@@ -124,8 +130,22 @@ function moveFile(values: Raw): Raw {
   return { response_type: 'ephemeral', text: 'Archivo movido.' };
 }
 
+/** As Portal: the files are fetched from Obrix's signed address (their bytes are counted here) and «sent». */
+function sendToGroup(tool: string, values: Raw): Raw {
+  const sent: Raw = { tool, servicioId: values.servicioId, clienteId: values.clienteId, at: new Date().toISOString(), ...(tool === 'enviar_mensaje_al_grupo_del_cliente' ? { mensaje: values.mensaje } : { archivos: values.archivos }) };
+  whatsappSent.push(sent);
+  const files = Array.isArray(values.archivos) ? (values.archivos as { url?: string }[]) : [];
+  void Promise.all(files.map(async (one) => (one.url ? (await fetch(one.url).then((reply) => reply.arrayBuffer()).catch(() => new ArrayBuffer(0))).byteLength : 0))).then((sizes) => {
+    sent.bytes = sizes;
+    writeOut();
+  });
+  writeOut();
+  return { response_type: 'ephemeral', text: 'Enviado al grupo.' };
+}
+
 function formAnswer(data: Raw): Raw | null {
   const values = (data.values ?? {}) as Raw;
+  if (data.form_id === 'enviar_archivos_al_grupo_del_cliente' || data.form_id === 'enviar_mensaje_al_grupo_del_cliente') return sendToGroup(String(data.form_id), values);
   if (data.form_id === 'mover_archivo_de_servicio') return moveFile(values);
   if (data.form_id !== 'subir_al_drive' || !drives.has(String(values.servicioId))) return null;
   if (OLD_PORTAL && values.carpeta) return { errors: { _: 'Portal todavía no acepta carpetas.' } };

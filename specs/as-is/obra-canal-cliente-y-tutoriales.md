@@ -72,6 +72,11 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   «Reintentar». La pestaña (`ClientWhatsappTab`) lista lo enviado («1 foto · 1 video», «José · grupo · hora ·
   Enviado»). Un admin tiene una caja para escribir: Enter envía, Shift+Enter hace salto de línea. Los demás ven
   «Solo un admin del espacio escribe al grupo como la empresa.».
+- **E2E local** (`E2E_DRIVE=1 npx tsx scripts/e2e-dali.ts`, `scripts/e2eDrive.ts`): «CONSORCIO QA-DRIVE» trae el grupo
+  del cliente y uno propio en «Base granular». El Portal falso responde a las dos herramientas y deja lo que recibió
+  en `<out>/whatsapp.json`. Web en verde el 23/12: el banner de 4 fotos y su «Sí» llegan a Portal con el servicio en
+  curso. La URL firmada de cada foto responde 200 con la imagen. Un texto al grupo del servicio llega con ese
+  servicio, y los dos envíos quedan en la pestaña.
 - **Falta:** leer el grupo (fase 2). Necesita que lila-app reenvíe los mensajes del grupo; no trae historial. Se
   prueba en TEST COMPANY antes de prenderlo. Portal tiene que confirmar las dos herramientas y José aprobarlas en
   agentes.

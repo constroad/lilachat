@@ -165,9 +165,12 @@ el nombre que elige la persona; luego se puede mover a otro servicio o carpeta. 
   mayúsculas ni tildes), la herramienta `mover_archivo_de_servicio` (sin `carpeta` deja la que tenía, por eso mover a la raíz
   manda `carpeta: ''`; responde `{archivoId, servicioId, carpeta, nombre}`), e `id` y `folders` («A / B», vacías incluidas)
   en `archivos_de_servicio`. Portal solo pide que el destino sea de la empresa: que sea del cliente lo cuida Obrix. agentes
-  (22/12) deja pasar `folders` y trata `mover_archivo_de_servicio` como escritura del servicio; **falta que José apruebe**
-  en el panel de aprobaciones de agentes el esquema nuevo de `subir_al_drive` y la herramienta nueva. Hasta entonces guardar
-  en la raíz funciona y lo demás devuelve el rechazo.
+  (22/12) deja pasar `folders` y trata `mover_archivo_de_servicio` como escritura del servicio; José aprobó las dos el 23/12.
+- **E2E contra Portal real** (23/12, web en vivo 08d932c2, espacio Test, «Constructora Los Andes SAC» de TEST COMPANY): una
+  foto guardada en una carpeta nueva de «Recapeo Av. Colonial» con otro nombre (la carpeta nació en Portal), y movida desde la
+  etiqueta a la raíz de «test chosica 2» con otro nombre: en Portal quedó un solo archivo, en la raíz, y la pestaña Drive del
+  servicio lo mostró. Limpio: archivo y carpeta borrados en Portal, el mensaje «Eliminar para todos». La foto de QA no traía
+  GPS, así que la ubicación no se comprobó contra Portal.
 
 ## 3. Diferencias APK vs web
 

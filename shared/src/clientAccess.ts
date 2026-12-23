@@ -51,14 +51,14 @@ export const canSeeTab = (access: MyClientAccess | undefined, tab: RestrictableT
  * lives inside each service, so a member who only has the Drive goes through «Servicios». The checklist
  * is for admins; «Pendientes» is for everyone in the channel, who mark there what was assigned to them.
  */
-/** José 23/12: «WhatsApp», last, only when the client or a service has a group; everyone reads it, an admin writes. */
+/** José 23/12: «WhatsApp», last, only for a space admin and only when the client or a service has a group («solo lo ven los admin»). */
 export function channelTabs(access: MyClientAccess | undefined, hasStages: boolean, hasWhatsapp = false): ChannelTab[] {
   const tabs: ChannelTab[] = ['chat'];
   if (access?.money) tabs.push('account');
   if (canSeeTab(access, 'services') || access?.restricted?.tabs.includes('files')) tabs.push('services');
   if (access?.admin) tabs.push('checklist');
   if (hasStages) tabs.push('pending');
-  if (hasWhatsapp) tabs.push('whatsapp');
+  if (hasWhatsapp && access?.admin) tabs.push('whatsapp');
   return tabs;
 }
 

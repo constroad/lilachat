@@ -376,7 +376,7 @@ const messageSchema = new Schema<Message>(
       default: undefined,
     },
     whatsappForward: {
-      type: new Schema({ status: { type: String, enum: ['sending', 'sent', 'skipped', 'failed'] }, by: String, at: String, group: String, message: String }, { _id: false }),
+      type: new Schema({ status: { type: String, enum: ['sending', 'sent', 'later', 'skipped', 'failed'] }, by: String, at: String, group: String, message: String }, { _id: false }),
       default: undefined,
     },
     envelope: {

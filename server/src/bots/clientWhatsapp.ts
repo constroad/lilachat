@@ -9,7 +9,8 @@ import {
   whatsappTextOf,
   WHATSAPP_ADMIN_ONLY,
   WHATSAPP_LOG_EVENT,
-  WHATSAPP_OFFER_WINDOW_MS,
+  WHATSAPP_PENDING_WINDOW_MS,
+  whatsappPending,
   WHATSAPP_SEND_FAILED,
   type ClientService,
   type FormRunDeps,
@@ -29,7 +30,8 @@ import { submitForm } from './botForms.js';
 import { expectLateAnswer } from './lateAnswers.js';
 
 /**
- * The client's WhatsApp group from its channel (José 23/12): the banner's «Sí» sends the channel's photos and videos to
+ * The client's WhatsApp group from its channel (José 23/12, prototype «Obrix fotos al grupo de WhatsApp»): «Ahora no»
+ * leaves them waiting a week (`later`); the banner's «Enviar» sends the channel's photos and videos to
  * the group through Portal (`enviar_archivos_al_grupo_del_cliente`), «No» only marks them; the «WhatsApp» tab lists
  * what went and lets an admin write to the group as the company's number (`enviar_mensaje_al_grupo_del_cliente`).
  * Portal resolves the group again from the run's service (only `servicioId` goes, never `clienteId`: Portal takes one) and
@@ -152,7 +154,7 @@ async function botIdsAmong(ids: readonly Types.ObjectId[]): Promise<Set<string>>
 }
 
 async function recentMedia(chatId: Types.ObjectId, now: Date): Promise<(ForwardMessage & { bot: boolean })[]> {
-  const found = await MessageModel.find({ chatId, at: { $gte: new Date(now.getTime() - WHATSAPP_OFFER_WINDOW_MS) }, kind: { $in: ['image', 'video'] } }).select('seq kind media deletedAt at senderId whatsappForward').lean<ForwardMessage[]>();
+  const found = await MessageModel.find({ chatId, at: { $gte: new Date(now.getTime() - WHATSAPP_PENDING_WINDOW_MS) }, kind: { $in: ['image', 'video'] } }).select('seq kind media deletedAt at senderId whatsappForward').lean<ForwardMessage[]>();
   const bots = await botIdsAmong([...new Set(found.map((one) => String(one.senderId)))].map((id) => new Types.ObjectId(id)));
   return found.map((one) => ({ ...one, bot: bots.has(String(one.senderId)) }));
 }
@@ -170,13 +172,18 @@ export async function clientWhatsapp(workspaceId: string, clientId: string, user
   const asked = await findAskedService(workspaceId, clientId, null, userId, 'drive');
   const client = asked && (await clientOf(workspaceId, clientId));
   if (!client) return { status: 404, body: { ...notFound() } };
+  // José 23/12: «el tab de whatsapp solo lo ven los admin» — nothing of it reaches anyone else.
+  if (!(await isAdmin(workspaceId, userId))) return forbidden();
   const choices = choicesOf(client);
-  const admin = await isAdmin(workspaceId, userId);
   const now = deps.now();
-  const offer = admin && choices.length ? whatsappOffer((await recentMedia(client.chatId, now)).map(offerInput), now.getTime()) : null;
+  const recent = choices.length ? (await recentMedia(client.chatId, now)).map(offerInput) : [];
+  const offer = whatsappOffer(recent, now.getTime());
+  const pending = whatsappPending(recent, now.getTime());
+  // The chip under each bubble: where it went, or that it waits.
+  const marks = recent.flatMap((one) => (one.whatsappForward ? [{ seq: one.seq, status: one.whatsappForward.status, ...(one.whatsappForward.group ? { group: one.whatsappForward.group } : {}) }] : []));
   const log = await ClientWhatsappEntryModel.find({ workspaceId: new Types.ObjectId(workspaceId), clientId }).sort({ at: -1 }).limit(LOG_LIMIT).lean<ClientWhatsappEntry[]>();
   const fallback = whatsappDefaultChoice({ ...(client.whatsappGroup ? { whatsapp_group: client.whatsappGroup } : {}), services: client.services.map((one) => ({ id: one.id, name: one.name, status: one.status, ...(one.whatsappGroup ? { whatsapp_group: one.whatsappGroup } : {}) })) });
-  return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: admin && choices.length > 0, offer, log: log.reverse().map(entryToWire) } };
+  return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: choices.length > 0, offer, pending, marks, log: log.reverse().map(entryToWire) } };
 }
 
 async function markForward(chatId: Types.ObjectId, seqs: readonly number[], mark: WhatsappForward): Promise<void> {
@@ -220,8 +227,9 @@ export async function forwardToWhatsapp(workspaceId: string, clientId: string, u
   const messages = await forwardable(client.chatId, request.seqs);
   if (!messages) return refuse(400, 'not_forwardable', 'Solo van al grupo las fotos y los videos del canal.');
   const now = deps.now();
-  if (request.answer === 'skip') {
-    await markForward(client.chatId, request.seqs, { status: 'skipped', by: String(userId), at: now.toISOString() });
+  if (request.answer !== 'send') {
+    // «Ahora no» waits a week in the pill and the tab; «skip» lets it go for good.
+    await markForward(client.chatId, request.seqs, { status: request.answer === 'later' ? 'later' : 'skipped', by: String(userId), at: now.toISOString() });
     await tell(client.chatId, clientId);
     return { status: 200, body: { ok: true } };
   }

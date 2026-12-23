@@ -88,11 +88,12 @@ describe('GET whatsapp', () => {
     expect(reply.body.default_key).toBe(GROUP.id);
     expect(reply.body.can_write).toBe(true);
     expect(reply.body.offer).toEqual({ seqs: [1, 2], photos: 1, videos: 1 });
+    expect(reply.body.pending).toBeNull();
+    expect(reply.body.marks).toEqual([]);
     expect(reply.body.log).toEqual([]);
   });
-  it('a member reads the tab, without banner nor writing; someone outside the channel gets 404', async () => {
-    const member = await request(app).get(base()).set(auth(ana));
-    expect(member.body).toMatchObject({ can_write: false, offer: null });
+  it('only an admin: a member of the channel gets 403, someone outside it 404', async () => {
+    expect((await request(app).get(base()).set(auth(ana))).status).toBe(403);
     expect((await request(app).get(base()).set(auth(outsider))).status).toBe(404);
   });
 });
@@ -110,7 +111,7 @@ describe('POST whatsapp/forward', () => {
     const marks = (await MessageModel.find({ chatId, seq: { $in: [1, 2] } }).sort({ seq: 1 }).lean()).map((one) => (one as { whatsappForward?: { status: string; group?: string } }).whatsappForward);
     expect(marks).toEqual([expect.objectContaining({ status: 'sent', group: GROUP.name }), expect.objectContaining({ status: 'sent' })]);
     expect((await request(app).get(base()).set(auth(jose))).body.offer).toBeNull();
-    const log = (await request(app).get(base()).set(auth(ana))).body.log;
+    const log = (await request(app).get(base()).set(auth(jose))).body.log;
     expect(log).toEqual([expect.objectContaining({ kind: 'files', text: 'Avance del tramo 2', status: 'sent', group: GROUP.name, by: 'José', files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'video' }] })]);
     expect(emitted.map((one) => one.event)).toContain('client.whatsapp');
   });
@@ -118,6 +119,16 @@ describe('POST whatsapp/forward', () => {
     await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320' });
     await settle();
     expect(calls[0]!.serviceId).toBe('srv-320');
+  });
+  it('«Ahora no» leaves them waiting: no banner, a pending list and a chip each; later they still go', async () => {
+    expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'later' })).status).toBe(200);
+    const after = (await request(app).get(base()).set(auth(jose))).body;
+    expect(after).toMatchObject({ offer: null, pending: { seqs: [1, 2], photos: 1, videos: 1 }, marks: [{ seq: 1, status: 'later' }, { seq: 2, status: 'later' }] });
+    expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: GROUP.id })).status).toBe(202);
+    await settle();
+    const sent = (await request(app).get(base()).set(auth(jose))).body;
+    expect(sent.marks).toEqual([{ seq: 1, status: 'sent', group: GROUP.name }, { seq: 2, status: 'later' }]);
+    expect((await request(app).get(base()).set(auth(jose))).body.pending).toEqual({ seqs: [2], photos: 0, videos: 1 });
   });
   it('«No» marks them and asks nothing of Portal', async () => {
     const reply = await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1, 2], answer: 'skip' });
@@ -146,7 +157,7 @@ describe('POST whatsapp/messages', () => {
     expect(reply.status).toBe(200);
     expect(calls[0]).toMatchObject({ tool: WHATSAPP_TEXT_TOOL, serviceId: 'srv-318', context: { mensaje: 'Mañana 7 a. m. empezamos' } });
     expect(reply.body.entry).toMatchObject({ kind: 'text', text: 'Mañana 7 a. m. empezamos', status: 'sent', group: GROUP.name, by: 'José' });
-    expect((await request(app).get(base()).set(auth(ana))).body.log).toHaveLength(1);
+    expect((await request(app).get(base()).set(auth(jose))).body.log).toHaveLength(1);
   });
   it('a refusal comes back as it is, and nothing is kept', async () => {
     refusal = 'Solo un administrador del espacio…';

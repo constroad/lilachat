@@ -3,22 +3,32 @@
  * admin is asked, on a banner that stays until someone answers, whether they go to the client's group too; a
  * «WhatsApp» tab, only when the client or a service has a group in Portal, shows what went and lets an admin write
  * to the group as the company's number (lila-app). The group is the service's in Portal, else the client's, never the
- * company's admin group (Portal decides; agentes passes `whatsapp_group {id, name}`). Reading the group comes later.
+ * company's admin group (Portal decides; agentes passes `whatsapp_group {id, name}`). All of it is only for the space's
+ * admins (José 23/12: «el tab de whatsapp solo lo ven los admin»). Reading the group comes later.
  * PURE: server, app, web.
  */
 export type WhatsappGroup = { id: string; name: string };
 /** One group to send to: a service's own one (with its service) or the client's. */
 export type WhatsappChoice = { key: string; group: WhatsappGroup; serviceId?: string; label: string };
-export type WhatsappForwardStatus = 'sending' | 'sent' | 'skipped' | 'failed';
+/** `later`: «Ahora no» — it waits a week in the pill and the tab, and can go any time (José 23/12). */
+export type WhatsappForwardStatus = 'sending' | 'sent' | 'later' | 'skipped' | 'failed';
 /** What happened to a photo or video of the channel with the group, on the message. */
 export type WhatsappForward = { status: WhatsappForwardStatus; by: string; at: string; group?: string; message?: string };
 /** What the banner asks about: these messages, how many of each. */
 export type WhatsappOffer = { seqs: number[]; photos: number; videos: number; sending?: true; failed?: string };
-export type WhatsappSendRequest = { seqs: number[]; answer: 'send' | 'skip'; groupKey?: string; serviceId?: string; /** Optional text that goes with the files (José 23/12). */ message?: string };
+export type WhatsappAnswer = 'send' | 'later' | 'skip';
+/** What waits after «Ahora no», and the mark of each recent photo or video (its bubble's chip). */
+export type WhatsappPending = { seqs: number[]; photos: number; videos: number };
+export type WhatsappMark = { seq: number; status: WhatsappForwardStatus; group?: string };
+export type WhatsappSendRequest = { seqs: number[]; answer: WhatsappAnswer; groupKey?: string; serviceId?: string; /** Optional text that goes with the files (José 23/12). */ message?: string };
 export type WhatsappTextRequest = { text: string; groupKey: string; serviceId?: string };
 
 /** Only what was posted in the last hours is offered: an old photo never asks again (and the banner starts empty). */
 export const WHATSAPP_OFFER_WINDOW_MS = 12 * 3_600_000;
+/** What «Ahora no» left waits this long in the pill and the tab; after it, only the message's menu sends it. */
+export const WHATSAPP_PENDING_WINDOW_MS = 7 * 86_400_000;
+/** After «Enviar», this long to undo before anything leaves (prototype 23/12). */
+export const WHATSAPP_UNDO_MS = 5000;
 export const WHATSAPP_SEND_MAX = 20;
 export const WHATSAPP_TEXT_MAX = 4096;
 /** The optional text that goes with the files, as Portal takes it. */
@@ -31,7 +41,7 @@ export const WHATSAPP_LOG_EVENT = 'client.whatsapp';
 
 const GROUP_JID = /^[A-Za-z0-9._:-]{1,100}@g\.us$/;
 const NAME_MAX = 120;
-const STATUSES: readonly WhatsappForwardStatus[] = ['sending', 'sent', 'skipped', 'failed'];
+const STATUSES: readonly WhatsappForwardStatus[] = ['sending', 'sent', 'later', 'skipped', 'failed'];
 const OPEN: readonly string[] = ['pending', 'in_progress'];
 
 const record = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {});
@@ -77,7 +87,12 @@ const isForwardable = (message: OfferMessage): boolean => {
   if (message.kind === 'image') return Boolean(media.mime?.startsWith('image/'));
   return message.kind === 'video' && Boolean(media.mime?.startsWith('video/'));
 };
-const answered = (message: OfferMessage): boolean => message.whatsappForward?.status === 'sent' || message.whatsappForward?.status === 'skipped';
+const ANSWERS: readonly (WhatsappForwardStatus | undefined)[] = ['sent', 'later', 'skipped'];
+const answered = (message: OfferMessage): boolean => ANSWERS.includes(message.whatsappForward?.status);
+const countOf = (messages: readonly OfferMessage[]) => {
+  const photos = messages.filter((one) => one.kind === 'image').length;
+  return { seqs: messages.map((one) => one.seq), photos, videos: messages.length - photos };
+};
 
 /** The photos and videos posted after the last answer and in the last hours; null when there is nothing to ask. */
 export function whatsappOffer(messages: readonly OfferMessage[], now: number): WhatsappOffer | null {
@@ -85,11 +100,21 @@ export function whatsappOffer(messages: readonly OfferMessage[], now: number): W
   const lastAnswer = sorted.reduce((last, one) => (answered(one) ? one.seq : last), -1);
   const asked = sorted.filter((one) => one.seq > lastAnswer && isForwardable(one) && !answered(one) && now - Date.parse(one.at) <= WHATSAPP_OFFER_WINDOW_MS).slice(-WHATSAPP_SEND_MAX);
   if (!asked.length) return null;
-  const photos = asked.filter((one) => one.kind === 'image').length;
   const failed = [...asked].reverse().find((one) => one.whatsappForward?.status === 'failed')?.whatsappForward?.message;
   const sending = asked.some((one) => one.whatsappForward?.status === 'sending');
-  return { seqs: asked.map((one) => one.seq), photos, videos: asked.length - photos, ...(sending ? { sending: true as const } : {}), ...(!sending && failed ? { failed } : {}) };
+  return { ...countOf(asked), ...(sending ? { sending: true as const } : {}), ...(!sending && failed ? { failed } : {}) };
 }
+
+/** What «Ahora no» left this week, oldest first; null when nothing waits. */
+export function whatsappPending(messages: readonly OfferMessage[], now: number): WhatsappPending | null {
+  const waiting = [...messages].sort((a, b) => a.seq - b.seq).filter((one) => isForwardable(one) && one.whatsappForward?.status === 'later' && now - Date.parse(one.at) <= WHATSAPP_PENDING_WINDOW_MS);
+  return waiting.length ? countOf(waiting) : null;
+}
+
+/** «4 sin enviar al grupo»: the pill, the tab's card and the bubble's chip. */
+export const whatsappPendingLine = (count: number): string => `${count} sin enviar al grupo`;
+export const whatsappWaitingChip = 'Sin enviar al grupo';
+export const whatsappSentChip = (groupName: string): string => `En el grupo · ${groupName}`;
 
 function whatGoes(offer: Pick<WhatsappOffer, 'photos' | 'videos'>): string {
   const total = offer.photos + offer.videos;
@@ -111,8 +136,8 @@ const serviceOf = (raw: unknown): string | undefined => trimmed(raw, 64) || unde
 export function whatsappSendRequestOf(raw: unknown): WhatsappSendRequest | null {
   const body = record(raw);
   const seqs = Array.isArray(body.seqs) ? [...new Set(body.seqs.filter((one): one is number => Number.isInteger(one) && one > 0))].sort((a, b) => a - b) : [];
-  if (!seqs.length || seqs.length > WHATSAPP_SEND_MAX || (body.answer !== 'send' && body.answer !== 'skip')) return null;
-  if (body.answer === 'skip') return { seqs, answer: 'skip' };
+  if (!seqs.length || seqs.length > WHATSAPP_SEND_MAX || (body.answer !== 'send' && body.answer !== 'later' && body.answer !== 'skip')) return null;
+  if (body.answer !== 'send') return { seqs, answer: body.answer };
   const groupKey = keyOf(body.groupKey);
   const serviceId = serviceOf(body.serviceId);
   const message = typeof body.message === 'string' ? body.message.trim() : '';

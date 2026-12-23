@@ -44,18 +44,23 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
 - **Opciones** (`shared/src/clientWhatsapp.ts`, `whatsappChoices`): primero el grupo propio de cada servicio abierto,
   después «Grupo del cliente»; cada grupo aparece una sola vez. Por defecto va el del servicio en curso; si no hay,
   el del cliente; si no, el primero.
-- **Pestaña «WhatsApp»** (`channelTabs(…, hasWhatsapp)`): va al final y solo aparece si hay algún grupo. Todos los
-  del canal la leen; solo un admin del espacio escribe, porque escribe como el número de la empresa en lila-app
-  (decisión de José).
+- **Solo admins** (José 23/12: «el tab de whatsapp solo lo ven los admin»). La pestaña, el banner, la píldora de
+  pendientes y las marcas bajo las burbujas son solo para un admin del espacio; a cualquier otro miembro el GET le
+  responde 403. La pestaña «WhatsApp» (`channelTabs(…, hasWhatsapp)`) va al final, si hay algún grupo. Desde ahí se
+  escribe como el número de la empresa en lila-app.
+- **«Ahora no» no es definitivo** (prototipo «Obrix fotos al grupo de WhatsApp», aprobado el 23/12). Marca las fotos
+  `later`: esperan 7 días (`whatsappPending`) en una píldora sobre el composer y en una tarjeta de la pestaña, y
+  cualquiera puede ir después desde el menú del mensaje. El GET trae `pending` y `marks` (estado por foto de la
+  semana, para la marca bajo la burbuja).
 - **Banner** (`whatsappOffer`): lo arma el server desde las fotos y los videos de personas de las últimas 12 horas.
   Toma los posteriores a la última respuesta, hasta 20. Lo ve un admin y no se va hasta que alguien responde «Sí» o
   «No». La pregunta es «¿Enviamos esta foto / estas 3 fotos / estos 2 archivos al grupo de WhatsApp con el cliente
   «X»?». Mientras se envía queda en «enviando»; si Portal rechaza, vuelve con el motivo.
 - **Server** (`server/src/bots/clientWhatsapp.ts`):
   - Contrato acordado con Portal el 23/12. Portal valida que cada url sea de Obrix y se la pasa a lila `/images`, sin volver a alojarla.
-  - `GET /api/workspaces/:id/clients/:clientId/whatsapp` devuelve `{choices, default_key, can_write, offer, log}` a
-    quien es miembro del canal; a cualquier otro, 404.
-  - `POST …/whatsapp/forward {seqs, answer: send|skip, groupKey, serviceId?, message?}`: solo un admin (si no, 403). Solo
+  - `GET /api/workspaces/:id/clients/:clientId/whatsapp` devuelve `{choices, default_key, can_write, offer, pending, marks, log}` a
+    un admin; a otro miembro del canal, 403; a quien no es del canal, 404.
+  - `POST …/whatsapp/forward {seqs, answer: send|later|skip, groupKey, serviceId?, message?}`: solo un admin (si no, 403). Solo
     acepta fotos y videos de personas de ese canal (si no, 400). «No» marca los mensajes
     (`message.whatsappForward`) y responde 200. «Sí» los marca «sending», responde 202 y después llama a Portal
     (`enviar_archivos_al_grupo_del_cliente`, con `archivos: [{url firmada por 15 min, tipo, nombre?}]` y un `mensaje` opcional de hasta 1000 caracteres; el texto queda en la pestaña junto a las fotos. Solo va `servicioId`, nunca `clienteId`, porque Portal acepta uno solo) y los deja «sent» o

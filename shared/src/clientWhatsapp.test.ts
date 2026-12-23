@@ -7,6 +7,8 @@ import {
   whatsappGroupOf,
   whatsappOffer,
   whatsappOfferQuestion,
+  whatsappPending,
+  whatsappPendingLine,
   whatsappSendRequestOf,
   whatsappTextOf,
 } from './clientWhatsapp.js';
@@ -63,9 +65,10 @@ describe('whatsappChoices', () => {
 });
 
 describe('the WhatsApp tab', () => {
-  it('shows only when the client has a group, for everyone in the channel', () => {
-    expect(channelTabs({ money: false }, false, true)).toContain('whatsapp');
-    expect(channelTabs({ money: false }, false, false)).not.toContain('whatsapp');
+  it('shows only to an admin and only when the client has a group', () => {
+    expect(channelTabs({ money: true, admin: true }, false, true)).toContain('whatsapp');
+    expect(channelTabs({ money: false }, false, true)).not.toContain('whatsapp');
+    expect(channelTabs({ money: true, admin: true }, false, false)).not.toContain('whatsapp');
     expect(channelTabs({ money: true, admin: true }, true, true).at(-1)).toBe('whatsapp');
   });
 });
@@ -97,6 +100,21 @@ describe('whatsappOffer', () => {
   });
 });
 
+describe('whatsappPending', () => {
+  const later = (minutesAgo: number) => ({ whatsappForward: { status: 'later' as const, by: 'u1', at: at(1) } });
+  it('«Ahora no» leaves them waiting a week, and the banner does not ask again', () => {
+    const messages = [photo(1, 30, later(30)), video(2, 30), photo(3, 2)];
+    messages[1] = { ...messages[1]!, ...later(30) } as never;
+    expect(whatsappPending(messages, NOW)).toEqual({ seqs: [1, 2], photos: 1, videos: 1 });
+    expect(whatsappOffer(messages, NOW)?.seqs).toEqual([3]);
+    expect(whatsappPendingLine(2)).toBe('2 sin enviar al grupo');
+  });
+  it('a week later, or sent, they stop waiting', () => {
+    expect(whatsappPending([photo(1, 8 * 24 * 60, later(0))], NOW)).toBeNull();
+    expect(whatsappPending([photo(1, 30, { whatsappForward: { status: 'sent', by: 'u1', at: at(1) } })], NOW)).toBeNull();
+  });
+});
+
 describe('whatsappOfferQuestion', () => {
   it('says what goes and where', () => {
     expect(whatsappOfferQuestion({ seqs: [1], photos: 1, videos: 0 }, GROUP.name)).toBe('¿Enviamos esta foto al grupo de WhatsApp con el cliente «Obra Recapeo · Constroad»?');
@@ -111,6 +129,7 @@ describe('the requests', () => {
   it('a send or a skip of some messages, to a choice', () => {
     expect(whatsappSendRequestOf({ seqs: [3, 3, 1], answer: 'send', groupKey: GROUP.id, serviceId: 's1' })).toEqual({ seqs: [1, 3], answer: 'send', groupKey: GROUP.id, serviceId: 's1' });
     expect(whatsappSendRequestOf({ seqs: [2], answer: 'skip' })).toEqual({ seqs: [2], answer: 'skip' });
+    expect(whatsappSendRequestOf({ seqs: [2], answer: 'later', groupKey: GROUP.id })).toEqual({ seqs: [2], answer: 'later' });
     expect(whatsappSendRequestOf({ seqs: [1], answer: 'send', groupKey: GROUP.id, message: '  Avance del tramo 2  ' })).toEqual({ seqs: [1], answer: 'send', groupKey: GROUP.id, message: 'Avance del tramo 2' });
     expect(whatsappSendRequestOf({ seqs: [1], answer: 'send', groupKey: GROUP.id, message: 'x'.repeat(1001) })).toBeNull();
     expect(whatsappSendRequestOf({ seqs: [], answer: 'send', groupKey: GROUP.id })).toBeNull();

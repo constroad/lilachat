@@ -32,7 +32,9 @@ import { useWorkPlanWeb, WorkPlanWeb } from './workPlan/WorkPlanWeb';
 import { mapDepsOf } from '../spaces/clients/ServiceMapWeb';
 import { PendingWeb, TaskDetailWeb, type OpenTask } from './workPlan/WorkListsWeb';
 import { ClientAccountWeb } from '../spaces/clients/ClientAccountWeb';
-import { channelTabsFor, checklistHoldsPending, pendingTasks, type ChannelLinks, type ChannelTab, type WorkStage } from '@lilachat/shared';
+import { channelTabsFor, checklistHoldsPending, hasWhatsappGroup, pendingTasks, type ChannelLinks, type ChannelTab, type WorkStage } from '@lilachat/shared';
+import { useClientWhatsapp } from '../spaces/clients/whatsapp/clientWhatsappStore';
+import { ClientWhatsappTab, WhatsappOfferBanner } from '../spaces/clients/whatsapp/ClientWhatsappWeb';
 import { useClientOfChat, useClientsOfChannelSpace } from '../spaces/clients/useSpaceClients';
 import { ArchivedClientBanner, ArchivedComposerNote, ClientServices } from '../spaces/clients/ClientChannelParts';
 import { useCompactShell } from '../spaces/clients/ServiceShellWeb';
@@ -174,7 +176,12 @@ export function Conversation(props: {
   // José 19/11 (design cc-06): on a phone «Pendientes» lives inside «Checklist» for whoever has the checklist.
   const compact = useCompactShell();
   const hasStages = Boolean(workPlan.stages?.length);
-  const tabs = client ? channelTabsFor(client.access, hasStages, compact) : (['chat'] as ChannelTab[]);
+  // José 23/12: the client's WhatsApp group — its tab and the banner that offers the channel's new photos and videos.
+  const hasWhatsapp = isClientChannel && client ? hasWhatsappGroup(client) : false;
+  const whatsappTarget = hasWhatsapp && client && props.jwtParaEnlaces && chat.workspaceId ? { jwt: props.jwtParaEnlaces, spaceId: chat.workspaceId, clientId: client.id } : null;
+  const lastMediaSeq = props.mensajes?.reduce((last, one) => (one.kind === 'image' || one.kind === 'video' ? Math.max(last, one.seq) : last), 0);
+  const whatsapp = useClientWhatsapp(whatsappTarget, chat.id, lastMediaSeq);
+  const tabs = client ? channelTabsFor(client.access, hasStages, compact, hasWhatsapp) : (['chat'] as ChannelTab[]);
   const holdsPending = checklistHoldsPending(client?.access, hasStages, compact);
   // A tab the access no longer gives (an admin just restricted me) falls back to the chat.
   const shownTab = tabs.includes(channelTab) ? channelTab : 'chat';
@@ -275,6 +282,8 @@ export function Conversation(props: {
         holdsPending ? <ChecklistSegmentsWeb plan={workPlan} admin={Boolean(client?.access?.admin)} onOpenTask={setOpenTask} onChanged={() => void workPlan.reload()} /> : <WorkPlanWeb plan={workPlan} onOpenTask={setOpenTask} />
       ) : isClientChannel && client && shownTab === 'account' && props.jwtParaEnlaces && chat.workspaceId ? (
         <ClientAccountWeb target={{ jwt: props.jwtParaEnlaces, spaceId: chat.workspaceId, clientId: client.id }} services={client.services} chatId={chat.id} />
+      ) : isClientChannel && client && shownTab === 'whatsapp' ? (
+        <ClientWhatsappTab view={whatsapp.view} target={whatsappTarget} onChanged={() => void whatsapp.reload()} />
       ) : isClientChannel && client && shownTab === 'services' ? (
         <ClientServicesPanel people={props.people ?? []} client={client} jwt={props.jwtParaEnlaces} spaceId={chat.workspaceId} links={links} focusSeq={focusSeq} onFocused={clearFocus} focusServiceId={focusServiceId} focusReportId={focusReportId} onServiceFocused={clearServiceFocus} onServiceOpen={setServiceOpen} />
       ) : props.app && appTab === 'info' ? (
@@ -341,6 +350,7 @@ export function Conversation(props: {
       {props.queue}
       {props.app ? <AppCommandsBar commands={ownLila?.chatId === chat.id ? props.app.commands.filter((one) => !isAssistantCommand(one.command)) : props.app.commands} /> : null}
       {isChannel && client ? <ArchivedComposerNote client={client} /> : null}
+      {whatsappTarget ? <WhatsappOfferBanner view={whatsapp.view} target={whatsappTarget} /> : null}
       {props.sendLock ? (
         <p data-testid="solo-admins-escriben" className="border-t border-outline/15 bg-surface px-4 py-4 text-center text-[13px] text-on-surface-variant">{props.sendLock}</p>
       ) : (

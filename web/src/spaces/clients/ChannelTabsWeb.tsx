@@ -1,8 +1,8 @@
-import { ClipboardList, ListChecks, MessagesSquare, ReceiptText, Wallet, type LucideIcon } from 'lucide-react';
+import { ClipboardList, ListChecks, MessageCircle, MessagesSquare, ReceiptText, Wallet, type LucideIcon } from 'lucide-react';
 import { CHANNEL_TAB_LABELS, type ChannelTab } from '@lilachat/shared';
 
 /** Prototype `CLIENT_TABS`: forum, account_balance_wallet, receipt_long, checklist, pending_actions. */
-const TAB_ICONS: Record<ChannelTab, LucideIcon> = { chat: MessagesSquare, account: Wallet, services: ReceiptText, checklist: ListChecks, pending: ClipboardList };
+const TAB_ICONS: Record<ChannelTab, LucideIcon> = { chat: MessagesSquare, account: Wallet, services: ReceiptText, checklist: ListChecks, pending: ClipboardList, whatsapp: MessageCircle };
 
 /**
  * A client's channel (designs f-03 and e2-17), in José's order of 30/10 night:

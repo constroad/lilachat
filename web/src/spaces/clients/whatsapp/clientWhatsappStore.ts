@@ -1,0 +1,59 @@
+import { useCallback, useEffect, useState } from 'react';
+import { WHATSAPP_SEND_FAILED, type WhatsappChoice, type WhatsappOffer } from '@lilachat/shared';
+import { api } from '../../../api';
+
+/**
+ * The client's WhatsApp group on the web (José 23/12): what `GET …/clients/:clientId/whatsapp` says — the groups,
+ * the banner for an admin, what went — read again when the server says `client.whatsapp` or a photo lands.
+ */
+export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: { seq: number; kind: string }[]; group: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
+export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; log: WhatsappLogEntry[] };
+export type WhatsappTarget = { jwt: string; spaceId: string; clientId: string };
+
+const listeners = new Set<(chatId: string) => void>();
+
+/** `client.whatsapp` from the socket: whoever shows that channel reads it again. */
+export function receiveClientWhatsapp(frame: { chatId?: string }): void {
+  if (typeof frame?.chatId === 'string') listeners.forEach((listener) => listener(frame.chatId!));
+}
+
+const pathOf = (target: WhatsappTarget) => `/workspaces/${target.spaceId}/clients/${target.clientId}/whatsapp`;
+
+export function useClientWhatsapp(target: WhatsappTarget | null, chatId: string, lastMediaSeq: number | undefined) {
+  const [view, setView] = useState<ClientWhatsappView | null>(null);
+  const path = target ? pathOf(target) : null;
+  const jwt = target?.jwt;
+  const load = useCallback(async () => {
+    if (!path || !jwt) return;
+    const reply = await api<ClientWhatsappView>(path, { jwt });
+    if (reply.ok) setView(reply.data);
+  }, [path, jwt]);
+  useEffect(() => {
+    setView(null);
+  }, [path]);
+  useEffect(() => {
+    void load();
+  }, [load, lastMediaSeq]);
+  useEffect(() => {
+    const listener = (changed: string) => {
+      if (changed === chatId) void load();
+    };
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, [chatId, load]);
+  return { view, reload: load };
+}
+
+/** The banner's answer; the server says the rest by the socket. Null when it went, else what to show. */
+export async function answerWhatsappOffer(target: WhatsappTarget, body: { seqs: number[]; answer: 'send' | 'skip'; groupKey?: string; serviceId?: string }): Promise<string | null> {
+  const reply = await api(`${pathOf(target)}/forward`, { method: 'POST', body, jwt: target.jwt });
+  return reply.ok ? null : (reply.message ?? WHATSAPP_SEND_FAILED);
+}
+
+/** A message for the group, written by an admin; null when Portal sent it. */
+export async function writeToWhatsapp(target: WhatsappTarget, body: { text: string; groupKey: string; serviceId?: string }): Promise<string | null> {
+  const reply = await api(`${pathOf(target)}/messages`, { method: 'POST', body, jwt: target.jwt });
+  return reply.ok ? null : (reply.message ?? WHATSAPP_SEND_FAILED);
+}

@@ -66,6 +66,12 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
     últimos 100. Cada cambio avisa por el socket a los miembros del canal con `client.whatsapp {chatId, clientId}`.
   - La herramienta corre bajo el servicio de la opción elegida o, para el grupo del cliente, bajo un servicio sin
     grupo propio (el que está en curso primero). Así Portal llega al mismo grupo.
+- **Web** (`web/src/spaces/clients/whatsapp/`): `useClientWhatsapp` pide el GET al abrir el canal, otra vez cuando
+  llega una foto o un video, y cuando el socket trae `client.whatsapp`. El banner (`WhatsappOfferBanner`) va sobre el
+  composer: si hay más de un grupo, deja elegirlo; mientras envía dice «Enviando…»; si falla, muestra el motivo y
+  «Reintentar». La pestaña (`ClientWhatsappTab`) lista lo enviado («1 foto · 1 video», «José · grupo · hora ·
+  Enviado»). Un admin tiene una caja para escribir: Enter envía, Shift+Enter hace salto de línea. Los demás ven
+  «Solo un admin del espacio escribe al grupo como la empresa.».
 - **Falta:** leer el grupo (fase 2). Necesita que lila-app reenvíe los mensajes del grupo; no trae historial. Se
   prueba en TEST COMPANY antes de prenderlo. Portal tiene que confirmar las dos herramientas y José aprobarlas en
   agentes.

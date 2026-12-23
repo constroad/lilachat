@@ -72,6 +72,12 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   «Reintentar». La pestaña (`ClientWhatsappTab`) lista lo enviado («1 foto · 1 video», «José · grupo · hora ·
   Enviado»). Un admin tiene una caja para escribir: Enter envía, Shift+Enter hace salto de línea. Los demás ven
   «Solo un admin del espacio escribe al grupo como la empresa.».
+- **APK** (`app/src/spaces/clients/whatsapp/`): hace lo mismo que la web y usa los mismos testID. El banner va en el
+  hueco `note`, sobre el composer, y sube con el teclado. Con más de un grupo se elige en una fila de chips. La
+  pestaña («WhatsApp», icono `MessageCircle`) cubre la pantalla como «Cuenta»; su caja de texto usa
+  `KeyboardAvoidingView` y el ancho llega hasta 720 dp. Lee el GET otra vez cuando llega una foto, con
+  `client.whatsapp` y al reconectar el socket. El flujo de Maestro `app/.maestro/client-whatsapp.yaml` está escrito
+  y todavía no corrió.
 - **E2E local** (`E2E_DRIVE=1 npx tsx scripts/e2e-dali.ts`, `scripts/e2eDrive.ts`): «CONSORCIO QA-DRIVE» trae el grupo
   del cliente y uno propio en «Base granular». El Portal falso responde a las dos herramientas y deja lo que recibió
   en `<out>/whatsapp.json`. Web en verde el 23/12: el banner de 4 fotos y su «Sí» llegan a Portal con el servicio en

@@ -1,0 +1,109 @@
+# The client's WhatsApp group from its channel (José 23/12): the banner over the composer offers the channel's new
+# photos to the group and «Sí, enviar» sends them; the «WhatsApp» tab lists what went and an admin writes to the group
+# as the company.
+#
+# Before: `E2E_DRIVE=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/), its client «CONSORCIO QA-DRIVE» with a
+# WhatsApp group and a recent photo in its channel, and the QA build pointing at it
+# (EXPO_PUBLIC_API_URL=http://10.0.2.2:<E2E_API_PORT>). It signs in itself, as a space admin.
+#
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/client-whatsapp.yaml
+appId: com.lilachat.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "btn-entrar-telefono"
+    timeout: 60000
+- tapOn:
+    id: "btn-entrar-telefono"
+- tapOn:
+    id: "input-telefono"
+- inputText: "900000099"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Escribe el código"
+    timeout: 20000
+- inputText: "424242"
+- extendedWaitUntil:
+    visible: "Dali · Constroad QA"
+    timeout: 20000
+- tapOn: "Abrir Dali.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 20000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+
+# The banner asks over the composer; «Sí, enviar» sends and it goes away.
+- extendedWaitUntil:
+    visible:
+      id: "banner-whatsapp"
+    timeout: 20000
+- assertVisible: "¿Enviamos .* al grupo de WhatsApp con el cliente «.*»\\?"
+- takeScreenshot: w1-banner
+- tapOn:
+    id: "banner-whatsapp-si"
+- extendedWaitUntil:
+    notVisible:
+      id: "banner-whatsapp"
+    timeout: 30000
+- takeScreenshot: w2-enviado
+
+# The tab, last: what went is there.
+- scrollUntilVisible:
+    element:
+      id: "pestana-canal-whatsapp"
+    direction: RIGHT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-whatsapp"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "1 foto.*"
+    timeout: 20000
+- assertVisible: ".* · Enviado"
+- takeScreenshot: w3-pestana
+
+# An admin writes to the group; the box rises with the keyboard and the message lands in the list.
+# The emulator's keyboard sometimes eats the first letter while it opens: typed again until it reads right.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: "whatsapp-texto"
+      - eraseText: 60
+      - inputText: "Llegamos 7 a. m."
+      - assertVisible:
+          id: "whatsapp-texto"
+          text: "Llegamos 7 a. m."
+- takeScreenshot: w4-teclado
+- tapOn:
+    id: "whatsapp-enviar"
+# The box empties only once the server said it went; then the text is the entry's alone.
+- extendedWaitUntil:
+    notVisible:
+      id: "whatsapp-texto"
+      text: "Llegamos 7 a. m."
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Llegamos 7 a. m."
+    timeout: 10000
+- assertNotVisible:
+    id: "whatsapp-error"
+- hideKeyboard
+- takeScreenshot: w5-escrito
+
+# BACK goes to the chat first.
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: "pestana-whatsapp"
+    timeout: 5000

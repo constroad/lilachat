@@ -1,7 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BackHandler, Pressable, ScrollView, Text, ToastAndroid, useWindowDimensions, View } from 'react-native';
-import { ClipboardList, ListChecks, MessagesSquare, ReceiptText, Wallet, type LucideIcon } from 'lucide-react-native';
+import { ClipboardList, ListChecks, MessageCircle, MessagesSquare, ReceiptText, Wallet, type LucideIcon } from 'lucide-react-native';
 import { CHANNEL_TAB_LABELS, channelLinksOf, channelTabsFor, checklistHoldsPending, checklistMembers, noticeOf, pendingTasks, serviceTakesScreen, withoutApps, type ChannelLinks, type ChannelTab, type ShortcutRow, type ShortcutValues, type SpaceClient, type WorkStage } from '@lilachat/shared';
 import { useWorkPlan } from './useWorkPlan';
 import { runShortcut, submitAppForm } from '../commands/commandsApi';
@@ -15,6 +15,10 @@ import { ChecklistSegments } from './ChecklistSegments';
 import { ClientAccountPanel } from '../../spaces/clients/ClientAccountPanel';
 import type { ServiceAskTarget } from '../../spaces/clients/useServiceAsk';
 import { useColores } from '../../ui/tema';
+import { useChannelWhatsapp } from '../../spaces/clients/whatsapp/useClientWhatsapp';
+import { ClientWhatsappPanel } from '../../spaces/clients/whatsapp/ClientWhatsapp';
+import type { ClientWhatsappView, WhatsappTarget } from '../../spaces/clients/whatsapp/clientWhatsappStore';
+import type { ChatMessage } from '../useChat';
 import { useAvailableWidth } from '../../ui/availableWidth';
 
 type Tab = ChannelTab;
@@ -60,7 +64,7 @@ function useChannelTabBack(tab: Tab, setTab: (tab: Tab) => void): void {
  * the composer. An open service takes the whole chat, header included (José
  * 06/11), and its Drive lives there; the channel's files are in its media.
  */
-export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: string; channelName: string; yo: string; names: ReadonlyMap<string, string>; apps: ReadonlySet<string>; spaceId?: string; onOpenRecord?: (seq: number) => void; /** The client channel's buttons: a link is made with its action, in the chat (José 31/10). */ actions?: readonly ShortcutRow[]; runAction?: (row: ShortcutRow, values: ShortcutValues) => unknown }): { tabs: ReactNode; panel: ReactNode; note: ReactNode; client: SpaceClient | null; /** An open service: the chat's header steps aside. */ fullScreen: boolean; openOrderCard?: (seq: number) => void; openService?: (serviceId: string, reportId?: string) => void } {
+export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: string; channelName: string; yo: string; names: ReadonlyMap<string, string>; apps: ReadonlySet<string>; spaceId?: string; onOpenRecord?: (seq: number) => void; /** The client channel's buttons: a link is made with its action, in the chat (José 31/10). */ actions?: readonly ShortcutRow[]; runAction?: (row: ShortcutRow, values: ShortcutValues) => unknown; /** The chat's messages: its newest photo or video asks the WhatsApp banner again (José 23/12). */ messages?: readonly ChatMessage[] }): { tabs: ReactNode; panel: ReactNode; note: ReactNode; client: SpaceClient | null; /** An open service: the chat's header steps aside. */ fullScreen: boolean; openOrderCard?: (seq: number) => void; openService?: (serviceId: string, reportId?: string) => void } {
   const [tab, setTab] = useState<Tab>('chat');
   const [serviceOpen, setServiceOpen] = useState(false);
   // An order's card sends to «Servicios» with its message; the panel clears it once it opened the order.
@@ -83,6 +87,8 @@ export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: 
   const paneWidth = useAvailableWidth();
   const compact = serviceTakesScreen(paneWidth, screen.height);
   useChannelTabBack(tab, setTab);
+  // José 23/12: the client's WhatsApp group — its tab, last, and the banner over the composer that offers the new photos and videos.
+  const { hasWhatsapp, whatsappTarget, whatsapp, banner } = useChannelWhatsapp(params.enabled, client, target, params.chatId, params.messages);
   // José 29/10: Checklist and Pendientes belong to a client's channel only; José 06/11: the Checklist, to its admins.
   if (!params.enabled || !client) return { tabs: null, panel: null, note: null, client: null, openOrderCard: undefined, openService: undefined, fullScreen: false };
   const counter = plan.summary && plan.summary.total ? `${plan.summary.done}/${plan.summary.total}` : null;
@@ -102,7 +108,7 @@ export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: 
     submit: (commandId, answers) => submitAppForm(params.jwt, { chatId: params.chatId }, commandId, answers),
     notice: (commandId) => noticeOf(getSocket(), commandId),
   }));
-  const allowed = channelTabsFor(client.access, stages.length > 0, compact);
+  const allowed = channelTabsFor(client.access, stages.length > 0, compact, hasWhatsapp);
   const holdsPending = checklistHoldsPending(client.access, stages.length > 0, compact);
   const open = pendingTasks(stages, new Date()).length;
   // A tab the access no longer gives (an admin just restricted me) falls back to the chat.
@@ -120,8 +126,14 @@ export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: 
   );
   const fullScreen = shown === 'services' && serviceOpen && compact;
   const layout = { compact, holdsPending, counts: { pending: open ? String(open) : '', plan: counter ?? '' } };
-  const panel = <ChannelPanels fullScreen={fullScreen} layout={layout} onServiceOpen={setServiceOpen} shown={shown} focusSeq={focusSeq} clearFocus={clearFocus} focusServiceId={focusServiceId} focusReportId={focusReportId} clearServiceFocus={clearServiceFocus} client={client} records={records} plan={plan} stages={stages} target={target} people={people} params={params} nameOf={nameOf} toMessage={toMessage} openTask={openTask} setOpenTask={setOpenTask} links={links} />;
-  return { tabs, panel, note: <ArchivedComposerNote client={client} />, client, openOrderCard: allowed.includes('services') ? openOrderCard : undefined, openService: allowed.includes('services') ? openService : undefined, fullScreen };
+  const panel = <ChannelPanels fullScreen={fullScreen} layout={layout} onServiceOpen={setServiceOpen} shown={shown} focusSeq={focusSeq} clearFocus={clearFocus} focusServiceId={focusServiceId} focusReportId={focusReportId} clearServiceFocus={clearServiceFocus} client={client} records={records} plan={plan} stages={stages} target={target} people={people} params={params} nameOf={nameOf} toMessage={toMessage} openTask={openTask} setOpenTask={setOpenTask} links={links} whatsapp={{ view: whatsapp.view, target: whatsappTarget, reload: whatsapp.reload }} />;
+  const note = (
+    <>
+      <ArchivedComposerNote client={client} />
+      {banner}
+    </>
+  );
+  return { tabs, panel, note, client, openOrderCard: allowed.includes('services') ? openOrderCard : undefined, openService: allowed.includes('services') ? openService : undefined, fullScreen };
 }
 
 type ChannelWorkParams = Parameters<typeof useChannelWork>[0];
@@ -130,7 +142,7 @@ type ChannelWorkParams = Parameters<typeof useChannelWork>[0];
 /** What the device changes (José 19/11): a phone holds «Pendientes» in «Checklist» and shows them over «Servicios». */
 type ChannelLayout = { compact: boolean; holdsPending: boolean; counts: { pending: string; plan: string } };
 
-function ChannelPanels(props: { fullScreen: boolean; layout: ChannelLayout; onServiceOpen: (open: boolean) => void; shown: Tab; focusSeq: number | null; clearFocus: () => void; focusServiceId: string | null; focusReportId: string | null; clearServiceFocus: () => void; client: SpaceClient; records: ReturnType<typeof useClientRecords>; plan: ReturnType<typeof useWorkPlan>; stages: WorkStage[]; target: ServiceAskTarget | null; people: ReadonlyMap<string, string>; params: ChannelWorkParams; nameOf: (userId: string) => string; toMessage: (seq: number) => void; openTask: OpenTask | null; setOpenTask: (task: OpenTask | null) => void; links: ChannelLinks }) {
+function ChannelPanels(props: { fullScreen: boolean; layout: ChannelLayout; onServiceOpen: (open: boolean) => void; shown: Tab; focusSeq: number | null; clearFocus: () => void; focusServiceId: string | null; focusReportId: string | null; clearServiceFocus: () => void; client: SpaceClient; records: ReturnType<typeof useClientRecords>; plan: ReturnType<typeof useWorkPlan>; stages: WorkStage[]; target: ServiceAskTarget | null; people: ReadonlyMap<string, string>; params: ChannelWorkParams; nameOf: (userId: string) => string; toMessage: (seq: number) => void; openTask: OpenTask | null; setOpenTask: (task: OpenTask | null) => void; links: ChannelLinks; whatsapp: { view: ClientWhatsappView | null; target: WhatsappTarget | null; reload: () => Promise<void> } }) {
   const { shown, client, plan, stages, target, params, nameOf, toMessage, setOpenTask } = props;
   const members = checklistMembers(props.people, params.yo);
   const rowAccess = { admin: Boolean(client.access?.admin), yo: params.yo, jwt: params.jwt, chatId: params.chatId, onChanged: () => void plan.reload() };
@@ -144,6 +156,7 @@ function ChannelPanels(props: { fullScreen: boolean; layout: ChannelLayout; onSe
           <ClientServices onServiceOpen={props.onServiceOpen} compact={props.layout.compact} client={client} records={props.records} target={target} members={props.people} me={params.yo} links={props.links} focusSeq={props.focusSeq} onFocused={props.clearFocus} focusServiceId={props.focusServiceId} focusReportId={props.focusReportId} onServiceFocused={props.clearServiceFocus} />
         </View>
       ) : null}
+      {shown === 'whatsapp' ? <View className="bg-fondo-chat" style={cover}><ClientWhatsappPanel view={props.whatsapp.view} target={props.whatsapp.target} onChanged={() => void props.whatsapp.reload()} /></View> : null}
       {shown === 'account' && target ? <View className="bg-fondo-chat" style={cover}><ClientAccountPanel target={target} services={client.services} chatId={params.chatId} /></View> : null}
       {shown === 'checklist' ? (
         <View className="bg-fondo-chat" style={cover}>
@@ -159,7 +172,7 @@ function ChannelPanels(props: { fullScreen: boolean; layout: ChannelLayout; onSe
 }
 
 /** Prototype `CLIENT_TABS`: forum, account_balance_wallet, receipt_long, checklist, pending_actions. */
-const TAB_ICONS: Record<Tab, LucideIcon> = { chat: MessagesSquare, account: Wallet, services: ReceiptText, checklist: ListChecks, pending: ClipboardList };
+const TAB_ICONS: Record<Tab, LucideIcon> = { chat: MessagesSquare, account: Wallet, services: ReceiptText, checklist: ListChecks, pending: ClipboardList, whatsapp: MessageCircle };
 
 /** A tab of the channel (prototype `.tabs button`): a pill of 34 dp, 13 bold, its icon of 18; the open one tinted. */
 function TabButton(props: { icon: LucideIcon; label: string; badge?: string | null; dot?: boolean; active: boolean; onPress: () => void; testID: string }) {

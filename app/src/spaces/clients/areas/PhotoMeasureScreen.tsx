@@ -4,7 +4,8 @@ import * as Crypto from 'expo-crypto';
 import { Camera, CheckCircle2, Undo2 } from 'lucide-react-native';
 import { areaCreateRequest, isThicknessReading, photoAreaFigures, photoAreaOf, tapeKey, tapeMeters, THICKNESS_OUT_OF_RANGE, type AreaDocument, type PhotoPoint, type TapeKey, readingTyped } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
-import { BottomAction, ObservationHeader, SectionTitle } from '../observations/ObservationParts';
+import { BottomAction, ObservationHeader } from '../observations/ObservationParts';
+import { ZoneCardTitle as SectionTitle } from './ZoneSection';
 import type { ObservationTarget } from '../observations/useObservations';
 import { PhotoCorners } from './PhotoCorners';
 import { TapeKeypad } from './TapeKeypad';
@@ -70,9 +71,9 @@ export function PhotoMeasureScreen(props: { to: ObservationTarget; report: AreaD
         <ThicknessCard readings={measure.readings} thicknessCm={measure.result?.thicknessCm ?? null} editing={measure.editing?.kind === 'reading'} typed={measure.typed} onAdd={() => measure.open({ kind: 'reading' })} onRemove={(index) => measure.setReadings((current) => current.filter((_, at) => at !== index))} onType={measure.type} onDone={measure.done} error={measure.readingError} />
         <PlaceCard value={placeText.value} asking={props.place.asking} fromGps={Boolean(props.place.place) && !placeText.typed} onChange={placeText.set} />
         {measure.result ? <ResultCard line={photoAreaFigures(measure.result).line} method="Foto + wincha" /> : null}
-        <View className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3">
+        <View className="gap-2 rounded-[26px] bg-surface p-3">
           <SectionTitle title="Descripción" side="Opcional" />
-          <TextInput testID="area-descripcion" value={note} onChangeText={setNote} placeholder="Bacheo localizado" placeholderTextColor={colors['on-surface-variant']} className="min-h-[48px] rounded-xl border border-outline/20 px-3 text-[15px] text-on-surface" />
+          <TextInput testID="area-descripcion" value={note} onChangeText={setNote} placeholder="Bacheo localizado" placeholderTextColor={colors['on-surface-variant']} className="min-h-[48px] rounded-2xl bg-background px-3 text-[15px] text-on-surface" />
         </View>
         {write.line ? <Text testID="area-escritura" className="text-center text-[13px] text-on-surface-variant">{write.line}</Text> : null}
         </View>
@@ -86,7 +87,7 @@ type Measure = ReturnType<typeof useMeasure>;
 function PhotoCard(props: { shot: ReturnType<typeof useZoneShot>; measure: Measure; color: string }) {
   const { shot, measure } = props;
   return (
-    <View className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3">
+    <View className="gap-2 rounded-[26px] bg-surface p-3">
       <View className="flex-row items-center justify-between">
         <SectionTitle title="Foto de la zona" />
         <Pressable testID="repetir-foto" onPress={() => { measure.reset(); void shot.take(); }} className="h-11 flex-row items-center gap-1.5 px-2"><Camera size={16} color={props.color} /><Text className="text-[14px] font-semibold text-primary">{shot.shot ? 'Repetir foto' : 'Tomar foto'}</Text></Pressable>
@@ -104,7 +105,7 @@ function PhotoCard(props: { shot: ReturnType<typeof useZoneShot>; measure: Measu
 function SidesCard({ measure, onShown }: { measure: Measure; onShown: (node: View) => void }) {
   const editing = measure.editing?.kind === 'side' ? measure.editing.index : null;
   return (
-    <View className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3">
+    <View className="gap-2 rounded-[26px] bg-surface p-3">
       <SectionTitle title="Lados · largo con wincha" />
       {measure.points.map((_, index) => {
         const side = measure.result?.sides[index];
@@ -114,7 +115,7 @@ function SidesCard({ measure, onShown }: { measure: Measure; onShown: (node: Vie
             <View className="h-8 w-8 items-center justify-center rounded-full border border-outline/30"><Text className="text-[13px] font-bold text-on-surface">{index + 1}</Text></View>
             <Text className="flex-1 text-[15px] text-on-surface">{`Lado ${index + 1}`}</Text>
             <Text className="text-[16px] font-bold text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>{side ? `${decimals(side.meters, 2)} m` : 'Medir'}</Text>
-            {side ? <Text className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase text-primary">{side.source === 'wincha' ? 'Wincha' : 'Escala'}</Text> : null}
+            {side ? <Text className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[12px] font-bold text-primary">{side.source === 'wincha' ? 'Wincha' : 'Escala'}</Text> : null}
           </Pressable>
         );
       })}

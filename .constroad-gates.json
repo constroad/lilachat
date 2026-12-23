@@ -82,6 +82,7 @@
       "web/src/spaces/": "specs/as-is/plataforma-espacios-y-canales.md",
       "web/src/spaces/apps/": "specs/as-is/bots-api-y-tarjetas.md",
       "web/src/spaces/clients/": "specs/as-is/obra-canal-cliente-y-tutoriales.md",
+      "web/src/spaces/clients/areas/": "specs/as-is/obra-visita-e-iaa.md",
       "web/src/spaces/dali/": "specs/as-is/bots-dali-prospectos.md",
       "web/src/spaces/visits/": "specs/as-is/obra-visita-e-iaa.md",
       "shared/src/marca.ts": "specs/as-is/plataforma-marca.md",

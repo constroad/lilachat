@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Image, Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
-import { arCornerName, arPlanOf, type ArDiagonalRow, type ArPoint, type ArSide, type ShotLabel, type ZoneLayerFlags, type ZonePhotoLayer } from '@lilachat/shared';
+import { arCornerName, arPlanOf, type ArDiagonalRow, type ArPoint, type ArSide, type LayerPoint, type ShotLabel, type ZoneLayerFlags, type ZonePhotoLayer } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { decimals } from './ZoneParts';
 import { LayerSwitches, ZoneLayerPhoto } from './ZoneLayerPhoto';
+import { ZoneSection } from './ZoneSection';
 
 const PLAN_HEIGHT = 200;
 /** The AR frame is as tall as the phone: shown whole (José 15/11: «solo una parte cortada»), up to this height. */
@@ -19,7 +20,7 @@ const LABEL_BOX = { width: 132, height: 28 };
 const PANEL_INSET = 8;
 
 type View3 = 'photo' | 'plan';
-type Props = { points: readonly ArPoint[]; sides: readonly ArSide[]; diagonals?: readonly Pick<ArDiagonalRow, 'from' | 'to'>[]; editing: number | null; photo: string | null; labels?: readonly ShotLabel[]; panel?: readonly string[]; /** José 22/12: the zone as a layer over the clean photo, with its switches. */ layer?: ZonePhotoLayer | null; place?: string | null; photoSize?: { width: number; height: number }; onFlags?: (flags: ZoneLayerFlags) => void; onRetake: () => void };
+type Props = { points: readonly ArPoint[]; sides: readonly ArSide[]; diagonals?: readonly Pick<ArDiagonalRow, 'from' | 'to'>[]; editing: number | null; photo: string | null; labels?: readonly ShotLabel[]; panel?: readonly string[]; /** José 22/12: the zone as a layer over the clean photo, with its switches. */ layer?: ZonePhotoLayer | null; place?: string | null; photoSize?: { width: number; height: number }; onFlags?: (flags: ZoneLayerFlags) => void; /** José 23/12: drag a corner, tap a pill for its tape. */ moving?: boolean; onMoving?: (moving: boolean) => void; onCornerMove?: (index: number, to: LayerPoint) => void; onSideTap?: (index: number) => void; taped?: readonly boolean[]; onRetake: () => void };
 
 /**
  * Design la-03's first card. José 15/11: «¿por qué no se ve la foto en el preview?»: the AR's
@@ -30,20 +31,19 @@ export function ArPlanCard(props: Props) {
   const [shown, setShown] = useState<View3>(props.photo ? 'photo' : 'plan');
   const view = props.photo ? shown : 'plan';
   return (
-    <View className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3">
-      <View className="flex-row items-center justify-between">
-        <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">{view === 'photo' ? 'Foto de la zona' : 'Plano desde arriba'}</Text>
-        {props.photo ? <Switch value={view} onChange={setShown} /> : <Pressable testID="foto-zona-ar" onPress={props.onRetake} className="h-9 justify-center px-2"><Text className="text-[14px] font-semibold text-primary">Tomar foto</Text></Pressable>}
-      </View>
-      {view === 'photo' && props.photo ? <PhotoView {...props} photo={props.photo} /> : <Plan {...props} />}
-      {view === 'photo' && props.layer && props.onFlags ? <LayerSwitches flags={props.layer} onChange={props.onFlags} /> : <Text className="text-[12px] text-on-surface-variant">{props.photo ? 'Del AR, con el contorno marcado. Va al informe con la zona.' : 'Falta la foto de la zona.'}</Text>}
+    <View className="gap-2">
+      <ZoneSection title={view === 'photo' ? 'Foto de la zona' : 'Plano desde arriba'} right={props.photo ? <Switch value={view} onChange={setShown} /> : <Pressable testID="foto-zona-ar" onPress={props.onRetake} className="h-9 justify-center px-2"><Text className="text-[14px] font-semibold text-primary">Tomar foto</Text></Pressable>}>
+        {view === 'photo' && props.photo ? <PhotoView {...props} photo={props.photo} /> : <Plan {...props} />}
+        {view === 'photo' && props.layer && props.onFlags ? null : <Text className="text-[12px] text-on-surface-variant">{props.photo ? 'Del AR, con el contorno marcado. Va al informe con la zona.' : 'Falta la foto de la zona.'}</Text>}
+      </ZoneSection>
+      {view === 'photo' && props.layer && props.onFlags ? <LayerSwitches flags={props.layer} onChange={props.onFlags} moving={props.moving} onMoving={props.onMoving} /> : null}
     </View>
   );
 }
 
 /** The clean AR frame with its layer (APK with the layer), or the old photo with the trace burned. */
 function PhotoView(props: Props & { photo: string }) {
-  if (props.layer) return <ZoneLayerPhoto uri={props.photo} layer={props.layer} place={props.place} photoSize={props.photoSize} />;
+  if (props.layer) return <ZoneLayerPhoto uri={props.photo} layer={props.layer} place={props.place} photoSize={props.photoSize} moving={props.moving} onCornerMove={props.onCornerMove} onSideTap={props.onSideTap} taped={props.taped} />;
   return <WholePhoto uri={props.photo} labels={props.labels} panel={props.panel} />;
 }
 
@@ -51,7 +51,7 @@ function PhotoView(props: Props & { photo: string }) {
 export function WholePhoto({ uri, testID = 'foto-zona-ar-vista', labels = [], panel = [], maxHeight = PHOTO_MAX_HEIGHT }: { uri: string; testID?: string; labels?: readonly ShotLabel[]; panel?: readonly string[]; maxHeight?: number }) {
   const [ratio, setRatio] = useState(PORTRAIT_RATIO);
   return (
-    <View className="items-center overflow-hidden rounded-xl bg-black">
+    <View className="items-center overflow-hidden rounded-[20px] bg-black">
       <View style={{ width: '100%', aspectRatio: ratio, maxHeight }}>
         <Image testID={testID} source={{ uri }} onLoad={(event) => { const { width, height } = event.nativeEvent.source; if (width > 0 && height > 0) setRatio(width / height); }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
         {labels.length || panel.length ? <PhotoLabels labels={labels} panel={panel} ratio={ratio} /> : null}
@@ -87,10 +87,10 @@ function PhotoLabels({ labels, panel, ratio }: { labels: readonly ShotLabel[]; p
 
 function Switch({ value, onChange }: { value: View3; onChange: (next: View3) => void }) {
   return (
-    <View className="flex-row rounded-lg border border-outline/30 p-0.5">
+    <View className="flex-row rounded-full bg-background p-0.5">
       {(['photo', 'plan'] as const).map((option) => (
-        <Pressable key={option} testID={`vista-${option}`} onPress={() => onChange(option)} className={`h-8 justify-center rounded-md px-3 ${value === option ? 'bg-primary' : ''}`}>
-          <Text className={`text-[12px] font-bold uppercase ${value === option ? 'text-on-primary' : 'text-on-surface-variant'}`}>{option === 'photo' ? 'Foto' : 'Plano'}</Text>
+        <Pressable key={option} testID={`vista-${option}`} onPress={() => onChange(option)} className={`h-8 justify-center rounded-full px-3.5 ${value === option ? 'bg-primary' : ''}`}>
+          <Text className={`text-[13px] font-bold ${value === option ? 'text-on-primary' : 'text-on-surface-variant'}`}>{option === 'photo' ? 'Foto' : 'Plano'}</Text>
         </Pressable>
       ))}
     </View>
@@ -102,7 +102,7 @@ function Plan({ points, sides, diagonals = [], editing }: Props) {
   const [width, setWidth] = useState(0);
   const plan = width ? arPlanOf(points, { width, height: PLAN_HEIGHT }, MARGIN) : [];
   return (
-    <View testID="plano-ar" onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)} style={{ height: PLAN_HEIGHT }} className="rounded-xl bg-surface-variant">
+    <View testID="plano-ar" onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)} style={{ height: PLAN_HEIGHT }} className="rounded-[20px] bg-background">
       {plan.length >= 3 ? (
         <Svg width={width} height={PLAN_HEIGHT}>
           <Polygon points={plan.map((point) => `${point.x},${point.y}`).join(' ')} fill={colors.primary} fillOpacity={0.12} stroke={colors.primary} strokeWidth={3} />

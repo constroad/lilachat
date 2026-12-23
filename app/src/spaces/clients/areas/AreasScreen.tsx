@@ -80,7 +80,7 @@ export function AreasScreen(props: Props) {
       <ScrollView testID="areas-pantalla" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 24 }}>
         <FieldQueueStrip serviceId={props.to.serviceId} />
         {draft === null ? <View className="h-40 rounded-2xl bg-surface" /> : null}
-        {draft && !draft.ok ? <Text testID="areas-fallo" className="rounded-2xl border border-outline/15 bg-surface p-4 text-[15px] text-on-surface">{draft.message}</Text> : null}
+        {draft && !draft.ok ? <Text testID="areas-fallo" className="rounded-[26px] bg-surface p-4 text-[15px] text-on-surface">{draft.message}</Text> : null}
         {report ? <ReportBody report={report} service={props.service.name} onOpen={(areaId) => { pdf.stop(); setMode({ kind: 'zone', areaId }); }} /> : null}
       </ScrollView>
       {pdf.message ? <Text testID="areas-pdf-error" className="bg-surface px-4 pt-2 text-center text-[13px] font-semibold text-error">{pdf.message}</Text> : null}
@@ -115,21 +115,21 @@ function ReportBody({ report, service, onOpen }: { report: AreaDocument; service
     <>
       <ReportHeading report={report} service={service} />
       <Totals report={report} />
-      <Text className="mt-1 text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">{`Zonas medidas · ${report.areas.length}`}</Text>
+      <Text className="mt-1 text-[13px] font-bold text-on-surface-variant">{`Zonas medidas · ${report.areas.length}`}</Text>
       {report.areas.length ? report.areas.map((area, index) => <ZoneCard key={area.id} area={area} number={index + 1} onOpen={() => onOpen(area.id)} />) : <Text testID="areas-vacio" className="py-4 text-center text-[14px] text-on-surface-variant">Todavía no hay zonas. Toca «Medir área».</Text>}
     </>
   );
 }
 
-const SourceTag = ({ label }: { label: string }) => <Text className="rounded-md border border-outline/30 px-1.5 py-0.5 text-[10px] font-bold uppercase text-on-surface-variant">{label}</Text>;
+const SourceTag = ({ label }: { label: string }) => <Text className="rounded-full px-2.5 py-0.5 text-[12px] font-bold text-on-surface-variant">{label}</Text>;
 
 /** Design la-01: the report's code, the service and the day, each with where it comes from. */
 function ReportHeading({ report, service }: { report: AreaDocument; service: string }) {
   const day = areaReportDay(report.date);
   return (
-    <View testID="areas-encabezado" className="gap-2 rounded-2xl border border-outline/15 bg-surface p-4">
+    <View testID="areas-encabezado" className="gap-2 rounded-[26px] bg-surface p-4">
       <View className="flex-row items-center justify-between gap-2">
-        <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">Informe de área adicional</Text>
+        <Text className="text-[13px] font-bold text-on-surface-variant">Informe de área adicional</Text>
         {report.code ? <Text className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-[12px] font-bold text-primary">{report.code}</Text> : null}
       </View>
       <View className="flex-row items-start gap-2">
@@ -149,15 +149,15 @@ function ReportHeading({ report, service }: { report: AreaDocument; service: str
 function Totals({ report }: { report: AreaDocument }) {
   const figure = (label: string, value: string, unit?: string) => (
     <View className="flex-1">
-      <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">{label}</Text>
+      <Text className="text-[13px] font-bold text-on-surface-variant">{label}</Text>
       <Text className="mt-1 text-[24px] font-extrabold text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>{value}{unit ? <Text className="text-[13px] font-semibold text-on-surface-variant">{` ${unit}`}</Text> : null}</Text>
     </View>
   );
   return (
-    <View testID="areas-total" accessibilityLabel={areaTotalsLine({ count: report.areas.length, totals: report.totals })} className="gap-3 rounded-2xl border border-outline/15 bg-surface p-4">
+    <View testID="areas-total" accessibilityLabel={areaTotalsLine({ count: report.areas.length, totals: report.totals })} className="gap-3 rounded-[26px] bg-surface p-4">
       <View className="flex-row items-center justify-between">
-        <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">Total</Text>
-        <Text className="rounded-md border border-primary/40 bg-primary/15 px-2 py-0.5 text-[11px] font-bold uppercase text-primary">Calculado</Text>
+        <Text className="text-[13px] font-bold text-on-surface-variant">Total</Text>
+        <Text className="rounded-full bg-primary/15 px-2.5 py-0.5 text-[12px] font-bold text-primary">Calculado</Text>
       </View>
       <View className="flex-row gap-3">
         {figure('Área', decimals(report.totals.areaM2, 2), 'm²')}
@@ -174,12 +174,12 @@ function ZoneCard({ area, number, onOpen }: { area: AdditionalArea; number: numb
   const lines = areaCardLines(area);
   const thickness = area.thicknessCm !== undefined ? `${decimals(area.thicknessCm, 1)} cm` : null;
   return (
-    <Pressable testID={`area-${area.id}`} onPress={onOpen} accessibilityLabel={`Abrir la zona ${number}`} className="flex-row items-center gap-3 rounded-2xl border border-outline/15 bg-surface p-3">
+    <Pressable testID={`area-${area.id}`} onPress={onOpen} accessibilityLabel={`Abrir la zona ${number}`} className="flex-row items-center gap-3 rounded-[26px] bg-surface p-3">
       <View className="h-10 w-10 items-center justify-center rounded-full bg-primary/10"><Text className="text-[16px] font-bold text-primary">{number}</Text></View>
       <View className="min-w-0 flex-1">
         <Text className="text-[16px] font-semibold text-on-surface" numberOfLines={1}>{area.place ?? `Zona ${number}`}</Text>
         {area.description ? <Text className="text-[14px] text-on-surface-variant" numberOfLines={2}>{area.description}</Text> : null}
-        {lines.method ? <Text className="mt-1 self-start rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase text-primary">{lines.method}</Text> : null}
+        {lines.method ? <Text className="mt-1 self-start rounded-full bg-primary/10 px-2.5 py-0.5 text-[12px] font-bold text-primary">{lines.method}</Text> : null}
       </View>
       <View className="items-end">
         <Text className="text-[18px] font-bold text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>{lines.size}</Text>

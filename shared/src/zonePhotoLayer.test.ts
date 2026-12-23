@@ -36,6 +36,14 @@ describe('layoutZoneLabels', () => {
     });
   });
 
+  it('in a cramped photo, sits where it covers least: never on the figures’ panel (José 23/12)', () => {
+    // The right side hugs the photo's edge: its pill finds no clear place and must not end on the panel.
+    const zone = [{ x: 60, y: 80 }, { x: 292, y: 80 }, { x: 292, y: 300 }, { x: 60, y: 300 }];
+    const panel = { x: 120, y: 0, width: 180, height: 70 };
+    const cramped = layoutZoneLabels({ corners: zone, texts: ['1 · 2,20 m', '2 · 1,10 m', '3 · 2,20 m', '4 · 1,10 m'], frame: { width: 300, height: 400 }, fontPx: 11, avoid: [panel] });
+    cramped.forEach((label) => expect(rectsOverlap(label.box, panel)).toBe(false));
+  });
+
   it('lays out nothing for a broken ring', () => {
     expect(layoutZoneLabels({ corners: pothole.slice(0, 2), texts: texts.slice(0, 2), frame, fontPx: 11 })).toEqual([]);
     expect(layoutZoneLabels({ corners: pothole, texts: texts.slice(0, 4), frame, fontPx: 11 })).toEqual([]);

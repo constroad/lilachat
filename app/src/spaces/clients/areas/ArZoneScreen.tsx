@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { CheckCircle2, RotateCcw } from 'lucide-react-native';
-import { AREA_METHOD_LABELS, areaCreateRequest, arAreaFigures, arPerimeterM, arShotLabels, arShotPanel, arSummaryChips, arMethodOf, arAreaOf, arDiagonalRows, arProblemLine, DEFAULT_LAYER_FLAGS, isArWarning, layerCornersOf, type AreaDocument, type ZoneLayerFlags, type ZonePhotoLayer, zoneCoordsLine, zoneGeometryField, zoneGeometryWithLayer, zoneLayerOf, zoneSideTexts, zoneStampLayer, zoneSummaryLine } from '@lilachat/shared';
+import { AREA_METHOD_LABELS, areaCreateRequest, arAreaFigures, arPerimeterM, arShotLabels, arShotPanel, arSummaryChips, arMethodOf, arAreaOf, arDiagonalRows, arProblemLine, DEFAULT_LAYER_FLAGS, floorMapOf, isArWarning, layerCornersOf, movedZoneCorner, type ArPoint, type LayerPoint, type AreaDocument, type ZoneLayerFlags, type ZonePhotoLayer, zoneCoordsLine, zoneGeometryField, zoneGeometryWithLayer, zoneLayerOf, zoneSideTexts, zoneStampLayer, zoneSummaryLine } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
-import { BottomAction, ObservationHeader, SectionTitle } from '../observations/ObservationParts';
+import { BottomAction, ObservationHeader } from '../observations/ObservationParts';
+import { ZONE_FIELD_CLASS, ZoneSection } from './ZoneSection';
 import type { ObservationTarget } from '../observations/useObservations';
 import type { ArMeasured } from './ArMeasureScreen';
 import { ArPlanCard } from './ArPlanCard';
@@ -13,6 +14,30 @@ import { PlaceCard, ResultCard, ThicknessCard, usePlaceText, useReadings, useRev
 import { ProblemsCard, SidesCard, useSideTapes } from './ZoneSides';
 import type { ZonePlace } from './useZonePlace';
 import { withShotLabels, withZoneLayer, type CapturedEvidence } from '../useDriveUpload';
+
+/**
+ * José 23/12 («¿cómo edito los puntos que ya había marcado?»): a corner dragged on the clean AR frame lands
+ * on the floor through the frame's own homography (`zoneCornerMove`), and every figure follows.
+ */
+function useMovableZone(measured: ArMeasured) {
+  const shot = measured.shot;
+  const [points, setPoints] = useState<ArPoint[]>(measured.points);
+  const [corners, setCorners] = useState(shot?.corners);
+  const [moving, setMoving] = useState(false);
+  const map = useMemo(() => {
+    const photo = measured.clean && shot ? layerCornersOf(shot.corners, shot) : null;
+    return photo ? floorMapOf(photo, measured.points) : null;
+  }, [measured, shot]);
+  const move = useCallback((index: number, to: LayerPoint) => {
+    if (!map || !shot || !corners) return;
+    const fractions = corners.map((c) => ({ x: c.x / shot.width, y: c.y / shot.height }));
+    const moved = movedZoneCorner({ map, points, corners: fractions }, index, to);
+    if (!moved) return;
+    setPoints(moved.points);
+    setCorners(moved.corners.map((c, i) => ({ x: c.x * shot.width, y: c.y * shot.height, visible: corners[i]!.visible })));
+  }, [map, shot, corners, points]);
+  return { points, shot: shot && corners ? { ...shot, corners } : undefined, moving: map ? moving : false, setMoving: map ? setMoving : undefined, move };
+}
 
 type Props = { to: ObservationTarget; report: AreaDocument | null; zone: number; measured: ArMeasured; evidence: CapturedEvidence | null; place: ZonePlace; onRemeasure: () => void; onBack: () => void; onSaved: (reportId: string) => void };
 
@@ -31,7 +56,9 @@ export function ArZoneScreen(props: Props) {
   const placeText = usePlaceText(props.place.place);
   const tape = useSideTapes();
   const thickness = useReadings();
-  const { points, stable } = props.measured;
+  const zone = useMovableZone(props.measured);
+  const { points } = zone;
+  const { stable } = props.measured;
   const result = useMemo(() => arAreaOf({ points, tapes: tape.tapes, diagonals: tape.list, readingsCm: thickness.readings, stable }), [points, stable, tape.tapes, tape.list, thickness.readings]);
   const typing = tape.editing !== null || thickness.editing;
   const write = useAreaWrite(props.to);
@@ -39,7 +66,7 @@ export function ArZoneScreen(props: Props) {
   // Only a real fault stops the save: no tape and a corner off the floor only warn (José 15/11).
   const fault = result.problems.find((problem) => !isArWarning(problem));
   // The meters go on the AR's own frame only: a photo retaken with the camera has no corners (José 15/11).
-  const frameShot = shot.shot && shot.shot === props.evidence ? props.measured.shot : undefined;
+  const frameShot = shot.shot && shot.shot === props.evidence ? zone.shot : undefined;
   const labels = frameShot ? arShotLabels(frameShot.corners, frameShot, result.sides) : [];
   // The figures go in a corner, never inside the zone (José 15/11, like his reference app).
   const panel = frameShot && result.areaM2 !== null ? arShotPanel({ areaM2: result.areaM2, perimeterM: arPerimeterM(result.sides) }) : [];
@@ -61,14 +88,13 @@ export function ArZoneScreen(props: Props) {
   return (
     <View className="flex-1 bg-background">
       <ObservationHeader kicker={`${props.report?.code ?? 'IAA'} · Zona ${props.zone}`} title={placeText.value || `Zona ${props.zone}`} onBack={props.onBack} />
-      <ScrollView ref={reveal.scroll} onLayout={reveal.onLayout} testID="zona-ar-pantalla" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 24 }}>
+      <ScrollView ref={reveal.scroll} onLayout={reveal.onLayout} scrollEnabled={!zone.moving} testID="zona-ar-pantalla" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 24 }}>
         <View ref={reveal.content} collapsable={false} className="gap-3">
-          <View className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3">
-            <SectionTitle title="Descripción" side="Opcional" />
-            <TextInput testID="area-descripcion" value={note} onChangeText={setNote} placeholder="Bacheo localizado" placeholderTextColor={colors['on-surface-variant']} className="min-h-[48px] rounded-xl border border-outline/20 px-3 text-[15px] text-on-surface" />
-          </View>
+          <ZoneSection title="Descripción" aside="Opcional">
+            <TextInput testID="area-descripcion" value={note} onChangeText={setNote} placeholder="Bacheo localizado" placeholderTextColor={colors['on-surface-variant']} className={`${ZONE_FIELD_CLASS} text-[15px] text-on-surface`} />
+          </ZoneSection>
           <PlaceCard value={placeText.value} asking={props.place.asking} fromGps={Boolean(props.place.place) && !placeText.typed} onChange={placeText.set} />
-          <ArPlanCard points={props.measured.points} sides={result.sides} diagonals={arDiagonalRows(result).filter((row) => row.taped || (tape.editing?.kind === 'diagonal' && tape.editing.to === row.to))} editing={tape.editing?.kind === 'side' ? tape.editing.index : null} photo={shot.shot?.preview.uri ?? null} labels={labels} panel={panel} layer={layer} place={placeText.value || null} photoSize={frameShot ? { width: frameShot.width, height: frameShot.height } : undefined} onFlags={setFlags} onRetake={() => void shot.take()} />
+          <ArPlanCard points={points} sides={result.sides} diagonals={arDiagonalRows(result).filter((row) => row.taped || (tape.editing?.kind === 'diagonal' && tape.editing.to === row.to))} editing={tape.editing?.kind === 'side' ? tape.editing.index : null} photo={shot.shot?.preview.uri ?? null} labels={labels} panel={panel} layer={layer} place={placeText.value || null} photoSize={frameShot ? { width: frameShot.width, height: frameShot.height } : undefined} onFlags={setFlags} moving={zone.moving} onMoving={zone.setMoving} onCornerMove={zone.move} onSideTap={(index) => tape.open({ kind: 'side', index })} taped={result.sides.map((side) => side.source === 'wincha')} onRetake={() => void shot.take()} />
           {/* José 16/11: the thickness for the m³ right under the photo, not after every side. */}
           <ThicknessCard readings={thickness.readings} thicknessCm={result.thicknessCm} editing={thickness.editing} typed={thickness.typed} onAdd={thickness.add} onRemove={thickness.remove} onType={thickness.type} onDone={thickness.done} error={thickness.error} />
           <SidesCard sides={result.sides} rows={arDiagonalRows(result)} tape={tape} onShown={reveal.show} />

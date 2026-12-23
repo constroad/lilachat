@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { AlertTriangle } from 'lucide-react-native';
 import { arProblemLine, isArWarning, tapeKey, tapeMeters, type ArDiagonalRow, type ArProblem, type ArSide, type TapeKey, type TapedLength } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
-import { SectionTitle } from '../observations/ObservationParts';
+import { ZoneSection } from './ZoneSection';
 import { TapeKeypad } from './TapeKeypad';
 import { decimals } from './ZoneParts';
 
@@ -50,13 +50,12 @@ type SidesProps = { sides: readonly ArSide[]; rows: readonly ArDiagonalRow[]; ta
 export function SidesCard({ sides, rows, tape, onShown }: SidesProps) {
   const editing = tape.editing?.kind === 'side' ? tape.editing.index : null;
   return (
-    <View className="gap-1 rounded-2xl border border-outline/15 bg-surface p-3">
-      <SectionTitle title="Lados · toca uno para poner la wincha" />
+    <ZoneSection title="Lados · toca uno para poner la wincha">
       {sides.map((side) => (editing === side.index
         ? <View key={side.index} className="gap-2"><SideWarning side={side} /><TapeKeypad title={`Lado ${side.index + 1} en edición`} unit="m" before={`AR ${decimals(side.arMeters, 2)} m`} typed={tape.typed} onKey={tape.key} onDone={tape.done} onShown={onShown} /></View>
         : <SideRow key={side.index} side={side} onPress={() => tape.open({ kind: 'side', index: side.index })} />))}
       <DiagonalRows rows={rows} tape={tape} onShown={onShown} />
-    </View>
+    </ZoneSection>
   );
 }
 
@@ -69,7 +68,7 @@ function DiagonalRows({ rows, tape, onShown }: Omit<SidesProps, 'sides'>) {
   const editing = tape.editing?.kind === 'diagonal' ? tape.editing.to : null;
   return (
     <View testID="diagonales-ar" className="gap-1 pt-3">
-      <SectionTitle title="Diagonales · fijan la forma" side="Opcional" />
+      <View className="flex-row items-center justify-between"><Text className="text-[13px] font-bold text-on-surface-variant">Diagonales · fijan la forma</Text><Text className="text-[13px] font-bold text-on-surface-variant">Opcional</Text></View>
       {rows.map((row) => (editing === row.to
         ? <TapeKeypad key={row.to} title={`${row.label} en edición`} unit="m" before={`AR ${decimals(row.arMeters, 2)} m`} typed={tape.typed} onKey={tape.key} onDone={tape.done} onShown={onShown} />
         : <DiagonalRow key={row.to} row={row} onPress={() => tape.open({ kind: 'diagonal', to: row.to })} />))}
@@ -81,13 +80,13 @@ function DiagonalRow({ row, onPress }: { row: ArDiagonalRow; onPress: () => void
   const colors = useColores();
   const warning = !row.taped || row.flag === 'ok' ? null : row.centimeters ? '¿Escribiste centímetros? La wincha va en metros (2,30 y no 230).' : row.flag === 'block' ? `La wincha difiere más de 15 % del AR (${decimals(row.arMeters, 2)} m): revisa las esquinas.` : 'AR y wincha no coinciden · manda la wincha';
   return (
-    <View className="border-b border-outline/10 py-1">
+    <View className="py-0.5">
       <Pressable testID={`diagonal-ar-${row.to + 1}`} onPress={onPress} className="min-h-[52px] flex-row items-center gap-3">
         <Text className="flex-1 text-[15px] text-on-surface">{row.label}</Text>
         <Text className="text-[16px] font-bold text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>{`${decimals(row.meters, 2)} m`}</Text>
-        <Text className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${row.flag === 'block' ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'}`}>{row.taped ? 'Wincha' : 'AR'}</Text>
+        <Text className={`rounded-full px-2.5 py-0.5 text-[12px] font-bold ${row.flag === 'block' ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'}`}>{row.taped ? 'Wincha' : 'AR'}</Text>
       </Pressable>
-      {warning ? <View className="mb-1 flex-row items-center gap-2 rounded-xl border border-error/30 bg-error/5 p-2"><AlertTriangle size={16} color={colors.error} /><Text className="flex-1 text-[13px] font-semibold text-error">{warning}</Text></View> : null}
+      {warning ? <View className="mb-1 flex-row items-center gap-2 rounded-2xl bg-error/10 p-2.5"><AlertTriangle size={16} color={colors.error} /><Text className="flex-1 text-[13px] font-semibold text-error">{warning}</Text></View> : null}
     </View>
   );
 }
@@ -95,12 +94,12 @@ function DiagonalRow({ row, onPress }: { row: ArDiagonalRow; onPress: () => void
 function SideRow({ side, onPress }: { side: ArSide; onPress: () => void }) {
   const taped = side.source === 'wincha';
   return (
-    <View className="border-b border-outline/10 py-1">
+    <View className="py-0.5">
       <Pressable testID={`lado-ar-${side.index + 1}`} onPress={onPress} className="min-h-[52px] flex-row items-center gap-3">
-        <View className="h-8 w-8 items-center justify-center rounded-full border border-outline/30"><Text className="text-[13px] font-bold text-on-surface">{side.index + 1}</Text></View>
+        <View className="h-9 w-9 items-center justify-center rounded-full bg-primary/10"><Text className="text-[14px] font-bold text-primary">{side.index + 1}</Text></View>
         <Text className="flex-1 text-[15px] text-on-surface">{`Lado ${side.index + 1}`}</Text>
         <Text className="text-[16px] font-bold text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>{`${decimals(side.meters, 2)} m`}</Text>
-        <Text className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${side.flag === 'block' ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'}`}>{taped ? (side.flag === 'ok' ? 'Wincha' : 'Ajustado') : 'AR'}</Text>
+        <Text className={`rounded-full px-2.5 py-0.5 text-[12px] font-bold ${side.flag === 'block' ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'}`}>{taped ? (side.flag === 'ok' ? 'Wincha' : 'Ajustado') : 'AR'}</Text>
       </Pressable>
       <SideWarning side={side} />
     </View>
@@ -113,7 +112,7 @@ function SideWarning({ side }: { side: ArSide }) {
   if (side.source !== 'wincha' || side.flag === 'ok') return null;
   const line = side.centimeters ? '¿Escribiste centímetros? La wincha va en metros (2,30 y no 230).' : side.flag === 'block' ? `La wincha difiere más de 15 % del AR (${decimals(side.arMeters, 2)} m): revisa que sea este lado.` : 'AR y wincha no coinciden · manda la wincha';
   return (
-    <View testID={`aviso-lado-${side.index + 1}`} className="mb-1 flex-row items-center gap-2 rounded-xl border border-error/30 bg-error/5 p-2">
+    <View testID={`aviso-lado-${side.index + 1}`} className="mb-1 flex-row items-center gap-2 rounded-2xl bg-error/10 p-2.5">
       <AlertTriangle size={16} color={colors.error} />
       <Text className="flex-1 text-[13px] font-semibold text-error">{line}</Text>
     </View>
@@ -126,8 +125,8 @@ export function ProblemsCard({ problems }: { problems: readonly ArProblem[] }) {
   const warnings = problems.filter(isArWarning);
   return (
     <View className="gap-2">
-      {faults.length ? <View testID="problemas-ar" className="gap-1 rounded-2xl border border-error/30 bg-error/5 p-3">{faults.map((problem) => <Text key={problem} className="text-[14px] text-on-surface">{`• ${arProblemLine(problem)}`}</Text>)}</View> : null}
-      {warnings.length ? <View testID="avisos-ar" className="gap-1 rounded-2xl border border-warning/40 bg-warning/10 p-3">{warnings.map((problem) => <Text key={problem} className="text-[14px] text-on-surface">{`• ${arProblemLine(problem)}`}</Text>)}</View> : null}
+      {faults.length ? <View testID="problemas-ar" className="gap-1 rounded-[26px] bg-error/10 p-4">{faults.map((problem) => <Text key={problem} className="text-[14px] text-on-surface">{`• ${arProblemLine(problem)}`}</Text>)}</View> : null}
+      {warnings.length ? <View testID="avisos-ar" className="gap-1 rounded-[26px] bg-warning/15 p-4">{warnings.map((problem) => <Text key={problem} className="text-[14px] text-on-surface">{`• ${arProblemLine(problem)}`}</Text>)}</View> : null}
     </View>
   );
 }

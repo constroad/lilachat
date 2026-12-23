@@ -27,7 +27,7 @@ export function ArUnavailable(props: Props) {
     <View testID="ar-no-disponible" className="flex-1 bg-background">
       <ObservationHeader kicker={`${props.kicker} · Zona ${props.zone}`} title="Medir área" onBack={props.onBack} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}>
-        <Text className="text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">{permission ? 'Sin permiso de cámara' : 'Teléfono sin AR'}</Text>
+        <Text className="text-[13px] font-bold text-on-surface-variant">{permission ? 'Sin permiso de cámara' : 'Teléfono sin AR'}</Text>
         {permission ? <PermissionCard /> : <NoArCard copy={NO_AR[props.state] ?? NO_AR_DEFAULT} />}
       </ScrollView>
       <BottomAction testID="medir-con-foto" label="Medir con foto + wincha" icon={<Camera size={22} color={colors['on-primary']} />} busy={false} note={props.reportCode ? `Se sumará al informe ${props.reportCode}` : null} onPress={props.onPhotoInstead} />
@@ -38,10 +38,10 @@ export function ArUnavailable(props: Props) {
 function PermissionCard() {
   const colors = useColores();
   return (
-    <View className="gap-3 rounded-2xl border border-outline/15 bg-surface p-4">
+    <View className="gap-3 rounded-[26px] bg-surface p-4">
       <View className="flex-row items-start justify-between">
         <View className="h-16 w-16 items-center justify-center rounded-full border border-warning/40 bg-warning/15"><CameraOff size={28} color={colors.warning} /></View>
-        <Text className="rounded-md border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] font-bold uppercase text-warning">Pendiente</Text>
+        <Text className="rounded-full bg-warning/10 px-2.5 py-0.5 text-[12px] font-bold text-warning">Pendiente</Text>
       </View>
       <Text className="text-[22px] font-bold text-on-surface">{PERMISSION.title}</Text>
       <Text className="text-[15px] text-on-surface-variant">{PERMISSION.body}</Text>
@@ -56,10 +56,10 @@ function PermissionCard() {
 function NoArCard({ copy }: { copy: Copy }) {
   const colors = useColores();
   return (
-    <View className="gap-3 rounded-2xl border border-outline/15 border-t-[3px] border-t-primary bg-surface p-4">
+    <View className="gap-3 rounded-[26px] bg-surface p-4">
       <View className="flex-row items-start justify-between">
         <View className="h-16 w-16 items-center justify-center rounded-full border border-outline/30 bg-surface-variant"><Smartphone size={28} color={colors['on-surface-variant']} /></View>
-        <Text className="rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase text-primary">Foto + wincha</Text>
+        <Text className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[12px] font-bold text-primary">Foto + wincha</Text>
       </View>
       <Text testID="ar-no-disponible-titulo" className="text-[22px] font-bold text-on-surface">{copy.title}</Text>
       <Text className="text-[15px] text-on-surface-variant">{copy.body}</Text>

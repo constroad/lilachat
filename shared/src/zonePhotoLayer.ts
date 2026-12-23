@@ -59,6 +59,9 @@ export function rectTouchesPolygon(rect: LayerRect, polygon: readonly LayerPoint
   return polygon.some((a, i) => box.some((c, j) => crosses(a, polygon[(i + 1) % polygon.length]!, c, box[(j + 1) % 4]!)));
 }
 
+/** How much of two boxes overlaps, in square pixels. */
+const overlapArea = (a: LayerRect, b: LayerRect) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+
 const clampTo = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
 
 type LayoutInput = { corners: readonly LayerPoint[]; texts: readonly string[]; frame: { width: number; height: number }; fontPx: number; avoid?: readonly LayerRect[] };
@@ -77,18 +80,25 @@ function placeOne(input: LayoutInput, index: number, placed: readonly PlacedLabe
   const edge = fontPx * EDGE_EM;
   const clear = (box: LayerRect) => box.x >= edge && box.y >= edge && box.x + box.width <= frame.width - edge && box.y + box.height <= frame.height - edge
     && !placed.some((other) => rectsOverlap(other.box, box, fontPx * GAP_EM)) && !avoid.some((keep) => rectsOverlap(keep, box)) && !rectTouchesPolygon(box, corners);
+  const inFrame = (box: LayerRect): LayerRect => ({ ...box, x: clampTo(box.x, edge, frame.width - size.width - edge), y: clampTo(box.y, edge, frame.height - size.height - edge) });
+  // The figures and the buttons weigh double: a pill over them hides what they say.
+  const covered = (box: LayerRect) => placed.reduce((sum, other) => sum + overlapArea(other.box, box), 0) + avoid.reduce((sum, keep) => sum + 2 * overlapArea(keep, box), 0) + (rectTouchesPolygon(box, corners) ? size.width * size.height : 0);
   let chosen: LayerRect | null = null;
-  let last: LayerRect = { x: anchor.x, y: anchor.y, ...size };
+  // José 23/12 («que no se superpongan los chips con el resumen»): with no clear place, the one that covers least.
+  let least: { box: LayerRect; covered: number } | null = null;
   for (let reach = fontPx * STEP_EM; reach <= fontPx * MAX_REACH_EM && !chosen; reach += fontPx * STEP_EM) {
     for (const angle of TURNS) {
       const dx = normal.x * Math.cos(angle) - normal.y * Math.sin(angle);
       const dy = normal.x * Math.sin(angle) + normal.y * Math.cos(angle);
       const out = reach + (Math.abs(dx) * size.width) / 2 + (Math.abs(dy) * size.height) / 2;
-      last = { x: anchor.x + dx * out - size.width / 2, y: anchor.y + dy * out - size.height / 2, ...size };
-      if (clear(last)) { chosen = last; break; }
+      const tried = { x: anchor.x + dx * out - size.width / 2, y: anchor.y + dy * out - size.height / 2, ...size };
+      if (clear(tried)) { chosen = tried; break; }
+      const kept = inFrame(tried);
+      const cover = covered(kept);
+      if (!least || cover < least.covered) least = { box: kept, covered: cover };
     }
   }
-  const box = chosen ?? { ...last, x: clampTo(last.x, edge, frame.width - size.width - edge), y: clampTo(last.y, edge, frame.height - size.height - edge) };
+  const box = chosen ?? least?.box ?? inFrame({ x: anchor.x, y: anchor.y, ...size });
   const end = { x: clampTo(anchor.x, box.x, box.x + box.width), y: clampTo(anchor.y, box.y, box.y + box.height) };
   return { text, box, anchor, end, leader: Math.hypot(end.x - anchor.x, end.y - anchor.y) > fontPx * LEADER_MIN_EM };
 }

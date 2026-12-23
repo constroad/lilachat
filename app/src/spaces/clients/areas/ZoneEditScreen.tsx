@@ -3,7 +3,8 @@ import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { CheckCircle2, Trash2, X } from 'lucide-react-native';
 import { AREA_METHOD_LABELS, arDiagonalRows, areaEditRequest, isArWarning, savedTapesOf, zoneChipsOf, zoneCorrectionOf, zoneRemoveAsk, type AdditionalArea, type AreaDocument, type ZoneGeometry } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
-import { BottomAction, ObservationHeader, SectionTitle } from '../observations/ObservationParts';
+import { BottomAction, ObservationHeader } from '../observations/ObservationParts';
+import { ZONE_FIELD_CLASS, ZoneSection } from './ZoneSection';
 import type { ObservationTarget } from '../observations/useObservations';
 import { WholePhoto } from './ArPlanCard';
 import { useAreaEdit } from './useAreas';
@@ -118,7 +119,7 @@ export function ZoneEditScreen(props: Props) {
         <ThicknessCard readings={thickness.readings.readings} thicknessCm={thickness.readings.thicknessCm} editing={thickness.readings.editing} typed={thickness.readings.typed} onAdd={thickness.readings.add} onRemove={thickness.readings.remove} onType={thickness.readings.type} onDone={thickness.readings.done} error={thickness.readings.error} />
         </View>
         <ResultCard line={resultLine(areaM2, thickness.thicknessCm)} method={AREA_METHOD_LABELS[zone.correction?.method ?? area.method ?? 'ar'] ?? '—'} hint={zone.fix ? 'Se recalcula al cambiar una wincha o el espesor' : 'Se recalcula al cambiar el espesor'} chips={zoneChipsOf({ ...area, areaM2 }, thickness.thicknessCm)} />
-        {photo ? <View className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3"><SectionTitle title="Foto de la zona" /><WholePhoto uri={photo.url} testID="zona-editar-foto" maxHeight={EDIT_PHOTO_HEIGHT} />{zone.changed ? <Text testID="foto-medidas-ar" className="text-[12px] text-on-surface-variant">{PHOTO_KEEPS_AR}</Text> : null}</View> : null}
+        {photo ? <ZoneSection title="Foto de la zona"><WholePhoto uri={photo.url} testID="zona-editar-foto" maxHeight={EDIT_PHOTO_HEIGHT} />{zone.changed ? <Text testID="foto-medidas-ar" className="text-[12px] text-on-surface-variant">{PHOTO_KEEPS_AR}</Text> : null}</ZoneSection> : null}
         <TextCard title="Descripción" testID="zona-editar-descripcion" value={note} saved={area.description} placeholder="Bacheo localizado" onChange={setNote} />
         <TextCard title="Lugar" testID="zona-editar-lugar" value={place} saved={area.place} placeholder="Calle y número" onChange={setPlace} />
         {zone.fix ? <SidesCard sides={zone.fix.solution.sides} rows={arDiagonalRows({ plane: zone.geometry.corners, diagonals: zone.fix.solution.diagonals })} tape={zone.tape} onShown={() => undefined} /> : null}
@@ -136,11 +137,10 @@ function TextCard(props: { title: string; testID: string; value: string; saved?:
   const colors = useColores();
   const emptied = Boolean(props.saved) && !props.value.trim();
   return (
-    <View className="gap-2 rounded-2xl border border-outline/15 bg-surface p-3">
-      <SectionTitle title={props.title} />
-      <TextInput testID={props.testID} value={props.value} onChangeText={props.onChange} placeholder={props.saved ?? props.placeholder} placeholderTextColor={colors['on-surface-variant']} className="min-h-[48px] rounded-xl border border-outline/20 px-3 text-[15px] text-on-surface" />
+    <ZoneSection title={props.title}>
+      <TextInput testID={props.testID} value={props.value} onChangeText={props.onChange} placeholder={props.saved ?? props.placeholder} placeholderTextColor={colors['on-surface-variant']} className={`${ZONE_FIELD_CLASS} text-[15px] text-on-surface`} />
       {emptied ? <Text className="text-[12px] text-on-surface-variant">{KEEPS_TEXT}</Text> : null}
-    </View>
+    </ZoneSection>
   );
 }
 
@@ -148,7 +148,7 @@ function TextCard(props: { title: string; testID: string; value: string; saved?:
 function SavedThickness({ value, onDrop }: { value: number; onDrop: () => void }) {
   const colors = useColores();
   return (
-    <View testID="espesor-guardado" className="flex-row items-center justify-between gap-2 rounded-2xl border border-outline/15 bg-surface p-3">
+    <View testID="espesor-guardado" className="flex-row items-center justify-between gap-2 rounded-[26px] bg-surface px-4 py-2">
       <Text className="flex-1 text-[14px] text-on-surface">{`Espesor guardado · ${decimals(value, 1)} cm`}</Text>
       <Pressable testID="quitar-espesor-guardado" onPress={onDrop} accessibilityLabel="Quitar el espesor guardado" className="h-11 flex-row items-center gap-1 px-2"><X size={16} color={colors.primary} /><Text className="text-[13px] font-semibold text-primary">Quitar</Text></Pressable>
     </View>
@@ -160,7 +160,7 @@ function RemoveZone(props: { ask: { title: string; hint: string }; busy: boolean
   const [error, setError] = useState<string | null>(null);
   if (!props.confirming) {
     return (
-      <Pressable testID="borrar-zona" onPress={() => props.setConfirming(true)} className="min-h-[52px] flex-row items-center justify-center gap-2 rounded-2xl border border-error/50">
+      <Pressable testID="borrar-zona" onPress={() => props.setConfirming(true)} className="min-h-[52px] flex-row items-center justify-center gap-2 rounded-[26px] bg-error/10">
         <Trash2 size={18} color={props.color} />
         <Text className="text-[15px] font-semibold text-error">Borrar zona</Text>
       </Pressable>
@@ -171,13 +171,13 @@ function RemoveZone(props: { ask: { title: string; hint: string }; busy: boolean
     if (result && !result.ok) setError(result.message);
   };
   return (
-    <View testID="borrar-zona-confirmar" className="gap-2 rounded-2xl border border-error/30 bg-error/5 p-4">
+    <View testID="borrar-zona-confirmar" className="gap-2 rounded-[26px] bg-error/10 p-4">
       <Text className="text-[16px] font-bold text-error">{props.ask.title}</Text>
       <Text className="text-[13px] text-on-surface-variant">{props.ask.hint}</Text>
       {error ? <Text className="text-[13px] font-semibold text-error">{error}</Text> : null}
       <View className="flex-row gap-2">
-        <Pressable onPress={() => props.setConfirming(false)} disabled={props.busy} className="h-12 flex-1 items-center justify-center rounded-xl border border-outline/20 bg-surface"><Text className="text-[14px] font-semibold text-on-surface">Cancelar</Text></Pressable>
-        <Pressable testID="borrar-zona-si" onPress={() => void confirm()} disabled={props.busy} className="h-12 flex-1 items-center justify-center rounded-xl bg-error"><Text className="text-[14px] font-bold text-background">{props.busy ? 'Borrando…' : 'Sí, borrar'}</Text></Pressable>
+        <Pressable onPress={() => props.setConfirming(false)} disabled={props.busy} className="h-12 flex-1 items-center justify-center rounded-full bg-surface"><Text className="text-[14px] font-semibold text-on-surface">Cancelar</Text></Pressable>
+        <Pressable testID="borrar-zona-si" onPress={() => void confirm()} disabled={props.busy} className="h-12 flex-1 items-center justify-center rounded-full bg-error"><Text className="text-[14px] font-bold text-background">{props.busy ? 'Borrando…' : 'Sí, borrar'}</Text></Pressable>
       </View>
     </View>
   );

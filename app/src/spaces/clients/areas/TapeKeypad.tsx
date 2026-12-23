@@ -18,11 +18,11 @@ export function TapeKeypad(props: { title: string; typed: string; unit: 'm' | 'c
     props.onShown?.(box.current);
   };
   return (
-    <View ref={box} onLayout={reveal} testID="teclado-wincha" className="gap-2 rounded-2xl border border-primary/40 bg-surface p-3">
+    <View ref={box} onLayout={reveal} testID="teclado-wincha" className="gap-2 rounded-[22px] border-[1.5px] border-primary bg-background p-3">
       <Text className="text-[15px] font-bold text-primary">{props.title}</Text>
       <View className="flex-row items-center justify-between rounded-lg border border-outline/30 px-4 py-2">
         <Text testID="valor-wincha" className="text-[28px] font-extrabold text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>{props.typed || '0'}<Text className="text-[16px] text-on-surface-variant">{` ${props.unit}`}</Text></Text>
-        {props.before ? <View className="items-end"><Text className="text-[11px] font-bold uppercase tracking-[1px] text-on-surface-variant">Lectura previa</Text><Text className="text-[13px] font-semibold text-on-surface-variant">{props.before}</Text></View> : null}
+        {props.before ? <View className="items-end"><Text className="text-[13px] font-bold text-on-surface-variant">Lectura previa</Text><Text className="text-[13px] font-semibold text-on-surface-variant">{props.before}</Text></View> : null}
       </View>
       {ROWS.map((row) => (
         <View key={row.join('')} className="flex-row gap-2">

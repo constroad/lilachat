@@ -161,6 +161,20 @@ mapa, «Para la ejecución». En escritorio la visita se abrirá en el editor 2.
   da el mismo lugar de las píldoras al server y a Portal. Prendido (`ZONE_LAYER_TO_PORTAL = true`) desde
   que Portal desplegó la capa (sha 211e564be, 23/12): con la capa en `geometria` el server quema solo el
   contorno (`zoneStampLayer` apaga píldoras, coordenadas y resumen); si no cabe en los 4 096, quema todo.
+- **Mover esquinas y wincha en la píldora (José 23/12, prototipo v7 aprobado):** en la zona recién medida,
+  «Mover esquinas» (fila de `LayerSwitches`) congela el encuadre y la esquina sigue al dedo 1 a 1 desde donde se
+  agarró, con lupa ×3 encima; el scroll se detiene mientras tanto. La esquina cae al piso por la homografía
+  foto → piso que fijan las propias esquinas del AR (`shared/src/zoneCornerMove.ts`: `floorMapOf`, afín con 3
+  esquinas, DLT por mínimos cuadrados con 4 o más; `movedZoneCorner` rechaza fuera de la foto o detrás del
+  horizonte) y el área, los lados y la capa se recalculan (`useMovableZone` en `ArZoneScreen.tsx`). Una zona
+  guardada no mueve esquinas: su foto de Drive ya lleva el contorno quemado. Cada píldora es un botón que abre
+  la wincha de su lado; la píldora con wincha lleva el borde del acento. Si una píldora no tiene lugar libre, va
+  donde menos tapa (el panel y los botones pesan doble), nunca encima del resumen.
+- **One UI y tema Obrix (José 23/12: «que use One UI y el tema de Obrix»):** las pantallas de la zona (AR,
+  editar, foto + wincha, lista) usan secciones One UI: título en minúscula y gris sobre una tarjeta redonda (26)
+  sin borde (`ZoneSection`, `ZoneCardTitle`), campos rellenos (`ZONE_FIELD_CLASS`), interruptores como filas de
+  `FormCard`, etiquetas en píldora sin mayúsculas. El contorno y las esquinas de la capa usan
+  `primary-brand` del tema (antes un lila fijo). En la PWA, `AreasWeb.tsx` pasa a las mismas tarjetas de 26.
 - **Marcar donde se toca (José 23/12: «doy click o toco un punto y se marca otro punto»):** antes el toque
   en la cámara marcaba bajo la mira del centro, no bajo el dedo. Ahora `ar-tocar` es un responder
   (`useTouchMarking` en `ArMeasureScreen.tsx`): un toque rápido llama `addCornerAt(x, y)` (dp → px en

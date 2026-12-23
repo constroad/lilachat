@@ -2,6 +2,8 @@
 
 > **Nombre visible: Obrix** desde el 15/12/2026 (antes Lilachat). Los textos de pantalla de este módulo dicen «Obrix»; los identificadores no cambian. Ver `plataforma-marca.md`. El logo de la cabecera de la lista (web `ChatList`, `PhoneListHeader`, `ChatRail`) se dibuja una vez por carga de página.
 
+- **«Guardar en el Drive» (22/12):** en el canal del cliente, la barra de selección del APK trae la acción `drive` (carpeta con flecha, junto a responder) y el menú del mensaje y la barra de selección de la web traen «Guardar en el Drive», solo para fotos, videos y documentos y para quien ve el Drive del canal. La burbuja muestra debajo dónde quedó (`message.driveCopy`, evento `msg.driveCopy`, guardado también en el historial local). Detalle en `obra-drive.md` §2-bis.
+
 ## 1. Qué es
 
 La conversación de Lilachat: escribir, leer y actuar sobre cada mensaje.

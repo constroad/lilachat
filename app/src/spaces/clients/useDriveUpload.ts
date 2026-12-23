@@ -274,10 +274,12 @@ export async function arShotEvidence(uri: string, point: GeoPoint | null, logo: 
 }
 
 /** José 22/12: the AR's clean shot with its zone as a layer, for the server to burn by its switches. */
-export function withZoneLayer(evidence: CapturedEvidence, zone: ZonePhotoLayer): CapturedEvidence {
+export function withZoneLayer(evidence: CapturedEvidence, zone: ZonePhotoLayer, capture = false): CapturedEvidence {
   const stamp = evidence.file.source.stamp;
   if (!stamp) return evidence;
-  return { ...evidence, file: { ...evidence.file, source: { ...evidence.file.source, stamp: { ...stamp, zone } } } };
+  // Portal draws the layer only on the zone's `captura` photo (23/12): this one, once the geometry carries it.
+  const fields = capture ? { ...evidence.file.fields, captura: 'true' } : evidence.file.fields;
+  return { ...evidence, file: { ...evidence.file, ...(fields ? { fields } : {}), source: { ...evidence.file.source, stamp: { ...stamp, zone } } } };
 }
 
 /** The AR shot with each side's meters for the server to burn (José 15/11); another photo goes as it is. */

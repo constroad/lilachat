@@ -149,8 +149,14 @@ mapa, «Para la ejecución». En escritorio la visita se abrirá en el editor 2.
   lleva al server; `photoStamp.ts` quema el contorno y las esquinas SIEMPRE, las píldoras solo con
   «Mostrar medidas», y bajo el lugar del sello las coordenadas y el resumen, cada uno con su interruptor.
   Con `zone` ya no se queman `labels` ni `panel` (los quedan para APK viejos). Portal: contrato propuesto
-  a su sesión el 23/12 (claves `foto`, `mostrarMedidas`, `mostrarCoordenadas` dentro de `geometria`);
-  hasta que confirme, la capa no viaja en `geometria`.
+  a su sesión el 23/12 y acordado: dentro de `geometria` v1 (estricta), `foto { aspecto, esquinas, rotulos
+  [{t, x, y, ax, ay}], resumen?, coordenadas? }` en fracciones de la foto FINAL, más `mostrarMedidas` y
+  `mostrarCoordenadas`; tope 4 096 caracteres (si no cabe va sin capa y se queman los metros). Portal
+  dibuja píldoras, resumen y coordenadas según los interruptores SOLO sobre la foto `captura` de la zona
+  (la foto del AR sube con el campo `captura=true`); el contorno lo quemamos nosotros. `zoneBurnLabels`
+  da el mismo lugar de las píldoras al server y a Portal. Apagado con `ZONE_LAYER_TO_PORTAL = false`
+  hasta que Portal mande su sha: mientras, el server quema todo según el interruptor al guardar
+  (`zoneStampLayer`); con la capa en `geometria`, solo el contorno.
 - **Marcar donde se toca (José 23/12: «doy click o toco un punto y se marca otro punto»):** antes el toque
   en la cámara marcaba bajo la mira del centro, no bajo el dedo. Ahora `ar-tocar` es un responder
   (`useTouchMarking` en `ArMeasureScreen.tsx`): un toque rápido llama `addCornerAt(x, y)` (dp → px en

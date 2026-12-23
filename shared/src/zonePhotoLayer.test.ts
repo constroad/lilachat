@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insidePolygon, layerCornersOf, layerCornersOn, layoutZoneLabels, rectTouchesPolygon, rectsOverlap, zoneCoordsLine, zoneFrameOf, zoneLayerFields, zoneLayerOf, zoneSideTexts, zoneStampLines, zoneSummaryLine, type ZonePhotoLayer } from './zonePhotoLayer.js';
+import { insidePolygon, layerCornersOf, layerCornersOn, layoutZoneLabels, rectTouchesPolygon, rectsOverlap, ZONE_LAYER_TO_PORTAL, zoneBurnLabels, zoneCoordsLine, zoneFrameOf, zoneGeometryWithLayer, zoneLayerFields, zoneLayerOf, zoneSideTexts, zoneStampLayer, zoneStampLines, zoneSummaryLine, type ZonePhotoLayer } from './zonePhotoLayer.js';
 
 /** José's zone 1 in Aucallama (22/12): a 0,49 m² pothole, small in the middle of a portrait frame. */
 const frame = { width: 390, height: 844 };
@@ -111,7 +111,8 @@ describe('layerCornersOf', () => {
 });
 
 describe('the layer in Portal’s geometria', () => {
-  const layer: ZonePhotoLayer = { corners: pothole.map((p) => ({ x: p.x / 390, y: p.y / 844 })), texts, summary: 'Área 0,49 m² · Perímetro 3,41 m', coords: '−11,56312, −77,17024 · ±4 m', showMeasures: false, showCoords: true };
+  const round = (value: number) => Math.round(value * 10_000) / 10_000;
+  const layer: ZonePhotoLayer = { corners: pothole.map((p) => ({ x: round(p.x / 390), y: round(p.y / 844) })), texts, summary: 'Área 0,49 m² · Perímetro 3,41 m', coords: '−11,56312, −77,17024 · ±4 m', showMeasures: false, showCoords: true, aspect: 0.4621 };
 
   it('goes and comes back the same, switches included', () => {
     const geometry = JSON.stringify({ v: 1, esquinas: [], lados: [], ...zoneLayerFields(layer) });
@@ -128,5 +129,40 @@ describe('the layer in Portal’s geometria', () => {
     const fields = zoneLayerFields(layer) as { foto: { rotulos: string[] } };
     expect(zoneLayerOf({ foto: { ...fields.foto, rotulos: texts.slice(1) } })).toBeNull();
     expect(zoneLayerOf({ foto: { ...fields.foto, rotulos: ['<b>1</b>', ...texts.slice(1)] } })).toBeNull();
+  });
+});
+
+describe('Portal’s final shape (23/12: strict v1, aspect required, pills with their places)', () => {
+  const layer: ZonePhotoLayer = { corners: pothole.map((p) => ({ x: p.x / 390, y: p.y / 844 })), texts, summary: 'Área 0,49 m²', coords: '−11,56312, −77,17024 · ±4 m', showMeasures: true, showCoords: true, aspect: 390 / 844 };
+
+  it('carries the aspect, the corners rounded and each pill’s center and side middle as fractions', () => {
+    const fields = zoneLayerFields(layer) as { foto: { aspecto: number; esquinas: { x: number }[]; rotulos: { t: string; x: number; y: number; ax: number; ay: number }[] } };
+    expect(fields.foto.aspecto).toBe(0.4621);
+    expect(fields.foto.esquinas[0]).toEqual({ x: 0.3846, y: 0.6019 });
+    expect(fields.foto.rotulos.map((r) => r.t)).toEqual(texts);
+    fields.foto.rotulos.forEach((r) => [r.x, r.y, r.ax, r.ay].forEach((v) => { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }));
+    expect(fields.foto.rotulos[0]!.ax).toBeCloseTo(177.5 / 390, 3);
+  });
+
+  it('burns the pills clear of the stamp and the logo', () => {
+    const frame = { width: 738, height: 1600 };
+    zoneBurnLabels(layer, frame).forEach((label) => {
+      expect(label.box.y + label.box.height).toBeLessThan(1600 * 0.85);
+      expect(rectTouchesPolygon(label.box, layerCornersOn(layer.corners, frame, { scale: 1, ox: 0, oy: 0 }))).toBe(false);
+    });
+  });
+
+  it('keeps the geometry as it was until Portal ships the layer, and burns everything meanwhile', () => {
+    const geometry = '{"v":1,"esquinas":[],"lados":[]}';
+    expect(ZONE_LAYER_TO_PORTAL).toBe(false);
+    expect(zoneGeometryWithLayer(geometry, layer)).toBe(geometry);
+    expect(zoneStampLayer(layer, geometry)).toEqual(layer);
+  });
+
+  it('once the geometry carries the layer, the server burns only the outline', () => {
+    const withLayer = JSON.stringify({ v: 1, ...zoneLayerFields(layer) });
+    expect(zoneStampLayer(layer, withLayer)).toMatchObject({ showMeasures: false, showCoords: false });
+    expect(zoneLayerOf(withLayer)?.texts).toEqual(texts);
+    expect(zoneLayerOf(withLayer)?.aspect).toBe(0.4621);
   });
 });

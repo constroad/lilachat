@@ -1,4 +1,5 @@
 import type { GeoPoint } from './appForms.js';
+import { timemarkLayoutOf, timemarkLogoBoxOf } from './timemarkStamp.js';
 
 /**
  * The measures of an IAA zone as a LAYER over its clean photo (José 22/12, Aucallama: the pills
@@ -13,7 +14,7 @@ export type LayerRect = { x: number; y: number; width: number; height: number };
 export type PlacedLabel = { text: string; box: LayerRect; anchor: LayerPoint; end: LayerPoint; leader: boolean };
 export type ZoneLayerFlags = { showMeasures: boolean; showCoords: boolean };
 /** What a zone keeps of its photo: the corners as fractions of the frame, each side's text, the figures and the place. */
-export type ZonePhotoLayer = ZoneLayerFlags & { corners: LayerPoint[]; texts: string[]; summary: string; coords: string | null };
+export type ZonePhotoLayer = ZoneLayerFlags & { corners: LayerPoint[]; texts: string[]; summary: string; coords: string | null; /** The photo's width over its height: Portal fits it in a 4:3 card. */ aspect?: number };
 
 export const DEFAULT_LAYER_FLAGS: ZoneLayerFlags = { showMeasures: true, showCoords: true };
 
@@ -106,6 +107,29 @@ export function layoutZoneLabels(input: LayoutInput): PlacedLabel[] {
   return placed;
 }
 
+/** The zone's pills a little under the stamp's line: a small pothole must still show between them. */
+const BURN_PILL_SHARE = 0.8;
+const MIN_PILL_PX = 12;
+/** The stamp's lines are this tall in lines of its own size (Timemark: the hour, the date, the place). */
+const STAMP_LINE_EM = 1.35;
+
+/**
+ * The pills on the photo as it is burned and uploaded (the server burns them; Portal reads where they
+ * are): the stamp's own type size, clear of the stamp at the bottom left and the logo at the top right.
+ */
+export function zoneBurnLabels(layer: ZonePhotoLayer, frame: { width: number; height: number }): PlacedLabel[] {
+  const look = timemarkLayoutOf(frame.width, frame.height);
+  const logo = timemarkLogoBoxOf(frame.width, frame.height);
+  const lines = 1 + zoneStampLines(layer).length;
+  const stampTop = frame.height - look.margin - lines * look.lineSize * STAMP_LINE_EM - look.lineSize * 0.4 - look.hourSize * 1.1;
+  const avoid = [
+    { x: 0, y: stampTop, width: frame.width * 0.9, height: frame.height - stampTop },
+    { x: logo.x - look.margin, y: 0, width: frame.width - logo.x + look.margin, height: logo.y + logo.size + look.margin },
+  ];
+  const corners = layerCornersOn(layer.corners, frame, { scale: 1, ox: 0, oy: 0 });
+  return layoutZoneLabels({ corners, texts: layer.texts, frame, fontPx: Math.max(MIN_PILL_PX, Math.round(look.lineSize * BURN_PILL_SHARE)), avoid });
+}
+
 /** The pixels of a layer's corners on a photo drawn `scale` times its frame, moved by (ox, oy). */
 export const layerCornersOn = (corners: readonly LayerPoint[], photo: { width: number; height: number }, at: { scale: number; ox: number; oy: number }): LayerPoint[] => corners.map((c) => ({ x: at.ox + c.x * photo.width * at.scale, y: at.oy + c.y * photo.height * at.scale }));
 
@@ -178,10 +202,27 @@ const isFraction = (value: unknown): value is number => typeof value === 'number
 const isPoint = (value: unknown): value is LayerPoint => isFraction((value as LayerPoint | null)?.x) && isFraction((value as LayerPoint | null)?.y);
 const isText = (value: unknown): value is string => typeof value === 'string' && LAYER_TEXT.test(value);
 
-/** Portal's Spanish keys inside `geometria` (`foto`, `mostrarMedidas`, `mostrarCoordenadas`). */
+const LAYER_DECIMALS = 4;
+const fraction = (value: number) => Math.round(Math.min(Math.max(value, 0), 1) * 10 ** LAYER_DECIMALS) / 10 ** LAYER_DECIMALS;
+/** Portal's reference frame for the pills' places: 1000 wide, the photo's own proportions. */
+const REFERENCE_WIDTH = 1000;
+
+/**
+ * Portal's Spanish keys inside `geometria` (Portal 23/12, strict v1): `foto` with the photo's aspect,
+ * the corners, each pill's text and place (`t`, its center `x`/`y` and its side's middle `ax`/`ay`,
+ * all 0..1 of the uploaded photo), the figures and the coordinates; and the two switches.
+ */
 export function zoneLayerFields(layer: ZonePhotoLayer): Record<string, unknown> {
+  const aspect = layer.aspect && layer.aspect > 0 ? layer.aspect : 1;
+  const frame = { width: REFERENCE_WIDTH, height: REFERENCE_WIDTH / aspect };
+  const placed = zoneBurnLabels(layer, frame);
+  const rotulos = layer.texts.map((t, i) => {
+    const label = placed[i];
+    if (!label) return { t, x: 0, y: 0, ax: 0, ay: 0 };
+    return { t, x: fraction((label.box.x + label.box.width / 2) / frame.width), y: fraction((label.box.y + label.box.height / 2) / frame.height), ax: fraction(label.anchor.x / frame.width), ay: fraction(label.anchor.y / frame.height) };
+  });
   return {
-    foto: { esquinas: layer.corners.map(({ x, y }) => ({ x, y })), rotulos: layer.texts, resumen: layer.summary, ...(layer.coords ? { coordenadas: layer.coords } : {}) },
+    foto: { aspecto: Math.round(aspect * 10_000) / 10_000, esquinas: layer.corners.map(({ x, y }) => ({ x: fraction(x), y: fraction(y) })), rotulos, ...(layer.summary ? { resumen: layer.summary } : {}), ...(layer.coords ? { coordenadas: layer.coords } : {}) },
     mostrarMedidas: layer.showMeasures,
     mostrarCoordenadas: layer.showCoords,
   };
@@ -195,13 +236,35 @@ function parsedGeometry(raw: unknown): Raw | null {
   try { return recordOf(JSON.parse(raw)); } catch { return null; }
 }
 
+/** A pill's text: Portal's `{ t, … }` or a bare string. */
+const textOf = (value: unknown): unknown => (value && typeof value === 'object' ? (value as Raw).t : value);
+
 /** The corners and their texts, only when every one is sane and they pair up. */
 function saneShape(photo: Raw): { corners: LayerPoint[]; texts: string[] } | null {
   const corners: unknown[] = Array.isArray(photo.esquinas) ? photo.esquinas : [];
-  const texts: unknown[] = Array.isArray(photo.rotulos) ? photo.rotulos : [];
+  const texts: unknown[] = Array.isArray(photo.rotulos) ? photo.rotulos.map(textOf) : [];
   const pairs = corners.length >= 3 && corners.length <= MAX_CORNERS && texts.length === corners.length;
   return pairs && corners.every(isPoint) && texts.every(isText) ? { corners: (corners as LayerPoint[]).map(({ x, y }) => ({ x, y })), texts: texts as string[] } : null;
 }
+
+/**
+ * Portal draws the zone's meters and coordinates itself once it ships the layer (23/12): then the
+ * geometry carries it and the server burns only the outline. Off until Portal sends its deployed sha.
+ */
+export const ZONE_LAYER_TO_PORTAL = false;
+const GEOMETRY_MAX = 4096;
+
+/** The zone's geometry with its layer, when Portal takes it and it fits its 4 096 characters; else as it was. */
+export function zoneGeometryWithLayer(geometry: string | undefined, layer: ZonePhotoLayer | null): string | undefined {
+  if (!ZONE_LAYER_TO_PORTAL || !geometry || !layer) return geometry;
+  const parsed = parsedGeometry(geometry);
+  if (!parsed) return geometry;
+  const merged = JSON.stringify({ ...parsed, ...zoneLayerFields(layer) });
+  return merged.length <= GEOMETRY_MAX ? merged : geometry;
+}
+
+/** What the server burns: everything while it is ours to draw; only the outline once Portal draws the rest. */
+export const zoneStampLayer = (layer: ZonePhotoLayer, geometrySent: string | undefined): ZonePhotoLayer => (geometrySent && zoneLayerOf(geometrySent) ? { ...layer, showMeasures: false, showCoords: false } : layer);
 
 /** Back from `geometria` (a string or parsed): the layer when it is sane, else null (an old zone, a photo without corners). */
 export function zoneLayerOf(raw: unknown): ZonePhotoLayer | null {
@@ -215,5 +278,6 @@ export function zoneLayerOf(raw: unknown): ZonePhotoLayer | null {
     coords: isText(photo.coordenadas) ? photo.coordenadas : null,
     showMeasures: geometry.mostrarMedidas !== false,
     showCoords: geometry.mostrarCoordenadas !== false,
+    ...(typeof photo.aspecto === 'number' && Number.isFinite(photo.aspecto) && photo.aspecto > 0 ? { aspect: photo.aspecto } : {}),
   };
 }

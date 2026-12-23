@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { CheckCircle2, RotateCcw } from 'lucide-react-native';
-import { AREA_METHOD_LABELS, areaCreateRequest, arAreaFigures, arPerimeterM, arShotLabels, arShotPanel, arSummaryChips, arMethodOf, arAreaOf, arDiagonalRows, arProblemLine, DEFAULT_LAYER_FLAGS, isArWarning, layerCornersOf, type AreaDocument, type ZoneLayerFlags, type ZonePhotoLayer, zoneCoordsLine, zoneGeometryField, zoneSideTexts, zoneSummaryLine } from '@lilachat/shared';
+import { AREA_METHOD_LABELS, areaCreateRequest, arAreaFigures, arPerimeterM, arShotLabels, arShotPanel, arSummaryChips, arMethodOf, arAreaOf, arDiagonalRows, arProblemLine, DEFAULT_LAYER_FLAGS, isArWarning, layerCornersOf, type AreaDocument, type ZoneLayerFlags, type ZonePhotoLayer, zoneCoordsLine, zoneGeometryField, zoneGeometryWithLayer, zoneLayerOf, zoneSideTexts, zoneStampLayer, zoneSummaryLine } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { BottomAction, ObservationHeader, SectionTitle } from '../observations/ObservationParts';
 import type { ObservationTarget } from '../observations/useObservations';
@@ -46,14 +46,16 @@ export function ArZoneScreen(props: Props) {
   // José 22/12: on a clean AR frame the zone is a layer (outline always, meters outside, coordinates), drawn here and burned by the server.
   const layerCorners = frameShot && props.measured.clean ? layerCornersOf(frameShot.corners, frameShot) : null;
   const gpsPoint = props.place.point ?? shot.point;
-  const layer: ZonePhotoLayer | null = layerCorners && result.areaM2 !== null ? { corners: layerCorners, texts: zoneSideTexts(result.sides.map((side) => side.meters)), summary: zoneSummaryLine({ areaM2: result.areaM2, perimeterM: arPerimeterM(result.sides), volumeM3: result.volumeM3 }), coords: zoneCoordsLine(gpsPoint), ...flags } : null;
+  const layer: ZonePhotoLayer | null = layerCorners && result.areaM2 !== null ? { corners: layerCorners, texts: zoneSideTexts(result.sides.map((side) => side.meters)), summary: zoneSummaryLine({ areaM2: result.areaM2, perimeterM: arPerimeterM(result.sides), volumeM3: result.volumeM3 }), coords: zoneCoordsLine(gpsPoint), aspect: frameShot ? frameShot.width / frameShot.height : 1, ...flags } : null;
   const chips = result.areaM2 !== null ? arSummaryChips({ areaM2: result.areaM2, volumeM3: result.volumeM3, perimeterM: arPerimeterM(result.sides), sides: result.sides.length }) : [];
   const blocker = !shot.shot ? 'Toma la foto de la zona.' : fault ? arProblemLine(fault) : null;
   const save = async () => {
     if (typing || blocker || !result.canSave || !shot.shot) return;
     const gps = props.place.point ?? shot.point;
     const point = gps ? { lat: gps.lat, lng: gps.lng, precision: gps.precision } : null;
-    const reportId = await write.save(areaCreateRequest(props.report, entryId, arAreaFigures(result), point, arMethodOf(result), 'apk', zoneGeometryField(result)), { place: placeText.value.trim(), note }, [layer ? withZoneLayer(shot.shot, layer) : withShotLabels(shot.shot, labels, panel)]);
+    const geometry = zoneGeometryWithLayer(zoneGeometryField(result), layer);
+    const photo = layer ? withZoneLayer(shot.shot, zoneStampLayer(layer, geometry), Boolean(geometry && zoneLayerOf(geometry))) : withShotLabels(shot.shot, labels, panel);
+    const reportId = await write.save(areaCreateRequest(props.report, entryId, arAreaFigures(result), point, arMethodOf(result), 'apk', geometry), { place: placeText.value.trim(), note }, [photo]);
     if (reportId !== null) props.onSaved(reportId);
   };
   return (

@@ -6,6 +6,7 @@ import { useColores } from '../../ui/tema';
 import { FileThumb } from './FileThumb';
 import { DETAIL_TONE } from './tones';
 import { useAvailableWidth } from '../../ui/availableWidth';
+import { MONO_FONT } from '../../ui/monoFont';
 
 type OpenFile = (file: ViewableFile, siblings?: readonly ViewableFile[]) => void;
 const KICKER = 'text-[11px] font-bold uppercase tracking-[1.5px] text-on-surface-variant';
@@ -114,7 +115,7 @@ function PaperDots({ id, papers }: { id: string; papers: PaperPresence }) {
   );
 }
 
-const PlateChip = ({ title }: { title: string }) => <Text className="overflow-hidden rounded-lg bg-surface-variant px-2 py-0.5 font-mono text-[13px] font-bold text-on-surface" numberOfLines={1}>{title}</Text>;
+const PlateChip = ({ title }: { title: string }) => <Text className="overflow-hidden rounded-lg bg-surface-variant px-2 py-0.5 text-[13px] font-bold text-on-surface" style={{ fontFamily: MONO_FONT }} numberOfLines={1}>{title}</Text>;
 
 function DispatchHeader() {
   return (
@@ -178,7 +179,7 @@ function OrderSummaryView({ id, summary, progress }: { id: string; summary: Orde
     <View testID={`resumen-${id}`} className="mt-3 border-t border-outline/10 pt-3">
       <View className="flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <Text className="text-[13px] font-semibold text-on-surface">{summary.dispatches}</Text>
-        {summary.sent ? <Text className="font-mono text-[13px] font-semibold text-on-surface">{summary.sent}</Text> : null}
+        {summary.sent ? <Text className="text-[13px] font-semibold text-on-surface" style={{ fontFamily: MONO_FONT }}>{summary.sent}</Text> : null}
         {summary.media ? <Text className="text-[13px] font-semibold text-primary">{summary.media}</Text> : null}
       </View>
       {percent !== undefined ? (

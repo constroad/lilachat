@@ -225,6 +225,11 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   - **Marco**: celular vertical, hoja desde abajo (92 %); tablet o teléfono girado (APK, `recordSheetLayout`), cuadro
     al centro de 560 u 880 dp con Documentos y Datos a la izquierda y la galería a la derecha; web desde 640 px,
     cuadro al centro (800 px con fotos); desde 1280 px, panel a la derecha de 460 px sin oscurecer la lista.
+  - **24/12** · E2E en el emulador (teléfono 1080 × 2400 a 420 dpi, vertical y girado; tablet 1280 × 800): el teléfono
+    girado dibuja el chat en un panel de ~500 dp junto a la lista y el cuadro salía en dos columnas, con «Vale …»,
+    «Guía …» y «Certi…» cortados. Las dos columnas se deciden con el ancho del panel (`useAvailableWidth`, tercer
+    argumento de `recordSheetLayout`), no con el de la ventana: desde 720 dp de panel. La placa de la hoja, la de la
+    fila y el «enviado» del pedido usan `MONO_FONT`: `font-mono` de NativeWind no existe en Android y salían en Roboto.
   - **Movimiento**: la hoja entra en .42 s y cada bloque sube 10 dp en .45 s, 45 ms después del anterior; las
     primeras 15 filas, 35 ms una de otra; todo en cubic-bezier(.2, .8, .2, 1) (`RECORD_MOTION`). APK con Reanimated
     (`Sheet` acepta `slide`); web con CSS (`obrix-record-panel`, `obrix-rise` en `index.css`; no hay framer-motion en

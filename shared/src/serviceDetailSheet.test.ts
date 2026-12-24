@@ -158,6 +158,12 @@ describe('detailSheet', () => {
     expect(recordSheetLayout({ width: 640, height: 900 }, 2)).toEqual({ frame: 'dialog', columns: 1, maxWidth: 560 });
   });
 
+  it('a turned phone draws the chat in a pane beside the list: the dialog takes the pane\'s width, so one column there', () => {
+    expect(recordSheetLayout({ width: 914, height: 411 }, 2, 500)).toEqual({ frame: 'dialog', columns: 1, maxWidth: 560 });
+    expect(recordSheetLayout({ width: 1280, height: 800 }, 2, 796)).toEqual({ frame: 'dialog', columns: 2, maxWidth: 880 });
+    expect(recordSheetLayout({ width: 390, height: 844 }, 2, 390)).toEqual({ frame: 'sheet', columns: 1, maxWidth: 560 });
+  });
+
   it('the prototype\'s stagger: blocks 45 ms apart from 120 ms, rows 35 ms apart from 60 ms, only the first 15 rows', () => {
     expect([0, 1, 2].map(recordBlockDelay)).toEqual([120, 165, 210]);
     expect([0, 1, 14].map(recordRowDelay)).toEqual([60, 95, 550]);

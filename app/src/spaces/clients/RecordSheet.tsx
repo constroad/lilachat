@@ -9,6 +9,8 @@ import { Sheet } from '../../ui/Sheet';
 import { Cta } from '../../ui/form/FormActions';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
+import { useAvailableWidth } from '../../ui/availableWidth';
+import { MONO_FONT } from '../../ui/monoFont';
 import { DETAIL_TONE } from './tones';
 
 type OpenFile = (file: ViewableFile, siblings?: readonly ViewableFile[]) => void;
@@ -229,7 +231,7 @@ function RelatedRow(props: { row: DetailRow; onOpen: (id: string) => void }) {
   return (
     <Pressable testID={`relacionado-${row.id}`} onPress={() => props.onOpen(row.id)} className="min-h-[60px] flex-row items-center gap-3 px-4 py-2.5">
       <View className="min-w-0 flex-1">
-        <Text className="font-mono text-[14px] font-bold text-on-surface" numberOfLines={1}>{row.title}</Text>
+        <Text className="text-[14px] font-bold text-on-surface" style={{ fontFamily: MONO_FONT }} numberOfLines={1}>{row.title}</Text>
         {row.line ? <Text className="mt-0.5 text-[12.5px] text-on-surface-variant" numberOfLines={1}>{row.line}</Text> : null}
       </View>
       <Text className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${DETAIL_TONE[row.status.tone]}`}>{row.status.label}</Text>
@@ -263,7 +265,7 @@ function Head({ sheet, onClose }: { sheet: DetailSheet; onClose: () => void }) {
     <View testID="ficha-cabecera" className="flex-row items-start gap-2.5 px-[18px] pb-1.5 pt-1">
       <View className="min-w-0 flex-1">
         {sheet.kicker ? <Text className="text-[12px] font-extrabold tracking-[1.2px] text-primary" numberOfLines={1}>{sheet.kicker}</Text> : null}
-        <Text accessibilityRole="header" className={`mt-0.5 font-extrabold text-on-surface ${sheet.kicker ? 'font-mono text-[26px]' : 'text-[22px]'}`}>{sheet.title}</Text>
+        <Text accessibilityRole="header" className={`mt-0.5 font-extrabold text-on-surface ${sheet.kicker ? 'text-[26px]' : 'text-[22px]'}`} style={sheet.kicker ? { fontFamily: MONO_FONT } : undefined}>{sheet.title}</Text>
       </View>
       <Pressable testID="cerrar-ficha" accessibilityLabel="Cerrar" onPress={onClose} className="h-10 w-10 items-center justify-center rounded-full bg-surface">
         <X size={20} color={colors['on-surface']} />
@@ -379,8 +381,9 @@ function RecordDialog(props: { visible: boolean; maxWidth: number; onClose: () =
  */
 export function RecordSheet(props: { sheet: DetailSheet | null; onClose: () => void; onOpenFile: OpenFile; /** An order's dispatch tapped: its sheet opens on top. */ onOpenRelated?: (id: string) => void; pdf?: PdfOnDemand; action?: SheetAction }) {
   const { width, height } = useWindowDimensions();
+  const pane = useAvailableWidth();
   const { sheet } = props;
-  const layout = recordSheetLayout({ width, height }, sheet ? sheetColumnsOf(sheet) : 1);
+  const layout = recordSheetLayout({ width, height }, sheet ? sheetColumnsOf(sheet) : 1, pane);
   const body = sheet ? <RecordBody sheet={sheet} columns={layout.columns} onClose={props.onClose} onOpenFile={props.onOpenFile} onOpenRelated={props.onOpenRelated} pdf={props.pdf} action={props.action} /> : null;
   if (layout.frame === 'dialog') return <RecordDialog visible={Boolean(sheet)} maxWidth={layout.maxWidth} onClose={props.onClose}>{body}</RecordDialog>;
   return (

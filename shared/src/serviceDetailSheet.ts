@@ -178,10 +178,14 @@ const ONE_COLUMN_WIDTH = 560;
 const TWO_COLUMNS_WIDTH = 880;
 export type RecordSheetLayout = { frame: 'sheet' | 'dialog'; columns: 1 | 2; maxWidth: number };
 
-/** Where the record opens in the APK: a bottom sheet on an upright phone, a centered dialog elsewhere. Pure. */
-export function recordSheetLayout(window: { width: number; height: number }, columns: 1 | 2): RecordSheetLayout {
+/**
+ * Where the record opens in the APK: a bottom sheet on an upright phone, a centered dialog elsewhere. `pane` is the
+ * width the dialog is drawn in: a turned phone or a tablet puts the chat in a pane beside the list (E2E 24/12: two
+ * columns in a 500 dp pane cut every paper's name). Pure.
+ */
+export function recordSheetLayout(window: { width: number; height: number }, columns: 1 | 2, pane = window.width): RecordSheetLayout {
   const frame = window.width >= DIALOG_FROM || window.width > window.height ? 'dialog' : 'sheet';
-  const two = frame === 'dialog' && columns === 2 && window.width >= TWO_COLUMNS_FROM;
+  const two = frame === 'dialog' && columns === 2 && Math.min(window.width, pane) >= TWO_COLUMNS_FROM;
   return { frame, columns: two ? 2 : 1, maxWidth: two ? TWO_COLUMNS_WIDTH : ONE_COLUMN_WIDTH };
 }
 

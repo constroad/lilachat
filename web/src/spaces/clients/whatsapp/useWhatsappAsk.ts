@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { isWhatsappForwardable, WHATSAPP_UNDO_MS, whatsappCounts, withAlbumMates, type WhatsappChoice, type WhatsappCounts, type WhatsappForwardStatus, type WhatsappOffer } from '@lilachat/shared';
+import { isWhatsappForwardable, WHATSAPP_UNDO_MS, whatsappCounts, withAlbumMates, withWhatsappThumbs, type WhatsappChoice, type WhatsappCounts, type WhatsappForwardStatus, type WhatsappOffer } from '@lilachat/shared';
 import { useFloatingNotice } from '../../../ui/FloatingNotice';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { answerWhatsappOffer, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
@@ -111,7 +111,9 @@ function usePillHidden(chatId: string) {
 
 type Params = { view: ClientWhatsappView | null; target: WhatsappTarget | null; chatId: string; messages: readonly MensajeEnPantalla[] | null; reload: () => void };
 
-export function useWhatsappAsk({ view, target, chatId, messages, reload }: Params) {
+export function useWhatsappAsk({ view, target, chatId, messages: loaded, reload }: Params) {
+  // The chat's page plus the photos of what waits and what went that it has not loaded (José 24/12: empty squares).
+  const messages = useMemo(() => (loaded ? (withWhatsappThumbs(loaded, view?.thumbs) as readonly MensajeEnPantalla[]) : null), [loaded, view?.thumbs]);
   const [groupKey, setGroupKey] = useState<string | null>(null);
   const [notice, notify] = useFloatingNotice();
   const ask = useAskSet(chatId);

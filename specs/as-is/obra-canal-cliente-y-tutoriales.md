@@ -46,6 +46,17 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   con sus 5 s para deshacer. APK: la misma ventana es una hoja (`WhatsappSendSheet.tsx`, `ui/Sheet` keyboard="avoid")
   que abre «Enviar al grupo» de la barra de selección; ahí «Deshacer» vuelve a elegir sin llamar al server y lo que
   se deja fuera no queda pendiente. Lo que sigue sobre banner y píldora describe la versión de la mañana del 23/12.
+- **Miniaturas de lo que espera y lo que salió (José 24/12, captura de COPSAC).** La pestaña y la hoja dibujaban las
+  fotos solo con la página cargada del chat; las de hace horas (57 `later` del 23/12, seqs 210-364 con el chat en 424)
+  salían como cuadros grises. El GET trae `thumbs` (los mensajes de `pending` y de los archivos del registro, sin
+  eliminar, con las URL absolutas de `toClientMessages`) y web y APK los suman a los del chat con
+  `withWhatsappThumbs` (shared; gana la copia del chat). Un envío de archivos `failed` trae «Enviar de nuevo»
+  (`whatsapp-reintentar-<id>`) con lo que no llegó (`whatsappRetrySeqs`), igual que «Enviar» de la tarjeta.
+  - El «No llegó al grupo de WhatsApp. Envíala de nuevo.» de COPSAC (17:17 UTC del 23/12, seq 224) es real: cayó en el
+    lapso de Portal 82a54c20a y `release-whatsapp-forwards.ts --apply` lo pasó a `failed`. Los envíos salieron bien
+    desde las 17:42 UTC.
+  - El grupo todavía no se lee (fase 2, falta el cambio en lila-app): la cabecera dice «aquí queda lo que Obrix le
+    envía», ya no promete «lo que escriben ahí llegará aquí pronto».
 - **PDF y otros archivos (José 23/12: «agrégalo para PDF y otros archivos»).** Un documento del canal (`kind: 'file'`)
   se envía igual que una foto. La regla de qué puede ir es una sola, `isWhatsappForwardable` (shared), y la usan
   server, web y APK: foto, video o documento de una persona, ya subido y sin eliminar. Quedan fuera los GIF, las notas

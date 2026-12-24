@@ -512,7 +512,7 @@ async function main() {
   await quoteCards(ids.quotesChatId);
   if (REPORTS_ON) await seedReports(ids);
   if (LEDGER_ON) await seedLedgerClient((urlPath, body, method) => call(urlPath, { body, method, auth: TOKEN }));
-  await seedDriveClient((urlPath, body, method) => call(urlPath, { body, method, auth: TOKEN }), ids.jose._id, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://10.0.2.2:${HOOK_PORT}`, outDir: OUT_DIR });
+  await seedDriveClient((urlPath, body, method) => call(urlPath, { body, method, auth: TOKEN }), ids.jose._id, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://${process.env.E2E_MEDIA_HOST || '10.0.2.2'}:${HOOK_PORT}`, outDir: OUT_DIR });
   await seedLinkChats(ids, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://10.0.2.2:${HOOK_PORT}` });
   setMotionContext({ api: API, token: TOKEN, quotesChatId: ids.quotesChatId, people: { rosa: ids.rosa, marco: ids.marco }, photosDir: process.env.E2E_PHOTOS_DIR || OUT_DIR });
   session = JSON.stringify({ perfil: { userId: String(ids.jose._id), phone: `51${QA_PHONE}`, name: 'José QA', deviceId: ids.deviceId }, credential: { deviceId: ids.deviceId, deviceSecret: ids.secret }, spaceId: String(ids.space._id), quotesChatId: ids.quotesChatId });

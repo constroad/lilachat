@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Loader2, Send, TriangleAlert } from 'lucide-react';
-import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, whatsappCounts, whatsappCountsLine } from '@lilachat/shared';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, whatsappCounts, whatsappCountsLine, whatsappRetrySeqs } from '@lilachat/shared';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { TAB_BODY, TAB_SCROLL } from '../ClientTabPartsWeb';
 import { writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
@@ -27,7 +27,7 @@ function GroupHead({ name }: { name: string }) {
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-en-linea/15 text-en-linea"><WhatsappIcon size={20} /></span>
       <div className="min-w-0">
         <b className="block truncate text-[14.5px] leading-tight text-on-surface">{name}</b>
-        <small className="block text-[12.5px] text-on-surface-variant">Grupo de WhatsApp del cliente · lo que escriben ahí llegará aquí pronto</small>
+        <small className="block text-[12.5px] text-on-surface-variant">Grupo de WhatsApp del cliente · aquí queda lo que Obrix le envía</small>
       </div>
     </div>
   );
@@ -57,7 +57,7 @@ function StatusMark({ status }: { status: WhatsappLogEntry['status'] }) {
   return <Check size={15} aria-label="Enviado" className="shrink-0 text-en-linea" />;
 }
 
-function LogEntry({ entry, bySeq }: { entry: WhatsappLogEntry; bySeq: Lookup }) {
+function LogEntry({ entry, bySeq, onRetry }: { entry: WhatsappLogEntry; bySeq: Lookup; onRetry?: () => void }) {
   return (
     <li data-testid={`whatsapp-entrada-${entry.id}`} className="wa-entry-in ml-auto flex max-w-[84%] flex-col gap-1.5 rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
       {entry.kind === 'files' ? (
@@ -71,6 +71,11 @@ function LogEntry({ entry, bySeq }: { entry: WhatsappLogEntry; bySeq: Lookup }) 
         <StatusMark status={entry.status} />
       </p>
       {entry.message ? <p className="text-[12px] text-error">{entry.message}</p> : null}
+      {onRetry ? (
+        <button type="button" data-testid={`whatsapp-reintentar-${entry.id}`} onClick={onRetry} className={`flex h-9 items-center gap-1.5 self-end rounded-full px-4 text-[13.5px] font-extrabold transition-transform active:scale-[0.96] ${WA_FILLED}`}>
+          <Send size={16} aria-hidden /> Enviar de nuevo
+        </button>
+      ) : null}
     </li>
   );
 }
@@ -132,6 +137,11 @@ type TabProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null
 function TabBody({ view, bySeq, onSendPending }: Omit<TabProps, 'target' | 'onChanged'> & { view: ClientWhatsappView }) {
   const head = choiceOf(view, null);
   const pending = view.pending;
+  // A failed send offers «Enviar de nuevo» with what did not reach the group (José 24/12), as the pending card does.
+  const retryOf = (entry: WhatsappLogEntry) => {
+    const seqs = whatsappRetrySeqs(entry, view.marks);
+    return seqs.length ? () => onSendPending(seqs) : undefined;
+  };
   return (
     <>
       {head ? <GroupHead name={head.group.name} /> : null}
@@ -141,7 +151,7 @@ function TabBody({ view, bySeq, onSendPending }: Omit<TabProps, 'target' | 'onCh
           Aquí queda lo que se envía al grupo de WhatsApp del cliente.
         </p>
       ) : null}
-      {view.log.length ? <ul className="flex flex-col gap-2 pt-1">{view.log.map((entry) => <LogEntry key={entry.id} entry={entry} bySeq={bySeq} />)}</ul> : null}
+      {view.log.length ? <ul className="flex flex-col gap-2 pt-1">{view.log.map((entry) => <LogEntry key={entry.id} entry={entry} bySeq={bySeq} onRetry={retryOf(entry)} />)}</ul> : null}
     </>
   );
 }

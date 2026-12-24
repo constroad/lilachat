@@ -242,7 +242,7 @@ describe('ClientWhatsappTab', () => {
     vi.stubGlobal('fetch', fetchMock);
     const onChanged = vi.fn();
     render(tab({ log }, { onChanged }));
-    expect(screen.getByTestId('pestana-whatsapp').textContent).toContain('Grupo de WhatsApp del cliente · lo que escriben ahí llegará aquí pronto');
+    expect(screen.getByTestId('pestana-whatsapp').textContent).toContain('Grupo de WhatsApp del cliente · aquí queda lo que Obrix le envía');
     const files = screen.getByTestId('whatsapp-entrada-e1');
     expect(files.querySelectorAll('img')).toHaveLength(2);
     expect(files.querySelector('[role="group"]')).toHaveAttribute('aria-label', '1 foto · 1 video');
@@ -273,6 +273,16 @@ describe('ClientWhatsappTab', () => {
     expect(onSendPending).toHaveBeenCalledWith([3, 4]);
   });
 
+  it('a send that failed offers «Enviar de nuevo» with what did not reach the group (José 24/12)', () => {
+    const onSendPending = vi.fn();
+    const failed = { id: 'e4', kind: 'files' as const, text: 'Fin 2do volquete', files: [{ seq: 3, kind: 'image' }, { seq: 4, kind: 'image' }], group: GROUP.name, by: 'J zamora', status: 'failed' as const, message: 'No llegó al grupo de WhatsApp. Envíala de nuevo.', at: '2026-12-23T17:17:00.000Z' };
+    render(tab({ log: [log[0]!, failed], marks: [{ seq: 4, status: 'sent', group: GROUP.name }] }, { onSendPending }));
+    expect(screen.queryByTestId('whatsapp-reintentar-e1')).toBeNull();
+    expect(screen.queryByTestId('whatsapp-reintentar-e2')).toBeNull();
+    fireEvent.click(screen.getByTestId('whatsapp-reintentar-e4'));
+    expect(onSendPending).toHaveBeenCalledWith([3]);
+  });
+
   it('a refusal stays under the box; empty, it says what goes there; a member only reads', async () => {
     vi.stubGlobal('fetch', reply(502, { error: 'not_sent', message: 'Solo un administrador del espacio…' }));
     const { rerender } = render(tab({}));
@@ -283,6 +293,24 @@ describe('ClientWhatsappTab', () => {
     rerender(tab({ can_write: false }));
     expect(screen.queryByTestId('whatsapp-texto')).toBeNull();
     expect(screen.getByTestId('whatsapp-solo-admins')).toBeInTheDocument();
+  });
+});
+
+describe('the tab\'s thumbnails of photos the chat has not loaded (José 24/12: empty grey squares)', () => {
+  it('useWhatsappAsk draws them from the GET\'s thumbs; what the chat has wins', () => {
+    const old = { ...photo(224), media: { mediaId: 'm224', url: 'https://storage.test/224', thumbUrl: 'https://storage.test/224-t.jpg', mime: 'image/jpeg' } };
+    const { result } = renderHook(() => useWhatsappAsk({ view: view({ thumbs: [old, { ...photo(1), clientKey: 'server-copy' }] }), target, chatId: 'c1', messages: MESSAGES, reload }));
+    expect(result.current.bySeq.get(224)?.media?.thumbUrl).toBe('https://storage.test/224-t.jpg');
+    expect(result.current.bySeq.get(1)?.clientKey).toBe('k1');
+  });
+  it('the pending card shows each one as a picture, not an empty square', () => {
+    function Tab() {
+      const ask = useWhatsappAsk({ view: view({ pending: { seqs: [210, 211], photos: 2, videos: 0, files: 0 }, thumbs: [photo(210), photo(211)] }), target, chatId: 'c1', messages: MESSAGES, reload });
+      return <ClientWhatsappTab view={view({ pending: { seqs: [210, 211], photos: 2, videos: 0, files: 0 } })} target={target} bySeq={ask.bySeq} onChanged={vi.fn()} onSendPending={vi.fn()} />;
+    }
+    render(<Tab />);
+    const sources = [...screen.getByTestId('whatsapp-pendientes').querySelectorAll('img')].map((one) => one.getAttribute('src'));
+    expect(sources).toEqual(['https://storage.test/210-t.jpg', 'https://storage.test/211-t.jpg']);
   });
 });
 

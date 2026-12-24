@@ -21,6 +21,7 @@ import {
   type WhatsappGroup,
 } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Message } from '../chatModels.js';
+import { toClientMessages } from '../messageView.js';
 import { UserModel } from '../models.js';
 import { emitToMembers } from '../reparto.js';
 import { actorIn } from '../workspaces.js';
@@ -172,6 +173,17 @@ function entryToWire(entry: ClientWhatsappEntry) {
 
 const tell = async (chatId: Types.ObjectId, clientId: string) => deps.emit(await membersOf(chatId), WHATSAPP_LOG_EVENT, { chatId: String(chatId), clientId });
 
+/**
+ * What the tab draws for what waits and what went (José 24/12): the chat only holds its last page, so these came out as
+ * empty squares. Only what a thumbnail needs, with the chat page's absolute addresses (`toClientMessages`).
+ */
+async function thumbsOf(chatId: Types.ObjectId, seqs: readonly number[]) {
+  const wanted = [...new Set(seqs)];
+  if (!wanted.length) return [];
+  const found = await MessageModel.find({ chatId, seq: { $in: wanted }, deletedAt: null }).select('chatId seq senderId clientKey kind media at deletedAt').sort({ seq: 1 }).lean<Message[]>();
+  return toClientMessages(found);
+}
+
 /** `GET /api/workspaces/:id/clients/:clientId/whatsapp`: the groups, the banner (for an admin) and what went. */
 export async function clientWhatsapp(workspaceId: string, clientId: string, userId: Types.ObjectId): Promise<Reply> {
   const asked = await findAskedService(workspaceId, clientId, null, userId, 'drive');
@@ -187,8 +199,9 @@ export async function clientWhatsapp(workspaceId: string, clientId: string, user
   // The chip under each bubble: where it went, or that it waits.
   const marks = recent.flatMap((one) => (one.whatsappForward ? [{ seq: one.seq, status: one.whatsappForward.status, ...(one.whatsappForward.group ? { group: one.whatsappForward.group } : {}) }] : []));
   const log = await ClientWhatsappEntryModel.find({ workspaceId: new Types.ObjectId(workspaceId), clientId }).sort({ at: -1 }).limit(LOG_LIMIT).lean<ClientWhatsappEntry[]>();
+  const thumbs = await thumbsOf(client.chatId, [...(pending?.seqs ?? []), ...log.flatMap((entry) => entry.files.map((one) => one.seq))]);
   const fallback = whatsappDefaultChoice({ ...(client.whatsappGroup ? { whatsapp_group: client.whatsappGroup } : {}), services: client.services.map((one) => ({ id: one.id, name: one.name, status: one.status, ...(one.whatsappGroup ? { whatsapp_group: one.whatsappGroup } : {}) })) });
-  return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: choices.length > 0, offer, pending, marks, log: log.reverse().map(entryToWire) } };
+  return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: choices.length > 0, offer, pending, marks, log: log.reverse().map(entryToWire), thumbs } };
 }
 
 async function markForward(chatId: Types.ObjectId, seqs: readonly number[], mark: WhatsappForward): Promise<void> {

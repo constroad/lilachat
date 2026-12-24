@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { WHATSAPP_SEND_FAILED, type WhatsappAnswer, type WhatsappChoice, type WhatsappMark, type WhatsappOffer, type WhatsappPending } from '@lilachat/shared';
 import { api } from '../../../api';
+import type { ChatMessage } from '../../../chat/types';
 
 /**
  * The client's WhatsApp group on the web (José 23/12): what `GET …/clients/:clientId/whatsapp` says — the groups,
@@ -8,7 +9,7 @@ import { api } from '../../../api';
  * says `client.whatsapp` or a photo lands. Only a space's admin gets it: any other answer (403) is no view at all.
  */
 export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: { seq: number; kind: string }[]; group: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
-export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[] };
+export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[]; /** The photos of what waits and what went, for chats that have not loaded them (José 24/12). */ thumbs?: ChatMessage[] };
 export type WhatsappTarget = { jwt: string; spaceId: string; clientId: string };
 
 const listeners = new Set<(chatId: string) => void>();
@@ -27,7 +28,7 @@ export function useClientWhatsapp(target: WhatsappTarget | null, chatId: string,
   const load = useCallback(async () => {
     if (!path || !jwt) return;
     const reply = await api<ClientWhatsappView>(path, { jwt });
-    setView(reply.ok ? { ...reply.data, pending: reply.data.pending ?? null, marks: reply.data.marks ?? [] } : null);
+    setView(reply.ok ? { ...reply.data, pending: reply.data.pending ?? null, marks: reply.data.marks ?? [], thumbs: reply.data.thumbs ?? [] } : null);
   }, [path, jwt]);
   useEffect(() => {
     setView(null);

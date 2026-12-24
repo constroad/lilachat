@@ -1,0 +1,105 @@
+# The WhatsApp tab with photos the chat has not loaded (José 24/12, COPSAC: «57 del chat sin enviar» with empty grey
+# squares, and a failed «Fin 2do volquete» whose photo was empty too). The pending card and the failed entry draw
+# their photos from the GET's `thumbs`; «Enviar de nuevo» opens the send sheet with that photo and sends it.
+#
+# Before: `E2E_DRIVE=1 E2E_WA_OLD=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/): the four photos of
+# «CONSORCIO QA-DRIVE» wait or failed and 60 texts come after them, so the chat's first page does not hold them. The
+# QA build points at it (EXPO_PUBLIC_API_URL=http://10.0.2.2:<E2E_API_PORT>). It signs in itself, as a space admin.
+#
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/client-whatsapp-old.yaml
+appId: com.lilachat.app
+---
+# Never clearState on lilachat-qa (it keeps its session): it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Dali · Constroad QA|.*[Ee]ntrar.*"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+- extendedWaitUntil:
+    visible: "Avance 60.*"
+    timeout: 60000
+
+# The tab: no promise of reading the group, the card of what waits and the failed send, each with its photo.
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-pendientes"
+    timeout: 60000
+- assertVisible: "Grupo de WhatsApp del cliente · aquí queda lo que Obrix le envía"
+- assertNotVisible: ".*llegará aquí pronto.*"
+- assertVisible: "3 del chat sin enviar"
+- assertVisible: "Fin 2do volquete"
+- assertVisible: "No llegó al grupo de WhatsApp. Envíala de nuevo."
+- takeScreenshot: wo1-pestana
+
+# «Enviar de nuevo»: the sheet with that photo (it is not in the chat's page), then it goes.
+- tapOn:
+    id: "whatsapp-reintentar-.*"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-whatsapp"
+    timeout: 30000
+- assertVisible:
+    id: "hoja-whatsapp-miniatura-.*"
+- assertVisible: "Enviar 1"
+- takeScreenshot: wo2-hoja
+- tapOn:
+    id: "hoja-whatsapp-enviar"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-whatsapp"
+    timeout: 30000
+
+# Back in the tab: the photo went, so the failed send no longer offers it.
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-pendientes"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible:
+      id: "whatsapp-reintentar-.*"
+    timeout: 60000
+- takeScreenshot: wo3-enviado

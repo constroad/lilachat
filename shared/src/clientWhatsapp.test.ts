@@ -15,6 +15,8 @@ import {
   whatsappPendingLine,
   whatsappSendRequestOf,
   whatsappTextOf,
+  whatsappRetrySeqs,
+  withWhatsappThumbs,
 } from './clientWhatsapp.js';
 import { channelTabs } from './clientAccess.js';
 import { validateClientState } from './clientChannels.js';
@@ -190,5 +192,30 @@ describe('the requests', () => {
   it('reads a stored forward mark', () => {
     expect(whatsappForwardOf({ status: 'sent', by: 'u1', at: at(1), group: 'G' })).toEqual({ status: 'sent', by: 'u1', at: at(1), group: 'G' });
     expect(whatsappForwardOf({ status: 'odd' })).toBeNull();
+  });
+});
+
+describe('withWhatsappThumbs (José 24/12: the tab\'s thumbnails were empty grey squares)', () => {
+  it('adds what the chat has not loaded, keeps what it has, oldest first', () => {
+    const chat = [{ seq: 400, kind: 'image', tag: 'chat' }, { seq: 224, kind: 'image', tag: 'chat' }];
+    const thumbs = [{ seq: 224, kind: 'image', tag: 'server' }, { seq: 210, kind: 'image', tag: 'server' }];
+    expect(withWhatsappThumbs(chat, thumbs).map((one) => [one.seq, one.tag])).toEqual([[210, 'server'], [224, 'chat'], [400, 'chat']]);
+  });
+  it('without thumbnails the chat stays as it is', () => {
+    const chat = [{ seq: 2 }, { seq: 1 }];
+    expect(withWhatsappThumbs(chat, undefined)).toBe(chat);
+    expect(withWhatsappThumbs(chat, [])).toBe(chat);
+  });
+});
+
+describe('whatsappRetrySeqs («Enviar de nuevo» in the tab, José 24/12)', () => {
+  const failed = { kind: 'files', status: 'failed', files: [{ seq: 224 }, { seq: 225 }, { seq: 226 }] };
+  it('a failed send offers what did not reach the group nor is going', () => {
+    expect(whatsappRetrySeqs(failed, [{ seq: 225, status: 'sent' }, { seq: 226, status: 'failed' }])).toEqual([224, 226]);
+  });
+  it('nothing when all of it went since, for a text, or for a send that went', () => {
+    expect(whatsappRetrySeqs(failed, [224, 225, 226].map((seq) => ({ seq, status: 'sent' as const })))).toEqual([]);
+    expect(whatsappRetrySeqs({ ...failed, status: 'sent' }, [])).toEqual([]);
+    expect(whatsappRetrySeqs({ kind: 'text', status: 'failed', files: [] }, [])).toEqual([]);
   });
 });

@@ -137,6 +137,28 @@ export function whatsappPending(messages: readonly OfferMessage[], now: number):
   return waiting.length ? countOf(waiting) : null;
 }
 
+/**
+ * The chat's messages plus the GET's `thumbs` it has not loaded, oldest first (José 24/12). The tab and the send
+ * sheet drew their thumbnails from the chat's loaded page only, so a photo of hours ago (what waits, what went) was
+ * an empty grey square. What the chat has wins: it is the freshest copy.
+ */
+export function withWhatsappThumbs<T extends { seq: number }>(messages: readonly T[], thumbs: readonly T[] | null | undefined): readonly T[] {
+  if (!thumbs?.length) return messages;
+  const loaded = new Set(messages.map((one) => one.seq));
+  const missing = thumbs.filter((one) => !loaded.has(one.seq));
+  return missing.length ? [...messages, ...missing].sort((a, b) => a.seq - b.seq) : messages;
+}
+
+/**
+ * «Enviar de nuevo» on a failed send of files in the tab (José 24/12): what of it has not reached the group nor is
+ * on its way; nothing for a text, a send that went, or one whose photos all went since.
+ */
+export function whatsappRetrySeqs(entry: { kind: string; status: string; files: readonly { seq: number }[] }, marks: readonly WhatsappMark[]): number[] {
+  if (entry.kind !== 'files' || entry.status !== 'failed') return [];
+  const gone = new Set(marks.filter((one) => one.status === 'sent' || one.status === 'sending').map((one) => one.seq));
+  return entry.files.map((one) => one.seq).filter((seq) => !gone.has(seq));
+}
+
 /** «4 sin enviar al grupo»: the pill, the tab's card and the bubble's chip. */
 export const whatsappPendingLine = (count: number): string => `${count} sin enviar al grupo`;
 export const whatsappWaitingChip = 'Sin enviar al grupo';

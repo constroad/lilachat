@@ -5,6 +5,9 @@
  * `https://qa-portal.constroad.com/api/public/service-drive-upload/…` (sent here by `e2eDispatchFetch.mjs`) and moves one
  * (`mover_archivo_de_servicio`). `E2E_DRIVE=1` turns it on; `E2E_DRIVE_OLD_PORTAL=1` refuses `carpeta` and the move, as
  * Portal does until it ships them. What each Drive holds is written to `<out>/drive.json` after every change.
+ * `E2E_WA_OLD=1` (José 24/12, the empty grey squares of COPSAC): the four photos wait in the WhatsApp tab («Ahora no»),
+ * the first one's send failed, and 60 texts come after them, so the chat's first page (50) does not hold them.
+ * `E2E_MEDIA_HOST=127.0.0.1` serves the photos to a browser on this Mac instead of the emulator's 10.0.2.2.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -12,6 +15,7 @@ import sharp from 'sharp';
 import type { Types } from 'mongoose';
 import { ChatModel, MessageModel } from '../server/src/chatModels.js';
 import { ClientChannelModel } from '../server/src/bots/botClients.js';
+import { ClientWhatsappEntryModel } from '../server/src/bots/clientWhatsapp.js';
 import { QA_PORTAL } from './e2eDispatch.js';
 
 export const DRIVE_ON = process.env.E2E_DRIVE === '1';
@@ -91,6 +95,22 @@ export async function seedDriveClient(post: Post, me: Types.ObjectId, where: { m
     { chatId: channel.chatId, seq: first + 2, senderId: me, clientKey: 'qa-drive-3', kind: 'image', media: media(3, 'qa-album'), at: at(3) },
     { chatId: channel.chatId, seq: first + 3, senderId: me, clientKey: 'qa-drive-4', kind: 'image', media: media(4, 'qa-album'), at: at(3) },
   ]);
+  if (process.env.E2E_WA_OLD === '1') await seedOldWhatsapp(channel.chatId, me, first);
+}
+
+const OLD_TEXTS = 60;
+
+/** The photos wait and one failed, and the chat's first page no longer holds them (`E2E_WA_OLD=1`). */
+async function seedOldWhatsapp(chatId: Types.ObjectId, me: Types.ObjectId, first: number): Promise<void> {
+  const when = new Date(Date.now() - 50 * 60_000).toISOString();
+  const reason = 'No llegó al grupo de WhatsApp. Envíala de nuevo.';
+  await MessageModel.updateMany({ chatId, seq: { $in: [first + 1, first + 2, first + 3] } }, { $set: { whatsappForward: { status: 'later', by: String(me), at: when } } });
+  await MessageModel.updateOne({ chatId, seq: first }, { $set: { whatsappForward: { status: 'failed', by: String(me), at: when, group: CLIENT_GROUP.name, message: reason } } });
+  const space = await ClientChannelModel.findOne({ chatId }).select('workspaceId').lean();
+  await ClientWhatsappEntryModel.create({ workspaceId: space!.workspaceId, clientId: DRIVE_CLIENT, kind: 'files', text: 'Fin 2do volquete', files: [{ seq: first, kind: 'image' }], groupKey: CLIENT_GROUP.id, groupName: CLIENT_GROUP.name, byId: me, byName: 'José QA', status: 'failed', message: reason, at: new Date(when) });
+  const chat = await ChatModel.findByIdAndUpdate(chatId, { $inc: { lastSeq: OLD_TEXTS } }, { returnDocument: 'after' }).lean();
+  const top = chat?.lastSeq ?? first + 4 + OLD_TEXTS;
+  await MessageModel.create(Array.from({ length: OLD_TEXTS }, (_, index) => ({ chatId, seq: top - OLD_TEXTS + 1 + index, senderId: me, clientKey: `qa-wa-old-${index}`, kind: 'text', body: `Avance ${index + 1}`, at: new Date(Date.now() - (40 - index * 0.5) * 60_000) })));
 }
 
 const ticketToken = (serviceId: string, folder: string) => Buffer.from(JSON.stringify({ s: serviceId, f: folder })).toString('base64url');

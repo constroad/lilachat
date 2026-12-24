@@ -1,6 +1,6 @@
 import { createElement, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ToastAndroid } from 'react-native';
-import { hasWhatsappGroup, WHATSAPP_LOG_EVENT, type SpaceClient } from '@lilachat/shared';
+import { hasWhatsappGroup, WHATSAPP_LOG_EVENT, withWhatsappThumbs, type SpaceClient } from '@lilachat/shared';
 import type { ChatMessage } from '../../../chat/useChat';
 import { alConectar, getSocket } from '../../../chat/socketClient';
 import { WhatsappSendSheet } from './WhatsappSendSheet';
@@ -73,16 +73,20 @@ export type ChannelWhatsapp = {
   marks: WhatsappMarkContextValue | null;
   /** «Enviar al grupo de WhatsApp» from the selection bar (admins only): the sheet with the whole album, less what went. */
   sendToGroup?: (seqs: number[]) => void;
+  /** The chat's messages with the thumbnails the server sent for the tab. */
+  messages: readonly ChatMessage[];
 };
 
 /** The channel's WhatsApp group (José 23/12): whether it has one, the send sheet, the marks and the bar's action. */
 export function useChannelWhatsapp(enabled: boolean, client: SpaceClient | null, target: WhatsappTarget | null, chatId: string, messages: readonly ChatMessage[] | undefined): ChannelWhatsapp {
   const hasWhatsapp = Boolean(enabled && target && client && hasWhatsappGroup(client));
   const whatsappTarget: WhatsappTarget | null = hasWhatsapp ? target : null;
-  const list = useMemo(() => messages ?? [], [messages]);
-  const lastMediaSeq = useMemo(() => lastMediaSeqOf(list), [list]);
+  const loaded = useMemo(() => messages ?? [], [messages]);
+  const lastMediaSeq = useMemo(() => lastMediaSeqOf(loaded), [loaded]);
   const whatsapp = useClientWhatsapp(whatsappTarget, chatId, lastMediaSeq);
   const { view } = whatsapp;
+  // The chat's page plus the photos of what waits and what went that it has not loaded (José 24/12: empty squares).
+  const list = useMemo(() => withWhatsappThumbs(loaded, view?.thumbs), [loaded, view?.thumbs]);
   const sendSheet = useWhatsappSheet(view, whatsapp.reload);
   const openSheet = sendSheet.open;
   const defaultGroup = view ? (choiceOf(view, null)?.group.name ?? '') : '';
@@ -98,5 +102,5 @@ export function useChannelWhatsapp(enabled: boolean, client: SpaceClient | null,
   );
   const sheet = whatsappTarget ? createElement(WhatsappSendSheet, { view, target: whatsappTarget, messages: list, seqs: sendSheet.seqs, onClose: sendSheet.close, onSent: sendSheet.onSent }) : null;
   const canSend = Boolean(view && whatsappTarget && view.choices.length);
-  return { hasWhatsapp, whatsappTarget, whatsapp, sheet, openSheet, marks, sendToGroup: canSend ? sendToGroup : undefined };
+  return { hasWhatsapp, whatsappTarget, whatsapp, sheet, openSheet, marks, sendToGroup: canSend ? sendToGroup : undefined, messages: list };
 }

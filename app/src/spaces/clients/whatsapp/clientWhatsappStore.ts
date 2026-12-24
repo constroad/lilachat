@@ -1,6 +1,7 @@
 import { isWhatsappForwardable, readableFileName, WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappCounts, whatsappCountsLine, whatsappPendingLine, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappCounts, type WhatsappMark, type WhatsappOffer, type WhatsappPending, type WhatsappSendable, type WhatsappSendRequest } from '@lilachat/shared';
 import { BASE_URL } from '../../../api/client';
 import { jsonCall } from '../../../api/jsonCall';
+import type { ChatMessage } from '../../../chat/useChat';
 
 /**
  * The client's WhatsApp group on the phone (José 23/12), as on the web: what `GET …/clients/:clientId/whatsapp`
@@ -9,7 +10,7 @@ import { jsonCall } from '../../../api/jsonCall';
  * Only a space admin gets a view: any other answer (403) is no view, and nothing of this is drawn.
  */
 export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: { seq: number; kind: string }[]; group: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
-export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[] };
+export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[]; /** The photos of what waits and what went, for chats that have not loaded them (José 24/12). */ thumbs?: ChatMessage[] };
 export type WhatsappTarget = { jwt: string; spaceId: string; clientId: string };
 
 const pathOf = (target: WhatsappTarget) => `${BASE_URL}/api/workspaces/${target.spaceId}/clients/${target.clientId}/whatsapp`;
@@ -137,7 +138,7 @@ export const sendLabel = (count: number, problem: string | null | undefined): st
 export async function loadClientWhatsapp(target: WhatsappTarget): Promise<ClientWhatsappView | null> {
   const reply = await jsonCall<ClientWhatsappView>(pathOf(target), target.jwt);
   if (!reply.ok) return null;
-  return { ...reply.data, pending: reply.data.pending ?? null, marks: reply.data.marks ?? [] };
+  return { ...reply.data, pending: reply.data.pending ?? null, marks: reply.data.marks ?? [], thumbs: reply.data.thumbs ?? [] };
 }
 
 /** One answer for some photos; null when it went, else what to show. */

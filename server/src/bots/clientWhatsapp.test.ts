@@ -101,6 +101,19 @@ describe('GET whatsapp', () => {
     expect(reply.body.marks).toEqual([]);
     expect(reply.body.log).toEqual([]);
   });
+  it('brings the thumbnails of what waits and of what went, so the tab draws them when the chat has not loaded them (José 24/12)', async () => {
+    const week = new Date(NOW.getTime() - 3 * 24 * 3_600_000);
+    await MessageModel.create({ chatId, seq: 6, senderId: jose, clientKey: 'k6', kind: 'image', media: { mediaId: 'i6', url: '/media/c/6.jpg', thumbUrl: '/media/c/6-t.jpg', mime: 'image/jpeg' }, at: week, whatsappForward: { status: 'later', by: String(jose), at: week.toISOString() } });
+    await ClientWhatsappEntryModel.create({ workspaceId: spaceId, clientId: 'cli-cvs', kind: 'files', files: [{ seq: 2, kind: 'video' }], groupKey: GROUP.id, groupName: GROUP.name, byId: jose, byName: 'José', status: 'sent', at: NOW });
+    const reply = await request(app).get(base()).set(auth(jose));
+    expect(reply.body.pending.seqs).toEqual([6]);
+    const thumbs = reply.body.thumbs as { seq: number; kind: string; clientKey: string; media: { thumbUrl?: string; url?: string; mime: string; mediaId: string } }[];
+    expect(thumbs.map((one) => one.seq)).toEqual([2, 6]);
+    expect(thumbs[1]).toMatchObject({ kind: 'image', clientKey: 'k6', media: { mediaId: 'i6', mime: 'image/jpeg' } });
+    // The same absolute addresses the chat's page gives, never the stored relative ones.
+    expect(thumbs[1]!.media.thumbUrl).toMatch(/^https?:\/\/.+\/media\/c\/6-t\.jpg$/);
+    expect(thumbs[0]!.media.url).toMatch(/^https?:\/\/.+\/media\/c\/2\.mp4$/);
+  });
   it('only an admin: a member of the channel gets 403, someone outside it 404', async () => {
     expect((await request(app).get(base()).set(auth(ana))).status).toBe(403);
     expect((await request(app).get(base()).set(auth(outsider))).status).toBe(404);

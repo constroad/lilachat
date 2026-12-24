@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Check, Clock, Send, TriangleAlert } from 'lucide-react-native';
-import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, type WhatsappPending } from '@lilachat/shared';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, whatsappRetrySeqs, type WhatsappPending } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { TAB_BODY } from '../ClientTabParts';
 import type { ChatMessage } from '../../../chat/useChat';
@@ -23,7 +23,7 @@ function GroupHeader(props: { name: string }) {
       <WaIcon size={40} />
       <View className="min-w-0 flex-1">
         <Text numberOfLines={1} className="text-[14.5px] font-bold text-on-surface">{props.name}</Text>
-        <Text className="text-[12.5px] text-on-surface-variant">Grupo de WhatsApp del cliente · lo que escriben ahí llegará aquí pronto</Text>
+        <Text className="text-[12.5px] text-on-surface-variant">Grupo de WhatsApp del cliente · aquí queda lo que Obrix le envía</Text>
       </View>
     </View>
   );
@@ -79,8 +79,9 @@ function StatusMark(props: { status: WhatsappLogEntry['status'] }) {
 const STATUS_LABEL: Record<WhatsappLogEntry['status'], string> = { sending: 'Enviando…', sent: 'Enviado', failed: 'No se pudo enviar' };
 
 /** One's own bubble tinted WhatsApp green: the photos as a grid of four per row and their message, or the text. */
-function LogEntry(props: { entry: WhatsappLogEntry; bySeq: ReadonlyMap<number, ChatMessage> }) {
+function LogEntry(props: { entry: WhatsappLogEntry; bySeq: ReadonlyMap<number, ChatMessage>; onRetry?: () => void }) {
   const { entry } = props;
+  const colors = useColores();
   return (
     <Animated.View entering={FadeIn.duration(300)} testID={`whatsapp-entrada-${entry.id}`} accessibilityLabel={entry.kind === 'files' ? filesLine(entry) : undefined} className="max-w-[84%] gap-1.5 self-end rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
       {entry.kind === 'files' ? (
@@ -94,6 +95,12 @@ function LogEntry(props: { entry: WhatsappLogEntry; bySeq: ReadonlyMap<number, C
         <StatusMark status={entry.status} />
       </View>
       {entry.status === 'failed' && entry.message ? <Text className="text-[12px] text-error">{entry.message}</Text> : null}
+      {props.onRetry ? (
+        <Pressable testID={`whatsapp-reintentar-${entry.id}`} onPress={props.onRetry} accessibilityRole="button" className="h-9 flex-row items-center gap-1.5 self-end rounded-full bg-en-linea px-4">
+          <Send size={15} color={colors.surface} />
+          <Text className="text-[13.5px] font-extrabold text-surface">Enviar de nuevo</Text>
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }
@@ -149,6 +156,12 @@ function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; onS
   );
 }
 
+/** A failed send of files offers «Enviar de nuevo» with what did not reach the group (José 24/12). */
+function retryOf(entry: WhatsappLogEntry, marks: ClientWhatsappView['marks'], send: (seqs: number[]) => void): (() => void) | undefined {
+  const seqs = whatsappRetrySeqs(entry, marks);
+  return seqs.length ? () => send(seqs) : undefined;
+}
+
 type PanelProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; messages: readonly ChatMessage[]; onChanged: () => void; onSendPending: (seqs: number[]) => void };
 
 /** The «WhatsApp» tab: the group, what waits, what went (newest at the bottom), and the box that rises with the keyboard. */
@@ -169,7 +182,7 @@ export function ClientWhatsappPanel(props: PanelProps) {
           {group ? <GroupHeader name={group} /> : null}
           {view?.pending ? <PendingCard pending={view.pending} messages={props.messages} onSend={props.onSendPending} /> : null}
           {view && !view.log.length && !view.pending ? <Text testID="whatsapp-vacio" className="px-6 pt-8 text-center text-[14px] text-on-surface-variant">Aquí queda lo que se envía al grupo de WhatsApp del cliente.</Text> : null}
-          {view?.log.map((entry) => <LogEntry key={entry.id} entry={entry} bySeq={bySeq} />)}
+          {view?.log.map((entry) => <LogEntry key={entry.id} entry={entry} bySeq={bySeq} onRetry={retryOf(entry, view.marks, props.onSendPending)} />)}
         </View>
       </ScrollView>
       {view && target && view.can_write ? <WriteBox view={view} target={target} onSent={props.onChanged} /> : null}

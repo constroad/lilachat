@@ -95,7 +95,8 @@ function Header({ items, title, line, onClose }: { items: readonly ChatMessage[]
 }
 
 const photosLine = (count: number) => `${count} ${count === 1 ? 'foto' : 'fotos'}`;
-const keptHour = (iso: string) => new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const CLOCK = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const keptHour = (iso: string) => CLOCK.format(new Date(iso));
 
 function OfflineNote({ keptAt }: { keptAt: string }) {
   const colors = useColores();

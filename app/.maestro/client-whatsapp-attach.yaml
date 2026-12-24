@@ -1,0 +1,117 @@
+# The WhatsApp tab's box attaches and takes photos (José 24/12: the tab only had the text field and the send). A camera
+# shot with its caption goes through the chat's file queue and, once it is up, to the client's group: the tab shows it
+# going up and then sent, with its caption.
+#
+# Before: `E2E_DRIVE=1 E2E_WA_OLD=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/). The QA build points at it
+# (EXPO_PUBLIC_API_URL=http://10.0.2.2:<E2E_API_PORT>). It signs in itself, as a space admin. What reached the fake
+# Portal is in `<E2E_OUT_DIR>/whatsapp.json`.
+#
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/client-whatsapp-attach.yaml
+appId: com.lilachat.app
+---
+# Never clearState on lilachat-qa (it keeps its session): it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+
+# The tab's box: the clip, the camera in the pill, the text and the green send.
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-adjuntar"
+    timeout: 60000
+- assertVisible:
+    id: "whatsapp-camara"
+- takeScreenshot: wa1-caja
+
+# The clip opens the chat's own sheet: the gallery and «Documento».
+- tapOn:
+    id: "whatsapp-adjuntar"
+- extendedWaitUntil:
+    visible: "Documento"
+    timeout: 30000
+- takeScreenshot: wa2-clip
+- back
+
+# The camera: a shot with its caption.
+- tapOn:
+    id: "whatsapp-camara"
+- runFlow:
+    when:
+      visible: "While using the app|Mientras la app está en uso"
+    commands:
+      - tapOn: "While using the app|Mientras la app está en uso"
+- runFlow:
+    when:
+      visible: "While using the app|Mientras la app está en uso"
+    commands:
+      - tapOn: "While using the app|Mientras la app está en uso"
+- extendedWaitUntil:
+    visible:
+      id: "btn-disparar"
+    timeout: 30000
+- tapOn:
+    id: "btn-disparar"
+- extendedWaitUntil:
+    visible:
+      id: "pantalla-enviar-fotos"
+    timeout: 30000
+- tapOn:
+    id: "input-pie-de-foto"
+- inputText: "Foto de obra QA"
+- takeScreenshot: wa3-foto
+- tapOn:
+    id: "btn-enviar-fotos"
+
+# Back in the tab: it goes up as its own bubble, then the server lists it as sent with its caption.
+- extendedWaitUntil:
+    visible: "Foto de obra QA"
+    timeout: 60000
+- takeScreenshot: wa4-subiendo
+- extendedWaitUntil:
+    notVisible:
+      id: "whatsapp-subiendo"
+    timeout: 90000
+- assertVisible: "Foto de obra QA"
+- takeScreenshot: wa5-enviado

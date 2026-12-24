@@ -64,6 +64,28 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   cabecera dice «lo que escriben ahí llega aquí» y «Escriben: Ana, Luis y 3 más» (`whatsappPeopleLine`); sin espejo,
   «aquí queda lo que Obrix le envía». Un mensaje nuevo del espejo (`target {whatsapp}`) avisa `client.whatsapp` a los
   canales de cliente de ese grupo (`tellGroupReaders`). Lo que llegó con la sesión de agentes caída no se recupera.
+- **Adjuntar desde la pestaña (José 24/12: «en el tab de WhatsApp no podemos enviar adjuntos, tomar fotos ni nada»).**
+  La caja de la pestaña es la barra del chat (`writingBar/`): el clip (APK: la hoja `AttachSheet` con galería y
+  «Documento»; web: fotos, videos o archivos), la cámara del chat dentro de la píldora (APK: `ChatCamera`; web en un
+  teléfono: `ComposerCameraButton`), las miniaturas que esperan sobre el texto y el botón verde. Un texto va al grupo
+  al instante, como antes. Fotos, videos y archivos suben por la MISMA cola del chat (`useAdjuntosDelChat` con
+  `whatsapp`, APK `useWhatsappAttachments.tsx`; web `colaDeArchivosWeb`): quedan también en el canal, como cualquier
+  foto, y su burbuja lleva la marca «En el grupo». Lo escrito va como pie del primero; en la vista previa del APK cada
+  foto tiene su pie. Varias fotos o videos son un álbum en el canal y en el grupo.
+  - Cada archivo lleva `whatsapp {groupKey, serviceId?, batch, total}` (`WhatsappUpload`, shared; en el cuerpo de la
+    subida como `waGroupKey`, `waServiceId`, `waBatch`, `waTotal`; un lote por cada 20, `whatsappUploadsFor`).
+  - Server (`mediaPublish.ts` → `whatsappUploadLanded`): guarda `whatsappBatch` en el mensaje. Cuando llega el último
+    del lote, lo envía como un «Enviar» del menú (`startSend`: el mismo reclamo, la misma línea en la pestaña, el mismo
+    álbum), cada archivo con su propio pie (`whatsappBatchText` arma el texto de la línea). Solo si quien lo sube es
+    admin; si no, solo queda en el canal. Un reintento de la subida no envía dos veces (409 del reclamo). Si el grupo
+    ya no es del cliente o un archivo no puede ir, queda una línea «No se pudo enviar» con «Enviar de nuevo».
+  - Mientras sube, la pestaña dibuja el envío como su propia burbuja («Subiendo…», `whatsapp-subiendo`, con
+    `whatsappOutgoing`); si la cola rechaza un archivo, dice por qué con «Reintentar» y «Quitar». Un archivo quitado
+    deja el lote incompleto: lo demás queda en el canal y se envía desde el menú de la foto.
+- **«Alguien del grupo» (24/12, OBRA AUCALLAMA).** agentes siempre manda `as_contact` con nombre (o `+teléfono`, o
+  «Alguien»). Los 22 de 60 sin autor eran fotos que José escribió en el espejo desde Obrix (persona, sin `prospect`).
+  Ahora llevan el nombre de esa persona en Obrix (`peopleNamesOf`, solo personas, nunca un bot): el lector es admin de
+  un espacio del mismo dueño, así que el nombre se puede mostrar. «Alguien del grupo» queda solo si no hay ninguno.
 - **PDF y otros archivos (José 23/12: «agrégalo para PDF y otros archivos»).** Un documento del canal (`kind: 'file'`)
   se envía igual que una foto. La regla de qué puede ir es una sola, `isWhatsappForwardable` (shared), y la usan
   server, web y APK: foto, video o documento de una persona, ya subido y sin eliminar. Quedan fuera los GIF, las notas
@@ -161,9 +183,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   en `<out>/whatsapp.json`. Web en verde el 23/12: el banner de 4 fotos y su «Sí» llegan a Portal con el servicio en
   curso. La URL firmada de cada foto responde 200 con la imagen. Un texto al grupo del servicio llega con ese
   servicio, y los dos envíos quedan en la pestaña.
-- **Falta:** leer el grupo (fase 2). Necesita que lila-app reenvíe los mensajes del grupo; no trae historial. Se
-  prueba en TEST COMPANY antes de prenderlo. Portal tiene que confirmar las dos herramientas y José aprobarlas en
-  agentes.
+- **Falta:** el historial anterior al espejo (agentes no lo trae).
 
 ### Servicios (cc-01)
 

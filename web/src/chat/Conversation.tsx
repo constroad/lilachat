@@ -299,7 +299,7 @@ export function Conversation(props: {
       ) : isClientChannel && client && shownTab === 'account' && props.jwtParaEnlaces && chat.workspaceId ? (
         <ClientAccountWeb target={{ jwt: props.jwtParaEnlaces, spaceId: chat.workspaceId, clientId: client.id }} services={client.services} chatId={chat.id} />
       ) : isClientChannel && client && shownTab === 'whatsapp' ? (
-        <ClientWhatsappTab view={whatsapp.view} target={whatsappTarget} bySeq={whatsappAsk.bySeq} onChanged={() => void whatsapp.reload()} onSendPending={sendPendingFromTab} />
+        <ClientWhatsappTab view={whatsapp.view} target={whatsappTarget} chatId={chat.id} bySeq={whatsappAsk.bySeq} onChanged={() => void whatsapp.reload()} onSendPending={sendPendingFromTab} />
       ) : isClientChannel && client && shownTab === 'services' ? (
         <ClientServicesPanel people={props.people ?? []} client={client} jwt={props.jwtParaEnlaces} spaceId={chat.workspaceId} links={links} focusSeq={focusSeq} onFocused={clearFocus} focusServiceId={focusServiceId} focusReportId={focusReportId} onServiceFocused={clearServiceFocus} onServiceOpen={setServiceOpen} />
       ) : props.app && appTab === 'info' ? (

@@ -8,7 +8,7 @@ import { MAXIMO_DE_FOTOS, type FotoAEnviar, type FotoElegida } from './envioDeFo
 import { stageMore, stagedToSend } from './envioDeFotos';
 import type { NotaGrabada } from './useGrabadorDeVoz';
 import { reportarError } from '../ui/reportarError';
-import { newAlbumId } from '@lilachat/shared';
+import { newAlbumId, whatsappUploadsFor, type WhatsappChoice, type WhatsappUpload } from '@lilachat/shared';
 
 type AttachmentParams = {
   chatId: string;
@@ -17,6 +17,8 @@ type AttachmentParams = {
   target?: () => MessageTarget;
   /** The answer was used: the quote strip closes, like after a text; in a thread, «También enviar al chat» unticks. */
   onTargetSpent?: () => void;
+  /** The client's «WhatsApp» tab (José 24/12): the group what is sent now goes to, read at that moment; it lands in the channel too. */
+  whatsapp?: () => Pick<WhatsappChoice, 'key' | 'serviceId'> | null;
 };
 type QueuedFile = Omit<Parameters<typeof encolarArchivo>[0], 'chatId' | 'target'>;
 
@@ -66,6 +68,11 @@ export function useChatAttachments(params: AttachmentParams) {
   /** José 13/11: picked photos wait inside the composer as thumbnails until sent. */
   const [staged, setStaged] = useState<FotoElegida[]>([]);
   const upload = (file: QueuedFile) => uploadToQueue(params, file);
+  /** What each of `count` files sent together carries to the group; nothing outside the WhatsApp tab. */
+  const groupUploads = (count: number): (WhatsappUpload | undefined)[] => {
+    const choice = params.whatsapp?.();
+    return choice ? whatsappUploadsFor(choice, count, newAlbumId) : [];
+  };
 
   /**
    * La nota de voz pasa por el MISMO `upload` que una foto. Por un ref: el
@@ -110,11 +117,16 @@ export function useChatAttachments(params: AttachmentParams) {
     setStaged([]);
     // Two or more photos or videos together go as one album (pending 12).
     const albumId = fotosAEnviar.length >= 2 ? newAlbumId() : undefined;
-    await Promise.all(fotosAEnviar.map((foto) => upload({ ...foto, hd: opciones.hd, albumId })));
+    const toGroup = groupUploads(fotosAEnviar.length);
+    await Promise.all(fotosAEnviar.map((foto, index) => upload({ ...foto, hd: opciones.hd, albumId, ...(toGroup[index] ? { whatsapp: toGroup[index] } : {}) })));
   };
 
-  const pickFile = async () => {
-    await Promise.all((await pickDocuments()).map((file) => upload(file)));
+  /** `caption`: the WhatsApp tab's typed text goes with the first document (José 24/12); the chat sends them bare. */
+  const pickFile = async (caption?: string) => {
+    const files = await pickDocuments();
+    const toGroup = groupUploads(files.length);
+    await Promise.all(files.map((file, index) => upload({ ...file, ...(index === 0 && caption ? { caption } : {}), ...(toGroup[index] ? { whatsapp: toGroup[index] } : {}) })));
+    return files.length;
   };
 
   // Por un ref: `pickFromCamera` se rearma en cada render y el Composer es memo.

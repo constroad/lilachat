@@ -1,4 +1,4 @@
-import type { MessageTarget, TimemarkStampAsked } from '@lilachat/shared';
+import type { MessageTarget, TimemarkStampAsked, WhatsappUpload } from '@lilachat/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Crypto from 'expo-crypto';
@@ -168,6 +168,7 @@ type ArchivoNuevo = {
   albumId?: string;
   target?: MessageTarget;
   stamp?: TimemarkStampAsked;
+  whatsapp?: WhatsappUpload;
 };
 
 /**
@@ -317,6 +318,7 @@ export async function drenarArchivos(): Promise<void> {
         onda: archivo.onda,
         albumId: archivo.albumId,
         target: archivo.target,
+        whatsapp: archivo.whatsapp,
         sealed: archivo.sealed,
         stamp: archivo.stamp,
         signal: signalOf(archivo.clientKey),

@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model, type QueryFilter, type Types } from 'mongoose';
-import type { BotCard, DriveCopy, GalleryItem, LinkCard, MessageRef, ReportCopy, WhatsappForward } from '@lilachat/shared';
+import type { BotCard, DriveCopy, GalleryItem, LinkCard, MessageRef, ReportCopy, WhatsappForward, WhatsappUpload } from '@lilachat/shared';
 import { HIGHLIGHTED_NOTICE_EVENTS } from '@lilachat/shared';
 
 /**
@@ -247,6 +247,8 @@ export interface Message {
   driveCopy?: DriveCopy;
   /** Whether its photo or video went to the client's WhatsApp group, or was left out (José 23/12, `clientWhatsapp.ts`). */
   whatsappForward?: WhatsappForward;
+  /** Sent from the client's «WhatsApp» tab: the batch it goes to the group with, once all of it is up (José 24/12). */
+  whatsappBatch?: WhatsappUpload;
   /** The draft reports its photo went to, one per report and tramo (José 23/12, `reportPhotoSaves.ts`). */
   reportCopies?: ReportCopy[];
   at: Date;
@@ -381,6 +383,10 @@ const messageSchema = new Schema<Message>(
       type: new Schema({ status: { type: String, enum: ['sending', 'sent', 'later', 'skipped', 'failed'] }, by: String, at: String, group: String, message: String }, { _id: false }),
       default: undefined,
     },
+    whatsappBatch: {
+      type: new Schema({ groupKey: String, serviceId: String, batch: String, total: Number }, { _id: false }),
+      default: undefined,
+    },
     reportCopies: {
       type: [new Schema({ serviceId: String, reportId: String, tramoId: String, label: String, status: { type: String, enum: ['queued', 'saving', 'done', 'failed'] }, by: String, at: String, photoId: String, message: String }, { _id: false })],
       default: undefined,
@@ -447,6 +453,8 @@ messageSchema.index({ chatId: 1, seq: 1 }, { unique: true });
 messageSchema.index({ chatId: 1, kind: 1, at: -1 });
 /** A card's message by what it shows (`ref.id`): the chat queue and the checklists find their card without walking the chat. Created in the vault on 22/10 with José's OK. */
 messageSchema.index({ chatId: 1, 'ref.id': 1 });
+// The files of one send from the client's WhatsApp tab, counted as each lands (José 24/12).
+messageSchema.index({ chatId: 1, 'whatsappBatch.batch': 1 }, { partialFilterExpression: { whatsappBatch: { $exists: true } } });
 /** «Menciones y actividad» (`activityRoutes.ts`): partial, so they only hold messages with a mention, a thread or a reaction. Created in the vault on 22/10 with José's OK. */
 messageSchema.index({ chatId: 1, 'menciones.userId': 1, at: -1 }, { partialFilterExpression: { menciones: { $exists: true } } });
 messageSchema.index({ chatId: 1, 'hilo.ultimaEn': -1 }, { partialFilterExpression: { 'hilo.respuestas': { $gt: 0 } } });

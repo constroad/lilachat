@@ -1,4 +1,4 @@
-import { isRetryableUploadStatus, resolveMediaKind, sendChatFile, validateMedia, type Envelope, type MessageTarget, type SentChatFile, type StopSignal, type TimemarkStampAsked } from '@lilachat/shared';
+import { isRetryableUploadStatus, resolveMediaKind, sendChatFile, validateMedia, type Envelope, type MessageTarget, type SentChatFile, type StopSignal, type TimemarkStampAsked, type WhatsappUpload } from '@lilachat/shared';
 import { mensajeSubido } from './mensajeSubido';
 import { phoneResumeStore, phoneTransport, sizeOnDisk } from './resumableUploads';
 import type { ServerMessage } from './socketClient';
@@ -45,6 +45,8 @@ export async function uploadMedia(params: {
   albumId?: string;
   /** An answer to a message or a thread reply (José 10/11). */
   target?: MessageTarget;
+  /** Sent from a client's «WhatsApp» tab: it goes to that group once its batch is up (José 24/12). */
+  whatsapp?: WhatsappUpload;
   /** 0→1 while the bytes go up. A video without progress looks stuck. */
   onProgress?: (ratio: number) => void;
   /** A secret chat's photo or video (pending 67): only the encrypted file and its sealed text go up. */

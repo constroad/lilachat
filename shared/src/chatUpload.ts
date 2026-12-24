@@ -3,6 +3,7 @@ import type { Envelope } from './e2ee.js';
 import { isRetryableUploadStatus, type MediaKind } from './media.js';
 import { sealedMediaSize } from './mediaCrypto.js';
 import { messageTargetFields, type MessageTarget } from './messageTarget.js';
+import { whatsappUploadFields, type WhatsappUpload } from './clientWhatsapp.js';
 import { stampFieldsOf } from './photoStamp.js';
 import { RESUMABLE_UPLOAD_PATH, failureOf, uploadResumable, type ResumeStore, type StopSignal, type UploadFailure, type UploadTransport } from './resumableUpload.js';
 
@@ -33,6 +34,8 @@ export type ChatUploadFields = {
   albumId?: string;
   target?: MessageTarget;
   stamp?: FormPhotoStamp;
+  /** Sent from a client's «WhatsApp» tab: it goes to that group once its batch is up (José 24/12). */
+  whatsapp?: WhatsappUpload;
   /** A secret chat's file: nothing readable travels beside it. */
   sealed?: ChatUploadSealed;
 };
@@ -52,6 +55,7 @@ export function chatUploadFieldsOf(params: ChatUploadFields): Record<string, str
   if (params.albumId) fields.albumId = params.albumId;
   if (params.width && params.height) Object.assign(fields, { width: String(params.width), height: String(params.height) });
   for (const [field, value] of messageTargetFields(params.target ?? {})) fields[field] = value;
+  if (params.whatsapp) Object.assign(fields, whatsappUploadFields(params.whatsapp));
   return { ...fields, ...stampFieldsOf(params.stamp) };
 }
 

@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Clock, Loader2, Send, TriangleAlert } from 'lucide-react';
-import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, whatsappCounts, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetrySeqs, whatsappTimeline } from '@lilachat/shared';
+import { Check, Clock, Loader2, Paperclip, RotateCw, Send, TriangleAlert, X } from 'lucide-react';
+import { newAlbumId, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetrySeqs, whatsappTimeline } from '@lilachat/shared';
 import { GroupMessageWeb } from './WhatsappGroupWeb';
 import type { MensajeEnPantalla } from '../../../chat/types';
+import { comoMensaje, usePendientesDeArchivos } from '../../../chat/colaDeArchivos';
+import { colaDeArchivosWeb } from '../../../chat/colaDeArchivosWeb';
+import { stageFiles } from '../../../chat/stagedFiles';
+import { StagedFilesWeb } from '../../../chat/StagedFilesWeb';
+import { ComposerCameraButton } from '../../../chat/camera/ComposerCameraButton';
+import { GlassButton, WritingBar, WritingField, WritingPill } from '../../../chat/writingBar/WritingBar';
+import { useWritingField } from '../../../chat/writingBar/useWritingField';
 import { TAB_BODY, TAB_SCROLL } from '../ClientTabPartsWeb';
 import { whatsappTimeOf, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
 import { choiceOf } from './useWhatsappAsk';
@@ -81,24 +88,84 @@ function LogEntry({ entry, bySeq, onRetry }: { entry: WhatsappLogEntry; bySeq: L
   );
 }
 
-function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; onSent: () => void }) {
+/** The chat's own file queue: what the box sends goes up there, as any photo of the channel. */
+type FileQueue = typeof colaDeArchivosWeb;
+type Waiting = ReturnType<typeof usePendientesDeArchivos>[number];
+const MEDIA = /^(image|video)\//;
+
+/**
+ * A send from the box still going up (José 24/12): its own bubble with the browser's copies, «Subiendo…» while the
+ * queue takes it and, if a file was refused, why, with «Reintentar» and «Quitar». Once all of it is up the server
+ * lists it in the log, and this one leaves.
+ */
+function OutgoingEntry({ items, queue }: { items: readonly Waiting[]; queue: FileQueue }) {
+  const failed = items.filter((one) => one.fallo);
+  const caption = items.map((one) => one.caption).find(Boolean);
+  return (
+    <li data-testid="whatsapp-subiendo" className="wa-entry-in ml-auto flex max-w-[84%] flex-col gap-1.5 rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
+      <div className="grid grid-cols-[repeat(4,46px)] gap-[3px]">
+        {items.map((one) => <WhatsappThumb key={one.clientKey} message={comoMensaje(one, '')} className="h-[46px] w-[46px] rounded-lg" />)}
+      </div>
+      {caption ? <p className="whitespace-pre-wrap break-words text-[15px] text-on-surface">{caption}</p> : null}
+      <p className={`flex items-center justify-end gap-1.5 text-[11.5px] ${failed.length ? 'text-error' : 'text-on-surface-variant'}`}>
+        {failed[0]?.fallo ?? 'Subiendo…'}
+        {failed.length ? <TriangleAlert size={15} aria-hidden className="shrink-0" /> : <Clock size={15} aria-hidden className="shrink-0 animate-spin motion-reduce:animate-none" />}
+      </p>
+      {failed.length ? (
+        <div className="flex justify-end gap-2">
+          <button type="button" data-testid="whatsapp-subida-quitar" onClick={() => failed.forEach((one) => queue.descartar(one.clientKey))} className="flex h-9 items-center gap-1.5 rounded-full bg-surface px-4 text-[13.5px] font-bold text-on-surface transition-transform active:scale-[0.96]">
+            <X size={16} aria-hidden /> Quitar
+          </button>
+          <button type="button" data-testid="whatsapp-subida-reintentar" onClick={() => failed.forEach((one) => void queue.reintentar(one.clientKey))} className={`flex h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-extrabold transition-transform active:scale-[0.96] ${WA_FILLED}`}>
+            <RotateCw size={16} aria-hidden /> Reintentar
+          </button>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * The box (José 24/12: the tab could not attach nor take photos): the chat's own writing bar, aimed at the group — the
+ * clip for photos, videos and files, the camera in the pill on a phone, what waits over the text, and the green send.
+ * A text goes to the group at once; files go through the chat's queue, the typed text as the first one's caption, and
+ * the server sends them to the group once all of them are up.
+ */
+function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; chatId: string; queue: FileQueue; onSent: () => void }) {
   const [key, setKey] = useState<string | null>(null);
-  const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [staged, setStaged] = useState<File[]>([]);
+  const picker = useRef<HTMLInputElement | null>(null);
+  const field = useWritingField();
   const choice = choiceOf(props.view, key);
   if (!choice) return null;
+  const stage = (files: File[]) => files.length && setStaged((current) => stageFiles(current, files));
+  const sendFiles = (caption: string) => {
+    const uploads = whatsappUploadsFor(choice, staged.length, newAlbumId);
+    // Two or more photos or videos are one album in the channel too, as from the chat's box.
+    const albumId = staged.filter((file) => MEDIA.test(file.type)).length >= 2 ? newAlbumId() : undefined;
+    staged.forEach((file, index) => void props.queue.encolar(props.chatId, file, { ...(index === 0 && caption ? { caption } : {}), ...(albumId && MEDIA.test(file.type) ? { albumId } : {}), whatsapp: uploads[index] }));
+    setStaged([]);
+  };
   const send = async () => {
-    const clean = text.trim();
-    if (!clean || busy) return;
+    const clean = field.text.trim();
+    if (busy) return;
+    if (staged.length) {
+      field.write('');
+      setError(null);
+      return sendFiles(clean.slice(0, WHATSAPP_CAPTION_MAX));
+    }
+    if (!clean) return;
     setBusy(true);
     setError(null);
     const failed = await writeToWhatsapp(props.target, { text: clean, groupKey: choice.key, ...(choice.serviceId ? { serviceId: choice.serviceId } : {}) });
     setBusy(false);
     if (failed) return setError(failed);
-    setText('');
+    field.write('');
     props.onSent();
   };
+  const idle = (!field.text.trim() && !staged.length) || busy;
   return (
     <div className="shrink-0 border-t border-outline/15 bg-background px-3 pb-3 pt-2">
       <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
@@ -106,36 +173,42 @@ function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; onS
           <span>Escribes como la empresa en</span>
           <GroupChooser choices={props.view.choices} choice={choice} onChange={setKey} testId="whatsapp-grupo" compact />
         </div>
-        <div className="flex items-end gap-1.5">
-          <textarea
-            data-testid="whatsapp-texto"
-            aria-label="Mensaje para el grupo"
-            value={text}
-            maxLength={WHATSAPP_TEXT_MAX}
-            rows={1}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                void send();
-              }
-            }}
-            placeholder="Mensaje para el grupo"
-            className="max-h-[110px] min-h-[48px] flex-1 resize-none rounded-[24px] bg-surface px-4 py-3 text-[15.5px] text-on-surface outline-none placeholder:text-on-surface-variant focus-visible:ring-2 focus-visible:ring-primary"
-          />
-          <button type="button" data-testid="whatsapp-enviar" aria-label="Enviar al grupo" disabled={!text.trim() || busy} onClick={() => void send()} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full transition-transform active:scale-[0.94] disabled:opacity-40 ${WA_FILLED}`}>
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          data-testid="whatsapp-archivo"
+          className="hidden"
+          onChange={(event) => {
+            const picked = [...(event.target.files ?? [])];
+            // Emptied: picking the same file twice in a row fires no `change`.
+            event.target.value = '';
+            stage(picked);
+          }}
+        />
+        <WritingBar>
+          <GlassButton data-testid="whatsapp-adjuntar" aria-label="Adjuntar fotos, videos o archivos para el grupo" onClick={() => picker.current?.click()}>
+            <Paperclip size={21} aria-hidden />
+          </GlassButton>
+          <WritingPill
+            strip={staged.length ? <StagedFilesWeb files={staged} onRemove={(index) => setStaged((current) => current.filter((_, at) => at !== index))} onPreview={() => field.focus()} /> : null}
+            trail={<ComposerCameraButton onShot={(file) => stage([file])} />}
+          >
+            <WritingField field={field} testId="whatsapp-texto" placeholder="Mensaje para el grupo" onEnter={() => void send()} onFiles={(files) => stage(files)} mentions={false} />
+          </WritingPill>
+          <button type="button" data-testid="whatsapp-enviar" aria-label="Enviar al grupo" disabled={idle} onMouseDown={(event) => event.preventDefault()} onClick={() => void send()} className={`grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full shadow-md transition-transform active:scale-[0.94] disabled:opacity-40 ${WA_FILLED}`}>
             {busy ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Send size={20} aria-hidden />}
           </button>
-        </div>
+        </WritingBar>
         {error ? <p data-testid="whatsapp-error" className="px-1.5 text-[13px] text-error">{error}</p> : null}
       </div>
     </div>
   );
 }
 
-type TabProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; bySeq: Lookup; onChanged: () => void; /** The pending card's «Enviar»: the chat tab, with the banner on those. */ onSendPending: (seqs: number[]) => void };
+type TabProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; chatId: string; /** The chat's file queue; tests bring their own. */ queue?: FileQueue; bySeq: Lookup; onChanged: () => void; /** The pending card's «Enviar»: the chat tab, with the banner on those. */ onSendPending: (seqs: number[]) => void };
 
-function TabBody({ view, bySeq, onSendPending }: Omit<TabProps, 'target' | 'onChanged'> & { view: ClientWhatsappView }) {
+function TabBody({ view, bySeq, onSendPending, outgoing, queue }: Pick<TabProps, 'bySeq' | 'onSendPending'> & { view: ClientWhatsappView; outgoing: ReturnType<typeof whatsappOutgoing<Waiting>>; queue: FileQueue }) {
   const head = choiceOf(view, null);
   const pending = view.pending;
   // What Obrix sent and what the group wrote, in one timeline (José 24/12).
@@ -150,14 +223,15 @@ function TabBody({ view, bySeq, onSendPending }: Omit<TabProps, 'target' | 'onCh
     <>
       {head ? <GroupHead name={head.group.name} reads={Boolean(view.group)} people={whatsappPeopleLine(view.group?.people ?? [])} /> : null}
       {pending?.seqs.length ? <PendingCard seqs={pending.seqs} bySeq={bySeq} onSend={() => onSendPending(pending.seqs)} /> : null}
-      {!timeline.length && !pending?.seqs.length ? (
+      {!timeline.length && !pending?.seqs.length && !outgoing.length ? (
         <p data-testid="whatsapp-vacio" className="pt-8 text-center text-[14px] text-on-surface-variant">
           Aquí queda lo que se envía al grupo de WhatsApp del cliente.
         </p>
       ) : null}
-      {timeline.length ? (
+      {timeline.length || outgoing.length ? (
         <ul className="flex flex-col gap-2 pt-1">
           {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} onRetry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} />))}
+          {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} queue={queue} />)}
         </ul>
       ) : null}
     </>
@@ -166,8 +240,11 @@ function TabBody({ view, bySeq, onSendPending }: Omit<TabProps, 'target' | 'onCh
 
 export function ClientWhatsappTab(props: TabProps) {
   const { view, target } = props;
+  const queue = props.queue ?? colaDeArchivosWeb;
   const end = useRef<HTMLDivElement | null>(null);
-  const count = (view?.log.length ?? 0) + (view?.group?.messages.length ?? 0);
+  // What the box sent and is still going up, one bubble per send (José 24/12).
+  const outgoing = whatsappOutgoing(usePendientesDeArchivos(queue, props.chatId));
+  const count = (view?.log.length ?? 0) + (view?.group?.messages.length ?? 0) + outgoing.length;
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
   }, [count]);
@@ -175,11 +252,11 @@ export function ClientWhatsappTab(props: TabProps) {
     <div data-testid="pestana-whatsapp" className="flex min-h-0 flex-1 flex-col">
       <div className={TAB_SCROLL}>
         <div className={TAB_BODY}>
-          {view === null ? <p className="pt-10 text-center text-sm text-on-surface-variant">Cargando…</p> : <TabBody view={view} bySeq={props.bySeq} onSendPending={props.onSendPending} />}
+          {view === null ? <p className="pt-10 text-center text-sm text-on-surface-variant">Cargando…</p> : <TabBody view={view} bySeq={props.bySeq} onSendPending={props.onSendPending} outgoing={outgoing} queue={queue} />}
           <div ref={end} />
         </div>
       </div>
-      {view && target && view.can_write ? <WriteBox view={view} target={target} onSent={props.onChanged} /> : null}
+      {view && target && view.can_write ? <WriteBox view={view} target={target} chatId={props.chatId} queue={queue} onSent={props.onChanged} /> : null}
       {view && !view.can_write ? <p data-testid="whatsapp-solo-admins" className="shrink-0 border-t border-outline/15 bg-surface px-4 py-3 text-center text-[13px] text-on-surface-variant">{WHATSAPP_ADMIN_ONLY}</p> : null}
     </div>
   );

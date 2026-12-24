@@ -1,3 +1,5 @@
+import { isAlbumId } from './albums.js';
+
 /**
  * The client's WhatsApp group from its channel (José 23/12): after photos or videos land in a client's channel an
  * admin is asked, on a banner that stays until someone answers, whether they go to the client's group too; a
@@ -244,6 +246,60 @@ export function whatsappTextOf(raw: unknown): WhatsappTextRequest | null {
   const groupKey = keyOf(body.groupKey);
   const serviceId = serviceOf(body.serviceId);
   return text && text.length <= WHATSAPP_TEXT_MAX && groupKey ? { text, groupKey, ...(serviceId ? { serviceId } : {}) } : null;
+}
+
+/**
+ * A file sent from the tab's own composer (José 24/12: the tab could not attach nor take photos). It goes up
+ * through the chat's file queue like any photo of the channel, carrying this; once the last file of its batch is
+ * up, the server sends the whole batch to that group, as «Enviar al grupo» of the photo's menu does.
+ */
+export type WhatsappUpload = { groupKey: string; serviceId?: string; batch: string; total: number };
+
+/** The batch of one send from the tab: every file names it and how many go. */
+export const whatsappUploadOfChoice = (choice: Pick<WhatsappChoice, 'key' | 'serviceId'>, total: number, batch: string): WhatsappUpload => ({ groupKey: choice.key, ...(choice.serviceId ? { serviceId: choice.serviceId } : {}), batch, total });
+
+/** What each of `count` files sent together carries: one batch per 20 (Portal's most per send), in order. */
+export function whatsappUploadsFor(choice: Pick<WhatsappChoice, 'key' | 'serviceId'>, count: number, newBatch: () => string): WhatsappUpload[] {
+  const uploads: WhatsappUpload[] = [];
+  for (let start = 0; start < count; start += WHATSAPP_SEND_MAX) {
+    const size = Math.min(WHATSAPP_SEND_MAX, count - start);
+    const batch = whatsappUploadOfChoice(choice, size, newBatch());
+    for (let index = 0; index < size; index += 1) uploads.push(batch);
+  }
+  return uploads;
+}
+
+/** The same, as the strings of a multipart or JSON upload body. */
+export function whatsappUploadFields(upload: WhatsappUpload): Record<string, string> {
+  return { waGroupKey: upload.groupKey, ...(upload.serviceId ? { waServiceId: upload.serviceId } : {}), waBatch: upload.batch, waTotal: String(upload.total) };
+}
+
+/** What an upload body says about the group; null when it says nothing or anything is off. */
+export function whatsappUploadOf(raw: unknown): WhatsappUpload | null {
+  const body = record(raw);
+  const groupKey = keyOf(body.waGroupKey);
+  const total = Number(body.waTotal);
+  if (!groupKey || !isAlbumId(body.waBatch) || !Number.isInteger(total) || total < 1 || total > WHATSAPP_SEND_MAX) return null;
+  const serviceId = serviceOf(body.waServiceId);
+  return { groupKey, ...(serviceId ? { serviceId } : {}), batch: body.waBatch, total };
+}
+
+/** The line of the tab for a batch: each file's own caption, once each, in order; none when no file had one. */
+export function whatsappBatchText(captions: readonly (string | undefined)[]): string | undefined {
+  const lines = [...new Set(captions.map((one) => one?.trim() ?? '').filter(Boolean))];
+  return lines.length ? lines.join('\n').slice(0, WHATSAPP_TEXT_MAX) : undefined;
+}
+
+/** What is still going up from the tab, one group per batch in the order it was sent (the tab draws each as one bubble). */
+export function whatsappOutgoing<T extends { whatsapp?: WhatsappUpload }>(queue: readonly T[]): { batch: string; total: number; items: T[] }[] {
+  const batches = new Map<string, { batch: string; total: number; items: T[] }>();
+  for (const one of queue) {
+    if (!one.whatsapp) continue;
+    const found = batches.get(one.whatsapp.batch) ?? { batch: one.whatsapp.batch, total: one.whatsapp.total, items: [] };
+    found.items.push(one);
+    batches.set(one.whatsapp.batch, found);
+  }
+  return [...batches.values()];
 }
 
 export function whatsappForwardOf(raw: unknown): WhatsappForward | null {

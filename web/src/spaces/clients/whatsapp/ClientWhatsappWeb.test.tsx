@@ -9,6 +9,7 @@ import { ClientWhatsappTab, WhatsappOfferBanner } from './ClientWhatsappWeb';
 import { useClientWhatsapp, type ClientWhatsappView } from './clientWhatsappStore';
 import { useWhatsappAsk } from './useWhatsappAsk';
 import { WhatsappMarkChip, WhatsappMarksContext } from './WhatsappMarkChipWeb';
+import { crearColaDeArchivos } from '../../../chat/colaDeArchivos';
 
 /** José 23/12 (approved prototype): the banner, the pill, the bubble's chip, the menu item and the «WhatsApp» tab. */
 afterEach(() => {
@@ -38,6 +39,15 @@ const reply = (status: number, body: object) => vi.fn(async (_url: string, _init
 type FetchMock = ReturnType<typeof reply>;
 const bodies = (mock: FetchMock) => mock.mock.calls.map((call) => JSON.parse(String(call[1]?.body)));
 const reload = vi.fn();
+type Upload = Parameters<Parameters<typeof crearColaDeArchivos>[0]['subir']>[0];
+type UploadAnswer = Awaited<ReturnType<Parameters<typeof crearColaDeArchivos>[0]['subir']>>;
+/** The chat's own file queue with a fake upload: what the tab's box sends lands here. */
+function testQueue(answer: (upload: Upload) => UploadAnswer = () => ({ ok: true })) {
+  const sent: Upload[] = [];
+  let made = 0;
+  const queue = crearColaDeArchivos({ subir: async (upload) => (sent.push(upload), answer(upload)), preparar: async (file) => ({ archivo: file, nombre: file.name, mime: file.type }), crearVista: () => null, revocarVista: () => undefined, uuid: () => `u${(made += 1)}`, ahora: () => AT });
+  return { queue, sent };
+}
 
 function Banner(props: { view: ClientWhatsappView; chatId?: string; messages?: MensajeEnPantalla[] }) {
   const ask = useWhatsappAsk({ view: props.view, target, chatId: props.chatId ?? 'c1', messages: props.messages ?? MESSAGES, reload });
@@ -230,12 +240,48 @@ describe('«Enviar al grupo de WhatsApp» in the message menu', () => {
 });
 
 describe('ClientWhatsappTab', () => {
+  // jsdom has no blob addresses: the waiting thumbnails ask for one.
+  Object.assign(URL, { createObjectURL: () => 'blob:local', revokeObjectURL: () => undefined });
   const bySeq = new Map(MESSAGES.map((one) => [one.seq, one] as const));
   const log: ClientWhatsappView['log'] = [
     { id: 'e1', kind: 'files', text: 'Avance del día', files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'video' }], group: GROUP.name, by: 'José', status: 'sent', at: '2026-12-23T15:00:00.000Z' },
     { id: 'e2', kind: 'text', text: 'Mañana empezamos', files: [], group: GROUP.name, by: 'José', status: 'failed', message: 'Portal no respondió.', at: '2026-12-23T15:05:00.000Z' },
   ];
-  const tab = (over: Partial<ClientWhatsappView>, props: { onChanged?: () => void; onSendPending?: (seqs: number[]) => void } = {}) => <ClientWhatsappTab view={view(over)} target={target} bySeq={bySeq} onChanged={props.onChanged ?? vi.fn()} onSendPending={props.onSendPending ?? vi.fn()} />;
+  const tab = (over: Partial<ClientWhatsappView>, props: { onChanged?: () => void; onSendPending?: (seqs: number[]) => void; queue?: ReturnType<typeof testQueue>['queue'] } = {}) => <ClientWhatsappTab view={view(over)} target={target} chatId="c1" queue={props.queue ?? testQueue().queue} bySeq={bySeq} onChanged={props.onChanged ?? vi.fn()} onSendPending={props.onSendPending ?? vi.fn()} />;
+
+  it('photos and a PDF wait in the box and go through the chat\'s queue with the typed text, to the chosen group (José 24/12)', async () => {
+    const fetchMock = reply(200, {});
+    vi.stubGlobal('fetch', fetchMock);
+    const { queue, sent } = testQueue();
+    render(tab({}, { queue }));
+    const picked = [new File(['a'], 'obra.jpg', { type: 'image/jpeg' }), new File(['b'], 'obra-2.jpg', { type: 'image/jpeg' }), new File(['c'], 'Valorización 3.pdf', { type: 'application/pdf' })];
+    await userEvent.upload(screen.getByTestId('whatsapp-archivo'), picked);
+    expect(screen.getAllByTestId('adjunto-en-espera')).toHaveLength(3);
+    fireEvent.change(screen.getByTestId('whatsapp-texto'), { target: { value: ' Avance km 3 ' } });
+    fireEvent.click(screen.getByTestId('whatsapp-enviar'));
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect(sent.map((one) => [one.nombre, one.caption ?? null])).toEqual([['obra.jpg', 'Avance km 3'], ['obra-2.jpg', null], ['Valorización 3.pdf', null]]);
+    expect(sent.map((one) => one.whatsapp)).toEqual(Array(3).fill({ groupKey: GROUP.id, batch: sent[0]!.whatsapp!.batch, total: 3 }));
+    // The two photos are one album in the channel too; the document is not.
+    expect(sent[0]!.albumId).toBeTruthy();
+    expect(sent[1]!.albumId).toBe(sent[0]!.albumId);
+    expect(sent[2]!.albumId).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryAllByTestId('adjunto-en-espera')).toHaveLength(0);
+    expect((screen.getByTestId('whatsapp-texto') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('what is still going up is its own bubble; a refused file says why and offers «Reintentar» (José 24/12)', async () => {
+    const { queue } = testQueue(() => ({ ok: false, message: 'El archivo pesa más de 10 MB.', reintentable: false }));
+    render(tab({}, { queue }));
+    await userEvent.upload(screen.getByTestId('whatsapp-archivo'), [new File(['a'], 'obra.jpg', { type: 'image/jpeg' })]);
+    fireEvent.click(screen.getByTestId('whatsapp-enviar'));
+    const bubble = await screen.findByTestId('whatsapp-subiendo');
+    await waitFor(() => expect(bubble.textContent).toContain('El archivo pesa más de 10 MB.'));
+    expect(screen.getByTestId('whatsapp-subida-reintentar')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('whatsapp-subida-quitar'));
+    await waitFor(() => expect(screen.queryByTestId('whatsapp-subiendo')).toBeNull());
+  });
 
   it('shows the group, what went (thumbnails and their message) and an admin writes to the chosen group', async () => {
     const fetchMock = reply(200, { entry: {} });
@@ -324,7 +370,7 @@ describe('the tab\'s thumbnails of photos the chat has not loaded (José 24/12: 
   it('the pending card shows each one as a picture, not an empty square', () => {
     function Tab() {
       const ask = useWhatsappAsk({ view: view({ pending: { seqs: [210, 211], photos: 2, videos: 0, files: 0 }, thumbs: [photo(210), photo(211)] }), target, chatId: 'c1', messages: MESSAGES, reload });
-      return <ClientWhatsappTab view={view({ pending: { seqs: [210, 211], photos: 2, videos: 0, files: 0 } })} target={target} bySeq={ask.bySeq} onChanged={vi.fn()} onSendPending={vi.fn()} />;
+      return <ClientWhatsappTab view={view({ pending: { seqs: [210, 211], photos: 2, videos: 0, files: 0 } })} target={target} chatId="c1" queue={testQueue().queue} bySeq={ask.bySeq} onChanged={vi.fn()} onSendPending={vi.fn()} />;
     }
     render(<Tab />);
     const sources = [...screen.getByTestId('whatsapp-pendientes').querySelectorAll('img')].map((one) => one.getAttribute('src'));

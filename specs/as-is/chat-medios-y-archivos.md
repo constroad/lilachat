@@ -43,6 +43,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   En la web (`signalReturn.ts`), lo que falló por señal vuelve a salir solo; antes pedía «Reintentar».
 - La foto aparece al instante en la burbuja mientras sube (20/10).
 - Responder con foto o archivo a un mensaje citado (10/11): `useAdjuntosDelChat.ts` lleva `replyToSeq`.
+- Desde la pestaña «WhatsApp» de un cliente (24/12): `useAdjuntosDelChat({ whatsapp })` y `pickFile(caption)`; cada archivo lleva su `whatsapp` en la cola (APK y web) y el server lo envía al grupo al llegar el último del lote (`obra-canal-cliente-y-tutoriales.md`).
 
 **Cámara única del APK** (`camara/`, 13/11: «solo un componente cámara»)
 - `Camera.tsx`: la usan el chat, los informes, los formularios, las observaciones, el Drive, los despachos y las fotos de

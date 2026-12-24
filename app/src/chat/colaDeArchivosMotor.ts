@@ -1,4 +1,4 @@
-import type { MessageTarget, TimemarkStampAsked } from '@lilachat/shared';
+import type { MessageTarget, TimemarkStampAsked, WhatsappUpload } from '@lilachat/shared';
 import { retryDelayMs } from '@lilachat/shared';
 import type { SealedUpload, UploadResult } from './mediaUpload';
 
@@ -30,6 +30,8 @@ export type ArchivoEnCola = {
   target?: MessageTarget;
   /** The chat camera's stamp (José 12/11): the server burns it, once. */
   stamp?: TimemarkStampAsked;
+  /** Sent from a client's «WhatsApp» tab (José 24/12): the server sends it to that group once its batch is up. */
+  whatsapp?: WhatsappUpload;
   queuedAt: string;
   intentos: number;
   fallo?: string;

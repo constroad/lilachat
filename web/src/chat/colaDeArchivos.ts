@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { canCallOff, joinedShare, type MessageTarget } from '@lilachat/shared';
+import { canCallOff, joinedShare, type MessageTarget, type WhatsappUpload } from '@lilachat/shared';
 import type { ChatMessage, MensajeEnPantalla } from './types';
 
 /**
@@ -29,6 +29,8 @@ export type ArchivoPendiente = {
   albumId?: string;
   /** An answer to a message or a reply in a thread (José 10/11). */
   target?: MessageTarget;
+  /** Sent from a client's «WhatsApp» tab (José 24/12): the server sends it to that group once its batch is up. */
+  whatsapp?: WhatsappUpload;
   queuedAt: string;
   /** «HD»: prepared again on the next page, it is not compressed either. */
   hd?: boolean;
@@ -44,6 +46,7 @@ export type ArchivoPendiente = {
 export type DatosDeSubida = Pick<ArchivoPendiente, 'archivo' | 'nombre' | 'chatId' | 'clientKey' | 'caption' | 'width' | 'height' | 'durationMs' | 'onda'> & {
   albumId?: ArchivoPendiente['albumId'];
   target?: ArchivoPendiente['target'];
+  whatsapp?: ArchivoPendiente['whatsapp'];
   onProgreso: (razon: number) => void;
   signal?: AbortSignal;
 };
@@ -68,7 +71,7 @@ export type DependenciasDeLaCola = {
   soltar?: (clientKey: string) => void;
 };
 
-export type OpcionesDeEnvio = { caption?: string; hd?: boolean; durationMs?: number; onda?: number[]; albumId?: string; target?: MessageTarget };
+export type OpcionesDeEnvio = { caption?: string; hd?: boolean; durationMs?: number; onda?: number[]; albumId?: string; target?: MessageTarget; whatsapp?: WhatsappUpload };
 
 export function crearColaDeArchivos(deps: DependenciasDeLaCola) {
   let cola: ArchivoPendiente[] = [];

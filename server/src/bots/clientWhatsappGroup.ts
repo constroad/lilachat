@@ -3,6 +3,7 @@ import { whatsappGroupPeople, type WhatsappChoice, type WhatsappGroupMessage, ty
 import { ChatModel, MessageModel, type Message } from '../chatModels.js';
 import { toClientMessage } from '../messageView.js';
 import { WorkspaceModel } from '../workspaceModels.js';
+import { UserModel } from '../models.js';
 
 /**
  * What the client's WhatsApp group writes, in its channel's «WhatsApp» tab (José 24/12: only for
@@ -13,7 +14,7 @@ import { WorkspaceModel } from '../workspaceModels.js';
 const GROUP_LIMIT = 60;
 const SHOWN_KINDS: Message['kind'][] = ['text', 'image', 'video', 'file', 'audio', 'location'];
 
-type MirrorMessage = Pick<Message, '_id' | 'chatId' | 'kind' | 'body' | 'media' | 'at' | 'prospect'>;
+type MirrorMessage = Pick<Message, '_id' | 'chatId' | 'kind' | 'body' | 'media' | 'at' | 'prospect' | 'senderId'>;
 
 /** The spaces of the same owner as this one, itself included. */
 export async function sameOwnerSpaces(workspaceId: Types.ObjectId): Promise<Types.ObjectId[]> {
@@ -22,13 +23,25 @@ export async function sameOwnerSpaces(workspaceId: Types.ObjectId): Promise<Type
   return (await WorkspaceModel.find({ ownerId: space.ownerId }).select('_id').lean<{ _id: Types.ObjectId }[]>()).map((one) => one._id);
 }
 
-function toGroupMessage(one: MirrorMessage, groupName: string): WhatsappGroupMessage {
+/**
+ * Who wrote what carries no `prospect`: agentes always names the group's people (`as_contact`), so these are the
+ * mirror space's own members writing from Obrix (OBRA AUCALLAMA, 24/12: 22 of 60 were José's photos). Their Obrix name,
+ * never a bot's: the reader is an admin of a space of the same owner.
+ */
+async function peopleNamesOf(messages: readonly MirrorMessage[]): Promise<Map<string, string>> {
+  const ids = [...new Set(messages.filter((one) => !one.prospect?.name).map((one) => String(one.senderId)))];
+  if (!ids.length) return new Map();
+  const people = await UserModel.find({ _id: { $in: ids }, app: { $exists: false } }).select('name').lean<{ _id: Types.ObjectId; name?: string }[]>();
+  return new Map(people.filter((one) => one.name).map((one) => [String(one._id), one.name!]));
+}
+
+function toGroupMessage(one: MirrorMessage, groupName: string, names: ReadonlyMap<string, string>): WhatsappGroupMessage {
   const media = one.media ? toClientMessage(one as Message).media : undefined;
   return {
     id: String(one._id),
     group: groupName,
     at: new Date(one.at).toISOString(),
-    author: one.prospect?.name ?? null,
+    author: one.prospect?.name ?? names.get(String(one.senderId)) ?? null,
     ...(one.prospect?.phone ? { phone: one.prospect.phone } : {}),
     kind: one.kind,
     ...(one.body ? { text: one.body } : {}),
@@ -47,8 +60,9 @@ export async function readClientGroups(workspaceId: Types.ObjectId, choices: rea
   const found = await MessageModel.find({ chatId: { $in: mirrors.map((one) => one._id) }, deletedAt: null, kind: { $in: SHOWN_KINDS } })
     .sort({ at: -1 })
     .limit(GROUP_LIMIT)
-    .select('chatId kind body media at prospect')
+    .select('chatId kind body media at prospect senderId')
     .lean<MirrorMessage[]>();
-  const messages = found.reverse().map((one) => toGroupMessage(one, groupOf.get(String(one.chatId)) ?? ''));
+  const people = await peopleNamesOf(found);
+  const messages = found.reverse().map((one) => toGroupMessage(one, groupOf.get(String(one.chatId)) ?? '', people));
   return { messages, people: whatsappGroupPeople(messages) };
 }

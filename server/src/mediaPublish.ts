@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { dimensionValida, isAlbumId, messageTargetOf, trueImageMime, validateMedia, type MediaKind } from '@lilachat/shared';
+import { dimensionValida, isAlbumId, messageTargetOf, trueImageMime, validateMedia, whatsappUploadOf, type MediaKind } from '@lilachat/shared';
 import { Types } from 'mongoose';
 import { ChatModel } from './chatModels.js';
 import { parseSealedUpload, sealedSizeProblem, type SealedUpload } from './sealedUpload.js';
@@ -124,6 +124,21 @@ async function announce(result: Awaited<ReturnType<typeof sendMessage>>, chatId:
   void botsHearMessage(result.message, result.members ?? []).catch((error) => console.error('[bots] no se pudo avisar el archivo:', error?.message ?? error));
 }
 
+/**
+ * A file sent from a client's «WhatsApp» tab (José 24/12): once the last of its batch is here, the server sends the
+ * batch to that group. A retry hands it on again (the claim never sends twice); the upload never fails for it.
+ */
+async function handToWhatsapp(body: Record<string, unknown>, chatId: string, userId: Types.ObjectId, seq: number): Promise<void> {
+  const upload = whatsappUploadOf(body);
+  if (!upload) return;
+  try {
+    const { whatsappUploadLanded } = await import('./bots/clientWhatsapp.js');
+    await whatsappUploadLanded(chatId, userId, seq, upload);
+  } catch (error) {
+    console.error('[client-whatsapp] no se pudo pasar el archivo al grupo:', error instanceof Error ? error.message : error);
+  }
+}
+
 const storageFailure = (uploaded: Extract<UploadOutcome, { ok: false }>): PublishAnswer =>
   // «Could not ask» (503, retried by the app) is not «they said no» (502).
   uploaded.codigo !== 'rechazado' ? answer(503, 'No se pudo subir ahora. Inténtalo de nuevo.') : answer(502, 'El archivo no se pudo guardar.');
@@ -141,6 +156,7 @@ async function storeAndSend(params: Publish, sealed: Extract<SealedUpload, { ok:
   const caption = typeof body.caption === 'string' ? body.caption.trim() : undefined;
   const result = await sendMessage({ chatId, senderId: userId, clientKey: String(body.clientKey), kind, ...messageTargetOf(body), ...(sealed ? { envelope: sealed.envelope } : { body: caption }), media });
   await announce(result, chatId);
+  if (!sealed) await handToWhatsapp(body, chatId, userId, result.message.seq);
   // In the socket's shape (absolute URLs): the app paints the confirmed message with this.
   return { status: 201, body: { message: toClientMessage(result.message), duplicate: result.duplicate, url: toAbsoluteMediaUrl(uploaded.media.url), thumbnailUrl: toAbsoluteMediaUrl(uploaded.media.thumbnailUrl ?? '') } };
 }
@@ -149,6 +165,7 @@ async function storeAndSend(params: Publish, sealed: Extract<SealedUpload, { ok:
 export async function duplicateAnswer(body: Record<string, unknown>, userId: Types.ObjectId): Promise<PublishAnswer | null> {
   const previous = await mensajePropioPorClave({ chatId: String(body.chatId), senderId: userId, clientKey: String(body.clientKey) });
   if (!previous) return null;
+  await handToWhatsapp(body, String(body.chatId), userId, previous.seq);
   return { status: 200, body: { message: toClientMessage(previous), duplicate: true, url: toAbsoluteMediaUrl(previous.media?.url ?? ''), thumbnailUrl: toAbsoluteMediaUrl(previous.media?.thumbUrl ?? '') } };
 }
 

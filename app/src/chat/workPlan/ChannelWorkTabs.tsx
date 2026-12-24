@@ -161,7 +161,7 @@ function ChannelPanels(props: { fullScreen: boolean; layout: ChannelLayout; onSe
           <ClientServices onServiceOpen={props.onServiceOpen} compact={props.layout.compact} client={client} records={props.records} target={target} members={props.people} me={params.yo} links={props.links} focusSeq={props.focusSeq} onFocused={props.clearFocus} focusServiceId={props.focusServiceId} focusReportId={props.focusReportId} onServiceFocused={props.clearServiceFocus} />
         </View>
       ) : null}
-      {shown === 'whatsapp' ? <View className="bg-fondo-chat" style={cover}><ClientWhatsappPanel view={props.whatsapp.whatsapp.view} target={props.whatsapp.whatsappTarget} messages={props.whatsapp.messages} onChanged={() => void props.whatsapp.whatsapp.reload()} onSendPending={props.whatsapp.sendPending} /></View> : null}
+      {shown === 'whatsapp' ? <View className="bg-fondo-chat" style={cover}><ClientWhatsappPanel view={props.whatsapp.whatsapp.view} target={props.whatsapp.whatsappTarget} chatId={props.params.chatId} messages={props.whatsapp.messages} onChanged={() => void props.whatsapp.whatsapp.reload()} onSendPending={props.whatsapp.sendPending} /></View> : null}
       {shown === 'account' && target ? <View className="bg-fondo-chat" style={cover}><ClientAccountPanel target={target} services={client.services} chatId={params.chatId} /></View> : null}
       {shown === 'checklist' ? (
         <View className="bg-fondo-chat" style={cover}>

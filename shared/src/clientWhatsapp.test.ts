@@ -21,6 +21,12 @@ import {
   whatsappHeaderLine,
   whatsappPeopleLine,
   whatsappTimeline,
+  whatsappBatchText,
+  whatsappOutgoing,
+  whatsappUploadFields,
+  whatsappUploadOf,
+  whatsappUploadOfChoice,
+  whatsappUploadsFor,
 } from './clientWhatsapp.js';
 import { channelTabs } from './clientAccess.js';
 import { validateClientState } from './clientChannels.js';
@@ -242,5 +248,50 @@ describe('the group read in the tab (José 24/12: «muéstralo solo para admins�
     expect(whatsappPeopleLine([{ name: 'Ana' }, { name: 'Luis' }, { name: 'Pedro' }, { name: 'Rosa' }])).toBe('Escriben: Ana, Luis y 2 más');
     expect(whatsappPeopleLine([{ name: 'Ana' }])).toBe('Escriben: Ana');
     expect(whatsappPeopleLine([])).toBe('');
+  });
+});
+
+describe('files sent from the tab composer (José 24/12)', () => {
+  const choice = { key: GROUP.id, serviceId: 'srv-1' };
+
+  it('every file of one send names the same batch, how many go and the group', () => {
+    expect(whatsappUploadOfChoice(choice, 3, 'almx12abc')).toEqual({ groupKey: GROUP.id, serviceId: 'srv-1', batch: 'almx12abc', total: 3 });
+    expect(whatsappUploadOfChoice({ key: GROUP.id }, 1, 'almx12abc')).toEqual({ groupKey: GROUP.id, batch: 'almx12abc', total: 1 });
+  });
+
+  it('one upload per file: up to 20 share a batch, the 21st starts the next', () => {
+    let made = 0;
+    const uploads = whatsappUploadsFor(choice, 22, () => `almx12ba${(made += 1)}`);
+    expect(uploads).toHaveLength(22);
+    expect(new Set(uploads.slice(0, 20).map((one) => one.batch))).toEqual(new Set(['almx12ba1']));
+    expect(uploads[0]!.total).toBe(20);
+    expect(uploads[21]).toEqual({ groupKey: GROUP.id, serviceId: 'srv-1', batch: 'almx12ba2', total: 2 });
+    expect(whatsappUploadsFor(choice, 0, () => 'x')).toEqual([]);
+  });
+
+  it('the server reads the body back, and refuses a person chat, a bad batch or more than 20', () => {
+    const fields = whatsappUploadFields(whatsappUploadOfChoice(choice, 2, 'almx12abc'));
+    expect(whatsappUploadOf(fields)).toEqual({ groupKey: GROUP.id, serviceId: 'srv-1', batch: 'almx12abc', total: 2 });
+    expect(whatsappUploadOf({ ...fields, waGroupKey: '51999999999@s.whatsapp.net' })).toBeNull();
+    expect(whatsappUploadOf({ ...fields, waBatch: 'a b' })).toBeNull();
+    expect(whatsappUploadOf({ ...fields, waTotal: '21' })).toBeNull();
+    expect(whatsappUploadOf({ ...fields, waTotal: '0' })).toBeNull();
+    expect(whatsappUploadOf({})).toBeNull();
+  });
+
+  it('the tab line takes each caption once, in order, and none when no file had one', () => {
+    expect(whatsappBatchText([' Avance km 3 ', undefined, 'Avance km 3', 'Tramo 2'])).toBe('Avance km 3\nTramo 2');
+    expect(whatsappBatchText([undefined, ' '])).toBeUndefined();
+  });
+
+  it('what is still going up groups by batch, in the order it was sent, and leaves out the chat files', () => {
+    const one = { key: 'a', whatsapp: whatsappUploadOfChoice(choice, 2, 'almx12aaa') };
+    const two = { key: 'b', whatsapp: whatsappUploadOfChoice(choice, 1, 'almx12bbb') };
+    const three = { key: 'c', whatsapp: one.whatsapp };
+    const chat = { key: 'd' };
+    expect(whatsappOutgoing([one, chat, two, three])).toEqual([
+      { batch: 'almx12aaa', total: 2, items: [one, three] },
+      { batch: 'almx12bbb', total: 1, items: [two] },
+    ]);
   });
 });

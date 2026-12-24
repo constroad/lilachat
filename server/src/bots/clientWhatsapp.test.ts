@@ -143,6 +143,14 @@ describe('the group read in the tab (José 24/12: «muéstralo solo para admins�
     expect((await request(app).get(base()).set(auth(ana))).status).toBe(403);
   });
 
+  it('a photo a person of Obrix wrote into the mirror is theirs, not «Alguien del grupo» (José 24/12, OBRA AUCALLAMA)', async () => {
+    const space = await mirror(jose, GROUP.id, [{ body: 'del cliente', name: 'Ing. Pérez', minutesAgo: 20 }]);
+    const mirrorChat = (await ChatModel.findOne({ workspaceId: space }).lean())!._id;
+    await MessageModel.create({ chatId: mirrorChat, seq: 9, senderId: jose, clientKey: 'own-1', kind: 'image', media: { mediaId: 'o1', url: '/media/g/o.jpg', mime: 'image/jpeg' }, at: new Date(NOW.getTime() - 5 * 60_000) });
+    const reply = await request(app).get(base()).set(auth(jose));
+    expect(reply.body.group.messages.map((one: { author: string | null }) => one.author)).toEqual(['Ing. Pérez', 'José']);
+  });
+
   it('without a mirror of its groups there is no group to read', async () => {
     await mirror(jose, '120363999999999999@g.us', [{ body: 'otro grupo', name: 'X', minutesAgo: 1 }]);
     expect((await request(app).get(base()).set(auth(jose))).body.group).toBeNull();
@@ -287,6 +295,54 @@ describe('POST whatsapp/forward', () => {
     expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [4], answer: 'skip' })).status).toBe(400);
     expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: '999@g.us' })).status).toBe(400);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('files sent from the tab composer (José 24/12: «en el tab de WhatsApp no podemos enviar adjuntos»)', () => {
+  const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4e00000000049454e44ae426082', 'hex');
+  const uploads = buildApp({ mediaUploader: { async upload(params) { return { ok: true, media: { url: `/files/${params.fileName}`, storageName: `st-${params.fileName}`, sizeBytes: params.bytes.length } }; } } });
+  const upload = (userId: Types.ObjectId, key: string, fields: Record<string, string>) => {
+    const sent = request(uploads).post('/api/media').set(auth(userId)).field('chatId', String(chatId)).field('clientKey', key);
+    for (const [name, value] of Object.entries(fields)) sent.field(name, value);
+    return sent.attach('file', PNG, { filename: `${key}.png`, contentType: 'image/png' });
+  };
+  const batch = (total: number, extra: Record<string, string> = {}) => ({ waGroupKey: OWN.id, waServiceId: 'srv-320', waBatch: 'almx12abc', waTotal: String(total), albumId: 'almx12abc', ...extra });
+
+  it('the batch goes to the group once its last file is up: one album, each file with its own caption, and the tab lists it', async () => {
+    await upload(jose, 'u1', batch(2, { caption: 'Avance km 3' })).expect(201);
+    expect(calls).toEqual([]);
+    await upload(jose, 'u2', batch(2, { caption: 'Tramo 2' })).expect(201);
+    await settle();
+    expect(calls.map((one) => [one.tool, one.serviceId, one.context.mensaje ?? null])).toEqual([[WHATSAPP_FILES_TOOL, 'srv-320', 'Avance km 3'], [WHATSAPP_FILES_TOOL, 'srv-320', 'Tramo 2']]);
+    expect(calls[0]!.context.album).toEqual({ id: expect.any(String), fotos: 2, videos: 0 });
+    const sent = await MessageModel.find({ chatId, clientKey: { $in: ['u1', 'u2'] } }).sort({ seq: 1 }).lean();
+    expect(sent.map((one) => one.whatsappForward?.status)).toEqual(['sent', 'sent']);
+    const log = (await request(app).get(base()).set(auth(jose))).body.log;
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ kind: 'files', text: 'Avance km 3\nTramo 2', group: OWN.name, status: 'sent', files: sent.map((one) => ({ seq: one.seq, kind: 'image' })) });
+  });
+
+  it('a retried upload never sends twice', async () => {
+    await upload(jose, 'u1', batch(1)).expect(201);
+    await settle();
+    await upload(jose, 'u1', batch(1)).expect(200);
+    await settle();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('a member who is not an admin only posts in the chat: nothing goes to the group', async () => {
+    await upload(ana, 'a1', batch(1)).expect(201);
+    await settle();
+    expect(calls).toEqual([]);
+    expect(await ClientWhatsappEntryModel.countDocuments()).toBe(0);
+  });
+
+  it('a group that is no longer the client\'s leaves the files in the chat and a failed line in the tab, to send again', async () => {
+    await upload(jose, 'u1', batch(1, { waGroupKey: '120363999999999999@g.us', waServiceId: '' })).expect(201);
+    await settle();
+    expect(calls).toEqual([]);
+    const entry = await ClientWhatsappEntryModel.findOne().lean();
+    expect(entry).toMatchObject({ kind: 'files', status: 'failed', message: 'Ese grupo ya no es de este cliente.' });
   });
 });
 

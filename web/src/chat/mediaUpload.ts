@@ -24,7 +24,7 @@ export function subirArchivo(datos: DatosDeSubida & { jwt: string; mime: string 
   const transport = xhrTransport({ create: () => new XMLHttpRequest() as unknown as XhrLike, readChunk: (range) => datos.archivo.slice(range.start, range.end), timeoutMs: UPLOAD_TIMEOUT_MS });
   // A shot of Lilachat's camera carries its stamp (José 13/11): the server burns it once, as from the APK.
   const stamp = datos.archivo instanceof File ? stampOfFile(datos.archivo) : undefined;
-  const fields = { chatId: datos.chatId, clientKey: datos.clientKey, fileName: datos.nombre, mimeType: datos.mime, caption: datos.caption, width: datos.width, height: datos.height, durationMs: datos.durationMs, onda: datos.onda, albumId: datos.albumId, target: datos.target, stamp };
+  const fields = { chatId: datos.chatId, clientKey: datos.clientKey, fileName: datos.nombre, mimeType: datos.mime, caption: datos.caption, width: datos.width, height: datos.height, durationMs: datos.durationMs, onda: datos.onda, albumId: datos.albumId, target: datos.target, whatsapp: datos.whatsapp, stamp };
   return sendChatFile({ origin: '', token: datos.jwt, transport, store: resumeStore, stop: datos.signal }, { size: datos.archivo.size, fields }, datos.onProgreso).then((sent) =>
     sent.kind === 'failed' ? { ok: false, message: sent.reason, reintentable: sent.retryable } : leerRespuesta(sent.status, sent.text)
   );

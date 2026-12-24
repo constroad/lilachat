@@ -21,6 +21,15 @@ describe('chatUploadFieldsOf', () => {
     expect(fields.width).toBeUndefined();
   });
 
+  it('a file of the WhatsApp tab names its group and its batch, and the server reads them back the same', async () => {
+    const { whatsappUploadOf } = await import('./clientWhatsapp.js');
+    const whatsapp = { groupKey: '120363000000000001@g.us', serviceId: 'srv-1', batch: 'almx12abc', total: 3 };
+    const fields = chatUploadFieldsOf({ ...base, caption: 'Avance', whatsapp });
+
+    expect(fields).toMatchObject({ caption: 'Avance', waGroupKey: whatsapp.groupKey, waServiceId: 'srv-1', waBatch: 'almx12abc', waTotal: '3' });
+    expect(whatsappUploadOf(fields)).toEqual(whatsapp);
+  });
+
   it('a secret chat sends nothing readable beside the encrypted file', () => {
     const envelope = { v: 1 as const, nonce: 'bm9uY2U=', ciphertext: 'c2VjcmV0bw==' };
     const fields = chatUploadFieldsOf({ ...base, caption: 'secreto', sealed: { envelope, kind: 'video' } });

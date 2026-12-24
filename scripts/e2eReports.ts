@@ -27,7 +27,8 @@ const textOf = (answer: ToolAnswer): string => answer.content?.map((part) => par
 function replyOf(answer: ToolAnswer): Raw {
   const field = answer.structuredContent?.campo;
   if (answer.isError) return { errors: { [typeof field === 'string' ? field : '_']: textOf(answer) } };
-  return { response_type: 'ephemeral', text: textOf(answer), shareable: false };
+  // As agentes 4183291 (24/12): the tool's structuredContent rides as `data`, so «Agregar al informe» learns its fotoId.
+  return { response_type: 'ephemeral', text: textOf(answer), shareable: false, ...(answer.structuredContent ? { data: answer.structuredContent } : {}) };
 }
 
 async function submitted(data: Raw, post: Post): Promise<Raw> {

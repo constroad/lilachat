@@ -2,6 +2,8 @@
  * Los errores de la mensajería (salieron de `chatService` el 20/10 para que
  * otros módulos —acuses, hilos— los usen sin importar el servicio entero).
  */
+import { BLOCKED_SEND_BY_ME, BLOCKED_SEND_UNDELIVERED } from '@lilachat/shared';
+
 /** Chat ajeno o inexistente: el mismo error para los dos, a propósito. */
 export class ForbiddenChatError extends Error {
   constructor() {
@@ -27,7 +29,7 @@ export class CifradoRequeridoError extends ForbiddenChatError {
 export class BlockedContactError extends ForbiddenChatError {
   constructor(blockedByMe: boolean) {
     super();
-    this.message = blockedByMe ? 'Desbloquea este contacto para escribirle.' : 'No se pudo entregar el mensaje.';
+    this.message = blockedByMe ? BLOCKED_SEND_BY_ME : BLOCKED_SEND_UNDELIVERED;
     this.name = 'BlockedContactError';
   }
 }

@@ -153,7 +153,7 @@ export function Shell({ credential, refrescoResuelto, logout, manejar401 }: Prop
     onReacciones: (dato) => eventos.current.onReacciones?.(dato),
     onHidden: (dato) => eventos.current.onHidden?.(dato),
     onCambioDeChat: (dato) => {
-      eventos.current.onCambioDeChat?.();
+      eventos.current.onCambioDeChat?.(dato);
       eventoDeEspacio.current({ type: 'changed', chatId: dato.chatId });
     },
     onSpacesChanged: () => espaciosCambiaron.current(),

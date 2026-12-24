@@ -9,6 +9,7 @@ import { sendMessage } from './chatService.js';
 import { contactIdsOf } from './presenceModes.js';
 import { isBlockedChat } from './blockedContacts.js';
 import { buildApp } from './app.js';
+import { BLOCKED_SEND_UNDELIVERED } from '@lilachat/shared';
 import { signSession } from './sessions.js';
 
 /** Pending 9: blocked contacts, like WhatsApp. The 1:1 closes both ways; groups stay as they are. */
@@ -79,6 +80,19 @@ describe('blocked contacts', () => {
     await unblock(ana, me).expect(200);
     await sendMessage({ chatId: directId, senderId: me, clientKey: 'm2', body: 'hola' });
     expect((await request(app).get('/api/me/blocked').set(auth(me)).expect(200)).body.blocked).toEqual([]);
+  });
+
+  it('what a block refused goes in once unblocked, with the same clientKey (Aracely 24/12)', async () => {
+    // Arrange: José blocks Ana and her message is refused
+    await block(me, ana).expect(200);
+    await expect(sendMessage({ chatId: directId, senderId: ana, clientKey: 'a-19dic', body: 'Llegas?' })).rejects.toThrow(BLOCKED_SEND_UNDELIVERED);
+    // Act: José unblocks, and her phone sends the same message again
+    await unblock(me, ana).expect(200);
+    const retried = await sendMessage({ chatId: directId, senderId: ana, clientKey: 'a-19dic', body: 'Llegas?' });
+    // Assert: stored once, and a new one goes too
+    expect(retried.duplicate).toBe(false);
+    await sendMessage({ chatId: directId, senderId: ana, clientKey: 'a-24dic', body: 'Hola' });
+    expect((await MessageModel.find({ chatId: directId }).sort({ seq: 1 }).lean()).map((message) => message.body)).toEqual(['Llegas?', 'Hola']);
   });
 
   it('a 1:1 opened after the block is born closed', async () => {

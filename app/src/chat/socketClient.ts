@@ -139,6 +139,14 @@ export function alConectar(listener: () => void): () => void {
   return () => alConectarListeners.delete(listener);
 }
 
+/** Who hears that a chat changed (`chat.changed`: members, name, a block lifted), with no screen open. */
+const chatChangedListeners = new Set<(chatId: string) => void>();
+
+export function onChatChanged(listener: (chatId: string) => void): () => void {
+  chatChangedListeners.add(listener);
+  return () => chatChangedListeners.delete(listener);
+}
+
 /** Who renews the session when the server refuses the socket for it: socket.io does not retry that refusal. */
 const sessionRejectedListeners = new Set<() => void>();
 
@@ -208,6 +216,11 @@ export function connectSocket(token: string): Socket {
   });
   // Encuestas, eventos y recordatorios del grupo en vivo (19/10).
   socket.on('ref.changed', avisarTarjeta);
+  // An unblock tells both sides with this (Aracely 24/12): the send queue tries again what the block refused.
+  socket.on('chat.changed', (data: { chatId?: unknown }) => {
+    if (typeof data?.chatId !== 'string') return;
+    for (const listener of chatChangedListeners) listener(data.chatId);
+  });
   listenPresence(socket);
   listenPresenceStatus(socket);
   // The linked web asks this phone for contact names (20/10, option «b»).

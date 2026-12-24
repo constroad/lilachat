@@ -26,6 +26,7 @@ import type { MencionEnMensaje } from './menciones.js';
 import type { LiveLocationMinutes } from './liveLocation.js';
 import type { SharedLocation } from './sharedLocation.js';
 import { aplicarReaccion, type Reaccion } from './reacciones.js';
+import { refusedByBlock } from './blockedContacts.js';
 
 /** What a queued reaction, edit or delete does to message `seq`. `emoji: null` removes the reaction; `body` is the new text. */
 export type QueuedTarget = { seq: number; emoji?: string | null; body?: string };
@@ -169,6 +170,22 @@ export function reintentarEnLaCola(queue: OutboxItem[], clientKey: string): Outb
     if (item.clientKey !== clientKey) return item;
     const { fallo: _fallo, ...limpio } = item;
     return { ...limpio, attempts: 0 };
+  });
+}
+
+/**
+ * What a block refused goes again, each in its place (Aracely 24/12: José unblocked her and her two messages stayed
+ * «No se envió» for good, so she said she could not write to him). The queue calls it on connect and when a chat
+ * changes (an unblock tells both sides); still blocked, the server refuses again and the bubble stays as it was.
+ * With `chatId`, only that chat. Nothing to retry: the same queue.
+ */
+export function retryBlockRefused(queue: OutboxItem[], chatId?: string): OutboxItem[] {
+  const waits = (item: OutboxItem) => refusedByBlock(item.fallo) && (chatId === undefined || item.chatId === chatId);
+  if (!queue.some(waits)) return queue;
+  return queue.map((item) => {
+    if (!waits(item)) return item;
+    const { fallo: _fallo, ...clean } = item;
+    return { ...clean, attempts: 0 };
   });
 }
 

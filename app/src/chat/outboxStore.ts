@@ -8,9 +8,10 @@ import {
   nextPending,
   reintentarEnLaCola,
   resolveOutcome,
+  retryBlockRefused,
   type OutboxItem,
 } from '@lilachat/shared';
-import { alConectar, sendActionOverSocket, sendOverSocket } from './socketClient';
+import { alConectar, onChatChanged, sendActionOverSocket, sendOverSocket } from './socketClient';
 import { sendQueuedHttp } from './sendQueuedHttp';
 import { anotarEnvio } from './reenviar/frecuenciasDeEnvio';
 import { measureWork, timed } from '../diagnostico/frameMonitor';
@@ -106,7 +107,25 @@ export async function queueMessage(item: OutboxItem): Promise<void> {
  * (FL8). Antes solo la vaciaba la pantalla de un chat: escrito sin red, se
  * volvía a la lista y nada salía hasta reabrir alguno.
  */
-alConectar(() => void drainOutbox());
+alConectar(() => void retryWhatABlockRefused());
+
+/**
+ * What a block refused goes again (Aracely 24/12: unblocked, her two messages stayed «No se envió» for good). On
+ * every connect, for an unblock that happened with the app closed, and when that chat changes, which is how the
+ * server tells both sides of an unblock. Still blocked, the server refuses again and the bubble stays as it was.
+ */
+async function retryWhatABlockRefused(chatId?: string): Promise<void> {
+  await hydrateOutbox();
+  const next = retryBlockRefused(queue, chatId);
+  if (next !== queue) {
+    queue = next;
+    notify();
+    await persist();
+  }
+  void drainOutbox();
+}
+
+onChatChanged((chatId) => void retryWhatABlockRefused(chatId));
 
 /** «Reintentar» sobre un mensaje que no se envió. */
 export async function reintentarMensaje(clientKey: string): Promise<void> {

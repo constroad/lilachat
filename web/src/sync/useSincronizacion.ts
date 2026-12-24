@@ -7,7 +7,7 @@ import type { Socket } from 'socket.io-client';
 import { api } from '../api';
 import { crearUltimaGana } from './ultimaGana';
 import { ignoreClosedBase, usableBase, type BaseLocal } from '../local/baseLocal';
-import { descartarEnvio, drenarCola, encolarEnvio, reintentarEnvio } from '../local/colaDeEnvio';
+import { descartarEnvio, drenarCola, encolarEnvio, reintentarEnvio, retryBlockRefusedSends } from '../local/colaDeEnvio';
 import { applyDriveCopy, applyLinkCard, applyReportCopies, aplicarBorrado, aplicarEdicion, aplicarEntrante, aplicarReacciones, aplicarResumenDeHilo, guardarChats, guardarPagina } from '../local/mensajesLocales';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 import { sendActionBySocket, enviarPorSocket, pedirSincronizacion, type ResultadoDeAccion } from './envioPorSocket';
@@ -92,12 +92,14 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
     if (!conectado || !base) return;
     void (async () => {
       await sincronizar({ base, pedir: (cursores) => pedirSincronizacion(socket.current, cursores) });
+      // An unblock while this tab was closed: what the block refused goes again (Aracely 24/12).
+      await retryBlockRefusedSends(base);
       await drenar();
       await reloadChats();
     })().catch(ignoreClosedBase);
   }, [conectado, base, socket, drenar, reloadChats]);
 
-  const eventos = useEventosEnVivo({ base, yo, chatAbierto, recargarPronto });
+  const eventos = useEventosEnVivo({ base, yo, chatAbierto, recargarPronto, drenar });
 
   // José 18/11: `msg.link` rewrites the stored card, so the bubble of a notes chat redraws from the local base.
   useEffect(() => {
@@ -129,7 +131,7 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
 }
 
 /** What the socket says, written into the local base and the chat list (the handlers `useSocket` calls). */
-function useEventosEnVivo({ base, yo, chatAbierto, recargarPronto }: { base: BaseLocal | null; yo: string; chatAbierto: string | null; recargarPronto: () => void }) {
+function useEventosEnVivo({ base, yo, chatAbierto, recargarPronto, drenar }: { base: BaseLocal | null; yo: string; chatAbierto: string | null; recargarPronto: () => void; drenar: () => Promise<void> }) {
   const abiertoRef = useRef(chatAbierto);
   abiertoRef.current = chatAbierto;
   /** Lo que cada miembro acusó en vivo, por chat (el mínimo de un grupo lo necesita). */
@@ -158,12 +160,16 @@ function useEventosEnVivo({ base, yo, chatAbierto, recargarPronto }: { base: Bas
         if (base) void aplicarEdicion(base, dato);
         enLaFila(dato.chatId, (chats) => aplicarEdicionALista(chats, dato));
       },
-      onCambioDeChat: () => recargarPronto(),
+      onCambioDeChat: (dato: { chatId: string }) => {
+        recargarPronto();
+        // An unblock tells both sides with this (Aracely 24/12): what the block refused in that chat goes again.
+        if (base && typeof dato?.chatId === 'string') void retryBlockRefusedSends(base, dato.chatId).then(drenar).catch(ignoreClosedBase);
+      },
       onHilo: (dato: { chatId: string; raiz: number; hilo: NonNullable<ChatMessage['hilo']> }) => base && void aplicarResumenDeHilo(base, dato),
       onReacciones: (dato: { chatId: string; seq: number; reacciones: Reaccion[] }) => base && void aplicarReacciones(base, dato),
       onHidden: (dato: { chatId: string; seqs: number[] }) => base && void hideManyLocally(base, dato.chatId, dato.seqs),
     };
-  }, [base, yo, recargarPronto]);
+  }, [base, yo, recargarPronto, drenar]);
   return eventos;
 }
 

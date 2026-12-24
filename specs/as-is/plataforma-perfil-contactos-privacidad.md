@@ -37,6 +37,16 @@ Fuentes: código, `git log`, `specs/ARCHITECTURE.spec.md` §93, §106, §165, §
 - **Bloqueados** (`server/src/blockedContacts.ts`, `/api/me/blocked`): `GET`, `POST`,
   `DELETE /:userId`. Un bloqueo corta llamadas, mensajes en ese chat y presencia en las
   dos direcciones.
+  - **Al desbloquear, lo que el bloqueo frenó sale solo (24/12, caso Aracely).** El server
+    rechaza con `BLOCKED_SEND_BY_ME` o `BLOCKED_SEND_UNDELIVERED` (`shared/src/blockedContacts.ts`,
+    los mismos textos que usa `erroresDelChat.ts`). La cola de envío reconoce esos rechazos
+    (`refusedByBlock`, `retryBlockRefused` en `shared/src/outbox.ts`) y los vuelve a mandar en
+    su lugar: en cada conexión (APK `outboxStore.ts`, web `retryBlockRefusedSends` en
+    `web/src/local/colaDeEnvio.ts` desde `useSincronizacion.ts`) y cuando llega `chat.changed`
+    de ese chat, que `unblockUser` manda a los dos lados (APK `onChatChanged` de
+    `socketClient.ts`; web `onCambioDeChat` con su `chatId`). Si sigue bloqueado, el server
+    vuelve a rechazar y la burbuja queda «No se envió». Antes quedaban fallidos para siempre y
+    la persona bloqueada creía que no podía escribir. Los otros rechazos no se reintentan solos.
 - **Presencia** (`presence.ts`): en memoria del proceso. **Modos**
   (`presenceModes.ts`): En línea, Ausente, Ocupado, Invisible, y si se muestra «últ.
   vez». Invisible no avisa ni guarda la última vez.

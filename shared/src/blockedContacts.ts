@@ -6,6 +6,19 @@
 /** In my 1:1 with someone I blocked, instead of the composer. */
 export const BLOCKED_BY_ME_COMPOSER = 'Bloqueaste a este contacto. Desbloquéalo desde su info para escribirle.';
 
+/**
+ * What the server answers to a message in a blocked 1:1 (`BlockedContactError`): whoever blocked is told how to
+ * undo it; the other side gets a plain refusal and never learns why.
+ */
+export const BLOCKED_SEND_BY_ME = 'Desbloquea este contacto para escribirle.';
+export const BLOCKED_SEND_UNDELIVERED = 'No se pudo entregar el mensaje.';
+
+/**
+ * Whether a send was refused by a block, which can lift (Aracely 24/12): the send queue tries those again instead
+ * of keeping «No se envió» for good. Read from the refusal's words, so the messages already stuck on a phone count.
+ */
+export const refusedByBlock = (reason: string | undefined): boolean => reason === BLOCKED_SEND_BY_ME || reason === BLOCKED_SEND_UNDELIVERED;
+
 /** The question and what blocking does, apart: the web asks with a title and a text (José 27/11). */
 export const blockConfirmTitle = (name: string) => `¿Bloquear a ${name}?`;
 export const BLOCK_CONFIRM_DETAIL = 'No podrá llamarte ni escribirte por este chat, y ninguno verá si el otro está en línea. Los grupos en común siguen igual.';

@@ -19,9 +19,11 @@ import {
   nextPending,
   reintentarEnLaCola,
   resolveOutcome,
+  retryBlockRefused,
   retryDelayMs,
   type OutboxItem,
 } from './outbox.js';
+import { BLOCKED_SEND_BY_ME, BLOCKED_SEND_UNDELIVERED } from './blockedContacts.js';
 
 const item = (overrides: Partial<OutboxItem> = {}): OutboxItem => ({
   clientKey: 'ck-1',
@@ -170,6 +172,40 @@ describe('fallidos en la cola', () => {
     const cola = [item({ clientKey: 'a', fallo: 'x' }), item({ clientKey: 'b' })];
 
     expect(descartarDeLaCola(cola, 'a').map((entry) => entry.clientKey)).toEqual(['b']);
+  });
+});
+
+describe('retryBlockRefused (Aracely 24/12)', () => {
+  const other = '6a7e17a94f3b25138a1f5a10';
+
+  it('what a block refused, on either side, goes again in its place; other refusals stay', () => {
+    // Arrange: two refused by the block, one by something else, one still waiting
+    const queue = [
+      item({ clientKey: 'a', fallo: BLOCKED_SEND_UNDELIVERED, attempts: 1 }),
+      item({ clientKey: 'b', fallo: 'Este chat es secreto: solo acepta mensajes cifrados.' }),
+      item({ clientKey: 'c', fallo: BLOCKED_SEND_BY_ME }),
+      item({ clientKey: 'd' }),
+    ];
+    // Act
+    const result = retryBlockRefused(queue);
+    // Assert
+    expect(result.map((entry) => [entry.clientKey, entry.fallo ?? null, entry.attempts])).toEqual([
+      ['a', null, 0],
+      ['b', 'Este chat es secreto: solo acepta mensajes cifrados.', 0],
+      ['c', null, 0],
+      ['d', null, 0],
+    ]);
+    expect(nextPending(result)?.clientKey).toBe('a');
+  });
+
+  it('with a chat, only that chat; with nothing to retry, the same queue', () => {
+    const queue = [item({ clientKey: 'a', fallo: BLOCKED_SEND_UNDELIVERED }), item({ clientKey: 'b', chatId: other, fallo: BLOCKED_SEND_UNDELIVERED })];
+
+    const result = retryBlockRefused(queue, other);
+
+    expect(result.map((entry) => entry.fallo ?? null)).toEqual([BLOCKED_SEND_UNDELIVERED, null]);
+    const clean = [item({ clientKey: 'z', fallo: 'otra cosa' })];
+    expect(retryBlockRefused(clean)).toBe(clean);
   });
 });
 

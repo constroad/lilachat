@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { OutboxItem, SendOutcome } from '@lilachat/shared';
+import { BLOCKED_SEND_UNDELIVERED, type OutboxItem, type SendOutcome } from '@lilachat/shared';
 import { BaseLocal } from './baseLocal';
-import { drenarCola, encolarEnvio, reintentarEnvio, descartarEnvio } from './colaDeEnvio';
+import { drenarCola, encolarEnvio, reintentarEnvio, descartarEnvio, retryBlockRefusedSends } from './colaDeEnvio';
 import { mensajesDelChat } from './mensajesLocales';
 
 let base: BaseLocal;
@@ -214,5 +214,34 @@ describe('reactions, edits and deletes in the web queue (José 18/12)', () => {
     await encolarEnvio(base, { clientKey: 's1', chatId: 'c1', kind: 'sticker', stickerId: 'st9', queuedAt: '2026-12-18T15:00:00.000Z', attempts: 0 });
     await drenarCola({ base, yo: 'u1', enviar: server([{ status: 'sent', seq: 9 }]).enviar });
     expect(await mensajesDelChat(base, 'c1', 50)).toEqual([]);
+  });
+});
+
+describe('retryBlockRefusedSends (Aracely 24/12)', () => {
+  it('what a block refused goes again once the block lifts; other refusals and other chats stay', async () => {
+    // Arrange: refused while José blocked her
+    nuevaBase();
+    await encolarEnvio(base, envio('llegas'));
+    await encolarEnvio(base, { ...envio('otro-chat', '2026-10-19T15:00:01.000Z'), chatId: 'c2' });
+    await encolarEnvio(base, envio('secreto', '2026-10-19T15:00:02.000Z'));
+    const blocked = server([
+      { status: 'rejected', httpStatus: 403, message: BLOCKED_SEND_UNDELIVERED },
+      { status: 'rejected', httpStatus: 403, message: BLOCKED_SEND_UNDELIVERED },
+      { status: 'rejected', httpStatus: 403, message: 'Este chat es secreto: solo acepta mensajes cifrados.' },
+    ]);
+    await drenarCola({ base, yo: 'yo', enviar: blocked.enviar });
+    // Act: José unblocks and the chat c1 changes
+    await retryBlockRefusedSends(base, 'c1');
+    const open = server([{ status: 'sent', seq: 7 }]);
+    await drenarCola({ base, yo: 'yo', enviar: open.enviar });
+    // Assert
+    expect(open.recibidos).toEqual(['llegas']);
+    expect((await base.cola.toArray()).map((item) => [item.clientKey, item.fallo])).toEqual([
+      ['otro-chat', BLOCKED_SEND_UNDELIVERED],
+      ['secreto', 'Este chat es secreto: solo acepta mensajes cifrados.'],
+    ]);
+    // Without a chat (a reconnect), every chat's block refusals go again
+    await retryBlockRefusedSends(base);
+    expect((await base.cola.get('otro-chat'))?.fallo).toBeUndefined();
   });
 });

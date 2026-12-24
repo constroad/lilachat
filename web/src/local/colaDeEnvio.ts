@@ -4,6 +4,7 @@ import {
   isActionKind,
   nextPending,
   resolveOutcome,
+  retryBlockRefused,
   type OutboxEffect,
   type OutboxItem,
   type SendOutcome,
@@ -49,6 +50,20 @@ export const reintentarEnvio = (base: BaseLocal, clientKey: string) =>
     delete item.fallo;
     item.attempts = 0;
   });
+
+/**
+ * What a block refused goes again (Aracely 24/12: unblocked, her messages stayed «No se envió» for good): on every
+ * connect, and for that chat when it changes, which is how the server tells both sides of an unblock. The next
+ * drain sends them; still blocked, the server refuses again and the bubble stays as it was.
+ */
+export async function retryBlockRefusedSends(base: BaseLocal, chatId?: string): Promise<void> {
+  await base.transaction('rw', base.cola, async () => {
+    const queue = await base.cola.toArray();
+    const next = retryBlockRefused(queue, chatId);
+    if (next === queue) return;
+    for (const [index, item] of next.entries()) if (item !== queue[index]) await base.cola.put(item);
+  });
+}
 
 export const descartarEnvio = (base: BaseLocal, clientKey: string) => base.cola.delete(clientKey);
 

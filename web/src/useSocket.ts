@@ -7,6 +7,7 @@ import type { Reaccion } from '@lilachat/shared';
 import { announceChatListsChanged } from './chat/chatLists/chatListsEvents';
 import { receiveLinksChanged, receiveMessageLink } from './chat/links/linkNotesStore';
 import { receiveDriveCopy } from './chat/driveSave/driveSaveStore';
+import { receiveReportCopies } from './chat/reportPhotoSave/reportPhotoStore';
 import { receiveClientWhatsapp } from './spaces/clients/whatsapp/clientWhatsappStore';
 import { receivePresence, receivePresenceSnapshot } from './presence/presenceStatus';
 import { announceSocketTurn } from './socketTurn';
@@ -210,6 +211,8 @@ export function useSocket(params: {
     socket.on('msg.link', receiveMessageLink);
     // José 22/12: where a photo of a client's channel went in a service's Drive.
     socket.on('msg.driveCopy', receiveDriveCopy);
+    // José 23/12: the draft reports a photo of a client's channel went to.
+    socket.on('msg.reportCopy', receiveReportCopies);
     // José 23/12: the client's WhatsApp group changed for that channel (a send, a «No», a message).
     socket.on('client.whatsapp', receiveClientWhatsapp);
     socket.on('chat.links.changed', receiveLinksChanged);

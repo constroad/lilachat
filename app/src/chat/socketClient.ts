@@ -1,5 +1,5 @@
 import type { LiveLocation } from '@lilachat/shared';
-import type { BotCard, DriveCopy, GalleryItem, LinkCard } from '@lilachat/shared';
+import type { BotCard, DriveCopy, GalleryItem, LinkCard, ReportCopy } from '@lilachat/shared';
 import type { MencionEnMensaje, MessageRef, ResumenDeHiloEnCliente, Reaccion } from '@lilachat/shared';
 import { actionSendOutcome, avisarTarjeta, isActionKind, refrescarTodas, rescueUploads, type OutboxItem, type SendOutcome } from '@lilachat/shared';
 import { io, type Socket } from 'socket.io-client';
@@ -51,6 +51,8 @@ export type ServerMessage = {
   link?: LinkCard;
   /** Where its photo, video or document was kept in a client's service Drive (José 22/12). */
   driveCopy?: DriveCopy;
+  /** The draft reports its photo went to (José 23/12, `msg.reportCopy`). */
+  reportCopies?: ReportCopy[];
   /** El sobre cifrado, en chats secretos (F9). Llega en vez de `body`. */
   envelope?: { v: 1; nonce: string; ciphertext: string };
   /** La encuesta o el evento que publica este mensaje (18/10): se dibuja como tarjeta. */

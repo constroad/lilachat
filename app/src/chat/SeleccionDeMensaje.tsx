@@ -3,7 +3,7 @@ import { Pressable, Text, ToastAndroid, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, CornerUpLeft, EllipsisVertical, Flag, FolderUp, Forward, Info, MessageCircle, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Trash2, X } from 'lucide-react-native';
-import { DRIVE_SAVE_ACTION, REPORT_ACTION_LABEL, canReportMessage, isDriveSavable, puedeEditar } from '@lilachat/shared';
+import { DRIVE_SAVE_ACTION, REPORT_ACTION_LABEL, REPORT_PHOTO_ACTION, canReportMessage, isDriveSavable, puedeEditar, reportPhotoOffer } from '@lilachat/shared';
 import { accionesDeMensaje, accionesDeVarios, forwardsByReference, planDeReenvio, textoParaCopiar } from '@lilachat/shared';
 import { ForwardScreen } from './reenviar/ForwardScreen';
 import { useMargenes } from '../ui/useMargenes';
@@ -16,6 +16,7 @@ import type { DestacadosDelChat } from './destacados/useDestacadosDelChat';
 import { useAvailableWidth } from '../ui/availableWidth';
 import { Alert } from '../ui/ask/alert';
 import { whatsappActionOffered } from '../spaces/clients/whatsapp/clientWhatsappStore';
+import { ReportPulseIcon } from './reportPhotoSave/ReportPhotoParts';
 
 const avisar = (texto: string) => ToastAndroid.show(texto, ToastAndroid.SHORT);
 
@@ -63,6 +64,8 @@ export function SeleccionDeMensaje(params: {
   onGuardarEnDrive?: (seqs: number[]) => void;
   /** «Enviar al grupo de WhatsApp» (José 23/12): a client's channel with a group, for a space admin, on photos, videos and documents. */
   onEnviarAlGrupo?: (seqs: number[]) => void;
+  /** «Agregar al informe» (José 23/12): a client's channel, for who sees its reports; on only when all are photos, and then it pulses. */
+  onAgregarAlInforme?: (seqs: number[]) => void;
 }) {
   const colores = useColores();
   const margenes = useMargenes();
@@ -105,6 +108,7 @@ export function SeleccionDeMensaje(params: {
   );
   const seqs = mensajes.map((uno) => uno.seq);
   if (!mensaje) return null;
+  const reportOffer = params.onAgregarAlInforme ? reportPhotoOffer(mensajes) : { offered: false, addable: false };
   const reportable = mensajes.length === 1 && canReportMessage({ mine: mensaje.senderId === params.yo, deleted: Boolean(mensaje.deletedAt), kind: mensaje.kind }) && !params.appIds?.has(mensaje.senderId);
 
   const eliminar = () => {
@@ -137,6 +141,7 @@ export function SeleccionDeMensaje(params: {
   const disponibles = [
     acciones.responder ? 'responder' : null,
     acciones.hilo && params.onAbrirHilo ? 'hilo' : null,
+    reportOffer.offered ? 'informe' : null,
     params.onGuardarEnDrive && mensajes.every((one) => isDriveSavable(one)) ? 'drive' : null,
     params.onEnviarAlGrupo && whatsappActionOffered(mensajes) ? 'whatsapp' : null,
     acciones.destacar && params.destacados ? 'destacar' : null,
@@ -188,6 +193,17 @@ export function SeleccionDeMensaje(params: {
         else params.onFijar(mensaje.seq);
         params.onCancelar();
       },
+    },
+    informe: {
+      testID: 'btn-agregar-al-informe',
+      etiqueta: REPORT_PHOTO_ACTION,
+      icono: <ReportPulseIcon pulsing={reportOffer.addable} color={reportOffer.addable ? colores.primary : colores['on-surface-variant']} />,
+      onPress: reportOffer.addable
+        ? () => {
+            params.onAgregarAlInforme?.(seqs);
+            params.onCancelar();
+          }
+        : () => avisar(reportOffer.reason ?? REPORT_PHOTO_ACTION),
     },
     drive: {
       testID: 'btn-guardar-en-drive',

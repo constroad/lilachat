@@ -31,7 +31,8 @@ export function subscribeDriveRefusal(listener: (message: string) => void): () =
   return () => void refusals.delete(listener);
 }
 
-function readJson<T>(key: string, fallback: T): T {
+/** A value kept in this browser, or `fallback` («Agregar al informe» keeps its queue and rows the same way). */
+export function readJson<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
@@ -40,7 +41,7 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-function writeJson(key: string, value: unknown): void {
+export function writeJson(key: string, value: unknown): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {

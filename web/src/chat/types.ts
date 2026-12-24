@@ -1,4 +1,4 @@
-import type { DriveCopy, LinkCard, LiveLocation } from '@lilachat/shared';
+import type { DriveCopy, LinkCard, LiveLocation, ReportCopy } from '@lilachat/shared';
 import type { BotCard, GalleryItem } from '@lilachat/shared';
 import type { MencionEnMensaje, NotificationLevel, OutboxItem, Reaccion, ResumenDeHiloEnCliente, VistaDelFijado } from '@lilachat/shared';
 
@@ -117,6 +117,8 @@ export type ChatMessage = {
   link?: LinkCard;
   /** Where its photo, video or document was kept in a client's service Drive (José 22/12). */
   driveCopy?: DriveCopy;
+  /** The draft reports its photo went to, one per report and tramo (José 23/12). */
+  reportCopies?: ReportCopy[];
   /** El sobre de un chat secreto: llega EN VEZ de `body`. La web no lo abre. */
   envelope?: { v: number; nonce: string; ciphertext: string };
   ref?: MessageRef;

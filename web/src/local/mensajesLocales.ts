@@ -1,5 +1,5 @@
 import Dexie from 'dexie';
-import { conciliarPagina, seqsQueSobran, type Cursors, type DriveCopy, type LinkCard, type Reaccion } from '@lilachat/shared';
+import { conciliarPagina, seqsQueSobran, type Cursors, type DriveCopy, type LinkCard, type Reaccion, type ReportCopy } from '@lilachat/shared';
 import type { BaseLocal } from './baseLocal';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 
@@ -118,6 +118,11 @@ export async function aplicarReacciones(base: BaseLocal, { chatId, seq, reaccion
 /** `msg.driveCopy` (José 22/12): where a photo went in a service's Drive; null takes it away. */
 export async function applyDriveCopy(base: BaseLocal, { chatId, seq, driveCopy }: { chatId: string; seq: number; driveCopy: DriveCopy | null }): Promise<void> {
   await base.mensajes.where('[chatId+seq]').equals([chatId, seq]).modify({ driveCopy: driveCopy ?? undefined });
+}
+
+/** `msg.reportCopy` (José 23/12): the reports a photo went to, the whole list; an empty one takes it away. */
+export async function applyReportCopies(base: BaseLocal, { chatId, seq, reportCopies }: { chatId: string; seq: number; reportCopies: ReportCopy[] }): Promise<void> {
+  await base.mensajes.where('[chatId+seq]').equals([chatId, seq]).modify({ reportCopies: reportCopies.length ? reportCopies : undefined });
 }
 
 /** `msg.link` (José 18/11): a link's stored card changed (read, moved, retried) and the bubble redraws. */

@@ -1,8 +1,9 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
-import type { Reaccion } from '@lilachat/shared';
+import { REPORT_COPY_EVENT, reportCopiesOf, type Reaccion } from '@lilachat/shared';
 import { marcarBorradoGuardado, marcarReaccionesGuardadas, saveEditedMessage } from './mensajesGuardados';
 import { onLocalDriveCopy } from './driveSave/driveSaveStore';
-import { editedMessageOf, type DriveCopyChange, type LinkChange, type MessageEdit } from './editedMessage';
+import { onLocalReportCopies } from './reportPhotoSave/reportPhotoStore';
+import { editedMessageOf, type DriveCopyChange, type LinkChange, type MessageEdit, type ReportCopiesChange } from './editedMessage';
 import { getSocket } from './socketClient';
 import type { ChatMessage } from './useChat';
 
@@ -54,6 +55,13 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; se
       setMessages((current) => current.map((m) => (m.seq === frame.seq ? editedMessageOf(m, { driveCopy: frame.driveCopy }) : m)));
       void saveEditedMessage(chatId, frame.seq, { driveCopy: frame.driveCopy });
     };
+    // The draft reports a photo went to (José 23/12): every member's bubble says it.
+    const onReportCopy = (frame: ReportCopiesChange & { chatId: string; seq: number }) => {
+      if (!vivo || frame.chatId !== chatId) return;
+      const change = { reportCopies: reportCopiesOf(frame.reportCopies) };
+      setMessages((current) => current.map((m) => (m.seq === frame.seq ? editedMessageOf(m, change) : m)));
+      void saveEditedMessage(chatId, frame.seq, change);
+    };
     const onReacciones = (frame: { chatId: string; seq: number; reacciones: Reaccion[] }) => {
       if (vivo && frame.chatId === chatId && Array.isArray(frame.reacciones)) ponerReacciones(setMessages, chatId, frame.seq, frame.reacciones);
     };
@@ -62,6 +70,7 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; se
     socket.on('msg.reacciones', onReacciones);
     socket.on('msg.link', onLink);
     socket.on('msg.driveCopy', onDriveCopy);
+    socket.on(REPORT_COPY_EVENT, onReportCopy);
     return () => {
       vivo = false;
       socket.off('msg.deleted', onDeleted);
@@ -69,6 +78,7 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; se
       socket.off('msg.reacciones', onReacciones);
       socket.off('msg.link', onLink);
       socket.off('msg.driveCopy', onDriveCopy);
+      socket.off(REPORT_COPY_EVENT, onReportCopy);
     };
   }, [chatId, token, setMessages]);
 
@@ -79,4 +89,13 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; se
     });
     return stop;
   }, [chatId, setMessages]);
+
+  // What the phone itself wrote of the reports a photo is in (queued, undone, or put back after a refusal).
+  useEffect(
+    () =>
+      onLocalReportCopies((copyChatId, seq, reportCopies) => {
+        if (copyChatId === chatId) setMessages((current) => current.map((m) => (m.seq === seq ? editedMessageOf(m, { reportCopies }) : m)));
+      }),
+    [chatId, setMessages]
+  );
 }

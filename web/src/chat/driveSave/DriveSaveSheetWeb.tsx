@@ -71,7 +71,7 @@ function useSaveForm(items: readonly MensajeEnPantalla[], services: readonly Spa
 
 type Form = ReturnType<typeof useSaveForm>;
 
-function Thumbs({ items }: { items: readonly MensajeEnPantalla[] }) {
+export function Thumbs({ items }: { items: readonly MensajeEnPantalla[] }) {
   return (
     <div className="relative h-[60px] w-[60px] shrink-0">
       {items.slice(0, 3).map((item, index, shown) => (

@@ -46,6 +46,7 @@ import { Avatar } from '../ui/Avatar';
 import { MessageMedia } from './MessageMedia';
 import { AlbumGrid } from './AlbumGrid';
 import { DriveChipRow, useHasDriveChip } from './driveSave/DriveChip';
+import { ReportChipRow, useHasReportChip } from './reportPhotoSave/ReportChip';
 import { WhatsappMarkRow, useHasWhatsappMark } from '../spaces/clients/whatsapp/WhatsappMark';
 import { BotCardView } from './BotCardView';
 import { drawsAsCard, drawsAsFunLine, hasBotCard, isFileMime, isPending, sharedContactOf, sharedLocationOf, type Row } from './rowKinds';
@@ -163,6 +164,8 @@ function FilaDeMensaje({
   const withDriveChip = useHasDriveChip(driveItems);
   // José 23/12: for a space admin, whether it went to the client's WhatsApp group (or waits), under the Drive's.
   const withWhatsappMark = useHasWhatsappMark(driveItems);
+  // José 23/12: the draft report its photo went to, under the Drive's.
+  const withReportChip = useHasReportChip(driveItems);
   // Which photo of an album is showing: on the first one, swiping right replies (pending 70).
 
   // Los avisos del grupo no son burbujas de nadie: van centrados, chiquitos y
@@ -266,7 +269,7 @@ function FilaDeMensaje({
   const lugarDeLaHora = dondeVaLaHora({
     conTexto: Boolean(item.body) && !botCard && !contacto && !sharedLocation,
     eliminado: !isPending(item) && Boolean(item.deletedAt),
-    fotoVisible: esFotoVisible(item) && !withDriveChip && !withWhatsappMark,
+    fotoVisible: esFotoVisible(item) && !withDriveChip && !withWhatsappMark && !withReportChip,
   });
   // A photo or video alone draws as the prototype's `.media` (radius 18, no tail); with a name or a quote, a bubble.
   const radios = radiosDeBurbuja({ mia: mine, conAnterior: grouped, conSiguiente: nextGrouped, soloMedia: lugarDeLaHora === 'sobre-la-foto' && !conAutor && !citado });
@@ -392,6 +395,7 @@ function FilaDeMensaje({
           {album ? <AlbumGrid items={album} selecting={enSeleccion} onSelect={onSeleccionar} onOpen={onVerImagen} /> : <MessageMedia item={item} mine={mine} selecting={enSeleccion} onSelect={onSeleccionar} onOpen={onVerImagen} onGifTap={jwt && !isPending(item) ? (seq) => showGifOptions({ jwt, chatId: item.chatId, seq, url: item.media?.url ?? '', onOpen: () => onVerImagen?.(seq) }) : undefined} author={{ name: mine ? 'Tú' : (nombreAutor ?? ''), photo: fotoAutor }} />}
 
           {withDriveChip ? <DriveChipRow items={driveItems} mine={mine} /> : null}
+          {withReportChip ? <ReportChipRow items={driveItems} mine={mine} /> : null}
           {withWhatsappMark ? <WhatsappMarkRow items={driveItems} mine={mine} /> : null}
           {noteLink ? null : sharedLine}
           {!isPending(item) && item.deletedAt ? (

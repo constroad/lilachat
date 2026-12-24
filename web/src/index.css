@@ -330,6 +330,11 @@ html .emoji-dock .epr-category-nav { padding-top: 4px; padding-bottom: 4px; }
 }
 @keyframes obrix-drive-in { from { opacity: 0; transform: translateX(24px); } }
 
+/* «Agregar al informe» (José 23/12, approved prototype `.ib.rep.pulse`, `.rchip`): while the selection can go to a report
+   its icon's ring grows and fades every 1.6 s, every time; the chip under the bubble drops in. Reduced motion: still. */
+@keyframes obrix-report-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--c-primary) / 0.55); } 60% { box-shadow: 0 0 0 10px rgb(var(--c-primary) / 0); } }
+@keyframes obrix-report-chip { from { opacity: 0; transform: translateY(-6px); } }
+
 /* The client's WhatsApp group (José 23/12, approved prototype `rise`, `pillin`, `okp`, `msgin`): the banner rises
    from the composer 22 px from 97 % (its height opens and closes with `grid-template-rows`, ClientWhatsappWeb), the
    pill pops in from 80 %, the undo check grows, a log bubble rises. With reduced motion nothing moves. */

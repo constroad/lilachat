@@ -18,7 +18,8 @@ function withAlbums(chosen: readonly MensajeEnPantalla[], messages: readonly Men
   return messages.filter((one) => seqs.includes(one.seq));
 }
 
-const useOnline = () => {
+/** Whether the browser says it has a network («Agregar al informe» reads it too). */
+export const useOnline = () => {
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);

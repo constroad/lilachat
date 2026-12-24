@@ -67,6 +67,8 @@ export type ContextoDeLaConversacion = {
   onRegisterPayment?: (mensaje: MensajeEnPantalla) => void;
   /** «Guardar en el Drive» (José 22/12): the action for these messages, when all can go to the channel's Drive. */
   onSaveToDrive?: (chosen: readonly MensajeEnPantalla[]) => (() => void) | undefined;
+  /** «Agregar al informe» (José 23/12): the menu offers it on a photo of a client's channel, for who sees its reports. */
+  onAddToReport?: (chosen: readonly MensajeEnPantalla[]) => { onAdd?: () => void; addable: boolean };
   /** Choosing several messages to forward (José 14/12). Without it (a thread panel), rows are never checkable. */
   selection?: MessageSelectionController;
 };

@@ -8,7 +8,7 @@ import { api } from '../api';
 import { crearUltimaGana } from './ultimaGana';
 import { ignoreClosedBase, usableBase, type BaseLocal } from '../local/baseLocal';
 import { descartarEnvio, drenarCola, encolarEnvio, reintentarEnvio } from '../local/colaDeEnvio';
-import { applyDriveCopy, applyLinkCard, aplicarBorrado, aplicarEdicion, aplicarEntrante, aplicarReacciones, aplicarResumenDeHilo, guardarChats, guardarPagina } from '../local/mensajesLocales';
+import { applyDriveCopy, applyLinkCard, applyReportCopies, aplicarBorrado, aplicarEdicion, aplicarEntrante, aplicarReacciones, aplicarResumenDeHilo, guardarChats, guardarPagina } from '../local/mensajesLocales';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 import { sendActionBySocket, enviarPorSocket, pedirSincronizacion, type ResultadoDeAccion } from './envioPorSocket';
 import { sendNudgeBySocket, sendWinkBySocket } from './envioPorSocket';
@@ -25,6 +25,7 @@ import { debeSonarEnLaWeb, sonarMensaje } from '../sonidos/sonidoDeMensaje';
 import { isSpaceChat } from '../spaces/spaceCache';
 import { subscribeMessageLink } from '../chat/links/linkNotesStore';
 import { drainDriveSaves, subscribeDriveCopy } from '../chat/driveSave/driveSaveStore';
+import { drainReportPhotos, subscribeReportCopies } from '../chat/reportPhotoSave/reportPhotoStore';
 import { newestPageOnce } from '../chat/chatWarmup';
 
 /** Una página del historial: lo que entra en pantalla y algo más. */
@@ -111,6 +112,15 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
   }, [base]);
   useEffect(() => {
     if (conectado && jwt) void drainDriveSaves(jwt);
+  }, [conectado, jwt]);
+
+  // José 23/12: the reports a photo went to (the server's, or what this page wrote); back online, what waited goes.
+  useEffect(() => {
+    if (!base) return undefined;
+    return subscribeReportCopies((change) => void applyReportCopies(base, change).catch(ignoreClosedBase));
+  }, [base]);
+  useEffect(() => {
+    if (conectado && jwt) void drainReportPhotos(jwt);
   }, [conectado, jwt]);
 
   const acciones = useAccionesDelChat({ base, jwt, yo, socket, drenar, cargarChats: reloadChats });

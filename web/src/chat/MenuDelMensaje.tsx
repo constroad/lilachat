@@ -1,5 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Bookmark, CheckSquare, ChevronDown, Copy, CornerUpLeft, Flag, FolderUp, Forward, HandCoins, Heart, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Sticker, Trash2 } from 'lucide-react';
+import { Bookmark, CheckSquare, ClipboardPlus, ChevronDown, Copy, CornerUpLeft, Flag, FolderUp, Forward, HandCoins, Heart, Info, MessagesSquare, Pencil, Pin, PinOff, Star, StarOff, Sticker, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EMOJIS_RAPIDOS, REPORT_ACTION_LABEL, accionesDeMensaje, actsAsMessage, canReportMessage, forwardsByReference, miReaccion, puedeEditar } from '@lilachat/shared';
 import { pressMessage, useHeld } from './messagePress';
@@ -19,7 +19,7 @@ import { WhatsappIcon } from '../spaces/clients/whatsapp/WhatsappIcon';
  * Lo pendiente o fallido no tiene menú: todavía no existe en el server.
  */
 export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; mio: boolean }) {
-  const { chat, yo, jwt, nombres, detalle, isAppOf, onAccion, puedeFijar, fijados, onAbrirHilo, destacados, onStickerAction, onRegisterPayment, onSaveToDrive, selection } = useConversacion();
+  const { chat, yo, jwt, nombres, detalle, isAppOf, onAccion, puedeFijar, fijados, onAbrirHilo, destacados, onStickerAction, onRegisterPayment, onSaveToDrive, onAddToReport, selection } = useConversacion();
   // «Denunciar» (Google Play, José 19/11): someone else's live message, not an app's card.
   const [reporting, setReporting] = useState(false);
   const held = useHeld(mensaje.clientKey);
@@ -50,6 +50,7 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
   const isGif = mensaje.media?.mime === 'image/gif' && !mensaje.deletedAt && Boolean(onStickerAction);
   const canBePayment = Boolean(onRegisterPayment) && proofOf(mensaje) !== null;
   const saveToDrive = onSaveToDrive?.([mensaje]);
+  const toReport = onAddToReport?.([mensaje]);
   const stickerItem = (action: StickerAction, icon: ReactNode, label: string) => (
     <DropdownMenu.Item
       data-testid={`accion-sticker-${action}`}
@@ -101,6 +102,11 @@ export function MenuDelMensaje({ mensaje, mio }: { mensaje: MensajeEnPantalla; m
             {isSticker ? stickerItem('keep', <Bookmark size={16} />, 'Guardar en Mis stickers') : null}
             {isSticker ? stickerItem('favorite', <Heart size={16} />, 'Agregar a favoritos') : null}
             {isGif ? stickerItem('gif', <Sticker size={16} />, 'Convertir en sticker animado') : null}
+            {toReport?.addable && toReport.onAdd ? (
+              <DropdownMenu.Item data-testid="accion-agregar-informe" onSelect={toReport.onAdd} className="flex min-h-[40px] cursor-pointer select-none items-center gap-3 rounded-lg px-3 text-sm outline-none data-[highlighted]:bg-background">
+                <ClipboardPlus size={16} /> Agregar al informe
+              </DropdownMenu.Item>
+            ) : null}
             {saveToDrive ? (
               <DropdownMenu.Item data-testid="accion-guardar-drive" onSelect={saveToDrive} className="flex min-h-[40px] cursor-pointer select-none items-center gap-3 rounded-lg px-3 text-sm outline-none data-[highlighted]:bg-background">
                 <FolderUp size={16} /> Guardar en el Drive

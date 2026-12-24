@@ -17,6 +17,11 @@ const MAX_VERSIONS_SHOWN = 3;
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '0.1.200',
+    audience: 'spaces',
+    items: ['En el canal del cliente, agrega fotos del chat a un informe en borrador: eliges el informe y el tramo, y quedan con su hora y su sello.'],
+  },
+  {
     version: '0.1.199',
     audience: 'all',
     items: [

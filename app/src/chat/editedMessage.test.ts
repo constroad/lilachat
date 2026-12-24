@@ -36,4 +36,11 @@ describe('an edited message', () => {
     expect(kept).toMatchObject({ body: 'Visita técnica', driveCopy: copy });
     expect(editedMessageOf(kept, { driveCopy: null })).toMatchObject({ driveCopy: undefined });
   });
+
+  it('the reports a photo is in (`msg.reportCopy`, José 23/12) replace the whole list; an empty one takes it away', () => {
+    const copy = { serviceId: 'srv-318', reportId: 'rep-1', tramoId: 'control-1', label: 'Control de imprimación › Tramo 1', status: 'done' as const, by: 'u1', at: '2026-12-22T14:00:00.000Z' };
+    const kept = editedMessageOf(message, { reportCopies: [copy] });
+    expect(kept).toMatchObject({ body: 'Visita técnica', reportCopies: [copy] });
+    expect(editedMessageOf(kept, { reportCopies: [] })).toMatchObject({ reportCopies: undefined });
+  });
 });

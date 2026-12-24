@@ -1,4 +1,4 @@
-import type { DriveCopy, LinkCard } from '@lilachat/shared';
+import type { DriveCopy, LinkCard, ReportCopy } from '@lilachat/shared';
 import type { ServerMessage } from './socketClient';
 
 /** What `msg.edited` brings: the new text and, from a bot, its card, album, place or the visit it points to. */
@@ -8,9 +8,12 @@ export type LinkChange = { link: LinkCard };
 
 /** What `msg.driveCopy` brings (José 22/12): where its photo went in a service's Drive, and how it is going. */
 export type DriveCopyChange = { driveCopy: DriveCopy | null };
+/** What `msg.reportCopy` brings (José 23/12): the draft reports its photo is in, the whole list. */
+export type ReportCopiesChange = { reportCopies: ReportCopy[] };
 
 /** The message after an edit: what the edit brings replaces, what it does not bring stays. */
-export function editedMessageOf<M extends Partial<ServerMessage>>(message: M, change: MessageEdit | LinkChange | DriveCopyChange): M {
+export function editedMessageOf<M extends Partial<ServerMessage>>(message: M, change: MessageEdit | LinkChange | DriveCopyChange | ReportCopiesChange): M {
+  if ('reportCopies' in change) return { ...message, reportCopies: change.reportCopies.length ? change.reportCopies : undefined };
   if ('driveCopy' in change) return { ...message, driveCopy: change.driveCopy ?? undefined };
   if (!('body' in change)) return { ...message, link: change.link };
   const { body, editedAt, card, files, location, clientRef } = change;

@@ -230,6 +230,7 @@ type PanelProps = { view: ClientWhatsappView | null; target: WhatsappTarget | nu
 export function ClientWhatsappPanel(props: PanelProps) {
   const { view, target } = props;
   const list = useRef<ScrollView>(null);
+  const toEnd = () => list.current?.scrollToEnd({ animated: false });
   const bySeq = new Map(props.messages.map((one) => [one.seq, one]));
   const group = view ? choiceOf(view, null)?.group.name : undefined;
   // What Obrix sent and what the group wrote, in one timeline (José 24/12).
@@ -244,7 +245,8 @@ export function ClientWhatsappPanel(props: PanelProps) {
   const lift = useAnimatedStyle(() => ({ paddingBottom: -height.value }));
   return (
     <Animated.View testID="pestana-whatsapp" style={[{ flex: 1 }, lift]}>
-      <ScrollView ref={list} className="flex-1" contentContainerStyle={TAB_BODY} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}>
+      {/* The newest stays in sight when the list grows and when the box over it grows or shrinks (its waiting thumbnails, the keyboard). */}
+      <ScrollView ref={list} className="flex-1" contentContainerStyle={TAB_BODY} keyboardShouldPersistTaps="handled" onContentSizeChange={toEnd} onLayout={toEnd}>
         <View className="gap-2" style={COLUMN}>
           {view === null ? <Text className="pt-10 text-center text-[14px] text-on-surface-variant">Cargando…</Text> : null}
           {group ? <GroupHeader name={group} reads={Boolean(view?.group)} people={whatsappPeopleLine(view?.group?.people ?? [])} /> : null}

@@ -3,7 +3,8 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Check, Clock, Send, TriangleAlert } from 'lucide-react-native';
-import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, whatsappRetrySeqs, type WhatsappPending } from '@lilachat/shared';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, whatsappHeaderLine, whatsappPeopleLine, whatsappRetrySeqs, whatsappTimeline, type WhatsappPending } from '@lilachat/shared';
+import { GroupMessage } from './WhatsappGroup';
 import { useColores } from '../../../ui/tema';
 import { TAB_BODY } from '../ClientTabParts';
 import type { ChatMessage } from '../../../chat/useChat';
@@ -17,13 +18,14 @@ import { choiceOf, entryMeta, filesLine, groupOf, writeToWhatsapp, type ClientWh
  */
 const LOG_THUMB = 46;
 
-function GroupHeader(props: { name: string }) {
+function GroupHeader(props: { name: string; reads: boolean; people: string }) {
   return (
     <View className="flex-row items-center gap-2.5 rounded-[20px] bg-surface px-3 py-2.5">
       <WaIcon size={40} />
       <View className="min-w-0 flex-1">
         <Text numberOfLines={1} className="text-[14.5px] font-bold text-on-surface">{props.name}</Text>
-        <Text className="text-[12.5px] text-on-surface-variant">Grupo de WhatsApp del cliente · aquí queda lo que Obrix le envía</Text>
+        <Text className="text-[12.5px] text-on-surface-variant">{whatsappHeaderLine(props.reads)}</Text>
+        {props.people ? <Text testID="whatsapp-personas" numberOfLines={1} className="text-[12.5px] text-on-surface-variant">{props.people}</Text> : null}
       </View>
     </View>
   );
@@ -170,6 +172,9 @@ export function ClientWhatsappPanel(props: PanelProps) {
   const list = useRef<ScrollView>(null);
   const bySeq = new Map(props.messages.map((one) => [one.seq, one]));
   const group = view ? choiceOf(view, null)?.group.name : undefined;
+  // What Obrix sent and what the group wrote, in one timeline (José 24/12).
+  const timeline = view ? whatsappTimeline(view.log, view.group) : [];
+  const manyGroups = new Set(view?.choices.map((one) => one.group.id)).size > 1;
   // The panel covers the chat, so the screen does not resize: it makes room for the keyboard itself, as the chat's bar
   // does (`ChatBottom`); a KeyboardAvoidingView here left the box under the keyboard (Maestro 23/12).
   const { height } = useReanimatedKeyboardAnimation();
@@ -179,10 +184,10 @@ export function ClientWhatsappPanel(props: PanelProps) {
       <ScrollView ref={list} className="flex-1" contentContainerStyle={TAB_BODY} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}>
         <View className="gap-2" style={COLUMN}>
           {view === null ? <Text className="pt-10 text-center text-[14px] text-on-surface-variant">Cargando…</Text> : null}
-          {group ? <GroupHeader name={group} /> : null}
+          {group ? <GroupHeader name={group} reads={Boolean(view?.group)} people={whatsappPeopleLine(view?.group?.people ?? [])} /> : null}
           {view?.pending ? <PendingCard pending={view.pending} messages={props.messages} onSend={props.onSendPending} /> : null}
-          {view && !view.log.length && !view.pending ? <Text testID="whatsapp-vacio" className="px-6 pt-8 text-center text-[14px] text-on-surface-variant">Aquí queda lo que se envía al grupo de WhatsApp del cliente.</Text> : null}
-          {view?.log.map((entry) => <LogEntry key={entry.id} entry={entry} bySeq={bySeq} onRetry={retryOf(entry, view.marks, props.onSendPending)} />)}
+          {view && !timeline.length && !view.pending ? <Text testID="whatsapp-vacio" className="px-6 pt-8 text-center text-[14px] text-on-surface-variant">Aquí queda lo que se envía al grupo de WhatsApp del cliente.</Text> : null}
+          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} onRetry={retryOf(item.entry, view.marks, props.onSendPending)} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} />)) : null}
         </View>
       </ScrollView>
       {view && target && view.can_write ? <WriteBox view={view} target={target} onSent={props.onChanged} /> : null}

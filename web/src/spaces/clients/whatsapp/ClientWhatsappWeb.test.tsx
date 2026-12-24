@@ -283,6 +283,24 @@ describe('ClientWhatsappTab', () => {
     expect(onSendPending).toHaveBeenCalledWith([3]);
   });
 
+  it('what the group wrote goes on the left, between what Obrix sent, with who wrote it, and the header says it is read (José 24/12)', () => {
+    const group = {
+      messages: [
+        { id: 'g1', group: GROUP.name, at: '2026-12-23T14:00:00.000Z', author: 'Ing. Pérez', phone: '51911222333', kind: 'text', text: 'Llegó el volquete' },
+        { id: 'g2', group: GROUP.name, at: '2026-12-23T16:00:00.000Z', author: 'Rosa', kind: 'image', media: { mediaId: 'x', url: 'https://storage.test/g2.jpg', thumbUrl: 'https://storage.test/g2-t.jpg', mime: 'image/jpeg' } },
+      ],
+      people: [{ name: 'Rosa' }, { name: 'Ing. Pérez', phone: '51911222333' }],
+    };
+    render(tab({ log, group }));
+    expect(screen.getByTestId('pestana-whatsapp').textContent).toContain('Grupo de WhatsApp del cliente · lo que escriben ahí llega aquí');
+    expect(screen.getByTestId('whatsapp-personas').textContent).toBe('Escriben: Rosa, Ing. Pérez');
+    const order = [...screen.getByTestId('pestana-whatsapp').querySelectorAll('[data-testid^="whatsapp-entrada-"], [data-testid^="whatsapp-grupo-"]')].map((one) => one.getAttribute('data-testid'));
+    expect(order).toEqual(['whatsapp-grupo-g1', 'whatsapp-entrada-e1', 'whatsapp-entrada-e2', 'whatsapp-grupo-g2']);
+    expect(screen.getByTestId('whatsapp-grupo-g1').textContent).toContain('Ing. Pérez');
+    expect(screen.getByTestId('whatsapp-grupo-g1').textContent).toContain('Llegó el volquete');
+    expect(screen.getByTestId('whatsapp-grupo-g2').querySelector('img')?.getAttribute('src')).toBe('https://storage.test/g2-t.jpg');
+  });
+
   it('a refusal stays under the box; empty, it says what goes there; a member only reads', async () => {
     vi.stubGlobal('fetch', reply(502, { error: 'not_sent', message: 'Solo un administrador del espacio…' }));
     const { rerender } = render(tab({}));

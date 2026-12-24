@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { WHATSAPP_SEND_FAILED, type WhatsappAnswer, type WhatsappChoice, type WhatsappMark, type WhatsappOffer, type WhatsappPending } from '@lilachat/shared';
+import { WHATSAPP_SEND_FAILED, type WhatsappAnswer, type WhatsappChoice, type WhatsappMark, type WhatsappOffer, type WhatsappGroupView, type WhatsappPending } from '@lilachat/shared';
 import { api } from '../../../api';
 import type { ChatMessage } from '../../../chat/types';
 
@@ -9,8 +9,12 @@ import type { ChatMessage } from '../../../chat/types';
  * says `client.whatsapp` or a photo lands. Only a space's admin gets it: any other answer (403) is no view at all.
  */
 export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: { seq: number; kind: string }[]; group: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
-export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[]; /** The photos of what waits and what went, for chats that have not loaded them (José 24/12). */ thumbs?: ChatMessage[] };
+export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[]; /** The photos of what waits and what went, for chats that have not loaded them (José 24/12). */ thumbs?: ChatMessage[]; /** What the client's group wrote, from its mirror (José 24/12); null when it is not read. */ group?: WhatsappGroupView | null };
 export type WhatsappTarget = { jwt: string; spaceId: string; clientId: string };
+
+const TIME = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+/** «24 dic., 9:12 a. m.»: when a line went or the group wrote it. */
+export const whatsappTimeOf = (at: string): string => TIME.format(new Date(at));
 
 const listeners = new Set<(chatId: string) => void>();
 

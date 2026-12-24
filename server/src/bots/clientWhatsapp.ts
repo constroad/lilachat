@@ -22,6 +22,7 @@ import {
 } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Message } from '../chatModels.js';
 import { toClientMessages } from '../messageView.js';
+import { readClientGroups, sameOwnerSpaces } from './clientWhatsappGroup.js';
 import { UserModel } from '../models.js';
 import { emitToMembers } from '../reparto.js';
 import { actorIn } from '../workspaces.js';
@@ -184,6 +185,16 @@ async function thumbsOf(chatId: Types.ObjectId, seqs: readonly number[]) {
   return toClientMessages(found);
 }
 
+/**
+ * A message landed in a group's mirror (`target {whatsapp}`): every client channel of the same owner that uses that
+ * group reads its tab again (José 24/12). The event carries no content; only an admin's GET gets any.
+ */
+export async function tellGroupReaders(mirrorSpaceId: Types.ObjectId, waId: string): Promise<void> {
+  const spaces = await sameOwnerSpaces(mirrorSpaceId);
+  const clients = await ClientChannelModel.find({ workspaceId: { $in: spaces }, $or: [{ 'whatsappGroup.id': waId }, { 'services.whatsappGroup.id': waId }] }).select('chatId clientId').lean<{ chatId: Types.ObjectId; clientId: string }[]>();
+  for (const one of clients) await tell(one.chatId, one.clientId);
+}
+
 /** `GET /api/workspaces/:id/clients/:clientId/whatsapp`: the groups, the banner (for an admin) and what went. */
 export async function clientWhatsapp(workspaceId: string, clientId: string, userId: Types.ObjectId): Promise<Reply> {
   const asked = await findAskedService(workspaceId, clientId, null, userId, 'drive');
@@ -199,9 +210,10 @@ export async function clientWhatsapp(workspaceId: string, clientId: string, user
   // The chip under each bubble: where it went, or that it waits.
   const marks = recent.flatMap((one) => (one.whatsappForward ? [{ seq: one.seq, status: one.whatsappForward.status, ...(one.whatsappForward.group ? { group: one.whatsappForward.group } : {}) }] : []));
   const log = await ClientWhatsappEntryModel.find({ workspaceId: new Types.ObjectId(workspaceId), clientId }).sort({ at: -1 }).limit(LOG_LIMIT).lean<ClientWhatsappEntry[]>();
+  const group = await readClientGroups(new Types.ObjectId(workspaceId), choices);
   const thumbs = await thumbsOf(client.chatId, [...(pending?.seqs ?? []), ...log.flatMap((entry) => entry.files.map((one) => one.seq))]);
   const fallback = whatsappDefaultChoice({ ...(client.whatsappGroup ? { whatsapp_group: client.whatsappGroup } : {}), services: client.services.map((one) => ({ id: one.id, name: one.name, status: one.status, ...(one.whatsappGroup ? { whatsapp_group: one.whatsappGroup } : {}) })) });
-  return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: choices.length > 0, offer, pending, marks, log: log.reverse().map(entryToWire), thumbs } };
+  return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: choices.length > 0, offer, pending, marks, log: log.reverse().map(entryToWire), thumbs, group } };
 }
 
 async function markForward(chatId: Types.ObjectId, seqs: readonly number[], mark: WhatsappForward): Promise<void> {

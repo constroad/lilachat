@@ -55,8 +55,15 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   - El «No llegó al grupo de WhatsApp. Envíala de nuevo.» de COPSAC (17:17 UTC del 23/12, seq 224) es real: cayó en el
     lapso de Portal 82a54c20a y `release-whatsapp-forwards.ts --apply` lo pasó a `failed`. Los envíos salieron bien
     desde las 17:42 UTC.
-  - El grupo todavía no se lee (fase 2, falta el cambio en lila-app): la cabecera dice «aquí queda lo que Obrix le
-    envía», ya no promete «lo que escriben ahí llegará aquí pronto».
+- **Leer el grupo (José 24/12: «muéstralo solo para admins»).** Obrix no lee el número de la empresa: agentes copia
+  cada grupo de sus líneas en un espacio de Dali (`Chat.whatsappId`, «OBRA AUCALLAMA» con 169 mensajes el 24/12 en el
+  espacio «Dali», del mismo dueño que «Constroad»). El GET trae `group {messages, people}` (`clientWhatsappGroup.ts`):
+  los últimos 60 mensajes de los grupos del cliente, solo de espejos en espacios del MISMO dueño (nunca la copia de
+  otro), con autor (`as_contact`), texto y foto; `null` si no hay espejo. La pestaña los mezcla con lo enviado
+  (`whatsappTimeline`): los del grupo a la izquierda con el nombre de quien escribió, lo de Obrix a la derecha. La
+  cabecera dice «lo que escriben ahí llega aquí» y «Escriben: Ana, Luis y 3 más» (`whatsappPeopleLine`); sin espejo,
+  «aquí queda lo que Obrix le envía». Un mensaje nuevo del espejo (`target {whatsapp}`) avisa `client.whatsapp` a los
+  canales de cliente de ese grupo (`tellGroupReaders`). Lo que llegó con la sesión de agentes caída no se recupera.
 - **PDF y otros archivos (José 23/12: «agrégalo para PDF y otros archivos»).** Un documento del canal (`kind: 'file'`)
   se envía igual que una foto. La regla de qué puede ir es una sola, `isWhatsappForwardable` (shared), y la usan
   server, web y APK: foto, video o documento de una persona, ya subido y sin eliminar. Quedan fuera los GIF, las notas

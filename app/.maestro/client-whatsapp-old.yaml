@@ -1,4 +1,4 @@
-# The WhatsApp tab with photos the chat has not loaded (José 24/12, COPSAC: «57 del chat sin enviar» with empty grey
+# The WhatsApp tab reads the client's group and draws photos the chat has not loaded (José 24/12, COPSAC: «57 del chat sin enviar» with empty grey
 # squares, and a failed «Fin 2do volquete» whose photo was empty too). The pending card and the failed entry draw
 # their photos from the GET's `thumbs`; «Enviar de nuevo» opens the send sheet with that photo and sends it.
 #
@@ -12,8 +12,10 @@ appId: com.lilachat.app
 # Never clearState on lilachat-qa (it keeps its session): it signs in only when the app asks.
 - launchApp
 - extendedWaitUntil:
-    visible: "Chats|Dali · Constroad QA|.*[Ee]ntrar.*"
+    visible: "Chats|Entrar con mi número"
     timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
 - runFlow:
     when:
       visible:
@@ -51,7 +53,7 @@ appId: com.lilachat.app
     visible: "Avance 60.*"
     timeout: 60000
 
-# The tab: no promise of reading the group, the card of what waits and the failed send, each with its photo.
+# The tab: what the group wrote, the card of what waits and the failed send, each with its photo.
 - swipe:
     from:
       id: "pestanas-canal"
@@ -62,12 +64,24 @@ appId: com.lilachat.app
     visible:
       id: "whatsapp-pendientes"
     timeout: 60000
-- assertVisible: "Grupo de WhatsApp del cliente · aquí queda lo que Obrix le envía"
-- assertNotVisible: ".*llegará aquí pronto.*"
-- assertVisible: "3 del chat sin enviar"
+# The list opens at its end: what the group wrote, on the left with who wrote it, between what Obrix sent.
+- assertVisible: "Ya llegó, gracias"
+- assertVisible: "Rosa QA.*"
 - assertVisible: "Fin 2do volquete"
 - assertVisible: "No llegó al grupo de WhatsApp. Envíala de nuevo."
 - takeScreenshot: wo1-pestana
+# Up top: the header says the group is read and who writes, and the card of what waits.
+- scrollUntilVisible:
+    element: "Grupo de WhatsApp del cliente · lo que escriben ahí llega aquí"
+    direction: UP
+    timeout: 30000
+- assertVisible: "Escriben: Ing. Pérez QA, Rosa QA"
+- assertVisible: "3 del chat sin enviar"
+- takeScreenshot: wo1b-cabecera
+- scrollUntilVisible:
+    element: "Enviar de nuevo"
+    direction: DOWN
+    timeout: 30000
 
 # «Enviar de nuevo»: the sheet with that photo (it is not in the chat's page), then it goes.
 - tapOn:

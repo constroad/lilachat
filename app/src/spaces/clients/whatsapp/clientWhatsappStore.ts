@@ -1,4 +1,4 @@
-import { isWhatsappForwardable, readableFileName, WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappCounts, whatsappCountsLine, whatsappPendingLine, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappCounts, type WhatsappMark, type WhatsappOffer, type WhatsappPending, type WhatsappSendable, type WhatsappSendRequest } from '@lilachat/shared';
+import { isWhatsappForwardable, readableFileName, WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappCounts, whatsappCountsLine, whatsappPendingLine, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappCounts, type WhatsappMark, type WhatsappOffer, type WhatsappGroupView, type WhatsappPending, type WhatsappSendable, type WhatsappSendRequest } from '@lilachat/shared';
 import { BASE_URL } from '../../../api/client';
 import { jsonCall } from '../../../api/jsonCall';
 import type { ChatMessage } from '../../../chat/useChat';
@@ -10,7 +10,7 @@ import type { ChatMessage } from '../../../chat/useChat';
  * Only a space admin gets a view: any other answer (403) is no view, and nothing of this is drawn.
  */
 export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: { seq: number; kind: string }[]; group: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
-export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[]; /** The photos of what waits and what went, for chats that have not loaded them (José 24/12). */ thumbs?: ChatMessage[] };
+export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[]; /** The photos of what waits and what went, for chats that have not loaded them (José 24/12). */ thumbs?: ChatMessage[]; /** What the client's group wrote, from its mirror (José 24/12); null when it is not read. */ group?: WhatsappGroupView | null };
 export type WhatsappTarget = { jwt: string; spaceId: string; clientId: string };
 
 const pathOf = (target: WhatsappTarget) => `${BASE_URL}/api/workspaces/${target.spaceId}/clients/${target.clientId}/whatsapp`;
@@ -131,6 +131,8 @@ const TIME = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', day: '
 
 /** «José · 23 dic, 10:00 a. m.» under an entry of the tab. */
 export const entryMeta = (entry: Pick<WhatsappLogEntry, 'by' | 'at'>): string => `${entry.by} · ${TIME.format(new Date(entry.at))}`;
+/** «24 dic., 9:12 a. m.»: when the group wrote it. */
+export const whatsappTimeOf = (at: string): string => TIME.format(new Date(at));
 
 /** The sheet's main button: «Enviar N», or «Reintentar» after a failure. */
 export const sendLabel = (count: number, problem: string | null | undefined): string => (problem ? 'Reintentar' : `Enviar ${count}`);

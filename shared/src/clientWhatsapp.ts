@@ -41,6 +41,50 @@ export const WHATSAPP_CLIENT_GROUP_LABEL = 'Grupo del cliente';
 export const WHATSAPP_FORWARD_EVENT = 'msg.whatsappForward';
 export const WHATSAPP_LOG_EVENT = 'client.whatsapp';
 
+/**
+ * A message written in the client's WhatsApp group, as the GET brings it (José 24/12: «muéstralo solo para admins»).
+ * It comes from the group's mirror that agentes keeps in a space of the same owner (`PUT /api/bots/whatsapp/:waId`).
+ */
+export type WhatsappGroupMedia = { mediaId?: string; url?: string; thumbUrl?: string; mime?: string; fileName?: string; width?: number; height?: number; durationMs?: number };
+export type WhatsappGroupMessage = { id: string; group: string; at: string; author: string | null; phone?: string; kind: string; text?: string; media?: WhatsappGroupMedia };
+/** Who wrote in the group lately, newest first. */
+export type WhatsappGroupPerson = { name: string; phone?: string };
+export type WhatsappGroupView = { messages: WhatsappGroupMessage[]; people: WhatsappGroupPerson[] };
+
+/** What one sent from Obrix (a line of the log) and what the group wrote, in one timeline, oldest first. */
+export type WhatsappTimelineItem<E> = { side: 'mine'; at: string; entry: E } | { side: 'group'; at: string; message: WhatsappGroupMessage };
+
+export function whatsappTimeline<E extends { at: string }>(log: readonly E[], group: WhatsappGroupView | null | undefined): WhatsappTimelineItem<E>[] {
+  const mine = log.map((entry) => ({ side: 'mine' as const, at: entry.at, entry }));
+  const theirs = (group?.messages ?? []).map((message) => ({ side: 'group' as const, at: message.at, message }));
+  return [...mine, ...theirs].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+/** The people who wrote, from the newest message back, once each (by phone, else by name). */
+export function whatsappGroupPeople(messages: readonly Pick<WhatsappGroupMessage, 'author' | 'phone' | 'at'>[]): WhatsappGroupPerson[] {
+  const seen = new Set<string>();
+  const people: WhatsappGroupPerson[] = [];
+  for (const one of [...messages].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))) {
+    if (!one.author) continue;
+    const key = one.phone || one.author;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    people.push({ name: one.author, ...(one.phone ? { phone: one.phone } : {}) });
+  }
+  return people;
+}
+
+/** «Escriben: Ana, Luis y 3 más»: under the group's name in the tab. */
+export function whatsappPeopleLine(people: readonly WhatsappGroupPerson[]): string {
+  if (!people.length) return '';
+  const names = people.slice(0, 2).map((one) => one.name);
+  const rest = people.length - names.length;
+  return `Escriben: ${names.join(', ')}${rest > 0 ? ` y ${rest} más` : ''}`;
+}
+
+/** The group header's line: whether what they write there reaches the tab. */
+export const whatsappHeaderLine = (reads: boolean): string => (reads ? 'Grupo de WhatsApp del cliente · lo que escriben ahí llega aquí' : 'Grupo de WhatsApp del cliente · aquí queda lo que Obrix le envía');
+
 const GROUP_JID = /^[A-Za-z0-9._:-]{1,100}@g\.us$/;
 const NAME_MAX = 120;
 const STATUSES: readonly WhatsappForwardStatus[] = ['sending', 'sent', 'later', 'skipped', 'failed'];

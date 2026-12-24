@@ -17,6 +17,10 @@ import {
   whatsappTextOf,
   whatsappRetrySeqs,
   withWhatsappThumbs,
+  whatsappGroupPeople,
+  whatsappHeaderLine,
+  whatsappPeopleLine,
+  whatsappTimeline,
 } from './clientWhatsapp.js';
 import { channelTabs } from './clientAccess.js';
 import { validateClientState } from './clientChannels.js';
@@ -217,5 +221,26 @@ describe('whatsappRetrySeqs («Enviar de nuevo» in the tab, José 24/12)', () =
     expect(whatsappRetrySeqs(failed, [224, 225, 226].map((seq) => ({ seq, status: 'sent' as const })))).toEqual([]);
     expect(whatsappRetrySeqs({ ...failed, status: 'sent' }, [])).toEqual([]);
     expect(whatsappRetrySeqs({ kind: 'text', status: 'failed', files: [] }, [])).toEqual([]);
+  });
+});
+
+describe('the group read in the tab (José 24/12: «muéstralo solo para admins»)', () => {
+  const said = (id: string, at: string, author: string | null, phone?: string) => ({ id, group: 'g@g.us', at, author, ...(phone ? { phone } : {}), kind: 'text', text: id });
+  it('what Obrix sent and what the group wrote go in one timeline, oldest first', () => {
+    const log = [{ id: 'e1', at: '2026-12-23T17:17:00.000Z' }, { id: 'e2', at: '2026-12-24T09:00:00.000Z' }];
+    const group = { messages: [said('m1', '2026-12-23T18:00:00.000Z', 'Ana'), said('m0', '2026-12-23T10:00:00.000Z', 'Luis')], people: [] };
+    expect(whatsappTimeline(log, group).map((one) => (one.side === 'mine' ? one.entry.id : one.message.id))).toEqual(['m0', 'e1', 'm1', 'e2']);
+    expect(whatsappTimeline(log, null).map((one) => one.side)).toEqual(['mine', 'mine']);
+  });
+  it('the people who wrote, newest first, once each; a message without author is nobody', () => {
+    const people = whatsappGroupPeople([said('a', '2026-12-24T08:00:00Z', 'Ana', '51911'), said('b', '2026-12-24T09:00:00Z', 'Luis'), said('c', '2026-12-24T10:00:00Z', 'Ana R.', '51911'), said('d', '2026-12-24T11:00:00Z', null)]);
+    expect(people).toEqual([{ name: 'Ana R.', phone: '51911' }, { name: 'Luis' }]);
+  });
+  it('the header says whether the group is read, and who writes', () => {
+    expect(whatsappHeaderLine(true)).toBe('Grupo de WhatsApp del cliente · lo que escriben ahí llega aquí');
+    expect(whatsappHeaderLine(false)).toBe('Grupo de WhatsApp del cliente · aquí queda lo que Obrix le envía');
+    expect(whatsappPeopleLine([{ name: 'Ana' }, { name: 'Luis' }, { name: 'Pedro' }, { name: 'Rosa' }])).toBe('Escriben: Ana, Luis y 2 más');
+    expect(whatsappPeopleLine([{ name: 'Ana' }])).toBe('Escriben: Ana');
+    expect(whatsappPeopleLine([])).toBe('');
   });
 });

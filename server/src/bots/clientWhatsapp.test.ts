@@ -11,7 +11,7 @@ import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
 import { signSession } from '../sessions.js';
 import { BotAppModel, BotInstallationModel } from './botModels.js';
 import { ClientChannelModel } from './botClients.js';
-import { ClientWhatsappEntryModel, configureClientWhatsapp, WHATSAPP_FILES_TOOL, WHATSAPP_TEXT_TOOL } from './clientWhatsapp.js';
+import { ClientWhatsappEntryModel, configureClientWhatsapp, tellGroupReaders, WHATSAPP_FILES_TOOL, WHATSAPP_TEXT_TOOL } from './clientWhatsapp.js';
 
 /** José 23/12: the client's WhatsApp group from its channel — the banner's Sí/No and the «WhatsApp» tab, admins only. */
 let mongo: MongoMemoryServer;
@@ -117,6 +117,45 @@ describe('GET whatsapp', () => {
   it('only an admin: a member of the channel gets 403, someone outside it 404', async () => {
     expect((await request(app).get(base()).set(auth(ana))).status).toBe(403);
     expect((await request(app).get(base()).set(auth(outsider))).status).toBe(404);
+  });
+});
+
+describe('the group read in the tab (José 24/12: «muéstralo solo para admins»)', () => {
+  /** The group's mirror that agentes keeps: in another space, of the same owner or of someone else. */
+  async function mirror(ownerId: Types.ObjectId, waId: string, said: { body?: string; name?: string; phone?: string; kind?: 'text' | 'image'; minutesAgo: number }[]) {
+    const space = (await WorkspaceModel.create({ name: 'Dali', ownerId, joinCode: `D-${new Types.ObjectId()}` }))._id;
+    const mirrorChat = (await ChatModel.create({ kind: 'group', name: 'Espejo', workspaceId: space, channel: { visibility: 'private' }, whatsappId: waId, members: [], lastSeq: said.length }))._id;
+    await MessageModel.create(said.map((one, index) => ({ chatId: mirrorChat, seq: index + 1, senderId: new Types.ObjectId(), clientKey: `m${String(mirrorChat)}-${index}`, kind: one.kind ?? 'text', ...(one.body ? { body: one.body } : {}), ...(one.kind === 'image' ? { media: { mediaId: 'g1', url: '/media/g/1.jpg', thumbUrl: '/media/g/1-t.jpg', mime: 'image/jpeg' } } : {}), ...(one.name ? { prospect: { name: one.name, ...(one.phone ? { phone: one.phone } : {}) } } : {}), at: new Date(NOW.getTime() - one.minutesAgo * 60_000) })));
+    return space;
+  }
+
+  it('an admin reads what the client group wrote, with who wrote it and its photo; never another owner\'s copy', async () => {
+    await mirror(jose, GROUP.id, [{ body: 'Llegó el volquete', name: 'Ing. Pérez', phone: '51911222333', minutesAgo: 30 }, { kind: 'image', name: 'Ing. Pérez', phone: '51911222333', minutesAgo: 20 }, { body: 'Gracias', name: 'Rosa', minutesAgo: 10 }]);
+    await mirror(outsider, GROUP.id, [{ body: 'de otro dueño', name: 'Intruso', minutesAgo: 5 }]);
+    const reply = await request(app).get(base()).set(auth(jose));
+    const group = reply.body.group as { messages: { text?: string; author: string | null; kind: string; group: string; media?: { thumbUrl?: string } }[]; people: { name: string }[] };
+    expect(group.messages.map((one) => one.text ?? one.kind)).toEqual(['Llegó el volquete', 'image', 'Gracias']);
+    expect(group.messages.map((one) => one.author)).toEqual(['Ing. Pérez', 'Ing. Pérez', 'Rosa']);
+    expect(group.messages.every((one) => one.group === GROUP.name)).toBe(true);
+    expect(group.messages[1]!.media?.thumbUrl).toMatch(/^https?:\/\/.+\/media\/g\/1-t\.jpg$/);
+    expect(group.people).toEqual([{ name: 'Rosa' }, { name: 'Ing. Pérez', phone: '51911222333' }]);
+    expect(JSON.stringify(reply.body)).not.toContain('Intruso');
+    expect((await request(app).get(base()).set(auth(ana))).status).toBe(403);
+  });
+
+  it('without a mirror of its groups there is no group to read', async () => {
+    await mirror(jose, '120363999999999999@g.us', [{ body: 'otro grupo', name: 'X', minutesAgo: 1 }]);
+    expect((await request(app).get(base()).set(auth(jose))).body.group).toBeNull();
+  });
+
+  it('a message landing in the mirror tells the client channel to read again', async () => {
+    const space = await mirror(jose, OWN.id, []);
+    await tellGroupReaders(space, OWN.id);
+    expect(emitted).toEqual([{ event: 'client.whatsapp', frame: { chatId: String(chatId), clientId: 'cli-cvs' } }]);
+    emitted = [];
+    const foreign = await mirror(outsider, OWN.id, []);
+    await tellGroupReaders(foreign, OWN.id);
+    expect(emitted).toEqual([]);
   });
 });
 

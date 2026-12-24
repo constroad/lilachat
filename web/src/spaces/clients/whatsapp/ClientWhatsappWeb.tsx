@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Loader2, Send, TriangleAlert } from 'lucide-react';
-import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, whatsappCounts, whatsappCountsLine, whatsappRetrySeqs } from '@lilachat/shared';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_TEXT_MAX, whatsappCounts, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetrySeqs, whatsappTimeline } from '@lilachat/shared';
+import { GroupMessageWeb } from './WhatsappGroupWeb';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { TAB_BODY, TAB_SCROLL } from '../ClientTabPartsWeb';
-import { writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
+import { whatsappTimeOf, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
 import { choiceOf } from './useWhatsappAsk';
 import { GroupChooser, WA_FILLED, WhatsappThumb } from './WhatsappPartsWeb';
 import { WhatsappIcon } from './WhatsappIcon';
@@ -17,17 +18,17 @@ export { WhatsappOfferBanner, WhatsappPendingPill } from './WhatsappBannerWeb';
 
 type Lookup = ReadonlyMap<number, MensajeEnPantalla>;
 
-const TIME = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 const filesLine = (entry: WhatsappLogEntry): string => whatsappCountsLine(whatsappCounts(entry.files.map((one) => one.kind)));
 
-function GroupHead({ name }: { name: string }) {
+function GroupHead({ name, reads, people }: { name: string; reads: boolean; people: string }) {
   return (
     <div className="flex items-center gap-2.5 rounded-[20px] bg-surface px-3 py-2.5">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-en-linea/15 text-en-linea"><WhatsappIcon size={20} /></span>
       <div className="min-w-0">
         <b className="block truncate text-[14.5px] leading-tight text-on-surface">{name}</b>
-        <small className="block text-[12.5px] text-on-surface-variant">Grupo de WhatsApp del cliente · aquí queda lo que Obrix le envía</small>
+        <small className="block text-[12.5px] text-on-surface-variant">{whatsappHeaderLine(reads)}</small>
+        {people ? <small data-testid="whatsapp-personas" className="block truncate text-[12.5px] text-on-surface-variant">{people}</small> : null}
       </div>
     </div>
   );
@@ -67,7 +68,7 @@ function LogEntry({ entry, bySeq, onRetry }: { entry: WhatsappLogEntry; bySeq: L
       ) : null}
       {entry.text ? <p className="whitespace-pre-wrap break-words text-[15px] text-on-surface">{entry.text}</p> : null}
       <p className="flex items-center justify-end gap-1.5 text-[11.5px] text-on-surface-variant">
-        {`${entry.by} · ${TIME.format(new Date(entry.at))}`}
+        {`${entry.by} · ${whatsappTimeOf(entry.at)}`}
         <StatusMark status={entry.status} />
       </p>
       {entry.message ? <p className="text-[12px] text-error">{entry.message}</p> : null}
@@ -137,6 +138,9 @@ type TabProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null
 function TabBody({ view, bySeq, onSendPending }: Omit<TabProps, 'target' | 'onChanged'> & { view: ClientWhatsappView }) {
   const head = choiceOf(view, null);
   const pending = view.pending;
+  // What Obrix sent and what the group wrote, in one timeline (José 24/12).
+  const timeline = whatsappTimeline(view.log, view.group);
+  const manyGroups = new Set(view.choices.map((one) => one.group.id)).size > 1;
   // A failed send offers «Enviar de nuevo» with what did not reach the group (José 24/12), as the pending card does.
   const retryOf = (entry: WhatsappLogEntry) => {
     const seqs = whatsappRetrySeqs(entry, view.marks);
@@ -144,14 +148,18 @@ function TabBody({ view, bySeq, onSendPending }: Omit<TabProps, 'target' | 'onCh
   };
   return (
     <>
-      {head ? <GroupHead name={head.group.name} /> : null}
+      {head ? <GroupHead name={head.group.name} reads={Boolean(view.group)} people={whatsappPeopleLine(view.group?.people ?? [])} /> : null}
       {pending?.seqs.length ? <PendingCard seqs={pending.seqs} bySeq={bySeq} onSend={() => onSendPending(pending.seqs)} /> : null}
-      {!view.log.length && !pending?.seqs.length ? (
+      {!timeline.length && !pending?.seqs.length ? (
         <p data-testid="whatsapp-vacio" className="pt-8 text-center text-[14px] text-on-surface-variant">
           Aquí queda lo que se envía al grupo de WhatsApp del cliente.
         </p>
       ) : null}
-      {view.log.length ? <ul className="flex flex-col gap-2 pt-1">{view.log.map((entry) => <LogEntry key={entry.id} entry={entry} bySeq={bySeq} onRetry={retryOf(entry)} />)}</ul> : null}
+      {timeline.length ? (
+        <ul className="flex flex-col gap-2 pt-1">
+          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} onRetry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} />))}
+        </ul>
+      ) : null}
     </>
   );
 }
@@ -159,7 +167,7 @@ function TabBody({ view, bySeq, onSendPending }: Omit<TabProps, 'target' | 'onCh
 export function ClientWhatsappTab(props: TabProps) {
   const { view, target } = props;
   const end = useRef<HTMLDivElement | null>(null);
-  const count = view?.log.length ?? 0;
+  const count = (view?.log.length ?? 0) + (view?.group?.messages.length ?? 0);
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
   }, [count]);

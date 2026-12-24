@@ -216,6 +216,13 @@ async function publishAll(installation: Installation, chatId: Types.ObjectId, po
 }
 
 /** `sharedBy` is Lilachat's own: an answer to a command sent to the channel by who asked; never from the public API. */
+/** A group's mirror got a message: the client channels using that group read their tab again (José 24/12). Never blocks the post. */
+function tellClientTabs(workspaceId: Types.ObjectId, waId: string): void {
+  void import('./clientWhatsapp.js')
+    .then(({ tellGroupReaders }) => tellGroupReaders(workspaceId, waId))
+    .catch((error: unknown) => console.error('[client-whatsapp] aviso del grupo fallido:', error instanceof Error ? error.message : error));
+}
+
 export async function postBotMessage(installation: Installation, post: BotPost, sharedBy?: Message['sharedBy']): Promise<{ status: 200 | 201; message: PostedMessage } | BotApiError> {
   const known = installation.recentKeys.find((entry) => entry.key === post.idempotencyKey);
   if (known) return { status: 200, message: { id: known.messageId, chat_id: known.chatId, seq: known.seq } };
@@ -231,6 +238,7 @@ export async function postBotMessage(installation: Installation, post: BotPost, 
   await BotInstallationModel.updateOne({ _id: installation._id }, { $push: { recentKeys: { $each: [entry], $slice: -RECENT_KEYS_KEPT } } });
   // After the key is kept: a retry answers above and neither pins twice nor renews the hours.
   if (post.pin) await applyBotPin({ chatId: last.chatId, botUserId: installation.botUserId, seq: last.seq, pin: post.pin });
+  if ('whatsapp' in post.target) tellClientTabs(installation.workspaceId, post.target.whatsapp);
   return { status: 201, message: posted(last) };
 }
 

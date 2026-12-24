@@ -45,7 +45,7 @@ export type GuideMime = 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/
  * `valeUrl`, `guideMime` and `certificateUrl`: the unit's papers (José 23/12: tapping a dispatch did not show its voucher,
  * guide or cubicage certificate). The certificate is Portal's signed page, not a file.
  */
-export type ServiceDispatch = { id: string; orderId?: string; at?: string; plate?: string; driver?: string; quantity?: number; unit?: string; status: DetailStatus; guideUrl?: string; guideMime?: GuideMime; guideNumber?: string; valeUrl?: string; certificateUrl?: string; url?: string; pictures?: DispatchPicture[]; cubicage?: DispatchCubicage };
+export type ServiceDispatch = { id: string; orderId?: string; at?: string; plate?: string; driver?: string; quantity?: number; unit?: string; status: DetailStatus; guideUrl?: string; guideMime?: GuideMime; guideNumber?: string; valeUrl?: string; certificateUrl?: string; /** When it reached the work (Portal `arrival.at`). */ arrivedAt?: string; url?: string; pictures?: DispatchPicture[]; cubicage?: DispatchCubicage };
 export type ServiceReport = { id: string; title: string; typeLabel?: string; date?: string; status: DetailStatus; pdfUrl?: string; url?: string; /** Portal edits it in its canvas: on a wide window it opens framed (`portalEmbed`). */ editor?: 'v2'; /** Who created it (José 12/11). */ createdBy?: string };
 export type QuoteItem = { name: string; quantity?: number; unit?: string; unitPrice?: number; total?: number };
 export type ServiceQuote = { id: string; code?: string; date?: string; total?: number; status: DetailStatus; url?: string; items?: QuoteItem[]; pdfUrl?: string };
@@ -148,6 +148,7 @@ const dispatchOf = (raw: Raw): ServiceDispatch =>
     id: text(raw.id)!,
     orderId: text(raw.order_id),
     at: instant(raw.at),
+    arrivedAt: instant(raw.arrived_at),
     plate: text(raw.plate),
     driver: text(raw.driver),
     quantity: count(raw.quantity),

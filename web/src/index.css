@@ -350,3 +350,19 @@ html .emoji-dock .epr-category-nav { padding-top: 4px; padding-bottom: 4px; }
   .wa-collapse { transition: grid-template-rows 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .wa-thumb { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s; }
 }
+
+/* A record's sheet (José 23/12, prototype Planta): it comes up on a phone, a dialog grows in from `sm`, the side panel
+   slides in from the right from `xl`; its blocks and the dispatch rows rise one after the other (.42 s and .45 s,
+   cubic-bezier(.2, .8, .2, 1)). With reduced motion everything is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes obrix-record-up { from { transform: translateY(102%); } }
+  @keyframes obrix-record-dialog { from { transform: translateY(4%) scale(0.94); opacity: 0; } }
+  @keyframes obrix-record-side { from { transform: translateX(104%); } }
+  @keyframes obrix-record-fade { from { opacity: 0; } }
+  @keyframes obrix-rise { from { transform: translateY(10px); opacity: 0; } }
+  .obrix-record-panel { animation: obrix-record-up 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .obrix-record-scrim { animation: obrix-record-fade 0.3s ease-out; }
+  .obrix-rise { animation: obrix-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @media (min-width: 640px) { .obrix-record-panel { animation-name: obrix-record-dialog; } }
+  @media (min-width: 1280px) { .obrix-record-panel { animation-name: obrix-record-side; } }
+}

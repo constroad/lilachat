@@ -26,6 +26,12 @@ describe('channelTabs', () => {
     expect(channelTabs({ money: true, admin: true }, false)).toEqual(['chat', 'account', 'services', 'checklist']);
   });
 
+  it('José 23/12 (prototype Planta): «WhatsApp» right after «Chat», only for an admin and only with a group', () => {
+    expect(channelTabs({ money: true, admin: true }, true, true)).toEqual(['chat', 'whatsapp', 'account', 'services', 'checklist', 'pending']);
+    expect(channelTabs({ money: true }, true, true)).toEqual(['chat', 'account', 'services', 'pending']);
+    expect(channelTabs({ money: true, admin: true }, true, false)).not.toContain('whatsapp');
+  });
+
   it('a restricted member only gets the chat and the tabs the admin picked', () => {
     const access: MyClientAccess = { money: false, restricted: { tabs: ['services'], stages: [] } };
     expect(channelTabs(access, true)).toEqual(['chat', 'services', 'pending']);

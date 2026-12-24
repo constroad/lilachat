@@ -233,7 +233,7 @@ describe('ServiceDetailWeb', () => {
     fireEvent.click(screen.getByText('Asfalto MAC 2'));
     fireEvent.click(screen.getByTestId('relacionado-d1'));
     expect(screen.getByTestId('ficha-registro')).toHaveTextContent('Pedido');
-    fireEvent.click(screen.getByTestId('ver-archivo-ficha'));
+    fireEvent.click(screen.getByTestId('papel-guia'));
     // José 30/10 night: «solo abre la url en la web» — a photo or a PDF opens in the viewer; a file of unknown kind, in a tab.
     expect(opened).toHaveBeenCalledWith('https://lila.constroad.com/g/1', '_blank', 'noopener');
     fireEvent.click(screen.getByRole('button', { name: /cerrar/i }));
@@ -256,17 +256,17 @@ describe('ServiceDetailWeb', () => {
     fireEvent.click(screen.getByText('Asfalto MAC 2'));
     const guides = screen.getByTestId('ficha-registro').textContent;
     fireEvent.click(screen.getByTestId('relacionado-d1'));
-    // José 31/10: the cubicaje is folded behind a button with its m³ and shape.
-    const folded = screen.getByTestId('ver-grupo-Cubicaje').textContent;
-    fireEvent.click(screen.getByTestId('ver-grupo-Cubicaje'));
-    const cubicage = screen.getByTestId('grupo-Cubicaje').textContent;
+    // José 31/10, prototype Planta 23/12: the cubicaje is folded behind «Ver cubicaje».
+    const folded = screen.queryByTestId('cubicaje-ficha');
+    fireEvent.click(screen.getByTestId('ver-cubicaje'));
+    const cubicage = screen.getByTestId('cubicaje-ficha').textContent;
     fireEvent.click(screen.getByTestId('media-ficha-0'));
     // Assert
     expect(tabs).toEqual(['pestana-detalle-orders', 'pestana-detalle-reports']);
     expect(screen.queryByTestId('cobranza')).toBeNull();
-    expect(guides).toContain('Ver Guía 001-2');
-    expect(folded).toBe('Ver cubicaje25.5 m³ · Cuadrado');
-    expect(cubicage).toContain('Volquete cubica25.5 m³');
+    expect(guides).toContain('Guía 001-2');
+    expect(folded).toBeNull();
+    expect(cubicage).toContain('Volumen25.5 m³');
     expect(screen.getByTestId('visor-fotos')).toBeInTheDocument();
   });
 

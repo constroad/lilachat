@@ -60,6 +60,8 @@ type SheetProps = {
   keyboard?: 'dismiss' | 'avoid' | 'keep';
   /** `background` for a sheet of cards: the grey the cards sit on. */
   tone?: 'surface' | 'background';
+  /** Its own entry (a record's sheet, prototype Planta: .42 s on cubic-bezier(.2, .8, .2, 1)); the default otherwise. */
+  slide?: { ms: number; curve: readonly [number, number, number, number] };
   children: ReactNode;
 };
 
@@ -74,7 +76,7 @@ export function Sheet(props: SheetProps) {
 
 /** Mounted on every opening: it starts from rest, with no drag left over. */
 function SheetBody(props: SheetProps) {
-  const { onClose, dragArea = 'card', maxHeight, height: fixedHeight, bottomRoom = BOTTOM_ROOM, keyboard = 'dismiss', tone = 'surface' } = props;
+  const { onClose, dragArea = 'card', maxHeight, height: fixedHeight, bottomRoom = BOTTOM_ROOM, keyboard = 'dismiss', tone = 'surface', slide } = props;
   const margins = useMargenes();
   const drag = useSharedValue(0);
   const height = useSharedValue(0);
@@ -86,11 +88,13 @@ function SheetBody(props: SheetProps) {
 
   useEffect(() => {
     shown.value = withTiming(1, { duration: BACKDROP_MS });
-    entry.value = withTiming(0, { duration: SLIDE_MS, easing: Easing.out(Easing.cubic) }, (finished) => {
+    const easing = slide ? Easing.bezier(...slide.curve) : Easing.out(Easing.cubic);
+    entry.value = withTiming(0, { duration: slide?.ms ?? SLIDE_MS, easing }, (finished) => {
       if (finished) runOnJS(endInteractionAfterPaint)(FRAME_WINDOW);
     });
     beginInteraction(FRAME_WINDOW);
     if (keyboard === 'dismiss') Keyboard.dismiss();
+    // The entry runs once, when the sheet mounts: `slide` is fixed for its life.
   }, [shown, entry, keyboard]);
 
   const pan = Gesture.Pan()

@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
-import { ChevronRight, Clock, FileText, Ruler, Truck } from 'lucide-react-native';
-import { detailEmptyText, detailRows, dispatchThumbSlotsFor, dispatchThumbs, orderCardsOf, ordersTotalOf, orphanDispatchesOf, reportGroups, type DetailRow, type DetailTabKey, type OrderCard, type OrderProgress, type OrderSummary, type ServiceDetail, type ViewableFile } from '@lilachat/shared';
+import Animated, { Easing, useReducedMotion, withDelay, withTiming, type EntryExitAnimationFunction } from 'react-native-reanimated';
+import { Box, ChevronRight, Clock, FileText, ReceiptText, Ruler, Truck, type LucideIcon } from 'lucide-react-native';
+import { detailEmptyText, detailRows, dispatchThumbSlotsFor, dispatchThumbs, orderCardsOf, ordersTotalOf, orphanDispatchesOf, reportGroups, RECORD_MOTION, recordRowDelay, SHELL_WIDE_MIN_PX, type DetailRow, type DetailTabKey, type OrderCard, type OrderProgress, type OrderSummary, type PaperPresence, type ServiceDetail, type ViewableFile } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { FileThumb } from './FileThumb';
 import { DETAIL_TONE } from './tones';
@@ -78,24 +79,95 @@ function DispatchThumbs({ dispatch, onOpenFile }: { dispatch: OrderCard['dispatc
   );
 }
 
-/**
- * A dispatch as a thin row (José 20/11, ped-v2): hour over m³, plate, its thumbs. Tapping the row
- * opens its sheet, which has every photo and video in a grid («no veo los archivos al tocar un despacho»).
- */
-function DispatchRow({ dispatch, onOpen, onOpenFile }: { dispatch: OrderCard['dispatches'][number]; onOpen: (id: string) => void; onOpenFile: OpenFile }) {
+const PAPERS: { key: keyof PaperPresence; label: string; Icon: LucideIcon }[] = [
+  { key: 'vale', label: 'Vale de despacho', Icon: ReceiptText },
+  { key: 'guia', label: 'Guía de remisión', Icon: Truck },
+  { key: 'cubicaje', label: 'Certificado de cubicaje', Icon: Box },
+];
+const ROW_CURVE = Easing.bezier(...RECORD_MOTION.curve);
+/** Wide (a tablet, a turned phone): HORA · UNIDAD · VOLUMEN · FOTOS Y VIDEOS · PAPELES (prototype Planta). */
+const WIDE_COLUMNS = { hour: 64, plate: 140, volume: 84 };
+
+/** A row rises 10 dp after the one before (prototype `.unit`); past the first ones it is simply there. */
+function rowEntering(delay: number): EntryExitAnimationFunction {
+  return () => {
+    'worklet';
+    const timing = { duration: RECORD_MOTION.riseMs, easing: ROW_CURVE };
+    return {
+      initialValues: { opacity: 0, transform: [{ translateY: RECORD_MOTION.risePx }] },
+      animations: { opacity: withDelay(delay, withTiming(1, timing)), transform: [{ translateY: withDelay(delay, withTiming(0, timing)) }] },
+    };
+  };
+}
+
+/** Which of the vale, guide and certificate the unit has: filled when there, dimmed when missing. */
+function PaperDots({ id, papers }: { id: string; papers: PaperPresence }) {
   const colors = useColores();
   return (
-    <Pressable testID={`despacho-${dispatch.id}`} accessibilityLabel={`Abrir despacho ${dispatch.title}`} onPress={() => onOpen(dispatch.id)} className="min-h-[56px] flex-row items-center gap-3 border-t border-outline/10 px-4 py-2">
-      <View className="w-[52px]">
-        <Text className="font-mono text-[13px] font-bold text-on-surface">{dispatch.hour ?? '—'}</Text>
-        {dispatch.quantity ? <Text className="text-[12px] text-on-surface-variant">{dispatch.quantity}</Text> : null}
-      </View>
-      <View className="min-w-0 flex-1 flex-row items-center gap-2">
-        <Truck size={17} color={colors['on-surface-variant']} />
-        <Text className="min-w-0 flex-1 font-mono text-[13px] font-bold text-on-surface" numberOfLines={1}>{dispatch.title}</Text>
-      </View>
-      {dispatch.media.length ? <View className="flex-row gap-1.5"><DispatchThumbs dispatch={dispatch} onOpenFile={onOpenFile} /></View> : null}
-    </Pressable>
+    <View testID={`papeles-${id}`} className="flex-row gap-1">
+      {PAPERS.map(({ key, label, Icon }) => (
+        <View key={key} accessibilityLabel={papers[key] ? label : `${label} · falta`} className={`h-6 w-6 items-center justify-center rounded-full ${papers[key] ? 'bg-primary/10' : 'bg-surface-variant opacity-55'}`}>
+          <Icon size={13} strokeWidth={papers[key] ? 2.6 : 2} color={papers[key] ? colors.primary : colors['on-surface-variant']} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const PlateChip = ({ title }: { title: string }) => <Text className="overflow-hidden rounded-lg bg-surface-variant px-2 py-0.5 font-mono text-[13px] font-bold text-on-surface" numberOfLines={1}>{title}</Text>;
+
+function DispatchHeader() {
+  return (
+    <View className="flex-row items-center gap-3 border-t border-outline/10 bg-surface-variant/40 px-4 py-2">
+      <Text className={KICKER} style={{ width: WIDE_COLUMNS.hour }}>Hora</Text>
+      <Text className={KICKER} style={{ width: WIDE_COLUMNS.plate }}>Unidad</Text>
+      <Text className={KICKER} style={{ width: WIDE_COLUMNS.volume }}>Volumen</Text>
+      <Text className={`flex-1 ${KICKER}`}>Fotos y videos</Text>
+      <Text className={KICKER}>Papeles</Text>
+      <View className="w-5" />
+    </View>
+  );
+}
+
+/**
+ * A dispatch as a thin row (José 20/11, ped-v2; prototype Planta 23/12). Upright phone: the hour, then plate · m³ ·
+ * the three papers with the thumbs under them, the chevron at the right; wide: one line with its columns. Tapping the
+ * row opens its sheet; a thumb opens the viewer.
+ */
+function DispatchRow({ dispatch, index, wide, onOpen, onOpenFile }: { dispatch: OrderCard['dispatches'][number]; index: number; wide: boolean; onOpen: (id: string) => void; onOpenFile: OpenFile }) {
+  const colors = useColores();
+  const reduced = useReducedMotion();
+  const delay = recordRowDelay(index);
+  const thumbs = dispatch.media.length ? <View className="flex-row gap-1.5"><DispatchThumbs dispatch={dispatch} onOpenFile={onOpenFile} /></View> : null;
+  const hour = <Text className="text-[15px] font-extrabold text-on-surface" style={{ fontVariant: ['tabular-nums'] }}>{dispatch.hour ?? '—'}</Text>;
+  const chevron = <ChevronRight size={20} color={colors['on-surface-variant']} />;
+  return (
+    <Animated.View entering={reduced || delay === null ? undefined : rowEntering(delay)}>
+      <Pressable testID={`despacho-${dispatch.id}`} accessibilityLabel={`Abrir despacho ${dispatch.title}`} onPress={() => onOpen(dispatch.id)} android_ripple={{ color: colors.outline }} className="min-h-[56px] flex-row items-center gap-3 border-t border-outline/10 px-4 py-3">
+        {wide ? (
+          <>
+            <View style={{ width: WIDE_COLUMNS.hour }}>{hour}</View>
+            <View className="flex-row" style={{ width: WIDE_COLUMNS.plate }}><PlateChip title={dispatch.title} /></View>
+            <Text className="text-[13px] font-bold text-on-surface" style={{ width: WIDE_COLUMNS.volume }}>{dispatch.quantity ?? '—'}</Text>
+            <View className="min-w-0 flex-1">{thumbs ?? <Text className="text-[12px] italic text-on-surface-variant">Sin fotos</Text>}</View>
+            <PaperDots id={dispatch.id} papers={dispatch.papers} />
+          </>
+        ) : (
+          <>
+            <View className="w-[46px]">{hour}</View>
+            <View className="min-w-0 flex-1 gap-1.5">
+              <View className="flex-row flex-wrap items-center gap-2">
+                <PlateChip title={dispatch.title} />
+                {dispatch.quantity ? <Text className="text-[13px] font-bold text-on-surface-variant">{dispatch.quantity}</Text> : null}
+                <PaperDots id={dispatch.id} papers={dispatch.papers} />
+              </View>
+              {thumbs}
+            </View>
+          </>
+        )}
+        {chevron}
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -121,6 +193,7 @@ function OrderSummaryView({ id, summary, progress }: { id: string; summary: Orde
 /** One order as a card (José 01/11; ped-v2 20/11): its head opens its sheet, its dispatches go by hour. */
 function OrderCardView({ card, onOpen, onOpenDispatch, onOpenFile }: { card: OrderCard; onOpen: (id: string) => void; onOpenDispatch: (id: string) => void; onOpenFile: OpenFile }) {
   const colors = useColores();
+  const wide = useAvailableWidth() >= SHELL_WIDE_MIN_PX;
   const { order, heading } = card;
   return (
     <View testID={`fila-${order.id}`} className={CARD}>
@@ -147,7 +220,8 @@ function OrderCardView({ card, onOpen, onOpenDispatch, onOpenFile }: { card: Ord
             <Text className={KICKER}>{`Despachos · ${card.dispatches.length}`}</Text>
             <Text className="text-[12px] text-on-surface-variant">Por hora</Text>
           </View>
-          {card.dispatches.map((one) => <DispatchRow key={one.id} dispatch={one} onOpen={onOpenDispatch} onOpenFile={onOpenFile} />)}
+          {wide ? <DispatchHeader /> : null}
+          {card.dispatches.map((one, index) => <DispatchRow key={one.id} dispatch={one} index={index} wide={wide} onOpen={onOpenDispatch} onOpenFile={onOpenFile} />)}
           {card.dispatches.some((one) => one.cubicage) ? (
             <Pressable onPress={() => onOpen(order.id)} className="min-h-[40px] flex-row items-center gap-1.5 border-t border-outline/10 px-4">
               <Ruler size={15} color={colors.primary} />

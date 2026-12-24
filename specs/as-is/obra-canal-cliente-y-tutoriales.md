@@ -206,7 +206,31 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   cubicaje como datos; el vale y el certificado no llegaban. `serviceDetailOf` ya lee `vale_url`, `guide_mime`
   (PDF o foto jpeg/png/webp) y `certificate_url` (la página firmada `/public/cubicaje/certificado/<token>` de
   Portal, no un PDF), solo https. Los mandan Portal `67b4ee07e` y agentes `407e997` (ramas
-  `feat/dispatch-papers-detail`, sin push). La ficha rediseñada que los muestra espera el prototipo de José.
+  `feat/dispatch-papers-detail`, sin push). Portal `9c5d91fbb` y agentes `5b5344f` suman `arrived_at` (cuándo llegó a obra).
+- **23/12** · **Prototipo Planta** (aprobado por José, https://claude.ai/artifact/3TBKKgE3xNwaM7y9Qofk9P), APK y web:
+  - La pestaña **WhatsApp** va justo después de **Chat** (`channelTabs`).
+  - **Fila del despacho**: en el celular, la hora; la placa en su chip, los m³ y tres puntos (vale, guía, cubicaje:
+    llenos si están, apagados si faltan); las miniaturas debajo y «›» a la derecha. Desde 640 px (web) o 768 dp
+    (APK), una línea HORA · UNIDAD · VOLUMEN · FOTOS Y VIDEOS · PAPELES. `OrderCardDispatch.papers`
+    (`paperPresenceOf`).
+  - **Hoja del despacho** (`RecordSheet` / `RecordSheetWeb`, el mismo para pedidos, informes y cotizaciones):
+    «UNIDAD N · PLANTA» (su lugar entre los despachos del pedido por hora de salida), la placa grande en monoespaciada
+    y «×»; «Salió HH:MM —— Llegó HH:MM» en Lima y el estado; «Documentos · k de 3» con Vale de despacho (día y hora
+    de salida · PDF), Guía de remisión (N.° · PDF o Foto según `guide_mime`) y Certificado de cubicaje (m³ · forma ·
+    Web). El que falta dice «Aún no está», lleva «Falta» en ámbar y no abre. «Ver cubicaje» despliega Volumen, Tolva
+    y las medidas bajo el certificado. Después «Fotos y videos · N» (la primera 2 × 2, «Ver todo») y «Datos» (Chofer,
+    Cantidad, Pedido). Pedidos, informes y cotizaciones usan los mismos bloques.
+  - El vale y la guía abren en el visor de Obrix (PDF o foto); el certificado es la página firmada de Portal: en la
+    web, pestaña nueva; en el APK, `Linking.openURL`.
+  - **Marco**: celular vertical, hoja desde abajo (92 %); tablet o teléfono girado (APK, `recordSheetLayout`), cuadro
+    al centro de 560 u 880 dp con Documentos y Datos a la izquierda y la galería a la derecha; web desde 640 px,
+    cuadro al centro (800 px con fotos); desde 1280 px, panel a la derecha de 460 px sin oscurecer la lista.
+  - **Movimiento**: la hoja entra en .42 s y cada bloque sube 10 dp en .45 s, 45 ms después del anterior; las
+    primeras 15 filas, 35 ms una de otra; todo en cubic-bezier(.2, .8, .2, 1) (`RECORD_MOTION`). APK con Reanimated
+    (`Sheet` acepta `slide`); web con CSS (`obrix-record-panel`, `obrix-rise` en `index.css`; no hay framer-motion en
+    el repo). Con movimiento reducido, nada se mueve.
+  - Verificado: tests de shared y web (`RecordSheetWeb.test.tsx`), y la hoja en un Chromium sin cabeza a 390, 834 y
+    1440 px, claro y oscuro, sin textos encimados ni desborde horizontal (banco de pruebas local, no se commitea).
 - El bloque «Etapas · N de 5» sigue arriba (solo admins): siempre trae las líneas de cada etapa.
 - **Miniaturas del despacho** (José 20/11). Caben 3 en el celular (< 768 px) y 5 en tablet y
   computadora (`DISPATCH_THUMB_SLOTS`, `dispatchThumbSlotsFor`). Con más, el último lugar es «+K»

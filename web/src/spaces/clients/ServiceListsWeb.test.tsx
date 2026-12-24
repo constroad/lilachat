@@ -103,3 +103,16 @@ describe('ped-v2: the order card with its summary and the dispatches by hour', (
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 });
+
+describe('a dispatch row says which papers it has (prototype Planta, José 23/12)', () => {
+  it('three dots, filled for the voucher and the guide it has, dimmed for the certificate it lacks', () => {
+    // Arrange
+    const detail = detailWith([]);
+    const dispatch = { ...detail.dispatches[0]!, valeUrl: 'https://lila.constroad.com/v.pdf', guideUrl: 'https://lila.constroad.com/g.pdf' };
+    // Act
+    render(<ServiceListWeb detail={{ ...detail, dispatches: [dispatch] }} tab="orders" onOpen={() => undefined} onOpenDispatch={() => undefined} onOpenFile={() => undefined} />);
+    // Assert
+    const dots = within(screen.getByTestId('papeles-d1')).getAllByLabelText(/./).map((dot) => [dot.getAttribute('aria-label'), dot.getAttribute('data-present')]);
+    expect(dots).toEqual([['Vale de despacho', 'true'], ['Guía de remisión', 'true'], ['Certificado de cubicaje · falta', 'false']]);
+  });
+});

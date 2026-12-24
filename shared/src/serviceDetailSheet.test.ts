@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { serviceDetailOf } from './serviceDetail.js';
-import { detailSheet, invoicesOf, openingSheets, quoteSheet } from './serviceDetailSheet.js';
+import { detailSheet, invoicesOf, openingSheets, papersHeldOf, quoteSheet, recordBlockDelay, recordRowDelay, recordSheetLayout, sheetColumnsOf, sheetDocumentsOf } from './serviceDetailSheet.js';
 
 /** José 30/10: «si quiero ver el detalle de un pedido me dice que abra Portal… lo mismo con informes». */
 const detail = serviceDetailOf({
@@ -62,15 +62,20 @@ describe('detailSheet', () => {
     expect(invoicesOf(withOrder)).toEqual([{ id: 'o2', label: 'Factura F001-345', line: 'MAC 2', url: 'https://lila.constroad.com/files/f345.pdf' }]);
   });
 
-  it('a dispatch: plate, driver, quantity, departure in Lima and its order; the guide as a file', () => {
+  it('a dispatch (prototype Planta): «UNIDAD N · PLANTA», «Salió» in Lima, Chofer · Cantidad · Pedido; the guide as one of its papers', () => {
     const sheet = detailSheet(detail, 'dispatches', 'd1')!;
-    expect(sheet.facts).toEqual([{ label: 'Chofer', value: 'Huber Quispe' }, { label: 'Cantidad', value: '25.5 m³' }, { label: 'Salida', value: '10 set, 1:57 a. m.' }, { label: 'Guía N°', value: '001-77' }, { label: 'Pedido', value: 'ASTM D 3515 - tamaño 12.5mm' }]);
-    expect(sheet.files).toEqual([{ url: 'https://lila.constroad.com/files/g1.jpg', label: 'Guía' }]);
+    expect(sheet.kicker).toBe('UNIDAD 1 · PLANTA');
+    expect(sheet.title).toBe('AZJ 910');
+    expect(sheet.timeline).toEqual({ left: '01:57' });
+    expect(sheet.facts).toEqual([{ label: 'Chofer', value: 'Huber Quispe' }, { label: 'Cantidad', value: '25.5 m³' }, { label: 'Pedido', value: 'ASTM D 3515 - tamaño 12.5mm' }]);
+    expect(sheet.files).toEqual([]);
+    expect(sheet.papers.find((paper) => paper.kind === 'guia')).toEqual({ kind: 'guia', title: 'Guía de remisión', line: 'N.° 001-77', chip: 'Foto', opens: 'viewer', file: { url: 'https://lila.constroad.com/files/g1.jpg', name: 'Guía de remisión · AZJ 910', when: '2026-09-10T06:57:00.000Z' } });
     expect(sheet.media).toEqual([]);
     expect(sheet.groups).toEqual([]);
+    expect(sheet.cubicage).toBeUndefined();
   });
 
-  it('a dispatch with its photos, videos and the truck cubicaje (José 30/10 night)', () => {
+  it('a dispatch with its photos, videos and the truck cubicaje, folded behind «Ver cubicaje» as tiles (José 31/10; prototype Planta)', () => {
     // Arrange
     const withMedia = serviceDetailOf({
       service: { id: 's', name: 'S' },
@@ -84,8 +89,79 @@ describe('detailSheet', () => {
     // The viewer dates each photo with the dispatch's departure, not «Hoy»; Portal's raw m³ comes with 15 decimals.
     const when = '2026-09-10T06:57:00.000Z';
     expect(sheet.media).toEqual([{ url: 'https://lila.constroad.com/f/p1.jpg', thumbUrl: 'https://lila.constroad.com/t/p1.jpg', mime: 'image/jpeg', name: 'carga.jpg', when }, { url: 'https://lila.constroad.com/f/v1.mp4', mime: 'video/mp4', name: 'AZJ 910 · video 2', when }]);
-    // José 31/10: the cubicaje is folded behind a button with its m³ and shape; photos and videos come first.
-    expect(sheet.groups).toEqual([{ title: 'Cubicaje', summary: '24.11 m³ · Cuadrado', folded: true, facts: [{ label: 'Volquete cubica', value: '24.11 m³' }, { label: 'Forma', value: 'Cuadrado' }, { label: 'Largo', value: '5.20 m' }] }]);
+    expect(sheet.cubicage).toEqual([{ label: 'Volumen', value: '24.11 m³' }, { label: 'Tolva', value: 'Cuadrado' }, { label: 'Largo', value: '5.20 m' }]);
+    // Without its order the unit has no number.
+    expect(sheet.kicker).toBe('PLANTA');
+  });
+
+  it('José 23/12 («no veo el vale, la guía, el PDF de cubicaje»): every paper of the unit, the voucher, the guide and the certificate, in that order', () => {
+    // Arrange
+    const withPapers = serviceDetailOf({
+      service: { id: 's', name: 'Aucallama' },
+      orders: [{ id: 'o1', product: 'MAC-2', status_label: 'Despachado', tone: 'ok' }],
+      reports: [],
+      dispatches: [
+        { id: 'd8', order_id: 'o1', plate: 'AZJ 910', at: '2026-12-22T12:00:00.000Z', status_label: 'Entregado', tone: 'ok' },
+        { id: 'd7', order_id: 'o1', plate: 'CVB-567', at: '2026-12-22T13:40:00.000Z', arrived_at: '2026-12-22T15:35:00.000Z', quantity: 23.94, unit: 'm³', status_label: 'Entregado', tone: 'ok', vale_url: 'https://lila.constroad.com/f/vale.pdf', guide_url: 'https://lila.constroad.com/f/guia', guide_mime: 'application/pdf', guide_number: 'T001-9', certificate_url: 'https://www.constroad.com/public/cubicaje/certificado/tok', cubicage: { m3: 23.94, shape: 'Cóncavo', dimensions: [] } },
+      ],
+    })!;
+    // Act
+    const sheet = detailSheet(withPapers, 'dispatches', 'd7')!;
+    // Assert
+    expect(sheet.kicker).toBe('UNIDAD 2 · PLANTA');
+    expect(sheet.timeline).toEqual({ left: '08:40', arrived: '10:35' });
+    expect(papersHeldOf(sheet)).toBe(3);
+    expect(sheet.papers).toEqual([
+      { kind: 'vale', title: 'Vale de despacho', line: '22 dic, 8:40 a. m.', chip: 'PDF', opens: 'viewer', file: { url: 'https://lila.constroad.com/f/vale.pdf', name: 'Vale de despacho · CVB-567', mime: 'application/pdf', when: '2026-12-22T13:40:00.000Z' } },
+      { kind: 'guia', title: 'Guía de remisión', line: 'N.° T001-9', chip: 'PDF', opens: 'viewer', file: { url: 'https://lila.constroad.com/f/guia', name: 'Guía de remisión · CVB-567', mime: 'application/pdf', when: '2026-12-22T13:40:00.000Z' } },
+      // The certificate is Portal's signed page, not a file: it opens in the browser.
+      { kind: 'cubicaje', title: 'Certificado de cubicaje', line: '23.94 m³ · Cóncavo', chip: 'Web', opens: 'browser', file: { url: 'https://www.constroad.com/public/cubicaje/certificado/tok', name: 'Certificado de cubicaje · CVB-567' } },
+    ]);
+  });
+
+  it('a paper Portal does not have yet still has its row: «Aún no está», no file to open', () => {
+    const bare = serviceDetailOf({ service: { id: 's', name: 'S' }, orders: [], reports: [], dispatches: [{ id: 'd1', status_label: 'Pendiente', tone: 'warn' }] })!;
+
+    const sheet = detailSheet(bare, 'dispatches', 'd1')!;
+
+    expect(sheet.papers).toEqual([
+      { kind: 'vale', title: 'Vale de despacho', line: 'Aún no está' },
+      { kind: 'guia', title: 'Guía de remisión', line: 'Aún no está' },
+      { kind: 'cubicaje', title: 'Certificado de cubicaje', line: 'Aún no está' },
+    ]);
+    expect(papersHeldOf(sheet)).toBe(0);
+    expect(sheet.timeline).toBeUndefined();
+  });
+
+  it('the «Documentos» of any sheet: a dispatch\'s papers, an order\'s guides, a report\'s PDF, each a row with its chip', () => {
+    const order = serviceDetailOf({ service: { id: 's', name: 'S' }, orders: [{ id: 'o2', product: 'MAC 2', status_label: 'Despachado', tone: 'ok', guides: [{ name: 'Guía 001-77', url: 'https://lila.constroad.com/files/g77.jpg' }] }], dispatches: [], reports: [] })!;
+
+    expect(sheetDocumentsOf(detailSheet(order, 'orders', 'o2')!)).toEqual([{ kind: 'file', title: 'Guía 001-77', chip: 'Foto', opens: 'viewer', file: { url: 'https://lila.constroad.com/files/g77.jpg', name: 'MAC 2 · Guía 001-77' } }]);
+    expect(sheetDocumentsOf(detailSheet(detail, 'reports', 'r1')!)).toEqual([{ kind: 'file', title: 'Documento PDF', chip: 'PDF', opens: 'viewer', file: { url: 'https://lila.constroad.com/files/r1.pdf', name: 'Producción de planta · 10 de setiembre · PDF' } }]);
+    expect(sheetDocumentsOf(detailSheet(detail, 'dispatches', 'd1')!).map((paper) => paper.kind)).toEqual(['vale', 'guia', 'cubicaje']);
+  });
+
+  it('two columns only when both sides have something: the papers and facts at the left, photos, items or dispatches at the right', () => {
+    const order = detailSheet(detail, 'orders', 'o1')!;
+    const report = detailSheet(detail, 'reports', 'r1')!;
+
+    expect(sheetColumnsOf(order)).toBe(2);
+    expect(sheetColumnsOf(report)).toBe(1);
+    expect(sheetColumnsOf({ ...report, media: [{ url: 'https://lila.constroad.com/p.jpg', mime: 'image/jpeg', name: 'p' }] })).toBe(2);
+  });
+
+  it('a phone held upright gets the bottom sheet; a tablet or a turned phone, a centered dialog, two columns wide when it fits', () => {
+    expect(recordSheetLayout({ width: 390, height: 844 }, 2)).toEqual({ frame: 'sheet', columns: 1, maxWidth: 560 });
+    expect(recordSheetLayout({ width: 844, height: 390 }, 2)).toEqual({ frame: 'dialog', columns: 2, maxWidth: 880 });
+    expect(recordSheetLayout({ width: 800, height: 1280 }, 2)).toEqual({ frame: 'dialog', columns: 2, maxWidth: 880 });
+    expect(recordSheetLayout({ width: 800, height: 1280 }, 1)).toEqual({ frame: 'dialog', columns: 1, maxWidth: 560 });
+    expect(recordSheetLayout({ width: 640, height: 900 }, 2)).toEqual({ frame: 'dialog', columns: 1, maxWidth: 560 });
+  });
+
+  it('the prototype\'s stagger: blocks 45 ms apart from 120 ms, rows 35 ms apart from 60 ms, only the first 15 rows', () => {
+    expect([0, 1, 2].map(recordBlockDelay)).toEqual([120, 165, 210]);
+    expect([0, 1, 14].map(recordRowDelay)).toEqual([60, 95, 550]);
+    expect(recordRowDelay(15)).toBeNull();
   });
 
   it('a report with its PDF; one without asks Portal for it on demand (agentes 30/10)', () => {

@@ -73,7 +73,8 @@ describe('the WhatsApp tab', () => {
     expect(channelTabs({ money: true, admin: true }, false, true)).toContain('whatsapp');
     expect(channelTabs({ money: false }, false, true)).not.toContain('whatsapp');
     expect(channelTabs({ money: true, admin: true }, false, false)).not.toContain('whatsapp');
-    expect(channelTabs({ money: true, admin: true }, true, true).at(-1)).toBe('whatsapp');
+    // José 23/12 (prototype Planta): right after «Chat».
+    expect(channelTabs({ money: true, admin: true }, true, true)[1]).toBe('whatsapp');
   });
 });
 

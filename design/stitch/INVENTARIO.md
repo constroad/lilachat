@@ -642,3 +642,14 @@ Prototipo: https://claude.ai/artifact/9amEjCwtY9zQyusT66SZmd (guinda y lila, osc
 - 14/12, propuesta 2 (en código, sin Stitch): https://claude.ai/artifact/HkxwdAtnKYhCG7e3Djo9Ht. José rechazó azul, coral, verde, guinda y lila; pidió medios de borde a borde como WhatsApp, barra flotante de One UI reciente, tablet y escritorio, logo y un nombre más profesional. Opciones de nombre: Faena, Frente, Nexo y Cuadrilla. Colores: grafito, petróleo y cobalto. Fuente: `.stitch-work/out_o9/v2/index.html`. Falta que José elija. Implementado: nada.
 
 - 14/12 propuesta 5 (HTML a mano, sin Stitch): lista, cards y ⚡ copiados del código actual (SpaceChatsScreen, bots.ts). Prototipo: https://claude.ai/artifact/HkxwdAtnKYhCG7e3Djo9Ht
+
+## Planta: la hoja del despacho (23/12) — APROBADO e implementado
+
+Pedido de José: «cuando toco un despacho no veo el vale, la guía, el PDF de cubicaje… Rediséñalo con One UI para
+mobile, tablet y desktop». Prototipo HTML a mano (sin Stitch), aprobado por José el 23/12 («ok apruebo el prototipo
+implementa»). Prototipo: https://claude.ai/artifact/3TBKKgE3xNwaM7y9Qofk9P
+- Implementado en APK y web: «Planta» en la barra, WhatsApp al lado de Chat, filas con los tres papeles, y la hoja de
+  la unidad (`app/src/spaces/clients/RecordSheet.tsx`, `web/src/spaces/clients/RecordSheetWeb.tsx`, filas en
+  `ServiceLists.tsx` / `ServiceListsWeb.tsx`). Detalle en `specs/as-is/obra-canal-cliente-y-tutoriales.md` (23/12).
+- Distinto del prototipo: el vale no muestra su número (Portal no lo manda; dice el día y la hora de salida) y
+  «Ver cubicaje» muestra Volumen, Tolva y las medidas que Portal tenga (no hay «altura media» en el detalle).

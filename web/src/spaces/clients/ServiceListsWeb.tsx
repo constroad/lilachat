@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
-import { ChevronRight, Clock, FileText, Ruler, Truck } from 'lucide-react';
-import { DISPATCH_THUMB_SLOTS, detailEmptyText, detailRows, dispatchThumbs, orderCardsOf, orphanDispatchesOf, ordersTotalOf, reportGroups, type DetailRow, type DetailTabKey, type OrderCard, type OrderProgress, type OrderSummary, type ServiceDetail, type SheetMedia } from '@lilachat/shared';
+import { Box, ChevronRight, Clock, FileText, ReceiptText, Ruler, Truck } from 'lucide-react';
+import { DISPATCH_THUMB_SLOTS, detailEmptyText, detailRows, dispatchThumbs, orderCardsOf, orphanDispatchesOf, ordersTotalOf, reportGroups, type DetailRow, type DetailTabKey, type OrderCard, type OrderProgress, type OrderSummary, type PaperPresence, type ServiceDetail, type SheetMedia, recordRowDelay } from '@lilachat/shared';
 import type { OpenSheetFile } from './RecordSheetWeb';
 import { FileThumb } from './PortalFileViewer';
 import { useCompactShell } from './ServiceShellWeb';
@@ -77,35 +77,62 @@ function DispatchThumbs({ dispatch, onOpenFile }: { dispatch: OrderCard['dispatc
   );
 }
 
-/** Hora · Unidad · Volumen · Fotos y videos on a wide window (ped-v2-escritorio-lista); a phone stacks hour and m³. */
-const ROW_GRID = 'grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[72px_150px_96px_minmax(0,1fr)]';
+/**
+ * Prototype Planta (José 23/12): on a phone the hour, then plate · m³ · the three papers, the chevron at the right and
+ * the thumbs under them; from 640 px one line HORA · UNIDAD · VOLUMEN · FOTOS Y VIDEOS · PAPELES.
+ */
+const ROW_GRID = 'grid grid-cols-[46px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[64px_140px_84px_minmax(0,1fr)_auto_20px]';
+const PAPERS: { key: keyof PaperPresence; label: string; Icon: typeof Box }[] = [
+  { key: 'vale', label: 'Vale de despacho', Icon: ReceiptText },
+  { key: 'guia', label: 'Guía de remisión', Icon: Truck },
+  { key: 'cubicaje', label: 'Certificado de cubicaje', Icon: Box },
+];
 
 function DispatchHeader() {
   return (
     <li aria-hidden className={`${ROW_GRID} bg-surface-variant/40 px-4 py-2 max-sm:hidden ${KICKER}`}>
-      <span>Hora</span><span>Unidad</span><span>Volumen</span><span>Fotos y videos</span>
+      <span>Hora</span><span>Unidad</span><span>Volumen</span><span>Fotos y videos</span><span>Papeles</span><span />
     </li>
   );
 }
 
-/**
- * A dispatch as a thin row (José 20/11, ped-v2): hour and m³, plate, its thumbs. Tapping the row
- * opens its sheet, which has every photo and video in a grid («no veo los archivos al tocar un despacho»).
- */
-function DispatchRow({ dispatch, onOpen, onOpenFile }: { dispatch: OrderCard['dispatches'][number]; onOpen: (id: string) => void; onOpenFile: OpenSheetFile }) {
+/** Which of the vale, guide and certificate the unit has: filled when there, dimmed when missing. */
+function PaperDots({ id, papers }: { id: string; papers: PaperPresence }) {
   return (
-    <li data-testid={`despacho-${dispatch.id}`} onClick={() => onOpen(dispatch.id)} className={`${ROW_GRID} min-h-[56px] cursor-pointer px-4 py-2 hover:bg-background/60 sm:min-h-[44px] sm:py-1.5`}>
-      <span className="flex flex-col sm:contents">
-        <span className="font-mono text-[13px] font-bold text-on-surface">{dispatch.hour ?? '—'}</span>
-        <span className="text-[12px] text-on-surface-variant sm:hidden">{dispatch.quantity}</span>
+    <span data-testid={`papeles-${id}`} className="flex shrink-0 gap-1 sm:col-start-5 sm:row-start-1">
+      {PAPERS.map(({ key, label, Icon }) => (
+        <span key={key} title={papers[key] ? label : `${label} · falta`} aria-label={papers[key] ? label : `${label} · falta`} data-present={papers[key]} className={`grid h-6 w-6 place-items-center rounded-full ${papers[key] ? 'bg-primary/10 text-primary' : 'bg-surface-variant text-on-surface-variant opacity-55'}`}>
+          <Icon size={13} strokeWidth={papers[key] ? 2.6 : 2} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A dispatch as a thin row (José 20/11, ped-v2; prototype Planta 23/12): hour, plate, m³, its papers and its thumbs.
+ * Tapping the row opens its sheet; a thumb opens the viewer.
+ */
+function DispatchRow({ dispatch, index, onOpen, onOpenFile }: { dispatch: OrderCard['dispatches'][number]; index: number; onOpen: (id: string) => void; onOpenFile: OpenSheetFile }) {
+  // The first rows rise one after the other (prototype `.unit`); later ones are simply there.
+  const delay = recordRowDelay(index);
+  return (
+    <li data-testid={`despacho-${dispatch.id}`} onClick={() => onOpen(dispatch.id)} style={delay === null ? undefined : { animationDelay: `${delay}ms` }} className={`${ROW_GRID} ${delay === null ? '' : 'obrix-rise'} min-h-[56px] cursor-pointer px-4 py-3 transition-colors hover:bg-primary/5 sm:min-h-[48px] sm:py-2`}>
+      <span className="row-start-1 text-[15px] font-extrabold tabular-nums text-on-surface">{dispatch.hour ?? '—'}</span>
+      <span className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-center gap-2 sm:contents">
+        {/* The button is for the keyboard: its click bubbles to the row, which opens the sheet once. */}
+        <button type="button" aria-label={`Abrir despacho ${dispatch.title}`} className="min-w-0 text-left sm:col-start-2 sm:row-start-1">
+          <span className="inline-block max-w-full truncate whitespace-nowrap rounded-lg bg-surface-variant px-2 py-0.5 align-middle font-mono text-[13px] font-bold text-on-surface">{dispatch.title}</span>
+        </button>
+        <span className="text-[13px] font-bold text-on-surface-variant sm:col-start-3 sm:row-start-1 sm:text-on-surface">{dispatch.quantity ?? '—'}</span>
+        <PaperDots id={dispatch.id} papers={dispatch.papers} />
       </span>
-      {/* The button is for the keyboard: its click bubbles to the row, which opens the sheet once. */}
-      <button type="button" aria-label={`Abrir despacho ${dispatch.title}`} className="flex min-w-0 items-center gap-2 text-left">
-        <Truck size={17} className="shrink-0 text-on-surface-variant sm:hidden" />
-        <span className="truncate font-mono text-[13px] font-bold text-on-surface sm:rounded-md sm:bg-surface-variant/60 sm:px-2 sm:py-0.5">{dispatch.title}</span>
-      </button>
-      <span className="text-[13px] font-semibold text-on-surface max-sm:hidden">{dispatch.quantity ?? '—'}</span>
-      {dispatch.media.length ? <DispatchThumbs dispatch={dispatch} onOpenFile={onOpenFile} /> : <span className="text-[12px] italic text-on-surface-variant max-sm:hidden">Sin fotos</span>}
+      <ChevronRight size={20} aria-hidden className="col-start-3 row-span-2 row-start-1 text-on-surface-variant sm:col-start-6 sm:row-span-1" />
+      {dispatch.media.length ? (
+        <span className="col-start-2 row-start-2 sm:col-start-4 sm:row-start-1"><DispatchThumbs dispatch={dispatch} onOpenFile={onOpenFile} /></span>
+      ) : (
+        <span className="text-[12px] italic text-on-surface-variant max-sm:hidden sm:col-start-4 sm:row-start-1">Sin fotos</span>
+      )}
     </li>
   );
 }
@@ -149,7 +176,7 @@ function OrderCardView({ card, onOpen, onOpenDispatch, onOpenFile }: { card: Ord
           <p className={`flex justify-between border-t border-outline/10 px-4 pt-3 sm:hidden ${KICKER}`}>{`Despachos · ${card.dispatches.length}`}<span className="normal-case tracking-normal">Por hora</span></p>
           <ul className="divide-y divide-outline/10 sm:border-t sm:border-outline/10">
             <DispatchHeader />
-            {card.dispatches.map((one) => <DispatchRow key={one.id} dispatch={one} onOpen={onOpenDispatch} onOpenFile={onOpenFile} />)}
+            {card.dispatches.map((one, index) => <DispatchRow key={one.id} dispatch={one} index={index} onOpen={onOpenDispatch} onOpenFile={onOpenFile} />)}
           </ul>
         </>
       ) : null}

@@ -327,7 +327,7 @@ function RecordBody(props: BodyProps) {
   return (
     <>
       <Head sheet={sheet} onClose={props.onClose} />
-      <ScrollView testID="ficha-registro" style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: margins.pie + 24 }}>
+      <ScrollView testID="ficha-registro" keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: margins.pie + 24 }}>
         <Rise index={0}><Timeline sheet={sheet} /></Rise>
         {props.columns === 2 ? (
           <View className="flex-row items-start" style={{ gap: 14 }}>

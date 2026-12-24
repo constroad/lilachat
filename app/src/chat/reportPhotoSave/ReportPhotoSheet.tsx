@@ -52,7 +52,11 @@ export function ReportPhotoSheet(props: Props) {
 function useTargets(target: ServiceAskTarget, serviceId: string | null): TargetsAnswer | null {
   const [answer, setAnswer] = useState<TargetsAnswer | null>(null);
   const { jwt, spaceId, clientId } = target;
-  useEffect(() => (serviceId ? watchReportTargets(() => readReportTargets({ jwt, spaceId, clientId }, serviceId), setAnswer) : undefined), [jwt, spaceId, clientId, serviceId]);
+  useEffect(() => {
+    if (!serviceId) return undefined;
+    const stop = watchReportTargets(() => readReportTargets({ jwt, spaceId, clientId }, serviceId), setAnswer);
+    return stop;
+  }, [jwt, spaceId, clientId, serviceId]);
   return answer;
 }
 
@@ -64,7 +68,9 @@ function useAddForm(items: readonly ChatMessage[], services: SpaceClient['servic
   const [pick, setPick] = useState<ReportPhotoPick>(EMPTY_PICK);
   const [description, setDescription] = useState('');
   const remembered = serviceId ? (memory?.places[serviceId] ?? null) : null;
-  useEffect(() => setPick(reportPhotoStart(targets, remembered)), [targets, remembered]);
+  useEffect(() => {
+    setPick(reportPhotoStart(targets, remembered));
+  }, [targets, remembered]);
   return {
     ...reportPhotoSheetOf(targets, pick, items, Date.now()),
     serviceId, answer, targets, remembered, description, setDescription, chooseService,

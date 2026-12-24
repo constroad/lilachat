@@ -76,7 +76,9 @@ function useAddForm(items: readonly MensajeEnPantalla[], services: SpaceClient['
   const [pick, setPick] = useState<ReportPhotoPick>({ reportId: null, tramoId: null, photoKind: null });
   const [description, setDescription] = useState('');
   const remembered = serviceId ? (memory?.places[serviceId] ?? null) : null;
-  useEffect(() => setPick(reportPhotoStart(targets, remembered)), [targets, remembered]);
+  useEffect(() => {
+    setPick(reportPhotoStart(targets, remembered));
+  }, [targets, remembered]);
   const drawn = reportPhotoSheetOf(targets, pick, items, Date.now());
   const pickWith = (part: Partial<ReportPhotoPick>) => setPick((before) => ({ ...before, ...part }));
   return {

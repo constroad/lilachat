@@ -351,7 +351,7 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
   o el menú del mensaje en la web) y el ícono de informe (`ClipboardPlus`) abre «Agregar al informe»: los informes en
   borrador del servicio (radio, con su código, día y «N de 20 fotos»; por defecto el último usado en ese equipo), el
   tramo en chips (obligatorio, «Elige uno»), el momento en chips cuando la fila lo pide (FRE-PAV), una descripción
-  opcional (≤200), los datos (la hora en que se mandó al chat y su GPS; las selladas por Obrix van tal cual, las otras
+  opcional (≤200), los datos (la hora en que se mandó al chat; el GPS solo va en el sello de Obrix; las selladas por Obrix van tal cual, las otras
   las sella Portal; una foto ya en ese informe y tramo no se repite; caben 20 por informe) y el Cta de tinta
   «Agregar N fotos al Tramo 1». Mientras la selección se puede agregar, el ícono **late** (un anillo que crece y se
   apaga cada 1,6 s, siempre; quieto con movimiento reducido). Un video o un documento en la selección lo apaga y dice
@@ -374,7 +374,11 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
   `at` = la hora del mensaje, `clientKey` = `chat-` + sha256 de chat, seq, informe y tramo, `selloLilachat` solo si
   `media.stamped`, `descripcion` y `tipoFoto` cuando corresponden; nunca `enviarAlGrupo`. `POST …/report-photos/remove`
   llama `quitar_foto_de_informe` con el `fotoId`; si la foto todavía se estaba agregando, la etiqueta se va al momento y
-  la foto se quita de Portal apenas Portal la confirma («Deshacer» a mitad de camino).
+  la foto se quita de Portal apenas Portal la confirma («Deshacer» a mitad de camino). El `fotoId` llega en
+  `response.data` (el `structuredContent` de Portal, que agentes reenvía desde 4183291 del 24/12). Sin él (E2E 24/12:
+  agentes no lo reenviaba) nada miente: quitar una `done` sin `photoId` se rechaza con 409 `no_photo_id`
+  («…desde aquí no se puede quitar. Quítala en el Portal.»), y un «Deshacer» a mitad de camino vuelve a poner la
+  etiqueta. Cada rechazo de quitar reemite `msg.reportCopy`, así la etiqueta reaparece en el teléfono y la web.
 - **El mensaje guarda dónde quedó:** `message.reportCopies[]`, una entrada por informe y tramo `{serviceId, reportId,
   tramoId, label, status, by, at, photoId?, message?}` (`queued` solo en el teléfono, `saving`, `done`, `failed`). Cada
   cambio va a todos los miembros como `msg.reportCopy {chatId, seq, reportCopies}` (la lista entera). Un `saving` de
@@ -447,6 +451,8 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
   el retraso de 60 s de su service worker (ec9a18f0).
 - **23/12** Foto del chat al informe: «Agregar al informe» en el canal del cliente (APK y web), con el ícono que
   late, el tramo y el momento, la etiqueta bajo la burbuja, «Deshacer» y la cola sin señal.
+- **24/12** E2E en TEST COMPANY: el `fotoId` no llegaba (agentes), así que «Deshacer» dejaba la foto en Portal. Ahora,
+  sin id, quitar se rechaza y la etiqueta vuelve; la hoja ya no promete «y su GPS».
 
 ## 5. Diseños de Stitch relacionados
 

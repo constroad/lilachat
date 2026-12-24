@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { fieldDocumentOf, REPORT_PHOTO_REMOVE_TOOL, REPORT_PHOTO_TOOL, type CommandOutcome, type FieldDocument, type FormRunDeps, type ServiceReport } from '@lilachat/shared';
+import { fieldDocumentOf, REPORT_PHOTO_NO_ID, REPORT_PHOTO_REMOVE_TOOL, REPORT_PHOTO_TOOL, type CommandOutcome, type FieldDocument, type FormRunDeps, type ServiceReport } from '@lilachat/shared';
 import { startTestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
@@ -22,6 +22,8 @@ let chatId: Types.ObjectId;
 let calls: { tool: string; serviceId: string; context: Record<string, unknown> }[] = [];
 let emitted: { event: string; frame: { seq: number; reportCopies: { status: string }[] } }[] = [];
 let toolRefusal: string | null = null;
+/** Portal's answer reaching us without `data.fotoId` (E2E 24/12: lost between Portal and Obrix). */
+let withoutId = false;
 let photosInReport = 2;
 /** Holds Portal's answer to the add until released, to take a photo out while it is still going. */
 let hold: Promise<void> | null = null;
@@ -76,7 +78,7 @@ function fakeRunner(_asked: unknown, where: { serviceId: string }, tool: string,
   const photoId = `foto-${calls.length}`;
   const outcome: CommandOutcome = toolRefusal
     ? { commandId: 'c1', appId: 'a', appName: 'Portal', outcome: 'failed', message: toolRefusal }
-    : { commandId: 'c1', appId: 'a', appName: 'Portal', outcome: 'ephemeral', response: { responseType: 'ephemeral', text: 'Foto agregada.', data: { fotoId: photoId } } };
+    : { commandId: 'c1', appId: 'a', appName: 'Portal', outcome: 'ephemeral', response: { responseType: 'ephemeral', text: 'Foto agregada.', ...(withoutId ? {} : { data: { fotoId: photoId } }) } };
   const waiting = hold;
   return { open: async () => ({ ok: true, data: { ...outcome, outcome: 'form' } }), submit: async () => { if (waiting && tool === REPORT_PHOTO_TOOL) await waiting; return { ok: true, outcome }; }, notice: async () => null };
 }
@@ -103,6 +105,7 @@ beforeEach(async () => {
   calls = [];
   emitted = [];
   toolRefusal = null;
+  withoutId = false;
   photosInReport = 2;
   hold = null;
   documentOf = () => imprimacion('rep-1');
@@ -135,7 +138,11 @@ describe('the sheet\'s reports', () => {
 
 describe('adding chat photos to a report', () => {
   it('answers «saving», then each photo goes to Portal with its hour, its key and Obrix\'s stamp, and the bubble learns its fotoId', async () => {
+    // Portal waits until the 202 is read: on a busy machine the first photo landed before it (quick-check 24/12).
+    let release = () => undefined as void;
+    hold = new Promise<void>((resolve) => { release = resolve; });
     const response = await add(jose, body({ description: 'Bandeja 2' })).expect(202);
+    release();
     await settle();
     expect(response.body.copies.map((one: { reportCopies: { status: string }[] }) => one.reportCopies[0]?.status)).toEqual(['saving', 'saving']);
     expect(calls.map((one) => one.tool)).toEqual([REPORT_PHOTO_TOOL, REPORT_PHOTO_TOOL]);
@@ -210,5 +217,29 @@ describe('taking a photo out of the report', () => {
     release();
     for (let tries = 0; tries < 50 && calls.length < 2; tries += 1) await pause(20);
     expect(calls.map((one) => [one.tool, one.context.fotoId ?? null])).toEqual([[REPORT_PHOTO_TOOL, null], [REPORT_PHOTO_REMOVE_TOOL, 'foto-1']]);
+  });
+
+  it('a photo Portal took with no fotoId is not «removed»: the removal is refused and its chip stays (E2E 24/12)', async () => {
+    withoutId = true;
+    await add(jose, body({ seqs: [1] }));
+    await settle();
+    calls = [];
+    const refused = await remove({ serviceId: 'srv-318', reportId: 'rep-1', tramoId: 'control-1', seqs: [1] }).expect(409);
+    expect(refused.body).toEqual({ error: 'no_photo_id', message: REPORT_PHOTO_NO_ID });
+    expect(calls).toEqual([]);
+    expect((await MessageModel.findOne({ chatId, seq: 1 }).lean())?.reportCopies?.map((one) => [one.tramoId, one.status])).toEqual([['control-1', 'done']]);
+    expect(emitted.at(-1)?.frame.reportCopies.map((one) => one.status)).toEqual(['done']);
+  });
+
+  it('«Deshacer» while it is going and Portal answers with no fotoId: the chip comes back, since the photo stayed in Portal', async () => {
+    withoutId = true;
+    let release = () => undefined as void;
+    hold = new Promise<void>((resolve) => { release = resolve; });
+    await add(jose, body({ seqs: [1] })).expect(202);
+    await remove({ serviceId: 'srv-318', reportId: 'rep-1', tramoId: 'control-1', seqs: [1] }).expect(200);
+    release();
+    for (let tries = 0; tries < 50 && !(await MessageModel.exists({ chatId, seq: 1, 'reportCopies.status': 'done' })); tries += 1) await pause(20);
+    expect(calls.map((one) => one.tool)).toEqual([REPORT_PHOTO_TOOL]);
+    expect((await MessageModel.findOne({ chatId, seq: 1 }).lean())?.reportCopies?.map((one) => [one.tramoId, one.status, one.photoId ?? null])).toEqual([['control-1', 'done', null]]);
   });
 });

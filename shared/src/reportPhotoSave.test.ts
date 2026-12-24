@@ -167,7 +167,7 @@ describe('what an add does', () => {
     const full = { ...target, photos: 19 };
     const facts = reportPhotoFacts({ items: [{ at: '2026-12-22T14:12:00.000Z', stamped: true }, { at: '2026-12-22T14:13:00.000Z', stamped: false }, { at: '2026-12-22T14:31:00.000Z', stamped: true }], plan: reportPhotoPlan({ target: full, tramoId: 't1', items: [{ seq: 1, reportCopies: [copy()] }, { seq: 2 }, { seq: 3 }], now: NOW }), target: full });
     expect(facts.map((one) => one.text)).toEqual([
-      'Van con la hora en que se mandaron al chat (09:12 a 09:31) y su GPS.',
+      'Van con la hora en que se mandaron al chat (09:12 a 09:31).',
       '1 sin sello: Portal le pone fecha, hora y lugar; las demás van tal cual.',
       '1 ya está aquí: no se repite.',
       'Este informe tiene 19 de 20 fotos: caben 1.',

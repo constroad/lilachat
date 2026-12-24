@@ -35,6 +35,8 @@ export const REPORT_PHOTO_VIEW = 'Ver en el informe';
 export const REPORT_PHOTO_REMOVE = 'Quitar del informe';
 export const REPORT_PHOTO_FAILED = 'No se pudo agregar al informe. Revisa tu señal y vuelve a intentarlo.';
 export const REPORT_PHOTO_REMOVE_FAILED = 'No se pudo quitar del informe. Revisa tu señal y vuelve a intentarlo.';
+/** Portal's answer came without the photo's id (E2E 24/12): Obrix cannot take it out, so it says so and keeps the chip. */
+export const REPORT_PHOTO_NO_ID = 'Esta foto ya está en el informe y desde aquí no se puede quitar. Quítala en el Portal.';
 export const REPORT_PHOTO_NO_PHOTOS = 'Todavía no recibe fotos del chat';
 export const REPORT_PHOTO_ONLY_PHOTOS = 'Los videos no van al informe: solo fotos';
 export const REPORT_PHOTO_NO_TRAMO = 'Ese tramo no está en el informe.';
@@ -230,7 +232,7 @@ export function reportPhotoFacts(input: { items: readonly { at: string; stamped?
   const count = items.length;
   const hours = items.map((one) => one.at).sort();
   const span = count > 1 && limaHour(hours[0]!) !== limaHour(hours[count - 1]!) ? `${limaHour(hours[0]!)} a ${limaHour(hours[count - 1]!)}` : limaHour(hours[0] ?? new Date(0).toISOString());
-  const hour: ReportPhotoFact = { kind: 'hour', tone: 'info', text: `${count === 1 ? 'Va con la hora en que se mandó' : 'Van con la hora en que se mandaron'} al chat (${span}) y su GPS.` };
+  const hour: ReportPhotoFact = { kind: 'hour', tone: 'info', text: `${count === 1 ? 'Va con la hora en que se mandó' : 'Van con la hora en que se mandaron'} al chat (${span}).` };
   const over: ReportPhotoFact | null = plan.over ? { kind: 'info', tone: 'warn', text: `Este informe tiene ${target.photos} de ${REPORT_PHOTOS_MAX} fotos: caben ${plan.room}.` } : null;
   return [hour, stampFact(count, items.filter((one) => one.stamped).length), repeatFact(plan, count), over].filter((one): one is ReportPhotoFact => one !== null);
 }

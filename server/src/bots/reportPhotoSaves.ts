@@ -6,6 +6,7 @@ import {
   readsFieldDocument,
   REPORT_COPY_EVENT,
   REPORT_PHOTO_FAILED,
+  REPORT_PHOTO_NO_ID,
   REPORT_PHOTO_REMOVE_FAILED,
   REPORT_PHOTO_REMOVE_TOOL,
   REPORT_PHOTOS_MAX,
@@ -196,7 +197,10 @@ async function addOne(batch: Batch, message: PhotoMessage): Promise<void> {
   const base: ReportCopy = { serviceId: request.serviceId, reportId: request.reportId, tramoId: request.tramoId, label, status: 'done', by: String(where.userId), at: deps.now().toISOString() };
   const copy: ReportCopy = 'message' in answer ? { ...base, status: 'failed', message: answer.message } : { ...base, ...(photoId ? { photoId } : {}) };
   const kept = await settleCopy(chatId, members, message.seq, copy);
-  if (!kept && photoId) await removeInPortal(asked, where, request.reportId, photoId);
+  if (kept || copy.status === 'failed') return;
+  // Taken out while it was going: out of Portal too, or, with no id to do it (E2E 24/12), the chip comes back so it never lies.
+  const failed = photoId ? await removeInPortal(asked, where, request.reportId, photoId) : REPORT_PHOTO_NO_ID;
+  if (failed) await putCopy(chatId, members, message.seq, copy);
 }
 
 /** The photos one after the other, in the order of the chat. Never throws: a failure is the copy's. */
@@ -260,8 +264,12 @@ export async function removePhotosFromReport(workspaceId: string, clientId: stri
   for (const message of found) {
     const copy = message.reportCopies?.find((one) => one.reportId === removal.reportId && one.tramoId === removal.tramoId);
     if (!copy) continue;
+    // A done copy with no id (Portal's answer lost it, E2E 24/12) cannot leave Portal: refused, the chip stays.
+    // Either refusal tells the bubbles again what they hold: the phone and the web already took the chip away.
+    const kept = () => tell(chatId, members, { seq: message.seq, reportCopies: message.reportCopies ?? [] });
+    if (copy.status === 'done' && !copy.photoId) return (kept(), refuse(409, 'no_photo_id', REPORT_PHOTO_NO_ID));
     const failed = copy.status === 'done' && copy.photoId ? await removeInPortal(asked, where, removal.reportId, copy.photoId) : null;
-    if (failed) return refuse(502, 'not_removed', failed);
+    if (failed) return (kept(), refuse(502, 'not_removed', failed));
     await dropCopy(chatId, members, message.seq, removal.reportId, removal.tramoId);
   }
   return { status: 200, body: { ok: true } };

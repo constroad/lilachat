@@ -105,3 +105,19 @@ export function alertarServidor(contexto: string, error: unknown): void {
     })
   );
 }
+
+/**
+ * The "it came back" notice that closes an alert (`OBSERVABILITY-ALERTING`: warn on recovery too).
+ * Plain text and no dedupe, because the one caller sends it once per outage. It never throws.
+ */
+export function avisarRecuperacion(texto: string): void {
+  if (!TOKEN || !CANAL) return;
+  void fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: CANAL, text: texto }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch((e: unknown) => {
+    registro.error(`[alerta] no se pudo avisar: ${(e as Error).message}`);
+  });
+}

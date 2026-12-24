@@ -38,6 +38,8 @@ Este archivo resume y marca lo que cambió después.
 - **Árbol compartido:** se agrega por nombre; nada de `git add .`, `stash`, `--force` ni
   `--no-verify`.
 
+- **La base se reintenta al arrancar (24/12/2026).** Tras el corte de luz, mongod subió un minuto después que Lilachat (escucha en la IP de la red, que todavía no existía), el único intento falló con `ECONNREFUSED` y el server quedó vivo sin base hasta reiniciarlo a mano. Ahora `dbRetry.ts` reintenta la PRIMERA conexión con espera creciente (1, 2, 5, 10 y luego 30 s) sin frenar el `listen`. Una URI que no se puede leer falla al tiro; credenciales rechazadas siguen reintentando (se arreglan en bóveda sin reiniciar); el log anota el primer fallo, cada 10.º y la vuelta; el temporizador no retiene el proceso ante un SIGTERM. Después de conectar, el driver se reconecta solo si mongod se reinicia. Si pasan 3 min sin base avisa una vez a Telegram (`alertarServidor`) y otra al volver (`avisarRecuperacion`). Los crons arrancan recién con la base. `/api/health` sigue en 200 pero dice `db: conectado|desconectado`: una base caída no es una release mala y un 503 haría que Torre revierta el deploy.
+
 ### APK
 
 - **Versión** en `app/app.json` (`version` y `versionCode = parche + 1`) y notas en

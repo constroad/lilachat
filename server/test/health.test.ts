@@ -43,4 +43,12 @@ describe('GET /api/health', () => {
     expect(response.status).toBe(404);
     expect(response.body).toEqual({ message: 'Not found' });
   });
+
+  it('says whether the base answers, and stays 200 without it (a base outage is not a bad release)', async () => {
+    // Act: no test connects the global mongoose here
+    const response = await request(buildApp()).get('/api/health');
+    // Assert
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveProperty('db', 'desconectado');
+  });
 });

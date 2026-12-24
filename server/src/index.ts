@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { buildApp } from './app.js';
 import { resolvePort } from './config.js';
 import { resumeBotDeliveries } from './bots/botEvents.js';
-import { connectDb } from './db.js';
+import { connectDbWithRetry } from './db.js';
 import { attachSocket } from './socket.js';
 import { startReminderCron } from './reminderCron.js';
 import { startBirthdayCron } from './birthdays.js';
@@ -16,7 +16,7 @@ import { startDisappearCron } from './disappearingMessages.js';
 import { startWorkspacePurgeCron } from './workspacePurge.js';
 import { startAccountPurgeCron } from './accountPurge.js';
 import { loadClosedAccounts } from './closedAccounts.js';
-import { alertarServidor } from './alertaTelegram.js';
+import { alertarServidor, avisarRecuperacion } from './alertaTelegram.js';
 import { sellarConsola } from './registro.js';
 import { lilaStoreMinimum } from './minimumVersion.js';
 
@@ -101,7 +101,12 @@ export function startServer(): void {
   });
   // El cron arranca DESPUÉS de la base: sin conexión sus consultas quedarían
   // bufferizadas y el primer tick colgaría en silencio.
-  connectDb()
+  // It waits for the base (power cut of 24/12/2026): after a reboot mongod can come up a minute
+  // after this process, and one refused attempt left Lilachat up without a base until a restart.
+  connectDbWithRetry({
+    onStillDown: (error) => alertarServidor('arranque/mongo: sin base hace 3 min, sigo intentando', error),
+    onRecovered: (downForMs) => avisarRecuperacion(`✅ lilachat · la base volvió tras ${Math.round(downForMs / 1000)} s sin conexión`),
+  })
     .then(() => {
       startReminderCron();
       startBackupCron();

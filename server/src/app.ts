@@ -88,6 +88,7 @@ import { otaCertificate } from './ota/otaCertificate.js';
 import { missingVersionedFile, VERSIONED_FOLDERS } from './staleAssets.js';
 import { releaseShaOfModule } from './releaseSha.js';
 import { canonicalHostRedirect } from './canonicalHost.js';
+import { isDbConnected } from './db.js';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json') as { version: string };
@@ -176,8 +177,11 @@ export function buildApp(deps: AppDeps = {}): Express {
   app.use(watchSlowRequests);
   app.use('/api', jsonWithoutCache);
 
+  // `db` says whether the base answers (power cut of 24/12/2026: up and green, but with no base).
+  // Still a 200, like lilafotos: a base that is down is not a bad release, and a 503 would make Torre
+  // roll back a deploy the base outage has nothing to do with.
   app.get('/api/health', (_req, res) => {
-    res.status(200).json({ status: 'ok', service: 'lilachat-server', version, sha: deployedSha });
+    res.status(200).json({ status: 'ok', service: 'lilachat-server', version, sha: deployedSha, db: isDbConnected() ? 'conectado' : 'desconectado' });
   });
 
   if (deps.minimumBuild) app.use('/api', requireMinimumBuild(deps.minimumBuild));

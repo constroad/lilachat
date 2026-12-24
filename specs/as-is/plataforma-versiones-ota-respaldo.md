@@ -13,8 +13,8 @@ Cómo llega código nuevo a cada equipo y cómo se protegen los datos:
 - Respaldo nocturno del server y respaldo cifrado de cada teléfono.
 - Reportes de errores de la app.
 
-**Fecha de corte:** 16/12/2026. APK en el repo: **0.1.195 (versionCode 196)**, runtime
-`bb949558…` leído del APK (`app/ota-runtime.json`; el checkout resuelve el mismo).
+**Fecha de corte:** 24/12/2026. APK en el repo: **0.1.199 (versionCode 200)**, runtime
+`3e034929…` leído del APK (`app/ota-runtime.json`; un worktree en `.claude/worktrees/` resuelve el mismo).
 Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 `specs/ARCHITECTURE.spec.md` §37, §44, §97, §106, §119, §137, y `docs/RESPALDOS-RUNBOOK.md`.
 
@@ -201,6 +201,15 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   24 de 25 aperturas en frío limpias, 12 de ellas con logcat completo (cero FATAL, ANR, OOM y
   JS; PSS 227 MB). Una apertura del tercer smoke falló **sin causa conocida**: corría a la vez
   el emulador de otra sesión y su log no se guardó. No se reprodujo.
+- **23/12** · APK **0.1.199 (200)** publicado (release `403d8ae2`, LilaStore `6b2bf26f`, sha256
+  `80b40c22…`, 51,5 MB, runtime **`3e034929`** anotado en `0163fd9e`). Trae el área adicional con AR
+  y ocultar medidas. Smoke en `lilarte-tablet` (en `lilachat-qa` hay un build de debug con otra firma
+  y da `INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+- **24/12** · OTA `7ce842e9` (git `1dab9bb`, runtime `3e034929`): «Agregar al informe». Se publicó
+  desde un clon de `origin/main` en `.claude/worktrees/ota-1224`. En el scratchpad, el mismo clon
+  resolvía `8369ba8c` (las rutas relativas a `node_modules` entran en la huella). Además, el candado
+  `app-probada` anota `last-publish` aunque el comando falle, y eso pidió tres smokes. Receta en
+  `DEPLOY.spec.md` §4-bis.2.
 
 ## 5. Diseños de Stitch
 

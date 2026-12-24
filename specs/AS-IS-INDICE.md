@@ -5,6 +5,10 @@ Salió de revisar ~1375 commits de las últimas 5 semanas y el código. Cada mó
 `specs/as-is/`, con lo que hace hoy en **APK**, **Web/PWA**, **Server** y **Shared**, sus diferencias,
 la historia reciente, sus diseños de Stitch, lo pendiente y sus pruebas.
 
+**Cómo levantar y probar de punta a punta (web y APK):** [`E2E-LEVANTAR-Y-PROBAR.md`](E2E-LEVANTAR-Y-PROBAR.md).
+**Cómo publicar (server, web, APK, OTA):** [`DEPLOY.spec.md`](DEPLOY.spec.md). Léelos antes de pedir o
+probar un cambio.
+
 ## Qué es Lilachat
 
 Chat de trabajo de ConstRoad: espacios por empresa, canales, chats directos y canales de cliente.

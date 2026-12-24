@@ -364,23 +364,24 @@ cd /Users/josezamora/projects/lilachat/app && shasum -a 256 "$(ls -t dist/lilach
 
 ### 4.5 Probar en el emulador (E2E) y cerrar
 
-Solo si hay que ver la app andando. El emulador `lilafotos-qa` se comparte entre sesiones:
-revisa y toma el candado `/tmp/emulador-lock` (`mkdir` falla si ya lo tiene otra sesión: en
-ese caso espera o avisa a José).
+La guía completa para levantar y probar de punta a punta (web y APK) está en
+[`E2E-LEVANTAR-Y-PROBAR.md`](E2E-LEVANTAR-Y-PROBAR.md). Lo mínimo (24/12/2026):
+
+- El emulador se usa **solo con `emu.sh`/`turno.sh`** de constroad-gates, con tu serial. Si
+  dice «de otra sesión», paras. Se apaga al terminar con `emu.sh down`. Nunca uses `adb emu kill`
+  sin `-s`, nunca `pm clear` y nunca desinstales la app en `lilachat-qa`.
+- `lilachat-qa` tiene un build de DEBUG con otra firma: el APK de release da
+  `INSTALL_FAILED_UPDATE_INCOMPATIBLE` ahí. El smoke del release va en `lilarte-tablet`:
 
 ```bash
-export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools; export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-mkdir /tmp/emulador-lock && echo "lilachat release <tu nombre>" > /tmp/emulador-lock/owner
-nohup emulator -avd lilafotos-qa -no-snapshot-save -no-audio -no-boot-anim > /tmp/lilachat-release/emulator.log 2>&1 &
-adb wait-for-device
-adb install -r "/Users/josezamora/projects/lilachat/app/dist/$(ls -t /Users/josezamora/projects/lilachat/app/dist | grep '^lilachat-.*apk$' | head -1)"
+cd /Users/josezamora/projects/lilachat/.claude/worktrees/<carpeta desde la que publicas>
+bash "$(ls -d ~/.claude/plugins/cache/constroad-skills/constroad-gates/*/ | sort -V | tail -1)scripts/rn-smoke.sh" com.lilachat.app 3 30 --apk=<ruta del apk> --avd=lilarte-tablet
 ```
 
-La cuenta de prueba ya tiene la sesión iniciada en el emulador; si no la tiene, el código
-OTP (solo el número `902049935`) llega al teléfono de José: **no inicies sesión tú, pídele
-el ingreso a José.** Todo lo que crees va en el espacio «Test» y se borra con «Eliminar para
-todos» u otro camino de la app (un `deleteOne` en la base deja la burbuja en el caché del
-teléfono). Al terminar: `adb emu kill; rm -rf /tmp/emulador-lock`.
+- Una prueba con sesión iniciada en el APK va con un build de debug o QA contra un **servidor
+  local con la cuenta QA**. Nunca se le pide a José un código de ingreso.
+- Lo que crees va en el espacio «Test» y se borra con «Eliminar para todos» u otro camino de la
+  app: un `deleteOne` en la base deja la burbuja en el caché del teléfono.
 
 Después de publicar:
 
@@ -472,6 +473,34 @@ entonces el publicador:
 
 Lo que NO prueba el emulador: llega a `10.0.2.2` porque es la propia máquina de desarrollo, así
 que «cargó» no demuestra nada. La prueba es el host que trae el bundle publicado.
+
+**Desde dónde publicar (24/12/2026, OTA 7ce842e9).** El checkout principal
+(`/Users/josezamora/projects/lilachat`) suele estar sucio o atrasado, y un worktree en HEAD
+suelto no sirve (`Hay que publicar desde main`). Se publica desde un **clon de `origin/main`
+dentro de `.claude/worktrees/<nombre>`**, a la misma profundidad que los worktrees:
+
+```bash
+git clone -q --branch main /Users/josezamora/projects/lilachat /Users/josezamora/projects/lilachat/.claude/worktrees/ota-<fecha>
+cd /Users/josezamora/projects/lilachat/.claude/worktrees/ota-<fecha>
+git remote set-url origin git@github.com:constroad/lilachat.git && git fetch -q origin main && git merge -q --ff-only origin/main
+cp -cR <worktree con el mismo package-lock>/node_modules node_modules          # clon APFS: no ocupa disco
+cp -cR <worktree con el mismo package-lock>/shared/node_modules shared/node_modules
+cp -cR <worktree con el mismo package-lock>/app/node_modules app/node_modules  # es un symlink al checkout principal
+echo app/node_modules >> .git/info/exclude                                       # el symlink no lo cubre «node_modules/»
+cp /Users/josezamora/projects/lilachat/app/.env app/.env                         # trae el token; nunca imprimirlo
+(cd app && npx expo-updates runtimeversion:resolve --platform android)           # tiene que dar el runtimeVersion de app/ota-runtime.json
+```
+
+- **La huella nativa guarda rutas relativas a `node_modules`.** El mismo clon en el scratchpad
+  (otra profundidad) resolvió `8369ba8c` en vez de `3e034929`, y el publicador se negó con
+  «Cambió algo nativo desde el APK 200». Movido a `.claude/worktrees/`, resolvió `3e034929`.
+- **El candado `app-probada.sh` anota `.claude/last-publish` cada vez que deja pasar el comando**,
+  aunque después falle o lo frene el modo automático. Un smoke solo vale si es posterior a esa
+  marca. Orden: smoke en verde → un comando que SOLO publique (nada antes que pueda fallar).
+- El candado lee la carpeta del `cd` literal del comando: con `cd $VAR` no la encuentra.
+- Salida: `npx tsx scripts/ota-publish.mts 2>&1 | grep -v -i token | tail -5`.
+- La OTA necesita el OK de José en la sesión que publica: un OK dado en otra sesión no basta para
+  el modo automático.
 
 ### 4-bis.3 Cómo se aplica en el teléfono
 

@@ -9,7 +9,7 @@ import type { DevicePlace, ReportDraftResult } from './reportCreation.js';
 import { PHOTO_REMOVAL_FAILED, type AlbumSend, type OpenedReport, type PhotoRemoval, type ReportQueue } from './reportQueue.js';
 import { ALBUM_SEND_FAILED } from './unitAlbum.js';
 import { documentWithQueue, reportFormAnswer, withReached, reportSaveOf, samePath, savesOf, type QueuedPhoto, type ReportFormContext, type ReportRef, type ReportSave } from './reportSaves.js';
-import { exampleFillOf, exampleSectionsOf, type ExampleOutcome, type ExampleProgress } from './reportExamples.js';
+import { exampleFillOf, exampleHandworkOf, exampleSectionsOf, type ExampleOutcome, type ExampleProgress } from './reportExamples.js';
 
 /**
  * What the report's screen shows and does, the same on the phone and the web
@@ -248,6 +248,7 @@ function createFormSession<P>(deps: ReportScreenDeps<P>, ref: ReportRef, reportN
         outcome.saved += 1;
       }
       onProgress?.({ done: paths.length, total: paths.length });
+      for (const title of start ? exampleHandworkOf(start) : []) if (!outcome.skipped.includes(title)) outcome.skipped.push(title);
       return outcome;
     },
     /** The save is queued and the form closes, with signal or without. */

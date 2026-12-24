@@ -31,6 +31,24 @@ export function exampleSectionsOf(document: FieldDocument): SectionPath[] {
   return paths;
 }
 
+/**
+ * The required sections still to do that no example fills (a tramo's location: Portal sends none, José 24/12): the
+ * banner says them as «Falta a mano», so «N secciones completadas» never hides why the report cannot be published.
+ */
+export function exampleHandworkOf(document: FieldDocument): string[] {
+  const titles: string[] = [];
+  const pending = (section: FormSection) => section.required && section.state !== 'done' && !fillable(section);
+  for (const section of document.sections) {
+    if (!section.enabled && document.id !== null) continue;
+    if (section.kind === 'form') {
+      if (pending(section)) titles.push(section.title);
+      continue;
+    }
+    for (const item of section.items) for (const one of item.sections) if (pending(one)) titles.push(`${item.title} · ${one.title}`);
+  }
+  return titles;
+}
+
 /** The banner shows on a draft with something to fill. */
 export const showsExampleBanner = (document: FieldDocument): boolean => document.status === 'draft' && exampleSectionsOf(document).length > 0;
 

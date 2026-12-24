@@ -57,7 +57,7 @@ export function ExampleBannerWeb(props: Props) {
       <button type="button" data-testid="completar-datos-ejemplo" disabled={Boolean(progress)} onClick={() => void fill()} className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-primary/40 bg-primary/15 px-3 text-center text-[13px] font-semibold text-primary hover:bg-primary/20 disabled:opacity-60">
         {EXAMPLE_BANNER_ACTION}
       </button>
-      {line ? <p role="status" data-testid="aviso-datos-ejemplo-estado" className={`mt-2 text-[13px] ${outcome?.failed ? 'text-error' : 'text-on-surface-variant'}`}>{line}</p> : null}
+      {line ? <p role="status" data-testid="aviso-datos-ejemplo-estado" className={`mt-2 text-[13px] ${outcome?.failed ? 'text-error' : outcome?.skipped.length ? 'font-semibold text-warning' : 'text-on-surface-variant'}`}>{line}</p> : null}
     </section>
   );
 }

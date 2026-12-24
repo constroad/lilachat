@@ -173,6 +173,11 @@ guarda y lo que lee Portal no cambian.
   `example` (`ExampleBannerWeb`, `ExampleBanner`). `fillExamples` guarda una sección tras otra
   por la cola, solo los campos vacíos (`shared/src/reportExamples.ts`). Una sección con un campo
   obligatorio sin ejemplo queda «Falta a mano». Cerrarlo se recuerda en el dispositivo.
+- **24/12 (José: «no me dejó, no tuve feedback»):** Portal no manda ejemplo para la Ubicación de un tramo, así que esa
+  sección ni entraba en el relleno y el aviso decía «4 secciones completadas» con el informe a medias y sin poder
+  publicar. Ahora `exampleHandworkOf` suma a «Falta a mano» toda sección obligatoria sin terminar que el ejemplo no llena
+  («Tramo 1 · Ubicación»), y esa línea sale en color de alerta (APK y web). «Completadas» sigue contando lo encolado: la
+  tarjeta de la cola dice lo que aún se envía.
 - `sectionAt` ahora pasa el `example` de una sección de primer nivel (antes solo el de un tramo).
 - Sin chip «EJEMPLO»: no se sabe qué valores vinieron del ejemplo.
 

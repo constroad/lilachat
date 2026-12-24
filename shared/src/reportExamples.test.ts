@@ -3,7 +3,7 @@ import { createReportQueue } from './reportQueue';
 import { docOf, fakePortal, fakeVault, general, NOW, ref, type Tramo } from './reportQueue.fixture';
 import { createReportScreen } from './reportScreen';
 import type { FieldDocument, FormSection } from './fieldDocument';
-import { EXAMPLE_FILL_FAILED, exampleBannerLine, runExampleFill, exampleDismissKeys, exampleFillOf, exampleOutcomeLine, exampleProgressLine, exampleSectionsOf, isExampleDismissed, parseExampleDismissed, showsExampleBanner, withExampleDismissed, EXAMPLE_DISMISSED_MAX } from './reportExamples';
+import { EXAMPLE_FILL_FAILED, exampleBannerLine, runExampleFill, exampleDismissKeys, exampleFillOf, exampleHandworkOf, exampleOutcomeLine, exampleProgressLine, exampleSectionsOf, isExampleDismissed, parseExampleDismissed, showsExampleBanner, withExampleDismissed, EXAMPLE_DISMISSED_MAX } from './reportExamples';
 
 const withGeneral = (document: FieldDocument, patch: Partial<FormSection>): FieldDocument => ({ ...document, sections: document.sections.map((section) => (section.id === 'general' && section.kind === 'form' ? { ...section, ...patch } : section)) });
 
@@ -32,6 +32,22 @@ describe('exampleSectionsOf', () => {
   it('a section Portal keeps closed is skipped once the report exists', () => {
     const document = withGeneral(docOf('r1', [], false, true), { enabled: false });
     expect(exampleSectionsOf(document)).toEqual([]);
+  });
+});
+
+describe('exampleHandworkOf (E2E 24/12: «4 secciones completadas» and the report still could not be published)', () => {
+  it('a required section with no example and not done is said by its tramo and title', () => {
+    // Arrange
+    const document = docOf('r1', [{ id: 't1', photos: 0 }], false, true);
+    // Act
+    const titles = exampleHandworkOf(document);
+    // Assert
+    expect(titles).toEqual(['Tramo 1 · Ubicación']);
+  });
+
+  it('a done section, an optional one or one the example fills is never handwork', () => {
+    const document = docOf('r1', [], false, true);
+    expect(exampleHandworkOf(document)).toEqual([]);
   });
 });
 
@@ -140,7 +156,7 @@ describe('fillExamples on the report screen (José 20/11)', () => {
     const outcome = await test.screen.fillExamples(({ done }) => steps.push(done));
     await settled(test);
     // Assert
-    expect(outcome).toEqual({ saved: 2, skipped: [] });
+    expect(outcome).toEqual({ saved: 2, skipped: ['Tramo 1 · Ubicación'] });
     expect(steps).toEqual([0, 1, 2]);
     expect(test.portal.state.writes).toEqual(['general:nuevo:{"liquido":"MC-30","responsable":"Ana Torres"}', 'bandejas:t1:{"peso":"12"}']);
   });

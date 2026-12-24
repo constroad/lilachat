@@ -45,7 +45,7 @@ export function ExampleBanner(props: Props) {
       <Pressable testID="completar-datos-ejemplo" disabled={busy} onPress={() => void fill()} className={`mt-2 min-h-[44px] w-full items-center justify-center rounded-xl border border-primary/40 bg-primary/15 px-3 ${busy ? 'opacity-60' : ''}`}>
         <Text className="text-center text-[13px] font-semibold text-primary">{EXAMPLE_BANNER_ACTION}</Text>
       </Pressable>
-      {line ? <Text accessibilityLiveRegion="polite" testID="aviso-datos-ejemplo-estado" className={`mt-2 text-[13px] ${outcome?.failed ? 'text-error' : 'text-on-surface-variant'}`}>{line}</Text> : null}
+      {line ? <Text accessibilityLiveRegion="polite" testID="aviso-datos-ejemplo-estado" className={`mt-2 text-[13px] ${outcome?.failed ? 'text-error' : outcome?.skipped.length ? 'font-semibold text-warning' : 'text-on-surface-variant'}`}>{line}</Text> : null}
     </View>
   );
 }

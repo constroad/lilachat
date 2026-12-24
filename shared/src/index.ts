@@ -418,4 +418,5 @@ export * from './plantActions.js';
 export * from './catchUp.js';
 export * from './wakeWord.js';
 export * from './driveSave.js';
+export * from './reportPhotoSave.js';
 export * from './zoneCornerMove.js';

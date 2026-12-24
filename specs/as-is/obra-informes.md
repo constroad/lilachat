@@ -345,6 +345,49 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
 - **Agentes:** enruta los eventos con el `user` firmado. Cada herramienta nueva o
   cambiada la reaprueba José (si no, 502).
 
+### Foto del chat al informe (José 23/12, prototipo «foto del chat al informe»)
+
+- **Qué hace:** en el canal del cliente (APK y web), se eligen fotos que ya están en el chat (pulsación larga, varias,
+  o el menú del mensaje en la web) y el ícono de informe (`ClipboardPlus`) abre «Agregar al informe»: los informes en
+  borrador del servicio (radio, con su código, día y «N de 20 fotos»; por defecto el último usado en ese equipo), el
+  tramo en chips (obligatorio, «Elige uno»), el momento en chips cuando la fila lo pide (FRE-PAV), una descripción
+  opcional (≤200), los datos (la hora en que se mandó al chat y su GPS; las selladas por Obrix van tal cual, las otras
+  las sella Portal; una foto ya en ese informe y tramo no se repite; caben 20 por informe) y el Cta de tinta
+  «Agregar N fotos al Tramo 1». Mientras la selección se puede agregar, el ícono **late** (un anillo que crece y se
+  apaga cada 1,6 s, siempre; quieto con movimiento reducido). Un video o un documento en la selección lo apaga y dice
+  «Los videos no van al informe: solo fotos». Solo para quien ve los informes del servicio (`canSeeTab(access,
+  'services')`, en el server `findAskedService(..., 'services')`).
+- **Qué informes y con qué herramienta (contrato de Portal del 23/12):** todos los borradores se listan; cada uno toma la
+  foto por la herramienta de su fila (`FormSection.tool` del documento de `informe_de_campo`) y siempre con `tramoId`
+  = el id de la fila: CTL-IMP `agregar_foto_de_informe` (`controles[].id`), CTL-PIS `agregar_foto_adicional` (la
+  unidad; su foto con tipo exige `tipoFoto`), CON-CAP (`densidades[].id`) y SOL-IMP (`zonas[].id`) la suya,
+  RCP-CAM `agregar_foto_de_parte` (`calles[].id`) y FRE-PAV `agregar_foto_de_parte` con `tipoFoto` = el momento
+  (`photoKind` de cada entrada de la plantilla: ANTES, DURANTE…). Sale apagado, con su razón: una sección de fotos
+  sin fila, APR-ADI, IAA, REG-OBS/LEV-OBS y la visita técnica («Todavía no recibe fotos del chat»), un informe sin
+  tramos todavía, y uno cuyo documento no llegó (el mensaje de Portal, p. ej. «Ese tipo de informe todavía no se
+  llena desde aquí.»).
+- **Server** (`server/src/bots/reportPhotoSaves.ts`): `GET …/clients/:clientId/services/:serviceId/report-photos`
+  arma las filas (el detalle del servicio + el documento de cada borrador, sin guardar nada: `readReportDocument`);
+  `POST …/clients/:clientId/report-photos` `{serviceId, reportId, type, tramoId, seqs, photoKind?, description?, key?}`
+  vuelve a leer el documento, comprueba tramo, momento y cupo (409 con la razón), marca cada foto `saving`, contesta 202
+  y luego llama a Portal una vez por foto con `foto` = el enlace firmado `/api/bots/files/m-<id>.<sig>` (15 min),
+  `at` = la hora del mensaje, `clientKey` = `chat-` + sha256 de chat, seq, informe y tramo, `selloLilachat` solo si
+  `media.stamped`, `descripcion` y `tipoFoto` cuando corresponden; nunca `enviarAlGrupo`. `POST …/report-photos/remove`
+  llama `quitar_foto_de_informe` con el `fotoId`; si la foto todavía se estaba agregando, la etiqueta se va al momento y
+  la foto se quita de Portal apenas Portal la confirma («Deshacer» a mitad de camino).
+- **El mensaje guarda dónde quedó:** `message.reportCopies[]`, una entrada por informe y tramo `{serviceId, reportId,
+  tramoId, label, status, by, at, photoId?, message?}` (`queued` solo en el teléfono, `saving`, `done`, `failed`). Cada
+  cambio va a todos los miembros como `msg.reportCopy {chatId, seq, reportCopies}` (la lista entera). Un `saving` de
+  más de 15 min se lee como fallido y se puede volver a agregar.
+- **La burbuja:** bajo la foto o el álbum, «Control de imprimación › Tramo 1» con spinner, reloj (en cola), check o
+  alerta; al tocarla, «En el informe» con «Ver en el informe» (abre el servicio con ese informe) y «Quitar del
+  informe». Tras agregar, un aviso «Agregando N fotos…» y luego «Fotos agregadas a …», con «Deshacer» 5 s.
+- **Sin señal:** el APK usa la cola de campo (`report_photo`, `report_photo_remove`); la web guarda la cola en
+  `localStorage` (`obrix.reportPhoto.queue`) y sale al reconectar o volver la red. Las filas del último pedido se
+  guardan por servicio (AsyncStorage / `localStorage`) y la hoja abre con ellas y la nota «Sin señal».
+- **Motor puro:** `shared/src/reportPhotoSave.ts` (filas, plan, botón, datos, etiqueta, petición, copias); APK
+  `app/src/chat/reportPhotoSave/`, web `web/src/chat/reportPhotoSave/`.
+
 ## 3. Diferencias APK vs web
 
 | Tema | Web ancha (≥ 1024 px) | PWA angosta | APK |
@@ -402,6 +445,8 @@ Portal ya no las manda al subir la foto de unidad vacía. La puerta del server p
   miniatura rota fuera sola, envío por `enviar_fotos_de_unidad` (spec §24).
 - **16/11** Hojas de bloques en la web ancha. «Reintentar» del editor. Portal arregló
   el retraso de 60 s de su service worker (ec9a18f0).
+- **23/12** Foto del chat al informe: «Agregar al informe» en el canal del cliente (APK y web), con el ícono que
+  late, el tramo y el momento, la etiqueta bajo la burbuja, «Deshacer» y la cola sin señal.
 
 ## 5. Diseños de Stitch relacionados
 

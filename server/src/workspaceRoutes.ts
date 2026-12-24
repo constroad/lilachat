@@ -31,6 +31,7 @@ import { clientRecords, listClients } from './bots/botClients.js';
 import { clientAccount, clientReportEmbed, clientReportEmbedNew, clientReportPdf, clientServiceBilling, clientServiceDetail, clientServiceFiles } from './bots/clientFiles.js';
 import { clientReportDraft, openReportForm } from './bots/clientReports.js';
 import { saveToDrive } from './bots/driveSaves.js';
+import { addPhotosToReport, removePhotosFromReport, reportPhotoTargets } from './bots/reportPhotoSaves.js';
 import { clientWhatsapp, forwardToWhatsapp, writeToWhatsapp } from './bots/clientWhatsapp.js';
 import { saveUnloadOrder } from './bots/unloadOrder.js';
 import { openVisitForm, siteVisitDraft, visitDoorOf } from './bots/siteVisitDoor.js';
@@ -170,6 +171,19 @@ export function buildWorkspaceRouter(uploader: MediaUploader = defaultMediaUploa
     res.status(reply.status).json(reply.body);
   }));
   // José 23/12: the client's WhatsApp group — the banner's Sí/No and the «WhatsApp» tab, admins write.
+  // José 23/12: «Agregar al informe»: the service's drafts as the sheet lists them, then the chat's photos to one of them.
+  router.get('/:id/clients/:clientId/services/:serviceId/report-photos', handled(async (req, res) => {
+    const reply = await reportPhotoTargets(req.params.id!, req.params.clientId!, req.params.serviceId!, me(req));
+    res.status(reply.status).json(reply.body);
+  }));
+  router.post('/:id/clients/:clientId/report-photos', handled(async (req, res) => {
+    const reply = await addPhotosToReport(req.params.id!, req.params.clientId!, me(req), req.body);
+    res.status(reply.status).json(reply.body);
+  }));
+  router.post('/:id/clients/:clientId/report-photos/remove', handled(async (req, res) => {
+    const reply = await removePhotosFromReport(req.params.id!, req.params.clientId!, me(req), req.body);
+    res.status(reply.status).json(reply.body);
+  }));
   router.get('/:id/clients/:clientId/whatsapp', handled(async (req, res) => {
     const reply = await clientWhatsapp(req.params.id!, req.params.clientId!, me(req));
     res.status(reply.status).json(reply.body);

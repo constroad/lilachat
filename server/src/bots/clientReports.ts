@@ -111,6 +111,17 @@ export async function clientReportDraft(workspaceId: string, clientId: string, s
   return { ok: true, value: await withUnloadOrder(workspaceId, serviceId, asked.value) };
 }
 
+/**
+ * A draft's document as Portal answers it, kept nowhere (José 23/12, «Agregar al informe»): the sheet lists every draft
+ * and the server checks the tramo and the room before each add, without touching the copy a report screen works from.
+ */
+export async function readReportDocument(workspaceId: string, clientId: string, serviceId: string, userId: Types.ObjectId, type: string, reportId: string): Promise<FieldDocument | { message: string }> {
+  if (!isOpenType(type) || !CLIENT_ID.test(reportId)) return { message: 'Ese tipo de informe todavía no se llena desde aquí.' };
+  const asked = await askAboutService(needsMoneyToCreate(type) ? DRAFT_WITH_MONEY : DRAFT, workspaceId, clientId, serviceId, userId, { type, report_id: reportId });
+  if ('error' in asked) return { message: asked.message };
+  return asked.ok ? asked.value : { message: asked.message };
+}
+
 /** A window of units (50 a page, agentes maps it to `pagina` from the second on): an integer from 1, nothing, or a refusal. */
 function pageOf(raw: unknown): number | null | 'invalid' {
   if (raw === undefined || raw === null) return null;

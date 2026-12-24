@@ -4,6 +4,7 @@
 
 - **`forms.prefetch` y `done_at` (17/12):** `forms.prefetch` pide a la app varios formularios con sus listas, sin abrir ninguna corrida, para que el teléfono los tenga sin señal. `form.submitted` lleva `done_at` (ISO) cuando el envío salió de la cola del teléfono. Contrato en `specs/BOTS-API.spec.md` §c-quatertricies; detalle en `plataforma-sin-senal.md` §3-ter.
 
+- **Foto del chat al informe (23/12):** `bots/reportPhotoSaves.ts` abre con `createServiceRun` una corrida por foto de la herramienta de la fila (`agregar_foto_de_informe`, `agregar_foto_adicional` o `agregar_foto_de_parte`) con el enlace firmado del mensaje como `foto`, y `quitar_foto_de_informe` para quitarla. Detalle en `obra-informes.md` §2.
 - **Corridas que abre el server (22/12):** `createServiceRun` (`bots/clientReports.ts`) crea la corrida de la app del cliente para un servicio, la del teléfono (`openReportForm`) y la del propio server. «Guardar en el Drive» (`bots/driveSaves.ts`) la usa para `subir_al_drive` (con `carpeta`) y `mover_archivo_de_servicio`, y la envía con `submitForm` como la persona que lo pidió. Detalle en `obra-drive.md` §2-bis.
 
 ## 1. Qué es

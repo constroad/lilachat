@@ -1,10 +1,23 @@
-import { PDF_READINESS_TEXT, type PdfReadiness } from '@lilachat/shared';
+import { isOfficeDocument, officePdfPath, OFFICE_PDF_TEXT, PDF_READINESS_TEXT, readableFileName, type PdfReadiness } from '@lilachat/shared';
 
 /**
  * Which messages open in the PDF viewer and how its failures read (pending 7).
  * PURE.
  */
-export type ChatPdf = { seq: number; url: string; name: string; at: string; mime: string; /** Its address is still being asked (a card's «Ver PDF», José 16/12): the viewer is open and waits. */ awaited?: true };
+export type ChatPdf = {
+  seq: number;
+  url: string;
+  name: string;
+  at: string;
+  mime: string;
+  /** Its address is still being asked (a card's «Ver PDF», José 16/12): the viewer is open and waits. */
+  awaited?: true;
+  /** A Word or Excel shown as the server's PDF (José 25/12): its own texts, and the session to ask for it. */
+  kind?: 'office';
+  headers?: Record<string, string>;
+  /** The document itself: «Abrir con otra app» and «Compartir» hand this one, not the PDF. */
+  original?: { url: string; mime?: string; name: string };
+};
 
 type MessageLike = { seq: number; at: string; deletedAt?: string | null; media?: { url?: string; mime?: string; fileName?: string } | null };
 
@@ -19,6 +32,30 @@ export function chatPdfs(messages: readonly MessageLike[]): ChatPdf[] {
     pdfs.push({ seq: message.seq, url: media.url, name: media.fileName?.trim() || 'Documento PDF', at: message.at, mime: 'application/pdf' });
   }
   return pdfs.sort((a, b) => b.seq - a.seq);
+}
+
+/**
+ * The chat's Word, Excel and other office documents (José 25/12: «no puedo abrirlo»), shown in the same viewer
+ * as the PDF the server makes of them. A secret chat's file (`file:`) never goes to the server.
+ */
+export function chatOfficeDocs(messages: readonly MessageLike[], chat: { chatId: string; jwt: string; baseUrl: string }): ChatPdf[] {
+  const docs: ChatPdf[] = [];
+  for (const message of messages) {
+    const media = message.media;
+    if (message.deletedAt || !media?.url || media.url.startsWith('file:') || message.seq <= 0 || !isOfficeDocument(media)) continue;
+    const name = readableFileName(media.fileName);
+    docs.push({
+      seq: message.seq,
+      at: message.at,
+      mime: 'application/pdf',
+      kind: 'office',
+      name,
+      url: `${chat.baseUrl}${officePdfPath(chat.chatId, message.seq)}`,
+      headers: { Authorization: `Bearer ${chat.jwt}` },
+      original: { url: media.url, mime: media.mime, name },
+    });
+  }
+  return docs.sort((a, b) => b.seq - a.seq);
 }
 
 const HASH_SEED = 5381;
@@ -59,3 +96,10 @@ export const PDF_FAILURE_TEXT: Record<PdfFailure, string> = {
   damaged: 'No se pudo mostrar este PDF aquí. Prueba abrirlo con otra app.',
   ...PDF_READINESS_TEXT,
 };
+
+/** What the viewer says: an office document's failures point to another app, since its PDF is only a view. */
+export function pdfFailureText(failure: PdfFailure, kind: ChatPdf['kind']): string {
+  if (kind !== 'office') return PDF_FAILURE_TEXT[failure];
+  if (failure === 'generating') return OFFICE_PDF_TEXT.stillPreparing;
+  return failure === 'expired' ? PDF_FAILURE_TEXT.expired : OFFICE_PDF_TEXT.unconvertible;
+}

@@ -8,8 +8,8 @@ import type { ChatSummary, MensajeEnPantalla } from './types';
 const chat: ChatSummary = { id: 'c1', kind: 'group', name: 'Obra', memberIds: ['yo', 'ana'], lastSeq: 9, unread: 0, lastMessage: null, othersReadSeq: 0, othersDeliveredSeq: 0 };
 const URL_KML = 'https://lilachat.constroad.com/media/apps/lilachat/6ade7935c6013f4b0dbc8f86/file-2026-11-17T22-27-19-653Z_b4ee483b3d179be4.kml';
 
-function draw(fileName: string, extra: Partial<NonNullable<MensajeEnPantalla['media']>> = {}) {
-  const context: ContextoDeLaConversacion = { yo: 'yo', jwt: 'j', chat, detalle: null, nombres: new Map([['ana', 'Ana']]), citado: () => undefined, onAccion: vi.fn(), onVerFoto: vi.fn(), puedeFijar: false, fijados: new Set(), flat: false };
+function draw(fileName: string, extra: Partial<NonNullable<MensajeEnPantalla['media']>> = {}, more: Partial<ContextoDeLaConversacion> = {}) {
+  const context: ContextoDeLaConversacion = { yo: 'yo', jwt: 'j', chat, detalle: null, nombres: new Map([['ana', 'Ana']]), citado: () => undefined, onAccion: vi.fn(), onVerFoto: vi.fn(), puedeFijar: false, fijados: new Set(), flat: false, ...more };
   const message: MensajeEnPantalla = { chatId: 'c1', seq: 7, senderId: 'ana', clientKey: 'k7', kind: 'text', at: new Date().toISOString(), media: { url: URL_KML, mime: 'application/octet-stream', fileName, ...extra } };
   render(
     <ConversacionContext.Provider value={context}>
@@ -52,5 +52,26 @@ describe('a file in a message', () => {
     // Assert
     expect(screen.queryByTestId('pdf-k7-pagina')).toBeNull();
     expect(screen.getByTestId('pdf-k7').textContent).toContain('900 B · PDF');
+  });
+
+  it('a Word opens in the chat\'s viewer and still downloads with its name (José 25/12)', () => {
+    // Arrange
+    const openViewer = vi.fn();
+    // Act
+    draw('Informe%20final.docx', { sizeBytes: 12 * 1024 }, { onVerPdf: openViewer });
+    screen.getByTestId('documento-k7').click();
+    // Assert
+    expect(openViewer).toHaveBeenCalledWith(expect.objectContaining({ seq: 7 }));
+    expect(screen.getByTestId('documento-k7').textContent).toContain('Informe final.docx');
+    expect(screen.getByTestId('documento-k7').textContent).toContain('DOCX · 12 KB');
+    expect(screen.getByTestId('archivo-k7').getAttribute('download')).toBe('Informe final.docx');
+  });
+
+  it('a KML is no office document: it stays a download', () => {
+    // Act
+    draw('METRADOS.kml', {}, { onVerPdf: vi.fn() });
+    // Assert
+    expect(screen.queryByTestId('documento-k7')).toBeNull();
+    expect(screen.getByTestId('archivo-k7')).toBeInTheDocument();
   });
 });

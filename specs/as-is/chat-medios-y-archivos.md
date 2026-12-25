@@ -139,6 +139,14 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Doble toque en el visor (18/11): de 100 % pasa a 200 % sobre el punto tocado; desde cualquier otro zoom vuelve a 100 % (`zoomAfterDoubleTap`).
 - Scroll y zoom separados (30/11, José: un scroll rápido también ampliaba). Un toque del doble toque falla si el dedo se mueve más de 12 dp (`PDF_DOUBLE_TAP_MAX_DISTANCE`). Antes dos deslizamientos rápidos contaban como doble toque. El doble toque tampoco amplía hasta 400 ms después del último scroll (`doubleTapZoomAllowed`), así frenar un deslizamiento no es zoom. Con un solo dedo el pellizco no cambia la escala. Zoom entre 100 % y 300 %.
 - Un enlace de una tarjeta a un PDF, foto o video abre el visor de Lilachat (14/11).
+- **Word y Excel dentro de Obrix (25/12, José: «cuando comparten un docx no puedo abrirlo»).** Un docx, doc, xlsx, xls,
+  csv u otro documento de oficina (`shared/src/officeDocs.ts › isOfficeDocument`) se abre en el MISMO visor de PDF:
+  `pdfSource.ts › chatOfficeDocs` pide `GET /api/chats/:chatId/files/:seq/pdf` con la sesión (`ChatPdf.headers`), y
+  mientras el server convierte dice «Preparando el documento…» (responde 202 y el visor vuelve a preguntar, como con
+  Portal). «Abrir con otra app» y «Compartir» (`btn-pdf-compartir`, `shareFile`) entregan el documento original,
+  no el PDF. Si no se pudo convertir: «No se pudo preparar este documento para verlo aquí. Ábrelo con otra app.»
+  También en los hilos (`useThreadPhotoViewer` usa `usePdfViewer`: ahí el PDF tampoco se abría en la app). Un chat
+  secreto no lo usa (el server no ve sus archivos). Los archivos de Portal (`useFileViewer`) siguen con otra app.
 
 **Del chat y del teléfono**
 - «Compartido en el chat» con pestañas Media · Docs · Links: `CompartidoEnElChat.tsx`.
@@ -187,6 +195,9 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   Misma regla (`viewerForwardSteps`); nada que siga subiendo (`estado`) ni de un chat secreto.
 - PDF: tarjeta con la primera página `PdfCardWeb.tsx` («3 páginas · 255 KB · PDF», 17/11).
 - PDF dentro de la web: `PdfViewer.tsx`, con el visor propio del navegador a pantalla completa (`media/FullscreenFileViewer.tsx`, 25/11), servido por `GET /api/chats/:id/files/:seq`.
+- Word y Excel (25/12): `OfficeFileCardWeb.tsx` (nombre, «DOCX · 12 KB» y descarga al lado) abre `PdfViewer` con
+  `office`, que pide `/api/chats/:id/files/:seq/pdf` y espera los 202 con `untilPdfReady`. Sin visor o en un chat
+  secreto queda el enlace de descarga (`FileLinkWeb`).
 - Descargar con su nombre: enlace con `download` y `downloadUrlOf` (17/11).
 - Cámara del celular en la web (12–13/11): `camera/WebCamera.tsx`, `useWebCamera.ts`, `CameraControls.tsx`, `BurstShots.tsx`, `useBurst.ts`, `SelfieRing.tsx`, `shotStamp.ts`, `ComposerCameraButton.tsx`. La misma cara y la misma toma seguida que el APK (17/12). Sin `<input capture>`; una computadora sigue con el selector de archivos. «Atrás» va por pasos: grabación, revisión u hoja, cámara.
 - Notas de voz: `useGrabadoraDeVoz.ts`, `BarraDeGrabacion.tsx`, `nivelDeAudio.ts`, `NotaDeVoz.tsx`, `voicePlayer.ts`, `NowPlayingBar.tsx`, `useVoiceNoteQueue.ts`.
@@ -245,6 +256,20 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Primera página del PDF (17/11): `pdfThumbnail.ts` con `pdfjs-dist` y `@napi-rs/canvas`. Tope 15 s y 40 MB. Guarda `media.thumbUrl` y `media.pages`.
 - Relleno de PDF viejos: `pdfThumbnailBackfill.ts`. En la mini, desde la RAÍZ de la release: `node_modules/.bin/tsx server/src/pdfBackfillCli.ts` (sin `--apply` solo cuenta). `npm run pdf:miniaturas -w server` falla allí: corre en `server/` y `env.ts` no encuentra el `.env`, que Torre enlaza en la raíz.
 - PDF por Lilachat con chequeo de membresía: `GET /api/chats/:chatId/files/:seq` (`fileViewRoutes.ts`).
+- **Documento de oficina como PDF (25/12):** `officePdfRoutes.ts`. `GET /api/chats/:chatId/files/:seq/pdf` solo para
+  miembros, nunca en chat secreto ni sobre un borrado (404); espera 8 s y si no terminó responde 202 con
+  `Retry-After: 2`. Freno: 10 conversiones nuevas por minuto y persona (429); una copia ya hecha no cuenta. Tope 25 MB
+  (`OFFICE_CONVERT_MAX_BYTES`, 413 con los dos tamaños).
+  - Motor (`officePdf/`): si la máquina tiene LibreOffice (`soffice`) lo usa para todo; si no, el Chrome de la máquina
+    sin cabeza (`pdfEngines.ts`, perfil propio, nunca el Chrome abierto) imprime el HTML que arma `officeHtml.ts`:
+    docx con `mammoth` (BSD-2), xlsx con `jszip` + `@xmldom/xmldom` (`sheetRows.ts`: valores, fechas, %, miles; hasta
+    3000 filas y 40 columnas por hoja, con aviso) y csv propio (`,` o `;`, Latin-1 si no es UTF-8). doc, xls, ppt y
+    los OpenDocument sin LibreOffice: 422 «Este formato todavía no se puede convertir en Obrix». El HTML lleva
+    `Content-Security-Policy: default-src 'none'`: ni scripts ni pedidos afuera. `--blink-settings=scriptEnabled=false`
+    hacía que Chrome no imprimiera nada (25/12).
+  - Una conversión a la vez (cola), dos pedidos del mismo archivo comparten la misma. La copia vive en
+    `<tmp>/obrix-office-pdf/<sha256 de la url>.pdf` y se borra a los 7 días. Medido en la Mac: docx o csv en < 1 s.
+  - Se descartó `exceljs`: trae `unzipper` con una falla alta conocida (zip slip).
 - Medios cifrados de chats secretos: `sealedUpload.ts` (el server solo ve la forma).
 - Biblioteca «Medios»: `GET /api/media/library` (`mediaLibraryRoutes.ts`).
 - «Compartido en el chat» (12/12): `GET /api/media/chat/:chatId?tab=media|docs|links&before=` en el
@@ -356,6 +381,9 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - **25/11:** José: «el visor en la web no se abre como lo hace WhatsApp». La foto y el video ya ocupaban la pantalla; el PDF abría en un modal chico. Ahora el PDF del chat (`PdfViewer`) y el de Portal (`PortalPdf`) usan `media/FullscreenFileViewer.tsx`: fondo negro a pantalla completa, nombre y fecha arriba, «Abrir en otra pestaña», «Descargar» y cerrar (o Escape), y el documento con todo el alto. Test: `PortalFileViewer.test.tsx`. En el E2E se veía la app detrás del fondo (`bg-black/95`): el visor del PDF y el de fotos pasan a negro sólido, y el PDF ocupa todo el ancho, sin márgenes.
 - **16/12:** el visor de PDF puede abrirse antes de conocer el archivo (`ChatPdf.awaited` en el APK): dice «Abriendo el PDF…», no descarga
   ni ofrece abrirlo con otra app, y cuando llega la dirección lo muestra sin cerrarse. Lo usa «Ver PDF» de una tarjeta (`bots-api-y-tarjetas.md`).
+
+- **25/12:** José no podía abrir un docx: sin Word ni Docs en el teléfono, «Abrir» no hacía nada. Ahora Word y Excel
+  se ven dentro de Obrix (APK y web) como el PDF que hace el server; «Abrir con otra app» y «Compartir» siguen.
 
 ## 5. Diseños de Stitch relacionados
 

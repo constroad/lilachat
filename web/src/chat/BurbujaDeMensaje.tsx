@@ -1,13 +1,14 @@
 import { PdfCardWeb } from './PdfCardWeb';
+import { FileLinkWeb, OfficeFileCardWeb } from './OfficeFileCardWeb';
 import { BotFilesAlbum } from './BotFilesAlbum';
 import { LineaDeLlamada } from './LineaDeLlamada';
 import { memo, useContext, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, BellRing, CalendarDays, Check, CheckCheck, ChevronRight, Clock, CornerDownRight, Download, FileText, Forward, Lock } from 'lucide-react';
+import { AlertCircle, BellRing, CalendarDays, Check, CheckCheck, ChevronRight, Clock, CornerDownRight, Forward, Lock } from 'lucide-react';
 import { Overlay } from '../ui/Overlay';
 import { RecordatorioEnElChat } from './tarjetas/RecordatorioEnElChat';
 import { type LinkCard, wordsBesideLink, avatarToneOf, colorDeAutor, esAvisoDestacado, type DeliveryState, formatClock, primerEnlace, resolveDeliveryState, textoDeAviso } from '@lilachat/shared';
-import { botFileCaption, botMessageParts, contactBadge, downloadUrlOf, isAnimatedImage, isHiddenNotice, isPdfMedia, readableFileName, sharedByLine, threadQuoteLine } from '@lilachat/shared';
+import { botFileCaption, botMessageParts, contactBadge, isAnimatedImage, isHiddenNotice, isOfficeDocument, isPdfMedia, sharedByLine, threadQuoteLine } from '@lilachat/shared';
 import { GifInBubble } from './gifs/GifInBubble';
 import { TarjetaDeEnlace } from './TarjetaDeEnlace';
 import { NotaDeVoz } from './NotaDeVoz';
@@ -408,7 +409,7 @@ function SharedLines({ mensaje, edge }: { mensaje: MensajeEnPantalla; edge: bool
 
 /** The album, GIF, photo or video, PDF or file of a message. */
 function MessageMedia({ mensaje, album, edge = false, overlay }: Omit<ContentProps, 'mio'>) {
-  const { onVerFoto, onVerPdf, onCancelUpload } = useConversacion();
+  const { onVerFoto, onVerPdf, onCancelUpload, chat } = useConversacion();
   const media = mensaje.media;
   const beside = edge ? '' : 'mb-1';
   const time = overlay ? <MediaTimeOverlay>{overlay}</MediaTimeOverlay> : null;
@@ -428,12 +429,9 @@ function MessageMedia({ mensaje, album, edge = false, overlay }: Omit<ContentPro
     // A video looked like a photo (José, 21/10): the play over its frame; a video lila made no thumbnail for (22/10): a dark frame.
     return <div className={`relative ${beside}`}><PictureInBubble testId={`foto-${mensaje.clientKey}`} media={{ ...media, url }} alt={mensaje.body ?? 'Foto'} uploading={goingUp} progress={mensaje.progreso} onOpen={() => !mensaje.estado && onVerFoto(mensaje)} overlay={overlay} />{goingUp ? <CancelUpload clientKey={mensaje.clientKey} progress={mensaje.progreso} onCancel={onCancelUpload} /> : null}</div>;
   }
-  // José 17/11: a KML opened as text in another tab. `download` keeps it a download with its own name; a file on another host still opens in a new tab.
-  return (
-    <a data-testid={`archivo-${mensaje.clientKey}`} href={downloadUrlOf(url, media.fileName)} download={readableFileName(media.fileName)} target="_blank" rel="noreferrer" className="mb-1 flex items-center gap-2 underline-offset-2 hover:underline">
-      <FileText size={18} /> <span className="truncate">{readableFileName(media.fileName)}</span> <Download size={16} className="shrink-0 opacity-70" />
-    </a>
-  );
+  // A Word or Excel opens in the chat's viewer as a PDF (José 25/12); any other file downloads with its own name.
+  if (isOfficeDocument(media) && onVerPdf && !mensaje.estado && !chat.encrypted) return <OfficeFileCardWeb media={{ ...media, url }} testId={mensaje.clientKey} onOpen={() => onVerPdf(mensaje)} />;
+  return <FileLinkWeb media={{ ...media, url }} testId={`archivo-${mensaje.clientKey}`} />;
 }
 
 /** The link card, a shared contact or location, or the text (a picture's caption keeps its inset). */

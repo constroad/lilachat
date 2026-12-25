@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chatPdfs, isPdf, pdfCacheName, pdfDownloadCodeOf, pdfFailureFrom, PDF_FAILURE_TEXT } from './pdfSource';
+import { chatOfficeDocs, chatPdfs, isPdf, pdfCacheName, pdfDownloadCodeOf, pdfFailureFrom, pdfFailureText, PDF_FAILURE_TEXT } from './pdfSource';
 
 const pdf = (seq: number, extra: object = {}) => ({ seq, at: `2026-10-22T1${seq}:00:00Z`, media: { url: `https://x/${seq}.pdf`, mime: 'application/pdf', fileName: `Plano ${seq}.pdf` }, ...extra });
 
@@ -55,5 +55,35 @@ describe('pdfSource', () => {
     expect(pdfDownloadCodeOf('failed')).toBe('ERR_PDF_DOWNLOAD');
     expect(pdfDownloadCodeOf('missing')).toBe('ERR_PDF_MISSING');
     expect(pdfDownloadCodeOf('ready')).toBeNull();
+  });
+
+  it('a chat\'s Word and Excel open in the viewer as the server\'s PDF, with the session and the original kept', () => {
+    // Arrange
+    const messages = [
+      { seq: 3, at: 'a', media: { url: 'https://x/m/informe.docx', mime: 'application/octet-stream', fileName: 'Informe%20final.docx' } },
+      { seq: 4, at: 'b', media: { url: 'https://x/m/plano.pdf', mime: 'application/pdf', fileName: 'plano.pdf' } },
+      { seq: 5, at: 'c', media: { url: 'https://x/m/metrado.xlsx', fileName: 'Metrado.xlsx' } },
+      { seq: 6, at: 'd', deletedAt: 'x', media: { url: 'https://x/m/b.docx', fileName: 'b.docx' } },
+      { seq: 7, at: 'e', media: { url: 'file:///data/secreto.docx', fileName: 'secreto.docx' } },
+    ];
+    // Act
+    const docs = chatOfficeDocs(messages, { chatId: 'c1', jwt: 'jwt-1', baseUrl: 'https://obrix.test' });
+    // Assert
+    expect(docs.map((one) => one.seq)).toEqual([5, 3]);
+    expect(docs[1]).toEqual({
+      seq: 3, at: 'a', mime: 'application/pdf', kind: 'office',
+      name: 'Informe final.docx',
+      url: 'https://obrix.test/api/chats/c1/files/3/pdf',
+      headers: { Authorization: 'Bearer jwt-1' },
+      original: { url: 'https://x/m/informe.docx', mime: 'application/octet-stream', name: 'Informe final.docx' },
+    });
+  });
+
+  it('an office document that could not be shown says to open it with another app', () => {
+    // Act / Assert
+    expect(pdfFailureText('damaged', 'office')).toMatch(/Ábrelo con otra app/);
+    expect(pdfFailureText('download', 'office')).toMatch(/Ábrelo con otra app/);
+    expect(pdfFailureText('generating', 'office')).toMatch(/sigue preparándose/);
+    expect(pdfFailureText('protected', undefined)).toBe(PDF_FAILURE_TEXT.protected);
   });
 });

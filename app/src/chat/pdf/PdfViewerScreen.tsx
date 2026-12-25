@@ -2,15 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, PixelRatio, Pressable, ScrollView, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, FileText, Minus, Plus } from 'lucide-react-native';
+import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, FileText, Minus, Plus, Share2 } from 'lucide-react-native';
 import { Modal } from '../../ui/Modal';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
-import { abrirConOtraApp } from '../guardarYCompartir';
+import { abrirConOtraApp, shareFile } from '../guardarYCompartir';
 import { useViewerEntrance } from '../../ui/useViewerEntrance';
 import { VIEWER_LIGHT_BUTTON_CLASS } from '../../ui/viewerStyle';
 import { pdfViewerSubtitle, doubleTapZoomAllowed, listOffsetAfterZoom, nextZoom, pageAtOffset, pinchScaleBounds, sidewaysCenterAfterZoom, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_DOUBLE_TAP_MAX_DISTANCE, PDF_PAGE_GAP, PDF_SIDE_MARGIN, PDF_ZOOM_STEPS, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel } from './pdfLayout';
-import { PDF_FAILURE_TEXT, type ChatPdf } from './pdfSource';
+import { pdfFailureText, type ChatPdf } from './pdfSource';
 import { PdfPageView } from './PdfPageView';
 import { usePdfDocument } from './usePdfDocument';
 
@@ -54,7 +54,7 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
   const renderWidth = pageRenderWidth(width, PixelRatio.get());
   const offsets = useMemo(() => pageOffsets(pages, width), [pages, width]);
   const indexes = useMemo(() => pages.map((_, index) => index), [pages]);
-  const subtitle = pdfViewerSubtitle(document.status === 'ready' ? { status: 'ready', pages: pages.length } : document);
+  const subtitle = pdfViewerSubtitle(document.status === 'ready' ? { status: 'ready', pages: pages.length } : document, pdf?.kind);
   const entrance = useViewerEntrance(Boolean(pdf));
   const atMinZoom = zoom === PDF_ZOOM_STEPS[0];
   const atMaxZoom = zoom === PDF_ZOOM_STEPS[PDF_ZOOM_STEPS.length - 1];
@@ -104,8 +104,16 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
   const openOutside = async () => {
     if (!pdf || pdf.awaited) return;
     setOpenError('');
-    const opened = await abrirConOtraApp({ url: pdf.url, cuando: new Date(pdf.at), mime: pdf.mime, seq: pdf.seq, nombre: pdf.name });
+    // A Word goes out as itself (José 25/12): the PDF is only how Obrix shows it.
+    const file = pdf.original ?? pdf;
+    const opened = await abrirConOtraApp({ url: file.url, cuando: new Date(pdf.at), mime: file.mime, seq: pdf.seq, nombre: file.name });
     if (!opened.ok) setOpenError(opened.motivo);
+  };
+  const share = async () => {
+    if (!pdf?.original) return;
+    setOpenError('');
+    const shared = await shareFile({ url: pdf.original.url, cuando: new Date(pdf.at), mime: pdf.original.mime, seq: pdf.seq, nombre: pdf.original.name });
+    if (!shared.ok) setOpenError(shared.motivo);
   };
   const close = () => {
     setZoom(PDF_ZOOM_STEPS[0]);
@@ -143,6 +151,11 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
             <Pressable testID="btn-pdf-otra-app" accessibilityLabel="Abrir con otra app" onPress={() => void openOutside()} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
               <ExternalLink size={20} color={colors['on-surface']} />
             </Pressable>
+            {pdf?.original ? (
+              <Pressable testID="btn-pdf-compartir" accessibilityLabel="Compartir" onPress={() => void share()} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
+                <Share2 size={20} color={colors['on-surface']} />
+              </Pressable>
+            ) : null}
           </View>
           {openError ? <Text className="bg-error/10 px-4 py-2 text-[13px] text-error">{openError}</Text> : null}
 
@@ -216,7 +229,7 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
               <View className="h-16 w-16 items-center justify-center rounded-[20px] bg-surface">
                 <FileText size={30} color={colors['on-surface-variant']} />
               </View>
-              <Text className="mt-4 text-center text-[15px] text-on-surface">{PDF_FAILURE_TEXT[document.failure]}</Text>
+              <Text className="mt-4 text-center text-[15px] text-on-surface">{pdfFailureText(document.failure, pdf?.kind)}</Text>
               <View className="mt-6 flex-row gap-3">
                 {document.failure === 'download' || document.failure === 'generating' ? (
                   <Pressable testID="btn-pdf-reintentar" onPress={() => setAttempt((count) => count + 1)} className="min-h-[48px] items-center justify-center rounded-full border border-primary px-6 active:scale-95">

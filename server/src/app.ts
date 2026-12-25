@@ -72,6 +72,7 @@ import { buildLilaChatRouter } from './bots/lilaChat.js';
 import { buildProspectRouter } from './bots/prospectRoutes.js';
 import { buildScheduleRouter } from './bots/botScheduleRoutes.js';
 import { buildFileViewRouter } from './fileViewRoutes.js';
+import { buildOfficePdfRouter } from './officePdfRoutes.js';
 import { notifyEdited } from './reparto.js';
 import { requireMinimumBuild, type MinimumSource } from './minimumVersion.js';
 import type { GifConverter, MediaFetcher } from './animatedStickerRoutes.js';
@@ -209,6 +210,7 @@ export function buildApp(deps: AppDeps = {}): Express {
   app.use('/api', buildStickersRouter(deps.mediaUploader, deps.animatedStickers));
   app.use('/api', buildStickerLinkRouter(deps.stickerLinks));
   app.use('/api/chats', buildFileViewRouter());
+  app.use('/api/chats', buildOfficePdfRouter(deps.mediaUploader));
   app.use('/api/chats', buildFijadosRouter());
   app.use('/api/chats', buildHiddenMessagesRouter());
   app.use('/api/chats', buildReenvioRouter());

@@ -1,7 +1,7 @@
 import { useHeldForm } from '../ui/useAskToClose';
 import { ContactNoteBannerWeb } from '../routines/ContactNoteBannerWeb';
 import type { MessageTarget, NotificationLevel, WinkId } from '@lilachat/shared';
-import { alreadyGreeted, newAlbumId, peopleNamesOf, viewerForwardSteps } from '@lilachat/shared';
+import { alreadyGreeted, isOfficeDocument, newAlbumId, peopleNamesOf, viewerForwardSteps } from '@lilachat/shared';
 import { Suspense, useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { PanelDeInfo } from './info/PanelDeInfo';
 import { RemindersCard } from './tarjetas/RemindersCard';
@@ -485,7 +485,7 @@ export function ConversacionConAcciones(
           <LinkStickerDialog key={linkSticker} jwt={props.jwt} me={yo} chatId={chat.id} chatName={chat.name ?? chat.phone ?? ''} url={linkSticker} onClose={clearStickerLinkAsk} />
         </Suspense>
       ) : null}
-      {pdfAbierto?.media?.url ? <PdfViewer jwt={props.jwt} chatId={chat.id} seq={pdfAbierto.seq} fileName={pdfAbierto.media.fileName ?? 'Documento PDF'} downloadUrl={pdfAbierto.media.url} subtitle={`${formatDayLabel(pdfAbierto.at)}, ${formatClock(pdfAbierto.at)}`} onClose={() => setPdfAbierto(null)} /> : null}
+      {pdfAbierto?.media?.url ? <PdfViewer jwt={props.jwt} chatId={chat.id} seq={pdfAbierto.seq} office={isOfficeDocument(pdfAbierto.media)} fileName={pdfAbierto.media.fileName ?? 'Documento PDF'} downloadUrl={pdfAbierto.media.url} subtitle={`${formatDayLabel(pdfAbierto.at)}, ${formatClock(pdfAbierto.at)}`} onClose={() => setPdfAbierto(null)} /> : null}
       {chat.encrypted ? null : <BirthdayCardWeb chatId={chat.id} chatName={chat.name ?? ''} isGroup={chat.kind === 'group'} me={yo} messages={mensajes ?? []} names={nombres} photos={photos} onReact={(emoji) => void sync.enviarTexto(chat.id, emoji)} onGreet={insertIntoComposer} />}
       {acciones.viendoInfo ? <DialogoInfo chatId={chat.id} mensaje={acciones.viendoInfo} jwt={props.jwt} onCerrar={acciones.cerrarInfo} /> : null}
       </VisitActionContext.Provider>

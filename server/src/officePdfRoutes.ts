@@ -1,0 +1,108 @@
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Router, type Request, type Response } from 'express';
+import { Types } from 'mongoose';
+import { isOfficeDocument, OFFICE_PDF_TEXT, pdfNameOf } from '@lilachat/shared';
+import { ChatModel, MessageModel, type Message } from './chatModels.js';
+import type { MediaUploader } from './mediaClient.js';
+import { defaultMediaUploader } from './localMediaUploader.js';
+import { publishChatFile } from './mediaPublish.js';
+import { headOf } from './mediaTus.js';
+import { hasCachedPdf, officePdfOf, type OfficePdfOutcome } from './officePdf/officePdfService.js';
+import { asyncRoute, requireSession } from './requireSession.js';
+
+/**
+ * A chat's Word or Excel as a PDF (José 25/12), only for members of that chat:
+ * - `GET /api/chats/:chatId/files/:seq/pdf` shows it (the APK's PDF viewer, the web's). While it converts it
+ *   answers 202 with `Retry-After`, as Portal does for a quote: the viewer asks again by itself.
+ * - `POST` the same address posts the PDF in the chat, as a reply to the document, from whoever asked.
+ * A secret chat never gets here: its files are sealed and the server cannot read them.
+ */
+const VIEW_WAIT_MS = 8000;
+const RETRY_AFTER_S = '2';
+const WINDOW_MS = 60_000;
+const MAX_CONVERSIONS_PER_WINDOW = 10;
+const MAX_CLIENT_KEY = 120;
+const NOT_FOUND = 'Ese archivo no existe.';
+
+type OfficeMessage = { chatId: string; seq: number; media: NonNullable<Message['media']>; hiloDe?: number };
+
+const asked = new Map<string, number[]>();
+/** Ten new conversions a minute per person; a copy already made does not count. */
+function allowConversion(userId: string): boolean {
+  const now = Date.now();
+  const recent = (asked.get(userId) ?? []).filter((at) => now - at < WINDOW_MS);
+  const fits = recent.length < MAX_CONVERSIONS_PER_WINDOW;
+  if (fits) recent.push(now);
+  asked.set(userId, recent);
+  return fits;
+}
+export const resetOfficePdfLimits = (): void => asked.clear();
+
+/** The document of that message, when the person is a member and it is an office document. */
+async function officeMessageOf(req: Request): Promise<OfficeMessage | null> {
+  const chatId = String(req.params.chatId);
+  const seq = Number(req.params.seq);
+  if (!Types.ObjectId.isValid(chatId) || !Number.isInteger(seq) || seq <= 0) return null;
+  const chat = await ChatModel.findOne({ _id: chatId, 'members.userId': req.session!.userId }).select('encrypted').lean<{ encrypted?: boolean } | null>();
+  if (!chat || chat.encrypted) return null;
+  const message = await MessageModel.findOne({ chatId, seq, deletedAt: { $exists: false } }).select('media hiloDe').lean<Message | null>();
+  const media = message?.media;
+  if (!message || !media?.url || !isOfficeDocument(media)) return null;
+  return { chatId, seq, media, ...(message.hiloDe ? { hiloDe: message.hiloDe } : {}) };
+}
+
+/**
+ * The conversion, unless this person already started too many new ones this minute. Wrapped: an `async`
+ * function returning the bare promise would wait for it, and the view could never answer 202.
+ */
+async function conversionFor(req: Request, found: OfficeMessage): Promise<{ job: Promise<OfficePdfOutcome> } | null> {
+  const source = { url: found.media.url!, fileName: found.media.fileName, mime: found.media.mime, sizeBytes: found.media.sizeBytes };
+  if (!(await hasCachedPdf(source.url)) && !allowConversion(String(req.session!.userId))) return null;
+  return { job: officePdfOf(source) };
+}
+
+const tooMany = (res: Response) => res.status(429).json({ message: 'Convertiste muchos documentos seguidos. Prueba en un minuto.' });
+
+async function showPdf(req: Request, res: Response, viewWaitMs: number): Promise<void> {
+  const found = await officeMessageOf(req);
+  if (!found) return void res.status(404).json({ message: NOT_FOUND });
+  const conversion = await conversionFor(req, found);
+  if (!conversion) return void tooMany(res);
+  const outcome = await Promise.race([conversion.job, new Promise<null>((resolve) => setTimeout(() => resolve(null), viewWaitMs))]);
+  if (!outcome) {
+    res.setHeader('Retry-After', RETRY_AFTER_S);
+    return void res.status(202).json({ message: OFFICE_PDF_TEXT.preparing });
+  }
+  if (!outcome.ok) return void res.status(outcome.status).json({ message: outcome.message });
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(pdfNameOf(found.media.fileName))}`);
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.setHeader('Content-Length', String((await stat(outcome.path)).size));
+  createReadStream(outcome.path).pipe(res);
+}
+
+async function postPdf(req: Request, res: Response, uploader: MediaUploader): Promise<void> {
+  const clientKey = typeof req.body?.clientKey === 'string' ? req.body.clientKey.trim() : '';
+  if (!clientKey || clientKey.length > MAX_CLIENT_KEY) return void res.status(400).json({ message: 'Faltan datos para convertir el documento.' });
+  const found = await officeMessageOf(req);
+  if (!found) return void res.status(404).json({ message: NOT_FOUND });
+  const conversion = await conversionFor(req, found);
+  if (!conversion) return void tooMany(res);
+  const outcome = await conversion.job;
+  if (!outcome.ok) return void res.status(outcome.status).json({ message: outcome.message });
+  const size = (await stat(outcome.path)).size;
+  // In the document's thread when it was in one, and as its reply: the PDF sits under what it came from.
+  const body = { chatId: found.chatId, clientKey, replyToSeq: found.seq, ...(found.hiloDe ? { hiloDe: found.hiloDe } : {}) };
+  const file = { size, mimeType: 'application/pdf', fileName: pdfNameOf(found.media.fileName), head: () => headOf(outcome.path), source: { path: outcome.path } };
+  const published = await publishChatFile({ body, userId: req.session!.userId, file, uploader });
+  res.status(published.status).json(published.body);
+}
+
+/** `viewWaitMs`: how long a view waits for the conversion before answering 202 (shorter in the tests). */
+export function buildOfficePdfRouter(uploader: MediaUploader = defaultMediaUploader(), viewWaitMs = VIEW_WAIT_MS): Router {
+  const router = Router();
+  router.get('/:chatId/files/:seq/pdf', requireSession, asyncRoute((req, res) => showPdf(req, res, viewWaitMs)));
+  router.post('/:chatId/files/:seq/pdf', requireSession, asyncRoute((req, res) => postPdf(req, res, uploader)));
+  return router;
+}

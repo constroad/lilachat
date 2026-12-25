@@ -1,3 +1,4 @@
+import { OFFICE_PDF_TEXT } from '@lilachat/shared';
 /**
  * The PDF viewer's arithmetic (pending 7, design `visor-archivos`): how wide
  * each page is drawn, where each one starts, which one is on screen and the
@@ -136,8 +137,8 @@ export function listOffsetAfterZoom(args: { before: readonly number[]; after: re
 export const PDF_OPENING_TEXT = 'Abriendo el PDF…';
 
 /** The line under the name: opening, or «N páginas»; null when the body already says what went wrong. */
-export function pdfViewerSubtitle(state: { status: 'loading' } | { status: 'ready'; pages: number } | { status: 'failed' }): string | null {
-  if (state.status === 'loading') return PDF_OPENING_TEXT;
+export function pdfViewerSubtitle(state: { status: 'loading' } | { status: 'ready'; pages: number } | { status: 'failed' }, kind?: 'office'): string | null {
+  if (state.status === 'loading') return kind === 'office' ? OFFICE_PDF_TEXT.preparing : PDF_OPENING_TEXT;
   if (state.status === 'failed' || state.pages <= 0) return null;
   return state.pages === 1 ? '1 página' : `${state.pages} páginas`;
 }

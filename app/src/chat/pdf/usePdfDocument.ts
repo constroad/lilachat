@@ -12,8 +12,8 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 const downloadFailed = (code: string) => Object.assign(new Error('download failed'), { code });
 
 /** One try: what came stays only when it is the PDF (a 202 «generating» body is not, quote-pdf 31/10). */
-async function downloadOnce(url: string, target: string): Promise<{ status: number; retryAfter?: string | null }> {
-  const download = await FileSystem.downloadAsync(url, target).catch(() => null);
+async function downloadOnce(url: string, target: string, headers?: Record<string, string>): Promise<{ status: number; retryAfter?: string | null }> {
+  const download = await FileSystem.downloadAsync(url, target, headers ? { headers } : undefined).catch(() => null);
   const status = download?.status ?? NETWORK_FAILED;
   if (pdfReadinessOf(status) !== 'ready') await FileSystem.deleteAsync(target, { idempotent: true }).catch(() => undefined);
   return { status, retryAfter: download?.headers['Retry-After'] ?? download?.headers['retry-after'] };
@@ -25,8 +25,8 @@ async function downloadPdf(pdf: ChatPdf): Promise<string> {
   const target = `${FileSystem.cacheDirectory}${pdfCacheName(pdf.url)}`;
   const existing = await FileSystem.getInfoAsync(target);
   if (existing.exists && existing.size > 0) return target;
-  // Portal answers 202 while it generates a quote's PDF: ask again as it says.
-  const code = pdfDownloadCodeOf(await untilPdfReady(() => downloadOnce(pdf.url, target), pause));
+  // Portal answers 202 while it generates a quote's PDF, and Obrix while it converts a Word (25/12): ask again as it says.
+  const code = pdfDownloadCodeOf(await untilPdfReady(() => downloadOnce(pdf.url, target, pdf.headers), pause));
   if (code) throw downloadFailed(code);
   return target;
 }

@@ -117,6 +117,22 @@ export async function compartirFoto(params: {
   }
 }
 
+/** Any file to the share sheet, with its own name and the type its extension says (José 25/12: a Word from the viewer). */
+export async function shareFile(params: { url: string; cuando: Date; mime?: string; seq: number; nombre: string }): Promise<Resultado> {
+  if (!(await Sharing.isAvailableAsync())) {
+    return { ok: false, motivo: 'Este teléfono no puede compartir archivos.' };
+  }
+  const bajada = await bajarACache(params);
+  if (!bajada.ok) return bajada;
+  const type = openableMime(params.mime, params.nombre);
+  try {
+    await Sharing.shareAsync(bajada.uri, type === '*/*' ? {} : { mimeType: type });
+    return { ok: true };
+  } catch {
+    return { ok: false, motivo: 'No pudimos compartir el archivo.' };
+  }
+}
+
 /**
  * Abrir el archivo con la app que corresponda del teléfono.
  *

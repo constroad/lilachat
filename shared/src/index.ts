@@ -369,6 +369,7 @@ export * from './visitInterview.js';
 export * from './prospectFieldConfirm.js';
 export * from './prospectFieldGeo.js';
 export * from './pdfCard.js';
+export * from './officeDocs.js';
 export * from './linkNotes.js';
 export * from './linkPage.js';
 export * from './chatCategories.js';

@@ -178,6 +178,12 @@ describe('pdfViewerSubtitle', () => {
     expect(pdfViewerSubtitle({ status: 'loading' })).toBe('Abriendo el PDF…');
   });
 
+  it('a Word or Excel says it is being prepared: the server converts it first (José 25/12)', () => {
+    // Act / Assert
+    expect(pdfViewerSubtitle({ status: 'loading' }, 'office')).toBe('Preparando el documento…');
+    expect(pdfViewerSubtitle({ status: 'ready', pages: 2 }, 'office')).toBe('2 páginas');
+  });
+
   it('counts the pages once it is open', () => {
     // Act / Assert
     expect(pdfViewerSubtitle({ status: 'ready', pages: 3 })).toBe('3 páginas');

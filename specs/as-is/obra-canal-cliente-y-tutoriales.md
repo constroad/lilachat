@@ -64,6 +64,9 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   cabecera dice «lo que escriben ahí llega aquí» y «Escriben: Ana, Luis y 3 más» (`whatsappPeopleLine`); sin espejo,
   «aquí queda lo que Obrix le envía». Un mensaje nuevo del espejo (`target {whatsapp}`) avisa `client.whatsapp` a los
   canales de cliente de ese grupo (`tellGroupReaders`). Lo que llegó con la sesión de agentes caída no se recupera.
+  Tocar una foto, un video o un documento del grupo lo abre en el visor del chat (`useFileViewer` /
+  `usePortalFileViewer`), pasando entre los del grupo (`whatsappGroupFiles`, shared; sin mime toma el de su tipo). Antes
+  el APK lo pasaba a otra app (`Linking.openURL`) y en el Samsung de José Obrix se reiniciaba (25/12).
 - **Adjuntar desde la pestaña (José 24/12: «en el tab de WhatsApp no podemos enviar adjuntos, tomar fotos ni nada»).**
   La caja de la pestaña es la barra del chat (`writingBar/`): el clip (APK: la hoja `AttachSheet` con galería y
   «Documento»; web: fotos, videos o archivos), la cámara del chat dentro de la píldora (APK: `ChatCamera`; web en un

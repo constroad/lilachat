@@ -249,6 +249,23 @@ describe('ClientWhatsappTab', () => {
   ];
   const tab = (over: Partial<ClientWhatsappView>, props: { onChanged?: () => void; onSendPending?: (seqs: number[]) => void; queue?: ReturnType<typeof testQueue>['queue'] } = {}) => <ClientWhatsappTab view={view(over)} target={target} chatId="c1" queue={props.queue ?? testQueue().queue} bySeq={bySeq} onChanged={props.onChanged ?? vi.fn()} onSendPending={props.onSendPending ?? vi.fn()} />;
 
+  it('a group video or photo opens in the chat\'s viewer, swiping among the group\'s, never in a new tab (José 25/12)', async () => {
+    const opened = vi.fn();
+    vi.stubGlobal('open', opened);
+    const group = {
+      people: [],
+      messages: [
+        { id: 'g1', group: GROUP.name, at: '2026-12-25T15:00:00.000Z', author: 'jeremychristianrejanopena', kind: 'image', media: { url: 'https://storage.test/g1.jpg', mime: 'image/jpeg' } },
+        { id: 'g2', group: GROUP.name, at: '2026-12-25T15:01:00.000Z', author: 'jeremychristianrejanopena', kind: 'video', media: { url: 'https://storage.test/g2', thumbUrl: 'https://storage.test/g2-t.jpg' } },
+      ],
+    };
+    render(tab({ group }));
+    await userEvent.click(screen.getByTestId('whatsapp-abrir-g2'));
+    expect(screen.getByTestId('visor-fotos')).toBeInTheDocument();
+    expect(screen.getByTestId('visor-posicion').textContent).toContain('2');
+    expect(opened).not.toHaveBeenCalled();
+  });
+
   it('photos and a PDF wait in the box and go through the chat\'s queue with the typed text, to the chosen group (José 24/12)', async () => {
     const fetchMock = reply(200, {});
     vi.stubGlobal('fetch', fetchMock);

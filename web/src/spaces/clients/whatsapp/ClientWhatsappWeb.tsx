@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Loader2, Paperclip, RotateCw, Send, TriangleAlert, X } from 'lucide-react';
-import { newAlbumId, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetrySeqs, whatsappTimeline } from '@lilachat/shared';
+import { newAlbumId, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetrySeqs, whatsappGroupFiles, whatsappTimeline } from '@lilachat/shared';
 import { GroupMessageWeb } from './WhatsappGroupWeb';
+import { usePortalFileViewer } from '../PortalFileViewer';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { comoMensaje, usePendientesDeArchivos } from '../../../chat/colaDeArchivos';
 import { colaDeArchivosWeb } from '../../../chat/colaDeArchivosWeb';
@@ -214,6 +215,13 @@ function TabBody({ view, bySeq, onSendPending, outgoing, queue }: Pick<TabProps,
   // What Obrix sent and what the group wrote, in one timeline (José 24/12).
   const timeline = whatsappTimeline(view.log, view.group);
   const manyGroups = new Set(view.choices.map((one) => one.group.id)).size > 1;
+  // A group photo or video opens in the chat's viewer, swiping among the group's (José 25/12), not in a new tab.
+  const viewer = usePortalFileViewer();
+  const groupFiles = whatsappGroupFiles(view.group?.messages ?? []);
+  const openGroupFile = (id: string) => {
+    const tapped = groupFiles.find((one) => one.id === id);
+    if (tapped) viewer.open(tapped.file, groupFiles.map((one) => one.file));
+  };
   // A failed send offers «Enviar de nuevo» with what did not reach the group (José 24/12), as the pending card does.
   const retryOf = (entry: WhatsappLogEntry) => {
     const seqs = whatsappRetrySeqs(entry, view.marks);
@@ -230,10 +238,11 @@ function TabBody({ view, bySeq, onSendPending, outgoing, queue }: Pick<TabProps,
       ) : null}
       {timeline.length || outgoing.length ? (
         <ul className="flex flex-col gap-2 pt-1">
-          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} onRetry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} />))}
+          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} onRetry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} />))}
           {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} queue={queue} />)}
         </ul>
       ) : null}
+      {viewer.viewer}
     </>
   );
 }

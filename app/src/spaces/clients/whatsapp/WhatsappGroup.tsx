@@ -1,30 +1,32 @@
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { MapPin } from 'lucide-react-native';
-import type { WhatsappGroupMessage } from '@lilachat/shared';
+import { WHATSAPP_SOMEONE, type WhatsappGroupMessage } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 import { MediaThumb } from './WhatsappParts';
 import { whatsappTimeOf } from './clientWhatsappStore';
 
 /**
  * A message the client's WhatsApp group wrote, in the tab (José 24/12): on the left, with who wrote it, its photo or
- * file and its text, as WhatsApp draws what others say. Only an admin's view carries these.
+ * file and its text, as WhatsApp draws what others say. Only an admin's view carries these. Its photo, video or
+ * document opens in the chat's viewer (`onOpen`), never in another app (José 25/12: that restarted the APK).
  */
 const PICTURE = 120;
+const OPEN_LABEL: Record<string, string> = { image: 'Abrir la foto', video: 'Abrir el video' };
 
-export function GroupMessage(props: { message: WhatsappGroupMessage; showGroup: boolean }) {
+export function GroupMessage(props: { message: WhatsappGroupMessage; showGroup: boolean; onOpen: (id: string) => void }) {
   const { message } = props;
   const colors = useColores();
   const pictured = Boolean(message.media) && message.kind !== 'audio';
-  const url = message.media?.url;
+  const openable = Boolean(message.media?.url);
   const thumb = <MediaThumb message={{ seq: -1, kind: message.kind, clientKey: message.id, media: message.media }} side={PICTURE} radius={12} />;
   return (
     <Animated.View entering={FadeIn.duration(300)} testID={`whatsapp-grupo-${message.id}`} className="max-w-[84%] gap-1 self-start rounded-[20px] rounded-bl-md bg-surface px-3 pb-1.5 pt-2">
       <Text numberOfLines={1} className="text-[12.5px] font-bold text-en-linea">
-        {message.author ?? 'Alguien del grupo'}
+        {message.author ?? WHATSAPP_SOMEONE}
         {props.showGroup ? <Text className="font-normal text-on-surface-variant">{` · ${message.group}`}</Text> : null}
       </Text>
-      {pictured ? (url ? <Pressable accessibilityRole="imagebutton" accessibilityLabel="Abrir la foto" onPress={() => void Linking.openURL(url)}>{thumb}</Pressable> : thumb) : null}
+      {pictured ? (openable ? <Pressable testID={`whatsapp-abrir-${message.id}`} accessibilityRole="imagebutton" accessibilityLabel={OPEN_LABEL[message.kind] ?? 'Abrir el archivo'} onPress={() => props.onOpen(message.id)}>{thumb}</Pressable> : thumb) : null}
       {message.kind === 'location' ? (
         <View className="flex-row items-center gap-1">
           <MapPin size={15} color={colors['on-surface']} />

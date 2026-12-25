@@ -9,6 +9,7 @@ import {
   whatsappDefaultChoice,
   whatsappForwardOf,
   whatsappGroupOf,
+  whatsappGroupFiles,
   whatsappOffer,
   whatsappOfferQuestion,
   whatsappPending,
@@ -313,5 +314,44 @@ describe('files sent from the tab composer (José 24/12)', () => {
       { batch: 'almx12aaa', total: 2, items: [one, three] },
       { batch: 'almx12bbb', total: 1, items: [two] },
     ]);
+  });
+});
+
+describe('whatsappGroupFiles (José 25/12: tapping a group video restarted the APK)', () => {
+  const at = '2026-12-25T15:00:00.000Z';
+  const base = { group: 'OBRA AUCALLAMA', at, author: 'jeremychristianrejanopena' };
+
+  it('turns the group photos, videos and documents into files the viewer opens, in order', () => {
+    const files = whatsappGroupFiles([
+      { ...base, id: 'a', kind: 'image', media: { url: 'https://obrix.test/media/a.jpg', mime: 'image/jpeg', thumbUrl: 'https://obrix.test/media/a-t.jpg' } },
+      { ...base, id: 'b', kind: 'text', text: 'hola' },
+      { ...base, id: 'c', kind: 'video', media: { url: 'https://obrix.test/media/c.mp4', mime: 'video/mp4' } },
+      { ...base, id: 'd', kind: 'file', media: { url: 'https://obrix.test/media/d.pdf', mime: 'application/pdf', fileName: 'Plano.pdf' } },
+    ]);
+    expect(files.map((one) => one.id)).toEqual(['a', 'c', 'd']);
+    expect(files[0]!.file).toEqual({ url: 'https://obrix.test/media/a.jpg', name: 'jeremychristianrejanopena', mime: 'image/jpeg', thumbUrl: 'https://obrix.test/media/a-t.jpg', when: at });
+    expect(files[2]!.file.name).toBe('Plano.pdf');
+  });
+
+  it('gives a photo or video without a mime type one from its kind, so it opens in the viewer and never leaves the app', () => {
+    const [video, photo] = whatsappGroupFiles([
+      { ...base, id: 'v', kind: 'video', media: { url: 'https://obrix.test/media/v' } },
+      { ...base, id: 'p', kind: 'image', media: { url: 'https://obrix.test/media/p', mime: 'application/octet-stream' } },
+    ]);
+    expect(video!.file.mime).toBe('video/mp4');
+    expect(photo!.file.mime).toBe('image/jpeg');
+  });
+
+  it('leaves out voice notes, locations and media without an address', () => {
+    expect(whatsappGroupFiles([
+      { ...base, id: 'n', kind: 'audio', media: { url: 'https://obrix.test/media/n.ogg', mime: 'audio/ogg' } },
+      { ...base, id: 'l', kind: 'location' },
+      { ...base, id: 'x', kind: 'image', media: { thumbUrl: 'https://obrix.test/media/x-t.jpg' } },
+    ])).toEqual([]);
+  });
+
+  it('names a file of someone unknown as the group does', () => {
+    const [one] = whatsappGroupFiles([{ ...base, author: null, id: 'u', kind: 'image', media: { url: 'https://obrix.test/media/u.jpg', mime: 'image/jpeg' } }]);
+    expect(one!.file.name).toBe('Alguien del grupo');
   });
 });

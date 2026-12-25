@@ -1,26 +1,29 @@
 import { MapPin } from 'lucide-react';
-import type { WhatsappGroupMessage } from '@lilachat/shared';
+import { WHATSAPP_SOMEONE, type WhatsappGroupMessage } from '@lilachat/shared';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { WhatsappThumb } from './WhatsappPartsWeb';
 import { whatsappTimeOf } from './clientWhatsappStore';
 
 /**
  * A message the client's WhatsApp group wrote, in the tab (José 24/12): on the left, with who wrote it, its photo or
- * file and its text, as WhatsApp draws what others say. Only an admin's view carries these.
+ * file and its text, as WhatsApp draws what others say. Only an admin's view carries these. Its photo, video or
+ * document opens in the chat's viewer (`onOpen`), as in the chat (José 25/12).
  */
 /** The thumbnail parts read a chat message: the group's message is drawn as one. */
 const asThumb = (message: WhatsappGroupMessage) => ({ seq: -1, kind: message.kind, media: message.media, clientKey: message.id }) as unknown as MensajeEnPantalla;
 
-export function GroupMessageWeb({ message, showGroup }: { message: WhatsappGroupMessage; showGroup: boolean }) {
+const OPEN_LABEL: Record<string, string> = { image: 'Abrir la foto', video: 'Abrir el video' };
+
+export function GroupMessageWeb({ message, showGroup, onOpen }: { message: WhatsappGroupMessage; showGroup: boolean; onOpen: (id: string) => void }) {
   const pictured = Boolean(message.media) && message.kind !== 'audio';
   return (
     <li data-testid={`whatsapp-grupo-${message.id}`} className="wa-entry-in mr-auto flex max-w-[84%] flex-col gap-1 rounded-[20px] rounded-bl-md bg-surface px-3 pb-1.5 pt-2">
-      <b className="truncate text-[12.5px] text-en-linea">{message.author ?? 'Alguien del grupo'}{showGroup ? <span className="font-normal text-on-surface-variant">{` · ${message.group}`}</span> : null}</b>
+      <b className="truncate text-[12.5px] text-en-linea">{message.author ?? WHATSAPP_SOMEONE}{showGroup ? <span className="font-normal text-on-surface-variant">{` · ${message.group}`}</span> : null}</b>
       {pictured ? (
         message.media?.url ? (
-          <a href={message.media.url} target="_blank" rel="noreferrer" className="block w-fit">
+          <button type="button" data-testid={`whatsapp-abrir-${message.id}`} aria-label={OPEN_LABEL[message.kind] ?? 'Abrir el archivo'} onClick={() => onOpen(message.id)} className="block w-fit">
             <WhatsappThumb message={asThumb(message)} kind={message.kind} className="h-[120px] w-[120px] rounded-xl" />
-          </a>
+          </button>
         ) : (
           <WhatsappThumb message={asThumb(message)} kind={message.kind} className="h-[120px] w-[120px] rounded-xl" />
         )

@@ -63,6 +63,29 @@ export function whatsappTimeline<E extends { at: string }>(log: readonly E[], gr
   return [...mine, ...theirs].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
+/** Who wrote a group message when agentes did not name them. */
+export const WHATSAPP_SOMEONE = 'Alguien del grupo';
+const GROUP_FILE_KINDS: Record<string, string | null> = { image: 'image/jpeg', video: 'video/mp4', file: null };
+const UNKNOWN_MIME = 'application/octet-stream';
+/** A group message's file as the chat's viewer opens it (`ViewableFile` of fileViewer), with the message it came from. */
+export type WhatsappGroupFile = { id: string; file: { url: string; name: string; mime?: string; thumbUrl?: string; when: string } };
+
+/**
+ * The group's photos, videos and documents, in order, for the chat's viewer (José 25/12: tapping a video of OBRA
+ * AUCALLAMA handed its address to another app and the APK restarted). A photo or video the mirror brings without its
+ * mime type takes one from its kind, so it still opens in the viewer and never outside the app.
+ */
+export function whatsappGroupFiles(messages: readonly WhatsappGroupMessage[]): WhatsappGroupFile[] {
+  return messages.flatMap((message) => {
+    const url = message.media?.url;
+    if (!url || !(message.kind in GROUP_FILE_KINDS)) return [];
+    const own = message.media?.mime && message.media.mime !== UNKNOWN_MIME ? message.media.mime : undefined;
+    const mime = own ?? GROUP_FILE_KINDS[message.kind] ?? undefined;
+    const name = message.kind === 'file' && message.media?.fileName ? message.media.fileName : (message.author ?? WHATSAPP_SOMEONE);
+    return [{ id: message.id, file: { url, name, ...(mime ? { mime } : {}), ...(message.media?.thumbUrl ? { thumbUrl: message.media.thumbUrl } : {}), when: message.at } }];
+  });
+}
+
 /** The people who wrote, from the newest message back, once each (by phone, else by name). */
 export function whatsappGroupPeople(messages: readonly Pick<WhatsappGroupMessage, 'author' | 'phone' | 'at'>[]): WhatsappGroupPerson[] {
   const seen = new Set<string>();

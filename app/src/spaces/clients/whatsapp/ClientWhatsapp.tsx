@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Camera, Check, Clock, RotateCw, Send, TriangleAlert, X } from 'lucide-react-native';
-import { WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappHeaderLine, whatsappOutgoing, whatsappPeopleLine, whatsappRetrySeqs, whatsappTimeline, type WhatsappPending } from '@lilachat/shared';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappHeaderLine, whatsappOutgoing, whatsappPeopleLine, whatsappRetrySeqs, whatsappGroupFiles, whatsappTimeline, type WhatsappPending } from '@lilachat/shared';
 import { GroupMessage } from './WhatsappGroup';
 import { useColores } from '../../../ui/tema';
 import { TAB_BODY } from '../ClientTabParts';
@@ -15,6 +15,7 @@ import { useArchivosDelChat } from '../../../chat/useArchivosDelChat';
 import { descartarArchivo, reintentarArchivo } from '../../../chat/colaDeArchivos';
 import type { ArchivoEnCola } from '../../../chat/colaDeArchivosMotor';
 import { useWhatsappAttachments } from './useWhatsappAttachments';
+import { useFileViewer } from '../useFileViewer';
 import { COLUMN, GroupChip, MediaThumb, WaIcon } from './WhatsappParts';
 import { choiceOf, entryMeta, filesLine, groupOf, logThumbOf, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
 
@@ -236,6 +237,13 @@ export function ClientWhatsappPanel(props: PanelProps) {
   // What Obrix sent and what the group wrote, in one timeline (José 24/12).
   const timeline = view ? whatsappTimeline(view.log, view.group) : [];
   const manyGroups = new Set(view?.choices.map((one) => one.group.id)).size > 1;
+  // A group photo or video opens in the chat's viewer, swiping among the group's (José 25/12: it left the app and the APK restarted).
+  const viewer = useFileViewer();
+  const groupFiles = useMemo(() => whatsappGroupFiles(view?.group?.messages ?? []), [view?.group]);
+  const openGroupFile = (id: string) => {
+    const tapped = groupFiles.find((one) => one.id === id);
+    if (tapped) viewer.open(tapped.file, groupFiles.map((one) => one.file));
+  };
   // What the box sent and is still going up, one bubble per send (José 24/12).
   const queued = useArchivosDelChat(props.chatId);
   const outgoing = whatsappOutgoing(queued.map((one) => ({ ...one, whatsapp: one.archivo.whatsapp })));
@@ -252,12 +260,14 @@ export function ClientWhatsappPanel(props: PanelProps) {
           {group ? <GroupHeader name={group} reads={Boolean(view?.group)} people={whatsappPeopleLine(view?.group?.people ?? [])} /> : null}
           {view?.pending ? <PendingCard pending={view.pending} messages={props.messages} onSend={props.onSendPending} /> : null}
           {view && !timeline.length && !view.pending ? <Text testID="whatsapp-vacio" className="px-6 pt-8 text-center text-[14px] text-on-surface-variant">Aquí queda lo que se envía al grupo de WhatsApp del cliente.</Text> : null}
-          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} onRetry={retryOf(item.entry, view.marks, props.onSendPending)} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} />)) : null}
+          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} onRetry={retryOf(item.entry, view.marks, props.onSendPending)} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} />)) : null}
           {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} />)}
         </View>
       </ScrollView>
       {view && target && view.can_write ? <WriteBox view={view} target={target} chatId={props.chatId} onSent={props.onChanged} /> : null}
+      {viewer.notice ? <Text testID="whatsapp-visor-aviso" className="px-4 pb-1 text-center text-[13px] text-error">{viewer.notice}</Text> : null}
       {view && !view.can_write ? <Text testID="whatsapp-solo-admins" className="border-t border-outline/15 bg-background px-4 py-3 text-center text-[13px] text-on-surface-variant">{WHATSAPP_ADMIN_ONLY}</Text> : null}
+      {viewer.viewer}
     </Animated.View>
   );
 }

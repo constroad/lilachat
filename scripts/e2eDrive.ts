@@ -8,9 +8,10 @@
  * `E2E_WA_OLD=1` (José 24/12, the empty grey squares of COPSAC): the four photos wait in the WhatsApp tab («Ahora no»),
  * the first one's send failed, and 60 texts come after them, so the chat's first page (50) does not hold them.
  * The client's group also has its mirror (as agentes keeps it) in another space of the same owner: two people wrote,
- * one with a photo.
+ * one with a photo and one with a video (José 25/12: tapping a group video restarted the APK; it opens in the viewer).
  * `E2E_MEDIA_HOST=127.0.0.1` serves the photos to a browser on this Mac instead of the emulator's 10.0.2.2.
  */
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -70,6 +71,11 @@ function seedDrives(): void {
   writeOut();
 }
 
+/** A two-second clip of the field for the group's video (ffmpeg's test pattern). */
+function drawVideo(file: string): void {
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `testsrc=duration=2:size=${PHOTO_SIDE}x${PHOTO_SIDE}:rate=15`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-movflags', '+faststart', file]);
+}
+
 async function drawPhoto(file: string, sky: string, road: string): Promise<void> {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PHOTO_SIDE}" height="${PHOTO_SIDE}"><rect width="100%" height="45%" fill="${sky}"/><rect y="45%" width="100%" height="55%" fill="#cdb68f"/><polygon points="220,216 260,216 420,480 60,480" fill="${road}"/></svg>`;
   writeFileSync(file, await sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toBuffer());
@@ -98,26 +104,28 @@ export async function seedDriveClient(post: Post, me: Types.ObjectId, where: { m
     { chatId: channel.chatId, seq: first + 2, senderId: me, clientKey: 'qa-drive-3', kind: 'image', media: media(3, 'qa-album'), at: at(3) },
     { chatId: channel.chatId, seq: first + 3, senderId: me, clientKey: 'qa-drive-4', kind: 'image', media: media(4, 'qa-album'), at: at(3) },
   ]);
-  if (process.env.E2E_WA_OLD === '1') await seedOldWhatsapp(channel.chatId, me, first, where.mediaUrl);
+  if (process.env.E2E_WA_OLD === '1') await seedOldWhatsapp(channel.chatId, me, first, where);
 }
 
 const OLD_TEXTS = 60;
 
 /** The photos wait and one failed, and the chat's first page no longer holds them (`E2E_WA_OLD=1`). */
 /** The client group's mirror in another space of the same owner, as agentes keeps it (`Chat.whatsappId`). */
-async function seedGroupMirror(spaceId: Types.ObjectId, mediaUrl: string): Promise<void> {
+async function seedGroupMirror(spaceId: Types.ObjectId, mediaUrl: string, mediaRoot: string): Promise<void> {
+  drawVideo(path.join(mediaRoot, 'qa', 'espejo-video.mp4'));
   const owner = (await WorkspaceModel.findById(spaceId).select('ownerId').lean())?.ownerId;
   const mirrorSpace = await WorkspaceModel.create({ name: 'Dali QA espejo', ownerId: owner, joinCode: 'QA-ESPEJO-1' });
-  const mirror = await ChatModel.create({ kind: 'group', name: CLIENT_GROUP.name, workspaceId: mirrorSpace._id, channel: { visibility: 'private' }, whatsappId: CLIENT_GROUP.id, members: [], lastSeq: 3 });
+  const mirror = await ChatModel.create({ kind: 'group', name: CLIENT_GROUP.name, workspaceId: mirrorSpace._id, channel: { visibility: 'private' }, whatsappId: CLIENT_GROUP.id, members: [], lastSeq: 4 });
   const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000);
   await MessageModel.create([
     { chatId: mirror._id, seq: 1, senderId: owner, clientKey: 'qa-espejo-1', kind: 'text', body: 'Buenos días, ¿a qué hora llega el volquete?', prospect: { name: 'Ing. Pérez QA', phone: '51911000111' }, at: at(55) },
     { chatId: mirror._id, seq: 2, senderId: owner, clientKey: 'qa-espejo-2', kind: 'image', media: { mediaId: 'drive-2', url: `${mediaUrl}/media/qa/drive-2.jpg`, thumbUrl: `${mediaUrl}/media/qa/drive-2.jpg`, mime: 'image/jpeg', width: PHOTO_SIDE, height: PHOTO_SIDE }, prospect: { name: 'Rosa QA' }, at: at(45) },
+    { chatId: mirror._id, seq: 4, senderId: owner, clientKey: 'qa-espejo-4', kind: 'video', media: { mediaId: 'espejo-video', url: `${mediaUrl}/media/qa/espejo-video.mp4`, thumbUrl: `${mediaUrl}/media/qa/drive-3.jpg`, mime: 'video/mp4', width: PHOTO_SIDE, height: PHOTO_SIDE, durationMs: 2000 }, prospect: { name: 'Jeremy QA' }, at: at(40) },
     { chatId: mirror._id, seq: 3, senderId: owner, clientKey: 'qa-espejo-3', kind: 'text', body: 'Ya llegó, gracias', prospect: { name: 'Ing. Pérez QA', phone: '51911000111' }, at: at(35) },
   ]);
 }
 
-async function seedOldWhatsapp(chatId: Types.ObjectId, me: Types.ObjectId, first: number, mediaUrl: string): Promise<void> {
+async function seedOldWhatsapp(chatId: Types.ObjectId, me: Types.ObjectId, first: number, where: { mediaUrl: string; mediaRoot: string }): Promise<void> {
   const when = new Date(Date.now() - 50 * 60_000).toISOString();
   const reason = 'No llegó al grupo de WhatsApp. Envíala de nuevo.';
   await MessageModel.updateMany({ chatId, seq: { $in: [first + 1, first + 2, first + 3] } }, { $set: { whatsappForward: { status: 'later', by: String(me), at: when } } });
@@ -126,7 +134,7 @@ async function seedOldWhatsapp(chatId: Types.ObjectId, me: Types.ObjectId, first
   await ClientWhatsappEntryModel.create({ workspaceId: space!.workspaceId, clientId: DRIVE_CLIENT, kind: 'files', text: 'Fin 2do volquete', files: [{ seq: first, kind: 'image' }], groupKey: CLIENT_GROUP.id, groupName: CLIENT_GROUP.name, byId: me, byName: 'José QA', status: 'failed', message: reason, at: new Date(when) });
   const chat = await ChatModel.findByIdAndUpdate(chatId, { $inc: { lastSeq: OLD_TEXTS } }, { returnDocument: 'after' }).lean();
   const top = chat?.lastSeq ?? first + 4 + OLD_TEXTS;
-  await seedGroupMirror(space!.workspaceId, mediaUrl);
+  await seedGroupMirror(space!.workspaceId, where.mediaUrl, where.mediaRoot);
   await MessageModel.create(Array.from({ length: OLD_TEXTS }, (_, index) => ({ chatId, seq: top - OLD_TEXTS + 1 + index, senderId: me, clientKey: `qa-wa-old-${index}`, kind: 'text', body: `Avance ${index + 1}`, at: new Date(Date.now() - (40 - index * 0.5) * 60_000) })));
 }
 

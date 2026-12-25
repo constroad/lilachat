@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Loader2, Paperclip, RotateCw, Send, TriangleAlert, X } from 'lucide-react';
-import { newAlbumId, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetrySeqs, whatsappGroupFiles, whatsappTimeline } from '@lilachat/shared';
+import { newAlbumId, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetryOf, whatsappGroupFiles, whatsappTimeline } from '@lilachat/shared';
 import { GroupMessageWeb } from './WhatsappGroupWeb';
 import { usePortalFileViewer } from '../PortalFileViewer';
 import type { MensajeEnPantalla } from '../../../chat/types';
@@ -12,7 +12,7 @@ import { ComposerCameraButton } from '../../../chat/camera/ComposerCameraButton'
 import { GlassButton, WritingBar, WritingField, WritingPill } from '../../../chat/writingBar/WritingBar';
 import { useWritingField } from '../../../chat/writingBar/useWritingField';
 import { TAB_BODY, TAB_SCROLL } from '../ClientTabPartsWeb';
-import { whatsappTimeOf, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
+import { answerWhatsappOffer, whatsappTimeOf, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
 import { choiceOf } from './useWhatsappAsk';
 import { GroupChooser, WA_FILLED, WhatsappThumb } from './WhatsappPartsWeb';
 import { WhatsappIcon } from './WhatsappIcon';
@@ -66,7 +66,10 @@ function StatusMark({ status }: { status: WhatsappLogEntry['status'] }) {
   return <Check size={15} aria-label="Enviado" className="shrink-0 text-en-linea" />;
 }
 
-function LogEntry({ entry, bySeq, onRetry }: { entry: WhatsappLogEntry; bySeq: Lookup; onRetry?: () => void }) {
+type EntryRetry = { onRetry?: () => void; busy: boolean; error?: string };
+
+function LogEntry({ entry, bySeq, retry }: { entry: WhatsappLogEntry; bySeq: Lookup; retry: EntryRetry }) {
+  const problem = retry.error || entry.message;
   return (
     <li data-testid={`whatsapp-entrada-${entry.id}`} className="wa-entry-in ml-auto flex max-w-[84%] flex-col gap-1.5 rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
       {entry.kind === 'files' ? (
@@ -79,10 +82,10 @@ function LogEntry({ entry, bySeq, onRetry }: { entry: WhatsappLogEntry; bySeq: L
         {`${entry.by} · ${whatsappTimeOf(entry.at)}`}
         <StatusMark status={entry.status} />
       </p>
-      {entry.message ? <p className="text-[12px] text-error">{entry.message}</p> : null}
-      {onRetry ? (
-        <button type="button" data-testid={`whatsapp-reintentar-${entry.id}`} onClick={onRetry} className={`flex h-9 items-center gap-1.5 self-end rounded-full px-4 text-[13.5px] font-extrabold transition-transform active:scale-[0.96] ${WA_FILLED}`}>
-          <Send size={16} aria-hidden /> Enviar de nuevo
+      {problem ? <p data-testid={`whatsapp-reintento-error-${entry.id}`} className="text-[12px] text-error">{problem}</p> : null}
+      {retry.onRetry ? (
+        <button type="button" data-testid={`whatsapp-reintentar-${entry.id}`} onClick={retry.onRetry} disabled={retry.busy} aria-busy={retry.busy} className={`flex h-9 items-center gap-1.5 self-end rounded-full px-4 text-[13.5px] font-extrabold transition-transform active:scale-[0.96] disabled:opacity-60 ${WA_FILLED}`}>
+          {retry.busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Send size={16} aria-hidden />} Enviar de nuevo
         </button>
       ) : null}
     </li>
@@ -207,9 +210,34 @@ function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; cha
   );
 }
 
+/**
+ * «Enviar de nuevo» of a failed line: a person's photos go to the chat with the banner on what did not go (José 24/12);
+ * a bot's photo or video posts its own send again, with its message and group (José 25/12: it took the person's path
+ * and did nothing). The new line comes back by the socket; a refusal stays under the line.
+ */
+function useLogRetry(view: ClientWhatsappView, target: WhatsappTarget | null, onSendPending: (seqs: number[]) => void, onChanged: () => void) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  return (entry: WhatsappLogEntry): EntryRetry => {
+    const retry = whatsappRetryOf(entry, view);
+    const run = async () => {
+      if (!retry || busy) return;
+      if (retry.kind === 'sheet') return onSendPending(retry.seqs);
+      if (!target) return;
+      setBusy(entry.id);
+      const failed = await answerWhatsappOffer(target, retry.body);
+      setBusy(null);
+      // An empty one clears the last refusal of that line.
+      setErrors((before) => ({ ...before, [entry.id]: failed ?? '' }));
+      if (!failed) onChanged();
+    };
+    return { ...(retry ? { onRetry: () => void run() } : {}), busy: busy === entry.id, ...(errors[entry.id] ? { error: errors[entry.id] } : {}) };
+  };
+}
+
 type TabProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; chatId: string; /** The chat's file queue; tests bring their own. */ queue?: FileQueue; bySeq: Lookup; onChanged: () => void; /** The pending card's «Enviar»: the chat tab, with the banner on those. */ onSendPending: (seqs: number[]) => void };
 
-function TabBody({ view, bySeq, onSendPending, outgoing, queue }: Pick<TabProps, 'bySeq' | 'onSendPending'> & { view: ClientWhatsappView; outgoing: ReturnType<typeof whatsappOutgoing<Waiting>>; queue: FileQueue }) {
+function TabBody({ view, target, bySeq, onSendPending, onChanged, outgoing, queue }: Pick<TabProps, 'target' | 'bySeq' | 'onSendPending' | 'onChanged'> & { view: ClientWhatsappView; outgoing: ReturnType<typeof whatsappOutgoing<Waiting>>; queue: FileQueue }) {
   const head = choiceOf(view, null);
   const pending = view.pending;
   // What Obrix sent and what the group wrote, in one timeline (José 24/12).
@@ -222,11 +250,7 @@ function TabBody({ view, bySeq, onSendPending, outgoing, queue }: Pick<TabProps,
     const tapped = groupFiles.find((one) => one.id === id);
     if (tapped) viewer.open(tapped.file, groupFiles.map((one) => one.file));
   };
-  // A failed send offers «Enviar de nuevo» with what did not reach the group (José 24/12), as the pending card does.
-  const retryOf = (entry: WhatsappLogEntry) => {
-    const seqs = whatsappRetrySeqs(entry, view.marks);
-    return seqs.length ? () => onSendPending(seqs) : undefined;
-  };
+  const retryOf = useLogRetry(view, target, onSendPending, onChanged);
   return (
     <>
       {head ? <GroupHead name={head.group.name} reads={Boolean(view.group)} people={whatsappPeopleLine(view.group?.people ?? [])} /> : null}
@@ -238,7 +262,7 @@ function TabBody({ view, bySeq, onSendPending, outgoing, queue }: Pick<TabProps,
       ) : null}
       {timeline.length || outgoing.length ? (
         <ul className="flex flex-col gap-2 pt-1">
-          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} onRetry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} />))}
+          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} />))}
           {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} queue={queue} />)}
         </ul>
       ) : null}
@@ -261,7 +285,7 @@ export function ClientWhatsappTab(props: TabProps) {
     <div data-testid="pestana-whatsapp" className="flex min-h-0 flex-1 flex-col">
       <div className={TAB_SCROLL}>
         <div className={TAB_BODY}>
-          {view === null ? <p className="pt-10 text-center text-sm text-on-surface-variant">Cargando…</p> : <TabBody view={view} bySeq={props.bySeq} onSendPending={props.onSendPending} outgoing={outgoing} queue={queue} />}
+          {view === null ? <p className="pt-10 text-center text-sm text-on-surface-variant">Cargando…</p> : <TabBody view={view} target={target} bySeq={props.bySeq} onSendPending={props.onSendPending} onChanged={props.onChanged} outgoing={outgoing} queue={queue} />}
           <div ref={end} />
         </div>
       </div>

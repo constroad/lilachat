@@ -371,6 +371,36 @@ describe('ClientWhatsappTab', () => {
     expect(onSendPending).toHaveBeenCalledWith([3]);
   });
 
+  it('a bot video that failed goes again by its own request: that place, its message, the same group (José 25/12, seq 431)', async () => {
+    // Arrange
+    const fetchMock = reply(202, { ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    const onSendPending = vi.fn();
+    const onChanged = vi.fn();
+    const bot = { id: 'e431', kind: 'files' as const, text: 'Material suelto', files: [{ seq: 431, kind: 'video', file: 0, thumbUrl: 'https://lila.constroad.com/files/c/drive/v-t.jpg' }], group: OWN.name, groupKey: OWN.id, by: 'José', status: 'failed' as const, message: 'Portal no respondió.', at: '2026-12-25T21:28:00.000Z' };
+    render(tab({ log: [bot] }, { onSendPending, onChanged }));
+    // Act
+    fireEvent.click(screen.getByTestId('whatsapp-reintentar-e431'));
+    // Assert
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(onSendPending).not.toHaveBeenCalled();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/whatsapp/forward');
+    expect(bodies(fetchMock)).toEqual([{ seqs: [431], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320', message: 'Material suelto', file: 0 }]);
+  });
+
+  it('a refused bot retry says why under its line; once that place went, there is no «Enviar de nuevo»', async () => {
+    // Arrange
+    vi.stubGlobal('fetch', reply(409, { error: 'already_sent', message: 'Ya está en el grupo.' }));
+    const bot = { id: 'e431', kind: 'files' as const, files: [{ seq: 431, kind: 'video', file: 0 }], group: OWN.name, groupKey: OWN.id, by: 'José', status: 'failed' as const, message: 'Portal no respondió.', at: '2026-12-25T21:28:00.000Z' };
+    const { rerender } = render(tab({ log: [bot] }));
+    // Act
+    fireEvent.click(screen.getByTestId('whatsapp-reintentar-e431'));
+    // Assert
+    expect((await screen.findByTestId('whatsapp-reintento-error-e431')).textContent).toBe('Ya está en el grupo.');
+    rerender(tab({ log: [bot, { ...bot, id: 'e432', status: 'sent', at: '2026-12-25T21:40:00.000Z' }] }));
+    expect(screen.queryByTestId('whatsapp-reintentar-e431')).toBeNull();
+  });
+
   it('what the group wrote goes on the left, between what Obrix sent, with who wrote it, and the header says it is read (José 24/12)', () => {
     const group = {
       messages: [

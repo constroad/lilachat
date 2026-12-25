@@ -1,4 +1,4 @@
-import { botFileKind, isWhatsappForwardable, readableFileName, WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappCounts, whatsappCountsLine, whatsappPendingLine, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappCounts, type WhatsappMark, type WhatsappOffer, type WhatsappGroupView, type WhatsappPending, type WhatsappSendable, type WhatsappSendRequest, type GalleryItem } from '@lilachat/shared';
+import { botFileKind, isWhatsappForwardable, readableFileName, WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappCounts, whatsappCountsLine, whatsappPendingLine, whatsappRetryOf, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappCounts, type WhatsappMark, type WhatsappOffer, type WhatsappGroupView, type WhatsappPending, type WhatsappRetry, type WhatsappSendable, type WhatsappSendRequest, type GalleryItem } from '@lilachat/shared';
 import { BASE_URL } from '../../../api/client';
 import { jsonCall } from '../../../api/jsonCall';
 import type { ChatMessage } from '../../../chat/useChat';
@@ -11,7 +11,7 @@ import type { ChatMessage } from '../../../chat/useChat';
  */
 /** A file that went; `file` and `thumbUrl` for a bot's photo or video (José 25/12). */
 export type WhatsappLogFile = { seq: number; kind: string; file?: number; thumbUrl?: string };
-export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: WhatsappLogFile[]; group: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
+export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: WhatsappLogFile[]; group: string; /** Its group's key; a server before 25/12 does not send it. */ groupKey?: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
 export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[]; /** The photos of what waits and what went, for chats that have not loaded them (José 24/12). */ thumbs?: ChatMessage[]; /** What the client's group wrote, from its mirror (José 24/12); null when it is not read. */ group?: WhatsappGroupView | null };
 export type WhatsappTarget = { jwt: string; spaceId: string; clientId: string };
 
@@ -189,6 +189,16 @@ export async function forwardToWhatsapp(target: WhatsappTarget, body: WhatsappSe
   if (reply.ok) return null;
   onReport?.(whatsappRefusalLine(reply, body));
   return reply.message ?? WHATSAPP_SEND_FAILED;
+}
+
+/** «Enviar de nuevo» of a failed line (José 25/12): what of it can go again, and how; null when nothing can. */
+export const retryOfEntry = (entry: WhatsappLogEntry, view: Pick<ClientWhatsappView, 'log' | 'choices' | 'marks'>): WhatsappRetry | null => whatsappRetryOf(entry, view);
+
+/** A person's photos open the sheet with what did not go; a bot's photo posts its send again. Null when it went, else what to show. */
+export async function runWhatsappRetry(target: WhatsappTarget, retry: WhatsappRetry, openSheet: (seqs: number[]) => void, onReport?: (line: string) => void): Promise<string | null> {
+  if (retry.kind === 'post') return forwardToWhatsapp(target, retry.body, onReport);
+  openSheet(retry.seqs);
+  return null;
 }
 
 /** A message for the group, written by an admin; null when it was sent. */

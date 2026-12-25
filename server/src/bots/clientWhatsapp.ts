@@ -179,7 +179,7 @@ const offerInput = (one: ForwardMessage & { bot: boolean }) => ({ seq: one.seq, 
 
 function entryToWire(entry: ClientWhatsappEntry) {
   const files = entry.files.map((one) => ({ seq: one.seq, kind: one.kind, ...(one.file !== undefined && one.file !== null ? { file: one.file } : {}), ...(one.thumbUrl ? { thumbUrl: one.thumbUrl } : {}) }));
-  return { id: String(entry._id), kind: entry.kind, ...(entry.text ? { text: entry.text } : {}), files, group: entry.groupName, by: entry.byName, status: entry.status, ...(entry.message ? { message: entry.message } : {}), at: entry.at.toISOString() };
+  return { id: String(entry._id), kind: entry.kind, ...(entry.text ? { text: entry.text } : {}), files, group: entry.groupName, groupKey: entry.groupKey, by: entry.byName, status: entry.status, ...(entry.message ? { message: entry.message } : {}), at: entry.at.toISOString() };
 }
 
 const tell = async (chatId: Types.ObjectId, clientId: string) => deps.emit(await membersOf(chatId), WHATSAPP_LOG_EVENT, { chatId: String(chatId), clientId });

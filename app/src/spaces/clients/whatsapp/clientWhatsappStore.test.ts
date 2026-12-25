@@ -290,3 +290,52 @@ describe('the calls to the server', () => {
     expect(await store.writeToWhatsapp(target, { text: 'Hola', groupKey: GROUP.id })).toBe('Portal no pudo enviarlo.');
   });
 });
+
+describe('«Enviar de nuevo» in the tab (José 25/12: a bot video of seq 431 stayed failed after the retry)', () => {
+  const botFailed = { id: 'e431', kind: 'files' as const, text: 'Material suelto', files: [{ seq: 431, kind: 'video', file: 0, thumbUrl: 'https://lila.constroad.com/files/c/drive/v-t.jpg' }], group: OWN.name, groupKey: OWN.id, by: 'José', status: 'failed' as const, message: 'Portal no respondió.', at: '2026-12-25T21:28:00.000Z' };
+  const personFailed = { id: 'e4', kind: 'files' as const, files: [{ seq: 3, kind: 'image' }, { seq: 4, kind: 'image' }], group: GROUP.name, by: 'José', status: 'failed' as const, at: '2026-12-23T17:17:00.000Z' };
+
+  it('a bot photo posts the bot-file request again: that place, its message, the same group and service', async () => {
+    // Arrange
+    api.jsonCall.mockResolvedValue({ ok: true, data: { ok: true } });
+    const openSheet = vi.fn();
+    const retry = store.retryOfEntry(botFailed, view({ log: [botFailed] }));
+    // Act
+    const failed = await store.runWhatsappRetry(target, retry!, openSheet);
+    // Assert
+    expect(failed).toBeNull();
+    expect(openSheet).not.toHaveBeenCalled();
+    expect(api.jsonCall.mock.calls[0]?.[0]).toBe('https://obrix.test/api/workspaces/s1/clients/cli-cvs/whatsapp/forward');
+    expect(bodyOf(0)).toEqual({ seqs: [431], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320', message: 'Material suelto', file: 0 });
+  });
+
+  it('a refused bot retry says why and leaves its line for the report', async () => {
+    // Arrange
+    api.jsonCall.mockResolvedValue({ ok: false, status: 409, error: 'already_sent', message: 'Ya está en el grupo.' });
+    const report = vi.fn();
+    // Act
+    const failed = await store.runWhatsappRetry(target, store.retryOfEntry(botFailed, view({ log: [botFailed] }))!, vi.fn(), report);
+    // Assert
+    expect(failed).toBe('Ya está en el grupo.');
+    expect(report).toHaveBeenCalledWith('forward refused: 409 already_sent file=0');
+  });
+
+  it('a person\'s photos open the sheet with what did not go, without a call', async () => {
+    // Arrange
+    const openSheet = vi.fn();
+    const retry = store.retryOfEntry(personFailed, view({ log: [personFailed], marks: [{ seq: 4, status: 'sent' }] }));
+    // Act
+    const failed = await store.runWhatsappRetry(target, retry!, openSheet);
+    // Assert
+    expect(failed).toBeNull();
+    expect(openSheet).toHaveBeenCalledWith([3]);
+    expect(api.jsonCall).not.toHaveBeenCalled();
+  });
+
+  it('no «Enviar de nuevo» once the place went since', () => {
+    // Arrange
+    const again = { ...botFailed, id: 'e432', status: 'sent' as const, at: '2026-12-25T21:40:00.000Z' };
+    // Act + Assert
+    expect(store.retryOfEntry(botFailed, view({ log: [botFailed, again] }))).toBeNull();
+  });
+});

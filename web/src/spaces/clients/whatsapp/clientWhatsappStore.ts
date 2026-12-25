@@ -11,7 +11,7 @@ import type { ChatMessage } from '../../../chat/types';
 /** A bot's photo or video picked for the group (José 25/12): its message, its place in `files`, and the message it starts with. */
 export type BotFilePick = { seq: number; place: number; file: GalleryItem; caption: string };
 /** `file` and `thumbUrl`: a bot's photo or video that went (José 25/12). */
-export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: { seq: number; kind: string; file?: number; thumbUrl?: string }[]; group: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
+export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: { seq: number; kind: string; file?: number; thumbUrl?: string }[]; group: string; /** Its group's key; a server before 25/12 does not send it. */ groupKey?: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
 export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[]; /** The photos of what waits and what went, for chats that have not loaded them (José 24/12). */ thumbs?: ChatMessage[]; /** What the client's group wrote, from its mirror (José 24/12); null when it is not read. */ group?: WhatsappGroupView | null };
 export type WhatsappTarget = { jwt: string; spaceId: string; clientId: string };
 

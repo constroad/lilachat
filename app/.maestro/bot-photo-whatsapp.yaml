@@ -7,6 +7,8 @@
 #   seq 6: card «Fisura en la losa» (Ubicación: Eje 3, tramo 2) + one photo;
 #   seq 7: card «Bache en la berma» + one video with a jpg thumbnail;
 #   seq 8: «Registro de observaciones», and seq 9 and 10 the same two as its thread replies.
+# Run the harness with `E2E_WA_FAIL_ONCE=1` (José 25/12, seq 431): Portal refuses the first photo, and the WhatsApp tab's
+# «Enviar de nuevo» sends it again (the bot photo's own request, with its message and group).
 # After: `<E2E_OUT_DIR>/whatsapp.json` holds the photo sent with the edited message, then the thread's video.
 # APP_ID is the package of the build under test (the debug e2e build is com.lilachat.app.e2e).
 #
@@ -118,6 +120,53 @@ appId: ${APP_ID}
     notVisible:
       id: "hoja-whatsapp"
     timeout: 90000
+
+# Portal refused it (E2E_WA_FAIL_ONCE): the WhatsApp tab's failed line, then «Enviar de nuevo» (José 25/12: it did nothing).
+- back
+- extendedWaitUntil:
+    visible:
+      id: "pestanas-canal"
+    timeout: 20000
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible: "Portal no pudo enviarlo al grupo \\(QA\\)\\."
+    timeout: 60000
+- takeScreenshot: b3b-whatsapp-fallo
+- tapOn:
+    id: "whatsapp-reintentar-.*"
+- extendedWaitUntil:
+    notVisible:
+      id: "whatsapp-reintentar-.*"
+    timeout: 60000
+- takeScreenshot: b3c-whatsapp-reenviado
+# Back to the chat and the thread, at its photo.
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: RIGHT
+- tapOn:
+    id: "pestana-canal-chat"
+- extendedWaitUntil:
+    visible:
+      id: "chip-hilo-8"
+    timeout: 20000
+- tapOn:
+    id: "chip-hilo-8"
+- extendedWaitUntil:
+    visible:
+      id: "album-app-foto-10-0"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "album-app-foto-9-0"
+    direction: UP
+    visibilityPercentage: 40
+    timeout: 20000
 
 # The same photo again: refused, it is already in the group.
 - tapOn:

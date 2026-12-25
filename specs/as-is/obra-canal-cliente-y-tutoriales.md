@@ -51,8 +51,12 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   salían como cuadros grises. El GET trae `thumbs` (los mensajes de `pending` y de los archivos del registro, sin
   eliminar, con las URL absolutas de `toClientMessages`) y web y APK los suman a los del chat con
   `withWhatsappThumbs` (shared; gana la copia del chat). Un envío de archivos `failed` trae «Enviar de nuevo»
-  (`whatsapp-reintentar-<id>`) con lo que no llegó (`whatsappRetrySeqs`), igual que «Enviar» de la tarjeta.
-  - El `failed` de COPSAC (23/12, seq 224) es real: lapso de Portal 82a54c20a (`release-whatsapp-forwards.ts`).
+  (`whatsapp-reintentar-<id>`; regla única `whatsappRetryOf`, shared). Fotos de personas: la hoja con lo que no llegó
+  (`whatsappRetrySeqs`). Foto o video de un bot (25/12, seq 431 quedó `failed`: el reintento iba por el camino de
+  personas y no hacía nada): reenvía su pedido (`whatsappBotFileRetry`: `seq` + `file` + el `text` de la línea + el
+  mismo grupo por `groupKey` del log, o por nombre). No se ofrece si ese lugar ya salió o está saliendo (otra línea
+  del log, escrita junto a su marca `whatsappFiles`). Un rechazo queda bajo la línea (`whatsapp-reintento-error-<id>`).
+  - `failed` de COPSAC (23/12, seq 224): lapso de Portal 82a54c20a (`release-whatsapp-forwards.ts`).
 - **Leer el grupo (José 24/12: «muéstralo solo para admins»).** Obrix no lee el número de la empresa: agentes copia
   cada grupo de sus líneas en un espacio de Dali (`Chat.whatsappId`, «OBRA AUCALLAMA» con 169 mensajes el 24/12 en el
   espacio «Dali», del mismo dueño que «Constroad»). El GET trae `group {messages, people}` (`clientWhatsappGroup.ts`):
@@ -62,9 +66,8 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   cabecera dice «lo que escriben ahí llega aquí» y «Escriben: Ana, Luis y 3 más» (`whatsappPeopleLine`); sin espejo,
   «aquí queda lo que Obrix le envía». Un mensaje nuevo del espejo (`target {whatsapp}`) avisa `client.whatsapp` a los
   canales de cliente de ese grupo (`tellGroupReaders`). Lo que llegó con la sesión de agentes caída no se recupera.
-  Tocar una foto, un video o un documento del grupo lo abre en el visor del chat (`useFileViewer` /
-  `usePortalFileViewer`), pasando entre los del grupo (`whatsappGroupFiles`, shared; sin mime toma el de su tipo). Antes
-  el APK lo pasaba a otra app (`Linking.openURL`) y en el Samsung de José Obrix se reiniciaba (25/12).
+  Una foto, video o documento del grupo abre en el visor del chat (`useFileViewer` / `usePortalFileViewer`,
+  `whatsappGroupFiles`); antes el APK lo pasaba a otra app y Obrix se reiniciaba (25/12).
 - **Adjuntar desde la pestaña (José 24/12: «en el tab de WhatsApp no podemos enviar adjuntos, tomar fotos ni nada»).**
   La caja de la pestaña es la barra del chat (`writingBar/`): el clip (APK: la hoja `AttachSheet` con galería y
   «Documento»; web: fotos, videos o archivos), la cámara del chat dentro de la píldora (APK: `ChatCamera`; web en un
@@ -83,10 +86,9 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   - Mientras sube, la pestaña dibuja el envío como su propia burbuja («Subiendo…», `whatsapp-subiendo`, con
     `whatsappOutgoing`); si la cola rechaza un archivo, dice por qué con «Reintentar» y «Quitar». Un archivo quitado
     deja el lote incompleto: lo demás queda en el canal y se envía desde el menú de la foto.
-- **«Alguien del grupo» (24/12, OBRA AUCALLAMA).** agentes siempre manda `as_contact` con nombre (o `+teléfono`, o
-  «Alguien»). Los 22 de 60 sin autor eran fotos que José escribió en el espejo desde Obrix (persona, sin `prospect`).
-  Ahora llevan el nombre de esa persona en Obrix (`peopleNamesOf`, solo personas, nunca un bot): el lector es admin de
-  un espacio del mismo dueño, así que el nombre se puede mostrar. «Alguien del grupo» queda solo si no hay ninguno.
+- **«Alguien del grupo» (24/12, OBRA AUCALLAMA).** Lo escrito en el espejo desde Obrix (sin `as_contact`) lleva el
+  nombre de esa persona en Obrix (`peopleNamesOf`, nunca un bot; el lector es admin del mismo dueño). «Alguien del
+  grupo» queda solo si no hay ninguno.
 - **PDF y otros archivos (José 23/12: «agrégalo para PDF y otros archivos»).** Un documento del canal (`kind: 'file'`)
   se envía igual que una foto. La regla de qué puede ir es una sola, `isWhatsappForwardable` (shared), y la usan
   server, web y APK: foto, video o documento de una persona, ya subido y sin eliminar. Quedan fuera los GIF, las notas
@@ -161,7 +163,8 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   - **Foto o video de un bot, uno a uno (25/12):** el visor del álbum de un bot trae «Enviar al grupo de WhatsApp»
     (APK: también toque largo). Hoja/diálogo de siempre con esa foto y el mensaje ya escrito (título +
     «Ubicación: …», `botFileCaption`). Server: `forward` acepta `file` (lugar en `files`) con un `seq`; marca por
-    lugar en `message.whatsappFiles.<n>` (no sale dos veces). Sin marca bajo la foto del bot (deuda).
+    lugar en `message.whatsappFiles.<n>` (no sale dos veces). Sin marca bajo la foto del bot (deuda). Arnés:
+    `E2E_WA_FAIL_ONCE=1` hace que Portal rechace el primer archivo (para probar «Enviar de nuevo»).
   - **Cerrar no cancela (25/12, «Material suelto» de COPSAC nunca llegó a «OBRA AUCALLAMA»).** La fila de 5 s muestra
     un check y «Enviando 1 a…»; cerrar la hoja (atrás, fuera, X) o salir del chat la cancelaba sin POST ni aviso.
     Ahora envía en el acto (`startUndoWindow().flush`, `useUndoSend` web); solo «Deshacer» cancela. Un rechazo
@@ -170,9 +173,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
     manda a LilaStore (`phone_errors`, origen `whatsapp`, solo status y código; `reportWhatsappFailure.ts`). La web
     no tiene reportero a LilaStore (deuda). Maestro `bot-photo-whatsapp.yaml` cubre el video del hilo.
   - La animación está en `index.css`, dentro de `prefers-reduced-motion: no-preference`.
-  - E2E local en verde el 23/12. Con una foto quitada y un mensaje, «Enviar 3» mostró «Deshacer»; a los 5 s llegaron
-    3 archivos a Portal y quedó 1 pendiente, con la píldora, la tarjeta y la marca «2 en el grupo · 1 sin enviar».
-    Desde la tarjeta salió la que faltaba; un texto llegó al grupo; el menú ya no ofrece una foto enviada.
+  - E2E local en verde el 23/12: envío con foto quitada y mensaje, pendiente desde la tarjeta, texto al grupo.
 - **APK, diseño aprobado** (`WhatsappBanner.tsx`, `WhatsappParts.tsx`, `WhatsappMark.tsx`, `useClientWhatsapp.ts`):
   - El banner trae las miniaturas (`miniaturaDe` + `useVideoFrame`) y se toca una para dejarla fuera. Tiene un
     mensaje opcional con contador `n/1000`, el chip del grupo (hoja «¿A qué grupo?» con 2 o más grupos), «Ahora no»

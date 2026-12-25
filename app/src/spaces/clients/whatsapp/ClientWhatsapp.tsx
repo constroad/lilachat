@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Camera, Check, Clock, RotateCw, Send, TriangleAlert, X } from 'lucide-react-native';
-import { WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappHeaderLine, whatsappOutgoing, whatsappPeopleLine, whatsappRetrySeqs, whatsappGroupFiles, whatsappTimeline, type WhatsappPending } from '@lilachat/shared';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappHeaderLine, whatsappOutgoing, whatsappPeopleLine, whatsappGroupFiles, whatsappTimeline, type WhatsappPending } from '@lilachat/shared';
 import { GroupMessage } from './WhatsappGroup';
 import { useColores } from '../../../ui/tema';
 import { TAB_BODY } from '../ClientTabParts';
@@ -17,7 +17,8 @@ import type { ArchivoEnCola } from '../../../chat/colaDeArchivosMotor';
 import { useWhatsappAttachments } from './useWhatsappAttachments';
 import { useFileViewer } from '../useFileViewer';
 import { COLUMN, GroupChip, MediaThumb, WaIcon } from './WhatsappParts';
-import { choiceOf, entryMeta, filesLine, groupOf, logThumbOf, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
+import { reportWhatsappFailure } from './reportWhatsappFailure';
+import { choiceOf, entryMeta, filesLine, groupOf, logThumbOf, retryOfEntry, runWhatsappRetry, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
  * The «WhatsApp» tab of a client's channel (José 23/12, approved prototype `.wlist` and `.wcomp`), only for the
@@ -89,9 +90,12 @@ function StatusMark(props: { status: WhatsappLogEntry['status'] }) {
 const STATUS_LABEL: Record<WhatsappLogEntry['status'], string> = { sending: 'Enviando…', sent: 'Enviado', failed: 'No se pudo enviar' };
 
 /** One's own bubble tinted WhatsApp green: the photos as a grid of four per row and their message, or the text. */
-function LogEntry(props: { entry: WhatsappLogEntry; bySeq: ReadonlyMap<number, ChatMessage>; onRetry?: () => void }) {
-  const { entry } = props;
+type EntryRetry = { onRetry?: () => void; busy: boolean; error?: string };
+
+function LogEntry(props: { entry: WhatsappLogEntry; bySeq: ReadonlyMap<number, ChatMessage>; retry: EntryRetry }) {
+  const { entry, retry } = props;
   const colors = useColores();
+  const problem = retry.error ?? (entry.status === 'failed' ? entry.message : undefined);
   return (
     <Animated.View entering={FadeIn.duration(300)} testID={`whatsapp-entrada-${entry.id}`} accessibilityLabel={entry.kind === 'files' ? filesLine(entry) : undefined} className="max-w-[84%] gap-1.5 self-end rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
       {entry.kind === 'files' ? (
@@ -104,10 +108,10 @@ function LogEntry(props: { entry: WhatsappLogEntry; bySeq: ReadonlyMap<number, C
         <Text className="text-[11.5px] text-on-surface-variant">{entryMeta(entry)}</Text>
         <StatusMark status={entry.status} />
       </View>
-      {entry.status === 'failed' && entry.message ? <Text className="text-[12px] text-error">{entry.message}</Text> : null}
-      {props.onRetry ? (
-        <Pressable testID={`whatsapp-reintentar-${entry.id}`} onPress={props.onRetry} accessibilityRole="button" className="h-9 flex-row items-center gap-1.5 self-end rounded-full bg-en-linea px-4">
-          <Send size={15} color={colors.surface} />
+      {problem ? <Text testID={`whatsapp-reintento-error-${entry.id}`} className="text-[12px] text-error">{problem}</Text> : null}
+      {retry.onRetry ? (
+        <Pressable testID={`whatsapp-reintentar-${entry.id}`} onPress={retry.onRetry} disabled={retry.busy} accessibilityRole="button" accessibilityState={{ busy: retry.busy, disabled: retry.busy }} className={`h-9 flex-row items-center gap-1.5 self-end rounded-full bg-en-linea px-4 ${retry.busy ? 'opacity-60' : ''}`}>
+          {retry.busy ? <ActivityIndicator size="small" color={colors.surface} /> : <Send size={15} color={colors.surface} />}
           <Text className="text-[13.5px] font-extrabold text-surface">Enviar de nuevo</Text>
         </Pressable>
       ) : null}
@@ -219,10 +223,27 @@ function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; cha
   );
 }
 
-/** A failed send of files offers «Enviar de nuevo» with what did not reach the group (José 24/12). */
-function retryOf(entry: WhatsappLogEntry, marks: ClientWhatsappView['marks'], send: (seqs: number[]) => void): (() => void) | undefined {
-  const seqs = whatsappRetrySeqs(entry, marks);
-  return seqs.length ? () => send(seqs) : undefined;
+/**
+ * «Enviar de nuevo» of a failed line: a person's photos open the sheet with what did not go (José 24/12); a bot's
+ * photo or video posts its own send again, with its message and group (José 25/12: it took the person's path and
+ * did nothing). The new line and the marks come back by the socket; a refusal stays under the line.
+ */
+function useLogRetry(view: ClientWhatsappView | null, target: WhatsappTarget | null, onSendPending: (seqs: number[]) => void, onChanged: () => void) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  return (entry: WhatsappLogEntry): EntryRetry => {
+    const retry = view && target ? retryOfEntry(entry, view) : null;
+    const run = async () => {
+      if (!retry || !target || busy) return;
+      setBusy(entry.id);
+      const failed = await runWhatsappRetry(target, retry, onSendPending, reportWhatsappFailure);
+      setBusy(null);
+      // An empty one clears the last refusal of that line.
+      setErrors((before) => ({ ...before, [entry.id]: failed ?? '' }));
+      if (!failed && retry.kind === 'post') onChanged();
+    };
+    return { ...(retry ? { onRetry: () => void run() } : {}), busy: busy === entry.id, ...(errors[entry.id] ? { error: errors[entry.id] } : {}) };
+  };
 }
 
 type PanelProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; chatId: string; messages: readonly ChatMessage[]; onChanged: () => void; onSendPending: (seqs: number[]) => void };
@@ -239,6 +260,7 @@ export function ClientWhatsappPanel(props: PanelProps) {
   const manyGroups = new Set(view?.choices.map((one) => one.group.id)).size > 1;
   // A group photo or video opens in the chat's viewer, swiping among the group's (José 25/12: it left the app and the APK restarted).
   const viewer = useFileViewer();
+  const retryOf = useLogRetry(view, target, props.onSendPending, props.onChanged);
   const groupFiles = useMemo(() => whatsappGroupFiles(view?.group?.messages ?? []), [view?.group]);
   const openGroupFile = (id: string) => {
     const tapped = groupFiles.find((one) => one.id === id);
@@ -260,7 +282,7 @@ export function ClientWhatsappPanel(props: PanelProps) {
           {group ? <GroupHeader name={group} reads={Boolean(view?.group)} people={whatsappPeopleLine(view?.group?.people ?? [])} /> : null}
           {view?.pending ? <PendingCard pending={view.pending} messages={props.messages} onSend={props.onSendPending} /> : null}
           {view && !timeline.length && !view.pending ? <Text testID="whatsapp-vacio" className="px-6 pt-8 text-center text-[14px] text-on-surface-variant">Aquí queda lo que se envía al grupo de WhatsApp del cliente.</Text> : null}
-          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} onRetry={retryOf(item.entry, view.marks, props.onSendPending)} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} />)) : null}
+          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} />)) : null}
           {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} />)}
         </View>
       </ScrollView>

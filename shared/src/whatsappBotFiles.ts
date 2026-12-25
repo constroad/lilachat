@@ -1,6 +1,6 @@
 import type { GalleryItem } from './botBlocks.js';
 import type { BotCard } from './bots.js';
-import { isBotFilePlace, WHATSAPP_CAPTION_MAX } from './clientWhatsapp.js';
+import { isBotFilePlace, WHATSAPP_CAPTION_MAX, whatsappRetrySeqs, type WhatsappChoice, type WhatsappMark, type WhatsappSendRequest } from './clientWhatsapp.js';
 
 /**
  * A bot's photo or video to the client's WhatsApp group, one at a time (José 25/12: tapping a photo offers the send,
@@ -24,4 +24,44 @@ export function botFileCaption(card: Pick<BotCard, 'title' | 'fields'> | null | 
   if (!card) return '';
   const place = card.fields.find((one) => one.label.trim().toLowerCase() === PLACE_LABEL.toLowerCase())?.value.trim();
   return [card.title.trim(), place ? `${PLACE_LABEL}: ${place}` : ''].filter(Boolean).join('\n').slice(0, WHATSAPP_CAPTION_MAX);
+}
+
+/** A line of the tab's log, as much as a retry reads of it. */
+type LoggedSend = { kind: string; status: string; text?: string; group: string; groupKey?: string; files: readonly { seq: number; file?: number }[] };
+const GONE: readonly string[] = ['sent', 'sending'];
+
+/** The bot photo of a line of the log: its message and its place; null for a person's photos or a text. */
+function botPlaceOf(entry: LoggedSend): { seq: number; file: number } | null {
+  const [one] = entry.files;
+  return entry.kind === 'files' && entry.files.length === 1 && one && isBotFilePlace(one.file) ? { seq: one.seq, file: one.file } : null;
+}
+
+/** The group of that line: by its key, else (a server that does not send it) by its name; never another group. */
+const choiceOfEntry = (entry: LoggedSend, choices: readonly WhatsappChoice[]): WhatsappChoice | undefined => (entry.groupKey ? choices.find((one) => one.key === entry.groupKey) : choices.find((one) => one.group.name === entry.group));
+
+/**
+ * «Enviar de nuevo» of a bot photo or video that failed (José 25/12: seq 431 stayed failed; the retry took the
+ * person's path and found nothing): the same request as its send — that place of that message, its message, the same
+ * group. Null once that place went or is going (each send of it is a line of the log, written with its
+ * `whatsappFiles` mark), for any other line, or when the group is no longer the client's.
+ */
+export function whatsappBotFileRetry(entry: LoggedSend, log: readonly LoggedSend[], choices: readonly WhatsappChoice[]): WhatsappSendRequest | null {
+  const place = entry.status === 'failed' ? botPlaceOf(entry) : null;
+  if (!place) return null;
+  const gone = log.some((other) => other !== entry && GONE.includes(other.status) && botPlaceOf(other)?.seq === place.seq && botPlaceOf(other)?.file === place.file);
+  const choice = choiceOfEntry(entry, choices);
+  if (gone || !choice) return null;
+  const message = entry.text?.trim().slice(0, WHATSAPP_CAPTION_MAX) ?? '';
+  return { seqs: [place.seq], answer: 'send', groupKey: choice.key, ...(choice.serviceId ? { serviceId: choice.serviceId } : {}), ...(message ? { message } : {}), file: place.file };
+}
+
+/** What «Enviar de nuevo» does: a person's photos open the send sheet with what did not go; a bot's photo posts its send again. */
+export type WhatsappRetry = { kind: 'sheet'; seqs: number[] } | { kind: 'post'; body: WhatsappSendRequest };
+
+/** «Enviar de nuevo» of a line of the tab, the one rule of web and APK; null when nothing of it can go again. */
+export function whatsappRetryOf(entry: LoggedSend, view: { log: readonly LoggedSend[]; choices: readonly WhatsappChoice[]; marks: readonly WhatsappMark[] }): WhatsappRetry | null {
+  const body = whatsappBotFileRetry(entry, view.log, view.choices);
+  if (body) return { kind: 'post', body };
+  const seqs = whatsappRetrySeqs(entry, view.marks);
+  return seqs.length ? { kind: 'sheet', seqs } : null;
 }

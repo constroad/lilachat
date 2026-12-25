@@ -10,6 +10,8 @@
  * The client's group also has its mirror (as agentes keeps it) in another space of the same owner: two people wrote,
  * one with a photo and one with a video (José 25/12: tapping a group video restarted the APK; it opens in the viewer).
  * `E2E_MEDIA_HOST=127.0.0.1` serves the photos to a browser on this Mac instead of the emulator's 10.0.2.2.
+ * `E2E_WA_FAIL_ONCE=1` (José 25/12, seq 431): Portal refuses the first file sent to the group, so the tab's line fails
+ * and its «Enviar de nuevo» is tried; the next ones go.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -46,6 +48,8 @@ type Post = (path: string, body: unknown, method?: string) => Promise<unknown>;
 const drives = new Map<string, Drive>(SERVICES.map((one) => [one.id, { files: [], folders: new Set<string>() }]));
 /** What reached the client's WhatsApp group: `<out>/whatsapp.json`, and whether each file's address answered. */
 const whatsappSent: Raw[] = [];
+let failNextFile = process.env.E2E_WA_FAIL_ONCE === '1';
+const PORTAL_REFUSED = 'Portal no pudo enviarlo al grupo (QA).';
 let outDir = '';
 let nextId = 1;
 
@@ -190,6 +194,10 @@ function sendToGroup(tool: string, values: Raw): Raw {
 
 function formAnswer(data: Raw): Raw | null {
   const values = (data.values ?? {}) as Raw;
+  if (data.form_id === 'enviar_archivos_al_grupo_del_cliente' && failNextFile) {
+    failNextFile = false;
+    return { errors: { _: PORTAL_REFUSED } };
+  }
   if (data.form_id === 'enviar_archivos_al_grupo_del_cliente' || data.form_id === 'enviar_mensaje_al_grupo_del_cliente') return sendToGroup(String(data.form_id), values);
   if (data.form_id === 'mover_archivo_de_servicio') return moveFile(values);
   if (data.form_id !== 'subir_al_drive' || !drives.has(String(values.servicioId))) return null;

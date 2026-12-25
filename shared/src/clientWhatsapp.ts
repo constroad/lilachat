@@ -226,11 +226,12 @@ export function withThreadMessages<T extends { seq: number }>(messages: readonly
 }
 
 /**
- * «Enviar de nuevo» on a failed send of files in the tab (José 24/12): what of it has not reached the group nor is
- * on its way; nothing for a text, a send that went, or one whose photos all went since.
+ * «Enviar de nuevo» on a failed send of a person's files in the tab (José 24/12): what of it has not reached the group
+ * nor is on its way; nothing for a text, a send that went, or one whose photos all went since. A bot's photo (a file
+ * with its place, `file`) has no photo of its own in the chat: it goes again by `whatsappBotFileRetry`.
  */
-export function whatsappRetrySeqs(entry: { kind: string; status: string; files: readonly { seq: number }[] }, marks: readonly WhatsappMark[]): number[] {
-  if (entry.kind !== 'files' || entry.status !== 'failed') return [];
+export function whatsappRetrySeqs(entry: { kind: string; status: string; files: readonly { seq: number; file?: number }[] }, marks: readonly WhatsappMark[]): number[] {
+  if (entry.kind !== 'files' || entry.status !== 'failed' || entry.files.some((one) => one.file !== undefined)) return [];
   const gone = new Set(marks.filter((one) => one.status === 'sent' || one.status === 'sending').map((one) => one.seq));
   return entry.files.map((one) => one.seq).filter((seq) => !gone.has(seq));
 }

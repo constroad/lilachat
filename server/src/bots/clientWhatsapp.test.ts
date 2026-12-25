@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import type { CommandOutcome, FormRunDeps } from '@lilachat/shared';
+import { whatsappRetryOf, type CommandOutcome, type FormRunDeps } from '@lilachat/shared';
 import { startTestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
@@ -346,6 +346,28 @@ describe('a bot photo or video, one at a time (José 25/12: «enviar a WhatsApp 
     // Assert
     expect(again.status).toBe(202);
     expect(calls).toHaveLength(2);
+  });
+
+  it('«Enviar de nuevo» of the tab resends the failed place with its message to the same group, once (José 25/12, seq 431)', async () => {
+    // Arrange
+    refusal = 'No se pudo enviar.';
+    await sendFile(1, 'Material suelto');
+    await settle();
+    refusal = null;
+    const failedView = (await request(app).get(base()).set(auth(jose))).body;
+    // Act
+    const retry = whatsappRetryOf(failedView.log[0], failedView);
+    const again = await request(app).post(`${base()}/forward`).set(auth(jose)).send(retry?.kind === 'post' ? retry.body : {});
+    await settle();
+    const after = (await request(app).get(base()).set(auth(jose))).body;
+    // Assert
+    expect(failedView.log[0]).toMatchObject({ status: 'failed', groupKey: GROUP.id, files: [{ seq: 9, file: 1 }] });
+    expect(retry).toEqual({ kind: 'post', body: { seqs: [9], answer: 'send', groupKey: GROUP.id, message: 'Material suelto', file: 1 } });
+    expect(again.status).toBe(202);
+    expect(calls[1]!.context).toEqual({ archivos: [{ url: VIDEO.url, tipo: 'video', nombre: 'video-2.mp4' }], mensaje: 'Material suelto' });
+    // The clock is fixed: both lines share their time, so they are found by status.
+    expect(after.log.map((one: { status: string }) => one.status).sort()).toEqual(['failed', 'sent']);
+    expect(whatsappRetryOf(after.log.find((one: { status: string }) => one.status === 'failed'), after)).toBeNull();
   });
 
   it('a thread reply\'s video goes, as José\'s «Material suelto» under «Registro de observaciones» (25/12)', async () => {

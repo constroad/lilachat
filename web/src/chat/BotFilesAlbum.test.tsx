@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { BotFilesAlbum } from './BotFilesAlbum';
+import { WhatsappMarksContext, type WhatsappMarksValue } from '../spaces/clients/whatsapp/WhatsappMarkChipWeb';
 
 afterEach(cleanup);
 
@@ -36,5 +37,40 @@ describe('BotFilesAlbum', () => {
     // Assert
     const shown = [...document.querySelectorAll('img')].filter((img) => img.getAttribute('src')?.endsWith('/2.jpg'));
     expect(shown.length).toBeGreaterThan(1);
+  });
+});
+
+/** José 25/12: «cuando toque una foto que salga en opciones el CTA de enviar a WhatsApp con mensaje para editar por foto». */
+const PHOTO = { url: 'https://lila.constroad.com/files/c/drive/foto-1.jpg', thumbUrl: 'https://lila.constroad.com/files/c/drive/foto-1-t.jpg', mime: 'image/jpeg', name: 'foto-1.jpg' };
+const OTHER = { url: 'https://lila.constroad.com/files/c/drive/foto-2.jpg', mime: 'image/jpeg', name: 'foto-2.jpg' };
+const CAPTION = 'Fisura en la losa\nUbicación: Eje 3';
+
+function draw(sendBotFile?: WhatsappMarksValue['sendBotFile']) {
+  const value: WhatsappMarksValue = { marks: new Map(), groupName: 'Recapeo', offerFor: () => undefined, ...(sendBotFile ? { sendBotFile } : {}) };
+  render(
+    <WhatsappMarksContext.Provider value={value}>
+      <BotFilesAlbum seq={9} files={[PHOTO, OTHER]} caption={CAPTION} />
+    </WhatsappMarksContext.Provider>
+  );
+}
+
+describe('a bot album and the client WhatsApp group', () => {
+  it('the photo on screen offers «Enviar al grupo de WhatsApp» with the observation to edit', () => {
+    // Arrange
+    const sendBotFile = vi.fn();
+    draw(sendBotFile);
+    // Act
+    fireEvent.click(screen.getByTestId('album-app-foto-9-1'));
+    fireEvent.click(screen.getByTestId('visor-accion'));
+    // Assert
+    expect(sendBotFile).toHaveBeenCalledWith({ seq: 9, place: 1, file: OTHER, caption: CAPTION });
+  });
+
+  it('who cannot send to the group gets the viewer without it', () => {
+    // Act
+    draw();
+    fireEvent.click(screen.getByTestId('album-app-foto-9-0'));
+    // Assert
+    expect(screen.queryByTestId('visor-accion')).toBeNull();
   });
 });

@@ -298,6 +298,69 @@ describe('POST whatsapp/forward', () => {
   });
 });
 
+describe('a bot photo or video, one at a time (José 25/12: «enviar a WhatsApp con mensaje para editar por foto»)', () => {
+  const PHOTO = { url: 'https://lila.constroad.com/files/c/drive/foto-1.jpg', thumbUrl: 'https://lila.constroad.com/files/c/drive/foto-1-t.jpg', mime: 'image/jpeg', name: 'foto-1.jpg' };
+  const VIDEO = { url: 'https://lila.constroad.com/files/c/drive/video-2.mp4', thumbUrl: 'https://lila.constroad.com/files/c/drive/video-2.jpg', mime: 'video/mp4', name: 'video-2.mp4' };
+  const card = { kicker: 'OBSERVACIÓN', title: 'Fisura en la losa', fields: [{ label: 'Ubicación', value: 'Eje 3' }] };
+  const sendFile = (file: number, message?: string, as = jose) => request(app).post(`${base()}/forward`).set(auth(as)).send({ seqs: [9], answer: 'send', groupKey: GROUP.id, file, ...(message ? { message } : {}) });
+
+  beforeEach(async () => {
+    const bot = await UserModel.findOne({ phone: 'bot-portal' }).lean();
+    await MessageModel.create({ chatId, seq: 9, senderId: bot!._id, clientKey: 'k9', kind: 'text', body: 'OBSERVACIÓN', card, files: [PHOTO, VIDEO], at: NOW });
+  });
+
+  it('the photo goes from its own address with the message the admin edited, and the tab lists it with its picture', async () => {
+    // Act
+    const reply = await sendFile(0, 'Fisura en la losa\nUbicación: Eje 3, lado norte');
+    await settle();
+    // Assert
+    expect(reply.status).toBe(202);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.context).toEqual({ archivos: [{ url: PHOTO.url, tipo: 'foto', nombre: 'foto-1.jpg' }], mensaje: 'Fisura en la losa\nUbicación: Eje 3, lado norte' });
+    const log = (await request(app).get(base()).set(auth(jose))).body.log;
+    expect(log).toEqual([expect.objectContaining({ kind: 'files', status: 'sent', files: [{ seq: 9, kind: 'image', file: 0, thumbUrl: PHOTO.thumbUrl }] })]);
+  });
+
+  it('each photo goes once, and another photo of the same observation still goes', async () => {
+    // Act
+    const [first, second] = await Promise.all([sendFile(0), sendFile(0)]);
+    await settle();
+    const video = await sendFile(1);
+    await settle();
+    // Assert
+    expect([first.status, second.status].sort()).toEqual([202, 409]);
+    expect((await sendFile(0)).status).toBe(409);
+    expect(video.status).toBe(202);
+    expect(calls.map((one) => (one.context.archivos as { tipo: string }[])[0]!.tipo)).toEqual(['foto', 'video']);
+  });
+
+  it('a refusal of Portal leaves that photo to send again', async () => {
+    // Arrange
+    refusal = 'No se pudo enviar.';
+    // Act
+    await sendFile(0);
+    await settle();
+    refusal = null;
+    const again = await sendFile(0);
+    await settle();
+    // Assert
+    expect(again.status).toBe(202);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('only an admin, only a bot message, only a photo or video that is there', async () => {
+    // Act
+    const member = await sendFile(0, undefined, ana);
+    const missing = await sendFile(2);
+    const person = await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [1], answer: 'send', groupKey: GROUP.id, file: 0 });
+    // Assert
+    expect(member.status).toBe(403);
+    expect(missing.status).toBe(400);
+    expect(person.status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+});
+
 describe('files sent from the tab composer (José 24/12: «en el tab de WhatsApp no podemos enviar adjuntos»)', () => {
   const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4e00000000049454e44ae426082', 'hex');
   const uploads = buildApp({ mediaUploader: { async upload(params) { return { ok: true, media: { url: `/files/${params.fileName}`, storageName: `st-${params.fileName}`, sizeBytes: params.bytes.length } }; } } });

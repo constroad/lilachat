@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import { Check, Clock } from 'lucide-react';
 import { whatsappPendingLine, whatsappSentChip, whatsappWaitingChip, type WhatsappMark } from '@lilachat/shared';
 import type { MensajeEnPantalla } from '../../../chat/types';
+import type { BotFilePick } from './clientWhatsappStore';
 import { WhatsappIcon } from './WhatsappIcon';
 
 /**
@@ -15,6 +16,8 @@ export type WhatsappMarksValue = {
   groupName: string;
   /** The menu's action for these messages (the whole album), when some can still go. */
   offerFor: (chosen: readonly MensajeEnPantalla[]) => (() => void) | undefined;
+  /** «Enviar al grupo de WhatsApp» of one bot photo or video, with a message to edit (José 25/12). */
+  sendBotFile?: (pick: BotFilePick) => void;
 };
 export const WhatsappMarksContext = createContext<WhatsappMarksValue | null>(null);
 export const useWhatsappMarks = () => useContext(WhatsappMarksContext);

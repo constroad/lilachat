@@ -10,7 +10,8 @@ type Session = { files: ViewableFile[]; url: string; /** Position in the gallery
 export type ViewerFooter = (url: string) => ReactNode;
 /** A PDF whose address is still being asked: the viewer is already open with its name. `onClose`: the person left before it came. */
 export type AwaitedPdf = { name: string; onClose: () => void };
-export type ViewerAction = { label: string; onPress: () => void };
+/** `url`: the file on screen when it was pressed (José 25/12: «Enviar al grupo» of that photo). */
+export type ViewerAction = { label: string; onPress: (url: string) => void };
 /** «Eliminar» of the viewer: it always asks about the file on screen. `remove` says whether it went ahead. */
 /** `remove` answers once the person confirmed in the app's own dialog (José 27/11): true closes the viewer. */
 export type ViewerRemoval = { canRemove: (url: string) => boolean; remove: (url: string) => Promise<boolean> };
@@ -97,7 +98,7 @@ export function usePortalFileViewer() {
   const open = useCallback((file: ViewableFile, siblings?: readonly ViewableFile[], action?: ViewerAction, removal?: ViewerRemoval, footerOf?: ViewerFooter) => {
     const opening = openingOf(mimeOf(file));
     setAwaited(null);
-    if (opening === 'gallery') return setSession({ files: galleryOf(siblings ?? [file]), url: file.url, at: galleryIndexOf(galleryOf(siblings ?? [file]), file), ...(removal ? { removal } : {}), ...(footerOf ? { footerOf } : {}), ...(action ? { action: { label: action.label, onPress: () => { setSession(null); action.onPress(); } } } : {}) });
+    if (opening === 'gallery') return setSession({ files: galleryOf(siblings ?? [file]), url: file.url, at: galleryIndexOf(galleryOf(siblings ?? [file]), file), ...(removal ? { removal } : {}), ...(footerOf ? { footerOf } : {}), ...(action ? { action } : {}) });
     if (opening === 'pdf') return setPdf(file);
     window.open(file.url, '_blank', 'noopener');
   }, []);
@@ -113,7 +114,7 @@ export function usePortalFileViewer() {
   };
   const viewer: ReactNode = (
     <>
-      {session && index >= 0 ? <PhotoViewer fotos={photos} indice={index} onCambiar={(next) => setSession({ ...session, url: photos[next]?.media?.url ?? session.url, at: photos[next] ? next : session.at })} onCerrar={() => setSession(null)} {...(removeShown ? { onRemove: removeShown } : {})} {...(session.action ? { action: session.action } : {})} footer={session.footerOf?.(session.url)} /> : null}
+      {session && index >= 0 ? <PhotoViewer fotos={photos} indice={index} onCambiar={(next) => setSession({ ...session, url: photos[next]?.media?.url ?? session.url, at: photos[next] ? next : session.at })} onCerrar={() => setSession(null)} {...(removeShown ? { onRemove: removeShown } : {})} {...(session.action ? { action: { label: session.action.label, onPress: () => { setSession(null); session.action?.onPress(session.url); } } } : {})} footer={session.footerOf?.(session.url)} /> : null}
       {shownPdf ? <PortalPdf file={shownPdf} onClose={closePdf} /> : null}
     </>
   );

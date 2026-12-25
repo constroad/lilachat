@@ -1,4 +1,4 @@
-import { isWhatsappForwardable, readableFileName, WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappCounts, whatsappCountsLine, whatsappPendingLine, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappCounts, type WhatsappMark, type WhatsappOffer, type WhatsappGroupView, type WhatsappPending, type WhatsappSendable, type WhatsappSendRequest } from '@lilachat/shared';
+import { botFileKind, isWhatsappForwardable, readableFileName, WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappCounts, whatsappCountsLine, whatsappPendingLine, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappCounts, type WhatsappMark, type WhatsappOffer, type WhatsappGroupView, type WhatsappPending, type WhatsappSendable, type WhatsappSendRequest, type GalleryItem } from '@lilachat/shared';
 import { BASE_URL } from '../../../api/client';
 import { jsonCall } from '../../../api/jsonCall';
 import type { ChatMessage } from '../../../chat/useChat';
@@ -9,7 +9,9 @@ import type { ChatMessage } from '../../../chat/useChat';
  * photos and a message for the group). The server says the rest by the socket (`client.whatsapp`).
  * Only a space admin gets a view: any other answer (403) is no view, and nothing of this is drawn.
  */
-export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: { seq: number; kind: string }[]; group: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
+/** A file that went; `file` and `thumbUrl` for a bot's photo or video (José 25/12). */
+export type WhatsappLogFile = { seq: number; kind: string; file?: number; thumbUrl?: string };
+export type WhatsappLogEntry = { id: string; kind: 'text' | 'files'; text?: string; files: WhatsappLogFile[]; group: string; by: string; status: 'sending' | 'sent' | 'failed'; message?: string; at: string };
 export type ClientWhatsappView = { choices: WhatsappChoice[]; default_key: string | null; can_write: boolean; offer: WhatsappOffer | null; pending: WhatsappPending | null; marks: WhatsappMark[]; log: WhatsappLogEntry[]; /** The photos of what waits and what went, for chats that have not loaded them (José 24/12). */ thumbs?: ChatMessage[]; /** What the client's group wrote, from its mirror (José 24/12); null when it is not read. */ group?: WhatsappGroupView | null };
 export type WhatsappTarget = { jwt: string; spaceId: string; clientId: string };
 
@@ -29,6 +31,26 @@ export function forwardBody(seqs: readonly number[], answer: WhatsappAnswer, cho
   if (answer !== 'send' || !choice) return { seqs: sorted, answer };
   const text = message?.trim() ?? '';
   return { seqs: sorted, answer, ...groupOf(choice), ...(text ? { message: text } : {}) };
+}
+
+/** A bot's photo or video picked for the group (José 25/12): its message, its place in `files`, and the message it starts with. */
+export type BotFilePick = { seq: number; place: number; file: GalleryItem; caption: string };
+
+/** «Enviar» of one bot photo: one message, one place, the group and the message as the admin left it. */
+export function botFileSendRequest(pick: Omit<BotFilePick, 'caption'>, choice: WhatsappChoice, message: string): WhatsappSendRequest {
+  const text = message.trim();
+  return { seqs: [pick.seq], answer: 'send', ...groupOf(choice), ...(text ? { message: text } : {}), file: pick.place };
+}
+
+type ThumbOf = { seq: number; kind: string; media?: { url?: string; thumbUrl?: string; mime?: string } };
+
+/** The sheet's thumbnail of a bot photo: the file itself. */
+export const botFileThumb = ({ seq, file }: Omit<BotFilePick, 'caption'>): ThumbOf => ({ seq, kind: botFileKind(file), media: { url: file.url, ...(file.thumbUrl ? { thumbUrl: file.thumbUrl } : {}), mime: file.mime } });
+
+/** What the tab draws for a file that went: a bot photo from its own picture, a person's from the chat. */
+export function logThumbOf<T extends { seq: number }>(one: WhatsappLogFile, bySeq: ReadonlyMap<number, T>): T | ThumbOf {
+  if (one.thumbUrl) return { seq: one.seq, kind: one.kind, media: { thumbUrl: one.thumbUrl } };
+  return bySeq.get(one.seq) ?? { seq: one.seq, kind: one.kind };
 }
 
 /** «Enviar N» once the undo window ended: only the picked ones go, with the message; the ones left out stay as they were. */

@@ -32,6 +32,44 @@ describe('which group a send goes to', () => {
   });
 });
 
+describe('a bot photo or video, one at a time (José 25/12)', () => {
+  const PHOTO = { url: 'https://lila.constroad.com/files/c/drive/foto-1.jpg', thumbUrl: 'https://lila.constroad.com/files/c/drive/foto-1-t.jpg', mime: 'image/jpeg', name: 'foto-1.jpg' };
+  const VIDEO = { url: 'https://lila.constroad.com/files/c/drive/video-2.mp4', mime: 'video/mp4' };
+
+  it('names the message and the place of the file, with the group and the edited message', () => {
+    // Act
+    const body = store.botFileSendRequest({ seq: 9, place: 1, file: VIDEO }, choices[0]!, '  Fisura\nUbicación: Eje 3  ');
+    // Assert
+    expect(body).toEqual({ seqs: [9], answer: 'send', groupKey: OWN.id, serviceId: 'srv-320', message: 'Fisura\nUbicación: Eje 3', file: 1 });
+  });
+
+  it('an empty message goes without one', () => {
+    // Act
+    const body = store.botFileSendRequest({ seq: 9, place: 0, file: PHOTO }, choices[1]!, '   ');
+    // Assert
+    expect(body).toEqual({ seqs: [9], answer: 'send', groupKey: GROUP.id, file: 0 });
+  });
+
+  it('its thumbnail is the file itself, a photo or a video', () => {
+    // Assert
+    expect(store.botFileThumb({ seq: 9, place: 0, file: PHOTO })).toEqual({ seq: 9, kind: 'image', media: { url: PHOTO.url, thumbUrl: PHOTO.thumbUrl, mime: 'image/jpeg' } });
+    expect(store.botFileThumb({ seq: 9, place: 1, file: VIDEO })).toEqual({ seq: 9, kind: 'video', media: { url: VIDEO.url, mime: 'video/mp4' } });
+  });
+
+  it('the tab draws a bot photo that went from its own picture, a person photo from the chat', () => {
+    // Arrange
+    const bySeq = new Map([[1, photo(1)]]);
+    // Act
+    const bot = store.logThumbOf({ seq: 9, kind: 'image', file: 0, thumbUrl: PHOTO.thumbUrl }, bySeq);
+    const person = store.logThumbOf({ seq: 1, kind: 'image' }, bySeq);
+    const unknown = store.logThumbOf({ seq: 5, kind: 'video' }, bySeq);
+    // Assert
+    expect(bot).toEqual({ seq: 9, kind: 'image', media: { thumbUrl: PHOTO.thumbUrl } });
+    expect(person).toEqual(photo(1));
+    expect(unknown).toEqual({ seq: 5, kind: 'video' });
+  });
+});
+
 const view = (extra: Partial<import('./clientWhatsappStore').ClientWhatsappView> = {}) => ({ choices, default_key: GROUP.id, can_write: true, offer: null, pending: null, marks: [], log: [], ...extra });
 
 describe('the send sheet: only by hand', () => {

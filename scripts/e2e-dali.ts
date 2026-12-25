@@ -233,10 +233,12 @@ function startHook() {
         void call('/bots/messages', { body: { channel_id: quotesChatId, card: JSON.parse(raw) as unknown, idempotency_key: `qa-card-${randomBytes(6).toString('hex')}` }, auth: TOKEN }).then(() => res.writeHead(204).end(), (error: unknown) => res.writeHead(502).end(String(error)));
         return;
       }
-      // Any bot post (card, files, thread_of…) by Dali in #cotizaciones-qa, answered with the message (José 25/12). `POST /bot-post`
+      // Any bot post (card, files, thread_of…) by Dali in #cotizaciones-qa, answered with the message (José 25/12). `POST /bot-post`;
+      // with `client` (e.g. the E2E_DRIVE client, which has a WhatsApp group), in that client's channel instead.
       if (req.method === 'POST' && req.url === '/bot-post') {
         const { quotesChatId } = JSON.parse(session) as { quotesChatId: string };
-        const post = { channel_id: quotesChatId, idempotency_key: `qa-post-${randomBytes(6).toString('hex')}`, ...(JSON.parse(raw) as object) };
+        const asked = JSON.parse(raw) as Record<string, unknown>;
+        const post = { ...(asked.client === undefined ? { channel_id: quotesChatId } : {}), idempotency_key: `qa-post-${randomBytes(6).toString('hex')}`, ...asked };
         void call('/bots/messages', { body: post, auth: TOKEN }).then((answer) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer)), (error: unknown) => res.writeHead(502).end(String(error)));
         return;
       }

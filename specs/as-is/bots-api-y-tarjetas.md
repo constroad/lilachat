@@ -57,7 +57,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - `pin: { hours } | null` en el `POST` y el `PATCH` (17/12, `botPins.ts`): de 1 a 72 horas, solo en canales y grupos, sin exigir que el bot sea admin y sin la línea «X fijó un mensaje». Solo `pin` en el `PATCH` no edita el mensaje.
 - `DELETE /api/bots/messages/:id` y `DELETE /api/bots/messages?idempotency_key=` (14/11). Desde el 27/11 no deja lápida: lo oculta para cada miembro (`hideForEveryone`, la lista de «Eliminar para mí»).
   Queda la lápida «Se eliminó este mensaje». Desde el 15/11 borrar libera la clave.
-- `files: [{ url, mime }]` de hosts de Constroad = álbum de fotos y videos (09/11). Con `card` en el mismo mensaje se dibuja la tarjeta y debajo el álbum, en el chat, la fila plana y el hilo (`botMessageParts`, José 25/12: la observación de campo salía sin fotos).
+- `files: [{ url, mime }]` de hosts de Constroad = álbum de fotos y videos (09/11). Con `card` en el mismo mensaje se dibuja la tarjeta y debajo el álbum, en el chat, la fila plana y el hilo (`botMessageParts`, José 25/12: la observación de campo salía sin fotos). Un solo archivo llena el cuadrado (`botAlbumGrid`; antes, cuadrado negro). Cada foto o video se puede enviar al grupo de WhatsApp del cliente con su mensaje (`obra-canal-cliente-y-tutoriales.md`).
 - `files: [{ file_id }]` = archivos subidos antes por `POST /api/bots/files` (17/11). Un audio acepta
   `duration_ms` (entero, 1 ms a 15 min) y `waveform` (16 a 64 niveles de 0 a 1) (27/11): `uploadIdsOf` los valida
   (fuera de rango, `400`) y `voiceOf` en `botMessages.ts` los guarda como `media.durationMs` y `media.onda`

@@ -4,19 +4,27 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Check, Clock, MessageCircle } from 'lucide-react-native';
 import type { WhatsappMark } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
-import { markChips } from './clientWhatsappStore';
+import { markChips, type BotFilePick } from './clientWhatsappStore';
 
 /**
  * Under a photo, video or album of a client's channel (José 23/12, prototype `.wachip`): «En el grupo · X» once it
  * went to the client's WhatsApp group, «Sin enviar al grupo» while «Ahora no» keeps it waiting. Only a space admin
  * gets marks (the server answers nobody else), so with no context there is no chip.
  */
-export type WhatsappMarkContextValue = { marks: ReadonlyMap<number, WhatsappMark>; group: string };
+export type WhatsappMarkContextValue = {
+  marks: ReadonlyMap<number, WhatsappMark>;
+  group: string;
+  /** «Enviar al grupo de WhatsApp» of one bot photo or video, with a message to edit (José 25/12); only while the channel can send. */
+  sendBotFile?: (pick: BotFilePick) => void;
+};
 export const WhatsappMarkContext = createContext<WhatsappMarkContextValue | null>(null);
 
 type MarkItem = { seq: number };
 
 /** Whether the row draws a chip: the time then takes its own line, not over the photo. */
+/** What a bot album offers for its photos: absent for who cannot send to the group. */
+export const useBotFileSend = (): ((pick: BotFilePick) => void) | undefined => useContext(WhatsappMarkContext)?.sendBotFile;
+
 export function useHasWhatsappMark(items: readonly MarkItem[] | null): boolean {
   const context = useContext(WhatsappMarkContext);
   return Boolean(context && items?.some((one) => context.marks.has(one.seq)));

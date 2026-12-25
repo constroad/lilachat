@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, ToastAndroid, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Check, Plus, Send, TriangleAlert } from 'lucide-react-native';
-import { WHATSAPP_CAPTION_MAX, whatsappCountsLine, type WhatsappChoice } from '@lilachat/shared';
+import { WHATSAPP_CAPTION_MAX, whatsappCountsLine, type WhatsappChoice, type WhatsappSendRequest } from '@lilachat/shared';
 import { Sheet } from '../../../ui/Sheet';
 import { SheetTitle } from '../../../ui/SheetMenu';
 import { useColores } from '../../../ui/tema';
 import type { ChatMessage } from '../../../chat/useChat';
 import { GroupChip, MediaThumb, WaIcon } from './WhatsappParts';
-import { askItems, choiceOf, pickedCounts, sendAfterUndo, sendLabel, sheetSendRequest, tileLabel, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
+import { askItems, botFileSendRequest, botFileThumb, choiceOf, pickedCounts, sendAfterUndo, sendLabel, sheetSendRequest, tileLabel, type BotFilePick, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
  * «Enviar al grupo de WhatsApp» by hand (José 23/12: a modal from the message, the admin sends it himself): only an
@@ -30,18 +30,21 @@ type Props = {
   messages: readonly ChatMessage[];
   /** The photos it opened with; null keeps it closed. */
   seqs: readonly number[] | null;
+  /** One bot photo or video instead, with its message to edit (José 25/12). */
+  botFile?: BotFilePick | null;
   onClose: () => void;
   /** They went: the hook closes it and reads the view again. */
   onSent: () => void;
 };
 
 export function WhatsappSendSheet(props: Props) {
-  const { view, target, seqs } = props;
-  const open = Boolean(view && target && seqs?.length);
+  const { view, target, seqs, botFile } = props;
+  const open = Boolean(view && target && (seqs?.length || botFile));
   return (
     <Sheet visible={open} onClose={props.onClose} dragArea="handle" keyboard="avoid" maxHeight="90%" testID="hoja-whatsapp" className="px-3">
       {/* Closing it inside the undo window unmounts the body, and its cleanup sends nothing. */}
-      {open && view && target && seqs ? <SendBody key={seqs.join(',')} {...props} view={view} target={target} seqs={seqs} /> : null}
+      {open && view && target && botFile ? <BotFileBody key={`${botFile.seq}-${botFile.place}`} view={view} target={target} pick={botFile} onClose={props.onClose} onSent={props.onSent} /> : null}
+      {open && view && target && seqs && !botFile ? <SendBody key={seqs.join(',')} {...props} view={view} target={target} seqs={seqs} /> : null}
     </Sheet>
   );
 }
@@ -49,13 +52,12 @@ export function WhatsappSendSheet(props: Props) {
 type BodyProps = Props & { view: ClientWhatsappView; target: WhatsappTarget; seqs: readonly number[] };
 
 /** «Enviar N» with its undo window, «Deshacer» (back to choosing, nothing posted) and the server's answer. */
-function useSendWithUndo(target: WhatsappTarget, seqs: readonly number[], onSent: () => void) {
+function useSendWithUndo(target: WhatsappTarget, onSent: () => void) {
   const [phase, setPhase] = useState<Phase>('pick');
   const [error, setError] = useState<string | null>(null);
   const undo = useRef<{ cancel: () => boolean } | null>(null);
   useEffect(() => () => void undo.current?.cancel(), []);
-  const send = (picked: ReadonlySet<number>, choice: WhatsappChoice, message: string) => {
-    const body = sheetSendRequest(seqs, picked, choice, message);
+  const send = (body: WhatsappSendRequest | null, choice: WhatsappChoice) => {
     if (!body) return;
     setError(null);
     setPhase('undo');
@@ -98,7 +100,7 @@ function SendBody(props: BodyProps) {
   const { view, seqs } = props;
   const [key, setKey] = useState<string | null>(null);
   const [message, setMessage] = useState('');
-  const sending = useSendWithUndo(props.target, seqs, props.onSent);
+  const sending = useSendWithUndo(props.target, props.onSent);
   const busy = sending.phase === 'posting';
   const { picked, toggle } = usePicked(seqs, busy);
   const choice = choiceOf(view, key);
@@ -116,7 +118,37 @@ function SendBody(props: BodyProps) {
       <CaptionBox value={message} onChange={setMessage} />
       {sending.error ? <ProblemLine text={sending.error} /> : null}
       <GroupChip choices={view.choices} choice={choice} onChange={setKey} testID="hoja-whatsapp-grupo" />
-      <SheetButtons busy={busy} count={chosen.length} problem={sending.error} onCancel={props.onClose} onSend={() => sending.send(picked, choice, message)} />
+      <SheetButtons busy={busy} count={chosen.length} problem={sending.error} onCancel={props.onClose} onSend={() => sending.send(sheetSendRequest(seqs, picked, choice, message), choice)} />
+    </View>
+  );
+}
+
+/**
+ * One bot photo or video (José 25/12: «con mensaje para editar por foto»): its thumbnail, the message already open
+ * with the observation and its place, the group, «Cancelar» and «Enviar 1» with the same 5 s to undo.
+ */
+function BotFileBody(props: { view: ClientWhatsappView; target: WhatsappTarget; pick: BotFilePick; onClose: () => void; onSent: () => void }) {
+  const { view, pick } = props;
+  const [key, setKey] = useState<string | null>(null);
+  const [message, setMessage] = useState(pick.caption);
+  const sending = useSendWithUndo(props.target, props.onSent);
+  const choice = choiceOf(view, key);
+  if (!choice) return null;
+  if (sending.phase === 'undo') return <UndoRow count={1} group={choice.group.name} onUndo={sending.cancelSend} />;
+  const thumb = botFileThumb(pick);
+  return (
+    <View accessibilityLiveRegion="polite" className="gap-3 px-1">
+      <SheetTitle onClose={props.onClose} closeTestID="hoja-whatsapp-cerrar">Enviar al grupo de WhatsApp</SheetTitle>
+      <View className="flex-row items-center gap-3 px-1">
+        <View testID={`hoja-whatsapp-archivo-${pick.seq}-${pick.place}`} accessibilityLabel={tileLabel(thumb)}>
+          <MediaThumb message={thumb} side={THUMB} radius={14} />
+        </View>
+        <Text className="min-w-0 flex-1 text-[13px] font-semibold text-on-surface-variant">{`${thumb.kind === 'video' ? 'Este video' : 'Esta foto'} · edita el mensaje que va con ella`}</Text>
+      </View>
+      <CaptionBox value={message} onChange={setMessage} startOpen />
+      {sending.error ? <ProblemLine text={sending.error} /> : null}
+      <GroupChip choices={view.choices} choice={choice} onChange={setKey} testID="hoja-whatsapp-grupo" />
+      <SheetButtons busy={sending.phase === 'posting'} count={1} problem={sending.error} onCancel={props.onClose} onSend={() => sending.send(botFileSendRequest(pick, choice, message), choice)} />
     </View>
   );
 }
@@ -147,9 +179,9 @@ function PickRow(props: { items: readonly ChatMessage[]; picked: ReadonlySet<num
 }
 
 /** «+ Agregar un mensaje (opcional)», which opens the box with its counter. */
-function CaptionBox(props: { value: string; onChange: (text: string) => void }) {
+function CaptionBox(props: { value: string; onChange: (text: string) => void; /** Already written for the admin to edit: open, without the keyboard. */ startOpen?: boolean }) {
   const colors = useColores();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(props.startOpen));
   if (!open) {
     return (
       <Pressable testID="hoja-whatsapp-agregar-mensaje" onPress={() => setOpen(true)} accessibilityRole="button" className="h-9 flex-row items-center gap-1.5 self-start rounded-full px-1">
@@ -167,7 +199,7 @@ function CaptionBox(props: { value: string; onChange: (text: string) => void }) 
         onChangeText={props.onChange}
         maxLength={WHATSAPP_CAPTION_MAX}
         multiline
-        autoFocus
+        autoFocus={!props.startOpen}
         placeholder="Mensaje para el grupo, va con lo que envías"
         placeholderTextColor={colors['on-surface-variant']}
         className="max-h-28 min-h-[44px] rounded-2xl bg-surface-variant px-3 py-2.5 text-[14.5px] text-on-surface"

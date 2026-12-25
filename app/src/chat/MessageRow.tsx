@@ -17,6 +17,7 @@ import { MetaDeMensaje } from './MetaDeMensaje';
 import { BubbleColumn, LinkAwareBody, useStoredNoteLink } from './links/NoteLinkBubble';
 import {
   TEXTO_ELIMINADO,
+  botFileCaption,
   botMessageParts,
   esAvisoDestacado,
   nombreDeContacto,
@@ -417,7 +418,7 @@ function FilaDeMensaje({
           ) : botCard && jwt && !isPending(item) ? (
             <>
               <BotCardView card={botCard} chatId={item.chatId} seq={item.seq} jwt={jwt} visitId={item.clientRef?.visitId} clientRef={item.clientRef} bare={bareCard} />
-              {cardAlbum ? <BotFilesAlbum seq={item.seq} files={cardAlbum} /> : null}
+              {cardAlbum ? <BotFilesAlbum seq={item.seq} files={cardAlbum} caption={botFileCaption(botCard)} /> : null}
             </>
           ) : !isPending(item) && item.files?.length ? (
             <BotFilesAlbum seq={item.seq} files={item.files} />

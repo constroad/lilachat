@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { isWhatsappForwardable, WHATSAPP_UNDO_MS, whatsappCounts, withAlbumMates, withWhatsappThumbs, type WhatsappChoice, type WhatsappCounts, type WhatsappForwardStatus, type WhatsappOffer } from '@lilachat/shared';
+import { botFileKind, isWhatsappForwardable, WHATSAPP_UNDO_MS, whatsappCounts, withAlbumMates, withWhatsappThumbs, type WhatsappChoice, type WhatsappCounts, type WhatsappForwardStatus, type WhatsappOffer } from '@lilachat/shared';
 import { useFloatingNotice } from '../../../ui/FloatingNotice';
 import type { MensajeEnPantalla } from '../../../chat/types';
-import { answerWhatsappOffer, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
+import { answerWhatsappOffer, type BotFilePick, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
  * What the banner over the composer asks about and what an admin did with it (José 23/12, approved prototype): the
@@ -12,7 +12,7 @@ import { answerWhatsappOffer, type ClientWhatsappView, type WhatsappTarget } fro
  */
 export type WhatsappAskPhase = 'ask' | 'undo' | 'posting';
 /** What «Enviar» froze: these go, the rest wait. */
-export type WhatsappCommit = { chatId: string; target: WhatsappTarget; seqs: number[]; rest: number[]; choice: WhatsappChoice; message: string; fromOffer: boolean; key: string };
+export type WhatsappCommit = { chatId: string; target: WhatsappTarget; seqs: number[]; rest: number[]; choice: WhatsappChoice; message: string; fromOffer: boolean; key: string; /** A bot photo's place in its message's files (José 25/12). */ file?: number };
 
 /** The chats whose pill was closed with × in this page's life: the tab's card still shows them. */
 const hiddenPills = new Set<string>();
@@ -35,22 +35,35 @@ const sortedUnique = (seqs: readonly number[]) => [...new Set(seqs)].sort((a, b)
  * server's offer no longer opens anything by itself (José 23/12: «quita el banner», the send is by hand).
  */
 function useAskSet(chatId: string) {
-  const [manual, setManual] = useState<{ chatId: string; seqs: number[] } | null>(null);
-  const seqs = manual?.chatId === chatId ? manual.seqs : null;
-  const key = seqs ? `${chatId}:${seqs.join(',')}:manual` : '';
+  const [manual, setManual] = useState<{ chatId: string; seqs: number[]; file?: BotFilePick } | null>(null);
+  const mine = manual?.chatId === chatId ? manual : null;
+  const seqs = mine?.seqs ?? null;
+  const file = mine?.file ?? null;
+  const key = seqs ? `${chatId}:${seqs.join(',')}:${file ? `file${file.place}` : 'manual'}` : '';
   const open = useCallback((chosen: readonly number[]) => setManual({ chatId, seqs: sortedUnique(chosen) }), [chatId]);
+  // One bot photo or video with its message to edit (José 25/12).
+  const openFile = useCallback((pick: BotFilePick) => setManual({ chatId, seqs: [pick.seq], file: pick }), [chatId]);
   const close = useCallback((_answered?: unknown) => setManual(null), []);
-  return { seqs, fromOffer: false, key, open, close };
+  return { seqs, file, fromOffer: false, key, open, openFile, close };
+}
+
+/** The banner draws a bot photo from the file itself, over its message (which has no photo of its own). */
+function withBotFileThumb(bySeq: ReadonlyMap<number, MensajeEnPantalla>, pick: BotFilePick | null): ReadonlyMap<number, MensajeEnPantalla> {
+  const message = pick ? bySeq.get(pick.seq) : undefined;
+  if (!pick || !message) return bySeq;
+  const media = { url: pick.file.url, mime: pick.file.mime, ...(pick.file.thumbUrl ? { thumbUrl: pick.file.thumbUrl } : {}), ...(pick.file.name ? { fileName: pick.file.name } : {}) };
+  return new Map([...bySeq, [pick.seq, { ...message, kind: botFileKind(pick.file), media }]]);
 }
 
 type Form = { key: string; unpicked: ReadonlySet<number>; text: string; captionOpen: boolean; error: string | null };
-const blankForm = (key: string): Form => ({ key, unpicked: new Set(), text: '', captionOpen: false, error: null });
+/** A bot photo starts with its observation written and open, for the admin to edit (José 25/12). */
+const blankForm = (key: string, caption = ''): Form => ({ key, unpicked: new Set(), text: caption, captionOpen: Boolean(caption), error: null });
 
 /** The thumbnails left out, the optional message and the last error, for one ask set; another set starts blank. */
-function useAskForm(key: string) {
+function useAskForm(key: string, caption?: string) {
   const [form, setForm] = useState<Form>(() => blankForm(''));
-  const current = form.key === key ? form : blankForm(key);
-  const patchFor = useCallback((at: string, change: Partial<Form>) => setForm((before) => ({ ...(before.key === at ? before : blankForm(at)), ...change })), []);
+  const current = form.key === key ? form : blankForm(key, caption);
+  const patchFor = useCallback((at: string, change: Partial<Form>) => setForm((before) => ({ ...(before.key === at ? before : blankForm(at, caption)), ...change })), [caption]);
   const toggle = (seq: number) => {
     const unpicked = new Set(current.unpicked);
     if (!unpicked.delete(seq)) unpicked.add(seq);
@@ -70,7 +83,7 @@ function useUndoSend(onDone: (commit: WhatsappCommit, failed: string | null) => 
     const timer = setTimeout(() => {
       setPhase('posting');
       const { target, choice } = commit;
-      const body = { seqs: commit.seqs, answer: 'send' as const, groupKey: choice.key, ...(choice.serviceId ? { serviceId: choice.serviceId } : {}), ...(commit.message ? { message: commit.message } : {}) };
+      const body = { seqs: commit.seqs, answer: 'send' as const, groupKey: choice.key, ...(choice.serviceId ? { serviceId: choice.serviceId } : {}), ...(commit.message ? { message: commit.message } : {}), ...(commit.file !== undefined ? { file: commit.file } : {}) };
       // The rest wait only once the picked ones went: a refused send keeps the whole set for «Reintentar».
       void answerWhatsappOffer(target, body).then(async (failed) => {
         if (!failed && commit.rest.length) await answerWhatsappOffer(target, { seqs: commit.rest, answer: 'later' });
@@ -117,7 +130,7 @@ export function useWhatsappAsk({ view, target, chatId, messages: loaded, reload 
   const [groupKey, setGroupKey] = useState<string | null>(null);
   const [notice, notify] = useFloatingNotice();
   const ask = useAskSet(chatId);
-  const form = useAskForm(ask.key);
+  const form = useAskForm(ask.key, ask.file?.caption);
   const pill = usePillHidden(chatId);
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
@@ -147,7 +160,8 @@ export function useWhatsappAsk({ view, target, chatId, messages: loaded, reload 
   };
   const send = () => {
     if (!ask.seqs || !target || !choice || !picked.length || !idle) return;
-    undoSend.start({ chatId, target, seqs: picked, rest: ask.seqs.filter((seq) => !picked.includes(seq)), choice, message: form.current.text.trim(), fromOffer: ask.fromOffer, key: ask.key });
+    const rest = ask.file ? [] : ask.seqs.filter((seq) => !picked.includes(seq));
+    undoSend.start({ chatId, target, seqs: picked, rest, choice, message: form.current.text.trim(), fromOffer: ask.fromOffer, key: ask.key, ...(ask.file ? { file: ask.file.place } : {}) });
   };
   /** «Cancelar»: the dialog closes and nothing is recorded; the photos stay as they were. */
   const dismiss = () => {
@@ -157,13 +171,17 @@ export function useWhatsappAsk({ view, target, chatId, messages: loaded, reload 
     const frozen = undoSend.cancel();
     if (!frozen) return;
     ask.close(frozen);
+    // A bot photo has no «Ahora no» of its own: nothing went, nothing waits.
+    if (frozen.file !== undefined) return notify('No se envió nada');
     leaveWaiting(sortedUnique([...frozen.seqs, ...frozen.rest]), frozen.target, 'No se envió nada: quedan pendientes');
   };
   const open = useCallback((chosen: readonly number[]) => (idle && chosen.length ? ask.open(chosen) : undefined), [idle, ask.open]);
   const menu = useMenuOffer({ view, messages, open });
+  const openBotFile = useCallback((pick: BotFilePick) => (idle && view?.choices.length ? ask.openFile(pick) : undefined), [idle, view, ask.openFile]);
+  const bySeq = useMemo(() => withBotFileThumb(menu.bySeq, ask.file), [menu.bySeq, ask.file]);
   const mine = undoSend.commit?.chatId === chatId ? undoSend.commit : null;
   return {
-    view, choice, choices: view?.choices ?? [], notice, open, later, send, undo, dismiss, offerFor: menu.offerFor, bySeq: menu.bySeq, marks: menu.marks,
+    view, choice, choices: view?.choices ?? [], notice, open, openBotFile, later, send, undo, dismiss, offerFor: menu.offerFor, bySeq, marks: menu.marks,
     ...shownSet(mine, ask.seqs, picked, undoSend.phase),
     ...bannerState({ view, target, choice, ask, form: form.current, pillHidden: pill.hidden, frozen: Boolean(mine) }),
     toggle: (seq: number) => (idle ? form.toggle(seq) : undefined),

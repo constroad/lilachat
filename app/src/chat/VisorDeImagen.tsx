@@ -165,7 +165,8 @@ type VisorProps = {
    */
   aviso?: string;
   /** A form's option seen here: «Elegir esta opción» (design h-03). */
-  action?: { label: string; onPress: () => void };
+  /** `url`: the photo on screen, so an action of a gallery knows which (José 25/12). */
+  action?: { label: string; onPress: (url: string) => void };
   /** What the opener adds under the photo: «Antes / Después» in a service's Drive (José 08/11). */
   footer?: ReactNode;
 };
@@ -379,7 +380,7 @@ function ViewerFooter(props: { photo: FotoDelVisor; photos: FotoDelVisor[]; hint
       {props.extra}
       {action ? (
         <View className="items-center px-4 pb-3">
-          <Pressable testID="visor-accion" onPress={action.onPress} className="h-12 items-center justify-center rounded-full bg-white px-6 active:scale-95">
+          <Pressable testID="visor-accion" onPress={() => action.onPress(photo.url)} className="h-12 items-center justify-center rounded-full bg-white px-6 active:scale-95">
             <Text className="text-[15px] font-semibold text-black">{action.label}</Text>
           </Pressable>
         </View>

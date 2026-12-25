@@ -1,5 +1,7 @@
 import { model, Schema, Types } from 'mongoose';
 import {
+  botFileForwardable,
+  botFileKind,
   canManageMembers,
   formRunAnswer,
   isWhatsappForwardable,
@@ -17,6 +19,7 @@ import {
   whatsappPending,
   WHATSAPP_SEND_FAILED,
   type ClientService,
+  type GalleryItem,
   type FormRunDeps,
   type WhatsappChoice,
   type WhatsappForward,
@@ -68,7 +71,8 @@ export type ClientWhatsappEntry = {
   clientId: string;
   kind: 'text' | 'files';
   text?: string;
-  files: { seq: number; kind: string }[];
+  /** `file` and `thumbUrl`: a bot message's photo or video, by its place (José 25/12). */
+  files: { seq: number; kind: string; file?: number; thumbUrl?: string }[];
   groupKey: string;
   groupName: string;
   byId: Types.ObjectId;
@@ -83,7 +87,7 @@ const entrySchema = new Schema<ClientWhatsappEntry>({
   clientId: { type: String, required: true },
   kind: { type: String, enum: ['text', 'files'], required: true },
   text: { type: String },
-  files: { type: [new Schema({ seq: Number, kind: String }, { _id: false })], default: [] },
+  files: { type: [new Schema({ seq: Number, kind: String, file: Number, thumbUrl: String }, { _id: false })], default: [] },
   groupKey: { type: String, required: true },
   groupName: { type: String, required: true },
   byId: { type: Schema.Types.ObjectId, required: true },
@@ -173,7 +177,8 @@ async function recentMedia(chatId: Types.ObjectId, now: Date): Promise<(ForwardM
 const offerInput = (one: ForwardMessage & { bot: boolean }) => ({ seq: one.seq, kind: one.kind, at: new Date(one.at).toISOString(), deletedAt: one.deletedAt ? new Date(one.deletedAt).toISOString() : null, bot: one.bot, media: one.media ?? null, whatsappForward: one.whatsappForward ?? null });
 
 function entryToWire(entry: ClientWhatsappEntry) {
-  return { id: String(entry._id), kind: entry.kind, ...(entry.text ? { text: entry.text } : {}), files: entry.files.map((one) => ({ seq: one.seq, kind: one.kind })), group: entry.groupName, by: entry.byName, status: entry.status, ...(entry.message ? { message: entry.message } : {}), at: entry.at.toISOString() };
+  const files = entry.files.map((one) => ({ seq: one.seq, kind: one.kind, ...(one.file !== undefined && one.file !== null ? { file: one.file } : {}), ...(one.thumbUrl ? { thumbUrl: one.thumbUrl } : {}) }));
+  return { id: String(entry._id), kind: entry.kind, ...(entry.text ? { text: entry.text } : {}), files, group: entry.groupName, by: entry.byName, status: entry.status, ...(entry.message ? { message: entry.message } : {}), at: entry.at.toISOString() };
 }
 
 const tell = async (chatId: Types.ObjectId, clientId: string) => deps.emit(await membersOf(chatId), WHATSAPP_LOG_EVENT, { chatId: String(chatId), clientId });
@@ -254,9 +259,15 @@ function fileOf(one: ForwardMessage) {
   return { url: deps.fileUrl(one._id), tipo: PORTAL_KIND[one.kind] ?? 'archivo', ...(name ? { nombre: name } : {}) };
 }
 
+type PortalFile = { url: string; tipo: string; nombre?: string };
+
 /** One file to the group: null when Portal says it went, else why not. */
-async function sendFile({ asked, where, client, choice, album }: Delivery, one: ForwardMessage, caption?: string): Promise<string | null> {
-  const answer = await formRunAnswer(deps.runner(asked, { ...where, serviceId: serviceFor(client, choice) }, WHATSAPP_FILES_TOOL, { archivos: [fileOf(one)], ...(caption ? { mensaje: caption } : {}), ...(album && one.kind !== 'file' ? { album } : {}) }), WHATSAPP_SEND_FAILED).catch((error: unknown) => {
+async function sendFile(delivery: Delivery, one: ForwardMessage, caption?: string): Promise<string | null> {
+  return sendPortalFile(delivery, fileOf(one), caption, delivery.album && one.kind !== 'file' ? delivery.album : undefined);
+}
+
+async function sendPortalFile({ asked, where, client, choice }: Delivery, file: PortalFile, caption?: string, album?: Album): Promise<string | null> {
+  const answer = await formRunAnswer(deps.runner(asked, { ...where, serviceId: serviceFor(client, choice) }, WHATSAPP_FILES_TOOL, { archivos: [file], ...(caption ? { mensaje: caption } : {}), ...(album ? { album } : {}) }), WHATSAPP_SEND_FAILED).catch((error: unknown) => {
     console.error('[client-whatsapp] envío fallido:', error instanceof Error ? error.message : error);
     return { message: WHATSAPP_SEND_FAILED };
   });
@@ -317,6 +328,51 @@ async function startSend({ asked, client, where, seqs, groupKey, serviceId, mess
   return { status: 202, body: { ok: true } };
 }
 
+type BotFileSend = { asked: AskedService; client: Client; where: Where; seq: number; place: number; groupKey?: string; serviceId?: string; caption?: string };
+type BotFileMessage = Pick<Message, 'seq' | 'senderId' | 'deletedAt'> & { files?: GalleryItem[] };
+
+/** The photo or video at that place of a bot message of THIS channel; null for a person's message or anything else. */
+async function botFileOf(chatId: Types.ObjectId, seq: number, place: number): Promise<GalleryItem | null> {
+  const message = await MessageModel.findOne({ chatId, seq }).select('seq senderId deletedAt files').lean<BotFileMessage | null>();
+  if (!message || message.deletedAt || !(await botIdsAmong([message.senderId])).has(String(message.senderId))) return null;
+  return botFileForwardable(message.files, place);
+}
+
+/**
+ * A bot's photo or video, one at a time with the message the admin edited for it (José 25/12). It goes from its own
+ * address (a Constroad host, `validateBotFiles`); each place keeps its own mark in `whatsappFiles`, claimed in one
+ * write like a person's photo, so it never goes twice while the others of the same observation still can.
+ */
+async function startBotFileSend({ asked, client, where, seq, place, groupKey, serviceId, caption }: BotFileSend): Promise<Reply> {
+  const file = await botFileOf(client.chatId, seq, place);
+  if (!file) return refuse(400, 'not_forwardable', NOT_FORWARDABLE);
+  const choice = choicesOf(client).find((one) => one.key === groupKey && (!serviceId || one.serviceId === serviceId || !one.serviceId));
+  if (!choice) return refuse(400, 'unknown_group', 'Ese grupo ya no es de este cliente.');
+  const now = deps.now();
+  const path = `whatsappFiles.${place}`;
+  const staleBefore = new Date(now.getTime() - STALE_SENDING_MS).toISOString();
+  const claimed = await MessageModel.updateOne(
+    { chatId: client.chatId, seq, $nor: [{ [`${path}.status`]: 'sent' }, { [`${path}.status`]: 'sending', [`${path}.at`]: { $gt: staleBefore } }] },
+    { $set: { [path]: { status: 'sending', by: String(where.userId), at: now.toISOString(), group: choice.group.name } } }
+  );
+  if (claimed.modifiedCount !== 1) return refuse(409, 'already_sent', WHATSAPP_ALREADY_SENT);
+  const kind = botFileKind(file);
+  const entry = await ClientWhatsappEntryModel.create({ workspaceId: new Types.ObjectId(where.workspaceId), clientId: where.clientId, kind: 'files', ...(caption ? { text: caption } : {}), files: [{ seq, kind, file: place, ...(file.thumbUrl ? { thumbUrl: file.thumbUrl } : {}) }], groupKey: choice.key, groupName: choice.group.name, byId: where.userId, byName: await nameOf(where.userId), status: 'sending', at: now });
+  await tell(client.chatId, where.clientId);
+  void finishBotFileSend({ asked, where, client, choice }, { url: file.url, tipo: PORTAL_KIND[kind]!, ...(file.name ? { nombre: file.name } : {}) }, { seq, path, entryId: entry._id, caption }).catch((error: unknown) => {
+    console.error('[client-whatsapp] envío interrumpido:', error instanceof Error ? error.message : error);
+  });
+  return { status: 202, body: { ok: true } };
+}
+
+async function finishBotFileSend(delivery: Delivery, file: PortalFile, sent: { seq: number; path: string; entryId: Types.ObjectId; caption?: string }): Promise<void> {
+  const { client, where, choice } = delivery;
+  const failed = await sendPortalFile(delivery, file, sent.caption);
+  await MessageModel.updateOne({ chatId: client.chatId, seq: sent.seq }, { $set: { [sent.path]: { status: failed ? 'failed' : 'sent', by: String(where.userId), at: deps.now().toISOString(), group: choice.group.name, ...(failed ? { message: failed } : {}) } } });
+  await ClientWhatsappEntryModel.updateOne({ _id: sent.entryId }, { $set: { status: failed ? 'failed' : 'sent', at: deps.now(), ...(failed ? { message: failed } : {}) } });
+  await tell(client.chatId, where.clientId);
+}
+
 /** `POST …/whatsapp/forward`: the banner's «Sí» (202, it goes after the answer) or «No» (200). */
 export async function forwardToWhatsapp(workspaceId: string, clientId: string, userId: Types.ObjectId, raw: unknown): Promise<Reply> {
   const request = whatsappSendRequestOf(raw);
@@ -325,6 +381,8 @@ export async function forwardToWhatsapp(workspaceId: string, clientId: string, u
   const client = asked && (await clientOf(workspaceId, clientId));
   if (!asked || !client) return { status: 404, body: { ...notFound() } };
   if (!(await isAdmin(workspaceId, userId))) return forbidden();
+  const where = { workspaceId, clientId, userId };
+  if (request.file !== undefined) return startBotFileSend({ asked, client, where, seq: request.seqs[0]!, place: request.file, groupKey: request.groupKey, serviceId: request.serviceId, caption: request.message });
   const messages = await forwardable(client.chatId, request.seqs);
   if (!messages) return refuse(400, 'not_forwardable', NOT_FORWARDABLE);
   if (request.answer !== 'send') {
@@ -333,7 +391,7 @@ export async function forwardToWhatsapp(workspaceId: string, clientId: string, u
     await tell(client.chatId, clientId);
     return { status: 200, body: { ok: true } };
   }
-  return startSend({ asked, client, where: { workspaceId, clientId, userId }, seqs: request.seqs, groupKey: request.groupKey, serviceId: request.serviceId, messages, captions: { kind: 'first', text: request.message } });
+  return startSend({ asked, client, where, seqs: request.seqs, groupKey: request.groupKey, serviceId: request.serviceId, messages, captions: { kind: 'first', text: request.message } });
 }
 
 /**

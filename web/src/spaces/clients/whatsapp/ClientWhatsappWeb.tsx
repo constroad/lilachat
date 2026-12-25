@@ -70,7 +70,7 @@ function LogEntry({ entry, bySeq, onRetry }: { entry: WhatsappLogEntry; bySeq: L
     <li data-testid={`whatsapp-entrada-${entry.id}`} className="wa-entry-in ml-auto flex max-w-[84%] flex-col gap-1.5 rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
       {entry.kind === 'files' ? (
         <div role="group" aria-label={filesLine(entry)} className="grid grid-cols-[repeat(4,46px)] gap-[3px]">
-          {entry.files.map((file) => <WhatsappThumb key={file.seq} message={bySeq.get(file.seq)} kind={file.kind} className="h-[46px] w-[46px] rounded-lg" />)}
+          {entry.files.map((file) => <WhatsappThumb key={`${file.seq}-${file.file ?? ''}`} message={file.thumbUrl ? { kind: file.kind, media: { thumbUrl: file.thumbUrl } } : bySeq.get(file.seq)} kind={file.kind} className="h-[46px] w-[46px] rounded-lg" />)}
         </div>
       ) : null}
       {entry.text ? <p className="whitespace-pre-wrap break-words text-[15px] text-on-surface">{entry.text}</p> : null}

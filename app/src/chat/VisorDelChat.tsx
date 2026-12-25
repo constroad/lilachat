@@ -39,7 +39,7 @@ export function VisorDelChat(props: {
   /** A PDF opens in the app's viewer (pending 7); `false` = this build has none, so another app opens it. */
   onOpenPdf?: (seq: number) => boolean;
   /** A form's option seen in the viewer (design h-03). */
-  action?: { label: string; onPress: () => void };
+  action?: { label: string; onPress: (url: string) => void };
   /** What the opener adds under the photo: «Antes / Después» in a service's Drive. */
   footer?: ReactNode;
   /** «Reenviar» to another chat or channel (José 06/12): the chat's messages only, never a Drive file. */

@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { CircleAlert } from 'lucide-react-native';
 import { ForwardedLabel } from './ForwardedLabel';
-import { TEXTO_ELIMINADO, authorKeyOf, botMessageParts, formatClock, groupsWithPrevious, primerEnlace, sharedByLine, type DeliveryState } from '@lilachat/shared';
+import { TEXTO_ELIMINADO, authorKeyOf, botFileCaption, botMessageParts, formatClock, groupsWithPrevious, primerEnlace, sharedByLine, type DeliveryState } from '@lilachat/shared';
 import { Avatar } from '../ui/Avatar';
 import { useColores } from '../ui/tema';
 import { useChatFont } from '../ui/chatFont';
@@ -165,7 +165,7 @@ function FlatRow(props: {
           ) : !isPending(item) && item.card && props.jwt ? (
             <>
               <BotCardView card={item.card} chatId={item.chatId} seq={item.seq} jwt={props.jwt} visitId={item.clientRef?.visitId} clientRef={item.clientRef} />
-              {cardAlbum ? <BotFilesAlbum seq={item.seq} files={cardAlbum} /> : null}
+              {cardAlbum ? <BotFilesAlbum seq={item.seq} files={cardAlbum} caption={botFileCaption(isPending(item) ? undefined : item.card)} /> : null}
             </>
           ) : !isPending(item) && item.files?.length ? (
             <BotFilesAlbum seq={item.seq} files={item.files} />

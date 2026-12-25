@@ -16,7 +16,7 @@ import { descartarArchivo, reintentarArchivo } from '../../../chat/colaDeArchivo
 import type { ArchivoEnCola } from '../../../chat/colaDeArchivosMotor';
 import { useWhatsappAttachments } from './useWhatsappAttachments';
 import { COLUMN, GroupChip, MediaThumb, WaIcon } from './WhatsappParts';
-import { choiceOf, entryMeta, filesLine, groupOf, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
+import { choiceOf, entryMeta, filesLine, groupOf, logThumbOf, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
  * The «WhatsApp» tab of a client's channel (José 23/12, approved prototype `.wlist` and `.wcomp`), only for the
@@ -95,7 +95,7 @@ function LogEntry(props: { entry: WhatsappLogEntry; bySeq: ReadonlyMap<number, C
     <Animated.View entering={FadeIn.duration(300)} testID={`whatsapp-entrada-${entry.id}`} accessibilityLabel={entry.kind === 'files' ? filesLine(entry) : undefined} className="max-w-[84%] gap-1.5 self-end rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
       {entry.kind === 'files' ? (
         <View className="flex-row flex-wrap" style={{ gap: 3, maxWidth: LOG_THUMB * 4 + 9 }}>
-          {entry.files.map((one) => <MediaThumb key={one.seq} message={props.bySeq.get(one.seq) ?? { seq: one.seq, kind: one.kind }} side={LOG_THUMB} radius={8} />)}
+          {entry.files.map((one) => <MediaThumb key={`${one.seq}-${one.file ?? ''}`} message={logThumbOf(one, props.bySeq)} side={LOG_THUMB} radius={8} />)}
         </View>
       ) : null}
       {entry.text ? <Text selectable className="text-[15px] text-on-surface">{entry.text}</Text> : null}

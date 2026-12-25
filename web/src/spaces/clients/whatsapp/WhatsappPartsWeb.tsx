@@ -14,13 +14,16 @@ import { WhatsappIcon } from './WhatsappIcon';
 export const WA_FILLED = 'bg-en-linea text-on-avatar dark:text-background';
 
 /** The same picture the bubble draws (`PictureInBubble`): the thumbnail, else the photo itself; a video without one is dark. */
-export function thumbOf(message: MensajeEnPantalla | undefined): string | null {
+/** Only what a thumbnail draws: a bot photo that went has no chat message of its own (José 25/12). */
+export type ThumbMessage = Pick<MensajeEnPantalla, 'kind' | 'media'>;
+
+export function thumbOf(message: ThumbMessage | undefined): string | null {
   const media = message?.media;
   if (!media) return null;
   return media.thumbUrl || (media.mime?.startsWith('image/') ? (media.url ?? null) : null);
 }
 
-type ThumbProps = { message: MensajeEnPantalla | undefined; /** What it is when the chat has not loaded it. */ kind?: string; className: string; /** The banner's: a check that toggles. */ picked?: boolean; onToggle?: () => void; testId?: string; label?: string };
+type ThumbProps = { message: ThumbMessage | undefined; /** What it is when the chat has not loaded it. */ kind?: string; className: string; /** The banner's: a check that toggles. */ picked?: boolean; onToggle?: () => void; testId?: string; label?: string };
 
 /** A document without a page to show: its icon over its type. */
 const FileTile = ({ tag }: { tag: string }) => (

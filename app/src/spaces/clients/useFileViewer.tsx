@@ -10,7 +10,8 @@ type Session = { files: ViewableFile[]; url: string; /** Position in the gallery
 export type ViewerFooter = (url: string) => ReactNode;
 /** A PDF whose address is still being asked: the viewer is already open with its name. `onClose`: the person left before it came. */
 export type AwaitedPdf = { name: string; onClose: () => void };
-export type ViewerAction = { label: string; onPress: () => void };
+/** `url`: the file on screen when it was pressed (José 25/12: «Enviar al grupo» of that photo). */
+export type ViewerAction = { label: string; onPress: (url: string) => void };
 /** «Eliminar» of the viewer: it always asks about the file on screen, never the one that opened it. */
 export type ViewerRemoval = { canRemove: (url: string) => boolean; remove: (url: string) => void };
 
@@ -35,7 +36,7 @@ export function useFileViewer() {
   const open = useCallback((file: ViewableFile, siblings?: readonly ViewableFile[], action?: ViewerAction, removal?: ViewerRemoval, footerOf?: ViewerFooter) => {
     const opening = openingOf(mimeOf(file));
     setAwaited(null);
-    const picked = { ...(removal ? { removal } : {}), ...(footerOf ? { footerOf } : {}), ...(action ? { action: { label: action.label, onPress: () => { setSession(null); action.onPress(); } } } : {}) };
+    const picked = { ...(removal ? { removal } : {}), ...(footerOf ? { footerOf } : {}), ...(action ? { action: { label: action.label, onPress: (url: string) => { setSession(null); action.onPress(url); } } } : {}) };
     if (opening === 'gallery' || (opening === 'pdf' && pdfPages)) {
       const files = [...(siblings ?? [file])];
       return setSession({ files, url: file.url, at: galleryIndexOf(galleryOf(files), file), ...picked });

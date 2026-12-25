@@ -5,7 +5,7 @@ import type { ChatMessage } from '../../../chat/useChat';
 import { alConectar, getSocket } from '../../../chat/socketClient';
 import { WhatsappSendSheet } from './WhatsappSendSheet';
 import type { WhatsappMarkContextValue } from './WhatsappMark';
-import { choiceOf, lastMediaSeqOf, loadClientWhatsapp, sheetSeqsFor, whatsappSheetSeqs, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
+import { choiceOf, lastMediaSeqOf, loadClientWhatsapp, sheetSeqsFor, whatsappSheetSeqs, type BotFilePick, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
  * What the client's WhatsApp group holds for this channel (José 23/12): read when the channel opens, again when the
@@ -51,14 +51,26 @@ export function useClientWhatsapp(target: WhatsappTarget | null, chatId: string,
  */
 function useWhatsappSheet(view: ClientWhatsappView | null, reload: () => Promise<void>) {
   const [opened, setOpened] = useState<number[] | null>(null);
+  // One bot photo or video with its message to edit (José 25/12); it replaces whatever the sheet held.
+  const [botFile, setBotFile] = useState<BotFilePick | null>(null);
   const seqs = whatsappSheetSeqs(view, opened);
-  const open = useCallback((next: readonly number[]) => setOpened([...next]), []);
-  const close = useCallback(() => setOpened(null), []);
-  const onSent = useCallback(() => {
+  const open = useCallback((next: readonly number[]) => {
+    setBotFile(null);
+    setOpened([...next]);
+  }, []);
+  const openBotFile = useCallback((pick: BotFilePick) => {
     setOpened(null);
+    setBotFile(pick);
+  }, []);
+  const close = useCallback(() => {
+    setOpened(null);
+    setBotFile(null);
+  }, []);
+  const onSent = useCallback(() => {
+    close();
     void reload();
-  }, [reload]);
-  return { seqs, open, close, onSent };
+  }, [close, reload]);
+  return { seqs, botFile: view?.choices.length ? botFile : null, open, openBotFile, close, onSent };
 }
 
 /** The thread open over the chat, if any: its root and the replies already sent. */
@@ -95,7 +107,9 @@ export function useChannelWhatsapp(enabled: boolean, client: SpaceClient | null,
   const sendSheet = useWhatsappSheet(view, whatsapp.reload);
   const openSheet = sendSheet.open;
   const defaultGroup = view ? (choiceOf(view, null)?.group.name ?? '') : '';
-  const marks = useMemo<WhatsappMarkContextValue | null>(() => (view && whatsappTarget ? { marks: new Map(view.marks.map((one) => [one.seq, one])), group: defaultGroup } : null), [view, whatsappTarget, defaultGroup]);
+  const canSend = Boolean(view && whatsappTarget && view.choices.length);
+  const { openBotFile } = sendSheet;
+  const marks = useMemo<WhatsappMarkContextValue | null>(() => (view && whatsappTarget ? { marks: new Map(view.marks.map((one) => [one.seq, one])), group: defaultGroup, ...(canSend ? { sendBotFile: openBotFile } : {}) } : null), [view, whatsappTarget, defaultGroup, canSend, openBotFile]);
   const viewMarks = view?.marks;
   const sendToGroup = useCallback(
     (seqs: number[]) => {
@@ -105,7 +119,6 @@ export function useChannelWhatsapp(enabled: boolean, client: SpaceClient | null,
     },
     [list, viewMarks, openSheet]
   );
-  const sheet = whatsappTarget ? createElement(WhatsappSendSheet, { view, target: whatsappTarget, messages: list, seqs: sendSheet.seqs, onClose: sendSheet.close, onSent: sendSheet.onSent }) : null;
-  const canSend = Boolean(view && whatsappTarget && view.choices.length);
+  const sheet = whatsappTarget ? createElement(WhatsappSendSheet, { view, target: whatsappTarget, messages: list, seqs: sendSheet.seqs, botFile: sendSheet.botFile, onClose: sendSheet.close, onSent: sendSheet.onSent }) : null;
   return { hasWhatsapp, whatsappTarget, whatsapp, sheet, openSheet, marks, sendToGroup: canSend ? sendToGroup : undefined, messages: list };
 }

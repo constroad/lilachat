@@ -247,6 +247,8 @@ export interface Message {
   driveCopy?: DriveCopy;
   /** Whether its photo or video went to the client's WhatsApp group, or was left out (José 23/12, `clientWhatsapp.ts`). */
   whatsappForward?: WhatsappForward;
+  /** A bot message's photos and videos sent to the client's group, by their place in `files` (José 25/12). */
+  whatsappFiles?: Record<string, WhatsappForward>;
   /** Sent from the client's «WhatsApp» tab: the batch it goes to the group with, once all of it is up (José 24/12). */
   whatsappBatch?: WhatsappUpload;
   /** The draft reports its photo went to, one per report and tramo (José 23/12, `reportPhotoSaves.ts`). */
@@ -383,6 +385,8 @@ const messageSchema = new Schema<Message>(
       type: new Schema({ status: { type: String, enum: ['sending', 'sent', 'later', 'skipped', 'failed'] }, by: String, at: String, group: String, message: String }, { _id: false }),
       default: undefined,
     },
+    // A bot message's photos and videos sent to the client's group, each by its place in `files` (José 25/12).
+    whatsappFiles: { type: Schema.Types.Mixed, default: undefined },
     whatsappBatch: {
       type: new Schema({ groupKey: String, serviceId: String, batch: String, total: Number }, { _id: false }),
       default: undefined,

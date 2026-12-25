@@ -1,0 +1,114 @@
+# A field observation's one photo or video under its card, in the chat and in the thread «Registro de observaciones»
+# (José 25/12: they were black squares), and «Enviar al grupo de WhatsApp» of that photo with its message to edit
+# (José 25/12: «cuando toque una foto que salga en opciones el CTA de enviar a WhatsApp con mensaje para editar por foto»).
+#
+# Before: `E2E_DRIVE=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/), the QA build pointing at it, and these
+# posted through `POST /bot-post` with `client: 64b7f0c2a1b2c3d4e5f60901` (www.constroad.com pictures, https):
+#   seq 6: card «Fisura en la losa» (Ubicación: Eje 3, tramo 2) + one photo;
+#   seq 7: card «Bache en la berma» + one video with a jpg thumbnail;
+#   seq 8: «Registro de observaciones», and seq 9 and 10 the same two as its thread replies.
+# After: `<E2E_OUT_DIR>/whatsapp.json` holds the photo sent with the edited message.
+#
+#   maestro --device "$ANDROID_SERIAL" test app/.maestro/bot-photo-whatsapp.yaml
+appId: com.lilachat.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "btn-entrar-telefono"
+    timeout: 90000
+- tapOn:
+    id: "btn-entrar-telefono"
+- tapOn:
+    id: "input-telefono"
+- inputText: "900000099"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Escribe el código"
+    timeout: 20000
+- inputText: "424242"
+- extendedWaitUntil:
+    visible: "Dali · Constroad QA"
+    timeout: 20000
+- tapOn: "Abrir Dali.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 20000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+
+# The thread: each observation draws its photo or its video's frame under the card, never a black square.
+- extendedWaitUntil:
+    visible:
+      id: "chip-hilo-8"
+    timeout: 20000
+- tapOn:
+    id: "chip-hilo-8"
+- extendedWaitUntil:
+    visible:
+      id: "album-app-foto-10-0"
+    timeout: 60000
+- takeScreenshot: b1-hilo-video
+# The thread opens at its last reply: up to the photo (taller than a tablet screen, so half of it is enough).
+- scrollUntilVisible:
+    element:
+      id: "album-app-foto-9-0"
+    direction: UP
+    visibilityPercentage: 40
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: b1-hilo-observaciones
+
+# Tap the photo: the viewer offers «Enviar al grupo de WhatsApp» for the photo on screen.
+- tapOn:
+    id: "album-app-foto-9-0"
+- extendedWaitUntil:
+    visible:
+      id: "visor-accion"
+    timeout: 10000
+- assertVisible: "Enviar al grupo de WhatsApp"
+- takeScreenshot: b2-visor-enviar
+- tapOn:
+    id: "visor-accion"
+
+# The sheet: that one photo and the observation already written, to edit; «Enviar 1», 5 s to undo, then it goes.
+- extendedWaitUntil:
+    visible:
+      id: "hoja-whatsapp-archivo-9-0"
+    timeout: 10000
+- assertVisible:
+    id: "hoja-whatsapp-mensaje"
+    text: "Fisura en la losa\nUbicación: Eje 3, tramo 2"
+- tapOn:
+    id: "hoja-whatsapp-mensaje"
+- inputText: " lado norte"
+- hideKeyboard
+- takeScreenshot: b3-hoja-mensaje
+- tapOn:
+    id: "hoja-whatsapp-enviar"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-whatsapp"
+    timeout: 90000
+
+# The same photo again: refused, it is already in the group.
+- tapOn:
+    id: "album-app-foto-9-0"
+- tapOn:
+    id: "visor-accion"
+- tapOn:
+    id: "hoja-whatsapp-enviar"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-whatsapp-error"
+    timeout: 20000
+- assertVisible: ".*ya está en el grupo.*"
+- tapOn:
+    id: "hoja-whatsapp-cancelar"

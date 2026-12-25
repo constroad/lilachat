@@ -310,6 +310,15 @@ describe('ClientWhatsappTab', () => {
     expect(entry.textContent).toContain('Archivo');
   });
 
+  it('the tab draws a bot photo that went from its own picture', () => {
+    // Arrange
+    const sent = [{ id: 'e9', kind: 'files' as const, files: [{ seq: 9, kind: 'image', file: 0, thumbUrl: 'https://lila.constroad.com/files/c/drive/foto-1-t.jpg' }], group: GROUP.name, by: 'José', status: 'sent' as const, at: '2026-12-25T15:00:00.000Z' }];
+    // Act
+    render(tab({ log: sent }));
+    // Assert
+    expect(screen.getByTestId('whatsapp-entrada-e9').querySelector('img')).toHaveAttribute('src', 'https://lila.constroad.com/files/c/drive/foto-1-t.jpg');
+  });
+
   it('what waits has its card, and its «Enviar» goes to the chat with them', () => {
     const onSendPending = vi.fn();
     render(tab({ pending: { seqs: [3, 4], photos: 2, videos: 0, files: 0 } }, { onSendPending }));
@@ -387,5 +396,47 @@ describe('useClientWhatsapp', () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ error: 'forbidden' }), { status: 403 }));
     await act(async () => result.current.reload());
     expect(result.current.view).toBeNull();
+  });
+});
+
+const BOT_PHOTO = { url: 'https://lila.constroad.com/files/c/drive/foto-1.jpg', thumbUrl: 'https://lila.constroad.com/files/c/drive/foto-1-t.jpg', mime: 'image/jpeg', name: 'foto-1.jpg' };
+const BOT_VIDEO = { url: 'https://lila.constroad.com/files/c/drive/video-2.mp4', thumbUrl: 'https://lila.constroad.com/files/c/drive/video-2.jpg', mime: 'video/mp4', name: 'video-2.mp4' };
+const observation: MensajeEnPantalla = { chatId: 'c1', seq: 9, senderId: 'portal', clientKey: 'k9', kind: 'text', body: 'OBSERVACIÓN', card: { kicker: 'OBSERVACIÓN', title: 'Fisura en la losa', fields: [{ label: 'Ubicación', value: 'Eje 3' }] }, files: [BOT_PHOTO, BOT_VIDEO], at: AT } as MensajeEnPantalla;
+
+function BotFileBanner(props: { view: ClientWhatsappView }) {
+  const ask = useWhatsappAsk({ view: props.view, target, chatId: 'c1', messages: [...MESSAGES, observation], reload });
+  return (
+    <>
+      <button type="button" data-testid="abrir-video" onClick={() => ask.openBotFile({ seq: 9, place: 1, file: BOT_VIDEO, caption: 'Fisura en la losa\nUbicación: Eje 3' })} />
+      <WhatsappOfferBanner ask={ask} />
+      <p data-testid="aviso">{ask.notice}</p>
+    </>
+  );
+}
+
+describe('a bot photo or video to the group, with its message to edit (José 25/12)', () => {
+  it('opens with that one file and the observation already written', () => {
+    // Act
+    render(<BotFileBanner view={view()} />);
+    fireEvent.click(screen.getByTestId('abrir-video'));
+    // Assert
+    expect(question()).toContain('¿Enviamos este video al grupo');
+    expect(screen.getByTestId('banner-whatsapp-miniatura-9').querySelector('img')).toHaveAttribute('src', BOT_VIDEO.thumbUrl);
+    expect((screen.getByTestId('banner-whatsapp-mensaje') as HTMLTextAreaElement).value).toBe('Fisura en la losa\nUbicación: Eje 3');
+  });
+
+  it('«Enviar» sends that place of that message with the edited message, and nothing waits', async () => {
+    // Arrange
+    vi.useFakeTimers();
+    const fetchMock = reply(202, { ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<BotFileBanner view={view()} />);
+    fireEvent.click(screen.getByTestId('abrir-video'));
+    fireEvent.change(screen.getByTestId('banner-whatsapp-mensaje'), { target: { value: 'Fisura en la losa, lado norte' } });
+    // Act
+    fireEvent.click(screen.getByTestId('banner-whatsapp-si'));
+    await act(async () => vi.advanceTimersByTime(5000));
+    // Assert
+    expect(bodies(fetchMock)).toEqual([{ seqs: [9], answer: 'send', groupKey: GROUP.id, message: 'Fisura en la losa, lado norte', file: 1 }]);
   });
 });

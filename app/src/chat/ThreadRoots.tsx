@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { MessageCircle } from 'lucide-react-native';
-import { botMessageParts, formatClock } from '@lilachat/shared';
+import { botFileCaption, botMessageParts, formatClock } from '@lilachat/shared';
 import { Avatar } from '../ui/Avatar';
 import { useColores } from '../ui/tema';
 import { WhatsappMarkRow } from '../spaces/clients/whatsapp/WhatsappMark';
@@ -37,7 +37,7 @@ function ThreadRootBody(props: { root: ChatMessage; jwt: string; me: string; nam
   if (root.deletedAt) return <Text className={props.textClass}>Se eliminó este mensaje</Text>;
   // An app's card, so its lane rows switch the lane here (José 23/12: the order's plant and site threads).
   const bot = botMessageParts(root);
-  if (bot?.card) return <><BotCardView card={bot.card} chatId={root.chatId} seq={root.seq} jwt={props.jwt} visitId={root.clientRef?.visitId} clientRef={root.clientRef} />{bot.files ? <BotFilesAlbum seq={root.seq} files={bot.files} /> : null}</>;
+  if (bot?.card) return <><BotCardView card={bot.card} chatId={root.chatId} seq={root.seq} jwt={props.jwt} visitId={root.clientRef?.visitId} clientRef={root.clientRef} />{bot.files ? <BotFilesAlbum seq={root.seq} files={bot.files} caption={botFileCaption(bot.card)} /> : null}</>;
   return (
     <>
       {root.media ? <MessageMedia item={root} mine={false} flat onOpen={props.onOpenPhoto} /> : null}

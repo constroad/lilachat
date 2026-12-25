@@ -1,4 +1,5 @@
 import { isAlbumId } from './albums.js';
+import { BLOCK_LIMITS } from './botBlocks.js';
 
 /**
  * The client's WhatsApp group from its channel (José 23/12): after photos or videos land in a client's channel an
@@ -24,7 +25,7 @@ export type WhatsappAnswer = 'send' | 'later' | 'skip';
 /** What waits after «Ahora no», and the mark of each recent photo or video (its bubble's chip). */
 export type WhatsappPending = { seqs: number[] } & WhatsappCounts;
 export type WhatsappMark = { seq: number; status: WhatsappForwardStatus; group?: string };
-export type WhatsappSendRequest = { seqs: number[]; answer: WhatsappAnswer; groupKey?: string; serviceId?: string; /** Optional text that goes with the files (José 23/12). */ message?: string };
+export type WhatsappSendRequest = { seqs: number[]; answer: WhatsappAnswer; groupKey?: string; serviceId?: string; /** Optional text that goes with the files (José 23/12). */ message?: string; /** One photo or video of a bot message, by its place in `files` (José 25/12, `whatsappBotFiles.ts`). */ file?: number };
 export type WhatsappTextRequest = { text: string; groupKey: string; serviceId?: string };
 
 /** Only what was posted in the last hours is offered: an old photo never asks again (and the banner starts empty). */
@@ -226,6 +227,9 @@ function whatGoes({ photos, videos, files }: WhatsappCounts): string {
 export const whatsappOfferQuestion = (counts: WhatsappCounts, groupName: string): string => `¿Enviamos ${whatGoes(counts)} al grupo de WhatsApp con el cliente «${groupName}»?`;
 export const whatsappSentLine = (count: number, groupName: string): string => `${count === 1 ? 'Enviado' : `${count} enviados`} al grupo «${groupName}»`;
 
+/** A file's place in a bot message (`whatsappBotFiles.ts`): 0 up to the gallery's limit. */
+export const isBotFilePlace = (raw: unknown): raw is number => Number.isInteger(raw) && (raw as number) >= 0 && (raw as number) < BLOCK_LIMITS.gallery;
+
 const keyOf = (raw: unknown): string | undefined => {
   const key = trimmed(raw, 120);
   return GROUP_JID.test(key) ? key : undefined;
@@ -237,12 +241,15 @@ export function whatsappSendRequestOf(raw: unknown): WhatsappSendRequest | null 
   const body = record(raw);
   const seqs = Array.isArray(body.seqs) ? [...new Set(body.seqs.filter((one): one is number => Number.isInteger(one) && one > 0))].sort((a, b) => a - b) : [];
   if (!seqs.length || seqs.length > WHATSAPP_SEND_MAX || (body.answer !== 'send' && body.answer !== 'later' && body.answer !== 'skip')) return null;
-  if (body.answer !== 'send') return { seqs, answer: body.answer };
+  if (body.answer !== 'send') return body.file === undefined ? { seqs, answer: body.answer } : null;
   const groupKey = keyOf(body.groupKey);
   const serviceId = serviceOf(body.serviceId);
   const message = typeof body.message === 'string' ? body.message.trim() : '';
   if (!groupKey || message.length > WHATSAPP_CAPTION_MAX) return null;
-  return { seqs, answer: 'send', groupKey, ...(serviceId ? { serviceId } : {}), ...(message ? { message } : {}) };
+  // A bot's photo goes one at a time: one message, one place in its files.
+  if (body.file !== undefined && (!isBotFilePlace(body.file) || seqs.length !== 1)) return null;
+  const file = body.file as number | undefined;
+  return { seqs, answer: 'send', groupKey, ...(serviceId ? { serviceId } : {}), ...(message ? { message } : {}), ...(file !== undefined ? { file } : {}) };
 }
 
 /** A message for the group, as an admin wrote it in the tab. */

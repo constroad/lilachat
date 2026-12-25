@@ -157,6 +157,10 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
     sin enviar.
   - Desde un hilo también (25/12, APK y web): la raíz y las respuestas lo ofrecen y llevan su marca; detalle en
     `chat-hilos.md`. El server no cambió: la respuesta de un hilo es un `seq` más del mismo chat.
+  - **Foto o video de un bot, uno a uno (25/12):** el visor del álbum de un bot trae «Enviar al grupo de WhatsApp»
+    (APK: también toque largo). Hoja/diálogo de siempre con esa foto y el mensaje ya escrito (título +
+    «Ubicación: …», `botFileCaption`). Server: `forward` acepta `file` (lugar en `files`) con un `seq`; marca por
+    lugar en `message.whatsappFiles.<n>` (no sale dos veces). Sin marca bajo la foto del bot (deuda).
   - La animación está en `index.css`, dentro de `prefers-reduced-motion: no-preference`.
   - E2E local en verde el 23/12. Con una foto quitada y un mensaje, «Enviar 3» mostró «Deshacer»; a los 5 s llegaron
     3 archivos a Portal y quedó 1 pendiente, con la píldora, la tarjeta y la marca «2 en el grupo · 1 sin enviar».

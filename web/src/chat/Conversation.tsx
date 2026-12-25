@@ -233,10 +233,10 @@ export function Conversation(props: {
   const askMessages = useMemo(() => (visibleMessages ? withThreadMessages(visibleMessages, threadRoot, threadReplies) : null), [visibleMessages, threadRoot, threadReplies]);
   const whatsappAsk = useWhatsappAsk({ view: whatsapp.view, target: whatsappTarget, chatId: chat.id, messages: askMessages, reload: whatsapp.reload });
   const whatsappGroupName = whatsappTarget ? whatsappAsk.choice?.group.name : undefined;
-  const { marks: whatsappMarkMap, offerFor: whatsappOfferFor } = whatsappAsk;
+  const { marks: whatsappMarkMap, offerFor: whatsappOfferFor, openBotFile: whatsappBotFile } = whatsappAsk;
   const whatsappMarks = useMemo<WhatsappMarksValue | null>(
-    () => (whatsappGroupName ? { marks: whatsappMarkMap, groupName: whatsappGroupName, offerFor: whatsappOfferFor } : null),
-    [whatsappGroupName, whatsappMarkMap, whatsappOfferFor]
+    () => (whatsappGroupName ? { marks: whatsappMarkMap, groupName: whatsappGroupName, offerFor: whatsappOfferFor, sendBotFile: whatsappBotFile } : null),
+    [whatsappGroupName, whatsappMarkMap, whatsappOfferFor, whatsappBotFile]
   );
   const { onWhatsappMarks } = props;
   useEffect(() => {

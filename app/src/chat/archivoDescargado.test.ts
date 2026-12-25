@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extensionDe, nombreDeArchivo, nombreLimpio, openableMime } from './archivoDescargado';
+import { extensionDe, nombreDeArchivo, nombreLimpio, openableMime, openCopyPath } from './archivoDescargado';
 
 describe('extensionDe', () => {
   it('mapea los tipos que manejamos', () => {
@@ -142,5 +142,22 @@ describe('openableMime', () => {
   it('an unknown extension falls back to any app that takes files', () => {
     expect(openableMime('application/octet-stream', 'datos.xyz')).toBe('*/*');
     expect(openableMime(undefined, 'sin-extension')).toBe('*/*');
+  });
+});
+
+describe('openCopyPath', () => {
+  const doc = { url: 'https://obrix.constroad.com/media/chat/a/informe.docx', cuando: new Date(2026, 11, 25, 9, 5), mime: 'application/octet-stream', seq: 4, original: 'Informe final (1).docx' };
+
+  it('keeps one copy per FILE with its own name: a second «Abrir» does not download again (José 25/12)', () => {
+    // Act
+    const first = openCopyPath(doc);
+    // Assert
+    expect(first).toMatch(/^abrir\/[a-z0-9]+-[a-z0-9]+\/Informe_final_1_.docx$/);
+    expect(openCopyPath({ ...doc })).toBe(first);
+  });
+
+  it('two files with the same name in different chats do not share a copy', () => {
+    // Act / Assert
+    expect(openCopyPath({ ...doc, url: 'https://obrix.constroad.com/media/chat/b/informe.docx' })).not.toBe(openCopyPath(doc));
   });
 });

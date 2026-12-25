@@ -15,6 +15,7 @@ import { CameraHost } from './src/chat/camara/CameraHost';
 import { GifStickerEditorHost } from './src/chat/stickers/GifStickerEditorHost';
 import { StickerLinkHost } from './src/chat/stickers/StickerLinkHost';
 import { AskHost } from './src/ui/ask/AskHost';
+import { FileOpeningHost } from './src/chat/FileOpeningHost';
 import './global.css';
 import { listChats, olvidarPushDeEsteTelefono, refreshSession } from './src/api/client';
 import { olvidarCola } from './src/chat/outboxStore';
@@ -175,6 +176,8 @@ export default function App() {
           <StickerLinkHost />
           {/* José 26/11: a chat's GIF opens the sticker editor, from any chat, thread or channel. */}
           <GifStickerEditorHost />
+          {/* José 25/12: what «Abrir» is downloading, with its progress, over any screen. */}
+          <FileOpeningHost />
           {/* José 16/12: every question and notice of the app, in its own card and over everything. */}
           <AskHost />
         </ErrorBoundary>

@@ -128,3 +128,23 @@ export function openableMime(mime: string | undefined, fileName: string): string
   const extension = nombreLimpio(fileName).split('.').pop()?.toLowerCase() ?? '';
   return (fileName.includes('.') && TYPE_BY_EXTENSION[extension]) || '*/*';
 }
+
+const HASH_SEED = 5381;
+const HASH_SHIFT = 5;
+const HASH_RADIX = 36;
+
+/** A short, stable name for an address (djb2 and its length): the folder of that file's copy. */
+function addressKey(url: string): string {
+  let hash = HASH_SEED;
+  for (let index = 0; index < url.length; index += 1) hash = ((hash << HASH_SHIFT) + hash + url.charCodeAt(index)) >>> 0;
+  return `${hash.toString(HASH_RADIX)}-${url.length.toString(HASH_RADIX)}`;
+}
+
+/**
+ * Where «Abrir» and «Compartir» keep a file's working copy, under the cache (José 25/12: every «Abrir» downloaded
+ * it again before the app chooser showed up). One folder per ADDRESS, so two «informe.docx» of different chats never
+ * mix, and inside it the file's own name, which is what the other app shows.
+ */
+export function openCopyPath(params: { url: string; cuando: Date; mime?: string; seq: number; original?: string }): string {
+  return `abrir/${addressKey(params.url)}/${nombreDeArchivo(params)}`;
+}

@@ -134,6 +134,14 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Tocar ofrece «Abrir» o «Descargar» (17/11): `fileActions.ts`.
   - «Abrir» deduce el tipo por la extensión (kml, kmz, xlsx, docx, dwg…). Si nadie lo abre, sale la hoja de compartir.
   - «Descargar» usa el descargador del teléfono; queda en Descargas con su nombre (`archivoDescargado.ts`).
+  - **«Abrir» rápido (25/12, José: «demora una vida hasta que sale abrir con alguna app»).** Cada «Abrir» bajaba el
+    archivo entero a la cache, sin nada en pantalla, y recién entonces salía la lista de apps; la vez siguiente lo bajaba
+    otra vez. Ahora `guardarYCompartir.ts › bajarACache` guarda UNA copia por dirección (`openCopyPath`:
+    `cache/abrir/<clave>/<nombre>`) y la reusa: la segunda vez la lista sale al instante. La primera baja a `.part` con
+    `createDownloadResumable` y `FileOpeningHost.tsx` (montado en `App.tsx`, sobre cualquier visor) muestra el nombre,
+    «Descargando… 45 %», la barra y «Cancelar» (`fileOpening.ts`); no aparece si tarda menos de 250 ms. Cancelar no es
+    un error. Lo usan también «Compartir» y «Guardar en la galería». Log sin datos: `[open-file] ready {ms, cached}`.
+    El host de producción entrega 0,7–3 MB/s medido desde la oficina (bundle web de 2,7 MB: 0,9–3,7 s).
 - Visor de PDF en la app (pendiente 7): `pdf/PdfViewerScreen.tsx`, `PdfPageView.tsx`, `usePdfDocument.ts`, `usePdfViewer.tsx`, `pdfSource.ts`.
 - Zoom con dos dedos en el visor (17/11): `pdf/pdfLayout.ts`. Al soltar salta a 100, 125, 150, 200, 250 o 300 %.
 - Doble toque en el visor (18/11): de 100 % pasa a 200 % sobre el punto tocado; desde cualquier otro zoom vuelve a 100 % (`zoomAfterDoubleTap`).

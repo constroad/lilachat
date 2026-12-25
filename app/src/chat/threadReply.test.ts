@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { failedReplyOf, isThreadMediaReply, threadCanPaste, pendingOfThread, replyRowOf, threadBotContentOf, threadPhotoMessages, threadUploadTarget } from './threadReply';
+import { describe, expect, it, vi } from 'vitest';
+import { failedReplyOf, isThreadMediaReply, threadCanPaste, threadSendToGroup, pendingOfThread, replyRowOf, threadBotContentOf, threadPhotoMessages, threadUploadTarget } from './threadReply';
 import type { ChatMessage } from './useChat';
 
 const sent = (seq: number) => ({ seq });
@@ -111,6 +111,30 @@ describe('threadBotContentOf', () => {
     expect(threadBotContentOf({ seq: 43, kind: 'text', body: 'hola' } as unknown as ChatMessage)).toBeNull();
     expect(threadBotContentOf({ ...progressReply, deletedAt: '2026-11-28T09:02:00Z' } as unknown as ChatMessage)).toBeNull();
     expect(threadBotContentOf({ clientKey: 'k', pending: true, body: 'x' } as unknown as ChatMessage)).toBeNull();
+  });
+});
+
+/** José 25/12: «desde un hilo también podemos enviar al grupo de WhatsApp como lo hacemos desde el chat principal?» */
+describe('threadSendToGroup', () => {
+  const photoReply = { seq: 41, kind: 'image', hiloDe: 40, media: { mediaId: 'm41', mime: 'image/jpeg', url: 'https://media.test/41.jpg' } } as unknown as ChatMessage;
+
+  it('a photo, video or document of the thread offers it, with its own seq', () => {
+    // Arrange
+    const send = vi.fn();
+    // Act
+    const action = threadSendToGroup(photoReply, send);
+    action?.();
+    // Assert
+    expect(send).toHaveBeenCalledWith([41]);
+  });
+
+  it('not without the channel\'s action (not an admin, no group), nor on a text, a bot\'s file or a pending reply', () => {
+    const send = vi.fn();
+    expect(threadSendToGroup(photoReply, undefined)).toBeUndefined();
+    expect(threadSendToGroup({ seq: 42, kind: 'text', body: 'hola' } as unknown as ChatMessage, send)).toBeUndefined();
+    expect(threadSendToGroup({ ...photoReply, bot: true } as unknown as ChatMessage, send)).toBeUndefined();
+    expect(threadSendToGroup({ clientKey: 'k', pending: true, kind: 'image' } as never, send)).toBeUndefined();
+    expect(threadSendToGroup(null, send)).toBeUndefined();
   });
 });
 

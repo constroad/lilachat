@@ -1,4 +1,4 @@
-import { botMessageParts, type BotMessageParts, type MessageTarget } from '@lilachat/shared';
+import { botMessageParts, isWhatsappForwardable, type BotMessageParts, type MessageTarget } from '@lilachat/shared';
 import { isPending, type Row } from './rowKinds';
 import type { ChatMessage } from './useChat';
 
@@ -29,6 +29,15 @@ export type ThreadBotContent = BotMessageParts<NonNullable<ChatMessage['card']>,
  */
 export function threadBotContentOf(row: Row): ThreadBotContent | null {
   return isPending(row) ? null : botMessageParts(row);
+}
+
+/**
+ * «Enviar al grupo de WhatsApp» on a thread's root or reply (José 25/12), as the chat's selection bar: only with the
+ * channel's action (a space admin, a client with a group) and on a person's photo, video or document.
+ */
+export function threadSendToGroup(row: Row | null, send: ((seqs: number[]) => void) | undefined): (() => void) | undefined {
+  if (!send || !row || isPending(row) || !isWhatsappForwardable(row)) return undefined;
+  return () => send([row.seq]);
 }
 
 /** Where a photo, video or file attached in a thread goes (José 06/12): the thread, and the chat only if asked. */

@@ -114,6 +114,8 @@ bash "${G}scripts/emu.sh" down                   # desde la misma carpeta; apaga
 - `lilachat-qa` tenía un build de DEBUG (otra firma). Nunca `pm clear` ni desinstalar ahí:
   se pierde la sesión. `adb install -r` sí la conserva. **25/12:** tiene el release 0.1.199 (sin
   `DEBUGGABLE`, instalado el 24/12): no carga Metro y un debug no instala encima sin desinstalar.
+  Tampoco hay un APK debug de Obrix compilado en el disco (`app/android` no existe): hay que compilarlo,
+  con ≥ 6 GB libres, e instalarlo en un AVD sin Obrix (`lilarte-tablet`).
 - El AVD vuelve a su instantánea al arrancar: mira el `versionCode` cada vez.
 - Sin red: `adb -s "$S" shell svc wifi disable` y `svc data disable`; después `enable`.
   Antes de culpar a Metro: `adb -s "$S" shell ping -c 1 10.0.2.2`.

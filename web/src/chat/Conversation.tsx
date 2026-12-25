@@ -32,7 +32,7 @@ import { useWorkPlanWeb, WorkPlanWeb } from './workPlan/WorkPlanWeb';
 import { mapDepsOf } from '../spaces/clients/ServiceMapWeb';
 import { PendingWeb, TaskDetailWeb, type OpenTask } from './workPlan/WorkListsWeb';
 import { ClientAccountWeb } from '../spaces/clients/ClientAccountWeb';
-import { channelTabsFor, checklistHoldsPending, hasWhatsappGroup, pendingTasks, type ChannelLinks, type ChannelTab, type WorkStage } from '@lilachat/shared';
+import { channelTabsFor, checklistHoldsPending, hasWhatsappGroup, pendingTasks, withThreadMessages, type ChannelLinks, type ChannelTab, type WorkStage } from '@lilachat/shared';
 import { useClientWhatsapp } from '../spaces/clients/whatsapp/clientWhatsappStore';
 import { ClientWhatsappTab, WhatsappOfferBanner } from '../spaces/clients/whatsapp/ClientWhatsappWeb';
 import { useWhatsappAsk } from '../spaces/clients/whatsapp/useWhatsappAsk';
@@ -147,6 +147,10 @@ export function Conversation(props: {
   spaceName?: string;
   /** The space's apps: its «Información» is the same detail as the directory's, with Ajustes for an admin (pending 99). */
   spaceApps?: SpaceApps;
+  /** The thread open beside it (José 25/12): «Enviar al grupo de WhatsApp» from it finds its root and replies. */
+  thread?: { root: MensajeEnPantalla | null; replies: readonly MensajeEnPantalla[] };
+  /** The WhatsApp marks and menu offer, for the thread panel, which lives outside this tree. */
+  onWhatsappMarks?: (marks: WhatsappMarksValue | null) => void;
 }) {
   const { chat } = props;
   const unreadAtOpen = useUnreadAtOpen(chat.id, chat.unread);
@@ -224,13 +228,21 @@ export function Conversation(props: {
   // R31/10-B6: what passed its time is not drawn, even before the server sweeps it.
   const visibleMessages = useWithoutDisappeared(props.mensajes);
   // José 23/12: the banner's ask set, the pill, each photo's chip and its menu item — only for an admin (the GET answers only them).
-  const whatsappAsk = useWhatsappAsk({ view: whatsapp.view, target: whatsappTarget, chatId: chat.id, messages: visibleMessages, reload: whatsapp.reload });
+  const threadRoot = props.thread?.root;
+  const threadReplies = props.thread?.replies;
+  const askMessages = useMemo(() => (visibleMessages ? withThreadMessages(visibleMessages, threadRoot, threadReplies) : null), [visibleMessages, threadRoot, threadReplies]);
+  const whatsappAsk = useWhatsappAsk({ view: whatsapp.view, target: whatsappTarget, chatId: chat.id, messages: askMessages, reload: whatsapp.reload });
   const whatsappGroupName = whatsappTarget ? whatsappAsk.choice?.group.name : undefined;
   const { marks: whatsappMarkMap, offerFor: whatsappOfferFor } = whatsappAsk;
   const whatsappMarks = useMemo<WhatsappMarksValue | null>(
     () => (whatsappGroupName ? { marks: whatsappMarkMap, groupName: whatsappGroupName, offerFor: whatsappOfferFor } : null),
     [whatsappGroupName, whatsappMarkMap, whatsappOfferFor]
   );
+  const { onWhatsappMarks } = props;
+  useEffect(() => {
+    onWhatsappMarks?.(whatsappMarks);
+    return () => onWhatsappMarks?.(null);
+  }, [onWhatsappMarks, whatsappMarks]);
   const sendPendingFromTab = (seqs: number[]) => {
     setChannelTab('chat');
     whatsappAsk.open(seqs);

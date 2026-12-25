@@ -10,7 +10,7 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useScrollConTeclado } from './useScrollConTeclado';
 import { ChatKeyboardArea } from './ChatBottom';
 import { ArrowLeft, Camera, ClipboardCheck, Smile, Square, SquareCheck } from 'lucide-react-native';
-import { botMessageParts, checklistMembers, formatClock, memberBadge, drawsAsList, miReaccion, primerEnlace, puedeEditar, puedeReaccionar, resolveDeliveryState, type DeliveryState, type MemberPill } from '@lilachat/shared';
+import { checklistMembers, formatClock, memberBadge, drawsAsList, miReaccion, primerEnlace, puedeEditar, puedeReaccionar, resolveDeliveryState, type DeliveryState, type MemberPill } from '@lilachat/shared';
 import type { MencionElegida, MencionEnMensaje } from '@lilachat/shared';
 import { useMenciones, type MentionableMember } from './useMenciones';
 import { SugerenciasDeMencion } from './SugerenciasDeMencion';
@@ -21,23 +21,22 @@ import { ChecklistEnElChat } from './ChecklistEnElChat';
 import { CreateChecklistScreen } from '../agenda/CreateChecklistScreen';
 import { FLAT_INDENT, FlatMessageRow } from './FlatMessageRow';
 import { useGroupsAsList } from '../ui/groupsAsList';
-import { Avatar } from '../ui/Avatar';
 import { useMargenes } from '../ui/useMargenes';
 import { useColores } from '../ui/tema';
 import { colorDeAutor } from './burbuja';
 import { ThreadMediaReply } from './ThreadMediaReply';
 import { TextoConHora } from './TextoConHora';
-import { TarjetaDelChat } from './TarjetaDelChat';
 import { MessageMedia } from './MessageMedia';
 import { useThreadPhotoViewer } from './useThreadPhotoViewer';
-import { TextoConEnlaces } from './TextoConEnlaces';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import type { ChatMessage, PendingMessage } from './useChat';
 import type { RespuestaDeReaccion } from './useCambiosDeMensajes';
 import { BarraDeReacciones } from './reacciones/BarraDeReacciones';
 import { PastillaDeReacciones } from './reacciones/PastillaDeReacciones';
 import { useReaccionesEnPantalla } from './reacciones/useReaccionesEnPantalla';
-import { failedReplyOf, isThreadMediaReply, replyRowOf, threadBotContentOf, threadCanPaste } from './threadReply';
+import { failedReplyOf, isThreadMediaReply, replyRowOf, threadBotContentOf, threadCanPaste, threadSendToGroup } from './threadReply';
+import { FlatThreadRoot, ThreadHeader } from './ThreadRoots';
+import { WhatsappMarkContext, type WhatsappMarkContextValue } from '../spaces/clients/whatsapp/WhatsappMark';
 import { FailedSendNotice } from './FailedSendNotice';
 import { BotCardView } from './BotCardView';
 import { BotFilesAlbum } from './BotFilesAlbum';
@@ -117,6 +116,8 @@ export function HiloScreen(props: {
   lane?: ThreadLane;
   /** Opens a thread, in a lane or whole: a lane row of the root switches the lane, «Ver todo el hilo» drops it. */
   onOpenThread?: (root: number, lane?: ThreadLane) => void;
+  /** A client's channel (José 25/12): the marks under its photos and «Enviar al grupo de WhatsApp», as in the chat. */
+  whatsapp?: { marks: WhatsappMarkContextValue | null; sendToGroup?: (seqs: number[]) => void };
 }) {
   const tarjetas = useMemo(() => ({ runLine: props.runLine, openThread: props.onOpenThread }), [props.runLine, props.onOpenThread]);
   const view = threadViewOf(props.respuestas, props.lane);
@@ -227,6 +228,15 @@ export function HiloScreen(props: {
       { text: 'Eliminar para todos', style: 'destructive', onPress: () => props.onDelete?.(seq) },
     ]);
   };
+  // «Enviar al grupo de WhatsApp» from a reply's bar (José 25/12): the bar closes and the channel's sheet opens.
+  const sendToGroupOf = (reply: ChatMessage) => {
+    const send = threadSendToGroup(reply, props.whatsapp?.sendToGroup);
+    if (!send) return undefined;
+    return () => {
+      setBarraEn(null);
+      send();
+    };
+  };
   const canDelete = (reply: ChatMessage) => Boolean(props.onDelete) && String(reply.senderId) === props.yo && !reply.deletedAt;
   const canEdit = (reply: ChatMessage) =>
     !reply.ref && puedeEditar({ yo: props.yo, autor: String(reply.senderId), kind: reply.kind, eliminado: Boolean(reply.deletedAt), secreto: false, enviadoEn: reply.at, ahora: Date.now() }).permitido;
@@ -256,6 +266,8 @@ export function HiloScreen(props: {
   return (
     <AccionesDeTarjetaContext.Provider value={tarjetas}>
     <Modal visible={props.raiz !== null} animationType="slide" onRequestClose={props.onCerrar}>
+      {/* Inside the modal: an overlay keeps only the bridged contexts (`contextBridge.tsx`). */}
+      <WhatsappMarkContext.Provider value={props.whatsapp?.marks ?? null}>
       <ChatKeyboardArea style={{ flex: 1 }}>
       <View className="flex-1 bg-background" testID="pantalla-hilo">
         <View className="flex-row items-center gap-2 border-b border-outline/10 bg-surface px-2 pb-2" style={{ paddingTop: margenes.cabecera }}>
@@ -290,9 +302,9 @@ export function HiloScreen(props: {
             {...listEnd.gestures}
             onScrollToIndexFailed={(fallo) => setTimeout(() => lista.current?.scrollToOffset({ offset: fallo.averageItemLength * fallo.index, animated: false }), 100)}
             ListHeaderComponent={flat ? (
-              <FlatThreadRoot root={props.raiz} name={props.nombres.get(String(props.raiz.senderId)) ?? nombreDe(String(props.raiz.senderId))} photo={props.fotos.get(String(props.raiz.senderId))} badge={badgeOf(String(props.raiz.senderId))} count={view.replies.length} myUserId={props.yo} names={props.nombres} jwt={props.jwt} onOpenPhoto={photoViewer.open} />
+              <FlatThreadRoot root={props.raiz} name={props.nombres.get(String(props.raiz.senderId)) ?? nombreDe(String(props.raiz.senderId))} photo={props.fotos.get(String(props.raiz.senderId))} badge={badgeOf(String(props.raiz.senderId))} count={view.replies.length} myUserId={props.yo} names={props.nombres} jwt={props.jwt} onOpenPhoto={photoViewer.open} onSendToGroup={threadSendToGroup(props.raiz, props.whatsapp?.sendToGroup)} />
             ) : (
-              <ThreadHeader root={props.raiz} name={nombreDe(String(props.raiz.senderId))} photo={props.fotos.get(String(props.raiz.senderId))} count={view.replies.length} jwt={props.jwt} me={props.yo} names={props.nombres} onOpenPhoto={photoViewer.open} />
+              <ThreadHeader root={props.raiz} name={nombreDe(String(props.raiz.senderId))} photo={props.fotos.get(String(props.raiz.senderId))} count={view.replies.length} jwt={props.jwt} me={props.yo} names={props.nombres} onOpenPhoto={photoViewer.open} onSendToGroup={threadSendToGroup(props.raiz, props.whatsapp?.sendToGroup)} />
             )}
             ListEmptyComponent={view.empty ? <Text testID="carril-vacio" className="py-6 text-center text-[13px] text-on-surface-variant">{view.empty}</Text> : null}
             renderItem={({ item, index }) => {
@@ -304,7 +316,7 @@ export function HiloScreen(props: {
                 return (
                   <View className={confirmada && highlighted === confirmada.seq ? 'rounded-lg bg-primary/15' : undefined}>
                     {confirmada && barraEn === confirmada.seq ? (
-                      <BarraDeReacciones seq={confirmada.seq} mia={mia} conAvatar={false} indent={FLAT_INDENT} miEmoji={miReaccion(confirmada.reacciones, props.yo)} onElegir={reacciones.elegir} onMas={reacciones.masEmojis} onEditar={canEdit(confirmada) ? startEditing : undefined} onDelete={canDelete(confirmada) ? confirmDelete : undefined} />
+                      <BarraDeReacciones seq={confirmada.seq} mia={mia} conAvatar={false} indent={FLAT_INDENT} miEmoji={miReaccion(confirmada.reacciones, props.yo)} onElegir={reacciones.elegir} onMas={reacciones.masEmojis} onEditar={canEdit(confirmada) ? startEditing : undefined} onDelete={canDelete(confirmada) ? confirmDelete : undefined} onWhatsapp={sendToGroupOf(confirmada)} />
                     ) : null}
                     <FlatMessageRow
                       item={item}
@@ -343,7 +355,7 @@ export function HiloScreen(props: {
               return (
                 <View className={confirmada && highlighted === confirmada.seq ? 'rounded-lg bg-primary/15' : undefined}>
                   {confirmada && barraEn === confirmada.seq ? (
-                    <BarraDeReacciones seq={confirmada.seq} mia={mia} conAvatar={false} miEmoji={miReaccion(confirmada.reacciones, props.yo)} onElegir={reacciones.elegir} onMas={reacciones.masEmojis} onEditar={canEdit(confirmada) ? startEditing : undefined} onDelete={canDelete(confirmada) ? confirmDelete : undefined} />
+                    <BarraDeReacciones seq={confirmada.seq} mia={mia} conAvatar={false} miEmoji={miReaccion(confirmada.reacciones, props.yo)} onElegir={reacciones.elegir} onMas={reacciones.masEmojis} onEditar={canEdit(confirmada) ? startEditing : undefined} onDelete={canDelete(confirmada) ? confirmDelete : undefined} onWhatsapp={sendToGroupOf(confirmada)} />
                   ) : null}
                   {mediaReply ?? (
                   <BurbujaDelHilo
@@ -454,80 +466,9 @@ export function HiloScreen(props: {
       ) : null}
       {photoViewer.viewer}
       {attach.overlays}
+      </WhatsappMarkContext.Provider>
     </Modal>
     </AccionesDeTarjetaContext.Provider>
-  );
-}
-
-/**
- * The root of a thread in the Slack format (design `s-02-hilo-abierto`): the
- * message in a flat row with its role, and «N RESPUESTAS» with a line below.
- */
-/** A reminder, poll, event or checklist opens its thread as its card (Wilson, 30/10: it read as plain text). */
-const isCardRoot = (root: ChatMessage, jwt: string) => Boolean(root.ref && !root.deletedAt && jwt);
-
-/** What the root says (José 13/11: a voucher's thread read «Archivo»): its card, its photo or file with the caption, or its text. */
-function ThreadRootBody(props: { root: ChatMessage; jwt: string; me: string; names: ReadonlyMap<string, string>; textClass: string; onOpenPhoto?: (seq: number) => void }) {
-  const { root } = props;
-  if (isCardRoot(root, props.jwt)) return <TarjetaDelChat item={root} mia={false} jwt={props.jwt} yo={props.me} everyName={props.names} />;
-  if (root.deletedAt) return <Text className={props.textClass}>Se eliminó este mensaje</Text>;
-  // An app's card, so its lane rows switch the lane here (José 23/12: the order's plant and site threads).
-  const bot = botMessageParts(root);
-  if (bot?.card) return <><BotCardView card={bot.card} chatId={root.chatId} seq={root.seq} jwt={props.jwt} visitId={root.clientRef?.visitId} clientRef={root.clientRef} />{bot.files ? <BotFilesAlbum seq={root.seq} files={bot.files} /> : null}</>;
-  return (
-    <>
-      {root.media ? <MessageMedia item={root} mine={false} flat onOpen={props.onOpenPhoto} /> : null}
-      {root.body ? <Text className={props.textClass}><TextoConEnlaces texto={root.body} /></Text> : null}
-    </>
-  );
-}
-
-function FlatThreadRoot(props: { root: ChatMessage; name: string; photo?: string; badge: string | null; count: number; myUserId: string; names: ReadonlyMap<string, string>; jwt: string; onOpenPhoto?: (seq: number) => void }) {
-  const { root } = props;
-  return (
-    <View className="-mx-3 mb-1">
-      <View testID="raiz-del-hilo" className="flex-row gap-3 border-b border-outline/15 bg-surface px-3 pb-3 pt-1">
-        <Avatar nombre={props.name} foto={props.photo} tamano={40} />
-        <View className="min-w-0 flex-1">
-          <View className="flex-row flex-wrap items-center gap-x-2">
-            <Text className="text-[15px] font-bold text-on-surface">{props.name}</Text>
-            {props.badge ? (
-              <View className="rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5">
-                <Text className="text-[11px] font-bold uppercase tracking-wide text-primary">{props.badge}</Text>
-              </View>
-            ) : null}
-            <Text className="ml-auto text-[12px] text-on-surface-variant">{formatClock(root.at)}</Text>
-          </View>
-          <ThreadRootBody root={root} jwt={props.jwt} me={props.myUserId} names={props.names} textClass="mt-1 text-[15px] leading-[22px] text-on-surface" onOpenPhoto={props.onOpenPhoto} />
-        </View>
-      </View>
-      <View className="flex-row items-center gap-3 px-3 pt-3">
-        <Text className="text-[12px] font-bold uppercase tracking-wider text-on-surface-variant">{props.count === 1 ? '1 respuesta' : `${props.count} respuestas`}</Text>
-        <View className="h-px flex-1 bg-outline/15" />
-      </View>
-    </View>
-  );
-}
-
-function ThreadHeader(props: { root: ChatMessage; name: string; photo?: string; count: number; jwt: string; me: string; names: ReadonlyMap<string, string>; onOpenPhoto?: (seq: number) => void }) {
-  return (
-    <View className="mb-1 gap-2">
-      <View testID="raiz-del-hilo" className="flex-row gap-3 rounded-xl border border-outline/10 bg-surface p-3">
-        <Avatar nombre={props.name} foto={props.photo} tamano={36} />
-        <View className="min-w-0 flex-1">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-[14px] font-semibold text-on-surface">{props.name}</Text>
-            <Text className="text-[11px] text-on-surface-variant">{formatClock(props.root.at)}</Text>
-          </View>
-          <ThreadRootBody root={props.root} jwt={props.jwt} me={props.me} names={props.names} textClass="mt-0.5 text-[15px] text-on-surface" onOpenPhoto={props.onOpenPhoto} />
-        </View>
-      </View>
-      <View className="flex-row items-center gap-3">
-        <View className="h-px flex-1 bg-outline/15" />
-        <Text className="text-[12px] text-on-surface-variant">{props.count === 1 ? '1 respuesta' : `${props.count} respuestas`}</Text>
-        <View className="h-px flex-1 bg-outline/15" />
-      </View>
-    </View>
   );
 }
 

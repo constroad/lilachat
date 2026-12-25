@@ -195,6 +195,12 @@ export function withWhatsappThumbs<T extends { seq: number }>(messages: readonly
   return missing.length ? [...messages, ...missing].sort((a, b) => a.seq - b.seq) : messages;
 }
 
+/** The chat's messages plus an open thread's root and replies (José 25/12): «Enviar al grupo» from a thread finds them, their album and thumbnails. */
+export function withThreadMessages<T extends { seq: number }>(messages: readonly T[], root: T | null | undefined, replies: readonly T[] | undefined): readonly T[] {
+  const thread = [...(root ? [root] : []), ...(replies ?? [])].filter((one) => one.seq > 0);
+  return withWhatsappThumbs(messages, thread);
+}
+
 /**
  * «Enviar de nuevo» on a failed send of files in the tab (José 24/12): what of it has not reached the group nor is
  * on its way; nothing for a text, a send that went, or one whose photos all went since.

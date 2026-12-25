@@ -1,6 +1,6 @@
 import { createElement, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ToastAndroid } from 'react-native';
-import { hasWhatsappGroup, WHATSAPP_LOG_EVENT, withWhatsappThumbs, type SpaceClient } from '@lilachat/shared';
+import { hasWhatsappGroup, WHATSAPP_LOG_EVENT, withThreadMessages, withWhatsappThumbs, type SpaceClient } from '@lilachat/shared';
 import type { ChatMessage } from '../../../chat/useChat';
 import { alConectar, getSocket } from '../../../chat/socketClient';
 import { WhatsappSendSheet } from './WhatsappSendSheet';
@@ -61,6 +61,9 @@ function useWhatsappSheet(view: ClientWhatsappView | null, reload: () => Promise
   return { seqs, open, close, onSent };
 }
 
+/** The thread open over the chat, if any: its root and the replies already sent. */
+export type OpenThread = { root: ChatMessage | null; replies: readonly ChatMessage[] };
+
 export type ChannelWhatsapp = {
   hasWhatsapp: boolean;
   whatsappTarget: WhatsappTarget | null;
@@ -78,11 +81,13 @@ export type ChannelWhatsapp = {
 };
 
 /** The channel's WhatsApp group (José 23/12): whether it has one, the send sheet, the marks and the bar's action. */
-export function useChannelWhatsapp(enabled: boolean, client: SpaceClient | null, target: WhatsappTarget | null, chatId: string, messages: readonly ChatMessage[] | undefined): ChannelWhatsapp {
+export function useChannelWhatsapp(enabled: boolean, client: SpaceClient | null, target: WhatsappTarget | null, chatId: string, messages: readonly ChatMessage[] | undefined, thread?: OpenThread): ChannelWhatsapp {
   const hasWhatsapp = Boolean(enabled && target && client && hasWhatsappGroup(client));
   const whatsappTarget: WhatsappTarget | null = hasWhatsapp ? target : null;
-  const loaded = useMemo(() => messages ?? [], [messages]);
-  const lastMediaSeq = useMemo(() => lastMediaSeqOf(loaded), [loaded]);
+  const chatPage = useMemo(() => messages ?? [], [messages]);
+  const lastMediaSeq = useMemo(() => lastMediaSeqOf(chatPage), [chatPage]);
+  // An open thread's root and replies too (José 25/12): «Enviar al grupo» from the thread finds them and their thumbnails.
+  const loaded = useMemo(() => withThreadMessages(chatPage, thread?.root, thread?.replies), [chatPage, thread?.root, thread?.replies]);
   const whatsapp = useClientWhatsapp(whatsappTarget, chatId, lastMediaSeq);
   const { view } = whatsapp;
   // The chat's page plus the photos of what waits and what went that it has not loaded (José 24/12: empty squares).

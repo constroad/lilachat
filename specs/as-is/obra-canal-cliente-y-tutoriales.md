@@ -155,6 +155,8 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   - «Deshacer» deja todo pendiente («No se envió nada: quedan pendientes»).
   - El menú del mensaje trae «Enviar al grupo de WhatsApp» (`btn-enviar-al-grupo`) solo si queda algo del álbum
     sin enviar.
+  - Desde un hilo también (25/12, APK y web): la raíz y las respuestas lo ofrecen y llevan su marca; detalle en
+    `chat-hilos.md`. El server no cambió: la respuesta de un hilo es un `seq` más del mismo chat.
   - La animación está en `index.css`, dentro de `prefers-reduced-motion: no-preference`.
   - E2E local en verde el 23/12. Con una foto quitada y un mensaje, «Enviar 3» mostró «Deshacer»; a los 5 s llegaron
     3 archivos a Portal y quedó 1 pendiente, con la píldora, la tarjeta y la marca «2 en el grupo · 1 sin enviar».

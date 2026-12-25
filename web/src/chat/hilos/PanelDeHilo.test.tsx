@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ChatSummary, MensajeEnPantalla } from '../types';
 import { ConversacionContext, type ContextoDeLaConversacion } from '../contextoDeLaConversacion';
 import { PanelDeHilo } from './PanelDeHilo';
+import { WhatsappMarksContext, type WhatsappMarksValue } from '../../spaces/clients/whatsapp/WhatsappMarkChipWeb';
 
 const chat = { id: 'c1', kind: 'direct', name: 'Wilson', memberIds: ['yo', 'w'] } as unknown as ChatSummary;
 const raiz = { chatId: 'c1', seq: 1, senderId: 'w', clientKey: 'r1', kind: 'text', body: 'Hola', at: '2026-10-20T15:00:00.000Z' } as MensajeEnPantalla;
@@ -340,3 +341,41 @@ describe('PanelDeHilo', () => {
     });
   });
 });
+
+/** José 25/12: «desde un hilo también podemos enviar al grupo de WhatsApp como lo hacemos desde el chat principal?» */
+describe('«Enviar al grupo de WhatsApp» at the root of a thread', () => {
+  const photoRoot = { ...raiz, kind: 'image', body: undefined, media: { mediaId: 'm1', url: 'https://lila.example.com/m/avance.jpg', mime: 'image/jpeg', width: 420, height: 560 } } as unknown as MensajeEnPantalla;
+  const drawWith = (marks: WhatsappMarksValue | null) => {
+    Element.prototype.scrollIntoView = vi.fn();
+    render(
+      <ConversacionContext.Provider value={conversation}>
+        <WhatsappMarksContext.Provider value={marks}>
+          <PanelDeHilo chat={chat} raiz={photoRoot} respuestas={[]} yo="yo" nombres={new Map()} onEnviar={vi.fn()} onReintentar={vi.fn()} onDescartar={vi.fn()} onEdit={vi.fn()} onCerrar={vi.fn()} />
+        </WhatsappMarksContext.Provider>
+      </ConversacionContext.Provider>
+    );
+  };
+
+  it('an admin of a client with a group sends the root photo from the thread, as from the chat', async () => {
+    // Arrange
+    const send = vi.fn();
+    const offerFor = vi.fn(() => send);
+    drawWith({ marks: new Map(), groupName: 'Obra QA', offerFor });
+    // Act
+    await userEvent.click(screen.getByTestId('btn-enviar-al-grupo-raiz'));
+    // Assert
+    expect(offerFor).toHaveBeenCalledWith([photoRoot]);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing for who has no WhatsApp group', () => {
+    drawWith(null);
+    expect(screen.queryByTestId('btn-enviar-al-grupo-raiz')).toBeNull();
+  });
+
+  it('nothing when the photo already went (the channel offers nothing)', () => {
+    drawWith({ marks: new Map(), groupName: 'Obra QA', offerFor: () => undefined });
+    expect(screen.queryByTestId('btn-enviar-al-grupo-raiz')).toBeNull();
+  });
+});
+

@@ -250,7 +250,7 @@ export function ChatScreen({
   const runLine = encrypted || fueraDelGrupo || grupo.sendLock(credential.userId) ? undefined : commands.runCardLine;
   // Fuera del grupo no se listan miembros: ya no es «QA Ana, Vos».
   const otherStatus = usePresenceStatus(otherUserId);
-  const channelWork = useChannelWork({ enabled: Boolean(workspaceId && esGrupoChat && !appId && !encrypted), jwt: credential.jwt, chatId, channelName: nombreVisible, yo: credential.userId, names: nombresDelGrupo, apps: grupo.appIds, spaceId: workspaceId, onOpenRecord: (seq) => saltarA(seq, 'Ese registro está más arriba: sube para cargarlo.'), actions: commands.buttons, runAction: commands.appAnswers.runAction, messages });
+  const channelWork = useChannelWork({ enabled: Boolean(workspaceId && esGrupoChat && !appId && !encrypted), jwt: credential.jwt, chatId, channelName: nombreVisible, yo: credential.userId, names: nombresDelGrupo, apps: grupo.appIds, spaceId: workspaceId, onOpenRecord: (seq) => saltarA(seq, 'Ese registro está más arriba: sube para cargarlo.'), actions: commands.buttons, runAction: commands.appAnswers.runAction, messages, thread: { root: hilos.raiz, replies: hilos.respuestas } });
   // José 22/12: «Guardar en el Drive» of a client's channel: the bar's action, the bubble's chip and its sheet.
   const driveSave = useDriveSave({ client: channelWork.client, spaceId: workspaceId, jwt: credential.jwt, chatId, me: credential.userId, messages });
   // José 23/12: «Agregar al informe»: the bar's action (it pulses), the bubble's chip, its sheet and the toast with «Deshacer».
@@ -568,7 +568,7 @@ export function ChatScreen({
         mencionables={mencionables} onOutsideMentions={outsideMentions.notify} notice={outsideMentions.banner}
         onEnviar={(texto, enElChat, menciones) => send(texto, undefined, menciones, { de: hilos.abierto!, enElChat })}
         reaccionar={reaccionar} editar={editar} onDelete={eliminar}
-        onCerrar={hilos.cerrar} runLine={runLine} onFailed={alFallido}
+        onCerrar={hilos.cerrar} runLine={runLine} onFailed={alFallido} whatsapp={encrypted ? undefined : channelWork.whatsapp}
       />) : null}
       {reacciones.hojas}{messageMenu}
       {used.adjuntar ? (<AttachSheet

@@ -31,6 +31,7 @@ import { OutsideMentionNotice } from './OutsideMentionNotice';
 import { useMentionCandidatesWeb } from './useMentionCandidatesWeb';
 import { useOutsideMentionsWeb } from './useOutsideMentionsWeb';
 import { PanelBoundary } from '../ui/ErrorBoundary';
+import { WhatsappMarksContext, type WhatsappMarksValue } from '../spaces/clients/whatsapp/WhatsappMarkChipWeb';
 import { Conversation } from './Conversation';
 import { ConversacionContext, type ContextoDeLaConversacion } from './contextoDeLaConversacion';
 import { DialogoEliminar, DialogoInfo } from './DialogosDelMensaje';
@@ -135,6 +136,8 @@ export function ConversacionConAcciones(
     detail: detalle === null,
   });
   const [infoAbierta, setInfoAbierta] = useState(false);
+  // The channel's WhatsApp marks and «Enviar al grupo», read in the conversation and handed to the thread (José 25/12).
+  const [threadWhatsapp, setThreadWhatsapp] = useState<WhatsappMarksValue | null>(null);
   const [cardCommand, setCardCommand] = useState<CardCommand | null>(null);
   const shareCardCommand = useCallback((run: CardCommand | null) => setCardCommand(() => run), []);
   useEffect(() => {
@@ -295,6 +298,8 @@ export function ConversacionConAcciones(
       <VisitActionContext.Provider value={visitCard.open}>
       <Conversation
         {...props}
+        thread={hilos.raiz ? { root: hilos.raiz, replies: hilos.respuestas } : undefined}
+        onWhatsappMarks={setThreadWhatsapp}
         revealHeld={revealHeld}
         onCardCommand={shareCardCommand}
         onCreateReminder={!chat.encrypted && canManage ? props.onCreateReminder : undefined}
@@ -373,6 +378,7 @@ export function ConversacionConAcciones(
       {hilos.raiz ? (
         <PanelBoundary label="el hilo" onClose={hilos.cerrar}>
         <CardCommandContext.Provider value={cardCommand}>
+        <WhatsappMarksContext.Provider value={threadWhatsapp}>
         <PanelDeHilo
           chat={chat}
           raiz={hilos.raiz}
@@ -393,6 +399,7 @@ export function ConversacionConAcciones(
           stickers={chat.encrypted ? undefined : { jwt: props.jwt, me: yo, chatId: chat.id, chatName: chat.name ?? chat.phone ?? '' }}
           onCerrar={hilos.cerrar}
         />
+        </WhatsappMarksContext.Provider>
         </CardCommandContext.Provider>
         </PanelBoundary>
       ) : null}

@@ -15,7 +15,7 @@ import { ChecklistSegments } from './ChecklistSegments';
 import { ClientAccountPanel } from '../../spaces/clients/ClientAccountPanel';
 import type { ServiceAskTarget } from '../../spaces/clients/useServiceAsk';
 import { useColores } from '../../ui/tema';
-import { useChannelWhatsapp, type ChannelWhatsapp } from '../../spaces/clients/whatsapp/useClientWhatsapp';
+import { useChannelWhatsapp, type ChannelWhatsapp, type OpenThread } from '../../spaces/clients/whatsapp/useClientWhatsapp';
 import { ClientWhatsappPanel } from '../../spaces/clients/whatsapp/ClientWhatsapp';
 import type { ChatMessage } from '../useChat';
 import { useAvailableWidth } from '../../ui/availableWidth';
@@ -63,7 +63,7 @@ function useChannelTabBack(tab: Tab, setTab: (tab: Tab) => void): void {
  * the composer. An open service takes the whole chat, header included (José
  * 06/11), and its Drive lives there; the channel's files are in its media.
  */
-export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: string; channelName: string; yo: string; names: ReadonlyMap<string, string>; apps: ReadonlySet<string>; spaceId?: string; onOpenRecord?: (seq: number) => void; /** The client channel's buttons: a link is made with its action, in the chat (José 31/10). */ actions?: readonly ShortcutRow[]; runAction?: (row: ShortcutRow, values: ShortcutValues) => unknown; /** The chat's messages: the WhatsApp sheet's thumbnails, and its newest photo or video reads the marks again (José 23/12). */ messages?: readonly ChatMessage[] }): { tabs: ReactNode; panel: ReactNode; note: ReactNode; client: SpaceClient | null; /** An open service: the chat's header steps aside. */ fullScreen: boolean; /** José 23/12: the WhatsApp marks under the bubbles and the selection bar's «Enviar al grupo de WhatsApp». */ whatsapp: Pick<ChannelWhatsapp, 'marks' | 'sendToGroup'>; openOrderCard?: (seq: number) => void; openService?: (serviceId: string, reportId?: string) => void } {
+export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: string; channelName: string; yo: string; names: ReadonlyMap<string, string>; apps: ReadonlySet<string>; spaceId?: string; onOpenRecord?: (seq: number) => void; /** The client channel's buttons: a link is made with its action, in the chat (José 31/10). */ actions?: readonly ShortcutRow[]; runAction?: (row: ShortcutRow, values: ShortcutValues) => unknown; /** The chat's messages: the WhatsApp sheet's thumbnails, and its newest photo or video reads the marks again (José 23/12). */ messages?: readonly ChatMessage[]; /** The open thread: «Enviar al grupo» from it (José 25/12). */ thread?: OpenThread }): { tabs: ReactNode; panel: ReactNode; note: ReactNode; client: SpaceClient | null; /** An open service: the chat's header steps aside. */ fullScreen: boolean; /** José 23/12: the WhatsApp marks under the bubbles and the selection bar's «Enviar al grupo de WhatsApp». */ whatsapp: Pick<ChannelWhatsapp, 'marks' | 'sendToGroup'>; openOrderCard?: (seq: number) => void; openService?: (serviceId: string, reportId?: string) => void } {
   const [tab, setTab] = useState<Tab>('chat');
   const [serviceOpen, setServiceOpen] = useState(false);
   // An order's card sends to «Servicios» with its message; the panel clears it once it opened the order.
@@ -87,7 +87,7 @@ export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: 
   const compact = serviceTakesScreen(paneWidth, screen.height);
   useChannelTabBack(tab, setTab);
   // José 23/12: the client's WhatsApp group — its tab, last, and the send sheet an admin opens by hand (never on its own).
-  const channelWhatsapp = useChannelWhatsapp(params.enabled, client, target, params.chatId, params.messages);
+  const channelWhatsapp = useChannelWhatsapp(params.enabled, client, target, params.chatId, params.messages, params.thread);
   const { hasWhatsapp, openSheet } = channelWhatsapp;
   // The tab's «Enviar»: back to the chat, with the send sheet open on what waited.
   const sendPending = useCallback((seqs: number[]) => {

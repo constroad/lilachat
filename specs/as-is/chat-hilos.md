@@ -19,7 +19,8 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
   - Lo alimentan `useHilosEnElChat.ts`, `useResumenesDeHilos.ts` y la instantánea por chat `hilosVistos.ts › seenThreadsOf`.
 - **Pantalla del hilo:** `HiloScreen.tsx` (diseño `e3-app-hilo`).
 - **Carriles: dos hilos en una tarjeta (23/12).** La tarjeta del pedido del cliente trae un hilo de planta y uno de obra. Una fila con `lane` de una tarjeta de app (en el chat, en su detalle o en la raíz del hilo abierto) abre el hilo de ESA tarjeta en ese carril: `useHilosEnElChat › abrir(seq, { lane, title })`, que llega por `accionesDeTarjeta › openThread` / `openLane`. `HiloScreen` muestra la raíz (la tarjeta, no su resumen) y solo `repliesOfLane` (`threadLane.ts › threadViewOf`), con el título de la fila. Sin barra de escribir, adjuntos, pegar ni checklist: abajo, «Ver todo el hilo» lo reabre entero. Carril vacío: «Todavía no hay nada aquí.». El chip y abrir sin carril siguen como siempre.
-  - Raíz arriba con su tarjeta, su foto o su archivo y el pie (`ThreadRootBody`, 13/11).
+  - Raíz arriba con su tarjeta, su foto o su archivo y el pie (`ThreadRootBody`, 13/11; desde el 25/12 en `ThreadRoots.tsx`).
+  - **Grupo de WhatsApp del cliente (25/12).** En el canal de un cliente con grupo, para un admin del espacio: la barra de una respuesta con foto, video o documento suma «Enviar al grupo de WhatsApp» (`reaccion-enviar-al-grupo`), y la raíz, el botón `btn-enviar-al-grupo-raiz`. Abren la misma hoja del chat (`useChannelWhatsapp › sendToGroup`, que recibe el hilo abierto con `withThreadMessages` para encontrar sus fotos y su álbum). La marca «En el grupo · X» va bajo la foto de la raíz y de cada respuesta (`WhatsappMarkRow`); el contexto se pone DENTRO del `Modal` del hilo, porque un overlay solo conserva los contextos de `contextBridge.tsx`. Regla: `threadReply.ts › threadSendToGroup`.
   - Respuestas con la misma burbuja del chat; con «grupos como lista», filas planas (`FlatMessageRow.tsx`, diseño `s-02`). Desde el 25/11 un espacio también dibuja burbujas. **28/11**: la burbuja de una respuesta de bot dibuja su tarjeta (`BotCardView`, p. ej. el progreso) o su álbum (`BotFilesAlbum`) en vez del `body`, que es solo el resumen para la lista y los avisos (`threadBotContentOf` en `app/src/chat/threadReply.ts`). El cambio del 25/11 (3d0af72a) sacó los hilos de espacio de `FlatMessageRow`, que sí dibujaba la tarjeta, y en el APK se leían «4 fotos y 1 video» y «Avance del pedido». La web ya usaba `BurbujaDeMensaje` y quedó cubierta con un test. **25/12**: con tarjeta y `files` (la observación de campo de Portal) dibuja la tarjeta y debajo el álbum, también en la raíz (`ThreadRootBody`).
   - Respuesta con foto, nota de voz o archivo: `ThreadMediaReply.tsx`, `threadReply.ts › isThreadMediaReply` (13/11).
   - Visor de fotos que recorre la raíz y las respuestas: `useThreadPhotoViewer.tsx`, `threadReply.ts › threadPhotoMessages`.
@@ -102,8 +103,11 @@ No hay hilos de hilos, de avisos, de lo borrado ni en chats secretos.
 | Banda «respondió en un hilo» | Sí (`ThreadRepliesBanner.tsx`) | No: `threadsWithNewReplies` solo lo usa el APK |
 | Stickers en el hilo | Sí (`ThreadPicker.tsx`) | Sí |
 | Checklist en el hilo | Sí | Sí |
+| Enviar al grupo de WhatsApp (25/12) | Barra de la respuesta y botón bajo la raíz | Menú de la respuesta y botón bajo la raíz |
 
 ## 4. Historia reciente
+
+- **25/12** · José: «desde un hilo también podemos enviar al grupo de WhatsApp como lo hacemos desde el chat principal?». No se podía. Ahora la raíz y las respuestas con foto, video o documento lo ofrecen, con la misma regla (admin, cliente con grupo), la misma hoja y la misma ruta del server; la marca va bajo sus fotos. Web: `Conversation` pasa sus marcas al panel (`onWhatsappMarks`) y recibe el hilo abierto (`thread`). APK (OTA, solo JS) y web.
 
 - **25/12** · José: en el hilo del informe, la observación del ingeniero salía sin sus fotos ni videos. agentes manda la tarjeta y el álbum (`files`) en el mismo mensaje y el hilo dibujaba solo la tarjeta. Ahora va la tarjeta y debajo el álbum, que abre el visor (`botMessageParts` en `shared/src/bots.ts`). APK (OTA, solo JS) y web.
 

@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { MessagesSquare, Pencil, Plus, Sticker, Trash2 } from 'lucide-react-native';
+import { MessageCircle, MessagesSquare, Pencil, Plus, Sticker, Trash2 } from 'lucide-react-native';
 import { EMOJIS_RAPIDOS } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
 import { AVATAR_DE_AUTOR } from '../burbuja';
@@ -17,11 +18,11 @@ const SEPARACION_DEL_AVATAR = 8;
  * mensaje aparecen solo emojis; ahí también la manera de crear hilos»). En la
  * barra de arriba era un ícono sin nombre y no se encontraba.
  */
-export function BarraDeReacciones(props: { seq: number; mia: boolean; conAvatar: boolean; miEmoji: string | null; onElegir: (seq: number, emoji: string | null) => void; onMas: (seq: number) => void; onHilo?: (seq: number) => void; onEditar?: (seq: number) => void; /** My own reply in a thread (28/10): there was no other way to delete it on the phone. */ onDelete?: (seq: number) => void; /** A GIF (pending 37, José 22/10): «Convertir en sticker animado». */ onGifSticker?: (seq: number) => void; /** Over a highlighted notice, in the middle (21/10). */ centered?: boolean; /** Over a flat row (Slack format): on the left, after the avatar. */ indent?: number }) {
+export function BarraDeReacciones(props: { seq: number; mia: boolean; conAvatar: boolean; miEmoji: string | null; onElegir: (seq: number, emoji: string | null) => void; onMas: (seq: number) => void; onHilo?: (seq: number) => void; onEditar?: (seq: number) => void; /** My own reply in a thread (28/10): there was no other way to delete it on the phone. */ onDelete?: (seq: number) => void; /** A GIF (pending 37, José 22/10): «Convertir en sticker animado». */ onGifSticker?: (seq: number) => void; /** «Enviar al grupo de WhatsApp» on a thread's photo or document of a client's channel (José 25/12). */ onWhatsapp?: (seq: number) => void; /** Over a highlighted notice, in the middle (21/10). */ centered?: boolean; /** Over a flat row (Slack format): on the left, after the avatar. */ indent?: number }) {
   const colores = useColores();
   return (
     <View className={`mb-1 mt-1 flex-row ${props.centered ? 'justify-center' : props.mia && props.indent === undefined ? 'justify-end' : ''}`} style={props.indent !== undefined ? { paddingLeft: props.indent } : props.conAvatar && !props.centered ? { paddingLeft: AVATAR_DE_AUTOR + SEPARACION_DEL_AVATAR } : undefined}>
-      <View testID={`barra-reacciones-${props.seq}`} className={`overflow-hidden border border-outline/10 bg-surface shadow-sm ${props.onHilo || props.onEditar || props.onDelete || props.onGifSticker ? 'rounded-3xl' : 'rounded-full'}`} style={{ elevation: 4 }}>
+      <View testID={`barra-reacciones-${props.seq}`} className={`overflow-hidden border border-outline/10 bg-surface shadow-sm ${hasActionRows(props) ? 'rounded-3xl' : 'rounded-full'}`} style={{ elevation: 4 }}>
       <View className="flex-row items-center gap-0.5 px-1.5 py-1">
         {EMOJIS_RAPIDOS.map((emoji) => {
           const elegido = props.miEmoji === emoji;
@@ -43,32 +44,31 @@ export function BarraDeReacciones(props: { seq: number; mia: boolean; conAvatar:
           <Plus size={20} color={colores['on-surface-variant']} />
         </Pressable>
       </View>
-      {props.onHilo ? (
-        <Pressable testID="reaccion-hilo" accessibilityRole="button" onPress={() => props.onHilo?.(props.seq)} className="min-h-[44px] flex-row items-center gap-2.5 border-t border-outline/10 px-4">
-          <MessagesSquare size={18} color={colores.primary} />
-          <Text className="text-[14px] font-medium text-on-surface">Responder en hilo</Text>
-        </Pressable>
-      ) : null}
+      <BarAction testID="reaccion-hilo" seq={props.seq} onPress={props.onHilo} icon={<MessagesSquare size={18} color={colores.primary} />} label="Responder en hilo" />
+      <BarAction testID="reaccion-enviar-al-grupo" seq={props.seq} onPress={props.onWhatsapp} icon={<MessageCircle size={18} color={colores['en-linea']} />} label="Enviar al grupo de WhatsApp" />
+      <BarAction testID="reaccion-gif-a-sticker" seq={props.seq} onPress={props.onGifSticker} icon={<Sticker size={18} color={colores.primary} />} label="Convertir en sticker animado" />
       {/* Editing inside a thread (José, 20/10: «I can't edit my message in a thread»). */}
-      {props.onGifSticker ? (
-        <Pressable testID="reaccion-gif-a-sticker" accessibilityRole="button" onPress={() => props.onGifSticker?.(props.seq)} className="min-h-[44px] flex-row items-center gap-2.5 border-t border-outline/10 px-4">
-          <Sticker size={18} color={colores.primary} />
-          <Text className="text-[14px] font-medium text-on-surface">Convertir en sticker animado</Text>
-        </Pressable>
-      ) : null}
-      {props.onEditar ? (
-        <Pressable testID="reaccion-editar" accessibilityRole="button" onPress={() => props.onEditar?.(props.seq)} className="min-h-[44px] flex-row items-center gap-2.5 border-t border-outline/10 px-4">
-          <Pencil size={18} color={colores.primary} />
-          <Text className="text-[14px] font-medium text-on-surface">Editar</Text>
-        </Pressable>
-      ) : null}
-      {props.onDelete ? (
-        <Pressable testID="reaccion-eliminar" accessibilityRole="button" onPress={() => props.onDelete?.(props.seq)} className="min-h-[44px] flex-row items-center gap-2.5 border-t border-outline/10 px-4">
-          <Trash2 size={18} color={colores.error} />
-          <Text className="text-[14px] font-medium text-error">Eliminar</Text>
-        </Pressable>
-      ) : null}
+      <BarAction testID="reaccion-editar" seq={props.seq} onPress={props.onEditar} icon={<Pencil size={18} color={colores.primary} />} label="Editar" />
+      <BarAction testID="reaccion-eliminar" seq={props.seq} onPress={props.onDelete} icon={<Trash2 size={18} color={colores.error} />} label="Eliminar" danger />
       </View>
     </View>
   );
 }
+
+type ActionHandlers = Partial<Record<'onHilo' | 'onWhatsapp' | 'onGifSticker' | 'onEditar' | 'onDelete', (seq: number) => void>>;
+
+/** With a row under the emojis the bar is a card, not a pill. */
+const hasActionRows = (handlers: ActionHandlers): boolean => Boolean(handlers.onHilo || handlers.onWhatsapp || handlers.onGifSticker || handlers.onEditar || handlers.onDelete);
+
+/** One row under the emojis (thread, WhatsApp, sticker, edit, delete); nothing without its handler. */
+function BarAction(props: { testID: string; seq: number; onPress?: (seq: number) => void; icon: ReactNode; label: string; danger?: boolean }) {
+  const { onPress, seq } = props;
+  if (!onPress) return null;
+  return (
+    <Pressable testID={props.testID} accessibilityRole="button" onPress={() => onPress(seq)} className="min-h-[44px] flex-row items-center gap-2.5 border-t border-outline/10 px-4">
+      {props.icon}
+      <Text className={`text-[14px] font-medium ${props.danger ? 'text-error' : 'text-on-surface'}`}>{props.label}</Text>
+    </Pressable>
+  );
+}
+

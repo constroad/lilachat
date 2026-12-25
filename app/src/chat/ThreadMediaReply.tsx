@@ -7,6 +7,7 @@ import { MessageMedia } from './MessageMedia';
 import { MetaDeMensaje } from './MetaDeMensaje';
 import { TextoConHora } from './TextoConHora';
 import { isVisiblePhoto } from './rowKinds';
+import { WhatsappMarkRow } from '../spaces/clients/whatsapp/WhatsappMark';
 import type { ChatMessage } from './useChat';
 
 type HourMeta = Omit<ComponentProps<typeof MetaDeMensaje>, 'sobreFoto'>;
@@ -56,6 +57,8 @@ export function ThreadMediaReply(props: {
       <MessageMedia item={message} mine={mine} onOpen={props.onOpenPhoto} />
       {message.body ? <TextoConHora texto={message.body} menciones={message.menciones} nombres={props.names} yo={props.me} id={message.clientKey} meta={meta} /> : null}
       <ReplyHour place={place} meta={meta} />
+      {/* A client's channel (José 25/12): «En el grupo · X» under the photo, as in the chat. */}
+      <WhatsappMarkRow items={[message]} mine={mine} />
     </Pressable>
   );
 }

@@ -19,6 +19,8 @@ import { ComposerCameraButton } from '../camera/ComposerCameraButton';
 import type { TypedCaption } from '../EnviarArchivos';
 import { useBackCloses } from '../../pwa/useBackCloses';
 import { threadViewOf, type ThreadLane } from './threadLane';
+import { useWhatsappMarks } from '../../spaces/clients/whatsapp/WhatsappMarkChipWeb';
+import { WhatsappIcon } from '../../spaces/clients/whatsapp/WhatsappIcon';
 
 /** Lo escrito y no mandado en cada hilo, mientras la pestaña está abierta. */
 const borradores = new Map<string, string>();
@@ -174,6 +176,7 @@ export function PanelDeHilo(props: {
               <ConversacionContext.Provider value={threadContext}><MessageContent mensaje={props.raiz} mio={false} /></ConversacionContext.Provider>
             ) : props.raiz.body ? <TextoDelMensaje clave={`raiz-${props.raiz.clientKey}`} texto={props.raiz.body} menciones={props.raiz.menciones} nombres={props.nombres} yo={props.yo} mio={false} /> : ''}
           </div>
+          <SendRootToGroup raiz={props.raiz} />
         </div>
         <div className="my-3 flex items-center gap-3 text-[12px] text-on-surface-variant">
           <span className="h-px flex-1 bg-outline/15" />
@@ -260,5 +263,19 @@ export function PanelDeHilo(props: {
         </footer>
       )}
     </aside>
+  );
+}
+
+/**
+ * «Enviar al grupo de WhatsApp» under the root's photo, video or document (José 25/12), as the chat's message menu:
+ * only an admin's client channel with a group provides it, and only while some of it is not there yet.
+ */
+function SendRootToGroup({ raiz }: { raiz: MensajeEnPantalla }) {
+  const send = useWhatsappMarks()?.offerFor([raiz]);
+  if (!send) return null;
+  return (
+    <button type="button" data-testid="btn-enviar-al-grupo-raiz" onClick={send} className="mt-2 flex min-h-[40px] items-center gap-2 rounded-xl bg-en-linea/10 px-3 text-[13px] font-bold text-en-linea transition-colors hover:bg-en-linea/20">
+      <WhatsappIcon size={16} /> Enviar al grupo de WhatsApp
+    </button>
   );
 }

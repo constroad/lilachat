@@ -16,6 +16,7 @@ import {
   whatsappSendRequestOf,
   whatsappTextOf,
   whatsappRetrySeqs,
+  withThreadMessages,
   withWhatsappThumbs,
   whatsappGroupPeople,
   whatsappHeaderLine,
@@ -215,6 +216,25 @@ describe('withWhatsappThumbs (José 24/12: the tab\'s thumbnails were empty grey
     const chat = [{ seq: 2 }, { seq: 1 }];
     expect(withWhatsappThumbs(chat, undefined)).toBe(chat);
     expect(withWhatsappThumbs(chat, [])).toBe(chat);
+  });
+});
+
+/** José 25/12: «Enviar al grupo de WhatsApp» from a thread, as from the chat; its replies are not in the chat's page. */
+describe('withThreadMessages', () => {
+  it('adds the open thread\'s root and replies the chat has not loaded, oldest first', () => {
+    // Arrange
+    const chat = [{ seq: 40, tag: 'chat' }, { seq: 52, tag: 'chat' }];
+    const root = { seq: 40, tag: 'thread' };
+    const replies = [{ seq: 41, tag: 'thread' }, { seq: 45, tag: 'thread' }];
+    // Act
+    const merged = withThreadMessages(chat, root, replies);
+    // Assert
+    expect(merged.map((one) => [one.seq, one.tag])).toEqual([[40, 'chat'], [41, 'thread'], [45, 'thread'], [52, 'chat']]);
+  });
+  it('with no thread open, or a reply still without its seq, the chat stays as it is', () => {
+    const chat = [{ seq: 2 }];
+    expect(withThreadMessages(chat, null, undefined)).toBe(chat);
+    expect(withThreadMessages(chat, undefined, [{ seq: 0 }])).toBe(chat);
   });
 });
 

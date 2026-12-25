@@ -116,28 +116,46 @@ export function markChips(seqs: readonly number[], marks: ReadonlyMap<number, Wh
   return chips;
 }
 
-/** «Enviar N»: nothing leaves for `ms`; `cancel` («Deshacer», or leaving the chat) stops it and says whether it was in time. */
-export function startUndoWindow(onCommit: () => void, ms: number = WHATSAPP_UNDO_MS): { cancel: () => boolean } {
+/**
+ * «Enviar N»: nothing leaves for `ms`. `cancel` («Deshacer») stops it and says whether it was in time; `flush` (the sheet
+ * closed) sends it right away (José 25/12: closing the sheet in those 5 s lost the send without a word).
+ */
+export function startUndoWindow(onCommit: () => void, ms: number = WHATSAPP_UNDO_MS): { cancel: () => boolean; flush: () => boolean } {
   let settled = false;
-  const timer = setTimeout(() => {
+  const settle = (): boolean => {
+    if (settled) return false;
     settled = true;
-    onCommit();
+    clearTimeout(timer);
+    return true;
+  };
+  const timer = setTimeout(() => {
+    if (settle()) onCommit();
   }, ms);
   return {
-    cancel: () => {
-      if (settled) return false;
-      settled = true;
-      clearTimeout(timer);
+    cancel: settle,
+    flush: () => {
+      if (!settle()) return false;
+      onCommit();
       return true;
     },
   };
 }
 
-/** «Enviar N» in the sheet: nothing is posted for `ms`; once it ends the photos go, and `onResult` gets the refusal or null. */
-export function sendAfterUndo(target: WhatsappTarget, body: WhatsappSendRequest, handlers: { onPosting: () => void; onResult: (failed: string | null) => void }, ms: number = WHATSAPP_UNDO_MS): { cancel: () => boolean } {
+type FailedReply = { ok: false; status?: number; error?: string; message?: string };
+
+/** What a refused or failed send leaves in the phone's error report: status and code, never the message nor the group. */
+export function whatsappRefusalLine(reply: FailedReply, body: WhatsappSendRequest): string {
+  const place = body.file !== undefined ? ` file=${body.file}` : '';
+  return reply.status ? `forward refused: ${reply.status} ${reply.error ?? 'unknown'}${place}` : `forward failed: no_connection${place}`;
+}
+
+type SendHandlers = { onPosting: () => void; onResult: (failed: string | null) => void; /** The refusal's line, for the error report. */ onReport?: (line: string) => void };
+
+/** «Enviar N» in the sheet: nothing is posted for `ms` (or until the sheet closes); `onResult` gets the refusal or null. */
+export function sendAfterUndo(target: WhatsappTarget, body: WhatsappSendRequest, handlers: SendHandlers, ms: number = WHATSAPP_UNDO_MS): { cancel: () => boolean; flush: () => boolean } {
   return startUndoWindow(() => {
     handlers.onPosting();
-    void forwardToWhatsapp(target, body).then(handlers.onResult);
+    void forwardToWhatsapp(target, body, handlers.onReport).then(handlers.onResult);
   }, ms);
 }
 
@@ -166,9 +184,11 @@ export async function loadClientWhatsapp(target: WhatsappTarget): Promise<Client
 }
 
 /** One answer for some photos; null when it went, else what to show. */
-export async function forwardToWhatsapp(target: WhatsappTarget, body: WhatsappSendRequest): Promise<string | null> {
+export async function forwardToWhatsapp(target: WhatsappTarget, body: WhatsappSendRequest, onReport?: (line: string) => void): Promise<string | null> {
   const reply = await jsonCall(`${pathOf(target)}/forward`, target.jwt, { method: 'POST', body: JSON.stringify(body) });
-  return reply.ok ? null : (reply.message ?? WHATSAPP_SEND_FAILED);
+  if (reply.ok) return null;
+  onReport?.(whatsappRefusalLine(reply, body));
+  return reply.message ?? WHATSAPP_SEND_FAILED;
 }
 
 /** A message for the group, written by an admin; null when it was sent. */

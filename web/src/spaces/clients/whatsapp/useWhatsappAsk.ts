@@ -72,21 +72,33 @@ function useAskForm(key: string, caption?: string) {
   return { current, patchFor, toggle };
 }
 
-/** «Enviar» → 5 s with «Deshacer» → the POSTs. Leaving the chat (unmount) calls it off: nothing leaves. */
+/** The POSTs of a frozen send: the picked ones; the rest wait only once those went. The refusal, or null. */
+async function postCommit(commit: WhatsappCommit): Promise<string | null> {
+  const { target, choice } = commit;
+  const body = { seqs: commit.seqs, answer: 'send' as const, groupKey: choice.key, ...(choice.serviceId ? { serviceId: choice.serviceId } : {}), ...(commit.message ? { message: commit.message } : {}), ...(commit.file !== undefined ? { file: commit.file } : {}) };
+  // A refused send keeps the whole set for «Reintentar».
+  const failed = await answerWhatsappOffer(target, body);
+  if (!failed && commit.rest.length) await answerWhatsappOffer(target, { seqs: commit.rest, answer: 'later' });
+  return failed;
+}
+
+/**
+ * «Enviar» → 5 s with «Deshacer» → the POSTs. Only «Deshacer» calls it off: leaving the chat (unmount) inside those
+ * 5 s sends right away (José 25/12: a send that looked done was lost without a word).
+ */
 function useUndoSend(onDone: (commit: WhatsappCommit, failed: string | null) => void) {
   const [phase, setPhase] = useState<WhatsappAskPhase>('ask');
   const [commit, setCommit] = useState<WhatsappCommit | null>(null);
   const done = useRef(onDone);
   done.current = onDone;
+  const waiting = useRef<WhatsappCommit | null>(null);
+  waiting.current = phase === 'undo' ? commit : null;
   useEffect(() => {
     if (phase !== 'undo' || !commit) return undefined;
     const timer = setTimeout(() => {
+      waiting.current = null;
       setPhase('posting');
-      const { target, choice } = commit;
-      const body = { seqs: commit.seqs, answer: 'send' as const, groupKey: choice.key, ...(choice.serviceId ? { serviceId: choice.serviceId } : {}), ...(commit.message ? { message: commit.message } : {}), ...(commit.file !== undefined ? { file: commit.file } : {}) };
-      // The rest wait only once the picked ones went: a refused send keeps the whole set for «Reintentar».
-      void answerWhatsappOffer(target, body).then(async (failed) => {
-        if (!failed && commit.rest.length) await answerWhatsappOffer(target, { seqs: commit.rest, answer: 'later' });
+      void postCommit(commit).then((failed) => {
         setPhase('ask');
         setCommit(null);
         done.current(commit, failed);
@@ -94,6 +106,10 @@ function useUndoSend(onDone: (commit: WhatsappCommit, failed: string | null) => 
     }, WHATSAPP_UNDO_MS);
     return () => clearTimeout(timer);
   }, [phase, commit]);
+  useEffect(() => () => {
+    const left = waiting.current;
+    if (left) void postCommit(left).then((failed) => done.current(left, failed));
+  }, []);
   const start = useCallback((next: WhatsappCommit) => {
     setCommit(next);
     setPhase('undo');

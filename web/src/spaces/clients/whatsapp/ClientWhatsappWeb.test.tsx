@@ -141,6 +141,22 @@ describe('WhatsappOfferBanner', () => {
     expect(bodies(fetchMock)).toEqual([{ seqs: [1, 2], answer: 'later' }]);
   });
 
+  it('leaving the chat during the 5 s sends right away: only «Deshacer» calls it off (José 25/12)', async () => {
+    vi.useFakeTimers();
+    const fetchMock = reply(202, { ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    const { unmount } = render(<Banner view={view()} />);
+    openDialog();
+    fireEvent.click(screen.getByTestId('banner-whatsapp-miniatura-2'));
+    fireEvent.click(screen.getByTestId('banner-whatsapp-si'));
+    await act(async () => vi.advanceTimersByTime(1000));
+    unmount();
+    expect(bodies(fetchMock)).toEqual([{ seqs: [1], answer: 'send', groupKey: GROUP.id }]);
+    await act(async () => vi.advanceTimersByTime(6000));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(bodies(fetchMock)[1]).toEqual({ seqs: [2], answer: 'later' });
+  });
+
   it('a refused send comes back with why and «Reintentar»', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('fetch', reply(502, { message: 'Portal no respondió.' }));

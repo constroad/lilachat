@@ -52,9 +52,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   eliminar, con las URL absolutas de `toClientMessages`) y web y APK los suman a los del chat con
   `withWhatsappThumbs` (shared; gana la copia del chat). Un envío de archivos `failed` trae «Enviar de nuevo»
   (`whatsapp-reintentar-<id>`) con lo que no llegó (`whatsappRetrySeqs`), igual que «Enviar» de la tarjeta.
-  - El «No llegó al grupo de WhatsApp. Envíala de nuevo.» de COPSAC (17:17 UTC del 23/12, seq 224) es real: cayó en el
-    lapso de Portal 82a54c20a y `release-whatsapp-forwards.ts --apply` lo pasó a `failed`. Los envíos salieron bien
-    desde las 17:42 UTC.
+  - El `failed` de COPSAC (23/12, seq 224) es real: lapso de Portal 82a54c20a (`release-whatsapp-forwards.ts`).
 - **Leer el grupo (José 24/12: «muéstralo solo para admins»).** Obrix no lee el número de la empresa: agentes copia
   cada grupo de sus líneas en un espacio de Dali (`Chat.whatsappId`, «OBRA AUCALLAMA» con 169 mensajes el 24/12 en el
   espacio «Dali», del mismo dueño que «Constroad»). El GET trae `group {messages, people}` (`clientWhatsappGroup.ts`):
@@ -164,6 +162,13 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
     (APK: también toque largo). Hoja/diálogo de siempre con esa foto y el mensaje ya escrito (título +
     «Ubicación: …», `botFileCaption`). Server: `forward` acepta `file` (lugar en `files`) con un `seq`; marca por
     lugar en `message.whatsappFiles.<n>` (no sale dos veces). Sin marca bajo la foto del bot (deuda).
+  - **Cerrar no cancela (25/12, «Material suelto» de COPSAC nunca llegó a «OBRA AUCALLAMA»).** La fila de 5 s muestra
+    un check y «Enviando 1 a…»; cerrar la hoja (atrás, fuera, X) o salir del chat la cancelaba sin POST ni aviso.
+    Ahora envía en el acto (`startUndoWindow().flush`, `useUndoSend` web); solo «Deshacer» cancela. Un rechazo
+    sale en la hoja/diálogo, o en un toast si ya se cerró (APK). El server deja cada rechazo de `forward` en el log
+    (`[client-whatsapp] forward refused: <status> <code> client=… seqs=… file=…`, sin mensaje ni grupo) y el APK lo
+    manda a LilaStore (`phone_errors`, origen `whatsapp`, solo status y código; `reportWhatsappFailure.ts`). La web
+    no tiene reportero a LilaStore (deuda). Maestro `bot-photo-whatsapp.yaml` cubre el video del hilo.
   - La animación está en `index.css`, dentro de `prefers-reduced-motion: no-preference`.
   - E2E local en verde el 23/12. Con una foto quitada y un mensaje, «Enviar 3» mostró «Deshacer»; a los 5 s llegaron
     3 archivos a Portal y quedó 1 pendiente, con la píldora, la tarjeta y la marca «2 en el grupo · 1 sin enviar».
@@ -173,7 +178,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
     mensaje opcional con contador `n/1000`, el chip del grupo (hoja «¿A qué grupo?» con 2 o más grupos), «Ahora no»
     (`later` para todo el grupo de fotos) y «Enviar N».
   - «Enviar N» abre 5 s con «Enviando N a «grupo»» y «Deshacer»; recién después manda `send` con las elegidas y
-    `later` con las demás. Si se sale del chat en esos 5 s, se cancela.
+    `later` con las demás. Cerrar o salir del chat en esos 5 s lo envía ya (25/12).
   - La píldora sobre el composer muestra 3 miniaturas, «N sin enviar al grupo», «Enviar» y ×.
   - La marca bajo la foto o el álbum sale de `marks`; la hora pasa a su propia línea.
   - La barra de selección suma la acción `whatsapp` (`btn-enviar-al-grupo`, después de Drive) con todo el álbum

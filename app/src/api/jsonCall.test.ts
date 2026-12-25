@@ -34,4 +34,9 @@ describe('a 2xx is a success only when its body arrived (01/11: «Algo se rompi�
     vi.stubGlobal('fetch', answer(403, '{"message":"Sin acceso"}'));
     expect(await jsonCall('https://x/api/workspaces', 'jwt')).toEqual({ ok: false, message: 'Sin acceso', status: 403 });
   });
+
+  it('a refusal carries the server code too, for the error report (José 25/12)', async () => {
+    vi.stubGlobal('fetch', answer(400, '{"error":"not_forwardable","message":"No se puede"}'));
+    expect(await jsonCall('https://x/api/a', 'jwt')).toEqual({ ok: false, message: 'No se puede', status: 400, error: 'not_forwardable' });
+  });
 });

@@ -18,6 +18,7 @@ import {
   WHATSAPP_PENDING_WINDOW_MS,
   whatsappPending,
   WHATSAPP_SEND_FAILED,
+  WHATSAPP_SEND_MAX,
   type ClientService,
   type GalleryItem,
   type FormRunDeps,
@@ -373,8 +374,24 @@ async function finishBotFileSend(delivery: Delivery, file: PortalFile, sent: { s
   await tell(client.chatId, where.clientId);
 }
 
-/** `POST …/whatsapp/forward`: the banner's «Sí» (202, it goes after the answer) or «No» (200). */
+/** What a refusal's log line names of the request: its seqs and a bot file's place, never the message nor the group. */
+function askedOf(raw: unknown): string {
+  const body = (raw && typeof raw === 'object' ? raw : {}) as { seqs?: unknown; file?: unknown };
+  const seqs = Array.isArray(body.seqs) ? body.seqs.filter((one) => Number.isInteger(one)).slice(0, WHATSAPP_SEND_MAX).join(',') : '';
+  return `seqs=${seqs || '-'}${Number.isInteger(body.file) ? ` file=${String(body.file)}` : ''}`;
+}
+
+/**
+ * `POST …/whatsapp/forward`: the banner's «Sí» (202, it goes after the answer) or «No» (200). Every refusal leaves its
+ * status and code in the log (José 25/12: a send from the thread died with no trace).
+ */
 export async function forwardToWhatsapp(workspaceId: string, clientId: string, userId: Types.ObjectId, raw: unknown): Promise<Reply> {
+  const reply = await forwardReply(workspaceId, clientId, userId, raw);
+  if (reply.status >= 400) console.warn(`[client-whatsapp] forward refused: ${reply.status} ${String((reply.body as { error?: unknown }).error ?? 'not_found')} client=${clientId} ${askedOf(raw)}`);
+  return reply;
+}
+
+async function forwardReply(workspaceId: string, clientId: string, userId: Types.ObjectId, raw: unknown): Promise<Reply> {
   const request = whatsappSendRequestOf(raw);
   if (!request) return refuse(400, 'invalid_request', 'Falta qué enviar al grupo y a cuál.');
   const asked = await findAskedService(workspaceId, clientId, null, userId, 'drive');

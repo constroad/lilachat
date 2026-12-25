@@ -7,34 +7,45 @@
 #   seq 6: card «Fisura en la losa» (Ubicación: Eje 3, tramo 2) + one photo;
 #   seq 7: card «Bache en la berma» + one video with a jpg thumbnail;
 #   seq 8: «Registro de observaciones», and seq 9 and 10 the same two as its thread replies.
-# After: `<E2E_OUT_DIR>/whatsapp.json` holds the photo sent with the edited message.
+# After: `<E2E_OUT_DIR>/whatsapp.json` holds the photo sent with the edited message, then the thread's video.
+# APP_ID is the package of the build under test (the debug e2e build is com.lilachat.app.e2e).
 #
-#   maestro --device "$ANDROID_SERIAL" test app/.maestro/bot-photo-whatsapp.yaml
-appId: com.lilachat.app
+#   maestro --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/bot-photo-whatsapp.yaml
+appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
+# Never clearState: it signs in only when the app asks.
+- launchApp
 - extendedWaitUntil:
-    visible:
-      id: "btn-entrar-telefono"
-    timeout: 90000
-- tapOn:
-    id: "btn-entrar-telefono"
-- tapOn:
-    id: "input-telefono"
-- inputText: "900000099"
-- pressKey: Enter
-- extendedWaitUntil:
-    visible: "Escribe el código"
-    timeout: 20000
-- inputText: "424242"
-- extendedWaitUntil:
-    visible: "Dali · Constroad QA"
-    timeout: 20000
-- tapOn: "Abrir Dali.*"
+    visible: "Chats|Entrar con mi número"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
 - extendedWaitUntil:
     visible: "CONSORCIO QA-DRIVE"
-    timeout: 20000
+    timeout: 60000
 - tapOn: "CONSORCIO QA-DRIVE"
 - runFlow:
     when:
@@ -50,6 +61,16 @@ appId: com.lilachat.app
     timeout: 20000
 - tapOn:
     id: "chip-hilo-8"
+# The debug build's warning box (LogBox) can cover the chat's bottom and eat the tap: close it and tap again.
+- runFlow:
+    when:
+      notVisible:
+        id: "album-app-foto-10-0"
+    commands:
+      - tapOn:
+          point: "98%,90%"
+      - tapOn:
+          id: "chip-hilo-8"
 - extendedWaitUntil:
     visible:
       id: "album-app-foto-10-0"
@@ -110,5 +131,64 @@ appId: com.lilachat.app
       id: "hoja-whatsapp-error"
     timeout: 20000
 - assertVisible: ".*ya está en el grupo.*"
+- tapOn:
+    id: "hoja-whatsapp-cancelar"
+
+# The thread's VIDEO (José 25/12: «Material suelto» never reached «OBRA AUCALLAMA»). «Enviar 1», then Back closes the
+# sheet during «Deshacer»: it still goes, only «Deshacer» calls it off.
+- scrollUntilVisible:
+    element:
+      id: "album-app-foto-10-0"
+    direction: DOWN
+    visibilityPercentage: 40
+    timeout: 20000
+- tapOn:
+    id: "album-app-foto-10-0"
+- extendedWaitUntil:
+    visible:
+      id: "visor-accion"
+    timeout: 10000
+- tapOn:
+    id: "visor-accion"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-whatsapp-archivo-10-0"
+    timeout: 10000
+- assertVisible:
+    id: "hoja-whatsapp-mensaje"
+    text: "Bache en la berma"
+- tapOn:
+    id: "hoja-whatsapp-enviar"
+- assertVisible: "Enviando 1 a.*"
+- takeScreenshot: b4-video-deshacer
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-whatsapp"
+    timeout: 5000
+
+# It went: the same video again is refused, and the sheet says why instead of failing silently.
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: "album-app-foto-10-0"
+- extendedWaitUntil:
+    visible:
+      id: "visor-accion"
+    timeout: 10000
+- tapOn:
+    id: "visor-accion"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-whatsapp-archivo-10-0"
+    timeout: 10000
+- tapOn:
+    id: "hoja-whatsapp-enviar"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-whatsapp-error"
+    timeout: 20000
+- assertVisible: ".*ya está en el grupo.*"
+- takeScreenshot: b5-video-ya-enviado
 - tapOn:
     id: "hoja-whatsapp-cancelar"

@@ -348,6 +348,18 @@ describe('a bot photo or video, one at a time (José 25/12: «enviar a WhatsApp 
     expect(calls).toHaveLength(2);
   });
 
+  it('a thread reply\'s video goes, as José\'s «Material suelto» under «Registro de observaciones» (25/12)', async () => {
+    // Arrange
+    const bot = await UserModel.findOne({ phone: 'bot-portal' }).lean();
+    await MessageModel.create({ chatId, seq: 10, senderId: bot!._id, clientKey: 'k10', kind: 'text', body: 'OBSERVACIÓN', card: { ...card, title: 'Material suelto' }, hiloDe: 9, files: [VIDEO], at: NOW });
+    // Act
+    const reply = await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs: [10], answer: 'send', groupKey: GROUP.id, file: 0, message: 'Material suelto' });
+    await settle();
+    // Assert
+    expect(reply.status).toBe(202);
+    expect(calls[0]!.context).toEqual({ archivos: [{ url: VIDEO.url, tipo: 'video', nombre: 'video-2.mp4' }], mensaje: 'Material suelto' });
+  });
+
   it('only an admin, only a bot message, only a photo or video that is there', async () => {
     // Act
     const member = await sendFile(0, undefined, ana);
@@ -358,6 +370,47 @@ describe('a bot photo or video, one at a time (José 25/12: «enviar a WhatsApp 
     expect(missing.status).toBe(400);
     expect(person.status).toBe(400);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('refusals of POST whatsapp/forward are logged (José 25/12: a send died with no trace)', () => {
+  let lines: string[] = [];
+  const original = console.warn;
+  beforeEach(() => {
+    lines = [];
+    console.warn = (...parts: unknown[]) => void lines.push(parts.map(String).join(' '));
+  });
+  afterAll(() => {
+    console.warn = original;
+  });
+  const forward = (body: Record<string, unknown>, as = jose) => request(app).post(`${base()}/forward`).set(auth(as)).send(body);
+
+  it('each refusal says its status and code, with the client and the seqs, never the message nor the group', async () => {
+    // Act
+    await forward({ seqs: [1], answer: 'send' });
+    await forward({ seqs: [1], answer: 'send', groupKey: GROUP.id }, ana);
+    await forward({ seqs: [3], answer: 'send', groupKey: GROUP.id, message: 'texto privado' });
+    await forward({ seqs: [1], answer: 'send', groupKey: '999@g.us' });
+    // Assert
+    expect(lines).toEqual([
+      '[client-whatsapp] forward refused: 400 invalid_request client=cli-cvs seqs=1',
+      '[client-whatsapp] forward refused: 403 forbidden client=cli-cvs seqs=1',
+      '[client-whatsapp] forward refused: 400 not_forwardable client=cli-cvs seqs=3',
+      '[client-whatsapp] forward refused: 400 unknown_group client=cli-cvs seqs=1',
+    ]);
+  });
+
+  it('a bot file names its place; an accepted send logs nothing', async () => {
+    // Arrange
+    const bot = await UserModel.findOne({ phone: 'bot-portal' }).lean();
+    await MessageModel.create({ chatId, seq: 9, senderId: bot!._id, clientKey: 'k9', kind: 'text', files: [{ url: 'https://lila.constroad.com/f/v.mp4', mime: 'video/mp4' }], at: NOW });
+    // Act
+    await forward({ seqs: [9], answer: 'send', groupKey: GROUP.id, file: 3 });
+    const accepted = await forward({ seqs: [9], answer: 'send', groupKey: GROUP.id, file: 0 });
+    await settle();
+    // Assert
+    expect(accepted.status).toBe(202);
+    expect(lines).toEqual(['[client-whatsapp] forward refused: 400 not_forwardable client=cli-cvs seqs=9 file=3']);
   });
 });
 

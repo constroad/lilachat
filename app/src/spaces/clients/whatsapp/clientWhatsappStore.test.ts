@@ -125,7 +125,7 @@ describe('the 5 s to undo', () => {
     expect(commit).toHaveBeenCalledTimes(1);
     expect(window.cancel()).toBe(false);
   });
-  it('«Deshacer» (or leaving the chat) inside the window sends nothing', () => {
+  it('«Deshacer» inside the window sends nothing', () => {
     const commit = vi.fn();
     const window = store.startUndoWindow(commit);
     vi.advanceTimersByTime(3000);
@@ -134,7 +134,44 @@ describe('the 5 s to undo', () => {
     expect(commit).not.toHaveBeenCalled();
     expect(window.cancel()).toBe(false);
   });
+  it('closing the sheet inside the window sends at once, and only once (José 25/12: closing it lost the send)', () => {
+    const commit = vi.fn();
+    const window = store.startUndoWindow(commit);
+    vi.advanceTimersByTime(2000);
+    expect(window.flush()).toBe(true);
+    expect(commit).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(WHATSAPP_UNDO_MS);
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(window.flush()).toBe(false);
+    expect(window.cancel()).toBe(false);
+  });
+  it('after «Deshacer» closing sends nothing', () => {
+    const commit = vi.fn();
+    const window = store.startUndoWindow(commit);
+    window.cancel();
+    expect(window.flush()).toBe(false);
+    vi.advanceTimersByTime(WHATSAPP_UNDO_MS);
+    expect(commit).not.toHaveBeenCalled();
+  });
   const body = { seqs: [5], answer: 'send' as const, groupKey: GROUP.id };
+  it('closing the sheet during the 5 s posts right away', async () => {
+    api.jsonCall.mockResolvedValue({ ok: true, data: { ok: true } });
+    const onResult = vi.fn();
+    const sending = store.sendAfterUndo(target, body, { onPosting: vi.fn(), onResult });
+    vi.advanceTimersByTime(1000);
+    sending.flush();
+    expect(api.jsonCall).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith(null));
+  });
+  it('a refusal is reported with its status and code only (LilaStore, origin «whatsapp»)', async () => {
+    api.jsonCall.mockResolvedValue({ ok: false, status: 400, error: 'not_forwardable', message: 'Eso no se puede enviar.' });
+    const onReport = vi.fn();
+    const onResult = vi.fn();
+    store.sendAfterUndo(target, { ...body, file: 0, message: 'Material suelto' }, { onPosting: vi.fn(), onResult, onReport });
+    vi.advanceTimersByTime(WHATSAPP_UNDO_MS);
+    await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith('Eso no se puede enviar.'));
+    expect(onReport).toHaveBeenCalledWith('forward refused: 400 not_forwardable file=0');
+  });
   it('«Enviar» → 5 s → the POST, once, and the result says it went', async () => {
     api.jsonCall.mockResolvedValue({ ok: true, data: { ok: true } });
     const onPosting = vi.fn();
@@ -149,7 +186,7 @@ describe('the 5 s to undo', () => {
     expect(bodyOf(0)).toEqual(body);
     await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith(null));
   });
-  it('«Deshacer» (or closing the sheet) inside the 5 s posts nothing', () => {
+  it('«Deshacer» inside the 5 s posts nothing', () => {
     const onResult = vi.fn();
     const sending = store.sendAfterUndo(target, body, { onPosting: vi.fn(), onResult });
     vi.advanceTimersByTime(4000);
@@ -238,6 +275,11 @@ describe('the calls to the server', () => {
     expect(await store.forwardToWhatsapp(target, store.forwardBody([1], 'send', choices[1]!))).toBe('Solo un admin.');
     api.jsonCall.mockResolvedValue({ ok: false, status: 500 });
     expect(await store.forwardToWhatsapp(target, store.forwardBody([1], 'send', choices[1]!))).toBe(WHATSAPP_SEND_FAILED);
+  });
+  it('the line a refusal leaves: status and code, or that there was no connection; never the message nor the group', () => {
+    expect(store.whatsappRefusalLine({ ok: false, status: 409, error: 'already_sent', message: 'Ya está en el grupo.' }, { seqs: [1], answer: 'send', groupKey: GROUP.id })).toBe('forward refused: 409 already_sent');
+    expect(store.whatsappRefusalLine({ ok: false, status: 502 }, { seqs: [1], answer: 'send', groupKey: GROUP.id, file: 2 })).toBe('forward refused: 502 unknown file=2');
+    expect(store.whatsappRefusalLine({ ok: false, message: 'Sin conexión.' }, { seqs: [1], answer: 'send', groupKey: GROUP.id })).toBe('forward failed: no_connection');
   });
   it('writes to the group: a refusal says the server message', async () => {
     api.jsonCall.mockResolvedValue({ ok: true, data: { entry: {} } });

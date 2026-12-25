@@ -8,6 +8,7 @@ import { SheetTitle } from '../../../ui/SheetMenu';
 import { useColores } from '../../../ui/tema';
 import type { ChatMessage } from '../../../chat/useChat';
 import { GroupChip, MediaThumb, WaIcon } from './WhatsappParts';
+import { reportWhatsappFailure } from './reportWhatsappFailure';
 import { askItems, botFileSendRequest, botFileThumb, choiceOf, pickedCounts, sendAfterUndo, sendLabel, sheetSendRequest, tileLabel, type BotFilePick, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
@@ -42,7 +43,7 @@ export function WhatsappSendSheet(props: Props) {
   const open = Boolean(view && target && (seqs?.length || botFile));
   return (
     <Sheet visible={open} onClose={props.onClose} dragArea="handle" keyboard="avoid" maxHeight="90%" testID="hoja-whatsapp" className="px-3">
-      {/* Closing it inside the undo window unmounts the body, and its cleanup sends nothing. */}
+      {/* Closing it inside the undo window unmounts the body, and its cleanup sends right away (José 25/12). */}
       {open && view && target && botFile ? <BotFileBody key={`${botFile.seq}-${botFile.place}`} view={view} target={target} pick={botFile} onClose={props.onClose} onSent={props.onSent} /> : null}
       {open && view && target && seqs && !botFile ? <SendBody key={seqs.join(',')} {...props} view={view} target={target} seqs={seqs} /> : null}
     </Sheet>
@@ -51,26 +52,38 @@ export function WhatsappSendSheet(props: Props) {
 
 type BodyProps = Props & { view: ClientWhatsappView; target: WhatsappTarget; seqs: readonly number[] };
 
-/** «Enviar N» with its undo window, «Deshacer» (back to choosing, nothing posted) and the server's answer. */
+/**
+ * «Enviar N» with its undo window and the server's answer. Only «Deshacer» calls it off (back to choosing, nothing
+ * posted); closing the sheet in those 5 s sends right away (José 25/12: «Enviando…» looked done, and closing it lost
+ * the send without a word). A refusal shows in the sheet, or as a toast once it closed, and goes to LilaStore.
+ */
 function useSendWithUndo(target: WhatsappTarget, onSent: () => void) {
   const [phase, setPhase] = useState<Phase>('pick');
   const [error, setError] = useState<string | null>(null);
-  const undo = useRef<{ cancel: () => boolean } | null>(null);
-  useEffect(() => () => void undo.current?.cancel(), []);
+  const undo = useRef<{ cancel: () => boolean; flush: () => boolean } | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      undo.current?.flush();
+    };
+  }, []);
   const send = (body: WhatsappSendRequest | null, choice: WhatsappChoice) => {
     if (!body) return;
     setError(null);
     setPhase('undo');
     undo.current = sendAfterUndo(target, body, {
       onPosting: () => setPhase('posting'),
+      onReport: reportWhatsappFailure,
       onResult: (failed) => {
-        if (failed) {
-          setPhase('pick');
-          setError(failed);
-          return;
+        if (!failed) {
+          toast(`Enviado a «${choice.group.name}»`);
+          return onSent();
         }
-        toast(`Enviado a «${choice.group.name}»`);
-        onSent();
+        if (!mounted.current) return toast(failed);
+        setPhase('pick');
+        setError(failed);
       },
     });
   };

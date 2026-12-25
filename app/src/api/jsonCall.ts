@@ -7,7 +7,8 @@ import { buildHeader, reportStatus } from './appBuild';
 const TIMEOUT_MS = 15_000;
 const NO_CONNECTION = 'Sin conexión. Inténtalo de nuevo.';
 
-export type JsonResult<T> = { ok: true; data: T } | { ok: false; message?: string; status?: number };
+/** `error`: the server's code of a refusal (`not_forwardable`…), for reports that must not carry its message. */
+export type JsonResult<T> = { ok: true; data: T } | { ok: false; message?: string; status?: number; error?: string };
 
 export async function jsonCall<T>(url: string, jwt: string, init: RequestInit = {}, limitMs = TIMEOUT_MS): Promise<JsonResult<T>> {
   try {
@@ -19,7 +20,8 @@ export async function jsonCall<T>(url: string, jwt: string, init: RequestInit = 
     const payload = await readJson(response);
     if (!response.ok) {
       reportStatus(response.status);
-      return { ok: false, message: typeof payload?.message === 'string' ? payload.message : undefined, status: response.status };
+      const message = typeof payload?.message === 'string' ? payload.message : undefined;
+      return { ok: false, message, status: response.status, ...(typeof payload?.error === 'string' ? { error: payload.error } : {}) };
     }
     // 01/11: a 2xx whose body did not arrive whole was taken as `{}` and left the spaces undefined.
     if (!payload) return { ok: false, message: NO_CONNECTION };

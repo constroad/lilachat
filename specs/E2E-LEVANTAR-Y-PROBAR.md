@@ -130,6 +130,10 @@ cd app && EXPO_PUBLIC_API_URL=http://10.0.2.2:4053 npx expo run:android --port 8
 
 - `app/.env` trae `EXPO_PUBLIC_API_URL=http://10.0.2.2:4003` (desarrollo; no se commitea).
 - Ingreso con el usuario QA del arnés (`scripts/e2e-dali.ts`). Varios flujos (`dali.yaml`, `alta.yaml`) ingresan solos.
+- **25/12:** un archivo NUEVO creado con Metro ya arriba no se resuelve en un worktree de `.claude/` (el bundle falla y
+  la app sigue con el viejo): reinicia Metro con `--clear` y confirma en `index.bundle` que trae tu cambio. El debug
+  `com.lilachat.app.e2e` toma Metro de `debug_http_host` en sus preferencias; `clearState` lo borra, así que los
+  flujos nuevos no usan `clearState` (ingresan solo si la app lo pide). El LogBox del debug puede tapar el pie del chat.
 - Solo Metro con el debug ya instalado (`npx expo start --port 8092`): **por confirmar**, no
   está escrito en el repo. Si el debug carga un bundle ajeno (otra sesión en 8081): Metro propio
   y `adb reverse` (memoria `rn-smoke-dev-build-loads-foreign-metro`).

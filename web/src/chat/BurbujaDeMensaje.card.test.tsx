@@ -41,6 +41,15 @@ describe('a bot card in the chat', () => {
     expect(screen.getByTestId('album-app-foto-7-1')).toBeInTheDocument();
   });
 
+  it('an observation with one photo draws that photo, not an empty square (José 25/12)', () => {
+    // Arrange
+    const files = [{ url: 'https://lila.constroad.com/f/1.jpg', thumbUrl: 'https://lila.constroad.com/f/1-t.jpg', mime: 'image/jpeg', name: 'foto-1.jpg' }];
+    // Act
+    draw({ card: { kicker: 'OBSERVACIÓN', title: 'Fisura en la losa', fields: [] }, files });
+    // Assert
+    expect(screen.getByTestId('album-app-foto-7-0').querySelector('img')).toHaveAttribute('src', 'https://lila.constroad.com/f/1-t.jpg');
+  });
+
   it('a card with no files draws no album', () => {
     // Act
     draw({ files: [] });

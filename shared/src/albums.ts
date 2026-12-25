@@ -105,3 +105,12 @@ export function albumGrid(count: number): AlbumTile[] {
     ...(index === GRID_SHOWN - 1 && count > GRID_SHOWN ? { more: count - GRID_SHOWN } : {}),
   }));
 }
+
+/**
+ * A bot's photos and videos (José 25/12): a field observation carries one, and
+ * a person's album of one is nothing. Alone it fills the square; two or more
+ * are the person's grid.
+ */
+export function botAlbumGrid(count: number): AlbumTile[] {
+  return count === 1 ? [{ index: 0, x: 0, y: 0, w: 1, h: 1 }] : albumGrid(count);
+}

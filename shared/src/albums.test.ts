@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { albumGrid, albumLayout, isAlbumId, newAlbumId, withAlbumMates } from './albums.js';
+import { albumGrid, botAlbumGrid, albumLayout, isAlbumId, newAlbumId, withAlbumMates } from './albums.js';
 
 const photo = (seq: number, album?: string, extra: Record<string, unknown> = {}) => ({ seq, senderId: 'ana', kind: 'image', media: { album }, ...extra });
 
@@ -108,6 +108,26 @@ describe('the album as a grid, like WhatsApp (pending 81, José 23/10)', () => {
   it('less than two is not an album', () => {
     expect(albumGrid(1)).toEqual([]);
     expect(albumGrid(0)).toEqual([]);
+  });
+});
+
+describe('a bot album, even of one file (José 25/12)', () => {
+  it('one photo or video fills the whole square', () => {
+    // Act
+    const tiles = botAlbumGrid(1);
+    // Assert
+    expect(tiles).toEqual([{ index: 0, x: 0, y: 0, w: 1, h: 1 }]);
+  });
+
+  it('two or more are the same grid as a person album', () => {
+    // Assert
+    expect(botAlbumGrid(2)).toEqual(albumGrid(2));
+    expect(botAlbumGrid(9)).toEqual(albumGrid(9));
+  });
+
+  it('none draws nothing', () => {
+    // Assert
+    expect(botAlbumGrid(0)).toEqual([]);
   });
 });
 

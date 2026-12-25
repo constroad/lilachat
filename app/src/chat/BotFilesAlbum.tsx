@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Play } from 'lucide-react-native';
-import { albumGrid, galleryFiles, type GalleryItem } from '@lilachat/shared';
+import { botAlbumGrid, galleryFiles, type GalleryItem } from '@lilachat/shared';
 import { useFileViewer } from '../spaces/clients/useFileViewer';
 import { useAvailableWidth } from '../ui/availableWidth';
 
@@ -21,7 +21,7 @@ export function BotFilesAlbum({ seq, files }: { seq: number; files: readonly Gal
   const viewable = galleryFiles({ type: 'gallery', items: [...files] });
   return (
     <View testID={`album-app-${seq}`} style={{ width: side, height: side }} className="mb-1 overflow-hidden rounded-xl bg-black">
-      {albumGrid(files.length).map((tile) => {
+      {botAlbumGrid(files.length).map((tile) => {
         const file = files[tile.index]!;
         const across = span(tile.x, tile.w, side);
         const down = span(tile.y, tile.h, side);

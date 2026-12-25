@@ -1,5 +1,5 @@
 import { Play } from 'lucide-react';
-import { albumGrid, galleryFiles, type GalleryItem } from '@lilachat/shared';
+import { botAlbumGrid, galleryFiles, type GalleryItem } from '@lilachat/shared';
 import { usePortalFileViewer } from '../spaces/clients/PortalFileViewer';
 
 const GAP = 2;
@@ -16,7 +16,7 @@ export function BotFilesAlbum({ seq, files }: { seq: number; files: readonly Gal
   const viewable = galleryFiles({ type: 'gallery', items: [...files] });
   return (
     <div data-testid={`album-app-${seq}`} className="relative mb-1 aspect-square w-72 max-w-full overflow-hidden rounded-lg bg-black">
-      {albumGrid(files.length).map((tile) => {
+      {botAlbumGrid(files.length).map((tile) => {
         const file = files[tile.index]!;
         const across = span(tile.x, tile.w);
         const down = span(tile.y, tile.h);

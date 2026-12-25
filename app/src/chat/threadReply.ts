@@ -1,4 +1,4 @@
-import type { MessageTarget } from '@lilachat/shared';
+import { botMessageParts, type BotMessageParts, type MessageTarget } from '@lilachat/shared';
 import { isPending, type Row } from './rowKinds';
 import type { ChatMessage } from './useChat';
 
@@ -19,18 +19,16 @@ export function isThreadMediaReply(row: Row): row is ChatMessage {
   return !isPending(row) && Boolean(row.media) && !row.deletedAt && row.kind !== 'sticker';
 }
 
-/** What a bot reply draws instead of its `body` summary: its card or its album. */
-export type ThreadBotContent = { kind: 'card'; card: NonNullable<ChatMessage['card']> } | { kind: 'album'; files: NonNullable<ChatMessage['files']> };
+/** What a bot reply draws instead of its `body` summary: its card, its album, or the card and then the album. */
+export type ThreadBotContent = BotMessageParts<NonNullable<ChatMessage['card']>, NonNullable<ChatMessage['files']>[number]>;
 
 /**
  * A bot's card or album in a thread (José 28/11: «Avance del pedido» and «4 fotos y 1 video» read as text after
- * 3d0af72a drew space threads as bubbles). Its `body` is only the summary for the list and the notices.
+ * 3d0af72a drew space threads as bubbles), and both when a field observation carries its photos (José 25/12).
+ * Its `body` is only the summary for the list and the notices.
  */
 export function threadBotContentOf(row: Row): ThreadBotContent | null {
-  if (isPending(row) || row.deletedAt) return null;
-  if (row.card) return { kind: 'card', card: row.card };
-  if (row.files?.length) return { kind: 'album', files: row.files };
-  return null;
+  return isPending(row) ? null : botMessageParts(row);
 }
 
 /** Where a photo, video or file attached in a thread goes (José 06/12): the thread, and the chat only if asked. */

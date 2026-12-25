@@ -30,6 +30,25 @@ describe('a bot card in the chat', () => {
     expect(screen.getByTestId('avatar-k7')).toBeInTheDocument();
   });
 
+  it('a field observation draws its card and then the photos and videos it carries (José 25/12)', () => {
+    // Arrange
+    const files = [{ url: 'https://lila.constroad.com/f/1.jpg', mime: 'image/jpeg' }, { url: 'https://lila.constroad.com/f/2.mp4', mime: 'video/mp4' }];
+    // Act
+    draw({ card: { kicker: 'OBSERVACIÓN', title: 'Fisura en la losa', fields: [] }, files });
+    // Assert
+    expect(screen.getByTestId('tarjeta-bot')).toBeInTheDocument();
+    expect(screen.getByTestId('album-app-foto-7-0')).toBeInTheDocument();
+    expect(screen.getByTestId('album-app-foto-7-1')).toBeInTheDocument();
+  });
+
+  it('a card with no files draws no album', () => {
+    // Act
+    draw({ files: [] });
+    // Assert
+    expect(screen.getByTestId('tarjeta-bot')).toBeInTheDocument();
+    expect(screen.queryByTestId('album-app-7')).toBeNull();
+  });
+
   it('deleted, it is a deleted message in a bubble, not a bare card', () => {
     // Act
     draw({ deletedAt: '2026-12-15T13:40:00.000Z' });

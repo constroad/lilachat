@@ -10,7 +10,7 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useScrollConTeclado } from './useScrollConTeclado';
 import { ChatKeyboardArea } from './ChatBottom';
 import { ArrowLeft, Camera, ClipboardCheck, Smile, Square, SquareCheck } from 'lucide-react-native';
-import { checklistMembers, formatClock, memberBadge, drawsAsList, miReaccion, primerEnlace, puedeEditar, puedeReaccionar, resolveDeliveryState, type DeliveryState, type MemberPill } from '@lilachat/shared';
+import { botMessageParts, checklistMembers, formatClock, memberBadge, drawsAsList, miReaccion, primerEnlace, puedeEditar, puedeReaccionar, resolveDeliveryState, type DeliveryState, type MemberPill } from '@lilachat/shared';
 import type { MencionElegida, MencionEnMensaje } from '@lilachat/shared';
 import { useMenciones, type MentionableMember } from './useMenciones';
 import { SugerenciasDeMencion } from './SugerenciasDeMencion';
@@ -472,7 +472,8 @@ function ThreadRootBody(props: { root: ChatMessage; jwt: string; me: string; nam
   if (isCardRoot(root, props.jwt)) return <TarjetaDelChat item={root} mia={false} jwt={props.jwt} yo={props.me} everyName={props.names} />;
   if (root.deletedAt) return <Text className={props.textClass}>Se eliminó este mensaje</Text>;
   // An app's card, so its lane rows switch the lane here (José 23/12: the order's plant and site threads).
-  if (root.card) return <BotCardView card={root.card} chatId={root.chatId} seq={root.seq} jwt={props.jwt} visitId={root.clientRef?.visitId} clientRef={root.clientRef} />;
+  const bot = botMessageParts(root);
+  if (bot?.card) return <><BotCardView card={bot.card} chatId={root.chatId} seq={root.seq} jwt={props.jwt} visitId={root.clientRef?.visitId} clientRef={root.clientRef} />{bot.files ? <BotFilesAlbum seq={root.seq} files={bot.files} /> : null}</>;
   return (
     <>
       {root.media ? <MessageMedia item={root} mine={false} flat onOpen={props.onOpenPhoto} /> : null}
@@ -560,17 +561,14 @@ function BurbujaDelHilo(props: { mensaje: Respuesta; mia: boolean; autor: string
       </Pressable>
     );
   }
-  // A bot's card or album (José 28/11): the card itself, not the summary its `body` keeps for the list.
+  // A bot's card, album, or both (José 28/11, 25/12): never the summary its `body` keeps for the list.
   const botContent = threadBotContentOf(mensaje);
   if (botContent && !pendiente) {
     return (
       <Pressable testID={`respuesta-${mensaje.clientKey}`} onLongPress={props.onLongPress} delayLongPress={350} className={`max-w-[92%] overflow-hidden rounded-2xl ${mia ? 'self-end bg-burbuja-propia' : 'self-start bg-burbuja-ajena'}`}>
         {!mia && props.conAutor ? <Text className="px-3 pt-1.5 text-[13px] font-semibold" style={{ color: colorAutor }}>{props.autor}</Text> : null}
-        {botContent.kind === 'card' ? (
-          <BotCardView still card={botContent.card} chatId={mensaje.chatId} seq={mensaje.seq} jwt={props.jwt} visitId={mensaje.clientRef?.visitId} clientRef={mensaje.clientRef} />
-        ) : (
-          <BotFilesAlbum seq={mensaje.seq} files={botContent.files} />
-        )}
+        {botContent.card ? <BotCardView still card={botContent.card} chatId={mensaje.chatId} seq={mensaje.seq} jwt={props.jwt} visitId={mensaje.clientRef?.visitId} clientRef={mensaje.clientRef} /> : null}
+        {botContent.files ? <BotFilesAlbum seq={mensaje.seq} files={botContent.files} /> : null}
         <Text className={`px-3 pb-1 text-[11px] text-on-surface-variant ${mia ? 'self-end' : 'self-start'}`}>{hora}</Text>
       </Pressable>
     );

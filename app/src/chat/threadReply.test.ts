@@ -91,11 +91,20 @@ describe('threadBotContentOf', () => {
   } as unknown as ChatMessage;
 
   it('a bot album in a thread is its album, not the summary text', () => {
-    expect(threadBotContentOf(albumReply)).toEqual({ kind: 'album', files: (albumReply as { files: unknown }).files });
+    expect(threadBotContentOf(albumReply)).toEqual({ files: (albumReply as { files: unknown }).files });
   });
 
   it('a bot progress card in a thread is its card, even with no fields', () => {
-    expect(threadBotContentOf(progressReply)).toEqual({ kind: 'card', card: (progressReply as { card: unknown }).card });
+    expect(threadBotContentOf(progressReply)).toEqual({ card: (progressReply as { card: unknown }).card });
+  });
+
+  it('a field observation draws its card and then the photos and videos it carries (José 25/12)', () => {
+    // Arrange
+    const observation = { ...progressReply, card: { kicker: 'OBSERVACIÓN', title: 'Fisura en la losa', fields: [] }, files: (albumReply as { files: unknown }).files } as unknown as ChatMessage;
+    // Act
+    const content = threadBotContentOf(observation);
+    // Assert
+    expect(content).toEqual({ card: (observation as { card: unknown }).card, files: (albumReply as { files: unknown }).files });
   });
 
   it('plain text, a pending reply or a deleted card stay a text bubble', () => {

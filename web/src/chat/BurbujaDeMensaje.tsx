@@ -7,7 +7,7 @@ import { AlertCircle, BellRing, CalendarDays, Check, CheckCheck, ChevronRight, C
 import { Overlay } from '../ui/Overlay';
 import { RecordatorioEnElChat } from './tarjetas/RecordatorioEnElChat';
 import { type LinkCard, wordsBesideLink, avatarToneOf, colorDeAutor, esAvisoDestacado, type DeliveryState, formatClock, primerEnlace, resolveDeliveryState, textoDeAviso } from '@lilachat/shared';
-import { contactBadge, downloadUrlOf, isAnimatedImage, isHiddenNotice, isPdfMedia, readableFileName, sharedByLine, threadQuoteLine } from '@lilachat/shared';
+import { botMessageParts, contactBadge, downloadUrlOf, isAnimatedImage, isHiddenNotice, isPdfMedia, readableFileName, sharedByLine, threadQuoteLine } from '@lilachat/shared';
 import { GifInBubble } from './gifs/GifInBubble';
 import { TarjetaDeEnlace } from './TarjetaDeEnlace';
 import { NotaDeVoz } from './NotaDeVoz';
@@ -376,9 +376,9 @@ function MessageContent({ mensaje, mio, album, edge = false, overlay }: ContentP
     );
   }
   const shared = <SharedLines mensaje={mensaje} edge={edge} />;
-  // A bot's card (Lila): its summary in `body` is for the list and notices; here the card itself.
-  if (mensaje.card) return <>{shared}<BotCardView still={mensaje.hiloDe !== undefined} card={mensaje.card} chatId={chat.id} seq={mensaje.seq} jwt={jwt} {...(mensaje.clientRef?.visitId ? { visitId: mensaje.clientRef.visitId } : {})} clientRef={mensaje.clientRef} {...(chat.workspaceId ? { workspaceId: chat.workspaceId } : {})} /></>;
-  if (mensaje.files?.length) return <>{shared}<BotFilesAlbum seq={mensaje.seq} files={mensaje.files} /></>;
+  // A bot's card, album, or the card and then its album (José 25/12): never the summary `body` keeps for the list.
+  const bot = botMessageParts(mensaje);
+  if (bot) return <>{shared}{bot.card ? <BotCardView still={mensaje.hiloDe !== undefined} card={bot.card} chatId={chat.id} seq={mensaje.seq} jwt={jwt} {...(mensaje.clientRef?.visitId ? { visitId: mensaje.clientRef.visitId } : {})} clientRef={mensaje.clientRef} {...(chat.workspaceId ? { workspaceId: chat.workspaceId } : {})} /> : null}{bot.files ? <BotFilesAlbum seq={mensaje.seq} files={bot.files} /> : null}</>;
   const media = mensaje.media;
   if (media?.url && media.mime?.startsWith('audio/')) {
     return <>{shared}<NotaDeVoz id={`${chat.id}:${mensaje.seq}`} chatId={chat.id} authorName={mio ? 'Tú' : (nombres.get(mensaje.senderId) ?? chat.name ?? 'Nota de voz')} url={media.url} durationMs={media.durationMs} onda={media.onda} mio={mio} /></>;

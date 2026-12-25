@@ -17,6 +17,7 @@ import { MetaDeMensaje } from './MetaDeMensaje';
 import { BubbleColumn, LinkAwareBody, useStoredNoteLink } from './links/NoteLinkBubble';
 import {
   TEXTO_ELIMINADO,
+  botMessageParts,
   esAvisoDestacado,
   nombreDeContacto,
   sharedByLine,
@@ -257,6 +258,8 @@ function FilaDeMensaje({
   const meta = { hora, mia: mine, entrega: delivery, id: idDeFila, fallido: Boolean(fallo), editado, destacado };
   // A bot's card: drawn whole, with the time on its own line (its `body` is only the summary).
   const botCard = !isPending(item) && jwt ? item.card : undefined;
+  // The photos and videos a field observation carries under its card (José 25/12).
+  const cardAlbum = botCard && !isPending(item) ? botMessageParts(item)?.files : undefined;
   // A shared contact (pending 9): drawn as a card, its `body` is only the summary; the time on its own line.
   const contacto = jwt ? sharedContactOf(item) : undefined;
   // A shared location (pending 11): the map card; its `body` is only «Ubicación».
@@ -412,7 +415,10 @@ function FilaDeMensaje({
               {TEXTO_ELIMINADO}
             </Text>
           ) : botCard && jwt && !isPending(item) ? (
-            <BotCardView card={botCard} chatId={item.chatId} seq={item.seq} jwt={jwt} visitId={isPending(item) ? undefined : item.clientRef?.visitId} clientRef={isPending(item) ? undefined : item.clientRef} bare={bareCard} />
+            <>
+              <BotCardView card={botCard} chatId={item.chatId} seq={item.seq} jwt={jwt} visitId={item.clientRef?.visitId} clientRef={item.clientRef} bare={bareCard} />
+              {cardAlbum ? <BotFilesAlbum seq={item.seq} files={cardAlbum} /> : null}
+            </>
           ) : !isPending(item) && item.files?.length ? (
             <BotFilesAlbum seq={item.seq} files={item.files} />
           ) : contacto && jwt ? (

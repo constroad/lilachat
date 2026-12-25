@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appDeliveryWarning, appInstalledLine, botCardSummary, botFilesSummary, botPinOf, validateBotFiles, validateBotCard, validateBotPost } from './bots.js';
+import { appDeliveryWarning, appInstalledLine, botCardSummary, botFilesSummary, botMessageParts, botPinOf, validateBotFiles, validateBotCard, validateBotPost } from './bots.js';
 
 const card = {
   kicker: 'PORTAL · PEDIDOS',
@@ -156,6 +156,36 @@ describe('a bot message with files', () => {
   it('says what it holds for the chat list and the notice', () => {
     expect(botFilesSummary([{ url: 'a', mime: 'image/jpeg' }, { url: 'b', mime: 'image/png' }, { url: 'c', mime: 'video/mp4' }])).toBe('2 fotos y 1 video');
     expect(botFilesSummary([{ url: 'a', mime: 'image/jpeg' }])).toBe('1 foto');
+  });
+});
+
+/**
+ * José 25/12: a field observation from Portal showed its card (OBSERVACIÓN, note, Servicio, Ubicación) but not the
+ * photos and videos the engineer took. agentes posts them as `files` beside the `card`; the chat drew one or the other.
+ */
+describe('botMessageParts', () => {
+  const observation = { kicker: 'OBSERVACIÓN', title: 'Fisura en la losa', fields: [] };
+  const files = [{ url: 'https://lila.constroad.com/f/1.jpg', mime: 'image/jpeg' }, { url: 'https://lila.constroad.com/f/2.mp4', mime: 'video/mp4' }];
+
+  it('a card with files draws the card and then its album', () => {
+    // Arrange
+    const message = { card: observation, files };
+    // Act
+    const parts = botMessageParts(message);
+    // Assert
+    expect(parts).toEqual({ card: observation, files });
+  });
+
+  it('a card alone stays a card, and files alone stay an album', () => {
+    expect(botMessageParts({ card: observation })).toEqual({ card: observation });
+    expect(botMessageParts({ card: observation, files: [] })).toEqual({ card: observation });
+    expect(botMessageParts({ files })).toEqual({ files });
+  });
+
+  it('a message with neither, or a deleted one, is not a bot drawing', () => {
+    expect(botMessageParts({})).toBeNull();
+    expect(botMessageParts({ files: [] })).toBeNull();
+    expect(botMessageParts({ card: observation, files, deletedAt: '2026-12-25T10:00:00Z' })).toBeNull();
   });
 });
 

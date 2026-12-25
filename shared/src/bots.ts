@@ -352,6 +352,17 @@ export function validateBotPost(raw: unknown): { ok: true; post: BotPost } | Bot
   return { ok: true, post };
 }
 
+/** What a bot's message draws: its card, its album, or both, the card first (José 25/12: a field observation and its photos). */
+export type BotMessageParts<Card, File> = { card?: Card; files?: readonly File[] };
+
+/** The card and album a bot's message draws, or null when it has neither (or it was deleted) and reads as text. */
+export function botMessageParts<Card, File>(message: { card?: Card | null; files?: readonly File[] | null; deletedAt?: unknown }): BotMessageParts<Card, File> | null {
+  if (message.deletedAt) return null;
+  const files = message.files?.length ? message.files : undefined;
+  if (!message.card && !files) return null;
+  return { ...(message.card ? { card: message.card } : {}), ...(files ? { files } : {}) };
+}
+
 /** What the chat list and the notice say of a message of files: «2 fotos y 1 video». */
 export function botFilesSummary(files: readonly Pick<GalleryItem, 'mime'>[]): string {
   const videos = files.filter((one) => one.mime.startsWith('video/')).length;

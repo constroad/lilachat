@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { CircleAlert } from 'lucide-react-native';
 import { ForwardedLabel } from './ForwardedLabel';
-import { TEXTO_ELIMINADO, authorKeyOf, formatClock, groupsWithPrevious, primerEnlace, sharedByLine, type DeliveryState } from '@lilachat/shared';
+import { TEXTO_ELIMINADO, authorKeyOf, botMessageParts, formatClock, groupsWithPrevious, primerEnlace, sharedByLine, type DeliveryState } from '@lilachat/shared';
 import { Avatar } from '../ui/Avatar';
 import { useColores } from '../ui/tema';
 import { useChatFont } from '../ui/chatFont';
@@ -86,6 +86,8 @@ function FlatRow(props: {
   const id = isPending(item) ? item.clientKey : String(item.seq);
   const failed = isPending(item) ? item.fallo : undefined;
   const deleted = !isPending(item) && Boolean(item.deletedAt);
+  // The photos and videos a field observation carries under its card (José 25/12).
+  const cardAlbum = !isPending(item) && item.card ? botMessageParts(item)?.files : undefined;
   const name = mine ? (props.authorName ?? 'Tú') : (props.authorName ?? 'Alguien');
   const meta = { hora: formatClock(atOf(item)), mia: mine, entrega: props.delivery ?? (isPending(item) ? ('pending' as const) : ('sent' as const)), id, fallido: Boolean(failed), editado: !isPending(item) && Boolean(item.editedAt) && !deleted, destacado: Boolean(props.starred), flat: true };
   // Deleted for everyone it reads as a deleted message, like in the bubble layout (found in the QA cleanup of 25/10).
@@ -161,7 +163,10 @@ function FlatRow(props: {
           {card || sticker ? null : deleted ? (
             <Text testID={`eliminado-${id}`} className="text-[15px] italic text-on-surface-variant">{TEXTO_ELIMINADO}</Text>
           ) : !isPending(item) && item.card && props.jwt ? (
-            <BotCardView card={item.card} chatId={item.chatId} seq={item.seq} jwt={props.jwt} visitId={item.clientRef?.visitId} clientRef={item.clientRef} />
+            <>
+              <BotCardView card={item.card} chatId={item.chatId} seq={item.seq} jwt={props.jwt} visitId={item.clientRef?.visitId} clientRef={item.clientRef} />
+              {cardAlbum ? <BotFilesAlbum seq={item.seq} files={cardAlbum} /> : null}
+            </>
           ) : !isPending(item) && item.files?.length ? (
             <BotFilesAlbum seq={item.seq} files={item.files} />
           ) : sharedLocationOf(item) ? (

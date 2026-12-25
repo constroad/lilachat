@@ -43,6 +43,8 @@ E2E_API_PORT=4053 E2E_HOOK_PORT=4063 E2E_OUT_DIR=<tu scratchpad>/e2e npx tsx scr
   `E2E_THERMOMETER=1`, `E2E_LEDGER=1`, `E2E_DRIVE=1`, `E2E_PHOTOS_DIR`, `E2E_REPORTS_URL`,
   `E2E_QUOTE_PDF_URL`. Cada flujo de Maestro dice en su encabezado con cuáles arrancar.
 - El flujo cambia los datos: cada corrida empieza con un arnés nuevo.
+- `POST http://127.0.0.1:<E2E_HOOK_PORT>/bot-post` con cualquier cuerpo de la API de bots (`card`, `files`,
+  `thread_of`…): Dali lo publica en #cotizaciones-qa y responde el mensaje con su `seq` (25/12).
 
 **Opción B: server y web contra bóveda** (`dev:local` lee el `.env` de la raíz). Son datos
 reales: solo QA marcado en el espacio Test. Según `ARCHITECTURE.spec.md` (línea ~3907) la laptop
@@ -109,8 +111,9 @@ bash "${G}scripts/emu.sh" down                   # desde la misma carpeta; apaga
 
 - Exit 3 = «de otra sesión» o sin turno: paras (otro AVD o esperar en segundo plano). Exit 4 = memoria.
 - `emu.sh status` y `turno.sh ver` dicen quién tiene qué. Hacen falta ≥ 6 GB libres de disco.
-- `lilachat-qa` tiene un build de DEBUG (otra firma). Nunca `pm clear` ni desinstalar ahí:
-  se pierde la sesión. `adb install -r` sí la conserva.
+- `lilachat-qa` tenía un build de DEBUG (otra firma). Nunca `pm clear` ni desinstalar ahí:
+  se pierde la sesión. `adb install -r` sí la conserva. **25/12:** tiene el release 0.1.199 (sin
+  `DEBUGGABLE`, instalado el 24/12): no carga Metro y un debug no instala encima sin desinstalar.
 - El AVD vuelve a su instantánea al arrancar: mira el `versionCode` cada vez.
 - Sin red: `adb -s "$S" shell svc wifi disable` y `svc data disable`; después `enable`.
   Antes de culpar a Metro: `adb -s "$S" shell ping -c 1 10.0.2.2`.

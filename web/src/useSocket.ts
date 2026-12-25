@@ -8,6 +8,7 @@ import { announceChatListsChanged } from './chat/chatLists/chatListsEvents';
 import { receiveLinksChanged, receiveMessageLink } from './chat/links/linkNotesStore';
 import { receiveDriveCopy } from './chat/driveSave/driveSaveStore';
 import { receiveReportCopies } from './chat/reportPhotoSave/reportPhotoStore';
+import { receiveBotMarks } from './chat/botMarks/botMarksStore';
 import { receiveClientWhatsapp } from './spaces/clients/whatsapp/clientWhatsappStore';
 import { receivePresence, receivePresenceSnapshot } from './presence/presenceStatus';
 import { announceSocketTurn } from './socketTurn';
@@ -63,7 +64,7 @@ function soltarSocket(): void {
     }
   }, 0);
 }
-import { APAGADO_DE_ESCRIBIENDO_MS, avisarTarjeta, refrescarTodas, type BotCard, type GalleryItem } from '@lilachat/shared';
+import { APAGADO_DE_ESCRIBIENDO_MS, BOT_MARKS_EVENT, avisarTarjeta, refrescarTodas, type BotCard, type GalleryItem } from '@lilachat/shared';
 import type { ChatMessage } from './chat/types';
 
 /**
@@ -213,6 +214,8 @@ export function useSocket(params: {
     socket.on('msg.driveCopy', receiveDriveCopy);
     // José 23/12: the draft reports a photo of a client's channel went to.
     socket.on('msg.reportCopy', receiveReportCopies);
+    // José 25/12: a bot's status mark on a message («Registrado en Portal»).
+    socket.on(BOT_MARKS_EVENT, receiveBotMarks);
     // José 23/12: the client's WhatsApp group changed for that channel (a send, a «No», a message).
     socket.on('client.whatsapp', receiveClientWhatsapp);
     socket.on('chat.links.changed', receiveLinksChanged);

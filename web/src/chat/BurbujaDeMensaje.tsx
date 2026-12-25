@@ -30,6 +30,7 @@ import { ConversacionContext, useConversacion } from './contextoDeLaConversacion
 import { DriveChipWeb } from './driveSave/DriveChipWeb';
 import { ReportChipWeb } from './reportPhotoSave/ReportChipWeb';
 import { WhatsappMarkChip } from '../spaces/clients/whatsapp/WhatsappMarkChipWeb';
+import { BotMarkPillsWeb } from './botMarks/BotMarkPillsWeb';
 import type { ChatSummary, MensajeEnPantalla } from './types';
 import { Avatar } from '../ui/Avatar';
 import { AlbumGridWeb } from './AlbumGridWeb';
@@ -138,6 +139,7 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
           {footer && edge ? <div className="px-3">{footer}</div> : footer}
         </div>
         )}
+        {mensaje.deletedAt ? null : <BotMarkPillsWeb seq={mensaje.seq} marks={mensaje.botMarks} mine={mio} />}
         {mensaje.reacciones?.length ? <PastillaDeReacciones mensaje={mensaje} mio={mio} /> : null}
         {mensaje.hilo && mensaje.hilo.respuestas > 0 && !mensaje.deletedAt ? <ChipDeLaRaiz seq={mensaje.seq} hilo={mensaje.hilo} /> : null}
         {mensaje.estado === 'fallido' ? (
@@ -242,6 +244,7 @@ function FlatMessage(props: Props) {
             </div>
           )}
         </div>
+        {mensaje.deletedAt ? null : <BotMarkPillsWeb seq={mensaje.seq} marks={mensaje.botMarks} mine={false} />}
         {mensaje.reacciones?.length ? <PastillaDeReacciones mensaje={mensaje} mio={false} /> : null}
         {mensaje.hilo && mensaje.hilo.respuestas > 0 && !mensaje.deletedAt ? <ChipDeLaRaiz seq={mensaje.seq} hilo={mensaje.hilo} /> : null}
         {mensaje.estado === 'fallido' ? <FalloDelEnvio mensaje={mensaje} onReintentar={props.onReintentar} onDescartar={props.onDescartar} /> : null}

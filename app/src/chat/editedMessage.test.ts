@@ -43,4 +43,16 @@ describe('an edited message', () => {
     expect(kept).toMatchObject({ body: 'Visita técnica', reportCopies: [copy] });
     expect(editedMessageOf(kept, { reportCopies: [] })).toMatchObject({ reportCopies: undefined });
   });
+
+  it('a bot\'s marks (`msg.botMarks`, José 25/12) replace the whole map and keep the text; null takes them away', () => {
+    // Arrange
+    const botMarks = { 'b1:portal-record': { botId: 'b1', key: 'portal-record', status: 'ok' as const, label: 'Registrado en Portal', at: '2026-12-25T10:00:00.000Z' } };
+    // Act
+    const marked = editedMessageOf(message, { botMarks });
+    const cleared = editedMessageOf(marked, { botMarks: null });
+    // Assert
+    expect(marked).toMatchObject({ body: 'Visita técnica', card: { title: 'Antes' }, botMarks });
+    expect(marked).not.toHaveProperty('editedAt');
+    expect(cleared).toMatchObject({ body: 'Visita técnica', botMarks: undefined });
+  });
 });

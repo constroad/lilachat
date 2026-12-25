@@ -145,6 +145,7 @@ export * from './workspaceMembers.js';
 export * from './directorySections.js';
 export * from './activity.js';
 export * from './bots.js';
+export * from './botMarks.js';
 export * from './prospects.js';
 export * from './prospectInsight.js';
 export * from './prospectSeller.js';

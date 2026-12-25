@@ -11,6 +11,7 @@ import { deleteOwnedApp, developerFrom, listOwnedApps, rotateAppSecret, upsertAp
 import { availabilityOf, setAvailability, spacesRunBy, type AppRef } from './botAvailability.js';
 import { commandsOfApp, commandsToWire, registerCommands, respondToCommand } from './botCommands.js';
 import { installationByToken, revokeInstallation } from './botInstall.js';
+import { clearBotMark, setBotMark } from './botMarks.js';
 import { deleteBotMessage, isVisitMessage, postBotMessage, updateBotMessage } from './botMessages.js';
 import { storeBotUpload, uploadAnswerOf } from './botUploads.js';
 import { defaultMediaUploader } from '../localMediaUploader.js';
@@ -39,6 +40,8 @@ declare module 'express-serve-static-core' {
 
 const ONE_MINUTE_MS = 60_000;
 const MESSAGES_PER_MINUTE = 60;
+/** Marks come one per voucher, and a backfill of a day's vouchers comes at once. */
+const MARKS_PER_MINUTE = 120;
 const TOKEN_TRIES_PER_MINUTE = 20;
 const FAILED_DEVELOPER_TRIES_PER_MINUTE = 10;
 
@@ -154,6 +157,28 @@ const editMessage = (notifyEdited: (members: string[], edited: Record<string, un
   res.json(outcome);
 };
 
+/** A bot's status mark on any message of a chat it is in (José 25/12, `botMarks.ts`): set or clear its own. */
+function mountMarks(router: Router): void {
+  const markTries = crearLimiteDeIntentos({ maximo: MARKS_PER_MINUTE, ventanaMs: ONE_MINUTE_MS });
+  const limited = (req: Request, res: Response): boolean => {
+    if (markTries.permitir(String(req.bot!._id))) return false;
+    res.status(429).set('Retry-After', '60').json({ error: 'rate_limited', message: `Más de ${MARKS_PER_MINUTE} marcas por minuto.` });
+    return true;
+  };
+  router.put('/messages/:chatId/:seq/mark', asyncRoute(async (req, res) => {
+    if (limited(req, res)) return;
+    const outcome = await setBotMark(req.bot!, String(req.params.chatId), String(req.params.seq), req.body);
+    if ('error' in outcome) return void res.status(outcome.status).json({ error: outcome.error, message: outcome.message });
+    res.json(outcome);
+  }));
+  router.delete('/messages/:chatId/:seq/mark', asyncRoute(async (req, res) => {
+    if (limited(req, res)) return;
+    const outcome = await clearBotMark(req.bot!, String(req.params.chatId), String(req.params.seq), req.query.key);
+    if (outcome !== true) return void res.status(outcome.status).json({ error: outcome.error, message: outcome.message });
+    res.status(204).end();
+  }));
+}
+
 /** Notice topics (§c-quater): read where each lands; a partial map moves some (agentes' one-time migration and its «here» command). */
 function mountTopics(router: Router): void {
   const topicsToWire = (routes: Awaited<ReturnType<typeof topicRoutesOf>>) => routes.topics.map((topic) => ({ key: topic.key, name: topic.name, channel: topic.channel }));
@@ -242,6 +267,7 @@ export function buildBotRouter(notifyEdited: (members: string[], edited: Record<
     res.json({ commands: commandsToWire(await registerCommands(req.bot!, valid.commands)) });
   }));
   mountTopics(router);
+  mountMarks(router);
   router.post('/commands/:id/respond', asyncRoute(async (req, res) => {
     const outcome = await respondToCommand(req.bot!, String(req.params.id), req.body);
     if ('error' in outcome) return void res.status(outcome.status).json({ error: outcome.error, message: outcome.message });

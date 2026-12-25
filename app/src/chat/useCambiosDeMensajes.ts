@@ -1,9 +1,9 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
-import { REPORT_COPY_EVENT, reportCopiesOf, type Reaccion } from '@lilachat/shared';
+import { BOT_MARKS_EVENT, REPORT_COPY_EVENT, reportCopiesOf, type Reaccion } from '@lilachat/shared';
 import { marcarBorradoGuardado, marcarReaccionesGuardadas, saveEditedMessage } from './mensajesGuardados';
 import { onLocalDriveCopy } from './driveSave/driveSaveStore';
 import { onLocalReportCopies } from './reportPhotoSave/reportPhotoStore';
-import { editedMessageOf, type DriveCopyChange, type LinkChange, type MessageEdit, type ReportCopiesChange } from './editedMessage';
+import { editedMessageOf, type BotMarksChange, type DriveCopyChange, type LinkChange, type MessageEdit, type ReportCopiesChange } from './editedMessage';
 import { getSocket } from './socketClient';
 import type { ChatMessage } from './useChat';
 
@@ -62,6 +62,13 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; se
       setMessages((current) => current.map((m) => (m.seq === frame.seq ? editedMessageOf(m, change) : m)));
       void saveEditedMessage(chatId, frame.seq, change);
     };
+    // A bot's status marks (José 25/12): «Registrado en Portal» under the voucher, for every member.
+    const onBotMarks = (frame: BotMarksChange & { chatId: string; seq: number }) => {
+      if (!vivo || frame.chatId !== chatId || typeof frame.seq !== 'number') return;
+      const change = { botMarks: frame.botMarks && typeof frame.botMarks === 'object' ? frame.botMarks : null };
+      setMessages((current) => current.map((m) => (m.seq === frame.seq ? editedMessageOf(m, change) : m)));
+      void saveEditedMessage(chatId, frame.seq, change);
+    };
     const onReacciones = (frame: { chatId: string; seq: number; reacciones: Reaccion[] }) => {
       if (vivo && frame.chatId === chatId && Array.isArray(frame.reacciones)) ponerReacciones(setMessages, chatId, frame.seq, frame.reacciones);
     };
@@ -71,6 +78,7 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; se
     socket.on('msg.link', onLink);
     socket.on('msg.driveCopy', onDriveCopy);
     socket.on(REPORT_COPY_EVENT, onReportCopy);
+    socket.on(BOT_MARKS_EVENT, onBotMarks);
     return () => {
       vivo = false;
       socket.off('msg.deleted', onDeleted);
@@ -79,6 +87,7 @@ export function useCambiosDeMensajes(params: { chatId: string; token: string; se
       socket.off('msg.link', onLink);
       socket.off('msg.driveCopy', onDriveCopy);
       socket.off(REPORT_COPY_EVENT, onReportCopy);
+      socket.off(BOT_MARKS_EVENT, onBotMarks);
     };
   }, [chatId, token, setMessages]);
 

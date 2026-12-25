@@ -15,6 +15,7 @@ import { CitaDeRespuesta } from './CitaDeRespuesta';
 import { MetaDeMensaje } from './MetaDeMensaje';
 import { MessageMedia } from './MessageMedia';
 import { BotCardView } from './BotCardView';
+import { BotMarkPills } from './botMarks/BotMarkPills';
 import { TextoDelMensaje } from './TextoDelMensaje';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import { previewDeMensaje, quoteAction } from './MessageRow';
@@ -188,6 +189,7 @@ function FlatRow(props: {
             </View>
           ) : null}
           </View>
+          {isPending(item) || deleted ? null : <BotMarkPills seq={item.seq} marks={item.botMarks} mine={false} />}
           {failed ? (
             <View testID={`fallo-${id}`} className="mt-1 min-h-[28px] flex-row items-center gap-1">
               <CircleAlert size={13} color={colors.error} />

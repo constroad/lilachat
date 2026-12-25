@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model, type QueryFilter, type Types } from 'mongoose';
-import type { BotCard, DriveCopy, GalleryItem, LinkCard, MessageRef, ReportCopy, WhatsappForward, WhatsappUpload } from '@lilachat/shared';
+import type { BotCard, BotMarks, DriveCopy, GalleryItem, LinkCard, MessageRef, ReportCopy, WhatsappForward, WhatsappUpload } from '@lilachat/shared';
 import { HIGHLIGHTED_NOTICE_EVENTS } from '@lilachat/shared';
 
 /**
@@ -253,6 +253,8 @@ export interface Message {
   whatsappBatch?: WhatsappUpload;
   /** The draft reports its photo went to, one per report and tramo (José 23/12, `reportPhotoSaves.ts`). */
   reportCopies?: ReportCopy[];
+  /** Status marks bots put on it, by `<botId>:<key>` (José 25/12, `bots/botMarks.ts`): «Registrado en Portal». */
+  botMarks?: BotMarks;
   at: Date;
 }
 
@@ -391,6 +393,8 @@ const messageSchema = new Schema<Message>(
       type: new Schema({ groupKey: String, serviceId: String, batch: String, total: Number }, { _id: false }),
       default: undefined,
     },
+    // Bots' status marks by `<botId>:<key>` (José 25/12): written per slot, `botMarks.<slot>`.
+    botMarks: { type: Schema.Types.Mixed, default: undefined },
     reportCopies: {
       type: [new Schema({ serviceId: String, reportId: String, tramoId: String, label: String, status: { type: String, enum: ['queued', 'saving', 'done', 'failed'] }, by: String, at: String, photoId: String, message: String }, { _id: false })],
       default: undefined,

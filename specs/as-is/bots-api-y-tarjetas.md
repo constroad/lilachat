@@ -187,6 +187,23 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - **El chat propio muestra a la app que lo atiende (18/12, José).** En «Apps» y en su cabecera el chat que devuelve `lila-chat` lleva el logo y el nombre de la app (Portal, Inframaq…) con su línea normal, como cualquier app; la voz se abre con la píldora «Hablar con Obrix» sobre la barra de ese chat (`talkButtonShows`, `shared/src/talkWithLila.ts`).
 - Quién lo pidió (18/12, José: «Enlace del cliente» salió en #administracion sin autor): toda respuesta a un comando o a una acción del «+» que se publica en un canal o grupo (`deliverResponse`, también la tardía por `/respond` y la de un formulario) guarda `sharedBy` con el que la pidió. Se dibuja arriba de la tarjeta, chico y apagado, en APK y web (`sharedByLine`): «Ana usó /clima» para un comando, «Pedido por Ana» para una acción (`shortcut: true`). Lo de un horario y lo que la app publica sola por la API no lo lleva.
   Ahí un `/lila` guarda antes la línea de quien pregunta como su mensaje, sin `message.created` (`keepAskerLine`), y deja la respuesta como mensaje de Lila (`keepsLilaAnswer`), que se puede leer en voz. Nunca cae a la Lila de Obrix.
+**Marcas de estado en cualquier mensaje (25/12, José: «no sé qué vouchers se registraron»)** (`botMarks.ts`, `shared/src/botMarks.ts`).
+En #flujo-caja Aracely sube la foto del voucher, Lila lo registra en Portal y la burbuja lo dice. Lo maneja agentes con el resultado de la herramienta de Portal y su aviso `caja.movimiento_borrado`.
+- `PUT /api/bots/messages/:chatId/:seq/mark` con `{ key, status, label, url? }`:
+  - `key`: letras, números, `-` o `_`, hasta 40 (`portal-record`). Cada bot tiene sus claves.
+  - `status`: `ok` | `pending` | `removed` | `error`. `label`: 1 a 80 caracteres, una línea.
+  - `url`: opcional, solo `https://` de `constroad.com` o un subdominio (sin usuario ni puerto).
+  - Responde 200 `{ message: { id, seq, channel_id }, mark: { key, status, label, url?, at }, changed }`.
+  - La misma marca otra vez no escribe nada, no avisa y responde `changed: false`.
+- `DELETE /api/bots/messages/:chatId/:seq/mark?key=portal-record`: 204, haya o no marca.
+- Errores `{ error, message }`: 400 `invalid_request`, 401 `invalid_token`, 403 `not_in_channel` (el bot no es miembro),
+  404 `channel_not_found` (otro espacio o id malo), 404 `message_not_found` (no existe, borrado o aviso del sistema),
+  409 `too_many_marks` (hasta 8 por mensaje, de todos los bots), 429 `rate_limited` (120 por minuto por bot).
+- Vale en cualquier chat donde el bot es miembro, también en el mensaje de una persona. No entra solo a un canal.
+- Se guarda en `Message.botMarks` (Mixed) por `<botUserId>:<key>`, un campo por vez (`$set`/`$unset` de
+  `botMarks.<slot>`): dos bots no se pisan. La última que se borra se lleva el mapa vacío.
+- Un cambio avisa a los miembros por socket `msg.botMarks` `{ chatId, seq, botMarks }` (todo el mapa, o `null`).
+  El historial y la sincronización lo traen solo: el mensaje sale entero (`toClientMessage`).
 - `GET .../apps/:appId/channels`, `.../link`, `POST .../scopes`, `DELETE /api/workspaces/:id/apps/:installationId`.
 - `workspace.apps.changed` avisa a los miembros que relean la lista (`botAnnounce.ts`).
 - `botRegistry.ts` guarda en memoria qué usuarios son bots, para no consultar por cada mensaje.
@@ -198,6 +215,8 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - `shared/src/botBlocks.ts`: el kit de bloques y sus límites (384 líneas).
 - `shared/src/botManifest.ts`: manifiesto, scopes, `newScopesOf`.
 - `shared/src/botUploads.ts`: tipos y tope de las subidas.
+- `shared/src/botMarks.ts` (25/12): valida la marca (`validateBotMark`, `botMarkKeyOf`), la lee del cable
+  (`botMarksOf`) y arma la píldora (`botMarkPills`): `ok` es éxito, `pending` aviso, `removed` neutro, `error` error.
 - `shared/src/appLink.ts`: enlaces de vuelta `/s/{space}/apps/{client_id}` y `/chat`.
 
 ### Web/PWA
@@ -211,6 +230,9 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - Tarjetas: `web/src/chat/BotCardView.tsx`, `web/src/chat/botBlocks/*` (`BlockWeather`, `BlockTank`,
   `BlockGallery`, `BlockMap`, `RouteMapWeb`, `BlockChart`, `BlockDesign`), `BotCardDetail.tsx`.
 - Álbum del bot: `web/src/chat/BotFilesAlbum.tsx`.
+- Marcas de un bot (25/12): `web/src/chat/botMarks/BotMarkPillsWeb.tsx` bajo la burbuja de `BurbujaDeMensaje`
+  (burbuja, fila plana y panel del hilo). Con `url` es un enlace a pestaña nueva. `botMarksStore.ts` recibe
+  `msg.botMarks` (`useSocket`) y `useSincronizacion` lo escribe en la base local (`applyBotMarks`).
 - Borrar tarjeta de app: `web/src/chat/DialogosDelMensaje.tsx` y `MenuDelMensaje.tsx`.
 
 ### APK
@@ -223,6 +245,9 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
   Una app sin logo lleva el robot blanco sobre `badge` (16/12, colores del prototipo).
 - Tarjetas: `app/src/chat/BotCardView.tsx`, `app/src/chat/botBlocks/*` (`RouteMap` en vez de `RouteMapWeb`).
 - Álbum: `app/src/chat/BotFilesAlbum.tsx`. Borrar tarjeta: `app/src/chat/SeleccionDeMensaje.tsx`.
+- Marcas de un bot (25/12): `app/src/chat/botMarks/BotMarkPills.tsx` bajo la burbuja en `MessageRow` y
+  `FlatMessageRow` (filas planas y `HiloScreen`). Con `url` la abre con `Linking.openURL`. `msg.botMarks` llega
+  por `useCambiosDeMensajes` y se guarda con `saveEditedMessage` (`editedMessageOf`, cambio `botMarks`).
 
 ## 3. Diferencias APK vs web
 
@@ -239,6 +264,9 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 
 ## 4. Historia reciente
 
+- **25/12** · Marcas de estado de un bot en cualquier mensaje (`PUT`/`DELETE /api/bots/messages/:chatId/:seq/mark`),
+  píldora bajo la burbuja en APK y web. Para los vouchers de #flujo-caja: «Registrado en Portal», «Sin registrar»,
+  «Borrado en Portal».
 - **17/12** · Web en el teléfono: «Atrás» en el directorio de apps va de la app a la lista y de la lista al chat. Regla completa en `plataforma-ajustes-tema-disposicion.md` › «Atrás en la web del teléfono».
 
 - **21/10** Nace la API: OAuth con PKCE, mensajes y tarjetas, eventos firmados con reintentos, lectura y fake.
@@ -380,14 +408,15 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 - Server: `server/src/bots/bots.test.ts` (29, punta a punta con webhook HTTP real),
   `botApps.test.ts` (14), `botAvailability.test.ts` (7), `botChannels.test.ts` (5),
   `botListening.test.ts` (23, 20/11: +2 de `message.reply_to`), `botLoopback.test.ts` (3), `botThreadReply.test.ts` (4), `botPins.test.ts` (9),
-  `botTopics.test.ts` (9), `botUploads.test.ts` (7, 20/11: +1 de la forma de una foto posteada aparte), `botClients.test.ts` (12),
+  `botTopics.test.ts` (9), `botMarks.test.ts` (19, 25/12), `botUploads.test.ts` (7, 20/11: +1 de la forma de una foto posteada aparte), `botClients.test.ts` (12),
   `botClientTasks.test.ts` (7), `fake.test.ts` (10), `server/src/deleteAppCard.test.ts` (4).
 - Shared: `bots.test.ts` (28), `botBlocks.test.ts` (49), `botCardDesign.test.ts` (17),
-  `botManifest.test.ts` (13), `botUploads.test.ts` (6), `appLink.test.ts` (3).
+  `botManifest.test.ts` (13), `botMarks.test.ts` (25, 25/12), `botUploads.test.ts` (6), `appLink.test.ts` (3).
 - Web: `BotCardView.test.tsx` (26, 20/11: +3 del editor de cotización embebido), `BotCardDesign.test.tsx` (6), `botBlocks/BotBlocks.test.tsx` (18),
   `BotFilesAlbum.test.tsx` (3), `dialogoEliminar.appCard.test.tsx` (2), `apps/InstallAppScreen.test.tsx` (5),
   `spaces/apps/apps.test.tsx` (12), `appSettings.test.tsx` (8), `NewPermissionsNotice.test.tsx` (2),
-  `pendingAppReturn.test.ts` (4).
+  `pendingAppReturn.test.ts` (4), `chat/botMarks/botMarks.test.tsx` (4, 25/12).
+- APK (25/12): `app/src/chat/editedMessage.test.ts` cubre el cambio `botMarks`.
 - APK: no hay tests unitarios en `app/src/spaces/apps` ni `app/src/chat/botBlocks`. Verificado.
 - Fake para la CI de agentes: `tools/bots-fake/lilachat-bots-fake.mjs` (misma batería que el server).
 - Maestro: `app/.maestro/chat-file.yaml` y `chat-pdf.yaml` tocan archivos del chat, no la API de bots.

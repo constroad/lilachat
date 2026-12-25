@@ -1,4 +1,4 @@
-import type { DriveCopy, LinkCard, ReportCopy } from '@lilachat/shared';
+import type { BotMarks, DriveCopy, LinkCard, ReportCopy } from '@lilachat/shared';
 import type { ServerMessage } from './socketClient';
 
 /** What `msg.edited` brings: the new text and, from a bot, its card, album, place or the visit it points to. */
@@ -11,8 +11,13 @@ export type DriveCopyChange = { driveCopy: DriveCopy | null };
 /** What `msg.reportCopy` brings (José 23/12): the draft reports its photo is in, the whole list. */
 export type ReportCopiesChange = { reportCopies: ReportCopy[] };
 
+/** What `msg.botMarks` brings (José 25/12): the bots' status marks on it, the whole map; null takes them away. */
+export type BotMarksChange = { botMarks: BotMarks | null };
+export type MessageChange = MessageEdit | LinkChange | DriveCopyChange | ReportCopiesChange | BotMarksChange;
+
 /** The message after an edit: what the edit brings replaces, what it does not bring stays. */
-export function editedMessageOf<M extends Partial<ServerMessage>>(message: M, change: MessageEdit | LinkChange | DriveCopyChange | ReportCopiesChange): M {
+export function editedMessageOf<M extends Partial<ServerMessage>>(message: M, change: MessageChange): M {
+  if ('botMarks' in change) return { ...message, botMarks: change.botMarks ?? undefined };
   if ('reportCopies' in change) return { ...message, reportCopies: change.reportCopies.length ? change.reportCopies : undefined };
   if ('driveCopy' in change) return { ...message, driveCopy: change.driveCopy ?? undefined };
   if (!('body' in change)) return { ...message, link: change.link };

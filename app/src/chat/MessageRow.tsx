@@ -51,6 +51,7 @@ import { DriveChipRow, useHasDriveChip } from './driveSave/DriveChip';
 import { ReportChipRow, useHasReportChip } from './reportPhotoSave/ReportChip';
 import { WhatsappMarkRow, useHasWhatsappMark } from '../spaces/clients/whatsapp/WhatsappMark';
 import { BotCardView } from './BotCardView';
+import { BotMarkPills } from './botMarks/BotMarkPills';
 import { drawsAsCard, drawsAsFunLine, hasBotCard, isFileMime, isPending, sharedContactOf, sharedLocationOf, type Row } from './rowKinds';
 import { showGifOptions } from './gifs/gifOptions';
 import { ContactCard } from './contactCard/ContactCard';
@@ -447,6 +448,8 @@ function FilaDeMensaje({
           ) : null}
         </Pressable>
         </Animated.View>
+        {/* José 25/12: a bot's status marks, under the bubble («Registrado en Portal»). */}
+        {isPending(item) || item.deletedAt ? null : <BotMarkPills seq={item.seq} marks={item.botMarks} mine={mine} />}
 
         {fallo ? (
           <FailedSendNotice testID={`fallo-${idDeFila}`} onPress={() => isPending(item) && onFallido?.(item.clientKey, fallo)} />

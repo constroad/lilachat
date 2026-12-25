@@ -8,7 +8,7 @@ import { api } from '../api';
 import { crearUltimaGana } from './ultimaGana';
 import { ignoreClosedBase, usableBase, type BaseLocal } from '../local/baseLocal';
 import { descartarEnvio, drenarCola, encolarEnvio, reintentarEnvio, retryBlockRefusedSends } from '../local/colaDeEnvio';
-import { applyDriveCopy, applyLinkCard, applyReportCopies, aplicarBorrado, aplicarEdicion, aplicarEntrante, aplicarReacciones, aplicarResumenDeHilo, guardarChats, guardarPagina } from '../local/mensajesLocales';
+import { applyBotMarks, applyDriveCopy, applyLinkCard, applyReportCopies, aplicarBorrado, aplicarEdicion, aplicarEntrante, aplicarReacciones, aplicarResumenDeHilo, guardarChats, guardarPagina } from '../local/mensajesLocales';
 import type { ChatMessage, ChatSummary } from '../chat/types';
 import { sendActionBySocket, enviarPorSocket, pedirSincronizacion, type ResultadoDeAccion } from './envioPorSocket';
 import { sendNudgeBySocket, sendWinkBySocket } from './envioPorSocket';
@@ -26,6 +26,7 @@ import { isSpaceChat } from '../spaces/spaceCache';
 import { subscribeMessageLink } from '../chat/links/linkNotesStore';
 import { drainDriveSaves, subscribeDriveCopy } from '../chat/driveSave/driveSaveStore';
 import { drainReportPhotos, subscribeReportCopies } from '../chat/reportPhotoSave/reportPhotoStore';
+import { subscribeBotMarks } from '../chat/botMarks/botMarksStore';
 import { newestPageOnce } from '../chat/chatWarmup';
 
 /** Una página del historial: lo que entra en pantalla y algo más. */
@@ -124,6 +125,12 @@ export function useSincronizacion({ base, yo, jwt, socket, conectado, manejar401
   useEffect(() => {
     if (conectado && jwt) void drainReportPhotos(jwt);
   }, [conectado, jwt]);
+
+  // José 25/12: a bot's status marks on a message redraw its bubble from the local base.
+  useEffect(() => {
+    if (!base) return undefined;
+    return subscribeBotMarks((change) => void applyBotMarks(base, change).catch(ignoreClosedBase));
+  }, [base]);
 
   const acciones = useAccionesDelChat({ base, jwt, yo, socket, drenar, cargarChats: reloadChats });
   const avisarEscribiendo = useAvisoDeEscribiendo(socket);

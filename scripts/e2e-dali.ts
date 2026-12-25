@@ -242,6 +242,16 @@ function startHook() {
         void call('/bots/messages', { body: post, auth: TOKEN }).then((answer) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer)), (error: unknown) => res.writeHead(502).end(String(error)));
         return;
       }
+      // Dali's status mark on any message, a person's too (José 25/12, `bots/botMarks.ts`), in #cotizaciones-qa or `chat_id`.
+      // `POST /bot-mark` `{ seq, key, status, label, url? }` sets it; `{ seq, key, clear: true }` takes it away.
+      if (req.method === 'POST' && req.url === '/bot-mark') {
+        const { quotesChatId } = JSON.parse(session) as { quotesChatId: string };
+        const asked = JSON.parse(raw) as { seq?: number; chat_id?: string; key?: string; clear?: boolean };
+        const where = `/bots/messages/${asked.chat_id ?? quotesChatId}/${asked.seq}/mark`;
+        const sent = asked.clear ? call(`${where}?key=${encodeURIComponent(asked.key ?? '')}`, { method: 'DELETE', auth: TOKEN }) : call(where, { method: 'PUT', body: asked, auth: TOKEN });
+        void sent.then((answer) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer)), (error: unknown) => res.writeHead(502).end(String(error)));
+        return;
+      }
       // Someone asks to come into the space with its code, as from their phone (José 16/12). `/ask?name=…`; with `&plain=1`, into «Obra QA», a space without Dali.
       if (req.url?.startsWith('/ask?')) {
         const { searchParams } = new URL(req.url, 'http://stub');

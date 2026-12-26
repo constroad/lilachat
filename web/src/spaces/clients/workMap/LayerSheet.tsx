@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ChevronUp, Pencil } from 'lucide-react';
-import { LAYER_LEGEND, layerBarOf, layerStreetsToggle, type LayerLatest, type LayerStreetSummary, type LayerSummary } from '@lilachat/shared';
+import { LAYER_LEGEND, layerBarOf, layerStreetsToggle, type LayerLatest, type LayerStreetSummary, type LayerSummary, type TramoRow } from '@lilachat/shared';
+import { TramoDetail, TramoRows } from './TramoList';
 
 /** A colour dot ringed so a near-black layer still reads on the dark theme (José 28/11). */
 export const LAYER_DOT = 'h-2.5 w-2.5 shrink-0 rounded-full ring-[1.5px] ring-on-surface/40';
@@ -45,7 +46,16 @@ function Legend(props: { color: string }) {
   );
 }
 
-type SheetProps = { summary: LayerSummary; latest: LayerLatest | null; badge?: ReactNode; onRecord?: () => void; /** The phone's peek (José 28/11): figure, bar and the action; the streets on demand. */ expanded?: boolean; onExpand?: () => void };
+/** The layer's streets as tramos with where they start and end (José 26/12, pm-04), and the one picked (pm-05). */
+export type SheetTramos = { rows: TramoRow[]; picked: TramoRow | null; onPick: (streetId: string) => void; onBack: () => void; onRecord?: (row: TramoRow) => void };
+type SheetProps = { summary: LayerSummary; latest: LayerLatest | null; badge?: ReactNode; onRecord?: () => void; /** The phone's peek (José 28/11): figure, bar and the action; the streets on demand. */ expanded?: boolean; onExpand?: () => void; tramos?: SheetTramos };
+
+/** One row per street: as tramos with their stations when the map has them, with their bars otherwise. */
+function StreetList(props: { summary: LayerSummary; tramos?: SheetTramos }) {
+  const { summary, tramos } = props;
+  if (tramos?.rows.length) return <TramoRows rows={tramos.rows} onPick={tramos.onPick} />;
+  return <ul className="space-y-2">{summary.streets.map((row) => <StreetRow key={row.streetId} row={row} color={summary.color} />)}</ul>;
+}
 
 /**
  * The sheet of the active layer (design ma01, José 28/11): its figure, one row per street with its
@@ -53,8 +63,12 @@ type SheetProps = { summary: LayerSummary; latest: LayerLatest | null; badge?: R
  * a peek and grows to the streets.
  */
 export function LayerSheet(props: SheetProps) {
-  const { summary } = props;
+  const { summary, tramos } = props;
   const expanded = props.expanded ?? true;
+  if (expanded && tramos?.picked) {
+    const others = tramos.rows.filter((row) => row.streetId !== tramos.picked?.streetId);
+    return <TramoDetail row={tramos.picked} others={others} color={summary.color} onBack={tramos.onBack} onPick={tramos.onPick} onRecord={tramos.onRecord} />;
+  }
   return (
     <div data-testid="mapa-capa-hoja" className={expanded ? 'space-y-4' : 'space-y-2.5'}>
       <div className="flex items-center justify-between gap-2">
@@ -76,7 +90,7 @@ export function LayerSheet(props: SheetProps) {
           {layerStreetsToggle(summary.streets.length, true)}<ChevronUp size={16} />
         </button>
       ) : null}
-      {expanded && summary.streets.length ? <ul className="space-y-2">{summary.streets.map((row) => <StreetRow key={row.streetId} row={row} color={summary.color} />)}</ul> : null}
+      {expanded && summary.streets.length ? <StreetList summary={summary} tramos={tramos} /> : null}
       {expanded ? <Legend color={summary.color} /> : null}
       {expanded && props.latest ? <Latest latest={props.latest} /> : null}
       {props.onRecord ? <RecordLayerButton label={summary.recordLabel} onClick={props.onRecord} /> : null}

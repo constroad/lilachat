@@ -100,7 +100,12 @@
       "server/src/canonicalHost.ts": "specs/as-is/plataforma-marca.md",
       "app/src/spaces/clients/DriverCard.tsx": "specs/as-is/obra-chofer-y-tramos.md",
       "web/src/spaces/clients/DriverCardWeb.tsx": "specs/as-is/obra-chofer-y-tramos.md",
-      "shared/src/driverContact.ts": "specs/as-is/obra-chofer-y-tramos.md"
+      "shared/src/driverContact.ts": "specs/as-is/obra-chofer-y-tramos.md",
+      "app/src/spaces/clients/workMap/TramoLayers.tsx": "specs/as-is/obra-chofer-y-tramos.md",
+      "app/src/spaces/clients/workMap/TramoList.tsx": "specs/as-is/obra-chofer-y-tramos.md",
+      "web/src/spaces/clients/workMap/tramoLayers.ts": "specs/as-is/obra-chofer-y-tramos.md",
+      "web/src/spaces/clients/workMap/TramoList.tsx": "specs/as-is/obra-chofer-y-tramos.md",
+      "shared/src/workMapTramos.ts": "specs/as-is/obra-chofer-y-tramos.md"
     }
   }
 }

@@ -32,3 +32,41 @@ por WhatsApp.
   `chofer-whatsapp`, `chofer-sin-telefono`, `chofer-portal`.
 - Pruebas: `shared/src/driverContact.test.ts`, `serviceDetail.test.ts`, `serviceDetailSheet.test.ts`,
   `web/src/spaces/clients/RecordSheetWeb.test.tsx`.
+
+## 2. Mapa: dónde empieza y termina cada tramo (pestaña «Mapa»)
+
+Pedido de José (26/12): el mapa mostraba «TRAMO 1» y «TRAMO 2» pero no dónde empieza y termina cada uno.
+
+- **Motor puro** `shared/src/workMapTramos.ts` (con test):
+  - `tramoSpansOf(streets)`: cada calle del mapa es un tramo con su progresiva de inicio y fin. El largo es el de
+    Portal (`lengthM`, el mismo haversine de `@constroad/shared/obra` que dice «(702 m)» en la línea); sin él, el de
+    la geometría. Si todas las calles se llaman «Tramo N», van por N; si no, en el orden de Portal.
+  - **Encadenado**: un tramo que empieza a ≤ 15 m (`TRAMO_JOIN_M`) del fin del anterior sigue su progresiva
+    (T2 0+702 → 1+613); uno que empieza en otro lado arranca en 0+000, como una calle aparte. Decisión propia: el
+    prototipo solo dibuja tramos contiguos, y encadenar calles sueltas daría «5+320» en un jirón.
+  - `tramoEndsOf`: círculo al inicio y cuadrado al fin, con un tope de 16 m cruzado a la línea en cada extremo, y la
+    etiqueta «Inicio T1 · 0+000», «Fin T2 · 1+613». Donde un tramo termina y el siguiente empieza, una sola
+    etiqueta «Fin T1 · Inicio T2 · 0+702» y las dos marcas separadas 8 px. Un tramo de un solo punto: solo su
+    inicio, sin tope. Solo se dibujan los tramos visibles (filtro de etapa o trabajo), con la numeración de todos.
+  - `tramoRowsOf`, `tramoTitleOf` («Tramo 2», o «T2 · Av. El Sol» si la calle tiene otro nombre), `tramoRowLine`
+    («0+702 → 1+613 · 911 m»), `tramoFocusOf` (línea, progresivas cada 200 m sin pisar los extremos y el encuadre)
+    y `boardTramosOf` (todo junto para el tablero, APK y web).
+  - Las progresivas cada 100 m sobre la vía (`visibleStationMarks`, desde zoom 17) usan el mismo encadenado: en un
+    tramo que sigue a otro dicen «0+702, 0+800…», no «0+000».
+- **Mapa** (APK `workMap/TramoLayers.tsx` sobre `WorkMapSurface`; web `workMap/tramoLayers.ts` sobre
+  `WorkMapCanvas`; el tablero los pasa por `MapTramosContext`, también al mapa completo): una fuente con topes (línea blanca), cuadrado y círculo (glifos «■» y «●» de la fuente del
+  estilo, tinta y blanco por dentro; una capa `circle` no puede correrse por dato) y etiquetas con
+  `text-variable-anchor`, encima de los nombres de calle. El tramo elegido: brillo blanco bajo la línea hecha,
+  progresivas cada 200 m y el mapa se encuadra en él (`frame`).
+- **Hoja de la capa** (`LayerSheet`, APK y web, `TramoList.tsx`): «Tramos · N» reemplaza las filas con barra por
+  filas «Tramo 1 · 0+000 → 0+702 · 702 m · 100 %» (ícono círculo—cuadrado, % en verde al 100 %, «›»). Tocar una abre
+  el tramo (pm-05): «←», nombre y %, tarjeta «Inicio 0+702 → Fin 1+613», Largo y Avance, barra, los otros tramos y
+  «Registrar avance en Tramo 2» (abre el registro manual en esa calle). Cambiar de capa suelta el tramo elegido.
+- Distinto del prototipo: sin «Área» (la hoja muestra el avance de la capa, que ya dice m² o m); las marcas no
+  llevan la insignia «T1» dibujada aparte, la dice la etiqueta.
+- Deuda: los formularios de avance siguen en metros de cada calle (Portal guarda `fromM`/`toM` por calle); en un
+  tramo encadenado el mapa dice 0+800 donde el formulario dice 0+098.
+- Test ids: `capa-tramos`, `capa-calle-<id>`, `tramo-progresivas-<n>`, `tramo-elegido`, `tramo-volver`,
+  `tramo-inicio-fin`, `tramo-otro-<n>`, `tramo-registrar`.
+- Pruebas: `shared/src/workMapTramos.test.ts`, `workMapStations.test.ts`,
+  `web/src/spaces/clients/workMap/LayerSheet.test.tsx`.

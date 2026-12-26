@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ChevronDown, ChevronUp, Pencil } from 'lucide-react-native';
-import { LAYER_LEGEND, layerBarOf, layerStreetsToggle, type LayerLatest, type LayerStreetSummary, type LayerSummary } from '@lilachat/shared';
+import { LAYER_LEGEND, layerBarOf, layerStreetsToggle, type LayerLatest, type LayerStreetSummary, type LayerSummary, type TramoRow } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
+import { TramoDetail, TramoRows } from './TramoList';
 
 /** What is done, solid from the left (design ma01; José 28/11: nothing waits for approval). */
 function LayerBar(props: { row: Pick<LayerStreetSummary, 'donePct' | 'pendingPct'>; color: string; tall?: boolean }) {
@@ -47,7 +48,16 @@ function Legend(props: { color: string }) {
   );
 }
 
-type SheetProps = { summary: LayerSummary; latest: LayerLatest | null; badge?: ReactNode; onRecord?: () => void; /** The phone's peek (José 28/11): figure, bar and the action; the streets on demand. */ expanded?: boolean; onExpand?: () => void };
+/** The layer's streets as tramos with where they start and end (José 26/12, pm-04), and the one picked (pm-05). */
+export type SheetTramos = { rows: TramoRow[]; picked: TramoRow | null; onPick: (streetId: string) => void; onBack: () => void; onRecord?: (row: TramoRow) => void };
+type SheetProps = { summary: LayerSummary; latest: LayerLatest | null; badge?: ReactNode; onRecord?: () => void; /** The phone's peek (José 28/11): figure, bar and the action; the streets on demand. */ expanded?: boolean; onExpand?: () => void; tramos?: SheetTramos };
+
+/** One row per street: as tramos with their stations when the map has them, with their bars otherwise. */
+function StreetList(props: { summary: LayerSummary; tramos?: SheetTramos }) {
+  const { summary, tramos } = props;
+  if (tramos?.rows.length) return <TramoRows rows={tramos.rows} onPick={tramos.onPick} />;
+  return <View className="gap-2">{summary.streets.map((row) => <StreetRow key={row.streetId} row={row} color={summary.color} />)}</View>;
+}
 
 /** «Ver 4 calles» / «Ocultar calles»: the peek grows to the rows. */
 function StreetsToggle(props: { count: number; expanded: boolean; onPress: () => void }) {
@@ -67,8 +77,12 @@ function StreetsToggle(props: { count: number; expanded: boolean; onPress: () =>
  * a peek and grows to the streets.
  */
 export function LayerSheet(props: SheetProps) {
-  const { summary } = props;
+  const { summary, tramos } = props;
   const expanded = props.expanded ?? true;
+  if (expanded && tramos?.picked) {
+    const others = tramos.rows.filter((row) => row.streetId !== tramos.picked?.streetId);
+    return <TramoDetail row={tramos.picked} others={others} color={summary.color} onBack={tramos.onBack} onPick={tramos.onPick} onRecord={tramos.onRecord} />;
+  }
   return (
     <View testID="mapa-capa-hoja" className={expanded ? 'gap-3' : 'gap-2'}>
       <View className="flex-row items-center justify-between gap-2">
@@ -84,7 +98,7 @@ export function LayerSheet(props: SheetProps) {
         {expanded && summary.widthNote ? <Text testID="capa-sin-ancho" className="text-[12px] text-on-surface-variant">{summary.widthNote}</Text> : null}
       </View>
       {expanded && props.onExpand && summary.streets.length ? <StreetsToggle count={summary.streets.length} expanded onPress={props.onExpand} /> : null}
-      {expanded && summary.streets.length ? <View className="gap-2">{summary.streets.map((row) => <StreetRow key={row.streetId} row={row} color={summary.color} />)}</View> : null}
+      {expanded && summary.streets.length ? <StreetList summary={summary} tramos={tramos} /> : null}
       {expanded ? <Legend color={summary.color} /> : null}
       {expanded && props.latest ? <Latest latest={props.latest} /> : null}
       {props.onRecord ? <RecordLayerButton label={summary.recordLabel} onPress={props.onRecord} /> : null}

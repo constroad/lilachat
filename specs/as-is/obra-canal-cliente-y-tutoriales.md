@@ -6,7 +6,7 @@
 > `specs/ARCHITECTURE.spec.md` (§155, §157, §160, §169–§181, «La plata… vive en Cuenta»,
 > «Un servicio ocupa todo», 06/11), `specs/TUTORIALES-CANAL-CLIENTE.spec.md` y
 > `design/stitch/INVENTARIO.md` (f-01…f-08).
-> Informes, mapa, Drive, visita e IAA tienen su propio archivo `obra-*.md`.
+> Informes, mapa, Drive, visita e IAA tienen su propio archivo `obra-*.md`; chofer y tramos, `obra-chofer-y-tramos.md`.
 
 ## 1. Qué es
 

@@ -5,6 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { addObservationLayer, useMapCardPopup, useObservationData } from './MapCardPopup';
 import { useDarkClass } from '../../../ui/useDarkClass';
 import { addLocateControl, addMyLocationLayers, addStreetNameLayers, foldAttribution, useStreetLabels } from './workMapLabels';
+import { addTramoEndLayers, addTramoFocusLayer, useTramoData } from './tramoLayers';
 import { type MapPick, type ViewableFile, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_PAINT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, NAMED_ROAD_LAYER, ROAD_SOURCE_LAYERS, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, MAP_LOADING_TEXT, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView } from '@lilachat/shared';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -45,6 +46,7 @@ function addWorkLayers(map: maplibregl.Map) {
   // A light rim under a near-black layer, so it reads on the dark map (José 28/11).
   map.addLayer({ id: `${PLANNED}-casing`, type: 'line', source: PLANNED, layout: LINE_ROUND, paint: lineCasingPaint(LAYER_PLANNED_PAINT['line-width']) as maplibregl.LineLayerSpecification['paint'] }, under);
   map.addLayer({ id: PLANNED, type: 'line', source: PLANNED, layout: LINE_ROUND, paint: LAYER_PLANNED_PAINT as maplibregl.LineLayerSpecification['paint'] }, under);
+  addTramoFocusLayer(map, under);
   // Suggested stretches under the done line: the chosen work's color stays on top (José 09/11).
   map.addSource(STRETCH, { type: 'geojson', data: workMapCollection([]) });
   map.addLayer({ id: STRETCH, type: 'line', source: STRETCH, layout: LINE_ROUND, paint: WORK_MAP_STRETCH_PAINT as maplibregl.LineLayerSpecification['paint'] }, under);
@@ -56,6 +58,7 @@ function addWorkLayers(map: maplibregl.Map) {
   map.addLayer({ id: `${STATIONS}-text`, type: 'symbol', source: STATIONS, minzoom: STATION_MIN_ZOOM, layout: STATION_TEXT_LAYOUT as maplibregl.SymbolLayerSpecification['layout'], paint: STATION_TEXT_PAINT });
   // Our street names inside the lines and the marked streets' numbers, above the lines and the base map's names (ma02).
   addStreetNameLayers(map);
+  addTramoEndLayers(map);
   // The selected layer's «42 %» beside each street (design ma01).
   map.addSource(LABELS, { type: 'geojson', data: stationMarkCollection([]) });
   map.addLayer({ id: LABELS, type: 'symbol', source: LABELS, layout: LAYER_LABEL_LAYOUT as maplibregl.SymbolLayerSpecification['layout'], paint: LAYER_LABEL_PAINT });
@@ -273,6 +276,7 @@ export default function WorkMapCanvas(props: { view: WorkMapView; expanded: bool
   useSourceData(map.current, ready, MARKS, props.marks ?? NO_MARKS, mapMarkCollection);
   useSourceData(map.current, ready, STATIONS, props.stations ?? NO_STATIONS, stationMarkCollection);
   useSourceData(map.current, ready, LABELS, props.labels ?? NO_STATIONS, stationMarkCollection);
+  useTramoData(map.current, ready);
   useObservationData(map.current, ready, props.observations);
   const card = useMapCardPopup(map.current, ready, { marks: props.marks ?? NO_MARKS, observations: props.observations, selected: props.selected, onSelect: props.onSelect, onPhoto: props.onCardPhoto, drawing: Boolean(props.onTap) });
   usePins(map.current, ready, props.pins ?? NO_PINS, onPin);

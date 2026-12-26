@@ -34,6 +34,7 @@ import { AvanceMode } from './AvanceMode';
 import { NewLayerSheet } from './NewLayer';
 import { LayerChips } from './LayerChips';
 import { LayerSheet, RecordLayerButton } from './LayerSheet';
+import { MapTramosContext, useMapTramos } from './TramoLayers';
 import { useDisposicion } from '../../../ui/useDisposicion';
 
 type PhotoLayer = ReturnType<typeof usePhotoLayer>;
@@ -175,7 +176,7 @@ export function WorkMapBoard(props: BoardProps) {
   const [chosenLayer, setChosenLayer] = useState<string | null>(null);
   // The work picked in the map's select is the active layer too, so the sheet and the map agree.
   const layer = useMemo(() => activeLayerOf(map, byApprove.list, filter.workId ?? chosenLayer, limaDayKey(new Date()), filter), [map, byApprove.list, filter, chosenLayer]);
-  const pickLayer = (id: string) => { setChosenLayer(id); setSheet(sheetForLayerPick); if (filter.workId) setFilter(workMapWorkFilter(filter, id)); };
+  const pickLayer = (id: string) => { tramos.clear(); setChosenLayer(id); setSheet(sheetForLayerPick); if (filter.workId) setFilter(workMapWorkFilter(filter, id)); };
   const { amplia } = useDisposicion();
   const [avance, setAvance] = useState<{ workId: string | null } | null>(null);
   const target = useMemo(() => progressTargetOf(map), [map]);
@@ -196,6 +197,9 @@ export function WorkMapBoard(props: BoardProps) {
   const drawn = useMemo(() => ({ view: viewWithLayers(view, mapLayers.layers), marks: visibleMarks(map.marks ?? NO_MARKS, mapLayers.layers), observations: visibleObservations(map.observations ?? NO_OBSERVATIONS, mapLayers.layers) }), [view, map, mapLayers.layers]);
   const lines = useMemo(() => layerMapLinesOf({ map, view: drawn.view, filter, workId: layer.workId, rows: layer.summary?.streets ?? NO_ROWS, hidden: Boolean(layer.workId && mapLayers.layers.works.includes(layer.workId)) }), [map, drawn.view, filter, layer, mapLayers.layers]);
   const layered = useMemo(() => ({ ...drawn.view, planned: lines.planned, done: lines.done }), [drawn.view, lines]);
+  // José 26/12 (pm-04/pm-05): where each tramo starts and ends; the one picked in the sheet, zoomed in.
+  const shownIds = useMemo(() => view.streets.map((street) => street.id), [view]);
+  const tramos = useMapTramos(map.streets, shownIds, layer.summary?.streets);
   // «Hasta hoy», the work and the days moved here from the top of the map (José 28/11), with the legend.
   const controls = <View className="gap-3 pt-1"><WorkMapFilters map={map} view={view} filter={filter} onFilter={setFilter} /><MapDayChips options={mapDays.options} day={mapDays.day} onDay={mapDays.setDay} /><WorkMapLegend view={view} defined={definedStreetIdsOf(map).size} /></View>;
   const layersNode = <MapLayersPanel map={map} view={view} filter={filter} onFilter={setFilter} layers={mapLayers.layers} onToggle={mapLayers.toggle} controls={controls} photos={photos.available ? { count: photos.count, shown: photos.shown, onToggle: () => photos.setShown(!photos.shown), reports: photos.reports, onToggleReport: photos.toggleReport } : undefined} />;
@@ -222,7 +226,8 @@ export function WorkMapBoard(props: BoardProps) {
   };
   const record = editMap && target.kind !== 'none' ? () => setRecording({ streetId: target.kind === 'street' ? target.streetId : null, workId: layer.workId }) : undefined;
   const { summary } = layer;
-  const layerSheet = summary ? (expanded: boolean) => <LayerSheet summary={summary} latest={layer.latest} badge={props.badge} onRecord={record} expanded={expanded} onExpand={amplia ? undefined : () => setSheet(expandLayerSheet)} /> : null;
+  const sheetTramos = { rows: tramos.rows, picked: tramos.picked, onPick: tramos.pick, onBack: tramos.clear, onRecord: record ? (row: { streetId: string }) => setRecording({ streetId: row.streetId, workId: layer.workId }) : undefined };
+  const layerSheet = summary ? (expanded: boolean) => <LayerSheet summary={summary} latest={layer.latest} badge={props.badge} onRecord={record} expanded={expanded} onExpand={amplia ? undefined : () => setSheet(expandLayerSheet)} tramos={sheetTramos} /> : null;
   // After «Nueva capa» the map shows the new layer alone (ma03); off, the brush paints it first.
   const layerCreated = (id: string, paint: boolean) => {
     setNewLayer(false);
@@ -239,11 +244,12 @@ export function WorkMapBoard(props: BoardProps) {
   const action = summary && record ? <RecordLayerButton label={summary.recordLabel} onPress={record} /> : null;
   const panel = <BoardSheet sheet={sheet} side={amplia} onSheet={setSheet} onHeight={setSheetHeight} action={action} layerSheet={layerSheet} layers={layersNode} panel={(head) => <WorkMapPanel head={head} view={view} groups={groups} filter={filter} badge={props.badge} top={top} items={picks.items} deleteStreet={props.deleteStreet} onOpenStreet={(id) => openStreet(id)} />} />;
   return (
+    <MapTramosContext.Provider value={tramos.map}>
     <View testID="mapa-servicio" className="flex-1">
       {wide ? null : picks.files.viewer}
       <View className="flex-1 flex-row">
       <View className="flex-1 overflow-hidden bg-surface-variant">
-        {wide ? null : <WorkMapSurface view={layered} controlsInset={amplia || !isShortSheet(sheet) ? 0 : sheetHeight} moves stations={stations} bare={lines.base} labels={lines.labels} marks={drawn.marks} observations={drawn.observations} onPick={picks.pickOnMap} pins={photos.shown ? photos.pins : unitPins} onPin={photos.shown ? photos.openPin : undefined} stretches={stretches} />}
+        {wide ? null : <WorkMapSurface view={layered} frame={tramos.map.focus?.frame ?? null} controlsInset={amplia || !isShortSheet(sheet) ? 0 : sheetHeight} moves stations={stations} bare={lines.base} labels={lines.labels} marks={drawn.marks} observations={drawn.observations} onPick={picks.pickOnMap} pins={photos.shown ? photos.pins : unitPins} onPin={photos.shown ? photos.openPin : undefined} stretches={stretches} />}
         {picks.card && !wide ? (
           <View className="absolute inset-x-3 bottom-20 items-center">
             <View style={{ width: '100%', maxWidth: CARD_MAX_WIDTH }}><MapCardView card={picks.card} onClose={picks.close} onPhoto={(photo, all) => picks.files.open(photo, all)} /></View>
@@ -266,5 +272,6 @@ export function WorkMapBoard(props: BoardProps) {
       {editMap && croquisOpen ? <ServiceCroquisScreen send={editMap} title={props.title} onClose={() => { setCroquisOpen(false); props.reload?.(); }} /> : null}
       <ShareProgress open={side === 'share'} map={map} filter={filter} onFilter={setFilter} send={editMap} mapInReport={props.mapInReport} onClose={() => setSide(null)} />
     </View>
+    </MapTramosContext.Provider>
   );
 }

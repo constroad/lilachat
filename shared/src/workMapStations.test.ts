@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkMapStreet } from './workMap.js';
-import { BARE_COLOR, bareLinesOf, STATION_DOT_GLYPH, STATION_STEP_M, STATION_TEXT_LAYOUT, stationMarkCollection, stationMarksOf } from './workMapStations.js';
+import { BARE_COLOR, bareLinesOf, STATION_DOT_GLYPH, STATION_STEP_M, STATION_TEXT_LAYOUT, stationMarkCollection, stationMarksOf, visibleStationMarks } from './workMapStations.js';
 
 /** Audit 08/11 item 10: the designs write the stations on the road (0+000, 0+100…), not only numbered pins. */
 const M_PER_DEG_LNG = 111_195 * Math.cos((12 * Math.PI) / 180);
@@ -19,6 +19,18 @@ describe('stationMarksOf', () => {
     expect(stationMarksOf([street('a', 210)]).map((mark) => mark.label)).toEqual(['0+000', '0+100', '0+210']);
     expect(stationMarksOf([street('a', 205)]).map((mark) => mark.label)).toEqual(['0+000', '0+100', '0+205']);
     expect(stationMarksOf([street('a', 120)]).map((mark) => mark.label)).toEqual(['0+000', '0+120']);
+  });
+
+  it('José 26/12: a tramo that goes on from the previous one\'s end carries its chained stations on the road', () => {
+    // Arrange
+    const first = street('a', 250);
+    const end = first.line[1]!;
+    const second: WorkMapStreet = { id: 'b', name: 'b', lengthM: 160, line: [end, { lat: end.lat, lng: end.lng + 160 / M_PER_DEG_LNG }] };
+    // Act
+    const marks = visibleStationMarks([first, second], ['b']);
+    // Assert
+    expect(marks.map((mark) => mark.label)).toEqual(['0+250', '0+300', '0+410']);
+    expect(marks[1]!.lng).toBeCloseTo(end.lng + 50 / M_PER_DEG_LNG, 6);
   });
 
   it('a street without a line gives no marks', () => {

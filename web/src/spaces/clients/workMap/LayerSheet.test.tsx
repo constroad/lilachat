@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { activeLayerOf, workMapOf, type ByApproveList, type WorkMap } from '@lilachat/shared';
+import { activeLayerOf, boardTramosOf, workMapOf, type ByApproveList, type WorkMap } from '@lilachat/shared';
 import { LayerSheet } from './LayerSheet';
 import { LayerChips } from './LayerChips';
 
@@ -45,6 +45,53 @@ describe('LayerSheet', () => {
     expect(screen.getByTestId('capa-sin-ancho').textContent).toBe('En metros: 1 calle sin ancho');
     expect(screen.queryByTestId('capa-registrar')).toBeNull();
     expect(screen.queryByTestId('capa-ultimo')).toBeNull();
+  });
+});
+
+describe('LayerSheet · tramos (José 26/12, pm-04/pm-05)', () => {
+  const tramoLine = [{ lat: -11.56, lng: -77.24 }, { lat: -11.56, lng: -77.2336 }];
+  const joined = [tramoLine[1]!, { lat: -11.5682, lng: -77.2336 }];
+  const roads: WorkMap = workMapOf({
+    workStreets: {
+      streets: [{ _id: 't1', name: 'Tramo 1', geometry: tramoLine, lengthM: 702, widthM: 6 }, { _id: 't2', name: 'Tramo 2', geometry: joined, lengthM: 911, widthM: 6 }],
+      scopes: [{ _id: 'c1', streetId: 't1', fromM: 0, toM: 702, tagIds: ['imp'], partidaIds: [] }, { _id: 'c2', streetId: 't2', fromM: 0, toM: 911, tagIds: ['imp'], partidaIds: [] }],
+      progress: [{ streetId: 't1', tagId: 'imp', fromM: 0, toM: 702, date: '2026-12-20' }],
+      tags: [{ _id: 'imp', name: 'Imprimación asfáltica', color: '#d97706', order: 1 }],
+      stages: [],
+    },
+  })!;
+  const sheetOf = (pickedId: string | null) => {
+    const layer = activeLayerOf(roads, null, null, TODAY);
+    const board = boardTramosOf(roads.streets, ['t1', 't2'], layer.summary!.streets, pickedId);
+    const handlers = { onPick: vi.fn(), onBack: vi.fn(), onRecord: vi.fn() };
+    render(<LayerSheet summary={layer.summary!} latest={layer.latest} tramos={{ rows: board.rows, picked: board.picked, ...handlers }} />);
+    return handlers;
+  };
+
+  it('lists «Tramos · 2» with where each starts and ends, chained, and its percent; a click picks it', () => {
+    // Arrange / Act
+    const { onPick } = sheetOf(null);
+    fireEvent.click(screen.getByTestId('capa-calle-t2'));
+    // Assert
+    expect(screen.getByTestId('capa-tramos')).toHaveTextContent('Tramos · 2');
+    expect(screen.getByTestId('capa-calle-t1')).toHaveTextContent('Tramo 10+000 → 0+702 · 702 m100 %');
+    expect(screen.getByTestId('capa-calle-t2')).toHaveTextContent('Tramo 20+702 → 1+613 · 911 m0 %');
+    expect(onPick).toHaveBeenCalledWith('t2');
+  });
+
+  it('the picked tramo shows «Inicio → Fin», its length, the other tramo and «Registrar avance en Tramo 2»', () => {
+    // Arrange / Act
+    const { onBack, onRecord, onPick } = sheetOf('t2');
+    fireEvent.click(screen.getByTestId('tramo-registrar'));
+    fireEvent.click(screen.getByTestId('tramo-otro-1'));
+    fireEvent.click(screen.getByTestId('tramo-volver'));
+    // Assert
+    expect(screen.getByTestId('tramo-inicio-fin')).toHaveTextContent('Inicio0+702Fin1+613');
+    expect(screen.getByTestId('tramo-elegido')).toHaveTextContent('Largo911 m');
+    expect(screen.getByTestId('tramo-registrar')).toHaveTextContent('Registrar avance en Tramo 2');
+    expect(onRecord.mock.calls[0]![0]).toMatchObject({ streetId: 't2' });
+    expect(onPick).toHaveBeenCalledWith('t1');
+    expect(onBack).toHaveBeenCalledOnce();
   });
 });
 

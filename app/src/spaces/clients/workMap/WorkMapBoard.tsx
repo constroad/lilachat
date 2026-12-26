@@ -200,6 +200,7 @@ export function WorkMapBoard(props: BoardProps) {
   // José 26/12 (pm-04/pm-05): where each tramo starts and ends; the one picked in the sheet, zoomed in.
   const shownIds = useMemo(() => view.streets.map((street) => street.id), [view]);
   const tramos = useMapTramos(map.streets, shownIds, layer.summary?.streets);
+  const surfaceTramos = useMemo(() => ({ ...tramos.map, sheetPx: amplia ? 0 : sheetHeight }), [tramos.map, amplia, sheetHeight]);
   // «Hasta hoy», the work and the days moved here from the top of the map (José 28/11), with the legend.
   const controls = <View className="gap-3 pt-1"><WorkMapFilters map={map} view={view} filter={filter} onFilter={setFilter} /><MapDayChips options={mapDays.options} day={mapDays.day} onDay={mapDays.setDay} /><WorkMapLegend view={view} defined={definedStreetIdsOf(map).size} /></View>;
   const layersNode = <MapLayersPanel map={map} view={view} filter={filter} onFilter={setFilter} layers={mapLayers.layers} onToggle={mapLayers.toggle} controls={controls} photos={photos.available ? { count: photos.count, shown: photos.shown, onToggle: () => photos.setShown(!photos.shown), reports: photos.reports, onToggleReport: photos.toggleReport } : undefined} />;
@@ -244,12 +245,12 @@ export function WorkMapBoard(props: BoardProps) {
   const action = summary && record ? <RecordLayerButton label={summary.recordLabel} onPress={record} /> : null;
   const panel = <BoardSheet sheet={sheet} side={amplia} onSheet={setSheet} onHeight={setSheetHeight} action={action} layerSheet={layerSheet} layers={layersNode} panel={(head) => <WorkMapPanel head={head} view={view} groups={groups} filter={filter} badge={props.badge} top={top} items={picks.items} deleteStreet={props.deleteStreet} onOpenStreet={(id) => openStreet(id)} />} />;
   return (
-    <MapTramosContext.Provider value={tramos.map}>
+    <MapTramosContext.Provider value={surfaceTramos}>
     <View testID="mapa-servicio" className="flex-1">
       {wide ? null : picks.files.viewer}
       <View className="flex-1 flex-row">
       <View className="flex-1 overflow-hidden bg-surface-variant">
-        {wide ? null : <WorkMapSurface view={layered} frame={tramos.map.focus?.frame ?? null} controlsInset={amplia || !isShortSheet(sheet) ? 0 : sheetHeight} moves stations={stations} bare={lines.base} labels={lines.labels} marks={drawn.marks} observations={drawn.observations} onPick={picks.pickOnMap} pins={photos.shown ? photos.pins : unitPins} onPin={photos.shown ? photos.openPin : undefined} stretches={stretches} />}
+        {wide ? null : <WorkMapSurface view={layered} controlsInset={amplia || !isShortSheet(sheet) ? 0 : sheetHeight} moves stations={stations} bare={lines.base} labels={lines.labels} marks={drawn.marks} observations={drawn.observations} onPick={picks.pickOnMap} pins={photos.shown ? photos.pins : unitPins} onPin={photos.shown ? photos.openPin : undefined} stretches={stretches} />}
         {picks.card && !wide ? (
           <View className="absolute inset-x-3 bottom-20 items-center">
             <View style={{ width: '100%', maxWidth: CARD_MAX_WIDTH }}><MapCardView card={picks.card} onClose={picks.close} onPhoto={(photo, all) => picks.files.open(photo, all)} /></View>

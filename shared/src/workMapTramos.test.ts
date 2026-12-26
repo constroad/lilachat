@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkMapPoint, WorkMapStreet } from './workMap.js';
-import { boardTramosOf, tramoEndsCollection, tramoEndsOf, tramoFocusOf, tramoRecordLabel, tramoRowLine, tramoRowsOf, tramoSpansOf, tramoTitleOf } from './workMapTramos.js';
+import { boardTramosOf, tramoEndsCollection, tramoEndsOf, tramoFocusOf, tramoRecordLabel, tramoRowLine, tramoRowsOf, tramoSpansOf, tramoTitleOf, TRAMO_END_LAYOUTS } from './workMapTramos.js';
 
 /** José 26/12: «muestra tramo 1 y tramo 2 pero no sé dónde comienzan y terminan» (designs pm-04, pm-05). */
 const ORIGIN: WorkMapPoint = { lat: -11.56, lng: -77.24 };
@@ -183,5 +183,14 @@ describe('boardTramosOf (the board, APK and web)', () => {
   it('a picked tramo brings its glow and stations; one outside the layer is never picked', () => {
     expect(boardTramosOf([tramo1, tramo2], ['s1', 's2'], figures, 's2').map.focus?.stations.map((station) => station.label)).toEqual(['0+800', '1+000', '1+200', '1+400']);
     expect(boardTramosOf([tramo1, tramo2], ['s1', 's2'], figures.slice(0, 1), 's2').picked).toBeNull();
+  });
+});
+
+describe('the end squares on the map', () => {
+  it('always drawn, and they hide a station label that would sit on top of them', () => {
+    for (const layout of TRAMO_END_LAYOUTS) {
+      expect(layout['text-allow-overlap']).toBe(true);
+      expect(layout['text-ignore-placement']).toBe(false);
+    }
   });
 });

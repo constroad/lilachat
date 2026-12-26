@@ -1,5 +1,6 @@
-import { createContext, useContext, useMemo, useState } from 'react';
-import { GeoJSONSource, Layer } from '@maplibre/maplibre-react-native';
+import { createContext, useContext, useEffect, useMemo, useState, type RefObject } from 'react';
+import { useWindowDimensions } from 'react-native';
+import { GeoJSONSource, Layer, type CameraRef } from '@maplibre/maplibre-react-native';
 import { STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, TRAMO_CAP_FILTER, TRAMO_CAP_LAYOUT, TRAMO_CAP_PAINT, TRAMO_END_FILTER, TRAMO_END_LAYOUTS, TRAMO_FOCUS_PAINT, TRAMO_GLYPH_PAINTS, TRAMO_LABEL_FILTER, TRAMO_LABEL_LAYOUT, TRAMO_LABEL_PAINT, TRAMO_SHARED_START_FILTER, TRAMO_SHARED_START_PAINT, TRAMO_START_FILTER, TRAMO_START_PAINT, WORK_MAP_LABELS_LAYER, boardTramosOf, stationMarkCollection, tramoEndsCollection, type LayerStreetSummary, type MapTramos, type TramoEnds, type TramoFocus, type WorkMapStreet } from '@lilachat/shared';
 
 const NO_ROWS: LayerStreetSummary[] = [];
@@ -16,7 +17,28 @@ export function useMapTramos(streets: WorkMapStreet[], shownIds: string[], rows:
  * The board's tramos for every map it draws (the board's and the full one): a context, so the map surface draws them
  * without one more prop. Without a board around, nothing is drawn.
  */
-export const MapTramosContext = createContext<MapTramos | null>(null);
+export type SurfaceTramos = MapTramos & { /** How tall the phone's sheet stands over the map: a picked tramo is framed above it. */ sheetPx: number };
+export const MapTramosContext = createContext<SurfaceTramos | null>(null);
+
+const FRAME_EDGE = 48;
+/** The layer chips float over the top of the map. */
+const FRAME_TOP = 80;
+/** A tall sheet still leaves this much map for the tramo. */
+const FRAME_MIN_ROOM = 160;
+const FRAME_MS = 600;
+
+/** A tramo picked in the sheet is framed above the sheet (pm-05); only a new pick moves the map. */
+export function useTramoFrame(camera: RefObject<CameraRef | null>) {
+  const tramos = useContext(MapTramosContext);
+  const { height } = useWindowDimensions();
+  const frame = tramos?.focus?.frame;
+  const sheetPx = tramos?.sheetPx ?? 0;
+  useEffect(() => {
+    if (!frame) return;
+    const bottom = Math.max(FRAME_EDGE, Math.min(FRAME_EDGE + sheetPx, height - FRAME_TOP - FRAME_MIN_ROOM));
+    camera.current?.fitBounds([...frame[0], ...frame[1]], { padding: { top: FRAME_TOP, right: FRAME_EDGE, bottom, left: FRAME_EDGE }, duration: FRAME_MS });
+  }, [frame]);
+}
 
 const NO_FOCUS_LINE = { type: 'FeatureCollection' as const, features: [] };
 const focusLineOf = (focus: TramoFocus | null) => (focus && focus.line.length >= 2 ? { type: 'FeatureCollection' as const, features: [{ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: focus.line } }] } : NO_FOCUS_LINE);

@@ -4,7 +4,7 @@ import { Camera, GeoJSONSource, Images, Layer, Map as MapSurface, VectorSource, 
 import { MapControls } from './MapControls';
 import { MapLoading } from './MapFloating';
 import { useScaleChip, WorkStreetNames } from './WorkMapLabels';
-import { TramoEndLayers, TramoFocusLine } from './TramoLayers';
+import { TramoEndLayers, TramoFocusLine, useTramoFrame } from './TramoLayers';
 import { useTema } from '../../../ui/tema';
 import { OBSERVATION_PIN_PAINT, observationMapCollection, type MapPick, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_PAINT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, dischargePinCollection, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView , NAMED_ROAD_LAYER, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, type LocatedPoint } from '@lilachat/shared';
 
@@ -111,6 +111,7 @@ export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** T
   const [style] = useState(() => workMapStyleFor(oscuro));
   const [tilesId, tilesSource] = Object.entries(style.sources)[0] ?? [];
   const camera = useRef<CameraRef>(null);
+  useTramoFrame(camera);
   const [me, setMe] = useState<LocatedPoint | null>(null);
   const scale = useScaleChip(Boolean(props.marking));
   // The map takes seconds to draw on a slow phone (20-30 s on the emulator): a placeholder until then, never a blank panel.

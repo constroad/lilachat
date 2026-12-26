@@ -1,0 +1,143 @@
+# The driver of a dispatch in «Planta» (José 26/12, prototype pm-02/pm-03): the sheet of a unit shows its driver with
+# phone, license, «Llamar» and «WhatsApp»; a driver without phone says so and has no buttons.
+#
+# Before: `E2E_PLANTA=1 npx tsx scripts/e2e-dali.ts` running (client «CORPORACIÓN QA-PLANTA», service «Aucallama QA»,
+# `scripts/e2ePlanta.ts`), Metro up and the QA build pointing at it. APP_ID is the package of the build under test.
+#
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/dispatch-driver.yaml
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
+    timeout: 240000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+# The dev build moves slowly: wait for each screen before typing on it.
+- runFlow:
+    when:
+      visible: "¿Cuál es tu número?"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "input-telefono"
+          timeout: 30000
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - tapOn:
+          id: "btn-continuar"
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+# It may open in the personal space: switch to the QA space, whose list holds the client's channel.
+- runFlow:
+    when:
+      notVisible: "CORPORACIÓN QA-PLANTA"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "titulo-espacio"
+          timeout: 60000
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA"
+- extendedWaitUntil:
+    visible: "CORPORACIÓN QA-PLANTA"
+    timeout: 60000
+- tapOn: "CORPORACIÓN QA-PLANTA"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-canal-services"
+    timeout: 30000
+# On a tablet the chat opens with its keyboard up: it hides the service under it.
+- runFlow:
+    when:
+      visible: "\\?123"
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "pestana-canal-services"
+- extendedWaitUntil:
+    visible:
+      id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
+    timeout: 30000
+- tapOn:
+    id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
+- scrollUntilVisible:
+    element:
+      id: "despacho-d-qa-planta-1"
+    direction: DOWN
+    visibilityPercentage: 40
+    centerElement: true
+    timeout: 30000
+# The unit with its driver's phone: pm-02.
+- tapOn:
+    id: "despacho-d-qa-planta-1"
+- extendedWaitUntil:
+    visible:
+      id: "ficha-chofer"
+    timeout: 15000
+- assertVisible: "Julio Quispe Huamán"
+- assertVisible: "Unidad T2T-809"
+- assertVisible: "\\+51 987 654 321"
+- assertVisible: "Q12345678 · A-IIIb"
+- assertVisible:
+    id: "chofer-llamar"
+- assertVisible:
+    id: "chofer-whatsapp"
+- assertNotVisible:
+    id: "chofer-sin-telefono"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: chofer-con-telefono
+- tapOn:
+    id: "cerrar-ficha"
+# The unit whose driver has no phone: pm-03, the notice and no buttons.
+- scrollUntilVisible:
+    element:
+      id: "despacho-d-qa-planta-2"
+    direction: DOWN
+    visibilityPercentage: 40
+    centerElement: true
+    timeout: 15000
+- tapOn:
+    id: "despacho-d-qa-planta-2"
+- extendedWaitUntil:
+    visible:
+      id: "chofer-sin-telefono"
+    timeout: 15000
+- assertVisible: "Rosa Mendoza Ccori"
+- assertVisible: "Sin teléfono del chofer"
+- assertNotVisible:
+    id: "chofer-llamar"
+- assertNotVisible:
+    id: "chofer-whatsapp"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: chofer-sin-telefono
+- tapOn:
+    id: "cerrar-ficha"

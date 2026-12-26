@@ -201,7 +201,7 @@ const INNER_SIZE = 20;
 /** At a joint, the end's square goes this far left and the next start's circle this far right. */
 const SHARED_SHIFT_PX = 9;
 const isShared = ['==', ['get', 'shared'], true];
-const glyphLayout = (size: number) => ({ 'text-field': '\u25A0', 'text-font': TRAMO_FONT, 'text-size': size, 'text-offset': ['case', isShared, ['literal', [-SHARED_SHIFT_PX / size, 0]], ['literal', [0, 0]]], 'text-allow-overlap': true, 'text-ignore-placement': true });
+const glyphLayout = (size: number) => ({ 'text-field': '\u25A0', 'text-font': TRAMO_FONT, 'text-size': size, 'text-offset': ['case', isShared, ['literal', [-SHARED_SHIFT_PX / size, 0]], ['literal', [0, 0]]], 'text-allow-overlap': true, 'text-ignore-placement': false });
 export const TRAMO_CAP_FILTER = ['==', ['get', 'kind'], 'cap'];
 export const TRAMO_START_FILTER = ['all', ['==', ['get', 'kind'], 'start'], ['!', isShared]];
 export const TRAMO_SHARED_START_FILTER = ['all', ['==', ['get', 'kind'], 'start'], isShared];

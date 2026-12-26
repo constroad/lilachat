@@ -60,7 +60,9 @@ Pedido de José (26/12): el mapa mostraba «TRAMO 1» y «TRAMO 2» pero no dón
   estilo, tinta y blanco por dentro, corrido 9 px a la izquierda en una unión) y etiquetas con
   `text-variable-anchor`, encima de los nombres de calle. El tramo elegido: brillo blanco bajo la línea hecha,
   progresivas cada 200 m y encuadre (web: sobre la hoja del teléfono, con lo que mide la hoja y al menos 160 px de
-  mapa; APK: `frame` de `WorkMapSurface`). La hoja salta al encabezado del tramo elegido.
+  mapa; APK: `useTramoFrame` con la cámara de `WorkMapSurface`, el mismo cálculo sobre el alto de la ventana). La
+  hoja salta al encabezado del tramo elegido. El cuadrado del fin siempre se dibuja y tapa la etiqueta de abajo que
+  lo pisaría (`text-ignore-placement: false`).
 - **Hoja de la capa** (`LayerSheet`, APK y web, `TramoList.tsx`): «Tramos · N» reemplaza las filas con barra por
   filas «Tramo 1 · 0+000 → 0+702 · 702 m · 100 %» (ícono círculo—cuadrado, % en verde al 100 %, «›»). Tocar una abre
   el tramo (pm-05): «←», nombre y %, tarjeta «Inicio 0+702 → Fin 1+613», Largo y Avance, barra, los otros tramos y
@@ -68,7 +70,9 @@ Pedido de José (26/12): el mapa mostraba «TRAMO 1» y «TRAMO 2» pero no dón
 - Distinto del prototipo: sin «Área» (la hoja muestra el avance de la capa, que ya dice m² o m); las marcas no
   llevan la insignia «T1» dibujada aparte, la dice la etiqueta.
 - Deuda: los formularios de avance siguen en metros de cada calle (Portal guarda `fromM`/`toM` por calle); en un
-  tramo encadenado el mapa dice 0+800 donde el formulario dice 0+098.
+  tramo encadenado el mapa dice 0+800 donde el formulario dice 0+098. En el teléfono con la hoja del tramo abierta,
+  el mapa visible mide unos 250 px: el tramo queda chico y en el APK la progresiva más cercana al fin aún puede
+  rozar el cuadrado. Sin probar con el teléfono girado.
 - Test ids: `capa-tramos`, `capa-calle-<id>`, `tramo-progresivas-<n>`, `tramo-elegido`, `tramo-volver`,
   `tramo-inicio-fin`, `tramo-otro-<n>`, `tramo-registrar`.
 - Pruebas: `shared/src/workMapTramos.test.ts`, `workMapStations.test.ts`,
@@ -81,3 +85,5 @@ Pedido de José (26/12): el mapa mostraba «TRAMO 1» y «TRAMO 2» pero no dón
 - Verificado en la web (26/12, Chromium del panel a 375 px, oscuro): hoja con chofer (pm-02), sin teléfono (pm-03),
   «Tramos · 2» (pm-04) y Tramo 2 elegido con «Fin T1 · Inicio T2 · 0+702», brillo y 0+800/1+000/1+200 (pm-05). El
   Chromium sin cabeza de Playwright no crea contexto WebGL: el mapa web no se puede probar ahí.
+- Verificado en el APK (26/12, build de desarrollo con Metro): `dispatch-driver.yaml` y `map-tramos.yaml` en verde
+  en la tablet `lilarte-tablet` y en el teléfono `lilafotos-qa` (`-e APP_ID=com.lilachat.app` o `.e2e`).

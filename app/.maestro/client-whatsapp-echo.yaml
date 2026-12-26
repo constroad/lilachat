@@ -1,0 +1,151 @@
+# What Obrix sends to the client's group comes back in the group's mirror from the company's line itself, and the
+# WhatsApp tab showed it twice (José 26/12, COPSAC · OBRA AUCALLAMA: the green «J zamora ✓» line and a grey «Línea de
+# WhatsApp» bubble with the same photo and text). Now the echo merges into its line: one bubble per message. What the line
+# wrote from its phone still shows, once, as «Línea de WhatsApp».
+#
+# Before: `E2E_DRIVE=1 E2E_WA_OLD=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/): the harness posts the echo of
+# every send into the mirror as agentes does (`as_contact {name: 'Línea de WhatsApp'}`, no phone), and the mirror holds
+# one message the line wrote from its phone. The QA build points at it (EXPO_PUBLIC_API_URL=http://10.0.2.2:<port>).
+# APP_ID is the package of the build under test (the debug e2e build is com.lilachat.app.e2e).
+#
+#   maestro --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/client-whatsapp-echo.yaml
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+- extendedWaitUntil:
+    visible: "Avance 60.*"
+    timeout: 60000
+
+# The tab.
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-pendientes"
+    timeout: 60000
+
+# A text from the tab: its echo comes back from the line and merges, so only the green line shows it.
+- tapOn:
+    id: "whatsapp-texto"
+- inputText: "Eco QA del tab"
+- tapOn:
+    id: "whatsapp-enviar"
+- extendedWaitUntil:
+    visible: "Eco QA del tab"
+    timeout: 30000
+# The echo lands a moment later and the tab reads again.
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: RIGHT
+- tapOn:
+    id: "pestana-canal-chat"
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible: "Eco QA del tab"
+    timeout: 30000
+- assertNotVisible: "Línea de WhatsApp"
+- takeScreenshot: echo1-texto-una-vez
+
+# «Enviar de nuevo» of the failed photo: its echo (the photo, from the line) merges too.
+- scrollUntilVisible:
+    element:
+      id: "whatsapp-reintentar-.*"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: "whatsapp-reintentar-.*"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-whatsapp"
+    timeout: 30000
+- tapOn:
+    id: "hoja-whatsapp-enviar"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-whatsapp"
+    timeout: 30000
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    notVisible:
+      id: "whatsapp-reintentar-.*"
+    timeout: 60000
+# The photo's echo comes after its bytes are fetched: read the tab again before looking.
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: RIGHT
+- tapOn:
+    id: "pestana-canal-chat"
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible: "Eco QA del tab"
+    timeout: 30000
+- assertNotVisible: "Línea de WhatsApp"
+- takeScreenshot: echo2-foto-una-vez
+
+# What the line wrote from its own phone has no line in Obrix: it shows, once, as the line.
+- scrollUntilVisible:
+    element: "Les escribo desde el celular de la empresa"
+    direction: UP
+    timeout: 30000
+- assertVisible: "Línea de WhatsApp"
+- takeScreenshot: echo3-celular-de-la-linea

@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { whatsappGroupPeople, type WhatsappChoice, type WhatsappGroupMessage, type WhatsappGroupView } from '@lilachat/shared';
+import { isWhatsappOwnLine, whatsappGroupPeople, type WhatsappChoice, type WhatsappGroupMessage, type WhatsappGroupView } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Message } from '../chatModels.js';
 import { toClientMessage } from '../messageView.js';
 import { WorkspaceModel } from '../workspaceModels.js';
@@ -35,14 +35,19 @@ async function peopleNamesOf(messages: readonly MirrorMessage[]): Promise<Map<st
   return new Map(people.filter((one) => one.name).map((one) => [String(one._id), one.name!]));
 }
 
-function toGroupMessage(one: MirrorMessage, groupName: string, names: ReadonlyMap<string, string>): WhatsappGroupMessage {
+type MirrorGroup = { name: string; key: string };
+
+/** `own`: the company's line itself wrote it (agentes' name for it, no phone), so the tab can merge Obrix's echoes. */
+function toGroupMessage(one: MirrorMessage, group: MirrorGroup, names: ReadonlyMap<string, string>): WhatsappGroupMessage {
   const media = one.media ? toClientMessage(one as Message).media : undefined;
   return {
     id: String(one._id),
-    group: groupName,
+    group: group.name,
+    groupKey: group.key,
     at: new Date(one.at).toISOString(),
     author: one.prospect?.name ?? names.get(String(one.senderId)) ?? null,
     ...(one.prospect?.phone ? { phone: one.prospect.phone } : {}),
+    ...(isWhatsappOwnLine(one.prospect) ? { own: true as const } : {}),
     kind: one.kind,
     ...(one.body ? { text: one.body } : {}),
     ...(media ? { media: { mediaId: media.mediaId, url: media.url, thumbUrl: media.thumbUrl, mime: media.mime, fileName: media.fileName, width: media.width, height: media.height, durationMs: media.durationMs } } : {}),
@@ -56,13 +61,13 @@ export async function readClientGroups(workspaceId: Types.ObjectId, choices: rea
   const spaces = await sameOwnerSpaces(workspaceId);
   const mirrors = await ChatModel.find({ whatsappId: { $in: [...names.keys()] }, workspaceId: { $in: spaces } }).select('_id whatsappId').lean<{ _id: Types.ObjectId; whatsappId: string }[]>();
   if (!mirrors.length) return null;
-  const groupOf = new Map(mirrors.map((one) => [String(one._id), names.get(one.whatsappId) ?? '']));
+  const groupOf = new Map(mirrors.map((one) => [String(one._id), { name: names.get(one.whatsappId) ?? '', key: one.whatsappId }]));
   const found = await MessageModel.find({ chatId: { $in: mirrors.map((one) => one._id) }, deletedAt: null, kind: { $in: SHOWN_KINDS } })
     .sort({ at: -1 })
     .limit(GROUP_LIMIT)
     .select('chatId kind body media at prospect senderId')
     .lean<MirrorMessage[]>();
   const people = await peopleNamesOf(found);
-  const messages = found.reverse().map((one) => toGroupMessage(one, groupOf.get(String(one.chatId)) ?? '', people));
+  const messages = found.reverse().map((one) => toGroupMessage(one, groupOf.get(String(one.chatId)) ?? { name: '', key: '' }, people));
   return { messages, people: whatsappGroupPeople(messages) };
 }

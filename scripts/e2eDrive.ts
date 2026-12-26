@@ -10,6 +10,9 @@
  * The client's group also has its mirror (as agentes keeps it) in another space of the same owner: two people wrote,
  * one with a photo and one with a video (José 25/12: tapping a group video restarted the APK; it opens in the viewer).
  * `E2E_MEDIA_HOST=127.0.0.1` serves the photos to a browser on this Mac instead of the emulator's 10.0.2.2.
+ * With the mirror, what Portal «sends» to the client's group comes back into it from the line itself, as agentes posts the
+ * echo of a send it did not make (`as_contact {name: 'Línea de WhatsApp'}`, no phone; José 26/12: each photo showed twice
+ * in the tab), and the line also wrote once from its phone (that one must show, once).
  * `E2E_WA_FAIL_ONCE=1` (José 25/12, seq 431): Portal refuses the first file sent to the group, so the tab's line fails
  * and its «Enviar de nuevo» is tried; the next ones go.
  */
@@ -20,7 +23,7 @@ import sharp from 'sharp';
 import type { Types } from 'mongoose';
 import { ChatModel, MessageModel } from '../server/src/chatModels.js';
 import { ClientChannelModel } from '../server/src/bots/botClients.js';
-import { ClientWhatsappEntryModel } from '../server/src/bots/clientWhatsapp.js';
+import { ClientWhatsappEntryModel, tellGroupReaders } from '../server/src/bots/clientWhatsapp.js';
 import { WorkspaceModel } from '../server/src/workspaceModels.js';
 import { QA_PORTAL } from './e2eDispatch.js';
 
@@ -52,6 +55,9 @@ let failNextFile = process.env.E2E_WA_FAIL_ONCE === '1';
 const PORTAL_REFUSED = 'Portal no pudo enviarlo al grupo (QA).';
 let outDir = '';
 let nextId = 1;
+/** Where the echoes of the group's mirror keep their files (`E2E_WA_OLD=1`). */
+let echoMedia: { mediaRoot: string; mediaUrl: string } | null = null;
+const OWN_LINE = { name: 'Línea de WhatsApp' };
 
 const pathKey = (folder: string) => folder.split('/').map((part) => part.trim()).filter(Boolean).join(' / ');
 function keepFolder(drive: Drive, folder: string): void {
@@ -108,7 +114,10 @@ export async function seedDriveClient(post: Post, me: Types.ObjectId, where: { m
     { chatId: channel.chatId, seq: first + 2, senderId: me, clientKey: 'qa-drive-3', kind: 'image', media: media(3, 'qa-album'), at: at(3) },
     { chatId: channel.chatId, seq: first + 3, senderId: me, clientKey: 'qa-drive-4', kind: 'image', media: media(4, 'qa-album'), at: at(3) },
   ]);
-  if (process.env.E2E_WA_OLD === '1') await seedOldWhatsapp(channel.chatId, me, first, where);
+  if (process.env.E2E_WA_OLD === '1') {
+    echoMedia = { mediaRoot: where.mediaRoot, mediaUrl: where.mediaUrl };
+    await seedOldWhatsapp(channel.chatId, me, first, where);
+  }
 }
 
 const OLD_TEXTS = 60;
@@ -119,13 +128,14 @@ async function seedGroupMirror(spaceId: Types.ObjectId, mediaUrl: string, mediaR
   drawVideo(path.join(mediaRoot, 'qa', 'espejo-video.mp4'));
   const owner = (await WorkspaceModel.findById(spaceId).select('ownerId').lean())?.ownerId;
   const mirrorSpace = await WorkspaceModel.create({ name: 'Dali QA espejo', ownerId: owner, joinCode: 'QA-ESPEJO-1' });
-  const mirror = await ChatModel.create({ kind: 'group', name: CLIENT_GROUP.name, workspaceId: mirrorSpace._id, channel: { visibility: 'private' }, whatsappId: CLIENT_GROUP.id, members: [], lastSeq: 4 });
+  const mirror = await ChatModel.create({ kind: 'group', name: CLIENT_GROUP.name, workspaceId: mirrorSpace._id, channel: { visibility: 'private' }, whatsappId: CLIENT_GROUP.id, members: [], lastSeq: 5 });
   const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000);
   await MessageModel.create([
     { chatId: mirror._id, seq: 1, senderId: owner, clientKey: 'qa-espejo-1', kind: 'text', body: 'Buenos días, ¿a qué hora llega el volquete?', prospect: { name: 'Ing. Pérez QA', phone: '51911000111' }, at: at(55) },
     { chatId: mirror._id, seq: 2, senderId: owner, clientKey: 'qa-espejo-2', kind: 'image', media: { mediaId: 'drive-2', url: `${mediaUrl}/media/qa/drive-2.jpg`, thumbUrl: `${mediaUrl}/media/qa/drive-2.jpg`, mime: 'image/jpeg', width: PHOTO_SIDE, height: PHOTO_SIDE }, prospect: { name: 'Rosa QA' }, at: at(45) },
     { chatId: mirror._id, seq: 4, senderId: owner, clientKey: 'qa-espejo-4', kind: 'video', media: { mediaId: 'espejo-video', url: `${mediaUrl}/media/qa/espejo-video.mp4`, thumbUrl: `${mediaUrl}/media/qa/drive-3.jpg`, mime: 'video/mp4', width: PHOTO_SIDE, height: PHOTO_SIDE, durationMs: 2000 }, prospect: { name: 'Jeremy QA' }, at: at(40) },
     { chatId: mirror._id, seq: 3, senderId: owner, clientKey: 'qa-espejo-3', kind: 'text', body: 'Ya llegó, gracias', prospect: { name: 'Ing. Pérez QA', phone: '51911000111' }, at: at(35) },
+    { chatId: mirror._id, seq: 5, senderId: owner, clientKey: 'qa-espejo-5', kind: 'text', body: 'Les escribo desde el celular de la empresa', prospect: OWN_LINE, at: at(58) },
   ]);
 }
 
@@ -183,13 +193,45 @@ function moveFile(values: Raw): Raw {
 function sendToGroup(tool: string, values: Raw): Raw {
   const sent: Raw = { tool, servicioId: values.servicioId, clienteId: values.clienteId, at: new Date().toISOString(), mensaje: values.mensaje, ...(tool === 'enviar_mensaje_al_grupo_del_cliente' ? {} : { archivos: values.archivos }) };
   whatsappSent.push(sent);
-  const files = Array.isArray(values.archivos) ? (values.archivos as { url?: string }[]) : [];
-  void Promise.all(files.map(async (one) => (one.url ? (await fetch(one.url).then((reply) => reply.arrayBuffer()).catch(() => new ArrayBuffer(0))).byteLength : 0))).then((sizes) => {
-    sent.bytes = sizes;
+  const files = Array.isArray(values.archivos) ? (values.archivos as { url?: string; tipo?: string }[]) : [];
+  void Promise.all(files.map(async (one) => (one.url ? Buffer.from(await fetch(one.url).then((reply) => reply.arrayBuffer()).catch(() => new ArrayBuffer(0))) : Buffer.alloc(0)))).then(async (bytes) => {
+    sent.bytes = bytes.map((one) => one.byteLength);
     writeOut();
+    await echoInMirror(values, files, bytes).catch((error: unknown) => console.error('[e2e] eco del espejo fallido:', error instanceof Error ? error.message : error));
   });
   writeOut();
   return { response_type: 'ephemeral', text: 'Enviado al grupo.' };
+}
+
+const ECHO_KIND: Record<string, { kind: 'image' | 'video' | 'file'; mime: string; extension: string }> = { foto: { kind: 'image', mime: 'image/jpeg', extension: 'jpg' }, video: { kind: 'video', mime: 'video/mp4', extension: 'mp4' }, archivo: { kind: 'file', mime: 'application/pdf', extension: 'pdf' } };
+
+/** The client group's mirror with a seq taken for the echo; null when the send went to another group or there is no mirror. */
+async function mirrorForEcho(values: Raw) {
+  const group = SERVICES.find((one) => one.id === values.servicioId)?.whatsapp_group ?? CLIENT_GROUP;
+  if (!echoMedia || group.id !== CLIENT_GROUP.id) return null;
+  return ChatModel.findOneAndUpdate({ whatsappId: CLIENT_GROUP.id }, { $inc: { lastSeq: 1 } }, { returnDocument: 'after' }).lean();
+}
+
+/** The sent file, kept where the harness serves media, as the mirror's copy of it. */
+function echoMediaOf(seq: number, file: { tipo?: string } | undefined, bytes: Buffer | undefined) {
+  if (!file || !echoMedia) return undefined;
+  const shape = ECHO_KIND[file.tipo ?? 'archivo'] ?? ECHO_KIND.archivo!;
+  const name = `eco-${seq}.${shape.extension}`;
+  writeFileSync(path.join(echoMedia.mediaRoot, 'qa', name), bytes ?? Buffer.alloc(0));
+  const url = `${echoMedia.mediaUrl}/media/qa/${name}`;
+  return { kind: shape.kind, media: { mediaId: `eco-${seq}`, url, thumbUrl: shape.kind === 'image' ? url : `${echoMedia.mediaUrl}/media/qa/drive-3.jpg`, mime: shape.mime, width: PHOTO_SIDE, height: PHOTO_SIDE } };
+}
+
+/** The send comes back into the client group's mirror from the line itself, as agentes posts it (one message per call). */
+async function echoInMirror(values: Raw, files: readonly { tipo?: string }[], bytes: readonly Buffer[]): Promise<void> {
+  const chat = await mirrorForEcho(values);
+  if (!chat?.workspaceId) return;
+  const text = typeof values.mensaje === 'string' ? values.mensaje.trim() : '';
+  const file = echoMediaOf(chat.lastSeq, files[0], bytes[0]);
+  const owner = (await WorkspaceModel.findById(chat.workspaceId).select('ownerId').lean())?.ownerId;
+  await MessageModel.create({ chatId: chat._id, seq: chat.lastSeq, senderId: owner, clientKey: `qa-eco-${chat.lastSeq}`, kind: file?.kind ?? 'text', ...(text ? { body: text } : {}), ...(file ? { media: file.media } : {}), prospect: OWN_LINE, at: new Date() });
+  console.log(`[e2e] eco de la línea en el espejo: seq ${chat.lastSeq} ${file?.kind ?? 'text'} «${text}»`);
+  await tellGroupReaders(chat.workspaceId, CLIENT_GROUP.id);
 }
 
 function formAnswer(data: Raw): Raw | null {

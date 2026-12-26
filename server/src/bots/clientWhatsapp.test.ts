@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { whatsappRetryOf, type CommandOutcome, type FormRunDeps } from '@lilachat/shared';
+import { whatsappRetryOf, WHATSAPP_OWN_LINE_NAME, type CommandOutcome, type FormRunDeps } from '@lilachat/shared';
 import { startTestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
@@ -149,6 +149,29 @@ describe('the group read in the tab (José 24/12: «muéstralo solo para admins�
     await MessageModel.create({ chatId: mirrorChat, seq: 9, senderId: jose, clientKey: 'own-1', kind: 'image', media: { mediaId: 'o1', url: '/media/g/o.jpg', mime: 'image/jpeg' }, at: new Date(NOW.getTime() - 5 * 60_000) });
     const reply = await request(app).get(base()).set(auth(jose));
     expect(reply.body.group.messages.map((one: { author: string | null }) => one.author)).toEqual(['Ing. Pérez', 'José']);
+  });
+
+  it('the echo of what Obrix sent merges into its line; what the line wrote from its phone shows once (José 26/12)', async () => {
+    // Arrange: a bot photo went from Obrix (Portal answered late: failed), a text too; the mirror got both back from the
+    // line itself, plus a text the line wrote from its phone and a client's message.
+    await ClientWhatsappEntryModel.create({ workspaceId: spaceId, clientId: 'cli-cvs', kind: 'files', text: 'Base suelta en el poste 4', files: [{ seq: 3, kind: 'image', file: 0 }], groupKey: GROUP.id, groupName: GROUP.name, byId: jose, byName: 'José', status: 'failed', message: 'No se pudo enviar al grupo.', at: new Date(NOW.getTime() - 6 * 60_000) });
+    await ClientWhatsappEntryModel.create({ workspaceId: spaceId, clientId: 'cli-cvs', kind: 'text', text: 'Mañana compartimos los informes', files: [], groupKey: GROUP.id, groupName: GROUP.name, byId: jose, byName: 'José', status: 'sent', at: new Date(NOW.getTime() - 4 * 60_000) });
+    await mirror(jose, GROUP.id, [
+      { kind: 'image', body: 'Base suelta en el poste 4', name: WHATSAPP_OWN_LINE_NAME, minutesAgo: 5.9 },
+      { body: 'Mañana compartimos los informes', name: WHATSAPP_OWN_LINE_NAME, minutesAgo: 3.9 },
+      { body: 'Ok, gracias', name: 'Ing. Pérez', phone: '51911222333', minutesAgo: 3 },
+      { body: 'Les escribo desde el celular', name: WHATSAPP_OWN_LINE_NAME, minutesAgo: 2 },
+    ]);
+    // Act
+    const reply = await request(app).get(base()).set(auth(jose));
+    // Assert
+    const group = reply.body.group as { messages: { text?: string; own?: boolean; groupKey?: string }[]; people: { name: string }[] };
+    expect(group.messages.map((one) => one.text)).toEqual(['Ok, gracias', 'Les escribo desde el celular']);
+    expect(group.messages.map((one) => one.own ?? false)).toEqual([false, true]);
+    expect(group.messages.every((one) => one.groupKey === GROUP.id)).toBe(true);
+    const log = reply.body.log as { kind: string; status: string; message?: string }[];
+    expect(log.map((one) => [one.kind, one.status, one.message ?? null])).toEqual([['files', 'sent', null], ['text', 'sent', null]]);
+    expect(group.people.map((one) => one.name)).toEqual([WHATSAPP_OWN_LINE_NAME, 'Ing. Pérez']);
   });
 
   it('without a mirror of its groups there is no group to read', async () => {

@@ -12,6 +12,7 @@ import {
   whatsappSendRequestOf,
   whatsappTextOf,
   whatsappBatchText,
+  mergeWhatsappEchoes,
   WHATSAPP_ADMIN_ONLY,
   WHATSAPP_CAPTION_MAX,
   WHATSAPP_LOG_EVENT,
@@ -223,7 +224,9 @@ export async function clientWhatsapp(workspaceId: string, clientId: string, user
   const group = await readClientGroups(new Types.ObjectId(workspaceId), choices);
   const thumbs = await thumbsOf(client.chatId, [...(pending?.seqs ?? []), ...log.flatMap((entry) => entry.files.map((one) => one.seq))]);
   const fallback = whatsappDefaultChoice({ ...(client.whatsappGroup ? { whatsapp_group: client.whatsappGroup } : {}), services: client.services.map((one) => ({ id: one.id, name: one.name, status: one.status, ...(one.whatsappGroup ? { whatsapp_group: one.whatsappGroup } : {}) })) });
-  return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: choices.length > 0, offer, pending, marks, log: log.reverse().map(entryToWire), thumbs, group } };
+  // José 26/12: what Obrix sent comes back in the mirror from the line itself; it merges into its line, never twice.
+  const shown = mergeWhatsappEchoes(log.reverse().map(entryToWire), group);
+  return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: choices.length > 0, offer, pending, marks, log: shown.log, thumbs, group: shown.group } };
 }
 
 async function markForward(chatId: Types.ObjectId, seqs: readonly number[], mark: WhatsappForward): Promise<void> {

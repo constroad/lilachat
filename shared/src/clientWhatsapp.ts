@@ -49,7 +49,8 @@ export const WHATSAPP_LOG_EVENT = 'client.whatsapp';
  * It comes from the group's mirror that agentes keeps in a space of the same owner (`PUT /api/bots/whatsapp/:waId`).
  */
 export type WhatsappGroupMedia = { mediaId?: string; url?: string; thumbUrl?: string; mime?: string; fileName?: string; width?: number; height?: number; durationMs?: number };
-export type WhatsappGroupMessage = { id: string; group: string; at: string; author: string | null; phone?: string; kind: string; text?: string; media?: WhatsappGroupMedia };
+/** `groupKey`: the group's id; `own`: written by the company's line itself (`whatsappEchoes.ts`). */
+export type WhatsappGroupMessage = { id: string; group: string; groupKey?: string; at: string; author: string | null; phone?: string; own?: true; kind: string; text?: string; media?: WhatsappGroupMedia };
 /** Who wrote in the group lately, newest first. */
 export type WhatsappGroupPerson = { name: string; phone?: string };
 export type WhatsappGroupView = { messages: WhatsappGroupMessage[]; people: WhatsappGroupPerson[] };

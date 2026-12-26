@@ -168,6 +168,16 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
   Lo que un admin adjunta desde la caja de la pestaña (24/12) sube por la cola del chat con `whatsapp` y, al llegar el
   último del lote, sale por el mismo envío (`whatsappUploadLanded` → `startSend`), cada archivo con su pie. En el espejo,
   lo que escribió una persona de Obrix (sin `prospect`) lleva su nombre de Obrix (`peopleNamesOf`).
+  **Eco de lo enviado (26/12, COPSAC · OBRA AUCALLAMA: cada foto salía dos veces).** Obrix envía por Portal y lila-app;
+  agentes ve ese mensaje salir de la propia línea (`fromMe`), no lo reconoce como suyo y lo copia al espejo como
+  `as_contact {name: 'Línea de WhatsApp'}` sin teléfono. El GET marca esos mensajes `own: true` (y todos llevan
+  `groupKey`) y `mergeWhatsappEchoes` (`shared/src/whatsappEchoes.ts`, puro) los funde con su línea del registro: mismo
+  grupo, mismo texto (o uno de los pies del lote, o ninguno para las fotos sin pie de un álbum), un archivo del mismo
+  tipo y a ±10 min (`WHATSAPP_ECHO_WINDOW_MS`: la línea guarda la hora del último archivo). Cada eco una vez, cada línea
+  solo tantos ecos como archivos envió, el más cercano primero y los ecos con pie antes que los sin pie. Una línea
+  cuyos archivos volvieron todos se muestra `sent` aunque Portal haya respondido tarde (fallida sin «Enviar de nuevo»).
+  Lo que la línea escribe desde su teléfono no tiene línea en el registro: se ve una vez. `people` se recalcula sin
+  los ecos fundidos. Portal no devuelve el id del mensaje de WhatsApp, por eso se empareja por contenido y hora.
 - `POST/GET /api/bots/clients/:clientId/tasks`: tareas de un pedido en la etapa «Ejecución».
 - El detalle del canal del cliente (informes, Drive, cobranza) es de otro as-is.
 - Los informes de campo del canal (`clientReports.ts`) se abren solo para los tipos de `OPEN_REPORT_TYPES`, que desde el 18/11 suman SOL-IMP y APR-ADI. APR-ADI lleva montos: el borrador pide `need: 'money'` y un miembro sin plata recibe 404. «Terminar unidad» (`kind: 'unit_album'`, tool `enviar_fotos_de_unidad`) abre con `need: 'services'`: cualquier miembro del canal (José 19/11). `unitAlbumForm.ts` reenvía solo los args de la herramienta (es estricta): `informeId`, `tramoId`, `fotos`, `servicioId` y `mensaje` (recortado, máx. 200; vacío no se manda; otro tipo o más largo es 400). Un video adicional de la unidad (José 30/11, `kind: 'unit_video'`, tool `agregar_video_adicional`, `unitVideoForm.ts`) abre con la misma puerta y reenvía exactamente `servicioId`, `informeId`, `tramoId`, `videoId`, `at` (si es fecha) y `descripcion` (si tiene texto, máx. 280); otro valor es 400. El detalle está en `obra-informes.md`. El orden de descarga de un CTL-PIS (José 20/11) vive en `unloadOrder.ts`: `PUT …/reports/:reportId/unload-order` con la misma puerta, y el borrador sale con `unloadOrder`. Sus secciones se guardan con `guardar_seccion_de_acta`, que va con el tipo como `guardar_seccion_de_informe` (`TYPED_SAVE_TOOLS`): el primer guardado crea el informe.

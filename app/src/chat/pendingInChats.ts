@@ -12,6 +12,15 @@ import { agendaGet } from '../agenda/agendaApi';
  */
 type State = { keys: Record<string, string[]>; dismissed: ReadonlySet<string> };
 let state: State = { keys: {}, dismissed: new Set() };
+
+/**
+ * The keys to keep after a read. A reply without `pending` (a timeout or an error body answered as ok) keeps what we
+ * had: Hermes threw «Cannot convert undefined value to object» on the list when `keys` became undefined (25/12).
+ */
+export function nextPendingKeys(read: { ok: boolean; data?: { pending?: unknown } }, previous: Record<string, string[]>): Record<string, string[]> {
+  const pending = read.ok ? read.data?.pending : undefined;
+  return pending && typeof pending === 'object' && !Array.isArray(pending) ? (pending as Record<string, string[]>) : previous;
+}
 const listeners = new Set<() => void>();
 const emit = (next: State) => {
   state = next;
@@ -35,7 +44,7 @@ export async function refreshPendingInChats(jwt: string): Promise<void> {
   } catch {
     dismissed = [];
   }
-  emit({ keys: response.ok ? response.data.pending : state.keys, dismissed: new Set(dismissed) });
+  emit({ keys: nextPendingKeys(response, state.keys), dismissed: new Set(dismissed) });
   if (askAgain) {
     askAgain = false;
     void refreshPendingInChats(jwt);
@@ -66,5 +75,5 @@ const subscribe = (listener: () => void) => {
 
 /** How many things wait for me in this chat. */
 export function usePendingInChat(chatId: string): number {
-  return useSyncExternalStore(subscribe, () => pendingCount(state.keys[chatId], state.dismissed));
+  return useSyncExternalStore(subscribe, () => pendingCount(state.keys?.[chatId], state.dismissed));
 }

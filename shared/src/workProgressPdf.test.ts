@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FORMS_LEVEL } from './appForms.js';
-import { createProgressPdf, PROGRESS_PDF_MAX_TRIES, PROGRESS_PDF_MISSING, PROGRESS_PDF_SLOW, progressPdfUrlOf, progressPdfWaitOf, workProgressPdfRequest } from './workProgressPdf.js';
+import { clientPdfFileName, createProgressPdf, PROGRESS_PDF_MAX_TRIES, PROGRESS_PDF_MISSING, PROGRESS_PDF_SLOW, progressPdfUrlOf, progressPdfWaitOf, workProgressPdfRequest } from './workProgressPdf.js';
 import type { MapEditSend } from './workScopeDraft.js';
+import type { WorkMapFilter } from './workMap.js';
 
 /** The map's PDFs (Portal 02cfceef): the client's sheet (o-08) and the plan (o-12). */
 const PDF = 'https://lila.constroad.com/files/avance.pdf';
@@ -50,5 +51,12 @@ describe('a sheet that takes a while (Portal ed331de6)', () => {
     expect(progressPdfWaitOf({ status: 'generating', retry_after_s: 0 })).toBe(2);
     expect(progressPdfWaitOf({ status: 'generating', retry_after_s: 600 })).toBe(30);
     expect(progressPdfWaitOf({ status: 'ready' })).toBeNull();
+  });
+});
+
+describe('clientPdfFileName (José 25/12: «Descargar» keeps a name)', () => {
+  it('names the sheet by the day of its cut, or today', () => {
+    expect(clientPdfFileName({ untilDay: '2026-12-20' } as WorkMapFilter, new Date(2026, 11, 25))).toBe('Avance para el cliente 2026-12-20.pdf');
+    expect(clientPdfFileName({} as WorkMapFilter, new Date(2026, 11, 25))).toBe('Avance para el cliente 2026-12-25.pdf');
   });
 });

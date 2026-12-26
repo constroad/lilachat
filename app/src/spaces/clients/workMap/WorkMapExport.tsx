@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { downloadToPhone } from '../../../chat/fileActions';
 import { Copy, Download, FileText, Globe, Link2, Printer } from 'lucide-react-native';
 import { createProgressPdf, exportStageOptions, PLAN_SIZES, type PlanSize, KMZ_MIME, kmzLayersOf, workMapFileName, workMapWorkFilter, workMapKml, workMapKmz, workMapScopeLabel, type MapEditSend, type TraceUpload, type WorkMap, type WorkMapFilter } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
@@ -15,18 +15,19 @@ type Props = { open: boolean; map: WorkMap; filter: WorkMapFilter; onFilter: (fi
 
 /** «Avance parcial» (o-08): which streets each work covered, for the stage and day the map shows. */
 /** Writes the KMZ in the cache and opens the share sheet: Google Earth, WhatsApp or Drive. Never throws. */
-async function shareKmz(map: WorkMap, filter: WorkMapFilter, title: string): Promise<string | null> {
+/** «Descargar KMZ» (José 25/12): the map as a KMZ in the phone's Downloads, ready for Google Earth. */
+async function saveKmz(map: WorkMap, filter: WorkMapFilter, title: string, onError: (reason: string) => void): Promise<void> {
+  const name = workMapFileName(title, filter, new Date());
+  const file = new File(Paths.cache, name);
   try {
-    const file = new File(Paths.cache, workMapFileName(title, filter, new Date()));
     if (file.exists) file.delete();
     file.create();
     file.write(workMapKmz(workMapKml(map, filter, title)));
-    await Sharing.shareAsync(file.uri, { mimeType: KMZ_MIME, dialogTitle: 'Exportar a Google Earth', UTI: 'com.google.earth.kmz' });
-    return null;
   } catch (failure) {
-    console.warn('work map: kmz not shared', failure instanceof Error ? failure.message : failure);
-    return 'No se pudo exportar el mapa. Prueba de nuevo.';
+    console.warn('work map: kmz not made', failure instanceof Error ? failure.message : failure);
+    return onError('No se pudo exportar el mapa. Prueba de nuevo.');
   }
+  await downloadToPhone({ url: file.uri, nombre: name, mime: KMZ_MIME, cuando: new Date(), seq: 0 }, onError);
 }
 
 function Card(props: { icon: ReactNode; title: string; hint: string; children: ReactNode }) {
@@ -108,7 +109,7 @@ export function WorkMapExport(props: Props) {
       <WorkChips map={props.map} filter={props.filter} onFilter={props.onFilter} />
       <Card icon={<Globe size={18} color={colors.primary} />} title="Google Earth (KMZ)" hint="Carpetas Ejecutado, por trabajo, y Pendiente.">
         <Text testID="exportar-archivo" numberOfLines={1} className="mt-2 rounded-lg border border-outline/20 bg-background px-2.5 py-1.5 font-mono text-[13px] text-on-surface-variant">{fileName}</Text>
-        <Pressable testID="mapa-descargar-kmz" onPress={() => void shareKmz(props.map, props.filter, props.title).then(setNotice)} className="mt-3 min-h-[48px] flex-row items-center justify-center gap-2 rounded-xl bg-primary">
+        <Pressable testID="mapa-descargar-kmz" onPress={() => void saveKmz(props.map, props.filter, props.title, setNotice)} className="mt-3 min-h-[48px] flex-row items-center justify-center gap-2 rounded-xl bg-primary">
           <Download size={18} color={colors['on-primary']} />
           <Text className="text-[15px] font-semibold text-on-primary">Descargar KMZ</Text>
         </Pressable>

@@ -5,6 +5,7 @@ import { Overlay } from '../../ui/Overlay';
 import { TouchStage } from '../../media/TouchStage';
 import { FIELD, MAIN_BUTTON } from './dispatchPieces';
 import { useBackCloses } from '../../pwa/useBackCloses';
+import { saveOnClick } from '../../media/downloadFile';
 
 export const TILE = 'relative block aspect-square w-full overflow-hidden rounded-[22px] bg-surface';
 
@@ -77,7 +78,7 @@ export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; 
       </div>
       <div className={`${bars} flex gap-2 overflow-x-auto p-3`}>{files.map((one, index) => <button key={one.id} type="button" aria-label={`Ver ${one.name}`} onClick={() => props.onMove(index)} className={`h-12 w-12 shrink-0 overflow-hidden rounded-xl ${index === at ? 'ring-2 ring-white' : 'opacity-60'}`}><img src={one.thumbUrl} alt="" className="h-full w-full object-cover" /></button>)}</div>
       <div className={`${bars} flex pb-[calc(10px+env(safe-area-inset-bottom))]`}>
-        <a href={file.downloadUrl} download={file.name} className={action}><Download size={20} />Descargar</a>
+        <a data-testid="visor-descargar" href={file.downloadUrl} download={file.name} onClick={saveOnClick(file.downloadUrl, file.name)} className={action}><Download size={20} />Descargar</a>
         {props.canWrite && props.onAnother ? <button type="button" data-testid="visor-otra" onClick={() => (props.onClose(), props.onAnother?.(at))} className={action}><Camera size={20} />Tomar otra</button> : null}
         {props.canWrite ? <button type="button" onClick={() => (setName(file.name), setAsking('rename'))} className={action}><Pencil size={20} />Renombrar</button> : null}
         {props.canWrite ? <button type="button" data-testid="visor-eliminar" disabled={!props.canRemove} onClick={() => setAsking('remove')} className={action}><Trash2 size={20} />Eliminar</button> : null}

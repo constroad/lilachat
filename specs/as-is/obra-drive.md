@@ -90,7 +90,7 @@ que Portal guarda en el Drive de ese servicio: fotos, videos y documentos.
 - **Hoja de cada archivo** (19/11, `DriveFileSheet.tsx`, diseño cc-05 móvil): «⋮» en la fila o toque largo en
   la fila o el mosaico. Cabecera con miniatura, nombre, «fecha · carpeta · tamaño» y ✕. Abrir vista previa,
   Copiar enlace, Copiar archivo (foto: se baja a la caché y va al portapapeles como imagen), Compartir (hoja de
-  Android con el enlace), «Marcar como antes / después» y Descargar (abre el navegador). El aviso de copiado es el
+  Android con el enlace), «Marcar como antes / después» y Descargar (25/12: a Descargas con su nombre, `downloadToPhone`; web: `downloadFile`). El aviso de copiado es el
   toast de Android. La misma hoja sirve a «Medios» (`app/src/media/MediaScreen.tsx`).
 - La vista elegida se recuerda mientras la app está abierta; arranca en mosaico. El selector va junto a
   los chips; «Pegar», cámara y «Subir» quedan en su fila a la derecha (`DriveHeader`).

@@ -5,6 +5,7 @@ import { useDismiss } from '../../ui/useDismiss';
 import { FileThumb } from './PortalFileViewer';
 import { useCompactShell } from './ServiceShellWeb';
 import { useBackCloses } from '../../pwa/useBackCloses';
+import { downloadFile } from '../../media/downloadFile';
 
 const ICONS: Record<DriveFileActionId, typeof Copy> = { open: Expand, copy_link: Link2, copy_file: Copy, share: Share2, phase: ArrowLeftRight, download: Download };
 
@@ -48,14 +49,6 @@ export async function copyDriveImage(file: ServiceFile): Promise<string> {
   }
 }
 
-function download(file: ServiceFile) {
-  const anchor = document.createElement('a');
-  anchor.href = file.url;
-  anchor.download = file.name;
-  anchor.target = '_blank';
-  anchor.rel = 'noopener';
-  anchor.click();
-}
 
 async function share(file: ServiceFile) {
   try {
@@ -70,7 +63,7 @@ type MenuProps = { file: ServiceFile; onOpen: (file: ServiceFile) => void; onNot
 
 function runAction(id: DriveFileActionId, props: MenuProps) {
   if (id === 'open' || id === 'phase') return props.onOpen(props.file);
-  if (id === 'download') return download(props.file);
+  if (id === 'download') return void downloadFile(props.file.url, props.file.name);
   if (id === 'share') return void share(props.file);
   void (id === 'copy_link' ? copyDriveLink(props.file) : copyDriveImage(props.file)).then(props.onNotice);
 }

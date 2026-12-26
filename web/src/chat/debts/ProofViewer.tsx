@@ -7,6 +7,7 @@ import { useConversacion } from '../contextoDeLaConversacion';
 import { PdfViewer } from '../PdfViewer';
 import type { MensajeEnPantalla } from '../types';
 import { PhotoViewer } from '../VisorDeFotos';
+import { saveOnClick } from '../../media/downloadFile';
 
 /** A proof as the message it is, for the chat's viewer, when that message is not loaded on this screen. */
 function messageOf(proof: DebtProof, card: MensajeEnPantalla): MensajeEnPantalla {
@@ -39,7 +40,7 @@ function FileRow({ proof, onOpen }: { proof: DebtProof; onOpen: () => void }) {
     </>
   );
   if (isPdf(proof)) return <button type="button" data-testid={`comprobante-${proof.seq}`} onClick={onOpen} className={frame}>{body}</button>;
-  return <a data-testid={`comprobante-${proof.seq}`} href={downloadUrlOf(proof.url, proof.name)} download={name} target="_blank" rel="noreferrer" className={frame}>{body}</a>;
+  return <a data-testid={`comprobante-${proof.seq}`} href={downloadUrlOf(proof.url, proof.name)} download={name} onClick={saveOnClick(proof.url, name)} className={frame}>{body}</a>;
 }
 
 /** The proofs of a movement's card and the viewer the chat already has: photos and videos, or the PDF's. */

@@ -8,10 +8,11 @@ import { Alert } from '../ui/ask/alert';
 export type ChatFile = { url: string; cuando: Date; mime?: string; seq: number; nombre?: string };
 
 /**
- * «Descargar» keeps the file in the phone's Downloads with its own name and says so (José 25/12). It used to hand
- * the link to the browser, which on José's Samsung opened the file in a viewer instead of saving it.
+ * Every «Descargar» of Obrix (José 25/12): the file goes to the phone's Downloads with its own name and the phone
+ * says so. It used to hand the link to the browser, which on José's Samsung opened a viewer instead of saving it.
+ * Chat files, Despachos' photos, a Drive's files, the client's PDF and the map's KMZ all come through here.
  */
-async function download(file: ChatFile, onError: (reason: string) => void): Promise<void> {
+export async function downloadToPhone(file: ChatFile, onError: (reason: string) => void): Promise<void> {
   ToastAndroid.show('Descargando…', ToastAndroid.SHORT);
   const saved = await saveToDownloads(file);
   if (saved.ok) ToastAndroid.show(`Guardado en Descargas: ${saved.name}`, ToastAndroid.LONG);
@@ -26,6 +27,6 @@ export function offerFileActions(file: ChatFile, onError: (reason: string) => vo
   Alert.alert(file.nombre ? nombreLimpio(file.nombre) : 'Archivo', undefined, [
     { text: 'Cancelar', style: 'cancel' },
     { text: 'Abrir', onPress: () => void abrirConOtraApp(file).then((done) => (done.ok ? undefined : onError(done.motivo))) },
-    { text: 'Descargar', onPress: () => void download(file, onError) },
+    { text: 'Descargar', onPress: () => void downloadToPhone(file, onError) },
   ]);
 }

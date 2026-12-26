@@ -263,7 +263,7 @@ remitentes posibles, así que cada mensaje trae el suyo.
   web y APK le pasan los no leídos de cada chat). «Solo consultas» sigue la misma regla. Antes cada sección
   ordenaba distinto (puntaje, próxima acción, reciente).
 - Web: diálogos y panel lateral bajo la barra. APK: hojas de abajo y pantallas con ←.
-- Documentos: la web descarga con su nombre (`?download=`). El APK ofrece Abrir · Descargar.
+- Documentos: la web los guarda con su nombre sin salir de la página (`media/downloadFile.ts`, 25/12). El APK ofrece Abrir · Descargar (a Descargas).
 - El segmentado y los círculos son los propios de cada plataforma (tonal y `Avatar` en el APK).
 - En un renglón angosto del APK (menos de 150 dp) la pastilla del origen se va.
 - Lo que decide cada pantalla sale de los mismos motores de `shared/`.

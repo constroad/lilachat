@@ -44,6 +44,7 @@ Obrix dibuja: aquí no se guarda nada de un despacho.
   `MomentSlots`, `evidenceCamera.ts`, `PlantMenu`. Se abre desde el ⚡ del espacio y el de un chat.
 - La empresa se ve en la fila, en una franja fija durante toda la unidad y en la hoja de salida (José 16/12). Con una
   sola empresa no se dibuja. Con `puedeEscribir: false` no hay acciones.
+- «Descargar» en el visor de evidencias (25/12): el APK guarda la foto o el video en Descargas con su nombre (`downloadToPhone`, aviso «Guardado en Descargas»); la web la guarda sin salir del visor (`saveOnClick`). Antes abría el navegador.
 - App, `app/src/spaces/dispatch/`: las mismas piezas, más `UnitSteps` y `EvidenceViewer`. `DispatchScreenHost` vive en
   `NavegacionDeSesion` y el aviso en su propia capa (`ABOVE_OVERLAYS`), encima de una hoja abierta. En un teléfono
   girado el pie va al final del scroll; en tablet el contenido mide 720 como máximo.

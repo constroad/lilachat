@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, Download, Link2, ShieldCheck } from 'lucide-react-native';
-import { createProgressLink, createProgressPdf, inReportViewOf, nextInReportView, type InReportView, type ServiceMapInReport, partialProgressOf, partialStreetsLabel, progressLinkExpiry, shareStageOptions, type MapEditSend, type ProgressLink, type WorkMap, type WorkMapFilter } from '@lilachat/shared';
+import { clientPdfFileName, createProgressLink, createProgressPdf, inReportViewOf, nextInReportView, type InReportView, type ServiceMapInReport, partialProgressOf, partialStreetsLabel, progressLinkExpiry, shareStageOptions, type MapEditSend, type ProgressLink, type WorkMap, type WorkMapFilter } from '@lilachat/shared';
 import { Interruptor } from '../../../ui/Interruptor';
 import { useColores } from '../../../ui/tema';
 import { DayChips, PanelSheet, SHEET_LABEL, StageChips, CutPreview } from './CutChips';
@@ -105,7 +105,7 @@ export function ShareProgress(props: Props) {
       </View>
       {props.send ? <InReport map={props.map} filter={props.filter} send={props.send} saved={props.mapInReport} /> : null}
       <PublicLink state={state} />
-      {props.send ? <PdfAction testID="compartir-pdf" label="Descargar PDF para cliente" icon={<Download size={18} color={colors['on-surface']} />} className="min-h-[52px] flex-row items-center justify-center gap-2 rounded-xl border border-outline/25 bg-surface" textClassName="text-[16px] font-semibold text-on-surface" create={() => createProgressPdf(props.send!, props.filter, 'client')} /> : null}
+      {props.send ? <PdfAction testID="compartir-pdf" label="Descargar PDF para cliente" icon={<Download size={18} color={colors['on-surface']} />} className="min-h-[52px] flex-row items-center justify-center gap-2 rounded-xl border border-outline/25 bg-surface" textClassName="text-[16px] font-semibold text-on-surface" saveAs={clientPdfFileName(props.filter, new Date())} create={() => createProgressPdf(props.send!, props.filter, 'client')} /> : null}
       {props.send ? (
         <Pressable testID="compartir-crear-enlace" disabled={state.busy} onPress={() => void create(props.send!)} className={`min-h-[52px] flex-row items-center justify-center gap-2 rounded-xl bg-primary ${state.busy ? 'opacity-60' : ''}`}>
           <Link2 size={18} color={colors['on-primary']} />

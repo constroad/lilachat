@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Copy, Download, Link2, ShieldCheck, X } from 'lucide-react';
-import { createProgressLink, createProgressPdf, inReportViewOf, nextInReportView, type InReportView, type ServiceMapInReport, partialProgressOf, partialStreetsLabel, progressLinkExpiry, shareStageOptions, type MapEditSend, type ProgressLink, type WorkMap, type WorkMapFilter } from '@lilachat/shared';
+import { clientPdfFileName, createProgressLink, createProgressPdf, inReportViewOf, nextInReportView, type InReportView, type ServiceMapInReport, partialProgressOf, partialStreetsLabel, progressLinkExpiry, shareStageOptions, type MapEditSend, type ProgressLink, type WorkMap, type WorkMapFilter } from '@lilachat/shared';
 import { DayField, PANEL_LABEL, StageField } from './CutFields';
 import { PdfAction } from './PdfAction';
 
@@ -114,7 +114,7 @@ export function ShareProgress(props: Props) {
         <PanelSwitch testId="compartir-fotos" title="Mostrar fotos" hint="El cliente ve las fotos de la obra hasta el día del corte." on={photos} onChange={(on) => { setPhotos(on); setState({ busy: false, link: null, error: null }); }} />
         {props.send ? <InReport map={props.map} filter={props.filter} send={props.send} saved={props.mapInReport} /> : null}
         <PublicLink state={state} />
-        {props.send ? <PdfAction key={`${props.filter.stageId ?? ''}|${props.filter.untilDay ?? ''}`} testId="compartir-pdf" label="Descargar PDF para cliente" icon={<Download size={16} />} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-outline/25 bg-surface text-[14px] font-semibold text-on-surface" create={() => createProgressPdf(props.send!, props.filter, 'client')} /> : null}
+        {props.send ? <PdfAction key={`${props.filter.stageId ?? ''}|${props.filter.untilDay ?? ''}`} testId="compartir-pdf" label="Descargar PDF para cliente" icon={<Download size={16} />} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-outline/25 bg-surface text-[14px] font-semibold text-on-surface" saveAs={clientPdfFileName(props.filter, new Date())} create={() => createProgressPdf(props.send!, props.filter, 'client')} /> : null}
         {props.send ? <button type="button" data-testid="compartir-crear-enlace" disabled={state.busy} onClick={() => void create(props.send!)} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-[15px] font-semibold text-on-primary disabled:opacity-60"><Link2 size={17} />{state.busy ? 'Creando…' : 'Crear enlace de avance'}</button> : null}
       </div>
     </div>

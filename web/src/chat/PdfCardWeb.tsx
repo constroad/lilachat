@@ -1,5 +1,6 @@
 import { FileText } from 'lucide-react';
 import { downloadUrlOf, pdfCardLineOf, readableFileName } from '@lilachat/shared';
+import { saveOnClick } from '../media/downloadFile';
 
 type PdfMedia = { url: string; thumbUrl?: string; fileName?: string; sizeBytes?: number; pages?: number };
 
@@ -29,6 +30,6 @@ export function PdfCardWeb({ media, testId, onOpen }: { media: PdfMedia; testId:
   return onOpen ? (
     <button type="button" data-testid={testId} onClick={onOpen} className={frame}>{body}</button>
   ) : (
-    <a data-testid={testId} href={downloadUrlOf(media.url, media.fileName)} download={name} target="_blank" rel="noreferrer" className={frame}>{body}</a>
+    <a data-testid={testId} href={downloadUrlOf(media.url, media.fileName)} download={name} onClick={saveOnClick(media.url, name)} className={frame}>{body}</a>
   );
 }

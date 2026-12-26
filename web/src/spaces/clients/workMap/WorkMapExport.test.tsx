@@ -107,12 +107,22 @@ describe('WorkMapExport · Importar KMZ o KML (o-12)', () => {
 
 describe('the map PDFs (Portal 02cfceef)', () => {
   const PDF = 'https://lila.constroad.com/files/avance.pdf';
-  it('«Descargar PDF para cliente» asks for the client sheet at the cut and opens it from a link', async () => {
+  it('«Descargar PDF para cliente» asks for the client sheet at the cut and downloads it with a name (José 25/12)', async () => {
     const send = vi.fn<MapEditSend>(async () => ({ ok: true, message: '', data: { status: 'ready', url: PDF } }));
-    render(<ShareProgress map={mapOf(done)} filter={{ stageId: 'e1' }} onFilter={vi.fn()} send={send} onClose={vi.fn()} />);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Blob(['%PDF']), { status: 200 })));
+    URL.createObjectURL = vi.fn(() => 'blob:obrix/pdf');
+    URL.revokeObjectURL = vi.fn();
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download);
+    });
+    render(<ShareProgress map={mapOf(done)} filter={{ stageId: 'e1', untilDay: '2026-11-04' }} onFilter={vi.fn()} send={send} onClose={vi.fn()} />);
     fireEvent.click(screen.getByTestId('compartir-pdf'));
-    expect(await screen.findByTestId('compartir-pdf-abrir')).toHaveAttribute('href', PDF);
+    expect(await screen.findByTestId('compartir-pdf-descargar')).toHaveAttribute('href', PDF);
+    await vi.waitFor(() => expect(saved).toEqual(['Avance para el cliente 2026-11-04.pdf']));
     expect(send.mock.calls[0]![0]).toMatchObject({ kind: 'work_progress_pdf', stage_id: 'e1', format: 'client' });
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('«Plano PDF» goes in the size picked, and a refusal is shown', async () => {

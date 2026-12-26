@@ -1,9 +1,10 @@
-import { Linking, Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Share, Text, View } from 'react-native';
 import { ArrowLeftRight, Copy, Download, Expand, Link2, Share2, X } from 'lucide-react-native';
 import { DRIVE_COPY_FAILED, DRIVE_FILE_COPIED, DRIVE_LINK_COPIED, driveFileActions, driveSheetLine, type DriveFileActionId, type ServiceFile } from '@lilachat/shared';
 import { Sheet } from '../../ui/Sheet';
 import { useColores } from '../../ui/tema';
 import { FileThumb } from './FileThumb';
+import { downloadToPhone } from '../../chat/fileActions';
 import { copyFileLink, copyImageFile } from './drivePaste';
 
 const ICONS: Record<DriveFileActionId, typeof Copy> = { open: Expand, copy_link: Link2, copy_file: Copy, share: Share2, phase: ArrowLeftRight, download: Download };
@@ -42,7 +43,7 @@ export function DriveFileSheet(props: { file: ServiceFile | null; onClose: () =>
     if (!file) return;
     props.onClose();
     if (id === 'open' || id === 'phase') return props.onOpen(file);
-    if (id === 'download') return void Linking.openURL(file.url);
+    if (id === 'download') return void downloadToPhone({ url: file.url, nombre: file.name, mime: file.mime, cuando: new Date(), seq: 0 }, props.onNotice);
     if (id === 'share') return void shareFile(file);
     void runCopy(id, file).then(props.onNotice);
   };

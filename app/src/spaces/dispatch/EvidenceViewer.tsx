@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StatusBar, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StatusBar, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Camera, Download, Pencil, Trash2, X } from 'lucide-react-native';
 import { limaTime, type DispatchDesk, type LabFile } from '@lilachat/shared';
 import { Modal } from '../../ui/Modal';
+import { downloadToPhone } from '../../chat/fileActions';
 import { useMargenes } from '../../ui/useMargenes';
 import { MainButton } from './dispatchPieces';
 import { DispatchSheet, QuestionSheet } from './UnitSheets';
@@ -18,6 +19,11 @@ function Video({ url }: { url: string }) {
 }
 
 /** One photo or video at full size (prototype `ver`): download, rename, remove. */
+/** A photo or video of Despachos as «Descargar» saves it (José 25/12): its own name, to the phone's Downloads. */
+function evidenceDownloadOf(file: LabFile) {
+  return { url: file.downloadUrl, nombre: file.name, mime: file.kind === 'video' ? 'video/mp4' : 'image/jpeg', cuando: file.takenAt ? new Date(file.takenAt) : new Date(), seq: 0 };
+}
+
 export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; files: LabFile[]; at: number; canWrite: boolean; onMove: (at: number) => void; onClose: () => void; /** One more of the same moment. */ onAnother?: (at: number) => void }) {
   const { desk, files, at, canWrite } = props;
   const margins = useMargenes();
@@ -42,7 +48,7 @@ export function EvidenceViewer(props: { desk: DispatchDesk; canRemove: boolean; 
             {files.map((one, index) => <Pressable key={one.id} accessibilityLabel={`Ver ${one.name}`} onPress={() => props.onMove(index)} className={`rounded-2xl border-2 ${index === at ? 'border-white' : 'border-transparent opacity-60'}`}><Image source={{ uri: one.thumbUrl }} style={THUMB} recyclingKey={one.id} /></Pressable>)}
           </ScrollView>
           <View className="flex-row">
-            {action('visor-descargar', <Download size={20} color="white" />, 'Descargar', () => void Linking.openURL(file.downloadUrl).catch(() => desk.say({ message: 'No se pudo descargar.', failed: true })))}
+            {action('visor-descargar', <Download size={20} color="white" />, 'Descargar', () => void downloadToPhone(evidenceDownloadOf(file), (reason) => desk.say({ message: reason, failed: true })))}
             {canWrite && props.onAnother ? action('visor-otra', <Camera size={20} color="white" />, 'Tomar otra', () => { props.onClose(); props.onAnother?.(at); }) : null}
             {canWrite ? action('visor-renombrar', <Pencil size={20} color="white" />, 'Renombrar', () => { setName(file.name); setAsking('rename'); }) : null}
             {canWrite ? action('visor-eliminar', <Trash2 size={20} color="white" />, 'Eliminar', () => setAsking('remove'), !props.canRemove) : null}

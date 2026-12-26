@@ -78,3 +78,23 @@ describe('FloatingNotice', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 });
+
+/** José 25/12: «Descargar» saves the file with its name instead of opening it in another tab. */
+describe('DriveFileMenu · Descargar', () => {
+  it('brings the file into the page and saves it with its own name', async () => {
+    asPhone();
+    vi.stubGlobal('navigator', { ...navigator, share: vi.fn(async () => undefined) });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Blob(['jpg']), { status: 200 })));
+    URL.createObjectURL = vi.fn(() => 'blob:obrix/f1');
+    URL.revokeObjectURL = vi.fn();
+    const saved: { href: string; download: string; target: string }[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push({ href: this.href, download: this.download, target: this.target });
+    });
+    render(<DriveFileMenu file={photo} onOpen={vi.fn()} onNotice={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('archivo-drive-mas'));
+    fireEvent.click(screen.getByTestId('archivo-drive-download'));
+    await vi.waitFor(() => expect(saved).toEqual([{ href: 'blob:obrix/f1', download: 'parche-12-antes.jpg', target: '' }]));
+    vi.restoreAllMocks();
+  });
+});

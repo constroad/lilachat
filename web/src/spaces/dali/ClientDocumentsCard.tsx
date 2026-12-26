@@ -4,6 +4,7 @@ import { documentSentLabelOf, downloadUrlOf, readableFileName, type ProspectDocu
 import { Kicker } from './daliParts';
 import { Card } from './prospectSheetBlocks';
 import { fetchProspectDocuments } from './prospectsApi';
+import { saveOnClick } from '../../media/downloadFile';
 
 /** «Documentos del cliente» (José 17/11): what the prospect sent in their channel; a tap downloads it. */
 
@@ -36,7 +37,7 @@ export function ClientDocumentsCard({ jwt, spaceId, prospect }: { jwt: string; s
             const Icon = KIND_ICON[document.kind];
             return (
               <li key={document.seq}>
-                <a href={downloadUrlOf(document.url, document.name)} download={readableFileName(document.name)} target="_blank" rel="noreferrer" data-testid={`documento-${document.seq}`} className="flex min-h-11 items-center gap-3 py-1.5 text-[13px]">
+                <a href={downloadUrlOf(document.url, document.name)} download={readableFileName(document.name)} onClick={saveOnClick(document.url, readableFileName(document.name))} data-testid={`documento-${document.seq}`} className="flex min-h-11 items-center gap-3 py-1.5 text-[13px]">
                   <Icon size={18} className="shrink-0 text-primary" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{document.name}</span>

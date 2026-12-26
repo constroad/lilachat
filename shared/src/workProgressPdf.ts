@@ -65,3 +65,10 @@ export async function createProgressPdf(send: MapEditSend, filter: WorkMapFilter
     await wait(seconds * MS_PER_S);
   }
 }
+
+/** The name «Descargar PDF para cliente» saves with (José 25/12): what it is and the day of its cut. PURE. */
+export function clientPdfFileName(filter: WorkMapFilter, now: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  return `Avance para el cliente ${filter.untilDay ?? today}.pdf`;
+}

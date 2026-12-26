@@ -194,16 +194,16 @@ function sendToGroup(tool: string, values: Raw): Raw {
   const sent: Raw = { tool, servicioId: values.servicioId, clienteId: values.clienteId, at: new Date().toISOString(), mensaje: values.mensaje, ...(tool === 'enviar_mensaje_al_grupo_del_cliente' ? {} : { archivos: values.archivos }) };
   whatsappSent.push(sent);
   const files = Array.isArray(values.archivos) ? (values.archivos as { url?: string; tipo?: string }[]) : [];
-  void Promise.all(files.map(async (one) => (one.url ? Buffer.from(await fetch(one.url).then((reply) => reply.arrayBuffer()).catch(() => new ArrayBuffer(0))) : Buffer.alloc(0)))).then(async (bytes) => {
-    sent.bytes = bytes.map((one) => one.byteLength);
+  void Promise.all(files.map(async (one) => (one.url ? (await fetch(one.url).then((reply) => reply.arrayBuffer()).catch(() => new ArrayBuffer(0))).byteLength : 0))).then((sizes) => {
+    sent.bytes = sizes;
     writeOut();
-    await echoInMirror(values, files, bytes).catch((error: unknown) => console.error('[e2e] eco del espejo fallido:', error instanceof Error ? error.message : error));
   });
+  void echoInMirror(values, files).catch((error: unknown) => console.error('[e2e] eco del espejo fallido:', error instanceof Error ? error.message : error));
   writeOut();
   return { response_type: 'ephemeral', text: 'Enviado al grupo.' };
 }
 
-const ECHO_KIND: Record<string, { kind: 'image' | 'video' | 'file'; mime: string; extension: string }> = { foto: { kind: 'image', mime: 'image/jpeg', extension: 'jpg' }, video: { kind: 'video', mime: 'video/mp4', extension: 'mp4' }, archivo: { kind: 'file', mime: 'application/pdf', extension: 'pdf' } };
+const ECHO_KIND: Record<string, { kind: 'image' | 'video' | 'file'; mime: string }> = { foto: { kind: 'image', mime: 'image/jpeg' }, video: { kind: 'video', mime: 'video/mp4' }, archivo: { kind: 'file', mime: 'application/pdf' } };
 
 /** The client group's mirror with a seq taken for the echo; null when the send went to another group or there is no mirror. */
 async function mirrorForEcho(values: Raw) {
@@ -212,22 +212,20 @@ async function mirrorForEcho(values: Raw) {
   return ChatModel.findOneAndUpdate({ whatsappId: CLIENT_GROUP.id }, { $inc: { lastSeq: 1 } }, { returnDocument: 'after' }).lean();
 }
 
-/** The sent file, kept where the harness serves media, as the mirror's copy of it. */
-function echoMediaOf(seq: number, file: { tipo?: string } | undefined, bytes: Buffer | undefined) {
+/** The mirror's copy of the sent file: the field photo the harness already serves stands for it. */
+function echoMediaOf(seq: number, file: { tipo?: string } | undefined) {
   if (!file || !echoMedia) return undefined;
   const shape = ECHO_KIND[file.tipo ?? 'archivo'] ?? ECHO_KIND.archivo!;
-  const name = `eco-${seq}.${shape.extension}`;
-  writeFileSync(path.join(echoMedia.mediaRoot, 'qa', name), bytes ?? Buffer.alloc(0));
-  const url = `${echoMedia.mediaUrl}/media/qa/${name}`;
-  return { kind: shape.kind, media: { mediaId: `eco-${seq}`, url, thumbUrl: shape.kind === 'image' ? url : `${echoMedia.mediaUrl}/media/qa/drive-3.jpg`, mime: shape.mime, width: PHOTO_SIDE, height: PHOTO_SIDE } };
+  const url = `${echoMedia.mediaUrl}/media/qa/drive-1.jpg`;
+  return { kind: shape.kind, media: { mediaId: `eco-${seq}`, url, thumbUrl: url, mime: shape.mime, width: PHOTO_SIDE, height: PHOTO_SIDE } };
 }
 
-/** The send comes back into the client group's mirror from the line itself, as agentes posts it (one message per call). */
-async function echoInMirror(values: Raw, files: readonly { tipo?: string }[], bytes: readonly Buffer[]): Promise<void> {
+/** The send comes back into the client group's mirror from the line itself, as agentes posts it (one message per call), right away. */
+async function echoInMirror(values: Raw, files: readonly { tipo?: string }[]): Promise<void> {
   const chat = await mirrorForEcho(values);
   if (!chat?.workspaceId) return;
   const text = typeof values.mensaje === 'string' ? values.mensaje.trim() : '';
-  const file = echoMediaOf(chat.lastSeq, files[0], bytes[0]);
+  const file = echoMediaOf(chat.lastSeq, files[0]);
   const owner = (await WorkspaceModel.findById(chat.workspaceId).select('ownerId').lean())?.ownerId;
   await MessageModel.create({ chatId: chat._id, seq: chat.lastSeq, senderId: owner, clientKey: `qa-eco-${chat.lastSeq}`, kind: file?.kind ?? 'text', ...(text ? { body: text } : {}), ...(file ? { media: file.media } : {}), prospect: OWN_LINE, at: new Date() });
   console.log(`[e2e] eco de la línea en el espejo: seq ${chat.lastSeq} ${file?.kind ?? 'text'} «${text}»`);

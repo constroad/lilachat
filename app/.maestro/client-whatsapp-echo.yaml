@@ -41,6 +41,14 @@ appId: ${APP_ID}
       visible: "Abrir Dali.*"
     commands:
       - tapOn: "Abrir Dali.*"
+# A session kept from before opens in the space it was in: go to Dali's.
+- runFlow:
+    when:
+      notVisible: "CONSORCIO QA-DRIVE"
+    commands:
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA.*"
 - extendedWaitUntil:
     visible: "CONSORCIO QA-DRIVE"
     timeout: 60000
@@ -64,10 +72,13 @@ appId: ${APP_ID}
     id: "pestana-canal-whatsapp"
 - extendedWaitUntil:
     visible:
-      id: "whatsapp-pendientes"
+      id: "whatsapp-reintentar-.*"
     timeout: 60000
 
 # A text from the tab: its echo comes back from the line and merges, so only the green line shows it.
+# The debug build's warning bar can cover the composer: its ✕ (on an empty composer it is the disabled send).
+- tapOn:
+    point: "96%,90%"
 - tapOn:
     id: "whatsapp-texto"
 - inputText: "Eco QA del tab"
@@ -92,7 +103,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Eco QA del tab"
     timeout: 30000
-- assertNotVisible: "Línea de WhatsApp"
+- assertNotVisible: "Línea de WhatsApp.*"
 - takeScreenshot: echo1-texto-una-vez
 
 # «Enviar de nuevo» of the failed photo: its echo (the photo, from the line) merges too.
@@ -136,10 +147,13 @@ appId: ${APP_ID}
     direction: LEFT
 - tapOn:
     id: "pestana-canal-whatsapp"
-- extendedWaitUntil:
-    visible: "Eco QA del tab"
+- scrollUntilVisible:
+    element: "Eco QA del tab"
+    direction: DOWN
     timeout: 30000
-- assertNotVisible: "Línea de WhatsApp"
+- scroll
+- scroll
+- assertNotVisible: "Línea de WhatsApp.*"
 - takeScreenshot: echo2-foto-una-vez
 
 # What the line wrote from its own phone has no line in Obrix: it shows, once, as the line.
@@ -147,5 +161,5 @@ appId: ${APP_ID}
     element: "Les escribo desde el celular de la empresa"
     direction: UP
     timeout: 30000
-- assertVisible: "Línea de WhatsApp"
+- assertVisible: "Línea de WhatsApp.*"
 - takeScreenshot: echo3-celular-de-la-linea

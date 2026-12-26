@@ -306,6 +306,7 @@ export * from './chatOrder.js';
 export * from './serviceDetail.js';
 export * from './serviceBilling.js';
 export * from './serviceDetailSheet.js';
+export * from './driverContact.js';
 export * from './serviceShell.js';
 export * from './serviceFacts.js';
 export * from './serviceOrderCards.js';

@@ -271,8 +271,8 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
     y «×»; «Salió HH:MM —— Llegó HH:MM» en Lima y el estado; «Documentos · k de 3» con Vale de despacho (día y hora
     de salida · PDF), Guía de remisión (N.° · PDF o Foto según `guide_mime`) y Certificado de cubicaje (m³ · forma ·
     Web). El que falta dice «Aún no está», lleva «Falta» en ámbar y no abre. «Ver cubicaje» despliega Volumen, Tolva
-    y las medidas bajo el certificado. Después «Fotos y videos · N» (la primera 2 × 2, «Ver todo») y «Datos» (Chofer,
-    Cantidad, Pedido). Pedidos, informes y cotizaciones usan los mismos bloques.
+    y las medidas bajo el certificado. Después «Fotos y videos · N» (la primera 2 × 2, «Ver todo») y «Datos» (Cantidad,
+    Pedido). **26/12**: tarjeta del chofer tras los tiempos (`obra-chofer-y-tramos.md`).
   - El vale y la guía abren en el visor de Obrix (PDF o foto); el certificado es la página firmada de Portal: en la
     web, pestaña nueva; en el APK, `Linking.openURL`.
   - **Marco**: celular vertical, hoja desde abajo (92 %); tablet o teléfono girado (APK, `recordSheetLayout`), cuadro
@@ -287,8 +287,8 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
     primeras 15 filas, 35 ms una de otra; todo en cubic-bezier(.2, .8, .2, 1) (`RECORD_MOTION`). APK con Reanimated
     (`Sheet` acepta `slide`); web con CSS (`obrix-record-panel`, `obrix-rise` en `index.css`; no hay framer-motion en
     el repo). Con movimiento reducido, nada se mueve.
-  - Verificado: tests de shared y web (`RecordSheetWeb.test.tsx`), y la hoja en un Chromium sin cabeza a 390, 834 y
-    1440 px, claro y oscuro, sin textos encimados ni desborde horizontal (banco de pruebas local, no se commitea).
+  - Verificado: tests de shared y web (`RecordSheetWeb.test.tsx`) y Chromium sin cabeza a 390, 834 y 1440 px,
+    claro y oscuro, sin textos encimados ni desborde horizontal.
 - El bloque «Etapas · N de 5» sigue arriba (solo admins): siempre trae las líneas de cada etapa.
 - **Miniaturas del despacho** (José 20/11). Caben 3 en el celular (< 768 px) y 5 en tablet y
   computadora (`DISPATCH_THUMB_SLOTS`, `dispatchThumbSlotsFor`). Con más, el último lugar es «+K»

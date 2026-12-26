@@ -99,6 +99,18 @@ describe('rows and tabs', () => {
     expect(bad).not.toHaveProperty('certificateUrl');
   });
 
+  it('a dispatch brings its driver\'s phone and license (agentes 2a0f724, José 26/12), trimmed; blank or not text is absent', () => {
+    // Arrange
+    const driver = { driver_phone: '  +51 987 654 321 ', driver_license: 'Q12345678 · A-IIIb' };
+    const blank = { driver_phone: 987654321, driver_license: '   ' };
+    // Act
+    const [good, bad] = serviceDetailOf({ ...body, dispatches: [{ ...body.dispatches[0], ...driver }, { ...body.dispatches[0], id: 'd2', ...blank }] })!.dispatches;
+    // Assert
+    expect(good).toMatchObject({ driverPhone: '+51 987 654 321', driverLicense: 'Q12345678 · A-IIIb' });
+    expect(bad).not.toHaveProperty('driverPhone');
+    expect(bad).not.toHaveProperty('driverLicense');
+  });
+
   it('a dispatch reads the plate, then quantity · day and hour in Lima · driver, with its guide', () => {
     const detail = serviceDetailOf({ ...body, dispatches: [{ ...body.dispatches[0], driver: 'Rosa Quispe' }] })!;
     expect(detailRows(detail, 'dispatches')[0]).toEqual({ id: 'd1', title: 'ABC-123', line: '12 m³ · 12 oct, 9:05 a. m. · Rosa Quispe', status: { label: 'En ruta', tone: 'info' }, file: { url: 'https://lila.constroad.com/g/1', label: 'Guía' } });

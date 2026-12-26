@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { Box, ChevronRight, ExternalLink, FileText, Image as ImageIcon, Link2, ReceiptText, Truck, X, type LucideIcon } from 'lucide-react-native';
 import { papersHeldOf, PREVIEW_ASKING, RECORD_MOTION, recordBlockDelay, recordSheetLayout, sheetColumnsOf, sheetDocumentsOf, type DetailRow, type DetailSheet, type PaperKind, type SheetFact, type SheetItem, type SheetMedia, type SheetPaper, type ViewableFile } from '@lilachat/shared';
 import { FileThumb } from './FileThumb';
+import { DriverCard } from './DriverCard';
 import { Modal } from '../../ui/Modal';
 import { Sheet } from '../../ui/Sheet';
 import { Cta } from '../../ui/form/FormActions';
@@ -307,7 +308,7 @@ function Foot({ url, action }: { url?: string; action?: SheetAction }) {
 
 type BodyProps = { sheet: DetailSheet; columns: 1 | 2; onClose: () => void; onOpenFile: OpenFile; onOpenRelated?: (id: string) => void; pdf?: PdfOnDemand; action?: SheetAction };
 
-/** What the sheet holds, in the prototype's order: times, documents, photos (or an order's dispatches) and facts. */
+/** What the sheet holds, in the prototype's order: times, driver, documents, photos (or an order's dispatches) and facts. */
 function RecordBody(props: BodyProps) {
   const { sheet } = props;
   const margins = useMargenes();
@@ -317,7 +318,13 @@ function RecordBody(props: BodyProps) {
     if (paper.opens === 'browser') void Linking.openURL(paper.file.url).catch(() => undefined);
     else props.onOpenFile(paper.file);
   };
-  const documents = <Documents sheet={sheet} pdf={props.pdf} onOpen={open} />;
+  // José 26/12 (pm-02): the driver goes after the times and before the papers, in the same column.
+  const documents = (
+    <View className="gap-3.5">
+      {sheet.driver ? <DriverCard contact={sheet.driver} portalUrl={sheet.url} /> : null}
+      <Documents sheet={sheet} pdf={props.pdf} onOpen={open} />
+    </View>
+  );
   const side = sheet.media.length || sheet.items.length || sheet.related.length ? <SideBlocks sheet={sheet} onOpenFile={props.onOpenFile} onOpenRelated={props.onOpenRelated} /> : null;
   const facts = (
     <View className="gap-3.5">

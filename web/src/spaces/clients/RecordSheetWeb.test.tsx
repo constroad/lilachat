@@ -83,7 +83,7 @@ describe('the dispatch sheet in One UI (prototype Planta, José 23/12)', () => {
     expect(screen.getByTestId('ver-cubicaje')).toHaveTextContent('Ver cubicaje');
   });
 
-  it('the photos make a gallery that opens the viewer with all of them; «Datos» says Chofer, Cantidad and Pedido', () => {
+  it('the photos make a gallery that opens the viewer with all of them; «Datos» says Cantidad and Pedido', () => {
     // Arrange
     const pictures = [{ url: `${LILA}/p1.jpg`, mime: 'image/jpeg' }, { url: `${LILA}/v1.mp4`, mime: 'video/mp4' }];
     const { onOpenFile } = renderSheet({ ...papers, pictures });
@@ -93,7 +93,7 @@ describe('the dispatch sheet in One UI (prototype Planta, José 23/12)', () => {
     expect(screen.getByTestId('ficha-fotos')).toHaveTextContent('Fotos y videos · 2');
     expect(onOpenFile.mock.calls[0]![0]).toMatchObject({ url: `${LILA}/v1.mp4` });
     expect(onOpenFile.mock.calls[0]![1]).toHaveLength(2);
-    expect(screen.getByTestId('ficha-datos')).toHaveTextContent('ChoferJuan SánchezCantidad23.94 m³PedidoMAC-2');
+    expect(screen.getByTestId('ficha-datos')).toHaveTextContent('Cantidad23.94 m³PedidoMAC-2');
   });
 
   it('with photos it is two columns from a tablet (papers and facts left, gallery right); without them, one', () => {
@@ -105,6 +105,39 @@ describe('the dispatch sheet in One UI (prototype Planta, José 23/12)', () => {
     // Assert
     expect(withPhotos).toBe('2');
     expect(screen.getByRole('dialog').getAttribute('data-columns')).toBe('1');
+  });
+
+  it('José 26/12 (pm-02): the driver\'s card, before the papers, with his phone, license, «Llamar» and «WhatsApp»', () => {
+    // Arrange / Act
+    renderSheet({ ...papers, driver_phone: '987 654 321', driver_license: 'Q12345678 · A-IIIb' });
+    // Assert
+    const card = screen.getByTestId('ficha-chofer');
+    expect(card).toHaveTextContent('JSJuan SánchezUnidad CVB-567Celular+51 987 654 321LicenciaQ12345678 · A-IIIb');
+    expect(within(card).getByTestId('chofer-llamar')).toHaveAttribute('href', 'tel:+51987654321');
+    expect(within(card).getByTestId('chofer-whatsapp')).toHaveAttribute('href', 'https://wa.me/51987654321');
+    expect(card.compareDocumentPosition(screen.getByTestId('ficha-documentos')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId('chofer-sin-telefono')).toBeNull();
+  });
+
+  it('José 26/12 (pm-03): without his phone the card says so and has no call buttons', () => {
+    // Arrange / Act
+    renderSheet({ ...papers, driver_license: 'Q87654321 · A-IIIc' });
+    // Assert
+    expect(screen.getByTestId('chofer-sin-telefono')).toHaveTextContent('Sin teléfono del choferAgrégalo en el despacho para poder llamarlo');
+    expect(screen.queryByTestId('chofer-llamar')).toBeNull();
+    expect(screen.queryByTestId('chofer-whatsapp')).toBeNull();
+  });
+
+  it('the copy button puts the phone on the clipboard and says «Copiado»', async () => {
+    // Arrange
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    renderSheet({ ...papers, driver_phone: '987654321' });
+    // Act
+    fireEvent.click(screen.getByTestId('chofer-copiar'));
+    // Assert
+    expect(writeText).toHaveBeenCalledWith('+51 987 654 321');
+    expect(await screen.findByRole('button', { name: 'Copiado' })).toBeInTheDocument();
   });
 
   it('closes by its button, by Escape and by a tap outside', () => {

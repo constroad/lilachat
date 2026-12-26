@@ -4,6 +4,7 @@ import { Box, ChevronRight, ExternalLink, FileText, Image as ImageIcon, Link2, L
 import { mimeOf, papersHeldOf, PREVIEW_ASKING, recordBlockDelay, sheetColumnsOf, sheetDocumentsOf, type DetailSheet, type PaperKind, type SheetFact, type SheetMedia, type SheetPaper, type ViewableFile } from '@lilachat/shared';
 import { useBackCloses } from '../../pwa/useBackCloses';
 import { DETAIL_TONE } from './tones';
+import { DriverCardWeb } from './DriverCardWeb';
 
 /** A report with no PDF stored: asked to Portal on click (agentes 30/10); ready, its link replaces the button. */
 export type PdfOnDemandWeb = { asking: boolean; message: string | null; readyUrl: string | null; onAsk: () => void };
@@ -242,7 +243,8 @@ export function RecordSheetWeb({ sheet, onClose, pdf, onOpenFile, onOpenRelated,
   };
   const hasSide = sheet.media.length + sheet.items.length + sheet.related.length > 0;
   const blocks: { spot: keyof typeof SPOT; node: ReactNode }[] = [
-    { spot: 'main', node: <Documents sheet={sheet} pdf={pdf} onOpen={open} /> },
+    // José 26/12 (pm-02): the driver goes after the times and before the papers, in the same column.
+    { spot: 'main', node: <div className="flex flex-col gap-3.5">{sheet.driver ? <DriverCardWeb contact={sheet.driver} portalUrl={sheet.url} /> : null}<Documents sheet={sheet} pdf={pdf} onOpen={open} /></div> },
     ...(hasSide ? [{ spot: 'side' as const, node: <div className="flex flex-col gap-3.5">{sheet.media.length ? <Gallery media={sheet.media} onOpenFile={onOpenFile} /> : null}{sheet.items.length ? <Items sheet={sheet} /> : null}{sheet.related.length ? <Related sheet={sheet} onOpenRelated={onOpenRelated} /> : null}</div> }] : []),
     { spot: 'main', node: <div className="flex flex-col gap-3.5">{sheet.facts.length ? <Facts facts={sheet.facts} /> : null}{sheet.note ? <p data-testid="nota-ficha" className="px-2 text-sm text-on-surface-variant">{sheet.note}</p> : null}</div> },
   ];

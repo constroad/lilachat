@@ -62,17 +62,35 @@ describe('detailSheet', () => {
     expect(invoicesOf(withOrder)).toEqual([{ id: 'o2', label: 'Factura F001-345', line: 'MAC 2', url: 'https://lila.constroad.com/files/f345.pdf' }]);
   });
 
-  it('a dispatch (prototype Planta): «UNIDAD N · PLANTA», «Salió» in Lima, Chofer · Cantidad · Pedido; the guide as one of its papers', () => {
+  it('a dispatch (prototype Planta): «UNIDAD N · PLANTA», «Salió» in Lima, the driver\'s card, Cantidad · Pedido; the guide as one of its papers', () => {
     const sheet = detailSheet(detail, 'dispatches', 'd1')!;
     expect(sheet.kicker).toBe('UNIDAD 1 · PLANTA');
     expect(sheet.title).toBe('AZJ 910');
     expect(sheet.timeline).toEqual({ left: '01:57' });
-    expect(sheet.facts).toEqual([{ label: 'Chofer', value: 'Huber Quispe' }, { label: 'Cantidad', value: '25.5 m³' }, { label: 'Pedido', value: 'ASTM D 3515 - tamaño 12.5mm' }]);
+    // José 26/12 (pm-03): the driver has his own card, without buttons when Portal has no phone.
+    expect(sheet.driver).toEqual({ name: 'Huber Quispe', initials: 'HQ', plate: 'AZJ 910' });
+    expect(sheet.facts).toEqual([{ label: 'Cantidad', value: '25.5 m³' }, { label: 'Pedido', value: 'ASTM D 3515 - tamaño 12.5mm' }]);
     expect(sheet.files).toEqual([]);
     expect(sheet.papers.find((paper) => paper.kind === 'guia')).toEqual({ kind: 'guia', title: 'Guía de remisión', line: 'N.° 001-77', chip: 'Foto', opens: 'viewer', file: { url: 'https://lila.constroad.com/files/g1.jpg', name: 'Guía de remisión · AZJ 910', when: '2026-09-10T06:57:00.000Z' } });
     expect(sheet.media).toEqual([]);
     expect(sheet.groups).toEqual([]);
     expect(sheet.cubicage).toBeUndefined();
+  });
+
+  it('José 26/12 (pm-02): the driver\'s card carries his phone, license and the links to call and to write on WhatsApp', () => {
+    // Arrange
+    const withPhone = serviceDetailOf({ service: { id: 's', name: 'S' }, orders: [], reports: [], dispatches: [{ id: 'd3', plate: 'T2T-809', driver: 'Julio Quispe Huamán', driver_phone: '987 654 321', driver_license: 'Q12345678 · A-IIIb', status_label: 'Entregado', tone: 'ok' }] })!;
+    // Act
+    const sheet = detailSheet(withPhone, 'dispatches', 'd3')!;
+    // Assert
+    expect(sheet.driver).toEqual({ name: 'Julio Quispe Huamán', initials: 'JQ', plate: 'T2T-809', phone: '+51 987 654 321', license: 'Q12345678 · A-IIIb', callUrl: 'tel:+51987654321', whatsappUrl: 'https://wa.me/51987654321' });
+    expect(sheet.facts.map((fact) => fact.label)).not.toContain('Chofer');
+  });
+
+  it('a dispatch with no driver at all has no card; an order or a report never has one', () => {
+    expect(detailSheet(detail, 'dispatches', 'd2')!.driver).toBeUndefined();
+    expect(detailSheet(detail, 'orders', 'o1')!.driver).toBeUndefined();
+    expect(detailSheet(detail, 'reports', 'r1')!.driver).toBeUndefined();
   });
 
   it('a dispatch with its photos, videos and the truck cubicaje, folded behind «Ver cubicaje» as tiles (José 31/10; prototype Planta)', () => {

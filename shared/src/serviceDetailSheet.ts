@@ -1,5 +1,6 @@
 import { moneyOf } from './serviceBilling.js';
 import { mimeOf, type ViewableFile } from './fileViewer.js';
+import { driverContactOf, type DriverContact } from './driverContact.js';
 import { amount, dayAndTimeOf, dayOf, dispatchRow, isDraftStatus, longDayOf, type DetailRow, type DetailStatus, type DetailTabKey, type QuoteItem, type ServiceDetail, type ServiceDispatch, type ServiceOrder, type ServiceQuote, type ServiceReport } from './serviceDetail.js';
 /**
  * One order, dispatch, report or quote opened inside Lilachat (José 30/10:
@@ -30,7 +31,7 @@ export type SheetPaper = { kind: PaperKind; title: string; line?: string; chip?:
  * 04:01» in Lima, `papers` its voucher, guide and certificate, present or not, and `cubicage` the figures «Ver cubicaje»
  * unfolds.
  */
-export type DetailSheet = { title: string; kicker?: string; timeline?: { left?: string; arrived?: string }; cubicage?: SheetFact[]; status: DetailStatus; facts: SheetFact[]; related: DetailRow[]; items: SheetItem[]; files: SheetFile[]; papers: SheetPaper[]; media: SheetMedia[]; groups: SheetGroup[]; url?: string; note?: string; pdfOnDemand?: string; /** A draft: Portal's preview, since its final PDF does not exist yet (José 25/11). */ pdfPreview?: boolean };
+export type DetailSheet = { title: string; kicker?: string; /** A dispatch's driver, to call or write (José 26/12, pm-02/pm-03): after the times, before the papers. */ driver?: DriverContact; timeline?: { left?: string; arrived?: string }; cubicage?: SheetFact[]; status: DetailStatus; facts: SheetFact[]; related: DetailRow[]; items: SheetItem[]; files: SheetFile[]; papers: SheetPaper[]; media: SheetMedia[]; groups: SheetGroup[]; url?: string; note?: string; pdfOnDemand?: string; /** A draft: Portal's preview, since its final PDF does not exist yet (José 25/11). */ pdfPreview?: boolean };
 
 
 /** The facts that came, in reading order; a missing one is not a «—». */
@@ -122,10 +123,11 @@ function unitKickerOf(dispatch: ServiceDispatch, detail: ServiceDetail): string 
 
 function dispatchSheet(dispatch: ServiceDispatch, detail: ServiceDetail): DetailSheet {
   const order = detail.orders.find((one) => one.id === dispatch.orderId);
-  const sheetFacts = facts([['Chofer', dispatch.driver], ['Cantidad', amount(dispatch.quantity, dispatch.unit)], ['Pedido', order?.product]]);
+  const sheetFacts = facts([['Cantidad', amount(dispatch.quantity, dispatch.unit)], ['Pedido', order?.product]]);
+  const driver = driverContactOf(dispatch);
   const timeline = dispatch.at || dispatch.arrivedAt ? { ...(dispatch.at ? { left: limaHourOf(dispatch.at) } : {}), ...(dispatch.arrivedAt ? { arrived: limaHourOf(dispatch.arrivedAt) } : {}) } : undefined;
   const cubicage = cubicageTilesOf(dispatch);
-  return { ...base(dispatch.plate ?? 'Despacho', dispatch.status, dispatch.url), kicker: unitKickerOf(dispatch, detail), ...(timeline ? { timeline } : {}), facts: sheetFacts, papers: dispatchPapers(dispatch), ...(cubicage.length ? { cubicage } : {}), media: dispatchMediaOf(dispatch) };
+  return { ...base(dispatch.plate ?? 'Despacho', dispatch.status, dispatch.url), kicker: unitKickerOf(dispatch, detail), ...(timeline ? { timeline } : {}), ...(driver ? { driver } : {}), facts: sheetFacts, papers: dispatchPapers(dispatch), ...(cubicage.length ? { cubicage } : {}), media: dispatchMediaOf(dispatch) };
 }
 
 function reportSheet(report: ServiceReport): DetailSheet {

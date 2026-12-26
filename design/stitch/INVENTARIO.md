@@ -653,3 +653,22 @@ implementa»). Prototipo: https://claude.ai/artifact/3TBKKgE3xNwaM7y9Qofk9P
   `ServiceLists.tsx` / `ServiceListsWeb.tsx`). Detalle en `specs/as-is/obra-canal-cliente-y-tutoriales.md` (23/12).
 - Distinto del prototipo: el vale no muestra su número (Portal no lo manda; dice el día y la hora de salida) y
   «Ver cubicaje» muestra Volumen, Tolva y las medidas que Portal tenga (no hay «altura media» en el detalle).
+
+## Planta: chofer del despacho y Mapa: inicio y fin de tramos (26/12) — PROPUESTA
+
+Pedido de José (26/12): «en el tab de Planta de un canal de cliente, cuando selecciono un despacho… que aparezca más
+detalle como el número y licencia del chofer, listo para llamar o escribir por WhatsApp» y «en el mapa de obra muestra
+tramo 1 y tramo 2 pero no sé dónde comienzan y terminan; corrígelo». Proyecto 15540754270713720465, paleta Vivid Pulse
+pedida en oscuro. Prompts en `.stitch-work/screens_planta_mapa.py`; capturas en `.stitch-work/out_pm/`; prototipo en
+`.stitch-work/proto-pm/` (`links.json`, `fix_map.py`, `fix_map_selected.py`, `fix_no_phone.py`). Cada id se anotó en
+`registro.jsonl` al responder Stitch (§4-bis).
+
+Prototipo: https://claude.ai/artifact/9zRv84drbJWUyJxUKBpRft (26/12, espera aprobación de José).
+
+| Archivo | Pantalla | Estado |
+| --- | --- | --- |
+| `pm-01-planta-lista-movil.png` | Planta: pedido y despachos por hora (`screens/a306555887064bea8a4bd726bd8b62ba`) | generado 26/12; arranque del prototipo. Distinto de la app: los tres papeles van en su propia línea |
+| `pm-02-despacho-chofer-movil.png` | Hoja del despacho con bloque «Chofer»: nombre, transportista, celular con copiar, licencia, «Llamar» y «WhatsApp» de 64 px (`screens/9614a486c5504e44b18d45d4ba09775a`) | generado 26/12; PROPUESTA. Datos de ejemplo: «Vale N.° 004512», «Planta Huaral», «Tolva rectangular» |
+| `pm-03-despacho-sin-telefono-movil.png` | Variante sin celular: «Sin teléfono del chofer» y «Abrir en el Portal» (`screens/befd001c0cdd4ace86370d410bb1a8f9`) | generado 26/12; PROPUESTA. En el prototipo el aviso y el botón se apilaron (Stitch cortaba el texto) |
+| `pm-04-mapa-tramos-movil.png` | Mapa con inicio (círculo) y fin (cuadrado) de cada tramo, topes y progresivas; lista «Tramos · 2» en la hoja (`screens/78cfc8057f2a4d7293840d300e84d2cf`) | generado 26/12; PROPUESTA. Stitch dejó las marcas despegadas de la línea: en el prototipo se redibujaron dentro del mismo SVG |
+| `pm-05-mapa-tramo-elegido-movil.png` | Tramo 2 elegido: acercado, resaltado, progresivas cada 200 m, inicio y fin con su progresiva y «Registrar avance en Tramo 2» (`screens/5b403c124a6e41c38646298c704962dd`) | generado 26/12; PROPUESTA. Marcas también pasadas al SVG (el fin quedaba bajo la hoja) |

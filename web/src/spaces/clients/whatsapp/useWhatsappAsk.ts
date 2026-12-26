@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { botFileKind, isWhatsappForwardable, WHATSAPP_UNDO_MS, whatsappCounts, withAlbumMates, withWhatsappThumbs, type WhatsappChoice, type WhatsappCounts, type WhatsappForwardStatus, type WhatsappOffer } from '@lilachat/shared';
+import { botFileKind, isWhatsappForwardable, whatsappCaptionOfSeqs, WHATSAPP_UNDO_MS, whatsappCounts, withAlbumMates, withWhatsappThumbs, type WhatsappChoice, type WhatsappCounts, type WhatsappForwardStatus, type WhatsappOffer } from '@lilachat/shared';
 import { useFloatingNotice } from '../../../ui/FloatingNotice';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { answerWhatsappOffer, type BotFilePick, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
@@ -193,7 +193,8 @@ export function useWhatsappAsk({ view, target, chatId, messages: loaded, reload 
     if (frozen.file !== undefined) return notify('No se envió nada');
     leaveWaiting(sortedUnique([...frozen.seqs, ...frozen.rest]), frozen.target, 'No se envió nada: quedan pendientes');
   };
-  const open = useCallback((chosen: readonly number[], message?: string) => (idle && chosen.length ? ask.open(chosen, message) : undefined), [idle, ask.open]);
+  // Every way in opens with the photos' own texts, or a retry's message, for the admin to edit (José 26/12).
+  const open = useCallback((chosen: readonly number[], message?: string) => (idle && chosen.length ? ask.open(chosen, message || whatsappCaptionOfSeqs(chosen, messages ?? []) || undefined) : undefined), [idle, ask.open, messages]);
   const menu = useMenuOffer({ view, messages, open });
   const openBotFile = useCallback((pick: BotFilePick) => (idle && view?.choices.length ? ask.openFile(pick) : undefined), [idle, view, ask.openFile]);
   const bySeq = useMemo(() => withBotFileThumb(menu.bySeq, ask.file), [menu.bySeq, ask.file]);

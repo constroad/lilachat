@@ -440,3 +440,20 @@ Las cifras entre paréntesis son casos `it(...)` contados el 17/11.
 
 - **22/12 · precisión de la foto de un informe.** `clientReports.ts` toma `precisionM` (metros, ≥ 0, redondeado) junto a `lat`/`lng` y lo pasa en el contexto de la herramienta de foto. Sin punto no viaja. Un valor negativo o no numérico es un 400.
 - **23/12 · etapas desde el campo.** `siteStageForms.ts`: `work_stages`, `work_stage_ends` y `work_stage_progress` por la puerta de los informes abren `etapas_de_obra`, `fijar_extremos_de_etapa` y `marcar_avance_de_etapa` (un extremo por envío, el punto como objeto `{lat, lng, precisionM}` en el contexto; `context` del modelo lo admite). Detalle en `obra-etapas.md`.
+
+## WhatsApp del cliente: el texto, el reintento y el teléfono bloqueado (26/12)
+
+- **El texto va con las fotos (José 26/12, OBRA AUCALLAMA: al reintentar salió solo el video).** La hoja (APK) y
+  el diálogo (web) abren con el texto ya escrito, por una sola regla (`whatsappCaptionOf`/`…OfSeqs`, shared: cada
+  texto una vez, en orden, recortado a `WHATSAPP_CAPTION_MAX`): el de la línea en el reintento (`whatsappRetryOf`
+  → `{kind:'sheet', seqs, message}`), el de los mensajes elegidos en el menú, el hilo y los pendientes (APK
+  `sheetCaptionFor`; web `open` de `useWhatsappAsk`). Un rechazo del server a la caja guarda sus pies.
+- Una línea fallida cuyos archivos salieron después se lee enviada (`settledWhatsappLog`, en el GET).
+- `failed` de 08:03 del 26/12 (seq 481, video 4,8 MB): el archivo ya estaba en Obrix y el envío salió en el mismo
+  segundo (no fue el bloqueo). La corrida de agentes quedó sin `/respond`; Obrix dio el fallo a los 14 s (3 s de
+  webhook + 8 s de espera) y el espejo no recibió nada. El reintento llegó a los 19 s, también sin `/respond`.
+  Causa del lado de agentes/Portal.
+- **Bloqueado (26/12):** si la señal vuelve con el teléfono bloqueado, la cola no salía hasta desbloquear (su
+  reintento es un temporizador de JS, que Android no corre atrás). Ahora la vuelta de la red reconecta también
+  atrás mientras haya subidas (`reconnectsOnReturn`). Emulador: llegó al grupo 2 s después, aún bloqueado.
+- Maestro: `client-whatsapp-retry-caption.yaml`, `client-whatsapp-locked-send.yaml`, `…-locked-check.yaml`.

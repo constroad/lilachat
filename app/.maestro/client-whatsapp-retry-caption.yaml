@@ -1,0 +1,188 @@
+# «Enviar de nuevo» of a failed send keeps its message (José 26/12, COPSAC · OBRA AUCALLAMA: the retry sent only the
+# video, the caption was lost and he wrote it by hand in WhatsApp). The sheet opens with the failed line's text already
+# written, it goes with the file, and the failed line no longer reads as failed once its file went. The same rule from
+# the chat: a photo with its text, long-pressed, «Enviar al grupo» opens the sheet with that text (José 26/12, «Primer
+# volquete»).
+#
+# Before: `E2E_DRIVE=1 E2E_WA_OLD=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/): its failed line «Fin 2do
+# volquete» waits in the tab. The QA build points at it (EXPO_PUBLIC_API_URL=http://10.0.2.2:<port>). What reached the
+# fake Portal is in `<E2E_OUT_DIR>/whatsapp.json` (the run script checks its `mensaje`).
+#
+#   flow.sh --device "$ANDROID_SERIAL" test app/.maestro/client-whatsapp-retry-caption.yaml -e APP_ID=com.lilachat.app.e2e
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+# A session kept from before opens in the space it was in: go to Dali's.
+- runFlow:
+    when:
+      notVisible: "CONSORCIO QA-DRIVE"
+    commands:
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+- extendedWaitUntil:
+    visible: "Avance 60.*"
+    timeout: 60000
+
+# The tab.
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-reintentar-.*"
+    timeout: 60000
+
+
+# The line's own text sits under its accessibility label: its refusal is read by id, above the button.
+- scrollUntilVisible:
+    element:
+      id: "whatsapp-reintento-error-.*"
+    direction: UP
+    timeout: 30000
+- takeScreenshot: retry1-linea-fallida
+- tapOn:
+    id: "whatsapp-reintentar-.*"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-whatsapp-enviar"
+    timeout: 30000
+# The message of the failed line is already written in the sheet.
+- assertVisible:
+    id: "hoja-whatsapp-mensaje"
+    text: "Fin 2do volquete"
+- takeScreenshot: retry2-hoja-con-mensaje
+- tapOn:
+    id: "hoja-whatsapp-enviar"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-whatsapp-enviar"
+    timeout: 30000
+# Back in the tab (the sheet sent from the chat): the old line reads as sent, without its refusal nor its button.
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-texto"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: "whatsapp-reintentar-.*"
+    timeout: 60000
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible:
+      id: "whatsapp-reintento-error-.*"
+    timeout: 30000
+- assertVisible:
+    id: "whatsapp-entrada-.*"
+- takeScreenshot: retry3-linea-enviada
+
+# From the chat: a photo with its own text, long-pressed, opens the sheet with that text written.
+- tapOn:
+    id: "pestana-canal-chat"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "99%,90%"
+- tapOn:
+    id: "btn-camara"
+- runFlow:
+    when:
+      visible: "While using the app|Mientras la app está en uso"
+    commands:
+      - tapOn: "While using the app|Mientras la app está en uso"
+- runFlow:
+    when:
+      visible: "While using the app|Mientras la app está en uso"
+    commands:
+      - tapOn: "While using the app|Mientras la app está en uso"
+- extendedWaitUntil:
+    visible:
+      id: "btn-disparar"
+    timeout: 30000
+- tapOn:
+    id: "btn-disparar"
+- extendedWaitUntil:
+    visible:
+      id: "pantalla-enviar-fotos"
+    timeout: 30000
+- tapOn:
+    id: "input-pie-de-foto"
+- inputText: "Primer volquete QA"
+- tapOn:
+    id: "btn-enviar-fotos"
+# The keyboard may capitalize each word.
+- extendedWaitUntil:
+    visible: "Primer .olquete QA.*"
+    timeout: 60000
+# Up on the server before it can go to the group.
+- waitForAnimationToEnd:
+    timeout: 8000
+# Its bubble (the text alone is selectable and takes the long press).
+- longPressOn:
+    id: "burbuja-.*"
+    text: "Primer .olquete QA.*"
+- tapOn:
+    id: "btn-enviar-al-grupo"
+- extendedWaitUntil:
+    visible:
+      id: "hoja-whatsapp-enviar"
+    timeout: 30000
+- assertVisible:
+    id: "hoja-whatsapp-mensaje"
+    text: "Primer .olquete QA"
+- takeScreenshot: retry4-chat-hoja-con-su-texto
+- tapOn:
+    id: "hoja-whatsapp-enviar"
+- extendedWaitUntil:
+    notVisible:
+      id: "hoja-whatsapp-enviar"
+    timeout: 30000

@@ -328,6 +328,19 @@ export function whatsappBatchText(captions: readonly (string | undefined)[]): st
   return lines.length ? lines.join('\n').slice(0, WHATSAPP_TEXT_MAX) : undefined;
 }
 
+/**
+ * The message a send to the group starts with, the one rule of every entry point (José 26/12: «Enviar por WhatsApp»
+ * from the chat and «Enviar de nuevo» left the photo's text out): the texts of what goes, each once, in order, clipped
+ * to a caption. Empty when none has text. The admin can still edit or clear it before «Enviar».
+ */
+export const whatsappCaptionOf = (texts: readonly (string | null | undefined)[]): string => whatsappBatchText(texts.map((one) => one ?? undefined))?.slice(0, WHATSAPP_CAPTION_MAX) ?? '';
+
+/** The message of these messages, by their seqs and in the chat's order. */
+export function whatsappCaptionOfSeqs(seqs: readonly number[], messages: readonly { seq: number; body?: string | null }[]): string {
+  const chosen = new Set(seqs);
+  return whatsappCaptionOf([...messages].filter((one) => chosen.has(one.seq)).sort((a, b) => a.seq - b.seq).map((one) => one.body));
+}
+
 /** What is still going up from the tab, one group per batch in the order it was sent (the tab draws each as one bubble). */
 export function whatsappOutgoing<T extends { whatsapp?: WhatsappUpload }>(queue: readonly T[]): { batch: string; total: number; items: T[] }[] {
   const batches = new Map<string, { batch: string; total: number; items: T[] }>();

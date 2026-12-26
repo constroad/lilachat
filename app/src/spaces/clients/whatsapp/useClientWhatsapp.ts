@@ -5,7 +5,7 @@ import type { ChatMessage } from '../../../chat/useChat';
 import { alConectar, getSocket } from '../../../chat/socketClient';
 import { WhatsappSendSheet } from './WhatsappSendSheet';
 import type { WhatsappMarkContextValue } from './WhatsappMark';
-import { choiceOf, lastMediaSeqOf, loadClientWhatsapp, sheetSeqsFor, whatsappSheetSeqs, type BotFilePick, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
+import { choiceOf, lastMediaSeqOf, loadClientWhatsapp, sheetCaptionFor, sheetSeqsFor, whatsappSheetSeqs, type BotFilePick, type ClientWhatsappView, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
  * What the client's WhatsApp group holds for this channel (José 23/12): read when the channel opens, again when the
@@ -108,7 +108,9 @@ export function useChannelWhatsapp(enabled: boolean, client: SpaceClient | null,
   // The chat's page plus the photos of what waits and what went that it has not loaded (José 24/12: empty squares).
   const list = useMemo(() => withWhatsappThumbs(loaded, view?.thumbs), [loaded, view?.thumbs]);
   const sendSheet = useWhatsappSheet(view, whatsapp.reload);
-  const openSheet = sendSheet.open;
+  // Every way in opens with the photos' own texts (or a retry's message), for the admin to edit (José 26/12).
+  const openWithCaption = sendSheet.open;
+  const openSheet = useCallback((seqs: readonly number[], message?: string) => openWithCaption(seqs, sheetCaptionFor(seqs, message, list)), [openWithCaption, list]);
   const defaultGroup = view ? (choiceOf(view, null)?.group.name ?? '') : '';
   const canSend = Boolean(view && whatsappTarget && view.choices.length);
   const { openBotFile } = sendSheet;

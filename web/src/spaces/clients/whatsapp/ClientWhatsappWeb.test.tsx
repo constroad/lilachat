@@ -222,6 +222,16 @@ describe('«Enviar al grupo de WhatsApp» in the message menu', () => {
     expect(screen.getByTestId('banner-whatsapp-miniatura-3')).toBeInTheDocument();
   });
 
+  it('a photo with its text opens the banner with that text written (José 26/12: «Primer volquete» did not go)', async () => {
+    // Arrange
+    render(<MenuWith message={{ ...photo(3), body: 'Primer volquete' }} view={view({ offer: null })} admin />);
+    await openMenu('k3');
+    // Act
+    await userEvent.click(screen.getByTestId('btn-enviar-al-grupo'));
+    // Assert
+    expect((screen.getByTestId('banner-whatsapp-mensaje') as HTMLTextAreaElement).value).toBe('Primer volquete');
+  });
+
   it('a PDF offers it too, asks about «este archivo» and shows its type and name (José 23/12, «para PDF y otros archivos»)', async () => {
     render(<MenuWith message={pdf(6)} view={view({ offer: null })} admin />);
     await openMenu('k6');

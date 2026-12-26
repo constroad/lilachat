@@ -351,3 +351,23 @@ describe('«Enviar de nuevo» in the tab (José 25/12: a bot video of seq 431 st
     expect(store.retryOfEntry(botFailed, view({ log: [botFailed, again] }))).toBeNull();
   });
 });
+
+describe('sheetCaptionFor: the message the send sheet opens with (José 26/12: «Enviar por WhatsApp» left out «Primer volquete»)', () => {
+  const messages = [{ seq: 7, body: 'Primer volquete' }, { seq: 8, body: 'Unidad 1. Temperatura' }, { seq: 9 }];
+
+  it('from the chat: the chosen photos\' own texts', () => {
+    // Act + Assert
+    expect(store.sheetCaptionFor([7], undefined, messages)).toBe('Primer volquete');
+    expect(store.sheetCaptionFor([8, 7, 9], undefined, messages)).toBe('Primer volquete\nUnidad 1. Temperatura');
+  });
+
+  it('a retry\'s message wins over the photos\' texts', () => {
+    // Act + Assert
+    expect(store.sheetCaptionFor([7], 'Lo que decía la línea', messages)).toBe('Lo que decía la línea');
+  });
+
+  it('nothing when no chosen photo has text', () => {
+    // Act + Assert
+    expect(store.sheetCaptionFor([9], undefined, messages)).toBeUndefined();
+  });
+});

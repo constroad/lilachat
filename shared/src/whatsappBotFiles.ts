@@ -1,6 +1,6 @@
 import type { GalleryItem } from './botBlocks.js';
 import type { BotCard } from './bots.js';
-import { isBotFilePlace, WHATSAPP_CAPTION_MAX, whatsappRetrySeqs, type WhatsappChoice, type WhatsappMark, type WhatsappSendRequest } from './clientWhatsapp.js';
+import { isBotFilePlace, WHATSAPP_CAPTION_MAX, whatsappCaptionOf, whatsappRetrySeqs, type WhatsappChoice, type WhatsappMark, type WhatsappSendRequest } from './clientWhatsapp.js';
 
 /**
  * A bot's photo or video to the client's WhatsApp group, one at a time (José 25/12: tapping a photo offers the send,
@@ -56,7 +56,7 @@ export function whatsappBotFileRetry(entry: LoggedSend, log: readonly LoggedSend
 }
 
 /** The line's message as a caption: trimmed and clipped; empty when it had none. */
-const captionOf = (entry: LoggedSend): string => entry.text?.trim().slice(0, WHATSAPP_CAPTION_MAX) ?? '';
+const captionOf = (entry: LoggedSend): string => whatsappCaptionOf([entry.text]);
 
 /**
  * What «Enviar de nuevo» does: a person's photos open the send sheet with what did not go and the line's message

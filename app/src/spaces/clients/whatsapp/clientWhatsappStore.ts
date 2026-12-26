@@ -1,4 +1,4 @@
-import { botFileKind, isWhatsappForwardable, readableFileName, WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappCounts, whatsappCountsLine, whatsappPendingLine, whatsappRetryOf, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappCounts, type WhatsappMark, type WhatsappOffer, type WhatsappGroupView, type WhatsappPending, type WhatsappRetry, type WhatsappSendable, type WhatsappSendRequest, type GalleryItem } from '@lilachat/shared';
+import { botFileKind, whatsappCaptionOfSeqs, isWhatsappForwardable, readableFileName, WHATSAPP_SEND_FAILED, WHATSAPP_UNDO_MS, whatsappCounts, whatsappCountsLine, whatsappPendingLine, whatsappRetryOf, whatsappSentChip, whatsappWaitingChip, withAlbumMates, type WhatsappAnswer, type WhatsappChoice, type WhatsappCounts, type WhatsappMark, type WhatsappOffer, type WhatsappGroupView, type WhatsappPending, type WhatsappRetry, type WhatsappSendable, type WhatsappSendRequest, type GalleryItem } from '@lilachat/shared';
 import { BASE_URL } from '../../../api/client';
 import { jsonCall } from '../../../api/jsonCall';
 import type { ChatMessage } from '../../../chat/useChat';
@@ -193,6 +193,12 @@ export async function forwardToWhatsapp(target: WhatsappTarget, body: WhatsappSe
 
 /** «Enviar de nuevo» of a failed line (José 25/12): what of it can go again, and how; null when nothing can. */
 export const retryOfEntry = (entry: WhatsappLogEntry, view: Pick<ClientWhatsappView, 'log' | 'choices' | 'marks'>): WhatsappRetry | null => whatsappRetryOf(entry, view);
+
+/**
+ * The message the send sheet opens with (José 26/12): a retry's, else the chosen photos' own texts (the long-press
+ * «Enviar por WhatsApp» opened it empty and «Primer volquete» never reached the group); none when nothing has text.
+ */
+export const sheetCaptionFor = (seqs: readonly number[], message: string | undefined, messages: readonly { seq: number; body?: string | null }[]): string | undefined => message || whatsappCaptionOfSeqs(seqs, messages) || undefined;
 
 /** The send sheet with these photos and, from a retry, the message of the line that failed (José 26/12). */
 export type OpenWhatsappSheet = (seqs: number[], message?: string) => void;

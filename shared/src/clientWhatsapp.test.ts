@@ -24,6 +24,9 @@ import {
   whatsappPeopleLine,
   whatsappTimeline,
   whatsappBatchText,
+  whatsappCaptionOf,
+  WHATSAPP_CAPTION_MAX,
+  whatsappCaptionOfSeqs,
   whatsappOutgoing,
   whatsappUploadFields,
   whatsappUploadOf,
@@ -353,5 +356,31 @@ describe('whatsappGroupFiles (José 25/12: tapping a group video restarted the A
   it('names a file of someone unknown as the group does', () => {
     const [one] = whatsappGroupFiles([{ ...base, author: null, id: 'u', kind: 'image', media: { url: 'https://obrix.test/media/u.jpg', mime: 'image/jpeg' } }]);
     expect(one!.file.name).toBe('Alguien del grupo');
+  });
+});
+
+describe('the message a send to the group starts with (José 26/12: «Enviar por WhatsApp» ignored the photo\'s text)', () => {
+  it('is the text of what goes, trimmed', () => {
+    // Act + Assert
+    expect(whatsappCaptionOf([' Primer volquete '])).toBe('Primer volquete');
+  });
+
+  it('several messages join their texts once each, in order, one per line', () => {
+    // Act + Assert
+    expect(whatsappCaptionOf(['Unidad 1. Temperatura', undefined, 'Unidad 1. Temperatura', 'Unidad 2'])).toBe('Unidad 1. Temperatura\nUnidad 2');
+  });
+
+  it('clips to what a caption takes, and is empty when nothing has text', () => {
+    // Act + Assert
+    expect(whatsappCaptionOf(['a'.repeat(WHATSAPP_CAPTION_MAX + 5)])).toBe('a'.repeat(WHATSAPP_CAPTION_MAX));
+    expect(whatsappCaptionOf([undefined, '  '])).toBe('');
+  });
+
+  it('by seqs: the chosen messages\' texts, in the order of the chat, and nothing of the others', () => {
+    // Arrange
+    const messages = [{ seq: 3, body: 'Segundo' }, { seq: 1, body: 'Primer volquete' }, { seq: 2 }, { seq: 9, body: 'Otro' }];
+    // Act + Assert
+    expect(whatsappCaptionOfSeqs([3, 1, 2], messages)).toBe('Primer volquete\nSegundo');
+    expect(whatsappCaptionOfSeqs([2, 7], messages)).toBe('');
   });
 });

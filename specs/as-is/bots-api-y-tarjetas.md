@@ -417,6 +417,7 @@ En #flujo-caja Aracely sube la foto del voucher, Lila lo registra en Portal y la
   `spaces/apps/apps.test.tsx` (12), `appSettings.test.tsx` (8), `NewPermissionsNotice.test.tsx` (2),
   `pendingAppReturn.test.ts` (4), `chat/botMarks/botMarks.test.tsx` (4, 25/12).
 - APK (25/12): `app/src/chat/editedMessage.test.ts` cubre el cambio `botMarks`.
+- Maestro (25/12): `app/.maestro/bot-marks.yaml` (José escribe en #cotizaciones-qa; `POST /bot-mark` del arnés la marca ok, pendiente, borrada y la quita). Pasó en `lilarte-tablet` con `com.lilachat.app.e2e`, por `flow.sh`.
 - APK: no hay tests unitarios en `app/src/spaces/apps` ni `app/src/chat/botBlocks`. Verificado.
 - Fake para la CI de agentes: `tools/bots-fake/lilachat-bots-fake.mjs` (misma batería que el server).
 - Maestro: `app/.maestro/chat-file.yaml` y `chat-pdf.yaml` tocan archivos del chat, no la API de bots.

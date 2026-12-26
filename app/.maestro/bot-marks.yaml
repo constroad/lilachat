@@ -1,0 +1,124 @@
+# A bot's status mark under a person's message (José 25/12: «no sé qué vouchers se registraron»): José QA writes in
+# #cotizaciones-qa, Dali marks it through `PUT /api/bots/messages/:chatId/:seq/mark` («Registrado en Portal»), then
+# «Sin registrar», «Borrado en Portal», and clears it. The pill under the bubble follows each one live.
+#
+# Before: a FRESH `npx tsx scripts/e2e-dali.ts` (its #cotizaciones-qa holds seq 1-4, so José's text is seq 5), the QA
+# build pointing at it. HOOK is the harness's stub (`E2E_HOOK_PORT`); APP_ID the package of the build under test.
+#
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e -e HOOK=http://127.0.0.1:4013 app/.maestro/bot-marks.yaml
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
+    timeout: 240000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+# The dev build moves slowly: wait for each screen before typing on it.
+- runFlow:
+    when:
+      visible: "¿Cuál es tu número?"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "input-telefono"
+          timeout: 30000
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - tapOn:
+          id: "btn-continuar"
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+# It may open in the personal space: switch to Dali's.
+- runFlow:
+    when:
+      notVisible:
+        id: "pestana-chats"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "titulo-espacio"
+          timeout: 60000
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-chats"
+    timeout: 60000
+- tapOn:
+    id: "pestana-chats"
+- tapOn: "cotizaciones-qa"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+
+# José QA (a person) writes the voucher line.
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "input-mensaje"
+- inputText: "Voucher Yape 120"
+- extendedWaitUntil:
+    visible:
+      id: "btn-enviar"
+    timeout: 20000
+- tapOn:
+    id: "btn-enviar"
+- extendedWaitUntil:
+    visible: "Voucher Yape 120"
+    timeout: 20000
+- hideKeyboard
+
+# ok: success tone, with its link.
+- evalScript: "${http.post(HOOK + '/bot-mark', { body: JSON.stringify({ seq: 5, key: 'portal-record', status: 'ok', label: 'Registrado en Portal · S/ 120.00', url: 'https://portal.constroad.com/admin/caja/77' }) })}"
+- extendedWaitUntil:
+    visible: "Registrado en Portal · S/ 120.00"
+    timeout: 20000
+- assertVisible:
+    id: "marcas-bot-5"
+- takeScreenshot: a1-registrado
+
+# pending, then removed: the same pill changes in place.
+- evalScript: "${http.post(HOOK + '/bot-mark', { body: JSON.stringify({ seq: 5, key: 'portal-record', status: 'pending', label: 'Sin registrar' }) })}"
+- extendedWaitUntil:
+    visible: "Sin registrar"
+    timeout: 20000
+- assertNotVisible: "Registrado en Portal · S/ 120.00"
+- takeScreenshot: a2-sin-registrar
+- evalScript: "${http.post(HOOK + '/bot-mark', { body: JSON.stringify({ seq: 5, key: 'portal-record', status: 'removed', label: 'Borrado en Portal' }) })}"
+- extendedWaitUntil:
+    visible: "Borrado en Portal"
+    timeout: 20000
+- takeScreenshot: a3-borrado
+
+# Cleared: no pill is left.
+- evalScript: "${http.post(HOOK + '/bot-mark', { body: JSON.stringify({ seq: 5, key: 'portal-record', clear: true }) })}"
+- extendedWaitUntil:
+    notVisible:
+      id: "marcas-bot-5"
+    timeout: 20000
+- assertVisible: "Voucher Yape 120"
+- takeScreenshot: a4-sin-marca

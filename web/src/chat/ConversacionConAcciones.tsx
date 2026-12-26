@@ -42,6 +42,7 @@ import type { ForwardSpace } from './reenviar/useSpaceTargets';
 import { orderedBatch } from './seleccion/messageSelection';
 import { DriveChipWebContext } from './driveSave/DriveChipWeb';
 import { useDriveSaveWeb } from './driveSave/useDriveSaveWeb';
+import { OfficePdfProviderWeb } from './officePdf/OfficePdfChipWeb';
 import { ReportChipWebContext } from './reportPhotoSave/ReportChipWeb';
 import { useReportPhotoSaveWeb, type ReportOffer } from './reportPhotoSave/useReportPhotoSaveWeb';
 
@@ -293,7 +294,7 @@ export function ConversacionConAcciones(
   const groupCall = chat.kind === 'group' && !chat.encrypted && chat.memberIds.includes(yo);
   const onCall = canCall ? (video: boolean) => calls.call(chat.id, chat.name ?? chat.phone ?? 'Llamada', video) : groupCall ? (video: boolean) => calls.callGroup(chat.id, chat.name ?? 'Grupo', video) : undefined;
   return (
-    <ConversacionContext.Provider value={contexto}><DriveChipWebContext.Provider value={driveSave.chip}><ReportChipWebContext.Provider value={reportPhotos.chip}>
+    <ConversacionContext.Provider value={contexto}><OfficePdfProviderWeb enabled={!chat.encrypted} chatId={chat.id} jwt={props.jwt} onNotice={onAviso}><DriveChipWebContext.Provider value={driveSave.chip}><ReportChipWebContext.Provider value={reportPhotos.chip}>
       {/* The visit card's buttons (lv01) open in the chat and in its threads. */}
       <VisitActionContext.Provider value={visitCard.open}>
       <Conversation
@@ -489,7 +490,7 @@ export function ConversacionConAcciones(
       {chat.encrypted ? null : <BirthdayCardWeb chatId={chat.id} chatName={chat.name ?? ''} isGroup={chat.kind === 'group'} me={yo} messages={mensajes ?? []} names={nombres} photos={photos} onReact={(emoji) => void sync.enviarTexto(chat.id, emoji)} onGreet={insertIntoComposer} />}
       {acciones.viendoInfo ? <DialogoInfo chatId={chat.id} mensaje={acciones.viendoInfo} jwt={props.jwt} onCerrar={acciones.cerrarInfo} /> : null}
       </VisitActionContext.Provider>
-    </ReportChipWebContext.Provider></DriveChipWebContext.Provider></ConversacionContext.Provider>
+    </ReportChipWebContext.Provider></DriveChipWebContext.Provider></OfficePdfProviderWeb></ConversacionContext.Provider>
   );
 }
 

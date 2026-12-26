@@ -37,6 +37,7 @@ const STYLE = `
   table { border-collapse: collapse; width: 100%; margin: 6pt 0; }
   th, td { border: 0.5pt solid #b5b5b5; padding: 3pt 5pt; vertical-align: top; text-align: left; }
   th { background: #f1f1f1; font-weight: 600; }
+  td p, th p { margin: 0; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   .sheet td, .sheet th { font-size: 8.5pt; white-space: pre-wrap; }

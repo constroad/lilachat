@@ -1,0 +1,54 @@
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { FileText } from 'lucide-react-native';
+import { isOfficeDocument, officePdfClientKey, OFFICE_PDF_TEXT } from '@lilachat/shared';
+import { useColores } from '../../ui/tema';
+import { convertToPdf } from './officePdfApi';
+
+/**
+ * «Convertir a PDF» under a chat's Word or Excel (José 25/12: «¿no debería sugerirlo en el mismo chat?»). The
+ * server posts the PDF in the chat, as a reply to the document; it arrives by the socket like any message.
+ */
+type OfficePdfValue = { convert: (seq: number) => void; busy: ReadonlySet<number> };
+const OfficePdfContext = createContext<OfficePdfValue | null>(null);
+
+/** Around a chat; `enabled` is false in a secret one (the server does not see its files). Errors go to the chat's line. */
+export function OfficePdfProvider(props: { enabled: boolean; chatId: string; jwt: string; onError: (reason: string) => void; children: ReactNode }) {
+  const { chatId, jwt, onError } = props;
+  const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
+  const running = useRef(new Set<number>());
+  const convert = useCallback((seq: number) => {
+    if (running.current.has(seq)) return;
+    running.current.add(seq);
+    setBusy(new Set(running.current));
+    void convertToPdf({ jwt, chatId, seq, clientKey: officePdfClientKey(seq, Date.now()) }).then((outcome) => {
+      running.current.delete(seq);
+      setBusy(new Set(running.current));
+      if (!outcome.ok) onError(outcome.message);
+    });
+  }, [chatId, jwt, onError]);
+  const value = useMemo(() => ({ convert, busy }), [convert, busy]);
+  return <OfficePdfContext.Provider value={props.enabled ? value : null}>{props.children}</OfficePdfContext.Provider>;
+}
+
+/** The chip under the file card; nothing outside a chat that offers it, or for a file that is not an office document. */
+export function OfficePdfChip(props: { seq: number; media: { mime?: string; fileName?: string }; mine: boolean }) {
+  const context = useContext(OfficePdfContext);
+  const colors = useColores();
+  if (!context || !isOfficeDocument(props.media)) return null;
+  const working = context.busy.has(props.seq);
+  const ink = props.mine ? colors['on-burbuja-propia'] : colors.primary;
+  return (
+    <Pressable
+      testID={`convertir-pdf-${props.seq}`}
+      accessibilityRole="button"
+      accessibilityLabel={working ? OFFICE_PDF_TEXT.converting : OFFICE_PDF_TEXT.action}
+      disabled={working}
+      onPress={() => context.convert(props.seq)}
+      hitSlop={4}
+      className={`mx-[3px] mb-1 mt-1 min-h-[36px] flex-row items-center gap-1.5 self-start rounded-full px-3 active:scale-95 ${props.mine ? 'bg-on-burbuja-propia/15' : 'bg-primary/10'}`}>
+      {working ? <ActivityIndicator size="small" color={ink} /> : <FileText size={16} color={ink} />}
+      <Text className={`text-[13px] font-semibold ${props.mine ? 'text-on-burbuja-propia' : 'text-primary'}`}>{working ? OFFICE_PDF_TEXT.converting : OFFICE_PDF_TEXT.action}</Text>
+    </Pressable>
+  );
+}

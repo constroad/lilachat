@@ -6,6 +6,7 @@ import { nombreLimpio } from './archivoDescargado';
 import type { ChatMessage } from './useChat';
 import { useColores } from '../ui/tema';
 import { useAvailableWidth } from '../ui/availableWidth';
+import { OfficePdfChip } from './officePdf/OfficePdfChip';
 
 /** The card's share of the screen and its cap (dp), like WhatsApp's document bubble. */
 const SHARE_OF_SCREEN = 0.72;
@@ -54,6 +55,8 @@ export function FileCard(props: { seq: number; media: NonNullable<ChatMessage['m
           </Text>
         </View>
       </View>
+      {/* José 25/12: a Word or Excel offers its PDF right in the chat. */}
+      <OfficePdfChip seq={props.seq} media={media} mine={mia} />
     </Pressable>
   );
 }

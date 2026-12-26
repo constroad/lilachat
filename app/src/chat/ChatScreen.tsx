@@ -41,6 +41,7 @@ import { useSeleccionDeMensajes } from './useSeleccionDeMensajes';
 import { useProgramados } from './useProgramados';
 import { VisorDelChat } from './VisorDelChat';
 import { usePdfViewer } from './pdf/usePdfViewer';
+import { OfficePdfProvider } from './officePdf/OfficePdfChip';
 import { useSharedForViewer } from './useSharedForViewer';
 import { EncabezadoDelChat } from './EncabezadoDelChat';
 import { ChatPushIn } from './ChatOpeningMotion';
@@ -397,7 +398,7 @@ export function ChatScreen({
   useAlAbrirElChat({ hayContenido: rows.length > 0, mensajes: messages, lastSeqInicial, markRead });
 
   return (
-    <SpaceEmojisProvider jwt={credential.jwt} spaceId={workspaceId}><OverlayHost><View style={{ flex: 1, backgroundColor: colores['fondo-chat'] }} testID="pantalla-chat">
+    <SpaceEmojisProvider jwt={credential.jwt} spaceId={workspaceId}><OfficePdfProvider enabled={!encrypted} chatId={chatId} jwt={credential.jwt} onError={setMediaError}><OverlayHost><View style={{ flex: 1, backgroundColor: colores['fondo-chat'] }} testID="pantalla-chat">
       {/* Beside the list the chat comes in from the right (`ChatOpeningMotion`); the header folds as the history scrolls under it (`HeaderFold`). */}
       <ChatPushIn><HeaderFoldProvider>
       {/* La cabecera queda FUERA de lo que sube con el teclado y por encima: la conversación pasa por debajo. */}
@@ -615,6 +616,6 @@ export function ChatScreen({
     </ChatKeyboardArea>
       </HeaderFoldProvider></ChatPushIn>
     {visitDoor.screen}{notesLinks.screen}{prospectDoor.screen}{debtChat.screens}
-    </View></OverlayHost></SpaceEmojisProvider>
+    </View></OverlayHost></OfficePdfProvider></SpaceEmojisProvider>
   );
 }

@@ -68,6 +68,10 @@ export function pdfNameOf(fileName: string | undefined): string {
 /** The PDF of a chat's document: `GET` shows it, `POST` posts it in the chat. */
 export const officePdfPath = (chatId: string, seq: number): string => `/api/chats/${chatId}/files/${seq}/pdf`;
 
+const KEY_RADIX = 36;
+/** The `clientKey` of one «Convertir a PDF» tap: the server's retry check posts it once. */
+export const officePdfClientKey = (seq: number, at: number): string => `office-pdf-${seq}-${at.toString(KEY_RADIX)}`;
+
 /** Too heavy to convert, said with both sizes; `null` when it fits or its size is unknown. */
 export function officeSizeProblem(sizeBytes: number | undefined): string | null {
   if (sizeBytes === undefined || sizeBytes <= OFFICE_CONVERT_MAX_BYTES) return null;

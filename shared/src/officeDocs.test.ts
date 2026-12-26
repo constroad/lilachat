@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertsWithoutOffice, isOfficeDocument, officeExtensionOf, officeFamilyOf, officePdfPath, officeSizeProblem, OFFICE_CONVERT_MAX_BYTES, pdfNameOf } from './officeDocs.js';
+import { officePdfClientKey, convertsWithoutOffice, isOfficeDocument, officeExtensionOf, officeFamilyOf, officePdfPath, officeSizeProblem, OFFICE_CONVERT_MAX_BYTES, pdfNameOf } from './officeDocs.js';
 
 describe('officeDocs', () => {
   it('knows a Word, an Excel and a CSV by the name, whatever type the phone gave', () => {
@@ -64,5 +64,11 @@ describe('officeDocs', () => {
     expect(problem).toBe('Ese documento pesa 30 MB y el máximo para convertir es 25 MB.');
     expect(officeSizeProblem(OFFICE_CONVERT_MAX_BYTES)).toBeNull();
     expect(officeSizeProblem(undefined)).toBeNull();
+  });
+
+  it('each «Convertir a PDF» tap has its own key: a retry of the same tap posts one PDF', () => {
+    // Act / Assert
+    expect(officePdfClientKey(12, 1_735_000_000_000)).toBe('office-pdf-12-m51q7bwg');
+    expect(officePdfClientKey(12, 1_735_000_000_001)).not.toBe(officePdfClientKey(12, 1_735_000_000_000));
   });
 });

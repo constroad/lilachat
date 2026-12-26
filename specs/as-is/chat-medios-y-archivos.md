@@ -155,6 +155,12 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   no el PDF. Si no se pudo convertir: «No se pudo preparar este documento para verlo aquí. Ábrelo con otra app.»
   También en los hilos (`useThreadPhotoViewer` usa `usePdfViewer`: ahí el PDF tampoco se abría en la app). Un chat
   secreto no lo usa (el server no ve sus archivos). Los archivos de Portal (`useFileViewer`) siguen con otra app.
+- **«Convertir a PDF» en el chat (25/12, José: «¿no debería sugerirlo en el mismo chat?»).** Bajo la tarjeta de un Word,
+  Excel u otro documento de oficina sale el chip «Convertir a PDF» (`officePdf/OfficePdfChip.tsx`, `convertir-pdf-<seq>`),
+  en cualquier chat menos uno secreto (`OfficePdfProvider` en `ChatScreen`). Toca → «Convirtiendo a PDF…» y
+  `POST /api/chats/:chatId/files/:seq/pdf` con su `clientKey` (`officePdfClientKey`); el PDF llega al chat por el
+  socket como un mensaje de quien lo pidió, en respuesta al documento (y en su hilo si estaba en uno), con su primera
+  página como cualquier PDF. Un error sale en la línea del chat.
 
 **Del chat y del teléfono**
 - «Compartido en el chat» con pestañas Media · Docs · Links: `CompartidoEnElChat.tsx`.
@@ -206,6 +212,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - Word y Excel (25/12): `OfficeFileCardWeb.tsx` (nombre, «DOCX · 12 KB» y descarga al lado) abre `PdfViewer` con
   `office`, que pide `/api/chats/:id/files/:seq/pdf` y espera los 202 con `untilPdfReady`. Sin visor o en un chat
   secreto queda el enlace de descarga (`FileLinkWeb`).
+- «Convertir a PDF» en la web (25/12): el mismo chip bajo `OfficeFileCardWeb` (`officePdf/OfficePdfChipWeb.tsx`,
+  `OfficePdfProviderWeb` en `ConversacionConAcciones`, nunca en un chat secreto); un error sale como aviso.
 - Descargar con su nombre: enlace con `download` y `downloadUrlOf` (17/11).
 - Cámara del celular en la web (12–13/11): `camera/WebCamera.tsx`, `useWebCamera.ts`, `CameraControls.tsx`, `BurstShots.tsx`, `useBurst.ts`, `SelfieRing.tsx`, `shotStamp.ts`, `ComposerCameraButton.tsx`. La misma cara y la misma toma seguida que el APK (17/12). Sin `<input capture>`; una computadora sigue con el selector de archivos. «Atrás» va por pasos: grabación, revisión u hoja, cámara.
 - Notas de voz: `useGrabadoraDeVoz.ts`, `BarraDeGrabacion.tsx`, `nivelDeAudio.ts`, `NotaDeVoz.tsx`, `voicePlayer.ts`, `NowPlayingBar.tsx`, `useVoiceNoteQueue.ts`.
@@ -278,6 +286,9 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   - Una conversión a la vez (cola), dos pedidos del mismo archivo comparten la misma. La copia vive en
     `<tmp>/obrix-office-pdf/<sha256 de la url>.pdf` y se borra a los 7 días. Medido en la Mac: docx o csv en < 1 s.
   - Se descartó `exceljs`: trae `unzipper` con una falla alta conocida (zip slip).
+  - `POST` la misma dirección (`{ clientKey }`) publica el PDF en el chat por `publishChatFile` (el mismo camino de una
+    subida: miniatura, socket, hilo y apps), como respuesta al documento (`replyToSeq`) y en su hilo (`hiloDe`). El mismo
+    `clientKey` dos veces da el mensaje ya hecho (200, `duplicate`). Sin clave, 400; un extraño, 404.
 - Medios cifrados de chats secretos: `sealedUpload.ts` (el server solo ve la forma).
 - Biblioteca «Medios»: `GET /api/media/library` (`mediaLibraryRoutes.ts`).
 - «Compartido en el chat» (12/12): `GET /api/media/chat/:chatId?tab=media|docs|links&before=` en el
@@ -392,6 +403,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 - **25/12:** José no podía abrir un docx: sin Word ni Docs en el teléfono, «Abrir» no hacía nada. Ahora Word y Excel
   se ven dentro de Obrix (APK y web) como el PDF que hace el server; «Abrir con otra app» y «Compartir» siguen.
+  «Abrir» reusa la copia del teléfono y muestra el avance. Y bajo cada Word o Excel sale «Convertir a PDF».
 
 ## 5. Diseños de Stitch relacionados
 

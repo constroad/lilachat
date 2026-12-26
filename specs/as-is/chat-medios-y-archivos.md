@@ -348,7 +348,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   - **Entrada:** el vuelo desde la burbuja sigue igual. Sin vuelo, el visor crece de 0,94 a 1 con un fundido en 260 ms (`ViewerTransition.tsx`, `ui/useViewerEntrance.ts`, que también usa la foto de perfil). Con movimiento reducido no hay animación.
   - **PDF, APK** (`pdf/PdfViewerScreen.tsx`):
     - Barra clara con flecha atrás, el nombre en 15 bold y debajo **«Abriendo el PDF…»** mientras se descarga o Portal responde 202, o «N páginas» (`pdfViewerSubtitle` en `pdfLayout.ts`, con test).
-    - El zoom en una píldora «− 100 % +» y «Abrir con otra app».
+    - El zoom en una píldora «− 100 % +», «Descargar» (`btn-pdf-descargar`, 25/12: el original, Word o Excel, o el PDF, a Descargas con `downloadToPhone`) y «Abrir con otra app».
     - Las páginas blancas con sombra sobre `fondo-chat`. Mientras carga, una página esqueleto estática con un indicador en primary.
     - La píldora «‹ 1 / 3 ›» y «Compartido en el chat», con la abierta en anillo primary.
   - **Web:** `VisorDeFotos.tsx` tiene la misma barra, la tira de miniaturas y el video con los mismos controles (`ViewerVideo.tsx`). El PDF del chat (`PdfViewer.tsx` → `FullscreenFileViewer` con `tone="light"`) muestra la barra clara, «Abriendo el PDF…» y el esqueleto. Las animaciones están en `index.css` (`oneui-viewer-in`), solo con `prefers-reduced-motion: no-preference`.

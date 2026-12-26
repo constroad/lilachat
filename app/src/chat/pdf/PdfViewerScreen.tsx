@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, PixelRatio, Pressable, ScrollView, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, FileText, Minus, Plus, Share2 } from 'lucide-react-native';
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, ExternalLink, FileText, Minus, Plus, Share2 } from 'lucide-react-native';
 import { Modal } from '../../ui/Modal';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
 import { abrirConOtraApp, shareFile } from '../guardarYCompartir';
+import { downloadToPhone } from '../fileActions';
 import { useViewerEntrance } from '../../ui/useViewerEntrance';
 import { VIEWER_LIGHT_BUTTON_CLASS } from '../../ui/viewerStyle';
 import { pdfViewerSubtitle, doubleTapZoomAllowed, listOffsetAfterZoom, nextZoom, pageAtOffset, pinchScaleBounds, sidewaysCenterAfterZoom, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_DOUBLE_TAP_MAX_DISTANCE, PDF_PAGE_GAP, PDF_SIDE_MARGIN, PDF_ZOOM_STEPS, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel } from './pdfLayout';
@@ -109,6 +110,13 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
     const opened = await abrirConOtraApp({ url: file.url, cuando: new Date(pdf.at), mime: file.mime, seq: pdf.seq, nombre: file.name });
     if (!opened.ok) setOpenError(opened.motivo);
   };
+  // José 25/12: «Descargar» in Obrix's own viewer: the Word or Excel as itself (or the PDF) into the phone's Downloads.
+  const download = () => {
+    if (!pdf || pdf.awaited) return;
+    setOpenError('');
+    const file = pdf.original ?? pdf;
+    void downloadToPhone({ url: file.url, cuando: new Date(pdf.at), mime: file.mime, seq: pdf.seq, nombre: file.name }, setOpenError);
+  };
   const share = async () => {
     if (!pdf?.original) return;
     setOpenError('');
@@ -148,6 +156,9 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
                 <Plus size={18} color={colors['on-surface']} />
               </Pressable>
             </View>
+            <Pressable testID="btn-pdf-descargar" accessibilityLabel="Descargar" onPress={download} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
+              <Download size={20} color={colors['on-surface']} />
+            </Pressable>
             <Pressable testID="btn-pdf-otra-app" accessibilityLabel="Abrir con otra app" onPress={() => void openOutside()} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
               <ExternalLink size={20} color={colors['on-surface']} />
             </Pressable>

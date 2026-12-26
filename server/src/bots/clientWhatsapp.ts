@@ -13,6 +13,7 @@ import {
   whatsappTextOf,
   whatsappBatchText,
   mergeWhatsappEchoes,
+  settledWhatsappLog,
   WHATSAPP_ADMIN_ONLY,
   WHATSAPP_CAPTION_MAX,
   WHATSAPP_LOG_EVENT,
@@ -225,7 +226,8 @@ export async function clientWhatsapp(workspaceId: string, clientId: string, user
   const thumbs = await thumbsOf(client.chatId, [...(pending?.seqs ?? []), ...log.flatMap((entry) => entry.files.map((one) => one.seq))]);
   const fallback = whatsappDefaultChoice({ ...(client.whatsappGroup ? { whatsapp_group: client.whatsappGroup } : {}), services: client.services.map((one) => ({ id: one.id, name: one.name, status: one.status, ...(one.whatsappGroup ? { whatsapp_group: one.whatsappGroup } : {}) })) });
   // José 26/12: what Obrix sent comes back in the mirror from the line itself; it merges into its line, never twice.
-  const shown = mergeWhatsappEchoes(log.reverse().map(entryToWire), group);
+  // José 26/12: a failed line whose files went since (its «Enviar de nuevo») reads as sent, not red with no button.
+  const shown = mergeWhatsappEchoes(settledWhatsappLog(log.reverse().map(entryToWire), marks), group);
   return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: choices.length > 0, offer, pending, marks, log: shown.log, thumbs, group: shown.group } };
 }
 
@@ -280,7 +282,7 @@ async function sendPortalFile({ asked, where, client, choice }: Delivery, file: 
 
 /** The menu's one message goes with the first file that leaves; a send from the tab's composer carries each file's own. */
 type Captions = { kind: 'first'; text?: string } | { kind: 'each' };
-const ownCaption = (one: ForwardMessage): string | undefined => one.body?.trim().slice(0, WHATSAPP_CAPTION_MAX) || undefined;
+const ownCaption = (one: Pick<ForwardMessage, 'body'>): string | undefined => one.body?.trim().slice(0, WHATSAPP_CAPTION_MAX) || undefined;
 
 /**
  * One run per file, in order: each photo keeps its own result, so a retry repeats only what did not go, and one run
@@ -426,7 +428,7 @@ export async function whatsappUploadLanded(chatId: string, userId: Types.ObjectI
   const where: Where = { workspaceId: String(channel.workspaceId), clientId: channel.clientId, userId };
   if (!(await isAdmin(where.workspaceId, userId))) return;
   await MessageModel.updateOne({ chatId, seq, senderId: userId }, { $set: { whatsappBatch: upload } });
-  const landed = await MessageModel.find({ chatId, senderId: userId, 'whatsappBatch.batch': upload.batch }).select('seq kind deletedAt').sort({ seq: 1 }).lean<Pick<Message, 'seq' | 'kind' | 'deletedAt'>[]>();
+  const landed = await MessageModel.find({ chatId, senderId: userId, 'whatsappBatch.batch': upload.batch }).select('seq kind deletedAt body').sort({ seq: 1 }).lean<Pick<Message, 'seq' | 'kind' | 'deletedAt' | 'body'>[]>();
   if (landed.length < upload.total) return;
   const asked = await findAskedService(where.workspaceId, where.clientId, null, userId, 'drive');
   const client = asked && (await clientOf(where.workspaceId, where.clientId));
@@ -436,7 +438,9 @@ export async function whatsappUploadLanded(chatId: string, userId: Types.ObjectI
   const reply = messages ? await startSend({ asked, client, where, seqs, groupKey: upload.groupKey, serviceId: upload.serviceId, messages, captions: { kind: 'each' } }) : refuse(400, 'not_forwardable', NOT_FORWARDABLE);
   if (reply.status !== 400) return;
   const name = choicesOf(client).find((one) => one.key === upload.groupKey)?.group.name ?? 'el grupo';
-  await ClientWhatsappEntryModel.create({ workspaceId: new Types.ObjectId(where.workspaceId), clientId: where.clientId, kind: 'files', files: landed.map((one) => ({ seq: one.seq, kind: one.kind })), groupKey: upload.groupKey, groupName: name, byId: userId, byName: await nameOf(userId), status: 'failed', message: String(reply.body.message), at: deps.now() });
+  // Its captions stay on the line, so «Enviar de nuevo» sends them too (José 26/12).
+  const text = whatsappBatchText(landed.map(ownCaption));
+  await ClientWhatsappEntryModel.create({ workspaceId: new Types.ObjectId(where.workspaceId), clientId: where.clientId, kind: 'files', ...(text ? { text } : {}), files: landed.map((one) => ({ seq: one.seq, kind: one.kind })), groupKey: upload.groupKey, groupName: name, byId: userId, byName: await nameOf(userId), status: 'failed', message: String(reply.body.message), at: deps.now() });
   await tell(client.chatId, where.clientId);
 }
 

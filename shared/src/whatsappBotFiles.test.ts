@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { botFileCaption, botFileForwardable, botFileKind, whatsappBotFileRetry, whatsappRetryOf, whatsappRetrySeqs, whatsappSendRequestOf, WHATSAPP_CAPTION_MAX } from './index.js';
+import { botFileCaption, botFileForwardable, botFileKind, settledWhatsappLog, whatsappBotFileRetry, whatsappRetryOf, whatsappRetrySeqs, whatsappSendRequestOf, WHATSAPP_CAPTION_MAX } from './index.js';
 
 /** José 25/12: «cuando toque una foto que salga en opciones el CTA de enviar a WhatsApp con mensaje para editar por foto». */
 const GROUP = '120363000000000001@g.us';
@@ -142,5 +142,77 @@ describe('whatsappRetryOf: the one rule of «Enviar de nuevo» for web and APK',
     // Act + Assert
     expect(whatsappRetryOf(bot, { log: [bot, went], choices: [CLIENT], marks: [] })).toBeNull();
     expect(whatsappRetryOf(person, { log: [], choices: [CLIENT], marks: [3, 4].map((seq) => ({ seq, status: 'sent' as const })) })).toBeNull();
+  });
+});
+
+describe('«Enviar de nuevo» of a person\'s files keeps the line\'s message (José 26/12: only the video reached OBRA AUCALLAMA)', () => {
+  const CLIENT = { key: GROUP, group: { id: GROUP, name: 'OBRA AUCALLAMA' }, label: 'Grupo del cliente' };
+  const video = { kind: 'files', status: 'failed', text: '  Buenos días, hoy enviaremos una unidad más. 🚨  ', files: [{ seq: 512 }], group: CLIENT.group.name, groupKey: GROUP };
+
+  it('the sheet opens with the failed line\'s message, trimmed', () => {
+    // Act
+    const retry = whatsappRetryOf(video, { log: [video], choices: [CLIENT], marks: [] });
+    // Assert
+    expect(retry).toEqual({ kind: 'sheet', seqs: [512], message: 'Buenos días, hoy enviaremos una unidad más. 🚨' });
+  });
+
+  it('a message longer than a caption is clipped to what a caption takes', () => {
+    // Arrange
+    const long = { ...video, text: 'a'.repeat(WHATSAPP_CAPTION_MAX + 40) };
+    // Act
+    const retry = whatsappRetryOf(long, { log: [long], choices: [CLIENT], marks: [] });
+    // Assert
+    expect(retry?.kind === 'sheet' ? retry.message : null).toBe('a'.repeat(WHATSAPP_CAPTION_MAX));
+  });
+
+  it('no message when the line had none, or only spaces', () => {
+    // Arrange
+    const { text: _text, ...bare } = video;
+    const blank = { ...video, text: '   ' };
+    // Act + Assert
+    expect(whatsappRetryOf(bare, { log: [bare], choices: [CLIENT], marks: [] })).toEqual({ kind: 'sheet', seqs: [512] });
+    expect(whatsappRetryOf(blank, { log: [blank], choices: [CLIENT], marks: [] })).toEqual({ kind: 'sheet', seqs: [512] });
+  });
+});
+
+describe('settledWhatsappLog: a failed line whose files went since reads as sent (José 26/12)', () => {
+  const at = '2026-12-26T13:03:00.000Z';
+  const person = { kind: 'files', status: 'failed', message: 'No se pudo enviar al grupo de WhatsApp. Prueba otra vez.', text: 'Hoy una unidad más', files: [{ seq: 512 }, { seq: 513 }], group: 'OBRA AUCALLAMA', groupKey: GROUP, at };
+  const bot = { kind: 'files', status: 'failed', message: 'No se pudo enviar al grupo de WhatsApp. Prueba otra vez.', files: [{ seq: 431, file: 1 }], group: 'OBRA AUCALLAMA', groupKey: GROUP, at };
+
+  it('a person\'s files that all went are sent, without the refusal', () => {
+    // Act
+    const [line] = settledWhatsappLog([person], [512, 513].map((seq) => ({ seq, status: 'sent' as const })));
+    // Assert
+    expect(line).toEqual({ kind: 'files', status: 'sent', text: 'Hoy una unidad más', files: [{ seq: 512 }, { seq: 513 }], group: 'OBRA AUCALLAMA', groupKey: GROUP, at });
+  });
+
+  it('stays failed while any file has not gone, or is only on its way', () => {
+    // Act + Assert
+    expect(settledWhatsappLog([person], [{ seq: 512, status: 'sent' }, { seq: 513, status: 'failed' }])).toEqual([person]);
+    expect(settledWhatsappLog([person], [{ seq: 512, status: 'sent' }, { seq: 513, status: 'sending' }])).toEqual([person]);
+    expect(settledWhatsappLog([person], [])).toEqual([person]);
+  });
+
+  it('a bot photo is sent once a later line of the same place went', () => {
+    // Arrange
+    const went = { ...bot, status: 'sent', message: undefined, at: '2026-12-26T13:17:00.000Z' };
+    // Act
+    const [old, again] = settledWhatsappLog([bot, went], []);
+    // Assert
+    expect(old?.status).toBe('sent');
+    expect(old).not.toHaveProperty('message');
+    expect(again).toBe(went);
+    expect(settledWhatsappLog([bot, { ...went, status: 'sending' }], [])[0]).toBe(bot);
+    expect(settledWhatsappLog([bot, { ...went, files: [{ seq: 431, file: 0 }] }], [])[0]).toBe(bot);
+  });
+
+  it('a person\'s mark never settles a bot photo, and texts and sent lines stay as they are', () => {
+    // Arrange
+    const text = { kind: 'text', status: 'failed', text: 'Hola', files: [], group: 'OBRA AUCALLAMA', at };
+    const marks = [{ seq: 431, status: 'sent' as const }];
+    // Act + Assert
+    expect(settledWhatsappLog([bot], marks)[0]).toBe(bot);
+    expect(settledWhatsappLog([text], marks)[0]).toBe(text);
   });
 });

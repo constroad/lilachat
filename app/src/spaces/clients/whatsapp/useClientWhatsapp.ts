@@ -51,11 +51,14 @@ export function useClientWhatsapp(target: WhatsappTarget | null, chatId: string,
  */
 function useWhatsappSheet(view: ClientWhatsappView | null, reload: () => Promise<void>) {
   const [opened, setOpened] = useState<number[] | null>(null);
+  // A retry's message, already written in the box (José 26/12: the video went without it).
+  const [message, setMessage] = useState<string | undefined>(undefined);
   // One bot photo or video with its message to edit (José 25/12); it replaces whatever the sheet held.
   const [botFile, setBotFile] = useState<BotFilePick | null>(null);
   const seqs = whatsappSheetSeqs(view, opened);
-  const open = useCallback((next: readonly number[]) => {
+  const open = useCallback((next: readonly number[], caption?: string) => {
     setBotFile(null);
+    setMessage(caption);
     setOpened([...next]);
   }, []);
   const openBotFile = useCallback((pick: BotFilePick) => {
@@ -70,7 +73,7 @@ function useWhatsappSheet(view: ClientWhatsappView | null, reload: () => Promise
     close();
     void reload();
   }, [close, reload]);
-  return { seqs, botFile: view?.choices.length ? botFile : null, open, openBotFile, close, onSent };
+  return { seqs, message, botFile: view?.choices.length ? botFile : null, open, openBotFile, close, onSent };
 }
 
 /** The thread open over the chat, if any: its root and the replies already sent. */
@@ -82,8 +85,8 @@ export type ChannelWhatsapp = {
   whatsapp: { view: ClientWhatsappView | null; reload: () => Promise<void> };
   /** The send sheet (a modal: it renders wherever it is put); nothing shows until an admin opens it. */
   sheet: ReactNode;
-  /** The send sheet with these photos (the tab's card). */
-  openSheet: (seqs: readonly number[]) => void;
+  /** The send sheet with these photos (the tab's card), and a retry's message. */
+  openSheet: (seqs: readonly number[], message?: string) => void;
   /** The chips under the bubbles; null for who has no view. */
   marks: WhatsappMarkContextValue | null;
   /** «Enviar al grupo de WhatsApp» from the selection bar (admins only): the sheet with the whole album, less what went. */
@@ -119,6 +122,6 @@ export function useChannelWhatsapp(enabled: boolean, client: SpaceClient | null,
     },
     [list, viewMarks, openSheet]
   );
-  const sheet = whatsappTarget ? createElement(WhatsappSendSheet, { view, target: whatsappTarget, messages: list, seqs: sendSheet.seqs, botFile: sendSheet.botFile, onClose: sendSheet.close, onSent: sendSheet.onSent }) : null;
+  const sheet = whatsappTarget ? createElement(WhatsappSendSheet, { view, target: whatsappTarget, messages: list, seqs: sendSheet.seqs, ...(sendSheet.message ? { message: sendSheet.message } : {}), botFile: sendSheet.botFile, onClose: sendSheet.close, onSent: sendSheet.onSent }) : null;
   return { hasWhatsapp, whatsappTarget, whatsapp, sheet, openSheet, marks, sendToGroup: canSend ? sendToGroup : undefined, messages: list };
 }

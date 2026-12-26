@@ -243,9 +243,9 @@ export function Conversation(props: {
     onWhatsappMarks?.(whatsappMarks);
     return () => onWhatsappMarks?.(null);
   }, [onWhatsappMarks, whatsappMarks]);
-  const sendPendingFromTab = (seqs: number[]) => {
+  const sendPendingFromTab = (seqs: number[], message?: string) => {
     setChannelTab('chat');
-    whatsappAsk.open(seqs);
+    whatsappAsk.open(seqs, message);
   };
   const fun = useFunPlayback({ messages: visibleMessages, me: props.yo, chatId: chat.id, muted: Boolean(chat.muted), afterSeq: chat.lastSeq - chat.unread });
   // One's own chat with the space's Lila (José 17/12): a plain line goes to her, and the mic talks with her.

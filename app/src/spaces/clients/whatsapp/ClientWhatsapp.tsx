@@ -18,7 +18,7 @@ import { useWhatsappAttachments } from './useWhatsappAttachments';
 import { useFileViewer } from '../useFileViewer';
 import { COLUMN, GroupChip, MediaThumb, WaIcon } from './WhatsappParts';
 import { reportWhatsappFailure } from './reportWhatsappFailure';
-import { choiceOf, entryMeta, filesLine, groupOf, logThumbOf, retryOfEntry, runWhatsappRetry, writeToWhatsapp, type ClientWhatsappView, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
+import { choiceOf, entryMeta, filesLine, groupOf, logThumbOf, retryOfEntry, runWhatsappRetry, writeToWhatsapp, type ClientWhatsappView, type OpenWhatsappSheet, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
 
 /**
  * The «WhatsApp» tab of a client's channel (José 23/12, approved prototype `.wlist` and `.wcomp`), only for the
@@ -224,11 +224,12 @@ function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; cha
 }
 
 /**
- * «Enviar de nuevo» of a failed line: a person's photos open the sheet with what did not go (José 24/12); a bot's
+ * «Enviar de nuevo» of a failed line: a person's photos open the sheet with what did not go and the line's message
+ * (José 24/12, 26/12: the message was lost); a bot's
  * photo or video posts its own send again, with its message and group (José 25/12: it took the person's path and
  * did nothing). The new line and the marks come back by the socket; a refusal stays under the line.
  */
-function useLogRetry(view: ClientWhatsappView | null, target: WhatsappTarget | null, onSendPending: (seqs: number[]) => void, onChanged: () => void) {
+function useLogRetry(view: ClientWhatsappView | null, target: WhatsappTarget | null, onSendPending: OpenWhatsappSheet, onChanged: () => void) {
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   return (entry: WhatsappLogEntry): EntryRetry => {
@@ -246,7 +247,7 @@ function useLogRetry(view: ClientWhatsappView | null, target: WhatsappTarget | n
   };
 }
 
-type PanelProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; chatId: string; messages: readonly ChatMessage[]; onChanged: () => void; onSendPending: (seqs: number[]) => void };
+type PanelProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; chatId: string; messages: readonly ChatMessage[]; onChanged: () => void; onSendPending: OpenWhatsappSheet };
 
 /** The «WhatsApp» tab: the group, what waits, what went (newest at the bottom), and the box that rises with the keyboard. */
 export function ClientWhatsappPanel(props: PanelProps) {

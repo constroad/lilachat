@@ -136,8 +136,9 @@ describe('what a dismissed person had pending', () => {
     await list(jose, { version: 0, listing: 'chat' }).expect(200);
     sent.length = 0;
     await post({ text: 'Gracias, por ahora no necesitamos.', idempotency_key: 'dali-1' });
-    await vi.waitFor(async () => expect((await chatFor(ana)).unread).toBe(0));
-    expect((await stored()).quietSeq).toBe(3);
+    // The unread count is already 0 before this post: wait for what the post writes (it raced, 26/12).
+    await vi.waitFor(async () => expect((await stored()).quietSeq).toBe(3));
+    expect((await chatFor(ana)).unread).toBe(0);
     await post({ as_contact: true, text: '¿Y el próximo mes?', idempotency_key: 'wa-3' });
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ body: expect.stringContaining('¿Y el próximo mes?') });

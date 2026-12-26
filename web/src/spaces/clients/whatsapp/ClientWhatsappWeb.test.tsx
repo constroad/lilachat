@@ -263,7 +263,7 @@ describe('ClientWhatsappTab', () => {
     { id: 'e1', kind: 'files', text: 'Avance del día', files: [{ seq: 1, kind: 'image' }, { seq: 2, kind: 'video' }], group: GROUP.name, by: 'José', status: 'sent', at: '2026-12-23T15:00:00.000Z' },
     { id: 'e2', kind: 'text', text: 'Mañana empezamos', files: [], group: GROUP.name, by: 'José', status: 'failed', message: 'Portal no respondió.', at: '2026-12-23T15:05:00.000Z' },
   ];
-  const tab = (over: Partial<ClientWhatsappView>, props: { onChanged?: () => void; onSendPending?: (seqs: number[]) => void; queue?: ReturnType<typeof testQueue>['queue'] } = {}) => <ClientWhatsappTab view={view(over)} target={target} chatId="c1" queue={props.queue ?? testQueue().queue} bySeq={bySeq} onChanged={props.onChanged ?? vi.fn()} onSendPending={props.onSendPending ?? vi.fn()} />;
+  const tab = (over: Partial<ClientWhatsappView>, props: { onChanged?: () => void; onSendPending?: (seqs: number[], message?: string) => void; queue?: ReturnType<typeof testQueue>['queue'] } = {}) => <ClientWhatsappTab view={view(over)} target={target} chatId="c1" queue={props.queue ?? testQueue().queue} bySeq={bySeq} onChanged={props.onChanged ?? vi.fn()} onSendPending={props.onSendPending ?? vi.fn()} />;
 
   it('a group video or photo opens in the chat\'s viewer, swiping among the group\'s, never in a new tab (José 25/12)', async () => {
     const opened = vi.fn();
@@ -368,7 +368,8 @@ describe('ClientWhatsappTab', () => {
     expect(screen.queryByTestId('whatsapp-reintentar-e1')).toBeNull();
     expect(screen.queryByTestId('whatsapp-reintentar-e2')).toBeNull();
     fireEvent.click(screen.getByTestId('whatsapp-reintentar-e4'));
-    expect(onSendPending).toHaveBeenCalledWith([3]);
+    // José 26/12: the line's message goes with them, or only the video reached the group.
+    expect(onSendPending).toHaveBeenCalledWith([3], 'Fin 2do volquete');
   });
 
   it('a bot video that failed goes again by its own request: that place, its message, the same group (José 25/12, seq 431)', async () => {
@@ -501,5 +502,41 @@ describe('a bot photo or video to the group, with its message to edit (José 25/
     await act(async () => vi.advanceTimersByTime(5000));
     // Assert
     expect(bodies(fetchMock)).toEqual([{ seqs: [9], answer: 'send', groupKey: GROUP.id, message: 'Fisura en la losa, lado norte', file: 1 }]);
+  });
+});
+
+function RetryBanner(props: { view: ClientWhatsappView }) {
+  const ask = useWhatsappAsk({ view: props.view, target, chatId: 'c1', messages: MESSAGES, reload });
+  return (
+    <>
+      <button type="button" data-testid="reintentar" onClick={() => ask.open([1, 2], 'Hoy enviaremos una unidad más 🚨')} />
+      <button type="button" data-testid="abrir" onClick={() => ask.open([1, 2])} />
+      <WhatsappOfferBanner ask={ask} />
+    </>
+  );
+}
+
+describe('«Enviar de nuevo» opens the dialog with the failed line\'s message (José 26/12: only the video went)', () => {
+  it('the message is already written and goes with the files', async () => {
+    // Arrange
+    vi.useFakeTimers();
+    const fetchMock = reply(202, { ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<RetryBanner view={view()} />);
+    // Act
+    fireEvent.click(screen.getByTestId('reintentar'));
+    expect((screen.getByTestId('banner-whatsapp-mensaje') as HTMLTextAreaElement).value).toBe('Hoy enviaremos una unidad más 🚨');
+    fireEvent.click(screen.getByTestId('banner-whatsapp-si'));
+    await act(async () => vi.advanceTimersByTime(5000));
+    // Assert
+    expect(bodies(fetchMock)[0]).toEqual({ seqs: [1, 2], answer: 'send', groupKey: GROUP.id, message: 'Hoy enviaremos una unidad más 🚨' });
+  });
+
+  it('the same photos opened by hand start with no message', () => {
+    // Act
+    render(<RetryBanner view={view()} />);
+    fireEvent.click(screen.getByTestId('abrir'));
+    // Assert
+    expect(screen.queryByTestId('banner-whatsapp-mensaje')).toBeNull();
   });
 });

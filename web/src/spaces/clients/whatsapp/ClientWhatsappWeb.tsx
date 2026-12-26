@@ -210,19 +210,23 @@ function WriteBox(props: { view: ClientWhatsappView; target: WhatsappTarget; cha
   );
 }
 
+/** The chat tab with the banner on those photos and, from a retry, the message of the line that failed. */
+type SendPending = (seqs: number[], message?: string) => void;
+
 /**
- * «Enviar de nuevo» of a failed line: a person's photos go to the chat with the banner on what did not go (José 24/12);
+ * «Enviar de nuevo» of a failed line: a person's photos go to the chat with the banner on what did not go and the
+ * line's message (José 24/12, 26/12);
  * a bot's photo or video posts its own send again, with its message and group (José 25/12: it took the person's path
  * and did nothing). The new line comes back by the socket; a refusal stays under the line.
  */
-function useLogRetry(view: ClientWhatsappView, target: WhatsappTarget | null, onSendPending: (seqs: number[]) => void, onChanged: () => void) {
+function useLogRetry(view: ClientWhatsappView, target: WhatsappTarget | null, onSendPending: SendPending, onChanged: () => void) {
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   return (entry: WhatsappLogEntry): EntryRetry => {
     const retry = whatsappRetryOf(entry, view);
     const run = async () => {
       if (!retry || busy) return;
-      if (retry.kind === 'sheet') return onSendPending(retry.seqs);
+      if (retry.kind === 'sheet') return retry.message ? onSendPending(retry.seqs, retry.message) : onSendPending(retry.seqs);
       if (!target) return;
       setBusy(entry.id);
       const failed = await answerWhatsappOffer(target, retry.body);
@@ -235,7 +239,7 @@ function useLogRetry(view: ClientWhatsappView, target: WhatsappTarget | null, on
   };
 }
 
-type TabProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; chatId: string; /** The chat's file queue; tests bring their own. */ queue?: FileQueue; bySeq: Lookup; onChanged: () => void; /** The pending card's «Enviar»: the chat tab, with the banner on those. */ onSendPending: (seqs: number[]) => void };
+type TabProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; chatId: string; /** The chat's file queue; tests bring their own. */ queue?: FileQueue; bySeq: Lookup; onChanged: () => void; /** The pending card's «Enviar»: the chat tab, with the banner on those (and a retry's message). */ onSendPending: SendPending };
 
 function TabBody({ view, target, bySeq, onSendPending, onChanged, outgoing, queue }: Pick<TabProps, 'target' | 'bySeq' | 'onSendPending' | 'onChanged'> & { view: ClientWhatsappView; outgoing: ReturnType<typeof whatsappOutgoing<Waiting>>; queue: FileQueue }) {
   const head = choiceOf(view, null);

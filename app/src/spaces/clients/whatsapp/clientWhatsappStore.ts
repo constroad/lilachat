@@ -194,10 +194,14 @@ export async function forwardToWhatsapp(target: WhatsappTarget, body: WhatsappSe
 /** «Enviar de nuevo» of a failed line (José 25/12): what of it can go again, and how; null when nothing can. */
 export const retryOfEntry = (entry: WhatsappLogEntry, view: Pick<ClientWhatsappView, 'log' | 'choices' | 'marks'>): WhatsappRetry | null => whatsappRetryOf(entry, view);
 
-/** A person's photos open the sheet with what did not go; a bot's photo posts its send again. Null when it went, else what to show. */
-export async function runWhatsappRetry(target: WhatsappTarget, retry: WhatsappRetry, openSheet: (seqs: number[]) => void, onReport?: (line: string) => void): Promise<string | null> {
+/** The send sheet with these photos and, from a retry, the message of the line that failed (José 26/12). */
+export type OpenWhatsappSheet = (seqs: number[], message?: string) => void;
+
+/** A person's photos open the sheet with what did not go and its message; a bot's photo posts its send again. Null when it went, else what to show. */
+export async function runWhatsappRetry(target: WhatsappTarget, retry: WhatsappRetry, openSheet: OpenWhatsappSheet, onReport?: (line: string) => void): Promise<string | null> {
   if (retry.kind === 'post') return forwardToWhatsapp(target, retry.body, onReport);
-  openSheet(retry.seqs);
+  if (retry.message) openSheet(retry.seqs, retry.message);
+  else openSheet(retry.seqs);
   return null;
 }
 

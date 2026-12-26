@@ -56,6 +56,17 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   personas y no hacía nada): reenvía su pedido (`whatsappBotFileRetry`: `seq` + `file` + el `text` de la línea + el
   mismo grupo por `groupKey` del log, o por nombre). No se ofrece si ese lugar ya salió o está saliendo (otra línea
   del log, escrita junto a su marca `whatsappFiles`). Un rechazo queda bajo la línea (`whatsapp-reintento-error-<id>`).
+  - **El reintento lleva el mensaje (José 26/12, OBRA AUCALLAMA: al reintentar salió solo el video).** La hoja (APK) o
+    el diálogo (web) del reintento abre con el texto de la línea ya escrito (`whatsappRetryOf` → `{kind:'sheet', seqs,
+    message}`, recortado a `WHATSAPP_CAPTION_MAX`); sin texto, vacía. Una línea que falló al subir desde la caja
+    guarda sus pies también cuando el server la rechaza (`whatsappUploadLanded`).
+  - **Una línea fallida cuyos archivos salieron después se lee enviada** (`settledWhatsappLog`, en el GET): sin
+    rechazo ni «Enviar de nuevo». Personas: todos sus seqs con marca `sent`. Bot: otra línea `sent` del mismo lugar.
+  - `failed` de 08:03 del 26/12 (seq 481, video 4,8 MB, pie de 172): el archivo ya estaba en Obrix (13:03:25 UTC) y el
+    envío salió en el mismo segundo, así que no fue el bloqueo del teléfono. La corrida de agentes quedó abierta
+    (`responses: 0`, sin `/respond`): Obrix dio el fallo a los 14 s (3 s de webhook + 8 s de espera). El espejo no
+    recibió nada a las 08:03. El reintento de 08:17 llegó al grupo a los 19 s, también sin `/respond` (marcado
+    `failed`; el eco lo pasó a enviado). La causa está del lado de agentes/Portal, fuera de Obrix.
   - `failed` de COPSAC (23/12, seq 224): lapso de Portal 82a54c20a (`release-whatsapp-forwards.ts`).
 - **Leer el grupo (José 24/12: «muéstralo solo para admins»).** Obrix no lee el número de la empresa: agentes copia
   cada grupo de sus líneas en un espacio de Dali (`Chat.whatsappId`, «OBRA AUCALLAMA» con 169 mensajes el 24/12 en el

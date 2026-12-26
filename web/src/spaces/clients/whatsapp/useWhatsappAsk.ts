@@ -35,16 +35,18 @@ const sortedUnique = (seqs: readonly number[]) => [...new Set(seqs)].sort((a, b)
  * server's offer no longer opens anything by itself (José 23/12: «quita el banner», the send is by hand).
  */
 function useAskSet(chatId: string) {
-  const [manual, setManual] = useState<{ chatId: string; seqs: number[]; file?: BotFilePick } | null>(null);
+  const [manual, setManual] = useState<{ chatId: string; seqs: number[]; file?: BotFilePick; caption?: string } | null>(null);
   const mine = manual?.chatId === chatId ? manual : null;
   const seqs = mine?.seqs ?? null;
   const file = mine?.file ?? null;
-  const key = seqs ? `${chatId}:${seqs.join(',')}:${file ? `file${file.place}` : 'manual'}` : '';
-  const open = useCallback((chosen: readonly number[]) => setManual({ chatId, seqs: sortedUnique(chosen) }), [chatId]);
+  // A retry's message, already written (José 26/12: the dialog opened empty and only the video went).
+  const caption = file?.caption ?? mine?.caption;
+  const key = seqs ? `${chatId}:${seqs.join(',')}:${file ? `file${file.place}` : caption ? 'retry' : 'manual'}` : '';
+  const open = useCallback((chosen: readonly number[], message?: string) => setManual({ chatId, seqs: sortedUnique(chosen), ...(message ? { caption: message } : {}) }), [chatId]);
   // One bot photo or video with its message to edit (José 25/12).
   const openFile = useCallback((pick: BotFilePick) => setManual({ chatId, seqs: [pick.seq], file: pick }), [chatId]);
   const close = useCallback((_answered?: unknown) => setManual(null), []);
-  return { seqs, file, fromOffer: false, key, open, openFile, close };
+  return { seqs, file, caption, fromOffer: false, key, open, openFile, close };
 }
 
 /** The banner draws a bot photo from the file itself, over its message (which has no photo of its own). */
@@ -146,7 +148,7 @@ export function useWhatsappAsk({ view, target, chatId, messages: loaded, reload 
   const [groupKey, setGroupKey] = useState<string | null>(null);
   const [notice, notify] = useFloatingNotice();
   const ask = useAskSet(chatId);
-  const form = useAskForm(ask.key, ask.file?.caption);
+  const form = useAskForm(ask.key, ask.caption);
   const pill = usePillHidden(chatId);
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
@@ -191,7 +193,7 @@ export function useWhatsappAsk({ view, target, chatId, messages: loaded, reload 
     if (frozen.file !== undefined) return notify('No se envió nada');
     leaveWaiting(sortedUnique([...frozen.seqs, ...frozen.rest]), frozen.target, 'No se envió nada: quedan pendientes');
   };
-  const open = useCallback((chosen: readonly number[]) => (idle && chosen.length ? ask.open(chosen) : undefined), [idle, ask.open]);
+  const open = useCallback((chosen: readonly number[], message?: string) => (idle && chosen.length ? ask.open(chosen, message) : undefined), [idle, ask.open]);
   const menu = useMenuOffer({ view, messages, open });
   const openBotFile = useCallback((pick: BotFilePick) => (idle && view?.choices.length ? ask.openFile(pick) : undefined), [idle, view, ask.openFile]);
   const bySeq = useMemo(() => withBotFileThumb(menu.bySeq, ask.file), [menu.bySeq, ask.file]);

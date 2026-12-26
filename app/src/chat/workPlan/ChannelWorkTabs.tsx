@@ -89,10 +89,10 @@ export function useChannelWork(params: { enabled: boolean; jwt: string; chatId: 
   // José 23/12: the client's WhatsApp group — its tab, last, and the send sheet an admin opens by hand (never on its own).
   const channelWhatsapp = useChannelWhatsapp(params.enabled, client, target, params.chatId, params.messages, params.thread);
   const { hasWhatsapp, openSheet } = channelWhatsapp;
-  // The tab's «Enviar»: back to the chat, with the send sheet open on what waited.
-  const sendPending = useCallback((seqs: number[]) => {
+  // The tab's «Enviar»: back to the chat, with the send sheet open on what waited (and a retry's message, José 26/12).
+  const sendPending = useCallback((seqs: number[], message?: string) => {
     setTab('chat');
-    openSheet(seqs);
+    openSheet(seqs, message);
   }, [openSheet]);
   // José 29/10: Checklist and Pendientes belong to a client's channel only; José 06/11: the Checklist, to its admins.
   if (!params.enabled || !client) return { tabs: null, panel: null, note: null, client: null, openOrderCard: undefined, openService: undefined, fullScreen: false, whatsapp: { marks: null } };
@@ -147,7 +147,7 @@ type ChannelWorkParams = Parameters<typeof useChannelWork>[0];
 /** What the device changes (José 19/11): a phone holds «Pendientes» in «Checklist» and shows them over «Servicios». */
 type ChannelLayout = { compact: boolean; holdsPending: boolean; counts: { pending: string; plan: string } };
 
-function ChannelPanels(props: { fullScreen: boolean; layout: ChannelLayout; onServiceOpen: (open: boolean) => void; shown: Tab; focusSeq: number | null; clearFocus: () => void; focusServiceId: string | null; focusReportId: string | null; clearServiceFocus: () => void; client: SpaceClient; records: ReturnType<typeof useClientRecords>; plan: ReturnType<typeof useWorkPlan>; stages: WorkStage[]; target: ServiceAskTarget | null; people: ReadonlyMap<string, string>; params: ChannelWorkParams; nameOf: (userId: string) => string; toMessage: (seq: number) => void; openTask: OpenTask | null; setOpenTask: (task: OpenTask | null) => void; links: ChannelLinks; whatsapp: ChannelWhatsapp & { sendPending: (seqs: number[]) => void } }) {
+function ChannelPanels(props: { fullScreen: boolean; layout: ChannelLayout; onServiceOpen: (open: boolean) => void; shown: Tab; focusSeq: number | null; clearFocus: () => void; focusServiceId: string | null; focusReportId: string | null; clearServiceFocus: () => void; client: SpaceClient; records: ReturnType<typeof useClientRecords>; plan: ReturnType<typeof useWorkPlan>; stages: WorkStage[]; target: ServiceAskTarget | null; people: ReadonlyMap<string, string>; params: ChannelWorkParams; nameOf: (userId: string) => string; toMessage: (seq: number) => void; openTask: OpenTask | null; setOpenTask: (task: OpenTask | null) => void; links: ChannelLinks; whatsapp: ChannelWhatsapp & { sendPending: (seqs: number[], message?: string) => void } }) {
   const { shown, client, plan, stages, target, params, nameOf, toMessage, setOpenTask } = props;
   const members = checklistMembers(props.people, params.yo);
   const rowAccess = { admin: Boolean(client.access?.admin), yo: params.yo, jwt: params.jwt, chatId: params.chatId, onChanged: () => void plan.reload() };

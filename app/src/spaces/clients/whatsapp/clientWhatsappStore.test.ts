@@ -332,6 +332,18 @@ describe('«Enviar de nuevo» in the tab (José 25/12: a bot video of seq 431 st
     expect(api.jsonCall).not.toHaveBeenCalled();
   });
 
+  it('a person\'s retry opens the sheet with the failed line\'s message (José 26/12: only the video went)', async () => {
+    // Arrange
+    const openSheet = vi.fn();
+    const captioned = { ...personFailed, text: ' Hoy enviaremos una unidad más 🚨 ' };
+    const retry = store.retryOfEntry(captioned, view({ log: [captioned] }));
+    // Act
+    await store.runWhatsappRetry(target, retry!, openSheet);
+    // Assert
+    expect(openSheet).toHaveBeenCalledWith([3, 4], 'Hoy enviaremos una unidad más 🚨');
+    expect(api.jsonCall).not.toHaveBeenCalled();
+  });
+
   it('no «Enviar de nuevo» once the place went since', () => {
     // Arrange
     const again = { ...botFailed, id: 'e432', status: 'sent' as const, at: '2026-12-25T21:40:00.000Z' };

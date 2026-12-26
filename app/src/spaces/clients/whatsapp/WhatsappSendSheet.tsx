@@ -31,6 +31,8 @@ type Props = {
   messages: readonly ChatMessage[];
   /** The photos it opened with; null keeps it closed. */
   seqs: readonly number[] | null;
+  /** The message it opens with: a retry's, of the line that failed (José 26/12). */
+  message?: string;
   /** One bot photo or video instead, with its message to edit (José 25/12). */
   botFile?: BotFilePick | null;
   onClose: () => void;
@@ -45,7 +47,7 @@ export function WhatsappSendSheet(props: Props) {
     <Sheet visible={open} onClose={props.onClose} dragArea="handle" keyboard="avoid" maxHeight="90%" testID="hoja-whatsapp" className="px-3">
       {/* Closing it inside the undo window unmounts the body, and its cleanup sends right away (José 25/12). */}
       {open && view && target && botFile ? <BotFileBody key={`${botFile.seq}-${botFile.place}`} view={view} target={target} pick={botFile} onClose={props.onClose} onSent={props.onSent} /> : null}
-      {open && view && target && seqs && !botFile ? <SendBody key={seqs.join(',')} {...props} view={view} target={target} seqs={seqs} /> : null}
+      {open && view && target && seqs && !botFile ? <SendBody key={`${seqs.join(',')}|${props.message ?? ''}`} {...props} view={view} target={target} seqs={seqs} /> : null}
     </Sheet>
   );
 }
@@ -112,7 +114,7 @@ function usePicked(seqs: readonly number[], busy: boolean) {
 function SendBody(props: BodyProps) {
   const { view, seqs } = props;
   const [key, setKey] = useState<string | null>(null);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(props.message ?? '');
   const sending = useSendWithUndo(props.target, props.onSent);
   const busy = sending.phase === 'posting';
   const { picked, toggle } = usePicked(seqs, busy);
@@ -128,7 +130,7 @@ function SendBody(props: BodyProps) {
         <Text className="min-w-0 flex-1 text-[13px] font-semibold text-on-surface-variant">{chosen.length ? `${whatsappCountsLine(pickedCounts(chosen, props.messages))} · toca una miniatura para dejarla fuera` : 'Elige al menos una'}</Text>
       </View>
       <PickRow items={askItems(seqs, props.messages)} picked={picked} busy={busy} onToggle={toggle} />
-      <CaptionBox value={message} onChange={setMessage} />
+      <CaptionBox value={message} onChange={setMessage} startOpen={Boolean(props.message)} />
       {sending.error ? <ProblemLine text={sending.error} /> : null}
       <GroupChip choices={view.choices} choice={choice} onChange={setKey} testID="hoja-whatsapp-grupo" />
       <SheetButtons busy={busy} count={chosen.length} problem={sending.error} onCancel={props.onClose} onSend={() => sending.send(sheetSendRequest(seqs, picked, choice, message), choice)} />

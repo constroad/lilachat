@@ -389,8 +389,9 @@ describe('a bot photo or video, one at a time (José 25/12: «enviar a WhatsApp 
     expect(again.status).toBe(202);
     expect(calls[1]!.context).toEqual({ archivos: [{ url: VIDEO.url, tipo: 'video', nombre: 'video-2.mp4' }], mensaje: 'Material suelto' });
     // The clock is fixed: both lines share their time, so they are found by status.
-    expect(after.log.map((one: { status: string }) => one.status).sort()).toEqual(['failed', 'sent']);
-    expect(whatsappRetryOf(after.log.find((one: { status: string }) => one.status === 'failed'), after)).toBeNull();
+    // José 26/12: the failed line reads as sent once its place went, with no refusal nor «Enviar de nuevo».
+    expect(after.log.map((one: { status: string }) => one.status)).toEqual(['sent', 'sent']);
+    expect(after.log.map((one: unknown) => whatsappRetryOf(one as never, after))).toEqual([null, null]);
   });
 
   it('a thread reply\'s video goes, as José\'s «Material suelto» under «Registro de observaciones» (25/12)', async () => {
@@ -498,12 +499,36 @@ describe('files sent from the tab composer (José 24/12: «en el tab de WhatsApp
     expect(await ClientWhatsappEntryModel.countDocuments()).toBe(0);
   });
 
+  it('«Enviar de nuevo» of a failed composer send goes with its caption, and the failed line then reads as sent (José 26/12, OBRA AUCALLAMA)', async () => {
+    // Arrange: Portal refuses the first send of a video with its caption
+    refusal = 'No se pudo enviar al grupo de WhatsApp. Prueba otra vez.';
+    refusedCall = 1;
+    await upload(jose, 'u1', batch(1, { caption: 'Hoy enviaremos una unidad más 🚨' })).expect(201);
+    await settle();
+    const failedView = (await request(app).get(base()).set(auth(jose))).body;
+    const [failedLine] = failedView.log;
+    expect(failedLine).toMatchObject({ status: 'failed', text: 'Hoy enviaremos una unidad más 🚨' });
+    // Act: the sheet's retry is what the tab's rule says, sent as the sheet sends it
+    const retry = whatsappRetryOf(failedLine, failedView);
+    expect(retry).toMatchObject({ kind: 'sheet', message: 'Hoy enviaremos una unidad más 🚨' });
+    const seqs = retry?.kind === 'sheet' ? retry.seqs : [];
+    const message = retry?.kind === 'sheet' ? retry.message : undefined;
+    expect((await request(app).post(`${base()}/forward`).set(auth(jose)).send({ seqs, answer: 'send', groupKey: OWN.id, serviceId: 'srv-320', message })).status).toBe(202);
+    await settle();
+    // Assert: the caption went with the file, and no line stays failed
+    expect(calls[1]!.context).toMatchObject({ mensaje: 'Hoy enviaremos una unidad más 🚨' });
+    const after = (await request(app).get(base()).set(auth(jose))).body;
+    expect(after.log.map((one: { status: string }) => one.status)).toEqual(['sent', 'sent']);
+    expect(after.log[1]).not.toHaveProperty('message');
+    expect(after.log.map((one: unknown) => whatsappRetryOf(one as never, after))).toEqual([null, null]);
+  });
+
   it('a group that is no longer the client\'s leaves the files in the chat and a failed line in the tab, to send again', async () => {
-    await upload(jose, 'u1', batch(1, { waGroupKey: '120363999999999999@g.us', waServiceId: '' })).expect(201);
+    await upload(jose, 'u1', batch(1, { waGroupKey: '120363999999999999@g.us', waServiceId: '', caption: ' Avance km 3 ' })).expect(201);
     await settle();
     expect(calls).toEqual([]);
     const entry = await ClientWhatsappEntryModel.findOne().lean();
-    expect(entry).toMatchObject({ kind: 'files', status: 'failed', message: 'Ese grupo ya no es de este cliente.' });
+    expect(entry).toMatchObject({ kind: 'files', status: 'failed', message: 'Ese grupo ya no es de este cliente.', text: 'Avance km 3' });
   });
 });
 

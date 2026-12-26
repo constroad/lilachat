@@ -51,17 +51,46 @@ export function whatsappBotFileRetry(entry: LoggedSend, log: readonly LoggedSend
   const gone = log.some((other) => other !== entry && GONE.includes(other.status) && botPlaceOf(other)?.seq === place.seq && botPlaceOf(other)?.file === place.file);
   const choice = choiceOfEntry(entry, choices);
   if (gone || !choice) return null;
-  const message = entry.text?.trim().slice(0, WHATSAPP_CAPTION_MAX) ?? '';
+  const message = captionOf(entry);
   return { seqs: [place.seq], answer: 'send', groupKey: choice.key, ...(choice.serviceId ? { serviceId: choice.serviceId } : {}), ...(message ? { message } : {}), file: place.file };
 }
 
-/** What «Enviar de nuevo» does: a person's photos open the send sheet with what did not go; a bot's photo posts its send again. */
-export type WhatsappRetry = { kind: 'sheet'; seqs: number[] } | { kind: 'post'; body: WhatsappSendRequest };
+/** The line's message as a caption: trimmed and clipped; empty when it had none. */
+const captionOf = (entry: LoggedSend): string => entry.text?.trim().slice(0, WHATSAPP_CAPTION_MAX) ?? '';
+
+/**
+ * What «Enviar de nuevo» does: a person's photos open the send sheet with what did not go and the line's message
+ * (José 26/12: the sheet opened empty and only the video reached the group); a bot's photo posts its send again.
+ */
+export type WhatsappRetry = { kind: 'sheet'; seqs: number[]; message?: string } | { kind: 'post'; body: WhatsappSendRequest };
 
 /** «Enviar de nuevo» of a line of the tab, the one rule of web and APK; null when nothing of it can go again. */
 export function whatsappRetryOf(entry: LoggedSend, view: { log: readonly LoggedSend[]; choices: readonly WhatsappChoice[]; marks: readonly WhatsappMark[] }): WhatsappRetry | null {
   const body = whatsappBotFileRetry(entry, view.log, view.choices);
   if (body) return { kind: 'post', body };
   const seqs = whatsappRetrySeqs(entry, view.marks);
-  return seqs.length ? { kind: 'sheet', seqs } : null;
+  const message = captionOf(entry);
+  return seqs.length ? { kind: 'sheet', seqs, ...(message ? { message } : {}) } : null;
+}
+
+/** Whether every file of a failed line reached the group since: a person's by its mark, a bot's by a later line that went. */
+function wentSince(entry: LoggedSend, log: readonly LoggedSend[], marks: readonly WhatsappMark[]): boolean {
+  if (entry.kind !== 'files' || entry.status !== 'failed' || !entry.files.length) return false;
+  const place = botPlaceOf(entry);
+  if (place) return log.some((other) => other !== entry && other.status === 'sent' && botPlaceOf(other)?.seq === place.seq && botPlaceOf(other)?.file === place.file);
+  if (entry.files.some((one) => one.file !== undefined)) return false;
+  const sent = new Set(marks.filter((one) => one.status === 'sent').map((one) => one.seq));
+  return entry.files.every((one) => sent.has(one.seq));
+}
+
+/**
+ * The tab's lines with a failed one whose files all went since (its «Enviar de nuevo», another send) read as sent,
+ * without the refusal nor the button (José 26/12: the 08:03 line stayed red after its video reached the group).
+ */
+export function settledWhatsappLog<E extends LoggedSend & { message?: string }>(log: readonly E[], marks: readonly WhatsappMark[]): E[] {
+  return log.map((entry) => {
+    if (!wentSince(entry, log, marks)) return entry;
+    const { message: _refusal, ...rest } = entry;
+    return { ...rest, status: 'sent' } as E;
+  });
 }

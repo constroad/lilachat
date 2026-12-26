@@ -93,6 +93,13 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn:
     id: "pestana-detalle-map"
+# The chat's keyboard can stay up over the map (phone, 26/12): it hides the layer's sheet.
+- runFlow:
+    when:
+      visible:
+        id: "com.google.android.inputmethod.latin:id/key_pos_shift"
+    commands:
+      - hideKeyboard
 # The map takes seconds to draw on the emulator.
 - extendedWaitUntil:
     visible:

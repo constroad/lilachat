@@ -12,7 +12,9 @@ import { MAP_INK, MAP_WHITE } from './workStreetLabels.js';
  */
 export type TramoSpan = { streetId: string; number: number; badge: string; name: string; fromM: number; toM: number; lengthM: number; /** It starts where the previous tramo ends. */ continues: boolean };
 export type TramoPoint = { kind: 'start' | 'end'; streetId: string; badge: string; lat: number; lng: number; /** Its place is also the other tramo's end or start. */ shared: boolean };
-export type TramoLabel = { streetId: string; text: string; lat: number; lng: number };
+/** Which corner or side of the label touches its end: MapLibre's `text-anchor`. */
+export type TramoAnchor = 'left' | 'right' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+export type TramoLabel = { streetId: string; text: string; lat: number; lng: number; anchor: TramoAnchor; /** It names a joint: it wins a crowded place. */ joint: boolean };
 export type TramoCap = { streetId: string; coordinates: [[number, number], [number, number]] };
 export type TramoEnds = { points: TramoPoint[]; labels: TramoLabel[]; caps: TramoCap[] };
 export type TramoFocus = { line: Array<[number, number]>; stations: StationMark[]; frame: MapFrame };
@@ -23,8 +25,10 @@ export const TRAMO_JOIN_M = 15;
 export const TRAMO_STEP_M = 200;
 /** Half the cap across the line at each end. */
 const CAP_HALF_M = 12;
-/** A station closer than this to an end would sit on its label. */
-const STATION_MIN_GAP_M = 30;
+/** A station closer than this to an end would crowd its marker and label (review of the phone captures, 26/12). */
+const STATION_MIN_GAP_M = 120;
+/** Below this a point is on the middle line of the tramos' box. */
+const SAME_DEG = 1e-7;
 const TRAMO_NAME = /^\s*tramo\s*(\d+)\s*$/i;
 const METERS_PER_DEG_LAT = 111_195;
 
@@ -79,28 +83,54 @@ function capAt(at: WorkMapPoint, from: WorkMapPoint, to: WorkMapPoint): TramoCap
   return [shift(1), shift(-1)];
 }
 
-/** The ends a tramo shows: its start always, its end (with the caps) only when it has a length. */
+/**
+ * The ends a tramo shows: its start, unless the previous tramo's end already marks that joint (one marker there), and
+ * its end with its cap only when it has a length.
+ */
 function endsOfTramo(street: WorkMapStreet, span: TramoSpan, sharedStart: boolean, sharedEnd: boolean): TramoEnds {
   const [first, second] = street.line;
   const point = (kind: TramoPoint['kind'], at: WorkMapPoint, shared: boolean): TramoPoint => ({ kind, streetId: span.streetId, badge: span.badge, lat: at.lat, lng: at.lng, shared });
   if (!first) return { points: [], labels: [], caps: [] };
   if (!second) return { points: [point('start', first, false)], labels: [], caps: [] };
   const last = street.line.at(-1)!;
-  const caps = [capAt(first, first, second), capAt(last, street.line.at(-2)!, last)].flatMap((coordinates) => (coordinates ? [{ streetId: span.streetId, coordinates }] : []));
-  return { points: [point('start', first, sharedStart), point('end', last, sharedEnd)], labels: [], caps };
+  const startCap = sharedStart ? null : capAt(first, first, second);
+  const caps = [startCap, capAt(last, street.line.at(-2)!, last)].flatMap((coordinates) => (coordinates ? [{ streetId: span.streetId, coordinates }] : []));
+  const start = sharedStart ? [] : [point('start', first, false)];
+  return { points: [...start, point('end', last, sharedEnd)], labels: [], caps };
 }
 
-type EndsStep = { street: WorkMapStreet; span: TramoSpan; next?: TramoSpan; shown: (id: string) => boolean };
+/** The box around the shown tramos: labels lean toward its middle, so they stay over the work and not past its edge. */
+function boxOf(streets: readonly WorkMapStreet[]): MapFrame {
+  const points = streets.flatMap((one) => one.line);
+  const lngs = points.map((point) => point.lng);
+  const lats = points.map((point) => point.lat);
+  return [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
+}
+
+/**
+ * Where a label sits off its end, `inward` being the line's next point: off an east-west road, above or below it
+ * (toward the middle of the box) stretching along the road; off a north-south road, beside it (toward the middle).
+ */
+export function labelAnchorOf(at: WorkMapPoint, inward: WorkMapPoint | undefined, box: MapFrame): TramoAnchor {
+  if (!inward) return 'left';
+  const [east, north] = flatDelta(at, inward);
+  const [[west, south], [eastEdge, northEdge]] = box;
+  if (Math.abs(north) > Math.abs(east)) return at.lng > (west + eastEdge) / 2 + SAME_DEG ? 'right' : 'left';
+  const vertical = at.lat > (south + northEdge) / 2 + SAME_DEG ? 'top' : 'bottom';
+  return east >= 0 ? `${vertical}-left` : `${vertical}-right`;
+}
+
+type EndsStep = { street: WorkMapStreet; span: TramoSpan; next?: TramoSpan; shown: (id: string) => boolean; box: MapFrame };
 
 /** The labels of one tramo: its start unless the previous shown tramo already named it, and its end (shared or not). */
-function labelsOfTramo({ street, span, next, shown }: EndsStep, joinedBefore: boolean): TramoLabel[] {
-  const [first] = street.line;
+function labelsOfTramo({ street, span, next, shown, box }: EndsStep, joinedBefore: boolean): TramoLabel[] {
+  const [first, second] = street.line;
   const last = street.line.length >= 2 ? street.line.at(-1) : undefined;
-  const label = (text: string, at: WorkMapPoint): TramoLabel => ({ streetId: span.streetId, text, lat: at.lat, lng: at.lng });
-  const start = first && !joinedBefore ? [label(`Inicio ${span.badge} · ${stationLabel(span.fromM)}`, first)] : [];
+  const label = (text: string, at: WorkMapPoint, inward: WorkMapPoint | undefined, joint = false): TramoLabel => ({ streetId: span.streetId, text, lat: at.lat, lng: at.lng, anchor: labelAnchorOf(at, inward, box), joint });
+  const start = first && !joinedBefore ? [label(`Inicio ${span.badge} · ${stationLabel(span.fromM)}`, first, second)] : [];
   const joinsNext = Boolean(next?.continues && shown(next.streetId));
   const endText = joinsNext && next ? `Fin ${span.badge} · Inicio ${next.badge} · ${stationLabel(span.toM)}` : `Fin ${span.badge} · ${stationLabel(span.toM)}`;
-  return [...start, ...(last ? [label(endText, last)] : [])];
+  return [...start, ...(last ? [label(endText, last, street.line.at(-2), joinsNext)] : [])];
 }
 
 /** The start, end, caps and labels of the shown tramos (all, without a list); a joint is labelled once. */
@@ -108,6 +138,7 @@ export function tramoEndsOf(streets: readonly WorkMapStreet[], spans: readonly T
   const byId = new Map(streets.map((one) => [one.id, one]));
   const shown = (id: string) => !shownIds || shownIds.includes(id);
   const ends: TramoEnds = { points: [], labels: [], caps: [] };
+  const box = boxOf(streets.filter((one) => shown(one.id)));
   spans.forEach((span, index) => {
     const street = byId.get(span.streetId);
     if (!street || !shown(span.streetId)) return;
@@ -117,12 +148,12 @@ export function tramoEndsOf(streets: readonly WorkMapStreet[], spans: readonly T
     const own = endsOfTramo(street, span, joinedBefore, Boolean(next?.continues && shown(next.streetId)));
     ends.points.push(...own.points);
     ends.caps.push(...own.caps);
-    ends.labels.push(...labelsOfTramo({ street, span, next, shown }, joinedBefore));
+    ends.labels.push(...labelsOfTramo({ street, span, next, shown, box }, joinedBefore));
   });
   return ends;
 }
 
-type TramoFeatureProps = { kind: 'cap' | 'start' | 'end' | 'label'; shared?: boolean; label?: string };
+type TramoFeatureProps = { kind: 'cap' | 'start' | 'end' | 'label'; shared?: boolean; label?: string; anchor?: TramoAnchor; /** Placement order: a joint's label first. */ rank?: number };
 type TramoFeature = { type: 'Feature'; properties: TramoFeatureProps; geometry: { type: 'Point'; coordinates: [number, number] } | { type: 'LineString'; coordinates: Array<[number, number]> } };
 
 /** One source for the four layers: the caps, the circles, the squares and the labels. */
@@ -130,7 +161,7 @@ export function tramoEndsCollection(ends: TramoEnds): { type: 'FeatureCollection
   const at = (lng: number, lat: number) => ({ type: 'Point' as const, coordinates: [lng, lat] as [number, number] });
   const caps = ends.caps.map((cap): TramoFeature => ({ type: 'Feature', properties: { kind: 'cap' }, geometry: { type: 'LineString', coordinates: cap.coordinates } }));
   const points = ends.points.map((point): TramoFeature => ({ type: 'Feature', properties: { kind: point.kind, shared: point.shared }, geometry: at(point.lng, point.lat) }));
-  const labels = ends.labels.map((label): TramoFeature => ({ type: 'Feature', properties: { kind: 'label', label: label.text }, geometry: at(label.lng, label.lat) }));
+  const labels = ends.labels.map((label): TramoFeature => ({ type: 'Feature', properties: { kind: 'label', label: label.text, anchor: label.anchor, rank: label.joint ? 0 : 1 }, geometry: at(label.lng, label.lat) }));
   return { type: 'FeatureCollection', features: [...caps, ...points, ...labels] };
 }
 
@@ -192,29 +223,31 @@ export function boardTramosOf(streets: readonly WorkMapStreet[], shownIds: reado
 /**
  * How the ends read on the map, the same on the web and the APK; MapLibre paints colours, not tokens, so they are the
  * map's own ink and white (`workStreetLabels`). The start is a ringed circle; the end, the font's «■» (the style's
- * glyphs carry it) drawn twice, ink and then white inside. At a joint the square shifts left and the circle right;
- * a circle's translate cannot follow the data, so the shared circles have a layer of their own.
+ * glyphs carry it) drawn twice, ink and then white inside. A joint is one marker: the square with an ink dot inside.
+ * The squares hide a lower label that would sit on them; each label goes on the side its end chose.
  */
 const TRAMO_FONT = ['Noto Sans Bold'];
 const OUTER_SIZE = 34;
 const INNER_SIZE = 20;
-/** At a joint, the end's square goes this far left and the next start's circle this far right. */
-const SHARED_SHIFT_PX = 9;
 const isShared = ['==', ['get', 'shared'], true];
-const glyphLayout = (size: number) => ({ 'text-field': '\u25A0', 'text-font': TRAMO_FONT, 'text-size': size, 'text-offset': ['case', isShared, ['literal', [-SHARED_SHIFT_PX / size, 0]], ['literal', [0, 0]]], 'text-allow-overlap': true, 'text-ignore-placement': false });
+const glyphLayout = (size: number) => ({ 'text-field': '\u25A0', 'text-font': TRAMO_FONT, 'text-size': size, 'text-allow-overlap': true, 'text-ignore-placement': false });
+/** How far off its end each label sits, in ems, by its anchor. */
+const LABEL_OFFSETS: Record<TramoAnchor, [number, number]> = { left: [1.2, 0], right: [-1.2, 0], 'top-left': [0.5, 0.9], 'top-right': [-0.5, 0.9], 'bottom-left': [0.5, -0.9], 'bottom-right': [-0.5, -0.9] };
+const labelOffset = ['match', ['get', 'anchor'], ...Object.entries(LABEL_OFFSETS).flatMap(([anchor, offset]) => [anchor, ['literal', offset]]), ['literal', [0, 0]]];
 export const TRAMO_CAP_FILTER = ['==', ['get', 'kind'], 'cap'];
-export const TRAMO_START_FILTER = ['all', ['==', ['get', 'kind'], 'start'], ['!', isShared]];
-export const TRAMO_SHARED_START_FILTER = ['all', ['==', ['get', 'kind'], 'start'], isShared];
+export const TRAMO_START_FILTER = ['==', ['get', 'kind'], 'start'];
+/** The dot inside a joint's square. */
+export const TRAMO_JOINT_FILTER = ['all', ['==', ['get', 'kind'], 'end'], isShared];
 export const TRAMO_END_FILTER = ['==', ['get', 'kind'], 'end'];
 export const TRAMO_LABEL_FILTER = ['==', ['get', 'kind'], 'label'];
 export const TRAMO_CAP_PAINT = { 'line-color': MAP_WHITE, 'line-width': 4 } as const;
 export const TRAMO_CAP_LAYOUT = { 'line-cap': 'round' } as const;
 export const TRAMO_START_PAINT = { 'circle-radius': 6, 'circle-color': MAP_WHITE, 'circle-stroke-color': MAP_INK, 'circle-stroke-width': 3 } as const;
-export const TRAMO_SHARED_START_PAINT = { ...TRAMO_START_PAINT, 'circle-translate': [SHARED_SHIFT_PX, 0] };
+export const TRAMO_JOINT_PAINT = { 'circle-radius': 3.5, 'circle-color': MAP_INK } as const;
 /** Ink first, white inside: `[outer, inner]` of the end's square. */
 export const TRAMO_END_LAYOUTS = [glyphLayout(OUTER_SIZE), glyphLayout(INNER_SIZE)] as const;
 export const TRAMO_GLYPH_PAINTS = [{ 'text-color': MAP_INK }, { 'text-color': MAP_WHITE }] as const;
-export const TRAMO_LABEL_LAYOUT = { 'text-field': ['get', 'label'], 'text-font': TRAMO_FONT, 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.1, 'text-justify': 'auto', 'text-max-width': 14, 'text-allow-overlap': false, 'text-padding': 2 };
+export const TRAMO_LABEL_LAYOUT = { 'text-field': ['get', 'label'], 'text-font': TRAMO_FONT, 'text-size': 12, 'symbol-sort-key': ['get', 'rank'], 'text-anchor': ['get', 'anchor'], 'text-offset': labelOffset, 'text-justify': 'auto', 'text-max-width': 14, 'text-allow-overlap': false, 'text-padding': 2 };
 export const TRAMO_LABEL_PAINT = { 'text-color': MAP_WHITE, 'text-halo-color': MAP_INK, 'text-halo-width': 2.5 } as const;
 /** The picked tramo, highlighted under the done line (pm-05). */
 export const TRAMO_FOCUS_PAINT = { 'line-color': MAP_WHITE, 'line-opacity': 0.35, 'line-width': 18 } as const;

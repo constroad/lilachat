@@ -243,7 +243,7 @@ export function WorkMapBoard(props: BoardProps) {
     else if (from) setLayers(from);
   };
   const action = summary && record ? <RecordLayerButton label={summary.recordLabel} onPress={record} /> : null;
-  const panel = <BoardSheet sheet={sheet} side={amplia} onSheet={setSheet} onHeight={setSheetHeight} action={action} layerSheet={layerSheet} layers={layersNode} panel={(head) => <WorkMapPanel head={head} view={view} groups={groups} filter={filter} badge={props.badge} top={top} items={picks.items} deleteStreet={props.deleteStreet} onOpenStreet={(id) => openStreet(id)} />} />;
+  const panel = <BoardSheet sheet={sheet} side={amplia} onSheet={setSheet} onHeight={setSheetHeight} compact={tramos.picked !== null} action={action} layerSheet={layerSheet} layers={layersNode} panel={(head) => <WorkMapPanel head={head} view={view} groups={groups} filter={filter} badge={props.badge} top={top} items={picks.items} deleteStreet={props.deleteStreet} onOpenStreet={(id) => openStreet(id)} />} />;
   return (
     <MapTramosContext.Provider value={surfaceTramos}>
     <View testID="mapa-servicio" className="flex-1">

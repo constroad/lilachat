@@ -55,13 +55,16 @@ Pedido de José (26/12): el mapa mostraba «TRAMO 1» y «TRAMO 2» pero no dón
     tramo que sigue a otro dicen «0+702, 0+800…», no «0+000».
 - **Mapa** (APK `workMap/TramoLayers.tsx` sobre `WorkMapSurface`; web `workMap/tramoLayers.ts` sobre
   `WorkMapCanvas`; el tablero los pasa por `MapTramosContext`, también al mapa completo): una fuente con topes
-  (línea blanca de 24 m), círculo blanco con aro tinta al inicio (capa `circle`; en una unión, otra capa corrida
-  9 px a la derecha, porque `circle-translate` no sigue al dato), cuadrado al fin (glifo «■» de la fuente del
-  estilo, tinta y blanco por dentro, corrido 9 px a la izquierda en una unión) y etiquetas con
-  `text-variable-anchor`, encima de los nombres de calle. El tramo elegido: brillo blanco bajo la línea hecha,
-  progresivas cada 200 m y encuadre (web: sobre la hoja del teléfono, con lo que mide la hoja y al menos 160 px de
-  mapa; APK: `useTramoFrame` con la cámara de `WorkMapSurface`, el mismo cálculo sobre el alto de la ventana). La
-  hoja salta al encabezado del tramo elegido. El cuadrado del fin siempre se dibuja y tapa la etiqueta de abajo que
+  (línea blanca de 24 m), círculo blanco con aro tinta al inicio (capa `circle`), cuadrado al fin (glifo «■» de la
+  fuente del estilo, tinta y blanco por dentro). Una unión (≤15 m) es UNA marca: el cuadrado del fin con un punto
+  tinta adentro, sin el círculo ni el tope del tramo siguiente. Cada etiqueta lleva su `text-anchor`
+  (`labelAnchorOf`): en una vía este-oeste va arriba o abajo, nunca sobre la línea; en una norte-sur, al costado;
+  siempre hacia el centro de la caja de los tramos, para no salirse por el borde. La etiqueta de una unión se ubica
+  primero (`symbol-sort-key`). Todo encima de los nombres de calle. El tramo elegido: brillo blanco bajo la línea hecha,
+  progresivas cada 200 m (ninguna a menos de 120 m de un extremo) y encuadre (web: sobre la hoja del teléfono, con lo que mide la hoja y al menos 160 px de
+  mapa; APK: `useTramoFrame` con la cámara de `WorkMapSurface`, el mismo cálculo sobre el alto de la ventana, y se
+  vuelve a encuadrar cuando la hoja cambia de alto). Con un tramo elegido la hoja del teléfono baja de 75 % a 55 %
+  (`BoardSheet` `compact`), así el tramo llena el mapa visible. La hoja salta al encabezado del tramo elegido. El cuadrado del fin siempre se dibuja y tapa la etiqueta de abajo que
   lo pisaría (`text-ignore-placement: false`).
 - **Hoja de la capa** (`LayerSheet`, APK y web, `TramoList.tsx`): «Tramos · N» reemplaza las filas con barra por
   filas «Tramo 1 · 0+000 → 0+702 · 702 m · 100 %» (ícono círculo—cuadrado, % en verde al 100 %, «›»). Tocar una abre
@@ -70,9 +73,9 @@ Pedido de José (26/12): el mapa mostraba «TRAMO 1» y «TRAMO 2» pero no dón
 - Distinto del prototipo: sin «Área» (la hoja muestra el avance de la capa, que ya dice m² o m); las marcas no
   llevan la insignia «T1» dibujada aparte, la dice la etiqueta.
 - Deuda: los formularios de avance siguen en metros de cada calle (Portal guarda `fromM`/`toM` por calle); en un
-  tramo encadenado el mapa dice 0+800 donde el formulario dice 0+098. En el teléfono con la hoja del tramo abierta,
-  el mapa visible mide unos 250 px: el tramo queda chico y en el APK la progresiva más cercana al fin aún puede
-  rozar el cuadrado. Sin probar con el teléfono girado.
+  tramo encadenado el mapa dice 0+800 donde el formulario dice 0+098. Sin probar con el teléfono girado. La barra
+  amarilla «!» de las capturas es el LogBox del build de desarrollo («Open debugger to view warnings»: el arnés no
+  sirve el historial de avance); no existe en release.
 - Test ids: `capa-tramos`, `capa-calle-<id>`, `tramo-progresivas-<n>`, `tramo-elegido`, `tramo-volver`,
   `tramo-inicio-fin`, `tramo-otro-<n>`, `tramo-registrar`.
 - Pruebas: `shared/src/workMapTramos.test.ts`, `workMapStations.test.ts`,

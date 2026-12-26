@@ -6,6 +6,8 @@ import { useColores } from '../../../ui/tema';
 
 /** The detail's sheet leaves the top of the map, with its chips, in sight. */
 const PANEL_MAX_HEIGHT = '75%';
+/** With a tramo picked the sheet stands lower, so the map shows the tramo big above it (review 26/12). */
+const PANEL_COMPACT_HEIGHT = '55%';
 const PANEL_CONTENT = { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 };
 /** Under the top bar (grip and X) the content starts close: the bar already keeps the X off the first row. */
 const PANEL_CONTENT_UNDER_BAR = { ...PANEL_CONTENT, paddingTop: 4 };
@@ -15,10 +17,10 @@ const SIDE_PANEL_WIDTH = 400;
 const HEAD_UNDER_PEEK = <View />;
 
 /** The panel as a sheet over the map (José 20/11, design mapa-v2): hidden, never unmounted, so what waits approval is still drawn. */
-function PanelOverlay(props: { open: boolean; side: boolean; /** None while only the action floats. */ onClose?: () => void; /** The grip, centered in the top bar. */ grip?: ReactNode; onHeight: (height: number) => void; children: ReactNode }) {
+function PanelOverlay(props: { open: boolean; side: boolean; /** None while only the action floats. */ onClose?: () => void; /** The grip, centered in the top bar. */ grip?: ReactNode; onHeight: (height: number) => void; compact?: boolean; children: ReactNode }) {
   const colors = useColores();
   const bar = Boolean(props.onClose || props.grip);
-  const place: ViewStyle = props.side ? { width: SIDE_PANEL_WIDTH } : { left: 0, right: 0, bottom: 0, maxHeight: PANEL_MAX_HEIGHT };
+  const place: ViewStyle = props.side ? { width: SIDE_PANEL_WIDTH } : { left: 0, right: 0, bottom: 0, maxHeight: props.compact ? PANEL_COMPACT_HEIGHT : PANEL_MAX_HEIGHT };
   return (
     <View testID="mapa-panel" accessibilityElementsHidden={!props.open} className={`overflow-hidden bg-surface ${props.side ? 'border-l border-outline/15' : 'absolute rounded-t-3xl'}`} style={{ ...place, display: props.open ? 'flex' : 'none', elevation: 12 }} onLayout={(event) => props.onHeight(props.open && !props.side ? event.nativeEvent.layout.height : 0)}>
       {/* The X lives in its own bar: over the content it covered the status badge (emulator QA 28/11). */}
@@ -52,6 +54,8 @@ type BoardSheetProps = {
   action: ReactNode;
   /** How tall the sheet stands over the map: the zoom and «Mi ubicación» rise above it. */
   onHeight: (height: number) => void;
+  /** A tramo is picked: a lower sheet, more map. */
+  compact?: boolean;
 };
 
 /** The grip on top of a folded sheet: it grows one step. */
@@ -78,7 +82,7 @@ export function BoardSheet(props: BoardSheetProps) {
   const peek = !side && sheet === 'peek' && hasLayer;
   const folded = !side && sheet === 'min' && canFold;
   return (
-    <PanelOverlay open={side || sheet !== null} side={side} onHeight={props.onHeight} onClose={folded ? undefined : () => props.onSheet(collapseSheet(sheet, canFold))} grip={peek || folded ? <Grip sheet={sheet} onSheet={props.onSheet} /> : undefined}>
+    <PanelOverlay open={side || sheet !== null} side={side} onHeight={props.onHeight} compact={props.compact} onClose={folded ? undefined : () => props.onSheet(collapseSheet(sheet, canFold))} grip={peek || folded ? <Grip sheet={sheet} onSheet={props.onSheet} /> : undefined}>
       {showsLayers ? props.layers : null}
       {peek ? props.layerSheet?.(false) : null}
       {folded ? props.action : null}

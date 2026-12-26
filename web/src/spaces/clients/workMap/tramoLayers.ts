@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type maplibregl from 'maplibre-gl/dist/maplibre-gl-csp';
-import { boardTramosOf, stationMarkCollection, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, TRAMO_CAP_FILTER, TRAMO_CAP_LAYOUT, TRAMO_CAP_PAINT, TRAMO_END_FILTER, TRAMO_END_LAYOUTS, TRAMO_FOCUS_PAINT, TRAMO_GLYPH_PAINTS, TRAMO_LABEL_FILTER, TRAMO_LABEL_LAYOUT, TRAMO_LABEL_PAINT, TRAMO_SHARED_START_FILTER, TRAMO_SHARED_START_PAINT, TRAMO_START_FILTER, TRAMO_START_PAINT, tramoEndsCollection, type LayerStreetSummary, type MapTramos, type TramoEnds, type TramoFocus, type WorkMapStreet } from '@lilachat/shared';
+import { boardTramosOf, stationMarkCollection, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, TRAMO_CAP_FILTER, TRAMO_CAP_LAYOUT, TRAMO_CAP_PAINT, TRAMO_END_FILTER, TRAMO_END_LAYOUTS, TRAMO_FOCUS_PAINT, TRAMO_GLYPH_PAINTS, TRAMO_JOINT_FILTER, TRAMO_JOINT_PAINT, TRAMO_LABEL_FILTER, TRAMO_LABEL_LAYOUT, TRAMO_LABEL_PAINT, TRAMO_START_FILTER, TRAMO_START_PAINT, tramoEndsCollection, type LayerStreetSummary, type MapTramos, type TramoEnds, type TramoFocus, type WorkMapStreet } from '@lilachat/shared';
 
 const FOCUS = 'work-map-tramo-focus';
 const ENDS = 'work-map-tramo-ends';
@@ -10,7 +10,6 @@ const NO_ROWS: LayerStreetSummary[] = [];
 
 type SymbolSpec = maplibregl.SymbolLayerSpecification;
 type LineSpec = maplibregl.LineLayerSpecification;
-type CircleSpec = maplibregl.CircleLayerSpecification;
 type Filter = SymbolSpec['filter'];
 type SourceData = Parameters<maplibregl.GeoJSONSource['setData']>[0];
 
@@ -24,20 +23,21 @@ export function addTramoFocusLayer(map: maplibregl.Map, under: string | undefine
 
 /**
  * Each tramo's start (circle) and end (square) with a cap across the line and its station (José 26/12, pm-04), and
- * the picked one's stations every 200 m (pm-05). Added after the street names, so the ends always show over them.
+ * the picked one's stations every 200 m (pm-05). Added after the street names, so the ends always show over them;
+ * the stations go under the ends, so a square hides a station label that would sit on it.
  */
 export function addTramoEndLayers(map: maplibregl.Map) {
   const [endOuter, endInner] = TRAMO_END_LAYOUTS;
   const [ink, white] = TRAMO_GLYPH_PAINTS;
+  map.addSource(STATIONS, { type: 'geojson', data: stationMarkCollection([]) });
+  map.addLayer({ id: `${STATIONS}-text`, type: 'symbol', source: STATIONS, layout: STATION_TEXT_LAYOUT as SymbolSpec['layout'], paint: STATION_TEXT_PAINT });
   map.addSource(ENDS, { type: 'geojson', data: tramoEndsCollection(NO_ENDS) as SourceData });
   map.addLayer({ id: `${ENDS}-cap`, type: 'line', source: ENDS, filter: TRAMO_CAP_FILTER as Filter, layout: TRAMO_CAP_LAYOUT, paint: TRAMO_CAP_PAINT });
   map.addLayer({ id: `${ENDS}-end-outer`, type: 'symbol', source: ENDS, filter: TRAMO_END_FILTER as Filter, layout: endOuter as SymbolSpec['layout'], paint: ink });
   map.addLayer({ id: `${ENDS}-end-inner`, type: 'symbol', source: ENDS, filter: TRAMO_END_FILTER as Filter, layout: endInner as SymbolSpec['layout'], paint: white });
+  map.addLayer({ id: `${ENDS}-joint`, type: 'circle', source: ENDS, filter: TRAMO_JOINT_FILTER as Filter, paint: TRAMO_JOINT_PAINT });
   map.addLayer({ id: `${ENDS}-start`, type: 'circle', source: ENDS, filter: TRAMO_START_FILTER as Filter, paint: TRAMO_START_PAINT });
-  map.addLayer({ id: `${ENDS}-start-shared`, type: 'circle', source: ENDS, filter: TRAMO_SHARED_START_FILTER as Filter, paint: TRAMO_SHARED_START_PAINT as CircleSpec['paint'] });
   map.addLayer({ id: `${ENDS}-label`, type: 'symbol', source: ENDS, filter: TRAMO_LABEL_FILTER as Filter, layout: TRAMO_LABEL_LAYOUT as SymbolSpec['layout'], paint: TRAMO_LABEL_PAINT });
-  map.addSource(STATIONS, { type: 'geojson', data: stationMarkCollection([]) });
-  map.addLayer({ id: `${STATIONS}-text`, type: 'symbol', source: STATIONS, layout: STATION_TEXT_LAYOUT as SymbolSpec['layout'], paint: STATION_TEXT_PAINT });
 }
 
 const setSource = (map: maplibregl.Map, id: string, data: SourceData) => (map.getSource(id) as maplibregl.GeoJSONSource | undefined)?.setData(data);

@@ -79,7 +79,9 @@ describe('tramoEndsOf', () => {
     const ends = tramoEndsOf([tramo1, tramo2], tramoSpansOf([tramo1, tramo2]));
     // Assert
     expect(ends.labels.map((label) => label.text)).toEqual(['Inicio T1 · 0+000', 'Fin T1 · Inicio T2 · 0+702', 'Fin T2 · 1+613']);
-    expect(ends.points.filter((point) => point.shared).map((point) => point.kind)).toEqual(['end', 'start']);
+    // One marker at the joint: tramo 1's square (with a dot inside), never a square and a circle side by side.
+    expect(ends.points.map((point) => `${point.kind}-${point.badge}-${point.shared}`)).toEqual(['start-T1-false', 'end-T1-true', 'end-T2-false']);
+    expect(ends.caps).toHaveLength(3);
   });
 
   it('a cap crosses the line at its end: perpendicular, about 24 m long, centred on the end', () => {
@@ -148,13 +150,13 @@ describe('tramoRowsOf', () => {
 });
 
 describe('tramoFocusOf (pm-05: the tramo picked, zoomed in)', () => {
-  it('the stations every 200 m along it, chained, never on top of its ends, and the frame around it', () => {
+  it('the stations every 200 m along it, chained, none within 120 m of its ends, and the frame around it', () => {
     // Arrange
     const [, second] = tramoSpansOf([tramo1, tramo2]);
     // Act
     const focus = tramoFocusOf(tramo2, second!);
-    // Assert
-    expect(focus.stations.map((station) => station.label)).toEqual(['0+800', '1+000', '1+200', '1+400']);
+    // Assert: 0+800 is 98 m from the start at 0+702, so it would crowd the joint.
+    expect(focus.stations.map((station) => station.label)).toEqual(['1+000', '1+200', '1+400']);
     expect(focus.line).toHaveLength(2);
     const [[west, south], [east, north]] = focus.frame;
     expect(west).toBeLessThanOrEqual(east);
@@ -181,8 +183,42 @@ describe('boardTramosOf (the board, APK and web)', () => {
   });
 
   it('a picked tramo brings its glow and stations; one outside the layer is never picked', () => {
-    expect(boardTramosOf([tramo1, tramo2], ['s1', 's2'], figures, 's2').map.focus?.stations.map((station) => station.label)).toEqual(['0+800', '1+000', '1+200', '1+400']);
+    expect(boardTramosOf([tramo1, tramo2], ['s1', 's2'], figures, 's2').map.focus?.stations.map((station) => station.label)).toEqual(['1+000', '1+200', '1+400']);
     expect(boardTramosOf([tramo1, tramo2], ['s1', 's2'], figures.slice(0, 1), 's2').picked).toBeNull();
+  });
+});
+
+describe('where each label sits (off the line, toward the inside of the tramos)', () => {
+  const anchors = (streets: WorkMapStreet[]) => tramoEndsOf(streets, tramoSpansOf(streets)).labels.map((label) => `${label.text}: ${label.anchor}`);
+
+  it('on a road running east-west a label goes above or below it, never on it; on one running north-south, beside it', () => {
+    // Act: tramo 1 runs east along the north edge of the pair; tramo 2 runs south along its east edge.
+    const placed = anchors([tramo1, tramo2]);
+    // Assert: below tramo 1 and stretching toward its middle; tramo 2's end on its west side.
+    expect(placed).toEqual(['Inicio T1 · 0+000: top-left', 'Fin T1 · Inicio T2 · 0+702: top-right', 'Fin T2 · 1+613: right']);
+  });
+
+  it('a lone tramo running east has its labels above it, each stretching toward the other end', () => {
+    expect(anchors([tramo1])).toEqual(['Inicio T1 · 0+000: bottom-left', 'Fin T1 · 0+702: bottom-right']);
+  });
+
+  it('a lone tramo running north-south has its labels on its east side; a single point, too', () => {
+    const northSouth = street('s4', 'Tramo 1', [ORIGIN, moved(ORIGIN, 0, 300)]);
+    expect(anchors([northSouth])).toEqual(['Inicio T1 · 0+000: left', 'Fin T1 · 0+300: left']);
+    expect(anchors([street('s9', 'Punto', [ORIGIN])])).toEqual(['Inicio T1 · 0+000: left']);
+  });
+
+  it('the label feature carries its anchor for the layer to place it', () => {
+    const collection = tramoEndsCollection(tramoEndsOf([tramo1], tramoSpansOf([tramo1])));
+    expect(collection.features.filter((feature) => feature.properties.kind === 'label').map((feature) => feature.properties.anchor)).toEqual(['bottom-left', 'bottom-right']);
+  });
+});
+
+describe('a crowded map (the picked tramo zoomed in)', () => {
+  it('the joint\'s label is placed first, so «Fin T1 · Inicio T2» wins over «Inicio T1»', () => {
+    const collection = tramoEndsCollection(tramoEndsOf([tramo1, tramo2], tramoSpansOf([tramo1, tramo2])));
+    const ranks = collection.features.filter((feature) => feature.properties.kind === 'label').map((feature) => `${feature.properties.label}: ${feature.properties.rank}`);
+    expect(ranks).toEqual(['Inicio T1 · 0+000: 1', 'Fin T1 · Inicio T2 · 0+702: 0', 'Fin T2 · 1+613: 1']);
   });
 });
 

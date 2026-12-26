@@ -5,7 +5,7 @@
 #
 #   maestro --device "$ANDROID_SERIAL" test app/.maestro/chat-file.yaml
 #
-# Then `adb shell ls /sdcard/Download` lists «METRADOS 161126.kml» (the phone's downloader kept it).
+# Then `adb shell ls /sdcard/Download` lists «METRADOS 161126.kml» (Obrix wrote it there, 25/12).
 appId: com.lilachat.app
 ---
 - launchApp:
@@ -59,29 +59,13 @@ appId: com.lilachat.app
 - assertVisible: "Abrir"
 - takeScreenshot: f2-abrir-o-descargar
 
-# Download: the phone's own downloader (the browser) keeps it in Downloads with its own name. Chrome's first run
-# may ask first; those screens are passed if they show.
+# Download (José 25/12): Obrix itself writes it into Downloads with its own name and says so; no browser, no viewer.
 - tapOn: "Descargar"
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow:
-    when:
-      visible: "Use without an account|Usar sin una cuenta"
-    commands:
-      - tapOn: "Use without an account|Usar sin una cuenta"
-- runFlow:
-    when:
-      visible: "Accept & continue|Aceptar y continuar"
-    commands:
-      - tapOn: "Accept & continue|Aceptar y continuar"
-- runFlow:
-    when:
-      visible: "No thanks|No, gracias"
-    commands:
-      - tapOn: "No thanks|No, gracias"
-- waitForAnimationToEnd:
-    timeout: 5000
-- takeScreenshot: f3-descargando
+- extendedWaitUntil:
+    visible: "Guardado en Descargas.*"
+    timeout: 15000
+- takeScreenshot: f3-guardado-en-descargas
+- assertVisible: "METRADOS 161126.kml"
 - launchApp:
     stopApp: false
 - runFlow:

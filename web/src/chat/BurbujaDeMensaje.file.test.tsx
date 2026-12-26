@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { BurbujaDeMensaje } from './BurbujaDeMensaje';
 import { ConversacionContext, type ContextoDeLaConversacion } from './contextoDeLaConversacion';
@@ -73,5 +73,24 @@ describe('a file in a message', () => {
     // Assert
     expect(screen.queryByTestId('documento-k7')).toBeNull();
     expect(screen.getByTestId('archivo-k7')).toBeInTheDocument();
+  });
+});
+
+/** José 25/12: «Descargar» opened the file in the browser instead of saving it; the tap saves it and stays. */
+describe('tapping a file in a message', () => {
+  it('saves it with its own name without leaving the chat', async () => {
+    const clicks: { href: string; download: string }[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicks.push({ href: this.href, download: this.download });
+    });
+    draw('Informe_rendimiento_Aucallama.docx');
+
+    const link = screen.getByTestId('archivo-k7');
+    const followed = fireEvent.click(link);
+
+    expect(followed).toBe(false);
+    expect(link.getAttribute('target')).toBeNull();
+    await vi.waitFor(() => expect(clicks).toEqual([{ href: `${URL_KML}?download=Informe_rendimiento_Aucallama.docx`, download: 'Informe_rendimiento_Aucallama.docx' }]));
+    vi.restoreAllMocks();
   });
 });

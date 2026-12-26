@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { downloadUrlOf, readableFileName } from './fileNames.js';
+import { downloadUrlOf, readableFileName, savedFileName } from './fileNames.js';
 
 /** José 17/11: a file of a chat downloads with its own name, as it was sent. */
 describe('readableFileName', () => {
@@ -31,5 +31,20 @@ describe('downloadUrlOf', () => {
 
   it('leaves a file on another host as it is', () => {
     expect(downloadUrlOf('https://lila.constroad.com/files/x.pdf', 'a.pdf')).toBe('https://lila.constroad.com/files/x.pdf');
+  });
+});
+
+/** A photo or video that came without a name still saves with its kind's extension (José 25/12). */
+describe('savedFileName', () => {
+  const at = new Date(2026, 11, 25, 9, 5).getTime();
+
+  it('keeps the name the file was sent with', () => {
+    expect(savedFileName({ fileName: 'Informe%20final.docx', mime: 'application/msword' }, at)).toBe('Informe final.docx');
+  });
+
+  it('names a photo or video without a name by its date and kind', () => {
+    expect(savedFileName({ mime: 'image/jpeg' }, at)).toBe('Obrix-2026-12-25-0905.jpg');
+    expect(savedFileName({ mime: 'video/mp4' }, at)).toBe('Obrix-2026-12-25-0905.mp4');
+    expect(savedFileName({}, at)).toBe('Obrix-2026-12-25-0905');
   });
 });

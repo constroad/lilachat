@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import { Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { downloadUrlOf, formatBytes, officeExtensionOf, officeFamilyOf, readableFileName } from '@lilachat/shared';
+import { saveOnClick } from '../media/downloadFile';
 
 type FileMedia = { url: string; fileName?: string; mime?: string; sizeBytes?: number };
 
 /** Any file of a message: its name, and a download that keeps it (José 17/11: a KML opened as text in another tab). */
 export function FileLinkWeb({ media, testId }: { media: FileMedia; testId: string }) {
   return (
-    <a data-testid={testId} href={downloadUrlOf(media.url, media.fileName)} download={readableFileName(media.fileName)} target="_blank" rel="noreferrer" className="mb-1 flex items-center gap-2 underline-offset-2 hover:underline">
+    <a data-testid={testId} href={downloadUrlOf(media.url, media.fileName)} download={readableFileName(media.fileName)} onClick={saveOnClick(media.url, readableFileName(media.fileName))} className="mb-1 flex items-center gap-2 underline-offset-2 hover:underline">
       <FileText size={18} /> <span className="truncate">{readableFileName(media.fileName)}</span> <Download size={16} className="shrink-0 opacity-70" />
     </a>
   );
@@ -32,7 +33,7 @@ export function OfficeFileCardWeb({ media, testId, onOpen, footer }: { media: Fi
             <span className="mt-0.5 block text-[12px] opacity-70">{line}</span>
           </span>
         </button>
-        <a data-testid={`archivo-${testId}`} href={downloadUrlOf(media.url, media.fileName)} download={name} target="_blank" rel="noreferrer" aria-label={`Descargar ${name}`} className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-black/10">
+        <a data-testid={`archivo-${testId}`} href={downloadUrlOf(media.url, media.fileName)} download={name} onClick={saveOnClick(media.url, name)} aria-label={`Descargar ${name}`} className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-black/10">
           <Download size={17} className="opacity-80" />
         </a>
       </div>

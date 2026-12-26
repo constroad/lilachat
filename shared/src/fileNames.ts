@@ -24,3 +24,29 @@ export function downloadUrlOf(url: string, name: string | undefined): string {
   if (!OWN_MEDIA.test(url)) return url;
   return `${url}${url.includes('?') ? '&' : '?'}download=${encodeURIComponent(readableFileName(name))}`;
 }
+
+/** The extension of a kind that may come without a name (a photo, a video, a voice note). */
+const EXTENSION_OF_KIND: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'application/pdf': 'pdf',
+};
+
+/**
+ * The name a «Descargar» saves with (José 25/12): the file's own, or for a photo or video that came without one,
+ * `Obrix-<date>-<time>.<kind>`, so it still opens with the right app. PURE.
+ */
+export function savedFileName(media: { fileName?: string; mime?: string }, at: number): string {
+  if (media.fileName) return readableFileName(media.fileName);
+  const when = new Date(at);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const stamp = `Obrix-${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())}-${two(when.getHours())}${two(when.getMinutes())}`;
+  const extension = EXTENSION_OF_KIND[(media.mime ?? '').toLowerCase()];
+  return extension ? `${stamp}.${extension}` : stamp;
+}

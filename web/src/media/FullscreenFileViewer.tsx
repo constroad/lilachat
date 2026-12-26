@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Download, ExternalLink, X } from 'lucide-react';
 import { useBackCloses } from '../pwa/useBackCloses';
+import { saveOnClick } from './downloadFile';
 
 /** Prototype `.vb`: a round 40 button, on black or on the light bar. */
 const ICON_BUTTON = {
@@ -55,7 +56,7 @@ export function FullscreenFileViewer(props: {
           </a>
         ) : null}
         {props.downloadUrl ? (
-          <a href={props.downloadUrl} download={props.downloadName} target="_blank" rel="noreferrer" data-testid="pdf-descargar" aria-label="Descargar" title="Descargar" className={button}>
+          <a href={props.downloadUrl} download={props.downloadName} onClick={saveOnClick(props.downloadUrl, props.downloadName ?? 'archivo')} data-testid="pdf-descargar" aria-label="Descargar" title="Descargar" className={button}>
             <Download size={20} />
           </a>
         ) : null}

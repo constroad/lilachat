@@ -133,7 +133,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - El PDF muestra su primera página recortada desde arriba y «N páginas» (17/11).
 - Tocar ofrece «Abrir» o «Descargar» (17/11): `fileActions.ts`.
   - «Abrir» deduce el tipo por la extensión (kml, kmz, xlsx, docx, dwg…). Si nadie lo abre, sale la hoja de compartir.
-  - «Descargar» usa el descargador del teléfono; queda en Descargas con su nombre (`archivoDescargado.ts`).
+  - «Descargar» (25/12) baja el archivo dentro de Obrix y lo escribe en Descargas con su nombre real, sin pedir permiso; si el nombre ya está, «(1)», «(2)»… Avisa «Descargando…» y «Guardado en Descargas: <nombre>». Si el teléfono no deja escribir ahí, abre la pantalla «Guardar» del sistema con el nombre puesto (`saveToDownloads.ts`, nombres en `downloadName.ts`). Antes pasaba el enlace al navegador, y en el Samsung de José se abría el visor y no se guardaba.
   - **«Abrir» rápido (25/12, José: «demora una vida hasta que sale abrir con alguna app»).** Cada «Abrir» bajaba el
     archivo entero a la cache, sin nada en pantalla, y recién entonces salía la lista de apps; la vez siguiente lo bajaba
     otra vez. Ahora `guardarYCompartir.ts › bajarACache` guarda UNA copia por dirección (`openCopyPath`:
@@ -214,7 +214,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   secreto queda el enlace de descarga (`FileLinkWeb`).
 - «Convertir a PDF» en la web (25/12): el mismo chip bajo `OfficeFileCardWeb` (`officePdf/OfficePdfChipWeb.tsx`,
   `OfficePdfProviderWeb` en `ConversacionConAcciones`, nunca en un chat secreto); un error sale como aviso.
-- Descargar con su nombre: enlace con `download` y `downloadUrlOf` (17/11).
+- Descargar con su nombre: `media/downloadFile.ts` (25/12) en el archivo del chat, el visor de fotos y el visor a pantalla completa. Lo nuestro (`/media/`) va con `?download=` (el server responde `attachment`); lo de otro host se baja con `fetch` y se guarda como blob; solo si ese host no deja leerlo se abre en otra pestaña. Ya no hay `target="_blank"`: la PWA instalada no sale de la página. Una foto sin nombre se guarda como `Obrix-<fecha>-<hora>.<tipo>` (`savedFileName`, shared).
 - Cámara del celular en la web (12–13/11): `camera/WebCamera.tsx`, `useWebCamera.ts`, `CameraControls.tsx`, `BurstShots.tsx`, `useBurst.ts`, `SelfieRing.tsx`, `shotStamp.ts`, `ComposerCameraButton.tsx`. La misma cara y la misma toma seguida que el APK (17/12). Sin `<input capture>`; una computadora sigue con el selector de archivos. «Atrás» va por pasos: grabación, revisión u hoja, cámara.
 - Notas de voz: `useGrabadoraDeVoz.ts`, `BarraDeGrabacion.tsx`, `nivelDeAudio.ts`, `NotaDeVoz.tsx`, `voicePlayer.ts`, `NowPlayingBar.tsx`, `useVoiceNoteQueue.ts`.
 - La nota de voz sigue sonando en otro chat, con su barra arriba de la lista (22/10).
@@ -457,7 +457,7 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
   `useVoiceNoteQueue`, `NowPlayingBar`, `camera/shotStamp`, `camera/cameraControls`, `camera/cameraRequests`,
   `media/MiniVideoPlayer`, `media/miniPlayer`, `media/media`, `storage/StorageChoice`.
 - **Maestro:**
-  - `app/.maestro/chat-file.yaml`: el KML se descarga y queda en `/sdcard/Download/METRADOS 161126.kml` (arnés `scripts/e2e-dali.ts`).
+  - `app/.maestro/chat-file.yaml`: «Descargar» del KML muestra «Guardado en Descargas» y queda en `/sdcard/Download/METRADOS 161126.kml` sin pasar por el navegador (arnés `scripts/e2e-dali.ts`).
   - `app/.maestro/chat-office.yaml` (25/12, verde en `lilarte-tablet` con `com.lilachat.app.e2e`): docx y xlsx en el chat
     con «Convertir a PDF», el Word en el visor («2 páginas», `btn-pdf-compartir`), «Abrir con otra app» con el docx
     original y el PDF del Excel publicado en el chat. Web (Playwright sin ventana contra el arnés): subir docx y xlsx,

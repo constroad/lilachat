@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronLeft, ChevronRight, Download, Forward, PictureInPicture2, Sticker, Trash2, X } from 'lucide-react';
-import { formatClock, formatDayLabel } from '@lilachat/shared';
+import { formatClock, formatDayLabel, savedFileName } from '@lilachat/shared';
 import type { MensajeEnPantalla } from './types';
 import { openMiniPlayer } from '../media/miniPlayer';
 import { TouchStage } from '../media/TouchStage';
 import { stripScrollFor, viewerPosition } from './viewerChrome';
 import { VIEWER_BUTTON, ViewerVideo } from './ViewerVideo';
 import { useBackCloses } from '../pwa/useBackCloses';
+import { saveOnClick } from '../media/downloadFile';
 
 function ViewerAction({ action }: { action: { label: string; onPress: () => void } }) {
   return (
@@ -65,7 +66,7 @@ export function PhotoViewer(props: { fotos: MensajeEnPantalla[]; indice: number;
             Convertir en sticker animado
           </button>
         ) : null}
-        <a href={foto.media.url} download target="_blank" rel="noopener noreferrer" aria-label="Descargar" title="Descargar" className={VIEWER_BUTTON}>
+        <a data-testid="visor-descargar" href={foto.media.url} onClick={saveOnClick(foto.media.url, savedFileName(foto.media, Date.parse(foto.at)))} aria-label="Descargar" title="Descargar" className={VIEWER_BUTTON}>
           <Download size={20} />
         </a>
         <ViewerMediaActions foto={foto} video={video} onForward={props.onForward} onCerrar={onCerrar} className={VIEWER_BUTTON} />

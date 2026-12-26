@@ -16,6 +16,25 @@ describe('VisorDeFotos', () => {
     expect(onMakeSticker).toHaveBeenCalledWith(expect.objectContaining({ seq: 9 }));
   });
 
+  it('José 25/12: «Descargar» saves the photo on screen with a name and kind, and the viewer stays', async () => {
+    // Arrange
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Blob(['gif']), { status: 200 })));
+    URL.createObjectURL = vi.fn(() => 'blob:obrix/9');
+    URL.revokeObjectURL = vi.fn();
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download);
+    });
+    render(<PhotoViewer fotos={[photo('image/gif')]} indice={0} onCambiar={vi.fn()} onCerrar={vi.fn()} />);
+    // Act
+    const followed = fireEvent.click(screen.getByTestId('visor-descargar'));
+    // Assert
+    expect(followed).toBe(false);
+    await vi.waitFor(() => expect(saved).toEqual([expect.stringMatching(/^Obrix-2026-10-22-\d{4}\.gif$/)]));
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   it('a photo does not, and neither does a GIF in a secret chat (no handler)', () => {
     render(<PhotoViewer fotos={[photo('image/jpeg')]} indice={0} onCambiar={vi.fn()} onCerrar={vi.fn()} onMakeSticker={vi.fn()} />);
     expect(screen.queryByTestId('visor-gif-a-sticker')).toBeNull();

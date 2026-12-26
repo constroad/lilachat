@@ -20,6 +20,13 @@ export function networkCameBack(before: boolean | null, now: NetworkReading): { 
   return { online, cameBack: before === false && online };
 }
 
+/**
+ * Who reconnects when the network returns: the app in front, or one in the back that still has uploads (José 26/12:
+ * with the screen locked the photo waited until he unlocked, because only the app in front reconnected and the
+ * queue's own retry is a JS timer, which Android does not run in the back).
+ */
+export const reconnectsOnReturn = (input: { active: boolean; pendingUploads: number }): boolean => input.active || input.pendingUploads > 0;
+
 /** The once-per-session hydrator runs again on a reconnect, at most this often: a boot without signal left it empty. */
 export const REHYDRATE_EVERY_MS = 10 * 60_000;
 export const shouldRehydrate = (last: number | null, now: number): boolean => last === null || now - last >= REHYDRATE_EVERY_MS;

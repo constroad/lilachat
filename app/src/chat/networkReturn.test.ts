@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasLink, shouldRehydrate, isOnline, REHYDRATE_EVERY_MS, networkCameBack } from './networkReturn';
+import { hasLink, shouldRehydrate, isOnline, REHYDRATE_EVERY_MS, networkCameBack, reconnectsOnReturn } from './networkReturn';
 
 describe('isOnline', () => {
   it('connected with internet, or not measured yet, is online', () => {
@@ -48,5 +48,18 @@ describe('hasLink', () => {
     expect(hasLink({ isConnected: true, isInternetReachable: null })).toBe(true);
     expect(hasLink({})).toBe(true);
     expect(hasLink({ isConnected: false })).toBe(false);
+  });
+});
+
+describe('reconnectsOnReturn (José 26/12: locked, the photo waited until he unlocked)', () => {
+  it('the app in front always reconnects', () => {
+    // Act + Assert
+    expect(reconnectsOnReturn({ active: true, pendingUploads: 0 })).toBe(true);
+  });
+
+  it('in the back it reconnects only while something still has to go up', () => {
+    // Act + Assert
+    expect(reconnectsOnReturn({ active: false, pendingUploads: 1 })).toBe(true);
+    expect(reconnectsOnReturn({ active: false, pendingUploads: 0 })).toBe(false);
   });
 });

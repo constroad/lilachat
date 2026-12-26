@@ -1,0 +1,75 @@
+# After the locked minute (`client-whatsapp-locked-send.yaml`): the photo went up by itself and its line in the tab is
+# sent, nothing waits to go up and nothing asks to be sent again.
+#
+#   flow.sh --device "$ANDROID_SERIAL" test app/.maestro/client-whatsapp-locked-check.yaml -e APP_ID=com.lilachat.app.e2e
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+# A session kept from before opens in the space it was in: go to Dali's.
+- runFlow:
+    when:
+      notVisible: "CONSORCIO QA-DRIVE"
+    commands:
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+# The channel is open once its tabs show (its last messages change from run to run).
+- extendedWaitUntil:
+    visible:
+      id: "pestana-canal-whatsapp"
+    timeout: 60000
+
+# The tab (the tablet shows every tab: no swipe).
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-texto"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible:
+      id: "whatsapp-subiendo"
+    timeout: 60000
+# Its caption is under the line's accessibility label: the run script reads it in what reached Portal.
+- assertNotVisible:
+    id: "whatsapp-reintentar-.*"
+- takeScreenshot: lock2-enviado-con-pie

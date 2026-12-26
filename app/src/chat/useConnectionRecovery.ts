@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import * as Network from 'expo-network';
 import { alConectar, reconnectNow } from './socketClient';
-import { networkCameBack, shouldRehydrate } from './networkReturn';
+import { networkCameBack, reconnectsOnReturn, shouldRehydrate } from './networkReturn';
+import { pendingUploads } from './useUploadHold';
 
-/** The network came back in front: every queue drains now (José 26/11, a site with patches of signal). */
+/** The network came back: every queue drains now (José 26/11), also in the back while uploads wait (26/12). */
 export function useReconnectWhenNetworkReturns(active: boolean): void {
   useEffect(() => {
     if (!active) return undefined;
@@ -12,7 +13,7 @@ export function useReconnectWhenNetworkReturns(active: boolean): void {
     const subscription = Network.addNetworkStateListener((reading) => {
       const step = networkCameBack(online, reading);
       online = step.online;
-      if (step.cameBack && AppState.currentState === 'active') reconnectNow();
+      if (step.cameBack && reconnectsOnReturn({ active: AppState.currentState === 'active', pendingUploads: pendingUploads() })) reconnectNow();
     });
     return () => subscription.remove();
   }, [active]);

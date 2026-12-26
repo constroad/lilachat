@@ -1,0 +1,106 @@
+# A photo with its caption sent from the WhatsApp tab while the phone has no signal, then the screen locked (José 26/12:
+# «¿si bloqueo la pantalla se sigue enviando en background?»). This flow leaves it queued; the run script locks the
+# phone, brings the network back while it is locked, waits, unlocks, and `client-whatsapp-locked-check.yaml` reads the
+# outcome: it went up and reached the group with its caption, with no manual retry.
+#
+# Before: as `client-whatsapp-retry-caption.yaml`. Open the tab with signal (`client-whatsapp-locked-check.yaml`: without
+# signal the tab has nothing to draw), then turn the emulator's wifi and data off (`svc wifi disable`, `svc data
+# disable`) and run this flow from the camera step (`--desde 13`). Green on 26/12: the photo went up and reached the
+# group 2 s after the network came back, with the screen still locked.
+#
+#   flow.sh --device "$ANDROID_SERIAL" test app/.maestro/client-whatsapp-locked-send.yaml -e APP_ID=com.lilachat.app.e2e
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+# A session kept from before opens in the space it was in: go to Dali's.
+- runFlow:
+    when:
+      notVisible: "CONSORCIO QA-DRIVE"
+    commands:
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+# The channel is open once its tabs show (its last messages change from run to run).
+- extendedWaitUntil:
+    visible:
+      id: "pestana-canal-whatsapp"
+    timeout: 60000
+
+# The tab (the tablet shows every tab: no swipe).
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-camara"
+    timeout: 60000
+- tapOn:
+    id: "whatsapp-camara"
+- runFlow:
+    when:
+      visible: "While using the app|Mientras la app está en uso"
+    commands:
+      - tapOn: "While using the app|Mientras la app está en uso"
+- runFlow:
+    when:
+      visible: "While using the app|Mientras la app está en uso"
+    commands:
+      - tapOn: "While using the app|Mientras la app está en uso"
+- extendedWaitUntil:
+    visible:
+      id: "btn-disparar"
+    timeout: 30000
+- tapOn:
+    id: "btn-disparar"
+- extendedWaitUntil:
+    visible:
+      id: "pantalla-enviar-fotos"
+    timeout: 30000
+- tapOn:
+    id: "input-pie-de-foto"
+- inputText: "Bloqueo QA dos"
+- tapOn:
+    id: "btn-enviar-fotos"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-subiendo"
+    timeout: 30000
+- takeScreenshot: lock1-en-cola-sin-senal

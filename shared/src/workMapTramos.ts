@@ -22,7 +22,7 @@ export const TRAMO_JOIN_M = 15;
 /** The picked tramo's stations, every 200 m (pm-05). */
 export const TRAMO_STEP_M = 200;
 /** Half the cap across the line at each end. */
-const CAP_HALF_M = 8;
+const CAP_HALF_M = 12;
 /** A station closer than this to an end would sit on its label. */
 const STATION_MIN_GAP_M = 30;
 const TRAMO_NAME = /^\s*tramo\s*(\d+)\s*$/i;
@@ -191,28 +191,30 @@ export function boardTramosOf(streets: readonly WorkMapStreet[], shownIds: reado
 
 /**
  * How the ends read on the map, the same on the web and the APK; MapLibre paints colours, not tokens, so they are the
- * map's own ink and white (`workStreetLabels`). The circle and the square are the font's «●» and «■» (the style's
- * glyphs carry them), each drawn twice, ink and then white inside, so a joint can shift both apart (a circle layer's
- * translate cannot follow the data).
+ * map's own ink and white (`workStreetLabels`). The start is a ringed circle; the end, the font's «■» (the style's
+ * glyphs carry it) drawn twice, ink and then white inside. At a joint the square shifts left and the circle right;
+ * a circle's translate cannot follow the data, so the shared circles have a layer of their own.
  */
 const TRAMO_FONT = ['Noto Sans Bold'];
-const OUTER_SIZE = 22;
-const INNER_SIZE = 12;
+const OUTER_SIZE = 34;
+const INNER_SIZE = 20;
 /** At a joint, the end's square goes this far left and the next start's circle this far right. */
-const SHARED_SHIFT_PX = 8;
-const shiftBy = (px: number, size: number) => ['case', ['==', ['get', 'shared'], true], ['literal', [px / size, 0]], ['literal', [0, 0]]];
-const glyphLayout = (glyph: string, size: number, shiftPx: number) => ({ 'text-field': glyph, 'text-font': TRAMO_FONT, 'text-size': size, 'text-offset': shiftBy(shiftPx, size), 'text-allow-overlap': true, 'text-ignore-placement': true });
+const SHARED_SHIFT_PX = 9;
+const isShared = ['==', ['get', 'shared'], true];
+const glyphLayout = (size: number) => ({ 'text-field': '\u25A0', 'text-font': TRAMO_FONT, 'text-size': size, 'text-offset': ['case', isShared, ['literal', [-SHARED_SHIFT_PX / size, 0]], ['literal', [0, 0]]], 'text-allow-overlap': true, 'text-ignore-placement': true });
 export const TRAMO_CAP_FILTER = ['==', ['get', 'kind'], 'cap'];
-export const TRAMO_START_FILTER = ['==', ['get', 'kind'], 'start'];
+export const TRAMO_START_FILTER = ['all', ['==', ['get', 'kind'], 'start'], ['!', isShared]];
+export const TRAMO_SHARED_START_FILTER = ['all', ['==', ['get', 'kind'], 'start'], isShared];
 export const TRAMO_END_FILTER = ['==', ['get', 'kind'], 'end'];
 export const TRAMO_LABEL_FILTER = ['==', ['get', 'kind'], 'label'];
-export const TRAMO_CAP_PAINT = { 'line-color': MAP_WHITE, 'line-width': 3 } as const;
+export const TRAMO_CAP_PAINT = { 'line-color': MAP_WHITE, 'line-width': 4 } as const;
 export const TRAMO_CAP_LAYOUT = { 'line-cap': 'round' } as const;
-/** Ink first, white inside: `[outer, inner]` for each end. */
-export const TRAMO_START_LAYOUTS = [glyphLayout('\u25CF', OUTER_SIZE, SHARED_SHIFT_PX), glyphLayout('\u25CF', INNER_SIZE, SHARED_SHIFT_PX)] as const;
-export const TRAMO_END_LAYOUTS = [glyphLayout('\u25A0', OUTER_SIZE, -SHARED_SHIFT_PX), glyphLayout('\u25A0', INNER_SIZE, -SHARED_SHIFT_PX)] as const;
+export const TRAMO_START_PAINT = { 'circle-radius': 6, 'circle-color': MAP_WHITE, 'circle-stroke-color': MAP_INK, 'circle-stroke-width': 3 } as const;
+export const TRAMO_SHARED_START_PAINT = { ...TRAMO_START_PAINT, 'circle-translate': [SHARED_SHIFT_PX, 0] };
+/** Ink first, white inside: `[outer, inner]` of the end's square. */
+export const TRAMO_END_LAYOUTS = [glyphLayout(OUTER_SIZE), glyphLayout(INNER_SIZE)] as const;
 export const TRAMO_GLYPH_PAINTS = [{ 'text-color': MAP_INK }, { 'text-color': MAP_WHITE }] as const;
-export const TRAMO_LABEL_LAYOUT = { 'text-field': ['get', 'label'], 'text-font': TRAMO_FONT, 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.1, 'text-justify': 'auto', 'text-allow-overlap': false, 'text-padding': 2 };
+export const TRAMO_LABEL_LAYOUT = { 'text-field': ['get', 'label'], 'text-font': TRAMO_FONT, 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.1, 'text-justify': 'auto', 'text-max-width': 14, 'text-allow-overlap': false, 'text-padding': 2 };
 export const TRAMO_LABEL_PAINT = { 'text-color': MAP_WHITE, 'text-halo-color': MAP_INK, 'text-halo-width': 2.5 } as const;
 /** The picked tramo, highlighted under the done line (pm-05). */
 export const TRAMO_FOCUS_PAINT = { 'line-color': MAP_WHITE, 'line-opacity': 0.35, 'line-width': 18 } as const;

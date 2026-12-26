@@ -40,7 +40,7 @@ E2E_API_PORT=4053 E2E_HOOK_PORT=4063 E2E_OUT_DIR=<tu scratchpad>/e2e npx tsx scr
 - Puertos propios si otra sesión usa 4003/4013. Lo que llega a los stubs: `<E2E_OUT_DIR>/events.json`.
 - Banderas de escenario: `E2E_LILA_CHAT=1`, `E2E_LILA_CREATED=1`, `E2E_VOICE=1`
   (+`E2E_LILA_DELAY_MS`), `E2E_QUICK_ACTIONS=1`, `E2E_SHORTCUTS=<n>`, `E2E_FORMS=1|next`,
-  `E2E_THERMOMETER=1`, `E2E_LEDGER=1`, `E2E_DRIVE=1`, `E2E_PHOTOS_DIR`, `E2E_REPORTS_URL`,
+  `E2E_THERMOMETER=1`, `E2E_LEDGER=1`, `E2E_DRIVE=1`, `E2E_PLANTA=1` (chofer y tramos, 26/12), `E2E_PHOTOS_DIR`, `E2E_REPORTS_URL`,
   `E2E_QUOTE_PDF_URL`. Cada flujo de Maestro dice en su encabezado con cuáles arrancar.
 - El flujo cambia los datos: cada corrida empieza con un arnés nuevo.
 - `POST http://127.0.0.1:<E2E_HOOK_PORT>/bot-post` con cualquier cuerpo de la API de bots (`card`, `files`,

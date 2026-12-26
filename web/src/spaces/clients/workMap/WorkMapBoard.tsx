@@ -282,6 +282,7 @@ export function WorkMapBoard(props: BoardProps) {
   // The zoom and «Mi ubicación» rise over the phone's sheet instead of hiding under it (José 28/11).
   const sheetRef = useRef<HTMLElement>(null);
   const sheetHeight = useHeight(sheetRef);
+  const canvasTramos = useMemo(() => ({ ...tramos.map, sheetPx: wide ? 0 : sheetHeight }), [tramos.map, wide, sheetHeight]);
   const { summary } = layer;
   const sheetTramos = { rows: tramos.rows, picked: tramos.picked, onPick: tramos.pick, onBack: tramos.clear, onRecord: onLayerRecord ? (row: { streetId: string }) => setRecording({ streetId: row.streetId, workId: layer.workId }) : undefined };
   const layerHead = (expanded: boolean) => (summary ? <LayerSheet summary={summary} latest={layer.latest} badge={props.badge} onRecord={onLayerRecord} expanded={expanded} onExpand={wide ? undefined : () => setSheet(expandLayerSheet)} tramos={sheetTramos} /> : undefined);
@@ -324,9 +325,9 @@ export function WorkMapBoard(props: BoardProps) {
       {props.head ? <header className={`${MAP_HEAD_BAR} relative z-20 pb-3`}><div className="min-w-0 flex-1">{props.head}</div></header> : null}
       <div className={wide ? 'flex min-h-0 flex-1' : 'relative flex min-h-0 flex-1 flex-col'}>
         <div className={`relative min-h-[320px] overflow-hidden bg-surface-variant ${wide ? 'min-w-0 flex-1' : 'flex-1'}`}>
-          <MapTramosContext.Provider value={tramos.map}>
+          <MapTramosContext.Provider value={canvasTramos}>
           <Suspense fallback={<div data-testid="mapa-cargando-lienzo" className="absolute inset-0 animate-pulse bg-surface-variant" />}>
-            <WorkMapCanvas controlsInset={wide || other || !isShortSheet(sheet) ? 0 : sheetHeight} view={layered} frame={tramos.map.focus?.frame ?? null} labels={lines.labels} expanded={expanded} stations={stations} bare={lines.base} marks={drawn.marks} observations={drawn.observations} selected={picks.selected} onSelect={picks.setSelected} onCardPhoto={(photo, all) => picks.openPhoto(photo, all)} focus={picks.focus} pins={photoLayer.shown ? photoLayer.pins : unitPins} onPin={photoLayer.shown ? photoLayer.openPin : undefined} stretches={brushing.brush ? brushing.lines : avance.on ? avance.lines : stretches} onTap={brushing.brush ? (place) => void brushing.tap(place) : avance.on ? avance.tap : undefined} handles={avance.on ? avance.manual.handles : undefined} onHandleDrop={avance.on ? avance.manual.drop : undefined} />
+            <WorkMapCanvas controlsInset={wide || other || !isShortSheet(sheet) ? 0 : sheetHeight} view={layered} labels={lines.labels} expanded={expanded} stations={stations} bare={lines.base} marks={drawn.marks} observations={drawn.observations} selected={picks.selected} onSelect={picks.setSelected} onCardPhoto={(photo, all) => picks.openPhoto(photo, all)} focus={picks.focus} pins={photoLayer.shown ? photoLayer.pins : unitPins} onPin={photoLayer.shown ? photoLayer.openPin : undefined} stretches={brushing.brush ? brushing.lines : avance.on ? avance.lines : stretches} onTap={brushing.brush ? (place) => void brushing.tap(place) : avance.on ? avance.tap : undefined} handles={avance.on ? avance.manual.handles : undefined} onHandleDrop={avance.on ? avance.manual.drop : undefined} />
           </Suspense>
           </MapTramosContext.Provider>
           {brushing.brush ? <BrushBand title={brushTitle(map, brushing.brush)} label={brushing.label} error={brushing.error} canUndo={brushing.canUndo} onUndo={() => void brushing.undo()} onDone={() => brushing.setBrush(null)} /> : null}

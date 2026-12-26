@@ -82,14 +82,14 @@ describe('tramoEndsOf', () => {
     expect(ends.points.filter((point) => point.shared).map((point) => point.kind)).toEqual(['end', 'start']);
   });
 
-  it('a cap crosses the line at its end: perpendicular, about 16 m long, centred on the end', () => {
+  it('a cap crosses the line at its end: perpendicular, about 24 m long, centred on the end', () => {
     // Act
     const [cap] = tramoEndsOf([tramo1], tramoSpansOf([tramo1])).caps;
     // Assert: tramo 1 runs east, so its start cap runs north-south through the origin.
     const [[lngA, latA], [lngB, latB]] = cap!.coordinates;
     expect(lngA).toBeCloseTo(ORIGIN.lng, 6);
     expect(lngB).toBeCloseTo(ORIGIN.lng, 6);
-    expect(Math.round(Math.abs(latA - latB) * METERS_PER_DEG_LAT)).toBe(16);
+    expect(Math.round(Math.abs(latA - latB) * METERS_PER_DEG_LAT)).toBe(24);
     expect((latA + latB) / 2).toBeCloseTo(ORIGIN.lat, 7);
   });
 

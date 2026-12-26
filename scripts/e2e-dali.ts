@@ -37,6 +37,7 @@ import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.
 import { LILA_CLIENT_ID, LILA_EVENTS_PATH, voiceDoor, VOICE_ON } from './e2eVoice.js';
 import { motionDoor, setMotionContext } from './e2eMotion.js';
 import { DRIVE_ON, DRIVE_UPLOAD_PATH, driveAnswer, receiveDriveUpload, seedDriveClient } from './e2eDrive.js';
+import { PLANTA_ON, PLANTA_SHORTCUTS, plantaAnswer, plantaPortalAnswer, seedPlantaClient } from './e2ePlanta.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
 /** The QA session (a device secret of the in-memory database) and the events stay outside the repo. */
@@ -288,7 +289,18 @@ function startHook() {
         res.writeHead(landed.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(landed.body));
         return;
       }
+      // «Mapa» of «Aucallama QA» (José 26/12): Portal's public detail behind the service's link (`e2ePlanta.ts`).
+      const portal = req.method === 'GET' ? plantaPortalAnswer(req.url) : null;
+      if (portal) {
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(portal));
+        return;
+      }
       const event = JSON.parse(raw || '{}') as { type?: string; data?: Parameters<typeof dispatchReply>[0] };
+      const planta = plantaAnswer(event.type, event.data as unknown as Record<string, unknown>);
+      if (planta) {
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(planta));
+        return;
+      }
       if (event.type === 'photo.read.requested' && (event.data as { kind?: string }).kind === 'thermometer') {
         // `E2E_THERMOMETER=off`: as agentes had it, answering at once that it does not read.
         // `late`: the first photo takes too long, the next ones are read.
@@ -392,7 +404,7 @@ async function seedSpace() {
     { workspaceId: space._id, userId: rosa!._id, phone: '900000011', role: 'member', status: 'active' },
     { workspaceId: space._id, userId: marco!._id, phone: '900000012', role: 'member', status: 'active' },
   ]);
-  const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length || FORM_SHORTCUTS.length || LEDGER_SHORTCUTS.length ? { shortcuts: [...(LEDGER_ON ? LEDGER_SHORTCUTS : FORM_SHORTCUTS), ...SHORTCUTS] } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [...(QUICK_ACTIONS ? QA_COMMANDS : []), { command: 'cotizacion', description: 'El PDF de una cotización' }] });
+  const app = await BotAppModel.create({ clientId: 'lca_dali_qa', clientSecretHash: 'x', name: 'Dali', ...(SHORTCUTS.length || FORM_SHORTCUTS.length || LEDGER_SHORTCUTS.length || PLANTA_SHORTCUTS.length ? { shortcuts: [...(LEDGER_ON ? LEDGER_SHORTCUTS : FORM_SHORTCUTS), ...PLANTA_SHORTCUTS, ...SHORTCUTS] } : {}), redirectUris: ['https://agentes.example.com/cb'], webhookUrl: `http://127.0.0.1:${HOOK_PORT}/v1/channels/lilachat/events`, commands: [...(QUICK_ACTIONS ? QA_COMMANDS : []), { command: 'cotizacion', description: 'El PDF de una cotización' }] });
   const installation = await BotInstallationModel.create({ appId: app._id, workspaceId: space._id, botUserId: bot!._id, tokenHash: sha256(TOKEN), signingSecret: 'qa-secret', installedBy: jose!._id, grantedScopes: [...(REPORTS_ON || LEDGER_ON || DRIVE_ON ? [] : ['prospects:write']), 'channels:history', 'chat:write'], ...(QUICK_ACTIONS ? { itemSettings: { [`shortcut:${DISPATCH_ITEM.key}`]: { global: true, channels: 'all', direct: true } } } : {}) });
   if (VOICE_ON) await installLila(space._id, jose!._id);
   // As an installation marks it: its 1:1 is the chat with an app, with its ⚡.
@@ -522,7 +534,7 @@ async function main() {
   await waitForServer();
   const ids = await seedSpace();
   // A space with prospects is Dali's, and draws no client channels: the reports get a plain one.
-  if (!REPORTS_ON && !LEDGER_ON && !DRIVE_ON) {
+  if (!REPORTS_ON && !LEDGER_ON && !DRIVE_ON && !PLANTA_ON) {
     await putProspects();
     await sellerDecisions(ids);
     await fileInChat(ids);
@@ -531,6 +543,7 @@ async function main() {
   await quoteCards(ids.quotesChatId);
   if (REPORTS_ON) await seedReports(ids);
   if (LEDGER_ON) await seedLedgerClient((urlPath, body, method) => call(urlPath, { body, method, auth: TOKEN }));
+  await seedPlantaClient((urlPath, body, method) => call(urlPath, { body, method, auth: TOKEN }));
   await seedDriveClient((urlPath, body, method) => call(urlPath, { body, method, auth: TOKEN }), ids.jose._id, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://${process.env.E2E_MEDIA_HOST || '10.0.2.2'}:${HOOK_PORT}`, outDir: OUT_DIR });
   await seedLinkChats(ids, { mediaRoot: MEDIA_ROOT, mediaUrl: `http://10.0.2.2:${HOOK_PORT}` });
   setMotionContext({ api: API, token: TOKEN, quotesChatId: ids.quotesChatId, people: { rosa: ids.rosa, marco: ids.marco }, photosDir: process.env.E2E_PHOTOS_DIR || OUT_DIR });

@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import { GeoJSONSource, Layer } from '@maplibre/maplibre-react-native';
-import { STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, TRAMO_CAP_FILTER, TRAMO_CAP_LAYOUT, TRAMO_CAP_PAINT, TRAMO_END_FILTER, TRAMO_END_LAYOUTS, TRAMO_FOCUS_PAINT, TRAMO_GLYPH_PAINTS, TRAMO_LABEL_FILTER, TRAMO_LABEL_LAYOUT, TRAMO_LABEL_PAINT, TRAMO_START_FILTER, TRAMO_START_LAYOUTS, WORK_MAP_LABELS_LAYER, boardTramosOf, stationMarkCollection, tramoEndsCollection, type LayerStreetSummary, type MapTramos, type TramoEnds, type TramoFocus, type WorkMapStreet } from '@lilachat/shared';
+import { STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, TRAMO_CAP_FILTER, TRAMO_CAP_LAYOUT, TRAMO_CAP_PAINT, TRAMO_END_FILTER, TRAMO_END_LAYOUTS, TRAMO_FOCUS_PAINT, TRAMO_GLYPH_PAINTS, TRAMO_LABEL_FILTER, TRAMO_LABEL_LAYOUT, TRAMO_LABEL_PAINT, TRAMO_SHARED_START_FILTER, TRAMO_SHARED_START_PAINT, TRAMO_START_FILTER, TRAMO_START_PAINT, WORK_MAP_LABELS_LAYER, boardTramosOf, stationMarkCollection, tramoEndsCollection, type LayerStreetSummary, type MapTramos, type TramoEnds, type TramoFocus, type WorkMapStreet } from '@lilachat/shared';
 
 const NO_ROWS: LayerStreetSummary[] = [];
 const NO_ENDS: TramoEnds = { points: [], labels: [], caps: [] };
@@ -40,7 +40,6 @@ export function TramoFocusLine() {
  */
 export function TramoEndLayers() {
   const tramos = useContext(MapTramosContext);
-  const [startOuter, startInner] = TRAMO_START_LAYOUTS;
   const [endOuter, endInner] = TRAMO_END_LAYOUTS;
   const [ink, white] = TRAMO_GLYPH_PAINTS;
   const ends = useMemo(() => tramoEndsCollection(tramos?.ends ?? NO_ENDS), [tramos?.ends]);
@@ -52,8 +51,8 @@ export function TramoEndLayers() {
         <Layer id="work-map-tramo-cap" type="line" filter={TRAMO_CAP_FILTER as never} layout={TRAMO_CAP_LAYOUT} paint={TRAMO_CAP_PAINT} />
         <Layer id="work-map-tramo-end-outer" type="symbol" filter={TRAMO_END_FILTER as never} layout={endOuter as never} paint={ink} />
         <Layer id="work-map-tramo-end-inner" type="symbol" filter={TRAMO_END_FILTER as never} layout={endInner as never} paint={white} />
-        <Layer id="work-map-tramo-start-outer" type="symbol" filter={TRAMO_START_FILTER as never} layout={startOuter as never} paint={ink} />
-        <Layer id="work-map-tramo-start-inner" type="symbol" filter={TRAMO_START_FILTER as never} layout={startInner as never} paint={white} />
+        <Layer id="work-map-tramo-start" type="circle" filter={TRAMO_START_FILTER as never} paint={TRAMO_START_PAINT} />
+        <Layer id="work-map-tramo-start-shared" type="circle" filter={TRAMO_SHARED_START_FILTER as never} paint={TRAMO_SHARED_START_PAINT as never} />
         <Layer id="work-map-tramo-label" type="symbol" filter={TRAMO_LABEL_FILTER as never} layout={TRAMO_LABEL_LAYOUT as never} paint={TRAMO_LABEL_PAINT} />
       </GeoJSONSource>
       <GeoJSONSource id="work-map-tramo-stations" data={stations}>

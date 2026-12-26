@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, Pencil } from 'lucide-react';
 import { metersLabel, stationLabel, tramoRecordLabel, type TramoRow } from '@lilachat/shared';
 
@@ -41,8 +42,13 @@ type DetailProps = { row: TramoRow; others: TramoRow[]; color: string; onBack: (
 /** The picked tramo (pm-05): back, its name and percent, «Inicio → Fin», its length and progress, the others, and its action. */
 export function TramoDetail(props: DetailProps) {
   const { row } = props;
+  const top = useRef<HTMLDivElement>(null);
+  // The sheet keeps the list's scroll: the picked tramo starts at its own head.
+  useEffect(() => {
+    top.current?.scrollIntoView?.({ block: 'start' });
+  }, [row.streetId]);
   return (
-    <div data-testid="tramo-elegido" className="space-y-3">
+    <div ref={top} data-testid="tramo-elegido" className="scroll-mt-14 space-y-3">
       <div className="flex items-center gap-3">
         <button type="button" data-testid="tramo-volver" aria-label="Volver a los tramos" onClick={props.onBack} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-surface-variant hover:bg-outline/15"><ArrowLeft size={22} /></button>
         <h3 className="min-w-0 flex-1 truncate text-[22px] font-extrabold">{row.title}</h3>

@@ -458,6 +458,11 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
   `media/MiniVideoPlayer`, `media/miniPlayer`, `media/media`, `storage/StorageChoice`.
 - **Maestro:**
   - `app/.maestro/chat-file.yaml`: el KML se descarga y queda en `/sdcard/Download/METRADOS 161126.kml` (arnés `scripts/e2e-dali.ts`).
+  - `app/.maestro/chat-office.yaml` (25/12, verde en `lilarte-tablet` con `com.lilachat.app.e2e`): docx y xlsx en el chat
+    con «Convertir a PDF», el Word en el visor («2 páginas», `btn-pdf-compartir`), «Abrir con otra app» con el docx
+    original y el PDF del Excel publicado en el chat. Web (Playwright sin ventana contra el arnés): subir docx y xlsx,
+    visor con «Preparando el documento…» (2,7 s) y los dos PDF en el chat en 2,8 s. «Abrir» en el emulador: 1,5 s la
+    primera vez (bajada), 95 ms la segunda (copia).
   - `app/.maestro/chat-pdf.yaml`: tarjeta con la página y «4 páginas · 3.3 KB · PDF», visor «1 / 4», doble toque a «200 %» y de vuelta a «100 %» (verde el 18/11). El pellizco se mandó aparte con `adb root` + `sendevent`.
 
 - **Cámara con medida (José 18/12).** `CameraMeasure.given` abre la cámara de formularios sobre una foto de la galería ya en lectura (el termómetro de Despachos); sin `given`, lee la foto que se toma.

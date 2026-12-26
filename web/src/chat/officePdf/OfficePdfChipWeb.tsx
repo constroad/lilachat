@@ -30,12 +30,12 @@ export function OfficePdfProviderWeb(props: { enabled: boolean; chatId: string; 
 }
 
 /** The chip under an office document's card; nothing where the conversation does not offer it. */
-export function OfficePdfChipWeb({ seq }: { seq: number }) {
+export function OfficePdfChipWeb({ seq, mine = false }: { seq: number; mine?: boolean }) {
   const context = useContext(OfficePdfWebContext);
   if (!context) return null;
   const working = context.busy.has(seq);
   return (
-    <button type="button" data-testid={`convertir-pdf-${seq}`} disabled={working} onClick={(event) => { event.stopPropagation(); context.convert(seq); }} className="mt-1.5 flex min-h-[34px] items-center gap-1.5 rounded-full bg-black/5 px-3 text-[13px] font-semibold transition-colors hover:bg-black/10 disabled:opacity-70 dark:bg-white/10 dark:hover:bg-white/15">
+    <button type="button" data-testid={`convertir-pdf-${seq}`} disabled={working} onClick={(event) => { event.stopPropagation(); context.convert(seq); }} className={`mt-1.5 flex min-h-[34px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors disabled:opacity-70 ${mine ? 'bg-white/15 hover:bg-white/20' : 'bg-black/5 hover:bg-black/10'}`}>
       {working ? <Loader2 size={15} aria-hidden className="animate-spin" /> : <FileText size={15} aria-hidden />}
       <span>{working ? OFFICE_PDF_TEXT.converting : OFFICE_PDF_TEXT.action}</span>
     </button>

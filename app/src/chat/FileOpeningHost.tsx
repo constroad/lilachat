@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Modal } from '../ui/Modal';
+import { sheetWidthIn } from '../ui/Sheet';
 import { useColores } from '../ui/tema';
 import { useMargenes } from '../ui/useMargenes';
 import { fileOpening, OPENING_SHOW_AFTER_MS } from './fileOpening';
@@ -17,6 +18,7 @@ export function FileOpeningHost() {
   const [shownId, setShownId] = useState<number | null>(null);
   const colors = useColores();
   const margins = useMargenes();
+  const { width } = useWindowDimensions();
   useEffect(() => {
     if (!opening) return setShownId(null);
     const timer = setTimeout(() => setShownId(opening.id), OPENING_SHOW_AFTER_MS);
@@ -27,7 +29,7 @@ export function FileOpeningHost() {
   return (
     <Modal visible={visible} transparent statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={() => fileOpening.cancelCurrent()}>
       <View className="flex-1 justify-end bg-black/30" style={{ paddingBottom: margins.pie + 16 }}>
-        <View testID="abriendo-archivo" className="mx-4 rounded-[24px] bg-surface px-5 pb-3 pt-4">
+        <View testID="abriendo-archivo" className="self-center rounded-[24px] bg-surface px-5 pb-3 pt-4" style={{ width: sheetWidthIn(width) }}>
           <View className="flex-row items-center gap-3">
             <ActivityIndicator color={colors.primary} />
             <View className="min-w-0 flex-1">

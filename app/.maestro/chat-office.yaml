@@ -2,15 +2,19 @@
 # download, and «Convertir a PDF» posts the PDF in the same chat.
 #
 # Before: `npx tsx scripts/e2e-dali.ts` running, Metro with EXPO_PUBLIC_API_URL pointing at it and the debug build
-# installed; «Informe-avance-QA.docx» and «Metrado-QA.xlsx» sent to Paola Ríos's chat (the web E2E does it), with
-# their seqs:
+# installed; a .docx and a .xlsx sent to José QA's chat with Wilson (the web E2E does it), with their seqs and the
+# name the Excel's PDF will have:
 #
-#   maestro --device "$ANDROID_SERIAL" test -e DOC_SEQ=<n> -e SHEET_SEQ=<m> app/.maestro/chat-office.yaml
+#   maestro --device "$ANDROID_SERIAL" test -e DOC_SEQ=<n> -e SHEET_SEQ=<m> -e SHEET_PDF="Metrado-APK-QA.pdf" app/.maestro/chat-office.yaml
 #
 # No `clearState`: it would wipe the debug build's Metro host. It signs in only when the app asks.
 appId: com.lilachat.app.e2e
 ---
 - launchApp
+# The debug build loads its bundle from Metro first: wait for the sign-in or the chat list.
+- extendedWaitUntil:
+    visible: "Entrar con mi número|Wilson|Dali · Constroad QA"
+    timeout: 120000
 - runFlow:
     when:
       visible:
@@ -26,28 +30,34 @@ appId: com.lilachat.app.e2e
           visible: "Escribe el código"
           timeout: 20000
       - inputText: "424242"
-- extendedWaitUntil:
-    visible: "Dali · Constroad QA"
-    timeout: 30000
-- tapOn: "Abrir Dali.*"
-- extendedWaitUntil:
-    visible:
-      id: "espacio-dali"
-    timeout: 20000
 - runFlow:
     when:
       visible: "Open debugger to view warnings."
     commands:
       - tapOn:
           point: "96%,92%"
-- tapOn:
-    id: "vista-bandeja-all"
+- runFlow:
+    when:
+      visible: "Dali · Constroad QA"
+    commands:
+      - tapOn: "Abrir Dali.*"
+      - extendedWaitUntil:
+          visible:
+            id: "espacio-dali"
+          timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: "vista-bandeja-all"
+    commands:
+      - tapOn:
+          id: "vista-bandeja-all"
 - scrollUntilVisible:
-    element: "Paola Ríos"
+    element: "Wilson"
     timeout: 15000
     visibilityPercentage: 40
     centerElement: true
-- tapOn: "Paola Ríos"
+- tapOn: "Wilson"
 - extendedWaitUntil:
     visible:
       id: "convertir-pdf-${DOC_SEQ}"
@@ -83,10 +93,10 @@ appId: com.lilachat.app.e2e
 - tapOn:
     id: "btn-cerrar-pdf"
 
-# «Convertir a PDF» under the Excel posts «Metrado-QA.pdf» in the chat.
+# «Convertir a PDF» under the Excel posts its PDF in the chat.
 - tapOn:
     id: "convertir-pdf-${SHEET_SEQ}"
 - extendedWaitUntil:
-    visible: "Metrado-QA.pdf"
+    visible: "${SHEET_PDF}"
     timeout: 60000
 - takeScreenshot: o4-pdf-del-excel-en-el-chat

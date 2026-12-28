@@ -378,13 +378,11 @@ export function visibleRuns<T extends { visible: boolean }>(points: readonly T[]
   return runs.filter((run) => run.length >= 2);
 }
 
-/** A side's meters burned on the zone's photo, at its middle, as fractions (0..1) of the frame. */
+/** A side's meters at its middle on the zone's frame, as fractions (0..1): drawn on the APK's screen, never burned in the photo (José 28/12). */
 export type ShotLabel = { x: number; y: number; text: string };
 export type ShotCorner = { x: number; y: number; visible: boolean };
 export type SummaryChip = { label: string; value: string };
 
-const MAX_SHOT_LABELS = 32;
-const SHOT_TEXT = /^[\p{L}\p{N} ·,.²³]{1,24}$/u;
 const isFraction = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
 
 /**
@@ -445,26 +443,6 @@ function clippedToFrame(from: FramePoint, to: FramePoint, frame: Box): [FramePoi
   return [{ x: from.x + enter * dx, y: from.y + enter * dy }, { x: from.x + leave * dx, y: from.y + leave * dy }];
 }
 
-/** The labels as one form field (absent when there are none). */
-export const shotLabelsField = (labels: readonly ShotLabel[]): string | undefined => (labels.length ? JSON.stringify(labels.slice(0, MAX_SHOT_LABELS)) : undefined);
-
-/** Back from the form: only sane labels (fractions, short plain text), at most 32. */
-export function shotLabelsOf(field: unknown): ShotLabel[] {
-  if (typeof field !== 'string') return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(field);
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(parsed)) return [];
-  const sane = (label: unknown): label is ShotLabel => {
-    const candidate = label as Partial<ShotLabel> | null;
-    return Boolean(candidate) && isFraction(candidate?.x) && isFraction(candidate?.y) && typeof candidate?.text === 'string' && SHOT_TEXT.test(candidate.text);
-  };
-  return parsed.every(sane) ? parsed.slice(0, MAX_SHOT_LABELS).map(({ x, y, text }: ShotLabel) => ({ x, y, text })) : [];
-}
-
 export const arPerimeterM = (sides: readonly Pick<ArSide, 'meters'>[]): number => sides.reduce((sum, side) => sum + side.meters, 0);
 
 /** The zone's summary chips: area always, volume only with a thickness, perimeter and sides when known. */
@@ -486,28 +464,11 @@ export function arLiveChips(frame: { sides?: readonly number[]; live?: number | 
   return [{ label: 'Trazado', value: `${decimalLabel(traced, 2)} m` }, { label: 'Esquinas', value: String(sides.length + 1) }];
 }
 
-const MAX_PANEL_LINES = 4;
-
 /**
- * The zone's figures in a corner of the photo, like José's reference app (15/11: «no dentro de la
- * figura»): the billed area and the perimeter. Not the volume: the thickness can be edited after
- * the photo is burned, and the photo would then contradict the billed m³ (audit 15/11).
+ * The zone's figures in a corner of its frame on the APK's screen, like José's reference app (15/11:
+ * «no dentro de la figura»): the billed area and the perimeter. Never burned in the photo (José 28/12).
+ * Not the volume: the thickness can be edited afterwards (audit 15/11).
  */
 export function arShotPanel(summary: { areaM2: number; perimeterM: number | null }): string[] {
   return arSummaryChips({ ...summary, volumeM3: null, sides: null }).map((chip) => `${chip.label} ${chip.value}`);
-}
-
-export const shotPanelField = (lines: readonly string[]): string | undefined => (lines.length ? JSON.stringify(lines.slice(0, MAX_PANEL_LINES)) : undefined);
-
-/** Back from the form: at most 4 short plain lines, or nothing. */
-export function shotPanelOf(field: unknown): string[] {
-  if (typeof field !== 'string') return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(field);
-  } catch {
-    return [];
-  }
-  const sane = Array.isArray(parsed) && parsed.length <= MAX_PANEL_LINES && parsed.every((line) => typeof line === 'string' && SHOT_TEXT.test(line));
-  return sane ? (parsed as string[]) : [];
 }

@@ -47,6 +47,9 @@ E2E_API_PORT=4053 E2E_HOOK_PORT=4063 E2E_OUT_DIR=<tu scratchpad>/e2e npx tsx scr
   `thread_of`…): Dali lo publica en #cotizaciones-qa y responde el mensaje con su `seq` (25/12). Con `client`
   (p. ej. `64b7f0c2a1b2c3d4e5f60901`, el de `E2E_DRIVE=1`, que tiene grupo de WhatsApp) va al canal de ese cliente;
   lo que llega al grupo queda en `<E2E_OUT_DIR>/whatsapp.json`.
+- La foto de una zona del IAA que el server reenvía al boleto de Portal (`/api/public/additional-area-upload/`)
+  queda entera en `<E2E_OUT_DIR>/iaa/` con sus campos al lado (`scripts/e2eArea.ts`, 28/12).
+  `E2E_API_PORT=… E2E_OUT_DIR=… npx tsx scripts/e2eAreaPhoto.ts` la prueba sin AR: contorno sí, cifras no.
 
 **Opción B: server y web contra bóveda** (`dev:local` lee el `.env` de la raíz). Son datos
 reales: solo QA marcado en el espacio Test. Según `ARCHITECTURE.spec.md` (línea ~3907) la laptop

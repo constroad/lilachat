@@ -171,20 +171,22 @@ describe('Portal’s final shape (23/12: strict v1, aspect required, pills with 
     });
   });
 
-  it('rides the geometry now that Portal draws it (211e564be), and the server burns everything when it does not fit', () => {
+  it('rides the geometry as data, and goes without it when it does not fit', () => {
     const geometry = '{"v":1,"esquinas":[],"lados":[]}';
     expect(ZONE_LAYER_TO_PORTAL).toBe(true);
     const sent = zoneGeometryWithLayer(geometry, layer)!;
     expect(JSON.parse(sent)).toMatchObject({ v: 1, mostrarMedidas: true });
-    expect(zoneStampLayer(layer, sent)).toMatchObject({ showMeasures: false, showCoords: false, summary: '' });
     const huge = JSON.stringify({ v: 1, esquinas: [], lados: [], nota: 'x'.repeat(4090) });
     expect(zoneGeometryWithLayer(huge, layer)).toBe(huge);
-    expect(zoneStampLayer(layer, huge)).toEqual(layer);
   });
 
-  it('once the geometry carries the layer, the server burns only the outline', () => {
+  it('the photo carries only the outline, whether or not the geometry took the layer (José 28/12: «solo deja las líneas y vértices»)', () => {
+    expect(zoneStampLayer(layer)).toMatchObject({ corners: layer.corners, showMeasures: false, showCoords: false, summary: '' });
+    expect(zoneStampLayer({ ...layer, showMeasures: true, showCoords: true })).toMatchObject({ showMeasures: false, showCoords: false, summary: '' });
+  });
+
+  it('the layer comes back from the geometry, for Portal\'s data', () => {
     const withLayer = JSON.stringify({ v: 1, ...zoneLayerFields(layer) });
-    expect(zoneStampLayer(layer, withLayer)).toMatchObject({ showMeasures: false, showCoords: false });
     expect(zoneLayerOf(withLayer)?.texts).toEqual(texts);
     expect(zoneLayerOf(withLayer)?.aspect).toBe(0.4621);
   });

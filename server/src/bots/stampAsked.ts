@@ -1,4 +1,4 @@
-import { cleanPlace, HOUR_STAMP, TIMEMARK_STAMP, shotLabelsOf, shotPanelOf, takenAtFrom, zoneLayerOf, type GeoPoint } from '@lilachat/shared';
+import { cleanPlace, HOUR_STAMP, TIMEMARK_STAMP, takenAtFrom, zoneLayerOf, type GeoPoint } from '@lilachat/shared';
 import { placeNameOf } from '../placeName.js';
 import type { PhotoStampAsked } from './botForms.js';
 
@@ -13,11 +13,11 @@ export function pointOf(fields: Record<string, unknown>): GeoPoint | null {
 function timemarkAsked(fields: Record<string, unknown>): PhotoStampAsked {
   const takenAt = takenAtFrom(fields.takenAt, new Date());
   const location = pointOf(fields);
-  const labels = shotLabelsOf(fields.labels);
-  const panel = shotPanelOf(fields.panel);
+  // An APK older than the layer still sends each side's meters (`labels`) and the figures (`panel`):
+  // they are not burned any more (José 28/12: «solo deja las líneas y vértices»).
   const place = cleanPlace(fields.place);
   const zone = zoneLayerOf(fields.zone);
-  return { timemark: { logo: fields.logo === '1', ...(labels.length ? { labels } : {}), ...(panel.length ? { panel } : {}), ...(zone ? { zone } : {}) }, ...(location ? { location } : {}), ...(takenAt ? { takenAt } : {}), ...(place ? { place } : {}) };
+  return { timemark: { logo: fields.logo === '1', ...(zone ? { zone } : {}) }, ...(location ? { location } : {}), ...(takenAt ? { takenAt } : {}), ...(place ? { place } : {}) };
 }
 
 /**

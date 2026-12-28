@@ -1,6 +1,5 @@
 import { HOUR_STAMP, type FormPhotoStamp, type GalleryStamp } from './appActions.js';
 import type { GeoPoint } from './appForms.js';
-import { shotLabelsField, shotPanelField } from './arArea.js';
 import { zoneLayerFields, type ZonePhotoLayer } from './zonePhotoLayer.js';
 
 /**
@@ -50,16 +49,6 @@ export function galleryStampOf(exif: ExifData | null | undefined, fallback: Date
 
 const pointFields = (point: GeoPoint) => ({ lat: String(point.lat), lng: String(point.lng), precision: String(point.precision) });
 
-const labelsFieldOf = (labels: Parameters<typeof shotLabelsField>[0] | undefined): Record<string, string> => {
-  const field = labels ? shotLabelsField(labels) : undefined;
-  return field ? { labels: field } : {};
-};
-
-const panelFieldOf = (panel: readonly string[] | undefined): Record<string, string> => {
-  const field = panel ? shotPanelField(panel) : undefined;
-  return field ? { panel: field } : {};
-};
-
 const placeFieldOf = (place: string | undefined): Record<string, string> => (place ? { place } : {});
 
 const zoneFieldOf = (zone: ZonePhotoLayer | undefined): Record<string, string> => (zone ? { zone: JSON.stringify(zoneLayerFields(zone)) } : {});
@@ -68,7 +57,7 @@ const zoneFieldOf = (zone: ZonePhotoLayer | undefined): Record<string, string> =
 export function stampFieldsOf(stamp: FormPhotoStamp | undefined): Record<string, string> {
   if (!stamp) return {};
   if (stamp === HOUR_STAMP) return { stamp: HOUR_STAMP };
-  if ('timemark' in stamp) return { stamp: TIMEMARK_STAMP, logo: stamp.logo ? '1' : '0', ...(stamp.point ? pointFields(stamp.point) : {}), ...(stamp.takenAt ? { takenAt: stamp.takenAt } : {}), ...labelsFieldOf(stamp.labels), ...panelFieldOf(stamp.panel), ...zoneFieldOf(stamp.zone), ...placeFieldOf(stamp.place ?? stamp.point?.place) };
+  if ('timemark' in stamp) return { stamp: TIMEMARK_STAMP, logo: stamp.logo ? '1' : '0', ...(stamp.point ? pointFields(stamp.point) : {}), ...(stamp.takenAt ? { takenAt: stamp.takenAt } : {}), ...zoneFieldOf(stamp.zone), ...placeFieldOf(stamp.place ?? stamp.point?.place) };
   if ('takenAt' in stamp) return { stamp: 'taken', takenAt: stamp.takenAt };
   return { stamp: '1', ...pointFields(stamp) };
 }

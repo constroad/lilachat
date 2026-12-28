@@ -13,7 +13,7 @@ import { useAreaWrite } from './useAreas';
 import { PlaceCard, ResultCard, ThicknessCard, usePlaceText, useReadings, useReveal, useZoneShot } from './ZoneParts';
 import { ProblemsCard, SidesCard, useSideTapes } from './ZoneSides';
 import type { ZonePlace } from './useZonePlace';
-import { withShotLabels, withZoneLayer, type CapturedEvidence } from '../useDriveUpload';
+import { withZoneLayer, type CapturedEvidence } from '../useDriveUpload';
 
 /**
  * José 23/12 («¿cómo edito los puntos que ya había marcado?»): a corner dragged on the clean AR frame lands
@@ -65,12 +65,12 @@ export function ArZoneScreen(props: Props) {
   const reveal = useReveal();
   // Only a real fault stops the save: no tape and a corner off the floor only warn (José 15/11).
   const fault = result.problems.find((problem) => !isArWarning(problem));
-  // The meters go on the AR's own frame only: a photo retaken with the camera has no corners (José 15/11).
+  // The meters show on the AR's own frame only, on this screen: a photo retaken with the camera has no corners (José 15/11).
   const frameShot = shot.shot && shot.shot === props.evidence ? zone.shot : undefined;
   const labels = frameShot ? arShotLabels(frameShot.corners, frameShot, result.sides) : [];
   // The figures go in a corner, never inside the zone (José 15/11, like his reference app).
   const panel = frameShot && result.areaM2 !== null ? arShotPanel({ areaM2: result.areaM2, perimeterM: arPerimeterM(result.sides) }) : [];
-  // José 22/12: on a clean AR frame the zone is a layer (outline always, meters outside, coordinates), drawn here and burned by the server.
+  // José 22/12: on a clean AR frame the zone is a layer (outline always, meters outside, coordinates) drawn here; the server burns only its outline (José 28/12).
   const layerCorners = frameShot && props.measured.clean ? layerCornersOf(frameShot.corners, frameShot) : null;
   const gpsPoint = props.place.point ?? shot.point;
   const layer: ZonePhotoLayer | null = layerCorners && result.areaM2 !== null ? { corners: layerCorners, texts: zoneSideTexts(result.sides.map((side) => side.meters)), summary: zoneSummaryLine({ areaM2: result.areaM2, perimeterM: arPerimeterM(result.sides), volumeM3: result.volumeM3, thicknessCm: result.thicknessCm }), coords: zoneCoordsLine(gpsPoint), aspect: frameShot ? frameShot.width / frameShot.height : 1, ...flags } : null;
@@ -81,7 +81,8 @@ export function ArZoneScreen(props: Props) {
     const gps = props.place.point ?? shot.point;
     const point = gps ? { lat: gps.lat, lng: gps.lng, precision: gps.precision } : null;
     const geometry = zoneGeometryWithLayer(zoneGeometryField(result), layer);
-    const photo = layer ? withZoneLayer(shot.shot, zoneStampLayer(layer, geometry), Boolean(geometry && zoneLayerOf(geometry))) : withShotLabels(shot.shot, labels, panel);
+    // José 28/12 («solo deja las líneas y vértices»): the photo carries only the outline and its corners; the meters ride the geometry.
+    const photo = layer ? withZoneLayer(shot.shot, zoneStampLayer(layer), Boolean(geometry && zoneLayerOf(geometry))) : shot.shot;
     const reportId = await write.save(areaCreateRequest(props.report, entryId, arAreaFigures(result), point, arMethodOf(result), 'apk', geometry), { place: placeText.value.trim(), note }, [photo]);
     if (reportId !== null) props.onSaved(reportId);
   };

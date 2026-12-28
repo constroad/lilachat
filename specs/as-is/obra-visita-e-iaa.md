@@ -126,7 +126,8 @@ mapa, «Para la ejecución». En escritorio la visita se abrirá en el editor 2.
 - **Módulo nativo** `app/modules/ar-measure` (ARCore 1.57, opcional en el manifiesto):
   `ArMeasureView.kt`, `MeasureRenderer.kt`, `TraceOverlay.kt`, `LabelOverlay.kt`,
   `FrameShot.kt`, `ArMeasureModule.kt`. Piso punteado, mira sobre el piso, metros en
-  vivo por lado, cierre por imán, foto del AR con los metros quemados.
+  vivo por lado, cierre por imán. La foto del AR es el cuadro limpio desde 0.1.199 (un APK más
+  viejo la guarda con su propio contorno y el número de cada lado, sin metros).
 - **Métodos:** `ar` («AR», sin wincha, desde 0.1.187), `ar-app` («AR + wincha») y foto +
   wincha. La wincha es opcional desde 0.1.186.
 - **Reglas** (`shared/src/arArea.ts`): área con la normal de Newell. Más de 3 % entre
@@ -138,7 +139,7 @@ mapa, «Para la ejecución». En escritorio la visita se abrirá en el editor 2.
   `tape-short`; `tape-contradicts` no guarda.
 - **Corregir después de guardar:** la zona manda `geometria` (`shared/src/zoneGeometry.ts`:
   `esquinas`, `lados`, `diagonales`). «Editar zona» recalcula con `zoneCorrectionOf`. La
-  foto conserva los metros del AR quemados (propuesta de Lilachat, José aún no confirma).
+  foto no lleva metros desde el 28/12 (ver «Foto solo con líneas y vértices»).
 - Espesor: lecturas en chips, promedio entre 1 y 50 cm. Opcional: la zona es m² por defecto.
 
 - **Medidas como capa (José 22–23/12, Aucallama; prototipo aprobado https://claude.ai/artifact/HkkUg7QPHLJdXcyu83coMF):**
@@ -146,21 +147,29 @@ mapa, «Para la ejecución». En escritorio la visita se abrirá en el editor 2.
   la foto, el texto de cada lado, el resumen «Área · Perímetro · Esp. · m³», las coordenadas con 5 decimales y ±m,
   y los interruptores `mostrarMedidas` / `mostrarCoordenadas`). `layoutZoneLabels` pone cada píldora FUERA
   de la zona con línea guía, sin tapar el sello ni el logo. El campo `zone` del sello (`stampFieldsOf`) la
-  lleva al server; `photoStamp.ts` quema el contorno y las esquinas SIEMPRE, las píldoras solo con
-  «Mostrar medidas», y el resumen SIEMPRE en un panel arriba a la izquierda dentro de la foto (José 23/12:
-  «todo ese resumen debería verse en la misma foto»), con las coordenadas debajo si su interruptor está
-  prendido (`zoneStampLines`, `zonePanelBox`, mismo panel de Portal: 4 % del ancho, máx. 78 %); el sello de
-  abajo lleva solo hora, fecha y lugar. En la APK `ZoneLayerPhoto` pinta el mismo panel, mide su caja para
-  que ninguna píldora la tape, y la lupa de zoom es un ícono abajo a la derecha.
-  Con `zone` ya no se queman `labels` ni `panel` (los quedan para APK viejos). Portal: contrato propuesto
+  lleva al server, que quema SOLO el contorno y las esquinas (ver «Foto solo con líneas y vértices»). En la
+  APK `ZoneLayerPhoto` pinta además las píldoras y el panel del resumen (`zoneStampLines`, `zonePanelBox`),
+  mide su caja para que ninguna píldora la tape, y la lupa de zoom es un ícono abajo a la derecha: eso queda
+  en la pantalla, no en la foto. Portal: contrato propuesto
   a su sesión el 23/12 y acordado: dentro de `geometria` v1 (estricta), `foto { aspecto, esquinas, rotulos
   [{t, x, y, ax, ay}], resumen?, coordenadas? }` en fracciones de la foto FINAL, más `mostrarMedidas` y
   `mostrarCoordenadas`; tope 4 096 caracteres (si no cabe va sin capa y se queman los metros). Portal
-  dibuja píldoras, resumen y coordenadas según los interruptores SOLO sobre la foto `captura` de la zona
-  (la foto del AR sube con el campo `captura=true`); el contorno lo quemamos nosotros. `zoneBurnLabels`
-  da el mismo lugar de las píldoras al server y a Portal. Prendido (`ZONE_LAYER_TO_PORTAL = true`) desde
-  que Portal desplegó la capa (sha 211e564be, 23/12): con la capa en `geometria` el server quema solo el
-  contorno (`zoneStampLayer` apaga píldoras, coordenadas y resumen); si no cabe en los 4 096, quema todo.
+  dibujaba píldoras, resumen y coordenadas sobre la foto `captura` de la zona (la foto del AR sube con
+  `captura=true` cuando la capa entró en `geometria`); desde el 27/12 Portal no dibuja nada de la capa
+  (su `AREA-ADICIONAL.as-is.md` §2.5) y la guarda como dato. `zoneBurnLabels` sigue dando el lugar de
+  cada píldora para `foto.rotulos`. Prendido (`ZONE_LAYER_TO_PORTAL = true`) desde 211e564be (23/12).
+- **Foto solo con líneas y vértices (José 28/12, IAA de Aucallama `6b2aff8ff41b9c15d2dfc063`: «te pedí
+  que quitaras el chip con la medida en cm y sigue allí; solo deja las líneas y vértices»):** la foto que
+  sube lleva el contorno y sus esquinas, y nada más: ni «1 · 1,34 m» por lado ni el recuadro «Área ·
+  Perímetro». Las cifras viven en las tablas del informe y viajan como dato en `geometria` igual que antes
+  (`lados`, `esquinas`, la capa). En el server `photoStamp.ts` quema la capa con `zoneOutlineSvg` (contorno
+  y esquinas) sin mirar sus interruptores, y ya no tiene píldoras ni paneles; `stampAsked.ts` ignora los
+  `labels` y `panel` que todavía manda un APK anterior a la capa (≤ 0.1.198). En la APK `zoneStampLayer`
+  apaga medidas, coordenadas y resumen siempre, y una foto sin capa sube sin rótulos (`withShotLabels`
+  borrado). Lo arregla el server para TODOS los APK desde su deploy; la OTA alinea la pantalla. Límites:
+  las fotos ya subidas conservan sus cifras (la evidencia no se re-edita); un APK ≤ 0.1.198 guarda su
+  cuadro con su propio contorno y el NÚMERO de cada lado (`shotLabelsOf` de `MeasureRenderer.kt`, nativo),
+  que solo se quita actualizando a 0.1.199. Sello de abajo (hora, fecha, lugar) sin cambios.
 - **Mover esquinas y wincha en la píldora (José 23/12, prototipo v7 aprobado):** en la zona recién medida,
   «Mover esquinas» (fila de `LayerSwitches`) congela el encuadre y la esquina sigue al dedo 1 a 1 desde donde se
   agarró, con lupa ×3 encima; el scroll se detiene mientras tanto. La esquina cae al piso por la homografía
@@ -195,12 +204,12 @@ mapa, «Para la ejecución». En escritorio la visita se abrirá en el editor 2.
   `clean: true`. Con foto limpia `ArZoneScreen` arma la capa (`layerCornersOf` + `zoneSideTexts` +
   `zoneSummaryLine` + `zoneCoordsLine`) y la manda con `withZoneLayer`; `ArPlanCard` la muestra con
   `ZoneLayerPhoto.tsx` (caja de 320 abierta en la zona, «Acercar a la zona» / «Ver foto completa»,
-  contorno siempre, píldoras fuera) y `LayerSwitches` («Mostrar medidas», «Coordenadas»).
+  contorno siempre, píldoras fuera) y `LayerSwitches` («Mostrar medidas», «Coordenadas»; desde el 28/12
+  son de la pantalla: su nota dice «La foto del informe lleva solo el contorno y sus esquinas; las medidas
+  van en las tablas»).
 - **Editar zona:** el espesor y el resultado (m², m³) van primero, arriba de la foto (José 23/12: «¿dónde
   edito para agregar el espesor y ver los m³?»); la foto guardada mide hasta 300 de alto.
-- **Pendiente:** los interruptores en «Editar zona», el informe y el PDF de Portal esperan su contrato
-  (la foto ya guardada trae los metros quemados según el interruptor al guardarla). Requiere APK nuevo
-  (cambio nativo), no solo OTA.
+- **Pendiente:** ninguno de la foto. Las fotos guardadas antes del 28/12 traen los metros quemados.
 
 **Web/PWA** (`web/src/spaces/clients/areas/AreasWeb.tsx`):
 - Banner la-11 «Se mide en el APK». «Abrir en el APK» es un `intent:` de Android que abre
@@ -212,7 +221,7 @@ mapa, «Para la ejecución». En escritorio la visita se abrirá en el editor 2.
 **Server:** `server/src/bots/areaForms.ts`, kinds `area_create`, `area_remove`,
 `area_edit` → `registrar_area_adicional` (`crear`, `quitar`, `editar`). `ar-app` solo con
 `source: 'apk'`. Las fotos van con el ticket que Portal devuelve en `data.upload` (30 min).
-La foto del AR se reenvía con sus rótulos (el único caso que quema rótulos).
+La foto del AR se reenvía sellada con su contorno y esquinas, sin rótulos (28/12).
 
 **Shared:** `additionalArea.ts`, `areaMeasure.ts`, `arArea.ts`, `photoArea.ts`,
 `zoneAdjust.ts`, `zoneGeometry.ts`, `formFilesWrite.ts`.
@@ -257,6 +266,8 @@ caracteres (7916351), la única excepción al tope de 200.
 - **16/11** Geometría a Portal; lados con candado y diagonales; corregir una zona AR
   guardada con la wincha (E2E en el emulador, OTA 5a18adca).
 - **20/11** El ⚡ del espacio en el APK abre «Datos» de la visita nueva, como la web.
+- **28/12** La foto de la zona AR sube solo con el contorno y sus esquinas: sin metros por lado ni
+  recuadro de área y perímetro, en el server para todo APK y en la APK por OTA.
 
 ## 5. Diseños de Stitch relacionados
 
@@ -317,6 +328,13 @@ El inventario dice «sin implementar» en todas las la-*: está desactualizado (
 - **Maestro:** no hay flujo de visita ni de IAA (verificado).
 - **E2E documentados:** web VIS-2026-0073, APK VIS-2026-0075/0077/0078 (14/11); IAA en
   el emulador solo por foto + wincha y por «Editar zona» (TES-IAA, 16/11).
+- **Foto de la zona AR (28/12):** `scripts/e2eAreaPhoto.ts` contra el arnés (`E2E_OUT_DIR=… npx tsx
+  scripts/e2e-dali.ts`): manda por el `POST /api/stamped-forward` real una foto base, una con la capa
+  (APK 0.1.199) y una con `labels` y `panel` (APK viejo); el boleto IAA del arnés (`e2eArea.ts`) guarda
+  cada archivo en `<E2E_OUT_DIR>/iaa/` y el script exige el contorno quemado y nada donde iban píldoras y
+  panel. En verde el 28/12; la foto se miró. El AR no corre en el emulador ARM (ver §6), así que la
+  captura en sí no tiene E2E en el emulador. Tests: `photoStamp.test.ts` y `stampedForward.test.ts`
+  (server), `zonePhotoLayer.test.ts` (shared).
 
 - **20/11** · lv02: el chip de la foto del punto dice la hora de la lectura y la precisión, «09:58 · GPS ±4 m»
   (`pointGpsChip`, hora de Lima), en web y APK.

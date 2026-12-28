@@ -37,6 +37,7 @@ import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.
 import { LILA_CLIENT_ID, LILA_EVENTS_PATH, voiceDoor, VOICE_ON } from './e2eVoice.js';
 import { motionDoor, setMotionContext } from './e2eMotion.js';
 import { DRIVE_ON, DRIVE_UPLOAD_PATH, driveAnswer, receiveDriveUpload, seedDriveClient } from './e2eDrive.js';
+import { AREA_UPLOAD_PATH, receiveAreaUpload } from './e2eArea.js';
 import { PLANTA_ON, PLANTA_SHORTCUTS, plantaAnswer, plantaPortalAnswer, seedPlantaClient } from './e2ePlanta.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../server', import.meta.url));
@@ -187,8 +188,15 @@ async function openAppChat(): Promise<unknown> {
 function startHook() {
   createServer((req, res) => {
     let raw = '';
-    req.on('data', (chunk: Buffer) => (raw += chunk.toString()));
+    // A photo is binary: the IAA ticket reads the chunks, the rest the text.
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => (chunks.push(chunk), (raw += chunk.toString())));
     req.on('end', () => {
+      // The AR zone photo our server forwards to Portal's IAA ticket (`e2eArea.ts`, José 28/12).
+      if (req.method === 'POST' && req.url?.startsWith(AREA_UPLOAD_PATH)) {
+        void receiveAreaUpload(Buffer.concat(chunks), String(req.headers['content-type'] ?? ''), OUT_DIR).then((landed) => res.writeHead(landed.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(landed.body)));
+        return;
+      }
       if (VOICE_ON && voiceDoor(req, raw, res, OUT_DIR)) return;
       // Writing, a card that changes and a long wait, live (`e2eMotion.ts`, José 17/12).
       if (motionDoor(req, res, call)) return;

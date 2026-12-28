@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { documentTypeOf, DRIVE_DOCUMENT_MIME_TYPES, DRIVE_PASTE_EMPTY, DRIVE_QUEUED, DRIVE_UPLOAD_DONE, driveJobLabel, newFieldJob, watchFieldRun, type BurstReceipt, type FieldJob, type FieldJobFile, type FieldRunWatch, DRIVE_VIDEO_SECONDS, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, OBSERVATION_VIDEO_SECONDS, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type EvidenceFile, type ManualPhotoUpload, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps, type AreaCreateRequest, type AreaEditRequest, type AreaRemoveRequest, stampFieldsOf, type GeoPoint, type ShotLabel, type TimemarkStampAsked, type ZonePhotoLayer, UNIT_VIDEO_CAMERA_TITLE, UNIT_VIDEO_SECONDS, unitVideoLengthRefusal } from '@lilachat/shared';
+import { documentTypeOf, DRIVE_DOCUMENT_MIME_TYPES, DRIVE_PASTE_EMPTY, DRIVE_QUEUED, DRIVE_UPLOAD_DONE, driveJobLabel, newFieldJob, watchFieldRun, type BurstReceipt, type FieldJob, type FieldJobFile, type FieldRunWatch, DRIVE_VIDEO_SECONDS, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, OBSERVATION_VIDEO_SECONDS, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type EvidenceFile, type ManualPhotoUpload, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps, type AreaCreateRequest, type AreaEditRequest, type AreaRemoveRequest, stampFieldsOf, type GeoPoint, type TimemarkStampAsked, type ZonePhotoLayer, UNIT_VIDEO_CAMERA_TITLE, UNIT_VIDEO_SECONDS, unitVideoLengthRefusal } from '@lilachat/shared';
 import * as FileSystem from 'expo-file-system/legacy';
 import { submitAppForm } from '../../chat/commands/commandsApi';
 import { openCamera, type CapturedShot } from '../../chat/camara/cameraRequests';
@@ -280,13 +280,6 @@ export function withZoneLayer(evidence: CapturedEvidence, zone: ZonePhotoLayer, 
   // Portal draws the layer only on the zone's `captura` photo (23/12): this one, once the geometry carries it.
   const fields = capture ? { ...evidence.file.fields, captura: 'true' } : evidence.file.fields;
   return { ...evidence, file: { ...evidence.file, ...(fields ? { fields } : {}), source: { ...evidence.file.source, stamp: { ...stamp, zone } } } };
-}
-
-/** The AR shot with each side's meters for the server to burn (José 15/11); another photo goes as it is. */
-export function withShotLabels(evidence: CapturedEvidence, labels: readonly ShotLabel[], panel: readonly string[] = []): CapturedEvidence {
-  const stamp = evidence.file.source.stamp;
-  if (!stamp || (!labels.length && !panel.length)) return evidence;
-  return { ...evidence, file: { ...evidence.file, source: { ...evidence.file.source, stamp: { ...stamp, labels, panel } } } };
 }
 
 /** An observation's write from this phone: the run of the client's app, its answer, and each file straight to Portal. */

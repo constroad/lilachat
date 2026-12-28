@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arCornerName, arDiagonalRows, arAimLine, arAreaFigures, arAreaOf, arMethodOf, arPerimeterM, arShotLabels, arSummaryChips, arLiveChips, arShotPanel, shotPanelField, shotPanelOf, shotLabelsField, shotLabelsOf, arLiveLabel, arPlanOf, arProblemLine, arScanProgress, closedRing, isArWarning, visibleRuns, type ArPoint } from './arArea.js';
+import { arCornerName, arDiagonalRows, arAimLine, arAreaFigures, arAreaOf, arMethodOf, arPerimeterM, arShotLabels, arSummaryChips, arLiveChips, arShotPanel, arLiveLabel, arPlanOf, arProblemLine, arScanProgress, closedRing, isArWarning, visibleRuns, type ArPoint } from './arArea.js';
 
 /** A flat 2 m × 1,5 m rectangle on the floor (ARCore: y is up, meters). */
 const rectangle: ArPoint[] = [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }, { x: 2, y: 0, z: 1.5 }, { x: 0, y: 0, z: 1.5 }];
@@ -424,16 +424,6 @@ describe('the photo\'s meters (José 15/11: «no se muestra el metraje», like h
     expect(arShotLabels(corners, { width: 0, height: 0 }, [side(0, 1), side(1, 1), side(2, 1), side(3, 1)])).toEqual([]);
   });
 
-  it('travels as one form field and comes back only when it is sane', () => {
-    const labels = [{ x: 0.5, y: 0.1, text: '1 · 0,80 m' }];
-    expect(shotLabelsOf(shotLabelsField(labels))).toEqual(labels);
-    expect(shotLabelsOf('[{"x":2,"y":0.1,"text":"1 · 0,80 m"}]')).toEqual([]);
-    expect(shotLabelsOf('[{"x":0.5,"y":0.1,"text":"<script>"}]')).toEqual([]);
-    expect(shotLabelsOf('nope')).toEqual([]);
-    expect(shotLabelsOf(JSON.stringify(Array.from({ length: 40 }, () => labels[0])))).toHaveLength(32);
-    expect(shotLabelsField([])).toBeUndefined();
-  });
-
   it('the perimeter is the sum of the final sides', () => {
     expect(arPerimeterM([side(0, 0.8), side(1, 0.85), side(2, 0.67), side(3, 0.62)])).toBeCloseTo(2.94, 5);
   });
@@ -461,19 +451,10 @@ describe('the AR\'s live chips (José 15/11: «chips de resumen», like his refe
   });
 });
 
-describe('the photo\'s summary in a corner (José 15/11: «no dentro de la figura», like his reference app)', () => {
+describe('the frame\'s summary in a corner on the screen (José 15/11: «no dentro de la figura», like his reference app)', () => {
   it('area and perimeter, one line each; never the volume, which an edit can change after the photo', () => {
     expect(arShotPanel({ areaM2: 2.27, perimeterM: 7.65 })).toEqual(['Área 2,27 m²', 'Perímetro 7,65 m']);
     expect(arShotPanel({ areaM2: 2.27, perimeterM: null })).toEqual(['Área 2,27 m²']);
-  });
-
-  it('travels as one field and comes back only when sane', () => {
-    const panel = ['Área 2,27 m²', 'Perímetro 7,65 m'];
-    expect(shotPanelOf(shotPanelField(panel))).toEqual(panel);
-    expect(shotPanelOf('["<b>"]')).toEqual([]);
-    expect(shotPanelOf(JSON.stringify(['a', 'b', 'c', 'd', 'e']))).toEqual([]);
-    expect(shotPanelOf(42)).toEqual([]);
-    expect(shotPanelField([])).toBeUndefined();
   });
 });
 

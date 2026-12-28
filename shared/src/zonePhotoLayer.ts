@@ -3,10 +3,10 @@ import { timemarkLayoutOf, timemarkLogoBoxOf } from './timemarkStamp.js';
 
 /**
  * The measures of an IAA zone as a LAYER over its clean photo (José 22/12, Aucallama: the pills
- * covered the pothole). The outline always shows; each side's meters sit OUTSIDE the zone with a
- * leader line back to its side; the figures and the coordinates go in the stamp. «Mostrar medidas»
- * and «Coordenadas» switch them, the same in the photo, the report and the PDF. PURE: the app
- * draws it live, the server burns it, Portal reads it.
+ * covered the pothole). On the APK's screen the outline always shows and each side's meters sit
+ * OUTSIDE the zone with a leader line, with «Mostrar medidas» and «Coordenadas». The uploaded photo
+ * carries only the outline and its corners (José 28/12: «solo deja las líneas y vértices»): the rest
+ * rides `geometria` as data. PURE: the app draws it live, the server burns the outline, Portal keeps it.
  */
 export type LayerPoint = { x: number; y: number };
 export type LayerRect = { x: number; y: number; width: number; height: number };
@@ -124,8 +124,9 @@ const MIN_PILL_PX = 12;
 const STAMP_LINE_EM = 1.35;
 
 /**
- * The pills on the photo as it is burned and uploaded (the server burns them; Portal reads where they
- * are): the stamp's own type size, clear of the stamp at the bottom left and the logo at the top right.
+ * Where each side's pill would sit on the uploaded photo, in the stamp's own type size, clear of the
+ * stamp at the bottom left and the logo at the top right: `geometria.foto.rotulos` for Portal. Nobody
+ * burns them since José 28/12 («solo deja las líneas y vértices»).
  */
 export function zoneBurnLabels(layer: ZonePhotoLayer, frame: { width: number; height: number }): PlacedLabel[] {
   const look = timemarkLayoutOf(frame.width, frame.height);
@@ -206,7 +207,7 @@ export function zoneStampLines(layer: Pick<ZonePhotoLayer, 'summary' | 'coords' 
 }
 
 /** Portal's panel (23/12): top left, 4 % of the width for its type, at most 78 % wide, padding 0.7 em, rows of 1.25 em. */
-export const PANEL_FONT_SHARE = 0.04;
+const PANEL_FONT_SHARE = 0.04;
 const PANEL_WIDTH_SHARE = 0.78;
 const PANEL_INSET_SHARE = 0.025;
 const PANEL_PAD_EM = 0.7;
@@ -284,8 +285,8 @@ function saneShape(photo: Raw): { corners: LayerPoint[]; texts: string[] } | nul
 }
 
 /**
- * Portal draws the zone's meters and coordinates itself once it ships the layer (23/12): then the
- * geometry carries it and the server burns only the outline. Portal shipped it on 23/12 (211e564be).
+ * The layer rides `geometria` as data since Portal took it (23/12, 211e564be). Portal draws none of it
+ * since 27/12, and the server burns only the outline (José 28/12): the figures live in the tables.
  */
 export const ZONE_LAYER_TO_PORTAL = true;
 const GEOMETRY_MAX = 4096;
@@ -299,8 +300,11 @@ export function zoneGeometryWithLayer(geometry: string | undefined, layer: ZoneP
   return merged.length <= GEOMETRY_MAX ? merged : geometry;
 }
 
-/** What the server burns: everything while it is ours to draw; only the outline once Portal draws the rest. */
-export const zoneStampLayer = (layer: ZonePhotoLayer, geometrySent: string | undefined): ZonePhotoLayer => (geometrySent && zoneLayerOf(geometrySent) ? { ...layer, showMeasures: false, showCoords: false, summary: '' } : layer);
+/**
+ * What the server burns on the photo: the outline and its corners, nothing else (José 28/12, IAA of
+ * Aucallama: «solo deja las líneas y vértices»). The meters and the figures go as data in `geometria`.
+ */
+export const zoneStampLayer = (layer: ZonePhotoLayer): ZonePhotoLayer => ({ ...layer, showMeasures: false, showCoords: false, summary: '' });
 
 /** Back from `geometria` (a string or parsed): the layer when it is sane, else null (an old zone, a photo without corners). */
 export function zoneLayerOf(raw: unknown): ZonePhotoLayer | null {

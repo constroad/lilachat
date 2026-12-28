@@ -250,8 +250,8 @@ function ZoneStamp({ place }: { place?: string | null }) {
 }
 
 /**
- * «Mostrar medidas», «Coordenadas» (José 22/12: what the photo, the report and the PDF show) and
- * «Mover esquinas» (José 23/12), as One UI rows of one card.
+ * «Mostrar medidas», «Coordenadas» (José 22/12) and «Mover esquinas» (José 23/12), as One UI rows of
+ * one card. Since José 28/12 the two switches are for this screen: the photo carries only the outline.
  */
 export function LayerSwitches({ flags, onChange, moving, onMoving }: { flags: ZoneLayerFlags; onChange: (flags: ZoneLayerFlags) => void; moving?: boolean; onMoving?: (moving: boolean) => void }) {
   return (
@@ -261,7 +261,7 @@ export function LayerSwitches({ flags, onChange, moving, onMoving }: { flags: Zo
         <FormSwitch testID="mostrar-coordenadas" Icon={MapPin} title="Coordenadas" detail="Debajo del resumen, con su precisión" value={flags.showCoords} onChange={(value) => onChange({ ...flags, showCoords: value })} />
         {onMoving ? <FormSwitch testID="mover-esquinas" Icon={Move} title="Mover esquinas" detail={moving ? 'Arrastra una esquina; la lupa muestra dónde cae' : 'Afina un punto que quedó corrido'} value={Boolean(moving)} onChange={onMoving} /> : null}
       </FormCard>
-      <FormHint align="left" text="La foto se guarda limpia. El contorno siempre se ve; los metros y las coordenadas se prenden o apagan aquí, en el informe y en el PDF. Toca una medida para ponerle la wincha." />
+      <FormHint align="left" text="La foto del informe lleva solo el contorno y sus esquinas; las medidas van en las tablas. Estos interruptores son para esta pantalla. Toca una medida para ponerle la wincha." />
     </View>
   );
 }

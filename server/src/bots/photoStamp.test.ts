@@ -93,39 +93,25 @@ describe('stampTimemark', () => {
 });
 
 /** José 15/11 («no se muestra el metraje»): each side's meters burned at its middle, like his reference app. */
-describe('the AR photo\'s meters', () => {
+describe('an old APK\'s AR photo (José 28/12: «solo deja las líneas y vértices»)', () => {
   const stamp = { hour: '07:42', date: '15/11/2026', weekday: 'domingo', address: null, coords: null };
   const whiteOf = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: '#ffffff' } }).jpeg().toBuffer();
 
-  it('a dark pill with the meters at each label\'s place, nothing where there is none', async () => {
+  it('burns no pill with the meters where the labels were, and no panel with the figures at the top right', async () => {
+    // Arrange: an APK older than the layer still sends each side's meters and the figures.
+    const asked = stampAskedOf({ stamp: 'timemark', logo: '0', labels: '[{"x":0.5,"y":0.3,"text":"1 · 0,80 m"}]', panel: '["Área 2,27 m²","Perímetro 7,65 m"]' });
     // Act
-    const stamped = await stampTimemark(await whiteOf(600, 800), stamp, null, { labels: [{ x: 0.5, y: 0.3, text: '1 · 0,80 m' }] });
-    // Assert
+    const stamped = await stampTimemark(await whiteOf(600, 800), stamp, null, asked?.timemark);
+    // Assert: white where the pill and the panel used to be.
     const { data, info } = await sharp(stamped.bytes).raw().toBuffer({ resolveWithObject: true });
     const at = (x: number, y: number) => data[(y * info.width + x) * info.channels]!;
-    expect(at(260, 240)).toBeLessThan(90);
-    expect(at(300, 120)).toBeGreaterThan(240);
+    expect(at(260, 240)).toBeGreaterThan(240);
+    expect(at(300, 240)).toBeGreaterThan(240);
+    expect(at(600 - 30, 30)).toBeGreaterThan(240);
   });
 
-  it('the figures go in a dark panel at the top right, not inside the zone (José 15/11)', async () => {
-    // Act
-    const stamped = await stampTimemark(await whiteOf(600, 800), stamp, null, { panel: ['Área 2,27 m²', 'Perímetro 7,65 m'] });
-    // Assert: dark at the top right corner's panel, white at the top left and the middle.
-    const { data, info } = await sharp(stamped.bytes).raw().toBuffer({ resolveWithObject: true });
-    const at = (x: number, y: number) => data[(y * info.width + x) * info.channels]!;
-    expect(at(600 - 30, 30)).toBeLessThan(90);
-    expect(at(20, 30)).toBeGreaterThan(240);
-    expect(at(300, 400)).toBeGreaterThan(240);
-  });
-
-  it('the upload\'s panel reaches the stamp only when it is sane', () => {
-    expect(stampAskedOf({ stamp: 'timemark', logo: '0', panel: '["Área 2,27 m²"]' })).toMatchObject({ timemark: { panel: ['Área 2,27 m²'] } });
-    expect(stampAskedOf({ stamp: 'timemark', logo: '0', panel: '["<b>"]' })).toEqual({ timemark: { logo: false } });
-  });
-
-  it('the upload\'s labels reach the stamp only when they are sane', () => {
-    expect(stampAskedOf({ stamp: 'timemark', logo: '0', labels: '[{"x":0.5,"y":0.3,"text":"1 · 0,80 m"}]' })).toMatchObject({ timemark: { logo: false, labels: [{ x: 0.5, y: 0.3, text: '1 · 0,80 m' }] } });
-    expect(stampAskedOf({ stamp: 'timemark', logo: '0', labels: '[{"x":9,"y":0.3,"text":"x"}]' })).toEqual({ timemark: { logo: false } });
+  it('an upload\'s labels and panel never reach the stamp', () => {
+    expect(stampAskedOf({ stamp: 'timemark', logo: '0', labels: '[{"x":0.5,"y":0.3,"text":"1 · 0,80 m"}]', panel: '["Área 2,27 m²"]' })).toEqual({ timemark: { logo: false } });
   });
 });
 
@@ -185,32 +171,30 @@ describe('the AR zone layer burned on the photo', () => {
     return (x: number, y: number) => data[(y * info.width + x) * info.channels]!;
   };
 
-  it('draws the outline and leaves the inside of the zone clean, with the pills outside', async () => {
+  it('draws the outline and its corners and leaves the inside of the zone clean', async () => {
     // Act
     const at = await pixels((await stampTimemark(await whiteOf(600, 800), stamp, null, { zone })).bytes);
-    // Assert: the top side is drawn, the middle of the zone stays white, a pill sits above the zone.
+    // Assert: the top side is drawn, the middle of the zone stays white, and the corner's dot (white
+    // in the middle, over the line) sits on the top left corner: without it that pixel is the line's lilac.
     expect(at(300, 320)).toBeLessThan(200);
+    expect(at(240, 320)).toBeGreaterThan(240);
     expect(at(300, 380)).toBeGreaterThan(240);
-    const above = Array.from({ length: 60 }, (_, i) => at(300, 260 + i));
-    expect(Math.min(...above)).toBeLessThan(90);
   });
 
-  it('with «Mostrar medidas» off keeps the outline and burns no pill', async () => {
+  it('burns no pill with the meters, even with «Mostrar medidas» on (José 28/12: the figures live in the tables)', async () => {
     // Act
-    const at = await pixels((await stampTimemark(await whiteOf(600, 800), stamp, null, { zone: { ...zone, showMeasures: false } })).bytes);
+    const at = await pixels((await stampTimemark(await whiteOf(600, 800), stamp, null, { zone })).bytes);
+    // Assert: white above, below and beside the zone, where the side pills went.
+    const around = [...Array.from({ length: 70 }, (_, i) => at(300, 245 + i)), ...Array.from({ length: 70 }, (_, i) => at(300, 450 + i)), ...Array.from({ length: 90 }, (_, i) => at(140 + i, 380)), ...Array.from({ length: 90 }, (_, i) => at(370 + i, 380))];
+    expect(Math.min(...around)).toBeGreaterThan(200);
+  });
+
+  it('burns no panel with the area, the perimeter or the coordinates at the top left', async () => {
+    // Act
+    const at = await pixels((await stampTimemark(await whiteOf(600, 800), stamp, null, { zone })).bytes);
     // Assert
-    expect(at(300, 320)).toBeLessThan(200);
-    const above = Array.from({ length: 60 }, (_, i) => at(300, 250 + i));
-    expect(Math.min(...above)).toBeGreaterThan(200);
-  });
-
-  it('burns the figures in a panel at the top left, and none once Portal draws them', async () => {
-    // Act
-    const own = await pixels((await stampTimemark(await whiteOf(600, 800), stamp, null, { zone })).bytes);
-    const portal = await pixels((await stampTimemark(await whiteOf(600, 800), stamp, null, { zone: { ...zone, summary: '', showCoords: false } })).bytes);
-    // Assert: the panel's dark box sits at the top left, clear of the zone.
-    expect(own(20, 20)).toBeLessThan(90);
-    expect(portal(20, 20)).toBeGreaterThan(240);
+    const panel = Array.from({ length: 40 }, (_, i) => at(15 + i * 10, 40));
+    expect(Math.min(...panel)).toBeGreaterThan(240);
   });
 
   it('the upload\'s zone reaches the stamp only when it is sane', () => {

@@ -98,7 +98,7 @@ la búsqueda y las tarjetas de enlace. Hilos, medios, agenda y stickers tienen s
 - Eliminar para todos: solo el autor; un admin borra la tarjeta de una app (13/11). Motor `shared/src/eliminarMensaje.ts`.
 - Lo borrado se vacía de verdad: texto, sobre y archivo (`camposDeLapida`).
 - La vista previa de la lista dice «Se eliminó este mensaje» (`TEXTO_ELIMINADO`, en cursiva) en vivo, al que borró y al otro. Lista personal: `ChatListScreen.tsx` con `aplicarBorradoALista`. Lista de un espacio y bandeja de Dali: `spaces/useSpaceChatsLive.ts` escucha `msg.deleted` desde el 03/12 y aplica `applyLiveChatEvent` (`shared/src/listaEnVivo.ts`).
-- Eliminar para mí: se oculta en todos mis dispositivos (13/11): `ocultos.ts`, `hiddenRows.ts`.
+- Eliminar para mí: se oculta en todos mis dispositivos (13/11): `ocultos.ts`, `hiddenRows.ts`. Lo que llega de la red sin una lista de números no suma nada (`mergeHidden`, 27/12: una respuesta sin `seqs` tumbaba el chat en 0.1.195).
 - Reenviar: `reenviar/ForwardScreen.tsx` (frecuentes, recientes y elegidos), `frecuenciasDeEnvio.ts`. Sus dos campos (buscar y «Añadir un mensaje…») usan `defaultValue`, no `value` (José 18/12: con `value` el teclado devolvía texto viejo y corregir una palabra en medio lo desordenaba).
   También desde el visor de fotos y videos (06/12): ver `chat-medios-y-archivos.md`.
 - Compartir hacia Lilachat desde otra app: `reenviar/IncomingShareHost.tsx`, `incomingShare.ts`.

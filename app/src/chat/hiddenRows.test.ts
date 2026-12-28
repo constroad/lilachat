@@ -25,4 +25,13 @@ describe('mergeHidden', () => {
     expect(mergeHidden(current, [2, 5])).toBe(current);
     expect(mergeHidden(current, [])).toBe(current);
   });
+
+  it('keeps the SAME set when the server answers without a list (crash of 27/12/2026)', () => {
+    const current = new Set([2]);
+
+    expect(mergeHidden(current, undefined)).toBe(current);
+    expect(mergeHidden(current, null)).toBe(current);
+    expect(mergeHidden(current, { seqs: [3] })).toBe(current);
+    expect([...mergeHidden(current, [3, 'x', null])]).toEqual([2, 3]);
+  });
 });

@@ -111,6 +111,16 @@ describe.skipIf(!canDraw)('convertCad with broken plans', () => {
     expect(counts?.strays).toBe(675);
   }, CONVERT_TIMEOUT_MS);
 
+  it('José 29/12: two lone marks far to the sides do not shrink a plan view and its profile', async () => {
+    // Arrange: plan and profile 10,000 wide with a gap between them; one mark 5,000 left, one 5,000 right.
+    const job = await jobOf('marcas-sueltas.dxf');
+    // Act
+    const counts = await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+    expect(counts?.strays).toBe(2);
+  }, CONVERT_TIMEOUT_MS);
+
   it('solids, a dense hatch, 3D faces, a mesh and a spline print quickly (the hatch as a fill)', async () => {
     // Arrange
     const job = await jobOf('geometria-pesada.dxf');

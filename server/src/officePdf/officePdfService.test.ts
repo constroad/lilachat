@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
 import { OFFICE_CONVERT_MAX_BYTES, OFFICE_PDF_TEXT } from '@lilachat/shared';
 import { createHash } from 'node:crypto';
-import { cachedPdfPath, convertDocument, OFFICE_FAILURE, OfficePdfError, officePdfOf, type ConvertJob, type OfficePdfDeps } from './officePdfService.js';
+import { cachedPdfPath, convertDocument, PDF_CACHE_VERSION, OFFICE_FAILURE, OfficePdfError, officePdfOf, type ConvertJob, type OfficePdfDeps } from './officePdfService.js';
 import { findChrome, findSoffice } from './pdfEngines.js';
 
 let cacheDir: string;
@@ -40,6 +40,7 @@ describe('officePdfOf', () => {
     const outcome = await officePdfOf(docx, deps);
     // Assert
     expect(cachedPdfPath(cacheDir, docx.url)).not.toBe(unversioned);
+    expect(PDF_CACHE_VERSION).toBe('cad-3');
     expect(outcome.ok && (await readFile(outcome.path, 'utf8'))).toBe('%PDF-1.4 fake');
     expect(deps.convert).toHaveBeenCalledTimes(1);
   });

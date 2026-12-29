@@ -226,6 +226,21 @@ def utm_plan_with_mirrored_labels():
     doc.saveas(FOLDER / "utm-etiquetas-espejo.dxf")
 
 
+def plan_with_lone_marks():
+    """A plan view and its profile side by side, and two lone marks far to each side (José's sheet, 29/12): the marks
+    stretched the fit twice as wide and the plan printed small."""
+    doc = ezdxf.new("R2018")
+    msp = doc.modelspace()
+    for left in (0, 6000):
+        for step in range(40):
+            msp.add_line((left + step * 100, 0), (left + step * 100, 2000))
+        msp.add_lwpolyline([(left, 0), (left + 4000, 0), (left + 4000, 2000), (left, 2000)], close=True)
+        msp.add_text("PERFIL" if left else "PLANTA", dxfattribs={"height": 150}).set_placement((left + 200, 2200))
+    msp.add_circle((-5000, 1000), 20)
+    msp.add_line((15000, 1000), (15030, 1030))
+    doc.saveas(FOLDER / "marcas-sueltas.dxf")
+
+
 def scale_plan(entity_count):
     """A plan the size of a Civil 3D sheet (José's had 35,560 entities): lines, polylines, texts, blocks, hatches, dims."""
     doc = ezdxf.new("R2018", setup=True)
@@ -259,5 +274,5 @@ def scale_plan(entity_count):
 if len(sys.argv) > 2:
     scale_plan(int(sys.argv[2]))
     sys.exit(0)
-for make in (utm_plan_with_mirrored_labels, custom_objects, broken_xdata, broken_references, broken_entities, fonts_and_scripts, missing_xref, paper_space_only, stray_and_hidden, heavy_geometry, old_codepage_and_binary):
+for make in (plan_with_lone_marks, utm_plan_with_mirrored_labels, custom_objects, broken_xdata, broken_references, broken_entities, fonts_and_scripts, missing_xref, paper_space_only, stray_and_hidden, heavy_geometry, old_codepage_and_binary):
     make()

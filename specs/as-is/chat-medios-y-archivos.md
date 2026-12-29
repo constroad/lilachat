@@ -333,13 +333,16 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
       (`unmeasured`). Las capas apagadas o congeladas y las entidades invisibles no cuentan ni se dibujan.
     - Encuadre (con 50 entidades o más; lo que se deja fuera se cuenta en `strays`): si un hueco vacío entre los
       centros mide más de 3 veces el grupo más grande, el dibujo se parte ahí y queda el grupo con más trazo (líneas,
-      arcos, círculos, polilíneas, sombreados, sólidos…), y así hasta que no haya otro hueco. Luego, si ese grupo
+      arcos, círculos, polilíneas, sombreados, sólidos…), y así hasta que no haya otro hueco. Después se quitan las
+      marcas sueltas de las puntas: en cada eje, hasta el 0,5 % de las entidades (3 como mínimo) de un extremo que
+      quedan separadas del resto por más del 30 % de lo que mide el resto (con 2d37f34d, dos marcas de José dejaban
+      el plano y el perfil en ~48 % del ancho; fixture `marcas-sueltas.dxf`). Luego, si ese grupo
       tiene 20 trazos o más, se dejan fuera los textos y bloques cuyo centro cae más allá del trazo más la mitad de
       su lado mayor. Sin trazo, cuenta todo. Las entidades con puntos NaN tampoco entran. Caso real (José 29/12, en
       la mini con 1efe793b): su plano UTM (~7 700 entidades en x≈266 000, y≈8 720 000) salió como tres puntos,
       porque LibreDWG copió ~27 900 MTEXT e INSERT de Civil 3D a y≈−8,7 M y y≈−17,4 M, y el filtro anterior por
       percentiles los dejaba (eran mayoría). Fixture: `utm-etiquetas-espejo.dxf`.
-    - Copia guardada: la clave lleva `PDF_CACHE_VERSION` (`cad-2`); al subirla, ninguna copia vieja se vuelve a
+    - Copia guardada: la clave lleva `PDF_CACHE_VERSION` (`cad-3`); al subirla, ninguna copia vieja se vuelve a
       servir (el PDF de los tres puntos se hace de nuevo). Una conversión fallida no deja copia, y un PDF que Chrome
       deja a medias (código de salida distinto de 0) tampoco se guarda.
     - Espacio: si el modelo está vacío, se dibuja la primera presentación que tenga dibujo (`space: "paper"`).

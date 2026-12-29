@@ -7,8 +7,8 @@
  *   DSTYLE override handle that LibreDWG left on an XRECORD is dropped (what broke José's plan);
  * - each entity is measured alone; one that cannot be is measured by its parts, and what is left is counted;
  * - off, frozen and invisible layers do not count; a group of entities split from the plan by an empty gap much
- *   wider than it (labels LibreDWG copied millions of units away), texts and blocks far past the line work, and NaN
- *   points are left out, so the plan does not end as a dot on the page;
+ *   wider than it (labels LibreDWG copied millions of units away), a few lone marks at the edges, texts and blocks
+ *   far past the line work, and NaN points are left out, so the plan does not end as a dot on the page;
  * - an empty model space draws the first paper space layout that has a drawing;
  * - one entity that cannot be drawn is left out and counted; dense hatches print as a solid fill.
  * The last stderr line is `obrix-cad {counts}` (numbers only), read by `cadPdf.ts` for the log.
@@ -43,6 +43,12 @@ STRAY_MIN_ENTITIES = 50
 CLUSTER_GAP_RATIO = 3.0
 LINE_WORK = {"LINE", "ARC", "CIRCLE", "ELLIPSE", "SPLINE", "LWPOLYLINE", "POLYLINE", "HATCH", "MPOLYGON", "SOLID", "TRACE", "3DFACE", "MLINE"}
 LINE_WORK_MIN = 20
+# A few lone entities at an end of an axis (at most this share of the plan, or LONE_MIN) are dropped when the gap
+# to the rest is wider than LONE_GAP_RATIO of the rest's spread (José 29/12: two marks halved the plan's size).
+LONE_SHARE = 0.005
+LONE_MIN = 3
+LONE_GAP_RATIO = 0.3
+LONE_PASSES = 8
 # Texts and blocks this far past the line work (share of its bigger side) are labels placed elsewhere.
 LINE_WORK_MARGIN = 0.5
 BINARY_DXF = b"AutoCAD Binary DXF"
@@ -240,6 +246,43 @@ def main_cluster(boxes):
     return cluster
 
 
+def lone_end(centers, other_spread):
+    """How many centers at the low end stand apart from the rest; 0 when none do. The centers come sorted."""
+    count = len(centers)
+    for cut in range(1, max(LONE_MIN, int(count * LONE_SHARE)) + 1):
+        if cut >= count - 1:
+            return 0
+        spread = max(centers[-1] - centers[cut], other_spread)
+        if centers[cut] - centers[cut - 1] > LONE_GAP_RATIO * spread:
+            return cut
+    return 0
+
+
+def trim_lone_ends(part):
+    """The part without the few lone entities at either end of either axis; None when there are none."""
+    for axis in (0, 1):
+        ordered = sorted(part, key=lambda pair: pair[1].center[axis])
+        centers = [box.center[axis] for _, box in ordered]
+        others = [box.center[1 - axis] for _, box in ordered]
+        other_spread = max(others) - min(others)
+        low = lone_end(centers, other_spread)
+        if low:
+            return ordered[low:]
+        high = lone_end([-center for center in reversed(centers)], other_spread)
+        if high:
+            return ordered[:len(ordered) - high]
+    return None
+
+
+def without_lone_marks(cluster):
+    for _ in range(LONE_PASSES):
+        trimmed = trim_lone_ends(cluster)
+        if trimmed is None:
+            return cluster
+        cluster = trimmed
+    return cluster
+
+
 def near_line_work(cluster):
     """Texts and blocks around the lines, arcs and hatches; all of it when the drawing has little line work."""
     work = bbox.BoundingBox()
@@ -255,7 +298,7 @@ def near_line_work(cluster):
 
 def plan_extents(boxes):
     """The plan's extents without what lies far from it, which would leave the plan as a dot on the page."""
-    kept = near_line_work(main_cluster(boxes)) if len(boxes) >= STRAY_MIN_ENTITIES else boxes
+    kept = near_line_work(without_lone_marks(main_cluster(boxes))) if len(boxes) >= STRAY_MIN_ENTITIES else boxes
     extents = bbox.BoundingBox()
     for _, box in kept:
         extents.extend(box)

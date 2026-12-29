@@ -119,7 +119,7 @@ const inFlight = new Map<string, Promise<OfficePdfOutcome>>();
  * Bumped when a converter starts drawing differently: a copy made before is never served again, it is made anew (José
  * 29/12: a plan kept as three dots). Old copies go with the week's cleanup.
  */
-export const PDF_CACHE_VERSION = 'cad-2';
+export const PDF_CACHE_VERSION = 'cad-3';
 export const cachedPdfPath = (cacheDir: string, url: string): string =>
   path.join(cacheDir, `${createHash('sha256').update(`${PDF_CACHE_VERSION}:${url}`).digest('hex').slice(0, 40)}.pdf`);
 

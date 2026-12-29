@@ -195,18 +195,19 @@ async function seedOldWhatsapp(chatId: Types.ObjectId, me: Types.ObjectId, first
 
 /**
  * Two lines that reached the group with their caption (José 29/12, COPSAC: «Unidad 2: Final», «Inicio volquete 3»):
- * one photo and an album of two, three new photos of the channel marked sent. The tab draws them as the chat does.
+ * one photo and an album of two, three new photos of the channel marked sent, an hour ago: the tab's newest stays the
+ * group's plan (client-whatsapp-cad.yaml). The tab draws them as the chat does.
  */
 async function seedSentLines(chatId: Types.ObjectId, me: Types.ObjectId, workspaceId: Types.ObjectId, mediaUrl: string): Promise<void> {
   const chat = await ChatModel.findByIdAndUpdate(chatId, { $inc: { lastSeq: 3 } }, { returnDocument: 'after' }).lean();
   const seqs = [chat!.lastSeq - 2, chat!.lastSeq - 1, chat!.lastSeq];
   const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000);
-  const sent = { status: 'sent', by: String(me), at: at(20).toISOString(), group: CLIENT_GROUP.name };
-  await MessageModel.create(seqs.map((seq, index) => ({ chatId, seq, senderId: me, clientKey: `qa-wa-sent-${index}`, kind: 'image', body: index === 0 ? 'Unidad 2: Final' : undefined, media: { mediaId: `drive-${index + 2}`, url: `${mediaUrl}/media/qa/drive-${index + 2}.jpg`, thumbUrl: `${mediaUrl}/media/qa/drive-${index + 2}.jpg`, mime: 'image/jpeg', width: PHOTO_SIDE, height: PHOTO_SIDE }, whatsappForward: sent, at: at(21) })));
+  const sent = { status: 'sent', by: String(me), at: at(61).toISOString(), group: CLIENT_GROUP.name };
+  await MessageModel.create(seqs.map((seq, index) => ({ chatId, seq, senderId: me, clientKey: `qa-wa-sent-${index}`, kind: 'image', body: index === 0 ? 'Unidad 2: Final' : undefined, media: { mediaId: `drive-${index + 2}`, url: `${mediaUrl}/media/qa/drive-${index + 2}.jpg`, thumbUrl: `${mediaUrl}/media/qa/drive-${index + 2}.jpg`, mime: 'image/jpeg', width: PHOTO_SIDE, height: PHOTO_SIDE }, whatsappForward: sent, at: at(62) })));
   const line = { workspaceId, clientId: DRIVE_CLIENT, kind: 'files', groupKey: CLIENT_GROUP.id, groupName: CLIENT_GROUP.name, byId: me, byName: 'J zamora', status: 'sent' };
   await ClientWhatsappEntryModel.create([
-    { ...line, text: 'Unidad 2: Final', files: [{ seq: seqs[0], kind: 'image' }], at: at(20) },
-    { ...line, text: 'Inicio volquete 3', files: [{ seq: seqs[1], kind: 'image' }, { seq: seqs[2], kind: 'image' }], at: at(19) },
+    { ...line, text: 'Unidad 2: Final', files: [{ seq: seqs[0], kind: 'image' }], at: at(61) },
+    { ...line, text: 'Inicio volquete 3', files: [{ seq: seqs[1], kind: 'image' }, { seq: seqs[2], kind: 'image' }], at: at(60) },
   ]);
 }
 

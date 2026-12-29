@@ -71,25 +71,27 @@ appId: ${APP_ID}
     visible:
       id: "whatsapp-grupo-.*"
     timeout: 60000
-- scrollUntilVisible:
-    element: "Unidad 2: Final"
-    direction: DOWN
-    timeout: 30000
+# The two lines went an hour ago, above what the group wrote since.
 - scrollUntilVisible:
     element: "Inicio volquete 3"
-    direction: DOWN
-    timeout: 30000
-- assertVisible:
-    id: "whatsapp-album-.*"
-- takeScreenshot: waphotos1-lines
+    direction: UP
+    timeout: 60000
 - scrollUntilVisible:
     element:
-      id: "whatsapp-abrir-.*-0"
+      id: "whatsapp-album-.*"
     direction: UP
     timeout: 30000
+- takeScreenshot: waphotos1-album
+# «Unidad 2: Final» is the line above the album (the failed «Fin 2do volquete», also one photo, went later).
+- scrollUntilVisible:
+    element: "Unidad 2: Final"
+    direction: UP
+    timeout: 30000
+    centerElement: true
 - takeScreenshot: waphotos2-single
 - tapOn:
-    id: "whatsapp-abrir-.*-0"
+    id: "whatsapp-abrir-[0-9a-f]{24}-0"
+    above: "Unidad 2: Final"
 - extendedWaitUntil:
     visible:
       id: "visor-imagen"
@@ -106,6 +108,7 @@ appId: ${APP_ID}
       id: "whatsapp-album-foto-.*"
     direction: DOWN
     timeout: 30000
+    centerElement: true
 - tapOn:
     id: "whatsapp-album-foto-.*"
     index: 1

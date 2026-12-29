@@ -66,29 +66,29 @@ appId: ${APP_ID}
     direction: LEFT
 - tapOn:
     id: "pestana-canal-whatsapp"
+# The group's plan is the tab's newest; the chat under the tab has its own card (`plano-tarjeta-pdf-<seq>`).
 - extendedWaitUntil:
     visible:
-      id: "whatsapp-grupo-.*"
+      id: "plano-tarjeta-pdf-[0-9a-f]{24}"
     timeout: 60000
-- scrollUntilVisible:
-    element:
-      id: "plano-tarjeta-pdf-.*"
-    direction: DOWN
-    timeout: 30000
 - tapOn:
-    id: "plano-tarjeta-pdf-.*"
+    id: "plano-tarjeta-pdf-[0-9a-f]{24}"
 - extendedWaitUntil:
     visible:
       id: "pdf-paginas"
     timeout: 120000
 - assertVisible: "100 %"
-- tapOn:
-    id: "btn-pdf-ampliar"
-    repeat: 6
-    delay: 400
-- extendedWaitUntil:
-    visible: "400 %"
-    timeout: 10000
+# One tap at a time: a busy emulator drops taps sent while the pages draw again.
+- repeat:
+    while:
+      notVisible: "400 %"
+    times: 12
+    commands:
+      - tapOn:
+          id: "btn-pdf-ampliar"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- assertVisible: "400 %"
 - waitForAnimationToEnd:
     timeout: 5000
 - extendedWaitUntil:
@@ -96,13 +96,17 @@ appId: ${APP_ID}
       id: "pdf-detalle-1"
     timeout: 60000
 - takeScreenshot: pdfzoom1-400
-- tapOn:
-    id: "btn-pdf-ampliar"
-    repeat: 4
-    delay: 400
-- extendedWaitUntil:
-    visible: "1600 %"
-    timeout: 10000
+# One tap at a time: a busy emulator drops taps sent while the pages draw again.
+- repeat:
+    while:
+      notVisible: "1600 %"
+    times: 12
+    commands:
+      - tapOn:
+          id: "btn-pdf-ampliar"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- assertVisible: "1600 %"
 - extendedWaitUntil:
     visible:
       id: "pdf-detalle-1"

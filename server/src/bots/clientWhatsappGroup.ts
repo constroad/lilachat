@@ -1,8 +1,8 @@
 import { Types } from 'mongoose';
-import { isWhatsappOwnLine, whatsappGroupPeople, type WhatsappChoice, type WhatsappGroupMessage, type WhatsappGroupView } from '@lilachat/shared';
+import { isWhatsappOwnLine, normalizePeruPhone, toInternationalPhone, whatsappGroupPeople, whatsappGroupWithMentionNames, whatsappMentionedPhones, whatsappPhoneNames, type WhatsappChoice, type WhatsappGroupMessage, type WhatsappGroupPerson, type WhatsappGroupView } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Message } from '../chatModels.js';
 import { toClientMessage } from '../messageView.js';
-import { WorkspaceModel } from '../workspaceModels.js';
+import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
 import { UserModel } from '../models.js';
 
 /**
@@ -70,4 +70,32 @@ export async function readClientGroups(workspaceId: Types.ObjectId, choices: rea
   const people = await peopleNamesOf(found);
   const messages = found.reverse().map((one) => toGroupMessage(one, groupOf.get(String(one.chatId)) ?? { name: '', key: '' }, people));
   return { messages, people: whatsappGroupPeople(messages) };
+}
+
+/**
+ * The active members of the space whose phone a mention names, with their Obrix name (José 28/12). A member's phone is
+ * kept local or with 51; both read as the same full number. A hidden member and a bot never name anyone.
+ */
+async function mentionedMembers(workspaceId: Types.ObjectId, mentioned: readonly string[]): Promise<WhatsappGroupPerson[]> {
+  const locals = [...new Set(mentioned.filter((one) => toInternationalPhone(one) === one).map(normalizePeruPhone))];
+  if (!locals.length) return [];
+  const members = await WorkspaceMemberModel.find({ workspaceId, status: 'active', hidden: { $ne: true }, userId: { $exists: true }, phone: { $in: [...locals, ...locals.map((one) => `51${one}`)] } })
+    .select('userId phone')
+    .lean<{ userId: Types.ObjectId; phone: string }[]>();
+  if (!members.length) return [];
+  const users = await UserModel.find({ _id: { $in: members.map((one) => one.userId) }, app: { $exists: false } }).select('name').lean<{ _id: Types.ObjectId; name?: string }[]>();
+  const nameOf = new Map(users.map((one) => [String(one._id), one.name ?? '']));
+  return members.map((one) => ({ name: nameOf.get(String(one.userId)) ?? '', phone: toInternationalPhone(one.phone) }));
+}
+
+/**
+ * The tab's group with each «@+51…» of a known phone read «@Name»: first the group's own people, then the space's
+ * members; an unknown phone stays. Display only, so it runs AFTER the echoes merged (they match on the raw text).
+ */
+export async function withMentionNames(workspaceId: Types.ObjectId, group: WhatsappGroupView | null): Promise<WhatsappGroupView | null> {
+  if (!group) return null;
+  const mentioned = [...new Set(group.messages.flatMap((one) => (one.text ? whatsappMentionedPhones(one.text) : [])))];
+  if (!mentioned.length) return group;
+  const members = await mentionedMembers(workspaceId, mentioned);
+  return whatsappGroupWithMentionNames(group, whatsappPhoneNames([group.people, members]));
 }

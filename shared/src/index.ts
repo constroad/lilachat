@@ -295,6 +295,7 @@ export * from './clientChannels.js';
 export * from './clientWhatsapp.js';
 export * from './whatsappBotFiles.js';
 export * from './whatsappEchoes.js';
+export * from './whatsappMentions.js';
 export * from './spaceClients.js';
 export * from './mediaCrypto.js';
 export * from './groupCall.js';

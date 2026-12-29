@@ -31,7 +31,7 @@ import {
 } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Message } from '../chatModels.js';
 import { toClientMessages } from '../messageView.js';
-import { readClientGroups, sameOwnerSpaces } from './clientWhatsappGroup.js';
+import { readClientGroups, sameOwnerSpaces, withMentionNames } from './clientWhatsappGroup.js';
 import { UserModel } from '../models.js';
 import { emitToMembers } from '../reparto.js';
 import { actorIn } from '../workspaces.js';
@@ -228,7 +228,9 @@ export async function clientWhatsapp(workspaceId: string, clientId: string, user
   // José 26/12: what Obrix sent comes back in the mirror from the line itself; it merges into its line, never twice.
   // José 26/12: a failed line whose files went since (its «Enviar de nuevo») reads as sent, not red with no button.
   const shown = mergeWhatsappEchoes(settledWhatsappLog(log.reverse().map(entryToWire), marks), group);
-  return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: choices.length > 0, offer, pending, marks, log: shown.log, thumbs, group: shown.group } };
+  // José 28/12: a «@+51…» of a known phone reads «@Name»; after the merging, which matches on the raw text.
+  const named = await withMentionNames(new Types.ObjectId(workspaceId), shown.group);
+  return { status: 200, body: { choices, default_key: fallback?.key ?? null, can_write: choices.length > 0, offer, pending, marks, log: shown.log, thumbs, group: named } };
 }
 
 async function markForward(chatId: Types.ObjectId, seqs: readonly number[], mark: WhatsappForward): Promise<void> {

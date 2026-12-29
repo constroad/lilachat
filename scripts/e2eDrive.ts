@@ -12,7 +12,8 @@
  * `E2E_MEDIA_HOST=127.0.0.1` serves the photos to a browser on this Mac instead of the emulator's 10.0.2.2.
  * With the mirror, what Portal «sends» to the client's group comes back into it from the line itself, as agentes posts the
  * echo of a send it did not make (`as_contact {name: 'Línea de WhatsApp'}`, no phone; José 26/12: each photo showed twice
- * in the tab), and the line also wrote once from its phone (that one must show, once).
+ * in the tab), and the line also wrote once from its phone (that one must show, once). One message mentions three phones
+ * (José 28/12): two known ones read «@Name» in the tab, the unknown one stays.
  * `E2E_WA_FAIL_ONCE=1` (José 25/12, seq 431): Portal refuses the first file sent to the group, so the tab's line fails
  * and its «Enviar de nuevo» is tried; the next ones go.
  */
@@ -128,7 +129,7 @@ async function seedGroupMirror(spaceId: Types.ObjectId, mediaUrl: string, mediaR
   drawVideo(path.join(mediaRoot, 'qa', 'espejo-video.mp4'));
   const owner = (await WorkspaceModel.findById(spaceId).select('ownerId').lean())?.ownerId;
   const mirrorSpace = await WorkspaceModel.create({ name: 'Dali QA espejo', ownerId: owner, joinCode: 'QA-ESPEJO-1' });
-  const mirror = await ChatModel.create({ kind: 'group', name: CLIENT_GROUP.name, workspaceId: mirrorSpace._id, channel: { visibility: 'private' }, whatsappId: CLIENT_GROUP.id, members: [], lastSeq: 5 });
+  const mirror = await ChatModel.create({ kind: 'group', name: CLIENT_GROUP.name, workspaceId: mirrorSpace._id, channel: { visibility: 'private' }, whatsappId: CLIENT_GROUP.id, members: [], lastSeq: 6 });
   const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000);
   await MessageModel.create([
     { chatId: mirror._id, seq: 1, senderId: owner, clientKey: 'qa-espejo-1', kind: 'text', body: 'Buenos días, ¿a qué hora llega el volquete?', prospect: { name: 'Ing. Pérez QA', phone: '51911000111' }, at: at(55) },
@@ -136,6 +137,8 @@ async function seedGroupMirror(spaceId: Types.ObjectId, mediaUrl: string, mediaR
     { chatId: mirror._id, seq: 4, senderId: owner, clientKey: 'qa-espejo-4', kind: 'video', media: { mediaId: 'espejo-video', url: `${mediaUrl}/media/qa/espejo-video.mp4`, thumbUrl: `${mediaUrl}/media/qa/drive-3.jpg`, mime: 'video/mp4', width: PHOTO_SIDE, height: PHOTO_SIDE, durationMs: 2000 }, prospect: { name: 'Jeremy QA' }, at: at(40) },
     { chatId: mirror._id, seq: 3, senderId: owner, clientKey: 'qa-espejo-3', kind: 'text', body: 'Ya llegó, gracias', prospect: { name: 'Ing. Pérez QA', phone: '51911000111' }, at: at(35) },
     { chatId: mirror._id, seq: 5, senderId: owner, clientKey: 'qa-espejo-5', kind: 'text', body: 'Les escribo desde el celular de la empresa', prospect: OWN_LINE, at: at(58) },
+    // José 28/12: a mention reads «@Name» for Ing. Pérez (wrote here) and Rosa (a member); the unknown phone stays.
+    { chatId: mirror._id, seq: 6, senderId: owner, clientKey: 'qa-espejo-6', kind: 'text', body: '@+51911000111 porfavor su apoyo a @+51 900 000 011 y a @+51999888777', prospect: { name: 'Jeremy QA' }, at: at(30) },
   ]);
 }
 

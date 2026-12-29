@@ -458,3 +458,21 @@ Las cifras entre paréntesis son casos `it(...)` contados el 17/11.
   reintento es un temporizador de JS, que Android no corre atrás). Ahora la vuelta de la red reconecta también
   atrás mientras haya subidas (`reconnectsOnReturn`). Emulador: llegó al grupo 2 s después, aún bloqueado.
 - Maestro: `client-whatsapp-retry-caption.yaml`, `client-whatsapp-locked-send.yaml`, `…-locked-check.yaml`.
+
+## WhatsApp del cliente: las menciones con nombre (28/12)
+
+- **Caso (José 28/12, CORPORACION COPSAC · OBRA AUCALLAMA, 5:40 p.m.):** una mención de WhatsApp llega al espejo
+  como «@+51940288742». La pestaña la muestra como «@Nombre» cuando Obrix conoce ese teléfono.
+- Regla pura `whatsappMentions.ts` (shared): `whatsappMentionNames(text, phoneToName)`. Compara solo dígitos y
+  exactos. Acepta «@+51 940 288 742», «@+51940288742» y «@51940288742». Un número desconocido, local (9 dígitos),
+  más largo o más corto queda como llegó: un nombre equivocado es peor que el número. Un número justo después de
+  una mención con espacios no se suma a ella (la lectura más larga que es un teléfono conocido gana).
+- Fuentes, en orden (`whatsappPhoneNames`): 1) la gente del grupo que ya escribió (`people`: `prospect.phone` →
+  nombre); 2) los miembros activos del espacio del canal con ese teléfono (`WorkspaceMember.phone`, local o con
+  51), con su nombre de Obrix. Un miembro oculto (`hidden`) o un bot no nombran a nadie.
+- Solo para mostrar: el server (`withMentionNames`, `clientWhatsappGroup.ts`) la aplica en el GET DESPUÉS de
+  `mergeWhatsappEchoes`, que compara el texto crudo. `people` no cambia. Las consultas a miembros corren solo si
+  hay menciones. Los pies del reintento y del menú (`whatsappCaptionOf*`) no se tocan.
+- La app y la web pintan el `text` que trae el GET: no necesitan OTA.
+- Tests: `shared/src/whatsappMentions.test.ts`, `server/src/bots/clientWhatsappMentions.test.ts` (GET real con
+  mongo en memoria, incluido el eco de un texto con mención que se sigue fundiendo).

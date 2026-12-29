@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -23,7 +22,7 @@ import { openEveryItem } from './testItems.js';
  * a read command; at its hour it runs AS that admin, posts its report once,
  * honors «solo si hay algo», and tells the creator when it could not run.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp({});
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;

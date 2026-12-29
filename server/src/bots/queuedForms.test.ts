@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
@@ -15,7 +14,7 @@ import { doneAtOf } from './queuedForms.js';
 import { configureFormFiles, FormFileModel } from './botForms.js';
 
 /** A form kept on the phone without signal (José 17/12): one key, one run, one record. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let hook: Server;
 let hookUrl = '';
 const app = buildApp({});

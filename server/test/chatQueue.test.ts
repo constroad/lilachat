@@ -1,8 +1,7 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { buildApp } from '../src/app.js';
 import { ChatModel, MessageModel } from '../src/chatModels.js';
 import { ChecklistModel } from '../src/checklistModel.js';
@@ -13,7 +12,7 @@ import { signSession } from '../src/sessions.js';
 /** Backlog 36 (José, 21/10): what is pending for me in a chat, derived, never an inbox. */
 const app = buildApp();
 const HOUR = 3_600_000;
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let ana: Types.ObjectId;
 let chat: Types.ObjectId;

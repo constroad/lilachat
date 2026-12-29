@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { DEFAULT_WORK_STAGES } from '@lilachat/shared';
@@ -14,7 +13,7 @@ import { ClientChannelModel } from '../src/bots/botClients.js';
 import { WorkspaceMemberModel } from '../src/workspaceModels.js';
 
 /** Pending 21 (José, 20/10): a channel as a job's file, with its checklist by stages. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let ana: Types.ObjectId;
 let outsider: Types.ObjectId;
 let crew: Types.ObjectId;

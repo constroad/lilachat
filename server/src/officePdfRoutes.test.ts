@@ -3,11 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import express from 'express';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import { gzipSync } from 'node:zlib';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
 import { signSession } from './sessions.js';
@@ -19,7 +18,7 @@ vi.mock('./officePdf/officePdfService.js', () => service);
 const { buildOfficePdfRouter, resetOfficePdfLimits } = await import('./officePdfRoutes.js');
 
 /** José 25/12: a chat's Word or Excel opens as a PDF and can be posted in the chat as one, only by its members. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let work: string;
 let pdfPath: string;
 let planPath: string;

@@ -1,6 +1,5 @@
 import { createServer, type Server as HttpServer } from 'node:http';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose from 'mongoose';
 import { io as createClient, type Socket as ClientSocket } from 'socket.io-client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -11,7 +10,7 @@ import { signSession } from '../src/sessions.js';
 import { attachSocket } from '../src/socket.js';
 
 /** Pending 56 (José, 29/10): a group call over the real socket, with three phones. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let httpServer: HttpServer;
 let port: number;
 const open: ClientSocket[] = [];

@@ -2,10 +2,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { MessageModel, type Message } from '../chatModels.js';
 import { MEDIA_PREFIX } from '../mediaDisk.js';
@@ -18,7 +17,7 @@ import { filesOf } from './botTriggers.js';
  * A PDF voucher's page 1 as a photo for the app (José, 01/12: Lila attaches it to the expense, Portal only takes
  * `image/*` from a signed `/api/bots/files/` address).
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let root = '';
 let drawn = 0;
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);

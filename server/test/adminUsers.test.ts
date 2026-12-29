@@ -1,8 +1,7 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { buildApp } from '../src/app.js';
 import { DeviceModel, InvitationModel, UserModel } from '../src/models.js';
 import { signSession } from '../src/sessions.js';
@@ -10,7 +9,7 @@ import { WorkspaceMemberModel } from '../src/workspaceModels.js';
 
 /** José, 21/10: the creator sees who is in Lilachat and when they joined, never their messages. */
 const app = buildApp();
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;
 let beto: Types.ObjectId;

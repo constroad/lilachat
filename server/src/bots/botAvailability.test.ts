@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel } from '../chatModels.js';
@@ -15,7 +14,7 @@ import { forgetBots } from './botRegistry.js';
 import { sha256 } from './botSecrets.js';
 
 /** Which apps each space may install, decided from agentes' console (José, 23/10; `specs/BOTS-API.spec.md` §0-ter). */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp({});
 const REDIRECT = 'https://agentes.example.com/canales/lilachat/vuelta';
 const HOOK = 'https://agentes.example.com/v1/channels/lilachat/events';

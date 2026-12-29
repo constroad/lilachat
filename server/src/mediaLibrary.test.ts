@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -10,7 +9,7 @@ import { WorkspaceMemberModel, WorkspaceModel } from './workspaceModels.js';
 import { signSession } from './sessions.js';
 
 /** «Medios» (pending 38): photos, videos, documents and links of all my chats, newest first. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let ana: Types.ObjectId;
 let directChat: Types.ObjectId;

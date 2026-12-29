@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { DISPATCH_SHORTCUT, itemKey } from '@lilachat/shared';
 import { rawDispatch, rawQueue } from '../../../shared/src/plantDispatch.fixture.js';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel } from '../chatModels.js';
@@ -15,7 +14,7 @@ import { configureFormFiles, FormFileModel } from './botForms.js';
 import { BotAppModel, BotInstallationModel } from './botModels.js';
 
 /** The plant's dispatches (José 16/12; contract: Portal `DISPATCH-OBRIX.spec.md` §3). */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let hook: Server;
 let hookUrl = '';
 let answer: { status: number; body: unknown };

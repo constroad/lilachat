@@ -1,13 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { WorkspaceMemberModel } from './workspaceModels.js';
 import { BotAppModel, BotInstallationModel } from './bots/botModels.js';
 import { configureDevelopers } from './bots/botApps.js';
 import { lilaDoorFor, modelAnswerOf } from './agentesModel.js';
 
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const jose = new Types.ObjectId();
 const stranger = new Types.ObjectId();
 const space = new Types.ObjectId();

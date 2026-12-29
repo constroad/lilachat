@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel } from './chatModels.js';
@@ -11,7 +10,7 @@ import { BotInstallationModel } from './bots/botModels.js';
 import { signSession } from './sessions.js';
 
 /** José 10/11: «no es posible eliminar un espacio». Only its owner, typing its name; nothing is erased. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 const users: Record<'jose' | 'ana', Types.ObjectId> = {} as never;
 const jwt = (who: keyof typeof users) => `Bearer ${signSession({ userId: String(users[who]), deviceId: `d-${who}`, email: `${who}@qa.local` })}`;

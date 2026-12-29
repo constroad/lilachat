@@ -1,5 +1,4 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -12,7 +11,7 @@ import type { PushMessage } from '../src/pushSender.js';
 import { runReminderTick, setReminderPushSender } from '../src/reminderCron.js';
 import { signSession } from '../src/sessions.js';
 
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let maria: Types.ObjectId;
 let ajeno: Types.ObjectId;

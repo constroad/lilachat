@@ -2,11 +2,10 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { MAX_UPLOAD_BYTES, sealedMediaSize } from '@lilachat/shared';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
@@ -18,7 +17,7 @@ import type { FileUpload } from './mediaClient.js';
  * resumable pieces (`@tus/server`) with one ceiling, `MAX_UPLOAD_BYTES`, and a finished upload
  * becomes the message streamed from disk, never read whole.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let directory: string;
 let app: ReturnType<typeof buildApp>;
 const streamed: FileUpload[] = [];

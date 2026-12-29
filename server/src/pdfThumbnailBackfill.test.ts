@@ -1,15 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import { mkdtemp, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import mongoose, { Types } from 'mongoose';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { MessageModel } from './chatModels.js';
 import { backfillPdfThumbnails } from './pdfThumbnailBackfill.js';
 
 /** José 17/11: the PDFs already in the chats (Cotización-103) also get their first page. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let root: string;
 const chatId = new Types.ObjectId();
 const senderId = new Types.ObjectId();

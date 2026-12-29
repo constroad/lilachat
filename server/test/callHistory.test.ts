@@ -1,8 +1,7 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { buildApp } from '../src/app.js';
 import { ChatModel, MessageModel } from '../src/chatModels.js';
 import { UserModel } from '../src/models.js';
@@ -10,7 +9,7 @@ import { signSession } from '../src/sessions.js';
 
 /** Pending 38 (José, 21/10): the web's «Llamadas», built from each chat's call lines. */
 const app = buildApp({});
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const me = new Types.ObjectId();
 const ana = new Types.ObjectId();
 const auth = () => ({ Authorization: `Bearer ${signSession({ userId: String(me), deviceId: 'd-me', email: 'x' })}` });

@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { WHATSAPP_OWN_LINE_NAME, type FormRunDeps } from '@lilachat/shared';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -14,7 +13,7 @@ import { ClientChannelModel } from './botClients.js';
 import { ClientWhatsappEntryModel, configureClientWhatsapp } from './clientWhatsapp.js';
 
 /** José 28/12, CORPORACION COPSAC · OBRA AUCALLAMA: a «@+51…» of a phone Obrix knows reads «@Name» in the tab. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let spaceId: Types.ObjectId;
 const NOW = new Date('2026-12-28T22:45:00.000Z');

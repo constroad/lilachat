@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import type { LinkCard } from '@lilachat/shared';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
@@ -11,7 +10,7 @@ import { signSession } from './sessions.js';
 import { configureLinkSorting, drainLinkSorting } from './linkSorting.js';
 
 /** José 30/11: IA Links' categories in any 1:1 and in a channel; in a channel admins configure and members use them. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let admin: Types.ObjectId;
 let member: Types.ObjectId;
 const tokens: Record<'admin' | 'member' | 'stranger', string> = { admin: '', member: '', stranger: '' };

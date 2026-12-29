@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel, ReceiptModel } from './chatModels.js';
@@ -13,7 +12,7 @@ import { MessageModel } from './chatModels.js';
 import { receiptAudience, receiptFor } from './readPrivacy.js';
 
 /** «Confirmaciones de lectura», como WhatsApp (R31/10): off in a 1:1 = only «delivered», both ways; groups always. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;

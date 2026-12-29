@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { whatsappRetryOf, WHATSAPP_OWN_LINE_NAME, type CommandOutcome, type FormRunDeps } from '@lilachat/shared';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -14,7 +13,7 @@ import { ClientChannelModel } from './botClients.js';
 import { ClientWhatsappEntryModel, configureClientWhatsapp, tellGroupReaders, WHATSAPP_FILES_TOOL, WHATSAPP_TEXT_TOOL } from './clientWhatsapp.js';
 
 /** José 23/12: the client's WhatsApp group from its channel — the banner's Sí/No and the «WhatsApp» tab, admins only. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;
 let outsider: Types.ObjectId;

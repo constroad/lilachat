@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -16,7 +15,7 @@ import { signSession } from './sessions.js';
  * company invites by email: the person keeps their one account (phone) and
  * joins the space when they verify that email in their profile.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const codeService: AuthClient = {
   requestCode: () => Promise.resolve({ ok: true, valor: { canal: 'email' } }),
   verifyCode: () => Promise.resolve({ ok: true, valor: { secreto: 's' } }),

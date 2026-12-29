@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -14,7 +13,7 @@ import { configurarEntrega, confirmDeliveryFromNotice, deliveryAckLine, fcmPrior
  * cerrada (FL8.2): no tiene el JWT a mano, así que usa el token que trajo el
  * push. Con eso aparece el doble check gris del otro lado.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let wilson: Types.ObjectId;
 let chatId: string;

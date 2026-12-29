@@ -1,14 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
 import { WorkspaceMemberModel } from './workspaceModels.js';
 import { deleteMessage, sendMessage } from './chatService.js';
 
 /** José 13/11: an app cannot delete what it posted, so a space or channel admin deletes its card for everyone. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let channelAdmin: Types.ObjectId;
 let spaceAdmin: Types.ObjectId;
 let member: Types.ObjectId;

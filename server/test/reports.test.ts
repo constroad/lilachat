@@ -1,4 +1,3 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -10,12 +9,12 @@ import { setPushSender } from '../src/pushService.js';
 import type { PushMessage } from '../src/pushSender.js';
 import { ReportModel } from '../src/reportModel.js';
 import { signSession } from '../src/sessions.js';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../src/workspaceModels.js';
 
 /** Google Play (José 19/11): report a person or a message; the superadmin and the space's admins hear of it. */
 const app = buildApp();
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;
 let beto: Types.ObjectId;

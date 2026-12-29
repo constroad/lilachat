@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel } from './chatModels.js';
@@ -16,7 +15,7 @@ import { BotInstallationModel } from './bots/botModels.js';
  * member of that channel who is active in the space can add them. The picker already offers
  * just that; the API now enforces it, so a modified client cannot get a stranger in.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp({});
 type Who = 'jose' | 'ana' | 'beto' | 'carla' | 'dani' | 'luis' | 'portal' | 'old';
 const users = {} as Record<Who, Types.ObjectId>;

@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import { VENTANA_DE_EDICION_MS } from '@lilachat/shared';
 import { ChatModel, MessageModel } from './chatModels.js';
@@ -10,7 +9,7 @@ import { editMessage } from './chatService.js';
  * Editar un mensaje (José, 17/10/2026). El server decide con el mismo motor
  * que la app (`shared/editarMensaje`): un cliente modificado se saltea la app.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;
 let chatId: string;

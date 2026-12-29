@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -12,7 +11,7 @@ import { configureChannelNotices } from './workspaceNotices.js';
 import { signSession } from './sessions.js';
 
 /** E1 (spec §66): company spaces over the personal account. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 const users: Record<'jose' | 'ana' | 'beto' | 'carla', Types.ObjectId> = {} as never;
 const jwt = (who: keyof typeof users) => `Bearer ${signSession({ userId: String(users[who]), deviceId: `d-${who}`, email: `${who}@qa.local` })}`;

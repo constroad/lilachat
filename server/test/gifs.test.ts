@@ -1,8 +1,7 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { buildApp } from '../src/app.js';
 import { ChatModel, MessageModel } from '../src/chatModels.js';
 import { UserModel } from '../src/models.js';
@@ -21,7 +20,7 @@ const uploads: { mimeType: string; fileName: string }[] = [];
 const uploader: MediaUploader = {
   upload: async (params) => (uploads.push({ mimeType: params.mimeType, fileName: params.fileName }), { ok: true, media: { storageName: 's1', url: '/media/s1.gif', thumbnailUrl: '/media/s1-thumb.jpg' } }),
 } as MediaUploader;
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let chat: Types.ObjectId;
 const auth = (userId: Types.ObjectId) => ({ Authorization: `Bearer ${signSession({ userId: String(userId), deviceId: `d-${userId}`, email: 'x' })}` });

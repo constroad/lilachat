@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
 import { sendMessage } from './chatService.js';
@@ -10,7 +9,7 @@ import { buildApp } from './app.js';
 import { signSession } from './sessions.js';
 
 /** Pending 8 (design permisos-admin): what the members of a group may do, set by its admins. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let admin: Types.ObjectId;
 let member: Types.ObjectId;
 let outsider: Types.ObjectId;

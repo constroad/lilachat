@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel, ReceiptModel } from './chatModels.js';
@@ -44,7 +43,7 @@ describe('threadCursorsOf', () => {
 
 /** José, 16/11: «abro la app y no sé dónde respondieron». Reading the chat used to swallow its threads. */
 describe('thread cursors over HTTP', () => {
-  let mongo: MongoMemoryServer;
+  let mongo: TestMongo;
   const app = buildApp({});
   let me: Types.ObjectId;
   let ana: Types.ObjectId;

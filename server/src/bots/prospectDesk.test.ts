@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createServer, type Server } from 'node:http';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel, type Message } from '../chatModels.js';
@@ -18,7 +17,7 @@ import { botsHearMessage } from './botTriggers.js';
 import { configureProspectsAnnounce } from './prospectAnnounce.js';
 
 /** Dali phase 2 (BOTS-API «Fase 2: contrato», 16/11): agentes' view in the PUT, the seller's decisions in Lilachat. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let hook: Server;
 let hookUrl = '';
 let received: { type?: string; data?: Record<string, unknown> }[] = [];

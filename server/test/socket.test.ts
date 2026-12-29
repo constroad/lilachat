@@ -1,6 +1,5 @@
 import { createServer, type Server as HttpServer } from 'node:http';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import { io as createClient, type Socket as ClientSocket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -19,7 +18,7 @@ import { sendMessage } from '../src/chatService.js';
  * dispositivo, y que el ack traiga el `seq`.
  */
 
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let httpServer: HttpServer;
 let port: number;
 let jose: Types.ObjectId;

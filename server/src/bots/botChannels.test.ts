@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel } from '../chatModels.js';
@@ -13,7 +12,7 @@ import { forgetBots } from './botRegistry.js';
 import { installApp } from './botInstall.js';
 
 /** «En qué canales está» of an app (pending 99, design c-05): the switches ride the members routes that already exist. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp({});
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;

@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createServer, type Server } from 'node:http';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { DeviceModel, UserModel } from '../models.js';
 import { ChatModel, MessageModel, ReceiptModel } from '../chatModels.js';
@@ -18,7 +17,7 @@ import { forgetBots } from './botRegistry.js';
 import { sha256 } from './botSecrets.js';
 
 /** «No es cliente» (José 16/12, via agentes): who writes from the ads to sell something leaves the inbox without opening the chat. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let hook: Server;
 let hookUrl = '';
 let received: { type?: string; data?: Record<string, unknown> }[] = [];

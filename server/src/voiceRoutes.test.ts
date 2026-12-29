@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { DICTATION_TEXT, TRANSCRIBE_PATH, VOICE_KINDS_PATH } from '@lilachat/shared';
@@ -13,12 +12,12 @@ import { BotAppModel, BotInstallationModel } from './bots/botModels.js';
 import { eventSignature } from './bots/botSecrets.js';
 import { ChatModel } from './chatModels.js';
 import { signSession } from './sessions.js';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { resetSpokenLines, resetVoiceLimits } from './voiceRoutes.js';
 import { WorkspaceMemberModel, WorkspaceModel } from './workspaceModels.js';
 
 /** José 17/12: «Texto» writes what was said; nothing of a secret chat leaves, and nothing said reaches a log. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const ana = new Types.ObjectId();
 const stranger = new Types.ObjectId();
 const listen = vi.fn<VoiceListener>();

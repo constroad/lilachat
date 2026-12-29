@@ -1,5 +1,4 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ChatModel, MessageModel } from '../src/chatModels.js';
@@ -8,7 +7,7 @@ import { reaccionar } from '../src/reacciones.js';
 import { UserModel } from '../src/models.js';
 
 /** Reacciones (20/10): una por persona, en chats y en hilos. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;
 let ajeno: Types.ObjectId;

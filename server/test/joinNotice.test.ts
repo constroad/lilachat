@@ -1,8 +1,7 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import type { AuthClient, AuthOutcome } from '../src/authClient.js';
 import { buildApp } from '../src/app.js';
 import { DeviceModel, InvitationModel, UserModel } from '../src/models.js';
@@ -13,7 +12,7 @@ import { signSession } from '../src/sessions.js';
 const ok = <T>(valor: T): Promise<AuthOutcome<T>> => Promise.resolve({ ok: true, valor });
 const authClient: AuthClient = { requestCode: () => ok({ canal: 'whatsapp' }), verifyCode: () => ok({ secreto: 's' }), validateDevice: () => ok({ companyId: 'constroad', identidad: 'x', app: 'lilachat' }) };
 const app = buildApp({ authClient });
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 
 const verify = (phone: string, name?: string) => request(app).post('/api/auth/otp/verify').send({ phone, code: '123456', deviceId: `d-${phone}`, ...(name ? { name } : {}) }).expect(200);

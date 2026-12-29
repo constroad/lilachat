@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -15,7 +14,7 @@ import { signSession } from './sessions.js';
  * app de mensajería, una lista de contactos que incluye a cualquiera es un
  * directorio de teléfonos abierto.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 
 const yo = new Types.ObjectId();

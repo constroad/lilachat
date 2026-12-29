@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
@@ -11,7 +10,7 @@ import { setDisappearing, sweepDisappeared } from './disappearingMessages.js';
 import { signSession } from './sessions.js';
 
 /** R31/10-B6: disappearing messages, 24 hours, 7 days or 90 days. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 let ana: Types.ObjectId;
 let beto: Types.ObjectId;

@@ -1,15 +1,14 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { buildApp } from '../src/app.js';
 import { ChatModel, MessageModel } from '../src/chatModels.js';
 import { signSession } from '../src/sessions.js';
 
 /** Pending 11: sharing where I am in the chat, like WhatsApp (the fixed location first). */
 const app = buildApp({});
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const me = new Types.ObjectId();
 const ana = new Types.ObjectId();
 let chatId: Types.ObjectId;

@@ -1,8 +1,7 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { buildApp } from '../src/app.js';
 import { ChatModel } from '../src/chatModels.js';
 import { UserModel } from '../src/models.js';
@@ -10,7 +9,7 @@ import { signSession } from '../src/sessions.js';
 
 /** Pending 45 (José, 22/10): lists of chats of one's own, like Telegram's folders. */
 const app = buildApp({});
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const me = new Types.ObjectId();
 const ana = new Types.ObjectId();
 let mine: Types.ObjectId;

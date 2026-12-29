@@ -1,8 +1,7 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { buildApp } from '../src/app.js';
 import { DeviceModel, InvitationModel, UserModel } from '../src/models.js';
 import { signSession } from '../src/sessions.js';
@@ -10,7 +9,7 @@ import { WorkspaceMemberModel, WorkspaceModel } from '../src/workspaceModels.js'
 
 /** José, 14/11: the superadmin sees the people grouped by the space they belong to. */
 const app = buildApp();
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const ids: Record<'jose' | 'ana' | 'beto' | 'carla' | 'dora' | 'eli' | 'bot' | 'lila' | 'gf' | 'cr' | 'gone', Types.ObjectId> = {} as never;
 const auth = (userId: Types.ObjectId) => ({ Authorization: `Bearer ${signSession({ userId: String(userId), deviceId: `d-${userId}`, email: 'x' })}` });
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);

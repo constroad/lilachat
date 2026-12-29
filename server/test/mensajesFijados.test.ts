@@ -1,5 +1,4 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -15,7 +14,7 @@ import { signSession } from '../src/sessions.js';
  * Empezó como WhatsApp (24 h, 7 días o 30 días; hasta 3); desde el 20/10 como
  * Slack: hasta 50 y «sin vencimiento». En un grupo, solo los admins.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;
 let directo: string;

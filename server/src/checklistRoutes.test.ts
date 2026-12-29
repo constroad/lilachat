@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -13,7 +12,7 @@ import { configurarAvisoDeTarjeta, type CambioDeTarjeta } from './avisoDeTarjeta
 import { signSession } from './sessions.js';
 
 /** Backlog 8 (José, 21/10): «agrega el checklist al estilo de Telegram». */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let ana: Types.ObjectId;
 let beto: Types.ObjectId;
 let ajeno: Types.ObjectId;

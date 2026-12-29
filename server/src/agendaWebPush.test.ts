@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { ChatModel } from './chatModels.js';
 import { EventModel, ReminderModel } from './eventModels.js';
 import { DeviceModel } from './models.js';
@@ -20,7 +19,7 @@ describe('the agenda rings on the web by its own way', () => {
   const chatId = new Types.ObjectId();
   const subscription = JSON.stringify({ endpoint: 'https://push.test/me', keys: { p256dh: 'p', auth: 'a' } });
   const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000);
-  let mongo: MongoMemoryServer;
+  let mongo: TestMongo;
   let plain: PushMessage[];
   let fullScreen: { tokens: string[] }[];
 

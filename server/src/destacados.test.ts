@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -13,7 +12,7 @@ import { signSession } from './sessions.js';
  * «Destacados» (José aprobó el 20/10): la estrella PERSONAL de WhatsApp. El
  * fijado es para todos; destacar es mío: nadie más lo ve.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let yo: Types.ObjectId;
 let ana: Types.ObjectId;
 let chatId: Types.ObjectId;

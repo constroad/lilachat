@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import { alContestar, alOfrecer, alTerminar, answerFromNotice, configurarCiclo, onAnswering, rechazarDesdeAviso } from './cicloDeLlamada.js';
 import { __reiniciarLlamadas, firmarRechazo, ofertasVigentes, sigueSonando } from './llamadas.js';
@@ -13,7 +12,7 @@ import { CALL_CONNECT_TIMEOUT_MS } from '@lilachat/shared';
  * termina, y deja su línea en el chat UNA vez. También el rechazo desde la
  * notificación, con la app cerrada.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let ana: string;
 let jose: string;
 let chatId: string;

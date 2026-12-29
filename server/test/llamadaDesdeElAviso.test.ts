@@ -1,6 +1,5 @@
 import { createServer, type Server as HttpServer } from 'node:http';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose from 'mongoose';
 import { io as createClient, type Socket as ClientSocket } from 'socket.io-client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -17,7 +16,7 @@ import { attachSocket } from '../src/socket.js';
  * tiene socket; al tocar «Contestar» la app conecta y el server le repetía la
  * oferta, pero no los candidatos.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let httpServer: HttpServer;
 let port: number;
 const abiertos: ClientSocket[] = [];

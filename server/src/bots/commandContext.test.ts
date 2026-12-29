@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
@@ -10,7 +9,7 @@ import { configureDevelopers } from './botApps.js';
 import { commandContextOf } from './commandContext.js';
 
 /** agentes' Lila answers «/lila ¿qué se decidió?» in a channel (José 18/11): it reads the channel only through a live /lila run. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;
 let spaceId: Types.ObjectId;

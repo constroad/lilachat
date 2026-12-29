@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import type { Debt } from '@lilachat/shared';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
@@ -12,7 +11,7 @@ import { DebtModel } from './debtModel.js';
 import { signSession } from './sessions.js';
 
 /** José 10/12: what I was lent, what I give back each month, what is left. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let jwt: string;
 let strangerJwt: string;

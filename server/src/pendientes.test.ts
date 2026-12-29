@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -14,7 +13,7 @@ import { signSession } from './sessions.js';
  * recordatorios y los de TODOS mis chats (grupo, 1:1, borradores), más los de
  * una vez que sonaron en las últimas 24 h («Vencidos»).
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let yo: Types.ObjectId;
 let wilson: Types.ObjectId;
 let ajeno: Types.ObjectId;

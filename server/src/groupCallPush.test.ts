@@ -1,4 +1,3 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CALL_TIMEOUT_MS, CAPACIDAD_LLAMADA_NATIVA, GROUP_CALL_NATIVE_CAPABILITY } from '@lilachat/shared';
@@ -7,11 +6,11 @@ import { DeviceModel } from './models.js';
 import { __resetPresence, markOnline } from './presence.js';
 import type { PushDeDatos, PushMessage } from './pushSender.js';
 import { setPushSender } from './pushService.js';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 
 /** José 17/12: a group call rang on the computer and the locked phone stayed dark. */
 describe('a group call on the phone', () => {
-  let mongo: MongoMemoryServer;
+  let mongo: TestMongo;
   const common: PushMessage[] = [];
   const data: PushDeDatos[] = [];
   const jose = new Types.ObjectId();

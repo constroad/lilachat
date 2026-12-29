@@ -1,6 +1,5 @@
 import { createServer, type Server as HttpServer } from 'node:http';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { io as createClient, type Socket as ClientSocket } from 'socket.io-client';
@@ -21,7 +20,7 @@ const CHROME_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/
 const TELEFONO = '8d1c2c2e-0b7c-4c1a-9f57-0d3f5a1e2b3c';
 const ESPERA_MS = 80;
 
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let httpServer: HttpServer;
 let port: number;
 let jose: Types.ObjectId;

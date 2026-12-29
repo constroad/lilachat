@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -16,7 +15,7 @@ import { signSession } from './sessions.js';
  * salen claves públicas, que nadie puede publicar por otro, y que de un chat
  * secreto el server no guarda ni una letra en claro.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 
 const yo = new Types.ObjectId();

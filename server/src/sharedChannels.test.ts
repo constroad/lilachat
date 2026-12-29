@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import type { AuthClient } from './authClient.js';
 import { UserModel } from './models.js';
@@ -20,7 +19,7 @@ vi.mock('./reparto.js', async (original) => ({ ...(await original<typeof import(
  * Constroad and Globofast, seen from each space under «Inframaq», and people
  * from other spaces added to it. Like Slack Connect.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const codeService: AuthClient = {
   requestCode: () => Promise.resolve({ ok: true, valor: { canal: 'email' } }),
   verifyCode: () => Promise.resolve({ ok: true, valor: { secreto: 's' } }),

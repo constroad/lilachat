@@ -4,11 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { officePdfPath } from '@lilachat/shared';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
@@ -45,7 +44,7 @@ const uploader: MediaUploader = {
   async uploadFile(params) { return { ok: true, media: { url: `/media/chat/${params.fileName}`, storageName: params.fileName, sizeBytes: params.sizeBytes, pages: 1 } }; },
 };
 const app = buildApp({ mediaUploader: uploader });
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let work: string;
 let pdfPath: string;
 let jose: Types.ObjectId;

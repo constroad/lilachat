@@ -4,11 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import sharp from 'sharp';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
@@ -20,7 +19,7 @@ import { signSession } from './sessions.js';
  * the server burns it once, compressing it in the same pass.
  */
 const run = promisify(execFile);
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const stored: { fileName: string; mimeType: string; bytes: Buffer }[] = [];
 const app = buildApp({ mediaUploader: { async upload(params) { stored.push(params); return { ok: true, media: { url: `/files/${params.fileName}`, storageName: `st-${params.fileName}`, sizeBytes: params.bytes.length } }; } } });
 let ana: Types.ObjectId;

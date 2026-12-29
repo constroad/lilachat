@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { ACCOUNT_DELETION_GRACE_DAYS, DELETED_ACCOUNT_NAME } from '@lilachat/shared';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { DeviceModel, InvitationModel, UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
 import { WorkspaceMemberModel, WorkspaceModel } from './workspaceModels.js';
@@ -14,7 +13,7 @@ import { forgetClosedAccounts, isAccountClosed, loadClosedAccounts } from './clo
 import { purgeAccount, purgeDueAccounts } from './accountPurge.js';
 
 /** José 19/11 (Google Play): «Borrar mi cuenta» closes at once, waits 30 days, and a sign-in cancels it. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let ana: Types.ObjectId;
 const DAY_MS = 24 * 60 * 60 * 1000;

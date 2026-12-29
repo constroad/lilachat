@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import { ChatModel, MessageModel } from './chatModels.js';
 import { CifradoRequeridoError, ForbiddenChatError, sendMessage } from './chatService.js';
@@ -12,7 +11,7 @@ import { CifradoRequeridoError, ForbiddenChatError, sendMessage } from './chatSe
  * cargaba la clave —o una foto, que nunca va cifrada—, quedaba en claro en la
  * base de un chat con candado.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let yo: Types.ObjectId;
 let secreto: Types.ObjectId;
 let normal: Types.ObjectId;

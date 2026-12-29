@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -9,7 +8,7 @@ import { WorkspaceMemberModel, WorkspaceModel } from './workspaceModels.js';
 import { signSession } from './sessions.js';
 
 /** The enterprise screens (designs `e1-08`…`e1-14`): directory, members and roles, requests, settings, «te agregaron» and «ya no tienes acceso». */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp({ mediaUploader: { async upload(p) { return { ok: true, media: { url: `/files/${p.chatId}/${p.fileName}`, storageName: 'logo-1', sizeBytes: p.bytes.length } as never }; } } });
 const users: Record<'jose' | 'ana' | 'beto', Types.ObjectId> = {} as never;
 const jwt = (who: keyof typeof users) => `Bearer ${signSession({ userId: String(users[who]), deviceId: `d-${who}`, email: `${who}@qa.local` })}`;

@@ -1,5 +1,4 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -13,7 +12,7 @@ import { signSession } from '../src/sessions.js';
  * El evento completo (FL10, auditoría §46.3): quien no lo creó no veía
  * quiénes van ni en qué chat, y «Pueden invitar a otros» no tenía efecto.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let maria: Types.ObjectId;
 let pedro: Types.ObjectId;

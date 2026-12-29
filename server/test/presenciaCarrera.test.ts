@@ -1,6 +1,5 @@
 import { createServer, type Server as HttpServer } from 'node:http';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import { io as createClient } from 'socket.io-client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -19,7 +18,7 @@ import { attachSocket } from '../src/socket.js';
  * El cliente corta apenas conecta: el corte llega mientras el server todavía
  * lee los contactos, que es exactamente la ventana del bug.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let httpServer: HttpServer;
 let port: number;
 

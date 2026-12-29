@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
@@ -13,7 +12,7 @@ import { BotAppModel, BotInstallationModel } from './botModels.js';
 import { forgetBots } from './botRegistry.js';
 
 /** «Conectado como … / Desconectar» per app (pending 59; agentes f02cb99). */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp({});
 let hook: Server;
 let hookUrl = '';

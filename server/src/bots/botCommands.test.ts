@@ -2,11 +2,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHash, createHmac } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import type { CommandNotice } from '@lilachat/shared';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -20,7 +19,7 @@ import { sha256 } from './botSecrets.js';
 import { openEveryItem } from './testItems.js';
 
 /** Slash commands end to end (`specs/BOTS-API.spec.md` §c-bis): register, invoke, answer now or later. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp({});
 const REDIRECT = 'https://agentes.example.com/canales/lilachat/vuelta';
 const SECRET = 'lcx_test-client-secret';

@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { MENTION_ALL, MENTION_HERE } from '@lilachat/shared';
@@ -14,7 +13,7 @@ import type { PushMessage } from './pushSender.js';
 import { signSession } from './sessions.js';
 
 /** E3b (20/10): group mentions and «everything / only mentions / nothing» per chat. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 const sent: PushMessage[] = [];
 let me: Types.ObjectId;

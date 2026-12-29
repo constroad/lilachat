@@ -1,8 +1,7 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { buildApp } from '../src/app.js';
 import { ChatModel, MessageModel } from '../src/chatModels.js';
 import { EventModel } from '../src/eventModels.js';
@@ -12,7 +11,7 @@ import { readCallLink, signCallLink } from '../src/callLinks.js';
 
 /** Pending 42 (José, 22/10): a call link and a scheduled call, like WhatsApp. */
 const app = buildApp({});
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const me = new Types.ObjectId();
 const ana = new Types.ObjectId();
 const stranger = new Types.ObjectId();

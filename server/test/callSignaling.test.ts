@@ -1,7 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import { io as connect, type Socket } from 'socket.io-client';
 import request from 'supertest';
@@ -19,7 +18,7 @@ import { firmarRechazo } from '../src/llamadas.js';
  * conocerse necesitan que alguien les pase la oferta, la respuesta y los
  * candidatos. Ese cartero es el server, y lo que importa es a QUIÉN le entrega.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let httpServer: Server;
 let url: string;
 

@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -11,7 +10,7 @@ import { signSession } from './sessions.js';
 import { activityCounts } from './activityRoutes.js';
 
 /** «Menciones y actividad» (design e-19): mentions of me, the threads I am in and reactions to my messages, in a space or personal. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp({});
 let me: Types.ObjectId;
 let ana: Types.ObjectId;

@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { NATIVE_SUMMARY_NOTICE_ID, nativeNoticeIdOf, READ_NOTICE_CAPABILITY } from '@lilachat/shared';
@@ -7,7 +6,7 @@ import { DeviceModel } from './models.js';
 import { markRead } from './acusesDelChat.js';
 import { setPushSender } from './pushService.js';
 import type { PushDeDatos } from './pushSender.js';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { ChatModel, ReceiptModel } from './chatModels.js';
 import { signSession } from './sessions.js';
@@ -17,7 +16,7 @@ import { signSession } from './sessions.js';
  * the web while the phone's app slept kept their native notices; back in the
  * app, the phone asks which of the notices it shows are of chats already read.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 const jose = new Types.ObjectId();
 const aracely = new Types.ObjectId();

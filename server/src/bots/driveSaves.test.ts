@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import type { CommandOutcome, DriveUpload, FormRunDeps } from '@lilachat/shared';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -14,7 +13,7 @@ import { ClientChannelModel } from './botClients.js';
 import { configureDriveSaves, DRIVE_MOVE_TOOL, DRIVE_UPLOAD_TOOL } from './driveSaves.js';
 
 /** «Guardar en el Drive del servicio» (José 22/12): from our disk to Portal, server to server; the bubble learns where. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let outsider: Types.ObjectId;
 let spaceId: Types.ObjectId;

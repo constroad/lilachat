@@ -1,8 +1,7 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import type { AuthClient, AuthOutcome } from '../src/authClient.js';
 import { buildApp } from '../src/app.js';
 import { UserModel } from '../src/models.js';
@@ -17,7 +16,7 @@ const authClient: AuthClient = {
   validateDevice: () => ok({ companyId: 'constroad', identidad: 'x', app: 'lilachat' }),
 };
 const app = buildApp({ authClient });
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let ana: Types.ObjectId;
 const auth = () => ({ Authorization: `Bearer ${signSession({ userId: String(ana), deviceId: 'd-ana', email: 'x' })}` });
 

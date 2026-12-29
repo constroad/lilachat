@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import { unreadCount } from '@lilachat/shared';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { ChatModel, MessageModel, ReceiptModel } from './chatModels.js';
 import { markRead } from './acusesDelChat.js';
 
@@ -12,7 +11,7 @@ import { markRead } from './acusesDelChat.js';
  * so a client acknowledges the last VISIBLE message and the cursor stopped
  * short of `lastSeq`: the next list reload brought the count back.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;
 let chatId: Types.ObjectId;

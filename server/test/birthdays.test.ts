@@ -1,8 +1,7 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { buildApp } from '../src/app.js';
 import { ChatModel, MessageModel } from '../src/chatModels.js';
 import { UserModel } from '../src/models.js';
@@ -13,7 +12,7 @@ import type { PushMessage } from '../src/pushSender.js';
 
 /** Pending 17 (José, 20/10): birthdays in chats, on by chat, announced once a day. */
 const app = buildApp({});
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const admin = new Types.ObjectId();
 const carla = new Types.ObjectId();
 const beto = new Types.ObjectId();

@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { StickerModel } from './stickerModel.js';
@@ -12,7 +11,7 @@ import type { StickerSoundCutter, VideoStickerConverter } from './soundSticker.j
 import type { StickerVoiceSpeaker, VoiceSpeech } from './stickerVoice.js';
 
 /** José 27/11: Latin Spanish voices for stickers, admins only, only Valeria and Daniel. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let admin: Types.ObjectId;
 let member: Types.ObjectId;
 const space = new Types.ObjectId();

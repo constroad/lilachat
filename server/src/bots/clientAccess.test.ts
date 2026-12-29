@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel } from '../chatModels.js';
@@ -18,7 +17,7 @@ import { ClientChannelModel } from './botClients.js';
  * restricted access (the tabs and checklist stages an admin picks), and money
  * (Cuenta, quotes, Cobranza) is only for admins and whoever an admin marks.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let hook: Server;
 let hookUrl = '';
 let answer: { status: number; body: unknown } = { status: 200, body: {} };

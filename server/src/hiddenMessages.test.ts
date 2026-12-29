@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel } from './chatModels.js';
@@ -14,7 +13,7 @@ import { signSession } from './sessions.js';
  * with the web, he deleted in one and kept seeing them in the other). The
  * server keeps which `seq` each person hid in each chat; nobody else is told.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let wilson: Types.ObjectId;
 let outsider: Types.ObjectId;

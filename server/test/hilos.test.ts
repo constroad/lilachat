@@ -1,5 +1,4 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -12,7 +11,7 @@ import { UserModel } from '../src/models.js';
 import { signSession } from '../src/sessions.js';
 
 /** E3 (20/10): responder en hilo, como Slack, dentro de un chat de Lilachat. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;
 let beto: Types.ObjectId;

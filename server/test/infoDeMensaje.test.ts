@@ -1,5 +1,4 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TELEFONO_DE_LILA } from '@lilachat/shared';
@@ -13,7 +12,7 @@ import { UserModel } from '../src/models.js';
  * llegó y a quién todavía no. Los acuses son un cursor por persona, así que se
  * dice el estado de cada uno, no la hora.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let ana: Types.ObjectId;
 let beto: Types.ObjectId;

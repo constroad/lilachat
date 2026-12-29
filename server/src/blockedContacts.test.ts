@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
 import { sendMessage } from './chatService.js';
@@ -13,7 +12,7 @@ import { BLOCKED_SEND_UNDELIVERED } from '@lilachat/shared';
 import { signSession } from './sessions.js';
 
 /** Pending 9: blocked contacts, like WhatsApp. The 1:1 closes both ways; groups stay as they are. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let ana: Types.ObjectId;
 let beto: Types.ObjectId;

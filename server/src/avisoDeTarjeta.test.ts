@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -15,7 +14,7 @@ import { signSession } from './sessions.js';
  * editarlo», y un voto o un borrado se veía recién al reabrir el chat. Cada
  * cambio de una tarjeta avisa por el socket a TODOS los miembros del chat.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let admin: Types.ObjectId;
 let miembro: Types.ObjectId;
 let grupoId: Types.ObjectId;

@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -18,7 +17,7 @@ import { fijarMensaje } from './mensajesFijados.js';
  * he could not react, reply or send a sticker to it). The grey notices of the
  * group stay out.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let wilson: Types.ObjectId;
 let chatId: Types.ObjectId;

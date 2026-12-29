@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel } from './chatModels.js';
@@ -12,7 +11,7 @@ import { signSession } from './sessions.js';
  * E2E 12/11: a /c/<chat> link of the Test space, opened in a browser that last showed Inframaq,
  * painted Inframaq and no conversation. The page asks which spaces the chat is seen from and goes there.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let jwt: string;
 const app = buildApp();

@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { buildApp } from './app.js';
@@ -18,7 +17,7 @@ import { signSession } from './sessions.js';
  * manda y qué NO manda. Un asistente con el permiso mal puesto es una forma
  * cómoda de leer chats ajenos.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 
 const yo = new Types.ObjectId();

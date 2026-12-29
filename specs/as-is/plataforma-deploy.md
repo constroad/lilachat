@@ -138,3 +138,43 @@ No aplica.
 - **Comprobaciones sin token** tras desplegar: DEPLOY §4-bis.6 (`manifest` 400,
   `PUT`/`POST` sin token 401).
 - **Maestro:** ninguno propio del deploy.
+
+### 7.1 Tests del server en paralelo (29/12)
+
+- **Cómo corren:** `server/vitest.config.ts` (raíz: `pool: 'forks'`, un proceso por
+  archivo) y `server/vitest.workspace.ts` (dos grupos). Hasta el 29/12 corrían de a uno
+  (`fileParallelism: false`).
+- **Workers:** como mucho `CONSTROAD_GATES_WORKER_CAP` archivos a la vez; sin la variable,
+  3. `VITEST_MAX_FORKS` (lo pone `gates.sh` en los tests relacionados, con 2) manda sobre
+  ese tope.
+- **Un solo mongod:** `test/setup/mongoGlobalSetup.ts` lo levanta una vez por corrida.
+  `startTestMongo()` (`src/testMongo.ts`) le da a cada archivo bases con su propio sufijo
+  (`lilachat_test_<12 hex>`); `stop()` borra solo esas bases con un cliente propio y nunca
+  apaga el mongod ni cierra la conexión de otro archivo. Fuera de esa config, el archivo
+  levanta su propio mongod como antes.
+- **Por qué el serial no hacía falta:** con `forks` cada archivo tiene su propio
+  mongoose; un archivo no puede cerrarle el cliente a otro. El «client was closed» del
+  24/08 era trabajo de fondo del mismo archivo (push y respuesta de Lila de `msg.send`)
+  vivo al desconectar; esas llamadas ya llevan `.catch` y queda como una línea de log
+  (`[push] no se pudo avisar: …`), no como falla. Lo que sí se compartía era el puerto del
+  mongod de cada archivo.
+- **Puertos:** los tests de socket y HTTP escuchan en el puerto 0 (supertest en
+  `127.0.0.1`, ver `test/setup/supertestOnLoopback.ts`).
+- **Grupo serial** (`server-serial`, `singleFork`: un proceso, de a un archivo, después
+  del resto): `src/officePdf/cadPdf.test.ts`, `cadPdfEdgeCases.test.ts`, `cadPlan.test.ts`
+  y `officePdfService.test.ts`. Convierten planos y documentos reales con Python, dwg2dxf y
+  Chrome sin ventana; tres a la vez junto al emulador hacen paginar la Mac. Ninguno usa
+  MongoDB. `test/vitestConfig.test.ts` falla si uno de esos archivos cambia de nombre.
+- **Espera al desconectar:** `test/setup/settleMongoose.ts` hace que el
+  `mongoose.disconnect()` de cada archivo espere a que su propio trabajo de fondo termine
+  (sin comandos en vuelo durante 150 ms, como mucho 3 s). No espera los `createIndexes`
+  que mongoose lanza al conectar: cortarlos nunca dañó nada.
+- **Tiempos medidos en esta Mac (29/12, suite completa del server, 244 archivos):** antes,
+  de a uno, 783 s (carga 4 al empezar y 20 al terminar). Después, con 3 workers: 239, 278
+  y 239 s en tres corridas seguidas, salida 0 y ningún «client was closed» (emulador
+  abierto). Los tests relacionados del push de 15 archivos del visor de planos (144
+  archivos de test, con los 2 workers que fija `gates.sh`): de 1001 s y 548 s a 245 s.
+- **Pendiente en constroad-gates:** `gates.sh` fija 2 workers para `vitest related` con
+  `VITEST_MAX_FORKS` y no usa `CONSTROAD_GATES_WORKER_CAP`; `scope.py` no trata
+  `vitest.workspace.*` como cambio amplio (hoy un cambio solo ahí corre solo
+  `test/vitestConfig.test.ts`).

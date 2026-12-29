@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -17,7 +16,7 @@ import { sha256 } from './botSecrets.js';
 import { configureChannelNotices } from '../workspaceNotices.js';
 
 /** WhatsApp groups mirrored into Dali's Chats tab (fase 1, agentes 20/11): no fixed author, visible to the whole space. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp({});
 const REDIRECT = 'https://agentes.example.com/canales/lilachat/vuelta';
 const VERIFIER = 'v'.repeat(64);

@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import type { Server as SocketServer } from 'socket.io';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
 import { sendMessage } from '../chatService.js';
@@ -14,7 +13,7 @@ import { installApp } from './botInstall.js';
 import { postBotMessage } from './botMessages.js';
 
 /** An app's answer under a voucher stayed out of sight until a reload: the chip of the root never moved (04/11). */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let channel: Types.ObjectId;
 let spaceId: Types.ObjectId;

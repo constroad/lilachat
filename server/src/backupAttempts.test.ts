@@ -2,11 +2,10 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { huellaDeBytes } from '@lilachat/shared';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { RespaldoModel } from './respaldoModels.js';
@@ -19,7 +18,7 @@ import { signSession } from './sessions.js';
  * could tell «nobody created a key» from «everybody got 507», because the 507
  * answers before writing anything. Every attempt now counts, by reason.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let root: string;
 let creator: Types.ObjectId;
 let stranger: Types.ObjectId;

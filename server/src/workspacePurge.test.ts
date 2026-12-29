@@ -1,14 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { ChatModel, MessageModel, ReceiptModel } from './chatModels.js';
 import { WorkspaceMemberModel, WorkspaceModel } from './workspaceModels.js';
 import { BotInstallationModel } from './bots/botModels.js';
 import { PURGE_AFTER_DAYS, purgeDeletedWorkspaces, purgeWorkspace } from './workspacePurge.js';
 
 /** José 11/11: a deleted space is erased for real after a while; nothing else is touched. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const owner = new Types.ObjectId();
 

@@ -1,13 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import { ALL_OFF, type AppItemSetting } from '@lilachat/shared';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { ChatModel } from '../chatModels.js';
 import { joinChannelEnabledByAdmin } from './commandChannelJoin.js';
 
 /** /lila in a private channel answered only to the asker (José 18/11): the admin had named that channel for the command, but the app was not in it. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const jose = new Types.ObjectId();
 const bot = new Types.ObjectId();
 const spaceId = new Types.ObjectId();

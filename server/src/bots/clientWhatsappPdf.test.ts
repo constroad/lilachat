@@ -2,12 +2,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import { gzipSync } from 'node:zlib';
 import request from 'supertest';
 import { whatsappFilePdfPath, whatsappFilePlanPath, whatsappFileThumbPath, type FormRunDeps } from '@lilachat/shared';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../workspaceModels.js';
@@ -25,7 +24,7 @@ const { resetOfficePdfLimits } = await import('../officePdfRoutes.js');
  * José 29/12: «si en un tab de un canal de cliente me envían un archivo cad, ¿puedo convertirlo en PDF?». The PDF of a
  * group's document, for the tab's readers only, and posted nowhere.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let work: string;
 let pdfPath: string;
 let planPath: string;

@@ -1,8 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import type { LinkCard, LinkCategory } from '@lilachat/shared';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
 import { sendMessage } from './chatService.js';
@@ -11,7 +10,7 @@ import { listLinks } from './linkCategories.js';
 import { buildLinkClassifier, type ClassifyOutcome, type LinkClassifier } from './linkClassifier.js';
 
 /** José 18/11: a notes chat of saved links, sorted by category by Lila. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let notesId: string;
 

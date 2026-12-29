@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -14,7 +13,7 @@ import { configureDevelopers } from './botApps.js';
 import { BotAppModel, BotCommandRunModel, BotInstallationModel } from './botModels.js';
 
 /** José 17/12, «sí, usa la Lila de Agentes»: each person's own chat with agentes' Lila of the open space. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let hook: Server;
 let hookUrl = '';
 let heard: { type?: string; data?: Record<string, unknown> }[] = [];

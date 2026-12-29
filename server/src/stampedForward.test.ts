@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import sharp from 'sharp';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { UserModel } from './models.js';
 import { ChatModel } from './chatModels.js';
 import { WorkspaceMemberModel, WorkspaceModel } from './workspaceModels.js';
@@ -13,7 +12,7 @@ import { forwardStamped, type ForwardFetch } from './stampedForward.js';
  * Portal ticket. With the new camera the phone sends the shot ONCE to us; we burn the stamp while
  * compressing it and forward it, server to server, to that ticket. Only a Portal upload ticket.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let ana: Types.ObjectId;
 let chat: Types.ObjectId;
 const TICKET = 'https://portal.constroad.com/api/public/observation-evidence-upload/abc.def';

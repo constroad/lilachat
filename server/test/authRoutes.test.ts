@@ -1,5 +1,4 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -44,7 +43,7 @@ function fakeAuthClient(overrides: Partial<AuthClient> = {}) {
   return { client, calls };
 }
 
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 
 beforeAll(async () => {
   mongo = await startTestMongo();

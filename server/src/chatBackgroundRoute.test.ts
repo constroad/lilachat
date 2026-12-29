@@ -1,14 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { signSession } from './sessions.js';
 
 /** «Fondo del chat» (José 15/12): each person's own, kept on the server so the APK and the web show the same one. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 let ana: Types.ObjectId;
 let beto: Types.ObjectId;

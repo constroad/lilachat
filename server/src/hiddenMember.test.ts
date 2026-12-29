@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { UserModel } from './models.js';
 import { ChatModel, ReceiptModel } from './chatModels.js';
@@ -47,7 +46,7 @@ describe('hiddenInChat', () => {
   });
 });
 
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const app = buildApp();
 const users: Record<'jose' | 'ana' | 'beto' | 'carla', Types.ObjectId> = {} as never;
 const jwt = (who: keyof typeof users) => `Bearer ${signSession({ userId: String(users[who]), deviceId: `d-${who}`, email: `${who}@qa.local` })}`;

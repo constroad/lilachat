@@ -2,8 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { huellaDeBytes } from '@lilachat/shared';
@@ -23,7 +22,7 @@ import { signSession } from './sessions.js';
  * ausente se dice con 507 en vez de escribir en el disco de arranque, y solo
  * quedan los dos últimos respaldos de cada persona.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let raiz: string;
 let jwt: string;
 let userId: Types.ObjectId;

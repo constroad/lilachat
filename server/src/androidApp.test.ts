@@ -1,14 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { DeviceModel, UserModel } from './models.js';
 import { buildApp } from './app.js';
 import { signSession } from './sessions.js';
 
 /** The web's install strip (José 05/11): whoever already has the APK is not offered it. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let ana: Types.ObjectId;
 const app = buildApp();

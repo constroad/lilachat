@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import { builtInLilaAnswers, maybeAnswerMention, resetAssistantUser } from './assistantReply.js';
 import { BotAppModel } from './bots/botModels.js';
@@ -15,7 +14,7 @@ import { UserModel } from './models.js';
  * como UN MENSAJE MÁS del chat —con `seq`, para que se sincronice, se respalde
  * y se exporte como todo lo demás— y que un fallo del modelo no la deje muda.
  */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const yo = new Types.ObjectId();
 let chatId: Types.ObjectId;
 let llamadas = 0;

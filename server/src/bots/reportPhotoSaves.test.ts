@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { fieldDocumentOf, REPORT_PHOTO_NO_ID, REPORT_PHOTO_REMOVE_TOOL, REPORT_PHOTO_TOOL, type CommandOutcome, type FieldDocument, type FormRunDeps, type ServiceReport } from '@lilachat/shared';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -14,7 +13,7 @@ import { ClientChannelModel } from './botClients.js';
 import { configureReportPhotos } from './reportPhotoSaves.js';
 
 /** «Agregar al informe» (José 23/12): chat photos to a draft report's tramo through Portal, one call per photo. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let outsider: Types.ObjectId;
 let spaceId: Types.ObjectId;

@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { UserModel } from './models.js';
 import { ChatModel } from './chatModels.js';
 import { notificationLevelsOf } from './pushService.js';
@@ -10,7 +9,7 @@ import { buildApp } from './app.js';
 import { signSession } from './sessions.js';
 
 /** Pending 17 (design `automatizaciones`): a chat quiet on a schedule, and a note for the next time I talk to someone. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let ana: Types.ObjectId;
 let directId: string;

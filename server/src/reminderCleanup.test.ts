@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { configurarAvisoDeTarjeta } from './avisoDeTarjeta.js';
 import { ChatModel, MessageModel } from './chatModels.js';
@@ -16,7 +15,7 @@ const RINGS_AT = new Date('2026-12-20T15:00:00.000Z');
 const MINUTE_MS = 60_000;
 const after = (minutes: number) => new Date(RINGS_AT.getTime() + minutes * MINUTE_MS);
 const app = buildApp();
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let me: Types.ObjectId;
 let chatId: Types.ObjectId;
 let changed: { type: string; id: string }[] = [];

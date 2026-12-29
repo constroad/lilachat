@@ -1,4 +1,3 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -7,7 +6,7 @@ import type { AuthClient, AuthOutcome } from '../src/authClient.js';
 import { buildApp } from '../src/app.js';
 import { DeviceModel, UserModel } from '../src/models.js';
 import { signSession } from '../src/sessions.js';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import { WorkspaceEmailInviteModel, WorkspaceMemberModel, WorkspaceModel } from '../src/workspaceModels.js';
 
 /** Sign-in by email (spec INGRESO-POR-ESPACIO): the code proves the inbox, and the account is the one that owns it. */
@@ -36,7 +35,7 @@ const verify = (client: AuthClient, body: Record<string, unknown> = {}) =>
 
 const jwtOf = (userId: Types.ObjectId) => signSession({ userId: String(userId), deviceId: DEVICE, email: EMAIL });
 
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 
 beforeAll(async () => {
   mongo = await startTestMongo();

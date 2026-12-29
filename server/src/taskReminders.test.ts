@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { buildApp } from './app.js';
 import { DeviceModel, UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
@@ -15,7 +14,7 @@ import { signSession } from './sessions.js';
 
 /** José 06/11: «a las tareas agrega que se puedan agregar recordatorios x tiempo antes». */
 const HOUR_MS = 3_600_000;
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let lead: Types.ObjectId;
 let worker: Types.ObjectId;
 let spaceId: Types.ObjectId;

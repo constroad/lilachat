@@ -1,5 +1,4 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ChatModel, MessageModel, ReceiptModel } from '../src/chatModels.js';
@@ -17,7 +16,7 @@ import { listChats } from '../src/listaDeChats.js';
 import { addMember, borrarChatParaMi, cambiarAjustesDeChat } from '../src/miembrosDelChat.js';
 import { UserModel } from '../src/models.js';
 
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let jose: Types.ObjectId;
 let maria: Types.ObjectId;
 let ajeno: Types.ObjectId;

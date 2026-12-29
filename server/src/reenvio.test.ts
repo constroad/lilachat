@@ -1,13 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { UserModel } from './models.js';
 import { ChatModel, MessageModel } from './chatModels.js';
 import { sendMessage } from './chatService.js';
 import { reenviarMensaje } from './reenvio.js';
 
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let ana: Types.ObjectId;
 let beto: Types.ObjectId;
 let from: Types.ObjectId;

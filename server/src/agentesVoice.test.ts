@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
-import { startTestMongo } from './testMongo.js';
+import { startTestMongo, type TestMongo } from './testMongo.js';
 import { WorkspaceMemberModel } from './workspaceModels.js';
 import { BotAppModel, BotInstallationModel } from './bots/botModels.js';
 import { configureDevelopers } from './bots/botApps.js';
@@ -11,7 +10,7 @@ import { eventSignature } from './bots/botSecrets.js';
 import { speakWithAgentes } from './agentesVoice.js';
 
 /** José 27/11: the sticker voice comes from agentes (`POST /v1/voice/speech`, agentes 871d7c9), signed like its events. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let agentes: Server;
 let base = '';
 const admin = new Types.ObjectId();

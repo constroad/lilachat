@@ -1,12 +1,11 @@
 import { generateKeyPairSync } from 'node:crypto';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeviceModel } from '../src/models.js';
 import { buildPushSender, type PushSender } from '../src/pushSender.js';
 import { createPushTally, outcomeOfReply } from '../src/pushTally.js';
 import { registro } from '../src/registro.js';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 
 const UNREGISTERED_BODY = JSON.stringify({ error: { code: 404, status: 'NOT_FOUND', details: [{ errorCode: 'UNREGISTERED' }] } });
 const WRONG_PROJECT_BODY = JSON.stringify({ error: { code: 404, status: 'NOT_FOUND', message: 'Requested entity was not found.' } });
@@ -58,7 +57,7 @@ describe('createPushTally: one line an hour', () => {
 describe('the FCM sender', () => {
   const DEAD_TOKEN = 'token-of-a-phone-that-rotated';
   const LIVE_TOKEN = 'token-of-a-live-phone';
-  let mongo: MongoMemoryServer;
+  let mongo: TestMongo;
   let sender: PushSender;
   let replyTo: (token: string) => Promise<Response>;
   let errors: ReturnType<typeof vi.spyOn>;

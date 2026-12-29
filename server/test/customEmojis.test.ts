@@ -1,5 +1,4 @@
-import type { MongoMemoryServer } from 'mongodb-memory-server';
-import { startTestMongo } from '../src/testMongo.js';
+import { startTestMongo, type TestMongo } from '../src/testMongo.js';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -14,7 +13,7 @@ import { signSession } from '../src/sessions.js';
 import { WorkspaceMemberModel, WorkspaceModel } from '../src/workspaceModels.js';
 
 /** Pending 19: a space's own emojis, added by members and used as reactions in that space only. */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 let owner: Types.ObjectId;
 let member: Types.ObjectId;
 let outsider: Types.ObjectId;

@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import request from 'supertest';
-import { startTestMongo } from '../testMongo.js';
+import { startTestMongo, type TestMongo } from '../testMongo.js';
 import { buildApp } from '../app.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -17,7 +16,7 @@ import { forgetBots } from './botRegistry.js';
 import { sha256 } from './botSecrets.js';
 
 /** A prospect's files (José 17/11: «si un prospecto me manda un kml, una imagen o un pdf con metrados»). */
-let mongo: MongoMemoryServer;
+let mongo: TestMongo;
 const stored: string[] = [];
 const app = buildApp({ mediaUploader: { async upload(params) { stored.push(params.fileName); return { ok: true, media: { url: `/media/bot/${params.fileName}`, storageName: `st-${params.fileName}`, sizeBytes: params.bytes.length, ...(params.kind === 'image' ? { width: 1200, height: 800 } : {}) } }; } } });
 const REDIRECT = 'https://agentes.example.com/canales/lilachat/vuelta';

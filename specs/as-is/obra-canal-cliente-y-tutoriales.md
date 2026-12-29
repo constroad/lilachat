@@ -68,6 +68,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   canales de cliente de ese grupo (`tellGroupReaders`). Lo que llegó con la sesión de agentes caída no se recupera.
   Una foto, video o documento del grupo abre en el visor del chat (`useFileViewer` / `usePortalFileViewer`,
   `whatsappGroupFiles`); antes el APK lo pasaba a otra app y Obrix se reiniciaba (25/12).
+  Un Word, Excel o plano DWG/DXF del grupo lleva «Convertir a PDF» y se ve como PDF, sin publicarse (29/12, `bots-api-y-tarjetas.md`).
 - **Adjuntar desde la pestaña (José 24/12: «en el tab de WhatsApp no podemos enviar adjuntos, tomar fotos ni nada»).**
   La caja de la pestaña es la barra del chat (`writingBar/`): el clip (APK: la hoja `AttachSheet` con galería y
   «Documento»; web: fotos, videos o archivos), la cámara del chat dentro de la píldora (APK: `ChatCamera`; web en un

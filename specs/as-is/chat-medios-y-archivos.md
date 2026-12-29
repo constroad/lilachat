@@ -166,8 +166,18 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   `image/vnd.dxf`…), así que sale el mismo chip y se abre en el mismo visor, en cualquier chat que no sea secreto (hilos
   incluidos). El visor lo marca `plan` (`ChatPdf.plan`) y, si no se pudo dibujar, dice «No se pudo convertir este
   plano. Descárgalo para verlo.» (`OFFICE_PDF_TEXT.cadUnconvertible`).
-- **Sin chip (29/12):** los archivos que publica una app (`files` de la API de bots: Lila, Portal, Dali) se dibujan en
-  `BotFilesAlbum` y no llevan «Convertir a PDF»; el server tampoco los convierte (solo mira `message.media`).
+- **Lo que publica una app (29/12).** Un documento de una app (Dali, Lila, Portal) llega como subida (`POST
+  /api/bots/files` y luego `files: [{ file_id }]`): cada archivo es su propio mensaje con `media`, igual que el de una
+  persona, así que lleva el chip y se convierte. La galería `files` con URL (`BotFilesAlbum`) solo admite fotos y
+  videos (`validateBotFiles`), nunca un documento. Así publica agentes lo que manda un grupo de WhatsApp a su canal en
+  el espacio de Dali (`inbox/mirror.ts`).
+- **Canal de un grupo de WhatsApp (29/12, José: «que funcione en los grupos de WhatsApp»).** Ahí el chip solo abre el
+  visor (`OfficePdfProvider`/`OfficePdfProviderWeb` con `viewOnly`, por `chat.whatsapp`): agentes manda al grupo del
+  cliente lo que una persona publica en ese canal, así que un PDF publicado le llegaría al cliente. El server lo
+  refuerza: el `POST` en un chat con `whatsappId` responde 409 «En el canal de un grupo de WhatsApp el PDF solo se ve
+  aquí: no se envía al grupo.».
+- **Lo ya enviado no se migra (29/12):** la conversión se hace al pedirla, desde el `media` guardado (nombre o tipo);
+  un mensaje de noviembre sin tamaño se convierte igual (`whatsappMirrorPdf.test.ts`).
 
 **Del chat y del teléfono**
 - «Compartido en el chat» con pestañas Media · Docs · Links: `CompartidoEnElChat.tsx`.

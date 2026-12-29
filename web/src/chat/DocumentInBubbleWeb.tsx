@@ -14,6 +14,6 @@ export function DocumentInBubbleWeb({ mensaje, url }: { mensaje: MensajeEnPantal
   const media = { ...mensaje.media, url };
   const viewer = onVerPdf && !mensaje.estado ? () => onVerPdf(mensaje) : undefined;
   if (isPdfMedia(media)) return <PdfCardWeb media={media} testId={`pdf-${mensaje.clientKey}`} {...(viewer ? { onOpen: viewer } : {})} />;
-  if (viewer && isOfficeDocument(media) && !chat.encrypted) return <OfficeFileCardWeb media={media} testId={mensaje.clientKey} onOpen={viewer} footer={<OfficePdfChipWeb seq={mensaje.seq} mine={mensaje.senderId === yo} />} />;
+  if (viewer && isOfficeDocument(media) && !chat.encrypted) return <OfficeFileCardWeb media={media} testId={mensaje.clientKey} onOpen={viewer} footer={<OfficePdfChipWeb seq={mensaje.seq} mine={mensaje.senderId === yo} onView={viewer} />} />;
   return <FileLinkWeb media={media} testId={`archivo-${mensaje.clientKey}`} />;
 }

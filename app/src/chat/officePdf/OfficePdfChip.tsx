@@ -9,11 +9,15 @@ import { convertToPdf } from './officePdfApi';
  * «Convertir a PDF» under a chat's Word or Excel (José 25/12: «¿no debería sugerirlo en el mismo chat?»). The
  * server posts the PDF in the chat, as a reply to the document; it arrives by the socket like any message.
  */
-type OfficePdfValue = { convert: (seq: number) => void; busy: ReadonlySet<number> };
+type OfficePdfValue = { convert: (seq: number) => void; busy: ReadonlySet<number>; viewOnly: boolean };
 const OfficePdfContext = createContext<OfficePdfValue | null>(null);
 
-/** Around a chat; `enabled` is false in a secret one (the server does not see its files). Errors go to the chat's line. */
-export function OfficePdfProvider(props: { enabled: boolean; chatId: string; jwt: string; onError: (reason: string) => void; children: ReactNode }) {
+/**
+ * Around a chat; `enabled` is false in a secret one (the server does not see its files). Errors go to the chat's line.
+ * `viewOnly` in a WhatsApp group's channel (José 29/12): the chip opens the viewer, since a PDF posted there would go to
+ * the client's group.
+ */
+export function OfficePdfProvider(props: { enabled: boolean; viewOnly?: boolean; chatId: string; jwt: string; onError: (reason: string) => void; children: ReactNode }) {
   const { chatId, jwt, onError } = props;
   const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
   const running = useRef(new Set<number>());
@@ -27,7 +31,8 @@ export function OfficePdfProvider(props: { enabled: boolean; chatId: string; jwt
       if (!outcome.ok) onError(outcome.message);
     });
   }, [chatId, jwt, onError]);
-  const value = useMemo(() => ({ convert, busy }), [convert, busy]);
+  const viewOnly = props.viewOnly === true;
+  const value = useMemo(() => ({ convert, busy, viewOnly }), [convert, busy, viewOnly]);
   return <OfficePdfContext.Provider value={props.enabled ? value : null}>{props.children}</OfficePdfContext.Provider>;
 }
 
@@ -51,8 +56,9 @@ export function PdfChipButton(props: { testID: string; working: boolean; mine: b
 }
 
 /** The chip under the file card; nothing outside a chat that offers it, or for a file that is not an office document. */
-export function OfficePdfChip(props: { seq: number; media: { mime?: string; fileName?: string }; mine: boolean }) {
+export function OfficePdfChip(props: { seq: number; media: { mime?: string; fileName?: string }; mine: boolean; onView: () => void }) {
   const context = useContext(OfficePdfContext);
   if (!context || !isOfficeDocument(props.media)) return null;
-  return <PdfChipButton testID={`convertir-pdf-${props.seq}`} working={context.busy.has(props.seq)} mine={props.mine} onPress={() => context.convert(props.seq)} />;
+  const press = context.viewOnly ? props.onView : () => context.convert(props.seq);
+  return <PdfChipButton testID={`convertir-pdf-${props.seq}`} working={!context.viewOnly && context.busy.has(props.seq)} mine={props.mine} onPress={press} />;
 }

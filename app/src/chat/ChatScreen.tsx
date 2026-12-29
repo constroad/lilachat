@@ -124,7 +124,7 @@ export function ChatScreen({
   irASeq, openThread, highlightReply, requestedAt,
   encrypted,
   otherUserId,
-  esBorrador = false, linksSorted, debtId, workspaceId, appId, prospect, onBack,
+  esBorrador = false, linksSorted, debtId, workspaceId, appId, prospect, whatsappGroup = false, onBack,
 }: PropsDelChat) {
   useRenderCost('chat');
   useChatOpeningGate(chatId); // Side requests wait for the slide-in (José 14/12).
@@ -398,7 +398,7 @@ export function ChatScreen({
   useAlAbrirElChat({ hayContenido: rows.length > 0, mensajes: messages, lastSeqInicial, markRead });
 
   return (
-    <SpaceEmojisProvider jwt={credential.jwt} spaceId={workspaceId}><OfficePdfProvider enabled={!encrypted} chatId={chatId} jwt={credential.jwt} onError={setMediaError}><OverlayHost><View style={{ flex: 1, backgroundColor: colores['fondo-chat'] }} testID="pantalla-chat">
+    <SpaceEmojisProvider jwt={credential.jwt} spaceId={workspaceId}><OfficePdfProvider enabled={!encrypted} viewOnly={whatsappGroup} chatId={chatId} jwt={credential.jwt} onError={setMediaError}><OverlayHost><View style={{ flex: 1, backgroundColor: colores['fondo-chat'] }} testID="pantalla-chat">
       {/* Beside the list the chat comes in from the right (`ChatOpeningMotion`); the header folds as the history scrolls under it (`HeaderFold`). */}
       <ChatPushIn><HeaderFoldProvider>
       {/* La cabecera queda FUERA de lo que sube con el teclado y por encima: la conversación pasa por debajo. */}

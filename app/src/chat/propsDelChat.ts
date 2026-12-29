@@ -49,5 +49,7 @@ export type PropsDelChat = {
   appId?: string;
   /** A Dali prospect's channel (BOTS-API fase 2, dl-02): its own header, the strip and the ficha. */
   prospect?: true;
+  /** A WhatsApp group's channel in Dali's space (José 29/12): its «Convertir a PDF» only shows the PDF. */
+  whatsappGroup?: boolean;
   onBack: () => void;
 };

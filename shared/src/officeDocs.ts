@@ -106,4 +106,6 @@ export const OFFICE_PDF_TEXT = {
   unconvertibleWeb: 'No se pudo preparar este documento para verlo aquí. Descárgalo para abrirlo.',
   stillPreparing: 'El documento sigue preparándose. Prueba de nuevo en un momento.',
   cadUnconvertible: 'No se pudo convertir este plano. Descárgalo para verlo.',
+  /** José 29/12: in a WhatsApp group's channel the PDF is only seen; posting it there would send it to the group. */
+  groupViewOnly: 'En el canal de un grupo de WhatsApp el PDF solo se ve aquí: no se envía al grupo.',
 } as const;

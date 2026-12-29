@@ -294,7 +294,7 @@ export function ConversacionConAcciones(
   const groupCall = chat.kind === 'group' && !chat.encrypted && chat.memberIds.includes(yo);
   const onCall = canCall ? (video: boolean) => calls.call(chat.id, chat.name ?? chat.phone ?? 'Llamada', video) : groupCall ? (video: boolean) => calls.callGroup(chat.id, chat.name ?? 'Grupo', video) : undefined;
   return (
-    <ConversacionContext.Provider value={contexto}><OfficePdfProviderWeb enabled={!chat.encrypted} chatId={chat.id} jwt={props.jwt} onNotice={onAviso}><DriveChipWebContext.Provider value={driveSave.chip}><ReportChipWebContext.Provider value={reportPhotos.chip}>
+    <ConversacionContext.Provider value={contexto}><OfficePdfProviderWeb enabled={!chat.encrypted} viewOnly={chat.whatsapp === true} chatId={chat.id} jwt={props.jwt} onNotice={onAviso}><DriveChipWebContext.Provider value={driveSave.chip}><ReportChipWebContext.Provider value={reportPhotos.chip}>
       {/* The visit card's buttons (lv01) open in the chat and in its threads. */}
       <VisitActionContext.Provider value={visitCard.open}>
       <Conversation

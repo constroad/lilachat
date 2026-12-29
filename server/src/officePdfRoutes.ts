@@ -15,7 +15,8 @@ import { asyncRoute, requireSession } from './requireSession.js';
  * A chat's Word or Excel as a PDF (José 25/12), or its CAD plan (José 29/12), only for members of that chat:
  * - `GET /api/chats/:chatId/files/:seq/pdf` shows it (the APK's PDF viewer, the web's). While it converts it
  *   answers 202 with `Retry-After`, as Portal does for a quote: the viewer asks again by itself.
- * - `POST` the same address posts the PDF in the chat, as a reply to the document, from whoever asked.
+ * - `POST` the same address posts the PDF in the chat, as a reply to the document, from whoever asked; never in a
+ *   WhatsApp group's channel (409), where it would go to the client's group (José 29/12).
  * A secret chat never gets here: its files are sealed and the server cannot read them.
  */
 const VIEW_WAIT_MS = 8000;
@@ -25,7 +26,7 @@ const MAX_CONVERSIONS_PER_WINDOW = 10;
 const MAX_CLIENT_KEY = 120;
 const NOT_FOUND = 'Ese archivo no existe.';
 
-type OfficeMessage = { chatId: string; seq: number; media: NonNullable<Message['media']>; hiloDe?: number };
+type OfficeMessage = { chatId: string; seq: number; media: NonNullable<Message['media']>; hiloDe?: number; whatsappGroup: boolean };
 
 const asked = new Map<string, number[]>();
 /** Ten new conversions a minute per person; a copy already made does not count. */
@@ -44,12 +45,12 @@ async function officeMessageOf(req: Request): Promise<OfficeMessage | null> {
   const chatId = String(req.params.chatId);
   const seq = Number(req.params.seq);
   if (!Types.ObjectId.isValid(chatId) || !Number.isInteger(seq) || seq <= 0) return null;
-  const chat = await ChatModel.findOne({ _id: chatId, 'members.userId': req.session!.userId }).select('encrypted').lean<{ encrypted?: boolean } | null>();
+  const chat = await ChatModel.findOne({ _id: chatId, 'members.userId': req.session!.userId }).select('encrypted whatsappId').lean<{ encrypted?: boolean; whatsappId?: string } | null>();
   if (!chat || chat.encrypted) return null;
   const message = await MessageModel.findOne({ chatId, seq, deletedAt: { $exists: false } }).select('media hiloDe').lean<Message | null>();
   const media = message?.media;
   if (!message || !media?.url || !isOfficeDocument(media)) return null;
-  return { chatId, seq, media, ...(message.hiloDe ? { hiloDe: message.hiloDe } : {}) };
+  return { chatId, seq, media, whatsappGroup: Boolean(chat.whatsappId), ...(message.hiloDe ? { hiloDe: message.hiloDe } : {}) };
 }
 
 /** The file a PDF is made of: a chat message's, or one of the client's WhatsApp group (`clientWhatsappPdf.ts`). */
@@ -95,6 +96,8 @@ async function postPdf(req: Request, res: Response, uploader: MediaUploader): Pr
   if (!clientKey || clientKey.length > MAX_CLIENT_KEY) return void res.status(400).json({ message: 'Faltan datos para convertir el documento.' });
   const found = await officeMessageOf(req);
   if (!found) return void res.status(404).json({ message: NOT_FOUND });
+  // José 29/12: agentes sends what a person posts in a group's channel to the client's WhatsApp group.
+  if (found.whatsappGroup) return void res.status(409).json({ message: OFFICE_PDF_TEXT.groupViewOnly });
   const conversion = await conversionFor(String(req.session!.userId), sourceOf(found.media));
   if (!conversion) return void tooMany(res);
   const outcome = await conversion.job;

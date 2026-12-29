@@ -56,7 +56,7 @@ export function FileCard(props: { seq: number; media: NonNullable<ChatMessage['m
         </View>
       </View>
       {/* José 25/12: a Word or Excel offers its PDF right in the chat. */}
-      <OfficePdfChip seq={props.seq} media={media} mine={mia} />
+      <OfficePdfChip seq={props.seq} media={media} mine={mia} onView={props.onPress} />
     </Pressable>
   );
 }

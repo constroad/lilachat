@@ -7,10 +7,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const draw = (onNotice = vi.fn(), enabled = true) =>
+const draw = (onNotice = vi.fn(), enabled = true, viewOnly = false, onView = vi.fn()) =>
   render(
-    <OfficePdfProviderWeb enabled={enabled} chatId="c1" jwt="t" onNotice={onNotice}>
-      <OfficePdfChipWeb seq={4} />
+    <OfficePdfProviderWeb enabled={enabled} viewOnly={viewOnly} chatId="c1" jwt="t" onNotice={onNotice}>
+      <OfficePdfChipWeb seq={4} onView={onView} />
     </OfficePdfProviderWeb>
   );
 
@@ -51,5 +51,19 @@ describe('OfficePdfChipWeb', () => {
     draw(vi.fn(), false);
     // Assert
     expect(screen.queryByTestId('convertir-pdf-4')).toBeNull();
+  });
+
+  it('in a WhatsApp group\'s channel it opens the viewer and posts nothing (José 29/12: it would reach the group)', () => {
+    // Arrange
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const onView = vi.fn();
+    draw(vi.fn(), true, true, onView);
+    // Act
+    fireEvent.click(screen.getByTestId('convertir-pdf-4'));
+    // Assert
+    expect(onView).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId('convertir-pdf-4')).toHaveTextContent('Convertir a PDF');
   });
 });

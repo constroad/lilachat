@@ -16,6 +16,8 @@
  * (José 28/12): two known ones read «@Name» in the tab, the unknown one stays.
  * A CAD plan (José 29/12: «si me envían un archivo cad, ¿puedo convertirlo en PDF?»): «Planta típica.dwg» in the channel
  * and «Cortes.dxf» in the group's mirror, both the real fixtures of `server/src/officePdf/fixtures`.
+ * A WhatsApp group's channel of Dali's space, «OBRA QA · grupo», made and filled through the bots API exactly as agentes
+ * does (José 29/12: an upload, then `files: [{ file_id }]` to `whatsapp`), with «Plano del grupo.dwg» in it.
  * `E2E_WA_FAIL_ONCE=1` (José 25/12, seq 431): Portal refuses the first file sent to the group, so the tab's line fails
  * and its «Enviar de nuevo» is tried; the next ones go.
  */
@@ -27,6 +29,8 @@ import sharp from 'sharp';
 import type { Types } from 'mongoose';
 import { ChatModel, MessageModel } from '../server/src/chatModels.js';
 import { ClientChannelModel } from '../server/src/bots/botClients.js';
+import { BotInstallationModel } from '../server/src/bots/botModels.js';
+import { BotUploadModel } from '../server/src/bots/botUploads.js';
 import { ClientWhatsappEntryModel, tellGroupReaders } from '../server/src/bots/clientWhatsapp.js';
 import { WorkspaceModel } from '../server/src/workspaceModels.js';
 import { QA_PORTAL } from './e2eDispatch.js';
@@ -135,6 +139,19 @@ export async function seedDriveClient(post: Post, me: Types.ObjectId, where: { m
   copyPlans(folder);
   const withPlan = await ChatModel.findByIdAndUpdate(channel.chatId, { $inc: { lastSeq: 1 } }, { returnDocument: 'after' }).lean();
   await MessageModel.create({ chatId: channel.chatId, seq: withPlan!.lastSeq, senderId: me, clientKey: 'qa-drive-plan', kind: 'file', media: planMedia(where.mediaUrl, 'planta.dwg', 'Planta típica.dwg', DWG_BYTES), at: new Date(Date.now() - 5 * 60_000) });
+  await seedDaliGroupPlan(post, channel.chatId, where.mediaUrl);
+}
+
+const DALI_GROUP = { id: '120363400000000009@g.us', title: 'OBRA QA · grupo' };
+
+/** The group's channel in Dali's space and a plan in it, through the bots API as agentes posts them (José 29/12). */
+async function seedDaliGroupPlan(post: Post, clientChatId: Types.ObjectId, mediaUrl: string): Promise<void> {
+  await post(`/bots/whatsapp/${encodeURIComponent(DALI_GROUP.id)}`, { title: DALI_GROUP.title, is_group: true }, 'PUT');
+  const client = await ClientChannelModel.findOne({ chatId: clientChatId }).select('appId workspaceId').lean();
+  const installation = await BotInstallationModel.findOne({ appId: client?.appId, workspaceId: client?.workspaceId }).select('_id').lean();
+  if (!installation) throw new Error('Dali is not installed in the QA-DRIVE space');
+  const upload = await BotUploadModel.create({ installationId: installation._id, storageName: 'qa-grupo-plano', url: `${mediaUrl}/media/qa/planta.dwg`, mime: 'application/octet-stream', name: 'Plano del grupo.dwg', size: DWG_BYTES, kind: 'file' });
+  await post('/bots/messages', { whatsapp: DALI_GROUP.id, files: [{ file_id: String(upload._id) }], as_contact: { name: 'Ing. Pérez QA', phone: '51911000111' }, idempotency_key: 'qa-grupo-plano' });
 }
 
 const OLD_TEXTS = 60;

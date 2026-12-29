@@ -318,7 +318,7 @@ function PantallaDeChat({
       otherUserId={chat.kind === 'direct' ? (chat.memberIds.find((id) => id !== credential.userId) ?? null) : null}
       pinnedFromEntry={chat.fijados}
       esBorrador={chat.kind === 'notas'} linksSorted={chat.linksSorted === true} debtId={chat.debtId}
-      workspaceId={chat.workspaceId} appId={chat.appId} prospect={chat.prospect}
+      workspaceId={chat.workspaceId} appId={chat.appId} prospect={chat.prospect} whatsappGroup={chat.whatsapp === true}
       onBack={onBack}
     />
     </ErrorBoundary>

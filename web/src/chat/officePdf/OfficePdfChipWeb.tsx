@@ -7,11 +7,14 @@ import { api } from '../../api';
  * «Convertir a PDF» under a chat's Word or Excel (José 25/12: «¿no debería sugerirlo en el mismo chat?»). The server
  * posts the PDF in the chat as a reply to the document; it arrives by the socket like any message.
  */
-type OfficePdfWebValue = { convert: (seq: number) => void; busy: ReadonlySet<number> };
+type OfficePdfWebValue = { convert: (seq: number) => void; busy: ReadonlySet<number>; viewOnly: boolean };
 const OfficePdfWebContext = createContext<OfficePdfWebValue | null>(null);
 
-/** Around a conversation; `enabled` is false in a secret chat (the server does not see its files). */
-export function OfficePdfProviderWeb(props: { enabled: boolean; chatId: string; jwt: string; onNotice: (text: string) => void; children: ReactNode }) {
+/**
+ * Around a conversation; `enabled` is false in a secret chat (the server does not see its files). `viewOnly` in a
+ * WhatsApp group's channel (José 29/12): the chip opens the viewer, since a PDF posted there would go to the group.
+ */
+export function OfficePdfProviderWeb(props: { enabled: boolean; viewOnly?: boolean; chatId: string; jwt: string; onNotice: (text: string) => void; children: ReactNode }) {
   const { chatId, jwt, onNotice } = props;
   const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
   const running = useRef(new Set<number>());
@@ -25,7 +28,8 @@ export function OfficePdfProviderWeb(props: { enabled: boolean; chatId: string; 
       if (!outcome.ok) onNotice(outcome.message);
     });
   }, [chatId, jwt, onNotice]);
-  const value = useMemo(() => ({ convert, busy }), [convert, busy]);
+  const viewOnly = props.viewOnly === true;
+  const value = useMemo(() => ({ convert, busy, viewOnly }), [convert, busy, viewOnly]);
   return <OfficePdfWebContext.Provider value={props.enabled ? value : null}>{props.children}</OfficePdfWebContext.Provider>;
 }
 
@@ -40,8 +44,9 @@ export function PdfChipButtonWeb({ testId, working, mine = false, onPress }: { t
 }
 
 /** The chip under an office document's card; nothing where the conversation does not offer it. */
-export function OfficePdfChipWeb({ seq, mine = false }: { seq: number; mine?: boolean }) {
+export function OfficePdfChipWeb({ seq, mine = false, onView }: { seq: number; mine?: boolean; onView: () => void }) {
   const context = useContext(OfficePdfWebContext);
   if (!context) return null;
-  return <PdfChipButtonWeb testId={`convertir-pdf-${seq}`} working={context.busy.has(seq)} mine={mine} onPress={() => context.convert(seq)} />;
+  const press = context.viewOnly ? onView : () => context.convert(seq);
+  return <PdfChipButtonWeb testId={`convertir-pdf-${seq}`} working={!context.viewOnly && context.busy.has(seq)} mine={mine} onPress={press} />;
 }

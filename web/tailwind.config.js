@@ -69,6 +69,18 @@ const channels = (hex) => {
 };
 const variablesOf = (palette) => Object.fromEntries(Object.entries(PALETTE).map(([name, token]) => [`--c-${name}`, channels(palette[token])]));
 const color = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
+/**
+ * The plan viewer's two backgrounds (José 29/12, «Fondo»), the same in both themes: the dark one is the dark theme's
+ * chat background and ink, the paper one the light theme's surface and ink; the accent is each theme's primary.
+ */
+const planVariables = () => ({
+  '--plan-dark-paper': channels(colors.dark.chatBackground),
+  '--plan-dark-ink': channels(colors.dark.onSurface),
+  '--plan-dark-accent': channels(colors.dark.primary),
+  '--plan-light-paper': channels(colors.light.surfaceContainerLowest),
+  '--plan-light-ink': channels(colors.light.onSurface),
+  '--plan-light-accent': channels(colors.light.primary),
+});
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -91,7 +103,7 @@ export default {
   },
   plugins: [
     plugin(({ addBase }) => {
-      addBase({ ':root': { ...variablesOf(colors.light), colorScheme: 'light' } });
+      addBase({ ':root': { ...variablesOf(colors.light), ...planVariables(), colorScheme: 'light' } });
       addBase({ 'html.dark': { ...variablesOf(colors.dark), colorScheme: 'dark' } });
     }),
   ],

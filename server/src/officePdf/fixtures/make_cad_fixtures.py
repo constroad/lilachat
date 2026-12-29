@@ -241,6 +241,47 @@ def plan_with_lone_marks():
     doc.saveas(FOLDER / "marcas-sueltas.dxf")
 
 
+def viewer_entities():
+    """One of each entity the plan viewer's detail card knows (José 29/12: «si toco un elemento, ¿no tengo detalle de
+    él?»), in meters, with an off layer and a layer with its own color."""
+    doc = ezdxf.new("R2018", setup=True)
+    doc.header["$INSUNITS"] = 6
+    doc.layers.add("MUROS", color=7)
+    doc.layers.add("EJES", color=1)
+    doc.layers.add("MOBILIARIO", color=5).off()
+    doc.layers.add("COTAS", color=3)
+    msp = doc.modelspace()
+    msp.add_line((0, 0), (12, 0), dxfattribs={"layer": "MUROS"})
+    msp.add_lwpolyline([(0, 0, 0), (12, 0, 0), (12, 9, 0), (0, 9, 0)], format="xyb", close=True, dxfattribs={"layer": "MUROS"})
+    msp.add_lwpolyline([(20, 0, 1), (22, 0, 0)], format="xyb", dxfattribs={"layer": "MUROS"})
+    msp.add_arc((6, 4.5), 1.5, 0, 90, dxfattribs={"layer": "EJES"})
+    msp.add_circle((3, 3), 0.5, dxfattribs={"layer": "EJES"})
+    msp.add_ellipse((9, 6), major_axis=(1, 0), ratio=0.5, dxfattribs={"layer": "EJES"})
+    msp.add_spline([(1, 7), (2, 8), (3, 7), (4, 8)], dxfattribs={"layer": "EJES"})
+    msp.add_text("SALA COMEDOR", dxfattribs={"height": 0.3, "layer": "MUROS"}).set_placement((1, 5))
+    msp.add_mtext("Dormitorio 1\\PPiso de madera", dxfattribs={"char_height": 0.25, "layer": "MUROS"}).set_location((7, 8))
+    block = doc.blocks.new("MESA")
+    block.add_circle((0, 0), 0.6)
+    block.add_attdef("CODIGO", (0, -0.9), dxfattribs={"height": 0.15})
+    msp.add_blockref("MESA", (4, 6), dxfattribs={"layer": "MOBILIARIO"}).add_auto_attribs({"CODIGO": "M-01"})
+    msp.add_linear_dim(base=(0, -1), p1=(0, 0), p2=(12, 0), dxfattribs={"layer": "COTAS"}).render()
+    hatch = msp.add_hatch(color=2, dxfattribs={"layer": "MUROS"})
+    hatch.set_pattern_fill("ANSI31", scale=0.05)
+    hatch.paths.add_polyline_path([(14, 0), (16, 0), (16, 3), (14, 3)], is_closed=True)
+    solid = msp.add_hatch(color=4, dxfattribs={"layer": "MUROS"})
+    solid.paths.add_polyline_path([(17, 0), (18, 0), (18, 1), (17, 1)], is_closed=True)
+    leader = msp.add_leader([(10, 10), (11, 11), (12, 11)], dxfattribs={"layer": "COTAS"})
+    note = msp.add_mtext("Ver detalle A", dxfattribs={"char_height": 0.2, "layer": "COTAS"}).set_location((12.2, 11.1))
+    leader.dxf.annotation_handle = note.dxf.handle
+    msp.add_point((5, 5), dxfattribs={"layer": "EJES"})
+    doc.saveas(FOLDER / "visor-entidades.dxf")
+
+
+def empty_plan():
+    """A DXF with nothing to draw in any layout: the viewer shows its empty state."""
+    ezdxf.new("R2018").saveas(FOLDER / "vacio.dxf")
+
+
 def scale_plan(entity_count):
     """A plan the size of a Civil 3D sheet (José's had 35,560 entities): lines, polylines, texts, blocks, hatches, dims."""
     doc = ezdxf.new("R2018", setup=True)
@@ -274,5 +315,5 @@ def scale_plan(entity_count):
 if len(sys.argv) > 2:
     scale_plan(int(sys.argv[2]))
     sys.exit(0)
-for make in (plan_with_lone_marks, utm_plan_with_mirrored_labels, custom_objects, broken_xdata, broken_references, broken_entities, fonts_and_scripts, missing_xref, paper_space_only, stray_and_hidden, heavy_geometry, old_codepage_and_binary):
+for make in (empty_plan, viewer_entities, plan_with_lone_marks, utm_plan_with_mirrored_labels, custom_objects, broken_xdata, broken_references, broken_entities, fonts_and_scripts, missing_xref, paper_space_only, stray_and_hidden, heavy_geometry, old_codepage_and_binary):
     make()

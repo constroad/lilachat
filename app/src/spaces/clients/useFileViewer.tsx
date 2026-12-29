@@ -3,6 +3,8 @@ import { pdfPages } from '../../../modules/pdf-pages/src';
 import { abrirConOtraApp } from '../../chat/guardarYCompartir';
 import { PdfViewerScreen } from '../../chat/pdf/PdfViewerScreen';
 import type { ChatPdf } from '../../chat/pdf/pdfSource';
+import type { ChatPlan } from '../../chat/plan/planSource';
+import { PlanViewerScreen } from '../../chat/plan/PlanViewerScreen';
 import { VisorDelChat } from '../../chat/VisorDelChat';
 import { galleryIndexOf, galleryOf, mimeOf, openingOf, pdfsOf, viewerWhenOf, type ViewableFile } from '@lilachat/shared';
 
@@ -30,6 +32,8 @@ export function useFileViewer() {
   const [awaited, setAwaited] = useState<AwaitedPdf | null>(null);
   /** A PDF the server makes of a document (José 29/12: a plan of the client's WhatsApp group), with its session. */
   const [served, setServed] = useState<ChatPdf | null>(null);
+  /** A DWG or DXF in the plan viewer (José 29/12): view only here; «Convertir a PDF» shows its PDF over it. */
+  const [servedPlan, setServedPlan] = useState<ChatPlan | null>(null);
   const [notice, setNotice] = useState('');
   const say = useCallback((text: string) => {
     setNotice(text);
@@ -69,11 +73,12 @@ export function useFileViewer() {
   });
   const viewer = (
     <>
+      <PlanViewerScreen plan={servedPlan} convert={null} onViewPdf={() => setServed(servedPlan?.pdf ?? null)} onClose={() => setServedPlan(null)} />
       <VisorDelChat fotos={photos} viendoSeq={photoSeq} onCambiar={(seq) => (seq === null ? setSession(null) : moveToPhoto(seq))} onEliminar={removeShown} onError={say} {...(session?.action ? { action: session.action } : {})} footer={session?.footerOf?.(session.url)} />
       <PdfViewerScreen pdf={pdf ?? served ?? awaitedPdf} others={served ? [] : pdfs} onPick={(seq) => moveTo(pdfs.find((one) => one.seq === seq)?.url)} onClose={() => { setSession(null); setServed(null); setAwaited(null); if (!pdf && !served) awaited?.onClose(); }} />
     </>
   );
   /** Opens the PDF viewer before the file is known; `open` then puts the file in it, `null` closes it. */
   /** `openServedPdf`: shows a document as the PDF the server makes of it, in the same viewer. */
-  return { open, openServedPdf: setServed, awaitPdf: setAwaited, viewer, notice };
+  return { open, openServedPdf: setServed, openServedPlan: setServedPlan, awaitPdf: setAwaited, viewer, notice };
 }

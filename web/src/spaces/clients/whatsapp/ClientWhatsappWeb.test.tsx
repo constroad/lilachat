@@ -313,15 +313,18 @@ describe('ClientWhatsappTab', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('a plan the server could not draw says to download it', async () => {
+  it('tapping a plan of the group opens the plan viewer; one the server could not draw offers the original (José 29/12)', async () => {
     // Arrange
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 422 })));
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 422 }));
+    vi.stubGlobal('fetch', fetchMock);
     const group = { people: [], messages: [{ id: '65b2', group: GROUP.name, at: '2026-12-29T15:00:00.000Z', author: 'Ing. Pérez', kind: 'file' as const, media: { url: 'https://storage.test/planta.dxf', fileName: 'Planta.dxf' } }] };
     render(tab({ group }));
     // Act
     await userEvent.click(screen.getByTestId('whatsapp-abrir-65b2'));
     // Assert
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo convertir este plano. Descárgalo para verlo.');
+    expect(await screen.findByTestId('plano-error')).toHaveTextContent('No se pudo abrir este plano aquí. Ábrelo con otra app.');
+    expect(screen.getByTestId('plano-abrir-afuera')).toHaveTextContent('Descargar el original');
+    expect(fetchMock).toHaveBeenCalledWith('/api/workspaces/s1/clients/cli-cvs/whatsapp/files/65b2/plan', { headers: { Authorization: 'Bearer jwt' } });
   });
 
   it('photos and a PDF wait in the box and go through the chat\'s queue with the typed text, to the chosen group (José 24/12)', async () => {

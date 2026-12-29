@@ -88,6 +88,13 @@ export const officePdfPath = (chatId: string, seq: number): string => `/api/chat
 export const whatsappFilePdfPath = (spaceId: string, clientId: string, messageId: string): string =>
   `/api/workspaces/${spaceId}/clients/${encodeURIComponent(clientId)}/whatsapp/files/${messageId}/pdf`;
 
+/** The plan model of a chat's DWG or DXF, for the viewer (José 29/12: «si toco un elemento, ¿no tengo detalle de él?»). */
+export const cadPlanPath = (chatId: string, seq: number): string => `/api/chats/${chatId}/files/${seq}/plan`;
+
+/** The plan model of a DWG or DXF the client's WhatsApp group sent, read in the channel's tab: view only. */
+export const whatsappFilePlanPath = (spaceId: string, clientId: string, messageId: string): string =>
+  `/api/workspaces/${spaceId}/clients/${encodeURIComponent(clientId)}/whatsapp/files/${messageId}/plan`;
+
 const KEY_RADIX = 36;
 /** The `clientKey` of one «Convertir a PDF» tap: the server's retry check posts it once. */
 export const officePdfClientKey = (seq: number, at: number): string => `office-pdf-${seq}-${at.toString(KEY_RADIX)}`;
@@ -109,3 +116,14 @@ export const OFFICE_PDF_TEXT = {
   /** José 29/12: in a WhatsApp group's channel the PDF is only seen; posting it there would send it to the group. */
   groupViewOnly: 'En el canal de un grupo de WhatsApp el PDF solo se ve aquí: no se envía al grupo.',
 } as const;
+
+/** The plan viewer's words (José 29/12). */
+export const CAD_PLAN_TEXT = {
+  preparing: 'Preparando el plano…',
+  stillPreparing: 'El plano sigue preparándose. Prueba de nuevo en un momento.',
+  unopenable: 'No se pudo abrir este plano aquí. Ábrelo con otra app.',
+  empty: 'Este plano no tiene nada que dibujar.',
+  notCad: 'Ese archivo no es un plano DWG o DXF.',
+  tooMany: 'Abriste muchos planos seguidos. Prueba en un minuto.',
+} as const;
+

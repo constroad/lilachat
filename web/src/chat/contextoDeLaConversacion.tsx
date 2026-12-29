@@ -41,8 +41,8 @@ export type ContextoDeLaConversacion = {
   onVerFoto: (mensaje: MensajeEnPantalla) => void;
   /** Calls off a file going up (17/12): the × over its ring. */
   onCancelUpload?: (clientKey: string) => void;
-  /** A PDF opens in the web's own viewer (José, 21/10). */
-  onVerPdf?: (mensaje: MensajeEnPantalla) => void;
+  /** A PDF opens in the web's own viewer (José, 21/10); a DWG or DXF in the plan viewer, or as its PDF with `asPdf` (José 29/12). */
+  onVerPdf?: (mensaje: MensajeEnPantalla, options?: { asPdf?: boolean }) => void;
   /** «Saludar 👋» on «X se unió a Lilachat» (José, 21/10), until I write something after it. */
   onGreet?: () => void;
   canGreet?: (noticeSeq: number) => boolean;

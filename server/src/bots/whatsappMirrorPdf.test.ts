@@ -19,7 +19,7 @@ import { configureDevelopers } from './botApps.js';
 import { forgetBots } from './botRegistry.js';
 import { sha256 } from './botSecrets.js';
 
-const service = vi.hoisted(() => ({ officePdfOf: vi.fn(), hasCachedPdf: vi.fn() }));
+const service = vi.hoisted(() => ({ officePdfOf: vi.fn(), hasCachedPdf: vi.fn(), cadPlanOf: vi.fn(), hasCachedPlan: vi.fn() }));
 vi.mock('../officePdf/officePdfService.js', () => service);
 const { buildApp } = await import('../app.js');
 const { resetOfficePdfLimits } = await import('../officePdfRoutes.js');

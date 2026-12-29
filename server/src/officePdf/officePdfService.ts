@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { convertsWithoutOffice, isCadExtension, OFFICE_CONVERT_MAX_BYTES, officeExtensionOf, officeFamilyOf, officeSizeProblem, readableFileName } from '@lilachat/shared';
+import { CAD_PLAN_TEXT, convertsWithoutOffice, isCadExtension, OFFICE_CONVERT_MAX_BYTES, officeExtensionOf, officeFamilyOf, officeSizeProblem, readableFileName } from '@lilachat/shared';
 import { CadPdfError, convertCad } from './cadPdf.js';
+import { convertCadPlan } from './cadPlan.js';
 import { toAbsoluteMediaUrl } from '../mediaClient.js';
 import { readOwnMedia } from '../mediaDisk.js';
 import { docxBodyHtml, printableHtml, sheetsHtml } from './officeHtml.js';
@@ -104,10 +105,22 @@ export async function convertDocument(job: ConvertJob): Promise<void> {
   return printWithChrome(job);
 }
 
-const defaultDeps: OfficePdfDeps = { cacheDir: path.join(os.tmpdir(), 'obrix-office-pdf'), readSource: readSourceBytes, convert: convertDocument };
+/** A plan's model for the viewer (José 29/12); its failure is already the message the person reads. */
+export async function convertPlanDocument(job: ConvertJob): Promise<void> {
+  try {
+    await convertCadPlan(job);
+  } catch (error) {
+    if (error instanceof CadPdfError) throw new OfficePdfError(422, error.message);
+    throw error;
+  }
+}
+
+const CACHE_DIR = path.join(os.tmpdir(), 'obrix-office-pdf');
+const defaultDeps: OfficePdfDeps = { cacheDir: CACHE_DIR, readSource: readSourceBytes, convert: convertDocument };
+const defaultPlanDeps: OfficePdfDeps = { cacheDir: CACHE_DIR, readSource: readSourceBytes, convert: convertPlanDocument };
 
 let queueTail: Promise<unknown> = Promise.resolve();
-/** One conversion at a time: Chrome or LibreOffice take a few hundred MB while they print. */
+/** One conversion at a time, PDFs and plan models alike: Chrome, LibreOffice or ezdxf take hundreds of MB. */
 function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
   const run = queueTail.then(task, task);
   queueTail = run.catch(() => undefined);
@@ -122,6 +135,10 @@ const inFlight = new Map<string, Promise<OfficePdfOutcome>>();
 export const PDF_CACHE_VERSION = 'cad-3';
 export const cachedPdfPath = (cacheDir: string, url: string): string =>
   path.join(cacheDir, `${createHash('sha256').update(`${PDF_CACHE_VERSION}:${url}`).digest('hex').slice(0, 40)}.pdf`);
+/** Bumped when the plan model changes shape or content (its own key: a new model never makes a PDF again). */
+export const PLAN_CACHE_VERSION = 'plan-1';
+export const cachedPlanPath = (cacheDir: string, url: string): string =>
+  path.join(cacheDir, `${createHash('sha256').update(`${PLAN_CACHE_VERSION}:${url}`).digest('hex').slice(0, 40)}.plan.json.gz`);
 
 /** Copies not asked for in a week go: the cache lives in the system's temporary folder, not the media disk. */
 async function forgetOldCopies(cacheDir: string): Promise<void> {
@@ -134,7 +151,7 @@ async function forgetOldCopies(cacheDir: string): Promise<void> {
   }));
 }
 
-async function makePdf(source: OfficeSource, extension: string, target: string, deps: OfficePdfDeps): Promise<OfficePdfOutcome> {
+async function makeCopy(source: OfficeSource, extension: string, target: string, deps: OfficePdfDeps): Promise<OfficePdfOutcome> {
   const bytes = await deps.readSource(source.url);
   if (!bytes) return { ok: false, status: 502, message: OFFICE_FAILURE.source };
   await mkdir(deps.cacheDir, { recursive: true });
@@ -153,21 +170,36 @@ async function makePdf(source: OfficeSource, extension: string, target: string, 
   }
 }
 
-/** The PDF of a chat's document: the kept copy, the conversion already running, or a new one in the queue. */
-export async function officePdfOf(source: OfficeSource, deps: OfficePdfDeps = defaultDeps): Promise<OfficePdfOutcome> {
-  const extension = officeExtensionOf(source);
-  if (!extension) return { ok: false, status: 415, message: OFFICE_FAILURE.notOffice };
+/** The kept copy at `target`, the conversion already running, or a new one in the queue. */
+async function copyOf(source: OfficeSource, extension: string, target: string, deps: OfficePdfDeps): Promise<OfficePdfOutcome> {
   const tooBig = officeSizeProblem(source.sizeBytes);
   if (tooBig) return { ok: false, status: 413, message: tooBig };
-  const target = cachedPdfPath(deps.cacheDir, source.url);
   if (await stat(target).then((facts) => facts.size > 0, () => false)) return { ok: true, path: target };
   const running = inFlight.get(target);
   if (running) return running;
-  const job = oneAtATime(() => makePdf(source, extension, target, deps)).finally(() => inFlight.delete(target));
+  const job = oneAtATime(() => makeCopy(source, extension, target, deps)).finally(() => inFlight.delete(target));
   inFlight.set(target, job);
   return job;
+}
+
+/** The PDF of a chat's document. */
+export async function officePdfOf(source: OfficeSource, deps: OfficePdfDeps = defaultDeps): Promise<OfficePdfOutcome> {
+  const extension = officeExtensionOf(source);
+  if (!extension) return { ok: false, status: 415, message: OFFICE_FAILURE.notOffice };
+  return copyOf(source, extension, cachedPdfPath(deps.cacheDir, source.url), deps);
+}
+
+/** The plan model of a DWG or DXF (José 29/12), with the same limits, queue and week-long copy as its PDF. */
+export async function cadPlanOf(source: OfficeSource, deps: OfficePdfDeps = defaultPlanDeps): Promise<OfficePdfOutcome> {
+  const extension = officeExtensionOf(source);
+  if (!extension || !isCadExtension(extension)) return { ok: false, status: 415, message: CAD_PLAN_TEXT.notCad };
+  return copyOf(source, extension, cachedPlanPath(deps.cacheDir, source.url), deps);
 }
 
 /** Whether the copy is already made, without starting anything (a cache hit costs no conversion slot). */
 export const hasCachedPdf = (url: string, deps: Pick<OfficePdfDeps, 'cacheDir'> = defaultDeps): Promise<boolean> =>
   stat(cachedPdfPath(deps.cacheDir, url)).then((facts) => facts.size > 0, () => false);
+
+/** Whether the plan model is already made (a cache hit costs no conversion slot). */
+export const hasCachedPlan = (url: string, deps: Pick<OfficePdfDeps, 'cacheDir'> = defaultPlanDeps): Promise<boolean> =>
+  stat(cachedPlanPath(deps.cacheDir, url)).then((facts) => facts.size > 0, () => false);

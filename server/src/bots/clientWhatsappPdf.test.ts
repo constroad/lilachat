@@ -4,8 +4,9 @@ import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
+import { gzipSync } from 'node:zlib';
 import request from 'supertest';
-import { whatsappFilePdfPath, type FormRunDeps } from '@lilachat/shared';
+import { whatsappFilePdfPath, whatsappFilePlanPath, type FormRunDeps } from '@lilachat/shared';
 import { startTestMongo } from '../testMongo.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -14,7 +15,7 @@ import { signSession } from '../sessions.js';
 import { BotAppModel, BotInstallationModel } from './botModels.js';
 import { ClientChannelModel } from './botClients.js';
 
-const service = vi.hoisted(() => ({ officePdfOf: vi.fn(), hasCachedPdf: vi.fn() }));
+const service = vi.hoisted(() => ({ officePdfOf: vi.fn(), hasCachedPdf: vi.fn(), cadPlanOf: vi.fn(), hasCachedPlan: vi.fn() }));
 vi.mock('../officePdf/officePdfService.js', () => service);
 const { buildApp } = await import('../app.js');
 const { configureClientWhatsapp } = await import('./clientWhatsapp.js');
@@ -27,6 +28,7 @@ const { resetOfficePdfLimits } = await import('../officePdfRoutes.js');
 let mongo: MongoMemoryServer;
 let work: string;
 let pdfPath: string;
+let planPath: string;
 let jose: Types.ObjectId;
 let rosa: Types.ObjectId;
 let spaceId: Types.ObjectId;
@@ -57,6 +59,8 @@ beforeAll(async () => {
   work = await mkdtemp(path.join(os.tmpdir(), 'wa-pdf-'));
   pdfPath = path.join(work, 'plan.pdf');
   await writeFile(pdfPath, PDF);
+  planPath = path.join(work, 'plan.json.gz');
+  await writeFile(planPath, gzipSync(JSON.stringify({ v: 1 })));
 });
 
 afterAll(async () => {
@@ -69,6 +73,8 @@ beforeEach(async () => {
   resetOfficePdfLimits();
   service.officePdfOf.mockReset().mockResolvedValue({ ok: true, path: pdfPath });
   service.hasCachedPdf.mockReset().mockResolvedValue(false);
+  service.cadPlanOf.mockReset().mockResolvedValue({ ok: true, path: planPath });
+  service.hasCachedPlan.mockReset().mockResolvedValue(false);
   await Promise.all([UserModel, ChatModel, MessageModel, WorkspaceModel, WorkspaceMemberModel, BotAppModel, BotInstallationModel, ClientChannelModel].map((model) => (model as unknown as mongoose.Model<unknown>).deleteMany({})));
   [jose, rosa] = (await UserModel.create([{ phone: '902049935', name: 'José' }, { phone: '903440371', name: 'Rosa' }])).map((user) => user._id) as [Types.ObjectId, Types.ObjectId];
   spaceId = (await WorkspaceModel.create({ name: 'COPSAC', ownerId: jose, joinCode: 'TEST-CAD1' }))._id;
@@ -137,3 +143,32 @@ describe('GET …/whatsapp/files/:messageId/pdf (José 29/12)', () => {
     expect(response.body.message).toBe('No se pudo convertir este plano. Descárgalo para verlo.');
   });
 });
+
+describe('GET …/whatsapp/files/:messageId/plan (José 29/12)', () => {
+  const planOf = (messageId: unknown) => whatsappFilePlanPath(String(spaceId), 'cli-copsac', String(messageId));
+
+  it('an admin opens the plan the group sent in the plan viewer, and nothing is posted anywhere', async () => {
+    // Arrange
+    const plan = await fileIn(mirrorChat, 1, { url: '/media/wa/cortes.dxf', mime: 'application/octet-stream', fileName: 'Cortes.dxf', sizeBytes: 9000 });
+    const messagesBefore = await MessageModel.countDocuments({});
+    // Act
+    const response = await request(app).get(planOf(plan)).set(auth(jose)).expect(200);
+    // Assert
+    expect(response.body).toEqual({ v: 1 });
+    expect(service.cadPlanOf).toHaveBeenCalledWith({ url: '/media/wa/cortes.dxf', fileName: 'Cortes.dxf', mime: 'application/octet-stream', sizeBytes: 9000 });
+    expect(await MessageModel.countDocuments({})).toBe(messagesBefore);
+    expect((await ChatModel.findById(mirrorChat).lean())?.members).toEqual([]);
+  });
+
+  it('a Word of the group has no plan, and a member who is not an admin is refused', async () => {
+    // Arrange
+    const word = await fileIn(mirrorChat, 2, { url: '/media/wa/informe.docx', fileName: 'Informe.docx' });
+    const plan = await fileIn(mirrorChat, 3, { url: '/media/wa/planta.dwg', fileName: 'Planta.dwg' });
+    // Act / Assert
+    await request(app).get(planOf(word)).set(auth(jose)).expect(404);
+    await request(app).get(planOf(plan)).set(auth(rosa)).expect(403);
+    await request(app).get(planOf('no-es-un-id')).set(auth(jose)).expect(404);
+    expect(service.cadPlanOf).not.toHaveBeenCalled();
+  });
+});
+

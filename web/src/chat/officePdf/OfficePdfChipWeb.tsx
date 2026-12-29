@@ -7,7 +7,9 @@ import { api } from '../../api';
  * «Convertir a PDF» under a chat's Word or Excel (José 25/12: «¿no debería sugerirlo en el mismo chat?»). The server
  * posts the PDF in the chat as a reply to the document; it arrives by the socket like any message.
  */
-type OfficePdfWebValue = { convert: (seq: number) => void; busy: ReadonlySet<number>; viewOnly: boolean };
+export type OfficePdfOutcome = { ok: true } | { ok: false; message: string };
+/** `convertNow` is the same conversion, awaited (the plan viewer says when the PDF is in the chat, José 29/12). */
+type OfficePdfWebValue = { convert: (seq: number) => void; convertNow: (seq: number) => Promise<OfficePdfOutcome>; busy: ReadonlySet<number>; viewOnly: boolean };
 const OfficePdfWebContext = createContext<OfficePdfWebValue | null>(null);
 
 /**
@@ -18,20 +20,25 @@ export function OfficePdfProviderWeb(props: { enabled: boolean; viewOnly?: boole
   const { chatId, jwt, onNotice } = props;
   const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
   const running = useRef(new Set<number>());
-  const convert = useCallback((seq: number) => {
-    if (running.current.has(seq)) return;
+  const convertNow = useCallback(async (seq: number): Promise<OfficePdfOutcome> => {
+    if (running.current.has(seq)) return { ok: true };
     running.current.add(seq);
     setBusy(new Set(running.current));
-    void api<{ message?: unknown }>(officePdfPath(chatId, seq).replace(/^\/api/, ''), { method: 'POST', jwt, body: { clientKey: officePdfClientKey(seq, Date.now()) } }).then((outcome) => {
-      running.current.delete(seq);
-      setBusy(new Set(running.current));
-      if (!outcome.ok) onNotice(outcome.message);
-    });
-  }, [chatId, jwt, onNotice]);
+    const outcome = await api<{ message?: unknown }>(officePdfPath(chatId, seq).replace(/^\/api/, ''), { method: 'POST', jwt, body: { clientKey: officePdfClientKey(seq, Date.now()) } });
+    running.current.delete(seq);
+    setBusy(new Set(running.current));
+    return outcome.ok ? { ok: true } : { ok: false, message: outcome.message };
+  }, [chatId, jwt]);
+  const convert = useCallback((seq: number) => {
+    void convertNow(seq).then((outcome) => !outcome.ok && onNotice(outcome.message));
+  }, [convertNow, onNotice]);
   const viewOnly = props.viewOnly === true;
-  const value = useMemo(() => ({ convert, busy, viewOnly }), [convert, busy, viewOnly]);
+  const value = useMemo(() => ({ convert, convertNow, busy, viewOnly }), [convert, convertNow, busy, viewOnly]);
   return <OfficePdfWebContext.Provider value={props.enabled ? value : null}>{props.children}</OfficePdfWebContext.Provider>;
 }
+
+/** What the conversation offers (null in a secret chat, or outside one). */
+export const useOfficePdfWeb = (): OfficePdfWebValue | null => useContext(OfficePdfWebContext);
 
 /** The chip itself (José 29/12: also under a document of the client's WhatsApp group, where it opens the viewer). */
 export function PdfChipButtonWeb({ testId, working, mine = false, onPress }: { testId: string; working: boolean; mine?: boolean; onPress: () => void }) {

@@ -1,0 +1,41 @@
+/*
+ * The plan viewer's canvas (José 29/12, prototype `visor-cad`): the two backgrounds with their grid, the plan's lines
+ * at one screen pixel whatever the zoom, the selection and the measure in the accent, and the opening motion.
+ * Colors come from the tokens (`--plan-*`, tailwind.config.js); the plan's own colors are each element's `--d`/`--p`.
+ */
+.plan-canvas { position: relative; overflow: hidden; touch-action: none; cursor: grab; transition: background-color .35s cubic-bezier(.4, 0, .2, 1); background-size: 32px 32px; }
+.plan-canvas:active { cursor: grabbing; }
+.plan-canvas.plan-measuring { cursor: crosshair; }
+.plan-paper-dark { --paper: rgb(var(--plan-dark-paper)); --accent: rgb(var(--plan-dark-accent)); --grid: rgb(var(--plan-dark-ink) / .05); background-color: var(--paper); }
+.plan-paper-light { --paper: rgb(var(--plan-light-paper)); --accent: rgb(var(--plan-light-accent)); --grid: rgb(var(--plan-light-ink) / .04); background-color: var(--paper); }
+/* Before the plan is drawn the canvas is always the dark paper: its words take the paper's ink, whatever the theme. */
+.plan-status-text { color: rgb(var(--plan-dark-ink)); }
+.plan-status-muted { color: rgb(var(--plan-dark-ink) / .7); }
+.plan-canvas { background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); }
+.plan-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.plan-paper-dark .plan-svg .ps { stroke: var(--d); }
+.plan-paper-light .plan-svg .ps { stroke: var(--p); }
+.plan-paper-dark .plan-svg .pf, .plan-paper-dark .plan-svg .pt { fill: var(--d); }
+.plan-paper-light .plan-svg .pf, .plan-paper-light .plan-svg .pt { fill: var(--p); }
+.plan-svg .ps { fill: none; vector-effect: non-scaling-stroke; stroke-width: 1.2px; stroke-linecap: round; stroke-linejoin: round; }
+.plan-svg .pf { stroke: none; }
+.plan-svg .pt { stroke: none; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; white-space: pre; }
+.plan-layer { transition: opacity .25s cubic-bezier(.4, 0, .2, 1), visibility 0s; }
+.plan-layer.off { opacity: 0; visibility: hidden; transition: opacity .25s cubic-bezier(.4, 0, .2, 1), visibility 0s .25s; }
+.plan-selbox { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); stroke-width: 2px; vector-effect: non-scaling-stroke; animation: plan-sel-in .3s cubic-bezier(.22, .61, .36, 1); }
+.plan-mline { stroke: var(--accent); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.plan-mlabel { fill: var(--accent); }
+.plan-mtext { fill: var(--paper); font-weight: 700; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.plan-dot { fill: var(--paper); stroke: var(--accent); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.plan-pulse { fill: var(--accent); transform-box: fill-box; transform-origin: center; animation: plan-pulse 1.4s cubic-bezier(.22, .61, .36, 1); }
+.plan-rise .plan-layer { animation: plan-rise .7s cubic-bezier(.22, .61, .36, 1) both; animation-delay: calc(var(--n) * 85ms); transform-box: view-box; transform-origin: center; }
+.plan-fade .plan-svg { animation: plan-fade .5s cubic-bezier(.22, .61, .36, 1) both; }
+@keyframes plan-rise { from { opacity: 0; transform: translateY(var(--rise, 24px)) scale(.985); } }
+@keyframes plan-fade { from { opacity: 0; } }
+@keyframes plan-sel-in { from { opacity: 0; } }
+@keyframes plan-pulse { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
+.plan-sheet-enter { animation: plan-sheet-up .38s cubic-bezier(.32, .72, 0, 1); }
+@keyframes plan-sheet-up { from { transform: translateY(105%); } }
+@media (prefers-reduced-motion: reduce) {
+  .plan-canvas, .plan-canvas *, .plan-viewer, .plan-viewer * { animation: none !important; transition: none !important; }
+}

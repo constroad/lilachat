@@ -1,20 +1,23 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
+import { createGunzip } from 'node:zlib';
 import { Router, type Request, type Response } from 'express';
 import { Types } from 'mongoose';
-import { isOfficeDocument, OFFICE_PDF_TEXT, pdfNameOf } from '@lilachat/shared';
+import { CAD_PLAN_TEXT, isCadDocument, isOfficeDocument, OFFICE_PDF_TEXT, pdfNameOf } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Message } from './chatModels.js';
 import type { MediaUploader } from './mediaClient.js';
 import { defaultMediaUploader } from './localMediaUploader.js';
 import { publishChatFile } from './mediaPublish.js';
 import { headOf } from './mediaTus.js';
-import { hasCachedPdf, officePdfOf, type OfficePdfOutcome } from './officePdf/officePdfService.js';
+import { cadPlanOf, hasCachedPdf, hasCachedPlan, officePdfOf, type OfficePdfOutcome } from './officePdf/officePdfService.js';
 import { asyncRoute, requireSession } from './requireSession.js';
 
 /**
  * A chat's Word or Excel as a PDF (José 25/12), or its CAD plan (José 29/12), only for members of that chat:
  * - `GET /api/chats/:chatId/files/:seq/pdf` shows it (the APK's PDF viewer, the web's). While it converts it
  *   answers 202 with `Retry-After`, as Portal does for a quote: the viewer asks again by itself.
+ * - `GET /api/chats/:chatId/files/:seq/plan` (José 29/12) gives a DWG's or DXF's plan model to the viewer, as
+ *   gzipped JSON, with the same members-only check, limit, cache and 202.
  * - `POST` the same address posts the PDF in the chat, as a reply to the document, from whoever asked; never in a
  *   WhatsApp group's channel (409), where it would go to the client's group (José 29/12).
  * A secret chat never gets here: its files are sealed and the server cannot read them.
@@ -57,32 +60,75 @@ async function officeMessageOf(req: Request): Promise<OfficeMessage | null> {
 export type OfficePdfSource = { url: string; fileName?: string; mime?: string; sizeBytes?: number };
 const sourceOf = (media: OfficeMessage['media']): OfficePdfSource => ({ url: media.url!, fileName: media.fileName, mime: media.mime, sizeBytes: media.sizeBytes });
 
+/** What is made of the file: its PDF, or its plan model for the viewer (José 29/12). */
+type Product = 'pdf' | 'plan';
+const PRODUCTS = {
+  pdf: { has: hasCachedPdf, make: officePdfOf, preparing: OFFICE_PDF_TEXT.preparing, tooMany: 'Convertiste muchos documentos seguidos. Prueba en un minuto.' },
+  plan: { has: hasCachedPlan, make: cadPlanOf, preparing: CAD_PLAN_TEXT.preparing, tooMany: CAD_PLAN_TEXT.tooMany },
+} as const;
+
 /**
  * The conversion, unless this person already started too many new ones this minute. Wrapped: an `async`
  * function returning the bare promise would wait for it, and the view could never answer 202.
  */
-async function conversionFor(userId: string, source: OfficePdfSource): Promise<{ job: Promise<OfficePdfOutcome> } | null> {
-  if (!(await hasCachedPdf(source.url)) && !allowConversion(userId)) return null;
-  return { job: officePdfOf(source) };
+async function conversionFor(userId: string, source: OfficePdfSource, product: Product = 'pdf'): Promise<{ job: Promise<OfficePdfOutcome> } | null> {
+  if (!(await PRODUCTS[product].has(source.url)) && !allowConversion(userId)) return null;
+  return { job: PRODUCTS[product].make(source) };
 }
 
-const tooMany = (res: Response) => res.status(429).json({ message: 'Convertiste muchos documentos seguidos. Prueba en un minuto.' });
+const tooMany = (res: Response, product: Product = 'pdf') => res.status(429).json({ message: PRODUCTS[product].tooMany });
 
-/** Shows the PDF of an office document or a plan, with the same limit, cache and 202 for every place that offers it. */
-export async function sendOfficePdf(res: Response, userId: string, source: OfficePdfSource, viewWaitMs = VIEW_WAIT_MS): Promise<void> {
-  const conversion = await conversionFor(userId, source);
-  if (!conversion) return void tooMany(res);
+/** The made file's path, or null once the answer went out: 429, 202 while it is still being made, or the failure. */
+async function readyPathOf(res: Response, userId: string, source: OfficePdfSource, product: Product, viewWaitMs: number): Promise<string | null> {
+  const conversion = await conversionFor(userId, source, product);
+  if (!conversion) {
+    tooMany(res, product);
+    return null;
+  }
   const outcome = await Promise.race([conversion.job, new Promise<null>((resolve) => setTimeout(() => resolve(null), viewWaitMs))]);
   if (!outcome) {
     res.setHeader('Retry-After', RETRY_AFTER_S);
-    return void res.status(202).json({ message: OFFICE_PDF_TEXT.preparing });
+    res.status(202).json({ message: PRODUCTS[product].preparing });
+    return null;
   }
-  if (!outcome.ok) return void res.status(outcome.status).json({ message: outcome.message });
+  if (outcome.ok) return outcome.path;
+  res.status(outcome.status).json({ message: outcome.message });
+  return null;
+}
+
+/**
+ * Gives a plan's model to the viewer, with the same limit, cache and 202 for every place that offers it. The file is
+ * kept gzipped and goes as it is; a client that does not take gzip gets it unpacked on the way.
+ */
+export async function sendCadPlan(res: Response, userId: string, source: OfficePdfSource, acceptsGzip: boolean, viewWaitMs = VIEW_WAIT_MS): Promise<void> {
+  const ready = await readyPathOf(res, userId, source, 'plan', viewWaitMs);
+  if (!ready) return;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.setHeader('Vary', 'Accept-Encoding');
+  if (!acceptsGzip) return void createReadStream(ready).pipe(createGunzip()).pipe(res);
+  res.setHeader('Content-Encoding', 'gzip');
+  res.setHeader('Content-Length', String((await stat(ready)).size));
+  createReadStream(ready).pipe(res);
+}
+
+export const acceptsGzipOf = (req: Request): boolean => /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));
+
+/** Shows the PDF of an office document or a plan, with the same limit, cache and 202 for every place that offers it. */
+export async function sendOfficePdf(res: Response, userId: string, source: OfficePdfSource, viewWaitMs = VIEW_WAIT_MS): Promise<void> {
+  const ready = await readyPathOf(res, userId, source, 'pdf', viewWaitMs);
+  if (!ready) return;
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(pdfNameOf(source.fileName))}`);
   res.setHeader('Cache-Control', 'private, max-age=300');
-  res.setHeader('Content-Length', String((await stat(outcome.path)).size));
-  createReadStream(outcome.path).pipe(res);
+  res.setHeader('Content-Length', String((await stat(ready)).size));
+  createReadStream(ready).pipe(res);
+}
+
+async function showPlan(req: Request, res: Response, viewWaitMs: number): Promise<void> {
+  const found = await officeMessageOf(req);
+  if (!found || !isCadDocument(found.media)) return void res.status(404).json({ message: NOT_FOUND });
+  await sendCadPlan(res, String(req.session!.userId), sourceOf(found.media), acceptsGzipOf(req), viewWaitMs);
 }
 
 async function showPdf(req: Request, res: Response, viewWaitMs: number): Promise<void> {
@@ -114,6 +160,7 @@ async function postPdf(req: Request, res: Response, uploader: MediaUploader): Pr
 export function buildOfficePdfRouter(uploader: MediaUploader = defaultMediaUploader(), viewWaitMs = VIEW_WAIT_MS): Router {
   const router = Router();
   router.get('/:chatId/files/:seq/pdf', requireSession, asyncRoute((req, res) => showPdf(req, res, viewWaitMs)));
+  router.get('/:chatId/files/:seq/plan', requireSession, asyncRoute((req, res) => showPlan(req, res, viewWaitMs)));
   router.post('/:chatId/files/:seq/pdf', requireSession, asyncRoute((req, res) => postPdf(req, res, uploader)));
   return router;
 }

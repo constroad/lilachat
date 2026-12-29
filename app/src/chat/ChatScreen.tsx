@@ -278,7 +278,7 @@ export function ChatScreen({
     () => fotosDelChat(viewable.messages, { yo: credential.userId, esGrupo: esGrupoChat, nombres: nombresDelGrupo, nombreDelChat: chatName }),
     [viewable.messages, credential.userId, esGrupoChat, nombresDelGrupo, chatName]
   );
-  const { open: openPdf, viewer: pdfViewer } = usePdfViewer(viewable.messages, encrypted ? undefined : { chatId, jwt: credential.jwt });
+  const { open: openPdf, openAsPdf, viewer: pdfViewer } = usePdfViewer(viewable.messages, encrypted ? undefined : { chatId, jwt: credential.jwt });
 
   const bandsHeight = useRef(0);
   const { divisorSeq, noLeidos: noLeidosAlAbrir, irAlInicio, placedLate } = useDivisorNoLeidos({ rows, yo: credential.userId, noLeidos: unread, leidoHasta: readSeq, listaRef, coverTop: bandsHeight });
@@ -398,7 +398,7 @@ export function ChatScreen({
   useAlAbrirElChat({ hayContenido: rows.length > 0, mensajes: messages, lastSeqInicial, markRead });
 
   return (
-    <SpaceEmojisProvider jwt={credential.jwt} spaceId={workspaceId}><OfficePdfProvider enabled={!encrypted} viewOnly={whatsappGroup} chatId={chatId} jwt={credential.jwt} onError={setMediaError}><OverlayHost><View style={{ flex: 1, backgroundColor: colores['fondo-chat'] }} testID="pantalla-chat">
+    <SpaceEmojisProvider jwt={credential.jwt} spaceId={workspaceId}><OfficePdfProvider enabled={!encrypted} viewOnly={whatsappGroup} chatId={chatId} jwt={credential.jwt} onError={setMediaError} onViewPdf={openAsPdf}><OverlayHost><View style={{ flex: 1, backgroundColor: colores['fondo-chat'] }} testID="pantalla-chat">
       {/* Beside the list the chat comes in from the right (`ChatOpeningMotion`); the header folds as the history scrolls under it (`HeaderFold`). */}
       <ChatPushIn><HeaderFoldProvider>
       {/* La cabecera queda FUERA de lo que sube con el teclado y por encima: la conversación pasa por debajo. */}

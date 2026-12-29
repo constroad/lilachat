@@ -20,7 +20,7 @@ import { chromePrintArgs, EngineError, findChrome, firstExecutable, runToFile, t
  */
 export type CadJob = { bytes: Buffer; extension: string; title: string; workDir: string; output: string };
 export type CadFormat = 'dwg' | 'dxf';
-export type CadStep = 'dwg2dxf' | 'draw' | 'chrome';
+export type CadStep = 'dwg2dxf' | 'draw' | 'chrome' | 'model';
 /** What the draw left out or fixed, from its summary line: numbers only, nothing of the plan's content. */
 export type CadDrawCounts = {
   entities: number;
@@ -33,7 +33,7 @@ export type CadDrawCounts = {
   space: 'model' | 'paper';
 };
 export class CadPdfError extends Error {}
-class CadStepError extends Error {
+export class CadStepError extends Error {
   constructor(readonly step: CadStep, message: string, readonly stderrTail: readonly string[]) {
     super(message);
   }
@@ -93,12 +93,12 @@ export function drawCountsOf(stderrTail: readonly string[]): CadDrawCounts | nul
 }
 
 /** One engine step; its failure keeps the step's name and the end of its stderr for the log. */
-async function runStep(step: CadStep, command: string, args: readonly string[], output: string): Promise<EngineRun> {
+export async function runStep(step: CadStep, command: string, args: readonly string[], output: string): Promise<EngineRun> {
   try {
     return await runToFile(command, args, output, CAD_ENGINE_TIMEOUT_MS);
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'unknown';
-    const message = step === 'draw' && reason === `the engine failed: ${EMPTY_PLAN_EXIT}` ? 'no layout has a drawing' : reason;
+    const message = (step === 'draw' || step === 'model') && reason === `the engine failed: ${EMPTY_PLAN_EXIT}` ? 'no layout has a drawing' : reason;
     throw new CadStepError(step, message, error instanceof EngineError ? error.stderrTail : []);
   }
 }
@@ -109,8 +109,8 @@ function logPartial(run: EngineRun): void {
   for (const line of run.stderrTail) console.warn('[cad-pdf] dwg2dxf stderr:', line);
 }
 
-/** The plan as a DXF on disk: a DWG goes through `dwg2dxf` first. */
-async function dxfOf(job: CadJob): Promise<string> {
+/** The plan as a DXF on disk: a DWG goes through `dwg2dxf` first (the PDF and the viewer's model both start here). */
+export async function dxfOf(job: Pick<CadJob, 'bytes' | 'workDir'>): Promise<string> {
   const format = cadFormatOf(job.bytes);
   const inputPath = path.join(job.workDir, `plan.${format}`);
   await writeFile(inputPath, job.bytes);
@@ -144,11 +144,11 @@ async function printSvg(chrome: string, job: CadJob, svg: string): Promise<void>
 }
 
 /** The step, the reason and the end of its stderr (paths already cut to file names): enough to know why. */
-function logFailure(extension: string, error: unknown): void {
+export function logFailure(extension: string, error: unknown, tag = '[cad-pdf]'): void {
   const step = error instanceof CadStepError ? error.step : 'setup';
-  console.warn('[cad-pdf] conversion failed:', extension, `step=${step}`, error instanceof Error ? error.message : 'unknown');
+  console.warn(`${tag} conversion failed:`, extension, `step=${step}`, error instanceof Error ? error.message : 'unknown');
   const tail = error instanceof CadStepError ? error.stderrTail : [];
-  for (const line of tail) console.warn(`[cad-pdf] ${step} stderr:`, line);
+  for (const line of tail) console.warn(`${tag} ${step} stderr:`, line);
 }
 
 /** The plan's PDF at `job.output`, and what the draw left out; any failure is the one message the person reads. */

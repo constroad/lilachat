@@ -28,6 +28,7 @@ técnica, el IAA con AR, el Drive de cada servicio, los gastos y las llamadas.
 - [Mensajes y compositor](as-is/chat-mensajes.md): menciones, `:hug`, responder, editar, borrar, reenviar, fijados, destacados, búsqueda, enlaces.
 - [Hilos](as-is/chat-hilos.md): chip, pantalla o panel del hilo, lectura por hilo, banda «respondió en un hilo».
 - [Medios y archivos](as-is/chat-medios-y-archivos.md): cámara con sello, fotos, video, voz, archivos, PDF con su primera página y zoom.
+- [Visor de planos CAD](as-is/chat-visor-de-planos.md): DWG y DXF con zoom, capas, medir y el detalle del elemento tocado.
 - [Agenda, encuestas y checklists](as-is/chat-agenda-encuestas-checklists.md): eventos, recordatorios, Mis tareas.
 - [Stickers, emojis y guiños](as-is/chat-stickers-emojis-guinos.md): Lottie, GIF, zumbido, emojis propios.
 

@@ -137,6 +137,10 @@ cd app && EXPO_PUBLIC_API_URL=http://10.0.2.2:4053 npx expo run:android --port 8
   la app sigue con el viejo): reinicia Metro con `--clear` y confirma en `index.bundle` que trae tu cambio. El debug
   `com.lilachat.app.e2e` toma Metro de `debug_http_host` en sus preferencias; `clearState` lo borra, así que los
   flujos nuevos no usan `clearState` (ingresan solo si la app lo pide). El LogBox del debug puede tapar el pie del chat.
+- **29/12:** con el debug `com.lilachat.app.e2e` ya instalado en `lilarte-tablet` alcanza con Metro propio
+  (`EXPO_PUBLIC_API_URL=http://10.0.2.2:4053 npx expo start --port 8092 --clear < /dev/null`) y
+  `adb reverse tcp:8092 tcp:8092`. Sin `CI=1`: con él Metro no vigila los archivos y la app sigue con el código viejo.
+  En ese AVD la rotación 0 es apaisada: el `setOrientation: PORTRAIT` de Maestro la deja apaisada.
 - Solo Metro con el debug ya instalado (`npx expo start --port 8092`): **por confirmar**, no
   está escrito en el repo. Si el debug carga un bundle ajeno (otra sesión en 8081): Metro propio
   y `adb reverse` (memoria `rn-smoke-dev-build-loads-foreign-metro`).

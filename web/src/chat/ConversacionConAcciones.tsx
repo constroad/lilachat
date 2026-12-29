@@ -18,6 +18,7 @@ import { SendFilesDialog, type TypedCaption } from './EnviarArchivos';
 import { stageFiles } from './stagedFiles';
 import { PhotoViewer } from './VisorDeFotos';
 import { PdfViewer } from './PdfViewer';
+import { ChatPlanViewerWeb } from '../plan/ChatPlanViewerWeb';
 import type { MensajeEnPantalla } from './types';
 import { comoMensaje, usePendientesDeArchivos } from './colaDeArchivos';
 import { colaDeArchivosWeb, usarJwtParaSubir } from './colaDeArchivosWeb';
@@ -175,6 +176,9 @@ export function ConversacionConAcciones(
   const canForwardShown = Boolean(shownPhoto && !shownPhoto.estado && viewerForwardSteps({ chatId: chat.id, seq: shownPhoto.seq, secret: Boolean(chat.encrypted), deleted: Boolean(shownPhoto.deletedAt) }));
   const forwardFromViewer = canForwardShown ? (foto: MensajeEnPantalla) => (setFotoAbierta(null), acciones.onAccion(foto, 'reenviar')) : undefined;
   const [pdfAbierto, setPdfAbierto] = useState<MensajeEnPantalla | null>(null);
+  // A DWG or DXF opens in the plan viewer (José 29/12); its PDF opens over it.
+  const [planAbierto, setPlanAbierto] = useState<MensajeEnPantalla | null>(null);
+  const openDocument = useCallback((message: MensajeEnPantalla, options?: { asPdf?: boolean }) => (isCadDocument(message.media ?? {}) && !options?.asPdf ? setPlanAbierto(message) : setPdfAbierto(message)), []);
   const greet = useCallback(() => void sync.enviarTexto(chat.id, '👋'), [sync, chat.id]);
   const canGreet = useCallback((noticeSeq: number) => !alreadyGreeted((mensajes ?? []).map((one) => ({ seq: one.seq, senderId: one.senderId, pending: Boolean(one.estado) })), noticeSeq, yo), [mensajes, yo]);
   const replyTarget = (): MessageTarget => (acciones.replyingTo ? { replyToSeq: acciones.replyingTo } : {});
@@ -283,8 +287,8 @@ export function ConversacionConAcciones(
   // José 23/12: «Agregar al informe»: the menu's and the selection's action (it pulses), the bubble's chip, the dialog and its toast.
   const reportPhotos = useReportPhotoSaveWeb({ chatId: chat.id, spaceId: chat.workspaceId, jwt: props.jwt, me: yo, messages: mensajes ?? null, encrypted: Boolean(chat.encrypted), onNotice: onAviso });
   const contexto = useMemo<ContextoDeLaConversacion>(
-    () => ({ yo, jwt: props.jwt, chat, detalle, nombres, photos, citado, onAccion, onVerFoto: openPhoto, onViewPerson: showPerson, onVerPdf: setPdfAbierto, onCancelUpload: colaDeArchivosWeb.cancel, onGreet: greet, canGreet, puedeFijar, fijados: seqsFijados, onAbrirHilo: chat.encrypted ? undefined : abrirHilo, hiloConNuevas: hilos.hiloConNuevas, onReaccionar: chat.encrypted ? undefined : onReaccionar, onEditarRecordatorio: editReminder, destacados: destacados.seqs, onStickerAction: chat.encrypted ? undefined : onStickerAction, flat: listLook, badgeOf, isAppOf, onReturnWink: funAllowed ? sendWink : undefined, onRegisterPayment: debtChat.onRegisterPayment, onSaveToDrive: driveSave.offerFor, onAddToReport: reportPhotos.offerFor, selection: chat.encrypted ? undefined : selecting.controller }),
-    [yo, props.jwt, chat, detalle, nombres, photos, citado, onAccion, openPhoto, showPerson, greet, canGreet, puedeFijar, seqsFijados, abrirHilo, hilos.hiloConNuevas, onReaccionar, editReminder, destacados.seqs, onStickerAction, listLook, badgeOf, isAppOf, funAllowed, sendWink, debtChat.onRegisterPayment, driveSave.offerFor, reportPhotos.offerFor, selecting.controller]
+    () => ({ yo, jwt: props.jwt, chat, detalle, nombres, photos, citado, onAccion, onVerFoto: openPhoto, onViewPerson: showPerson, onVerPdf: openDocument, onCancelUpload: colaDeArchivosWeb.cancel, onGreet: greet, canGreet, puedeFijar, fijados: seqsFijados, onAbrirHilo: chat.encrypted ? undefined : abrirHilo, hiloConNuevas: hilos.hiloConNuevas, onReaccionar: chat.encrypted ? undefined : onReaccionar, onEditarRecordatorio: editReminder, destacados: destacados.seqs, onStickerAction: chat.encrypted ? undefined : onStickerAction, flat: listLook, badgeOf, isAppOf, onReturnWink: funAllowed ? sendWink : undefined, onRegisterPayment: debtChat.onRegisterPayment, onSaveToDrive: driveSave.offerFor, onAddToReport: reportPhotos.offerFor, selection: chat.encrypted ? undefined : selecting.controller }),
+    [yo, props.jwt, chat, detalle, nombres, photos, citado, onAccion, openPhoto, showPerson, openDocument, greet, canGreet, puedeFijar, seqsFijados, abrirHilo, hilos.hiloConNuevas, onReaccionar, editReminder, destacados.seqs, onStickerAction, listLook, badgeOf, isAppOf, funAllowed, sendWink, debtChat.onRegisterPayment, driveSave.offerFor, reportPhotos.offerFor, selecting.controller]
   );
 
   // Calls: a 1:1 with a person, never with yourself or an installed app (a bot does not answer).
@@ -486,6 +490,7 @@ export function ConversacionConAcciones(
           <LinkStickerDialog key={linkSticker} jwt={props.jwt} me={yo} chatId={chat.id} chatName={chat.name ?? chat.phone ?? ''} url={linkSticker} onClose={clearStickerLinkAsk} />
         </Suspense>
       ) : null}
+      {planAbierto?.media?.url ? <ChatPlanViewerWeb jwt={props.jwt} chatId={chat.id} mensaje={planAbierto} covered={pdfAbierto !== null} onViewPdf={() => setPdfAbierto(planAbierto)} onClose={() => setPlanAbierto(null)} /> : null}
       {pdfAbierto?.media?.url ? <PdfViewer jwt={props.jwt} chatId={chat.id} seq={pdfAbierto.seq} office={isOfficeDocument(pdfAbierto.media)} plan={isCadDocument(pdfAbierto.media)} fileName={pdfAbierto.media.fileName ?? 'Documento PDF'} downloadUrl={pdfAbierto.media.url} subtitle={`${formatDayLabel(pdfAbierto.at)}, ${formatClock(pdfAbierto.at)}`} onClose={() => setPdfAbierto(null)} /> : null}
       {chat.encrypted ? null : <BirthdayCardWeb chatId={chat.id} chatName={chat.name ?? ''} isGroup={chat.kind === 'group'} me={yo} messages={mensajes ?? []} names={nombres} photos={photos} onReact={(emoji) => void sync.enviarTexto(chat.id, emoji)} onGreet={insertIntoComposer} />}
       {acciones.viendoInfo ? <DialogoInfo chatId={chat.id} mensaje={acciones.viendoInfo} jwt={props.jwt} onCerrar={acciones.cerrarInfo} /> : null}

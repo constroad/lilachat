@@ -52,11 +52,12 @@ const CAD_FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..
 /** The plans the harness serves (José 29/12): copied from the server's test fixtures. */
 function copyPlans(folder: string): void {
   copyFileSync(path.join(CAD_FIXTURES, 'plano-prueba.dwg'), path.join(folder, 'planta.dwg'));
-  copyFileSync(path.join(CAD_FIXTURES, 'plano-prueba.dxf'), path.join(folder, 'cortes.dxf'));
+  // One of each entity the plan viewer's detail card knows (José 29/12).
+  copyFileSync(path.join(CAD_FIXTURES, 'visor-entidades.dxf'), path.join(folder, 'cortes.dxf'));
 }
 const planMedia = (mediaUrl: string, file: string, fileName: string, bytes: number) => ({ mediaId: `qa-${file}`, url: `${mediaUrl}/media/qa/${file}`, mime: 'application/octet-stream', fileName, sizeBytes: bytes });
 const DWG_BYTES = 20154;
-const DXF_BYTES = 37764;
+const DXF_BYTES = 59688;
 const MB = 1_048_576;
 const PHOTO_SIDE = 480;
 

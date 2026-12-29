@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* The APK's plan viewer page (José 29/12): the whole WebView, the app's font stack, no page scroll or text selection. */
+html, body, #plano { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { @apply bg-background font-sans text-on-surface antialiased; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }

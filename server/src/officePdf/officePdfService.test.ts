@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
-import { OFFICE_CONVERT_MAX_BYTES, OFFICE_PDF_TEXT } from '@lilachat/shared';
+import { CAD_PLAN_TEXT, OFFICE_CONVERT_MAX_BYTES, OFFICE_PDF_TEXT } from '@lilachat/shared';
 import { createHash } from 'node:crypto';
-import { cachedPdfPath, convertDocument, PDF_CACHE_VERSION, OFFICE_FAILURE, OfficePdfError, officePdfOf, type ConvertJob, type OfficePdfDeps } from './officePdfService.js';
+import { cachedPdfPath, cachedPlanPath, cadPlanOf, convertDocument, convertPlanDocument, hasCachedPlan, PDF_CACHE_VERSION, PLAN_CACHE_VERSION, OFFICE_FAILURE, OfficePdfError, officePdfOf, type ConvertJob, type OfficePdfDeps } from './officePdfService.js';
 import { findChrome, findSoffice } from './pdfEngines.js';
 
 let cacheDir: string;
@@ -145,4 +145,46 @@ describe.skipIf(!chrome || soffice)('convertDocument with the machine\'s Chrome'
     // Assert
     expect((await readFile(word.output)).subarray(0, 5).toString()).toBe('%PDF-');
   }, 70_000);
+});
+
+describe('cadPlanOf (José 29/12)', () => {
+  const plan = { url: '/media/chat/a/planta.dwg', fileName: 'Planta típica.dwg', mime: 'application/octet-stream', sizeBytes: 20154 };
+  const fakeModel = async (job: ConvertJob) => writeFile(job.output, 'model');
+
+  it('makes the model once and keeps it apart from the PDF of the same file', async () => {
+    // Arrange
+    const deps = depsWith({ convert: vi.fn(fakeModel) });
+    // Act
+    const first = await cadPlanOf(plan, deps);
+    const second = await cadPlanOf(plan, deps);
+    // Assert
+    expect(first.ok && second.ok && first.path === second.path).toBe(true);
+    expect(first.ok && first.path).toBe(cachedPlanPath(cacheDir, plan.url));
+    expect(cachedPlanPath(cacheDir, plan.url)).not.toBe(cachedPdfPath(cacheDir, plan.url));
+    expect(PLAN_CACHE_VERSION).toBe('plan-1');
+    expect(deps.convert).toHaveBeenCalledTimes(1);
+    expect(await hasCachedPlan(plan.url, deps)).toBe(true);
+  });
+
+  it('only a DWG or DXF, never past the size limit, before reading anything', async () => {
+    // Arrange
+    const deps = depsWith({ readSource: vi.fn() });
+    // Act
+    const word = await cadPlanOf(docx, deps);
+    const heavy = await cadPlanOf({ ...plan, sizeBytes: OFFICE_CONVERT_MAX_BYTES + 1 }, deps);
+    // Assert
+    expect(word).toEqual({ ok: false, status: 415, message: CAD_PLAN_TEXT.notCad });
+    expect(heavy.ok ? 0 : heavy.status).toBe(413);
+    expect(deps.readSource).not.toHaveBeenCalled();
+  });
+
+  it('a plan that cannot be read is the message the person reads, and no copy is kept', async () => {
+    // Arrange
+    const deps = depsWith({ readSource: async () => Buffer.from('not a plan') });
+    // Act
+    const outcome = await cadPlanOf(plan, { ...deps, convert: convertPlanDocument });
+    // Assert
+    expect(outcome).toEqual({ ok: false, status: 422, message: CAD_PLAN_TEXT.unopenable });
+    expect(await hasCachedPlan(plan.url, deps)).toBe(false);
+  }, 60_000);
 });

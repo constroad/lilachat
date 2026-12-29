@@ -17,6 +17,7 @@ import type { ArchivoEnCola } from '../../../chat/colaDeArchivosMotor';
 import { useWhatsappAttachments } from './useWhatsappAttachments';
 import { useFileViewer } from '../useFileViewer';
 import { whatsappGroupPdf } from '../../../chat/pdf/pdfSource';
+import { whatsappGroupPlan } from '../../../chat/plan/planSource';
 import { BASE_URL } from '../../../api/client';
 import { COLUMN, GroupChip, MediaThumb, WaIcon } from './WhatsappParts';
 import { reportWhatsappFailure } from './reportWhatsappFailure';
@@ -265,9 +266,18 @@ export function ClientWhatsappPanel(props: PanelProps) {
   const viewer = useFileViewer();
   const retryOf = useLogRetry(view, target, props.onSendPending, props.onChanged);
   const groupFiles = useMemo(() => whatsappGroupFiles(view?.group?.messages ?? []), [view?.group]);
+  const groupMessage = (id: string) => view?.group?.messages.find((one) => one.id === id);
+  // José 29/12: a Word, Excel or plan of the group shows as the PDF the server makes of it, for this admin only.
+  const openGroupPdf = (id: string) => {
+    const message = groupMessage(id);
+    const served = message && target ? whatsappGroupPdf(message, target, BASE_URL) : null;
+    if (served) viewer.openServedPdf(served);
+  };
   const openGroupFile = (id: string) => {
-    // José 29/12: a Word, Excel or plan of the group shows as the PDF the server makes of it, for this admin only.
-    const message = view?.group?.messages.find((one) => one.id === id);
+    const message = groupMessage(id);
+    // A plan opens in the plan viewer (José 29/12); its chip shows the PDF.
+    const plan = message && target ? whatsappGroupPlan(message, target, BASE_URL) : null;
+    if (plan) return viewer.openServedPlan(plan);
     const served = message && target ? whatsappGroupPdf(message, target, BASE_URL) : null;
     if (served) return viewer.openServedPdf(served);
     const tapped = groupFiles.find((one) => one.id === id);
@@ -289,7 +299,7 @@ export function ClientWhatsappPanel(props: PanelProps) {
           {group ? <GroupHeader name={group} reads={Boolean(view?.group)} people={whatsappPeopleLine(view?.group?.people ?? [])} /> : null}
           {view?.pending ? <PendingCard pending={view.pending} messages={props.messages} onSend={props.onSendPending} /> : null}
           {view && !timeline.length && !view.pending ? <Text testID="whatsapp-vacio" className="px-6 pt-8 text-center text-[14px] text-on-surface-variant">Aquí queda lo que se envía al grupo de WhatsApp del cliente.</Text> : null}
-          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} />)) : null}
+          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} onOpenPdf={openGroupPdf} />)) : null}
           {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} />)}
         </View>
       </ScrollView>

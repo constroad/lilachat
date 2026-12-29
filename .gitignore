@@ -30,3 +30,6 @@ design/stitch/*
 
 # Tutorial recordings: they live in Lilachat's media, never in the repo (skill tutorial-video-loop).
 .tutorials-out/
+
+# The APK plan viewer page build, folded into app/src/chat/plan/generated/ (José 29/12)
+web/dist-plan/

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Loader2, Paperclip, RotateCw, Send, TriangleAlert, X } from 'lucide-react';
-import { newAlbumId, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetryOf, whatsappGroupFiles, whatsappTimeline, isCadDocument, isWhatsappConvertible, whatsappFilePdfPath, type WhatsappGroupMessage } from '@lilachat/shared';
+import { newAlbumId, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetryOf, whatsappGroupFiles, whatsappTimeline, isCadDocument, isWhatsappConvertible, planHeaderMeta, readableFileName, whatsappFilePdfPath, whatsappFilePlanPath, type WhatsappGroupMessage } from '@lilachat/shared';
 import { GroupMessageWeb } from './WhatsappGroupWeb';
 import { usePortalFileViewer } from '../PortalFileViewer';
 import { PdfViewer } from '../../../chat/PdfViewer';
+import { PlanViewerWeb } from '../../../plan/PlanViewerWeb';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { comoMensaje, usePendientesDeArchivos } from '../../../chat/colaDeArchivos';
 import { colaDeArchivosWeb } from '../../../chat/colaDeArchivosWeb';
@@ -253,8 +254,16 @@ function TabBody({ view, target, bySeq, onSendPending, onChanged, outgoing, queu
   const groupFiles = whatsappGroupFiles(view.group?.messages ?? []);
   // José 29/12: a Word, Excel or plan of the group shows as the PDF the server makes of it, for this admin only.
   const [pdfOf, setPdfOf] = useState<WhatsappGroupMessage | null>(null);
+  // A plan opens in the plan viewer (José 29/12); its chip, and the viewer's «Convertir a PDF», show the PDF. Nothing is posted.
+  const [planOf, setPlanOf] = useState<WhatsappGroupMessage | null>(null);
+  const groupMessage = (id: string) => view.group?.messages.find((one) => one.id === id);
+  const openGroupPdf = (id: string) => {
+    const message = groupMessage(id);
+    if (message && target && isWhatsappConvertible(message)) setPdfOf(message);
+  };
   const openGroupFile = (id: string) => {
-    const message = view.group?.messages.find((one) => one.id === id);
+    const message = groupMessage(id);
+    if (message && target && isCadDocument(message.media ?? {})) return setPlanOf(message);
     if (message && target && isWhatsappConvertible(message)) return setPdfOf(message);
     const tapped = groupFiles.find((one) => one.id === id);
     if (tapped) viewer.open(tapped.file, groupFiles.map((one) => one.file));
@@ -271,11 +280,12 @@ function TabBody({ view, target, bySeq, onSendPending, onChanged, outgoing, queu
       ) : null}
       {timeline.length || outgoing.length ? (
         <ul className="flex flex-col gap-2 pt-1">
-          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} />))}
+          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} onOpenPdf={openGroupPdf} />))}
           {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} queue={queue} />)}
         </ul>
       ) : null}
       {viewer.viewer}
+      {planOf?.media?.url && target ? <PlanViewerWeb jwt={target.jwt} planPath={whatsappFilePlanPath(target.spaceId, target.clientId, planOf.id)} header={{ name: readableFileName(planOf.media.fileName), meta: planHeaderMeta(undefined, planOf.at), viewOnly: true }} downloadUrl={planOf.media.url} fileName={readableFileName(planOf.media.fileName)} convert={null} viewPdf={() => setPdfOf(planOf)} covered={pdfOf !== null} onClose={() => setPlanOf(null)} /> : null}
       {pdfOf?.media?.url && target ? <PdfViewer jwt={target.jwt} chatId="" seq={0} office plan={isCadDocument(pdfOf.media)} path={whatsappFilePdfPath(target.spaceId, target.clientId, pdfOf.id)} fileName={pdfOf.media.fileName ?? 'Documento'} downloadUrl={pdfOf.media.url} onClose={() => setPdfOf(null)} /> : null}
     </>
   );

@@ -16,7 +16,8 @@ const asThumb = (message: WhatsappGroupMessage) => ({ seq: -1, kind: message.kin
 
 const OPEN_LABEL: Record<string, string> = { image: 'Abrir la foto', video: 'Abrir el video' };
 
-export function GroupMessageWeb({ message, showGroup, onOpen }: { message: WhatsappGroupMessage; showGroup: boolean; onOpen: (id: string) => void }) {
+/** `onOpenPdf`: the chip shows the PDF (a plan's own tap opens the plan viewer, José 29/12). */
+export function GroupMessageWeb({ message, showGroup, onOpen, onOpenPdf }: { message: WhatsappGroupMessage; showGroup: boolean; onOpen: (id: string) => void; onOpenPdf?: (id: string) => void }) {
   const pictured = Boolean(message.media) && message.kind !== 'audio';
   return (
     <li data-testid={`whatsapp-grupo-${message.id}`} className="wa-entry-in mr-auto flex max-w-[84%] flex-col gap-1 rounded-[20px] rounded-bl-md bg-surface px-3 pb-1.5 pt-2">
@@ -30,7 +31,7 @@ export function GroupMessageWeb({ message, showGroup, onOpen }: { message: Whats
           <WhatsappThumb message={asThumb(message)} kind={message.kind} className="h-[120px] w-[120px] rounded-xl" />
         )
       ) : null}
-      {isWhatsappConvertible(message) ? <PdfChipButtonWeb testId={`whatsapp-pdf-${message.id}`} working={false} onPress={() => onOpen(message.id)} /> : null}
+      {isWhatsappConvertible(message) ? <PdfChipButtonWeb testId={`whatsapp-pdf-${message.id}`} working={false} onPress={() => (onOpenPdf ?? onOpen)(message.id)} /> : null}
       {message.kind === 'location' ? <span className="flex items-center gap-1 text-[14px] text-on-surface"><MapPin size={15} aria-hidden /> Ubicación</span> : null}
       {message.kind === 'audio' ? <span className="text-[14px] text-on-surface-variant">Nota de voz</span> : null}
       {message.text ? <p className="whitespace-pre-wrap break-words text-[15px] text-on-surface">{message.text}</p> : null}

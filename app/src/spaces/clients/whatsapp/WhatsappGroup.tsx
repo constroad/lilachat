@@ -16,7 +16,8 @@ import { whatsappTimeOf } from './clientWhatsappStore';
 const PICTURE = 120;
 const OPEN_LABEL: Record<string, string> = { image: 'Abrir la foto', video: 'Abrir el video' };
 
-export function GroupMessage(props: { message: WhatsappGroupMessage; showGroup: boolean; onOpen: (id: string) => void }) {
+/** `onOpenPdf`: the chip shows the PDF (a plan's own tap opens the plan viewer, José 29/12). */
+export function GroupMessage(props: { message: WhatsappGroupMessage; showGroup: boolean; onOpen: (id: string) => void; onOpenPdf?: (id: string) => void }) {
   const { message } = props;
   const colors = useColores();
   const pictured = Boolean(message.media) && message.kind !== 'audio';
@@ -30,7 +31,7 @@ export function GroupMessage(props: { message: WhatsappGroupMessage; showGroup: 
         {props.showGroup ? <Text className="font-normal text-on-surface-variant">{` · ${message.group}`}</Text> : null}
       </Text>
       {pictured ? (openable ? <Pressable testID={`whatsapp-abrir-${message.id}`} accessibilityRole="imagebutton" accessibilityLabel={OPEN_LABEL[message.kind] ?? 'Abrir el archivo'} onPress={() => props.onOpen(message.id)}>{thumb}</Pressable> : thumb) : null}
-      {convertible ? <PdfChipButton testID={`whatsapp-pdf-${message.id}`} working={false} mine={false} onPress={() => props.onOpen(message.id)} /> : null}
+      {convertible ? <PdfChipButton testID={`whatsapp-pdf-${message.id}`} working={false} mine={false} onPress={() => (props.onOpenPdf ?? props.onOpen)(message.id)} /> : null}
       {message.kind === 'location' ? (
         <View className="flex-row items-center gap-1">
           <MapPin size={15} color={colors['on-surface']} />

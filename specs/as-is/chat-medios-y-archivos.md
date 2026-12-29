@@ -166,6 +166,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   `image/vnd.dxf`…), así que sale el mismo chip y se abre en el mismo visor, en cualquier chat que no sea secreto (hilos
   incluidos). El visor lo marca `plan` (`ChatPdf.plan`) y, si no se pudo dibujar, dice «No se pudo convertir este
   plano. Descárgalo para verlo.» (`OFFICE_PDF_TEXT.cadUnconvertible`).
+  Desde el 29/12 tocar el plano abre el visor de planos (`chat-visor-de-planos.md`); el chip sigue con el PDF.
 - **Lo que publica una app (29/12).** Un documento de una app (Dali, Lila, Portal) llega como subida (`POST
   /api/bots/files` y luego `files: [{ file_id }]`): cada archivo es su propio mensaje con `media`, igual que el de una
   persona, así que lleva el chip y se convierte. La galería `files` con URL (`BotFilesAlbum`) solo admite fotos y
@@ -253,6 +254,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   `OfficePdfProviderWeb` en `ConversacionConAcciones`, nunca en un chat secreto); un error sale como aviso.
   Un plano DWG o DXF (29/12) va igual; `PdfViewer` con `plan` dice «No se pudo convertir este plano. Descárgalo para
   verlo.». `PdfViewer` acepta `path` para otra dirección del PDF (la pestaña «WhatsApp» del canal de cliente).
+  Tocar el plano abre el visor de planos (29/12, `web/src/plan/`, `chat-visor-de-planos.md`).
 - Descargar con su nombre: `media/downloadFile.ts` (25/12) en el archivo del chat, la tarjeta de PDF sin visor, los comprobantes de deudas, el visor de fotos y el visor a pantalla completa. Lo nuestro (`/media/`) va con `?download=` (el server responde `attachment`); lo de otro host se baja con `fetch` y se guarda como blob; solo si ese host no deja leerlo se abre en otra pestaña. Ya no hay `target="_blank"`: la PWA instalada no sale de la página. Una foto sin nombre se guarda como `Obrix-<fecha>-<hora>.<tipo>` (`savedFileName`, shared).
 - Cámara del celular en la web (12–13/11): `camera/WebCamera.tsx`, `useWebCamera.ts`, `CameraControls.tsx`, `BurstShots.tsx`, `useBurst.ts`, `SelfieRing.tsx`, `shotStamp.ts`, `ComposerCameraButton.tsx`. La misma cara y la misma toma seguida que el APK (17/12). Sin `<input capture>`; una computadora sigue con el selector de archivos. «Atrás» va por pasos: grabación, revisión u hoja, cámara.
 - Notas de voz: `useGrabadoraDeVoz.ts`, `BarraDeGrabacion.tsx`, `nivelDeAudio.ts`, `NotaDeVoz.tsx`, `voicePlayer.ts`, `NowPlayingBar.tsx`, `useVoiceNoteQueue.ts`.

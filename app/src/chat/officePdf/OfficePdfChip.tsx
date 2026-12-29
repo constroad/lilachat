@@ -3,13 +3,17 @@ import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { FileText } from 'lucide-react-native';
 import { isOfficeDocument, officePdfClientKey, OFFICE_PDF_TEXT } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
-import { convertToPdf } from './officePdfApi';
+import { convertToPdf, type ConvertOutcome } from './officePdfApi';
 
 /**
  * «Convertir a PDF» under a chat's Word or Excel (José 25/12: «¿no debería sugerirlo en el mismo chat?»). The
  * server posts the PDF in the chat, as a reply to the document; it arrives by the socket like any message.
  */
-type OfficePdfValue = { convert: (seq: number) => void; busy: ReadonlySet<number>; viewOnly: boolean };
+/**
+ * `convertNow`: the same conversion, awaited (the plan viewer says when the PDF is in the chat). `viewPdf`: opens the
+ * document's PDF in the viewer; false when the chat's viewer does not have it (José 29/12).
+ */
+type OfficePdfValue = { convert: (seq: number) => void; convertNow: (seq: number) => Promise<ConvertOutcome>; viewPdf?: (seq: number) => boolean; busy: ReadonlySet<number>; viewOnly: boolean };
 const OfficePdfContext = createContext<OfficePdfValue | null>(null);
 
 /**
@@ -17,24 +21,29 @@ const OfficePdfContext = createContext<OfficePdfValue | null>(null);
  * `viewOnly` in a WhatsApp group's channel (José 29/12): the chip opens the viewer, since a PDF posted there would go to
  * the client's group.
  */
-export function OfficePdfProvider(props: { enabled: boolean; viewOnly?: boolean; chatId: string; jwt: string; onError: (reason: string) => void; children: ReactNode }) {
-  const { chatId, jwt, onError } = props;
+export function OfficePdfProvider(props: { enabled: boolean; viewOnly?: boolean; chatId: string; jwt: string; onError: (reason: string) => void; onViewPdf?: (seq: number) => boolean; children: ReactNode }) {
+  const { chatId, jwt, onError, onViewPdf } = props;
   const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
   const running = useRef(new Set<number>());
-  const convert = useCallback((seq: number) => {
-    if (running.current.has(seq)) return;
+  const convertNow = useCallback(async (seq: number): Promise<ConvertOutcome> => {
+    if (running.current.has(seq)) return { ok: true };
     running.current.add(seq);
     setBusy(new Set(running.current));
-    void convertToPdf({ jwt, chatId, seq, clientKey: officePdfClientKey(seq, Date.now()) }).then((outcome) => {
-      running.current.delete(seq);
-      setBusy(new Set(running.current));
-      if (!outcome.ok) onError(outcome.message);
-    });
-  }, [chatId, jwt, onError]);
+    const outcome = await convertToPdf({ jwt, chatId, seq, clientKey: officePdfClientKey(seq, Date.now()) });
+    running.current.delete(seq);
+    setBusy(new Set(running.current));
+    return outcome;
+  }, [chatId, jwt]);
+  const convert = useCallback((seq: number) => {
+    void convertNow(seq).then((outcome) => !outcome.ok && onError(outcome.message));
+  }, [convertNow, onError]);
   const viewOnly = props.viewOnly === true;
-  const value = useMemo(() => ({ convert, busy, viewOnly }), [convert, busy, viewOnly]);
+  const value = useMemo(() => ({ convert, convertNow, viewPdf: onViewPdf, busy, viewOnly }), [convert, convertNow, onViewPdf, busy, viewOnly]);
   return <OfficePdfContext.Provider value={props.enabled ? value : null}>{props.children}</OfficePdfContext.Provider>;
 }
+
+/** What the chat offers (null in a secret chat, or outside one). */
+export const useOfficePdf = (): OfficePdfValue | null => useContext(OfficePdfContext);
 
 /** The chip itself (José 29/12: also under a document of the client's WhatsApp group, where it opens the viewer). */
 export function PdfChipButton(props: { testID: string; working: boolean; mine: boolean; onPress: () => void }) {
@@ -59,6 +68,7 @@ export function PdfChipButton(props: { testID: string; working: boolean; mine: b
 export function OfficePdfChip(props: { seq: number; media: { mime?: string; fileName?: string }; mine: boolean; onView: () => void }) {
   const context = useContext(OfficePdfContext);
   if (!context || !isOfficeDocument(props.media)) return null;
-  const press = context.viewOnly ? props.onView : () => context.convert(props.seq);
+  // In a WhatsApp group's channel the chip shows the PDF; a plan's own tap opens the plan viewer (José 29/12).
+  const press = context.viewOnly ? () => (context.viewPdf?.(props.seq) ? undefined : props.onView()) : () => context.convert(props.seq);
   return <PdfChipButton testID={`convertir-pdf-${props.seq}`} working={!context.viewOnly && context.busy.has(props.seq)} mine={props.mine} onPress={press} />;
 }

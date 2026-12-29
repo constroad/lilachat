@@ -1,0 +1,195 @@
+# José 29/12: «si toco un elemento, ¿no tengo detalle de él?». A DWG of the chat opens in the plan viewer (the shared
+# viewer inside a sealed WebView): zoom, a layer off and on, the tapped element's card, a measure, and «Convertir a PDF»
+# posting the plan's PDF in the chat. The same flow runs in tablet landscape and, rotated, in portrait.
+#
+# Before: `E2E_DRIVE=1 E2E_WA_OLD=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/): «Planta típica.dwg» is the
+# newest message of CONSORCIO QA-DRIVE. The server's machine needs LibreDWG (`dwg2dxf`), ezdxf in `~/.obrix-cad` and
+# Chrome. The build points at it (EXPO_PUBLIC_API_URL=http://10.0.2.2:<E2E_API_PORT>). APP_ID is the package of the
+# build under test (the debug e2e build is com.lilachat.app.e2e). The WebView's page is read by its accessibility tree:
+# the plan's texts are nodes, so «PLANTA TIPICA» is tapped by its text; the measure taps two points of the canvas.
+# Maestro has no pinch: the zoom is the double tap and «Ajustar» (pinch is covered by `planCamera` tests).
+#
+#   flow.sh --device "$ANDROID_SERIAL" test app/.maestro/plan-viewer.yaml -e APP_ID=com.lilachat.app.e2e
+# Orientations: `lilarte-tablet` stands in landscape at rotation 0, which Maestro calls PORTRAIT. WIDE and TALL say
+# which of Maestro's names is landscape and which is portrait on the device under test (a phone: swap them).
+appId: ${APP_ID}
+env:
+  WIDE: PORTRAIT
+  TALL: LANDSCAPE_LEFT
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- setOrientation: ${WIDE}
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+# A debug build on a busy Mac draws the sign-in for a moment before it reads the saved session.
+- extendedWaitUntil:
+    visible: "Chats"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+- runFlow:
+    when:
+      notVisible: "CONSORCIO QA-DRIVE"
+    commands:
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+
+- extendedWaitUntil:
+    visible: "Planta típica.dwg"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "99%,90%"
+
+# Tapping the plan (not its chip) opens the plan viewer, with the server's model drawn.
+- tapOn:
+    id: "archivo-nombre-.*"
+- extendedWaitUntil:
+    visible: "Plano: 4 capas"
+    timeout: 90000
+- assertVisible: "Solo lectura"
+- assertVisible: "Plano CAD · 20 KB.*"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: pv1-apaisada-abierto
+
+# Zoom: a double tap goes in, «Ajustar» comes back to the whole plan.
+- doubleTapOn:
+    point: "70%,55%"
+- takeScreenshot: pv2-apaisada-zoom
+- tapOn: "Ajustar"
+
+# Layers: wide, the panel is open; one off and on again.
+- runFlow:
+    when:
+      notVisible: "Mostrar todas"
+    commands:
+      - tapOn: "Capas"
+- tapOn: "MUROS.*"
+- extendedWaitUntil:
+    visible: "Capas · 3 de 4"
+    timeout: 5000
+- takeScreenshot: pv3-apaisada-capa-apagada
+- tapOn: "MUROS.*"
+- extendedWaitUntil:
+    visible: "Capas · 4 de 4"
+    timeout: 5000
+
+# The tapped element's card.
+- tapOn: "PLANTA TIPICA"
+- extendedWaitUntil:
+    visible: "Detalle del elemento"
+    timeout: 5000
+- assertVisible: "Capa .*"
+- takeScreenshot: pv4-apaisada-detalle
+- tapOn: "Cerrar el detalle"
+
+# Measure: two taps, the card says the distance and its ΔX, ΔY.
+- tapOn: "Medir"
+- extendedWaitUntil:
+    visible: "Toca el primer punto"
+    timeout: 5000
+- tapOn:
+    point: "50%,40%"
+- tapOn:
+    point: "62%,40%"
+- extendedWaitUntil:
+    visible: "ΔX.*"
+    timeout: 5000
+- takeScreenshot: pv5-apaisada-medida
+- tapOn: "Borrar la medida"
+- tapOn: "Medir"
+
+# Paper.
+- tapOn: "Fondo"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: pv6-apaisada-fondo-claro
+- tapOn: "Fondo"
+
+# Turned to portrait the viewer stays, the plan fitted again; the card still answers.
+- setOrientation: ${TALL}
+- extendedWaitUntil:
+    visible: "Plano: 4 capas"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: pv7-vertical-abierto
+- runFlow:
+    when:
+      notVisible: "Mostrar todas"
+    commands:
+      - tapOn: "Capas"
+- extendedWaitUntil:
+    visible: "Mostrar todas"
+    timeout: 5000
+- takeScreenshot: pv8-vertical-capas
+# Narrow, the sheet covers the tools: its veil closes it.
+- tapOn:
+    point: "50%,30%"
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn: "PLANTA TIPICA"
+- extendedWaitUntil:
+    visible: "Detalle del elemento"
+    timeout: 5000
+- takeScreenshot: pv9-vertical-detalle
+- tapOn: "Cerrar el detalle"
+
+# «Convertir a PDF» posts the plan's PDF in the chat, from the viewer's bar.
+- tapOn:
+    text: "Convertir a PDF"
+    leftOf: "Descargar el original"
+# The toast is not in the accessibility tree: the PDF's message in the chat behind the viewer is.
+- extendedWaitUntil:
+    visible:
+      id: "archivo-nombre-.*"
+      text: "Planta típica.pdf"
+    timeout: 90000
+- takeScreenshot: pv10-vertical-pdf-listo
+- tapOn: "Volver al chat"
+- extendedWaitUntil:
+    visible: "Planta típica.pdf"
+    timeout: 15000
+- takeScreenshot: pv11-vertical-pdf-en-el-chat
+- setOrientation: ${WIDE}

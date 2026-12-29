@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { access, constants, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -72,13 +72,74 @@ export function sofficeArgs(params: { inputPath: string; outDir: string; profile
 /** Where LibreOffice leaves the PDF: the input's name with `.pdf`. */
 export const sofficeOutputOf = (inputPath: string, outDir: string): string => path.join(outDir, `${path.parse(inputPath).name}.pdf`);
 
-/** Runs a program to the end or kills it at the timeout. Resolves when it made a non-empty `output`. */
-export function runToFile(command: string, args: readonly string[], output: string, timeoutMs = ENGINE_TIMEOUT_MS): Promise<void> {
+/** What a program said on stderr, its last lines kept (a dwg2dxf of a Civil 3D plan writes thousands of warnings). */
+export type EngineRun = { exitCode: number | null; stderrTail: string[] };
+export class EngineError extends Error {
+  constructor(message: string, readonly stderrTail: string[]) {
+    super(message);
+  }
+}
+
+const STDERR_KEEP_BYTES = 16 * 1024;
+const STDERR_TAIL_LINES = 20;
+const STDERR_LINE_CHARS = 200;
+const ABSOLUTE_PATH = /(?:[A-Za-z]:)?(?:[\\/][^\s'"\\/]+)+[\\/]([^\s'"\\/]*)/g;
+
+/**
+ * The last lines of a program's stderr, fit for the log: every absolute path down to its file name (no user folder,
+ * no work folder), each line cut short.
+ */
+export function stderrTailOf(stderr: string, maxLines = STDERR_TAIL_LINES): string[] {
+  return stderr
+    .split(/\r?\n/)
+    .map((line) => line.replace(ABSOLUTE_PATH, '$1').trim().slice(0, STDERR_LINE_CHARS))
+    .filter((line) => line.length > 0)
+    .slice(-maxLines);
+}
+
+/** Keeps only the end of a stream that can be megabytes long, so no buffer limit kills the program. */
+function stderrKeeper(): { add: (chunk: Buffer) => void; text: () => string } {
+  let kept = Buffer.alloc(0);
+  return {
+    add: (chunk) => {
+      kept = Buffer.concat([kept, chunk]);
+      if (kept.length > STDERR_KEEP_BYTES) kept = kept.subarray(kept.length - STDERR_KEEP_BYTES);
+    },
+    text: () => kept.toString('utf8'),
+  };
+}
+
+const failureOf = (code: number | null, timedOut: boolean, spawnError: NodeJS.ErrnoException | null): string | null => {
+  if (timedOut) return 'the engine failed: timeout';
+  if (spawnError) return `the engine failed: ${spawnError.code ?? 'error'}`;
+  return code === 0 ? null : `the engine failed: ${code ?? 'error'}`;
+};
+
+/**
+ * Runs a program to the end or kills it at the timeout. Resolves when it made a non-empty `output` (even with an
+ * error code: a partial file is still worth reading), with the end of its stderr for the log.
+ */
+export function runToFile(command: string, args: readonly string[], output: string, timeoutMs = ENGINE_TIMEOUT_MS): Promise<EngineRun> {
   return new Promise((resolve, reject) => {
-    execFile(command, args, { timeout: timeoutMs, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 }, (error) => {
+    const stderr = stderrKeeper();
+    let timedOut = false;
+    let spawnError: NodeJS.ErrnoException | null = null;
+    const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL');
+    }, timeoutMs);
+    child.stderr.on('data', stderr.add);
+    child.on('error', (error) => {
+      spawnError = error;
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      const stderrTail = stderrTailOf(stderr.text());
+      const failure = failureOf(code, timedOut, spawnError);
       void stat(output).then(
-        (made) => (made.size > 0 ? resolve() : reject(new Error('the engine made an empty file'))),
-        () => reject(new Error(error ? `the engine failed: ${error.killed ? 'timeout' : error.code ?? 'error'}` : 'the engine made no file'))
+        (made) => (made.size > 0 ? resolve({ exitCode: code, stderrTail }) : reject(new EngineError('the engine made an empty file', stderrTail))),
+        () => reject(new EngineError(failure ?? 'the engine made no file', stderrTail))
       );
     });
   });

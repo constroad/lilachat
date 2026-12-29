@@ -1,0 +1,3 @@
+# CAD fixtures are drawings, not code: no text diff (r12-cp1252.dxf is Windows-1252 on purpose).
+*.dxf -diff
+*.dwg binary

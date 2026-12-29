@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { OFFICE_PDF_TEXT } from '@lilachat/shared';
-import { CadPdfError, convertCad, findCadPython, findDwg2dxf } from './cadPdf.js';
+import { cadFormatOf, CadPdfError, convertCad, drawCountsOf, findCadPython, findDwg2dxf } from './cadPdf.js';
 import { findChrome } from './pdfEngines.js';
 
 /**
@@ -55,4 +55,38 @@ describe('convertCad', () => {
     // Act / Assert
     await expect(convertCad(job)).rejects.toEqual(new CadPdfError(OFFICE_PDF_TEXT.cadUnconvertible));
   }, 60_000);
+});
+
+describe('cadFormatOf', () => {
+  it('a DWG is known by its version header, whatever its name says', () => {
+    // Act / Assert
+    expect(cadFormatOf(Buffer.from('AC1032\0\0\0'))).toBe('dwg');
+    expect(cadFormatOf(Buffer.from('AC1015 old R2000'))).toBe('dwg');
+    expect(cadFormatOf(Buffer.from('AC1009'))).toBe('dwg');
+  });
+
+  it('anything else is read as a DXF (text or binary), even when it is named .dwg', () => {
+    // Act / Assert
+    expect(cadFormatOf(Buffer.from('  0\nSECTION\n'))).toBe('dxf');
+    expect(cadFormatOf(Buffer.from('AutoCAD Binary DXF\r\n'))).toBe('dxf');
+    expect(cadFormatOf(Buffer.alloc(0))).toBe('dxf');
+  });
+});
+
+describe('drawCountsOf', () => {
+  it('reads the counts from the last summary line of the draw', () => {
+    // Arrange
+    const tail = ['hatching timeout reached', 'obrix-cad {"entities": 12, "repaired": 2, "unrepaired": 0, "unmeasured": 1, "undrawn": 0, "strays": 1, "salvaged": 0, "space": "model"}'];
+    // Act
+    const counts = drawCountsOf(tail);
+    // Assert
+    expect(counts).toEqual({ entities: 12, repaired: 2, unrepaired: 0, unmeasured: 1, undrawn: 0, strays: 1, salvaged: 0, space: 'model' });
+  });
+
+  it('no summary, a broken one or one with other fields is none', () => {
+    // Act / Assert
+    expect(drawCountsOf([])).toBeNull();
+    expect(drawCountsOf(['obrix-cad {not json'])).toBeNull();
+    expect(drawCountsOf(['obrix-cad {"entities": "many"}'])).toBeNull();
+  });
 });

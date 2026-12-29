@@ -1,0 +1,204 @@
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { OFFICE_PDF_TEXT } from '@lilachat/shared';
+import { CadPdfError, convertCad, findCadPython, findDwg2dxf, type CadJob } from './cadPdf.js';
+import { findChrome } from './pdfEngines.js';
+
+/**
+ * José 29/12: his Civil 3D DWG did not convert, and «asume todos los posibles errores comunes de un archivo CAD».
+ * Each fixture in `fixtures/` (made by `make_cad_fixtures.py`) carries one family of real-world faults; every one
+ * must still give the PDF, and what was left out is counted. A machine without the tools skips what it cannot run.
+ */
+const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
+const A3_LANDSCAPE_PT = /MediaBox \[0 0 1191\.\d+ 841\.\d+\]/;
+const A3_PORTRAIT_PT = /MediaBox \[0 0 841\.\d+ 1191\.\d+\]/;
+const CONVERT_TIMEOUT_MS = 60_000;
+const HEAVY_PLAN_BUDGET_MS = 5_000;
+const CUT_SHARE = 0.82;
+const UTF8_BOM = Buffer.from([0xef, 0xbb, 0xbf]);
+const [python, dwg2dxf, chrome] = await Promise.all([findCadPython(), findDwg2dxf(), findChrome()]);
+const canDraw = Boolean(python && chrome);
+const scaleEntities = Number(process.env.CAD_SCALE_ENTITIES ?? 0);
+
+let workDir: string;
+const jobOf = async (name: string, extension = 'dxf'): Promise<CadJob> => ({
+  bytes: await readFile(path.join(FIXTURES, name)),
+  extension,
+  title: 'Plano',
+  workDir,
+  output: path.join(workDir, 'out.pdf'),
+});
+const pdfOf = async (job: CadJob) => (await readFile(job.output)).toString('latin1');
+const warningsOf = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((call) => call.map(String).join(' '));
+
+beforeEach(async () => {
+  workDir = await mkdtemp(path.join(os.tmpdir(), 'cad-edge-test-'));
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await rm(workDir, { recursive: true, force: true });
+});
+
+describe.skipIf(!canDraw)('convertCad with broken plans', () => {
+  it('a DSTYLE override that LibreDWG left pointing at an XRECORD is dropped, and missing tables fall back', async () => {
+    // Arrange: José's fault (a LEADER and a DIMENSION), a missing layer, linetype, text style and dimstyle.
+    const job = await jobOf('civil3d-referencias.dxf');
+    // Act
+    const counts = await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+    expect(counts?.repaired).toBeGreaterThanOrEqual(2);
+    expect(counts?.undrawn).toBe(0);
+  }, CONVERT_TIMEOUT_MS);
+
+  it('Civil 3D objects and proxies only their own program draws are skipped, the rest is drawn', async () => {
+    // Arrange
+    const job = await jobOf('objetos-civil3d.dxf');
+    // Act
+    const counts = await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+    expect(counts?.entities).toBeGreaterThanOrEqual(3);
+  }, CONVERT_TIMEOUT_MS);
+
+  it.each([
+    ['missing SHX, bigfont and TTF fonts, with Chinese, Arabic, Cyrillic and Greek text', 'fuentes.dxf'],
+    ['an XREF whose file did not come with the plan', 'xref-ausente.dxf'],
+    ['an invalid SPLINE inside a block and a one-point LEADER', 'entidades-rotas.dxf'],
+    ['an old R12 plan in Windows-1252', 'r12-cp1252.dxf'],
+    ['a binary DXF', 'binario.dxf'],
+  ])('%s still prints', async (_fault, name) => {
+    // Arrange
+    const job = await jobOf(name);
+    // Act
+    await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+  }, CONVERT_TIMEOUT_MS);
+
+  it('an empty model space prints the paper space layout that has the drawing', async () => {
+    // Arrange
+    const job = await jobOf('solo-presentacion.dxf');
+    // Act
+    const counts = await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+    expect(counts?.space).toBe('paper');
+  }, CONVERT_TIMEOUT_MS);
+
+  it('a stray line far away and lines on frozen, off or invisible layers do not shrink the plan to a dot', async () => {
+    // Arrange: the plan is tall; each of those lines alone would make the page sideways.
+    const job = await jobOf('lejanas-y-ocultas.dxf');
+    // Act
+    const counts = await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_PORTRAIT_PT);
+    expect(counts?.strays).toBe(1);
+  }, CONVERT_TIMEOUT_MS);
+
+  it('solids, a dense hatch, 3D faces, a mesh and a spline print quickly (the hatch as a fill)', async () => {
+    // Arrange
+    const job = await jobOf('geometria-pesada.dxf');
+    const started = Date.now();
+    // Act
+    await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+    expect(Date.now() - started).toBeLessThan(HEAVY_PLAN_BUDGET_MS);
+  }, CONVERT_TIMEOUT_MS);
+
+  it('a DXF that ezdxf refuses (an XDATA list that never closes) is read again without XDATA', async () => {
+    // Arrange
+    const job = await jobOf('xdata-rota.dxf');
+    // Act
+    const counts = await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+    expect(counts?.salvaged).toBe(1);
+  }, CONVERT_TIMEOUT_MS);
+
+  it('a DXF cut in the middle of its entities (a dwg2dxf that died) prints what it has', async () => {
+    // Arrange
+    const whole = await jobOf('plano-prueba.dxf');
+    const job = { ...whole, bytes: whole.bytes.subarray(0, Math.floor(whole.bytes.length * CUT_SHARE)) };
+    // Act
+    const counts = await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(/^%PDF/);
+    expect(counts?.salvaged).toBe(1);
+  }, CONVERT_TIMEOUT_MS);
+
+  it('a DXF with a byte order mark prints', async () => {
+    // Arrange
+    const plain = await jobOf('plano-prueba.dxf');
+    const job = { ...plain, bytes: Buffer.concat([UTF8_BOM, plain.bytes]) };
+    // Act
+    await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+  }, CONVERT_TIMEOUT_MS);
+
+  it('a DXF named .dwg is read as the DXF it is', async () => {
+    // Arrange
+    const job = await jobOf('plano-prueba.dxf', 'dwg');
+    // Act
+    await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+  }, CONVERT_TIMEOUT_MS);
+
+  it.skipIf(!dwg2dxf)('a DWG named .dxf goes through LibreDWG as the DWG it is', async () => {
+    // Arrange
+    const job = await jobOf('plano-prueba.dwg', 'dxf');
+    // Act
+    await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+  }, CONVERT_TIMEOUT_MS);
+});
+
+describe.skipIf(!canDraw)('convertCad with files that are not plans', () => {
+  it.skipIf(!dwg2dxf)('a DWG that LibreDWG cannot open (encrypted or damaged) is the clear message, logged as dwg2dxf', async () => {
+    // Arrange
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const job = { ...(await jobOf('plano-prueba.dwg', 'dwg')), bytes: Buffer.concat([Buffer.from('AC1032'), Buffer.alloc(4096, 0x5a)]) };
+    // Act / Assert
+    await expect(convertCad(job)).rejects.toEqual(new CadPdfError(OFFICE_PDF_TEXT.cadUnconvertible));
+    expect(warningsOf(warn).some((line) => line.includes('step=dwg2dxf'))).toBe(true);
+  }, CONVERT_TIMEOUT_MS);
+
+  it('a failed draw logs its step and the end of its stderr, without folders', async () => {
+    // Arrange
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const brokenBinary = Buffer.concat([Buffer.from('AutoCAD Binary DXF\r\n\x1a\x00', 'latin1'), Buffer.alloc(512, 0xff)]);
+    const job = { ...(await jobOf('plano-prueba.dxf')), bytes: brokenBinary };
+    // Act
+    await expect(convertCad(job)).rejects.toEqual(new CadPdfError(OFFICE_PDF_TEXT.cadUnconvertible));
+    // Assert
+    const lines = warningsOf(warn);
+    expect(lines.some((line) => line.includes('step=draw'))).toBe(true);
+    expect(lines.some((line) => line.includes('draw stderr:') && line.includes('Error'))).toBe(true);
+    expect(lines.join('\n')).not.toContain(workDir);
+    expect(lines.join('\n')).not.toContain(os.homedir());
+  }, CONVERT_TIMEOUT_MS);
+});
+
+/** Opt-in (`CAD_SCALE_ENTITIES=35560 npx vitest run cadPdfEdgeCases`): a plan the size of José's, timed. */
+describe.skipIf(!canDraw || !scaleEntities)('convertCad at scale', () => {
+  it('a plan of thousands of entities prints within the CAD timeout', async () => {
+    // Arrange
+    await promisify(execFile)(python!, ['-I', path.join(FIXTURES, 'make_cad_fixtures.py'), workDir, String(scaleEntities)]);
+    const job = { ...(await jobOf('plano-prueba.dxf')), bytes: await readFile(path.join(workDir, 'escala.dxf')) };
+    const started = Date.now();
+    // Act
+    const counts = await convertCad(job);
+    // Assert
+    console.info(`[cad-scale] ${scaleEntities} entities, ${(job.bytes.length / 1e6).toFixed(1)} MB DXF: ${Date.now() - started} ms`, counts);
+    expect(counts?.entities).toBe(scaleEntities);
+  }, 600_000);
+});

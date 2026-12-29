@@ -314,11 +314,45 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
     Homebrew y el del sistema; se busca una vez por proceso. `cadSvg.ts` (puro) oscurece en los `<style>` del SVG los
     colores claros (brillo > 0,6 → 0,45; un eje amarillo no se ve en papel) y arma la página del tamaño del dibujo con
     la misma política cerrada. Sin una de las herramientas, un archivo que no es plano o un espacio modelo vacío:
-    422 «No se pudo convertir este plano. Descárgalo para verlo.» y en el log `[cad-pdf] conversion failed: <ext>
+    422 «No se pudo convertir este plano. Descárgalo para verlo.» y en el log `[cad-pdf] conversion failed: <ext> step=<paso>
     <motivo>`. Mismo tope, freno, cola y copia de 7 días que un documento. Medido en la Mac: DXF de 37 KB en ~1 s,
     DWG de 20 KB en ~0,9 s. Pruebas con archivos reales en `officePdf/fixtures/` (`plano-prueba.dxf`, hecho con
     ezdxf, y `plano-prueba.dwg`, guardado por LibreDWG `dxf2dwg`); `cadPdf.test.ts` se salta sin las herramientas.
     Se descartó PyMuPDF (AGPL) y matplotlib/PySide6 (`ezdxf[draw]`, cientos de MB): el SVG lo imprime Chrome.
+  - **Planos rotos (29/12, José: «No funciona el convertir el archivo dwg a pdf»).** Su DWG de Civil 3D (AutoCAD
+    2018, 14,6 MB, 35 560 entidades) pasaba `dwg2dxf` y fallaba al medir: LibreDWG deja en el estilo de cota de un
+    LEADER o una DIMENSION (XDATA `ACAD DSTYLE`) un `dimtxsty` que apunta a un XRECORD, y ezdxf se cae con
+    `Invalid DXF attribute "name" for entity XRECORD`. Desde entonces el dibujo (`officePdf/cadDrawScript.ts`, el
+    Python que corre con `-I`) no pierde el plano por una entidad mala:
+    - Lectura: `recover` de ezdxf; si lo rechaza (DXF cortado por un `dwg2dxf` que murió, una lista de XDATA sin
+      cerrar), se vuelve a leer su parte sana sin XDATA (`salvaged`). El DXF binario se lee con `readfile` y se
+      audita. Un BOM o un `$DWGCODEPAGE` viejo (cp1252) los resuelve `recover`.
+    - Referencias: una capa, tipo de línea, estilo de texto o estilo de cota que no existe pasa a `0`, `BYLAYER` o
+      `Standard`; un handle del DSTYLE que no apunta a un STYLE, BLOCK_RECORD o LTYPE se quita (`repaired`).
+    - Medida: cada entidad se mide sola; la que no se puede se mide por sus partes, y lo que queda se cuenta
+      (`unmeasured`). Las capas apagadas o congeladas y las entidades invisibles no cuentan ni se dibujan.
+    - Encuadre: con 50 entidades o más, una entidad lejos del resto (fuera del percentil 2 al 98 de los centros,
+      con 25 % de margen, si el plano entero mide más de 4 veces eso) o con puntos NaN se deja fuera (`strays`): el
+      plano no queda como un punto en la hoja.
+    - Espacio: si el modelo está vacío, se dibuja la primera presentación que tenga dibujo (`space: "paper"`).
+    - Dibujo: una entidad que no se puede dibujar se deja fuera y se cuenta (`undrawn`); un sombreado con líneas a
+      menos de 1/4000 del plano sale como relleno, con 5 s como máximo por sombreado. Las fuentes SHX o TTF que la
+      máquina no tiene salen con la de reserva de ezdxf (chino, árabe, cirílico y griego se ven). Los objetos de
+      Civil 3D (`AECC_*`) y los `ACAD_PROXY_ENTITY` sin gráfico propio se saltan; una XREF ausente no dibuja nada.
+    - El tipo sale de los primeros bytes, no del nombre (`cadFormatOf`): un DXF con nombre `.dwg` se dibuja directo
+      y un DWG con nombre `.dxf` pasa por `dwg2dxf`. Un DWG cifrado o dañado da el mensaje de siempre.
+    - Registro: cada falla dice el paso (`step=dwg2dxf|draw|chrome|setup`) y las últimas 20 líneas de su stderr,
+      cada ruta reducida al nombre del archivo (`stderrTailOf`). `runToFile` guarda solo los últimos 16 KB del
+      stderr, así miles de avisos de LibreDWG no lo matan. Si `dwg2dxf` sale con error pero escribió un DXF, se
+      dibuja igual y se avisa. Una conversión buena registra el tiempo y los conteos (solo números).
+    - Tiempo: cada paso CAD tiene 240 s (`CAD_ENGINE_TIMEOUT_MS`; un documento sigue con 60 s). Medido en la Mac
+      (M4) con un plano sintético: 35 560 entidades (DXF de 10,5 MB) en 12,4 s de punta a punta; 200 000 (60 MB) en
+      97 s, con 51 s de dibujo y 2,2 GB de memoria. Leer un DXF cuesta ~0,23 s por MB: el de José (92,8 MB) son
+      ~21 s solo de lectura. Si pasa de ~1,5 min, el visor se queda en «generando», pero la conversión sigue y la
+      copia queda: la siguiente vez abre.
+    - Pruebas: `cadPdfEdgeCases.test.ts`, un archivo por familia de fallas en `officePdf/fixtures/`, hechos por
+      `make_cad_fixtures.py` (con un número, arma `escala.dxf` de ese tamaño;
+      `CAD_SCALE_ENTITIES=35560 npx vitest run cadPdfEdgeCases` lo mide).
   - En la mini (la gestiona Torre) hace falta: `brew install libredwg` y
     `/opt/homebrew/bin/python3 -m venv ~/.obrix-cad && ~/.obrix-cad/bin/pip install ezdxf==1.4.5 pillow`, con el
     usuario que corre el server; luego reiniciar Obrix (la búsqueda del motor queda guardada por proceso).

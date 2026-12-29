@@ -4,7 +4,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
 import { OFFICE_CONVERT_MAX_BYTES, OFFICE_PDF_TEXT } from '@lilachat/shared';
-import { convertDocument, OFFICE_FAILURE, OfficePdfError, officePdfOf, type ConvertJob, type OfficePdfDeps } from './officePdfService.js';
+import { createHash } from 'node:crypto';
+import { cachedPdfPath, convertDocument, OFFICE_FAILURE, OfficePdfError, officePdfOf, type ConvertJob, type OfficePdfDeps } from './officePdfService.js';
 import { findChrome, findSoffice } from './pdfEngines.js';
 
 let cacheDir: string;
@@ -28,6 +29,19 @@ describe('officePdfOf', () => {
     expect(first.ok && second.ok && first.path === second.path).toBe(true);
     expect(deps.convert).toHaveBeenCalledTimes(1);
     expect(vi.mocked(deps.convert).mock.calls[0]?.[0]).toEqual(expect.objectContaining({ extension: 'docx', title: 'Informe' }));
+  });
+
+  it('a copy made by an older engine is not served again (José 29/12: a plan kept as three dots)', async () => {
+    // Arrange: where the copies lived before the cache had a version.
+    const unversioned = path.join(cacheDir, `${createHash('sha256').update(docx.url).digest('hex').slice(0, 40)}.pdf`);
+    await writeFile(unversioned, '%PDF-1.4 dotted plan');
+    const deps = depsWith();
+    // Act
+    const outcome = await officePdfOf(docx, deps);
+    // Assert
+    expect(cachedPdfPath(cacheDir, docx.url)).not.toBe(unversioned);
+    expect(outcome.ok && (await readFile(outcome.path, 'utf8'))).toBe('%PDF-1.4 fake');
+    expect(deps.convert).toHaveBeenCalledTimes(1);
   });
 
   it('two people opening it at once share one conversion', async () => {

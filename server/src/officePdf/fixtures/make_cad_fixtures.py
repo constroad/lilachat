@@ -203,6 +203,29 @@ def broken_xdata():
     doc.saveas(FOLDER / "xdata-rota.dxf")
 
 
+def utm_plan_with_mirrored_labels():
+    """José's Civil 3D sheet through LibreDWG (29/12): the plan at UTM coordinates (Peru), and more labels than the
+    plan has entities, copied by LibreDWG to mirrored and doubled positions millions of units away."""
+    doc = ezdxf.new("R2018")
+    doc.blocks.new("COTA").add_circle((0, 0), 2)
+    msp = doc.modelspace()
+    east, north = 266_000.0, 8_720_000.0
+    for step in range(40):
+        msp.add_line((east + step * 20, north), (east + step * 20, north + 400))
+        msp.add_line((east, north + step * 10), (east + 800, north + step * 10))
+        msp.add_arc((east + step * 20, north + 200), 8, 0, 180)
+    for label in range(30):
+        msp.add_mtext(f"Lote {label}", dxfattribs={"char_height": 4}).set_location((east + label * 25, north + 380))
+        msp.add_blockref("COTA", (east + label * 25, north + 20))
+    for copies, (x_sign, y_offset) in ((2, (-1, -2 * north)), (1, (1, -3 * north))):
+        for label in range(150 * copies):
+            x, y = x_sign * (east + label * 5), north + y_offset + (label % 30) * 12
+            msp.add_mtext(f"Lote {label}", dxfattribs={"char_height": 4}).set_location((x, y))
+            if label % 2 == 0:
+                msp.add_blockref("COTA", (x, y))
+    doc.saveas(FOLDER / "utm-etiquetas-espejo.dxf")
+
+
 def scale_plan(entity_count):
     """A plan the size of a Civil 3D sheet (José's had 35,560 entities): lines, polylines, texts, blocks, hatches, dims."""
     doc = ezdxf.new("R2018", setup=True)
@@ -236,5 +259,5 @@ def scale_plan(entity_count):
 if len(sys.argv) > 2:
     scale_plan(int(sys.argv[2]))
     sys.exit(0)
-for make in (custom_objects, broken_xdata, broken_references, broken_entities, fonts_and_scripts, missing_xref, paper_space_only, stray_and_hidden, heavy_geometry, old_codepage_and_binary):
+for make in (utm_plan_with_mirrored_labels, custom_objects, broken_xdata, broken_references, broken_entities, fonts_and_scripts, missing_xref, paper_space_only, stray_and_hidden, heavy_geometry, old_codepage_and_binary):
     make()

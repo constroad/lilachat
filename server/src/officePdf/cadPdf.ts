@@ -137,7 +137,9 @@ async function printSvg(chrome: string, job: CadJob, svg: string): Promise<void>
   const htmlPath = path.join(job.workDir, 'plan.html');
   await writeFile(htmlPath, cadPrintableHtml({ title: job.title, svg, page }));
   const pdfPath = path.join(job.workDir, 'plan.pdf');
-  await runStep('chrome', chrome, chromePrintArgs({ htmlPath, pdfPath, profileDir: path.join(job.workDir, 'profile') }), pdfPath);
+  const run = await runStep('chrome', chrome, chromePrintArgs({ htmlPath, pdfPath, profileDir: path.join(job.workDir, 'profile') }), pdfPath);
+  // A PDF Chrome left halfway (killed at the timeout) is never kept: the cache would serve it for a week.
+  if (run.exitCode !== 0) throw new CadStepError('chrome', `the engine failed: ${run.exitCode ?? 'timeout'}`, run.stderrTail);
   await rename(pdfPath, job.output);
 }
 

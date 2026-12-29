@@ -6,8 +6,9 @@
  * - references to missing or wrong table entries fall back to the defaults (layer 0, BYLAYER, Standard), and a
  *   DSTYLE override handle that LibreDWG left on an XRECORD is dropped (what broke José's plan);
  * - each entity is measured alone; one that cannot be is measured by its parts, and what is left is counted;
- * - off, frozen and invisible layers do not count, and stray entities far from the rest (or with NaN points) are
- *   left out, so the plan does not end as a dot on the page;
+ * - off, frozen and invisible layers do not count; a group of entities split from the plan by an empty gap much
+ *   wider than it (labels LibreDWG copied millions of units away), texts and blocks far past the line work, and NaN
+ *   points are left out, so the plan does not end as a dot on the page;
  * - an empty model space draws the first paper space layout that has a drawing;
  * - one entity that cannot be drawn is left out and counted; dense hatches print as a solid fill.
  * The last stderr line is `obrix-cad {counts}` (numbers only), read by `cadPdf.ts` for the log.
@@ -38,9 +39,12 @@ HATCH_SECONDS = 5.0
 # Hatch lines closer than the plan's size over this are one solid fill on an A3 (about 0.1 mm apart).
 HATCH_LINES_ACROSS = 4000
 STRAY_MIN_ENTITIES = 50
-STRAY_LOW, STRAY_HIGH = 0.02, 0.98
-STRAY_SPREAD = 4.0
-STRAY_MARGIN = 0.25
+# Two groups are apart when the empty space between their centers is wider than this many times the bigger group.
+CLUSTER_GAP_RATIO = 3.0
+LINE_WORK = {"LINE", "ARC", "CIRCLE", "ELLIPSE", "SPLINE", "LWPOLYLINE", "POLYLINE", "HATCH", "MPOLYGON", "SOLID", "TRACE", "3DFACE", "MLINE"}
+LINE_WORK_MIN = 20
+# Texts and blocks this far past the line work (share of its bigger side) are labels placed elsewhere.
+LINE_WORK_MARGIN = 0.5
 BINARY_DXF = b"AutoCAD Binary DXF"
 UTF8_BOM = b"\xef\xbb\xbf"
 XDATA_CODES = range(1000, 1072)
@@ -203,37 +207,60 @@ def measured(entities, cache, hidden_layers, depth=0):
             NOT_FINITE.add(id(entity))
 
 
-def percentile(sorted_values, share):
-    return sorted_values[min(len(sorted_values) - 1, int(share * len(sorted_values)))]
+def line_work_count(part):
+    return sum(1 for entity, _ in part if entity.dxftype() in LINE_WORK)
 
 
-def core_window(boxes):
-    """Where most of the drawing is: the 2nd to 98th percentile of the centers, with a margin."""
-    xs = sorted(box.center.x for _, box in boxes)
-    ys = sorted(box.center.y for _, box in boxes)
-    low_x, high_x, low_y, high_y = percentile(xs, STRAY_LOW), percentile(xs, STRAY_HIGH), percentile(ys, STRAY_LOW), percentile(ys, STRAY_HIGH)
-    span = max(high_x - low_x, high_y - low_y)
-    if span <= 0:
-        return None
-    margin = span * STRAY_MARGIN
-    return BoundingBox2d([(low_x - margin, low_y - margin), (high_x + margin, high_y + margin)]), span
+def size_of(part):
+    whole = bbox.BoundingBox()
+    for _, box in part:
+        whole.extend(box)
+    return max(whole.size.x, whole.size.y)
+
+
+def split_off(part):
+    """The group with more line work when an empty gap much wider than either group splits the drawing in two."""
+    for axis in (0, 1):
+        ordered = sorted(part, key=lambda pair: pair[1].center[axis])
+        gap, index = max((ordered[at + 1][1].center[axis] - ordered[at][1].center[axis], at) for at in range(len(ordered) - 1))
+        low, high = ordered[:index + 1], ordered[index + 1:]
+        if gap > CLUSTER_GAP_RATIO * max(size_of(low), size_of(high)):
+            return max((low, high), key=lambda group: (line_work_count(group), len(group)))
+    return None
+
+
+def main_cluster(boxes):
+    """The plan itself: José's Civil 3D sheet had its labels copied by LibreDWG millions of units away (29/12)."""
+    cluster = boxes
+    while len(cluster) > 1:
+        group = split_off(cluster)
+        if group is None:
+            return cluster
+        cluster = group
+    return cluster
+
+
+def near_line_work(cluster):
+    """Texts and blocks around the lines, arcs and hatches; all of it when the drawing has little line work."""
+    work = bbox.BoundingBox()
+    for entity, box in cluster:
+        if entity.dxftype() in LINE_WORK:
+            work.extend(box)
+    if line_work_count(cluster) < LINE_WORK_MIN:
+        return cluster
+    margin = max(work.size.x, work.size.y) * LINE_WORK_MARGIN
+    window = BoundingBox2d([(work.extmin.x - margin, work.extmin.y - margin), (work.extmax.x + margin, work.extmax.y + margin)])
+    return [(entity, box) for entity, box in cluster if window.inside(box.center)]
 
 
 def plan_extents(boxes):
-    """The plan's extents without stray far-away entities, which would leave the plan as a dot on the page."""
-    whole = bbox.BoundingBox()
-    for _, box in boxes:
-        whole.extend(box)
-    window = core_window(boxes) if len(boxes) >= STRAY_MIN_ENTITIES else None
-    if window is None or max(whole.size.x, whole.size.y) <= STRAY_SPREAD * window[1]:
-        return whole, set()
-    core, strays = bbox.BoundingBox(), set()
-    for entity, box in boxes:
-        if window[0].inside(box.center):
-            core.extend(box)
-        else:
-            strays.add(id(entity))
-    return core, strays
+    """The plan's extents without what lies far from it, which would leave the plan as a dot on the page."""
+    kept = near_line_work(main_cluster(boxes)) if len(boxes) >= STRAY_MIN_ENTITIES else boxes
+    extents = bbox.BoundingBox()
+    for _, box in kept:
+        extents.extend(box)
+    kept_ids = {id(entity) for entity, _ in kept}
+    return extents, {id(entity) for entity, _ in boxes if id(entity) not in kept_ids}
 
 
 def first_drawn_layout(doc):

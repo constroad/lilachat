@@ -37,7 +37,7 @@ describe('pdfEngines', () => {
 
   it('a failure carries the last lines of stderr, and megabytes of warnings do not kill the program', async () => {
     // Arrange: 2 MB of warnings (a Civil 3D DWG makes thousands), then the error, and no file.
-    const script = "for (let i = 0; i < 40000; i++) console.error('Warning: unknown class AECC_' + i + ' ' + 'x'.repeat(40)); console.error('Error: broken at /Users/someone/plans/plan.dwg'); process.exit(4);";
+    const script = "for (let i = 0; i < 40000; i++) console.error('Warning: unknown class AECC_' + i + ' ' + 'x'.repeat(40)); console.error('Error: broken at /Users/someone/plans/plan.dwg'); process.exitCode = 4;";
     // Act
     const failure = await runToFile(process.execPath, ['-e', script], '/nowhere/out.dxf').catch((error: unknown) => error);
     // Assert

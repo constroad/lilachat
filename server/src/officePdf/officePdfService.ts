@@ -115,7 +115,13 @@ function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
 }
 
 const inFlight = new Map<string, Promise<OfficePdfOutcome>>();
-export const cachedPdfPath = (cacheDir: string, url: string): string => path.join(cacheDir, `${createHash('sha256').update(url).digest('hex').slice(0, 40)}.pdf`);
+/**
+ * Bumped when a converter starts drawing differently: a copy made before is never served again, it is made anew (José
+ * 29/12: a plan kept as three dots). Old copies go with the week's cleanup.
+ */
+export const PDF_CACHE_VERSION = 'cad-2';
+export const cachedPdfPath = (cacheDir: string, url: string): string =>
+  path.join(cacheDir, `${createHash('sha256').update(`${PDF_CACHE_VERSION}:${url}`).digest('hex').slice(0, 40)}.pdf`);
 
 /** Copies not asked for in a week go: the cache lives in the system's temporary folder, not the media disk. */
 async function forgetOldCopies(cacheDir: string): Promise<void> {

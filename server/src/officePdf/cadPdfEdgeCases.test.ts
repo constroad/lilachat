@@ -101,6 +101,16 @@ describe.skipIf(!canDraw)('convertCad with broken plans', () => {
     expect(counts?.strays).toBe(1);
   }, CONVERT_TIMEOUT_MS);
 
+  it('José 29/12: labels LibreDWG mirrored millions of units away do not leave the UTM plan as dots', async () => {
+    // Arrange: a wide plan near (266k, 8.72M), and 675 MTEXT and INSERT copies near y -8.7M and -17.4M.
+    const job = await jobOf('utm-etiquetas-espejo.dxf');
+    // Act
+    const counts = await convertCad(job);
+    // Assert
+    expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+    expect(counts?.strays).toBe(675);
+  }, CONVERT_TIMEOUT_MS);
+
   it('solids, a dense hatch, 3D faces, a mesh and a spline print quickly (the hatch as a fill)', async () => {
     // Arrange
     const job = await jobOf('geometria-pesada.dxf');

@@ -331,9 +331,17 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
       `Standard`; un handle del DSTYLE que no apunta a un STYLE, BLOCK_RECORD o LTYPE se quita (`repaired`).
     - Medida: cada entidad se mide sola; la que no se puede se mide por sus partes, y lo que queda se cuenta
       (`unmeasured`). Las capas apagadas o congeladas y las entidades invisibles no cuentan ni se dibujan.
-    - Encuadre: con 50 entidades o más, una entidad lejos del resto (fuera del percentil 2 al 98 de los centros,
-      con 25 % de margen, si el plano entero mide más de 4 veces eso) o con puntos NaN se deja fuera (`strays`): el
-      plano no queda como un punto en la hoja.
+    - Encuadre (con 50 entidades o más; lo que se deja fuera se cuenta en `strays`): si un hueco vacío entre los
+      centros mide más de 3 veces el grupo más grande, el dibujo se parte ahí y queda el grupo con más trazo (líneas,
+      arcos, círculos, polilíneas, sombreados, sólidos…), y así hasta que no haya otro hueco. Luego, si ese grupo
+      tiene 20 trazos o más, se dejan fuera los textos y bloques cuyo centro cae más allá del trazo más la mitad de
+      su lado mayor. Sin trazo, cuenta todo. Las entidades con puntos NaN tampoco entran. Caso real (José 29/12, en
+      la mini con 1efe793b): su plano UTM (~7 700 entidades en x≈266 000, y≈8 720 000) salió como tres puntos,
+      porque LibreDWG copió ~27 900 MTEXT e INSERT de Civil 3D a y≈−8,7 M y y≈−17,4 M, y el filtro anterior por
+      percentiles los dejaba (eran mayoría). Fixture: `utm-etiquetas-espejo.dxf`.
+    - Copia guardada: la clave lleva `PDF_CACHE_VERSION` (`cad-2`); al subirla, ninguna copia vieja se vuelve a
+      servir (el PDF de los tres puntos se hace de nuevo). Una conversión fallida no deja copia, y un PDF que Chrome
+      deja a medias (código de salida distinto de 0) tampoco se guarda.
     - Espacio: si el modelo está vacío, se dibuja la primera presentación que tenga dibujo (`space: "paper"`).
     - Dibujo: una entidad que no se puede dibujar se deja fuera y se cuenta (`undrawn`); un sombreado con líneas a
       menos de 1/4000 del plano sale como relleno, con 5 s como máximo por sombreado. Las fuentes SHX o TTF que la

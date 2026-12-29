@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chatOfficeDocs, chatPdfs, isPdf, pdfCacheName, pdfDownloadCodeOf, pdfFailureFrom, pdfFailureText, PDF_FAILURE_TEXT } from './pdfSource';
+import { chatOfficeDocs, chatPdfs, isPdf, pdfCacheName, pdfDownloadCodeOf, pdfFailureFrom, pdfFailureText, PDF_FAILURE_TEXT, whatsappGroupPdf } from './pdfSource';
 
 const pdf = (seq: number, extra: object = {}) => ({ seq, at: `2026-10-22T1${seq}:00:00Z`, media: { url: `https://x/${seq}.pdf`, mime: 'application/pdf', fileName: `Plano ${seq}.pdf` }, ...extra });
 
@@ -85,5 +85,43 @@ describe('pdfSource', () => {
     expect(pdfFailureText('download', 'office')).toMatch(/Ábrelo con otra app/);
     expect(pdfFailureText('generating', 'office')).toMatch(/sigue preparándose/);
     expect(pdfFailureText('protected', undefined)).toBe(PDF_FAILURE_TEXT.protected);
+  });
+
+  it('a CAD plan of the chat opens as its PDF too, marked as a plan (José 29/12)', () => {
+    // Act
+    const [plan] = chatOfficeDocs([{ seq: 8, at: 'f', media: { url: 'https://x/m/planta.dwg', mime: 'application/octet-stream', fileName: 'Planta.dwg' } }], { chatId: 'c1', jwt: 'j', baseUrl: 'https://obrix.test' });
+    // Assert
+    expect(plan).toEqual(expect.objectContaining({ kind: 'office', plan: true, url: 'https://obrix.test/api/chats/c1/files/8/pdf', name: 'Planta.dwg' }));
+  });
+
+  it('a plan that could not be drawn says to download it', () => {
+    // Act / Assert
+    expect(pdfFailureText('damaged', 'office', true)).toBe('No se pudo convertir este plano. Descárgalo para verlo.');
+    expect(pdfFailureText('generating', 'office', true)).toMatch(/sigue preparándose/);
+  });
+
+  it('a plan or a Word the client\'s WhatsApp group sent opens as the tab\'s PDF, with the session and the original', () => {
+    // Arrange
+    const target = { jwt: 'jwt-2', spaceId: 's1', clientId: 'cli-copsac' };
+    const message = { id: '65b2', at: '2026-12-29T15:00:00.000Z', kind: 'file', media: { url: 'https://obrix.test/media/wa/planta.dxf', mime: 'application/octet-stream', fileName: 'Planta.dxf' } };
+    // Act
+    const shown = whatsappGroupPdf(message, target, 'https://obrix.test');
+    // Assert
+    expect(shown).toEqual({
+      seq: 1, at: '2026-12-29T15:00:00.000Z', mime: 'application/pdf', kind: 'office', plan: true,
+      name: 'Planta.dxf',
+      url: 'https://obrix.test/api/workspaces/s1/clients/cli-copsac/whatsapp/files/65b2/pdf',
+      headers: { Authorization: 'Bearer jwt-2' },
+      original: { url: 'https://obrix.test/media/wa/planta.dxf', mime: 'application/octet-stream', name: 'Planta.dxf' },
+    });
+  });
+
+  it('a group\'s photo, PDF or file without address is not converted', () => {
+    // Arrange
+    const target = { jwt: 'j', spaceId: 's1', clientId: 'c' };
+    // Act / Assert
+    expect(whatsappGroupPdf({ id: 'a', at: 'x', kind: 'image', media: { url: 'https://x/f.jpg', mime: 'image/jpeg' } }, target, 'https://o')).toBeNull();
+    expect(whatsappGroupPdf({ id: 'b', at: 'x', kind: 'file', media: { url: 'https://x/p.pdf', mime: 'application/pdf', fileName: 'p.pdf' } }, target, 'https://o')).toBeNull();
+    expect(whatsappGroupPdf({ id: 'c', at: 'x', kind: 'file', media: { fileName: 'sin.dwg' } }, target, 'https://o')).toBeNull();
   });
 });

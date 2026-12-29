@@ -14,11 +14,14 @@
  * echo of a send it did not make (`as_contact {name: 'Línea de WhatsApp'}`, no phone; José 26/12: each photo showed twice
  * in the tab), and the line also wrote once from its phone (that one must show, once). One message mentions three phones
  * (José 28/12): two known ones read «@Name» in the tab, the unknown one stays.
+ * A CAD plan (José 29/12: «si me envían un archivo cad, ¿puedo convertirlo en PDF?»): «Planta típica.dwg» in the channel
+ * and «Cortes.dxf» in the group's mirror, both the real fixtures of `server/src/officePdf/fixtures`.
  * `E2E_WA_FAIL_ONCE=1` (José 25/12, seq 431): Portal refuses the first file sent to the group, so the tab's line fails
  * and its «Enviar de nuevo» is tried; the next ones go.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import sharp from 'sharp';
 import type { Types } from 'mongoose';
@@ -41,6 +44,15 @@ const SERVICES = [
   { id: '64b7f0c2a1b2c3d4e5f60935', name: 'Bacheo Calle 8', status: 'completed' },
 ];
 const TICKET_MS = 15 * 60_000;
+const CAD_FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), '../server/src/officePdf/fixtures');
+/** The plans the harness serves (José 29/12): copied from the server's test fixtures. */
+function copyPlans(folder: string): void {
+  copyFileSync(path.join(CAD_FIXTURES, 'plano-prueba.dwg'), path.join(folder, 'planta.dwg'));
+  copyFileSync(path.join(CAD_FIXTURES, 'plano-prueba.dxf'), path.join(folder, 'cortes.dxf'));
+}
+const planMedia = (mediaUrl: string, file: string, fileName: string, bytes: number) => ({ mediaId: `qa-${file}`, url: `${mediaUrl}/media/qa/${file}`, mime: 'application/octet-stream', fileName, sizeBytes: bytes });
+const DWG_BYTES = 20154;
+const DXF_BYTES = 37764;
 const MB = 1_048_576;
 const PHOTO_SIDE = 480;
 
@@ -119,6 +131,10 @@ export async function seedDriveClient(post: Post, me: Types.ObjectId, where: { m
     echoMedia = { mediaRoot: where.mediaRoot, mediaUrl: where.mediaUrl };
     await seedOldWhatsapp(channel.chatId, me, first, where);
   }
+  // The newest message of the channel (José 29/12), so the chat's first page shows it.
+  copyPlans(folder);
+  const withPlan = await ChatModel.findByIdAndUpdate(channel.chatId, { $inc: { lastSeq: 1 } }, { returnDocument: 'after' }).lean();
+  await MessageModel.create({ chatId: channel.chatId, seq: withPlan!.lastSeq, senderId: me, clientKey: 'qa-drive-plan', kind: 'file', media: planMedia(where.mediaUrl, 'planta.dwg', 'Planta típica.dwg', DWG_BYTES), at: new Date(Date.now() - 5 * 60_000) });
 }
 
 const OLD_TEXTS = 60;
@@ -129,7 +145,7 @@ async function seedGroupMirror(spaceId: Types.ObjectId, mediaUrl: string, mediaR
   drawVideo(path.join(mediaRoot, 'qa', 'espejo-video.mp4'));
   const owner = (await WorkspaceModel.findById(spaceId).select('ownerId').lean())?.ownerId;
   const mirrorSpace = await WorkspaceModel.create({ name: 'Dali QA espejo', ownerId: owner, joinCode: 'QA-ESPEJO-1' });
-  const mirror = await ChatModel.create({ kind: 'group', name: CLIENT_GROUP.name, workspaceId: mirrorSpace._id, channel: { visibility: 'private' }, whatsappId: CLIENT_GROUP.id, members: [], lastSeq: 6 });
+  const mirror = await ChatModel.create({ kind: 'group', name: CLIENT_GROUP.name, workspaceId: mirrorSpace._id, channel: { visibility: 'private' }, whatsappId: CLIENT_GROUP.id, members: [], lastSeq: 7 });
   const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000);
   await MessageModel.create([
     { chatId: mirror._id, seq: 1, senderId: owner, clientKey: 'qa-espejo-1', kind: 'text', body: 'Buenos días, ¿a qué hora llega el volquete?', prospect: { name: 'Ing. Pérez QA', phone: '51911000111' }, at: at(55) },
@@ -139,6 +155,8 @@ async function seedGroupMirror(spaceId: Types.ObjectId, mediaUrl: string, mediaR
     { chatId: mirror._id, seq: 5, senderId: owner, clientKey: 'qa-espejo-5', kind: 'text', body: 'Les escribo desde el celular de la empresa', prospect: OWN_LINE, at: at(58) },
     // José 28/12: a mention reads «@Name» for Ing. Pérez (wrote here) and Rosa (a member); the unknown phone stays.
     { chatId: mirror._id, seq: 6, senderId: owner, clientKey: 'qa-espejo-6', kind: 'text', body: '@+51911000111 porfavor su apoyo a @+51 900 000 011 y a @+51999888777', prospect: { name: 'Jeremy QA' }, at: at(30) },
+    // José 29/12: a plan the group sent; the tab shows it as a PDF.
+    { chatId: mirror._id, seq: 7, senderId: owner, clientKey: 'qa-espejo-7', kind: 'file', media: planMedia(mediaUrl, 'cortes.dxf', 'Cortes.dxf', DXF_BYTES), prospect: { name: 'Ing. Pérez QA', phone: '51911000111' }, at: at(25) },
   ]);
 }
 

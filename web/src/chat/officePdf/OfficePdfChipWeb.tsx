@@ -29,15 +29,19 @@ export function OfficePdfProviderWeb(props: { enabled: boolean; chatId: string; 
   return <OfficePdfWebContext.Provider value={props.enabled ? value : null}>{props.children}</OfficePdfWebContext.Provider>;
 }
 
-/** The chip under an office document's card; nothing where the conversation does not offer it. */
-export function OfficePdfChipWeb({ seq, mine = false }: { seq: number; mine?: boolean }) {
-  const context = useContext(OfficePdfWebContext);
-  if (!context) return null;
-  const working = context.busy.has(seq);
+/** The chip itself (José 29/12: also under a document of the client's WhatsApp group, where it opens the viewer). */
+export function PdfChipButtonWeb({ testId, working, mine = false, onPress }: { testId: string; working: boolean; mine?: boolean; onPress: () => void }) {
   return (
-    <button type="button" data-testid={`convertir-pdf-${seq}`} disabled={working} onClick={(event) => { event.stopPropagation(); context.convert(seq); }} className={`mt-1.5 flex min-h-[34px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors disabled:opacity-70 ${mine ? 'bg-white/15 hover:bg-white/20' : 'bg-black/5 hover:bg-black/10'}`}>
+    <button type="button" data-testid={testId} disabled={working} onClick={(event) => { event.stopPropagation(); onPress(); }} className={`mt-1.5 flex min-h-[34px] w-fit items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors disabled:opacity-70 ${mine ? 'bg-white/15 hover:bg-white/20' : 'bg-black/5 hover:bg-black/10'}`}>
       {working ? <Loader2 size={15} aria-hidden className="animate-spin" /> : <FileText size={15} aria-hidden />}
       <span>{working ? OFFICE_PDF_TEXT.converting : OFFICE_PDF_TEXT.action}</span>
     </button>
   );
+}
+
+/** The chip under an office document's card; nothing where the conversation does not offer it. */
+export function OfficePdfChipWeb({ seq, mine = false }: { seq: number; mine?: boolean }) {
+  const context = useContext(OfficePdfWebContext);
+  if (!context) return null;
+  return <PdfChipButtonWeb testId={`convertir-pdf-${seq}`} working={context.busy.has(seq)} mine={mine} onPress={() => context.convert(seq)} />;
 }

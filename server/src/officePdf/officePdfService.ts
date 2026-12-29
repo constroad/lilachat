@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { convertsWithoutOffice, OFFICE_CONVERT_MAX_BYTES, officeExtensionOf, officeFamilyOf, officeSizeProblem, readableFileName } from '@lilachat/shared';
+import { convertsWithoutOffice, isCadExtension, OFFICE_CONVERT_MAX_BYTES, officeExtensionOf, officeFamilyOf, officeSizeProblem, readableFileName } from '@lilachat/shared';
+import { CadPdfError, convertCad } from './cadPdf.js';
 import { toAbsoluteMediaUrl } from '../mediaClient.js';
 import { readOwnMedia } from '../mediaDisk.js';
 import { docxBodyHtml, printableHtml, sheetsHtml } from './officeHtml.js';
@@ -81,8 +82,22 @@ async function printWithSoffice(soffice: string, job: ConvertJob): Promise<void>
   await rename(made, job.output);
 }
 
-/** LibreOffice when the machine has it (every format, closest to the original); Chrome for docx, xlsx and csv. */
+/** A plan has its own engines (José 29/12); its failure is already the message the person reads. */
+async function printCad(job: ConvertJob): Promise<void> {
+  try {
+    await convertCad(job);
+  } catch (error) {
+    if (error instanceof CadPdfError) throw new OfficePdfError(422, error.message);
+    throw error;
+  }
+}
+
+/**
+ * A CAD plan through `cadPdf.ts`; the rest with LibreOffice when the machine has it (every format, closest to the
+ * original), else Chrome for docx, xlsx and csv.
+ */
 export async function convertDocument(job: ConvertJob): Promise<void> {
+  if (isCadExtension(job.extension)) return printCad(job);
   const soffice = await findSoffice();
   if (soffice) return printWithSoffice(soffice, job);
   if (!convertsWithoutOffice(job.extension)) throw new OfficePdfError(422, OFFICE_FAILURE.needsOffice);

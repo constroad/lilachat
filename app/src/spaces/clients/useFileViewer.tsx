@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { pdfPages } from '../../../modules/pdf-pages/src';
 import { abrirConOtraApp } from '../../chat/guardarYCompartir';
 import { PdfViewerScreen } from '../../chat/pdf/PdfViewerScreen';
+import type { ChatPdf } from '../../chat/pdf/pdfSource';
 import { VisorDelChat } from '../../chat/VisorDelChat';
 import { galleryIndexOf, galleryOf, mimeOf, openingOf, pdfsOf, viewerWhenOf, type ViewableFile } from '@lilachat/shared';
 
@@ -27,6 +28,8 @@ const cannotDelete = async () => ({ ok: false, motivo: 'Este archivo es del Port
 export function useFileViewer() {
   const [session, setSession] = useState<Session | null>(null);
   const [awaited, setAwaited] = useState<AwaitedPdf | null>(null);
+  /** A PDF the server makes of a document (José 29/12: a plan of the client's WhatsApp group), with its session. */
+  const [served, setServed] = useState<ChatPdf | null>(null);
   const [notice, setNotice] = useState('');
   const say = useCallback((text: string) => {
     setNotice(text);
@@ -36,6 +39,7 @@ export function useFileViewer() {
   const open = useCallback((file: ViewableFile, siblings?: readonly ViewableFile[], action?: ViewerAction, removal?: ViewerRemoval, footerOf?: ViewerFooter) => {
     const opening = openingOf(mimeOf(file));
     setAwaited(null);
+    setServed(null);
     const picked = { ...(removal ? { removal } : {}), ...(footerOf ? { footerOf } : {}), ...(action ? { action: { label: action.label, onPress: (url: string) => { setSession(null); action.onPress(url); } } } : {}) };
     if (opening === 'gallery' || (opening === 'pdf' && pdfPages)) {
       const files = [...(siblings ?? [file])];
@@ -66,9 +70,10 @@ export function useFileViewer() {
   const viewer = (
     <>
       <VisorDelChat fotos={photos} viendoSeq={photoSeq} onCambiar={(seq) => (seq === null ? setSession(null) : moveToPhoto(seq))} onEliminar={removeShown} onError={say} {...(session?.action ? { action: session.action } : {})} footer={session?.footerOf?.(session.url)} />
-      <PdfViewerScreen pdf={pdf ?? awaitedPdf} others={pdfs} onPick={(seq) => moveTo(pdfs.find((one) => one.seq === seq)?.url)} onClose={() => { setSession(null); setAwaited(null); if (!pdf) awaited?.onClose(); }} />
+      <PdfViewerScreen pdf={pdf ?? served ?? awaitedPdf} others={served ? [] : pdfs} onPick={(seq) => moveTo(pdfs.find((one) => one.seq === seq)?.url)} onClose={() => { setSession(null); setServed(null); setAwaited(null); if (!pdf && !served) awaited?.onClose(); }} />
     </>
   );
   /** Opens the PDF viewer before the file is known; `open` then puts the file in it, `null` closes it. */
-  return { open, awaitPdf: setAwaited, viewer, notice };
+  /** `openServedPdf`: shows a document as the PDF the server makes of it, in the same viewer. */
+  return { open, openServedPdf: setServed, awaitPdf: setAwaited, viewer, notice };
 }

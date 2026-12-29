@@ -16,6 +16,8 @@ import { descartarArchivo, reintentarArchivo } from '../../../chat/colaDeArchivo
 import type { ArchivoEnCola } from '../../../chat/colaDeArchivosMotor';
 import { useWhatsappAttachments } from './useWhatsappAttachments';
 import { useFileViewer } from '../useFileViewer';
+import { whatsappGroupPdf } from '../../../chat/pdf/pdfSource';
+import { BASE_URL } from '../../../api/client';
 import { COLUMN, GroupChip, MediaThumb, WaIcon } from './WhatsappParts';
 import { reportWhatsappFailure } from './reportWhatsappFailure';
 import { choiceOf, entryMeta, filesLine, groupOf, logThumbOf, retryOfEntry, runWhatsappRetry, writeToWhatsapp, type ClientWhatsappView, type OpenWhatsappSheet, type WhatsappLogEntry, type WhatsappTarget } from './clientWhatsappStore';
@@ -264,6 +266,10 @@ export function ClientWhatsappPanel(props: PanelProps) {
   const retryOf = useLogRetry(view, target, props.onSendPending, props.onChanged);
   const groupFiles = useMemo(() => whatsappGroupFiles(view?.group?.messages ?? []), [view?.group]);
   const openGroupFile = (id: string) => {
+    // José 29/12: a Word, Excel or plan of the group shows as the PDF the server makes of it, for this admin only.
+    const message = view?.group?.messages.find((one) => one.id === id);
+    const served = message && target ? whatsappGroupPdf(message, target, BASE_URL) : null;
+    if (served) return viewer.openServedPdf(served);
     const tapped = groupFiles.find((one) => one.id === id);
     if (tapped) viewer.open(tapped.file, groupFiles.map((one) => one.file));
   };

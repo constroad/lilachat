@@ -31,24 +31,28 @@ export function OfficePdfProvider(props: { enabled: boolean; chatId: string; jwt
   return <OfficePdfContext.Provider value={props.enabled ? value : null}>{props.children}</OfficePdfContext.Provider>;
 }
 
-/** The chip under the file card; nothing outside a chat that offers it, or for a file that is not an office document. */
-export function OfficePdfChip(props: { seq: number; media: { mime?: string; fileName?: string }; mine: boolean }) {
-  const context = useContext(OfficePdfContext);
+/** The chip itself (José 29/12: also under a document of the client's WhatsApp group, where it opens the viewer). */
+export function PdfChipButton(props: { testID: string; working: boolean; mine: boolean; onPress: () => void }) {
   const colors = useColores();
-  if (!context || !isOfficeDocument(props.media)) return null;
-  const working = context.busy.has(props.seq);
   const ink = props.mine ? colors['on-burbuja-propia'] : colors.primary;
   return (
     <Pressable
-      testID={`convertir-pdf-${props.seq}`}
+      testID={props.testID}
       accessibilityRole="button"
-      accessibilityLabel={working ? OFFICE_PDF_TEXT.converting : OFFICE_PDF_TEXT.action}
-      disabled={working}
-      onPress={() => context.convert(props.seq)}
+      accessibilityLabel={props.working ? OFFICE_PDF_TEXT.converting : OFFICE_PDF_TEXT.action}
+      disabled={props.working}
+      onPress={props.onPress}
       hitSlop={4}
       className={`mx-[3px] mb-1 mt-1 min-h-[36px] flex-row items-center gap-1.5 self-start rounded-full px-3 active:scale-95 ${props.mine ? 'bg-on-burbuja-propia/15' : 'bg-primary/10'}`}>
-      {working ? <ActivityIndicator size="small" color={ink} /> : <FileText size={16} color={ink} />}
-      <Text className={`text-[13px] font-semibold ${props.mine ? 'text-on-burbuja-propia' : 'text-primary'}`}>{working ? OFFICE_PDF_TEXT.converting : OFFICE_PDF_TEXT.action}</Text>
+      {props.working ? <ActivityIndicator size="small" color={ink} /> : <FileText size={16} color={ink} />}
+      <Text className={`text-[13px] font-semibold ${props.mine ? 'text-on-burbuja-propia' : 'text-primary'}`}>{props.working ? OFFICE_PDF_TEXT.converting : OFFICE_PDF_TEXT.action}</Text>
     </Pressable>
   );
+}
+
+/** The chip under the file card; nothing outside a chat that offers it, or for a file that is not an office document. */
+export function OfficePdfChip(props: { seq: number; media: { mime?: string; fileName?: string }; mine: boolean }) {
+  const context = useContext(OfficePdfContext);
+  if (!context || !isOfficeDocument(props.media)) return null;
+  return <PdfChipButton testID={`convertir-pdf-${props.seq}`} working={context.busy.has(props.seq)} mine={props.mine} onPress={() => context.convert(props.seq)} />;
 }

@@ -1,5 +1,6 @@
 import { isAlbumId } from './albums.js';
 import { BLOCK_LIMITS } from './botBlocks.js';
+import { isOfficeDocument } from './officeDocs.js';
 
 /**
  * The client's WhatsApp group from its channel (José 23/12): after photos or videos land in a client's channel an
@@ -86,6 +87,10 @@ export function whatsappGroupFiles(messages: readonly WhatsappGroupMessage[]): W
     return [{ id: message.id, file: { url, name, ...(mime ? { mime } : {}), ...(message.media?.thumbUrl ? { thumbUrl: message.media.thumbUrl } : {}), when: message.at } }];
   });
 }
+
+/** A Word, Excel or CAD plan the group sent, that the tab shows as its PDF (José 29/12, `whatsappFilePdfPath`). */
+export const isWhatsappConvertible = (message: Pick<WhatsappGroupMessage, 'kind' | 'media'>): boolean =>
+  message.kind === 'file' && Boolean(message.media?.url) && isOfficeDocument(message.media ?? {});
 
 /** The people who wrote, from the newest message back, once each (by phone, else by name). */
 export function whatsappGroupPeople(messages: readonly Pick<WhatsappGroupMessage, 'author' | 'phone' | 'at'>[]): WhatsappGroupPerson[] {

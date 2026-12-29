@@ -22,11 +22,19 @@ async function fetchPdf(path: string, jwt: string): Promise<Blob> {
  * another tab). It comes through Lilachat (`GET /api/chats/:id/files/:seq`,
  * which checks membership) and is shown from memory, in the browser's own PDF
  * viewer, at full screen like WhatsApp (25/11). Escape or the X close it.
- * `office`: a Word or Excel, shown as the PDF the server makes of it (José 25/12).
+ * `office`: a Word or Excel, shown as the PDF the server makes of it (José 25/12); `plan`: a CAD plan, the same way
+ * (José 29/12). `path`: another address of that PDF (a document of the client's WhatsApp group, `whatsappFilePdfPath`).
  */
-export function PdfViewer(props: { jwt: string; chatId: string; seq: number; fileName: string; downloadUrl: string; subtitle?: string; office?: boolean; onClose: () => void }) {
+type PdfViewerProps = { jwt: string; chatId: string; seq: number; fileName: string; downloadUrl: string; subtitle?: string; office?: boolean; plan?: boolean; path?: string; onClose: () => void };
+
+const failureText = (props: Pick<PdfViewerProps, 'office' | 'plan'>): string => {
+  if (props.plan) return OFFICE_PDF_TEXT.cadUnconvertible;
+  return props.office ? OFFICE_PDF_TEXT.unconvertibleWeb : 'No se pudo abrir el PDF. Descárgalo para verlo.';
+};
+
+export function PdfViewer(props: PdfViewerProps) {
   const [file, setFile] = useState<{ url: string } | 'loading' | 'failed'>('loading');
-  const path = props.office ? officePdfPath(props.chatId, props.seq) : `/api/chats/${props.chatId}/files/${props.seq}`;
+  const path = props.path ?? (props.office ? officePdfPath(props.chatId, props.seq) : `/api/chats/${props.chatId}/files/${props.seq}`);
   useEffect(() => {
     let alive = true;
     let objectUrl: string | null = null;
@@ -49,7 +57,7 @@ export function PdfViewer(props: { jwt: string; chatId: string; seq: number; fil
     // One UI (José 15/12): the light bar says «Abriendo el PDF…» while it loads, over a page skeleton.
     <FullscreenFileViewer tone="light" title={props.fileName} subtitle={loadingLine} downloadUrl={props.downloadUrl} downloadName={props.fileName} onClose={props.onClose}>
       {file === 'loading' ? <PdfPageSkeleton testId="pdf-cargando" /> : null}
-      {file === 'failed' ? <p role="alert" className={FULLSCREEN_LIGHT_NOTE_CLASS}>{props.office ? OFFICE_PDF_TEXT.unconvertibleWeb : 'No se pudo abrir el PDF. Descárgalo para verlo.'}</p> : null}
+      {file === 'failed' ? <p role="alert" className={FULLSCREEN_LIGHT_NOTE_CLASS}>{failureText(props)}</p> : null}
       {typeof file === 'object' ? <iframe data-testid="pdf-visor" title={props.fileName} src={file.url} className={FULLSCREEN_FRAME_CLASS} /> : null}
     </FullscreenFileViewer>
   );

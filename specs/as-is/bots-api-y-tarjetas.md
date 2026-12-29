@@ -181,6 +181,18 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
   E2E: el arnés (`E2E_DRIVE=1 E2E_WA_OLD=1`) repite cada envío en el espejo como la línea y trae un mensaje que la
   línea escribió desde su teléfono; `app/.maestro/client-whatsapp-echo.yaml` comprueba una burbuja por mensaje (verde en
   `lilafotos-qa` el 26/12; sin la fusión falla en el eco del texto).
+- **PDF de un documento del grupo (29/12, José: «si en un tab de un canal de cliente me envían un archivo cad, ¿puedo
+  convertirlo en PDF?»).** Un Word, Excel o plano CAD (DWG, DXF) que mandó el grupo lleva «Convertir a PDF»
+  (`whatsapp-pdf-<id>`, `isWhatsappConvertible` en shared); el chip y tocar el archivo abren el visor de PDF de la
+  pestaña con `GET /api/workspaces/:id/clients/:clientId/whatsapp/files/:messageId/pdf` (`clientWhatsappPdf.ts`,
+  `whatsappFilePdfPath`). La puerta es la del GET de la pestaña (`whatsappReader`: admin del espacio del canal) y el
+  mensaje tiene que estar en el espejo de un grupo de ESTE canal, en un espacio del mismo dueño, sin borrar y de tipo
+  `file` (`mirrorFileOf`); si no, 404. El lector no se vuelve miembro del espejo. Usa el mismo motor, tope, freno,
+  copia y 202 que el chat (`sendOfficePdf` en `officePdfRoutes.ts`). **Solo se ve; no se publica en ningún lado**: ni
+  en el espejo ni en el grupo, y tampoco en el canal, porque ahí lo leería el resto del equipo y la pestaña es solo
+  de admins. «Descargar» y «Abrir con otra app» del visor entregan el original. APK: `whatsappGroupPdf`
+  (`pdfSource.ts`) y `useFileViewer › openServedPdf`; web: `PdfViewer` con `path`. El arnés (`E2E_DRIVE=1
+  E2E_WA_OLD=1`) trae «Cortes.dxf» en el espejo y «Planta típica.dwg» como el último mensaje del canal.
 - `POST/GET /api/bots/clients/:clientId/tasks`: tareas de un pedido en la etapa «Ejecución».
 - El detalle del canal del cliente (informes, Drive, cobranza) es de otro as-is.
 - Los informes de campo del canal (`clientReports.ts`) se abren solo para los tipos de `OPEN_REPORT_TYPES`, que desde el 18/11 suman SOL-IMP y APR-ADI. APR-ADI lleva montos: el borrador pide `need: 'money'` y un miembro sin plata recibe 404. «Terminar unidad» (`kind: 'unit_album'`, tool `enviar_fotos_de_unidad`) abre con `need: 'services'`: cualquier miembro del canal (José 19/11). `unitAlbumForm.ts` reenvía solo los args de la herramienta (es estricta): `informeId`, `tramoId`, `fotos`, `servicioId` y `mensaje` (recortado, máx. 200; vacío no se manda; otro tipo o más largo es 400). Un video adicional de la unidad (José 30/11, `kind: 'unit_video'`, tool `agregar_video_adicional`, `unitVideoForm.ts`) abre con la misma puerta y reenvía exactamente `servicioId`, `informeId`, `tramoId`, `videoId`, `at` (si es fecha) y `descripcion` (si tiene texto, máx. 280); otro valor es 400. El detalle está en `obra-informes.md`. El orden de descarga de un CTL-PIS (José 20/11) vive en `unloadOrder.ts`: `PUT …/reports/:reportId/unload-order` con la misma puerta, y el borrador sale con `unloadOrder`. Sus secciones se guardan con `guardar_seccion_de_acta`, que va con el tipo como `guardar_seccion_de_informe` (`TYPED_SAVE_TOOLS`): el primer guardado crea el informe.

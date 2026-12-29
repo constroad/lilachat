@@ -1,4 +1,4 @@
-import { isOfficeDocument, officePdfPath, OFFICE_PDF_TEXT, PDF_READINESS_TEXT, readableFileName, type PdfReadiness } from '@lilachat/shared';
+import { isCadDocument, isOfficeDocument, isWhatsappConvertible, officePdfPath, OFFICE_PDF_TEXT, PDF_READINESS_TEXT, readableFileName, whatsappFilePdfPath, type PdfReadiness, type WhatsappGroupMessage } from '@lilachat/shared';
 
 /**
  * Which messages open in the PDF viewer and how its failures read (pending 7).
@@ -14,12 +14,31 @@ export type ChatPdf = {
   awaited?: true;
   /** A Word or Excel shown as the server's PDF (José 25/12): its own texts, and the session to ask for it. */
   kind?: 'office';
+  /** A CAD plan (DWG, DXF) drawn as a PDF (José 29/12): its failure says to download it. */
+  plan?: true;
   headers?: Record<string, string>;
   /** The document itself: «Abrir con otra app» and «Compartir» hand this one, not the PDF. */
   original?: { url: string; mime?: string; name: string };
 };
 
-type MessageLike = { seq: number; at: string; deletedAt?: string | null; media?: { url?: string; mime?: string; fileName?: string } | null };
+type MediaLike = { url?: string; mime?: string; fileName?: string };
+type MessageLike = { seq: number; at: string; deletedAt?: string | null; media?: MediaLike | null };
+
+/** The viewer's entry for a document the server shows as a PDF at `url`, with the session; the original stays the way out. */
+function serverPdfOf(params: { seq: number; at: string; url: string; jwt: string; media: MediaLike & { url: string } }): ChatPdf {
+  const name = readableFileName(params.media.fileName);
+  return {
+    seq: params.seq,
+    at: params.at,
+    mime: 'application/pdf',
+    kind: 'office',
+    ...(isCadDocument(params.media) ? { plan: true as const } : {}),
+    name,
+    url: params.url,
+    headers: { Authorization: `Bearer ${params.jwt}` },
+    original: { url: params.media.url, mime: params.media.mime, name },
+  };
+}
 
 export const isPdf = (mime: string | undefined): boolean => mime === 'application/pdf';
 
@@ -43,19 +62,23 @@ export function chatOfficeDocs(messages: readonly MessageLike[], chat: { chatId:
   for (const message of messages) {
     const media = message.media;
     if (message.deletedAt || !media?.url || media.url.startsWith('file:') || message.seq <= 0 || !isOfficeDocument(media)) continue;
-    const name = readableFileName(media.fileName);
-    docs.push({
-      seq: message.seq,
-      at: message.at,
-      mime: 'application/pdf',
-      kind: 'office',
-      name,
-      url: `${chat.baseUrl}${officePdfPath(chat.chatId, message.seq)}`,
-      headers: { Authorization: `Bearer ${chat.jwt}` },
-      original: { url: media.url, mime: media.mime, name },
-    });
+    docs.push(serverPdfOf({ seq: message.seq, at: message.at, url: `${chat.baseUrl}${officePdfPath(chat.chatId, message.seq)}`, jwt: chat.jwt, media: { ...media, url: media.url } }));
   }
   return docs.sort((a, b) => b.seq - a.seq);
+}
+
+type GroupMessageLike = Pick<WhatsappGroupMessage, 'id' | 'at' | 'kind' | 'media'>;
+const GROUP_PDF_SEQ = 1;
+
+/**
+ * A Word, Excel or plan the client's WhatsApp group sent, as the tab's viewer shows it (José 29/12): the server's PDF
+ * of that mirror message, only for the tab's readers. null for a photo, a PDF or anything else.
+ */
+export function whatsappGroupPdf(message: GroupMessageLike, target: { jwt: string; spaceId: string; clientId: string }, baseUrl: string): ChatPdf | null {
+  const media = message.media;
+  if (!media?.url || !isWhatsappConvertible(message)) return null;
+  const url = `${baseUrl}${whatsappFilePdfPath(target.spaceId, target.clientId, message.id)}`;
+  return serverPdfOf({ seq: GROUP_PDF_SEQ, at: message.at, url, jwt: target.jwt, media: { ...media, url: media.url } });
 }
 
 const HASH_SEED = 5381;
@@ -98,8 +121,9 @@ export const PDF_FAILURE_TEXT: Record<PdfFailure, string> = {
 };
 
 /** What the viewer says: an office document's failures point to another app, since its PDF is only a view. */
-export function pdfFailureText(failure: PdfFailure, kind: ChatPdf['kind']): string {
+export function pdfFailureText(failure: PdfFailure, kind: ChatPdf['kind'], plan = false): string {
   if (kind !== 'office') return PDF_FAILURE_TEXT[failure];
   if (failure === 'generating') return OFFICE_PDF_TEXT.stillPreparing;
-  return failure === 'expired' ? PDF_FAILURE_TEXT.expired : OFFICE_PDF_TEXT.unconvertible;
+  if (failure === 'expired') return PDF_FAILURE_TEXT.expired;
+  return plan ? OFFICE_PDF_TEXT.cadUnconvertible : OFFICE_PDF_TEXT.unconvertible;
 }

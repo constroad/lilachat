@@ -208,13 +208,22 @@ export async function tellGroupReaders(mirrorSpaceId: Types.ObjectId, waId: stri
 }
 
 /** `GET /api/workspaces/:id/clients/:clientId/whatsapp`: the groups, the banner (for an admin) and what went. */
-export async function clientWhatsapp(workspaceId: string, clientId: string, userId: Types.ObjectId): Promise<Reply> {
+/**
+ * Who may read the tab, and what of it (José 23/12: «el tab de whatsapp solo lo ven los admin» — nothing of it reaches
+ * anyone else). The tab's GET and the PDF of a group's file (`clientWhatsappPdf.ts`) both ask here.
+ */
+export async function whatsappReader(workspaceId: string, clientId: string, userId: Types.ObjectId): Promise<{ client: Client; choices: WhatsappChoice[] } | { refused: Reply }> {
   const asked = await findAskedService(workspaceId, clientId, null, userId, 'drive');
   const client = asked && (await clientOf(workspaceId, clientId));
-  if (!client) return { status: 404, body: { ...notFound() } };
-  // José 23/12: «el tab de whatsapp solo lo ven los admin» — nothing of it reaches anyone else.
-  if (!(await isAdmin(workspaceId, userId))) return forbidden();
-  const choices = choicesOf(client);
+  if (!client) return { refused: { status: 404, body: { ...notFound() } } };
+  if (!(await isAdmin(workspaceId, userId))) return { refused: forbidden() };
+  return { client, choices: choicesOf(client) };
+}
+
+export async function clientWhatsapp(workspaceId: string, clientId: string, userId: Types.ObjectId): Promise<Reply> {
+  const reader = await whatsappReader(workspaceId, clientId, userId);
+  if ('refused' in reader) return reader.refused;
+  const { client, choices } = reader;
   const now = deps.now();
   const recent = choices.length ? (await recentMedia(client.chatId, now)).map(offerInput) : [];
   const offer = whatsappOffer(recent, now.getTime());

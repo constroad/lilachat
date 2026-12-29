@@ -240,7 +240,7 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
               <View className="h-16 w-16 items-center justify-center rounded-[20px] bg-surface">
                 <FileText size={30} color={colors['on-surface-variant']} />
               </View>
-              <Text className="mt-4 text-center text-[15px] text-on-surface">{pdfFailureText(document.failure, pdf?.kind)}</Text>
+              <Text className="mt-4 text-center text-[15px] text-on-surface">{pdfFailureText(document.failure, pdf?.kind, Boolean(pdf?.plan))}</Text>
               <View className="mt-6 flex-row gap-3">
                 {document.failure === 'download' || document.failure === 'generating' ? (
                   <Pressable testID="btn-pdf-reintentar" onPress={() => setAttempt((count) => count + 1)} className="min-h-[48px] items-center justify-center rounded-full border border-primary px-6 active:scale-95">

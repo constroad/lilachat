@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { officePdfClientKey, convertsWithoutOffice, isOfficeDocument, officeExtensionOf, officeFamilyOf, officePdfPath, officeSizeProblem, OFFICE_CONVERT_MAX_BYTES, pdfNameOf } from './officeDocs.js';
+import { officePdfClientKey, convertsWithoutOffice, isCadDocument, isCadExtension, isOfficeDocument, officeExtensionOf, officeFamilyOf, officePdfPath, officeSizeProblem, OFFICE_CONVERT_MAX_BYTES, pdfNameOf, whatsappFilePdfPath } from './officeDocs.js';
 
 describe('officeDocs', () => {
   it('knows a Word, an Excel and a CSV by the name, whatever type the phone gave', () => {
@@ -70,5 +70,30 @@ describe('officeDocs', () => {
     // Act / Assert
     expect(officePdfClientKey(12, 1_735_000_000_000)).toBe('office-pdf-12-m51q7bwg');
     expect(officePdfClientKey(12, 1_735_000_000_001)).not.toBe(officePdfClientKey(12, 1_735_000_000_000));
+  });
+
+  it('a CAD plan (DWG or DXF) is a document to convert too, by its name or its type (José 29/12)', () => {
+    // Act / Assert
+    expect(officeExtensionOf({ fileName: 'Planta típica.DWG', mime: 'application/octet-stream' })).toBe('dwg');
+    expect(officeExtensionOf({ fileName: 'Cortes.dxf' })).toBe('dxf');
+    expect(officeExtensionOf({ mime: 'image/vnd.dwg' })).toBe('dwg');
+    expect(officeExtensionOf({ mime: 'application/dxf', fileName: 'archivo' })).toBe('dxf');
+    expect(officeFamilyOf('dwg')).toBe('cad');
+    expect(officeFamilyOf('dxf')).toBe('cad');
+    expect(isCadExtension('dwg') && isCadExtension('dxf')).toBe(true);
+    expect(isCadExtension('docx')).toBe(false);
+    expect(isCadDocument({ fileName: 'corte.DXF' })).toBe(true);
+    expect(isCadDocument({ fileName: 'Informe.docx' })).toBe(false);
+  });
+
+  it('a plan never converts with the office engines: it has its own', () => {
+    // Act / Assert
+    expect(convertsWithoutOffice('dwg')).toBe(false);
+    expect(pdfNameOf('Planta típica.dwg')).toBe('Planta típica.pdf');
+  });
+
+  it('a file of the client\'s WhatsApp group has its own PDF address, under the channel', () => {
+    // Act / Assert
+    expect(whatsappFilePdfPath('s1', 'CLI 7', '65b2')).toBe('/api/workspaces/s1/clients/CLI%207/whatsapp/files/65b2/pdf');
   });
 });

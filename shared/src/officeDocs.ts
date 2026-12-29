@@ -5,8 +5,10 @@ import { formatBytes } from './media.js';
  * Word, Excel and other office documents in a chat (José 25/12: «cuando comparten un docx no puedo abrirlo»).
  * The server turns them into a PDF: the viewer shows it inside Obrix, and «Convertir a PDF» posts it in the
  * chat. PURE, shared by the APK, the web and the server.
+ * A CAD plan (DWG, DXF) goes the same way since José 29/12 («si me envían un archivo cad, ¿puedo convertirlo en PDF?»):
+ * the server draws its model space on one page (`server/src/officePdf/cadPdf.ts`).
  */
-export type OfficeFamily = 'word' | 'sheet' | 'slides';
+export type OfficeFamily = 'word' | 'sheet' | 'slides' | 'cad';
 type OfficeMediaLike = { mime?: string; fileName?: string };
 
 const FAMILY_BY_EXTENSION: Record<string, OfficeFamily> = {
@@ -21,6 +23,8 @@ const FAMILY_BY_EXTENSION: Record<string, OfficeFamily> = {
   pptx: 'slides',
   ppt: 'slides',
   odp: 'slides',
+  dwg: 'cad',
+  dxf: 'cad',
 };
 
 const EXTENSION_BY_MIME: Record<string, string> = {
@@ -35,6 +39,13 @@ const EXTENSION_BY_MIME: Record<string, string> = {
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
   'application/vnd.ms-powerpoint': 'ppt',
   'application/vnd.oasis.opendocument.presentation': 'odp',
+  'image/vnd.dwg': 'dwg',
+  'image/x-dwg': 'dwg',
+  'application/acad': 'dwg',
+  'application/dwg': 'dwg',
+  'image/vnd.dxf': 'dxf',
+  'image/x-dxf': 'dxf',
+  'application/dxf': 'dxf',
 };
 
 /** What the server converts with its own code; the rest needs LibreOffice on the machine. */
@@ -57,6 +68,11 @@ export const officeFamilyOf = (extension: string): OfficeFamily | null => FAMILY
 
 export const convertsWithoutOffice = (extension: string): boolean => WITHOUT_OFFICE.has(extension);
 
+export const isCadExtension = (extension: string): boolean => FAMILY_BY_EXTENSION[extension] === 'cad';
+
+/** A DWG or DXF plan, by its name or its type. */
+export const isCadDocument = (media: OfficeMediaLike): boolean => isCadExtension(officeExtensionOf(media) ?? '');
+
 /** «Informe final.docx» → «Informe final.pdf». */
 export function pdfNameOf(fileName: string | undefined): string {
   const readable = fileName ? readableFileName(fileName) : '';
@@ -67,6 +83,10 @@ export function pdfNameOf(fileName: string | undefined): string {
 
 /** The PDF of a chat's document: `GET` shows it, `POST` posts it in the chat. */
 export const officePdfPath = (chatId: string, seq: number): string => `/api/chats/${chatId}/files/${seq}/pdf`;
+
+/** The PDF of a file the client's WhatsApp group sent, read by an admin in the channel's tab (José 29/12): view only. */
+export const whatsappFilePdfPath = (spaceId: string, clientId: string, messageId: string): string =>
+  `/api/workspaces/${spaceId}/clients/${encodeURIComponent(clientId)}/whatsapp/files/${messageId}/pdf`;
 
 const KEY_RADIX = 36;
 /** The `clientKey` of one «Convertir a PDF» tap: the server's retry check posts it once. */
@@ -85,4 +105,5 @@ export const OFFICE_PDF_TEXT = {
   unconvertible: 'No se pudo preparar este documento para verlo aquí. Ábrelo con otra app.',
   unconvertibleWeb: 'No se pudo preparar este documento para verlo aquí. Descárgalo para abrirlo.',
   stillPreparing: 'El documento sigue preparándose. Prueba de nuevo en un momento.',
+  cadUnconvertible: 'No se pudo convertir este plano. Descárgalo para verlo.',
 } as const;

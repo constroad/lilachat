@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
-import { OFFICE_CONVERT_MAX_BYTES } from '@lilachat/shared';
+import { OFFICE_CONVERT_MAX_BYTES, OFFICE_PDF_TEXT } from '@lilachat/shared';
 import { convertDocument, OFFICE_FAILURE, OfficePdfError, officePdfOf, type ConvertJob, type OfficePdfDeps } from './officePdfService.js';
 import { findChrome, findSoffice } from './pdfEngines.js';
 
@@ -77,6 +77,20 @@ describe('officePdfOf', () => {
     // Assert
     expect(outcome).toEqual({ ok: false, status: 422, message: OFFICE_FAILURE.needsOffice });
   });
+});
+
+describe('convertDocument with a CAD plan (José 29/12)', () => {
+  it('a plan that cannot be drawn is a 422 with the plan\'s own message, never LibreOffice\'s', async () => {
+    // Arrange
+    const workDir = await mkdtemp(path.join(os.tmpdir(), 'cad-work-'));
+    const plan: ConvertJob = { bytes: Buffer.from('not a dwg'), extension: 'dwg', title: 'Planta', workDir, output: path.join(cacheDir, 'plan.pdf') };
+    // Act
+    const refused = await convertDocument(plan).catch((error: unknown) => error);
+    // Assert
+    expect(refused).toBeInstanceOf(OfficePdfError);
+    expect(refused).toEqual(expect.objectContaining({ status: 422, message: OFFICE_PDF_TEXT.cadUnconvertible }));
+    await rm(workDir, { recursive: true, force: true });
+  }, 60_000);
 });
 
 /** The real engines of this machine; skipped where there is no Chrome (the CI runner). */

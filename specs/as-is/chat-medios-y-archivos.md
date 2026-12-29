@@ -161,6 +161,13 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   `POST /api/chats/:chatId/files/:seq/pdf` con su `clientKey` (`officePdfClientKey`); el PDF llega al chat por el
   socket como un mensaje de quien lo pidió, en respuesta al documento (y en su hilo si estaba en uno), con su primera
   página como cualquier PDF. Un error sale en la línea del chat.
+- **Planos CAD (DWG y DXF) como PDF (29/12, José: «si me envían un archivo cad, ¿puedo convertirlo en PDF?»).** Un
+  DWG o DXF es de la familia `cad` de `officeDocs.ts` (por nombre, o por tipo: `image/vnd.dwg`, `application/acad`,
+  `image/vnd.dxf`…), así que sale el mismo chip y se abre en el mismo visor, en cualquier chat que no sea secreto (hilos
+  incluidos). El visor lo marca `plan` (`ChatPdf.plan`) y, si no se pudo dibujar, dice «No se pudo convertir este
+  plano. Descárgalo para verlo.» (`OFFICE_PDF_TEXT.cadUnconvertible`).
+- **Sin chip (29/12):** los archivos que publica una app (`files` de la API de bots: Lila, Portal, Dali) se dibujan en
+  `BotFilesAlbum` y no llevan «Convertir a PDF»; el server tampoco los convierte (solo mira `message.media`).
 
 **Del chat y del teléfono**
 - «Compartido en el chat» con pestañas Media · Docs · Links: `CompartidoEnElChat.tsx`.
@@ -214,6 +221,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   secreto queda el enlace de descarga (`FileLinkWeb`).
 - «Convertir a PDF» en la web (25/12): el mismo chip bajo `OfficeFileCardWeb` (`officePdf/OfficePdfChipWeb.tsx`,
   `OfficePdfProviderWeb` en `ConversacionConAcciones`, nunca en un chat secreto); un error sale como aviso.
+  Un plano DWG o DXF (29/12) va igual; `PdfViewer` con `plan` dice «No se pudo convertir este plano. Descárgalo para
+  verlo.». `PdfViewer` acepta `path` para otra dirección del PDF (la pestaña «WhatsApp» del canal de cliente).
 - Descargar con su nombre: `media/downloadFile.ts` (25/12) en el archivo del chat, la tarjeta de PDF sin visor, los comprobantes de deudas, el visor de fotos y el visor a pantalla completa. Lo nuestro (`/media/`) va con `?download=` (el server responde `attachment`); lo de otro host se baja con `fetch` y se guarda como blob; solo si ese host no deja leerlo se abre en otra pestaña. Ya no hay `target="_blank"`: la PWA instalada no sale de la página. Una foto sin nombre se guarda como `Obrix-<fecha>-<hora>.<tipo>` (`savedFileName`, shared).
 - Cámara del celular en la web (12–13/11): `camera/WebCamera.tsx`, `useWebCamera.ts`, `CameraControls.tsx`, `BurstShots.tsx`, `useBurst.ts`, `SelfieRing.tsx`, `shotStamp.ts`, `ComposerCameraButton.tsx`. La misma cara y la misma toma seguida que el APK (17/12). Sin `<input capture>`; una computadora sigue con el selector de archivos. «Atrás» va por pasos: grabación, revisión u hoja, cámara.
 - Notas de voz: `useGrabadoraDeVoz.ts`, `BarraDeGrabacion.tsx`, `nivelDeAudio.ts`, `NotaDeVoz.tsx`, `voicePlayer.ts`, `NowPlayingBar.tsx`, `useVoiceNoteQueue.ts`.
@@ -286,6 +295,23 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   - Una conversión a la vez (cola), dos pedidos del mismo archivo comparten la misma. La copia vive en
     `<tmp>/obrix-office-pdf/<sha256 de la url>.pdf` y se borra a los 7 días. Medido en la Mac: docx o csv en < 1 s.
   - Se descartó `exceljs`: trae `unzipper` con una falla alta conocida (zip slip).
+  - **Planos CAD (29/12, `officePdf/cadPdf.ts`).** Va antes que LibreOffice, solo con herramientas libres que Obrix no
+    instala: DWG → DXF con `dwg2dxf` de LibreDWG (GPL; `/opt/homebrew/bin`, `/usr/local/bin` o `/usr/bin`); DXF →
+    SVG con el complemento de dibujo de `ezdxf` (MIT, Python puro; necesita `pillow`), que dibuja el espacio modelo
+    en una sola A3 (apaisada si el plano es más ancho), fondo blanco, márgenes de 10 mm, con textos, cotas, bloques y
+    sombreados; SVG → PDF con el mismo Chrome sin cabeza. Python se corre con `-I` (el plano es un archivo ajeno). El
+    Python que se usa es el primero que importa `ezdxf`: `~/.obrix-cad/bin/python3` (venv propio), luego el de
+    Homebrew y el del sistema; se busca una vez por proceso. `cadSvg.ts` (puro) oscurece en los `<style>` del SVG los
+    colores claros (brillo > 0,6 → 0,45; un eje amarillo no se ve en papel) y arma la página del tamaño del dibujo con
+    la misma política cerrada. Sin una de las herramientas, un archivo que no es plano o un espacio modelo vacío:
+    422 «No se pudo convertir este plano. Descárgalo para verlo.» y en el log `[cad-pdf] conversion failed: <ext>
+    <motivo>`. Mismo tope, freno, cola y copia de 7 días que un documento. Medido en la Mac: DXF de 37 KB en ~1 s,
+    DWG de 20 KB en ~0,9 s. Pruebas con archivos reales en `officePdf/fixtures/` (`plano-prueba.dxf`, hecho con
+    ezdxf, y `plano-prueba.dwg`, guardado por LibreDWG `dxf2dwg`); `cadPdf.test.ts` se salta sin las herramientas.
+    Se descartó PyMuPDF (AGPL) y matplotlib/PySide6 (`ezdxf[draw]`, cientos de MB): el SVG lo imprime Chrome.
+  - En la mini (la gestiona Torre) hace falta: `brew install libredwg` y
+    `/opt/homebrew/bin/python3 -m venv ~/.obrix-cad && ~/.obrix-cad/bin/pip install ezdxf==1.4.5 pillow`, con el
+    usuario que corre el server; luego reiniciar Obrix (la búsqueda del motor queda guardada por proceso).
   - `POST` la misma dirección (`{ clientKey }`) publica el PDF en el chat por `publishChatFile` (el mismo camino de una
     subida: miniatura, socket, hilo y apps), como respuesta al documento (`replyToSeq`) y en su hilo (`hiloDe`). El mismo
     `clientKey` dos veces da el mensaje ya hecho (200, `duplicate`). Sin clave, 400; un extraño, 404.

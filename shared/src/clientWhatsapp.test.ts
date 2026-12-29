@@ -10,6 +10,7 @@ import {
   whatsappForwardOf,
   whatsappGroupOf,
   whatsappGroupFiles,
+  isWhatsappConvertible,
   whatsappOffer,
   whatsappOfferQuestion,
   whatsappPending,
@@ -382,5 +383,18 @@ describe('the message a send to the group starts with (José 26/12: «Enviar por
     // Act + Assert
     expect(whatsappCaptionOfSeqs([3, 1, 2], messages)).toBe('Primer volquete\nSegundo');
     expect(whatsappCaptionOfSeqs([2, 7], messages)).toBe('');
+  });
+});
+
+describe('isWhatsappConvertible (José 29/12: a plan the group sent, as a PDF in the tab)', () => {
+  const base = { group: 'OBRA AUCALLAMA', at: '2026-12-29T15:00:00.000Z', author: 'Ing. Pérez' };
+
+  it('a Word, an Excel or a CAD plan of the group converts; a PDF, a photo or a file without address does not', () => {
+    // Act / Assert
+    expect(isWhatsappConvertible({ ...base, id: 'a', kind: 'file', media: { url: 'https://o/m/planta.dwg', fileName: 'Planta.dwg' } })).toBe(true);
+    expect(isWhatsappConvertible({ ...base, id: 'b', kind: 'file', media: { url: 'https://o/m/i.docx', fileName: 'Informe.docx' } })).toBe(true);
+    expect(isWhatsappConvertible({ ...base, id: 'c', kind: 'file', media: { url: 'https://o/m/p.pdf', mime: 'application/pdf', fileName: 'p.pdf' } })).toBe(false);
+    expect(isWhatsappConvertible({ ...base, id: 'd', kind: 'image', media: { url: 'https://o/m/f.jpg', mime: 'image/jpeg' } })).toBe(false);
+    expect(isWhatsappConvertible({ ...base, id: 'e', kind: 'file', media: { fileName: 'sin.dwg' } })).toBe(false);
   });
 });

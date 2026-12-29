@@ -12,7 +12,7 @@ import { hasCachedPdf, officePdfOf, type OfficePdfOutcome } from './officePdf/of
 import { asyncRoute, requireSession } from './requireSession.js';
 
 /**
- * A chat's Word or Excel as a PDF (José 25/12), only for members of that chat:
+ * A chat's Word or Excel as a PDF (José 25/12), or its CAD plan (José 29/12), only for members of that chat:
  * - `GET /api/chats/:chatId/files/:seq/pdf` shows it (the APK's PDF viewer, the web's). While it converts it
  *   answers 202 with `Retry-After`, as Portal does for a quote: the viewer asks again by itself.
  * - `POST` the same address posts the PDF in the chat, as a reply to the document, from whoever asked.
@@ -52,22 +52,24 @@ async function officeMessageOf(req: Request): Promise<OfficeMessage | null> {
   return { chatId, seq, media, ...(message.hiloDe ? { hiloDe: message.hiloDe } : {}) };
 }
 
+/** The file a PDF is made of: a chat message's, or one of the client's WhatsApp group (`clientWhatsappPdf.ts`). */
+export type OfficePdfSource = { url: string; fileName?: string; mime?: string; sizeBytes?: number };
+const sourceOf = (media: OfficeMessage['media']): OfficePdfSource => ({ url: media.url!, fileName: media.fileName, mime: media.mime, sizeBytes: media.sizeBytes });
+
 /**
  * The conversion, unless this person already started too many new ones this minute. Wrapped: an `async`
  * function returning the bare promise would wait for it, and the view could never answer 202.
  */
-async function conversionFor(req: Request, found: OfficeMessage): Promise<{ job: Promise<OfficePdfOutcome> } | null> {
-  const source = { url: found.media.url!, fileName: found.media.fileName, mime: found.media.mime, sizeBytes: found.media.sizeBytes };
-  if (!(await hasCachedPdf(source.url)) && !allowConversion(String(req.session!.userId))) return null;
+async function conversionFor(userId: string, source: OfficePdfSource): Promise<{ job: Promise<OfficePdfOutcome> } | null> {
+  if (!(await hasCachedPdf(source.url)) && !allowConversion(userId)) return null;
   return { job: officePdfOf(source) };
 }
 
 const tooMany = (res: Response) => res.status(429).json({ message: 'Convertiste muchos documentos seguidos. Prueba en un minuto.' });
 
-async function showPdf(req: Request, res: Response, viewWaitMs: number): Promise<void> {
-  const found = await officeMessageOf(req);
-  if (!found) return void res.status(404).json({ message: NOT_FOUND });
-  const conversion = await conversionFor(req, found);
+/** Shows the PDF of an office document or a plan, with the same limit, cache and 202 for every place that offers it. */
+export async function sendOfficePdf(res: Response, userId: string, source: OfficePdfSource, viewWaitMs = VIEW_WAIT_MS): Promise<void> {
+  const conversion = await conversionFor(userId, source);
   if (!conversion) return void tooMany(res);
   const outcome = await Promise.race([conversion.job, new Promise<null>((resolve) => setTimeout(() => resolve(null), viewWaitMs))]);
   if (!outcome) {
@@ -76,10 +78,16 @@ async function showPdf(req: Request, res: Response, viewWaitMs: number): Promise
   }
   if (!outcome.ok) return void res.status(outcome.status).json({ message: outcome.message });
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(pdfNameOf(found.media.fileName))}`);
+  res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(pdfNameOf(source.fileName))}`);
   res.setHeader('Cache-Control', 'private, max-age=300');
   res.setHeader('Content-Length', String((await stat(outcome.path)).size));
   createReadStream(outcome.path).pipe(res);
+}
+
+async function showPdf(req: Request, res: Response, viewWaitMs: number): Promise<void> {
+  const found = await officeMessageOf(req);
+  if (!found) return void res.status(404).json({ message: NOT_FOUND });
+  await sendOfficePdf(res, String(req.session!.userId), sourceOf(found.media), viewWaitMs);
 }
 
 async function postPdf(req: Request, res: Response, uploader: MediaUploader): Promise<void> {
@@ -87,7 +95,7 @@ async function postPdf(req: Request, res: Response, uploader: MediaUploader): Pr
   if (!clientKey || clientKey.length > MAX_CLIENT_KEY) return void res.status(400).json({ message: 'Faltan datos para convertir el documento.' });
   const found = await officeMessageOf(req);
   if (!found) return void res.status(404).json({ message: NOT_FOUND });
-  const conversion = await conversionFor(req, found);
+  const conversion = await conversionFor(String(req.session!.userId), sourceOf(found.media));
   if (!conversion) return void tooMany(res);
   const outcome = await conversion.job;
   if (!outcome.ok) return void res.status(outcome.status).json({ message: outcome.message });

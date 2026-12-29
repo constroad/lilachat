@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { isCadDocument, isOfficeDocument } from '@lilachat/shared';
-import { acceptsGzipOf, sendCadPlan, sendOfficePdf, type OfficePdfSource } from '../officePdfRoutes.js';
+import { acceptsGzipOf, sendCadPlan, sendCadThumb, sendOfficePdf, type OfficePdfSource } from '../officePdfRoutes.js';
 import { whatsappReader } from './clientWhatsapp.js';
 import { mirrorFileOf } from './clientWhatsappGroup.js';
 
@@ -12,6 +12,7 @@ import { mirrorFileOf } from './clientWhatsappGroup.js';
  * space; the group mirrored in a space of the same owner) and is never made a member of the mirror. Nothing is
  * posted: not in the mirror, not in the group and not in the channel, where the rest of the team does not read the
  * group. Same limit, cache and 202 as a chat's document (`sendOfficePdf`).
+ * `…/plan-thumb` (José 29/12) gives the card's picture and AutoCAD, with the same check (`sendCadThumb`).
  * `…/plan` (José 29/12) gives a DWG's or DXF's plan model to the tab's plan viewer, with the same check (`sendCadPlan`).
  */
 const NOT_FOUND = 'Ese archivo no existe.';
@@ -45,4 +46,9 @@ export async function whatsappFilePdf(req: Request, res: Response): Promise<void
 export async function whatsappFilePlan(req: Request, res: Response): Promise<void> {
   const found = await groupFileOf(req, res, isCadDocument);
   if (found) await sendCadPlan(res, found.userId, found.source, acceptsGzipOf(req));
+}
+
+export async function whatsappFileThumb(req: Request, res: Response): Promise<void> {
+  const found = await groupFileOf(req, res, isCadDocument);
+  if (found) await sendCadThumb(res, found.userId, found.source);
 }

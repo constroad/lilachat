@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Camera, Check, Clock, RotateCw, Send, TriangleAlert, X } from 'lucide-react-native';
-import { WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappHeaderLine, whatsappOutgoing, whatsappPeopleLine, whatsappGroupFiles, whatsappTimeline, type WhatsappPending } from '@lilachat/shared';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappHeaderLine, whatsappOutgoing, whatsappPeopleLine, whatsappGroupFiles, whatsappTimeline, type WhatsappPending, whatsappFileThumbPath } from '@lilachat/shared';
 import { GroupMessage } from './WhatsappGroup';
 import { useColores } from '../../../ui/tema';
 import { TAB_BODY } from '../ClientTabParts';
@@ -268,6 +268,7 @@ export function ClientWhatsappPanel(props: PanelProps) {
   const groupFiles = useMemo(() => whatsappGroupFiles(view?.group?.messages ?? []), [view?.group]);
   const groupMessage = (id: string) => view?.group?.messages.find((one) => one.id === id);
   // José 29/12: a Word, Excel or plan of the group shows as the PDF the server makes of it, for this admin only.
+  const cadCard = target ? { jwt: target.jwt, thumbUrlOf: (id: string) => `${BASE_URL}${whatsappFileThumbPath(target.spaceId, target.clientId, id)}`, notice: viewer.say } : undefined;
   const openGroupPdf = (id: string) => {
     const message = groupMessage(id);
     const served = message && target ? whatsappGroupPdf(message, target, BASE_URL) : null;
@@ -299,7 +300,7 @@ export function ClientWhatsappPanel(props: PanelProps) {
           {group ? <GroupHeader name={group} reads={Boolean(view?.group)} people={whatsappPeopleLine(view?.group?.people ?? [])} /> : null}
           {view?.pending ? <PendingCard pending={view.pending} messages={props.messages} onSend={props.onSendPending} /> : null}
           {view && !timeline.length && !view.pending ? <Text testID="whatsapp-vacio" className="px-6 pt-8 text-center text-[14px] text-on-surface-variant">Aquí queda lo que se envía al grupo de WhatsApp del cliente.</Text> : null}
-          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} onOpenPdf={openGroupPdf} />)) : null}
+          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} onOpenPdf={openGroupPdf} cad={cadCard} />)) : null}
           {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} />)}
         </View>
       </ScrollView>

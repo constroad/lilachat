@@ -6,7 +6,7 @@ import type { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { Types } from 'mongoose';
 import { gzipSync } from 'node:zlib';
 import request from 'supertest';
-import { whatsappFilePdfPath, whatsappFilePlanPath, type FormRunDeps } from '@lilachat/shared';
+import { whatsappFilePdfPath, whatsappFilePlanPath, whatsappFileThumbPath, type FormRunDeps } from '@lilachat/shared';
 import { startTestMongo } from '../testMongo.js';
 import { UserModel } from '../models.js';
 import { ChatModel, MessageModel } from '../chatModels.js';
@@ -15,7 +15,7 @@ import { signSession } from '../sessions.js';
 import { BotAppModel, BotInstallationModel } from './botModels.js';
 import { ClientChannelModel } from './botClients.js';
 
-const service = vi.hoisted(() => ({ officePdfOf: vi.fn(), hasCachedPdf: vi.fn(), cadPlanOf: vi.fn(), hasCachedPlan: vi.fn() }));
+const service = vi.hoisted(() => ({ officePdfOf: vi.fn(), hasCachedPdf: vi.fn(), cadPlanOf: vi.fn(), hasCachedPlan: vi.fn(), planThumbOf: vi.fn(), hasPlanThumb: vi.fn() }));
 vi.mock('../officePdf/officePdfService.js', () => service);
 const { buildApp } = await import('../app.js');
 const { configureClientWhatsapp } = await import('./clientWhatsapp.js');
@@ -29,6 +29,7 @@ let mongo: MongoMemoryServer;
 let work: string;
 let pdfPath: string;
 let planPath: string;
+let thumbPath: string;
 let jose: Types.ObjectId;
 let rosa: Types.ObjectId;
 let spaceId: Types.ObjectId;
@@ -61,6 +62,8 @@ beforeAll(async () => {
   await writeFile(pdfPath, PDF);
   planPath = path.join(work, 'plan.json.gz');
   await writeFile(planPath, gzipSync(JSON.stringify({ v: 1 })));
+  thumbPath = path.join(work, 'plan.thumb.json');
+  await writeFile(thumbPath, JSON.stringify({ version: 'AutoCAD 2010', dark: null, light: null }));
 });
 
 afterAll(async () => {
@@ -74,6 +77,8 @@ beforeEach(async () => {
   service.officePdfOf.mockReset().mockResolvedValue({ ok: true, path: pdfPath });
   service.hasCachedPdf.mockReset().mockResolvedValue(false);
   service.cadPlanOf.mockReset().mockResolvedValue({ ok: true, path: planPath });
+  service.planThumbOf.mockReset().mockResolvedValue({ ok: true, path: thumbPath });
+  service.hasPlanThumb.mockReset().mockResolvedValue(false);
   service.hasCachedPlan.mockReset().mockResolvedValue(false);
   await Promise.all([UserModel, ChatModel, MessageModel, WorkspaceModel, WorkspaceMemberModel, BotAppModel, BotInstallationModel, ClientChannelModel].map((model) => (model as unknown as mongoose.Model<unknown>).deleteMany({})));
   [jose, rosa] = (await UserModel.create([{ phone: '902049935', name: 'José' }, { phone: '903440371', name: 'Rosa' }])).map((user) => user._id) as [Types.ObjectId, Types.ObjectId];
@@ -172,3 +177,19 @@ describe('GET …/whatsapp/files/:messageId/plan (José 29/12)', () => {
   });
 });
 
+
+describe('GET …/whatsapp/files/:messageId/plan-thumb (José 29/12)', () => {
+  const thumbOf = (messageId: unknown) => whatsappFileThumbPath(String(spaceId), 'cli-copsac', String(messageId));
+
+  it('an admin gets the card of the plan the group sent; a Word has none and a member is refused', async () => {
+    // Arrange
+    const plan = await fileIn(mirrorChat, 1, { url: '/media/wa/cortes.dxf', fileName: 'Cortes.dxf', sizeBytes: 9000 });
+    const word = await fileIn(mirrorChat, 2, { url: '/media/wa/informe.docx', fileName: 'Informe.docx' });
+    // Act
+    const response = await request(app).get(thumbOf(plan)).set(auth(jose)).expect(200);
+    // Assert
+    expect(response.body).toEqual({ version: 'AutoCAD 2010', dark: null, light: null });
+    await request(app).get(thumbOf(word)).set(auth(jose)).expect(404);
+    await request(app).get(thumbOf(plan)).set(auth(rosa)).expect(403);
+  });
+});

@@ -1,7 +1,11 @@
 import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { MapPin } from 'lucide-react-native';
-import { isWhatsappConvertible, WHATSAPP_SOMEONE, type WhatsappGroupMessage } from '@lilachat/shared';
+import { Download, ExternalLink, MapPin } from 'lucide-react-native';
+import { CAD_CARD_TEXT, isCadDocument, isWhatsappConvertible, officeExtensionOf, WHATSAPP_SOMEONE, type WhatsappGroupMessage } from '@lilachat/shared';
+import { CadFileCard, type CadCardAction } from '../../../chat/cad/CadFileCard';
+import { nombreLimpio } from '../../../chat/archivoDescargado';
+import { downloadToPhone } from '../../../chat/fileActions';
+import { abrirConOtraApp } from '../../../chat/guardarYCompartir';
 import { PdfChipButton } from '../../../chat/officePdf/OfficePdfChip';
 import { useColores } from '../../../ui/tema';
 import { MediaThumb } from './WhatsappParts';
@@ -16,22 +20,51 @@ import { whatsappTimeOf } from './clientWhatsappStore';
 const PICTURE = 120;
 const OPEN_LABEL: Record<string, string> = { image: 'Abrir la foto', video: 'Abrir el video' };
 
-/** `onOpenPdf`: the chip shows the PDF (a plan's own tap opens the plan viewer, José 29/12). */
-export function GroupMessage(props: { message: WhatsappGroupMessage; showGroup: boolean; onOpen: (id: string) => void; onOpenPdf?: (id: string) => void }) {
+/** How the tab asks a plan's card for its picture (José 29/12, prototype `cad-card`), and where it says what failed. */
+export type GroupCadCard = { jwt: string; thumbUrlOf: (messageId: string) => string; notice: (reason: string) => void };
+
+/** A plan the group sent: its card, whose PDF is only seen here (it never goes to the group). */
+function GroupCad({ message, cad, onOpen, onOpenPdf }: { message: WhatsappGroupMessage; cad: GroupCadCard; onOpen: (id: string) => void; onOpenPdf: (id: string) => void }) {
+  const colors = useColores();
+  const media = message.media!;
+  const extension = officeExtensionOf(media) ?? 'dwg';
+  const name = media.fileName ? nombreLimpio(media.fileName) : `Plano.${extension}`;
+  const file = { url: media.url ?? '', cuando: new Date(message.at), mime: media.mime, seq: -1, nombre: name };
+  const actions: CadCardAction[] = [
+    { id: 'descargar', label: CAD_CARD_TEXT.download(extension), icon: <Download size={20} color={colors['on-surface']} />, onPress: () => void downloadToPhone(file, cad.notice) },
+    { id: 'otra-app', label: CAD_CARD_TEXT.openWith, icon: <ExternalLink size={20} color={colors['on-surface']} />, onPress: () => void abrirConOtraApp(file).then((opened) => !opened.ok && cad.notice(opened.motivo)) },
+  ];
+  const pdf = { label: CAD_CARD_TEXT.viewPdf, busy: false, note: CAD_CARD_TEXT.viewOnlyNote, onPress: () => onOpenPdf(message.id) };
+  return <CadFileCard testId={message.id} name={name} extension={extension} sizeBytes={media.sizeBytes} thumbUrl={cad.thumbUrlOf(message.id)} jwt={cad.jwt} pdf={pdf} actions={actions} onView={() => onOpen(message.id)} />;
+}
+
+type GroupOpeners = { onOpen: (id: string) => void; onOpenPdf?: (id: string) => void };
+
+/** The message's photo, video or file: a plan's card, or its thumbnail with «Convertir a PDF» under an office file. */
+function GroupFile({ message, cad, onOpen, onOpenPdf }: GroupOpeners & { message: WhatsappGroupMessage; cad?: GroupCadCard }) {
+  const showPdf = onOpenPdf ?? onOpen;
+  if (cad && message.media?.url && isCadDocument(message.media)) return <GroupCad message={message} cad={cad} onOpen={onOpen} onOpenPdf={showPdf} />;
+  const thumb = <MediaThumb message={{ seq: -1, kind: message.kind, clientKey: message.id, media: message.media }} side={PICTURE} radius={12} />;
+  const pictured = Boolean(message.media) && message.kind !== 'audio';
+  return (
+    <>
+      {pictured ? (message.media?.url ? <Pressable testID={`whatsapp-abrir-${message.id}`} accessibilityRole="imagebutton" accessibilityLabel={OPEN_LABEL[message.kind] ?? 'Abrir el archivo'} onPress={() => onOpen(message.id)}>{thumb}</Pressable> : thumb) : null}
+      {isWhatsappConvertible(message) ? <PdfChipButton testID={`whatsapp-pdf-${message.id}`} working={false} mine={false} onPress={() => showPdf(message.id)} /> : null}
+    </>
+  );
+}
+
+/** `onOpenPdf`: the chip shows the PDF (a plan's own tap opens the plan viewer, José 29/12). `cad`: plans get their card. */
+export function GroupMessage(props: GroupOpeners & { message: WhatsappGroupMessage; showGroup: boolean; cad?: GroupCadCard }) {
   const { message } = props;
   const colors = useColores();
-  const pictured = Boolean(message.media) && message.kind !== 'audio';
-  const openable = Boolean(message.media?.url);
-  const convertible = isWhatsappConvertible(message);
-  const thumb = <MediaThumb message={{ seq: -1, kind: message.kind, clientKey: message.id, media: message.media }} side={PICTURE} radius={12} />;
   return (
     <Animated.View entering={FadeIn.duration(300)} testID={`whatsapp-grupo-${message.id}`} className="max-w-[84%] gap-1 self-start rounded-[20px] rounded-bl-md bg-surface px-3 pb-1.5 pt-2">
       <Text numberOfLines={1} className="text-[12.5px] font-bold text-en-linea">
         {message.author ?? WHATSAPP_SOMEONE}
         {props.showGroup ? <Text className="font-normal text-on-surface-variant">{` · ${message.group}`}</Text> : null}
       </Text>
-      {pictured ? (openable ? <Pressable testID={`whatsapp-abrir-${message.id}`} accessibilityRole="imagebutton" accessibilityLabel={OPEN_LABEL[message.kind] ?? 'Abrir el archivo'} onPress={() => props.onOpen(message.id)}>{thumb}</Pressable> : thumb) : null}
-      {convertible ? <PdfChipButton testID={`whatsapp-pdf-${message.id}`} working={false} mine={false} onPress={() => (props.onOpenPdf ?? props.onOpen)(message.id)} /> : null}
+      <GroupFile message={message} cad={props.cad} onOpen={props.onOpen} onOpenPdf={props.onOpenPdf} />
       {message.kind === 'location' ? (
         <View className="flex-row items-center gap-1">
           <MapPin size={15} color={colors['on-surface']} />

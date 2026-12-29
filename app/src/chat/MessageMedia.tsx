@@ -80,6 +80,7 @@ export function MessageMedia({ item, mine, selecting, onSelect, onOpen, onGifTap
       {!isPending(item) && item.media && isFileMime(item.media.mime) && !isVoiceMime(item.media.mime) ? (
         <FileCard
           seq={item.seq}
+          at={item.at}
           media={item.media}
           mia={mine}
           onPress={() => !isPending(item) && (selecting ? onSelect?.(item.seq) : onOpen?.(item.seq))}

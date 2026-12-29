@@ -14,7 +14,7 @@ import { signSession } from './sessions.js';
 import type { MediaUploader } from './mediaClient.js';
 import type { OfficePdfOutcome } from './officePdf/officePdfService.js';
 
-const service = vi.hoisted(() => ({ officePdfOf: vi.fn(), hasCachedPdf: vi.fn(), cadPlanOf: vi.fn(), hasCachedPlan: vi.fn() }));
+const service = vi.hoisted(() => ({ officePdfOf: vi.fn(), hasCachedPdf: vi.fn(), cadPlanOf: vi.fn(), hasCachedPlan: vi.fn(), planThumbOf: vi.fn(), hasPlanThumb: vi.fn() }));
 vi.mock('./officePdf/officePdfService.js', () => service);
 const { buildOfficePdfRouter, resetOfficePdfLimits } = await import('./officePdfRoutes.js');
 
@@ -23,11 +23,13 @@ let mongo: MongoMemoryServer;
 let work: string;
 let pdfPath: string;
 let planPath: string;
+let thumbPath: string;
 let me: Types.ObjectId;
 let stranger: Types.ObjectId;
 let chatId: Types.ObjectId;
 const PDF = '%PDF-1.4 converted';
 const PLAN = JSON.stringify({ v: 1, layers: [{ name: 'MUROS' }] });
+const THUMB = JSON.stringify({ version: 'AutoCAD 2018', dark: 'data:image/webp;base64,AAAA', light: null });
 const uploads: string[] = [];
 const uploader: MediaUploader = {
   async upload() { throw new Error('a converted PDF goes from its file, never read whole'); },
@@ -49,6 +51,8 @@ beforeAll(async () => {
   await writeFile(pdfPath, PDF);
   planPath = path.join(work, 'plan.json.gz');
   await writeFile(planPath, gzipSync(PLAN));
+  thumbPath = path.join(work, 'plan.thumb.json');
+  await writeFile(thumbPath, THUMB);
 });
 afterAll(async () => {
   await rm(work, { recursive: true, force: true });
@@ -62,6 +66,8 @@ beforeEach(async () => {
   service.hasCachedPdf.mockReset().mockResolvedValue(false);
   service.cadPlanOf.mockReset().mockImplementation(async () => ({ ok: true, path: planPath }));
   service.hasCachedPlan.mockReset().mockResolvedValue(false);
+  service.planThumbOf.mockReset().mockImplementation(async () => ({ ok: true, path: thumbPath }));
+  service.hasPlanThumb.mockReset().mockResolvedValue(false);
   await Promise.all([UserModel.deleteMany({}), ChatModel.deleteMany({}), MessageModel.deleteMany({})]);
   [me, stranger] = (await UserModel.create([{ phone: '902049935', name: 'José' }, { phone: '987654321', name: 'Ana' }])).map((user) => user._id) as [Types.ObjectId, Types.ObjectId];
   chatId = (await ChatModel.create({ kind: 'group', name: 'Obra', members: [{ userId: me, role: 'admin' }], lastSeq: 5 }))._id;
@@ -243,3 +249,29 @@ describe('GET /api/chats/:chatId/files/:seq/plan (José 29/12)', () => {
   });
 });
 
+
+describe('GET /api/chats/:chatId/files/:seq/plan-thumb (José 29/12)', () => {
+  const thumbOf = (seq: number) => `/api/chats/${chatId}/files/${seq}/plan-thumb`;
+
+  it('a member gets the card\'s picture and AutoCAD, without spending conversions', async () => {
+    // Arrange
+    for (let index = 0; index < 12; index += 1) await request(app).get(thumbOf(5)).set(as(() => me)).expect(200);
+    // Act
+    const response = await request(app).get(thumbOf(5)).set(as(() => me)).expect(200);
+    // Assert
+    expect(response.body).toEqual(JSON.parse(THUMB));
+    expect(service.planThumbOf).toHaveBeenCalledWith({ url: '/media/chat/planta.dwg', fileName: 'Planta típica.dwg', mime: 'application/octet-stream', sizeBytes: 20154 });
+  });
+
+  it('says it is still being made, and only a DWG or DXF of a chat the person is in has one', async () => {
+    // Arrange
+    service.planThumbOf.mockImplementation(() => new Promise(() => undefined));
+    // Act
+    const waiting = await request(app).get(thumbOf(5)).set(as(() => me)).expect(202);
+    // Assert
+    expect(waiting.body.message).toBe('Preparando vista previa…');
+    await request(app).get(thumbOf(1)).set(as(() => me)).expect(404);
+    await request(app).get(thumbOf(5)).set(as(() => stranger)).expect(404);
+    await request(app).get(thumbOf(5)).expect(401);
+  });
+});

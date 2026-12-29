@@ -96,6 +96,32 @@ línea «Plano CAD · 19.7 KB · hoy 08:40»). Textos en `CAD_PLAN_TEXT` (`offic
 En el canal de un grupo de WhatsApp y en la pestaña «WhatsApp», «Convertir a PDF» solo abre el PDF: nunca lo publica
 (lo que se publica ahí le llega al cliente). Es la misma regla del chip (`chat-medios-y-archivos.md`).
 
+### La tarjeta del plano en el chat (29/12, José: «se ve feo… con imagen rota»; prototipo `cad-card`)
+
+- **Dónde:** chat, hilo, canal del grupo de WhatsApp y pestaña «WhatsApp» (antes la pestaña mostraba una imagen rota).
+  Web: `web/src/chat/cad/CadFileCardWeb.tsx` (desde `DocumentInBubbleWeb` y `WhatsappGroupWeb`). APK:
+  `app/src/chat/cad/CadFileCard.tsx` (desde `TarjetaDeArchivo › FileCard` con `CadInChat`, y `WhatsappGroup`).
+  En un chat secreto sigue la tarjeta de archivo de siempre (el server no ve sus archivos).
+- **Vista previa 16:10** del plano real, hecha en el server (`server/src/officePdf/cadThumb.ts`): sale del mismo
+  modelo del visor (misma lectura, reparación y encuadre), con las capas prendidas, trazos y rellenos, sin textos;
+  una WebP de 640×400 por fondo (oscuro y claro, con los `--plan-*` de los tokens) y la versión de AutoCAD leída de
+  los primeros bytes (DWG: `AC1032` = AutoCAD 2018…; DXF: `$ACADVER`). Copia `.thumb.json` de 7 días
+  (`THUMB_CACHE_VERSION = 'thumb-1'`). Rutas: `GET /api/chats/:chatId/files/:seq/plan-thumb` y
+  `GET …/whatsapp/files/:messageId/plan-thumb`, con la puerta de `/plan`; responden JSON con las imágenes como
+  `data:image/webp` (el APK y la web no necesitan cabeceras en la imagen). La vista previa no gasta las conversiones
+  por minuto de la persona (cada tarjeta en pantalla la pide), pero pasa por la misma cola. En la web se pide al
+  entrar la tarjeta en pantalla.
+- **Estados:** preparando («Preparando vista previa…», hasta 24 reintentos del 202); lista (la imagen del tema, la
+  insignia «DWG/DXF» y «Ver plano» al pasar el mouse; en pantallas táctiles siempre); sin vista previa (plano que no se
+  pudo dibujar o error): un recuadro con ícono de plano y «Plano CAD · toca para verlo». Nunca una imagen rota.
+- **Línea:** nombre y «Plano CAD · 15 MB · AutoCAD 2018» (`cadCardMeta`; el tamaño con el `formatBytes` del resto
+  del chat). En la pestaña «WhatsApp» el tamaño viaja ahora en `WhatsappGroupMedia.sizeBytes`.
+- **Acciones:** «Ver plano» (abre el visor); «Convertir a PDF» en un chat (publica el PDF como respuesta), «Ver como
+  PDF» en el canal del grupo y en la pestaña, con la nota «El PDF solo se ve aquí: no se envía al grupo.»
+  (`cadPdfButtonOf`); «⋯» con «Descargar original (.dwg)», «Abrir con otra app» (APK) y «Reenviar» (chat). En la
+  pestaña no hay «Compartir en el chat del canal»: esa acción no existe todavía. Menos de 480 px: «Ver plano» ocupa la
+  fila. Ancho máximo 360.
+
 ## 3. Diferencias APK vs web
 
 - El APK dibuja dentro de una WebView; la web, en la página. El visor es el mismo código.
@@ -112,11 +138,13 @@ En el canal de un grupo de WhatsApp y en la pestaña «WhatsApp», «Convertir a
 
 ## 6. Pruebas
 
-- **Server:** `officePdf/cadPlan.test.ts` (herramientas reales; `visor-entidades.dxf` y `vacio.dxf` en
+- **Server:** `officePdf/cadThumb.test.ts` (dibujo 16:10, WebP real, sin imagen si no se dibuja), `officePdf/cadPlan.test.ts` (herramientas reales; `visor-entidades.dxf` y `vacio.dxf` en
   `fixtures/`, hechos con `make_cad_fixtures.py`; escala con `CAD_SCALE_ENTITIES=35560`), `officePdfService.test.ts`,
   `officePdfRoutes.test.ts`, `bots/clientWhatsappPdf.test.ts`.
-- **Shared:** `plan/planDetail`, `plan/planEngines`, `plan/planModel`, `plan/planLoad`.
-- **Web:** `plan/PlanViewer.test.tsx` (estados, barra, capas, tocar una línea), `plan/planPageFresh.test.ts`.
+- **Shared:** `plan/planDetail`, `plan/planEngines`, `plan/planModel`, `plan/planLoad`, `cadCard` (versión, línea,
+  respuesta del server, botón del PDF).
+- **Web:** `plan/PlanViewer.test.tsx` (estados, barra, capas, tocar una línea), `plan/planPageFresh.test.ts`,
+  `chat/cad/CadFileCardWeb.test.tsx` (vista, recuadro sin vista, «Ver como PDF» y su nota).
 - **APK:** `chat/plan/planSource.test.ts`.
 - **E2E web (29/12, Playwright sin ventana contra el arnés):** escritorio 1280×800 y celular 390×844. Plano del
   chat: panel de capas, tocar un círculo, medir (distancia y ΔX/ΔY), una capa apagada («Capas · 3 de 4»), fondo

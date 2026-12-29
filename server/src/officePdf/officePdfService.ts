@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { cadThumbOf, hasCachedThumb, tokenPalette, type CadThumbDeps, type ThumbPalette } from './cadThumb.js';
 import { CAD_PLAN_TEXT, convertsWithoutOffice, isCadExtension, OFFICE_CONVERT_MAX_BYTES, officeExtensionOf, officeFamilyOf, officeSizeProblem, readableFileName } from '@lilachat/shared';
 import { CadPdfError, convertCad } from './cadPdf.js';
 import { convertCadPlan } from './cadPlan.js';
@@ -203,3 +204,16 @@ export const hasCachedPdf = (url: string, deps: Pick<OfficePdfDeps, 'cacheDir'> 
 /** Whether the plan model is already made (a cache hit costs no conversion slot). */
 export const hasCachedPlan = (url: string, deps: Pick<OfficePdfDeps, 'cacheDir'> = defaultPlanDeps): Promise<boolean> =>
   stat(cachedPlanPath(deps.cacheDir, url)).then((facts) => facts.size > 0, () => false);
+
+let palette: ThumbPalette | null = null;
+const thumbDeps = (): CadThumbDeps => ({ cacheDir: CACHE_DIR, readSource: readSourceBytes, plan: (source) => cadPlanOf(source), palette: (palette ??= tokenPalette()) });
+
+/** The picture and AutoCAD of a DWG's or DXF's card (José 29/12): made from its plan model, kept a week. */
+export async function planThumbOf(source: OfficeSource): Promise<OfficePdfOutcome> {
+  const extension = officeExtensionOf(source);
+  if (!extension || !isCadExtension(extension)) return { ok: false, status: 415, message: CAD_PLAN_TEXT.notCad };
+  return cadThumbOf(source, thumbDeps());
+}
+
+/** Whether the card's picture is already made. */
+export const hasPlanThumb = (url: string): Promise<boolean> => hasCachedThumb(url, CACHE_DIR);

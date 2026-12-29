@@ -1,7 +1,9 @@
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { FileText } from 'lucide-react-native';
-import { formatBytes, isPdfMedia, pdfCardLineOf } from '@lilachat/shared';
+import { formatBytes, isCadDocument, isPdfMedia, pdfCardLineOf } from '@lilachat/shared';
+import { CadInChat } from './cad/CadInChat';
+import { useOfficePdf } from './officePdf/OfficePdfChip';
 import { nombreLimpio } from './archivoDescargado';
 import type { ChatMessage } from './useChat';
 import { useColores } from '../ui/tema';
@@ -23,7 +25,14 @@ const INSET = 3;
  * (José 25/11, both screenshots side by side). Without a page: the icon and the
  * name. The name wraps in two lines inside the card, never past the bubble.
  */
-export function FileCard(props: { seq: number; media: NonNullable<ChatMessage['media']>; mia: boolean; onPress: () => void; onLongPress?: () => void }) {
+export function FileCard(props: { seq: number; at?: string; media: NonNullable<ChatMessage['media']>; mia: boolean; onPress: () => void; onLongPress?: () => void }) {
+  const office = useOfficePdf();
+  // A DWG or DXF has its own card, with the plan's picture (José 29/12), wherever the chat offers documents.
+  if (office && props.media.url && isCadDocument(props.media)) return <CadInChat seq={props.seq} at={props.at ?? new Date().toISOString()} media={props.media} mine={props.mia} onPress={props.onPress} onLongPress={props.onLongPress} />;
+  return <PlainFileCard {...props} />;
+}
+
+function PlainFileCard(props: { seq: number; media: NonNullable<ChatMessage['media']>; mia: boolean; onPress: () => void; onLongPress?: () => void }) {
   const colores = useColores();
   const screen = useAvailableWidth();
   const { media, mia } = props;

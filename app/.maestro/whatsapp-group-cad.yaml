@@ -15,6 +15,11 @@ appId: ${APP_ID}
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 5000
+# A debug build on a busy Mac draws the sign-in for a moment before it reads the saved session.
+- extendedWaitUntil:
+    visible: "Chats"
+    timeout: 20000
+    optional: true
 - runFlow:
     when:
       visible:
@@ -69,13 +74,14 @@ appId: ${APP_ID}
     timeout: 60000
 - extendedWaitUntil:
     visible:
-      id: "convertir-pdf-1"
+      id: "plano-tarjeta-pdf-1"
     timeout: 30000
+- assertVisible: "El PDF solo se ve aquí: no se envía al grupo."
 - takeScreenshot: wgc1-plano-del-grupo
 
 # The chip opens the plan as a PDF in the viewer; nothing is posted in the channel.
 - tapOn:
-    id: "convertir-pdf-1"
+    id: "plano-tarjeta-pdf-1"
 - extendedWaitUntil:
     visible:
       id: "visor-pdf"

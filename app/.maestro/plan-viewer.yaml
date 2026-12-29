@@ -82,8 +82,14 @@ env:
           point: "99%,90%"
 
 # Tapping the plan (not its chip) opens the plan viewer, with the server's model drawn.
+# The plan's card (prototype `cad-card`): its picture, its line with the AutoCAD, «Ver plano».
+- extendedWaitUntil:
+    visible:
+      id: "plano-tarjeta-vista"
+    timeout: 90000
+- takeScreenshot: pv0-tarjeta
 - tapOn:
-    id: "archivo-nombre-.*"
+    id: "plano-tarjeta-ver-.*"
 - extendedWaitUntil:
     visible: "Plano: 4 capas"
     timeout: 90000

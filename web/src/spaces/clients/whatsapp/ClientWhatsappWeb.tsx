@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Loader2, Paperclip, RotateCw, Send, TriangleAlert, X } from 'lucide-react';
-import { newAlbumId, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetryOf, whatsappGroupFiles, whatsappTimeline, isCadDocument, isWhatsappConvertible, planHeaderMeta, readableFileName, whatsappFilePdfPath, whatsappFilePlanPath, type WhatsappGroupMessage } from '@lilachat/shared';
+import { newAlbumId, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetryOf, whatsappGroupFiles, whatsappTimeline, isCadDocument, isWhatsappConvertible, planHeaderMeta, readableFileName, whatsappFilePdfPath, whatsappFilePlanPath, whatsappFileThumbPath, type WhatsappGroupMessage } from '@lilachat/shared';
 import { GroupMessageWeb } from './WhatsappGroupWeb';
 import { usePortalFileViewer } from '../PortalFileViewer';
 import { PdfViewer } from '../../../chat/PdfViewer';
@@ -257,6 +257,7 @@ function TabBody({ view, target, bySeq, onSendPending, onChanged, outgoing, queu
   // A plan opens in the plan viewer (José 29/12); its chip, and the viewer's «Convertir a PDF», show the PDF. Nothing is posted.
   const [planOf, setPlanOf] = useState<WhatsappGroupMessage | null>(null);
   const groupMessage = (id: string) => view.group?.messages.find((one) => one.id === id);
+  const cadCard = target ? { jwt: target.jwt, thumbPathOf: (id: string) => whatsappFileThumbPath(target.spaceId, target.clientId, id) } : undefined;
   const openGroupPdf = (id: string) => {
     const message = groupMessage(id);
     if (message && target && isWhatsappConvertible(message)) setPdfOf(message);
@@ -280,7 +281,7 @@ function TabBody({ view, target, bySeq, onSendPending, onChanged, outgoing, queu
       ) : null}
       {timeline.length || outgoing.length ? (
         <ul className="flex flex-col gap-2 pt-1">
-          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} onOpenPdf={openGroupPdf} />))}
+          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} onOpenPdf={openGroupPdf} cad={cadCard} />))}
           {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} queue={queue} />)}
         </ul>
       ) : null}

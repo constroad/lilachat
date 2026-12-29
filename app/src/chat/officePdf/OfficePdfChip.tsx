@@ -13,7 +13,7 @@ import { convertToPdf, type ConvertOutcome } from './officePdfApi';
  * `convertNow`: the same conversion, awaited (the plan viewer says when the PDF is in the chat). `viewPdf`: opens the
  * document's PDF in the viewer; false when the chat's viewer does not have it (José 29/12).
  */
-type OfficePdfValue = { convert: (seq: number) => void; convertNow: (seq: number) => Promise<ConvertOutcome>; viewPdf?: (seq: number) => boolean; busy: ReadonlySet<number>; viewOnly: boolean };
+type OfficePdfValue = { convert: (seq: number) => void; convertNow: (seq: number) => Promise<ConvertOutcome>; viewPdf?: (seq: number) => boolean; busy: ReadonlySet<number>; viewOnly: boolean; chatId: string; jwt: string; notice: (reason: string) => void };
 const OfficePdfContext = createContext<OfficePdfValue | null>(null);
 
 /**
@@ -38,7 +38,8 @@ export function OfficePdfProvider(props: { enabled: boolean; viewOnly?: boolean;
     void convertNow(seq).then((outcome) => !outcome.ok && onError(outcome.message));
   }, [convertNow, onError]);
   const viewOnly = props.viewOnly === true;
-  const value = useMemo(() => ({ convert, convertNow, viewPdf: onViewPdf, busy, viewOnly }), [convert, convertNow, onViewPdf, busy, viewOnly]);
+  // `chatId`, `jwt` and `notice`: the CAD card asks its picture and says what failed (José 29/12).
+  const value = useMemo(() => ({ convert, convertNow, viewPdf: onViewPdf, busy, viewOnly, chatId, jwt, notice: onError }), [convert, convertNow, onViewPdf, busy, viewOnly, chatId, jwt, onError]);
   return <OfficePdfContext.Provider value={props.enabled ? value : null}>{props.children}</OfficePdfContext.Provider>;
 }
 

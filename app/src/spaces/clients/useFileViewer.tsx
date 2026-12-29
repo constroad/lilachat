@@ -80,5 +80,5 @@ export function useFileViewer() {
   );
   /** Opens the PDF viewer before the file is known; `open` then puts the file in it, `null` closes it. */
   /** `openServedPdf`: shows a document as the PDF the server makes of it, in the same viewer. */
-  return { open, openServedPdf: setServed, openServedPlan: setServedPlan, awaitPdf: setAwaited, viewer, notice };
+  return { open, openServedPdf: setServed, openServedPlan: setServedPlan, awaitPdf: setAwaited, viewer, notice, say };
 }

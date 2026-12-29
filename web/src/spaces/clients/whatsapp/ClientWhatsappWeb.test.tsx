@@ -292,7 +292,7 @@ describe('ClientWhatsappTab', () => {
     expect(opened).not.toHaveBeenCalled();
   });
 
-  it('a CAD plan of the group carries «Convertir a PDF» and opens as the tab\'s PDF, posted nowhere (José 29/12)', async () => {
+  it('a CAD plan of the group gets its card, whose «Ver como PDF» opens the tab\'s PDF, posted nowhere (José 29/12)', async () => {
     // Arrange
     const fetchMock = vi.fn(() => new Promise<Response>(() => undefined));
     vi.stubGlobal('fetch', fetchMock);
@@ -305,12 +305,15 @@ describe('ClientWhatsappTab', () => {
     };
     render(tab({ group }));
     // Act
-    await userEvent.click(screen.getByTestId('whatsapp-pdf-65b2'));
+    await userEvent.click(screen.getByTestId('plano-tarjeta-pdf-65b2'));
     // Assert
+    expect(screen.getByTestId('plano-tarjeta-pdf-65b2')).toHaveTextContent('Ver como PDF');
+    expect(screen.getByText('El PDF solo se ve aquí: no se envía al grupo.')).toBeInTheDocument();
+    expect(screen.queryByTestId('whatsapp-pdf-65b2')).toBeNull();
     expect(screen.queryByTestId('whatsapp-pdf-65b3')).toBeNull();
     expect(screen.getByTestId('visor-archivo-subtitulo')).toHaveTextContent('Preparando el documento…');
     expect(fetchMock).toHaveBeenCalledWith('/api/workspaces/s1/clients/cli-cvs/whatsapp/files/65b2/pdf', { headers: { Authorization: 'Bearer jwt' } });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('/api/workspaces/s1/clients/cli-cvs/whatsapp/files/65b2/plan-thumb', { headers: { Authorization: 'Bearer jwt' } });
   });
 
   it('tapping a plan of the group opens the plan viewer; one the server could not draw offers the original (José 29/12)', async () => {
@@ -320,7 +323,7 @@ describe('ClientWhatsappTab', () => {
     const group = { people: [], messages: [{ id: '65b2', group: GROUP.name, at: '2026-12-29T15:00:00.000Z', author: 'Ing. Pérez', kind: 'file' as const, media: { url: 'https://storage.test/planta.dxf', fileName: 'Planta.dxf' } }] };
     render(tab({ group }));
     // Act
-    await userEvent.click(screen.getByTestId('whatsapp-abrir-65b2'));
+    await userEvent.click(screen.getByTestId('plano-tarjeta-ver-65b2'));
     // Assert
     expect(await screen.findByTestId('plano-error')).toHaveTextContent('No se pudo abrir este plano aquí. Ábrelo con otra app.');
     expect(screen.getByTestId('plano-abrir-afuera')).toHaveTextContent('Descargar el original');

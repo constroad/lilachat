@@ -18,6 +18,11 @@ appId: ${APP_ID}
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 5000
+# A debug build on a busy Mac draws the sign-in for a moment before it reads the saved session.
+- extendedWaitUntil:
+    visible: "Chats"
+    timeout: 20000
+    optional: true
 - runFlow:
     when:
       visible:
@@ -65,17 +70,21 @@ appId: ${APP_ID}
     timeout: 60000
 - extendedWaitUntil:
     visible:
-      id: "convertir-pdf-.*"
+      id: "plano-tarjeta-pdf-.*"
     timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "plano-tarjeta-vista"
+    timeout: 90000
 - takeScreenshot: cad1-dwg-con-convertir
 - tapOn:
-    id: "convertir-pdf-.*"
+    id: "plano-tarjeta-pdf-.*"
 - extendedWaitUntil:
     visible: "Planta típica.pdf"
     timeout: 90000
 - takeScreenshot: cad2-pdf-del-plano-en-el-chat
 
-# The tab: the group's DXF carries «Convertir a PDF»; it opens the plan as a PDF in the viewer.
+# The tab: the group's DXF has its card with the plan's picture; «Ver como PDF» opens it as a PDF, posted nowhere.
 - swipe:
     from:
       id: "pestanas-canal"
@@ -83,16 +92,23 @@ appId: ${APP_ID}
 - tapOn:
     id: "pestana-canal-whatsapp"
 - extendedWaitUntil:
-    visible: "Ya llegó, gracias"
+    visible:
+      id: "whatsapp-grupo-.*"
     timeout: 60000
 - scrollUntilVisible:
     element:
-      id: "whatsapp-pdf-.*"
+      id: "plano-tarjeta-pdf-.*"
     direction: DOWN
     timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "plano-tarjeta-vista"
+    timeout: 90000
+- assertVisible: "Ver como PDF"
+- assertVisible: "El PDF solo se ve aquí: no se envía al grupo."
 - takeScreenshot: cad3-dxf-del-grupo-con-convertir
 - tapOn:
-    id: "whatsapp-pdf-.*"
+    id: "plano-tarjeta-pdf-.*"
 - extendedWaitUntil:
     visible:
       id: "visor-pdf"

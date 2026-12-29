@@ -50,7 +50,7 @@ function toGroupMessage(one: MirrorMessage, group: MirrorGroup, names: ReadonlyM
     ...(isWhatsappOwnLine(one.prospect) ? { own: true as const } : {}),
     kind: one.kind,
     ...(one.body ? { text: one.body } : {}),
-    ...(media ? { media: { mediaId: media.mediaId, url: media.url, thumbUrl: media.thumbUrl, mime: media.mime, fileName: media.fileName, width: media.width, height: media.height, durationMs: media.durationMs } } : {}),
+    ...(media ? { media: { mediaId: media.mediaId, url: media.url, thumbUrl: media.thumbUrl, mime: media.mime, fileName: media.fileName, sizeBytes: media.sizeBytes, width: media.width, height: media.height, durationMs: media.durationMs } } : {}),
   };
 }
 

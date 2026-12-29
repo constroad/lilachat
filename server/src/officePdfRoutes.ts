@@ -3,13 +3,13 @@ import { stat } from 'node:fs/promises';
 import { createGunzip } from 'node:zlib';
 import { Router, type Request, type Response } from 'express';
 import { Types } from 'mongoose';
-import { CAD_PLAN_TEXT, isCadDocument, isOfficeDocument, OFFICE_PDF_TEXT, pdfNameOf } from '@lilachat/shared';
+import { CAD_CARD_TEXT, CAD_PLAN_TEXT, isCadDocument, isOfficeDocument, OFFICE_PDF_TEXT, pdfNameOf } from '@lilachat/shared';
 import { ChatModel, MessageModel, type Message } from './chatModels.js';
 import type { MediaUploader } from './mediaClient.js';
 import { defaultMediaUploader } from './localMediaUploader.js';
 import { publishChatFile } from './mediaPublish.js';
 import { headOf } from './mediaTus.js';
-import { cadPlanOf, hasCachedPdf, hasCachedPlan, officePdfOf, type OfficePdfOutcome } from './officePdf/officePdfService.js';
+import { cadPlanOf, hasCachedPdf, hasCachedPlan, hasPlanThumb, officePdfOf, planThumbOf, type OfficePdfOutcome } from './officePdf/officePdfService.js';
 import { asyncRoute, requireSession } from './requireSession.js';
 
 /**
@@ -60,11 +60,16 @@ async function officeMessageOf(req: Request): Promise<OfficeMessage | null> {
 export type OfficePdfSource = { url: string; fileName?: string; mime?: string; sizeBytes?: number };
 const sourceOf = (media: OfficeMessage['media']): OfficePdfSource => ({ url: media.url!, fileName: media.fileName, mime: media.mime, sizeBytes: media.sizeBytes });
 
-/** What is made of the file: its PDF, or its plan model for the viewer (José 29/12). */
-type Product = 'pdf' | 'plan';
+/**
+ * What is made of the file: its PDF, its plan model for the viewer, or its card's picture (José 29/12). The picture is
+ * asked by every card on screen, not by a tap: it does not spend the person's conversions (`limited`), and still goes
+ * through the one queue.
+ */
+type Product = 'pdf' | 'plan' | 'thumb';
 const PRODUCTS = {
-  pdf: { has: hasCachedPdf, make: officePdfOf, preparing: OFFICE_PDF_TEXT.preparing, tooMany: 'Convertiste muchos documentos seguidos. Prueba en un minuto.' },
-  plan: { has: hasCachedPlan, make: cadPlanOf, preparing: CAD_PLAN_TEXT.preparing, tooMany: CAD_PLAN_TEXT.tooMany },
+  pdf: { has: hasCachedPdf, make: officePdfOf, limited: true, preparing: OFFICE_PDF_TEXT.preparing, tooMany: 'Convertiste muchos documentos seguidos. Prueba en un minuto.' },
+  plan: { has: hasCachedPlan, make: cadPlanOf, limited: true, preparing: CAD_PLAN_TEXT.preparing, tooMany: CAD_PLAN_TEXT.tooMany },
+  thumb: { has: hasPlanThumb, make: planThumbOf, limited: false, preparing: CAD_CARD_TEXT.preparing, tooMany: CAD_PLAN_TEXT.tooMany },
 } as const;
 
 /**
@@ -72,7 +77,8 @@ const PRODUCTS = {
  * function returning the bare promise would wait for it, and the view could never answer 202.
  */
 async function conversionFor(userId: string, source: OfficePdfSource, product: Product = 'pdf'): Promise<{ job: Promise<OfficePdfOutcome> } | null> {
-  if (!(await PRODUCTS[product].has(source.url)) && !allowConversion(userId)) return null;
+  const { has, limited } = PRODUCTS[product];
+  if (limited && !(await has(source.url)) && !allowConversion(userId)) return null;
   return { job: PRODUCTS[product].make(source) };
 }
 
@@ -112,6 +118,16 @@ export async function sendCadPlan(res: Response, userId: string, source: OfficeP
   createReadStream(ready).pipe(res);
 }
 
+/** Gives a plan card its picture and its AutoCAD (José 29/12), with the same cache and 202 as the plan. */
+export async function sendCadThumb(res: Response, userId: string, source: OfficePdfSource, viewWaitMs = VIEW_WAIT_MS): Promise<void> {
+  const ready = await readyPathOf(res, userId, source, 'thumb', viewWaitMs);
+  if (!ready) return;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.setHeader('Content-Length', String((await stat(ready)).size));
+  createReadStream(ready).pipe(res);
+}
+
 export const acceptsGzipOf = (req: Request): boolean => /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));
 
 /** Shows the PDF of an office document or a plan, with the same limit, cache and 202 for every place that offers it. */
@@ -129,6 +145,12 @@ async function showPlan(req: Request, res: Response, viewWaitMs: number): Promis
   const found = await officeMessageOf(req);
   if (!found || !isCadDocument(found.media)) return void res.status(404).json({ message: NOT_FOUND });
   await sendCadPlan(res, String(req.session!.userId), sourceOf(found.media), acceptsGzipOf(req), viewWaitMs);
+}
+
+async function showThumb(req: Request, res: Response, viewWaitMs: number): Promise<void> {
+  const found = await officeMessageOf(req);
+  if (!found || !isCadDocument(found.media)) return void res.status(404).json({ message: NOT_FOUND });
+  await sendCadThumb(res, String(req.session!.userId), sourceOf(found.media), viewWaitMs);
 }
 
 async function showPdf(req: Request, res: Response, viewWaitMs: number): Promise<void> {
@@ -161,6 +183,7 @@ export function buildOfficePdfRouter(uploader: MediaUploader = defaultMediaUploa
   const router = Router();
   router.get('/:chatId/files/:seq/pdf', requireSession, asyncRoute((req, res) => showPdf(req, res, viewWaitMs)));
   router.get('/:chatId/files/:seq/plan', requireSession, asyncRoute((req, res) => showPlan(req, res, viewWaitMs)));
+  router.get('/:chatId/files/:seq/plan-thumb', requireSession, asyncRoute((req, res) => showThumb(req, res, viewWaitMs)));
   router.post('/:chatId/files/:seq/pdf', requireSession, asyncRoute((req, res) => postPdf(req, res, uploader)));
   return router;
 }

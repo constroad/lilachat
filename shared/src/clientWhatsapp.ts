@@ -49,7 +49,7 @@ export const WHATSAPP_LOG_EVENT = 'client.whatsapp';
  * A message written in the client's WhatsApp group, as the GET brings it (José 24/12: «muéstralo solo para admins»).
  * It comes from the group's mirror that agentes keeps in a space of the same owner (`PUT /api/bots/whatsapp/:waId`).
  */
-export type WhatsappGroupMedia = { mediaId?: string; url?: string; thumbUrl?: string; mime?: string; fileName?: string; width?: number; height?: number; durationMs?: number };
+export type WhatsappGroupMedia = { mediaId?: string; url?: string; thumbUrl?: string; mime?: string; fileName?: string; sizeBytes?: number; width?: number; height?: number; durationMs?: number };
 /** `groupKey`: the group's id; `own`: written by the company's line itself (`whatsappEchoes.ts`). */
 export type WhatsappGroupMessage = { id: string; group: string; groupKey?: string; at: string; author: string | null; phone?: string; own?: true; kind: string; text?: string; media?: WhatsappGroupMedia };
 /** Who wrote in the group lately, newest first. */

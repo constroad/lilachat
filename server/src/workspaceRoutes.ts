@@ -33,7 +33,7 @@ import { clientReportDraft, openReportForm } from './bots/clientReports.js';
 import { saveToDrive } from './bots/driveSaves.js';
 import { addPhotosToReport, removePhotosFromReport, reportPhotoTargets } from './bots/reportPhotoSaves.js';
 import { clientWhatsapp, forwardToWhatsapp, writeToWhatsapp } from './bots/clientWhatsapp.js';
-import { whatsappFilePdf, whatsappFilePlan } from './bots/clientWhatsappPdf.js';
+import { whatsappFilePdf, whatsappFilePlan, whatsappFileThumb } from './bots/clientWhatsappPdf.js';
 import { saveUnloadOrder } from './bots/unloadOrder.js';
 import { openVisitForm, siteVisitDraft, visitDoorOf } from './bots/siteVisitDoor.js';
 import { dispatchDoorOf, runDispatchTool } from './bots/dispatchDoor.js';
@@ -192,6 +192,7 @@ export function buildWorkspaceRouter(uploader: MediaUploader = defaultMediaUploa
   // José 29/12: a Word, Excel or plan the client's group sent, seen as a PDF in the tab (only the tab's readers).
   router.get('/:id/clients/:clientId/whatsapp/files/:messageId/pdf', handled(whatsappFilePdf));
   router.get('/:id/clients/:clientId/whatsapp/files/:messageId/plan', handled(whatsappFilePlan));
+  router.get('/:id/clients/:clientId/whatsapp/files/:messageId/plan-thumb', handled(whatsappFileThumb));
   router.post('/:id/clients/:clientId/whatsapp/forward', handled(async (req, res) => {
     const reply = await forwardToWhatsapp(req.params.id!, req.params.clientId!, me(req), req.body);
     res.status(reply.status).json(reply.body);

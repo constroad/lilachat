@@ -36,7 +36,7 @@ quien tiene Checklist y Pendientes ve una sola pestaña «Checklist» con el seg
 Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist conserva su pestaña
 «Pendientes». Quién ve cada pestaña no cambia (`channelTabs`).
 
-### WhatsApp del cliente (José 23/12, fase 1)
+### WhatsApp del cliente (23/12; ver `chat-visor-de-planos.md`)
 
 - **Sin banner automático (José 23/12, tarde: «quita el banner… al tocar el mensaje que me salte el modal»).** Nada
   se abre solo: la oferta del server (`offer`) y la píldora de pendientes ya no se muestran. Lo único que envía es

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { pdfPinchScaleBounds, pdfZoomAfterDoubleTap, pdfZoomAfterPinch } from '@lilachat/shared';
 
 /** Where the zoom keeps its spot, from the top-left of the scroll box. */
@@ -50,43 +50,48 @@ function useWheelZoom(box: RefObject<HTMLElement>, zoom: number, setPreview: (pr
 }
 
 type Pinch = { start: number; scale: number; anchor: PdfZoomAnchor };
-const distanceOf = (points: Map<number, { x: number; y: number }>) => {
-  const [a, b] = [...points.values()];
-  return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
-};
+type TouchPoints = { length: number; [index: number]: { clientX: number; clientY: number } };
+const spreadOf = (touches: TouchPoints) => Math.hypot(touches[0]!.clientX - touches[1]!.clientX, touches[0]!.clientY - touches[1]!.clientY);
 
-/** Two fingers on a touch screen: the pages scale live around them and land on the nearest step on release. */
+/**
+ * Two fingers on a touch screen: the pages scale live around them and land on the nearest step on release. Touch
+ * events, not pointer ones: with one finger the browser keeps scrolling, and a two-finger move is taken from it
+ * (`preventDefault`) so it never cancels the pinch halfway.
+ */
 function useTouchPinch(box: RefObject<HTMLElement>, zoom: number, setPreview: (preview: PdfZoomPreview | null) => void, onZoom: (target: number, anchor: PdfZoomAnchor) => void) {
-  const points = useRef(new Map<number, { x: number; y: number }>());
-  const pinch = useRef<Pinch | null>(null);
-  const begin = (element: HTMLElement) => {
-    const [a, b] = [...points.current.values()];
-    if (!a || !b) return;
-    const spots = spotsOf(element, (a.x + b.x) / 2, (a.y + b.y) / 2);
-    pinch.current = { start: distanceOf(points.current), scale: 1, anchor: spots.anchor };
-  };
-  const onPointerDown = (event: PointerEvent) => {
-    if (event.pointerType !== 'touch' || !box.current) return;
-    points.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (points.current.size === 2) begin(box.current);
-  };
-  const onPointerMove = (event: PointerEvent) => {
-    if (!points.current.has(event.pointerId) || !box.current) return;
-    points.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const now = pinch.current;
-    if (!now || points.current.size < 2 || now.start <= 0) return;
-    now.scale = clamp(distanceOf(points.current) / now.start, pdfPinchScaleBounds(zoom));
-    setPreview({ scale: now.scale, originX: now.anchor.x + box.current.scrollLeft, originY: now.anchor.y + box.current.scrollTop });
-  };
-  const onPointerEnd = (event: PointerEvent) => {
-    points.current.delete(event.pointerId);
-    const now = pinch.current;
-    if (!now || points.current.size >= 2) return;
-    pinch.current = null;
-    setPreview(null);
-    onZoom(pdfZoomAfterPinch(zoom, now.scale), now.anchor);
-  };
-  return { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd };
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return undefined;
+    let pinch: Pinch | null = null;
+    const onStart = (event: TouchEvent) => {
+      if (event.touches.length !== 2) return;
+      const middle = { x: (event.touches[0]!.clientX + event.touches[1]!.clientX) / 2, y: (event.touches[0]!.clientY + event.touches[1]!.clientY) / 2 };
+      pinch = { start: spreadOf(event.touches), scale: 1, anchor: spotsOf(element, middle.x, middle.y).anchor };
+    };
+    const onMove = (event: TouchEvent) => {
+      if (!pinch || event.touches.length !== 2 || pinch.start <= 0) return;
+      event.preventDefault();
+      pinch.scale = clamp(spreadOf(event.touches) / pinch.start, pdfPinchScaleBounds(zoom));
+      setPreview({ scale: pinch.scale, originX: pinch.anchor.x + element.scrollLeft, originY: pinch.anchor.y + element.scrollTop });
+    };
+    const onEnd = (event: TouchEvent) => {
+      if (!pinch || event.touches.length >= 2) return;
+      const done = pinch;
+      pinch = null;
+      setPreview(null);
+      onZoom(pdfZoomAfterPinch(zoom, done.scale), done.anchor);
+    };
+    element.addEventListener('touchstart', onStart, { passive: true });
+    element.addEventListener('touchmove', onMove, { passive: false });
+    element.addEventListener('touchend', onEnd);
+    element.addEventListener('touchcancel', onEnd);
+    return () => {
+      element.removeEventListener('touchstart', onStart);
+      element.removeEventListener('touchmove', onMove);
+      element.removeEventListener('touchend', onEnd);
+      element.removeEventListener('touchcancel', onEnd);
+    };
+  }, [box, zoom, setPreview, onZoom]);
 }
 
 /**
@@ -98,10 +103,10 @@ export function usePdfGesturesWeb(box: RefObject<HTMLElement>, zoom: number, onZ
   const [preview, setPreview] = useState<PdfZoomPreview | null>(null);
   const land = useCallback((target: number, anchor: PdfZoomAnchor) => onZoom(target, anchor), [onZoom]);
   useWheelZoom(box, zoom, setPreview, land);
-  const touch = useTouchPinch(box, zoom, setPreview, land);
+  useTouchPinch(box, zoom, setPreview, land);
   const onDoubleClick = (event: MouseEvent) => {
     if (!box.current) return;
     land(pdfZoomAfterDoubleTap(zoom), spotsOf(box.current, event.clientX, event.clientY).anchor);
   };
-  return { preview, handlers: { ...touch, onDoubleClick } };
+  return { preview, handlers: { onDoubleClick } };
 }

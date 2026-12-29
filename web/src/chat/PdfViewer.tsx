@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { officePdfPath, OFFICE_PDF_TEXT, untilPdfReady } from '@lilachat/shared';
-import { FullscreenFileViewer, FULLSCREEN_FRAME_CLASS, FULLSCREEN_LIGHT_NOTE_CLASS, PdfPageSkeleton } from '../media/FullscreenFileViewer';
+import { convertedPdfFilesOf, CONVERTED_PDF_TEXT, officePdfPath, OFFICE_PDF_TEXT, originalActionLabels, untilPdfReady } from '@lilachat/shared';
+import { FullscreenFileViewer, type ViewerDownload, FULLSCREEN_FRAME_CLASS, FULLSCREEN_LIGHT_NOTE_CLASS, PdfPageSkeleton } from '../media/FullscreenFileViewer';
 import { pdfViewerSubtitle } from './viewerChrome';
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -32,8 +32,23 @@ const failureText = (props: Pick<PdfViewerProps, 'office' | 'plan'>): string => 
   return props.office ? OFFICE_PDF_TEXT.unconvertibleWeb : 'No se pudo abrir el PDF. Descárgalo para verlo.';
 };
 
+type HeldPdf = { url: string } | 'loading' | 'failed';
+
+/**
+ * What «Descargar» saves (José 29/12: after converting, the PDF could not be downloaded): a converted document's PDF
+ * from memory, named after it, with the original apart; until the PDF is in hand, only the original, said so.
+ */
+function downloadsOf(props: Pick<PdfViewerProps, 'office' | 'fileName' | 'downloadUrl'>, file: HeldPdf): { main: ViewerDownload; original?: ViewerDownload } {
+  if (!props.office) return { main: { url: props.downloadUrl, name: props.fileName, label: 'Descargar' } };
+  const original = { url: props.downloadUrl, name: props.fileName };
+  const labels = originalActionLabels(props.fileName);
+  const files = convertedPdfFilesOf(original, typeof file === 'object' ? { status: 'ready', url: file.url } : { status: file });
+  if (!files.pdf) return { main: { ...original, label: labels.download } };
+  return { main: { url: files.pdf.url, name: files.pdf.name, label: CONVERTED_PDF_TEXT.downloadPdf }, original: { ...original, label: labels.download } };
+}
+
 export function PdfViewer(props: PdfViewerProps) {
-  const [file, setFile] = useState<{ url: string } | 'loading' | 'failed'>('loading');
+  const [file, setFile] = useState<HeldPdf>('loading');
   const path = props.path ?? (props.office ? officePdfPath(props.chatId, props.seq) : `/api/chats/${props.chatId}/files/${props.seq}`);
   useEffect(() => {
     let alive = true;
@@ -53,9 +68,10 @@ export function PdfViewer(props: PdfViewerProps) {
     };
   }, [props.jwt, path]);
   const loadingLine = props.office && file === 'loading' ? OFFICE_PDF_TEXT.preparing : pdfViewerSubtitle(file === 'loading' || file === 'failed' ? file : 'ready', props.subtitle);
+  const downloads = downloadsOf(props, file);
   return (
     // One UI (José 15/12): the light bar says «Abriendo el PDF…» while it loads, over a page skeleton.
-    <FullscreenFileViewer tone="light" title={props.fileName} subtitle={loadingLine} downloadUrl={props.downloadUrl} downloadName={props.fileName} onClose={props.onClose}>
+    <FullscreenFileViewer tone="light" title={props.fileName} subtitle={loadingLine} download={downloads.main} originalDownload={downloads.original} onClose={props.onClose}>
       {file === 'loading' ? <PdfPageSkeleton testId="pdf-cargando" /> : null}
       {file === 'failed' ? <p role="alert" className={FULLSCREEN_LIGHT_NOTE_CLASS}>{failureText(props)}</p> : null}
       {typeof file === 'object' ? <iframe data-testid="pdf-visor" title={props.fileName} src={file.url} className={FULLSCREEN_FRAME_CLASS} /> : null}

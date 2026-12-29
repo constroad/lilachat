@@ -1,0 +1,176 @@
+# José 29/12: «No puedo descargar como PDF luego de convertir a PDF». In the viewer of a converted plan, «Descargar»,
+# «Compartir» and «Abrir con otra app» hand the PDF («Planta típica.pdf»), and «Descargar original (.dwg)» the plan.
+# The three places: the client's channel (a normal chat), the client channel's «WhatsApp» tab and a WhatsApp group's
+# channel (view only: there, downloading or sharing is the only way to keep the PDF).
+#
+# Before: `E2E_DRIVE=1 E2E_WA_OLD=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/), with «Planta típica.dwg» in
+# «CONSORCIO QA-DRIVE», «Cortes.dxf» in its group's mirror and «Plano del grupo.dwg» in «OBRA QA · grupo». The server's
+# machine needs LibreDWG (`dwg2dxf`), ezdxf in `~/.obrix-cad` and Chrome. The build points at it.
+#
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/converted-pdf-download.yaml
+#
+# Afterwards, `adb shell ls /sdcard/Download` holds «Planta típica.pdf», «Planta típica.dwg», «Cortes.pdf» and
+# «Plano del grupo.pdf» (or «(1)»… when a run already left them), each PDF starting with `%PDF`.
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+- runFlow:
+    when:
+      notVisible: "CONSORCIO QA-DRIVE"
+    commands:
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+
+# 1. The channel's DWG opens as a PDF; «Descargar» offers the PDF and the original.
+- extendedWaitUntil:
+    visible: "Planta típica.dwg"
+    timeout: 60000
+- tapOn: "Planta típica.dwg"
+- extendedWaitUntil:
+    visible:
+      id: "pdf-paginas"
+    timeout: 90000
+- tapOn:
+    id: "btn-pdf-descargar"
+- extendedWaitUntil:
+    visible: "Descargar PDF"
+    timeout: 10000
+- assertVisible: "Descargar original \\(.dwg\\)"
+- takeScreenshot: cpd1-descargar-pdf-u-original
+- tapOn: "Descargar PDF"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "btn-pdf-descargar"
+- tapOn: "Descargar original \\(.dwg\\)"
+- waitForAnimationToEnd:
+    timeout: 5000
+# «Compartir» hands the PDF to the system's share sheet.
+- tapOn:
+    id: "btn-pdf-compartir"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: cpd2-compartir-el-pdf
+- back
+- extendedWaitUntil:
+    visible:
+      id: "visor-pdf"
+    timeout: 10000
+- tapOn:
+    id: "btn-cerrar-pdf"
+
+# 2. The «WhatsApp» tab: the group's DXF, downloaded as its PDF.
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible: "Ya llegó, gracias"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "whatsapp-pdf-.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "whatsapp-pdf-.*"
+- extendedWaitUntil:
+    visible:
+      id: "pdf-paginas"
+    timeout: 90000
+- tapOn:
+    id: "btn-pdf-descargar"
+- tapOn: "Descargar PDF"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: cpd3-pdf-de-la-pestana
+- tapOn:
+    id: "btn-cerrar-pdf"
+- back
+
+# 3. A WhatsApp group's channel: nothing is posted, so the PDF is kept by downloading it.
+- runFlow:
+    when:
+      notVisible: "OBRA QA · grupo"
+    commands:
+      - back
+- scrollUntilVisible:
+    element: "OBRA QA · grupo"
+    timeout: 30000
+    centerElement: true
+- tapOn: "OBRA QA · grupo"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+- extendedWaitUntil:
+    visible:
+      id: "convertir-pdf-1"
+    timeout: 60000
+- tapOn:
+    id: "convertir-pdf-1"
+- extendedWaitUntil:
+    visible:
+      id: "pdf-paginas"
+    timeout: 90000
+- tapOn:
+    id: "btn-pdf-descargar"
+- tapOn: "Descargar PDF"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "btn-pdf-otra-app"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: cpd4-abrir-el-pdf-con-otra-app
+- back
+- extendedWaitUntil:
+    visible:
+      id: "visor-pdf"
+    timeout: 10000
+- tapOn:
+    id: "btn-cerrar-pdf"

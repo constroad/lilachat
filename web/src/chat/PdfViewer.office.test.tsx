@@ -45,4 +45,45 @@ describe('PdfViewer · office documents', () => {
     // Assert
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo preparar este documento para verlo aquí. Descárgalo para abrirlo.');
   });
+
+  it('once converted, «Descargar» saves the PDF with the plan’s name and the original stays apart (José 29/12)', async () => {
+    // Arrange
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() }));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(pdfResponse()));
+    // Act
+    render(<PdfViewer jwt="t" chatId="c1" seq={4} office plan fileName="Planta típica.dwg" downloadUrl="https://x/media/plano" onClose={vi.fn()} />);
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('pdf-descargar')).toHaveAttribute('href', 'blob:pdf'));
+    expect(screen.getByTestId('pdf-descargar')).toHaveAttribute('download', 'Planta típica.pdf');
+    expect(screen.getByTestId('pdf-descargar')).toHaveAttribute('aria-label', 'Descargar PDF');
+    const original = screen.getByTestId('pdf-descargar-original');
+    expect(original).toHaveAttribute('href', 'https://x/media/plano');
+    expect(original).toHaveAttribute('download', 'Planta típica.dwg');
+    expect(original).toHaveAttribute('aria-label', 'Descargar original (.dwg)');
+  });
+
+  it('a plan that could not be converted downloads only the original, and says so', async () => {
+    // Arrange
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 422 })));
+    // Act
+    render(<PdfViewer jwt="t" chatId="c1" seq={4} office plan fileName="Planta típica.dwg" downloadUrl="https://x/media/plano" onClose={vi.fn()} />);
+    // Assert
+    await screen.findByRole('alert');
+    expect(screen.getByTestId('pdf-descargar')).toHaveAttribute('href', 'https://x/media/plano');
+    expect(screen.getByTestId('pdf-descargar')).toHaveAttribute('aria-label', 'Descargar original (.dwg)');
+    expect(screen.queryByTestId('pdf-descargar-original')).not.toBeInTheDocument();
+  });
+
+  it('a chat’s own PDF downloads as itself, with no original', async () => {
+    // Arrange
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() }));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(pdfResponse()));
+    // Act
+    render(<PdfViewer jwt="t" chatId="c1" seq={4} fileName="Cotización.pdf" downloadUrl="https://x/media/cot" onClose={vi.fn()} />);
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('pdf-visor')).toBeInTheDocument());
+    expect(screen.getByTestId('pdf-descargar')).toHaveAttribute('href', 'https://x/media/cot');
+    expect(screen.getByTestId('pdf-descargar')).toHaveAttribute('aria-label', 'Descargar');
+    expect(screen.queryByTestId('pdf-descargar-original')).not.toBeInTheDocument();
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chatOfficeDocs, chatPdfs, isPdf, pdfCacheName, pdfDownloadCodeOf, pdfFailureFrom, pdfFailureText, PDF_FAILURE_TEXT, whatsappGroupPdf } from './pdfSource';
+import { chatOfficeDocs, chatPdfs, isPdf, pdfCacheName, pdfDownloadCodeOf, pdfFailureFrom, pdfFailureText, PDF_FAILURE_TEXT, pdfViewerFiles, whatsappGroupPdf } from './pdfSource';
 
 const pdf = (seq: number, extra: object = {}) => ({ seq, at: `2026-10-22T1${seq}:00:00Z`, media: { url: `https://x/${seq}.pdf`, mime: 'application/pdf', fileName: `Plano ${seq}.pdf` }, ...extra });
 
@@ -123,5 +123,46 @@ describe('pdfSource', () => {
     expect(whatsappGroupPdf({ id: 'a', at: 'x', kind: 'image', media: { url: 'https://x/f.jpg', mime: 'image/jpeg' } }, target, 'https://o')).toBeNull();
     expect(whatsappGroupPdf({ id: 'b', at: 'x', kind: 'file', media: { url: 'https://x/p.pdf', mime: 'application/pdf', fileName: 'p.pdf' } }, target, 'https://o')).toBeNull();
     expect(whatsappGroupPdf({ id: 'c', at: 'x', kind: 'file', media: { fileName: 'sin.dwg' } }, target, 'https://o')).toBeNull();
+  });
+});
+
+/** José 29/12: «No puedo descargar como PDF luego de convertir a PDF». */
+describe('pdfViewerFiles', () => {
+  const plan = { seq: 9, at: '2026-12-29T10:00:00Z', media: { url: 'https://obrix/media/plano', mime: 'application/octet-stream', fileName: 'Planta típica.dwg' } };
+  const office = chatOfficeDocs([plan], { chatId: 'c1', jwt: 'j', baseUrl: 'https://obrix' })[0]!;
+
+  it('a converted plan hands the local PDF, named after the plan, once it is open', () => {
+    // Act
+    const files = pdfViewerFiles(office, { status: 'ready', uri: 'file:///cache/pdf-view-1.pdf' });
+    // Assert
+    expect(files.pdf).toEqual({ url: 'file:///cache/pdf-view-1.pdf', name: 'Planta típica.pdf', mime: 'application/pdf' });
+    expect(files.original).toEqual({ url: 'https://obrix/media/plano', name: 'Planta típica.dwg', mime: 'application/octet-stream' });
+    expect(files.notice).toBeNull();
+  });
+
+  it('never hands the server address with its session as the PDF to keep', () => {
+    // Act
+    const files = pdfViewerFiles(office, { status: 'loading' });
+    // Assert
+    expect(files.pdf).toBeNull();
+    expect(files.notice).toMatch(/todavía se está preparando/);
+  });
+
+  it('a plan that could not be converted offers only the original, said so', () => {
+    // Act
+    const files = pdfViewerFiles(office, { status: 'failed' });
+    // Assert
+    expect(files.pdf).toBeNull();
+    expect(files.original?.name).toBe('Planta típica.dwg');
+    expect(files.notice).toBe('No se pudo convertir a PDF. Puedes usar el original.');
+  });
+
+  it('a PDF of the chat is itself, at any moment, with no original', () => {
+    // Arrange
+    const [own] = chatPdfs([pdf(4)]);
+    // Act
+    const files = pdfViewerFiles(own!, { status: 'loading' });
+    // Assert
+    expect(files).toEqual({ pdf: { url: 'https://x/4.pdf', name: 'Plano 4.pdf', mime: 'application/pdf' }, original: null, notice: null });
   });
 });

@@ -5,7 +5,7 @@ import type { PdfPageSize } from './pdfLayout';
 import { pdfReadinessOf, untilPdfReady } from '@lilachat/shared';
 import { pdfCacheName, pdfDownloadCodeOf, pdfFailureFrom, type ChatPdf, type PdfFailure } from './pdfSource';
 
-export type PdfDocumentState = { status: 'loading' } | { status: 'ready'; id: string; pages: PdfPageSize[] } | { status: 'failed'; failure: PdfFailure };
+export type PdfDocumentState = { status: 'loading' } | { status: 'ready'; id: string; pages: PdfPageSize[]; uri: string } | { status: 'failed'; failure: PdfFailure };
 
 const NETWORK_FAILED = 0;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -46,12 +46,13 @@ export function usePdfDocument(pdf: ChatPdf | null, attempt: number): PdfDocumen
     let openedId: string | null = null;
     setState({ status: 'loading' });
     if (pdf.awaited) return;
+    // The local copy stays known: download, share and «Abrir con otra app» hand it (José 29/12).
     void downloadPdf(pdf)
-      .then((uri) => renderer.open(uri))
-      .then((opened) => {
+      .then(async (uri) => ({ uri, opened: await renderer.open(uri) }))
+      .then(({ uri, opened }) => {
         openedId = opened.id;
         if (!alive) return void renderer.close(opened.id);
-        setState({ status: 'ready', id: opened.id, pages: opened.pages });
+        setState({ status: 'ready', id: opened.id, pages: opened.pages, uri });
       })
       .catch((error: unknown) => alive && setState({ status: 'failed', failure: pdfFailureFrom(error) }));
     return () => {

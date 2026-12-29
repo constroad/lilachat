@@ -6,14 +6,13 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Download, ExternalLink, FileText,
 import { Modal } from '../../ui/Modal';
 import { useColores } from '../../ui/tema';
 import { useMargenes } from '../../ui/useMargenes';
-import { abrirConOtraApp, shareFile } from '../guardarYCompartir';
-import { downloadToPhone } from '../fileActions';
 import { useViewerEntrance } from '../../ui/useViewerEntrance';
 import { VIEWER_LIGHT_BUTTON_CLASS } from '../../ui/viewerStyle';
 import { pdfViewerSubtitle, doubleTapZoomAllowed, listOffsetAfterZoom, nextZoom, pageAtOffset, pinchScaleBounds, sidewaysCenterAfterZoom, pageCounterLabel, pageDisplayHeight, pageDisplayWidth, pageOffsets, pageRenderWidth, PDF_DOUBLE_TAP_MAX_DISTANCE, PDF_PAGE_GAP, PDF_SIDE_MARGIN, PDF_ZOOM_STEPS, zoomAfterDoubleTap, zoomAfterPinch, zoomLabel } from './pdfLayout';
 import { pdfFailureText, type ChatPdf } from './pdfSource';
 import { PdfPageView } from './PdfPageView';
 import { usePdfDocument } from './usePdfDocument';
+import { usePdfFileActions } from './usePdfFileActions';
 
 /** Pages kept mounted around the visible ones: enough to scroll without blanks, few bitmaps alive. */
 const WINDOW_SIZE = 5;
@@ -102,27 +101,7 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
     });
   };
   const changeZoom = (direction: 1 | -1) => applyZoom(nextZoom(zoom, direction));
-  const openOutside = async () => {
-    if (!pdf || pdf.awaited) return;
-    setOpenError('');
-    // A Word goes out as itself (José 25/12): the PDF is only how Obrix shows it.
-    const file = pdf.original ?? pdf;
-    const opened = await abrirConOtraApp({ url: file.url, cuando: new Date(pdf.at), mime: file.mime, seq: pdf.seq, nombre: file.name });
-    if (!opened.ok) setOpenError(opened.motivo);
-  };
-  // José 25/12: «Descargar» in Obrix's own viewer: the Word or Excel as itself (or the PDF) into the phone's Downloads.
-  const download = () => {
-    if (!pdf || pdf.awaited) return;
-    setOpenError('');
-    const file = pdf.original ?? pdf;
-    void downloadToPhone({ url: file.url, cuando: new Date(pdf.at), mime: file.mime, seq: pdf.seq, nombre: file.name }, setOpenError);
-  };
-  const share = async () => {
-    if (!pdf?.original) return;
-    setOpenError('');
-    const shared = await shareFile({ url: pdf.original.url, cuando: new Date(pdf.at), mime: pdf.original.mime, seq: pdf.seq, nombre: pdf.original.name });
-    if (!shared.ok) setOpenError(shared.motivo);
-  };
+  const files = usePdfFileActions(pdf, document, setOpenError);
   const close = () => {
     setZoom(PDF_ZOOM_STEPS[0]);
     setPage(0);
@@ -156,14 +135,14 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
                 <Plus size={18} color={colors['on-surface']} />
               </Pressable>
             </View>
-            <Pressable testID="btn-pdf-descargar" accessibilityLabel="Descargar" onPress={download} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
+            <Pressable testID="btn-pdf-descargar" accessibilityLabel="Descargar" onPress={files.download} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
               <Download size={20} color={colors['on-surface']} />
             </Pressable>
-            <Pressable testID="btn-pdf-otra-app" accessibilityLabel="Abrir con otra app" onPress={() => void openOutside()} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
+            <Pressable testID="btn-pdf-otra-app" accessibilityLabel="Abrir con otra app" onPress={files.openOutside} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
               <ExternalLink size={20} color={colors['on-surface']} />
             </Pressable>
-            {pdf?.original ? (
-              <Pressable testID="btn-pdf-compartir" accessibilityLabel="Compartir" onPress={() => void share()} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
+            {files.canShare ? (
+              <Pressable testID="btn-pdf-compartir" accessibilityLabel="Compartir" onPress={files.share} hitSlop={4} className={VIEWER_LIGHT_BUTTON_CLASS}>
                 <Share2 size={20} color={colors['on-surface']} />
               </Pressable>
             ) : null}
@@ -247,8 +226,8 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
                     <Text className="text-sm font-semibold text-primary">Reintentar</Text>
                   </Pressable>
                 ) : null}
-                <Pressable testID="btn-pdf-abrir-afuera" onPress={() => void openOutside()} className="min-h-[48px] items-center justify-center rounded-full bg-primary px-6 active:scale-95">
-                  <Text className="text-sm font-semibold text-on-primary">Abrir con otra app</Text>
+                <Pressable testID="btn-pdf-abrir-afuera" onPress={files.openOriginalNow} className="min-h-[48px] items-center justify-center rounded-full bg-primary px-6 active:scale-95">
+                  <Text className="text-sm font-semibold text-on-primary">{files.openLabel}</Text>
                 </Pressable>
               </View>
             </View>

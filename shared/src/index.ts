@@ -427,3 +427,4 @@ export * from './wakeWord.js';
 export * from './driveSave.js';
 export * from './reportPhotoSave.js';
 export * from './zoneCornerMove.js';
+export * from './convertedPdf.js';

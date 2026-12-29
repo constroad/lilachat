@@ -1,4 +1,4 @@
-import { isCadDocument, isOfficeDocument, isWhatsappConvertible, officePdfPath, OFFICE_PDF_TEXT, PDF_READINESS_TEXT, readableFileName, whatsappFilePdfPath, type PdfReadiness, type WhatsappGroupMessage } from '@lilachat/shared';
+import { convertedPdfFilesOf, isCadDocument, isOfficeDocument, isWhatsappConvertible, officePdfPath, OFFICE_PDF_TEXT, PDF_READINESS_TEXT, readableFileName, whatsappFilePdfPath, type PdfReadiness, type ViewerFile, type WhatsappGroupMessage } from '@lilachat/shared';
 
 /**
  * Which messages open in the PDF viewer and how its failures read (pending 7).
@@ -126,4 +126,20 @@ export function pdfFailureText(failure: PdfFailure, kind: ChatPdf['kind'], plan 
   if (failure === 'generating') return OFFICE_PDF_TEXT.stillPreparing;
   if (failure === 'expired') return PDF_FAILURE_TEXT.expired;
   return plan ? OFFICE_PDF_TEXT.cadUnconvertible : OFFICE_PDF_TEXT.unconvertible;
+}
+
+/** The open document as the viewer holds it: `uri` is the PDF's local copy once it came. */
+export type PdfHeld = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; uri: string };
+
+export type PdfViewerFiles = { pdf: ViewerFile | null; original: ViewerFile | null; notice: string | null };
+
+/**
+ * What download, share and open-with hand (José 29/12: after converting, the PDF could not be downloaded). A
+ * converted document hands its PDF from the phone once it came (the server's address needs the session), the
+ * original stays apart; a chat's own PDF is itself.
+ */
+export function pdfViewerFiles(pdf: ChatPdf, held: PdfHeld): PdfViewerFiles {
+  if (!pdf.original) return { pdf: { url: pdf.url, name: pdf.name, mime: pdf.mime }, original: null, notice: null };
+  const original = { url: pdf.original.url, name: pdf.original.name, mime: pdf.original.mime };
+  return convertedPdfFilesOf(original, held.status === 'ready' ? { status: 'ready', url: held.uri } : held);
 }

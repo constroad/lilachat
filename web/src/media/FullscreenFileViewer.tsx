@@ -10,6 +10,12 @@ const ICON_BUTTON = {
   light: 'grid h-10 w-10 shrink-0 place-items-center rounded-full text-on-surface transition-transform hover:bg-outline/15 active:scale-90',
 } as const;
 
+/** The original's download next to the PDF's: a small pill that reads «Original», so the two never look alike. */
+const ORIGINAL_PILL = {
+  dark: 'flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-white transition-transform hover:bg-white/10 active:scale-95',
+  light: 'flex h-9 shrink-0 items-center gap-1 rounded-full bg-surface px-3 text-xs font-semibold text-on-surface transition-transform hover:bg-outline/15 active:scale-95',
+} as const;
+
 /**
  * A file at full screen, like WhatsApp Web (José 25/11: the viewer did not
  * open the way WhatsApp's does): the name on top with its actions, the
@@ -20,11 +26,18 @@ const ICON_BUTTON = {
  * under it, over the chat's background. The default stays black (Portal's
  * files). Both grow in from 94 % when they open (`oneui-viewer-in`).
  */
+/** A «Descargar» of the bar: what it saves, under which name, and what it says it is. */
+export type ViewerDownload = { url: string; name: string; label: string };
+
 export function FullscreenFileViewer(props: {
   title: string;
   subtitle?: string;
   downloadUrl?: string;
   downloadName?: string;
+  /** Instead of `downloadUrl`: the file and its honest label (a converted document's PDF, José 29/12). */
+  download?: ViewerDownload;
+  /** The converted document itself, as a second, labelled download. */
+  originalDownload?: ViewerDownload;
   /** «Abrir en otra pestaña», where the file allows it. */
   externalUrl?: string;
   tone?: 'dark' | 'light';
@@ -35,6 +48,7 @@ export function FullscreenFileViewer(props: {
   useBackCloses(true, onClose);
   const tone = props.tone ?? 'dark';
   const button = ICON_BUTTON[tone];
+  const download = props.download ?? (props.downloadUrl ? { url: props.downloadUrl, name: props.downloadName ?? 'archivo', label: 'Descargar' } : null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -55,8 +69,14 @@ export function FullscreenFileViewer(props: {
             <ExternalLink size={20} />
           </a>
         ) : null}
-        {props.downloadUrl ? (
-          <a href={props.downloadUrl} download={props.downloadName} onClick={saveOnClick(props.downloadUrl, props.downloadName ?? 'archivo')} data-testid="pdf-descargar" aria-label="Descargar" title="Descargar" className={button}>
+        {props.originalDownload ? (
+          <a href={props.originalDownload.url} download={props.originalDownload.name} onClick={saveOnClick(props.originalDownload.url, props.originalDownload.name)} data-testid="pdf-descargar-original" aria-label={props.originalDownload.label} title={props.originalDownload.label} className={ORIGINAL_PILL[tone]}>
+            <Download size={16} />
+            <span>Original</span>
+          </a>
+        ) : null}
+        {download ? (
+          <a href={download.url} download={download.name} onClick={saveOnClick(download.url, download.name)} data-testid="pdf-descargar" aria-label={download.label} title={download.label} className={button}>
             <Download size={20} />
           </a>
         ) : null}

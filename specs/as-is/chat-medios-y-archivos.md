@@ -151,8 +151,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   csv u otro documento de oficina (`shared/src/officeDocs.ts › isOfficeDocument`) se abre en el MISMO visor de PDF:
   `pdfSource.ts › chatOfficeDocs` pide `GET /api/chats/:chatId/files/:seq/pdf` con la sesión (`ChatPdf.headers`), y
   mientras el server convierte dice «Preparando el documento…» (responde 202 y el visor vuelve a preguntar, como con
-  Portal). «Abrir con otra app» y «Compartir» (`btn-pdf-compartir`, `shareFile`) entregan el documento original,
-  no el PDF. Si no se pudo convertir: «No se pudo preparar este documento para verlo aquí. Ábrelo con otra app.»
+  Portal). Descargar, «Abrir con otra app» y «Compartir» entregan el PDF (ver «Descargar el PDF convertido», abajo).
+  Si no se pudo convertir: «No se pudo preparar este documento para verlo aquí. Ábrelo con otra app.»
   También en los hilos (`useThreadPhotoViewer` usa `usePdfViewer`: ahí el PDF tampoco se abría en la app). Un chat
   secreto no lo usa (el server no ve sus archivos). Los archivos de Portal (`useFileViewer`) siguen con otra app.
 - **«Convertir a PDF» en el chat (25/12, José: «¿no debería sugerirlo en el mismo chat?»).** Bajo la tarjeta de un Word,
@@ -176,6 +176,26 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   cliente lo que una persona publica en ese canal, así que un PDF publicado le llegaría al cliente. El server lo
   refuerza: el `POST` en un chat con `whatsappId` responde 409 «En el canal de un grupo de WhatsApp el PDF solo se ve
   aquí: no se envía al grupo.».
+- **Descargar el PDF convertido (29/12, José: «No puedo descargar como PDF luego de convertir a PDF»).** Antes los
+  tres botones del visor entregaban el original (el .dwg o el .docx): en el canal de un grupo de WhatsApp y en la
+  pestaña «WhatsApp», donde el PDF no se publica, no había forma de guardarlo. Ahora, con el PDF ya abierto:
+  - APK (`pdf/usePdfFileActions.ts`, lo que entrega cada botón en `pdfSource.ts › pdfViewerFiles`, con test):
+    «Descargar» (`btn-pdf-descargar`) pregunta «Descargar PDF» o «Descargar original (.dwg)»; «Compartir»
+    (`btn-pdf-compartir`) y «Abrir con otra app» (`btn-pdf-otra-app`) entregan el PDF. El PDF es la copia que el
+    visor ya bajó con la sesión a la cache (`usePdfDocument` devuelve su `uri`, después de los 202), así que no se
+    baja de nuevo. A Descargas va como `pdfNameOf(original)`: «Planta típica.pdf». Al compartir o abrir sale con el
+    nombre seguro de la cache («Planta_t_pica.pdf», `nombreDeArchivo`, como cualquier documento).
+  - Mientras el PDF se prepara, o si falló, cada botón dice «El PDF todavía se está preparando. Mientras tanto puedes
+    usar el original.» o «No se pudo convertir a PDF. Puedes usar el original.» y ofrece solo el original con su
+    nombre: «Descargar original (.dwg)», «Compartir original (.dwg)», «Abrir original con otra app». El botón de la
+    pantalla de error dice «Abrir original con otra app» (`btn-pdf-abrir-afuera`).
+  - Web (`PdfViewer.tsx`): el ícono de descarga (`pdf-descargar`, «Descargar PDF») guarda el blob que ya está en el
+    visor como «Planta típica.pdf»; al lado, la píldora «Original» (`pdf-descargar-original`, «Descargar original
+    (.dwg)») baja el documento. Sin PDF, el ícono baja el original y lo dice («Descargar original (.dwg)»).
+    `FullscreenFileViewer` acepta `download` y `originalDownload`.
+  - Textos y nombres compartidos: `shared/src/convertedPdf.ts` (`convertedPdfFilesOf`, `originalActionLabels`).
+  - Igual en los tres lugares: un chat o hilo normal, el canal de un grupo de WhatsApp y la pestaña «WhatsApp» del
+    canal de cliente.
 - **Lo ya enviado no se migra (29/12):** la conversión se hace al pedirla, desde el `media` guardado (nombre o tipo);
   un mensaje de noviembre sin tamaño se convierte igual (`whatsappMirrorPdf.test.ts`).
 
@@ -429,7 +449,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   - **Entrada:** el vuelo desde la burbuja sigue igual. Sin vuelo, el visor crece de 0,94 a 1 con un fundido en 260 ms (`ViewerTransition.tsx`, `ui/useViewerEntrance.ts`, que también usa la foto de perfil). Con movimiento reducido no hay animación.
   - **PDF, APK** (`pdf/PdfViewerScreen.tsx`):
     - Barra clara con flecha atrás, el nombre en 15 bold y debajo **«Abriendo el PDF…»** mientras se descarga o Portal responde 202, o «N páginas» (`pdfViewerSubtitle` en `pdfLayout.ts`, con test).
-    - El zoom en una píldora «− 100 % +», «Descargar» (`btn-pdf-descargar`, 25/12: el original, Word o Excel, o el PDF, a Descargas con `downloadToPhone`) y «Abrir con otra app».
+    - El zoom en una píldora «− 100 % +», «Descargar» (`btn-pdf-descargar`, a Descargas con `downloadToPhone`; de un documento convertido, el PDF o el original a elegir, 29/12) y «Abrir con otra app».
     - Las páginas blancas con sombra sobre `fondo-chat`. Mientras carga, una página esqueleto estática con un indicador en primary.
     - La píldora «‹ 1 / 3 ›» y «Compartido en el chat», con la abierta en anillo primary.
   - **Web:** `VisorDeFotos.tsx` tiene la misma barra, la tira de miniaturas y el video con los mismos controles (`ViewerVideo.tsx`). El PDF del chat (`PdfViewer.tsx` → `FullscreenFileViewer` con `tone="light"`) muestra la barra clara, «Abriendo el PDF…» y el esqueleto. Las animaciones están en `index.css` (`oneui-viewer-in`), solo con `prefers-reduced-motion: no-preference`.
@@ -485,6 +505,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - **25/12:** José no podía abrir un docx: sin Word ni Docs en el teléfono, «Abrir» no hacía nada. Ahora Word y Excel
   se ven dentro de Obrix (APK y web) como el PDF que hace el server; «Abrir con otra app» y «Compartir» siguen.
   «Abrir» reusa la copia del teléfono y muestra el avance. Y bajo cada Word o Excel sale «Convertir a PDF».
+- **29/12:** José: «No puedo descargar como PDF luego de convertir a PDF». El visor entregaba el original. Ahora
+  descargar, compartir y abrir con otra app entregan el PDF, y el original queda como «Descargar original (.dwg)».
 
 ## 5. Diseños de Stitch relacionados
 
@@ -544,6 +566,13 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
     original y el PDF del Excel publicado en el chat. Web (Playwright sin ventana contra el arnés): subir docx y xlsx,
     visor con «Preparando el documento…» (2,7 s) y los dos PDF en el chat en 2,8 s. «Abrir» en el emulador: 1,5 s la
     primera vez (bajada), 95 ms la segunda (copia).
+  - `app/.maestro/converted-pdf-download.yaml` (29/12, verde en `lilarte-tablet` con `com.lilachat.app.e2e`, arnés
+    con `E2E_DRIVE=1 E2E_WA_OLD=1`): «Planta típica.dwg» del canal de cliente, «Cortes.dxf» de la pestaña «WhatsApp» y
+    «Plano del grupo.dwg» del canal del grupo, cada uno descargado como PDF; «Descargar original (.dwg)»; «Compartir»
+    con el PDF y «Abrir con otra app» con el lector de PDF. En `/sdcard/Download` quedaron «Planta típica.pdf»,
+    «Cortes.pdf» y «Plano del grupo.pdf» (los tres empiezan con `%PDF`) y «Planta típica.dwg» (`AC1015`). Web
+    (Playwright sin ventana contra el arnés, `E2E_MEDIA_HOST=127.0.0.1`): los tres bajan como `<nombre>.pdf` con
+    `%PDF`, y la píldora «Original» baja el DWG.
   - `app/.maestro/chat-pdf.yaml`: tarjeta con la página y «4 páginas · 3.3 KB · PDF», visor «1 / 4», doble toque a «200 %» y de vuelta a «100 %» (verde el 18/11). El pellizco se mandó aparte con `adb root` + `sendevent`.
 
 - **Cámara con medida (José 18/12).** `CameraMeasure.given` abre la cámara de formularios sobre una foto de la galería ya en lectura (el termómetro de Despachos); sin `given`, lee la foto que se toma.

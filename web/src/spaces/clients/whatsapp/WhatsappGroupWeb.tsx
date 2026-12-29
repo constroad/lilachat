@@ -1,10 +1,11 @@
 import { Download, MapPin } from 'lucide-react';
-import { CAD_CARD_TEXT, isCadDocument, isWhatsappConvertible, officeExtensionOf, readableFileName, WHATSAPP_SOMEONE, type WhatsappGroupMessage } from '@lilachat/shared';
+import { CAD_CARD_TEXT, isCadDocument, isWhatsappConvertible, officeExtensionOf, readableFileName, whatsappGroupPicture, WHATSAPP_SOMEONE, type WhatsappGroupMessage, type WhatsappMediaSource } from '@lilachat/shared';
 import { CadFileCardWeb } from '../../../chat/cad/CadFileCardWeb';
 import { downloadFile } from '../../../media/downloadFile';
 import { PdfChipButtonWeb } from '../../../chat/officePdf/OfficePdfChipWeb';
 import type { MensajeEnPantalla } from '../../../chat/types';
 import { WhatsappThumb } from './WhatsappPartsWeb';
+import { WhatsappTabPicturesWeb } from './WhatsappTabPicturesWeb';
 import { whatsappTimeOf } from './clientWhatsappStore';
 
 /**
@@ -33,10 +34,19 @@ function GroupCadWeb({ message, cad, onOpen, onOpenPdf }: { message: WhatsappGro
 
 type GroupOpeners = { onOpen: (id: string) => void; onOpenPdf?: (id: string) => void };
 
+/** The tab's gallery (José 29/12): what the chat's messages say of each line, each picture's place, and the viewer. */
+export type TabPictureOpeners = { lookup: ReadonlyMap<number, WhatsappMediaSource>; seqOf: (key: string) => number; onOpen: (seq: number) => void };
+
+/** The caption at the chat's own size (José 29/12: it read bigger than the picture). */
+export const CHAT_TEXT = 'text-[length:var(--chat-font,14px)] leading-[var(--chat-line,20px)]';
+
 /** The message's photo, video or file: a plan's card, or its thumbnail with «Convertir a PDF» under an office file. */
-function GroupFileWeb({ message, cad, onOpen, onOpenPdf }: GroupOpeners & { message: WhatsappGroupMessage; cad?: GroupCadCard }) {
+function GroupFileWeb({ message, cad, onOpen, onOpenPdf, pictures }: GroupOpeners & { message: WhatsappGroupMessage; cad?: GroupCadCard; pictures?: TabPictureOpeners }) {
   const showPdf = onOpenPdf ?? onOpen;
   if (cad && message.media?.url && isCadDocument(message.media)) return <GroupCadWeb message={message} cad={cad} onOpen={onOpen} onOpenPdf={showPdf} />;
+  // A photo or video: whole, as the chat draws it, opening the viewer across the tab's pictures (José 29/12).
+  const picture = pictures ? whatsappGroupPicture(message) : null;
+  if (picture && pictures) return <WhatsappTabPicturesWeb pictures={[picture]} seqOf={pictures.seqOf} onOpen={pictures.onOpen} />;
   const thumb = <WhatsappThumb message={asThumb(message)} kind={message.kind} className="h-[120px] w-[120px] rounded-xl" />;
   return (
     <>
@@ -55,14 +65,14 @@ function GroupFileWeb({ message, cad, onOpen, onOpenPdf }: GroupOpeners & { mess
 }
 
 /** `onOpenPdf`: the chip shows the PDF (a plan's own tap opens the plan viewer, José 29/12). `cad`: plans get their card. */
-export function GroupMessageWeb({ message, showGroup, onOpen, onOpenPdf, cad }: GroupOpeners & { message: WhatsappGroupMessage; showGroup: boolean; cad?: GroupCadCard }) {
+export function GroupMessageWeb({ message, showGroup, onOpen, onOpenPdf, cad, pictures }: GroupOpeners & { message: WhatsappGroupMessage; showGroup: boolean; cad?: GroupCadCard; pictures?: TabPictureOpeners }) {
   return (
     <li data-testid={`whatsapp-grupo-${message.id}`} className="wa-entry-in mr-auto flex max-w-[84%] flex-col gap-1 rounded-[20px] rounded-bl-md bg-surface px-3 pb-1.5 pt-2">
       <b className="truncate text-[12.5px] text-en-linea">{message.author ?? WHATSAPP_SOMEONE}{showGroup ? <span className="font-normal text-on-surface-variant">{` · ${message.group}`}</span> : null}</b>
-      <GroupFileWeb message={message} cad={cad} onOpen={onOpen} onOpenPdf={onOpenPdf} />
+      <GroupFileWeb message={message} cad={cad} onOpen={onOpen} onOpenPdf={onOpenPdf} pictures={pictures} />
       {message.kind === 'location' ? <span className="flex items-center gap-1 text-[14px] text-on-surface"><MapPin size={15} aria-hidden /> Ubicación</span> : null}
       {message.kind === 'audio' ? <span className="text-[14px] text-on-surface-variant">Nota de voz</span> : null}
-      {message.text ? <p className="whitespace-pre-wrap break-words text-[15px] text-on-surface">{message.text}</p> : null}
+      {message.text ? <p className={`whitespace-pre-wrap break-words text-on-surface ${CHAT_TEXT}`}>{message.text}</p> : null}
       <p className="self-end text-[11.5px] text-on-surface-variant">{whatsappTimeOf(message.at)}</p>
     </li>
   );

@@ -33,7 +33,7 @@ describe('PdfViewer · office documents', () => {
     // Act
     render(<PdfViewer jwt="t" chatId="c1" seq={4} office fileName="Informe.docx" downloadUrl="https://x/informe.docx" onClose={vi.fn()} />);
     // Assert
-    await waitFor(() => expect(screen.getByTestId('pdf-visor')).toHaveAttribute('src', 'blob:pdf'), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByTestId('pdf-visor')).toHaveAttribute('data-src', 'blob:pdf'), { timeout: 3000 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

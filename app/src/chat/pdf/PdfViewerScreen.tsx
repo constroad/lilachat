@@ -13,6 +13,7 @@ import { pdfFailureText, type ChatPdf } from './pdfSource';
 import { PdfPageView } from './PdfPageView';
 import { usePdfDocument } from './usePdfDocument';
 import { usePdfFileActions } from './usePdfFileActions';
+import { usePdfTiles } from './usePdfTiles';
 
 /** Pages kept mounted around the visible ones: enough to scroll without blanks, few bitmaps alive. */
 const WINDOW_SIZE = 5;
@@ -53,6 +54,8 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
   const width = pageDisplayWidth(screen.width, zoom);
   const renderWidth = pageRenderWidth(width, PixelRatio.get());
   const offsets = useMemo(() => pageOffsets(pages, width), [pages, width]);
+  // Past the page's cap, only what is on screen is drawn again, sharp (José 29/12: a plan at 1600 %).
+  const tiles = usePdfTiles({ pages, offsets, width, renderWidth, viewWidth: screen.width, viewHeight: listHeight });
   const indexes = useMemo(() => pages.map((_, index) => index), [pages]);
   const subtitle = pdfViewerSubtitle(document.status === 'ready' ? { status: 'ready', pages: pages.length } : document, pdf?.kind);
   const entrance = useViewerEntrance(Boolean(pdf));
@@ -66,6 +69,7 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     listY.current = event.nativeEvent.contentOffset.y;
     lastScrollAt.current = Date.now();
+    tiles.move({ y: listY.current });
     const current = pageAtOffset(offsets, event.nativeEvent.contentOffset.y, listHeight);
     if (current !== page) setPage(current);
   };
@@ -94,6 +98,7 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
     // (seen on the emulator 17/11: a pinch to 300 % showed the left edge). It is applied again once the size changes.
     pendingSidewaysX.current = x;
     listY.current = y;
+    tiles.move({ x, y });
     requestAnimationFrame(() => {
       list.current?.scrollToOffset({ offset: y, animated: false });
       sideways.current?.scrollTo({ x, animated: false });
@@ -165,6 +170,7 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
                         onScroll={(event) => {
                           sidewaysX.current = event.nativeEvent.contentOffset.x;
                           lastScrollAt.current = Date.now();
+                          tiles.move({ x: sidewaysX.current });
                         }}
                         scrollEventThrottle={64}
                         horizontal
@@ -174,12 +180,13 @@ export function PdfViewerScreen(props: { pdf: ChatPdf | null; others: readonly C
                             ref={list}
                             testID="pdf-paginas"
                             data={indexes}
+                            extraData={tiles.byPage}
                             keyExtractor={(index) => String(index)}
                             style={{ width: width + PDF_SIDE_MARGIN * 2 }}
                             contentContainerStyle={{ paddingHorizontal: PDF_SIDE_MARGIN, paddingBottom: 96 }}
                             renderItem={({ item: index }) => (
                               <View style={{ paddingTop: PDF_PAGE_GAP }}>
-                                <PdfPageView documentId={document.id} index={index} width={width} height={pageDisplayHeight(document.pages[index]!, width)} renderWidth={renderWidth} />
+                                <PdfPageView documentId={document.id} index={index} width={width} height={pageDisplayHeight(document.pages[index]!, width)} renderWidth={renderWidth} tiles={tiles.byPage.get(index)} tileWidth={tiles.drawnWidth} />
                               </View>
                             )}
                             getItemLayout={getItemLayout}

@@ -6,8 +6,12 @@ import { albumGrid } from '@lilachat/shared';
 import { miniaturaDe } from './filasDelChat';
 import type { ChatMessage } from './useChat';
 import { openFromBubble } from './photoOrigin';
-import { useAvailableWidth } from '../ui/availableWidth';import { useVideoFrame } from './useVideoFrame';
+import { useAvailableWidth } from '../ui/availableWidth';
+import { useVideoFrame } from './useVideoFrame';
 
+
+/** What a tile needs: a chat message, or a photo of the client's «WhatsApp» tab drawn the same way (José 29/12). */
+export type AlbumItem = Pick<ChatMessage, 'seq' | 'clientKey'> & { media?: { thumbUrl?: string; url?: string; mime?: string } | null };
 
 /** The album's share of the screen width (pending 70). */
 const ALBUM_SHARE = 0.75;
@@ -27,12 +31,13 @@ function span(start: number, size: number, side: number): { offset: number; leng
  * 2×2 with «+N» on the fourth. A tap opens the viewer on that photo, where
  * they slide; the caption of the first goes under the card like any photo.
  */
-export function AlbumGrid(props: { items: readonly ChatMessage[]; selecting?: boolean; onSelect?: (seq: number) => void; onOpen?: (seq: number) => void }) {
+export function AlbumGrid(props: { items: readonly AlbumItem[]; selecting?: boolean; onSelect?: (seq: number) => void; onOpen?: (seq: number) => void; /** Out of the chat (the WhatsApp tab over it), its own test ids. */ testIdPrefix?: string }) {
   const { items } = props;
   const head = items[0]!;
+  const prefix = props.testIdPrefix ?? 'album';
   const side = Math.round(useAvailableWidth() * ALBUM_SHARE);
   return (
-    <View testID={`album-${head.seq}`} style={{ width: side, height: side }} className="mb-1 overflow-hidden rounded-xl">
+    <View testID={`${prefix}-${head.seq}`} style={{ width: side, height: side }} className="mb-1 overflow-hidden rounded-xl">
       {albumGrid(items.length).map((tile) => {
         const item = items[tile.index]!;
         const across = span(tile.x, tile.w, side);
@@ -42,12 +47,12 @@ export function AlbumGrid(props: { items: readonly ChatMessage[]; selecting?: bo
         return (
           <Pressable
             key={item.seq}
-            testID={`album-foto-${item.seq}`}
+            testID={`${prefix}-foto-${item.seq}`}
             onPress={(event) => (props.selecting ? props.onSelect?.(head.seq) : openFromBubble(event, item.seq, props.onOpen))}
-            onLongPress={() => {
+            onLongPress={props.onSelect ? () => {
               void Haptics.selectionAsync();
               props.onSelect?.(head.seq);
-            }}
+            } : undefined}
             delayLongPress={350}
             style={{ position: 'absolute', left: across.offset, top: down.offset, ...frame }}
           >
@@ -61,7 +66,7 @@ export function AlbumGrid(props: { items: readonly ChatMessage[]; selecting?: bo
             ) : null}
             {tile.more ? (
               <View className="absolute inset-0 items-center justify-center bg-black/45">
-                <Text testID={`album-mas-${head.seq}`} className="text-[28px] font-bold text-white">{`+${tile.more}`}</Text>
+                <Text testID={`${prefix}-mas-${head.seq}`} className="text-[28px] font-bold text-white">{`+${tile.more}`}</Text>
               </View>
             ) : null}
           </Pressable>

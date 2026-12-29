@@ -143,9 +143,18 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
     un error. Lo usan también «Compartir» y «Guardar en la galería». Log sin datos: `[open-file] ready {ms, cached}`.
     El host de producción entrega 0,7–3 MB/s medido desde la oficina (bundle web de 2,7 MB: 0,9–3,7 s).
 - Visor de PDF en la app (pendiente 7): `pdf/PdfViewerScreen.tsx`, `PdfPageView.tsx`, `usePdfDocument.ts`, `usePdfViewer.tsx`, `pdfSource.ts`.
-- Zoom con dos dedos en el visor (17/11): `pdf/pdfLayout.ts`. Al soltar salta a 100, 125, 150, 200, 250 o 300 %.
+- Zoom con dos dedos en el visor (17/11): `pdf/pdfLayout.ts`. Al soltar salta al paso más cercano: 100, 125, 150, 200, 250, 300, 400, 600, 800, 1200 o 1600 % (hasta 300 % antes del 29/12).
+- **Zoom hasta 1600 % y nítido (29/12, José: «como tiene solo zoom de 300 no logro ver bien el mapa», un plano vial A3).**
+  Los pasos y sus reglas son de shared (`pdfZoom.ts`; el lugar de cada página y el scroll tras el zoom en `pdfPageLayout.ts`),
+  iguales en el APK y la web: «+»/«−», pellizco y doble toque (este sigue 100 → 200 % y vuelve a 100 %, regla del 18/11).
+  La página se dibuja una vez con tope (1600 px de ancho en el APK); pasado ese tope (`pdfDetailWidth`, densidad hasta 2×,
+  ancho máximo 32 768 px) se dibuja de nuevo SOLO lo que está en pantalla. APK: cuadros de 512 px (`pdfTilesByPage`,
+  hasta 36 a la vez, ~1 MB cada uno) con `renderTile` del módulo nativo `pdf-pages` (PNG, `Matrix` de PdfRenderer), pedidos
+  150 ms después de que la página se queda quieta (`usePdfTiles.ts`, `PdfPageView.tsx › PdfTileView`); un cuadro que sale de
+  la pantalla antes de dibujarse se salta (`forgetTile`). Un APK anterior al 29/12 no tiene `renderTile`: llega hasta 1600 %
+  pero sin cuadros nítidos (`canDrawPdfTiles`).
 - Doble toque en el visor (18/11): de 100 % pasa a 200 % sobre el punto tocado; desde cualquier otro zoom vuelve a 100 % (`zoomAfterDoubleTap`).
-- Scroll y zoom separados (30/11, José: un scroll rápido también ampliaba). Un toque del doble toque falla si el dedo se mueve más de 12 dp (`PDF_DOUBLE_TAP_MAX_DISTANCE`). Antes dos deslizamientos rápidos contaban como doble toque. El doble toque tampoco amplía hasta 400 ms después del último scroll (`doubleTapZoomAllowed`), así frenar un deslizamiento no es zoom. Con un solo dedo el pellizco no cambia la escala. Zoom entre 100 % y 300 %.
+- Scroll y zoom separados (30/11, José: un scroll rápido también ampliaba). Un toque del doble toque falla si el dedo se mueve más de 12 dp (`PDF_DOUBLE_TAP_MAX_DISTANCE`). Antes dos deslizamientos rápidos contaban como doble toque. El doble toque tampoco amplía hasta 400 ms después del último scroll (`doubleTapZoomAllowed`), así frenar un deslizamiento no es zoom. Con un solo dedo el pellizco no cambia la escala. Zoom entre 100 % y 1600 % (29/12).
 - Un enlace de una tarjeta a un PDF, foto o video abre el visor de Lilachat (14/11).
 - **Word y Excel dentro de Obrix (25/12, José: «cuando comparten un docx no puedo abrirlo»).** Un docx, doc, xlsx, xls,
   csv u otro documento de oficina (`shared/src/officeDocs.ts › isOfficeDocument`) se abre en el MISMO visor de PDF:
@@ -246,7 +255,15 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 - «Reenviar» en el visor (06/12): botón `visor-reenviar`. Cierra el visor y abre `DialogoReenviar`: el diálogo (`Overlay`, z-30) quedaría debajo del visor (z-40).
   Misma regla (`viewerForwardSteps`); nada que siga subiendo (`estado`) ni de un chat secreto.
 - PDF: tarjeta con la primera página `PdfCardWeb.tsx` («3 páginas · 255 KB · PDF», 17/11).
-- PDF dentro de la web: `PdfViewer.tsx`, con el visor propio del navegador a pantalla completa (`media/FullscreenFileViewer.tsx`, 25/11), servido por `GET /api/chats/:id/files/:seq`.
+- PDF dentro de la web: `PdfViewer.tsx` a pantalla completa (`media/FullscreenFileViewer.tsx`, 25/11), servido por `GET /api/chats/:id/files/:seq`.
+  Desde el 29/12 lo dibuja pdf.js (`pdfjs-dist` 5.3.31, Apache-2.0, en su propio trozo y con su worker del mismo origen,
+  sin `eval`): `chat/pdf/pdfJs.ts`, `PdfPagesWeb.tsx`, `PdfPageCanvasWeb.tsx`, `pdfWebLayout.ts`. Píldora «− 100 % +»
+  en la barra (`PdfZoomPill.tsx`, `pdf-ampliar`/`pdf-reducir`/`pdf-zoom`), hasta 1600 %; ⌘/Ctrl + rueda o el pellizco del
+  trackpad, dos dedos en el teléfono y doble clic (`usePdfGesturesWeb.ts`), con el punto bajo el puntero fijo. Solo las
+  páginas a una pantalla de la vista guardan su dibujo (≤ 4 MP); pasado ese tope, un lienzo del tamaño de la pantalla por
+  página redibuja lo visible 150 ms después de quedarse quieta, primero fuera de la vista y luego en su lugar. Si pdf.js no
+  abre el PDF, queda el visor del navegador (`pdf-visor-navegador`). En un navegador sin `URL.parse` (Chrome < 126) pdf.js
+  dibuja sin worker, más lento pero igual.
 - Word y Excel (25/12): `OfficeFileCardWeb.tsx` (nombre, «DOCX · 12 KB» y descarga al lado) abre `PdfViewer` con
   `office`, que pide `/api/chats/:id/files/:seq/pdf` y espera los 202 con `untilPdfReady`. Sin visor o en un chat
   secreto queda el enlace de descarga (`FileLinkWeb`).
@@ -423,7 +440,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 | --- | --- | --- |
 | Recortar antes de enviar | Sí, también girar (`crop/`) | Sí, sin girar (`media/photoEdit/`, 17/12) |
 | Dibujar trazos antes de enviar | Sí (`draw/`, 17/12) | Sí (`media/photoEdit/`, 17/12) |
-| Zoom con dos dedos y doble toque en el PDF | Sí (`pdfLayout.ts`) | Visor del navegador |
+| Zoom en el PDF hasta 1600 % (29/12) | Pellizco, botones y doble toque; cuadros nativos | Pellizco, ⌘/Ctrl + rueda, botones y doble clic; pdf.js |
 | Abrir/Descargar con otra app | Sí (`fileActions.ts`) | Descarga con nombre |
 | Medios de chats secretos | Cifrados de punta a punta | No abre chats secretos |
 | Cámara con sello | Sí, cámara única | Sí en el navegador del celular (12/11) |
@@ -435,6 +452,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
 
 ## 4. Historia reciente
 
+- **29/12** · José: «el visor del PDF como tiene solo zoom de 300 no logro ver bien el mapa». Zoom hasta 1600 % en el APK y la web, nítido: se redibuja solo lo que está en pantalla (cuadros nativos en el APK, que necesita APK nuevo; pdf.js en la web). Ver «Documentos y PDF».
 - **17/12** · José: «no puedo tocar el thumbnail para editarlo o recortar; así mismo debería dibujar trazos tanto en el APK como en el PWA». Web: la miniatura de una foto en el campo abre el editor (`media/photoEdit/`), con dibujar y recortar. APK: «Enviar fotos» suma el lápiz (`draw/`). Mismo motor en `shared/src/photoMarkup.ts`; la foto sale a tamaño real.
 - **17/12** · José (PWA en Android): «cuando abro una imagen se ve la siguiente». La tira de miniaturas se centraba con `scrollIntoView`, que también desplaza al visor (`overflow-hidden` se puede desplazar por código), y la foto de al lado, que espera a la derecha para el deslizamiento, entraba a la vista. Ahora la tira calcula su propio desplazamiento (`viewerChrome.ts › stripScrollFor`), el visor es `overflow-clip` y el escenario `overflow-x-clip` (`TouchStage.tsx`), así que nada lo desplaza. Vale para el chat, el Drive de un servicio y las evidencias de despacho.
 - **17/12** · José: «abro una imagen y no puedo pellizcar con 2 dedos para hacer zoom». El visor de la web no tenía gestos. Ahora, con el dedo, hace lo mismo que el APK (`media/TouchStage.tsx`, gestos en `media/stageGestures.ts`, números en `media/photoGestures.ts`): pellizcar hasta 4× con el punto entre los dedos fijo, doble toque a 2,5× donde se tocó, arrastrar con zoom, deslizar a la foto de al lado, arrastrar arriba o abajo para cerrar (el negro se va y se ve el chat) y un toque para esconder las barras. En el teléfono la foto ocupa todo el ancho y no hay flechas; con mouse no cambia nada. Un video solo desliza y cierra. Lo usan el chat, el Drive de un servicio y las evidencias de despacho.
@@ -556,7 +574,10 @@ El sello va abajo a la izquierda aunque `cam-01` y `cam-03` lo dejen a media alt
   `envioDeFotos`, `colaDeArchivosMotor`, `progresoDeSubida`, `mensajeSubido`, `uploadedVideoSource`, `secretMedia`,
   `voicePlayer`, `useVoiceNoteQueue`, `recordingWakeLock`, `gestoDeVoz`, `opcionesDeGrabacion`, `notaDeVozMotor`,
   `voiceNoteName`, `releasePlayer`, `audioMode`, `camara/cameraRequests`, `camara/zoom`, `crop/cropMath`,
-  `pdf/pdfLayout`, `pdf/pdfSource` (`app/src/chat/**`).
+  `pdf/pdfLayout`, `pdf/pdfSource` (`app/src/chat/**`). Shared: `pdfZoom` (pasos, detalle y cuadros, 29/12).
+- **Web, PDF (29/12):** `chat/pdf/pdfWebLayout.test.ts`, `chat/pdf/PdfZoom.web.test.tsx` (pdf.js simulado: «+» hasta 1600 %,
+  doble clic, sin pdf.js el visor del navegador). E2E 29/12: Playwright a 1440 y 390 con el arnés (`E2E_DRIVE=1 E2E_WA_OLD=1`),
+  «Planta típica.pdf» a 1600 %: detalle 1440×839 px nítido; APK: `app/.maestro/pdf-zoom-plan.yaml`.
 - **Web:** `BurbujaDeMensaje.file`, `VisorDeFotos` (incluye «Reenviar», 06/12), `AlbumGridWeb`, `photoBubbleStyle`, `EnviarArchivos`, `stagedFiles`,
   `mediaUpload`, `shrinkPhoto`, `colaDeArchivos`, `progresoDeSubida`, `NotaDeVoz`, `voicePlayer`, `nivelDeAudio`,
   `useVoiceNoteQueue`, `NowPlayingBar`, `camera/shotStamp`, `camera/cameraControls`, `camera/cameraRequests`,

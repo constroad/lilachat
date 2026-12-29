@@ -1,0 +1,123 @@
+# José 29/12: «el visor del PDF como tiene solo zoom de 300 no logro ver bien el mapa». The group's DXF opens as its
+# PDF in the tab's viewer and «+» goes past 300 %, up to 1600 %, the page staying sharp (the APK's native tiles).
+#
+# Before: `E2E_DRIVE=1 E2E_WA_OLD=1 npx tsx scripts/e2e-dali.ts` running, the server's machine with LibreDWG, ezdxf and
+# Chrome (see client-whatsapp-cad.yaml), and a debug build pointing at it, built after 29/12 (it has `renderTile`).
+#
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/pdf-zoom-plan.yaml
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+# A debug build on a busy Mac draws the sign-in for a moment before it reads the saved session.
+- extendedWaitUntil:
+    visible: "Chats"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+- runFlow:
+    when:
+      notVisible: "CONSORCIO QA-DRIVE"
+    commands:
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-grupo-.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "plano-tarjeta-pdf-.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "plano-tarjeta-pdf-.*"
+- extendedWaitUntil:
+    visible:
+      id: "pdf-paginas"
+    timeout: 120000
+- assertVisible: "100 %"
+- tapOn:
+    id: "btn-pdf-ampliar"
+    repeat: 6
+    delay: 400
+- extendedWaitUntil:
+    visible: "400 %"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "pdf-detalle-1"
+    timeout: 60000
+- takeScreenshot: pdfzoom1-400
+- tapOn:
+    id: "btn-pdf-ampliar"
+    repeat: 4
+    delay: 400
+- extendedWaitUntil:
+    visible: "1600 %"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "pdf-detalle-1"
+    timeout: 60000
+- takeScreenshot: pdfzoom2-1600
+- swipe:
+    start: "70%,60%"
+    end: "30%,40%"
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "pdf-detalle-1"
+    timeout: 60000
+- takeScreenshot: pdfzoom3-1600-moved
+- tapOn:
+    id: "btn-cerrar-pdf"

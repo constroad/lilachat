@@ -1,14 +1,16 @@
 import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Download, ExternalLink, MapPin } from 'lucide-react-native';
-import { CAD_CARD_TEXT, isCadDocument, isWhatsappConvertible, officeExtensionOf, WHATSAPP_SOMEONE, type WhatsappGroupMessage } from '@lilachat/shared';
+import { CAD_CARD_TEXT, isCadDocument, isWhatsappConvertible, officeExtensionOf, whatsappGroupPicture, WHATSAPP_SOMEONE, type WhatsappGroupMessage, type WhatsappMediaSource } from '@lilachat/shared';
 import { CadFileCard, type CadCardAction } from '../../../chat/cad/CadFileCard';
 import { nombreLimpio } from '../../../chat/archivoDescargado';
 import { downloadToPhone } from '../../../chat/fileActions';
 import { abrirConOtraApp } from '../../../chat/guardarYCompartir';
 import { PdfChipButton } from '../../../chat/officePdf/OfficePdfChip';
 import { useColores } from '../../../ui/tema';
+import { useChatFont } from '../../../ui/chatFont';
 import { MediaThumb } from './WhatsappParts';
+import { WhatsappTabPictures } from './WhatsappTabPictures';
 import { whatsappTimeOf } from './clientWhatsappStore';
 
 /**
@@ -40,10 +42,16 @@ function GroupCad({ message, cad, onOpen, onOpenPdf }: { message: WhatsappGroupM
 
 type GroupOpeners = { onOpen: (id: string) => void; onOpenPdf?: (id: string) => void };
 
+/** The tab's gallery (José 29/12): what the chat's messages say of each line, each picture's place, and the viewer. */
+export type TabPictureOpeners = { lookup: ReadonlyMap<number, WhatsappMediaSource>; seqOf: (key: string) => number; onOpen: (seq: number) => void };
+
 /** The message's photo, video or file: a plan's card, or its thumbnail with «Convertir a PDF» under an office file. */
-function GroupFile({ message, cad, onOpen, onOpenPdf }: GroupOpeners & { message: WhatsappGroupMessage; cad?: GroupCadCard }) {
+function GroupFile({ message, cad, onOpen, onOpenPdf, pictures }: GroupOpeners & { message: WhatsappGroupMessage; cad?: GroupCadCard; pictures?: TabPictureOpeners }) {
   const showPdf = onOpenPdf ?? onOpen;
   if (cad && message.media?.url && isCadDocument(message.media)) return <GroupCad message={message} cad={cad} onOpen={onOpen} onOpenPdf={showPdf} />;
+  // A photo or video: whole, as the chat draws it, opening the viewer across the tab's pictures (José 29/12).
+  const picture = pictures ? whatsappGroupPicture(message) : null;
+  if (picture && pictures) return <WhatsappTabPictures pictures={[picture]} seqOf={pictures.seqOf} onOpen={pictures.onOpen} />;
   const thumb = <MediaThumb message={{ seq: -1, kind: message.kind, clientKey: message.id, media: message.media }} side={PICTURE} radius={12} />;
   const pictured = Boolean(message.media) && message.kind !== 'audio';
   return (
@@ -55,16 +63,17 @@ function GroupFile({ message, cad, onOpen, onOpenPdf }: GroupOpeners & { message
 }
 
 /** `onOpenPdf`: the chip shows the PDF (a plan's own tap opens the plan viewer, José 29/12). `cad`: plans get their card. */
-export function GroupMessage(props: GroupOpeners & { message: WhatsappGroupMessage; showGroup: boolean; cad?: GroupCadCard }) {
+export function GroupMessage(props: GroupOpeners & { message: WhatsappGroupMessage; showGroup: boolean; cad?: GroupCadCard; pictures?: TabPictureOpeners }) {
   const { message } = props;
   const colors = useColores();
+  const font = useChatFont();
   return (
     <Animated.View entering={FadeIn.duration(300)} testID={`whatsapp-grupo-${message.id}`} className="max-w-[84%] gap-1 self-start rounded-[20px] rounded-bl-md bg-surface px-3 pb-1.5 pt-2">
       <Text numberOfLines={1} className="text-[12.5px] font-bold text-en-linea">
         {message.author ?? WHATSAPP_SOMEONE}
         {props.showGroup ? <Text className="font-normal text-on-surface-variant">{` · ${message.group}`}</Text> : null}
       </Text>
-      <GroupFile message={message} cad={props.cad} onOpen={props.onOpen} onOpenPdf={props.onOpenPdf} />
+      <GroupFile message={message} cad={props.cad} onOpen={props.onOpen} onOpenPdf={props.onOpenPdf} pictures={props.pictures} />
       {message.kind === 'location' ? (
         <View className="flex-row items-center gap-1">
           <MapPin size={15} color={colors['on-surface']} />
@@ -72,7 +81,7 @@ export function GroupMessage(props: GroupOpeners & { message: WhatsappGroupMessa
         </View>
       ) : null}
       {message.kind === 'audio' ? <Text className="text-[14px] text-on-surface-variant">Nota de voz</Text> : null}
-      {message.text ? <Text selectable className="text-[15px] text-on-surface">{message.text}</Text> : null}
+      {message.text ? <Text selectable className="text-on-surface" style={{ fontSize: font.size, lineHeight: font.line }}>{message.text}</Text> : null}
       <Text className="self-end text-[11.5px] text-on-surface-variant">{whatsappTimeOf(message.at)}</Text>
     </Animated.View>
   );

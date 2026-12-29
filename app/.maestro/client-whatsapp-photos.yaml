@@ -1,0 +1,117 @@
+# José 29/12, CORPORACION COPSAC · OBRA AUCALLAMA: in the «WhatsApp» tab the photos Obrix sent («Unidad 2: Final») were
+# a 110 px thumbnail under a caption bigger than the picture, and a tap did nothing. Now they are the chat's photo
+# bubble (an album of two as the chat's album) and a tap opens the chat's viewer, swiping across the tab's pictures.
+#
+# Before: `E2E_DRIVE=1 E2E_WA_OLD=1 npx tsx scripts/e2e-dali.ts` running (it seeds the two sent lines) and a debug build
+# pointing at it.
+#
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/client-whatsapp-photos.yaml
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+# A debug build on a busy Mac draws the sign-in for a moment before it reads the saved session.
+- extendedWaitUntil:
+    visible: "Chats"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+- runFlow:
+    when:
+      notVisible: "CONSORCIO QA-DRIVE"
+    commands:
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA.*"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+
+- swipe:
+    from:
+      id: "pestanas-canal"
+    direction: LEFT
+- tapOn:
+    id: "pestana-canal-whatsapp"
+- extendedWaitUntil:
+    visible:
+      id: "whatsapp-grupo-.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Unidad 2: Final"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Inicio volquete 3"
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: "whatsapp-album-.*"
+- takeScreenshot: waphotos1-lines
+- scrollUntilVisible:
+    element:
+      id: "whatsapp-abrir-.*-0"
+    direction: UP
+    timeout: 30000
+- takeScreenshot: waphotos2-single
+- tapOn:
+    id: "whatsapp-abrir-.*-0"
+- extendedWaitUntil:
+    visible:
+      id: "visor-imagen"
+    timeout: 15000
+- assertVisible: "J zamora"
+- takeScreenshot: waphotos3-viewer
+- back
+- extendedWaitUntil:
+    visible:
+      id: "pestana-whatsapp"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "whatsapp-album-foto-.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "whatsapp-album-foto-.*"
+    index: 1
+- extendedWaitUntil:
+    visible:
+      id: "visor-imagen"
+    timeout: 15000
+- takeScreenshot: waphotos4-album-viewer
+- back

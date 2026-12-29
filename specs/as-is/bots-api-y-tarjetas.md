@@ -497,3 +497,30 @@ Las cifras entre paréntesis son casos `it(...)` contados el 17/11.
 - La app y la web pintan el `text` que trae el GET: no necesitan OTA.
 - Tests: `shared/src/whatsappMentions.test.ts`, `server/src/bots/clientWhatsappMentions.test.ts` (GET real con
   mongo en memoria, incluido el eco de un texto con mención que se sigue fundiendo).
+
+## WhatsApp del cliente: las fotos como en el chat (29/12)
+
+- **Caso (José 29/12, CORPORACION COPSAC · OBRA AUCALLAMA):** las líneas que Obrix envió al grupo («Unidad 2: Final»,
+  «Inicio volquete 3», de «J zamora» con ✓) mostraban una miniatura de 46 dp (~110 px), el pie en 15 px se veía más
+  grande que la foto, y tocarla no hacía nada. Pasaba en el APK y en la web.
+- Regla pura `whatsappTabMedia.ts` (shared): `whatsappEntryMedia(entry, lookup)` da las fotos y videos de una línea
+  enteros (`pictures`, con su forma; la de un bot abre su archivo y muestra la miniatura del registro) y lo que queda como
+  cuadro chico (`others`: un documento o una foto sin copia). `whatsappGroupPicture` hace lo mismo con un mensaje del
+  grupo. `whatsappTabGallery` junta todas las fotos y videos de la pestaña en el orden de la línea de tiempo (lo
+  enviado ya fundido con sus ecos, `mergeWhatsappEchoes`) y `whatsappViewableOf` las pasa al visor.
+- Dibujo, igual que la burbuja del chat: una sola foto con su forma (APK `photoStyle`, web `PictureInBubble`, 300 px),
+  dos o más como el álbum del chat (`AlbumGrid` / `AlbumGridWeb`, con `testIdPrefix="whatsapp-album"`). APK
+  `WhatsappTabPictures.tsx`, web `WhatsappTabPicturesWeb.tsx`. El pie va a la letra del chat (`useChatFont`; web
+  `--chat-font`). Las fotos del grupo (burbuja gris) se dibujan igual.
+- Tocar una foto abre el visor del chat (`useFileViewer` / `usePortalFileViewer`) en esa foto y desliza por todas las de
+  la pestaña: lo enviado y lo del grupo. En el APK crece desde la burbuja (`openFromBubble` con su lugar en la galería).
+  Un Word, Excel o plano del grupo sigue con su tarjeta y su PDF.
+- Se mantienen el ✓ / reloj / triángulo, «Enviar de nuevo», el cuadro chico de un documento y la tarjeta del plano. El
+  `testID`/`data-testid` de una foto es `whatsapp-abrir-<id>` (grupo) o `whatsapp-abrir-<línea>-<n>` (lo enviado); el
+  pie, `whatsapp-texto-<línea>`.
+- El arnés (`E2E_WA_OLD=1`) siembra dos líneas enviadas con pie: una foto («Unidad 2: Final») y un álbum de dos
+  («Inicio volquete 3»). Es solo JS: OTA.
+- Tests: `shared/src/whatsappTabMedia.test.ts`, `web/src/spaces/clients/whatsapp/ClientWhatsappPictures.test.tsx`.
+  E2E 29/12: Playwright a 1440 y 390 (foto de 300 px con su pie a 14 px; el álbum abre el visor en «6 de 6»); APK:
+  `app/.maestro/client-whatsapp-photos.yaml`.
+

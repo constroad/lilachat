@@ -41,6 +41,8 @@ export function FullscreenFileViewer(props: {
   /** «Abrir en otra pestaña», where the file allows it. */
   externalUrl?: string;
   tone?: 'dark' | 'light';
+  /** Controls of the document itself before the downloads: the PDF's «− 100 % +» (José 29/12). */
+  tools?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -64,6 +66,7 @@ export function FullscreenFileViewer(props: {
           <p data-testid="visor-archivo-nombre" className="truncate text-[15px] font-bold">{props.title}</p>
           {props.subtitle ? <p data-testid="visor-archivo-subtitulo" className={`truncate text-xs ${tone === 'light' ? 'text-on-surface-variant' : 'text-white/75'}`}>{props.subtitle}</p> : null}
         </div>
+        {props.tools}
         {props.externalUrl ? (
           <a href={props.externalUrl} target="_blank" rel="noreferrer" aria-label="Abrir en otra pestaña" title="Abrir en otra pestaña" className={button}>
             <ExternalLink size={20} />

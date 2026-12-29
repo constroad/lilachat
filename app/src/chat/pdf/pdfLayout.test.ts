@@ -49,10 +49,11 @@ describe('pdfLayout', () => {
     expect(nextZoom(1, 1)).toBe(1.25);
     expect(nextZoom(1.25, 1)).toBe(1.5);
     expect(nextZoom(2, 1)).toBe(2.5);
-    expect(nextZoom(3, 1)).toBe(3);
+    expect(nextZoom(3, 1)).toBe(4);
+    expect(nextZoom(16, 1)).toBe(16);
     expect(nextZoom(1, -1)).toBe(1);
     expect(nextZoom(1.2, -1)).toBe(1);
-    expect(nextZoom(9, -1)).toBe(2.5);
+    expect(nextZoom(99, -1)).toBe(12);
     expect(zoomLabel(1.5)).toBe('150 %');
     expect(pageCounterLabel(2, 14)).toBe('Página 3 de 14');
   });
@@ -83,12 +84,12 @@ describe('pdfLayout', () => {
     expect(zoomAfterPinch(1.5, 1)).toBe(1.5);
   });
 
-  it('a pinch never passes the first or last step', () => {
+  it('a pinch never passes the first or last step (1600 % since José 29/12)', () => {
     // Act / Assert
     expect(zoomAfterPinch(1, 0.01)).toBe(1);
     expect(zoomAfterPinch(2, 0.0001)).toBe(1);
-    expect(zoomAfterPinch(1, 50)).toBe(3);
-    expect(zoomAfterPinch(3, Number.POSITIVE_INFINITY)).toBe(3);
+    expect(zoomAfterPinch(1, 50)).toBe(16);
+    expect(zoomAfterPinch(16, Number.POSITIVE_INFINITY)).toBe(16);
   });
 
   it('a broken pinch keeps the zoom, and a broken zoom falls back to 100 %', () => {
@@ -103,10 +104,10 @@ describe('pdfLayout', () => {
 
   it('the live pinch preview stops at the first and last step', () => {
     // Act / Assert
-    expect(pinchScaleBounds(1)).toEqual({ min: 1, max: 3 });
-    expect(pinchScaleBounds(2)).toEqual({ min: 0.5, max: 1.5 });
-    expect(pinchScaleBounds(3)).toEqual({ min: 1 / 3, max: 1 });
-    expect(pinchScaleBounds(Number.NaN)).toEqual({ min: 1, max: 3 });
+    expect(pinchScaleBounds(1)).toEqual({ min: 1, max: 16 });
+    expect(pinchScaleBounds(2)).toEqual({ min: 0.5, max: 8 });
+    expect(pinchScaleBounds(16)).toEqual({ min: 1 / 16, max: 1 });
+    expect(pinchScaleBounds(Number.NaN)).toEqual({ min: 1, max: 16 });
   });
 
   it('after a pinch the spot under the fingers stays on the same page', () => {

@@ -3,8 +3,10 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Camera, Check, Clock, RotateCw, Send, TriangleAlert, X } from 'lucide-react-native';
-import { WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappHeaderLine, whatsappOutgoing, whatsappPeopleLine, whatsappGroupFiles, whatsappTimeline, type WhatsappPending, whatsappFileThumbPath } from '@lilachat/shared';
-import { GroupMessage } from './WhatsappGroup';
+import { WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappEntryMedia, whatsappHeaderLine, whatsappOutgoing, whatsappPeopleLine, whatsappGroupFiles, whatsappTabGallery, whatsappTimeline, whatsappViewableOf, type WhatsappPending, whatsappFileThumbPath, type WhatsappMediaSource } from '@lilachat/shared';
+import { GroupMessage, type TabPictureOpeners } from './WhatsappGroup';
+import { WhatsappTabPictures } from './WhatsappTabPictures';
+import { useChatFont } from '../../../ui/chatFont';
 import { useColores } from '../../../ui/tema';
 import { TAB_BODY } from '../ClientTabParts';
 import type { ChatMessage } from '../../../chat/useChat';
@@ -92,32 +94,41 @@ function StatusMark(props: { status: WhatsappLogEntry['status'] }) {
 
 const STATUS_LABEL: Record<WhatsappLogEntry['status'], string> = { sending: 'Enviando…', sent: 'Enviado', failed: 'No se pudo enviar' };
 
-/** One's own bubble tinted WhatsApp green: the photos as a grid of four per row and their message, or the text. */
 type EntryRetry = { onRetry?: () => void; busy: boolean; error?: string };
 
-function LogEntry(props: { entry: WhatsappLogEntry; bySeq: ReadonlyMap<number, ChatMessage>; retry: EntryRetry }) {
+/**
+ * One's own bubble tinted WhatsApp green (José 29/12: as a channel's photo bubble): its photos and videos whole, one
+ * with its shape or several as the chat's album, a document as its small tile, and the caption at the chat's size.
+ */
+function LogEntry(props: { entry: WhatsappLogEntry; bySeq: ReadonlyMap<number, ChatMessage>; retry: EntryRetry; pictures: TabPictureOpeners }) {
   const { entry, retry } = props;
   const colors = useColores();
+  const font = useChatFont();
   const problem = retry.error ?? (entry.status === 'failed' ? entry.message : undefined);
+  const media = entry.kind === 'files' ? whatsappEntryMedia(entry, props.pictures.lookup) : { pictures: [], others: [] };
+  const pictured = media.pictures.length > 0;
   return (
-    <Animated.View entering={FadeIn.duration(300)} testID={`whatsapp-entrada-${entry.id}`} accessibilityLabel={entry.kind === 'files' ? filesLine(entry) : undefined} className="max-w-[84%] gap-1.5 self-end rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
-      {entry.kind === 'files' ? (
-        <View className="flex-row flex-wrap" style={{ gap: 3, maxWidth: LOG_THUMB * 4 + 9 }}>
-          {entry.files.map((one) => <MediaThumb key={`${one.seq}-${one.file ?? ''}`} message={logThumbOf(one, props.bySeq)} side={LOG_THUMB} radius={8} />)}
+    <Animated.View entering={FadeIn.duration(300)} testID={`whatsapp-entrada-${entry.id}`} accessibilityLabel={entry.kind === 'files' ? filesLine(entry) : undefined} className={`max-w-[84%] gap-1.5 self-end rounded-[20px] rounded-br-md bg-en-linea/15 pb-1.5 ${pictured ? 'px-1 pt-1' : 'px-3 pt-2'}`}>
+      {pictured ? <WhatsappTabPictures pictures={media.pictures} seqOf={props.pictures.seqOf} onOpen={props.pictures.onOpen} /> : null}
+      {media.others.length ? (
+        <View className={`flex-row flex-wrap ${pictured ? 'px-2' : ''}`} style={{ gap: 3, maxWidth: LOG_THUMB * 4 + 9 }}>
+          {media.others.map((one) => <MediaThumb key={`${one.seq}-${one.file ?? ''}`} message={logThumbOf(one, props.bySeq)} side={LOG_THUMB} radius={8} />)}
         </View>
       ) : null}
-      {entry.text ? <Text selectable className="text-[15px] text-on-surface">{entry.text}</Text> : null}
-      <View className="flex-row items-center justify-end gap-1.5" accessibilityLabel={STATUS_LABEL[entry.status]}>
-        <Text className="text-[11.5px] text-on-surface-variant">{entryMeta(entry)}</Text>
-        <StatusMark status={entry.status} />
+      <View className={`gap-1.5 ${pictured ? 'px-2' : ''}`}>
+        {entry.text ? <Text testID={`whatsapp-texto-${entry.id}`} selectable className="text-on-surface" style={{ fontSize: font.size, lineHeight: font.line }}>{entry.text}</Text> : null}
+        <View className="flex-row items-center justify-end gap-1.5" accessibilityLabel={STATUS_LABEL[entry.status]}>
+          <Text className="text-[11.5px] text-on-surface-variant">{entryMeta(entry)}</Text>
+          <StatusMark status={entry.status} />
+        </View>
+        {problem ? <Text testID={`whatsapp-reintento-error-${entry.id}`} className="text-[12px] text-error">{problem}</Text> : null}
+        {retry.onRetry ? (
+          <Pressable testID={`whatsapp-reintentar-${entry.id}`} onPress={retry.onRetry} disabled={retry.busy} accessibilityRole="button" accessibilityState={{ busy: retry.busy, disabled: retry.busy }} className={`h-9 flex-row items-center gap-1.5 self-end rounded-full bg-en-linea px-4 ${retry.busy ? 'opacity-60' : ''}`}>
+            {retry.busy ? <ActivityIndicator size="small" color={colors.surface} /> : <Send size={15} color={colors.surface} />}
+            <Text className="text-[13.5px] font-extrabold text-surface">Enviar de nuevo</Text>
+          </Pressable>
+        ) : null}
       </View>
-      {problem ? <Text testID={`whatsapp-reintento-error-${entry.id}`} className="text-[12px] text-error">{problem}</Text> : null}
-      {retry.onRetry ? (
-        <Pressable testID={`whatsapp-reintentar-${entry.id}`} onPress={retry.onRetry} disabled={retry.busy} accessibilityRole="button" accessibilityState={{ busy: retry.busy, disabled: retry.busy }} className={`h-9 flex-row items-center gap-1.5 self-end rounded-full bg-en-linea px-4 ${retry.busy ? 'opacity-60' : ''}`}>
-          {retry.busy ? <ActivityIndicator size="small" color={colors.surface} /> : <Send size={15} color={colors.surface} />}
-          <Text className="text-[13.5px] font-extrabold text-surface">Enviar de nuevo</Text>
-        </Pressable>
-      ) : null}
     </Animated.View>
   );
 }
@@ -250,6 +261,21 @@ function useLogRetry(view: ClientWhatsappView | null, target: WhatsappTarget | n
   };
 }
 
+/**
+ * Every photo and video of the tab as one gallery (José 29/12): what Obrix sent and what the group wrote, in order.
+ * `seqOf` gives a picture's place (1, 2…; 0 when it is none), `onOpen` opens the chat's viewer there.
+ */
+function useTabPictures(timeline: ReturnType<typeof whatsappTimeline<WhatsappLogEntry>>, lookup: ReadonlyMap<number, WhatsappMediaSource>, open: ReturnType<typeof useFileViewer>['open']): TabPictureOpeners {
+  const gallery = whatsappTabGallery(timeline, lookup);
+  const places = new Map(gallery.map((picture, index) => [picture.key, index + 1]));
+  const files = gallery.map(whatsappViewableOf);
+  const onOpen = (seq: number) => {
+    const file = files[seq - 1];
+    if (file) open(file, files);
+  };
+  return { lookup, seqOf: (key) => places.get(key) ?? 0, onOpen };
+}
+
 type PanelProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; chatId: string; messages: readonly ChatMessage[]; onChanged: () => void; onSendPending: OpenWhatsappSheet };
 
 /** The «WhatsApp» tab: the group, what waits, what went (newest at the bottom), and the box that rises with the keyboard. */
@@ -267,6 +293,7 @@ export function ClientWhatsappPanel(props: PanelProps) {
   const retryOf = useLogRetry(view, target, props.onSendPending, props.onChanged);
   const groupFiles = useMemo(() => whatsappGroupFiles(view?.group?.messages ?? []), [view?.group]);
   const groupMessage = (id: string) => view?.group?.messages.find((one) => one.id === id);
+  const pictures = useTabPictures(timeline, bySeq, viewer.open);
   // José 29/12: a Word, Excel or plan of the group shows as the PDF the server makes of it, for this admin only.
   const cadCard = target ? { jwt: target.jwt, thumbUrlOf: (id: string) => `${BASE_URL}${whatsappFileThumbPath(target.spaceId, target.clientId, id)}`, notice: viewer.say } : undefined;
   const openGroupPdf = (id: string) => {
@@ -281,6 +308,9 @@ export function ClientWhatsappPanel(props: PanelProps) {
     if (plan) return viewer.openServedPlan(plan);
     const served = message && target ? whatsappGroupPdf(message, target, BASE_URL) : null;
     if (served) return viewer.openServedPdf(served);
+    // A photo or video swipes across every picture of the tab (José 29/12); a document among the group's files.
+    const seq = pictures.seqOf(id);
+    if (seq > 0) return pictures.onOpen(seq);
     const tapped = groupFiles.find((one) => one.id === id);
     if (tapped) viewer.open(tapped.file, groupFiles.map((one) => one.file));
   };
@@ -300,7 +330,7 @@ export function ClientWhatsappPanel(props: PanelProps) {
           {group ? <GroupHeader name={group} reads={Boolean(view?.group)} people={whatsappPeopleLine(view?.group?.people ?? [])} /> : null}
           {view?.pending ? <PendingCard pending={view.pending} messages={props.messages} onSend={props.onSendPending} /> : null}
           {view && !timeline.length && !view.pending ? <Text testID="whatsapp-vacio" className="px-6 pt-8 text-center text-[14px] text-on-surface-variant">Aquí queda lo que se envía al grupo de WhatsApp del cliente.</Text> : null}
-          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} onOpenPdf={openGroupPdf} cad={cadCard} />)) : null}
+          {view ? timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} pictures={pictures} /> : <GroupMessage key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} onOpenPdf={openGroupPdf} cad={cadCard} pictures={pictures} />)) : null}
           {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} />)}
         </View>
       </ScrollView>

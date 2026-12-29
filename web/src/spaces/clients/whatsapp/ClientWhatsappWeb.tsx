@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Loader2, Paperclip, RotateCw, Send, TriangleAlert, X } from 'lucide-react';
-import { newAlbumId, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetryOf, whatsappGroupFiles, whatsappTimeline, isCadDocument, isWhatsappConvertible, planHeaderMeta, readableFileName, whatsappFilePdfPath, whatsappFilePlanPath, whatsappFileThumbPath, type WhatsappGroupMessage } from '@lilachat/shared';
-import { GroupMessageWeb } from './WhatsappGroupWeb';
+import { newAlbumId, whatsappEntryMedia, whatsappTabGallery, whatsappViewableOf, WHATSAPP_ADMIN_ONLY, WHATSAPP_CAPTION_MAX, whatsappCounts, whatsappOutgoing, whatsappUploadsFor, whatsappCountsLine, whatsappHeaderLine, whatsappPeopleLine, whatsappRetryOf, whatsappGroupFiles, whatsappTimeline, isCadDocument, isWhatsappConvertible, planHeaderMeta, readableFileName, whatsappFilePdfPath, whatsappFilePlanPath, whatsappFileThumbPath, type WhatsappGroupMessage } from '@lilachat/shared';
+import { CHAT_TEXT, GroupMessageWeb, type TabPictureOpeners } from './WhatsappGroupWeb';
+import { WhatsappTabPicturesWeb } from './WhatsappTabPicturesWeb';
 import { usePortalFileViewer } from '../PortalFileViewer';
 import { PdfViewer } from '../../../chat/PdfViewer';
 import { PlanViewerWeb } from '../../../plan/PlanViewerWeb';
@@ -70,23 +71,35 @@ function StatusMark({ status }: { status: WhatsappLogEntry['status'] }) {
 
 type EntryRetry = { onRetry?: () => void; busy: boolean; error?: string };
 
-function LogEntry({ entry, bySeq, retry }: { entry: WhatsappLogEntry; bySeq: Lookup; retry: EntryRetry }) {
+/**
+ * One's own bubble tinted WhatsApp green (José 29/12: as a channel's photo bubble): its photos and videos whole, one
+ * with its shape or several as the chat's album, a document as its small tile, and the caption at the chat's size.
+ */
+function LogEntry({ entry, bySeq, retry, pictures }: { entry: WhatsappLogEntry; bySeq: Lookup; retry: EntryRetry; pictures: TabPictureOpeners }) {
   const problem = retry.error || entry.message;
+  const media = entry.kind === 'files' ? whatsappEntryMedia(entry, pictures.lookup) : { pictures: [], others: [] };
+  const pictured = media.pictures.length > 0;
+  const inset = pictured ? 'px-2' : '';
   return (
-    <li data-testid={`whatsapp-entrada-${entry.id}`} className="wa-entry-in ml-auto flex max-w-[84%] flex-col gap-1.5 rounded-[20px] rounded-br-md bg-en-linea/15 px-3 pb-1.5 pt-2">
+    <li data-testid={`whatsapp-entrada-${entry.id}`} className={`wa-entry-in ml-auto flex max-w-[84%] flex-col gap-1.5 rounded-[20px] rounded-br-md bg-en-linea/15 pb-1.5 ${pictured ? 'px-1 pt-1' : 'px-3 pt-2'}`}>
       {entry.kind === 'files' ? (
-        <div role="group" aria-label={filesLine(entry)} className="grid grid-cols-[repeat(4,46px)] gap-[3px]">
-          {entry.files.map((file) => <WhatsappThumb key={`${file.seq}-${file.file ?? ''}`} message={file.thumbUrl ? { kind: file.kind, media: { thumbUrl: file.thumbUrl } } : bySeq.get(file.seq)} kind={file.kind} className="h-[46px] w-[46px] rounded-lg" />)}
+        <div role="group" aria-label={filesLine(entry)} className="flex flex-col gap-1.5">
+          {pictured ? <WhatsappTabPicturesWeb pictures={media.pictures} seqOf={pictures.seqOf} onOpen={pictures.onOpen} /> : null}
+          {media.others.length ? (
+            <div className={`grid grid-cols-[repeat(4,46px)] gap-[3px] ${inset}`}>
+              {media.others.map((file) => <WhatsappThumb key={`${file.seq}-${file.file ?? ''}`} message={file.thumbUrl ? { kind: file.kind, media: { thumbUrl: file.thumbUrl } } : bySeq.get(file.seq)} kind={file.kind} className="h-[46px] w-[46px] rounded-lg" />)}
+            </div>
+          ) : null}
         </div>
       ) : null}
-      {entry.text ? <p className="whitespace-pre-wrap break-words text-[15px] text-on-surface">{entry.text}</p> : null}
-      <p className="flex items-center justify-end gap-1.5 text-[11.5px] text-on-surface-variant">
+      {entry.text ? <p data-testid={`whatsapp-texto-${entry.id}`} className={`whitespace-pre-wrap break-words text-on-surface ${CHAT_TEXT} ${inset}`}>{entry.text}</p> : null}
+      <p className={`flex items-center justify-end gap-1.5 text-[11.5px] text-on-surface-variant ${inset}`}>
         {`${entry.by} · ${whatsappTimeOf(entry.at)}`}
         <StatusMark status={entry.status} />
       </p>
-      {problem ? <p data-testid={`whatsapp-reintento-error-${entry.id}`} className="text-[12px] text-error">{problem}</p> : null}
+      {problem ? <p data-testid={`whatsapp-reintento-error-${entry.id}`} className={`text-[12px] text-error ${inset}`}>{problem}</p> : null}
       {retry.onRetry ? (
-        <button type="button" data-testid={`whatsapp-reintentar-${entry.id}`} onClick={retry.onRetry} disabled={retry.busy} aria-busy={retry.busy} className={`flex h-9 items-center gap-1.5 self-end rounded-full px-4 text-[13.5px] font-extrabold transition-transform active:scale-[0.96] disabled:opacity-60 ${WA_FILLED}`}>
+        <button type="button" data-testid={`whatsapp-reintentar-${entry.id}`} onClick={retry.onRetry} disabled={retry.busy} aria-busy={retry.busy} className={`flex h-9 items-center gap-1.5 self-end rounded-full px-4 text-[13.5px] font-extrabold transition-transform active:scale-[0.96] disabled:opacity-60 ${pictured ? 'mr-1' : ''} ${WA_FILLED}`}>
           {retry.busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Send size={16} aria-hidden />} Enviar de nuevo
         </button>
       ) : null}
@@ -241,6 +254,21 @@ function useLogRetry(view: ClientWhatsappView, target: WhatsappTarget | null, on
   };
 }
 
+/**
+ * Every photo and video of the tab as one gallery (José 29/12): what Obrix sent and what the group wrote, in order.
+ * `seqOf` gives a picture's place (1, 2…; 0 when it is none), `onOpen` opens the chat's viewer there.
+ */
+function tabPictures(timeline: ReturnType<typeof whatsappTimeline<WhatsappLogEntry>>, lookup: Lookup, open: ReturnType<typeof usePortalFileViewer>['open']): TabPictureOpeners {
+  const gallery = whatsappTabGallery(timeline, lookup);
+  const places = new Map(gallery.map((picture, index) => [picture.key, index + 1]));
+  const files = gallery.map(whatsappViewableOf);
+  const onOpen = (seq: number) => {
+    const file = files[seq - 1];
+    if (file) open(file, files);
+  };
+  return { lookup, seqOf: (key) => places.get(key) ?? 0, onOpen };
+}
+
 type TabProps = { view: ClientWhatsappView | null; target: WhatsappTarget | null; chatId: string; /** The chat's file queue; tests bring their own. */ queue?: FileQueue; bySeq: Lookup; onChanged: () => void; /** The pending card's «Enviar»: the chat tab, with the banner on those (and a retry's message). */ onSendPending: SendPending };
 
 function TabBody({ view, target, bySeq, onSendPending, onChanged, outgoing, queue }: Pick<TabProps, 'target' | 'bySeq' | 'onSendPending' | 'onChanged'> & { view: ClientWhatsappView; outgoing: ReturnType<typeof whatsappOutgoing<Waiting>>; queue: FileQueue }) {
@@ -257,6 +285,7 @@ function TabBody({ view, target, bySeq, onSendPending, onChanged, outgoing, queu
   // A plan opens in the plan viewer (José 29/12); its chip, and the viewer's «Convertir a PDF», show the PDF. Nothing is posted.
   const [planOf, setPlanOf] = useState<WhatsappGroupMessage | null>(null);
   const groupMessage = (id: string) => view.group?.messages.find((one) => one.id === id);
+  const pictures = tabPictures(timeline, bySeq, viewer.open);
   const cadCard = target ? { jwt: target.jwt, thumbPathOf: (id: string) => whatsappFileThumbPath(target.spaceId, target.clientId, id) } : undefined;
   const openGroupPdf = (id: string) => {
     const message = groupMessage(id);
@@ -266,6 +295,9 @@ function TabBody({ view, target, bySeq, onSendPending, onChanged, outgoing, queu
     const message = groupMessage(id);
     if (message && target && isCadDocument(message.media ?? {})) return setPlanOf(message);
     if (message && target && isWhatsappConvertible(message)) return setPdfOf(message);
+    // A photo or video swipes across every picture of the tab (José 29/12); a document among the group's files.
+    const seq = pictures.seqOf(id);
+    if (seq > 0) return pictures.onOpen(seq);
     const tapped = groupFiles.find((one) => one.id === id);
     if (tapped) viewer.open(tapped.file, groupFiles.map((one) => one.file));
   };
@@ -281,7 +313,7 @@ function TabBody({ view, target, bySeq, onSendPending, onChanged, outgoing, queu
       ) : null}
       {timeline.length || outgoing.length ? (
         <ul className="flex flex-col gap-2 pt-1">
-          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} onOpenPdf={openGroupPdf} cad={cadCard} />))}
+          {timeline.map((item) => (item.side === 'mine' ? <LogEntry key={item.entry.id} entry={item.entry} bySeq={bySeq} retry={retryOf(item.entry)} pictures={pictures} /> : <GroupMessageWeb key={item.message.id} message={item.message} showGroup={manyGroups} onOpen={openGroupFile} onOpenPdf={openGroupPdf} cad={cadCard} pictures={pictures} />))}
           {outgoing.map((one) => <OutgoingEntry key={one.batch} items={one.items} queue={queue} />)}
         </ul>
       ) : null}

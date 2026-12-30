@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import maplibregl from 'maplibre-gl/dist/maplibre-gl-csp';
 import { accuracyRingCollection, courseBetween, followAfter, headingConeCollection, myLocationCollection, MY_ACCURACY_FILL_PAINT, MY_HEADING_FILL_PAINT, placeOnPlan, planPlaceText, type FollowMode, type WorkMapPoint, type WorkMapStreet } from '@lilachat/shared';
 import { ME } from './workMapLabels';
 
 type FillSpec = maplibregl.FillLayerSpecification;
-type Fix = { point: WorkMapPoint; accuracyM: number | null; headingDeg: number | null };
+export type FollowFixWeb = { point: WorkMapPoint; accuracyM: number | null; headingDeg: number | null };
+type Fix = FollowFixWeb;
 
 const ACCURACY = 'work-map-me-accuracy';
 const HEADING = 'work-map-me-heading';
@@ -101,9 +102,10 @@ function useWatchedFix(on: boolean): { fix: Fix | null; denied: boolean } {
  * «Seguirme» on the web (José 30/12, same as the APK): the dot with its ±N m and heading follows her, the camera stays
  * on her until she drags the map, and a chip says where she is on the tramos. Only on the field map (`streets`).
  */
-export function useFieldFollowWeb(map: maplibregl.Map | null, ready: boolean, streets: readonly WorkMapStreet[] | undefined, inset: number) {
+export function useFieldFollowWeb(map: maplibregl.Map | null, ready: boolean, streets: readonly WorkMapStreet[] | undefined, startFollowing = false): { chip: ReactNode; fix: Fix | null } {
   const enabled = Boolean(streets);
-  const [mode, setMode] = useState<FollowMode>('off');
+  // «Recorrido» opens already following her (José 30/12).
+  const [mode, setMode] = useState<FollowMode>(startFollowing ? 'follow' : 'off');
   const live = useWatchedFix(enabled && mode !== 'off');
   const control = useRef<FollowControl | null>(null);
   const named = useRef<string | null>(null);
@@ -146,12 +148,13 @@ export function useFieldFollowWeb(map: maplibregl.Map | null, ready: boolean, st
   useEffect(() => {
     named.current = place && place.kind !== 'none' ? place.streetId : null;
   }, [place]);
-  if (!enabled || mode === 'off') return null;
+  if (!enabled || mode === 'off') return { chip: null, fix: null };
   const text = live.denied ? { title: 'Sin permiso de ubicación', detail: 'Actívalo en el navegador para ver dónde estás.' } : !fix ? { title: 'Buscando tu ubicación…', detail: null } : planPlaceText(place ?? { kind: 'none' }, fix.accuracyM);
-  return (
-    <div data-testid="mapa-donde-estoy" className={`pointer-events-none absolute left-3 right-16 w-fit max-w-[calc(100%-76px)] rounded-xl border bg-surface px-3 py-2 shadow-md ${place?.kind === 'far' ? 'border-error/40' : 'border-primary/30'}`} style={{ bottom: 12 + inset }}>
+  const chip = (
+    <div data-testid="mapa-donde-estoy" className={`pointer-events-none w-fit max-w-full rounded-xl border bg-surface px-3 py-2 shadow-md ${place?.kind === 'far' ? 'border-error/40' : 'border-primary/30'}`}>
       <p data-testid="mapa-donde-titulo" className="text-[15px] font-bold text-on-surface">{text.title}</p>
       {text.detail ? <p data-testid="mapa-donde-detalle" className="mt-0.5 text-[12px] text-on-surface-variant">{text.detail}</p> : null}
     </div>
   );
+  return { chip, fix };
 }

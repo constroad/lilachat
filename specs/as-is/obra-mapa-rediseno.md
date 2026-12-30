@@ -44,10 +44,32 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
 - Probado en la web contra el arnés con el mapa real de COPSAC (Chrome, 412 px y ancho): en el teléfono la flecha
   pasa a «Trabajo 2 de 2» y la tira se desliza; en ancho, lista a la derecha. El APK falta en el emulador.
 
+### «Recorrido»: lo que abre «Recorrer obra» (30/12)
+
+- Pantalla completa que ya abre siguiéndola (`followFirst`): punto con ±N m y rumbo, chip «Tramo 3 · 1+254 · a 2 m
+  del eje», barra de arriba con «‹ Avance» (`recorrido-volver`), «Recorrido» y «Mapa guardado» si el mapa base está
+  en el teléfono; en el APK además «N por enviar» mientras la cola tiene marcas.
+- «Marcar aquí» (`recorrido-marcar`) va sobre el chip, solo para quien edita el mapa, y espera al GPS («Esperando el
+  GPS…»). Abre «¿Qué hay aquí?» (`marcar-hoja`): tipos de Portal en cuadros con su glifo (`marcar-tipo-<id>`; giba,
+  buzón, poste y bocacalle primero, «Otro» al final y con nota obligatoria), nota de hasta 120 (`marcar-nota`) y
+  «Guardar aquí» (`marcar-guardar`). Con GPS de más de ±50 m no guarda (`marcar-problema`).
+- Motor puro `shared/src/fieldMarks.ts` (+ test): `fieldMarkRequest` (`work_mark`, punto con `precision_m`,
+  `entry_id` = id de la marca en Portal, así el reenvío no duplica), `markMoveRequest`, `markDeleteRequest`,
+  `withQueuedMarks` (lo que espera en el teléfono se dibuja ya; un mover o quitar se ve antes de que Portal conteste).
+- Server `server/src/bots/siteMarkForms.ts` (+ test): `work_mark` → `crear_elemento_de_croquis {servicioId, tipo,
+  punto, nota?, entradaId}`, `work_mark_move` → `mover_elemento_de_croquis`, `work_mark_delete` →
+  `borrar_elemento_de_croquis`; `work_restore` con `mark_id` → `restaurar_de_obra {elementoId}`. Portal 701d820c
+  (`Portal/specs/CROQUIS-CAMPO.as-is.md`).
+- APK: siempre por la cola de campo (`markJobs.ts`, tipo `map_mark`, registrado en `drainInBackground`), con o sin
+  señal; `useQueuedMarks` suma lo que espera y pide el mapa otra vez cuando una marca llega. `WalkMap.tsx` (barra,
+  botón y hoja), `FullMap` con `walk`, `markImages.ts` (los PNG de los glifos, compartidos con el mapa).
+- Web: `WalkMapWeb.tsx` (+ test, 5) con su propio lienzo a pantalla completa; envía directo por `editMap` y el mapa
+  se recarga. `useFieldFollowWeb` devuelve `{ chip, fix }` y el lienzo apila `foot` sobre el chip.
+- Portal 701d820c está en producción desde el 30/12 (release 20261230-154605-701d820c1).
+
 ## Falta (orden de trabajo)
 
-1. Probar el carrusel en el emulador (teléfono y tablet) con `map-card.yaml`.
-2. «Recorrido» (lo que abre «Recorrer obra») a pantalla completa: «Seguirme», chip de tramo y progresiva, mapa sin señal y «Marcar aquí».
-3. «Registrar avance» en 4 pasos.
-4. «+ Etapa» y hoja «Etapas»; «Editar» y «+ Nuevo tramo» en «Tramos» (enlaces de Google Maps, tocar o caminar).
-5. «Editar mapa» con su barra de herramientas.
+1. Probar el carrusel y «Recorrido» en el emulador (teléfono y tablet) con `map-card.yaml` y `map-walk.yaml`.
+2. «Registrar avance» en 4 pasos.
+3. «+ Etapa» y hoja «Etapas»; «Editar» y «+ Nuevo tramo» en «Tramos» (enlaces de Google Maps, tocar o caminar).
+4. «Editar mapa» con su barra de herramientas (mover y quitar marcas ya tienen su envío).

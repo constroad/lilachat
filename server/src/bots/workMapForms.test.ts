@@ -83,6 +83,8 @@ describe('what was deleted (admins restore it)', () => {
   it('restores a street or a stretch, one of the two', () => {
     expect(workMapFormPrepared(SERVICE, workMapFormInputOf({ kind: 'work_restore', street_id: 'st-1' })!).context).toEqual({ servicioId: SERVICE, calleId: 'st-1' });
     expect(workMapFormPrepared(SERVICE, workMapFormInputOf({ kind: 'work_restore', scope_id: 'sc-9' })!).context).toEqual({ servicioId: SERVICE, tramoId: 'sc-9' });
+    // A mark of the plan taken off from the walk comes back too (Portal 701d820c).
+    expect(workMapFormPrepared(SERVICE, workMapFormInputOf({ kind: 'work_restore', mark_id: '3f2a9c1e-8b7d-4c6e-9a5b-1d2e3f4a5b6c' })!).context).toEqual({ servicioId: SERVICE, elementoId: '3f2a9c1e-8b7d-4c6e-9a5b-1d2e3f4a5b6c' });
     expect(workMapFormInputOf({ kind: 'work_restore' })).toBeNull();
     expect(workMapFormInputOf({ kind: 'work_restore', street_id: 'st-1', scope_id: 'sc-9' })).toBeNull();
   });

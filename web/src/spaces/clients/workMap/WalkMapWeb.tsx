@@ -1,7 +1,6 @@
 import { Suspense, useEffect, useState, type ComponentProps } from 'react';
-import { Check, ChevronLeft, MapPinPlus } from 'lucide-react';
+import { Check, ChevronLeft, MapPinPlus, X } from 'lucide-react';
 import { FIELD_MARK_NOTE_MAX, FIELD_MARK_TEXTS, FIELD_MARK_TYPES, fieldMarkProblem, fieldMarkRequest, markGlyphSvg, markLabel, sendFieldMark, type MapEditSend, type MarkFix, type OfflinePackState } from '@lilachat/shared';
-import { Overlay } from '../../../ui/Overlay';
 import { useBackCloses } from '../../../pwa/useBackCloses';
 import { lazyChunk } from '../../../ui/lazyChunk';
 import type { FollowFixWeb } from './fieldFollowWeb';
@@ -56,14 +55,17 @@ function MarkHereSheet(props: { fix: MarkFix; send: MapEditSend; onClose: () => 
     props.onClose();
   };
   const ready = Boolean(type) && !problem && !saving;
-  const footer = (
-    <button type="button" data-testid="marcar-guardar" disabled={!ready} onClick={() => void save()} className={`flex min-h-14 w-full items-center justify-center rounded-xl text-[16px] font-bold ${ready ? 'bg-primary text-on-primary' : 'bg-surface-variant text-on-surface-variant'}`}>
-      {saving ? 'Guardando…' : FIELD_MARK_TEXTS.save}
-    </button>
-  );
+  // A tap outside or Back with a note written keeps the sheet: she would lose what she typed.
+  const leave = () => { if (!note.trim()) props.onClose(); };
+  useBackCloses(true, leave);
+  // Its own sheet over the walk: the app's dialogs sit under a full-screen map.
   return (
-    <Overlay title={FIELD_MARK_TEXTS.title} onClose={props.onClose} look="sheet" unsaved={Boolean(note.trim())} closeTestId="marcar-cerrar" footer={footer}>
-      <div data-testid="marcar-hoja" className="space-y-3 px-2">
+    <div className="absolute inset-0 z-20 flex items-end justify-center bg-black/40 sm:items-center" onClick={leave}>
+      <section data-testid="marcar-hoja" role="dialog" aria-modal="true" aria-label={FIELD_MARK_TEXTS.title} onClick={(event) => event.stopPropagation()} className="max-h-[88%] w-full space-y-3 overflow-y-auto rounded-t-[28px] bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg sm:max-w-md sm:rounded-[28px]">
+        <header className="flex items-center gap-2">
+          <h2 className="flex-1 text-lg font-extrabold text-on-surface">{FIELD_MARK_TEXTS.title}</h2>
+          <button type="button" data-testid="marcar-cerrar" aria-label="Cerrar" onClick={props.onClose} className="grid size-10 place-items-center rounded-full text-on-surface-variant hover:bg-surface-variant"><X size={18} /></button>
+        </header>
         <p data-testid="marcar-donde" className="text-[14px] text-on-surface-variant">{FIELD_MARK_TEXTS.where(props.fix.accuracyM)}</p>
         <div className="grid grid-cols-4 gap-2">
           {FIELD_MARK_TYPES.map((one) => (
@@ -75,8 +77,11 @@ function MarkHereSheet(props: { fix: MarkFix; send: MapEditSend; onClose: () => 
         </div>
         <input data-testid="marcar-nota" value={note} onChange={(event) => setNote(event.target.value)} maxLength={FIELD_MARK_NOTE_MAX} placeholder={type === 'otro' ? FIELD_MARK_TEXTS.noteForOther : FIELD_MARK_TEXTS.notePlaceholder} className="min-h-12 w-full rounded-xl bg-surface-variant px-4 text-[16px] text-on-surface outline-none" />
         {problem || failed ? <p data-testid="marcar-problema" role="alert" className="text-[14px] font-semibold text-error">{problem ?? failed}</p> : null}
-      </div>
-    </Overlay>
+        <button type="button" data-testid="marcar-guardar" disabled={!ready} onClick={() => void save()} className={`flex min-h-14 w-full items-center justify-center rounded-xl text-[16px] font-bold ${ready ? 'bg-primary text-on-primary' : 'bg-surface-variant text-on-surface-variant'}`}>
+          {saving ? 'Guardando…' : FIELD_MARK_TEXTS.save}
+        </button>
+      </section>
+    </div>
   );
 }
 

@@ -108,6 +108,8 @@ export function useFieldFollowWeb(map: maplibregl.Map | null, ready: boolean, st
   const [mode, setMode] = useState<FollowMode>(startFollowing ? 'follow' : 'off');
   const live = useWatchedFix(enabled && mode !== 'off');
   const control = useRef<FollowControl | null>(null);
+  // The control comes after the first render: once on the map it shows the mode it was born with («Recorrido» follows).
+  const [placed, setPlaced] = useState(false);
   const named = useRef<string | null>(null);
   const firstMove = useRef(true);
   useEffect(() => {
@@ -118,6 +120,7 @@ export function useFieldFollowWeb(map: maplibregl.Map | null, ready: boolean, st
     });
     map.addControl(added, 'bottom-right');
     control.current = added;
+    setPlaced(true);
     // Only her own drag lets go: the camera's own moves have no original event.
     const letGo = (event: { originalEvent?: unknown }) => {
       if (event.originalEvent) setMode((now) => followAfter(now, 'pan'));
@@ -127,11 +130,12 @@ export function useFieldFollowWeb(map: maplibregl.Map | null, ready: boolean, st
       map.off('dragstart', letGo);
       map.removeControl(added);
       control.current = null;
+      setPlaced(false);
     };
   }, [map, ready, enabled]);
   useEffect(() => {
     control.current?.show(mode, live.denied);
-  }, [mode, live.denied]);
+  }, [mode, live.denied, placed]);
   const fix = enabled && mode !== 'off' ? live.fix : null;
   useEffect(() => {
     if (!map || !ready || !enabled) return;

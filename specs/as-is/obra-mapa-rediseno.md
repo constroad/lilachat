@@ -66,6 +66,16 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
 - Web: `WalkMapWeb.tsx` (+ test, 5) con su propio lienzo a pantalla completa; envía directo por `editMap` y el mapa
   se recarga. `useFieldFollowWeb` devuelve `{ chip, fix }` y el lienzo apila `foot` sobre el chip.
 - Portal 701d820c está en producción desde el 30/12 (release 20261230-154605-701d820c1).
+- Falta en agentes: `crear_elemento_de_croquis`, `mover_elemento_de_croquis` y `borrar_elemento_de_croquis` en
+  `WORK_MAP_WRITES` (`agentes/core/notices/work-map.ts`) y la aprobación de José en el monitor de herramientas.
+- E2E web 30/12 (Chrome, 412 px, arnés con el mapa de COPSAC y GPS simulado en «Tramo 3» a 400 m): el chip dice
+  «Tramo 3 · 1+244 · sobre el eje», Seguirme abre encendido, «¿Qué hay aquí?» muestra los 11 glifos y «Guardar aquí»
+  llega al bot como `crear_elemento_de_croquis` con `{servicioId, tipo: giba, punto, entradaId}`. Dos arreglos salieron
+  de ahí: el botón Seguirme del lienzo nacía apagado aunque siguiera (`useFieldFollowWeb` lo pinta al colocarse) y la
+  hoja de la app (`Overlay`, z-30) quedaba bajo el recorrido (z-50): ahora es una hoja propia dentro del recorrido.
+- Maestro: `app/.maestro/map-card.yaml` con su corredor `app/e2e/map-redesign.sh` (GPS en un tramo, ingreso con
+  `map-field-download.yaml`). Sin correr aún en el emulador (30/12: el emulador lo usaba otra sesión y el disco tenía
+  4,6 GB libres).
 
 ### «Registrar avance» en 4 pasos (30/12)
 
